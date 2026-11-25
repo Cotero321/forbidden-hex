@@ -2,6 +2,8 @@ package com.example.akaishi.forbidden.sanity;
 
 import com.example.akaishi.forbidden.api.sanity.SanityChangeSource;
 import com.example.akaishi.config.ModConfig;
+import com.example.akaishi.forbidden.magic.ancient.AncientStanceBlade;
+import com.example.akaishi.forbidden.magic.table.MagicSource;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.resources.ResourceKey;
@@ -120,6 +122,8 @@ public final class SanityNaturalRegen {
         }
         double period = periodTicks();
         double rate = SanityEnvironmentSettlement.SETTLE_PERIOD_TICKS * efficiency(player, now) / period;
+        if (AncientStanceBlade.SOURCE == MagicSource.SAN && !AncientStanceBlade.heldBlade(player).isEmpty())
+            rate *= AncientStanceBlade.RECOVERY_MULTIPLIER;
         double progress = state.naturalRegenProgress() + rate;
         int gained = (int) progress;
         if (gained <= 0) {

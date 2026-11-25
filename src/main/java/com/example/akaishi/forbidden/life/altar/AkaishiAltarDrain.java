@@ -111,8 +111,10 @@ public final class AkaishiAltarDrain {
         }
         if (total > 0L) {
             // 低语音效变调：每次吸取随机微调音调，避免机械重复感（D159）
-            level.playSound(null, cx, cy, cz, AkaishiForbiddenSounds.UNNAMEABLE_WHISPER.get(), SoundSource.BLOCKS,
-                    0.8F, 0.55F + level.random.nextFloat() * 0.25F);
+            if (host.allowDrainSound(level.getGameTime())) {
+                level.playSound(null, cx, cy, cz, AkaishiForbiddenSounds.UNNAMEABLE_WHISPER.get(), SoundSource.BLOCKS,
+                        0.8F, 0.55F + level.random.nextFloat() * 0.25F);
+            }
             cleanWarnTable(level.getGameTime());
         }
         return total;

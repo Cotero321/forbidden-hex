@@ -46,10 +46,11 @@ public final class WandModifiers implements CastAdjustments {
     private static final Set<String> DEBUFF_UTILITY_EFFECTS = Set.of("field", "gather");
     private static final Set<String> DEFENSE_UTILITY_EFFECTS = Set.of("teleport", "move", "sense", "break_terminate");
 
-    /** 额外池基础容量 = 主池上限 × 10%（定案 §0-9） */
-    public static final float EXTRA_POOL_BASE_RATIO = 0.10f;
-    /** 额外池基准恢复量（每 5 秒 10 点，定案 §0-7） */
-    public static final float EXTRA_REGEN_AMOUNT = 10f;
+    /** v3.2：额外池每源独立基础容量；不随主池等级放大。 */
+    public static final float EXTRA_POOL_BASE_CAPACITY = 1000f;
+    public static final float EXTRA_POOL_CAPACITY_LIMIT = 6000f;
+    /** 用户确认的十倍额外自然恢复；主池恢复量保持原规则。 */
+    public static final float EXTRA_REGEN_AMOUNT = 100f;
     /** 额外池基准恢复间隔（秒） */
     public static final float EXTRA_REGEN_INTERVAL = 5f;
 
@@ -72,6 +73,13 @@ public final class WandModifiers implements CastAdjustments {
     }
 
     // ==================== 组装 ====================
+
+    public static boolean validWand(ItemStack wand) {
+        return wand != null && wand.getItem() instanceof WandItem
+                && WandTipTable.get(WandItem.tipId(wand)) != null
+                && WandHandleTable.get(WandItem.handleId(wand)) != null
+                && WandCoreTable.get(WandItem.coreId(wand)) != null;
+    }
 
     /**
      * 从一根法杖解析出一次施法的调整量。
@@ -272,7 +280,7 @@ public final class WandModifiers implements CastAdjustments {
 
     // ==================== 引擎扩展（结算节拍 / 镶嵌页用）====================
 
-    /** 额外池容量（该源）= 主池上限 × 10% × Π(1+修正) ＋ 绝对项（§10.4） */
+    /** 保留旧签名；v3.2容量不再依赖mainPoolCapacity。 */
     public static float extraPoolCapacity(List<WandPartDef> parts, float mainPoolCapacity, MagicSource source) {
         float mul = 1f;
         float flat = 0f;
@@ -283,10 +291,12 @@ public final class WandModifiers implements CastAdjustments {
             mul *= part.mod(WandMod.EXTRA_POOL);
             flat += part.mod(WandMod.EXTRA_POOL_FLAT);
         }
-        return mainPoolCapacity * EXTRA_POOL_BASE_RATIO * clamp(mul) + flat;
+        return Math.min(EXTRA_POOL_CAPACITY_LIMIT,
+                EXTRA_POOL_BASE_CAPACITY * Math.max(.50f, Math.min(4.50f, mul))
+                        + Math.max(0f, Math.min(1000f, flat)));
     }
 
-    /** 额外池恢复量（该源）= 基准 10 点 × Π(1+恢复效率)，作用于单次恢复（§10.4） */
+    /** 额外池恢复量（该源）；恢复效率有独立的2.5硬限。 */
     public static float extraRegenAmount(List<WandPartDef> parts, MagicSource source) {
         float mul = 1f;
         String sourceId = source.id();
@@ -294,22 +304,27 @@ public final class WandModifiers implements CastAdjustments {
             boolean applies = part.sourceId().isEmpty() || part.sourceId().equals(sourceId);
             if (applies) mul *= part.mod(WandMod.REGEN_EFF);
         }
-        return EXTRA_REGEN_AMOUNT * clamp(mul);
+        return EXTRA_REGEN_AMOUNT * Math.max(0f, Math.min(2.50f, mul));
     }
 
-    /** 额外池恢复间隔（秒；词条取更小者 —— 潮汐核 3s） */
+    /** 兼容旧界面的默认源查询；实际恢复必须使用带source的重载。 */
     public static float extraRegenIntervalSeconds(List<WandPartDef> parts) {
+        return extraRegenIntervalSeconds(parts, MagicSource.DEFAULT);
+    }
+
+    public static float extraRegenIntervalSeconds(List<WandPartDef> parts, MagicSource source) {
         float interval = EXTRA_REGEN_INTERVAL;
         for (WandPartDef part : parts) {
+            if (!part.sourceId().isEmpty() && !part.sourceId().equals(source.id())) continue;
             float v = part.mod(WandMod.EXTRA_REGEN_INTERVAL);
             if (v > 0f) interval = Math.min(interval, v);
         }
-        return interval;
+        return Math.max(2.5f, interval);
     }
 
     /** 实例便利：本杖的额外池恢复间隔（秒） */
     public float extraRegenInterval() {
-        return extraRegenIntervalSeconds(parts);
+        return extraRegenIntervalSeconds(parts, source);
     }
 
     /** 主池自然恢复乘子（永动等词条；不含睡眠倍率） */

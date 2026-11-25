@@ -1,0 +1,33 @@
+{
+  "schema": 2,
+  "sample_rate": 32000,
+  "authoring_mode": "recorded_layers",
+  "renderer": "tools/altar_audio_samples.py",
+  "source_manifest": "altar_sources.json",
+  "style": "Natural recordings and material Foley; no electronic tones, oscillators or modulation beds",
+  "events": {
+    "void_heartbeat": {
+      "kind": "source_loop", "source": "heartbeat_rahm", "duration": 5.0, "loop": true, "variants": 1,
+      "peak": 0.34, "subtitle_zh": "虚空心跳", "subtitle_en": "Void heart beats"
+    },
+    "void_whisper": {
+      "kind": "breath_phrases", "source": "ghost_breath_qubodup", "duration": 8.0, "loop": true, "variants": 1,
+      "fade_seconds": 0.14, "peak": 0.27,
+      "phrases": [
+        {"offset": 0.10, "start": 0.45, "duration": 2.60, "gain": 0.72},
+        {"offset": 0.55, "start": 4.25, "duration": 2.60, "gain": 0.60}
+      ],
+      "subtitle_zh": "虚空低语", "subtitle_en": "Void whispers"
+    },
+    "unnameable_whisper": {
+      "kind": "source_excerpt", "source": "ghost_breath_qubodup", "duration": 0.68, "loop": false, "variants": 3,
+      "offsets": [0.38, 1.26, 2.10], "fade_seconds": 0.02, "peak": 0.30,
+      "subtitle_zh": "不可名状的低语", "subtitle_en": "Unnameable whispers"
+    },
+    "life_fusion_anvil_hum": {
+      "kind": "source_excerpt", "source": "scrape_cinderblock", "duration": 0.60, "loop": false, "variants": 1,
+      "filters": "highpass=f=40,lowpass=f=3000", "offsets": [0.20], "fade_seconds": 0.02, "peak": 0.30,
+      "subtitle_zh": "生命融合砧低鸣", "subtitle_en": "Life fusion anvil hums"
+    }
+  }
+}

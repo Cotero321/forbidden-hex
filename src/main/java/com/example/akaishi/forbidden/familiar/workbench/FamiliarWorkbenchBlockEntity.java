@@ -158,7 +158,7 @@ public final class FamiliarWorkbenchBlockEntity extends BlockEntity implements W
             return;
         }
         consumeBiomass(owner, evaluation.biomassCost());
-        for (int slot = 0; slot <= FamiliarWorkbenchSlotLayout.LAST_MATERIAL_SLOT; slot++) items.set(slot, ItemStack.EMPTY);
+        for (int slot = 0; slot < FamiliarWorkbenchSlotLayout.INPUT_SLOT_COUNT; slot++) items.set(slot, ItemStack.EMPTY);
         pendingData = evaluation.data();
         pendingData.setOwner(owner.getUUID());
         progress = 0;
@@ -202,16 +202,18 @@ public final class FamiliarWorkbenchBlockEntity extends BlockEntity implements W
         ItemStack soul = getItem(FamiliarWorkbenchSlotLayout.SOUL_SLOT);
         if (!soul.is(SoulContent.SOUL_CRYSTAL.get()) || soul.getCount() != 1) return null;
         SoulCrystalData.Data soulData = SoulCrystalData.read(soul.getOrCreateTag());
-        if (!soulData.hasAffinity()) return null;
+        if (!soulData.hasAffinity() || soulData.neutralized()) return null;
         ItemStack template = getItem(FamiliarWorkbenchSlotLayout.TEMPLATE_SLOT);
         FamiliarTemplateId templateId = templateId(template);
         if (templateId == FamiliarTemplateId.NONE || template.getCount() != 1) return null;
         List<String> materials = new ArrayList<>();
         int biomassCost = 0;
+        int activatedSlots = 0;
         for (int slot : FamiliarWorkbenchSlotLayout.materialSlots()) {
             ItemStack material = getItem(slot);
             if (!isMaterial(material) || material.getCount() != 1) return null;
             String id = FamiliarMaterialItems.materialId(material);
+            if (FamiliarMaterialItems.isActivated(material)) activatedSlots |= 1 << materials.size();
             materials.add(id);
             biomassCost += FamiliarMaterialItems.biomassCost(material);
         }
@@ -219,12 +221,14 @@ public final class FamiliarWorkbenchBlockEntity extends BlockEntity implements W
         data.setTemplate(templateId);
         data.setAlignment(soulData.alignment());
         data.setAffinity(soulData.affinity().id());
+        data.setResonanceTier(soulData.resonanceTier());
         CompoundTag soulScores = new CompoundTag();
         soulData.scores().save(soulScores);
         data.setSoulScores(soulScores);
         data.setHunger(FamiliarData.MAX_HUNGER);
         data.setMood(FamiliarData.MAX_MOOD);
         data.setMaterials(materials);
+        data.setActivatedMaterialSlots(activatedSlots);
         data.setMaterialBiomassCost(biomassCost);
         return new Evaluation(data, biomassCost);
     }
@@ -234,7 +238,7 @@ public final class FamiliarWorkbenchBlockEntity extends BlockEntity implements W
     }
 
     private static boolean isMaterial(ItemStack stack) {
-        return FamiliarMaterialItems.isMaterial(stack);
+        return FamiliarMaterialItems.isFamiliarMaterial(stack);
     }
 
     private static ItemStack biomassStack(Player player) {

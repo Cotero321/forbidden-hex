@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "particle": "forbidden_hex:block/forbidden_hex_transmutation_side",
+    "north": "forbidden_hex:block/forbidden_hex_biomass_front",
+    "south": "forbidden_hex:block/forbidden_hex_transmutation_side",
+    "west": "forbidden_hex:block/forbidden_hex_transmutation_side",
+    "east": "forbidden_hex:block/forbidden_hex_transmutation_side",
+    "up": "forbidden_hex:block/forbidden_hex_transmutation_top",
+    "down": "forbidden_hex:block/forbidden_hex_transmutation_side"
+  }
+}

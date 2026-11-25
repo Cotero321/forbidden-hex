@@ -5,7 +5,15 @@ import com.example.akaishi.forbidden.ForbiddenItemTags;
 import com.example.akaishi.forbidden.alchemy.AlchemyMaterials;
 import com.example.akaishi.forbidden.brewing.BrewingItems;
 import com.example.akaishi.forbidden.item.AkaishiMagicItems;
+import com.example.akaishi.forbidden.familiar.item.FamiliarMaterialItems;
+import com.example.akaishi.forbidden.material.MaterialCatalog;
 import com.example.akaishi.forbidden.ore.ForbiddenOres;
+import com.example.akaishi.forbidden.soul.SoulContent;
+import com.example.akaishi.forbidden.transmutation.life_furnace.LifeFurnaceContent;
+import com.example.akaishi.forbidden.armor.ArmorForgeContent;
+import com.example.akaishi.forbidden.armor.ArmorPart;
+import com.example.akaishi.forbidden.armor.ArmorStyle;
+import com.example.akaishi.forbidden.armor.ArmorTemplateItems;
 import com.example.akaishi.forbidden.wand.AkaishiWandItems;
 import com.example.akaishi.forbidden.wand.WandPartDef;
 import com.example.akaishi.forbidden.wand.WandPartItem;
@@ -52,6 +60,62 @@ public final class ForbiddenItemTagsProvider extends ItemTagsProvider {
                         .map(material -> AlchemyMaterials.item(material.name())).toArray(Item[]::new));
         tag(ForbiddenItemTags.MAGIC_CORES).add(AkaishiMagicItems.cores().values().stream()
                 .map(supplier -> supplier.get()).toArray(Item[]::new));
+
+        Item carbonizedFlesh = FamiliarMaterialItems.item("carbonized_flesh").get();
+        Item activeProtoplasm = FamiliarMaterialItems.item("active_protoplasm").get();
+        Item abyssalSoftHide = FamiliarMaterialItems.item("abyssal_soft_hide").get();
+        Item voidObsidian = FamiliarMaterialItems.item("void_obsidian").get();
+        Item alchemicalWhiteSalt = FamiliarMaterialItems.item("alchemical_white_salt").get();
+        Item soulBoneBlock = FamiliarMaterialItems.item("soul_bone_block").get();
+        Item resilientVineCore = FamiliarMaterialItems.item("resilient_vine_core").get();
+        Item dreamCrystal = FamiliarMaterialItems.item("dream_crystal").get();
+        Item antimagicCrystal = FamiliarMaterialItems.item("antimagic_crystal").get();
+        tag(ForbiddenItemTags.MATERIALS).add(FamiliarMaterialItems.definitions().values().stream()
+                .map(definition -> definition.item().get()).toArray(Item[]::new));
+        materialCategoriesAndTiers();
+        tag(ForbiddenItemTags.MATERIAL_MINERALS).add(voidObsidian);
+        tag(ForbiddenItemTags.MATERIAL_POWDERS).add(voidObsidian);
+        tag(ForbiddenItemTags.MATERIAL_SALTS).add(alchemicalWhiteSalt);
+        tag(ForbiddenItemTags.MATERIAL_CRYSTALS).add(dreamCrystal, antimagicCrystal);
+        tag(ForbiddenItemTags.MATERIAL_BIOLOGICAL).add(carbonizedFlesh, activeProtoplasm, abyssalSoftHide, resilientVineCore);
+        tag(ForbiddenItemTags.MATERIAL_PLANT).add(resilientVineCore);
+        tag(ForbiddenItemTags.MATERIAL_SOUL).add(soulBoneBlock, SoulContent.SOUL_FRAGMENT.get());
+        tag(ForbiddenItemTags.FUMES).add(BrewingItems.FUME.get());
+        tag(ForbiddenItemTags.SOUL_CRYSTALS).add(SoulContent.SOUL_CRYSTAL.get());
+        tag(ForbiddenItemTags.MATERIAL_BIOMASS).add(LifeFurnaceContent.BIOMASS.get(),
+                LifeFurnaceContent.COMPRESSED_BIOMASS.get(), LifeFurnaceContent.ULTIMATE_BIOMASS.get());
+        tag(ForbiddenItemTags.MATERIAL_ACTIVATED);
+
+        // Every registered material can be activated. Familiar slots still use the
+        // four narrower family tags above and therefore remain unaffected.
+        tag(ForbiddenItemTags.MATERIAL_ACTIVATABLE).add(FamiliarMaterialItems.definitions().values().stream()
+                .filter(FamiliarMaterialItems.Definition::activationAllowed)
+                .map(definition -> definition.item().get()).toArray(Item[]::new));
+        for (ArmorStyle style : ArmorStyle.values()) for (ArmorPart part : ArmorPart.values()) {
+            if (ArmorTemplateItems.item(style, part) != null) tag(ForbiddenItemTags.ARMOR_PARTS).add(ArmorTemplateItems.item(style, part).get());
+            if (ArmorForgeContent.armor(style, part) != null) tag(ForbiddenItemTags.ARMOR_PARTS).add(ArmorForgeContent.armor(style, part).get());
+        }
+
+    }
+
+    private void materialCategoriesAndTiers() {
+        // Leaves contain the actual intersection; aggregate tags are unions of those leaves.
+        for (MaterialCatalog.Category category : MaterialCatalog.Category.values()) {
+            for (MaterialCatalog.Tier tier : MaterialCatalog.Tier.values()) {
+                TagKey<Item> leaf = category.tierTag(tier);
+                tag(leaf);
+                tag(category.tag()).addTag(leaf);
+                tag(tier.tag()).addTag(leaf);
+            }
+        }
+        for (MaterialCatalog.Entry family : MaterialCatalog.families()) {
+            // Planned identities have no item binding until registration and assets are ready.
+            if (family.itemId() == null) continue;
+            FamiliarMaterialItems.Definition definition = FamiliarMaterialItems.definition(family.itemId().getPath());
+            if (definition == null || !family.itemId().getNamespace().equals(AkaishiForbiddenMod.MOD_ID))
+                throw new IllegalStateException("Material catalog binding has no registration: " + family.itemId());
+            tag(family.category().tierTag(family.tier())).add(definition.item().get());
+        }
     }
 
     private void parts(TagKey<Item> key, WandPartDef.Kind kind) {

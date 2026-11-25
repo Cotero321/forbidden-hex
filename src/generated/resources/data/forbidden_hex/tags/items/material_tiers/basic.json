@@ -1,0 +1,8 @@
+{
+  "values": [
+    "#forbidden_hex:materials/metals/basic",
+    "#forbidden_hex:materials/leathers/basic",
+    "#forbidden_hex:materials/threads/basic",
+    "#forbidden_hex:materials/silks/basic"
+  ]
+}

@@ -9,11 +9,11 @@ public final class SoulRandomizer {
     }
 
     public static SoulCrystalData.Data randomData(RandomSource random) {
-        int alignment = random.nextInt(15) - 7;
+        int alignment = 0;
         SoulAffinity affinity = SoulAffinity.values()[random.nextInt(SoulAffinity.values().length)];
         SoulScoreLedger scores = new SoulScoreLedger();
-        scores.set(affinity, Math.max(1, Math.abs(alignment)));
-        return new SoulCrystalData.Data(alignment, affinity, scores, false, true);
+        scores.set(affinity, 1);
+        return new SoulCrystalData.Data(alignment, 1, affinity, scores, false, true);
     }
 
     public static void randomize(CompoundTag stackTag, RandomSource random) {

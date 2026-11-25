@@ -1,0 +1,44 @@
+{
+  "type": "minecraft:cache_2d",
+  "argument": {
+    "type": "minecraft:add",
+    "argument1": {
+      "type": "minecraft:mul",
+      "argument1": "forbidden_hex:nether/g08_v1/table_gate",
+      "argument2": "forbidden_hex:nether/g08_v1/table_height"
+    },
+    "argument2": {
+      "type": "minecraft:mul",
+      "argument1": {
+        "type": "minecraft:add",
+        "argument1": 1,
+        "argument2": {
+          "type": "minecraft:mul",
+          "argument1": -1,
+          "argument2": "forbidden_hex:nether/g08_v1/table_gate"
+        }
+      },
+      "argument2": {
+        "type": "minecraft:add",
+        "argument1": {
+          "type": "minecraft:mul",
+          "argument1": "forbidden_hex:nether/g08_v1/hill_gate",
+          "argument2": "forbidden_hex:nether/g08_v1/hill_height"
+        },
+        "argument2": {
+          "type": "minecraft:mul",
+          "argument1": {
+            "type": "minecraft:add",
+            "argument1": 1,
+            "argument2": {
+              "type": "minecraft:mul",
+              "argument1": -1,
+              "argument2": "forbidden_hex:nether/g08_v1/hill_gate"
+            }
+          },
+          "argument2": "forbidden_hex:nether/g08_v1/plain_height"
+        }
+      }
+    }
+  }
+}

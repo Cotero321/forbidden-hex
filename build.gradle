@@ -99,6 +99,52 @@ minecraft {
         }
 
         client {
+            if (project.hasProperty('netherPatchReview')) {
+                workingDirectory project.file('build/nether-g11-run')
+                args '--quickPlaySingleplayer', 'nether_g11'
+                property 'forbidden_hex.netherPatchReview', 'true'
+            }
+            if (project.hasProperty('netherPalaceReview')) {
+                workingDirectory project.file('build/nether-g10-run')
+                args '--quickPlaySingleplayer', 'nether_g10'
+                property 'forbidden_hex.netherPalaceReview', 'true'
+            }
+            if (project.hasProperty('netherPassageReview')) {
+                workingDirectory project.file('build/nether-g09-run')
+                args '--quickPlaySingleplayer', 'nether_g09'
+                property 'forbidden_hex.netherPassageReview', 'true'
+            }
+            if (project.hasProperty('netherSiteReview')) {
+                workingDirectory project.file('build/nether-g08-run')
+                args '--quickPlaySingleplayer', 'nether_g08'
+                property 'forbidden_hex.netherSiteReview', 'true'
+            }
+            if (project.hasProperty('netherEcologyReview')) {
+                workingDirectory project.file('build/nether-g06-run')
+                args '--quickPlaySingleplayer', 'nether_g06'
+                property 'forbidden_hex.netherEcologyReview', 'true'
+            }
+            if (project.hasProperty('netherTerrainReview')) {
+                workingDirectory project.file('build/nether-g05-run')
+                args '--quickPlaySingleplayer', 'nether_g05'
+                property 'forbidden_hex.netherTerrainReview', 'true'
+            }
+            // Explicit isolated review only; the ordinary runClient entry keeps its existing behavior.
+            if (project.hasProperty('netherP0Review')) {
+                workingDirectory project.file('build/nether-p0-run')
+                args '--quickPlaySingleplayer', 'dual_layer_nether_p0'
+                property 'forbidden_hex.netherP0Review', 'true'
+            }
+            if (project.hasProperty('netherDefaultReview')) {
+                workingDirectory project.file('build/nether-default-new-run')
+                args '--quickPlaySingleplayer', 'nether_default_new'
+                property 'forbidden_hex.netherDefaultReview', 'true'
+            }
+            if (project.hasProperty('netherLifeReview')) {
+                workingDirectory project.file('build/nether-life-run')
+                args '--quickPlaySingleplayer', 'nether_life'
+                property 'forbidden_hex.netherLifeReview', 'true'
+            }
             // Comma-separated list of namespaces to load gametests from. Empty = all namespaces.
             property 'forge.enabledGameTestNamespaces', mod_id
             if (project.hasProperty('visualSmokeTest') || project.hasProperty('visualSceneTest') || project.hasProperty('shaderCompatTest')) {
@@ -131,8 +177,71 @@ minecraft {
         }
 
         server {
+            // Explicit isolated generation fixture; ordinary client/server behavior is unchanged.
+            if (project.hasProperty('netherSettlementProbe')) {
+                property 'forbidden_hex.netherSettlementProbe', 'true'
+            }
+            if (project.hasProperty('netherPatchProbe')) {
+                workingDirectory project.file('build/nether-g11-run')
+                property 'forbidden_hex.netherPatchProbe', 'true'
+            }
+            if (project.hasProperty('netherPalaceProbe')) {
+                workingDirectory project.file('build/nether-g10-run')
+                property 'forbidden_hex.netherPalaceProbe', 'true'
+            }
+            if (project.hasProperty('netherPalaceProbeG14')) {
+                workingDirectory project.file('build/nether-g14-palace-run')
+                property 'forbidden_hex.netherPalaceProbe', 'true'
+                property 'forbidden_hex.netherPalaceProfile', 'g14'
+            }
+            // Throne hall seal/unseal round trip on a copy of the verified G14 palace save.
+            if (project.hasProperty('throneSealProbe')) {
+                workingDirectory project.file('build/nether-g14-seal-run')
+                property 'forbidden_hex.throneSealProbe', 'true'
+            }
+            // Throne hall seal lifecycle: queen killed via vanilla death, and server restart mid-seal.
+            if (project.hasProperty('throneSealKillProbe')) {
+                workingDirectory project.file('build/nether-g14-seal-kill-run')
+                property 'forbidden_hex.throneSealLifecycle', 'kill'
+            }
+            if (project.hasProperty('throneSealRestartProbe')) {
+                workingDirectory project.file('build/nether-g14-seal-restart-run')
+                property 'forbidden_hex.throneSealLifecycle', 'restart'
+            }
+            if (project.hasProperty('netherPassageProbe')) {
+                workingDirectory project.file('build/nether-g09-run')
+                property 'forbidden_hex.netherPassageProbe', 'true'
+            }
+            if (project.hasProperty('netherSiteProbe')) {
+                workingDirectory project.file('build/nether-g08-run')
+                property 'forbidden_hex.netherSiteProbe', 'true'
+            }
+            if (project.hasProperty('netherEcologyProbe')) {
+                workingDirectory project.file('build/nether-g06-run')
+                property 'forbidden_hex.netherEcologyProbe', 'true'
+            }
+            if (project.hasProperty('netherTerrainProbe')) {
+                workingDirectory project.file('build/nether-g05-run')
+                property 'forbidden_hex.netherTerrainProbe', 'true'
+            }
             property 'forge.enabledGameTestNamespaces', mod_id
             args '--nogui'
+            if (project.hasProperty('netherP0Probe')) {
+                workingDirectory project.file('build/nether-p0-run')
+                property 'forbidden_hex.netherP0Probe', 'true'
+            }
+            if (project.hasProperty('netherDefaultProbe')) {
+                def phase = project.property('netherDefaultProbe').toString()
+                if (!(phase in ['baseline', 'legacy', 'default'])) throw new GradleException('Unknown Nether default probe phase')
+                workingDirectory project.file(phase == 'default' ? 'build/nether-default-new-run' : 'build/nether-default-legacy-run')
+                property 'forbidden_hex.netherDefaultProbe', phase
+            }
+            if (project.hasProperty('netherLifeProbe')) {
+                def phase = project.property('netherLifeProbe').toString()
+                if (!(phase in ['layered', 'legacy'])) throw new GradleException('Unknown Nether life probe phase')
+                workingDirectory project.file(phase == 'legacy' ? 'build/nether-life-legacy-run' : 'build/nether-life-run')
+                property 'forbidden_hex.netherLifeProbe', phase
+            }
         }
 
         // This run config launches GameTestServer and runs all registered gametests, then exits.
@@ -237,6 +346,7 @@ tasks.named('processResources', ProcessResources).configure {
 
 // Example for how to get properties into the manifest for reading at runtime.
 tasks.named('jar', Jar).configure {
+    exclude 'assets/apricityui/**', 'META-INF/apricityui-notice.txt', 'META-INF/licenses/apricityui-LGPL-2.1.txt'
     manifest {
         attributes([
                 'Specification-Title'     : mod_id,
@@ -262,7 +372,9 @@ tasks.named('jar', Jar).configure {
 publishing {
     publications {
         register('mavenJava', MavenPublication) {
-            artifact jar
+            artifact(tasks.named('jar')) {
+                builtBy 'reobfJar'
+            }
         }
     }
     repositories {

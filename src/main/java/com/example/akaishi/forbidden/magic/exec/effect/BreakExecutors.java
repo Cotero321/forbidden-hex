@@ -26,6 +26,23 @@ public final class BreakExecutors {
         MagicExecRegistry.register(new Shield());
     }
 
+    /** Read-only block precondition shared by execution and the target outline. */
+    public static boolean canAffectBlock(MagicContext context, String effectId, net.minecraft.core.BlockPos pos) {
+        var level = context.level();
+        if (level == null || !level.isLoaded(pos)) return false;
+        if (context.caster() instanceof net.minecraft.world.entity.player.Player player
+                && (!level.mayInteract(player, pos) || !player.mayBuild())) return false;
+        var state = level.getBlockState(pos);
+        if (MagicIds.Effect.BREAK_UNLOCK.equals(effectId)) {
+            return state.hasProperty(BlockStateProperties.OPEN) && !state.getValue(BlockStateProperties.OPEN);
+        }
+        if (MagicIds.Effect.BREAK_SHIELD.equals(effectId)) {
+            float hardness = state.getDestroySpeed(level, pos);
+            return !state.isAir() && !(hardness < 0f || hardness > 3f);
+        }
+        return false;
+    }
+
     static final class Unlock implements IPrimitiveExecutor {
         @Override public String effectId() { return MagicIds.Effect.BREAK_UNLOCK; }
         @Override public boolean worksWithoutTarget() { return true; }
@@ -33,12 +50,9 @@ public final class BreakExecutors {
         @Override public boolean applyResult(MagicContext context, Entity target) {
             var level = context.level();
             var hit = ExecSupport.aimBlock(context, context.snapshot().range());
-            if (level == null || hit == null || !level.isLoaded(hit.getBlockPos())) return false;
+            if (hit == null || !canAffectBlock(context, effectId(), hit.getBlockPos())) return false;
             var pos = hit.getBlockPos();
-            if (context.caster() instanceof net.minecraft.world.entity.player.Player player
-                    && (!level.mayInteract(player, pos) || !player.mayBuild())) return false;
             var state = level.getBlockState(pos);
-            if (!state.hasProperty(BlockStateProperties.OPEN) || state.getValue(BlockStateProperties.OPEN)) return false;
             return level.setBlock(pos, state.setValue(BlockStateProperties.OPEN, true), Block.UPDATE_ALL);
         }
     }
@@ -81,13 +95,8 @@ public final class BreakExecutors {
             boolean changed = target instanceof LivingEntity living && living.removeEffect(MobEffects.ABSORPTION);
             if (!(context.level() instanceof ServerLevel level)) return changed;
             var hit = ExecSupport.aimBlock(context, context.snapshot().range());
-            if (hit == null || !level.isLoaded(hit.getBlockPos())) return changed;
+            if (hit == null || !canAffectBlock(context, effectId(), hit.getBlockPos())) return changed;
             var pos = hit.getBlockPos();
-            var state = level.getBlockState(pos);
-            float hardness = state.getDestroySpeed(level, pos);
-            if (state.isAir() || hardness < 0f || hardness > 3f) return changed;
-            if (context.caster() instanceof net.minecraft.world.entity.player.Player player
-                    && (!level.mayInteract(player, pos) || !player.mayBuild())) return changed;
             return level.destroyBlock(pos, false, context.caster()) || changed;
         }
     }

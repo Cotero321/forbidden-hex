@@ -1,4 +1,12 @@
-﻿{
-  "parent":"minecraft:block/cube_column",
-  "textures":{"side":"minecraft:block/deepslate_tiles","end":"minecraft:block/blackstone"}
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "particle": "forbidden_hex:block/forbidden_hex_familiar_side",
+    "north": "forbidden_hex:block/forbidden_hex_familiar_front",
+    "south": "forbidden_hex:block/forbidden_hex_familiar_side",
+    "west": "forbidden_hex:block/forbidden_hex_familiar_side",
+    "east": "forbidden_hex:block/forbidden_hex_familiar_side",
+    "up": "forbidden_hex:block/forbidden_hex_familiar_top",
+    "down": "forbidden_hex:block/forbidden_hex_familiar_side"
+  }
 }

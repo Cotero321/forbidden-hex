@@ -13,11 +13,13 @@ import com.example.akaishi.forbidden.familiar.FamiliarContent;
 import com.example.akaishi.forbidden.familiar.core.FamiliarTemplateId;
 import com.example.akaishi.forbidden.familiar.item.FamiliarMaterialItems;
 import com.example.akaishi.forbidden.familiar.item.FamiliarTemplateItems;
+import com.example.akaishi.forbidden.familiar.activation.ActivationInfuserContent;
 import com.example.akaishi.forbidden.familiar.workbench.FamiliarWorkbenchContent;
 import com.example.akaishi.forbidden.item.AkaishiCodexItems;
 import com.example.akaishi.forbidden.item.AkaishiMagicItems;
 import com.example.akaishi.forbidden.item.AkaishiSanityItems;
 import com.example.akaishi.forbidden.item.ForbiddenMaterialItems;
+import com.example.akaishi.forbidden.item.RedMaterialItems;
 import com.example.akaishi.forbidden.item.MagicCoreItem;
 import com.example.akaishi.forbidden.magic.table.MagicSource;
 import com.example.akaishi.forbidden.ore.ForbiddenOres;
@@ -53,9 +55,22 @@ public final class ForbiddenCreativeTabGameTests {
             FamiliarTemplateId.CAT, FamiliarTemplateId.BAT, FamiliarTemplateId.FROG,
             FamiliarTemplateId.PARROT, FamiliarTemplateId.DRAGON);
     private static final List<String> FAMILIAR_MATERIALS = List.of("starfallen_iron", "flawless_silver",
-            "void_obsidian", "aurum", "alchemical_white_salt", "moonlight_brocade", "windwhisper_thread",
+            "molten_steel", "shadow_iron", "void_obsidian", "polar_silver", "moonshadow_silver",
+            "storm_copper", "corroded_copper", "aurum", "sinking_lead", "fool_gold_block", "blood_iron",
+            "star_mithril", "conductive_alloy", "source_superconducting_gold", "sage_alloy",
+            "alchemical_white_salt", "moonlight_brocade", "windwhisper_thread",
             "hardened_leather", "abyssal_soft_hide", "soul_bone_block", "carbonized_flesh",
-            "active_protoplasm", "resilient_vine_core", "dream_crystal", "antimagic_crystal");
+            "active_protoplasm", "resilient_vine_core", "dream_crystal", "antimagic_crystal",
+            "abyssal_slime", "ice_frost_hide", "shriveled_eyeball", "shadow_beast_hide",
+            "glow_hide", "bone_leather", "thunder_beast_hide", "pure_dragon_hide", "dream_skin",
+            "strong_acid_soft_hide", "star_dragon_hide", "chimera_stitched_hide",
+            "shadow_spider_silk", "thorn_fiber", "active_vine_silk", "phantom_fluff",
+            "holy_light_thread", "extreme_cold_fiber", "thunder_thread", "corrupted_thread",
+            "abyssal_soft_thread", "molten_fiber", "source_energy_fiber",
+            "scorching_sun_brocade", "underworld_soul_silk", "antimagic_silk",
+            "flourishing_brocade", "thunderlight_luo_silk", "soul_binding_band", "void_fine_silk",
+            "dream_gauze", "frost_spun_silk", "source_silk", "source_superconducting_fabric",
+            "source_weave", "sage_hide", "sage_brocade");
 
     private ForbiddenCreativeTabGameTests() { }
 
@@ -112,8 +127,10 @@ public final class ForbiddenCreativeTabGameTests {
         AkaishiMagicItems.inks().values().forEach(ink -> member(helper, magic, new ItemStack(ink.get())));
         for (MagicSource source : MagicSource.values()) member(helper, magic, MagicCoreItem.blank(source));
         SourceAltarContent.addCreativeItems((stack, visibility) -> member(helper, magic, stack));
+        com.example.akaishi.forbidden.ritual.RitualContent.addCreativeItems((stack, visibility) -> member(helper, magic, stack));
         Collection<ItemStack> alchemy = tab("alchemy_crafting").getDisplayItems();
         ForbiddenOres.addCreativeItems((stack, visibility) -> member(helper, alchemy, stack));
+        terrainItems().forEach(stack -> member(helper, alchemy, stack));
         AlchemyContent.addCreativeItems((stack, visibility) -> member(helper, alchemy, stack));
         Collection<ItemStack> equipment = tab("equipment_tools").getDisplayItems();
         helper.assertTrue(equipment.size() == 1, "Equipment must not duplicate the wand family");
@@ -125,7 +142,8 @@ public final class ForbiddenCreativeTabGameTests {
         member(helper, rituals, new ItemStack(AkaishiMotherAltarBlocks.CRYING_OBSIDIAN_RED.get()));
         member(helper, rituals, new ItemStack(ForbiddenMaterialItems.witherCharm.get()));
         Collection<ItemStack> misc = tab("misc").getDisplayItems();
-        helper.assertTrue(misc.size() == 32, "Incorrect miscellaneous item count: " + misc.size());
+        // Includes the familiar refitter and all 28 familiar materials.
+        helper.assertTrue(misc.size() == 96, "Incorrect miscellaneous item count: " + misc.size());
         familiarAndTransmutationItems().forEach(stack -> member(helper, misc, stack));
         member(helper, misc, new ItemStack(AkaishiCodexItems.knowledgeTest.get()));
         member(helper, misc, new ItemStack(ForbiddenMaterialItems.goldenMelonSlice.get()));
@@ -177,15 +195,25 @@ public final class ForbiddenCreativeTabGameTests {
     private static List<ItemStack> familiarAndTransmutationItems() {
         List<ItemStack> items = new ArrayList<>();
         items.add(new ItemStack(FamiliarContent.FAMILIAR_CONTRACT.get()));
+        items.add(new ItemStack(FamiliarContent.CHIMERA_CORE.get()));
+        items.add(new ItemStack(com.example.akaishi.forbidden.familiar.item.ChimeraDropItems.HIDE.get()));
+        items.add(new ItemStack(com.example.akaishi.forbidden.familiar.item.ChimeraDropItems.HEART.get()));
+        items.add(new ItemStack(com.example.akaishi.forbidden.familiar.chimera.ChimeraFurnaceContent.ITEM.get()));
         for (FamiliarTemplateId template : FAMILIAR_TEMPLATES) {
             items.add(new ItemStack(FamiliarTemplateItems.item(template).get()));
         }
         for (String material : FAMILIAR_MATERIALS) {
             items.add(new ItemStack(FamiliarMaterialItems.item(material).get()));
         }
+        RedMaterialItems.items().values().forEach(item -> items.add(new ItemStack(item.get())));
         items.add(new ItemStack(FamiliarWorkbenchContent.ITEM.get()));
+        items.add(new ItemStack(ActivationInfuserContent.ITEM.get()));
+        items.add(new ItemStack(com.example.akaishi.forbidden.familiar.refit.FamiliarRefitterContent.ITEM.get()));
         items.add(new ItemStack(LifeFurnaceContent.BLOCK_ITEM.get()));
         items.add(new ItemStack(LifeFurnaceContent.BIOMASS.get()));
+        items.add(new ItemStack(LifeFurnaceContent.COMPRESSED_BIOMASS.get()));
+        items.add(new ItemStack(LifeFurnaceContent.ULTIMATE_BIOMASS.get()));
+        items.add(new ItemStack(com.example.akaishi.forbidden.transmutation.biomass.BiomassConverterContent.ITEM.get()));
         items.add(new ItemStack(SourceTransmutationFurnaceContent.ITEM.get()));
         items.add(new ItemStack(SoulContent.SOUL_FRAGMENT.get()));
         items.add(new ItemStack(SoulContent.SOUL_CRYSTAL.get()));
@@ -204,8 +232,10 @@ public final class ForbiddenCreativeTabGameTests {
         output.accept(BrewingItems.GRASS_ASH.get());
         BrewingItems.addCreativeItems(output);
         ForbiddenOres.addCreativeItems(output);
+        terrainItems().forEach(output::accept);
         AlchemyContent.addCreativeItems(output);
         SourceAltarContent.addCreativeItems(output);
+        com.example.akaishi.forbidden.ritual.RitualContent.addCreativeItems(output);
         output.accept(AkaishiMotherAltarBlocks.CHISHI_MOTHER_ALTAR.get());
         output.accept(AkaishiMotherAltarBlocks.CHISHI_ALTAR_STONE.get());
         output.accept(AkaishiMotherAltarBlocks.CRYING_OBSIDIAN_RED.get());
@@ -224,5 +254,13 @@ public final class ForbiddenCreativeTabGameTests {
         AkaishiWandItems.parts().values().forEach(part -> output.accept(part.get()));
         familiarAndTransmutationItems().forEach(output::accept);
         return expected;
+    }
+
+    private static List<ItemStack> terrainItems() {
+        return List.of("ash_soil", "ashen_turf", "packed_ash", "cinder_sand", "cinderstone", "banded_cinderstone",
+                "porous_cinderstone", "sulfur_crust", "soul_silt", "pale_soulstone", "obsidian_scree",
+                "duskroot_log", "stripped_duskroot_log", "duskroot_planks", "duskroot_foliage",
+                "duskroot_sapling", "ash_grass", "soul_bell", "sulfur_bloom", "thin_ash_layer", "scree_rubble", "dark_crust_lichen", "dry_grass_tuft", "ash_thorn_shrub", "cinder_scrub", "weathered_root_remains", "ash_star_flower").stream()
+                .map(name -> new ItemStack(BuiltInRegistries.ITEM.get(new ResourceLocation("forbidden_hex", "forbidden_hex_" + name)))).toList();
     }
 }

@@ -23,6 +23,9 @@
     {"name": "PulseStrength", "type": "float", "count": 1, "values": [0]},
     {"name": "PulseSpeed", "type": "float", "count": 1, "values": [1.5]},
     {"name": "EdgeSoftness", "type": "float", "count": 1, "values": [0]},
-    {"name": "AlphaCutoff", "type": "float", "count": 1, "values": [0.003]}
+    {"name": "AlphaCutoff", "type": "float", "count": 1, "values": [0.003]},
+    {"name": "forbidden_hex_FlowHighlight", "type": "float", "count": 1, "values": [0]},
+    {"name": "forbidden_hex_FlowHighlightScale", "type": "float", "count": 1, "values": [4]},
+    {"name": "forbidden_hex_FlowHighlightWidth", "type": "float", "count": 1, "values": [0.08]}
   ]
 }

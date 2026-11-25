@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:cache_2d",
+  "argument": {
+    "type": "minecraft:clamp",
+    "input": {
+      "type": "minecraft:add",
+      "argument1": "forbidden_hex:nether/g05_v1/raw_height",
+      "argument2": {
+        "type": "minecraft:mul",
+        "argument1": -1,
+        "argument2": "forbidden_hex:nether/g05_v1/valley_drop"
+      }
+    },
+    "min": 140,
+    "max": 184
+  }
+}

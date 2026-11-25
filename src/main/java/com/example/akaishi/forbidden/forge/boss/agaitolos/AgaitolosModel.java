@@ -54,11 +54,11 @@ public class AgaitolosModel extends GeoModel<AgaitolosEntity> {
     private static final ResourceLocation[] ANIMATIONS = {SHARED_ANIMATION, SHARED_ANIMATION, SHARED_ANIMATION};
 
     private static final ResourceLocation QUEEN_MODEL =
-            new ResourceLocation(AkaishiMod.MOD_ID, "geo/entity/agaitolos_queen.geo.json");
+            new ResourceLocation(AkaishiMod.MOD_ID, "geo/entity/agaitolos_regnant.geo.json");
     private static final ResourceLocation QUEEN_TEXTURE =
-            new ResourceLocation(AkaishiMod.MOD_ID, "textures/entity/agaitolos_queen.png");
+            new ResourceLocation(AkaishiMod.MOD_ID, "textures/entity/agaitolos_regnant.png");
     private static final ResourceLocation QUEEN_ANIMATION =
-            new ResourceLocation(AkaishiMod.MOD_ID, "animations/entity/agaitolos_queen.animation.json");
+            new ResourceLocation(AkaishiMod.MOD_ID, "animations/entity/agaitolos_regnant.animation.json");
 
     @Override
     public ResourceLocation getModelResource(AgaitolosEntity animatable) {

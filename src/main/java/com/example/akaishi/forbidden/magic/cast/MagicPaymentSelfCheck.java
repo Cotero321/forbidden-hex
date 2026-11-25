@@ -18,7 +18,14 @@ public final class MagicPaymentSelfCheck {
                         || (source == MagicSource.LIFE ? plan.main() / 200f : 0f) != plan.health())
                     out.add("源附加支付错配 " + source);
                 PaymentReceipt receipt = new PaymentReceipt(source, null, plan.extra(), plan.main(), plan.sanity(), plan.health());
+                float expectedPrincipal = plan.extra() + (source == MagicSource.SAN ? 0f : plan.main());
+                if (receipt.poolPrincipal() != expectedPrincipal) out.add("返还本金包含HP/SAN换算或遗漏实扣主池 " + source);
                 if (!receipt.claimRefund() || receipt.claimRefund()) out.add("同一凭据可重复退款");
+                if (receipt.claimCompletionPrincipal() != 0f) out.add("已退款凭据仍可完成返还");
+                PaymentReceipt completed = new PaymentReceipt(source, null, plan.extra(), plan.main(), plan.sanity(), plan.health());
+                if (completed.claimCompletionPrincipal() != expectedPrincipal
+                        || completed.claimCompletionPrincipal() != 0f || completed.claimRefund())
+                    out.add("完成返还可重复或随后退款 " + source);
             }
         }
         float extra = 147f, pool = 1000f, paid = 0f;

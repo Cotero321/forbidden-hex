@@ -75,6 +75,9 @@ public final class AkaishiForbiddenModForge {
                 event.getGenerator().addProvider(event.includeServer() || event.includeClient(),
                         new com.example.akaishi.forbidden.forge.altar.SourceAltarDataProvider(event.getGenerator().getPackOutput())));
         modBus.addListener((net.minecraftforge.data.event.GatherDataEvent event) ->
+                event.getGenerator().addProvider(event.includeServer() || event.includeClient(),
+                        new com.example.akaishi.forbidden.forge.ritual.RitualDataProvider(event.getGenerator().getPackOutput())));
+        modBus.addListener((net.minecraftforge.data.event.GatherDataEvent event) ->
                 event.getGenerator().addProvider(event.includeServer(), new ForbiddenItemTagsProvider(
                         event.getGenerator().getPackOutput(), event.getLookupProvider(), event.getExistingFileHelper())));
         modBus.addListener((net.minecraftforge.data.event.GatherDataEvent event) ->
@@ -104,6 +107,12 @@ public final class AkaishiForbiddenModForge {
                         event.put(AkaishiForbiddenEntities.CHIMERA.get(), ChimeraEntity.createAttributes().build()));
 
         modBus.addListener(com.example.akaishi.forbidden.forge.magic.SpellDamageEvents::attributes);
+        modBus.addListener((EntityAttributeCreationEvent event) -> event.put(AkaishiForbiddenEntities.WITHERED_REMNANT.get(),
+                com.example.akaishi.forbidden.nether.ecology.WitheredRemnantEntity.createAttributes().build()));
+        modBus.addListener((EntityAttributeCreationEvent event) -> event.put(AkaishiForbiddenEntities.INCINERATION_SPIRIT.get(),
+                com.example.akaishi.forbidden.nether.ecology.IncinerationSpiritEntity.attributes().build()));
+        modBus.addListener((EntityAttributeCreationEvent event) -> event.put(AkaishiForbiddenEntities.AGAITOLOS_SIGN.get(),
+                net.minecraft.world.entity.Mob.createMobAttributes().build()));
         MinecraftForge.EVENT_BUS.register(com.example.akaishi.forbidden.forge.magic.SpellDamageEvents.INSTANCE);
         MinecraftForge.EVENT_BUS.addListener(net.minecraftforge.eventbus.api.EventPriority.NORMAL, true,
                 (net.minecraftforge.event.entity.living.ShieldBlockEvent event) ->
@@ -129,7 +138,7 @@ public final class AkaishiForbiddenModForge {
         // BOSS 阿盖托洛丝（P3c 自本体迁入）：
         // 阶段三「凋亡」的降低治疗层：common 无治疗钩子，故在此消费 Forge 的 LivingHealEvent
         MinecraftForge.EVENT_BUS.register(AgaitolosDoomHandler.INSTANCE);
-        // 下界牢狱：召唤仪式右键入口（RightClickBlock）+ 场地方块不可破坏（BreakEvent / ExplosionEvent.Detonate）
+        // 女王场地方块不可破坏（BreakEvent / ExplosionEvent.Detonate）；召唤仪式已于 2026-11-24 删除
         MinecraftForge.EVENT_BUS.register(AgaitolosArenaEvents.INSTANCE);
 
         // 母神祭坛（P3d 自本体迁入）：

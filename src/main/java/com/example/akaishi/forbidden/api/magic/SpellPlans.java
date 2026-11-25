@@ -17,6 +17,9 @@ public final class SpellPlans {
     }
 
     public static SpellCompileResult fromCore(ItemStack stack, String mainInk, float seconds, int shots) {
+        String issue = MagicCoreItem.legacyExecutionIssue(stack);
+        if (issue != null) return new SpellCompileResult(null, List.of(new CompileDiagnostic(
+                CompileDiagnostic.Severity.ERROR, issue, -1, "Core semantics require a matching compiler")));
         List<String> words = new ArrayList<>(8);
         List<String> inks = new ArrayList<>(8);
         var tag = stack.getTag();

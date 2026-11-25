@@ -1,0 +1,8 @@
+{
+    "textures":  {
+                     "bottom":  "forbidden_hex:block/porous_cinderstone",
+                     "top":  "forbidden_hex:block/sulfur_crust_top",
+                     "side":  "forbidden_hex:block/sulfur_crust_side"
+                 },
+    "parent":  "minecraft:block/cube_bottom_top"
+}

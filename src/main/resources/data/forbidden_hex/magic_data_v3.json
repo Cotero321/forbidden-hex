@@ -1,0 +1,22 @@
+{
+  "schema_version": 3.1,
+  "magic_system": {
+    "word_roots": {
+      "effect": [],
+      "delivery": [],
+      "morph": [],
+      "timing": [],
+      "modifier": []
+    },
+    "budget_limits": {
+      "max_budget_per_wand": 8,
+      "max_effects_per_spell": 2,
+      "max_stages_per_spell": 2
+    },
+    "part_mappings": {
+      "tip": { "param": "morph_budget", "desc": "杖尖决定粒子预算与分支上限" },
+      "handle": { "param": "efficiency", "desc": "杖柄决定冷却与引导效率" },
+      "core": { "param": "power", "desc": "杖芯决定基础伤害与禁忌加成" }
+    }
+  }
+}

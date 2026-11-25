@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:cache_2d",
+  "argument": {
+    "type": "forbidden_hex:palace_basin_height_g08",
+    "raw_terrain": "forbidden_hex:nether/g05_v1/height",
+    "palace_x": "forbidden_hex:nether/g07_v1/palace_x",
+    "palace_z": "forbidden_hex:nether/g07_v1/palace_z",
+    "palace_rotation": "forbidden_hex:nether/g07_v1/palace_rotation"
+  }
+}

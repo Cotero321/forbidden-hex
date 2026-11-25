@@ -1,0 +1,7 @@
+{
+  "replace": false,
+  "values": [
+    "#forbidden_hex:rework_spell_ordinary",
+    "forbidden_hex:rework_spell_psychic"
+  ]
+}

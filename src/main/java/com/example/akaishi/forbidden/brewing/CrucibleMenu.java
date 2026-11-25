@@ -1,5 +1,6 @@
 package com.example.akaishi.forbidden.brewing;
 
+import com.example.akaishi.forbidden.gui.RitualMenuLayout;
 import net.minecraft.world.Container;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Inventory;
@@ -12,8 +13,13 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
-public final class CrucibleMenu extends AbstractContainerMenu {
+/**
+ * Ritual layout (2026-11-25 v3.5): brewing 5x5 / crafting 3x3 grids on a 20 px step in the centre, previews and the
+ * bottle in the right column. Slot order and every index constant are unchanged; only coordinates moved.
+ */
+public final class CrucibleMenu extends AbstractContainerMenu implements RitualMenuLayout {
     public static final int PREVIEW_START = CrucibleInventory.SIZE, PLAYER_START = PREVIEW_START + 4;
+    public static final int TOP = 166;
     private final CrucibleBlockEntity owner;
     private final Container inventory;
     private final SimpleContainer previews = new SimpleContainer(4);
@@ -39,27 +45,29 @@ public final class CrucibleMenu extends AbstractContainerMenu {
             @Override public int getCount() { return 6; }
         };
         for (int row = 0; row < 5; row++) for (int column = 0; column < 5; column++) {
-            addMaterialSlot(row * 5 + column, 12 + column * 18, 37 + row * 18, 0);
+            addMaterialSlot(row * 5 + column, 68 + column * 20, 30 + row * 20, 0);
         }
         for (int row = 0; row < 3; row++) for (int column = 0; column < 3; column++) {
-            addMaterialSlot(CrucibleInventory.CRAFT_START + row * 3 + column, 30 + column * 18, 62 + row * 18, 1);
+            addMaterialSlot(CrucibleInventory.CRAFT_START + row * 3 + column, 88 + column * 20, 50 + row * 20, 1);
         }
-        addSlot(new Slot(inventory, CrucibleInventory.BOTTLE, 122, 80) {
+        addSlot(new Slot(inventory, CrucibleInventory.BOTTLE, 194, 92) {
             @Override public boolean mayPlace(ItemStack stack) {
                 return editable() && stack.is(Items.GLASS_BOTTLE) && (owner == null || owner.inventory().canPlaceItem(CrucibleInventory.BOTTLE, stack));
             }
             @Override public boolean mayPickup(Player player) { return editable(); }
         });
         for (int row = 0; row < 2; row++) for (int column = 0; column < 2; column++) {
-            addSlot(new Slot(previews, row * 2 + column, 162 + column * 18, 62 + row * 18) {
+            addSlot(new Slot(previews, row * 2 + column, 184 + column * 20, 38 + row * 20) {
                 @Override public boolean mayPlace(ItemStack stack) { return false; }
                 @Override public boolean mayPickup(Player player) { return false; }
             });
         }
         for (int row = 0; row < 3; row++) for (int column = 0; column < 9; column++) {
-            addSlot(new Slot(playerInventory, 9 + row * 9 + column, 35 + column * 18, 160 + row * 18));
+            addSlot(new Slot(playerInventory, 9 + row * 9 + column, RitualMenuLayout.playerColumnX(column),
+                    RitualMenuLayout.playerRowY(TOP, row)));
         }
-        for (int column = 0; column < 9; column++) addSlot(new Slot(playerInventory, column, 35 + column * 18, 218));
+        for (int column = 0; column < 9; column++)
+            addSlot(new Slot(playerInventory, column, RitualMenuLayout.playerColumnX(column), RitualMenuLayout.hotbarY(TOP)));
         addDataSlots(data);
         updatePreview();
     }
@@ -75,6 +83,7 @@ public final class CrucibleMenu extends AbstractContainerMenu {
         });
     }
     public static CrucibleMenu empty(int id, Inventory inventory) { return new CrucibleMenu(id, inventory, null); }
+    @Override public int playerSlotsTop() { return TOP; }
     public int mode() { return data.get(0); }
     public int water() { return data.get(1); }
     public int progress() { return data.get(2); }

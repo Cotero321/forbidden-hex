@@ -1,0 +1,48 @@
+{
+  "category": "nether",
+  "success": {
+    "base": 0.50,
+    "cap": 0.95,
+    "per_stabilizer": 0.04,
+    "prefer_kind": [
+      { "kind": "soul_candle_cluster", "bonus": 0.06 }
+    ],
+    "prefer_trait": [
+      { "trait": "flame", "bonus": 0.04 }
+    ]
+  },
+  "stages": [
+    {
+      "duration_s": 15,
+      "energy_per_s": 3,
+      "offerings": [
+        { "type": "item", "id": "minecraft:copper_ingot", "count": 4 },
+        { "type": "item", "id": "minecraft:redstone", "count": 8 }
+      ],
+      "fx": { "effect": "ritual_charge", "sound": "ritual_charge" }
+    },
+    {
+      "duration_s": 10,
+      "energy_per_s": 4,
+      "offerings": [
+        { "type": "health", "amount": 2 }
+      ],
+      "fx": { "effect": "ritual_surge", "sound": "ritual_surge" }
+    }
+  ],
+  "fail_at_stage": 2,
+  "hold_ticks": 1200,
+  "san_loss": 8,
+  "outcomes": [
+    {
+      "type": "lightning",
+      "count": 3,
+      "interval_ticks": 10,
+      "min_radius": 6,
+      "max_radius": 12,
+      "avoid_player_radius": 4,
+      "retries": 8,
+      "ignite": true
+    }
+  ]
+}

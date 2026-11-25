@@ -1,0 +1,10 @@
+{
+    "replace":  false,
+    "values":  [
+                   "forbidden_hex:nether/ashen_meadow",
+                   "forbidden_hex:nether/cinder_hills",
+                   "forbidden_hex:nether/duskroot_woodland",
+                   "forbidden_hex:nether/obsidian_tables",
+                   "forbidden_hex:nether/soullight_hollows"
+               ]
+}

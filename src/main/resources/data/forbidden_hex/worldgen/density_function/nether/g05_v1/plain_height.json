@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:cache_2d",
+  "argument": {
+    "type": "minecraft:add",
+    "argument1": 148,
+    "argument2": {
+      "type": "minecraft:add",
+      "argument1": {
+        "type": "minecraft:mul",
+        "argument1": 5,
+        "argument2": "forbidden_hex:nether/g05_v1/plain_broad"
+      },
+      "argument2": {
+        "type": "minecraft:mul",
+        "argument1": 2,
+        "argument2": "forbidden_hex:nether/g05_v1/fine"
+      }
+    }
+  }
+}

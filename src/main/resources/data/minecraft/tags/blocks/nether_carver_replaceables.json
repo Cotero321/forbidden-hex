@@ -1,0 +1,16 @@
+{
+    "replace":  false,
+    "values":  [
+                   "forbidden_hex:forbidden_hex_ash_soil",
+                   "forbidden_hex:forbidden_hex_ashen_turf",
+                   "forbidden_hex:forbidden_hex_packed_ash",
+                   "forbidden_hex:forbidden_hex_cinder_sand",
+                   "forbidden_hex:forbidden_hex_cinderstone",
+                   "forbidden_hex:forbidden_hex_banded_cinderstone",
+                   "forbidden_hex:forbidden_hex_porous_cinderstone",
+                   "forbidden_hex:forbidden_hex_sulfur_crust",
+                   "forbidden_hex:forbidden_hex_soul_silt",
+                   "forbidden_hex:forbidden_hex_pale_soulstone",
+                   "forbidden_hex:forbidden_hex_obsidian_scree"
+               ]
+}

@@ -2,19 +2,23 @@ package com.example.akaishi.forbidden.familiar.item;
 
 import com.example.akaishi.forbidden.familiar.core.FamiliarData;
 import com.example.akaishi.forbidden.familiar.core.FamiliarMode;
+import com.example.akaishi.forbidden.familiar.core.FamiliarProgression;
 import com.example.akaishi.forbidden.entity.AkaishiForbiddenEntities;
 import com.example.akaishi.forbidden.familiar.entity.FamiliarEntity;
 import com.example.akaishi.forbidden.familiar.info.FamiliarInfoMenu;
 import com.example.akaishi.forbidden.familiar.FamiliarRuntimeService;
+import com.example.akaishi.forbidden.familiar.FamiliarRevival;
 import com.example.akaishi.forbidden.soul.SoulAffinity;
 import com.example.akaishi.forbidden.transmutation.life_furnace.LifeFurnaceContent;
 import net.minecraft.ChatFormatting;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -72,7 +76,7 @@ public class FamiliarContractItem extends Item {
     @Override
     public void inventoryTick(ItemStack stack, Level level, net.minecraft.world.entity.Entity holder, int slot, boolean selected) {
         super.inventoryTick(stack, level, holder, slot, selected);
-        FamiliarRuntimeService.reconcileContract(stack, level);
+        FamiliarRuntimeService.refreshRevival(stack, level);
     }
 
     @Override
@@ -84,25 +88,60 @@ public class FamiliarContractItem extends Item {
             tooltip.add(Component.translatable("item.forbidden_hex.familiar_contract.owner_bound").withStyle(ChatFormatting.DARK_GRAY));
         }
         if (data.template().isConfigured()) {
+            if (!data.customName().isEmpty()) tooltip.add(Component.literal(data.customName()).withStyle(ChatFormatting.AQUA));
+            tooltip.add(Component.translatable("gui.forbidden_hex.familiar_info.affection", data.affection(), FamiliarData.MAX_AFFECTION).withStyle(ChatFormatting.LIGHT_PURPLE));
             tooltip.add(Component.translatable(data.template().translationKey()).withStyle(ChatFormatting.GOLD));
             tooltip.add(Component.translatable("item.forbidden_hex.familiar_contract.level", data.level()).withStyle(ChatFormatting.GRAY));
-            tooltip.add(Component.translatable("item.forbidden_hex.familiar_contract.alignment", data.alignment()).withStyle(alignmentColor(data.alignment())));
+            int experienceCost = FamiliarProgression.experienceToNextLevel(data.level());
+            if (experienceCost > 0) {
+                tooltip.add(Component.translatable("familiar.forbidden_hex.progression.experience",
+                        Math.min(data.experience(), experienceCost), experienceCost).withStyle(ChatFormatting.GRAY));
+                tooltip.add(Component.translatable("familiar.forbidden_hex.progression.hint").withStyle(ChatFormatting.DARK_GRAY));
+            } else {
+                tooltip.add(Component.translatable("familiar.forbidden_hex.progression.max_level").withStyle(ChatFormatting.GOLD));
+            }
+            tooltip.add(Component.translatable("item.forbidden_hex.familiar_contract.resonance", data.resonanceTier()).withStyle(ChatFormatting.AQUA));
             if (!data.affinity().isBlank()) {
                 Component affinityName = SoulAffinity.byId(data.affinity())
                         .map(affinity -> Component.translatable(affinity.translationKey()))
                         .orElseGet(() -> Component.literal(data.affinity()));
                 tooltip.add(Component.translatable("item.forbidden_hex.familiar_contract.affinity", affinityName).withStyle(ChatFormatting.LIGHT_PURPLE));
             }
+            SoulAffinity mainSoul = SoulAffinity.byId(data.affinity()).orElse(null);
+            SoulAffinity echoSoul = SoulAffinity.byId(data.secondAffinity()).orElse(null);
+            if (mainSoul != null && echoSoul != null && mainSoul != echoSoul && mainSoul.isVirtue() == echoSoul.isVirtue()) {
+                tooltip.add(Component.translatable("item.forbidden_hex.familiar_contract.second_affinity",
+                        Component.translatable(echoSoul.translationKey())).withStyle(ChatFormatting.DARK_PURPLE));
+                tooltip.add(Component.translatable("item.forbidden_hex.familiar_contract.second_resonance", data.secondResonanceTier()).withStyle(ChatFormatting.DARK_PURPLE));
+            }
+            if (!data.chimeraRequirement().isBlank()) ChimeraCoreItem.appendModifiers(tooltip, data.chimeraRequirement(), data.chimeraStatModifiers());
             tooltip.add(Component.translatable("item.forbidden_hex.familiar_contract.mode",
                     Component.translatable(data.mode().translationKey())).withStyle(ChatFormatting.GRAY));
             tooltip.add(Component.translatable("item.forbidden_hex.familiar_contract.mood", data.mood()).withStyle(ChatFormatting.GRAY));
             tooltip.add(Component.translatable("item.forbidden_hex.familiar_contract.hunger", data.hunger(), FamiliarData.MAX_HUNGER).withStyle(ChatFormatting.GRAY));
             if (data.deathPending()) {
                 tooltip.add(Component.translatable("item.forbidden_hex.familiar_contract.revival_pending").withStyle(ChatFormatting.RED));
+                var quote = FamiliarRevival.quote(data);
+                if (quote.tier() != FamiliarRevival.Tier.MATERIAL_ONLY) {
+                    long ticks = quote.remainingTicks(data, level == null ? 0L : level.getGameTime());
+                    tooltip.add(ticks == 0 ? Component.translatable("familiar.forbidden_hex.revival.ready")
+                            .withStyle(ChatFormatting.GREEN) : recoveryTime(ticks).withStyle(ChatFormatting.GRAY));
+                }
+                if (quote.tier() != FamiliarRevival.Tier.NATURAL) {
+                    tooltip.add(revivalMaterials(quote).withStyle(ChatFormatting.GOLD));
+                    if (quote.tier() == FamiliarRevival.Tier.FLEXIBLE) {
+                        tooltip.add(Component.translatable("familiar.forbidden_hex.revival.accelerate").withStyle(ChatFormatting.GRAY));
+                    }
+                }
+            }
+            if (data.hasLegacyAuxiliaryMaterials()) {
+                tooltip.add(Component.translatable("item.forbidden_hex.familiar_contract.legacy_materials").withStyle(ChatFormatting.RED));
             }
         } else {
             tooltip.add(Component.translatable("item.forbidden_hex.familiar_contract.empty").withStyle(ChatFormatting.GRAY));
         }
+        tooltip.add(Component.translatable("item.forbidden_hex.familiar_contract.state." + data.contractState().name().toLowerCase(java.util.Locale.ROOT))
+                .withStyle(data.contractState().canBeProcessed() ? ChatFormatting.GREEN : ChatFormatting.GRAY));
     }
 
     private static ChatFormatting alignmentColor(int alignment) {
@@ -117,29 +156,27 @@ public class FamiliarContractItem extends Item {
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
         if (level.isClientSide) return InteractionResultHolder.sidedSuccess(stack, true);
-        FamiliarRuntimeService.reconcileContract(stack, level);
+        FamiliarRuntimeService.refreshRevival(stack, level);
         if (!canUse(stack, player)) return InteractionResultHolder.fail(stack);
         FamiliarData data = readData(stack);
         if (!data.template().isConfigured() || data.active()) {
             return InteractionResultHolder.fail(stack);
         }
-        if (data.deathPending()) {
-            int cost = Math.max(1, data.materialBiomassCost());
-            if (!consumeBiomass(player, cost)) {
-                player.displayClientMessage(Component.translatable("familiar.forbidden_hex.revival.insufficient_biomass", cost), true);
+        if (data.activeEntity() != null) return InteractionResultHolder.fail(stack);
+        FamiliarRevival.Quote revival = data.deathPending() ? FamiliarRevival.quote(data) : null;
+        if (revival != null) {
+            if (revival.tier() == FamiliarRevival.Tier.NATURAL
+                    || revival.tier() == FamiliarRevival.Tier.FLEXIBLE && !player.isShiftKeyDown()) {
+                player.displayClientMessage(recoveryTime(revival.remainingTicks(data,
+                        level.getServer().overworld().getGameTime())), true);
+                return InteractionResultHolder.fail(stack);
+            }
+            if (!hasRevivalMaterials(player, revival)) {
+                player.displayClientMessage(revivalMaterials(revival), true);
                 return InteractionResultHolder.fail(stack);
             }
             data.setDeathPending(false);
-            // A dead entity persisted zero health. Let the freshly created entity use its
-            // template baseline, then apply level scaling and material modifiers.
             data.setHealth(0.0F);
-        }
-        if (data.activeEntity() != null && player.getServer() != null) {
-            for (var serverLevel : player.getServer().getAllLevels()) {
-                if (serverLevel.getEntity(data.activeEntity()) instanceof FamiliarEntity) {
-                    return InteractionResultHolder.fail(stack);
-                }
-            }
         }
         FamiliarEntity familiar = AkaishiForbiddenEntities.FAMILIAR.get().create(level);
         if (familiar == null) return InteractionResultHolder.fail(stack);
@@ -148,6 +185,16 @@ public class FamiliarContractItem extends Item {
         familiar.bindOwner(player.getUUID());
         familiar.setPersistenceRequired();
         if (!level.addFreshEntity(familiar)) return InteractionResultHolder.fail(stack);
+        // Join events can cancel the spawn or change the inventory before it completes.
+        if (revival != null) {
+            if (player.getItemInHand(hand) != stack || !hasRevivalMaterials(player, revival)) {
+                familiar.discard();
+                return InteractionResultHolder.fail(stack);
+            }
+            consumeMaterial(player, LifeFurnaceContent.BIOMASS.get(), revival.biomass());
+            consumeMaterial(player, LifeFurnaceContent.COMPRESSED_BIOMASS.get(), revival.compressedBiomass());
+            player.getInventory().setChanged();
+        }
         data.setOwner(player.getUUID());
         data.setActive(true);
         data.setActiveEntity(familiar.getUUID());
@@ -208,21 +255,28 @@ public class FamiliarContractItem extends Item {
         return null;
     }
 
-    private static boolean consumeBiomass(Player player, int amount) {
-        int available = 0;
-        for (int slot = 0; slot < player.getInventory().getContainerSize(); slot++) {
+    private static MutableComponent recoveryTime(long ticks) {
+        return Component.translatable("familiar.forbidden_hex.revival.recovering", (ticks + 19L) / 20L);
+    }
+
+    private static MutableComponent revivalMaterials(FamiliarRevival.Quote quote) {
+        return quote.compressedBiomass() > 0
+                ? Component.translatable("familiar.forbidden_hex.revival.material_only", quote.biomass(), quote.compressedBiomass())
+                : Component.translatable("familiar.forbidden_hex.revival.biomass_cost", quote.biomass());
+    }
+
+    private static boolean hasRevivalMaterials(Player player, FamiliarRevival.Quote quote) {
+        return player.getInventory().countItem(LifeFurnaceContent.BIOMASS.get()) >= quote.biomass()
+                && player.getInventory().countItem(LifeFurnaceContent.COMPRESSED_BIOMASS.get()) >= quote.compressedBiomass();
+    }
+
+    private static void consumeMaterial(Player player, Item material, int amount) {
+        for (int slot = 0; slot < player.getInventory().getContainerSize() && amount > 0; slot++) {
             ItemStack candidate = player.getInventory().getItem(slot);
-            if (candidate.is(LifeFurnaceContent.BIOMASS.get())) available += candidate.getCount();
-        }
-        if (available < amount) return false;
-        int remaining = amount;
-        for (int slot = 0; slot < player.getInventory().getContainerSize() && remaining > 0; slot++) {
-            ItemStack candidate = player.getInventory().getItem(slot);
-            if (!candidate.is(LifeFurnaceContent.BIOMASS.get())) continue;
-            int taken = Math.min(remaining, candidate.getCount());
+            if (!candidate.is(material)) continue;
+            int taken = Math.min(amount, candidate.getCount());
             candidate.shrink(taken);
-            remaining -= taken;
+            amount -= taken;
         }
-        return true;
     }
 }

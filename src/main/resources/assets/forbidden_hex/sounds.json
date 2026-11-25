@@ -661,6 +661,62 @@
       }
     ]
   },
+  "agaitolos.music.entrance": {
+    "sounds": [
+      {
+        "name": "forbidden_hex:agaitolos/music/01_entrance",
+        "stream": true
+      }
+    ]
+  },
+  "agaitolos.music.phase_one": {
+    "sounds": [
+      {
+        "name": "forbidden_hex:agaitolos/music/02_phase_one",
+        "stream": true
+      }
+    ]
+  },
+  "agaitolos.music.transition_one": {
+    "sounds": [
+      {
+        "name": "forbidden_hex:agaitolos/music/03_transition_one",
+        "stream": true
+      }
+    ]
+  },
+  "agaitolos.music.phase_two": {
+    "sounds": [
+      {
+        "name": "forbidden_hex:agaitolos/music/04_phase_two",
+        "stream": true
+      }
+    ]
+  },
+  "agaitolos.music.transition_two": {
+    "sounds": [
+      {
+        "name": "forbidden_hex:agaitolos/music/05_transition_two",
+        "stream": true
+      }
+    ]
+  },
+  "agaitolos.music.phase_three": {
+    "sounds": [
+      {
+        "name": "forbidden_hex:agaitolos/music/06_phase_three",
+        "stream": true
+      }
+    ]
+  },
+  "agaitolos.music.victory": {
+    "sounds": [
+      {
+        "name": "forbidden_hex:agaitolos/music/07_victory",
+        "stream": true
+      }
+    ]
+  },
   "spell.ink.chi.charge": {
     "subtitle": "subtitles.forbidden_hex.spell.ink.chi.charge",
     "sounds": [
@@ -756,6 +812,50 @@
     "sounds": [
       {
         "name": "forbidden_hex:spell/ink/ju/charge",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "void_heartbeat": {
+    "subtitle": "subtitles.forbidden_hex.void_heartbeat",
+    "sounds": [
+      {
+        "name": "forbidden_hex:void_heartbeat",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "void_whisper": {
+    "subtitle": "subtitles.forbidden_hex.void_whisper",
+    "sounds": [
+      {
+        "name": "forbidden_hex:void_whisper",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "unnameable_whisper": {
+    "subtitle": "subtitles.forbidden_hex.unnameable_whisper",
+    "sounds": [
+      {
+        "name": "forbidden_hex:unnameable_whisper_1",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "forbidden_hex:unnameable_whisper_2",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "forbidden_hex:unnameable_whisper_3",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "life_fusion_anvil_hum": {
+    "subtitle": "subtitles.forbidden_hex.life_fusion_anvil_hum",
+    "sounds": [
+      {
+        "name": "forbidden_hex:life_fusion_anvil_hum",
         "attenuation_distance": 24
       }
     ]

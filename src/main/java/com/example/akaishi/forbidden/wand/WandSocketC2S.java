@@ -1,7 +1,7 @@
 package com.example.akaishi.forbidden.wand;
 
 import com.example.akaishi.AkaishiMod;
-import com.example.akaishi.forbidden.item.MagicCoreItem;
+import com.example.akaishi.forbidden.magic.ancient.AncientSpellCoreItem;
 import dev.architectury.networking.NetworkManager;
 import io.netty.buffer.Unpooled;
 import net.minecraft.ChatFormatting;
@@ -48,6 +48,7 @@ public final class WandSocketC2S {
 
     /** 服务端注册（AkaishiForbiddenMod.init 调用） */
     public static void register() {
+        WandSelectionNetwork.register();
         NetworkManager.registerReceiver(NetworkManager.Side.C2S, CHANNEL, (buf, context) ->
                 context.queue(() -> {
                     if (context.getPlayer() instanceof ServerPlayer player) {
@@ -64,6 +65,7 @@ public final class WandSocketC2S {
     // ==================== 服务端轮换 ====================
 
     private static void socketHeld(ServerPlayer player) {
+        if (com.example.akaishi.forbidden.magic.ancient.AncientStanceBlade.locked(player)) return;
         ItemStack wand = heldWand(player);
         if (wand.isEmpty()) {
             feedback(player, "no_wand");
@@ -73,7 +75,7 @@ public final class WandSocketC2S {
         List<Integer> coreSlots = new ArrayList<>();
         var inventory = player.getInventory();
         for (int i = 0; i < inventory.getContainerSize(); i++) {
-            if (inventory.getItem(i).getItem() instanceof MagicCoreItem) {
+            if (AncientSpellCoreItem.canSocket(inventory.getItem(i))) {
                 coreSlots.add(i);
             }
         }

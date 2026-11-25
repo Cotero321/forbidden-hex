@@ -141,6 +141,7 @@ public final class AkaishiInscriptionTableMenu extends AbstractContainerMenu {
     public ItemStack draftCore() {
         ItemStack core = inputCore().copy();
         if (!(core.getItem() instanceof MagicCoreItem)) return ItemStack.EMPTY;
+        if (MagicCoreItem.legacyEditIssue(core) != null) return core;
         var words = new net.minecraft.nbt.ListTag();
         var inks = new net.minecraft.nbt.ListTag();
         for (int i = 0; i < 8; i++) {

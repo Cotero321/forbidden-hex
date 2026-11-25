@@ -56,7 +56,7 @@ public final class SpellParticleBursts {
         }
         switch (visual.carrier()) {
             case BEAM -> {
-                along(level, options, event.from(), at, 5, Math.max(1, heavy / 3));
+                if (event.wandOwner() == null) along(level, options, event.from(), at, 5, Math.max(1, heavy / 3));
                 burst(level, options, at, heavy, spreadOf(visual, 0.35));
             }
             case ORB -> {
@@ -64,7 +64,7 @@ public final class SpellParticleBursts {
                 burst(level, options, at, heavy, spreadOf(visual, 0.40));
             }
             case SALVO -> {
-                along(level, options, event.from(), at, 3, Math.max(1, heavy / 4));
+                if (event.wandOwner() == null) along(level, options, event.from(), at, 3, Math.max(1, heavy / 4));
                 burst(level, options, at, Math.max(1, heavy / 2), spreadOf(visual, 0.50));
             }
             case MARK -> burst(level, options, at, Math.max(1, heavy / 2), spreadOf(visual, 0.25));
@@ -81,6 +81,7 @@ public final class SpellParticleBursts {
         Vec3 at = anchor(level, event);
         switch (visual.carrier()) {
             case BEAM -> {
+                if (event.wandOwner() != null) return;
                 along(level, options, event.from(), at, 2, 1);
                 Vec3 line = at.subtract(event.from());
                 Vec3 point = event.from().add(line.scale((age * 0.13d) % 1d));

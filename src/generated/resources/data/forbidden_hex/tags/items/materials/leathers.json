@@ -1,0 +1,9 @@
+{
+  "values": [
+    "#forbidden_hex:materials/leathers/basic",
+    "#forbidden_hex:materials/leathers/intermediate",
+    "#forbidden_hex:materials/leathers/advanced",
+    "#forbidden_hex:materials/leathers/ultimate",
+    "#forbidden_hex:materials/leathers/apex"
+  ]
+}

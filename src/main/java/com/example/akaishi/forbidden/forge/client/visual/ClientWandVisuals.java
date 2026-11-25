@@ -3,6 +3,7 @@ package com.example.akaishi.forbidden.forge.client.visual;
 import com.example.akaishi.AkaishiMod;
 import com.example.akaishi.forbidden.item.MagicCoreItem;
 import com.example.akaishi.forbidden.magic.ClientCastState;
+import com.example.akaishi.forbidden.magic.MagicAttributes;
 import com.example.akaishi.forbidden.magic.cast.MagicCastState;
 import com.example.akaishi.forbidden.magic.formula.SpellPlanAdapter;
 import com.example.akaishi.forbidden.magic.table.MagicSource;
@@ -40,13 +41,15 @@ public final class ClientWandVisuals {
     private static String inkId = "";
     private static List<String> slotWords = List.of();
     private static List<String> slotInks = List.of();
-    private static float chargeTicks;
+    private static float baseChargeTicks, chargeTicks;
     private static float segmentTicks;
     private static int selectedSlot = -2;
     private static boolean valid;
+    private static com.example.akaishi.forbidden.api.magic.SpellPlan previewPlan;
     private static boolean channel;
     private static int selectionAge = 20;
     private static int failureTicks;
+    private static float poseAmount, previousPoseAmount;
 
     private ClientWandVisuals() { }
 
@@ -81,17 +84,20 @@ public final class ClientWandVisuals {
             selectionAge = 0;
             failureTicks = 0;
             TIMELINE.reset();
+            poseAmount = previousPoseAmount = 0f;
             source = WandItem.socketedSource(wand);
             inkId = WandItem.mainInkId(core);
             inkRgb = WandItem.mainInkRgb(core);
             var summary = core.getItem() instanceof MagicCoreItem ? MagicCoreItem.summarize(core) : null;
-            valid = summary != null && summary.result() != null && WandItem.parts(wand).size() == 3;
-            chargeTicks = 0f;
+            var ancient = com.example.akaishi.forbidden.magic.ancient.AncientSpellCoreItem.spell(core);
+            valid = WandItem.parts(wand).size() == 3 && (ancient != null || summary != null && summary.result() != null);
+            previewPlan = null;
+            baseChargeTicks = chargeTicks = 0f;
             segmentTicks = 1f;
-            channel = valid && MagicIds.Delivery.CHANNEL.equals(summary.result().delivery().deliveryId());
+            channel = valid && (ancient != null ? ancient.channel() : MagicIds.Delivery.CHANNEL.equals(summary.result().delivery().deliveryId()));
             slotWords = List.of();
             slotInks = List.of();
-            if (valid) {
+            if (valid && ancient == null) {
                 List<String> inks = new ArrayList<>();
                 List<String> wordsBySlot = new ArrayList<>();
                 List<String> inksBySlot = new ArrayList<>();
@@ -106,13 +112,21 @@ public final class ClientWandVisuals {
                 slotInks = List.copyOf(inksBySlot);
                 var plan = SpellPlanAdapter.adjusted(summary.result(), WandModifiers.resolve(wand, source, inks,
                         WandItem.extra(wand, source), 1));
-                chargeTicks = plan.delivery().castTimeSeconds() * 20f;
+                if (MagicCoreItem.legacyExecutionIssue(core) == null) previewPlan = plan;
+                baseChargeTicks = plan.delivery().castTimeSeconds() * 20f;
                 segmentTicks = Math.max(1f, plan.schedule().intervalSeconds() * 20f);
             }
         }
         MagicCastState state = wand.isEmpty() || source == null || !valid || !owner.isAlive() || owner.isSpectator()
                 ? MagicCastState.IDLE : serverState;
+        if (state == MagicCastState.CHARGING && TIMELINE.state() != MagicCastState.CHARGING) {
+            // Match server tick rounding; latch the synchronized speed once per cast.
+            chargeTicks = Math.max(1, Math.round(baseChargeTicks * MagicAttributes.castTimeMultiplier(owner)));
+        }
         TIMELINE.tick(state, channel, usingWand);
+        previousPoseAmount = poseAmount;
+        float target = TIMELINE.state().isActive() ? 1f : 0f;
+        poseAmount += Math.max(-1f / 6f, Math.min(1f / 6f, target - poseAmount));
     }
 
     @SubscribeEvent
@@ -137,18 +151,26 @@ public final class ClientWandVisuals {
     public static List<String> slotWords() { return slotWords; }
     public static List<String> slotInks() { return slotInks; }
     public static boolean valid() { return valid; }
+    public static com.example.akaishi.forbidden.api.magic.SpellPlan previewPlan() { return previewPlan; }
     public static boolean denied() { return failureTicks > 0; }
     public static MagicCastState state() { return TIMELINE.state(); }
     public static float age(float partialTick) { return TIMELINE.age(partialTick); }
     public static float chargeProgress(float partialTick) { return TIMELINE.chargeProgress(chargeTicks, partialTick); }
     public static float transition(float partialTick) { return TIMELINE.transition(partialTick); }
+    /** Sustained hand pose, separate from the short state-change flash used by other VFX. */
+    public static float poseAmount(float partialTick) {
+        float part = Float.isFinite(partialTick) ? Math.max(0f, Math.min(1f, partialTick)) : 0f;
+        return previousPoseAmount + (poseAmount - previousPoseAmount) * part;
+    }
     public static float segmentPhase(float partialTick) { return TIMELINE.segmentPhase(segmentTicks, partialTick); }
     public static float selection(float partialTick) { return Math.max(0f, 1f - (selectionAge + partialTick) / 12f); }
 
     private static void reset() {
         ClientCastState.clear();
         TIMELINE.reset();
+        poseAmount = previousPoseAmount = 0f;
         selectedCore = ItemStack.EMPTY;
+        previewPlan = null;
         wand = ItemStack.EMPTY;
         assembly = "";
         selectedSlot = -2;
@@ -157,7 +179,7 @@ public final class ClientWandVisuals {
         slotInks = List.of();
         valid = false;
         channel = false;
-        chargeTicks = 0f;
+        baseChargeTicks = chargeTicks = 0f;
         segmentTicks = 1f;
         selectionAge = 20;
         failureTicks = 0;

@@ -1,0 +1,33 @@
+<!doctype html>
+<html>
+<head>
+  <meta name="aui-viewport" content="mode=gui; user-scalable=false" />
+  <link rel="stylesheet" href="machine_panel.css" />
+</head>
+<body>
+  <div class="machine-panel biomass">
+    <div id="title"><translation>block.forbidden_hex.biomass_converter</translation></div>
+    <div id="chamber">
+      <div id="labels">
+        <div><translation>gui.forbidden_hex.biomass_converter.input</translation></div>
+        <div><translation>gui.forbidden_hex.biomass_converter.output</translation></div>
+      </div>
+      <container id="block_entity" bind="block_entity" size="2">
+        <slot id="material" slot-index="0"></slot>
+        <div id="ratio">9 : 1</div>
+        <slot id="output" slot-index="1"></slot>
+      </container>
+    </div>
+    <div id="run">
+      <div class="readout">
+        <div id="status" data-phase="idle"><translation>gui.forbidden_hex.biomass_converter.status.idle</translation></div>
+        <div id="progress"></div>
+      </div>
+      <div id="track"><div id="fill"></div></div>
+      <div id="cost"><translation>gui.forbidden_hex.biomass_converter.cost</translation></div>
+    </div>
+    <div id="backpack"><translation>container.inventory</translation></div>
+    <div id="inventory-tray"><container id="player" bind="player" layout="preset:player"></container></div>
+  </div>
+</body>
+</html>

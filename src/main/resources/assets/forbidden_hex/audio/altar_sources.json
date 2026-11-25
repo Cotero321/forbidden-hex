@@ -1,0 +1,73 @@
+{
+  "schema": 1,
+  "description": "Explicit local authoring inputs; source-dir supplied by caller, no automatic download",
+  "sources": {
+    "heartbeat_rahm": {
+      "input_file": "heartbeat_approved.wav",
+      "input_sha256": "cbcbf90b7a90c6e5beac572f02e996dd5384d9db78c1e4a56d0d4f36ab273d42",
+      "origin": "external_recording",
+      "creator": "Alexander Rahm",
+      "title": "Heartbeat after breathholds",
+      "source_url": "https://commons.wikimedia.org/wiki/File:Heartbeat_after_breathholds.wav",
+      "license_id": "CC-BY-SA-4.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "retrieved_on": "2026-11-13",
+      "preprocessing": {
+        "highpass_hz": 25,
+        "lowpass_hz": 650,
+        "mono": true,
+        "sample_rate": 32000,
+        "linear_gain": 0.6726045580793464,
+        "loop_crossfade_seconds": 0.08,
+        "oneshot_fade_seconds": null,
+        "pitch_change": false,
+        "synthetic_layer_added": false
+      },
+      "upstream_input_sha256": "9bb014e9a8e6ed23f0d2c1afbce1b91beaa87f5c8c5d411d391b78e762034318",
+      "upstream_input_scope": "First 262144 bytes of official lossy Vorbis platform derivative; original WAV not downloaded. Prefix used only to decode complete first 12 seconds for candidate excerpt.",
+      "source_timbre_user_feedback": "都还可以 (2026-11-13): representative candidate04 accepted; new edits need separate review"
+    },
+    "ghost_breath_qubodup": {
+      "input_file": "breath_approved.wav",
+      "input_sha256": "aac555423d9230bfb65b641c9cd5b3fb74a0a114b71206b4508c6250a9efd737",
+      "origin": "external_processed_recording",
+      "creator": "qubodup",
+      "title": "Ghost breath",
+      "source_url": "https://opengameart.org/content/ghost-breath",
+      "license_id": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "retrieved_on": "2026-11-13",
+      "preprocessing": {
+        "highpass_hz": 90,
+        "lowpass_hz": 5200,
+        "mono": true,
+        "sample_rate": 32000,
+        "linear_gain": 2.4852427494065745,
+        "loop_crossfade_seconds": null,
+        "oneshot_fade_seconds": 0.02,
+        "pitch_change": false,
+        "synthetic_layer_added": false
+      },
+      "upstream_input_sha256": "f371839853a5dff7dbd5a8c81368f5cfab587f567df5ba962e981d4392c530bc",
+      "upstream_input_scope": "Full downloaded FLAC; creator describes own breathing already slowed down, not raw unprocessed recording.",
+      "source_timbre_user_feedback": "都还可以 (2026-11-13): representative candidate04 accepted; new edits need separate review"
+    },
+    "scrape_cinderblock": {
+      "input_file": "scrape-1.wav",
+      "input_sha256": "21075c276b96d0c602ac19e4d2235e3197bc9c35d27ed10eda4308e874125978",
+      "origin": "external_recording",
+      "creator": "AntumDeluge",
+      "title": "Scrapes",
+      "source_url": "https://opengameart.org/content/scrapes",
+      "source_id": "https://opengameart.org/node/81247",
+      "download_url": "https://opengameart.org/sites/default/files/scrapes.zip",
+      "archive_member": "scrape-1.wav",
+      "archive_sha256": "9598070ddd77ed99e922df1d4472a249624adcd945794d1b6eba88ac77f6a014",
+      "license_id": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "retrieved_on": "2026-11-13",
+      "source_description": "Object dragged across cinder block; edited with Audacity; object material not stated",
+      "source_timbre_user_feedback": "not_checked: new machine material sample"
+    }
+  }
+}

@@ -10,6 +10,8 @@ import net.minecraft.world.phys.Vec3;
 public final class ClientVisualBudget {
     private static final Quota SPELL = new Quota();
     private static final Quota BREWING = new Quota();
+    private static final java.util.Map<String, Integer> ACTIVE_EFFECTS = new java.util.TreeMap<>();
+    private static long rejectedEffects;
 
     private ClientVisualBudget() { }
 
@@ -42,22 +44,78 @@ public final class ClientVisualBudget {
                 && detailScale(client, new Vec3(x, y, z)) > 0f && reserveSpell(client, 1);
     }
 
+    /**
+     * Global admission for dispatcher-managed effects (new entries only). Each dispatcher calls this before
+     * enqueueing and reports its live count via {@link #reportActive(String, int)}. With
+     * {@code maxActiveEffects = 0} (default) every effect is admitted and only the diagnostics are updated,
+     * so existing per-dispatcher caps keep their behaviour. This is not a second particle budget.
+     */
+    public static boolean admitEffect(String channel) {
+        int cap = ForbiddenVisualConfig.MAX_ACTIVE_EFFECTS.get();
+        if (!admits(cap, activeEffects())) {
+            rejectedEffects++;
+            return false;
+        }
+        ACTIVE_EFFECTS.merge(channel, 1, Integer::sum);
+        return true;
+    }
+
+    /** Overwrites a channel's live entry count; call after pruning. A count of zero removes the channel. */
+    public static void reportActive(String channel, int count) {
+        if (count <= 0) ACTIVE_EFFECTS.remove(channel);
+        else ACTIVE_EFFECTS.put(channel, count);
+    }
+
+    public static int activeEffects() {
+        int total = 0;
+        for (int count : ACTIVE_EFFECTS.values()) total += count;
+        return total;
+    }
+
+    /** Read-only snapshot for the diagnostics command; never changes budgets. */
+    public static java.util.List<String> diagnostics() {
+        java.util.List<String> lines = new java.util.ArrayList<>();
+        int cap = ForbiddenVisualConfig.MAX_ACTIVE_EFFECTS.get();
+        lines.add("active effects " + activeEffects() + " / " + (cap <= 0 ? "unlimited" : cap)
+                + ", rejected since reset " + rejectedEffects);
+        ACTIVE_EFFECTS.forEach((channel, count) -> lines.add("  " + channel + ": " + count));
+        lines.add("spell particles this tick " + SPELL.used + " / " + spellLimit()
+                + ", denied this tick " + SPELL.denied + ", denied since reset " + SPELL.deniedTotal);
+        lines.add("brewing particles this tick " + BREWING.used + " / "
+                + scaledLimit(ForbiddenVisualConfig.PARTICLE_BUDGET.get())
+                + ", denied this tick " + BREWING.denied + ", denied since reset " + BREWING.deniedTotal);
+        lines.add("shader state " + ClientShaderCompatibility.state()
+                + ", custom programs " + (ClientShaderCompatibility.allowsCustomPrograms() ? "allowed" : "fallback"));
+        return lines;
+    }
+
+    static boolean admits(int cap, int active) {
+        return cap <= 0 || active < cap;
+    }
+
     private static final class Quota {
         private Object world;
         private long tick = Long.MIN_VALUE;
         private int used;
+        private int denied;
+        private long deniedTotal;
 
         void advance(Object nextWorld, long nextTick) {
             if (world != nextWorld || tick != nextTick) {
                 world = nextWorld;
                 tick = nextTick;
                 used = 0;
+                denied = 0;
             }
         }
 
         boolean take(Object nextWorld, long nextTick, int limit, int amount) {
             advance(nextWorld, nextTick);
-            if (amount < 0 || amount > Math.max(0, limit) - used) return false;
+            if (amount < 0 || amount > Math.max(0, limit) - used) {
+                denied++;
+                deniedTotal++;
+                return false;
+            }
             used += amount;
             return true;
         }
@@ -66,6 +124,8 @@ public final class ClientVisualBudget {
             world = null;
             tick = Long.MIN_VALUE;
             used = 0;
+            denied = 0;
+            deniedTotal = 0;
         }
     }
 
@@ -95,6 +155,8 @@ public final class ClientVisualBudget {
     public static void clear() {
         SPELL.clear();
         BREWING.clear();
+        ACTIVE_EFFECTS.clear();
+        rejectedEffects = 0;
     }
 
     public static boolean contractCheck() {

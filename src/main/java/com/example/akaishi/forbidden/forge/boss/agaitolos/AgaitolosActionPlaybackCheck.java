@@ -1,6 +1,8 @@
 package com.example.akaishi.forbidden.forge.boss.agaitolos;
 
 import com.example.akaishi.AkaishiMod;
+import com.example.akaishi.forbidden.boss.agaitolos.AgaitolosAnimations;
+import com.example.akaishi.forbidden.boss.agaitolos.AgaitolosRoyalDuel;
 import com.example.akaishi.forbidden.boss.agaitolos.AgaitolosEntity;
 import com.example.akaishi.forbidden.entity.AkaishiForbiddenEntities;
 import com.example.akaishi.forbidden.forge.client.ForbiddenVisualConfig;
@@ -26,11 +28,9 @@ import java.util.Map;
 /** 显式隔离世界测试：真实 queen 控制器、骨骼矩阵和 Boss 渲染器；不向世界添加实体。 */
 @Mod.EventBusSubscriber(modid = AkaishiMod.MOD_ID, value = Dist.CLIENT)
 public final class AgaitolosActionPlaybackCheck {
-    private static final List<String> CLIPS = List.of("boss_idle", "boss_move", "boss_slash",
-            "boss_summon_throw", "boss_dive_sweep", "boss_block", "boss_hurt", "boss_curse_reverse",
-            "boss_curse_break", "boss_calamity", "boss_triple_throw", "boss_blink_strike",
-            "boss_stomp_cleave", "boss_rapid_kick", "boss_saturation_barrage", "boss_execution_cleave",
-            "boss_slash", "boss_slash");
+    private static final List<String> CLIPS = java.util.stream.Stream.concat(
+            AgaitolosAnimations.royalClips().keySet().stream().filter(clip -> !clip.equals("q_notice")).sorted(),
+            java.util.stream.Stream.of("q_sweep", "q_sweep")).toList();
     private static final Map<String, float[]> firstPose = new HashMap<>();
     private static Fixture fixture;
     private static AgaitolosRenderer renderer;
@@ -112,12 +112,12 @@ public final class AgaitolosActionPlaybackCheck {
                     }
                 }
             }
-            GeoBone blade = renderer.getGeoModel().getBone("FH_RoyalBlade").orElseThrow();
-            require(blade.getLocalSpaceMatrix().isFinite(), "Invalid tracked blade matrix: " + clip);
+            GeoBone blade = renderer.getGeoModel().getBone("RoyalGrip").orElseThrow();
+            require(blade.getLocalSpaceMatrix().isFinite(), "Invalid tracked weapon mount matrix: " + clip);
             bladeArea = Math.max(bladeArea, probe.area);
             if (++samples < 100) return;
             require(primaryMotion > 0.00001, "Actual queen controller never moved a primary bone: " + clip);
-            if (List.of("boss_slash", "boss_dive_sweep", "boss_blink_strike", "boss_stomp_cleave", "boss_execution_cleave").contains(clip)) {
+            if (AgaitolosRoyalDuel.strikeTick(clip) > 0) {
                 require(bladeArea > 0.00000001, "Boss renderer emitted no non-degenerate blade ribbon: " + clip);
             }
             LogUtils.getLogger().info("BOSS_ACTION_PLAYBACK clip={} fallback={} motion={} blade_area={}",
@@ -133,7 +133,7 @@ public final class AgaitolosActionPlaybackCheck {
             }
             ForbiddenVisualConfig.FORCE_VANILLA_RENDERING.set(originalFallback);
             finished = true;
-            LogUtils.getLogger().info("BOSS_ACTION_PLAYBACK_CHECK PASSED: 16 clips, repeated slash, actual controller/bones/blade geometry, custom and forced vanilla");
+            LogUtils.getLogger().info("BOSS_ACTION_PLAYBACK_CHECK PASSED: {} body clip passes, including consecutive sweep; controller, weapon mount and blade ribbons, custom and forced vanilla", CLIPS.size());
             mc.stop();
         } catch (RuntimeException exception) {
             if (fixture != null) ForbiddenVisualConfig.FORCE_VANILLA_RENDERING.set(originalFallback);
@@ -144,7 +144,7 @@ public final class AgaitolosActionPlaybackCheck {
     }
 
     private static final class Fixture extends AgaitolosEntity {
-        private String clip = "boss_idle";
+        private String clip = "q_ground_idle";
         private double age;
         private long start;
 

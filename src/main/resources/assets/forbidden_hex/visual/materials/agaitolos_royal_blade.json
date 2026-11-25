@@ -1,0 +1,8 @@
+{
+  "pipeline": "shader_alpha",
+  "shader": "forbidden_hex:royal_blade",
+  "uniforms": {
+    "forbidden_hex_BladeGrain": 0.44,
+    "forbidden_hex_BladeDrift": 0.72
+  }
+}

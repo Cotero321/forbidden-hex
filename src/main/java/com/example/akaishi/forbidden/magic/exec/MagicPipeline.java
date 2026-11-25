@@ -105,12 +105,7 @@ public final class MagicPipeline {
         if (MagicIds.Delivery.PLACE.equals(context.snapshot().deliveryId())) shape = MagicShape.AREA;
         var resolver = MagicExecRegistry.target(shape);
         if (resolver == null) return;
-        var query = MagicTargeting.queryOf(context, allowPvpFor(context, effectId))
-                .withOrigin(at).withRadius(context.snapshot().radius());
-        var effect = MagicEffectTable.get(effectId);
-        if (effect != null && effect.category() == MagicEffectDef.Category.DEFENSE) query = query.forAllies();
-        else if (effect != null && (effect.category() == MagicEffectDef.Category.ATTACK
-                || MagicIds.Effect.FIELD.equals(effectId))) query = query.forEnemies();
+        var query = targetQuery(context, at, effectId, allowPvpFor(context, effectId));
         List<Entity> targets;
         try { targets = resolver.resolve(context, query); }
         catch (RuntimeException e) { LOGGER.error("[AkaishiMagic] 目标解析异常", e); return; }
@@ -171,6 +166,16 @@ public final class MagicPipeline {
         var adapted = planned(context);
         return adapted != null && adapted.snapshot().plan().operations().size() == 1
                 ? adapted.snapshot().plan().operations().get(0).effectId() : null;
+    }
+
+    /** Shared by execution and the conservative, read-only client preview. */
+    public static MagicTargetQuery targetQuery(MagicContext context, Vec3 at, String effectId, boolean allowPvp) {
+        var query = MagicTargeting.queryOf(context, allowPvp).withOrigin(at).withRadius(context.snapshot().radius());
+        var effect = MagicEffectTable.get(effectId);
+        if (effect == null) return query;
+        if (effect.category() == MagicEffectDef.Category.DEFENSE) return query.forAllies();
+        if (effect.category() == MagicEffectDef.Category.ATTACK || MagicIds.Effect.FIELD.equals(effectId)) return query.forEnemies();
+        return query;
     }
 
     private static boolean allowPvpFor(MagicContext context, String effectId) {

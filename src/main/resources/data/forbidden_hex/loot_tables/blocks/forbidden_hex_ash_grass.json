@@ -1,0 +1,1 @@
+{"pools":[{"entries":[{"name":"forbidden_hex:forbidden_hex_ash_grass","type":"minecraft:item"}],"rolls":1,"conditions":[{"condition":"minecraft:match_tool","predicate":{"items":["minecraft:shears"]}},{"condition":"minecraft:survives_explosion"}]}],"type":"minecraft:block"}

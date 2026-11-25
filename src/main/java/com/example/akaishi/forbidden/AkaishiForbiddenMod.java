@@ -37,10 +37,12 @@ import com.example.akaishi.forbidden.wand.AkaishiWandRecipes;
 import com.example.akaishi.forbidden.wand.WandMagicHook;
 import com.example.akaishi.forbidden.wand.WandSettlement;
 import com.example.akaishi.forbidden.item.ForbiddenMaterialItems;
+import com.example.akaishi.forbidden.item.RedMaterialItems;
 import com.example.akaishi.forbidden.familiar.FamiliarContent;
 import com.example.akaishi.forbidden.soul.SoulContent;
 import com.example.akaishi.forbidden.transmutation.life_furnace.LifeFurnaceContent;
 import com.example.akaishi.forbidden.transmutation.source_furnace.SourceTransmutationFurnaceContent;
+import com.example.akaishi.forbidden.armor.ArmorForgeContent;
 import com.example.akaishi.forbidden.ore.ForbiddenOres;
 import dev.architectury.event.events.common.TickEvent;
 import dev.architectury.platform.Platform;
@@ -58,11 +60,22 @@ public final class AkaishiForbiddenMod {
             return;
         }
         initialized = true;
+        com.example.akaishi.forbidden.nether.worldgen.NetherWorldgen.register();
+        com.example.akaishi.forbidden.nether.NetherTerrainBlocks.register();
+        com.example.akaishi.forbidden.nether.vegetation.NetherVegetation.register();
+        com.example.akaishi.forbidden.nether.groundcover.NetherGroundcover.register();
+        com.example.akaishi.forbidden.nether.scrub.NetherScrub.register();
         ForbiddenOres.register();
         ForbiddenMaterialItems.register();
+        RedMaterialItems.register();
         FamiliarContent.register();
+        ArmorForgeContent.register();
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(com.example.akaishi.forbidden.armor.ArmorAttributeEvents.class);
+        com.example.akaishi.forbidden.familiar.activation.ActivationInfuserContent.register();
+        com.example.akaishi.forbidden.familiar.refit.FamiliarRefitterContent.register();
         SoulContent.register();
         LifeFurnaceContent.register();
+        com.example.akaishi.forbidden.transmutation.biomass.BiomassConverterContent.register();
         SourceTransmutationFurnaceContent.register();
         com.example.akaishi.forbidden.alchemy.AlchemyContent.register();
         com.example.akaishi.forbidden.brewing.BrewingItems.register();
@@ -71,6 +84,7 @@ public final class AkaishiForbiddenMod {
         AkaishiForbiddenBlocks.register();
         AkaishiMotherAltarBlocks.register();
         com.example.akaishi.forbidden.altar.SourceAltarContent.register();
+        com.example.akaishi.forbidden.ritual.RitualContent.register();
         AkaishiForbiddenBlockEntities.register();
         AkaishiCodexItems.register();
         AkaishiForbiddenEntities.register();
@@ -93,6 +107,7 @@ public final class AkaishiForbiddenMod {
         AkaishiCodexSync.register();
         SanityServices.register(SanityServiceImpl.instance());
         SanityBuiltinRules.register();
+        com.example.akaishi.forbidden.nether.NetherSurvivalRules.register();
         SanityBuiltinFood.register();
         SanityBuiltinFirstEncounters.register();
         SanityFirstEncounterSettlement.registerNotifier();
@@ -109,12 +124,15 @@ public final class AkaishiForbiddenMod {
         com.example.akaishi.forbidden.magic.MagicHeatSettlement.register();
         com.example.akaishi.forbidden.magic.cast.MagicCastManager.register();
         com.example.akaishi.forbidden.magic.exec.MagicExecBuiltins.register();
+        com.example.akaishi.forbidden.magic.rework.ReworkLegacyDamageFeedback.register();
         com.example.akaishi.forbidden.api.magic.MagicServices.register(
                 com.example.akaishi.forbidden.magic.MagicServiceImpl.instance());
         TickEvent.SERVER_LEVEL_POST.register(com.example.akaishi.forbidden.magic.MagicSyncS2C::serverTick);
         TickEvent.SERVER_LEVEL_POST.register(NetherPrisonArena::serverTick);
         AkaishiForbiddenSounds.touch();
         if (Platform.getEnvironment() == Env.CLIENT) {
+            com.example.akaishi.forbidden.magic.ancient.AncientSpellFx.registerClientReceiver();
+            com.example.akaishi.forbidden.magic.rework.ReworkCastFx.registerClientReceiver();
             AkaishiCodexSync.registerClient();
             SanitySyncS2C.registerClient();
             ScreenFlashS2C.registerClient();

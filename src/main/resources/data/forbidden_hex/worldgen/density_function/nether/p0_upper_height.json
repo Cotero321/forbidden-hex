@@ -1,0 +1,266 @@
+{
+    "type":  "minecraft:cache_2d",
+    "argument":  {
+                     "argument1":  {
+                                       "argument1":  {
+                                                         "argument1":  1,
+                                                         "argument2":  {
+                                                                           "argument1":  -1.0,
+                                                                           "argument2":  {
+                                                                                             "argument1":  {
+                                                                                                               "argument1":  {
+                                                                                                                                 "input":  {
+                                                                                                                                               "argument1":  0.5,
+                                                                                                                                               "argument2":  {
+                                                                                                                                                                 "argument1":  1.5,
+                                                                                                                                                                 "argument2":  {
+                                                                                                                                                                                   "input":  {
+                                                                                                                                                                                                 "y_scale":  0,
+                                                                                                                                                                                                 "noise":  "forbidden_hex:nether/p0_landform",
+                                                                                                                                                                                                 "xz_scale":  1,
+                                                                                                                                                                                                 "type":  "minecraft:noise"
+                                                                                                                                                                                             },
+                                                                                                                                                                                   "min":  -1,
+                                                                                                                                                                                   "type":  "minecraft:clamp",
+                                                                                                                                                                                   "max":  1
+                                                                                                                                                                               },
+                                                                                                                                                                 "type":  "minecraft:mul"
+                                                                                                                                                             },
+                                                                                                                                               "type":  "minecraft:add"
+                                                                                                                                           },
+                                                                                                                                 "min":  0,
+                                                                                                                                 "type":  "minecraft:clamp",
+                                                                                                                                 "max":  1
+                                                                                                                             },
+                                                                                                               "argument2":  {
+                                                                                                                                 "input":  {
+                                                                                                                                               "argument1":  0.5,
+                                                                                                                                               "argument2":  {
+                                                                                                                                                                 "argument1":  1.5,
+                                                                                                                                                                 "argument2":  {
+                                                                                                                                                                                   "input":  {
+                                                                                                                                                                                                 "y_scale":  0,
+                                                                                                                                                                                                 "noise":  "forbidden_hex:nether/p0_landform",
+                                                                                                                                                                                                 "xz_scale":  1,
+                                                                                                                                                                                                 "type":  "minecraft:noise"
+                                                                                                                                                                                             },
+                                                                                                                                                                                   "min":  -1,
+                                                                                                                                                                                   "type":  "minecraft:clamp",
+                                                                                                                                                                                   "max":  1
+                                                                                                                                                                               },
+                                                                                                                                                                 "type":  "minecraft:mul"
+                                                                                                                                                             },
+                                                                                                                                               "type":  "minecraft:add"
+                                                                                                                                           },
+                                                                                                                                 "min":  0,
+                                                                                                                                 "type":  "minecraft:clamp",
+                                                                                                                                 "max":  1
+                                                                                                                             },
+                                                                                                               "type":  "minecraft:mul"
+                                                                                                           },
+                                                                                             "argument2":  {
+                                                                                                               "argument1":  3,
+                                                                                                               "argument2":  {
+                                                                                                                                 "argument1":  -2.0,
+                                                                                                                                 "argument2":  {
+                                                                                                                                                   "input":  {
+                                                                                                                                                                 "argument1":  0.5,
+                                                                                                                                                                 "argument2":  {
+                                                                                                                                                                                   "argument1":  1.5,
+                                                                                                                                                                                   "argument2":  {
+                                                                                                                                                                                                     "input":  {
+                                                                                                                                                                                                                   "y_scale":  0,
+                                                                                                                                                                                                                   "noise":  "forbidden_hex:nether/p0_landform",
+                                                                                                                                                                                                                   "xz_scale":  1,
+                                                                                                                                                                                                                   "type":  "minecraft:noise"
+                                                                                                                                                                                                               },
+                                                                                                                                                                                                     "min":  -1,
+                                                                                                                                                                                                     "type":  "minecraft:clamp",
+                                                                                                                                                                                                     "max":  1
+                                                                                                                                                                                                 },
+                                                                                                                                                                                   "type":  "minecraft:mul"
+                                                                                                                                                                               },
+                                                                                                                                                                 "type":  "minecraft:add"
+                                                                                                                                                             },
+                                                                                                                                                   "min":  0,
+                                                                                                                                                   "type":  "minecraft:clamp",
+                                                                                                                                                   "max":  1
+                                                                                                                                               },
+                                                                                                                                 "type":  "minecraft:mul"
+                                                                                                                             },
+                                                                                                               "type":  "minecraft:add"
+                                                                                                           },
+                                                                                             "type":  "minecraft:mul"
+                                                                                         },
+                                                                           "type":  "minecraft:mul"
+                                                                       },
+                                                         "type":  "minecraft:add"
+                                                     },
+                                       "argument2":  {
+                                                         "argument1":  148,
+                                                         "argument2":  {
+                                                                           "argument1":  {
+                                                                                             "argument1":  5,
+                                                                                             "argument2":  {
+                                                                                                               "input":  {
+                                                                                                                             "y_scale":  0,
+                                                                                                                             "noise":  "forbidden_hex:nether/p0_broad",
+                                                                                                                             "xz_scale":  1,
+                                                                                                                             "type":  "minecraft:noise"
+                                                                                                                         },
+                                                                                                               "min":  -1,
+                                                                                                               "type":  "minecraft:clamp",
+                                                                                                               "max":  1
+                                                                                                           },
+                                                                                             "type":  "minecraft:mul"
+                                                                                         },
+                                                                           "argument2":  {
+                                                                                             "argument1":  2,
+                                                                                             "argument2":  {
+                                                                                                               "input":  {
+                                                                                                                             "y_scale":  0,
+                                                                                                                             "noise":  "forbidden_hex:nether/p0_fine",
+                                                                                                                             "xz_scale":  1,
+                                                                                                                             "type":  "minecraft:noise"
+                                                                                                                         },
+                                                                                                               "min":  -1,
+                                                                                                               "type":  "minecraft:clamp",
+                                                                                                               "max":  1
+                                                                                                           },
+                                                                                             "type":  "minecraft:mul"
+                                                                                         },
+                                                                           "type":  "minecraft:add"
+                                                                       },
+                                                         "type":  "minecraft:add"
+                                                     },
+                                       "type":  "minecraft:mul"
+                                   },
+                     "argument2":  {
+                                       "argument1":  {
+                                                         "argument1":  {
+                                                                           "argument1":  {
+                                                                                             "input":  {
+                                                                                                           "argument1":  0.5,
+                                                                                                           "argument2":  {
+                                                                                                                             "argument1":  1.5,
+                                                                                                                             "argument2":  {
+                                                                                                                                               "input":  {
+                                                                                                                                                             "y_scale":  0,
+                                                                                                                                                             "noise":  "forbidden_hex:nether/p0_landform",
+                                                                                                                                                             "xz_scale":  1,
+                                                                                                                                                             "type":  "minecraft:noise"
+                                                                                                                                                         },
+                                                                                                                                               "min":  -1,
+                                                                                                                                               "type":  "minecraft:clamp",
+                                                                                                                                               "max":  1
+                                                                                                                                           },
+                                                                                                                             "type":  "minecraft:mul"
+                                                                                                                         },
+                                                                                                           "type":  "minecraft:add"
+                                                                                                       },
+                                                                                             "min":  0,
+                                                                                             "type":  "minecraft:clamp",
+                                                                                             "max":  1
+                                                                                         },
+                                                                           "argument2":  {
+                                                                                             "input":  {
+                                                                                                           "argument1":  0.5,
+                                                                                                           "argument2":  {
+                                                                                                                             "argument1":  1.5,
+                                                                                                                             "argument2":  {
+                                                                                                                                               "input":  {
+                                                                                                                                                             "y_scale":  0,
+                                                                                                                                                             "noise":  "forbidden_hex:nether/p0_landform",
+                                                                                                                                                             "xz_scale":  1,
+                                                                                                                                                             "type":  "minecraft:noise"
+                                                                                                                                                         },
+                                                                                                                                               "min":  -1,
+                                                                                                                                               "type":  "minecraft:clamp",
+                                                                                                                                               "max":  1
+                                                                                                                                           },
+                                                                                                                             "type":  "minecraft:mul"
+                                                                                                                         },
+                                                                                                           "type":  "minecraft:add"
+                                                                                                       },
+                                                                                             "min":  0,
+                                                                                             "type":  "minecraft:clamp",
+                                                                                             "max":  1
+                                                                                         },
+                                                                           "type":  "minecraft:mul"
+                                                                       },
+                                                         "argument2":  {
+                                                                           "argument1":  3,
+                                                                           "argument2":  {
+                                                                                             "argument1":  -2.0,
+                                                                                             "argument2":  {
+                                                                                                               "input":  {
+                                                                                                                             "argument1":  0.5,
+                                                                                                                             "argument2":  {
+                                                                                                                                               "argument1":  1.5,
+                                                                                                                                               "argument2":  {
+                                                                                                                                                                 "input":  {
+                                                                                                                                                                               "y_scale":  0,
+                                                                                                                                                                               "noise":  "forbidden_hex:nether/p0_landform",
+                                                                                                                                                                               "xz_scale":  1,
+                                                                                                                                                                               "type":  "minecraft:noise"
+                                                                                                                                                                           },
+                                                                                                                                                                 "min":  -1,
+                                                                                                                                                                 "type":  "minecraft:clamp",
+                                                                                                                                                                 "max":  1
+                                                                                                                                                             },
+                                                                                                                                               "type":  "minecraft:mul"
+                                                                                                                                           },
+                                                                                                                             "type":  "minecraft:add"
+                                                                                                                         },
+                                                                                                               "min":  0,
+                                                                                                               "type":  "minecraft:clamp",
+                                                                                                               "max":  1
+                                                                                                           },
+                                                                                             "type":  "minecraft:mul"
+                                                                                         },
+                                                                           "type":  "minecraft:add"
+                                                                       },
+                                                         "type":  "minecraft:mul"
+                                                     },
+                                       "argument2":  {
+                                                         "argument1":  164,
+                                                         "argument2":  {
+                                                                           "argument1":  {
+                                                                                             "argument1":  8,
+                                                                                             "argument2":  {
+                                                                                                               "input":  {
+                                                                                                                             "y_scale":  0,
+                                                                                                                             "noise":  "forbidden_hex:nether/p0_broad",
+                                                                                                                             "xz_scale":  1,
+                                                                                                                             "type":  "minecraft:noise"
+                                                                                                                         },
+                                                                                                               "min":  -1,
+                                                                                                               "type":  "minecraft:clamp",
+                                                                                                               "max":  1
+                                                                                                           },
+                                                                                             "type":  "minecraft:mul"
+                                                                                         },
+                                                                           "argument2":  {
+                                                                                             "argument1":  4,
+                                                                                             "argument2":  {
+                                                                                                               "input":  {
+                                                                                                                             "y_scale":  0,
+                                                                                                                             "noise":  "forbidden_hex:nether/p0_hill",
+                                                                                                                             "xz_scale":  1,
+                                                                                                                             "type":  "minecraft:noise"
+                                                                                                                         },
+                                                                                                               "min":  -1,
+                                                                                                               "type":  "minecraft:clamp",
+                                                                                                               "max":  1
+                                                                                                           },
+                                                                                             "type":  "minecraft:mul"
+                                                                                         },
+                                                                           "type":  "minecraft:add"
+                                                                       },
+                                                         "type":  "minecraft:add"
+                                                     },
+                                       "type":  "minecraft:mul"
+                                   },
+                     "type":  "minecraft:add"
+                 }
+}

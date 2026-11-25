@@ -5,6 +5,7 @@ import dev.architectury.registry.registries.RegistrarManager;
 import dev.architectury.registry.registries.RegistrySupplier;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -22,6 +23,7 @@ import java.util.List;
 public final class SoulContent {
     public static RegistrySupplier<Item> SOUL_FRAGMENT;
     public static RegistrySupplier<Item> SOUL_CRYSTAL;
+    public static RegistrySupplier<RecipeSerializer<SoulCrystalTierRecipe>> TIER_SERIALIZER;
 
     private SoulContent() {
     }
@@ -31,6 +33,8 @@ public final class SoulContent {
         SOUL_FRAGMENT = items.register(new ResourceLocation(AkaishiMod.MOD_ID, "soul_fragment"),
                 SoulFragmentItem::new);
         SOUL_CRYSTAL = items.register(new ResourceLocation(AkaishiMod.MOD_ID, "soul_crystal"), SoulCrystalItem::new);
+        TIER_SERIALIZER = RegistrarManager.get(AkaishiMod.MOD_ID).get(Registries.RECIPE_SERIALIZER)
+                .register(new ResourceLocation(AkaishiMod.MOD_ID, "soul_crystal_tier"), SoulCrystalTierRecipe.Serializer::new);
     }
 
     /** Four data-less fragments combine on use; the resulting crystal receives fresh random data. */
@@ -79,8 +83,8 @@ public final class SoulContent {
             tooltip.add(Component.translatable("item.forbidden_hex.soul_crystal.affinity",
                             Component.translatable(data.affinity().translationKey()))
                     .withStyle(ChatFormatting.LIGHT_PURPLE));
-            tooltip.add(Component.translatable("item.forbidden_hex.soul_crystal.alignment", data.alignment())
-                    .withStyle(data.alignment() < 0 ? ChatFormatting.RED : ChatFormatting.GOLD));
+            tooltip.add(Component.translatable("item.forbidden_hex.soul_crystal.resonance", data.resonanceTier())
+                    .withStyle(ChatFormatting.AQUA));
             if (data.neutralized()) {
                 tooltip.add(Component.translatable("item.forbidden_hex.soul_crystal.neutralized")
                         .withStyle(ChatFormatting.AQUA));

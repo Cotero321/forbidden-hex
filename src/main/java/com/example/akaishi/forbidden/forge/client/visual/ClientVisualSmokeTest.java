@@ -6,6 +6,7 @@ import com.example.akaishi.forbidden.forge.magic.visual.SpellRenderTypes;
 import com.example.akaishi.forbidden.mixin.PostChainAccess;
 import com.mojang.blaze3d.pipeline.TextureTarget;
 import com.mojang.blaze3d.shaders.Uniform;
+import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.logging.LogUtils;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.PostChain;
@@ -19,6 +20,7 @@ import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL14;
 
 import java.io.IOException;
 import java.util.List;
@@ -85,6 +87,50 @@ public final class ClientVisualSmokeTest {
         }
     }
 
+    private static void checkMaterialBlend(ResourceLocation texture) {
+        ShaderInstance previous = RenderSystem.getShader();
+        ShaderInstance opaque = GameRenderer.getPositionColorShader();
+        require(opaque != null, "Missing vanilla position/color shader");
+        try {
+            opaque.apply();
+            opaque.clear();
+            checkMaterialBlend(VisualMaterials.PULSE_FRONT, texture, GL11.GL_ONE_MINUS_SRC_ALPHA);
+            checkMaterialBlend(VisualMaterials.GLOW, texture, GL11.GL_ONE);
+            checkMaterialBlend(VisualMaterials.PULSE_FRONT, texture, GL11.GL_ONE_MINUS_SRC_ALPHA);
+        } finally {
+            RenderSystem.setShader(() -> previous);
+        }
+    }
+
+    private static void checkMaterialBlend(ResourceLocation material, ResourceLocation texture, int expectedDestination) {
+        RenderType renderType = VisualRenderTypes.material(material, texture);
+        renderType.setupRenderState();
+        try {
+            ShaderInstance shader = RenderSystem.getShader();
+            require(shader != null, "Missing shader for " + material);
+            try {
+                shader.apply();
+                require(GL11.glIsEnabled(GL11.GL_BLEND)
+                                && GL11.glGetInteger(GL14.GL_BLEND_SRC_RGB) == GL11.GL_SRC_ALPHA
+                                && GL11.glGetInteger(GL14.GL_BLEND_DST_RGB) == expectedDestination,
+                        "Shader application selected the wrong blend for " + material);
+            } finally {
+                shader.clear();
+            }
+        } finally {
+            renderType.clearRenderState();
+        }
+    }
+
+    private static void verifyVisualClock() {
+        long startTick = 987_624_000L;
+        float before = ClientVisualClock.elapsedWorldSeconds(startTick, startTick + 71_999L, 0.5f);
+        float after = ClientVisualClock.elapsedWorldSeconds(startTick, startTick + 72_000L, 0.5f);
+        require(Math.abs(after - before - 0.05f) < 0.001f, "Visual clock jumped at 72,000 ticks");
+        require(Math.abs(ClientVisualClock.elapsedWorldSeconds(startTick, startTick, 0.5f) - 0.025f) < 0.0001f,
+                "Visual clock lost sub-tick precision in an old world");
+    }
+
     private static boolean verify(Minecraft minecraft) throws IOException {
         boolean shaderCompatTest = Boolean.getBoolean("forbidden_hex.shaderCompatTest");
         if (!shaderCompatTest) {
@@ -104,6 +150,8 @@ public final class ClientVisualSmokeTest {
             require(minecraft.level == null, "Smoke validation must not run inside an existing world");
         }
         require(ClientVisualBudget.contractCheck(), "Visual budget failed exhaustion, tick, config or world reset checks");
+        verifyVisualClock();
+        require(ClientVisualShaders.registered(ClientVisualShaders.SIGIL_WEAVE), "Ritual weave shader was not registered");
         verifyDetailBounds(minecraft);
         SpellGeometryCheck.verify();
         com.example.akaishi.forbidden.forge.boss.agaitolos.AgaitolosBladeTrailCheck.verify();
@@ -118,20 +166,47 @@ public final class ClientVisualSmokeTest {
             require(!SpellRenderTypes.flowEnabled(), "Shader-pack fallback retained custom UV flow");
             require(VisualRenderTypes.material(VisualMaterials.FLOW, texture) == RenderType.entityTranslucentEmissive(texture),
                     "Shader-pack fallback did not return the vanilla emissive render type");
+            require(VisualFxRenderer.material(VisualMaterials.FLOW_ACCENT, texture)
+                    == RenderType.entityTranslucentEmissive(texture),
+                    "Global material entry point bypassed the vanilla shader fallback");
+            require(VisualFxRenderer.material(VisualMaterials.PULSE_FRONT, texture)
+                    == RenderType.entityTranslucentEmissive(texture), "Pulse did not fall back under a shader pack");
             require(ClientVisualShaders.bind(VisualMaterials.get(VisualMaterials.FLOW))
                     == GameRenderer.getRendertypeEntityTranslucentEmissiveShader(),
                     "Shader-pack fallback bound a local shader");
             return false;
         }
         require(ClientVisualShaders.available(ClientVisualShaders.ENERGY), "Energy shader did not load");
+        require(ClientVisualShaders.available(ClientVisualShaders.SIGIL_WEAVE), "Ritual weave shader did not load");
+        checkMaterialBlend(texture);
         ShaderInstance shader = ClientVisualShaders.bind(VisualMaterials.get(VisualMaterials.FLOW));
         Uniform flowSpeed = shader.getUniform("FlowSpeed");
         checkScalar(flowSpeed, 0.85f * ForbiddenVisualConfig.FLOW_SPEED.get().floatValue());
         checkScalar(shader.getUniform("PulseStrength"), 0.44f);
         checkScalar(shader.getUniform("EdgeSoftness"), 0.4f);
+        checkScalar(shader.getUniform("forbidden_hex_FlowHighlight"), 0f);
+        checkScalar(shader.getUniform("forbidden_hex_FlowHighlightScale"), 4f);
+        checkScalar(shader.getUniform("forbidden_hex_FlowHighlightWidth"), 0.08f);
         require(SpellRenderTypes.flowEnabled() == (Math.abs(java.util.Objects.requireNonNull(flowSpeed).getFloatBuffer().get(0)) > 0.0001f),
                 "Trail UV selection disagrees with the material flow state");
         ClientVisualShaders.bind(VisualMaterials.get(VisualMaterials.GLOW));
+        ClientVisualShaders.bind(VisualMaterials.get(VisualMaterials.FLOW_ACCENT));
+        checkScalar(shader.getUniform("forbidden_hex_FlowHighlight"), 0.55f);
+        checkScalar(shader.getUniform("forbidden_hex_FlowHighlightScale"), 5f);
+        checkScalar(shader.getUniform("forbidden_hex_FlowHighlightWidth"), 0.08f);
+        require(VisualFxRenderer.shaderEnabled(ClientVisualShaders.ENERGY),
+                "Global shader state entry point disagreed with the compatibility gate");
+        require(VisualFxRenderer.material(VisualMaterials.FLOW_ACCENT, texture)
+                        == VisualRenderTypes.material(VisualMaterials.FLOW_ACCENT, texture),
+                "Global material entry point did not reuse the shared RenderType cache");
+        ClientVisualShaders.bind(VisualMaterials.get(VisualMaterials.PULSE_FRONT));
+        checkScalar(shader.getUniform("EdgeSoftness"), 0.45f);
+        checkScalar(shader.getUniform("PulseStrength"), 0f);
+        checkScalar(shader.getUniform("forbidden_hex_FlowHighlight"), 0f);
+        ClientVisualShaders.bind(VisualMaterials.get(VisualMaterials.GLOW));
+        ShaderInstance sigil = ClientVisualShaders.bind(VisualMaterials.get(VisualMaterials.SIGIL_WEAVE));
+        require(sigil.getUniform("SigilScale") != null && sigil.getUniform("EdgeSoftness") != null,
+                "Ritual weave shader lost required controls");
         checkScalar(shader.getUniform("FlowSpeed"), 0f);
         checkScalar(shader.getUniform("PulseStrength"), 0f);
         checkScalar(shader.getUniform("EdgeSoftness"), 0f);
@@ -146,6 +221,11 @@ public final class ClientVisualSmokeTest {
             require(!SpellRenderTypes.flowEnabled(), "Fallback retained custom UV flow");
             require(VisualRenderTypes.material(VisualMaterials.FLOW, texture) == RenderType.entityTranslucentEmissive(texture),
                     "Fallback did not return the vanilla emissive render type");
+            require(VisualFxRenderer.material(VisualMaterials.FLOW_ACCENT, texture)
+                    == RenderType.entityTranslucentEmissive(texture),
+                    "Global accent material lost the forced vanilla fallback");
+            require(VisualFxRenderer.material(VisualMaterials.PULSE_FRONT, texture)
+                    == RenderType.entityTranslucentEmissive(texture), "Pulse did not respect forced vanilla mode");
             require(ClientVisualShaders.bind(VisualMaterials.get(VisualMaterials.FLOW))
                     == GameRenderer.getRendertypeEntityTranslucentEmissiveShader(), "Cached material bound a custom shader during fallback");
             ForbiddenVisualConfig.FORCE_VANILLA_RENDERING.set(false);

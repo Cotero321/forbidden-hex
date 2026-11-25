@@ -20,10 +20,15 @@ import com.example.akaishi.forbidden.forge.sanity.shadow.ShadowRenderer;
 import com.example.akaishi.forbidden.forge.familiar.FamiliarRenderer;
 import com.example.akaishi.forbidden.forge.familiar.FamiliarWorkbenchScreen;
 import com.example.akaishi.forbidden.forge.familiar.FamiliarInfoScreen;
+import com.example.akaishi.forbidden.forge.familiar.ActivationInfuserScreen;
 import com.example.akaishi.forbidden.forge.transmutation.SourceTransmutationFurnaceScreen;
+import com.example.akaishi.forbidden.forge.transmutation.BiomassConverterScreen;
+import com.example.akaishi.forbidden.armor.ArmorForgeContent;
+import com.example.akaishi.forbidden.forge.armor.ArmorForgeScreen;
 import com.example.akaishi.forbidden.familiar.workbench.FamiliarWorkbenchContent;
 import com.example.akaishi.forbidden.familiar.info.FamiliarInfoMenu;
 import com.example.akaishi.forbidden.transmutation.source_furnace.SourceTransmutationFurnaceContent;
+import com.example.akaishi.forbidden.transmutation.biomass.BiomassConverterContent;
 import dev.architectury.registry.menu.MenuRegistry;
 import com.example.akaishi.forbidden.wand.AkaishiWandItems;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderers;
@@ -49,6 +54,11 @@ public final class AkaishiForbiddenClientSetup {
 
     /** 客户端注册（<b>运行期</b>部分）：渲染器 / HUD 元素 / 雾效 / 后处理 / 按键消费 */
     public static void register() {
+        com.example.akaishi.forbidden.block.entity.AkaishiMotherAltarBlockEntity.installClientAmbience(
+                com.example.akaishi.forbidden.forge.sound.AltarAmbienceSounds.INSTANCE::refresh);
+        MinecraftForge.EVENT_BUS.register(com.example.akaishi.forbidden.forge.sound.AltarAmbienceSounds.INSTANCE);
+        com.example.akaishi.forbidden.forge.familiar.FamiliarMaterialItemProperties.register();
+        com.example.akaishi.forbidden.forge.familiar.FamiliarContractItemProperties.register();
         com.example.akaishi.forbidden.magic.particle.AkaishiMagicParticles.setLocalParticleGate(
                 com.example.akaishi.forbidden.forge.client.visual.ClientVisualBudget::reserveLocalSpell);
         MinecraftForge.EVENT_BUS.register(com.example.akaishi.forbidden.forge.magic.visual.ProjectileTrailEffects.INSTANCE);
@@ -63,6 +73,8 @@ public final class AkaishiForbiddenClientSetup {
         EntityRenderers.register(AkaishiForbiddenEntities.SHADOW_BOLT.get(), WitherSkullRenderer::new);
         // 阿盖托洛丝：GeckoLib 几何动画渲染（阶段模型/动画 + 自发光图层）
         EntityRenderers.register(AkaishiForbiddenEntities.AGAITOLOS.get(), AgaitolosRenderer::new);
+        EntityRenderers.register(AkaishiForbiddenEntities.AGAITOLOS_SIGN.get(),
+                com.example.akaishi.forbidden.forge.boss.agaitolos.AgaitolosRoyalSignRenderer::new);
         EntityRenderers.register(AkaishiForbiddenEntities.CHIMERA.get(), ChimeraRenderer::new);
         EntityRenderers.register(AkaishiForbiddenEntities.CHIMERA_HEAD.get(), ChimeraHeadRenderer::new);
         EntityRenderers.register(AkaishiForbiddenEntities.CHIMERA_ORB.get(), net.minecraft.client.renderer.entity.ThrownItemRenderer::new);
@@ -76,12 +88,32 @@ public final class AkaishiForbiddenClientSetup {
         // 法阵（X5 布场）：程序化绘制主体 + 覆盖圈 + 词符环（零新增贴图，见 SpellCircleRenderer）
         EntityRenderers.register(AkaishiForbiddenEntities.SPELL_CIRCLE.get(), SpellCircleRenderer::new);
         EntityRenderers.register(AkaishiForbiddenEntities.FAMILIAR.get(), FamiliarRenderer::new);
+        EntityRenderers.register(AkaishiForbiddenEntities.WITHERED_REMNANT.get(),
+                com.example.akaishi.forbidden.forge.nether.WitheredRemnantRenderer::new);
+        EntityRenderers.register(AkaishiForbiddenEntities.INCINERATION_SPIRIT.get(), com.example.akaishi.forbidden.forge.nether.IncinerationRenderers.Spirit::new);
+        EntityRenderers.register(AkaishiForbiddenEntities.INCINERATION_BOMB.get(), com.example.akaishi.forbidden.forge.nether.IncinerationRenderers.Bomb::new);
         MenuRegistry.registerScreenFactory(FamiliarWorkbenchContent.MENU.get(), FamiliarWorkbenchScreen::new);
+        MenuRegistry.registerScreenFactory(com.example.akaishi.forbidden.familiar.chimera.ChimeraFurnaceContent.MENU.get(),
+                com.example.akaishi.forbidden.forge.familiar.ChimeraFurnaceScreen::new);
         MenuRegistry.registerScreenFactory(FamiliarInfoMenu.MENU.get(), FamiliarInfoScreen::new);
+        MenuRegistry.registerScreenFactory(com.example.akaishi.forbidden.familiar.activation.ActivationInfuserContent.MENU.get(), ActivationInfuserScreen::new);
+        MenuRegistry.registerScreenFactory(com.example.akaishi.forbidden.familiar.refit.FamiliarRefitterContent.MENU.get(),
+                com.example.akaishi.forbidden.forge.familiar.FamiliarRefitterScreen::new);
         MenuRegistry.registerScreenFactory(SourceTransmutationFurnaceContent.MENU.get(), SourceTransmutationFurnaceScreen::new);
+        MenuRegistry.registerScreenFactory(BiomassConverterContent.MENU.get(), BiomassConverterScreen::new);
+        MenuRegistry.registerScreenFactory(ArmorForgeContent.MENU.get(), ArmorForgeScreen::new);
         com.example.akaishi.forbidden.forge.magic.visual.SpellVisualEventHandler.INSTANCE.register();
+        com.example.akaishi.forbidden.forge.magic.visual.AncientCastVisuals.register();
+        com.example.akaishi.forbidden.forge.magic.visual.ancient.AncientFxDirector.register();
+        com.example.akaishi.forbidden.forge.magic.visual.rework.ReworkFxDirector.register();
+        com.example.akaishi.forbidden.forge.magic.visual.ancient.AncientFxDirector.registerRecipe(
+                com.example.akaishi.forbidden.magic.ancient.AncientSpell.HOMING_MISSILES,
+                com.example.akaishi.forbidden.forge.magic.visual.ancient.arc.AncientMissileVisual::new);
+        com.example.akaishi.forbidden.forge.magic.visual.ancient.AncientFxDirector.registerRecipe(
+                com.example.akaishi.forbidden.magic.ancient.AncientSpell.ULTIMATE_FLASH,
+                com.example.akaishi.forbidden.forge.magic.visual.ancient.arc.AncientFlashVisual::new);
         MinecraftForge.EVENT_BUS.register(com.example.akaishi.forbidden.forge.magic.visual.SpellVisualEventHandler.INSTANCE);
-        com.example.akaishi.forbidden.forge.magic.sound.SpellSoundHandler.INSTANCE.register();
+        com.example.akaishi.forbidden.forge.magic.visual.rework.ReworkFxDirector.registerLegacyPhases();
         MinecraftForge.EVENT_BUS.register(com.example.akaishi.forbidden.forge.magic.sound.SpellSoundHandler.INSTANCE);
         // 母神祭坛：方块实体渲染器（供奉物悬浮展示，P3d 随祭坛自本体迁入）
         BlockEntityRenderers.register(

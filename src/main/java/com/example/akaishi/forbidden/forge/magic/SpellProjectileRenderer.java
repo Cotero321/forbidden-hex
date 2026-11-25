@@ -4,6 +4,7 @@ import com.example.akaishi.AkaishiMod;
 import com.example.akaishi.forbidden.forge.client.visual.ClientVisualBudget;
 import com.example.akaishi.forbidden.forge.magic.visual.SpellGeometry;
 import com.example.akaishi.forbidden.forge.magic.visual.SpellVfx;
+import com.example.akaishi.forbidden.forge.magic.visual.SpellVisualEventHandler;
 import com.example.akaishi.forbidden.forge.magic.visual.SpellVisualPainter;
 import com.example.akaishi.forbidden.magic.particle.MagicInkStyle;
 import com.example.akaishi.forbidden.magic.projectile.SpellProjectile;
@@ -15,6 +16,7 @@ import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.Map;
@@ -33,6 +35,12 @@ public class SpellProjectileRenderer extends EntityRenderer<SpellProjectile> {
 
     /** 环绕微光的颗数（绕弹体旋转的小光点） */
     private static final int ORBIT_MOTES = 3;
+    public static final int WAND_LAUNCH_TICKS = 2;
+    // At arm's length the billboard's accent can subtend most of the screen. These are camera distances, in blocks.
+    private static final float CLOSE_END = 0.85f;
+    private static final float FULL_DETAIL_DISTANCE = 3.25f;
+    private static final float CLOSE_DECORATION_SCALE = 0.30f;
+    private static final float CLOSE_DECORATION_ALPHA = 0.30f;
 
     /** 墨 id → 该墨的「核心」形态粒子贴图（按墨缓存，避免每帧 new ResourceLocation） */
     private final Map<String, ResourceLocation> orbTextures = new ConcurrentHashMap<>();
@@ -100,16 +108,31 @@ public class SpellProjectileRenderer extends EntityRenderer<SpellProjectile> {
     @Override
     public void render(SpellProjectile entity, float entityYaw, float partialTick, PoseStack poseStack,
             MultiBufferSource buffers, int packedLight) {
+        if (entity.wandVisualHand() != null && entity.tickCount < WAND_LAUNCH_TICKS
+                && SpellVisualEventHandler.INSTANCE.deferWandBolt(entity)) return;
+        paintAt(entity, partialTick, poseStack, buffers, 1f, 1f);
+    }
+
+    public void paintAt(SpellProjectile entity, float partialTick, PoseStack poseStack,
+            MultiBufferSource buffers, float releaseProgress, float visibility) {
+        if (visibility <= 0.01f) return;
         SpellVisual visual = entity.visual();
         // 未武装（effectId 为空）说明这一发还没同步到视觉描述 —— 宁可不画，也不要画一团白球
         if (visual == null || visual.effectId().isEmpty()) {
             return;
         }
-        double distanceSquared = entity.distanceToSqr(Objects.requireNonNull(
-                net.minecraft.client.Minecraft.getInstance().gameRenderer.getMainCamera().getPosition()));
+        Vec3 camera = Objects.requireNonNull(
+                net.minecraft.client.Minecraft.getInstance().gameRenderer.getMainCamera().getPosition());
+        double distanceSquared = entity.getPosition(partialTick).distanceToSqr(camera);
         float detail = ClientVisualBudget.detailScale(distanceSquared);
         if (detail <= 0f) return;
         detail = Math.min(detail, distanceSquared > 1024d ? 0.5f : distanceSquared > 256d ? 0.72f : 1f);
+        float nearBlend = Mth.clamp(((float) Math.sqrt(distanceSquared) - CLOSE_END)
+                / (FULL_DETAIL_DISTANCE - CLOSE_END), 0f, 1f);
+        nearBlend = nearBlend * nearBlend * (3f - 2f * nearBlend);
+        nearBlend = Math.min(nearBlend, releaseProgress);
+        float decorationScale = Mth.lerp(nearBlend, CLOSE_DECORATION_SCALE, 1f);
+        float decorationAlpha = Mth.lerp(nearBlend, CLOSE_DECORATION_ALPHA, 1f);
         float time = (entity.tickCount + partialTick) / 20f;
         Vec3 motion = entity.getDeltaMovement();
         org.joml.Quaternionf billboard = entityRenderDispatcher.cameraOrientation();
@@ -122,7 +145,8 @@ public class SpellProjectileRenderer extends EntityRenderer<SpellProjectile> {
                 poseStack.mulPose(Axis.ZP.rotation((float) Math.atan2(direction.y, direction.x) - (float) Math.PI / 2f));
             }
         }
-        SpellVisualPainter.paint(poseStack, buffers, visual, time, 0.88f, detail);
+        poseStack.scale(decorationScale, decorationScale, decorationScale);
+        SpellVisualPainter.paint(poseStack, buffers, visual, time, 0.88f * decorationAlpha * visibility, detail);
         poseStack.popPose();
 
         // 彗头和环绕微光按墨选形；历史轨迹由 ProjectileTrailEffects 绘制。
@@ -131,19 +155,22 @@ public class SpellProjectileRenderer extends EntityRenderer<SpellProjectile> {
         String inkId = visual.inkId();
         ResourceLocation head = orbTexture(inkId);
         SpellVisualPainter.flatQuad(buffers, poseStack, SpellVfx.HALO, billboard,
-                Math.max(0.26f, size * 1.10f), Math.min(0.38f, bright * 0.30f), visual.sourceRgb());
+                Math.max(0.26f, size * 1.10f) * decorationScale,
+                Math.min(0.38f, bright * 0.30f) * decorationAlpha * visibility, visual.sourceRgb());
         SpellVisualPainter.flatQuad(buffers, poseStack, head, billboard,
-                Math.max(0.15f, size * 0.58f), Math.min(0.72f, bright * 0.68f), visual.inkRgb());
-        if (detail > 0.5f && motion.lengthSqr() > 1.0e-6d) {
-            paintOrbitMotes(poseStack, buffers, visual, motion, billboard, head, size, bright, time);
+                Math.max(0.15f, size * 0.58f) * Mth.lerp(nearBlend, 0.50f, 1f),
+                Math.min(0.72f, bright * 0.68f) * visibility, visual.inkRgb());
+        if (detail > 0.5f && nearBlend > 0.02f && motion.lengthSqr() > 1.0e-6d) {
+            paintOrbitMotes(poseStack, buffers, visual, motion, billboard, head, size * decorationScale,
+                    bright * nearBlend * visibility, time);
         }
 
-        if (detail > 0.72f) {
+        if (detail > 0.72f && nearBlend > 0.02f) {
             poseStack.pushPose();
             poseStack.mulPose(billboard);
             SpellVisualPainter.paintWordRing(poseStack, buffers, visual.slotWords(), visual.slotInks(),
                     visual.inkRgb(), Math.max(0.16f, size * 0.72f),
-                    Math.max(0.065f, size * 0.13f), time * 9f, bright * 0.62f, 1f);
+                    Math.max(0.065f, size * 0.13f), time * 9f, bright * 0.62f * nearBlend * visibility, 1f);
             poseStack.popPose();
         }
     }

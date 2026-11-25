@@ -1,0 +1,37 @@
+{
+  "category": "end",
+  "success": {
+    "base": 0.50,
+    "cap": 0.95,
+    "per_stabilizer": 0.03,
+    "prefer_kind": [
+      { "kind": "starsand_hourglass", "bonus": 0.05 }
+    ],
+    "prefer_trait": [
+      { "trait": "eye", "bonus": 0.04 }
+    ]
+  },
+  "stages": [
+    {
+      "duration_s": 10,
+      "energy_per_s": 2,
+      "offerings": [
+        { "type": "item", "id": "minecraft:ender_pearl", "count": 1 }
+      ],
+      "fx": { "effect": "ritual_charge", "sound": "ritual_charge" }
+    },
+    {
+      "duration_s": 15,
+      "energy_per_s": 3,
+      "offerings": [
+        { "type": "item", "id": "minecraft:chorus_fruit", "count": 2 }
+      ],
+      "fx": { "effect": "ritual_surge", "sound": "ritual_surge" }
+    }
+  ],
+  "hold_ticks": 1200,
+  "san_loss": 5,
+  "outcomes": [
+    { "type": "teleport", "destination": "respawn", "targets": "within_blocks", "radius": 3 }
+  ]
+}

@@ -1,0 +1,43 @@
+{
+    "pools":  [
+                  {
+                      "entries":  [
+                                      {
+                                          "type":  "minecraft:alternatives",
+                                          "children":  [
+                                                           {
+                                                               "conditions":  [
+                                                                                  {
+                                                                                      "condition":  "minecraft:match_tool",
+                                                                                      "predicate":  {
+                                                                                                        "enchantments":  [
+                                                                                                                             {
+                                                                                                                                 "levels":  {
+                                                                                                                                                "min":  1
+                                                                                                                                            },
+                                                                                                                                 "enchantment":  "minecraft:silk_touch"
+                                                                                                                             }
+                                                                                                                         ]
+                                                                                                    }
+                                                                                  }
+                                                                              ],
+                                                               "name":  "forbidden_hex:forbidden_hex_ashen_turf",
+                                                               "type":  "minecraft:item"
+                                                           },
+                                                           {
+                                                               "name":  "forbidden_hex:forbidden_hex_ash_soil",
+                                                               "type":  "minecraft:item"
+                                                           }
+                                                       ]
+                                      }
+                                  ],
+                      "rolls":  1,
+                      "conditions":  [
+                                         {
+                                             "condition":  "minecraft:survives_explosion"
+                                         }
+                                     ]
+                  }
+              ],
+    "type":  "minecraft:block"
+}

@@ -115,39 +115,36 @@ public final class MagicPlanGameTests {
     }
 
     @GameTest(template = "brewing_empty")
-    public static void san_hit_preserves_boss_damage_gates(GameTestHelper helper) {
+    public static void san_hit_preserves_boss_encounter_damage_rules(GameTestHelper helper) {
         var boss = new com.example.akaishi.forbidden.boss.agaitolos.AgaitolosEntity(
                 com.example.akaishi.forbidden.entity.AkaishiForbiddenEntities.AGAITOLOS.get(), helper.getLevel());
         var player = helper.makeMockPlayer();
         try {
             float before = boss.getHealth();
-            helper.assertTrue(!com.example.akaishi.forbidden.magic.SpellDamage.hurt(boss, null, "chi", "san", 100f, 4f),
-                    "SAN bypassed boss non-player source immunity");
             helper.assertTrue(com.example.akaishi.forbidden.magic.SpellDamage.hurt(boss, player, "chi", "san", 10f, 4f),
                     "SAN player hit rejected by idle boss");
-            helper.assertTrue(Math.abs(before - boss.getHealth() - 5.6f) < 0.001f,
-                    "SAN component was swallowed or bypassed boss 60% reduction");
+            helper.assertTrue(Math.abs(before - boss.getHealth() - 14f) < 0.001f,
+                    "SAN bonus did not resolve as part of the boss hit");
             float after = boss.getHealth();
-            helper.assertTrue(!com.example.akaishi.forbidden.magic.SpellDamage.hurt(boss, player, "chi", "san", 100f, 4f)
-                    && Math.abs(after - boss.getHealth()) < 0.001f, "SAN bypassed boss 4-tick gate");
+            helper.assertTrue(!com.example.akaishi.forbidden.magic.SpellDamage.hurt(boss, player, "chi", "san", 10f, 4f)
+                    && Math.abs(after - boss.getHealth()) < 0.001f, "Repeated SAN hit bypassed vanilla hurt cooldown");
             helper.assertTrue(com.example.akaishi.forbidden.magic.MagicDamageTypes.psychic(helper.getLevel(), player)
                     .is(com.example.akaishi.effect.ModDamageTypes.PSYCHIC), "Boss psychic output key changed");
         } finally {
             boss.discard();
             player.discard();
         }
-        var capped = new com.example.akaishi.forbidden.boss.agaitolos.AgaitolosEntity(
+        var freshBoss = new com.example.akaishi.forbidden.boss.agaitolos.AgaitolosEntity(
                 com.example.akaishi.forbidden.entity.AkaishiForbiddenEntities.AGAITOLOS.get(), helper.getLevel());
         var caster = helper.makeMockPlayer();
         try {
-            float before = capped.getHealth();
-            float cap = Math.max(24f, capped.getMaxHealth() * 0.05f);
-            helper.assertTrue(com.example.akaishi.forbidden.magic.SpellDamage.hurt(capped, caster, "chi", "san", 10000f, 4f),
+            float before = freshBoss.getHealth();
+            helper.assertTrue(com.example.akaishi.forbidden.magic.SpellDamage.hurt(freshBoss, caster, "chi", "san", 200f, 4f),
                     "Large player SAN hit rejected");
-            helper.assertTrue(Math.abs(before - capped.getHealth() - cap) < 0.001f,
-                    "SAN components bypassed the boss single-hit cap");
+            helper.assertTrue(Math.abs(before - freshBoss.getHealth() - 280f) < 0.001f,
+                    "The retired single-hit cap reduced the boss damage");
         } finally {
-            capped.discard();
+            freshBoss.discard();
             caster.discard();
         }
         var respawning = new com.example.akaishi.forbidden.boss.agaitolos.AgaitolosEntity(
@@ -156,6 +153,7 @@ public final class MagicPlanGameTests {
         try {
             var nbt = new net.minecraft.nbt.CompoundTag();
             respawning.addAdditionalSaveData(nbt);
+            nbt.putBoolean("AgaitolosInitialRespawnDone", true);
             nbt.putInt("AgaitolosRespawnTicks", 20);
             respawning.readAdditionalSaveData(nbt);
             helper.assertTrue(respawning.isRespawning(), "Respawn state not restored for gate regression");

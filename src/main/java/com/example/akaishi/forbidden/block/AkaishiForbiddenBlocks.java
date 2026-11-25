@@ -18,6 +18,8 @@ import net.minecraft.world.level.block.Block;
 public final class AkaishiForbiddenBlocks {
 
     public static RegistrySupplier<Block> INSCRIPTION_TABLE;
+    public static RegistrySupplier<Block> ANCIENT_FROST;
+    public static RegistrySupplier<Block> ANCIENT_BARRIER;
 
     private AkaishiForbiddenBlocks() {
     }
@@ -25,6 +27,12 @@ public final class AkaishiForbiddenBlocks {
     /** 由 {@code AkaishiForbiddenMod.init()} 调用（须先于方块实体类型注册） */
     public static void register() {
         Registrar<Block> registrar = RegistrarManager.get(AkaishiMod.MOD_ID).get(Registries.BLOCK);
+        ANCIENT_FROST = AkaishiBlockRegistrar.registerBlockOnly(registrar, "ancient_frost", () -> new Block(
+                net.minecraft.world.level.block.state.BlockBehaviour.Properties.copy(net.minecraft.world.level.block.Blocks.PACKED_ICE)
+                        .strength(-1, 3600000).noLootTable()));
+        ANCIENT_BARRIER = AkaishiBlockRegistrar.registerBlockOnly(registrar, "ancient_barrier", () -> new Block(
+                net.minecraft.world.level.block.state.BlockBehaviour.Properties.copy(net.minecraft.world.level.block.Blocks.AMETHYST_BLOCK)
+                        .strength(-1, 3600000).noLootTable()));
         INSCRIPTION_TABLE = AkaishiBlockRegistrar.registerMachineBlock(registrar,
                 "forbidden_hex_inscription_table", AkaishiInscriptionTableBlock::new);
     }

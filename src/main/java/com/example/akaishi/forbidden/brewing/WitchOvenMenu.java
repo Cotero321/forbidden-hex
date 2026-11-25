@@ -1,5 +1,6 @@
 package com.example.akaishi.forbidden.brewing;
 
+import com.example.akaishi.forbidden.gui.RitualMenuLayout;
 import net.minecraft.world.Container;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Inventory;
@@ -11,7 +12,12 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
-public final class WitchOvenMenu extends AbstractContainerMenu {
+/**
+ * Ritual layout (2026-11-25 v3.5): ingredient over fuel on the left, result and fume on the right with the bottle under
+ * the fume. Slot order is unchanged (machine 0-4, player storage 5-31, hotbar 32-40); only coordinates moved.
+ */
+public final class WitchOvenMenu extends AbstractContainerMenu implements RitualMenuLayout {
+    public static final int TOP = 120;
     private final Container oven;
     private final ContainerData data;
 
@@ -21,27 +27,31 @@ public final class WitchOvenMenu extends AbstractContainerMenu {
         checkContainerDataCount(data, 10);
         this.oven = oven;
         this.data = data;
-        addSlot(new Slot(oven, 0, 35, 29) {
+        addSlot(new Slot(oven, 0, 49, 36) {
             @Override public boolean mayPlace(ItemStack stack) {
                 return playerInventory.player.level().getRecipeManager().getAllRecipesFor(BrewingRecipes.OVEN.get())
                         .stream().anyMatch(recipe -> recipe.input().test(stack));
             }
         });
-        addSlot(new Slot(oven, 1, 35, 57) {
+        addSlot(new Slot(oven, 1, 49, 70) {
             @Override public boolean mayPlace(ItemStack stack) { return WitchOvenBlockEntity.fuelTime(stack) > 0; }
         });
-        addSlot(new Slot(oven, 2, 111, 29) { @Override public boolean mayPlace(ItemStack stack) { return false; } });
-        addSlot(new Slot(oven, 3, 137, 29) { @Override public boolean mayPlace(ItemStack stack) { return false; } });
-        addSlot(new Slot(oven, 4, 62, 57) {
+        addSlot(new Slot(oven, 2, 161, 36) { @Override public boolean mayPlace(ItemStack stack) { return false; } });
+        addSlot(new Slot(oven, 3, 191, 36) { @Override public boolean mayPlace(ItemStack stack) { return false; } });
+        addSlot(new Slot(oven, 4, 191, 70) {
             @Override public boolean mayPlace(ItemStack stack) { return stack.is(Items.GLASS_BOTTLE); }
         });
         for (int row = 0; row < 3; row++) for (int column = 0; column < 9; column++) {
-            addSlot(new Slot(playerInventory, 9 + row * 9 + column, 8 + column * 18, 94 + row * 18));
+            addSlot(new Slot(playerInventory, 9 + row * 9 + column, RitualMenuLayout.playerColumnX(column),
+                    RitualMenuLayout.playerRowY(TOP, row)));
         }
-        for (int column = 0; column < 9; column++) addSlot(new Slot(playerInventory, column, 8 + column * 18, 152));
+        for (int column = 0; column < 9; column++) {
+            addSlot(new Slot(playerInventory, column, RitualMenuLayout.playerColumnX(column), RitualMenuLayout.hotbarY(TOP)));
+        }
         addDataSlots(data);
     }
     public static WitchOvenMenu empty(int id, Inventory inventory) { return new WitchOvenMenu(id, inventory, new SimpleContainer(5), new SimpleContainerData(10)); }
+    @Override public int playerSlotsTop() { return TOP; }
     private int time(int index) { return (data.get(index * 2) & 0xFFFF) | ((data.get(index * 2 + 1) & 0xFFFF) << 16); }
     public int burn() { return time(0); }
     public int burnTotal() { return time(1); }

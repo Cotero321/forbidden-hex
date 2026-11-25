@@ -77,7 +77,8 @@ public class AkaishiMotherAltarBlock extends AkaishiMachineBlock {
     @Override
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
         if (level.isClientSide) {
-            return null;
+            return createTickerHelper(type, AkaishiForbiddenBlockEntities.CHISHI_MOTHER_ALTAR.get(),
+                    AkaishiMotherAltarBlockEntity::clientTick);
         }
         return createTickerHelper(type, AkaishiForbiddenBlockEntities.CHISHI_MOTHER_ALTAR.get(),
                 AkaishiMotherAltarBlockEntity::serverTick);

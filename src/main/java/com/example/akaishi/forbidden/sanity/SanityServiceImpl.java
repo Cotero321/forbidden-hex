@@ -7,6 +7,9 @@ import com.example.akaishi.forbidden.api.sanity.SanityChangeSource;
 import com.example.akaishi.forbidden.api.sanity.SanityFirstRegistry;
 import com.example.akaishi.forbidden.api.sanity.SanityStat;
 import com.example.akaishi.forbidden.api.sanity.SanityValues;
+import com.example.akaishi.forbidden.magic.rework.ExactResourceNbt;
+import com.example.akaishi.forbidden.magic.rework.ExactValue;
+import com.example.akaishi.forbidden.magic.rework.LegacyResourceProjection;
 import com.example.akaishi.forbidden.state.ForbiddenPlayerState;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
@@ -72,6 +75,74 @@ public final class SanityServiceImpl implements ISanityService {
     /** 非法数值（NaN / Inf）一律拒绝：写进去会污染整条夹取链，且无法自愈 */
     private static boolean invalid(float value) {
         return !Float.isFinite(value);
+    }
+
+    /** One internal exact write plus a once-only deferred notification token.
+     * Not part of ISanityService; the resource transaction owner decides when to notify.
+     */
+    public static final class ExactSanChange {
+        private final Player ownerPlayer;
+        private final SanityState ownerState;
+        private final ExactValue oldExact, newExact;
+        private final float oldFloat, newFloat, beforePercent;
+        private final boolean changed;
+        private boolean notified;
+
+        private ExactSanChange(Player player, SanityState state, ExactValue oldExact, ExactValue newExact,
+                               float oldFloat, float newFloat, float beforePercent) {
+            this.ownerPlayer = player;
+            this.ownerState = state;
+            this.oldExact = oldExact;
+            this.newExact = newExact;
+            this.oldFloat = oldFloat;
+            this.newFloat = newFloat;
+            this.beforePercent = beforePercent;
+            this.changed = !oldExact.equals(newExact);
+        }
+        public ExactValue oldExact() { return oldExact; }
+        public ExactValue newExact() { return newExact; }
+        public float oldFloat() { return oldFloat; }
+        public float newFloat() { return newFloat; }
+        public float beforePercent() { return beforePercent; }
+        public boolean changed() { return changed; }
+        public synchronized boolean notified() { return notified; }
+        private synchronized boolean claimNotification() {
+            if (notified) return false;
+            notified = true;
+            return true;
+        }
+    }
+
+    /** Server-only absolute exact write with no reentrant callbacks/threshold dispatch.
+     * Returns null for missing authority/value or an unpersistable exact account.
+     * The entire payment vector must commit before notifyExactSanChange is invoked.
+     */
+    public ExactSanChange setSanExactSilently(Player player, ExactValue absolute) {
+        SanityState state = serverState(player);
+        if (state == null || absolute == null || invalid(state.effectiveMax())) return null;
+        ExactValue clamped = state.clampedSanExact(absolute);
+        if (clamped.numerator().abs().bitLength() > ExactResourceNbt.MAX_RATIONAL_BITS
+                || clamped.denominator().bitLength() > ExactResourceNbt.MAX_RATIONAL_BITS) return null;
+        ExactValue old = state.sanExact();
+        float oldFloat = state.san();
+        float before = SanityThresholds.percentOf(state);
+        state.setSanExact(clamped);
+        return new ExactSanChange(player, state, old, state.sanExact(), oldFloat, state.san(), before);
+    }
+
+    /** Fire at most once after the complete resource transaction succeeds.
+     * Existing listener exception isolation and float-equality suppression remain in Callbacks.
+     * Thresholds read the state AFTER callbacks, preserving callbacks' independent mutations;
+     * neither this method nor a caller may overwrite those mutations with the expected new value.
+     */
+    public void notifyExactSanChange(Player player, ExactSanChange change, SanityChangeSource source) {
+        SanityState state = serverState(player);
+        if (change == null || state == null || change.ownerPlayer != player || change.ownerState != state
+                || !change.claimNotification()) return;
+        if (!change.changed()) return;
+        SanityCallbacks.fireValueChanged(player, SanityStat.SAN, change.oldFloat(), change.newFloat(),
+                source == null ? SanityChangeSource.INTERNAL : source);
+        SanityThresholds.evaluate(player, change.beforePercent(), SanityThresholds.percentOf(state));
     }
 
     // ------------------------------------------------------------------
@@ -290,7 +361,7 @@ public final class SanityServiceImpl implements ISanityService {
             remaining = amount - absorbed;
         }
         if (remaining != 0f) {
-            applySan(player, source, remaining, true);
+            applySan(player, source, -remaining, true);
         }
     }
 
@@ -302,15 +373,10 @@ public final class SanityServiceImpl implements ISanityService {
         if (state == null) {
             return;
         }
-        float before = SanityThresholds.percentOf(state);
-        float old = state.san();
-        float clamped = state.clampedSan(delta ? old + value : value);
-        if (clamped != old) {
-            state.setSan(clamped);
-            state.markDirty();
-            SanityCallbacks.fireValueChanged(player, SanityStat.SAN, old, clamped, source);
-        }
-        SanityThresholds.evaluate(player, before, SanityThresholds.percentOf(state));
+        ExactValue imported = LegacyResourceProjection.importFiniteFloat(value);
+        ExactValue target = delta ? state.sanExact().add(imported) : imported;
+        ExactSanChange change = setSanExactSilently(player, target);
+        notifyExactSanChange(player, change, source);
     }
 
     private void applySanc(Player player, SanityChangeSource source, float value, boolean delta) {
@@ -324,6 +390,7 @@ public final class SanityServiceImpl implements ISanityService {
         float before = SanityThresholds.percentOf(state);
         float old = state.sanc();
         float target = Math.max(0f, delta ? old + value : value);
+        if (invalid(target)) return;
         if (target != old) {
             state.setSanc(target);
             state.markDirty();
@@ -344,6 +411,7 @@ public final class SanityServiceImpl implements ISanityService {
         float before = SanityThresholds.percentOf(state);
         float old = state.tempCut();
         float target = Math.max(0f, delta ? old + value : value);
+        if (invalid(target)) return;
         if (target != old) {
             state.setTempCut(target);
             state.markDirty();
@@ -392,11 +460,10 @@ public final class SanityServiceImpl implements ISanityService {
     /** 上限/削减变化后把超出新硬上限的当前值下压（保持快照自洽，回调打核心内部来源） */
     private void pressSanIntoLimit(Player player, SanityState state) {
         float old = state.san();
-        float clamped = state.clampedSan(old);
-        if (clamped != old) {
-            state.setSan(clamped);
-            state.markDirty();
-            SanityCallbacks.fireValueChanged(player, SanityStat.SAN, old, clamped, SanityChangeSource.INTERNAL);
+        ExactValue clamped = state.clampedSanExact(state.sanExact());
+        if (!clamped.equals(state.sanExact())) {
+            state.setSanExact(clamped);
+            SanityCallbacks.fireValueChanged(player, SanityStat.SAN, old, state.san(), SanityChangeSource.INTERNAL);
         }
     }
 }

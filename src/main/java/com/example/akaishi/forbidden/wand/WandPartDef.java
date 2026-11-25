@@ -33,8 +33,8 @@ public final class WandPartDef {
             String inkId, String sourceId, String powerScope) {
         this.id = id;
         this.kind = kind;
-        this.mods = mods;
-        this.flags = flags;
+        this.mods = Map.copyOf(mods);
+        this.flags = Set.copyOf(flags);
         this.inkId = inkId;
         this.sourceId = sourceId;
         this.powerScope = powerScope;
@@ -84,6 +84,7 @@ public final class WandPartDef {
         for (int i = 0; i + 1 < modPairs.length; i += 2) {
             mods.put((WandMod) modPairs[i], (Float) modPairs[i + 1]);
         }
+        WandResourceTuning.apply(id, mods);
         return new WandPartDef(id, kind, mods, flags, inkId, sourceId, powerScope);
     }
 }

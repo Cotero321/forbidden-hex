@@ -1,0 +1,12 @@
+{
+  "variants": {
+    "facing=north,lit=false": {"model": "forbidden_hex:block/biomass_converter"},
+    "facing=north,lit=true": {"model": "forbidden_hex:block/biomass_converter_lit"},
+    "facing=east,lit=false": {"model": "forbidden_hex:block/biomass_converter", "y": 90},
+    "facing=east,lit=true": {"model": "forbidden_hex:block/biomass_converter_lit", "y": 90},
+    "facing=south,lit=false": {"model": "forbidden_hex:block/biomass_converter", "y": 180},
+    "facing=south,lit=true": {"model": "forbidden_hex:block/biomass_converter_lit", "y": 180},
+    "facing=west,lit=false": {"model": "forbidden_hex:block/biomass_converter", "y": 270},
+    "facing=west,lit=true": {"model": "forbidden_hex:block/biomass_converter_lit", "y": 270}
+  }
+}

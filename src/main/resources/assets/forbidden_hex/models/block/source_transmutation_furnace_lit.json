@@ -1,3 +1,12 @@
 {
-  "parent": "forbidden_hex:block/source_transmutation_furnace"
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "particle": "forbidden_hex:block/forbidden_hex_transmutation_side",
+    "north": "forbidden_hex:block/forbidden_hex_transmutation_front_on",
+    "south": "forbidden_hex:block/forbidden_hex_transmutation_side",
+    "west": "forbidden_hex:block/forbidden_hex_transmutation_side",
+    "east": "forbidden_hex:block/forbidden_hex_transmutation_side",
+    "up": "forbidden_hex:block/forbidden_hex_transmutation_top",
+    "down": "forbidden_hex:block/forbidden_hex_transmutation_side"
+  }
 }

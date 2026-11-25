@@ -3,6 +3,9 @@ package com.example.akaishi.forbidden.sanity;
 import com.example.akaishi.forbidden.ForbiddenIds;
 import com.example.akaishi.forbidden.state.ForbiddenSubState;
 import com.example.akaishi.forbidden.api.sanity.SanityValues;
+import com.example.akaishi.forbidden.magic.rework.ExactResourceNbt;
+import com.example.akaishi.forbidden.magic.rework.ExactValue;
+import com.example.akaishi.forbidden.magic.rework.LegacyResourceProjection;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
@@ -68,6 +71,7 @@ public final class SanityState implements ForbiddenSubState {
     /** 嵌套段名：与 {@code mechanical_integration} 同级 */
     public static final String TAG_ROOT = "sanity";
     private static final String TAG_SAN = "san";
+    private static final String TAG_SAN_EXACT = "san_exact";
     private static final String TAG_SANC = "sanc";
     private static final String TAG_COG = "cog";
     private static final String TAG_PROTECTION = "protection";
@@ -114,6 +118,8 @@ public final class SanityState implements ForbiddenSubState {
     // ===== 五层数值 =====
 
     private float san = DEFAULT_SAN;
+    /** Authoritative SAN; san is only the existing API/HUD float projection. */
+    private ExactValue sanExact = ExactValue.of(100);
     private float sanc = DEFAULT_SANC;
     private float cog = DEFAULT_COG;
     private float protection;
@@ -234,11 +240,15 @@ public final class SanityState implements ForbiddenSubState {
     private long lastSyncTick = NO_SYNC_YET;
 
     // ------------------------------------------------------------------
-    // 五层数值读写（夹取规则只在 SanityServiceImpl，本类只存）
+    // 五层数值读写（服务层负责通知；精确SAN绝对写仍校验既有硬上限）
     // ------------------------------------------------------------------
 
     public float san() {
         return san;
+    }
+
+    public ExactValue sanExact() {
+        return sanExact;
     }
 
     public float sanc() {
@@ -274,7 +284,26 @@ public final class SanityState implements ForbiddenSubState {
     }
 
     void setSan(float value) {
-        this.san = value;
+        setSanExact(LegacyResourceProjection.importFiniteFloat(value));
+    }
+
+    /** Absolute internal state write, without callbacks; services own notification ordering. */
+    public void setSanExact(ExactValue absolute) {
+        ExactValue clamped = clampedSanExact(absolute);
+        if (clamped.numerator().abs().bitLength() > ExactResourceNbt.MAX_RATIONAL_BITS
+                || clamped.denominator().bitLength() > ExactResourceNbt.MAX_RATIONAL_BITS)
+            throw new IllegalArgumentException("SAN exceeds exact persistence bit limit");
+        float projection = LegacyResourceProjection.projectForDisplay(clamped);
+        boolean changed = !clamped.equals(sanExact);
+        this.sanExact = clamped;
+        this.san = projection;
+        if (changed) markDirty();
+    }
+
+    /** The existing hard-limit float formula remains authoritative for the upper bound. */
+    ExactValue clampedSanExact(ExactValue value) {
+        if (value == null) throw new IllegalArgumentException("Missing exact SAN");
+        return value.clamp(ExactValue.ZERO, LegacyResourceProjection.importFiniteFloat(effectiveMax()));
     }
 
     void setSanc(float value) {
@@ -606,6 +635,10 @@ public final class SanityState implements ForbiddenSubState {
         if (san != DEFAULT_SAN) {
             tag.putFloat(TAG_SAN, san);
         }
+        // Preserve the default-omission contract without dropping a residual projected as 100.
+        if (!sanExact.equals(ExactValue.of(100))) {
+            ExactResourceNbt.write(tag, TAG_SAN_EXACT, sanExact);
+        }
         if (sanc != DEFAULT_SANC) {
             tag.putFloat(TAG_SANC, sanc);
         }
@@ -760,13 +793,18 @@ public final class SanityState implements ForbiddenSubState {
         if (tag == null) {
             return;
         }
-        san = tag.contains(TAG_SAN) ? Math.max(0f, tag.getFloat(TAG_SAN)) : DEFAULT_SAN;
-        sanc = tag.contains(TAG_SANC) ? Math.max(0f, tag.getFloat(TAG_SANC)) : DEFAULT_SANC;
+        float legacySan = tag.contains(TAG_SAN, Tag.TAG_ANY_NUMERIC) ? tag.getFloat(TAG_SAN) : DEFAULT_SAN;
+        if (!Float.isFinite(legacySan)) legacySan = DEFAULT_SAN;
+        float storedSanc = tag.contains(TAG_SANC, Tag.TAG_ANY_NUMERIC) ? tag.getFloat(TAG_SANC) : DEFAULT_SANC;
+        sanc = Float.isFinite(storedSanc) ? Math.max(0f, storedSanc) : DEFAULT_SANC;
         cog = Math.max(0f, Math.min(COG_UPPER_BOUND, tag.getFloat(TAG_COG)));
         protection = Math.max(0f, tag.getFloat(TAG_PROTECTION));
-        tempCut = Math.max(0f, tag.getFloat(TAG_TEMP_CUT));
+        float storedTempCut = tag.getFloat(TAG_TEMP_CUT);
+        tempCut = Float.isFinite(storedTempCut) ? Math.max(0f, storedTempCut) : 0f;
         // 上限自洽：SAN 不得高于硬上限（旧存档被外部改过键时也要能自愈）
-        san = clampedSan(san);
+        setSanExact(ExactResourceNbt.read(tag, TAG_SAN_EXACT,
+                LegacyResourceProjection.importFiniteFloat(legacySan), ExactValue.ZERO,
+                LegacyResourceProjection.importFiniteFloat(effectiveMax())));
 
         firstSeen.clear();
         ListTag firstList = tag.getList(TAG_FIRST_SEEN, Tag.TAG_COMPOUND);

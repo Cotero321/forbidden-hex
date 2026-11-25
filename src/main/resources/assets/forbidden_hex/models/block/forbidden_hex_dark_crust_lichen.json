@@ -1,0 +1,36 @@
+{
+    "format_version":  "1.9.0",
+    "credit":  "Made with Blockbench",
+    "textures":  {
+                     "0":  "forbidden_hex:block/dark_crust_lichen",
+                     "particle":  "forbidden_hex:block/dark_crust_lichen"
+                 },
+    "elements":  [
+                     {
+                         "name":  "lichen_mat",
+                         "from":  [
+                                      0,
+                                      0.5,
+                                      0
+                                  ],
+                         "to":  [
+                                    16,
+                                    0.5,
+                                    16
+                                ],
+                         "shade":  false,
+                         "faces":  {
+                                       "up":  {
+                                                  "uv":  [
+                                                             0,
+                                                             0,
+                                                             16,
+                                                             16
+                                                         ],
+                                                  "texture":  "#0"
+                                              }
+                                   }
+                     }
+                 ],
+    "render_type":  "minecraft:cutout"
+}

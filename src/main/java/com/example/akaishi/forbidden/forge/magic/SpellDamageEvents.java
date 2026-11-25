@@ -23,6 +23,13 @@ public final class SpellDamageEvents {
         var attribute = MagicAttributes.MAGIC_RESISTANCE.get();
         for (var type : event.getTypes()) {
             if (!event.has(type, attribute)) event.add(type, attribute);
+            if (!event.has(type, MagicAttributes.SPELL_POWER.get())) event.add(type, MagicAttributes.SPELL_POWER.get());
+            if (!event.has(type, MagicAttributes.CAST_SPEED.get())) event.add(type, MagicAttributes.CAST_SPEED.get());
+            if (!event.has(type, MagicAttributes.COOLDOWN_REDUCTION.get())) event.add(type, MagicAttributes.COOLDOWN_REDUCTION.get());
+            if (!event.has(type, MagicAttributes.MANA_CAPACITY.get())) event.add(type, MagicAttributes.MANA_CAPACITY.get());
+            if (!event.has(type, MagicAttributes.NATURAL_MANA_REGEN.get())) event.add(type, MagicAttributes.NATURAL_MANA_REGEN.get());
+            if (!event.has(type, MagicAttributes.MANA_COST_REDUCTION.get())) event.add(type, MagicAttributes.MANA_COST_REDUCTION.get());
+            if (!event.has(type, MagicAttributes.NEGATIVE_DURATION_SHORTENING.get())) event.add(type, MagicAttributes.NEGATIVE_DURATION_SHORTENING.get());
         }
     }
 

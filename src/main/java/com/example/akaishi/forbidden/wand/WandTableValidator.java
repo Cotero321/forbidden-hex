@@ -3,6 +3,7 @@ package com.example.akaishi.forbidden.wand;
 import com.example.akaishi.forbidden.ForbiddenIds;
 import com.example.akaishi.forbidden.magic.table.MagicInkTable;
 import com.example.akaishi.forbidden.magic.table.MagicSource;
+import com.example.akaishi.forbidden.magic.rework.ReworkPartCatalog;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -39,7 +40,50 @@ public final class WandTableValidator {
                 failures.add("legacy ink tip migration mismatch " + inkId);
             }
         }
+        validateResources(failures);
         return failures;
+    }
+
+    private static void validateResources(List<String> failures) {
+        Set<String> actual = new HashSet<>(WandTipTable.all().keySet());
+        actual.addAll(WandHandleTable.all().keySet()); actual.addAll(WandCoreTable.all().keySet());
+        if (!actual.equals(WandResourceTuning.ids())) failures.add("resource tuning IDs do not match all 68 actual parts");
+        Set<String> reworkIds = new HashSet<>();
+        for (var part : ReworkPartCatalog.allParts()) {
+            String path = part.id().substring("forbidden_hex:".length());
+            reworkIds.add(path);
+            boolean inCorrectTable = switch (part.kind()) {
+                case TIP -> WandTipTable.all().containsKey(path);
+                case HANDLE -> WandHandleTable.all().containsKey(path);
+                case CORE -> WandCoreTable.all().containsKey(path);
+            };
+            if (!inCorrectTable) failures.add("rework profile part kind/ID does not match runtime table " + part.id());
+        }
+        if (!actual.equals(reworkIds)) failures.add("rework profile IDs do not match all 68 actual parts");
+        if (WandTipTable.size() != 31 || WandHandleTable.size() != 20 || WandCoreTable.size() != 17)
+            failures.add("expected three-part 31/20/17 tables");
+        float min = Float.POSITIVE_INFINITY, max = 0;
+        int cases = 0;
+        for (WandPartDef tip : WandTipTable.all().values())
+            for (WandPartDef handle : WandHandleTable.all().values())
+                for (WandPartDef core : WandCoreTable.all().values())
+                    for (MagicSource source : MagicSource.values()) {
+                        List<WandPartDef> parts = List.of(tip, handle, core);
+                        float cap = WandModifiers.extraPoolCapacity(parts, 1000, source);
+                        float highLevel = WandModifiers.extraPoolCapacity(parts, 2000, source);
+                        float regen = WandModifiers.extraRegenAmount(parts, source);
+                        float interval = WandModifiers.extraRegenIntervalSeconds(parts, source);
+                        if (!Float.isFinite(cap) || cap < 0 || cap > 6000 || cap != highLevel)
+                            failures.add("invalid source-independent capacity " + parts + ":" + source);
+                        if (!Float.isFinite(regen) || regen < 100 || regen > 250 || interval < 2.5f || interval > 5f)
+                            failures.add("invalid extra recovery " + core.id() + ":" + source);
+                        min=Math.min(min,cap);max=Math.max(max,cap);cases++;
+                    }
+        if (cases!=42160 || Math.abs(min-800)>0.01f || Math.abs(max-5150)>0.01f)
+            failures.add("resource envelope mismatch " + cases + ":" + min + ".." + max);
+        if (WandModifiers.extraPoolCapacity(List.of(), 1000, MagicSource.LIFE) != 1000f
+                || WandModifiers.extraRegenAmount(List.of(), MagicSource.LIFE) != 100f)
+            failures.add("base extra capacity/recovery must be 1000/100");
     }
 
     private static void validate(String table, Iterable<WandPartDef> parts, List<String> failures) {

@@ -1,0 +1,12 @@
+{
+  "structures": [
+    {
+      "structure": "forbidden_hex:t1_passage_g14",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "forbidden_hex:per_chunk_landmark",
+    "salt": 92811371
+  }
+}

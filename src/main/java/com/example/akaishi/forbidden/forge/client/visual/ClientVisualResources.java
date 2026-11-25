@@ -18,6 +18,7 @@ public final class ClientVisualResources {
         event.registerReloadListener((ResourceManagerReloadListener) manager -> {
             ClientPostEffects.INSTANCE.onResourceReload();
             ClientShaderCompatibility.onResourceReload();
+            GravitySceneLensRenderer.onResourceReload();
             AkaishiCodexScreen.onResourceReload();
         });
     }

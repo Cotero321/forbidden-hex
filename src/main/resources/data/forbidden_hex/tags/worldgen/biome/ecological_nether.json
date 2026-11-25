@@ -1,0 +1,7 @@
+{
+  "replace": false,
+  "values": [
+    "#forbidden_hex:upper_nether",
+    "#forbidden_hex:lower_nether"
+  ]
+}

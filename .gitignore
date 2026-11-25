@@ -17,6 +17,7 @@ out
 build
 .gradle
 .gradle-home/
+.gradle-verify/
 
 # other
 eclipse
@@ -85,3 +86,4 @@ changelog.txt
 *.schem
 *.litematic
 *.nbt
+!/src/generated/resources/data/forbidden_hex/structures/source_altar_empty.nbt

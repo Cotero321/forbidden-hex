@@ -4,6 +4,8 @@ import com.example.akaishi.forbidden.magic.MagicState;
 import com.example.akaishi.forbidden.magic.MagicStates;
 import com.example.akaishi.forbidden.magic.cast.MagicCarrierHook;
 import com.example.akaishi.forbidden.magic.table.MagicSource;
+import com.example.akaishi.forbidden.magic.rework.ExactValue;
+import com.example.akaishi.forbidden.magic.rework.LegacyResourceProjection;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
@@ -30,10 +32,10 @@ public final class WandMagicHook implements MagicCarrierHook {
     public float payFromExtra(Player player, MagicSource source, float amount) {
         var account = paymentAccount(player, source);
         if (account == null || amount <= 0f) return 0f;
-        float balance = account.available();
-        float paid = Math.min(balance, amount);
-        account.setBalance(balance - paid);
-        return paid;
+        ExactValue balance = account.availableExact();
+        ExactValue paid = balance.min(LegacyResourceProjection.importFiniteFloat(amount));
+        account.setBalanceExact(balance.subtract(paid));
+        return LegacyResourceProjection.projectForDisplay(paid);
     }
 
     @Override
@@ -46,14 +48,15 @@ public final class WandMagicHook implements MagicCarrierHook {
         return new com.example.akaishi.forbidden.magic.cast.PaymentReceipt.CarrierAccount() {
             public ItemStack carrier() { return wand; }
             public float available() {
-                float balance = clampBalance(WandItem.extra(wand, source),
-                        Math.min(capacity, extraCapacity(player, wand, source)));
-                return balance;
+                return LegacyResourceProjection.projectForDisplay(availableExact());
             }
             public void setBalance(float amount) {
-                WandItem.setExtra(wand, source, clampBalance(amount,
-                        Math.min(capacity, extraCapacity(player, wand, source))));
+                setBalanceExact(LegacyResourceProjection.importFiniteFloat(Float.isFinite(amount) ? amount : 0));
             }
+            public ExactValue availableExact() { return WandItem.extraExact(wand, source).min(cap()); }
+            public void setBalanceExact(ExactValue amount) { WandItem.setExtraExact(wand, source, amount.clamp(ExactValue.ZERO, cap())); }
+            public boolean supportsExactBalance() { return true; }
+            private ExactValue cap() { return LegacyResourceProjection.importFiniteFloat(Math.min(capacity, extraCapacity(player, wand, source))); }
             public float refundRatio() { return ratio; }
         };
     }
@@ -70,14 +73,24 @@ public final class WandMagicHook implements MagicCarrierHook {
             com.example.akaishi.forbidden.magic.cast.PaymentReceipt firstPayment,
             boolean completed, float cooldownSeconds) {
         try {
+            com.example.akaishi.forbidden.magic.cast.MagicPayment.completeAtomically(player, () -> {
             if (completed && firstPayment != null && firstPayment.account() != null) {
                 var account = firstPayment.account();
-                float total = (float) successfulPayments.stream()
-                        .filter(receipt -> receipt.account() == account && receipt.source() == firstPayment.source())
-                        .mapToDouble(com.example.akaishi.forbidden.magic.cast.PaymentReceipt::totalPaid).sum();
-                if (total > 0f && account.refundRatio() > 0f)
-                    account.setBalance(account.available() + total * account.refundRatio());
+                float ratio = account.refundRatio();
+                if (Float.isFinite(ratio) && ratio > 0f) {
+                    ExactValue total = successfulPayments.stream()
+                            .filter(receipt -> receipt != null && receipt.account() == account
+                                    && (receipt.payerId() == null || receipt.payerId().equals(player.getUUID()))
+                                    && receipt.source() == firstPayment.source())
+                            .map(com.example.akaishi.forbidden.magic.cast.PaymentReceipt::claimCompletionPrincipalExact)
+                            .reduce(ExactValue.ZERO, ExactValue::add);
+                    // HP/SAN 不是池点本金；循柄最多返还25%，只回原账户。
+                    if (total.signum() > 0)
+                        account.setBalanceExact(account.availableExact().add(total.multiply(
+                                LegacyResourceProjection.importFiniteFloat(Math.min(.25f, ratio)))));
+                }
             }
+            });
             ItemStack wand = firstPayment == null ? WandSessionLinks.original(player.getUUID())
                     : firstPayment.originalCarrier();
             // 冷却显示可回退当前手持杖，资金结算始终使用原账户。
@@ -98,13 +111,16 @@ public final class WandMagicHook implements MagicCarrierHook {
     @Override
     public float mainRegenMultiplier(Player player) {
         float mul = 1f;
+        boolean found = false;
         for (ItemStack held : heldStaffs(player)) {
             WandModifiers mods = WandModifiers.resolve(held, MagicSource.DEFAULT, List.of(), 0f, 1);
-            mul *= mods.mainRegenMul();
+            float candidate = mods.mainRegenMul();
             // 永动核：额外池耗尽（四源全空）时主池恢复翻倍
             if (mods.mainRegenDoubleWhenExtraEmpty() && allExtrasEmpty(held)) {
-                mul *= 2f;
+                candidate *= 2f;
             }
+            mul = found ? Math.max(mul, candidate) : candidate;
+            found = true;
         }
         return mul;
     }
@@ -114,32 +130,37 @@ public final class WandMagicHook implements MagicCarrierHook {
         if (amount <= 0f) {
             return 0f;
         }
-        float storedTotal = 0f;
+        ExactValue storedTotal = ExactValue.ZERO;
+        ExactValue offered = LegacyResourceProjection.importFiniteFloat(amount);
         for (ItemStack held : heldStaffs(player)) {
             WandModifiers mods = WandModifiers.resolve(held, MagicSource.DEFAULT, List.of(), 0f, 1);
             if (!mods.overflowToExtra()) {
                 continue;
             }
             float cap = extraCapacity(player, held, source);
-            float current = clampBalance(WandItem.extra(held, source), cap);
-            WandItem.setExtra(held, source, current);
-            float stored = Math.min(Math.max(0f, cap - current), amount - storedTotal);
-            if (stored > 0f) {
-                WandItem.setExtra(held, source, current + stored);
-                storedTotal += stored;
+            var exactCap = LegacyResourceProjection.importFiniteFloat(cap);
+            WandItem.clampExtraExact(held, source, exactCap);
+            var stored = exactCap.subtract(WandItem.extraExact(held, source))
+                    .min(offered.subtract(storedTotal)).max(ExactValue.ZERO);
+            if (stored.signum() > 0) {
+                WandItem.addExtraExact(held, source, stored);
+                storedTotal = storedTotal.add(stored);
             }
-            if (storedTotal >= amount) {
+            if (storedTotal.compareTo(offered) >= 0) {
                 break;
             }
         }
-        return storedTotal;
+        return LegacyResourceProjection.projectForDisplay(storedTotal);
     }
 
     @Override
     public float heatDissipationMultiplier(Player player) {
         float mul = 1f;
+        boolean found = false;
         for (ItemStack held : heldStaffs(player)) {
-            mul *= WandModifiers.resolve(held, MagicSource.DEFAULT, List.of(), 0f, 1).heatDissipationMul();
+            float candidate = WandModifiers.resolve(held, MagicSource.DEFAULT, List.of(), 0f, 1).heatDissipationMul();
+            mul = found ? Math.max(mul, candidate) : candidate;
+            found = true;
         }
         return mul;
     }
@@ -150,13 +171,13 @@ public final class WandMagicHook implements MagicCarrierHook {
     private static List<ItemStack> heldStaffs(Player player) {
         ItemStack main = player.getMainHandItem();
         ItemStack off = player.getOffhandItem();
-        if (main.getItem() instanceof WandItem && off.getItem() instanceof WandItem) {
+        if (WandModifiers.validWand(main) && WandModifiers.validWand(off)) {
             return List.of(main, off);
         }
-        if (main.getItem() instanceof WandItem) {
+        if (WandModifiers.validWand(main)) {
             return List.of(main);
         }
-        if (off.getItem() instanceof WandItem) {
+        if (WandModifiers.validWand(off)) {
             return List.of(off);
         }
         return List.of();
@@ -172,7 +193,7 @@ public final class WandMagicHook implements MagicCarrierHook {
 
     private static boolean allExtrasEmpty(ItemStack wand) {
         for (MagicSource source : MagicSource.values()) {
-            if (WandItem.extra(wand, source) > 0f) {
+            if (WandItem.extraExact(wand, source).signum() > 0) {
                 return false;
             }
         }

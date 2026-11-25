@@ -7,6 +7,7 @@ import com.example.akaishi.forbidden.magic.visual.SpellVisual;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -66,6 +67,22 @@ public class SpellProjectile extends WitherSkull {
     private static final EntityDataAccessor<String> DATA_GLYPHS =
             SynchedEntityData.defineId(SpellProjectile.class, EntityDataSerializers.STRING);
 
+    private static final EntityDataAccessor<Byte> DATA_WAND_HAND =
+            SynchedEntityData.defineId(SpellProjectile.class, EntityDataSerializers.BYTE);
+
+    /** Visual metadata only; never used for motion, collision or hit resolution. */
+    public void setWandVisualHand(InteractionHand hand) {
+        this.entityData.set(DATA_WAND_HAND, (byte) (hand == InteractionHand.MAIN_HAND ? 1 : 2));
+    }
+
+    public InteractionHand wandVisualHand() {
+        return switch (this.entityData.get(DATA_WAND_HAND)) {
+            case 1 -> InteractionHand.MAIN_HAND;
+            case 2 -> InteractionHand.OFF_HAND;
+            default -> null;
+        };
+    }
+
     public SpellProjectile(EntityType<? extends WitherSkull> type, Level level) {
         super(type, level);
         // 关掉"危险"标记：原版据此播放爆炸前兆并调爆炸；真正的"不炸"靠下面不调 super.onHit
@@ -75,12 +92,21 @@ public class SpellProjectile extends WitherSkull {
     /** 便捷构造（投送器用；避免它去 import 实体注册表与同步字段） */
     public static SpellProjectile create(Level level, Entity owner, Vec3 from, Vec3 direction,
             SpellVisual visual) {
+        return createAt(level, owner, from.add(direction), direction, visual);
+    }
+
+    public static SpellProjectile createAt(Level level, Entity owner, Vec3 origin, Vec3 direction, SpellVisual visual) {
         SpellProjectile bolt = new SpellProjectile(AkaishiForbiddenEntities.SPELL_BOLT.get(), level);
         bolt.setOwner(owner);
-        bolt.setPos(from.x + direction.x, from.y + direction.y, from.z + direction.z);
+        bolt.setPos(origin.x, origin.y, origin.z);
         bolt.setDeltaMovement(direction.normalize().scale(SPEED));
         bolt.arm(visual);
         return bolt;
+    }
+
+    boolean canHitForAim(Entity entity) {
+        // Calling canHitEntity on this not-yet-ticked projectile also excludes its owner's vehicle.
+        return super.canHitEntity(entity);
     }
 
     /** 写入视觉描述（服务端在发射时调一次；随后由原版同步机制带给客户端） */
@@ -124,6 +150,7 @@ public class SpellProjectile extends WitherSkull {
         this.entityData.define(DATA_WORD_IDS, "");
         this.entityData.define(DATA_GLYPHS, "");
         this.entityData.define(DATA_POWER, 0f);
+        this.entityData.define(DATA_WAND_HAND, (byte) 0);
     }
 
     /** 飞行尾迹：客户端本地生成（逐 tick 广播纯属浪费；服务端 addParticle 本就是空实现）。 */

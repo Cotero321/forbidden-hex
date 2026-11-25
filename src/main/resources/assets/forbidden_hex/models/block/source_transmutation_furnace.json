@@ -1,8 +1,12 @@
 {
-  "parent": "minecraft:block/cube_bottom_top",
+  "parent": "minecraft:block/cube",
   "textures": {
-    "top": "minecraft:block/crying_obsidian",
-    "bottom": "minecraft:block/obsidian",
-    "side": "forbidden_hex:block/forbidden_hex_magic_stone_block"
+    "particle": "forbidden_hex:block/forbidden_hex_transmutation_side",
+    "north": "forbidden_hex:block/forbidden_hex_transmutation_front",
+    "south": "forbidden_hex:block/forbidden_hex_transmutation_side",
+    "west": "forbidden_hex:block/forbidden_hex_transmutation_side",
+    "east": "forbidden_hex:block/forbidden_hex_transmutation_side",
+    "up": "forbidden_hex:block/forbidden_hex_transmutation_top",
+    "down": "forbidden_hex:block/forbidden_hex_transmutation_side"
   }
 }

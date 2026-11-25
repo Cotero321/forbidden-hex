@@ -1,0 +1,126 @@
+{
+  "type": "minecraft:cache_2d",
+  "argument": {
+    "type": "minecraft:mul",
+    "argument1": 5,
+    "argument2": {
+      "type": "minecraft:mul",
+      "argument1": {
+        "type": "minecraft:mul",
+        "argument1": {
+          "type": "minecraft:clamp",
+          "input": {
+            "type": "minecraft:mul",
+            "argument1": 8.333333333333334,
+            "argument2": {
+              "type": "minecraft:add",
+              "argument1": 0.12,
+              "argument2": {
+                "type": "minecraft:mul",
+                "argument1": -1,
+                "argument2": {
+                  "type": "minecraft:abs",
+                  "argument": {
+                    "type": "minecraft:clamp",
+                    "input": {
+                      "type": "minecraft:mul",
+                      "argument1": 1.5,
+                      "argument2": {
+                        "type": "minecraft:noise",
+                        "noise": "forbidden_hex:nether/g05_v1/valley_noise",
+                        "xz_scale": 1,
+                        "y_scale": 0
+                      }
+                    },
+                    "min": -1,
+                    "max": 1
+                  }
+                }
+              }
+            }
+          },
+          "min": 0,
+          "max": 1
+        },
+        "argument2": {
+          "type": "minecraft:clamp",
+          "input": {
+            "type": "minecraft:mul",
+            "argument1": 8.333333333333334,
+            "argument2": {
+              "type": "minecraft:add",
+              "argument1": 0.12,
+              "argument2": {
+                "type": "minecraft:mul",
+                "argument1": -1,
+                "argument2": {
+                  "type": "minecraft:abs",
+                  "argument": {
+                    "type": "minecraft:clamp",
+                    "input": {
+                      "type": "minecraft:mul",
+                      "argument1": 1.5,
+                      "argument2": {
+                        "type": "minecraft:noise",
+                        "noise": "forbidden_hex:nether/g05_v1/valley_noise",
+                        "xz_scale": 1,
+                        "y_scale": 0
+                      }
+                    },
+                    "min": -1,
+                    "max": 1
+                  }
+                }
+              }
+            }
+          },
+          "min": 0,
+          "max": 1
+        }
+      },
+      "argument2": {
+        "type": "minecraft:add",
+        "argument1": 3,
+        "argument2": {
+          "type": "minecraft:mul",
+          "argument1": -2,
+          "argument2": {
+            "type": "minecraft:clamp",
+            "input": {
+              "type": "minecraft:mul",
+              "argument1": 8.333333333333334,
+              "argument2": {
+                "type": "minecraft:add",
+                "argument1": 0.12,
+                "argument2": {
+                  "type": "minecraft:mul",
+                  "argument1": -1,
+                  "argument2": {
+                    "type": "minecraft:abs",
+                    "argument": {
+                      "type": "minecraft:clamp",
+                      "input": {
+                        "type": "minecraft:mul",
+                        "argument1": 1.5,
+                        "argument2": {
+                          "type": "minecraft:noise",
+                          "noise": "forbidden_hex:nether/g05_v1/valley_noise",
+                          "xz_scale": 1,
+                          "y_scale": 0
+                        }
+                      },
+                      "min": -1,
+                      "max": 1
+                    }
+                  }
+                }
+              }
+            },
+            "min": 0,
+            "max": 1
+          }
+        }
+      }
+    }
+  }
+}

@@ -50,8 +50,11 @@ public final class MagicCastManager {
     }
 
     public static boolean isCasting(Player player) {
-        return player != null && SESSIONS.containsKey(player.getUUID());
+        if (isLegacyCasting(player)) return true;
+        var state=MagicStates.state(player);
+        return state!=null && state.reworkSessions().busy();
     }
+    public static boolean isLegacyCasting(Player player) { return player!=null && SESSIONS.containsKey(player.getUUID()); }
     public static boolean ownsCircle(Player player,
             com.example.akaishi.forbidden.magic.circle.SpellCircleEntity circle) {
         MagicCastSession session = player == null ? null : SESSIONS.get(player.getUUID());
@@ -86,10 +89,13 @@ public final class MagicCastManager {
     }
     public static boolean begin(Player player, MagicContext context, PaymentReceipt firstPayment) {
         if (player == null || context == null || context.snapshot() == null || isCasting(player)) return false;
+        if (player instanceof ServerPlayer caster && (com.example.akaishi.forbidden.magic.ancient.AncientCastRuntime.busy(caster)
+                || com.example.akaishi.forbidden.magic.ancient.AncientStatuses.castBlocked(caster))) return false;
         SpellSnapshot snapshot = context.snapshot();
         long now = gameTime(player);
         MagicCastSession session = new MagicCastSession(context, player.level().dimension(),
-                now + Math.max(1, Math.round(snapshot.castTimeSeconds() * 20f)), snapshot.segments(),
+                now + Math.max(1, Math.round(snapshot.castTimeSeconds() * 20f
+                        * com.example.akaishi.forbidden.magic.MagicAttributes.castTimeMultiplier(player))), snapshot.segments(),
                 snapshot.segmentCost(), snapshot.plan() == null ? segmentInterval(snapshot.deliveryId())
                         : Math.max(1, Math.round(snapshot.plan().schedule().intervalSeconds() * 20f)),
                 persistenceOf(context), player.getHealth());
@@ -112,7 +118,8 @@ public final class MagicCastManager {
     }
 
     private static void createCircle(ServerPlayer player, MagicCastSession session) {
-        if (session.carrierHand() != null && !player.level().isClientSide && session.context() != null) {
+        if (session.carrierHand() != null && !player.level().isClientSide && session.context() != null
+                && !(player.getItemInHand(session.carrierHand()).getItem() instanceof com.example.akaishi.forbidden.wand.WandItem)) {
             var visual = com.example.akaishi.forbidden.magic.visual.SpellVisual.from(session.context());
             if (visual == null) return;
             var circle = new com.example.akaishi.forbidden.magic.circle.SpellCircleEntity(
@@ -188,6 +195,7 @@ public final class MagicCastManager {
             return;
         }
         session.markFirstFired();
+        com.example.akaishi.forbidden.magic.visual.WandReleaseVisual.emit(player, session);
         com.example.akaishi.forbidden.sound.SpellSoundEvents.session(player, session,
                 com.example.akaishi.forbidden.sound.SpellSoundEvent.Phase.RELEASE);
         Runnable delivered = FIRST_DELIVERED.remove(player.getUUID());
@@ -231,6 +239,7 @@ public final class MagicCastManager {
             return;
         }
         session.recordSuccessfulPayment(payment);
+        com.example.akaishi.forbidden.magic.visual.WandReleaseVisual.emit(player, session);
         com.example.akaishi.forbidden.sound.SpellSoundEvents.session(player, session,
                 com.example.akaishi.forbidden.sound.SpellSoundEvent.Phase.SEGMENT);
         if (!session.hasMoreSegments()) finish(player, session, true);
@@ -245,7 +254,8 @@ public final class MagicCastManager {
     }
 
     private static void finish(ServerPlayer player, MagicCastSession session, boolean completed) {
-        float cooldown = session.snapshot().cooldownSeconds();
+        float cooldown = session.snapshot().cooldownSeconds()
+                * com.example.akaishi.forbidden.magic.MagicAttributes.cooldownMultiplier(player);
         MagicState state = MagicStates.state(player);
         if (state != null) state.startCooldown(gameTime(player), cooldown);
         end(player, session, completed, false, cooldown);
@@ -254,6 +264,8 @@ public final class MagicCastManager {
     private static void end(ServerPlayer player, MagicCastSession session, boolean completed,
             boolean refund, float cooldown) {
         if (!SESSIONS.remove(player.getUUID(), session)) return;
+        if (completed && session.successfulPayments().stream().anyMatch(payment -> payment.totalPaid() > 0))
+            com.example.akaishi.forbidden.familiar.FamiliarSoulAbilityService.ownerCast(player);
         com.example.akaishi.forbidden.sound.SpellSoundEvents.session(player, session, completed
                 ? com.example.akaishi.forbidden.sound.SpellSoundEvent.Phase.END
                 : com.example.akaishi.forbidden.sound.SpellSoundEvent.Phase.INTERRUPT);

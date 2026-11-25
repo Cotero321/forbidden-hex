@@ -11,12 +11,8 @@ import net.minecraft.sounds.SoundEvent;
 /**
  * 禁忌模块·音效注册（P3c 随 BOSS 阿盖托洛丝、P3d 随生命融合 / 母神祭坛 / 不可名状从本体 {@code ModSounds} 迁入）。
  *
- * <p><b>只搬注册代码、不搬 {@code sounds.json}</b>：音效事件的键是相对所在命名空间解析的
- * —— 本体 {@code assets/forbidden_hex/sounds.json} 里的 {@code "agaitolos_theme"} ⇒ {@code forbidden_hex:agaitolos_theme}。
- * 若把该文件换到 {@code assets/forbidden_hex/sounds.json}，键会变成
- * {@code forbidden_hex:agaitolos_theme}，与注册 id 不符（音效直接失效）。
- * 故 {@code assets/forbidden_hex/sounds.json} 与其中的条目<b>留在本体不动</b>，仅把 SoundEvent 注册搬来本模块。
- * <p>注册 id 与迁前逐字一致：{@code forbidden_hex:agaitolos_theme}（命名空间仍为三模块共用的 {@code forbidden_hex:}）。
+ * <p>事件使用现有 {@code forbidden_hex:} 命名空间，资源映射位于
+ * {@code assets/forbidden_hex/sounds.json}；注册、映射与本地音频需要分别核验。
  */
 public final class AkaishiForbiddenSounds {
 
@@ -30,23 +26,35 @@ public final class AkaishiForbiddenSounds {
      */
     public static final RegistrySupplier<SoundEvent> AGAITOLOS_THEME = reg("agaitolos_theme");
 
+    /*
+     * 阿盖托洛丝「幽冥王冠」七曲战斗套曲（2026-11-23 用户采用，48 kHz 立体声 Vorbis）。
+     * 由客户端 AgaitolosMusicHandler 按出场 / 阶段 / 阵亡切换；三个阶段曲为首尾无缝循环，
+     * 出场、两次转阶段与胜利收束为一次性乐句。旧 AGAITOLOS_THEME 保留注册，不再由音乐管理器播放。
+     */
+    public static final RegistrySupplier<SoundEvent> AGAITOLOS_MUSIC_ENTRANCE = reg("agaitolos.music.entrance");
+    public static final RegistrySupplier<SoundEvent> AGAITOLOS_MUSIC_PHASE_ONE = reg("agaitolos.music.phase_one");
+    public static final RegistrySupplier<SoundEvent> AGAITOLOS_MUSIC_TRANSITION_ONE = reg("agaitolos.music.transition_one");
+    public static final RegistrySupplier<SoundEvent> AGAITOLOS_MUSIC_PHASE_TWO = reg("agaitolos.music.phase_two");
+    public static final RegistrySupplier<SoundEvent> AGAITOLOS_MUSIC_TRANSITION_TWO = reg("agaitolos.music.transition_two");
+    public static final RegistrySupplier<SoundEvent> AGAITOLOS_MUSIC_PHASE_THREE = reg("agaitolos.music.phase_three");
+    public static final RegistrySupplier<SoundEvent> AGAITOLOS_MUSIC_VICTORY = reg("agaitolos.music.victory");
+
     /**
      * 生命融合砧运转音（P3d 随生命融合自本体 {@code ModSounds} 迁入）。
-     * <p>与 BOSS 音乐同类：只搬注册代码，{@code sounds.json} 条目与 .ogg 仍留在本体
-     * {@code assets/forbidden_hex/}（键按所在命名空间解析，见类注释）。
+     * <p>保留注册与短音素材；当前无播放调用，不因此恢复旧机器玩法。
      */
     public static final RegistrySupplier<SoundEvent> LIFE_FUSION_ANVIL_HUM = reg("life_fusion_anvil_hum");
 
     /**
      * 母神祭坛成型后未工作的氛围音：虚空的心跳声（5s 无缝循环，P3d 随祭坛自本体 {@code ModSounds} 迁入）。
-     * <p>由整段无缝循环素材经 {@code MachineHum} 播放（重播间隔取音效时长），见 {@code AkaishiMotherAltarBlockEntity}。
+     * <p>客户端按祭坛独立持有循环句柄，切档或离场时停止，服务端仅同步表现档位。
      */
     public static final RegistrySupplier<SoundEvent> VOID_HEARTBEAT = reg("void_heartbeat");
 
     /** 母神祭坛仪式进行中的氛围音：虚空呓语声（8s 无缝循环） */
     public static final RegistrySupplier<SoundEvent> VOID_WHISPER = reg("void_whisper");
 
-    /** 「不可名状」减益的耳中呓语：以玩家自身为音源播放的一次性低语（8s，P3d 迁入） */
+    /** 「不可名状」的一次性低语，约0.68秒、三个随机变体；与8秒循环氛围素材分开。 */
     public static final RegistrySupplier<SoundEvent> UNNAMEABLE_WHISPER = reg("unnameable_whisper");
 
     private static final java.util.Map<String, RegistrySupplier<SoundEvent>> SPELL_SOUNDS = registerSpellSounds();

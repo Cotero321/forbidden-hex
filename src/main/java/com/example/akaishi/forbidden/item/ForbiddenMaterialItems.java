@@ -14,15 +14,20 @@ public final class ForbiddenMaterialItems {
     public static final String GOLDEN_MELON_SLICE_ID = "forbidden_hex_golden_melon_slice";
     public static RegistrySupplier<Item> goldenMelonSlice;
     public static RegistrySupplier<Item> sculkLifeform;
+    public static RegistrySupplier<Item> emberGem;
+    public static RegistrySupplier<Item> incinerationCinder;
     public static RegistrySupplier<Item> witherCharm;
 
     private ForbiddenMaterialItems() {
     }
 
     public static void register() {
+        emberGem = item("forbidden_hex_ember_gem", () -> new Item(new Item.Properties()));
+        incinerationCinder = item("incineration_cinder", () -> new Item(new Item.Properties().rarity(net.minecraft.world.item.Rarity.UNCOMMON)));
         goldenMelonSlice = item(GOLDEN_MELON_SLICE_ID, () -> new Item(new Item.Properties()
                 .food(new FoodProperties.Builder().nutrition(6).saturationMod(1.2f).alwaysEat().build())));
         sculkLifeform = item("forbidden_hex_sculk_lifeform", () -> new Item(new Item.Properties()));
+        // 召唤仪式已删除（2026-11-24）；物品保留为材料，用途待后续设计
         witherCharm = item("forbidden_hex_wither_charm", () -> new Item(new Item.Properties()));
     }
 

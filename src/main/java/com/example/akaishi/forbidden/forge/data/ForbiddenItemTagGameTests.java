@@ -3,6 +3,8 @@ package com.example.akaishi.forbidden.forge.data;
 import com.example.akaishi.forbidden.ForbiddenItemTags;
 import com.example.akaishi.forbidden.alchemy.AlchemyMaterials;
 import com.example.akaishi.forbidden.brewing.BrewingItems;
+import com.example.akaishi.forbidden.familiar.item.FamiliarMaterialItems;
+import com.example.akaishi.forbidden.material.MaterialCatalog;
 import com.example.akaishi.forbidden.item.AkaishiMagicItems;
 import com.example.akaishi.forbidden.ore.ForbiddenOres;
 import com.example.akaishi.forbidden.wand.AkaishiWandItems;
@@ -112,6 +114,147 @@ public final class ForbiddenItemTagGameTests {
         members(helper, TagKey.create(Registries.ITEM, new ResourceLocation("forge", "seeds")), BrewingItems.MANDRAKE_SEEDS.get());
         members(helper, TagKey.create(Registries.ITEM, new ResourceLocation("minecraft", "saplings")), BrewingItems.HAWTHORN_SAPLING.get());
         excluded(helper, ForbiddenItemTags.SILVER_INGOTS, ForbiddenOres.MAGIC_STONE.get(), ForbiddenOres.SULFUR_FRAGMENT.get());
+        helper.succeed();
+    }
+
+    @GameTest(template = "brewing_empty")
+    public static void materialCatalogSeparatesItemBindingsAndActivationStates(GameTestHelper helper) {
+        helper.assertTrue(MaterialCatalog.entries().size() == 114 && MaterialCatalog.families().size() == 59,
+                "Frozen material identity coverage changed");
+        helper.assertTrue(MaterialCatalog.motherSha256().equals(
+                        "84f9191b2ceb8f62225b2ca5fa2e0e6d09023159d73d7ca9925713d12f233f68"),
+                "Catalog is not derived from the accepted v4 mother");
+        helper.assertTrue(MaterialCatalog.entries().stream().filter(entry -> entry.parentId() != null).count() == 55,
+                "Ordinary activation pair count changed");
+        ResourceLocation iron = new ResourceLocation("forbidden_hex", "starfallen_iron");
+        helper.assertTrue(MaterialCatalog.identityForItem(iron, false).dossierId().equals("MAT-001")
+                        && MaterialCatalog.identityForItem(iron, true).dossierId().equals("MAT-001-A"),
+                "Ordinary and activated stacks must resolve to different identities on the same item");
+        helper.assertTrue(MaterialCatalog.identityForItem(new ResourceLocation("forbidden_hex", "sage_alloy"), true) == null,
+                "Apex material unexpectedly acquired a second activation identity");
+        helper.assertTrue(MaterialCatalog.familyForItem(new ResourceLocation("other_mod", "starfallen_iron")) == null
+                        && MaterialCatalog.familyForItem(new ResourceLocation("forbidden_hex", "void_obsidian")) == null,
+                "Foreign or auxiliary items leaked into the main material catalog");
+        MaterialCatalog.Entry vine = MaterialCatalog.entry("MAT-035");
+        helper.assertTrue(vine.activated() && vine.parentId() == null && vine.activationTarget() == null
+                        && MaterialCatalog.entry("MAT-035-A") == null,
+                "Living vine thread must not gain an activated-activated variant");
+        helper.assertTrue(MaterialCatalog.entry("MAT-059").itemId() != null
+                        && MaterialCatalog.families().stream().noneMatch(entry -> entry.itemId() == null),
+                "Every dossier family must resolve to its registered item");
+        helper.succeed();
+    }
+
+    @GameTest(template = "brewing_empty")
+    public static void materialCatalogMatchesLoadedCategoryTierIntersections(GameTestHelper helper) {
+        int checked = 0;
+        for (MaterialCatalog.Entry family : MaterialCatalog.families()) {
+            if (family.itemId() == null) continue;
+            helper.assertTrue(BuiltInRegistries.ITEM.containsKey(family.itemId()), "Missing bound item: " + family.itemId());
+            ItemStack stack = new ItemStack(BuiltInRegistries.ITEM.get(family.itemId()));
+            for (MaterialCatalog.Category category : MaterialCatalog.Category.values()) {
+                helper.assertTrue(stack.is(category.tag()) == (family.category() == category),
+                        "Incorrect main category for " + family.dossierId());
+                for (MaterialCatalog.Tier tier : MaterialCatalog.Tier.values()) {
+                    helper.assertTrue(stack.is(category.tierTag(tier)) == (family.category() == category && family.tier() == tier),
+                            "Category/tier leaf must be an intersection for " + family.dossierId());
+                }
+            }
+            for (MaterialCatalog.Tier tier : MaterialCatalog.Tier.values()) {
+                helper.assertTrue(stack.is(tier.tag()) == (family.tier() == tier),
+                        "Incorrect aggregate tier for " + family.dossierId());
+            }
+            ItemStack active = FamiliarMaterialItems.activatedCopy(FamiliarMaterialItems.stack(family.itemId().getPath()));
+            if (!active.isEmpty()) {
+                helper.assertTrue(active.getItem() == stack.getItem() && active.is(family.category().tierTag(family.tier()))
+                                && FamiliarMaterialItems.isActivated(active) && !FamiliarMaterialItems.isActivatable(active),
+                        "Activation changed item classification or allowed reactivation: " + family.dossierId());
+            }
+            checked++;
+        }
+        helper.assertTrue(checked == 59, "Not all dossier family item bindings were checked");
+        helper.succeed();
+    }
+
+    @GameTest(template = "brewing_empty")
+    public static void familiarMaterialCategoriesAndTiers(GameTestHelper helper) {
+        Item starfallenIron = FamiliarMaterialItems.item("starfallen_iron").get();
+        Item moltenSteel = FamiliarMaterialItems.item("molten_steel").get();
+        Item shadowIron = FamiliarMaterialItems.item("shadow_iron").get();
+        Item flawlessSilver = FamiliarMaterialItems.item("flawless_silver").get();
+        Item polarSilver = FamiliarMaterialItems.item("polar_silver").get();
+        Item moonshadowSilver = FamiliarMaterialItems.item("moonshadow_silver").get();
+        Item stormCopper = FamiliarMaterialItems.item("storm_copper").get();
+        Item corrodedCopper = FamiliarMaterialItems.item("corroded_copper").get();
+        Item aurum = FamiliarMaterialItems.item("aurum").get();
+        Item sinkingLead = FamiliarMaterialItems.item("sinking_lead").get();
+        Item foolGoldBlock = FamiliarMaterialItems.item("fool_gold_block").get();
+        Item bloodIron = FamiliarMaterialItems.item("blood_iron").get();
+        Item starMithril = FamiliarMaterialItems.item("star_mithril").get();
+        Item conductiveAlloy = FamiliarMaterialItems.item("conductive_alloy").get();
+        Item sourceSuperconductingGold = FamiliarMaterialItems.item("source_superconducting_gold").get();
+        Item sageAlloy = FamiliarMaterialItems.item("sage_alloy").get();
+        Item hardenedLeather = FamiliarMaterialItems.item("hardened_leather").get();
+        Item carbonizedFlesh = FamiliarMaterialItems.item("carbonized_flesh").get();
+        Item activeProtoplasm = FamiliarMaterialItems.item("active_protoplasm").get();
+        Item abyssalSoftHide = FamiliarMaterialItems.item("abyssal_soft_hide").get();
+        Item windwhisperThread = FamiliarMaterialItems.item("windwhisper_thread").get();
+        Item moonlightBrocade = FamiliarMaterialItems.item("moonlight_brocade").get();
+        Item voidObsidian = FamiliarMaterialItems.item("void_obsidian").get();
+        Item alchemicalWhiteSalt = FamiliarMaterialItems.item("alchemical_white_salt").get();
+        Item soulBoneBlock = FamiliarMaterialItems.item("soul_bone_block").get();
+        Item dreamCrystal = FamiliarMaterialItems.item("dream_crystal").get();
+        Item antimagicCrystal = FamiliarMaterialItems.item("antimagic_crystal").get();
+        Item resilientVineCore = FamiliarMaterialItems.item("resilient_vine_core").get();
+        members(helper, ForbiddenItemTags.MATERIALS, starfallenIron, moltenSteel, shadowIron, flawlessSilver,
+                polarSilver, moonshadowSilver, stormCopper, corrodedCopper, aurum, sinkingLead, foolGoldBlock,
+                bloodIron, starMithril, conductiveAlloy, sourceSuperconductingGold, sageAlloy,
+                hardenedLeather, carbonizedFlesh, activeProtoplasm, abyssalSoftHide,
+                windwhisperThread, moonlightBrocade);
+        members(helper, ForbiddenItemTags.MATERIAL_METALS, starfallenIron, moltenSteel, shadowIron, flawlessSilver,
+                polarSilver, moonshadowSilver, stormCopper, corrodedCopper, aurum, sinkingLead, foolGoldBlock,
+                bloodIron, starMithril, conductiveAlloy, sourceSuperconductingGold, sageAlloy);
+        members(helper, ForbiddenItemTags.MATERIAL_LEATHERS, hardenedLeather, carbonizedFlesh, activeProtoplasm, abyssalSoftHide);
+        members(helper, ForbiddenItemTags.MATERIAL_THREADS, windwhisperThread);
+        members(helper, ForbiddenItemTags.MATERIAL_SILKS, moonlightBrocade);
+        members(helper, ForbiddenItemTags.FUMES, BrewingItems.FUME.get());
+        members(helper, ForbiddenItemTags.SOUL_CRYSTALS, com.example.akaishi.forbidden.soul.SoulContent.SOUL_CRYSTAL.get());
+        members(helper, ForbiddenItemTags.MATERIAL_BIOMASS, com.example.akaishi.forbidden.transmutation.life_furnace.LifeFurnaceContent.BIOMASS.get());
+        members(helper, ForbiddenItemTags.METALS_BASIC, starfallenIron, moltenSteel, shadowIron, flawlessSilver);
+        members(helper, ForbiddenItemTags.METALS_INTERMEDIATE, polarSilver, moonshadowSilver, stormCopper, corrodedCopper);
+        members(helper, ForbiddenItemTags.METALS_ADVANCED, aurum, sinkingLead, foolGoldBlock, bloodIron);
+        members(helper, ForbiddenItemTags.METALS_ULTIMATE, starMithril, conductiveAlloy, sourceSuperconductingGold);
+        members(helper, ForbiddenItemTags.METALS_APEX, sageAlloy);
+        members(helper, ForbiddenItemTags.LEATHERS_BASIC, hardenedLeather, carbonizedFlesh, activeProtoplasm);
+        members(helper, ForbiddenItemTags.LEATHERS_INTERMEDIATE, abyssalSoftHide);
+        members(helper, ForbiddenItemTags.THREADS_BASIC, windwhisperThread);
+        members(helper, ForbiddenItemTags.SILKS_BASIC, moonlightBrocade);
+        members(helper, ForbiddenItemTags.MATERIAL_ACTIVATABLE, starfallenIron, moltenSteel, shadowIron, flawlessSilver,
+                polarSilver, moonshadowSilver, stormCopper, corrodedCopper, aurum, sinkingLead, foolGoldBlock,
+                bloodIron, starMithril, conductiveAlloy, sourceSuperconductingGold,
+                hardenedLeather, carbonizedFlesh, activeProtoplasm, abyssalSoftHide,
+                windwhisperThread, moonlightBrocade);
+        excluded(helper, ForbiddenItemTags.MATERIAL_ACTIVATABLE, sageAlloy,
+                voidObsidian, alchemicalWhiteSalt, soulBoneBlock, dreamCrystal, antimagicCrystal,
+                resilientVineCore);
+        excluded(helper, ForbiddenItemTags.MATERIAL_LEATHERS, starfallenIron, windwhisperThread, moonlightBrocade);
+        excluded(helper, ForbiddenItemTags.MATERIAL_ACTIVATED, starfallenIron, flawlessSilver, aurum,
+                hardenedLeather, carbonizedFlesh, activeProtoplasm, abyssalSoftHide,
+                windwhisperThread, moonlightBrocade);
+        helper.assertFalse(FamiliarMaterialItems.isFamiliarMaterial(new ItemStack(FamiliarMaterialItems.item("void_obsidian").get()))
+                        || FamiliarMaterialItems.isFamiliarMaterial(new ItemStack(FamiliarMaterialItems.item("alchemical_white_salt").get()))
+                        || FamiliarMaterialItems.isFamiliarMaterial(new ItemStack(FamiliarMaterialItems.item("soul_bone_block").get()))
+                        || FamiliarMaterialItems.isFamiliarMaterial(new ItemStack(FamiliarMaterialItems.item("dream_crystal").get())),
+                "Auxiliary mineral, salt, soul and crystal materials must not enter familiar armor slots");
+        for (String id : List.of("void_obsidian", "alchemical_white_salt", "soul_bone_block",
+                "resilient_vine_core", "dream_crystal", "antimagic_crystal")) {
+            helper.assertFalse(FamiliarMaterialItems.isActivatable(FamiliarMaterialItems.stack(id)),
+                    "Auxiliary material unexpectedly became activatable: " + id);
+        }
+        helper.assertTrue(new ItemStack(starfallenIron).is(ForbiddenItemTags.TIER_BASIC)
+                        && new ItemStack(aurum).is(ForbiddenItemTags.TIER_ADVANCED)
+                        && new ItemStack(abyssalSoftHide).is(ForbiddenItemTags.TIER_INTERMEDIATE),
+                "Cross-category tier aggregate did not include registered familiar materials");
         helper.succeed();
     }
 

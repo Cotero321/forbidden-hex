@@ -2,6 +2,7 @@ package com.example.akaishi.forbidden.magic.exec;
 
 import com.example.akaishi.forbidden.api.magic.exec.MagicContext;
 import com.example.akaishi.forbidden.magic.SpellDamage;
+import com.example.akaishi.forbidden.magic.MagicAttributes;
 import com.example.akaishi.forbidden.magic.table.MagicEffectDef;
 import com.example.akaishi.forbidden.magic.table.MagicEffectTable;
 import com.example.akaishi.forbidden.magic.table.MagicIds;
@@ -46,7 +47,9 @@ public final class ExecSupport {
     /** 威力（HP）—— 只对 HP / HP每秒 类 E 有意义 */
     public static float power(MagicContext context) {
         float value = context.snapshot().power();
-        return Float.isFinite(value) && value > 0f ? value : 0f;
+        if (!Float.isFinite(value) || value <= 0f) return 0f;
+        if (context.caster() instanceof LivingEntity caster) value *= 1f + MagicAttributes.spellPower(caster);
+        return Math.max(0f, value);
     }
 
     /**

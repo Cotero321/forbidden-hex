@@ -1,0 +1,168 @@
+package com.example.akaishi.forbidden.forge.magic.visual;
+
+import com.example.akaishi.forbidden.forge.client.visual.ClientVisualBudget;
+import com.example.akaishi.forbidden.magic.particle.AkaishiMagicParticles;
+import com.example.akaishi.forbidden.magic.visual.WardVisualEvent;
+import com.example.akaishi.forbidden.magic.visual.WardVisualEvents;
+import com.example.akaishi.forbidden.magic.visual.WardVisualMath;
+import com.mojang.blaze3d.vertex.PoseStack;
+import java.util.*;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.phys.Vec3;
+import org.joml.Quaternionf;
+
+/** Owned by SpellVisualEventHandler: same world lifetime, render pass and shared particle gate.
+ * Silhouette is sparse world geometry. PixelFX only supplies the small hit-plane detail.
+ */
+public final class ReworkWardVisuals {
+    private static final int MAX_STATES=128, MAX_HITS=64;
+    private static final ResourceLocation HIT=new ResourceLocation("forbidden_hex","textures/magic/rework/ward_impact.png");
+    private static final class State {
+        WardVisualEvent event;long received, expires;int ageAtReceipt;boolean resolved;
+        State(WardVisualEvent event,long now,int lag){this.event=event;received=now;ageAtReceipt=event.ageTicks()+lag;expires=now+Math.max(0,event.remainingTicks()-lag);}
+    }
+    private record Hit(WardVisualEvent event,long started) {}
+    private final LinkedHashMap<UUID,State> states=new LinkedHashMap<>();
+    private final ArrayList<Hit> hits=new ArrayList<>();
+
+    /** Local absorption confirmation, outside the wand brackets; never a damage simulation. */
+    public void paintGui(GuiGraphics gui,float partial) {
+        Minecraft mc=Minecraft.getInstance();
+        if(mc.level==null || mc.player==null || mc.screen!=null || mc.isPaused() || mc.options.hideGui
+                || !mc.options.getCameraType().isFirstPerson()
+                || com.example.akaishi.forbidden.forge.client.hud.WandCoreSelector.isOpen()) return;
+        float strongest=0;
+        for(Hit hit:hits) {
+            if(!hit.event().owner().equals(mc.player.getUUID()) || missing(mc.level,hit.event()))continue;
+            float age=mc.level.getGameTime()-hit.started()+partial;
+            if(age<0 || age>=8)continue;
+            strongest=Math.max(strongest,(1-age/8f)*(.68f+.27f*hit.event().absorbedRatio()));
+        }
+        if(strongest<=0)return;
+        int color=((int)(255*strongest)<<24)|0x9cbfbb;
+        int x=gui.guiWidth()/2,y=gui.guiHeight()/2;
+        com.example.akaishi.forbidden.forge.client.hud.WandHudPainter.ringArc(gui,x,y,31,.18f,.14f,color,1);
+        com.example.akaishi.forbidden.forge.client.hud.WandHudPainter.ringArc(gui,x,y,31,.68f,.14f,color,1);
+    }
+
+    public void clear() { states.clear();hits.clear(); }
+    public void accept(WardVisualEvent event) {
+        ClientLevel level=Minecraft.getInstance().level;
+        if (level==null || !level.dimension().location().equals(event.dimension())) return;
+        long now=level.getGameTime();
+        State old=states.get(event.owner());
+        if (old!=null && old.event.identity().equals(event.identity()) && event.revision()<=old.event.revision()) return;
+        Entity entity=level.getEntity(event.entityId());
+        if (entity!=null && !entity.getUUID().equals(event.owner())) return;
+        int lag=(int)Math.max(0,Math.min(201,now-event.worldTick()));
+        State state=new State(event,now,lag);state.resolved=entity!=null;
+        states.remove(event.owner());states.put(event.owner(),state);
+        while(states.size()>MAX_STATES) states.remove(states.keySet().iterator().next());
+        // A received terminal event never replays the initial creation flash.
+        if (event.kind()==WardVisualEvent.Kind.HIT && lag+event.hitAgeTicks()<WardVisualEvent.HIT_TICKS) {
+            if (hits.size()>=MAX_HITS) hits.remove(0);
+            hits.add(new Hit(event,now-lag-event.hitAgeTicks()));
+            // Do not create a fresh full-life particle burst for an old, almost-finished hit.
+            if(lag+event.hitAgeTicks()>2 || entity==null)return;
+            Vec3 center=surface(entity,1,event.normal());
+            int count=Math.max(2,Math.round(5*ClientVisualBudget.detailScale(level,center)));
+            Random random=new Random(event.identity().getLeastSignificantBits()^event.revision());
+            for (int i=0;i<count;i++) {
+                Vec3 d=new Vec3(random.nextDouble()-.5,random.nextDouble()*.6,random.nextDouble()-.5)
+                        .add(event.normal().scale(.7)).normalize();
+                // photon() performs exactly one reservation per real particle in the existing quota.
+                AkaishiMagicParticles.photon(level,0x91aaa8,center.x,center.y,center.z,d.x*.035,d.y*.035,d.z*.035,.08f,.7f);
+            }
+        }
+    }
+    public void tick(ClientLevel level) {
+        long now=level.getGameTime();
+        states.values().removeIf(s->{
+            Entity e=level.getEntity(s.event.entityId());
+            if(e!=null && e.getUUID().equals(s.event.owner()) && !e.isRemoved() && e.isAlive()){s.resolved=true;return now>s.expires+200;}
+            return s.resolved || now-s.received>20;
+        });
+        hits.removeIf(h->now-h.started()>=WardVisualEvent.HIT_TICKS || missing(level,h.event()));
+    }
+    private static boolean missing(ClientLevel level,WardVisualEvent e) {
+        Entity entity=level.getEntity(e.entityId());
+        return entity==null || entity.isRemoved() || !entity.getUUID().equals(e.owner()) || !entity.isAlive();
+    }
+    public void paint(PoseStack pose,MultiBufferSource buffers,ClientLevel level,Vec3 camera,float partial) {
+        long now=level.getGameTime();
+        for(State s:states.values()) {
+            if(!s.event.active() || now+partial>=s.expires || missing(level,s.event)) continue;
+            Entity entity=level.getEntity(s.event.entityId());
+            // Do not wrap the first-person camera in a shield shell.
+            if(localFirstPerson(entity)) continue;
+            Vec3 center=anchor(entity,partial);
+            float detail=ClientVisualBudget.detailScale(level,center);
+            if(detail<=0) continue;
+            float age=now-s.received+partial+s.ageAtReceipt;
+            float fade=Math.min(1,age/5f)*Math.min(1,(s.expires-now-partial)/8f);
+            float capacity=.35f+.65f*s.event.remainingRatio();
+            pose.pushPose();pose.translate(center.x-camera.x,center.y-camera.y,center.z-camera.z);
+            var consumer=buffers.getBuffer(SpellRenderTypes.volume(true));
+            // Three open, differently tilted crescents describe depth without a solid sphere.
+            for(int i=0;i<(detail<.6?2:3);i++) {
+                pose.pushPose();
+                pose.mulPose(com.mojang.math.Axis.YP.rotationDegrees(i*67+age*.35f));
+                pose.mulPose(com.mojang.math.Axis.XP.rotationDegrees(14-i*13));
+                SpellGeometry.ringBand(consumer,pose.last().pose(),.60f,.642f,36,
+                        i*93+age*.23f,58,fade*.32f*capacity,fade*.15f*capacity,.60f,.78f,.76f);
+                pose.popPose();
+            }
+            pose.popPose();
+        }
+        for(Hit hit:hits) {
+            WardVisualEvent e=hit.event();
+            if(missing(level,e)) continue;
+            Entity entity=level.getEntity(e.entityId());
+            // The owner sees a short HUD cue; a world quad can project over the health bar.
+            if(localFirstPerson(entity)) continue;
+            float age=now-hit.started()+partial;
+            if(age<0 || age>=WardVisualEvent.HIT_TICKS) continue;
+            Vec3 center=anchor(entity,partial), normal=e.normal();
+            float detail=ClientVisualBudget.detailScale(level,center);
+            if(detail<=0)continue;
+            if(normal.lengthSqr()<.5) {
+                // Environmental/no-direction damage: a restrained horizontal ripple, no fake hit point.
+                pose.pushPose();pose.translate(center.x-camera.x,center.y-camera.y,center.z-camera.z);
+                pose.mulPose(com.mojang.math.Axis.XP.rotationDegrees(90));
+                float k=1-age/WardVisualEvent.HIT_TICKS;
+                SpellGeometry.ringBand(buffers.getBuffer(SpellRenderTypes.volume(true)),pose.last().pose(),
+                        .36f+age*.018f,.375f+age*.018f,32,0,360,k*.35f,k*.15f,.62f,.76f,.74f);
+                pose.popPose();continue;
+            }
+            Vec3 point=surface(entity,partial,normal);
+            pose.pushPose();pose.translate(point.x-camera.x,point.y-camera.y,point.z-camera.z);
+            pose.mulPose(new Quaternionf().rotationTo(0,0,1,(float)normal.x,(float)normal.y,(float)normal.z));
+            int frame=Math.min(14,(int)Math.floor(age));
+            var vc=buffers.getBuffer(RenderType.entityTranslucentEmissive(HIT));
+            float v0=frame/15f,v1=(frame+1)/15f,half=.52f;
+            var matrix=pose.last().pose();
+            // Raw strip texture, explicitly indexed per instance: never shared mcmeta phase.
+            SpellGeometry.vertex(vc,matrix,-half,-half,0,0,v1,1,1,1,.95f);
+            SpellGeometry.vertex(vc,matrix,half,-half,0,1,v1,1,1,1,.95f);
+            SpellGeometry.vertex(vc,matrix,half,half,0,1,v0,1,1,1,.95f);
+            SpellGeometry.vertex(vc,matrix,-half,half,0,0,v0,1,1,1,.95f);
+            pose.popPose();
+        }
+    }
+    private static boolean localFirstPerson(Entity entity) {
+        Minecraft mc=Minecraft.getInstance();
+        return entity==mc.player && mc.options.getCameraType().isFirstPerson();
+    }
+    private static Vec3 anchor(Entity entity,float partial) {
+        return entity.getPosition(partial).add(0,entity.getBbHeight()*.52,0);
+    }
+    private static Vec3 surface(Entity entity,float partial,Vec3 normal) {
+        return anchor(entity,partial).add(WardVisualMath.surfaceOffset(normal,entity.getBbWidth(),entity.getBbHeight()));
+    }
+}

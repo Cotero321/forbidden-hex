@@ -1,0 +1,59 @@
+{
+  "type": "minecraft:cache_2d",
+  "argument": {
+    "type": "minecraft:mul",
+    "argument1": {
+      "type": "minecraft:mul",
+      "argument1": {
+        "type": "minecraft:clamp",
+        "input": {
+          "type": "minecraft:mul",
+          "argument1": 3.3333333333333335,
+          "argument2": {
+            "type": "minecraft:add",
+            "argument1": "forbidden_hex:nether/g08_v1/table_channel",
+            "argument2": -0.38
+          }
+        },
+        "min": 0,
+        "max": 1
+      },
+      "argument2": {
+        "type": "minecraft:clamp",
+        "input": {
+          "type": "minecraft:mul",
+          "argument1": 3.3333333333333335,
+          "argument2": {
+            "type": "minecraft:add",
+            "argument1": "forbidden_hex:nether/g08_v1/table_channel",
+            "argument2": -0.38
+          }
+        },
+        "min": 0,
+        "max": 1
+      }
+    },
+    "argument2": {
+      "type": "minecraft:add",
+      "argument1": 3,
+      "argument2": {
+        "type": "minecraft:mul",
+        "argument1": -2,
+        "argument2": {
+          "type": "minecraft:clamp",
+          "input": {
+            "type": "minecraft:mul",
+            "argument1": 3.3333333333333335,
+            "argument2": {
+              "type": "minecraft:add",
+              "argument1": "forbidden_hex:nether/g08_v1/table_channel",
+              "argument2": -0.38
+            }
+          },
+          "min": 0,
+          "max": 1
+        }
+      }
+    }
+  }
+}

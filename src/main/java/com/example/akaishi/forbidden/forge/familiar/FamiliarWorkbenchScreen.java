@@ -6,11 +6,11 @@ import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 
-/** Lightweight client screen for the seven-slot familiar workbench. */
+/** Lightweight client screen for the familiar workbench. */
 public final class FamiliarWorkbenchScreen extends AbstractContainerScreen<FamiliarWorkbenchMenu> {
     public FamiliarWorkbenchScreen(FamiliarWorkbenchMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
-        imageWidth = 176;
+        imageWidth = 184;
         imageHeight = 190;
         inventoryLabelY = imageHeight - 94;
     }
@@ -23,7 +23,7 @@ public final class FamiliarWorkbenchScreen extends AbstractContainerScreen<Famil
         graphics.fill(x + 8, y + 8, x + imageWidth - 8, y + 82, 0xFF352A38);
         for (int index = 0; index < menu.slots.size(); index++) {
             var slot = menu.slots.get(index);
-            if (!slot.isActive() || index >= 8) continue;
+            if (!slot.isActive() || index >= com.example.akaishi.forbidden.familiar.machine.FamiliarWorkbenchSlotLayout.MACHINE_SLOT_COUNT) continue;
             graphics.fill(x + slot.x - 1, y + slot.y - 1, x + slot.x + 17, y + slot.y + 17, 0xFF0E0B10);
             graphics.fill(x + slot.x, y + slot.y, x + slot.x + 16, y + slot.y + 16, 0xFF8C7A91);
         }
@@ -38,6 +38,7 @@ public final class FamiliarWorkbenchScreen extends AbstractContainerScreen<Famil
     @Override
     protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {
         graphics.drawString(font, title, 8, 6, 0xFFE8DCC8, false);
+        graphics.drawString(font, Component.translatable("gui.forbidden_hex.familiar_workbench.soul"), 25, 13, 0xFFC9B8A0, false);
         graphics.drawString(font, Component.translatable("gui.forbidden_hex.familiar_workbench.status." + menu.status()),
                 8, 92, 0xFFC9B8A0, false);
         graphics.drawString(font, Component.translatable("container.inventory"), inventoryLabelX, inventoryLabelY, 0xFFE8DCC8, false);

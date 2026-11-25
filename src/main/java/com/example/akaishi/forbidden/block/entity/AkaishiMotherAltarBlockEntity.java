@@ -10,7 +10,6 @@ import com.example.akaishi.forbidden.menu.AkaishiMotherAltarMenu;
 import com.example.akaishi.forbidden.multiblock.AkaishiAltarFormation;
 import com.example.akaishi.forbidden.multiblock.AkaishiGoatAltarTiersStructure;
 import com.example.akaishi.forbidden.sound.AkaishiForbiddenSounds;
-import com.example.akaishi.sound.MachineHum;
 import com.example.akaishi.util.LongDataSlots;
 import dev.architectury.registry.menu.ExtendedMenuProvider;
 import net.minecraft.core.BlockPos;
@@ -53,6 +52,8 @@ public class AkaishiMotherAltarBlockEntity extends BlockEntity
     private static final String TAG_OFFERING = "Offering";
     private static final String TAG_TIER = "StructureTier";
     private static final String TAG_PROGRESS = "RitualProgress";
+    private static final String TAG_AMBIENCE = "AltarAmbience";
+    private static java.util.function.Consumer<AkaishiMotherAltarBlockEntity> clientAmbience = altar -> { };
 
     /** 合并祭坛界面的结构等级数据槽下标 */
     public static final int DATA_TIER = 0;
@@ -83,11 +84,6 @@ public class AkaishiMotherAltarBlockEntity extends BlockEntity
 
     private final SimpleContainerData data = new SimpleContainerData(DATA_SLOTS);
 
-    /** 成型后未工作的氛围音：虚空的心跳声（素材 5s，间隔取 100 tick 实现连续无缝循环） */
-    private final MachineHum heartbeatHum = new MachineHum(AkaishiForbiddenSounds.VOID_HEARTBEAT, 0.4F, 1.0F, 100);
-    /** 仪式进行中的氛围音：虚空呓语声（素材 8s，间隔取 160 tick） */
-    private final MachineHum whisperHum = new MachineHum(AkaishiForbiddenSounds.VOID_WHISPER, 0.4F, 1.0F, 160);
-
     /** 氛围音档位：未成型 / 非主座，静默 */
     private static final int AMBIENCE_SILENT = 0;
     /** 氛围音档位：成型未工作 → 虚空的心跳声 */
@@ -95,8 +91,11 @@ public class AkaishiMotherAltarBlockEntity extends BlockEntity
     /** 氛围音档位：仪式进行中 → 虚空呓语声 */
     private static final int AMBIENCE_WORKING = 2;
 
-    /** 当前氛围音档位，用于检测切换并重置目标音效冷却 */
+    /** 服务端氛围音档位，仅在变化时同步客户端表现。 */
     private int ambienceMode = AMBIENCE_SILENT;
+    /** 只读客户端表现字段，不作为配方/进度的权威或持久化来源。 */
+    private int clientAmbienceMode;
+    private long lastDrainSound = Long.MIN_VALUE;
 
     /** 「不可名状」减益的施加半径（格）：仅主座生效 */
     private static final double AFFLICT_RANGE = 48.0D;
@@ -234,6 +233,27 @@ public class AkaishiMotherAltarBlockEntity extends BlockEntity
         be.tickServer();
     }
 
+    public static void installClientAmbience(java.util.function.Consumer<AkaishiMotherAltarBlockEntity> sink) {
+        clientAmbience = java.util.Objects.requireNonNull(sink);
+    }
+
+    public static void clientTick(Level level, BlockPos pos, BlockState state, AkaishiMotherAltarBlockEntity be) {
+        clientAmbience.accept(be);
+    }
+
+    public int clientAmbienceMode() {
+        return clientAmbienceMode;
+    }
+
+    /** 仅节制声音，吸取频率、伤害、目标和能量结算完全独立。 */
+    public boolean allowDrainSound(long now) {
+        if (lastDrainSound != Long.MIN_VALUE && now >= lastDrainSound && now - lastDrainSound < 30L) {
+            return false;
+        }
+        lastDrainSound = now;
+        return true;
+    }
+
     /** 定期识别黑山羊三级祭坛结构：等级变化时写入并同步，并驱动成型/还原（四座各自持有同一等级） */
     private void tickServer() {
         if (level == null || level.isClientSide) {
@@ -241,7 +261,7 @@ public class AkaishiMotherAltarBlockEntity extends BlockEntity
         }
         // 进度仅由弹体注入改变，逐 tick 刷新数据槽（4 槽 64 位）保证界面进度条实时
         LongDataSlots.write(data, DATA_PROGRESS, DATA_PROGRESS + 1, DATA_PROGRESS + 2, DATA_PROGRESS + 3, progress);
-        // 氛围音需逐 tick 驱动（重播间隔等于素材时长），因此必须早于下方 20 tick 节流返回
+        // 只同步氛围档位；可停止的循环实例归客户端所有，不按服务端tick重复发长音。
         tickAmbience();
         // 仪式进行中向附近玩家施加「不可名状」（含耳中呓语），同样逐 tick 参与节流
         tickAffliction();
@@ -307,8 +327,7 @@ public class AkaishiMotherAltarBlockEntity extends BlockEntity
      * 仅在主座（西北象限 {@code CORNER == 0}）播放：成型后中心 2×2 四座共享同一结构，
      * 若四座同时发声会因音源叠加导致音量翻倍、且相互干涉形成拍频。
      * <p>
-     * 两档音效均为整段无缝循环素材，重播间隔等于素材时长（100 / 160 tick），
-     * 因此必须逐 tick 驱动；档位切换时重置冷却以免延迟出声。
+     * 服务端只确定档位，通过现有方块实体更新发送；客户端持有每座祭坛的循环句柄。
      */
     private void tickAmbience() {
         BlockState state = getBlockState();
@@ -318,17 +337,7 @@ public class AkaishiMotherAltarBlockEntity extends BlockEntity
                 : (recipeReady ? AMBIENCE_WORKING : AMBIENCE_IDLE);
         if (mode != ambienceMode) {
             ambienceMode = mode;
-            // 切档时重置目标音效冷却，避免停用期间冻结的冷却让新档空等整段素材时长才出声
-            if (mode == AMBIENCE_WORKING) {
-                whisperHum.restart();
-            } else if (mode == AMBIENCE_IDLE) {
-                heartbeatHum.restart();
-            }
-        }
-        if (mode == AMBIENCE_WORKING) {
-            whisperHum.tick(level, worldPosition);
-        } else if (mode == AMBIENCE_IDLE) {
-            heartbeatHum.tick(level, worldPosition);
+            sync();
         }
     }
 
@@ -366,8 +375,7 @@ public class AkaishiMotherAltarBlockEntity extends BlockEntity
             player.addEffect(new MobEffectInstance(AkaishiForbiddenEffects.UNNAMEABLE.get(),
                     AFFLICT_DURATION, 0, true, false, true));
             if (whisper) {
-                serverLevel.playSound(null, player.getX(), player.getY(), player.getZ(),
-                        AkaishiForbiddenSounds.UNNAMEABLE_WHISPER.get(), SoundSource.PLAYERS,
+                player.playNotifySound(AkaishiForbiddenSounds.UNNAMEABLE_WHISPER.get(), SoundSource.PLAYERS,
                         0.7F, 0.9F + serverLevel.random.nextFloat() * 0.2F);
             }
         }
@@ -407,7 +415,9 @@ public class AkaishiMotherAltarBlockEntity extends BlockEntity
 
     @Override
     public CompoundTag getUpdateTag() {
-        return saveWithoutMetadata();
+        CompoundTag tag = saveWithoutMetadata();
+        tag.putInt(TAG_AMBIENCE, ambienceMode);
+        return tag;
     }
 
     @Override
@@ -515,6 +525,7 @@ public class AkaishiMotherAltarBlockEntity extends BlockEntity
     @Override
     public void load(CompoundTag tag) {
         super.load(tag);
+        clientAmbienceMode = Math.max(AMBIENCE_SILENT, Math.min(AMBIENCE_WORKING, tag.getInt(TAG_AMBIENCE)));
         offering = tag.contains(TAG_OFFERING)
                 ? ItemStack.of(tag.getCompound(TAG_OFFERING)) : ItemStack.EMPTY;
         structureTier = tag.getInt(TAG_TIER);

@@ -1,0 +1,15 @@
+{
+  "replace": false,
+  "values": [
+    "forbidden_hex:rework_spell_shadow",
+    "forbidden_hex:rework_spell_fire",
+    "forbidden_hex:rework_spell_chaos",
+    "forbidden_hex:rework_spell_storm",
+    "forbidden_hex:rework_spell_nature",
+    "forbidden_hex:rework_spell_earth",
+    "forbidden_hex:rework_spell_corrosion",
+    "forbidden_hex:rework_spell_order",
+    "forbidden_hex:rework_spell_radiance",
+    "forbidden_hex:rework_spell_water"
+  ]
+}

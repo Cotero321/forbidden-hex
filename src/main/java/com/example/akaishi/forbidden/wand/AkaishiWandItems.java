@@ -33,6 +33,8 @@ public final class AkaishiWandItems {
 
     /** 法杖本体（堆叠 1：它是账本与法术槽的载体，不是散货） */
     public static RegistrySupplier<Item> wand;
+    public static RegistrySupplier<Item> ancientSpellCore;
+    public static RegistrySupplier<Item> ancientStanceBlade;
 
     /** 模块 id → 物品（插入序 = 三表原稿序） */
     private static final Map<String, RegistrySupplier<Item>> PARTS = new LinkedHashMap<>();
@@ -43,6 +45,10 @@ public final class AkaishiWandItems {
     /** 由 {@code AkaishiForbiddenMod.init()} 调用（须排在创造栏注册之前） */
     public static void register() {
         wand = item(WAND_ID, () -> new WandItem(new Item.Properties().stacksTo(1)));
+        ancientSpellCore = item("ancient_spell_core", () -> new com.example.akaishi.forbidden.magic.ancient.AncientSpellCoreItem(
+                new Item.Properties().stacksTo(1)));
+        ancientStanceBlade = item("ancient_stance_blade", () -> new com.example.akaishi.forbidden.magic.ancient.AncientStanceBlade(
+                new Item.Properties().stacksTo(1)));
         for (WandPartDef def : WandTipTable.all().values()) {
             registerPart(def);
         }

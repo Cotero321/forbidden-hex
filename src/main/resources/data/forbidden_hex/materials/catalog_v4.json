@@ -1,0 +1,1147 @@
+{
+    "schema_version":  1,
+    "mother_sha256":  "84f9191b2ceb8f62225b2ca5fa2e0e6d09023159d73d7ca9925713d12f233f68",
+    "scope":  "Frozen identity/category/tier only; null item_id means not bound to a registered item. Stack state cannot be represented by static item tags.",
+    "materials":  [
+                      {
+                          "dossier_id":  "MAT-001",
+                          "name":  "星陨铁",
+                          "category":  "metals",
+                          "tier":  "basic",
+                          "activated":  false,
+                          "parent_id":  null,
+                          "activation_target":  "MAT-001-A",
+                          "item_id":  "forbidden_hex:starfallen_iron"
+                      },
+                      {
+                          "dossier_id":  "MAT-001-A",
+                          "name":  "活化星陨铁",
+                          "category":  "metals",
+                          "tier":  "basic",
+                          "activated":  true,
+                          "parent_id":  "MAT-001",
+                          "activation_target":  null,
+                          "item_id":  "forbidden_hex:starfallen_iron"
+                      },
+                      {
+                          "dossier_id":  "MAT-002",
+                          "name":  "熔火钢",
+                          "category":  "metals",
+                          "tier":  "basic",
+                          "activated":  false,
+                          "parent_id":  null,
+                          "activation_target":  "MAT-002-A",
+                          "item_id":  "forbidden_hex:molten_steel"
+                      },
+                      {
+                          "dossier_id":  "MAT-002-A",
+                          "name":  "活化熔火钢",
+                          "category":  "metals",
+                          "tier":  "basic",
+                          "activated":  true,
+                          "parent_id":  "MAT-002",
+                          "activation_target":  null,
+                          "item_id":  "forbidden_hex:molten_steel"
+                      },
+                      {
+                          "dossier_id":  "MAT-003",
+                          "name":  "暗影铁",
+                          "category":  "metals",
+                          "tier":  "basic",
+                          "activated":  false,
+                          "parent_id":  null,
+                          "activation_target":  "MAT-003-A",
+                          "item_id":  "forbidden_hex:shadow_iron"
+                      },
+                      {
+                          "dossier_id":  "MAT-003-A",
+                          "name":  "活化暗影铁",
+                          "category":  "metals",
+                          "tier":  "basic",
+                          "activated":  true,
+                          "parent_id":  "MAT-003",
+                          "activation_target":  null,
+                          "item_id":  "forbidden_hex:shadow_iron"
+                      },
+                      {
+                          "dossier_id":  "MAT-004",
+                          "name":  "无暇之银",
+                          "category":  "metals",
+                          "tier":  "basic",
+                          "activated":  false,
+                          "parent_id":  null,
+                          "activation_target":  "MAT-004-A",
+                          "item_id":  "forbidden_hex:flawless_silver"
+                      },
+                      {
+                          "dossier_id":  "MAT-004-A",
+                          "name":  "活化无暇之银",
+                          "category":  "metals",
+                          "tier":  "basic",
+                          "activated":  true,
+                          "parent_id":  "MAT-004",
+                          "activation_target":  null,
+                          "item_id":  "forbidden_hex:flawless_silver"
+                      },
+                      {
+                          "dossier_id":  "MAT-005",
+                          "name":  "极寒银",
+                          "category":  "metals",
+                          "tier":  "intermediate",
+                          "activated":  false,
+                          "parent_id":  null,
+                          "activation_target":  "MAT-005-A",
+                          "item_id":  "forbidden_hex:polar_silver"
+                      },
+                      {
+                          "dossier_id":  "MAT-005-A",
+                          "name":  "活化极寒银",
+                          "category":  "metals",
+                          "tier":  "intermediate",
+                          "activated":  true,
+                          "parent_id":  "MAT-005",
+                          "activation_target":  null,
+                          "item_id":  "forbidden_hex:polar_silver"
+                      },
+                      {
+                          "dossier_id":  "MAT-006",
+                          "name":  "月影银",
+                          "category":  "metals",
+                          "tier":  "intermediate",
+                          "activated":  false,
+                          "parent_id":  null,
+                          "activation_target":  "MAT-006-A",
+                          "item_id":  "forbidden_hex:moonshadow_silver"
+                      },
+                      {
+                          "dossier_id":  "MAT-006-A",
+                          "name":  "活化月影银",
+                          "category":  "metals",
+                          "tier":  "intermediate",
+                          "activated":  true,
+                          "parent_id":  "MAT-006",
+                          "activation_target":  null,
+                          "item_id":  "forbidden_hex:moonshadow_silver"
+                      },
+                      {
+                          "dossier_id":  "MAT-007",
+                          "name":  "雷暴铜",
+                          "category":  "metals",
+                          "tier":  "intermediate",
+                          "activated":  false,
+                          "parent_id":  null,
+                          "activation_target":  "MAT-007-A",
+                          "item_id":  "forbidden_hex:storm_copper"
+                      },
+                      {
+                          "dossier_id":  "MAT-007-A",
+                          "name":  "活化雷暴铜",
+                          "category":  "metals",
+                          "tier":  "intermediate",
+                          "activated":  true,
+                          "parent_id":  "MAT-007",
+                          "activation_target":  null,
+                          "item_id":  "forbidden_hex:storm_copper"
+                      },
+                      {
+                          "dossier_id":  "MAT-008",
+                          "name":  "锈蚀铜",
+                          "category":  "metals",
+                          "tier":  "intermediate",
+                          "activated":  false,
+                          "parent_id":  null,
+                          "activation_target":  "MAT-008-A",
+                          "item_id":  "forbidden_hex:corroded_copper"
+                      },
+                      {
+                          "dossier_id":  "MAT-008-A",
+                          "name":  "活化锈蚀铜",
+                          "category":  "metals",
+                          "tier":  "intermediate",
+                          "activated":  true,
+                          "parent_id":  "MAT-008",
+                          "activation_target":  null,
+                          "item_id":  "forbidden_hex:corroded_copper"
+                      },
+                      {
+                          "dossier_id":  "MAT-009",
+                          "name":  "耀金",
+                          "category":  "metals",
+                          "tier":  "advanced",
+                          "activated":  false,
+                          "parent_id":  null,
+                          "activation_target":  "MAT-009-A",
+                          "item_id":  "forbidden_hex:aurum"
+                      },
+                      {
+                          "dossier_id":  "MAT-009-A",
+                          "name":  "活化耀金",
+                          "category":  "metals",
+                          "tier":  "advanced",
+                          "activated":  true,
+                          "parent_id":  "MAT-009",
+                          "activation_target":  null,
+                          "item_id":  "forbidden_hex:aurum"
+                      },
+                      {
+                          "dossier_id":  "MAT-010",
+                          "name":  "沉沦铅",
+                          "category":  "metals",
+                          "tier":  "advanced",
+                          "activated":  false,
+                          "parent_id":  null,
+                          "activation_target":  "MAT-010-A",
+                          "item_id":  "forbidden_hex:sinking_lead"
+                      },
+                      {
+                          "dossier_id":  "MAT-010-A",
+                          "name":  "活化沉沦铅",
+                          "category":  "metals",
+                          "tier":  "advanced",
+                          "activated":  true,
+                          "parent_id":  "MAT-010",
+                          "activation_target":  null,
+                          "item_id":  "forbidden_hex:sinking_lead"
+                      },
+                      {
+                          "dossier_id":  "MAT-011",
+                          "name":  "愚人金块",
+                          "category":  "metals",
+                          "tier":  "advanced",
+                          "activated":  false,
+                          "parent_id":  null,
+                          "activation_target":  "MAT-011-A",
+                          "item_id":  "forbidden_hex:fool_gold_block"
+                      },
+                      {
+                          "dossier_id":  "MAT-011-A",
+                          "name":  "活化愚人金",
+                          "category":  "metals",
+                          "tier":  "advanced",
+                          "activated":  true,
+                          "parent_id":  "MAT-011",
+                          "activation_target":  null,
+                          "item_id":  "forbidden_hex:fool_gold_block"
+                      },
+                      {
+                          "dossier_id":  "MAT-012",
+                          "name":  "赤血铁",
+                          "category":  "metals",
+                          "tier":  "advanced",
+                          "activated":  false,
+                          "parent_id":  null,
+                          "activation_target":  "MAT-012-A",
+                          "item_id":  "forbidden_hex:blood_iron"
+                      },
+                      {
+                          "dossier_id":  "MAT-012-A",
+                          "name":  "活化赤血铁",
+                          "category":  "metals",
+                          "tier":  "advanced",
+                          "activated":  true,
+                          "parent_id":  "MAT-012",
+                          "activation_target":  null,
+                          "item_id":  "forbidden_hex:blood_iron"
+                      },
+                      {
+                          "dossier_id":  "MAT-013",
+                          "name":  "星辰秘银",
+                          "category":  "metals",
+                          "tier":  "ultimate",
+                          "activated":  false,
+                          "parent_id":  null,
+                          "activation_target":  "MAT-013-A",
+                          "item_id":  "forbidden_hex:star_mithril"
+                      },
+                      {
+                          "dossier_id":  "MAT-013-A",
+                          "name":  "活化星辰秘银",
+                          "category":  "metals",
+                          "tier":  "ultimate",
+                          "activated":  true,
+                          "parent_id":  "MAT-013",
+                          "activation_target":  null,
+                          "item_id":  "forbidden_hex:star_mithril"
+                      },
+                      {
+                          "dossier_id":  "MAT-014",
+                          "name":  "导电合金",
+                          "category":  "metals",
+                          "tier":  "ultimate",
+                          "activated":  false,
+                          "parent_id":  null,
+                          "activation_target":  "MAT-014-A",
+                          "item_id":  "forbidden_hex:conductive_alloy"
+                      },
+                      {
+                          "dossier_id":  "MAT-014-A",
+                          "name":  "活化导电合金",
+                          "category":  "metals",
+                          "tier":  "ultimate",
+                          "activated":  true,
+                          "parent_id":  "MAT-014",
+                          "activation_target":  null,
+                          "item_id":  "forbidden_hex:conductive_alloy"
+                      },
+                      {
+                          "dossier_id":  "MAT-015",
+                          "name":  "源能超导金",
+                          "category":  "metals",
+                          "tier":  "ultimate",
+                          "activated":  false,
+                          "parent_id":  null,
+                          "activation_target":  "MAT-015-A",
+                          "item_id":  "forbidden_hex:source_superconducting_gold"
+                      },
+                      {
+                          "dossier_id":  "MAT-015-A",
+                          "name":  "活化源能超导金",
+                          "category":  "metals",
+                          "tier":  "ultimate",
+                          "activated":  true,
+                          "parent_id":  "MAT-015",
+                          "activation_target":  null,
+                          "item_id":  "forbidden_hex:source_superconducting_gold"
+                      },
+                      {
+                          "dossier_id":  "MAT-016",
+                          "name":  "硬化皮革",
+                          "category":  "leathers",
+                          "tier":  "basic",
+                          "activated":  false,
+                          "parent_id":  null,
+                          "activation_target":  "MAT-016-A",
+                          "item_id":  "forbidden_hex:hardened_leather"
+                      },
+                      {
+                          "dossier_id":  "MAT-016-A",
+                          "name":  "活化硬化皮革",
+                          "category":  "leathers",
+                          "tier":  "basic",
+                          "activated":  true,
+                          "parent_id":  "MAT-016",
+                          "activation_target":  null,
+                          "item_id":  "forbidden_hex:hardened_leather"
+                      },
+                      {
+                          "dossier_id":  "MAT-017",
+                          "name":  "碳化血肉",
+                          "category":  "leathers",
+                          "tier":  "basic",
+                          "activated":  false,
+                          "parent_id":  null,
+                          "activation_target":  "MAT-017-A",
+                          "item_id":  "forbidden_hex:carbonized_flesh"
+                      },
+                      {
+                          "dossier_id":  "MAT-017-A",
+                          "name":  "活化碳化血肉",
+                          "category":  "leathers",
+                          "tier":  "basic",
+                          "activated":  true,
+                          "parent_id":  "MAT-017",
+                          "activation_target":  null,
+                          "item_id":  "forbidden_hex:carbonized_flesh"
+                      },
+                      {
+                          "dossier_id":  "MAT-018",
+                          "name":  "活性原生质",
+                          "category":  "leathers",
+                          "tier":  "basic",
+                          "activated":  false,
+                          "parent_id":  null,
+                          "activation_target":  "MAT-018-A",
+                          "item_id":  "forbidden_hex:active_protoplasm"
+                      },
+                      {
+                          "dossier_id":  "MAT-018-A",
+                          "name":  "活化活性原生质",
+                          "category":  "leathers",
+                          "tier":  "basic",
+                          "activated":  true,
+                          "parent_id":  "MAT-018",
+                          "activation_target":  null,
+                          "item_id":  "forbidden_hex:active_protoplasm"
+                      },
+                      {
+                          "dossier_id":  "MAT-019",
+                          "name":  "深渊粘液",
+                          "category":  "leathers",
+                          "tier":  "basic",
+                          "activated":  false,
+                          "parent_id":  null,
+                          "activation_target":  "MAT-019-A",
+                          "item_id":  "forbidden_hex:abyssal_slime"
+                      },
+                      {
+                          "dossier_id":  "MAT-019-A",
+                          "name":  "活化深渊粘液",
+                          "category":  "leathers",
+                          "tier":  "basic",
+                          "activated":  true,
+                          "parent_id":  "MAT-019",
+                          "activation_target":  null,
+                          "item_id":  "forbidden_hex:abyssal_slime"
+                      },
+                      {
+                          "dossier_id":  "MAT-020",
+                          "name":  "冰霜兽皮",
+                          "category":  "leathers",
+                          "tier":  "intermediate",
+                          "activated":  false,
+                          "parent_id":  null,
+                          "activation_target":  "MAT-020-A",
+                          "item_id":  "forbidden_hex:ice_frost_hide"
+                      },
+                      {
+                          "dossier_id":  "MAT-020-A",
+                          "name":  "活化冰霜兽皮",
+                          "category":  "leathers",
+                          "tier":  "intermediate",
+                          "activated":  true,
+                          "parent_id":  "MAT-020",
+                          "activation_target":  null,
+                          "item_id":  "forbidden_hex:ice_frost_hide"
+                      },
+                      {
+                          "dossier_id":  "MAT-021",
+                          "name":  "深渊软皮",
+                          "category":  "leathers",
+                          "tier":  "intermediate",
+                          "activated":  false,
+                          "parent_id":  null,
+                          "activation_target":  "MAT-021-A",
+                          "item_id":  "forbidden_hex:abyssal_soft_hide"
+                      },
+                      {
+                          "dossier_id":  "MAT-021-A",
+                          "name":  "活化深渊软皮",
+                          "category":  "leathers",
+                          "tier":  "intermediate",
+                          "activated":  true,
+                          "parent_id":  "MAT-021",
+                          "activation_target":  null,
+                          "item_id":  "forbidden_hex:abyssal_soft_hide"
+                      },
+                      {
+                          "dossier_id":  "MAT-022",
+                          "name":  "干瘪眼球",
+                          "category":  "leathers",
+                          "tier":  "intermediate",
+                          "activated":  false,
+                          "parent_id":  null,
+                          "activation_target":  "MAT-022-A",
+                          "item_id":  "forbidden_hex:shriveled_eyeball"
+                      },
+                      {
+                          "dossier_id":  "MAT-022-A",
+                          "name":  "活化干瘪眼球",
+                          "category":  "leathers",
+                          "tier":  "intermediate",
+                          "activated":  true,
+                          "parent_id":  "MAT-022",
+                          "activation_target":  null,
+                          "item_id":  "forbidden_hex:shriveled_eyeball"
+                      },
+                      {
+                          "dossier_id":  "MAT-023",
+                          "name":  "暗影兽皮",
+                          "category":  "leathers",
+                          "tier":  "intermediate",
+                          "activated":  false,
+                          "parent_id":  null,
+                          "activation_target":  "MAT-023-A",
+                          "item_id":  "forbidden_hex:shadow_beast_hide"
+                      },
+                      {
+                          "dossier_id":  "MAT-023-A",
+                          "name":  "活化暗影兽皮",
+                          "category":  "leathers",
+                          "tier":  "intermediate",
+                          "activated":  true,
+                          "parent_id":  "MAT-023",
+                          "activation_target":  null,
+                          "item_id":  "forbidden_hex:shadow_beast_hide"
+                      },
+                      {
+                          "dossier_id":  "MAT-024",
+                          "name":  "耀光皮革",
+                          "category":  "leathers",
+                          "tier":  "advanced",
+                          "activated":  false,
+                          "parent_id":  null,
+                          "activation_target":  "MAT-024-A",
+                          "item_id":  "forbidden_hex:glow_hide"
+                      },
+                      {
+                          "dossier_id":  "MAT-024-A",
+                          "name":  "活化耀光皮革",
+                          "category":  "leathers",
+                          "tier":  "advanced",
+                          "activated":  true,
+                          "parent_id":  "MAT-024",
+                          "activation_target":  null,
+                          "item_id":  "forbidden_hex:glow_hide"
+                      },
+                      {
+                          "dossier_id":  "MAT-025",
+                          "name":  "白骨皮革",
+                          "category":  "leathers",
+                          "tier":  "advanced",
+                          "activated":  false,
+                          "parent_id":  null,
+                          "activation_target":  "MAT-025-A",
+                          "item_id":  "forbidden_hex:bone_leather"
+                      },
+                      {
+                          "dossier_id":  "MAT-025-A",
+                          "name":  "活化白骨皮革",
+                          "category":  "leathers",
+                          "tier":  "advanced",
+                          "activated":  true,
+                          "parent_id":  "MAT-025",
+                          "activation_target":  null,
+                          "item_id":  "forbidden_hex:bone_leather"
+                      },
+                      {
+                          "dossier_id":  "MAT-026",
+                          "name":  "雷鸣兽皮",
+                          "category":  "leathers",
+                          "tier":  "advanced",
+                          "activated":  false,
+                          "parent_id":  null,
+                          "activation_target":  "MAT-026-A",
+                          "item_id":  "forbidden_hex:thunder_beast_hide"
+                      },
+                      {
+                          "dossier_id":  "MAT-026-A",
+                          "name":  "活化雷鸣兽皮",
+                          "category":  "leathers",
+                          "tier":  "advanced",
+                          "activated":  true,
+                          "parent_id":  "MAT-026",
+                          "activation_target":  null,
+                          "item_id":  "forbidden_hex:thunder_beast_hide"
+                      },
+                      {
+                          "dossier_id":  "MAT-027",
+                          "name":  "纯净龙皮",
+                          "category":  "leathers",
+                          "tier":  "advanced",
+                          "activated":  false,
+                          "parent_id":  null,
+                          "activation_target":  "MAT-027-A",
+                          "item_id":  "forbidden_hex:pure_dragon_hide"
+                      },
+                      {
+                          "dossier_id":  "MAT-027-A",
+                          "name":  "活化纯净龙皮",
+                          "category":  "leathers",
+                          "tier":  "advanced",
+                          "activated":  true,
+                          "parent_id":  "MAT-027",
+                          "activation_target":  null,
+                          "item_id":  "forbidden_hex:pure_dragon_hide"
+                      },
+                      {
+                          "dossier_id":  "MAT-028",
+                          "name":  "幻梦皮膜",
+                          "category":  "leathers",
+                          "tier":  "ultimate",
+                          "activated":  false,
+                          "parent_id":  null,
+                          "activation_target":  "MAT-028-A",
+                          "item_id":  "forbidden_hex:dream_skin"
+                      },
+                      {
+                          "dossier_id":  "MAT-028-A",
+                          "name":  "活化幻梦皮膜",
+                          "category":  "leathers",
+                          "tier":  "ultimate",
+                          "activated":  true,
+                          "parent_id":  "MAT-028",
+                          "activation_target":  null,
+                          "item_id":  "forbidden_hex:dream_skin"
+                      },
+                      {
+                          "dossier_id":  "MAT-029",
+                          "name":  "强酸软皮",
+                          "category":  "leathers",
+                          "tier":  "ultimate",
+                          "activated":  false,
+                          "parent_id":  null,
+                          "activation_target":  "MAT-029-A",
+                          "item_id":  "forbidden_hex:strong_acid_soft_hide"
+                      },
+                      {
+                          "dossier_id":  "MAT-029-A",
+                          "name":  "活化强酸软皮",
+                          "category":  "leathers",
+                          "tier":  "ultimate",
+                          "activated":  true,
+                          "parent_id":  "MAT-029",
+                          "activation_target":  null,
+                          "item_id":  "forbidden_hex:strong_acid_soft_hide"
+                      },
+                      {
+                          "dossier_id":  "MAT-030",
+                          "name":  "星辰龙皮",
+                          "category":  "leathers",
+                          "tier":  "ultimate",
+                          "activated":  false,
+                          "parent_id":  null,
+                          "activation_target":  "MAT-030-A",
+                          "item_id":  "forbidden_hex:star_dragon_hide"
+                      },
+                      {
+                          "dossier_id":  "MAT-030-A",
+                          "name":  "活化星辰龙皮",
+                          "category":  "leathers",
+                          "tier":  "ultimate",
+                          "activated":  true,
+                          "parent_id":  "MAT-030",
+                          "activation_target":  null,
+                          "item_id":  "forbidden_hex:star_dragon_hide"
+                      },
+                      {
+                          "dossier_id":  "MAT-031",
+                          "name":  "奇美拉缝合皮",
+                          "category":  "leathers",
+                          "tier":  "ultimate",
+                          "activated":  false,
+                          "parent_id":  null,
+                          "activation_target":  "MAT-031-A",
+                          "item_id":  "forbidden_hex:chimera_stitched_hide"
+                      },
+                      {
+                          "dossier_id":  "MAT-031-A",
+                          "name":  "活化奇美拉缝合皮",
+                          "category":  "leathers",
+                          "tier":  "ultimate",
+                          "activated":  true,
+                          "parent_id":  "MAT-031",
+                          "activation_target":  null,
+                          "item_id":  "forbidden_hex:chimera_stitched_hide"
+                      },
+                      {
+                          "dossier_id":  "MAT-032",
+                          "name":  "风语丝线",
+                          "category":  "threads",
+                          "tier":  "basic",
+                          "activated":  false,
+                          "parent_id":  null,
+                          "activation_target":  "MAT-032-A",
+                          "item_id":  "forbidden_hex:windwhisper_thread"
+                      },
+                      {
+                          "dossier_id":  "MAT-032-A",
+                          "name":  "活化风语丝线",
+                          "category":  "threads",
+                          "tier":  "basic",
+                          "activated":  true,
+                          "parent_id":  "MAT-032",
+                          "activation_target":  null,
+                          "item_id":  "forbidden_hex:windwhisper_thread"
+                      },
+                      {
+                          "dossier_id":  "MAT-033",
+                          "name":  "暗影蛛丝",
+                          "category":  "threads",
+                          "tier":  "basic",
+                          "activated":  false,
+                          "parent_id":  null,
+                          "activation_target":  "MAT-033-A",
+                          "item_id":  "forbidden_hex:shadow_spider_silk"
+                      },
+                      {
+                          "dossier_id":  "MAT-033-A",
+                          "name":  "活化暗影蛛丝",
+                          "category":  "threads",
+                          "tier":  "basic",
+                          "activated":  true,
+                          "parent_id":  "MAT-033",
+                          "activation_target":  null,
+                          "item_id":  "forbidden_hex:shadow_spider_silk"
+                      },
+                      {
+                          "dossier_id":  "MAT-034",
+                          "name":  "荆棘纤维",
+                          "category":  "threads",
+                          "tier":  "basic",
+                          "activated":  false,
+                          "parent_id":  null,
+                          "activation_target":  "MAT-034-A",
+                          "item_id":  "forbidden_hex:thorn_fiber"
+                      },
+                      {
+                          "dossier_id":  "MAT-034-A",
+                          "name":  "活化荆棘纤维",
+                          "category":  "threads",
+                          "tier":  "basic",
+                          "activated":  true,
+                          "parent_id":  "MAT-034",
+                          "activation_target":  null,
+                          "item_id":  "forbidden_hex:thorn_fiber"
+                      },
+                      {
+                          "dossier_id":  "MAT-035",
+                          "name":  "活化藤丝",
+                          "category":  "threads",
+                          "tier":  "basic",
+                          "activated":  true,
+                          "parent_id":  null,
+                          "activation_target":  null,
+                          "item_id":  "forbidden_hex:active_vine_silk"
+                      },
+                      {
+                          "dossier_id":  "MAT-036",
+                          "name":  "幻影绒",
+                          "category":  "threads",
+                          "tier":  "intermediate",
+                          "activated":  false,
+                          "parent_id":  null,
+                          "activation_target":  "MAT-036-A",
+                          "item_id":  "forbidden_hex:phantom_fluff"
+                      },
+                      {
+                          "dossier_id":  "MAT-036-A",
+                          "name":  "活化幻影绒",
+                          "category":  "threads",
+                          "tier":  "intermediate",
+                          "activated":  true,
+                          "parent_id":  "MAT-036",
+                          "activation_target":  null,
+                          "item_id":  "forbidden_hex:phantom_fluff"
+                      },
+                      {
+                          "dossier_id":  "MAT-037",
+                          "name":  "圣光丝线",
+                          "category":  "threads",
+                          "tier":  "intermediate",
+                          "activated":  false,
+                          "parent_id":  null,
+                          "activation_target":  "MAT-037-A",
+                          "item_id":  "forbidden_hex:holy_light_thread"
+                      },
+                      {
+                          "dossier_id":  "MAT-037-A",
+                          "name":  "活化圣光丝线",
+                          "category":  "threads",
+                          "tier":  "intermediate",
+                          "activated":  true,
+                          "parent_id":  "MAT-037",
+                          "activation_target":  null,
+                          "item_id":  "forbidden_hex:holy_light_thread"
+                      },
+                      {
+                          "dossier_id":  "MAT-038",
+                          "name":  "极寒纤维",
+                          "category":  "threads",
+                          "tier":  "intermediate",
+                          "activated":  false,
+                          "parent_id":  null,
+                          "activation_target":  "MAT-038-A",
+                          "item_id":  "forbidden_hex:extreme_cold_fiber"
+                      },
+                      {
+                          "dossier_id":  "MAT-038-A",
+                          "name":  "活化极寒纤维",
+                          "category":  "threads",
+                          "tier":  "intermediate",
+                          "activated":  true,
+                          "parent_id":  "MAT-038",
+                          "activation_target":  null,
+                          "item_id":  "forbidden_hex:extreme_cold_fiber"
+                      },
+                      {
+                          "dossier_id":  "MAT-039",
+                          "name":  "雷鸣丝线",
+                          "category":  "threads",
+                          "tier":  "intermediate",
+                          "activated":  false,
+                          "parent_id":  null,
+                          "activation_target":  "MAT-039-A",
+                          "item_id":  "forbidden_hex:thunder_thread"
+                      },
+                      {
+                          "dossier_id":  "MAT-039-A",
+                          "name":  "活化雷鸣丝线",
+                          "category":  "threads",
+                          "tier":  "intermediate",
+                          "activated":  true,
+                          "parent_id":  "MAT-039",
+                          "activation_target":  null,
+                          "item_id":  "forbidden_hex:thunder_thread"
+                      },
+                      {
+                          "dossier_id":  "MAT-040",
+                          "name":  "腐化丝线",
+                          "category":  "threads",
+                          "tier":  "advanced",
+                          "activated":  false,
+                          "parent_id":  null,
+                          "activation_target":  "MAT-040-A",
+                          "item_id":  "forbidden_hex:corrupted_thread"
+                      },
+                      {
+                          "dossier_id":  "MAT-040-A",
+                          "name":  "活化腐化丝线",
+                          "category":  "threads",
+                          "tier":  "advanced",
+                          "activated":  true,
+                          "parent_id":  "MAT-040",
+                          "activation_target":  null,
+                          "item_id":  "forbidden_hex:corrupted_thread"
+                      },
+                      {
+                          "dossier_id":  "MAT-041",
+                          "name":  "深渊软丝",
+                          "category":  "threads",
+                          "tier":  "advanced",
+                          "activated":  false,
+                          "parent_id":  null,
+                          "activation_target":  "MAT-041-A",
+                          "item_id":  "forbidden_hex:abyssal_soft_thread"
+                      },
+                      {
+                          "dossier_id":  "MAT-041-A",
+                          "name":  "活化深渊软丝",
+                          "category":  "threads",
+                          "tier":  "advanced",
+                          "activated":  true,
+                          "parent_id":  "MAT-041",
+                          "activation_target":  null,
+                          "item_id":  "forbidden_hex:abyssal_soft_thread"
+                      },
+                      {
+                          "dossier_id":  "MAT-042",
+                          "name":  "熔火纤维",
+                          "category":  "threads",
+                          "tier":  "advanced",
+                          "activated":  false,
+                          "parent_id":  null,
+                          "activation_target":  "MAT-042-A",
+                          "item_id":  "forbidden_hex:molten_fiber"
+                      },
+                      {
+                          "dossier_id":  "MAT-042-A",
+                          "name":  "活化熔火纤维",
+                          "category":  "threads",
+                          "tier":  "advanced",
+                          "activated":  true,
+                          "parent_id":  "MAT-042",
+                          "activation_target":  null,
+                          "item_id":  "forbidden_hex:molten_fiber"
+                      },
+                      {
+                          "dossier_id":  "MAT-043",
+                          "name":  "源能纤维",
+                          "category":  "threads",
+                          "tier":  "advanced",
+                          "activated":  false,
+                          "parent_id":  null,
+                          "activation_target":  "MAT-043-A",
+                          "item_id":  "forbidden_hex:source_energy_fiber"
+                      },
+                      {
+                          "dossier_id":  "MAT-043-A",
+                          "name":  "活化源能纤维",
+                          "category":  "threads",
+                          "tier":  "advanced",
+                          "activated":  true,
+                          "parent_id":  "MAT-043",
+                          "activation_target":  null,
+                          "item_id":  "forbidden_hex:source_energy_fiber"
+                      },
+                      {
+                          "dossier_id":  "MAT-044",
+                          "name":  "月光织锦",
+                          "category":  "silks",
+                          "tier":  "basic",
+                          "activated":  false,
+                          "parent_id":  null,
+                          "activation_target":  "MAT-044-A",
+                          "item_id":  "forbidden_hex:moonlight_brocade"
+                      },
+                      {
+                          "dossier_id":  "MAT-044-A",
+                          "name":  "活化月光织锦",
+                          "category":  "silks",
+                          "tier":  "basic",
+                          "activated":  true,
+                          "parent_id":  "MAT-044",
+                          "activation_target":  null,
+                          "item_id":  "forbidden_hex:moonlight_brocade"
+                      },
+                      {
+                          "dossier_id":  "MAT-045",
+                          "name":  "焦阳锦缎",
+                          "category":  "silks",
+                          "tier":  "basic",
+                          "activated":  false,
+                          "parent_id":  null,
+                          "activation_target":  "MAT-045-A",
+                          "item_id":  "forbidden_hex:scorching_sun_brocade"
+                      },
+                      {
+                          "dossier_id":  "MAT-045-A",
+                          "name":  "活化焦阳锦缎",
+                          "category":  "silks",
+                          "tier":  "basic",
+                          "activated":  true,
+                          "parent_id":  "MAT-045",
+                          "activation_target":  null,
+                          "item_id":  "forbidden_hex:scorching_sun_brocade"
+                      },
+                      {
+                          "dossier_id":  "MAT-046",
+                          "name":  "冥渡灵绸",
+                          "category":  "silks",
+                          "tier":  "basic",
+                          "activated":  false,
+                          "parent_id":  null,
+                          "activation_target":  "MAT-046-A",
+                          "item_id":  "forbidden_hex:underworld_soul_silk"
+                      },
+                      {
+                          "dossier_id":  "MAT-046-A",
+                          "name":  "活化冥渡灵绸",
+                          "category":  "silks",
+                          "tier":  "basic",
+                          "activated":  true,
+                          "parent_id":  "MAT-046",
+                          "activation_target":  null,
+                          "item_id":  "forbidden_hex:underworld_soul_silk"
+                      },
+                      {
+                          "dossier_id":  "MAT-047",
+                          "name":  "破魔天绸",
+                          "category":  "silks",
+                          "tier":  "basic",
+                          "activated":  false,
+                          "parent_id":  null,
+                          "activation_target":  "MAT-047-A",
+                          "item_id":  "forbidden_hex:antimagic_silk"
+                      },
+                      {
+                          "dossier_id":  "MAT-047-A",
+                          "name":  "活化破魔天绸",
+                          "category":  "silks",
+                          "tier":  "basic",
+                          "activated":  true,
+                          "parent_id":  "MAT-047",
+                          "activation_target":  null,
+                          "item_id":  "forbidden_hex:antimagic_silk"
+                      },
+                      {
+                          "dossier_id":  "MAT-048",
+                          "name":  "繁盛华绸",
+                          "category":  "silks",
+                          "tier":  "intermediate",
+                          "activated":  false,
+                          "parent_id":  null,
+                          "activation_target":  "MAT-048-A",
+                          "item_id":  "forbidden_hex:flourishing_brocade"
+                      },
+                      {
+                          "dossier_id":  "MAT-048-A",
+                          "name":  "活化繁盛华绸",
+                          "category":  "silks",
+                          "tier":  "intermediate",
+                          "activated":  true,
+                          "parent_id":  "MAT-048",
+                          "activation_target":  null,
+                          "item_id":  "forbidden_hex:flourishing_brocade"
+                      },
+                      {
+                          "dossier_id":  "MAT-049",
+                          "name":  "雷光罗绫",
+                          "category":  "silks",
+                          "tier":  "intermediate",
+                          "activated":  false,
+                          "parent_id":  null,
+                          "activation_target":  "MAT-049-A",
+                          "item_id":  "forbidden_hex:thunderlight_luo_silk"
+                      },
+                      {
+                          "dossier_id":  "MAT-049-A",
+                          "name":  "活化雷光罗绫",
+                          "category":  "silks",
+                          "tier":  "intermediate",
+                          "activated":  true,
+                          "parent_id":  "MAT-049",
+                          "activation_target":  null,
+                          "item_id":  "forbidden_hex:thunderlight_luo_silk"
+                      },
+                      {
+                          "dossier_id":  "MAT-050",
+                          "name":  "灵魂束带",
+                          "category":  "silks",
+                          "tier":  "intermediate",
+                          "activated":  false,
+                          "parent_id":  null,
+                          "activation_target":  "MAT-050-A",
+                          "item_id":  "forbidden_hex:soul_binding_band"
+                      },
+                      {
+                          "dossier_id":  "MAT-050-A",
+                          "name":  "活化灵魂束带",
+                          "category":  "silks",
+                          "tier":  "intermediate",
+                          "activated":  true,
+                          "parent_id":  "MAT-050",
+                          "activation_target":  null,
+                          "item_id":  "forbidden_hex:soul_binding_band"
+                      },
+                      {
+                          "dossier_id":  "MAT-051",
+                          "name":  "虚空细丝",
+                          "category":  "silks",
+                          "tier":  "intermediate",
+                          "activated":  false,
+                          "parent_id":  null,
+                          "activation_target":  "MAT-051-A",
+                          "item_id":  "forbidden_hex:void_fine_silk"
+                      },
+                      {
+                          "dossier_id":  "MAT-051-A",
+                          "name":  "活化虚空细丝",
+                          "category":  "silks",
+                          "tier":  "intermediate",
+                          "activated":  true,
+                          "parent_id":  "MAT-051",
+                          "activation_target":  null,
+                          "item_id":  "forbidden_hex:void_fine_silk"
+                      },
+                      {
+                          "dossier_id":  "MAT-052",
+                          "name":  "幻梦纱",
+                          "category":  "silks",
+                          "tier":  "advanced",
+                          "activated":  false,
+                          "parent_id":  null,
+                          "activation_target":  "MAT-052-A",
+                          "item_id":  "forbidden_hex:dream_gauze"
+                      },
+                      {
+                          "dossier_id":  "MAT-052-A",
+                          "name":  "活化幻梦纱",
+                          "category":  "silks",
+                          "tier":  "advanced",
+                          "activated":  true,
+                          "parent_id":  "MAT-052",
+                          "activation_target":  null,
+                          "item_id":  "forbidden_hex:dream_gauze"
+                      },
+                      {
+                          "dossier_id":  "MAT-053",
+                          "name":  "冰霜纺纱",
+                          "category":  "silks",
+                          "tier":  "advanced",
+                          "activated":  false,
+                          "parent_id":  null,
+                          "activation_target":  "MAT-053-A",
+                          "item_id":  "forbidden_hex:frost_spun_silk"
+                      },
+                      {
+                          "dossier_id":  "MAT-053-A",
+                          "name":  "活化冰霜纺纱",
+                          "category":  "silks",
+                          "tier":  "advanced",
+                          "activated":  true,
+                          "parent_id":  "MAT-053",
+                          "activation_target":  null,
+                          "item_id":  "forbidden_hex:frost_spun_silk"
+                      },
+                      {
+                          "dossier_id":  "MAT-054",
+                          "name":  "源性丝绸",
+                          "category":  "silks",
+                          "tier":  "advanced",
+                          "activated":  false,
+                          "parent_id":  null,
+                          "activation_target":  "MAT-054-A",
+                          "item_id":  "forbidden_hex:source_silk"
+                      },
+                      {
+                          "dossier_id":  "MAT-054-A",
+                          "name":  "活化源性丝绸",
+                          "category":  "silks",
+                          "tier":  "advanced",
+                          "activated":  true,
+                          "parent_id":  "MAT-054",
+                          "activation_target":  null,
+                          "item_id":  "forbidden_hex:source_silk"
+                      },
+                      {
+                          "dossier_id":  "MAT-055",
+                          "name":  "源能超导织物",
+                          "category":  "silks",
+                          "tier":  "ultimate",
+                          "activated":  false,
+                          "parent_id":  null,
+                          "activation_target":  "MAT-055-A",
+                          "item_id":  "forbidden_hex:source_superconducting_fabric"
+                      },
+                      {
+                          "dossier_id":  "MAT-055-A",
+                          "name":  "活化源能超导织物",
+                          "category":  "silks",
+                          "tier":  "ultimate",
+                          "activated":  true,
+                          "parent_id":  "MAT-055",
+                          "activation_target":  null,
+                          "item_id":  "forbidden_hex:source_superconducting_fabric"
+                      },
+                      {
+                          "dossier_id":  "MAT-056",
+                          "name":  "源质织锦",
+                          "category":  "silks",
+                          "tier":  "ultimate",
+                          "activated":  false,
+                          "parent_id":  null,
+                          "activation_target":  "MAT-056-A",
+                          "item_id":  "forbidden_hex:source_weave"
+                      },
+                      {
+                          "dossier_id":  "MAT-056-A",
+                          "name":  "活化源质织锦",
+                          "category":  "silks",
+                          "tier":  "ultimate",
+                          "activated":  true,
+                          "parent_id":  "MAT-056",
+                          "activation_target":  null,
+                          "item_id":  "forbidden_hex:source_weave"
+                      },
+                      {
+                          "dossier_id":  "MAT-057",
+                          "name":  "贤者合金",
+                          "category":  "metals",
+                          "tier":  "apex",
+                          "activated":  false,
+                          "parent_id":  null,
+                          "activation_target":  null,
+                          "item_id":  "forbidden_hex:sage_alloy"
+                      },
+                      {
+                          "dossier_id":  "MAT-058",
+                          "name":  "贤者之皮",
+                          "category":  "leathers",
+                          "tier":  "apex",
+                          "activated":  false,
+                          "parent_id":  null,
+                          "activation_target":  null,
+                          "item_id":  "forbidden_hex:sage_hide"
+                      },
+                      {
+                          "dossier_id":  "MAT-059",
+                          "name":  "贤者锦缎",
+                          "category":  "silks",
+                          "tier":  "apex",
+                          "activated":  false,
+                          "parent_id":  null,
+                          "activation_target":  null,
+                          "item_id":  "forbidden_hex:sage_brocade"
+                      }
+                  ]
+}

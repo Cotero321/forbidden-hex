@@ -15,6 +15,7 @@ import net.minecraft.world.level.Level;
 import net.minecraftforge.client.gui.overlay.ForgeGui;
 import net.minecraftforge.client.gui.overlay.IGuiOverlay;
 
+import java.lang.ref.WeakReference;
 import java.util.List;
 
 /**
@@ -31,38 +32,8 @@ import java.util.List;
  * <b>数据来源</b>：阶段（{@code DATA_PHASE}）与复活（{@code DATA_RESPAWNING}）是同步数据，
  * 客户端可直接读；血量/最大血量走原版同步，也直接读。本类<b>只读不写</b>，不产生任何包。
  * <p>
- * <b>叠放契约（三张图集几何同源，故只有这一套常量）</b>：坐标基准 {@code (px, py)} = 铭牌左上角。
- * <pre>
- *   顺序 区域        源矩形(图集内)                绘制到(相对 px,py)
- *   1    plate      (4,0,200,40)                  (px,        py)
- *   2    fill       (0,64,W,16) W=⌊192×血量比⌋     (px+4,      py+24)
- *   3    rim 主体    (0,80,189,16)                 (px+4,      py+24)   ← 最上层压边
- *   4    rim 右端帽  (237,80,3,16)                 (px+193,    py+24)
- * </pre>
- * 内嵌轨道可用区在 plate 内为 x 8..247（宽 240）、y 24..39（高 16）；plate 内 y 5..21 是留给
- * 代码写名字的净区，贴图在那里没有元素，故文字可以直接叠在 plate 上。
- * <p>
- * <b>只画这么少的依据（本轮「降占屏比」的裁剪取证）</b>：图集 256×256 的 plate 区里，真正构成
- * 「面板」的只有 (0,0)-(255,63) 这一块；冠饰(v96,u64..127)、坠饰(v96,u128..191)、左右端件
- * (v96,u0..63)、四角件(v128) 全是<b>额外装饰</b>，画出来只贡献占屏比，故本轮不再绘制
- * （原来 8 次 blit → 现在 4 次，其中 3 次是底板/填充/压边，1 次是压边的右端帽，见下）。
- * <p>
- * <b>底板子区 (4,0,200,40) 的实机读像素取证</b>（phase1/2/3 布局一致，逐像素 alpha 探针）：
- * <ul>
- *   <li><b>左边界为什么取 4 而不是 0</b>：源 x0..3 在 y29..34 是<b>透明缺口</b>（原本给左端件留的插槽），
- *       裁进来会在面板左缘留一个 4×6 的洞 → 破图；x=4 起所有 y4..39 全不透明，正好避开。</li>
- *   <li><b>右边界为什么取 203 而不是 251</b>：源 x252..255 在 y29..34 同样是透明缺口（右端件插槽），
- *       x=203 落在 y0..39 内 alpha 全 255 的纯实心列上。</li>
- *   <li><b>逐行实心校验</b>：子区内 y4..39 每一行 x4..203 都是 200/200 不透明；仅 y0..1 有 40px 透明，
- *       那是底板自带的<b>冠齿装饰</b>（间隔齿状，属贴图原设计），不是裁剪破洞。</li>
- *   <li><b>底边为什么取 y=39</b>：y39 是全宽纯色 (56,56,60)，天然收边；再往下 y40..58 是底板下半段
- *       装饰带、y57 才是底板自身的金色收边线 —— 裁掉下段可省 24px 高，整条从 120 高降到 40 高。</li>
- *   <li><b>轨道宽度为什么取 192</b>：rim 的竖直分段刻度固定每 24px 一枚（源 x 24/48/…/216），
- *       192 = 8×24 正好整 8 段，刻度落点整齐；剩余横宽让底板左右各留 4px 内边距（4+192+4=200）。</li>
- * </ul>
- * <p>
- * <b>占屏比</b>：底板 200×40，与原版 Boss 血条（宽 182、y=12 起）同量级。
- * 相比上一版 320×120（含冠饰/坠饰/端件/四角件）：宽 62.5%、高 33.3%、面积 20.8%。
+ * 三张阶段图集共用 200×40 铭牌布局，按底板、槽内填充、压边的顺序绘制。
+ * 名字和百分比由游戏字体绘制，铭牌的文字区保留深色底。
  */
 public final class AgaitolosBossBarOverlay implements IGuiOverlay {
 
@@ -79,41 +50,20 @@ public final class AgaitolosBossBarOverlay implements IGuiOverlay {
             new ResourceLocation(AkaishiMod.MOD_ID, "textures/gui/agaitolos_bar_phase3.png"),
     };
 
-    // ---------------------------------------------------------------- 图集子区（源）
-    /** 底板子区左上角：源 x=4 起（避开 x0..3 的端件插槽缺口），y=0 起（保留底板自带的冠齿顶饰） */
     private static final int PLATE_U = 4;
     private static final int PLATE_V = 0;
-    /** 底板子区尺寸：宽 200（=轨道 192 + 左右各 4 内边距），高 40（顶饰 4 + 名称净区 + 轨道 16） */
     private static final int PLATE_W = 200;
     private static final int PLATE_H = 40;
 
-    /** 内嵌轨道在 plate 内的源起点（也是 fill/rim 的源基准） */
-    private static final int TRACK_SRC_U = 8;
-    private static final int TRACK_SRC_V = 24;
-    /** 轨道宽 = 8×24 段；高 16（图集里 fill/rim 都是 16 高） */
-    private static final int TRACK_W = 192;
-    private static final int TRACK_H = 16;
-
-    /** 轨道左上角相对底板左上角的偏移 = 源偏移 - 底板源偏移（底板从 x=4 起，故横向只剩 +4） */
-    private static final int TRACK_X = TRACK_SRC_U - PLATE_U;
-    private static final int TRACK_Y = TRACK_SRC_V - PLATE_V;
-
+    // 从可见槽口的第一列起算，确保残血不会藏在徽章下面。
+    private static final int FILL_X = 29;
+    private static final int FILL_Y = 24;
+    private static final int FILL_W = 164;
+    private static final int FILL_H = 16;
     private static final int FILL_V = 64;
     private static final int RIM_V = 80;
-    /**
-     * rim 右端帽（源 x237..239，3px 宽）：rim 的左右端帽在源里相距 240px，任何 &lt;240 的子区都
-     * 不可能同时含两端 —— 所以右端帽单独再 blit 一次，把轨道右端"封口"。
-     * 不封口的话，满血时填充会以一条没有描边的硬边结束在底板暗部，看着像画断了。
-     */
-    private static final int RIM_CAP_U = 237;
-    private static final int RIM_CAP_W = 3;
-    /** rim 主体宽度：轨道减去右端帽的宽度（左端帽 + 上下面框 + 每 24px 的竖直刻度都在这一段里） */
-    private static final int RIM_W = TRACK_W - RIM_CAP_W;
-    /** rim 右端帽相对 px 的目标 x */
-    private static final int RIM_CAP_X = TRACK_X + TRACK_W - RIM_CAP_W;
+    private static final int PERCENT_RIGHT = 189;
 
-    // ---------------------------------------------------------------- 布局（相对 px, py）
-    /** 铭牌整体占位 = 底板子区本身（不再有跳出底板的装饰件） */
     private static final int BAR_WIDTH = PLATE_W;
     private static final int BAR_HEIGHT = PLATE_H;
     /** 把铭牌水平居中于屏幕需要减掉的偏移（底板自身即占位，故就是半宽） */
@@ -129,13 +79,8 @@ public final class AgaitolosBossBarOverlay implements IGuiOverlay {
     /** 名称净区（plate 内 y 5..21）在屏幕上的文字基线 y（相对 py）：(17 - 9) / 2 = 4 ⇒ py+5+4 */
     private static final int NAME_OFFSET_Y = 9;
 
-    /**
-     * 名称净区可用宽度（逻辑像素），超过就退回只画名称。
-     * <p>推算依据：名称居中于底板中线（px+100），百分比右对齐到轨道右端内侧（px+195），
-     * 百分比最宽（{@code "100%"}）时左缘落在 px+173，故名称右半可用 173-100-3 = 70、两侧共 140，
-     * 再留 4px 余量取 136。宁可少画一段副标题，也不让两段文字互相压字。
-     */
-    private static final int NAME_ZONE_WIDTH = 136;
+    /** 留出右侧百分比和名称之间的间距。太长的副标题折叠为名称。 */
+    private static final int NAME_ZONE_WIDTH = 122;
 
     /** 名称与副标题的分隔符 */
     private static final String NAME_SEPARATOR = " · ";
@@ -174,17 +119,36 @@ public final class AgaitolosBossBarOverlay implements IGuiOverlay {
     private static final int NAME_RGB = 0x00FFFFFF;
     private static final int PERCENT_RGB = 0x00E6F7FF;
 
+    private static final int TRACK_TOP = 29;
+    private static final int TRACK_BOTTOM = 34;
+    private static final int[] PHASE_GLOW = {0xE9C7FF, 0xFFD1E8, 0xEEE6FF};
+    private static final int[] DAMAGE_TRAIL = {0x73457F, 0x9E426B, 0x6B598F};
+    private static final double TRAIL_HOLD_TICKS = 5;
+    private static final double TRAIL_SETTLE_TICKS = 13;
+    private static final double HIT_FLASH_TICKS = 8;
+    private static final double PHASE_FLASH_TICKS = 22;
+
+    private WeakReference<AgaitolosEntity> target = new WeakReference<>(null);
+    private int phase;
+    private float health;
+    private float maxHealth;
+    private float trailStart;
+    private double hitAt = Double.NEGATIVE_INFINITY;
+    private double phaseAt = Double.NEGATIVE_INFINITY;
+
     @Override
     public void render(ForgeGui gui, GuiGraphics graphics, float partialTick, int screenWidth, int screenHeight) {
         Minecraft minecraft = Minecraft.getInstance();
         LocalPlayer player = minecraft.player;
         // F1 隐藏 HUD 时一并隐藏（与原版 BOSS_EVENT_PROGRESS overlay 的 hideGui 门控保持一致）
         if (player == null || minecraft.options.hideGui) {
+            target.clear();
             return;
         }
         AgaitolosEntity boss = findNearest(player);
         // 血量归零 = 正在播死亡演出：此刻不该再挂一条血条（否则"血条满格却打不动"的误导，与旧实现同理）
         if (boss == null || boss.getHealth() <= 0.0F) {
+            target.clear();
             return;
         }
 
@@ -192,9 +156,10 @@ public final class AgaitolosBossBarOverlay implements IGuiOverlay {
         int textureIndex = Mth.clamp(boss.getPhase().combatOrdinal() - 1, 0, PHASE_TEXTURES.length - 1);
         ResourceLocation texture = PHASE_TEXTURES[textureIndex];
 
-        float healthRatio = Mth.clamp(boss.getHealth() / Math.max(1.0F, boss.getMaxHealth()), 0.0F, 1.0F);
-        // 比例 > 0 时至少 1px：否则剩最后几滴血（192 × 0.5% < 1）时轨道看起来像"已经空了"
-        int fillWidth = healthRatio > 0.0F ? Math.max(1, (int) (TRACK_W * healthRatio)) : 0;
+        double time = boss.level().getGameTime() + partialTick;
+        updateAnimation(boss, textureIndex, time);
+        float healthRatio = Mth.clamp(health / maxHealth, 0.0F, 1.0F);
+        int fillWidth = visibleWidth(healthRatio);
 
         // 逻辑坐标（未缩放）：把铭牌中心对齐屏幕中线
         int px = screenWidth / 2 - BAR_CENTER;
@@ -226,18 +191,147 @@ public final class AgaitolosBossBarOverlay implements IGuiOverlay {
             pose.translate(-screenWidth / 2.0F, 0.0F, 0.0F);
         }
 
-        // 贴图统一降透明度：GuiGraphics#setColor 走 RenderSystem.setShaderColor，
-        // 而 GuiGraphics 的 blit 是"设 shader → BufferUploader.drawWithShader"立即绘制，
-        // 因此这里设的 ColorModulator 对本段每一张图立即生效（不像文字那样缓入 bufferSource 延后 flush）。
-        graphics.setColor(1.0F, 1.0F, 1.0F, alpha);
-        drawBar(graphics, texture, px, py, fillWidth);
-        // 立刻恢复全局 shader 颜色：文字是缓入 bufferSource、在 GUI 帧末才 flush 的，
-        // 若把低透明度留到那时，会被叠加进文字的 ColorModulator（双重变暗）并污染后续 HUD。
-        graphics.setColor(1.0F, 1.0F, 1.0F, 1.0F);
+        try {
+            gui.setupOverlayRenderState(true, false);
+            graphics.setColor(1.0F, 1.0F, 1.0F, alpha);
+            drawBar(graphics, texture, px, py, fillWidth);
+            graphics.setColor(1.0F, 1.0F, 1.0F, 1.0F);
 
-        drawText(minecraft.font, graphics, px, py, healthRatio, alpha);
+            drawMotionLayer(graphics, px, py, fillWidth, healthRatio, time, alpha);
+            drawText(minecraft.font, graphics, px, py, healthRatio, alpha);
+        } finally {
+            graphics.setColor(1.0F, 1.0F, 1.0F, 1.0F);
+            pose.popPose();
+        }
+    }
 
-        pose.popPose();
+    private void updateAnimation(AgaitolosEntity boss, int currentPhase, double time) {
+        float currentHealth = boss.getHealth();
+        float currentMax = Math.max(1.0F, boss.getMaxHealth());
+        if (target.get() != boss) {
+            target = new WeakReference<>(boss);
+            hitAt = phaseAt = Double.NEGATIVE_INFINITY;
+            trailStart = 0;
+        } else {
+            if (phase != currentPhase) {
+                phaseAt = time;
+            }
+            if (maxHealth != currentMax || currentHealth > health) {
+                hitAt = Double.NEGATIVE_INFINITY;
+                trailStart = 0;
+            } else if (currentHealth < health) {
+                float previous = Mth.clamp(health / maxHealth, 0, 1);
+                trailStart = trailingRatio(previous, time);
+                hitAt = time;
+            }
+        }
+        phase = currentPhase;
+        health = currentHealth;
+        maxHealth = currentMax;
+    }
+
+    private float trailingRatio(float current, double time) {
+        float t = (float) Mth.clamp((time - hitAt - TRAIL_HOLD_TICKS) / TRAIL_SETTLE_TICKS, 0, 1);
+        float eased = t * t * (3 - 2 * t);
+        return Mth.lerp(eased, Math.max(current, trailStart), current);
+    }
+
+    private static int visibleWidth(float ratio) {
+        return ratio > 0 ? Math.max(1, (int) (FILL_W * ratio)) : 0;
+    }
+
+    // Draw the small colored quads as one vanilla GUI batch.
+    @SuppressWarnings("deprecation") // Forge 1.20.1 GuiGraphics batching entry point.
+    private void drawMotionLayer(GuiGraphics graphics, int px, int py, int fillWidth,
+                                 float healthRatio, double time, float opacity) {
+        graphics.drawManaged(() -> drawMotion(graphics, px, py, fillWidth, healthRatio, time, opacity));
+    }
+
+    private void drawMotion(GuiGraphics graphics, int px, int py, int fillWidth,
+                            float healthRatio, double time, float opacity) {
+        int left = px + FILL_X;
+        int liveEdge = left + fillWidth;
+        int trailEdge = left + visibleWidth(trailingRatio(healthRatio, time));
+        int glow = PHASE_GLOW[phase];
+        float impact = fade(time - hitAt, HIT_FLASH_TICKS);
+        if (trailEdge > liveEdge) {
+            float ember = fade(time - hitAt, TRAIL_HOLD_TICKS + TRAIL_SETTLE_TICKS);
+            graphics.fill(liveEdge, py + TRACK_TOP, trailEdge, py + TRACK_BOTTOM - 1,
+                    argb(DAMAGE_TRAIL[phase], (.36F + .40F * ember) * opacity));
+            graphics.fill(liveEdge, py + TRACK_TOP + 1, trailEdge, py + TRACK_TOP + 2,
+                    argb(glow, (.06F + .28F * impact) * opacity));
+        }
+
+        int sweepLength = Math.min(28, Math.max(5, fillWidth / 5));
+        float ambient = (1 - .64F * impact) * opacity;
+        drawSweep(graphics, left, py, fillWidth, sweepLength, time, 0, glow, .52F * ambient);
+        drawSweep(graphics, left, py, fillWidth, Math.max(4, sweepLength / 2), time, .57, glow, .25F * ambient);
+        float breath = .5F + .5F * Mth.sin((float) (time % 54 / 54 * Mth.TWO_PI));
+        crownLight(graphics, px, py, glow, (.08F + .32F * breath * breath) * ambient);
+
+        if (impact > 0) {
+            // First read the new HP edge, then the short bevel and the dimming lost segment.
+            float blade = impact * impact * opacity;
+            int edge = fillWidth - 1;
+            for (int row = 0; row < TRACK_BOTTOM - TRACK_TOP; row++) {
+                int point = Math.max(0, edge - row / 2);
+                sweepBand(graphics, left, py + TRACK_TOP + row, fillWidth,
+                        point - 1, point + 1, 1, glow, .78F * blade);
+            }
+            sweepBand(graphics, left, py + 30, fillWidth, edge - 6, edge + 1, 1, 0xFFF3FF, .85F * blade);
+            crownLight(graphics, px, py, 0xFFF3FF, .46F * blade);
+        }
+
+        if (time - phaseAt < PHASE_FLASH_TICKS) {
+            for (int gem = 0; gem <= phase; gem++) {
+                float flare = fade(time - phaseAt - gem * 4, 14);
+                if (flare > 0) {
+                    diamond(graphics, px + 176 + gem * 6, py + 23, 3, 2, glow, .92F * flare * opacity);
+                }
+            }
+            float crown = fade(time - phaseAt, 15);
+            crownLight(graphics, px, py, glow, .66F * crown * opacity);
+        }
+    }
+
+    private static void crownLight(GuiGraphics graphics, int px, int py, int rgb, float opacity) {
+        graphics.fill(px + 16, py + 13, px + 18, py + 17, argb(rgb, opacity));
+        graphics.fill(px + 14, py + 17, px + 18, py + 19, argb(rgb, .68F * opacity));
+        graphics.fill(px + 18, py + 20, px + 20, py + 23, argb(rgb, .36F * opacity));
+    }
+
+    private static void drawSweep(GuiGraphics graphics, int left, int py, int width, int length,
+                                  double time, double offset, int rgb, float opacity) {
+        double progress = (time / 52 + offset) % 1;
+        int tip = (int) (progress * (width + length));
+        sweepBand(graphics, left, py + 31, width, tip - length, tip - 1, 1, rgb, opacity * .30F);
+        sweepBand(graphics, left, py + 30, width, tip - length * 2 / 3, tip, 1, rgb, opacity * .68F);
+        sweepBand(graphics, left, py + 29, width, tip - 4, tip - 1, 1, rgb, opacity);
+    }
+
+    private static void sweepBand(GuiGraphics graphics, int left, int y, int width, int start,
+                                  int end, int height, int rgb, float opacity) {
+        int from = Math.max(0, start);
+        int to = Math.min(width, end);
+        if (to > from) {
+            graphics.fill(left + from, y, left + to, y + height, argb(rgb, opacity));
+        }
+    }
+
+    private static void diamond(GuiGraphics graphics, int x, int y, int height, int width,
+                                int rgb, float opacity) {
+        for (int dy = -height; dy <= height; dy++) {
+            int span = width * (height - Math.abs(dy)) / height;
+            graphics.fill(x - span, y + dy, x + span + 1, y + dy + 1, argb(rgb, opacity));
+        }
+    }
+
+    private static float fade(double age, double lifetime) {
+        return age < 0 ? 0 : (float) Mth.clamp(1 - age / lifetime, 0, 1);
+    }
+
+    private static int argb(int rgb, float opacity) {
+        return (int) (opacity * 255) << 24 | rgb;
     }
 
     /** 单只最近目标：本帧找不到（或没有）就整条不画 */
@@ -257,25 +351,14 @@ public final class AgaitolosBossBarOverlay implements IGuiOverlay {
         return nearest;
     }
 
-    /**
-     * 严格按契约表叠放：底板 → 填充 → rim 主体 → rim 右端帽，共 4 次 blit。
-     * <p>rim 必须压在 fill 之上（fill 只是轨道内的进度色块，rim 是它的描边/压边）。
-     * 端帽放最后，保证它压住填充的右端硬边。
-     */
     private static void drawBar(GuiGraphics graphics, ResourceLocation texture, int px, int py, int fillWidth) {
-        // 1) 底板（200×40 子区，1:1 不拉伸）
         graphics.blit(texture, px, py, (float) PLATE_U, (float) PLATE_V, PLATE_W, PLATE_H, TEX_SIZE, TEX_SIZE);
-        // 2) 进度填充：源 u 从 0 起、宽 = fillWidth，绘制宽度同为 fillWidth（1:1 不拉伸）
         if (fillWidth > 0) {
-            graphics.blit(texture, px + TRACK_X, py + TRACK_Y,
-                    0.0F, (float) FILL_V, fillWidth, TRACK_H, TEX_SIZE, TEX_SIZE);
+            graphics.blit(texture, px + FILL_X, py + FILL_Y,
+                    0.0F, (float) FILL_V, fillWidth, FILL_H, TEX_SIZE, TEX_SIZE);
         }
-        // 3) 压边主体（含左端帽、上下面框与每 24px 的竖直刻度），压在最上层
-        graphics.blit(texture, px + TRACK_X, py + TRACK_Y,
-                0.0F, (float) RIM_V, RIM_W, TRACK_H, TEX_SIZE, TEX_SIZE);
-        // 4) 压边右端帽：把轨道右端封口（rim 源里两端帽相距 240px，只能另起一次 blit）
-        graphics.blit(texture, px + RIM_CAP_X, py + TRACK_Y,
-                (float) RIM_CAP_U, (float) RIM_V, RIM_CAP_W, TRACK_H, TEX_SIZE, TEX_SIZE);
+        graphics.blit(texture, px + FILL_X, py + FILL_Y,
+                0.0F, (float) RIM_V, FILL_W, FILL_H, TEX_SIZE, TEX_SIZE);
     }
 
     /**
@@ -296,9 +379,9 @@ public final class AgaitolosBossBarOverlay implements IGuiOverlay {
                 .append(Component.translatable("boss.forbidden_hex.agaitolos.subtitle"));
         Component title = font.width(fullTitle) <= NAME_ZONE_WIDTH ? fullTitle : name;
         graphics.drawCenteredString(font, title, px + BAR_CENTER, py + NAME_OFFSET_Y, alphaBits | NAME_RGB);
-        // 百分比：右对齐到轨道右端内侧（px+4+192-1），用 ceil 保证"活着就不会显示 0%"
+        // 百分比：对齐到右端信息区，用 ceil 保证"活着就不会显示 0%"
         String percent = Mth.ceil(healthRatio * 100.0F) + "%";
-        int percentX = px + TRACK_X + TRACK_W - 1 - font.width(percent);
+        int percentX = px + PERCENT_RIGHT - font.width(percent);
         graphics.drawString(font, percent, percentX, py + NAME_OFFSET_Y, alphaBits | PERCENT_RGB);
     }
 }

@@ -1,0 +1,28 @@
+{
+  "values": [
+    "forbidden_hex:armor_template_light_helmet",
+    "forbidden_hex:forged_light_helmet",
+    "forbidden_hex:armor_template_light_chest",
+    "forbidden_hex:forged_light_chest",
+    "forbidden_hex:armor_template_light_legs",
+    "forbidden_hex:forged_light_legs",
+    "forbidden_hex:armor_template_light_boots",
+    "forbidden_hex:forged_light_boots",
+    "forbidden_hex:armor_template_heavy_helmet",
+    "forbidden_hex:forged_heavy_helmet",
+    "forbidden_hex:armor_template_heavy_chest",
+    "forbidden_hex:forged_heavy_chest",
+    "forbidden_hex:armor_template_heavy_legs",
+    "forbidden_hex:forged_heavy_legs",
+    "forbidden_hex:armor_template_heavy_boots",
+    "forbidden_hex:forged_heavy_boots",
+    "forbidden_hex:armor_template_robe_helmet",
+    "forbidden_hex:forged_robe_helmet",
+    "forbidden_hex:armor_template_robe_chest",
+    "forbidden_hex:forged_robe_chest",
+    "forbidden_hex:armor_template_robe_boots",
+    "forbidden_hex:forged_robe_boots",
+    "forbidden_hex:armor_template_robe_robe_bottom",
+    "forbidden_hex:forged_robe_robe_bottom"
+  ]
+}

@@ -1,9 +1,11 @@
 package com.example.akaishi.forbidden.forge.client.visual;
 
 import com.example.akaishi.forbidden.forge.magic.visual.SpellBodyPainter;
+import com.example.akaishi.forbidden.forge.magic.visual.SpellGeometry;
 import com.example.akaishi.forbidden.forge.magic.visual.SpellImpactVfx;
 import com.example.akaishi.forbidden.forge.magic.visual.SpellStreamPainter;
 import com.example.akaishi.forbidden.forge.magic.visual.SpellRenderTypes;
+import com.example.akaishi.forbidden.forge.magic.visual.RitualSigilGeometry;
 import com.example.akaishi.forbidden.forge.magic.visual.SpellVolumeGeometry;
 import com.example.akaishi.forbidden.magic.table.MagicInkTable;
 import com.example.akaishi.forbidden.magic.table.MagicSource;
@@ -74,6 +76,8 @@ public final class SpellGeometryCheck {
         require(stationary.count() == 0, "Zero-length trail emitted geometry");
         verifySurfaceTrim();
         verifyTubeSeam();
+        verifyNativeFx();
+        verifySigilGeometry();
         SpellVisual impact = SpellVisual.assemble("gon", "xian", "yuan", MagicSource.LIFE.id(),
                 8f, 1f, 1f, java.util.List.of("gon"));
         float before = capture((pose, buffers) -> SpellImpactVfx.paint(pose, buffers, impact,
@@ -81,6 +85,84 @@ public final class SpellGeometryCheck {
         float after = capture((pose, buffers) -> SpellImpactVfx.paint(pose, buffers, impact,
                 0.0801f, new org.joml.Quaternionf(), 1f)).depth();
         require(Math.abs(after - before) < 0.01f, "Impact compression still jumps at 0.08 seconds");
+    }
+
+    static void verifyNativeFx() {
+        FxEmission emission = new FxEmission(4);
+        require(emission.sample(0, 0.5, 0) == 0 && emission.sample(0, 1, 4) == 0
+                && emission.sample(1, 0.5, 0) == 1, "Fractional emission or duplicate tick changed");
+        require(emission.crosses(3, 2) && emission.sample(3, 0.5, 9) == 4
+                && !emission.crosses(3, 2) && emission.sample(4, 0.5, 0) == 1,
+                "Burst cap, skipped tick or carried remainder changed");
+        require(emission.sample(5, Double.NaN, -2) == 0, "Invalid emission input emitted particles");
+
+        var positions = new java.util.ArrayList<Vec3>();
+        capture((pose, buffers) -> PathRibbon.emit(buffers.getBuffer(SpellGeometry.energyType()),
+                pose.last().pose(), 4, 1d, 1d, fraction -> new PathRibbon.Section(
+                        new PathRibbon.Edge(new Vec3(fraction, 0d, 0d), 0x6639A0, 0.4f),
+                        new PathRibbon.Edge(new Vec3(fraction, fraction, 0d), 0xFFE9FF, 0.9f))), positions);
+        require(positions.size() == 16 && positions.get(0).equals(positions.get(1))
+                && positions.get(2).equals(positions.get(5)) && positions.get(3).equals(positions.get(4)),
+                "Ribbon changed its taper, shared edges or segment count");
+        Result gap = capture((pose, buffers) -> PathRibbon.emit(buffers.getBuffer(SpellGeometry.energyType()),
+                pose.last().pose(), 4, 1d, 2d, fraction -> fraction == 0.5d ? null : new PathRibbon.Section(
+                        new PathRibbon.Edge(new Vec3(fraction, 0d, 0d), 0xFFFFFF, 1f),
+                        new PathRibbon.Edge(new Vec3(fraction, 1d, 0d), 0xFFFFFF, 1f))));
+        require(gap.count() == 8, "Ribbon bridged a missing section");
+        verifyPulseGeometry();
+    }
+
+    private static void verifyPulseGeometry() {
+        var profile = new VisualPulseRenderer.Profile(3f, 0.3f, 32, 0x493279, 0xCCA3FF);
+        Vec3 normal = new Vec3(2d, 3d, 4d);
+        var positions = new java.util.ArrayList<Vec3>();
+        Result near = capture((pose, buffers) -> VisualPulseRenderer.paint(buffers.getBuffer(SpellGeometry.energyType()),
+                pose.last().pose(), normal, profile, 12f, 1f), positions);
+        require(near.count() == (48 + 32) * 4, "Pulse near tier lost a wave or exceeded its quad budget");
+        require(positions.stream().allMatch(point -> Math.abs(point.dot(normal)) < 0.00001d),
+                "Pulse vertices left the event plane");
+        require(positions.get(0).equals(positions.get(48 * 4 - 1))
+                && positions.get(1).equals(positions.get(48 * 4 - 2)), "Pulse has an open seam");
+        require(positions.get(1).lengthSqr() > positions.get(48 * 4 + 1).lengthSqr(),
+                "Pulse echo caught up to the primary wave");
+        Result middle = capture((pose, buffers) -> VisualPulseRenderer.paint(buffers.getBuffer(SpellGeometry.energyType()),
+                pose.last().pose(), normal, profile, 12f, 0.72f));
+        require(middle.count() == 32 * 4, "Pulse middle tier failed to keep only the primary wave");
+        Result distant = capture((pose, buffers) -> VisualPulseRenderer.paint(buffers.getBuffer(SpellGeometry.energyType()),
+                pose.last().pose(), normal, profile, 12f, 0.5f));
+        require(distant.count() == 20 * 4, "Pulse distant tier failed to keep only the primary wave");
+        Result expired = capture((pose, buffers) -> VisualPulseRenderer.paint(buffers.getBuffer(SpellGeometry.energyType()),
+                pose.last().pose(), normal, profile, 32f, 1f));
+        require(expired.count() == 0, "Expired pulse emitted geometry");
+    }
+
+    private static void verifySigilGeometry() {
+        for (int count : new int[]{4, 8}) {
+            Result result = capture((pose, buffers) -> RitualSigilGeometry.paintRing(pose,
+                    buffers.getBuffer(SpellGeometry.energyType()), 1.66f, 0.19f, count,
+                    0.5f, 0.82f, 0x9B7CEB, 0.12f, false));
+            require(result.count() == count * 24, "Vanilla sigil fallback changed rune geometry budget");
+            require(result.depth() > 0f && result.colors() == 1, "Vanilla sigil lost bounded glyph geometry");
+            Result shader = capture((pose, buffers) -> RitualSigilGeometry.paintRing(pose,
+                    buffers.getBuffer(SpellGeometry.energyType()), 1.66f, 0.19f, count,
+                    0.5f, 0.82f, 0x9B7CEB, 0.12f, true));
+            require(shader.count() == count * 4, "Shader sigil LOD changed quad budget");
+            require(shader.depth() > 0f, "Shader sigil lost its bounded quad");
+
+            boolean procedural = VisualMaterials.get(VisualMaterials.SIGIL_WEAVE).pipeline()
+                    == com.example.akaishi.forbidden.visual.VisualMaterial.Pipeline.ENERGY_ADDITIVE
+                    && VisualMaterials.get(VisualMaterials.SIGIL_WEAVE).shader().equals(ClientVisualShaders.SIGIL_WEAVE)
+                    && ClientVisualShaders.available(ClientVisualShaders.SIGIL_WEAVE);
+            Result automatic = capture((pose, buffers) -> VisualSigilRenderer.paintRing(pose,
+                    buffers.getBuffer(VisualSigilRenderer.ringType()), 1.66f, 0.19f, count,
+                    0.5f, 0.82f, 0x9B7CEB, 0.12f));
+            require(automatic.count() == count * (procedural ? 4 : 24),
+                    "Shared sigil renderer selected mismatched geometry for its material path");
+        }
+        Result invalid = capture((pose, buffers) -> RitualSigilGeometry.paintRing(pose,
+                buffers.getBuffer(SpellGeometry.energyType()), Float.NaN, 0.19f, 8,
+                0.5f, 0.82f, 0x9B7CEB, 0.12f, false));
+        require(invalid.count() == 0, "Invalid ritual sigil input emitted geometry");
     }
 
     private static void verifySurfaceTrim() {

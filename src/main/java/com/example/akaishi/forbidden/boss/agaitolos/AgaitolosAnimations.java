@@ -26,7 +26,12 @@ public final class AgaitolosAnimations {
     public static final String GRAB_SWEEP = "boss_stomp_cleave";
     public static final String GRAB_SMASH = "boss_execution_cleave";
     public static final String CALAMITY_CAST = "boss_calamity";
-    private static final Map<String, Integer> LENGTHS = Map.ofEntries(
+    public static final Map<String, Integer> ROYAL_CLIPS = Map.ofEntries(
+            Map.entry("q_ground_idle",40),Map.entry("q_hover_idle",40),Map.entry("q_ground_move",24),Map.entry("q_hover_move",24),
+            Map.entry("q_land",12),Map.entry("q_lift",12),Map.entry("q_sweep",40),Map.entry("q_chop",50),Map.entry("q_thrust",34),
+            Map.entry("q_hook",36),Map.entry("q_chain",40),Map.entry("q_orb",40),Map.entry("q_shift",32),Map.entry("q_phase2",30),
+            Map.entry("q_phase3",32),Map.entry("q_stagger",24),Map.entry("q_notice",14));
+    private static final Map<String, Integer> LEGACY_LENGTHS = Map.ofEntries(
             Map.entry(IDLE_FLIGHT, 80), Map.entry("boss_move", 40), Map.entry(ATTACK_SLASH, 20),
             Map.entry(CAST_SKULL, 30), Map.entry(DIVE_SWEEP, 30), Map.entry(CHARGE, 240),
             Map.entry(GUARD, 24), Map.entry(HURT, 12), Map.entry("boss_curse_break", 26),
@@ -37,31 +42,41 @@ public final class AgaitolosAnimations {
     private AgaitolosAnimations() { }
 
     public static void registerControllers(AgaitolosEntity boss, AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new ServerClockController(boss));
+        controllers.add(new ServerClockController(boss,false));
+        controllers.add(new ServerClockController(boss,true));
     }
 
+    public static Map<String, Integer> royalClips() { return ROYAL_CLIPS; }
+
     private static boolean loop(String clip) {
-        return clip.equals(IDLE_FLIGHT) || clip.equals("boss_move") || clip.equals(BOMBARD);
+        return isLocomotion(clip);
+    }
+
+    public static boolean isLocomotion(String clip) {
+        return clip.equals("q_ground_idle") || clip.equals("q_ground_move") || clip.equals("q_hover_idle") || clip.equals("q_hover_move");
     }
 
     private static final class ServerClockController extends AnimationController<AgaitolosEntity> {
         private final AgaitolosEntity boss;
+        private final boolean face;
         private String clip = "";
         private long started = Long.MIN_VALUE;
         private float partialTick;
         private boolean resetClock;
 
-        private ServerClockController(AgaitolosEntity boss) {
-            super(boss, "queen", 0, state -> PlayState.CONTINUE);
+        private ServerClockController(AgaitolosEntity boss,boolean face) {
+            super(boss, face ? "queen_gaze" : "queen", 0, state -> PlayState.CONTINUE);
             this.boss = boss;
+            this.face = face;
         }
 
         @Override
         protected PlayState handleAnimationState(software.bernie.geckolib.core.animation.AnimationState<AgaitolosEntity> state) {
             partialTick = state.getPartialTick();
-            String next = boss.getVisualAction();
-            if (!LENGTHS.containsKey(next)) next = IDLE_FLIGHT;
-            long start = boss.getVisualActionStart();
+            long start = face ? boss.noticeStart() : boss.getVisualActionStart();
+            if (face && (start < 0 || boss.isDeadOrDying() || boss.getVisualAction().startsWith("q_phase") || boss.level().getGameTime()-start >= 14)) return PlayState.STOP;
+            String next = face ? "q_notice" : boss.getVisualAction();
+            if (!ROYAL_CLIPS.containsKey(next)) next = "q_hover_idle";
             if (!next.equals(clip) || !loop(next) && started != start) {
                 clip = next;
                 started = start;
@@ -81,8 +96,8 @@ public final class AgaitolosAnimations {
             }
             if (getAnimationState() == State.TRANSITIONING) return 0;
             double age = loop(clip) && !clip.equals(BOMBARD)
-                    ? boss.level().getGameTime() + partialTick : boss.getVisualActionAge(partialTick);
-            int length = LENGTHS.getOrDefault(clip, 80);
+                    ? boss.level().getGameTime() + partialTick : face ? boss.level().getGameTime()-started+partialTick : boss.getVisualActionAge(partialTick);
+            int length = ROYAL_CLIPS.getOrDefault(clip, 40);
             return loop(clip) ? age % length : Math.min(age, length - 0.001);
         }
     }

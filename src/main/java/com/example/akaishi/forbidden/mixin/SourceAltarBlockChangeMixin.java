@@ -16,7 +16,10 @@ public abstract class SourceAltarBlockChangeMixin {
     private void forbidden_hex$blockChanged(BlockPos pos, BlockState state, boolean moving,
                                             CallbackInfoReturnable<BlockState> callback) {
         BlockState previous = callback.getReturnValue();
-        if (previous != null && ((LevelChunk) (Object) this).getLevel() instanceof ServerLevel level)
+        if (previous != null && ((LevelChunk) (Object) this).getLevel() instanceof ServerLevel level) {
             SourceEnergyNetwork.blockChanged(level, pos, previous, state);
+            // 仪式结构：只有变化落在某个核心的固定槽位上才会排队校验，其余方块只做一次哈希查找。
+            com.example.akaishi.forbidden.ritual.RitualStructureTracker.blockChanged(level, pos, previous, state);
+        }
     }
 }

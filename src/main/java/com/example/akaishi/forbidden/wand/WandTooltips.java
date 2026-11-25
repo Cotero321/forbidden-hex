@@ -1,7 +1,11 @@
 package com.example.akaishi.forbidden.wand;
 
+import com.example.akaishi.forbidden.item.MagicCoreItem;
+import com.example.akaishi.forbidden.magic.ancient.AncientSpellCoreItem;
 import com.example.akaishi.forbidden.magic.table.MagicInkDef;
 import com.example.akaishi.forbidden.magic.table.MagicInkTable;
+import com.example.akaishi.forbidden.magic.table.MagicIds;
+import com.example.akaishi.forbidden.visual.ItemTooltipMode;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 
@@ -123,7 +127,18 @@ public final class WandTooltips {
 
     public static void appendPreview(List<Component> tooltip, net.minecraft.world.item.ItemStack wand,
             net.minecraft.world.item.ItemStack spell, com.example.akaishi.forbidden.visual.ItemTooltipMode mode) {
-        var summary = com.example.akaishi.forbidden.item.MagicCoreItem.summarize(spell);
+        var ancient = AncientSpellCoreItem.spell(spell);
+        if (ancient != null) {
+            if (mode == ItemTooltipMode.USAGE) {
+                tooltip.add(Component.translatable(ancient.translationKey() + ".effect").withStyle(ChatFormatting.DARK_AQUA));
+                if (WandItem.parts(wand).size() == 3) {
+                    if (ancient.aimedFieldRange() > 0) tooltip.add(line("aim.ancient_placement"));
+                    else if (ancient.aimedTargetRange() > 0) tooltip.add(line("aim.ancient_target"));
+                }
+            }
+            return;
+        }
+        var summary = MagicCoreItem.summarize(spell);
         if (summary.result() == null) {
             tooltip.add(summary.reason().copy().withStyle(ChatFormatting.RED));
             return;
@@ -142,6 +157,23 @@ public final class WandTooltips {
         }
         com.example.akaishi.forbidden.magic.formula.SpellPlanTooltips.append(tooltip, result, mode,
                 WandItem.extra(wand, source));
+        if (mode == ItemTooltipMode.USAGE && WandItem.parts(wand).size() == 3 && MagicCoreItem.legacyExecutionIssue(spell) == null) {
+            double range = result.delivery().range();
+            if (Double.isFinite(range) && range > 0 && range <= 64) {
+                switch (result.delivery().deliveryId()) {
+                    case MagicIds.Delivery.PROJECTILE -> {
+                        tooltip.add(line("aim.projectile"));
+                        tooltip.add(line("aim.projectile_obstruction"));
+                    }
+                    case MagicIds.Delivery.PLACE -> {
+                        tooltip.add(line("aim.placement"));
+                        tooltip.add(line("aim.targets"));
+                    }
+                    case MagicIds.Delivery.ECHO -> { }
+                    default -> tooltip.add(line("aim.targets"));
+                }
+            }
+        }
     }
 
     // ==================== 格式化 ====================

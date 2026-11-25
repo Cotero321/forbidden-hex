@@ -267,6 +267,8 @@ public final class AkaishiInscriptionTableBlockEntity extends BlockEntity
         ItemStack core = inventory.getItem(CORE_SLOT);
         ItemStack brush = inventory.getItem(BRUSH_SLOT);
         if (!(core.getItem() instanceof MagicCoreItem)) return key("fail.core");
+        String editIssue = MagicCoreItem.legacyEditIssue(core);
+        if (editIssue != null) return Component.translatable("item.forbidden_hex.magic_core.plan_error." + editIssue);
         if (brush.isEmpty() || brush.getItem() != AkaishiMagicItems.magicBrush.get()) return key("fail.brush");
         if (brush.getDamageValue() >= brush.getMaxDamage()) return key("fail.brush_broken");
         if (!hasValidWords(player)) return key("fail.words");
@@ -350,16 +352,17 @@ public final class AkaishiInscriptionTableBlockEntity extends BlockEntity
         ItemStack core = inventory.getItem(CORE_SLOT);
         boolean hasCore = core.getItem() instanceof MagicCoreItem;
         StringBuilder sb = new StringBuilder();
-        for (int i = 0; hasCore && i < MAX_WORDS; i++) sb.append(MagicCoreItem.word(core, i)).append('|');
+        if (hasCore) sb.append(MagicCoreItem.semanticVersion(core)).append('|').append(MagicCoreItem.source(core).id()).append('|');
+        for (int i = 0; hasCore && i < MAX_WORDS; i++) sb.append(MagicCoreItem.rawWord(core, i)).append('|');
         if (hasCore) {
-            for (int i = 0; i < MAX_WORDS; i++) sb.append('|').append(MagicCoreItem.ink(core, i));
+            for (int i = 0; i < MAX_WORDS; i++) sb.append('|').append(MagicCoreItem.rawInk(core, i));
         }
         String signature = sb.toString();
         if (signature.equals(lastPrefillSignature)) return;
         lastPrefillSignature = signature;
         for (int i = 0; i < MAX_WORDS; i++) selectedWords[i] = "";
         for (int i = 0; i < MAX_WORDS; i++) selectedInks[i] = "";
-        if (hasCore) {
+        if (hasCore && MagicCoreItem.legacyEditIssue(core) == null) {
             for (int i = 0; i < MAX_WORDS; i++) {
                 selectedWords[i] = MagicCoreItem.word(core, i);
                 selectedInks[i] = MagicCoreItem.ink(core, i);   // 逐词墨一并回填

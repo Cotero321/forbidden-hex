@@ -1,5 +1,7 @@
 package com.example.akaishi.forbidden.familiar.core;
 
+import com.example.akaishi.forbidden.familiar.item.FamiliarMaterialItems;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -63,17 +65,14 @@ public final class FamiliarMaterialData {
 
     public static Modifiers forId(String rawId) {
         if (rawId == null || rawId.isBlank()) return Modifiers.none();
-        return switch (rawId.toLowerCase(Locale.ROOT)) {
+        String canonicalId = FamiliarMaterialItems.canonicalId(rawId);
+        return switch (canonicalId) {
             case "starfallen_iron", "starfall_iron" -> new Modifiers(
                     0.15, 0, 0, 0, 0, -0.10, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
             case "flawless_silver" -> new Modifiers(
                     0, 0.15, -0.10, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
-            case "void_obsidian" -> new Modifiers(
-                    0, 0, 0.20, 0, -0.15, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
             case "aurum", "gilded_gold" -> new Modifiers(
                     0, 0, 0, 0, 0, 0, 0.20, 0.15, 0, 0, 0, 0, 0, 0, 0, 0);
-            case "alchemical_white_salt", "white_salt" -> new Modifiers(
-                    0, 0, 0, 0, 0, -0.05, 0, 0, 0.20, 0, 0, 0, 0, 0, 0, 0);
             case "moonlight_brocade" -> new Modifiers(
                     0, 0, -0.15, 0.15, 0, 0, 0, 0, 0, 0.05, 0, 0, 0, 0, 0, 0);
             case "windwhisper_thread", "wind_silk" -> new Modifiers(
@@ -82,18 +81,10 @@ public final class FamiliarMaterialData {
                     0, 0, 0, 0, -0.05, 0.15, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
             case "abyssal_soft_hide", "abyssal_soft_leather" -> new Modifiers(
                     0, 0, 0, -0.10, 0, 0, 0, 0, 0, 0, 0.50, 0, 0, 0, 0, 0);
-            case "soul_bone_block", "soul_bone" -> new Modifiers(
-                    0, -0.10, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.15, 0, 0, 0, 0);
             case "carbonized_flesh" -> new Modifiers(
                     0.20, 0, 0, 0, -0.10, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
             case "active_protoplasm" -> new Modifiers(
                     0, 0, -0.10, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.10, 0, 0, 0);
-            case "resilient_vine_core" -> new Modifiers(
-                    0, 0, 0, 0, -0.10, 0, 0, 0, 0, 0, 0, 0, 0, 0.20, 0, 0);
-            case "dream_crystal" -> new Modifiers(
-                    0, 0.15, 0, -0.10, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.15, 0);
-            case "antimagic_crystal", "anti_magic_crystal" -> new Modifiers(
-                    0, 0, -0.10, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.20);
             default -> Modifiers.none();
         };
     }

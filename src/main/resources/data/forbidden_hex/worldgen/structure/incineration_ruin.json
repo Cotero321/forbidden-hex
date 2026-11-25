@@ -1,0 +1,7 @@
+{
+  "type": "forbidden_hex:incineration_ruin",
+  "biomes": "#forbidden_hex:has_incineration_ruin",
+  "step": "surface_structures",
+  "spawn_overrides": {},
+  "terrain_adaptation": "none"
+}

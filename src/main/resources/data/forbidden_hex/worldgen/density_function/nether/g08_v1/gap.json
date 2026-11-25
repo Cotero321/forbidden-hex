@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:add",
+  "argument1": "forbidden_hex:nether/g08_v1/height",
+  "argument2": {
+    "type": "minecraft:add",
+    "argument1": -0.5,
+    "argument2": {
+      "type": "minecraft:mul",
+      "argument1": -1,
+      "argument2": {
+        "type": "minecraft:y_clamped_gradient",
+        "from_y": 0,
+        "to_y": 256,
+        "from_value": 0,
+        "to_value": 256
+      }
+    }
+  }
+}

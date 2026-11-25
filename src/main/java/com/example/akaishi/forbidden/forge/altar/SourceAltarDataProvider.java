@@ -100,6 +100,10 @@ public final class SourceAltarDataProvider implements DataProvider {
         model.add("elements", elements);
         return model;
     }
+    private static void uv(JsonObject element, double left, double top, double right, double bottom, String... faces) {
+        JsonObject entries = element.getAsJsonObject("faces");
+        for (String face : faces) entries.getAsJsonObject(face).add("uv", vector(left, top, right, bottom));
+    }
     private void altar() throws IOException {
         JsonArray elements = new JsonArray();
         JsonObject body = element(0, 0, 0, 16, 12, 16, "all"); elements.add(body);
@@ -108,6 +112,7 @@ public final class SourceAltarDataProvider implements DataProvider {
         base.getAsJsonObject("textures").addProperty("bottom", texture("source_altar_bottom"));
         body.getAsJsonObject("faces").getAsJsonObject("up").addProperty("texture", "#top");
         body.getAsJsonObject("faces").getAsJsonObject("down").addProperty("texture", "#bottom");
+        uv(body, 0, 2, 16, 14, "north", "south", "east", "west");
         model("source_altar", base);
         JsonObject variants = new JsonObject();
         for (int rotation = 0; rotation < 4; rotation++) {
@@ -120,13 +125,11 @@ public final class SourceAltarDataProvider implements DataProvider {
             }
         }
         JsonObject state = new JsonObject(); state.add("variants", variants); states("source_altar", state);
-        png("block/forbidden_hex_source_altar_side", stone(16, 16, true));
-        png("block/forbidden_hex_source_altar_bottom", stone(16, 16, false));
-        BufferedImage top = stone(16, 16, false);
-        Graphics2D g = top.createGraphics(); g.setColor(COPPER); g.drawRect(1, 1, 13, 13); g.dispose();
-        png("block/forbidden_hex_source_altar_top", top);
+        png("block/forbidden_hex_source_altar_side", StandaloneRitualTextures.create("source_altar_side"));
+        png("block/forbidden_hex_source_altar_bottom", StandaloneRitualTextures.create("source_altar_bottom"));
+        png("block/forbidden_hex_source_altar_top", StandaloneRitualTextures.create("source_altar_top"));
         BufferedImage active = stone(48, 32, false);
-        g = active.createGraphics(); g.setColor(COPPER); g.drawRect(1, 1, 45, 29);
+        Graphics2D g = active.createGraphics(); g.setColor(COPPER); g.drawRect(1, 1, 45, 29);
         g.setColor(new Color(0x317562)); g.drawOval(6, 3, 35, 25); g.drawOval(8, 5, 31, 21);
         g.setColor(GREEN); g.drawOval(13, 6, 21, 19); g.drawLine(23, 6, 33, 21); g.drawLine(33, 21, 14, 21); g.drawLine(14, 21, 23, 6);
         for (int x = 5; x < 45; x += 6) { g.drawLine(x, 3, x, 5); g.drawLine(x, 26, x + 2, 28); }
@@ -134,41 +137,54 @@ public final class SourceAltarDataProvider implements DataProvider {
     }
     private void pedestal() throws IOException {
         JsonArray elements = new JsonArray();
-        elements.add(element(2, 0, 2, 14, 3, 14, "all"));
-        elements.add(element(5, 3, 5, 11, 13, 11, "all"));
-        elements.add(element(1, 13, 1, 15, 16, 15, "all"));
+        JsonObject base = element(2, 0, 2, 14, 3, 14, "all");
+        JsonObject stem = element(5, 3, 5, 11, 13, 11, "all");
+        JsonObject tray = element(1, 13, 1, 15, 16, 15, "all");
+        uv(base, 0, 13, 10, 16, "north", "south", "east", "west");
+        uv(base, 10, 10, 16, 16, "up", "down");
+        uv(stem, 10, 0, 16, 10, "north", "south", "east", "west");
+        uv(stem, 10, 10, 16, 16, "up", "down");
+        uv(tray, 0, 10, 10, 13, "north", "south", "east", "west");
+        uv(tray, 0, 0, 10, 10, "up");
+        uv(tray, 10, 10, 16, 16, "down");
+        elements.add(base); elements.add(stem); elements.add(tray);
         model("offering_pedestal", blockModel("offering_pedestal", elements));
         simpleState("offering_pedestal");
-        png("block/forbidden_hex_offering_pedestal", stone(16, 16, true));
+        png("block/forbidden_hex_offering_pedestal", StandaloneRitualTextures.create("offering_pedestal"));
     }
     private void simpleState(String name) { states(name, json("{\"variants\":{\"\":{\"model\":\"" + model(name) + "\"}}}")); }
     private void candelabrum(String name, int size) throws IOException {
         JsonArray elements = new JsonArray();
-        elements.add(element(3, 0, 3, 13, 2, 13, "all"));
-        elements.add(element(7, 2, 7, 9, size == 0 ? 8 : 12, 9, "all"));
-        elements.add(element(size == 0 ? 3 : 1, size == 0 ? 6 : 8, 7, size == 0 ? 13 : 15, size == 0 ? 8 : 10, 9, "all"));
+        JsonObject base = element(3, 0, 3, 13, 2, 13, "all");
+        JsonObject stem = element(7, 2, 7, 9, size == 0 ? 8 : 12, 9, "all");
+        JsonObject beam = element(size == 0 ? 3 : 1, size == 0 ? 6 : 8, 7, size == 0 ? 13 : 15, size == 0 ? 8 : 10, 9, "all");
+        uv(base, 0, 13, 16, 15, "north", "south", "east", "west");
+        uv(base, 0, 7, 8, 15, "up");
+        uv(base, 8, 7, 16, 15, "down");
+        uv(stem, 6, 5, 9, 13, "north", "south", "east", "west");
+        uv(stem, 12, 8, 14, 10, "up", "down");
+        uv(beam, 0, 4, 16, 7, "north", "south");
+        uv(beam, 0, 4, 16, 5, "up");
+        uv(beam, 0, 7, 16, 8, "down");
+        uv(beam, 12, 8, 14, 10, "east", "west");
+        elements.add(base); elements.add(stem); elements.add(beam);
         for (int x : size == 0 ? new int[]{4, 8, 12} : new int[]{2, 5, 8, 11, 14}) {
             int y = size == 0 ? 8 : 10;
-            elements.add(element(x - 1, y, 7, x + 1, y + 3, 9, "wax"));
-            elements.add(element(x - .5, y + 3, 7.5, x + .5, y + 4, 8.5, "flame"));
+            JsonObject wax = element(x - 1, y, 7, x + 1, y + 3, 9, "wax");
+            JsonObject flame = element(x - .5, y + 3, 7.5, x + .5, y + 4, 8.5, "flame");
+            uv(wax, 0, 1, 2, 4, "north", "west");
+            uv(wax, 1, 1, 3, 4, "south", "east");
+            uv(wax, 0, 0, 2, 2, "up");
+            uv(wax, 2, 2, 4, 4, "down");
+            uv(flame, 4, 0, 8, 4, "north", "south", "east", "west");
+            uv(flame, 5, 1, 7, 3, "up", "down");
+            elements.add(wax); elements.add(flame);
         }
         JsonObject value = blockModel(name, elements);
         value.getAsJsonObject("textures").addProperty("wax", texture(name));
         value.getAsJsonObject("textures").addProperty("flame", texture(name));
-        for (JsonElement entry : elements) {
-            JsonObject faces = entry.getAsJsonObject().getAsJsonObject("faces");
-            for (String face : faces.keySet()) {
-                JsonObject data = faces.getAsJsonObject(face);
-                if (data.get("texture").getAsString().equals("#wax")) data.add("uv", vector(0, 0, 4, 4));
-                else if (data.get("texture").getAsString().equals("#flame")) data.add("uv", vector(4, 0, 8, 4));
-                else data.add("uv", vector(0, 4, 16, 16));
-            }
-        }
         model(name, value); simpleState(name);
-        BufferedImage image = stone(16, 16, true); Graphics2D g = image.createGraphics();
-        g.setColor(new Color(0xf1e9d6)); g.fillRect(0, 0, 4, 4);
-        g.setColor(size == 2 ? GREEN : new Color(0xf6c56c)); g.fillRect(4, 0, 4, 4);
-        g.dispose(); png("block/forbidden_hex_" + name, image);
+        png("block/forbidden_hex_" + name, StandaloneRitualTextures.create(name));
     }
     private static BufferedImage stone(int width, int height, boolean trim) {
         BufferedImage image = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);

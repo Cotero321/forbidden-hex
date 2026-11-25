@@ -1,6 +1,7 @@
 package com.example.akaishi.forbidden.forge.client;
 
 import com.example.akaishi.forbidden.wand.WandSocketC2S;
+import com.example.akaishi.forbidden.forge.client.hud.WandCoreSelector;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
@@ -13,11 +14,8 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import org.lwjgl.glfw.GLFW;
 
 /**
- * 咒核镶嵌按键（客户端 · TC4 法术焦点式）：手持法杖按 <b>R</b>（可改键）
- * 把背包里的咒核装上 / 轮换（装卸免费）。
- *
- * <p><b>消费口径</b>：{@code while (consumeClick())} 吃掉累计点击再发包 ——
- * 一帧内多次按下也只按次数逐次发（与原版按键一致），不会丢按或重复残留。
+ * Hold the remappable wand key to open a non-focusing core wheel; release to confirm.
+ * Drain accumulated clicks even in screens so they cannot reopen a wheel later.
  */
 public final class WandSocketKeybind {
 
@@ -36,6 +34,7 @@ public final class WandSocketKeybind {
      */
     public static void registerRuntime(IEventBus forgeBus) {
         forgeBus.register(INSTANCE);
+        WandCoreSelector.register(forgeBus);
         // tooltip 键名提示：注入真实键位显示（common 不引客户端类，跨层走注入）
         WandSocketC2S.installKeyHint(MAPPING::getTranslatedKeyMessage);
     }
@@ -59,18 +58,17 @@ public final class WandSocketKeybind {
             return;
         }
         Minecraft minecraft = Minecraft.getInstance();
-        // 界面打开时不消费（聊天/容器里按 R 不该触发镶嵌）
-        if (minecraft.player == null || minecraft.screen != null) {
-            return;
-        }
+        boolean pressed = false;
         while (MAPPING.consumeClick()) {
-            WandSocketC2S.sendSocketRequest();
+            pressed = true;
         }
+        WandCoreSelector.tick(pressed, MAPPING.isDown());
     }
 
     /** 换服/退服时清掉累计点击（防跨会话残留一发包） */
     @SubscribeEvent
     public void onLogout(ClientPlayerNetworkEvent.LoggingOut event) {
+        WandCoreSelector.close(false);
         while (MAPPING.consumeClick()) {
             // 清空
         }

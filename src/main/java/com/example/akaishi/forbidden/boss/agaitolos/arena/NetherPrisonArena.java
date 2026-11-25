@@ -35,8 +35,7 @@ import org.slf4j.Logger;
  * （{@link #isProtected} 是它的唯一判据）：玩家破坏与爆炸波及都被拒。
  * <p>
  * <b>维度不限</b>：{@link #begin} 对任何维度都照常铺场（含 {@code /summon} 旁路 —— 方便在超平坦等测试世界验证）。
- * 规格 §0 首行「仅限地狱召唤」由<b>召唤仪式</b>把守（{@code AgaitolosSummonRitual} 对非下界直接拒绝并回执），
- * 与"铺不铺场"是两回事，两条互不干扰。
+ * 原召唤仪式已于 2026-11-24 删除（v2 方案：女王只在烬源王庭苏醒）；本类在殿堂战场接入前仅服务 {@code /summon} 与测试。
  * <p>
  * <b>不破坏地形</b>：BOSS 的凋零头弹体本就不调 {@code explode}（见 {@code AgaitolosWitherSkull}），
  * 故场地不会被自己的招式炸穿；其余爆炸源由 {@link #isProtected} 一并拦下。
@@ -90,11 +89,15 @@ public final class NetherPrisonArena {
      * <p>此时立刻建记录并<b>先落盘再改方块</b>：这样"世界被改过"这件事在磁盘上一定有对应记录，
      * 不会出现"地形清空了却没有还原凭据"的最坏故障。
      * <p><b>维度不限</b>：任何维度都照常铺场（用户拍板 —— 超平坦等测试世界也要能验证场地）。
-     * 「仅限地狱召唤」是<b>召唤仪式</b>的规格（{@code AgaitolosSummonRitual} 非下界直接拒绝并回执），
-     * 与这里的"铺不铺场"是两条互不干扰的闸：原先此处也拦 {@code /summon} 旁路，本轮已放开。
+     * 原召唤仪式已于 2026-11-24 删除；殿堂战场接入后由王庭生命周期取代本入口。
      */
     public static void begin(AgaitolosEntity boss) {
         if (!(boss.level() instanceof ServerLevel level)) {
+            return;
+        }
+        // 王庭内绝不铺牢狱：施工直接 setBlock 清空圆柱，会毁掉殿内建筑与陈设（v2 方案 §2：殿堂战场不做清场与快照）。
+        // 改由殿堂战场接管：王座长厅内开战时临时封门 + 边界兜底（ThroneHallArena）
+        if (ThroneHallArena.begin(level, boss)) {
             return;
         }
         if (ArenaGeometry.volume() > MAX_SNAPSHOT_ENTRIES) {
@@ -125,6 +128,7 @@ public final class NetherPrisonArena {
         if (record != null) {
             record.requestRestore();
         }
+        ThroneHallArena.end(boss);
     }
 
     /**
@@ -185,6 +189,7 @@ public final class NetherPrisonArena {
 
     /** 服务端每维度每 tick 调用（由 {@code AkaishiMod.init} 的 {@code SERVER_LEVEL_POST} 注册） */
     public static void serverTick(ServerLevel level) {
+        ThroneHallArena.serverTick(level);
         ArenaSnapshotStore store = ArenaSnapshotStore.get(level);
         ArenaRecord record = store.findFor(level.dimension().location());
         if (record == null) {

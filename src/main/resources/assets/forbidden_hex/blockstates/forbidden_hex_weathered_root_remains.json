@@ -1,0 +1,20 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "forbidden_hex:block/forbidden_hex_weathered_root_remains",
+      "y": 0
+    },
+    "facing=east": {
+      "model": "forbidden_hex:block/forbidden_hex_weathered_root_remains",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "forbidden_hex:block/forbidden_hex_weathered_root_remains",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "forbidden_hex:block/forbidden_hex_weathered_root_remains",
+      "y": 270
+    }
+  }
+}

@@ -6,6 +6,7 @@ import com.example.akaishi.forbidden.altar.SourceAltarContent;
 import com.example.akaishi.forbidden.brewing.BrewingBlocks;
 import com.example.akaishi.forbidden.brewing.BrewingItems;
 import com.example.akaishi.forbidden.item.ForbiddenMaterialItems;
+import com.example.akaishi.forbidden.item.RedMaterialItems;
 import com.example.akaishi.forbidden.familiar.FamiliarContent;
 import com.example.akaishi.forbidden.familiar.core.FamiliarTemplateId;
 import com.example.akaishi.forbidden.familiar.item.FamiliarMaterialItems;
@@ -94,6 +95,7 @@ public final class AkaishiForbiddenCreativeTabs {
         accept(output, AkaishiWandItems.wand);
         AkaishiWandItems.parts().values().forEach(part -> accept(output, part));
         SourceAltarContent.addCreativeItems(output);
+        com.example.akaishi.forbidden.ritual.RitualContent.addCreativeItems(output);
     }
 
     private static void addHerbsBrewingItems(CreativeModeTab.Output output) {
@@ -108,6 +110,10 @@ public final class AkaishiForbiddenCreativeTabs {
 
     private static void addAlchemyCraftingItems(CreativeModeTab.Output output) {
         ForbiddenOres.addCreativeItems(output);
+        com.example.akaishi.forbidden.nether.NetherTerrainBlocks.addCreativeItems(output);
+        com.example.akaishi.forbidden.nether.vegetation.NetherVegetation.addCreativeItems(output);
+        com.example.akaishi.forbidden.nether.groundcover.NetherGroundcover.addCreativeItems(output);
+        com.example.akaishi.forbidden.nether.scrub.NetherScrub.addCreativeItems(output);
         AlchemyContent.addCreativeItems(output);
     }
 
@@ -128,9 +134,19 @@ public final class AkaishiForbiddenCreativeTabs {
             if (template.isConfigured()) accept(output, FamiliarTemplateItems.item(template));
         }
         FamiliarMaterialItems.definitions().values().forEach(definition -> accept(output, definition.item()));
+        RedMaterialItems.items().values().forEach(item -> accept(output, item));
         accept(output, FamiliarWorkbenchContent.ITEM);
+        accept(output, com.example.akaishi.forbidden.familiar.activation.ActivationInfuserContent.ITEM);
+        accept(output, com.example.akaishi.forbidden.familiar.refit.FamiliarRefitterContent.ITEM);
+        accept(output, com.example.akaishi.forbidden.familiar.chimera.ChimeraFurnaceContent.ITEM);
+        accept(output, FamiliarContent.CHIMERA_CORE);
+        accept(output, com.example.akaishi.forbidden.familiar.item.ChimeraDropItems.HIDE);
+        accept(output, com.example.akaishi.forbidden.familiar.item.ChimeraDropItems.HEART);
         accept(output, LifeFurnaceContent.BLOCK_ITEM);
         accept(output, LifeFurnaceContent.BIOMASS);
+        accept(output, LifeFurnaceContent.COMPRESSED_BIOMASS);
+        accept(output, LifeFurnaceContent.ULTIMATE_BIOMASS);
+        accept(output, com.example.akaishi.forbidden.transmutation.biomass.BiomassConverterContent.ITEM);
         accept(output, SourceTransmutationFurnaceContent.ITEM);
         accept(output, SoulContent.SOUL_FRAGMENT);
         accept(output, SoulContent.SOUL_CRYSTAL);

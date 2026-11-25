@@ -64,7 +64,8 @@ public final class MagicPoolRegen {
 
     /** 推进一名玩家的三池；返回是否真的有变化（便于自检/调试断言） */
     public static boolean regenOne(MagicState state, Player player, boolean sleeping) {
-        float amount = REGEN_PER_INTERVAL * (sleeping ? SLEEP_MULTIPLIER : 1f);
+        float amount = REGEN_PER_INTERVAL * (sleeping ? SLEEP_MULTIPLIER : 1f)
+                * MagicAttributes.naturalManaRegenMultiplier(player);
         // 载体修正：永动（额外池空则翻倍）与 MAIN_REGEN 词条（经钩子，未装载体时为 1）
         MagicCarrierHook hook = MagicPayHooks.get();
         if (hook != null) {
@@ -73,15 +74,15 @@ public final class MagicPoolRegen {
         float capacity = state.poolCapacity();
         boolean changed = false;
         for (int i = 0; i < com.example.akaishi.forbidden.api.magic.MagicValues.POOL_COUNT; i++) {
-            float current = state.pool(i);
-            if (current >= capacity) {
+            var current = state.poolExact(i);
+            if (current.compareTo(com.example.akaishi.forbidden.magic.rework.LegacyResourceProjection.importFiniteFloat(capacity)) >= 0) {
                 // 主池已满：蓄杖柄把"本该恢复的量"改道存进额外池（定案 §10.4）
                 if (hook != null) {
                     hook.overflowToExtra(player, MagicStates.sourceOfPool(i), amount);
                 }
                 continue;
             }
-            state.setPool(i, current + amount);
+            state.addPoolExact(i, com.example.akaishi.forbidden.magic.rework.LegacyResourceProjection.importFiniteFloat(amount));
             changed = true;
         }
         return changed;

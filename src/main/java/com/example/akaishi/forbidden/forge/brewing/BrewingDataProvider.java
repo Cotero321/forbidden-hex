@@ -188,15 +188,21 @@ public final class BrewingDataProvider implements DataProvider {
             leavesLoot(leaf, sapling);
             configuredTree(tree, log, leaf);
         }
+        // Shared vanilla tags have one generated owner; Nether vegetation keeps its assets in main.
+        saplings.add(id("duskroot_sapling"));
+        logs.add("#forbidden_hex:duskroot_logs");
+        leaves.add(id("duskroot_foliage"));
         for (String type : List.of("items", "blocks")) {
             tag("minecraft", type, "saplings", saplings);
             tag("minecraft", type, "logs", logs);
             tag("minecraft", type, "logs_that_burn", logs);
             tag("minecraft", type, "leaves", leaves);
         }
-        tag("minecraft", "blocks", "mineable/axe", logs);
+        List<String> axeBlocks = new ArrayList<>(logs);
+        axeBlocks.add(id("duskroot_planks"));
+        tag("minecraft", "blocks", "mineable/axe", axeBlocks);
         tag("minecraft", "blocks", "mineable/hoe", leaves);
-        tag("minecraft", "blocks", "needs_stone_tool", List.of(id("witch_oven"), id("crucible")));
+        tag("minecraft", "blocks", "needs_stone_tool", List.of(id("witch_oven"), id("crucible"), id("pale_soulstone")));
     }
     private void configuredTree(String tree, String log, String leaf) {
         save("data/forbidden_hex/worldgen/configured_feature/" + PREFIX + tree + "_tree.json", json("""

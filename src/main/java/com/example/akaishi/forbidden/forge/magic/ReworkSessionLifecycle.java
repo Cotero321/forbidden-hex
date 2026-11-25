@@ -1,0 +1,56 @@
+package com.example.akaishi.forbidden.forge.magic;
+
+import com.example.akaishi.AkaishiMod;
+import com.example.akaishi.forbidden.magic.rework.ReworkCastSessions;
+import com.example.akaishi.forbidden.magic.rework.ReworkServerSessions;
+import com.example.akaishi.forbidden.magic.MagicStates;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.living.LivingDeathEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.event.server.ServerStoppingEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+
+/** No static session map. Clone cancels before save in ForbiddenPlayerState itself. */
+@Mod.EventBusSubscriber(modid=AkaishiMod.MOD_ID)
+public final class ReworkSessionLifecycle {
+    private ReworkSessionLifecycle() {}
+    @SubscribeEvent public static void tracking(PlayerEvent.StartTracking event) {
+        if(event.getEntity() instanceof ServerPlayer observer && event.getTarget() instanceof ServerPlayer owner) {
+            var state=MagicStates.state(owner);
+            if(state!=null) com.example.akaishi.forbidden.magic.visual.WardVisualEvents.syncTo(owner,observer,state.reworkWard());
+        }
+    }
+    @SubscribeEvent public static void tick(TickEvent.PlayerTickEvent event){
+        if (event.phase==TickEvent.Phase.END && event.player instanceof ServerPlayer player) {
+            var state=MagicStates.state(player);
+            if (state!=null) {
+                state.reworkWard().expire(ReworkServerSessions.clock(player));
+                com.example.akaishi.forbidden.magic.visual.WardVisualEvents.flush(player,state.reworkWard(),net.minecraft.world.phys.Vec3.ZERO);
+            }
+            try { ReworkServerSessions.advance(player); }
+            catch (RuntimeException error) {
+                org.slf4j.LoggerFactory.getLogger(ReworkSessionLifecycle.class).error("Rework session tick failed for {}",player.getUUID(),error);
+                ReworkServerSessions.cancel(player,ReworkCastSessions.Stop.ERROR);
+            }
+        }
+    }
+    @SubscribeEvent public static void logout(PlayerEvent.PlayerLoggedOutEvent event){invalidate(event.getEntity());}
+    @SubscribeEvent public static void dimension(PlayerEvent.PlayerChangedDimensionEvent event){invalidate(event.getEntity());}
+    @SubscribeEvent public static void death(LivingDeathEvent event){
+        if (event.getEntity() instanceof ServerPlayer player) invalidate(player);
+    }
+    @SubscribeEvent public static void stopping(ServerStoppingEvent event){
+        for (ServerPlayer player:event.getServer().getPlayerList().getPlayers()) invalidate(player);
+    }
+    private static void invalidate(net.minecraft.world.entity.player.Player player) {
+        if (!(player instanceof ServerPlayer)) return;
+        var state=MagicStates.state(player);
+        if (state!=null) {
+            state.reworkWard().clear();
+            com.example.akaishi.forbidden.magic.visual.WardVisualEvents.flush((ServerPlayer)player,state.reworkWard(),net.minecraft.world.phys.Vec3.ZERO);
+        }
+        ReworkServerSessions.cancel(player,ReworkCastSessions.Stop.BINDING_INVALID);
+    }
+}

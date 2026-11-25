@@ -208,8 +208,7 @@ public final class AkaishiAltarRitual {
             // 套装集齐者在所有施加入口统一 +1 级（D73/D191）
             player.addEffect(new MobEffectInstance(AkaishiForbiddenEffects.UNNAMEABLE.get(),
                     BURST_DURATION, BURST_AMPLIFIER, true, false, true));
-            level.playSound(null, player.getX(), player.getY(), player.getZ(),
-                    AkaishiForbiddenSounds.UNNAMEABLE_WHISPER.get(), SoundSource.PLAYERS, 1.0F, 0.85F);
+            player.playNotifySound(AkaishiForbiddenSounds.UNNAMEABLE_WHISPER.get(), SoundSource.PLAYERS, 1.0F, 0.85F);
             if (ritualKey != null) {
                 player.sendSystemMessage(Component.translatable("message.forbidden_hex.altar.ritual.done",
                         Component.translatable(ritualKey)));

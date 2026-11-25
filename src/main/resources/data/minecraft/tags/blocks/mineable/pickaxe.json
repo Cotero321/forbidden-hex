@@ -1,1 +1,21 @@
-{"replace":false,"values":["forbidden_hex:forbidden_hex_inscription_table","forbidden_hex:forbidden_hex_witch_oven","forbidden_hex:forbidden_hex_crucible","#forbidden_hex:mineral_blocks","#forbidden_hex:diamond_mineral_blocks","#forbidden_hex:source_altar_blocks","#forbidden_hex:alchemy_machines"]}
+{
+    "replace":  false,
+    "values":  [
+                   "forbidden_hex:forbidden_hex_inscription_table",
+                   "forbidden_hex:forbidden_hex_witch_oven",
+                   "forbidden_hex:forbidden_hex_crucible",
+                   "#forbidden_hex:mineral_blocks",
+                   "#forbidden_hex:diamond_mineral_blocks",
+                   "#forbidden_hex:source_altar_blocks",
+                   "#forbidden_hex:ritual_blocks",
+                   "#forbidden_hex:alchemy_machines",
+                   "forbidden_hex:chimera_furnace",
+                   "forbidden_hex:familiar_refitter",
+                   "forbidden_hex:forbidden_hex_cinderstone",
+                   "forbidden_hex:forbidden_hex_banded_cinderstone",
+                   "forbidden_hex:forbidden_hex_porous_cinderstone",
+                   "forbidden_hex:forbidden_hex_sulfur_crust",
+                   "forbidden_hex:forbidden_hex_pale_soulstone",
+                   "forbidden_hex:forbidden_hex_obsidian_scree"
+               ]
+}

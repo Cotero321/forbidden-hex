@@ -1,0 +1,5 @@
+{
+  "pipeline": "shader_alpha",
+  "shader": "forbidden_hex:flame_breath",
+  "uniforms": {"forbidden_hex_FlameSoftness": 0.60, "forbidden_hex_FlameExposure": 0.94}
+}

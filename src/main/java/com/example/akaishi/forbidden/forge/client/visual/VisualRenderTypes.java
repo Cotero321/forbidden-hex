@@ -41,12 +41,20 @@ public final class VisualRenderTypes extends RenderType {
                 1024, false, true, CompositeState.builder()
                         .setShaderState(new ShaderStateShard(() -> ClientVisualShaders.bind(key.material())))
                         .setTextureState(new TextureStateShard(key.texture(), false, false))
-                        .setTransparencyState(ADDITIVE)
+                        .setTransparencyState(transparency(key.material().pipeline()))
                         .setCullState(NO_CULL)
                         .setDepthTestState(LEQUAL_DEPTH_TEST)
                         .setWriteMaskState(COLOR_WRITE)
                         .setOutputState(MAIN_TARGET)
                         .createCompositeState(false)));
+    }
+
+    private static TransparencyStateShard transparency(VisualMaterial.Pipeline pipeline) {
+        return pipeline == VisualMaterial.Pipeline.ENERGY_ADDITIVE ? ADDITIVE : TRANSLUCENT_TRANSPARENCY;
+    }
+
+    static void applyMaterialTransparency(VisualMaterial.Pipeline pipeline) {
+        transparency(pipeline).setupRenderState();
     }
 
     static void clearCache() {

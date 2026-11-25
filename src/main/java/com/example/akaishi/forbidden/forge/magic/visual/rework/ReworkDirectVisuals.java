@@ -1,0 +1,228 @@
+package com.example.akaishi.forbidden.forge.magic.visual.rework;
+
+import com.example.akaishi.forbidden.magic.rework.ReworkWordCatalog.WordKey;
+import com.example.akaishi.forbidden.forge.client.visual.ClientVisualBudget;
+import com.example.akaishi.forbidden.forge.magic.visual.SpellGeometry;
+import com.example.akaishi.forbidden.forge.magic.visual.SpellImpactVfx;
+import com.example.akaishi.forbidden.forge.magic.visual.SpellRenderTypes;
+import com.example.akaishi.forbidden.forge.magic.visual.SpellVfx;
+import com.example.akaishi.forbidden.forge.magic.visual.ancient.FxAnchor;
+import com.example.akaishi.forbidden.forge.magic.visual.ancient.FxEnvelope;
+import com.example.akaishi.forbidden.forge.magic.visual.ancient.FxFeedback;
+import com.example.akaishi.forbidden.magic.rework.ReworkCastFx;
+import com.example.akaishi.forbidden.magic.rework.ReworkCastSessions;
+import com.example.akaishi.forbidden.magic.rework.ReworkFxDescriptor;
+import com.example.akaishi.forbidden.magic.rework.ReworkPartCatalog;
+import com.example.akaishi.forbidden.magic.table.MagicInkTable;
+import com.example.akaishi.forbidden.magic.table.MagicSource;
+import com.example.akaishi.forbidden.magic.visual.SpellVisual;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.client.event.RenderLevelStageEvent;
+import org.joml.Matrix4f;
+
+import java.util.List;
+
+final class ReworkDirectVisuals {
+    private ReworkDirectVisuals() {}
+
+    static SpellVisual impact(ReworkFxDirector.Style style, ReworkCastFx event) {
+        var descriptor = style.descriptor();
+        if (descriptor == null || event.phase() != ReworkCastFx.Phase.HIT) return null;
+        var effect = descriptor.effects().get(event.effectIndex());
+        if (!effect.motif().primitive().equals("contact_cone")) return null;
+        return SpellVisual.assemble(effect.word(), "instant", effect.ink(), descriptor.source(), 1, 1, 1, List.of(effect.word()));
+    }
+
+    static void paint(ClientLevel level, RenderLevelStageEvent frame, MultiBufferSource.BufferSource buffers,
+                      ReworkFxDirector.Cue cue, float age) {
+        var event = cue.event();
+        var style = cue.style();
+        var descriptor = style.descriptor();
+        var camera = frame.getCamera().getPosition();
+        var pose = frame.getPoseStack();
+        boolean atOutlet = switch (event.phase()) { case CHARGE, COMMIT, FAIL -> true; default -> false; };
+        float detail = ClientVisualBudget.detailScale(level, atOutlet ? event.a() : event.b());
+        if (detail <= 0) return;
+        var outlet = event.a();
+        if ((atOutlet || event.phase()==ReworkCastFx.Phase.PULSE) && level.getEntity(event.casterId()) instanceof LivingEntity caster)
+            outlet = FxAnchor.outlet(level,caster,event.hand(),pose,frame.getProjectionMatrix(),camera,frame.getPartialTick());
+        else if (atOutlet) return;
+        var origin = atOutlet ? outlet : event.b();
+        var relative = origin.subtract(camera);
+        float progress = FxEnvelope.smooth(age / cue.ticks());
+        float alpha = 1 - progress;
+        int ink = style.ink();
+        var effect = descriptor == null ? null : descriptor.effects().get(event.effectIndex());
+        boolean dark = effect != null && effect.darkBody();
+        pose.pushPose();
+        try {
+            pose.translate(relative.x,relative.y,relative.z);
+            if (event.phase()==ReworkCastFx.Phase.PULSE) {
+                if (style.delivery().equals(WordKey.ATTACH.label())) ribbon(buffers,pose.last().pose(),outlet.subtract(origin),camera.subtract(origin),ink,alpha);
+                return;
+            }
+            if (cue.impact()!=null) {
+                pose.pushPose();
+                try {
+                    pose.scale(.18f,.18f,.18f);
+                    SpellImpactVfx.paint(pose,buffers,cue.impact(),age/20f,frame.getCamera().rotation(),detail);
+                } finally {
+                    pose.popPose();
+                }
+                if (detail>.5f) sparks(frame,buffers,event,age,detail,ink);
+                return;
+            }
+            pose.mulPose(frame.getCamera().rotation());
+            var matrix=pose.last().pose();
+            switch (event.phase()) {
+                case CHARGE, COMMIT -> {
+                    boolean charge=event.phase()==ReworkCastFx.Phase.CHARGE;
+                    float radius=charge?.05f+.05f*progress:.10f+.12f*progress;
+                    float opacity=charge?.2f+.35f*progress:FxEnvelope.pop(age*4/cue.ticks(),1,3);
+                    if (!style.source().isEmpty()) {
+                        var source=MagicSource.byIdOrDefault(style.source());
+                        float halo=radius*2.4f;
+                        if (source==MagicSource.SAN) halo*=1+.08f*(float)Math.sin(age*.31f);
+                        ring(buffers,matrix,halo,halo*(source==MagicSource.WHITE?.96f:.82f),opacity*.25f,source.rgb(),source==MagicSource.DARK);
+                    }
+                    String tip=style.tip();
+                    var tipInk=MagicInkTable.get(ReworkPartCatalog.tipInk(tip));
+                    int material=tipInk!=null?tipInk.rgb():FxFeedback.tipColor(tip.substring(tip.indexOf(':')+1),ink);
+                    boolean darkTip=style.tip().endsWith("_netherite") || style.tip().endsWith("_echo");
+                    ring(buffers,matrix,radius,radius*(style.tip().endsWith("_nether_star")?.96f:.82f),
+                            opacity*(style.tip().endsWith("_iron")?.8f:1f),material,darkTip);
+                    if (darkTip) ring(buffers,matrix,radius*1.04f,radius,opacity*.7f,style.tip().endsWith("_echo")?0x52D6DC:0xC9B8A6,false);
+                    body(buffers,matrix,style.inkId(),radius*.65f,opacity,ink);
+                }
+                case RESISTED -> {
+                    var surface=buffers.getBuffer(SpellRenderTypes.volume(false));
+                    for(int segment=0;segment<3;segment++) SpellGeometry.ringBand(surface,matrix,.30f,.36f,8,
+                            segment*120,70,.5f*alpha,.5f*alpha,158/255f,158/255f,158/255f);
+                }
+                case FAIL -> failure(buffers,matrix,event.reason(),age,alpha,detail,
+                        style.source().isEmpty()?ink:MagicSource.byIdOrDefault(style.source()).rgb());
+                case APPLIED -> {
+                    if (effect!=null && effect.motif().primitive().equals("inward_motes") && event.amountRatio()>0) {
+                        float radius=(float)effect.motif().size()*(1-progress);
+                        var rising=new Matrix4f(matrix).translate(0,.32f*progress-.16f,0);
+                        ring(buffers,rising,.04f+radius,.02f+radius,alpha*.40f,ink,dark);
+                        if (detail>.5f) {
+                            int count=Math.max(1,Math.round((detail<1?3:6)*event.amountRatio()));
+                            for (int index=0;index<count;index++) {
+                                float angle=(float)(Math.PI*2*index/count+progress);
+                                var mote=new Matrix4f(matrix).translate((float)Math.cos(angle)*radius,(float)Math.sin(angle)*radius,0);
+                                body(buffers,mote,effect.ink(),.025f+.018f*progress,alpha,ink);
+                            }
+                        }
+                    } else dot(buffers,matrix,.06f,alpha,ink,dark);
+                }
+                case HIT -> dot(buffers,matrix,.08f,alpha,ink,dark);
+                default -> { }
+            }
+        } finally {
+            pose.popPose();
+        }
+    }
+
+    static int failureTicks(short reason) {
+        if (reason==ReworkCastSessions.Stop.NO_RESOURCES.ordinal()) return 8;
+        if (reason==ReworkCastSessions.Stop.COOLDOWN_CHANGED.ordinal() || reason==ReworkCastSessions.Stop.RELEASED.ordinal()) return 6;
+        return 4;
+    }
+
+    private static void failure(MultiBufferSource.BufferSource buffers,Matrix4f matrix,short reason,float age,float alpha,float detail,int source) {
+        boolean released=reason==ReworkCastSessions.Stop.RELEASED.ordinal();
+        boolean resource=reason==ReworkCastSessions.Stop.NO_RESOURCES.ordinal();
+        boolean cooldown=reason==ReworkCastSessions.Stop.COOLDOWN_CHANGED.ordinal();
+        if (!released && !resource && !cooldown) {
+            dot(buffers,matrix,.12f,.3f*alpha,0x716D73,true);
+            return;
+        }
+        if (released || detail<=.5f) ring(buffers,matrix,.12f*alpha,.10f*alpha,alpha*.5f,0xA2A0A0,false);
+        if (detail<=.5f || released && age<4) return;
+        int grey=((source>>16&255)+(source>>8&255)+(source&255))/3;
+        int tint=resource?((source&0xFEFEFE)>>>1)+((grey>>>1)*0x010101):0x9E9E9E;
+        int count=detail<1?1:cooldown?2:3;
+        for (int index=0;index<count;index++) {
+            double angle=(index+.5)*2*Math.PI/count;
+            float radius=released?(age-4)*.045f:.055f;
+            var mote=new Matrix4f(matrix).translate((float)Math.cos(angle)*radius,
+                    (float)Math.sin(angle)*radius-(released?0:age*.02f),0);
+            dot(buffers,mote,.025f,alpha,tint,false);
+        }
+    }
+
+    private static void body(MultiBufferSource.BufferSource buffers,Matrix4f matrix,String inkId,float radius,float alpha,int rgb) {
+        if (inkId.isEmpty()) {
+            dot(buffers,matrix,radius,alpha,rgb,false);
+            return;
+        }
+        ResourceLocation texture=switch(ReworkFxDescriptor.texture(inkId)) {
+            case "comet" -> SpellVfx.COMET;
+            case "shard" -> SpellVfx.SHARD;
+            case "streak" -> SpellVfx.STREAK;
+            case "wisp" -> SpellVfx.WISP;
+            case "spray" -> SpellVfx.SPRAY;
+            case "rune" -> SpellVfx.RUNE;
+            case "spark" -> SpellVfx.SPARK;
+            case "filament" -> SpellVfx.FILAMENT;
+            default -> SpellVfx.GLOW;
+        };
+        boolean dark=ReworkFxDescriptor.darkBody(inkId);
+        var surface=dark?RenderType.entityTranslucent(texture):SpellGeometry.textureType(texture);
+        SpellGeometry.texturedQuad(buffers.getBuffer(surface),matrix,radius,alpha,red(rgb),green(rgb),blue(rgb));
+        if (dark) ring(buffers,matrix,radius,radius*.94f,alpha*.7f,
+                com.example.akaishi.forbidden.magic.particle.AkaishiMagicParticles.photonRgb(rgb),false);
+    }
+
+    private static void sparks(RenderLevelStageEvent frame, MultiBufferSource.BufferSource buffers, ReworkCastFx event,
+                               float age, float detail, int ink) {
+        var axis=event.b().subtract(event.a()).normalize();
+        var side=axis.cross(Math.abs(axis.y)<.9?new Vec3(0,1,0):new Vec3(1,0,0)).normalize();
+        var up=side.cross(axis);
+        var pose=frame.getPoseStack();
+        int count=detail<1?2:5;
+        for (int index=0; index<count; index++) {
+            float local=age-index/(detail<1?1:2);
+            if (local<0) continue;
+            double angle=(event.session().getLeastSignificantBits()&255)*.025+index*2.4;
+            var direction=axis.add(side.scale(Math.cos(angle)*.5)).add(up.scale(Math.sin(angle)*.5)).normalize();
+            var offset=direction.scale(.06+.1*local);
+            var matrix=new Matrix4f(pose.last().pose()).translate((float)offset.x,(float)offset.y,(float)offset.z).rotate(frame.getCamera().rotation());
+            dot(buffers,matrix,.023f,1-age/4,ink,false);
+        }
+    }
+
+    private static void ribbon(MultiBufferSource.BufferSource buffers,Matrix4f matrix,Vec3 span,Vec3 view,int rgb,float alpha) {
+        double length=span.length();
+        if (length<.001) return;
+        var axis=span.scale(1/length);
+        var normal=axis.cross(view);
+        if (normal.lengthSqr()<1e-8) normal=axis.cross(Math.abs(axis.y)<.9?new Vec3(0,1,0):new Vec3(1,0,0));
+        var side=normal.normalize();
+        var midpoint=new Matrix4f(matrix).translate((float)span.x*.5f,(float)span.y*.5f,(float)span.z*.5f);
+        SpellGeometry.texturedRibbon(buffers.getBuffer(SpellGeometry.textureType(SpellVfx.STREAK)),midpoint,
+                (float)axis.x,(float)axis.y,(float)axis.z,(float)side.x,(float)side.y,(float)side.z,(float)length*.5f,.015f,alpha,
+                red(rgb),green(rgb),blue(rgb));
+    }
+
+    private static void dot(MultiBufferSource.BufferSource buffers,Matrix4f matrix,float radius,float alpha,int rgb,boolean dark) {
+        SpellGeometry.disc(buffers.getBuffer(dark?SpellRenderTypes.volume(false):SpellGeometry.energyType()),matrix,radius,8,alpha,0,red(rgb),green(rgb),blue(rgb));
+        if (dark) ring(buffers,matrix,radius,radius*.9f,alpha*.7f,
+                com.example.akaishi.forbidden.magic.particle.AkaishiMagicParticles.photonRgb(rgb),false);
+    }
+
+    private static void ring(MultiBufferSource.BufferSource buffers,Matrix4f matrix,float outer,float inner,float alpha,int rgb,boolean dark) {
+        SpellGeometry.ringBand(buffers.getBuffer(dark?SpellRenderTypes.volume(false):SpellGeometry.energyType()),matrix,
+                inner,outer,24,0,360,alpha,alpha*.7f,red(rgb),green(rgb),blue(rgb));
+    }
+
+    private static float red(int rgb) { return ((rgb>>16)&255)/255f; }
+    private static float green(int rgb) { return ((rgb>>8)&255)/255f; }
+    private static float blue(int rgb) { return (rgb&255)/255f; }
+}

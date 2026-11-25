@@ -1,0 +1,5 @@
+{
+  "pipeline": "shader_alpha",
+  "shader": "forbidden_hex:royal_regalia",
+  "uniforms": {"forbidden_hex_RegaliaFlow": 0.68}
+}

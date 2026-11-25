@@ -1,0 +1,181 @@
+package com.example.akaishi.forbidden.magic.rework;
+
+import com.example.akaishi.forbidden.magic.rework.ReworkWordCatalog.WordKey;
+import com.example.akaishi.forbidden.magic.ancient.AncientCastRuntime;
+import com.example.akaishi.forbidden.magic.ancient.AncientStatuses;
+import com.example.akaishi.forbidden.magic.*;
+import com.example.akaishi.forbidden.magic.cast.*;
+import com.example.akaishi.forbidden.magic.table.MagicSource;
+import com.example.akaishi.forbidden.sanity.SanityServiceImpl;
+import com.example.akaishi.forbidden.wand.*;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import java.util.*;
+
+/** Internal server integration, not a network/legacy-core casting endpoint.
+ * The world consumer must supply authoritative unlock/permission/collision admission and staging.
+ * No built-in permissive Checks, debug command or client packet can grant this admission.
+ */
+public final class ReworkServerSessions {
+    public interface Checks {
+        boolean admitted(ServerPlayer player, ReworkCompiledPlan plan);
+        boolean target(ServerPlayer player, String effectId, UUID target);
+    }
+    private interface TransferableHost extends ReworkCastSessions.Host {
+        void refundTo(ServerPlayer original,ServerPlayer target);
+        InteractionHand hand();
+        ReworkCastFx.Stream visuals();
+    }
+    private static final class RefundBinding {
+        ServerPlayer payer; ItemStack carrier;
+        RefundBinding(ServerPlayer payer,ItemStack carrier){this.payer=payer;this.carrier=carrier;}
+    }
+    private ReworkServerSessions() {}
+    public static ReworkCastSessions.Session begin(ServerPlayer player, InteractionHand hand, long intent,
+                                                   ReworkPlanCompiler.Request input, Checks checks) {
+        requireThread(player); Objects.requireNonNull(hand); Objects.requireNonNull(input); Objects.requireNonNull(checks);
+        if (MagicCastManager.isLegacyCasting(player) || AncientCastRuntime.busy(player) || AncientStatuses.castBlocked(player)) return null;
+        var state=MagicStates.state(player);
+        if (state==null) return null;
+        ItemStack original=player.getItemInHand(hand);
+        if (!WandModifiers.validWand(original) || original.getCount()!=1) return null;
+        var profile=ReworkWandProfile.of(WandItem.tipId(original),WandItem.handleId(original),WandItem.coreId(original));
+        if (!profile.parts().equals(input.wand().parts()) || input.thirdSubmission() || input.chargedTicks()!=0)
+            throw new IllegalArgumentException("Part/charge/third-submission context needs server ownership");
+        var sanity=SanityServiceImpl.state(player);
+        ExactValue fraction=sanity==null || sanity.effectiveMax()<=0 ? ExactValue.ZERO
+                : sanity.sanExact().divide(LegacyResourceProjection.importFiniteFloat(sanity.effectiveMax())).clamp(ExactValue.ZERO,ExactValue.ONE);
+        // SAN resonance is an admission snapshot, not a caller-supplied output multiplier.
+        var request=new ReworkPlanCompiler.Request(input.syntax(),profile,input.sourceId(),
+                input.wordInks(),input.targetCapacities(),input.channelPackages(),0,fraction,false,input.selectedVariants());
+        var plan=ReworkPlanCompiler.compile(request);
+        MagicSource source=MagicSource.valueOf(plan.sourceId().toUpperCase(Locale.ROOT));
+        int selected=player.getInventory().selected;
+        var level=player.serverLevel();
+        ItemStack stable=stableContents(original);
+        RefundBinding refundBinding=new RefundBinding(player,original);
+        var account=new PaymentReceipt.CarrierAccount() {
+            private final ExactValue frozenCap=capacity(player,original,source);
+            public ItemStack carrier(){return refundBinding.carrier;}
+            public boolean supportsExactBalance(){return true;}
+            public ExactValue availableExact(){return WandItem.extraExact(refundBinding.carrier,source).min(cap());}
+            public float available(){return LegacyResourceProjection.projectForDisplay(availableExact());}
+            public void setBalance(float amount){setBalanceExact(LegacyResourceProjection.importFiniteFloat(amount));}
+            public void setBalanceExact(ExactValue amount){WandItem.setExtraExact(refundBinding.carrier,source,amount.clamp(ExactValue.ZERO,cap()));}
+            public float refundRatio(){return 1;}
+            private ExactValue cap(){return frozenCap.min(capacity(refundBinding.payer,refundBinding.carrier,source));}
+        };
+        var session=state.reworkSessions().begin(intent,plan,new TransferableHost() {
+            private ReworkCastFx.Stream stream;
+            public InteractionHand hand() { return hand; }
+            public ReworkCastFx.Stream visuals() {
+                if (plan.effects().size()!=1 || !Set.of(WordKey.STRIKE.label(),WordKey.HEAL.label(),WordKey.WARD.label()).contains(plan.effects().get(0).word().label())) return null;
+                if (stream==null) stream=new ReworkCastFx.Stream(player,hand,request);
+                return stream;
+            }
+            public void ended(ReworkCastSessions.Stop reason) {
+                if (stream==null) return;
+                if (reason!=ReworkCastSessions.Stop.COMPLETE)
+                    stream.origin(ReworkCastFx.Phase.FAIL,(short)reason.ordinal());
+                stream.origin(ReworkCastFx.Phase.STOP,(short)reason.ordinal());
+            }
+            private boolean bound(){
+                return refundBinding.payer==player && player.isAlive() && !player.isRemoved() && player.serverLevel()==level
+                        && player.getInventory().selected==selected && player.getItemInHand(hand)==original
+                        && original.getCount()==1 && same(stable,stableContents(original))
+                        && MagicStates.state(player)==state && !MagicCastManager.isLegacyCasting(player)
+                        && !AncientCastRuntime.busy(player) && !AncientStatuses.castBlocked(player);
+            }
+            public boolean valid(){return bound() && checks.admitted(player,plan) && bound();}
+            public ReworkCastSessions.Payment pay(int index,java.math.BigInteger price){
+                var quote=index==0?AncientCastRuntime.applySigil(price,AncientCastRuntime.activeSigil(player)):price;
+                PaymentReceipt receipt=MagicPayment.payQuoted(player,source,quote,account);
+                if (receipt==null) return null;
+                return ()->{
+                    MagicPayment.refund(refundBinding.payer,receipt,1);
+                    if (receipt.hasUncertainRefund()) return ReworkCastSessions.Refund.UNCERTAIN;
+                    return receipt.refundSettled()?ReworkCastSessions.Refund.DONE:ReworkCastSessions.Refund.PENDING;
+                };
+            }
+            public boolean permitsTarget(String effect,UUID target){return bound() && checks.target(player,effect,target) && bound();}
+            public void refundTo(ServerPlayer old,ServerPlayer target){
+                if (refundBinding.payer!=old || !old.getUUID().equals(target.getUUID()))
+                    throw new IllegalArgumentException("Refund clone must replace the same owner instance/UUID");
+                int slot=hand==InteractionHand.OFF_HAND?40:selected;
+                ItemStack candidate=target.getInventory().getItem(slot);
+                // A proven copy of the exact old slot may receive the old wand refund. A replacement
+                // already in that slot before clone cannot claim a detached original's receipt.
+                if (old.getInventory().getItem(slot)==refundBinding.carrier && same(refundBinding.carrier,candidate))
+                    refundBinding.carrier=candidate;
+                refundBinding.payer=target;
+            }
+        },clock(player));
+        if (session!=null) {
+            var stream=visuals(session);
+            if (stream!=null) {
+                stream.origin(ReworkCastFx.Phase.BEGIN,(short)0);
+                if (plan.windupTicks()>0) stream.origin(ReworkCastFx.Phase.CHARGE,(short)0);
+            }
+        }
+        return session;
+    }
+
+    static ReworkCastFx.Stream visuals(ReworkCastSessions.Session session) {
+        return session.host() instanceof TransferableHost host ? host.visuals() : null;
+    }
+    /** Invoke after copying persistent state, before invalidating the old capability. */
+    public static void handoffCancelledClone(Player original,Player target,MagicState source,MagicState destination){
+        if (!source.reworkSessions().busy()) return;
+        if (!(original instanceof ServerPlayer old) || !(target instanceof ServerPlayer next)
+                || !(source.reworkSessions().lifecycleHost() instanceof TransferableHost host))
+            throw new IllegalStateException("Missing server settlement owner during clone");
+        host.refundTo(old,next);
+        source.transferCancelledReworkSessionsTo(destination);
+    }
+    public static ReworkCastSessions.Grant purchase(ServerPlayer player,ReworkCastSessions.Session session){
+        requireThread(player);
+        var sigil=AncientCastRuntime.activeSigil(player);
+        var grant=Objects.requireNonNull(MagicStates.state(player)).reworkSessions().purchase(session,clock(player));
+        if (grant!=null) {
+            var stream=visuals(session);
+            if (grant.packageIndex()==0) {
+                InteractionHand hand=session.host() instanceof TransferableHost host ? host.hand() : InteractionHand.MAIN_HAND;
+                AncientCastRuntime.consumeSigil(player,sigil,hand);
+            }
+            if (stream!=null) stream.origin(ReworkCastFx.Phase.COMMIT,(short)0);
+        }
+        return grant;
+    }
+    public static void advance(ServerPlayer player){
+        requireThread(player); var state=MagicStates.state(player);
+        if (state!=null && state.reworkSessions().busy()) state.reworkSessions().advance(clock(player));
+    }
+    public static void cancel(Player player,ReworkCastSessions.Stop reason){
+        if (!(player instanceof ServerPlayer server) || server.getServer()==null || !server.getServer().isSameThread()) return;
+        var state=MagicStates.state(server);
+        if (state!=null && state.reworkSessions().busy()) state.reworkSessions().cancel(state.reworkSessions().current(),reason,clock(server));
+    }
+    public static long clock(Player player){
+        if (player==null || player.getServer()==null) throw new IllegalArgumentException("Missing server clock");
+        return player.getServer().overworld().getGameTime();
+    }
+    private static void requireThread(ServerPlayer player){
+        if (player==null || player.getServer()==null || !player.getServer().isSameThread())
+            throw new IllegalStateException("Server session requires its authoritative server thread");
+    }
+    private static boolean same(ItemStack left,ItemStack right){return left.getCount()==right.getCount()&&ItemStack.isSameItemSameTags(left,right);}
+    private static ItemStack stableContents(ItemStack wand){
+        ItemStack copy=wand.copy(); copy.removeTagKey(WandItem.TAG_EXTRA_REGEN_AT);
+        copy.removeTagKey(WandItem.TAG_COOLDOWN_SECONDS); copy.removeTagKey(WandItem.TAG_EXTRA_EXACT);
+        for (MagicSource source:MagicSource.values()) copy.removeTagKey(WandItem.TAG_EXTRA_PREFIX+source.id());
+        return copy;
+    }
+    private static ExactValue capacity(Player player,ItemStack wand,MagicSource source){
+        var state=MagicStates.state(player);
+        var mods=WandModifiers.resolve(wand,MagicSource.DEFAULT,List.of(),0,1);
+        return LegacyResourceProjection.importFiniteFloat(WandModifiers.extraPoolCapacity(mods.parts(),
+                state==null?MagicState.BASE_POOL_CAPACITY:state.poolCapacity(),source));
+    }
+}

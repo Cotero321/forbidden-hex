@@ -31,6 +31,6 @@ public final class FamiliarWorkbenchSlotLayout {
     }
 
     public static boolean isValidInputLayout() {
-        return Arrays.equals(materialSlots(), new int[]{2, 3, 4, 5, 6});
+        return Arrays.equals(materialSlots(), new int[]{2, 3, 4, 5, 6}) && RESULT_SLOT == 7;
     }
 }

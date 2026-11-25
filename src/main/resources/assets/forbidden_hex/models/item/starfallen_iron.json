@@ -2,5 +2,13 @@
   "parent": "minecraft:item/generated",
   "textures": {
     "layer0": "forbidden_hex:item/starfallen_iron"
-  }
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "forbidden_hex:material_active": 1.0
+      },
+      "model": "forbidden_hex:item/starfallen_iron_active"
+    }
+  ]
 }

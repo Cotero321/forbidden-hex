@@ -1,0 +1,22 @@
+{
+  "replace": false,
+  "values": [
+    "forbidden_hex:forbidden_hex_ritual_core",
+    "forbidden_hex:forbidden_hex_ritual_pedestal",
+    "forbidden_hex:forbidden_hex_ritual_obsidian_plinth",
+    "forbidden_hex:forbidden_hex_ritual_soul_candle_cluster",
+    "forbidden_hex:forbidden_hex_ritual_slag_crucible",
+    "forbidden_hex:forbidden_hex_ritual_hanging_lantern",
+    "forbidden_hex:forbidden_hex_ritual_fang_cage",
+    "forbidden_hex:forbidden_hex_ritual_purpur_plinth",
+    "forbidden_hex:forbidden_hex_ritual_starsand_hourglass",
+    "forbidden_hex:forbidden_hex_ritual_void_eye",
+    "forbidden_hex:forbidden_hex_ritual_inverted_end_candle",
+    "forbidden_hex:forbidden_hex_ritual_amethyst_bloom",
+    "forbidden_hex:forbidden_hex_ritual_moss_plinth",
+    "forbidden_hex:forbidden_hex_ritual_beeswax_candle",
+    "forbidden_hex:forbidden_hex_ritual_seed_jar",
+    "forbidden_hex:forbidden_hex_ritual_bone_bell",
+    "forbidden_hex:forbidden_hex_ritual_water_basin"
+  ]
+}

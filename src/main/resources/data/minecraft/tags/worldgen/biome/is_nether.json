@@ -1,0 +1,18 @@
+{
+  "replace": false,
+  "values": [
+    "forbidden_hex:nether/ashen_meadow",
+    "forbidden_hex:nether/duskroot_woodland",
+    "forbidden_hex:nether/cinder_hills",
+    "forbidden_hex:nether/soullight_hollows",
+    "forbidden_hex:nether/obsidian_tables",
+    "forbidden_hex:nether/ash_caverns",
+    "forbidden_hex:nether/sulfur_rifts",
+    "forbidden_hex:nether/rootbound_caves",
+    "#forbidden_hex:nether_g11_v1/all",
+    "#forbidden_hex:nether_g11c_v1/all",
+    "#forbidden_hex:nether_g11d_v1/all",
+    "#forbidden_hex:nether_g11e_v1/all",
+    "#forbidden_hex:nether_g11f_v1/all"
+  ]
+}

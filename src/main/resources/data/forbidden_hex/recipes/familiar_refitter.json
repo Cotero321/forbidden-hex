@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "CPC",
+    "ILI",
+    "W W"
+  ],
+  "key": {
+    "C": { "item": "minecraft:copper_ingot" },
+    "P": { "item": "minecraft:piston" },
+    "I": { "item": "minecraft:iron_ingot" },
+    "L": { "item": "minecraft:leather" },
+    "W": { "tag": "minecraft:planks" }
+  },
+  "result": { "item": "forbidden_hex:familiar_refitter" }
+}

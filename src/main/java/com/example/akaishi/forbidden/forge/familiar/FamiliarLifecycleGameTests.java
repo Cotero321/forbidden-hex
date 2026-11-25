@@ -5,7 +5,9 @@ import com.example.akaishi.forbidden.familiar.FamiliarBehaviorService;
 import com.example.akaishi.forbidden.familiar.FamiliarContent;
 import com.example.akaishi.forbidden.familiar.FamiliarDeathStore;
 import com.example.akaishi.forbidden.familiar.FamiliarRuntimeService;
+import com.example.akaishi.forbidden.familiar.FamiliarRevival;
 import com.example.akaishi.forbidden.familiar.core.FamiliarData;
+import com.example.akaishi.forbidden.familiar.core.FamiliarContractState;
 import com.example.akaishi.forbidden.familiar.core.FamiliarMode;
 import com.example.akaishi.forbidden.familiar.core.FamiliarTemplateId;
 import com.example.akaishi.forbidden.familiar.entity.FamiliarEntity;
@@ -38,7 +40,10 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.common.util.FakePlayerFactory;
+import net.minecraftforge.event.entity.EntityJoinLevelEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
@@ -91,6 +96,55 @@ public final class FamiliarLifecycleGameTests {
         ItemStack contract = new ItemStack(FamiliarContent.FAMILIAR_CONTRACT.get());
         FamiliarContractItem.writeData(contract, active);
         return contract;
+    }
+
+    @GameTest(template = "source_altar_empty")
+    public static void contractProcessingStateTracksLifecycleWithoutStoredDuplicate(GameTestHelper helper) {
+        FamiliarData data = new FamiliarData();
+        helper.assertTrue(data.contractState() == FamiliarContractState.UNCONFIGURED
+                && !data.contractState().canBeProcessed(), "Unconfigured contract was processable");
+        data.setTemplate(FamiliarTemplateId.CAT);
+        helper.assertTrue(data.contractState() == FamiliarContractState.STORED
+                && data.contractState().canBeProcessed(), "Inactive familiar contract was not ready for processing");
+        data.setActive(true);
+        data.setActiveEntity(UUID.randomUUID());
+        helper.assertTrue(data.contractState() == FamiliarContractState.SUMMONED
+                && !data.contractState().canBeProcessed(), "Summoned familiar contract remained processable");
+        data.setDeathPending(true);
+        helper.assertTrue(data.contractState() == FamiliarContractState.DEATH_PENDING
+                && !data.contractState().canBeProcessed(), "Pending-revival contract was processable");
+        FamiliarData restored = FamiliarData.load(data.save());
+        helper.assertTrue(restored.contractState() == FamiliarContractState.DEATH_PENDING,
+                "Derived contract state changed across serialization");
+        helper.succeed();
+    }
+
+    @GameTest(template = "source_altar_empty")
+    public static void familiarLevelAndLegacyMaterialsAreClampedAndPersisted(GameTestHelper helper) {
+        FamiliarData data = new FamiliarData();
+        data.setTemplate(FamiliarTemplateId.WOLF);
+        data.setLevel(999);
+        data.setMaterials(List.of("void_obsidian", "gilded_gold"));
+
+        helper.assertTrue(data.level() == FamiliarData.MAX_LEVEL, "Familiar level exceeded the configured cap");
+        helper.assertTrue(data.materials().equals(List.of("void_obsidian", "gilded_gold")),
+                "Legacy material ids were not preserved");
+        helper.assertTrue(com.example.akaishi.forbidden.familiar.core.FamiliarMaterialData
+                        .forId("gilded_gold").sourceCapacityMultiplier() == 0.20D
+                        && com.example.akaishi.forbidden.familiar.core.FamiliarMaterialData
+                        .forId("void_obsidian").armorMultiplier() == 0.0D,
+                "Legacy aliases were not normalized for stats or auxiliary stats were not disabled");
+        helper.assertTrue(data.hasLegacyAuxiliaryMaterials(), "Legacy auxiliary material marker was not detected");
+        helper.assertTrue(data.contractState() == FamiliarContractState.STORED_LEGACY_MATERIALS
+                        && !data.contractState().canBeProcessed(),
+                "Legacy-material contract remained processable");
+
+        FamiliarData restored = FamiliarData.load(data.save());
+        helper.assertTrue(restored.level() == FamiliarData.MAX_LEVEL
+                        && restored.materials().equals(data.materials())
+                        && restored.contractState() == FamiliarContractState.STORED_LEGACY_MATERIALS,
+                "Level or legacy material state changed across contract serialization");
+        helper.succeed();
     }
 
     @GameTest(template = "source_altar_empty")
@@ -191,12 +245,26 @@ public final class FamiliarLifecycleGameTests {
             CompoundTag once = returned.getTag().copy();
             returned.getItem().inventoryTick(returned, helper.getLevel(), owner, 0, true);
             helper.assertTrue(returned.getTag().equals(once), "Repeated reconciliation changed an already recovered contract");
-            owner.getInventory().setItem(1, new ItemStack(LifeFurnaceContent.BIOMASS.get(), 6));
+            owner.getInventory().setItem(1, new ItemStack(LifeFurnaceContent.BIOMASS.get(), 9));
+            var wait = returned.getItem().use(helper.getLevel(), owner, InteractionHand.MAIN_HAND);
+            helper.assertTrue(!wait.getResult().consumesAction() && owner.getInventory().getItem(1).getCount() == 9,
+                    "Ordinary use spent materials during optional recovery");
+            owner.setShiftKeyDown(true);
+            var reject = new RejectRevival(owner);
+            MinecraftForge.EVENT_BUS.register(reject);
+            try {
+                var denied = returned.getItem().use(helper.getLevel(), owner, InteractionHand.MAIN_HAND);
+                helper.assertTrue(!denied.getResult().consumesAction() && returned.getTag().equals(once)
+                        && owner.getInventory().getItem(1).getCount() == 9,
+                        "Rejected revival spent biomass or overwrote the pending contract");
+            } finally {
+                MinecraftForge.EVENT_BUS.unregister(reject);
+            }
             var result = returned.getItem().use(helper.getLevel(), owner, InteractionHand.MAIN_HAND);
             FamiliarData revived = FamiliarContractItem.readData(returned);
             helper.assertTrue(result.getResult().consumesAction() && revived.active() && !revived.deathPending()
                     && revived.activeEntity() != null && !revived.activeEntity().equals(dead.getUUID())
-                    && owner.getInventory().getItem(1).isEmpty(), "Revival did not charge exactly the original biomass cost");
+                    && owner.getInventory().getItem(1).isEmpty(), "Revival did not charge the level and material based cost");
             helper.assertTrue(!FamiliarRuntimeService.reconcileContract(returned, helper.getLevel()),
                     "Latest death replayed onto a new summon");
             returned.getItem().use(helper.getLevel(), owner, InteractionHand.MAIN_HAND);
@@ -205,7 +273,57 @@ public final class FamiliarLifecycleGameTests {
             if (helper.getLevel().getEntity(revived.activeEntity()) instanceof FamiliarEntity entity) entity.discard();
             helper.succeed();
         } finally {
+            owner.setShiftKeyDown(false);
             dead.discard();
+            removePlayer(helper, owner);
+        }
+    }
+
+    @GameTest(template = "source_altar_empty")
+    public static void naturalAndMaterialOnlyRevivalFollowContractRules(GameTestHelper helper) {
+        ServerPlayer owner = player(helper, UUID.randomUUID());
+        try {
+            ItemStack stack = new ItemStack(FamiliarContent.FAMILIAR_CONTRACT.get());
+            owner.setItemInHand(InteractionHand.MAIN_HAND, stack);
+            long now = helper.getLevel().getServer().overworld().getGameTime();
+            FamiliarData low = data(owner.getUUID(), FamiliarTemplateId.WOLF);
+            low.setMaterials(List.of("starfallen_iron", "hardened_leather"));
+            low.setDeathPending(true);
+            low.setDeathGameTime(now);
+            FamiliarContractItem.writeData(stack, low);
+            owner.getInventory().setItem(1, new ItemStack(LifeFurnaceContent.BIOMASS.get(), 64));
+            owner.setShiftKeyDown(true);
+            var denied = stack.getItem().use(helper.getLevel(), owner, InteractionHand.MAIN_HAND);
+            helper.assertTrue(!denied.getResult().consumesAction() && owner.getInventory().getItem(1).getCount() == 64,
+                    "Low-tier recovery could be bought before the timer finished");
+
+            // Use an explicitly expired snapshot even when the GameTest world has not run for 70 seconds.
+            long ready = now + 70 * 20L;
+            var natural = FamiliarRevival.quote(FamiliarContractItem.readData(stack));
+            helper.assertTrue(natural.tier() == FamiliarRevival.Tier.NATURAL && natural.remainingTicks(low, ready - 1) == 1
+                    && natural.remainingTicks(low, ready) == 0, "Natural recovery boundary was not retained");
+
+            FamiliarData high = low.copy();
+            high.setMaterials(List.of("sage_alloy", "starfallen_iron", "hardened_leather"));
+            FamiliarContractItem.writeData(stack, high);
+            helper.assertTrue(FamiliarRevival.quote(high).tier() == FamiliarRevival.Tier.MATERIAL_ONLY,
+                    "Apex material was averaged out by basic slots");
+            denied = stack.getItem().use(helper.getLevel(), owner, InteractionHand.MAIN_HAND);
+            helper.assertTrue(!denied.getResult().consumesAction() && owner.getInventory().getItem(1).getCount() == 64,
+                    "Missing compressed biomass spent ordinary biomass");
+            owner.getInventory().setItem(2, new ItemStack(LifeFurnaceContent.COMPRESSED_BIOMASS.get()));
+            owner.setShiftKeyDown(false);
+            var revived = stack.getItem().use(helper.getLevel(), owner, InteractionHand.MAIN_HAND);
+            FamiliarData result = FamiliarContractItem.readData(stack);
+            helper.assertTrue(revived.getResult().consumesAction() && result.active() && !result.deathPending()
+                            && result.deathGameTime() == -1 && owner.getInventory().getItem(1).getCount() == 53
+                            && owner.getInventory().getItem(2).isEmpty(),
+                    "Material-only revival did not deduct the quote or clear the timer");
+            helper.succeed();
+        } finally {
+            UUID active = FamiliarContractItem.readData(owner.getMainHandItem()).activeEntity();
+            if (active != null && helper.getLevel().getEntity(active) instanceof FamiliarEntity entity) entity.discard();
+            owner.setShiftKeyDown(false);
             removePlayer(helper, owner);
         }
     }
@@ -325,13 +443,127 @@ public final class FamiliarLifecycleGameTests {
         }
     }
 
+    public record RejectRevival(ServerPlayer owner) {
+        @SubscribeEvent
+        public void onJoin(EntityJoinLevelEvent event) {
+            if (event.getEntity() instanceof FamiliarEntity entity && entity.isOwnedBy(owner)) event.setCanceled(true);
+        }
+    }
+
+    @GameTest(template = "source_altar_empty")
+    public static void guardChasesAndReturnsToOwner(GameTestHelper helper) {
+        ServerPlayer owner = player(helper, UUID.randomUUID());
+        FamiliarEntity familiar = familiar(helper, data(owner.getUUID(), FamiliarTemplateId.WOLF));
+        CountingTarget target = new CountingTarget(helper.getLevel(), familiar);
+        try {
+            for (int dx = -5; dx <= 6; dx++) {
+                for (int dz = -2; dz <= 2; dz++) helper.setBlock(BENCH.offset(dx, -1, dz), Blocks.STONE);
+            }
+            familiar.setPos(Vec3.atBottomCenterOf(helper.absolutePos(BENCH)));
+            familiar.setOnGround(true);
+            owner.setPos(Vec3.atBottomCenterOf(helper.absolutePos(BENCH.west(4))));
+            target.setPos(Vec3.atBottomCenterOf(helper.absolutePos(BENCH.east(5))));
+            target.setNoAi(true);
+            helper.assertTrue(helper.getLevel().addFreshEntity(target), "Could not add the guard test target");
+            familiar.setMode(FamiliarMode.GUARD);
+            owner.setLastHurtByMob(target);
+            familiar.tickCount = 1;
+            FamiliarBehaviorService.tick(familiar);
+            helper.assertTrue(familiar.getTarget() == target && !familiar.getNavigation().isDone()
+                    && familiar.getNavigation().getTargetPos().equals(target.blockPosition()),
+                    "Guard did not pursue the attacker");
+            target.discard();
+            familiar.tickCount = 2;
+            FamiliarBehaviorService.tick(familiar);
+            helper.assertTrue(familiar.getTarget() == null && !familiar.getNavigation().isDone()
+                    && familiar.getNavigation().getTargetPos().equals(owner.blockPosition()),
+                    "Guard did not switch to following after losing the attacker");
+            familiar.setMode(FamiliarMode.STAY);
+            FamiliarBehaviorService.tick(familiar);
+            helper.assertTrue(familiar.getNavigation().isDone(), "Stay retained the follow path");
+            helper.succeed();
+        } finally {
+            target.discard();
+            familiar.discard();
+            removePlayer(helper, owner);
+        }
+    }
+
+    @GameTest(template = "source_altar_empty")
+    public static void chimeraAttackSpeedAndMeleeVisibility(GameTestHelper helper) {
+        ServerPlayer owner = player(helper, UUID.randomUUID());
+        FamiliarData data = data(owner.getUUID(), FamiliarTemplateId.CAT);
+        data.setChimeraStatModifiers(new double[]{0, 0, 0, 0, .15});
+        FamiliarEntity familiar = familiar(helper, data);
+        CountingTarget target = new CountingTarget(helper.getLevel(), familiar);
+        try {
+            familiar.setMode(FamiliarMode.AGGRESSIVE);
+            target.setNoAi(true);
+            target.setPos(Vec3.atCenterOf(helper.absolutePos(BENCH.east(2))));
+            helper.assertTrue(helper.getLevel().addFreshEntity(target), "Could not add the visibility test target");
+            helper.setBlock(BENCH.east(), Blocks.STONE);
+            helper.setBlock(BENCH.east().above(), Blocks.STONE);
+            for (int tick = 1; tick <= 20; tick++) {
+                familiar.tickCount = tick;
+                FamiliarBehaviorService.tick(familiar);
+            }
+            helper.assertTrue(target.attacks.isEmpty(), "Familiar attacked through a wall");
+            helper.setBlock(BENCH.east(), Blocks.AIR);
+            helper.setBlock(BENCH.east().above(), Blocks.AIR);
+            for (int tick = 21; tick <= 41; tick++) {
+                familiar.tickCount = tick;
+                FamiliarBehaviorService.tick(familiar);
+            }
+            helper.assertTrue(target.attacks.equals(List.of(27, 34, 41)),
+                    "Chimera cadence was " + target.attacks + " instead of three attacks every seven ticks");
+            helper.succeed();
+        } finally {
+            target.discard();
+            familiar.discard();
+            removePlayer(helper, owner);
+        }
+    }
+
+    @GameTest(template = "source_altar_empty")
+    public static void distantFamiliarRejoinsOnSafeGround(GameTestHelper helper) {
+        ServerPlayer owner = player(helper, UUID.randomUUID());
+        FamiliarEntity familiar = familiar(helper, data(owner.getUUID(), FamiliarTemplateId.WOLF));
+        try {
+            // Float the fixture clear of the flat world's floor and neighboring test structures.
+            BlockPos center = BENCH.above(6);
+            owner.setPos(Vec3.atBottomCenterOf(helper.absolutePos(center)));
+            BlockPos landing = center.east(2);
+            helper.setBlock(landing.below(), Blocks.STONE);
+            helper.setBlock(center.west(2).below(), Blocks.MAGMA_BLOCK);
+            helper.setBlock(center.north(2).below(), Blocks.STONE);
+            helper.setBlock(center.north(2), Blocks.WATER);
+            familiar.setPos(Vec3.atBottomCenterOf(helper.absolutePos(center.east(26))));
+            familiar.setMode(FamiliarMode.FOLLOW);
+            familiar.tickCount = 1;
+            FamiliarBehaviorService.tick(familiar);
+            helper.assertTrue(familiar.blockPosition().equals(helper.absolutePos(landing)),
+                    "Familiar landed at " + familiar.blockPosition() + " instead of " + helper.absolutePos(landing)
+                            + "; owner at " + owner.blockPosition());
+            helper.setBlock(landing.below(), Blocks.AIR);
+            Vec3 distant = Vec3.atBottomCenterOf(helper.absolutePos(center.east(26)));
+            familiar.setPos(distant);
+            familiar.tickCount = 6;
+            FamiliarBehaviorService.tick(familiar);
+            helper.assertTrue(familiar.position().equals(distant), "Familiar teleported without a safe landing");
+            helper.succeed();
+        } finally {
+            familiar.discard();
+            removePlayer(helper, owner);
+        }
+    }
+
     /** Record attack attempts without vanilla hurt-immunity hiding an eight-tick attack. */
-    private static final class CountingTarget extends Cow {
+    private static final class CountingTarget extends net.minecraft.world.entity.monster.Zombie {
         private final FamiliarEntity familiar;
         private final List<Integer> attacks = new ArrayList<>();
 
         private CountingTarget(ServerLevel level, FamiliarEntity familiar) {
-            super(EntityType.COW, level);
+            super(EntityType.ZOMBIE, level);
             this.familiar = familiar;
         }
 

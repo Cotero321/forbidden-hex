@@ -348,6 +348,38 @@ public class AgaitolosEntity extends Monster implements GeoEntity, RangedAttackM
     private static final EntityDataAccessor<CompoundTag> DATA_VISUAL_ACTION =
             SynchedEntityData.defineId(AgaitolosEntity.class, EntityDataSerializers.COMPOUND_TAG);
     private final AgaitolosActionState actionState = new AgaitolosActionState(this);
+    private static final EntityDataAccessor<Boolean> TRIAL_MODE = SynchedEntityData.defineId(AgaitolosEntity.class, EntityDataSerializers.BOOLEAN);
+    private final AgaitolosRoyalDuel royalDuel = new AgaitolosRoyalDuel();
+    private static final EntityDataAccessor<Long> NOTICE_START = SynchedEntityData.defineId(AgaitolosEntity.class, EntityDataSerializers.LONG);
+    private boolean noticedBrokenSeal;
+    final java.util.List<AgaitolosRoyalSign> royalSigns = new java.util.ArrayList<>(3);
+
+    public boolean isTrialMode() { return entityData.get(TRIAL_MODE); }
+    public void setTrialMode(boolean trial) { if (!level().isClientSide) entityData.set(TRIAL_MODE, trial); }
+    public AgaitolosRoyalDuel royalDuel() { return royalDuel; }
+    public void noticeBrokenSeal() {
+        if (!level().isClientSide && !noticedBrokenSeal) {
+            noticedBrokenSeal = true;
+            entityData.set(NOTICE_START,level().getGameTime());
+        }
+    }
+    public long noticeStart() { return entityData.get(NOTICE_START); }
+
+    public void setRoyalTelegraph(Vec3 origin, Vec3 forward) {
+        if (level().isClientSide) return;
+        var cue=entityData.get(DATA_VISUAL_ACTION).copy();
+        cue.putDouble("X",origin.x); cue.putDouble("Y",origin.y); cue.putDouble("Z",origin.z);
+        cue.putFloat("DX",(float)forward.x); cue.putFloat("DZ",(float)forward.z);
+        entityData.set(DATA_VISUAL_ACTION,cue);
+    }
+    public Vec3 royalTelegraphOrigin() {
+        var cue=entityData.get(DATA_VISUAL_ACTION);
+        return cue.contains("X") ? new Vec3(cue.getDouble("X"),cue.getDouble("Y"),cue.getDouble("Z")) : position();
+    }
+    public Vec3 royalTelegraphFacing() {
+        var cue=entityData.get(DATA_VISUAL_ACTION);
+        return new Vec3(cue.getFloat("DX"),0,cue.getFloat("DZ")).normalize();
+    }
     long appliedHurtSequence;
 
     void cancelVisualAction(String clip) {
@@ -358,7 +390,7 @@ public class AgaitolosEntity extends Monster implements GeoEntity, RangedAttackM
 
     public boolean isPerformingAction() {
         String clip = getVisualAction();
-        return actionState.busy() || !clip.equals("boss_idle") && !clip.equals("boss_move");
+        return royalDuel.busy() || !AgaitolosAnimations.isLocomotion(clip);
     }
 
     AgaitolosActionState actions() {
@@ -388,10 +420,13 @@ public class AgaitolosEntity extends Monster implements GeoEntity, RangedAttackM
     }
 
     public String getVisualAction() {
-        if (isDeadOrDying() || isRespawning() || isIntroPlaying()) return "boss_idle";
+        boolean ground = getPerchState() == PERCH_STATE_PERCHED;
+        boolean moving = getDeltaMovement().horizontalDistanceSqr() > 0.0009;
         CompoundTag action = entityData.get(DATA_VISUAL_ACTION);
-        if (getVisualActionAge(0f) < action.getInt("Duration")) return action.getString("Clip");
-        return getDeltaMovement().horizontalDistanceSqr() > 0.0009 ? "boss_move" : "boss_idle";
+        String clip = action.getString("Clip");
+        if (!isDeadOrDying() && clip.startsWith("q_") && getVisualActionAge(0f) < action.getInt("Duration")) return clip;
+        if (isDeadOrDying() || isRespawning() || isIntroPlaying()) moving = false;
+        return ground ? (moving ? "q_ground_move" : "q_ground_idle") : (moving ? "q_hover_move" : "q_hover_idle");
     }
 
     public double getVisualActionAge(float partialTick) {
@@ -445,6 +480,8 @@ public class AgaitolosEntity extends Monster implements GeoEntity, RangedAttackM
         // 轰炸默认 false：读档重建的实体不从存档恢复"正在轰炸"（进行中状态一律不落盘，见 AgaitolosPhaseThreeState）
         this.entityData.define(DATA_BOMBARDING, Boolean.FALSE);
         this.entityData.define(DATA_VISUAL_ACTION, new CompoundTag());
+        this.entityData.define(TRIAL_MODE, false);
+        this.entityData.define(NOTICE_START,-1L);
     }
 
     /** 当前阶段（服务端读权威值，客户端读同步值） */
@@ -620,23 +657,19 @@ public class AgaitolosEntity extends Monster implements GeoEntity, RangedAttackM
     @Override
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
+        tag.putBoolean("RoyalSeenBrokenSeal",noticedBrokenSeal);
         AgaitolosNbtCodec.save(this, tag);
     }
 
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
+        noticedBrokenSeal=tag.getBoolean("RoyalSeenBrokenSeal"); entityData.set(NOTICE_START,-1L);
+        royalDuel.reset(this);
         actionState.cancel();
         phaseThree.abortAll(this);
         startVisualAction("boss_idle", 1);
         AgaitolosNbtCodec.load(this, tag);
-        if (isCharging()) {
-            startVisualActionAt("boss_curse_reverse", 240, Math.max(0, 240 - chargeTicks), false);
-        } else if (isGuarding()) {
-            startVisualActionAt("boss_block", 24, Math.max(0, 24 - guardTicks), false);
-        } else if (isDiving()) {
-            startVisualActionAt("boss_dive_sweep", 30, 8, true);
-        }
     }
 
     // ---------------------------------------------------------------- 随在场玩家数增强（§0 第 71 行 / §1 定案表第 11 条）
@@ -874,6 +907,7 @@ public class AgaitolosEntity extends Monster implements GeoEntity, RangedAttackM
 
     @Override
     public void die(DamageSource source) {
+        if (!level().isClientSide) royalDuel.reset(this);
         AgaitolosLifecycle.die(this, source);
     }
 
@@ -889,6 +923,7 @@ public class AgaitolosEntity extends Monster implements GeoEntity, RangedAttackM
 
     @Override
     public void remove(RemovalReason reason) {
+        if (!level().isClientSide && royalDuel != null) royalDuel.reset(this);
         AgaitolosLifecycle.remove(this, reason);
     }
 

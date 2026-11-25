@@ -5,6 +5,9 @@ import com.example.akaishi.forbidden.item.MagicCoreItem;
 import net.minecraft.resources.ResourceLocation;
 import com.example.akaishi.forbidden.magic.MagicState;
 import com.example.akaishi.forbidden.magic.table.MagicSource;
+import com.example.akaishi.forbidden.magic.rework.ExactValue;
+import com.example.akaishi.forbidden.magic.rework.ExactResourceNbt;
+import com.example.akaishi.forbidden.magic.rework.LegacyResourceProjection;
 import com.example.akaishi.forbidden.visual.ItemTooltipMode;
 
 import dev.architectury.platform.Platform;
@@ -39,9 +42,10 @@ public class WandItem extends Item {
     public static final String TAG_CORE = "Core";
     /** 咒核（完整物品栈 tag；装卸由铭文台镶嵌页承担，定案 3） */
     public static final String TAG_SPELL = "Spell";
-    /** 四源额外池现值（float；容量 = 主池上限 ×10% × Π(1+修正) ＋ 绝对项，现算现夹） */
+    /** 四源额外池现值（兼容float存档；容量按1000基数与三部件现算现夹） */
     public static final String TAG_EXTRA_PREFIX = "Extra";
-    /** 下次额外池恢复时刻（不落盘语义：缺键 = 立即排程） */
+    public static final String TAG_EXTRA_EXACT = "ExtraExactV3";
+    /** 历史恢复时刻字段；v3.2改用玩家每源的在线剩余tick，不再消费此字段。 */
     public static final String TAG_EXTRA_REGEN_AT = "ExtraRegenAt";
     /** 本次冷却<b>总时长</b>（秒）—— HUD 拿它乘原版冷却剩余比例，得到"实际剩余秒数" */
     public static final String TAG_COOLDOWN_SECONDS = "CooldownSeconds";
@@ -59,12 +63,28 @@ public class WandItem extends Item {
             net.minecraft.world.level.Level level, net.minecraft.world.entity.player.Player player,
             net.minecraft.world.InteractionHand hand) {
         ItemStack wand = player.getItemInHand(hand);
+        if (!level.isClientSide() && com.example.akaishi.forbidden.magic.ancient.AncientStatuses.castBlocked(player))
+            return net.minecraft.world.InteractionResultHolder.fail(wand);
+        ItemStack carriedSpell = spell(wand);
+        if (carriedSpell.getItem() instanceof com.example.akaishi.forbidden.magic.ancient.AncientSpellCoreItem) {
+            if (level.isClientSide()) {
+                var fixed = com.example.akaishi.forbidden.magic.ancient.AncientSpellCoreItem.spell(carriedSpell);
+                if (fixed != null && fixed.channel()) player.startUsingItem(hand);
+                return net.minecraft.world.InteractionResultHolder.consume(wand);
+            }
+            return player instanceof net.minecraft.server.level.ServerPlayer server
+                    && com.example.akaishi.forbidden.magic.ancient.AncientCastRuntime.cast(server, hand, wand, carriedSpell)
+                    ? net.minecraft.world.InteractionResultHolder.consume(wand)
+                    : net.minecraft.world.InteractionResultHolder.fail(wand);
+        }
         if (level.isClientSide()) {
             // 客户端先进入举杖状态，服务端会用施法状态包确认或清空表现；失败时不会结算玩法。
             player.startUsingItem(hand);
             return net.minecraft.world.InteractionResultHolder.consume(wand);
         }
         if (player instanceof net.minecraft.server.level.ServerPlayer server) {
+            if (com.example.akaishi.forbidden.magic.ancient.AncientCastRuntime.busy(server))
+                return net.minecraft.world.InteractionResultHolder.fail(wand);
             if (WandCasting.castFromHand(server, wand)) {
                 player.startUsingItem(hand);
                 return net.minecraft.world.InteractionResultHolder.consume(wand);
@@ -80,6 +100,10 @@ public class WandItem extends Item {
     @Override
     public void releaseUsing(ItemStack stack, Level level, net.minecraft.world.entity.LivingEntity user, int remaining) {
         if (!level.isClientSide && user instanceof Player player) {
+            if (player instanceof net.minecraft.server.level.ServerPlayer server)
+                com.example.akaishi.forbidden.magic.ancient.AncientCastRuntime.releaseChannel(server);
+            com.example.akaishi.forbidden.magic.rework.ReworkServerSessions.cancel(player,
+                    com.example.akaishi.forbidden.magic.rework.ReworkCastSessions.Stop.RELEASED);
             com.example.akaishi.forbidden.magic.cast.MagicCastManager.stop(player);
         }
     }
@@ -157,6 +181,8 @@ public class WandItem extends Item {
     /** 杖内咒核的源；未装核 / 不是咒核返回 {@code null}（表现层据此整体不显示） */
     public static MagicSource socketedSource(ItemStack wand) {
         ItemStack spell = spell(wand);
+        var ancient = com.example.akaishi.forbidden.magic.ancient.AncientSpellCoreItem.spell(spell);
+        if (ancient != null) return ancient.source();
         return spell.getItem() instanceof MagicCoreItem core ? core.source() : null;
     }
 
@@ -166,6 +192,8 @@ public class WandItem extends Item {
      * <p>与施法链取主墨的口径一致（首个非空）—— 表现层要靠它选粒子的"形"。
      */
     public static String mainInkId(ItemStack spell) {
+        var ancient = com.example.akaishi.forbidden.magic.ancient.AncientSpellCoreItem.spell(spell);
+        if (ancient != null) return ancient.ink();
         return MagicCoreItem.mainInkId(spell);
     }
 
@@ -181,17 +209,49 @@ public class WandItem extends Item {
 
     // ==================== 额外池（四源分开，定案 §0-10）====================
 
-    /** 额外池现值（float：消耗与恢复都有小数；容量 = 主池上限 ×10% × Π(1+修正) ＋ 绝对项，现算现夹） */
+    /** 旧余额存档接口；v3.2容量独立1000基数，消费者按实际源/部件夹取。 */
     public static float extra(ItemStack stack, MagicSource source) {
+        return LegacyResourceProjection.projectForDisplay(extraExact(stack, source));
+    }
+
+    public static ExactValue extraExact(ItemStack stack, MagicSource source) {
         CompoundTag tag = stack.getTag();
-        return tag == null ? 0f : tag.getFloat(TAG_EXTRA_PREFIX + source.id());
+        float value = tag == null ? 0f : tag.getFloat(TAG_EXTRA_PREFIX + source.id());
+        float safe = Float.isFinite(value) ? Math.max(0f, Math.min(WandModifiers.EXTRA_POOL_CAPACITY_LIMIT, value)) : 0f;
+        return ExactResourceNbt.read(tag == null ? null : tag.getCompound(TAG_EXTRA_EXACT), source.id(),
+                LegacyResourceProjection.importFiniteFloat(safe), ExactValue.ZERO, ExactValue.of(6000));
     }
 
     public static void setExtra(ItemStack stack, MagicSource source, float amount) {
-        stack.getOrCreateTag().putFloat(TAG_EXTRA_PREFIX + source.id(), Math.max(0f, amount));
+        float safe = Float.isFinite(amount)
+                ? Math.max(0f, Math.min(WandModifiers.EXTRA_POOL_CAPACITY_LIMIT, amount)) : 0f;
+        setExtraExact(stack, source, LegacyResourceProjection.importFiniteFloat(safe));
     }
 
-    /** 下次额外池恢复时刻（{@code getGameTime()}；0 = 未排程，结算层会立即补上） */
+    public static void addExtraExact(ItemStack stack, MagicSource source, ExactValue delta) {
+        setExtraExact(stack, source, extraExact(stack, source).add(delta));
+    }
+
+    public static void clampExtraExact(ItemStack stack, MagicSource source, ExactValue capacity) {
+        setExtraExact(stack, source, extraExact(stack, source).min(capacity));
+    }
+
+    public static void setExtraExact(ItemStack stack, MagicSource source, ExactValue amount) {
+        ExactValue bounded = amount.clamp(ExactValue.ZERO, ExactValue.of(6000));
+        if (!ExactResourceNbt.canPersist(bounded)) throw new IllegalArgumentException("Extra pool exceeds exact persistence bit limit");
+        float safe = LegacyResourceProjection.projectForDisplay(bounded);
+        String key = TAG_EXTRA_PREFIX + source.id();
+        CompoundTag tag = stack.getTag();
+        float stored = tag == null ? 0f : tag.getFloat(key);
+        if (Float.compare(stored, safe) != 0) stack.getOrCreateTag().putFloat(key, safe);
+        CompoundTag exact = tag == null ? new CompoundTag() : tag.getCompound(TAG_EXTRA_EXACT);
+        if (bounded.equals(LegacyResourceProjection.importFiniteFloat(safe))) exact.remove(source.id());
+        else ExactResourceNbt.write(exact, source.id(), bounded);
+        if (exact.isEmpty()) stack.removeTagKey(TAG_EXTRA_EXACT);
+        else stack.getOrCreateTag().put(TAG_EXTRA_EXACT, exact);
+    }
+
+    /** 历史NBT访问器保留；新结算不再从物品读取恢复时钟。 */
     public static long extraRegenAt(ItemStack stack) {
         CompoundTag tag = stack.getTag();
         return tag == null ? 0L : tag.getLong(TAG_EXTRA_REGEN_AT);
@@ -325,7 +385,7 @@ public class WandItem extends Item {
     }
 
     /**
-     * 客户端取玩家等级推主池容量（额外池容量 = 主池 ×10% 的基数）。
+     * 旧接口兼容参数：客户端主池快照；v3.2额外池计算不再使用此值。
      * 只读取同步镜像；取不到快照退 Lv1 基准。
      */
     private static float clientMainPoolCapacity() {

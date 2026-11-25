@@ -1,0 +1,159 @@
+package com.example.akaishi.forbidden.magic.rework;
+
+import com.mojang.logging.LogUtils;
+import dev.architectury.networking.NetworkManager;
+import io.netty.buffer.Unpooled;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.phys.Vec3;
+
+import java.util.UUID;
+import java.util.HashSet;
+import java.util.Set;
+import java.util.function.Consumer;
+
+public record ReworkCastFx(UUID session, int revision, Phase phase, long worldTick, int casterId,
+                           InteractionHand hand, Vec3 a, Vec3 b, int targetId, int effectIndex,
+                           float amountRatio, int planDigest, short reason) {
+    public enum Phase { BEGIN, CHARGE, COMMIT, PULSE, HIT, APPLIED, RESISTED, FAIL, STOP }
+    public boolean retainsAfterStop(Phase cue) {
+        if (phase != Phase.STOP) throw new IllegalStateException("Expected a terminal receipt");
+        return switch (cue) {
+            case FAIL -> true;
+            case APPLIED, HIT, RESISTED, COMMIT, PULSE -> reason == ReworkCastSessions.Stop.COMPLETE.ordinal();
+            default -> false;
+        };
+    }
+    public record Seed(UUID session, int digest, CompoundTag core) {}
+    private static final ResourceLocation EVENT = new ResourceLocation("forbidden_hex", "rework_cast_fx");
+    private static final ResourceLocation CORE = new ResourceLocation("forbidden_hex", "rework_cast_fx_core");
+    private static final Phase[] PHASES = Phase.values();
+    private static Consumer<ReworkCastFx> events;
+    private static Consumer<Seed> seeds;
+
+    public static void listen(Consumer<ReworkCastFx> onEvent, Consumer<Seed> onSeed) {
+        events = onEvent;
+        seeds = onSeed;
+    }
+
+    public static void registerClientReceiver() {
+        NetworkManager.registerReceiver(NetworkManager.Side.S2C, EVENT, (buffer, context) -> {
+            var event = decode(buffer);
+            if (event != null) context.queue(() -> { if (events != null) events.accept(event); });
+        });
+        NetworkManager.registerReceiver(NetworkManager.Side.S2C, CORE, (buffer, context) -> {
+            if (buffer.readableBytes() < 22 || buffer.readableBytes() > 16384) return;
+            UUID session = buffer.readUUID();
+            int digest = buffer.readInt();
+            var core = buffer.readNbt();
+            if (core != null && !buffer.isReadable() && ReworkFxCore.digest(core) == digest)
+                context.queue(() -> { if (seeds != null) seeds.accept(new Seed(session, digest, core)); });
+        });
+    }
+
+    static ReworkCastFx decode(FriendlyByteBuf buffer) {
+        if (buffer.readableBytes() != 97) return null;
+        UUID session = buffer.readUUID();
+        int revision = buffer.readInt();
+        int phase = buffer.readUnsignedByte();
+        long tick = buffer.readLong();
+        int caster = buffer.readInt();
+        int hand = buffer.readUnsignedByte();
+        Vec3 start = new Vec3(buffer.readDouble(), buffer.readDouble(), buffer.readDouble());
+        Vec3 end = new Vec3(buffer.readDouble(), buffer.readDouble(), buffer.readDouble());
+        int target = buffer.readInt();
+        int index = buffer.readUnsignedByte();
+        float amount = buffer.readFloat();
+        int digest = buffer.readInt();
+        short reason = buffer.readShort();
+        if (revision < 1 || phase >= PHASES.length || hand > 1 || index > 1 || !(amount >= 0 && amount <= 1)
+                || !(start.distanceToSqr(end) <= 128d * 128d)) return null;
+        return new ReworkCastFx(session, revision, PHASES[phase], tick, caster,
+                hand == 0 ? InteractionHand.MAIN_HAND : InteractionHand.OFF_HAND, start, end, target, index, amount, digest, reason);
+    }
+
+    void encode(FriendlyByteBuf buffer) {
+        buffer.writeUUID(session);
+        buffer.writeInt(revision).writeByte(phase.ordinal()).writeLong(worldTick).writeInt(casterId)
+                .writeByte(hand == InteractionHand.MAIN_HAND ? 0 : 1);
+        buffer.writeDouble(a.x).writeDouble(a.y).writeDouble(a.z).writeDouble(b.x).writeDouble(b.y).writeDouble(b.z);
+        buffer.writeInt(targetId).writeByte(effectIndex).writeFloat(amountRatio).writeInt(planDigest).writeShort(reason);
+    }
+
+    static void resisted(ServerPlayer caster, LivingEntity target) {
+        var level = caster.serverLevel();
+        var contact = target.getBoundingBox().getCenter();
+        var event = new ReworkCastFx(UUID.randomUUID(), 1, Phase.RESISTED, level.getGameTime(), caster.getId(),
+                InteractionHand.MAIN_HAND, contact, contact, target.getId(), 0, 0, 0, (short)0);
+        for (var viewer : level.players()) {
+            if (viewer.distanceToSqr(contact) > 96d * 96d) continue;
+            try {
+                if (!NetworkManager.canPlayerReceive(viewer, EVENT)) continue;
+                var buffer = new FriendlyByteBuf(Unpooled.buffer(97));
+                event.encode(buffer);
+                NetworkManager.sendToPlayer(viewer, EVENT, buffer);
+            } catch (RuntimeException failure) {
+                LogUtils.getLogger().warn("Could not send spell resistance feedback", failure);
+            }
+        }
+    }
+
+    static final class Stream {
+        private final UUID session = UUID.randomUUID();
+        private final ServerPlayer caster;
+        private final ServerLevel level;
+        private final InteractionHand hand;
+        private final CompoundTag core;
+        private final int digest;
+        private int revision;
+        private boolean closed;
+        private final Set<UUID> observers = new HashSet<>();
+
+        Stream(ServerPlayer caster, InteractionHand hand, ReworkPlanCompiler.Request request) {
+            this.caster = caster;
+            this.level = caster.serverLevel();
+            this.hand = hand;
+            this.core = ReworkFxCore.snapshot(request);
+            this.digest = ReworkFxCore.digest(core);
+        }
+
+        void emit(Phase phase, Vec3 end, int target, float ratio, short reason) {
+            if (closed) return;
+            if (phase == Phase.STOP) closed = true;
+            Vec3 origin = caster.level() == level ? caster.getEyePosition() : Vec3.ZERO;
+            if (phase == Phase.STOP || phase == Phase.FAIL && caster.level() != level) end = origin;
+            var event = new ReworkCastFx(session, ++revision, phase, level.getGameTime(), caster.getId(), hand,
+                    origin, end, target, 0, ratio, digest, reason);
+            for (var player : level.players()) {
+                if (player.connection == null || !player.connection.connection.isConnected()) continue;
+                boolean terminal = phase == Phase.STOP;
+                if (terminal && !observers.contains(player.getUUID())) continue;
+                if (!terminal && (caster.level() != level || player.distanceToSqr(origin) > 96d * 96d && player.distanceToSqr(end) > 96d * 96d)) continue;
+                try {
+                    if (!NetworkManager.canPlayerReceive(player, EVENT)) continue;
+                    if (!terminal && !observers.contains(player.getUUID()) && NetworkManager.canPlayerReceive(player, CORE)) {
+                        var seed = new FriendlyByteBuf(Unpooled.buffer());
+                        seed.writeUUID(session);
+                        seed.writeInt(digest);
+                        seed.writeNbt(core);
+                        NetworkManager.sendToPlayer(player, CORE, seed);
+                    }
+                    var buffer = new FriendlyByteBuf(Unpooled.buffer(97));
+                    event.encode(buffer);
+                    NetworkManager.sendToPlayer(player, EVENT, buffer);
+                    if (!terminal) observers.add(player.getUUID());
+                } catch (RuntimeException failure) {
+                    LogUtils.getLogger().warn("Could not send rework visual {} for {}", phase, session, failure);
+                }
+            }
+            if (closed) observers.clear();
+        }
+
+        void origin(Phase phase, short reason) { emit(phase, caster.getEyePosition(), -1, 0, reason); }
+    }
+}

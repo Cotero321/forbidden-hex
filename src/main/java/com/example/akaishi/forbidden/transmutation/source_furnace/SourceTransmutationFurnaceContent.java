@@ -29,8 +29,10 @@ public final class SourceTransmutationFurnaceContent {
                 () -> new BlockItem(BLOCK.get(), new Item.Properties()));
         BLOCK_ENTITY = manager.get(Registries.BLOCK_ENTITY_TYPE).register(id("source_transmutation_furnace"),
                 () -> BlockEntityType.Builder.of(SourceTransmutationFurnaceBlockEntity::new, BLOCK.get()).build(null));
-        MenuType<SourceTransmutationFurnaceMenu> menuType = MenuRegistry.ofExtended((syncId, inventory, buffer) ->
-                new SourceTransmutationFurnaceMenu(syncId, inventory, buffer.readBlockPos()));
+        MenuType<SourceTransmutationFurnaceMenu> menuType = MenuRegistry.ofExtended((syncId, inventory, buffer) -> {
+            buffer.readBlockPos();
+            return new SourceTransmutationFurnaceMenu(syncId, inventory);
+        });
         MENU = (RegistrySupplier<MenuType<SourceTransmutationFurnaceMenu>>) (Object) manager.get(Registries.MENU)
                 .register(id("source_transmutation_furnace"), () -> menuType);
     }

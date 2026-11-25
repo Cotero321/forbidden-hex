@@ -1,0 +1,12 @@
+{
+  "structures": [
+    {
+      "structure": "forbidden_hex:incineration_ruin",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "forbidden_hex:per_chunk_landmark",
+    "salt": 91307341
+  }
+}

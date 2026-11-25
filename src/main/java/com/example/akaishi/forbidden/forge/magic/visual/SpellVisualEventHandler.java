@@ -1,6 +1,10 @@
 package com.example.akaishi.forbidden.forge.magic.visual;
 
 import com.example.akaishi.forbidden.forge.magic.particle.SpellParticleBursts;
+import com.example.akaishi.forbidden.forge.magic.SpellProjectileRenderer;
+import com.example.akaishi.forbidden.magic.projectile.SpellProjectile;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.player.Player;
 import com.example.akaishi.forbidden.forge.client.visual.ClientVisualBudget;
 import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
 import com.example.akaishi.forbidden.magic.table.MagicIds;
@@ -17,15 +21,17 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.client.event.RenderLevelStageEvent;
 import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.EntityJoinLevelEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 /**
  * 法术表现的三条主线程有界队列（仅客户端）：
  * <ol>
- *   <li>{@link SpellChargeVfx} —— <b>起手</b>：施法期间在瞄准点的蓄力表现（由状态机状态驱动，不占队列）；</li>
+ *   <li>{@link WandTipEffects} —— <b>起手</b>：施法期间在实绘杖尖的蓄力表现（由状态机状态驱动，不占队列）；</li>
  *   <li>{@code active} —— <b>载体主体</b>：一条束 / 一枚核心 / 一个印记，存活 = 事件的 {@code lifeTicks}；</li>
  *   <li>{@code impacts} —— <b>命中冲击 + 余韵</b>：<b>比事件活得久</b>（1.2s vs 0.4s），
  *       这样才有"余韵"；若与事件同寿，一击打完世界立刻恢复原状，玩家会觉得没打着。</li>
@@ -37,6 +43,8 @@ public final class SpellVisualEventHandler {
 
     /** 单条队列上限（防刷屏 / 防泄漏） */
     private static final int MAX_ENTRIES = 128;
+    private static final String CHANNEL_SPELL = "spell_visual";
+    private static final String CHANNEL_LINK = "spell_link";
     /** 命中冲击（含余韵）存活刻数：与 {@code SpellImpactVfx.LINGER_SECONDS} 对齐 */
     private static final int IMPACT_LIFE_TICKS = Math.round(SpellImpactVfx.LINGER_SECONDS * 20f);
 
@@ -46,15 +54,26 @@ public final class SpellVisualEventHandler {
 
     private final List<Active> active = new ArrayList<>();
     private final List<Impact> impacts = new ArrayList<>();
+    private final List<SpellProjectile> wandBolts = new ArrayList<>();
+    private final List<SpellProjectile> recentBolts = new ArrayList<>();
+    private final SpellProjectile[] firstPersonBolts = new SpellProjectile[2];
     private final List<LinkPulse> links = new ArrayList<>();
-    private final SpellChargeVfx charge = new SpellChargeVfx();
+    private final WandTargetPreview wandPreview = new WandTargetPreview();
+    private final ReworkWardVisuals wards = new ReworkWardVisuals();
     private ClientLevel world;
     private final MultiBufferSource.BufferSource visualBuffers = MultiBufferSource.immediate(new BufferBuilder(8192));
 
     private SpellVisualEventHandler() { }
 
     public void register() {
+        com.example.akaishi.forbidden.magic.visual.WardVisualEvents.registerClient(value -> {
+            ClientLevel level=Minecraft.getInstance().level;
+            if(level==null) return;
+            syncWorld(level);
+            wards.accept(value);
+        });
         AkaishiMagicParticles.setLocalParticleGate(ClientVisualBudget::reserveLocalSpell);
+        com.example.akaishi.forbidden.magic.visual.WandReleaseVisual.registerClient(WandTipEffects::accept);
         LinkVisualEvents.registerClient(this::acceptLink);
         SpellVisualEvents.registerClient(this::accept);
     }
@@ -64,9 +83,13 @@ public final class SpellVisualEventHandler {
         if (level == null) return;
         syncWorld(level);
         long now = level.getGameTime();
-        addBounded(active, new Active(event, now));
-        addBounded(impacts, new Impact(event, now));
-        SpellParticleBursts.onEvent(level, event);
+        // Global admission only gates the drawn effect; feedback and sound below always run.
+        if (ClientVisualBudget.admitEffect(CHANNEL_SPELL)) {
+            addBounded(active, new Active(event, now));
+            addBounded(impacts, new Impact(event, now));
+            ClientVisualBudget.reportActive(CHANNEL_SPELL, active.size());
+            SpellParticleBursts.onEvent(level, event);
+        }
         com.example.akaishi.forbidden.forge.client.visual.ClientSpellFeedback.trigger(event);
         com.example.akaishi.forbidden.forge.magic.sound.SpellSoundHandler.INSTANCE.visual(event);
     }
@@ -75,7 +98,10 @@ public final class SpellVisualEventHandler {
         ClientLevel level = Minecraft.getInstance().level;
         if (level == null) return;
         syncWorld(level);
-        addBounded(links, new LinkPulse(event, level.getGameTime()));
+        if (ClientVisualBudget.admitEffect(CHANNEL_LINK)) {
+            addBounded(links, new LinkPulse(event, level.getGameTime()));
+            ClientVisualBudget.reportActive(CHANNEL_LINK, links.size());
+        }
         com.example.akaishi.forbidden.forge.magic.sound.SpellSoundHandler.INSTANCE.link(event);
     }
 
@@ -83,9 +109,15 @@ public final class SpellVisualEventHandler {
         if (world == level) return;
         active.clear();
         impacts.clear();
+        clearWandBolts();
+        recentBolts.clear();
         links.clear();
-        charge.clear();
+        WandTipEffects.clear();
+        wandPreview.clear();
+        wards.clear();
         com.example.akaishi.forbidden.forge.client.visual.ClientSpellFeedback.clear();
+        ClientVisualBudget.reportActive(CHANNEL_SPELL, 0);
+        ClientVisualBudget.reportActive(CHANNEL_LINK, 0);
         ClientVisualBudget.beginTick(level);
         world = level;
     }
@@ -109,7 +141,8 @@ public final class SpellVisualEventHandler {
         syncWorld(level);
         if (level == null || Minecraft.getInstance().isPaused()) return;
         ClientVisualBudget.beginTick(level);
-        charge.tick(level);
+        wandPreview.tick();
+        wards.tick(level);
         long now = level.getGameTime();
         active.removeIf(value -> now - value.started() >= value.event().lifeTicks());
         // 持续型载体（束 / 场 / 印记）在寿命内稀疏续发（形取载体 = "怎么在维持"）
@@ -118,6 +151,54 @@ public final class SpellVisualEventHandler {
         }
         impacts.removeIf(value -> now - value.started() >= IMPACT_LIFE_TICKS);
         links.removeIf(link -> now - link.started() >= LinkVisualEvent.LIFE_TICKS);
+        ClientVisualBudget.reportActive(CHANNEL_SPELL, active.size());
+        ClientVisualBudget.reportActive(CHANNEL_LINK, links.size());
+    }
+
+    @SubscribeEvent
+    public void trackLaunch(EntityJoinLevelEvent event) {
+        if (!(event.getLevel() instanceof ClientLevel level) || level != Minecraft.getInstance().level
+                || !(event.getEntity() instanceof SpellProjectile bolt)) return;
+        syncWorld(level);
+        if (recentBolts.size() >= MAX_ENTRIES) recentBolts.remove(0);
+        recentBolts.add(bolt); // Owner and visual hand are read once the spawn metadata arrives.
+    }
+
+    @SubscribeEvent
+    public void renderFrame(TickEvent.RenderTickEvent event) {
+        if (event.phase != TickEvent.Phase.START) return;
+        clearWandBolts();
+        WandTipEffects.beginFrame();
+        recentBolts.removeIf(bolt -> bolt.isRemoved() || bolt.tickCount >= SpellProjectileRenderer.WAND_LAUNCH_TICKS);
+        var mc = Minecraft.getInstance();
+        if (mc.player == null || mc.getCameraEntity() != mc.player || !mc.options.getCameraType().isFirstPerson()) return;
+        // Some shader packs draw the solid hand before the world particle stage.
+        for (SpellProjectile bolt : recentBolts) {
+            if (bolt.getOwner() != mc.player || bolt.visual().effectId().isEmpty()) continue;
+            var hand = bolt.wandVisualHand();
+            if (hand != null && WandTipEffects.canDrawFirstPerson(mc, hand)) firstPersonBolts[hand.ordinal()] = bolt;
+        }
+    }
+
+    private void clearWandBolts() {
+        wandBolts.clear();
+        Arrays.fill(firstPersonBolts, null);
+    }
+
+    SpellProjectile firstPersonBolt(InteractionHand hand) {
+        return firstPersonBolts[hand.ordinal()];
+    }
+
+    /** Defer the first two ticks of flight until this frame's held-item model has drawn. */
+    public boolean deferWandBolt(SpellProjectile bolt) {
+        if (world != bolt.level() || wandBolts.size() >= MAX_ENTRIES) return false;
+        wandBolts.add(bolt);
+        return true;
+    }
+
+    @SubscribeEvent
+    public void renderGui(net.minecraftforge.client.event.RenderGuiEvent.Post event) {
+        wards.paintGui(event.getGuiGraphics(),event.getPartialTick());
     }
 
     @SubscribeEvent
@@ -129,8 +210,39 @@ public final class SpellVisualEventHandler {
         Vec3 camera = event.getCamera().getPosition();
         var rotation = event.getCamera().rotation();
 
-        // ① 起手：世界里总得发生点什么 —— 否则"按了右键却毫无动静"会被当成没按上
-        charge.paint(pose, buffers, world, camera, event.getPartialTick());
+        // Paint the same entity once, using only a bounded visual offset from the actual wand opening.
+        float partial = event.getPartialTick();
+        for (SpellProjectile bolt : wandBolts) {
+            if (bolt.isRemoved()) continue;
+            var hand = bolt.wandVisualHand();
+            Vec3 path = bolt.getPosition(partial);
+            Vec3 shown = path;
+            float progress = Math.min(1f, (bolt.tickCount + partial) / SpellProjectileRenderer.WAND_LAUNCH_TICKS);
+            var mc = Minecraft.getInstance();
+            if (hand != null && bolt.getOwner() instanceof Player player) {
+                boolean firstPerson = player == mc.getCameraEntity() && player == mc.player
+                        && mc.options.getCameraType().isFirstPerson();
+                if (firstPerson && firstPersonBolt(hand) == bolt && bolt.tickCount == 0) continue;
+                Vec3 tip = firstPerson ? null : WandTipEffects.worldTip(world, player.getUUID(), hand, pose,
+                        event.getProjectionMatrix(), camera, partial);
+                if (tip != null && tip.distanceToSqr(path) <= 9d) {
+                    float blend = bolt.tickCount == 0 ? 0f : progress * progress * (3f - 2f * progress);
+                    shown = tip.lerp(path, blend);
+                }
+            }
+            if (Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(bolt) instanceof SpellProjectileRenderer renderer) {
+                pose.pushPose();
+                pose.translate(shown.x - camera.x, shown.y - camera.y, shown.z - camera.z);
+                boolean handoff = hand != null && firstPersonBolts[hand.ordinal()] == bolt;
+                renderer.paintAt(bolt, partial, pose, buffers, progress, handoff ? partial : 1f);
+                pose.popPose();
+            }
+        }
+        wandBolts.clear();
+
+        // ① 起手：本地目标预览先于命中层，使用原版深度线框
+        wandPreview.paint(pose, buffers, camera, event.getProjectionMatrix(), event.getPartialTick());
+        wards.paint(pose, buffers, world, camera, event.getPartialTick());
 
         // ② 载体主体
         for (Active value : active) {
@@ -139,14 +251,20 @@ public final class SpellVisualEventHandler {
             var carrier = spell.visual().carrier();
             boolean beam = carrier == com.example.akaishi.forbidden.magic.visual.SpellCarrierForm.BEAM
                     || carrier == com.example.akaishi.forbidden.magic.visual.SpellCarrierForm.SALVO;
-            Vec3 nearest = beam ? nearestPoint(camera, spell.from(), to) : to;
+            Vec3 from = spell.from();
+            if (beam && spell.wandOwner() != null) {
+                Vec3 tip = WandTipEffects.worldTip(world, spell.wandOwner(), spell.wandHand(), pose,
+                        event.getProjectionMatrix(), camera, event.getPartialTick());
+                from = tip != null ? tip : to;
+            }
+            Vec3 nearest = beam ? nearestPoint(camera, from, to) : to;
             float detail = ClientVisualBudget.detailScale(world, nearest);
             if (detail <= 0f) continue;
             float age = world.getGameTime() - value.started() + event.getPartialTick();
             float alpha = spell.alphaAt(age);
             pose.pushPose();
             pose.translate(to.x - camera.x, to.y - camera.y, to.z - camera.z);
-            SpellVisualPainter.paintCarrier(pose, buffers, spell.visual(), spell.from().subtract(to),
+            SpellVisualPainter.paintCarrier(pose, buffers, spell.visual(), from.subtract(to),
                     age / 20f, alpha, rotation, detail);
             pose.popPose();
         }

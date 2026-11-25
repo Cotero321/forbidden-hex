@@ -1,0 +1,215 @@
+{
+  "parent": "minecraft:block/block",
+  "elements": [
+    {
+      "faces": {
+        "down": {
+          "texture": "#top",
+          "uv": [
+            2.0,
+            2.0,
+            14.0,
+            14.0
+          ]
+        },
+        "east": {
+          "texture": "#side",
+          "uv": [
+            2.0,
+            14.0,
+            14.0,
+            16.0
+          ]
+        },
+        "north": {
+          "texture": "#side",
+          "uv": [
+            2.0,
+            14.0,
+            14.0,
+            16.0
+          ]
+        },
+        "south": {
+          "texture": "#side",
+          "uv": [
+            2.0,
+            14.0,
+            14.0,
+            16.0
+          ]
+        },
+        "up": {
+          "texture": "#top",
+          "uv": [
+            2.0,
+            2.0,
+            14.0,
+            14.0
+          ]
+        },
+        "west": {
+          "texture": "#side",
+          "uv": [
+            2.0,
+            14.0,
+            14.0,
+            16.0
+          ]
+        }
+      },
+      "from": [
+        2.0,
+        0.0,
+        2.0
+      ],
+      "to": [
+        14.0,
+        2.0,
+        14.0
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#top",
+          "uv": [
+            4.0,
+            4.0,
+            12.0,
+            12.0
+          ]
+        },
+        "east": {
+          "texture": "#side",
+          "uv": [
+            4.0,
+            8.0,
+            12.0,
+            14.0
+          ]
+        },
+        "north": {
+          "texture": "#side",
+          "uv": [
+            4.0,
+            8.0,
+            12.0,
+            14.0
+          ]
+        },
+        "south": {
+          "texture": "#side",
+          "uv": [
+            4.0,
+            8.0,
+            12.0,
+            14.0
+          ]
+        },
+        "up": {
+          "texture": "#top",
+          "uv": [
+            4.0,
+            4.0,
+            12.0,
+            12.0
+          ]
+        },
+        "west": {
+          "texture": "#side",
+          "uv": [
+            4.0,
+            8.0,
+            12.0,
+            14.0
+          ]
+        }
+      },
+      "from": [
+        4.0,
+        2.0,
+        4.0
+      ],
+      "to": [
+        12.0,
+        8.0,
+        12.0
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#lit",
+          "uv": [
+            5.0,
+            5.0,
+            11.0,
+            11.0
+          ]
+        },
+        "east": {
+          "texture": "#lit",
+          "uv": [
+            5.0,
+            6.0,
+            11.0,
+            8.0
+          ]
+        },
+        "north": {
+          "texture": "#lit",
+          "uv": [
+            5.0,
+            6.0,
+            11.0,
+            8.0
+          ]
+        },
+        "south": {
+          "texture": "#lit",
+          "uv": [
+            5.0,
+            6.0,
+            11.0,
+            8.0
+          ]
+        },
+        "up": {
+          "texture": "#lit",
+          "uv": [
+            5.0,
+            5.0,
+            11.0,
+            11.0
+          ]
+        },
+        "west": {
+          "texture": "#lit",
+          "uv": [
+            5.0,
+            6.0,
+            11.0,
+            8.0
+          ]
+        }
+      },
+      "from": [
+        5.0,
+        8.0,
+        5.0
+      ],
+      "to": [
+        11.0,
+        10.0,
+        11.0
+      ]
+    }
+  ],
+  "textures": {
+    "lit": "forbidden_hex:block/forbidden_hex_ritual_seed_jar_lit",
+    "particle": "forbidden_hex:block/forbidden_hex_ritual_seed_jar_side_formed",
+    "side": "forbidden_hex:block/forbidden_hex_ritual_seed_jar_side_formed",
+    "top": "forbidden_hex:block/forbidden_hex_ritual_seed_jar_top_formed"
+  }
+}

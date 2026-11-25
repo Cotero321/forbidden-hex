@@ -29,7 +29,10 @@ public final class MagicStates {
             return null;
         }
         ForbiddenPlayerState state = ForbiddenPlayerState.of(player);
-        return state == null ? null : state.magic();
+        if (state == null) return null;
+        MagicState magic = state.magic();
+        magic.setEquipmentCapacityMultiplier(MagicAttributes.manaCapacityMultiplier(player));
+        return magic;
     }
 
     /** 三池的索引（与 {@link MagicState#pool(int)} / {@link MagicState#setPool(int, float)} 对应） */

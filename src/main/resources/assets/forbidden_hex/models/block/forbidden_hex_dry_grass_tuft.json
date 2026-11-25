@@ -1,0 +1,97 @@
+{
+    "format_version":  "1.9.0",
+    "credit":  "Made with Blockbench",
+    "textures":  {
+                     "0":  "forbidden_hex:block/dry_grass_tuft",
+                     "particle":  "forbidden_hex:block/dry_grass_tuft"
+                 },
+    "elements":  [
+                     {
+                         "name":  "grass_cross_a",
+                         "from":  [
+                                      2,
+                                      0,
+                                      8
+                                  ],
+                         "to":  [
+                                    14,
+                                    10,
+                                    8
+                                ],
+                         "shade":  false,
+                         "rotation":  {
+                                          "angle":  45,
+                                          "axis":  "y",
+                                          "origin":  [
+                                                         8,
+                                                         0,
+                                                         8
+                                                     ]
+                                      },
+                         "faces":  {
+                                       "north":  {
+                                                     "uv":  [
+                                                                0,
+                                                                0,
+                                                                16,
+                                                                16
+                                                            ],
+                                                     "texture":  "#0"
+                                                 },
+                                       "south":  {
+                                                     "uv":  [
+                                                                16,
+                                                                0,
+                                                                0,
+                                                                16
+                                                            ],
+                                                     "texture":  "#0"
+                                                 }
+                                   }
+                     },
+                     {
+                         "name":  "grass_cross_b",
+                         "from":  [
+                                      2,
+                                      0,
+                                      8
+                                  ],
+                         "to":  [
+                                    14,
+                                    10,
+                                    8
+                                ],
+                         "shade":  false,
+                         "rotation":  {
+                                          "angle":  -45,
+                                          "axis":  "y",
+                                          "origin":  [
+                                                         8,
+                                                         0,
+                                                         8
+                                                     ]
+                                      },
+                         "faces":  {
+                                       "north":  {
+                                                     "uv":  [
+                                                                0,
+                                                                0,
+                                                                16,
+                                                                16
+                                                            ],
+                                                     "texture":  "#0"
+                                                 },
+                                       "south":  {
+                                                     "uv":  [
+                                                                16,
+                                                                0,
+                                                                0,
+                                                                16
+                                                            ],
+                                                     "texture":  "#0"
+                                                 }
+                                   }
+                     }
+                 ],
+    "render_type":  "minecraft:cutout"
+}

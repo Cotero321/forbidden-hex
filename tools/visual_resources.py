@@ -36,8 +36,8 @@ def protected(path: str) -> bool:
     return excluded(path) is not None
 
 
-def files():
-    for resource_root in ROOTS:
+def files(resource_roots=None):
+    for resource_root in ROOTS if resource_roots is None else resource_roots:
         if resource_root.exists():
             for path in sorted(resource_root.rglob('*')):
                 if path.is_file():
@@ -126,18 +126,20 @@ def sheet(entries, output: Path, columns=6, per_page=48):
         canvas.save(output / f'page-{page + 1:02}.png')
 
 
-def audit(previews=False):
-    baseline = json.loads(BASELINE.read_text('utf-8')) if BASELINE.exists() else {}
+def collect_audit(*, project_root=ROOT, resource_roots=None, baseline=None):
+    """Collect existing visual checks in memory; never write reports or previews."""
+    resource_roots = ROOTS if resource_roots is None else tuple(resource_roots)
+    baseline = {} if baseline is None else baseline
     original = {entry['resource_path']: entry['sha256'] for entry in baseline.values()}
     resources, records, errors, warnings = {}, [], [], []
-    for resource_root, path in files():
+    for resource_root, path in files(resource_roots):
         relative = path.relative_to(resource_root).as_posix()
         if relative in resources:
             errors.append(f'Duplicate resource: {relative}')
         resources[relative] = path
         checksum = digest(path)
-        record = {'path': path.relative_to(ROOT).as_posix(), 'resource_path': relative, 'sha256': checksum,
-                  'ownership': 'authored' if resource_root == ROOTS[0] else 'generated',
+        record = {'path': path.relative_to(project_root).as_posix(), 'resource_path': relative, 'sha256': checksum,
+                  'ownership': 'authored' if resource_root == resource_roots[0] else 'generated',
                   'decision': excluded(relative) or ('retained' if original.get(relative) == checksum else 'updated' if relative in original else 'added'),
                   'references_from': [], 'checks': []}
         if path.suffix == '.png':
@@ -273,6 +275,14 @@ def audit(previews=False):
     result = {'schema': 1, 'scope': 'all visual resources excluding entity and altar changes', 'records': records,
               'errors': sorted(set(errors)), 'warnings': sorted(set(warnings)),
               'runtime_verification': 'not implied by offline checks'}
+    return result
+
+
+def audit(previews=False):
+    baseline = json.loads(BASELINE.read_text('utf-8')) if BASELINE.exists() else {}
+    result = collect_audit(baseline=baseline)
+    records, errors, warnings = result['records'], result['errors'], result['warnings']
+    resources = {path.relative_to(resource_root).as_posix(): path for resource_root, path in files()}
     dump(INVENTORY, result)
     dump(REVIEW / 'audit.json', {key: value for key, value in result.items() if key != 'records'})
     if previews:

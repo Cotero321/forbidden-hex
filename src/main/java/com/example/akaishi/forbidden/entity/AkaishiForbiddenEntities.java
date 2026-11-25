@@ -2,6 +2,7 @@ package com.example.akaishi.forbidden.entity;
 
 import com.example.akaishi.AkaishiMod;
 import com.example.akaishi.forbidden.boss.agaitolos.AgaitolosEntity;
+import com.example.akaishi.forbidden.boss.agaitolos.AgaitolosRoyalSign;
 import com.example.akaishi.forbidden.boss.chimera.ChimeraEntity;
 import com.example.akaishi.forbidden.boss.chimera.ChimeraHeadHitbox;
 import com.example.akaishi.forbidden.boss.agaitolos.entity.AgaitolosHexOrb;
@@ -27,6 +28,10 @@ import java.util.function.Supplier;
  * <p>影怪 / 精神弹属理智系统，阿盖托洛丝 / 凋零头颅属 BOSS，故均归本模块；未安装本模块时它们根本不注册。
  * 侵入式强转仍收敛在 {@link #entity(String, Supplier)} 一处（与本体 ModEntities 同范式）。
  */
+import com.example.akaishi.forbidden.nether.ecology.IncinerationBombEntity;
+import com.example.akaishi.forbidden.nether.ecology.IncinerationSpiritEntity;
+import com.example.akaishi.forbidden.nether.ecology.WitheredRemnantEntity;
+
 public final class AkaishiForbiddenEntities {
 
     /**
@@ -51,6 +56,7 @@ public final class AkaishiForbiddenEntities {
     /** 阿盖托洛丝的远程弹体：凋零头颅（继承原版 WitherSkull，只替换命中结算） */
     public static RegistrySupplier<EntityType<AgaitolosWitherSkull>> AGAITOLOS_WITHER_SKULL;
     public static RegistrySupplier<EntityType<AgaitolosHexOrb>> AGAITOLOS_HEX_ORB;
+    public static RegistrySupplier<EntityType<AgaitolosRoyalSign>> AGAITOLOS_SIGN;
 
     /** 法术弹体（设计记忆 §19.3 的 X2 投射）：继承原版 WitherSkull，渲染复用原版凋零头渲染器 */
     public static RegistrySupplier<EntityType<SpellProjectile>> SPELL_BOLT;
@@ -58,6 +64,10 @@ public final class AkaishiForbiddenEntities {
     /** 法阵（设计记忆 §36.2 / X5 布场）：贴地印记，渲染由原版粒子承担，实体本身不渲染 */
     public static RegistrySupplier<EntityType<SpellCircleEntity>> SPELL_CIRCLE;
     /** One owner-bound entity type; template-specific models and behavior are data-driven. */
+    public static RegistrySupplier<EntityType<WitheredRemnantEntity>> WITHERED_REMNANT;
+    public static RegistrySupplier<EntityType<IncinerationSpiritEntity>> INCINERATION_SPIRIT;
+    public static RegistrySupplier<EntityType<IncinerationBombEntity>> INCINERATION_BOMB;
+
     public static RegistrySupplier<EntityType<FamiliarEntity>> FAMILIAR;
 
     private AkaishiForbiddenEntities() {
@@ -113,6 +123,10 @@ public final class AkaishiForbiddenEntities {
                         .updateInterval(10)
                         .build("agaitolos_wither_skull"));
 
+        AGAITOLOS_SIGN = entity("agaitolos_royal_sign", () -> EntityType.Builder
+                .<AgaitolosRoyalSign>of(AgaitolosRoyalSign::new, MobCategory.MISC)
+                .sized(0.52F, 0.62F).noSave().fireImmune().clientTrackingRange(8)
+                .updateInterval(1).build("agaitolos_royal_sign"));
         AGAITOLOS_HEX_ORB = entity("agaitolos_hex_orb",
                 () -> EntityType.Builder
                         .<AgaitolosHexOrb>of(AgaitolosHexOrb::new, MobCategory.MISC)
@@ -142,6 +156,20 @@ public final class AkaishiForbiddenEntities {
                         .clientTrackingRange(10)
                         .updateInterval(2)
                         .build("spell_circle"));
+
+        WITHERED_REMNANT = entity("withered_remnant",
+                () -> EntityType.Builder
+                        .<WitheredRemnantEntity>of(WitheredRemnantEntity::new, MobCategory.MISC)
+                        .sized(0.6F, 1.95F)
+                        .clientTrackingRange(10)
+                        .updateInterval(2)
+                        .build("withered_remnant"));
+        INCINERATION_SPIRIT = entity("incineration_spirit", () -> EntityType.Builder
+                .of(IncinerationSpiritEntity::new, MobCategory.MONSTER)
+                .sized(1.45F, 2.88F).fireImmune().clientTrackingRange(12).updateInterval(1).build("incineration_spirit"));
+        INCINERATION_BOMB = entity("incineration_bomb", () -> EntityType.Builder
+                .of(IncinerationBombEntity::new, MobCategory.MISC)
+                .sized(0.36F, 0.36F).fireImmune().clientTrackingRange(10).updateInterval(1).build("incineration_bomb"));
 
         FAMILIAR = entity("familiar",
                 () -> EntityType.Builder

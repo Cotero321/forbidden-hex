@@ -10,27 +10,69 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.world.phys.Vec3;
+import org.joml.Matrix3f;
+import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import software.bernie.geckolib.cache.object.BakedGeoModel;
 import software.bernie.geckolib.cache.object.GeoBone;
 import software.bernie.geckolib.renderer.GeoEntityRenderer;
 
 import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
 
 public class AgaitolosRenderer extends GeoEntityRenderer<AgaitolosEntity> {
-    // 由最终模型 FH_RoyalBlade 的刃口方块 8..14 与尖端 7 计算，已包含块级旋转和 Bedrock X 镜像。
-    private static final Vec3[] EDGE = {
-            new Vec3(0.1135165, -0.0542102, 0), new Vec3(0.3527716, -0.0326990, 0),
-            new Vec3(0.5810212, -0.0492930, 0), new Vec3(0.7955627, -0.0953868, 0),
-            new Vec3(0.9846183, -0.1785221, 0), new Vec3(1.1246589, -0.2800560, 0),
-            new Vec3(1.2179987, -0.3905706, 0), new Vec3(1.2578125, -0.4812500, 0)
-    };
+    private static final net.minecraft.resources.ResourceLocation REGALIA = new net.minecraft.resources.ResourceLocation("forbidden_hex", "geo/entity/agaitolos_regalia.geo.json");
+    private static final net.minecraft.client.renderer.RenderType REGALIA_TYPE = net.minecraft.client.renderer.RenderType.entityCutoutNoCull(
+            new net.minecraft.resources.ResourceLocation("forbidden_hex", "textures/entity/agaitolos_regalia.png"));
+    private BakedGeoModel regalia;
+    private List<Vec3> crescent = List.of(), talon = List.of();
+
+    // The regalia is rigid. Its blade locators are in model pixels, already mirrored on X by GeckoLib.
+    private static List<Vec3> edge(BakedGeoModel model, String prefix, int first, int last) {
+        var points = new ArrayList<Vec3>(last - first + 1);
+        for (int i = first; i <= last; i++) {
+            GeoBone point = model.getBone(prefix + (i < 10 ? "0" : "") + i).orElse(null);
+            if (point == null) return List.of();
+            points.add(new Vec3(point.getPivotX() / 16.0, point.getPivotY() / 16.0, point.getPivotZ() / 16.0));
+        }
+        return List.copyOf(points);
+    }
+
+    // Bare shaft between the two collars. Rotate about the palm first, then bring that section to it.
+    static Matrix4f scytheMount(Matrix4f grip, float carry) {
+        return new Matrix4f(grip).rotateZ((float) Math.toRadians(40 * carry)).scale(0.87f)
+                .translate(0.205f / 16f, -3.8f / 16f, 0f);
+    }
+
+    private static float carryLean(String action, double age) {
+        return switch (action) {
+            case "q_ground_idle", "q_ground_move", "q_hover_idle", "q_hover_move", "q_land", "q_lift" -> 1f;
+            case "q_sweep" -> carryAtEnds(age, 11, 28, 40);
+            case "q_chop" -> carryAtEnds(age, 5, 34, 50);
+            case "q_thrust" -> carryAtEnds(age, 9, 23, 34);
+            case "q_hook" -> carryAtEnds(age, 8, 25, 36);
+            case "q_chain", "q_orb" -> carryAtEnds(age, 8, 30, 40);
+            case "q_shift" -> carryAtEnds(age, 5, 25, 32);
+            case "q_phase2" -> carryAtEnds(age, 6, 24, 30);
+            case "q_phase3" -> carryAtEnds(age, 6, 25, 32);
+            case "q_stagger" -> carryAtEnds(age, 4, 17, 24);
+            default -> 0f;
+        };
+    }
+
+    private static float carryAtEnds(double age, int settle, int recovery, int end) {
+        double t = Math.max(0, Math.min(1, Math.max(1 - age / settle, (age - recovery) / (end - recovery))));
+        return (float) (t * t * (3 - 2 * t));
+    }
+
     private final Map<AgaitolosEntity, AgaitolosBladeTrail> trails = new WeakHashMap<>();
     private ClientLevel world;
+    private final AgaitolosRoyalTelegraph royalTelegraph = new AgaitolosRoyalTelegraph();
 
     public AgaitolosRenderer(EntityRendererProvider.Context context) {
         super(context, new AgaitolosModel());
@@ -39,10 +81,18 @@ public class AgaitolosRenderer extends GeoEntityRenderer<AgaitolosEntity> {
     }
 
     @Override
+    public boolean shouldRender(AgaitolosEntity boss, Frustum frustum, double x, double y, double z) {
+        return super.shouldRender(boss, frustum, x, y, z)
+                || (boss.shouldRender(x, y, z) && (royalTelegraph.visible(boss, frustum)
+                || (AgaitolosRenderer.bladeWindow(boss.getVisualAction(), boss.getVisualActionAge(0))
+                    || boss.getVisualAction().startsWith("q_phase")) && frustum.isVisible(boss.getBoundingBox().inflate(3))));
+    }
+
+    @Override
     public void preRender(PoseStack pose, AgaitolosEntity boss, BakedGeoModel model,
                           MultiBufferSource buffers, VertexConsumer buffer, boolean reRender,
                           float partialTick, int light, int overlay, float r, float g, float b, float alpha) {
-        getGeoModel().getBone("FH_RoyalBlade").ifPresent(bone -> bone.setTrackingMatrices(true));
+        model.getBone("RoyalGrip").ifPresent(bone -> bone.setTrackingMatrices(true));
         getGeoModel().getBone("LeftHandLocator").ifPresent(bone -> bone.setTrackingMatrices(true));
         getGeoModel().getBone("RightHandLocator").ifPresent(bone -> bone.setTrackingMatrices(true));
         getGeoModel().getBone("LeftFoot").ifPresent(bone -> bone.setTrackingMatrices(true));
@@ -60,36 +110,71 @@ public class AgaitolosRenderer extends GeoEntityRenderer<AgaitolosEntity> {
             trails.clear();
             world = level;
         }
-        if (level == null || boss.isInvisible() || boss.isDeadOrDying()) {
+        if (level == null || boss.isInvisible()) {
             trails.remove(boss);
             return;
         }
         Vec3 origin = boss.getPosition(partialTick);
+        String action = boss.getVisualAction();
+        double age = boss.getVisualActionAge(partialTick);
+        if (!boss.isDeadOrDying()) {
+            royalTelegraph.paint(boss, pose, buffers, origin, action, age);
+            float detail = ClientVisualBudget.detailScale(level, origin);
+            if (detail > 0f) {
+                double visualTime = action.startsWith("q_hover_") ? level.getGameTime() + partialTick : age;
+                AgaitolosRoyalVfx.gesture(pose, buffers, action, visualTime, detail);
+                AgaitolosRoyalVfx.release(boss, origin, pose, buffers, action, age, boss.royalTelegraphFacing(), detail);
+            }
+        }
+        BakedGeoModel weapon = software.bernie.geckolib.cache.GeckoLibCache.getBakedModels().get(REGALIA);
+        GeoBone grip = model.getBone("RoyalGrip").orElse(null);
+        if (weapon == null || grip == null) { trails.remove(boss); return; }
+        if (regalia != weapon) {
+            regalia = weapon;
+            crescent = edge(weapon, "Crescent_Plate_", 4, 11);
+            talon = edge(weapon, "Talon_Plate_", 6, 13);
+            trails.clear();
+        }
+        // GeckoLib 4.4.9 builds localSpaceMatrix via matrix addition, which can carry a non-unit W.
+        // Start with the actual model-space socket and restore the model-to-entity transform instead.
+        var socket = new Matrix4f(entityRenderTranslations).invert().mul(modelRenderTranslations)
+                .mul(grip.getModelSpaceMatrix());
+        var mount = scytheMount(socket, carryLean(action, age));
+        pose.pushPose();
+        try {
+            pose.last().pose().mul(mount);
+            pose.last().normal().mul(new Matrix3f(mount).invert().transpose());
+            var tex = buffers.getBuffer(REGALIA_TYPE);
+            for (GeoBone root : weapon.topLevelBones()) renderRecursively(pose,boss,root,REGALIA_TYPE,buffers,tex,true,partialTick,light,overlay,r,g,b,alpha);
+        } finally { pose.popPose(); }
+        if (boss.isDeadOrDying()) { trails.remove(boss); return; }
         float detail = ClientVisualBudget.detailScale(origin.distanceToSqr(entityRenderDispatcher.camera.getPosition()));
         if (detail <= 0f) {
             trails.remove(boss);
             return;
         }
-        String action = boss.getVisualAction();
-        double age = boss.getVisualActionAge(partialTick);
         double now = level.getGameTime() + partialTick;
         if (ForbiddenVisualConfig.PROJECTILE_TRAILS.get() && ForbiddenVisualConfig.MAX_TRAILS.get() > 0) {
             trails.entrySet().removeIf(entry -> !entry.getKey().isAlive() || entry.getKey().isInvisible()
                     || entry.getValue().expired(now));
-            getGeoModel().getBone("FH_RoyalBlade").ifPresent(bone -> {
-                boolean active = bladeWindow(action, age);
-                int limit = Math.min(16, ForbiddenVisualConfig.MAX_TRAILS.get());
-                AgaitolosBladeTrail trail = trails.get(boss);
-                if (trail == null) {
-                    if (!active || trails.size() >= limit) return;
-                    trail = new AgaitolosBladeTrail();
-                    trails.put(boss, trail);
-                }
-                var edge = new ArrayList<Vec3>(EDGE.length);
-                for (Vec3 point : EDGE) edge.add(worldPoint(bone, point, boss, partialTick));
-                trail.observe(action, boss.getVisualActionStart(), age, now, edge, active);
+            boolean active = bladeWindow(action, age);
+            int limit = Math.min(16, ForbiddenVisualConfig.MAX_TRAILS.get());
+            AgaitolosBladeTrail trail = trails.get(boss);
+            if (trail == null && active && trails.size() < limit) {
+                trail = new AgaitolosBladeTrail();
+                trails.put(boss, trail);
+            }
+            if (trail != null) {
+                boolean hook = action.equals("q_hook");
+                boolean bothEdges = (action.equals("q_sweep") || action.equals("q_chop"))
+                        && !crescent.isEmpty() && !talon.isEmpty();
+                var edge = new ArrayList<Vec3>(crescent.size() + talon.size());
+                appendBladePoints(edge, hook ? talon : crescent, mount, origin);
+                int split = bothEdges ? edge.size() : 0;
+                if (bothEdges) appendBladePoints(edge, talon, mount, origin);
+                trail.observe(action, boss.getVisualActionStart(), age, now, origin, edge, split, active);
                 trail.paint(pose, buffers, origin, now, detail);
-            });
+            }
         } else {
             trails.clear();
         }
@@ -199,6 +284,15 @@ public class AgaitolosRenderer extends GeoEntityRenderer<AgaitolosEntity> {
         pose.popPose();
     }
 
+    private static void appendBladePoints(List<Vec3> edge, List<Vec3> points, Matrix4f mount, Vec3 origin) {
+        // Same affine transform as the weapon mesh. Only the rendered camera origin is left out.
+        var cursor = new Vector3f();
+        for (Vec3 point : points) {
+            mount.transformPosition((float) point.x, (float) point.y, (float) point.z, cursor);
+            edge.add(origin.add(cursor.x, cursor.y, cursor.z));
+        }
+    }
+
     private static Vec3 worldPoint(GeoBone bone, Vec3 local, AgaitolosEntity boss, float partialTick) {
         Vector3f point = bone.getLocalSpaceMatrix().transformPosition((float) local.x, (float) local.y,
                 (float) local.z, new Vector3f());
@@ -207,6 +301,10 @@ public class AgaitolosRenderer extends GeoEntityRenderer<AgaitolosEntity> {
 
     static boolean bladeWindow(String action, double age) {
         return switch (action) {
+            case "q_sweep" -> age >= 14 && age <= 22;
+            case "q_chop" -> age >= 17.5 && age <= 25;
+            case "q_thrust" -> age >= 12 && age <= 17;
+            case "q_hook" -> age >= 14 && age <= 20;
             case "boss_slash" -> age >= 9.39 && age <= 14.14;
             case "boss_dive_sweep" -> age >= 14 && age <= 22;
             case "boss_blink_strike" -> age >= 14 && age <= 21;

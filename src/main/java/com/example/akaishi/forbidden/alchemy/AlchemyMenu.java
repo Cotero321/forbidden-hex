@@ -1,5 +1,6 @@
 package com.example.akaishi.forbidden.alchemy;
 
+import com.example.akaishi.forbidden.gui.RitualMenuLayout;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.Container;
 import net.minecraft.world.SimpleContainer;
@@ -11,7 +12,13 @@ import net.minecraft.world.inventory.SimpleContainerData;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 
-public final class AlchemyMenu extends AbstractContainerMenu {
+/**
+ * Ritual layout (2026-11-25 v3.5): input, reagent and bottles on a triangle around the heart; outputs in a 2x2 grid.
+ * Slot order is unchanged (machine 0-6, player storage 7-33, hotbar 34-42); only coordinates moved.
+ */
+public final class AlchemyMenu extends AbstractContainerMenu implements RitualMenuLayout {
+    public static final int TOP = 142;
+    private static final int[][] MACHINE_XY = {{51, 36}, {29, 70}, {73, 70}, {160, 44}, {182, 44}, {160, 66}, {182, 66}};
     private final Container inventory;
     private final ContainerData data;
     private final AlchemyMachineBlockEntity machine;
@@ -34,16 +41,18 @@ public final class AlchemyMenu extends AbstractContainerMenu {
         machine = inventory instanceof AlchemyMachineBlockEntity entity ? entity : null;
         for (int slot = 0; slot < 7; slot++) {
             final int index = slot;
-            int x = slot < 3 ? 18 + slot * 26 : 104 + (slot - 3) * 22;
-            addSlot(new Slot(inventory, slot, x, 39) {
+            addSlot(new Slot(inventory, slot, MACHINE_XY[slot][0], MACHINE_XY[slot][1]) {
                 @Override public boolean mayPlace(ItemStack stack) { return index < 3 && machine != null && machine.canPlaceItem(index, stack); }
                 @Override public boolean isActive() { return index == 0 || index >= 3 || !kind().crusher(); }
             });
         }
-        for (int row = 0; row < 3; row++) for (int col = 0; col < 9; col++) addSlot(new Slot(playerInventory, 9 + row * 9 + col, 24 + col * 18, 114 + row * 18));
-        for (int col = 0; col < 9; col++) addSlot(new Slot(playerInventory, col, 24 + col * 18, 172));
+        for (int row = 0; row < 3; row++) for (int col = 0; col < 9; col++)
+            addSlot(new Slot(playerInventory, 9 + row * 9 + col, RitualMenuLayout.playerColumnX(col), RitualMenuLayout.playerRowY(TOP, row)));
+        for (int col = 0; col < 9; col++)
+            addSlot(new Slot(playerInventory, col, RitualMenuLayout.playerColumnX(col), RitualMenuLayout.hotbarY(TOP)));
         addDataSlots(data);
     }
+    @Override public int playerSlotsTop() { return TOP; }
     public AlchemyMachineBlockEntity machine() { return machine; }
     public AlchemyContent.Kind kind() { return AlchemyContent.Kind.values()[Math.max(0, Math.min(3, data.get(6)))]; }
     public int progress() { return (data.get(0) & 65535) | ((data.get(1) & 65535) << 16); }

@@ -2,5 +2,13 @@
   "parent": "minecraft:item/generated",
   "textures": {
     "layer0": "forbidden_hex:item/flawless_silver"
-  }
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "forbidden_hex:material_active": 1.0
+      },
+      "model": "forbidden_hex:item/flawless_silver_active"
+    }
+  ]
 }

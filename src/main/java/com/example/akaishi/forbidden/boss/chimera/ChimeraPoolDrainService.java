@@ -32,10 +32,10 @@ public final class ChimeraPoolDrainService {
     }
     private static float drainMagicPool(MagicState state, int index, float fraction) {
         if (state == null) return 0F;
-        float before = state.pool(index);
-        float removed = before * fraction;
-        state.setPool(index, before - removed);
-        return removed;
+        var removed = state.poolExact(index).multiply(
+                com.example.akaishi.forbidden.magic.rework.LegacyResourceProjection.importFiniteFloat(fraction));
+        state.addPoolExact(index, removed.negate());
+        return com.example.akaishi.forbidden.magic.rework.LegacyResourceProjection.projectForDisplay(removed);
     }
     public record DrainResult(float life, float dark, float white, float san) {
         private static final DrainResult EMPTY = new DrainResult(0F, 0F, 0F, 0F);

@@ -1,0 +1,22 @@
+{
+  "variants": {
+    "category=end,formed=false": {
+      "model": "forbidden_hex:block/forbidden_hex_ritual_chalk_line_end"
+    },
+    "category=end,formed=true": {
+      "model": "forbidden_hex:block/forbidden_hex_ritual_chalk_line_end_formed"
+    },
+    "category=nether,formed=false": {
+      "model": "forbidden_hex:block/forbidden_hex_ritual_chalk_line_nether"
+    },
+    "category=nether,formed=true": {
+      "model": "forbidden_hex:block/forbidden_hex_ritual_chalk_line_nether_formed"
+    },
+    "category=overworld,formed=false": {
+      "model": "forbidden_hex:block/forbidden_hex_ritual_chalk_line_overworld"
+    },
+    "category=overworld,formed=true": {
+      "model": "forbidden_hex:block/forbidden_hex_ritual_chalk_line_overworld_formed"
+    }
+  }
+}

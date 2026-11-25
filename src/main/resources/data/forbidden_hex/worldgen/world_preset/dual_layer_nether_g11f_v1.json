@@ -1,0 +1,144 @@
+{
+  "dimensions": {
+    "minecraft:overworld": {
+      "type": "minecraft:overworld",
+      "generator": {
+        "type": "minecraft:noise",
+        "biome_source": {
+          "type": "minecraft:multi_noise",
+          "preset": "minecraft:overworld"
+        },
+        "settings": "minecraft:overworld"
+      }
+    },
+    "minecraft:the_end": {
+      "type": "minecraft:the_end",
+      "generator": {
+        "type": "minecraft:noise",
+        "biome_source": {
+          "type": "minecraft:the_end"
+        },
+        "settings": "minecraft:end"
+      }
+    },
+    "minecraft:the_nether": {
+      "type": "minecraft:the_nether",
+      "generator": {
+        "type": "minecraft:noise",
+        "biome_source": {
+          "type": "forbidden_hex:planned_nether_g08",
+          "ecology": {
+            "lower_source": {
+              "biomes": [
+                {
+                  "parameters": {
+                    "weirdness": 0,
+                    "depth": 0,
+                    "temperature": 0,
+                    "humidity": 0,
+                    "continentalness": 0,
+                    "erosion": 0,
+                    "offset": 0
+                  },
+                  "biome": "minecraft:nether_wastes"
+                },
+                {
+                  "parameters": {
+                    "weirdness": 0,
+                    "depth": 0,
+                    "temperature": 0,
+                    "humidity": -0.5,
+                    "continentalness": 0,
+                    "erosion": 0,
+                    "offset": 0
+                  },
+                  "biome": "minecraft:soul_sand_valley"
+                },
+                {
+                  "parameters": {
+                    "weirdness": 0,
+                    "depth": 0,
+                    "temperature": 0.4,
+                    "humidity": 0,
+                    "continentalness": 0,
+                    "erosion": 0,
+                    "offset": 0
+                  },
+                  "biome": "minecraft:crimson_forest"
+                },
+                {
+                  "parameters": {
+                    "weirdness": 0,
+                    "depth": 0,
+                    "temperature": 0,
+                    "humidity": 0.5,
+                    "continentalness": 0,
+                    "erosion": 0,
+                    "offset": 0.375
+                  },
+                  "biome": "minecraft:warped_forest"
+                },
+                {
+                  "parameters": {
+                    "weirdness": 0,
+                    "depth": 0,
+                    "temperature": -0.5,
+                    "humidity": 0,
+                    "continentalness": 0,
+                    "erosion": 0,
+                    "offset": 0.175
+                  },
+                  "biome": "minecraft:basalt_deltas"
+                },
+                {
+                  "parameters": {
+                    "weirdness": 0,
+                    "depth": 0,
+                    "temperature": -0.35,
+                    "humidity": -0.45,
+                    "continentalness": 0,
+                    "erosion": 0,
+                    "offset": 0
+                  },
+                  "biome": "forbidden_hex:nether/g11f_v1/ash_caverns"
+                },
+                {
+                  "parameters": {
+                    "weirdness": 0,
+                    "depth": 0,
+                    "temperature": 0.55,
+                    "humidity": -0.45,
+                    "continentalness": 0,
+                    "erosion": 0,
+                    "offset": 0
+                  },
+                  "biome": "forbidden_hex:nether/g11f_v1/sulfur_rifts"
+                },
+                {
+                  "parameters": {
+                    "weirdness": 0,
+                    "depth": 0,
+                    "temperature": 0.4,
+                    "humidity": 0.5,
+                    "continentalness": 0,
+                    "erosion": 0,
+                    "offset": 0
+                  },
+                  "biome": "forbidden_hex:nether/g11f_v1/rootbound_caves"
+                }
+              ],
+              "type": "minecraft:multi_noise"
+            },
+            "ashen_meadow": "forbidden_hex:nether/g11f_v1/ashen_meadow",
+            "duskroot_woodland": "forbidden_hex:nether/g11f_v1/duskroot_woodland",
+            "cinder_hills": "forbidden_hex:nether/g11f_v1/cinder_hills",
+            "soullight_hollows": "forbidden_hex:nether/g11f_v1/soullight_hollows",
+            "obsidian_tables": "forbidden_hex:nether/g11f_v1/obsidian_tables"
+          },
+          "lower_feature_height_128": true
+        },
+        "settings": "forbidden_hex:dual_layer_nether_g11f_v1"
+      }
+    }
+  }
+}

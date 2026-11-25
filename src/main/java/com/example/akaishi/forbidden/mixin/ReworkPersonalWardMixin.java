@@ -1,0 +1,28 @@
+package com.example.akaishi.forbidden.mixin;
+
+import com.example.akaishi.forbidden.magic.MagicStates;
+import com.example.akaishi.forbidden.magic.rework.ReworkServerSessions;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraftforge.common.ForgeHooks;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Redirect;
+
+/** Player overrides actuallyHurt. Native armor, magic and gold hearts have already run.
+ * Read the pool only after ALL LivingDamage subscribers (including nested damage) return.
+ * No raw setHealth/life-payment interception, no global ForgeHooks replacement.
+ */
+@Mixin(Player.class)
+public abstract class ReworkPersonalWardMixin {
+    @Redirect(method="actuallyHurt",at=@At(value="INVOKE",target="Lnet/minecraftforge/common/ForgeHooks;onLivingDamage(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/damagesource/DamageSource;F)F",remap=false))
+    private float forbidden_hex$personalWard(LivingEntity victim, DamageSource source, float amount) {
+        float finalDamage=ForgeHooks.onLivingDamage(victim,source,amount);
+        if (!(victim instanceof ServerPlayer player) || !player.isAlive() || player.isRemoved()) return finalDamage;
+        var state=MagicStates.state(player);
+        return state==null?finalDamage:com.example.akaishi.forbidden.magic.visual.WardVisualEvents.absorb(
+                player,state.reworkWard(),source,finalDamage,ReworkServerSessions.clock(player));
+    }
+}

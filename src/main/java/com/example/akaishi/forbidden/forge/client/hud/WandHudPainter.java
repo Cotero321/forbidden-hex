@@ -77,6 +77,11 @@ public final class WandHudPainter {
     }
 
     public static PoolRead read(ItemStack wand, MagicSource source) {
+        return readSource(source, WandItem.extra(wand, source),
+                WandModifiers.extraPoolCapacity(WandItem.parts(wand), ClientMagicData.snapshot().poolCapacity(), source));
+    }
+
+    static PoolRead readSource(MagicSource source, float extra, float extraCap) {
         ClientMagicData.Snapshot snap = ClientMagicData.snapshot();
         float base = snap.poolCapacity();
         float main;
@@ -100,8 +105,6 @@ public final class WandHudPainter {
                 mainCap = base;
             }
         }
-        float extra = WandItem.extra(wand, source);
-        float extraCap = WandModifiers.extraPoolCapacity(WandItem.parts(wand), base, source);
         return new PoolRead(main, mainCap, extra, extraCap, hudColor(source));
     }
 

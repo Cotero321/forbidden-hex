@@ -38,14 +38,16 @@ public final class AkaishiMagicRegistryChecker {
         int casts = report("执行", MagicCastSelfCheck.inspect());
         int plans = report("效果计划", com.example.akaishi.forbidden.magic.formula.SpellPlanSelfCheck.inspect());
         int wands = report("法杖", com.example.akaishi.forbidden.wand.WandTableValidator.inspect());
-        int violations = tables + formulas + judges + casts + plans + wands;
+        int rework = report("重做基础", com.example.akaishi.forbidden.magic.rework.ReworkFoundationSelfCheck.inspect());
+        int violations = tables + formulas + judges + casts + plans + wands + rework;
 
         if (violations == 0) {
-            LOGGER.info("[AkaishiMagic] 自检：PASS（静态表 + 公式不变量 + 解析判定 + 执行骨架 + 效果计划 + 法杖配件 六套全通过）");
+            LOGGER.info("[AkaishiMagic] 自检：PASS（静态表 + 公式不变量 + 解析判定 + 执行骨架 + 效果计划 + 法杖配件 + 重做基础）");
             return 1;
         }
         LOGGER.error("[AkaishiMagic] 自检：FAIL，共 {} 处违例（表 {} / 公式 {} / 判定 {} / 执行 {} / 效果计划 {} / 法杖 {}）",
                 violations, tables, formulas, judges, casts, plans, wands);
+        if (rework != 0) LOGGER.error("[AkaishiMagic] 重做基础违例 {}", rework);
         return 0;
     }
 

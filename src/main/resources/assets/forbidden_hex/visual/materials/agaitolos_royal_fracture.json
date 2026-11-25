@@ -1,0 +1,9 @@
+{
+  "pipeline": "energy_additive",
+  "shader": "forbidden_hex:royal_fracture",
+  "uniforms": {
+    "GlowStrength": 0.82,
+    "forbidden_hex_FissureDensity": 7,
+    "forbidden_hex_FissureScroll": 0.36
+  }
+}

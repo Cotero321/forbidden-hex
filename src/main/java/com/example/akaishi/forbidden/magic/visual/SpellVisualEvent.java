@@ -4,7 +4,11 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.phys.Vec3;
 
 /** 仅携带本次实际生效的位置与术式，不下发静态表。 */
-public record SpellVisualEvent(SpellVisual visual, Vec3 from, Vec3 to, int targetId, int lifeTicks) {
+public record SpellVisualEvent(SpellVisual visual, Vec3 from, Vec3 to, int targetId, int lifeTicks,
+        java.util.UUID wandOwner, net.minecraft.world.InteractionHand wandHand) {
+    public SpellVisualEvent(SpellVisual visual, Vec3 from, Vec3 to, int targetId, int lifeTicks) {
+        this(visual, from, to, targetId, lifeTicks, null, null);
+    }
     public SpellVisualEvent {
         if (!finite(from) || !finite(to) || from.distanceToSqr(to) > 256d * 256d) {
             throw new IllegalArgumentException("Invalid spell endpoints");
@@ -30,12 +34,20 @@ public record SpellVisualEvent(SpellVisual visual, Vec3 from, Vec3 to, int targe
         buf.writeDouble(to.x).writeDouble(to.y).writeDouble(to.z);
         buf.writeInt(targetId);
         buf.writeVarInt(lifeTicks);
+        if (wandOwner != null && wandHand != null) {
+            buf.writeUUID(wandOwner);
+            buf.writeEnum(wandHand);
+        }
     }
 
     public static SpellVisualEvent read(FriendlyByteBuf buf) {
         SpellVisual visual = SpellVisual.read(buf);
         Vec3 from = new Vec3(buf.readDouble(), buf.readDouble(), buf.readDouble());
         Vec3 to = new Vec3(buf.readDouble(), buf.readDouble(), buf.readDouble());
-        return new SpellVisualEvent(visual, from, to, buf.readInt(), buf.readVarInt());
+        int targetId = buf.readInt(), life = buf.readVarInt();
+        if (!buf.isReadable()) return new SpellVisualEvent(visual, from, to, targetId, life);
+        var owner = buf.readUUID();
+        var hand = buf.readEnum(net.minecraft.world.InteractionHand.class);
+        return new SpellVisualEvent(visual, from, to, targetId, life, owner, hand);
     }
 }

@@ -36,6 +36,15 @@ public final class SoulScoreLedger {
         return Map.copyOf(scores);
     }
 
+    public static SoulScoreLedger merge(SoulScoreLedger first, SoulScoreLedger second) {
+        SoulScoreLedger merged = new SoulScoreLedger();
+        for (SoulAffinity affinity : SoulAffinity.values()) {
+            long total = (long) first.score(affinity) + second.score(affinity);
+            merged.set(affinity, (int) Math.min(Integer.MAX_VALUE, total));
+        }
+        return merged;
+    }
+
     public void clear() {
         scores.replaceAll((affinity, ignored) -> 0);
     }

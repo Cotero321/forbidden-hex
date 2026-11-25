@@ -34,6 +34,12 @@ public final class WandCasting {
             reject(player, "no_spell");
             return false;
         }
+        String versionIssue = MagicCoreItem.legacyExecutionIssue(spell);
+        if (versionIssue != null) {
+            player.displayClientMessage(Component.translatable("item.forbidden_hex.magic_core.plan_error." + versionIssue)
+                    .withStyle(ChatFormatting.RED), true);
+            return false;
+        }
         // 词序列与逐词墨：按核内槽位序（与书写序一致）
         List<String> wordIds = new ArrayList<>();
         List<String> wordInks = new ArrayList<>();

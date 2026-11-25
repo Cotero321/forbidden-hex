@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "formed=false": {
+      "model": "forbidden_hex:block/forbidden_hex_ritual_purpur_plinth"
+    },
+    "formed=true": {
+      "model": "forbidden_hex:block/forbidden_hex_ritual_purpur_plinth_formed"
+    }
+  }
+}

@@ -2,6 +2,11 @@ package com.example.akaishi.forbidden.magic;
 
 import com.example.akaishi.forbidden.state.ForbiddenSubState;
 import com.example.akaishi.forbidden.magic.table.MagicSource;
+import com.example.akaishi.forbidden.magic.rework.ReworkCooldownLedger;
+import com.example.akaishi.forbidden.magic.rework.ReworkCooldownNbt;
+import com.example.akaishi.forbidden.magic.rework.ExactValue;
+import com.example.akaishi.forbidden.magic.rework.ExactResourceNbt;
+import com.example.akaishi.forbidden.magic.rework.LegacyResourceProjection;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
@@ -80,6 +85,9 @@ public final class MagicState implements ForbiddenSubState {
     private static final String TAG_SOURCE = "source";
     private static final String TAG_HEAT = "heat";
     private static final String TAG_ID = "id";
+    private static final String TAG_EXTRA_RECOVERY = "extra_recovery_remaining";
+    private static final String TAG_REWORK_COOLDOWNS = "rework_cooldowns_v3";
+    private static final String TAG_SAVED_CAPACITY_MULTIPLIER = "saved_capacity_multiplier_v3";
 
     /** 同步时刻初值：取负数保证登录后第一 tick 就满足最小间隔（不落盘） */
     private static final long NO_SYNC_YET = -1000L;
@@ -106,6 +114,11 @@ public final class MagicState implements ForbiddenSubState {
     private float poolLife = BASE_POOL_CAPACITY;
     private float poolDark = BASE_POOL_CAPACITY;
     private float poolWhite = BASE_POOL_CAPACITY;
+    private final ExactValue[] exactPools = {ExactValue.of(1000), ExactValue.of(1000), ExactValue.of(1000)};
+    private ExactValue exactHealth;
+    private float healthProjection;
+    /** Real equipment refreshes this on access; its saved snapshot only decodes historical balances. */
+    private transient float equipmentCapacityMultiplier = 1f;
 
     /** 当前源 id（未知 id 在读取时回退默认，但<b>原样落盘</b>，附属装回后仍能接续） */
     private String source = DEFAULT_SOURCE;
@@ -145,6 +158,39 @@ public final class MagicState implements ForbiddenSubState {
     /** 数值是否已变化待下发；初值 true ⇒ 登录后必推一次，客户端镜像不会长期停在默认值 */
     private boolean syncDirty = true;
     private long lastSyncTick = NO_SYNC_YET;
+    /** 在线剩余tick持久化；不进同步包，不由clearTemporaries清除。 */
+    private final java.util.EnumMap<MagicSource, ExtraPoolRecoveryClock> extraRecovery =
+            new java.util.EnumMap<>(MagicSource.class);
+    private transient long lastExtraRecoveryTick = Long.MIN_VALUE;
+    /** 新版逐效果CD持久化；旧施法暂不调用，清瞬态不得清除此账本。 */
+    private final ReworkCooldownLedger reworkCooldowns = new ReworkCooldownLedger();
+    /** Owner-bound runtime, never serialized. Clone may hand off cancelled refund settlement only. */
+    private transient com.example.akaishi.forbidden.magic.rework.ReworkCastSessions reworkSessions =
+            new com.example.akaishi.forbidden.magic.rework.ReworkCastSessions(reworkCooldowns);
+
+    public ReworkCooldownLedger reworkCooldowns() { return reworkCooldowns; }
+    /** Paid personal shield is transient and separate from native gold hearts. */
+    private final transient com.example.akaishi.forbidden.magic.rework.ReworkPersonalWard reworkWard =
+            new com.example.akaishi.forbidden.magic.rework.ReworkPersonalWard();
+    public com.example.akaishi.forbidden.magic.rework.ReworkPersonalWard reworkWard() { return reworkWard; }
+    public com.example.akaishi.forbidden.magic.rework.ReworkCastSessions reworkSessions() { return reworkSessions; }
+    /** Only cancelled settlement follows a clone; no execution permission is inherited. */
+    public void transferCancelledReworkSessionsTo(MagicState target) {
+        if (target==this || target.reworkSessions.busy()) throw new IllegalArgumentException("Invalid session clone target");
+        reworkSessions.rebindForCancelledClone(target.reworkCooldowns);
+        target.reworkSessions=reworkSessions;
+        reworkSessions=new com.example.akaishi.forbidden.magic.rework.ReworkCastSessions(reworkCooldowns);
+    }
+
+    public ExtraPoolRecoveryClock extraRecoveryClock(MagicSource source) {
+        return extraRecovery.computeIfAbsent(source, ignored -> new ExtraPoolRecoveryClock());
+    }
+
+    public boolean beginExtraRecoveryTick(long serverTick) {
+        if (lastExtraRecoveryTick == serverTick) return false;
+        lastExtraRecoveryTick = serverTick;
+        return true;
+    }
 
     // ------------------------------------------------------------------
     // 等级
@@ -213,7 +259,16 @@ public final class MagicState implements ForbiddenSubState {
 
     /** 当前等级的池容量上限（§2：1000 + 200 ×（等级 − 1）⇒ Lv1 1000 / Lv6 2000） */
     public float poolCapacity() {
-        return BASE_POOL_CAPACITY + POOL_CAPACITY_PER_LEVEL * (level - LEVEL_MIN);
+        return (BASE_POOL_CAPACITY + POOL_CAPACITY_PER_LEVEL * (level - LEVEL_MIN)) * equipmentCapacityMultiplier;
+    }
+
+    public void setEquipmentCapacityMultiplier(float value) {
+        float clamped = Float.isFinite(value) ? Math.max(1f, Math.min(1f + 0.4f, value)) : 1f;
+        if (Math.abs(equipmentCapacityMultiplier - clamped) > 0.0001f) {
+            equipmentCapacityMultiplier = clamped;
+            pressPoolsIntoCapacity();
+            markDirty();
+        }
     }
 
     public float poolLife() {
@@ -235,7 +290,25 @@ public final class MagicState implements ForbiddenSubState {
      * 索引化后那些地方不必写三遍分支。
      */
     public void setPool(int index, float value) {
-        float clamped = clampPool(value);
+        setPoolExact(index, LegacyResourceProjection.importFiniteFloat(clampPool(value)));
+    }
+
+    public ExactValue poolExact(int index) {
+        if (index < 0 || index > 2) throw new IllegalArgumentException("pool index must be 0..2");
+        return exactPools[index];
+    }
+
+    public void addPoolExact(int index, ExactValue delta) { setPoolExact(index, poolExact(index).add(delta)); }
+
+    public void ensurePoolAtLeastExact(int index, ExactValue floor) { setPoolExact(index, poolExact(index).max(floor)); }
+
+    public void setPoolExact(int index, ExactValue value) {
+        ExactValue old = poolExact(index);
+        ExactValue safe = value.clamp(ExactValue.ZERO, LegacyResourceProjection.importFiniteFloat(poolCapacity()));
+        if (!ExactResourceNbt.canPersist(safe)) throw new IllegalArgumentException("Pool exceeds exact persistence bit limit");
+        if (!old.equals(safe)) markDirty();
+        exactPools[index] = safe;
+        float clamped = LegacyResourceProjection.projectForDisplay(safe);
         switch (index) {
             case 0 -> {
                 if (poolLife != clamped) {
@@ -279,10 +352,30 @@ public final class MagicState implements ForbiddenSubState {
 
     /** 把三池夹进当前容量（升级时容量变大不会截断，降级/改档时才会） */
     private void pressPoolsIntoCapacity() {
-        poolLife = clampPool(poolLife);
-        poolDark = clampPool(poolDark);
-        poolWhite = clampPool(poolWhite);
+        for (int i = 0; i < 3; i++) setPoolExact(i, exactPools[i]);
     }
+
+    /** Reconcile vanilla hurt/heal deltas without erasing fractional spell payment. */
+    public ExactValue healthExact(float current, float maximum) {
+        float boundedCurrent = Float.isFinite(current) ? Math.max(0, Math.min(Math.max(0, maximum), current)) : 0;
+        ExactValue max = LegacyResourceProjection.importFiniteFloat(Math.max(0, maximum));
+        ExactValue target = exactHealth == null ? LegacyResourceProjection.importFiniteFloat(boundedCurrent)
+                : LegacyResourceProjection.alignExternalDelta(exactHealth.clamp(ExactValue.ZERO, max),
+                        Math.max(0, Math.min(Math.max(0, maximum), healthProjection)), boundedCurrent, ExactValue.ZERO, max).value();
+        if (!ExactResourceNbt.canPersist(target)) throw new IllegalArgumentException("Health exceeds exact persistence bit limit");
+        exactHealth = target;
+        healthProjection = boundedCurrent;
+        return exactHealth;
+    }
+
+    public void recordHealthExact(ExactValue value, float projection) {
+        if (!ExactResourceNbt.canPersist(value) || !Float.isFinite(projection))
+            throw new IllegalArgumentException("Invalid exact health projection");
+        exactHealth = value; healthProjection = projection;
+    }
+
+    /** Only a death clone binds a new body; normal save/load/dimension transfer keeps the residue. */
+    public void resetHealthProjection() { exactHealth = null; healthProjection = 0; }
 
     // ------------------------------------------------------------------
     // 源
@@ -433,6 +526,7 @@ public final class MagicState implements ForbiddenSubState {
      */
     @Override
     public void clearTemporaries() {
+        reworkWard.clear();
         boolean dirty = false;
         if (heat != HEAT_MIN) {
             heat = HEAT_MIN;
@@ -443,7 +537,7 @@ public final class MagicState implements ForbiddenSubState {
             overloadUntil = 0L;
             dirty = true;
         }
-        // 冷却同属瞬态：复活后不该还接着上一次的冷却
+        // 旧版整次施法冷却沿用原瞬态政策；新版逐效果账本独立保留。
         if (cooldownUntil != 0L) {
             cooldownUntil = 0L;
             dirty = true;
@@ -476,6 +570,7 @@ public final class MagicState implements ForbiddenSubState {
         }
         // 三池的缺键默认 = 当前等级满值，故"0（被抽干）"与"满值"必须区分 —— 两者都写
         float capacity = poolCapacity();
+        if (equipmentCapacityMultiplier != 1f) tag.putFloat(TAG_SAVED_CAPACITY_MULTIPLIER, equipmentCapacityMultiplier);
         if (poolLife != capacity) {
             tag.putFloat(TAG_POOL_LIFE, poolLife);
         }
@@ -491,6 +586,23 @@ public final class MagicState implements ForbiddenSubState {
         if (heat != HEAT_MIN) {
             tag.putFloat(TAG_HEAT, heat);
         }
+        CompoundTag recovery = new CompoundTag();
+        for (MagicSource s : MagicSource.values()) {
+            ExtraPoolRecoveryClock clock = extraRecovery.get(s);
+            if (clock != null && clock.remaining() >= 0) recovery.putInt(s.id(), clock.remaining());
+        }
+        if (!recovery.isEmpty()) tag.put(TAG_EXTRA_RECOVERY, recovery);
+        CompoundTag exact = new CompoundTag();
+        for (int i = 0; i < 3; i++)
+            if (!poolExact(i).equals(LegacyResourceProjection.importFiniteFloat(pool(i))))
+                ExactResourceNbt.write(exact, Integer.toString(i), poolExact(i));
+        if (!exact.isEmpty()) tag.put("pools_exact_v3", exact);
+        if (exactHealth != null) {
+            ExactResourceNbt.write(tag, "health_exact_v3", exactHealth);
+            tag.putFloat("health_projection_v3", healthProjection);
+        }
+        CompoundTag cooldowns = ReworkCooldownNbt.save(reworkCooldowns);
+        if (!cooldowns.isEmpty()) tag.put(TAG_REWORK_COOLDOWNS, cooldowns);
         return tag;
     }
 
@@ -502,6 +614,7 @@ public final class MagicState implements ForbiddenSubState {
      */
     @Override
     public void load(CompoundTag tag) {
+        reworkWard.clear(); // Temporary target states never resurrect from a save/load or clone.
         if (tag == null) {
             return;
         }
@@ -509,12 +622,29 @@ public final class MagicState implements ForbiddenSubState {
         level = tag.contains(TAG_LEVEL)
                 ? Math.max(LEVEL_MIN, Math.min(LEVEL_MAX, tag.getInt(TAG_LEVEL)))
                 : DEFAULT_LEVEL;
+        float savedMultiplier = tag.contains(TAG_SAVED_CAPACITY_MULTIPLIER, Tag.TAG_FLOAT)
+                ? tag.getFloat(TAG_SAVED_CAPACITY_MULTIPLIER) : 1f;
+        equipmentCapacityMultiplier = Float.isFinite(savedMultiplier) ? Math.max(1f, Math.min(1.4f, savedMultiplier)) : 1f;
         float capacity = poolCapacity();
 
         // ② 三池：缺键 = 满值；越界/非法一律夹取
         poolLife = tag.contains(TAG_POOL_LIFE) ? clampPool(tag.getFloat(TAG_POOL_LIFE)) : capacity;
         poolDark = tag.contains(TAG_POOL_DARK) ? clampPool(tag.getFloat(TAG_POOL_DARK)) : capacity;
         poolWhite = tag.contains(TAG_POOL_WHITE) ? clampPool(tag.getFloat(TAG_POOL_WHITE)) : capacity;
+        CompoundTag exact = tag.getCompound("pools_exact_v3");
+        for (int i = 0; i < 3; i++)
+            setPoolExact(i, ExactResourceNbt.read(exact, Integer.toString(i),
+                    LegacyResourceProjection.importFiniteFloat(pool(i)), ExactValue.ZERO,
+                    LegacyResourceProjection.importFiniteFloat(capacity)));
+        resetHealthProjection();
+        if (tag.contains("health_exact_v3", Tag.TAG_COMPOUND)
+                && tag.contains("health_projection_v3", Tag.TAG_FLOAT)
+                && Float.isFinite(tag.getFloat("health_projection_v3")) && tag.getFloat("health_projection_v3") >= 0) {
+            healthProjection = tag.getFloat("health_projection_v3");
+            exactHealth = ExactResourceNbt.read(tag, "health_exact_v3",
+                    LegacyResourceProjection.importFiniteFloat(healthProjection), ExactValue.ZERO,
+                    LegacyResourceProjection.importFiniteFloat(Float.MAX_VALUE));
+        }
 
         // ③ 已解锁词：字符串原样进集合（不查注册表、不清未知 id）
         words.clear();
@@ -534,6 +664,13 @@ public final class MagicState implements ForbiddenSubState {
                 ? tag.getString(TAG_SOURCE) : DEFAULT_SOURCE;
         heat = tag.contains(TAG_HEAT)
                 ? Math.max(HEAT_MIN, Math.min(HEAT_MAX, tag.getFloat(TAG_HEAT))) : HEAT_MIN;
+        extraRecovery.clear();
+        CompoundTag recovery = tag.getCompound(TAG_EXTRA_RECOVERY);
+        for (MagicSource s : MagicSource.values()) {
+            if (recovery.contains(s.id(), Tag.TAG_INT)) extraRecoveryClock(s).loadRemaining(recovery.getInt(s.id()));
+        }
+        lastExtraRecoveryTick = Long.MIN_VALUE;
+        reworkCooldowns.restore(ReworkCooldownNbt.load(tag.getCompound(TAG_REWORK_COOLDOWNS)));
 
         // 读档后必推一次（客户端可能刚上线，需要权威快照）
         markDirty();

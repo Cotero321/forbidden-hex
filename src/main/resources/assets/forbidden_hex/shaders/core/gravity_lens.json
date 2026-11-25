@@ -1,0 +1,18 @@
+{
+  "vertex": "forbidden_hex:gravity_lens",
+  "fragment": "forbidden_hex:gravity_lens",
+  "attributes": ["Position", "UV0"],
+  "samplers": [
+    {"name": "Sampler0"},
+    {"name": "Sampler1"}
+  ],
+  "uniforms": [
+    {"name": "forbidden_hex_LensCenter", "type": "float", "count": 2, "values": [0, 0]},
+    {"name": "forbidden_hex_LensRadius", "type": "float", "count": 1, "values": [0]},
+    {"name": "forbidden_hex_LensDepth", "type": "float", "count": 1, "values": [0]},
+    {"name": "forbidden_hex_LensStrength", "type": "float", "count": 1, "values": [0]},
+    {"name": "forbidden_hex_LensAge", "type": "float", "count": 1, "values": [0]},
+    {"name": "forbidden_hex_Aspect", "type": "float", "count": 1, "values": [1]},
+    {"name": "forbidden_hex_DepthBias", "type": "float", "count": 1, "values": [0.00035]}
+  ]
+}

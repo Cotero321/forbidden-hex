@@ -5,9 +5,11 @@ import com.example.akaishi.forbidden.api.magic.exec.MagicContext;
 import com.example.akaishi.forbidden.api.magic.exec.MagicDeliveryAction;
 import com.example.akaishi.forbidden.magic.projectile.SpellProjectile;
 import com.example.akaishi.forbidden.magic.projectile.SpellProjectiles;
+import com.example.akaishi.forbidden.magic.projectile.WandProjectileLaunch;
 import com.example.akaishi.forbidden.magic.table.MagicIds;
 import com.example.akaishi.forbidden.magic.visual.SpellVisual;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -39,8 +41,18 @@ public final class ProjectileDeliverer implements IDeliverer {
         Vec3 direction = context.caster() == null
                 ? new Vec3(0d, 0d, 1d)
                 : context.caster().getLookAngle();
-        SpellProjectile bolt = SpellProjectile.create(level, context.caster(), from, direction,
-                SpellVisual.from(context));
+        var hand = WandProjectileLaunch.castingHand(context.caster());
+        SpellProjectile bolt;
+        if (hand != null && context.caster() instanceof ServerPlayer player) {
+            Vec3 outlet = WandProjectileLaunch.outlet(player, hand);
+            bolt = SpellProjectile.createAt(level, player, outlet, direction, SpellVisual.from(context));
+            if (!WandProjectileLaunch.isClear(level, player, bolt, outlet)) return false;
+            Vec3 aim = WandProjectileLaunch.aimDirection(level, player, bolt, outlet, context.snapshot().range());
+            bolt.setDeltaMovement(aim.scale(SpellProjectile.SPEED));
+            bolt.setWandVisualHand(hand);
+        } else {
+            bolt = SpellProjectile.create(level, context.caster(), from, direction, SpellVisual.from(context));
+        }
         bolt.setMaxRange(from, context.snapshot().range());
         if (!level.addFreshEntity(bolt)) return false;
         // 先入世界再登记：万一生成就失败（区块未加载等），登记项会被 TTL 兜底清掉，

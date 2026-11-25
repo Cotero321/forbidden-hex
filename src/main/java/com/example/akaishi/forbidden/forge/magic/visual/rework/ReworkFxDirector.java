@@ -1,0 +1,234 @@
+package com.example.akaishi.forbidden.forge.magic.visual.rework;
+
+import com.example.akaishi.forbidden.forge.client.visual.ClientVisualBudget;
+import com.example.akaishi.forbidden.magic.rework.ReworkCastFx;
+import com.example.akaishi.forbidden.magic.rework.ReworkFxCore;
+import com.example.akaishi.forbidden.magic.rework.ReworkFxDescriptor;
+import com.example.akaishi.forbidden.wand.WandItem;
+import com.example.akaishi.forbidden.sound.SpellSoundEvent;
+import com.example.akaishi.forbidden.sound.SpellSoundEvents;
+import com.example.akaishi.forbidden.forge.magic.sound.SpellSoundHandler;
+import net.minecraft.world.InteractionHand;
+import com.mojang.blaze3d.vertex.BufferBuilder;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
+import net.minecraftforge.client.event.RenderLevelStageEvent;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.event.TickEvent;
+
+import java.util.ArrayDeque;
+import java.util.LinkedHashMap;
+import java.util.UUID;
+
+public final class ReworkFxDirector {
+    private record Cached(CompoundTag key, ReworkFxDescriptor value) {}
+    private record Session(int revision, int digest, long seen, boolean closed, Style style) {}
+    record Style(ReworkFxDescriptor descriptor, int ink, String tip, String delivery, String source, String inkId) {
+        Style(ReworkFxDescriptor descriptor,int ink,String tip,String delivery) {
+            this(descriptor,ink,tip,delivery,descriptor==null?"":descriptor.source(),
+                    descriptor==null?"":descriptor.effects().get(0).ink());
+        }
+    }
+    private record LegacyCast(InteractionHand hand, Style style, long seen) {}
+    record Cue(ReworkCastFx event, Style style, int ticks, com.example.akaishi.forbidden.magic.visual.SpellVisual impact) {}
+
+    private static final LinkedHashMap<Integer,Cached> CACHE = new LinkedHashMap<>(32,.75f,true);
+    private static final LinkedHashMap<UUID,Session> SESSIONS = new LinkedHashMap<>(64,.75f,true);
+    private static final LinkedHashMap<UUID,ReworkCastFx.Seed> SEEDS = new LinkedHashMap<>();
+    private static final ArrayDeque<Cue> CUES = new ArrayDeque<>();
+    private static final String CHANNEL = "rework_cue";
+    private static final LinkedHashMap<UUID,LegacyCast> LEGACY = new LinkedHashMap<>();
+    private static final MultiBufferSource.BufferSource BUFFERS = MultiBufferSource.immediate(new BufferBuilder(4096));
+    private static ClientLevel world;
+
+    private ReworkFxDirector() {}
+
+    public static void registerLegacyPhases() {
+        SpellSoundEvents.registerClient(event -> {
+            SpellSoundHandler.INSTANCE.accept(event);
+            legacyPhase(event);
+        });
+    }
+
+    private static void legacyPhase(SpellSoundEvent packet) {
+        var level=sync();
+        if (level==null || !level.dimension().location().equals(packet.dimension())) return;
+        var id=packet.instance();
+        var cast=LEGACY.get(id);
+        long now=level.getGameTime();
+        if (packet.phase()==SpellSoundEvent.Phase.END || packet.phase()==SpellSoundEvent.Phase.INTERRUPT) {
+            LEGACY.remove(id);
+            boolean interrupted=packet.phase()==SpellSoundEvent.Phase.INTERRUPT;
+            CUES.removeIf(cue -> cue.event().session().equals(id) && (interrupted || cue.event().phase()==ReworkCastFx.Phase.CHARGE));
+            if (interrupted && cast!=null && level.getEntity(packet.anchor()) instanceof LivingEntity caster)
+                legacyCue(packet,cast,caster,ReworkCastFx.Phase.FAIL,now,6);
+            return;
+        }
+        if (!(level.getEntity(packet.anchor()) instanceof LivingEntity caster)) return;
+        boolean charging=packet.phase()==SpellSoundEvent.Phase.CHARGE && packet.phaseEnd()>now;
+        boolean paid=packet.phase()==SpellSoundEvent.Phase.RELEASE || packet.phase()==SpellSoundEvent.Phase.SEGMENT;
+        if (cast==null && (charging || paid) && caster.isUsingItem() && caster.getUseItem().getItem() instanceof WandItem) {
+            var visual=packet.visual();
+            var style=new Style(null,visual.inkRgb(),WandItem.tipId(caster.getUseItem()),visual.deliveryId(),visual.sourceId(),visual.inkId());
+            cast=new LegacyCast(caster.getUsedItemHand(),style,now);
+            LEGACY.put(id,cast);
+            trim(LEGACY,128);
+            if (charging) legacyCue(packet,cast,caster,ReworkCastFx.Phase.CHARGE,now,(int)Math.min(600,packet.phaseEnd()-now));
+        }
+        if (cast!=null && paid) {
+            CUES.removeIf(cue -> cue.event().session().equals(id) && cue.event().phase()==ReworkCastFx.Phase.CHARGE);
+            legacyCue(packet,cast,caster,ReworkCastFx.Phase.COMMIT,now,4);
+        }
+    }
+
+    private static void legacyCue(SpellSoundEvent packet,LegacyCast cast,LivingEntity caster,ReworkCastFx.Phase phase,long now,int ticks) {
+        var wand=caster.getItemInHand(cast.hand());
+        if (!(wand.getItem() instanceof WandItem) || !cast.style().tip().equals(WandItem.tipId(wand))) return;
+        var event=new ReworkCastFx(packet.instance(),1,phase,now,packet.anchor(),cast.hand(),packet.position(),packet.position(),
+                -1,0,0,0,(short)com.example.akaishi.forbidden.magic.rework.ReworkCastSessions.Stop.RELEASED.ordinal());
+        add(new Cue(event,cast.style(),ticks,null));
+    }
+
+    public static void register() {
+        ReworkCastFx.listen(ReworkFxDirector::accept, ReworkFxDirector::seed);
+        MinecraftForge.EVENT_BUS.addListener(ReworkFxDirector::tick);
+        MinecraftForge.EVENT_BUS.addListener(ReworkFxDirector::render);
+        MinecraftForge.EVENT_BUS.addListener(ReworkFxDirector::logout);
+    }
+
+    private static void seed(ReworkCastFx.Seed seed) {
+        if (sync() == null || SESSIONS.containsKey(seed.session())) return;
+        SEEDS.put(seed.session(),seed);
+        trim(SEEDS,128);
+    }
+
+    private static Style resolve(ClientLevel level, ReworkCastFx event) {
+        var seed = SEEDS.remove(event.session());
+        CompoundTag input = seed == null || seed.digest()!=event.planDigest() ? null : seed.core();
+        int fallback = 0xacadb4;
+        if (level.getEntity(event.casterId()) instanceof LivingEntity caster) {
+            var wand = caster.getItemInHand(event.hand());
+            var core = WandItem.spell(wand);
+            if (!core.isEmpty()) {
+                fallback = WandItem.mainInkRgb(core);
+                if (input == null && core.getTag()!=null && core.getTag().contains(ReworkFxCore.CORE_TAG,Tag.TAG_COMPOUND))
+                    input = core.getTag().getCompound(ReworkFxCore.CORE_TAG);
+            }
+        }
+        String delivery = "";
+        if (input!=null) {
+            var cached = CACHE.get(event.planDigest());
+            if (cached!=null && cached.key().equals(input)) return style(cached.value(),fallback);
+            try {
+                var descriptor = ReworkFxCore.compile(input);
+                var generic = style(descriptor,fallback);
+                fallback=generic.ink();
+                delivery=generic.delivery();
+                if (ReworkFxCore.digest(input)==event.planDigest()) {
+                    CACHE.put(event.planDigest(),new Cached(input.copy(),descriptor));
+                    trim(CACHE,128);
+                    return generic;
+                }
+            } catch (IllegalArgumentException | ArithmeticException invalidCore) {
+                return new Style(null,fallback,"",delivery);
+            }
+        }
+        return new Style(null,fallback,"",delivery);
+    }
+
+    private static Style style(ReworkFxDescriptor descriptor,int fallback) {
+        var ink=com.example.akaishi.forbidden.magic.table.MagicInkTable.get(descriptor.effects().get(0).ink());
+        return new Style(descriptor,ink==null?fallback:ink.rgb(),descriptor.tip(),descriptor.delivery());
+    }
+
+    private static void accept(ReworkCastFx event) {
+        var level=sync();
+        if (level==null || event.worldTick()<level.getGameTime()-600 || event.worldTick()>level.getGameTime()+40) return;
+        var old=SESSIONS.get(event.session());
+        if (old!=null && (old.closed() || old.revision()>=event.revision() || old.digest()!=event.planDigest())) return;
+        boolean stop=event.phase()==ReworkCastFx.Phase.STOP;
+        if (stop) {
+            SEEDS.remove(event.session());
+            CUES.removeIf(cue -> cue.event().session().equals(event.session()) && !event.retainsAfterStop(cue.event().phase()));
+            SESSIONS.put(event.session(),new Session(event.revision(),event.planDigest(),level.getGameTime(),true,null));
+            trim(SESSIONS,256);
+            return;
+        }
+        var style=old!=null?old.style():event.phase()==ReworkCastFx.Phase.RESISTED
+                && event.planDigest()==0 && event.revision()==1?new Style(null,0x9E9E9E,"",""):resolve(level,event);
+        SESSIONS.put(event.session(),new Session(event.revision(),event.planDigest(),level.getGameTime(),false,style));
+        trim(SESSIONS,256);
+        if (event.phase()==ReworkCastFx.Phase.COMMIT || event.phase()==ReworkCastFx.Phase.FAIL)
+            CUES.removeIf(cue -> cue.event().session().equals(event.session()) && cue.event().phase()==ReworkCastFx.Phase.CHARGE);
+        if (event.phase()==ReworkCastFx.Phase.BEGIN) return;
+        var descriptor=style.descriptor();
+        if (descriptor!=null && (event.effectIndex()>=descriptor.effects().size()
+                || event.phase()==ReworkCastFx.Phase.APPLIED && descriptor.effects().get(event.effectIndex()).motif().primitive().equals("existing_ward"))) return;
+        int ticks=switch(event.phase()) {
+            case CHARGE -> descriptor==null?4:descriptor.windupTicks();
+            case COMMIT -> descriptor!=null && descriptor.timing().stream().anyMatch(layer -> layer.primitive().equals("quick_flash"))?2:4;
+            case APPLIED -> 12;
+            case RESISTED -> 8;
+            case FAIL -> ReworkDirectVisuals.failureTicks(event.reason());
+            default -> 4;
+        };
+        add(new Cue(event,style,ticks,ReworkDirectVisuals.impact(style,event)));
+    }
+
+    private static void add(Cue cue) {
+        // Callers may have just removed superseded cues of the same session; report the live count first.
+        ClientVisualBudget.reportActive(CHANNEL, CUES.size());
+        if (!ClientVisualBudget.admitEffect(CHANNEL)) return;
+        if (CUES.size()>=128) CUES.removeFirst();
+        CUES.addLast(cue);
+        ClientVisualBudget.reportActive(CHANNEL, CUES.size());
+    }
+
+    private static <K,V> void trim(LinkedHashMap<K,V> map, int limit) {
+        if (map.size()>limit) map.remove(map.keySet().iterator().next());
+    }
+
+    private static void tick(TickEvent.ClientTickEvent event) {
+        if (event.phase!=TickEvent.Phase.END || sync()==null) return;
+        long now=world.getGameTime();
+        CUES.removeIf(cue -> now-cue.event().worldTick()>=cue.ticks());
+        ClientVisualBudget.reportActive(CHANNEL, CUES.size());
+        SESSIONS.values().removeIf(session -> now-session.seen()>600);
+        LEGACY.values().removeIf(cast -> now-cast.seen()>600);
+    }
+
+    private static void render(RenderLevelStageEvent frame) {
+        if (frame.getStage()!=RenderLevelStageEvent.Stage.AFTER_PARTICLES || sync()==null || CUES.isEmpty()) return;
+        try {
+            for (var cue:CUES) {
+                float age=world.getGameTime()-cue.event().worldTick()+frame.getPartialTick();
+                if (age>=0 && age<cue.ticks()) ReworkDirectVisuals.paint(world,frame,BUFFERS,cue,age);
+            }
+        } finally {
+            BUFFERS.endBatch();
+        }
+    }
+
+    private static ClientLevel sync() {
+        var level=Minecraft.getInstance().level;
+        if (world!=level) clear(level);
+        return level;
+    }
+
+    private static void logout(ClientPlayerNetworkEvent.LoggingOut event) { clear(null); }
+
+    private static void clear(ClientLevel level) {
+        CACHE.clear();
+        SESSIONS.clear();
+        SEEDS.clear();
+        CUES.clear();
+        LEGACY.clear();
+        ClientVisualBudget.reportActive(CHANNEL, 0);
+        world=level;
+    }
+}

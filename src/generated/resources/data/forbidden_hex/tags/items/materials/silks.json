@@ -1,0 +1,9 @@
+{
+  "values": [
+    "#forbidden_hex:materials/silks/basic",
+    "#forbidden_hex:materials/silks/intermediate",
+    "#forbidden_hex:materials/silks/advanced",
+    "#forbidden_hex:materials/silks/ultimate",
+    "#forbidden_hex:materials/silks/apex"
+  ]
+}

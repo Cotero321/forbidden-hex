@@ -31,6 +31,8 @@ public final class AkaishiForbiddenBlockEntities {
     public static RegistrySupplier<BlockEntityType<AkaishiMotherAltarBlockEntity>> CHISHI_MOTHER_ALTAR;
     public static RegistrySupplier<BlockEntityType<SourceAltarBlockEntity>> SOURCE_ALTAR;
     public static RegistrySupplier<BlockEntityType<OfferingPedestalBlockEntity>> OFFERING_PEDESTAL;
+    public static RegistrySupplier<BlockEntityType<com.example.akaishi.forbidden.ritual.RitualCoreBlockEntity>> RITUAL_CORE;
+    public static RegistrySupplier<BlockEntityType<com.example.akaishi.forbidden.ritual.RitualPedestalBlockEntity>> RITUAL_PEDESTAL;
 
     private AkaishiForbiddenBlockEntities() {
     }
@@ -43,6 +45,10 @@ public final class AkaishiForbiddenBlockEntities {
                 AkaishiMotherAltarBlocks.CHISHI_MOTHER_ALTAR);
         SOURCE_ALTAR = be("forbidden_hex_source_altar", SourceAltarBlockEntity::new, SourceAltarContent.SOURCE_ALTAR);
         OFFERING_PEDESTAL = be("forbidden_hex_offering_pedestal", OfferingPedestalBlockEntity::new, SourceAltarContent.OFFERING_PEDESTAL);
+        RITUAL_CORE = be("forbidden_hex_ritual_core", com.example.akaishi.forbidden.ritual.RitualCoreBlockEntity::new,
+                com.example.akaishi.forbidden.ritual.RitualContent.CORE);
+        RITUAL_PEDESTAL = be("forbidden_hex_ritual_pedestal", com.example.akaishi.forbidden.ritual.RitualPedestalBlockEntity::new,
+                com.example.akaishi.forbidden.ritual.RitualContent.PEDESTAL);
     }
 
     @SuppressWarnings("unchecked")

@@ -38,7 +38,9 @@ public final class BrewingPlants {
         var blocks = RegistrarManager.get(AkaishiMod.MOD_ID).get(Registries.BLOCK);
         for (String herb : HERBS) {
             CROPS.put(herb, AkaishiBlockRegistrar.registerBlockOnly(blocks, "forbidden_hex_" + herb + "_crop",
-                    () -> new CropBlock(BlockBehaviour.Properties.copy(Blocks.WHEAT)) {
+                    () -> List.of("hellroot", "parasitic_vine", "ember_moss", "glint_weed").contains(herb)
+                            ? new NetherHerbCropBlock(BlockBehaviour.Properties.copy(Blocks.WHEAT), herb, () -> seed(herb))
+                            : new CropBlock(BlockBehaviour.Properties.copy(Blocks.WHEAT)) {
                         @Override protected ItemLike getBaseSeedId() { return seed(herb); }
                     }));
         }

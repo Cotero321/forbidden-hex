@@ -1,0 +1,6 @@
+{
+    "textures":  {
+                     "all":  "forbidden_hex:block/cinderstone"
+                 },
+    "parent":  "minecraft:block/cube_all"
+}

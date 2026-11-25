@@ -1,6 +1,44 @@
-﻿{
+{
   "parent": "minecraft:item/generated",
   "textures": {
     "layer0": "forbidden_hex:item/familiar_contract"
-  }
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "forbidden_hex:familiar_template": 1
+      },
+      "model": "forbidden_hex:item/familiar_template_wolf"
+    },
+    {
+      "predicate": {
+        "forbidden_hex:familiar_template": 2
+      },
+      "model": "forbidden_hex:item/familiar_template_cat"
+    },
+    {
+      "predicate": {
+        "forbidden_hex:familiar_template": 3
+      },
+      "model": "forbidden_hex:item/familiar_template_bat"
+    },
+    {
+      "predicate": {
+        "forbidden_hex:familiar_template": 4
+      },
+      "model": "forbidden_hex:item/familiar_template_frog"
+    },
+    {
+      "predicate": {
+        "forbidden_hex:familiar_template": 5
+      },
+      "model": "forbidden_hex:item/familiar_template_parrot"
+    },
+    {
+      "predicate": {
+        "forbidden_hex:familiar_template": 6
+      },
+      "model": "forbidden_hex:item/familiar_template_dragon"
+    }
+  ]
 }

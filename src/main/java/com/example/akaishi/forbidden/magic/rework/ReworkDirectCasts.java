@@ -1,0 +1,180 @@
+package com.example.akaishi.forbidden.magic.rework;
+
+import com.example.akaishi.forbidden.magic.rework.ReworkWordCatalog.MainDelivery;
+import com.example.akaishi.forbidden.magic.rework.ReworkWordCatalog.WordKey;
+import com.example.akaishi.forbidden.familiar.entity.FamiliarEntity;
+import com.example.akaishi.forbidden.magic.MagicState;
+import com.example.akaishi.forbidden.magic.MagicStates;
+import com.example.akaishi.forbidden.magic.exec.resolve.MagicResolvers;
+import java.util.Objects;
+import java.util.Set;
+import java.util.UUID;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.TamableAnimal;
+import net.minecraft.world.entity.player.Player;
+
+/** Internal authoritative consumer for attached strike/heal, self heal and finite self ward.
+ * No packet/command/legacy-core endpoint. Unlocks, ink/source learning and external claims must
+ * still be supplied by the production authority; there is deliberately no permissive default.
+ */
+public final class ReworkDirectCasts {
+    public interface Authority {
+        boolean admitted(ServerPlayer caster,ReworkCompiledPlan plan);
+        boolean target(ServerPlayer caster,String effectId,LivingEntity target);
+    }
+    public enum Status { WAITING, REPLAY, NOT_PUBLISHED, APPLIED, RESISTED, ERROR }
+    public record Result(Status status,ExactValue spent,float observedHealthChange) {}
+    public static final class Cast {
+        private final ServerPlayer caster;
+        private final LivingEntity target;
+        private final MagicState state;
+        private final ReworkCastSessions.Session session;
+        private boolean attempted;
+        private ReworkCastSessions.Grant grant;
+        private Cast(ServerPlayer caster,LivingEntity target,MagicState state,ReworkCastSessions.Session session) {
+            this.caster=caster;this.target=target;this.state=state;this.session=session;
+        }
+        public ReworkCastSessions.Session session(){return session;}
+        public ReworkBudgetLedger.Snapshot budget(String effectId){return grant==null?null:grant.snapshot(effectId);}
+    }
+    private static final Set<String> WORDS=Set.of(WordKey.STRIKE.label(),WordKey.HEAL.label(),WordKey.WARD.label(),WordKey.SUSTAIN.label(),WordKey.ATTACH.label(),WordKey.QUICK.label(),WordKey.REACH.label());
+    private ReworkDirectCasts() {}
+
+    public static Cast begin(ServerPlayer caster,InteractionHand hand,long intent,ReworkPlanCompiler.Request input,
+                             LivingEntity target,Authority authority) {
+        requireThread(caster);Objects.requireNonNull(target);Objects.requireNonNull(authority);
+        MagicState state=MagicStates.state(caster);
+        if (state==null) return null;
+        var session=ReworkServerSessions.begin(caster,hand,intent,input,new ReworkServerSessions.Checks(){
+            public boolean admitted(ServerPlayer player,ReworkCompiledPlan plan){
+                return supported(plan) && authority.admitted(player,plan) && permitted(player,plan,target,authority);
+            }
+            public boolean target(ServerPlayer player,String effectId,UUID id){
+                // The frozen plan comes from the same real session's server-side compilation.
+                ReworkCompiledPlan plan=acceptedPlan;
+                return plan!=null && target.getUUID().equals(id) && plan.effects().get(0).word().id().equals(effectId)
+                        && permitted(player,plan,target,authority);
+            }
+            private ReworkCompiledPlan acceptedPlan;
+            private boolean supported(ReworkCompiledPlan plan){
+                boolean accepted=ReworkDirectCasts.supported(plan);
+                if (accepted) acceptedPlan=plan;
+                return accepted;
+            }
+        });
+        return session==null?null:new Cast(caster,target,state,session);
+    }
+
+    /** Call only at the original ready tick. Misses cannot become delayed free hits. */
+    public static Result execute(Cast cast) {
+        Objects.requireNonNull(cast);requireThread(cast.caster);
+        long now=ReworkServerSessions.clock(cast.caster);
+        if (cast.attempted) return result(Status.REPLAY);
+        if (now<cast.session.readyTick()) return result(Status.WAITING);
+        cast.attempted=true; // Before payment/permissions/native event callbacks can reenter.
+        if (MagicStates.state(cast.caster)!=cast.state) return result(Status.NOT_PUBLISHED);
+        var engine=cast.state.reworkSessions();
+        try {
+            cast.grant=ReworkServerSessions.purchase(cast.caster,cast.session);
+            if (cast.grant==null) return result(Status.NOT_PUBLISHED);
+            var due=engine.duePulses(cast.grant,now);
+            if (due.size()!=1) throw new IllegalStateException("Direct consumer expected one frozen due pulse");
+            var payload=due.get(0);var effect=payload.effect();
+            float nativeAmount=ReworkWorldAmounts.hp(payload.amount());
+            if (nativeAmount<=0) {
+                return result(Status.RESISTED);
+            }
+            var ticket=engine.reserve(cast.grant,effect.word().id(),payload.pulse().index(),0,cast.target.getUUID(),payload.amount(),now);
+            if (ticket==null) return unpublished(cast);
+            boolean[] applied={false};float[] observed={0};
+            boolean committed=engine.deliver(ticket,now,()->{
+                var contact=cast.target.getBoundingBox().getCenter();
+                float before=cast.target.getHealth();
+                if (effect.word().label().equals(WordKey.STRIKE.label())) {
+                    applied[0]=cast.target.hurt(ReworkDamageTypes.source(cast.caster.serverLevel(),cast.caster,effect.context().wordInk().id()),nativeAmount);
+                    observed[0]=Math.max(0,before-cast.target.getHealth());
+                } else if (effect.word().label().equals(WordKey.WARD.label())) {
+                    applied[0]=cast.state.reworkWard().install(cast.session.intent(),payload.amount(),effect.output().finalDurationTicks(),now);
+                    com.example.akaishi.forbidden.magic.visual.WardVisualEvents.flush(cast.caster,cast.state.reworkWard(),net.minecraft.world.phys.Vec3.ZERO);
+                } else {
+                    cast.target.heal(nativeAmount);
+                    observed[0]=Math.max(0,cast.target.getHealth()-before);applied[0]=observed[0]>0;
+                }
+                var stream=ReworkServerSessions.visuals(cast.session);
+                if (stream!=null) {
+                    stream.emit(ReworkCastFx.Phase.PULSE,contact,cast.target.getId(),0,(short)0);
+                    if (observed[0]<=0 && (effect.word().label().equals(WordKey.HEAL.label()) || applied[0] && effect.word().label().equals(WordKey.STRIKE.label()))) return;
+                    var phase=!applied[0]?ReworkCastFx.Phase.RESISTED:effect.word().label().equals(WordKey.STRIKE.label())
+                            ?ReworkCastFx.Phase.HIT:ReworkCastFx.Phase.APPLIED;
+                    stream.emit(phase,contact,cast.target.getId(),Math.min(1,observed[0]/nativeAmount),(short)0);
+                }
+            });
+            if (!committed) return unpublished(cast);
+            return new Result(applied[0]?Status.APPLIED:Status.RESISTED,payload.amount(),observed[0]);
+        } catch (RuntimeException error) {
+            engine.cancel(cast.session,ReworkCastSessions.Stop.ERROR,now);
+            throw error; // A spent native event is never retried/refunded or silently labelled success.
+        }
+    }
+    private static boolean supported(ReworkCompiledPlan plan) {
+        if (plan.effects().size()!=1 || !plan.syntax().normalizedWords().stream().allMatch(w->WORDS.contains(w.label()))) return false;
+        var effect=plan.effects().get(0);MainDelivery delivery=plan.syntax().mainDelivery();
+        boolean ward=effect.word().label().equals(WordKey.WARD.label());
+        return (delivery == MainDelivery.ATTACH && !ward || delivery == MainDelivery.SELF && (effect.word().label().equals(WordKey.HEAL.label()) || ward))
+                && effect.stage()==0 && effect.spatial().footprint()==ReworkSpatialPlan.Footprint.POINT
+                && effect.spatial().branches()==1 && effect.spatial().targetCapacity()==1
+                && effect.schedule().topology()==(ward?ReworkSchedule.Topology.STATE_ONCE:ReworkSchedule.Topology.ONCE)
+                && effect.schedule().anchor()==ReworkSchedule.Anchor.CAST_COMMIT && effect.schedule().startOffsetTicks()==0
+                && effect.impactBudgetShare().equals(ExactValue.ZERO) && effect.output().components().size()==1;
+    }
+    private static boolean permitted(ServerPlayer caster,ReworkCompiledPlan plan,LivingEntity target,Authority authority) {
+        String effect=plan.effects().get(0).word().id();
+        return legalTarget(caster,plan,target) && authority.target(caster,effect,target) && legalTarget(caster,plan,target);
+    }
+    private static boolean legalTarget(ServerPlayer caster,ReworkCompiledPlan plan,LivingEntity target) {
+        if (!caster.isAlive() || caster.isSpectator() || target.isRemoved() || !target.isAlive() || target.isSpectator()
+                || target.level()!=caster.level() || target!=caster && caster.serverLevel().getEntity(target.getUUID())!=target) return false;
+        var effect=plan.effects().get(0);boolean heal=effect.word().label().equals(WordKey.HEAL.label()) || effect.word().label().equals(WordKey.WARD.label());
+        if (plan.syntax().mainDelivery() == MainDelivery.SELF && target!=caster) return false;
+        boolean allied=allied(caster,target);
+        if (heal?!allied:allied || MagicResolvers.hidden(target)) return false;
+        if (!heal) {
+            Entity owner=owner(caster,target);
+            if (owned(target) && !(owner instanceof Player)) return false; // Missing owner/relationship evidence.
+            if (owner instanceof Player player && (!caster.getServer().isPvpAllowed() || !caster.canHarmPlayer(player))) return false;
+            if (target.isInvulnerableTo(ReworkDamageTypes.source(caster.serverLevel(),caster,effect.context().wordInk().id()))) return false;
+        }
+        if (target==caster) return heal;
+        double range=ReworkWorldAmounts.hp(effect.spatial().range());
+        return caster.getEyePosition().distanceToSqr(target.getEyePosition())<=range*range && caster.hasLineOfSight(target);
+    }
+    private static Entity owner(ServerPlayer caster,Entity entity) {
+        if (entity instanceof FamiliarEntity familiar && familiar.ownerId()!=null)
+            return familiar.ownerId().equals(caster.getUUID())?caster:caster.serverLevel().getPlayerByUUID(familiar.ownerId());
+        if (entity instanceof TamableAnimal pet && pet.getOwnerUUID()!=null)
+            return pet.getOwnerUUID().equals(caster.getUUID())?caster:pet.getOwner();
+        return entity;
+    }
+    private static boolean owned(Entity entity){
+        return entity instanceof FamiliarEntity familiar && familiar.ownerId()!=null
+                || entity instanceof TamableAnimal pet && pet.getOwnerUUID()!=null;
+    }
+    private static boolean allied(ServerPlayer caster,LivingEntity target) {
+        if (MagicResolvers.allied(caster,target)) return true;
+        Entity owner=owner(caster,target);
+        return owner!=null && MagicResolvers.allied(caster,owner);
+    }
+    private static Result result(Status status){return new Result(status,ExactValue.ZERO,0);}
+    private static Result unpublished(Cast cast) {
+        var stream=ReworkServerSessions.visuals(cast.session);
+        if (stream!=null) stream.origin(ReworkCastFx.Phase.FAIL,(short)ReworkCastSessions.Stop.BINDING_INVALID.ordinal());
+        return result(Status.NOT_PUBLISHED);
+    }
+    private static void requireThread(ServerPlayer caster){
+        if (caster==null || caster.getServer()==null || !caster.getServer().isSameThread())
+            throw new IllegalStateException("Direct effects require the authoritative server thread");
+    }
+}

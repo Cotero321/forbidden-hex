@@ -1,6 +1,7 @@
 package com.example.akaishi.forbidden.forge.magic;
 
 import com.example.akaishi.forbidden.magic.MagicDamageTypes;
+import com.example.akaishi.forbidden.magic.rework.ReworkDamageTypes;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import net.minecraft.data.CachedOutput;
@@ -36,9 +37,25 @@ public final class SpellDamageDataProvider implements DataProvider {
                             root.resolve("data/forbidden_hex/damage_type/" + key.location().getPath() + ".json")));
                     if (!psychic) ordinary.add(key.location().toString());
                 });
+        // Freeze the legacy family before extending magic resistance: the old family bypasses armor.
+        List<String> legacyFamily = new ArrayList<>(ordinary);
+        legacyFamily.add("forbidden_hex:spell_psychic");
+        List<String> reworkOrdinary = new ArrayList<>();
+        ReworkDamageTypes.INK_TYPES.entrySet().stream().sorted(java.util.Map.Entry.comparingByKey()).forEach(entry -> {
+            boolean psychic=entry.getKey().equals("xing");
+            JsonObject type=new JsonObject();
+            type.addProperty("exhaustion",0f);
+            type.addProperty("message_id",psychic?"forbidden_hex.psychic":"forbidden_hex.spell");
+            type.addProperty("scaling","never");
+            writes.add(DataProvider.saveStable(output,type,root.resolve("data/forbidden_hex/damage_type/"+entry.getValue().location().getPath()+".json")));
+            if (!psychic) reworkOrdinary.add(entry.getValue().location().toString());
+        });
+        ordinary.add("#forbidden_hex:rework_spell_ordinary");
         writes.add(tag(output, "magic_resistible", ordinary));
-        writes.add(tag(output, "spell", List.of("#forbidden_hex:magic_resistible", "forbidden_hex:spell_psychic")));
-        writes.add(tag(output, "psychic", List.of("forbidden_hex:psychic", "forbidden_hex:spell_psychic")));
+        writes.add(tag(output, "spell", legacyFamily));
+        writes.add(tag(output, "rework_spell_ordinary", reworkOrdinary));
+        writes.add(tag(output, "rework_spell", List.of("#forbidden_hex:rework_spell_ordinary", "forbidden_hex:rework_spell_psychic")));
+        writes.add(tag(output, "psychic", List.of("forbidden_hex:psychic", "forbidden_hex:spell_psychic", "forbidden_hex:rework_spell_psychic")));
         return CompletableFuture.allOf(writes.toArray(CompletableFuture[]::new));
     }
 

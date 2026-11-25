@@ -1,0 +1,13 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:nether_wastes",
+    "minecraft:soul_sand_valley",
+    "minecraft:crimson_forest",
+    "minecraft:warped_forest",
+    "minecraft:basalt_deltas",
+    "forbidden_hex:nether/ash_caverns",
+    "forbidden_hex:nether/sulfur_rifts",
+    "forbidden_hex:nether/rootbound_caves"
+  ]
+}

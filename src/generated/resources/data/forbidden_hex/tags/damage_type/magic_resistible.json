@@ -11,6 +11,7 @@
     "forbidden_hex:spell_radiance",
     "forbidden_hex:spell_shadow",
     "forbidden_hex:spell_storm",
-    "forbidden_hex:spell_water"
+    "forbidden_hex:spell_water",
+    "#forbidden_hex:rework_spell_ordinary"
   ]
 }

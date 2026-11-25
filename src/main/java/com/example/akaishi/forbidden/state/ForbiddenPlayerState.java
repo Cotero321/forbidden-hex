@@ -70,7 +70,7 @@ public final class ForbiddenPlayerState {
         if (event.getObject() instanceof Player) {
             Provider provider = new Provider();
             event.addCapability(ID, provider);
-            event.addListener(provider.optional::invalidate);
+            event.addListener(provider::invalidate);
         }
     }
 
@@ -82,9 +82,16 @@ public final class ForbiddenPlayerState {
             ForbiddenPlayerState source = of(original);
             ForbiddenPlayerState destination = of(event.getEntity());
             if (source != null && destination != null) {
+                // End before source.save so channel CD/recovery is included in the clone.
+                com.example.akaishi.forbidden.magic.rework.ReworkServerSessions.cancel(original,
+                        com.example.akaishi.forbidden.magic.rework.ReworkCastSessions.Stop.BINDING_INVALID);
+                source.magic.reworkWard().clear();
                 destination.load(source.save());
+                com.example.akaishi.forbidden.magic.rework.ReworkServerSessions.handoffCancelledClone(
+                        original,event.getEntity(),source.magic,destination.magic);
                 destination.sanity.clearTemporaries();
                 destination.magic.clearTemporaries();
+                if (event.isWasDeath()) destination.magic.resetHealthProjection();
                 destination.sanity.markDirty();
                 destination.magic.markDirty();
             }
@@ -129,11 +136,25 @@ public final class ForbiddenPlayerState {
 
     private static final class Provider implements ICapabilitySerializable<CompoundTag> {
         private final ForbiddenPlayerState state = new ForbiddenPlayerState();
-        private final LazyOptional<ForbiddenPlayerState> optional = LazyOptional.of(() -> state);
+        private LazyOptional<ForbiddenPlayerState> optional = LazyOptional.of(() -> state);
 
         @Override
         public <T> LazyOptional<T> getCapability(Capability<T> capability, Direction side) {
-            return capability == CAPABILITY ? optional.cast() : LazyOptional.empty();
+            if (capability != CAPABILITY) {
+                return LazyOptional.empty();
+            }
+            // Forge revives the owner after dimension transfer and while reading a dead player's
+            // clone source. It does not revive our invalidated LazyOptional. Keep the saved state
+            // object, but give new queries a new handle after the owner's capability gate opens.
+            if (!optional.isPresent()) {
+                optional = LazyOptional.of(() -> state);
+            }
+            return optional.cast();
+        }
+
+        private void invalidate() {
+            // Invalidate the current handle on every lifecycle cycle, not just the first one.
+            optional.invalidate();
         }
 
         @Override

@@ -1,0 +1,10 @@
+PixelFX offline tooling, version 0.3.1
+https://github.com/patch-gg/pixelfx
+Commit: 5294518ce7c72e48b6100a744596e0acf57f2826
+MIT license: see pixelfx-MIT.txt; upstream notices: pixelfx-NOTICE.md.
+
+assets/forbidden_hex/textures/magic/rework/ward_impact.png
+Original Forbidden Hex ward-impact arrangement, generated with the PixelFX core
+and adapted straight-RGBA atlas exporter. 96x96 pixels, 15 source frames,
+20 fps, origin [48,48], seed171117. Raw vertical strip, no shared .mcmeta phase.
+No gallery fonts or actor images are included. PixelFX is not a game dependency.

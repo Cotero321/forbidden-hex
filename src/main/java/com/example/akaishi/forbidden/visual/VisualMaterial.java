@@ -17,11 +17,14 @@ public record VisualMaterial(Pipeline pipeline, ResourceLocation shader, Map<Str
             "GameTime", "VisualTime", "ScreenSize", "TextureMat", "LineWidth");
 
     private static final Set<String> ENERGY_UNIFORMS = Set.of(
-            "FlowSpeed", "GlowStrength", "PulseStrength", "PulseSpeed", "EdgeSoftness", "AlphaCutoff");
+            "FlowSpeed", "GlowStrength", "PulseStrength", "PulseSpeed", "EdgeSoftness", "AlphaCutoff",
+            "forbidden_hex_FlowHighlight", "forbidden_hex_FlowHighlightScale",
+            "forbidden_hex_FlowHighlightWidth");
 
     public enum Pipeline {
         EMISSIVE_ALPHA,
-        ENERGY_ADDITIVE
+        ENERGY_ADDITIVE,
+        SHADER_ALPHA
     }
 
     public VisualMaterial {
@@ -60,6 +63,7 @@ public record VisualMaterial(Pipeline pipeline, ResourceLocation shader, Map<Str
         }
         float min = switch (name) {
             case "FlowSpeed" -> -4f;
+            case "forbidden_hex_FlowHighlightScale" -> 1f;
             default -> 0f;
         };
         float max = switch (name) {
@@ -67,10 +71,12 @@ public record VisualMaterial(Pipeline pipeline, ResourceLocation shader, Map<Str
             case "PulseStrength", "EdgeSoftness" -> 1f;
             case "PulseSpeed" -> 16f;
             case "AlphaCutoff" -> 0.5f;
+            case "forbidden_hex_FlowHighlight" -> 2f;
+            case "forbidden_hex_FlowHighlightScale" -> 32f;
+            case "forbidden_hex_FlowHighlightWidth" -> 0.45f;
             default -> 64f;
         };
-        if (ENERGY_UNIFORMS.contains(name)
-                && (value < min || value > max)) {
+        if (ENERGY_UNIFORMS.contains(name) && (value < min || value > max)) {
             throw new IllegalArgumentException("Uniform " + name + " must be within [" + min + ", " + max + "]");
         }
     }

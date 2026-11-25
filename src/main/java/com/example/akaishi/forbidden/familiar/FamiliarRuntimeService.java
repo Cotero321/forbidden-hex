@@ -88,11 +88,13 @@ public final class FamiliarRuntimeService {
         if (!(familiar.getServer() != null && familiar.ownerId() != null)) return false;
         FamiliarData data = familiar.toFamiliarData();
         DeathReassessment assessment = reassessDeath(data);
-        data.setMaterials(assessment.materials());
+        // Keep original slot order and activation bits in the death snapshot. The
+        // reassessment determines the cost, not which identities the contract retains.
         data.setMaterialBiomassCost(assessment.biomassCost());
         data.setActive(false);
         data.setActiveEntity(null);
         data.setDeathPending(true);
+        data.setDeathGameTime(familiar.getServer().overworld().getGameTime());
         data.setHealth(0.0F);
         FamiliarDeathStore.get(familiar.getServer()).remember(familiar.getUUID(), data);
         ServerPlayer owner = familiar.getServer().getPlayerList().getPlayer(familiar.ownerId());
@@ -105,10 +107,32 @@ public final class FamiliarRuntimeService {
     public static boolean reconcileContract(ItemStack contract, Level level) {
         if (level.isClientSide || level.getServer() == null || contract == null
                 || !contract.is(FamiliarContent.FAMILIAR_CONTRACT.get())) return false;
-        FamiliarData recovered = FamiliarDeathStore.get(level.getServer())
-                .recovery(FamiliarContractItem.readData(contract));
+        FamiliarData data = FamiliarContractItem.readData(contract);
+        if (!data.active()) return false;
+        FamiliarData recovered = FamiliarDeathStore.get(level.getServer()).recovery(data);
         if (recovered == null) return false;
         FamiliarContractItem.writeData(contract, recovered);
         return true;
+    }
+
+    /** Recovery progresses when handling the contract, never during a machine's recipe check. */
+    public static void refreshRevival(ItemStack contract, Level level) {
+        if (level.isClientSide || level.getServer() == null) return;
+        reconcileContract(contract, level);
+        FamiliarData data = FamiliarContractItem.readData(contract);
+        boolean changed = false;
+        if (data.deathPending() && !data.active() && data.activeEntity() == null) {
+            long now = level.getServer().overworld().getGameTime();
+            if (data.deathGameTime() < 0 || data.deathGameTime() > now) {
+                data.setDeathGameTime(now);
+                changed = true;
+            }
+            var quote = FamiliarRevival.quote(data);
+            if (quote.tier() != FamiliarRevival.Tier.MATERIAL_ONLY && quote.remainingTicks(data, now) == 0) {
+                data.setDeathPending(false);
+                changed = true;
+            }
+        }
+        if (changed) FamiliarContractItem.writeData(contract, data);
     }
 }

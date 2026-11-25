@@ -5,6 +5,8 @@
     "forbidden_hex:forbidden_hex_rowan_log",
     "forbidden_hex:forbidden_hex_alder_log",
     "forbidden_hex:forbidden_hex_elder_log",
-    "forbidden_hex:forbidden_hex_willow_log"
+    "forbidden_hex:forbidden_hex_willow_log",
+    "#forbidden_hex:duskroot_logs",
+    "forbidden_hex:forbidden_hex_duskroot_planks"
   ]
 }

@@ -2,6 +2,7 @@
   "replace": false,
   "values": [
     "forbidden_hex:psychic",
-    "forbidden_hex:spell_psychic"
+    "forbidden_hex:spell_psychic",
+    "forbidden_hex:rework_spell_psychic"
   ]
 }

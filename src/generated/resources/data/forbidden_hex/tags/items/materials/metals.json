@@ -1,0 +1,9 @@
+{
+  "values": [
+    "#forbidden_hex:materials/metals/basic",
+    "#forbidden_hex:materials/metals/intermediate",
+    "#forbidden_hex:materials/metals/advanced",
+    "#forbidden_hex:materials/metals/ultimate",
+    "#forbidden_hex:materials/metals/apex"
+  ]
+}

@@ -1,0 +1,67 @@
+html, body { margin: 0; width: 100vw; height: 100vh; }
+body { display: flex; align-items: center; justify-content: center; overflow: auto; background-color: rgba(14, 10, 14, .66); color: #edddcc; font-size: 9px; }
+translation { display: inline; pointer-events: none; }
+.machine-panel { box-sizing: border-box; width: 230px; max-width: 96vw; padding: 7px 9px; border: 1px solid #ad7c56; background-color: #2b2226; box-shadow: 0 0 0 2px #160f12, inset 0 0 0 3px #493334; }
+#title { padding: 3px 4px 6px; border-bottom: 1px solid #795444; color: #ffe5c2; font-size: 12px; }
+#chamber { padding: 6px; margin-top: 5px; border: 1px solid #694841; background-color: #21191e; }
+#labels, #block_entity { display: grid; grid-template-columns: 1fr 1fr 18px 1fr; align-items: center; justify-items: center; }
+#labels { padding-bottom: 4px; color: #dcc1ac; }
+#labels > :last-child, #output { grid-column: 4; }
+#block_entity slot { box-sizing: border-box; width: 20px; height: 20px; --aui-slot-size: 20px; background-image: url("chimera_slots/input.svg"); }
+#block_entity #output { background-image: url("chimera_slots/output.svg"); }
+#conduit { grid-column: 3; grid-row: 1; width: 12px; height: 3px; background-color: #be8863; border-top: 1px solid #f2be83; pointer-events: none; }
+#run { padding: 4px 5px 5px; border: 1px solid #65443c; border-top: 0; background-color: #32252a; }
+.readout { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
+#status { color: #f1dbbd; }
+#status[data-phase="energy"], #status[data-phase="biomass"], #status[data-phase="blocked"] { color: #ffc0a5; }
+#status[data-phase="ready"] { color: #f6d090; }
+#cost { color: #d5bba8; }
+#progress { color: #f3d7ac; }
+#track { margin: 3px 0 4px; height: 5px; border: 1px solid #684a3e; background-color: #150f14; }
+#fill { width: 0; height: 100%; background-color: #ca9059; border-top: 1px solid #f4c285; box-sizing: border-box; }
+#backpack { padding: 3px 2px; color: #dcc1ac; }
+#inventory-tray { padding: 3px 0; border: 1px solid #694841; background-color: #21191e; }
+#player { justify-content: center; --aui-player-gap: 2px; }
+#player slot { box-sizing: border-box; width: 18px; height: 18px; --aui-slot-size: 18px; background-image: url("chimera_slots/storage.svg"); }
+#player > slot:is([slot-index="0"], [slot-index="1"], [slot-index="2"], [slot-index="3"], [slot-index="4"], [slot-index="5"], [slot-index="6"], [slot-index="7"], [slot-index="8"]) { margin-top: 4px; background-image: url("chimera_slots/hotbar.svg"); }
+slot:hover { outline: 1px solid #efc28a; outline-offset: -1px; }
+@media (max-height: 260px) {
+  .machine-panel { padding-top: 4px; padding-bottom: 4px; }
+  #title { padding-top: 1px; padding-bottom: 3px; }
+  #chamber { margin-top: 3px; padding-top: 3px; padding-bottom: 3px; }
+  #labels { padding-bottom: 2px; }
+  #run { padding-top: 2px; padding-bottom: 2px; }
+  #backpack { padding-top: 1px; padding-bottom: 1px; }
+  #inventory-tray { padding-top: 2px; padding-bottom: 2px; }
+  #player { --aui-player-gap: 1px; }
+}
+
+.biomass #labels, .biomass #block_entity { grid-template-columns: 1fr 42px 1fr; }
+.biomass #labels > :last-child, .biomass #output { grid-column: 3; }
+#ratio { grid-column: 2; grid-row: 1; color: #efc28a; }
+
+.source-furnace #labels, .source-furnace #block_entity { grid-template-columns: repeat(3, 20px) 1fr 52px; gap: 2px; }
+.source-furnace #labels > :first-child { grid-column: 1 / 4; }
+.source-furnace #labels > :last-child { grid-column: 5; }
+.source-furnace #block_entity { grid-template-rows: repeat(3, 20px); }
+.source-furnace #block_entity > :is([slot-index="0"], [slot-index="3"], [slot-index="6"]) { grid-column: 1; }
+.source-furnace #block_entity > :is([slot-index="1"], [slot-index="4"], [slot-index="7"]) { grid-column: 2; }
+.source-furnace #block_entity > :is([slot-index="2"], [slot-index="5"], [slot-index="8"]) { grid-column: 3; }
+.source-furnace #block_entity > :is([slot-index="0"], [slot-index="1"], [slot-index="2"]) { grid-row: 1; }
+.source-furnace #block_entity > :is([slot-index="3"], [slot-index="4"], [slot-index="5"]) { grid-row: 2; }
+.source-furnace #block_entity > :is([slot-index="6"], [slot-index="7"], [slot-index="8"]) { grid-row: 3; }
+.source-furnace #conduit { grid-column: 4; grid-row: 2; width: 24px; }
+.source-furnace #output { grid-column: 5; grid-row: 2; }
+.source-furnace #cost { grid-column: 4 / 6; grid-row: 3; white-space: nowrap; }
+.source-furnace #title { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
+.source-furnace #status[data-phase="invalid"] { color: #ffc0a5; }
+.source-furnace #tier { box-sizing: border-box; min-width: 46px; min-height: 16px; padding: 1px 5px; border: 1px solid #a97756; color: #ffe5c2; background-color: #4e3531; font-size: 9px; cursor: pointer; }
+.source-furnace #tier:hover, .source-furnace #tier:focus { background-color: #644339; }
+.source-furnace #tier[aria-disabled="true"] { color: #d5bba8; border-color: #694841; background-color: #32252a; }
+@media (max-height: 260px) {
+  .source-furnace #block_entity { grid-template-rows: repeat(3, 18px); }
+  .source-furnace #block_entity slot { width: 18px; height: 18px; --aui-slot-size: 18px; }
+  .source-furnace #player slot { width: 16px; height: 16px; --aui-slot-size: 16px; }
+  .source-furnace #title { font-size: 11px; }
+  .source-furnace #track { margin-top: 2px; margin-bottom: 2px; }
+}

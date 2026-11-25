@@ -1,0 +1,41 @@
+{
+    "dimensions":  {
+                       "minecraft:overworld":  {
+                                                   "type":  "minecraft:overworld",
+                                                   "generator":  {
+                                                                     "type":  "minecraft:noise",
+                                                                     "biome_source":  {
+                                                                                          "type":  "minecraft:multi_noise",
+                                                                                          "preset":  "minecraft:overworld"
+                                                                                      },
+                                                                     "settings":  "minecraft:overworld"
+                                                                 }
+                                               },
+                       "minecraft:the_end":  {
+                                                 "type":  "minecraft:the_end",
+                                                 "generator":  {
+                                                                   "type":  "minecraft:noise",
+                                                                   "biome_source":  {
+                                                                                        "type":  "minecraft:the_end"
+                                                                                    },
+                                                                   "settings":  "minecraft:end"
+                                                               }
+                                             },
+                       "minecraft:the_nether":  {
+                                                    "type":  "minecraft:the_nether",
+                                                    "generator":  {
+                                                                      "type":  "minecraft:noise",
+                                                                      "biome_source":  {
+                                                                                           "type":  "forbidden_hex:layered_nether",
+                                                                                           "lower_source":  {
+                                                                                                                "preset":  "minecraft:nether",
+                                                                                                                "type":  "minecraft:multi_noise"
+                                                                                                            },
+                                                                                           "upper_plain":  "forbidden_hex:nether/p0_ash_plain",
+                                                                                           "upper_hills":  "forbidden_hex:nether/p0_cinder_hills"
+                                                                                       },
+                                                                      "settings":  "forbidden_hex:dual_layer_nether_g05_v1"
+                                                                  }
+                                                }
+                   }
+}

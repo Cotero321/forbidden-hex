@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "forbidden_hex:block/familiar_refitter"
+    },
+    "facing=east": {
+      "model": "forbidden_hex:block/familiar_refitter",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "forbidden_hex:block/familiar_refitter",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "forbidden_hex:block/familiar_refitter",
+      "y": 270
+    }
+  }
+}

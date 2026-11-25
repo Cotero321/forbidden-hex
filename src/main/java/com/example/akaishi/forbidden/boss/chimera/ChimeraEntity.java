@@ -94,6 +94,8 @@ public class ChimeraEntity extends Monster implements GeoEntity {
     private int kindnessRegenTicks;
     private int magicWardTicks;
     private int stationaryTicks;
+    private boolean chimeraCoreDropped;
+    private boolean chimeraDropsDropped;
     private final BodyController bodyController = new BodyController();
 
     public enum BodyAction { NONE, TAKEOFF, LANDING, TAIL, DIVE_ASCENT, DIVE }
@@ -585,6 +587,21 @@ public class ChimeraEntity extends Monster implements GeoEntity {
             for (UUID id : headHitboxes.values()) { Entity entity = serverLevel.getEntity(id); if (entity != null) entity.discard(); }
         }
         headHitboxes.clear();
+        if (!level().isClientSide && !chimeraCoreDropped) {
+            chimeraCoreDropped = true;
+            net.minecraft.world.item.ItemStack core = new net.minecraft.world.item.ItemStack(
+                    com.example.akaishi.forbidden.familiar.FamiliarContent.CHIMERA_CORE.get());
+            com.example.akaishi.forbidden.familiar.ChimeraCoreData.write(core,
+                    com.example.akaishi.forbidden.familiar.ChimeraCoreData.random(getRandom()));
+            spawnAtLocation(core);
+        }
+        if (!level().isClientSide && !chimeraDropsDropped) {
+            chimeraDropsDropped = true;
+            spawnAtLocation(new net.minecraft.world.item.ItemStack(
+                    com.example.akaishi.forbidden.familiar.item.ChimeraDropItems.HIDE.get(), 16));
+            spawnAtLocation(new net.minecraft.world.item.ItemStack(
+                    com.example.akaishi.forbidden.familiar.item.ChimeraDropItems.HEART.get()));
+        }
         super.die(source);
     }
 
@@ -599,6 +616,8 @@ public class ChimeraEntity extends Monster implements GeoEntity {
         tag.putFloat("ChimeraDragonShieldCapacity", dragonShieldCapacity);
         tag.putInt("ChimeraBirdChantTicks", birdChantTicks);
         tag.putInt("ChimeraKindnessRegenTicks", kindnessRegenTicks);
+        tag.putBoolean("ChimeraCoreDropped", chimeraCoreDropped);
+        tag.putBoolean("ChimeraDropsDropped", chimeraDropsDropped);
         Vec3 center = arenaCenter();
         tag.putDouble("ChimeraCenterX", center.x);
         tag.putDouble("ChimeraCenterY", center.y);
@@ -614,6 +633,8 @@ public class ChimeraEntity extends Monster implements GeoEntity {
         int title = tag.getInt("ChimeraTitle");
         entityData.set(TITLE, title >= 0 && title < ChimeraTitle.values().length ? title : 0);
         super.readAdditionalSaveData(tag);
+        chimeraCoreDropped = tag.getBoolean("ChimeraCoreDropped");
+        chimeraDropsDropped = tag.getBoolean("ChimeraDropsDropped");
         entityData.set(SECOND_PHASE, tag.getBoolean("ChimeraSecondPhase"));
         entityData.set(FLYING, tag.getBoolean("ChimeraFlying"));
         nextTitleTick = tag.getLong("ChimeraNextTitleTick");

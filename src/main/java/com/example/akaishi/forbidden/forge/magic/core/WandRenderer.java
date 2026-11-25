@@ -2,6 +2,8 @@ package com.example.akaishi.forbidden.forge.magic.core;
 
 import com.example.akaishi.AkaishiMod;
 import com.example.akaishi.forbidden.forge.client.visual.ClientWandVisuals;
+import com.example.akaishi.forbidden.forge.magic.visual.ancient.arc.AncientFlashActor;
+import com.example.akaishi.forbidden.forge.magic.visual.ancient.arc.AncientFlashVisual;
 import com.mojang.math.Axis;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.player.LocalPlayer;
@@ -18,11 +20,14 @@ import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.ItemRenderer;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.client.extensions.common.IClientItemExtensions;
+import org.joml.Matrix4f;
+import org.joml.Vector3f;
 
 /**
  * 法杖<b>三段组装</b>渲染（客户端 · BEWLR）。
@@ -51,15 +56,29 @@ import net.minecraftforge.client.extensions.common.IClientItemExtensions;
 public final class WandRenderer extends BlockEntityWithoutLevelRenderer implements IClientItemExtensions {
 
     public static final WandRenderer INSTANCE = new WandRenderer();
+    private static final float FLASH_PIVOT_Y = 8.575f / 16f;
     private static final HumanoidModel.ArmPose CASTING_POSE = HumanoidModel.ArmPose.create(
             "FORBIDDEN_HEX_WAND_CASTING", false, (model, entity, arm) -> {
                 var part = arm == HumanoidArm.RIGHT ? model.rightArm : model.leftArm;
-                float sign = arm == HumanoidArm.RIGHT ? 1f : -1f;
                 float progress = Math.min(1f, entity.getTicksUsingItem() / 6f);
-                part.xRot = -0.35f + (-1.45f + model.head.xRot * 0.65f + 0.35f) * progress;
-                part.yRot = model.head.yRot + sign * 0.12f;
-                part.zRot = sign * 0.08f;
+                float resting = -(float)Math.PI / 10f;
+                float aiming = (float)Math.toRadians(-28) + model.head.xRot;
+                part.xRot = resting + (aiming - resting) * progress;
+                part.yRot = model.head.yRot * progress;
+                part.zRot = 0f;
             });
+
+    private LivingEntity holder;
+
+    public void renderForHolder(LivingEntity entity, Runnable render) {
+        LivingEntity previous = holder;
+        holder = entity;
+        try {
+            render.run();
+        } finally {
+            holder = previous;
+        }
+    }
 
     private WandRenderer() {
         // 不使用方块实体渲染分发器与实体模型集：本渲染器只画 baked model，不涉及它们
@@ -79,14 +98,23 @@ public final class WandRenderer extends BlockEntityWithoutLevelRenderer implemen
     @Override
     public boolean applyForgeHandTransform(PoseStack pose, LocalPlayer player, HumanoidArm arm,
                                            ItemStack stack, float partialTick, float equip, float swing) {
-        if (!ClientWandVisuals.state().isActive() || ClientWandVisuals.wand() != stack) return false;
+        InteractionHand hand = arm == player.getMainArm() ? InteractionHand.MAIN_HAND : InteractionHand.OFF_HAND;
+        AncientFlashVisual.WandPose flashPose = AncientFlashVisual.firstPersonWandPose(player, hand, stack, partialTick);
+        if (flashPose.amount() > 0.0001f) {
+            float sign = arm == HumanoidArm.RIGHT ? 1f : -1f;
+            pose.translate(sign * .56f, -.52f - equip * .6f * (1 - flashPose.amount()), -.72f);
+            return true;
+        }
+        if (ClientWandVisuals.wand() != stack) return false;
+        float amount = ClientWandVisuals.poseAmount(partialTick);
+        if (amount <= 0.0001f) return false;
         float sign = arm == HumanoidArm.RIGHT ? 1f : -1f;
-        float amount = ClientWandVisuals.transition(partialTick);
         float pulse = (float) Math.sin(ClientWandVisuals.age(partialTick) * 0.45f) * 0.008f * amount;
         pose.translate(sign * 0.56f - sign * 0.12f * amount,
                 -0.52f - equip * 0.6f + 0.10f * amount + pulse, -0.72f - 0.10f * amount);
-        pose.mulPose(Axis.XP.rotationDegrees(-12f * amount));
-        pose.mulPose(Axis.YP.rotationDegrees(sign * -10f * amount));
+        // Vanilla's +45 and -45 resting attack yaws cancel. Keep that identity baseline.
+        // The item display maps the lower handle grip (8,5,8) to this pivot.
+        pose.mulPose(Axis.XP.rotationDegrees(-55f * amount));
         return true;
     }
 
@@ -98,10 +126,61 @@ public final class WandRenderer extends BlockEntityWithoutLevelRenderer implemen
         }
         // 四层由下到上：杖端 → 杖柄 → 杖核（含宝石外轮廓）→ 咒核内嵌符文层
         // 顺序有意义：后画的层覆盖前者，宝石的开放晶腔才能透出内部的咒核符文
+        boolean right = context == ItemDisplayContext.FIRST_PERSON_RIGHT_HAND
+                || context == ItemDisplayContext.THIRD_PERSON_RIGHT_HAND;
+        boolean left = context == ItemDisplayContext.FIRST_PERSON_LEFT_HAND
+                || context == ItemDisplayContext.THIRD_PERSON_LEFT_HAND;
+        boolean firstPerson = context == ItemDisplayContext.FIRST_PERSON_RIGHT_HAND || context == ItemDisplayContext.FIRST_PERSON_LEFT_HAND;
+        var player = holder instanceof net.minecraft.world.entity.player.Player casting ? casting : null;
+        InteractionHand hand = player != null && (right || left)
+                ? (right ? HumanoidArm.RIGHT : HumanoidArm.LEFT) == player.getMainArm() ? InteractionHand.MAIN_HAND : InteractionHand.OFF_HAND
+                : null;
+        float partialTick = Minecraft.getInstance().getFrameTime();
+        if (hand != null && !firstPerson && AncientFlashActor.replacesHandWand(player, hand, stack, partialTick)) return;
+        AncientFlashVisual.WandPose flashPose = new AncientFlashVisual.WandPose(0, 0);
+        if (firstPerson && player instanceof LocalPlayer local)
+            flashPose = AncientFlashVisual.firstPersonWandPose(local, hand, stack, partialTick);
+        pose.pushPose();
+        try {
+            if (flashPose.amount() > 0.0001f) applyFlashFocus(pose, flashPose);
+            if (com.example.akaishi.forbidden.forge.magic.visual.WandTipEffects.capturePose(pose)) return;
+            renderAssembly(stack, pose, buffers, light, overlay);
+            if (hand != null)
+                com.example.akaishi.forbidden.forge.magic.visual.WandTipEffects.paint(player, hand, stack, pose, buffers, firstPerson);
+        } finally {
+            pose.popPose();
+        }
+    }
+
+    public void renderFloating(ItemStack stack, PoseStack pose, MultiBufferSource buffers, int light) {
+        pose.pushPose();
+        try {
+            pose.translate(-.5f, -FLASH_PIVOT_Y, -.5f);
+            renderAssembly(stack, pose, buffers, light, OverlayTexture.NO_OVERLAY);
+        } finally {
+            pose.popPose();
+        }
+    }
+
+    private static void renderAssembly(ItemStack stack, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
         renderPart(pose, buffers, stack, WandItem.tipId(stack), light, overlay);
         renderPart(pose, buffers, stack, WandItem.handleId(stack), light, overlay);
         renderPart(pose, buffers, stack, WandItem.coreId(stack), light, overlay);
         SpellInsetRenderer.render(pose, buffers, WandItem.spell(stack), light);
+    }
+
+    private static void applyFlashFocus(PoseStack pose, AncientFlashVisual.WandPose focus) {
+        Matrix4f inverseHandPose = new Matrix4f(pose.last().pose()).invert();
+        Vector3f pivot = new Vector3f(.5f, FLASH_PIVOT_Y, .5f);
+        Vector3f centered = inverseHandPose.transformPosition(new Vector3f(0, 0, -.5f));
+        Vector3f screenAxis = inverseHandPose.transformDirection(new Vector3f(0, 0, 1)).normalize();
+        if (!centered.isFinite() || !screenAxis.isFinite()) return;
+        Vector3f position = pivot.lerp(centered, focus.amount(), new Vector3f());
+        pose.translate(position.x, position.y, position.z);
+        pose.mulPose(new org.joml.Quaternionf().rotationAxis((float)Math.toRadians(focus.rotationDegrees()), screenAxis));
+        float scale = 1f - .64f * focus.amount();
+        pose.scale(scale, scale, scale);
+        pose.translate(-.5f, -FLASH_PIVOT_Y, -.5f);
     }
 
     /** 提交一段部件模型：按该段自己的 RenderType 取消费者（否则透明/裁剪段会画不出来）。 */

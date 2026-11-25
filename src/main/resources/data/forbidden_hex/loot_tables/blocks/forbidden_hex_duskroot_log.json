@@ -1,0 +1,1 @@
+{"pools":[{"entries":[{"name":"forbidden_hex:forbidden_hex_duskroot_log","type":"minecraft:item"}],"rolls":1,"conditions":[{"condition":"minecraft:survives_explosion"}]}],"type":"minecraft:block"}

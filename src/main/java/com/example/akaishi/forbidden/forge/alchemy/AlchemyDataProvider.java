@@ -170,16 +170,6 @@ public final class AlchemyDataProvider implements DataProvider {
     }
     private void machine(AlchemyContent.Kind kind) throws IOException {
         String name = "forbidden_hex_" + kind.id(), texture = "forbidden_hex:block/" + name;
-        BufferedImage image = new BufferedImage(16, 16, BufferedImage.TYPE_INT_ARGB);
-        for (int y = 0; y < 16; y++) for (int x = 0; x < 16; x++) {
-            int base = kind.crusher() ? 0x89857D : 0xAC744E;
-            int shift = ((x * 7 + y * 13) % 5 - 2) * 7;
-            int color = shade(base, shift);
-            if (y == 2 || y == 13 || x == 1 || x == 14) color = kind.powered() ? 0x9980BB : 0x514B49;
-            if (kind.powered() && ((x == 7 || x == 8) && y > 4 && y < 12 || (y == 7 || y == 8) && x > 4 && x < 12)) color = 0xB4D6E3;
-            image.setRGB(x, y, 0xFF000000 | color);
-        }
-        png(ASSETS + "textures/block/" + name + ".png", image);
         JsonArray elements = new JsonArray();
         if (kind.crusher()) {
             elements.add(element(1, 0, 1, 15, 3, 15)); elements.add(element(1, 3, 1, 4, 9, 15));
@@ -189,6 +179,7 @@ public final class AlchemyDataProvider implements DataProvider {
             elements.add(element(5, 12, 5, 11, 15, 11)); elements.add(element(7, 15, 7, 9, 16, 9));
             elements.add(element(13, 5, 6, 16, 7, 10));
         }
+        applyMachineUvs(elements, kind.crusher());
         JsonObject model = json("{\"parent\":\"minecraft:block/block\",\"textures\":{\"all\":\"" + texture + "\",\"particle\":\"" + texture + "\"}}");
         model.add("elements", elements); save(ASSETS + "models/block/" + name + ".json", model);
         save(ASSETS + "models/item/" + name + ".json", json("{\"parent\":\"forbidden_hex:block/" + name + "\"}"));
@@ -205,9 +196,42 @@ public final class AlchemyDataProvider implements DataProvider {
     }
     private static JsonObject element(int x1, int y1, int z1, int x2, int y2, int z2) {
         JsonObject value = json("{\"from\":[" + x1 + "," + y1 + "," + z1 + "],\"to\":[" + x2 + "," + y2 + "," + z2 + "]}");
-        JsonObject faces = new JsonObject();
-        for (String face : List.of("down", "up", "north", "south", "east", "west")) faces.add(face, json("{\"uv\":[0,0,16,16],\"texture\":\"#all\"}"));
-        value.add("faces", faces); return value;
+        return value;
+    }
+
+    private static final List<String> MACHINE_FACE_ORDER = List.of("down", "up", "north", "south", "east", "west");
+    private static final int[][][] CRUSHER_UVS = {
+        {{0, 0, 16, 16}, {0, 0, 16, 16}, {16, 0, 32, 8}, {16, 0, 32, 8}, {16, 0, 32, 8}, {16, 0, 32, 8}},
+        {{0, 0, 16, 16}, {16, 8, 32, 12}, {16, 26, 21, 32}, {16, 26, 21, 32}, {16, 16, 32, 26}, {0, 16, 16, 26}},
+        {{0, 0, 16, 16}, {16, 8, 32, 12}, {16, 26, 21, 32}, {16, 26, 21, 32}, {0, 16, 16, 26}, {16, 16, 32, 26}},
+        {{0, 0, 16, 16}, {16, 8, 27, 12}, {0, 16, 16, 26}, {16, 16, 26, 26}, {16, 26, 21, 32}, {16, 26, 21, 32}},
+        {{0, 0, 16, 16}, {16, 8, 27, 12}, {16, 16, 26, 26}, {0, 16, 16, 26}, {16, 26, 21, 32}, {16, 26, 21, 32}},
+    };
+    private static final int[][][] DISTILLER_UVS = {
+        {{0, 0, 16, 16}, {0, 0, 16, 16}, {16, 0, 32, 8}, {16, 0, 32, 8}, {16, 0, 32, 8}, {16, 0, 32, 8}},
+        {{0, 0, 16, 16}, {0, 0, 16, 16}, {16, 16, 32, 26}, {0, 16, 16, 26}, {0, 16, 16, 26}, {0, 16, 16, 26}},
+        {{0, 0, 16, 16}, {20, 8, 28, 16}, {0, 26, 16, 32}, {0, 26, 16, 32}, {0, 26, 16, 32}, {0, 26, 16, 32}},
+        {{16, 26, 24, 32}, {16, 26, 24, 32}, {16, 26, 24, 32}, {16, 26, 24, 32}, {16, 26, 24, 32}, {16, 26, 24, 32}},
+        {{16, 26, 24, 32}, {16, 26, 24, 32}, {16, 26, 24, 32}, {16, 26, 24, 32}, {24, 26, 32, 32}, {16, 26, 24, 32}},
+    };
+
+    private static void applyMachineUvs(JsonArray elements, boolean crusher) {
+        int[][][] atlasRects = crusher ? CRUSHER_UVS : DISTILLER_UVS;
+        for (int part = 0; part < elements.size(); part++) {
+            JsonObject faces = new JsonObject();
+            for (int side = 0; side < MACHINE_FACE_ORDER.size(); side++) {
+                JsonArray uv = new JsonArray();
+                for (int pixel : atlasRects[part][side]) uv.add(pixel / 2.0);
+                JsonObject face = new JsonObject();
+                face.add("uv", uv);
+                face.addProperty("texture", "#all");
+                if (crusher && (part == 1 || part == 2) && MACHINE_FACE_ORDER.get(side).equals("up")) {
+                    face.addProperty("rotation", 90);
+                }
+                faces.add(MACHINE_FACE_ORDER.get(side), face);
+            }
+            elements.get(part).getAsJsonObject().add("faces", faces);
+        }
     }
     private static int shade(int color, int shift) {
         return Math.max(0, Math.min(255, (color >> 16 & 255) + shift)) << 16

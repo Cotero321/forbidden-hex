@@ -5,7 +5,15 @@
   "compatibilityLevel": "JAVA_17",
   "refmap": "forbidden_hex.refmap.json",
   "mixins": [
+    "LayeredNetherCarvingMixin",
+    "LowerNetherPlacementMixin",
+    "LowerNetherFungusMixin",
+    "LowerNetherWriteCeilingMixin",
+    "LowerNetherWriteRegionMixin",
+    "LowerNetherDecorationResetMixin",
     "PlayerFoodExhaustionMixin",
+    "ReworkDamageKnockbackMixin",
+    "ReworkPersonalWardMixin",
     "BrewingCloudImmunityMixin",
     "BrewingFluidWalkingMixin",
     "BrewingDrugResponseMixin",
@@ -15,12 +23,26 @@
     "BrewingEffectLifecycleMixin",
     "BrewingSleepMovementMixin",
     "SourceAltarBlockChangeMixin",
-    "SourceAltarBeaconChangeMixin"
+    "SourceAltarBeaconChangeMixin",
+    "AncientMobSleepMixin",
+    "AncientFrenzyMeleeMixin",
+    "AncientLivingDamageAccess",
+    "AncientBladeAttackPacketMixin",
+    "AncientStanceOffhandMixin"
   ],
   "client": [
     "PostChainAccess",
     "PostPassMixin",
-    "MagicCoreItemRendererMixin"
+    "MagicCoreItemRendererMixin",
+    "AncientClientRevealMixin",
+    "AncientFlashPlayerPoseMixin",
+    "AncientCombatItemLayerMixin",
+    "AncientBladeSwingMixin",
+    "AncientExecutionCameraMixin",
+    "AncientExecutionHandMixin",
+    "WandItemRenderContextMixin",
+    "WandHandCameraAccess",
+    "WandHandPoseAccess"
   ],
   "injectors": {
     "defaultRequire": 1

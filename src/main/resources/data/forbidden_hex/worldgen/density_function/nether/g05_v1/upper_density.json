@@ -1,0 +1,9 @@
+{
+  "type": "minecraft:min",
+  "argument1": {
+    "type": "minecraft:mul",
+    "argument1": 0.125,
+    "argument2": "forbidden_hex:nether/g05_v1/surface_gap"
+  },
+  "argument2": "forbidden_hex:nether/g05_v1/caves"
+}

@@ -1,0 +1,40 @@
+{
+  "category": "overworld",
+  "conditions": {
+    "time": "night",
+    "start_only": ["time"]
+  },
+  "success": {
+    "base": 0.70,
+    "cap": 0.98,
+    "per_stabilizer": 0.04,
+    "prefer_trait": [
+      { "trait": "light", "bonus": 0.04 },
+      { "trait": "time", "bonus": 0.04 }
+    ]
+  },
+  "stages": [
+    {
+      "duration_s": 10,
+      "energy_per_s": 2,
+      "offerings": [
+        { "type": "item", "id": "minecraft:bone_meal", "count": 4 }
+      ],
+      "fx": { "effect": "ritual_charge", "sound": "ritual_charge" }
+    },
+    {
+      "duration_s": 10,
+      "energy_per_s": 3,
+      "offerings": [
+        { "type": "item", "id": "minecraft:gold_ingot", "count": 1 },
+        { "type": "item", "id": "minecraft:bell", "count": 1 }
+      ],
+      "fx": { "effect": "ritual_surge", "sound": "ritual_surge" }
+    }
+  ],
+  "hold_ticks": 1200,
+  "san_loss": 5,
+  "outcomes": [
+    { "type": "set_time", "time": 1000, "dimension": "minecraft:overworld" }
+  ]
+}
