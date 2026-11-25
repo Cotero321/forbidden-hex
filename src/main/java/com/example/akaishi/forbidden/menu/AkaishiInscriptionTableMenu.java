@@ -26,7 +26,7 @@ public final class AkaishiInscriptionTableMenu extends AbstractContainerMenu {
     public static final int IMAGE_WIDTH = 380, IMAGE_HEIGHT = 232;
     /** 核心槽：位于中央核心区正中心（红框位置）。 */
     public static final int CORE_X = 182, CORE_Y = 68;
-    /** 左下输入槽：毛笔 / 墨（主墨 + 3 覆墨）。 */
+    /** 输入槽：毛笔 / 4 个投墨口（投入即按种类吸收）。 */
     public static final int BRUSH_X = 10, BRUSH_Y = 98;
     public static final int INK_X = 28, INK_Y = 98;
     /** 右下产物槽：雕刻完成后刻好的核心出现在这里（只能取出）。 */
@@ -44,7 +44,6 @@ public final class AkaishiInscriptionTableMenu extends AbstractContainerMenu {
     public static final int BUTTON_WORD_BASE = 200;
     /** 墨按钮区间（+0..15，墨 11）。 */
     public static final int BUTTON_INK_BASE = 300;
-    public static final int BUTTON_MODE = 400;
     public static final int PAGE_SIZE = 4;
     private final Container container;
     private final AkaishiInscriptionTableBlockEntity table;
@@ -95,7 +94,6 @@ public final class AkaishiInscriptionTableMenu extends AbstractContainerMenu {
     public String selectedWord(int slot) { return table == null ? "" : table.selectedWord(slot); }
     /** 某词位冻结的墨；空 = 该位没词或未记录（渲染时回落到当前选中的墨）。 */
     public String selectedWordInk(int slot) { return table == null ? "" : table.selectedWordInk(slot); }
-    public boolean overlayMode() { return table != null && table.overlayMode(); }
     public String selectedInk() { return table == null ? "" : table.selectedInk(); }
     public String coreWord(int slot) { return coreStack().getItem() instanceof MagicCoreItem ? MagicCoreItem.word(coreStack(), slot) : ""; }
     public String coreInk(int slot) { return coreStack().getItem() instanceof MagicCoreItem ? MagicCoreItem.ink(coreStack(), slot) : ""; }
@@ -218,7 +216,6 @@ public final class AkaishiInscriptionTableMenu extends AbstractContainerMenu {
             List<String> inks = new ArrayList<>(unlockedInks()); int index = id - BUTTON_INK_BASE;
             if (index >= 0 && index < inks.size()) { table.selectInk(inks.get(index), player); return true; }
         }
-        if (id == BUTTON_MODE) { table.setOverlayMode(!table.overlayMode()); return true; }
         return false;
     }
 

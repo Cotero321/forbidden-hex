@@ -102,7 +102,7 @@ public final class AkaishiInscriptionTableScreen extends AbstractContainerScreen
         frameBox(g, x + PRV_X0, y + LO_Y0, x + PRV_X1, y + LO_Y1, 0xFF2A1E1A, 0xFF150E0D, 0xFF7A5634);
     }
 
-    /** 输入槽框：中央核心槽 + 左下毛笔槽 / 墨槽（主墨 + 3 覆墨）。 */
+    /** 输入槽框：中央核心槽 + 左下毛笔槽 / 墨槽（4 个投墨口）。 */
     private void drawInputSlots(GuiGraphics g, int x, int y) {
         // 中央：魔法核心输入槽
         slotFrame(g, x + AkaishiInscriptionTableMenu.CORE_X, y + AkaishiInscriptionTableMenu.CORE_Y, 0xFFFFD36A);

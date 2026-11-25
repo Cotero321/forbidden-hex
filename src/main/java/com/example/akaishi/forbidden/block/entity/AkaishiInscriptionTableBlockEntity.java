@@ -36,8 +36,6 @@ public final class AkaishiInscriptionTableBlockEntity extends BlockEntity
     public static final int CORE_SLOT = 0;
     public static final int BRUSH_SLOT = 1;
     public static final int MAIN_INK_SLOT = 2;
-    public static final int OVERLAY_INK_START = 3;
-    public static final int OVERLAY_INK_COUNT = 3;
     /** 墨输入槽数量（投料口，投入即被吸收）。 */
     public static final int INK_INPUT_COUNT = 4;
     public static final int INK_INPUT_END = MAIN_INK_SLOT + INK_INPUT_COUNT;
@@ -51,7 +49,6 @@ public final class AkaishiInscriptionTableBlockEntity extends BlockEntity
     /** 逐词使用的墨（选取该词时冻结）；空 = 沿用当前选中的墨。 */
     private final String[] selectedInks = new String[MAX_WORDS];
     private int selectedSlot;
-    private boolean overlayMode;
     private String selectedInk = "";
     /** 上一次回填用的核心签名（词序列）；用于「换核才回填」。 */
     private String lastPrefillSignature = "";
@@ -63,7 +60,6 @@ public final class AkaishiInscriptionTableBlockEntity extends BlockEntity
     public SimpleContainer inventory() { return inventory; }
     public String selectedWord(int slot) { return slot >= 0 && slot < MAX_WORDS && selectedWords[slot] != null ? selectedWords[slot] : ""; }
     public int selectedSlot() { return selectedSlot; }
-    public boolean overlayMode() { return overlayMode; }
     public String selectedInk() { return selectedInk; }
     /** 某词位<b>冻结</b>的墨（选取该词时的墨）；空 = 该位还没有词或未记录。 */
     public String selectedWordInk(int slot) {
@@ -100,7 +96,6 @@ public final class AkaishiInscriptionTableBlockEntity extends BlockEntity
                 .mapToObj(i -> selectedWord(i).isEmpty() ? "" : resolvedInk(i)).toList();
     }
 
-    public void setOverlayMode(boolean value) { overlayMode = value; setChanged(); }
     public void selectInk(String id, Player player) {
         if (MagicInkTable.get(id) != null && unlockedInks(player).contains(id)) {
             selectedInk = id;
@@ -188,7 +183,6 @@ public final class AkaishiInscriptionTableBlockEntity extends BlockEntity
     //   INK_SLOTS .. 2*INK_SLOTS-1    各墨累计耐久
     //   2*INK_SLOTS                   目标词位
     //   2*INK_SLOTS+1                 当前选中的墨
-    //   2*INK_SLOTS+2                 覆墨模式（当前无界面入口）
     //   后接 MAX_WORDS 个词下标，再接 MAX_WORDS 个逐词墨下标（见 WORD_INK_BASE）
     /** 词 id 的有序表：词序只存下标，便于同步。 */
     public static final String[] WORD_IDS = MagicWord.byIdView().keySet().toArray(new String[0]);
@@ -199,9 +193,9 @@ public final class AkaishiInscriptionTableBlockEntity extends BlockEntity
         return -1;
     }
 
-    private static final int DATA_COUNT = INK_SLOTS * 2 + 3 + MAX_WORDS;
+    private static final int DATA_COUNT = INK_SLOTS * 2 + 2 + MAX_WORDS;
     /** 逐词墨在数据槽里的起始下标（每词位一个墨下标，-1 = 未冻结）。 */
-    private static final int WORD_INK_BASE = INK_SLOTS * 2 + 3 + MAX_WORDS;
+    private static final int WORD_INK_BASE = INK_SLOTS * 2 + 2 + MAX_WORDS;
     /** 本体数据槽数量（菜单在其后追加解锁掩码）。 */
     public static final int INSCRIPTION_DATA_COUNT = DATA_COUNT + MAX_WORDS;
 
@@ -211,8 +205,7 @@ public final class AkaishiInscriptionTableBlockEntity extends BlockEntity
         if (i < INK_SLOTS * 2) return inkCharges[i - INK_SLOTS];
         if (i == INK_SLOTS * 2) return selectedSlot;
         if (i == INK_SLOTS * 2 + 1) return typeIndexOf(selectedInk);
-        if (i == INK_SLOTS * 2 + 2) return overlayMode ? 1 : 0;
-        if (i < WORD_INK_BASE) return wordIndexOf(selectedWord(i - INK_SLOTS * 2 - 3));
+        if (i < WORD_INK_BASE) return wordIndexOf(selectedWord(i - INK_SLOTS * 2 - 2));
         return typeIndexOf(selectedWordInk(i - WORD_INK_BASE));
     }
     @Override public void set(int i, int value) {
@@ -221,9 +214,8 @@ public final class AkaishiInscriptionTableBlockEntity extends BlockEntity
         if (i < INK_SLOTS * 2) { inkCharges[i - INK_SLOTS] = value; return; }
         if (i == INK_SLOTS * 2) { selectedSlot = value; return; }
         if (i == INK_SLOTS * 2 + 1) { selectedInk = value >= 0 && value < INK_IDS.length ? INK_IDS[value] : ""; return; }
-        if (i == INK_SLOTS * 2 + 2) { overlayMode = value != 0; return; }
         if (i < WORD_INK_BASE) {
-            int w = i - INK_SLOTS * 2 - 3;
+            int w = i - INK_SLOTS * 2 - 2;
             if (w >= 0 && w < MAX_WORDS) selectedWords[w] = value >= 0 && value < WORD_IDS.length ? WORD_IDS[value] : "";
             return;
         }
@@ -432,7 +424,6 @@ public final class AkaishiInscriptionTableBlockEntity extends BlockEntity
         for (int i = 0; i < MAX_WORDS; i++) tag.putString("Word" + i, selectedWord(i));
         for (int i = 0; i < MAX_WORDS; i++) tag.putString("WordInk" + i, selectedWordInk(i));
         tag.putInt("SelectedSlot", selectedSlot);
-        tag.putBoolean("OverlayMode", overlayMode);
         tag.putString("SelectedInk", selectedInk);
         for (int i = 0; i < INK_SLOTS; i++) { tag.putInt("InkType" + i, inkTypeIndex[i]); tag.putInt("InkCharge" + i, inkCharges[i]); }
     }
@@ -483,7 +474,6 @@ public final class AkaishiInscriptionTableBlockEntity extends BlockEntity
         for (int i = 0; i < MAX_WORDS; i++) selectedWords[i] = tag.getString("Word" + i);
         for (int i = 0; i < MAX_WORDS; i++) selectedInks[i] = tag.getString("WordInk" + i);
         selectedSlot = tag.getInt("SelectedSlot");
-        overlayMode = tag.getBoolean("OverlayMode");
         selectedInk = tag.getString("SelectedInk");
         for (int i = 0; i < INK_SLOTS; i++) { inkTypeIndex[i] = tag.contains("InkType" + i) ? tag.getInt("InkType" + i) : -1; inkCharges[i] = tag.getInt("InkCharge" + i); }
     }
