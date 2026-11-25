@@ -1,7 +1,36 @@
 {
-    "variants":  {
-                     "":  {
-                              "model":  "forbidden_hex:block/forbidden_hex_porous_cinderstone"
-                          }
-                 }
+  "variants": {
+    "": [
+      {
+        "model": "forbidden_hex:block/forbidden_hex_porous_cinderstone"
+      },
+      {
+        "model": "forbidden_hex:block/forbidden_hex_porous_cinderstone",
+        "y": 90
+      },
+      {
+        "model": "forbidden_hex:block/forbidden_hex_porous_cinderstone",
+        "y": 180
+      },
+      {
+        "model": "forbidden_hex:block/forbidden_hex_porous_cinderstone",
+        "y": 270
+      },
+      {
+        "model": "forbidden_hex:block/forbidden_hex_porous_cinderstone_alt"
+      },
+      {
+        "model": "forbidden_hex:block/forbidden_hex_porous_cinderstone_alt",
+        "y": 90
+      },
+      {
+        "model": "forbidden_hex:block/forbidden_hex_porous_cinderstone_alt",
+        "y": 180
+      },
+      {
+        "model": "forbidden_hex:block/forbidden_hex_porous_cinderstone_alt",
+        "y": 270
+      }
+    ]
+  }
 }

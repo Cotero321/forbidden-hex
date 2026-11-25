@@ -1,7 +1,12 @@
 {
-    "variants":  {
-                     "":  {
-                              "model":  "forbidden_hex:block/forbidden_hex_obsidian_scree"
-                          }
-                 }
+  "variants": {
+    "": [
+      {
+        "model": "forbidden_hex:block/forbidden_hex_obsidian_scree"
+      },
+      {
+        "model": "forbidden_hex:block/forbidden_hex_obsidian_scree_alt"
+      }
+    ]
+  }
 }

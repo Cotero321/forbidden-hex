@@ -1,7 +1,21 @@
 {
-    "variants":  {
-                     "":  {
-                              "model":  "forbidden_hex:block/forbidden_hex_soul_silt"
-                          }
-                 }
+  "variants": {
+    "": [
+      {
+        "model": "forbidden_hex:block/forbidden_hex_soul_silt"
+      },
+      {
+        "model": "forbidden_hex:block/forbidden_hex_soul_silt",
+        "y": 90
+      },
+      {
+        "model": "forbidden_hex:block/forbidden_hex_soul_silt",
+        "y": 180
+      },
+      {
+        "model": "forbidden_hex:block/forbidden_hex_soul_silt",
+        "y": 270
+      }
+    ]
+  }
 }

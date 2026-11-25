@@ -1,7 +1,21 @@
 {
-    "variants":  {
-                     "":  {
-                              "model":  "forbidden_hex:block/forbidden_hex_ashen_turf"
-                          }
-                 }
+  "variants": {
+    "": [
+      {
+        "model": "forbidden_hex:block/forbidden_hex_ashen_turf"
+      },
+      {
+        "model": "forbidden_hex:block/forbidden_hex_ashen_turf",
+        "y": 90
+      },
+      {
+        "model": "forbidden_hex:block/forbidden_hex_ashen_turf",
+        "y": 180
+      },
+      {
+        "model": "forbidden_hex:block/forbidden_hex_ashen_turf",
+        "y": 270
+      }
+    ]
+  }
 }
