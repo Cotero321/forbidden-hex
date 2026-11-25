@@ -17,7 +17,7 @@
       "energy_per_s": 3,
       "offerings": [
         { "type": "item", "id": "minecraft:copper_ingot", "count": 4 },
-        { "type": "item", "id": "minecraft:redstone", "count": 8 }
+        { "type": "item", "id": "minecraft:redstone", "count": 4 }
       ],
       "fx": { "effect": "ritual_charge", "sound": "ritual_charge" }
     },

@@ -85,6 +85,8 @@ public final class RitualDataGameTests {
         helper.assertTrue(rejects(ritual("", VALID_STAGE, "{\"type\":\"explode\"}")), "unknown outcome type");
         helper.assertTrue(rejects(ritual("", VALID_STAGE, "{\"type\":\"set_time\",\"time\":99999}")), "time out of range");
         helper.assertTrue(rejects(ritual("", "", VALID_OUTCOME)), "no stages");
+        helper.assertTrue(rejects(ritual("", VALID_STAGE.replace("\"count\":1", "\"count\":9"), VALID_OUTCOME)),
+                "more item offerings than pedestals");
         helper.assertTrue(rejects(ritual("\"conditions\":{\"time\":\"dusk\"},", VALID_STAGE, VALID_OUTCOME)), "bad time condition");
         helper.assertTrue(rejects(ritual("\"conditions\":{\"start_only\":[\"time\"]},", VALID_STAGE, VALID_OUTCOME)),
                 "start_only names an unset condition");

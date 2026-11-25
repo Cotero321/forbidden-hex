@@ -1,0 +1,575 @@
+package com.example.akaishi.forbidden.ritual;
+
+import com.example.akaishi.forbidden.altar.SourceEnergyNetwork;
+import com.example.akaishi.forbidden.api.sanity.SanityChangeSource;
+import com.example.akaishi.forbidden.codex.CodexUnlocks;
+import com.example.akaishi.forbidden.ritual.RitualRun.Hold;
+import com.example.akaishi.forbidden.ritual.data.RitualDefinition;
+import com.example.akaishi.forbidden.ritual.data.RitualDefinition.Outcome;
+import com.example.akaishi.forbidden.ritual.data.RitualRegistry;
+import com.example.akaishi.forbidden.sanity.SanityServiceImpl;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LightningBolt;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.EnumSet;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Iterator;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+
+/**
+ * 仪式运行时（docs/ritual-runtime-flow.md v2）：CHECKING → ROLLING → RUNNING ⇄ HOLDING → SUCCESS / FAILED。
+ * 只在服务端线程使用。没有 {@link RitualRun} 的核心不做任何周期性工作。
+ *
+ * <p>每秒一次：结构检查（读核心 FORMED，不扫描）、限制条件每 20 秒复查、阶段点吞噬祭品、索取源能、保留期计时。
+ * 处于 {@code no_offering} 等待时每秒重试一次吞噬，以便玩家补放祭品后立即继续。
+ */
+public final class RitualRuntime {
+    public static final int RANGE_HORIZONTAL = 16;
+    public static final int RANGE_VERTICAL = 8;
+    public static final int ENERGY_WAIT_SECONDS = 120;
+    public static final int CONDITION_RECHECK_SECONDS = 20;
+    private static final Map<ServerLevel, List<BoltJob>> BOLTS = new HashMap<>();
+    private static final Map<BlockPos, EnergySource> ENERGY_OVERRIDES = new HashMap<>();
+
+    private RitualRuntime() {
+    }
+
+    /** 源能来源接缝；默认走 {@link SourceEnergyNetwork#request}。 */
+    @FunctionalInterface
+    public interface EnergySource {
+        boolean request(ServerLevel level, BlockPos core, long halfUnits, boolean simulate);
+    }
+
+    /** 仅供测试：让某个核心改用给定的源能来源，传 null 恢复默认。共享世界里别的祭坛可能代付，测"源能不足"必须隔离。 */
+    public static void overrideEnergyForTest(BlockPos core, @Nullable EnergySource source) {
+        if (source == null) ENERGY_OVERRIDES.remove(core);
+        else ENERGY_OVERRIDES.put(core.immutable(), source);
+    }
+
+    private static boolean request(ServerLevel level, BlockPos core, long halfUnits, boolean simulate) {
+        EnergySource override = ENERGY_OVERRIDES.get(core);
+        return override != null ? override.request(level, core, halfUnits, simulate)
+                : SourceEnergyNetwork.request(level, core, halfUnits, simulate);
+    }
+
+    // ------------------------------------------------------------------ 成功率
+
+    /** 基础 + 每个同大类稳固物（通用加成 + 命中的最高一档偏好 − 命中的最高一档排斥），限制在 [0, cap]。 */
+    public static double successChance(RitualDefinition def, int[] summary) {
+        RitualDefinition.Success s = def.success();
+        RitualStabilizerKind[] kinds = RitualStabilizerKind.values();
+        double chance = s.base();
+        for (int ordinal : summary) {
+            if (ordinal < 0 || ordinal >= kinds.length) continue;
+            RitualStabilizerKind kind = kinds[ordinal];
+            if (kind.category() != def.category()) continue;
+            double prefer = 0;
+            for (var bonus : s.preferKind()) if (bonus.key() == kind) prefer = Math.max(prefer, bonus.value());
+            for (var bonus : s.preferTrait()) if (kind.has(bonus.key())) prefer = Math.max(prefer, bonus.value());
+            double avoid = 0;
+            for (var penalty : s.avoidTrait()) if (kind.has(penalty.key())) avoid = Math.max(avoid, penalty.value());
+            chance += s.perStabilizer() + prefer - avoid;
+        }
+        return Math.max(0, Math.min(s.cap(), chance));
+    }
+
+    // ------------------------------------------------------------------ CHECKING + ROLLING
+
+    /**
+     * 一次性检查并开始仪式。返回 null 表示已开始；否则返回拒绝原因，此时不消耗任何东西。
+     *
+     * @param forcedRoll 仅供测试：非 null 时跳过掷骰，直接使用该结果
+     */
+    @Nullable
+    public static Component start(ServerLevel level, BlockPos core, Player player, RitualDefinition def,
+                                  @Nullable Boolean forcedRoll) {
+        if (!(level.getBlockEntity(core) instanceof RitualCoreBlockEntity entity)) return msg("not_formed");
+        if (entity.run() != null) return msg("busy");
+        if (!formedFor(level.getBlockState(core), def)) return msg("not_formed");
+        if (def.unlockKey() != null && !CodexUnlocks.hasUnlocked(player, def.unlockKey())) {
+            return Component.translatable("message.forbidden_hex.codex.unlock_required");
+        }
+        String failed = failedCondition(level, core, def.conditions(), true);
+        if (failed != null) return msg("condition", conditionName(failed));
+        Component refusal = precheckOutcomes(level, player, def);
+        if (refusal != null) return refusal;
+        if (planOfferings(level, core, player, def.stages().get(0)) == null) return msg("missing_offering");
+
+        double chance = successChance(def, entity.summary());
+        boolean succeeds = forcedRoll != null ? forcedRoll : level.random.nextDouble() < chance;
+        RitualRun run = new RitualRun(def.id(), player.getUUID(), succeeds, chance, def);
+        run.initiatorRef = player;
+        entity.setRun(run);
+        notify(level, core, msg("started", name(def), Math.round(chance * 100)));
+        return null;
+    }
+
+    /** 产出处理器的开始前预检查：跨维度的重生点、只在特定维度生效的改时间。 */
+    @Nullable
+    private static Component precheckOutcomes(ServerLevel level, Player player, RitualDefinition def) {
+        for (Outcome outcome : def.outcomes()) {
+            if (outcome instanceof Outcome.SetTime time) {
+                boolean wrong = level.dimensionType().hasFixedTime()
+                        || time.dimension() != null && !time.dimension().equals(level.dimension().location());
+                if (wrong) {
+                    String dimension = time.dimension() == null ? "minecraft:overworld" : time.dimension().toString();
+                    return msg("wrong_dimension", dimension);
+                }
+            } else if (outcome instanceof Outcome.Teleport) {
+                if (!(player instanceof ServerPlayer server) || server.getRespawnDimension() != level.dimension()) {
+                    return msg("respawn_elsewhere");
+                }
+            }
+        }
+        return null;
+    }
+
+    // ------------------------------------------------------------------ RUNNING / HOLDING
+
+    public static void tick(Level level, BlockPos pos, BlockState state, RitualCoreBlockEntity entity) {
+        RitualRun run = entity.run();
+        if (run == null || !(level instanceof ServerLevel server)) return;
+        if (++run.subTick < 20) return;
+        run.subTick = 0;
+        second(server, pos, entity);
+    }
+
+    /** 推进一秒。正常由方块实体 ticker 每 20 tick 调一次；测试可直接调用。 */
+    public static void second(ServerLevel level, BlockPos core, RitualCoreBlockEntity entity) {
+        RitualRun run = entity.run();
+        if (run == null) return;
+        RitualDefinition def = definition(run);
+        if (def == null) {
+            entity.setRun(null);
+            notify(level, core, msg("unknown"));
+            return;
+        }
+        Set<Hold> before = run.holds.isEmpty() ? EnumSet.noneOf(Hold.class) : EnumSet.copyOf(run.holds.keySet());
+
+        setHold(run, Hold.STRUCTURE, !formedFor(level.getBlockState(core), def));
+        run.conditionTimer++;
+        if (run.holding(Hold.CONDITION) || run.conditionTimer >= CONDITION_RECHECK_SECONDS) {
+            run.conditionTimer = 0;
+            setHold(run, Hold.CONDITION, failedCondition(level, core, def.conditions(), false) != null);
+        }
+        boolean blocked = run.holding(Hold.STRUCTURE) || run.holding(Hold.CONDITION);
+
+        if (!blocked && !run.stageFed) {
+            if (!run.succeeds() && run.stage == def.failAtStage() - 1) {
+                fail(level, core, entity, def);
+                return;
+            }
+            List<Runnable> plan = planOfferings(level, core, initiator(level, run), def.stages().get(run.stage));
+            setHold(run, Hold.NO_OFFERING, plan == null);
+            if (plan != null) {
+                plan.forEach(Runnable::run);
+                run.stageFed = true;
+            }
+        }
+
+        if (!blocked && run.stageFed) {
+            RitualDefinition.Stage stage = def.stages().get(run.stage);
+            long halfUnits = stage.energyPerSecond() * 2L;
+            boolean paid;
+            if (halfUnits == 0) {
+                paid = true;
+                run.holds.remove(Hold.NO_ENERGY);
+            } else if (run.holding(Hold.NO_ENERGY)) {
+                // 等待中只试探，足额就恢复，下一秒才真正索取
+                if (request(level, core, halfUnits, true)) run.holds.remove(Hold.NO_ENERGY);
+                paid = false;
+            } else {
+                paid = request(level, core, halfUnits, false);
+                if (!paid) run.holds.put(Hold.NO_ENERGY, 0);
+            }
+            if (paid && ++run.second >= stage.durationSeconds()) {
+                run.stage++;
+                run.second = 0;
+                run.stageFed = false;
+                if (run.stage >= def.stages().size()) {
+                    succeed(level, core, entity, def, run);
+                    return;
+                }
+            }
+        }
+
+        for (Map.Entry<Hold, Integer> hold : run.holds.entrySet()) {
+            int waited = hold.getValue() + 1;
+            hold.setValue(waited);
+            if (waited >= limitSeconds(def, hold.getKey())) {
+                fail(level, core, entity, def);
+                return;
+            }
+        }
+        for (Hold reason : run.holds.keySet()) {
+            if (!before.contains(reason)) notify(level, core, holdMessage(def, run, reason));
+        }
+        if (!before.isEmpty() && run.holds.isEmpty()) notify(level, core, msg("resumed"));
+        entity.markRunChanged();
+    }
+
+    private static void setHold(RitualRun run, Hold reason, boolean active) {
+        if (active) run.holds.putIfAbsent(reason, 0);
+        else run.holds.remove(reason);
+    }
+
+    public static int limitSeconds(RitualDefinition def, Hold reason) {
+        return reason == Hold.NO_ENERGY ? ENERGY_WAIT_SECONDS : Math.max(1, (def.holdTicks() + 19) / 20);
+    }
+
+    @Nullable
+    private static RitualDefinition definition(RitualRun run) {
+        if (run.definition == null) run.definition = RitualRegistry.get(run.ritualId()).orElse(null);
+        if (run.definition != null && (run.definition.stages().isEmpty() || run.stage >= run.definition.stages().size())) {
+            run.definition = null;
+        }
+        return run.definition;
+    }
+
+    private static boolean formedFor(BlockState state, RitualDefinition def) {
+        return state.getBlock() instanceof RitualCoreBlock && state.getValue(RitualProperties.FORMED)
+                && state.getValue(RitualProperties.CATEGORY) == def.category();
+    }
+
+    // ------------------------------------------------------------------ 终态
+
+    /** 核心在仪式进行中被拆除：按失败结算。 */
+    public static void abort(ServerLevel level, BlockPos core, RitualCoreBlockEntity entity) {
+        RitualRun run = entity.run();
+        if (run != null) fail(level, core, entity, definition(run));
+    }
+
+    private static void fail(ServerLevel level, BlockPos core, RitualCoreBlockEntity entity, @Nullable RitualDefinition def) {
+        RitualRun run = entity.run();
+        Player initiator = run == null ? null : initiator(level, run);
+        entity.setRun(null);
+        SanityServiceImpl sanity = SanityServiceImpl.instance();
+        Component message = msg("failed", def == null ? Component.literal("?") : name(def));
+        for (Player player : playersInRange(level, core, initiator)) {
+            if (def != null && def.sanLoss() > 0) sanity.debitInternal(player, def.sanLoss(), SanityChangeSource.EXTERNAL);
+            player.displayClientMessage(message, true);
+        }
+    }
+
+    private static void succeed(ServerLevel level, BlockPos core, RitualCoreBlockEntity entity, RitualDefinition def,
+                                RitualRun run) {
+        entity.setRun(null);
+        Player initiator = initiator(level, run);
+        for (Outcome outcome : def.outcomes()) runOutcome(level, core, initiator, outcome);
+        notify(level, core, msg("success", name(def)));
+    }
+
+    // ------------------------------------------------------------------ 祭品
+
+    /** 先完整检查本阶段全部祭品，足够才返回吞噬动作列表；不足返回 null，不动任何东西。 */
+    @Nullable
+    static List<Runnable> planOfferings(ServerLevel level, BlockPos core, @Nullable Player initiator, RitualDefinition.Stage stage) {
+        List<Runnable> actions = new ArrayList<>();
+        List<RitualPedestalBlockEntity> pedestals = null;
+        Set<RitualPedestalBlockEntity> usedPedestals = new HashSet<>();
+        Set<Entity> claimed = new HashSet<>();
+        float health = 0;
+        for (RitualDefinition.Offering offering : stage.offerings()) {
+            if (offering instanceof RitualDefinition.Offering.Item item) {
+                if (pedestals == null) pedestals = pedestals(level, core);
+                int needed = item.count();
+                for (RitualPedestalBlockEntity pedestal : pedestals) {
+                    if (needed == 0) break;
+                    if (usedPedestals.contains(pedestal)) continue;
+                    ItemStack stack = pedestal.offering();
+                    if (stack.isEmpty() || !BuiltInRegistries.ITEM.getKey(stack.getItem()).equals(item.id())) continue;
+                    usedPedestals.add(pedestal);
+                    needed--;
+                    actions.add(pedestal::take);
+                }
+                if (needed > 0) return null;
+            } else if (offering instanceof RitualDefinition.Offering.Block block) {
+                BlockPos pos = core.offset(block.offset()[0], block.offset()[1], block.offset()[2]);
+                if (!level.hasChunkAt(pos) || !BuiltInRegistries.BLOCK.getKey(level.getBlockState(pos).getBlock()).equals(block.id())) {
+                    return null;
+                }
+                actions.add(() -> level.removeBlock(pos, false));
+            } else if (offering instanceof RitualDefinition.Offering.Entity wanted) {
+                Vec3 center = Vec3.atCenterOf(core);
+                List<Entity> found = level.getEntities((Entity) null, range(core), candidate -> candidate.isAlive()
+                        && !(candidate instanceof Player) && !claimed.contains(candidate)
+                        && BuiltInRegistries.ENTITY_TYPE.getKey(candidate.getType()).equals(wanted.id()));
+                if (found.size() < wanted.count()) return null;
+                found.sort(Comparator.comparingDouble(candidate -> candidate.distanceToSqr(center)));
+                for (Entity victim : found.subList(0, wanted.count())) {
+                    claimed.add(victim);
+                    actions.add(victim::discard);
+                }
+            } else if (offering instanceof RitualDefinition.Offering.Health amount) {
+                health += amount.amount();
+            }
+        }
+        if (health > 0) {
+            Player player = initiator;
+            // 只扣发起者，不允许致死
+            if (player == null || player.level() != level || player.isDeadOrDying() || player.getHealth() <= health) return null;
+            float cost = health;
+            actions.add(() -> player.setHealth(player.getHealth() - cost));
+        }
+        return actions;
+    }
+
+    /** 离核心最近的基座在前，距离相同按 x、z 坐标顺序。 */
+    static List<RitualPedestalBlockEntity> pedestals(ServerLevel level, BlockPos core) {
+        List<int[]> offsets = new ArrayList<>(RitualLayout.PEDESTALS);
+        offsets.sort(Comparator.<int[]>comparingInt(o -> o[0] * o[0] + o[1] * o[1])
+                .thenComparingInt(o -> o[0]).thenComparingInt(o -> o[1]));
+        List<RitualPedestalBlockEntity> result = new ArrayList<>();
+        for (int[] offset : offsets) {
+            if (level.getBlockEntity(core.offset(offset[0], 0, offset[1])) instanceof RitualPedestalBlockEntity pedestal) {
+                result.add(pedestal);
+            }
+        }
+        return result;
+    }
+
+    // ------------------------------------------------------------------ 限制条件
+
+    /** 返回第一个不满足的条件名；atStart=false 时跳过 start_only 列出的条件。 */
+    @Nullable
+    static String failedCondition(ServerLevel level, BlockPos core, RitualDefinition.Conditions c, boolean atStart) {
+        if (c.time() != null && (atStart || !c.isStartOnly("time"))) {
+            boolean ok = c.time().equals("day") ? level.isDay() : level.isNight();
+            if (!ok) return "time";
+        }
+        if (c.weather() != null && (atStart || !c.isStartOnly("weather"))) {
+            boolean ok = switch (c.weather()) {
+                case "clear" -> !level.isRaining();
+                case "rain" -> level.isRaining();
+                default -> level.isThundering();
+            };
+            if (!ok) return "weather";
+        }
+        if (!c.moonPhases().isEmpty() && (atStart || !c.isStartOnly("moon_phase"))
+                && !c.moonPhases().contains(level.getMoonPhase())) {
+            return "moon_phase";
+        }
+        if (!c.biomes().isEmpty() && (atStart || !c.isStartOnly("biomes"))) {
+            var key = level.getBiome(core).unwrapKey();
+            if (key.isEmpty() || !c.biomes().contains(key.get().location())) return "biomes";
+        }
+        if (!c.dimensions().isEmpty() && (atStart || !c.isStartOnly("dimensions"))
+                && !c.dimensions().contains(level.dimension().location())) {
+            return "dimensions";
+        }
+        return null;
+    }
+
+    // ------------------------------------------------------------------ 产出
+
+    private static void runOutcome(ServerLevel level, BlockPos core, @Nullable Player initiator, Outcome outcome) {
+        if (outcome instanceof Outcome.SetTime time) {
+            ServerLevel target = time.dimension() == null ? level
+                    : level.getServer().getLevel(ResourceKey.create(Registries.DIMENSION, time.dimension()));
+            if (target == null) return;
+            long now = target.getDayTime();
+            long next = now - Math.floorMod(now, 24000L) + time.timeOfDay();
+            if (next <= now) next += 24000L;
+            target.setDayTime(next);
+        } else if (outcome instanceof Outcome.Lightning lightning) {
+            if (lightning.count() > 0) {
+                BOLTS.computeIfAbsent(level, ignored -> new ArrayList<>()).add(new BoltJob(core.immutable(), lightning,
+                        initiator instanceof ServerPlayer cause ? cause : null));
+            }
+        } else if (outcome instanceof Outcome.Teleport teleport) {
+            if (!(initiator instanceof ServerPlayer leader)) {
+                notify(level, core, msg("outcome_skipped"));
+                return;
+            }
+            Destination destination = respawn(level.getServer(), leader);
+            List<ServerPlayer> targets = new ArrayList<>();
+            targets.add(leader);
+            if ("within_blocks".equals(teleport.targets())) {
+                AABB box = new AABB(core).inflate(teleport.radius());
+                for (ServerPlayer other : level.players()) {
+                    if (other != leader && !other.isSpectator() && box.contains(other.position())) targets.add(other);
+                }
+            }
+            Vec3 pos = destination.pos();
+            for (ServerPlayer target : targets) {
+                target.teleportTo(destination.level(), pos.x, pos.y, pos.z, target.getYRot(), target.getXRot());
+            }
+        }
+    }
+
+    public record Destination(ServerLevel level, Vec3 pos) {
+    }
+
+    /** 发起者的重生点，沿用原版安全点查找（不消耗重生锚充能）；重生点失效时回到世界出生点。 */
+    public static Destination respawn(MinecraftServer server, ServerPlayer player) {
+        ServerLevel level = server.getLevel(player.getRespawnDimension());
+        BlockPos pos = player.getRespawnPosition();
+        if (level != null && pos != null) {
+            Optional<Vec3> found = Player.findRespawnPositionAndUseSpawnBlock(level, pos, player.getRespawnAngle(),
+                    player.isRespawnForced(), true);
+            if (found.isPresent()) return new Destination(level, found.get());
+        }
+        ServerLevel overworld = server.overworld();
+        BlockPos top = overworld.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, overworld.getSharedSpawnPos());
+        return new Destination(overworld, Vec3.atBottomCenterOf(top));
+    }
+
+    private static final class BoltJob {
+        final BlockPos center;
+        final Outcome.Lightning spec;
+        @Nullable
+        final ServerPlayer cause;
+        int remaining;
+        int wait;
+
+        BoltJob(BlockPos center, Outcome.Lightning spec, @Nullable ServerPlayer cause) {
+            this.center = center;
+            this.spec = spec;
+            this.cause = cause;
+            this.remaining = spec.count();
+        }
+    }
+
+    /** 每个服务端维度 tick 调一次，按间隔落下排队的闪电。没有排队时只做一次哈希查找。 */
+    public static void tickLevel(ServerLevel level) {
+        List<BoltJob> jobs = BOLTS.get(level);
+        if (jobs == null) return;
+        Iterator<BoltJob> iterator = jobs.iterator();
+        while (iterator.hasNext()) {
+            BoltJob job = iterator.next();
+            if (--job.wait > 0) continue;
+            strike(level, job);
+            job.wait = job.spec.intervalTicks();
+            if (--job.remaining <= 0) iterator.remove();
+        }
+        if (jobs.isEmpty()) BOLTS.remove(level);
+    }
+
+    /** 排队中的闪电数（测试用）。 */
+    public static int pendingBolts(ServerLevel level) {
+        List<BoltJob> jobs = BOLTS.get(level);
+        return jobs == null ? 0 : jobs.stream().mapToInt(job -> job.remaining).sum();
+    }
+
+    private static void strike(ServerLevel level, BoltJob job) {
+        Outcome.Lightning spec = job.spec;
+        RandomSource random = level.random;
+        double avoidSq = (double) spec.avoidPlayerRadius() * spec.avoidPlayerRadius();
+        for (int attempt = 0; attempt <= spec.retries(); attempt++) {
+            double angle = random.nextDouble() * Math.PI * 2;
+            double radius = spec.minRadius() + random.nextDouble() * (spec.maxRadius() - spec.minRadius());
+            BlockPos column = new BlockPos(job.center.getX() + (int) Math.round(Math.cos(angle) * radius), job.center.getY(),
+                    job.center.getZ() + (int) Math.round(Math.sin(angle) * radius));
+            if (!level.hasChunkAt(column)) continue;
+            Vec3 point = Vec3.atBottomCenterOf(level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING, column));
+            if (avoidSq > 0 && level.players().stream().anyMatch(p -> !p.isSpectator() && p.position().distanceToSqr(point) < avoidSq)) {
+                continue;
+            }
+            LightningBolt bolt = EntityType.LIGHTNING_BOLT.create(level);
+            if (bolt == null) return;
+            bolt.moveTo(point);
+            if (job.cause != null && !job.cause.isRemoved()) bolt.setCause(job.cause);
+            if (!spec.ignite()) bolt.setVisualOnly(true);
+            level.addFreshEntity(bolt);
+            if (!spec.ignite()) {
+                // 只演出不点火：仍按原版范围劈到生物
+                AABB box = new AABB(point.x - 3, point.y - 3, point.z - 3, point.x + 3, point.y + 9, point.z + 3);
+                for (Entity hit : level.getEntities(bolt, box, Entity::isAlive)) hit.thunderHit(level, bolt);
+            }
+            return;
+        }
+    }
+
+    public static void unload(ServerLevel level) {
+        BOLTS.remove(level);
+    }
+
+    public static void clear() {
+        BOLTS.clear();
+        ENERGY_OVERRIDES.clear();
+    }
+
+    // ------------------------------------------------------------------ 提示
+
+    public static Component status(RitualRun run) {
+        RitualDefinition def = definition(run);
+        if (def == null) return msg("unknown");
+        for (Hold reason : run.holds.keySet()) return holdMessage(def, run, reason);
+        int left = Math.max(0, def.stages().get(run.stage).durationSeconds() - run.second);
+        return msg("status", name(def), run.stage + 1, def.stages().size(), left);
+    }
+
+    private static Component holdMessage(RitualDefinition def, RitualRun run, Hold reason) {
+        int left = Math.max(0, limitSeconds(def, reason) - Math.max(0, run.holdSeconds(reason)));
+        return msg("hold", Component.translatable("ritual.forbidden_hex.hold." + reason.id()), left);
+    }
+
+    public static Component name(RitualDefinition def) {
+        return Component.translatableWithFallback("ritual." + def.id().getNamespace() + "." + def.id().getPath(), def.id().toString());
+    }
+
+    private static Component conditionName(String condition) {
+        return Component.translatable("ritual.forbidden_hex.condition." + condition);
+    }
+
+    static Component msg(String key, Object... args) {
+        return Component.translatable("ritual.forbidden_hex.run." + key, args);
+    }
+
+    private static void notify(ServerLevel level, BlockPos core, Component message) {
+        for (Player player : playersInRange(level, core)) player.displayClientMessage(message, true);
+    }
+
+    private static AABB range(BlockPos core) {
+        return new AABB(core).inflate(RANGE_HORIZONTAL, RANGE_VERTICAL, RANGE_HORIZONTAL);
+    }
+
+    public static List<Player> playersInRange(ServerLevel level, BlockPos core) {
+        return playersInRange(level, core, null);
+    }
+
+    /** 范围内的玩家；extra（通常是发起者）不在世界实体表里时（假玩家）也按位置计入。 */
+    public static List<Player> playersInRange(ServerLevel level, BlockPos core, @Nullable Player extra) {
+        AABB box = range(core);
+        List<Player> players = new ArrayList<>(level.getEntitiesOfClass(Player.class, box, player -> !player.isSpectator()));
+        if (extra != null && extra.level() == level && !extra.isSpectator() && box.contains(extra.position())
+                && !players.contains(extra)) {
+            players.add(extra);
+        }
+        return players;
+    }
+
+    /** 先按 UUID 查在线玩家（重新登录后是新实体）；查不到才用未移除的发起者引用。 */
+    @Nullable
+    private static Player initiator(ServerLevel level, RitualRun run) {
+        Player player = level.getServer().getPlayerList().getPlayer(run.initiator());
+        if (player != null) return player;
+        Player ref = run.initiatorRef;
+        return ref != null && !ref.isRemoved() && ref.getUUID().equals(run.initiator()) ? ref : null;
+    }
+}

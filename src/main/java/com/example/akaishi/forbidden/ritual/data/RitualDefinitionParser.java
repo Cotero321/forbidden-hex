@@ -180,7 +180,12 @@ public final class RitualDefinitionParser {
             only(s, sp, "duration_s", "energy_per_s", "offerings", "fx");
             int duration = integer(s, sp, "duration_s", 1, 3600, null);
             int energy = integer(s, sp, "energy_per_s", 0, 64, null);
-            result.add(new Stage(duration, energy, offerings(s, sp, refs), fx(s, sp)));
+            List<Offering> offerings = offerings(s, sp, refs);
+            int items = 0;
+            for (Offering offering : offerings) if (offering instanceof Offering.Item item) items += item.count();
+            // 每座基座只放 1 件，共 8 座
+            if (items > 8) throw fail(at(sp, "offerings"), "item offerings need " + items + " pedestals, only 8 exist");
+            result.add(new Stage(duration, energy, offerings, fx(s, sp)));
         }
         return List.copyOf(result);
     }

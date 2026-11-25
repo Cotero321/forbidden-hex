@@ -1,0 +1,131 @@
+package com.example.akaishi.forbidden.ritual;
+
+import com.example.akaishi.forbidden.ritual.data.RitualDefinition;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.player.Player;
+
+import java.util.EnumMap;
+import java.util.Locale;
+import java.util.UUID;
+
+/**
+ * 一次正在进行的仪式的运行状态，保存在核心方块实体里，只由服务端写。
+ * 掷骰结果在开始时定下，之后不再改变（docs/ritual-runtime-flow.md §2）。
+ * 没有 RitualRun 的核心就是 IDLE。
+ */
+public final class RitualRun {
+    /** HOLDING 的原因；每个原因各自计时（秒），任何一个超时就失败。 */
+    public enum Hold {
+        NO_ENERGY, STRUCTURE, CONDITION, NO_OFFERING;
+
+        public String id() {
+            return name().toLowerCase(Locale.ROOT);
+        }
+    }
+
+    private final ResourceLocation ritualId;
+    private final UUID initiator;
+    private final boolean succeeds;
+    private final double chance;
+    /** 当前阶段下标（从 0 开始）。 */
+    int stage;
+    /** 本阶段已推进的秒数。 */
+    int second;
+    /** 本阶段的祭品是否已吞噬。 */
+    boolean stageFed;
+    /** 距上次复查限制条件的秒数。 */
+    int conditionTimer;
+    /** 秒内 tick 计数，不存档。 */
+    int subTick;
+    final EnumMap<Hold, Integer> holds = new EnumMap<>(Hold.class);
+    /** 运行时缓存的定义；读档后为 null，按 id 从注册表取回。 */
+    RitualDefinition definition;
+    /**
+     * 发起者实体的引用，不存档。玩家列表按 UUID 查不到时（例如 Forge 的假玩家）才用它，且只在实体未移除时有效；
+     * 读档后为 null，只能按 UUID 找。
+     */
+    Player initiatorRef;
+
+    RitualRun(ResourceLocation ritualId, UUID initiator, boolean succeeds, double chance, RitualDefinition definition) {
+        this.ritualId = ritualId;
+        this.initiator = initiator;
+        this.succeeds = succeeds;
+        this.chance = chance;
+        this.definition = definition;
+    }
+
+    public ResourceLocation ritualId() {
+        return ritualId;
+    }
+
+    public UUID initiator() {
+        return initiator;
+    }
+
+    /** 掷骰结果：false 表示会在 fail_at_stage 终止。 */
+    public boolean succeeds() {
+        return succeeds;
+    }
+
+    public double chance() {
+        return chance;
+    }
+
+    public int stage() {
+        return stage;
+    }
+
+    public int second() {
+        return second;
+    }
+
+    public boolean stageFed() {
+        return stageFed;
+    }
+
+    public boolean isHolding() {
+        return !holds.isEmpty();
+    }
+
+    public boolean holding(Hold reason) {
+        return holds.containsKey(reason);
+    }
+
+    /** 该原因已等待的秒数；不在等待返回 -1。 */
+    public int holdSeconds(Hold reason) {
+        return holds.getOrDefault(reason, -1);
+    }
+
+    CompoundTag save() {
+        CompoundTag tag = new CompoundTag();
+        tag.putString("Id", ritualId.toString());
+        tag.putUUID("Initiator", initiator);
+        tag.putBoolean("Succeeds", succeeds);
+        tag.putDouble("Chance", chance);
+        tag.putInt("Stage", stage);
+        tag.putInt("Second", second);
+        tag.putBoolean("StageFed", stageFed);
+        tag.putInt("ConditionTimer", conditionTimer);
+        CompoundTag holdTag = new CompoundTag();
+        holds.forEach((reason, seconds) -> holdTag.putInt(reason.id(), seconds));
+        tag.put("Holds", holdTag);
+        return tag;
+    }
+
+    /** 存档损坏时返回 null，核心按 IDLE 处理。 */
+    static RitualRun load(CompoundTag tag) {
+        ResourceLocation id = ResourceLocation.tryParse(tag.getString("Id"));
+        if (id == null || !tag.hasUUID("Initiator")) return null;
+        RitualRun run = new RitualRun(id, tag.getUUID("Initiator"), tag.getBoolean("Succeeds"), tag.getDouble("Chance"), null);
+        run.stage = Math.max(0, tag.getInt("Stage"));
+        run.second = Math.max(0, tag.getInt("Second"));
+        run.stageFed = tag.getBoolean("StageFed");
+        run.conditionTimer = Math.max(0, tag.getInt("ConditionTimer"));
+        CompoundTag holdTag = tag.getCompound("Holds");
+        for (Hold reason : Hold.values()) {
+            if (holdTag.contains(reason.id())) run.holds.put(reason, Math.max(0, holdTag.getInt(reason.id())));
+        }
+        return run;
+    }
+}

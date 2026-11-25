@@ -1,6 +1,7 @@
 package com.example.akaishi.forbidden.forge.ritual;
 
 import com.example.akaishi.forbidden.AkaishiForbiddenMod;
+import com.example.akaishi.forbidden.ritual.RitualRuntime;
 import com.example.akaishi.forbidden.ritual.RitualStructureTracker;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraftforge.event.TickEvent;
@@ -18,17 +19,24 @@ public final class RitualEvents {
 
     @SubscribeEvent
     public static void tick(TickEvent.LevelTickEvent event) {
-        if (event.phase == TickEvent.Phase.END && event.level instanceof ServerLevel level) RitualStructureTracker.tick(level);
+        if (event.phase == TickEvent.Phase.END && event.level instanceof ServerLevel level) {
+            RitualStructureTracker.tick(level);
+            RitualRuntime.tickLevel(level);
+        }
     }
 
     @SubscribeEvent
     public static void unload(LevelEvent.Unload event) {
-        if (event.getLevel() instanceof ServerLevel level) RitualStructureTracker.unload(level);
+        if (event.getLevel() instanceof ServerLevel level) {
+            RitualStructureTracker.unload(level);
+            RitualRuntime.unload(level);
+        }
     }
 
     @SubscribeEvent
     public static void stopped(ServerStoppedEvent event) {
         RitualStructureTracker.clear();
+        RitualRuntime.clear();
         com.example.akaishi.forbidden.ritual.data.RitualRegistry.clear();
     }
 
