@@ -34,7 +34,40 @@ public final class SourceTransmutationFurnaceBlock extends BaseEntityBlock {
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
     public static final BooleanProperty WORKING = BlockStateProperties.LIT;
     public static final IntegerProperty TIER = IntegerProperty.create("tier", 0, 2);
-    private static final VoxelShape SHAPE = Shapes.or(box(1, 0, 1, 15, 5, 15), box(3, 5, 3, 13, 16, 13));
+    // Boxes follow models/block/source_transmutation_furnace.json in its north-facing frame (front toward north).
+    private static final double[][] SHAPE_BOXES = {
+            {0, 0, 0, 16, 3, 16},
+            {2, 3, 2, 14, 7, 14},
+            {4, 7, 4, 12, 10, 12},
+            {5.5, 10, 5.5, 10.5, 12, 10.5},
+            {4, 3, 1, 6, 7, 2},
+            {10, 3, 1, 12, 7, 2},
+            {6, 6, 1, 10, 7, 2}
+    };
+    private static final VoxelShape[] SHAPES = new VoxelShape[4];
+    static {
+        for (net.minecraft.core.Direction facing : net.minecraft.core.Direction.Plane.HORIZONTAL) {
+            SHAPES[facing.get2DDataValue()] = rotatedShape(facing);
+        }
+    }
+
+    /** Rotates the north-facing boxes clockwise (viewed from above) to match the blockstate y rotation. */
+    private static VoxelShape rotatedShape(net.minecraft.core.Direction facing) {
+        int turns = switch (facing) { case EAST -> 1; case SOUTH -> 2; case WEST -> 3; default -> 0; };
+        VoxelShape shape = Shapes.empty();
+        for (double[] b : SHAPE_BOXES) {
+            double x1 = b[0], z1 = b[2], x2 = b[3], z2 = b[5];
+            for (int i = 0; i < turns; i++) {
+                double nx1 = 16 - z2, nx2 = 16 - z1;
+                z1 = x1;
+                z2 = x2;
+                x1 = nx1;
+                x2 = nx2;
+            }
+            shape = Shapes.or(shape, box(x1, b[1], z1, x2, b[4], z2));
+        }
+        return shape.optimize();
+    }
 
     public SourceTransmutationFurnaceBlock() {
         super(Properties.of().mapColor(MapColor.METAL).strength(5.0F).sound(SoundType.METAL)
@@ -47,7 +80,7 @@ public final class SourceTransmutationFurnaceBlock extends BaseEntityBlock {
         return defaultBlockState().setValue(FACING, context.getHorizontalDirection().getOpposite());
     }
     @Override public RenderShape getRenderShape(BlockState state) { return RenderShape.MODEL; }
-    @Override public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) { return SHAPE; }
+    @Override public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) { return SHAPES[state.getValue(FACING).get2DDataValue()]; }
     @Override public BlockEntity newBlockEntity(BlockPos pos, BlockState state) { return new SourceTransmutationFurnaceBlockEntity(pos, state); }
     @Override public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
         return level.isClientSide ? null : createTickerHelper(type, SourceTransmutationFurnaceContent.BLOCK_ENTITY.get(), SourceTransmutationFurnaceBlockEntity::tick);

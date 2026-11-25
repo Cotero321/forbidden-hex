@@ -29,14 +29,50 @@ public final class WitchOvenBlock extends BaseEntityBlock {
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
     public static final BooleanProperty LIT = BlockStateProperties.LIT;
 
+    /** North-facing model-space boxes (batch-4 remake): plinth, body, pilasters, cornice, roof stone, chimney, cap. */
+    private static final double[][] SHAPE_BOXES = {
+            {0, 0, 0, 16, 2, 16}, {1, 2, 1, 15, 12, 15},
+            {0, 2, 0, 3, 12, 3}, {13, 2, 0, 16, 12, 3}, {0, 2, 13, 3, 12, 16}, {13, 2, 13, 16, 12, 16},
+            {0, 12, 0, 16, 13, 16}, {4, 13, 4, 12, 14, 12},
+            {12, 13, 12, 15, 15, 15}, {12, 15, 12, 15, 16, 15}
+    };
+    private static final net.minecraft.world.phys.shapes.VoxelShape[] SHAPES = new net.minecraft.world.phys.shapes.VoxelShape[4];
+    static {
+        for (Direction facing : Direction.Plane.HORIZONTAL) {
+            SHAPES[facing.get2DDataValue()] = rotatedShape(facing);
+        }
+    }
+
+    /** Rotates the north-facing boxes clockwise (viewed from above) to match the blockstate y rotation. */
+    private static net.minecraft.world.phys.shapes.VoxelShape rotatedShape(Direction facing) {
+        int turns = switch (facing) { case EAST -> 1; case SOUTH -> 2; case WEST -> 3; default -> 0; };
+        net.minecraft.world.phys.shapes.VoxelShape shape = net.minecraft.world.phys.shapes.Shapes.empty();
+        for (double[] b : SHAPE_BOXES) {
+            double x1 = b[0], z1 = b[2], x2 = b[3], z2 = b[5];
+            for (int i = 0; i < turns; i++) {
+                double nx1 = 16 - z2, nx2 = 16 - z1;
+                z1 = x1;
+                z2 = x2;
+                x1 = nx1;
+                x2 = nx2;
+            }
+            shape = net.minecraft.world.phys.shapes.Shapes.or(shape, box(x1, b[1], z1, x2, b[4], z2));
+        }
+        return shape.optimize();
+    }
+
     public WitchOvenBlock() {
         super(Properties.of().mapColor(MapColor.STONE).strength(3.5F).sound(SoundType.STONE).requiresCorrectToolForDrops()
-                .lightLevel(state -> state.getValue(LIT) ? 13 : 0));
+                .noOcclusion().lightLevel(state -> state.getValue(LIT) ? 13 : 0));
         registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(LIT, false));
     }
     @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) { builder.add(FACING, LIT); }
     @Override public BlockState getStateForPlacement(BlockPlaceContext context) { return defaultBlockState().setValue(FACING, context.getHorizontalDirection().getOpposite()); }
     @Override public RenderShape getRenderShape(BlockState state) { return RenderShape.MODEL; }
+    @Override public net.minecraft.world.phys.shapes.VoxelShape getShape(BlockState state, net.minecraft.world.level.BlockGetter level, BlockPos pos,
+                                                                         net.minecraft.world.phys.shapes.CollisionContext context) {
+        return SHAPES[state.getValue(FACING).get2DDataValue()];
+    }
     @Override public BlockEntity newBlockEntity(BlockPos pos, BlockState state) { return BrewingBlocks.OVEN_ENTITY.get().create(pos, state); }
     @Override public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
         return level.isClientSide ? null : createTickerHelper(type, BrewingBlocks.OVEN_ENTITY.get(), WitchOvenBlockEntity::tick);

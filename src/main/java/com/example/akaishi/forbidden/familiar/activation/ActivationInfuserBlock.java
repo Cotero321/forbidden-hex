@@ -30,7 +30,41 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 public final class ActivationInfuserBlock extends BaseEntityBlock {
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
     public static final BooleanProperty WORKING = BlockStateProperties.LIT;
-    private static final VoxelShape SHAPE = Shapes.or(box(1, 0, 1, 15, 5, 15), box(3, 5, 3, 13, 15, 13));
+    // Boxes follow models/block/activation_infuser.json in its north-facing frame (front toward north).
+    private static final double[][] SHAPE_BOXES = {
+            {0, 0, 0, 16, 2, 16},
+            {3, 2, 3, 13, 5, 13},
+            {6, 5, 6, 10, 9, 10},
+            {5, 9, 5, 11, 10, 11},
+            {1, 2, 5.5, 4, 9, 10.5},
+            {0.75, 9, 5.25, 4.25, 10, 10.75},
+            {12, 2, 5.5, 15, 9, 10.5},
+            {11.75, 9, 5.25, 15.25, 10, 10.75}
+    };
+    private static final VoxelShape[] SHAPES = new VoxelShape[4];
+    static {
+        for (net.minecraft.core.Direction facing : net.minecraft.core.Direction.Plane.HORIZONTAL) {
+            SHAPES[facing.get2DDataValue()] = rotatedShape(facing);
+        }
+    }
+
+    /** Rotates the north-facing boxes clockwise (viewed from above) to match the blockstate y rotation. */
+    private static VoxelShape rotatedShape(net.minecraft.core.Direction facing) {
+        int turns = switch (facing) { case EAST -> 1; case SOUTH -> 2; case WEST -> 3; default -> 0; };
+        VoxelShape shape = Shapes.empty();
+        for (double[] b : SHAPE_BOXES) {
+            double x1 = b[0], z1 = b[2], x2 = b[3], z2 = b[5];
+            for (int i = 0; i < turns; i++) {
+                double nx1 = 16 - z2, nx2 = 16 - z1;
+                z1 = x1;
+                z2 = x2;
+                x1 = nx1;
+                x2 = nx2;
+            }
+            shape = Shapes.or(shape, box(x1, b[1], z1, x2, b[4], z2));
+        }
+        return shape.optimize();
+    }
 
     public ActivationInfuserBlock() {
         super(Properties.of().mapColor(MapColor.METAL).strength(4.0F).sound(SoundType.METAL)
@@ -43,7 +77,7 @@ public final class ActivationInfuserBlock extends BaseEntityBlock {
         return defaultBlockState().setValue(FACING, context.getHorizontalDirection().getOpposite());
     }
     @Override public RenderShape getRenderShape(BlockState state) { return RenderShape.MODEL; }
-    @Override public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) { return SHAPE; }
+    @Override public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) { return SHAPES[state.getValue(FACING).get2DDataValue()]; }
     @Override public BlockEntity newBlockEntity(BlockPos pos, BlockState state) { return new ActivationInfuserBlockEntity(pos, state); }
     @Override public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
         return level.isClientSide ? null : createTickerHelper(type, ActivationInfuserContent.BLOCK_ENTITY.get(), ActivationInfuserBlockEntity::tick);

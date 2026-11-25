@@ -25,6 +25,38 @@ public final class AkaishiInscriptionTableBlock extends AkaishiMachineBlock {
     public static final net.minecraft.world.level.block.state.properties.DirectionProperty FACING =
             net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING;
 
+    /** North-facing model-space boxes (batch-4 remake): trestle feet, legs, stretcher, slab top. Props are not solid. */
+    private static final double[][] SHAPE_BOXES = {
+            {3, 0, 1, 13, 2, 4}, {3, 0, 12, 13, 2, 15},     // feet
+            {6, 2, 1, 10, 11, 4}, {6, 2, 12, 10, 11, 15},   // legs
+            {7, 5, 4, 9, 7, 12},                            // stretcher
+            {1, 11, 0, 15, 13, 16}                          // desktop slab
+    };
+    private static final net.minecraft.world.phys.shapes.VoxelShape[] SHAPES = new net.minecraft.world.phys.shapes.VoxelShape[4];
+    static {
+        for (Direction facing : Direction.Plane.HORIZONTAL) {
+            SHAPES[facing.get2DDataValue()] = rotatedShape(facing);
+        }
+    }
+
+    /** Rotates the north-facing boxes clockwise (viewed from above) to match the blockstate y rotation. */
+    private static net.minecraft.world.phys.shapes.VoxelShape rotatedShape(Direction facing) {
+        int turns = switch (facing) { case EAST -> 1; case SOUTH -> 2; case WEST -> 3; default -> 0; };
+        net.minecraft.world.phys.shapes.VoxelShape shape = net.minecraft.world.phys.shapes.Shapes.empty();
+        for (double[] b : SHAPE_BOXES) {
+            double x1 = b[0], z1 = b[2], x2 = b[3], z2 = b[5];
+            for (int i = 0; i < turns; i++) {
+                double nx1 = 16 - z2, nx2 = 16 - z1;
+                z1 = x1;
+                z2 = x2;
+                x1 = nx1;
+                x2 = nx2;
+            }
+            shape = net.minecraft.world.phys.shapes.Shapes.or(shape, box(x1, b[1], z1, x2, b[4], z2));
+        }
+        return shape.optimize();
+    }
+
     public AkaishiInscriptionTableBlock() {
         super(Properties.of().mapColor(MapColor.WOOD).strength(3.5F, 12.0F)
                 .sound(SoundType.WOOD).noOcclusion());
@@ -70,5 +102,11 @@ public final class AkaishiInscriptionTableBlock extends AkaishiMachineBlock {
     @Override
     public RenderShape getRenderShape(BlockState state) {
         return RenderShape.MODEL;
+    }
+
+    @Override
+    public net.minecraft.world.phys.shapes.VoxelShape getShape(BlockState state, net.minecraft.world.level.BlockGetter level,
+                                                               BlockPos pos, net.minecraft.world.phys.shapes.CollisionContext context) {
+        return SHAPES[state.getValue(FACING).get2DDataValue()];
     }
 }

@@ -32,7 +32,37 @@ public final class LifeFurnaceBlock extends BaseEntityBlock {
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
     public static final BooleanProperty WORKING = BlockStateProperties.LIT;
     public static final IntegerProperty STATUS = IntegerProperty.create("status", 0, 6);
-    private static final VoxelShape SHAPE = Shapes.or(box(1, 0, 1, 15, 5, 15), box(3, 5, 3, 13, 16, 13));
+    // Boxes follow models/block/life_furnace.json in its north-facing frame (front toward north).
+    private static final double[][] SHAPE_BOXES = {
+            {0, 0, 0, 16, 2, 16},
+            {2, 2, 2, 14, 10, 14},
+            {1, 10, 1, 15, 12, 15},
+            {4, 12, 4, 12, 14, 12}
+    };
+    private static final VoxelShape[] SHAPES = new VoxelShape[4];
+    static {
+        for (net.minecraft.core.Direction facing : net.minecraft.core.Direction.Plane.HORIZONTAL) {
+            SHAPES[facing.get2DDataValue()] = rotatedShape(facing);
+        }
+    }
+
+    /** Rotates the north-facing boxes clockwise (viewed from above) to match the blockstate y rotation. */
+    private static VoxelShape rotatedShape(net.minecraft.core.Direction facing) {
+        int turns = switch (facing) { case EAST -> 1; case SOUTH -> 2; case WEST -> 3; default -> 0; };
+        VoxelShape shape = Shapes.empty();
+        for (double[] b : SHAPE_BOXES) {
+            double x1 = b[0], z1 = b[2], x2 = b[3], z2 = b[5];
+            for (int i = 0; i < turns; i++) {
+                double nx1 = 16 - z2, nx2 = 16 - z1;
+                z1 = x1;
+                z2 = x2;
+                x1 = nx1;
+                x2 = nx2;
+            }
+            shape = Shapes.or(shape, box(x1, b[1], z1, x2, b[4], z2));
+        }
+        return shape.optimize();
+    }
 
     public LifeFurnaceBlock() {
         super(Properties.of().mapColor(MapColor.METAL).strength(5.0F).sound(SoundType.METAL)
@@ -51,7 +81,7 @@ public final class LifeFurnaceBlock extends BaseEntityBlock {
     }
 
     @Override public RenderShape getRenderShape(BlockState state) { return RenderShape.MODEL; }
-    @Override public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) { return SHAPE; }
+    @Override public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) { return SHAPES[state.getValue(FACING).get2DDataValue()]; }
     @Override public BlockEntity newBlockEntity(BlockPos pos, BlockState state) { return new LifeFurnaceBlockEntity(pos, state); }
 
     @Override

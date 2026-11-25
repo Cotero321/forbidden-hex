@@ -16,7 +16,6 @@ import java.awt.Color;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
@@ -169,23 +168,9 @@ public final class AlchemyDataProvider implements DataProvider {
         value.add("key", key); save(DATA + "recipes/alchemy/" + result + ".json", value);
     }
     private void machine(AlchemyContent.Kind kind) throws IOException {
-        String name = "forbidden_hex_" + kind.id(), texture = "forbidden_hex:block/" + name;
-        JsonArray elements = new JsonArray();
-        if (kind.crusher()) {
-            elements.add(element(1, 0, 1, 15, 3, 15)); elements.add(element(1, 3, 1, 4, 9, 15));
-            elements.add(element(12, 3, 1, 15, 9, 15)); elements.add(element(4, 3, 1, 12, 9, 4)); elements.add(element(4, 3, 12, 12, 9, 15));
-        } else {
-            elements.add(element(1, 0, 1, 15, 3, 15)); elements.add(element(3, 3, 3, 13, 12, 13));
-            elements.add(element(5, 12, 5, 11, 15, 11)); elements.add(element(7, 15, 7, 9, 16, 9));
-            elements.add(element(13, 5, 6, 16, 7, 10));
-        }
-        applyMachineUvs(elements, kind.crusher());
-        JsonObject model = json("{\"parent\":\"minecraft:block/block\",\"textures\":{\"all\":\"" + texture + "\",\"particle\":\"" + texture + "\"}}");
-        model.add("elements", elements); save(ASSETS + "models/block/" + name + ".json", model);
-        save(ASSETS + "models/item/" + name + ".json", json("{\"parent\":\"forbidden_hex:block/" + name + "\"}"));
-        JsonObject variants = new JsonObject(); String[] faces = {"north", "east", "south", "west"};
-        for (int i = 0; i < 4; i++) for (boolean lit : List.of(false, true)) variants.add("facing=" + faces[i] + ",lit=" + lit, json("{\"model\":\"forbidden_hex:block/" + name + "\",\"y\":" + i * 90 + "}"));
-        JsonObject states = new JsonObject(); states.add("variants", variants); save(ASSETS + "blockstates/" + name + ".json", states);
+        String name = "forbidden_hex_" + kind.id();
+        // Block/item models and blockstates are authored in src/main/resources (block model remake, batch 5);
+        // only the loot table is generated here.
         JsonObject loot = json("{\"type\":\"minecraft:block\",\"pools\":[{\"rolls\":1,\"entries\":[{\"type\":\"minecraft:item\",\"name\":\"" + id(kind.id()) + "\"}],\"conditions\":[{\"condition\":\"minecraft:survives_explosion\"}]}]}");
         JsonArray operations = new JsonArray();
         for (String key : List.of("AlchemyJob", "Mode", "Water", "Credit")) operations.add(json("{\"source\":\"" + key + "\",\"target\":\"BlockEntityTag." + key + "\",\"op\":\"replace\"}"));
@@ -193,45 +178,6 @@ public final class AlchemyDataProvider implements DataProvider {
         JsonArray functions = new JsonArray(); functions.add(copy);
         loot.getAsJsonArray("pools").get(0).getAsJsonObject().getAsJsonArray("entries").get(0).getAsJsonObject().add("functions", functions);
         save(DATA + "loot_tables/blocks/" + name + ".json", loot);
-    }
-    private static JsonObject element(int x1, int y1, int z1, int x2, int y2, int z2) {
-        JsonObject value = json("{\"from\":[" + x1 + "," + y1 + "," + z1 + "],\"to\":[" + x2 + "," + y2 + "," + z2 + "]}");
-        return value;
-    }
-
-    private static final List<String> MACHINE_FACE_ORDER = List.of("down", "up", "north", "south", "east", "west");
-    private static final int[][][] CRUSHER_UVS = {
-        {{0, 0, 16, 16}, {0, 0, 16, 16}, {16, 0, 32, 8}, {16, 0, 32, 8}, {16, 0, 32, 8}, {16, 0, 32, 8}},
-        {{0, 0, 16, 16}, {16, 8, 32, 12}, {16, 26, 21, 32}, {16, 26, 21, 32}, {16, 16, 32, 26}, {0, 16, 16, 26}},
-        {{0, 0, 16, 16}, {16, 8, 32, 12}, {16, 26, 21, 32}, {16, 26, 21, 32}, {0, 16, 16, 26}, {16, 16, 32, 26}},
-        {{0, 0, 16, 16}, {16, 8, 27, 12}, {0, 16, 16, 26}, {16, 16, 26, 26}, {16, 26, 21, 32}, {16, 26, 21, 32}},
-        {{0, 0, 16, 16}, {16, 8, 27, 12}, {16, 16, 26, 26}, {0, 16, 16, 26}, {16, 26, 21, 32}, {16, 26, 21, 32}},
-    };
-    private static final int[][][] DISTILLER_UVS = {
-        {{0, 0, 16, 16}, {0, 0, 16, 16}, {16, 0, 32, 8}, {16, 0, 32, 8}, {16, 0, 32, 8}, {16, 0, 32, 8}},
-        {{0, 0, 16, 16}, {0, 0, 16, 16}, {16, 16, 32, 26}, {0, 16, 16, 26}, {0, 16, 16, 26}, {0, 16, 16, 26}},
-        {{0, 0, 16, 16}, {20, 8, 28, 16}, {0, 26, 16, 32}, {0, 26, 16, 32}, {0, 26, 16, 32}, {0, 26, 16, 32}},
-        {{16, 26, 24, 32}, {16, 26, 24, 32}, {16, 26, 24, 32}, {16, 26, 24, 32}, {16, 26, 24, 32}, {16, 26, 24, 32}},
-        {{16, 26, 24, 32}, {16, 26, 24, 32}, {16, 26, 24, 32}, {16, 26, 24, 32}, {24, 26, 32, 32}, {16, 26, 24, 32}},
-    };
-
-    private static void applyMachineUvs(JsonArray elements, boolean crusher) {
-        int[][][] atlasRects = crusher ? CRUSHER_UVS : DISTILLER_UVS;
-        for (int part = 0; part < elements.size(); part++) {
-            JsonObject faces = new JsonObject();
-            for (int side = 0; side < MACHINE_FACE_ORDER.size(); side++) {
-                JsonArray uv = new JsonArray();
-                for (int pixel : atlasRects[part][side]) uv.add(pixel / 2.0);
-                JsonObject face = new JsonObject();
-                face.add("uv", uv);
-                face.addProperty("texture", "#all");
-                if (crusher && (part == 1 || part == 2) && MACHINE_FACE_ORDER.get(side).equals("up")) {
-                    face.addProperty("rotation", 90);
-                }
-                faces.add(MACHINE_FACE_ORDER.get(side), face);
-            }
-            elements.get(part).getAsJsonObject().add("faces", faces);
-        }
     }
     private static int shade(int color, int shift) {
         return Math.max(0, Math.min(255, (color >> 16 & 255) + shift)) << 16

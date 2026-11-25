@@ -38,8 +38,38 @@ public final class AlchemyMachineBlock extends BaseEntityBlock {
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
     public static final BooleanProperty WORKING = BlockStateProperties.LIT;
     private final AlchemyContent.Kind kind;
-    private static final VoxelShape MORTAR = Shapes.or(box(1, 0, 1, 15, 4, 15), box(2, 4, 2, 14, 9, 14));
-    private static final VoxelShape TOWER = Shapes.or(box(1, 0, 1, 15, 3, 15), box(3, 3, 3, 13, 13, 13), box(6, 13, 6, 10, 16, 10));
+    /** North-facing model-space boxes (batch-5 remake). Mortar: plinth, four bowl walls, grit floor (pestle, handle and spout pass through). */
+    private static final double[][] MORTAR_BOXES = {
+            {1, 0, 1, 15, 2, 15}, {2, 2, 2, 4, 10, 14}, {12, 2, 2, 14, 10, 14}, {4, 2, 2, 12, 10, 4}, {4, 2, 12, 12, 10, 14}, {4, 2, 4, 12, 7, 12}
+    };
+    /** Tower: firebox base, boiler, helmet, neck, receiving flask (pipes pass through). The flask sits on model east. */
+    private static final double[][] TOWER_BOXES = {
+            {1, 0, 1, 15, 4, 15}, {2, 4, 4, 11, 11, 12}, {3, 11, 5, 10, 13, 11}, {5, 13, 7, 8, 15, 9}, {11, 4, 6, 15, 8, 10}
+    };
+    private static final VoxelShape[] MORTAR = rotatedShapes(MORTAR_BOXES);
+    private static final VoxelShape[] TOWER = rotatedShapes(TOWER_BOXES);
+
+    /** Rotates north-facing boxes clockwise (viewed from above) to match the blockstate y rotation, indexed by get2DDataValue. */
+    private static VoxelShape[] rotatedShapes(double[][] boxes) {
+        VoxelShape[] shapes = new VoxelShape[4];
+        for (Direction facing : Direction.Plane.HORIZONTAL) {
+            int turns = switch (facing) { case EAST -> 1; case SOUTH -> 2; case WEST -> 3; default -> 0; };
+            VoxelShape shape = Shapes.empty();
+            for (double[] b : boxes) {
+                double x1 = b[0], z1 = b[2], x2 = b[3], z2 = b[5];
+                for (int i = 0; i < turns; i++) {
+                    double nx1 = 16 - z2, nx2 = 16 - z1;
+                    z1 = x1;
+                    z2 = x2;
+                    x1 = nx1;
+                    x2 = nx2;
+                }
+                shape = Shapes.or(shape, box(x1, b[1], z1, x2, b[4], z2));
+            }
+            shapes[facing.get2DDataValue()] = shape.optimize();
+        }
+        return shapes;
+    }
     public AlchemyMachineBlock(AlchemyContent.Kind kind) {
         super(Properties.of().mapColor(MapColor.STONE).strength(3.5F).sound(SoundType.STONE).requiresCorrectToolForDrops()
                 .noOcclusion().lightLevel(state -> state.getValue(WORKING) ? 7 : 0));
@@ -50,7 +80,7 @@ public final class AlchemyMachineBlock extends BaseEntityBlock {
     @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) { builder.add(FACING, WORKING); }
     @Override public BlockState getStateForPlacement(BlockPlaceContext context) { return defaultBlockState().setValue(FACING, context.getHorizontalDirection().getOpposite()); }
     @Override public RenderShape getRenderShape(BlockState state) { return RenderShape.MODEL; }
-    @Override public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) { return kind.crusher() ? MORTAR : TOWER; }
+    @Override public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) { return (kind.crusher() ? MORTAR : TOWER)[state.getValue(FACING).get2DDataValue()]; }
     @Override public BlockEntity newBlockEntity(BlockPos pos, BlockState state) { return new AlchemyMachineBlockEntity(pos, state); }
     @Override public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
         return level.isClientSide ? null : createTickerHelper(type, AlchemyContent.MACHINE_ENTITY.get(), AlchemyMachineBlockEntity::tick);

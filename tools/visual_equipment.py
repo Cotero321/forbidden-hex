@@ -15,10 +15,27 @@ MANUAL_MODELS = (
     'source_transmutation_furnace', 'source_transmutation_furnace_lit',
     'life_furnace', 'activation_infuser', 'activation_infuser_lit',
     'biomass_converter', 'biomass_converter_lit',
+    'familiar_refitter',
 )
 ALCHEMY_MODELS = tuple('forbidden_hex_' + name for name in (
     'manual_crusher', 'source_crusher', 'distiller', 'source_distiller',
 ))
+# Remade as non-full-block models with 16x16 textures (pixel density matches vanilla).
+# Models not listed here keep the 32x32 equipment texture rule.
+REMADE_MODELS = frozenset((
+    'armor_forge', 'armor_forge_lit',
+    'familiar_workbench', 'familiar_workbench_lit',
+    'chimera_furnace',
+    'familiar_refitter',
+    'life_furnace',
+    'source_transmutation_furnace', 'source_transmutation_furnace_lit',
+    'activation_infuser', 'activation_infuser_lit',
+    'biomass_converter', 'biomass_converter_lit',
+))
+
+
+def expected_size(name):
+    return (16, 16) if name in REMADE_MODELS else (32, 32)
 
 
 def verify():
@@ -34,8 +51,9 @@ def verify():
                 if (GENERATED / rel).exists():
                     raise ValueError(f'{name}: generated texture duplicates manual source {rel}')
                 with Image.open(MAIN / rel) as image:
-                    if image.size != (32, 32):
-                        raise ValueError(f'{name}: expected 32x32 for {rel}, found {image.size}')
+                    size = expected_size(name)
+                    if image.size != size:
+                        raise ValueError(f'{name}: expected {size[0]}x{size[1]} for {rel}, found {image.size}')
                     image.verify()
                 textures.add(rel)
             for element in model.get('elements', ()):

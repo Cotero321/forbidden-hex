@@ -1,1 +1,8 @@
-{"variants":{"":{"model":"forbidden_hex:block/chimera_furnace"}}}
+{
+  "variants": {
+    "facing=north": {"model": "forbidden_hex:block/chimera_furnace"},
+    "facing=east": {"model": "forbidden_hex:block/chimera_furnace", "y": 90},
+    "facing=south": {"model": "forbidden_hex:block/chimera_furnace", "y": 180},
+    "facing=west": {"model": "forbidden_hex:block/chimera_furnace", "y": 270}
+  }
+}

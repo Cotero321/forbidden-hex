@@ -27,9 +27,13 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 
 public final class CrucibleBlock extends BaseEntityBlock {
     public static final IntegerProperty LEVEL = IntegerProperty.create("level", 0, 3);
-    private static final VoxelShape SHAPE = Shapes.or(Block.box(0, 0, 0, 16, 4, 16),
-            Block.box(0, 4, 0, 2, 16, 16), Block.box(14, 4, 0, 16, 16, 16),
-            Block.box(2, 4, 0, 14, 16, 2), Block.box(2, 4, 14, 14, 16, 16));
+    /** Batch-4 remake: plinth, floor, four walls with rim, four corner pillars; the 3.5..12.5 mouth stays open. */
+    private static final VoxelShape SHAPE = Shapes.or(Block.box(0.5, 0, 0.5, 15.5, 2, 15.5),
+            Block.box(3.5, 2, 3.5, 12.5, 4, 12.5),
+            Block.box(1.5, 2, 1.5, 14.5, 15, 3.5), Block.box(1.5, 2, 12.5, 14.5, 15, 14.5),
+            Block.box(1.5, 2, 3.5, 3.5, 15, 12.5), Block.box(12.5, 2, 3.5, 14.5, 15, 12.5),
+            Block.box(0.5, 0, 0.5, 3.5, 15.5, 3.5), Block.box(12.5, 0, 0.5, 15.5, 15.5, 3.5),
+            Block.box(0.5, 0, 12.5, 3.5, 15.5, 15.5), Block.box(12.5, 0, 12.5, 15.5, 15.5, 15.5)).optimize();
 
     public CrucibleBlock() {
         super(Properties.of().mapColor(MapColor.METAL).strength(3.5F).sound(SoundType.METAL).noOcclusion().requiresCorrectToolForDrops());
