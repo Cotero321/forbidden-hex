@@ -14,6 +14,8 @@ import net.minecraftforge.gametest.PrefixGameTestTemplate;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
+import java.util.Map;
 
 /** 仪式数据包：三个内置仪式必须能被解析器接受，常见的坏数据必须被拒绝。 */
 @GameTestHolder("forbidden_hex")
@@ -51,7 +53,7 @@ public final class RitualDataGameTests {
     private static final String VALID_OUTCOME = "{\"type\":\"set_time\",\"time\":1000}";
 
     private static String ritual(String extraTop, String stage, String outcome) {
-        return "{\"category\":\"overworld\",\"success\":{\"base\":0.5}," + extraTop
+        return "{\"category\":\"overworld\",\"center_item\":\"minecraft:bell\",\"success\":{\"base\":0.5}," + extraTop
                 + "\"stages\":[" + stage + "],\"outcomes\":[" + outcome + "]}";
     }
 
@@ -66,6 +68,11 @@ public final class RitualDataGameTests {
         helper.assertTrue(white.stages().size() == 2, "white stages " + white.stages().size());
         helper.assertTrue(red.stages().size() == 2, "red stages " + red.stages().size());
         helper.assertTrue(ender.stages().size() == 2, "ender stages " + ender.stages().size());
+        helper.assertTrue(white.centerItem().toString().equals("minecraft:bell"), "white center " + white.centerItem());
+        helper.assertTrue(red.centerItem().toString().equals("minecraft:lightning_rod"), "red center " + red.centerItem());
+        helper.assertTrue(ender.centerItem().toString().equals("minecraft:ender_eye"), "ender center " + ender.centerItem());
+        helper.assertTrue(RitualDefinitionParser.identityConflicts(List.of(white, red, ender)).isEmpty(),
+                "Built-in rituals conflict");
         helper.succeed();
     }
 
@@ -90,10 +97,34 @@ public final class RitualDataGameTests {
         helper.assertTrue(rejects(ritual("\"conditions\":{\"time\":\"dusk\"},", VALID_STAGE, VALID_OUTCOME)), "bad time condition");
         helper.assertTrue(rejects(ritual("\"conditions\":{\"start_only\":[\"time\"]},", VALID_STAGE, VALID_OUTCOME)),
                 "start_only names an unset condition");
-        helper.assertTrue(rejects("{\"category\":\"purple\",\"success\":{\"base\":0.5},\"stages\":[" + VALID_STAGE
+        helper.assertTrue(rejects(ritual("", VALID_STAGE, VALID_OUTCOME).replace("\"center_item\":\"minecraft:bell\",", "")),
+                "missing center_item");
+        helper.assertTrue(rejects(ritual("", VALID_STAGE, VALID_OUTCOME).replace("minecraft:bell", "minecraft:no_such_item")),
+                "unknown center_item");
+        helper.assertTrue(rejects("{\"category\":\"purple\",\"center_item\":\"minecraft:bell\",\"success\":{\"base\":0.5},\"stages\":[" + VALID_STAGE
                 + "],\"outcomes\":[" + VALID_OUTCOME + "]}"), "unknown category");
-        helper.assertTrue(rejects("{\"id\":\"forbidden_hex:other\",\"category\":\"overworld\",\"success\":{\"base\":0.5},\"stages\":["
+        helper.assertTrue(rejects("{\"id\":\"forbidden_hex:other\",\"category\":\"overworld\",\"center_item\":\"minecraft:bell\",\"success\":{\"base\":0.5},\"stages\":["
                 + VALID_STAGE + "],\"outcomes\":[" + VALID_OUTCOME + "]}"), "declared id differs from file id");
+        helper.succeed();
+    }
+
+    @GameTest(template = "source_altar_empty")
+    public static void identicalIdentitiesConflict(GameTestHelper helper) {
+        RitualDefinition a = RitualDefinitionParser.parse(id("conflict_a"),
+                JsonParser.parseString(ritual("", VALID_STAGE, VALID_OUTCOME)), RitualDefinitionParser.BUILT_IN);
+        // 阶段时长、源能、产出不同，但识别组合相同
+        RitualDefinition b = RitualDefinitionParser.parse(id("conflict_b"), JsonParser.parseString(ritual("\"san_loss\":9,",
+                VALID_STAGE.replace("\"duration_s\":10", "\"duration_s\":3"), VALID_OUTCOME)), RitualDefinitionParser.BUILT_IN);
+        RitualDefinition otherCenter = RitualDefinitionParser.parse(id("conflict_clock"),
+                JsonParser.parseString(ritual("", VALID_STAGE, VALID_OUTCOME).replace("minecraft:bell", "minecraft:clock")),
+                RitualDefinitionParser.BUILT_IN);
+        RitualDefinition otherItems = RitualDefinitionParser.parse(id("conflict_two"),
+                JsonParser.parseString(ritual("", VALID_STAGE.replace("\"count\":1", "\"count\":2"), VALID_OUTCOME)),
+                RitualDefinitionParser.BUILT_IN);
+        Map<ResourceLocation, List<ResourceLocation>> conflicts =
+                RitualDefinitionParser.identityConflicts(List.of(a, b, otherCenter, otherItems));
+        helper.assertTrue(conflicts.keySet().equals(java.util.Set.of(a.id(), b.id())), "Conflicts " + conflicts.keySet());
+        helper.assertTrue(conflicts.get(a.id()).equals(List.of(b.id())), "Conflict partner of a " + conflicts.get(a.id()));
         helper.succeed();
     }
 }

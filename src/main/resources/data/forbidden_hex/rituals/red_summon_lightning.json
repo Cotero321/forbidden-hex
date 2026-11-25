@@ -1,5 +1,6 @@
 {
   "category": "nether",
+  "center_item": "minecraft:lightning_rod",
   "success": {
     "base": 0.50,
     "cap": 0.95,

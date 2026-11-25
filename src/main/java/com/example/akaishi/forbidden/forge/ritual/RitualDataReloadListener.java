@@ -40,6 +40,14 @@ public final class RitualDataReloadListener extends SimpleJsonResourceReloadList
                 LOGGER.warn("Skipping invalid ritual {}: {}", id, exception.getMessage());
             }
         }
+        // 识别组合相同的仪式无法区分：全部跳过，不依赖加载顺序
+        for (Map.Entry<ResourceLocation, java.util.List<ResourceLocation>> conflict
+                : RitualDefinitionParser.identityConflicts(next.values()).entrySet()) {
+            next.remove(conflict.getKey());
+            skipped++;
+            LOGGER.warn("Skipping ritual {}: same category, center item and stage 1 item offerings as {}",
+                    conflict.getKey(), conflict.getValue());
+        }
         RitualRegistry.replace(next);
         LOGGER.info("Loaded {} rituals ({} skipped)", next.size(), skipped);
     }

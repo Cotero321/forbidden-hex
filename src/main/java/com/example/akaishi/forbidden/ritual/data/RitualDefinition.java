@@ -6,18 +6,22 @@ import com.example.akaishi.forbidden.ritual.RitualTrait;
 import net.minecraft.resources.ResourceLocation;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
 
 /**
  * 一个仪式的数据定义（数据包 JSON 解析后的不可变结果），格式见 docs/ritual-runtime-flow.md §7。
  * 这里只存数据，不含运行逻辑；成功率计算、阶段推进和产出处理器都在后续实现。
  *
+ * @param centerItem  放在核心（兼中心基座）上的中心物品，参与识别仪式（v3）
  * @param unlockKey   解锁用的秘典节点，可为 null（首批测试仪式不挂节点）
  * @param failAtStage 失败判定发生的阶段，从 1 开始
  */
 public record RitualDefinition(
         ResourceLocation id,
         RitualCategory category,
+        ResourceLocation centerItem,
         ResourceLocation unlockKey,
         Conditions conditions,
         Success success,
@@ -32,6 +36,32 @@ public record RitualDefinition(
         int total = 0;
         for (Stage stage : stages) total += stage.durationSeconds() * stage.energyPerSecond();
         return total;
+    }
+
+    /** 阶段 1 的物品祭品，按物品 id 合并件数（有序，便于比较和输出）。 */
+    public Map<ResourceLocation, Integer> firstStageItems() {
+        Map<ResourceLocation, Integer> items = new TreeMap<>();
+        if (!stages.isEmpty()) {
+            for (Offering offering : stages.get(0).offerings()) {
+                if (offering instanceof Offering.Item item) items.merge(item.id(), item.count(), Integer::sum);
+            }
+        }
+        return items;
+    }
+
+    /** 阶段 1 物品祭品的总件数；识别时多个仪式都满足，取件数多的。 */
+    public int firstStageItemCount() {
+        int total = 0;
+        for (int count : firstStageItems().values()) total += count;
+        return total;
+    }
+
+    /** 识别组合（docs/ritual-runtime-flow.md v3 §7.1）：组合相同的两个仪式无法区分，加载时一并拒绝。 */
+    public Identity identity() {
+        return new Identity(category, centerItem, firstStageItems());
+    }
+
+    public record Identity(RitualCategory category, ResourceLocation centerItem, Map<ResourceLocation, Integer> firstStageItems) {
     }
 
     /**

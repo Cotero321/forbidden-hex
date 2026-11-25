@@ -1,5 +1,6 @@
 {
   "category": "overworld",
+  "center_item": "minecraft:bell",
   "conditions": {
     "time": "night",
     "start_only": ["time"]

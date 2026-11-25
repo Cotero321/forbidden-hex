@@ -12,7 +12,9 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -30,6 +32,7 @@ import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.EnumSet;
 import java.util.HashMap;
@@ -39,10 +42,12 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.UUID;
 
 /**
- * 仪式运行时（docs/ritual-runtime-flow.md v2）：CHECKING → ROLLING → RUNNING ⇄ HOLDING → SUCCESS / FAILED。
+ * 仪式运行时（docs/ritual-runtime-flow.md v3）：识别 → CHECKING → ROLLING → RUNNING ⇄ HOLDING → SUCCESS / FAILED / ABORTED。
+ * 核心兼作中心基座：仪式由大类 + 中心物品 + 阶段 1 物品祭品识别；成功时消耗中心物品，失败时留下，运行中取走即主动中止。
  * 只在服务端线程使用。没有 {@link RitualRun} 的核心不做任何周期性工作。
  *
  * <p>每秒一次：结构检查（读核心 FORMED，不扫描）、限制条件每 20 秒复查、阶段点吞噬祭品、索取源能、保留期计时。
@@ -111,6 +116,7 @@ public final class RitualRuntime {
         if (!(level.getBlockEntity(core) instanceof RitualCoreBlockEntity entity)) return msg("not_formed");
         if (entity.run() != null) return msg("busy");
         if (!formedFor(level.getBlockState(core), def)) return msg("not_formed");
+        if (!centerMatches(entity, def)) return msg("center_mismatch", itemName(def.centerItem()));
         if (def.unlockKey() != null && !CodexUnlocks.hasUnlocked(player, def.unlockKey())) {
             return Component.translatable("message.forbidden_hex.codex.unlock_required");
         }
@@ -127,6 +133,88 @@ public final class RitualRuntime {
         entity.setRun(run);
         notify(level, core, msg("started", name(def), Math.round(chance * 100)));
         return null;
+    }
+
+    /** 识别结果：match 非 null 即识别成功；否则 refusal 是给玩家的提示（docs/ritual-runtime-flow.md v3 §2.1）。 */
+    public record Identification(@Nullable RitualDefinition match, @Nullable Component refusal) {
+    }
+
+    /** 空手右键：从当前注册表识别仪式并开始。返回 null 表示已开始，否则是拒绝原因，不消耗任何东西。 */
+    @Nullable
+    public static Component begin(ServerLevel level, BlockPos core, Player player, @Nullable Boolean forcedRoll) {
+        Identification found = identify(level, core, RitualRegistry.all());
+        if (found.match() == null) return found.refusal();
+        return start(level, core, player, found.match(), forcedRoll);
+    }
+
+    /**
+     * 按大类 + 中心物品 + 阶段 1 物品祭品识别仪式。基座上多出的物品不影响识别（后续阶段的祭品可以提前放）；
+     * 多个满足时取阶段 1 物品件数多的，件数相同按仪式 id 顺序取第一个；都不满足时提示缺得最少的那个。
+     * 只看基座物品，生命值、方块、生物类祭品照常在 CHECKING 检查。
+     */
+    public static Identification identify(ServerLevel level, BlockPos core, Collection<RitualDefinition> pool) {
+        BlockState state = level.getBlockState(core);
+        if (!(level.getBlockEntity(core) instanceof RitualCoreBlockEntity entity) || !(state.getBlock() instanceof RitualCoreBlock)
+                || !state.getValue(RitualProperties.FORMED)) {
+            return new Identification(null, msg("not_formed"));
+        }
+        ItemStack center = entity.center();
+        if (center.isEmpty()) return new Identification(null, msg("no_center"));
+        RitualCategory category = state.getValue(RitualProperties.CATEGORY);
+        ResourceLocation centerId = BuiltInRegistries.ITEM.getKey(center.getItem());
+        List<RitualDefinition> candidates = pool.stream()
+                .filter(def -> def.category() == category && def.centerItem().equals(centerId))
+                .sorted(Comparator.comparing(RitualDefinition::id)).toList();
+        if (candidates.isEmpty()) return new Identification(null, msg("no_ritual_for_center", center.getHoverName()));
+        Map<ResourceLocation, Integer> available = new HashMap<>();
+        for (RitualPedestalBlockEntity pedestal : pedestals(level, core)) {
+            ItemStack stack = pedestal.offering();
+            if (!stack.isEmpty()) available.merge(BuiltInRegistries.ITEM.getKey(stack.getItem()), 1, Integer::sum);
+        }
+        RitualDefinition best = null;
+        RitualDefinition closest = null;
+        Map<ResourceLocation, Integer> closestGap = Map.of();
+        int closestMissing = Integer.MAX_VALUE;
+        for (RitualDefinition def : candidates) {
+            Map<ResourceLocation, Integer> gap = new TreeMap<>();
+            int missing = 0;
+            for (Map.Entry<ResourceLocation, Integer> need : def.firstStageItems().entrySet()) {
+                int lack = need.getValue() - available.getOrDefault(need.getKey(), 0);
+                if (lack > 0) {
+                    gap.put(need.getKey(), lack);
+                    missing += lack;
+                }
+            }
+            if (missing == 0) {
+                if (best == null || def.firstStageItemCount() > best.firstStageItemCount()) best = def;
+            } else if (missing < closestMissing) {
+                closest = def;
+                closestGap = gap;
+                closestMissing = missing;
+            }
+        }
+        if (best != null) return new Identification(best, null);
+        return new Identification(null, msg("missing_for", name(closest), describeItems(closestGap)));
+    }
+
+    private static Component describeItems(Map<ResourceLocation, Integer> items) {
+        MutableComponent text = Component.empty();
+        boolean first = true;
+        for (Map.Entry<ResourceLocation, Integer> entry : items.entrySet()) {
+            if (!first) text.append(Component.translatable("ritual.forbidden_hex.run.list_separator"));
+            first = false;
+            text.append(Component.translatable("ritual.forbidden_hex.run.missing_item", itemName(entry.getKey()), entry.getValue()));
+        }
+        return text;
+    }
+
+    static Component itemName(ResourceLocation id) {
+        return BuiltInRegistries.ITEM.get(id).getDescription();
+    }
+
+    private static boolean centerMatches(RitualCoreBlockEntity entity, RitualDefinition def) {
+        ItemStack center = entity.center();
+        return !center.isEmpty() && BuiltInRegistries.ITEM.getKey(center.getItem()).equals(def.centerItem());
     }
 
     /** 产出处理器的开始前预检查：跨维度的重生点、只在特定维度生效的改时间。 */
@@ -264,14 +352,37 @@ public final class RitualRuntime {
         if (run != null) fail(level, core, entity, definition(run));
     }
 
+    /**
+     * 潜行空手右键取回中心物品。仪式进行中取回 = 主动中止（v3 §5.1）：已吞噬的祭品不返还，
+     * 范围内玩家扣一半 SAN（向上取整）。返回取下的物品，由调用方交给玩家。
+     */
+    public static ItemStack withdrawCenter(ServerLevel level, BlockPos core, RitualCoreBlockEntity entity) {
+        ItemStack taken = entity.takeCenter();
+        RitualRun run = entity.run();
+        if (!taken.isEmpty() && run != null) settle(level, core, entity, definition(run), true);
+        return taken;
+    }
+
+    /** 主动中止扣除的 SAN：san_loss 的一半，向上取整（5 → 3，8 → 4）。 */
+    public static int abortSanLoss(RitualDefinition def) {
+        return (def.sanLoss() + 1) / 2;
+    }
+
+    /** 失败结算：中心物品留在核心上（核心被拆除时由方块掉落）。 */
     private static void fail(ServerLevel level, BlockPos core, RitualCoreBlockEntity entity, @Nullable RitualDefinition def) {
+        settle(level, core, entity, def, false);
+    }
+
+    private static void settle(ServerLevel level, BlockPos core, RitualCoreBlockEntity entity, @Nullable RitualDefinition def,
+                               boolean aborted) {
         RitualRun run = entity.run();
         Player initiator = run == null ? null : initiator(level, run);
         entity.setRun(null);
         SanityServiceImpl sanity = SanityServiceImpl.instance();
-        Component message = msg("failed", def == null ? Component.literal("?") : name(def));
+        int loss = def == null ? 0 : aborted ? abortSanLoss(def) : def.sanLoss();
+        Component message = msg(aborted ? "aborted" : "failed", def == null ? Component.literal("?") : name(def));
         for (Player player : playersInRange(level, core, initiator)) {
-            if (def != null && def.sanLoss() > 0) sanity.debitInternal(player, def.sanLoss(), SanityChangeSource.EXTERNAL);
+            if (loss > 0) sanity.debitInternal(player, loss, SanityChangeSource.EXTERNAL);
             player.displayClientMessage(message, true);
         }
     }
@@ -279,6 +390,7 @@ public final class RitualRuntime {
     private static void succeed(ServerLevel level, BlockPos core, RitualCoreBlockEntity entity, RitualDefinition def,
                                 RitualRun run) {
         entity.setRun(null);
+        entity.takeCenter(); // 成功时消耗中心物品
         Player initiator = initiator(level, run);
         for (Outcome outcome : def.outcomes()) runOutcome(level, core, initiator, outcome);
         notify(level, core, msg("success", name(def)));

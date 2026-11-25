@@ -74,7 +74,7 @@ public final class RitualDefinitionParser {
     public static RitualDefinition parse(ResourceLocation id, JsonElement json, References refs) {
         final String root = "$";
         JsonObject o = asObject(json, root);
-        only(o, root, "id", "category", "unlock_key", "conditions", "success", "stages", "fail_at_stage",
+        only(o, root, "id", "category", "center_item", "unlock_key", "conditions", "success", "stages", "fail_at_stage",
                 "hold_ticks", "san_loss", "outcomes");
         if (o.has("id")) {
             ResourceLocation declared = location(string(o, root, "id"), at(root, "id"));
@@ -82,6 +82,7 @@ public final class RitualDefinitionParser {
         }
         RitualCategory category = byId(RitualCategory.values(), RitualCategory::id, string(o, root, "category"),
                 at(root, "category"), "category");
+        ResourceLocation centerItem = reference(o, root, "center_item", refs::item, "item");
         String unlock = optString(o, root, "unlock_key");
         ResourceLocation unlockKey = unlock == null ? null : location(unlock, at(root, "unlock_key"));
         Conditions conditions = conditions(o, root);
@@ -91,7 +92,28 @@ public final class RitualDefinitionParser {
         int hold = integer(o, root, "hold_ticks", 0, 72000, DEFAULT_HOLD_TICKS);
         int san = integer(o, root, "san_loss", 0, 100, 0);
         List<Outcome> outcomes = outcomes(o, root);
-        return new RitualDefinition(id, category, unlockKey, conditions, success, stages, failAt, hold, san, outcomes);
+        return new RitualDefinition(id, category, centerItem, unlockKey, conditions, success, stages, failAt, hold, san,
+                outcomes);
+    }
+
+    /**
+     * 识别冲突：返回每个与别人识别组合相同的仪式 id，以及与它冲突的其他 id。
+     * 调用方应把这些仪式全部跳过（不保留先加载的那个），结果不依赖数据包加载顺序。
+     */
+    public static java.util.Map<ResourceLocation, java.util.List<ResourceLocation>> identityConflicts(
+            java.util.Collection<RitualDefinition> definitions) {
+        java.util.Map<RitualDefinition.Identity, java.util.List<ResourceLocation>> byIdentity = new java.util.HashMap<>();
+        for (RitualDefinition def : definitions) {
+            byIdentity.computeIfAbsent(def.identity(), ignored -> new java.util.ArrayList<>()).add(def.id());
+        }
+        java.util.Map<ResourceLocation, java.util.List<ResourceLocation>> conflicts = new java.util.TreeMap<>();
+        for (java.util.List<ResourceLocation> ids : byIdentity.values()) {
+            if (ids.size() < 2) continue;
+            for (ResourceLocation id : ids) {
+                conflicts.put(id, ids.stream().filter(other -> !other.equals(id)).sorted().toList());
+            }
+        }
+        return conflicts;
     }
 
     // ------------------------------------------------------------------ 条件
