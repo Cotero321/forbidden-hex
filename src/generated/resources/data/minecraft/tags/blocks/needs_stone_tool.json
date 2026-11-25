@@ -3,6 +3,14 @@
   "values": [
     "forbidden_hex:forbidden_hex_witch_oven",
     "forbidden_hex:forbidden_hex_crucible",
-    "forbidden_hex:forbidden_hex_pale_soulstone"
+    "forbidden_hex:forbidden_hex_pale_soulstone",
+    "forbidden_hex:forbidden_hex_pale_soul_bricks",
+    "forbidden_hex:forbidden_hex_chiseled_pale_soulstone",
+    "forbidden_hex:forbidden_hex_pale_soulstone_stairs",
+    "forbidden_hex:forbidden_hex_pale_soulstone_slab",
+    "forbidden_hex:forbidden_hex_pale_soulstone_wall",
+    "forbidden_hex:forbidden_hex_pale_soul_bricks_stairs",
+    "forbidden_hex:forbidden_hex_pale_soul_bricks_slab",
+    "forbidden_hex:forbidden_hex_pale_soul_bricks_wall"
   ]
 }

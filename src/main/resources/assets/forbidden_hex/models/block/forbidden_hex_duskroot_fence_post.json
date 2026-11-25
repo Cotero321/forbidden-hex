@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/fence_post",
+  "textures": {
+    "texture": "forbidden_hex:block/duskroot_planks"
+  }
+}

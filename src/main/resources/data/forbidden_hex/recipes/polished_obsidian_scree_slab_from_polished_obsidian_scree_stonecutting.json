@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:stonecutting",
+  "count": 2,
+  "ingredient": {
+    "item": "forbidden_hex:forbidden_hex_polished_obsidian_scree"
+  },
+  "result": "forbidden_hex:forbidden_hex_polished_obsidian_scree_slab"
+}

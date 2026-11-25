@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "#": {
+      "item": "forbidden_hex:forbidden_hex_banded_cinderstone"
+    }
+  },
+  "pattern": [
+    "###",
+    "###"
+  ],
+  "result": {
+    "count": 6,
+    "item": "forbidden_hex:forbidden_hex_banded_cinderstone_wall"
+  },
+  "show_notification": true
+}

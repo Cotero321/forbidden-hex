@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "group": "wooden_slab",
+  "key": {
+    "#": {
+      "item": "forbidden_hex:forbidden_hex_duskroot_planks"
+    }
+  },
+  "pattern": [
+    "###"
+  ],
+  "result": {
+    "count": 6,
+    "item": "forbidden_hex:forbidden_hex_duskroot_slab"
+  },
+  "show_notification": true
+}

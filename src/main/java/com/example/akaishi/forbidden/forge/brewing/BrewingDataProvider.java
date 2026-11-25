@@ -202,7 +202,7 @@ public final class BrewingDataProvider implements DataProvider {
         axeBlocks.add(id("duskroot_planks"));
         tag("minecraft", "blocks", "mineable/axe", axeBlocks);
         tag("minecraft", "blocks", "mineable/hoe", leaves);
-        tag("minecraft", "blocks", "needs_stone_tool", List.of(id("witch_oven"), id("crucible"), id("pale_soulstone")));
+        tag("minecraft", "blocks", "needs_stone_tool", List.of(id("witch_oven"), id("crucible"), id("pale_soulstone"), id("pale_soul_bricks"), id("chiseled_pale_soulstone"), id("pale_soulstone_stairs"), id("pale_soulstone_slab"), id("pale_soulstone_wall"), id("pale_soul_bricks_stairs"), id("pale_soul_bricks_slab"), id("pale_soul_bricks_wall")));
     }
     private void configuredTree(String tree, String log, String leaf) {
         save("data/forbidden_hex/worldgen/configured_feature/" + PREFIX + tree + "_tree.json", json("""

@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "forbidden_hex:block/forbidden_hex_polished_obsidian_scree_slab"
+    },
+    "type=double": {
+      "model": "forbidden_hex:block/forbidden_hex_polished_obsidian_scree"
+    },
+    "type=top": {
+      "model": "forbidden_hex:block/forbidden_hex_polished_obsidian_scree_slab_top"
+    }
+  }
+}

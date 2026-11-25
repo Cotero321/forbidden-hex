@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:smelting",
+  "category": "blocks",
+  "cookingtime": 200,
+  "experience": 0.1,
+  "ingredient": {
+    "item": "forbidden_hex:forbidden_hex_cinder_bricks"
+  },
+  "result": "forbidden_hex:forbidden_hex_cracked_cinder_bricks"
+}

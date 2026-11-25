@@ -1,0 +1,12 @@
+{
+  "replace": false,
+  "values": [
+    "forbidden_hex:forbidden_hex_cinderstone_stairs",
+    "forbidden_hex:forbidden_hex_banded_cinderstone_stairs",
+    "forbidden_hex:forbidden_hex_cinder_bricks_stairs",
+    "forbidden_hex:forbidden_hex_polished_cinderstone_stairs",
+    "forbidden_hex:forbidden_hex_pale_soulstone_stairs",
+    "forbidden_hex:forbidden_hex_pale_soul_bricks_stairs",
+    "forbidden_hex:forbidden_hex_polished_obsidian_scree_stairs"
+  ]
+}

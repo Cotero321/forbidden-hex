@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/wall_inventory",
+  "textures": {
+    "wall": "forbidden_hex:block/banded_cinderstone_side"
+  }
+}

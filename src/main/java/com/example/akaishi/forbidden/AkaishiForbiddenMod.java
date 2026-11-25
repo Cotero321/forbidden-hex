@@ -63,6 +63,7 @@ public final class AkaishiForbiddenMod {
         com.example.akaishi.forbidden.nether.worldgen.NetherWorldgen.register();
         com.example.akaishi.forbidden.nether.NetherTerrainBlocks.register();
         com.example.akaishi.forbidden.nether.vegetation.NetherVegetation.register();
+        com.example.akaishi.forbidden.nether.NetherBuildingBlocks.register();
         com.example.akaishi.forbidden.nether.groundcover.NetherGroundcover.register();
         com.example.akaishi.forbidden.nether.scrub.NetherScrub.register();
         ForbiddenOres.register();

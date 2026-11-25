@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "key": {
+    "#": {
+      "item": "forbidden_hex:forbidden_hex_cinder_bricks"
+    }
+  },
+  "pattern": [
+    "###"
+  ],
+  "result": {
+    "count": 6,
+    "item": "forbidden_hex:forbidden_hex_cinder_bricks_slab"
+  },
+  "show_notification": true
+}

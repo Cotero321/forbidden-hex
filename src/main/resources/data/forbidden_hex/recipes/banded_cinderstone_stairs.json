@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "key": {
+    "#": {
+      "item": "forbidden_hex:forbidden_hex_banded_cinderstone"
+    }
+  },
+  "pattern": [
+    "#  ",
+    "## ",
+    "###"
+  ],
+  "result": {
+    "count": 4,
+    "item": "forbidden_hex:forbidden_hex_banded_cinderstone_stairs"
+  },
+  "show_notification": true
+}

@@ -1,0 +1,128 @@
+{
+  "parent": "minecraft:block/template_wall_side",
+  "textures": {
+    "wall": "forbidden_hex:block/pale_soul_bricks",
+    "glow_pale_soul_bricks": "forbidden_hex:block/pale_soul_bricks_glow"
+  },
+  "render_type": "minecraft:cutout",
+  "elements": [
+    {
+      "from": [
+        5,
+        0,
+        0
+      ],
+      "to": [
+        11,
+        14,
+        8
+      ],
+      "faces": {
+        "down": {
+          "texture": "#wall",
+          "cullface": "down"
+        },
+        "up": {
+          "texture": "#wall"
+        },
+        "north": {
+          "texture": "#wall",
+          "cullface": "north"
+        },
+        "west": {
+          "texture": "#wall"
+        },
+        "east": {
+          "texture": "#wall"
+        }
+      },
+      "__comment": "wall"
+    },
+    {
+      "from": [
+        4.99,
+        -0.01,
+        -0.01
+      ],
+      "to": [
+        11.01,
+        14.01,
+        8.01
+      ],
+      "faces": {
+        "down": {
+          "uv": [
+            5,
+            8,
+            11,
+            16
+          ],
+          "texture": "#glow_pale_soul_bricks",
+          "forge_data": {
+            "block_light": 15,
+            "sky_light": 15,
+            "ambient_occlusion": false
+          },
+          "cullface": "down"
+        },
+        "up": {
+          "uv": [
+            5,
+            0,
+            11,
+            8
+          ],
+          "texture": "#glow_pale_soul_bricks",
+          "forge_data": {
+            "block_light": 15,
+            "sky_light": 15,
+            "ambient_occlusion": false
+          }
+        },
+        "north": {
+          "uv": [
+            5,
+            2,
+            11,
+            16
+          ],
+          "texture": "#glow_pale_soul_bricks",
+          "forge_data": {
+            "block_light": 15,
+            "sky_light": 15,
+            "ambient_occlusion": false
+          },
+          "cullface": "north"
+        },
+        "west": {
+          "uv": [
+            0,
+            2,
+            8,
+            16
+          ],
+          "texture": "#glow_pale_soul_bricks",
+          "forge_data": {
+            "block_light": 15,
+            "sky_light": 15,
+            "ambient_occlusion": false
+          }
+        },
+        "east": {
+          "uv": [
+            8,
+            2,
+            16,
+            16
+          ],
+          "texture": "#glow_pale_soul_bricks",
+          "forge_data": {
+            "block_light": 15,
+            "sky_light": 15,
+            "ambient_occlusion": false
+          }
+        }
+      }
+    }
+  ]
+}

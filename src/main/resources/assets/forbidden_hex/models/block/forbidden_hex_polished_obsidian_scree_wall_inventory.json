@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/wall_inventory",
+  "textures": {
+    "wall": "forbidden_hex:block/polished_obsidian_scree"
+  }
+}

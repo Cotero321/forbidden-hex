@@ -1,0 +1,12 @@
+{
+  "replace": false,
+  "values": [
+    "forbidden_hex:forbidden_hex_cinderstone_slab",
+    "forbidden_hex:forbidden_hex_banded_cinderstone_slab",
+    "forbidden_hex:forbidden_hex_cinder_bricks_slab",
+    "forbidden_hex:forbidden_hex_polished_cinderstone_slab",
+    "forbidden_hex:forbidden_hex_pale_soulstone_slab",
+    "forbidden_hex:forbidden_hex_pale_soul_bricks_slab",
+    "forbidden_hex:forbidden_hex_polished_obsidian_scree_slab"
+  ]
+}

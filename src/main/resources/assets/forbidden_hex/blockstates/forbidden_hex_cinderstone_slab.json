@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "forbidden_hex:block/forbidden_hex_cinderstone_slab"
+    },
+    "type=double": {
+      "model": "forbidden_hex:block/forbidden_hex_cinderstone"
+    },
+    "type=top": {
+      "model": "forbidden_hex:block/forbidden_hex_cinderstone_slab_top"
+    }
+  }
+}

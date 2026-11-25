@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/slab",
+  "textures": {
+    "bottom": "forbidden_hex:block/polished_cinderstone",
+    "side": "forbidden_hex:block/polished_cinderstone",
+    "top": "forbidden_hex:block/polished_cinderstone"
+  }
+}

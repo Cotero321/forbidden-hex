@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "key": {
+    "#": {
+      "item": "forbidden_hex:forbidden_hex_pale_soul_bricks"
+    }
+  },
+  "pattern": [
+    "#  ",
+    "## ",
+    "###"
+  ],
+  "result": {
+    "count": 4,
+    "item": "forbidden_hex:forbidden_hex_pale_soul_bricks_stairs"
+  },
+  "show_notification": true
+}

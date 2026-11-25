@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:stonecutting",
+  "count": 2,
+  "ingredient": {
+    "item": "forbidden_hex:forbidden_hex_banded_cinderstone"
+  },
+  "result": "forbidden_hex:forbidden_hex_banded_cinderstone_slab"
+}

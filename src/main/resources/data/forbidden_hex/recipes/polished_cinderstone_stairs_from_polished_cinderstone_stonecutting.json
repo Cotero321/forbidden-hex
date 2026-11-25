@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:stonecutting",
+  "count": 1,
+  "ingredient": {
+    "item": "forbidden_hex:forbidden_hex_polished_cinderstone"
+  },
+  "result": "forbidden_hex:forbidden_hex_polished_cinderstone_stairs"
+}

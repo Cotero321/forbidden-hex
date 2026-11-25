@@ -112,6 +112,7 @@ public final class AkaishiForbiddenCreativeTabs {
         ForbiddenOres.addCreativeItems(output);
         com.example.akaishi.forbidden.nether.NetherTerrainBlocks.addCreativeItems(output);
         com.example.akaishi.forbidden.nether.vegetation.NetherVegetation.addCreativeItems(output);
+        com.example.akaishi.forbidden.nether.NetherBuildingBlocks.addCreativeItems(output);
         com.example.akaishi.forbidden.nether.groundcover.NetherGroundcover.addCreativeItems(output);
         com.example.akaishi.forbidden.nether.scrub.NetherScrub.addCreativeItems(output);
         AlchemyContent.addCreativeItems(output);

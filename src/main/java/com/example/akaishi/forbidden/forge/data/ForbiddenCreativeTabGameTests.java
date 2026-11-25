@@ -260,7 +260,15 @@ public final class ForbiddenCreativeTabGameTests {
         return List.of("ash_soil", "ashen_turf", "packed_ash", "cinder_sand", "cinderstone", "banded_cinderstone",
                 "porous_cinderstone", "sulfur_crust", "soul_silt", "pale_soulstone", "obsidian_scree",
                 "duskroot_log", "stripped_duskroot_log", "duskroot_planks", "duskroot_foliage",
-                "duskroot_sapling", "ash_grass", "soul_bell", "sulfur_bloom", "thin_ash_layer", "scree_rubble", "dark_crust_lichen", "dry_grass_tuft", "ash_thorn_shrub", "cinder_scrub", "weathered_root_remains", "ash_star_flower").stream()
+                "duskroot_sapling", "ash_grass", "soul_bell", "sulfur_bloom", "thin_ash_layer", "scree_rubble", "dark_crust_lichen", "dry_grass_tuft", "ash_thorn_shrub", "cinder_scrub", "weathered_root_remains", "ash_star_flower",
+                // NetherBuildingBlocks (step 2, 2026-11-25)
+                "cinder_bricks", "cracked_cinder_bricks", "chiseled_cinderstone", "polished_cinderstone", "pale_soul_bricks",
+                "chiseled_pale_soulstone", "polished_obsidian_scree", "cinderstone_stairs", "cinderstone_slab", "cinderstone_wall",
+                "banded_cinderstone_stairs", "banded_cinderstone_slab", "banded_cinderstone_wall", "cinder_bricks_stairs", "cinder_bricks_slab",
+                "cinder_bricks_wall", "polished_cinderstone_stairs", "polished_cinderstone_slab", "polished_cinderstone_wall", "pale_soulstone_stairs",
+                "pale_soulstone_slab", "pale_soulstone_wall", "pale_soul_bricks_stairs", "pale_soul_bricks_slab", "pale_soul_bricks_wall",
+                "polished_obsidian_scree_stairs", "polished_obsidian_scree_slab", "polished_obsidian_scree_wall", "duskroot_stairs", "duskroot_slab",
+                "duskroot_door", "duskroot_trapdoor", "duskroot_fence", "duskroot_fence_gate").stream()
                 .map(name -> new ItemStack(BuiltInRegistries.ITEM.get(new ResourceLocation("forbidden_hex", "forbidden_hex_" + name)))).toList();
     }
 }
