@@ -40,6 +40,8 @@ import java.util.*;
  *   <li>{@code restart}：第一次启动在 SEALING 中途（游标 ≥1024 且未完）落盘并停服；第二次启动观察
  *       是续封（PASS）还是因女王实体尚未加载被判 bossGone 而撤封（DEFECT，记录撤封时女王是否仍存活）。
  *       两种结果都核对最终还原与摘要。</li>
+ *   <li>{@code active_restart}：第一次启动封完后在 ACTIVE 停留 {@link #HOLD_TICKS} tick 再落盘停服；第二次启动要求女王加载前后
+ *       大厅始终 ACTIVE、加载后再保持 {@link #HOLD_TICKS} tick 且封门完整（PASS），中途撤封记 DEFECT；随后击杀并核对还原与摘要。</li>
  * </ul>
  * 只读断言 + 真实玩法入口，不改玩法代码。仅当 -Dforbidden_hex.throneSealLifecycle=kill|restart 且存档位于对应夹具目录时启用。
  */
@@ -47,10 +49,15 @@ import java.util.*;
 public final class ThroneHallSealLifecycleProbe {
     private static final Logger LOG = LoggerFactory.getLogger(ThroneHallSealLifecycleProbe.class);
     private static final int SEAL_TIMEOUT = 1200, KILL_TIMEOUT = 600, UNSEAL_TIMEOUT = 1200, OBSERVE_TIMEOUT = 1200,
-            TRACE_CAP = 80, RESTART_MIN_CURSOR = ThroneHallArena.CELLS_PER_TICK * 2;
+            TRACE_CAP = 80, RESTART_MIN_CURSOR = ThroneHallArena.CELLS_PER_TICK * 2,
+            /** ACTIVE_RESTART：停服前、女王重新加载后各在 ACTIVE 停留的 tick 数（覆盖 4 轮边界巡检）。 */
+            HOLD_TICKS = 40;
 
-    private enum Mode { KILL, RESTART }
-    private enum Stage { SEALING, OBSERVE, KILLING, UNSEALING, HASH }
+    private enum Mode { KILL, RESTART, ACTIVE_RESTART }
+    private enum Stage { SEALING, HOLD, OBSERVE, KILLING, UNSEALING, HASH }
+
+    /** ACTIVE_RESTART 第二阶段：女王重新加载时的观察 tick（-1 = 尚未加载）。 */
+    private static int loadedAt = -1;
 
     private static boolean active, resumedRun;
     private static Mode mode;
@@ -83,8 +90,16 @@ public final class ThroneHallSealLifecycleProbe {
         if (m == null) return;
         mode = Mode.valueOf(m.toUpperCase(Locale.ROOT));
         server = event.getServer();
-        String dir = mode == Mode.KILL ? "nether-g14-seal-kill-run" : "nether-g14-seal-restart-run";
-        prefix = mode == Mode.KILL ? "seal-kill" : "seal-restart";
+        String dir = switch (mode) {
+            case KILL -> "nether-g14-seal-kill-run";
+            case RESTART -> "nether-g14-seal-restart-run";
+            case ACTIVE_RESTART -> "nether-g14-seal-active-restart-run";
+        };
+        prefix = switch (mode) {
+            case KILL -> "seal-kill";
+            case RESTART -> "seal-restart";
+            case ACTIVE_RESTART -> "seal-active-restart";
+        };
         var root = server.getWorldPath(LevelResource.ROOT).toAbsolutePath().normalize();
         check(root.endsWith(Path.of("build", dir, "saves", "nether_g14")), "Unrelated lifecycle fixture " + root);
         out = root.getParent().getParent();
@@ -118,13 +133,18 @@ public final class ThroneHallSealLifecycleProbe {
         BlockPos start = hall.bossStart();
         forced.add(ChunkPos.asLong(start.getX() >> 4, start.getZ() >> 4));
 
-        Path p1 = out.resolve("seal-restart-phase1.json");
-        resumedRun = mode == Mode.RESTART && Files.exists(p1);
+        Path p1 = out.resolve(prefix + "-phase1.json");
+        resumedRun = mode != Mode.KILL && Files.exists(p1);
         if (resumedRun) {
             phase1 = JsonParser.parseString(Files.readString(p1)).getAsJsonObject();
             queenId = UUID.fromString(phase1.get("queen").getAsString());
             // 不重新强制加载：区块票据随存档恢复（ForcedChunksSavedData），观察的就是自然重载顺序
             check(ThroneHallArena.isEngaged(level), "Seal record lost across restart");
+            if (mode == Mode.ACTIVE_RESTART) {
+                // ServerStartedEvent 先于首个 tick：此时读到的就是落盘记录本身
+                check(hallStage().equals("ACTIVE"), "Active-restart record not ACTIVE after restart: " + hallStage());
+                check(hallTag().contains("BossChunk", 4 /* TAG_LONG */), "Saved record has no BossChunk");
+            }
             trace.add("started stage=" + hallStage() + " cursor=" + hallCursor() + " queenLoaded=" + (level.getEntity(queenId) != null));
             stage = Stage.OBSERVE; stageTicks = 0; active = true;
             LOG.info("THRONE_SEAL_LIFECYCLE restart-resume start phase1Cursor={} {}", phase1.get("cursor"), trace.get(0));
@@ -250,14 +270,36 @@ public final class ThroneHallSealLifecycleProbe {
                     check(sealed == expectedSeals, "Sealed count " + sealed + " != " + expectedSeals);
                     sealTicks = serverTicks - sealStartTick + 1;
                     LOG.info("THRONE_SEAL_LIFECYCLE sealed={} sealTicksFromSealingStart={} firstSealingAtServerTick={}", sealed, sealTicks, sealStartTick);
-                    stage = Stage.KILLING; stageTicks = 0;
+                    stage = mode == Mode.ACTIVE_RESTART ? Stage.HOLD : Stage.KILLING; stageTicks = 0;
+                }
+            }
+            case HOLD -> {
+                // ACTIVE_RESTART 第一阶段：先在 ACTIVE 停留几轮边界巡检，再落盘停服
+                check(hs.equals("ACTIVE"), "Hall left ACTIVE during hold: " + hs);
+                check(queenAlive(), "Queen not alive during hold");
+                if (stageTicks >= HOLD_TICKS) {
+                    int sealed = verifySealed();
+                    check(sealed == expectedSeals, "Sealed count before active restart " + sealed + " != " + expectedSeals);
+                    String bossChunk = String.valueOf(new ChunkPos(hallTag().getLong("BossChunk")));
+                    var p = new JsonObject();
+                    p.addProperty("queen", queenId.toString()); p.addProperty("stage", hs); p.addProperty("boss_chunk", bossChunk);
+                    p.addProperty("sealed_now", sealed); p.addProperty("server_ticks", serverTicks);
+                    p.addProperty("active_ticks", stageTicks); p.addProperty("queen_alive", true); p.add("trace", arr(trace));
+                    check(server.saveEverything(false, true, true), "Phase-1 save incomplete");
+                    Files.writeString(out.resolve(prefix + "-phase1.json"), new GsonBuilder().setPrettyPrinting().create().toJson(p));
+                    LOG.info("THRONE_SEAL_LIFECYCLE_ACTIVE_RESTART_PHASE1 activeTicks={} sealed={} bossChunk={} ticks={}", stageTicks, sealed, bossChunk, serverTicks);
+                    active = false;
+                    server.halt(false);
+                    return;
                 }
             }
             case OBSERVE -> {
                 boolean loaded = level.getEntity(queenId) != null;
                 if (stageTicks <= 40) traceAdd(stageTicks + ":" + hs + ":" + cur + ":loaded=" + loaded + ":alive=" + queenAlive());
                 check(stageTicks <= OBSERVE_TIMEOUT, "Observe timeout, hall stage " + hs);
-                if (hs.equals("ACTIVE")) {
+                if (mode == Mode.ACTIVE_RESTART) {
+                    observeActive(hs, loaded);
+                } else if (hs.equals("ACTIVE")) {
                     outcome = "resumed_and_sealed";
                     check(queenAlive(), "Queen not alive when resumed seal completed");
                     int sealed = verifySealed();
@@ -317,6 +359,31 @@ public final class ThroneHallSealLifecycleProbe {
         }
     }
 
+    /** ACTIVE_RESTART 第二阶段：女王加载前后大厅都必须保持 ACTIVE；加载后再观察 {@link #HOLD_TICKS} 并核对封门仍完整。 */
+    private static void observeActive(String hs, boolean loaded) {
+        if (hs.equals("UNSEALING") || hs.equals("NONE")) {
+            outcome = "unsealed_after_restart";
+            LOG.warn("THRONE_SEAL_LIFECYCLE active restart went to {} after {} ticks, queenLoaded={} queenAlive={}", hs, stageTicks, loaded, queenAlive());
+            stage = Stage.UNSEALING; stageTicks = 0;
+            return;
+        }
+        check(hs.equals("ACTIVE"), "Hall not ACTIVE after active restart: " + hs);
+        if (!(loaded && queenAlive())) return;
+        if (loadedAt < 0) {
+            loadedAt = stageTicks;
+            boolean ticking = level.isPositionEntityTicking(Objects.requireNonNull(level.getEntity(queenId)).blockPosition());
+            traceAdd("loaded@" + stageTicks + ":entityTicking=" + ticking);
+            LOG.info("THRONE_SEAL_LIFECYCLE active restart: queen loaded after {} ticks, hall still ACTIVE, entityTicking={}", stageTicks, ticking);
+        }
+        if (stageTicks - loadedAt >= HOLD_TICKS) {
+            int sealed = verifySealed();
+            check(sealed == expectedSeals, "Sealed count after active restart " + sealed + " != " + expectedSeals);
+            outcome = "resumed_active";
+            LOG.info("THRONE_SEAL_LIFECYCLE active restart held ACTIVE sealed={} for {} ticks after load", sealed, stageTicks - loadedAt);
+            stage = Stage.KILLING; stageTicks = 0;
+        }
+    }
+
     private static JsonArray arr(List<String> list) {
         var a = new JsonArray();
         list.forEach(a::add);
@@ -341,7 +408,7 @@ public final class ThroneHallSealLifecycleProbe {
         check(hash.equals(baseline), "Palace hash " + hash + " != baseline " + baseline);
         for (long key : forced) level.setChunkForced(ChunkPos.getX(key), ChunkPos.getZ(key), false);
         check(server.saveEverything(false, true, true), "Save incomplete");
-        String status = mode == Mode.KILL || outcome.equals("resumed_and_sealed") ? "PASS" : "DEFECT";
+        String status = mode == Mode.KILL || outcome.equals("resumed_and_sealed") || outcome.equals("resumed_active") ? "PASS" : "DEFECT";
         var r = base(status);
         r.addProperty("core_x", coreX); r.addProperty("core_z", coreZ); r.addProperty("quarter_turns", turns);
         r.addProperty("seal_cells", cells.length); r.addProperty("expected_seals", expectedSeals);

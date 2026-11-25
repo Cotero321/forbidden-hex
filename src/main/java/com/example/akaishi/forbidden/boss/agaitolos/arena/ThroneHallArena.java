@@ -6,13 +6,18 @@ import com.example.akaishi.forbidden.nether.worldgen.PalacePartitionPiece;
 import com.example.akaishi.forbidden.nether.worldgen.PalaceProtection;
 import com.mojang.logging.LogUtils;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.level.TicketType;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.EmptyBlockGetter;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -21,6 +26,7 @@ import net.minecraft.world.level.saveddata.SavedData;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
@@ -35,15 +41,23 @@ import java.util.UUID;
  * <p>
  * <b>状态机</b>（同一时刻全服只有一座王庭、一条记录，存主世界数据盘）：
  * <pre>
- *   begin → SEALING ──(封完)──→ ACTIVE ──(BOSS 不在场/死亡/移除)──→ UNSEALING ──(扫完)──→ 记录注销
- *              └──────────────(BOSS 不在场)──────────────────────────↗
+ *   begin → SEALING ──(封完)──→ ACTIVE ──(BOSS 离场/死亡/移除)──→ UNSEALING ──(扫完)──→ 记录注销
+ *              └──────────────(BOSS 离场)──────────────────────────↗
  * </pre>
+ * <b>女王在场判定</b>（2026-11-25 用户选定「两者都做」，修复封门中途重启即撤封的缺陷）：
+ * <ul>
+ *   <li>SEALING/ACTIVE 期用一张不落盘的区块票据（{@link #BOSS_TICKET}）跟随女王所在区块，她不会因区块卸载消失；
+ *       重启后按记录里的 {@code BossChunk} 重新挂票。</li>
+ *   <li>找不到女王时区分两种情况：她最后所在区块的实体尚未加载 ⇒ 保持现状等待（封门暂停），
+ *       超过 {@link #MISSING_TIMEOUT_TICKS} 仍未出现才按离场撤封；实体已加载却没有她 ⇒ 离场。</li>
+ *   <li>死亡与移除仍由 {@link #end} 直接转入撤封，不经这里的等待。</li>
+ * </ul>
  * <b>边界</b>（ACTIVE 期每 {@link #GUARD_INTERVAL_TICKS} tick）：进过长厅的生存/冒险玩家一旦越出
  * {@link ThroneHall#inHall} 就被送回殿门内侧；越出 {@link #LEASH_DISTANCE} 视为已离开（死亡回城、跨维度），不再拉回。
  * 女王越出长厅则送回开战落脚点。创造/旁观玩家不受约束。
  * <p>
  * 只接管精修蓝图（{@link PalacePartitionPiece#BLUEPRINT}）王庭；旧存档的 G10 原型王庭没有这座殿，不封门。
- * <p>未验证：实机观感、封门期间站在门洞里的实体、多人与重启后 BOSS 未及加载就被判离场（与旧牢狱看门狗同口径）。
+ * <p>未验证：实机观感、封门期间站在门洞里的实体、多人；女王真正离场且区块迟迟不加载时的超时兜底未实机触发。
  */
 public final class ThroneHallArena {
 
@@ -57,11 +71,21 @@ public final class ThroneHallArena {
     /** 离殿门超过这个距离的参战者视为已离场（死亡回城、传送走），不再拉回。 */
     public static final double LEASH_DISTANCE = 192;
     public static final int PERSIST_INTERVAL_TICKS = 100;
+    /** 女王所在区块实体迟迟未加载时，最多等这么久再按离场撤封（兜底，避免记录永远挂着）。 */
+    public static final int MISSING_TIMEOUT_TICKS = 600;
+    /** 票据半径 2：女王所在区块为实体运算级（与原版强制加载同级），相邻区块保持加载。 */
+    public static final int BOSS_TICKET_RADIUS = 2;
+    /** 交战期间跟随女王的区块票据；不落盘，重启后由 {@link Record#bossChunk} 重新挂上。 */
+    private static final TicketType<ChunkPos> BOSS_TICKET =
+            TicketType.create("forbidden_hex_throne_hall", Comparator.comparingLong(ChunkPos::toLong));
+    private static final long NO_TICKET = Long.MAX_VALUE;
 
     private ThroneHallArena() {
     }
 
     enum Stage { SEALING, ACTIVE, UNSEALING }
+
+    private enum Presence { PRESENT, WAITING, GONE }
 
     static final class Record {
         final ResourceLocation dimension;
@@ -69,12 +93,18 @@ public final class ThroneHallArena {
         final int coreX, coreZ, turns;
         Stage stage;
         int cursor;
+        /** 女王最后所在区块（落盘）：重启后据此挂票、判断「未加载」还是「已离场」。 */
+        long bossChunk;
+        /** 连续找不到女王且其区块实体未加载的 tick 数（不落盘：重启后重新计时）。 */
+        int missingTicks;
+        /** 当前挂着票据的区块（不落盘）。 */
+        long ticketChunk = NO_TICKET;
         /** 进过长厅的玩家（不落盘：重启后从新进殿者重新累计）。 */
         final Set<UUID> participants = new HashSet<>();
 
-        Record(ResourceLocation dimension, UUID bossId, int coreX, int coreZ, int turns, Stage stage, int cursor) {
+        Record(ResourceLocation dimension, UUID bossId, int coreX, int coreZ, int turns, Stage stage, int cursor, long bossChunk) {
             this.dimension = dimension; this.bossId = bossId; this.coreX = coreX; this.coreZ = coreZ; this.turns = turns;
-            this.stage = stage; this.cursor = cursor;
+            this.stage = stage; this.cursor = cursor; this.bossChunk = bossChunk;
         }
 
         ThroneHall hall() {
@@ -87,6 +117,7 @@ public final class ThroneHallArena {
             tag.putUUID("Boss", bossId);
             tag.putInt("CoreX", coreX); tag.putInt("CoreZ", coreZ); tag.putInt("Turns", turns);
             tag.putString("Stage", stage.name()); tag.putInt("Cursor", cursor);
+            tag.putLong("BossChunk", bossChunk);
             return tag;
         }
 
@@ -97,8 +128,11 @@ public final class ThroneHallArena {
             } catch (IllegalArgumentException e) {
                 stage = Stage.UNSEALING; // 无法识别的状态一律按撤封处理：只会还原封门方块，安全
             }
-            return new Record(new ResourceLocation(tag.getString("Dimension")), tag.getUUID("Boss"),
-                    tag.getInt("CoreX"), tag.getInt("CoreZ"), tag.getInt("Turns"), stage, tag.getInt("Cursor"));
+            Record r = new Record(new ResourceLocation(tag.getString("Dimension")), tag.getUUID("Boss"),
+                    tag.getInt("CoreX"), tag.getInt("CoreZ"), tag.getInt("Turns"), stage, tag.getInt("Cursor"), 0L);
+            // 修复前的旧记录没有 BossChunk：退回开战落脚点所在区块（ACTIVE 期边界会把女王拉回长厅）
+            r.bossChunk = tag.contains("BossChunk", Tag.TAG_LONG) ? tag.getLong("BossChunk") : new ChunkPos(r.hall().bossStart()).toLong();
+            return r;
         }
     }
 
@@ -156,9 +190,10 @@ public final class ThroneHallArena {
             LOGGER.warn("[akaishi] 王座殿已被另一场战斗封锁（{}），本次不重复封门", old.bossId);
             return true;
         }
+        if (old != null) releaseTicket(level, old);
         // 覆盖撤封中的旧记录是安全的：封门只放 SEAL，撤封只认 SEAL，两者对同一组格子幂等
         store.record = new Record(level.dimension().location(), boss.getUUID(), plan.coreX(), plan.coreZ(),
-                plan.quarterTurns(), Stage.SEALING, 0);
+                plan.quarterTurns(), Stage.SEALING, 0, new ChunkPos(boss.blockPosition()).toLong());
         store.setDirty();
         ArenaSnapshotStore.persistNow(level); // 先落盘再改方块：世界被改过就一定有撤封凭据
         LOGGER.info("[akaishi] 王座殿封门开始：core=({}, {}) turns={} cells={}",
@@ -172,7 +207,7 @@ public final class ThroneHallArena {
         Store store = Store.get(level);
         Record r = store.record;
         if (r != null && r.bossId.equals(boss.getUUID()) && r.stage != Stage.UNSEALING) {
-            startUnseal(store, r);
+            startUnseal(level, store, r);
         }
     }
 
@@ -189,22 +224,29 @@ public final class ThroneHallArena {
         if (r == null || !level.dimension().location().equals(r.dimension)) return;
         switch (r.stage) {
             case SEALING -> {
-                if (bossGone(level, r)) {
-                    startUnseal(store, r);
-                } else if (step(level, r, true)) {
-                    r.stage = Stage.ACTIVE; r.cursor = 0; store.setDirty();
-                    ArenaSnapshotStore.persistNow(level);
-                    LOGGER.info("[akaishi] 王座殿封门完成");
+                Presence p = presence(level, store, r);
+                if (p == Presence.GONE) {
+                    startUnseal(level, store, r);
+                } else {
+                    holdTicket(level, r);
+                    if (p == Presence.PRESENT && step(level, r, true)) {
+                        r.stage = Stage.ACTIVE; r.cursor = 0; store.setDirty();
+                        ArenaSnapshotStore.persistNow(level);
+                        LOGGER.info("[akaishi] 王座殿封门完成");
+                    }
                 }
             }
             case ACTIVE -> {
-                if (bossGone(level, r)) {
-                    startUnseal(store, r);
-                } else if (level.getGameTime() % GUARD_INTERVAL_TICKS == 0) {
-                    guard(level, r);
+                Presence p = presence(level, store, r);
+                if (p == Presence.GONE) {
+                    startUnseal(level, store, r);
+                } else {
+                    holdTicket(level, r);
+                    if (p == Presence.PRESENT && level.getGameTime() % GUARD_INTERVAL_TICKS == 0) guard(level, r);
                 }
             }
             case UNSEALING -> {
+                releaseTicket(level, r);
                 if (step(level, r, false)) {
                     store.record = null; store.setDirty();
                     ArenaSnapshotStore.persistNow(level);
@@ -218,13 +260,65 @@ public final class ThroneHallArena {
         }
     }
 
-    private static void startUnseal(Store store, Record r) {
-        r.stage = Stage.UNSEALING; r.cursor = 0; r.participants.clear(); store.setDirty();
+    private static void startUnseal(ServerLevel any, Store store, Record r) {
+        releaseTicket(any, r);
+        r.stage = Stage.UNSEALING; r.cursor = 0; r.missingTicks = 0; r.participants.clear(); store.setDirty();
     }
 
-    private static boolean bossGone(ServerLevel level, Record r) {
+    /**
+     * 女王是否在场。在场时顺带更新 {@link Record#bossChunk}；找不到时按她最后所在区块的实体加载状态区分
+     * 「还没加载出来（等待）」与「确已离场」。
+     */
+    private static Presence presence(ServerLevel level, Store store, Record r) {
         Entity boss = level.getEntity(r.bossId);
-        return !(boss instanceof AgaitolosEntity queen && queen.isAlive() && !queen.isRemoved());
+        if (boss instanceof AgaitolosEntity queen) {
+            if (!queen.isAlive() || queen.isRemoved()) return Presence.GONE;
+            long chunk = ChunkPos.asLong(queen.getBlockX() >> 4, queen.getBlockZ() >> 4);
+            if (chunk != r.bossChunk) {
+                r.bossChunk = chunk; store.setDirty();
+            }
+            if (r.missingTicks > 0) {
+                LOGGER.info("[akaishi] 王座殿：女王在等待 {} tick 后已加载，继续{}", r.missingTicks, r.stage == Stage.SEALING ? "封门" : "交战");
+                r.missingTicks = 0;
+            }
+            return Presence.PRESENT;
+        }
+        if (boss != null) return Presence.GONE; // 该 UUID 已不是女王
+        ChunkPos last = new ChunkPos(r.bossChunk);
+        if (level.areEntitiesLoaded(r.bossChunk)) {
+            LOGGER.info("[akaishi] 王座殿：女王最后所在区块 {} 实体已加载但找不到她，按离场撤封", last);
+            return Presence.GONE;
+        }
+        if (r.missingTicks++ == 0) LOGGER.info("[akaishi] 王座殿：女王所在区块 {} 实体尚未加载，保持{}并等待", last, r.stage);
+        if (r.missingTicks > MISSING_TIMEOUT_TICKS) {
+            LOGGER.warn("[akaishi] 王座殿：等待女王加载超过 {} tick，按离场撤封", MISSING_TIMEOUT_TICKS);
+            return Presence.GONE;
+        }
+        return Presence.WAITING;
+    }
+
+    @Nullable
+    private static ServerLevel hallLevel(ServerLevel any, Record r) {
+        return any.getServer().getLevel(ResourceKey.create(Registries.DIMENSION, r.dimension));
+    }
+
+    /** 把票据挂到 {@link Record#bossChunk}（已挂在别处则先摘）。 */
+    private static void holdTicket(ServerLevel level, Record r) {
+        if (r.ticketChunk == r.bossChunk) return;
+        releaseTicket(level, r);
+        ChunkPos pos = new ChunkPos(r.bossChunk);
+        level.getChunkSource().addRegionTicket(BOSS_TICKET, pos, BOSS_TICKET_RADIUS, pos);
+        r.ticketChunk = r.bossChunk;
+    }
+
+    private static void releaseTicket(ServerLevel any, Record r) {
+        if (r.ticketChunk == NO_TICKET) return;
+        ServerLevel level = hallLevel(any, r);
+        if (level != null) {
+            ChunkPos pos = new ChunkPos(r.ticketChunk);
+            level.getChunkSource().removeRegionTicket(BOSS_TICKET, pos, BOSS_TICKET_RADIUS, pos);
+        }
+        r.ticketChunk = NO_TICKET;
     }
 
     /**

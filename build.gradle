@@ -208,6 +208,10 @@ minecraft {
                 workingDirectory project.file('build/nether-g14-seal-restart-run')
                 property 'forbidden_hex.throneSealLifecycle', 'restart'
             }
+            if (project.hasProperty('throneSealActiveRestartProbe')) {
+                workingDirectory project.file('build/nether-g14-seal-active-restart-run')
+                property 'forbidden_hex.throneSealLifecycle', 'active_restart'
+            }
             if (project.hasProperty('netherPassageProbe')) {
                 workingDirectory project.file('build/nether-g09-run')
                 property 'forbidden_hex.netherPassageProbe', 'true'
