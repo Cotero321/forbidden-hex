@@ -62,6 +62,10 @@ public final class AkaishiForbiddenSounds {
     private static java.util.Map<String, RegistrySupplier<SoundEvent>> registerSpellSounds() {
         var sounds = new java.util.LinkedHashMap<String, RegistrySupplier<SoundEvent>>();
         for (String id : SpellSoundCatalog.events()) sounds.put(id, reg(id));
+        // 词魔法音效（spell.word.*，2026-11-25 用户试听通过）与旧合成目录同表，便于共用客户端播放预算。
+        for (String id : WordSoundCatalog.events()) {
+            if (sounds.putIfAbsent(id, reg(id)) != null) throw new IllegalStateException("Duplicate spell sound " + id);
+        }
         return java.util.Collections.unmodifiableMap(sounds);
     }
 

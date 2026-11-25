@@ -111,11 +111,7 @@
     "subtitle": "subtitles.forbidden_hex.spell.effect.damage",
     "sounds": [
       {
-        "name": "forbidden_hex:spell/effect/damage_1",
-        "attenuation_distance": 24
-      },
-      {
-        "name": "forbidden_hex:spell/effect/damage_2",
+        "name": "forbidden_hex:spell/word/strike",
         "attenuation_distance": 24
       }
     ]
@@ -150,11 +146,7 @@
     "subtitle": "subtitles.forbidden_hex.spell.effect.break_shield",
     "sounds": [
       {
-        "name": "forbidden_hex:spell/effect/break_shield_1",
-        "attenuation_distance": 24
-      },
-      {
-        "name": "forbidden_hex:spell/effect/break_shield_2",
+        "name": "forbidden_hex:spell/word/ward_break",
         "attenuation_distance": 24
       }
     ]
@@ -176,11 +168,7 @@
     "subtitle": "subtitles.forbidden_hex.spell.effect.teleport",
     "sounds": [
       {
-        "name": "forbidden_hex:spell/effect/teleport_1",
-        "attenuation_distance": 24
-      },
-      {
-        "name": "forbidden_hex:spell/effect/teleport_2",
+        "name": "forbidden_hex:spell/word/shift",
         "attenuation_distance": 24
       }
     ]
@@ -189,11 +177,7 @@
     "subtitle": "subtitles.forbidden_hex.spell.effect.bind",
     "sounds": [
       {
-        "name": "forbidden_hex:spell/effect/bind_1",
-        "attenuation_distance": 24
-      },
-      {
-        "name": "forbidden_hex:spell/effect/bind_2",
+        "name": "forbidden_hex:spell/word/bind",
         "attenuation_distance": 24
       }
     ]
@@ -202,11 +186,7 @@
     "subtitle": "subtitles.forbidden_hex.spell.effect.weaken",
     "sounds": [
       {
-        "name": "forbidden_hex:spell/effect/weaken_1",
-        "attenuation_distance": 24
-      },
-      {
-        "name": "forbidden_hex:spell/effect/weaken_2",
+        "name": "forbidden_hex:spell/word/weaken",
         "attenuation_distance": 24
       }
     ]
@@ -215,11 +195,7 @@
     "subtitle": "subtitles.forbidden_hex.spell.effect.boost",
     "sounds": [
       {
-        "name": "forbidden_hex:spell/effect/boost_1",
-        "attenuation_distance": 24
-      },
-      {
-        "name": "forbidden_hex:spell/effect/boost_2",
+        "name": "forbidden_hex:spell/word/empower",
         "attenuation_distance": 24
       }
     ]
@@ -241,11 +217,7 @@
     "subtitle": "subtitles.forbidden_hex.spell.effect.sense",
     "sounds": [
       {
-        "name": "forbidden_hex:spell/effect/sense_1",
-        "attenuation_distance": 24
-      },
-      {
-        "name": "forbidden_hex:spell/effect/sense_2",
+        "name": "forbidden_hex:spell/word/sense",
         "attenuation_distance": 24
       }
     ]
@@ -254,11 +226,7 @@
     "subtitle": "subtitles.forbidden_hex.spell.effect.conceal",
     "sounds": [
       {
-        "name": "forbidden_hex:spell/effect/conceal_1",
-        "attenuation_distance": 24
-      },
-      {
-        "name": "forbidden_hex:spell/effect/conceal_2",
+        "name": "forbidden_hex:spell/word/conceal",
         "attenuation_distance": 24
       }
     ]
@@ -358,11 +326,7 @@
     "subtitle": "subtitles.forbidden_hex.spell.effect.ward",
     "sounds": [
       {
-        "name": "forbidden_hex:spell/effect/ward_1",
-        "attenuation_distance": 24
-      },
-      {
-        "name": "forbidden_hex:spell/effect/ward_2",
+        "name": "forbidden_hex:spell/word/ward",
         "attenuation_distance": 24
       }
     ]
@@ -527,11 +491,7 @@
     "subtitle": "subtitles.forbidden_hex.spell.carrier.projectile",
     "sounds": [
       {
-        "name": "forbidden_hex:spell/carrier/projectile_1",
-        "attenuation_distance": 24
-      },
-      {
-        "name": "forbidden_hex:spell/carrier/projectile_2",
+        "name": "forbidden_hex:spell/word/project",
         "attenuation_distance": 24
       }
     ]
@@ -540,11 +500,7 @@
     "subtitle": "subtitles.forbidden_hex.spell.carrier.channel",
     "sounds": [
       {
-        "name": "forbidden_hex:spell/carrier/channel_1",
-        "attenuation_distance": 24
-      },
-      {
-        "name": "forbidden_hex:spell/carrier/channel_2",
+        "name": "forbidden_hex:spell/word/channel",
         "attenuation_distance": 24
       }
     ]
@@ -553,11 +509,7 @@
     "subtitle": "subtitles.forbidden_hex.spell.carrier.attach",
     "sounds": [
       {
-        "name": "forbidden_hex:spell/carrier/attach_1",
-        "attenuation_distance": 24
-      },
-      {
-        "name": "forbidden_hex:spell/carrier/attach_2",
+        "name": "forbidden_hex:spell/word/attach",
         "attenuation_distance": 24
       }
     ]
@@ -566,11 +518,7 @@
     "subtitle": "subtitles.forbidden_hex.spell.carrier.place",
     "sounds": [
       {
-        "name": "forbidden_hex:spell/carrier/place_1",
-        "attenuation_distance": 24
-      },
-      {
-        "name": "forbidden_hex:spell/carrier/place_2",
+        "name": "forbidden_hex:spell/word/place",
         "attenuation_distance": 24
       }
     ]
@@ -618,11 +566,7 @@
     "subtitle": "subtitles.forbidden_hex.spell.interrupt",
     "sounds": [
       {
-        "name": "forbidden_hex:spell/interrupt_1",
-        "attenuation_distance": 24
-      },
-      {
-        "name": "forbidden_hex:spell/interrupt_2",
+        "name": "forbidden_hex:spell/word/cancel",
         "attenuation_distance": 24
       }
     ]
@@ -644,11 +588,7 @@
     "subtitle": "subtitles.forbidden_hex.spell.pulse",
     "sounds": [
       {
-        "name": "forbidden_hex:spell/pulse_1",
-        "attenuation_distance": 24
-      },
-      {
-        "name": "forbidden_hex:spell/pulse_2",
+        "name": "forbidden_hex:spell/word/channel_pulse",
         "attenuation_distance": 24
       }
     ]
@@ -856,6 +796,420 @@
     "sounds": [
       {
         "name": "forbidden_hex:life_fusion_anvil_hum",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "spell.word.strike": {
+    "subtitle": "subtitles.forbidden_hex.spell.word.strike",
+    "sounds": [
+      {
+        "name": "forbidden_hex:spell/word/strike",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "spell.word.blast": {
+    "subtitle": "subtitles.forbidden_hex.spell.word.blast",
+    "sounds": [
+      {
+        "name": "forbidden_hex:spell/word/blast",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "spell.word.erode": {
+    "subtitle": "subtitles.forbidden_hex.spell.word.erode",
+    "sounds": [
+      {
+        "name": "forbidden_hex:spell/word/erode",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "spell.word.bind": {
+    "subtitle": "subtitles.forbidden_hex.spell.word.bind",
+    "sounds": [
+      {
+        "name": "forbidden_hex:spell/word/bind",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "spell.word.press": {
+    "subtitle": "subtitles.forbidden_hex.spell.word.press",
+    "sounds": [
+      {
+        "name": "forbidden_hex:spell/word/press",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "spell.word.pull": {
+    "subtitle": "subtitles.forbidden_hex.spell.word.pull",
+    "sounds": [
+      {
+        "name": "forbidden_hex:spell/word/pull",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "spell.word.push": {
+    "subtitle": "subtitles.forbidden_hex.spell.word.push",
+    "sounds": [
+      {
+        "name": "forbidden_hex:spell/word/push",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "spell.word.heal": {
+    "subtitle": "subtitles.forbidden_hex.spell.word.heal",
+    "sounds": [
+      {
+        "name": "forbidden_hex:spell/word/heal",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "spell.word.ward": {
+    "subtitle": "subtitles.forbidden_hex.spell.word.ward",
+    "sounds": [
+      {
+        "name": "forbidden_hex:spell/word/ward",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "spell.word.screen": {
+    "subtitle": "subtitles.forbidden_hex.spell.word.screen",
+    "sounds": [
+      {
+        "name": "forbidden_hex:spell/word/screen",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "spell.word.guard_link": {
+    "subtitle": "subtitles.forbidden_hex.spell.word.guard_link",
+    "sounds": [
+      {
+        "name": "forbidden_hex:spell/word/guard_link",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "spell.word.cleanse": {
+    "subtitle": "subtitles.forbidden_hex.spell.word.cleanse",
+    "sounds": [
+      {
+        "name": "forbidden_hex:spell/word/cleanse",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "spell.word.empower": {
+    "subtitle": "subtitles.forbidden_hex.spell.word.empower",
+    "sounds": [
+      {
+        "name": "forbidden_hex:spell/word/empower",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "spell.word.siphon": {
+    "subtitle": "subtitles.forbidden_hex.spell.word.siphon",
+    "sounds": [
+      {
+        "name": "forbidden_hex:spell/word/siphon",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "spell.word.recoil": {
+    "subtitle": "subtitles.forbidden_hex.spell.word.recoil",
+    "sounds": [
+      {
+        "name": "forbidden_hex:spell/word/recoil",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "spell.word.weaken": {
+    "subtitle": "subtitles.forbidden_hex.spell.word.weaken",
+    "sounds": [
+      {
+        "name": "forbidden_hex:spell/word/weaken",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "spell.word.sever": {
+    "subtitle": "subtitles.forbidden_hex.spell.word.sever",
+    "sounds": [
+      {
+        "name": "forbidden_hex:spell/word/sever",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "spell.word.seal": {
+    "subtitle": "subtitles.forbidden_hex.spell.word.seal",
+    "sounds": [
+      {
+        "name": "forbidden_hex:spell/word/seal",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "spell.word.shift": {
+    "subtitle": "subtitles.forbidden_hex.spell.word.shift",
+    "sounds": [
+      {
+        "name": "forbidden_hex:spell/word/shift",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "spell.word.decoy": {
+    "subtitle": "subtitles.forbidden_hex.spell.word.decoy",
+    "sounds": [
+      {
+        "name": "forbidden_hex:spell/word/decoy",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "spell.word.mark": {
+    "subtitle": "subtitles.forbidden_hex.spell.word.mark",
+    "sounds": [
+      {
+        "name": "forbidden_hex:spell/word/mark",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "spell.word.sense": {
+    "subtitle": "subtitles.forbidden_hex.spell.word.sense",
+    "sounds": [
+      {
+        "name": "forbidden_hex:spell/word/sense",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "spell.word.conceal": {
+    "subtitle": "subtitles.forbidden_hex.spell.word.conceal",
+    "sounds": [
+      {
+        "name": "forbidden_hex:spell/word/conceal",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "spell.word.project": {
+    "subtitle": "subtitles.forbidden_hex.spell.word.project",
+    "sounds": [
+      {
+        "name": "forbidden_hex:spell/word/project",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "spell.word.channel": {
+    "subtitle": "subtitles.forbidden_hex.spell.word.channel",
+    "sounds": [
+      {
+        "name": "forbidden_hex:spell/word/channel",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "spell.word.attach": {
+    "subtitle": "subtitles.forbidden_hex.spell.word.attach",
+    "sounds": [
+      {
+        "name": "forbidden_hex:spell/word/attach",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "spell.word.place": {
+    "subtitle": "subtitles.forbidden_hex.spell.word.place",
+    "sounds": [
+      {
+        "name": "forbidden_hex:spell/word/place",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "spell.word.sweep": {
+    "subtitle": "subtitles.forbidden_hex.spell.word.sweep",
+    "sounds": [
+      {
+        "name": "forbidden_hex:spell/word/sweep",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "spell.word.orbit": {
+    "subtitle": "subtitles.forbidden_hex.spell.word.orbit",
+    "sounds": [
+      {
+        "name": "forbidden_hex:spell/word/orbit",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "spell.word.windup": {
+    "subtitle": "subtitles.forbidden_hex.spell.word.windup",
+    "sounds": [
+      {
+        "name": "forbidden_hex:spell/word/windup",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "spell.word.hold_charge": {
+    "subtitle": "subtitles.forbidden_hex.spell.word.hold_charge",
+    "sounds": [
+      {
+        "name": "forbidden_hex:spell/word/hold_charge",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "spell.word.release": {
+    "subtitle": "subtitles.forbidden_hex.spell.word.release",
+    "sounds": [
+      {
+        "name": "forbidden_hex:spell/word/release",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "spell.word.obstructed": {
+    "subtitle": "subtitles.forbidden_hex.spell.word.obstructed",
+    "sounds": [
+      {
+        "name": "forbidden_hex:spell/word/obstructed",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "spell.word.resisted": {
+    "subtitle": "subtitles.forbidden_hex.spell.word.resisted",
+    "sounds": [
+      {
+        "name": "forbidden_hex:spell/word/resisted",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "spell.word.cancel": {
+    "subtitle": "subtitles.forbidden_hex.spell.word.cancel",
+    "sounds": [
+      {
+        "name": "forbidden_hex:spell/word/cancel",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "spell.word.channel_loop": {
+    "subtitle": "subtitles.forbidden_hex.spell.word.channel_loop",
+    "sounds": [
+      {
+        "name": "forbidden_hex:spell/word/channel_loop",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "spell.word.channel_pulse": {
+    "subtitle": "subtitles.forbidden_hex.spell.word.channel_pulse",
+    "sounds": [
+      {
+        "name": "forbidden_hex:spell/word/channel_pulse",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "spell.word.channel_stop": {
+    "subtitle": "subtitles.forbidden_hex.spell.word.channel_stop",
+    "sounds": [
+      {
+        "name": "forbidden_hex:spell/word/channel_stop",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "spell.word.ward_absorb": {
+    "subtitle": "subtitles.forbidden_hex.spell.word.ward_absorb",
+    "sounds": [
+      {
+        "name": "forbidden_hex:spell/word/ward_absorb",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "spell.word.ward_break": {
+    "subtitle": "subtitles.forbidden_hex.spell.word.ward_break",
+    "sounds": [
+      {
+        "name": "forbidden_hex:spell/word/ward_break",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "spell.word.ward_fade": {
+    "subtitle": "subtitles.forbidden_hex.spell.word.ward_fade",
+    "sounds": [
+      {
+        "name": "forbidden_hex:spell/word/ward_fade",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "spell.word.trigger_arm": {
+    "subtitle": "subtitles.forbidden_hex.spell.word.trigger_arm",
+    "sounds": [
+      {
+        "name": "forbidden_hex:spell/word/trigger_arm",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "spell.word.bounce_wall": {
+    "subtitle": "subtitles.forbidden_hex.spell.word.bounce_wall",
+    "sounds": [
+      {
+        "name": "forbidden_hex:spell/word/bounce_wall",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "spell.word.return_turn": {
+    "subtitle": "subtitles.forbidden_hex.spell.word.return_turn",
+    "sounds": [
+      {
+        "name": "forbidden_hex:spell/word/return_turn",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "spell.word.recoil_retaliate": {
+    "subtitle": "subtitles.forbidden_hex.spell.word.recoil_retaliate",
+    "sounds": [
+      {
+        "name": "forbidden_hex:spell/word/recoil_retaliate",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "spell.word.siphon_restore": {
+    "subtitle": "subtitles.forbidden_hex.spell.word.siphon_restore",
+    "sounds": [
+      {
+        "name": "forbidden_hex:spell/word/siphon_restore",
         "attenuation_distance": 24
       }
     ]

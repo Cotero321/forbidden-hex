@@ -64,3 +64,47 @@ Exact authoring input hashes, source information and recipes are supplied in
 assets/forbidden_hex/audio/altar_sources.json and altar_synth.json. The authoring
 tool requires the explicitly supplied local recording inputs; it does not
 download them or generate electronic substitutes.
+
+## sounds/spell/word/*.ogg — word-magic cues (added 2026-11-25)
+
+The 46 files under assets/forbidden_hex/sounds/spell/word/ are layered mixes of
+recordings. 82 of the 88 inputs are CC0 1.0 (no attribution required; full legal
+text: forbidden_hex-audio-licenses/CC0-1.0.txt). The six inputs below are CC BY and
+are credited here. These audio files are exceptions to the project's general All
+Rights Reserved notice only to the extent these licenses require. No endorsement
+by the authors is implied.
+
+Changes common to every input: conversion to 48000Hz/24-bit, mono downmix, a
+time excerpt, resampling within +/-4 semitones, high-pass/low-pass filtering,
+peak normalisation, fades, mixing with other recordings, a room tail by
+convolution with a recorded impulse response, and Ogg Vorbis encoding. No
+synthesised or electronic layers were added.
+
+- "rock_breaking" by Lamoot — CC BY 3.0
+  https://opengameart.org/content/rockbreaking
+  https://creativecommons.org/licenses/by/3.0/
+  Used in blast.ogg: 1.30s excerpt from 4.99s, speed 0.94, 35Hz-4500Hz.
+- "Mining Pick" (Pick Hitting Rock.wav) by spookymodem — CC BY 3.0
+  https://opengameart.org/content/mining-pick
+  https://creativecommons.org/licenses/by/3.0/
+  Used in blast.ogg: 0.14s excerpt from 0.44s, speed 0.90, 500Hz-10000Hz.
+- "Falling Rock" by spookymodem — CC BY 3.0
+  https://opengameart.org/content/falling-rock
+  https://creativecommons.org/licenses/by/3.0/
+  Used in blast.ogg (1.25s from 1.00s, speed 1.06, 220Hz-8000Hz) and
+  ward_break.ogg (1.00s from 1.00s, speed 1.00, 200Hz-8000Hz).
+- "Water sounds" by Vinrax — CC BY 3.0
+  https://opengameart.org/content/water-sounds
+  https://creativecommons.org/licenses/by/3.0/
+  Used in cleanse.ogg: 1.10s excerpt from 0.70s, speed 0.94, 150Hz-9000Hz.
+- "Stream Sounds" (stream3.ogg) by kurt — CC BY 3.0
+  https://opengameart.org/content/stream-sounds
+  https://creativecommons.org/licenses/by/3.0/
+  Used in heal.ogg: 2.20s excerpt from 2.00s, speed 0.96, 200Hz-7000Hz.
+- "iron chain 1.wav" by klankbeeld — CC BY 4.0
+  https://freesound.org/people/klankbeeld/sounds/622098/
+  https://creativecommons.org/licenses/by/4.0/
+  Used in bind.ogg: 1.05s excerpt from 0.30s, speed 0.94, 110Hz-7000Hz.
+
+Per-layer offsets, gains, filters, source hashes and the authoring scripts are
+kept in the project's audio working records (word-magic redo, drafts R04B-R05B).

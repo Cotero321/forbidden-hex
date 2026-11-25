@@ -169,6 +169,13 @@ public final class SpellSoundHandler {
         return true;
     }
 
+    /** 词魔法音效入口（{@link WordSoundPlayer}）；同样受配置开关、距离与声部预算约束。 */
+    void playWord(String name, Vec3 position, float volume) {
+        syncWorld(Minecraft.getInstance().level);
+        if (position == null || !Double.isFinite(position.x) || !Double.isFinite(position.y) || !Double.isFinite(position.z)) return;
+        play(name, position, volume, 1f);
+    }
+
     private void play(String name, Vec3 position, float volume, float pitch) {
         if (world == null || !enabled() || !near(position)) return;
         long now = world.getGameTime();

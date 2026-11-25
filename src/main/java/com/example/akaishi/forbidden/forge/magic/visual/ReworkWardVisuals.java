@@ -64,6 +64,7 @@ public final class ReworkWardVisuals {
         State state=new State(event,now,lag);state.resolved=entity!=null;
         states.remove(event.owner());states.put(event.owner(),state);
         while(states.size()>MAX_STATES) states.remove(states.keySet().iterator().next());
+        com.example.akaishi.forbidden.forge.magic.sound.WordSoundPlayer.ward(event,entity,lag);
         // A received terminal event never replays the initial creation flash.
         if (event.kind()==WardVisualEvent.Kind.HIT && lag+event.hitAgeTicks()<WardVisualEvent.HIT_TICKS) {
             if (hits.size()>=MAX_HITS) hits.remove(0);

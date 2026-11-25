@@ -163,6 +163,7 @@ public final class ReworkFxDirector {
                 && event.planDigest()==0 && event.revision()==1?new Style(null,0x9E9E9E,"",""):resolve(level,event);
         SESSIONS.put(event.session(),new Session(event.revision(),event.planDigest(),level.getGameTime(),false,style));
         trim(SESSIONS,256);
+        com.example.akaishi.forbidden.forge.magic.sound.WordSoundPlayer.cast(event,style.descriptor(),level.getGameTime());
         if (event.phase()==ReworkCastFx.Phase.COMMIT || event.phase()==ReworkCastFx.Phase.FAIL)
             CUES.removeIf(cue -> cue.event().session().equals(event.session()) && cue.event().phase()==ReworkCastFx.Phase.CHARGE);
         if (event.phase()==ReworkCastFx.Phase.BEGIN) return;
