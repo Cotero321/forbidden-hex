@@ -81,7 +81,7 @@ public final class NetherPatchServerProbe {
         Set<Block> conversionHerbs=new HashSet<>();
         for(String herb:BrewingPlants.HERBS){var crop=BrewingPlants.crop(herb);conversionHerbs.add(crop);tracked.put(crop,herb);}
         tracked.put(Blocks.HANGING_ROOTS,"hanging_roots");tracked.put(Blocks.BROWN_MUSHROOM,"brown_mushroom");tracked.put(Blocks.RED_MUSHROOM,"red_mushroom");
-        tracked.put(ForbiddenOres.SULFUR_ORE.get(),"sulfur_ore");tracked.put(Blocks.NETHER_QUARTZ_ORE,"quartz_ore");tracked.put(Blocks.NETHER_GOLD_ORE,"nether_gold_ore");
+        tracked.put(ForbiddenOres.SULFUR_ORE.get(),"sulfur_ore");tracked.put(Blocks.NETHER_QUARTZ_ORE,"quartz_ore");tracked.put(Blocks.NETHER_GOLD_ORE,"nether_gold_ore");tracked.put(com.example.akaishi.forbidden.nether.NetherTerrainBlocks.NETHER_SULFUR_ORE.get(),"sulfur_ore");tracked.put(com.example.akaishi.forbidden.nether.NetherTerrainBlocks.QUARTZ_CINDERSTONE.get(),"quartz_ore");
         Set<String> newVegetation=Set.of("duskroot_log","duskroot_foliage","ash_grass","soul_bell","sulfur_bloom");
         if(vegetation)for(var supplier:NetherVegetation.all()){
             var block=supplier.get();String name=BuiltInRegistries.BLOCK.getKey(block).getPath().substring("forbidden_hex_".length());
@@ -92,8 +92,11 @@ public final class NetherPatchServerProbe {
         }
         if(scrub)for(var supplier:com.example.akaishi.forbidden.nether.scrub.NetherScrub.all()){var block=supplier.get();tracked.put(block,BuiltInRegistries.BLOCK.getKey(block).getPath().substring("forbidden_hex_".length()));}
         Map<String,Integer> counts=new TreeMap<>(),vanillaLowerCounts=new TreeMap<>();Map<String,Map<String,Integer>> biomeCounts=new TreeMap<>();Map<String,JsonObject> samples=new TreeMap<>();
-        var digest=MessageDigest.getInstance("SHA-256");int divider=0,plants=0,reservations=0;long states=0;
-        for(var cp:selected){var chunk=level.getChunk(cp.x,cp.z);var masks=NetherEcologyReservations.forChunk(planner,cp);
+        var digest=MessageDigest.getInstance("SHA-256");int divider=0,plants=0,reservations=0,legacyEnvelopeOnly=0;long states=0;
+        for(var cp:selected){var chunk=level.getChunk(cp.x,cp.z);
+            // Same masks the production features write against (G11f with per-chunk passages / G14: real structure pieces).
+            // The older planning envelope is kept only to count, not hide, patches that fall inside it.
+            var masks=NetherEcologyReservations.forDecoration(level,planner,cp,gen);var legacyMasks=NetherEcologyReservations.forChunk(planner,cp);
             for(int z=0;z<16;z++)for(int x=0;x<16;x++)for(int y=0;y<256;y++){
                 var pos=new BlockPos(cp.getMinBlockX()+x,y,cp.getMinBlockZ()+z);var state=chunk.getBlockState(pos);int id=Block.getId(state);
                 if(conversionHerbs.contains(state.getBlock()))throw new IllegalStateException("Conversion-only herb generated naturally "+pos+" "+state);
@@ -111,6 +114,7 @@ public final class NetherPatchServerProbe {
                 // Herbs and hanging roots are new to this Nether; quartz/mushrooms can also cross from vanilla neighbors.
                 if(state.getBlock() instanceof CropBlock||state.is(Blocks.HANGING_ROOTS)||name.equals("sulfur_ore")||newVegetation.contains(name)){
                     check(LayeredNetherPatchFeature.writable(pos,masks),"G11 patch in protected height/reservation "+pos);reservations++;
+                    if(!LayeredNetherPatchFeature.writable(pos,legacyMasks))legacyEnvelopeOnly++;
                     if(!name.equals("sulfur_ore")){check(state.canSurvive(level,pos)&&state.getFluidState().isEmpty(),"Unsupported/fluid plant "+pos);plants++;}
                     if(name.equals("duskroot_log")||name.equals("duskroot_foliage"))check(y>=128&&biome.equals("forbidden_hex:"+biomePrefix+"duskroot_woodland"),"Tree wrong layer/biome "+pos);
                 }
@@ -126,6 +130,8 @@ public final class NetherPatchServerProbe {
         if(restart){var previous=JsonParser.parseString(Files.readString(first)).getAsJsonObject();check(previous.get("block_state_digest").getAsString().equals(hash),"Natural selected chunks changed across restart");}
         var report=new JsonObject();report.addProperty("status","PASS");report.addProperty("restart",restart);report.addProperty("full_chunks",selected.size());report.addProperty("states_hashed",states);
         report.addProperty("block_state_digest",hash);report.addProperty("divider_columns",divider);report.addProperty("natural_plant_support_checks",plants);report.addProperty("new_patch_reservation_checks",reservations);
+        report.addProperty("reservation_mask_source","NetherEcologyReservations.forDecoration");
+        report.addProperty("patches_only_inside_legacy_planning_envelope",legacyEnvelopeOnly);
         report.add("sites",sites);report.add("counts",new Gson().toJsonTree(counts));report.add("counts_by_biome",new Gson().toJsonTree(biomeCounts));var sampleList=new JsonArray();samples.values().forEach(sampleList::add);report.add("samples",sampleList);
         report.addProperty("ordinary_vanilla_biome_feature_anchors_corrected",lowerHeight);
         report.add("lower_vanilla_resource_counts",new Gson().toJsonTree(vanillaLowerCounts));

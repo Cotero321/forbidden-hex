@@ -117,6 +117,9 @@ public final class NetherPatchGameTests {
             };
             world=(WorldGenLevel)Proxy.newProxyInstance(WorldGenLevel.class.getClassLoader(),new Class<?>[]{WorldGenLevel.class},handler);
         }
+        int runOres(long seed,boolean netherOres){
+            return LayeredNetherPatchFeature.placeInChunk(world,chunk,RandomSource.create(seed),List.of(),new LayeredNetherPatchFeature.Config(LayeredNetherPatchFeature.Mode.MINERAL,64),netherOres);
+        }
         int run(LayeredNetherPatchFeature.Mode mode,long seed,List<NetherEcologyReservations.Mask> masks){
             return LayeredNetherPatchFeature.placeInChunk(world,chunk,RandomSource.create(seed),masks,new LayeredNetherPatchFeature.Config(mode,64));
         }
@@ -147,6 +150,39 @@ public final class NetherPatchGameTests {
         }
         h.assertTrue(floorTotal>0&&floorTotal<100&&lower&&upper,"Sparse mushrooms lost a layer or became blanket coverage");
         h.assertTrue(checked>1000,"Insufficient write coverage");pass(h,"actual production writes="+checked+"; negative chunk / four seeds / two layers / floor-ceiling-minerals");
+    }
+
+    /** Batch 2a: G11f/G14 ore swap keeps every position and random draw; only sulfur and cinderstone-hosted quartz change block. */
+    @GameTest(template="brewing_empty",timeoutTicks=400)
+    public static void batch2aNetherOresKeepPositionsAndDraws(GameTestHelper h) {
+        var sulfurOre=com.example.akaishi.forbidden.ore.ForbiddenOres.SULFUR_ORE.get();
+        var netherSulfur=NetherTerrainBlocks.NETHER_SULFUR_ORE.get();var quartzCinder=NetherTerrainBlocks.QUARTZ_CINDERSTONE.get();
+        int sulfur=0,rehosted=0,vanillaQuartz=0,other=0;
+        for(long seed:new long[]{0,17,-19,20261112L})for(String lower:List.of("ash_caverns","rootbound_caves","sulfur_rifts"))
+            for(String upper:List.of("soullight_hollows","cinder_hills")){
+                var old=new Fixture(h,lower,upper,false,false,false);var neu=new Fixture(h,lower,upper,false,false,false);
+                int a=old.runOres(seed,false),b=neu.runOres(seed,true);
+                h.assertTrue(a==b&&old.writes.keySet().equals(neu.writes.keySet()),"Nether ores moved or changed count "+lower+"/"+upper+"/"+seed);
+                for(var e:old.writes.entrySet()){
+                    var o=e.getValue();var n=neu.writes.get(e.getKey());
+                    if(o.is(sulfurOre)){h.assertTrue(n.is(netherSulfur),"Sulfur not re-hosted "+e.getKey());sulfur++;}
+                    else if(o.is(Blocks.NETHER_QUARTZ_ORE)){h.assertTrue(n.is(Blocks.NETHER_QUARTZ_ORE)||n.is(quartzCinder),"Quartz draw changed");if(n.is(quartzCinder))rehosted++;else vanillaQuartz++;}
+                    else{h.assertTrue(n==o,"Other draw changed "+o+" -> "+n);other++;}
+                }
+            }
+        h.assertTrue(sulfur>0,"No sulfur sampled");
+        var quartz=Blocks.NETHER_QUARTZ_ORE.defaultBlockState();
+        h.assertTrue(LayeredNetherPatchFeature.netherHosted(quartz,NetherTerrainBlocks.POROUS_CINDERSTONE.get().defaultBlockState()).is(quartzCinder)
+                &&LayeredNetherPatchFeature.netherHosted(quartz,Blocks.NETHERRACK.defaultBlockState()).is(Blocks.NETHER_QUARTZ_ORE)
+                &&LayeredNetherPatchFeature.netherHosted(Blocks.NETHER_GOLD_ORE.defaultBlockState(),NetherTerrainBlocks.CINDERSTONE.get().defaultBlockState()).is(Blocks.NETHER_GOLD_ORE),"Host mapping");
+        var wood=new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.WOODEN_PICKAXE);
+        h.assertTrue(wood.isCorrectToolForDrops(netherSulfur.defaultBlockState())&&wood.isCorrectToolForDrops(quartzCinder.defaultBlockState()),"Pickaxe tag missing");
+        var at=h.absolutePos(BlockPos.ZERO);var iron=new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.IRON_PICKAXE);
+        var sd=net.minecraft.world.level.block.Block.getDrops(netherSulfur.defaultBlockState(),h.getLevel(),at,null,null,iron);
+        var qd=net.minecraft.world.level.block.Block.getDrops(quartzCinder.defaultBlockState(),h.getLevel(),at,null,null,iron);
+        h.assertTrue(sd.size()==1&&sd.get(0).is(com.example.akaishi.forbidden.ore.ForbiddenOres.SULFUR_FRAGMENT.get())&&sd.get(0).getCount()>=2,"Nether sulfur loot "+sd);
+        h.assertTrue(qd.size()==1&&qd.get(0).is(net.minecraft.world.item.Items.QUARTZ),"Quartz cinderstone loot "+qd);
+        pass(h,"batch2a ores sulfur="+sulfur+" quartz_cinderstone="+rehosted+" vanilla_quartz="+vanillaQuartz+" other="+other);
     }
 
     @GameTest(template="brewing_empty",timeoutTicks=400)

@@ -1741,6 +1741,8 @@
   "block.forbidden_hex.forbidden_hex_banded_cinderstone": "层理烬岩",
   "block.forbidden_hex.forbidden_hex_porous_cinderstone": "多孔烬岩",
   "block.forbidden_hex.forbidden_hex_sulfur_crust": "硫壳岩",
+  "block.forbidden_hex.forbidden_hex_nether_sulfur_ore": "下界硫磺矿石",
+  "block.forbidden_hex.forbidden_hex_quartz_cinderstone": "含石英烬岩",
   "block.forbidden_hex.forbidden_hex_soul_silt": "魂淤土",
   "block.forbidden_hex.forbidden_hex_pale_soulstone": "淡魂石",
   "block.forbidden_hex.forbidden_hex_obsidian_scree": "黑曜碎岩",

@@ -6,8 +6,10 @@ import dev.architectury.registry.registries.Registrar;
 import dev.architectury.registry.registries.RegistrarManager;
 import dev.architectury.registry.registries.RegistrySupplier;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.util.valueproviders.UniformInt;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.DropExperienceBlock;
 import net.minecraft.world.level.block.FallingBlock;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
@@ -20,6 +22,9 @@ import java.util.List;
 public final class NetherTerrainBlocks {
     public static RegistrySupplier<Block> ASH_SOIL, ASHEN_TURF, PACKED_ASH, CINDER_SAND, CINDERSTONE,
             BANDED_CINDERSTONE, POROUS_CINDERSTONE, SULFUR_CRUST, SOUL_SILT, PALE_SOULSTONE, OBSIDIAN_SCREE;
+    /** Batch 2a nether-hosted ores. Kept out of ALL: the G06 surface test requires every ALL block to surface. */
+    public static RegistrySupplier<Block> NETHER_SULFUR_ORE, QUARTZ_CINDERSTONE;
+    private static final List<RegistrySupplier<Block>> ORES = new ArrayList<>();
     private static final List<RegistrySupplier<Block>> ALL = new ArrayList<>();
 
     private NetherTerrainBlocks() { }
@@ -38,6 +43,8 @@ public final class NetherTerrainBlocks {
         SOUL_SILT = earth(blocks, "soul_silt", MapColor.TERRACOTTA_CYAN);
         PALE_SOULSTONE = stone(blocks, "pale_soulstone", 2.5F, MapColor.COLOR_LIGHT_GRAY);
         OBSIDIAN_SCREE = stone(blocks, "obsidian_scree", 3F, MapColor.TERRACOTTA_PURPLE);
+        NETHER_SULFUR_ORE = ore(blocks, "nether_sulfur_ore", () -> new Block(oreProperties()));
+        QUARTZ_CINDERSTONE = ore(blocks, "quartz_cinderstone", () -> new DropExperienceBlock(oreProperties(), UniformInt.of(2, 5)));
     }
 
     private static RegistrySupplier<Block> earth(Registrar<Block> blocks, String name, MapColor color) {
@@ -56,9 +63,22 @@ public final class NetherTerrainBlocks {
         return block;
     }
 
+    private static BlockBehaviour.Properties oreProperties() {
+        return BlockBehaviour.Properties.of().mapColor(MapColor.STONE).strength(3F, 3F)
+                .sound(SoundType.NETHER_ORE).requiresCorrectToolForDrops();
+    }
+
+    private static RegistrySupplier<Block> ore(Registrar<Block> blocks, String name, java.util.function.Supplier<Block> factory) {
+        var block = AkaishiBlockRegistrar.registerMachineBlock(blocks, "forbidden_hex_" + name, factory);
+        ORES.add(block);
+        return block;
+    }
+
     public static List<RegistrySupplier<Block>> all() { return List.copyOf(ALL); }
+    public static List<RegistrySupplier<Block>> ores() { return List.copyOf(ORES); }
 
     public static void addCreativeItems(CreativeModeTab.Output output) {
         ALL.forEach(block -> output.accept(block.get()));
+        ORES.forEach(block -> output.accept(block.get()));
     }
 }

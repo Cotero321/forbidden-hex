@@ -39,7 +39,8 @@ public final class LayeredNetherPatchFeature extends Feature<LayeredNetherPatchF
                 || !supports(generator) || world.getMinBuildHeight() != 0 || world.getHeight() != 256) return false;
         var chunk = new ChunkPos(context.origin());
         var planner = NetherPlanningContext.forG11(generator, world.getLevel().getChunkSource().randomState());
-        return placeInChunk(world, chunk, context.random(), NetherEcologyReservations.forDecoration(world, planner, chunk, generator), context.config()) > 0;
+        boolean netherOres = generator.stable(NetherWorldgen.G11F_SETTINGS) || generator.stable(NetherWorldgen.G14_SETTINGS);
+        return placeInChunk(world, chunk, context.random(), NetherEcologyReservations.forDecoration(world, planner, chunk, generator), context.config(), netherOres) > 0;
     }
     public static boolean supports(NoiseBasedChunkGenerator generator) {
         return (generator.stable(NetherWorldgen.G11_SETTINGS)||generator.stable(NetherWorldgen.G11C_SETTINGS)||generator.stable(NetherWorldgen.G11D_SETTINGS)||generator.stable(NetherWorldgen.G11E_SETTINGS)||generator.stable(NetherWorldgen.G11F_SETTINGS)||generator.stable(NetherWorldgen.G14_SETTINGS)) && generator.getBiomeSource() instanceof PlannedNetherBiomeSource;
@@ -48,6 +49,11 @@ public final class LayeredNetherPatchFeature extends Feature<LayeredNetherPatchF
     /** Same production entry for bounded WorldGenLevel fixtures; no neighboring writes or chunk requests. */
     public static int placeInChunk(WorldGenLevel world, ChunkPos chunk, RandomSource random,
                                    List<NetherEcologyReservations.Mask> reservations, Config config) {
+        return placeInChunk(world, chunk, random, reservations, config, false);
+    }
+    /** netherOres (G11f/G14 only, batch 2a): nether-hosted sulfur / cinderstone quartz at identical positions and random draws. */
+    public static int placeInChunk(WorldGenLevel world, ChunkPos chunk, RandomSource random,
+                                   List<NetherEcologyReservations.Mask> reservations, Config config, boolean netherOres) {
         // Range codecs may carry partial values while reporting errors; constructors must not throw during decode.
         if (config.mode() == null || config.attempts() < 1 || config.attempts() > 64) return 0;
         // Conversion herbs are never worldgen outputs. Even old serialized feature configs
@@ -58,8 +64,8 @@ public final class LayeredNetherPatchFeature extends Feature<LayeredNetherPatchF
         for (int i = 0; i < attempts; i++) {
             int x = chunk.getMinBlockX() + random.nextInt(16), z = chunk.getMinBlockZ() + random.nextInt(16);
             if (config.mode() == Mode.MINERAL) {
-                placed += vein(world, chunk, random, reservations, new BlockPos(x, 8 + random.nextInt(115), z));
-                placed += vein(world, chunk, random, reservations, new BlockPos(x, 129 + random.nextInt(62), z));
+                placed += vein(world, chunk, random, reservations, new BlockPos(x, 8 + random.nextInt(115), z), netherOres);
+                placed += vein(world, chunk, random, reservations, new BlockPos(x, 129 + random.nextInt(62), z), netherOres);
             } else if (config.mode() == Mode.CEILING) {
                 var target = lowerAnchor(world, random, x, z, true);
                 if (target != null) placed += plant(world, target, Blocks.HANGING_ROOTS.defaultBlockState(), reservations);
@@ -111,7 +117,7 @@ public final class LayeredNetherPatchFeature extends Feature<LayeredNetherPatchF
         };
     }
     private static int vein(WorldGenLevel world, ChunkPos chunk, RandomSource random,
-                            List<NetherEcologyReservations.Mask> masks, BlockPos origin) {
+                            List<NetherEcologyReservations.Mask> masks, BlockPos origin, boolean netherOres) {
         int placed = 0; var pos = origin;
         for (int i = 0; i < 5; i++) {
             if ((pos.getX() >> 4) == chunk.x && (pos.getZ() >> 4) == chunk.z && writable(pos, masks)
@@ -121,12 +127,21 @@ public final class LayeredNetherPatchFeature extends Feature<LayeredNetherPatchF
                     BlockState ore = (biome.equals("sulfur_rifts") || biome.equals("cinder_hills"))
                             ? ForbiddenOres.SULFUR_ORE.get().defaultBlockState()
                             : (random.nextInt(5) == 0 ? Blocks.NETHER_GOLD_ORE : Blocks.NETHER_QUARTZ_ORE).defaultBlockState();
+                    if (netherOres) ore = netherHosted(ore, host);
                     if (world.setBlock(pos, ore, 2)) placed++;
                 }
             }
             pos = pos.offset(random.nextInt(3) - 1, random.nextInt(3) - 1, random.nextInt(3) - 1);
         }
         return placed;
+    }
+    /** Same draw, nether-coloured block: sulfur on any host; quartz re-hosted only in the cinderstone family. */
+    public static BlockState netherHosted(BlockState ore, BlockState host) {
+        if (ore.is(ForbiddenOres.SULFUR_ORE.get())) return NetherTerrainBlocks.NETHER_SULFUR_ORE.get().defaultBlockState();
+        if (ore.is(Blocks.NETHER_QUARTZ_ORE) && (host.is(NetherTerrainBlocks.CINDERSTONE.get())
+                || host.is(NetherTerrainBlocks.BANDED_CINDERSTONE.get()) || host.is(NetherTerrainBlocks.POROUS_CINDERSTONE.get())))
+            return NetherTerrainBlocks.QUARTZ_CINDERSTONE.get().defaultBlockState();
+        return ore;
     }
     public static boolean writable(BlockPos pos, List<NetherEcologyReservations.Mask> masks) {
         int y = pos.getY();

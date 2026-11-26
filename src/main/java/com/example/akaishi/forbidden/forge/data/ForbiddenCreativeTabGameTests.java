@@ -258,7 +258,7 @@ public final class ForbiddenCreativeTabGameTests {
 
     private static List<ItemStack> terrainItems() {
         return List.of("ash_soil", "ashen_turf", "packed_ash", "cinder_sand", "cinderstone", "banded_cinderstone",
-                "porous_cinderstone", "sulfur_crust", "soul_silt", "pale_soulstone", "obsidian_scree",
+                "porous_cinderstone", "sulfur_crust", "soul_silt", "pale_soulstone", "obsidian_scree", "nether_sulfur_ore", "quartz_cinderstone",
                 "duskroot_log", "stripped_duskroot_log", "duskroot_planks", "duskroot_foliage",
                 "duskroot_sapling", "ash_grass", "soul_bell", "sulfur_bloom", "thin_ash_layer", "scree_rubble", "dark_crust_lichen", "dry_grass_tuft", "ash_thorn_shrub", "cinder_scrub", "weathered_root_remains", "ash_star_flower",
                 // NetherBuildingBlocks (step 2, 2026-11-25)
