@@ -40,7 +40,8 @@ public final class ReworkDirectCasts {
         public ReworkCastSessions.Session session(){return session;}
         public ReworkBudgetLedger.Snapshot budget(String effectId){return grant==null?null:grant.snapshot(effectId);}
     }
-    private static final Set<String> WORDS=Set.of(WordKey.STRIKE.label(),WordKey.HEAL.label(),WordKey.WARD.label(),WordKey.SUSTAIN.label(),WordKey.ATTACH.label(),WordKey.QUICK.label(),WordKey.REACH.label());
+    private static final Set<String> WORDS=Set.of(WordKey.STRIKE.label(),WordKey.HEAL.label(),WordKey.WARD.label(),WordKey.SUSTAIN.label(),WordKey.ATTACH.label(),WordKey.QUICK.label(),WordKey.REACH.label(),
+            WordKey.BIND.label(),WordKey.PRESS.label(),WordKey.PULL.label(),WordKey.PUSH.label(),WordKey.WEAKEN.label());
     private ReworkDirectCasts() {}
 
     public static Cast begin(ServerPlayer caster,InteractionHand hand,long intent,ReworkPlanCompiler.Request input,
@@ -90,10 +91,15 @@ public final class ReworkDirectCasts {
             var ticket=engine.reserve(cast.grant,effect.word().id(),payload.pulse().index(),0,cast.target.getUUID(),payload.amount(),now);
             if (ticket==null) return unpublished(cast);
             boolean[] applied={false};float[] observed={0};
+            boolean control=ReworkControl.supported(effect.word().label());
             boolean committed=engine.deliver(ticket,now,()->{
                 var contact=cast.target.getBoundingBox().getCenter();
                 float before=cast.target.getHealth();
-                if (effect.word().label().equals(WordKey.STRIKE.label())) {
+                if (control) {
+                    // 附: no carrier flight, so 斥 pushes away from the caster. A fresh permit set per cast.
+                    applied[0]=ReworkControl.apply(cast.caster,effect,cast.target,payload.amount(),null,new ReworkControl.Permits(),now)
+                            ==ReworkControl.Outcome.APPLIED;
+                } else if (effect.word().label().equals(WordKey.STRIKE.label())) {
                     applied[0]=cast.target.hurt(ReworkDamageTypes.source(cast.caster.serverLevel(),cast.caster,effect.context().wordInk().id()),nativeAmount);
                     observed[0]=Math.max(0,before-cast.target.getHealth());
                 } else if (effect.word().label().equals(WordKey.WARD.label())) {
@@ -109,7 +115,7 @@ public final class ReworkDirectCasts {
                     if (observed[0]<=0 && (effect.word().label().equals(WordKey.HEAL.label()) || applied[0] && effect.word().label().equals(WordKey.STRIKE.label()))) return;
                     var phase=!applied[0]?ReworkCastFx.Phase.RESISTED:effect.word().label().equals(WordKey.STRIKE.label())
                             ?ReworkCastFx.Phase.HIT:ReworkCastFx.Phase.APPLIED;
-                    stream.emit(phase,contact,cast.target.getId(),Math.min(1,observed[0]/nativeAmount),(short)0);
+                    stream.emit(phase,contact,cast.target.getId(),control?(applied[0]?1:0):Math.min(1,observed[0]/nativeAmount),(short)0);
                 }
             });
             if (!committed) return unpublished(cast);
@@ -123,6 +129,15 @@ public final class ReworkDirectCasts {
         if (plan.effects().size()!=1 || !plan.syntax().normalizedWords().stream().allMatch(w->WORDS.contains(w.label()))) return false;
         var effect=plan.effects().get(0);MainDelivery delivery=plan.syntax().mainDelivery();
         boolean ward=effect.word().label().equals(WordKey.WARD.label());
+        if (ReworkControl.supported(effect.word().label()))
+            // Control batch: 附 single target only; 置/流/旋 control and 断/封 stay refused before payment.
+            return delivery == MainDelivery.ATTACH && effect.stage()==0
+                    && effect.spatial().footprint()==ReworkSpatialPlan.Footprint.POINT
+                    && effect.spatial().branches()==1 && effect.spatial().targetCapacity()==1
+                    && (effect.schedule().topology()==ReworkSchedule.Topology.ONCE || effect.schedule().topology()==ReworkSchedule.Topology.STATE_ONCE)
+                    && effect.schedule().pulses().size()==1
+                    && effect.schedule().anchor()==ReworkSchedule.Anchor.CAST_COMMIT && effect.schedule().startOffsetTicks()==0
+                    && effect.impactBudgetShare().equals(ExactValue.ZERO) && ReworkControl.components(effect);
         return (delivery == MainDelivery.ATTACH && !ward || delivery == MainDelivery.SELF && (effect.word().label().equals(WordKey.HEAL.label()) || ward))
                 && effect.stage()==0 && effect.spatial().footprint()==ReworkSpatialPlan.Footprint.POINT
                 && effect.spatial().branches()==1 && effect.spatial().targetCapacity()==1

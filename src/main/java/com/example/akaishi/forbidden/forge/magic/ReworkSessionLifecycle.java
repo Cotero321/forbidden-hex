@@ -42,6 +42,17 @@ public final class ReworkSessionLifecycle {
         if (event.getEntity() instanceof ServerPlayer player && event.getAmount()>0)
             com.example.akaishi.forbidden.magic.rework.ReworkChannels.hurt(player,event.getAmount());
     }
+    /** Control slots: expiry, reload re-apply and segmented displacement run on the target's own server tick. */
+    @SubscribeEvent(priority=net.minecraftforge.eventbus.api.EventPriority.LOWEST)
+    public static void controlTick(net.minecraftforge.event.entity.living.LivingEvent.LivingTickEvent event){
+        if (!event.getEntity().level().isClientSide())
+            com.example.akaishi.forbidden.magic.rework.ReworkControl.tick(event.getEntity());
+    }
+    /** A target leaving its level ends in-flight displacement; persisted DR/slot state stays with the entity. */
+    @SubscribeEvent public static void controlLeave(net.minecraftforge.event.entity.EntityLeaveLevelEvent event){
+        if (!event.getLevel().isClientSide() && event.getEntity() instanceof net.minecraft.world.entity.LivingEntity living)
+            com.example.akaishi.forbidden.magic.rework.ReworkControl.forget(living);
+    }
     @SubscribeEvent public static void logout(PlayerEvent.PlayerLoggedOutEvent event){invalidate(event.getEntity());}
     @SubscribeEvent public static void dimension(PlayerEvent.PlayerChangedDimensionEvent event){invalidate(event.getEntity());}
     @SubscribeEvent public static void death(LivingDeathEvent event){

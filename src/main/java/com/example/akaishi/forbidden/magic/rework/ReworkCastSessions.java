@@ -480,9 +480,12 @@ public final class ReworkCastSessions {
         if (plan.syntax().mainDelivery()!=MainDelivery.PROJECT || plan.effects().isEmpty()) return false;
         for (var effect:plan.effects()) {
             var schedule=effect.schedule();
-            if (effect.stage()!=0 || schedule.topology()!=ReworkSchedule.Topology.ONCE
+            // Control (缚压牵斥削, 2026-11-26): one first-contact state node; 压 owns its two typed components.
+            boolean control=ReworkControl.supported(effect.word().label());
+            var topology=schedule.topology();
+            if (effect.stage()!=0 || !(topology==ReworkSchedule.Topology.ONCE || control && topology==ReworkSchedule.Topology.STATE_ONCE)
                     || schedule.anchor()!=ReworkSchedule.Anchor.FIRST_CONTACT || schedule.startOffsetTicks()!=0
-                    || schedule.pulses().size()!=1 || effect.output().components().size()!=1) return false;
+                    || schedule.pulses().size()!=1 || !(control?ReworkControl.components(effect):effect.output().components().size()==1)) return false;
         }
         return plan.price().packages().size()==1;
     }
@@ -523,12 +526,14 @@ public final class ReworkCastSessions {
                 && plan.syntax().mainDelivery() == MainDelivery.SELF
                 && plan.effects().get(0).spatial().footprint()==ReworkSpatialPlan.Footprint.POINT
                 && plan.effects().get(0).spatial().targetCapacity()==1 && plan.effects().get(0).spatial().branches()==1;
+        boolean attachedControl=plan.effects().size()==1 && plan.syntax().mainDelivery() == MainDelivery.ATTACH
+                && ReworkControl.supported(plan.effects().get(0).word().label());
         if (topology!=ReworkSchedule.Topology.ONCE && topology!=ReworkSchedule.Topology.CHANNEL
-                && !(topology==ReworkSchedule.Topology.STATE_ONCE && personalWard))
+                && !(topology==ReworkSchedule.Topology.STATE_ONCE && (personalWard || attachedControl)))
             throw bad("Detached/state/contact consumers are not connected yet");
         for (var effect:plan.effects()) if (effect.stage()!=0 || effect.schedule().topology()!=topology
                 || effect.schedule().anchor()!=ReworkSchedule.Anchor.CAST_COMMIT || effect.schedule().startOffsetTicks()!=0
-                || effect.output().components().size()!=1)
+                || !(attachedControl?ReworkControl.components(effect):effect.output().components().size()==1))
             throw bad("Plan needs a dedicated stage/anchor/component consumer");
     }
     private static long add(long tick,long delta) { if (delta<0 || tick>Long.MAX_VALUE-delta) throw bad("Session deadline overflow"); return tick+delta; }

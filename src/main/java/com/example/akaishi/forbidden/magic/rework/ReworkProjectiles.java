@@ -46,7 +46,8 @@ public final class ReworkProjectiles {
     private static final Set<String> SUPPORTED = Set.of(WordKey.STRIKE.label(), WordKey.BLAST.label(), WordKey.HEAL.label(),
             WordKey.PROJECT.label(), WordKey.EXPAND.label(), WordKey.FOCUS.label(), WordKey.SCATTER.label(), WordKey.FORK.label(),
             WordKey.PIERCE.label(), WordKey.BOUNCE.label(), WordKey.RETURN.label(), WordKey.REACH.label(), WordKey.HASTE.label(),
-            WordKey.LINGER.label(), WordKey.WEIGHT.label(), WordKey.VOLUME.label());
+            WordKey.LINGER.label(), WordKey.WEIGHT.label(), WordKey.VOLUME.label(),
+            WordKey.BIND.label(), WordKey.PRESS.label(), WordKey.PULL.label(), WordKey.PUSH.label(), WordKey.WEAKEN.label());
     private static final Map<UUID, List<Cast>> ACTIVE = new HashMap<>();
 
     public static final class Cast {
@@ -61,6 +62,8 @@ public final class ReworkProjectiles {
         private ReworkPlanCompiler.Request request;
         /** The carrier's own visual stream: the session stream closes (STOP) at launch, before any contact. */
         private ReworkCastFx.Stream fx;
+        /** R04: one control permit per cast and target, shared by every branch/contact of this cast. */
+        private final ReworkControl.Permits permits = new ReworkControl.Permits();
         private Cast(ServerPlayer caster, InteractionHand hand, ReworkCompiledPlan[] plan) {
             this.caster = caster; this.hand = hand; this.plan = plan;
         }
@@ -130,6 +133,12 @@ public final class ReworkProjectiles {
         for (var word : plan.syntax().normalizedWords()) if (!SUPPORTED.contains(word.label())) return false;
         var effect = plan.effects().get(0);
         String label = effect.word().label();
+        if (ReworkControl.supported(label))
+            // Control batch: single target only; 叉/散/贯 widen the target set and 重 adds impact, both refused here.
+            // 重 gives control no impact share (compiler: 击/爆 only) but would still add gravity and a paid word.
+            return effect.spatial().footprint() == ReworkSpatialPlan.Footprint.POINT && effect.spatial().targetCapacity() == 1
+                    && effect.spatial().branches() == 1 && effect.impactBudgetShare().signum() == 0
+                    && plan.syntax().normalizedWords().stream().noneMatch(w -> w.label().equals(WordKey.WEIGHT.label()));
         if (!Set.of(WordKey.STRIKE.label(), WordKey.BLAST.label(), WordKey.HEAL.label()).contains(label)) return false;
         var footprint = effect.spatial().footprint();
         return label.equals(WordKey.BLAST.label()) ? footprint == ReworkSpatialPlan.Footprint.BLAST
@@ -329,9 +338,16 @@ public final class ReworkProjectiles {
         var ticket = engine.reserveContact(cast.carrier, id, f.branch, target.getUUID(), amount, now);
         if (ticket == null) return;
         boolean heal = f.effect.word().label().equals(WordKey.HEAL.label());
+        boolean control = ReworkControl.supported(f.effect.word().label());
         boolean[] landed = {false};
-        ExactValue impact = heal ? ExactValue.ZERO : f.effect.impactBudgetShare();
+        ExactValue impact = heal || control ? ExactValue.ZERO : f.effect.impactBudgetShare();
         engine.deliverContact(ticket, now, () -> {
+            if (control) {
+                // 投: 斥 follows the carrier's flight direction at contact (Q2=A).
+                landed[0] = ReworkControl.apply(cast.caster, f.effect, target, amount, direction, cast.permits, now)
+                        == ReworkControl.Outcome.APPLIED;
+                return;
+            }
             if (heal) { float before = target.getHealth(); target.heal(hp(amount)); landed[0] = target.getHealth() > before; return; }
             float damage = hp(amount.multiply(ExactValue.ONE.subtract(impact)));
             var source = ReworkDamageTypes.source(cast.caster.serverLevel(), cast.caster, f.effect.context().wordInk().id());
@@ -345,7 +361,8 @@ public final class ReworkProjectiles {
         });
         if (cast.fx != null) {
             // Same convention as the direct executor: strike/blast HIT, heal APPLIED, a refused native hurt RESISTED.
-            var phase = heal ? ReworkCastFx.Phase.APPLIED : landed[0] ? ReworkCastFx.Phase.HIT : ReworkCastFx.Phase.RESISTED;
+            var phase = control ? (landed[0] ? ReworkCastFx.Phase.APPLIED : ReworkCastFx.Phase.RESISTED)
+                    : heal ? ReworkCastFx.Phase.APPLIED : landed[0] ? ReworkCastFx.Phase.HIT : ReworkCastFx.Phase.RESISTED;
             cast.fx.emit(phase, target.getBoundingBox().getCenter(), target.getId(), landed[0] ? 1f : 0f, (short) 0);
         }
     }
