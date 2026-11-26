@@ -47,7 +47,8 @@ public final class ReworkProjectiles {
             WordKey.PROJECT.label(), WordKey.EXPAND.label(), WordKey.FOCUS.label(), WordKey.SCATTER.label(), WordKey.FORK.label(),
             WordKey.PIERCE.label(), WordKey.BOUNCE.label(), WordKey.RETURN.label(), WordKey.REACH.label(), WordKey.HASTE.label(),
             WordKey.LINGER.label(), WordKey.WEIGHT.label(), WordKey.VOLUME.label(),
-            WordKey.BIND.label(), WordKey.PRESS.label(), WordKey.PULL.label(), WordKey.PUSH.label(), WordKey.WEAKEN.label());
+            WordKey.BIND.label(), WordKey.PRESS.label(), WordKey.PULL.label(), WordKey.PUSH.label(), WordKey.WEAKEN.label(),
+            WordKey.ERODE.label());
     private static final Map<UUID, List<Cast>> ACTIVE = new HashMap<>();
 
     public static final class Cast {
@@ -133,6 +134,12 @@ public final class ReworkProjectiles {
         for (var word : plan.syntax().normalizedWords()) if (!SUPPORTED.contains(word.label())) return false;
         var effect = plan.effects().get(0);
         String label = effect.word().label();
+        if (label.equals(WordKey.ERODE.label()))
+            // 蚀 batch: one attached state on one target; 叉/散/贯 would need per-target state splits, 重 adds no impact.
+            return effect.spatial().footprint() == ReworkSpatialPlan.Footprint.POINT && effect.spatial().targetCapacity() == 1
+                    && effect.spatial().branches() == 1 && effect.impactBudgetShare().signum() == 0
+                    && effect.schedule().topology() == ReworkSchedule.Topology.ERODE
+                    && plan.syntax().normalizedWords().stream().noneMatch(w -> w.label().equals(WordKey.WEIGHT.label()));
         if (ReworkControl.supported(label))
             // Control batch: single target only; 叉/散/贯 widen the target set and 重 adds impact, both refused here.
             // 重 gives control no impact share (compiler: 击/爆 only) but would still add gravity and a paid word.
@@ -335,13 +342,24 @@ public final class ReworkProjectiles {
     private static void apply(Cast cast, ReworkCastSessions engine, Flight f, LivingEntity target, ExactValue amount,
                               Vec3 direction, long now) {
         String id = f.effect.word().id();
+        boolean erode = f.effect.word().label().equals(WordKey.ERODE.label());
+        if (erode && ReworkErode.preview(cast.caster.getUUID(), target, hp(amount), now) != ReworkErode.Outcome.APPLIED) {
+            // Instance limit / weaker replacement: resisted before the node is reserved, so nothing is spent.
+            if (cast.fx != null) cast.fx.emit(ReworkCastFx.Phase.RESISTED, target.getBoundingBox().getCenter(), target.getId(), 0f, (short) 0);
+            return;
+        }
         var ticket = engine.reserveContact(cast.carrier, id, f.branch, target.getUUID(), amount, now);
         if (ticket == null) return;
         boolean heal = f.effect.word().label().equals(WordKey.HEAL.label());
         boolean control = ReworkControl.supported(f.effect.word().label());
         boolean[] landed = {false};
-        ExactValue impact = heal || control ? ExactValue.ZERO : f.effect.impactBudgetShare();
+        ExactValue impact = heal || control || erode ? ExactValue.ZERO : f.effect.impactBudgetShare();
         engine.deliverContact(ticket, now, () -> {
+            if (erode) {
+                landed[0] = ReworkErode.apply(cast.caster, target, amount, f.effect.context().wordInk().id(),
+                        f.effect.schedule().windowTicks(), now) == ReworkErode.Outcome.APPLIED;
+                return;
+            }
             if (control) {
                 // 投: 斥 follows the carrier's flight direction at contact (Q2=A).
                 landed[0] = ReworkControl.apply(cast.caster, f.effect, target, amount, direction, cast.permits, now)
@@ -361,7 +379,7 @@ public final class ReworkProjectiles {
         });
         if (cast.fx != null) {
             // Same convention as the direct executor: strike/blast HIT, heal APPLIED, a refused native hurt RESISTED.
-            var phase = control ? (landed[0] ? ReworkCastFx.Phase.APPLIED : ReworkCastFx.Phase.RESISTED)
+            var phase = control || erode ? (landed[0] ? ReworkCastFx.Phase.APPLIED : ReworkCastFx.Phase.RESISTED)
                     : heal ? ReworkCastFx.Phase.APPLIED : landed[0] ? ReworkCastFx.Phase.HIT : ReworkCastFx.Phase.RESISTED;
             cast.fx.emit(phase, target.getBoundingBox().getCenter(), target.getId(), landed[0] ? 1f : 0f, (short) 0);
         }

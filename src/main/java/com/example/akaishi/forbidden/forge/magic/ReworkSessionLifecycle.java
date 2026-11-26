@@ -45,8 +45,17 @@ public final class ReworkSessionLifecycle {
     /** Control slots: expiry, reload re-apply and segmented displacement run on the target's own server tick. */
     @SubscribeEvent(priority=net.minecraftforge.eventbus.api.EventPriority.LOWEST)
     public static void controlTick(net.minecraftforge.event.entity.living.LivingEvent.LivingTickEvent event){
-        if (!event.getEntity().level().isClientSide())
+        if (!event.getEntity().level().isClientSide()) {
             com.example.akaishi.forbidden.magic.rework.ReworkControl.tick(event.getEntity());
+            com.example.akaishi.forbidden.magic.rework.ReworkErode.tick(event.getEntity());
+        }
+    }
+    /** 蚀: 20% healing suppression while any erode state is live on the target; never multiplied by layers. */
+    @SubscribeEvent(priority=net.minecraftforge.eventbus.api.EventPriority.LOW)
+    public static void erodeHeal(net.minecraftforge.event.entity.living.LivingHealEvent event){
+        if (event.getEntity().level().isClientSide()) return;
+        float factor=com.example.akaishi.forbidden.magic.rework.ReworkErode.healFactor(event.getEntity());
+        if (factor<1f) event.setAmount(event.getAmount()*factor);
     }
     /** A target leaving its level ends in-flight displacement; persisted DR/slot state stays with the entity. */
     @SubscribeEvent public static void controlLeave(net.minecraftforge.event.entity.EntityLeaveLevelEvent event){

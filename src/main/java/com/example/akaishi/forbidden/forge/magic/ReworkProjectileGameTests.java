@@ -193,8 +193,11 @@ public final class ReworkProjectileGameTests {
         Rig rig=rig(h,10);
         try{
             long intent=1;
-            for(String text:List.of("投蚀","投击引","附击"))
-                h.assertTrue(ReworkProjectiles.begin(rig.player(),InteractionHand.MAIN_HAND,intent++,request(text),FIXTURE)==null,"Unsupported plan admitted: "+text);
+            // 投蚀 became supported in the 蚀 batch (2026-11-26); 投蚀叉 (per-target split) and 投断 stay out of scope.
+            // ASCII case index in messages: the Windows console garbles CJK in the test log.
+            var plans=List.of("投断","投蚀叉","投击引","附击");
+            for(int i=0;i<plans.size();i++)
+                h.assertTrue(ReworkProjectiles.begin(rig.player(),InteractionHand.MAIN_HAND,intent++,request(plans.get(i)),FIXTURE)==null,"Unsupported plan admitted: U"+i+" (0=sever 1=erode+fork 2=strike+guide 3=attach-strike)");
             h.assertTrue(!MagicStates.state(rig.player()).reworkSessions().busy(),"Refused plan left a session");
             h.assertTrue(WandItem.extraExact(rig.wand(),MagicSource.SAN).equals(ExactValue.of(1000)),"Refused plan paid");
             h.succeed();

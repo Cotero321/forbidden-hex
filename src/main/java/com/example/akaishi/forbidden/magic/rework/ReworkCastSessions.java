@@ -263,6 +263,9 @@ public final class ReworkCastSessions {
                 .orElseThrow(()->bad("Effect not in this carrier"));
         if (branch<0 || branch>=effect.spatial().branches()) throw bad("Branch outside frozen table");
         var pulse=effect.schedule().pulses().get(0);
+        // An erode contact buys the whole intrinsic table at once; its state then spends it as B/4 pulses.
+        ExactValue contactFactor=effect.schedule().topology()==ReworkSchedule.Topology.ERODE
+                ?effect.schedule().totalAmountFactor():pulse.amountFactor();
         NodeKey key=new NodeKey(effectId,0,branch,target);
         ContactTicket previous=carrier.nodes.get(key);
         if (previous!=null) {
@@ -278,7 +281,7 @@ public final class ReworkCastSessions {
             long inBranch=carrier.nodes.keySet().stream().filter(k->k.effect.equals(effectId)&&k.branch==branch).count();
             if (inBranch>=effect.spatial().targetCapacity() || carrier.nodes.size()>=carrier.plan.worstCaseNodes()) return null;
             ExactValue allocated=carrier.allocated.getOrDefault(effectId,ExactValue.ZERO);
-            ExactValue limit=effect.output().ledgerBudget().divide(effect.schedule().totalAmountFactor()).multiply(pulse.amountFactor());
+            ExactValue limit=effect.output().ledgerBudget().divide(effect.schedule().totalAmountFactor()).multiply(contactFactor);
             if (allocated.add(amount).compareTo(limit)>0) return null;
             var allocation=carrier.ledger.reserve(carrier.nodes.size(),effectId,amount);
             if (allocation==null) return null;
@@ -482,10 +485,14 @@ public final class ReworkCastSessions {
             var schedule=effect.schedule();
             // Control (缚压牵斥削, 2026-11-26): one first-contact state node; 压 owns its two typed components.
             boolean control=ReworkControl.supported(effect.word().label());
+            // 蚀 (2026-11-26): the contact commits B once; the attached state owns its four intrinsic pulses.
+            boolean erode=effect.word().label().equals(WordKey.ERODE.label());
             var topology=schedule.topology();
-            if (effect.stage()!=0 || !(topology==ReworkSchedule.Topology.ONCE || control && topology==ReworkSchedule.Topology.STATE_ONCE)
+            if (effect.stage()!=0 || !(topology==ReworkSchedule.Topology.ONCE || control && topology==ReworkSchedule.Topology.STATE_ONCE
+                    || erode && topology==ReworkSchedule.Topology.ERODE)
                     || schedule.anchor()!=ReworkSchedule.Anchor.FIRST_CONTACT || schedule.startOffsetTicks()!=0
-                    || schedule.pulses().size()!=1 || !(control?ReworkControl.components(effect):effect.output().components().size()==1)) return false;
+                    || schedule.pulses().size()!=(erode?ReworkErode.PULSES:1)
+                    || !(control?ReworkControl.components(effect):effect.output().components().size()==1)) return false;
         }
         return plan.price().packages().size()==1;
     }
