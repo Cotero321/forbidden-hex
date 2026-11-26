@@ -13,8 +13,8 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
-/** Fixed upward-facing surface decoration; no snow melting/stacking or lichen spreading mechanics. */
-public final class GroundcoverBlock extends Block {
+/** Fixed upward-facing surface decoration; no melting or lichen spreading. Only thin ash ({@link AshLayerBlock}) stacks 1..8 layers by hand. */
+public class GroundcoverBlock extends Block {
     public enum Kind { ASH, RUBBLE, LICHEN, GRASS }
     private static final VoxelShape ASH_SHAPE = Block.box(0, 0, 0, 16, 2, 16);
     private static final VoxelShape LICHEN_SHAPE = Block.box(0, 0, 0, 16, .5, 16);

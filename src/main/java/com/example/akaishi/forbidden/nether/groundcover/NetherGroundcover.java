@@ -36,7 +36,7 @@ public final class NetherGroundcover {
     private static RegistrySupplier<Block> add(Registrar<Block> blocks, String name, GroundcoverBlock.Kind kind,
                                                 BlockBehaviour.Properties properties) {
         var block = AkaishiBlockRegistrar.registerMachineBlock(blocks, "forbidden_hex_" + name,
-                () -> new GroundcoverBlock(kind, properties));
+                () -> kind == GroundcoverBlock.Kind.ASH ? new AshLayerBlock(properties) : new GroundcoverBlock(kind, properties));
         ALL.add(block);
         return block;
     }

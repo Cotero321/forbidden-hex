@@ -230,6 +230,44 @@ public final class NetherGroundcoverGameTests {
         pass(helper, "four upper/three lower habitats; forest and vanilla rejected; no crop, flower, fuel or bonemeal output");
     }
 
+    @GameTest(template="brewing_empty", timeoutTicks=400)
+    public static void batch2cAshLayerStacksDropsAndRecipe(GameTestHelper helper) {
+        var ash = NetherGroundcover.THIN_ASH_LAYER.get();
+        var layers = com.example.akaishi.forbidden.nether.groundcover.AshLayerBlock.LAYERS;
+        helper.assertTrue(ash instanceof com.example.akaishi.forbidden.nether.groundcover.AshLayerBlock && ash instanceof GroundcoverBlock
+                && ash.defaultBlockState().getValue(layers) == 1 && ash.getStateDefinition().getPossibleStates().size() == 8, "Ash layer states");
+        for (var supplier : List.of(NetherGroundcover.SCREE_RUBBLE, NetherGroundcover.DARK_CRUST_LICHEN, NetherGroundcover.DRY_GRASS_TUFT))
+            helper.assertTrue(supplier.get().getStateDefinition().getPossibleStates().size() == 1, "Other groundcover gained states " + supplier.getId());
+        var context = CollisionContext.empty(); var getter = EmptyBlockGetter.INSTANCE; var level = helper.getLevel();
+        var dropAt = helper.absolutePos(new BlockPos(3, 2, 3));
+        for (int n = 1; n <= 8; n++) {
+            var state = ash.defaultBlockState().setValue(layers, n);
+            helper.assertTrue(state.getShape(getter, BlockPos.ZERO).max(Direction.Axis.Y) == n * 2D / 16
+                    && state.getCollisionShape(getter, BlockPos.ZERO, context).max(Direction.Axis.Y) == n * 2D / 16, "Ash height layers=" + n);
+            var drops = net.minecraft.world.level.block.Block.getDrops(state, level, dropAt, null);
+            helper.assertTrue(drops.size() == 1 && drops.get(0).is(ash.asItem()) && drops.get(0).getCount() == n, "Ash drops layers=" + n + " " + drops);
+        }
+        var floor = new BlockPos(1, 1, 1); var cell = floor.above();
+        helper.setBlock(floor, NetherTerrainBlocks.CINDERSTONE.get());
+        helper.setBlock(cell, ash.defaultBlockState());
+        var abs = helper.absolutePos(cell); var player = helper.makeMockPlayer();
+        for (int n = 2; n <= 9; n++) {
+            var stack = new net.minecraft.world.item.ItemStack(ash.asItem());
+            player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, stack);
+            var hit = new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(abs), Direction.UP, abs, false);
+            stack.useOn(new net.minecraft.world.item.context.UseOnContext(player, net.minecraft.world.InteractionHand.MAIN_HAND, hit));
+            var now = level.getBlockState(abs);
+            helper.assertTrue(now.is(ash) && now.getValue(layers) == Math.min(n, 8), "Ash stacking step " + n + " " + now);
+        }
+        helper.assertTrue(level.getBlockState(abs.above()).isAir(), "Ash stacked past 8 layers");
+        var recipe = level.getRecipeManager().byKey(new ResourceLocation("forbidden_hex", "thin_ash_layer_from_packed_ash"));
+        helper.assertTrue(recipe.isPresent(), "Packed ash split recipe missing");
+        var out = recipe.get().getResultItem(level.registryAccess()); var inputs = recipe.get().getIngredients();
+        helper.assertTrue(out.is(ash.asItem()) && out.getCount() == 8, "Packed ash split result " + out);
+        helper.assertTrue(inputs.size() == 1 && inputs.get(0).test(new net.minecraft.world.item.ItemStack(NetherTerrainBlocks.PACKED_ASH.get())), "Packed ash split input");
+        pass(helper, "batch2c ash layer: 8 states, 2px/layer shape+collision, n layers drop n, hand stacking stops at 8, other groundcover single-state, packed ash -> 8");
+    }
+
     private static void pass(GameTestHelper helper, String message) {
         com.mojang.logging.LogUtils.getLogger().info("NETHER_G11D_GAME_PASS {}", message);
         helper.succeed();
