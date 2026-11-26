@@ -51,6 +51,8 @@ public final class ReworkCastSessions {
         public long intent() { return intent; }
         public long readyTick() { return readyTick; }
         Host host() { return host; }
+        /** The frozen plan this session was admitted with (package-private: executors in this package only). */
+        ReworkCompiledPlan plan() { return plan; }
         public int purchasedPackages() { return grants.size(); }
         public int uniqueTargets() { return targets.size(); }
     }
@@ -484,6 +486,8 @@ public final class ReworkCastSessions {
 
     /** 投 with every effect on a single first-contact pulse at stage 0. Later batches add bounded variants. */
     static boolean detached(ReworkCompiledPlan plan) {
+        if (plan.syntax().mainDelivery()==MainDelivery.SWEEP) return sweep(plan);
+        if (plan.syntax().mainDelivery()==MainDelivery.ORBIT) return orbit(plan);
         if (plan.syntax().mainDelivery()!=MainDelivery.PROJECT || plan.effects().isEmpty()) return false;
         for (var effect:plan.effects()) {
             var schedule=effect.schedule();
@@ -505,8 +509,44 @@ public final class ReworkCastSessions {
         return plan.price().packages().size()==1;
     }
 
-    /** Frozen flight bound: path (return uses its total path; bounces never reset it) over speed, plus two ticks. */
+    /** 挥 (2026-11-27, Q3=A): one 击 on a single cast-commit pulse, capacity 1, swept from the real wand tip as a
+     * released carrier so the one contact may land on any of the sweep ticks. Everything else is refused before payment. */
+    static boolean sweep(ReworkCompiledPlan plan) {
+        if (plan.effects().size()!=1 || plan.price().packages().size()!=1) return false;
+        var effect=plan.effects().get(0);var schedule=effect.schedule();
+        return effect.word().label().equals(WordKey.STRIKE.label()) && effect.stage()==0
+                && effect.spatial().footprint()==ReworkSpatialPlan.Footprint.POINT
+                && effect.spatial().branches()==1 && effect.spatial().targetCapacity()==1
+                && effect.spatial().range().signum()>0
+                && schedule.topology()==ReworkSchedule.Topology.ONCE && schedule.anchor()==ReworkSchedule.Anchor.CAST_COMMIT
+                && schedule.startOffsetTicks()==0 && schedule.pulses().size()==1
+                && effect.output().components().size()==1;
+    }
+
+    /** 绕 (2026-11-27, Q4=A): 绕+击 (2 carriers) or 绕+击+叉 (3), one shared B, one CAST_COMMIT state window
+     * (80 ticks, 160 with 续). Each carrier settles its own share once; 绕+屏 runs as a direct state, not here. */
+    static boolean orbit(ReworkCompiledPlan plan) {
+        if (plan.effects().size()!=1 || plan.price().packages().size()!=1) return false;
+        var effect=plan.effects().get(0);var schedule=effect.schedule();
+        int branches=effect.spatial().branches();
+        return effect.word().label().equals(WordKey.STRIKE.label()) && effect.stage()==0
+                && effect.spatial().footprint()==ReworkSpatialPlan.Footprint.POINT
+                && (branches==2 || branches==3) && effect.spatial().targetCapacity()==branches
+                && effect.spatial().range().signum()>0
+                && schedule.topology()==ReworkSchedule.Topology.STATE_ONCE && schedule.anchor()==ReworkSchedule.Anchor.CAST_COMMIT
+                && schedule.startOffsetTicks()==0 && schedule.pulses().size()==1
+                && schedule.windowTicks()>=1 && schedule.windowTicks()<=MAX_CARRIER_TICKS
+                && effect.impactBudgetShare().signum()==0 && effect.output().components().size()==1;
+    }
+
+    /** Frozen flight bound: path (return uses its total path; bounces never reset it) over speed, plus two ticks.
+     * 绕 carriers live for their frozen orbit window instead (they never travel a path). */
     static long carrierLifetimeTicks(ReworkCompiledPlan plan) {
+        if (plan.syntax().mainDelivery()==MainDelivery.ORBIT) {
+            long window=plan.effects().get(0).schedule().windowTicks();
+            if (window<1 || window>MAX_CARRIER_TICKS) throw bad("Carrier lifetime exceeds bound");
+            return window;
+        }
         long longest=1;
         for (var effect:plan.effects()) {
             ExactValue path=plan.modifiers().returnPathLimit().signum()>0?plan.modifiers().returnPathLimit():effect.spatial().range();
@@ -558,8 +598,16 @@ public final class ReworkCastSessions {
         boolean selfStealth=plan.effects().size()==1
                 && (plan.syntax().mainDelivery() == MainDelivery.SELF && selfLabel.equals(WordKey.CONCEAL.label())
                     || plan.syntax().mainDelivery() == MainDelivery.SELF_PULSE && selfLabel.equals(WordKey.SENSE.label()));
+        // 屏 (2026-11-27, Q1=A): 前方定向 one world-fixed screen state, single IP component.
+        boolean frontScreen=plan.effects().size()==1 && plan.syntax().mainDelivery() == MainDelivery.FRONT
+                && selfLabel.equals(WordKey.SCREEN.label())
+                && plan.effects().get(0).spatial().footprint()==ReworkSpatialPlan.Footprint.SCREEN;
+        // 绕+屏 (2026-11-27, Q4=A): one orbiting screen state around the caster; its carriers share one IP pool.
+        boolean orbitScreen=plan.effects().size()==1 && plan.syntax().mainDelivery() == MainDelivery.ORBIT
+                && selfLabel.equals(WordKey.SCREEN.label())
+                && plan.effects().get(0).spatial().footprint()==ReworkSpatialPlan.Footprint.SCREEN;
         if (topology!=ReworkSchedule.Topology.ONCE && topology!=ReworkSchedule.Topology.CHANNEL
-                && !(topology==ReworkSchedule.Topology.STATE_ONCE && (personalWard || attachedControl || selfState || attachedGuard || selfStealth))
+                && !(topology==ReworkSchedule.Topology.STATE_ONCE && (personalWard || attachedControl || selfState || attachedGuard || selfStealth || frontScreen || orbitScreen))
                 && !(topology==ReworkSchedule.Topology.ERODE && attachedErode))
             throw bad("Detached/state/contact consumers are not connected yet");
         for (var effect:plan.effects()) if (effect.stage()!=0 || effect.schedule().topology()!=topology

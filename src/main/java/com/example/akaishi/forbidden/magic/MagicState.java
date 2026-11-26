@@ -187,6 +187,10 @@ public final class MagicState implements ForbiddenSubState {
     private final transient com.example.akaishi.forbidden.magic.rework.ReworkMarks reworkMarks =
             new com.example.akaishi.forbidden.magic.rework.ReworkMarks();
     public com.example.akaishi.forbidden.magic.rework.ReworkMarks reworkMarks() { return reworkMarks; }
+    /** 屏 (2026-11-27): world-fixed intercept screen; transient, cleared with the ward. */
+    private final transient com.example.akaishi.forbidden.magic.rework.ReworkScreen reworkScreen =
+            new com.example.akaishi.forbidden.magic.rework.ReworkScreen();
+    public com.example.akaishi.forbidden.magic.rework.ReworkScreen reworkScreen() { return reworkScreen; }
     public com.example.akaishi.forbidden.magic.rework.ReworkCastSessions reworkSessions() { return reworkSessions; }
     /** Only cancelled settlement follows a clone; no execution permission is inherited. */
     public void transferCancelledReworkSessionsTo(MagicState target) {
@@ -541,6 +545,7 @@ public final class MagicState implements ForbiddenSubState {
     @Override
     public void clearTemporaries() {
         reworkWard.clear();
+        reworkScreen.clear();
         boolean dirty = false;
         if (heat != HEAT_MIN) {
             heat = HEAT_MIN;
@@ -629,6 +634,7 @@ public final class MagicState implements ForbiddenSubState {
     @Override
     public void load(CompoundTag tag) {
         reworkWard.clear(); // Temporary target states never resurrect from a save/load or clone.
+        reworkScreen.clear();
         if (tag == null) {
             return;
         }

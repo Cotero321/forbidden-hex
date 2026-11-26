@@ -43,7 +43,9 @@ public final class ReworkDirectCasts {
     private static final Set<String> WORDS=Set.of(WordKey.STRIKE.label(),WordKey.HEAL.label(),WordKey.WARD.label(),WordKey.SUSTAIN.label(),WordKey.ATTACH.label(),WordKey.QUICK.label(),WordKey.REACH.label(),
             WordKey.BIND.label(),WordKey.PRESS.label(),WordKey.PULL.label(),WordKey.PUSH.label(),WordKey.WEAKEN.label(),
             WordKey.ERODE.label(),WordKey.EMPOWER.label(),WordKey.RECOIL.label(),WordKey.CLEANSE.label(),WordKey.SHIFT.label(),
-            WordKey.GUARD_LINK.label(),WordKey.CONCEAL.label(),WordKey.SENSE.label());
+            WordKey.GUARD_LINK.label(),WordKey.CONCEAL.label(),WordKey.SENSE.label(),WordKey.SCREEN.label(),
+            // 绕 (2026-11-27, Q4=A): admitted here only for 绕+屏; supported() refuses every other 绕 effect.
+            WordKey.ORBIT.label());
     /** 自身四词 (2026-11-26): 强/反 self states, 净 vanilla negatives, 折 horizontal safe move. Self delivery only. */
     private static final Set<String> SELF_WORDS=Set.of(WordKey.EMPOWER.label(),WordKey.RECOIL.label(),WordKey.CLEANSE.label(),WordKey.SHIFT.label());
     private ReworkDirectCasts() {}
@@ -99,8 +101,14 @@ public final class ReworkDirectCasts {
             boolean empower=label.equals(WordKey.EMPOWER.label()),recoil=label.equals(WordKey.RECOIL.label()),
                     cleanse=label.equals(WordKey.CLEANSE.label()),shift=label.equals(WordKey.SHIFT.label());
             boolean guard=label.equals(WordKey.GUARD_LINK.label()),conceal=label.equals(WordKey.CONCEAL.label()),
-                    sense=label.equals(WordKey.SENSE.label());
-            boolean selfWord=empower||recoil||cleanse||shift||guard||conceal||sense;
+                    sense=label.equals(WordKey.SENSE.label()),screen=label.equals(WordKey.SCREEN.label());
+            boolean selfWord=empower||recoil||cleanse||shift||guard||conceal||sense||screen;
+            // 绕+屏: the compiled radius is the orbit radius (catalog 1.2), branches the carrier count (2, or 3 with 叉).
+            boolean orbitScreen=screen&&cast.session.plan().syntax().mainDelivery()==MainDelivery.ORBIT;
+            // No real() helper exists in this class; reuse the binary32 projection already used for 前方 range.
+            double screenHalfWidth=screen?ReworkWorldAmounts.hp(effect.spatial().radius()):0,
+                    screenHeight=screen?ReworkWorldAmounts.hp(effect.spatial().dimensions().get("height")):0;
+            var screenState=cast.state.reworkScreen();
             var buffs=cast.state.reworkSelfBuffs();
             var stealth=cast.state.reworkStealth();var link=cast.state.reworkGuardLink();
             int stateTicks=effect.output().finalDurationTicks();
@@ -113,7 +121,9 @@ public final class ReworkDirectCasts {
             if (cleanse&&cleansePlan==null || shift&&shiftTo==null || empower&&!buffs.canInstallEmpower(amount,now)
                     || recoil&&!buffs.canInstallRecoil(amount,now)
                     || guard&&!link.canInstall(cast.caster,cast.target,amount,stateTicks,now)
-                    || conceal&&!stealth.canInstallConceal(stateTicks,now) || sense&&senseTargets.isEmpty()) {
+                    || conceal&&!stealth.canInstallConceal(stateTicks,now) || sense&&senseTargets.isEmpty()
+                    // 屏: an equal-or-weaker live screen (or a degenerate frozen size) is resisted before reservation.
+                    || screen&&(!(screenHalfWidth>0) || !(screenHeight>0) || !screenState.canInstall(amount,stateTicks,now))) {
                 var stream=ReworkServerSessions.visuals(cast.session);
                 if (stream!=null) stream.emit(ReworkCastFx.Phase.RESISTED,cast.target.getBoundingBox().getCenter(),cast.target.getId(),0,(short)0);
                 return result(Status.RESISTED);
@@ -160,6 +170,14 @@ public final class ReworkDirectCasts {
                     applied[0]=stealth.installConceal(cast.session.intent(),stateTicks,now);
                 } else if (sense) {
                     applied[0]=stealth.installReveal(senseTargets,stateTicks,now)>0;
+                } else if (screen && orbitScreen) {
+                    // 绕+屏 (Q4=A): branches small outward screens circling the feet at the compiled radius, one IP pool.
+                    // Orbit radius is the compiled delivery range (ORBIT base 1.2), not the SCREEN footprint radius.
+                    applied[0]=screenState.installOrbit(cast.caster,cast.session.intent(),amount,effect.spatial().branches(),
+                            ReworkWorldAmounts.hp(effect.spatial().range()),screenHeight,stateTicks,now);
+                } else if (screen) {
+                    // 屏: world-fixed plane OFFSET in front of the caster's feet, frozen size, IP = the bought amount.
+                    applied[0]=screenState.install(cast.caster,cast.session.intent(),amount,screenHalfWidth,screenHeight,stateTicks,now);
                 } else if (effect.word().label().equals(WordKey.STRIKE.label())) {
                     applied[0]=cast.target.hurt(ReworkDamageTypes.source(cast.caster.serverLevel(),cast.caster,effect.context().wordInk().id()),nativeAmount);
                     observed[0]=Math.max(0,before-cast.target.getHealth());
@@ -189,6 +207,8 @@ public final class ReworkDirectCasts {
     private static boolean supported(ReworkCompiledPlan plan) {
         if (plan.effects().size()!=1 || !plan.syntax().normalizedWords().stream().allMatch(w->WORDS.contains(w.label()))) return false;
         var effect=plan.effects().get(0);MainDelivery delivery=plan.syntax().mainDelivery();
+        // 绕 (2026-11-27, Q4=A): only 绕+屏 runs here (绕+击/叉 are carriers); any other 绕 effect is refused before payment.
+        if (delivery == MainDelivery.ORBIT && !effect.word().label().equals(WordKey.SCREEN.label())) return false;
         boolean ward=effect.word().label().equals(WordKey.WARD.label());
         if (effect.word().label().equals(WordKey.ERODE.label()))
             // 蚀补全 (2026-11-26): 附 single target; pulse 0 commits B once, the attached state runs B/4 at 0/20/40/60.
@@ -204,6 +224,17 @@ public final class ReworkDirectCasts {
             return delivery == MainDelivery.ATTACH && effect.stage()==0
                     && effect.spatial().footprint()==ReworkSpatialPlan.Footprint.POINT
                     && effect.spatial().branches()==1 && effect.spatial().targetCapacity()==1
+                    && effect.schedule().topology()==ReworkSchedule.Topology.STATE_ONCE
+                    && effect.schedule().anchor()==ReworkSchedule.Anchor.CAST_COMMIT && effect.schedule().startOffsetTicks()==0
+                    && effect.impactBudgetShare().equals(ExactValue.ZERO) && effect.output().components().size()==1;
+        // 屏 (2026-11-27, Q1=A/Q2=A): 前方定向 one world-fixed screen; one IP component, frozen half-width/height.
+        // 绕+屏 (Q4=A): 2 carriers (3 with 叉) circling at the compiled radius, all on one IP component.
+        if (effect.word().label().equals(WordKey.SCREEN.label()))
+            return (delivery == MainDelivery.FRONT && effect.spatial().branches()==1
+                        || delivery == MainDelivery.ORBIT && effect.spatial().branches()>=2 && effect.spatial().branches()<=3)
+                    && effect.stage()==0
+                    && effect.spatial().footprint()==ReworkSpatialPlan.Footprint.SCREEN
+                    && effect.spatial().radius().signum()>0 && effect.spatial().dimensions().containsKey("height")
                     && effect.schedule().topology()==ReworkSchedule.Topology.STATE_ONCE
                     && effect.schedule().anchor()==ReworkSchedule.Anchor.CAST_COMMIT && effect.schedule().startOffsetTicks()==0
                     && effect.impactBudgetShare().equals(ExactValue.ZERO) && effect.output().components().size()==1;
@@ -253,9 +284,12 @@ public final class ReworkDirectCasts {
                 || target.level()!=caster.level() || target!=caster && caster.serverLevel().getEntity(target.getUUID())!=target) return false;
         var effect=plan.effects().get(0);boolean heal=effect.word().label().equals(WordKey.HEAL.label()) || effect.word().label().equals(WordKey.WARD.label())
                 || SELF_WORDS.contains(effect.word().label()) || effect.word().label().equals(WordKey.GUARD_LINK.label())
-                || effect.word().label().equals(WordKey.CONCEAL.label()) || effect.word().label().equals(WordKey.SENSE.label());
+                || effect.word().label().equals(WordKey.CONCEAL.label()) || effect.word().label().equals(WordKey.SENSE.label())
+                || effect.word().label().equals(WordKey.SCREEN.label());
         // 自身 and 自身脉冲 (感) both anchor on the caster; the cast's direct target must be the caster itself.
-        if ((plan.syntax().mainDelivery() == MainDelivery.SELF || plan.syntax().mainDelivery() == MainDelivery.SELF_PULSE)
+        // 屏 on 前方定向 is also caster-anchored: the screen is placed in front of the caster, not on another entity.
+        if ((plan.syntax().mainDelivery() == MainDelivery.SELF || plan.syntax().mainDelivery() == MainDelivery.SELF_PULSE
+                || effect.word().label().equals(WordKey.SCREEN.label()))
                 && target!=caster) return false;
         // 佑 (Q1=A): one other allied target; never the caster itself.
         if (effect.word().label().equals(WordKey.GUARD_LINK.label()) && target==caster) return false;

@@ -49,6 +49,19 @@ public final class ReworkProjectiles {
             WordKey.LINGER.label(), WordKey.WEIGHT.label(), WordKey.VOLUME.label(),
             WordKey.BIND.label(), WordKey.PRESS.label(), WordKey.PULL.label(), WordKey.PUSH.label(), WordKey.WEAKEN.label(),
             WordKey.ERODE.label(), WordKey.SEAL.label(), WordKey.MARK.label());
+    /** 挥 (2026-11-27, Q3=A): words this batch can sweep; 重 only converts 击's impact share (no gravity on 挥). */
+    private static final Set<String> SWEEP_WORDS = Set.of(WordKey.SWEEP.label(), WordKey.STRIKE.label(), WordKey.WEIGHT.label());
+    /** 挥 arc: from 60 degrees right of the look frozen at launch to 60 degrees left (about the view's local up axis,
+     * so a downward look still reaches low targets), over 4 ticks, sampled every 10 degrees. */
+    static final double SWEEP_HALF_DEGREES = 60;
+    static final int SWEEP_TICKS = 4, SWEEP_SAMPLES_PER_TICK = 3;
+    /** Chest/shoulder pivot below the eye; the wall test runs pivot -> tip before any entity test. */
+    static final double SWEEP_PIVOT_DROP = .35;
+    /** 绕 (2026-11-27, Q4=A): 绕+击 with optional 叉 only; any other 绕 effect is refused before payment. */
+    private static final Set<String> ORBIT_WORDS = Set.of(WordKey.ORBIT.label(), WordKey.STRIKE.label(), WordKey.FORK.label());
+    /** One revolution every ORBIT_PERIOD ticks around the caster's current feet, at this fraction of body height. */
+    static final int ORBIT_PERIOD = 40;
+    static final double ORBIT_HEIGHT_FRACTION = .55;
     private static final Map<UUID, List<Cast>> ACTIVE = new HashMap<>();
 
     public static final class Cast {
@@ -65,6 +78,8 @@ public final class ReworkProjectiles {
         private ReworkCastFx.Stream fx;
         /** R04: one control permit per cast and target, shared by every branch/contact of this cast. */
         private final ReworkControl.Permits permits = new ReworkControl.Permits();
+        /** 绕 (Q4=A): a target settles at most once per cast, whichever carrier reaches it first. */
+        private final Set<UUID> orbitSettled = new HashSet<>();
         private Cast(ServerPlayer caster, InteractionHand hand, ReworkCompiledPlan[] plan) {
             this.caster = caster; this.hand = hand; this.plan = plan;
         }
@@ -86,6 +101,13 @@ public final class ReworkProjectiles {
         boolean returning, finished;
         ExactValue factor = ExactValue.ONE;
         final Set<UUID> met = new HashSet<>();
+        /** 挥 only: the sight line frozen at launch (null for 投 flights) and the next sweep tick 0..SWEEP_TICKS-1. */
+        Vec3 look;
+        int sweepTick;
+        /** 绕 only: true for an orbit carrier; phase 0 = horizontal look at launch; window [orbitStart, orbitEnd). */
+        boolean orbit;
+        double orbitYaw;
+        long orbitStart, orbitEnd;
         Flight(ReworkCompiledPlan.Effect effect, int branch, Vec3 pos, Vec3 vel) {
             this.effect = effect; this.branch = branch; this.pos = pos; this.vel = vel;
         }
@@ -134,6 +156,14 @@ public final class ReworkProjectiles {
 
     /** Plans this batch can execute completely; everything else must be refused before payment. */
     static boolean supported(ReworkCompiledPlan plan) {
+        // 挥 (2026-11-27, Q3=A): 挥+击 with optional 重 only; the session gate fixes 击, capacity 1 and one pulse.
+        if (plan.syntax().mainDelivery() == MainDelivery.SWEEP)
+            return ReworkCastSessions.detached(plan)
+                    && plan.syntax().normalizedWords().stream().allMatch(w -> SWEEP_WORDS.contains(w.label()));
+        // 绕 (Q4=A): 绕+击 and 绕+击+叉 only (2 or 3 carriers); the session gate fixes one pulse and the 80/160 window.
+        if (plan.syntax().mainDelivery() == MainDelivery.ORBIT)
+            return ReworkCastSessions.detached(plan)
+                    && plan.syntax().normalizedWords().stream().allMatch(w -> ORBIT_WORDS.contains(w.label()));
         if (plan.syntax().mainDelivery() != MainDelivery.PROJECT || plan.effects().size() != 1
                 || !ReworkCastSessions.detached(plan)) return false;
         var effect = plan.effects().get(0);
@@ -205,14 +235,190 @@ public final class ReworkProjectiles {
         if (cast.carrier.closed()) { cast.done = true; endFx(cast, ReworkCastSessions.Stop.COMPLETE); return; }
         boolean active = false;
         for (Flight flight : cast.flights) {
-            if (!flight.finished) advance(cast, engine, flight, now);
+            if (!flight.finished) {
+                if (flight.orbit) orbit(cast, engine, flight, now); // 绕: launch tick is orbit tick 0.
+                else if (flight.look != null) sweep(cast, engine, flight, now); // 挥: launch tick is sweep tick 0.
+                else advance(cast, engine, flight, now);
+            }
             active |= !flight.finished;
         }
         if (!active) close(cast, now);
     }
 
+    /** 挥 launch: same pose/exit admission as 投, then buys the single package and freezes the sight line. */
+    private static boolean launchSweep(Cast cast, ReworkCastSessions engine, long now) {
+        var effect = cast.plan[0].effects().get(0);
+        double radius = hp(effect.spatial().range());
+        var exit = ReworkWandExit.exit(cast.caster, cast.hand, radius);
+        Vec3 look = cast.caster.getViewVector(1f);
+        if (exit == null || !(radius > 0) || !finite(look) || look.lengthSqr() < 1e-8) {
+            engine.cancel(cast.session, ReworkCastSessions.Stop.BINDING_INVALID, now); // Nothing paid yet.
+            return false;
+        }
+        var carrier = ReworkServerSessions.launch(cast.caster, cast.session);
+        if (carrier == null) return false;
+        cast.carrier = carrier;
+        cast.fx = new ReworkCastFx.Stream(cast.caster, cast.hand, cast.request);
+        cast.fx.emit(ReworkCastFx.Phase.COMMIT, exit.outlet(), -1, 0, (short) 0);
+        Flight f = new Flight(effect, 0, exit.outlet(), Vec3.ZERO);
+        f.look = look.normalize();
+        cast.flights.add(f);
+        return true;
+    }
+
+    /**
+     * One 挥 tick: SWEEP_SAMPLES_PER_TICK rays (tick 0 also takes the start ray). Each ray is clipped pivot -> tip
+     * against blocks first; only the open part is searched for bodies. The pivot follows the caster's current eye.
+     */
+    private static void sweep(Cast cast, ReworkCastSessions engine, Flight f, long now) {
+        ServerLevel level = cast.caster.serverLevel();
+        double radius = hp(f.effect.spatial().range());
+        double stepDegrees = 2 * SWEEP_HALF_DEGREES / (SWEEP_TICKS * SWEEP_SAMPLES_PER_TICK);
+        int first = f.sweepTick == 0 ? 0 : f.sweepTick * SWEEP_SAMPLES_PER_TICK + 1;
+        int last = (f.sweepTick + 1) * SWEEP_SAMPLES_PER_TICK;
+        Vec3 pivot = cast.caster.getEyePosition().subtract(0, SWEEP_PIVOT_DROP, 0);
+        for (int i = first; i <= last && !f.finished; i++) {
+            // fan() turns toward the caster's left for positive degrees: start at -60 (right), end at +60 (left).
+            double degrees = -SWEEP_HALF_DEGREES + i * stepDegrees;
+            Vec3 tip = pivot.add(fan(f.look, degrees).scale(radius));
+            if (!level.isLoaded(BlockPos.containing(pivot)) || !level.isLoaded(BlockPos.containing(tip))) continue;
+            BlockHitResult block = level.clip(new ClipContext(pivot, tip, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, cast.caster));
+            Vec3 limit = block.getType() == HitResult.Type.MISS ? tip : block.getLocation();
+            f.pos = limit;
+            f.vel = fan(f.look, degrees + 1).subtract(fan(f.look, degrees - 1)); // Sweep tangent, for 重's knockback.
+            sweepContact(cast, engine, f, pivot, limit, now);
+        }
+        if (++f.sweepTick >= SWEEP_TICKS) f.finished = true;
+    }
+
+    /** Nearest-first along pivot -> limit; a body already touching the pivot counts at distance 0 (point-blank). */
+    private static void sweepContact(Cast cast, ReworkCastSessions engine, Flight f, Vec3 pivot, Vec3 limit, long now) {
+        List<Map.Entry<Double, Entity>> candidates = new ArrayList<>();
+        for (Entity body : cast.caster.serverLevel().getEntities(cast.caster, new AABB(pivot, limit).inflate(1),
+                x -> !x.isSpectator() && x.isPickable() && !f.met.contains(x.getUUID()))) {
+            AABB box = body.getBoundingBox().inflate(.3);
+            if (box.contains(pivot)) candidates.add(Map.entry(0d, body));
+            else box.clip(pivot, limit).ifPresent(at -> candidates.add(Map.entry(pivot.distanceToSqr(at), body)));
+        }
+        candidates.sort(Map.Entry.comparingByKey());
+        for (var candidate : candidates) {
+            Entity entity = candidate.getValue();
+            f.met.add(entity.getUUID());
+            // Q3=A: only the first legal target settles; an illegal or non-living body does not stop the blade.
+            if (!(entity instanceof LivingEntity target) || !legal(cast.caster, f.effect, target)) continue;
+            Vec3 direction = f.vel.lengthSqr() > 1e-12 ? f.vel.normalize() : Vec3.ZERO;
+            apply(cast, engine, f, target, branchShare(cast, f), direction, now);
+            f.hits++;
+            f.finished = true; // Capacity 1: the sweep ends at its first legal contact.
+            return;
+        }
+    }
+
+    /** 绕 launch: buys the single package, then one carrier per branch, evenly phased from the horizontal look. */
+    private static boolean launchOrbit(Cast cast, ReworkCastSessions engine, long now) {
+        var effect = cast.plan[0].effects().get(0);
+        double radius = hp(effect.spatial().range());
+        int window = effect.schedule().windowTicks();
+        Vec3 look = cast.caster.getViewVector(1f);
+        Vec3 flat = new Vec3(look.x, 0, look.z);
+        if (!(radius > 0) || window < 1 || !finite(flat) || flat.lengthSqr() < 1e-8) {
+            // A straight-up/down look still has a body yaw; fall back to it rather than refusing.
+            flat = Vec3.directionFromRotation(0, cast.caster.getYRot());
+            flat = new Vec3(flat.x, 0, flat.z);
+        }
+        if (!(radius > 0) || window < 1 || !finite(flat) || flat.lengthSqr() < 1e-8
+                || !cast.caster.serverLevel().isLoaded(cast.caster.blockPosition())) {
+            engine.cancel(cast.session, ReworkCastSessions.Stop.BINDING_INVALID, now); // Nothing paid yet.
+            return false;
+        }
+        var carrier = ReworkServerSessions.launch(cast.caster, cast.session);
+        if (carrier == null) return false;
+        cast.carrier = carrier;
+        cast.fx = new ReworkCastFx.Stream(cast.caster, cast.hand, cast.request);
+        double yaw = Math.atan2(flat.z, flat.x);
+        int branches = effect.spatial().branches();
+        for (int branch = 0; branch < branches; branch++) {
+            Flight f = new Flight(effect, branch, Vec3.ZERO, Vec3.ZERO);
+            f.orbit = true; f.orbitYaw = yaw; f.orbitStart = now; f.orbitEnd = now + window;
+            f.pos = orbitPoint(cast, f, now);
+            cast.flights.add(f);
+        }
+        cast.fx.emit(ReworkCastFx.Phase.COMMIT, cast.flights.get(0).pos, -1, 0, (short) 0);
+        return true;
+    }
+
+    /** Carrier position at {@code now}: around the caster's current feet, one revolution per ORBIT_PERIOD ticks. */
+    private static Vec3 orbitPoint(Cast cast, Flight f, long now) {
+        Vec3 dir = orbitDirection(f, now);
+        double radius = hp(f.effect.spatial().range());
+        Vec3 feet = cast.caster.position();
+        return new Vec3(feet.x + dir.x * radius, feet.y + cast.caster.getBbHeight() * ORBIT_HEIGHT_FRACTION, feet.z + dir.z * radius);
+    }
+
+    static Vec3 orbitDirection(Flight f, long now) {
+        double angle = f.orbitYaw + 2 * Math.PI * ((double) Math.floorMod(now - f.orbitStart, ORBIT_PERIOD) / ORBIT_PERIOD
+                + (double) f.branch / f.effect.spatial().branches());
+        return new Vec3(Math.cos(angle), 0, Math.sin(angle));
+    }
+
+    /**
+     * One 绕 tick: the carrier moves along the chord from last tick's point to this tick's. A carrier whose point is
+     * inside a collider, or whose chord meets a block, settles nothing on the blocked part. First legal contact settles
+     * this carrier's share and ends it; each target settles once per cast across all carriers.
+     */
+    private static void orbit(Cast cast, ReworkCastSessions engine, Flight f, long now) {
+        ServerLevel level = cast.caster.serverLevel();
+        Vec3 from = f.pos, to = orbitPoint(cast, f, now);
+        f.pos = to;
+        Vec3 tangent = to.subtract(from);
+        if (tangent.lengthSqr() > 1e-12) f.vel = tangent;
+        else f.vel = orbitDirection(f, now + 1).subtract(orbitDirection(f, now));
+        if (level.isLoaded(BlockPos.containing(from)) && level.isLoaded(BlockPos.containing(to)) && !inCollider(level, to)
+                && !inCollider(level, from)) {
+            Vec3 limit = to;
+            if (from.distanceToSqr(to) > 1e-12) {
+                BlockHitResult block = level.clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, cast.caster));
+                if (block.getType() != HitResult.Type.MISS) limit = block.getLocation();
+            }
+            orbitContact(cast, engine, f, from, limit, now);
+        }
+        if (now + 1 >= f.orbitEnd) f.finished = true;
+    }
+
+    private static boolean inCollider(ServerLevel level, Vec3 at) {
+        BlockPos pos = BlockPos.containing(at);
+        var shape = level.getBlockState(pos).getCollisionShape(level, pos);
+        if (shape.isEmpty()) return false;
+        Vec3 local = at.subtract(pos.getX(), pos.getY(), pos.getZ());
+        for (AABB box : shape.toAabbs()) if (box.inflate(1e-7).contains(local)) return true;
+        return false;
+    }
+
+    private static void orbitContact(Cast cast, ReworkCastSessions engine, Flight f, Vec3 from, Vec3 limit, long now) {
+        List<Map.Entry<Double, Entity>> candidates = new ArrayList<>();
+        for (Entity body : cast.caster.serverLevel().getEntities(cast.caster, new AABB(from, limit).inflate(1),
+                x -> !x.isSpectator() && x.isPickable() && !cast.orbitSettled.contains(x.getUUID()))) {
+            AABB box = body.getBoundingBox().inflate(.3);
+            if (box.contains(from)) candidates.add(Map.entry(0d, body));
+            else box.clip(from, limit).ifPresent(at -> candidates.add(Map.entry(from.distanceToSqr(at), body)));
+        }
+        candidates.sort(Map.Entry.comparingByKey());
+        for (var candidate : candidates) {
+            // An illegal or non-living body does not stop a ring carrier; it is simply passed.
+            if (!(candidate.getValue() instanceof LivingEntity target) || !legal(cast.caster, f.effect, target)) continue;
+            Vec3 direction = f.vel.lengthSqr() > 1e-12 ? f.vel.normalize() : Vec3.ZERO;
+            cast.orbitSettled.add(target.getUUID());
+            apply(cast, engine, f, target, branchShare(cast, f), direction, now);
+            f.hits++;
+            f.finished = true; // Q4=A: each carrier settles its own share on first legal contact, then disappears.
+            return;
+        }
+    }
+
     private static boolean launch(Cast cast, ReworkCastSessions engine, long now) {
         var plan = cast.plan[0];
+        if (plan.syntax().mainDelivery() == MainDelivery.SWEEP) return launchSweep(cast, engine, now);
+        if (plan.syntax().mainDelivery() == MainDelivery.ORBIT) return launchOrbit(cast, engine, now);
         var effect = plan.effects().get(0);
         double range = hp(effect.spatial().range()), speed = hp(effect.spatial().speed());
         var exit = ReworkWandExit.exit(cast.caster, cast.hand, range);

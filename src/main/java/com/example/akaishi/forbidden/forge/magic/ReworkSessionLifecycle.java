@@ -51,6 +51,23 @@ public final class ReworkSessionLifecycle {
             com.example.akaishi.forbidden.magic.rework.ReworkSeal.tick(event.getEntity());
         }
     }
+    /** 屏 (2026-11-27): a registered hostile projectile whose move this tick crosses a live screen before its hit point
+     * is stopped there; arrows read the impact result, throwables/hurting projectiles the cancel flag. */
+    @SubscribeEvent(priority=net.minecraftforge.eventbus.api.EventPriority.HIGH)
+    public static void screenImpact(net.minecraftforge.event.entity.ProjectileImpactEvent event){
+        var projectile=event.getProjectile();
+        if (projectile.level().isClientSide()) return;
+        var ray=event.getRayTraceResult();
+        if (com.example.akaishi.forbidden.magic.rework.ReworkScreen.interceptImpact(projectile,ray==null?null:ray.getLocation())) {
+            event.setImpactResult(net.minecraftforge.event.entity.ProjectileImpactEvent.ImpactResult.STOP_AT_CURRENT_NO_DAMAGE);
+            event.setCanceled(true);
+        }
+    }
+    /** 屏: projectiles that crossed a live screen this tick without hitting anything (level tick END). */
+    @SubscribeEvent public static void screenTick(TickEvent.LevelTickEvent event){
+        if (event.phase==TickEvent.Phase.END && event.level instanceof net.minecraft.server.level.ServerLevel level)
+            com.example.akaishi.forbidden.magic.rework.ReworkScreen.tickLevel(level);
+    }
     /** 蚀: 20% healing suppression while any erode state is live on the target; never multiplied by layers. */
     @SubscribeEvent(priority=net.minecraftforge.eventbus.api.EventPriority.LOW)
     public static void erodeHeal(net.minecraftforge.event.entity.living.LivingHealEvent event){
@@ -116,6 +133,7 @@ public final class ReworkSessionLifecycle {
             state.reworkStealth().clear();
             state.reworkGuardLink().clear();
             state.reworkMarks().clear();
+            state.reworkScreen().clear();
             state.reworkWard().clear();
             com.example.akaishi.forbidden.magic.visual.WardVisualEvents.flush((ServerPlayer)player,state.reworkWard(),net.minecraft.world.phys.Vec3.ZERO);
         }

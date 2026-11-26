@@ -15,6 +15,7 @@
     "ReworkDamageKnockbackMixin",
     "ReworkPersonalWardMixin",
     "ReworkGuardLinkLivingMixin",
+    "ReworkArrowPickupAccess",
     "BrewingCloudImmunityMixin",
     "BrewingFluidWalkingMixin",
     "BrewingDrugResponseMixin",
