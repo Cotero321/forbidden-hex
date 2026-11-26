@@ -31,7 +31,7 @@ import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
 /**
- * 蚀 batch regressions (2026-11-26): 投蚀 single target. One contact commits B once and attaches one state that deals
+ * 蚀 batch regressions (2026-11-26): 投蚀 single target; 蚀补全 adds the same-cast merge, 投蚀散/贯 and 附蚀. One contact commits B once and attaches one state that deals
  * B/4 at t=0/20/40/60 and expires at 80; 20% heal suppression that never stacks; one instance per caster (stronger
  * replaces, weaker resisted), at most 3 casters per target; reload skips missed pulses (D11); out-of-scope plans are
  * refused before payment. Added cows are ticked by the server, which drives ReworkErode.tick via LivingTickEvent.
@@ -154,15 +154,125 @@ public final class ReworkErodeGameTests {
         try{
             long intent=1;
             // ASCII case index in messages: the Windows console garbles CJK in the test log.
-            var projected=List.of("投蚀叉","投蚀散","投蚀贯","投蚀重","投蚀连");
+            var projected=List.of("投蚀重","投蚀连");
             for(int i=0;i<projected.size();i++)
-                h.assertTrue(project(rig,intent++,projected.get(i))==null,"Out-of-scope projected erode admitted: P"+i+" (0=fork 1=scatter 2=pierce 3=weight 4=burst)");
-            h.assertTrue(direct(rig,intent++,"附蚀",c)==null,"Attached erode admitted: no attach-side erode consumer yet");
+                h.assertTrue(project(rig,intent++,projected.get(i))==null,"Out-of-scope projected erode admitted: P"+i+" (0=weight 1=burst)");
+            var attached=List.of("附蚀重","附蚀散");
+            for(int i=0;i<attached.size();i++)
+                h.assertTrue(direct(rig,intent++,attached.get(i),c)==null,"Out-of-scope attached erode admitted: A"+i+" (0=weight 1=scatter)");
             h.assertTrue(!MagicStates.state(rig.player()).reworkSessions().busy(),"Refused plan left a session");
             h.assertTrue(WandItem.extraExact(rig.wand(),MagicSource.SAN).equals(ExactValue.of(1000)),"Refused plan paid");
             h.assertTrue(!c.getPersistentData().contains(ReworkErode.KEY),"Refused plan touched the target");
             h.succeed();
         }finally{cleanup(rig);}
+    }
+
+    // ---------- 蚀补全 (2026-11-26) ----------
+
+    @GameTest(template="brewing_empty",timeoutTicks=20)
+    public static void same_cast_merges_into_the_remaining_pulses(GameTestHelper h){
+        long now=now(h);var effect=effect("投蚀");String ink=ink(effect);UUID owner=UUID.randomUUID();
+        var origin=new ReworkErode.Origin(7,now);
+        Cow a=loose(h);
+        h.assertTrue(ReworkErode.attach(owner,origin,null,a,ExactValue.of(8),ink,80,now)==ReworkErode.Outcome.APPLIED,"First share refused");
+        close(h,100-a.getHealth(),2,"Pulse 0 of the first share");
+        // Same tick, same cast: pulse 0 already ran, so the later 6 HP spread over pulses 1..3 (+2 each), window kept.
+        h.assertTrue(ReworkErode.attach(owner,origin,null,a,ExactValue.of(6),ink,80,now)==ReworkErode.Outcome.APPLIED,"Same-cast share was not merged");
+        h.assertTrue(ReworkErode.instanceCount(a,now)==1,"Same cast stacked a second instance");
+        close(h,100-a.getHealth(),2,"Merged share dealt damage at once");
+        close(h,pulse(a,owner),4,"Merged share not spread over the remaining pulses");
+        h.assertTrue(inst(a).getInt("Next")==1&&inst(a).getLong("End")==now+80,"Merge moved the pulse index or reset the window");
+        // Another cast of the same caster keeps the replacement rule: 4 < remaining 12, resisted.
+        h.assertTrue(ReworkErode.attach(owner,new ReworkErode.Origin(8,now),null,a,ExactValue.of(4),ink,80,now)==ReworkErode.Outcome.RESISTED,"A weaker different cast replaced the merged state");
+        close(h,pulse(a,owner),4,"A resisted cast changed the merged state");
+        // No pulse left after this tick: the late share is resisted before anything is settled or spent.
+        Cow b=loose(h);
+        ReworkErode.attach(owner,origin,null,b,ExactValue.of(8),ink,80,now);
+        inst(b).putLong("Start",now-60);inst(b).putLong("End",now+20);
+        float before=b.getHealth();
+        h.assertTrue(ReworkErode.preview(owner,origin,b,4,now)==ReworkErode.Outcome.RESISTED
+                &&ReworkErode.attach(owner,origin,null,b,ExactValue.of(4),ink,80,now)==ReworkErode.Outcome.RESISTED,"Share with no pulse left was admitted");
+        close(h,b.getHealth(),before,"Resisted late share dealt damage");
+        h.succeed();
+    }
+
+    @GameTest(template="brewing_empty",timeoutTicks=160)
+    public static void projected_scatter_erode_keeps_one_state_per_target(GameTestHelper h){
+        Rig rig=rig(h,5);Cow c=cow(rig,0,0,5);aim(rig,c.getBoundingBox().getCenter());
+        var cast=ReworkProjectiles.begin(rig.player(),InteractionHand.MAIN_HAND,1,request("投蚀散"),PROJECT);
+        if(cast==null){cleanup(rig);h.fail("投蚀散 failed admission");return;}
+        String id=cast.plan().effects().get(0).word().id();float[] spent={0};
+        for(int i=1;i<=40;i++)h.runAfterDelay(i,()->{if(!rig.player().isRemoved())ReworkProjectiles.tick(rig.player());});
+        h.runAfterDelay(41,()->{
+            h.assertTrue(cast.done()&&cast.launchedCarriers()==3,"Scatter erode did not launch three carriers");
+            var budget=cast.budget(id);
+            h.assertTrue(budget!=null&&budget.conserved()&&budget.committed().signum()>0,"Scatter erode committed nothing: "+budget);
+            h.assertTrue(ReworkErode.instanceCount(c,now(h))==1,"Scatter erode stacked instances on one target");
+            spent[0]=ReworkWorldAmounts.hp(budget.committed());
+        });
+        h.runAfterDelay(41+90,()->{try{
+            close(h,100-c.getHealth(),spent[0],"Scatter erode damage is not the committed total");
+            h.assertTrue(!c.getPersistentData().contains(ReworkErode.KEY),"Scatter erode state outlived its window");
+            h.succeed();
+        }finally{cleanup(rig);}});
+    }
+
+    @GameTest(template="brewing_empty",timeoutTicks=160)
+    public static void projected_pierce_erode_splits_one_total_across_three_targets(GameTestHelper h){
+        // Floating cows at eye height, so one level shot crosses all four boxes.
+        Rig rig=rig(h,6);Cow a=cow(rig,0,1,4),b=cow(rig,0,1,5.5),c=cow(rig,0,1,7),d=cow(rig,0,1,8.5);
+        aim(rig,rig.player().getEyePosition().add(0,0,4));
+        var cast=ReworkProjectiles.begin(rig.player(),InteractionHand.MAIN_HAND,1,request("投蚀贯"),PROJECT);
+        if(cast==null){cleanup(rig);h.fail("投蚀贯 failed admission");return;}
+        String id=cast.plan().effects().get(0).word().id();
+        float third=ReworkWorldAmounts.hp(cast.plan().effects().get(0).output().ledgerBudget())/3;
+        for(int i=1;i<=40;i++)h.runAfterDelay(i,()->{if(!rig.player().isRemoved())ReworkProjectiles.tick(rig.player());});
+        h.runAfterDelay(41,()->{
+            var budget=cast.budget(id);
+            h.assertTrue(cast.done()&&budget!=null&&budget.conserved()&&budget.committed().equals(budget.initial()),"Pierce erode did not commit B once: "+budget);
+            long t=now(h);
+            h.assertTrue(ReworkErode.instanceCount(a,t)==1&&ReworkErode.instanceCount(b,t)==1&&ReworkErode.instanceCount(c,t)==1,"Each pierced target needs one state");
+            h.assertTrue(!d.getPersistentData().contains(ReworkErode.KEY),"Pierce erode exceeded its purchased capacity");
+        });
+        h.runAfterDelay(41+90,()->{try{
+            near(h,100-a.getHealth(),third,"First pierced target");
+            near(h,100-b.getHealth(),third,"Second pierced target");
+            near(h,100-c.getHealth(),third,"Third pierced target");
+            close(h,d.getHealth(),100,"Fourth target was eroded");
+            h.succeed();
+        }finally{cleanup(rig);}});
+    }
+
+    @GameTest(template="brewing_empty",timeoutTicks=160)
+    public static void attached_erode_buys_b_once_and_runs_four_pulses(GameTestHelper h){
+        Rig rig=rig(h,7);Cow c=cow(rig,3,0,0);var effect=effect("附蚀");
+        float total=ReworkWorldAmounts.hp(effect.output().ledgerBudget());
+        h.assertTrue(effect.schedule().topology()==ReworkSchedule.Topology.ERODE&&effect.schedule().windowTicks()==80
+                &&effect.schedule().anchor()==ReworkSchedule.Anchor.CAST_COMMIT,"Fixture premise: 附蚀 is an 80-tick cast-commit erode table");
+        var cast=ReworkDirectCasts.begin(rig.player(),InteractionHand.MAIN_HAND,1,request("附蚀"),c,DIRECT);
+        if(cast==null){cleanup(rig);h.fail("附蚀 failed admission");return;}
+        long ready=cast.session().readyTick()-ReworkServerSessions.clock(rig.player());
+        h.runAfterDelay(ready,()->{
+            var result=ReworkDirectCasts.execute(cast);
+            h.assertTrue(result.status()==ReworkDirectCasts.Status.APPLIED,"附蚀 status "+result.status());
+            var budget=cast.budget(effect.word().id());
+            h.assertTrue(budget!=null&&budget.conserved()&&budget.committed().equals(budget.initial()),"附蚀 did not commit the whole B at pulse 0: "+budget);
+            close(h,ReworkWorldAmounts.hp(budget.initial()),total,"附蚀 bought B is not the frozen budget");
+            h.assertTrue(ReworkErode.instanceCount(c,now(h))==1,"附蚀 did not attach exactly one state");
+            close(h,100-c.getHealth(),total/4,"附蚀 pulse 0");
+            h.assertTrue(WandItem.extraExact(rig.wand(),MagicSource.SAN).compareTo(ExactValue.of(1000))<0,"附蚀 was free");
+            h.assertTrue(ReworkDirectCasts.execute(cast).status()==ReworkDirectCasts.Status.REPLAY,"附蚀 replayed");
+        });
+        // Scheduled up front: never add to the helper's tick table from inside a running callback.
+        h.runAfterDelay(ready+85,()->{try{
+            close(h,100-c.getHealth(),total,"附蚀 total is not B");
+            h.assertTrue(!c.getPersistentData().contains(ReworkErode.KEY),"附蚀 state outlived its window");
+            h.succeed();
+        }finally{cleanup(rig);}});
+    }
+
+    private static void near(GameTestHelper h,double actual,double expected,String reason){
+        h.assertTrue(Math.abs(actual-expected)<.02,reason+": "+actual+" != "+expected);
     }
 
     // ---------- fixtures ----------

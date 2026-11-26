@@ -380,7 +380,11 @@ public final class ReworkCastSessions {
             if (inBranch>=effect.spatial().targetCapacity() || session.nodes.size()>=session.plan.worstCaseNodes()) return null;
             String pulseKey=effectId+":"+pulseIndex;
             ExactValue allocated=session.pulseAllocated.getOrDefault(pulseKey,ExactValue.ZERO);
-            ExactValue limit=effect.output().ledgerBudget().divide(effect.schedule().totalAmountFactor()).multiply(pulse.amountFactor());
+            // 附蚀 (2026-11-26): pulse 0 buys the whole intrinsic table; the attached state then spends it as B/4 pulses.
+            boolean erodeTable=effect.schedule().topology()==ReworkSchedule.Topology.ERODE;
+            if (erodeTable && pulseIndex!=0) return null;
+            ExactValue limit=effect.output().ledgerBudget().divide(effect.schedule().totalAmountFactor())
+                    .multiply(erodeTable?effect.schedule().totalAmountFactor():pulse.amountFactor());
             if (allocated.add(amount).compareTo(limit)>0) return null;
             var allocation=grant.ledger.reserve(session.nodes.size(),effectId,amount);
             if (allocation==null) return null;
@@ -535,8 +539,12 @@ public final class ReworkCastSessions {
                 && plan.effects().get(0).spatial().targetCapacity()==1 && plan.effects().get(0).spatial().branches()==1;
         boolean attachedControl=plan.effects().size()==1 && plan.syntax().mainDelivery() == MainDelivery.ATTACH
                 && ReworkControl.supported(plan.effects().get(0).word().label());
+        // 附蚀 (2026-11-26): one attached target; pulse 0 commits B, the erode state owns the four intrinsic pulses.
+        boolean attachedErode=plan.effects().size()==1 && plan.syntax().mainDelivery() == MainDelivery.ATTACH
+                && plan.effects().get(0).word().label().equals(WordKey.ERODE.label());
         if (topology!=ReworkSchedule.Topology.ONCE && topology!=ReworkSchedule.Topology.CHANNEL
-                && !(topology==ReworkSchedule.Topology.STATE_ONCE && (personalWard || attachedControl)))
+                && !(topology==ReworkSchedule.Topology.STATE_ONCE && (personalWard || attachedControl))
+                && !(topology==ReworkSchedule.Topology.ERODE && attachedErode))
             throw bad("Detached/state/contact consumers are not connected yet");
         for (var effect:plan.effects()) if (effect.stage()!=0 || effect.schedule().topology()!=topology
                 || effect.schedule().anchor()!=ReworkSchedule.Anchor.CAST_COMMIT || effect.schedule().startOffsetTicks()!=0

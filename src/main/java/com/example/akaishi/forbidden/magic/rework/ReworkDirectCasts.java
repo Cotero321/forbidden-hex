@@ -41,7 +41,8 @@ public final class ReworkDirectCasts {
         public ReworkBudgetLedger.Snapshot budget(String effectId){return grant==null?null:grant.snapshot(effectId);}
     }
     private static final Set<String> WORDS=Set.of(WordKey.STRIKE.label(),WordKey.HEAL.label(),WordKey.WARD.label(),WordKey.SUSTAIN.label(),WordKey.ATTACH.label(),WordKey.QUICK.label(),WordKey.REACH.label(),
-            WordKey.BIND.label(),WordKey.PRESS.label(),WordKey.PULL.label(),WordKey.PUSH.label(),WordKey.WEAKEN.label());
+            WordKey.BIND.label(),WordKey.PRESS.label(),WordKey.PULL.label(),WordKey.PUSH.label(),WordKey.WEAKEN.label(),
+            WordKey.ERODE.label());
     private ReworkDirectCasts() {}
 
     public static Cast begin(ServerPlayer caster,InteractionHand hand,long intent,ReworkPlanCompiler.Request input,
@@ -84,20 +85,34 @@ public final class ReworkDirectCasts {
             var due=engine.duePulses(cast.grant,now);
             if (due.size()!=1) throw new IllegalStateException("Direct consumer expected one frozen due pulse");
             var payload=due.get(0);var effect=payload.effect();
-            float nativeAmount=ReworkWorldAmounts.hp(payload.amount());
+            // 附蚀 (2026-11-26): pulse 0 carries the whole bought B; the attached state deals it as B/4 at 0/20/40/60.
+            boolean erode=effect.word().label().equals(WordKey.ERODE.label());
+            ExactValue amount=erode?cast.grant.snapshot(effect.word().id()).initial():payload.amount();
+            float nativeAmount=ReworkWorldAmounts.hp(amount);
             if (nativeAmount<=0) {
                 return result(Status.RESISTED);
             }
-            var ticket=engine.reserve(cast.grant,effect.word().id(),payload.pulse().index(),0,cast.target.getUUID(),payload.amount(),now);
+            ReworkErode.Origin origin=erode?new ReworkErode.Origin(cast.session.intent(),cast.session.readyTick()):null;
+            if (erode && ReworkErode.preview(cast.caster.getUUID(),origin,cast.target,nativeAmount,now)!=ReworkErode.Outcome.APPLIED) {
+                // Instance limit / weaker same-caster state: resisted before the node is reserved, so B is never committed.
+                var stream=ReworkServerSessions.visuals(cast.session);
+                if (stream!=null) stream.emit(ReworkCastFx.Phase.RESISTED,cast.target.getBoundingBox().getCenter(),cast.target.getId(),0,(short)0);
+                return result(Status.RESISTED);
+            }
+            var ticket=engine.reserve(cast.grant,effect.word().id(),payload.pulse().index(),0,cast.target.getUUID(),amount,now);
             if (ticket==null) return unpublished(cast);
             boolean[] applied={false};float[] observed={0};
             boolean control=ReworkControl.supported(effect.word().label());
             boolean committed=engine.deliver(ticket,now,()->{
                 var contact=cast.target.getBoundingBox().getCenter();
                 float before=cast.target.getHealth();
-                if (control) {
+                if (erode) {
+                    applied[0]=ReworkErode.attach(cast.caster.getUUID(),origin,cast.caster,cast.target,amount,
+                            effect.context().wordInk().id(),effect.schedule().windowTicks(),now)==ReworkErode.Outcome.APPLIED;
+                    observed[0]=Math.max(0,before-cast.target.getHealth());
+                } else if (control) {
                     // 附: no carrier flight, so 斥 pushes away from the caster. A fresh permit set per cast.
-                    applied[0]=ReworkControl.apply(cast.caster,effect,cast.target,payload.amount(),null,new ReworkControl.Permits(),now)
+                    applied[0]=ReworkControl.apply(cast.caster,effect,cast.target,amount,null,new ReworkControl.Permits(),now)
                             ==ReworkControl.Outcome.APPLIED;
                 } else if (effect.word().label().equals(WordKey.STRIKE.label())) {
                     applied[0]=cast.target.hurt(ReworkDamageTypes.source(cast.caster.serverLevel(),cast.caster,effect.context().wordInk().id()),nativeAmount);
@@ -115,11 +130,11 @@ public final class ReworkDirectCasts {
                     if (observed[0]<=0 && (effect.word().label().equals(WordKey.HEAL.label()) || applied[0] && effect.word().label().equals(WordKey.STRIKE.label()))) return;
                     var phase=!applied[0]?ReworkCastFx.Phase.RESISTED:effect.word().label().equals(WordKey.STRIKE.label())
                             ?ReworkCastFx.Phase.HIT:ReworkCastFx.Phase.APPLIED;
-                    stream.emit(phase,contact,cast.target.getId(),control?(applied[0]?1:0):Math.min(1,observed[0]/nativeAmount),(short)0);
+                    stream.emit(phase,contact,cast.target.getId(),control||erode?(applied[0]?1:0):Math.min(1,observed[0]/nativeAmount),(short)0);
                 }
             });
             if (!committed) return unpublished(cast);
-            return new Result(applied[0]?Status.APPLIED:Status.RESISTED,payload.amount(),observed[0]);
+            return new Result(applied[0]?Status.APPLIED:Status.RESISTED,amount,observed[0]);
         } catch (RuntimeException error) {
             engine.cancel(cast.session,ReworkCastSessions.Stop.ERROR,now);
             throw error; // A spent native event is never retried/refunded or silently labelled success.
@@ -129,6 +144,15 @@ public final class ReworkDirectCasts {
         if (plan.effects().size()!=1 || !plan.syntax().normalizedWords().stream().allMatch(w->WORDS.contains(w.label()))) return false;
         var effect=plan.effects().get(0);MainDelivery delivery=plan.syntax().mainDelivery();
         boolean ward=effect.word().label().equals(WordKey.WARD.label());
+        if (effect.word().label().equals(WordKey.ERODE.label()))
+            // 蚀补全 (2026-11-26): 附 single target; pulse 0 commits B once, the attached state runs B/4 at 0/20/40/60.
+            return delivery == MainDelivery.ATTACH && effect.stage()==0
+                    && effect.spatial().footprint()==ReworkSpatialPlan.Footprint.POINT
+                    && effect.spatial().branches()==1 && effect.spatial().targetCapacity()==1
+                    && effect.schedule().topology()==ReworkSchedule.Topology.ERODE
+                    && effect.schedule().pulses().size()==ReworkErode.PULSES
+                    && effect.schedule().anchor()==ReworkSchedule.Anchor.CAST_COMMIT && effect.schedule().startOffsetTicks()==0
+                    && effect.impactBudgetShare().equals(ExactValue.ZERO) && effect.output().components().size()==1;
         if (ReworkControl.supported(effect.word().label()))
             // Control batch: 附 single target only; 置/流/旋 control and 断/封 stay refused before payment.
             return delivery == MainDelivery.ATTACH && effect.stage()==0

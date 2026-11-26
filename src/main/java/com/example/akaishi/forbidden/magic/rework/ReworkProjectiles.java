@@ -135,9 +135,10 @@ public final class ReworkProjectiles {
         var effect = plan.effects().get(0);
         String label = effect.word().label();
         if (label.equals(WordKey.ERODE.label()))
-            // 蚀 batch: one attached state on one target; 叉/散/贯 would need per-target state splits, 重 adds no impact.
-            return effect.spatial().footprint() == ReworkSpatialPlan.Footprint.POINT && effect.spatial().targetCapacity() == 1
-                    && effect.spatial().branches() == 1 && effect.impactBudgetShare().signum() == 0
+            // 蚀补全 (2026-11-26, Q1=A): 叉/散/贯/弹/返 allowed; one state per caster per target, a later share of the same
+            // cast merges into it. 重 gives erode no impact share (compiler: 击/爆 only), so it stays refused (Q2=A).
+            return effect.spatial().footprint() == ReworkSpatialPlan.Footprint.POINT
+                    && effect.impactBudgetShare().signum() == 0
                     && effect.schedule().topology() == ReworkSchedule.Topology.ERODE
                     && plan.syntax().normalizedWords().stream().noneMatch(w -> w.label().equals(WordKey.WEIGHT.label()));
         if (ReworkControl.supported(label))
@@ -343,7 +344,8 @@ public final class ReworkProjectiles {
                               Vec3 direction, long now) {
         String id = f.effect.word().id();
         boolean erode = f.effect.word().label().equals(WordKey.ERODE.label());
-        if (erode && ReworkErode.preview(cast.caster.getUUID(), target, hp(amount), now) != ReworkErode.Outcome.APPLIED) {
+        ReworkErode.Origin origin = erode ? new ReworkErode.Origin(cast.carrier.intent(), cast.carrier.start()) : null;
+        if (erode && ReworkErode.preview(cast.caster.getUUID(), origin, target, hp(amount), now) != ReworkErode.Outcome.APPLIED) {
             // Instance limit / weaker replacement: resisted before the node is reserved, so nothing is spent.
             if (cast.fx != null) cast.fx.emit(ReworkCastFx.Phase.RESISTED, target.getBoundingBox().getCenter(), target.getId(), 0f, (short) 0);
             return;
@@ -356,7 +358,7 @@ public final class ReworkProjectiles {
         ExactValue impact = heal || control || erode ? ExactValue.ZERO : f.effect.impactBudgetShare();
         engine.deliverContact(ticket, now, () -> {
             if (erode) {
-                landed[0] = ReworkErode.apply(cast.caster, target, amount, f.effect.context().wordInk().id(),
+                landed[0] = ReworkErode.apply(cast.caster, origin, target, amount, f.effect.context().wordInk().id(),
                         f.effect.schedule().windowTicks(), now) == ReworkErode.Outcome.APPLIED;
                 return;
             }
