@@ -493,8 +493,10 @@ public final class ReworkCastSessions {
             boolean erode=effect.word().label().equals(WordKey.ERODE.label());
             // 封首批 (2026-11-26): one first-contact seal state, single component.
             boolean seal=effect.word().label().equals(WordKey.SEAL.label());
+            // 佑隐感标 (2026-11-26, Q4=A): 投标 is one first-contact mark state, single component, no damage.
+            boolean mark=effect.word().label().equals(WordKey.MARK.label());
             var topology=schedule.topology();
-            if (effect.stage()!=0 || !(topology==ReworkSchedule.Topology.ONCE || (control || seal) && topology==ReworkSchedule.Topology.STATE_ONCE
+            if (effect.stage()!=0 || !(topology==ReworkSchedule.Topology.ONCE || (control || seal || mark) && topology==ReworkSchedule.Topology.STATE_ONCE
                     || erode && topology==ReworkSchedule.Topology.ERODE)
                     || schedule.anchor()!=ReworkSchedule.Anchor.FIRST_CONTACT || schedule.startOffsetTicks()!=0
                     || schedule.pulses().size()!=(erode?ReworkErode.PULSES:1)
@@ -549,8 +551,15 @@ public final class ReworkCastSessions {
         // 附蚀 (2026-11-26): one attached target; pulse 0 commits B, the erode state owns the four intrinsic pulses.
         boolean attachedErode=plan.effects().size()==1 && plan.syntax().mainDelivery() == MainDelivery.ATTACH
                 && plan.effects().get(0).word().label().equals(WordKey.ERODE.label());
+        // 佑隐感标 (2026-11-26, all A): 附佑 one ally link state; 自身隐/自身感 one self state each, single component.
+        boolean attachedGuard=plan.effects().size()==1 && plan.syntax().mainDelivery() == MainDelivery.ATTACH
+                && selfLabel.equals(WordKey.GUARD_LINK.label());
+        // 感's catalog default delivery is 自身脉冲 (SELF_PULSE), 隐's is 自身 (SELF); each is admitted only on its own.
+        boolean selfStealth=plan.effects().size()==1
+                && (plan.syntax().mainDelivery() == MainDelivery.SELF && selfLabel.equals(WordKey.CONCEAL.label())
+                    || plan.syntax().mainDelivery() == MainDelivery.SELF_PULSE && selfLabel.equals(WordKey.SENSE.label()));
         if (topology!=ReworkSchedule.Topology.ONCE && topology!=ReworkSchedule.Topology.CHANNEL
-                && !(topology==ReworkSchedule.Topology.STATE_ONCE && (personalWard || attachedControl || selfState))
+                && !(topology==ReworkSchedule.Topology.STATE_ONCE && (personalWard || attachedControl || selfState || attachedGuard || selfStealth))
                 && !(topology==ReworkSchedule.Topology.ERODE && attachedErode))
             throw bad("Detached/state/contact consumers are not connected yet");
         for (var effect:plan.effects()) if (effect.stage()!=0 || effect.schedule().topology()!=topology

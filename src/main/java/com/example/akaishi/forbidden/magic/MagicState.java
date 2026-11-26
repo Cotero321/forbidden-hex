@@ -177,6 +177,16 @@ public final class MagicState implements ForbiddenSubState {
     private final transient com.example.akaishi.forbidden.magic.rework.ReworkSelfBuffs reworkSelfBuffs =
             new com.example.akaishi.forbidden.magic.rework.ReworkSelfBuffs();
     public com.example.akaishi.forbidden.magic.rework.ReworkSelfBuffs reworkSelfBuffs() { return reworkSelfBuffs; }
+    /** 佑隐感标 (2026-11-26): 隐/感, 佑 link and 标 marks; transient like the ward, cleared on death/logout/dimension change. */
+    private final transient com.example.akaishi.forbidden.magic.rework.ReworkStealth reworkStealth =
+            new com.example.akaishi.forbidden.magic.rework.ReworkStealth();
+    public com.example.akaishi.forbidden.magic.rework.ReworkStealth reworkStealth() { return reworkStealth; }
+    private final transient com.example.akaishi.forbidden.magic.rework.ReworkGuardLink reworkGuardLink =
+            new com.example.akaishi.forbidden.magic.rework.ReworkGuardLink();
+    public com.example.akaishi.forbidden.magic.rework.ReworkGuardLink reworkGuardLink() { return reworkGuardLink; }
+    private final transient com.example.akaishi.forbidden.magic.rework.ReworkMarks reworkMarks =
+            new com.example.akaishi.forbidden.magic.rework.ReworkMarks();
+    public com.example.akaishi.forbidden.magic.rework.ReworkMarks reworkMarks() { return reworkMarks; }
     public com.example.akaishi.forbidden.magic.rework.ReworkCastSessions reworkSessions() { return reworkSessions; }
     /** Only cancelled settlement follows a clone; no execution permission is inherited. */
     public void transferCancelledReworkSessionsTo(MagicState target) {

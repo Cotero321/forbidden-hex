@@ -48,7 +48,7 @@ public final class ReworkProjectiles {
             WordKey.PIERCE.label(), WordKey.BOUNCE.label(), WordKey.RETURN.label(), WordKey.REACH.label(), WordKey.HASTE.label(),
             WordKey.LINGER.label(), WordKey.WEIGHT.label(), WordKey.VOLUME.label(),
             WordKey.BIND.label(), WordKey.PRESS.label(), WordKey.PULL.label(), WordKey.PUSH.label(), WordKey.WEAKEN.label(),
-            WordKey.ERODE.label(), WordKey.SEAL.label());
+            WordKey.ERODE.label(), WordKey.SEAL.label(), WordKey.MARK.label());
     private static final Map<UUID, List<Cast>> ACTIVE = new HashMap<>();
 
     public static final class Cast {
@@ -110,9 +110,14 @@ public final class ReworkProjectiles {
             }
             public boolean target(ServerPlayer player, String effectId, UUID id) {
                 var plan = accepted[0];
-                if (plan == null || !(player.serverLevel().getEntity(id) instanceof LivingEntity target)) return false;
+                if (plan == null) return false;
                 var effect = plan.effects().stream().filter(e -> e.word().id().equals(effectId)).findFirst().orElse(null);
-                return effect != null && legal(player, effect, target) && authority.target(player, effectId, id)
+                if (effect == null) return false;
+                if (!(player.serverLevel().getEntity(id) instanceof LivingEntity target))
+                    // 投标 on a block: only the position key under reservation/delivery right now, and only for 标.
+                    return effect.word().label().equals(WordKey.MARK.label()) && ReworkMarks.pending(id)
+                            && authority.target(player, effectId, id);
+                return legal(player, effect, target) && authority.target(player, effectId, id)
                         && legal(player, effect, target);
             }
         };
@@ -134,9 +139,14 @@ public final class ReworkProjectiles {
         var effect = plan.effects().get(0);
         String label = effect.word().label();
         // 封首批 (2026-11-26, Q1=A): 续 is admitted only for 封; its declared 40 ticks double once to 80.
-        boolean seal = label.equals(WordKey.SEAL.label());
+        boolean seal = label.equals(WordKey.SEAL.label()), mark = label.equals(WordKey.MARK.label());
         for (var word : plan.syntax().normalizedWords())
-            if (!SUPPORTED.contains(word.label()) && !(seal && word.label().equals(WordKey.SUSTAIN.label()))) return false;
+            if (!SUPPORTED.contains(word.label()) && !((seal || mark) && word.label().equals(WordKey.SUSTAIN.label()))) return false;
+        if (mark)
+            // 佑隐感标 (Q4=A): one entity or one block position, no damage; 续 doubles 200 to its own 400 cap.
+            return effect.spatial().footprint() == ReworkSpatialPlan.Footprint.POINT && effect.spatial().targetCapacity() == 1
+                    && effect.spatial().branches() == 1 && effect.impactBudgetShare().signum() == 0
+                    && plan.syntax().normalizedWords().stream().noneMatch(w -> w.label().equals(WordKey.WEIGHT.label()));
         if (label.equals(WordKey.ERODE.label()))
             // 蚀补全 (2026-11-26, Q1=A): 叉/散/贯/弹/返 allowed; one state per caster per target, a later share of the same
             // cast merges into it. 重 gives erode no impact share (compiler: 击/爆 only), so it stays refused (Q2=A).
@@ -263,6 +273,11 @@ public final class ReworkProjectiles {
         if (wall) {
             Vec3 normal = Vec3.atLowerCornerOf(block.getDirection().getNormal());
             Vec3 air = block.getLocation().add(normal.scale(FACE_OFFSET));
+            if (f.effect.word().label().equals(WordKey.MARK.label())) {
+                // 投标 that meets a block before any entity marks that block position and stops.
+                markBlock(cast, engine, f, block.getBlockPos(), now);
+                f.finished = true; return;
+            }
             if (f.effect.word().label().equals(WordKey.BLAST.label())) {
                 if (open(level, air)) explode(cast, engine, f, air, now);
                 f.finished = true; return;
@@ -281,6 +296,30 @@ public final class ReworkProjectiles {
         f.pos = end;
         if (f.traveled >= pathLimit - 1e-9) f.finished = true;
         else if (returns && !f.returning && f.traveled >= range - 1e-9) turn(f);
+    }
+
+    /** 标 on a block position: same admission/reserve/deliver order as an entity contact, keyed by the position. */
+    private static void markBlock(Cast cast, ReworkCastSessions engine, Flight f, BlockPos pos, long now) {
+        var state = MagicStates.state(cast.caster);
+        if (state == null) return;
+        var marks = state.reworkMarks();
+        int ticks = f.effect.output().finalDurationTicks();
+        Vec3 at = Vec3.atCenterOf(pos);
+        if (!marks.canMark(cast.caster, null, pos, ticks, now)) {
+            if (cast.fx != null) cast.fx.emit(ReworkCastFx.Phase.RESISTED, at, -1, 0f, (short) 0);
+            return;
+        }
+        UUID key = ReworkMarks.positionKey(cast.caster.level().dimension(), pos);
+        boolean[] landed = {false};
+        ReworkMarks.begin(key);
+        try {
+            var ticket = engine.reserveContact(cast.carrier, f.effect.word().id(), f.branch, key, branchShare(cast, f), now);
+            if (ticket == null) return;
+            engine.deliverContact(ticket, now, () ->
+                    landed[0] = marks.mark(cast.caster, null, pos, cast.carrier.intent(), ticks, now));
+        } finally { ReworkMarks.end(key); }
+        if (cast.fx != null)
+            cast.fx.emit(landed[0] ? ReworkCastFx.Phase.APPLIED : ReworkCastFx.Phase.RESISTED, at, -1, landed[0] ? 1f : 0f, (short) 0);
     }
 
     private enum Outcome { CONTINUE, TURN, STOP }
@@ -363,13 +402,25 @@ public final class ReworkProjectiles {
             if (cast.fx != null) cast.fx.emit(ReworkCastFx.Phase.RESISTED, target.getBoundingBox().getCenter(), target.getId(), 0f, (short) 0);
             return;
         }
+        // 标 (Q4=A): a 9th live mark, or a re-mark that would not end later, resists before reservation.
+        boolean mark = f.effect.word().label().equals(WordKey.MARK.label());
+        int markTicks = f.effect.output().finalDurationTicks();
+        var marks = mark ? MagicStates.state(cast.caster).reworkMarks() : null;
+        if (mark && !marks.canMark(cast.caster, target.getUUID(), null, markTicks, now)) {
+            if (cast.fx != null) cast.fx.emit(ReworkCastFx.Phase.RESISTED, target.getBoundingBox().getCenter(), target.getId(), 0f, (short) 0);
+            return;
+        }
         var ticket = engine.reserveContact(cast.carrier, id, f.branch, target.getUUID(), seal ? sealCost : amount, now);
         if (ticket == null) return;
         boolean heal = f.effect.word().label().equals(WordKey.HEAL.label());
         boolean control = ReworkControl.supported(f.effect.word().label());
         boolean[] landed = {false};
-        ExactValue impact = heal || control || erode || seal ? ExactValue.ZERO : f.effect.impactBudgetShare();
+        ExactValue impact = heal || control || erode || seal || mark ? ExactValue.ZERO : f.effect.impactBudgetShare();
         engine.deliverContact(ticket, now, () -> {
+            if (mark) {
+                landed[0] = marks.mark(cast.caster, target.getUUID(), null, cast.carrier.intent(), markTicks, now);
+                return;
+            }
             if (seal) {
                 landed[0] = ReworkSeal.apply(cast.caster, target, amount, sealTicks, now) == ReworkSeal.Outcome.APPLIED;
                 return;
@@ -398,7 +449,7 @@ public final class ReworkProjectiles {
         });
         if (cast.fx != null) {
             // Same convention as the direct executor: strike/blast HIT, heal APPLIED, a refused native hurt RESISTED.
-            var phase = control || erode || seal ? (landed[0] ? ReworkCastFx.Phase.APPLIED : ReworkCastFx.Phase.RESISTED)
+            var phase = control || erode || seal || mark ? (landed[0] ? ReworkCastFx.Phase.APPLIED : ReworkCastFx.Phase.RESISTED)
                     : heal ? ReworkCastFx.Phase.APPLIED : landed[0] ? ReworkCastFx.Phase.HIT : ReworkCastFx.Phase.RESISTED;
             cast.fx.emit(phase, target.getBoundingBox().getCenter(), target.getId(), landed[0] ? 1f : 0f, (short) 0);
         }
@@ -416,13 +467,16 @@ public final class ReworkProjectiles {
                 || target.isSpectator() || target.level() != caster.level()
                 || caster.serverLevel().getEntity(target.getUUID()) != target) return false;
         boolean heal = effect.word().label().equals(WordKey.HEAL.label());
+        boolean mark = effect.word().label().equals(WordKey.MARK.label());
         boolean allied = ReworkDirectCasts.allied(caster, target);
-        if (heal ? !allied : allied || MagicResolvers.hidden(target)) return false;
+        // 感 (Q3=A): a concealment this caster's live 感 sees through does not hide the target from its new spells.
+        if (heal ? !allied : allied || MagicResolvers.hidden(target) && !ReworkStealth.revealedTo(caster, target)) return false;
         if (!heal) {
             Entity owner = ReworkDirectCasts.owner(caster, target);
             if (ReworkDirectCasts.owned(target) && !(owner instanceof Player)) return false;
             if (owner instanceof Player player && (!caster.getServer().isPvpAllowed() || !caster.canHarmPlayer(player))) return false;
-            if (target.isInvulnerableTo(ReworkDamageTypes.source(caster.serverLevel(), caster, effect.context().wordInk().id()))) return false;
+            // 标 carries no damage, so damage invulnerability does not refuse it.
+            if (!mark && target.isInvulnerableTo(ReworkDamageTypes.source(caster.serverLevel(), caster, effect.context().wordInk().id()))) return false;
         }
         return true;
     }

@@ -22,7 +22,9 @@ public abstract class ReworkPersonalWardMixin {
         float finalDamage=ForgeHooks.onLivingDamage(victim,source,amount);
         if (!(victim instanceof ServerPlayer player) || !player.isAlive() || player.isRemoved()) return finalDamage;
         var state=MagicStates.state(player);
-        return state==null?finalDamage:com.example.akaishi.forbidden.magic.visual.WardVisualEvents.absorb(
+        float residual=state==null?finalDamage:com.example.akaishi.forbidden.magic.visual.WardVisualEvents.absorb(
                 player,state.reworkWard(),source,finalDamage,ReworkServerSessions.clock(player));
+        // 佑 (2026-11-26): the linked caster carries its share of what is left after this player's own ward.
+        return com.example.akaishi.forbidden.magic.rework.ReworkGuardLink.settle(player,source,residual);
     }
 }

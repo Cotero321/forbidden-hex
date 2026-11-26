@@ -42,7 +42,8 @@ public final class ReworkDirectCasts {
     }
     private static final Set<String> WORDS=Set.of(WordKey.STRIKE.label(),WordKey.HEAL.label(),WordKey.WARD.label(),WordKey.SUSTAIN.label(),WordKey.ATTACH.label(),WordKey.QUICK.label(),WordKey.REACH.label(),
             WordKey.BIND.label(),WordKey.PRESS.label(),WordKey.PULL.label(),WordKey.PUSH.label(),WordKey.WEAKEN.label(),
-            WordKey.ERODE.label(),WordKey.EMPOWER.label(),WordKey.RECOIL.label(),WordKey.CLEANSE.label(),WordKey.SHIFT.label());
+            WordKey.ERODE.label(),WordKey.EMPOWER.label(),WordKey.RECOIL.label(),WordKey.CLEANSE.label(),WordKey.SHIFT.label(),
+            WordKey.GUARD_LINK.label(),WordKey.CONCEAL.label(),WordKey.SENSE.label());
     /** 自身四词 (2026-11-26): 强/反 self states, 净 vanilla negatives, 折 horizontal safe move. Self delivery only. */
     private static final Set<String> SELF_WORDS=Set.of(WordKey.EMPOWER.label(),WordKey.RECOIL.label(),WordKey.CLEANSE.label(),WordKey.SHIFT.label());
     private ReworkDirectCasts() {}
@@ -97,19 +98,30 @@ public final class ReworkDirectCasts {
             String label=effect.word().label();
             boolean empower=label.equals(WordKey.EMPOWER.label()),recoil=label.equals(WordKey.RECOIL.label()),
                     cleanse=label.equals(WordKey.CLEANSE.label()),shift=label.equals(WordKey.SHIFT.label());
-            boolean selfWord=empower||recoil||cleanse||shift;
+            boolean guard=label.equals(WordKey.GUARD_LINK.label()),conceal=label.equals(WordKey.CONCEAL.label()),
+                    sense=label.equals(WordKey.SENSE.label());
+            boolean selfWord=empower||recoil||cleanse||shift||guard||conceal||sense;
             var buffs=cast.state.reworkSelfBuffs();
+            var stealth=cast.state.reworkStealth();var link=cast.state.reworkGuardLink();
+            int stateTicks=effect.output().finalDurationTicks();
             ReworkCleanse.Plan cleansePlan=cleanse?ReworkCleanse.plan(cast.target,amount):null;
             ReworkShift.Destination shiftTo=shift?ReworkShift.plan(cast.caster,amount):null;
-            // Nothing removable / no legal 1-block move / equal-or-weaker live state: resisted before reservation, nothing spent.
+            java.util.List<LivingEntity> senseTargets=sense
+                    ?ReworkStealth.senseCandidates(cast.caster,effect.spatial().targetCapacity(),stateTicks,now):java.util.List.of();
+            // Nothing removable / no legal 1-block move / equal-or-weaker live state / caster at 2 HP for 佑 /
+            // a 隐 that would not end later / nothing for 感 to reveal: resisted before reservation, nothing spent.
             if (cleanse&&cleansePlan==null || shift&&shiftTo==null || empower&&!buffs.canInstallEmpower(amount,now)
-                    || recoil&&!buffs.canInstallRecoil(amount,now)) {
+                    || recoil&&!buffs.canInstallRecoil(amount,now)
+                    || guard&&!link.canInstall(cast.caster,cast.target,amount,stateTicks,now)
+                    || conceal&&!stealth.canInstallConceal(stateTicks,now) || sense&&senseTargets.isEmpty()) {
                 var stream=ReworkServerSessions.visuals(cast.session);
                 if (stream!=null) stream.emit(ReworkCastFx.Phase.RESISTED,cast.target.getBoundingBox().getCenter(),cast.target.getId(),0,(short)0);
                 return result(Status.RESISTED);
             }
             // 净/折 reserve only the points/distance actually used; the remainder returns with the ledger.
-            ExactValue reserved=cleanse?cleansePlan.cost():shift?shiftTo.blocks():amount;
+            // 感 reserves only the revealed targets' share of the target*tick budget.
+            ExactValue reserved=cleanse?cleansePlan.cost():shift?shiftTo.blocks()
+                    :sense?amount.multiply(ExactValue.of(senseTargets.size())).divide(effect.spatial().targetCapacity()):amount;
             ReworkErode.Origin origin=erode?new ReworkErode.Origin(cast.session.intent(),cast.session.readyTick()):null;
             if (erode && ReworkErode.preview(cast.caster.getUUID(),origin,cast.target,nativeAmount,now)!=ReworkErode.Outcome.APPLIED) {
                 // Instance limit / weaker same-caster state: resisted before the node is reserved, so B is never committed.
@@ -142,6 +154,12 @@ public final class ReworkDirectCasts {
                 } else if (shift) {
                     cast.caster.teleportTo(shiftTo.to().x,shiftTo.to().y,shiftTo.to().z);
                     applied[0]=cast.caster.position().distanceToSqr(shiftTo.to())<1e-6;
+                } else if (guard) {
+                    applied[0]=link.install(cast.caster,cast.target,cast.session.intent(),amount,stateTicks,now);
+                } else if (conceal) {
+                    applied[0]=stealth.installConceal(cast.session.intent(),stateTicks,now);
+                } else if (sense) {
+                    applied[0]=stealth.installReveal(senseTargets,stateTicks,now)>0;
                 } else if (effect.word().label().equals(WordKey.STRIKE.label())) {
                     applied[0]=cast.target.hurt(ReworkDamageTypes.source(cast.caster.serverLevel(),cast.caster,effect.context().wordInk().id()),nativeAmount);
                     observed[0]=Math.max(0,before-cast.target.getHealth());
@@ -181,6 +199,24 @@ public final class ReworkDirectCasts {
                     && effect.schedule().pulses().size()==ReworkErode.PULSES
                     && effect.schedule().anchor()==ReworkSchedule.Anchor.CAST_COMMIT && effect.schedule().startOffsetTicks()==0
                     && effect.impactBudgetShare().equals(ExactValue.ZERO) && effect.output().components().size()==1;
+        // 佑隐感标 (2026-11-26, all A): 附佑 one ally; 自身隐 one state; 自身感 one pulse over up to the bought C (1..8).
+        if (effect.word().label().equals(WordKey.GUARD_LINK.label()))
+            return delivery == MainDelivery.ATTACH && effect.stage()==0
+                    && effect.spatial().footprint()==ReworkSpatialPlan.Footprint.POINT
+                    && effect.spatial().branches()==1 && effect.spatial().targetCapacity()==1
+                    && effect.schedule().topology()==ReworkSchedule.Topology.STATE_ONCE
+                    && effect.schedule().anchor()==ReworkSchedule.Anchor.CAST_COMMIT && effect.schedule().startOffsetTicks()==0
+                    && effect.impactBudgetShare().equals(ExactValue.ZERO) && effect.output().components().size()==1;
+        if (effect.word().label().equals(WordKey.CONCEAL.label()) || effect.word().label().equals(WordKey.SENSE.label())) {
+            boolean sense=effect.word().label().equals(WordKey.SENSE.label());
+            int c=effect.spatial().targetCapacity();
+            // 感 runs on its default 自身脉冲 (SELF_PULSE); 隐 on 自身 (SELF).
+            return delivery == (sense?MainDelivery.SELF_PULSE:MainDelivery.SELF) && effect.stage()==0 && effect.spatial().branches()==1
+                    && (sense?c>=1 && c<=8:c==1)
+                    && effect.schedule().topology()==ReworkSchedule.Topology.STATE_ONCE
+                    && effect.schedule().anchor()==ReworkSchedule.Anchor.CAST_COMMIT && effect.schedule().startOffsetTicks()==0
+                    && effect.impactBudgetShare().equals(ExactValue.ZERO) && effect.output().components().size()==1;
+        }
         if (SELF_WORDS.contains(effect.word().label())) {
             boolean state=effect.word().label().equals(WordKey.EMPOWER.label()) || effect.word().label().equals(WordKey.RECOIL.label());
             return delivery == MainDelivery.SELF && effect.stage()==0
@@ -216,10 +252,16 @@ public final class ReworkDirectCasts {
         if (!caster.isAlive() || caster.isSpectator() || target.isRemoved() || !target.isAlive() || target.isSpectator()
                 || target.level()!=caster.level() || target!=caster && caster.serverLevel().getEntity(target.getUUID())!=target) return false;
         var effect=plan.effects().get(0);boolean heal=effect.word().label().equals(WordKey.HEAL.label()) || effect.word().label().equals(WordKey.WARD.label())
-                || SELF_WORDS.contains(effect.word().label());
-        if (plan.syntax().mainDelivery() == MainDelivery.SELF && target!=caster) return false;
+                || SELF_WORDS.contains(effect.word().label()) || effect.word().label().equals(WordKey.GUARD_LINK.label())
+                || effect.word().label().equals(WordKey.CONCEAL.label()) || effect.word().label().equals(WordKey.SENSE.label());
+        // 自身 and 自身脉冲 (感) both anchor on the caster; the cast's direct target must be the caster itself.
+        if ((plan.syntax().mainDelivery() == MainDelivery.SELF || plan.syntax().mainDelivery() == MainDelivery.SELF_PULSE)
+                && target!=caster) return false;
+        // 佑 (Q1=A): one other allied target; never the caster itself.
+        if (effect.word().label().equals(WordKey.GUARD_LINK.label()) && target==caster) return false;
         boolean allied=allied(caster,target);
-        if (heal?!allied:allied || MagicResolvers.hidden(target)) return false;
+        // 感 (Q3=A): a concealment this caster's live 感 sees through does not hide the target from its new spells.
+        if (heal?!allied:allied || MagicResolvers.hidden(target) && !ReworkStealth.revealedTo(caster,target)) return false;
         if (!heal) {
             Entity owner=owner(caster,target);
             if (owned(target) && !(owner instanceof Player)) return false; // Missing owner/relationship evidence.

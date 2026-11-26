@@ -75,6 +75,26 @@ public final class ReworkSessionLifecycle {
                 && com.example.akaishi.forbidden.magic.rework.ReworkSeal.sealed(living,com.example.akaishi.forbidden.magic.rework.ReworkSeal.Ability.ENDER_TELEPORT))
             event.setCanceled(true);
     }
+    /** 隐 (2026-11-26, Q2=A): new mob acquisitions see a concealed player at x0.5; Bosses/current aggro unaffected. */
+    @SubscribeEvent public static void concealVisibility(net.minecraftforge.event.entity.living.LivingEvent.LivingVisibilityEvent event){
+        if (!event.getEntity().level().isClientSide()) {
+            float factor=com.example.akaishi.forbidden.magic.rework.ReworkStealth.visibility(event.getEntity(),event.getLookingEntity());
+            if (factor<1f) event.modifyVisibility(factor);
+        }
+    }
+    /** 隐: attacking anything exposes the attacker. */
+    @SubscribeEvent(priority=net.minecraftforge.eventbus.api.EventPriority.LOWEST)
+    public static void concealAttack(net.minecraftforge.event.entity.living.LivingAttackEvent event){
+        if (!event.getEntity().level().isClientSide() && !event.isCanceled()
+                && event.getSource().getEntity() instanceof net.minecraft.world.entity.LivingEntity attacker && attacker!=event.getEntity())
+            com.example.akaishi.forbidden.magic.rework.ReworkStealth.exposeIfConcealed(attacker);
+    }
+    /** 隐: effective damage taken exposes the victim. */
+    @SubscribeEvent(priority=net.minecraftforge.eventbus.api.EventPriority.LOWEST)
+    public static void concealDamaged(net.minecraftforge.event.entity.living.LivingDamageEvent event){
+        if (!event.getEntity().level().isClientSide() && event.getAmount()>0)
+            com.example.akaishi.forbidden.magic.rework.ReworkStealth.exposeIfConcealed(event.getEntity());
+    }
     /** A target leaving its level ends in-flight displacement; persisted DR/slot state stays with the entity. */
     @SubscribeEvent public static void controlLeave(net.minecraftforge.event.entity.EntityLeaveLevelEvent event){
         if (!event.getLevel().isClientSide() && event.getEntity() instanceof net.minecraft.world.entity.LivingEntity living)
@@ -93,6 +113,9 @@ public final class ReworkSessionLifecycle {
         var state=MagicStates.state(player);
         if (state!=null) {
             state.reworkSelfBuffs().clear();
+            state.reworkStealth().clear();
+            state.reworkGuardLink().clear();
+            state.reworkMarks().clear();
             state.reworkWard().clear();
             com.example.akaishi.forbidden.magic.visual.WardVisualEvents.flush((ServerPlayer)player,state.reworkWard(),net.minecraft.world.phys.Vec3.ZERO);
         }
