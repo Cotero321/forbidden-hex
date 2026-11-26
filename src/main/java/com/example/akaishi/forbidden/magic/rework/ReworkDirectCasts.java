@@ -151,18 +151,18 @@ public final class ReworkDirectCasts {
         double range=ReworkWorldAmounts.hp(effect.spatial().range());
         return caster.getEyePosition().distanceToSqr(target.getEyePosition())<=range*range && caster.hasLineOfSight(target);
     }
-    private static Entity owner(ServerPlayer caster,Entity entity) {
+    static Entity owner(ServerPlayer caster,Entity entity) {
         if (entity instanceof FamiliarEntity familiar && familiar.ownerId()!=null)
             return familiar.ownerId().equals(caster.getUUID())?caster:caster.serverLevel().getPlayerByUUID(familiar.ownerId());
         if (entity instanceof TamableAnimal pet && pet.getOwnerUUID()!=null)
             return pet.getOwnerUUID().equals(caster.getUUID())?caster:pet.getOwner();
         return entity;
     }
-    private static boolean owned(Entity entity){
+    static boolean owned(Entity entity){
         return entity instanceof FamiliarEntity familiar && familiar.ownerId()!=null
                 || entity instanceof TamableAnimal pet && pet.getOwnerUUID()!=null;
     }
-    private static boolean allied(ServerPlayer caster,LivingEntity target) {
+    static boolean allied(ServerPlayer caster,LivingEntity target) {
         if (MagicResolvers.allied(caster,target)) return true;
         Entity owner=owner(caster,target);
         return owner!=null && MagicResolvers.allied(caster,owner);

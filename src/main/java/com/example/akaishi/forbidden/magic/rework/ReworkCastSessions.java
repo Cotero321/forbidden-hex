@@ -19,6 +19,9 @@ public final class ReworkCastSessions {
         Payment pay(int packageIndex, BigInteger priceU);
         boolean permitsTarget(String effectId, UUID target);
         default void ended(Stop reason) {}
+        /** After launch a carrier no longer needs the hand/slot binding: owner alive, same level, same state. */
+        default boolean releasedValid() { return valid(); }
+        default boolean permitsReleasedTarget(String effectId, UUID target) { return permitsTarget(effectId, target); }
     }
     public static final class Session {
         private final ReworkCastSessions owner;
@@ -35,6 +38,8 @@ public final class ReworkCastSessions {
         private Stop cancelRequested;
         private long cancelTick, lastAdvance = -1;
         private boolean everPaid, endRecorded;
+        /** Opened through {@link #beginDetached}; bought only by {@link #launch}. */
+        private boolean detached;
         private Payment rollback;
         private Session(ReworkCastSessions owner, long intent, long readyTick, long naturalEnd,
                         ReworkCompiledPlan plan, Host host, boolean channel, boolean charged) {
@@ -54,6 +59,8 @@ public final class ReworkCastSessions {
         private final int index;
         private final long start, end;
         private final ReworkBudgetLedger ledger;
+        /** Ledger handed to a {@link Released} carrier; the ended session must not close it. */
+        private boolean transferred;
         private Grant(Session session, int index, long start, long end, ReworkBudgetLedger ledger) {
             this.session=session; this.index=index; this.start=start; this.end=end; this.ledger=ledger;
         }
@@ -75,6 +82,53 @@ public final class ReworkCastSessions {
         public ExactValue amount() { return allocation.amount(); }
         public ReworkBudgetLedger.State state() { return allocation.state(); }
     }
+    /**
+     * Paid package-0 budget of a detached carrier plan (投), owned after its session commits (2026-11-25).
+     * The session ends COMPLETE at launch, so flight time never blocks the next cast. A released carrier keeps only
+     * owner/level/state validity (hand, slot and release do not stop it), consumes at contact, and its unspent
+     * budget is discarded at the frozen deadline: nothing is refunded, re-bought or carried to another cast.
+     */
+    public static final class Released {
+        private final ReworkCastSessions owner;
+        private final long intent, start, deadline;
+        private final ReworkCompiledPlan plan;
+        private final Host host;
+        private final ReworkBudgetLedger ledger;
+        private final Map<NodeKey, ContactTicket> nodes = new LinkedHashMap<>();
+        private final Set<UUID> targets = new HashSet<>();
+        private final Map<String, ExactValue> allocated = new HashMap<>();
+        private boolean closed;
+        private Released(ReworkCastSessions owner, long intent, long start, long deadline, ReworkCompiledPlan plan,
+                         Host host, ReworkBudgetLedger ledger) {
+            this.owner=owner; this.intent=intent; this.start=start; this.deadline=deadline;
+            this.plan=plan; this.host=host; this.ledger=ledger;
+        }
+        public long intent() { return intent; }
+        public long start() { return start; }
+        public long deadline() { return deadline; }
+        public ReworkCompiledPlan plan() { return plan; }
+        public boolean closed() { return closed; }
+        public int uniqueTargets() { return targets.size(); }
+        public ReworkBudgetLedger.Snapshot snapshot(String effectId) { return ledger.snapshot(effectId); }
+    }
+    /** One contact node of a released carrier; reserve and deliver happen on the contact tick. */
+    public static final class ContactTicket {
+        private final Released carrier;
+        private final NodeKey key;
+        private final long due;
+        private final ReworkBudgetLedger.Ticket allocation;
+        private ContactTicket(Released carrier, NodeKey key, long due, ReworkBudgetLedger.Ticket allocation) {
+            this.carrier=carrier; this.key=key; this.due=due; this.allocation=allocation;
+        }
+        public ExactValue amount() { return allocation.amount(); }
+        public ReworkBudgetLedger.State state() { return allocation.state(); }
+    }
+    /** Released carriers per player across both hands; extra launches are refused before payment. */
+    public static final int MAX_RELEASED = 4;
+    /** Hard bound on one carrier's frozen lifetime. */
+    public static final int MAX_CARRIER_TICKS = 200;
+    private final List<Released> released = new ArrayList<>();
+
     private ReworkCooldownLedger cooldowns;
     private Session current;
     private boolean operating, hasIntent;
@@ -95,7 +149,15 @@ public final class ReworkCastSessions {
 
     /** Intent is a strictly increasing connection-local nonce, never a deserialized session ID. */
     public Session begin(long intent, ReworkCompiledPlan plan, Host host, long now) {
-        observe(now); tick(intent); Objects.requireNonNull(host); validatePlan(plan);
+        return begin(intent,plan,host,now,false);
+    }
+    /** Only the detached-carrier world consumer may open these; a plain begin still rejects them. */
+    public Session beginDetached(long intent, ReworkCompiledPlan plan, Host host, long now) {
+        if (!detached(plan)) throw bad("Plan is not a detached carrier plan");
+        return begin(intent,plan,host,now,true);
+    }
+    private Session begin(long intent, ReworkCompiledPlan plan, Host host, long now, boolean allowDetached) {
+        observe(now); tick(intent); Objects.requireNonNull(host); validatePlan(plan,allowDetached);
         if (operating || busy() || hasIntent && intent<=lastIntent) return null;
         long ready=add(now,plan.windupTicks());
         boolean channel=plan.effects().get(0).schedule().topology()==ReworkSchedule.Topology.CHANNEL;
@@ -108,6 +170,7 @@ public final class ReworkCastSessions {
             if (!host.valid() || !cooldowns.readiness(now,plan.cooldownKeys()).ready()) return null;
             current=new Session(this,intent,ready,end,plan,host,channel,
                     plan.syntax().normalizedWords().stream().anyMatch(w->w.label().equals(WordKey.CHARGE.label())));
+            current.detached=allowDetached;
             hasIntent=true; lastIntent=intent;
             return current;
         } finally { operating=false; }
@@ -117,6 +180,11 @@ public final class ReworkCastSessions {
      * Payment callbacks run with this coordinator occupied; final CD + grant publication has no callbacks.
      */
     public Grant purchase(Session session, long now) {
+        own(session);
+        if (session.detached) throw bad("Detached carrier sessions are bought through launch");
+        return buy(session,now);
+    }
+    private Grant buy(Session session, long now) {
         observe(now); own(session);
         if (operating || session!=current || session.state==State.ENDED
                 || session.state==State.ROLLBACK_PENDING || session.state==State.QUARANTINED) return null;
@@ -163,6 +231,118 @@ public final class ReworkCastSessions {
             if (reservation!=null) transactionCooldowns.abortReservation(reservation);
             operating=false;
         }
+    }
+
+    /**
+     * Detached carrier plans: buy package 0 exactly like {@link #purchase} (same payment, CD/GCD commit and
+     * rollback), then hand the paid ledger to a {@link Released} owner and end the session COMPLETE.
+     */
+    public Released launch(Session session, long now) {
+        observe(now); own(session);
+        if (!session.detached || !detached(session.plan)) throw bad("Session was not opened for a detached carrier");
+        if (operating || session!=current) return null;
+        released.removeIf(r->r.closed);
+        if (released.size()>=MAX_RELEASED) { cancel(session,Stop.NO_RESOURCES,now); return null; }
+        long lifetime=carrierLifetimeTicks(session.plan);
+        Grant grant=buy(session,now);
+        if (grant==null) return null;
+        Released carrier=new Released(this,session.intent,now,add(now,lifetime),session.plan,session.host,grant.ledger);
+        grant.transferred=true;
+        released.add(carrier);
+        operating=true;
+        try { end(session,Stop.COMPLETE,now); } finally { operating=false; }
+        return carrier;
+    }
+
+    /** One node per effect/branch/target for the whole carrier; the amount is capped by the frozen pulse share. */
+    public ContactTicket reserveContact(Released carrier, String effectId, int branch, UUID target,
+                                        ExactValue amount, long now) {
+        observe(now); own(carrier); Objects.requireNonNull(target); Objects.requireNonNull(amount);
+        if (operating || carrier.closed || now<carrier.start || now>=carrier.deadline) return null;
+        var effect=carrier.plan.effects().stream().filter(e->e.word().id().equals(effectId)).findFirst()
+                .orElseThrow(()->bad("Effect not in this carrier"));
+        if (branch<0 || branch>=effect.spatial().branches()) throw bad("Branch outside frozen table");
+        var pulse=effect.schedule().pulses().get(0);
+        NodeKey key=new NodeKey(effectId,0,branch,target);
+        ContactTicket previous=carrier.nodes.get(key);
+        if (previous!=null) {
+            if (!previous.amount().equals(amount)) throw bad("Repeated node changed its amount");
+            return previous;
+        }
+        if (amount.signum()<=0) throw bad("Payload must be positive");
+        operating=true;
+        try {
+            if (!carrier.host.releasedValid()) { closeReleased(carrier); return null; }
+            if (!carrier.host.permitsReleasedTarget(effectId,target)) return null;
+            if (!carrier.targets.contains(target) && carrier.targets.size()>=8) return null;
+            long inBranch=carrier.nodes.keySet().stream().filter(k->k.effect.equals(effectId)&&k.branch==branch).count();
+            if (inBranch>=effect.spatial().targetCapacity() || carrier.nodes.size()>=carrier.plan.worstCaseNodes()) return null;
+            ExactValue allocated=carrier.allocated.getOrDefault(effectId,ExactValue.ZERO);
+            ExactValue limit=effect.output().ledgerBudget().divide(effect.schedule().totalAmountFactor()).multiply(pulse.amountFactor());
+            if (allocated.add(amount).compareTo(limit)>0) return null;
+            var allocation=carrier.ledger.reserve(carrier.nodes.size(),effectId,amount);
+            if (allocation==null) return null;
+            ContactTicket ticket=new ContactTicket(carrier,key,now,allocation);
+            carrier.nodes.put(key,ticket); carrier.targets.add(target); carrier.allocated.put(effectId,allocated.add(amount));
+            return ticket;
+        } finally { operating=false; }
+    }
+
+    /** Commit before the irreversible effect, on the reserve tick only. A refused target returns its share. */
+    public boolean deliverContact(ContactTicket ticket, long now, Runnable effect) {
+        Objects.requireNonNull(effect); observe(now); if (ticket==null) throw bad("Missing ticket");
+        Released carrier=ticket.carrier; own(carrier);
+        if (operating || carrier.closed || now!=ticket.due || now>=carrier.deadline) return false;
+        operating=true;
+        try {
+            if (!carrier.host.releasedValid()) { closeReleased(carrier); return false; }
+            if (!carrier.host.permitsReleasedTarget(ticket.key.effect,ticket.key.target)) { unreserve(ticket); return false; }
+            if (!carrier.ledger.commit(ticket.allocation)) return false;
+            effect.run();
+            return true;
+        } finally { operating=false; }
+    }
+
+    /** Carrier ended early (impact, path or bounce limit): discard what it did not spend. */
+    public void finish(Released carrier, long now) {
+        observe(now); own(carrier);
+        if (operating) throw bad("Finish during an active callback");
+        closeReleased(carrier);
+        released.removeIf(r->r.closed);
+    }
+
+    /** Per-tick: frozen deadlines and owner validity, independent of whether a session is busy. */
+    public void expireReleased(long now) {
+        observe(now);
+        if (operating || released.isEmpty()) return;
+        operating=true;
+        try {
+            for (Released carrier:released) if (now>=carrier.deadline || !carrier.host.releasedValid()) closeReleased(carrier);
+        } finally { operating=false; }
+        released.removeIf(r->r.closed);
+    }
+
+    /** Death, logout, dimension change, server stop or a tick error: no carrier outlives its owner binding. */
+    public void clearReleased(long now) {
+        observe(now);
+        for (Released carrier:released) closeReleased(carrier);
+        released.clear();
+    }
+
+    public List<Released> released() { return List.copyOf(released); }
+
+    private void unreserve(ContactTicket ticket) {
+        Released carrier=ticket.carrier;
+        if (carrier.ledger.release(ticket.allocation)) {
+            ExactValue left=carrier.allocated.getOrDefault(ticket.key.effect,ExactValue.ZERO).subtract(ticket.amount());
+            carrier.allocated.put(ticket.key.effect,left.max(ExactValue.ZERO));
+        }
+    }
+
+    private static void closeReleased(Released carrier) {
+        if (carrier.closed) return;
+        carrier.closed=true;
+        carrier.ledger.close();
     }
 
     /** Target and pulse identity are retired once across every branch/package in this cast. */
@@ -262,7 +442,7 @@ public final class ReworkCastSessions {
         try {
             if (session.rollback!=null) { failUnsubmitted(session,session.stop==null?Stop.ERROR:session.stop,now); return; }
             if (!valid(session) || session.cancelRequested!=null) { end(session,reason(session,Stop.BINDING_INVALID),now); return; }
-            for (Grant grant:session.grants) if (now>=grant.end) grant.ledger.close();
+            for (Grant grant:session.grants) if (!grant.transferred && now>=grant.end) grant.ledger.close();
             long due=add(session.readyTick,session.grants.size()*20L);
             if (session.grants.size()<session.plan.price().packages().size() && now>due) { end(session,Stop.MISSED_TICK,due); return; }
             if (now>=session.naturalEnd && session.grants.size()==session.plan.price().packages().size()) { end(session,Stop.COMPLETE,session.naturalEnd); return; }
@@ -292,7 +472,33 @@ public final class ReworkCastSessions {
             cooldowns.extendRecoveryLock(endTick,6);
         session.host.ended(reason);
     }
-    private static void close(Session session) { for (Grant grant:session.grants) grant.ledger.close(); }
+    private static void close(Session session) { for (Grant grant:session.grants) if (!grant.transferred) grant.ledger.close(); }
+    private void own(Released carrier) { if (carrier==null || carrier.owner!=this) throw bad("Foreign carrier"); }
+
+    /** 投 with every effect on a single first-contact pulse at stage 0. Later batches add bounded variants. */
+    static boolean detached(ReworkCompiledPlan plan) {
+        if (plan.syntax().mainDelivery()!=MainDelivery.PROJECT || plan.effects().isEmpty()) return false;
+        for (var effect:plan.effects()) {
+            var schedule=effect.schedule();
+            if (effect.stage()!=0 || schedule.topology()!=ReworkSchedule.Topology.ONCE
+                    || schedule.anchor()!=ReworkSchedule.Anchor.FIRST_CONTACT || schedule.startOffsetTicks()!=0
+                    || schedule.pulses().size()!=1 || effect.output().components().size()!=1) return false;
+        }
+        return plan.price().packages().size()==1;
+    }
+
+    /** Frozen flight bound: path (return uses its total path; bounces never reset it) over speed, plus two ticks. */
+    static long carrierLifetimeTicks(ReworkCompiledPlan plan) {
+        long longest=1;
+        for (var effect:plan.effects()) {
+            ExactValue path=plan.modifiers().returnPathLimit().signum()>0?plan.modifiers().returnPathLimit():effect.spatial().range();
+            ExactValue speed=effect.spatial().speed();
+            if (speed.signum()<=0 || path.signum()<=0) throw bad("Carrier path and speed must be positive");
+            longest=Math.max(longest,(long)path.divide(speed).ceilPriceIntExact()+2L);
+        }
+        if (longest>MAX_CARRIER_TICKS) throw bad("Carrier lifetime exceeds bound");
+        return longest;
+    }
     private boolean valid(Session session) { return session.host.valid(); }
     private static Stop reason(Session session, Stop fallback) { return session.cancelRequested==null?fallback:session.cancelRequested; }
     private void own(Session session) { if (session==null || session.owner!=this) throw bad("Foreign session"); }
@@ -300,7 +506,7 @@ public final class ReworkCastSessions {
         if (grant==null) throw bad("Missing grant"); own(grant.session);
         if (!grant.session.grants.contains(grant)) throw bad("Unpublished grant"); return grant.session;
     }
-    private static void validatePlan(ReworkCompiledPlan plan) {
+    private static void validatePlan(ReworkCompiledPlan plan, boolean allowDetached) {
         Objects.requireNonNull(plan);
         if (plan.syntax().normalizedWords().stream().anyMatch(w->w.label().equals(WordKey.CHARGE.label())))
             throw bad("Live charge input/hold timing is not connected yet");
@@ -308,6 +514,10 @@ public final class ReworkCastSessions {
             throw bad("Completion-return consumer is not connected yet");
         if (plan.effects().isEmpty() || plan.effects().size()>2 || plan.price().packages().isEmpty() || plan.price().packages().size()>6)
             throw bad("Invalid plan size");
+        if (detached(plan)) {
+            if (!allowDetached) throw bad("Detached/state/contact consumers are not connected yet");
+            return;
+        }
         var topology=plan.effects().get(0).schedule().topology();
         boolean personalWard=plan.effects().size()==1 && plan.effects().get(0).word().label().equals(WordKey.WARD.label())
                 && plan.syntax().mainDelivery() == MainDelivery.SELF

@@ -35,6 +35,15 @@ public final class ReworkServerSessions {
     private ReworkServerSessions() {}
     public static ReworkCastSessions.Session begin(ServerPlayer player, InteractionHand hand, long intent,
                                                    ReworkPlanCompiler.Request input, Checks checks) {
+        return begin(player,hand,intent,input,checks,false);
+    }
+    /** Detached carrier consumer entry (投); the plain entry above keeps rejecting these plans before payment. */
+    public static ReworkCastSessions.Session beginDetached(ServerPlayer player, InteractionHand hand, long intent,
+                                                           ReworkPlanCompiler.Request input, Checks checks) {
+        return begin(player,hand,intent,input,checks,true);
+    }
+    private static ReworkCastSessions.Session begin(ServerPlayer player, InteractionHand hand, long intent,
+                                                    ReworkPlanCompiler.Request input, Checks checks, boolean detached) {
         requireThread(player); Objects.requireNonNull(hand); Objects.requireNonNull(input); Objects.requireNonNull(checks);
         if (MagicCastManager.isLegacyCasting(player) || AncientCastRuntime.busy(player) || AncientStatuses.castBlocked(player)) return null;
         var state=MagicStates.state(player);
@@ -67,7 +76,7 @@ public final class ReworkServerSessions {
             public float refundRatio(){return 1;}
             private ExactValue cap(){return frozenCap.min(capacity(refundBinding.payer,refundBinding.carrier,source));}
         };
-        var session=state.reworkSessions().begin(intent,plan,new TransferableHost() {
+        var session=open(state.reworkSessions(),detached,intent,plan,new TransferableHost() {
             private ReworkCastFx.Stream stream;
             public InteractionHand hand() { return hand; }
             public ReworkCastFx.Stream visuals() {
@@ -100,6 +109,14 @@ public final class ReworkServerSessions {
                 };
             }
             public boolean permitsTarget(String effect,UUID target){return bound() && checks.target(player,effect,target) && bound();}
+            // A launched carrier survives hand/slot changes and release, never death, dimension or a state swap.
+            public boolean releasedValid(){
+                return refundBinding.payer==player && player.isAlive() && !player.isRemoved()
+                        && player.serverLevel()==level && MagicStates.state(player)==state;
+            }
+            public boolean permitsReleasedTarget(String effect,UUID target){
+                return releasedValid() && checks.target(player,effect,target) && releasedValid();
+            }
             public void refundTo(ServerPlayer old,ServerPlayer target){
                 if (refundBinding.payer!=old || !old.getUUID().equals(target.getUUID()))
                     throw new IllegalArgumentException("Refund clone must replace the same owner instance/UUID");
@@ -120,6 +137,11 @@ public final class ReworkServerSessions {
             }
         }
         return session;
+    }
+
+    private static ReworkCastSessions.Session open(ReworkCastSessions engine,boolean detached,long intent,
+                                                   ReworkCompiledPlan plan,ReworkCastSessions.Host host,long now){
+        return detached?engine.beginDetached(intent,plan,host,now):engine.begin(intent,plan,host,now);
     }
 
     static ReworkCastFx.Stream visuals(ReworkCastSessions.Session session) {
@@ -148,13 +170,29 @@ public final class ReworkServerSessions {
         }
         return grant;
     }
+    /** Detached carrier plans: buy package 0 and consume the sigil like {@link #purchase}, then own the paid budget. */
+    public static ReworkCastSessions.Released launch(ServerPlayer player,ReworkCastSessions.Session session){
+        requireThread(player);
+        var sigil=AncientCastRuntime.activeSigil(player);
+        InteractionHand hand=session.host() instanceof TransferableHost host ? host.hand() : InteractionHand.MAIN_HAND;
+        var carrier=Objects.requireNonNull(MagicStates.state(player)).reworkSessions().launch(session,clock(player));
+        if (carrier!=null) AncientCastRuntime.consumeSigil(player,sigil,hand);
+        return carrier;
+    }
     public static void advance(ServerPlayer player){
         requireThread(player); var state=MagicStates.state(player);
-        if (state!=null && state.reworkSessions().busy()) state.reworkSessions().advance(clock(player));
+        if (state==null) return;
+        long now=clock(player);
+        ReworkProjectiles.step(player,now);
+        ReworkChannels.step(player,now);
+        state.reworkSessions().expireReleased(now);
+        if (state.reworkSessions().busy()) state.reworkSessions().advance(now);
     }
     public static void cancel(Player player,ReworkCastSessions.Stop reason){
         if (!(player instanceof ServerPlayer server) || server.getServer()==null || !server.getServer().isSameThread()) return;
         var state=MagicStates.state(server);
+        if (state!=null && (reason==ReworkCastSessions.Stop.BINDING_INVALID || reason==ReworkCastSessions.Stop.ERROR))
+        { state.reworkSessions().clearReleased(clock(server)); ReworkProjectiles.forget(server); ReworkChannels.forget(server); }
         if (state!=null && state.reworkSessions().busy()) state.reworkSessions().cancel(state.reworkSessions().current(),reason,clock(server));
     }
     public static long clock(Player player){

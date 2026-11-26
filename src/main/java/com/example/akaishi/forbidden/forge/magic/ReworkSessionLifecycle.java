@@ -36,6 +36,12 @@ public final class ReworkSessionLifecycle {
             }
         }
     }
+    /** 稳: effective damage taken while a 流 cast is live deflects its next pulse (ReworkChannels). */
+    @SubscribeEvent(priority=net.minecraftforge.eventbus.api.EventPriority.LOWEST)
+    public static void damaged(net.minecraftforge.event.entity.living.LivingDamageEvent event){
+        if (event.getEntity() instanceof ServerPlayer player && event.getAmount()>0)
+            com.example.akaishi.forbidden.magic.rework.ReworkChannels.hurt(player,event.getAmount());
+    }
     @SubscribeEvent public static void logout(PlayerEvent.PlayerLoggedOutEvent event){invalidate(event.getEntity());}
     @SubscribeEvent public static void dimension(PlayerEvent.PlayerChangedDimensionEvent event){invalidate(event.getEntity());}
     @SubscribeEvent public static void death(LivingDeathEvent event){
