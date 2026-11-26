@@ -42,7 +42,9 @@ public final class ReworkDirectCasts {
     }
     private static final Set<String> WORDS=Set.of(WordKey.STRIKE.label(),WordKey.HEAL.label(),WordKey.WARD.label(),WordKey.SUSTAIN.label(),WordKey.ATTACH.label(),WordKey.QUICK.label(),WordKey.REACH.label(),
             WordKey.BIND.label(),WordKey.PRESS.label(),WordKey.PULL.label(),WordKey.PUSH.label(),WordKey.WEAKEN.label(),
-            WordKey.ERODE.label());
+            WordKey.ERODE.label(),WordKey.EMPOWER.label(),WordKey.RECOIL.label(),WordKey.CLEANSE.label(),WordKey.SHIFT.label());
+    /** 自身四词 (2026-11-26): 强/反 self states, 净 vanilla negatives, 折 horizontal safe move. Self delivery only. */
+    private static final Set<String> SELF_WORDS=Set.of(WordKey.EMPOWER.label(),WordKey.RECOIL.label(),WordKey.CLEANSE.label(),WordKey.SHIFT.label());
     private ReworkDirectCasts() {}
 
     public static Cast begin(ServerPlayer caster,InteractionHand hand,long intent,ReworkPlanCompiler.Request input,
@@ -92,6 +94,22 @@ public final class ReworkDirectCasts {
             if (nativeAmount<=0) {
                 return result(Status.RESISTED);
             }
+            String label=effect.word().label();
+            boolean empower=label.equals(WordKey.EMPOWER.label()),recoil=label.equals(WordKey.RECOIL.label()),
+                    cleanse=label.equals(WordKey.CLEANSE.label()),shift=label.equals(WordKey.SHIFT.label());
+            boolean selfWord=empower||recoil||cleanse||shift;
+            var buffs=cast.state.reworkSelfBuffs();
+            ReworkCleanse.Plan cleansePlan=cleanse?ReworkCleanse.plan(cast.target,amount):null;
+            ReworkShift.Destination shiftTo=shift?ReworkShift.plan(cast.caster,amount):null;
+            // Nothing removable / no legal 1-block move / equal-or-weaker live state: resisted before reservation, nothing spent.
+            if (cleanse&&cleansePlan==null || shift&&shiftTo==null || empower&&!buffs.canInstallEmpower(amount,now)
+                    || recoil&&!buffs.canInstallRecoil(amount,now)) {
+                var stream=ReworkServerSessions.visuals(cast.session);
+                if (stream!=null) stream.emit(ReworkCastFx.Phase.RESISTED,cast.target.getBoundingBox().getCenter(),cast.target.getId(),0,(short)0);
+                return result(Status.RESISTED);
+            }
+            // 净/折 reserve only the points/distance actually used; the remainder returns with the ledger.
+            ExactValue reserved=cleanse?cleansePlan.cost():shift?shiftTo.blocks():amount;
             ReworkErode.Origin origin=erode?new ReworkErode.Origin(cast.session.intent(),cast.session.readyTick()):null;
             if (erode && ReworkErode.preview(cast.caster.getUUID(),origin,cast.target,nativeAmount,now)!=ReworkErode.Outcome.APPLIED) {
                 // Instance limit / weaker same-caster state: resisted before the node is reserved, so B is never committed.
@@ -99,7 +117,7 @@ public final class ReworkDirectCasts {
                 if (stream!=null) stream.emit(ReworkCastFx.Phase.RESISTED,cast.target.getBoundingBox().getCenter(),cast.target.getId(),0,(short)0);
                 return result(Status.RESISTED);
             }
-            var ticket=engine.reserve(cast.grant,effect.word().id(),payload.pulse().index(),0,cast.target.getUUID(),amount,now);
+            var ticket=engine.reserve(cast.grant,effect.word().id(),payload.pulse().index(),0,cast.target.getUUID(),reserved,now);
             if (ticket==null) return unpublished(cast);
             boolean[] applied={false};float[] observed={0};
             boolean control=ReworkControl.supported(effect.word().label());
@@ -114,6 +132,16 @@ public final class ReworkDirectCasts {
                     // 附: no carrier flight, so 斥 pushes away from the caster. A fresh permit set per cast.
                     applied[0]=ReworkControl.apply(cast.caster,effect,cast.target,amount,null,new ReworkControl.Permits(),now)
                             ==ReworkControl.Outcome.APPLIED;
+                } else if (empower) {
+                    applied[0]=buffs.installEmpower(cast.session.intent(),amount,effect.output().finalDurationTicks(),now);
+                } else if (recoil) {
+                    applied[0]=buffs.installRecoil(cast.session.intent(),amount,effect.output().components().get(1).usable(),
+                            effect.output().finalDurationTicks(),now);
+                } else if (cleanse) {
+                    applied[0]=ReworkCleanse.apply(cast.target,cleansePlan)>0;
+                } else if (shift) {
+                    cast.caster.teleportTo(shiftTo.to().x,shiftTo.to().y,shiftTo.to().z);
+                    applied[0]=cast.caster.position().distanceToSqr(shiftTo.to())<1e-6;
                 } else if (effect.word().label().equals(WordKey.STRIKE.label())) {
                     applied[0]=cast.target.hurt(ReworkDamageTypes.source(cast.caster.serverLevel(),cast.caster,effect.context().wordInk().id()),nativeAmount);
                     observed[0]=Math.max(0,before-cast.target.getHealth());
@@ -130,11 +158,11 @@ public final class ReworkDirectCasts {
                     if (observed[0]<=0 && (effect.word().label().equals(WordKey.HEAL.label()) || applied[0] && effect.word().label().equals(WordKey.STRIKE.label()))) return;
                     var phase=!applied[0]?ReworkCastFx.Phase.RESISTED:effect.word().label().equals(WordKey.STRIKE.label())
                             ?ReworkCastFx.Phase.HIT:ReworkCastFx.Phase.APPLIED;
-                    stream.emit(phase,contact,cast.target.getId(),control||erode?(applied[0]?1:0):Math.min(1,observed[0]/nativeAmount),(short)0);
+                    stream.emit(phase,contact,cast.target.getId(),control||erode||selfWord?(applied[0]?1:0):Math.min(1,observed[0]/nativeAmount),(short)0);
                 }
             });
             if (!committed) return unpublished(cast);
-            return new Result(applied[0]?Status.APPLIED:Status.RESISTED,amount,observed[0]);
+            return new Result(applied[0]?Status.APPLIED:Status.RESISTED,reserved,observed[0]);
         } catch (RuntimeException error) {
             engine.cancel(cast.session,ReworkCastSessions.Stop.ERROR,now);
             throw error; // A spent native event is never retried/refunded or silently labelled success.
@@ -153,6 +181,17 @@ public final class ReworkDirectCasts {
                     && effect.schedule().pulses().size()==ReworkErode.PULSES
                     && effect.schedule().anchor()==ReworkSchedule.Anchor.CAST_COMMIT && effect.schedule().startOffsetTicks()==0
                     && effect.impactBudgetShare().equals(ExactValue.ZERO) && effect.output().components().size()==1;
+        if (SELF_WORDS.contains(effect.word().label())) {
+            boolean state=effect.word().label().equals(WordKey.EMPOWER.label()) || effect.word().label().equals(WordKey.RECOIL.label());
+            return delivery == MainDelivery.SELF && effect.stage()==0
+                    && effect.spatial().footprint()==ReworkSpatialPlan.Footprint.POINT
+                    && effect.spatial().branches()==1 && effect.spatial().targetCapacity()==1
+                    && effect.schedule().topology()==(state?ReworkSchedule.Topology.STATE_ONCE:ReworkSchedule.Topology.ONCE)
+                    && effect.schedule().pulses().size()==1
+                    && effect.schedule().anchor()==ReworkSchedule.Anchor.CAST_COMMIT && effect.schedule().startOffsetTicks()==0
+                    && effect.impactBudgetShare().equals(ExactValue.ZERO)
+                    && effect.output().components().size()==(effect.word().label().equals(WordKey.RECOIL.label())?2:1);
+        }
         if (ReworkControl.supported(effect.word().label()))
             // Control batch: 附 single target only; 置/流/旋 control and 断/封 stay refused before payment.
             return delivery == MainDelivery.ATTACH && effect.stage()==0
@@ -176,7 +215,8 @@ public final class ReworkDirectCasts {
     private static boolean legalTarget(ServerPlayer caster,ReworkCompiledPlan plan,LivingEntity target) {
         if (!caster.isAlive() || caster.isSpectator() || target.isRemoved() || !target.isAlive() || target.isSpectator()
                 || target.level()!=caster.level() || target!=caster && caster.serverLevel().getEntity(target.getUUID())!=target) return false;
-        var effect=plan.effects().get(0);boolean heal=effect.word().label().equals(WordKey.HEAL.label()) || effect.word().label().equals(WordKey.WARD.label());
+        var effect=plan.effects().get(0);boolean heal=effect.word().label().equals(WordKey.HEAL.label()) || effect.word().label().equals(WordKey.WARD.label())
+                || SELF_WORDS.contains(effect.word().label());
         if (plan.syntax().mainDelivery() == MainDelivery.SELF && target!=caster) return false;
         boolean allied=allied(caster,target);
         if (heal?!allied:allied || MagicResolvers.hidden(target)) return false;

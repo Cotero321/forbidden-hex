@@ -48,7 +48,7 @@ public final class ReworkProjectiles {
             WordKey.PIERCE.label(), WordKey.BOUNCE.label(), WordKey.RETURN.label(), WordKey.REACH.label(), WordKey.HASTE.label(),
             WordKey.LINGER.label(), WordKey.WEIGHT.label(), WordKey.VOLUME.label(),
             WordKey.BIND.label(), WordKey.PRESS.label(), WordKey.PULL.label(), WordKey.PUSH.label(), WordKey.WEAKEN.label(),
-            WordKey.ERODE.label());
+            WordKey.ERODE.label(), WordKey.SEAL.label());
     private static final Map<UUID, List<Cast>> ACTIVE = new HashMap<>();
 
     public static final class Cast {
@@ -131,9 +131,12 @@ public final class ReworkProjectiles {
     static boolean supported(ReworkCompiledPlan plan) {
         if (plan.syntax().mainDelivery() != MainDelivery.PROJECT || plan.effects().size() != 1
                 || !ReworkCastSessions.detached(plan)) return false;
-        for (var word : plan.syntax().normalizedWords()) if (!SUPPORTED.contains(word.label())) return false;
         var effect = plan.effects().get(0);
         String label = effect.word().label();
+        // 封首批 (2026-11-26, Q1=A): 续 is admitted only for 封; its declared 40 ticks double once to 80.
+        boolean seal = label.equals(WordKey.SEAL.label());
+        for (var word : plan.syntax().normalizedWords())
+            if (!SUPPORTED.contains(word.label()) && !(seal && word.label().equals(WordKey.SUSTAIN.label()))) return false;
         if (label.equals(WordKey.ERODE.label()))
             // 蚀补全 (2026-11-26, Q1=A): 叉/散/贯/弹/返 allowed; one state per caster per target, a later share of the same
             // cast merges into it. 重 gives erode no impact share (compiler: 击/爆 only), so it stays refused (Q2=A).
@@ -141,7 +144,8 @@ public final class ReworkProjectiles {
                     && effect.impactBudgetShare().signum() == 0
                     && effect.schedule().topology() == ReworkSchedule.Topology.ERODE
                     && plan.syntax().normalizedWords().stream().noneMatch(w -> w.label().equals(WordKey.WEIGHT.label()));
-        if (ReworkControl.supported(label))
+        if (ReworkControl.supported(label) || seal)
+            // 封首批: same single-target gate as control; Bosses and abilities outside the table resist at contact.
             // Control batch: single target only; 叉/散/贯 widen the target set and 重 adds impact, both refused here.
             // 重 gives control no impact share (compiler: 击/爆 only) but would still add gravity and a paid word.
             return effect.spatial().footprint() == ReworkSpatialPlan.Footprint.POINT && effect.spatial().targetCapacity() == 1
@@ -350,13 +354,26 @@ public final class ReworkProjectiles {
             if (cast.fx != null) cast.fx.emit(ReworkCastFx.Phase.RESISTED, target.getBoundingBox().getCenter(), target.getId(), 0f, (short) 0);
             return;
         }
-        var ticket = engine.reserveContact(cast.carrier, id, f.branch, target.getUUID(), amount, now);
+        boolean seal = f.effect.word().label().equals(WordKey.SEAL.label());
+        int sealTicks = f.effect.output().finalDurationTicks();
+        // 封 (Q1=A): only the ability threshold is reserved; surplus points stay unreserved and return with the ledger.
+        // Outside the table, Boss, too few points or a no-later re-seal: resisted before reservation, nothing spent.
+        ExactValue sealCost = seal ? ReworkSeal.preview(cast.caster, target, amount, sealTicks, now) : null;
+        if (seal && sealCost == null) {
+            if (cast.fx != null) cast.fx.emit(ReworkCastFx.Phase.RESISTED, target.getBoundingBox().getCenter(), target.getId(), 0f, (short) 0);
+            return;
+        }
+        var ticket = engine.reserveContact(cast.carrier, id, f.branch, target.getUUID(), seal ? sealCost : amount, now);
         if (ticket == null) return;
         boolean heal = f.effect.word().label().equals(WordKey.HEAL.label());
         boolean control = ReworkControl.supported(f.effect.word().label());
         boolean[] landed = {false};
-        ExactValue impact = heal || control || erode ? ExactValue.ZERO : f.effect.impactBudgetShare();
+        ExactValue impact = heal || control || erode || seal ? ExactValue.ZERO : f.effect.impactBudgetShare();
         engine.deliverContact(ticket, now, () -> {
+            if (seal) {
+                landed[0] = ReworkSeal.apply(cast.caster, target, amount, sealTicks, now) == ReworkSeal.Outcome.APPLIED;
+                return;
+            }
             if (erode) {
                 landed[0] = ReworkErode.apply(cast.caster, origin, target, amount, f.effect.context().wordInk().id(),
                         f.effect.schedule().windowTicks(), now) == ReworkErode.Outcome.APPLIED;
@@ -381,7 +398,7 @@ public final class ReworkProjectiles {
         });
         if (cast.fx != null) {
             // Same convention as the direct executor: strike/blast HIT, heal APPLIED, a refused native hurt RESISTED.
-            var phase = control || erode ? (landed[0] ? ReworkCastFx.Phase.APPLIED : ReworkCastFx.Phase.RESISTED)
+            var phase = control || erode || seal ? (landed[0] ? ReworkCastFx.Phase.APPLIED : ReworkCastFx.Phase.RESISTED)
                     : heal ? ReworkCastFx.Phase.APPLIED : landed[0] ? ReworkCastFx.Phase.HIT : ReworkCastFx.Phase.RESISTED;
             cast.fx.emit(phase, target.getBoundingBox().getCenter(), target.getId(), landed[0] ? 1f : 0f, (short) 0);
         }

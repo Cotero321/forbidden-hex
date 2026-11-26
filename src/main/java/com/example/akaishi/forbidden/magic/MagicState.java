@@ -173,6 +173,10 @@ public final class MagicState implements ForbiddenSubState {
     private final transient com.example.akaishi.forbidden.magic.rework.ReworkPersonalWard reworkWard =
             new com.example.akaishi.forbidden.magic.rework.ReworkPersonalWard();
     public com.example.akaishi.forbidden.magic.rework.ReworkPersonalWard reworkWard() { return reworkWard; }
+    /** 强/反 self states: transient like the ward, cleared on death/logout/dimension change. */
+    private final transient com.example.akaishi.forbidden.magic.rework.ReworkSelfBuffs reworkSelfBuffs =
+            new com.example.akaishi.forbidden.magic.rework.ReworkSelfBuffs();
+    public com.example.akaishi.forbidden.magic.rework.ReworkSelfBuffs reworkSelfBuffs() { return reworkSelfBuffs; }
     public com.example.akaishi.forbidden.magic.rework.ReworkCastSessions reworkSessions() { return reworkSessions; }
     /** Only cancelled settlement follows a clone; no execution permission is inherited. */
     public void transferCancelledReworkSessionsTo(MagicState target) {

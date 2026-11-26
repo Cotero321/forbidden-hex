@@ -491,8 +491,10 @@ public final class ReworkCastSessions {
             boolean control=ReworkControl.supported(effect.word().label());
             // 蚀 (2026-11-26): the contact commits B once; the attached state owns its four intrinsic pulses.
             boolean erode=effect.word().label().equals(WordKey.ERODE.label());
+            // 封首批 (2026-11-26): one first-contact seal state, single component.
+            boolean seal=effect.word().label().equals(WordKey.SEAL.label());
             var topology=schedule.topology();
-            if (effect.stage()!=0 || !(topology==ReworkSchedule.Topology.ONCE || control && topology==ReworkSchedule.Topology.STATE_ONCE
+            if (effect.stage()!=0 || !(topology==ReworkSchedule.Topology.ONCE || (control || seal) && topology==ReworkSchedule.Topology.STATE_ONCE
                     || erode && topology==ReworkSchedule.Topology.ERODE)
                     || schedule.anchor()!=ReworkSchedule.Anchor.FIRST_CONTACT || schedule.startOffsetTicks()!=0
                     || schedule.pulses().size()!=(erode?ReworkErode.PULSES:1)
@@ -539,16 +541,21 @@ public final class ReworkCastSessions {
                 && plan.effects().get(0).spatial().targetCapacity()==1 && plan.effects().get(0).spatial().branches()==1;
         boolean attachedControl=plan.effects().size()==1 && plan.syntax().mainDelivery() == MainDelivery.ATTACH
                 && ReworkControl.supported(plan.effects().get(0).word().label());
+        // 自身四词 (2026-11-26): 强/反 are finite self states; 反 carries the mitigation + counter components.
+        String selfLabel=plan.effects().get(0).word().label();
+        boolean selfState=plan.effects().size()==1 && plan.syntax().mainDelivery() == MainDelivery.SELF
+                && (selfLabel.equals(WordKey.EMPOWER.label()) || selfLabel.equals(WordKey.RECOIL.label()));
+        boolean selfRecoil=selfState && selfLabel.equals(WordKey.RECOIL.label());
         // 附蚀 (2026-11-26): one attached target; pulse 0 commits B, the erode state owns the four intrinsic pulses.
         boolean attachedErode=plan.effects().size()==1 && plan.syntax().mainDelivery() == MainDelivery.ATTACH
                 && plan.effects().get(0).word().label().equals(WordKey.ERODE.label());
         if (topology!=ReworkSchedule.Topology.ONCE && topology!=ReworkSchedule.Topology.CHANNEL
-                && !(topology==ReworkSchedule.Topology.STATE_ONCE && (personalWard || attachedControl))
+                && !(topology==ReworkSchedule.Topology.STATE_ONCE && (personalWard || attachedControl || selfState))
                 && !(topology==ReworkSchedule.Topology.ERODE && attachedErode))
             throw bad("Detached/state/contact consumers are not connected yet");
         for (var effect:plan.effects()) if (effect.stage()!=0 || effect.schedule().topology()!=topology
                 || effect.schedule().anchor()!=ReworkSchedule.Anchor.CAST_COMMIT || effect.schedule().startOffsetTicks()!=0
-                || !(attachedControl?ReworkControl.components(effect):effect.output().components().size()==1))
+                || !(attachedControl?ReworkControl.components(effect):effect.output().components().size()==(selfRecoil?2:1)))
             throw bad("Plan needs a dedicated stage/anchor/component consumer");
     }
     private static long add(long tick,long delta) { if (delta<0 || tick>Long.MAX_VALUE-delta) throw bad("Session deadline overflow"); return tick+delta; }

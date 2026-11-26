@@ -48,6 +48,7 @@ public final class ReworkSessionLifecycle {
         if (!event.getEntity().level().isClientSide()) {
             com.example.akaishi.forbidden.magic.rework.ReworkControl.tick(event.getEntity());
             com.example.akaishi.forbidden.magic.rework.ReworkErode.tick(event.getEntity());
+            com.example.akaishi.forbidden.magic.rework.ReworkSeal.tick(event.getEntity());
         }
     }
     /** 蚀: 20% healing suppression while any erode state is live on the target; never multiplied by layers. */
@@ -56,6 +57,23 @@ public final class ReworkSessionLifecycle {
         if (event.getEntity().level().isClientSide()) return;
         float factor=com.example.akaishi.forbidden.magic.rework.ReworkErode.healFactor(event.getEntity());
         if (factor<1f) event.setAmount(event.getAmount()*factor);
+    }
+    /** 强 (2026-11-26, Q2=A): the caster's own later rework spell damage on another target, from the finite pool. */
+    @SubscribeEvent public static void empowerHurt(net.minecraftforge.event.entity.living.LivingHurtEvent event){
+        if (!event.getEntity().level().isClientSide() && event.getAmount()>0)
+            event.setAmount(com.example.akaishi.forbidden.magic.rework.ReworkSelfBuffs.empowered(event.getEntity(),event.getSource(),event.getAmount()));
+    }
+    /** 反: 25% stance mitigation before the 流 deflection reader (LOWEST) and the personal ward; one melee counter. */
+    @SubscribeEvent(priority=net.minecraftforge.eventbus.api.EventPriority.LOW)
+    public static void recoilDamage(net.minecraftforge.event.entity.living.LivingDamageEvent event){
+        if (event.getEntity() instanceof ServerPlayer player && event.getAmount()>0)
+            event.setAmount(com.example.akaishi.forbidden.magic.rework.ReworkSelfBuffs.recoiled(player,event.getSource(),event.getAmount()));
+    }
+    /** 封: a sealed Enderman cannot teleport (Forge ender-teleport hook: random, water/daylight and hurt escapes). */
+    @SubscribeEvent public static void sealTeleport(net.minecraftforge.event.entity.EntityTeleportEvent.EnderEntity event){
+        if (event.getEntity() instanceof net.minecraft.world.entity.LivingEntity living && !living.level().isClientSide()
+                && com.example.akaishi.forbidden.magic.rework.ReworkSeal.sealed(living,com.example.akaishi.forbidden.magic.rework.ReworkSeal.Ability.ENDER_TELEPORT))
+            event.setCanceled(true);
     }
     /** A target leaving its level ends in-flight displacement; persisted DR/slot state stays with the entity. */
     @SubscribeEvent public static void controlLeave(net.minecraftforge.event.entity.EntityLeaveLevelEvent event){
@@ -74,6 +92,7 @@ public final class ReworkSessionLifecycle {
         if (!(player instanceof ServerPlayer)) return;
         var state=MagicStates.state(player);
         if (state!=null) {
+            state.reworkSelfBuffs().clear();
             state.reworkWard().clear();
             com.example.akaishi.forbidden.magic.visual.WardVisualEvents.flush((ServerPlayer)player,state.reworkWard(),net.minecraft.world.phys.Vec3.ZERO);
         }

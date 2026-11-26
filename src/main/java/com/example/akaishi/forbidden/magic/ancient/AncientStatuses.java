@@ -190,6 +190,8 @@ public final class AncientStatuses {
     }
 
     public static boolean castBlocked(LivingEntity entity) {
+        // 封 (rework, 2026-11-26): a sealed player cannot start ancient, legacy or rework casts until expiry.
+        if (com.example.akaishi.forbidden.magic.rework.ReworkSeal.castSealed(entity)) return true;
         var status = STATES.get(entity);
         if (status == null) return false;
         long now = time(entity);
