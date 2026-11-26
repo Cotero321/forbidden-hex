@@ -81,7 +81,7 @@ public final class NetherPatchServerProbe {
         Set<Block> conversionHerbs=new HashSet<>();
         for(String herb:BrewingPlants.HERBS){var crop=BrewingPlants.crop(herb);conversionHerbs.add(crop);tracked.put(crop,herb);}
         tracked.put(Blocks.HANGING_ROOTS,"hanging_roots");tracked.put(Blocks.BROWN_MUSHROOM,"brown_mushroom");tracked.put(Blocks.RED_MUSHROOM,"red_mushroom");
-        tracked.put(ForbiddenOres.SULFUR_ORE.get(),"sulfur_ore");tracked.put(Blocks.NETHER_QUARTZ_ORE,"quartz_ore");tracked.put(Blocks.NETHER_GOLD_ORE,"nether_gold_ore");tracked.put(com.example.akaishi.forbidden.nether.NetherTerrainBlocks.NETHER_SULFUR_ORE.get(),"sulfur_ore");tracked.put(com.example.akaishi.forbidden.nether.NetherTerrainBlocks.QUARTZ_CINDERSTONE.get(),"quartz_ore");
+        tracked.put(ForbiddenOres.SULFUR_ORE.get(),"sulfur_ore");tracked.put(Blocks.NETHER_QUARTZ_ORE,"quartz_ore");tracked.put(Blocks.NETHER_GOLD_ORE,"nether_gold_ore");tracked.put(com.example.akaishi.forbidden.nether.NetherTerrainBlocks.NETHER_SULFUR_ORE.get(),"sulfur_ore");tracked.put(com.example.akaishi.forbidden.nether.NetherTerrainBlocks.QUARTZ_CINDERSTONE.get(),"quartz_ore");tracked.put(com.example.akaishi.forbidden.nether.NetherTerrainBlocks.FOSSIL_CINDERSTONE.get(),"fossil_cinderstone");
         Set<String> newVegetation=Set.of("duskroot_log","duskroot_foliage","ash_grass","soul_bell","sulfur_bloom");
         if(vegetation)for(var supplier:NetherVegetation.all()){
             var block=supplier.get();String name=BuiltInRegistries.BLOCK.getKey(block).getPath().substring("forbidden_hex_".length());
@@ -92,6 +92,7 @@ public final class NetherPatchServerProbe {
         }
         if(scrub)for(var supplier:com.example.akaishi.forbidden.nether.scrub.NetherScrub.all()){var block=supplier.get();tracked.put(block,BuiltInRegistries.BLOCK.getKey(block).getPath().substring("forbidden_hex_".length()));}
         Map<String,Integer> counts=new TreeMap<>(),vanillaLowerCounts=new TreeMap<>();Map<String,Map<String,Integer>> biomeCounts=new TreeMap<>();Map<String,JsonObject> samples=new TreeMap<>();
+        Map<String,Integer> fossilLower=new TreeMap<>(),fossilOtherBiomes=new TreeMap<>(); // batch2b: lower fossil_cinderstone by biome / in-chunk bone adjacency
         var digest=MessageDigest.getInstance("SHA-256");int divider=0,plants=0,reservations=0,legacyEnvelopeOnly=0;long states=0;
         for(var cp:selected){var chunk=level.getChunk(cp.x,cp.z);
             // Same masks the production features write against (G11f with per-chunk passages / G14: real structure pieces).
@@ -103,8 +104,9 @@ public final class NetherPatchServerProbe {
                 digest.update((byte)(id>>>24));digest.update((byte)(id>>>16));digest.update((byte)(id>>>8));digest.update((byte)id);states++;
                 if(y==127&&masks.stream().noneMatch(m->m.contains(pos))){check(state.is(Blocks.BEDROCK),"Natural divider changed "+pos);divider++;}
                 if(lowerHeight&&y<128&&(state.is(Blocks.NETHER_QUARTZ_ORE)||state.is(Blocks.NETHER_GOLD_ORE)
-                        ||state.is(Blocks.GLOWSTONE)||state.is(Blocks.CRIMSON_STEM)||state.is(Blocks.WARPED_STEM)||state.is(Blocks.ANCIENT_DEBRIS)))
+                        ||state.is(Blocks.GLOWSTONE)||state.is(Blocks.CRIMSON_STEM)||state.is(Blocks.WARPED_STEM)||state.is(Blocks.ANCIENT_DEBRIS)||state.is(Blocks.BONE_BLOCK)||state.is(com.example.akaishi.forbidden.nether.NetherTerrainBlocks.FOSSIL_CINDERSTONE.get())))
                     vanillaLowerCounts.merge(net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(state.getBlock()).toString(),1,Integer::sum);
+                if(lowerHeight&&y<128&&state.is(com.example.akaishi.forbidden.nether.NetherTerrainBlocks.FOSSIL_CINDERSTONE.get())){String fb=level.getBiome(pos).unwrapKey().orElseThrow().location().toString();boolean bone=false;for(var d:net.minecraft.core.Direction.values()){var n=pos.relative(d);if((n.getX()>>4)==cp.x&&(n.getZ()>>4)==cp.z&&chunk.getBlockState(n).is(Blocks.BONE_BLOCK))bone=true;}String kind=fb.startsWith("forbidden_hex:nether/")&&fb.endsWith("/ash_caverns")?(y>=35&&y<=95?"l1_ash_caverns":"l1_ash_caverns_out_of_y"):fb.equals("minecraft:soul_sand_valley")?(bone?"soul_sand_valley_bone_adjacent":"soul_sand_valley_no_bone"):"other";fossilLower.merge(kind,1,Integer::sum);if(kind.equals("other"))fossilOtherBiomes.merge(fb,1,Integer::sum);}
                 String name=tracked.get(state.getBlock());if(name==null)continue;
                 String biome=level.getBiome(pos).unwrapKey().orElseThrow().location().toString();
                 if(groundcover&&com.example.akaishi.forbidden.nether.worldgen.NetherGroundcoverFeature.isGroundcover(state)){check(LayeredNetherPatchFeature.writable(pos,masks)&&state.canSurvive(level,pos)&&state.getFluidState().isEmpty(),"Groundcover reservation/support/fluid violation "+pos);check(biome.startsWith("forbidden_hex:"+biomePrefix),"Groundcover biome family violation "+pos);} if(scrub&&state.getBlock() instanceof com.example.akaishi.forbidden.nether.scrub.DecorativeScrubBlock){check(LayeredNetherPatchFeature.writable(pos,masks)&&state.canSurvive(level,pos)&&state.getFluidState().isEmpty(),"Scrub reservation/support/fluid violation "+pos);check(biome.startsWith("forbidden_hex:"+biomePrefix),"Scrub biome family violation "+pos);} if(newVegetation.contains(name))check(biome.startsWith("forbidden_hex:"+biomePrefix),"Vegetation escaped allowed biome family "+pos);
@@ -112,10 +114,10 @@ public final class NetherPatchServerProbe {
                 counts.merge(name,1,Integer::sum);
                 biomeCounts.computeIfAbsent(biome,k->new TreeMap<>()).merge(name,1,Integer::sum);
                 // Herbs and hanging roots are new to this Nether; quartz/mushrooms can also cross from vanilla neighbors.
-                if(state.getBlock() instanceof CropBlock||state.is(Blocks.HANGING_ROOTS)||name.equals("sulfur_ore")||newVegetation.contains(name)){
+                if(state.getBlock() instanceof CropBlock||state.is(Blocks.HANGING_ROOTS)||name.equals("sulfur_ore")||name.equals("fossil_cinderstone")||newVegetation.contains(name)){
                     check(LayeredNetherPatchFeature.writable(pos,masks),"G11 patch in protected height/reservation "+pos);reservations++;
                     if(!LayeredNetherPatchFeature.writable(pos,legacyMasks))legacyEnvelopeOnly++;
-                    if(!name.equals("sulfur_ore")){check(state.canSurvive(level,pos)&&state.getFluidState().isEmpty(),"Unsupported/fluid plant "+pos);plants++;}
+                    if(!name.equals("sulfur_ore")&&!name.equals("fossil_cinderstone")){check(state.canSurvive(level,pos)&&state.getFluidState().isEmpty(),"Unsupported/fluid plant "+pos);plants++;}
                     if(name.equals("duskroot_log")||name.equals("duskroot_foliage"))check(y>=128&&biome.equals("forbidden_hex:"+biomePrefix+"duskroot_woodland"),"Tree wrong layer/biome "+pos);
                 }
                 if(!samples.containsKey(name)){
@@ -135,6 +137,7 @@ public final class NetherPatchServerProbe {
         report.add("sites",sites);report.add("counts",new Gson().toJsonTree(counts));report.add("counts_by_biome",new Gson().toJsonTree(biomeCounts));var sampleList=new JsonArray();samples.values().forEach(sampleList::add);report.add("samples",sampleList);
         report.addProperty("ordinary_vanilla_biome_feature_anchors_corrected",lowerHeight);
         report.add("lower_vanilla_resource_counts",new Gson().toJsonTree(vanillaLowerCounts));
+        report.add("fossil_cinderstone_lower",new Gson().toJsonTree(fossilLower));report.add("fossil_cinderstone_other_biomes",new Gson().toJsonTree(fossilOtherBiomes));check(fossilLower.getOrDefault("other",0)==0&&fossilLower.getOrDefault("l1_ash_caverns_out_of_y",0)==0,"Fossil cinderstone outside L1 ash_caverns Y35-95 / soul_sand_valley "+fossilLower+" "+fossilOtherBiomes);
         report.addProperty("new_species_or_currency",vegetation);
         report.addProperty("new_species",vegetation);report.addProperty("new_currency",false);
         report.addProperty("biome_prefix",biomePrefix);report.addProperty("g11f_transition",transition);

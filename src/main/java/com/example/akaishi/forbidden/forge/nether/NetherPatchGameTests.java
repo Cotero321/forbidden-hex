@@ -185,6 +185,95 @@ public final class NetherPatchGameTests {
         pass(h,"batch2a ores sulfur="+sulfur+" quartz_cinderstone="+rehosted+" vanilla_quartz="+vanillaQuartz+" other="+other);
     }
 
+    /** Batch 2b: fossil cinderstone needs a pickaxe, drops exactly one bone (no fortune), silk touch returns the block. */
+    @GameTest(template="brewing_empty",timeoutTicks=400)
+    public static void batch2bFossilCinderstoneDrops(GameTestHelper h) {
+        var fossil=NetherTerrainBlocks.FOSSIL_CINDERSTONE.get();var state=fossil.defaultBlockState();
+        var wood=new ItemStack(net.minecraft.world.item.Items.WOODEN_PICKAXE);
+        h.assertTrue(state.requiresCorrectToolForDrops()&&wood.isCorrectToolForDrops(state),"Fossil tool requirement / pickaxe tag");
+        h.assertTrue(!NetherTerrainBlocks.all().contains(NetherTerrainBlocks.FOSSIL_CINDERSTONE)&&NetherTerrainBlocks.ores().contains(NetherTerrainBlocks.FOSSIL_CINDERSTONE),"Fossil list membership");
+        var at=h.absolutePos(BlockPos.ZERO);
+        var iron=new ItemStack(net.minecraft.world.item.Items.IRON_PICKAXE);
+        var fortune=new ItemStack(net.minecraft.world.item.Items.IRON_PICKAXE);fortune.enchant(net.minecraft.world.item.enchantment.Enchantments.BLOCK_FORTUNE,3);
+        var silk=new ItemStack(net.minecraft.world.item.Items.IRON_PICKAXE);silk.enchant(net.minecraft.world.item.enchantment.Enchantments.SILK_TOUCH,1);
+        for(int i=0;i<32;i++){
+            var d=net.minecraft.world.level.block.Block.getDrops(state,h.getLevel(),at,null,null,i%2==0?iron:fortune);
+            h.assertTrue(d.size()==1&&d.get(0).is(net.minecraft.world.item.Items.BONE)&&d.get(0).getCount()==1,"Fossil loot "+d);
+        }
+        var sd=net.minecraft.world.level.block.Block.getDrops(state,h.getLevel(),at,null,null,silk);
+        h.assertTrue(sd.size()==1&&sd.get(0).is(fossil.asItem())&&sd.get(0).getCount()==1,"Fossil silk touch "+sd);
+        pass(h,"batch2b fossil bone=1 x32 (fortune ignored), silk=self");
+    }
+
+    /** Batch 2b worldgen: G11f/G14 only; soul-valley bone edges and sparse L1 wall landmarks; owner chunk, Y8-122, masks honoured. */
+    @GameTest(template="brewing_empty",timeoutTicks=1800)
+    public static void batch2bFossilWorldgenEdgesAndLandmarks(GameTestHelper h) throws Exception {
+        var normal=(NoiseBasedChunkGenerator)NetherPrototypeGameTests.preset(h,new ResourceLocation("minecraft","worldgen/world_preset/normal.json")).createWorldDimensions().get(LevelStem.NETHER).orElseThrow().generator();
+        var g14=(NoiseBasedChunkGenerator)NetherPrototypeGameTests.preset(h,new ResourceLocation("forbidden_hex","worldgen/world_preset/dual_layer_nether_g14_v1.json")).createWorldDimensions().get(LevelStem.NETHER).orElseThrow().generator();
+        h.assertTrue(FossilCinderstoneDecoration.supports(normal)&&FossilCinderstoneDecoration.supports(g14),"Fossil gate missing on G11f/G14");
+        h.assertTrue(!FossilCinderstoneDecoration.supports(generator(h))&&!FossilCinderstoneDecoration.supports(NetherPalaceGameTests.generator(h))
+                &&!FossilCinderstoneDecoration.supports(NetherPrototypeGameTests.vanilla(h)),"Fossil leaked into G11/G10/vanilla");
+        var fossil=NetherTerrainBlocks.FOSSIL_CINDERSTONE.get();
+        var reg=h.getLevel().registryAccess().registryOrThrow(Registries.BIOME);
+        var valley=reg.getHolderOrThrow(net.minecraft.world.level.biome.Biomes.SOUL_SAND_VALLEY);var wastes=reg.getHolderOrThrow(net.minecraft.world.level.biome.Biomes.NETHER_WASTES);
+        var cp=new ChunkPos(-3,-5);var bone=Blocks.BONE_BLOCK.defaultBlockState();var soil=Blocks.SOUL_SOIL.defaultBlockState();var air=Blocks.AIR.defaultBlockState();
+        java.util.function.Function<BlockPos,BlockState> base=p->{int y=p.getY(),lx=p.getX()-cp.getMinBlockX(),lz=p.getZ()-cp.getMinBlockZ();
+            if(y==50&&lx==8&&lz>=3&&lz<=10||y==51&&lx==8&&lz==6||y==60&&lx==15&&lz==7)return bone;return y>=40&&y<=70?soil:air;};
+        int edges=0;
+        for(long seed:new long[]{0,17,-19,20261112L}){
+            Map<BlockPos,BlockState> w=new HashMap<>();
+            int n=FossilCinderstoneDecoration.placeInChunk(fossilWorld(h,cp,valley,base,w),cp,RandomSource.create(seed),List.of());
+            h.assertTrue(n==w.size(),"Valley write count");
+            for(var e:w.entrySet()){var p=e.getKey();h.assertTrue(e.getValue().is(fossil)&&base.apply(p)==soil,"Valley wrote wrong block/host "+p);
+                boolean touches=false;for(var d:net.minecraft.core.Direction.values()){var q=p.relative(d);if((q.getX()>>4)==cp.x&&(q.getZ()>>4)==cp.z&&base.apply(q)==bone)touches=true;}
+                h.assertTrue(touches,"Fossil not on a bone edge "+p);}
+            edges+=n;
+            var full=List.of(new NetherEcologyReservations.Mask(new NetherLandmarkPlanner.Area(cp.getMinBlockX(),cp.getMinBlockZ(),cp.getMinBlockX()+16,cp.getMinBlockZ()+16),0,255));
+            Map<BlockPos,BlockState> m=new HashMap<>();
+            h.assertTrue(FossilCinderstoneDecoration.placeInChunk(fossilWorld(h,cp,valley,base,m),cp,RandomSource.create(seed),full)==0&&m.isEmpty(),"Reservation ignored");
+            Map<BlockPos,BlockState> o=new HashMap<>();
+            h.assertTrue(FossilCinderstoneDecoration.placeInChunk(fossilWorld(h,cp,wastes,base,o),cp,RandomSource.create(seed),List.of())==0&&o.isEmpty(),"Fossil edge outside soul sand valley");
+        }
+        h.assertTrue(edges>0,"No valley bone edges");
+        int walls=0,runs=0;
+        for(long seed=0;seed<64;seed++){
+            var f=new Fixture(h,"ash_caverns","ashen_meadow",false,false,false);
+            int n=FossilCinderstoneDecoration.placeInChunk(f.world,f.chunk,RandomSource.create(seed),List.of());
+            h.assertTrue(n==f.writes.size()&&n<=FossilCinderstoneDecoration.L1_MAX_BLOCKS,"Landmark size "+n);
+            for(var e:f.writes.entrySet()){int y=e.getKey().getY();h.assertTrue(e.getValue().is(fossil)&&y>=50&&y<=FossilCinderstoneDecoration.L1_MAX_Y,"Landmark wrong block/Y "+e.getKey());}
+            if(n>0)runs++;walls+=n;
+            var g=new Fixture(h,"sulfur_rifts","cinder_hills",false,false,false);
+            h.assertTrue(FossilCinderstoneDecoration.placeInChunk(g.world,g.chunk,RandomSource.create(seed),List.of())==0&&g.writes.isEmpty(),"Landmark outside L1");
+        }
+        h.assertTrue(runs>0&&runs<64,"L1 landmark not sparse/present runs="+runs);
+        pass(h,"batch2b fossil worldgen valley_edges="+edges+" l1_landmark_chunks="+runs+"/64 blocks="+walls);
+    }
+    /** Map-backed owner-chunk world with one biome; any neighbour read or out-of-lower write fails the test. */
+    static WorldGenLevel fossilWorld(GameTestHelper h,ChunkPos chunk,net.minecraft.core.Holder<net.minecraft.world.level.biome.Biome> biome,
+                                     java.util.function.Function<BlockPos,BlockState> base,Map<BlockPos,BlockState> writes){
+        var nether=h.getLevel().getServer().getLevel(Level.NETHER);
+        InvocationHandler handler=(proxy,method,args)->{
+            String name=method.getName();
+            if(name.equals("getBlockState")){var p=(BlockPos)args[0];
+                if((p.getX()>>4)!=chunk.x||(p.getZ()>>4)!=chunk.z)throw new AssertionError("Neighbor access "+p);
+                var w=writes.get(p);return w!=null?w:base.apply(p);}
+            if(name.equals("getFluidState"))return ((WorldGenLevel)proxy).getBlockState((BlockPos)args[0]).getFluidState();
+            if(name.equals("setBlock")){var p=((BlockPos)args[0]).immutable();
+                if((p.getX()>>4)!=chunk.x||(p.getZ()>>4)!=chunk.z||p.getY()<8||p.getY()>122)throw new AssertionError("Out of owner/lower "+p);
+                writes.put(p,(BlockState)args[1]);return true;}
+            if(name.equals("getBiome"))return biome;
+            if(name.equals("getMinBuildHeight"))return 0;
+            if(name.equals("getHeight")&&args==null)return 256;
+            if(name.equals("getMaxBuildHeight"))return 256;
+            if(name.equals("dimensionType"))return nether.dimensionType();
+            if(name.equals("getLevel"))return nether;
+            if(name.equals("hasChunk")||name.equals("hasChunkAt")||name.equals("hasChunksAt"))return true;
+            if(method.isDefault())return InvocationHandler.invokeDefault(proxy,method,args==null?new Object[0]:args);
+            throw new AssertionError("Unexpected world operation "+method);
+        };
+        return (WorldGenLevel)Proxy.newProxyInstance(WorldGenLevel.class.getClassLoader(),new Class<?>[]{WorldGenLevel.class},handler);
+    }
+
     @GameTest(template="brewing_empty",timeoutTicks=400)
     public static void g11ReservationsWrongHostFluidAndSurfaceStop(GameTestHelper h) {
         int rejected=0;

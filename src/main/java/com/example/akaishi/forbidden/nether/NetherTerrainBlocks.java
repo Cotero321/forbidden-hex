@@ -24,6 +24,8 @@ public final class NetherTerrainBlocks {
             BANDED_CINDERSTONE, POROUS_CINDERSTONE, SULFUR_CRUST, SOUL_SILT, PALE_SOULSTONE, OBSIDIAN_SCREE;
     /** Batch 2a nether-hosted ores. Kept out of ALL: the G06 surface test requires every ALL block to surface. */
     public static RegistrySupplier<Block> NETHER_SULFUR_ORE, QUARTZ_CINDERSTONE;
+    /** Batch 2b stone with bone inclusions; registered via ore() so it also stays out of ALL (not a surface block). */
+    public static RegistrySupplier<Block> FOSSIL_CINDERSTONE;
     private static final List<RegistrySupplier<Block>> ORES = new ArrayList<>();
     private static final List<RegistrySupplier<Block>> ALL = new ArrayList<>();
 
@@ -45,6 +47,8 @@ public final class NetherTerrainBlocks {
         OBSIDIAN_SCREE = stone(blocks, "obsidian_scree", 3F, MapColor.TERRACOTTA_PURPLE);
         NETHER_SULFUR_ORE = ore(blocks, "nether_sulfur_ore", () -> new Block(oreProperties()));
         QUARTZ_CINDERSTONE = ore(blocks, "quartz_cinderstone", () -> new DropExperienceBlock(oreProperties(), UniformInt.of(2, 5)));
+        FOSSIL_CINDERSTONE = ore(blocks, "fossil_cinderstone", () -> new Block(BlockBehaviour.Properties.of()
+                .mapColor(MapColor.STONE).strength(1.5F, 6F).sound(SoundType.STONE).requiresCorrectToolForDrops()));
     }
 
     private static RegistrySupplier<Block> earth(Registrar<Block> blocks, String name, MapColor color) {

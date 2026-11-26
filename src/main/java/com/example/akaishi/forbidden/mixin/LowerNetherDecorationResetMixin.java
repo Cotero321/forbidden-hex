@@ -1,5 +1,6 @@
 package com.example.akaishi.forbidden.mixin;
 
+import com.example.akaishi.forbidden.nether.worldgen.FossilCinderstoneDecoration;
 import com.example.akaishi.forbidden.nether.worldgen.LowerNetherWriteCeiling;
 import net.minecraft.world.level.StructureManager;
 import net.minecraft.world.level.WorldGenLevel;
@@ -17,5 +18,12 @@ public abstract class LowerNetherDecorationResetMixin {
     private void forbiddenHex$resetLowerScope(WorldGenLevel level, ChunkAccess chunk, StructureManager structures,
                                               CallbackInfo info) {
         LowerNetherWriteCeiling.reset();
+    }
+
+    /** Batch 2b: after every step (incl. vanilla nether_fossil) decorated this chunk; no biome/feature registry change. */
+    @Inject(method = "applyBiomeDecoration", at = @At("TAIL"), require = 1)
+    private void forbiddenHex$fossilCinderstone(WorldGenLevel level, ChunkAccess chunk, StructureManager structures,
+                                                CallbackInfo info) {
+        FossilCinderstoneDecoration.afterDecoration(level, chunk, (ChunkGenerator) (Object) this);
     }
 }
