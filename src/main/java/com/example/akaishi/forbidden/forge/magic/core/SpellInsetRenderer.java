@@ -1,6 +1,6 @@
 package com.example.akaishi.forbidden.forge.magic.core;
 
-import com.example.akaishi.forbidden.forge.magic.visual.SpellGeometry;
+import com.ssakuracotero.umbralib.api.client.geometry.EnergyGeometry;
 import com.example.akaishi.forbidden.item.MagicCoreItem;
 import com.example.akaishi.forbidden.magic.table.MagicInkDef;
 import com.example.akaishi.forbidden.magic.table.MagicInkTable;
@@ -73,7 +73,7 @@ final class SpellInsetRenderer {
         var sourceSlots = summary.result().operations().stream().flatMap(op -> op.slots().stream())
                 .distinct().sorted().toList();
         int auxTotal = sourceSlots.size();
-        var out = buffers.getBuffer(SpellGeometry.energyType());
+        var out = buffers.getBuffer(EnergyGeometry.energyType());
 
         // 前后面各画一遍：法杖在手里会转，只画一面会变成"半张脸"
         for (float planeZ : FACE_PLANES) {
@@ -93,7 +93,7 @@ final class SpellInsetRenderer {
                 float dy = (float) Math.sin(angle) * AUX_RING;
                 int ink = inkColor(spell, slot);
                 Matrix4f local = new Matrix4f(matrix).translate(dx, dy, 0f);
-                SpellGeometry.runeMark(out, local, glyphCode(word), AUX_SIZE, 0.72f,
+                EnergyGeometry.runeMark(out, local, glyphCode(word), AUX_SIZE, 0.72f,
                         red(ink), green(ink), blue(ink));
                 aux++;
             }

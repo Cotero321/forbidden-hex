@@ -1,8 +1,8 @@
 package com.example.akaishi.forbidden.forge.magic;
 
 import com.example.akaishi.AkaishiMod;
-import com.example.akaishi.forbidden.forge.client.visual.ClientVisualBudget;
-import com.example.akaishi.forbidden.forge.magic.visual.SpellGeometry;
+import com.ssakuracotero.umbralib.api.client.ClientVisualBudget;
+import com.ssakuracotero.umbralib.api.client.geometry.EnergyGeometry;
 import com.example.akaishi.forbidden.forge.magic.visual.SpellVfx;
 import com.example.akaishi.forbidden.forge.magic.visual.SpellVisualEventHandler;
 import com.example.akaishi.forbidden.forge.magic.visual.SpellVisualPainter;
@@ -177,6 +177,6 @@ public class SpellProjectileRenderer extends EntityRenderer<SpellProjectile> {
 
     @Override
     public ResourceLocation getTextureLocation(SpellProjectile entity) {
-        return SpellGeometry.WHITE;
+        return EnergyGeometry.WHITE;
     }
 }

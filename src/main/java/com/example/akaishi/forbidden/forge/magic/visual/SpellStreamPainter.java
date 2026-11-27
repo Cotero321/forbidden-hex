@@ -6,6 +6,8 @@ import com.example.akaishi.forbidden.magic.visual.SpellVisual;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.world.phys.Vec3;
+import com.ssakuracotero.umbralib.api.client.render.EnergyRenderTypes;
+import com.ssakuracotero.umbralib.api.client.geometry.VolumeGeometry;
 
 /** 束流和连接共享源结构，端点始终使用实际施法位置。 */
 public final class SpellStreamPainter {
@@ -28,7 +30,7 @@ public final class SpellStreamPainter {
         int rim = material.rimRgb(visual.inkRgb());
         for (int pass = 0; pass < 2; pass++) {
             boolean glow = pass == 1;
-            var consumer = buffers.getBuffer(SpellRenderTypes.volume(glow));
+            var consumer = buffers.getBuffer(EnergyRenderTypes.volume(glow));
             for (int strand = 0; strand < strands; strand++) {
                 Vec3[] centers = new Vec3[steps + 1];
                 Vec3[] sides = new Vec3[steps + 1];
@@ -58,7 +60,7 @@ public final class SpellStreamPainter {
                 }
                 for (int i = 1; i <= steps; i++) {
                     if (source == MagicSource.SAN && i % 4 == 0) continue;
-                    SpellVolumeGeometry.tube(consumer, pose, centers[i - 1], centers[i],
+                    VolumeGeometry.tube(consumer, pose, centers[i - 1], centers[i],
                             sides[i - 1], sides[i], ups[i - 1], ups[i], radii[i - 1], radii[i],
                             source == MagicSource.DARK ? 0.35f : 0.8f, opacities[i - 1], opacities[i],
                             visual.inkRgb(), rim, glow, i == 1 || source == MagicSource.SAN && (i - 1) % 4 == 0,

@@ -8,7 +8,7 @@ import com.example.akaishi.forbidden.forge.boss.agaitolos.AgaitolosRenderer;
 import com.example.akaishi.forbidden.forge.boss.chimera.ChimeraRenderer;
 import com.example.akaishi.forbidden.forge.boss.chimera.ChimeraHeadRenderer;
 import com.example.akaishi.forbidden.forge.client.AkaishiDeepSeaFogHandler;
-import com.example.akaishi.forbidden.forge.client.visual.ClientPostEffects;
+import com.ssakuracotero.umbralib.api.client.post.ClientPostEffects;
 import com.example.akaishi.forbidden.forge.client.AkaishiUnnameableHandler;
 import com.example.akaishi.forbidden.forge.client.AkaishiUnnameableOverlay;
 import com.example.akaishi.forbidden.forge.client.MotherAltarRenderer;
@@ -54,13 +54,20 @@ public final class AkaishiForbiddenClientSetup {
 
     /** 客户端注册（<b>运行期</b>部分）：渲染器 / HUD 元素 / 雾效 / 后处理 / 按键消费 */
     public static void register() {
+        // 远古剑的挥砍表现挂到 UmbralLib 的通用挥砍阶段；动作、拖尾、判定仍全部在本体。
+        com.ssakuracotero.umbralib.api.client.swing.WeaponSwingRenderer.register(
+                com.example.akaishi.forbidden.wand.AkaishiWandItems.ancientStanceBlade.get(),
+                new com.example.akaishi.forbidden.forge.magic.visual.ancient.AncientBladeSwingAnimation());
+        // 视觉库锚点的法杖出口采样由法杖内容提供（世界渲染前装入；未装入时走身体相对回退）。
+        com.ssakuracotero.umbralib.api.client.FxAnchor.setOutletSampler(
+                com.example.akaishi.forbidden.forge.magic.visual.WandTipEffects::worldTip);
         com.example.akaishi.forbidden.block.entity.AkaishiMotherAltarBlockEntity.installClientAmbience(
                 com.example.akaishi.forbidden.forge.sound.AltarAmbienceSounds.INSTANCE::refresh);
         MinecraftForge.EVENT_BUS.register(com.example.akaishi.forbidden.forge.sound.AltarAmbienceSounds.INSTANCE);
         com.example.akaishi.forbidden.forge.familiar.FamiliarMaterialItemProperties.register();
         com.example.akaishi.forbidden.forge.familiar.FamiliarContractItemProperties.register();
         com.example.akaishi.forbidden.magic.particle.AkaishiMagicParticles.setLocalParticleGate(
-                com.example.akaishi.forbidden.forge.client.visual.ClientVisualBudget::reserveLocalSpell);
+                com.example.akaishi.forbidden.forge.client.visual.ForbiddenVisualBudgets.SPELL::reserveLocal);
         MinecraftForge.EVENT_BUS.register(com.example.akaishi.forbidden.forge.magic.visual.ProjectileTrailEffects.INSTANCE);
         com.example.akaishi.forbidden.boss.agaitolos.entity.AgaitolosHexOrb.setClientImpactHandler(
                 com.example.akaishi.forbidden.forge.magic.visual.ProjectileTrailEffects.INSTANCE::hexOrbBurst);
@@ -124,8 +131,8 @@ public final class AkaishiForbiddenClientSetup {
                 com.example.akaishi.forbidden.forge.client.OfferingPedestalRenderer::new);
         // 深海视野锁定：主世界海洋群系 Y<0 时大幅收拢雾距并染深水色
         MinecraftForge.EVENT_BUS.register(AkaishiDeepSeaFogHandler.INSTANCE);
-        // 低理智和不可名状后处理由同一调度器管理所有权与优先级。
-        MinecraftForge.EVENT_BUS.register(ClientPostEffects.INSTANCE);
+        // 低理智和不可名状后处理由同一调度器管理所有权与优先级；内容定义注册到 UmbralLib 调度器（事件由库自行挂接）。
+        com.example.akaishi.forbidden.forge.client.ForbiddenPostEffects.register();
         // 相机滚转/抖动与 FOV 脉动继续复用同一个只读强度源。
         MinecraftForge.EVENT_BUS.register(AkaishiUnnameableHandler.INSTANCE);
         // 阿盖托洛丝战斗音乐：附近有存活 BOSS 时挂一条跟随它的循环位置音效（客户端 TickableSoundInstance）

@@ -11,11 +11,11 @@ import com.example.akaishi.forbidden.wand.WandHandleTable;
 import com.example.akaishi.forbidden.wand.WandCoreTable;
 import com.example.akaishi.forbidden.visual.CastVisualTimeline;
 import com.example.akaishi.forbidden.visual.ItemTooltipMode;
-import com.example.akaishi.forbidden.visual.PostEffectPolicy;
-import com.example.akaishi.forbidden.visual.ShaderCompatibility;
-import com.example.akaishi.forbidden.visual.VisualColor;
+import com.ssakuracotero.umbralib.api.compat.PostEffectPolicy;
+import com.ssakuracotero.umbralib.api.compat.ShaderCompatibility;
+import com.ssakuracotero.umbralib.api.math.VisualColor;
 import com.example.akaishi.forbidden.magic.cast.MagicCastState;
-import com.example.akaishi.forbidden.visual.VisualMaterial;
+import com.ssakuracotero.umbralib.api.material.VisualMaterial;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import net.minecraft.gametest.framework.GameTest;
@@ -42,7 +42,7 @@ import java.util.Set;
 @GameTestHolder("forbidden_hex")
 @PrefixGameTestTemplate(false)
 public final class VisualSystemGameTests {
-    private static final ResourceLocation ENERGY = new ResourceLocation("forbidden_hex", "energy");
+    private static final ResourceLocation ENERGY = new ResourceLocation("umbralib", "energy");
     private static final ResourceLocation SANITY = new ResourceLocation("forbidden_hex", "sanity_vision");
     private static final ResourceLocation UNNAMEABLE = new ResourceLocation("forbidden_hex", "unnameable");
 
@@ -401,19 +401,30 @@ public final class VisualSystemGameTests {
 
     @GameTest(template = "brewing_empty")
     public static void shaderResourceContracts(GameTestHelper helper) throws IOException {
-        JsonObject shader = JsonParser.parseString(resource("shaders/core/energy.json")).getAsJsonObject();
+        // The shared energy program is owned by UmbralLib; its generic material scalars must exist in JSON and GLSL.
+        JsonObject shader = JsonParser.parseString(resource("umbralib", "shaders/core/energy.json")).getAsJsonObject();
         Set<String> names = new HashSet<>();
         shader.getAsJsonArray("uniforms").forEach(element -> names.add(element.getAsJsonObject().get("name").getAsString()));
         helper.assertTrue(names.contains("VisualTime"), "Core shader has no shared animation clock");
-        String source = resource("shaders/core/energy.fsh");
-        for (String file : List.of("glow", "flow")) {
-            VisualMaterial material = VisualMaterial.parse(JsonParser.parseString(
-                    resource("visual/materials/" + file + ".json")).getAsJsonObject());
-            helper.assertTrue(material.shader().equals(ENERGY), "Built-in material targets a missing shader");
-            for (String parameter : material.uniforms().keySet()) {
-                helper.assertTrue(names.contains(parameter) && source.contains("uniform float " + parameter + ";"),
-                        "Material scalar is not declared by JSON and GLSL: " + parameter);
+        String source = resource("umbralib", "shaders/core/energy.fsh");
+        for (String parameter : List.of("FlowSpeed", "GlowStrength", "PulseStrength", "PulseSpeed", "EdgeSoftness",
+                "AlphaCutoff", "umbralib_FlowHighlight", "umbralib_FlowHighlightScale", "umbralib_FlowHighlightWidth")) {
+            helper.assertTrue(names.contains(parameter) && source.contains("uniform float " + parameter + ";"),
+                    "Material scalar is not declared by JSON and GLSL: " + parameter);
+        }
+        // Host content programs may borrow the library vertex stage; every referenced stage must resolve.
+        for (String file : List.of("healing_vein", "stasis_gold", "royal_fracture", "royal_regalia", "eikalandu_edge",
+                "royal_blade", "flame_breath", "dragon_breath")) {
+            JsonObject program = JsonParser.parseString(resource("shaders/core/" + file + ".json")).getAsJsonObject();
+            for (String[] stage : new String[][] {{"vertex", ".vsh"}, {"fragment", ".fsh"}}) {
+                ResourceLocation id = new ResourceLocation(program.get(stage[0]).getAsString());
+                resource(id.getNamespace(), "shaders/core/" + id.getPath() + stage[1]);
             }
+        }
+        for (String file : List.of("unnameable", "sanity_vision")) {
+            helper.assertTrue(resource("shaders/program/" + file + ".json").contains("\"VisualTime\"")
+                            && resource("shaders/program/" + file + ".fsh").contains("uniform float VisualTime;"),
+                    "Post program does not declare the shared VisualTime clock: " + file);
         }
         String post = resource("shaders/program/unnameable.json");
         helper.assertTrue(post.contains("AkaishiIntensity") && resource("shaders/program/unnameable.fsh").contains("uniform float AkaishiIntensity;"),
@@ -436,9 +447,13 @@ public final class VisualSystemGameTests {
     }
 
     private static String resource(String path) throws IOException {
-        try (InputStream stream = VisualSystemGameTests.class.getClassLoader().getResourceAsStream("assets/forbidden_hex/" + path)) {
+        return resource("forbidden_hex", path);
+    }
+
+    private static String resource(String namespace, String path) throws IOException {
+        try (InputStream stream = VisualSystemGameTests.class.getClassLoader().getResourceAsStream("assets/" + namespace + "/" + path)) {
             if (stream == null) {
-                throw new IOException("Missing visual resource: " + path);
+                throw new IOException("Missing visual resource: " + namespace + ":" + path);
             }
             return new String(stream.readAllBytes(), StandardCharsets.UTF_8);
         }

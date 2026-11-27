@@ -1,11 +1,11 @@
 package com.example.akaishi.forbidden.forge.magic.visual.ancient;
 
-import com.example.akaishi.forbidden.forge.client.visual.ClientVisualBudget;
-import com.example.akaishi.forbidden.forge.client.visual.ClientVisualShaders;
-import com.example.akaishi.forbidden.forge.client.visual.PathRibbon;
-import com.example.akaishi.forbidden.forge.client.visual.VisualFxRenderer;
-import com.example.akaishi.forbidden.forge.client.visual.VisualMaterials;
-import com.example.akaishi.forbidden.forge.magic.visual.SpellGeometry;
+import com.ssakuracotero.umbralib.api.client.ClientVisualBudget;
+import com.ssakuracotero.umbralib.api.client.render.ClientVisualShaders;
+import com.ssakuracotero.umbralib.api.client.geometry.PathRibbon;
+import com.ssakuracotero.umbralib.api.client.render.VisualFxRenderer;
+import com.ssakuracotero.umbralib.api.client.render.VisualMaterials;
+import com.ssakuracotero.umbralib.api.client.geometry.EnergyGeometry;
 import com.example.akaishi.forbidden.magic.ancient.AncientStanceBlade;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -27,6 +27,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.DoubleFunction;
+import com.example.akaishi.forbidden.forge.client.visual.ForbiddenVisualMaterials;
+import com.example.akaishi.forbidden.forge.client.visual.ForbiddenVisualShaders;
 
 /** Client-only blade wake: bounded pose history and a depth-tested bevel mesh. */
 final class AncientBladeTrail {
@@ -70,10 +72,10 @@ final class AncientBladeTrail {
         first.capture(blade, holder.position(), now, motion, detail);
         if (replay != null && detail > 0) first.replayCut(now, replay, null, Vec3.ZERO);
         if (!first.canDraw(now)) return;
-        boolean custom = ClientVisualShaders.available(ClientVisualShaders.EIKALANDU_EDGE);
-        first.draw(buffers.getBuffer(SpellGeometry.energyType()), IDENTITY, Vec3.ZERO, now, true, false, !custom);
+        boolean custom = ClientVisualShaders.available(ForbiddenVisualShaders.EIKALANDU_EDGE);
+        first.draw(buffers.getBuffer(EnergyGeometry.energyType()), IDENTITY, Vec3.ZERO, now, true, false, !custom);
         if (detail > .55f && custom)
-            first.draw(buffers.getBuffer(VisualFxRenderer.material(VisualMaterials.EIKALANDU_EDGE, SpellGeometry.WHITE)),
+            first.draw(buffers.getBuffer(VisualFxRenderer.material(ForbiddenVisualMaterials.EIKALANDU_EDGE, EnergyGeometry.WHITE)),
                     IDENTITY, Vec3.ZERO, now, true, true, false);
     }
 
@@ -129,11 +131,11 @@ final class AncientBladeTrail {
             return trace.previous == null || now - trace.previous.time() >= LIFE_TICKS;
         });
         if (WORLD.values().stream().noneMatch(trace -> trace.canDraw(now))) return;
-        boolean custom = ClientVisualShaders.available(ClientVisualShaders.EIKALANDU_EDGE);
-        VertexConsumer base = buffers.getBuffer(SpellGeometry.energyType());
+        boolean custom = ClientVisualShaders.available(ForbiddenVisualShaders.EIKALANDU_EDGE);
+        VertexConsumer base = buffers.getBuffer(EnergyGeometry.energyType());
         for (Trace trace : WORLD.values()) trace.draw(base, view, camera, now, false, false, !custom);
         if (custom && WORLD.values().stream().anyMatch(trace -> trace.detail > .55f && trace.canDraw(now))) {
-            VertexConsumer highlight = buffers.getBuffer(VisualFxRenderer.material(VisualMaterials.EIKALANDU_EDGE, SpellGeometry.WHITE));
+            VertexConsumer highlight = buffers.getBuffer(VisualFxRenderer.material(ForbiddenVisualMaterials.EIKALANDU_EDGE, EnergyGeometry.WHITE));
             for (Trace trace : WORLD.values()) if (trace.detail > .55f) trace.draw(highlight, view, camera, now, false, true, false);
         }
     }
@@ -505,7 +507,7 @@ final class AncientBladeTrail {
     }
 
     private static void corner(VertexConsumer buffer, Matrix4f pose, Vec3 p, float u, float v, float alpha) {
-        SpellGeometry.vertex(buffer, pose, (float) p.x, (float) p.y, (float) p.z, u, v,
+        EnergyGeometry.vertex(buffer, pose, (float) p.x, (float) p.y, (float) p.z, u, v,
                 (PEARL >> 16 & 255) / 255f, (PEARL >> 8 & 255) / 255f, (PEARL & 255) / 255f, alpha);
     }
 

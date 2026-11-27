@@ -3,7 +3,7 @@
 // Local post chain only; shader-pack mode retains the camera and HUD fallback.
 uniform sampler2D DiffuseSampler;
 uniform vec2 OutSize;
-uniform float AkaishiTime;
+uniform float VisualTime;
 uniform float AkaishiIntensity;
 
 in vec2 texCoord;
@@ -30,7 +30,7 @@ vec3 forbidden_hex_hue(vec3 color, float angle) {
 void main() {
     vec4 col = texture(DiffuseSampler, texCoord);
     float intensity = clamp(AkaishiIntensity, 0.0, 1.0);
-    float phase = AkaishiTime / 3.0;
+    float phase = VisualTime / 3.0;
     float exposure = 0.98 + forbidden_hex_tone(phase, 9.87) * 0.12;
     float saturation = 0.65 + forbidden_hex_tone(phase, 4.53) * 0.55;
     float hue = (forbidden_hex_tone(phase, 6.11) - 0.5) * 0.38;
@@ -42,16 +42,16 @@ void main() {
 
     vec2 borderDistance = min(texCoord, 1.0 - texCoord);
     float edge = 1.0 - smoothstep(0.025, 0.32, min(borderDistance.x, borderDistance.y));
-    float breath = 0.5 + 0.5 * sin(AkaishiTime * 1.3);
+    float breath = 0.5 + 0.5 * sin(VisualTime * 1.3);
     vec3 tint = mix(vec3(0.70, 0.93, 1.04), vec3(1.04, 0.76, 0.94), breath);
     rgb *= mix(vec3(1.0), tint, edge * 0.38);
 
-    float frame = floor(AkaishiTime * 12.0);
+    float frame = floor(VisualTime * 12.0);
     vec2 cell = floor(gl_FragCoord.xy / 2.0) + vec2(frame, -frame);
     float grain = forbidden_hex_hash(cell) - 0.5;
     // Modulate existing light: noise must not turn dark particle fringes into opaque black flecks.
     rgb *= 1.0 + grain * (0.035 + 0.09 * edge);
-    float scanPhase = texCoord.y * 8.0 - AkaishiTime * 0.35;
+    float scanPhase = texCoord.y * 8.0 - VisualTime * 0.35;
     float scanDistance = abs(fract(scanPhase) - 0.5);
     float scan = 1.0 - smoothstep(0.008, 0.035, scanDistance);
     rgb += vec3(0.025, 0.045, 0.052) * scan * edge * (0.3 + 0.7 * luma);

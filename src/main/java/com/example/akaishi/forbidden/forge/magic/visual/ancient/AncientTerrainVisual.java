@@ -1,7 +1,7 @@
 package com.example.akaishi.forbidden.forge.magic.visual.ancient;
 
 import com.example.akaishi.forbidden.block.AkaishiForbiddenBlocks;
-import com.example.akaishi.forbidden.forge.client.visual.ClientVisualBudget;
+import com.ssakuracotero.umbralib.api.client.ClientVisualBudget;
 import com.example.akaishi.forbidden.magic.ancient.AncientSpell;
 import com.example.akaishi.forbidden.magic.ancient.AncientSpellFx;
 import com.example.akaishi.forbidden.magic.particle.AkaishiMagicParticles;
@@ -21,6 +21,7 @@ import net.minecraftforge.client.event.RenderLevelStageEvent;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
+import com.example.akaishi.forbidden.forge.client.visual.ForbiddenVisualBudgets;
 
 public final class AncientTerrainVisual implements AncientFxDirector.Effect {
     private final List<BlockPos> cells = new ArrayList<>();
@@ -131,7 +132,7 @@ public final class AncientTerrainVisual implements AncientFxDirector.Effect {
         int count = detail > .72f ? (index + 1) * budget / cells.size() - index * budget / cells.size() : 1;
         var chips = new BlockParticleOption(ParticleTypes.BLOCK, material.defaultBlockState());
         Random random = new Random((state.instance() ^ (now - born)) + index * 7919L);
-        for (int particle = 0; particle < count && ClientVisualBudget.reserveSpell(level, at, 1); particle++) {
+        for (int particle = 0; particle < count && ForbiddenVisualBudgets.SPELL.reserve(level, at, 1); particle++) {
             double offsetX = random.nextDouble() - .5, offsetZ = random.nextDouble() - .5;
             level.addParticle(chips, at.x + offsetX * .8, at.y + .35, at.z + offsetZ * .8,
                     offsetX * .12, .035 + random.nextDouble() * .055, offsetZ * .12);

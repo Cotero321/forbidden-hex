@@ -1,6 +1,6 @@
 package com.example.akaishi.forbidden.forge.magic.core;
 
-import com.example.akaishi.forbidden.forge.magic.visual.SpellGeometry;
+import com.ssakuracotero.umbralib.api.client.geometry.EnergyGeometry;
 import com.example.akaishi.forbidden.item.MagicCoreItem;
 import com.example.akaishi.forbidden.magic.table.MagicSource;
 import com.example.akaishi.forbidden.magic.table.MagicWord;
@@ -45,7 +45,7 @@ public final class MagicCoreRenderer extends BlockEntityWithoutLevelRenderer imp
             pose.scale(0.84f, 0.84f, 0.84f);
         }
         Matrix4f m = pose.last().pose();
-        VertexConsumer out = buffers.getBuffer(SpellGeometry.energyType());
+        VertexConsumer out = buffers.getBuffer(EnergyGeometry.energyType());
         MagicSource source = MagicCoreItem.source(stack);
         shell(out, m);
         sourceStructure(out, m, source);
@@ -181,9 +181,9 @@ public final class MagicCoreRenderer extends BlockEntityWithoutLevelRenderer imp
     static void polygon(VertexConsumer out, Matrix4f m, float z, int color, float alpha,
                         float x0, float y0, float x1, float y1, float x2, float y2, float x3, float y3) {
         float r = (color >> 16 & 255) / 255f, g = (color >> 8 & 255) / 255f, b = (color & 255) / 255f;
-        SpellGeometry.vertex(out, m, x0, y0, z, 0, 0, r, g, b, alpha);
-        SpellGeometry.vertex(out, m, x1, y1, z, 1, 0, r, g, b, alpha);
-        SpellGeometry.vertex(out, m, x2, y2, z, 1, 1, r, g, b, alpha);
-        SpellGeometry.vertex(out, m, x3, y3, z, 0, 1, r, g, b, alpha);
+        EnergyGeometry.vertex(out, m, x0, y0, z, 0, 0, r, g, b, alpha);
+        EnergyGeometry.vertex(out, m, x1, y1, z, 1, 0, r, g, b, alpha);
+        EnergyGeometry.vertex(out, m, x2, y2, z, 1, 1, r, g, b, alpha);
+        EnergyGeometry.vertex(out, m, x3, y3, z, 0, 1, r, g, b, alpha);
     }
 }

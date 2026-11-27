@@ -1,7 +1,7 @@
 package com.example.akaishi.forbidden.forge.magic.particle;
 
 import com.example.akaishi.AkaishiMod;
-import com.example.akaishi.forbidden.forge.client.visual.ClientVisualBudget;
+import com.ssakuracotero.umbralib.api.client.ClientVisualBudget;
 import com.example.akaishi.forbidden.magic.circle.SpellCircleEntity;
 import com.example.akaishi.forbidden.magic.particle.AkaishiMagicParticles;
 import com.example.akaishi.forbidden.magic.table.MagicSource;

@@ -1,22 +1,25 @@
 package com.example.akaishi.forbidden.magic.particle;
 
-import com.example.akaishi.AkaishiMod;
 import com.example.akaishi.forbidden.magic.table.MagicInkTable;
 import com.example.akaishi.forbidden.magic.table.MagicSource;
 import com.example.akaishi.forbidden.magic.visual.SpellCarrierForm;
-import dev.architectury.registry.registries.RegistrarManager;
+import com.ssakuracotero.umbralib.api.particle.MoteMotion;
+import com.ssakuracotero.umbralib.api.particle.MoteVariants;
 import dev.architectury.registry.registries.RegistrySupplier;
 import net.minecraft.core.particles.ParticleType;
-import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
+import com.ssakuracotero.umbralib.api.particle.MoteOptions;
+import com.ssakuracotero.umbralib.api.particle.MoteType;
+import com.ssakuracotero.umbralib.api.particle.PhotonOptions;
+import com.ssakuracotero.umbralib.api.particle.PhotonType;
+import com.ssakuracotero.umbralib.api.particle.VisualParticles;
 
 /**
  * 魔法侧粒子：<b>一个类型 {@code forbidden_hex:spell_mote}，形态按「墨 × 载体」，颜色按墨</b>。
  *
  * <p><b>为什么只注册一个类型</b>：粒子的"形状"由 {@code particles/spell_mote.json} 的贴图列表决定，
- * 列表可放多张图、由 {@link SpellMoteOptions#variant()} 选下标。一个类型 + 一份 json
+ * 列表可放多张图、由 {@link MoteOptions#variant()} 选下标。一个类型 + 一份 json
  * 承载全部组合，不必每个组合各注册一个类型。
  *
  * <p><b>形态库的下标约定（改序 = 改所有粒子外观，必须与 json 同步）</b>：
@@ -50,40 +53,74 @@ public final class AkaishiMagicParticles {
     /** 粒子初速度幅度：给一点随机扩散 */
     private static final double SPREAD = 0.02;
 
-    private static RegistrySupplier<ParticleType<SpellMoteOptions>> mote;
-    private static RegistrySupplier<ParticleType<PhotonOptions>> photon;
+    /**
+     * 「墨 × 载体」形态表交给视觉库的粒子：运动参数按原乘法顺序合成（寿命/尺寸 = 墨 × 载体，
+     * 初速取载体，重力/阻尼/旋绕取墨），源形态段为中性。
+     */
+    private static final MoteVariants INK_CARRIER_VARIANTS = new MoteVariants() {
+        @Override
+        public int count() {
+            return variantCount();
+        }
+
+        @Override
+        public MoteMotion motion(int variant) {
+            MagicInkStyle ink = inkStyleOf(variant);
+            SpellCarrierStyle carrier = carrierStyleOf(variant);
+            return new MoteMotion(carrier.speedMul(), ink.lifeMul() * carrier.lifeMul(),
+                    ink.sizeMul() * carrier.sizeMul(), ink.gravity(), ink.drag(), ink.swirl());
+        }
+    };
+
     @FunctionalInterface
     public interface LocalParticleGate {
         boolean allow(Level level, double x, double y, double z);
     }
 
-    private static LocalParticleGate localGate = (level, x, y, z) -> true;
-
+    /** 兼容入口：门控由视觉库持有。 */
     public static void setLocalParticleGate(LocalParticleGate gate) {
-        localGate = java.util.Objects.requireNonNull(gate);
+        java.util.Objects.requireNonNull(gate);
+        MOTE.setLocalGate(gate::allow);
+        PHOTON.setLocalGate(gate::allow);
     }
 
     public static boolean allowLocal(Level level, double x, double y, double z) {
-        return level.isClientSide && localGate.allow(level, x, y, z);
+        return MOTE.allowLocal(level, x, y, z);
     }
 
     private AkaishiMagicParticles() {
     }
 
+    /** 本模组自己的粒子类型实例（UmbralLib 类型类）；形态表与本地配额闸门挂在实例上。 */
+    private static final MoteType MOTE = new MoteType();
+    private static final PhotonType PHOTON = new PhotonType();
+    private static RegistrySupplier<ParticleType<MoteOptions>> moteType;
+    private static RegistrySupplier<ParticleType<PhotonOptions>> photonType;
+
     /** 由 {@code AkaishiForbiddenMod.init()} 调用（须早于任何施法/雕刻入口） */
     public static void register() {
-        var particles = RegistrarManager.get(AkaishiMod.MOD_ID).get(Registries.PARTICLE_TYPE);
-        mote = particles.register(new ResourceLocation(AkaishiMod.MOD_ID, "spell_mote"), SpellMoteType::new);
-        photon = particles.register(new ResourceLocation(AkaishiMod.MOD_ID, "photon"), PhotonType::new);
+        // 粒子 ID 由本模组注册（forbidden_hex:spell_mote / photon）；类型类来自 UmbralLib，形态表与闸门挂在本模组的类型实例上。
+        if (moteType == null) {
+            var particles = dev.architectury.registry.registries.RegistrarManager.get(com.example.akaishi.AkaishiMod.MOD_ID)
+                    .get(net.minecraft.core.registries.Registries.PARTICLE_TYPE);
+            moteType = particles.register(new net.minecraft.resources.ResourceLocation(com.example.akaishi.AkaishiMod.MOD_ID, "spell_mote"), () -> MOTE);
+            photonType = particles.register(new net.minecraft.resources.ResourceLocation(com.example.akaishi.AkaishiMod.MOD_ID, "photon"), () -> PHOTON);
+        }
+        MOTE.installVariants(INK_CARRIER_VARIANTS);
     }
 
-    /** 粒子类型（{@link SpellMoteOptions#getType()} 也用它） */
-    public static RegistrySupplier<ParticleType<SpellMoteOptions>> mote() {
-        return mote;
+    /** 本模组的微光类型实例，用于直接构造 {@link MoteOptions}。 */
+    public static MoteType moteType() {
+        return MOTE;
+    }
+
+    /** 粒子类型（{@link MoteOptions#getType()} 也用它） */
+    public static RegistrySupplier<ParticleType<MoteOptions>> mote() {
+        return moteType;
     }
 
     public static RegistrySupplier<ParticleType<PhotonOptions>> photon() {
-        return photon;
+        return photonType;
     }
 
     /** 源 → 形态下标（兜底用；未知源退回 0） */
@@ -118,9 +155,9 @@ public final class AkaishiMagicParticles {
     }
 
     /** 组装粒子参数：形取（墨 × 载体），色取墨；缺墨或缺载体时回退源形 */
-    public static SpellMoteOptions options(MagicSource source, String inkId, SpellCarrierForm carrier, int rgb) {
+    public static MoteOptions options(MagicSource source, String inkId, SpellCarrierForm carrier, int rgb) {
         int variant = variantOf(inkId, carrier);
-        return new SpellMoteOptions(variant >= 0 ? variant : variantOf(source), rgb);
+        return MOTE.options(variant >= 0 ? variant : variantOf(source), rgb);
     }
 
     /** 数量倍率（墨个性 × 载体修正）—— 发射端据此决定"撒几颗" */
@@ -153,7 +190,7 @@ public final class AkaishiMagicParticles {
      */
     public static void trail(Level level, MagicSource source, String inkId, SpellCarrierForm carrier, int rgb,
                              double x, double y, double z, int count, double spread) {
-        SpellMoteOptions options = options(source, inkId, carrier, rgb);
+        MoteOptions options = options(source, inkId, carrier, rgb);
         for (int i = 0; i < count; i++) {
             if (!allowLocal(level, x, y, z)) break;
             level.addParticle(options, x, y, z,
@@ -164,7 +201,7 @@ public final class AkaishiMagicParticles {
     /** 在落点外圈撒一圈（半径取法术半径）—— 法阵脉动用，让作用范围看得见。 */
     public static void ring(Level level, MagicSource source, String inkId, SpellCarrierForm carrier, int rgb,
                             double x, double y, double z, double radius, int count) {
-        SpellMoteOptions options = options(source, inkId, carrier, rgb);
+        MoteOptions options = options(source, inkId, carrier, rgb);
         for (int i = 0; i < count; i++) {
             double angle = level.random.nextDouble() * Math.PI * 2;
             double r = radius * (0.55 + level.random.nextDouble() * 0.45);
@@ -200,16 +237,12 @@ public final class AkaishiMagicParticles {
     /** 客户端 tick/event 高亮：与法术装饰粒子共享配额，保留原版非强制粒子路径。 */
     public static void photon(Level level, int rgb, double x, double y, double z,
             double vx, double vy, double vz, float size, float speed) {
-        if (!level.isClientSide || !allowLocal(level, x, y, z)) return;
-        level.addParticle(PhotonOptions.of(0, photonRgb(rgb), size, speed), x, y, z, vx, vy, vz);
+        VisualParticles.photon(level, PHOTON, rgb, x, y, z, vx, vy, vz, size, speed);
     }
 
     /** 墨色混入少量白色，暗墨高亮仍保留身份色。 */
     public static int photonRgb(int rgb) {
-        int r = (rgb >> 16 & 255) * 3 / 5 + 102;
-        int g = (rgb >> 8 & 255) * 3 / 5 + 102;
-        int b = (rgb & 255) * 3 / 5 + 102;
-        return r << 16 | g << 8 | b;
+        return VisualParticles.photonRgb(rgb);
     }
 
     private static double jitter(Level level, double scale) {

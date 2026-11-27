@@ -1,9 +1,9 @@
 package com.example.akaishi.forbidden.forge.magic.visual.ancient;
 
-import com.example.akaishi.forbidden.forge.client.visual.ClientVisualBudget;
-import com.example.akaishi.forbidden.forge.magic.visual.SpellGeometry;
+import com.ssakuracotero.umbralib.api.client.ClientVisualBudget;
+import com.ssakuracotero.umbralib.api.client.geometry.EnergyGeometry;
 import com.example.akaishi.forbidden.forge.magic.visual.SpellVisualPainter;
-import com.example.akaishi.forbidden.forge.magic.visual.SpellVolumeGeometry;
+import com.ssakuracotero.umbralib.api.client.geometry.VolumeGeometry;
 import com.example.akaishi.forbidden.forge.magic.visual.WandTipEffects;
 import com.example.akaishi.forbidden.magic.ancient.AncientSpellFx;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -19,6 +19,8 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.client.event.RenderLevelStageEvent;
 import org.joml.Quaternionf;
+import com.ssakuracotero.umbralib.api.client.FxAnchor;
+import com.ssakuracotero.umbralib.api.math.FxEnvelope;
 
 /** A low, flexible tether and short packets that travel only from a confirmed drain to the wand. */
 final class AncientSiphonVisual implements AncientFxDirector.Effect {
@@ -88,7 +90,7 @@ final class AncientSiphonVisual implements AncientFxDirector.Effect {
         double sag = Math.min(.22, length * .048);
         Vec3 offset = extract.subtract(camera);
         pose.translate(offset.x, offset.y, offset.z);
-        VertexConsumer geometry = buffers.getBuffer(SpellGeometry.energyType());
+        VertexConsumer geometry = buffers.getBuffer(EnergyGeometry.energyType());
         int slices = Math.min(detail <= .5f ? 12 : 24, Math.max(6, Mth.ceil(length / .43)));
         Vec3 prev = Vec3.ZERO;
         for (int i = 1; i <= slices; i++) {
@@ -174,7 +176,7 @@ final class AncientSiphonVisual implements AncientFxDirector.Effect {
     }
 
     private static void threadVertex(VertexConsumer render, PoseStack pose, Vec3 point, int color, float alpha) {
-        SpellGeometry.vertex(render, pose.last().pose(), (float) point.x, (float) point.y, (float) point.z, .5f, .5f,
+        EnergyGeometry.vertex(render, pose.last().pose(), (float) point.x, (float) point.y, (float) point.z, .5f, .5f,
                 SpellVisualPainter.red(color), SpellVisualPainter.green(color), SpellVisualPainter.blue(color), alpha);
     }
 
@@ -184,8 +186,8 @@ final class AncientSiphonVisual implements AncientFxDirector.Effect {
         pose.pushPose();
         pose.translate(point.x, point.y, point.z);
         pose.mulPose(new Quaternionf().rotationTo(0, 1, 0, (float) axis.x, (float) axis.y, (float) axis.z));
-        SpellVolumeGeometry.crystal(render, pose, radius, length, alpha, SIPHON, 0xECFFBC, false);
-        SpellVolumeGeometry.crystal(render, pose, radius, length, alpha, SIPHON, 0xECFFBC, true);
+        VolumeGeometry.crystal(render, pose, radius, length, alpha, SIPHON, 0xECFFBC, false);
+        VolumeGeometry.crystal(render, pose, radius, length, alpha, SIPHON, 0xECFFBC, true);
         pose.popPose();
     }
 
@@ -194,7 +196,7 @@ final class AncientSiphonVisual implements AncientFxDirector.Effect {
         pose.pushPose();
         pose.translate(point.x, point.y, point.z);
         pose.mulPose(new Quaternionf().rotationTo(0, 0, 1, (float) axis.x, (float) axis.y, (float) axis.z));
-        for (int i = 0; i < 3; i++) SpellGeometry.ringBand(render, pose.last().pose(), radius * .78f, radius,
+        for (int i = 0; i < 3; i++) EnergyGeometry.ringBand(render, pose.last().pose(), radius * .78f, radius,
                 20, rotation + 120 * i, 57, alpha, alpha * .24f,
                 SpellVisualPainter.red(color), SpellVisualPainter.green(color), SpellVisualPainter.blue(color));
         pose.popPose();

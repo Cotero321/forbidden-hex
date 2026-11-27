@@ -1,9 +1,9 @@
 package com.example.akaishi.forbidden.forge.magic.visual.ancient;
 
-import com.example.akaishi.forbidden.forge.client.visual.ClientVisualBudget;
-import com.example.akaishi.forbidden.forge.client.visual.VisualMaterials;
-import com.example.akaishi.forbidden.forge.client.visual.VisualRenderTypes;
-import com.example.akaishi.forbidden.forge.magic.visual.SpellGeometry;
+import com.ssakuracotero.umbralib.api.client.ClientVisualBudget;
+import com.ssakuracotero.umbralib.api.client.render.VisualMaterials;
+import com.ssakuracotero.umbralib.api.client.render.VisualRenderTypes;
+import com.ssakuracotero.umbralib.api.client.geometry.EnergyGeometry;
 import com.example.akaishi.forbidden.forge.magic.visual.WandTipEffects;
 import com.example.akaishi.forbidden.magic.ancient.AncientSpellFx;
 import com.example.akaishi.forbidden.magic.particle.AkaishiMagicParticles;
@@ -21,6 +21,9 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.client.event.RenderLevelStageEvent;
 import org.joml.Matrix4f;
+import com.example.akaishi.forbidden.forge.client.visual.ForbiddenVisualMaterials;
+import com.ssakuracotero.umbralib.api.client.FxAnchor;
+import com.ssakuracotero.umbralib.api.math.FxEnvelope;
 
 /** World-space fire tongues. Collision here only clips decorative geometry. */
 final class AncientFlameBreathVisual implements AncientFxDirector.Effect {
@@ -210,7 +213,7 @@ final class AncientFlameBreathVisual implements AncientFxDirector.Effect {
     }
 
     private static VertexConsumer fireBuffer(MultiBufferSource buffers) {
-        return buffers.getBuffer(VisualRenderTypes.material(VisualMaterials.FLAME_BREATH, TextureAtlas.LOCATION_BLOCKS));
+        return buffers.getBuffer(VisualRenderTypes.material(ForbiddenVisualMaterials.FLAME_BREATH, TextureAtlas.LOCATION_BLOCKS));
     }
 
     private static void flameQuad(VertexConsumer out, Matrix4f matrix, TextureAtlasSprite sprite,
@@ -237,7 +240,7 @@ final class AncientFlameBreathVisual implements AncientFxDirector.Effect {
     }
 
     private static void fireVertex(VertexConsumer out, Matrix4f matrix, Vec3 at, float u, float v, float heat, float alpha) {
-        SpellGeometry.vertex(out, matrix, (float)at.x, (float)at.y, (float)at.z, u, v,
+        EnergyGeometry.vertex(out, matrix, (float)at.x, (float)at.y, (float)at.z, u, v,
                 1, heat, heat * heat, alpha);
     }
 

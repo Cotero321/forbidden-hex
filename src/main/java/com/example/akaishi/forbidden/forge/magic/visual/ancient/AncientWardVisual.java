@@ -1,9 +1,9 @@
 package com.example.akaishi.forbidden.forge.magic.visual.ancient;
 
-import com.example.akaishi.forbidden.forge.client.visual.VisualFxRenderer;
-import com.example.akaishi.forbidden.forge.client.visual.VisualMaterials;
-import com.example.akaishi.forbidden.forge.client.visual.VisualPulseRenderer;
-import com.example.akaishi.forbidden.forge.magic.visual.SpellGeometry;
+import com.ssakuracotero.umbralib.api.client.render.VisualFxRenderer;
+import com.ssakuracotero.umbralib.api.client.render.VisualMaterials;
+import com.ssakuracotero.umbralib.api.client.geometry.VisualPulseRenderer;
+import com.ssakuracotero.umbralib.api.client.geometry.EnergyGeometry;
 import com.example.akaishi.forbidden.magic.ancient.AncientSpellFx;
 import com.example.akaishi.forbidden.magic.ancient.AncientStatusFx;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -107,13 +107,13 @@ final class AncientWardVisual implements AncientFxDirector.Effect {
         float strength = Math.min(1, age / 4);
         if (stopped != Long.MAX_VALUE) strength *= (float) ((expiry - now) / 4);
         double phase = AncientStatusFx.orbitPhase(now, event.p1());
-        var surface = buffers.getBuffer(VisualFxRenderer.material(VisualMaterials.EMISSIVE, SpellGeometry.WHITE));
+        var surface = buffers.getBuffer(VisualFxRenderer.material(VisualMaterials.EMISSIVE, EnergyGeometry.WHITE));
         var ink = new Ink(surface, pose, camera);
         for (int slot = 0; slot < previousOffsets.length; slot++) {
             plate(ink, new Panel(center, phase + offset(slot, now)), strength, detail);
         }
         if (detail < .72f) return;
-        var flow = new Ink(buffers.getBuffer(VisualFxRenderer.material(VisualMaterials.FLOW_ACCENT, SpellGeometry.WHITE)), pose, camera);
+        var flow = new Ink(buffers.getBuffer(VisualFxRenderer.material(VisualMaterials.FLOW_ACCENT, EnergyGeometry.WHITE)), pose, camera);
         for (int slot = 0; slot < previousOffsets.length; slot++) {
             Panel panel = new Panel(center, phase + offset(slot, now));
             for (int section = 0; section < 6; section++) {
@@ -149,12 +149,12 @@ final class AncientWardVisual implements AncientFxDirector.Effect {
         var profile = broken ? SHATTER : ABSORB;
         float t = age / profile.durationTicks();
         Vec3 anchor = panel.point(0, .04, .10 + .16 * t);
-        var pulse = buffers.getBuffer(VisualFxRenderer.material(VisualMaterials.PULSE_FRONT, SpellGeometry.WHITE));
+        var pulse = buffers.getBuffer(VisualFxRenderer.material(VisualMaterials.PULSE_FRONT, EnergyGeometry.WHITE));
         pose.pushPose();
         pose.translate(anchor.x - camera.x, anchor.y - camera.y, anchor.z - camera.z);
         VisualPulseRenderer.paint(pulse, pose.last().pose(), panel.normal, profile, age, detail);
         pose.popPose();
-        var ink = new Ink(buffers.getBuffer(VisualFxRenderer.material(VisualMaterials.EMISSIVE, SpellGeometry.WHITE)), pose, camera);
+        var ink = new Ink(buffers.getBuffer(VisualFxRenderer.material(VisualMaterials.EMISSIVE, EnergyGeometry.WHITE)), pose, camera);
         float flash = Math.max(0, 1 - age / 3.5f);
         if (flash > 0) {
             Vec3 upper = anchor.add(0, .11 * flash, 0), lower = anchor.add(0, -.11 * flash, 0);
@@ -212,7 +212,7 @@ final class AncientWardVisual implements AncientFxDirector.Effect {
         }
 
         private void vertex(Vec3 point, int rgb, float alpha, float u, float v) {
-            SpellGeometry.vertex(vertices, pose.last().pose(), (float) (point.x - camera.x), (float) (point.y - camera.y),
+            EnergyGeometry.vertex(vertices, pose.last().pose(), (float) (point.x - camera.x), (float) (point.y - camera.y),
                     (float) (point.z - camera.z), u, v, (rgb >> 16 & 255) / 255f, (rgb >> 8 & 255) / 255f,
                     (rgb & 255) / 255f, alpha);
         }

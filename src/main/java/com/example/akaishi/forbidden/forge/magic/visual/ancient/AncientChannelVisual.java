@@ -1,10 +1,10 @@
 package com.example.akaishi.forbidden.forge.magic.visual.ancient;
 
-import com.example.akaishi.forbidden.forge.client.visual.ClientVisualBudget;
-import com.example.akaishi.forbidden.forge.magic.visual.SpellRenderTypes;
+import com.ssakuracotero.umbralib.api.client.ClientVisualBudget;
+import com.ssakuracotero.umbralib.api.client.render.EnergyRenderTypes;
 import com.example.akaishi.forbidden.forge.magic.visual.SpellVfx;
 import com.example.akaishi.forbidden.forge.magic.visual.SpellVisualPainter;
-import com.example.akaishi.forbidden.forge.magic.visual.SpellVolumeGeometry;
+import com.ssakuracotero.umbralib.api.client.geometry.VolumeGeometry;
 import com.example.akaishi.forbidden.magic.ancient.AncientSpellFx;
 import com.example.akaishi.forbidden.magic.particle.AkaishiMagicParticles;
 import com.example.akaishi.forbidden.magic.table.MagicInkTable;
@@ -16,6 +16,8 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.client.event.RenderLevelStageEvent;
+import com.ssakuracotero.umbralib.api.client.FxAnchor;
+import com.ssakuracotero.umbralib.api.math.FxEnvelope;
 
 final class AncientChannelVisual implements AncientFxDirector.Effect {
     private AncientSpellFx pulse;
@@ -99,7 +101,7 @@ final class AncientChannelVisual implements AncientFxDirector.Effect {
 
     private static void tube(PoseStack pose, MultiBufferSource buffers, Vec3 end, Vec3 side, Vec3 up, float fromWidth,
                              float toWidth, float thickness, float alpha, int color, boolean glow) {
-        SpellVolumeGeometry.tube(buffers.getBuffer(SpellRenderTypes.volume(glow)), pose, Vec3.ZERO, end, side, side, up, up,
+        VolumeGeometry.tube(buffers.getBuffer(EnergyRenderTypes.volume(glow)), pose, Vec3.ZERO, end, side, side, up, up,
                 fromWidth, toWidth, thickness, alpha, alpha * .75f, color, AkaishiMagicParticles.photonRgb(color), glow, true, true);
     }
 }

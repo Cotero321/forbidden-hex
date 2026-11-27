@@ -5,7 +5,7 @@ import com.example.akaishi.forbidden.forge.magic.SpellProjectileRenderer;
 import com.example.akaishi.forbidden.magic.projectile.SpellProjectile;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
-import com.example.akaishi.forbidden.forge.client.visual.ClientVisualBudget;
+import com.ssakuracotero.umbralib.api.client.ClientVisualBudget;
 import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
 import com.example.akaishi.forbidden.magic.table.MagicIds;
 import com.example.akaishi.forbidden.magic.particle.AkaishiMagicParticles;
@@ -27,6 +27,8 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import com.ssakuracotero.umbralib.api.client.geometry.EnergyGeometry;
+import com.example.akaishi.forbidden.forge.client.visual.ForbiddenVisualBudgets;
 
 /**
  * 法术表现的三条主线程有界队列（仅客户端）：
@@ -72,7 +74,7 @@ public final class SpellVisualEventHandler {
             syncWorld(level);
             wards.accept(value);
         });
-        AkaishiMagicParticles.setLocalParticleGate(ClientVisualBudget::reserveLocalSpell);
+        AkaishiMagicParticles.setLocalParticleGate(ForbiddenVisualBudgets.SPELL::reserveLocal);
         com.example.akaishi.forbidden.magic.visual.WandReleaseVisual.registerClient(WandTipEffects::accept);
         LinkVisualEvents.registerClient(this::acceptLink);
         SpellVisualEvents.registerClient(this::accept);
@@ -356,11 +358,11 @@ public final class SpellVisualEventHandler {
         pose.translate(from.x - camera.x, from.y - camera.y, from.z - camera.z);
         Vec3 line = to.subtract(from);
         SpellVisualPainter.ribbon(buffers, pose, line, 0.055f, alpha * 0.18f,
-                link.visual().sourceRgb(), SpellGeometry.WHITE, 0f);
+                link.visual().sourceRgb(), EnergyGeometry.WHITE, 0f);
         SpellVisualPainter.ribbon(buffers, pose, line, 0.028f, alpha * 0.30f,
-                link.visual().inkRgb(), SpellGeometry.WHITE, 0f);
+                link.visual().inkRgb(), EnergyGeometry.WHITE, 0f);
         SpellVisualPainter.ribbon(buffers, pose, line, 0.009f, alpha,
-                AkaishiMagicParticles.photonRgb(link.visual().inkRgb()), SpellGeometry.WHITE, 0f);
+                AkaishiMagicParticles.photonRgb(link.visual().inkRgb()), EnergyGeometry.WHITE, 0f);
         pose.popPose();
     }
 

@@ -19,6 +19,8 @@ import org.joml.Quaternionf;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.Objects;
+import com.ssakuracotero.umbralib.api.client.geometry.EnergyGeometry;
+import com.ssakuracotero.umbralib.api.client.render.EnergyRenderTypes;
 
 /**
  * 把一份 {@link SpellVisual} <b>组装</b>成实际的几何（设计记忆 §7 / §19.5 / §19.3）。
@@ -68,7 +70,7 @@ public final class SpellVisualPainter {
         var matrix = poseStack.last().pose();
         double distanceSquared = matrix.m30() * matrix.m30() + matrix.m31() * matrix.m31()
                 + matrix.m32() * matrix.m32();
-        return com.example.akaishi.forbidden.forge.client.visual.ClientVisualBudget.detailScale(distanceSquared);
+        return com.ssakuracotero.umbralib.api.client.ClientVisualBudget.detailScale(distanceSquared);
     }
 
     private static int detailCount(int count, float detail, int minimum) {
@@ -96,7 +98,7 @@ public final class SpellVisualPainter {
         SpellVisualSpecs.Carrier carrier = visual.carrierSpec();
         SpellVisualSpecs.Source body = visual.body();
 
-        VertexConsumer consumer = buffers.getBuffer(SpellGeometry.energyType());
+        VertexConsumer consumer = buffers.getBuffer(EnergyGeometry.energyType());
 
         float size = visual.baseSize() * carrier.sizeMul() * body.sizeMul() * modifier.sizeMul();
         float alpha = clamp(0.85f * body.alpha() * alphaMul * modifier.alphaMul(), 0f, 1f);
@@ -114,7 +116,7 @@ public final class SpellVisualPainter {
             poseStack.mulPose(Axis.XP.rotationDegrees(-90f));
         }
         // ② 源色光晕（外层）：更大更淡，负责"能量体质"
-        SpellGeometry.disc(consumer, poseStack.last().pose(), size * AURA_SCALE, detailCount(20, detail, 10),
+        EnergyGeometry.disc(consumer, poseStack.last().pose(), size * AURA_SCALE, detailCount(20, detail, 10),
                 alpha * 0.30f * bright, 0f, red(aura), green(aura), blue(aura));
         // ③ 墨色主体（内层）：形态由 E 决定，负责"这是什么法术"
         paintForm(consumer, poseStack, visual.effectId(), form, time, size, alpha * bright, complexity, pulseRate, accent, detail);
@@ -153,9 +155,9 @@ public final class SpellVisualPainter {
         poseStack.mulPose(billboard);
         // 印记底纹：X4 附着的"被标记"感由符印承担 —— 顶点色几何画不出纹样
         if (!beam && carrier.form() == SpellCarrierForm.MARK) {
-            VertexConsumer sigil = buffers.getBuffer(SpellGeometry.textureType(SpellVfx.SIGIL));
+            VertexConsumer sigil = buffers.getBuffer(EnergyRenderTypes.glow(SpellVfx.SIGIL));
             float markSize = Math.max(0.35f, visual.baseSize() * 0.9f);
-            SpellGeometry.texturedQuad(sigil, poseStack.last().pose(), markSize, alpha * 0.9f, r, g, b);
+            EnergyGeometry.texturedQuad(sigil, poseStack.last().pose(), markSize, alpha * 0.9f, r, g, b);
         }
         // 投射物的"飞行体"由实体渲染器画过了，事件层再画一遍就成了两个球 —— 故 ORB 只出收束与冲击
         if (carrier.form() != SpellCarrierForm.ORB) {
@@ -240,7 +242,7 @@ public final class SpellVisualPainter {
         if (length < 0.02d) return;
         float size = visual.baseSize() * visual.carrierSpec().sizeMul();
         int photon = com.example.akaishi.forbidden.magic.particle.AkaishiMagicParticles.photonRgb(visual.inkRgb());
-        ribbon(buffers, pose, line, size * 0.018f, alpha * 0.55f, photon, SpellGeometry.WHITE, 0f);
+        ribbon(buffers, pose, line, size * 0.018f, alpha * 0.55f, photon, EnergyGeometry.WHITE, 0f);
         if (detail <= 0.5f) return;
         Vec3 axis = line.scale(1d / length);
         Vec3 side = Objects.requireNonNull(axis.cross(Math.abs(axis.y) > 0.9d
@@ -254,7 +256,7 @@ public final class SpellVisualPainter {
         double radius = Math.min(0.11d, size * 0.075d) * (ordered ? 0.5d : style.spreadMul());
         double turns = ordered ? 0d : link ? 2.4d : 0.65d + Math.abs(style.swirl()) * 0.45d;
         double speed = (2.2d + style.drag() * 2d) * visual.body().pulseMul();
-        VertexConsumer flow = buffers.getBuffer(SpellGeometry.energyType());
+        VertexConsumer flow = buffers.getBuffer(EnergyGeometry.energyType());
         Matrix4f matrix = pose.last().pose();
         for (int strand = 0; strand < strands; strand++) {
             Vec3 previous = Vec3.ZERO;
@@ -287,10 +289,10 @@ public final class SpellVisualPainter {
         Vec3 edge = side.scale(width);
         Vec3 a = from.subtract(edge), b = from.add(edge), c = to.add(edge), d = to.subtract(edge);
         float r = red(color), g = green(color), blue = blue(color);
-        SpellGeometry.vertex(consumer, matrix, (float) a.x, (float) a.y, (float) a.z, 0f, 0f, r, g, blue, fromAlpha);
-        SpellGeometry.vertex(consumer, matrix, (float) b.x, (float) b.y, (float) b.z, 0f, 1f, r, g, blue, fromAlpha);
-        SpellGeometry.vertex(consumer, matrix, (float) c.x, (float) c.y, (float) c.z, 1f, 1f, r, g, blue, toAlpha);
-        SpellGeometry.vertex(consumer, matrix, (float) d.x, (float) d.y, (float) d.z, 1f, 0f, r, g, blue, toAlpha);
+        EnergyGeometry.vertex(consumer, matrix, (float) a.x, (float) a.y, (float) a.z, 0f, 0f, r, g, blue, fromAlpha);
+        EnergyGeometry.vertex(consumer, matrix, (float) b.x, (float) b.y, (float) b.z, 0f, 1f, r, g, blue, fromAlpha);
+        EnergyGeometry.vertex(consumer, matrix, (float) c.x, (float) c.y, (float) c.z, 1f, 1f, r, g, blue, toAlpha);
+        EnergyGeometry.vertex(consumer, matrix, (float) d.x, (float) d.y, (float) d.z, 1f, 0f, r, g, blue, toAlpha);
     }
 
     /**
@@ -307,8 +309,8 @@ public final class SpellVisualPainter {
         if (billboard != null) {
             poseStack.mulPose(billboard);
         }
-        VertexConsumer consumer = buffers.getBuffer(SpellGeometry.textureType(texture));
-        SpellGeometry.texturedQuad(consumer, poseStack.last().pose(), halfSize, alpha,
+        VertexConsumer consumer = buffers.getBuffer(EnergyRenderTypes.glow(texture));
+        EnergyGeometry.texturedQuad(consumer, poseStack.last().pose(), halfSize, alpha,
                 red(rgb), green(rgb), blue(rgb));
         poseStack.popPose();
     }
@@ -316,7 +318,7 @@ public final class SpellVisualPainter {
     /**
      * 沿 {@code line} 铺一条贴图光带：<b>交叉两个面</b>（互相垂直、都垂直于主线方向）。
      *
-     * <p>与 {@link SpellGeometry#cage} 用正交三环换"不必面向相机"同一思路 ——
+     * <p>与 {@link EnergyGeometry#cage} 用正交三环换"不必面向相机"同一思路 ——
      * 单面光带在某些角度会变成一条线，双面无论从哪看都有可见面积。
      *
      * @param roll 把两个侧向绕主线滚动的角度（弧度）—— <b>滚起来就读作"绞丝"</b>；
@@ -374,13 +376,13 @@ public final class SpellVisualPainter {
         float fr = red(rgb);
         float fg = green(rgb);
         float fb = blue(rgb);
-        VertexConsumer consumer = buffers.getBuffer(SpellRenderTypes.flow(texture));
+        VertexConsumer consumer = buffers.getBuffer(EnergyRenderTypes.flow(texture));
         poseStack.pushPose();
         poseStack.translate(line.x * 0.5d, line.y * 0.5d, line.z * 0.5d);
         Matrix4f matrix = poseStack.last().pose();
-        SpellGeometry.texturedRibbon(consumer, matrix, dx, dy, dz, s1x, s1y, s1z,
+        EnergyGeometry.texturedRibbon(consumer, matrix, dx, dy, dz, s1x, s1y, s1z,
                 half, halfWidth, alpha, fr, fg, fb);
-        SpellGeometry.texturedRibbon(consumer, matrix, dx, dy, dz, s2x, s2y, s2z,
+        EnergyGeometry.texturedRibbon(consumer, matrix, dx, dy, dz, s2x, s2y, s2z,
                 half, halfWidth, alpha, fr, fg, fb);
         poseStack.popPose();
     }
@@ -437,7 +439,7 @@ public final class SpellVisualPainter {
      * 按几何原型画出主体。
      *
      * <p>每个分支都只做两件事：<b>挑零件</b> + <b>给参数</b>。
-     * 零件的实现全在 {@link SpellGeometry}，因此这里永远不会长成"一堆画法"。
+     * 零件的实现全在 {@link EnergyGeometry}，因此这里永远不会长成"一堆画法"。
      */
     private static void paintForm(VertexConsumer consumer, PoseStack poseStack, String effectId, SpellVisualSpecs.Form form,
             float time, float size, float alpha, float complexity, float pulseRate, int color, float geometryDetail) {
@@ -454,7 +456,7 @@ public final class SpellVisualPainter {
         int segments = detailCount(RING_SEGMENTS, geometryDetail, 12);
 
         switch (form.kind()) {
-            case GLOW_DISC -> SpellGeometry.disc(consumer, poseStack.last().pose(), size, 24, a, 0f, r, g, b);
+            case GLOW_DISC -> EnergyGeometry.disc(consumer, poseStack.last().pose(), size, 24, a, 0f, r, g, b);
 
             case RING -> {
                 for (int i = 0; i < layers; i++) {
@@ -463,26 +465,26 @@ public final class SpellVisualPainter {
                     float thickness = size * 0.07f;
                     if (i % 2 == 0) {
                         // 整圈：稳定、像"法阵底座"
-                        SpellGeometry.ringBand(consumer, poseStack.last().pose(),
+                        EnergyGeometry.ringBand(consumer, poseStack.last().pose(),
                                 radius - thickness, radius, segments, 0f, 360f, a, a * 0.35f, r, g, b);
                     } else {
                         // 缺口圈：自转时肉眼可见（整圈转了等于没转）
-                        SpellGeometry.ringBand(consumer, poseStack.last().pose(),
+                        EnergyGeometry.ringBand(consumer, poseStack.last().pose(),
                                 radius - thickness, radius, segments, spin * (i + 1), 280f, a, a * 0.35f, r, g, b);
                     }
                 }
             }
 
-            case SPIKE -> SpellGeometry.starBand(consumer, poseStack.last().pose(),
+            case SPIKE -> EnergyGeometry.starBand(consumer, poseStack.last().pose(),
                     size * 0.22f, size + expand, detail, spin, 360f, a, r, g, b);
 
             case SHELL -> {
                 if ("ward".equals(effectId)) {
-                    SpellGeometry.cage(consumer, poseStack, size + expand, size * 0.08f, 20, a, r, g, b);
+                    EnergyGeometry.cage(consumer, poseStack, size + expand, size * 0.08f, 20, a, r, g, b);
                 } else {
                     poseStack.pushPose();
                     poseStack.mulPose(Axis.ZP.rotationDegrees(45f));
-                    SpellGeometry.ringBand(consumer, poseStack.last().pose(), size * 0.72f, size * 0.82f,
+                    EnergyGeometry.ringBand(consumer, poseStack.last().pose(), size * 0.72f, size * 0.82f,
                             4, spin, 360f, a, a * 0.45f, r, g, b);
                     poseStack.popPose();
                 }
@@ -495,32 +497,32 @@ public final class SpellVisualPainter {
                     float drift = (float) Math.sin(time * 0.6d + i * 2.1d) * size * 0.30f;
                     poseStack.pushPose();
                     poseStack.translate(drift, drift * 0.6f, 0f);
-                    SpellGeometry.disc(consumer, poseStack.last().pose(), radius, 18, a * 0.22f, 0f, r, g, b);
+                    EnergyGeometry.disc(consumer, poseStack.last().pose(), radius, 18, a * 0.22f, 0f, r, g, b);
                     poseStack.popPose();
                 }
             }
 
-            case VORTEX -> SpellGeometry.spiralArms(consumer, poseStack.last().pose(),
+            case VORTEX -> EnergyGeometry.spiralArms(consumer, poseStack.last().pose(),
                     Math.max(0.05f, size * 0.15f + expand * 0.3f), size, detail,
                     1.1f, detailCount(24, geometryDetail, 10), spin, a, r, g, b);
 
             case ARC -> {
                 // 两道对着的弧：像"一刀斩过"留下的两半，而不是一整圈
-                SpellGeometry.ringBand(consumer, poseStack.last().pose(),
+                EnergyGeometry.ringBand(consumer, poseStack.last().pose(),
                         size * 0.55f, size + expand * 0.5f, segments, spin, 130f, a * 0.2f, a, r, g, b);
-                SpellGeometry.ringBand(consumer, poseStack.last().pose(),
+                EnergyGeometry.ringBand(consumer, poseStack.last().pose(),
                         size * 0.55f, size + expand * 0.5f, segments, spin + 180f, 130f, a * 0.2f, a, r, g, b);
             }
 
             case PILLAR -> {
                 float height = size * (1.4f + 0.4f * pulse);
-                SpellGeometry.cylinder(consumer, poseStack, size * 0.42f, 0f, height, 18, a * 0.55f, a * 0.30f, r, g, b);
+                EnergyGeometry.cylinder(consumer, poseStack, size * 0.42f, 0f, height, 18, a * 0.55f, a * 0.30f, r, g, b);
                 // 底部的实心盘：让光柱"落在地上"而不是凭空浮起
-                SpellGeometry.disc(consumer, poseStack.last().pose(), size * 0.42f, 18, a * 0.5f, 0f, r, g, b);
+                EnergyGeometry.disc(consumer, poseStack.last().pose(), size * 0.42f, 18, a * 0.5f, 0f, r, g, b);
             }
 
             case SIGIL -> {
-                SpellGeometry.ringBand(consumer, poseStack.last().pose(),
+                EnergyGeometry.ringBand(consumer, poseStack.last().pose(),
                         size * 0.85f, size, segments, spin, 360f, a * 0.5f, a, r, g, b);
                 for (int i = 0; i < detail; i++) {
                     float deg = spin + 360f / detail * i;
@@ -528,7 +530,7 @@ public final class SpellVisualPainter {
                     poseStack.pushPose();
                     poseStack.translate((float) Math.cos(rad) * size * 0.92f,
                             (float) Math.sin(rad) * size * 0.92f, 0f);
-                    SpellGeometry.disc(consumer, poseStack.last().pose(), size * 0.14f, 10, a, 0f, r, g, b);
+                    EnergyGeometry.disc(consumer, poseStack.last().pose(), size * 0.14f, 10, a, 0f, r, g, b);
                     poseStack.popPose();
                 }
             }
@@ -543,7 +545,7 @@ public final class SpellVisualPainter {
                     poseStack.translate((float) Math.cos(rad) * distance,
                             (float) Math.sin(rad) * distance, 0f);
                     poseStack.mulPose(Axis.ZP.rotationDegrees(deg));
-                    SpellGeometry.starBand(consumer, poseStack.last().pose(),
+                    EnergyGeometry.starBand(consumer, poseStack.last().pose(),
                             size * 0.05f, size * 0.22f, 3, 0f, 360f, a, r, g, b);
                     poseStack.popPose();
                 }
@@ -556,7 +558,7 @@ public final class SpellVisualPainter {
                     poseStack.pushPose();
                     poseStack.translate(0f, offset, 0f);
                     poseStack.mulPose(Axis.YP.rotationDegrees(i % 2 == 0 ? 0f : 90f));
-                    SpellGeometry.ringBand(consumer, poseStack.last().pose(),
+                    EnergyGeometry.ringBand(consumer, poseStack.last().pose(),
                             size * 0.19f, size * 0.25f, 18, spin * (i + 1), 360f, a, a * 0.4f, r, g, b);
                     poseStack.popPose();
                 }
@@ -569,7 +571,7 @@ public final class SpellVisualPainter {
                     float radius = size * (0.35f + 0.95f * phase) + expand * 0.3f;
                     float ringAlpha = a * SpellCircleAnimation.smooth(phase / 0.18f)
                             * (1f - phase) * (1f - phase) * 0.9f;
-                    SpellGeometry.ringBand(consumer, poseStack.last().pose(),
+                    EnergyGeometry.ringBand(consumer, poseStack.last().pose(),
                             radius - size * 0.05f, radius, segments, spin, 360f,
                             ringAlpha * 0.3f, ringAlpha, r, g, b);
                 }
@@ -581,17 +583,17 @@ public final class SpellVisualPainter {
 
     /** 取 0xRRGGBB 的红分量（0~1）—— 供渲染器画覆盖圈等附属几何时复用 */
     public static float red(int rgb) {
-        return com.example.akaishi.forbidden.visual.VisualColor.red(rgb);
+        return com.ssakuracotero.umbralib.api.math.VisualColor.red(rgb);
     }
 
     /** 取 0xRRGGBB 的绿分量（0~1） */
     public static float green(int rgb) {
-        return com.example.akaishi.forbidden.visual.VisualColor.green(rgb);
+        return com.ssakuracotero.umbralib.api.math.VisualColor.green(rgb);
     }
 
     /** 取 0xRRGGBB 的蓝分量（0~1） */
     public static float blue(int rgb) {
-        return com.example.akaishi.forbidden.visual.VisualColor.blue(rgb);
+        return com.ssakuracotero.umbralib.api.math.VisualColor.blue(rgb);
     }
 
     private static float clamp(float value, float min, float max) {

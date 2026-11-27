@@ -1,7 +1,7 @@
 package com.example.akaishi.forbidden.forge.magic.particle;
 
 import com.example.akaishi.forbidden.magic.particle.AkaishiMagicParticles;
-import com.example.akaishi.forbidden.magic.particle.SpellMoteOptions;
+import com.ssakuracotero.umbralib.api.particle.MoteOptions;
 import com.example.akaishi.forbidden.magic.table.MagicIds;
 import com.example.akaishi.forbidden.magic.table.MagicSource;
 import com.example.akaishi.forbidden.magic.visual.SpellVisual;
@@ -47,7 +47,7 @@ public final class SpellParticleBursts {
     /** 事件到达时的一次性爆发 */
     public static void onEvent(ClientLevel level, SpellVisualEvent event) {
         SpellVisual visual = event.visual();
-        SpellMoteOptions options = optionsOf(visual);
+        MoteOptions options = optionsOf(visual);
         Vec3 at = anchor(level, event);
         int heavy = Math.min(32, Math.max(1, Math.round((BASE_COUNT + Mth.ceil(visual.brightness() * 8f)) * emitOf(visual))));
         for (int i = 0; i < 4; i++) {
@@ -77,7 +77,7 @@ public final class SpellParticleBursts {
     public static void onTick(ClientLevel level, SpellVisualEvent event, int age) {
         if (age <= 0 || age % CONTINUOUS_INTERVAL != 0) return;
         SpellVisual visual = event.visual();
-        SpellMoteOptions options = optionsOf(visual);
+        MoteOptions options = optionsOf(visual);
         Vec3 at = anchor(level, event);
         switch (visual.carrier()) {
             case BEAM -> {
@@ -98,7 +98,7 @@ public final class SpellParticleBursts {
     }
 
     /** 粒子参数：形 = (墨 × 载体)、色 = 墨；缺墨或缺载体时回退源形 */
-    private static SpellMoteOptions optionsOf(SpellVisual visual) {
+    private static MoteOptions optionsOf(SpellVisual visual) {
         return AkaishiMagicParticles.options(MagicSource.byIdOrDefault(visual.sourceId()),
                 visual.inkId(), visual.carrier(), visual.inkRgb());
     }
@@ -127,7 +127,7 @@ public final class SpellParticleBursts {
         return event.to();
     }
 
-    private static void burst(ClientLevel level, SpellMoteOptions options, Vec3 at, int count, double spread) {
+    private static void burst(ClientLevel level, MoteOptions options, Vec3 at, int count, double spread) {
         for (int i = 0; i < count; i++) {
             if (!AkaishiMagicParticles.allowLocal(level, at.x, at.y, at.z)) break;
             level.addParticle(options, at.x, at.y, at.z,
@@ -136,7 +136,7 @@ public final class SpellParticleBursts {
     }
 
     /** 沿 from→to 均匀铺 count 个点，每点发 perPoint 颗 —— 束 / 飞行残迹用。 */
-    private static void along(ClientLevel level, SpellMoteOptions options, Vec3 from, Vec3 to, int count, int perPoint) {
+    private static void along(ClientLevel level, MoteOptions options, Vec3 from, Vec3 to, int count, int perPoint) {
         if (perPoint <= 0) return;
         for (int i = 0; i < count; i++) {
             double t = (i + 0.5) / count;
@@ -152,7 +152,7 @@ public final class SpellParticleBursts {
     }
 
     /** 在落点外圈撒一圈（半径取法术半径）—— 场地类用，让范围可见。 */
-    private static void ring(ClientLevel level, SpellMoteOptions options, Vec3 at, float radius, int count) {
+    private static void ring(ClientLevel level, MoteOptions options, Vec3 at, float radius, int count) {
         for (int i = 0; i < count; i++) {
             double angle = level.random.nextDouble() * Math.PI * 2;
             double r = radius * (0.55 + level.random.nextDouble() * 0.45);

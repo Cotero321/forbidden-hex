@@ -1,8 +1,8 @@
 package com.example.akaishi.forbidden.forge.boss.agaitolos;
 
 import com.example.akaishi.forbidden.boss.agaitolos.AgaitolosRoyalSign;
-import com.example.akaishi.forbidden.forge.client.visual.ClientVisualBudget;
-import com.example.akaishi.forbidden.forge.magic.visual.SpellGeometry;
+import com.ssakuracotero.umbralib.api.client.ClientVisualBudget;
+import com.ssakuracotero.umbralib.api.client.geometry.EnergyGeometry;
 import com.example.akaishi.forbidden.forge.magic.visual.SpellVfx;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
@@ -38,7 +38,7 @@ public final class AgaitolosRoyalSignRenderer extends EntityRenderer<AgaitolosRo
         pose.mulPose(Axis.ZP.rotationDegrees(reflected ? 12f : -8f));
         crystal(ink, pose, .205f, .335f, color, .97f);
         pose.popPose();
-        ink = buffers.getBuffer(SpellGeometry.energyType());
+        ink = buffers.getBuffer(EnergyGeometry.energyType());
         // A twin halo is reserved for the server-confirmed return; silhouette and hue both change.
         pose.pushPose();
         pose.mulPose(entityRenderDispatcher.cameraOrientation());
@@ -130,14 +130,14 @@ public final class AgaitolosRoyalSignRenderer extends EntityRenderer<AgaitolosRo
                     AgaitolosRoyalVfx.SILVER, .55f + .35f * age, false);
             pose.pushPose();
             pose.translate(axis.x * radius, .16 + .05 * age, axis.z * radius);
-            crystal(buffers.getBuffer(SpellGeometry.energyType()), pose, .050f, .128f, AgaitolosRoyalVfx.SILVER, .8f);
+            crystal(buffers.getBuffer(EnergyGeometry.energyType()), pose, .050f, .128f, AgaitolosRoyalVfx.SILVER, .8f);
             pose.popPose();
         }
     }
 
     private static void crystal(com.mojang.blaze3d.vertex.VertexConsumer ink, PoseStack pose, float width,
                                 float height, int color, float alpha) {
-        SpellGeometry.crystal(ink, pose, width, height, alpha, AgaitolosRoyalVfx.red(color),
+        EnergyGeometry.crystal(ink, pose, width, height, alpha, AgaitolosRoyalVfx.red(color),
                 AgaitolosRoyalVfx.green(color), AgaitolosRoyalVfx.blue(color));
     }
 

@@ -1,7 +1,7 @@
 package com.example.akaishi.forbidden.forge.magic.visual.ancient;
 
-import com.example.akaishi.forbidden.forge.magic.visual.SpellGeometry;
-import com.example.akaishi.forbidden.forge.client.visual.GravitySceneLensRenderer;
+import com.ssakuracotero.umbralib.api.client.geometry.EnergyGeometry;
+import com.ssakuracotero.umbralib.api.client.post.GravitySceneLensRenderer;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
@@ -80,7 +80,7 @@ final class AncientGravityVisual {
     private static void drawStream(AncientFieldBrush brush, float reach, float travel, double turn,
                                    int segments, float alpha) {
         if (alpha <= .01f) return;
-        VertexConsumer vertices = brush.buffers.getBuffer(SpellGeometry.energyType());
+        VertexConsumer vertices = brush.buffers.getBuffer(EnergyGeometry.energyType());
         Matrix4f matrix = brush.pose.last().pose();
         FlowEdge last = edge(reach, travel, turn, 0, alpha);
         for (int i = 1; i <= segments; i++) {
@@ -108,7 +108,7 @@ final class AncientGravityVisual {
     }
 
     private static void vertex(VertexConsumer consumer, Matrix4f matrix, Vec3 point, int rgb, float alpha) {
-        SpellGeometry.vertex(consumer, matrix, (float) point.x, (float) point.y, (float) point.z, .5f, .5f,
+        EnergyGeometry.vertex(consumer, matrix, (float) point.x, (float) point.y, (float) point.z, .5f, .5f,
                 (rgb >> 16 & 255) / 255f, (rgb >> 8 & 255) / 255f, (rgb & 255) / 255f, alpha);
     }
 

@@ -1,12 +1,12 @@
 package com.example.akaishi.forbidden.forge.client.visual;
 
 import com.example.akaishi.forbidden.forge.magic.visual.SpellBodyPainter;
-import com.example.akaishi.forbidden.forge.magic.visual.SpellGeometry;
+import com.ssakuracotero.umbralib.api.client.geometry.EnergyGeometry;
 import com.example.akaishi.forbidden.forge.magic.visual.SpellImpactVfx;
 import com.example.akaishi.forbidden.forge.magic.visual.SpellStreamPainter;
-import com.example.akaishi.forbidden.forge.magic.visual.SpellRenderTypes;
-import com.example.akaishi.forbidden.forge.magic.visual.RitualSigilGeometry;
-import com.example.akaishi.forbidden.forge.magic.visual.SpellVolumeGeometry;
+import com.ssakuracotero.umbralib.api.client.render.EnergyRenderTypes;
+import com.ssakuracotero.umbralib.api.client.geometry.SigilRingGeometry;
+import com.ssakuracotero.umbralib.api.client.geometry.VolumeGeometry;
 import com.example.akaishi.forbidden.magic.table.MagicInkTable;
 import com.example.akaishi.forbidden.magic.table.MagicSource;
 import com.example.akaishi.forbidden.magic.visual.SpellInkMaterial;
@@ -22,6 +22,12 @@ import java.nio.ByteOrder;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.function.BiConsumer;
+import com.ssakuracotero.umbralib.api.client.render.ClientVisualShaders;
+import com.ssakuracotero.umbralib.api.emission.FxEmission;
+import com.ssakuracotero.umbralib.api.client.geometry.PathRibbon;
+import com.ssakuracotero.umbralib.api.client.render.VisualMaterials;
+import com.ssakuracotero.umbralib.api.client.geometry.VisualPulseRenderer;
+import com.ssakuracotero.umbralib.api.client.render.VisualSigilRenderer;
 
 /** 显式客户端烟测的真实顶点合约；不把几何断言等同于观感验收。 */
 public final class SpellGeometryCheck {
@@ -65,12 +71,12 @@ public final class SpellGeometryCheck {
         Result invalid = capture((pose, buffers) -> SpellBodyPainter.paint(pose, buffers, MagicSource.SAN,
                 "chi", 0xFF6A2A, Float.NaN, 1f, 1f, 1f, SpellBodyPainter.Stage.FLIGHT, 0f));
         require(invalid.count() == 0, "Invalid animation time emitted geometry");
-        Result tube = capture((pose, buffers) -> SpellVolumeGeometry.tube(buffers.getBuffer(SpellRenderTypes.volume(false)),
+        Result tube = capture((pose, buffers) -> VolumeGeometry.tube(buffers.getBuffer(EnergyRenderTypes.volume(false)),
                 pose, new Vec3(-1, 0, 0), new Vec3(1, 0, 0), new Vec3(0, 1, 0), new Vec3(0, 1, 0),
                 0.1f, 0.1f, 0.5f, 0.8f, 0.8f, 0xFF6A2A, 0xFFBC64, false, true, true));
         require(tube.count() == 24 && tube.depth() > 0.09f && tube.normals() == 6,
                 "Trail section lost a side wall, end cap or thickness");
-        Result stationary = capture((pose, buffers) -> SpellVolumeGeometry.tube(buffers.getBuffer(SpellRenderTypes.volume(false)),
+        Result stationary = capture((pose, buffers) -> VolumeGeometry.tube(buffers.getBuffer(EnergyRenderTypes.volume(false)),
                 pose, Vec3.ZERO, Vec3.ZERO, new Vec3(0, 1, 0), new Vec3(0, 1, 0),
                 0.1f, 0.1f, 0.5f, 0.8f, 0.8f, 0xFF6A2A, 0xFFBC64, false, true, true));
         require(stationary.count() == 0, "Zero-length trail emitted geometry");
@@ -97,14 +103,14 @@ public final class SpellGeometryCheck {
         require(emission.sample(5, Double.NaN, -2) == 0, "Invalid emission input emitted particles");
 
         var positions = new java.util.ArrayList<Vec3>();
-        capture((pose, buffers) -> PathRibbon.emit(buffers.getBuffer(SpellGeometry.energyType()),
+        capture((pose, buffers) -> PathRibbon.emit(buffers.getBuffer(EnergyGeometry.energyType()),
                 pose.last().pose(), 4, 1d, 1d, fraction -> new PathRibbon.Section(
                         new PathRibbon.Edge(new Vec3(fraction, 0d, 0d), 0x6639A0, 0.4f),
                         new PathRibbon.Edge(new Vec3(fraction, fraction, 0d), 0xFFE9FF, 0.9f))), positions);
         require(positions.size() == 16 && positions.get(0).equals(positions.get(1))
                 && positions.get(2).equals(positions.get(5)) && positions.get(3).equals(positions.get(4)),
                 "Ribbon changed its taper, shared edges or segment count");
-        Result gap = capture((pose, buffers) -> PathRibbon.emit(buffers.getBuffer(SpellGeometry.energyType()),
+        Result gap = capture((pose, buffers) -> PathRibbon.emit(buffers.getBuffer(EnergyGeometry.energyType()),
                 pose.last().pose(), 4, 1d, 2d, fraction -> fraction == 0.5d ? null : new PathRibbon.Section(
                         new PathRibbon.Edge(new Vec3(fraction, 0d, 0d), 0xFFFFFF, 1f),
                         new PathRibbon.Edge(new Vec3(fraction, 1d, 0d), 0xFFFFFF, 1f))));
@@ -116,7 +122,7 @@ public final class SpellGeometryCheck {
         var profile = new VisualPulseRenderer.Profile(3f, 0.3f, 32, 0x493279, 0xCCA3FF);
         Vec3 normal = new Vec3(2d, 3d, 4d);
         var positions = new java.util.ArrayList<Vec3>();
-        Result near = capture((pose, buffers) -> VisualPulseRenderer.paint(buffers.getBuffer(SpellGeometry.energyType()),
+        Result near = capture((pose, buffers) -> VisualPulseRenderer.paint(buffers.getBuffer(EnergyGeometry.energyType()),
                 pose.last().pose(), normal, profile, 12f, 1f), positions);
         require(near.count() == (48 + 32) * 4, "Pulse near tier lost a wave or exceeded its quad budget");
         require(positions.stream().allMatch(point -> Math.abs(point.dot(normal)) < 0.00001d),
@@ -125,32 +131,32 @@ public final class SpellGeometryCheck {
                 && positions.get(1).equals(positions.get(48 * 4 - 2)), "Pulse has an open seam");
         require(positions.get(1).lengthSqr() > positions.get(48 * 4 + 1).lengthSqr(),
                 "Pulse echo caught up to the primary wave");
-        Result middle = capture((pose, buffers) -> VisualPulseRenderer.paint(buffers.getBuffer(SpellGeometry.energyType()),
+        Result middle = capture((pose, buffers) -> VisualPulseRenderer.paint(buffers.getBuffer(EnergyGeometry.energyType()),
                 pose.last().pose(), normal, profile, 12f, 0.72f));
         require(middle.count() == 32 * 4, "Pulse middle tier failed to keep only the primary wave");
-        Result distant = capture((pose, buffers) -> VisualPulseRenderer.paint(buffers.getBuffer(SpellGeometry.energyType()),
+        Result distant = capture((pose, buffers) -> VisualPulseRenderer.paint(buffers.getBuffer(EnergyGeometry.energyType()),
                 pose.last().pose(), normal, profile, 12f, 0.5f));
         require(distant.count() == 20 * 4, "Pulse distant tier failed to keep only the primary wave");
-        Result expired = capture((pose, buffers) -> VisualPulseRenderer.paint(buffers.getBuffer(SpellGeometry.energyType()),
+        Result expired = capture((pose, buffers) -> VisualPulseRenderer.paint(buffers.getBuffer(EnergyGeometry.energyType()),
                 pose.last().pose(), normal, profile, 32f, 1f));
         require(expired.count() == 0, "Expired pulse emitted geometry");
     }
 
     private static void verifySigilGeometry() {
         for (int count : new int[]{4, 8}) {
-            Result result = capture((pose, buffers) -> RitualSigilGeometry.paintRing(pose,
-                    buffers.getBuffer(SpellGeometry.energyType()), 1.66f, 0.19f, count,
+            Result result = capture((pose, buffers) -> SigilRingGeometry.paintRing(pose,
+                    buffers.getBuffer(EnergyGeometry.energyType()), 1.66f, 0.19f, count,
                     0.5f, 0.82f, 0x9B7CEB, 0.12f, false));
             require(result.count() == count * 24, "Vanilla sigil fallback changed rune geometry budget");
             require(result.depth() > 0f && result.colors() == 1, "Vanilla sigil lost bounded glyph geometry");
-            Result shader = capture((pose, buffers) -> RitualSigilGeometry.paintRing(pose,
-                    buffers.getBuffer(SpellGeometry.energyType()), 1.66f, 0.19f, count,
+            Result shader = capture((pose, buffers) -> SigilRingGeometry.paintRing(pose,
+                    buffers.getBuffer(EnergyGeometry.energyType()), 1.66f, 0.19f, count,
                     0.5f, 0.82f, 0x9B7CEB, 0.12f, true));
             require(shader.count() == count * 4, "Shader sigil LOD changed quad budget");
             require(shader.depth() > 0f, "Shader sigil lost its bounded quad");
 
             boolean procedural = VisualMaterials.get(VisualMaterials.SIGIL_WEAVE).pipeline()
-                    == com.example.akaishi.forbidden.visual.VisualMaterial.Pipeline.ENERGY_ADDITIVE
+                    == com.ssakuracotero.umbralib.api.material.VisualMaterial.Pipeline.ENERGY_ADDITIVE
                     && VisualMaterials.get(VisualMaterials.SIGIL_WEAVE).shader().equals(ClientVisualShaders.SIGIL_WEAVE)
                     && ClientVisualShaders.available(ClientVisualShaders.SIGIL_WEAVE);
             Result automatic = capture((pose, buffers) -> VisualSigilRenderer.paintRing(pose,
@@ -159,8 +165,8 @@ public final class SpellGeometryCheck {
             require(automatic.count() == count * (procedural ? 4 : 24),
                     "Shared sigil renderer selected mismatched geometry for its material path");
         }
-        Result invalid = capture((pose, buffers) -> RitualSigilGeometry.paintRing(pose,
-                buffers.getBuffer(SpellGeometry.energyType()), Float.NaN, 0.19f, 8,
+        Result invalid = capture((pose, buffers) -> SigilRingGeometry.paintRing(pose,
+                buffers.getBuffer(EnergyGeometry.energyType()), Float.NaN, 0.19f, 8,
                 0.5f, 0.82f, 0x9B7CEB, 0.12f, false));
         require(invalid.count() == 0, "Invalid ritual sigil input emitted geometry");
     }
@@ -170,9 +176,9 @@ public final class SpellGeometryCheck {
             for (float time : new float[]{0f, 0.5f, 1.1f}) {
                 var body = new java.util.ArrayList<Vec3>();
                 var trim = new java.util.ArrayList<Vec3>();
-                capture((pose, buffers) -> SpellVolumeGeometry.ellipsoid(buffers.getBuffer(SpellRenderTypes.volume(false)),
+                capture((pose, buffers) -> VolumeGeometry.ellipsoid(buffers.getBuffer(EnergyRenderTypes.volume(false)),
                         pose, 0.4f, 0.5f, 0.8f, 0xFF6A2A, 0xFFBC64, segments, 4, time, false), body);
-                capture((pose, buffers) -> SpellVolumeGeometry.ellipsoid(buffers.getBuffer(SpellRenderTypes.volume(true)),
+                capture((pose, buffers) -> VolumeGeometry.ellipsoid(buffers.getBuffer(EnergyRenderTypes.volume(true)),
                         pose, 0.4f, 0.5f, 0.8f, 0xFF6A2A, 0xFFBC64, segments, 4, time, true), trim);
                 for (var mesh : java.util.List.of(body, trim)) {
                     for (int i = 0; i < mesh.size(); i += 4) {
@@ -210,10 +216,10 @@ public final class SpellGeometryCheck {
         Vec3 side = new Vec3(1, 0, 0), up = new Vec3(0, 1, 0);
         var positions = new java.util.ArrayList<Vec3>();
         capture((pose, buffers) -> {
-            var consumer = buffers.getBuffer(SpellRenderTypes.volume(false));
-            SpellVolumeGeometry.tube(consumer, pose, Vec3.ZERO, joint, side, side, up, up,
+            var consumer = buffers.getBuffer(EnergyRenderTypes.volume(false));
+            VolumeGeometry.tube(consumer, pose, Vec3.ZERO, joint, side, side, up, up,
                     0.1f, 0.07f, 0.5f, 0.8f, 0.6f, 0xFF6A2A, 0xFFBC64, false, false, false);
-            SpellVolumeGeometry.tube(consumer, pose, joint, new Vec3(0.5d, 0.2d, 2), side, side, up, up,
+            VolumeGeometry.tube(consumer, pose, joint, new Vec3(0.5d, 0.2d, 2), side, side, up, up,
                     0.07f, 0f, 0.5f, 0.6f, 0f, 0xFF6A2A, 0xFFBC64, false, false, false);
         }, positions);
         require(positions.size() == 32, "Connected tube changed its side-wall budget");
@@ -236,8 +242,8 @@ public final class SpellGeometryCheck {
         PoseStack pose = new PoseStack();
         int[] layers = {0};
         draw.accept(pose, type -> {
-            if (type == SpellRenderTypes.volume(false)) layers[0] |= 1;
-            if (type == SpellRenderTypes.volume(true)) layers[0] |= 2;
+            if (type == EnergyRenderTypes.volume(false)) layers[0] |= 1;
+            if (type == EnergyRenderTypes.volume(true)) layers[0] |= 2;
             return builder;
         });
         require(pose.clear(), "Unbalanced pose stack");

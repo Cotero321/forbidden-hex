@@ -1,7 +1,7 @@
 package com.example.akaishi.forbidden.forge.boss.agaitolos;
 
-import com.example.akaishi.forbidden.forge.magic.visual.SpellGeometry;
-import com.example.akaishi.forbidden.forge.magic.visual.SpellRenderTypes;
+import com.ssakuracotero.umbralib.api.client.geometry.EnergyGeometry;
+import com.ssakuracotero.umbralib.api.client.render.EnergyRenderTypes;
 import com.example.akaishi.forbidden.forge.magic.visual.SpellVfx;
 import com.example.akaishi.forbidden.forge.magic.visual.SpellVisualPainter;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -32,17 +32,17 @@ public final class AgaitolosEnergyVisuals {
         pose.pushPose();
         pose.mulPose(Axis.YP.rotation(time * 1.05f));
         pose.mulPose(Axis.XP.rotationDegrees(37f));
-        VertexConsumer energy = buffers.getBuffer(SpellGeometry.energyType());
-        SpellGeometry.ringBand(energy, pose.last().pose(), radius * 0.92f, radius,
+        VertexConsumer energy = buffers.getBuffer(EnergyGeometry.energyType());
+        EnergyGeometry.ringBand(energy, pose.last().pose(), radius * 0.92f, radius,
                 24, time * 19f, 275f, alpha * 0.58f, alpha * 0.18f,
                 SpellVisualPainter.red(GOLD), SpellVisualPainter.green(GOLD), SpellVisualPainter.blue(GOLD));
         pose.mulPose(Axis.YP.rotationDegrees(68f));
-        SpellGeometry.ringBand(energy, pose.last().pose(), radius * 1.08f, radius * 1.13f,
+        EnergyGeometry.ringBand(energy, pose.last().pose(), radius * 1.08f, radius * 1.13f,
                 24, -time * 26f, 230f, alpha * 0.36f, 0f,
                 SpellVisualPainter.red(AURA), SpellVisualPainter.green(AURA), SpellVisualPainter.blue(AURA));
         if (detail > 0.75f) {
             pose.mulPose(Axis.ZP.rotation(-time * 0.8f));
-            SpellGeometry.texturedQuad(buffers.getBuffer(SpellRenderTypes.glow(SpellVfx.RUNE)),
+            EnergyGeometry.texturedQuad(buffers.getBuffer(EnergyRenderTypes.glow(SpellVfx.RUNE)),
                     pose.last().pose(), radius * 1.17f, alpha * 0.22f,
                     SpellVisualPainter.red(GOLD), SpellVisualPainter.green(GOLD), SpellVisualPainter.blue(GOLD));
         }

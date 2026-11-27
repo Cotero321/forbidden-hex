@@ -1,6 +1,6 @@
 package com.example.akaishi.forbidden.forge.magic;
 
-import com.example.akaishi.forbidden.forge.magic.visual.SpellGeometry;
+import com.ssakuracotero.umbralib.api.client.geometry.EnergyGeometry;
 import com.example.akaishi.forbidden.forge.magic.visual.SpellSourceVfx;
 import com.example.akaishi.forbidden.magic.table.MagicSource;
 import com.example.akaishi.forbidden.magic.particle.AkaishiMagicParticles;
@@ -19,6 +19,7 @@ import net.minecraft.resources.ResourceLocation;
 import org.joml.Matrix4f;
 
 import java.util.Objects;
+import com.ssakuracotero.umbralib.api.client.render.EnergyRenderTypes;
 
 /**
  * 法阵渲染器（设计记忆 §36.2 / §7）。
@@ -45,7 +46,7 @@ public class SpellCircleRenderer extends EntityRenderer<SpellCircleEntity> {
     @Override
     public boolean shouldRender(SpellCircleEntity entity, Frustum frustum,
             double camX, double camY, double camZ) {
-        if (com.example.akaishi.forbidden.forge.client.visual.ClientVisualBudget.detailScale(
+        if (com.ssakuracotero.umbralib.api.client.ClientVisualBudget.detailScale(
                 entity.distanceToSqr(camX, camY, camZ)) <= 0f) return false;
         SpellVisual visual = entity.visual();
         float bodyRadius = visual.baseSize() * visual.carrierSpec().sizeMul()
@@ -61,7 +62,7 @@ public class SpellCircleRenderer extends EntityRenderer<SpellCircleEntity> {
         if (visual == null) {
             return;
         }
-        float detail = com.example.akaishi.forbidden.forge.client.visual.ClientVisualBudget.detailScale(
+        float detail = com.ssakuracotero.umbralib.api.client.ClientVisualBudget.detailScale(
                 entity.distanceToSqr(net.minecraft.client.Minecraft.getInstance()
                         .gameRenderer.getMainCamera().getPosition()));
         if (detail <= 0f) return;
@@ -82,8 +83,8 @@ public class SpellCircleRenderer extends EntityRenderer<SpellCircleEntity> {
             com.example.akaishi.forbidden.forge.magic.visual.SpellCircleLayerPainter.paint(
                     poseStack, buffers, visual, entity.layers(), time, fade, progress, detail, false, baseRadius);
             float radius = baseRadius * 0.27f;
-            VertexConsumer consumer = buffers.getBuffer(SpellGeometry.energyType());
-            SpellGeometry.ringBand(consumer, poseStack.last().pose(), radius * 0.91f, radius,
+            VertexConsumer consumer = buffers.getBuffer(EnergyGeometry.energyType());
+            EnergyGeometry.ringBand(consumer, poseStack.last().pose(), radius * 0.91f, radius,
                     Math.max(16, Math.round(40 * detail)), 90f, 360f * charge,
                     overallAlpha * 0.28f, overallAlpha * 0.82f,
                     SpellVisualPainter.red(visual.inkRgb()), SpellVisualPainter.green(visual.inkRgb()),
@@ -119,9 +120,9 @@ public class SpellCircleRenderer extends EntityRenderer<SpellCircleEntity> {
         if (detail > 0.72f) {
             flatTexture(buffers, poseStack, SpellVfx.RING, radius, alpha * 0.25f, r, g, b, time * 4f);
         }
-        VertexConsumer consumer = buffers.getBuffer(SpellGeometry.energyType());
+        VertexConsumer consumer = buffers.getBuffer(EnergyGeometry.energyType());
         Matrix4f matrix = poseStack.last().pose();
-        SpellGeometry.ringBand(consumer, matrix, Math.max(0.01f, radius - 0.08f), radius,
+        EnergyGeometry.ringBand(consumer, matrix, Math.max(0.01f, radius - 0.08f), radius,
                 Math.max(16, Math.round(BOUNDARY_SEGMENTS * detail)),
                 0f, 360f, alpha * 0.2f, alpha, r, g, b);
         poseStack.translate(0f, 0f, 0.025f);
@@ -130,7 +131,7 @@ public class SpellCircleRenderer extends EntityRenderer<SpellCircleEntity> {
         if (detail > 0.5f) {
             float phase = time * 0.55f - (float) Math.floor(time * 0.55f);
             float pulseRadius = radius * (0.30f + 0.65f * phase);
-            SpellGeometry.ringBand(consumer, poseStack.last().pose(), pulseRadius * 0.99f, pulseRadius,
+            EnergyGeometry.ringBand(consumer, poseStack.last().pose(), pulseRadius * 0.99f, pulseRadius,
                     Math.max(16, Math.round(32 * detail)), -time * 22f, 360f,
                     alpha * (1f - phase) * 0.25f, alpha * (1f - phase) * 0.07f, r, g, b);
         }
@@ -141,7 +142,7 @@ public class SpellCircleRenderer extends EntityRenderer<SpellCircleEntity> {
     private static void paintNodes(PoseStack pose, MultiBufferSource buffers, SpellVisual visual,
             float radius, float alpha, float time) {
         if (radius <= 0f || alpha <= 0.01f) return;
-        var consumer = buffers.getBuffer(Objects.requireNonNull(SpellGeometry.energyType()));
+        var consumer = buffers.getBuffer(Objects.requireNonNull(EnergyGeometry.energyType()));
         int photon = AkaishiMagicParticles.photonRgb(visual.inkRgb());
         float size = Math.min(0.12f, radius * 0.05f);
         for (int i = 0; i < 4; i++) {
@@ -152,7 +153,7 @@ public class SpellCircleRenderer extends EntityRenderer<SpellCircleEntity> {
             pose.translate(Math.cos(angle) * radius * 0.84f, GROUND_LIFT + height * 0.5f,
                     Math.sin(angle) * radius * 0.84f);
             for (int side = 0; side < 2; side++) {
-                SpellGeometry.texturedRibbon(consumer, pose.last().pose(), 0f, 1f, 0f,
+                EnergyGeometry.texturedRibbon(consumer, pose.last().pose(), 0f, 1f, 0f,
                         side == 0 ? 1f : 0f, 0f, side == 0 ? 0f : 1f,
                         height * 0.5f, size * 0.08f, alpha * 0.22f,
                         SpellVisualPainter.red(visual.sourceRgb()), SpellVisualPainter.green(visual.sourceRgb()),
@@ -160,7 +161,7 @@ public class SpellCircleRenderer extends EntityRenderer<SpellCircleEntity> {
             }
             pose.translate(0f, height * 0.5f, 0f);
             pose.mulPose(Objects.requireNonNull(Axis.YP.rotationDegrees(time * 48f + i * 45f)));
-            SpellGeometry.crystal(consumer, pose, size * 0.65f, size, alpha * 0.65f,
+            EnergyGeometry.crystal(consumer, pose, size * 0.65f, size, alpha * 0.65f,
                     SpellVisualPainter.red(photon), SpellVisualPainter.green(photon), SpellVisualPainter.blue(photon));
             pose.popPose();
         }
@@ -169,7 +170,7 @@ public class SpellCircleRenderer extends EntityRenderer<SpellCircleEntity> {
     @Override
     public ResourceLocation getTextureLocation(SpellCircleEntity entity) {
         // 几何全部用原版纯白贴图 + 顶点色绘制（零新增贴图）
-        return SpellGeometry.WHITE;
+        return EnergyGeometry.WHITE;
     }
 
     /** 铺一层贴图纹样（绕本地 Z 轴自转 {@code spinDegrees} 度）—— 法阵的三层底纹共用 */
@@ -180,8 +181,8 @@ public class SpellCircleRenderer extends EntityRenderer<SpellCircleEntity> {
         }
         poseStack.pushPose();
         poseStack.mulPose(Axis.ZP.rotationDegrees(spinDegrees));
-        VertexConsumer consumer = buffers.getBuffer(SpellGeometry.textureType(texture));
-        SpellGeometry.texturedQuad(consumer, poseStack.last().pose(), halfSize, alpha, r, g, b);
+        VertexConsumer consumer = buffers.getBuffer(EnergyRenderTypes.glow(texture));
+        EnergyGeometry.texturedQuad(consumer, poseStack.last().pose(), halfSize, alpha, r, g, b);
         poseStack.popPose();
     }
 }

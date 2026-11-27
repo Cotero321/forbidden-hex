@@ -1,12 +1,12 @@
 package com.example.akaishi.forbidden.forge.magic.visual.ancient;
 
-import com.example.akaishi.forbidden.forge.client.visual.VisualFxRenderer;
-import com.example.akaishi.forbidden.forge.client.visual.VisualMaterials;
-import com.example.akaishi.forbidden.forge.magic.visual.SpellGeometry;
-import com.example.akaishi.forbidden.forge.magic.visual.SpellRenderTypes;
+import com.ssakuracotero.umbralib.api.client.render.VisualFxRenderer;
+import com.ssakuracotero.umbralib.api.client.render.VisualMaterials;
+import com.ssakuracotero.umbralib.api.client.geometry.EnergyGeometry;
+import com.ssakuracotero.umbralib.api.client.render.EnergyRenderTypes;
 import com.example.akaishi.forbidden.forge.magic.visual.WitherBombSkullVisual;
 import com.example.akaishi.forbidden.magic.ancient.AncientSpellFx;
-import com.example.akaishi.forbidden.forge.client.visual.ClientVisualBudget;
+import com.ssakuracotero.umbralib.api.client.ClientVisualBudget;
 import com.example.akaishi.forbidden.magic.particle.AkaishiMagicParticles;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
@@ -31,6 +31,7 @@ import java.util.Random;
 
 import static com.example.akaishi.forbidden.forge.magic.visual.ancient.AncientFieldBrush.*;
 import static com.example.akaishi.forbidden.magic.ancient.AncientSpell.CORE_ERUPTION;
+import com.ssakuracotero.umbralib.api.client.FxAnchor;
 
 /** Client geometry for wither erosion and the core warning/pulse. Coordinates are relative to the event. */
 final class AncientFractureVisual {
@@ -165,8 +166,8 @@ final class AncientFractureVisual {
         for (int pass = 0; pass < 2; pass++) {
             boolean luminous = pass == 1;
             var out = brush.buffers.getBuffer(luminous
-                    ? VisualFxRenderer.material(VisualMaterials.FLOW_ACCENT, SpellGeometry.WHITE)
-                    : SpellRenderTypes.volume(true));
+                    ? VisualFxRenderer.material(VisualMaterials.FLOW_ACCENT, EnergyGeometry.WHITE)
+                    : EnergyRenderTypes.volume(true));
             for (Scar scar : scars) {
                 float open = smooth((age - scar.delay) / 12);
                 if (open <= .01f) continue;
@@ -218,8 +219,8 @@ final class AncientFractureVisual {
         var material = VisualMaterials.FLOW_ACCENT;
         for (int pass = 0; pass < 2; pass++) {
             boolean light = pass == 1;
-            var vertices = brush.buffers.getBuffer(light ? VisualFxRenderer.material(material, SpellGeometry.WHITE)
-                    : SpellRenderTypes.volume(true));
+            var vertices = brush.buffers.getBuffer(light ? VisualFxRenderer.material(material, EnergyGeometry.WHITE)
+                    : EnergyRenderTypes.volume(true));
             for (int i = 0; i < SPOKES; i++) {
                 for (int j = 1; j < NODES; j++) {
                     Vec3 a = seams[i][j - 1], b = seams[i][j];
@@ -262,7 +263,7 @@ final class AncientFractureVisual {
 
     private static void stratum(AncientFieldBrush brush, Vec3 at, double strike, float width, float height, int seed) {
         var matrix = brush.pose.last().pose();
-        var out = brush.buffers.getBuffer(RenderType.entityCutoutNoCull(SpellGeometry.WHITE));
+        var out = brush.buffers.getBuffer(RenderType.entityCutoutNoCull(EnergyGeometry.WHITE));
         Vec3[] base = new Vec3[5], ledge = new Vec3[5], crest = new Vec3[5];
         Vec3 lean = radial(strike - .45, height * .23, 0);
         for (int i = 0; i < base.length; i++) {
@@ -396,7 +397,7 @@ final class AncientFractureVisual {
                              double spin, int stone, float opacity, int seam) {
         if (opacity <= .01f) return;
         var matrix = brush.pose.last().pose();
-        VertexConsumer faces = brush.buffers.getBuffer(SpellRenderTypes.volume(true));
+        VertexConsumer faces = brush.buffers.getBuffer(EnergyRenderTypes.volume(true));
         Vec3 shoulder = at.add(axis.scale(length * .08));
         Vec3 tip = at.add(axis.scale(length * .66));
         Vec3 heel = at.subtract(axis.scale(length * .40));
@@ -454,7 +455,7 @@ final class AncientFractureVisual {
     }
 
     private static void vertex(VertexConsumer out, Matrix4f matrix, Vec3 point, float u, float v, int rgb, float alpha) {
-        SpellGeometry.vertex(out, matrix, (float) point.x, (float) point.y, (float) point.z, u, v,
+        EnergyGeometry.vertex(out, matrix, (float) point.x, (float) point.y, (float) point.z, u, v,
                 (rgb >> 16 & 255) / 255f, (rgb >> 8 & 255) / 255f, (rgb & 255) / 255f, alpha);
     }
 

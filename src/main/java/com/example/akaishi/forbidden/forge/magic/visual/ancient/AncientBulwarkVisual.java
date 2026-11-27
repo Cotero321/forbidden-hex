@@ -1,9 +1,9 @@
 package com.example.akaishi.forbidden.forge.magic.visual.ancient;
 
 import com.example.akaishi.forbidden.block.AkaishiForbiddenBlocks;
-import com.example.akaishi.forbidden.forge.client.visual.ClientVisualBudget;
-import com.example.akaishi.forbidden.forge.magic.visual.SpellGeometry;
-import com.example.akaishi.forbidden.forge.magic.visual.SpellRenderTypes;
+import com.ssakuracotero.umbralib.api.client.ClientVisualBudget;
+import com.ssakuracotero.umbralib.api.client.geometry.EnergyGeometry;
+import com.ssakuracotero.umbralib.api.client.render.EnergyRenderTypes;
 import com.example.akaishi.forbidden.magic.ancient.AncientSpellFx;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -17,6 +17,7 @@ import org.joml.Matrix4f;
 
 import java.util.ArrayDeque;
 import java.util.Deque;
+import com.ssakuracotero.umbralib.api.math.FxEnvelope;
 
 /** Paints both faces of the existing temporary blocks and reacts to authoritative blocked hits. */
 final class AncientBulwarkVisual implements AncientFxDirector.Effect {
@@ -116,7 +117,7 @@ final class AncientBulwarkVisual implements AncientFxDirector.Effect {
             return;
         }
         Matrix4f matrix = pose.last().pose();
-        VertexConsumer lines = buffers.getBuffer(SpellGeometry.energyType());
+        VertexConsumer lines = buffers.getBuffer(EnergyGeometry.energyType());
 
         for (int sign = -1; sign <= 1; sign += 2) {
             Vec3 normal = forward.scale(sign);
@@ -131,8 +132,8 @@ final class AncientBulwarkVisual implements AncientFxDirector.Effect {
             if (!level.hasChunkAt(hit.cell()) || !level.getBlockState(hit.cell()).is(AkaishiForbiddenBlocks.ANCIENT_BARRIER.get())) continue;
             impact(lines, matrix, hit, level.getGameTime() - hit.tick() + frame.getPartialTick(), brush.segments);
         }
-        if (detail > .5f && age < 11 && SpellRenderTypes.flowEnabled()) {
-            VertexConsumer flow = buffers.getBuffer(SpellRenderTypes.flow(SpellGeometry.WHITE));
+        if (detail > .5f && age < 11 && EnergyRenderTypes.flowEnabled()) {
+            VertexConsumer flow = buffers.getBuffer(EnergyRenderTypes.flow(EnergyGeometry.WHITE));
             for (int sign = -1; sign <= 1; sign += 2) {
                 for (int index = 0; index < BLOCKS; index++) {
                     if ((visible & (1 << index)) == 0) continue;
@@ -253,7 +254,7 @@ final class AncientBulwarkVisual implements AncientFxDirector.Effect {
                     index % 4 == 0 ? PALE : CRYSTAL, .84f * alpha);
         }
         if (Math.abs(shatter.normal().dot(forward)) > .9 && age < 5) {
-            VertexConsumer out = brush.buffers.getBuffer(SpellGeometry.energyType());
+            VertexConsumer out = brush.buffers.getBuffer(EnergyGeometry.energyType());
             Matrix4f matrix = brush.pose.last().pose();
             for (int index = 0; index < BLOCKS; index++) {
                 if ((brokenCells & (1 << index)) == 0) continue;
@@ -284,7 +285,7 @@ final class AncientBulwarkVisual implements AncientFxDirector.Effect {
     }
 
     private static void vertex(VertexConsumer out, Matrix4f matrix, Vec3 point, float u, float v, int rgb, float alpha) {
-        SpellGeometry.vertex(out, matrix, (float) point.x, (float) point.y, (float) point.z, u, v,
+        EnergyGeometry.vertex(out, matrix, (float) point.x, (float) point.y, (float) point.z, u, v,
                 (rgb >> 16 & 255) / 255f, (rgb >> 8 & 255) / 255f, (rgb & 255) / 255f, alpha);
     }
 }

@@ -166,7 +166,7 @@ public class SpellProjectile extends WitherSkull {
         if (this.level().isClientSide() && !this.isRemoved() && !this.entityData.get(DATA_EFFECT).isEmpty()
                 && this.tickCount % 3 == 0 && AkaishiMagicParticles.allowLocal(this.level(), getX(), getY(), getZ())) {
             MagicSource source = MagicSource.byIdOrDefault(this.entityData.get(DATA_SOURCE_ID));
-            var options = new com.example.akaishi.forbidden.magic.particle.SpellMoteOptions(
+            var options = AkaishiMagicParticles.moteType().options(
                     AkaishiMagicParticles.variantOf(source), this.entityData.get(DATA_INK_RGB));
             this.level().addParticle(options, getX(), getY(), getZ(), 0d, 0d, 0d);
         }

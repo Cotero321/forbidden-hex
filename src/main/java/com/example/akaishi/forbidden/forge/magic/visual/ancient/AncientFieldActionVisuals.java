@@ -1,9 +1,9 @@
 package com.example.akaishi.forbidden.forge.magic.visual.ancient;
 
-import com.example.akaishi.forbidden.forge.client.visual.ClientVisualBudget;
-import com.example.akaishi.forbidden.forge.client.visual.ClientShaderCompatibility;
-import com.example.akaishi.forbidden.forge.client.visual.GravitySceneLensRenderer;
-import com.example.akaishi.forbidden.forge.magic.visual.VisualTrail;
+import com.ssakuracotero.umbralib.api.client.ClientVisualBudget;
+import com.ssakuracotero.umbralib.api.client.ClientShaderCompatibility;
+import com.ssakuracotero.umbralib.api.client.post.GravitySceneLensRenderer;
+import com.ssakuracotero.umbralib.api.trail.VisualTrail;
 import com.example.akaishi.forbidden.forge.magic.visual.WandTipEffects;
 import com.example.akaishi.forbidden.magic.ancient.AncientFields.Cue;
 import com.example.akaishi.forbidden.magic.ancient.AncientSpell;
@@ -11,7 +11,7 @@ import com.example.akaishi.forbidden.magic.ancient.AncientSpellFx;
 import com.example.akaishi.forbidden.magic.particle.AkaishiMagicParticles;
 import com.example.akaishi.forbidden.magic.table.MagicInkTable;
 import com.example.akaishi.forbidden.magic.visual.SpellCarrierForm;
-import com.example.akaishi.forbidden.visual.ShaderCompatibility;
+import com.ssakuracotero.umbralib.api.compat.ShaderCompatibility;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -25,6 +25,7 @@ import java.util.Random;
 
 import static com.example.akaishi.forbidden.magic.ancient.AncientSpell.*;
 import static com.example.akaishi.forbidden.forge.magic.visual.ancient.AncientFieldBrush.*;
+import com.ssakuracotero.umbralib.api.client.FxAnchor;
 
 public final class AncientFieldActionVisuals implements AncientFxDirector.Effect {
     private static final EnumSet<AncientSpell> RECIPES = EnumSet.of(ICE_ARROW, DRAGON_BOMB, WITHER_BOMB,

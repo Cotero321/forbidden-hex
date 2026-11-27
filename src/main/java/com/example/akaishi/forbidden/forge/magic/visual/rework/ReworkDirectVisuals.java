@@ -1,13 +1,13 @@
 package com.example.akaishi.forbidden.forge.magic.visual.rework;
 
 import com.example.akaishi.forbidden.magic.rework.ReworkWordCatalog.WordKey;
-import com.example.akaishi.forbidden.forge.client.visual.ClientVisualBudget;
-import com.example.akaishi.forbidden.forge.magic.visual.SpellGeometry;
+import com.ssakuracotero.umbralib.api.client.ClientVisualBudget;
+import com.ssakuracotero.umbralib.api.client.geometry.EnergyGeometry;
 import com.example.akaishi.forbidden.forge.magic.visual.SpellImpactVfx;
-import com.example.akaishi.forbidden.forge.magic.visual.SpellRenderTypes;
+import com.ssakuracotero.umbralib.api.client.render.EnergyRenderTypes;
 import com.example.akaishi.forbidden.forge.magic.visual.SpellVfx;
-import com.example.akaishi.forbidden.forge.magic.visual.ancient.FxAnchor;
-import com.example.akaishi.forbidden.forge.magic.visual.ancient.FxEnvelope;
+import com.ssakuracotero.umbralib.api.client.FxAnchor;
+import com.ssakuracotero.umbralib.api.math.FxEnvelope;
 import com.example.akaishi.forbidden.forge.magic.visual.ancient.FxFeedback;
 import com.example.akaishi.forbidden.magic.rework.ReworkCastFx;
 import com.example.akaishi.forbidden.magic.rework.ReworkCastSessions;
@@ -100,8 +100,8 @@ final class ReworkDirectVisuals {
                     body(buffers,matrix,style.inkId(),radius*.65f,opacity,ink);
                 }
                 case RESISTED -> {
-                    var surface=buffers.getBuffer(SpellRenderTypes.volume(false));
-                    for(int segment=0;segment<3;segment++) SpellGeometry.ringBand(surface,matrix,.30f,.36f,8,
+                    var surface=buffers.getBuffer(EnergyRenderTypes.volume(false));
+                    for(int segment=0;segment<3;segment++) EnergyGeometry.ringBand(surface,matrix,.30f,.36f,8,
                             segment*120,70,.5f*alpha,.5f*alpha,158/255f,158/255f,158/255f);
                 }
                 case FAIL -> failure(buffers,matrix,event.reason(),age,alpha,detail,
@@ -174,8 +174,8 @@ final class ReworkDirectVisuals {
             default -> SpellVfx.GLOW;
         };
         boolean dark=ReworkFxDescriptor.darkBody(inkId);
-        var surface=dark?RenderType.entityTranslucent(texture):SpellGeometry.textureType(texture);
-        SpellGeometry.texturedQuad(buffers.getBuffer(surface),matrix,radius,alpha,red(rgb),green(rgb),blue(rgb));
+        var surface=dark?RenderType.entityTranslucent(texture):EnergyRenderTypes.glow(texture);
+        EnergyGeometry.texturedQuad(buffers.getBuffer(surface),matrix,radius,alpha,red(rgb),green(rgb),blue(rgb));
         if (dark) ring(buffers,matrix,radius,radius*.94f,alpha*.7f,
                 com.example.akaishi.forbidden.magic.particle.AkaishiMagicParticles.photonRgb(rgb),false);
     }
@@ -206,19 +206,19 @@ final class ReworkDirectVisuals {
         if (normal.lengthSqr()<1e-8) normal=axis.cross(Math.abs(axis.y)<.9?new Vec3(0,1,0):new Vec3(1,0,0));
         var side=normal.normalize();
         var midpoint=new Matrix4f(matrix).translate((float)span.x*.5f,(float)span.y*.5f,(float)span.z*.5f);
-        SpellGeometry.texturedRibbon(buffers.getBuffer(SpellGeometry.textureType(SpellVfx.STREAK)),midpoint,
+        EnergyGeometry.texturedRibbon(buffers.getBuffer(EnergyRenderTypes.glow(SpellVfx.STREAK)),midpoint,
                 (float)axis.x,(float)axis.y,(float)axis.z,(float)side.x,(float)side.y,(float)side.z,(float)length*.5f,.015f,alpha,
                 red(rgb),green(rgb),blue(rgb));
     }
 
     private static void dot(MultiBufferSource.BufferSource buffers,Matrix4f matrix,float radius,float alpha,int rgb,boolean dark) {
-        SpellGeometry.disc(buffers.getBuffer(dark?SpellRenderTypes.volume(false):SpellGeometry.energyType()),matrix,radius,8,alpha,0,red(rgb),green(rgb),blue(rgb));
+        EnergyGeometry.disc(buffers.getBuffer(dark?EnergyRenderTypes.volume(false):EnergyGeometry.energyType()),matrix,radius,8,alpha,0,red(rgb),green(rgb),blue(rgb));
         if (dark) ring(buffers,matrix,radius,radius*.9f,alpha*.7f,
                 com.example.akaishi.forbidden.magic.particle.AkaishiMagicParticles.photonRgb(rgb),false);
     }
 
     private static void ring(MultiBufferSource.BufferSource buffers,Matrix4f matrix,float outer,float inner,float alpha,int rgb,boolean dark) {
-        SpellGeometry.ringBand(buffers.getBuffer(dark?SpellRenderTypes.volume(false):SpellGeometry.energyType()),matrix,
+        EnergyGeometry.ringBand(buffers.getBuffer(dark?EnergyRenderTypes.volume(false):EnergyGeometry.energyType()),matrix,
                 inner,outer,24,0,360,alpha,alpha*.7f,red(rgb),green(rgb),blue(rgb));
     }
 

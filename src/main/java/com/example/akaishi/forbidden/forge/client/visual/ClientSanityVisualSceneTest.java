@@ -29,6 +29,8 @@ import org.lwjgl.opengl.GL11;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
+import com.ssakuracotero.umbralib.api.client.ClientShaderCompatibility;
+import com.ssakuracotero.umbralib.api.client.VisualConfig;
 
 /** Opt-in isolated-world presentation regression; client snapshots do not exercise gameplay settlement. */
 @Mod.EventBusSubscriber(modid = AkaishiMod.MOD_ID, value = Dist.CLIENT)
@@ -69,13 +71,13 @@ public final class ClientSanityVisualSceneTest {
         if (minecraft.level == null || minecraft.player == null || minecraft.getSingleplayerServer() == null
                 || minecraft.getOverlay() != null || !ClientVisualSmokeTest.readyForScene()) return;
         if (ticks == 0) {
-            previousFallback = ForbiddenVisualConfig.FORCE_VANILLA_RENDERING.get();
-            previousPosts = ForbiddenVisualConfig.POST_EFFECTS.get();
+            previousFallback = VisualConfig.FORCE_VANILLA_RENDERING.get();
+            previousPosts = VisualConfig.POST_EFFECTS.get();
             previousCamera = minecraft.options.getCameraType();
             previousGui = minecraft.options.hideGui;
             minecraft.options.setCameraType(CameraType.FIRST_PERSON);
             minecraft.options.hideGui = false;
-            ForbiddenVisualConfig.POST_EFFECTS.set(true);
+            VisualConfig.POST_EFFECTS.set(true);
             output = minecraft.gameDirectory.toPath().resolve("../visual-review/sanity-upgrade")
                     .normalize().resolve(Boolean.getBoolean("forbidden_hex.shaderCompatTest") ? "shader" : "vanilla");
             try { java.nio.file.Files.createDirectories(output); }
@@ -83,9 +85,9 @@ public final class ClientSanityVisualSceneTest {
         }
         minecraft.setScreen(null);
         ticks++;
-        if (ticks == 481) ForbiddenVisualConfig.FORCE_VANILLA_RENDERING.set(true);
+        if (ticks == 481) VisualConfig.FORCE_VANILLA_RENDERING.set(true);
         if (ticks == 561) {
-            ForbiddenVisualConfig.FORCE_VANILLA_RENDERING.set(previousFallback);
+            VisualConfig.FORCE_VANILLA_RENDERING.set(previousFallback);
             reload = minecraft.reloadResourcePacks();
         }
         if (ticks % 4 == 0 && ticks < 701) emit(minecraft);
@@ -102,19 +104,19 @@ public final class ClientSanityVisualSceneTest {
             checkPost(minecraft, "sanity_vision");
             capture(minecraft, "sanity_08_reload_recovery.png");
         }
-        if (ticks == 670) ForbiddenVisualConfig.POST_EFFECTS.set(false);
+        if (ticks == 670) VisualConfig.POST_EFFECTS.set(false);
         if (ticks == 695) {
             checkPost(minecraft, null);
-            require(!ClientPostEffects.sanityPostActive(), "Disabled post incorrectly reported active");
+            require(!com.example.akaishi.forbidden.forge.client.ForbiddenPostEffects.sanityPostActive(), "Disabled post incorrectly reported active");
             capture(minecraft, "sanity_09_posts_disabled.png");
         }
-        if (ticks == 701) ForbiddenVisualConfig.POST_EFFECTS.set(true);
+        if (ticks == 701) VisualConfig.POST_EFFECTS.set(true);
         if (ticks >= 800 && pending == 0) {
             require(!ClientSanityVision.active(), "Normal sanity kept presentation intensity");
             require(minecraft.gameRenderer.currentEffect() == null, "Recovered player retained local post chain");
             require(GL11.glGetError() == GL11.GL_NO_ERROR, "OpenGL error in sanity scene");
-            ForbiddenVisualConfig.FORCE_VANILLA_RENDERING.set(previousFallback);
-            ForbiddenVisualConfig.POST_EFFECTS.set(previousPosts);
+            VisualConfig.FORCE_VANILLA_RENDERING.set(previousFallback);
+            VisualConfig.POST_EFFECTS.set(previousPosts);
             minecraft.options.setCameraType(previousCamera);
             minecraft.options.hideGui = previousGui;
             LogUtils.getLogger().info("SANITY_SCENE_TEST PASSED: normal/39/19/0, unnameable I/II, particles, fallback, resource reload, recovery; shader_state={}; synthetic_client_snapshots=true; multiplayer=false; output={}",
@@ -163,8 +165,8 @@ public final class ClientSanityVisualSceneTest {
             require(chain != null && chain.getName().equals("forbidden_hex:shaders/post/" + expected + ".json"),
                     "Incorrect post chain for " + expected + ": actual=" + (chain == null ? "none" : chain.getName())
                             + ", sanity=" + ClientSanityData.snapshot() + ", gray=" + ClientSanityVision.gray()
-                            + ", fallback=" + ForbiddenVisualConfig.FORCE_VANILLA_RENDERING.get()
-                            + ", posts=" + ForbiddenVisualConfig.POST_EFFECTS.get());
+                            + ", fallback=" + VisualConfig.FORCE_VANILLA_RENDERING.get()
+                            + ", posts=" + VisualConfig.POST_EFFECTS.get());
         }
         require(GL11.glGetError() == GL11.GL_NO_ERROR, "OpenGL error while displaying " + expected);
     }

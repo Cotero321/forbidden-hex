@@ -36,3 +36,10 @@ mandatory=true
 versionRange="[4.4.9,5)"
 ordering="AFTER"
 side="BOTH"
+
+[[dependencies.${mod_id}]]
+modId="umbralib"
+mandatory=true
+versionRange="[0.3.0,0.4)"
+ordering="AFTER"
+side="BOTH"

@@ -2,7 +2,6 @@ package com.example.akaishi.forbidden.forge.client;
 
 import com.example.akaishi.AkaishiMod;
 import com.example.akaishi.forbidden.effect.UnnameableClientAmbience;
-import com.example.akaishi.forbidden.forge.client.visual.ClientPostEffects;
 import com.example.akaishi.forbidden.sanity.ClientSanityVision;
 import net.minecraft.ChatFormatting;
 import net.minecraft.Util;
@@ -84,7 +83,7 @@ public final class AkaishiUnnameableOverlay implements IGuiOverlay {
             return;
         }
         float level = UnnameableClientAmbience.level();
-        if (level <= MIN_LEVEL && !ClientPostEffects.sanityPostActive() && ClientSanityVision.active()) {
+        if (level <= MIN_LEVEL && !ForbiddenPostEffects.sanityPostActive() && ClientSanityVision.active()) {
             float gray = ClientSanityVision.gray();
             float blood = ClientSanityVision.blood();
             int red = Math.round(45f + 64f * blood);

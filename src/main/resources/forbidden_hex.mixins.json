@@ -33,13 +33,9 @@
     "AncientStanceOffhandMixin"
   ],
   "client": [
-    "PostChainAccess",
-    "PostPassMixin",
     "MagicCoreItemRendererMixin",
     "AncientClientRevealMixin",
     "AncientFlashPlayerPoseMixin",
-    "AncientCombatItemLayerMixin",
-    "AncientBladeSwingMixin",
     "AncientExecutionCameraMixin",
     "AncientExecutionHandMixin",
     "WandItemRenderContextMixin",

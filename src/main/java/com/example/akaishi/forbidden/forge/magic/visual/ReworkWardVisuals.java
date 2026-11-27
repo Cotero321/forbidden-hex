@@ -1,6 +1,6 @@
 package com.example.akaishi.forbidden.forge.magic.visual;
 
-import com.example.akaishi.forbidden.forge.client.visual.ClientVisualBudget;
+import com.ssakuracotero.umbralib.api.client.ClientVisualBudget;
 import com.example.akaishi.forbidden.magic.particle.AkaishiMagicParticles;
 import com.example.akaishi.forbidden.magic.visual.WardVisualEvent;
 import com.example.akaishi.forbidden.magic.visual.WardVisualEvents;
@@ -16,6 +16,8 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Quaternionf;
+import com.ssakuracotero.umbralib.api.client.geometry.EnergyGeometry;
+import com.ssakuracotero.umbralib.api.client.render.EnergyRenderTypes;
 
 /** Owned by SpellVisualEventHandler: same world lifetime, render pass and shared particle gate.
  * Silhouette is sparse world geometry. PixelFX only supplies the small hit-plane detail.
@@ -109,13 +111,13 @@ public final class ReworkWardVisuals {
             float fade=Math.min(1,age/5f)*Math.min(1,(s.expires-now-partial)/8f);
             float capacity=.35f+.65f*s.event.remainingRatio();
             pose.pushPose();pose.translate(center.x-camera.x,center.y-camera.y,center.z-camera.z);
-            var consumer=buffers.getBuffer(SpellRenderTypes.volume(true));
+            var consumer=buffers.getBuffer(EnergyRenderTypes.volume(true));
             // Three open, differently tilted crescents describe depth without a solid sphere.
             for(int i=0;i<(detail<.6?2:3);i++) {
                 pose.pushPose();
                 pose.mulPose(com.mojang.math.Axis.YP.rotationDegrees(i*67+age*.35f));
                 pose.mulPose(com.mojang.math.Axis.XP.rotationDegrees(14-i*13));
-                SpellGeometry.ringBand(consumer,pose.last().pose(),.60f,.642f,36,
+                EnergyGeometry.ringBand(consumer,pose.last().pose(),.60f,.642f,36,
                         i*93+age*.23f,58,fade*.32f*capacity,fade*.15f*capacity,.60f,.78f,.76f);
                 pose.popPose();
             }
@@ -137,7 +139,7 @@ public final class ReworkWardVisuals {
                 pose.pushPose();pose.translate(center.x-camera.x,center.y-camera.y,center.z-camera.z);
                 pose.mulPose(com.mojang.math.Axis.XP.rotationDegrees(90));
                 float k=1-age/WardVisualEvent.HIT_TICKS;
-                SpellGeometry.ringBand(buffers.getBuffer(SpellRenderTypes.volume(true)),pose.last().pose(),
+                EnergyGeometry.ringBand(buffers.getBuffer(EnergyRenderTypes.volume(true)),pose.last().pose(),
                         .36f+age*.018f,.375f+age*.018f,32,0,360,k*.35f,k*.15f,.62f,.76f,.74f);
                 pose.popPose();continue;
             }
@@ -149,10 +151,10 @@ public final class ReworkWardVisuals {
             float v0=frame/15f,v1=(frame+1)/15f,half=.52f;
             var matrix=pose.last().pose();
             // Raw strip texture, explicitly indexed per instance: never shared mcmeta phase.
-            SpellGeometry.vertex(vc,matrix,-half,-half,0,0,v1,1,1,1,.95f);
-            SpellGeometry.vertex(vc,matrix,half,-half,0,1,v1,1,1,1,.95f);
-            SpellGeometry.vertex(vc,matrix,half,half,0,1,v0,1,1,1,.95f);
-            SpellGeometry.vertex(vc,matrix,-half,half,0,0,v0,1,1,1,.95f);
+            EnergyGeometry.vertex(vc,matrix,-half,-half,0,0,v1,1,1,1,.95f);
+            EnergyGeometry.vertex(vc,matrix,half,-half,0,1,v1,1,1,1,.95f);
+            EnergyGeometry.vertex(vc,matrix,half,half,0,1,v0,1,1,1,.95f);
+            EnergyGeometry.vertex(vc,matrix,-half,half,0,0,v0,1,1,1,.95f);
             pose.popPose();
         }
     }

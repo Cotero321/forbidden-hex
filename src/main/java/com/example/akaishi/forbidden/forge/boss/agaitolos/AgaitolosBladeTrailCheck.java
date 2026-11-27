@@ -1,6 +1,6 @@
 package com.example.akaishi.forbidden.forge.boss.agaitolos;
 
-import com.example.akaishi.forbidden.forge.magic.visual.SpellGeometry;
+import com.ssakuracotero.umbralib.api.client.geometry.EnergyGeometry;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.world.phys.Vec3;
@@ -88,7 +88,7 @@ public final class AgaitolosBladeTrailCheck {
         trail.observe(clip, 0, 10, 10, Vec3.ZERO, List.of(Vec3.ZERO, new Vec3(1, 0, 0)), true);
         trail.observe(clip, 0, 11, 11, Vec3.ZERO, List.of(new Vec3(0, 0, 0.5), new Vec3(1, 0, 0.5)), true);
         Probe core = new Probe(), flow = new Probe();
-        trail.paint(new PoseStack(), type -> type == SpellGeometry.energyType() ? core : flow, Vec3.ZERO, 11, detail);
+        trail.paint(new PoseStack(), type -> type == EnergyGeometry.energyType() ? core : flow, Vec3.ZERO, 11, detail);
         return core;
     }
 

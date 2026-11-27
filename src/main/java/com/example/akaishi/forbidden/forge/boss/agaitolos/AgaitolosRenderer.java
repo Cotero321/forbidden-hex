@@ -2,7 +2,7 @@ package com.example.akaishi.forbidden.forge.boss.agaitolos;
 
 import com.example.akaishi.forbidden.boss.agaitolos.AgaitolosEntity;
 import com.example.akaishi.forbidden.forge.client.ForbiddenVisualConfig;
-import com.example.akaishi.forbidden.forge.client.visual.ClientVisualBudget;
+import com.ssakuracotero.umbralib.api.client.ClientVisualBudget;
 import com.example.akaishi.forbidden.forge.magic.visual.SpellVfx;
 import com.example.akaishi.forbidden.forge.magic.visual.SpellVisualPainter;
 import com.mojang.blaze3d.vertex.PoseStack;

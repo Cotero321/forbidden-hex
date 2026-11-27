@@ -1,6 +1,6 @@
 package com.example.akaishi.forbidden.forge.magic.visual.rework;
 
-import com.example.akaishi.forbidden.forge.client.visual.ClientVisualBudget;
+import com.ssakuracotero.umbralib.api.client.ClientVisualBudget;
 import com.example.akaishi.forbidden.magic.rework.ReworkCastFx;
 import com.example.akaishi.forbidden.magic.rework.ReworkFxCore;
 import com.example.akaishi.forbidden.magic.rework.ReworkFxDescriptor;

@@ -24,7 +24,7 @@ import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.client.event.RenderHandEvent;
+import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import org.joml.Matrix4f;
@@ -33,6 +33,7 @@ import org.joml.Vector3f;
 
 import java.util.Map;
 import java.util.WeakHashMap;
+import com.ssakuracotero.umbralib.api.math.FxEnvelope;
 
 /** The hands and the blade use the same grip coordinates in each render pass. */
 @Mod.EventBusSubscriber(modid = "forbidden_hex", value = Dist.CLIENT)
@@ -453,30 +454,44 @@ public final class AncientCombatPose {
 
     private static double side(HumanoidArm arm) { return arm == HumanoidArm.RIGHT ? 1 : -1; }
 
+    static boolean holdsBlade(LivingEntity entity) {
+        return isBlade(entity.getMainHandItem()) || isBlade(entity.getOffhandItem());
+    }
+
+    /** For the pose mixin: while a blade is held the swing animation already posed the flash gesture. */
+    public static boolean holdsBladeForFlash(LivingEntity entity) { return holdsBlade(entity); }
+
+    /**
+     * UmbralLib only consults the blade while one is held, so a swing with something else and no blade in either
+     * hand no longer reaches {@link #onSwing}. Drop that player's stroke cycle here, as onSwing would have.
+     */
     @SubscribeEvent
-    public static void firstPerson(RenderHandEvent event) {
+    public static void clientTick(TickEvent.ClientTickEvent event) {
+        if (event.phase != TickEvent.Phase.END || (SWINGS.isEmpty() && CONFIRMED.isEmpty())) return;
+        SWINGS.keySet().removeIf(player -> player.swinging && !holdsBlade(player));
+        CONFIRMED.keySet().removeIf(player -> player.swinging && !holdsBlade(player));
+    }
+
+    /** One first-person hand of the local player, called by UmbralLib; {@code true} skips vanilla for this hand. */
+    static boolean firstPerson(InteractionHand hand, ItemStack stack, float partial, PoseStack pose,
+                               MultiBufferSource buffers, int light) {
         var client = Minecraft.getInstance();
         var player = client.player;
-        if (player == null || client.getCameraEntity() != player || !client.options.getCameraType().isFirstPerson()) return;
-        Action action = action(player, event.getPartialTick());
-        if (action == null) return;
-        if (event.getHand() != action.hand()) {
-            event.setCanceled(true);
-            return;
-        }
-        if (!isBlade(event.getItemStack()) || !(client.getEntityRenderDispatcher().getRenderer(player) instanceof PlayerRenderer renderer)) return;
-        event.setCanceled(true);
+        if (player == null || client.getCameraEntity() != player || !client.options.getCameraType().isFirstPerson()) return false;
+        Action action = action(player, partial);
+        if (action == null) return false;
+        if (hand != action.hand()) return true;
+        if (!isBlade(stack) || !(client.getEntityRenderDispatcher().getRenderer(player) instanceof PlayerRenderer renderer)) return false;
         Rig rig = firstPersonRig(action);
-        var pose = event.getPoseStack();
-        var buffers = event.getMultiBufferSource();
-        firstArm(player, renderer.getModel(), action.arm(), rig.grip(), rig.direction(), 1, pose, buffers, event.getPackedLight());
+        firstArm(player, renderer.getModel(), action.arm(), rig.grip(), rig.direction(), 1, pose, buffers, light);
         float support = action.frame().supportGrip();
         HumanoidArm offArm = action.arm().getOpposite();
         Vec3 freeHand = new Vec3(side(offArm) * .96, -1.08, -.94);
         Vec3 supportHand = freeHand.lerp(rig.grip().add(rig.supportOffset(action)), support);
         firstArm(player, renderer.getModel(), offArm, supportHand, rig.supportAxis(action), support,
-                pose, buffers, event.getPackedLight());
-        paint(player, event.getItemStack(), action, rig, pose, buffers, event.getPackedLight(), null);
+                pose, buffers, light);
+        paint(player, stack, action, rig, pose, buffers, light, null);
+        return true;
     }
 
     private static Vec3 palm(AbstractClientPlayer player, HumanoidArm arm) {

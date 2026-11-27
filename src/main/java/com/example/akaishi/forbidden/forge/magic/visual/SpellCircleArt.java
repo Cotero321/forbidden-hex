@@ -14,6 +14,8 @@ import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.network.chat.Component;
 import org.joml.Matrix4f;
+import com.ssakuracotero.umbralib.api.client.geometry.EnergyGeometry;
+import com.ssakuracotero.umbralib.api.client.render.EnergyRenderTypes;
 
 /** Fine-line seals and real word glyphs, shared by standing and placed circles. */
 public final class SpellCircleArt {
@@ -26,7 +28,7 @@ public final class SpellCircleArt {
         float radius = Math.max(0.1f, baseRadius) * (0.55f + 0.45f * opened);
         float opacity = alpha * opened;
         poseSeal(poses, ground, time);
-        VertexConsumer lines = buffers.getBuffer(SpellRenderTypes.glow(SpellGeometry.WHITE));
+        VertexConsumer lines = buffers.getBuffer(EnergyRenderTypes.glow(EnergyGeometry.WHITE));
         Matrix4f matrix = poses.last().pose();
         int color = luminous(visual.inkRgb(), 0.16f);
         float width = radius * 0.0105f;
@@ -211,7 +213,7 @@ public final class SpellCircleArt {
                 polygon(consumer, matrix, radius * 0.72f, 3, 1, 90f, width, alpha * 0.8f, ink);
             }
             case VORTEX, MIST -> {
-                SpellGeometry.spiralArms(consumer, matrix, radius * 0.18f, radius,
+                EnergyGeometry.spiralArms(consumer, matrix, radius * 0.18f, radius,
                         visual.form().detail() == 4 ? 4 : 3, visual.form().inverted() ? -0.65f : 0.65f,
                         detail > 0.5f ? 22 : 12, time * visual.form().spin(), alpha * 0.6f,
                         SpellVisualPainter.red(ink), SpellVisualPainter.green(ink), SpellVisualPainter.blue(ink));
@@ -277,7 +279,7 @@ public final class SpellCircleArt {
                 diamond(consumer, local, 0.12f, stroke, alpha, source);
             }
             case MagicIds.Effect.GATHER -> {
-                SpellGeometry.spiralArms(consumer, local, 0.18f, 0.94f, 4, -0.85f,
+                EnergyGeometry.spiralArms(consumer, local, 0.18f, 0.94f, 4, -0.85f,
                         detail > 0.5f ? 22 : 12, -time * 12f, alpha * 0.8f,
                         SpellVisualPainter.red(ink), SpellVisualPainter.green(ink), SpellVisualPainter.blue(ink));
                 for (int i = 0; i < 4; i++) {
@@ -401,7 +403,7 @@ public final class SpellCircleArt {
 
     private static void arc(VertexConsumer consumer, Matrix4f matrix, float radius, float angle,
             float degrees, float width, float alpha, int color) {
-        SpellGeometry.ringBand(consumer, matrix, radius - width * 0.5f, radius + width * 0.5f,
+        EnergyGeometry.ringBand(consumer, matrix, radius - width * 0.5f, radius + width * 0.5f,
                 Math.max(12, Math.round(degrees / 9f)), angle, degrees, alpha, alpha,
                 SpellVisualPainter.red(color), SpellVisualPainter.green(color), SpellVisualPainter.blue(color));
     }
@@ -423,7 +425,7 @@ public final class SpellCircleArt {
             float time, float alpha, float radius, boolean ground, float detail) {
         if (detail <= 0.5f) return;
         poseSeal(poses, ground, time);
-        VertexConsumer flow = buffers.getBuffer(SpellRenderTypes.flow(SpellVfx.FILAMENT));
+        VertexConsumer flow = buffers.getBuffer(EnergyRenderTypes.flow(SpellVfx.FILAMENT));
         for (int arm = 0; arm < 6; arm++) {
             float angle = arm * 60f + time * 8f;
             float phase = (time * 0.28f + arm / 6f) % 1f;
@@ -432,7 +434,7 @@ public final class SpellCircleArt {
             double radians = Math.toRadians(angle);
             float x = (float) Math.cos(radians), y = (float) Math.sin(radians);
             Matrix4f local = new Matrix4f(poses.last().pose()).translate(x * from, y * from, 0.012f);
-            SpellGeometry.texturedRibbon(flow, local, x, y, 0f, -y, x, 0f,
+            EnergyGeometry.texturedRibbon(flow, local, x, y, 0f, -y, x, 0f,
                     radius * 0.12f, radius * 0.013f,
                     alpha * (float) Math.sin(Math.PI * phase) * 0.65f,
                     SpellVisualPainter.red(visual.sourceRgb()), SpellVisualPainter.green(visual.sourceRgb()),
@@ -500,10 +502,10 @@ public final class SpellCircleArt {
         if (length <= 0.00001f) return;
         float ox = -dy / length * width * 0.5f, oy = dx / length * width * 0.5f;
         float red = SpellVisualPainter.red(color), green = SpellVisualPainter.green(color), blue = SpellVisualPainter.blue(color);
-        SpellGeometry.vertex(consumer, matrix, x0 - ox, y0 - oy, 0f, 0f, 0f, red, green, blue, alpha);
-        SpellGeometry.vertex(consumer, matrix, x1 - ox, y1 - oy, 0f, 1f, 0f, red, green, blue, alpha);
-        SpellGeometry.vertex(consumer, matrix, x1 + ox, y1 + oy, 0f, 1f, 1f, red, green, blue, alpha);
-        SpellGeometry.vertex(consumer, matrix, x0 + ox, y0 + oy, 0f, 0f, 1f, red, green, blue, alpha);
+        EnergyGeometry.vertex(consumer, matrix, x0 - ox, y0 - oy, 0f, 0f, 0f, red, green, blue, alpha);
+        EnergyGeometry.vertex(consumer, matrix, x1 - ox, y1 - oy, 0f, 1f, 0f, red, green, blue, alpha);
+        EnergyGeometry.vertex(consumer, matrix, x1 + ox, y1 + oy, 0f, 1f, 1f, red, green, blue, alpha);
+        EnergyGeometry.vertex(consumer, matrix, x0 + ox, y0 + oy, 0f, 0f, 1f, red, green, blue, alpha);
     }
 
     private static int luminous(int color, float white) {

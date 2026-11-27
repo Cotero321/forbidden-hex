@@ -4,13 +4,13 @@ import com.example.akaishi.AkaishiMod;
 import com.example.akaishi.forbidden.boss.agaitolos.AgaitolosEntity;
 import com.example.akaishi.forbidden.boss.agaitolos.AgaitolosRoyalSign;
 import com.example.akaishi.forbidden.boss.agaitolos.AgaitolosRoyalDuel;
-import com.example.akaishi.forbidden.forge.client.visual.ClientVisualBudget;
-import com.example.akaishi.forbidden.forge.client.visual.ClientVisualShaders;
-import com.example.akaishi.forbidden.forge.client.visual.VisualMaterials;
-import com.example.akaishi.forbidden.forge.client.visual.VisualFxRenderer;
-import com.example.akaishi.forbidden.forge.client.visual.VisualPulseRenderer;
-import com.example.akaishi.forbidden.forge.magic.visual.SpellGeometry;
-import com.example.akaishi.forbidden.forge.magic.visual.SpellRenderTypes;
+import com.ssakuracotero.umbralib.api.client.ClientVisualBudget;
+import com.ssakuracotero.umbralib.api.client.render.ClientVisualShaders;
+import com.ssakuracotero.umbralib.api.client.render.VisualMaterials;
+import com.ssakuracotero.umbralib.api.client.render.VisualFxRenderer;
+import com.ssakuracotero.umbralib.api.client.geometry.VisualPulseRenderer;
+import com.ssakuracotero.umbralib.api.client.geometry.EnergyGeometry;
+import com.ssakuracotero.umbralib.api.client.render.EnergyRenderTypes;
 import com.example.akaishi.forbidden.magic.particle.AkaishiMagicParticles;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -29,6 +29,8 @@ import net.minecraftforge.fml.common.Mod;
 import java.util.Map;
 import java.util.Random;
 import java.util.WeakHashMap;
+import com.example.akaishi.forbidden.forge.client.visual.ForbiddenVisualMaterials;
+import com.example.akaishi.forbidden.forge.client.visual.ForbiddenVisualShaders;
 
 /** Decorative layers only: all cues read the encounter's existing synchronized state. */
 @Mod.EventBusSubscriber(modid = AkaishiMod.MOD_ID, value = Dist.CLIENT)
@@ -57,14 +59,14 @@ public final class AgaitolosRoyalVfx {
         pose.pushPose();
         pose.translate(0, y, 0);
         pose.mulPose(Axis.XP.rotationDegrees(90));
-        band(buffers.getBuffer(SpellGeometry.energyType()), pose, radius, width, steps, angle, sweep, rgb, opacity);
+        band(buffers.getBuffer(EnergyGeometry.energyType()), pose, radius, width, steps, angle, sweep, rgb, opacity);
         pose.popPose();
     }
 
     static void band(VertexConsumer ink, PoseStack pose, float radius, float width, int fullCircleSegments,
                      float start, float span, int rgb, float alpha) {
         // ringBand expects an angular span, then both alpha values, then RGB.
-        SpellGeometry.ringBand(ink, pose.last().pose(), radius - width, radius, fullCircleSegments,
+        EnergyGeometry.ringBand(ink, pose.last().pose(), radius - width, radius, fullCircleSegments,
                 start, span, alpha, alpha * .74f, red(rgb), green(rgb), blue(rgb));
     }
 
@@ -72,23 +74,23 @@ public final class AgaitolosRoyalVfx {
                        float width, int rgb, float opacity, boolean fracture) {
         Vec3 delta = to.subtract(from);
         double length = delta.length();
-        if (length < .001 || opacity <= 0 || (fracture && !ClientVisualShaders.available(ClientVisualShaders.ROYAL_FRACTURE))) return;
+        if (length < .001 || opacity <= 0 || (fracture && !ClientVisualShaders.available(ForbiddenVisualShaders.ROYAL_FRACTURE))) return;
         Vec3 dir = delta.scale(1 / length);
         Vec3 side = new Vec3(-dir.z, 0, dir.x).normalize();
         if (side.lengthSqr() < .1) return;
         Vec3 center = from.lerp(to, .5);
         pose.pushPose();
         pose.translate(center.x, center.y, center.z);
-        var type = fracture ? SpellRenderTypes.material(VisualMaterials.ROYAL_FRACTURE, SpellGeometry.WHITE) : SpellGeometry.energyType();
-        SpellGeometry.texturedRibbon(buffers.getBuffer(type), pose.last().pose(),
+        var type = fracture ? EnergyRenderTypes.material(ForbiddenVisualMaterials.ROYAL_FRACTURE, EnergyGeometry.WHITE) : EnergyGeometry.energyType();
+        EnergyGeometry.texturedRibbon(buffers.getBuffer(type), pose.last().pose(),
                 (float) dir.x, (float) dir.y, (float) dir.z, (float) side.x, 0, (float) side.z,
                 (float) length / 2, width, opacity, red(rgb), green(rgb), blue(rgb));
         pose.popPose();
     }
 
     static VertexConsumer regalia(MultiBufferSource buffers, float detail) {
-        var type = detail > .55f ? VisualFxRenderer.material(VisualMaterials.ROYAL_REGALIA, SpellGeometry.WHITE)
-                : SpellGeometry.energyType();
+        var type = detail > .55f ? VisualFxRenderer.material(ForbiddenVisualMaterials.ROYAL_REGALIA, EnergyGeometry.WHITE)
+                : EnergyGeometry.energyType();
         return buffers.getBuffer(type);
     }
 
@@ -155,8 +157,8 @@ public final class AgaitolosRoyalVfx {
         if (alpha < .012f) return;
         Vec3 forward = new Vec3(facing.x, 0, facing.z).normalize();
         Vec3 side = new Vec3(-forward.z, 0, forward.x);
-        var ink = buffers.getBuffer(detail > .55f ? VisualFxRenderer.material(VisualMaterials.ROYAL_BLADE, SpellGeometry.WHITE)
-                : SpellGeometry.energyType());
+        var ink = buffers.getBuffer(detail > .55f ? VisualFxRenderer.material(ForbiddenVisualMaterials.ROYAL_BLADE, EnergyGeometry.WHITE)
+                : EnergyGeometry.energyType());
         if (action.equals("q_thrust")) {
             Vec3 anchor = new Vec3(0, 1.15, 0);
             Vec3 start = anchor.add(forward.scale(.58)).add(side.scale(.30));
@@ -243,7 +245,7 @@ public final class AgaitolosRoyalVfx {
     private static void pulse(PoseStack pose, MultiBufferSource buffers, Vec3 at, Vec3 direction,
                               VisualPulseRenderer.Profile profile, float age, float detail) {
         if (age <= 0 || age >= profile.durationTicks()) return;
-        var type = VisualFxRenderer.material(VisualMaterials.PULSE_FRONT, SpellGeometry.WHITE);
+        var type = VisualFxRenderer.material(VisualMaterials.PULSE_FRONT, EnergyGeometry.WHITE);
         pose.pushPose();
         pose.translate(at.x, at.y, at.z);
         VisualPulseRenderer.paint(buffers.getBuffer(type), pose.last().pose(), direction, profile, age, detail);
@@ -289,7 +291,7 @@ public final class AgaitolosRoyalVfx {
     }
 
     private static void vertex(VertexConsumer ink, org.joml.Matrix4f matrix, Vec3 at, float u, float v, int rgb, float alpha) {
-        SpellGeometry.vertex(ink, matrix, (float) at.x, (float) at.y, (float) at.z, u, v,
+        EnergyGeometry.vertex(ink, matrix, (float) at.x, (float) at.y, (float) at.z, u, v,
                 red(rgb), green(rgb), blue(rgb), alpha);
     }
 
@@ -299,7 +301,7 @@ public final class AgaitolosRoyalVfx {
         pose.translate(at.x, at.y, at.z);
         pose.mulPose(Axis.YP.rotationDegrees(angle));
         pose.mulPose(Axis.ZP.rotationDegrees(24));
-        SpellGeometry.crystal(ink, pose, width, height, alpha, red(color), green(color), blue(color));
+        EnergyGeometry.crystal(ink, pose, width, height, alpha, red(color), green(color), blue(color));
         pose.popPose();
     }
 

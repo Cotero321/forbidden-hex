@@ -8,6 +8,8 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import net.minecraft.client.renderer.MultiBufferSource;
 import org.joml.Matrix4f;
+import com.ssakuracotero.umbralib.api.client.geometry.EnergyGeometry;
+import com.ssakuracotero.umbralib.api.client.render.EnergyRenderTypes;
 
 /** Draws the four fixed physical-slot layers as an animated 3D spell circle. */
 public final class SpellCircleLayerPainter {
@@ -21,7 +23,7 @@ public final class SpellCircleLayerPainter {
             float detail, boolean ground, float baseRadius) {
         if (visual == null || layers == null || alpha <= 0.005f || detail <= 0f) return;
         SpellCircleArt.foundation(poseStack, buffers, visual, time, alpha, progress, detail, ground, baseRadius);
-        VertexConsumer consumer = buffers.getBuffer(SpellRenderTypes.glow(SpellGeometry.WHITE));
+        VertexConsumer consumer = buffers.getBuffer(EnergyRenderTypes.glow(EnergyGeometry.WHITE));
         float radiusScale = Math.max(0.1f, baseRadius) / 1.08f;
         int segments = Math.max(16, Math.round(SEGMENTS * detail));
 
@@ -53,9 +55,9 @@ public final class SpellCircleLayerPainter {
 
             float written = SpellCircleAnimation.smooth(layerProgress);
             float innerWritten = SpellCircleAnimation.smooth((layerProgress - 0.10f) / 0.90f);
-            SpellGeometry.ringBand(consumer, matrix, radius * 0.981f, radius,
+            EnergyGeometry.ringBand(consumer, matrix, radius * 0.981f, radius,
                     segments, 90f, 360f * written, layerAlpha * 0.48f, layerAlpha * 0.78f, red, green, blue);
-            SpellGeometry.ringBand(consumer, matrix, radius * 0.900f, radius * 0.916f,
+            EnergyGeometry.ringBand(consumer, matrix, radius * 0.900f, radius * 0.916f,
                     segments, -90f, -360f * innerWritten, layerAlpha * innerWritten * 0.28f,
                     layerAlpha * innerWritten * 0.54f, red, green, blue);
             paintSlots(consumer, matrix, layer, radius, layerAlpha, segments);
@@ -81,7 +83,7 @@ public final class SpellCircleLayerPainter {
             float green = SpellVisualPainter.green(data.inkRgb());
             float blue = SpellVisualPainter.blue(data.inkRgb());
             float slotAlpha = alpha * (data.occupied() ? 1f : 0.25f);
-            SpellGeometry.ringBand(consumer, matrix, radius * 0.856f, radius * 0.880f,
+            EnergyGeometry.ringBand(consumer, matrix, radius * 0.856f, radius * 0.880f,
                     segments, angle - 56f, 112f, slotAlpha * 0.36f, slotAlpha * 0.76f, red, green, blue);
         }
     }
@@ -110,7 +112,7 @@ public final class SpellCircleLayerPainter {
                     poseStack.pushPose();
                     poseStack.translate(center.x, center.y, center.z);
                     for (var edge : new net.minecraft.world.phys.Vec3[]{side, up}) {
-                        SpellGeometry.texturedRibbon(consumer, poseStack.last().pose(),
+                        EnergyGeometry.texturedRibbon(consumer, poseStack.last().pose(),
                                 (float) along.x, (float) along.y, (float) along.z,
                                 (float) edge.x, (float) edge.y, (float) edge.z,
                                 (float) direction.length() * 0.5f, beadRadius * 0.18f,
@@ -125,7 +127,7 @@ public final class SpellCircleLayerPainter {
                     glow *= glow;
                     poseStack.pushPose();
                     poseStack.translate(point.x, point.y, point.z);
-                    SpellGeometry.cage(consumer, poseStack, beadRadius, beadRadius * 0.25f, 6,
+                    EnergyGeometry.cage(consumer, poseStack, beadRadius, beadRadius * 0.25f, 6,
                             alpha * visible * glow * 0.42f, red, green, blue);
                     poseStack.popPose();
                 }
@@ -140,10 +142,10 @@ public final class SpellCircleLayerPainter {
         float pulseAlpha = alpha * SpellCircleAnimation.smooth(phase / 0.18f)
                 * SpellCircleAnimation.smooth((1f - phase) / 0.70f) * 0.38f;
         if (pulseAlpha <= 0.01f) return;
-        VertexConsumer pulse = buffers.getBuffer(SpellGeometry.textureType(SpellVfx.RING_PULSE));
+        VertexConsumer pulse = buffers.getBuffer(EnergyRenderTypes.glow(SpellVfx.RING_PULSE));
         poseStack.pushPose();
         poseStack.mulPose(Axis.ZP.rotationDegrees(-time * 64f));
-        SpellGeometry.texturedQuad(pulse, poseStack.last().pose(), pulseRadius,
+        EnergyGeometry.texturedQuad(pulse, poseStack.last().pose(), pulseRadius,
                 pulseAlpha, SpellVisualPainter.red(visual.inkRgb()),
                 SpellVisualPainter.green(visual.inkRgb()), SpellVisualPainter.blue(visual.inkRgb()));
         poseStack.popPose();

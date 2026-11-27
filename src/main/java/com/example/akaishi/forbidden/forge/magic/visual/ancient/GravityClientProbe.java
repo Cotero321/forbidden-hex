@@ -30,6 +30,7 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 import java.util.Locale;
+import com.ssakuracotero.umbralib.api.client.VisualConfig;
 
 @Mod.EventBusSubscriber(modid = "forbidden_hex", value = Dist.CLIENT)
 public final class GravityClientProbe {
@@ -81,7 +82,7 @@ public final class GravityClientProbe {
         String label = SCENES[step];
         if (n == 0) {
             client.setCameraEntity(client.player);
-            ForbiddenVisualConfig.GRAVITY_SCENE_LENS.set(step != 0);
+            VisualConfig.GRAVITY_SCENE_LENS.set(step != 0);
             client.options.particles().set(step == 2 ? ParticleStatus.MINIMAL : ParticleStatus.ALL);
             beginTick = 0;
             center = null;

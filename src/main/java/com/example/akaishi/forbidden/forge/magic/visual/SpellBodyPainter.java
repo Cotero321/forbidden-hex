@@ -8,6 +8,8 @@ import com.mojang.math.Axis;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
+import com.ssakuracotero.umbralib.api.client.render.EnergyRenderTypes;
+import com.ssakuracotero.umbralib.api.client.geometry.VolumeGeometry;
 
 /** 法术独占的立体主体：源定骨架，墨定材质与局部流动。局部 +Z 为飞行轴。 */
 public final class SpellBodyPainter {
@@ -38,7 +40,7 @@ public final class SpellBodyPainter {
         float spread = stage == Stage.IMPACT ? progress : 0f;
         for (int pass = 0; pass < 2; pass++) {
             boolean glow = pass == 1;
-            Layer layer = new Layer(buffers.getBuffer(SpellRenderTypes.volume(glow)), glow);
+            Layer layer = new Layer(buffers.getBuffer(EnergyRenderTypes.volume(glow)), glow);
             switch (source) {
                 case SAN -> fragments(layer, pose, material, rgb, rim, flow, alpha, detail, spread);
                 case LIFE -> clusters(layer, pose, material, rgb, rim, flow, alpha, detail, spread);
@@ -173,12 +175,12 @@ public final class SpellBodyPainter {
 
     private static void crystal(Layer layer, PoseStack pose, float radius,
             float height, float alpha, int rgb) {
-        SpellVolumeGeometry.crystal(layer.consumer(), pose, radius, height, alpha, rgb, rgb, layer.glow());
+        VolumeGeometry.crystal(layer.consumer(), pose, radius, height, alpha, rgb, rgb, layer.glow());
     }
 
     private static void blob(Layer layer, PoseStack pose, float radius, float height,
             float alpha, int rgb, int rim, float detail, float time) {
-        SpellVolumeGeometry.ellipsoid(layer.consumer(), pose, radius, height, alpha, rgb, rim,
+        VolumeGeometry.ellipsoid(layer.consumer(), pose, radius, height, alpha, rgb, rim,
                 detail > 0.72f ? 8 : 6, detail > 0.72f ? 4 : 3, time, layer.glow());
     }
 
@@ -200,7 +202,7 @@ public final class SpellBodyPainter {
             float turn = Mth.PI * (inward ? 3.5f : 2f);
             Vec3 up0 = new Vec3(-side0.y * radial0 * turn, side0.x * radial0 * turn, 1.35d).cross(side0).normalize();
             Vec3 up1 = new Vec3(-side1.y * radial1 * turn, side1.x * radial1 * turn, 1.35d).cross(side1).normalize();
-            SpellVolumeGeometry.tube(layer.consumer(), pose, from, to, side0, side1, up0, up1,
+            VolumeGeometry.tube(layer.consumer(), pose, from, to, side0, side1, up0, up1,
                     width * (0.25f + 0.75f * envelope0), width * (0.25f + 0.75f * envelope1), 0.32f,
                     alpha * (0.55f + 0.45f * envelope0), alpha * (0.55f + 0.45f * envelope1),
                     rgb, rgb, layer.glow(), i == 0, i == steps - 1);

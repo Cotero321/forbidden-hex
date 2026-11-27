@@ -1,7 +1,7 @@
 package com.example.akaishi.forbidden.forge.magic.visual.ancient;
 
-import com.example.akaishi.forbidden.forge.magic.visual.SpellGeometry;
-import com.example.akaishi.forbidden.forge.magic.visual.SpellRenderTypes;
+import com.ssakuracotero.umbralib.api.client.geometry.EnergyGeometry;
+import com.ssakuracotero.umbralib.api.client.render.EnergyRenderTypes;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
@@ -52,7 +52,7 @@ final class AncientSanctuaryVisual {
     }
 
     private static void shell(AncientFieldBrush brush, float radius, float height, float strength) {
-        VertexConsumer vertices = brush.buffers.getBuffer(SpellGeometry.energyType());
+        VertexConsumer vertices = brush.buffers.getBuffer(EnergyGeometry.energyType());
         Matrix4f pose = brush.pose.last().pose();
         for (int row = 0; row < SHELL_ROWS; row++) {
             float low = CROWN * row / SHELL_ROWS;
@@ -67,7 +67,7 @@ final class AncientSanctuaryVisual {
     }
 
     private static void ribs(AncientFieldBrush brush, float radius, float height, float strength) {
-        VertexConsumer vertices = brush.buffers.getBuffer(SpellGeometry.energyType());
+        VertexConsumer vertices = brush.buffers.getBuffer(EnergyGeometry.energyType());
         Matrix4f pose = brush.pose.last().pose();
         for (int rib = 0; rib < KEYSTONES; rib++) {
             float angle = rib * Mth.TWO_PI / KEYSTONES;
@@ -89,7 +89,7 @@ final class AncientSanctuaryVisual {
     private static void fold(AncientFieldBrush brush, float radius, float height, float crest, float strength) {
         if (strength <= .02f) return;
         // The existing additive energy shader deepens the fold; glow() already selects a vanilla fallback.
-        VertexConsumer vertices = brush.buffers.getBuffer(SpellRenderTypes.glow(SpellGeometry.WHITE));
+        VertexConsumer vertices = brush.buffers.getBuffer(EnergyRenderTypes.glow(EnergyGeometry.WHITE));
         Matrix4f pose = brush.pose.last().pose();
         float lower = Math.max(0, crest - .14f);
         float upper = Math.min(CROWN, crest + .035f);
@@ -114,7 +114,7 @@ final class AncientSanctuaryVisual {
 
     private static void vertex(VertexConsumer vertices, Matrix4f pose, float angle, float radius, float y,
                                float alpha, int rgb) {
-        SpellGeometry.vertex(vertices, pose, Mth.cos(angle) * radius, y, Mth.sin(angle) * radius, .5f, .5f,
+        EnergyGeometry.vertex(vertices, pose, Mth.cos(angle) * radius, y, Mth.sin(angle) * radius, .5f, .5f,
                 (rgb >> 16 & 255) / 255f, (rgb >> 8 & 255) / 255f, (rgb & 255) / 255f, alpha);
     }
 

@@ -1,11 +1,11 @@
 package com.example.akaishi.forbidden.forge.magic.visual.ancient;
 
-import com.example.akaishi.forbidden.forge.client.visual.ClientVisualBudget;
-import com.example.akaishi.forbidden.forge.client.visual.ClientVisualShaders;
-import com.example.akaishi.forbidden.forge.client.visual.PathRibbon;
-import com.example.akaishi.forbidden.forge.client.visual.VisualFxRenderer;
-import com.example.akaishi.forbidden.forge.client.visual.VisualMaterials;
-import com.example.akaishi.forbidden.forge.magic.visual.SpellGeometry;
+import com.ssakuracotero.umbralib.api.client.ClientVisualBudget;
+import com.ssakuracotero.umbralib.api.client.render.ClientVisualShaders;
+import com.ssakuracotero.umbralib.api.client.geometry.PathRibbon;
+import com.ssakuracotero.umbralib.api.client.render.VisualFxRenderer;
+import com.ssakuracotero.umbralib.api.client.render.VisualMaterials;
+import com.ssakuracotero.umbralib.api.client.geometry.EnergyGeometry;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.Minecraft;
@@ -14,6 +14,8 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
+import com.example.akaishi.forbidden.forge.client.visual.ForbiddenVisualMaterials;
+import com.example.akaishi.forbidden.forge.client.visual.ForbiddenVisualShaders;
 
 /** Drawn in the same centered item space as the held model, with no world state or emitters. */
 final class AncientSpellbladeGeometry {
@@ -51,13 +53,13 @@ final class AncientSpellbladeGeometry {
         double seed = (holder.getId() & 31) / 32d;
         double phase = TAU * (seed - cycle * 4);
         double flow = cycle * 7 + seed;
-        boolean custom = ClientVisualShaders.available(ClientVisualShaders.EIKALANDU_EDGE);
+        boolean custom = ClientVisualShaders.available(ForbiddenVisualShaders.EIKALANDU_EDGE);
         boolean softened = firstPerson && !custom;
         float opacity = (firstPerson ? .55f : .68f) + charge * (softened ? .10f : .22f);
         int segments = detail > .7f ? 34 : 21;
         Matrix4f matrix = pose.last().pose();
 
-        var base = buffers.getBuffer(SpellGeometry.energyType());
+        var base = buffers.getBuffer(EnergyGeometry.energyType());
         // The outer stream stays close to the model. Facet seams are the main light at rest.
         PathRibbon.emit(base, matrix, segments, 1, 1.7,
                 t -> ribbon(t, phase, flow, opacity, detail < .7f, softened));
@@ -76,7 +78,7 @@ final class AncientSpellbladeGeometry {
                 }
             }
             if (custom) {
-                var accent = buffers.getBuffer(VisualFxRenderer.material(VisualMaterials.EIKALANDU_EDGE, SpellGeometry.WHITE));
+                var accent = buffers.getBuffer(VisualFxRenderer.material(ForbiddenVisualMaterials.EIKALANDU_EDGE, EnergyGeometry.WHITE));
                 for (int sign : EDGE_SIGNS) {
                     PathRibbon.emit(accent, matrix, 22, 1, 1.65,
                             t -> edgeLine(t, sign, flow, opacity, charge, true, false));
@@ -179,7 +181,7 @@ final class AncientSpellbladeGeometry {
     }
 
     private static void point(VertexConsumer out, Matrix4f matrix, Vec3 p, int rgb, float alpha) {
-        SpellGeometry.vertex(out, matrix, (float) p.x, (float) p.y, (float) p.z, .5f, .5f,
+        EnergyGeometry.vertex(out, matrix, (float) p.x, (float) p.y, (float) p.z, .5f, .5f,
                 (rgb >> 16 & 255) / 255f, (rgb >> 8 & 255) / 255f, (rgb & 255) / 255f, alpha);
     }
 }

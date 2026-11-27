@@ -1,10 +1,10 @@
 package com.example.akaishi.forbidden.forge.magic.visual;
 
 import com.example.akaishi.forbidden.forge.client.visual.ClientWandVisuals;
-import com.example.akaishi.forbidden.forge.client.visual.ClientShaderCompatibility;
+import com.ssakuracotero.umbralib.api.client.ClientShaderCompatibility;
 import com.example.akaishi.forbidden.magic.ancient.AncientSpell;
 import com.example.akaishi.forbidden.magic.ancient.AncientSpellCoreItem;
-import com.example.akaishi.forbidden.visual.ShaderCompatibility;
+import com.ssakuracotero.umbralib.api.compat.ShaderCompatibility;
 import com.example.akaishi.forbidden.forge.magic.visual.ancient.arc.AncientFlashVisual;
 import com.example.akaishi.forbidden.forge.magic.visual.ancient.AncientFxDirector;
 import com.example.akaishi.forbidden.magic.visual.WandReleaseVisual;
@@ -30,6 +30,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
+import com.ssakuracotero.umbralib.api.client.geometry.EnergyGeometry;
+import com.ssakuracotero.umbralib.api.client.geometry.VolumeGeometry;
 
 /** Anchors drawn directly in the baked item's space, after the real hand pose and item transform. */
 public final class WandTipEffects {
@@ -264,7 +266,7 @@ public final class WandTipEffects {
                     pose.translate(.5, OUTLET_Y, .5);
                     pose.mulPose(Axis.YP.rotationDegrees((launch.tickCount + partial) * 42f));
                     // The opaque hand pass must be able to write this even when a shader pack owns translucency.
-                    SpellVolumeGeometry.crystal(buffers.getBuffer(RenderType.entityCutoutNoCull(SpellGeometry.WHITE)), pose,
+                    VolumeGeometry.crystal(buffers.getBuffer(RenderType.entityCutoutNoCull(EnergyGeometry.WHITE)), pose,
                             .052f * taper, .10f * taper, 1f, visual.inkRgb(), visual.sourceRgb(), false);
                 } finally {
                     pose.popPose();
@@ -288,15 +290,15 @@ public final class WandTipEffects {
             float opacity = Math.max(charging ? .48f + .38f * gather : 0f, .92f * flash);
             int lightInk = ((int)(((ink >> 16 & 255) * .72f + 71)) << 16)
                     | ((int)(((ink >> 8 & 255) * .72f + 71)) << 8) | (int)((ink & 255) * .72f + 71);
-            var glow = buffers.getBuffer(SpellGeometry.energyType());
+            var glow = buffers.getBuffer(EnergyGeometry.energyType());
             pose.mulPose(Axis.YP.rotationDegrees(age * 8f));
-            SpellVolumeGeometry.crystal(glow, pose, radius, radius * (1.5f + .9f * flash),
+            VolumeGeometry.crystal(glow, pose, radius, radius * (1.5f + .9f * flash),
                     opacity, lightInk, aura, false);
             pose.mulPose(Axis.XP.rotationDegrees(90f));
             var matrix = pose.last().pose();
-            SpellGeometry.ringBand(glow, matrix, radius * 1.45f, radius * 1.68f, 20, age * 6f, 124f,
+            EnergyGeometry.ringBand(glow, matrix, radius * 1.45f, radius * 1.68f, 20, age * 6f, 124f,
                     opacity * .66f, 0f, SpellVisualPainter.red(aura), SpellVisualPainter.green(aura), SpellVisualPainter.blue(aura));
-            SpellGeometry.ringBand(glow, matrix, radius * 1.45f, radius * 1.68f, 20, age * 6f + 180f, 124f,
+            EnergyGeometry.ringBand(glow, matrix, radius * 1.45f, radius * 1.68f, 20, age * 6f + 180f, 124f,
                     opacity * .66f, 0f, SpellVisualPainter.red(aura), SpellVisualPainter.green(aura), SpellVisualPainter.blue(aura));
         } finally {
             pose.popPose();

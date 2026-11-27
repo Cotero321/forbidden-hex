@@ -1,4 +1,4 @@
-package com.example.akaishi.forbidden.forge.client.visual;
+package com.example.akaishi.forbidden.forge.client;
 
 import com.example.akaishi.AkaishiMod;
 import com.example.akaishi.forbidden.menu.AkaishiCodexScreen;
@@ -8,18 +8,13 @@ import net.minecraftforge.client.event.RegisterClientReloadListenersEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
+/** Host-content reload hooks split out of the visual library's ClientVisualResources. */
 @Mod.EventBusSubscriber(modid = AkaishiMod.MOD_ID, value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.MOD)
-public final class ClientVisualResources {
-    private ClientVisualResources() { }
+public final class ForbiddenClientReloads {
+    private ForbiddenClientReloads() { }
 
     @SubscribeEvent
     public static void registerReloadListeners(RegisterClientReloadListenersEvent event) {
-        event.registerReloadListener(VisualMaterials.INSTANCE);
-        event.registerReloadListener((ResourceManagerReloadListener) manager -> {
-            ClientPostEffects.INSTANCE.onResourceReload();
-            ClientShaderCompatibility.onResourceReload();
-            GravitySceneLensRenderer.onResourceReload();
-            AkaishiCodexScreen.onResourceReload();
-        });
+        event.registerReloadListener((ResourceManagerReloadListener) manager -> AkaishiCodexScreen.onResourceReload());
     }
 }

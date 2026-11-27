@@ -2,8 +2,8 @@ package com.example.akaishi.forbidden.forge.client.visual;
 
 import com.example.akaishi.AkaishiMod;
 import com.example.akaishi.forbidden.forge.client.ForbiddenVisualConfig;
-import com.example.akaishi.forbidden.forge.magic.visual.SpellRenderTypes;
-import com.example.akaishi.forbidden.mixin.PostChainAccess;
+import com.ssakuracotero.umbralib.api.client.render.EnergyRenderTypes;
+import com.ssakuracotero.umbralib.mixin.client.PostChainAccess;
 import com.mojang.blaze3d.pipeline.TextureTarget;
 import com.mojang.blaze3d.shaders.Uniform;
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -25,6 +25,15 @@ import org.lwjgl.opengl.GL14;
 import java.io.IOException;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
+import com.ssakuracotero.umbralib.api.client.post.ClientPostEffects;
+import com.ssakuracotero.umbralib.api.client.ClientShaderCompatibility;
+import com.ssakuracotero.umbralib.api.client.ClientVisualBudget;
+import com.ssakuracotero.umbralib.api.client.ClientVisualClock;
+import com.ssakuracotero.umbralib.api.client.render.ClientVisualShaders;
+import com.ssakuracotero.umbralib.api.client.render.VisualFxRenderer;
+import com.ssakuracotero.umbralib.api.client.render.VisualMaterials;
+import com.ssakuracotero.umbralib.api.client.render.VisualRenderTypes;
+import com.ssakuracotero.umbralib.api.client.VisualConfig;
 
 /** Explicit development check: runClient -PvisualSmokeTest, without opening or modifying a world. */
 @Mod.EventBusSubscriber(modid = AkaishiMod.MOD_ID, value = Dist.CLIENT)
@@ -54,7 +63,7 @@ public final class ClientVisualSmokeTest {
         boolean worldScene = shaderCompatTest || ClientVisualSceneTest.enabled()
                 || Boolean.getBoolean("forbidden_hex.circleSceneTest") || Boolean.getBoolean("forbidden_hex.sanitySceneTest");
         if (minecraft.getOverlay() != null || (worldScene && minecraft.level == null)
-                || (shaderCompatTest && ClientShaderCompatibility.state() != com.example.akaishi.forbidden.visual.ShaderCompatibility.State.ACTIVE)) {
+                || (shaderCompatTest && ClientShaderCompatibility.state() != com.ssakuracotero.umbralib.api.compat.ShaderCompatibility.State.ACTIVE)) {
             return;
         }
         try {
@@ -134,8 +143,8 @@ public final class ClientVisualSmokeTest {
     private static boolean verify(Minecraft minecraft) throws IOException {
         boolean shaderCompatTest = Boolean.getBoolean("forbidden_hex.shaderCompatTest");
         if (!shaderCompatTest) {
-            require(ForbiddenVisualConfig.ENERGY_SHADERS.get(), "Custom smoke requires visuals.energyShaders=true");
-            require(!ForbiddenVisualConfig.FORCE_VANILLA_RENDERING.get(),
+            require(VisualConfig.ENERGY_SHADERS.get(), "Custom smoke requires visuals.energyShaders=true");
+            require(!VisualConfig.FORCE_VANILLA_RENDERING.get(),
                     "Custom smoke requires visuals.forceVanillaRendering=false");
             require(ClientShaderCompatibility.allowsCustomPrograms(), "Custom smoke requires confirmed inactive or absent shader packs");
         }
@@ -143,7 +152,7 @@ public final class ClientVisualSmokeTest {
                 || Boolean.getBoolean("forbidden_hex.sanitySceneTest")) {
             require(minecraft.level != null, "World visual validation requires the isolated test world");
             if (shaderCompatTest) {
-                require(ClientShaderCompatibility.state() == com.example.akaishi.forbidden.visual.ShaderCompatibility.State.ACTIVE,
+                require(ClientShaderCompatibility.state() == com.ssakuracotero.umbralib.api.compat.ShaderCompatibility.State.ACTIVE,
                         "Shader compatibility smoke test did not reach ACTIVE state");
             }
         } else {
@@ -163,7 +172,7 @@ public final class ClientVisualSmokeTest {
         ResourceLocation texture = new ResourceLocation("minecraft", "textures/misc/white.png");
         if (!ClientShaderCompatibility.allowsCustomPrograms()) {
             require(!ClientVisualShaders.available(ClientVisualShaders.ENERGY), "Shader-pack fallback kept the local core shader available");
-            require(!SpellRenderTypes.flowEnabled(), "Shader-pack fallback retained custom UV flow");
+            require(!EnergyRenderTypes.flowEnabled(), "Shader-pack fallback retained custom UV flow");
             require(VisualRenderTypes.material(VisualMaterials.FLOW, texture) == RenderType.entityTranslucentEmissive(texture),
                     "Shader-pack fallback did not return the vanilla emissive render type");
             require(VisualFxRenderer.material(VisualMaterials.FLOW_ACCENT, texture)
@@ -181,19 +190,19 @@ public final class ClientVisualSmokeTest {
         checkMaterialBlend(texture);
         ShaderInstance shader = ClientVisualShaders.bind(VisualMaterials.get(VisualMaterials.FLOW));
         Uniform flowSpeed = shader.getUniform("FlowSpeed");
-        checkScalar(flowSpeed, 0.85f * ForbiddenVisualConfig.FLOW_SPEED.get().floatValue());
+        checkScalar(flowSpeed, 0.85f * VisualConfig.FLOW_SPEED.get().floatValue());
         checkScalar(shader.getUniform("PulseStrength"), 0.44f);
         checkScalar(shader.getUniform("EdgeSoftness"), 0.4f);
-        checkScalar(shader.getUniform("forbidden_hex_FlowHighlight"), 0f);
-        checkScalar(shader.getUniform("forbidden_hex_FlowHighlightScale"), 4f);
-        checkScalar(shader.getUniform("forbidden_hex_FlowHighlightWidth"), 0.08f);
-        require(SpellRenderTypes.flowEnabled() == (Math.abs(java.util.Objects.requireNonNull(flowSpeed).getFloatBuffer().get(0)) > 0.0001f),
+        checkScalar(shader.getUniform("umbralib_FlowHighlight"), 0f);
+        checkScalar(shader.getUniform("umbralib_FlowHighlightScale"), 4f);
+        checkScalar(shader.getUniform("umbralib_FlowHighlightWidth"), 0.08f);
+        require(EnergyRenderTypes.flowEnabled() == (Math.abs(java.util.Objects.requireNonNull(flowSpeed).getFloatBuffer().get(0)) > 0.0001f),
                 "Trail UV selection disagrees with the material flow state");
         ClientVisualShaders.bind(VisualMaterials.get(VisualMaterials.GLOW));
         ClientVisualShaders.bind(VisualMaterials.get(VisualMaterials.FLOW_ACCENT));
-        checkScalar(shader.getUniform("forbidden_hex_FlowHighlight"), 0.55f);
-        checkScalar(shader.getUniform("forbidden_hex_FlowHighlightScale"), 5f);
-        checkScalar(shader.getUniform("forbidden_hex_FlowHighlightWidth"), 0.08f);
+        checkScalar(shader.getUniform("umbralib_FlowHighlight"), 0.55f);
+        checkScalar(shader.getUniform("umbralib_FlowHighlightScale"), 5f);
+        checkScalar(shader.getUniform("umbralib_FlowHighlightWidth"), 0.08f);
         require(VisualFxRenderer.shaderEnabled(ClientVisualShaders.ENERGY),
                 "Global shader state entry point disagreed with the compatibility gate");
         require(VisualFxRenderer.material(VisualMaterials.FLOW_ACCENT, texture)
@@ -202,7 +211,7 @@ public final class ClientVisualSmokeTest {
         ClientVisualShaders.bind(VisualMaterials.get(VisualMaterials.PULSE_FRONT));
         checkScalar(shader.getUniform("EdgeSoftness"), 0.45f);
         checkScalar(shader.getUniform("PulseStrength"), 0f);
-        checkScalar(shader.getUniform("forbidden_hex_FlowHighlight"), 0f);
+        checkScalar(shader.getUniform("umbralib_FlowHighlight"), 0f);
         ClientVisualShaders.bind(VisualMaterials.get(VisualMaterials.GLOW));
         ShaderInstance sigil = ClientVisualShaders.bind(VisualMaterials.get(VisualMaterials.SIGIL_WEAVE));
         require(sigil.getUniform("SigilScale") != null && sigil.getUniform("EdgeSoftness") != null,
@@ -210,15 +219,15 @@ public final class ClientVisualSmokeTest {
         checkScalar(shader.getUniform("FlowSpeed"), 0f);
         checkScalar(shader.getUniform("PulseStrength"), 0f);
         checkScalar(shader.getUniform("EdgeSoftness"), 0f);
-        checkScalar(shader.getUniform("GlowStrength"), ForbiddenVisualConfig.GLOW_STRENGTH.get().floatValue());
+        checkScalar(shader.getUniform("GlowStrength"), VisualConfig.GLOW_STRENGTH.get().floatValue());
         require(VisualRenderTypes.material(VisualMaterials.FLOW, texture) == VisualRenderTypes.material(VisualMaterials.FLOW, texture),
                 "Identical material/texture did not reuse its render type");
-        boolean previousFallback = ForbiddenVisualConfig.FORCE_VANILLA_RENDERING.get();
+        boolean previousFallback = VisualConfig.FORCE_VANILLA_RENDERING.get();
         try {
-            ForbiddenVisualConfig.FORCE_VANILLA_RENDERING.set(true);
+            VisualConfig.FORCE_VANILLA_RENDERING.set(true);
             require(!ClientShaderCompatibility.allowsCustomPrograms(), "Forced compatibility mode allowed custom programs");
             require(!ClientVisualShaders.available(ClientVisualShaders.ENERGY), "Forced fallback kept the core shader available");
-            require(!SpellRenderTypes.flowEnabled(), "Fallback retained custom UV flow");
+            require(!EnergyRenderTypes.flowEnabled(), "Fallback retained custom UV flow");
             require(VisualRenderTypes.material(VisualMaterials.FLOW, texture) == RenderType.entityTranslucentEmissive(texture),
                     "Fallback did not return the vanilla emissive render type");
             require(VisualFxRenderer.material(VisualMaterials.FLOW_ACCENT, texture)
@@ -228,12 +237,12 @@ public final class ClientVisualSmokeTest {
                     == RenderType.entityTranslucentEmissive(texture), "Pulse did not respect forced vanilla mode");
             require(ClientVisualShaders.bind(VisualMaterials.get(VisualMaterials.FLOW))
                     == GameRenderer.getRendertypeEntityTranslucentEmissiveShader(), "Cached material bound a custom shader during fallback");
-            ForbiddenVisualConfig.FORCE_VANILLA_RENDERING.set(false);
+            VisualConfig.FORCE_VANILLA_RENDERING.set(false);
             require(ClientVisualShaders.available(ClientVisualShaders.ENERGY), "Core shader did not recover after fallback");
             require(VisualRenderTypes.material(VisualMaterials.FLOW, texture) != RenderType.entityTranslucentEmissive(texture),
                     "Custom material did not recover after fallback");
         } finally {
-            ForbiddenVisualConfig.FORCE_VANILLA_RENDERING.set(previousFallback);
+            VisualConfig.FORCE_VANILLA_RENDERING.set(previousFallback);
         }
         TextureTarget target = new TextureTarget(32, 32, true, Minecraft.ON_OSX);
         try {
@@ -245,8 +254,8 @@ public final class ClientVisualSmokeTest {
                         for (float time : new float[]{0f, 1f, 3f, 7f}) {
                             target.setClearColor(brightness, brightness, brightness, 1f);
                             target.clear(Minecraft.ON_OSX);
-                            for (PostPass pass : ((PostChainAccess) chain).forbiddenHex$getPasses()) {
-                                ClientPostEffects.scalar(pass.getEffect(), "AkaishiTime", time);
+                            for (PostPass pass : ((PostChainAccess) chain).umbralib$getPasses()) {
+                                ClientPostEffects.scalar(pass.getEffect(), "VisualTime", time);
                                 ClientPostEffects.scalar(pass.getEffect(), "AkaishiGray", 1f);
                                 ClientPostEffects.scalar(pass.getEffect(), "AkaishiBlood", 0.7f);
                                 ClientPostEffects.scalar(pass.getEffect(), "AkaishiMono", 1f);
@@ -275,11 +284,11 @@ public final class ClientVisualSmokeTest {
     private static void verifyDetailBounds(Minecraft minecraft) {
         var particles = minecraft.options.particles();
         net.minecraft.client.ParticleStatus previousParticles = java.util.Objects.requireNonNull(particles.get());
-        int previousDistance = ForbiddenVisualConfig.EFFECT_DISTANCE.get();
-        int previousDetail = ForbiddenVisualConfig.SPELL_DETAIL_DISTANCE.get();
+        int previousDistance = VisualConfig.EFFECT_DISTANCE.get();
+        int previousDetail = VisualConfig.DETAIL_DISTANCE.get();
         try {
-            ForbiddenVisualConfig.EFFECT_DISTANCE.set(64);
-            ForbiddenVisualConfig.SPELL_DETAIL_DISTANCE.set(48);
+            VisualConfig.EFFECT_DISTANCE.set(64);
+            VisualConfig.DETAIL_DISTANCE.set(48);
             particles.set(net.minecraft.client.ParticleStatus.ALL);
             require(ClientVisualBudget.detailScale(0d) == 1f, "Near spell lost full detail");
             require(ClientVisualBudget.detailScale(49d * 49d) == 0.72f, "Distant spell retained full detail");
@@ -293,12 +302,12 @@ public final class ClientVisualSmokeTest {
             particles.set(net.minecraft.client.ParticleStatus.MINIMAL);
             require(ClientVisualBudget.detailScale(0d) == 0.5f, "Minimal particles retained decoration layers");
             particles.set(net.minecraft.client.ParticleStatus.ALL);
-            ForbiddenVisualConfig.EFFECT_DISTANCE.set(16);
+            VisualConfig.EFFECT_DISTANCE.set(16);
             require(ClientVisualBudget.detailScale(17d * 17d) == 0f, "Runtime effect distance was ignored");
         } finally {
             particles.set(previousParticles);
-            ForbiddenVisualConfig.EFFECT_DISTANCE.set(previousDistance);
-            ForbiddenVisualConfig.SPELL_DETAIL_DISTANCE.set(previousDetail);
+            VisualConfig.EFFECT_DISTANCE.set(previousDistance);
+            VisualConfig.DETAIL_DISTANCE.set(previousDetail);
         }
     }
 

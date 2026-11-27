@@ -2,7 +2,7 @@ package com.example.akaishi.forbidden.forge.client.hud;
 
 import com.example.akaishi.forbidden.forge.client.ForbiddenVisualConfig;
 import com.example.akaishi.forbidden.forge.client.WandSocketKeybind;
-import com.example.akaishi.forbidden.forge.client.visual.GuiPrimitives;
+import com.ssakuracotero.umbralib.api.client.gui.GuiPrimitives;
 import com.example.akaishi.forbidden.wand.WandItem;
 import com.example.akaishi.forbidden.wand.WandSelectionNetwork;
 import com.example.akaishi.forbidden.magic.table.MagicSource;

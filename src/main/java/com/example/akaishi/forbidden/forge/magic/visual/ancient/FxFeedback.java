@@ -1,8 +1,8 @@
 package com.example.akaishi.forbidden.forge.magic.visual.ancient;
 
-import com.example.akaishi.forbidden.forge.client.visual.ClientVisualBudget;
-import com.example.akaishi.forbidden.forge.magic.visual.SpellGeometry;
-import com.example.akaishi.forbidden.forge.magic.visual.SpellRenderTypes;
+import com.ssakuracotero.umbralib.api.client.ClientVisualBudget;
+import com.ssakuracotero.umbralib.api.client.geometry.EnergyGeometry;
+import com.ssakuracotero.umbralib.api.client.render.EnergyRenderTypes;
 import com.example.akaishi.forbidden.magic.ancient.AncientSpellFx;
 import com.example.akaishi.forbidden.magic.table.MagicInkTable;
 import com.example.akaishi.forbidden.magic.table.MagicSource;
@@ -11,6 +11,8 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraftforge.client.event.RenderLevelStageEvent;
+import com.ssakuracotero.umbralib.api.client.FxAnchor;
+import com.ssakuracotero.umbralib.api.math.FxEnvelope;
 
 public final class FxFeedback implements AncientFxDirector.Effect {
     private AncientSpellFx commit;
@@ -64,18 +66,18 @@ public final class FxFeedback implements AncientFxDirector.Effect {
         var matrix = pose.last().pose();
         float flash = FxEnvelope.pop(age, 1, 3);
         float radius = .10f + .12f * FxEnvelope.smooth(age / 4f);
-        if (flash > 0) SpellGeometry.disc(buffers.getBuffer(SpellGeometry.energyType()), matrix, radius * .65f, 12,
+        if (flash > 0) EnergyGeometry.disc(buffers.getBuffer(EnergyGeometry.energyType()), matrix, radius * .65f, 12,
                 flash * .78f, 0, red(ink), green(ink), blue(ink));
         boolean dark = tip.endsWith("_netherite") || tip.endsWith("_echo");
-        var surface = buffers.getBuffer(dark ? SpellRenderTypes.volume(false) : SpellGeometry.energyType());
+        var surface = buffers.getBuffer(dark ? EnergyRenderTypes.volume(false) : EnergyGeometry.energyType());
         float strength = FxEnvelope.env(age, 2, 2, 4) * (tip.endsWith("_iron") ? .56f : .7f);
-        if (detail > .5f) SpellGeometry.runeRing(surface, matrix, "*+<>^#".substring(0, commit.spell().tier() + 2),
+        if (detail > .5f) EnergyGeometry.runeRing(surface, matrix, "*+<>^#".substring(0, commit.spell().tier() + 2),
                 .22f, .05f, age * 8, strength, red(material), green(material), blue(material));
-        SpellGeometry.ringBand(surface, matrix, .205f, .22f, detail <= .5f ? 12 : detail < 1f ? 20 : 32,
+        EnergyGeometry.ringBand(surface, matrix, .205f, .22f, detail <= .5f ? 12 : detail < 1f ? 20 : 32,
                 0, 360, strength, strength * .85f, red(material), green(material), blue(material));
         if (dark) {
             int rim = tip.endsWith("_echo") ? 0x52D6DC : 0xC9B8A6;
-            SpellGeometry.ringBand(buffers.getBuffer(SpellGeometry.energyType()), matrix, .22f, .226f, 20,
+            EnergyGeometry.ringBand(buffers.getBuffer(EnergyGeometry.energyType()), matrix, .22f, .226f, 20,
                     0, 360, strength * .8f, strength * .5f, red(rim), green(rim), blue(rim));
         }
     }

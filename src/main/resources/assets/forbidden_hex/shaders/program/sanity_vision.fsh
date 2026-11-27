@@ -8,7 +8,7 @@
 uniform sampler2D DiffuseSampler;
 
 uniform vec2 OutSize;
-uniform float AkaishiTime;  // 客户端真实时间（秒），由 PostPassMixin 每帧写入
+uniform float VisualTime;  // 客户端真实时间（秒），由 PostPassMixin 每帧写入
 uniform float AkaishiGray;  // 灰化程度 0~1
 uniform float AkaishiBlood; // 血丝强度 0~1
 uniform float AkaishiMono;  // 黑白程度 0~1
@@ -68,13 +68,13 @@ void main() {
     vec2 forbidden_hex_border = min(texCoord, 1.0 - texCoord);
     float edge = 1.0 - smoothstep(0.035, 0.30,
             min(forbidden_hex_border.x, forbidden_hex_border.y));
-    float forbidden_hex_breath = 0.5 + 0.5 * sin(AkaishiTime * 1.15);
+    float forbidden_hex_breath = 0.5 + 0.5 * sin(VisualTime * 1.15);
     vec3 vignetteTint = mix(vec3(0.70, 0.90, 0.95), vec3(0.92, 0.60, 0.77), blood);
     rgb *= mix(vec3(1.0), vignetteTint, (0.25 + 0.07 * forbidden_hex_breath) * gray * edge);
 
     if (blood > 0.001) {
         vec2 p = texCoord * vec2(OutSize.x / max(1.0, OutSize.y), 1.0) * 9.0;
-        float drift = AkaishiTime * 0.025;
+        float drift = VisualTime * 0.025;
         float forbidden_hex_warp = fbm(p * 0.65 + vec2(drift, -drift));
         float forbidden_hex_ridge = abs(fbm(p + forbidden_hex_warp * 2.0) - 0.43);
         float forbidden_hex_width = max(0.009, fwidth(forbidden_hex_ridge) * 1.2);

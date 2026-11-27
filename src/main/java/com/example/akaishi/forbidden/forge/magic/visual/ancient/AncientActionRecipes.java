@@ -2,7 +2,7 @@ package com.example.akaishi.forbidden.forge.magic.visual.ancient;
 
 import com.example.akaishi.forbidden.magic.ancient.AncientFields.Cue;
 import com.example.akaishi.forbidden.magic.ancient.AncientSpellFx;
-import com.example.akaishi.forbidden.forge.magic.visual.SpellGeometry;
+import com.ssakuracotero.umbralib.api.client.geometry.EnergyGeometry;
 import com.example.akaishi.forbidden.forge.magic.visual.SpellImpactVfx;
 import com.example.akaishi.forbidden.magic.visual.SpellVisual;
 import net.minecraft.util.Mth;
@@ -215,7 +215,7 @@ final class AncientActionRecipes {
             brush.pose.pushPose();
             brush.pose.translate(puddle.x, puddle.y, puddle.z);
             var matrix = brush.pose.last().pose();
-            SpellGeometry.texturedRibbon(brush.buffers.getBuffer(SpellGeometry.energyType()), matrix,
+            EnergyGeometry.texturedRibbon(brush.buffers.getBuffer(EnergyGeometry.energyType()), matrix,
                     (float) axis.x, (float) axis.y, (float) axis.z, (float) side.x, (float) side.y, (float) side.z,
                     (float) Math.min(travel * .5, .75), 1.8f, .2f * (1 - collapse), .56f, .16f, .52f);
             brush.pose.popPose();

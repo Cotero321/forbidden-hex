@@ -2,7 +2,7 @@ package com.example.akaishi.forbidden.forge.armor;
 
 import com.example.akaishi.forbidden.armor.ArmorForgeMenu;
 import com.example.akaishi.forbidden.armor.ArmorForgeSlotLayout;
-import com.example.akaishi.forbidden.forge.client.visual.GuiPrimitives;
+import com.ssakuracotero.umbralib.api.client.gui.GuiPrimitives;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;

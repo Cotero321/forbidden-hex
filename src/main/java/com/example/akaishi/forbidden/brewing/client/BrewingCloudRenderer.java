@@ -12,6 +12,7 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.resources.ResourceLocation;
+import com.ssakuracotero.umbralib.api.client.VisualConfig;
 
 public final class BrewingCloudRenderer extends EntityRenderer<BrewingEffectCloud> {
     public BrewingCloudRenderer(EntityRendererProvider.Context context) {
@@ -22,7 +23,7 @@ public final class BrewingCloudRenderer extends EntityRenderer<BrewingEffectClou
     public void render(BrewingEffectCloud entity, float yaw, float partialTick,
             PoseStack pose, MultiBufferSource buffers, int light) {
         if (!ForbiddenVisualConfig.BREWING_EFFECTS.get() || entity.hideParticles() || entity.isWaiting()) return;
-        double range = ForbiddenVisualConfig.EFFECT_DISTANCE.get();
+        double range = VisualConfig.EFFECT_DISTANCE.get();
         if (entity.distanceToSqr(entityRenderDispatcher.camera.getPosition()) > range * range) return;
         float radius = entity.getRadius();
         if (radius < 0.1f) return;

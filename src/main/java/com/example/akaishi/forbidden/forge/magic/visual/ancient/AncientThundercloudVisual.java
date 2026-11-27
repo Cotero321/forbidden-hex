@@ -1,6 +1,6 @@
 package com.example.akaishi.forbidden.forge.magic.visual.ancient;
 
-import com.example.akaishi.forbidden.forge.magic.visual.SpellGeometry;
+import com.ssakuracotero.umbralib.api.client.geometry.EnergyGeometry;
 import com.example.akaishi.forbidden.forge.magic.visual.SpellVisualPainter;
 import com.example.akaishi.forbidden.forge.magic.visual.SpellVfx;
 import com.example.akaishi.forbidden.magic.ancient.AncientSpellFx;
@@ -117,7 +117,7 @@ final class AncientThundercloudVisual {
 
     private static void cloudShell(AncientFieldBrush brush, float size, float age, double rotation, float fade, float charge) {
         int step = brush.detail <= .5f ? 2 : 1;
-        var vertices = brush.buffers.getBuffer(SpellGeometry.energyType());
+        var vertices = brush.buffers.getBuffer(EnergyGeometry.energyType());
         brush.pose.pushPose();
         brush.pose.translate(CLOUD.x, CLOUD.y + .13, CLOUD.z);
         brush.pose.mulPose(Axis.YP.rotation((float) rotation));
@@ -140,7 +140,7 @@ final class AncientThundercloudVisual {
         float light = Mth.clamp((float) (.44 + .35 * n.y + .18 * n.z - .15 * n.x), 0, 1);
         float flash = charge * (float) Math.pow(Math.max(0, -n.y), 2.5) * .65f;
         float billow = (float) Math.sin(age * .085 + p.x * 2.8 + p.z * 3.1);
-        SpellGeometry.vertex(vertices, matrix, (float) p.x * size, (float) (p.y + .09 * billow) * size,
+        EnergyGeometry.vertex(vertices, matrix, (float) p.x * size, (float) (p.y + .09 * billow) * size,
                 (float) p.z * size, .5f, .5f, .135f + .52f * light + flash * .39f,
                 .135f + .48f * light + flash * .16f, .23f + .50f * light + flash * .56f, .96f * fade);
     }
@@ -244,7 +244,7 @@ final class AncientThundercloudVisual {
         Vec3 normal = new Vec3(view.x, view.y, view.z);
         int last = points.length - 1;
         Vec3 edge = ribbonSide(points[step].subtract(points[0]), normal);
-        var vertices = brush.buffers.getBuffer(SpellGeometry.energyType());
+        var vertices = brush.buffers.getBuffer(EnergyGeometry.energyType());
         var matrix = brush.pose.last().pose();
         for (int i = 0; i < last; i += step) {
             int j = Math.min(i + step, last);
@@ -280,7 +280,7 @@ final class AncientThundercloudVisual {
     }
 
     private static void vertex(VertexConsumer vertices, Matrix4f matrix, Vec3 p, int rgb, float alpha) {
-        SpellGeometry.vertex(vertices, matrix, (float) p.x, (float) p.y, (float) p.z, .5f, .5f,
+        EnergyGeometry.vertex(vertices, matrix, (float) p.x, (float) p.y, (float) p.z, .5f, .5f,
                 (rgb >> 16 & 255) / 255f, (rgb >> 8 & 255) / 255f, (rgb & 255) / 255f, alpha);
     }
 
@@ -289,7 +289,7 @@ final class AncientThundercloudVisual {
         float extent = (points.length - 1) * spread;
         var view = brush.facing.transform(new Vector3f(0, 0, 1));
         Vec3 normal = new Vec3(view.x, view.y, view.z);
-        var vertices = brush.buffers.getBuffer(SpellGeometry.energyType());
+        var vertices = brush.buffers.getBuffer(EnergyGeometry.energyType());
         var matrix = brush.pose.last().pose();
         for (int i = 0; i < points.length - 1 && i < extent; i++) {
             var end = points[i].lerp(points[i + 1], Math.min(1, extent - i));

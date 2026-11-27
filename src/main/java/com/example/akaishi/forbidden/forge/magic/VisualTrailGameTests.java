@@ -1,6 +1,6 @@
 package com.example.akaishi.forbidden.forge.magic;
 
-import com.example.akaishi.forbidden.forge.magic.visual.VisualTrail;
+import com.ssakuracotero.umbralib.api.trail.VisualTrail;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.phys.Vec3;

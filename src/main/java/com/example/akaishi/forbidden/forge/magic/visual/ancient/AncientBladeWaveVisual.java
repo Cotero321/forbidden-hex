@@ -1,11 +1,11 @@
 package com.example.akaishi.forbidden.forge.magic.visual.ancient;
 
-import com.example.akaishi.forbidden.forge.client.visual.ClientVisualBudget;
-import com.example.akaishi.forbidden.forge.client.visual.ClientVisualShaders;
-import com.example.akaishi.forbidden.forge.client.visual.PathRibbon;
-import com.example.akaishi.forbidden.forge.client.visual.VisualFxRenderer;
-import com.example.akaishi.forbidden.forge.client.visual.VisualMaterials;
-import com.example.akaishi.forbidden.forge.magic.visual.SpellGeometry;
+import com.ssakuracotero.umbralib.api.client.ClientVisualBudget;
+import com.ssakuracotero.umbralib.api.client.render.ClientVisualShaders;
+import com.ssakuracotero.umbralib.api.client.geometry.PathRibbon;
+import com.ssakuracotero.umbralib.api.client.render.VisualFxRenderer;
+import com.ssakuracotero.umbralib.api.client.render.VisualMaterials;
+import com.ssakuracotero.umbralib.api.client.geometry.EnergyGeometry;
 import com.example.akaishi.forbidden.magic.ancient.AncientBladeWave;
 import com.example.akaishi.forbidden.magic.ancient.AncientSpellFx;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -13,6 +13,9 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.client.event.RenderLevelStageEvent;
+import com.example.akaishi.forbidden.forge.client.visual.ForbiddenVisualMaterials;
+import com.example.akaishi.forbidden.forge.client.visual.ForbiddenVisualShaders;
+import com.ssakuracotero.umbralib.api.math.FxEnvelope;
 
 /** The detached cut ends at the same server-traced point as the damage. */
 final class AncientBladeWaveVisual implements AncientFxDirector.Effect {
@@ -90,7 +93,7 @@ final class AncientBladeWaveVisual implements AncientFxDirector.Effect {
         Vec3 normal = up.scale(Math.cos(tilt)).subtract(across.scale(Math.sin(tilt)));
         Vec3 tail = forward.scale(-1);
         int segments = detail > .72f ? 20 : 12;
-        boolean custom = ClientVisualShaders.available(ClientVisualShaders.EIKALANDU_EDGE);
+        boolean custom = ClientVisualShaders.available(ForbiddenVisualShaders.EIKALANDU_EDGE);
         // Let the near blade wake finish the cut before the detached crescent takes over.
         // Keep a visible leading edge even for a thrust or a wave stopped by a nearby wall.
         double age = time - born;
@@ -112,7 +115,7 @@ final class AncientBladeWaveVisual implements AncientFxDirector.Effect {
                     edge.add(tail.scale(width * .54 * taper)), edge.add(tail.scale(width * taper)),
                     lift, visibility * (float)taper);
         }
-        var base = buffers.getBuffer(SpellGeometry.energyType());
+        var base = buffers.getBuffer(EnergyGeometry.energyType());
         int faces = !thrust && detail > .62f ? 2 : 1;
         for (int face = 0; face < faces; face++) {
             boolean front = face == 0;
@@ -123,7 +126,7 @@ final class AncientBladeWaveVisual implements AncientFxDirector.Effect {
             }
         }
         if (detail >= .72f && custom) {
-            var accent = buffers.getBuffer(VisualFxRenderer.material(VisualMaterials.EIKALANDU_EDGE, SpellGeometry.WHITE));
+            var accent = buffers.getBuffer(VisualFxRenderer.material(ForbiddenVisualMaterials.EIKALANDU_EDGE, EnergyGeometry.WHITE));
             PathRibbon.emit(accent, matrix, segments, 1, 1.65,
                     t -> arc[(int)Math.round(t * segments)].accent());
         }

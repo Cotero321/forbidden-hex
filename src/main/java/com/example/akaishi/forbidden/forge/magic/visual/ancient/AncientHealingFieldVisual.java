@@ -1,12 +1,12 @@
 package com.example.akaishi.forbidden.forge.magic.visual.ancient;
 
-import com.example.akaishi.forbidden.forge.client.visual.ClientVisualBudget;
-import com.example.akaishi.forbidden.forge.client.visual.ClientVisualShaders;
-import com.example.akaishi.forbidden.forge.client.visual.PathRibbon;
-import com.example.akaishi.forbidden.forge.client.visual.VisualMaterials;
-import com.example.akaishi.forbidden.forge.client.visual.VisualPulseRenderer;
-import com.example.akaishi.forbidden.forge.magic.visual.SpellGeometry;
-import com.example.akaishi.forbidden.forge.magic.visual.SpellRenderTypes;
+import com.ssakuracotero.umbralib.api.client.ClientVisualBudget;
+import com.ssakuracotero.umbralib.api.client.render.ClientVisualShaders;
+import com.ssakuracotero.umbralib.api.client.geometry.PathRibbon;
+import com.ssakuracotero.umbralib.api.client.render.VisualMaterials;
+import com.ssakuracotero.umbralib.api.client.geometry.VisualPulseRenderer;
+import com.ssakuracotero.umbralib.api.client.geometry.EnergyGeometry;
+import com.ssakuracotero.umbralib.api.client.render.EnergyRenderTypes;
 import com.example.akaishi.forbidden.magic.ancient.AncientFields.Cue;
 import com.example.akaishi.forbidden.magic.ancient.AncientSpellFx;
 import com.example.akaishi.forbidden.magic.particle.AkaishiMagicParticles;
@@ -19,6 +19,9 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.client.event.RenderLevelStageEvent;
 import org.joml.Matrix4f;
+import com.example.akaishi.forbidden.forge.client.visual.ForbiddenVisualMaterials;
+import com.example.akaishi.forbidden.forge.client.visual.ForbiddenVisualShaders;
+import com.ssakuracotero.umbralib.api.math.FxEnvelope;
 
 final class AncientHealingFieldVisual implements AncientFxDirector.Effect {
     private static final int FIELD_TICKS = 80, HEAL_TICKS = 15;
@@ -92,13 +95,13 @@ final class AncientHealingFieldVisual implements AncientFxDirector.Effect {
         pose.translate(p.x, p.y + .025, p.z);
         float pulseAge = pulse == Long.MIN_VALUE ? -1 : level.getGameTime() - pulse + partial;
         if (pulseAge >= 0 && pulseAge < wave.durationTicks()) {
-            var pulseVertices = buffers.getBuffer(SpellRenderTypes.material(VisualMaterials.PULSE_FRONT, SpellGeometry.WHITE));
+            var pulseVertices = buffers.getBuffer(EnergyRenderTypes.material(VisualMaterials.PULSE_FRONT, EnergyGeometry.WHITE));
             VisualPulseRenderer.paint(pulseVertices, pose.last().pose(), UP, wave, pulseAge, detail);
         }
         pose.translate(0, -.007, 0);
         pose.mulPose(Axis.XP.rotationDegrees(90));
         Matrix4f matrix = pose.last().pose();
-        var vertices = buffers.getBuffer(SpellGeometry.energyType());
+        var vertices = buffers.getBuffer(EnergyGeometry.energyType());
         float radius = wave.radius();
         int segments = detail > .5f ? 56 : 32;
         float opening = FxEnvelope.smooth(age / 9f);
@@ -132,9 +135,9 @@ final class AncientHealingFieldVisual implements AncientFxDirector.Effect {
                 leaf(vertices, matrix, tip, angle + curl * front, .22f, .105f, GOLD, spark, false);
             }
         }
-        boolean custom = ClientVisualShaders.available(ClientVisualShaders.HEALING_VEIN);
+        boolean custom = ClientVisualShaders.available(ForbiddenVisualShaders.HEALING_VEIN);
         var foliage = custom
-                ? buffers.getBuffer(SpellRenderTypes.material(VisualMaterials.HEALING_VEIN, SpellGeometry.WHITE)) : vertices;
+                ? buffers.getBuffer(EnergyRenderTypes.material(ForbiddenVisualMaterials.HEALING_VEIN, EnergyGeometry.WHITE)) : vertices;
         for (int i = 0; i < branches; i++) {
             double angle = i * 2 * Math.PI / branches;
             for (int j = 0; j < 3; j++) {
@@ -172,7 +175,7 @@ final class AncientHealingFieldVisual implements AncientFxDirector.Effect {
         Vec3 relative = feet.subtract(frame.getCamera().getPosition());
         var pose = frame.getPoseStack();
         pose.translate(relative.x, relative.y, relative.z);
-        var vertices = buffers.getBuffer(SpellGeometry.energyType());
+        var vertices = buffers.getBuffer(EnergyGeometry.energyType());
         float size = Math.max(living.getBbWidth() * .76f + .17f, .52f);
         float height = Mth.clamp(living.getBbHeight(), .45f, 3f);
         float rise = FxEnvelope.smooth(age / HEAL_TICKS);
@@ -194,9 +197,9 @@ final class AncientHealingFieldVisual implements AncientFxDirector.Effect {
         if (crest <= 0 || living == frame.getCamera().getEntity() && !frame.getCamera().isDetached()) return;
         pose.translate(0, height + .19f + rise * .28f, 0);
         pose.mulPose(frame.getCamera().rotation());
-        boolean custom = ClientVisualShaders.available(ClientVisualShaders.HEALING_VEIN);
+        boolean custom = ClientVisualShaders.available(ForbiddenVisualShaders.HEALING_VEIN);
         var foliage = custom
-                ? buffers.getBuffer(SpellRenderTypes.material(VisualMaterials.HEALING_VEIN, SpellGeometry.WHITE)) : vertices;
+                ? buffers.getBuffer(EnergyRenderTypes.material(ForbiddenVisualMaterials.HEALING_VEIN, EnergyGeometry.WHITE)) : vertices;
         float spread = FxEnvelope.smooth((age - 1f) / 6f);
         leaf(foliage, pose.last().pose(), Vec3.ZERO, .76 + .27 * spread,
                 .27f + .18f * spread, .105f + .03f * spread, PALE, crest, custom);
@@ -206,7 +209,7 @@ final class AncientHealingFieldVisual implements AncientFxDirector.Effect {
 
     private static void ring(VertexConsumer out, Matrix4f matrix, float inner, float outer, int segments,
                              float start, float span, int rgb, float alpha) {
-        SpellGeometry.ringBand(out, matrix, inner, outer, segments, start, span, alpha * .54f, alpha,
+        EnergyGeometry.ringBand(out, matrix, inner, outer, segments, start, span, alpha * .54f, alpha,
                 (rgb >> 16 & 255) / 255f, (rgb >> 8 & 255) / 255f, (rgb & 255) / 255f);
     }
 
@@ -236,7 +239,7 @@ final class AncientHealingFieldVisual implements AncientFxDirector.Effect {
     }
 
     private static void point(VertexConsumer out, Matrix4f matrix, Vec3 p, float u, float v, int rgb, float alpha) {
-        SpellGeometry.vertex(out, matrix, (float) p.x, (float) p.y, (float) p.z, u, v,
+        EnergyGeometry.vertex(out, matrix, (float) p.x, (float) p.y, (float) p.z, u, v,
                 (rgb >> 16 & 255) / 255f, (rgb >> 8 & 255) / 255f, (rgb & 255) / 255f, alpha);
     }
 }

@@ -1,7 +1,7 @@
 package com.example.akaishi.forbidden.forge.boss.agaitolos;
 
 import com.example.akaishi.forbidden.boss.agaitolos.entity.AgaitolosHexOrb;
-import com.example.akaishi.forbidden.forge.client.visual.ClientVisualBudget;
+import com.ssakuracotero.umbralib.api.client.ClientVisualBudget;
 import com.example.akaishi.forbidden.forge.magic.visual.SpellVfx;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.renderer.MultiBufferSource;

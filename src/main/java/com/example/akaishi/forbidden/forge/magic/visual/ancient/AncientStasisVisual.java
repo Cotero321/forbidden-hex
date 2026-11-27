@@ -1,9 +1,9 @@
 package com.example.akaishi.forbidden.forge.magic.visual.ancient;
 
-import com.example.akaishi.forbidden.forge.client.visual.ClientVisualBudget;
-import com.example.akaishi.forbidden.forge.client.visual.VisualMaterials;
-import com.example.akaishi.forbidden.forge.magic.visual.SpellGeometry;
-import com.example.akaishi.forbidden.forge.magic.visual.SpellRenderTypes;
+import com.ssakuracotero.umbralib.api.client.ClientVisualBudget;
+import com.ssakuracotero.umbralib.api.client.render.VisualMaterials;
+import com.ssakuracotero.umbralib.api.client.geometry.EnergyGeometry;
+import com.ssakuracotero.umbralib.api.client.render.EnergyRenderTypes;
 import com.example.akaishi.forbidden.magic.ancient.AncientSpellFx;
 import com.example.akaishi.forbidden.magic.ancient.AncientStatusFx;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -16,6 +16,8 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.client.event.RenderLevelStageEvent;
 import org.joml.Matrix4f;
+import com.example.akaishi.forbidden.forge.client.visual.ForbiddenVisualMaterials;
+import com.ssakuracotero.umbralib.api.math.FxEnvelope;
 
 /** The server owns protection and recovery. This effect reads the aura and its confirmed events. */
 final class AncientStasisVisual implements AncientFxDirector.Effect {
@@ -118,7 +120,7 @@ final class AncientStasisVisual implements AncientFxDirector.Effect {
         float spread = radius * (1.33f - .30f * close);
         float clampY = height * (.66f + .34f * close);
         float topY = clampY * .88f;
-        VertexConsumer metal = brush.buffers.getBuffer(SpellRenderTypes.material(VisualMaterials.STASIS_GOLD, SpellGeometry.WHITE));
+        VertexConsumer metal = brush.buffers.getBuffer(EnergyRenderTypes.material(ForbiddenVisualMaterials.STASIS_GOLD, EnergyGeometry.WHITE));
         for (int i = 0; i < SEALS; ++i) {
             Vec3 left = RIM[i], right = RIM[(i + 1) % SEALS];
             Vec3 mid = left.lerp(right, .5), normal = mid.normalize();
@@ -140,7 +142,7 @@ final class AncientStasisVisual implements AncientFxDirector.Effect {
             quad(metal, matrix, at(l, spread * .84, clampY * .14), at(r, spread * .84, clampY * .14),
                     b, a, dark, alpha * .66f);
         }
-        VertexConsumer trim = brush.buffers.getBuffer(SpellGeometry.energyType());
+        VertexConsumer trim = brush.buffers.getBuffer(EnergyGeometry.energyType());
         for (int i = 0; i < SEALS; ++i) {
             Vec3 left = RIM[i], right = RIM[(i + 1) % SEALS];
             Vec3 mid = left.lerp(right, .5);
@@ -262,7 +264,7 @@ final class AncientStasisVisual implements AncientFxDirector.Effect {
     }
 
     private static void vertex(VertexConsumer out, Matrix4f matrix, Vec3 point, float u, float v, int rgb, float alpha) {
-        SpellGeometry.vertex(out, matrix, (float) point.x, (float) point.y, (float) point.z, u, v,
+        EnergyGeometry.vertex(out, matrix, (float) point.x, (float) point.y, (float) point.z, u, v,
                 (rgb >> 16 & 255) / 255f, (rgb >> 8 & 255) / 255f, (rgb & 255) / 255f, alpha);
     }
 }

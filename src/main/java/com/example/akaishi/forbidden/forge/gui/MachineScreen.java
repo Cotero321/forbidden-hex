@@ -1,6 +1,6 @@
 package com.example.akaishi.forbidden.forge.gui;
 
-import com.example.akaishi.forbidden.forge.client.visual.GuiPrimitives;
+import com.ssakuracotero.umbralib.api.client.gui.GuiPrimitives;
 import com.example.akaishi.forbidden.gui.RitualMenuLayout;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;

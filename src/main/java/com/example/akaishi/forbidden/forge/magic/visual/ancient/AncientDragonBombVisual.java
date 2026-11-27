@@ -1,11 +1,11 @@
 package com.example.akaishi.forbidden.forge.magic.visual.ancient;
 
-import com.example.akaishi.forbidden.forge.client.visual.PathRibbon;
-import com.example.akaishi.forbidden.forge.client.visual.VisualFxRenderer;
-import com.example.akaishi.forbidden.forge.client.visual.VisualMaterials;
-import com.example.akaishi.forbidden.forge.magic.visual.SpellGeometry;
+import com.ssakuracotero.umbralib.api.client.geometry.PathRibbon;
+import com.ssakuracotero.umbralib.api.client.render.VisualFxRenderer;
+import com.ssakuracotero.umbralib.api.client.render.VisualMaterials;
+import com.ssakuracotero.umbralib.api.client.geometry.EnergyGeometry;
 import com.example.akaishi.forbidden.forge.magic.visual.SpellVfx;
-import com.example.akaishi.forbidden.forge.magic.visual.VisualTrail;
+import com.ssakuracotero.umbralib.api.trail.VisualTrail;
 import com.example.akaishi.forbidden.magic.ancient.AncientSpellFx;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -23,6 +23,8 @@ import java.util.List;
 import static com.example.akaishi.forbidden.forge.magic.visual.ancient.AncientFieldBrush.UP;
 import static com.example.akaishi.forbidden.forge.magic.visual.ancient.AncientFieldBrush.radial;
 import static com.example.akaishi.forbidden.forge.magic.visual.ancient.AncientFieldBrush.side;
+import com.example.akaishi.forbidden.forge.client.visual.ForbiddenVisualMaterials;
+import com.ssakuracotero.umbralib.api.client.FxAnchor;
 
 final class AncientDragonBombVisual {
     private static final int DARK = 0x301744;
@@ -118,7 +120,7 @@ final class AncientDragonBombVisual {
     }
 
     private static void drawShell(AncientFieldBrush brush, Vec3 head, Vec3 axis, float scale, float age) {
-        var type = VisualFxRenderer.material(VisualMaterials.DRAGON_SHELL, SpellGeometry.WHITE);
+        var type = VisualFxRenderer.material(ForbiddenVisualMaterials.DRAGON_SHELL, EnergyGeometry.WHITE);
         var vertices = brush.buffers.getBuffer(type);
         var matrix = brush.pose.last().pose();
         Vec3 right = side(axis), up = axis.cross(right);
@@ -175,7 +177,7 @@ final class AncientDragonBombVisual {
         }
         if (length < .12) return;
         double total = length;
-        var type = VisualFxRenderer.material(VisualMaterials.FLOW_ACCENT, SpellGeometry.WHITE);
+        var type = VisualFxRenderer.material(VisualMaterials.FLOW_ACCENT, EnergyGeometry.WHITE);
         PathRibbon.emit(brush.buffers.getBuffer(type), brush.pose.last().pose(), brush.detail > .5f ? 10 : 5,
                 1, 1.4, fraction -> {
                     double remaining = fraction * total;
@@ -255,7 +257,7 @@ final class AncientDragonBombVisual {
     }
 
     private void drawBasin(AncientFieldBrush brush, Matrix4f matrix, float age, float strength, int seed) {
-        var sheet = brush.buffers.getBuffer(VisualFxRenderer.material(VisualMaterials.DRAGON_MIST, SpellGeometry.WHITE));
+        var sheet = brush.buffers.getBuffer(VisualFxRenderer.material(ForbiddenVisualMaterials.DRAGON_MIST, EnergyGeometry.WHITE));
         for (int row = 0; row < ground.length - 1; row++) {
             for (int i = 0; i < SECTORS; i++) {
                 int next = (i + 1) % SECTORS;
@@ -268,7 +270,7 @@ final class AncientDragonBombVisual {
                 basinVertex(sheet, matrix, row + 1, i, age, strength, seed);
             }
         }
-        var banks = brush.buffers.getBuffer(VisualFxRenderer.material(VisualMaterials.DRAGON_BANK, SpellVfx.BREWING_MIST));
+        var banks = brush.buffers.getBuffer(VisualFxRenderer.material(ForbiddenVisualMaterials.DRAGON_BANK, SpellVfx.BREWING_MIST));
         int bankCount = brush.detail > .5f ? 9 : 5;
         for (int bank = 0; bank < bankCount; bank++) {
             int row = bank % 3 == 0 ? 1 : 2;
@@ -303,7 +305,7 @@ final class AncientDragonBombVisual {
     }
 
     private void drawPulse(AncientFieldBrush brush, Matrix4f matrix, float wave, float strength, boolean first) {
-        var out = brush.buffers.getBuffer(VisualFxRenderer.material(VisualMaterials.DRAGON_BANK, SpellVfx.BREWING_MIST));
+        var out = brush.buffers.getBuffer(VisualFxRenderer.material(ForbiddenVisualMaterials.DRAGON_BANK, SpellVfx.BREWING_MIST));
         double front = .17 + .82 * wave;
         int row = 0;
         while (row < RADII.length - 2 && front > RADII[row + 1]) row++;
@@ -326,7 +328,7 @@ final class AncientDragonBombVisual {
     }
 
     private void drawBoundary(AncientFieldBrush brush, Matrix4f matrix, float strength) {
-        var rim = brush.buffers.getBuffer(SpellGeometry.energyType());
+        var rim = brush.buffers.getBuffer(EnergyGeometry.energyType());
         var edge = ground[ground.length - 1];
         var surface = mistSurface[mistSurface.length - 1];
         for (int i = 0; i < SECTORS; i++) {
@@ -359,7 +361,7 @@ final class AncientDragonBombVisual {
     }
 
     private static void vertex(VertexConsumer out, Matrix4f matrix, Vec3 at, float u, float v, int rgb, float alpha) {
-        SpellGeometry.vertex(out, matrix, (float) at.x, (float) at.y, (float) at.z, u, v,
+        EnergyGeometry.vertex(out, matrix, (float) at.x, (float) at.y, (float) at.z, u, v,
                 (rgb >> 16 & 255) / 255f, (rgb >> 8 & 255) / 255f, (rgb & 255) / 255f, alpha);
     }
 

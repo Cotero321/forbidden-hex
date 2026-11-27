@@ -1,9 +1,9 @@
 package com.example.akaishi.forbidden.forge.magic.visual.ancient;
 
-import com.example.akaishi.forbidden.forge.client.visual.ClientVisualBudget;
-import com.example.akaishi.forbidden.forge.client.visual.ClientVisualClock;
+import com.ssakuracotero.umbralib.api.client.ClientVisualBudget;
+import com.ssakuracotero.umbralib.api.client.ClientVisualClock;
 import com.example.akaishi.forbidden.forge.magic.visual.SpellCircleLayerPainter;
-import com.example.akaishi.forbidden.forge.magic.visual.SpellGeometry;
+import com.ssakuracotero.umbralib.api.client.geometry.EnergyGeometry;
 import com.example.akaishi.forbidden.magic.ancient.AncientSpell;
 import com.example.akaishi.forbidden.magic.ancient.AncientSpellFx;
 import com.example.akaishi.forbidden.magic.particle.AkaishiMagicParticles;
@@ -19,6 +19,7 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.client.event.RenderLevelStageEvent;
 
 import java.util.Collections;
+import com.ssakuracotero.umbralib.api.math.FxEnvelope;
 
 final class AncientVitalVisual implements AncientFxDirector.Effect {
     private static final AncientSpell OATH = AncientSpell.REBIRTH;
@@ -95,11 +96,11 @@ final class AncientVitalVisual implements AncientFxDirector.Effect {
         pose.translate(0, height, 0);
         pose.mulPose(Axis.XP.rotationDegrees(-90));
         int ink = MagicInkTable.get(packet.spell().ink()).rgb();
-        var consumer = buffers.getBuffer(SpellGeometry.energyType());
+        var consumer = buffers.getBuffer(EnergyGeometry.energyType());
         int segments = detail <= .5f ? 12 : detail < 1 ? 20 : 32;
-        SpellGeometry.ringBand(consumer, pose.last().pose(), radius - .04f, radius, segments, 0, 360, alpha, alpha * .8f,
+        EnergyGeometry.ringBand(consumer, pose.last().pose(), radius - .04f, radius, segments, 0, 360, alpha, alpha * .8f,
                 (ink >> 16 & 255) / 255f, (ink >> 8 & 255) / 255f, (ink & 255) / 255f);
-        if (packet.spell() != OATH && detail > .5f) SpellGeometry.ringBand(consumer, pose.last().pose(), radius, radius + .034f,
+        if (packet.spell() != OATH && detail > .5f) EnergyGeometry.ringBand(consumer, pose.last().pose(), radius, radius + .034f,
                 segments, 0, 360, alpha * .34f, 0, .25f, .75f, .44f);
     }
 
@@ -122,11 +123,11 @@ final class AncientVitalVisual implements AncientFxDirector.Effect {
         int rim = AkaishiMagicParticles.photonRgb(ink);
         int core = AncientFieldBrush.CORE;
         int segments = detail <= .5f ? 12 : detail < 1 ? 20 : 32;
-        var consumer = buffers.getBuffer(SpellGeometry.energyType());
+        var consumer = buffers.getBuffer(EnergyGeometry.energyType());
         if (detail > .5f && Math.hypot(relative.x, relative.z) > base + .3 && y > .05f) {
             pose.pushPose();
             pose.translate(0, y, 0);
-            SpellGeometry.cylinder(consumer, pose, base * .82f, 0, top - y, segments, .16f * (1 - land), 0,
+            EnergyGeometry.cylinder(consumer, pose, base * .82f, 0, top - y, segments, .16f * (1 - land), 0,
                     red(core), green(core), blue(core));
             pose.popPose();
         }
@@ -138,7 +139,7 @@ final class AncientVitalVisual implements AncientFxDirector.Effect {
             pose.pushPose();
             pose.translate(0, .01f, 0);
             pose.mulPose(Axis.XP.rotationDegrees(-90));
-            SpellGeometry.disc(consumer, pose.last().pose(), radius * 1.1f, segments, .45f * flash, 0, red(rim), green(rim), blue(rim));
+            EnergyGeometry.disc(consumer, pose.last().pose(), radius * 1.1f, segments, .45f * flash, 0, red(rim), green(rim), blue(rim));
             pose.popPose();
         }
     }
@@ -149,7 +150,7 @@ final class AncientVitalVisual implements AncientFxDirector.Effect {
         pose.pushPose();
         pose.translate(0, y, 0);
         pose.mulPose(Axis.XP.rotationDegrees(-90));
-        SpellGeometry.ringBand(consumer, pose.last().pose(), Math.max(0, radius - width), radius, segments, 0, 360,
+        EnergyGeometry.ringBand(consumer, pose.last().pose(), Math.max(0, radius - width), radius, segments, 0, 360,
                 alpha, alpha * .8f, red(rgb), green(rgb), blue(rgb));
         pose.popPose();
     }

@@ -1,7 +1,7 @@
 package com.example.akaishi.forbidden.forge.magic.visual.ancient.arc;
 
 import com.example.akaishi.forbidden.forge.magic.core.WandRenderer;
-import com.example.akaishi.forbidden.forge.magic.visual.ancient.FxEnvelope;
+import com.ssakuracotero.umbralib.api.math.FxEnvelope;
 import com.mojang.math.Axis;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.model.geom.ModelPart;

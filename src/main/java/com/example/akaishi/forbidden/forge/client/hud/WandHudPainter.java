@@ -241,10 +241,10 @@ public final class WandHudPainter {
     }
 
     public static int brighten(int rgb, float f) {
-        return com.example.akaishi.forbidden.visual.VisualColor.brighten(rgb, f);
+        return com.ssakuracotero.umbralib.api.math.VisualColor.brighten(rgb, f);
     }
 
     public static int withAlpha(int rgb, float alpha) {
-        return com.example.akaishi.forbidden.visual.VisualColor.withAlpha(rgb, alpha);
+        return com.ssakuracotero.umbralib.api.math.VisualColor.withAlpha(rgb, alpha);
     }
 }

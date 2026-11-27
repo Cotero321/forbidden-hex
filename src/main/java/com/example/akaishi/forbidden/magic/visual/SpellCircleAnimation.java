@@ -54,8 +54,7 @@ public final class SpellCircleAnimation {
     }
 
     public static float smooth(float value) {
-        float clamped = Mth.clamp(value, 0f, 1f);
-        return clamped * clamped * (3f - 2f * clamped);
+        return com.ssakuracotero.umbralib.api.math.VisualMath.smoothstep(value);
     }
 
     private static float groundTilt(float radius) {

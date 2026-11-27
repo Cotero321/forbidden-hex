@@ -27,6 +27,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import com.ssakuracotero.umbralib.api.client.ClientShaderCompatibility;
 
 /** Explicit isolated-world sampling; synthetic events only exercise client presentation. */
 @Mod.EventBusSubscriber(modid = AkaishiMod.MOD_ID, value = Dist.CLIENT)
@@ -79,9 +80,9 @@ public final class ClientVisualSceneTest {
         if (player == null || minecraft.level == null) return;
         var shaderState = ClientShaderCompatibility.state();
         boolean expectedShader = Boolean.getBoolean("forbidden_hex.shaderCompatTest");
-        if (expectedShader ? shaderState != com.example.akaishi.forbidden.visual.ShaderCompatibility.State.ACTIVE
-                : shaderState != com.example.akaishi.forbidden.visual.ShaderCompatibility.State.ABSENT
-                && shaderState != com.example.akaishi.forbidden.visual.ShaderCompatibility.State.INACTIVE) {
+        if (expectedShader ? shaderState != com.ssakuracotero.umbralib.api.compat.ShaderCompatibility.State.ACTIVE
+                : shaderState != com.ssakuracotero.umbralib.api.compat.ShaderCompatibility.State.ABSENT
+                && shaderState != com.ssakuracotero.umbralib.api.compat.ShaderCompatibility.State.INACTIVE) {
             throw new IllegalStateException("Scene shader state disagrees with requested mode: " + shaderState);
         }
         Path modeOutput = minecraft.gameDirectory.toPath().resolve("../visual-review/world-scenes").normalize()

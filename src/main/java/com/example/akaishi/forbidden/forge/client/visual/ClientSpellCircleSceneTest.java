@@ -20,6 +20,8 @@ import net.minecraftforge.fml.common.Mod;
 import org.slf4j.Logger;
 
 import java.util.List;
+import com.ssakuracotero.umbralib.api.client.ClientShaderCompatibility;
+import com.ssakuracotero.umbralib.api.client.VisualConfig;
 
 /** Opt-in render regression scene using server-built entity data in the isolated test world. */
 @Mod.EventBusSubscriber(modid = AkaishiMod.MOD_ID, value = Dist.CLIENT)
@@ -58,7 +60,7 @@ public final class ClientSpellCircleSceneTest {
         minecraft.setScreen(null);
         if (!requested) {
             requested = true;
-            previousFallback = com.example.akaishi.forbidden.forge.client.ForbiddenVisualConfig.FORCE_VANILLA_RENDERING.get();
+            previousFallback = VisualConfig.FORCE_VANILLA_RENDERING.get();
             output = minecraft.gameDirectory.toPath().resolve("../visual-review/circle-upgrade")
                     .normalize().resolve(Boolean.getBoolean("forbidden_hex.shaderCompatTest") ? "shader" : "vanilla");
             try { java.nio.file.Files.createDirectories(output); }
@@ -84,10 +86,10 @@ public final class ClientSpellCircleSceneTest {
         if (ticks == 196) capture(minecraft, "circle_08_damage.png");
         if (ticks == 202) theme(minecraft, "qi_flag", "chi", "san");
         if (ticks == 226) {
-            com.example.akaishi.forbidden.forge.client.ForbiddenVisualConfig.FORCE_VANILLA_RENDERING.set(true);
+            VisualConfig.FORCE_VANILLA_RENDERING.set(true);
         }
         if (ticks == 234) capture(minecraft, "circle_09_vanilla_fallback.png");
-        if (ticks == 242) com.example.akaishi.forbidden.forge.client.ForbiddenVisualConfig.FORCE_VANILLA_RENDERING.set(previousFallback);
+        if (ticks == 242) VisualConfig.FORCE_VANILLA_RENDERING.set(previousFallback);
         if (ticks == 246) theme(minecraft, "pian", "yuan", "dark");
         if (ticks == 272) capture(minecraft, "circle_10_mind.png");
         if (ticks == 278) theme(minecraft, "yuan", "man", "life");
@@ -118,7 +120,7 @@ public final class ClientSpellCircleSceneTest {
         }
         if (ticks >= 610 + EFFECTS.size() * 32 && pending == 0) {
             if (captures != 40) throw new IllegalStateException("Expected 40 circle screenshots, saved " + captures);
-            com.example.akaishi.forbidden.forge.client.ForbiddenVisualConfig.FORCE_VANILLA_RENDERING.set(previousFallback);
+            VisualConfig.FORCE_VANILLA_RENDERING.set(previousFallback);
             charge.discard();
             placed.discard();
             LOGGER.info("[CircleScene] PASS render snapshots; saved={}; shader_state={}; scope=server-built snapshots, no multiplayer session",

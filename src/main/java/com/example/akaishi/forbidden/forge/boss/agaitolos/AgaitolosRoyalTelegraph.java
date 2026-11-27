@@ -3,7 +3,7 @@ package com.example.akaishi.forbidden.forge.boss.agaitolos;
 import com.example.akaishi.forbidden.boss.agaitolos.AgaitolosEntity;
 import com.example.akaishi.forbidden.boss.agaitolos.AgaitolosRoyalDuel;
 import com.example.akaishi.forbidden.boss.agaitolos.AgaitolosRoyalDuelShape;
-import com.example.akaishi.forbidden.forge.magic.visual.SpellGeometry;
+import com.ssakuracotero.umbralib.api.client.geometry.EnergyGeometry;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.culling.Frustum;
@@ -67,7 +67,7 @@ final class AgaitolosRoyalTelegraph {
             }
             mark=new Outline(boss.getVisualActionStart(),action,origin,forward,List.copyOf(strokes)); cache.put(boss,mark);
         }
-        var ink=buffers.getBuffer(SpellGeometry.energyType());
+        var ink=buffers.getBuffer(EnergyGeometry.energyType());
         float alpha = (float)(.54 + .40 * Math.max(0, Math.min(1, age / impact)));
         int tint = switch (action) {
             case "q_chop" -> AgaitolosRoyalVfx.SILVER;
@@ -79,7 +79,7 @@ final class AgaitolosRoyalTelegraph {
             Vec3 delta=stroke.to.subtract(stroke.from),dir=delta.normalize();
             Vec3 mid=stroke.from.lerp(stroke.to,.5).subtract(interpolated);
             pose.pushPose(); pose.translate(mid.x,mid.y,mid.z);
-            SpellGeometry.texturedRibbon(ink,pose.last().pose(),(float)dir.x,(float)dir.y,(float)dir.z,(float)-dir.z,0,(float)dir.x,
+            EnergyGeometry.texturedRibbon(ink,pose.last().pose(),(float)dir.x,(float)dir.y,(float)dir.z,(float)-dir.z,0,(float)dir.x,
                     (float) delta.length() / 2, .024f, alpha, AgaitolosRoyalVfx.red(tint),
                     AgaitolosRoyalVfx.green(tint), AgaitolosRoyalVfx.blue(tint)); pose.popPose();
         }

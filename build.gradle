@@ -274,6 +274,8 @@ sourceSets.main.resources {
 
 repositories {
     mavenCentral()
+    // UmbralLib: built from the libs/UmbralLib submodule (reobfuscated jar, remapped back by fg.deobf below).
+    flatDir { dirs 'libs/UmbralLib/build/libs' }
     maven {
         url = 'https://maven.architectury.dev/'
         content { includeGroup 'dev.architectury' }
@@ -305,6 +307,7 @@ dependencies {
     minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
     implementation fg.deobf("dev.architectury:architectury-forge:${architectury_version}")
     implementation fg.deobf("software.bernie.geckolib:geckolib-forge-1.20.1:${geckolib_version}")
+    implementation fg.deobf("blank:umbralib:${umbralib_version}")
     compileOnly 'org.jetbrains:annotations:24.1.0'
     compileOnly 'com.eliotlash.mclib:mclib:20'
     annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'

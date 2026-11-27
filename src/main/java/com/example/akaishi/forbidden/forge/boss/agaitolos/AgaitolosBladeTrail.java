@@ -1,8 +1,8 @@
 package com.example.akaishi.forbidden.forge.boss.agaitolos;
 
-import com.example.akaishi.forbidden.forge.client.visual.VisualFxRenderer;
-import com.example.akaishi.forbidden.forge.client.visual.VisualMaterials;
-import com.example.akaishi.forbidden.forge.magic.visual.SpellGeometry;
+import com.ssakuracotero.umbralib.api.client.render.VisualFxRenderer;
+import com.ssakuracotero.umbralib.api.client.render.VisualMaterials;
+import com.ssakuracotero.umbralib.api.client.geometry.EnergyGeometry;
 import com.example.akaishi.forbidden.forge.magic.visual.SpellVisualPainter;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -12,6 +12,7 @@ import org.joml.Matrix4f;
 
 import java.util.ArrayList;
 import java.util.List;
+import com.example.akaishi.forbidden.forge.client.visual.ForbiddenVisualMaterials;
 
 /** 记录实际镰刃曲线而非身体朝向；瞬移、换招与时间倒退会断开轨迹。 */
 final class AgaitolosBladeTrail {
@@ -89,8 +90,8 @@ final class AgaitolosBladeTrail {
         };
         Matrix4f matrix = pose.last().pose();
         // Submitting the same swept mesh through the library gives a vertex-color fallback.
-        var wakeType = detail > .55f ? VisualFxRenderer.material(VisualMaterials.ROYAL_BLADE, SpellGeometry.WHITE)
-                : SpellGeometry.energyType();
+        var wakeType = detail > .55f ? VisualFxRenderer.material(ForbiddenVisualMaterials.ROYAL_BLADE, EnergyGeometry.WHITE)
+                : EnergyGeometry.energyType();
         VertexConsumer wake = buffers.getBuffer(wakeType);
         Frame head = frames.get(frames.size() - 1);
         Frame before = frames.get(frames.size() - 2);
@@ -129,7 +130,7 @@ final class AgaitolosBladeTrail {
             cutBand(wake, matrix, a, b, 0, .31, style.face(), style.face(), .78f, .86f);
             cutBand(wake, matrix, a, b, .31, 1, style.face(), style.shadow(), .86f, 0);
         }
-        VertexConsumer core = buffers.getBuffer(SpellGeometry.energyType());
+        VertexConsumer core = buffers.getBuffer(EnergyGeometry.energyType());
         for (int j = 1; j < count; j++) {
             if (j == splitAt) continue;
             Cut a = cuts[j - 1], b = cuts[j];
@@ -239,7 +240,7 @@ final class AgaitolosBladeTrail {
 
     private static void vertex(VertexConsumer consumer, Matrix4f matrix, Vec3 point,
                                float u, float v, int rgb, float alpha) {
-        SpellGeometry.vertex(consumer, matrix, (float) point.x, (float) point.y, (float) point.z, u, v,
+        EnergyGeometry.vertex(consumer, matrix, (float) point.x, (float) point.y, (float) point.z, u, v,
                 SpellVisualPainter.red(rgb), SpellVisualPainter.green(rgb), SpellVisualPainter.blue(rgb), alpha);
     }
 }

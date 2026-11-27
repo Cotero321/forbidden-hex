@@ -177,6 +177,9 @@ public final class AkaishiForbiddenModForge {
             ModLoadingContext.get().registerConfig(net.minecraftforge.fml.config.ModConfig.Type.CLIENT,
                     com.example.akaishi.forbidden.forge.client.ForbiddenVisualConfig.SPEC,
                     "forbidden_hex-client.toml");
+            // 共用画质、回退与距离设置由 UmbralLib 的 umbralib-client.toml 管理；本模组只保留自己的粒子通道上限。
+            // 本模组的内容着色器与材质登记到 UmbralLib 注册表（须早于首次着色器/资源重载）。
+            com.example.akaishi.forbidden.forge.client.visual.ForbiddenVisualShaders.register();
             FMLJavaModLoadingContext.get().getModEventBus().addListener(
                     (RegisterKeyMappingsEvent event) -> AkaishiForbiddenClientSetup.registerKeyMapping(event));
             FMLJavaModLoadingContext.get().getModEventBus().addListener(

@@ -1,8 +1,8 @@
 package com.example.akaishi.forbidden.forge.nether;
 
 import com.example.akaishi.AkaishiMod;
-import com.example.akaishi.forbidden.forge.client.visual.ClientVisualBudget;
-import com.example.akaishi.forbidden.forge.magic.visual.SpellGeometry;
+import com.ssakuracotero.umbralib.api.client.ClientVisualBudget;
+import com.ssakuracotero.umbralib.api.client.geometry.EnergyGeometry;
 import com.example.akaishi.forbidden.nether.ecology.IncinerationBombEntity;
 import com.example.akaishi.forbidden.nether.ecology.IncinerationSkillGeometry;
 import com.example.akaishi.forbidden.nether.ecology.IncinerationSpiritEntity;
@@ -45,9 +45,9 @@ public final class IncinerationRenderers {
             super.render(mob, yaw, partial, pose, buffers, light);
             float age = mob.attackAge() + partial;
             if (mob.attack() == IncinerationSpiritEntity.SWEEP && age >= 12.7F && age < 26.8F) {
-                drawSwipe(mob, age, pose.last().pose(), buffers.getBuffer(SpellGeometry.energyType()));
+                drawSwipe(mob, age, pose.last().pose(), buffers.getBuffer(EnergyGeometry.energyType()));
             } else if (mob.attack() == IncinerationSpiritEntity.BOMB && age >= 5 && age < IncinerationSpiritEntity.BOMB_RELEASE) {
-                drawCharge(mob, age, pose, buffers.getBuffer(SpellGeometry.energyType()));
+                drawCharge(mob, age, pose, buffers.getBuffer(EnergyGeometry.energyType()));
             }
         }
     }
@@ -61,13 +61,13 @@ public final class IncinerationRenderers {
 
         @Override public void render(IncinerationBombEntity bomb, float yaw, float partial,
                                     PoseStack pose, MultiBufferSource buffers, int light) {
-            VertexConsumer out = buffers.getBuffer(SpellGeometry.energyType());
+            VertexConsumer out = buffers.getBuffer(EnergyGeometry.energyType());
             if (bomb.impacting()) {
                 drawBurst(bomb.impactAge() + partial, pose, out);
                 return;
             }
             super.render(bomb, yaw, partial, pose, buffers, light);
-            drawWake(bomb, pose, buffers.getBuffer(SpellGeometry.energyType()));
+            drawWake(bomb, pose, buffers.getBuffer(EnergyGeometry.energyType()));
         }
     }
 
@@ -120,7 +120,7 @@ public final class IncinerationRenderers {
     }
 
     private static void point(VertexConsumer out, Matrix4f pose, Vec3 p, float r, float g, float b, float a) {
-        SpellGeometry.vertex(out, pose, (float) p.x, (float) p.y, (float) p.z, .5F, .5F, r, g, b, a);
+        EnergyGeometry.vertex(out, pose, (float) p.x, (float) p.y, (float) p.z, .5F, .5F, r, g, b, a);
     }
 
     private static void drawCharge(IncinerationSpiritEntity mob, float age, PoseStack pose, VertexConsumer out) {
@@ -129,11 +129,11 @@ public final class IncinerationRenderers {
         pose.pushPose();
         pose.translate(anchor.x, anchor.y, anchor.z);
         pose.mulPose(Axis.YP.rotationDegrees(age * 27));
-        SpellGeometry.crystal(out, pose, radius, radius * 1.1F, .98F, 1, .54F, .22F);
+        EnergyGeometry.crystal(out, pose, radius, radius * 1.1F, .98F, 1, .54F, .22F);
         pose.mulPose(Axis.ZP.rotationDegrees(48));
-        SpellGeometry.crystal(out, pose, radius * .68F, radius * 1.24F, .96F, 1, .82F, .40F);
+        EnergyGeometry.crystal(out, pose, radius * .68F, radius * 1.24F, .96F, 1, .82F, .40F);
         pose.mulPose(Axis.XP.rotationDegrees(73));
-        SpellGeometry.ringBand(out, pose.last().pose(), radius * 1.17F, radius * 1.35F, 12, 4, 248, .75F, .88F, 1, .28F, .09F);
+        EnergyGeometry.ringBand(out, pose.last().pose(), radius * 1.17F, radius * 1.35F, 12, 4, 248, .75F, .88F, 1, .28F, .09F);
         pose.popPose();
     }
 
@@ -147,7 +147,7 @@ public final class IncinerationRenderers {
             pose.translate(back.x * i * .20, back.y * i * .20, back.z * i * .20);
             pose.mulPose(Axis.YP.rotationDegrees(bomb.tickCount * 25 + i * 53));
             float width = .13F - i * .014F;
-            SpellGeometry.crystal(out, pose, width, width * .72F, .91F - i * .13F, 1, .56F - i * .066F, .17F);
+            EnergyGeometry.crystal(out, pose, width, width * .72F, .91F - i * .13F, 1, .56F - i * .066F, .17F);
             pose.popPose();
         }
     }
@@ -156,11 +156,11 @@ public final class IncinerationRenderers {
         float t = Math.max(0, Math.min(1, age / IncinerationBombEntity.BURST_TICKS));
         float alpha = 1 - t;
         float radius = .25F + 1.76F * (1 - alpha * alpha);
-        if (age < 4) SpellGeometry.crystal(out, pose, .27F + age * .1F, .35F + age * .14F, 1 - age / 4, 1, .67F, .24F);
+        if (age < 4) EnergyGeometry.crystal(out, pose, .27F + age * .1F, .35F + age * .14F, 1 - age / 4, 1, .67F, .24F);
         pose.pushPose();
         pose.mulPose(Axis.XP.rotationDegrees(90));
-        SpellGeometry.ringBand(out, pose.last().pose(), radius * .82F, radius, 18, 0, 360, alpha * .63F, alpha, 1, .25F, .06F);
-        SpellGeometry.ringBand(out, pose.last().pose(), radius * .93F, radius, 18, 0, 360, alpha, alpha, 1, .73F, .32F);
+        EnergyGeometry.ringBand(out, pose.last().pose(), radius * .82F, radius, 18, 0, 360, alpha * .63F, alpha, 1, .25F, .06F);
+        EnergyGeometry.ringBand(out, pose.last().pose(), radius * .93F, radius, 18, 0, 360, alpha, alpha, 1, .73F, .32F);
         pose.popPose();
         for (int i = 0; i < 8; i++) {
             double theta = i * Math.PI / 4 + .24;
@@ -168,7 +168,7 @@ public final class IncinerationRenderers {
             pose.pushPose();
             pose.translate(Math.cos(theta) * shell, .16 + Math.sin(Math.PI * t) * (.45 + .10 * (i % 3)), Math.sin(theta) * shell);
             pose.mulPose(Axis.ZP.rotationDegrees(age * 24 + i * 41));
-            SpellGeometry.crystal(out, pose, .10F * alpha, .15F * alpha, alpha, 1, i % 3 == 0 ? .72F : .37F, .15F);
+            EnergyGeometry.crystal(out, pose, .10F * alpha, .15F * alpha, alpha, 1, i % 3 == 0 ? .72F : .37F, .15F);
             pose.popPose();
         }
     }

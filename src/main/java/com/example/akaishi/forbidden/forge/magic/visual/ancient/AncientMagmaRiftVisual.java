@@ -1,7 +1,7 @@
 package com.example.akaishi.forbidden.forge.magic.visual.ancient;
 
-import com.example.akaishi.forbidden.forge.magic.visual.SpellGeometry;
-import com.example.akaishi.forbidden.forge.magic.visual.SpellRenderTypes;
+import com.ssakuracotero.umbralib.api.client.geometry.EnergyGeometry;
+import com.ssakuracotero.umbralib.api.client.render.EnergyRenderTypes;
 import com.example.akaishi.forbidden.magic.ancient.AncientSpellFx;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -109,15 +109,15 @@ final class AncientMagmaRiftVisual {
         if (cooling <= .01f || pulse && pulseFade <= .01f) return;
         var matrix = brush.pose.last().pose();
         if (!pulse) {
-            var out = brush.buffers.getBuffer(SpellGeometry.energyType());
+            var out = brush.buffers.getBuffer(EnergyGeometry.energyType());
             drawBranches(out, matrix, reveal, cooling, brush.detail);
             draw(out, matrix, age, reveal, cooling, elapsed, false, false);
         }
         if (pulse && warningEdges != null && elapsed < 5) {
-            drawWarning(brush.buffers.getBuffer(SpellGeometry.energyType()), matrix, .77f * (1 - smooth(elapsed / 5)));
+            drawWarning(brush.buffers.getBuffer(EnergyGeometry.energyType()), matrix, .77f * (1 - smooth(elapsed / 5)));
         }
-        if (pulse || brush.detail > .5f && SpellRenderTypes.flowEnabled()) {
-            var type = pulse ? SpellGeometry.energyType() : SpellRenderTypes.flow(SpellGeometry.WHITE);
+        if (pulse || brush.detail > .5f && EnergyRenderTypes.flowEnabled()) {
+            var type = pulse ? EnergyGeometry.energyType() : EnergyRenderTypes.flow(EnergyGeometry.WHITE);
             draw(brush.buffers.getBuffer(type), matrix, age, reveal, cooling * (pulse ? pulseFade : 1), elapsed, true, pulse);
         }
     }
@@ -199,7 +199,7 @@ final class AncientMagmaRiftVisual {
     }
 
     private static void vertex(VertexConsumer out, Matrix4f matrix, Vec3 point, int rgb, float alpha, float u, float v) {
-        SpellGeometry.vertex(out, matrix, (float) point.x, (float) point.y, (float) point.z, u, v,
+        EnergyGeometry.vertex(out, matrix, (float) point.x, (float) point.y, (float) point.z, u, v,
                 (rgb >> 16 & 255) / 255f, (rgb >> 8 & 255) / 255f, (rgb & 255) / 255f, alpha);
     }
 

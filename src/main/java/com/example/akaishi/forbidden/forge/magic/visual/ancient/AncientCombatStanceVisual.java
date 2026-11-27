@@ -1,11 +1,11 @@
 package com.example.akaishi.forbidden.forge.magic.visual.ancient;
 
-import com.example.akaishi.forbidden.forge.client.visual.ClientVisualBudget;
-import com.example.akaishi.forbidden.forge.client.visual.ClientVisualShaders;
-import com.example.akaishi.forbidden.forge.client.visual.PathRibbon;
-import com.example.akaishi.forbidden.forge.client.visual.VisualFxRenderer;
-import com.example.akaishi.forbidden.forge.client.visual.VisualMaterials;
-import com.example.akaishi.forbidden.forge.magic.visual.SpellGeometry;
+import com.ssakuracotero.umbralib.api.client.ClientVisualBudget;
+import com.ssakuracotero.umbralib.api.client.render.ClientVisualShaders;
+import com.ssakuracotero.umbralib.api.client.geometry.PathRibbon;
+import com.ssakuracotero.umbralib.api.client.render.VisualFxRenderer;
+import com.ssakuracotero.umbralib.api.client.render.VisualMaterials;
+import com.ssakuracotero.umbralib.api.client.geometry.EnergyGeometry;
 import com.example.akaishi.forbidden.magic.ancient.AncientSpellFx;
 import com.example.akaishi.forbidden.magic.ancient.AncientStanceBlade;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -21,6 +21,7 @@ import net.minecraftforge.client.event.RenderLevelStageEvent;
 import org.joml.Matrix4f;
 
 import static com.example.akaishi.forbidden.magic.ancient.AncientSpellFx.Phase.*;
+import com.ssakuracotero.umbralib.api.math.FxEnvelope;
 
 final class AncientCombatStanceVisual implements AncientFxDirector.Effect {
     private static final int STEEL = 0x9567cf, ICE = 0xe1b8ff;
@@ -83,7 +84,7 @@ final class AncientCombatStanceVisual implements AncientFxDirector.Effect {
         float detail = ClientVisualBudget.detailScale(level, feet);
         if (detail <= 0 || age < 0 || level.getGameTime() + partial >= deadline) return;
         var pose = frame.getPoseStack();
-        var out = buffers.getBuffer(SpellGeometry.energyType());
+        var out = buffers.getBuffer(EnergyGeometry.energyType());
         Vec3 camera = frame.getCamera().getPosition();
         if (packet.phase() == BEGIN || packet.phase() == UPDATE) {
             Vec3 p = feet.subtract(camera);
@@ -131,13 +132,13 @@ final class AncientCombatStanceVisual implements AncientFxDirector.Effect {
         float opacity = FxEnvelope.env(age, 0, contactTime(), packet.phase() == RESIST ? 6 : 3) * (packet.phase() == RESIST ? 1 : .53f);
         if (opacity <= 0 || level.getGameTime() + partial >= deadline) return;
         boolean contact = packet.phase() == RESIST;
-        var surface = buffers.getBuffer(SpellGeometry.energyType());
+        var surface = buffers.getBuffer(EnergyGeometry.energyType());
         if (contact) guardImpact(surface, pose.last().pose(), age, opacity, firstPerson);
         float progress = FxEnvelope.smooth(age / 5f);
         for (int side : new int[]{-1, 1})
             bladeEdge(surface, pose.last().pose(), side, opacity, progress, contact, false);
         if (!ClientVisualShaders.available(ClientVisualShaders.ENERGY)) return;
-        var current = buffers.getBuffer(VisualFxRenderer.material(VisualMaterials.FLOW_ACCENT, SpellGeometry.WHITE));
+        var current = buffers.getBuffer(VisualFxRenderer.material(VisualMaterials.FLOW_ACCENT, EnergyGeometry.WHITE));
         for (int side : new int[]{-1, 1})
             bladeEdge(current, pose.last().pose(), side, opacity, progress, contact, true);
     }
@@ -207,13 +208,13 @@ final class AncientCombatStanceVisual implements AncientFxDirector.Effect {
     }
 
     private static void point(VertexConsumer out, Matrix4f matrix, Vec3 p, int rgb, float alpha) {
-        SpellGeometry.vertex(out, matrix, (float)p.x, (float)p.y, (float)p.z, 0, 0,
+        EnergyGeometry.vertex(out, matrix, (float)p.x, (float)p.y, (float)p.z, 0, 0,
                 (rgb >> 16 & 255) / 255f, (rgb >> 8 & 255) / 255f, (rgb & 255) / 255f, alpha);
     }
 
     private static void band(VertexConsumer out, Matrix4f matrix, float radius, float width, int segments,
                              float start, float span, int rgb, float alpha) {
-        SpellGeometry.ringBand(out, matrix, radius - width, radius, segments, start, span, alpha * .45f, alpha,
+        EnergyGeometry.ringBand(out, matrix, radius - width, radius, segments, start, span, alpha * .45f, alpha,
                 (rgb >> 16 & 255) / 255f, (rgb >> 8 & 255) / 255f, (rgb & 255) / 255f);
     }
 }

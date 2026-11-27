@@ -27,11 +27,8 @@ public record SpellInkMaterial(float flowSpeed, float turbulence, float elongati
         return mix(inkRgb, edgeRgb, 0.62f);
     }
 
+    /** Delegates to the visual library's identical blend so ink colours stay unchanged. */
     public static int mix(int a, int b, float factor) {
-        float t = Float.isFinite(factor) ? Math.max(0f, Math.min(1f, factor)) : 0f;
-        int r = Math.round(((a >> 16) & 255) * (1f - t) + ((b >> 16) & 255) * t);
-        int g = Math.round(((a >> 8) & 255) * (1f - t) + ((b >> 8) & 255) * t);
-        int blue = Math.round((a & 255) * (1f - t) + (b & 255) * t);
-        return (r << 16) | (g << 8) | blue;
+        return com.ssakuracotero.umbralib.api.math.VisualMath.mixRgb(a, b, factor);
     }
 }

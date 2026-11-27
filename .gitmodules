@@ -1,0 +1,4 @@
+[submodule "libs/UmbralLib"]
+	path = libs/UmbralLib
+	url = https://github.com/ssakura49/UmbralLib.git
+	branch = master

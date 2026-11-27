@@ -6,7 +6,7 @@
     "srcalpha": "one",
     "dstalpha": "1-srcalpha"
   },
-  "vertex": "forbidden_hex:energy",
+  "vertex": "umbralib:energy",
   "fragment": "forbidden_hex:eikalandu_edge",
   "attributes": [
     "Position",

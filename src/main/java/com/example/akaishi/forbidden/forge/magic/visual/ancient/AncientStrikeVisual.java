@@ -1,8 +1,8 @@
 package com.example.akaishi.forbidden.forge.magic.visual.ancient;
 
-import com.example.akaishi.forbidden.forge.client.visual.ClientVisualBudget;
-import com.example.akaishi.forbidden.forge.magic.visual.SpellGeometry;
-import com.example.akaishi.forbidden.forge.magic.visual.VisualTrail;
+import com.ssakuracotero.umbralib.api.client.ClientVisualBudget;
+import com.ssakuracotero.umbralib.api.client.geometry.EnergyGeometry;
+import com.ssakuracotero.umbralib.api.trail.VisualTrail;
 import com.example.akaishi.forbidden.magic.ancient.AncientSpell;
 import com.example.akaishi.forbidden.magic.ancient.AncientSpellFx;
 import com.example.akaishi.forbidden.magic.ancient.AncientStrikeFx;
@@ -15,6 +15,8 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.client.event.RenderLevelStageEvent;
+import com.ssakuracotero.umbralib.api.client.FxAnchor;
+import com.ssakuracotero.umbralib.api.math.FxEnvelope;
 
 public final class AncientStrikeVisual implements AncientFxDirector.Effect {
     private final VisualTrail trail = new VisualTrail();
@@ -175,7 +177,7 @@ public final class AncientStrikeVisual implements AncientFxDirector.Effect {
         across = across.lengthSqr() < 1e-8 ? AncientFieldBrush.side(axis) : across.normalize();
         Vec3 middle = from.lerp(to, .5);
         var matrix = new org.joml.Matrix4f(brush.pose.last().pose()).translate((float) middle.x, (float) middle.y, (float) middle.z);
-        SpellGeometry.texturedRibbon(brush.buffers.getBuffer(SpellGeometry.energyType()), matrix, (float)axis.x, (float)axis.y, (float)axis.z,
+        EnergyGeometry.texturedRibbon(brush.buffers.getBuffer(EnergyGeometry.energyType()), matrix, (float)axis.x, (float)axis.y, (float)axis.z,
                 (float)across.x, (float)across.y, (float)across.z, (float)length / 2, width / 2, alpha,
                 (rgb >> 16 & 255) / 255f, (rgb >> 8 & 255) / 255f, (rgb & 255) / 255f);
     }

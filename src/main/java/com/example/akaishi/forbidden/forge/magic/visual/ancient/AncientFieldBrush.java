@@ -1,8 +1,8 @@
 package com.example.akaishi.forbidden.forge.magic.visual.ancient;
 
-import com.example.akaishi.forbidden.forge.magic.visual.SpellGeometry;
-import com.example.akaishi.forbidden.forge.magic.visual.SpellRenderTypes;
-import com.example.akaishi.forbidden.forge.magic.visual.SpellVolumeGeometry;
+import com.ssakuracotero.umbralib.api.client.geometry.EnergyGeometry;
+import com.ssakuracotero.umbralib.api.client.render.EnergyRenderTypes;
+import com.ssakuracotero.umbralib.api.client.geometry.VolumeGeometry;
 import com.example.akaishi.forbidden.forge.magic.visual.SpellVfx;
 import com.example.akaishi.forbidden.forge.magic.visual.SpellVisualPainter;
 import com.example.akaishi.forbidden.magic.particle.AkaishiMagicParticles;
@@ -59,7 +59,7 @@ final class AncientFieldBrush {
     void groundMark(Vec3 center, float radius, int code, float alpha) {
         Matrix4f ground = new Matrix4f(pose.last().pose()).translate((float) center.x, (float) center.y, (float) center.z)
                 .rotateX((float) (-Math.PI / 2));
-        SpellGeometry.runeMark(buffers.getBuffer(SpellGeometry.energyType()), ground, code, radius, alpha,
+        EnergyGeometry.runeMark(buffers.getBuffer(EnergyGeometry.energyType()), ground, code, radius, alpha,
                 (rim >> 16 & 255) / 255f, (rim >> 8 & 255) / 255f, (rim & 255) / 255f);
     }
 
@@ -67,7 +67,7 @@ final class AncientFieldBrush {
         if (radius <= 0 || alpha <= 0 || sweep <= 0 || normal.lengthSqr() < 1e-8) return;
         Matrix4f matrix = new Matrix4f(pose.last().pose()).translate((float) center.x, (float) center.y, (float) center.z)
                 .rotate(new org.joml.Quaternionf().rotationTo(0, 0, 1, (float) normal.x, (float) normal.y, (float) normal.z));
-        SpellGeometry.ringBand(buffers.getBuffer(SpellGeometry.energyType()), matrix, Math.max(0, radius - width), radius,
+        EnergyGeometry.ringBand(buffers.getBuffer(EnergyGeometry.energyType()), matrix, Math.max(0, radius - width), radius,
                 segments, start, sweep, alpha, alpha * .85f,
                 (rgb >> 16 & 255) / 255f, (rgb >> 8 & 255) / 255f, (rgb & 255) / 255f);
     }
@@ -76,8 +76,8 @@ final class AncientFieldBrush {
         pose.pushPose();
         pose.translate(center.x, center.y, center.z);
         pose.mulPose(Axis.YP.rotationDegrees(yaw));
-        SpellVolumeGeometry.crystal(buffers.getBuffer(SpellRenderTypes.volume(false)), pose, radius, height, alpha, rgb, rim, false);
-        SpellVolumeGeometry.crystal(buffers.getBuffer(SpellRenderTypes.volume(true)), pose, radius, height, alpha * .8f, rgb, rim, true);
+        VolumeGeometry.crystal(buffers.getBuffer(EnergyRenderTypes.volume(false)), pose, radius, height, alpha, rgb, rim, false);
+        VolumeGeometry.crystal(buffers.getBuffer(EnergyRenderTypes.volume(true)), pose, radius, height, alpha * .8f, rgb, rim, true);
         pose.popPose();
     }
 
@@ -85,22 +85,22 @@ final class AncientFieldBrush {
         pose.pushPose();
         pose.translate(center.x, center.y, center.z);
         int sides = detail > .72f ? 10 : 6;
-        SpellVolumeGeometry.ellipsoid(buffers.getBuffer(SpellRenderTypes.volume(false)), pose, radius, height, alpha, rgb, rim, sides, 4, angle, false);
-        SpellVolumeGeometry.ellipsoid(buffers.getBuffer(SpellRenderTypes.volume(true)), pose, radius, height, alpha * .8f, rgb, rim, sides, 4, angle, true);
+        VolumeGeometry.ellipsoid(buffers.getBuffer(EnergyRenderTypes.volume(false)), pose, radius, height, alpha, rgb, rim, sides, 4, angle, false);
+        VolumeGeometry.ellipsoid(buffers.getBuffer(EnergyRenderTypes.volume(true)), pose, radius, height, alpha * .8f, rgb, rim, sides, 4, angle, true);
         pose.popPose();
     }
 
     void tube(Vec3 from, Vec3 to, float startWidth, float endWidth, int rgb, float alpha) {
         Vec3 axis = to.subtract(from).normalize();
         Vec3 side = side(axis);
-        SpellVolumeGeometry.tube(buffers.getBuffer(SpellRenderTypes.volume(false)), pose, from, to, side, side,
+        VolumeGeometry.tube(buffers.getBuffer(EnergyRenderTypes.volume(false)), pose, from, to, side, side,
                 startWidth, endWidth, .65f, alpha, alpha * .9f, rgb, AkaishiMagicParticles.photonRgb(rgb), false, false, false);
     }
 
     void spiral(Vec3 center, float radius, int arms, float turns, float phase, float alpha) {
         Matrix4f ground = new Matrix4f(pose.last().pose()).translate((float) center.x, (float) center.y, (float) center.z)
                 .rotateX((float) (-Math.PI / 2));
-        SpellGeometry.spiralArms(buffers.getBuffer(SpellGeometry.energyType()), ground, .4f, radius, arms, turns,
+        EnergyGeometry.spiralArms(buffers.getBuffer(EnergyGeometry.energyType()), ground, .4f, radius, arms, turns,
                 segments / 2, phase, alpha, (rim >> 16 & 255) / 255f, (rim >> 8 & 255) / 255f, (rim & 255) / 255f);
     }
 }

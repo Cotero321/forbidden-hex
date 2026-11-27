@@ -1,8 +1,8 @@
 package com.example.akaishi.forbidden.forge.magic.visual.ancient.arc;
 
-import com.example.akaishi.forbidden.forge.client.visual.ClientVisualBudget;
-import com.example.akaishi.forbidden.forge.magic.visual.SpellGeometry;
-import com.example.akaishi.forbidden.forge.magic.visual.ancient.FxEnvelope;
+import com.ssakuracotero.umbralib.api.client.ClientVisualBudget;
+import com.ssakuracotero.umbralib.api.client.geometry.EnergyGeometry;
+import com.ssakuracotero.umbralib.api.math.FxEnvelope;
 import com.example.akaishi.forbidden.magic.ancient.AncientSpellFx;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -142,7 +142,7 @@ final class AncientFlashLight {
                                ToDoubleFunction<Vec3> falloff) {
         float weight = (float)falloff.applyAsDouble(vertex);
         Vec3 local = vertex.subtract(camera);
-        SpellGeometry.vertex(surface, view, (float)local.x, (float)local.y, (float)local.z, .5f, .5f,
+        EnergyGeometry.vertex(surface, view, (float)local.x, (float)local.y, (float)local.z, .5f, .5f,
                 1, Mth.lerp(weight, .57f, .90f), Mth.lerp(weight, .24f, .65f), weight * strength);
     }
 }

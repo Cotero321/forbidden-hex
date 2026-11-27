@@ -6,6 +6,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.List;
+import com.ssakuracotero.umbralib.api.math.FxEnvelope;
 
 final class AncientTerrainRecipes {
     private static final int ICE_EDGE = 0x82889B;

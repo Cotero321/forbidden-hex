@@ -1,7 +1,7 @@
 package com.example.akaishi.forbidden.forge.client.visual;
 
 import com.example.akaishi.AkaishiMod;
-import com.example.akaishi.forbidden.forge.magic.visual.SpellGeometry;
+import com.ssakuracotero.umbralib.api.client.geometry.EnergyGeometry;
 import com.example.akaishi.forbidden.magic.visual.SpellCircleAnimation;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -24,6 +24,13 @@ import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.loading.FMLEnvironment;
+import com.ssakuracotero.umbralib.api.client.ClientVisualBudget;
+import com.ssakuracotero.umbralib.api.emission.FxEmission;
+import com.ssakuracotero.umbralib.api.client.geometry.PathRibbon;
+import com.ssakuracotero.umbralib.api.client.render.VisualFxRenderer;
+import com.ssakuracotero.umbralib.api.client.render.VisualMaterials;
+import com.ssakuracotero.umbralib.api.client.geometry.VisualPulseRenderer;
+import com.ssakuracotero.umbralib.api.client.render.VisualSigilRenderer;
 
 @Mod.EventBusSubscriber(modid = AkaishiMod.MOD_ID, value = Dist.CLIENT)
 public final class ClientFxPreview {
@@ -34,9 +41,12 @@ public final class ClientFxPreview {
             new VisualPulseRenderer.Profile(2.9f, 0.32f, 34, 0x483477, 0xC0A3FF);
     private static final VisualPulseRenderer.Profile IMPACT_PULSE =
             new VisualPulseRenderer.Profile(1.75f, 0.27f, 28, 0x8F4928, 0xFFD39B);
+    /** 仪式失败反冲代表稿（visual/仪式演出_01/视觉规格.md 第 9 条）：后缘源能冷紫、前锋失败珊瑚。只是演出，与扣 SAN 范围无关。 */
+    private static final VisualPulseRenderer.Profile RITUAL_BACKLASH_PULSE =
+            new VisualPulseRenderer.Profile(6f, 1.4f, 28, 0x9B7CEB, 0xC1798E);
     private static Preview active;
 
-    private enum Style { SLASH, FLOW, PULSE_GROUND, PULSE_IMPACT, SUCCESS, FAILURE, INTERRUPTED }
+    private enum Style { SLASH, FLOW, PULSE_GROUND, PULSE_IMPACT, PULSE_BACKLASH, SUCCESS, FAILURE, INTERRUPTED }
 
     private record Preview(ClientLevel level, long start, Style style, Vec3 center, Vec3 forward, Vec3 side,
                            FxEmission emission, RandomSource random) {
@@ -50,6 +60,7 @@ public final class ClientFxPreview {
                 case SLASH -> 20;
                 case PULSE_GROUND -> GROUND_PULSE.durationTicks();
                 case PULSE_IMPACT -> IMPACT_PULSE.durationTicks();
+                case PULSE_BACKLASH -> RITUAL_BACKLASH_PULSE.durationTicks();
                 default -> resultTick() + 20;
             };
         }
@@ -77,7 +88,8 @@ public final class ClientFxPreview {
                 .then(Commands.literal("ritual")
                         .then(Commands.literal("success").executes(context -> start(Style.SUCCESS)))
                         .then(Commands.literal("failure").executes(context -> start(Style.FAILURE)))
-                        .then(Commands.literal("interrupted").executes(context -> start(Style.INTERRUPTED))))
+                        .then(Commands.literal("interrupted").executes(context -> start(Style.INTERRUPTED)))
+                        .then(Commands.literal("backlash").executes(context -> start(Style.PULSE_BACKLASH))))
                 .then(Commands.literal("budget").executes(context -> budget()))
                 .then(Commands.literal("stop").executes(context -> {
                     active = null;
@@ -140,7 +152,7 @@ public final class ClientFxPreview {
         Vec3 anchor = arriving ? preview.arrival() : preview.center();
         float detail = ClientVisualBudget.detailScale(preview.level(), anchor);
         int visibleCount = Math.round(detail * count);
-        if (visibleCount == 0 || !ClientVisualBudget.reserveSpell(preview.level(), anchor, visibleCount)) return;
+        if (visibleCount == 0 || !ForbiddenVisualBudgets.SPELL.reserve(preview.level(), anchor, visibleCount)) return;
         for (int particle = 0; particle < visibleCount; particle++) {
             double angle = preview.random().nextDouble() * Math.PI * 2d;
             double radius = age < result ? 1.2d + 0.6d * preview.random().nextDouble() : 0.45d;
@@ -164,15 +176,21 @@ public final class ClientFxPreview {
         if (detail <= 0f) return;
         PoseStack pose = event.getPoseStack();
         Vec3 offset = preview.center().subtract(event.getCamera().getPosition());
-        if (preview.style() == Style.PULSE_GROUND || preview.style() == Style.PULSE_IMPACT) {
-            boolean ground = preview.style() == Style.PULSE_GROUND;
-            RenderType pulseType = VisualFxRenderer.material(VisualMaterials.PULSE_FRONT, SpellGeometry.WHITE);
+        if (preview.style() == Style.PULSE_GROUND || preview.style() == Style.PULSE_IMPACT
+                || preview.style() == Style.PULSE_BACKLASH) {
+            boolean ground = preview.style() != Style.PULSE_IMPACT;
+            VisualPulseRenderer.Profile profile = switch (preview.style()) {
+                case PULSE_IMPACT -> IMPACT_PULSE;
+                case PULSE_BACKLASH -> RITUAL_BACKLASH_PULSE;
+                default -> GROUND_PULSE;
+            };
+            RenderType pulseType = VisualFxRenderer.material(VisualMaterials.PULSE_FRONT, EnergyGeometry.WHITE);
             pose.pushPose();
             try {
                 pose.translate(offset.x, offset.y, offset.z);
                 VisualPulseRenderer.paint(BUFFER.getBuffer(pulseType), pose.last().pose(),
                         ground ? new Vec3(0d, 1d, 0d) : preview.forward(),
-                        ground ? GROUND_PULSE : IMPACT_PULSE, age, detail);
+                        profile, age, detail);
             } finally {
                 pose.popPose();
                 BUFFER.endBatch(pulseType);
@@ -180,7 +198,7 @@ public final class ClientFxPreview {
             return;
         }
         if (preview.style() == Style.FLOW) {
-            RenderType flowType = VisualFxRenderer.material(VisualMaterials.FLOW_ACCENT, SpellGeometry.WHITE);
+            RenderType flowType = VisualFxRenderer.material(VisualMaterials.FLOW_ACCENT, EnergyGeometry.WHITE);
             pose.pushPose();
             try {
                 pose.translate(offset.x, offset.y, offset.z);
@@ -241,7 +259,7 @@ public final class ClientFxPreview {
             default -> 0x9B7CEB;
         };
         float reveal = (float) (360d * ease(age / 13d));
-        VertexConsumer vertices = BUFFER.getBuffer(SpellGeometry.energyType());
+        VertexConsumer vertices = BUFFER.getBuffer(EnergyGeometry.energyType());
         ring(pose, vertices, Vec3.ZERO, 1.88f, 0.072f, 36, -90f, reveal, fade * 0.88f, color);
         if (detail > 0.5f) {
             ring(pose, vertices, new Vec3(0d, 0.016d, 0d), 1.45f - (float) progress * 0.3f,
@@ -263,7 +281,7 @@ public final class ClientFxPreview {
         VisualSigilRenderer.paintRing(pose, weave, 1.66f, 0.19f, detail >= 0.7f ? 8 : 4,
                 (float) progress, fade * 0.82f, color, age * 0.012f);
         if (after < 0f && age >= 6f) {
-            VertexConsumer flow = BUFFER.getBuffer(VisualFxRenderer.material(VisualMaterials.FLOW_ACCENT, SpellGeometry.WHITE));
+            VertexConsumer flow = BUFFER.getBuffer(VisualFxRenderer.material(VisualMaterials.FLOW_ACCENT, EnergyGeometry.WHITE));
             for (int stabilizer = 0; stabilizer < 4; stabilizer += detail > 0.5f ? 1 : 2) {
                 drawFlow(pose, flow, stabilizerDirection(stabilizer), age, progress, color);
             }
@@ -297,7 +315,7 @@ public final class ClientFxPreview {
         try {
             pose.translate(center.x, center.y, center.z);
             pose.mulPose(Axis.XP.rotationDegrees(90f));
-            SpellGeometry.ringBand(vertices, pose.last().pose(), radius - width, radius, segments, start, sweep,
+            EnergyGeometry.ringBand(vertices, pose.last().pose(), radius - width, radius, segments, start, sweep,
                     alpha, alpha * 0.32f, (rgb >> 16 & 255) / 255f, (rgb >> 8 & 255) / 255f, (rgb & 255) / 255f);
         } finally {
             pose.popPose();

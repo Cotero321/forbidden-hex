@@ -1,8 +1,8 @@
 package com.example.akaishi.forbidden.forge.magic.visual;
 
-import com.example.akaishi.forbidden.forge.client.visual.ClientShaderCompatibility;
-import com.example.akaishi.forbidden.forge.client.visual.ClientVisualBudget;
-import com.example.akaishi.forbidden.forge.client.visual.ClientVisualClock;
+import com.ssakuracotero.umbralib.api.client.ClientShaderCompatibility;
+import com.ssakuracotero.umbralib.api.client.ClientVisualBudget;
+import com.ssakuracotero.umbralib.api.client.ClientVisualClock;
 import com.example.akaishi.forbidden.magic.ancient.AncientCastFx;
 import com.example.akaishi.forbidden.magic.particle.AkaishiMagicParticles;
 import com.mojang.blaze3d.vertex.BufferBuilder;
@@ -19,6 +19,8 @@ import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.api.distmarker.Dist;
 
 import java.util.ArrayDeque;
+import com.ssakuracotero.umbralib.api.client.geometry.EnergyGeometry;
+import com.ssakuracotero.umbralib.api.client.render.EnergyRenderTypes;
 
 @Mod.EventBusSubscriber(modid = "forbidden_hex", value = Dist.CLIENT)
 public final class AncientCastVisuals {
@@ -128,16 +130,16 @@ public final class AncientCastVisuals {
         if (view.lengthSqr() == 0) view = new Vec3(0, 0, 1);
         var side = view.cross(new Vec3(0, 1, 0));
         var relative = to.subtract(camera);
-        var consumer = BUFFERS.getBuffer(SpellGeometry.energyType());
+        var consumer = BUFFERS.getBuffer(EnergyGeometry.energyType());
         pose.pushPose();
         pose.translate(relative.x, relative.y, relative.z);
         var matrix = pose.last().pose();
-        SpellGeometry.texturedRibbon(consumer, matrix, (float)side.x, 0, (float)side.z, 0, 1, 0, .56f, .049f, .85f, .10f, .07f, .12f);
+        EnergyGeometry.texturedRibbon(consumer, matrix, (float)side.x, 0, (float)side.z, 0, 1, 0, .56f, .049f, .85f, .10f, .07f, .12f);
         float portion = effect.size();
         var fill = new org.joml.Matrix4f(matrix).translate((float)side.x * .54f * (portion - 1), 0, (float)side.z * .54f * (portion - 1));
-        SpellGeometry.texturedRibbon(consumer, fill, (float)side.x, 0, (float)side.z, 0, 1, 0, .54f * portion, .028f, .93f, r, g, b);
+        EnergyGeometry.texturedRibbon(consumer, fill, (float)side.x, 0, (float)side.z, 0, 1, 0, .54f * portion, .028f, .93f, r, g, b);
         var threshold = new org.joml.Matrix4f(matrix).translate((float)side.x * -.378f, 0, (float)side.z * -.378f);
-        SpellGeometry.texturedRibbon(consumer, threshold, 0, 1, 0, (float)side.x, 0, (float)side.z, .081f, .019f, 1, 1, .64f, .42f);
+        EnergyGeometry.texturedRibbon(consumer, threshold, 0, 1, 0, (float)side.x, 0, (float)side.z, .081f, .019f, 1, 1, .64f, .42f);
         pose.popPose();
     }
 
@@ -147,7 +149,7 @@ public final class AncientCastVisuals {
         Vec3 side = normal.cross(Math.abs(normal.y) > .97 ? new Vec3(1, 0, 0) : new Vec3(0, 1, 0)).normalize();
         Vec3 up = side.cross(normal);
         if (normal.lengthSqr() <= 0) return;
-        var buf = BUFFERS.getBuffer(SpellGeometry.energyType());
+        var buf = BUFFERS.getBuffer(EnergyGeometry.energyType());
         float width = effect.size() * .5f;
         pose.pushPose();
         pose.translate(target.x, target.y, target.z);
@@ -155,9 +157,9 @@ public final class AncientCastVisuals {
         for (int i = -2; i <= 2; ++i) {
             float offset = i * width * .47f;
             float alpha = Math.abs(i) == 2 ? .8f : .35f;
-            SpellGeometry.texturedRibbon(buf, new org.joml.Matrix4f(matrix).translate((float)up.x * offset, (float)up.y * offset, (float)up.z * offset),
+            EnergyGeometry.texturedRibbon(buf, new org.joml.Matrix4f(matrix).translate((float)up.x * offset, (float)up.y * offset, (float)up.z * offset),
                     (float)side.x,(float)side.y,(float)side.z,(float)up.x,(float)up.y,(float)up.z, width,.04f,alpha,r,g,b);
-            SpellGeometry.texturedRibbon(buf, new org.joml.Matrix4f(matrix).translate((float)side.x * offset, (float)side.y * offset, (float)side.z * offset),
+            EnergyGeometry.texturedRibbon(buf, new org.joml.Matrix4f(matrix).translate((float)side.x * offset, (float)side.y * offset, (float)side.z * offset),
                     (float)up.x,(float)up.y,(float)up.z,(float)side.x,(float)side.y,(float)side.z, width,.04f,alpha,r,g,b);
         }
         pose.popPose();
@@ -181,7 +183,7 @@ public final class AncientCastVisuals {
     }
 
     private static void treasureBands(PoseStack pose, Vec3 relative, float half, float r, float g, float b) {
-        var buffer = BUFFERS.getBuffer(SpellGeometry.energyType());
+        var buffer = BUFFERS.getBuffer(EnergyGeometry.energyType());
         var matrix = pose.last().pose();
         float width = Math.max(.022f, (float) relative.length() * .0026f);
         for (int a = -1; a <= 1; a += 2) for (int c = -1; c <= 1; c += 2) {
@@ -194,7 +196,7 @@ public final class AncientCastVisuals {
                 if (side.lengthSqr() < 1e-6) continue;
                 side = side.normalize();
                 var at = new org.joml.Matrix4f(matrix).translate((float) cx, (float) cy, (float) cz);
-                SpellGeometry.texturedRibbon(buffer, at, (float) along.x, (float) along.y, (float) along.z,
+                EnergyGeometry.texturedRibbon(buffer, at, (float) along.x, (float) along.y, (float) along.z,
                         (float) side.x, (float) side.y, (float) side.z, half + width, width, .92f, r, g, b);
             }
         }
@@ -256,16 +258,16 @@ public final class AncientCastVisuals {
         float remaining = effect.instance() != 0 ? .88f : 1 - age;
         float width = effect.size() * .5f;
         boolean dark = darkInk(effect.rgb());
-        var vertices = BUFFERS.getBuffer(dark ? SpellRenderTypes.volume(false) : SpellGeometry.energyType());
+        var vertices = BUFFERS.getBuffer(dark ? EnergyRenderTypes.volume(false) : EnergyGeometry.energyType());
         pose.pushPose();
         pose.translate(position.x, position.y, position.z);
         for (Vec3 axis : new Vec3[]{wing, up}) {
             var matrix = pose.last().pose();
-            SpellGeometry.texturedRibbon(vertices, matrix, (float) direction.x, (float) direction.y, (float) direction.z,
+            EnergyGeometry.texturedRibbon(vertices, matrix, (float) direction.x, (float) direction.y, (float) direction.z,
                     (float) axis.x, (float) axis.y, (float) axis.z, (float) length * .5f,
                     width, (dark ? .72f : .54f) * remaining, red, green, blue);
         }
-        vertices = BUFFERS.getBuffer(SpellGeometry.energyType());
+        vertices = BUFFERS.getBuffer(EnergyGeometry.energyType());
         for (Vec3 axis : new Vec3[]{wing, up}) {
             var matrix = pose.last().pose();
             if (dark) {
@@ -273,12 +275,12 @@ public final class AncientCastVisuals {
                 for (int sign : new int[]{-1, 1}) {
                     Vec3 offset = axis.scale(sign * width * .97f);
                     var edge = new org.joml.Matrix4f(matrix).translate((float)offset.x, (float)offset.y, (float)offset.z);
-                    SpellGeometry.texturedRibbon(vertices, edge, (float)direction.x, (float)direction.y, (float)direction.z,
+                    EnergyGeometry.texturedRibbon(vertices, edge, (float)direction.x, (float)direction.y, (float)direction.z,
                             (float)axis.x, (float)axis.y, (float)axis.z, (float)length * .5f, width * .03f,
                             .6f * remaining, (rim >> 16 & 255) / 255f, (rim >> 8 & 255) / 255f, (rim & 255) / 255f);
                 }
             }
-            SpellGeometry.texturedRibbon(vertices, matrix, (float) direction.x, (float) direction.y, (float) direction.z,
+            EnergyGeometry.texturedRibbon(vertices, matrix, (float) direction.x, (float) direction.y, (float) direction.z,
                     (float) axis.x, (float) axis.y, (float) axis.z, (float) length * .5f,
                     width * .19f, .88f * remaining, .98f, .97f, .9f);
         }
@@ -290,11 +292,11 @@ public final class AncientCastVisuals {
                 for (int sign : new int[]{-1, 1}) {
                     Vec3 offset = other.scale(sign * width * .96f);
                     var panel = new org.joml.Matrix4f(matrix).translate((float)offset.x, (float)offset.y, (float)offset.z);
-                    SpellGeometry.texturedRibbon(vertices, panel, (float)direction.x,(float)direction.y,(float)direction.z,
+                    EnergyGeometry.texturedRibbon(vertices, panel, (float)direction.x,(float)direction.y,(float)direction.z,
                             (float)axis.x,(float)axis.y,(float)axis.z, span,width,.14f * remaining,red,green,blue);
                     Vec3 corner = offset.add(axis.scale(sign * width * .96f));
                     var edge = new org.joml.Matrix4f(matrix).translate((float)corner.x, (float)corner.y, (float)corner.z);
-                    SpellGeometry.texturedRibbon(vertices, edge, (float)direction.x,(float)direction.y,(float)direction.z,
+                    EnergyGeometry.texturedRibbon(vertices, edge, (float)direction.x,(float)direction.y,(float)direction.z,
                             (float)axis.x,(float)axis.y,(float)axis.z, span,.045f,.75f * remaining,red,green,blue);
                 }
             }
@@ -311,7 +313,7 @@ public final class AncientCastVisuals {
     private static void ring(PoseStack pose, Vec3 camera, AncientCastFx effect, float age, float detail,
                              float red, float green, float blue) {
         boolean dark = darkInk(effect.rgb());
-        var vertices = BUFFERS.getBuffer(dark ? SpellRenderTypes.volume(false) : SpellGeometry.energyType());
+        var vertices = BUFFERS.getBuffer(dark ? EnergyRenderTypes.volume(false) : EnergyGeometry.energyType());
         Vec3 position = effect.to().subtract(camera);
         pose.pushPose();
         pose.translate(position.x, position.y + .055, position.z);
@@ -324,14 +326,14 @@ public final class AncientCastVisuals {
             float angle = (float)((ClientVisualClock.worldSeconds() * 20d * (effect.from().z - effect.to().z)) % 360d);
             for (int i = 0; i < count; i++) {
                 float start = angle + 360f * i / count;
-                SpellGeometry.ringBand(vertices, ground, radius * .93f, radius, 6,
+                EnergyGeometry.ringBand(vertices, ground, radius * .93f, radius, 6,
                         start - 12f, 24f, alpha, alpha * .8f, red, green, blue);
                 double rad = Math.toRadians(start);
                 float x = (float)Math.cos(rad), z = (float)Math.sin(rad);
                 var panel = new org.joml.Matrix4f(worldAxes).translate(x * radius, .33f, z * radius);
-                SpellGeometry.texturedRibbon(vertices, panel, 0, 1, 0, -z, 0, x, .39f, .26f,
+                EnergyGeometry.texturedRibbon(vertices, panel, 0, 1, 0, -z, 0, x, .39f, .26f,
                         alpha * .58f, red, green, blue);
-                SpellGeometry.texturedRibbon(vertices, panel, 0, 1, 0, -z, 0, x, .43f, .042f,
+                EnergyGeometry.texturedRibbon(vertices, panel, 0, 1, 0, -z, 0, x, .43f, .042f,
                         alpha, 1, .97f, .84f);
             }
             pose.popPose();
@@ -339,12 +341,12 @@ public final class AncientCastVisuals {
         }
         int segments = detail <= .5f ? 12 : detail < 1f ? 20 : 32;
         float bodyAlpha = dark ? Math.min(.75f, alpha) : alpha;
-        SpellGeometry.ringBand(vertices, ground, radius * .87f, radius, segments,
+        EnergyGeometry.ringBand(vertices, ground, radius * .87f, radius, segments,
                 0f, 360f, bodyAlpha, bodyAlpha * .8f, red, green, blue);
         if (dark) {
-            vertices = BUFFERS.getBuffer(SpellGeometry.energyType());
+            vertices = BUFFERS.getBuffer(EnergyGeometry.energyType());
             int rim = AkaishiMagicParticles.photonRgb(effect.rgb());
-            SpellGeometry.ringBand(vertices, ground, radius, radius * 1.018f, segments, 0, 360,
+            EnergyGeometry.ringBand(vertices, ground, radius, radius * 1.018f, segments, 0, 360,
                     alpha * .75f, alpha * .6f, (rim >> 16 & 255) / 255f, (rim >> 8 & 255) / 255f, (rim & 255) / 255f);
         }
         boolean ritual = switch (effect.kind()) { case METEOR, PRISON, CURSE, STORM, CIRCLE -> true; default -> false; };
@@ -355,24 +357,24 @@ public final class AncientCastVisuals {
             for (int index = 0; index < seals; ++index) {
                 float start = phase + index * (360f / seals);
                 float edge = radius * .73f;
-                SpellGeometry.ringBand(vertices, ground, edge - .07f, edge, samples,
+                EnergyGeometry.ringBand(vertices, ground, edge - .07f, edge, samples,
                         start, 22f, alpha, alpha * .6f, rTrim(red), rTrim(green), rTrim(blue));
                 if (effect.kind() == AncientCastFx.Kind.PRISON || effect.kind() == AncientCastFx.Kind.STORM) {
                     double angle = Math.toRadians(start);
                     var pillar = new org.joml.Matrix4f(pose.last().pose()).translate((float)Math.cos(angle) * edge, .52f, (float)Math.sin(angle) * edge);
-                    SpellGeometry.texturedRibbon(vertices, pillar, 0, 1, 0, (float)Math.sin(angle), 0, -(float)Math.cos(angle),
+                    EnergyGeometry.texturedRibbon(vertices, pillar, 0, 1, 0, (float)Math.sin(angle), 0, -(float)Math.cos(angle),
                             .49f, .14f, alpha * .47f, red, green, blue);
                 }
             }
             if (effect.kind() == AncientCastFx.Kind.METEOR && detail >= .7f) {
                 var high = new org.joml.Matrix4f(worldAxes).translate(0, 2.7f, 0).rotateX((float)(Math.PI * .5));
-                SpellGeometry.ringBand(vertices, high, radius * .23f, radius * .26f, 14,
+                EnergyGeometry.ringBand(vertices, high, radius * .23f, radius * .26f, 14,
                         0, 360, alpha * .7f, alpha * .5f, red, green, blue);
             }
         }
         if (effect.kind() == AncientCastFx.Kind.REBIRTH) {
             var high = new org.joml.Matrix4f(worldAxes).translate(0, 1.3f * age, 0).rotateX((float)(Math.PI * .5));
-            SpellGeometry.ringBand(vertices, high, radius * .47f, radius * .51f, 16,
+            EnergyGeometry.ringBand(vertices, high, radius * .47f, radius * .51f, 16,
                     0f, 360f, alpha, alpha * .8f, red, green, blue);
         }
         pose.popPose();

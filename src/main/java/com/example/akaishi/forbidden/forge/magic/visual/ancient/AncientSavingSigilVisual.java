@@ -1,10 +1,10 @@
 package com.example.akaishi.forbidden.forge.magic.visual.ancient;
 
-import com.example.akaishi.forbidden.forge.client.visual.ClientVisualBudget;
-import com.example.akaishi.forbidden.forge.client.visual.VisualMaterials;
-import com.example.akaishi.forbidden.forge.magic.visual.SpellGeometry;
-import com.example.akaishi.forbidden.forge.magic.visual.SpellRenderTypes;
-import com.example.akaishi.forbidden.forge.magic.visual.SpellVolumeGeometry;
+import com.ssakuracotero.umbralib.api.client.ClientVisualBudget;
+import com.ssakuracotero.umbralib.api.client.render.VisualMaterials;
+import com.ssakuracotero.umbralib.api.client.geometry.EnergyGeometry;
+import com.ssakuracotero.umbralib.api.client.render.EnergyRenderTypes;
+import com.ssakuracotero.umbralib.api.client.geometry.VolumeGeometry;
 import com.example.akaishi.forbidden.magic.ancient.AncientFields.Cue;
 import com.example.akaishi.forbidden.magic.ancient.AncientSpellFx;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -17,6 +17,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraftforge.client.event.RenderLevelStageEvent;
 import org.joml.Matrix4f;
+import com.ssakuracotero.umbralib.api.math.FxEnvelope;
 
 /** Ink clasp around the actual rendered wand tip. Only a paid cast can start the inward flash. */
 final class AncientSavingSigilVisual implements AncientFxDirector.Effect {
@@ -107,14 +108,14 @@ final class AncientSavingSigilVisual implements AncientFxDirector.Effect {
                 float flash = 1 - Math.abs(finish - 4.5f) / 3.5f;
                 pose.pushPose();
                 pose.translate(0, .034 + finish * .012, 0);
-                SpellVolumeGeometry.crystal(buffers.getBuffer(SpellGeometry.energyType()), pose, .045f * flash,
+                VolumeGeometry.crystal(buffers.getBuffer(EnergyGeometry.energyType()), pose, .045f * flash,
                         .088f * flash, .93f * flash, LIGHT, SILVER, false);
                 pose.popPose();
             }
             pose.translate(0, height, 0);
             pose.mulPose(Axis.YP.rotationDegrees(turn));
             Matrix4f matrix = pose.last().pose();
-            VertexConsumer solid = buffers.getBuffer(SpellGeometry.energyType());
+            VertexConsumer solid = buffers.getBuffer(EnergyGeometry.energyType());
             float beat = .75f + .25f * Mth.cos(age * .16f);
             float plate = spent ? Mth.lerp(closing, 1, .26f) : 1;
             for (int i = 0; i < 4; i++) clasp(solid, matrix, radius, i, alpha, beat, plate, firstPerson);
@@ -122,13 +123,13 @@ final class AncientSavingSigilVisual implements AncientFxDirector.Effect {
             pose.pushPose();
             pose.translate(0, -.022, 0);
             pose.mulPose(Axis.XP.rotationDegrees(90));
-            for (int i = 0; i < 4; i++) SpellGeometry.ringBand(solid, pose.last().pose(),
+            for (int i = 0; i < 4; i++) EnergyGeometry.ringBand(solid, pose.last().pose(),
                     radius * (firstPerson ? .91f : .79f), radius, 24, i * 90f + 26, 38,
                     alpha * (firstPerson ? .56f : .82f), alpha * (firstPerson ? .33f : .46f), .61f, .84f, .87f);
             pose.popPose();
 
             if (detail > .5f && closing < .72f) {
-                VertexConsumer sheen = buffers.getBuffer(SpellRenderTypes.material(VisualMaterials.FLOW_ACCENT, SpellGeometry.WHITE));
+                VertexConsumer sheen = buffers.getBuffer(EnergyRenderTypes.material(VisualMaterials.FLOW_ACCENT, EnergyGeometry.WHITE));
                 for (int i = 0; i < 4; i++) {
                     float a = i * Mth.HALF_PI + age * .033f;
                     float x = radius * Mth.cos(a), z = radius * Mth.sin(a);
@@ -157,9 +158,9 @@ final class AncientSavingSigilVisual implements AncientFxDirector.Effect {
         float half = height * .5f;
         float r = (rgb >> 16 & 255) / 255f, g = (rgb >> 8 & 255) / 255f, b = (rgb & 255) / 255f;
         // A tapered cut leaves a bevel rather than a rectangular billboard.
-        SpellGeometry.vertex(out, m, x - dx, y - half, z - dz, 0, 0, r, g, b, alpha * .72f);
-        SpellGeometry.vertex(out, m, x + dx * .72f, y - half, z + dz * .72f, 1, 0, r, g, b, alpha * .72f);
-        SpellGeometry.vertex(out, m, x + dx, y + half, z + dz, 1, 1, r, g, b, alpha);
-        SpellGeometry.vertex(out, m, x - dx * .72f, y + half, z - dz * .72f, 0, 1, r, g, b, alpha);
+        EnergyGeometry.vertex(out, m, x - dx, y - half, z - dz, 0, 0, r, g, b, alpha * .72f);
+        EnergyGeometry.vertex(out, m, x + dx * .72f, y - half, z + dz * .72f, 1, 0, r, g, b, alpha * .72f);
+        EnergyGeometry.vertex(out, m, x + dx, y + half, z + dz, 1, 1, r, g, b, alpha);
+        EnergyGeometry.vertex(out, m, x - dx * .72f, y + half, z - dz * .72f, 0, 1, r, g, b, alpha);
     }
 }

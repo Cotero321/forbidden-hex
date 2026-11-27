@@ -1,10 +1,11 @@
 package com.example.akaishi.forbidden.forge.magic.visual.ancient;
 
-import com.example.akaishi.forbidden.forge.magic.visual.SpellGeometry;
+import com.ssakuracotero.umbralib.api.client.geometry.EnergyGeometry;
 import com.example.akaishi.forbidden.magic.ancient.AncientSpellFx;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.util.Mth;
 import org.joml.Matrix4f;
+import com.ssakuracotero.umbralib.api.math.FxEnvelope;
 
 /** Water-like crests in the mirror's local XY plane; no scene sampling or screen compositing. */
 final class AncientMirrorWaves {
@@ -133,6 +134,6 @@ final class AncientMirrorWaves {
 
     private static void vertex(VertexConsumer consumer, Matrix4f pose, float x, float y,
                                float red, float green, float blue, float alpha) {
-        SpellGeometry.vertex(consumer, pose, x, y, SURFACE, .5f, .5f, red, green, blue, alpha);
+        EnergyGeometry.vertex(consumer, pose, x, y, SURFACE, .5f, .5f, red, green, blue, alpha);
     }
 }

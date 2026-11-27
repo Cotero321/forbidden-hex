@@ -3,7 +3,7 @@ package com.example.akaishi.forbidden.forge.magic.visual;
 import com.example.akaishi.forbidden.brewing.BrewingPotionData;
 import com.example.akaishi.forbidden.brewing.BrewingPotionProjectile;
 import com.example.akaishi.forbidden.forge.client.ForbiddenVisualConfig;
-import com.example.akaishi.forbidden.magic.particle.SpellMoteOptions;
+import com.ssakuracotero.umbralib.api.particle.MoteOptions;
 import com.example.akaishi.forbidden.magic.projectile.SpellProjectile;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -26,6 +26,10 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import com.ssakuracotero.umbralib.api.client.geometry.EnergyGeometry;
+import com.ssakuracotero.umbralib.api.client.render.EnergyRenderTypes;
+import com.ssakuracotero.umbralib.api.trail.VisualTrail;
+import com.ssakuracotero.umbralib.api.client.VisualConfig;
 
 public final class ProjectileTrailEffects {
     public static final ProjectileTrailEffects INSTANCE = new ProjectileTrailEffects();
@@ -74,7 +78,7 @@ public final class ProjectileTrailEffects {
         while (trails.size() > limit) trails.remove(trails.keySet().iterator().next());
         if (!ForbiddenVisualConfig.PROJECTILE_TRAILS.get() || limit == 0) return;
         Vec3 camera = minecraft.gameRenderer.getMainCamera().getPosition();
-        double range = ForbiddenVisualConfig.EFFECT_DISTANCE.get();
+        double range = VisualConfig.EFFECT_DISTANCE.get();
         for (Entity entity : world.entitiesForRendering()) {
             if (entity.isRemoved() || entity.position().distanceToSqr(camera) > range * range) continue;
             if (entity instanceof SpellProjectile projectile) {
@@ -115,7 +119,7 @@ public final class ProjectileTrailEffects {
         if (!(orb.level() instanceof ClientLevel level) || level != minecraft.level) return;
         syncWorld(level);
         int limit = Math.min(32, ForbiddenVisualConfig.MAX_BURSTS.get());
-        if (limit <= 0 || com.example.akaishi.forbidden.forge.client.visual.ClientVisualBudget.detailScale(
+        if (limit <= 0 || com.ssakuracotero.umbralib.api.client.ClientVisualBudget.detailScale(
                 orb.position().distanceToSqr(minecraft.gameRenderer.getMainCamera().getPosition())) <= 0f) return;
         while (hexBursts.size() >= limit) hexBursts.remove(0);
         trails.remove(orb.getUUID());
@@ -129,7 +133,7 @@ public final class ProjectileTrailEffects {
         syncWorld(level);
         BrewingPotionData.read(projectile.getItem()).filter(data -> !data.hideParticles()).ifPresent(data -> {
             Vec3 point = projectile.position();
-            double range = ForbiddenVisualConfig.EFFECT_DISTANCE.get();
+            double range = VisualConfig.EFFECT_DISTANCE.get();
             if (point.distanceToSqr(minecraft.gameRenderer.getMainCamera().getPosition()) > range * range) return;
             int rgb = data.color();
             int limit = ForbiddenVisualConfig.MAX_BURSTS.get();
@@ -138,10 +142,10 @@ public final class ProjectileTrailEffects {
                 bursts.add(new Burst(point, rgb, level.getGameTime()));
             }
             int count = minecraft.options.particles().get() == ParticleStatus.MINIMAL ? 3 : 12;
-            for (int i = 0; i < count && com.example.akaishi.forbidden.forge.client.visual.ClientVisualBudget.reserveBrewing(level, 1); i++) {
+            for (int i = 0; i < count && com.example.akaishi.forbidden.forge.client.visual.ForbiddenVisualBudgets.BREWING.reserve(level, 1); i++) {
                 double angle = level.random.nextDouble() * Math.PI * 2d;
                 double speed = 0.035d + level.random.nextDouble() * 0.07d;
-                level.addParticle(new SpellMoteOptions(1, rgb), point.x, point.y + 0.04d, point.z,
+                level.addParticle(com.example.akaishi.forbidden.magic.particle.AkaishiMagicParticles.moteType().options(1, rgb), point.x, point.y + 0.04d, point.z,
                         Math.cos(angle) * speed, 0.02d + level.random.nextDouble() * 0.04d, Math.sin(angle) * speed);
             }
         });
@@ -162,7 +166,7 @@ public final class ProjectileTrailEffects {
             }
         }
         if (ForbiddenVisualConfig.BREWING_EFFECTS.get()) {
-            double range = ForbiddenVisualConfig.EFFECT_DISTANCE.get();
+            double range = VisualConfig.EFFECT_DISTANCE.get();
             double rangeSquared = range * range;
             for (Burst burst : bursts) {
                 float age = (float) (now - burst.started()) / BURST_TICKS;
@@ -180,7 +184,7 @@ public final class ProjectileTrailEffects {
         }
         for (Burst burst : hexBursts) {
             float age = (float) (now - burst.started()) / BURST_TICKS;
-            float detail = com.example.akaishi.forbidden.forge.client.visual.ClientVisualBudget.detailScale(
+            float detail = com.ssakuracotero.umbralib.api.client.ClientVisualBudget.detailScale(
                     burst.position().distanceToSqr(camera));
             if (age < 0f || age >= 1f || detail <= 0f) continue;
             float fade = (1f - age) * (1f - age);
@@ -208,7 +212,7 @@ public final class ProjectileTrailEffects {
                 !trail.brewing && trail.entity instanceof SpellProjectile projectile ? projectile.visual().inkId() : null);
         float width = trail.width * (trail.brewing ? 1f : material.trailWidth());
         Vec3 first = history.get(0).position();
-        double range = ForbiddenVisualConfig.EFFECT_DISTANCE.get();
+        double range = VisualConfig.EFFECT_DISTANCE.get();
         boolean visible = false;
         for (VisualTrail.Sample sample : history) {
             double age = now - sample.tick();
@@ -239,7 +243,7 @@ public final class ProjectileTrailEffects {
         pose.pushPose();
         pose.translate(first.x - camera.x, first.y - camera.y, first.z - camera.z);
         Matrix4f matrix = pose.last().pose();
-        VertexConsumer consumer = buffers.getBuffer(SpellRenderTypes.flow(SpellVfx.FILAMENT));
+        VertexConsumer consumer = buffers.getBuffer(EnergyRenderTypes.flow(SpellVfx.FILAMENT));
         for (int i = 1; i < points.size(); i++) {
             Vec3 from = points.get(i - 1);
             Vec3 to = points.get(i);
@@ -247,7 +251,7 @@ public final class ProjectileTrailEffects {
             if (length < 1.0e-4f) continue;
             float u0 = 0f;
             float u1 = 1f;
-            if (SpellRenderTypes.flowEnabled()) {
+            if (EnergyRenderTypes.flowEnabled()) {
                 u0 = (float) ((history.get(i - 1).tick() % 80L) / 4d);
                 u1 = u0 + (history.get(i).tick() - history.get(i - 1).tick()) / 4f;
             }
@@ -260,10 +264,10 @@ public final class ProjectileTrailEffects {
         }
         double closest = Double.POSITIVE_INFINITY;
         for (Vec3 point : points) closest = Math.min(closest, point.distanceToSqr(camera));
-        float detail = com.example.akaishi.forbidden.forge.client.visual.ClientVisualBudget.detailScale(closest);
+        float detail = com.ssakuracotero.umbralib.api.client.ClientVisualBudget.detailScale(closest);
         detail = Math.min(detail, closest > 1024d ? 0.5f : closest > 256d ? 0.72f : 1f);
         if (!trail.brewing && detail > 0.5f) {
-            VertexConsumer core = buffers.getBuffer(java.util.Objects.requireNonNull(SpellGeometry.energyType()));
+            VertexConsumer core = buffers.getBuffer(java.util.Objects.requireNonNull(EnergyGeometry.energyType()));
             int photon = com.example.akaishi.forbidden.magic.particle.AkaishiMagicParticles.photonRgb(trail.coreRgb);
             for (int i = 1; i < points.size(); i++) {
                 Vec3 from = points.get(i - 1).subtract(first);
@@ -303,7 +307,7 @@ public final class ProjectileTrailEffects {
 
     private static void point(VertexConsumer consumer, Matrix4f matrix, Vec3 point,
             float u, float v, int rgb, float alpha) {
-        SpellGeometry.vertex(consumer, matrix, (float) point.x, (float) point.y, (float) point.z, u, v,
+        EnergyGeometry.vertex(consumer, matrix, (float) point.x, (float) point.y, (float) point.z, u, v,
                 SpellVisualPainter.red(rgb), SpellVisualPainter.green(rgb), SpellVisualPainter.blue(rgb), alpha);
     }
 
@@ -322,7 +326,7 @@ public final class ProjectileTrailEffects {
         trails.clear();
         bursts.clear();
         hexBursts.clear();
-        com.example.akaishi.forbidden.forge.client.visual.ClientVisualBudget.beginTick(level);
+        com.ssakuracotero.umbralib.api.client.ClientVisualBudget.beginTick(level);
         world = level;
     }
 

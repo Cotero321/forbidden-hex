@@ -1,16 +1,16 @@
 package com.example.akaishi.forbidden.forge.magic.visual.ancient.arc;
 
-import com.example.akaishi.forbidden.forge.client.visual.ClientVisualBudget;
-import com.example.akaishi.forbidden.forge.magic.visual.SpellGeometry;
+import com.ssakuracotero.umbralib.api.client.ClientVisualBudget;
+import com.ssakuracotero.umbralib.api.client.geometry.EnergyGeometry;
 import com.example.akaishi.forbidden.forge.magic.visual.SpellImpactVfx;
-import com.example.akaishi.forbidden.forge.magic.visual.SpellRenderTypes;
+import com.ssakuracotero.umbralib.api.client.render.EnergyRenderTypes;
 import com.example.akaishi.forbidden.forge.magic.visual.SpellVfx;
 import com.example.akaishi.forbidden.forge.magic.visual.SpellVisualPainter;
-import com.example.akaishi.forbidden.forge.magic.visual.SpellVolumeGeometry;
-import com.example.akaishi.forbidden.forge.magic.visual.VisualTrail;
+import com.ssakuracotero.umbralib.api.client.geometry.VolumeGeometry;
+import com.ssakuracotero.umbralib.api.trail.VisualTrail;
 import com.example.akaishi.forbidden.forge.magic.visual.ancient.AncientFxDirector;
-import com.example.akaishi.forbidden.forge.magic.visual.ancient.FxAnchor;
-import com.example.akaishi.forbidden.forge.magic.visual.ancient.FxEnvelope;
+import com.ssakuracotero.umbralib.api.client.FxAnchor;
+import com.ssakuracotero.umbralib.api.math.FxEnvelope;
 import com.example.akaishi.forbidden.magic.ancient.AncientSpell;
 import com.example.akaishi.forbidden.magic.ancient.AncientSpellFx;
 import com.example.akaishi.forbidden.magic.particle.AkaishiMagicParticles;
@@ -127,7 +127,7 @@ public final class AncientMissileVisual implements AncientFxDirector.Effect {
         float radius = size * BOLT.radius();
         for (int pass = 0; pass < 2; pass++) {
             boolean glow = pass == 1;
-            SpellVolumeGeometry.crystal(buffers.getBuffer(SpellRenderTypes.volume(glow)), pose, radius, 1.8f * radius,
+            VolumeGeometry.crystal(buffers.getBuffer(EnergyRenderTypes.volume(glow)), pose, radius, 1.8f * radius,
                     .85f, INK, RIM, glow);
         }
     }
@@ -141,7 +141,7 @@ public final class AncientMissileVisual implements AncientFxDirector.Effect {
         } else {
             pose.mulPose(facing);
             float alpha = .5f * (1 - FxEnvelope.smooth(elapsed / 8));
-            for (int arc = 0; arc < 3; arc++) SpellGeometry.ringBand(buffers.getBuffer(SpellGeometry.energyType()),
+            for (int arc = 0; arc < 3; arc++) EnergyGeometry.ringBand(buffers.getBuffer(EnergyGeometry.energyType()),
                     pose.last().pose(), .30f, .36f, 32, 120 * arc, 70, alpha, alpha, .62f, .62f, .62f);
         }
     }
@@ -193,14 +193,14 @@ public final class AncientMissileVisual implements AncientFxDirector.Effect {
 
     private static void ribbon(PoseStack pose, MultiBufferSource.BufferSource buffers, Vec3 from, Vec3 to,
                                Vec3 across, float width, int rgb, float opacity, float alphaFrom, float alphaTo) {
-        var consumer = buffers.getBuffer(SpellRenderTypes.volume(false));
+        var consumer = buffers.getBuffer(EnergyRenderTypes.volume(false));
         Vec3 offset = across.scale(.5f * BOLT.width() * width);
         float red = ((rgb >> 16) & 255) / 255f, green = ((rgb >> 8) & 255) / 255f, blue = (rgb & 255) / 255f;
         for (int corner = 0; corner < 4; corner++) {
             boolean first = corner < 2;
             Vec3 point = first ? from : to;
             point = corner == 0 || corner == 3 ? point.subtract(offset) : point.add(offset);
-            SpellGeometry.vertex(consumer, pose.last().pose(), (float) point.x, (float) point.y, (float) point.z,
+            EnergyGeometry.vertex(consumer, pose.last().pose(), (float) point.x, (float) point.y, (float) point.z,
                     first ? 0 : 1, corner == 1 || corner == 2 ? 1 : 0, red, green, blue, (first ? alphaFrom : alphaTo) * opacity);
         }
     }

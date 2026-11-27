@@ -1,10 +1,10 @@
 package com.example.akaishi.forbidden.forge.magic.visual.ancient.arc;
 
-import com.example.akaishi.forbidden.forge.client.visual.ClientVisualBudget;
-import com.example.akaishi.forbidden.forge.magic.visual.SpellGeometry;
+import com.ssakuracotero.umbralib.api.client.ClientVisualBudget;
+import com.ssakuracotero.umbralib.api.client.geometry.EnergyGeometry;
 import com.example.akaishi.forbidden.forge.magic.visual.ancient.AncientFxDirector;
-import com.example.akaishi.forbidden.forge.magic.visual.ancient.FxAnchor;
-import com.example.akaishi.forbidden.forge.magic.visual.ancient.FxEnvelope;
+import com.ssakuracotero.umbralib.api.client.FxAnchor;
+import com.ssakuracotero.umbralib.api.math.FxEnvelope;
 import com.example.akaishi.forbidden.magic.ancient.AncientCastRuntime;
 import com.example.akaishi.forbidden.magic.ancient.AncientSpell;
 import com.example.akaishi.forbidden.magic.ancient.AncientSpellCoreItem;
@@ -203,7 +203,7 @@ public final class AncientFlashVisual implements AncientFxDirector.Effect {
         float partial = frame.getPartialTick();
         Vec3 camera = frame.getCamera().getPosition();
         Matrix4f view = frame.getPoseStack().last().pose();
-        VertexConsumer surface = buffers.getBuffer(SpellGeometry.energyType());
+        VertexConsumer surface = buffers.getBuffer(EnergyGeometry.energyType());
         if (charge != null) {
             float remaining = charge.p0() - (level.getGameTime() - charge.worldTick()) - partial;
             if (remaining > 0 && ClientVisualBudget.detailScale(level, charge.nearest(camera)) > 0)
@@ -252,7 +252,7 @@ public final class AncientFlashVisual implements AncientFxDirector.Effect {
         }
         tube(surface, atEye, Vec3.ZERO, near, side, up, 0, width * .62f, 0, opacity, RED);
         tube(surface, atEye, near, delta, side, up, width * .62f, width, opacity, opacity, RED);
-        SpellGeometry.disc(surface, shifted(atEye, delta).rotate(face(axis)), width, BEAM_FACES,
+        EnergyGeometry.disc(surface, shifted(atEye, delta).rotate(face(axis)), width, BEAM_FACES,
                 opacity, opacity, 241 / 255f, 58 / 255f, 54 / 255f);
     }
 
@@ -328,7 +328,7 @@ public final class AncientFlashVisual implements AncientFxDirector.Effect {
         float ignition = 1 - FxEnvelope.smooth(age / 2.8f);
         if (ignition > .01f) {
             Matrix4f cap = new Matrix4f(atOrigin).rotate(face(axis));
-            SpellGeometry.disc(surface, cap, halfWidth * (firstPerson ? .15f : .29f), BEAM_FACES,
+            EnergyGeometry.disc(surface, cap, halfWidth * (firstPerson ? .15f : .29f), BEAM_FACES,
                     ignition, 0, 1, .98f, .86f);
             double spread = Math.min(firstPerson ? 1.15 : .12, length * .34);
             Matrix4f flash = shifted(atOrigin, axis.scale(spread)).rotate(face(axis));
@@ -393,8 +393,8 @@ public final class AncientFlashVisual implements AncientFxDirector.Effect {
         float contact = 1 - FxEnvelope.smooth(age / 4f);
         float strength = .86f * (1 - FxEnvelope.smooth((age - 1) / 7f));
         float trace = .48f * (1 - FxEnvelope.smooth((age - 3) / (WALL_TICKS - 3f)));
-        SpellGeometry.disc(surface, patch, .40f + .18f * wave, 18, contact * .92f, 0, 1, .74f, .32f);
-        SpellGeometry.disc(surface, patch, .24f, 12, contact, 0, 1, .98f, .85f);
+        EnergyGeometry.disc(surface, patch, .40f + .18f * wave, 18, contact * .92f, 0, 1, .74f, .32f);
+        EnergyGeometry.disc(surface, patch, .24f, 12, contact, 0, 1, .98f, .85f);
         if (contact > .01f) rays(surface, patch, .60f + .18f * wave, contact, 13);
         for (int fragment = 0; fragment < 5; fragment++) {
             float turn = 19 + fragment * 72 + (fragment % 2) * 10;
@@ -442,12 +442,12 @@ public final class AncientFlashVisual implements AncientFxDirector.Effect {
 
     private static void band(VertexConsumer surface, Matrix4f matrix, float inner, float outer, float start,
                              float span, float alpha, int rgb) {
-        SpellGeometry.ringBand(surface, matrix, inner, outer, 6, start, span, alpha, alpha * .32f,
+        EnergyGeometry.ringBand(surface, matrix, inner, outer, 6, start, span, alpha, alpha * .32f,
                 (rgb >> 16 & 255) / 255f, (rgb >> 8 & 255) / 255f, (rgb & 255) / 255f);
     }
 
     private static void vertex(VertexConsumer surface, Matrix4f matrix, Vec3 point, int rgb, float alpha) {
-        SpellGeometry.vertex(surface, matrix, (float)point.x, (float)point.y, (float)point.z, .5f, .5f,
+        EnergyGeometry.vertex(surface, matrix, (float)point.x, (float)point.y, (float)point.z, .5f, .5f,
                 (rgb >> 16 & 255) / 255f, (rgb >> 8 & 255) / 255f, (rgb & 255) / 255f, alpha);
     }
 

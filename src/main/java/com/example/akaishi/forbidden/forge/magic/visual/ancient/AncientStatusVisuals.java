@@ -1,7 +1,7 @@
 package com.example.akaishi.forbidden.forge.magic.visual.ancient;
 
-import com.example.akaishi.forbidden.forge.client.visual.ClientVisualBudget;
-import com.example.akaishi.forbidden.forge.magic.visual.SpellGeometry;
+import com.ssakuracotero.umbralib.api.client.ClientVisualBudget;
+import com.ssakuracotero.umbralib.api.client.geometry.EnergyGeometry;
 import com.example.akaishi.forbidden.magic.ancient.AncientSpell;
 import com.example.akaishi.forbidden.magic.ancient.AncientSpellFx;
 import com.example.akaishi.forbidden.magic.ancient.AncientStatusFx;
@@ -20,6 +20,7 @@ import net.minecraftforge.client.event.RenderLevelStageEvent;
 import org.joml.Quaternionf;
 
 import static com.example.akaishi.forbidden.magic.ancient.AncientSpellFx.Phase;
+import com.ssakuracotero.umbralib.api.client.FxAnchor;
 
 public final class AncientStatusVisuals implements AncientFxDirector.Effect {
     private static final Vec3 UP = new Vec3(0, 1, 0);
@@ -149,7 +150,7 @@ public final class AncientStatusVisuals implements AncientFxDirector.Effect {
         float height = target == null ? 1.8f : target.getBbHeight();
         float detail = ClientVisualBudget.detailScale(level, event.nearest(camera));
         if (detail <= 0) return;
-        var paint = new Paint(frame.getPoseStack(), buffers.getBuffer(SpellGeometry.energyType()), camera, frame.getCamera().rotation(), color);
+        var paint = new Paint(frame.getPoseStack(), buffers.getBuffer(EnergyGeometry.energyType()), camera, frame.getCamera().rotation(), color);
         float age = (float)(now - birth);
         float alpha = stop == Long.MAX_VALUE ? 1 : Mth.clamp((float)(expiry - now) / fadeTicks(), 0, 1);
         float remaining = payload() - (float)(now - event.worldTick());
@@ -193,7 +194,7 @@ public final class AncientStatusVisuals implements AncientFxDirector.Effect {
                     paint.ring(event.b().add(0, .025, 0), .7f, .05f, 0, 360, .65f * (1 - age / 16), true);
                     if (age < 8) {
                         paint.at(event.b());
-                        SpellGeometry.cylinder(paint.surface, paint.pose, .3f, 0, 1.5f * age / 8, 16, .55f, .15f, .28f, .10f, .36f);
+                        EnergyGeometry.cylinder(paint.surface, paint.pose, .3f, 0, 1.5f * age / 8, 16, .55f, .15f, .28f, .10f, .36f);
                         paint.pose.popPose();
                     }
                 } else if (event.phase() == Phase.HIT) {
@@ -620,7 +621,7 @@ public final class AncientStatusVisuals implements AncientFxDirector.Effect {
                 if (age < 4 && event.phase() == Phase.BEGIN) {
                     paint.at(chest);
                     paint.pose.mulPose(paint.cameraRotation);
-                    SpellGeometry.disc(paint.surface, paint.pose.last().pose(), .4f * Math.min(1, (age + 1) / 2), 12,
+                    EnergyGeometry.disc(paint.surface, paint.pose.last().pose(), .4f * Math.min(1, (age + 1) / 2), 12,
                             .8f * (1 - age / 4), .18f * (1 - age / 4), paint.red, paint.green, paint.blue);
                     paint.pose.popPose();
                 }
@@ -638,7 +639,7 @@ public final class AncientStatusVisuals implements AncientFxDirector.Effect {
             pose.translate(point.x - camera.x, point.y - camera.y, point.z - camera.z);
         }
         void band(float radius, float width, float start, float span, float alpha) {
-            SpellGeometry.ringBand(surface, pose.last().pose(), Math.max(0, radius - width), radius, 90, start, span, alpha, alpha * .68f, red, green, blue);
+            EnergyGeometry.ringBand(surface, pose.last().pose(), Math.max(0, radius - width), radius, 90, start, span, alpha, alpha * .68f, red, green, blue);
         }
         void ring(Vec3 center, float radius, float width, float start, float span, float alpha, boolean ground) {
             at(center);
@@ -655,19 +656,19 @@ public final class AncientStatusVisuals implements AncientFxDirector.Effect {
         }
         void gem(Vec3 center, float radius, float height, float alpha) {
             at(center);
-            SpellGeometry.crystal(surface, pose, radius, height, alpha, red, green, blue);
+            EnergyGeometry.crystal(surface, pose, radius, height, alpha, red, green, blue);
             pose.popPose();
         }
         void mark(Vec3 center, int code, float radius, float alpha) {
             at(center);
             pose.mulPose(cameraRotation);
-            SpellGeometry.runeMark(surface, pose.last().pose(), code, radius, alpha, red, green, blue);
+            EnergyGeometry.runeMark(surface, pose.last().pose(), code, radius, alpha, red, green, blue);
             pose.popPose();
         }
         void square(Vec3 center, float radius, float alpha) {
             at(center);
             pose.mulPose(cameraRotation);
-            SpellGeometry.ringBand(surface, pose.last().pose(), radius - .035f, radius, 4, 45, 360, alpha, alpha, red, green, blue);
+            EnergyGeometry.ringBand(surface, pose.last().pose(), radius - .035f, radius, 4, 45, 360, alpha, alpha, red, green, blue);
             pose.popPose();
         }
         void healBacking(Vec3 center, float alpha) {
@@ -689,16 +690,16 @@ public final class AncientStatusVisuals implements AncientFxDirector.Effect {
         }
         void glyphRect(float x0, float y0, float x1, float y1, float alpha) {
             var m = pose.last().pose();
-            SpellGeometry.vertex(surface, m, x0, y0, 0, 0, 0, red, green, blue, alpha);
-            SpellGeometry.vertex(surface, m, x1, y0, 0, 1, 0, red, green, blue, alpha);
-            SpellGeometry.vertex(surface, m, x1, y1, 0, 1, 1, red, green, blue, alpha);
-            SpellGeometry.vertex(surface, m, x0, y1, 0, 0, 1, red, green, blue, alpha);
+            EnergyGeometry.vertex(surface, m, x0, y0, 0, 0, 0, red, green, blue, alpha);
+            EnergyGeometry.vertex(surface, m, x1, y0, 0, 1, 0, red, green, blue, alpha);
+            EnergyGeometry.vertex(surface, m, x1, y1, 0, 1, 1, red, green, blue, alpha);
+            EnergyGeometry.vertex(surface, m, x0, y1, 0, 0, 1, red, green, blue, alpha);
         }
         void slash(Vec3 center, float length, float angle, float width, float alpha) {
             at(center);
             pose.mulPose(cameraRotation);
             pose.mulPose(Axis.ZP.rotationDegrees(angle));
-            SpellGeometry.texturedRibbon(surface, pose.last().pose(), 1, 0, 0, 0, 1, 0, length, width / 2, alpha, red, green, blue);
+            EnergyGeometry.texturedRibbon(surface, pose.last().pose(), 1, 0, 0, 0, 1, 0, length, width / 2, alpha, red, green, blue);
             pose.popPose();
         }
         void line(Vec3 start, Vec3 end, float width, float alpha) {
@@ -713,7 +714,7 @@ public final class AncientStatusVisuals implements AncientFxDirector.Effect {
             vertex(first, 0, 0, alpha); vertex(second, 0, 1, alpha); vertex(third, 1, 1, alpha); vertex(fourth, 1, 0, alpha);
         }
         void vertex(Vec3 point, float u, float v, float alpha) {
-            SpellGeometry.vertex(surface, pose.last().pose(), (float)(point.x - camera.x), (float)(point.y - camera.y), (float)(point.z - camera.z), u, v, red, green, blue, alpha);
+            EnergyGeometry.vertex(surface, pose.last().pose(), (float)(point.x - camera.x), (float)(point.y - camera.y), (float)(point.z - camera.z), u, v, red, green, blue, alpha);
         }
     }
 }

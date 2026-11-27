@@ -1,7 +1,7 @@
 package com.example.akaishi.forbidden.forge.magic.visual.ancient;
 
-import com.example.akaishi.forbidden.forge.client.visual.ClientVisualBudget;
-import com.example.akaishi.forbidden.forge.magic.visual.SpellGeometry;
+import com.ssakuracotero.umbralib.api.client.ClientVisualBudget;
+import com.ssakuracotero.umbralib.api.client.geometry.EnergyGeometry;
 import com.example.akaishi.forbidden.forge.magic.visual.SpellVfx;
 import com.example.akaishi.forbidden.forge.magic.visual.SpellVisualPainter;
 import com.example.akaishi.forbidden.magic.ancient.AncientSpell;
@@ -15,6 +15,7 @@ import net.minecraftforge.client.event.RenderLevelStageEvent;
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
+import com.ssakuracotero.umbralib.api.math.FxEnvelope;
 
 final class AncientScreenVisual implements AncientFxDirector.Effect {
     private AncientSpellFx state;
@@ -101,10 +102,10 @@ final class AncientScreenVisual implements AncientFxDirector.Effect {
             return;
         }
         pose.mulPose(new Quaternionf().rotationTo(0, 0, 1, (float)normal.x, (float)normal.y, (float)normal.z));
-        var surface = buffers.getBuffer(SpellGeometry.energyType());
+        var surface = buffers.getBuffer(EnergyGeometry.energyType());
         for (int row = -1; row <= 1; row++) for (int column = -1; column <= 1; column++) {
             var cell = new org.joml.Matrix4f(pose.last().pose()).translate(column * (1 + exit * .23f), row * (1 + exit * .23f) - exit * exit * .45f, exit * (column + row * .3f));
-            SpellGeometry.texturedRibbon(surface, cell, 0, 1, 0, 1, 0, 0, .47f, .47f,
+            EnergyGeometry.texturedRibbon(surface, cell, 0, 1, 0, 1, 0, 0, .47f, .47f,
                     .22f * fade, (ink >> 16 & 255) / 255f, (ink >> 8 & 255) / 255f, (ink & 255) / 255f);
         }
         Vec3[] corners = {new Vec3(-1.5,-1.5,0), new Vec3(-1.5,1.5,0), new Vec3(1.5,1.5,0), new Vec3(1.5,-1.5,0)};
@@ -112,10 +113,10 @@ final class AncientScreenVisual implements AncientFxDirector.Effect {
     }
 
     private void mirrorSurface(AncientFieldBrush brush, float age, float fade, long tick, float partial) {
-        var surface = brush.buffers.getBuffer(SpellGeometry.energyType());
+        var surface = brush.buffers.getBuffer(EnergyGeometry.energyType());
         var matrix = brush.pose.last().pose();
         // One low-opacity pane. The view through the mirror remains readable during combat.
-        SpellGeometry.texturedQuad(surface, matrix, 1.49f, .055f * fade, .59f, .81f, .96f);
+        EnergyGeometry.texturedQuad(surface, matrix, 1.49f, .055f * fade, .59f, .81f, .96f);
         for (int quarter = 0; quarter < 4; quarter++) {
             var edge = new Matrix4f(matrix).rotateZ(quarter * (float) (Math.PI / 2));
             mirrorLine(surface, edge, -1.48f, 1.48f, 1.48f, 1.48f, .019f, 0x648594, .68f * fade);
@@ -129,13 +130,13 @@ final class AncientScreenVisual implements AncientFxDirector.Effect {
             float x = (slot - 1) * .32f;
             var bezel = new Matrix4f(matrix).translate(x, .94f, 0)
                     .rotateZ((float) (Math.PI / 4));
-            SpellGeometry.texturedQuad(surface, bezel, .082f, .74f * fade, .14f, .21f, .26f);
+            EnergyGeometry.texturedQuad(surface, bezel, .082f, .74f * fade, .14f, .21f, .26f);
             for (int edge = 0; edge < 4; edge++) {
                 var side = new Matrix4f(bezel).rotateZ(edge * (float) (Math.PI / 2));
                 mirrorLine(surface, side, -.084f, .084f, .084f, .084f, .019f,
                         charged ? 0xd9f4ff : 0x6d8895, (charged ? .95f : .64f) * fade);
             }
-            if (charged) SpellGeometry.texturedQuad(surface, bezel, .055f, .91f * fade, .81f, .94f, 1);
+            if (charged) EnergyGeometry.texturedQuad(surface, bezel, .055f, .91f * fade, .81f, .94f, 1);
         }
     }
 
@@ -151,7 +152,7 @@ final class AncientScreenVisual implements AncientFxDirector.Effect {
             Vec3 up = direction.cross(side);
             Vec3 midpoint = tail.lerp(head, .5);
             var matrix = new Matrix4f(brush.pose.last().pose()).translate((float) midpoint.x, (float) midpoint.y, (float) midpoint.z);
-            var rays = brush.buffers.getBuffer(SpellGeometry.energyType());
+            var rays = brush.buffers.getBuffer(EnergyGeometry.energyType());
             // Crossed emissive strokes keep the short return cue legible from either side in the dark.
             returnStroke(rays, matrix, direction, side, (float) tail.distanceTo(head) * .5f, impact);
             returnStroke(rays, matrix, direction, up, (float) tail.distanceTo(head) * .5f, .8f * impact);
@@ -165,7 +166,7 @@ final class AncientScreenVisual implements AncientFxDirector.Effect {
         // For a late tracker or older packet, keep the world-space contact flare when the pane could not receive it.
         if (paneContact) return;
         var facing = new Matrix4f(brush.pose.last().pose()).rotate(brush.facing);
-        var surface = brush.buffers.getBuffer(SpellGeometry.energyType());
+        var surface = brush.buffers.getBuffer(EnergyGeometry.energyType());
         float radius = .075f + .31f * FxEnvelope.smooth(age / 6);
         for (int quarter = 0; quarter < 4; quarter++) {
             var edge = new Matrix4f(facing).rotateZ((float) (Math.PI / 4 + quarter * Math.PI / 2));
@@ -175,7 +176,7 @@ final class AncientScreenVisual implements AncientFxDirector.Effect {
 
     private static void returnStroke(VertexConsumer surface, Matrix4f matrix, Vec3 along, Vec3 across,
                                      float halfLength, float alpha) {
-        SpellGeometry.texturedRibbon(surface, matrix, (float) along.x, (float) along.y, (float) along.z,
+        EnergyGeometry.texturedRibbon(surface, matrix, (float) along.x, (float) along.y, (float) along.z,
                 (float) across.x, (float) across.y, (float) across.z, halfLength, .021f, .83f * alpha,
                 .77f, .93f, 1);
     }
@@ -186,7 +187,7 @@ final class AncientScreenVisual implements AncientFxDirector.Effect {
         float length = (float) Math.sqrt(dx * dx + dy * dy);
         float ux = dx / length, uy = dy / length;
         var center = new Matrix4f(matrix).translate((x0 + x1) * .5f, (y0 + y1) * .5f, 0);
-        SpellGeometry.texturedRibbon(surface, center, ux, uy, 0, -uy, ux, 0, length * .5f, width * .5f,
+        EnergyGeometry.texturedRibbon(surface, center, ux, uy, 0, -uy, ux, 0, length * .5f, width * .5f,
                 alpha, (rgb >> 16 & 255) / 255f, (rgb >> 8 & 255) / 255f, (rgb & 255) / 255f);
     }
 }
