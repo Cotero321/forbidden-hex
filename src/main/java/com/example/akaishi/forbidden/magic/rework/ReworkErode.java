@@ -146,9 +146,11 @@ public final class ReworkErode {
 
     /** 1 - 20% while any erode state is live; several instances never multiply the suppression. */
     public static float healFactor(LivingEntity target) {
-        if (!target.getPersistentData().contains(KEY, Tag.TAG_LIST)) return 1f;
         if (!(target.level() instanceof ServerLevel level) || level.getServer() == null) return 1f;
         long now = level.getServer().overworld().getGameTime();
+        // 场内蚀 (batch 3): the field marker and attached 蚀 instances share one 20% suppression; never multiplied.
+        if (ReworkFields.suppressing(target, now)) return 1f - HEAL_SUPPRESSION;
+        if (!target.getPersistentData().contains(KEY, Tag.TAG_LIST)) return 1f;
         for (CompoundTag inst : instances(target)) if (inst.getLong("End") > now) return 1f - HEAL_SUPPRESSION;
         return 1f;
     }

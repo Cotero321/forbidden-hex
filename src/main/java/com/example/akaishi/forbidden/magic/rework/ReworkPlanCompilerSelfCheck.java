@@ -107,7 +107,9 @@ public final class ReworkPlanCompilerSelfCheck {
                 seen.add(cue.id());
             }
         }
-        check(seen.size()==63 && ReworkWordCatalog.all().stream().allMatch(word->seen.contains(word.id())),"Incomplete normalized visual coverage: "+seen);
+        // 指向词 (v3_3) never enter the plan words, so they carry no visual cue of their own.
+        check(seen.size()==63 && ReworkWordCatalog.all().stream().filter(word->word.category()!=ReworkWordCatalog.Category.TARGET)
+                .allMatch(word->seen.contains(word.id())),"Incomplete normalized visual coverage: "+seen);
         check(ReworkFxDescriptor.wordCue(ReworkWordCatalog.byLabel("标")).audience()==ReworkFxDescriptor.Audience.AUTHORIZED,"Private mark");
         check(ReworkFxDescriptor.wordCue(ReworkWordCatalog.byLabel("引")).audience()==ReworkFxDescriptor.Audience.OWNER,"Private guide");
         for(var tip:ReworkPartCatalog.allParts()) if(tip.kind()==ReworkPartCatalog.Kind.TIP)

@@ -68,5 +68,10 @@ public final class ReworkMarks {
         return marks.stream().anyMatch(m -> entity.equals(m.entity));
     }
 
+    /** 断: ends this owner's mark on {@code entity}; true when one was removed. Block marks are untouched. */
+    public boolean unmark(UUID entity) {
+        return entity != null && marks.removeIf(m -> entity.equals(m.entity));
+    }
+
     public void clear() { marks.clear(); }
 }

@@ -31,6 +31,8 @@ public final class ReworkSpellNormalizer {
     public enum FirstVersionStatus { REJECTED_BY_DESIGN, REQUIRES_TYPED_EXECUTOR_REVIEW }
     public enum ExecutionStatus { NOT_CONNECTED }
     public enum Template { NONE, SHIFT_DECOY, DECOY_HIT_BLAST, MARK_HIT_BLAST }
+    /** v3_3 指向词 (2026-11-27): DEFAULT = no target word, each effect keeps its v3_2 default object. */
+    public enum TargetMode { DEFAULT, SELF, YOU, OTHER }
 
     /** effectStages uses effect labels or full v3 IDs, with stage indices 0 and 1.
      * rampEffects must explicitly bind a mixed core's ramp to supported HP effects.
@@ -58,13 +60,17 @@ public final class ReworkSpellNormalizer {
                          List<Word> normalizedWords, List<Word> effects, MainDelivery mainDelivery,
                          boolean deliveryWasExplicit, List<Word> shapes, List<Word> timing,
                          List<Word> modifiers, Map<String, Integer> effectStages, Set<String> rampEffects,
-                         Template template, int candidateWordCount, List<Diagnostic> diagnostics) {
+                         Template template, int candidateWordCount, List<Diagnostic> diagnostics,
+                         TargetMode target) {
         public Result {
             normalizedWords = List.copyOf(normalizedWords); effects = List.copyOf(effects);
             shapes = List.copyOf(shapes); timing = List.copyOf(timing); modifiers = List.copyOf(modifiers);
             effectStages = Map.copyOf(effectStages); rampEffects = Set.copyOf(rampEffects);
             diagnostics = List.copyOf(diagnostics);
+            Objects.requireNonNull(target, "target");
         }
+        /** 你: executors keep only the first object their delivery already ranks first. */
+        public boolean single() { return target == TargetMode.YOU; }
         /** Frontend count only: the typed plan must still reject modifiers made ineffective by
          * part parameters or hard caps. Zero means normalization is incomplete or rejected.
          */
@@ -119,12 +125,18 @@ public final class ReworkSpellNormalizer {
             }
             Word word = identify(token.strip());
             if (word == null) {
-                error(out, Kind.INVALID_INPUT, List.of(token), "不认识这个词。", "从当前63词目录选择；旧词不能直接当作新词施放。");
+                error(out, Kind.INVALID_INPUT, List.of(token), "不认识这个词。", "从当前66词目录选择；旧词不能直接当作新词施放。");
                 continue;
             }
             if (words.putIfAbsent(word.label(), word) != null)
                 info(out, Kind.SYNONYM, List.of(word.label()), "同一个词重复书写，已合并。", "保留一次即可，不增加消耗或成长。");
         }
+        // v3_3 指向词 (2026-11-27): at most one, and kept out of the plan words, so it never buys growth, ink or price.
+        List<Word> targetWords = category(words, Category.TARGET);
+        if (targetWords.size() > 1)
+            error(out, Kind.HARD_CONFLICT, labels(targetWords), "一句最多写一个指向词。", "在我、你、他中保留一个。");
+        TargetMode target = targetWords.size() == 1 ? targetMode(targetWords.get(0)) : TargetMode.DEFAULT;
+        for (Word w : targetWords) words.remove(w.label());
         List<Word> effects = category(words, Category.EFFECT);
         if (effects.isEmpty()) error(out, Kind.MISSING_CONDITION, List.of(), "还没有决定命中后做什么。", "加入击、愈或其他效果词。");
         if (effects.size() > 2) error(out, Kind.HARD_CONFLICT, labels(effects), "一枚核心最多容纳两项主要效果。", "删至两项效果，或分成多次施法。");
@@ -138,7 +150,33 @@ public final class ReworkSpellNormalizer {
         Template template = detectTemplate(effectLabels, words.keySet(), delivery);
         if (delivery.isEmpty() && deliveries.isEmpty() && effects.size() == 1) delivery = MainDelivery.require(effects.get(0).defaultDelivery());
         if (template == Template.SHIFT_DECOY) delivery = MainDelivery.SHIFT_DECOY;
-        if (effects.size() == 2 && template == Template.NONE && deliveries.isEmpty())
+        if (target != TargetMode.DEFAULT && template != Template.NONE)
+            unsupported(out, List.of(targetLabel(target)), "内置模板的对象已经固定，不能再写指向词。", "删除指向词，或拆开施放。");
+        else if (target == TargetMode.SELF) {
+            if (explicitDelivery)
+                error(out, Kind.HARD_CONFLICT, concat(List.of(targetLabel(target)), labels(deliveries)), "我只作用于施法者自己，不需要送法。", "删除送法词，或改用你/他。");
+            List<Word> shapes = category(words, Category.SHAPE);
+            if (!shapes.isEmpty())
+                error(out, Kind.HARD_CONFLICT, concat(List.of(targetLabel(target)), labels(shapes)), "我没有覆盖范围，不能再写形态词。", "删除形态词，或改用你/他。");
+            // 感's own default is already a pulse on the caster; every other effect settles on the caster via 自身.
+            if (delivery != MainDelivery.SELF_PULSE) delivery = MainDelivery.SELF;
+        } else if (target != TargetMode.DEFAULT) {
+            if (delivery == MainDelivery.SELF || delivery == MainDelivery.SELF_PULSE)
+                error(out, Kind.MISSING_CONDITION, List.of(targetLabel(target)), "你/他要靠送法选对象，当前送法是自身。", "加入投、挥、流、绕、置或附，或改用我。");
+            else if (delivery == MainDelivery.FRONT)
+                unsupported(out, List.of(targetLabel(target), delivery.label()), "前方定向不选择对象，指向词没有作用。", "删除指向词。");
+            for (Word effect : effects)
+                if (effect.key() == WordKey.SCREEN || effect.key() == WordKey.DECOY)
+                    unsupported(out, List.of(targetLabel(target), effect.label()), "该效果不选择对象，指向词没有作用。", "删除指向词。");
+            if (target == TargetMode.YOU) {
+                for (String spread : List.of(WordKey.SCATTER.label(), WordKey.FORK.label(), WordKey.CHAIN.label(), WordKey.PIERCE.label()))
+                    if (words.containsKey(spread))
+                        unsupported(out, List.of(targetLabel(target), spread), "你只结算第一个命中对象，多载体或多跳没有意义。", "删除你，或删除该词。");
+                if (delivery == MainDelivery.ORBIT)
+                    unsupported(out, List.of(targetLabel(target), delivery.label()), "绕有多个环绕载体，没有唯一的第一命中。", "改用投、挥或附，或删除你。");
+            }
+        }
+        if (effects.size() == 2 && template == Template.NONE && deliveries.isEmpty() && target != TargetMode.SELF)
             missing(out, effectLabels, "两项效果不能各自暗用不同的缺省送法。", "明确写出一个主投送，并为每项效果绑定执行阶段。");
 
         // Explicit defaults are still remembered for mixed-core syntax, but do not buy growth.
@@ -241,7 +279,7 @@ public final class ReworkSpellNormalizer {
         info(out, Kind.MISSING_CONDITION, List.of(), "词组归一结果还不是可执行施法计划。", "仍需目标/对象绑定、解锁、部件实效、节点预算、费用、冷却和新执行器验证；不得送入旧执行器。");
         return new Result(status, first, normalized, sorted(effects), delivery, explicitDelivery,
                 categorySorted(normalized, Category.SHAPE), categorySorted(normalized, Category.TIMING), categorySorted(normalized, Category.MODIFIER),
-                stageBindings, rampBindings, template, count, out);
+                stageBindings, rampBindings, template, count, out, target);
     }
 
     private static int plannedBasePulses(Set<String> words, Set<String> effects, MainDelivery delivery) {
@@ -308,6 +346,17 @@ public final class ReworkSpellNormalizer {
             if (word.effect()) map.put(word.label(), word.traits().deliveries());
         return Map.copyOf(map);
     }
+    private static TargetMode targetMode(Word word) {
+        return switch (word.key()) {
+            case SELF -> TargetMode.SELF; case YOU -> TargetMode.YOU; case OTHER -> TargetMode.OTHER;
+            default -> throw new IllegalStateException("not a target word " + word.id());
+        };
+    }
+    private static String targetLabel(TargetMode mode) {
+        return switch (mode) {
+            case SELF -> WordKey.SELF.label(); case YOU -> WordKey.YOU.label(); case OTHER -> WordKey.OTHER.label(); case DEFAULT -> "";
+        };
+    }
     private static Word identify(String token) {
         Word word = ReworkWordCatalog.byId(token);
         return word == null ? ReworkWordCatalog.byLabel(token) : word;
@@ -349,6 +398,6 @@ public final class ReworkSpellNormalizer {
     private static Result invalidInput(String reason, String suggestion) {
         return new Result(SemanticStatus.INVALID, FirstVersionStatus.REQUIRES_TYPED_EXECUTOR_REVIEW,
                 List.of(), List.of(), MainDelivery.NONE, false, List.of(), List.of(), List.of(), Map.of(), Set.of(), Template.NONE, 0,
-                List.of(new Diagnostic(Kind.INVALID_INPUT, List.of(), reason, suggestion, true, false)));
+                List.of(new Diagnostic(Kind.INVALID_INPUT, List.of(), reason, suggestion, true, false)), TargetMode.DEFAULT);
     }
 }

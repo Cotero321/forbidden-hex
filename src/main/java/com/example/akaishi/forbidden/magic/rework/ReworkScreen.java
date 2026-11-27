@@ -119,6 +119,17 @@ public final class ReworkScreen {
         return true;
     }
 
+    /** 置屏 (batch 2, Q3=A): a world-fixed plane at {@code center} facing {@code normal}'s horizontal part. */
+    public boolean installAt(ServerLevel level, long intent, ExactValue capacity, Vec3 center, Vec3 normal,
+                             double halfWidth, double height, int ticks, long now) {
+        if (!canInstall(capacity, ticks, now) || !(halfWidth > 0) || !(height > 0) || normal == null
+                || normal.horizontalDistanceSqr() < 1e-12 || !level.isLoaded(BlockPos.containing(center))) return false;
+        this.intent = intent; dimension = level.dimension(); this.center = center; this.normal = new Vec3(normal.x, 0, normal.z).normalize();
+        this.halfWidth = halfWidth; this.height = height;
+        remaining = capacity; until = now + ticks; live = true; intercepted = 0; carriers = 0;
+        return true;
+    }
+
     public int carriers() { return carriers; }
 
     /** Outward direction of orbit carrier {@code i} at {@code now}: phase 0 is the commit look, evenly spaced. */
@@ -184,7 +195,7 @@ public final class ReworkScreen {
     }
 
     /** A pick-up-able arrow/trident drops as its item at the crossing point instead of being destroyed. */
-    private static void stop(Projectile projectile, Vec3 at) {
+    static void stop(Projectile projectile, Vec3 at) {
         if (projectile instanceof AbstractArrow arrow && arrow.pickup == AbstractArrow.Pickup.ALLOWED) {
             var stack = ((ReworkArrowPickupAccess) arrow).forbiddenHex$pickupItem();
             if (!stack.isEmpty()) {
@@ -205,11 +216,13 @@ public final class ReworkScreen {
             var state = MagicStates.state(player);
             if (state != null && state.reworkScreen().tryIntercept(player, projectile, a, b, ReworkServerSessions.clock(player))) return true;
         }
-        return false;
+        // 置屏 / 屏笼 (batch 2): placed screens after every owner's own screen.
+        return ReworkPlacedScreens.interceptImpact(projectile, hit);
     }
 
     /** Tick path (level tick END): projectiles that crossed a live screen this tick without hitting anything. */
     public static void tickLevel(ServerLevel level) {
+        ReworkPlacedScreens.tickLevel(level); // 置屏 / 屏笼 (batch 2).
         if (level.players().isEmpty()) return;
         for (ServerPlayer player : List.copyOf(level.players())) {
             var state = MagicStates.state(player);

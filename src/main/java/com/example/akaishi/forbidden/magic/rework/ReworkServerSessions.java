@@ -184,6 +184,8 @@ public final class ReworkServerSessions {
         if (state==null) return;
         long now=clock(player);
         ReworkProjectiles.step(player,now);
+        ReworkPlacements.step(player,now); // 置+延/坠 anchor carriers (batch 2), 置旋/涛/雨 fields (batch 3).
+        ReworkAttachedFields.step(player,now); // 附旋 following fields (batch 3).
         ReworkChannels.step(player,now);
         state.reworkSessions().expireReleased(now);
         if (state.reworkSessions().busy()) state.reworkSessions().advance(now);
@@ -192,7 +194,7 @@ public final class ReworkServerSessions {
         if (!(player instanceof ServerPlayer server) || server.getServer()==null || !server.getServer().isSameThread()) return;
         var state=MagicStates.state(server);
         if (state!=null && (reason==ReworkCastSessions.Stop.BINDING_INVALID || reason==ReworkCastSessions.Stop.ERROR))
-        { state.reworkSessions().clearReleased(clock(server)); ReworkProjectiles.forget(server); ReworkChannels.forget(server); }
+        { state.reworkSessions().clearReleased(clock(server)); ReworkProjectiles.forget(server); ReworkPlacements.forget(server); ReworkAttachedFields.forget(server); ReworkChannels.forget(server); }
         if (state!=null && state.reworkSessions().busy()) state.reworkSessions().cancel(state.reworkSessions().current(),reason,clock(server));
     }
     public static long clock(Player player){

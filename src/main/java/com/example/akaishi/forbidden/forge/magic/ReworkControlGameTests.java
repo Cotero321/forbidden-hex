@@ -255,12 +255,14 @@ public final class ReworkControlGameTests {
         try{
             long intent=1;
             // ASCII case index in messages: the Windows console garbles CJK in the test log.
-            var projected=List.of("投缚叉","投缚散","投缚贯","投缚重","投牵散","投断","投封叉","投封散","投封贯","投封重");
+            // 投断 is supported since the 断 batch (2026-11-27) and resists at contact (ReworkSeverSealGameTests);
+            // 附断 on this cow still refuses before payment because nothing on it is removable (Q1=A).
+            var projected=List.of("投缚叉","投缚散","投缚贯","投缚重","投牵散","投封叉","投封散","投封贯","投封重");
             for(int i=0;i<projected.size();i++)
-                h.assertTrue(project(rig,intent++,projected.get(i))==null,"Out-of-scope projected plan admitted: P"+i+" (0=fork 1=scatter 2=pierce 3=weight 4=pull+scatter 5=sever 6=seal+fork 7=seal+scatter 8=seal+pierce 9=seal+weight)");
+                h.assertTrue(project(rig,intent++,projected.get(i))==null,"Out-of-scope projected plan admitted: P"+i+" (0=fork 1=scatter 2=pierce 3=weight 4=pull+scatter 5=seal+fork 6=seal+scatter 7=seal+pierce 8=seal+weight)");
             var attached=List.of("附断","附封");
             for(int i=0;i<attached.size();i++)
-                h.assertTrue(direct(rig,intent++,attached.get(i),c)==null,"Out-of-scope attached plan admitted: A"+i+" (0=sever 1=seal)");
+                h.assertTrue(direct(rig,intent++,attached.get(i),c)==null,"Out-of-scope attached plan admitted: A"+i+" (0=sever on a body with nothing removable 1=seal)");
             h.assertTrue(!MagicStates.state(rig.player()).reworkSessions().busy(),"Refused plan left a session");
             h.assertTrue(WandItem.extraExact(rig.wand(),MagicSource.SAN).equals(ExactValue.of(1000)),"Refused plan paid");
             h.assertTrue(!c.getPersistentData().contains(ReworkControl.KEY),"Refused plan touched the target");

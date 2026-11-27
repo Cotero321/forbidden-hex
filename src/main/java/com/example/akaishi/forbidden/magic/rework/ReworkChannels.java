@@ -206,7 +206,8 @@ public final class ReworkChannels {
             candidates.add(new Candidate(target, along));
         }
         candidates.sort(Comparator.comparingDouble(Candidate::along).thenComparing(c -> c.target().getUUID()));
-        int capacity = spatial.targetCapacity();
+        // 你 (v3_3, 2026-11-27): only the first body along the beam; the pulse amount is unchanged.
+        int capacity = cast.plan[0].syntax().single() ? 1 : spatial.targetCapacity();
         if (candidates.size() > capacity) candidates = new ArrayList<>(candidates.subList(0, capacity));
         if (stream != null) stream.emit(ReworkCastFx.Phase.PULSE, end, -1, candidates.isEmpty() ? 0 : 1, (short) 0);
         if (candidates.isEmpty()) return;

@@ -24,6 +24,8 @@ public abstract class ReworkPersonalWardMixin {
         var state=MagicStates.state(player);
         float residual=state==null?finalDamage:com.example.akaishi.forbidden.magic.visual.WardVisualEvents.absorb(
                 player,state.reworkWard(),source,finalDamage,ReworkServerSessions.clock(player));
+        // 置护 (batch 2, Q2=A): an anchored shared pool covers what this player's own ward left.
+        residual=com.example.akaishi.forbidden.magic.rework.ReworkWardZones.absorb(player,residual);
         // 佑 (2026-11-26): the linked caster carries its share of what is left after this player's own ward.
         return com.example.akaishi.forbidden.magic.rework.ReworkGuardLink.settle(player,source,residual);
     }

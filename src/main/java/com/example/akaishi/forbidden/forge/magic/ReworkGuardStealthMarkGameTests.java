@@ -289,7 +289,12 @@ public final class ReworkGuardStealthMarkGameTests {
             @Override public void send(Packet<?> packet) {}
             @Override public void send(Packet<?> packet,net.minecraft.network.PacketSendListener listener) {}
         };
-        BlockPos anchor=h.absolutePos(new BlockPos(1,2,1));int surface=h.getLevel().getHeight(Heightmap.Types.MOTION_BLOCKING,anchor.getX(),anchor.getZ());
+        BlockPos anchor=h.absolutePos(new BlockPos(1,2,1));
+        // Fixture entities stand up to 3 blocks from the player: clear the highest surface of that whole patch, not only
+        // the anchor column (2026-11-27: a bamboo column 2 blocks away blocked line of sight once the test grid shifted).
+        int surface=Integer.MIN_VALUE;
+        for(int dx=-4;dx<=4;dx++)for(int dz=-4;dz<=4;dz++)
+            surface=Math.max(surface,h.getLevel().getHeight(Heightmap.Types.MOTION_BLOCKING,anchor.getX()+dx,anchor.getZ()+dz));
         p.moveTo(Vec3.atBottomCenterOf(new BlockPos(anchor.getX(),Math.max(anchor.getY()+32,surface+4)+lane*8,anchor.getZ())));p.setNoGravity(true);
         for(int i=0;i<61;i++)p.tick();
         p.getAttribute(Attributes.MAX_HEALTH).setBaseValue(100);p.setHealth(100);p.invulnerableTime=0;

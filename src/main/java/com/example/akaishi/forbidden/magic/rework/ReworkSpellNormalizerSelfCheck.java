@@ -98,6 +98,18 @@ public final class ReworkSpellNormalizerSelfCheck {
         require(normalize(nullToken).semanticStatus() == SemanticStatus.INVALID, "Null token gets a diagnostic");
         require(normalizeText(null).semanticStatus() == SemanticStatus.INVALID, "Null text gets a diagnostic");
         require(normalize(List.of("x".repeat(129))).semanticStatus() == SemanticStatus.INVALID, "Token length bounded");
+
+        // v3_3 指向词 (2026-11-27): kept out of the plan words; never buys growth, ink or price.
+        require(normal("击").target() == TargetMode.DEFAULT, "No target word keeps the default");
+        require(normal("我愈").target() == TargetMode.SELF && normal("我愈").mainDelivery() == MainDelivery.SELF
+                && normal("我愈").normalizedWords().equals(normal("愈").normalizedWords()) && normal("我愈").effectiveWordCount() == 1, "我 is not a plan word");
+        require(normal("我感").mainDelivery() == MainDelivery.SELF_PULSE, "我 keeps the self-pulse default of 感");
+        require(normal("投他击").target() == TargetMode.OTHER && normal("投他击").normalizedWords().equals(normal("投击").normalizedWords()), "他 is not a plan word");
+        require(normal("附你击").target() == TargetMode.YOU && normal("附你击").semanticStatus() == SemanticStatus.NORMALIZED, "你 on 附");
+        invalid("我投愈", Kind.HARD_CONFLICT); invalid("我你愈", Kind.HARD_CONFLICT); invalid("我置愈域", Kind.HARD_CONFLICT);
+        invalid("他愈", Kind.MISSING_CONDITION); invalid("你感", Kind.MISSING_CONDITION);
+        rejected("我击"); rejected("你投击散"); rejected("你投击贯"); rejected("你绕击");
+        rejected("他屏"); rejected("他置影"); rejected("我折影");
     }
 
     public static void main(String[] args) {

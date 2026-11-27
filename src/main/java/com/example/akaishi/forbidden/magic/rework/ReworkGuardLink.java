@@ -63,6 +63,46 @@ public final class ReworkGuardLink {
         casterId = null; target = null; until = 0; remaining = ExactValue.ZERO; intent = 0;
     }
 
+    /** 断: the live link protecting {@code victim}, resolved and verified exactly like {@link #settle}; null otherwise. */
+    static ReworkGuardLink protector(LivingEntity victim) {
+        if (victim == null || !(victim.level() instanceof ServerLevel level)) return null;
+        var data = victim.getPersistentData();
+        if (!data.contains(KEY, 10)) return null;
+        CompoundTag s = data.getCompound(KEY);
+        if (!s.hasUUID("Caster")) return null;
+        ServerPlayer caster = CASTERS.get(s.getUUID("Caster"));
+        var server = level.getServer();
+        if (caster == null && server != null) caster = server.getPlayerList().getPlayer(s.getUUID("Caster"));
+        var state = caster == null ? null : MagicStates.state(caster);
+        var link = state == null ? null : state.reworkGuardLink();
+        if (link == null || !victim.getUUID().equals(link.target) || link.intent != s.getLong("Intent")
+                || !link.live(ReworkServerSessions.clock(caster))) return null;
+        return link;
+    }
+
+    /** 断 on the protected side: ends the protecting caster's link and drops the pointer. True when a live link ended. */
+    static boolean severProtection(LivingEntity victim) {
+        var link = protector(victim);
+        if (link == null) return false;
+        link.clear(); victim.getPersistentData().remove(KEY);
+        return true;
+    }
+
+    /** 断 on the caster side: ends {@code caster}'s own live link; the target's pointer goes only if it is this caster's. */
+    static boolean severOwn(ServerPlayer caster) {
+        var state = caster == null ? null : MagicStates.state(caster);
+        var link = state == null ? null : state.reworkGuardLink();
+        if (link == null || !link.live(ReworkServerSessions.clock(caster))) return false;
+        UUID t = link.target;
+        if (t != null && caster.serverLevel().getEntity(t) instanceof LivingEntity e) {
+            var data = e.getPersistentData();
+            if (data.contains(KEY, 10) && data.getCompound(KEY).hasUUID("Caster")
+                    && caster.getUUID().equals(data.getCompound(KEY).getUUID("Caster"))) data.remove(KEY);
+        }
+        link.clear();
+        return true;
+    }
+
     /** Hook: victim's final life damage after its own ward. Returns the damage the victim still takes. */
     public static float settle(LivingEntity victim, DamageSource source, float damage) {
         if (!(damage > 0) || !Float.isFinite(damage) || !(victim.level() instanceof ServerLevel level)) return damage;

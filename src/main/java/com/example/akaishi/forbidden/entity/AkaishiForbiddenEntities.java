@@ -69,6 +69,8 @@ public final class AkaishiForbiddenEntities {
     public static RegistrySupplier<EntityType<IncinerationBombEntity>> INCINERATION_BOMB;
 
     public static RegistrySupplier<EntityType<FamiliarEntity>> FAMILIAR;
+    /** 影 (2026-11-27, Q3=A): owner-bound lightweight decoy; not a Mob, no AI, never saved or summoned. */
+    public static RegistrySupplier<EntityType<com.example.akaishi.forbidden.magic.rework.ReworkDecoyEntity>> REWORK_DECOY;
 
     private AkaishiForbiddenEntities() {
     }
@@ -178,6 +180,18 @@ public final class AkaishiForbiddenEntities {
                         .clientTrackingRange(10)
                         .updateInterval(2)
                         .build("familiar"));
+
+        // 影 (2026-11-27, Q3=A): 0.6x1.8 standing decoy; vanilla player model placeholder on the client.
+        REWORK_DECOY = entity("rework_decoy",
+                () -> EntityType.Builder
+                        .<com.example.akaishi.forbidden.magic.rework.ReworkDecoyEntity>of(
+                                com.example.akaishi.forbidden.magic.rework.ReworkDecoyEntity::new, MobCategory.MISC)
+                        .sized(0.6F, 1.8F)
+                        .noSave()
+                        .noSummon()
+                        .clientTrackingRange(10)
+                        .updateInterval(2)
+                        .build("rework_decoy"));
     }
 
     @SuppressWarnings("unchecked")

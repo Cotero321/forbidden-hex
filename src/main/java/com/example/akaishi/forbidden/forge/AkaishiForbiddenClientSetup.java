@@ -95,6 +95,9 @@ public final class AkaishiForbiddenClientSetup {
         // 法阵（X5 布场）：程序化绘制主体 + 覆盖圈 + 词符环（零新增贴图，见 SpellCircleRenderer）
         EntityRenderers.register(AkaishiForbiddenEntities.SPELL_CIRCLE.get(), SpellCircleRenderer::new);
         EntityRenderers.register(AkaishiForbiddenEntities.FAMILIAR.get(), FamiliarRenderer::new);
+        // 影 placeholder: vanilla player model with the caster's skin (no new texture; formal visual in the visual batch)
+        EntityRenderers.register(AkaishiForbiddenEntities.REWORK_DECOY.get(),
+                com.example.akaishi.forbidden.forge.magic.ReworkDecoyRenderer::new);
         EntityRenderers.register(AkaishiForbiddenEntities.WITHERED_REMNANT.get(),
                 com.example.akaishi.forbidden.forge.nether.WitheredRemnantRenderer::new);
         EntityRenderers.register(AkaishiForbiddenEntities.INCINERATION_SPIRIT.get(), com.example.akaishi.forbidden.forge.nether.IncinerationRenderers.Spirit::new);

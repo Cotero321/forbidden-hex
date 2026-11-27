@@ -193,11 +193,12 @@ public final class ReworkProjectileGameTests {
         Rig rig=rig(h,10);
         try{
             long intent=1;
-            // 投蚀 (蚀 batch) and 投蚀叉/散/贯 (蚀补全, 2026-11-26) are supported; 投蚀重 (no impact share) and 投断 stay out.
+            // 投蚀 (蚀 batch) and 投蚀叉/散/贯 (蚀补全, 2026-11-26) are supported; 投蚀重 (no impact share) stays out.
+            // 投断 is supported since the 断 batch (2026-11-27), see ReworkSeverSealGameTests.
             // ASCII case index in messages: the Windows console garbles CJK in the test log.
-            var plans=List.of("投断","投蚀重","投击引","附击");
+            var plans=List.of("投蚀重","投击引","附击");
             for(int i=0;i<plans.size();i++)
-                h.assertTrue(ReworkProjectiles.begin(rig.player(),InteractionHand.MAIN_HAND,intent++,request(plans.get(i)),FIXTURE)==null,"Unsupported plan admitted: U"+i+" (0=sever 1=erode+weight 2=strike+guide 3=attach-strike)");
+                h.assertTrue(ReworkProjectiles.begin(rig.player(),InteractionHand.MAIN_HAND,intent++,request(plans.get(i)),FIXTURE)==null,"Unsupported plan admitted: U"+i+" (0=erode+weight 1=strike+guide 2=attach-strike)");
             h.assertTrue(!MagicStates.state(rig.player()).reworkSessions().busy(),"Refused plan left a session");
             h.assertTrue(WandItem.extraExact(rig.wand(),MagicSource.SAN).equals(ExactValue.of(1000)),"Refused plan paid");
             h.succeed();

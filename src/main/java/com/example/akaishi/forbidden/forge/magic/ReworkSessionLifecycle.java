@@ -63,6 +63,13 @@ public final class ReworkSessionLifecycle {
             event.setCanceled(true);
         }
     }
+    /** 置护 (batch 2, Q2=A): allies that are not players (players run through ReworkPersonalWardMixin). */
+    @SubscribeEvent(priority=net.minecraftforge.eventbus.api.EventPriority.LOWEST)
+    public static void placedWard(net.minecraftforge.event.entity.living.LivingDamageEvent event){
+        if (!event.getEntity().level().isClientSide() && !(event.getEntity() instanceof net.minecraft.world.entity.player.Player)
+                && event.getAmount()>0)
+            event.setAmount(com.example.akaishi.forbidden.magic.rework.ReworkWardZones.absorb(event.getEntity(),event.getAmount()));
+    }
     /** 屏: projectiles that crossed a live screen this tick without hitting anything (level tick END). */
     @SubscribeEvent public static void screenTick(TickEvent.LevelTickEvent event){
         if (event.phase==TickEvent.Phase.END && event.level instanceof net.minecraft.server.level.ServerLevel level)
@@ -117,6 +124,15 @@ public final class ReworkSessionLifecycle {
         if (!event.getLevel().isClientSide() && event.getEntity() instanceof net.minecraft.world.entity.LivingEntity living)
             com.example.akaishi.forbidden.magic.rework.ReworkControl.forget(living);
     }
+    /** 影 (2026-11-27, Q4=A): a goal-driven, non-boss mob newly locking a caster whose live decoy is within 16 blocks
+     * of the mob turns to the decoy instead. Brain-driven mobs (piglins, wardens, ...) are left alone. */
+    @SubscribeEvent(priority=net.minecraftforge.eventbus.api.EventPriority.LOW)
+    public static void decoyTarget(net.minecraftforge.event.entity.living.LivingChangeTargetEvent event){
+        if (event.getEntity().level().isClientSide() || !(event.getEntity() instanceof net.minecraft.world.entity.Mob mob)
+                || event.getTargetType()!=net.minecraftforge.event.entity.living.LivingChangeTargetEvent.LivingTargetType.MOB_TARGET) return;
+        var decoy=com.example.akaishi.forbidden.magic.rework.ReworkDecoys.redirect(mob,event.getNewTarget());
+        if (decoy!=null) event.setNewTarget(decoy);
+    }
     @SubscribeEvent public static void logout(PlayerEvent.PlayerLoggedOutEvent event){invalidate(event.getEntity());}
     @SubscribeEvent public static void dimension(PlayerEvent.PlayerChangedDimensionEvent event){invalidate(event.getEntity());}
     @SubscribeEvent public static void death(LivingDeathEvent event){
@@ -134,9 +150,13 @@ public final class ReworkSessionLifecycle {
             state.reworkGuardLink().clear();
             state.reworkMarks().clear();
             state.reworkScreen().clear();
+            state.reworkDecoys().clear();
             state.reworkWard().clear();
             com.example.akaishi.forbidden.magic.visual.WardVisualEvents.flush((ServerPlayer)player,state.reworkWard(),net.minecraft.world.phys.Vec3.ZERO);
         }
+        // 置护 / 置屏 / 屏笼 (batch 2): placed states never outlive their owner binding.
+        com.example.akaishi.forbidden.magic.rework.ReworkWardZones.clear(player.getUUID());
+        com.example.akaishi.forbidden.magic.rework.ReworkPlacedScreens.clear(player.getUUID());
         ReworkServerSessions.cancel(player,ReworkCastSessions.Stop.BINDING_INVALID);
     }
 }

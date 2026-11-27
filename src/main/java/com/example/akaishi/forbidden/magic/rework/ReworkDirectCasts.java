@@ -40,12 +40,18 @@ public final class ReworkDirectCasts {
         public ReworkCastSessions.Session session(){return session;}
         public ReworkBudgetLedger.Snapshot budget(String effectId){return grant==null?null:grant.snapshot(effectId);}
     }
-    private static final Set<String> WORDS=Set.of(WordKey.STRIKE.label(),WordKey.HEAL.label(),WordKey.WARD.label(),WordKey.SUSTAIN.label(),WordKey.ATTACH.label(),WordKey.QUICK.label(),WordKey.REACH.label(),
+    private static final Set<String> WORDS=Set.of(WordKey.STRIKE.label(),
+            // 汲 (2026-11-27, Q1=A): 附+汲 runs as a single attached hurt plus the capped self-restore.
+            WordKey.SIPHON.label(),WordKey.HEAL.label(),WordKey.WARD.label(),WordKey.SUSTAIN.label(),WordKey.ATTACH.label(),WordKey.QUICK.label(),WordKey.REACH.label(),
             WordKey.BIND.label(),WordKey.PRESS.label(),WordKey.PULL.label(),WordKey.PUSH.label(),WordKey.WEAKEN.label(),
             WordKey.ERODE.label(),WordKey.EMPOWER.label(),WordKey.RECOIL.label(),WordKey.CLEANSE.label(),WordKey.SHIFT.label(),
             WordKey.GUARD_LINK.label(),WordKey.CONCEAL.label(),WordKey.SENSE.label(),WordKey.SCREEN.label(),
             // 绕 (2026-11-27, Q4=A): admitted here only for 绕+屏; supported() refuses every other 绕 effect.
-            WordKey.ORBIT.label());
+            WordKey.ORBIT.label(),
+            // 影 (2026-11-27, Q3=A): 附影 leaves one decoy at the caster's feet.
+            WordKey.DECOY.label(),
+            // 断 (2026-11-27, Q1=A/Q2=B): 附断 on another target, 我断 on the caster's own 屏/影.
+            WordKey.SEVER.label());
     /** 自身四词 (2026-11-26): 强/反 self states, 净 vanilla negatives, 折 horizontal safe move. Self delivery only. */
     private static final Set<String> SELF_WORDS=Set.of(WordKey.EMPOWER.label(),WordKey.RECOIL.label(),WordKey.CLEANSE.label(),WordKey.SHIFT.label());
     private ReworkDirectCasts() {}
@@ -57,7 +63,8 @@ public final class ReworkDirectCasts {
         if (state==null) return null;
         var session=ReworkServerSessions.begin(caster,hand,intent,input,new ReworkServerSessions.Checks(){
             public boolean admitted(ServerPlayer player,ReworkCompiledPlan plan){
-                return supported(plan) && authority.admitted(player,plan) && permitted(player,plan,target,authority);
+                return supported(plan) && authority.admitted(player,plan) && permitted(player,plan,target,authority)
+                        && decoyAdmissible(player,plan) && severAdmissible(player,plan,target);
             }
             public boolean target(ServerPlayer player,String effectId,UUID id){
                 // The frozen plan comes from the same real session's server-side compilation.
@@ -103,6 +110,12 @@ public final class ReworkDirectCasts {
             boolean guard=label.equals(WordKey.GUARD_LINK.label()),conceal=label.equals(WordKey.CONCEAL.label()),
                     sense=label.equals(WordKey.SENSE.label()),screen=label.equals(WordKey.SCREEN.label());
             boolean selfWord=empower||recoil||cleanse||shift||guard||conceal||sense||screen;
+            boolean siphon=label.equals(WordKey.SIPHON.label());
+            boolean decoy=label.equals(WordKey.DECOY.label());
+            // 断 (Q1=A/Q2=B): 附断 walks the priority table; 我断 ends only the caster's own 屏/影 and spends no point.
+            boolean sever=label.equals(WordKey.SEVER.label());
+            boolean selfSever=sever&&cast.session.plan().syntax().mainDelivery()==MainDelivery.SELF;
+            ReworkSever.Plan severPlan=sever&&!selfSever?ReworkSever.plan(cast.target,amount):null;
             // 绕+屏: the compiled radius is the orbit radius (catalog 1.2), branches the carrier count (2, or 3 with 叉).
             boolean orbitScreen=screen&&cast.session.plan().syntax().mainDelivery()==MainDelivery.ORBIT;
             // No real() helper exists in this class; reuse the binary32 projection already used for 前方 range.
@@ -122,15 +135,30 @@ public final class ReworkDirectCasts {
                     || recoil&&!buffs.canInstallRecoil(amount,now)
                     || guard&&!link.canInstall(cast.caster,cast.target,amount,stateTicks,now)
                     || conceal&&!stealth.canInstallConceal(stateTicks,now) || sense&&senseTargets.isEmpty()
+                    // 断: what was removable at admission may have ended by the ready tick.
+                    || sever&&!selfSever&&severPlan==null || selfSever&&ReworkSever.selfItems(cast.caster).isEmpty()
                     // 屏: an equal-or-weaker live screen (or a degenerate frozen size) is resisted before reservation.
                     || screen&&(!(screenHalfWidth>0) || !(screenHeight>0) || !screenState.canInstall(amount,stateTicks,now))) {
                 var stream=ReworkServerSessions.visuals(cast.session);
                 if (stream!=null) stream.emit(ReworkCastFx.Phase.RESISTED,cast.target.getBoundingBox().getCenter(),cast.target.getId(),0,(short)0);
                 return result(Status.RESISTED);
             }
+            if (selfSever) {
+                // 我断 (Q2=B): no removal point is spent, so no payload node is reserved (the ledger refuses a zero node).
+                // The frozen self target is re-checked; the caster's own 屏/影 end with no detonation and no refund.
+                if (!legalTarget(cast.caster,cast.session.plan(),cast.target)) return unpublished(cast);
+                int ended=ReworkSever.selfApply(cast.caster);
+                var stream=ReworkServerSessions.visuals(cast.session);
+                if (stream!=null) {
+                    var at=cast.caster.getBoundingBox().getCenter();
+                    stream.emit(ReworkCastFx.Phase.PULSE,at,cast.caster.getId(),0,(short)0);
+                    stream.emit(ended>0?ReworkCastFx.Phase.APPLIED:ReworkCastFx.Phase.RESISTED,at,cast.caster.getId(),ended>0?1:0,(short)0);
+                }
+                return result(ended>0?Status.APPLIED:Status.RESISTED);
+            }
             // 净/折 reserve only the points/distance actually used; the remainder returns with the ledger.
             // 感 reserves only the revealed targets' share of the target*tick budget.
-            ExactValue reserved=cleanse?cleansePlan.cost():shift?shiftTo.blocks()
+            ExactValue reserved=cleanse?cleansePlan.cost():sever?severPlan.cost():shift?shiftTo.blocks()
                     :sense?amount.multiply(ExactValue.of(senseTargets.size())).divide(effect.spatial().targetCapacity()):amount;
             ReworkErode.Origin origin=erode?new ReworkErode.Origin(cast.session.intent(),cast.session.readyTick()):null;
             if (erode && ReworkErode.preview(cast.caster.getUUID(),origin,cast.target,nativeAmount,now)!=ReworkErode.Outcome.APPLIED) {
@@ -178,9 +206,17 @@ public final class ReworkDirectCasts {
                 } else if (screen) {
                     // 屏: world-fixed plane OFFSET in front of the caster's feet, frozen size, IP = the bought amount.
                     applied[0]=screenState.install(cast.caster,cast.session.intent(),amount,screenHalfWidth,screenHeight,stateTicks,now);
-                } else if (effect.word().label().equals(WordKey.STRIKE.label())) {
+                } else if (decoy) {
+                    // 影 (Q3=A): 附影 leaves the decoy at the caster's feet; lifetime is the only growth.
+                    applied[0]=cast.state.reworkDecoys().install(cast.caster,cast.caster.position(),stateTicks,now);
+                } else if (sever) {
+                    // 断 (Q1=A): only the planned items; one that ended meanwhile is simply not counted.
+                    applied[0]=ReworkSever.apply(cast.target,severPlan)>0;
+                } else if (effect.word().label().equals(WordKey.STRIKE.label()) || siphon) {
                     applied[0]=cast.target.hurt(ReworkDamageTypes.source(cast.caster.serverLevel(),cast.caster,effect.context().wordInk().id()),nativeAmount);
                     observed[0]=Math.max(0,before-cast.target.getHealth());
+                    // 汲 (Q2=A): one direct pulse per session, so the whole 2HP cap is still free here.
+                    if (siphon && applied[0]) ReworkSiphon.restore(cast.caster,effect,cast.target,observed[0],0);
                 } else if (effect.word().label().equals(WordKey.WARD.label())) {
                     applied[0]=cast.state.reworkWard().install(cast.session.intent(),payload.amount(),effect.output().finalDurationTicks(),now);
                     com.example.akaishi.forbidden.magic.visual.WardVisualEvents.flush(cast.caster,cast.state.reworkWard(),net.minecraft.world.phys.Vec3.ZERO);
@@ -191,10 +227,10 @@ public final class ReworkDirectCasts {
                 var stream=ReworkServerSessions.visuals(cast.session);
                 if (stream!=null) {
                     stream.emit(ReworkCastFx.Phase.PULSE,contact,cast.target.getId(),0,(short)0);
-                    if (observed[0]<=0 && (effect.word().label().equals(WordKey.HEAL.label()) || applied[0] && effect.word().label().equals(WordKey.STRIKE.label()))) return;
-                    var phase=!applied[0]?ReworkCastFx.Phase.RESISTED:effect.word().label().equals(WordKey.STRIKE.label())
+                    if (observed[0]<=0 && (effect.word().label().equals(WordKey.HEAL.label()) || applied[0] && (effect.word().label().equals(WordKey.STRIKE.label()) || siphon))) return;
+                    var phase=!applied[0]?ReworkCastFx.Phase.RESISTED:effect.word().label().equals(WordKey.STRIKE.label()) || siphon
                             ?ReworkCastFx.Phase.HIT:ReworkCastFx.Phase.APPLIED;
-                    stream.emit(phase,contact,cast.target.getId(),control||erode||selfWord?(applied[0]?1:0):Math.min(1,observed[0]/nativeAmount),(short)0);
+                    stream.emit(phase,contact,cast.target.getId(),control||erode||selfWord||sever?(applied[0]?1:0):Math.min(1,observed[0]/nativeAmount),(short)0);
                 }
             });
             if (!committed) return unpublished(cast);
@@ -238,6 +274,15 @@ public final class ReworkDirectCasts {
                     && effect.schedule().topology()==ReworkSchedule.Topology.STATE_ONCE
                     && effect.schedule().anchor()==ReworkSchedule.Anchor.CAST_COMMIT && effect.schedule().startOffsetTicks()==0
                     && effect.impactBudgetShare().equals(ExactValue.ZERO) && effect.output().components().size()==1;
+        // 影 (2026-11-27, Q3=A): 附影 one decoy at the caster's feet; lifetime is its only component.
+        if (effect.word().label().equals(WordKey.DECOY.label()))
+            return delivery == MainDelivery.ATTACH && effect.stage()==0
+                    && effect.spatial().footprint()==ReworkSpatialPlan.Footprint.POINT
+                    && effect.spatial().branches()==1 && effect.spatial().targetCapacity()==1
+                    && effect.schedule().topology()==ReworkSchedule.Topology.STATE_ONCE
+                    && effect.schedule().pulses().size()==1
+                    && effect.schedule().anchor()==ReworkSchedule.Anchor.CAST_COMMIT && effect.schedule().startOffsetTicks()==0
+                    && effect.impactBudgetShare().equals(ExactValue.ZERO) && effect.output().components().size()==1;
         if (effect.word().label().equals(WordKey.CONCEAL.label()) || effect.word().label().equals(WordKey.SENSE.label())) {
             boolean sense=effect.word().label().equals(WordKey.SENSE.label());
             int c=effect.spatial().targetCapacity();
@@ -259,8 +304,17 @@ public final class ReworkDirectCasts {
                     && effect.impactBudgetShare().equals(ExactValue.ZERO)
                     && effect.output().components().size()==(effect.word().label().equals(WordKey.RECOIL.label())?2:1);
         }
+        // 断 (2026-11-27, Q1=A/Q2=B): 附断 one other target, 我断 the caster; one instant node, no impact share.
+        if (effect.word().label().equals(WordKey.SEVER.label()))
+            return (delivery == MainDelivery.ATTACH || delivery == MainDelivery.SELF) && effect.stage()==0
+                    && effect.spatial().footprint()==ReworkSpatialPlan.Footprint.POINT
+                    && effect.spatial().branches()==1 && effect.spatial().targetCapacity()==1
+                    && effect.schedule().topology()==ReworkSchedule.Topology.ONCE
+                    && effect.schedule().pulses().size()==1
+                    && effect.schedule().anchor()==ReworkSchedule.Anchor.CAST_COMMIT && effect.schedule().startOffsetTicks()==0
+                    && effect.impactBudgetShare().equals(ExactValue.ZERO) && effect.output().components().size()==1;
         if (ReworkControl.supported(effect.word().label()))
-            // Control batch: 附 single target only; 置/流/旋 control and 断/封 stay refused before payment.
+            // Control batch: 附 single target only; 置/流/旋 control and 附封 stay refused before payment.
             return delivery == MainDelivery.ATTACH && effect.stage()==0
                     && effect.spatial().footprint()==ReworkSpatialPlan.Footprint.POINT
                     && effect.spatial().branches()==1 && effect.spatial().targetCapacity()==1
@@ -275,6 +329,20 @@ public final class ReworkDirectCasts {
                 && effect.schedule().anchor()==ReworkSchedule.Anchor.CAST_COMMIT && effect.schedule().startOffsetTicks()==0
                 && effect.impactBudgetShare().equals(ExactValue.ZERO) && effect.output().components().size()==1;
     }
+    /** 影 (Q3=A): one decoy per owner across every cast and standing room at the caster's feet; before payment. */
+    private static boolean decoyAdmissible(ServerPlayer caster,ReworkCompiledPlan plan){
+        if (!plan.effects().get(0).word().label().equals(WordKey.DECOY.label())) return true;
+        var state=MagicStates.state(caster);
+        return state!=null && state.reworkDecoys().canInstall(caster,ReworkServerSessions.clock(caster))
+                && ReworkDecoys.space(caster.serverLevel(),caster.position());
+    }
+    /** 断 (Q1=A/Q2=B): nothing removable resists before payment; execute re-checks at the ready tick. */
+    private static boolean severAdmissible(ServerPlayer caster,ReworkCompiledPlan plan,LivingEntity target){
+        var effect=plan.effects().get(0);
+        if (!effect.word().label().equals(WordKey.SEVER.label())) return true;
+        if (plan.syntax().mainDelivery()==MainDelivery.SELF) return !ReworkSever.selfItems(caster).isEmpty();
+        return ReworkSever.plan(target,effect.output().ledgerBudget())!=null;
+    }
     private static boolean permitted(ServerPlayer caster,ReworkCompiledPlan plan,LivingEntity target,Authority authority) {
         String effect=plan.effects().get(0).word().id();
         return legalTarget(caster,plan,target) && authority.target(caster,effect,target) && legalTarget(caster,plan,target);
@@ -285,11 +353,15 @@ public final class ReworkDirectCasts {
         var effect=plan.effects().get(0);boolean heal=effect.word().label().equals(WordKey.HEAL.label()) || effect.word().label().equals(WordKey.WARD.label())
                 || SELF_WORDS.contains(effect.word().label()) || effect.word().label().equals(WordKey.GUARD_LINK.label())
                 || effect.word().label().equals(WordKey.CONCEAL.label()) || effect.word().label().equals(WordKey.SENSE.label())
-                || effect.word().label().equals(WordKey.SCREEN.label());
+                || effect.word().label().equals(WordKey.SCREEN.label())
+                || effect.word().label().equals(WordKey.DECOY.label())
+                // 我断 ends only the caster's own states, so it is caster-anchored like the other self words.
+                || effect.word().label().equals(WordKey.SEVER.label()) && plan.syntax().mainDelivery() == MainDelivery.SELF;
         // 自身 and 自身脉冲 (感) both anchor on the caster; the cast's direct target must be the caster itself.
         // 屏 on 前方定向 is also caster-anchored: the screen is placed in front of the caster, not on another entity.
         if ((plan.syntax().mainDelivery() == MainDelivery.SELF || plan.syntax().mainDelivery() == MainDelivery.SELF_PULSE
-                || effect.word().label().equals(WordKey.SCREEN.label()))
+                || effect.word().label().equals(WordKey.SCREEN.label())
+                || effect.word().label().equals(WordKey.DECOY.label()))
                 && target!=caster) return false;
         // 佑 (Q1=A): one other allied target; never the caster itself.
         if (effect.word().label().equals(WordKey.GUARD_LINK.label()) && target==caster) return false;
@@ -300,8 +372,12 @@ public final class ReworkDirectCasts {
             Entity owner=owner(caster,target);
             if (owned(target) && !(owner instanceof Player)) return false; // Missing owner/relationship evidence.
             if (owner instanceof Player player && (!caster.getServer().isPvpAllowed() || !caster.canHarmPlayer(player))) return false;
-            if (target.isInvulnerableTo(ReworkDamageTypes.source(caster.serverLevel(),caster,effect.context().wordInk().id()))) return false;
+            // 断 carries no damage, so damage invulnerability does not refuse it (same as 标).
+            if (!effect.word().label().equals(WordKey.SEVER.label())
+                    && target.isInvulnerableTo(ReworkDamageTypes.source(caster.serverLevel(),caster,effect.context().wordInk().id()))) return false;
         }
+        // 他 (v3_3, 2026-11-27): never the caster, even for effects that may land on the caster by default.
+        if (target==caster && plan.syntax().target()==ReworkSpellNormalizer.TargetMode.OTHER) return false;
         if (target==caster) return heal;
         double range=ReworkWorldAmounts.hp(effect.spatial().range());
         return caster.getEyePosition().distanceToSqr(target.getEyePosition())<=range*range && caster.hasLineOfSight(target);

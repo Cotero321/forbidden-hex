@@ -100,6 +100,9 @@ public final class AkaishiForbiddenModForge {
                 (EntityAttributeCreationEvent event) ->
                         event.put(AkaishiForbiddenEntities.FAMILIAR.get(), FamiliarEntity.createAttributes().build()));
         FMLJavaModLoadingContext.get().getModEventBus().addListener(
+                (EntityAttributeCreationEvent event) -> event.put(AkaishiForbiddenEntities.REWORK_DECOY.get(),
+                        net.minecraft.world.entity.LivingEntity.createLivingAttributes().build()));
+        FMLJavaModLoadingContext.get().getModEventBus().addListener(
                 (EntityAttributeCreationEvent event) ->
                         event.put(AkaishiForbiddenEntities.AGAITOLOS.get(), AgaitolosEntity.createAttributes().build()));
         FMLJavaModLoadingContext.get().getModEventBus().addListener(

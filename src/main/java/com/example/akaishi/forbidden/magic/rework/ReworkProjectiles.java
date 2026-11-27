@@ -48,9 +48,12 @@ public final class ReworkProjectiles {
             WordKey.PIERCE.label(), WordKey.BOUNCE.label(), WordKey.RETURN.label(), WordKey.REACH.label(), WordKey.HASTE.label(),
             WordKey.LINGER.label(), WordKey.WEIGHT.label(), WordKey.VOLUME.label(),
             WordKey.BIND.label(), WordKey.PRESS.label(), WordKey.PULL.label(), WordKey.PUSH.label(), WordKey.WEAKEN.label(),
-            WordKey.ERODE.label(), WordKey.SEAL.label(), WordKey.MARK.label());
+            WordKey.ERODE.label(), WordKey.SEAL.label(), WordKey.MARK.label(), WordKey.SEVER.label(),
+            // 汲 (2026-11-27, Q1=A): 投/挥+汲; same single hurt as 击 plus the capped self-restore.
+            WordKey.SIPHON.label());
     /** 挥 (2026-11-27, Q3=A): words this batch can sweep; 重 only converts 击's impact share (no gravity on 挥). */
-    private static final Set<String> SWEEP_WORDS = Set.of(WordKey.SWEEP.label(), WordKey.STRIKE.label(), WordKey.WEIGHT.label());
+    private static final Set<String> SWEEP_WORDS = Set.of(WordKey.SWEEP.label(), WordKey.STRIKE.label(), WordKey.WEIGHT.label(),
+            WordKey.SIPHON.label());
     /** 挥 arc: from 60 degrees right of the look frozen at launch to 60 degrees left (about the view's local up axis,
      * so a downward look still reaches low targets), over 4 ticks, sampled every 10 degrees. */
     static final double SWEEP_HALF_DEGREES = 60;
@@ -80,6 +83,8 @@ public final class ReworkProjectiles {
         private final ReworkControl.Permits permits = new ReworkControl.Permits();
         /** 绕 (Q4=A): a target settles at most once per cast, whichever carrier reaches it first. */
         private final Set<UUID> orbitSettled = new HashSet<>();
+        /** 汲 (Q2=A): HP really restored to the caster by this cast session, across every branch and sweep tick. */
+        private float siphonHealed;
         private Cast(ServerPlayer caster, InteractionHand hand, ReworkCompiledPlan[] plan) {
             this.caster = caster; this.hand = hand; this.plan = plan;
         }
@@ -88,6 +93,7 @@ public final class ReworkProjectiles {
         public ReworkCastSessions.Released carrier() { return carrier; }
         public boolean done() { return done; }
         public int launchedCarriers() { return flights.size(); }
+        public float siphonHealed() { return siphonHealed; }
         public int bounces() { int n = 0; for (Flight f : flights) n += f.bounces; return n; }
         public ReworkBudgetLedger.Snapshot budget(String effectId) { return carrier == null ? null : carrier.snapshot(effectId); }
     }
@@ -156,6 +162,10 @@ public final class ReworkProjectiles {
 
     /** Plans this batch can execute completely; everything else must be refused before payment. */
     static boolean supported(ReworkCompiledPlan plan) {
+        // 汲 (2026-11-27, Q1=A): the compiler gives 汲 no impact share (击/爆 only), so 重 would be a paid word with no
+        // effect (plus gravity on 投); refused before payment on both 投 and 挥.
+        if (plan.effects().stream().anyMatch(e -> e.word().label().equals(WordKey.SIPHON.label()))
+                && plan.syntax().normalizedWords().stream().anyMatch(w -> w.label().equals(WordKey.WEIGHT.label()))) return false;
         // 挥 (2026-11-27, Q3=A): 挥+击 with optional 重 only; the session gate fixes 击, capacity 1 and one pulse.
         if (plan.syntax().mainDelivery() == MainDelivery.SWEEP)
             return ReworkCastSessions.detached(plan)
@@ -184,14 +194,15 @@ public final class ReworkProjectiles {
                     && effect.impactBudgetShare().signum() == 0
                     && effect.schedule().topology() == ReworkSchedule.Topology.ERODE
                     && plan.syntax().normalizedWords().stream().noneMatch(w -> w.label().equals(WordKey.WEIGHT.label()));
-        if (ReworkControl.supported(label) || seal)
+        // 断 (2026-11-27, Q1=A): same single-target gate as 封; nothing removable resists at contact before reservation.
+        if (ReworkControl.supported(label) || seal || label.equals(WordKey.SEVER.label()))
             // 封首批: same single-target gate as control; Bosses and abilities outside the table resist at contact.
             // Control batch: single target only; 叉/散/贯 widen the target set and 重 adds impact, both refused here.
             // 重 gives control no impact share (compiler: 击/爆 only) but would still add gravity and a paid word.
             return effect.spatial().footprint() == ReworkSpatialPlan.Footprint.POINT && effect.spatial().targetCapacity() == 1
                     && effect.spatial().branches() == 1 && effect.impactBudgetShare().signum() == 0
                     && plan.syntax().normalizedWords().stream().noneMatch(w -> w.label().equals(WordKey.WEIGHT.label()));
-        if (!Set.of(WordKey.STRIKE.label(), WordKey.BLAST.label(), WordKey.HEAL.label()).contains(label)) return false;
+        if (!Set.of(WordKey.STRIKE.label(), WordKey.BLAST.label(), WordKey.HEAL.label(), WordKey.SIPHON.label()).contains(label)) return false;
         var footprint = effect.spatial().footprint();
         return label.equals(WordKey.BLAST.label()) ? footprint == ReworkSpatialPlan.Footprint.BLAST
                 : footprint == ReworkSpatialPlan.Footprint.POINT;
@@ -485,7 +496,7 @@ public final class ReworkProjectiles {
                 f.finished = true; return;
             }
             if (f.effect.word().label().equals(WordKey.BLAST.label())) {
-                if (open(level, air)) explode(cast, engine, f, air, now);
+                if (open(level, air)) explode(cast, engine, f, air, null, now);
                 f.finished = true; return;
             }
             if (f.bounces < plan.modifiers().maximumBounces() && open(level, air)) {
@@ -534,7 +545,7 @@ public final class ReworkProjectiles {
         f.met.add(entity.getUUID());
         if (!(entity instanceof LivingEntity target)) return Outcome.STOP; // A non-living body still blocks the carrier.
         String label = f.effect.word().label();
-        if (label.equals(WordKey.BLAST.label())) { explode(cast, engine, f, at, now); return Outcome.STOP; }
+        if (label.equals(WordKey.BLAST.label())) { explode(cast, engine, f, at, entity, now); return Outcome.STOP; }
         if (!legal(cast.caster, f.effect, target)) return Outcome.STOP; // An ally/protected body stops it, no effect.
         var plan = cast.plan[0];
         boolean pierce = plan.syntax().normalizedWords().stream().anyMatch(w -> w.label().equals(WordKey.PIERCE.label()));
@@ -551,16 +562,19 @@ public final class ReworkProjectiles {
     }
 
     /** 爆 (matrix section 3): nearest-box distance d, w=max(0,1-d/R), damage_i = B*w_i/max(1,sum w); walls occlude. */
-    private static void explode(Cast cast, ReworkCastSessions engine, Flight f, Vec3 center, long now) {
+    private static void explode(Cast cast, ReworkCastSessions engine, Flight f, Vec3 center, Entity first, long now) {
         ServerLevel level = cast.caster.serverLevel();
         double radius = hp(f.effect.spatial().radius());
-        int capacity = f.effect.spatial().targetCapacity();
+        // 你 (v3_3, 2026-11-27): no splash. Only the body the carrier met (or the nearest one at a block impact)
+        // settles, under the same frozen radius, weight rule and share; range and budget never change.
+        boolean single = cast.plan[0].syntax().single();
+        int capacity = single ? 1 : f.effect.spatial().targetCapacity();
         if (!(radius > 0)) return;
         if (cast.fx != null) cast.fx.emit(ReworkCastFx.Phase.HIT, center, -1, 1f, (short) 0);
         record Candidate(LivingEntity target, double distance, ExactValue weight) {}
         List<Candidate> candidates = new ArrayList<>();
         for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, new AABB(center, center).inflate(radius + 1),
-                e -> e != cast.caster && !e.isSpectator())) {
+                e -> e != cast.caster && !e.isSpectator() && (!single || first == null || e == first))) {
             AABB box = target.getBoundingBox();
             Vec3 nearest = new Vec3(clamp(center.x, box.minX, box.maxX), clamp(center.y, box.minY, box.maxY), clamp(center.z, box.minZ, box.maxZ));
             double distance = center.distanceTo(nearest);
@@ -616,13 +630,26 @@ public final class ReworkProjectiles {
             if (cast.fx != null) cast.fx.emit(ReworkCastFx.Phase.RESISTED, target.getBoundingBox().getCenter(), target.getId(), 0f, (short) 0);
             return;
         }
-        var ticket = engine.reserveContact(cast.carrier, id, f.branch, target.getUUID(), seal ? sealCost : amount, now);
+        // 断 (Q1=A): the priority table at contact; only the used points are reserved, nothing removable spends nothing.
+        boolean sever = f.effect.word().label().equals(WordKey.SEVER.label());
+        ReworkSever.Plan severPlan = sever ? ReworkSever.plan(target, amount) : null;
+        if (sever && severPlan == null) {
+            if (cast.fx != null) cast.fx.emit(ReworkCastFx.Phase.RESISTED, target.getBoundingBox().getCenter(), target.getId(), 0f, (short) 0);
+            return;
+        }
+        var ticket = engine.reserveContact(cast.carrier, id, f.branch, target.getUUID(),
+                seal ? sealCost : sever ? severPlan.cost() : amount, now);
         if (ticket == null) return;
         boolean heal = f.effect.word().label().equals(WordKey.HEAL.label());
+        boolean siphon = f.effect.word().label().equals(WordKey.SIPHON.label());
         boolean control = ReworkControl.supported(f.effect.word().label());
         boolean[] landed = {false};
-        ExactValue impact = heal || control || erode || seal || mark ? ExactValue.ZERO : f.effect.impactBudgetShare();
+        ExactValue impact = heal || control || erode || seal || mark || sever ? ExactValue.ZERO : f.effect.impactBudgetShare();
         engine.deliverContact(ticket, now, () -> {
+            if (sever) {
+                landed[0] = ReworkSever.apply(target, severPlan) > 0;
+                return;
+            }
             if (mark) {
                 landed[0] = marks.mark(cast.caster, target.getUUID(), null, cast.carrier.intent(), markTicks, now);
                 return;
@@ -645,8 +672,12 @@ public final class ReworkProjectiles {
             if (heal) { float before = target.getHealth(); target.heal(hp(amount)); landed[0] = target.getHealth() > before; return; }
             float damage = hp(amount.multiply(ExactValue.ONE.subtract(impact)));
             var source = ReworkDamageTypes.source(cast.caster.serverLevel(), cast.caster, f.effect.context().wordInk().id());
+            float lifeBefore = target.getHealth();
             boolean hurt = damage > 0 && target.hurt(source, damage);
             landed[0] = hurt;
+            if (hurt && siphon)
+                cast.siphonHealed += ReworkSiphon.restore(cast.caster, f.effect, target,
+                        Math.max(0, lifeBefore - target.getHealth()), cast.siphonHealed);
             if (hurt && impact.signum() > 0 && direction.horizontalDistanceSqr() > 1e-12) {
                 double strength = Math.min(1, hp(amount.multiply(impact)) * KNOCKBACK_PER_HP);
                 Vec3 flat = new Vec3(direction.x, 0, direction.z).normalize();
@@ -655,7 +686,7 @@ public final class ReworkProjectiles {
         });
         if (cast.fx != null) {
             // Same convention as the direct executor: strike/blast HIT, heal APPLIED, a refused native hurt RESISTED.
-            var phase = control || erode || seal || mark ? (landed[0] ? ReworkCastFx.Phase.APPLIED : ReworkCastFx.Phase.RESISTED)
+            var phase = control || erode || seal || mark || sever ? (landed[0] ? ReworkCastFx.Phase.APPLIED : ReworkCastFx.Phase.RESISTED)
                     : heal ? ReworkCastFx.Phase.APPLIED : landed[0] ? ReworkCastFx.Phase.HIT : ReworkCastFx.Phase.RESISTED;
             cast.fx.emit(phase, target.getBoundingBox().getCenter(), target.getId(), landed[0] ? 1f : 0f, (short) 0);
         }
@@ -672,8 +703,10 @@ public final class ReworkProjectiles {
         if (!caster.isAlive() || caster.isSpectator() || target == caster || target.isRemoved() || !target.isAlive()
                 || target.isSpectator() || target.level() != caster.level()
                 || caster.serverLevel().getEntity(target.getUUID()) != target) return false;
-        boolean heal = effect.word().label().equals(WordKey.HEAL.label());
+        // 置净 (batch 2, 2026-11-27): 净 removes allies' negatives, so it is judged like 愈 (allied only). 投 never runs 净.
+        boolean heal = effect.word().label().equals(WordKey.HEAL.label()) || effect.word().label().equals(WordKey.CLEANSE.label());
         boolean mark = effect.word().label().equals(WordKey.MARK.label());
+        boolean sever = effect.word().label().equals(WordKey.SEVER.label());
         boolean allied = ReworkDirectCasts.allied(caster, target);
         // 感 (Q3=A): a concealment this caster's live 感 sees through does not hide the target from its new spells.
         if (heal ? !allied : allied || MagicResolvers.hidden(target) && !ReworkStealth.revealedTo(caster, target)) return false;
@@ -681,8 +714,8 @@ public final class ReworkProjectiles {
             Entity owner = ReworkDirectCasts.owner(caster, target);
             if (ReworkDirectCasts.owned(target) && !(owner instanceof Player)) return false;
             if (owner instanceof Player player && (!caster.getServer().isPvpAllowed() || !caster.canHarmPlayer(player))) return false;
-            // 标 carries no damage, so damage invulnerability does not refuse it.
-            if (!mark && target.isInvulnerableTo(ReworkDamageTypes.source(caster.serverLevel(), caster, effect.context().wordInk().id()))) return false;
+            // 标/断 carry no damage, so damage invulnerability does not refuse them.
+            if (!mark && !sever && target.isInvulnerableTo(ReworkDamageTypes.source(caster.serverLevel(), caster, effect.context().wordInk().id()))) return false;
         }
         return true;
     }

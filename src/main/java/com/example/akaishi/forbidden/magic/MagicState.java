@@ -191,6 +191,10 @@ public final class MagicState implements ForbiddenSubState {
     private final transient com.example.akaishi.forbidden.magic.rework.ReworkScreen reworkScreen =
             new com.example.akaishi.forbidden.magic.rework.ReworkScreen();
     public com.example.akaishi.forbidden.magic.rework.ReworkScreen reworkScreen() { return reworkScreen; }
+    /** 影 (2026-11-27): at most one owner-bound decoy; transient, cleared on death/logout/dimension change. */
+    private final transient com.example.akaishi.forbidden.magic.rework.ReworkDecoys reworkDecoys =
+            new com.example.akaishi.forbidden.magic.rework.ReworkDecoys();
+    public com.example.akaishi.forbidden.magic.rework.ReworkDecoys reworkDecoys() { return reworkDecoys; }
     public com.example.akaishi.forbidden.magic.rework.ReworkCastSessions reworkSessions() { return reworkSessions; }
     /** Only cancelled settlement follows a clone; no execution permission is inherited. */
     public void transferCancelledReworkSessionsTo(MagicState target) {

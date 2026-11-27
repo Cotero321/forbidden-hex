@@ -9,7 +9,7 @@ import com.example.akaishi.forbidden.magic.rework.ReworkFxDescriptor.Trigger;
 /** v3.2语义权威目录；与旧51词显式分版，尚未暗接旧执行器。 */
 public final class ReworkWordCatalog {
     public static final int SEMANTIC_VERSION = 3;
-    public enum Category { EFFECT, DELIVERY, SHAPE, TIMING, MODIFIER }
+    public enum Category { EFFECT, DELIVERY, SHAPE, TIMING, MODIFIER, TARGET }
     public enum Axis { ATTACK, DEFENSE, UTILITY, NONE }
     public record Word(String id, String label, Category category, Axis axis, String base,
             String unit, int cost, int cooldownTicks, int windupTicks, int durationTicks,
@@ -20,7 +20,7 @@ public final class ReworkWordCatalog {
         public boolean has(Role role) { return traits().roles().contains(role); }
         public WordKey key() { return WordKey.of(label); }
     }
-    /** 63 个词的类型化名字；常量名与 id 后缀一致，label 与词表中文名一致，check() 校验一一对应。 */
+    /** 66 个词（v3_2 的 63 词 + v3_3 指向 3 词）的类型化名字；常量名与 id 后缀一致，label 与词表中文名一致，check() 校验一一对应。 */
     public enum WordKey {
         STRIKE("击"),
         BLAST("爆"),
@@ -84,7 +84,11 @@ public final class ReworkWordCatalog {
         LINGER("滞"),
         WEIGHT("重"),
         GUIDE("引"),
-        RESTRAIN("敛");
+        RESTRAIN("敛"),
+        // v3_3 指向词（2026-11-27）。
+        SELF("我"),
+        YOU("你"),
+        OTHER("他");
         private static final Map<String, WordKey> BY_LABEL = new HashMap<>();
         static { for (WordKey k : values()) BY_LABEL.put(k.label, k); }
         private final String label;
@@ -166,7 +170,7 @@ public final class ReworkWordCatalog {
         add(new Word("forbidden_hex:word_weaken", "削", Category.EFFECT, Axis.ATTACK, "240", "护甲点×tick", 90, 50, 8, 60, "投", 3, "基础4护甲点持续60tick；最多原护甲50%，不负防御、不通吃魔法抗性"),
                 t(Anchor.TARGET, Trigger.APPLIED, L("armor_shards", .2, .04, 8, 4), "投附置", 10));
         add(new Word("forbidden_hex:word_sever", "断", Category.EFFECT, Axis.UTILITY, "2", "解除点", 100, 50, 6, 0, "投", 3, "终止许可持续/连接；自身场域可主动撤除，但不引爆、不退款"),
-                t(Anchor.LINK, Trigger.APPLIED, L("sever_cross", .45, .04, 6, 2), "投附置", 10));
+                t(Anchor.LINK, Trigger.APPLIED, L("sever_cross", .45, .04, 6, 2), "投附置|自身", 10));
         add(new Word("forbidden_hex:word_seal", "封", Category.EFFECT, Axis.ATTACK, "2", "封禁等级点", 150, 90, 8, 40, "投", 4, "仅适配表内特殊能力；普通40tick，Boss只允许打断或有限延缓"),
                 t(Anchor.TARGET, Trigger.APPLIED, L("closing_cage", .6, .04, 8, 4), "投附置", 10));
         add(new Word("forbidden_hex:word_shift", "折", Category.EFFECT, Axis.UTILITY, "5", "格安全位移", 110, 60, 6, 0, "自身", 3, "自己或获位移许可队友短距移动；路径和落点都验，不穿墙"),
@@ -259,6 +263,13 @@ public final class ReworkWordCatalog {
                 t(Anchor.OWNER, Trigger.DELIVERY, Audience.OWNER, L("private_guides", 1, .2, 0, 1), "", 0));
         add(new Word("forbidden_hex:word_restrain", "敛", Category.MODIFIER, Axis.NONE, "", "", 10, 0, 0, 0, "", 4, "声光更克制，支持AI惊动半径×0.7，SAN散射减半；不免支付或暴露"),
                 t(Anchor.CARRIER, Trigger.DELIVERY, L("restrained", .7, .5, 0, 1), "", 0));
+        // v3_3 指向词（2026-11-27）：只决定作用于谁；不进有效词数、不计价、无墨水、无冷却，不改射程/预算/形态。
+        add(new Word("forbidden_hex:word_self", "我", Category.TARGET, Axis.NONE, "", "", 0, 0, 0, 0, "", 1, "只作用于施法者自己；不与送法词或形态词同写"),
+                t(Anchor.OWNER, Trigger.COMMIT, L("target_self", 1, 0, 0, 1), "", 0));
+        add(new Word("forbidden_hex:word_you", "你", Category.TARGET, Axis.NONE, "", "", 0, 0, 0, 0, "", 1, "只结算送法第一个有效命中的对象，形态不再扩散"),
+                t(Anchor.TARGET, Trigger.CONTACT, L("target_you", 1, 0, 0, 1), "", 0));
+        add(new Word("forbidden_hex:word_other", "他", Category.TARGET, Axis.NONE, "", "", 0, 0, 0, 0, "", 1, "送法与形态覆盖到的全部对象，排除施法者"),
+                t(Anchor.FIELD, Trigger.DELIVERY, L("target_other", 1, 0, 0, 1), "", 0));
     }
     private ReworkWordCatalog() {}
     private static void add(Word word, Traits traits) {
@@ -291,13 +302,13 @@ public final class ReworkWordCatalog {
     public static Word byLabel(String label) { return LABELS.get(label); }
     public static Collection<Word> all() { return Collections.unmodifiableCollection(WORDS.values()); }
     public static void check() {
-        if (WORDS.size() != 63) throw new IllegalStateException("expected 63 rework words");
-        int[] expected = {23, 6, 12, 7, 15};
+        if (WORDS.size() != 66) throw new IllegalStateException("expected 66 rework words");
+        int[] expected = {23, 6, 12, 7, 15, 3};
         for (Category category : Category.values()) {
             long count = all().stream().filter(w -> w.category() == category).count();
             if (count != expected[category.ordinal()]) throw new IllegalStateException("category count " + category);
         }
-        if (WordKey.values().length != 63) throw new IllegalStateException("WordKey count");
+        if (WordKey.values().length != 66) throw new IllegalStateException("WordKey count");
         for (WordKey key : WordKey.values()) {
             Word word = key.word();
             if (word == null || !word.id().equals("forbidden_hex:word_" + key.name().toLowerCase(Locale.ROOT)))
@@ -311,6 +322,8 @@ public final class ReworkWordCatalog {
                 throw new IllegalStateException("effect traits incomplete " + word.id());
             if (!word.effect() && (!traits.deliveries().isEmpty() || traits.minimumCooldownTicks() != 0))
                 throw new IllegalStateException("non-effect carries effect-only traits " + word.id());
+            if (word.category() == Category.TARGET && (word.cost() != 0 || !word.defaultDelivery().isEmpty()))
+                throw new IllegalStateException("target word carries a price or delivery " + word.id());
         }
         for (MainDelivery d : MainDelivery.values())
             if (d.word() != null && d.word().word().category() != Category.DELIVERY)

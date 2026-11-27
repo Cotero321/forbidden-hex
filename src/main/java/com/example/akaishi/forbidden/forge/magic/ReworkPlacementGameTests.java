@@ -171,7 +171,9 @@ public final class ReworkPlacementGameTests {
     public static void place_refuses_plans_outside_batch_one_before_payment(GameTestHelper h){
         Rig rig=rig(h,8);aimAnchor(rig,ANCHOR_DZ);
         try{
-            for(String text:List.of("置击旋","置击域延","置爆触域"))refused(h,rig,text,"Unsupported place plan");
+            // 置击域延 is supported since batch 2 and 置击旋 since batch 3 (2026-11-27); 延+场 stays refused,
+            // 坠 still refuses 蚀 and 升 refuses 爆 before payment.
+            for(String text:List.of("置击旋延","置蚀坠","置爆触域"))refused(h,rig,text,"Unsupported place plan");
             h.succeed();
         }finally{cleanup(rig);}
     }

@@ -259,16 +259,28 @@ public final class ReworkCastSessions {
     /** One node per effect/branch/target for the whole carrier; the amount is capped by the frozen pulse share. */
     public ContactTicket reserveContact(Released carrier, String effectId, int branch, UUID target,
                                         ExactValue amount, long now) {
+        return reserveContact(carrier, effectId, 0, branch, target, amount, now);
+    }
+
+    /**
+     * 旋/雨 (batch 3, 2026-11-27): a prepaid field carrier settles pulse {@code pulseIndex} of its frozen table. One node
+     * per effect/pulse/branch/target; each pulse is capped by its own frozen share (B/total factor x pulse factor), so an
+     * empty or short pulse never lends its share to a later one. Pulse 0 is the single-contact case of every other carrier.
+     */
+    public ContactTicket reserveContact(Released carrier, String effectId, int pulseIndex, int branch, UUID target,
+                                        ExactValue amount, long now) {
         observe(now); own(carrier); Objects.requireNonNull(target); Objects.requireNonNull(amount);
         if (operating || carrier.closed || now<carrier.start || now>=carrier.deadline) return null;
         var effect=carrier.plan.effects().stream().filter(e->e.word().id().equals(effectId)).findFirst()
                 .orElseThrow(()->bad("Effect not in this carrier"));
         if (branch<0 || branch>=effect.spatial().branches()) throw bad("Branch outside frozen table");
-        var pulse=effect.schedule().pulses().get(0);
+        if (pulseIndex<0 || pulseIndex>=effect.schedule().pulses().size()) throw bad("Pulse outside frozen table");
+        boolean erodeTable=effect.schedule().topology()==ReworkSchedule.Topology.ERODE;
+        if (erodeTable && pulseIndex!=0) return null;
+        var pulse=effect.schedule().pulses().get(pulseIndex);
         // An erode contact buys the whole intrinsic table at once; its state then spends it as B/4 pulses.
-        ExactValue contactFactor=effect.schedule().topology()==ReworkSchedule.Topology.ERODE
-                ?effect.schedule().totalAmountFactor():pulse.amountFactor();
-        NodeKey key=new NodeKey(effectId,0,branch,target);
+        ExactValue contactFactor=erodeTable?effect.schedule().totalAmountFactor():pulse.amountFactor();
+        NodeKey key=new NodeKey(effectId,pulseIndex,branch,target);
         ContactTicket previous=carrier.nodes.get(key);
         if (previous!=null) {
             if (!previous.amount().equals(amount)) throw bad("Repeated node changed its amount");
@@ -280,15 +292,16 @@ public final class ReworkCastSessions {
             if (!carrier.host.releasedValid()) { closeReleased(carrier); return null; }
             if (!carrier.host.permitsReleasedTarget(effectId,target)) return null;
             if (!carrier.targets.contains(target) && carrier.targets.size()>=8) return null;
-            long inBranch=carrier.nodes.keySet().stream().filter(k->k.effect.equals(effectId)&&k.branch==branch).count();
+            long inBranch=carrier.nodes.keySet().stream().filter(k->k.effect.equals(effectId)&&k.pulse==pulseIndex&&k.branch==branch).count();
             if (inBranch>=effect.spatial().targetCapacity() || carrier.nodes.size()>=carrier.plan.worstCaseNodes()) return null;
-            ExactValue allocated=carrier.allocated.getOrDefault(effectId,ExactValue.ZERO);
+            String pulseKey=effectId+":"+pulseIndex;
+            ExactValue allocated=carrier.allocated.getOrDefault(pulseKey,ExactValue.ZERO);
             ExactValue limit=effect.output().ledgerBudget().divide(effect.schedule().totalAmountFactor()).multiply(contactFactor);
             if (allocated.add(amount).compareTo(limit)>0) return null;
             var allocation=carrier.ledger.reserve(carrier.nodes.size(),effectId,amount);
             if (allocation==null) return null;
             ContactTicket ticket=new ContactTicket(carrier,key,now,allocation);
-            carrier.nodes.put(key,ticket); carrier.targets.add(target); carrier.allocated.put(effectId,allocated.add(amount));
+            carrier.nodes.put(key,ticket); carrier.targets.add(target); carrier.allocated.put(pulseKey,allocated.add(amount));
             return ticket;
         } finally { operating=false; }
     }
@@ -339,8 +352,9 @@ public final class ReworkCastSessions {
     private void unreserve(ContactTicket ticket) {
         Released carrier=ticket.carrier;
         if (carrier.ledger.release(ticket.allocation)) {
-            ExactValue left=carrier.allocated.getOrDefault(ticket.key.effect,ExactValue.ZERO).subtract(ticket.amount());
-            carrier.allocated.put(ticket.key.effect,left.max(ExactValue.ZERO));
+            String pulseKey=ticket.key.effect+":"+ticket.key.pulse;
+            ExactValue left=carrier.allocated.getOrDefault(pulseKey,ExactValue.ZERO).subtract(ticket.amount());
+            carrier.allocated.put(pulseKey,left.max(ExactValue.ZERO));
         }
     }
 
@@ -488,6 +502,10 @@ public final class ReworkCastSessions {
     static boolean detached(ReworkCompiledPlan plan) {
         if (plan.syntax().mainDelivery()==MainDelivery.SWEEP) return sweep(plan);
         if (plan.syntax().mainDelivery()==MainDelivery.ORBIT) return orbit(plan);
+        // 置扩词 (2026-11-27, Q4=A): 置+延 / 置+坠 hand package 0 to an anchor carrier; other 置 plans stay attached.
+        if (plan.syntax().mainDelivery()==MainDelivery.PLACE) return ReworkPlacements.releasedPlan(plan);
+        // 附旋 (batch 3): the following field runs on a released carrier; every other 附 plan stays attached.
+        if (plan.syntax().mainDelivery()==MainDelivery.ATTACH) return ReworkAttachedFields.supported(plan);
         if (plan.syntax().mainDelivery()!=MainDelivery.PROJECT || plan.effects().isEmpty()) return false;
         for (var effect:plan.effects()) {
             var schedule=effect.schedule();
@@ -514,7 +532,9 @@ public final class ReworkCastSessions {
     static boolean sweep(ReworkCompiledPlan plan) {
         if (plan.effects().size()!=1 || plan.price().packages().size()!=1) return false;
         var effect=plan.effects().get(0);var schedule=effect.schedule();
-        return effect.word().label().equals(WordKey.STRIKE.label()) && effect.stage()==0
+        // 汲 (2026-11-27, Q1=A): 挥+汲 shares the 挥+击 gate; the carrier owns the per-session restore cap.
+        return (effect.word().label().equals(WordKey.STRIKE.label()) || effect.word().label().equals(WordKey.SIPHON.label()))
+                && effect.stage()==0
                 && effect.spatial().footprint()==ReworkSpatialPlan.Footprint.POINT
                 && effect.spatial().branches()==1 && effect.spatial().targetCapacity()==1
                 && effect.spatial().range().signum()>0
@@ -542,6 +562,18 @@ public final class ReworkCastSessions {
     /** Frozen flight bound: path (return uses its total path; bounces never reset it) over speed, plus two ticks.
      * 绕 carriers live for their frozen orbit window instead (they never travel a path). */
     static long carrierLifetimeTicks(ReworkCompiledPlan plan) {
+        // 置+延/坠: the 延 offset plus the longest 坠 drop plus the settle tick (ReworkPlacements).
+        if (plan.syntax().mainDelivery()==MainDelivery.PLACE) {
+            long lifetime=ReworkPlacements.releasedLifetime(plan);
+            if (lifetime<1 || lifetime>MAX_CARRIER_TICKS) throw bad("Carrier lifetime exceeds bound");
+            return lifetime;
+        }
+        // 附旋 (batch 3): the frozen field window (ReworkFields.lifetime).
+        if (plan.syntax().mainDelivery()==MainDelivery.ATTACH) {
+            long lifetime=ReworkFields.lifetime(plan);
+            if (lifetime<1 || lifetime>MAX_CARRIER_TICKS) throw bad("Carrier lifetime exceeds bound");
+            return lifetime;
+        }
         if (plan.syntax().mainDelivery()==MainDelivery.ORBIT) {
             long window=plan.effects().get(0).schedule().windowTicks();
             if (window<1 || window>MAX_CARRIER_TICKS) throw bad("Carrier lifetime exceeds bound");
@@ -606,13 +638,27 @@ public final class ReworkCastSessions {
         boolean orbitScreen=plan.effects().size()==1 && plan.syntax().mainDelivery() == MainDelivery.ORBIT
                 && selfLabel.equals(WordKey.SCREEN.label())
                 && plan.effects().get(0).spatial().footprint()==ReworkSpatialPlan.Footprint.SCREEN;
+        // 影 (2026-11-27, Q3=A): 置影/附影 install one owner-bound decoy state, single lifetime component.
+        boolean decoyState=plan.effects().size()==1 && selfLabel.equals(WordKey.DECOY.label())
+                && (plan.syntax().mainDelivery() == MainDelivery.PLACE || plan.syntax().mainDelivery() == MainDelivery.ATTACH)
+                && plan.effects().get(0).spatial().footprint()==ReworkSpatialPlan.Footprint.POINT
+                && plan.effects().get(0).spatial().targetCapacity()==1 && plan.effects().get(0).spatial().branches()==1;
+        // 置扩词 (2026-11-27, Q1=A): 置缚/置压 one-shot control snapshots (压 owns two components); 置蚀 pulse 0 buys the
+        // whole table and each selected body's attached state owns the four intrinsic pulses, exactly like 附蚀.
+        boolean placedControl=plan.effects().size()==1 && plan.syntax().mainDelivery() == MainDelivery.PLACE
+                && (selfLabel.equals(WordKey.BIND.label()) || selfLabel.equals(WordKey.PRESS.label()));
+        boolean placedErode=plan.effects().size()==1 && plan.syntax().mainDelivery() == MainDelivery.PLACE
+                && selfLabel.equals(WordKey.ERODE.label());
+        // 置护 / 置屏 / 置屏笼 (Q2=A/Q3=A): one anchored state each, single component (置缚笼 is a detached carrier).
+        boolean placedState=plan.effects().size()==1 && plan.syntax().mainDelivery() == MainDelivery.PLACE
+                && (selfLabel.equals(WordKey.WARD.label()) || selfLabel.equals(WordKey.SCREEN.label()));
         if (topology!=ReworkSchedule.Topology.ONCE && topology!=ReworkSchedule.Topology.CHANNEL
-                && !(topology==ReworkSchedule.Topology.STATE_ONCE && (personalWard || attachedControl || selfState || attachedGuard || selfStealth || frontScreen || orbitScreen))
-                && !(topology==ReworkSchedule.Topology.ERODE && attachedErode))
+                && !(topology==ReworkSchedule.Topology.STATE_ONCE && (personalWard || attachedControl || placedControl || placedState || selfState || attachedGuard || selfStealth || frontScreen || orbitScreen || decoyState))
+                && !(topology==ReworkSchedule.Topology.ERODE && (attachedErode || placedErode)))
             throw bad("Detached/state/contact consumers are not connected yet");
         for (var effect:plan.effects()) if (effect.stage()!=0 || effect.schedule().topology()!=topology
                 || effect.schedule().anchor()!=ReworkSchedule.Anchor.CAST_COMMIT || effect.schedule().startOffsetTicks()!=0
-                || !(attachedControl?ReworkControl.components(effect):effect.output().components().size()==(selfRecoil?2:1)))
+                || !(attachedControl||placedControl?ReworkControl.components(effect):effect.output().components().size()==(selfRecoil?2:1)))
             throw bad("Plan needs a dedicated stage/anchor/component consumer");
     }
     private static long add(long tick,long delta) { if (delta<0 || tick>Long.MAX_VALUE-delta) throw bad("Session deadline overflow"); return tick+delta; }
