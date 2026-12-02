@@ -310,6 +310,38 @@ public final class RitualDefinitionParser {
                     }
                     result.add(new Outcome.Teleport(destination, targets, integer(o, op, "radius", 1, 16, 3)));
                 }
+                case "weather" -> {
+                    only(o, op, "type", "target", "duration_s");
+                    if (array.size() != 1) throw fail(p, "weather must be the sole outcome");
+                    String target = string(o, op, "target");
+                    if (!target.equals("rain") && !target.equals("clear")) {
+                        throw fail(at(op, "target"), "expected rain or clear");
+                    }
+                    result.add(new Outcome.Weather(target.equals("rain"),
+                            integer(o, op, "duration_s", 1, 3600, null)));
+                }
+                case "life_energy" -> {
+                    only(o, op, "type", "donor_radius", "altar_radius", "half_hp_per_s", "units_per_half_hp", "donors");
+                    if (array.size() != 1) throw fail(p, "life_energy must be the sole outcome");
+                    JsonArray donors = asArray(required(o, op, "donors"), at(op, "donors"));
+                    if (donors.isEmpty() || donors.size() > 32) throw fail(at(op, "donors"), "expected 1 to 32 donors");
+                    Set<ResourceLocation> whitelist = new java.util.HashSet<>();
+                    for (int j = 0; j < donors.size(); j++) {
+                        String key = at(at(op, "donors"), j);
+                        JsonElement element = donors.get(j);
+                        if (!element.isJsonPrimitive() || !element.getAsJsonPrimitive().isString()) {
+                            throw fail(key, "expected a string");
+                        }
+                        ResourceLocation donor = location(element.getAsString(), key);
+                        if (!BuiltInRegistries.ENTITY_TYPE.containsKey(donor) || !whitelist.add(donor)) {
+                            throw fail(key, "unknown or duplicate donor");
+                        }
+                    }
+                    result.add(new Outcome.LifeEnergy(integer(o, op, "donor_radius", 1, 16, null),
+                            integer(o, op, "altar_radius", 1, 64, null),
+                            integer(o, op, "half_hp_per_s", 1, 20, null),
+                            integer(o, op, "units_per_half_hp", 1, 1000, null), Set.copyOf(whitelist)));
+                }
                 case "summon_chimera" -> {
                     only(o, op, "type");
                     if (array.size() != 1) throw fail(p, "summon_chimera must be the sole outcome");

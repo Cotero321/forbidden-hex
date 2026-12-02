@@ -127,6 +127,14 @@ public record RitualDefinition(
         record Teleport(String destination, String targets, int radius) implements Outcome {
         }
 
+        record Weather(boolean rain, int durationSeconds) implements Outcome {
+        }
+
+        /** Health in half-HP increments and source energy in the altar's native half-units. */
+        record LifeEnergy(int donorRadius, int altarRadius, int halfHpPerSecond, int unitsPerHalfHp,
+                          Set<ResourceLocation> donors) implements Outcome {
+        }
+
         record SummonChimera() implements Outcome {
         }
     }

@@ -7,6 +7,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.RespawnAnchorBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -139,18 +140,40 @@ public final class SourceEnergyNetwork {
 
     /** halfUnits 为半点源能；simulate只读，不跨多个祭坛凑付。 */
     public static boolean request(ServerLevel level, BlockPos consumer, long halfUnits, boolean simulate) {
+        return request(level, consumer, halfUnits, simulate, null);
+    }
+
+    public static boolean request(ServerLevel level, BlockPos consumer, long halfUnits, boolean simulate,
+                                  @Nullable BlockPos excluded) {
         checkThread(level);
         if (halfUnits <= 0 || halfUnits > SourceAltarRules.MAX_UNITS || !level.hasChunkAt(consumer)) return false;
-        State state = LEVELS.get(level);
-        if (state == null) return false;
-        List<BlockPos> candidates = state.positions.stream()
-                .filter(pos -> inRange(pos, consumer, SourceAltarRules.EXTENDED_HEIGHT))
-                .sorted(Comparator.comparingDouble((BlockPos pos) -> pos.distSqr(consumer)).thenComparing(SourceAltarStructure.POSITION_ORDER)).toList();
-        for (BlockPos pos : candidates) {
-            if (!level.hasChunkAt(pos) || !(level.getBlockEntity(pos) instanceof SourceAltarBlockEntity altar)
-                    || !altar.isOperational() || !inRange(pos, consumer, altar.snapshot().height())) continue;
-            if (altar.consume(halfUnits, simulate)) return true;
+        for (BlockPos pos : nearbyPositions(level, consumer)) {
+            if (pos.equals(excluded)) continue;
+            SourceAltarBlockEntity altar = receivingAltar(level, consumer, pos);
+            if (altar != null && altar.consume(halfUnits, simulate)) return true;
         }
         return false;
+    }
+
+    public static List<SourceAltarBlockEntity> receivingAltars(ServerLevel level, BlockPos core) {
+        checkThread(level);
+        return nearbyPositions(level, core).stream().map(pos -> receivingAltar(level, core, pos))
+                .filter(java.util.Objects::nonNull).toList();
+    }
+
+    private static List<BlockPos> nearbyPositions(ServerLevel level, BlockPos core) {
+        State state = LEVELS.get(level);
+        if (state == null) return List.of();
+        return state.positions.stream().filter(pos -> inRange(pos, core, SourceAltarRules.EXTENDED_HEIGHT))
+                .sorted(Comparator.comparingDouble((BlockPos pos) -> pos.distSqr(core))
+                        .thenComparing(SourceAltarStructure.POSITION_ORDER)).toList();
+    }
+
+    @Nullable
+    public static SourceAltarBlockEntity receivingAltar(ServerLevel level, BlockPos core, BlockPos pos) {
+        checkThread(level);
+        SourceAltarBlockEntity altar = loadedAltar(level, pos);
+        return altar != null && !altar.isRemoved() && altar.isOperational()
+                && inRange(pos, core, altar.snapshot().height()) ? altar : null;
     }
 }

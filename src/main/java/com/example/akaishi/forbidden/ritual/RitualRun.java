@@ -1,6 +1,7 @@
 package com.example.akaishi.forbidden.ritual;
 
 import com.example.akaishi.forbidden.ritual.data.RitualDefinition;
+import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
@@ -17,7 +18,7 @@ import java.util.UUID;
 public final class RitualRun {
     /** HOLDING 的原因；每个原因各自计时（秒），任何一个超时就失败。 */
     public enum Hold {
-        NO_ENERGY, STRUCTURE, CONDITION, NO_OFFERING;
+        NO_ENERGY, STRUCTURE, CONDITION, NO_OFFERING, WEATHER, CONVERSION_ALTAR, CONVERSION_FULL, CONVERSION_DONOR;
 
         public String id() {
             return name().toLowerCase(Locale.ROOT);
@@ -39,6 +40,10 @@ public final class RitualRun {
     /** 秒内 tick 计数，不存档。 */
     int subTick;
     final EnumMap<Hold, Integer> holds = new EnumMap<>(Hold.class);
+    long weatherRevision;
+    RitualLifeConversion.Target conversionTarget;
+    double conversionHp;
+    long conversionUnits;
     /** 运行时缓存的定义；读档后为 null，按 id 从注册表取回。 */
     RitualDefinition definition;
     /**
@@ -107,9 +112,18 @@ public final class RitualRun {
         tag.putInt("Second", second);
         tag.putBoolean("StageFed", stageFed);
         tag.putInt("ConditionTimer", conditionTimer);
+        if (weatherRevision != 0) tag.putLong("WeatherRevision", weatherRevision);
         CompoundTag holdTag = new CompoundTag();
         holds.forEach((reason, seconds) -> holdTag.putInt(reason.id(), seconds));
         tag.put("Holds", holdTag);
+        if (conversionTarget != null) {
+            CompoundTag conversion = new CompoundTag();
+            conversion.putLong("Pos", conversionTarget.position().asLong());
+            conversion.putUUID("Identity", conversionTarget.identity());
+            conversion.putDouble("Hp", conversionHp);
+            conversion.putLong("Units", conversionUnits);
+            tag.put("Conversion", conversion);
+        }
         return tag;
     }
 
@@ -122,6 +136,15 @@ public final class RitualRun {
         run.second = Math.max(0, tag.getInt("Second"));
         run.stageFed = tag.getBoolean("StageFed");
         run.conditionTimer = Math.max(0, tag.getInt("ConditionTimer"));
+        run.weatherRevision = tag.getLong("WeatherRevision");
+        CompoundTag conversion = tag.getCompound("Conversion");
+        if (conversion.hasUUID("Identity") && conversion.contains("Pos", net.minecraft.nbt.Tag.TAG_LONG)) {
+            run.conversionTarget = new RitualLifeConversion.Target(BlockPos.of(conversion.getLong("Pos")),
+                    conversion.getUUID("Identity"));
+            double hp = conversion.getDouble("Hp");
+            run.conversionHp = Double.isFinite(hp) ? Math.max(0, hp) : 0;
+            run.conversionUnits = Math.max(0, conversion.getLong("Units"));
+        }
         CompoundTag holdTag = tag.getCompound("Holds");
         for (Hold reason : Hold.values()) {
             if (holdTag.contains(reason.id())) run.holds.put(reason, Math.max(0, holdTag.getInt(reason.id())));

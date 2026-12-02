@@ -752,4 +752,156 @@ public final class RitualRuntimeGameTests {
         helper.assertTrue(Math.abs(san(player) - 47) < 1e-4, "SAN after abort " + san(player));
         done(helper, core, player);
     }
+
+    @GameTest(template = "source_altar_empty", batch = "ritual_weather")
+    public static void weatherRitesCheckWorldPermissionAndSettleOnlyOneCompetingRun(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        var data = (net.minecraft.world.level.storage.ServerLevelData) level.getLevelData();
+        var weatherRule = level.getGameRules().getRule(net.minecraft.world.level.GameRules.RULE_WEATHER_CYCLE);
+        boolean cycle = weatherRule.get();
+        boolean rain = data.isRaining();
+        boolean thunder = data.isThundering();
+        int clearTime = data.getClearWeatherTime();
+        int rainTime = data.getRainTime();
+        int thunderTime = data.getThunderTime();
+        BlockPos first = buildAt(helper, CORE.offset(-6, 0, 0), RitualCategory.OVERWORLD);
+        BlockPos second = buildAt(helper, CORE.offset(6, 0, 0), RitualCategory.OVERWORLD);
+        ServerPlayer firstPlayer = player(helper, first);
+        ServerPlayer secondPlayer = player(helper, second);
+        RitualDefinition callRain = effectDefinition("test_weather_rain", "weather", """
+                "target":"rain","duration_s":120
+                """);
+        RitualDefinition clearRain = effectDefinition("test_weather_clear", "weather", """
+                "target":"clear","duration_s":60
+                """);
+        try {
+            level.setWeatherParameters(900, 0, false, false);
+            weatherRule.set(false, level.getServer());
+            assertRefusal(helper, RitualRuntime.start(level, first, firstPlayer, callRain, true),
+                    "ritual.forbidden_hex.run.weather_permission");
+            weatherRule.set(true, level.getServer());
+
+            helper.assertTrue(RitualRuntime.start(level, first, firstPlayer, callRain, true) == null, "Rain should start");
+            Component competing = RitualRuntime.start(level, second, secondPlayer, callRain, true);
+            helper.assertTrue(competing == null, "Competing rite should start: " + competing);
+            level.setWeatherParameters(0, 100, true, true);
+            second(helper, first, 1);
+            helper.assertTrue(holding(helper, first, RitualRun.Hold.WEATHER), "Changed weather should hold the run");
+            level.setWeatherParameters(900, 0, false, false);
+            second(helper, first, 1);
+            helper.assertTrue(data.isRaining() && !data.isThundering() && data.getRainTime() == 2400,
+                    "The winner must set ordinary rain for the configured duration");
+
+            // Even if another source immediately undoes the weather, the earlier competing run cannot commit.
+            level.setWeatherParameters(500, 0, false, false);
+            second(helper, second, 1);
+            helper.assertTrue(core(helper, second).run() == null && core(helper, second).center().is(Items.BELL)
+                    && !data.isRaining(), "The superseded run should keep its center and leave weather untouched");
+
+            level.setWeatherParameters(0, 100, true, true);
+            helper.assertTrue(core(helper, first).putCenter(new ItemStack(Items.BELL)), "Could not replace the consumed center");
+            helper.assertTrue(RitualRuntime.start(level, first, firstPlayer, clearRain, true) == null, "Clearing should start");
+            second(helper, first, 1);
+            helper.assertTrue(!data.isRaining() && !data.isThundering() && data.getClearWeatherTime() == 1200,
+                    "Clearing should end precipitation and thunder together");
+        } finally {
+            weatherRule.set(cycle, level.getServer());
+            data.setClearWeatherTime(clearTime);
+            data.setRainTime(rainTime);
+            data.setThunderTime(thunderTime);
+            data.setRaining(rain);
+            data.setThundering(thunder);
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "source_altar_empty", batch = "ritual_conversion")
+    public static void lifeConversionUsesActualAltarCapacityAndPersistsTheReceipt(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos pos = buildAt(helper, CORE, RitualCategory.NETHER);
+        RitualCoreBlockEntity core = core(helper, pos);
+        core.takeCenter();
+        helper.assertTrue(core.putCenter(new ItemStack(Items.GOLDEN_APPLE)), "Could not place the conversion center");
+        ServerPlayer player = player(helper, pos);
+        SanityServiceImpl.state(player).markCodexUnlock("forbidden_hex:codex/ritual");
+        SourceAltarBlockEntity receiver = altar(helper, 0);
+        long capacity = receiver.receiveCapacity();
+        helper.assertTrue(capacity >= 4, "A functional altar must have room for the test");
+        var donor = net.minecraft.world.entity.EntityType.COW.create(level);
+        helper.assertTrue(donor != null, "Cow creation failed");
+        donor.moveTo(pos.getX() + 1.5, pos.getY() + 1, pos.getZ() + 0.5);
+        level.addFreshEntity(donor);
+        float health = donor.getHealth();
+        for (int[] at : List.of(RitualLayout.PEDESTALS.get(0), RitualLayout.PEDESTALS.get(1))) {
+            helper.assertTrue(pedestal(helper, pos, at[0], at[1]).put(new ItemStack(Items.REDSTONE)), "Missing redstone");
+        }
+        int[] eye = RitualLayout.PEDESTALS.get(2);
+        helper.assertTrue(pedestal(helper, pos, eye[0], eye[1]).put(new ItemStack(Items.FERMENTED_SPIDER_EYE)),
+                "Missing fermented spider eye");
+        helper.assertTrue(RitualRuntime.begin(level, pos, player, true) == null, "Conversion should start");
+
+        // More energy at the receiving altar cannot pay this run's bill.
+        helper.assertTrue(receiver.receive(capacity), "Could not fill the receiver");
+        second(helper, pos, 1);
+        helper.assertTrue(donor.getHealth() == health && holding(helper, pos, RitualRun.Hold.CONVERSION_FULL),
+                "A full receiver must not drain HP");
+        helper.assertTrue(receiver.consume(capacity - 4, false), "Could not clear space while leaving a positive balance");
+        second(helper, pos, 1);
+        helper.assertTrue(donor.getHealth() == health && holding(helper, pos, RitualRun.Hold.NO_ENERGY)
+                && receiver.energyUnits() == 4, "Receiver balance must not fund its own ritual");
+
+        energy(pos, true);
+        try {
+            second(helper, pos, 2);
+            helper.assertTrue(donor.getHealth() == health - 1 && receiver.energyUnits() == 8 && core.run().second() == 1,
+                    "A paid pulse must debit 1 HP and credit exactly four half-units");
+            CompoundTag saved = core.saveWithoutMetadata();
+            CompoundTag conversion = saved.getCompound("Run").getCompound("Conversion");
+            helper.assertTrue(conversion.getDouble("Hp") == 1 && conversion.getLong("Units") == 4
+                    && receiver.matchesRitualReceiver(conversion.getUUID("Identity")), "The ledger and target identity must be saved");
+            core.load(saved);
+            helper.assertTrue(core.run().succeeds() && core.run().second() == 1 && core.run().stageFed(),
+                    "Reload must preserve the original roll, paid second and offerings");
+            second(helper, pos, 1);
+            helper.assertTrue(receiver.energyUnits() == 8 && donor.getHealth() == health - 1,
+                    "An unavailable initiator after load must not replay the previous pulse");
+        } finally {
+            RitualRuntime.overrideEnergyForTest(pos, null);
+        }
+        helper.succeed();
+    }
+
+    private static BlockPos buildAt(GameTestHelper helper, BlockPos origin, RitualCategory category) {
+        for (int x = -4; x <= 4; x++) {
+            for (int z = -4; z <= 4; z++) helper.setBlock(origin.offset(x, -1, z), Blocks.STONE);
+        }
+        helper.setBlock(origin, RitualContent.CORE.get().defaultBlockState());
+        for (int[] offset : RitualLayout.CHALK) {
+            helper.setBlock(origin.offset(offset[0], 0, offset[1]), RitualContent.chalkBlock(category).defaultBlockState()
+                    .setValue(RitualProperties.CATEGORY, category));
+        }
+        for (int[] offset : RitualLayout.PEDESTALS) {
+            helper.setBlock(origin.offset(offset[0], 0, offset[1]), RitualContent.PEDESTAL.get());
+        }
+        BlockPos pos = helper.absolutePos(origin);
+        for (int[] offset : RitualLayout.STABILIZER_SLOTS) {
+            helper.setBlock(origin.offset(offset[0], 0, offset[1]), Blocks.AIR);
+        }
+        refresh(helper, pos);
+        helper.assertTrue(helper.getLevel().getBlockState(pos).getValue(RitualProperties.FORMED), "The trial structure must form at " + pos);
+        helper.assertTrue(core(helper, pos).putCenter(new ItemStack(Items.BELL)), "Could not place the center item");
+        return pos;
+    }
+
+    private static RitualDefinition effectDefinition(String id, String type, String options) {
+        String body = """
+                {
+                  "category":"overworld", "center_item":"minecraft:bell", "success":{"base":1},
+                  "stages":[{"duration_s":1,"energy_per_s":0}],
+                  "outcomes":[{"type":"%s",%s}]
+                }
+                """.formatted(type, options);
+        return RitualDefinitionParser.parse(new ResourceLocation("forbidden_hex", id), JsonParser.parseString(body),
+                RitualDefinitionParser.BUILT_IN);
+    }
 }
