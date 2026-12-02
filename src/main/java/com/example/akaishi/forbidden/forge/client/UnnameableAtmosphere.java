@@ -1,7 +1,6 @@
 package com.example.akaishi.forbidden.forge.client;
 
 import com.example.akaishi.forbidden.boss.agaitolos.AgaitolosEntity;
-import com.example.akaishi.forbidden.effect.AkaishiForbiddenEffects;
 import com.example.akaishi.forbidden.forge.client.hud.WandCoreSelector;
 import com.example.akaishi.forbidden.unnameable.UnnameableUneaseModel.Stage;
 import com.ssakuracotero.umbralib.api.client.VisualLibrary;
@@ -81,7 +80,7 @@ public final class UnnameableAtmosphere {
             seed = player.getUUID().getMostSignificantBits() ^ player.getUUID().getLeastSignificantBits();
         }
         clock++;
-        active = player.hasEffect(AkaishiForbiddenEffects.UNNAMEABLE.get());
+        active = UnnameableClientExposure.amplifier(player) >= 0;
         safe = active && (UnnameableClientExposure.resolved().combatSafe()
                 || !minecraft.level.getEntitiesOfClass(AgaitolosEntity.class,
                         player.getBoundingBox().inflate(64), AgaitolosEntity::isAlive).isEmpty()
@@ -183,7 +182,7 @@ public final class UnnameableAtmosphere {
         }
         if (side == 0 || !active || safe
                 || !minecraft.player.isAlive()
-                || !minecraft.player.hasEffect(AkaishiForbiddenEffects.UNNAMEABLE.get())
+                || UnnameableClientExposure.amplifier(minecraft.player) < 0
                 || !minecraft.options.getCameraType().isFirstPerson()) {
             return;
         }

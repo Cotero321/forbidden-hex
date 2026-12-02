@@ -61,4 +61,11 @@ public final class ClientSanityData {
     public static boolean hasData() {
         return received;
     }
+
+    /** Drop the previous connection's snapshot before the next login receives its own state. */
+    public static void reset() {
+        values = DEFAULT;
+        attached = Map.of();
+        received = false;
+    }
 }

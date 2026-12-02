@@ -2,7 +2,6 @@ package com.example.akaishi.forbidden.forge.sanity;
 
 import com.example.akaishi.forbidden.api.sanity.SanityServices;
 import com.example.akaishi.forbidden.effect.AkaishiForbiddenEffects;
-import com.example.akaishi.forbidden.sanity.SanityPenalties;
 import com.example.akaishi.forbidden.sanity.SanityServiceImpl;
 import com.example.akaishi.forbidden.sanity.SanityUnnameableDrain;
 import net.minecraft.gametest.framework.GameTest;
@@ -24,17 +23,12 @@ public final class SanityUnnameableGameTests {
     private SanityUnnameableGameTests() { }
 
     @GameTest(template = "brewing_empty")
-    public static void unnameableDrainFormulaAndLowSanMapping(GameTestHelper helper) {
+    public static void unnameableDrainFormula(GameTestHelper helper) {
         helper.assertTrue(SanityUnnameableDrain.amountForAmplifier(0) == 0f, "Level I must not drain SAN");
         helper.assertTrue(SanityUnnameableDrain.amountForAmplifier(1) == 0f, "Level II must not drain SAN");
         helper.assertTrue(Math.abs(SanityUnnameableDrain.amountForAmplifier(2) - 2.5f) < EPS, "Level III must drain 2.5");
         helper.assertTrue(Math.abs(SanityUnnameableDrain.amountForAmplifier(3) - 3.0f) < EPS, "Level IV must drain 3");
         helper.assertTrue(SanityUnnameableDrain.PERIOD_TICKS == 6000, "Drain period must be 5 minutes");
-        helper.assertTrue(SanityPenalties.lowSanUnnameableAmplifier(25f) == -1, "Above 20% must not apply unnameable");
-        helper.assertTrue(SanityPenalties.lowSanUnnameableAmplifier(20f) == 1, "At 20% must apply level II");
-        helper.assertTrue(SanityPenalties.lowSanUnnameableAmplifier(15f) == 1, "At 15% must apply level II");
-        helper.assertTrue(SanityPenalties.lowSanUnnameableAmplifier(10f) == 2, "At 10% must apply level III");
-        helper.assertTrue(SanityPenalties.lowSanUnnameableAmplifier(0f) == 2, "At 0% must apply level III");
         helper.succeed();
     }
 

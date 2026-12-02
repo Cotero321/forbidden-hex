@@ -6,9 +6,10 @@ import com.example.akaishi.forbidden.api.sanity.SanityContext;
 import com.example.akaishi.forbidden.api.sanity.SanityRuleRegistry;
 import com.example.akaishi.config.ModConfig;
 import com.example.akaishi.forbidden.effect.AkaishiForbiddenEffects;
+import com.example.akaishi.forbidden.unnameable.Unnameable;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.entity.LivingEntity;
 
 import java.util.List;
@@ -177,8 +178,7 @@ public final class SanityBuiltinRules {
 
     /** 任意生物是否带着 {@code forbidden_hex:unnameable}（首见"遭遇不可名状"合并条共用同一口径） */
     public static boolean hasUnnameable(LivingEntity entity) {
-        MobEffect unnameable = AkaishiForbiddenEffects.UNNAMEABLE == null ? null : AkaishiForbiddenEffects.UNNAMEABLE.get();
-        return unnameable != null && entity != null && entity.hasEffect(unnameable);
+        return Unnameable.isAffected(entity);
     }
 
     /** 两条暗处规则的 id（只读；暗处状态机据此清零各自的暴露累计） */

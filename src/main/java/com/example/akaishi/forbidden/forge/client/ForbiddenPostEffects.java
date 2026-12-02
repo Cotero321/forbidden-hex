@@ -9,6 +9,8 @@ import net.minecraft.resources.ResourceLocation;
 import java.util.Map;
 import net.minecraft.client.Minecraft;
 import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
+import com.example.akaishi.forbidden.sanity.ClientSanityData;
 import com.ssakuracotero.umbralib.api.client.VisualConfig;
 
 /**
@@ -48,21 +50,22 @@ public final class ForbiddenPostEffects {
             MinecraftForge.EVENT_BUS.register(UnnameableAtmosphere.INSTANCE);
             Minecraft.getInstance().getSoundManager().addListener(UnnameableFootsteps::observe);
         }
+        MinecraftForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> ClientSanityData.reset());
         posts.addSessionResetHook(() -> {
             ClientSanityVision.reset();
+            UnnameableClientExposure.reset();
             if (UnnameableAtmosphere.LEGACY) {
                 UnnameableClientAmbience.reset();
             } else {
-                UnnameableClientExposure.reset();
                 UnnameableAtmosphere.INSTANCE.reset();
             }
         });
         posts.addTickHook(() -> {
             ClientSanityVision.update();
+            UnnameableClientExposure.update();
             if (UnnameableAtmosphere.LEGACY) {
                 UnnameableClientAmbience.update();
             } else {
-                UnnameableClientExposure.update();
                 UnnameableAtmosphere.INSTANCE.tick();
             }
         });

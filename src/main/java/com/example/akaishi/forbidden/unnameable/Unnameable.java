@@ -1,6 +1,8 @@
 package com.example.akaishi.forbidden.unnameable;
 
+import com.example.akaishi.config.ModConfig;
 import com.example.akaishi.forbidden.effect.AkaishiForbiddenEffects;
+import com.example.akaishi.forbidden.sanity.SanityPenalties;
 import com.example.akaishi.forbidden.sanity.SanityServiceImpl;
 import com.example.akaishi.forbidden.sanity.SanityState;
 import net.minecraft.resources.ResourceLocation;
@@ -9,6 +11,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -64,21 +67,46 @@ public final class Unnameable {
         return changed;
     }
 
-    /** 服务端每个维度每 tick 调用；每 {@link #PRUNE_PERIOD_TICKS} 剪枝一次（不受理智总开关影响） */
+    /** Tick the natural source before SAN synchronization. Timed sources retain their pruning cadence. */
     public static void serverTick(ServerLevel level) {
-        if (level.getGameTime() % PRUNE_PERIOD_TICKS != 0) {
-            return;
-        }
+        boolean pruneNow = level.getGameTime() % PRUNE_PERIOD_TICKS == 0;
         for (ServerPlayer player : level.players()) {
             try {
-                prune(player, PRUNE_PERIOD_TICKS);
+                tickLowSanity(player);
+                if (pruneNow) {
+                    prune(player, PRUNE_PERIOD_TICKS);
+                }
             } catch (Throwable t) {
                 LOGGER.warn("[akaishi] 不可名状来源剪枝异常（已隔离）: {}", player.getUUID(), t);
             }
         }
     }
 
-    /** 推进来源时间；身上已没有效果（喝奶、死亡、指令清除）时清空全部来源 */
+    public static void tickLowSanity(Player player) {
+        SanityState state = SanityServiceImpl.state(player);
+        if (state == null || player.level().isClientSide()) {
+            return;
+        }
+        boolean enabled = ModConfig.sanityEnabled && player.isAlive();
+        if (state.unnameableSources().tickLowSanity(SanityPenalties.percentBase(state), enabled)) {
+            state.markDirty();
+        }
+    }
+
+    /** Resolve both sources on the server and use the same merge for the local synchronized view. */
+    public static int amplifier(LivingEntity entity, int lowSanityGrade) {
+        MobEffect effect = effect();
+        MobEffectInstance timed = entity == null || effect == null ? null : entity.getEffect(effect);
+        return Math.max(lowSanityGrade - 1, timed == null ? -1 : timed.getAmplifier());
+    }
+
+    public static boolean isAffected(LivingEntity entity) {
+        SanityState state = entity instanceof Player player ? SanityServiceImpl.state(player) : null;
+        int naturalGrade = state == null ? 0 : state.unnameableSources().resolved().lowSanityGrade();
+        return amplifier(entity, naturalGrade) >= 0;
+    }
+
+    /** Advance or clear the timed source metadata when the vanilla effect is removed. */
     public static void prune(Player player, int elapsedTicks) {
         SanityState state = SanityServiceImpl.state(player);
         if (state == null) {
@@ -87,7 +115,7 @@ public final class Unnameable {
         MobEffect effect = effect();
         UnnameableSourceSet sources = state.unnameableSources();
         boolean changed = effect == null || !player.hasEffect(effect)
-                ? sources.clear()
+                ? sources.clearTimedSources()
                 : sources.tick(elapsedTicks);
         if (changed) {
             state.markDirty();

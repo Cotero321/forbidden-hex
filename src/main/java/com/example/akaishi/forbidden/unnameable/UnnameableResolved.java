@@ -17,14 +17,15 @@ import net.minecraft.resources.ResourceLocation;
  * @param primary              最近一次新施加的来源 ID（以后窥见轮廓、声音池按它选）；没有来源时为 null
  */
 public record UnnameableResolved(boolean active, float ceiling, int tint, boolean combatSafe,
-                                 int onsetSeq, int onsetExposureSeconds, ResourceLocation primary) {
+                                 int onsetSeq, int onsetExposureSeconds, ResourceLocation primary, int lowSanityGrade) {
 
     public static final UnnameableResolved NONE =
-            new UnnameableResolved(false, UnnameableProfile.DEFAULT_CEILING, 0, false, 0, 0, null);
+            new UnnameableResolved(false, UnnameableProfile.DEFAULT_CEILING, 0, false, 0, 0, null, 0);
 
     public UnnameableResolved {
         ceiling = Float.isFinite(ceiling) ? Math.max(0f, Math.min(1f, ceiling)) : UnnameableProfile.DEFAULT_CEILING;
         tint = tint & 0xFFFFFF;
+        lowSanityGrade = active && lowSanityGrade >= 1 && lowSanityGrade <= 3 ? lowSanityGrade : 0;
         onsetSeq = Math.max(0, onsetSeq);
         onsetExposureSeconds = Math.max(0, Math.min(UnnameableProfile.MAX_ONSET_SECONDS, onsetExposureSeconds));
     }

@@ -1,13 +1,12 @@
 package com.example.akaishi.forbidden.forge.client;
 
-import com.example.akaishi.forbidden.effect.AkaishiForbiddenEffects;
+import com.example.akaishi.forbidden.unnameable.Unnameable;
 import com.example.akaishi.forbidden.sanity.ClientSanityData;
 import com.example.akaishi.forbidden.unnameable.UnnameableResolved;
 import com.example.akaishi.forbidden.unnameable.UnnameableSync;
 import com.example.akaishi.forbidden.unnameable.UnnameableUneaseModel;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.world.effect.MobEffectInstance;
 
 /**
  * 不可名状客户端暴露 E 与不安度 D（规格 v2 §3，2026-11-26 第 1 步；仅客户端）。
@@ -35,15 +34,13 @@ public final class UnnameableClientExposure {
     public static void update() {
         resolved = UnnameableSync.decode(ClientSanityData.attached());
         LocalPlayer player = Minecraft.getInstance().player;
-        MobEffectInstance instance = player == null || AkaishiForbiddenEffects.UNNAMEABLE == null
-                ? null : player.getEffect(AkaishiForbiddenEffects.UNNAMEABLE.get());
-        boolean affected = instance != null;
-        int amplifier = affected ? Math.max(0, instance.getAmplifier()) : 0;
+        int amplifier = amplifier(player);
+        boolean affected = amplifier >= 0;
 
         int seq = resolved.onsetSeq();
         if (seenOnsetSeq < 0) {
             seenOnsetSeq = seq;
-        } else if (seq != seenOnsetSeq) {
+        } else if (seq > 0 && seq != seenOnsetSeq) {
             seenOnsetSeq = seq;
             if (affected && resolved.onsetExposureSeconds() > 0) {
                 exposure = Math.max(exposure, resolved.onsetExposureSeconds());
@@ -54,6 +51,10 @@ public final class UnnameableClientExposure {
         float target = UnnameableUneaseModel.unease(exposure, resolved.ceiling());
         float diff = target - unease;
         unease = diff * diff < 1e-6f ? target : unease + diff * LERP;
+    }
+
+    public static int amplifier(LocalPlayer player) {
+        return player == null || !player.isAlive() ? -1 : Unnameable.amplifier(player, resolved.lowSanityGrade());
     }
 
     public static void reset() {

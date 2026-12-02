@@ -23,6 +23,7 @@ import java.util.Map;
  */
 public final class UnnameableSync {
 
+    public static final ResourceLocation LOW_SANITY_GRADE = id("unnameable_low_sanity_grade");
     public static final ResourceLocation CEILING = id("unnameable_ceiling");
     public static final ResourceLocation TINT = id("unnameable_tint");
     public static final ResourceLocation FLAGS = id("unnameable_flags");
@@ -43,6 +44,9 @@ public final class UnnameableSync {
         out.put(CEILING, Math.round(resolved.ceiling() * 1000f));
         out.put(TINT, resolved.tint());
         out.put(FLAGS, resolved.combatSafe() ? FLAG_COMBAT_SAFE : 0);
+        if (resolved.lowSanityGrade() > 0) {
+            out.put(LOW_SANITY_GRADE, resolved.lowSanityGrade());
+        }
         if (resolved.onsetSeq() > 0) {
             out.put(ONSET_SEQ, resolved.onsetSeq());
             out.put(ONSET_EXPOSURE, resolved.onsetExposureSeconds());
@@ -79,7 +83,7 @@ public final class UnnameableSync {
             break;
         }
         return new UnnameableResolved(true, ceiling / 1000f, tint, (flags & FLAG_COMBAT_SAFE) != 0,
-                seq, exposure, primary);
+                seq, exposure, primary, payload.getOrDefault(LOW_SANITY_GRADE, 0));
     }
 
     /** 主来源的载荷键；ID 过长（超过载荷单键上限）时不下发主来源 */
