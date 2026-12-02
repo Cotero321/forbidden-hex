@@ -37,10 +37,12 @@ import org.jetbrains.annotations.Nullable;
  */
 final class AkaishiCodexEmblem {
 
-    /** 族识别色（待调手感值；色相环上相隔约 120°，缩到小尺寸也不互相认错） */
-    static final int COLOR_HUSH = 0xFF3E8E9E;
-    static final int COLOR_GAZE = 0xFF7E56A8;
-    static final int COLOR_BLOOD = 0xFFA8434E;
+    /** 分册识别色（待调手感值；五色色相各隔约 70°，缩到小尺寸也不互相认错） */
+    static final int COLOR_WORLD = 0xFF5E8A4E;
+    static final int COLOR_SPELLCRAFT = 0xFF6A5AB0;
+    static final int COLOR_SOURCE = 0xFF3E8E9E;
+    static final int COLOR_ALCHEMY = 0xFFB0883A;
+    static final int COLOR_WITCHCRAFT = 0xFFA8434E;
 
     /** 可研究亮圈的呼吸周期（毫秒；待调手感值） */
     static final long PULSE_PERIOD_MS = 1400L;

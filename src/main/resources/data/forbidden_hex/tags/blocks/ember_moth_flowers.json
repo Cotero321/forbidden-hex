@@ -1,0 +1,10 @@
+{
+  "replace": false,
+  "values": [
+    "forbidden_hex:forbidden_hex_ash_star_flower",
+    "forbidden_hex:forbidden_hex_sulfur_bloom",
+    "forbidden_hex:forbidden_hex_soul_bell",
+    "minecraft:crimson_fungus",
+    "minecraft:warped_fungus"
+  ]
+}

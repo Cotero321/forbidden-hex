@@ -151,6 +151,10 @@ public final class AgaitolosBossBarOverlay implements IGuiOverlay {
             target.clear();
             return;
         }
+        // 出场演出（0~80t）期间不画血条：名字横幅在 60~80t 出现，演出结束血条才登场
+        if (boss.isIntroPlaying()) {
+            return;
+        }
 
         // 阶段 → 图集。combatOrdinal 是 1/2/3，落 0（异常存档里的 RESPAWN）时钳到一阶段图，不越界不崩
         int textureIndex = Mth.clamp(boss.getPhase().combatOrdinal() - 1, 0, PHASE_TEXTURES.length - 1);
@@ -342,6 +346,7 @@ public final class AgaitolosBossBarOverlay implements IGuiOverlay {
         AgaitolosEntity nearest = null;
         double nearestSqr = Double.MAX_VALUE;
         for (AgaitolosEntity candidate : candidates) {
+            if (candidate.isRestingAtThrone()) continue;
             double distanceSqr = candidate.distanceToSqr(player);
             if (distanceSqr < nearestSqr) {
                 nearestSqr = distanceSqr;

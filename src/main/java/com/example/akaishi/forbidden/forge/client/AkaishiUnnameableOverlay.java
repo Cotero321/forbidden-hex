@@ -140,7 +140,9 @@ public final class AkaishiUnnameableOverlay implements IGuiOverlay {
         // 先清理已过期的条目，再做生成与绘制，保证列表长度恒等于同屏可见条数
         whispers.removeIf(whisper -> now - whisper.bornAt >= whisper.lifeMs);
         if (now >= nextSpawnAt) {
-            int maxConcurrent = MAX_CONCURRENT_BASE + Math.round(level * 2.0f);
+            // III 级起同屏多 1 条、IV 级多 2 条（附加强度见 UnnameableClientAmbience.highTier）
+            int maxConcurrent = MAX_CONCURRENT_BASE + Math.round(level * 2.0f)
+                    + Math.round(UnnameableClientAmbience.highTier() * 2.0f);
             if (whispers.size() < maxConcurrent) {
                 whispers.add(createWhisper(font, width, height, now, level));
             }
@@ -177,7 +179,9 @@ public final class AkaishiUnnameableOverlay implements IGuiOverlay {
 
     /** 生成间隔：强度越高越短，另叠加随机抖动打散节奏 */
     private long nextGap(float level) {
-        long base = (long) (SPAWN_GAP_MAX_MS - (SPAWN_GAP_MAX_MS - SPAWN_GAP_MIN_MS) * level);
+        // III/IV 再把间隔压短：IV 级约为原来的 65%
+        float denser = 1f - 0.35f * UnnameableClientAmbience.highTier();
+        long base = (long) ((SPAWN_GAP_MAX_MS - (SPAWN_GAP_MAX_MS - SPAWN_GAP_MIN_MS) * level) * denser);
         return base + random.nextInt(SPAWN_JITTER_MS);
     }
 

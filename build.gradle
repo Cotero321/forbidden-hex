@@ -99,15 +99,41 @@ minecraft {
         }
 
         client {
+            if (project.hasProperty('codexObserverReview')) {
+                workingDirectory project.file('build/codex-observer-run')
+                args '--username', 'CodexObserver', '--quickPlayMultiplayer', '127.0.0.1:25594'
+                property 'forbidden_hex.codexObserverReview', 'true'
+            }
+            if (project.hasProperty('codexHeldReview')) {
+                workingDirectory project.file('build/codex-held-run')
+                // -PcodexHeldFresh：不进旧存档，停在标题画面，由复核代码新建 codex_held_fresh
+                if (project.hasProperty('codexHeldFresh')) {
+                    property 'forbidden_hex.codexHeldFresh', 'true'
+                } else {
+                    args '--quickPlaySingleplayer', 'codex_held_world'
+                }
+                property 'forbidden_hex.codexHeldReview', 'true'
+                if (project.hasProperty('codexHostReview')) {
+                    property 'forbidden_hex.codexHostReview', 'true'
+                }
+                // 光影实机加 -PcodexHeldShaders（见 dependencies）；光影包放 build/codex-held-run/shaderpacks，由 config/oculus.properties 选中
+            }
             if (project.hasProperty('netherPatchReview')) {
                 workingDirectory project.file('build/nether-g11-run')
-                args '--quickPlaySingleplayer', 'nether_g11'
+                def patchSave = project.property('netherPatchReview').toString()
+                args '--quickPlaySingleplayer', (patchSave in ['', 'true'] ? 'nether_g11' : patchSave)
                 property 'forbidden_hex.netherPatchReview', 'true'
             }
             if (project.hasProperty('netherPalaceReview')) {
                 workingDirectory project.file('build/nether-g10-run')
                 args '--quickPlaySingleplayer', 'nether_g10'
                 property 'forbidden_hex.netherPalaceReview', 'true'
+            }
+            if (project.hasProperty('palaceFpsProbe')) {
+                // 宫城帧率采样（2026-12-02）：用户存档副本 + 隔离运行目录，采样结束客户端自行退出
+                workingDirectory project.file('build/palace-fps-run')
+                args '--quickPlaySingleplayer', 'palace_fps'
+                property 'forbidden_hex.palaceFpsProbe', 'true'
             }
             if (project.hasProperty('netherPassageReview')) {
                 workingDirectory project.file('build/nether-g09-run')
@@ -274,6 +300,10 @@ sourceSets.main.resources {
 
 repositories {
     mavenCentral()
+    maven {
+        url = 'https://maven.blamejared.com/'
+        content { includeGroup 'mezz.jei' }
+    }
     // UmbralLib: built from the libs/UmbralLib submodule (reobfuscated jar, remapped back by fg.deobf below).
     flatDir { dirs 'libs/UmbralLib/build/libs' }
     maven {
@@ -287,7 +317,7 @@ repositories {
             includeGroup 'com.eliotlash.mclib'
         }
     }
-    if (project.hasProperty('shaderCompatTest')) {
+    if (project.hasProperty('shaderCompatTest') || project.hasProperty('codexHeldShaders')) {
         exclusiveContent {
             forRepository {
                 maven { url = 'https://api.modrinth.com/maven' }
@@ -311,16 +341,20 @@ dependencies {
     compileOnly 'org.jetbrains:annotations:24.1.0'
     compileOnly 'com.eliotlash.mclib:mclib:20'
     annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
-    if (project.hasProperty('shaderCompatTest')) {
+    // -PcodexHeldShaders：只给秘典手持复核（-PcodexHeldReview）加 Oculus/Embeddium，不打开 visualSmokeTest 场景驱动、不换运行目录
+    if (project.hasProperty('shaderCompatTest') || project.hasProperty('codexHeldShaders')) {
         runtimeOnly fg.deobf('maven.modrinth:oculus:iQ1SwGc3')
         runtimeOnly fg.deobf('maven.modrinth:embeddium:UTbfe5d1')
     }
 
-    // Example mod dependency with JEI - using fg.deobf() ensures the dependency is remapped to your development mappings
-    // The JEI API is declared for compile time use, while the full JEI artifact is used at runtime
-    // compileOnly fg.deobf("mezz.jei:jei-${mc_version}-common-api:${jei_version}")
-    // compileOnly fg.deobf("mezz.jei:jei-${mc_version}-forge-api:${jei_version}")
-    // runtimeOnly fg.deobf("mezz.jei:jei-${mc_version}-forge:${jei_version}")
+    compileOnly fg.deobf("mezz.jei:jei-${minecraft_version}-common-api:${jei_version}")
+    compileOnly fg.deobf("mezz.jei:jei-${minecraft_version}-forge-api:${jei_version}")
+    // Opt in when testing JEI in the development client.
+    if (project.hasProperty('withJei')) {
+        runtimeOnly fg.deobf("mezz.jei:jei-${minecraft_version}-forge:${jei_version}") {
+            transitive = false
+        }
+    }
 
     // Example mod dependency using a mod jar from ./libs with a flat dir repository
     // This maps to ./libs/coolmod-${mc_version}-${coolmod_version}.jar

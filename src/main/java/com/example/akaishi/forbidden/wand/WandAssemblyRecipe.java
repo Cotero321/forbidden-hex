@@ -1,5 +1,6 @@
 package com.example.akaishi.forbidden.wand;
 
+import com.example.akaishi.forbidden.altar.workbench.SourceCrafting;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
@@ -20,7 +21,7 @@ import net.minecraft.world.level.Level;
  *
  * <p><b>不做装配界面</b>（定案 12）：合成即定型、不可拆卸，故不需要任何 UI。
  */
-public class WandAssemblyRecipe implements CraftingRecipe {
+public class WandAssemblyRecipe implements CraftingRecipe, SourceCrafting {
 
     private final ResourceLocation id;
 
@@ -91,7 +92,24 @@ public class WandAssemblyRecipe implements CraftingRecipe {
 
     @Override
     public RecipeType<?> getType() {
-        return RecipeType.CRAFTING;
+        return SourceCrafting.super.getType();
+    }
+
+    @Override public int halfUnits() { return 30; }
+    @Override public ResourceLocation knowledge() { return SourceCrafting.key("wand"); }
+    @Override public boolean isSpecial() { return true; }
+    @Override public boolean acceptsCenter(ItemStack stack) {
+        return stack.getItem() instanceof WandPartItem part && part.def().kind() == WandPartDef.Kind.HANDLE;
+    }
+
+    @Override public net.minecraft.core.NonNullList<net.minecraft.world.item.crafting.Ingredient> getIngredients() {
+        var ingredients = net.minecraft.core.NonNullList.<net.minecraft.world.item.crafting.Ingredient>create();
+        for (var kind : new WandPartDef.Kind[]{WandPartDef.Kind.HANDLE, WandPartDef.Kind.TIP, WandPartDef.Kind.CORE}) {
+            ingredients.add(net.minecraft.world.item.crafting.Ingredient.of(AkaishiWandItems.parts().values().stream()
+                    .map(part -> part.get()).filter(item -> item instanceof WandPartItem part && part.def().kind() == kind)
+                    .map(ItemStack::new)));
+        }
+        return ingredients;
     }
 
     /** 1.20.1 的 CraftingRecipe 抽象方法：组装类配方归入杂项 */

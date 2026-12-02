@@ -1,0 +1,23 @@
+{
+  "replace": false,
+  "values": [
+    "forbidden_hex:nether/duskroot_woodland",
+    "forbidden_hex:nether/g11_v1/duskroot_woodland",
+    "forbidden_hex:nether/g11c_v1/duskroot_woodland",
+    "forbidden_hex:nether/g11d_v1/duskroot_woodland",
+    "forbidden_hex:nether/g11e_v1/duskroot_woodland",
+    "forbidden_hex:nether/g11f_v1/duskroot_woodland",
+    "forbidden_hex:nether/obsidian_tables",
+    "forbidden_hex:nether/g11_v1/obsidian_tables",
+    "forbidden_hex:nether/g11c_v1/obsidian_tables",
+    "forbidden_hex:nether/g11d_v1/obsidian_tables",
+    "forbidden_hex:nether/g11e_v1/obsidian_tables",
+    "forbidden_hex:nether/g11f_v1/obsidian_tables",
+    "forbidden_hex:nether/ashen_meadow",
+    "forbidden_hex:nether/g11_v1/ashen_meadow",
+    "forbidden_hex:nether/g11c_v1/ashen_meadow",
+    "forbidden_hex:nether/g11d_v1/ashen_meadow",
+    "forbidden_hex:nether/g11e_v1/ashen_meadow",
+    "forbidden_hex:nether/g11f_v1/ashen_meadow"
+  ]
+}

@@ -1,4 +1,5 @@
 {
+  "unlock_key": "forbidden_hex:codex/white_skip_night",
   "category": "overworld",
   "center_item": "minecraft:bell",
   "conditions": {

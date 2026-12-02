@@ -184,12 +184,18 @@ public final class AncientCastRuntime {
                     if (!strike(caster, hand, spell, target, power, now)) return true;
                 }
                 case ULTIMATE_FLASH -> {
-                    if (beam.target() != null && AncientTargeting.hostile(caster, beam.target()))
-                        beam.target().hurt(ReworkDamageTypes.source(world, caster, spell.ink()), 40 * power);
+                    LivingEntity flashTarget = beam.target();
+                    boolean flashHit = flashTarget != null && AncientTargeting.hostile(caster, flashTarget)
+                            && flashTarget.hurt(ReworkDamageTypes.source(world, caster, spell.ink()), 40 * power);
                     int flashId = AncientSpellFx.nextInstance();
                     long visualTick = world.getGameTime();
                     new AncientSpellFx(spell, AncientSpellFx.Phase.BEGIN, flashId, visualTick, caster.getId(), hand,
                             beam.from(), beam.to(), -1, AncientTargeting.FLASH_WIDTH, FLASH_BEAM_TICKS, 0).send(world);
+                    if (flashHit && flashTarget != null && !flashTarget.isRemoved() && flashTarget.level() == world) {
+                        Vec3 point = chest(flashTarget);
+                        new AncientSpellFx(spell, AncientSpellFx.Phase.HIT, flashId, visualTick, caster.getId(), hand,
+                                point, point, flashTarget.getId(), 0, 0, 0).send(world);
+                    }
                     if (beam.wallFace() != null) {
                         Vec3 point = beam.wallPoint();
                         Vec3 normal = Vec3.atLowerCornerOf(beam.wallFace().getNormal());
@@ -227,12 +233,14 @@ public final class AncientCastRuntime {
             if (!applyModifier(target, Attributes.MOVEMENT_SPEED, MIRE_ID, MIRE, -.5, AttributeModifier.Operation.MULTIPLY_TOTAL, now + 60))
                 return resist(caster, hand, spell, target, hit);
         } else {
+            boolean armorFractured = false;
             float damage = spell == AncientSpell.REPULSE ? 4 : spell == AncientSpell.PULL ? 3 : 6;
             boolean applied = target.hurt(ReworkDamageTypes.source(caster.serverLevel(), caster, spell.ink()), damage * power);
             if (!applied) return resist(caster, hand, spell, target, hit);
             if (target.isAlive() && !target.isRemoved() && target.level() == caster.level()) {
                 if (spell == AncientSpell.ARMOR_SPLINTER) {
-                    applyModifier(target, Attributes.ARMOR, FRACTURE_ID, FRACTURE, -3, AttributeModifier.Operation.ADDITION, now + 120);
+                    armorFractured = applyModifier(target, Attributes.ARMOR, FRACTURE_ID, FRACTURE, -3,
+                            AttributeModifier.Operation.ADDITION, now + 120);
                 } else {
                     Vec3 separation = target.position().subtract(caster.position()).multiply(1, 0, 1);
                     Vec3 delta = separation.normalize();
@@ -246,6 +254,8 @@ public final class AncientCastRuntime {
                     return true;
                 }
             }
+            AncientStrikeFx.hit(caster, hand, spell, target, hit, hit, armorFractured ? 1 : 0);
+            return true;
         }
         AncientStrikeFx.hit(caster, hand, spell, target, hit, hit);
         return true;

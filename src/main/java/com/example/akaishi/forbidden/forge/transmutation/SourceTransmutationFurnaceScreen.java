@@ -3,25 +3,33 @@ package com.example.akaishi.forbidden.forge.transmutation;
 import com.example.akaishi.forbidden.forge.gui.MachineScreen;
 import com.example.akaishi.forbidden.forge.gui.RitualGlyphs;
 import com.example.akaishi.forbidden.transmutation.source_furnace.SourceTransmutationFurnaceMenu;
-import com.example.akaishi.forbidden.transmutation.TransmutationEnergyTiers;
-import net.minecraft.client.gui.components.Button;
-import net.minecraft.util.Mth;
+import com.ssakuracotero.umbralib.api.client.gui.GuiPrimitives;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.inventory.Slot;
 
 import static com.example.akaishi.forbidden.transmutation.source_furnace.SourceTransmutationFurnaceBlockEntity.*;
 
-/**
- * Ritual-style source workbench: a 3x3 socket grid feeds one channel that fills toward the output socket; the heart on
- * the channel is the status lamp. The tier key sits under the output, beside its energy chip, so the centred title
- * plaque never meets it. Slots stay at {@code Slot.x/y}.
- */
 public final class SourceTransmutationFurnaceScreen extends MachineScreen<SourceTransmutationFurnaceMenu> {
     private static final String LANG = "gui.forbidden_hex.source_transmutation_furnace.";
-    private static final TransmutationEnergyTiers[] TIERS = TransmutationEnergyTiers.values();
-    private static final int TIER_ROW = 94, TIER_WIDTH = 66, STATUS_ROW = 117;
-    private Button tierButton;
+    private static final int CHAMBER_LEFT = 117;
+    private static final int CHAMBER_RIGHT = 225;
+    private static final int READOUT_LEFT = 125;
+    private static final int READOUT_RIGHT = 217;
+    private static final int TRACK_Y = 79;
+    private static final int STATUS_Y = 92;
+    private static final int COST_LEFT = 91;
+    private static final int READOUT_DIVIDER = 155;
+    private static final int TIME_LEFT = 160;
+    private static final int COPPER = 0xFF815A43;
+    private static final int COPPER_SHADE = 0xFF4B3635;
+    private static final int CHAMBER = 0xFF201923;
+    private static final String DASH = "—";
+    private static final int[][] STAR = {
+            {0, -21}, {6, -13}, {15, -15}, {13, -6}, {21, 0}, {13, 6}, {15, 15}, {6, 13},
+            {0, 21}, {-6, 13}, {-15, 15}, {-13, 6}, {-21, 0}, {-13, -6}, {-15, -15}, {-6, -13}
+    };
 
     public SourceTransmutationFurnaceScreen(SourceTransmutationFurnaceMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, Component.translatable(LANG + "title"), OUTPUT);
@@ -29,93 +37,113 @@ public final class SourceTransmutationFurnaceScreen extends MachineScreen<Source
 
     @Override protected boolean ritualStyle() { return true; }
 
-    @Override protected void init() {
-        super.init();
-        tierButton = action(Component.empty(), cx(OUTPUT) - TIER_WIDTH / 2, TIER_ROW, TIER_WIDTH, SourceTransmutationFurnaceMenu.CYCLE_TIER);
-        refreshTier();
+    private boolean ready() {
+        int status = menu.status();
+        return (status == STATUS_IDLE || status == STATUS_INVALID_INPUT) && menu.getSlot(OUTPUT).hasItem();
     }
 
-    @Override protected void containerTick() {
-        super.containerTick();
-        refreshTier();
-    }
-
-    private int tier() { return Mth.clamp(menu.tier(), 0, TIERS.length - 1); }
-
-    private void refreshTier() {
-        tierButton.setMessage(Component.translatable(LANG + "tier", tier() + 1));
-        tierButton.active = menu.status() != STATUS_PROCESSING;
-    }
-
-    private boolean has(int slot) { return menu.getSlot(slot).hasItem(); }
-
-    private int cx(int slot) { return menu.getSlot(slot).x + 8; }
-
-    private int cy(int slot) { return menu.getSlot(slot).y + 8; }
-
-    private String phase() {
+    private boolean warning() {
         return switch (menu.status()) {
-            case STATUS_PROCESSING -> "processing";
-            case STATUS_WAITING_ENERGY -> "energy";
-            case STATUS_OUTPUT_BLOCKED -> "blocked";
-            case STATUS_IDLE, STATUS_INVALID_INPUT -> has(OUTPUT) ? "ready"
-                    : menu.status() == STATUS_IDLE ? "idle" : "invalid";
-            default -> "idle";
+            case STATUS_WAITING_ENERGY, STATUS_INVALID_INPUT, STATUS_OUTPUT_BLOCKED -> true;
+            default -> false;
         };
     }
 
-    private static boolean warning(String phase) {
-        return phase.equals("energy") || phase.equals("invalid") || phase.equals("blocked");
+    @Override protected void drawRitualMachine(GuiGraphics graphics) {
+        Slot center = menu.getSlot(INPUT);
+        Slot output = menu.getSlot(OUTPUT);
+        int x = center.x + 8;
+        int y = center.y + 8;
+        int outputX = output.x + 8;
+        int outputY = output.y + 8;
+        boolean working = menu.status() == STATUS_PROCESSING;
+        boolean ready = ready();
+
+        drawArray(graphics, x, y, working);
+        RitualGlyphs.octagon(graphics, CHAMBER_LEFT, 25, CHAMBER_RIGHT - CHAMBER_LEFT, 90, 6, COPPER_SHADE);
+        RitualGlyphs.octagon(graphics, CHAMBER_LEFT + 1, 26, CHAMBER_RIGHT - CHAMBER_LEFT - 2, 88, 5, CHAMBER);
+        int feed = working || ready ? RitualGlyphs.VIOLET_DIM : COPPER_SHADE;
+        RitualGlyphs.groove(graphics, x + 45, y, CHAMBER_LEFT + 22, y);
+        RitualGlyphs.groove(graphics, CHAMBER_LEFT + 22, y, outputX - 23, outputY);
+        RitualGlyphs.line(graphics, x + 45, y, CHAMBER_LEFT + 22, y, feed);
+        RitualGlyphs.line(graphics, CHAMBER_LEFT + 22, y, outputX - 23, outputY, feed);
+
+        RitualGlyphs.octagon(graphics, outputX - 23, outputY - 13, 46, 26, 5, COPPER);
+        RitualGlyphs.octagon(graphics, outputX - 22, outputY - 12, 44, 24, 4, RitualGlyphs.DEEP);
+        RitualGlyphs.diamond(graphics, outputX - 17, outputY, 2, COPPER);
+        RitualGlyphs.diamond(graphics, outputX + 17, outputY, 2, COPPER);
+        int outputStyle = menu.status() == STATUS_OUTPUT_BLOCKED ? RitualGlyphs.WARN
+                : output.hasItem() ? RitualGlyphs.GLOW : RitualGlyphs.EMPTY;
+        RitualGlyphs.socket(graphics, output.x, output.y, outputStyle);
+        if (!output.hasItem()) RitualGlyphs.ghost(graphics, "result", output.x, output.y);
+
+        int progress = percent(menu.progress(), menu.duration(), ready);
+        int fill = ready ? RitualGlyphs.GOLD : RitualGlyphs.VIOLET;
+        graphics.fill(READOUT_LEFT - 1, TRACK_Y - 1, READOUT_RIGHT + 1, TRACK_Y + 6, COPPER_SHADE);
+        GuiPrimitives.progressBar(graphics, READOUT_LEFT, TRACK_Y, READOUT_RIGHT - READOUT_LEFT, 5,
+                0, Math.round((READOUT_RIGHT - READOUT_LEFT) * progress / 100f), RitualGlyphs.WELL, fill);
+        RitualGlyphs.sourceMark(graphics, COST_LEFT - 16, menu.playerSlotsTop() - 16);
+        RitualGlyphs.groove(graphics, READOUT_DIVIDER, menu.playerSlotsTop() - 12,
+                READOUT_DIVIDER, menu.playerSlotsTop() - 5);
     }
 
-    private int progressPercent(String phase) { return percent(menu.progress(), menu.duration(), phase.equals("ready")); }
+    private void drawArray(GuiGraphics graphics, int x, int y, boolean working) {
+        RitualGlyphs.ring(graphics, x, y, 47, COPPER_SHADE);
+        RitualGlyphs.ring(graphics, x, y, 43, RitualGlyphs.RING_IN);
+        RitualGlyphs.ticks(graphics, x, y, 47, false);
 
-    private String energy() { return Integer.toString(TIERS[tier()].energy()); }
-
-    /** {left, width}: the energy chip ends 4 px before the tier key. */
-    private int[] chip() {
-        int width = 23 + font.width(energy());
-        return new int[]{cx(OUTPUT) - TIER_WIDTH / 2 - 4 - width, width};
+        int engraving = working ? RitualGlyphs.VIOLET : COPPER;
+        for (int i = 0; i < STAR.length; i++) {
+            int[] from = STAR[i];
+            int[] to = STAR[(i + 1) % STAR.length];
+            RitualGlyphs.groove(graphics, x + from[0], y + from[1], x + to[0], y + to[1]);
+            RitualGlyphs.line(graphics, x + from[0], y + from[1], x + to[0], y + to[1], engraving);
+        }
+        for (int i = INPUT; i < INPUT + INPUT_COUNT; i++) {
+            Slot slot = menu.getSlot(i);
+            int style = slot.hasItem() ? RitualGlyphs.FILLED : RitualGlyphs.EMPTY;
+            RitualGlyphs.socket(graphics, slot.x, slot.y, style);
+            if (!slot.hasItem()) {
+                RitualGlyphs.diamond(graphics, slot.x + 8, slot.y + 8, i == INPUT ? 4 : 1,
+                        i == INPUT ? COPPER : RitualGlyphs.RIM);
+                if (i == INPUT) RitualGlyphs.diamond(graphics, x, y, 2, RitualGlyphs.WELL);
+            }
+        }
     }
 
-    /** Right edge of the input grid's socket frames (top-right input + frame). */
-    private int gridRight() { return menu.getSlot(INPUT + 2).x + 19; }
+    @Override protected void drawMachineLabels(GuiGraphics graphics) {
+        Slot output = menu.getSlot(OUTPUT);
+        Component outputLabel = Component.translatable(LANG + "output");
+        int outputLabelX = output.x + 8 - font.width(outputLabel) / 2;
+        text(graphics, outputLabel, outputLabelX, 28, READOUT_RIGHT - outputLabelX, RitualGlyphs.BONE, false);
 
-    private int gridCentre() { return (menu.getSlot(INPUT).x - 3 + gridRight()) / 2; }
+        boolean ready = ready();
+        boolean working = menu.status() == STATUS_PROCESSING;
+        int color = ready ? RitualGlyphs.GOLD : warning() ? RitualGlyphs.CORAL : RitualGlyphs.BONE;
+        int statusRight = READOUT_RIGHT;
+        if (working) {
+            String percent = percent(menu.progress(), menu.duration(), false) + "%";
+            int percentX = READOUT_RIGHT - font.width(percent);
+            graphics.drawString(font, percent, percentX, STATUS_Y, RitualGlyphs.VIOLET, false);
+            statusRight = percentX - 3;
+        }
+        RitualGlyphs.diamond(graphics, READOUT_LEFT + 2, STATUS_Y + 3, 2, color);
+        Component status = Component.translatable(LANG + "status." + (ready ? "ready" : menu.status()));
+        text(graphics, status, READOUT_LEFT + 7, STATUS_Y, statusRight - READOUT_LEFT - 7, color, false);
+        hint(READOUT_LEFT, TRACK_Y - 1, READOUT_RIGHT - READOUT_LEFT, 7, menu.duration() > 0
+                ? Component.translatable(LANG + "progress", menu.progress(), menu.duration()) : status);
 
-    private void socket(GuiGraphics g, int index, int state) {
-        var slot = menu.getSlot(index);
-        RitualGlyphs.socket(g, slot.x, slot.y, state);
-    }
-
-    @Override protected void drawRitualMachine(GuiGraphics g) {
-        String phase = phase();
-        boolean invalid = phase.equals("invalid");
-        int row = cy(OUTPUT), outLeft = menu.getSlot(OUTPUT).x - 3;
-        RitualGlyphs.channel(g, gridRight() + 2, outLeft - 1, row, progressPercent(phase));
-        RitualGlyphs.heart(g, (gridRight() + outLeft) / 2, row, phase.equals("ready") ? RitualGlyphs.HEART_DONE
-                : warning(phase) ? RitualGlyphs.HEART_WARN
-                : phase.equals("processing") ? RitualGlyphs.HEART_PRIMED : RitualGlyphs.HEART_IDLE);
-        for (int i = INPUT; i < INPUT + INPUT_COUNT; i++)
-            socket(g, i, has(i) ? (invalid ? RitualGlyphs.WARN : RitualGlyphs.FILLED) : RitualGlyphs.EMPTY);
-        socket(g, OUTPUT, phase.equals("blocked") ? RitualGlyphs.WARN : has(OUTPUT) ? RitualGlyphs.GLOW : RitualGlyphs.EMPTY);
-        int[] chip = chip();
-        RitualGlyphs.chip(g, chip[0], TIER_ROW, chip[1], phase.equals("energy"));
-        RitualGlyphs.sourceMark(g, chip[0] + 1, TIER_ROW + 1);
-    }
-
-    @Override protected void drawMachineLabels(GuiGraphics g) {
-        Component inputs = Component.translatable(LANG + "inputs");
-        int span = gridRight() - (menu.getSlot(INPUT).x - 3);
-        int shown = Math.min(font.width(inputs), span);
-        text(g, inputs, gridCentre() - shown / 2, menu.getSlot(INPUT).y - 14, span, RitualGlyphs.MUTE, false);
-        slotLabel(g, LANG + "output", OUTPUT);
-        String phase = phase();
-        int kind = phase.equals("ready") ? RITUAL_READY : warning(phase) ? RITUAL_WARN : RITUAL_CALM;
-        ritualStatus(g, Component.translatable(LANG + "status." + (phase.equals("ready") ? phase : menu.status())), kind,
-                phase.equals("processing") ? progressPercent(phase) : -1, STATUS_ROW);
-        int[] chip = chip();
-        g.drawString(font, energy(), chip[0] + 19, TIER_ROW + 5, phase.equals("energy") ? RitualGlyphs.CORAL : RitualGlyphs.VIOLET, false);
-        hint(chip[0], TIER_ROW, chip[1], 18, Component.translatable(LANG + "energy", energy()));
+        int row = menu.playerSlotsTop() - 12;
+        int halfUnits = menu.costHalfUnits();
+        int duration = menu.duration();
+        String energy = duration == 0 ? DASH : halfUnits / 2 + (halfUnits % 2 == 0 ? "" : ".5");
+        int energyColor = menu.status() == STATUS_WAITING_ENERGY ? RitualGlyphs.CORAL : RitualGlyphs.VIOLET;
+        text(graphics, Component.translatable(LANG + "cost", energy), COST_LEFT, row,
+                READOUT_DIVIDER - COST_LEFT - 2, energyColor, false);
+        hint(COST_LEFT - 12, row - 2, READOUT_DIVIDER - COST_LEFT + 10, 12,
+                Component.translatable(LANG + "energy", energy));
+        Component time = duration > 0 ? Component.translatable(LANG + "time", duration) : Component.literal(DASH);
+        text(graphics, Component.translatable(LANG + "duration", time), TIME_LEFT, row,
+                CHAMBER_RIGHT - TIME_LEFT, RitualGlyphs.BONE, false);
     }
 }

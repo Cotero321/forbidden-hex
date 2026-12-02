@@ -1,0 +1,44 @@
+{
+  "type": "forbidden_hex:source_crafting",
+  "center": {
+    "type": "forge:difference",
+    "base": {
+      "item": "forbidden_hex:source_energy_fiber"
+    },
+    "subtracted": {
+      "type": "forge:partial_nbt",
+      "item": "forbidden_hex:source_energy_fiber",
+      "nbt": "{FamiliarMaterialActive:1b}"
+    }
+  },
+  "ingredients": [
+    {
+      "type": "forge:difference",
+      "base": {
+        "item": "forbidden_hex:source_superconducting_gold"
+      },
+      "subtracted": {
+        "type": "forge:partial_nbt",
+        "item": "forbidden_hex:source_superconducting_gold",
+        "nbt": "{FamiliarMaterialActive:1b}"
+      }
+    },
+    {
+      "type": "forge:difference",
+      "base": {
+        "item": "forbidden_hex:windwhisper_thread"
+      },
+      "subtracted": {
+        "type": "forge:partial_nbt",
+        "item": "forbidden_hex:windwhisper_thread",
+        "nbt": "{FamiliarMaterialActive:1b}"
+      }
+    }
+  ],
+  "result": {
+    "item": "forbidden_hex:source_superconducting_fabric",
+    "count": 1
+  },
+  "knowledge": "forbidden_hex:codex/transmutation",
+  "source_cost": 250
+}

@@ -1,0 +1,31 @@
+{
+  "type": "forbidden_hex:source_crafting",
+  "center": {
+    "item": "minecraft:anvil"
+  },
+  "ingredients": [
+    {
+      "item": "minecraft:copper_ingot"
+    },
+    {
+      "item": "minecraft:polished_deepslate"
+    },
+    {
+      "item": "minecraft:copper_ingot"
+    },
+    {
+      "item": "minecraft:polished_deepslate"
+    },
+    {
+      "item": "minecraft:polished_deepslate"
+    },
+    {
+      "item": "minecraft:polished_deepslate"
+    }
+  ],
+  "knowledge": "forbidden_hex:codex/armor_forge",
+  "source_cost": 110,
+  "result": {
+    "item": "forbidden_hex:armor_forge"
+  }
+}

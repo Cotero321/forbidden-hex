@@ -1,6 +1,7 @@
 package com.example.akaishi.forbidden.alchemy;
 
 import com.example.akaishi.forbidden.altar.SourceEnergyNetwork;
+import com.example.akaishi.forbidden.sound.AkaishiForbiddenSounds;
 import dev.architectury.registry.menu.ExtendedMenuProvider;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -10,6 +11,8 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.ContainerHelper;
 import net.minecraft.world.WorldlyContainer;
 import net.minecraft.world.entity.player.Inventory;
@@ -157,13 +160,17 @@ public final class AlchemyMachineBlockEntity extends BlockEntity implements Worl
             else {
                 machine.status = WORKING;
                 if (machine.kind().powered()) machine.credit--;
+                machine.playWorkSound(server);
                 machine.progress++;
                 if (machine.progress >= machine.duration) {
+                    boolean produced = false;
                     for (int i = 0; i < 4; i++) {
                         ItemStack addition = machine.products.get(i), existing = machine.items.get(OUTPUT + i);
                         if (addition.isEmpty()) continue;
                         if (existing.isEmpty()) machine.items.set(OUTPUT + i, addition.copy()); else existing.grow(addition.getCount());
+                        produced = true;
                     }
+                    if (produced) machine.playFinishSound(server);
                     machine.job = new CompoundTag();
                     machine.products.replaceAll(ignored -> ItemStack.EMPTY);
                     machine.progress = 0;
@@ -176,6 +183,28 @@ public final class AlchemyMachineBlockEntity extends BlockEntity implements Worl
         if (state.getValue(AlchemyMachineBlock.WORKING) != active) level.setBlock(pos, state.setValue(AlchemyMachineBlock.WORKING, active), 3);
         if (machine.status != oldStatus) machine.setChanged();
     }
+    private void playWorkSound(ServerLevel server) {
+        if (kind().crusher()) {
+            if (progress % 14 != 0 || duration - progress <= 10) return;
+            SoundEvent sound = kind().powered() ? AkaishiForbiddenSounds.EQUIPMENT_SOURCE_CRUSHER_WORK.get()
+                    : AkaishiForbiddenSounds.EQUIPMENT_MANUAL_CRUSHER_WORK.get();
+            server.playSound(null, worldPosition, sound, SoundSource.BLOCKS, 0.8F, 1.0F);
+        } else if (progress == 0) {
+            SoundEvent sound = kind().powered() ? AkaishiForbiddenSounds.EQUIPMENT_SOURCE_DISTILLER_START.get()
+                    : AkaishiForbiddenSounds.EQUIPMENT_DISTILLER_START.get();
+            server.playSound(null, worldPosition, sound, SoundSource.BLOCKS, 0.8F, 1.0F);
+        }
+    }
+
+    private void playFinishSound(ServerLevel server) {
+        SoundEvent sound = switch (kind()) {
+            case MANUAL_CRUSHER, SOURCE_CRUSHER -> AkaishiForbiddenSounds.EQUIPMENT_CRUSHER_FINISH.get();
+            case DISTILLER -> AkaishiForbiddenSounds.EQUIPMENT_DISTILLER_FINISH.get();
+            case SOURCE_DISTILLER -> AkaishiForbiddenSounds.EQUIPMENT_SOURCE_DISTILLER_FINISH.get();
+        };
+        server.playSound(null, worldPosition, sound, SoundSource.BLOCKS, 0.8F, 1.0F);
+    }
+
     @Override public Component getDisplayName() { return Component.translatable("block.forbidden_hex.forbidden_hex_" + kind().id()); }
     @Override public AbstractContainerMenu createMenu(int id, Inventory inventory, Player player) { return new AlchemyMenu(id, inventory, this, data); }
     @Override public void saveExtraData(FriendlyByteBuf buffer) { buffer.writeBlockPos(worldPosition); }

@@ -196,6 +196,40 @@ public final class FamiliarLifecycleGameTests {
     }
 
     @GameTest(template = "source_altar_empty")
+    public static void familiarNonFinitePersistentVitalsAreSanitized(GameTestHelper helper) {
+        FamiliarData data = data(UUID.randomUUID(), FamiliarTemplateId.CAT);
+        data.setSaturation(Float.NaN);
+        data.setHealth(Float.POSITIVE_INFINITY);
+        helper.assertTrue(data.saturation() == 0.0F && data.health() == 0.0F,
+                "Familiar setters retained non-finite vital values");
+
+        CompoundTag corruptedData = data.save();
+        corruptedData.putFloat("Saturation", Float.NEGATIVE_INFINITY);
+        corruptedData.putFloat("Health", Float.NaN);
+        FamiliarData restoredData = FamiliarData.load(corruptedData);
+        helper.assertTrue(restoredData.saturation() == 0.0F && restoredData.health() == 0.0F,
+                "Contract NBT retained non-finite vital values");
+
+        FamiliarEntity original = familiar(helper, data);
+        FamiliarEntity restored = familiar(helper, data);
+        try {
+            CompoundTag entityTag = original.saveWithoutId(new CompoundTag());
+            entityTag.getCompound("FamiliarData").putFloat("Saturation", Float.NaN);
+            entityTag.getCompound("FamiliarData").putFloat("Health", Float.POSITIVE_INFINITY);
+            entityTag.putFloat("Saturation", Float.NEGATIVE_INFINITY);
+            restored.load(entityTag);
+            FamiliarData live = restored.toFamiliarData();
+            helper.assertTrue(Float.isFinite(live.saturation()) && live.saturation() == 0.0F
+                            && Float.isFinite(restored.getHealth()),
+                    "Entity NBT retained non-finite familiar vitals");
+        } finally {
+            original.discard();
+            restored.discard();
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "source_altar_empty")
     public static void offlineDeathRecoversStoredContractAndChargesRevivalOnce(GameTestHelper helper) {
         UUID ownerId = UUID.randomUUID();
         FamiliarData initial = data(ownerId, FamiliarTemplateId.WOLF);

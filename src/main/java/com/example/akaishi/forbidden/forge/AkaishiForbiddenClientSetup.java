@@ -35,6 +35,20 @@ import net.minecraft.client.renderer.blockentity.BlockEntityRenderers;
 import net.minecraft.client.renderer.entity.EntityRenderers;
 import net.minecraft.client.renderer.entity.WitherSkullRenderer;
 import net.minecraftforge.client.event.RegisterGuiOverlaysEvent;
+import com.example.akaishi.forbidden.forge.nether.GraytailRockRatRenderer;
+import com.example.akaishi.forbidden.forge.nether.AshBeetleRenderer;
+import com.example.akaishi.forbidden.forge.nether.EmberMothRenderer;
+import com.example.akaishi.forbidden.forge.nether.CinderFeatherCrowRenderer;
+import com.example.akaishi.forbidden.forge.nether.GrayManeHunterRenderer;
+import com.example.akaishi.forbidden.forge.nether.WitheredPigRenderer;
+import com.example.akaishi.forbidden.forge.nether.WitheredCowRenderer;
+import com.example.akaishi.forbidden.forge.nether.WitheredSheepRenderer;
+import com.example.akaishi.forbidden.forge.nether.WitheredHoglinRenderer;
+import com.example.akaishi.forbidden.forge.nether.WitheredZoglinRenderer;
+import com.example.akaishi.forbidden.forge.nether.WitheredZombifiedPiglinRenderer;
+import com.example.akaishi.forbidden.forge.nether.WitheredMountainHorseRenderer;
+import com.example.akaishi.forbidden.forge.client.MountainHorseKeybind;
+import com.example.akaishi.forbidden.forge.nether.ObsidianAmbushLizardRenderer;
 import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
 import net.minecraftforge.client.event.ModelEvent;
 import net.minecraft.resources.ResourceLocation;
@@ -58,6 +72,13 @@ public final class AkaishiForbiddenClientSetup {
         com.ssakuracotero.umbralib.api.client.swing.WeaponSwingRenderer.register(
                 com.example.akaishi.forbidden.wand.AkaishiWandItems.ancientStanceBlade.get(),
                 new com.example.akaishi.forbidden.forge.magic.visual.ancient.AncientBladeSwingAnimation());
+        // 禁忌秘典手持翻书：同样借 UmbralLib 的第一人称阶段（只取调用时机），托书姿势、书模型与动画全部在本体。
+        com.ssakuracotero.umbralib.api.client.swing.WeaponSwingRenderer.register(
+                com.example.akaishi.forbidden.item.AkaishiCodexItems.forbiddenCodex.get(),
+                new com.example.akaishi.forbidden.forge.client.codex.CodexBookSwingAnimation());
+        com.example.akaishi.forbidden.item.AkaishiCodexItem.installHeldToggle(
+                com.example.akaishi.forbidden.forge.client.codex.CodexHeldBook::toggle);
+        com.example.akaishi.forbidden.forge.client.codex.CodexHeldBook.register(MinecraftForge.EVENT_BUS);
         // 视觉库锚点的法杖出口采样由法杖内容提供（世界渲染前装入；未装入时走身体相对回退）。
         com.ssakuracotero.umbralib.api.client.FxAnchor.setOutletSampler(
                 com.example.akaishi.forbidden.forge.magic.visual.WandTipEffects::worldTip);
@@ -73,6 +94,7 @@ public final class AkaishiForbiddenClientSetup {
                 com.example.akaishi.forbidden.forge.magic.visual.ProjectileTrailEffects.INSTANCE::hexOrbBurst);
         // 咒核镶嵌按键的运行期部分：forge 总线消费点击 + 把真实键名注入 tooltip 提示。
         // 键位本身在 {@link #registerKeyMapping} 里注册（由模组构造阶段挂上的监听调用）
+        MinecraftForge.EVENT_BUS.addListener(MountainHorseKeybind::tick);
         com.example.akaishi.forbidden.forge.client.WandSocketKeybind.registerRuntime(MinecraftForge.EVENT_BUS);
         // 影怪：GeckoLib 几何动画渲染 + 眼睛自发光图层（图层在渲染器构造器内注册）
         EntityRenderers.register(AkaishiForbiddenEntities.SHADOW.get(), ShadowRenderer::new);
@@ -98,6 +120,19 @@ public final class AkaishiForbiddenClientSetup {
         // 影 placeholder: vanilla player model with the caster's skin (no new texture; formal visual in the visual batch)
         EntityRenderers.register(AkaishiForbiddenEntities.REWORK_DECOY.get(),
                 com.example.akaishi.forbidden.forge.magic.ReworkDecoyRenderer::new);
+        EntityRenderers.register(AkaishiForbiddenEntities.GRAYTAIL_ROCK_RAT.get(), GraytailRockRatRenderer::new);
+        EntityRenderers.register(AkaishiForbiddenEntities.ASH_BEETLE.get(), AshBeetleRenderer::new);
+        EntityRenderers.register(AkaishiForbiddenEntities.EMBER_MOTH.get(), EmberMothRenderer::new);
+        EntityRenderers.register(AkaishiForbiddenEntities.CINDER_FEATHER_CROW.get(), CinderFeatherCrowRenderer::new);
+        EntityRenderers.register(AkaishiForbiddenEntities.GRAY_MANE_HUNTER.get(), GrayManeHunterRenderer::new);
+        EntityRenderers.register(AkaishiForbiddenEntities.WITHERED_PIG.get(), WitheredPigRenderer::new);
+        EntityRenderers.register(AkaishiForbiddenEntities.WITHERED_COW.get(), WitheredCowRenderer::new);
+        EntityRenderers.register(AkaishiForbiddenEntities.WITHERED_SHEEP.get(), WitheredSheepRenderer::new);
+        EntityRenderers.register(AkaishiForbiddenEntities.WITHERED_HOGLIN.get(), WitheredHoglinRenderer::new);
+        EntityRenderers.register(AkaishiForbiddenEntities.WITHERED_ZOGLIN.get(), WitheredZoglinRenderer::new);
+        EntityRenderers.register(AkaishiForbiddenEntities.WITHERED_ZOMBIFIED_PIGLIN.get(), WitheredZombifiedPiglinRenderer::new);
+        EntityRenderers.register(AkaishiForbiddenEntities.OBSIDIAN_AMBUSH_LIZARD.get(), ObsidianAmbushLizardRenderer::new);
+        EntityRenderers.register(AkaishiForbiddenEntities.WITHERED_MOUNTAIN_HORSE.get(), WitheredMountainHorseRenderer::new);
         EntityRenderers.register(AkaishiForbiddenEntities.WITHERED_REMNANT.get(),
                 com.example.akaishi.forbidden.forge.nether.WitheredRemnantRenderer::new);
         EntityRenderers.register(AkaishiForbiddenEntities.INCINERATION_SPIRIT.get(), com.example.akaishi.forbidden.forge.nether.IncinerationRenderers.Spirit::new);
@@ -112,6 +147,9 @@ public final class AkaishiForbiddenClientSetup {
         MenuRegistry.registerScreenFactory(SourceTransmutationFurnaceContent.MENU.get(), SourceTransmutationFurnaceScreen::new);
         MenuRegistry.registerScreenFactory(BiomassConverterContent.MENU.get(), BiomassConverterScreen::new);
         MenuRegistry.registerScreenFactory(ArmorForgeContent.MENU.get(), ArmorForgeScreen::new);
+        MenuRegistry.registerScreenFactory(
+                com.example.akaishi.forbidden.altar.workbench.SourceWorkbenchContent.MENU.get(),
+                com.example.akaishi.forbidden.forge.altar.SourceWorkbenchScreen::new);
         com.example.akaishi.forbidden.forge.magic.visual.SpellVisualEventHandler.INSTANCE.register();
         com.example.akaishi.forbidden.forge.magic.visual.AncientCastVisuals.register();
         com.example.akaishi.forbidden.forge.magic.visual.ancient.AncientFxDirector.register();
@@ -132,6 +170,14 @@ public final class AkaishiForbiddenClientSetup {
                 com.example.akaishi.forbidden.forge.client.SourceAltarRenderer::new);
         BlockEntityRenderers.register(AkaishiForbiddenBlockEntities.OFFERING_PEDESTAL.get(),
                 com.example.akaishi.forbidden.forge.client.OfferingPedestalRenderer::new);
+        // 仪式核心中心物品与仪式基座祭品的悬浮展示
+        BlockEntityRenderers.register(AkaishiForbiddenBlockEntities.RITUAL_CORE.get(),
+                com.example.akaishi.forbidden.forge.client.RitualCoreRenderer::new);
+        BlockEntityRenderers.register(AkaishiForbiddenBlockEntities.RITUAL_PEDESTAL.get(),
+                com.example.akaishi.forbidden.forge.client.RitualPedestalRenderer::new);
+        // 仪式演出（第 6–10 条）：公共代码经挂钩通知客户端调度器
+        com.example.akaishi.forbidden.ritual.RitualFxHooks.setClient(
+                com.example.akaishi.forbidden.forge.client.visual.RitualClientFx.INSTANCE);
         // 深海视野锁定：主世界海洋群系 Y<0 时大幅收拢雾距并染深水色
         MinecraftForge.EVENT_BUS.register(AkaishiDeepSeaFogHandler.INSTANCE);
         // 低理智和不可名状后处理由同一调度器管理所有权与优先级；内容定义注册到 UmbralLib 调度器（事件由库自行挂接）。
@@ -140,6 +186,18 @@ public final class AkaishiForbiddenClientSetup {
         MinecraftForge.EVENT_BUS.register(AkaishiUnnameableHandler.INSTANCE);
         // 阿盖托洛丝战斗音乐：附近有存活 BOSS 时挂一条跟随它的循环位置音效（客户端 TickableSoundInstance）
         MinecraftForge.EVENT_BUS.register(AgaitolosMusicHandler.INSTANCE);
+        // 宫城配乐《高岭之花v1》：服务端判定在宫城内时循环播放，与 BOSS 战斗音乐互斥
+        MinecraftForge.EVENT_BUS.register(com.example.akaishi.forbidden.forge.nether.PalaceMusicHandler.INSTANCE);
+        // 阿盖托洛丝出场一期：落地震屏与宣战横幅（客户端开关见 ForbiddenVisualConfig）
+        MinecraftForge.EVENT_BUS.register(com.example.akaishi.forbidden.forge.boss.agaitolos.AgaitolosIntroClientFx.INSTANCE);
+        // 阿盖托洛丝战斗氛围：解除封闭场地后改为客户端雾距/雾色（开关 visuals.agaitolosArenaAtmosphere）
+        MinecraftForge.EVENT_BUS.register(com.example.akaishi.forbidden.forge.boss.agaitolos.AgaitolosAtmosphereHandler.INSTANCE);
+        MinecraftForge.EVENT_BUS.addListener(
+                (net.minecraftforge.client.event.ClientPlayerNetworkEvent.LoggingOut event) ->
+                        com.example.akaishi.forbidden.forge.boss.agaitolos.AgaitolosIntroClientFx.INSTANCE.reset());
+        MinecraftForge.EVENT_BUS.addListener(
+                (net.minecraftforge.client.event.ClientPlayerNetworkEvent.LoggingOut event) ->
+                        com.example.akaishi.forbidden.nether.PalaceMusicSync.clearClient());
         // 注：客户端 HUD 叠加层不在此处注册 —— 见 registerOverlays(RegisterGuiOverlaysEvent)：
         // 那属 mod 总线的注册类事件，必须在模组构造阶段挂监听，晚挂就等于没挂。
         // 断线清空施法状态镜像：会话在服务端，不清则重连后"释放中"光环会一直转
@@ -155,7 +213,9 @@ public final class AkaishiForbiddenClientSetup {
      * 该事件与 {@code FMLClientSetupEvent} 同阶段但不保证在其之后，晚挂就等于没挂。
      */
     public static void registerKeyMapping(RegisterKeyMappingsEvent event) {
+        MountainHorseKeybind.registerKeyMapping(event);
         com.example.akaishi.forbidden.forge.client.WandSocketKeybind.registerKeyMapping(event);
+        com.example.akaishi.forbidden.forge.client.codex.CodexBookKeys.registerKeyMapping(event);
     }
 
     /**

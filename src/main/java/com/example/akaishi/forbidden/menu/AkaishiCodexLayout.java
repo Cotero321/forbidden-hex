@@ -115,8 +115,8 @@ final class AkaishiCodexLayout {
     static final int TAB_GAP = 4;
     /** 选中那枚向左（书外）突出的距离（用户拍板 4；绘制与命中共用 {@link #tabVisual}） */
     private static final int TAB_LIFT = 4;
-    /** 书签数（= 屏幕里的族数，用于把"最下面一枚书签"也算进垂直预算） */
-    private static final int TAB_COUNT = 3;
+    /** 书签数（= 屏幕里的分册数，须与 {@code AkaishiCodexScreen#FAMILY_ORDER} 一致；用于把"最下面一枚书签"也算进垂直预算） */
+    private static final int TAB_COUNT = 5;
 
     private AkaishiCodexLayout() {
     }

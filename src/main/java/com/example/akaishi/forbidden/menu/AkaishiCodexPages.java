@@ -165,6 +165,8 @@ final class AkaishiCodexPages {
                 } else if (firstOfStage && !page.speculateKey().isEmpty() && (!locked || page.stageIndex() == 0)) {
                     out.add(page);
                 }
+            } else if (page.type() == CodexPage.Type.RECIPES && !node.recipes().isEmpty()) {
+                for (int recipe = 0; recipe < node.recipes().size(); recipe++) out.add(CodexPage.recipe(recipe));
             } else if (page.type() == CodexPage.Type.CONDITIONS || page.type() == CodexPage.Type.RECIPES) {
                 // 条件页 = "怎么解锁"的说明书；配方页 = "能做出什么"的参考表 —— 两页都必须随时可查
                 out.add(page);

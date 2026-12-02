@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "ABA"
+  ],
+  "key": {
+    "A": {
+      "item": "minecraft:purpur_block"
+    },
+    "B": {
+      "item": "minecraft:end_stone"
+    }
+  },
+  "result": {
+    "item": "forbidden_hex:forbidden_hex_ritual_purpur_plinth",
+    "count": 2
+  }
+}

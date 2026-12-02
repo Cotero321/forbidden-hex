@@ -10,6 +10,9 @@ public final class ForbiddenVisualConfig {
     public static final ForgeConfigSpec.BooleanValue BLADE_EXECUTION_CAMERA;
     public static final ForgeConfigSpec.BooleanValue PROJECTILE_TRAILS;
     public static final ForgeConfigSpec.BooleanValue BREWING_EFFECTS;
+    public static final ForgeConfigSpec.BooleanValue AGAITOLOS_INTRO_SHAKE;
+    public static final ForgeConfigSpec.BooleanValue AGAITOLOS_INTRO_BANNER;
+    public static final ForgeConfigSpec.BooleanValue AGAITOLOS_ARENA_ATMOSPHERE;
     public static final ForgeConfigSpec.IntValue TRAIL_TICKS;
     public static final ForgeConfigSpec.IntValue MAX_TRAILS;
     public static final ForgeConfigSpec.IntValue MAX_BURSTS;
@@ -35,6 +38,12 @@ public final class ForbiddenVisualConfig {
                 .define("projectileTrails", true);
         BREWING_EFFECTS = builder.comment("Draw brewing bottle auras, impact ripples and lingering mist.")
                 .define("brewingEffects", true);
+        AGAITOLOS_INTRO_SHAKE = builder.comment("Short camera shake when Agaitolos lands during her entrance (pitch/yaw only, fades in 0.6 s).")
+                .define("agaitolosIntroShake", true);
+        AGAITOLOS_INTRO_BANNER = builder.comment("Show the name banner at the end of the Agaitolos entrance.")
+                .define("agaitolosIntroBanner", true);
+        AGAITOLOS_ARENA_ATMOSPHERE = builder.comment("Darken and close in the fog near an engaged Agaitolos (client fog only, no block changes).")
+                .define("agaitolosArenaAtmosphere", true);
         TRAIL_TICKS = builder.defineInRange("trailTicks", 10, 2, 24);
         MAX_TRAILS = builder.defineInRange("maxTrails", 64, 0, 128);
         MAX_BURSTS = builder.defineInRange("maxBursts", 32, 0, 128);

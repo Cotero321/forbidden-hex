@@ -358,6 +358,10 @@ public class FamiliarEntity extends PathfinderMob implements GeoEntity {
         sourceEnergyCapacity = Math.max(0, capacity);
     }
 
+    private void setSaturation(float saturation) {
+        this.saturation = Float.isFinite(saturation) ? Math.max(0.0F, saturation) : 0.0F;
+    }
+
     public int sourceEnergy() {
         return sourceEnergy;
     }
@@ -519,7 +523,7 @@ public class FamiliarEntity extends PathfinderMob implements GeoEntity {
         equipment = data.equipment();
         accessory = data.accessory();
         setHunger(data.hunger());
-        saturation = data.saturation();
+        setSaturation(data.saturation());
         setMood(data.mood());
         setAffection(data.affection());
         entityData.set(BOND_SOURCE, bond.load(data.bondRuntime(), data.lastAffectionFeed()).ordinal());
@@ -580,7 +584,7 @@ public class FamiliarEntity extends PathfinderMob implements GeoEntity {
         }
         sourceEnergy = Math.max(0, tag.getInt("SourceEnergy"));
         sourceEnergyCapacity = Math.max(0, tag.getInt("SourceEnergyCapacity"));
-        saturation = Math.max(0.0F, tag.getFloat("Saturation"));
+        setSaturation(tag.getFloat("Saturation"));
         soulScores = tag.contains("SoulScores", CompoundTag.TAG_COMPOUND)
                 ? tag.getCompound("SoulScores").copy() : new CompoundTag();
         deathPending = tag.getBoolean("DeathPending");

@@ -18,9 +18,11 @@ public final class ForbiddenOreResourceCheck {
         List<ItemLike> blocks = List.of(ForbiddenOres.CINNABAR_ORE.get(), ForbiddenOres.DEEPSLATE_CINNABAR_ORE.get(),
                 ForbiddenOres.SULFUR_ORE.get(), ForbiddenOres.DEEPSLATE_SULFUR_ORE.get(),
                 ForbiddenOres.SILVER_ORE.get(), ForbiddenOres.DEEPSLATE_SILVER_ORE.get(),
-                ForbiddenOres.SILVER_BLOCK.get(), ForbiddenOres.RAW_SILVER_BLOCK.get());
+                ForbiddenOres.SILVER_BLOCK.get(), ForbiddenOres.RAW_SILVER_BLOCK.get(),
+                ForbiddenOres.DEEPSLATE_MAGIC_STONE_ORE.get(), ForbiddenOres.MAGIC_STONE_BLOCK.get());
         List<ItemLike> materials = List.of(ForbiddenOres.CINNABAR_FRAGMENT.get(), ForbiddenOres.SULFUR_FRAGMENT.get(),
-                ForbiddenOres.RAW_SILVER.get(), ForbiddenOres.SILVER_INGOT.get(), ForbiddenOres.SILVER_NUGGET.get());
+                ForbiddenOres.RAW_SILVER.get(), ForbiddenOres.SILVER_INGOT.get(), ForbiddenOres.SILVER_NUGGET.get(),
+                ForbiddenOres.MAGIC_STONE.get());
         for (ItemLike block : blocks) verifyItem(minecraft, block, "block");
         for (ItemLike material : materials) verifyItem(minecraft, material, "item");
     }

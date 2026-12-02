@@ -99,8 +99,44 @@ public final class SanityPenalties {
 
     // ===== 0% 档（待调手感值）=====
 
-    /** 0% 档施加的不可名状刷新时长：100 tick（5s，随结算每秒刷新；恢复后自然在 ≤5s 内过期） */
+    /** 低理智施加的不可名状刷新时长：100 tick（5s，随结算每秒刷新；恢复后自然在 ≤5s 内过期） */
     public static final int UNNAMEABLE_TICKS = 100;
+
+    // ===== 低理智 / 高压 → 不可名状（2026-11-26 用户改写；待调手感值）=====
+
+    /** SAN 百分比 ≤ 此值即持续陷入不可名状 II 级（放大器 1），直到升回此值以上 */
+    public static final float LOW_SAN_UNNAMEABLE_PERCENT = 20f;
+    /** SAN 百分比 ≤ 此值升为 III 级（放大器 2，开始扣理智） */
+    public static final float DEEP_SAN_UNNAMEABLE_PERCENT = 10f;
+    public static final int LOW_SAN_UNNAMEABLE_AMPLIFIER = 1;
+    public static final int DEEP_SAN_UNNAMEABLE_AMPLIFIER = 2;
+
+    /** 高压判据①：生命 ≤ 最大生命 × 此比例 */
+    public static final float STRESS_HEALTH_FRACTION = 0.3f;
+    /** 高压判据①：且最近此 tick 内被生物击中（60 = 3s；或仍处于受击硬直） */
+    public static final int STRESS_RECENT_HURT_TICKS = 60;
+    /** 高压判据②：此半径（格）内存活的敌对生物达到 {@link #STRESS_HOSTILE_COUNT} 只 */
+    public static final double STRESS_HOSTILE_RADIUS = 12.0d;
+    public static final int STRESS_HOSTILE_COUNT = 6;
+    /** 处于高压时每秒陷入不可名状的概率（5%：持续 20s 高压约 64% 会陷入） */
+    public static final float STRESS_UNNAMEABLE_CHANCE = 0.05f;
+    /** 高压施加：II 级、60s（不会降低身上已有的更高等级） */
+    public static final int STRESS_UNNAMEABLE_AMPLIFIER = 1;
+    public static final int STRESS_UNNAMEABLE_TICKS = 1200;
+
+    /**
+     * 低理智对应的不可名状放大器：≤10% → 2（III）、≤20% → 1（II）、否则 -1（不施加）。
+     * <p>与 0% 档的「挨打按精神伤害」判据（{@link #isLowSanPsychic}）相互独立。
+     */
+    public static int lowSanUnnameableAmplifier(float percent) {
+        if (percent <= DEEP_SAN_UNNAMEABLE_PERCENT) {
+            return DEEP_SAN_UNNAMEABLE_AMPLIFIER;
+        }
+        if (percent <= LOW_SAN_UNNAMEABLE_PERCENT) {
+            return LOW_SAN_UNNAMEABLE_AMPLIFIER;
+        }
+        return -1;
+    }
     /** 0% 档骷髅攻击附带的凋零时长/等级 */
     public static final int SKELETON_WITHER_TICKS = 200;
     public static final int SKELETON_WITHER_AMPLIFIER = 0;

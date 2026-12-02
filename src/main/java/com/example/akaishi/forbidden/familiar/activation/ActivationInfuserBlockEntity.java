@@ -2,6 +2,7 @@ package com.example.akaishi.forbidden.familiar.activation;
 
 import com.example.akaishi.AkaishiMod;
 import com.example.akaishi.forbidden.altar.SourceEnergyNetwork;
+import com.example.akaishi.forbidden.sound.AkaishiForbiddenSounds;
 import com.example.akaishi.forbidden.familiar.item.FamiliarMaterialItems;
 import com.example.akaishi.forbidden.transmutation.life_furnace.LifeFurnaceContent;
 import dev.architectury.registry.menu.ExtendedMenuProvider;
@@ -14,6 +15,7 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.ContainerHelper;
 import net.minecraft.world.WorldlyContainer;
 import net.minecraft.world.entity.player.Inventory;
@@ -54,7 +56,8 @@ public final class ActivationInfuserBlockEntity extends BlockEntity implements W
 
     public static void tick(Level level, BlockPos pos, BlockState state, ActivationInfuserBlockEntity infuser) {
         if (!(level instanceof ServerLevel server)) return;
-        if (infuser.status == PROCESSING) infuser.advance(); else infuser.tryStart(server);
+        if (!infuser.pendingOutput.isEmpty() || infuser.status == PROCESSING) infuser.advance(server);
+        else infuser.tryStart(server);
         boolean working = infuser.status == PROCESSING;
         if (state.getValue(ActivationInfuserBlock.WORKING) != working) level.setBlock(pos, state.setValue(ActivationInfuserBlock.WORKING, working), 3);
     }
@@ -77,11 +80,13 @@ public final class ActivationInfuserBlockEntity extends BlockEntity implements W
         duration = PROCESSING_TICKS;
         status = PROCESSING;
         setChanged();
+        server.playSound(null, worldPosition, AkaishiForbiddenSounds.EQUIPMENT_ACTIVATION_INFUSER_START.get(), SoundSource.BLOCKS, 0.8F, 1.0F);
     }
 
-    private void advance() {
+    private void advance(ServerLevel server) {
         if (pendingOutput.isEmpty()) { status = INVALID; progress = duration = 0; return; }
         if (!outputFits(pendingOutput)) { status = OUTPUT_BLOCKED; return; }
+        status = PROCESSING;
         progress = Math.min(duration, progress + 1);
         if (progress < duration) { setChanged(); return; }
         ItemStack existing = items.get(OUTPUT);
@@ -91,6 +96,7 @@ public final class ActivationInfuserBlockEntity extends BlockEntity implements W
         progress = duration = 0;
         status = IDLE;
         setChanged();
+        server.playSound(null, worldPosition, AkaishiForbiddenSounds.EQUIPMENT_ACTIVATION_INFUSER_FINISH.get(), SoundSource.BLOCKS, 0.8F, 1.0F);
     }
 
     private boolean outputFits(ItemStack addition) {

@@ -105,6 +105,9 @@ public final class WandRenderer extends BlockEntityWithoutLevelRenderer implemen
             pose.translate(sign * .56f, -.52f - equip * .6f * (1 - flashPose.amount()), -.72f);
             return true;
         }
+        // 瞬发古代法术的短施法动作（IV11 魂魄出窍）：排在终极闪光之后、持续施法之前。
+        if (com.example.akaishi.forbidden.forge.magic.visual.ancient.AncientCastGesture
+                .applyFirstPerson(pose, player, arm, partialTick, equip)) return true;
         if (ClientWandVisuals.wand() != stack) return false;
         float amount = ClientWandVisuals.poseAmount(partialTick);
         if (amount <= 0.0001f) return false;

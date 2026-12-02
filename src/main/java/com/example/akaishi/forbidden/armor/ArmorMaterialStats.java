@@ -87,17 +87,26 @@ public final class ArmorMaterialStats {
         CompoundTag tag = stack.getTag();
         Budget total = Budget.ZERO;
         ListTag components = tag.getList(ForgedArmorItem.COMPONENTS, CompoundTag.TAG_COMPOUND);
+        if (ForgedArmorItem.usesAssemblyComponents(stack)) {
+            ArmorForgeAssembly recipe = ArmorForgeAssembly.forEquipment(style, part);
+            return Computed.from(style, part, recipe == null ? total : recipe.contribution(components));
+        }
         if (tag.contains(ForgedArmorItem.COMPONENTS, CompoundTag.TAG_LIST) && !components.isEmpty()) {
+            int secondaryLimit = tag.getInt(ForgedArmorItem.DATA_VERSION) >= ForgedArmorItem.SPLIT_METAL_VERSION
+                    ? style.secondaryMetals() : 0;
+            boolean hasBackPlate = style == ArmorStyle.HEAVY && part == ArmorPart.CHEST
+                    && ForgedArmorItem.hasBackPlate(tag);
             Map<String, String> materialByType = new HashMap<>();
             Map<String, Boolean> activationByType = new HashMap<>();
             Map<String, Integer> countByType = new HashMap<>();
             for (int i = 0; i < components.size(); i++) {
                 CompoundTag component = components.getCompound(i);
                 String type = component.getString(ForgedArmorItem.COMPONENT_TYPE);
-                if (!type.equals("metal") && !type.equals("leather") && !type.equals("thread") && !type.equals("silk")) continue;
                 if (!component.getString(ForgedArmorItem.COMPONENT_PART).equals(part.id())) continue;
                 int max = switch (type) {
-                    case "metal" -> style.metals();
+                    case "metal" -> hasBackPlate ? 1 : style.metals() - secondaryLimit;
+                    case ForgedArmorItem.BACK_PLATE_COMPONENT -> hasBackPlate ? 1 : 0;
+                    case ForgedArmorItem.SECONDARY_METAL_COMPONENT -> secondaryLimit;
                     case "leather" -> style.leathers();
                     case "thread" -> style.threads();
                     case "silk" -> style.silks();
@@ -107,13 +116,18 @@ public final class ArmorMaterialStats {
                 if (count >= max) continue;
                 String material = component.getString(ForgedArmorItem.COMPONENT_MATERIAL);
                 boolean activated = component.getBoolean(ForgedArmorItem.COMPONENT_ACTIVATED);
+                if (type.equals(ForgedArmorItem.BACK_PLATE_COMPONENT)
+                        && (!material.equals(tag.getString(ForgedArmorItem.BACK_PLATE_METAL))
+                        || activated != tag.getBoolean(ForgedArmorItem.BACK_PLATE_ACTIVATED)
+                        || !METAL_IDS.contains(normalizeId(material)))) continue;
+                if (type.equals(ForgedArmorItem.SECONDARY_METAL_COMPONENT)
+                        && !METAL_IDS.contains(normalizeId(material))) continue;
                 String firstMaterial = materialByType.putIfAbsent(type, material);
                 Boolean firstActivated = activationByType.putIfAbsent(type, activated);
                 if ((firstMaterial != null && !firstMaterial.equals(material))
                         || (firstActivated != null && firstActivated != activated)) continue;
                 countByType.put(type, count + 1);
-                total = total.plus(forStack(component.getString(ForgedArmorItem.COMPONENT_MATERIAL),
-                        activated));
+                total = total.plus(forStack(material, activated));
             }
         } else {
             // Version 1 armor has one legacy entry per category. Preserve that
@@ -166,9 +180,9 @@ public final class ArmorMaterialStats {
                          double maxHealthPoints, double manaCapacityPoints, double knockbackResistancePp,
                          double movementPoints, double naturalManaRegenPoints,
                          double manaCostReductionPoints, double negativeDurationShorteningPoints) {
-        private static final Budget ZERO = new Budget(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+        static final Budget ZERO = new Budget(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
 
-        private Budget plus(Budget other) {
+        Budget plus(Budget other) {
             return new Budget(armor + other.armor, toughness + other.toughness,
                     magicResistancePp + other.magicResistancePp, spellPowerPp + other.spellPowerPp,
                     castSpeedPp + other.castSpeedPp, cooldownReductionPp + other.cooldownReductionPp,
@@ -180,7 +194,7 @@ public final class ArmorMaterialStats {
                     negativeDurationShorteningPoints + other.negativeDurationShorteningPoints);
         }
 
-        private Budget scale(double factor) {
+        Budget scale(double factor) {
             return new Budget(armor * factor, toughness * factor, magicResistancePp * factor,
                     spellPowerPp * factor, castSpeedPp * factor, cooldownReductionPp * factor,
                     durabilityPct * factor, maxHealthPoints * factor, manaCapacityPoints * factor,

@@ -17,6 +17,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.client.event.RenderLevelStageEvent;
+import org.joml.Matrix4f;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -150,10 +151,17 @@ public final class AncientTerrainVisual implements AncientFxDirector.Effect {
         float detail = ClientVisualBudget.detailScale(level, origin);
         if (detail <= 0) return;
         var pose = frame.getPoseStack();
-        Vec3 relative = origin.subtract(frame.getCamera().getPosition());
+        float remaining = expiry - now - partial;
+        // Ⅰ-C：I06 浮光术 / I14 霜桥术着色器可用时走专用写法（世界坐标、未平移的视图矩阵），否则回到原配方。
+        Vec3 camera = frame.getCamera().getPosition();
+        Matrix4f view = new Matrix4f(pose.last().pose());
+        if (lantern ? AncientFloatingLightVisual.paint(buffers, view, camera, origin.add(0, bob(now, partial), 0), age,
+                remaining, lightEnd() - now - partial, detail, ink)
+                : AncientFrostBridgeVisual.paint(buffers, view, camera, origin, cells, visible, age, remaining, detail, ink))
+            return;
+        Vec3 relative = origin.subtract(camera);
         pose.translate(relative.x, relative.y, relative.z);
         var brush = new AncientFieldBrush(pose, buffers, ink, detail, frame.getCamera().rotation());
-        float remaining = expiry - now - partial;
         if (lantern) {
             pose.translate(0, bob(now, partial), 0);
             AncientTerrainRecipes.light(brush, age, remaining, lightEnd() - now - partial);

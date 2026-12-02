@@ -1,6 +1,7 @@
 package com.example.akaishi.forbidden.boss.agaitolos;
 
 import com.example.akaishi.forbidden.boss.agaitolos.arena.NetherPrisonArena;
+import com.example.akaishi.forbidden.sound.AkaishiForbiddenSounds;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -60,7 +61,7 @@ public final class AgaitolosIntroMachine {
         // P2 接入点：此处之后还要铺下界牢狱场地，并在复活结束后对牢狱内生物施放凋零 III
         // 先把血量压到 INTRO_HEALTH_RATIO 再进复活阶段：满血进场时复活阶段的回血在画面上完全不可见
         // （详见 INTRO_HEALTH_RATIO 的注释）。只此一处压血，阶段推进触发的复活不压。
-        boss.setHealth(boss.getMaxHealth() * INTRO_HEALTH_RATIO);
+        boss.setEncounterHealth(boss.getMaxHealth() * INTRO_HEALTH_RATIO);
         AgaitolosPhaseMachine.enterRespawn(boss);
         // 铺下界牢狱场地（分级施工/快照落盘/重启自愈全在 NetherPrisonArena 内，实体侧只留这一个入口）。
         // 必须在 startIntro() 之前调用：场地中心取"召唤点"（blockPosition），
@@ -109,6 +110,8 @@ public final class AgaitolosIntroMachine {
         // 已演出 tick 数（0 起）：起手那一 tick 为 0，与两段常量的时间窗口径一致
         int introAge = INTRO_DURATION_TICKS - boss.introTicks;
         AgaitolosFx.introPillar(boss, introAge);
+        // 出场二、三期：王庭逐圈引燃（0~18t）与王冠虚影下沉（0~40t），纯表现
+        AgaitolosIntroCourtFx.tick(boss, introAge);
         // ② 降临：40t 内线性收敛；40t 之后必须继续写竖直 0（见下）
         double motionY = 0.0D;
         if (introAge < AgaitolosEntity.INTRO_DESCENT_TICKS) {
@@ -121,6 +124,15 @@ public final class AgaitolosIntroMachine {
         // 观感是"落地后又沉一下，随后被悬停修正拉回"。待调手感值 / P8 转配置项
         boss.setDeltaMovement(0.0D, motionY, 0.0D);
         AgaitolosFx.introShockRing(boss, introAge);
+        if (introAge == AgaitolosEntity.INTRO_DESCENT_TICKS) {
+            AgaitolosBattleSounds.play(boss, AkaishiForbiddenSounds.AGAITOLOS_SFX_ENTRANCE_SCYTHE_SET);
+            // 出场一期：落地震屏提示（纯表现，客户端可关）
+            AgaitolosIntroCueS2C.send(boss, AgaitolosIntroCueS2C.CUE_LAND);
+        }
+        if (introAge == AgaitolosEntity.INTRO_SHOCK_END_TICKS) {
+            // 出场一期：宣战横幅提示（60~80t，血条在演出结束后才显示）
+            AgaitolosIntroCueS2C.send(boss, AgaitolosIntroCueS2C.CUE_BANNER);
+        }
         if (--boss.introTicks <= 0) {
             // 只出场一次：计时期满即撤状态，之后（含阶段推进触发的复活）不会再回到这里
             boss.setIntroPlaying(false);

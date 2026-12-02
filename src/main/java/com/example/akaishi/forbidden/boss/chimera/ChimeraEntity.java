@@ -24,6 +24,7 @@ import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import com.example.akaishi.forbidden.entity.AkaishiForbiddenEntities;
 import com.example.akaishi.forbidden.magic.MagicDamageTypes;
+import com.example.akaishi.forbidden.sound.AkaishiForbiddenSounds;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -77,6 +78,8 @@ public class ChimeraEntity extends Monster implements GeoEntity {
     private static final EntityDataAccessor<Byte> DISABLED_HEADS = SynchedEntityData.defineId(ChimeraEntity.class, EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<Integer> HEAD_ACTIONS = SynchedEntityData.defineId(ChimeraEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> BODY_ACTION = SynchedEntityData.defineId(ChimeraEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Long> AUDIO_ENTRANCE = SynchedEntityData.defineId(ChimeraEntity.class, EntityDataSerializers.LONG);
+    private static final EntityDataAccessor<Long> DRAGON_CHANNEL_START = SynchedEntityData.defineId(ChimeraEntity.class, EntityDataSerializers.LONG);
     private final AnimatableInstanceCache animationCache = GeckoLibUtil.createInstanceCache(this);
     private long nextTitleTick;
     private long lastDamageTick = Long.MIN_VALUE;
@@ -129,6 +132,8 @@ public class ChimeraEntity extends Monster implements GeoEntity {
         entityData.define(DISABLED_HEADS, (byte) 0);
         entityData.define(HEAD_ACTIONS, 0);
         entityData.define(BODY_ACTION, 0);
+        entityData.define(AUDIO_ENTRANCE, -1L);
+        entityData.define(DRAGON_CHANNEL_START, -1L);
     }
 
     @Override protected void registerGoals() {
@@ -145,12 +150,21 @@ public class ChimeraEntity extends Monster implements GeoEntity {
         ensureHeadHitboxes();
         tickSupportEffects();
         tickTitleEffects();
-        if (!isAlive() || isNoAi()) { tickBodyActions(); return; }
+        if (!isAlive() || isNoAi()) {
+            entityData.set(DRAGON_CHANNEL_START, -1L);
+            tickBodyActions();
+            return;
+        }
         if (nextTitleTick == 0L) {
             setTitle(ChimeraTitle.random());
             nextTitleTick = level().getGameTime() + TITLE_INTERVAL_TICKS;
         }
         collectParticipants();
+        if (audioEntranceStart() < 0L && getTarget() instanceof Player player && eligible(player)
+                && distanceToSqr(player) <= ARENA_RADIUS * ARENA_RADIUS) {
+            entityData.set(AUDIO_ENTRANCE, level().getGameTime());
+            ChimeraSounds.play(level(), position(), AkaishiForbiddenSounds.CHIMERA_SFX_EMERGE);
+        }
         tickBodyActions();
         if (!isAlive() || isNoAi()) return;
         skillDirector.tick(this);
@@ -561,8 +575,24 @@ public class ChimeraEntity extends Monster implements GeoEntity {
         return ChimeraSkillDirector.Action.fromId((entityData.get(HEAD_ACTIONS) >> (head.index() * 4)) & 15);
     }
     public void setHeadAction(ChimeraHead head, ChimeraSkillDirector.Action action) {
+        if (head == ChimeraHead.DRAGON && getHeadAction(head) != action) {
+            entityData.set(DRAGON_CHANNEL_START, -1L);
+        }
         int shift = head.index() * 4;
         entityData.set(HEAD_ACTIONS, (entityData.get(HEAD_ACTIONS) & ~(15 << shift)) | (action.ordinal() << shift));
+    }
+
+    public long audioEntranceStart() {
+        return entityData.get(AUDIO_ENTRANCE);
+    }
+
+    void startDragonChannelSound() {
+        entityData.set(DRAGON_CHANNEL_START, level().getGameTime());
+    }
+
+    public long dragonChannelStart() {
+        if (!isAlive() || isNoAi() || isHeadDisabled(ChimeraHead.DRAGON)) return -1L;
+        return entityData.get(DRAGON_CHANNEL_START);
     }
     public void setHeadDisabled(ChimeraHead head, boolean disabled) { setHeadDisabled(head.index(), disabled); }
     public void setHeadDisabled(int head, boolean disabled) { byte value = entityData.get(DISABLED_HEADS); entityData.set(DISABLED_HEADS, disabled ? (byte)(value | (1 << head)) : (byte)(value & ~(1 << head))); }
@@ -589,6 +619,7 @@ public class ChimeraEntity extends Monster implements GeoEntity {
         headHitboxes.clear();
         if (!level().isClientSide && !chimeraCoreDropped) {
             chimeraCoreDropped = true;
+            ChimeraSounds.play(level(), position(), AkaishiForbiddenSounds.CHIMERA_SFX_COLLAPSE);
             net.minecraft.world.item.ItemStack core = new net.minecraft.world.item.ItemStack(
                     com.example.akaishi.forbidden.familiar.FamiliarContent.CHIMERA_CORE.get());
             com.example.akaishi.forbidden.familiar.ChimeraCoreData.write(core,
@@ -618,6 +649,7 @@ public class ChimeraEntity extends Monster implements GeoEntity {
         tag.putInt("ChimeraKindnessRegenTicks", kindnessRegenTicks);
         tag.putBoolean("ChimeraCoreDropped", chimeraCoreDropped);
         tag.putBoolean("ChimeraDropsDropped", chimeraDropsDropped);
+        tag.putLong("ChimeraAudioEntrance", audioEntranceStart());
         Vec3 center = arenaCenter();
         tag.putDouble("ChimeraCenterX", center.x);
         tag.putDouble("ChimeraCenterY", center.y);
@@ -635,6 +667,8 @@ public class ChimeraEntity extends Monster implements GeoEntity {
         super.readAdditionalSaveData(tag);
         chimeraCoreDropped = tag.getBoolean("ChimeraCoreDropped");
         chimeraDropsDropped = tag.getBoolean("ChimeraDropsDropped");
+        entityData.set(AUDIO_ENTRANCE, tag.contains("ChimeraAudioEntrance", Tag.TAG_LONG)
+                ? tag.getLong("ChimeraAudioEntrance") : -1L);
         entityData.set(SECOND_PHASE, tag.getBoolean("ChimeraSecondPhase"));
         entityData.set(FLYING, tag.getBoolean("ChimeraFlying"));
         nextTitleTick = tag.getLong("ChimeraNextTitleTick");
@@ -925,6 +959,8 @@ public class ChimeraEntity extends Monster implements GeoEntity {
         }
 
         private void impact(boolean tail) {
+            ChimeraSounds.play(level(), position(), tail ? AkaishiForbiddenSounds.CHIMERA_SFX_TAIL_IMPACT
+                    : AkaishiForbiddenSounds.CHIMERA_SFX_BODY_LAND);
             int expectedRevision = revision;
             float factor = tail ? 0.8F : getBodyAction() == BodyAction.DIVE ? 1.4F : 1.2F;
             for (LivingEntity living : level().getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(tail ? 6D : 3D),
@@ -1090,6 +1126,7 @@ public class ChimeraEntity extends Monster implements GeoEntity {
                     if (remaining > 0) return;
                     if (action == BodyAction.TAKEOFF) {
                         int token = revision;
+                        ChimeraSounds.play(level(), position(), AkaishiForbiddenSounds.CHIMERA_SFX_WING_TAKEOFF);
                         fan();
                         if (!isAlive() || isNoAi() || revision != token) return;
                     }

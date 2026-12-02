@@ -100,20 +100,8 @@ public final class NetherPrisonArena {
         if (ThroneHallArena.begin(level, boss)) {
             return;
         }
-        if (ArenaGeometry.volume() > MAX_SNAPSHOT_ENTRIES) {
-            LOGGER.warn("[akaishi] 牢狱体积 {} 超过快照上限 {}，本次不铺场", ArenaGeometry.volume(), MAX_SNAPSHOT_ENTRIES);
-            return;
-        }
-        ArenaSnapshotStore store = ArenaSnapshotStore.get(level);
-        ResourceLocation dimension = level.dimension().location();
-        if (store.findFor(dimension) != null) {
-            // 同维度只允许一座：两座重叠会让快照互相覆盖，宁可这次不铺（BOSS 照常存在，只是没有场地）
-            LOGGER.warn("[akaishi] {} 已有下界牢狱，跳过本次铺场", dimension);
-            return;
-        }
-        ArenaRecord record = new ArenaRecord(dimension, boss.blockPosition(), boss.getUUID());
-        store.add(record);
-        ArenaSnapshotStore.persistNow(level);
+        // 2026-12-01 用户要求解除封闭场地：王庭外召唤不再清场、建墙或做快照；战斗范围改按女王周围半径判定。
+        // 旧存档里未完成的场地仍由 serverTick 转入还原。
     }
 
     /**
@@ -196,7 +184,10 @@ public final class NetherPrisonArena {
             return;
         }
         switch (record.stage()) {
-            case BUILD -> buildStep(level, store, record);
+            case BUILD -> { // 旧存档的半成品场地：不再继续施工，直接转入还原
+                record.requestRestore();
+                store.setDirty();
+            }
             case ACTIVE -> activeGuard(level, record);
             case RESTORE -> restoreStep(level, store, record);
         }
