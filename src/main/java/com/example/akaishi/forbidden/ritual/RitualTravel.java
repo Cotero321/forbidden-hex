@@ -152,7 +152,7 @@ public final class RitualTravel {
         return new Check(quote, target, null);
     }
 
-    static MutableComponent describe(RitualDefinition def, Quote quote) {
+    static MutableComponent describe(RitualDefinition def, Quote quote, Component targetName) {
         MutableComponent rates = Component.empty();
         int total = 0;
         for (RitualDefinition.Stage stage : def.stages()) {
@@ -161,7 +161,7 @@ public final class RitualTravel {
             rates.append(RitualRuntime.msg("travel_stage", stage.durationSeconds(), rate));
             total += stage.durationSeconds() * rate;
         }
-        return RitualRuntime.msg("travel_preview", RitualRuntime.name(def), quote.targetName,
+        return RitualRuntime.msg("travel_preview", RitualRuntime.name(def), targetName,
                 String.format(java.util.Locale.ROOT, "%.2f, %.2f, %.2f", quote.landing.x, quote.landing.y, quote.landing.z),
                 quote.multiplier, rates, total).copy();
     }
@@ -238,7 +238,8 @@ public final class RitualTravel {
         return state.is(Blocks.CACTUS) || state.is(Blocks.MAGMA_BLOCK) || state.is(Blocks.FIRE)
                 || state.is(Blocks.SOUL_FIRE) || state.is(Blocks.CAMPFIRE) || state.is(Blocks.SOUL_CAMPFIRE)
                 || state.is(Blocks.POWDER_SNOW) || state.is(Blocks.SWEET_BERRY_BUSH)
-                || state.is(Blocks.WITHER_ROSE) || state.is(Blocks.POINTED_DRIPSTONE);
+                || state.is(Blocks.WITHER_ROSE) || state.is(Blocks.POINTED_DRIPSTONE)
+                || state.is(Blocks.NETHER_PORTAL) || state.is(Blocks.END_PORTAL) || state.is(Blocks.END_GATEWAY);
     }
 
     @Nullable
@@ -273,4 +274,3 @@ public final class RitualTravel {
         return null;
     }
 }
-

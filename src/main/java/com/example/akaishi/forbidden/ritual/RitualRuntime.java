@@ -277,7 +277,7 @@ public final class RitualRuntime {
             int firstRate = def.stages().get(0).energyPerSecond() * quote.multiplier();
             Component next = (firstRate == 0 || request(level, core, firstRate * 2L, true, null))
                     ? msg("travel_ready") : msg("travel_energy", firstRate);
-            return RitualTravel.describe(def, quote).append(" \u00b7 ").append(next);
+            return RitualTravel.describe(def, quote, check.target().getDisplayName()).append(" \u00b7 ").append(next);
         }
         return msg("preview", name(def), def.totalEnergy());
     }
@@ -587,6 +587,8 @@ public final class RitualRuntime {
             run.settling = true;
             Component refusal = RitualTravel.finish(level, core, initiator, def, run);
             if (entity.run() != run) return;
+            com.mojang.logging.LogUtils.getLogger().info("Ritual travel {} at {} target {} result {}",
+                    def.id(), core, run.travel.target(), refusal == null ? "success" : refusal.getString());
             if (refusal != null) {
                 settle(level, core, entity, def, false, refusal);
                 return;
