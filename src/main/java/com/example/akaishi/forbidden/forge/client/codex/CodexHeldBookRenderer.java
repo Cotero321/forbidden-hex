@@ -7,6 +7,7 @@ import com.mojang.math.Axis;
 import com.ssakuracotero.umbralib.api.client.swing.WeaponSwingAnimation;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.player.PlayerRenderer;
@@ -182,7 +183,10 @@ final class CodexHeldBookRenderer {
         // 拒绝进入时书沿纸面横向一抖（不抖时为 0）
         pose.translate(CodexHeldBook.shake(view.partialTick()), BOOK_LIFT, BOOK_DEPTH);
         pose.mulPose(Axis.XP.rotationDegrees(BOOK_PITCH));
-        drawModel(book, pose, buffers, light, BOOK_SCALE);
+        // Keep the material grid and black ink readable when this instruction spread is open in low light.
+        boolean instructionSpread = CodexSourceAltarPage.isOpen(CodexHeldBook.view());
+        int pageLight = instructionSpread ? LightTexture.FULL_BRIGHT : light;
+        drawModel(book, pose, buffers, pageLight, BOOK_SCALE);
         CodexHeldVectorText.Frame vector = CodexHeldVectorText.begin();
         if (spinePose != null && !player.isInvisible()
                 && client.getEntityRenderDispatcher().getRenderer(player) instanceof PlayerRenderer playerRenderer) {
@@ -190,7 +194,7 @@ final class CodexHeldBookRenderer {
             drawTurningHand(pose, buffers, light, player, playerRenderer, book, view.partialTick(), vector);
         }
         lastText = facing(PAGE[0]) != null || facing(PAGE[1]) != null;
-        drawText(client, buffers, light, view.partialTick(), player.getName().getString(), vector);
+        drawText(client, buffers, pageLight, view.partialTick(), player.getName().getString(), vector);
     }
 
     static boolean modelReady() {

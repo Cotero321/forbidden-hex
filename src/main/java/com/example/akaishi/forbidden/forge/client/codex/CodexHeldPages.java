@@ -6,20 +6,25 @@ import com.example.akaishi.forbidden.forge.client.codex.CodexHeldIndex.Entry;
 import com.example.akaishi.forbidden.forge.client.codex.CodexHeldIndex.State;
 import com.example.akaishi.forbidden.forge.client.codex.CodexHeldNav.Level;
 import com.example.akaishi.forbidden.forge.client.codex.CodexHeldNav.View;
+import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.ssakuracotero.umbralib.api.client.text.VectorFont;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.StringSplitter;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
+import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.FormattedText;
 import net.minecraft.network.chat.Style;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.FormattedCharSequence;
+import net.minecraft.world.item.ItemDisplayContext;
+import net.minecraft.world.item.ItemStack;
 import org.joml.Matrix4f;
 
 import java.util.ArrayList;
@@ -53,7 +58,7 @@ final class CodexHeldPages {
      * 书中文字一律黑色加粗（用户 2026-11-27 22:12：没有特殊要求的文字均用黑色加粗）：标题、副标题、计数、提示、页脚、页码
      * 都用 INK，层级只靠字号区分；{@link Page#center} / {@link Page#wrap} / {@link Page#fit} 自动加粗
      */
-    private static final int INK = 0xFF000000;
+    static final int INK = 0xFF000000;
     /** 未解锁 / 领悟不足的未知字迹：墨紫灰，透明度由 {@link CodexHeldInk.Depth} 给（特殊要求：与可读文字区分） */
     private static final int BLUR_INK = 0x3F2A4A;
     /** 金色只留给装饰（◆、— ◆ —），不用于文字 */
@@ -68,7 +73,7 @@ final class CodexHeldPages {
     /** 正文字号（默认 0.6，复核可临时改）与行距（画布单位）；页脚 y；正文下沿 */
     private static float body = 0.6f;
     private static final float STEP = 6.5f;
-    private static final float FOOT = H - 8;
+    static final float FOOT = H - 8;
     private static final float BOTTOM = FOOT - 5;
     private static final float MARGIN = 6;
     /** 正文首页（带篇名）与其余页的起始 y */
@@ -275,6 +280,19 @@ final class CodexHeldPages {
             return vector.cell(m, codepoint, x, top, cell, size, argb, blur);
         }
 
+        void item(ItemStack stack, float x, float y, float size) {
+            Matrix4f on = segment(x);
+            if (on == null || stack.isEmpty()) {
+                return;
+            }
+            PoseStack pose = new PoseStack();
+            pose.last().pose().set(on).translate(x, y, 0.9f).scale(size, -size, size);
+            pose.last().normal().set(pose.last().pose()).invert().transpose();
+            Minecraft client = Minecraft.getInstance();
+            client.getItemRenderer().renderStatic(stack, ItemDisplayContext.GUI, LightTexture.FULL_BRIGHT,
+                    OverlayTexture.NO_OVERLAY, pose, buffers, client.level, 0);
+        }
+
         private Matrix4f segment(float x) {
             if (tip != null && (x > foldU) == tipAbove) {
                 return tipVisible ? tip : null;
@@ -422,7 +440,12 @@ final class CodexHeldPages {
         if (v.level() != Level.BODY) {
             return 1;
         }
-        int lines = bodyLines(Minecraft.getInstance().font, CodexHeldIndex.entry(v.volume(), v.entry())).size();
+        Entry entry = CodexHeldIndex.entry(v.volume(), v.entry());
+        return textSpreads(entry) + (CodexSourceAltarPage.applies(entry) ? 1 : 0);
+    }
+
+    static int textSpreads(Entry entry) {
+        int lines = bodyLines(Minecraft.getInstance().font, entry).size();
         int first = firstCapacity();
         int pages = lines <= first ? 1 : 1 + (int) Math.ceil((lines - first) / (double) restCapacity());
         return Math.max(1, (pages + 1) / 2);
@@ -456,6 +479,10 @@ final class CodexHeldPages {
     private static void body(Page p, View v, int index) {
         Entry e = CodexHeldIndex.entry(v.volume(), v.entry());
         if (!e.state().readable()) {
+            return;
+        }
+        if (CodexSourceAltarPage.applies(e) && v.page() == textSpreads(e)) {
+            CodexSourceAltarPage.draw(p, index);
             return;
         }
         List<FormattedCharSequence> lines = bodyLines(p.font(), e);
