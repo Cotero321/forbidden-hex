@@ -1,7 +1,6 @@
 package com.example.akaishi.forbidden.forge.client.codex;
 
 import com.example.akaishi.forbidden.codex.CodexLineBreak;
-import com.example.akaishi.forbidden.codex.CodexPage;
 import com.example.akaishi.forbidden.forge.client.codex.CodexHeldIndex.Entry;
 import com.example.akaishi.forbidden.forge.client.codex.CodexHeldIndex.State;
 import com.example.akaishi.forbidden.forge.client.codex.CodexHeldNav.Level;
@@ -19,6 +18,7 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.network.chat.FormattedText;
 import net.minecraft.network.chat.Style;
 import net.minecraft.util.FormattedCharSequence;
@@ -87,8 +87,9 @@ final class CodexHeldPages {
 
     private static final float VECTOR_EM = 8f;
 
-    /** 正文折行缓存：键 = 已解析的正文字符串（换语言自然换键） */
-    private static final Map<String, List<FormattedCharSequence>> LINES = new HashMap<>();
+    private record BodyKey(ResourceLocation node, int stage) {}
+    private static final Map<BodyKey, List<FormattedCharSequence>> LINES = new HashMap<>();
+    private static Language lineLanguage;
 
     private CodexHeldPages() {
     }
@@ -420,7 +421,7 @@ final class CodexHeldPages {
             return 1;
         }
         Entry entry = CodexHeldIndex.entry(v.volume(), v.entry());
-        return textSpreads(entry) + (CodexSourceAltarPage.applies(entry) ? 1 : 0);
+        return textSpreads(entry) + (CodexSourceAltarPage.applies(entry) ? 1 : CodexHeldReferencePages.count(entry));
     }
 
     static int textSpreads(Entry entry) {
@@ -442,16 +443,20 @@ final class CodexHeldPages {
         if (!e.state().readable()) {
             return List.of();
         }
-        List<CodexPage> pages = e.node().pages();
-        String[] paragraphs = pages.stream()
-                .filter(page -> page.type() == CodexPage.Type.TEXT)
-                .filter(page -> page.stageIndex() <= e.progress().stage())
-                .map(page -> Component.translatable(e.node().pageKey(page)).getString())
-                .toArray(String[]::new);
-        Component text = bold(Component.literal(String.join("\n\n", paragraphs)));
-        String cacheKey = text.getString();
-        return LINES.computeIfAbsent(cacheKey,
-                k -> List.copyOf(split(font, text, W - 2 * MARGIN, body)));
+        Language language = Language.getInstance();
+        if (lineLanguage != language) {
+            LINES.clear();
+            lineLanguage = language;
+        }
+        BodyKey key = new BodyKey(e.node().id(), e.progress().stage());
+        return LINES.computeIfAbsent(key, ignored -> {
+            String[] paragraphs = e.node().pages().stream()
+                    .filter(page -> page.stageIndex() <= e.progress().stage())
+                    .map(page -> Component.translatable(e.node().pageKey(page)).getString())
+                    .toArray(String[]::new);
+            return List.copyOf(split(font, bold(Component.literal(String.join("\n\n", paragraphs))),
+                    W - 2 * MARGIN, body));
+        });
     }
 
     /** 正文第 {@code index} 页（0 起）：首页带篇名；PARTIAL 篇超出领悟比例的行换成模糊字迹 */
@@ -460,8 +465,13 @@ final class CodexHeldPages {
         if (!e.state().readable()) {
             return;
         }
-        if (CodexSourceAltarPage.applies(e) && v.page() == textSpreads(e)) {
-            CodexSourceAltarPage.draw(p, index);
+        int reference = index - 2 * textSpreads(e);
+        if (reference >= 0) {
+            if (CodexSourceAltarPage.applies(e)) {
+                CodexSourceAltarPage.draw(p, index);
+            } else {
+                CodexHeldReferencePages.draw(p, e, index, reference);
+            }
             return;
         }
         List<FormattedCharSequence> lines = bodyLines(p.font(), e);

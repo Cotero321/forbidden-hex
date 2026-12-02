@@ -1,15 +1,11 @@
 package com.example.akaishi.forbidden.codex;
 
 import com.example.akaishi.AkaishiMod;
-import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 
 import net.minecraft.resources.ResourceLocation;
 
 import org.jetbrains.annotations.Nullable;
 
-import java.util.ArrayList;
 import java.util.List;
 
 /** The research entries and their stable save IDs. */
@@ -20,7 +16,7 @@ public final class CodexTable {
     private CodexTable() {
     }
 
-    /** 全部节点（顺序即界面列表顺序；分类过滤由 {@link #byTier} 负责） */
+    /** Research entries in snapshot order. */
     public static List<CodexNode> all() {
         return NODES;
     }
@@ -44,136 +40,206 @@ public final class CodexTable {
         return NODES.stream().filter(node -> node.family().equals(family)).toList();
     }
 
-    /** 某一级分类下的节点（页签用） */
-    public static List<CodexNode> byTier(CodexTier tier) {
-        List<CodexNode> found = new ArrayList<>();
-        for (CodexNode node : NODES) {
-            if (node.tier() == tier) {
-                found.add(node);
-            }
-        }
-        return List.copyOf(found);
-    }
-
-    /**
-     * 把 {@code nodeId} 当前置的<b>后继节点</b>（"读完这页之后能顺着往下读什么"）。
-     *
-     * <p>关系页（{@link CodexPage.Type#RELATIONS}）要列"前置 + 后继"，
-     * 而前置可由节点自带字段直读、后继必须反查——反查只有本表做得到（图是私有的），
-     * 故在这里开一个只读入口，免得界面自己遍历全表重建一张图。
-     */
-    public static List<CodexNode> dependentsOf(@Nullable ResourceLocation nodeId) {
-        if (nodeId == null) {
-            return List.of();
-        }
-        List<CodexNode> found = new ArrayList<>();
-        for (CodexNode node : NODES) {
-            if (node.requiredNodes().contains(nodeId)) {
-                found.add(node);
-            }
-        }
-        return List.copyOf(found);
-    }
-
     private static List<CodexNode> build() {
         return List.of(
-                node("forbidden_codex", CodexTier.SIMPLE, CodexFamily.WORLD, -320, -85, 0, Items.BOOK,
+                node("forbidden_codex", CodexFamily.WORLD, 0, false,
                         List.of(), List.of(id("forbidden_hex_forbidden_codex"), id("knowledge_fragment"))),
-                node("sanity", CodexTier.SIMPLE, CodexFamily.WORLD, -248, -85, 3, Items.SPIDER_EYE,
+                node("sanity", CodexFamily.WORLD, 3, false,
                         List.of(id("forbidden_codex")), List.of()),
-                node("words", CodexTier.SIMPLE, CodexFamily.SPELLCRAFT, -140, -85, 0, Items.PAPER,
+                node("words", CodexFamily.SPELLCRAFT, 0, false,
                         List.of(id("forbidden_codex")), List.of(id("knowledge_fragment"))),
-                node("inscription", CodexTier.SIMPLE, CodexFamily.SPELLCRAFT, -68, -85, 6, Items.WRITABLE_BOOK,
+                node("inscription", CodexFamily.SPELLCRAFT, 6, false,
                         List.of(id("words")), List.of(id("source_forbidden_hex_inscription_table"), id("source_forbidden_hex_magic_brush"))),
-                node("wand", CodexTier.SIMPLE, CodexFamily.SPELLCRAFT, -140, -29, 6, Items.STICK,
+                node("wand", CodexFamily.SPELLCRAFT, 6, false,
                         List.of(id("words")), List.of(id("forbidden_hex_wand"))),
-                node("source_energy", CodexTier.SIMPLE, CodexFamily.SOURCE, 40, -85, 0, Items.AMETHYST_SHARD,
-                        List.of(id("forbidden_codex")), List.of(id("source_workbench"), id("forbidden_hex_source_altar"))),
-                node("candles", CodexTier.SIMPLE, CodexFamily.SOURCE, 112, -85, 6, Items.CANDLE,
+                node("source_energy", CodexFamily.SOURCE, 0, false,
+                        List.of(id("forbidden_codex")), List.of(id("forbidden_hex_source_altar"))),
+                node("candles", CodexFamily.SOURCE, 6, false,
                         List.of(id("source_energy")), List.of(id("source_forbidden_hex_candelabrum"), id("source_forbidden_hex_large_candelabrum"))),
-                node("black_goat_mother", CodexTier.MAD, CodexFamily.SOURCE, 40, -29, 30, Items.CRYING_OBSIDIAN,
+                node("black_goat_mother", CodexFamily.SOURCE, 30, false,
                         List.of(id("source_energy")), List.of(id("source_forbidden_hex_mother_altar"), id("source_forbidden_hex_altar_stone"), id("source_forbidden_hex_offering_pedestal"), id("source_forbidden_hex_sacred_candelabrum"))),
-                node("soul_crystal", CodexTier.MAD, CodexFamily.SOURCE, 112, -29, 30, Items.SOUL_LANTERN,
+                node("soul_crystal", CodexFamily.SOURCE, 30, false,
                         List.of(id("black_goat_mother")), List.of(id("source_soul_fragment"), id("soul_crystal_tier"))),
-                node("crushing", CodexTier.SIMPLE, CodexFamily.ALCHEMY, -214, 117, 0, Items.FLINT,
+                node("crushing", CodexFamily.ALCHEMY, 0, false,
                         List.of(id("forbidden_codex")), List.of(id("alchemy/manual_crusher"))),
-                node("distilling", CodexTier.SIMPLE, CodexFamily.ALCHEMY, -142, 117, 9, Items.GLASS_BOTTLE,
+                node("distilling", CodexFamily.ALCHEMY, 9, false,
                         List.of(id("crushing")), List.of(id("alchemy/distiller"))),
-                node("source_machines", CodexTier.MAD, CodexFamily.ALCHEMY, -214, 173, 30, Items.COPPER_INGOT,
+                node("source_machines", CodexFamily.ALCHEMY, 30, false,
                         List.of(id("distilling"), id("source_energy")), List.of(id("alchemy/source_crusher"), id("alchemy/source_distiller"))),
-                node("transmutation", CodexTier.MAD, CodexFamily.ALCHEMY, -142, 173, 30, Items.BLAZE_POWDER,
+                node("transmutation", CodexFamily.ALCHEMY, 30, false,
                         List.of(id("source_machines")), List.of(id("source_biomass_converter"),
-                                id("source_source_transmutation_furnace"),
-                                id("materials/abyssal_slime"),
-                                id("materials/abyssal_soft_hide"),
-                                id("materials/alchemical_white_salt"),
-                                id("materials/antimagic_crystal"),
-                                id("materials/ash_crystal"),
-                                id("materials/aurum"),
-                                id("materials/blood_iron"),
-                                id("materials/conductive_alloy"),
-                                id("materials/corroded_copper"),
-                                id("materials/dream_crystal"),
-                                id("materials/flawless_silver"),
-                                id("materials/fool_gold_block"),
-                                id("materials/ice_frost_hide"),
-                                id("materials/molten_fiber"),
-                                id("materials/molten_steel"),
-                                id("materials/moonshadow_silver"),
-                                id("materials/polar_silver"),
-                                id("materials/shadow_iron"),
-                                id("materials/sinking_lead"),
-                                id("materials/soul_bone_block"),
-                                id("materials/source_energy_crystal"),
-                                id("materials/source_energy_fiber"),
-                                id("materials/source_silk"),
-                                id("materials/source_superconducting_fabric"),
-                                id("materials/source_superconducting_gold"),
-                                id("materials/star_dragon_hide"),
-                                id("materials/star_mithril"),
-                                id("materials/starlight_stone"),
-                                id("materials/storm_copper"),
-                                id("materials/transmutation_core"),
-                                id("materials/void_obsidian"))),
-                node("life_fusion", CodexTier.MAD, CodexFamily.ALCHEMY, -214, 229, 33, Items.GOLDEN_APPLE,
-                        List.of(id("transmutation")), List.of(id("source_life_furnace"),
-                                id("materials/active_protoplasm"),
-                                id("materials/red_material"))),
-                node("armor_forge", CodexTier.MAD, CodexFamily.ALCHEMY, -142, 229, 30, Items.ANVIL,
+                                id("source_source_transmutation_furnace"))),
+                node("life_fusion", CodexFamily.ALCHEMY, 33, false,
+                        List.of(id("transmutation")), List.of(id("source_life_furnace"))),
+                node("armor_forge", CodexFamily.ALCHEMY, 30, false,
                         List.of(id("crushing")), List.of(id("armor_forge"))),
-                node("familiar", CodexTier.MAD, CodexFamily.ALCHEMY, -214, 285, 33, Items.BONE,
+                node("familiar", CodexFamily.ALCHEMY, 33, false,
                         List.of(id("transmutation")), List.of(id("source_familiar_workbench"), id("familiar_refitter"), id("source_activation_infuser"))),
-                node("chimera", CodexTier.FORBIDDEN, CodexFamily.ALCHEMY, -142, 285, 70, Items.NETHER_STAR,
-                        List.of(id("familiar"), id("life_fusion"), id("ritual")), List.of(id("source_chimera_furnace"),
-                                id("materials/chimera_stitched_hide"))),
-                node("crucible", CodexTier.SIMPLE, CodexFamily.WITCHCRAFT, 100, 117, 0, Items.CAULDRON,
+                node("chimera", CodexFamily.ALCHEMY, 70, true,
+                        List.of(id("familiar"), id("life_fusion"), id("ritual")), List.of(id("source_chimera_furnace"))),
+                node("crucible", CodexFamily.WITCHCRAFT, 0, false,
                         List.of(id("forbidden_codex")), List.of(id("forbidden_hex_crucible"))),
-                node("oven", CodexTier.SIMPLE, CodexFamily.WITCHCRAFT, 172, 117, 3, Items.CHARCOAL,
+                node("oven", CodexFamily.WITCHCRAFT, 3, false,
                         List.of(id("crucible")), List.of(id("forbidden_hex_witch_oven"))),
-                node("herbs", CodexTier.SIMPLE, CodexFamily.WITCHCRAFT, 100, 173, 6, Items.WHEAT_SEEDS,
+                node("herbs", CodexFamily.WITCHCRAFT, 6, false,
                         List.of(id("crucible")), List.of()),
-                node("fume", CodexTier.MAD, CodexFamily.WITCHCRAFT, 172, 173, 30, Items.DRAGON_BREATH,
+                node("fume", CodexFamily.WITCHCRAFT, 30, false,
                         List.of(id("oven"), id("distilling")), List.of()),
-                node("brewing", CodexTier.MAD, CodexFamily.WITCHCRAFT, 100, 229, 30, Items.POTION,
+                node("brewing", CodexFamily.WITCHCRAFT, 30, false,
                         List.of(id("herbs")), List.of()),
-                node("ritual", CodexTier.MAD, CodexFamily.WITCHCRAFT, 172, 229, 32, Items.AMETHYST_CLUSTER,
+                node("ritual", CodexFamily.WITCHCRAFT, 32, false,
                         List.of(id("fume")), List.of(id("source_forbidden_hex_ritual_core"), id("source_forbidden_hex_ritual_pedestal"), id("source_forbidden_hex_ritual_chalk_overworld"), id("source_forbidden_hex_ritual_chalk_nether"), id("source_forbidden_hex_ritual_chalk_end"), id("source_forbidden_hex_ritual_dagger"))),
-                node("white_skip_night", CodexTier.MAD, CodexFamily.WITCHCRAFT, 100, 285, 32, Items.BELL,
+                node("white_skip_night", CodexFamily.WITCHCRAFT, 32, false,
                         List.of(id("ritual")), List.of()),
-                node("red_summon_lightning", CodexTier.MAD, CodexFamily.WITCHCRAFT, 172, 285, 32, Items.LIGHTNING_ROD,
+                node("red_summon_lightning", CodexFamily.WITCHCRAFT, 32, false,
                         List.of(id("ritual")), List.of()),
-                node("ender_return_to_respawn", CodexTier.MAD, CodexFamily.WITCHCRAFT, 100, 341, 32, Items.ENDER_PEARL,
+                node("ender_return_to_respawn", CodexFamily.WITCHCRAFT, 32, false,
                         List.of(id("ritual")), List.of()));
     }
 
-    private static CodexNode node(String name, CodexTier tier, String family, int x, int y, float cog, Item icon,
+    private static CodexNode node(String name, String family, float cog, boolean forbidden,
                                   List<ResourceLocation> prerequisites, List<ResourceLocation> recipes) {
-        return new CodexNode(id(name), tier, family, x, y, tier == CodexTier.FORBIDDEN, () -> new ItemStack(icon),
-                cog, name.equals("words") ? List.of(CodexDiscovery.FIRST_WORD) : List.of(),
+        return new CodexNode(id(name), family, forbidden, cog, name.equals("words") ? List.of(CodexDiscovery.FIRST_WORD) : List.of(),
                 prerequisites, List.of(CodexStage.of()),
-                List.of(CodexPage.text(0, "stage1", "hint"), CodexPage.conditions(), CodexPage.rewards(),
-                        CodexPage.relations(), CodexPage.recipes()),
-                recipes, CodexReward.unlock(id("codex/" + name)), "");
+                pages(name),
+                recipes, CodexReward.unlock(id("codex/" + name)));
+    }
+
+
+    private static List<CodexPage> pages(String name) {
+        List<String> sections = switch (name) {
+            case "sanity" -> List.of(
+                    "stage1",
+                    "chapter.brewing_stand");
+            case "inscription" -> List.of(
+                    "chapter.inscription_table",
+                    "chapter.magic_brush");
+            case "wand" -> List.of(
+                    "chapter.assembly");
+            case "source_energy" -> List.of(
+                    "chapter.source_workbench");
+            case "candles" -> List.of(
+                    "chapter.candelabra");
+            case "black_goat_mother" -> List.of(
+                    "chapter.mother_altar",
+                    "chapter.altar_stone",
+                    "chapter.offering_pedestal");
+            case "soul_crystal" -> List.of(
+                    "chapter.soul_crystal");
+            case "crushing" -> List.of(
+                    "chapter.manual_crusher");
+            case "distilling" -> List.of(
+                    "chapter.distiller");
+            case "source_machines" -> List.of(
+                    "chapter.source_crusher",
+                    "chapter.source_distiller");
+            case "transmutation" -> List.of(
+                    "chapter.biomass_converter",
+                    "chapter.source_transmutation_furnace",
+                    "appendix.moonlight_brocade",
+                    "appendix.abyssal_slime",
+                    "appendix.abyssal_soft_hide",
+                    "appendix.alchemical_white_salt",
+                    "appendix.antimagic_crystal",
+                    "appendix.ash_crystal",
+                    "appendix.aurum",
+                    "appendix.blood_iron",
+                    "appendix.conductive_alloy",
+                    "appendix.corroded_copper",
+                    "appendix.dream_crystal",
+                    "appendix.flawless_silver",
+                    "appendix.fool_gold_block",
+                    "appendix.ice_frost_hide",
+                    "appendix.molten_fiber",
+                    "appendix.molten_steel",
+                    "appendix.moonshadow_silver",
+                    "appendix.polar_silver",
+                    "appendix.shadow_iron",
+                    "appendix.sinking_lead",
+                    "appendix.soul_bone_block",
+                    "appendix.source_energy_crystal",
+                    "appendix.source_energy_fiber",
+                    "appendix.source_silk",
+                    "appendix.source_superconducting_fabric",
+                    "appendix.source_superconducting_gold",
+                    "appendix.star_dragon_hide",
+                    "appendix.star_mithril",
+                    "appendix.starlight_stone",
+                    "appendix.storm_copper",
+                    "appendix.transmutation_core",
+                    "appendix.void_obsidian",
+                    "appendix.windwhisper_thread",
+                    "appendix.carbonized_flesh",
+                    "appendix.moon_salt",
+                    "appendix.philosophers_stone",
+                    "appendix.sage_alloy",
+                    "appendix.sage_brocade",
+                    "appendix.sage_hide",
+                    "appendix.bone_leather",
+                    "appendix.strong_acid_soft_hide",
+                    "appendix.soul_binding_band",
+                    "appendix.void_fine_silk",
+                    "appendix.source_weave",
+                    "appendix.sulfurous_acid",
+                    "appendix.shadow_beast_hide",
+                    "appendix.thunder_beast_hide",
+                    "appendix.pure_dragon_hide",
+                    "appendix.glow_hide",
+                    "appendix.dream_skin",
+                    "appendix.holy_light_thread",
+                    "appendix.extreme_cold_fiber",
+                    "appendix.thunder_thread",
+                    "appendix.corrupted_thread",
+                    "appendix.active_vine_silk",
+                    "appendix.abyssal_soft_thread",
+                    "appendix.scorching_sun_brocade",
+                    "appendix.underworld_soul_silk",
+                    "appendix.antimagic_silk",
+                    "appendix.flourishing_brocade",
+                    "appendix.thunderlight_luo_silk",
+                    "appendix.dream_gauze",
+                    "appendix.frost_spun_silk");
+            case "life_fusion" -> List.of(
+                    "chapter.life_furnace",
+                    "chapter.life_fusion_anvil",
+                    "appendix.active_protoplasm",
+                    "appendix.red_material",
+                    "appendix.biomass",
+                    "appendix.compressed_biomass",
+                    "appendix.ultimate_biomass");
+            case "armor_forge" -> List.of(
+                    "chapter.armor_forge");
+            case "familiar" -> List.of(
+                    "chapter.familiar_workbench",
+                    "chapter.familiar_refitter",
+                    "chapter.activation_infuser");
+            case "chimera" -> List.of(
+                    "chapter.chimera_furnace",
+                    "appendix.chimera_stitched_hide",
+                    "appendix.chimera_hide",
+                    "appendix.chimera_core");
+            case "crucible" -> List.of(
+                    "chapter.crucible",
+                    "appendix.slaked_lime_bottle");
+            case "oven" -> List.of(
+                    "chapter.witch_oven",
+                    "appendix.wood_ash",
+                    "appendix.grass_ash",
+                    "appendix.quicklime");
+            case "herbs" -> List.of(
+                    "chapter.conversion",
+                    "appendix.transmutation_dust");
+            case "fume" -> List.of(
+                    "chapter.collection");
+            case "brewing" -> List.of(
+                    "chapter.crucible_brewing");
+            case "ritual" -> List.of(
+                    "chapter.core",
+                    "chapter.pedestal",
+                    "chapter.stabilizers");
+            default -> List.of("stage1");
+        };
+        return sections.stream().map(section -> new CodexPage(0, section)).toList();
     }
 
     private static ResourceLocation id(String path) {

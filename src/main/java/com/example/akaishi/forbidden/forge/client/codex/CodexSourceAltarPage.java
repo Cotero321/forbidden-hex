@@ -11,6 +11,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.ShapedRecipe;
 import net.minecraft.world.level.block.state.BlockState;
@@ -77,13 +78,20 @@ final class CodexSourceAltarPage {
             return;
         }
 
+        drawGrid(page, level, recipe, 0);
+    }
+
+    static void drawGrid(CodexHeldPages.Page page, ClientLevel level, CraftingRecipe recipe, float yOffset) {
+        int width = recipe instanceof ShapedRecipe shaped ? shaped.getRecipeWidth() : 3;
+        int height = recipe instanceof ShapedRecipe shaped ? shaped.getRecipeHeight() : 3;
         for (int row = 0; row < 3; row++) {
             for (int column = 0; column < 3; column++) {
                 float x = 13 + column * 13;
-                float y = 20 + row * 13;
+                float y = yOffset + 20 + row * 13;
                 slot(page, x, y, 12);
-                if (row < recipe.getRecipeHeight() && column < recipe.getRecipeWidth()) {
-                    Ingredient ingredient = recipe.getIngredients().get(row * recipe.getRecipeWidth() + column);
+                int index = row * width + column;
+                if (row < height && column < width && index < recipe.getIngredients().size()) {
+                    Ingredient ingredient = recipe.getIngredients().get(index);
                     ItemStack[] choices = ingredient.getItems();
                     if (choices.length > 0) {
                         int choice = (int) ((level.getGameTime() / 30) % choices.length);
@@ -94,10 +102,10 @@ final class CodexSourceAltarPage {
         }
 
         ItemStack result = recipe.getResultItem(level.registryAccess());
-        slot(page, 67, 31, 15);
-        page.item(result, 67, 31, 14);
-        page.line(Component.literal("→").getVisualOrderText(), 49, 27, 0.85f, INK);
-        page.line(Component.literal("×" + result.getCount()).getVisualOrderText(), 62, 41, 0.65f, INK);
+        slot(page, 67, yOffset + 31, 15);
+        page.item(result, 67, yOffset + 31, 14);
+        page.line(Component.literal("→").getVisualOrderText(), 49, yOffset + 27, 0.85f, INK);
+        page.line(Component.literal("×" + result.getCount()).getVisualOrderText(), 62, yOffset + 41, 0.65f, INK);
     }
 
     private static void drawPlan(CodexHeldPages.Page page) {
