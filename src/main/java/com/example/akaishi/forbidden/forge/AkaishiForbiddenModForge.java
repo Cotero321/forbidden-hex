@@ -23,7 +23,6 @@ import com.example.akaishi.forbidden.forge.sanity.AkaishiSanityFoodHandler;
 import com.example.akaishi.forbidden.forge.sanity.AkaishiSanityKillHandler;
 import com.example.akaishi.forbidden.forge.sanity.AkaishiSanityPotionBrewing;
 import com.example.akaishi.forbidden.forge.sanity.AkaishiSanitySleepHandler;
-import com.example.akaishi.forbidden.forge.sanity.AkaishiSanityUnnameableHandler;
 import com.example.akaishi.forbidden.forge.sound.AkaishiAltarSoundMuter;
 import com.example.akaishi.forbidden.sanity.shadow.ShadowEntity;
 import com.example.akaishi.forbidden.familiar.entity.FamiliarEntity;
@@ -131,8 +130,7 @@ public final class AkaishiForbiddenModForge {
         MinecraftForge.EVENT_BUS.register(AkaishiSanityCombatHandler.INSTANCE);
         // 理智系统·食补触发：原版进食 Finish 事件 → common 的食补入口
         MinecraftForge.EVENT_BUS.register(AkaishiSanityFoodHandler.INSTANCE);
-        // 理智系统·遭遇不可名状的起手扣减：效果被施加到玩家身上时结算一次（MobEffectEvent.Added）
-        MinecraftForge.EVENT_BUS.register(AkaishiSanityUnnameableHandler.INSTANCE);
+        // （2026-11-26 移除）理智系统·遭遇不可名状的起手 −10：改为 III 级起 5 分钟累计扣减，不再挂施加钩子
         // 理智系统·击杀类首见上报：LivingDeathEvent 里按"责任实体是玩家"归因
         MinecraftForge.EVENT_BUS.register(AkaishiSanityKillHandler.INSTANCE);
         // 理智系统·睡眠（P6）：睡醒奖励 + 幻翼附加精神伤害投递

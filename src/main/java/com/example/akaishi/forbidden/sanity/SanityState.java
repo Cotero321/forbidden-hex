@@ -6,6 +6,7 @@ import com.example.akaishi.forbidden.api.sanity.SanityValues;
 import com.example.akaishi.forbidden.magic.rework.ExactResourceNbt;
 import com.example.akaishi.forbidden.magic.rework.ExactValue;
 import com.example.akaishi.forbidden.magic.rework.LegacyResourceProjection;
+import com.example.akaishi.forbidden.unnameable.UnnameableSourceSet;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
@@ -93,6 +94,10 @@ public final class SanityState implements ForbiddenSubState {
     private static final String TAG_LAST_SLEEP_DAY = "last_sleep_day";
     private static final String TAG_PUNISHED_DAY = "punished_day";
     private static final String TAG_NAT_REGEN_PROGRESS = "nat_regen_progress";
+    /** 不可名状 III 级起的扣理智计时（tick，跨暴露累计；见 SanityUnnameableDrain） */
+    private static final String TAG_UNNAMEABLE_EXPOSURE = "unnameable_exposure";
+    /** 不可名状来源集合（2026-11-26 统一入口）：空集合不写 */
+    private static final String TAG_UNNAMEABLE_SOURCES = "unnameable_sources";
     /** 禁忌秘典进度段（嵌套子段，与五层数值同级存放；只在有进度时写入） */
     public static final String TAG_CODEX = "codex";
     private static final String TAG_CODEX_LEARNED = "learned";
@@ -221,6 +226,19 @@ public final class SanityState implements ForbiddenSubState {
      * 变成连续量，效率提升直接体现在"更早攒满"。
      */
     private double naturalRegenProgress;
+
+    /**
+     * 不可名状扣理智计时（tick，2026-11-26）：只在身带 III 级及以上不可名状时推进，
+     * 掉级/效果消失时暂停<b>不清零</b>，满 5 分钟结算一次并减去一个周期（见 {@code SanityUnnameableDrain}）。
+     * 落盘 ⇒ 重登/重启不丢也不刷；死亡不清（否则"死一次重置计时"成为绕法）。
+     */
+    private int unnameableExposure;
+
+    /**
+     * 不可名状来源集合（2026-11-26，规格 v2 §2）：由 {@code Unnameable.afflict} 记录、每秒剪枝；
+     * 解析结果随理智同步包附加载荷下发。落盘，使重登后色偏与上限不丢。
+     */
+    private final UnnameableSourceSet unnameableSources = new UnnameableSourceSet();
 
     // ===== 禁忌秘典进度（本轮新增；与首见记档同一套"字符串原样保留"口径）=====
 
@@ -536,6 +554,38 @@ public final class SanityState implements ForbiddenSubState {
         this.naturalRegenProgress = Math.min(progress, 1.0 - 1e-9);
     }
 
+    /** 不可名状扣理智计时（tick，0 ≤ x） */
+    public int unnameableExposure() {
+        return unnameableExposure;
+    }
+
+    /** 推进计时（非正数忽略；饱和到 int 上限，坏值不溢出成负数） */
+    public void addUnnameableExposure(int ticks) {
+        if (ticks > 0) {
+            long next = (long) unnameableExposure + ticks;
+            this.unnameableExposure = (int) Math.min(Integer.MAX_VALUE, next);
+        }
+    }
+
+    /** 消费一个周期：计时不足返回 false 且不改动；够则减去一个周期（余量留给下一周期） */
+    public boolean consumeUnnameableExposure(int periodTicks) {
+        if (periodTicks <= 0 || unnameableExposure < periodTicks) {
+            return false;
+        }
+        this.unnameableExposure -= periodTicks;
+        return true;
+    }
+
+    /** 直接写入计时（调试/测试用；负数按 0） */
+    public void setUnnameableExposure(int ticks) {
+        this.unnameableExposure = Math.max(0, ticks);
+    }
+
+    /** 不可名状来源集合（可变；修改后由调用方按返回值打脏） */
+    public UnnameableSourceSet unnameableSources() {
+        return unnameableSources;
+    }
+
     // ------------------------------------------------------------------
     // 禁忌秘典进度
     // ------------------------------------------------------------------
@@ -758,6 +808,12 @@ public final class SanityState implements ForbiddenSubState {
         if (naturalRegenProgress != 0.0) {
             tag.putDouble(TAG_NAT_REGEN_PROGRESS, naturalRegenProgress);
         }
+        if (unnameableExposure > 0) {
+            tag.putInt(TAG_UNNAMEABLE_EXPOSURE, unnameableExposure);
+        }
+        if (!unnameableSources.isEmpty()) {
+            tag.put(TAG_UNNAMEABLE_SOURCES, unnameableSources.save());
+        }
         // 禁忌秘典进度：整段只在有内容时写入（空段不落盘，与其它段同口径）。
         // 四个子表都用"字符串原样"存 id —— 节点被移除/改名后存档不清档，装回可接续。
         CompoundTag codex = new CompoundTag();
@@ -885,6 +941,11 @@ public final class SanityState implements ForbiddenSubState {
         lastSleepDay = tag.contains(TAG_LAST_SLEEP_DAY) ? Math.max(NO_DAY_YET, tag.getLong(TAG_LAST_SLEEP_DAY)) : NO_DAY_YET;
         punishedDay = tag.contains(TAG_PUNISHED_DAY) ? Math.max(NO_DAY_YET, tag.getLong(TAG_PUNISHED_DAY)) : NO_DAY_YET;
         setNaturalRegenProgress(tag.contains(TAG_NAT_REGEN_PROGRESS) ? tag.getDouble(TAG_NAT_REGEN_PROGRESS) : 0.0);
+        // 不可名状扣理智计时：缺键（老存档）从 0 起算
+        setUnnameableExposure(tag.getInt(TAG_UNNAMEABLE_EXPOSURE));
+        // 不可名状来源：缺键（老存档）得到空集合
+        unnameableSources.load(tag.contains(TAG_UNNAMEABLE_SOURCES, Tag.TAG_COMPOUND)
+                ? tag.getCompound(TAG_UNNAMEABLE_SOURCES) : null);
         // 禁忌秘典进度：缺段/缺键一律按"还没读过"处理（安全默认），未知节点 id 原样保留
         codexLearned.clear();
         codexStages.clear();

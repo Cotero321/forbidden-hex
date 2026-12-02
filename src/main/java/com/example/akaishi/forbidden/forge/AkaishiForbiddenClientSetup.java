@@ -11,6 +11,7 @@ import com.example.akaishi.forbidden.forge.client.AkaishiDeepSeaFogHandler;
 import com.ssakuracotero.umbralib.api.client.post.ClientPostEffects;
 import com.example.akaishi.forbidden.forge.client.AkaishiUnnameableHandler;
 import com.example.akaishi.forbidden.forge.client.AkaishiUnnameableOverlay;
+import com.example.akaishi.forbidden.forge.client.UnnameableAtmosphere;
 import com.example.akaishi.forbidden.forge.client.MotherAltarRenderer;
 import com.example.akaishi.forbidden.forge.client.hud.AkaishiSanityHudElement;
 import com.example.akaishi.forbidden.forge.client.hud.AkaishiWandFocusOverlay;
@@ -137,7 +138,9 @@ public final class AkaishiForbiddenClientSetup {
         // 低理智和不可名状后处理由同一调度器管理所有权与优先级；内容定义注册到 UmbralLib 调度器（事件由库自行挂接）。
         com.example.akaishi.forbidden.forge.client.ForbiddenPostEffects.register();
         // 相机滚转/抖动与 FOV 脉动继续复用同一个只读强度源。
-        MinecraftForge.EVENT_BUS.register(AkaishiUnnameableHandler.INSTANCE);
+        if (UnnameableAtmosphere.LEGACY) {
+            MinecraftForge.EVENT_BUS.register(AkaishiUnnameableHandler.INSTANCE);
+        }
         // 阿盖托洛丝战斗音乐：附近有存活 BOSS 时挂一条跟随它的循环位置音效（客户端 TickableSoundInstance）
         MinecraftForge.EVENT_BUS.register(AgaitolosMusicHandler.INSTANCE);
         // 注：客户端 HUD 叠加层不在此处注册 —— 见 registerOverlays(RegisterGuiOverlaysEvent)：
@@ -167,7 +170,9 @@ public final class AkaishiForbiddenClientSetup {
         event.registerAbove(VanillaGuiOverlay.EXPERIENCE_BAR.id(),
                 "sanity", new AkaishiSanityHudElement());
         // 「不可名状」边缘粗线 + 噪点 + 低语叠加层（P3d 自本体迁入）
-        event.registerAboveAll("unnameable_overlay", new AkaishiUnnameableOverlay());
+        if (UnnameableAtmosphere.LEGACY) {
+            event.registerAboveAll("unnameable_overlay", new AkaishiUnnameableOverlay());
+        }
         // 阿盖托洛丝铭牌血条：锚在原版 boss 血条层。
         // 挂上去即占据"原版血条的位置"（该层已空 —— 本 BOSS 不用 ServerBossEvent）
         event.registerAbove(VanillaGuiOverlay.BOSS_EVENT_PROGRESS.id(),

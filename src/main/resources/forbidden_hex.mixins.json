@@ -42,7 +42,9 @@
     "AncientExecutionHandMixin",
     "WandItemRenderContextMixin",
     "WandHandCameraAccess",
-    "WandHandPoseAccess"
+    "WandHandPoseAccess",
+    "UnnameableFootstepMixin",
+    "UnnameableSoundGainMixin"
   ],
   "injectors": {
     "defaultRequire": 1

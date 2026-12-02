@@ -1,6 +1,8 @@
 package com.example.akaishi.forbidden.block.entity;
 
 
+import com.example.akaishi.forbidden.unnameable.Unnameable;
+import com.example.akaishi.forbidden.unnameable.UnnameableSources;
 import com.example.akaishi.forbidden.block.AkaishiMotherAltarBlock;
 import com.example.akaishi.config.ModConfig;
 import com.example.akaishi.forbidden.effect.AkaishiForbiddenEffects;
@@ -21,7 +23,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.Container;
-import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -99,10 +100,15 @@ public class AkaishiMotherAltarBlockEntity extends BlockEntity
 
     /** 「不可名状」减益的施加半径（格）：仅主座生效 */
     private static final double AFFLICT_RANGE = 48.0D;
-    /** 减益刷新间隔（tick）：20 tick 刷新一次，配合 3s 时长实现无缝持续 */
+    /** 减益刷新间隔（tick）：20 tick 刷新一次，仪式进行期间时长始终顶满 */
     private static final int AFFLICT_INTERVAL = 20;
-    /** 单次施加的效果时长（tick）：3s，仪式停止后效果自行消退 */
-    private static final int AFFLICT_DURATION = 60;
+    /**
+     * 单次施加的效果时长（tick）：2400 = 2min（2026-11-26 用户要求「不可名状提供的时长大大加强」，原 3s）。
+     * <p>仪式进行中每秒刷新 ⇒ 时长始终顶满；离开 48 格或仪式停下后<b>余波还要挂 2 分钟</b>才消退。
+     */
+    private static final int AFFLICT_DURATION = 2400;
+    /** 施加等级：放大器 2 = III 级（2026-11-26 改：III 级起才扣理智，母神祭坛直接给到 III；原 I 级） */
+    private static final int AFFLICT_AMPLIFIER = 2;
     /** 耳中呓语的重播间隔（tick）：5s 一次，稀疏出现才不吵 */
     private static final int WHISPER_INTERVAL = 100;
 
@@ -345,8 +351,8 @@ public class AkaishiMotherAltarBlockEntity extends BlockEntity
      * 仪式进行中向巨坛附近玩家持续施加「不可名状」减益（仅主座）。
      * <p>生效条件：主座已成型且<b>祭品齐备、真正处于合成中</b>（{@link #recipeReady}），
      * 与氛围音 {@code AMBIENCE_WORKING} 档位口径一致——仅注入进度而祭品不齐时不施加。
-     * 每 {@link #AFFLICT_INTERVAL} tick 刷新一次、单次时长 {@link #AFFLICT_DURATION}，
-     * 故仪式停止后 3s 内效果自然消退，无需额外的清理逻辑。
+     * 每 {@link #AFFLICT_INTERVAL} tick 刷新一次、单次时长 {@link #AFFLICT_DURATION}（2min）、等级 III，
+     * 故仪式停止后效果作为余波再挂 2 分钟后自然消退，无需额外的清理逻辑。
      * <p>同步播放"耳中呓语"：以玩家自身坐标为音源（{@link SoundSource#PLAYERS}），
      * 每 {@link #WHISPER_INTERVAL} tick 一次并抖动音调，避免机械重复感。
      * <p>"完成爆发"的强化效果由 {@link AkaishiAltarRitual#tryComplete} 负责叠加。
@@ -372,8 +378,8 @@ public class AkaishiMotherAltarBlockEntity extends BlockEntity
                 continue;
             }
             // ambient=true 降低粒子密度、visible=false 不冒粒子、showIcon=true 保留 HUD 图标
-            player.addEffect(new MobEffectInstance(AkaishiForbiddenEffects.UNNAMEABLE.get(),
-                    AFFLICT_DURATION, 0, true, false, true));
+            Unnameable.afflict(player, UnnameableSources.MOTHER_ALTAR,
+                    AFFLICT_DURATION, AFFLICT_AMPLIFIER, true, false, true, null);
             if (whisper) {
                 player.playNotifySound(AkaishiForbiddenSounds.UNNAMEABLE_WHISPER.get(), SoundSource.PLAYERS,
                         0.7F, 0.9F + serverLevel.random.nextFloat() * 0.2F);

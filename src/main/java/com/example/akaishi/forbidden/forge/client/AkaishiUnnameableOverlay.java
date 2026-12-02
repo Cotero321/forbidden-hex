@@ -83,15 +83,8 @@ public final class AkaishiUnnameableOverlay implements IGuiOverlay {
             return;
         }
         float level = UnnameableClientAmbience.level();
-        if (level <= MIN_LEVEL && !ForbiddenPostEffects.sanityPostActive() && ClientSanityVision.active()) {
-            float gray = ClientSanityVision.gray();
-            float blood = ClientSanityVision.blood();
-            int red = Math.round(45f + 64f * blood);
-            int green = Math.round(88f - 42f * blood);
-            int blue = Math.round(105f - 19f * blood);
-            int tint = (red << 16) | (green << 8) | blue;
-            int band = Math.max(4, Math.round(Math.min(screenWidth, screenHeight) * 0.07f));
-            drawEdgeBands(graphics, screenWidth, screenHeight, band, gray, tint);
+        if (level <= MIN_LEVEL) {
+            drawSanityFallback(graphics, screenWidth, screenHeight);
         }
         if (level <= MIN_LEVEL) {
             // 效果已消退：清空残留条目，下次触发重新起算，避免旧条目"带偏移地"突然出现
@@ -104,8 +97,21 @@ public final class AkaishiUnnameableOverlay implements IGuiOverlay {
         drawWhispers(graphics, screenWidth, screenHeight, level);
     }
 
+    static void drawSanityFallback(GuiGraphics graphics, int screenWidth, int screenHeight) {
+        if (!ForbiddenPostEffects.sanityPostActive() && ClientSanityVision.active()) {
+            float gray = ClientSanityVision.gray();
+            float blood = ClientSanityVision.blood();
+            int red = Math.round(45f + 64f * blood);
+            int green = Math.round(88f - 42f * blood);
+            int blue = Math.round(105f - 19f * blood);
+            int tint = (red << 16) | (green << 8) | blue;
+            int band = Math.max(4, Math.round(Math.min(screenWidth, screenHeight) * 0.07f));
+            drawEdgeBands(graphics, screenWidth, screenHeight, band, gray, tint);
+        }
+    }
+
     /** 逐像素内收的羽化环，四角不重复叠加，透明度跟随强度消退。 */
-    private void drawEdgeBands(GuiGraphics graphics, int width, int height, int band, float level, int rgb) {
+    private static void drawEdgeBands(GuiGraphics graphics, int width, int height, int band, float level, int rgb) {
         int extent = Math.min(band * 2, Math.min(width, height) / 2);
         float visibility = Math.max(0f, (level - MIN_LEVEL) / (1f - MIN_LEVEL));
         for (int inset = 0; inset < extent; inset++) {
