@@ -7,13 +7,16 @@ import com.example.akaishi.forbidden.sanity.ClientSanityVision;
 import net.minecraft.resources.ResourceLocation;
 
 import java.util.Map;
+import net.minecraft.client.Minecraft;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
+import com.example.akaishi.forbidden.sanity.ClientSanityData;
 import com.ssakuracotero.umbralib.api.client.VisualConfig;
 
 /**
  * Forbidden Hex content registered on the visual library's post-effect manager.
  *
- * <p>Moved verbatim out of {@code ClientPostEffects}: same IDs, chains, priorities, thresholds, uniforms and
- * reset/update order (sanity first, then unnameable).
+ * <p>The candidate leaves the post chain available for sanity vision and renders its brief edge effect before HUD.
  */
 public final class ForbiddenPostEffects {
     public static final ResourceLocation SANITY = new ResourceLocation(AkaishiMod.MOD_ID, "sanity_vision");
@@ -38,17 +41,33 @@ public final class ForbiddenPostEffects {
                     ClientPostEffects.scalar(program, "AkaishiBlood", ClientSanityVision.blood() * scale);
                     ClientPostEffects.scalar(program, "AkaishiMono", ClientSanityVision.mono() * scale);
                 })));
-        posts.register(UNNAMEABLE, new ClientPostEffects.Definition(
-                new ResourceLocation(AkaishiMod.MOD_ID, "shaders/post/unnameable.json"),
-                100, 0.02f, UnnameableClientAmbience::peek,
-                Map.of(UNNAMEABLE, (program, strength) -> ClientPostEffects.scalar(program, "AkaishiIntensity", strength))));
+        if (UnnameableAtmosphere.LEGACY) {
+            posts.register(UNNAMEABLE, new ClientPostEffects.Definition(
+                    new ResourceLocation(AkaishiMod.MOD_ID, "shaders/post/unnameable.json"),
+                    100, 0.02f, UnnameableClientAmbience::peek,
+                    Map.of(UNNAMEABLE, (program, strength) -> ClientPostEffects.scalar(program, "AkaishiIntensity", strength))));
+        } else {
+            MinecraftForge.EVENT_BUS.register(UnnameableAtmosphere.INSTANCE);
+            Minecraft.getInstance().getSoundManager().addListener(UnnameableFootsteps::observe);
+        }
+        MinecraftForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> ClientSanityData.reset());
         posts.addSessionResetHook(() -> {
             ClientSanityVision.reset();
-            UnnameableClientAmbience.reset();
+            UnnameableClientExposure.reset();
+            if (UnnameableAtmosphere.LEGACY) {
+                UnnameableClientAmbience.reset();
+            } else {
+                UnnameableAtmosphere.INSTANCE.reset();
+            }
         });
         posts.addTickHook(() -> {
             ClientSanityVision.update();
-            UnnameableClientAmbience.update();
+            UnnameableClientExposure.update();
+            if (UnnameableAtmosphere.LEGACY) {
+                UnnameableClientAmbience.update();
+            } else {
+                UnnameableAtmosphere.INSTANCE.tick();
+            }
         });
     }
 

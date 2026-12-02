@@ -119,6 +119,8 @@ public final class AkaishiForbiddenMod {
         TickEvent.SERVER_LEVEL_POST.register(SanityFoodSettlement::serverTick);
         TickEvent.SERVER_LEVEL_POST.register(SanityNaturalRegen::serverTick);
         TickEvent.SERVER_LEVEL_POST.register(SanitySleepDeprivation::serverTick);
+        // 不可名状来源剪枝（每秒；先于同步，使来源变化当拍下发）
+        TickEvent.SERVER_LEVEL_POST.register(com.example.akaishi.forbidden.unnameable.Unnameable::serverTick);
         TickEvent.SERVER_LEVEL_POST.register(SanitySyncS2C::serverTick);
         com.example.akaishi.forbidden.magic.MagicPoolRegen.register();
         com.example.akaishi.forbidden.magic.MagicHeatSettlement.register();

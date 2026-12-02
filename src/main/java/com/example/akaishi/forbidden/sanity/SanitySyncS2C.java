@@ -2,6 +2,7 @@ package com.example.akaishi.forbidden.sanity;
 
 import com.example.akaishi.AkaishiMod;
 import com.example.akaishi.forbidden.api.sanity.SyncPayloadTool;
+import com.example.akaishi.forbidden.unnameable.UnnameableSync;
 import dev.architectury.networking.NetworkManager;
 import io.netty.buffer.Unpooled;
 import net.minecraft.client.Minecraft;
@@ -46,9 +47,6 @@ public final class SanitySyncS2C {
     /** 同一玩家两次下发的最小间隔（tick）：0.5s——HUD 读数的刷新率足够，又不会一改一包 */
     public static final int MIN_SEND_INTERVAL_TICKS = 10;
 
-    /** 本轮核心不向附加载荷写入任何条目；该段恒为"空段"但必须存在（附属按同一工具读回） */
-    private static final Map<ResourceLocation, Integer> CORE_PAYLOAD = Map.of();
-
     private SanitySyncS2C() {
     }
 
@@ -76,7 +74,9 @@ public final class SanitySyncS2C {
         buf.writeFloat(state.protection());
         buf.writeFloat(state.tempCut());
         // 附加载荷段置于包尾（约定见 SyncPayloadTool 的 javadoc）
-        SyncPayloadTool.write(buf, CORE_PAYLOAD);
+        // 2026-11-26：核心写入不可名状来源解析结果（无来源时为空段，与原先一致）
+        Map<ResourceLocation, Integer> payload = UnnameableSync.encode(state.unnameableSources().resolved());
+        SyncPayloadTool.write(buf, payload);
         NetworkManager.sendToPlayer(player, CHANNEL, buf);
         state.markSynced(gameTime);
     }

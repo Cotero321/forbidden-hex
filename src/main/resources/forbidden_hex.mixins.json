@@ -44,7 +44,9 @@
     "WandHandCameraAccess",
     "WandHandPoseAccess",
     "CodexMapHandAccess",
-    "CodexMouseSwipeMixin"
+    "CodexMouseSwipeMixin",
+    "UnnameableFootstepMixin",
+    "UnnameableSoundGainMixin"
   ],
   "injectors": {
     "defaultRequire": 1

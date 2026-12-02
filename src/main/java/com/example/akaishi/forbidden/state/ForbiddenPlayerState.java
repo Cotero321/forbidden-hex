@@ -91,7 +91,10 @@ public final class ForbiddenPlayerState {
                         original,event.getEntity(),source.magic,destination.magic);
                 destination.sanity.clearTemporaries();
                 destination.magic.clearTemporaries();
-                if (event.isWasDeath()) destination.magic.resetHealthProjection();
+                if (event.isWasDeath()) {
+                    destination.sanity.unnameableSources().clear();
+                    destination.magic.resetHealthProjection();
+                }
                 destination.sanity.markDirty();
                 destination.magic.markDirty();
             }
