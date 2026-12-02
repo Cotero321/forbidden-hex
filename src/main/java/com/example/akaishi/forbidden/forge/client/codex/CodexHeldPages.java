@@ -449,14 +449,41 @@ final class CodexHeldPages {
             lineLanguage = language;
         }
         BodyKey key = new BodyKey(e.node().id(), e.progress().stage());
-        return LINES.computeIfAbsent(key, ignored -> {
-            String[] paragraphs = e.node().pages().stream()
-                    .filter(page -> page.stageIndex() <= e.progress().stage())
-                    .map(page -> Component.translatable(e.node().pageKey(page)).getString())
-                    .toArray(String[]::new);
-            return List.copyOf(split(font, bold(Component.literal(String.join("\n\n", paragraphs))),
-                    W - 2 * MARGIN, body));
-        });
+        return LINES.computeIfAbsent(key, ignored -> layoutBody(font, e));
+    }
+
+    private static List<FormattedCharSequence> layoutBody(Font font, Entry entry) {
+        List<FormattedCharSequence> lines = new ArrayList<>();
+        for (var section : entry.node().pages()) {
+            if (section.stageIndex() > entry.progress().stage()) {
+                continue;
+            }
+            String text = Component.translatable(entry.node().pageKey(section)).getString();
+            List<FormattedCharSequence> wrapped = split(font, bold(Component.literal(text)), W - 2 * MARGIN, body);
+            if (lines.isEmpty()) {
+                lines.addAll(wrapped);
+                continue;
+            }
+            int available = remainingLines(lines.size());
+            int titleEnd = text.indexOf("\n\n");
+            int opening = titleEnd < 0 ? 1
+                    : split(font, bold(Component.literal(text.substring(0, titleEnd))), W - 2 * MARGIN, body).size() + 2;
+            if (available <= Math.min(opening, wrapped.size())) {
+                for (int i = 0; i < available; i++) {
+                    lines.add(FormattedCharSequence.EMPTY);
+                }
+            } else if (available < restCapacity() || lines.size() < firstCapacity()) {
+                lines.add(FormattedCharSequence.EMPTY);
+            }
+            lines.addAll(wrapped);
+        }
+        return List.copyOf(lines);
+    }
+
+    private static int remainingLines(int position) {
+        int first = firstCapacity();
+        int rest = restCapacity();
+        return position < first ? first - position : rest - (position - first) % rest;
     }
 
     /** 正文第 {@code index} 页（0 起）：首页带篇名；PARTIAL 篇超出领悟比例的行换成模糊字迹 */
