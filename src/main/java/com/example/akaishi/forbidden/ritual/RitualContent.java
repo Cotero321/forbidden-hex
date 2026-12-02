@@ -2,6 +2,7 @@ package com.example.akaishi.forbidden.ritual;
 
 import com.example.akaishi.AkaishiMod;
 import com.example.akaishi.block.AkaishiBlockRegistrar;
+import com.example.akaishi.forbidden.ritual.pact.LifePactItem;
 import dev.architectury.registry.registries.RegistrarManager;
 import dev.architectury.registry.registries.RegistrySupplier;
 import net.minecraft.core.registries.Registries;
@@ -20,6 +21,7 @@ import java.util.Map;
 public final class RitualContent {
     public static RegistrySupplier<Block> CORE;
     public static RegistrySupplier<Block> PEDESTAL;
+    public static RegistrySupplier<Item> LIFE_PACT;
     private static final Map<RitualStabilizerKind, RegistrySupplier<Block>> STABILIZERS = new EnumMap<>(RitualStabilizerKind.class);
     private static final Map<RitualCategory, RegistrySupplier<Block>> CHALK_BLOCKS = new EnumMap<>(RitualCategory.class);
     private static final Map<RitualCategory, RegistrySupplier<Item>> CHALK_ITEMS = new EnumMap<>(RitualCategory.class);
@@ -30,6 +32,7 @@ public final class RitualContent {
     public static void register() {
         var blocks = RegistrarManager.get(AkaishiMod.MOD_ID).get(Registries.BLOCK);
         var items = RegistrarManager.get(AkaishiMod.MOD_ID).get(Registries.ITEM);
+        LIFE_PACT = items.register(new ResourceLocation(AkaishiMod.MOD_ID, "forbidden_hex_life_pact"), LifePactItem::new);
         CORE = AkaishiBlockRegistrar.registerMachineBlock(blocks, "forbidden_hex_ritual_core", RitualCoreBlock::new);
         PEDESTAL = AkaishiBlockRegistrar.registerMachineBlock(blocks, "forbidden_hex_ritual_pedestal", RitualPedestalBlock::new);
         for (RitualStabilizerKind kind : RitualStabilizerKind.values()) {
@@ -66,6 +69,7 @@ public final class RitualContent {
     public static void addCreativeItems(CreativeModeTab.Output output) {
         output.accept(CORE.get());
         output.accept(PEDESTAL.get());
+        output.accept(LIFE_PACT.get());
         for (RitualCategory category : RitualCategory.values()) output.accept(chalkItem(category));
         for (RitualStabilizerKind kind : RitualStabilizerKind.values()) output.accept(stabilizer(kind));
     }
