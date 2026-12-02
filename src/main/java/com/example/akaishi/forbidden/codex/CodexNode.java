@@ -109,7 +109,7 @@ public record CodexNode(ResourceLocation id, CodexTier tier, String family, int 
      * 奖励页<b>专属主句</b>的语言键（{@code codex.forbidden_hex.node.<路径>.<后缀>}）。
      *
      * <p>为空 = 该节点没写专属句，奖励页回落"按奖励类型的通用故事句"
-     * （见 {@code AkaishiCodexPages#rewardStory}）。与 {@link #pageKey(CodexPage)} 同口径：
+     * 。与 {@link #pageKey(CodexPage)} 同口径：
      * 表里只写短后缀，完整键在取用时才拼，改模组 id 或节点路径只需改这一处。
      */
     @Nullable

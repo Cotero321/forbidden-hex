@@ -42,7 +42,9 @@
     "AncientExecutionHandMixin",
     "WandItemRenderContextMixin",
     "WandHandCameraAccess",
-    "WandHandPoseAccess"
+    "WandHandPoseAccess",
+    "CodexMapHandAccess",
+    "CodexMouseSwipeMixin"
   ],
   "injectors": {
     "defaultRequire": 1

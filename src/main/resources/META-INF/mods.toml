@@ -40,6 +40,6 @@ side="BOTH"
 [[dependencies.${mod_id}]]
 modId="umbralib"
 mandatory=true
-versionRange="[0.3.0,0.4)"
+versionRange="[0.4.0,0.5)"
 ordering="AFTER"
 side="BOTH"

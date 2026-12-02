@@ -58,6 +58,13 @@ public final class AkaishiForbiddenClientSetup {
         com.ssakuracotero.umbralib.api.client.swing.WeaponSwingRenderer.register(
                 com.example.akaishi.forbidden.wand.AkaishiWandItems.ancientStanceBlade.get(),
                 new com.example.akaishi.forbidden.forge.magic.visual.ancient.AncientBladeSwingAnimation());
+        // 禁忌秘典手持翻书：同样借 UmbralLib 的第一人称阶段（只取调用时机），托书姿势、书模型与动画全部在本体。
+        com.ssakuracotero.umbralib.api.client.swing.WeaponSwingRenderer.register(
+                com.example.akaishi.forbidden.item.AkaishiCodexItems.forbiddenCodex.get(),
+                new com.example.akaishi.forbidden.forge.client.codex.CodexBookSwingAnimation());
+        com.example.akaishi.forbidden.item.AkaishiCodexItem.installHeldToggle(
+                com.example.akaishi.forbidden.forge.client.codex.CodexHeldBook::toggle);
+        com.example.akaishi.forbidden.forge.client.codex.CodexHeldBook.register(MinecraftForge.EVENT_BUS);
         // 视觉库锚点的法杖出口采样由法杖内容提供（世界渲染前装入；未装入时走身体相对回退）。
         com.ssakuracotero.umbralib.api.client.FxAnchor.setOutletSampler(
                 com.example.akaishi.forbidden.forge.magic.visual.WandTipEffects::worldTip);
@@ -156,6 +163,7 @@ public final class AkaishiForbiddenClientSetup {
      */
     public static void registerKeyMapping(RegisterKeyMappingsEvent event) {
         com.example.akaishi.forbidden.forge.client.WandSocketKeybind.registerKeyMapping(event);
+        com.example.akaishi.forbidden.forge.client.codex.CodexBookKeys.registerKeyMapping(event);
     }
 
     /**

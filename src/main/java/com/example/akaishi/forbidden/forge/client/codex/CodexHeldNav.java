@@ -1,0 +1,110 @@
+package com.example.akaishi.forbidden.forge.client.codex;
+
+/**
+ * 手持秘典的三级导航（纯逻辑，不碰渲染与输入）：册目录（大标题）→ 篇目录（小标题）→ 正文。
+ *
+ * <p><b>用户 2026-11-27 定</b>：翻开先选大标题，选完进小标题，再进正文；正文读完继续往后翻，回到大标题页。
+ * 正文第一页再往前翻回到篇目录（试做假定，待用户确认）。
+ *
+ * <p><b>输入</b>（由 {@link CodexHeldBook} 映射）：
+ * <ul>
+ * <li>{@link #move}：滚轮 / 上下方向键。目录里移动选框；正文里翻页；</li>
+ * <li>{@link #page}：左右方向键。目录里 = 确认 / 返回；正文里翻页；</li>
+ * <li>{@link #confirm}：左键。目录里进入选中项；正文里下一页；</li>
+ * <li>{@link #back}：潜行左键。回上一级。</li>
+ * </ul>
+ * 未解锁 / 将解锁 / 隐藏篇不能进入，确认时返回 {@link Outcome#REFUSE}（书页一抖）。
+ */
+final class CodexHeldNav {
+
+    enum Level { VOLUMES, ENTRIES, BODY }
+
+    /** 一次导航的结果：不动 / 选框移动（不翻页）/ 往后翻 / 往前翻 / 拒绝进入 */
+    enum Outcome { NONE, MOVE, FLIP_NEXT, FLIP_PREV, REFUSE }
+
+    /**
+     * 书此刻摊开的内容：{@code volume} 册目录选中 / 当前册，{@code entry} 篇目录选中 / 当前篇，{@code page} 正文跨页（0 起）
+     */
+    record View(Level level, int volume, int entry, int page) {
+        static final View START = new View(Level.VOLUMES, 0, 0, 0);
+
+        /** 目录页上的选中行 */
+        int selection() {
+            return level == Level.VOLUMES ? volume : entry;
+        }
+    }
+
+    record Step(View view, Outcome outcome) {
+        static Step none(View view) {
+            return new Step(view, Outcome.NONE);
+        }
+    }
+
+    private CodexHeldNav() {
+    }
+
+    /** 选框上下移（{@code dir} = +1 往下 / -1 往上）；正文里等同翻页。{@code spreads} = 当前篇正文跨页数 */
+    static Step move(View v, int dir, int spreads) {
+        return switch (v.level()) {
+            case VOLUMES -> {
+                int to = clamp(v.volume() + dir, CodexHeldIndex.volumes());
+                // 换册时篇目选择回到第一篇；同一册来回进出保留原选
+                yield to == v.volume() ? Step.none(v) : new Step(new View(Level.VOLUMES, to, 0, 0), Outcome.MOVE);
+            }
+            case ENTRIES -> {
+                int to = clamp(v.entry() + dir, CodexHeldIndex.size(v.volume()));
+                yield to == v.entry() ? Step.none(v) : new Step(new View(Level.ENTRIES, v.volume(), to, 0), Outcome.MOVE);
+            }
+            case BODY -> page(v, dir > 0, spreads);
+        };
+    }
+
+    /** 左右翻：正文里翻页（读完回册目录、首页往前回篇目录）；目录里 = 确认 / 返回 */
+    static Step page(View v, boolean forward, int spreads) {
+        if (v.level() != Level.BODY) {
+            return forward ? confirm(v, spreads) : back(v);
+        }
+        if (forward) {
+            if (v.page() + 1 < Math.max(1, spreads)) {
+                return new Step(new View(Level.BODY, v.volume(), v.entry(), v.page() + 1), Outcome.FLIP_NEXT);
+            }
+            return contents(v, Outcome.FLIP_NEXT);
+        }
+        if (v.page() > 0) {
+            return new Step(new View(Level.BODY, v.volume(), v.entry(), v.page() - 1), Outcome.FLIP_PREV);
+        }
+        return new Step(new View(Level.ENTRIES, v.volume(), v.entry(), 0), Outcome.FLIP_PREV);
+    }
+
+    static Step confirm(View v, int spreads) {
+        return switch (v.level()) {
+            case VOLUMES -> new Step(new View(Level.ENTRIES, v.volume(), v.entry(), 0), Outcome.FLIP_NEXT);
+            case ENTRIES -> CodexHeldIndex.size(v.volume()) > 0
+                    && CodexHeldIndex.entry(v.volume(), v.entry()).state().readable()
+                    ? new Step(new View(Level.BODY, v.volume(), v.entry(), 0), Outcome.FLIP_NEXT)
+                    : new Step(v, Outcome.REFUSE);
+            case BODY -> page(v, true, spreads);
+        };
+    }
+
+    static Step back(View v) {
+        return switch (v.level()) {
+            case VOLUMES -> Step.none(v);
+            case ENTRIES -> new Step(new View(Level.VOLUMES, v.volume(), v.entry(), 0), Outcome.FLIP_PREV);
+            case BODY -> new Step(new View(Level.ENTRIES, v.volume(), v.entry(), 0), Outcome.FLIP_PREV);
+        };
+    }
+
+    static Step contents(View v) {
+        return contents(v, Outcome.FLIP_PREV);
+    }
+
+    private static Step contents(View v, Outcome turn) {
+        return v.level() == Level.VOLUMES ? Step.none(v)
+                : new Step(new View(Level.VOLUMES, v.volume(), v.entry(), 0), turn);
+    }
+
+    private static int clamp(int value, int size) {
+        return Math.max(0, Math.min(value, size - 1));
+    }
+}
