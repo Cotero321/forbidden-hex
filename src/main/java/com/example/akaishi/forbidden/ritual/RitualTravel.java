@@ -35,6 +35,7 @@ public final class RitualTravel {
     public static final int PRICE_THRESHOLD = 128;
     public static final ResourceLocation PACT_ID = new ResourceLocation("forbidden_hex", "forbidden_hex_life_pact");
     private static final ResourceLocation RETURN_ID = new ResourceLocation("forbidden_hex", "ender_return_to_respawn");
+    private static final ResourceLocation RECALL_ID = new ResourceLocation("forbidden_hex", "ender_recall_bound");
 
     private RitualTravel() {}
 
@@ -45,7 +46,7 @@ public final class RitualTravel {
     }
 
     static boolean applies(RitualDefinition def) {
-        return RETURN_ID.equals(def.id()) || def.outcomes().get(0) instanceof Outcome.Recall;
+        return RETURN_ID.equals(def.id()) || RECALL_ID.equals(def.id()) || def.outcomes().get(0) instanceof Outcome.Recall;
     }
 
     public record Quote(UUID target, ResourceLocation dimension, Vec3 pricePoint, Vec3 landing, int threshold,
@@ -107,6 +108,10 @@ public final class RitualTravel {
                 .filter(pedestal -> LifePact.isPact(pedestal.offering())).toList();
         if (def.outcomes().size() != 1) return Check.refused(RitualRuntime.msg("travel_changed"));
         Outcome outcome = def.outcomes().get(0);
+        if ((RECALL_ID.equals(def.id()) && !(outcome instanceof Outcome.Recall))
+                || (RETURN_ID.equals(def.id()) && !(outcome instanceof Outcome.Teleport))) {
+            return Check.refused(RitualRuntime.msg("travel_changed"));
+        }
         if (outcome instanceof Outcome.Recall) {
             if (pacts.size() != 1) return Check.refused(RitualRuntime.msg("travel_pact_conflict"));
             LifePact.ReadResult read = LifePact.read(pacts.get(0).offering());
@@ -237,7 +242,8 @@ public final class RitualTravel {
     }
 
     @Nullable
-    static Component finish(ServerLevel level, BlockPos core, @Nullable Player actor, RitualDefinition def, Quote locked) {
+    static Component finish(ServerLevel level, BlockPos core, @Nullable Player actor, RitualDefinition def, RitualRun run) {
+        Quote locked = run.travel;
         Check check = check(level, core, actor, def);
         if (check.refusal != null) return check.refusal;
         if (!locked.matches(check.quote)) return RitualRuntime.msg("travel_changed");
@@ -248,7 +254,12 @@ public final class RitualTravel {
                 || event.getTargetY() != landing.y || event.getTargetZ() != landing.z) {
             return RitualRuntime.msg("travel_cancelled");
         }
-        // Revalidate after synchronous protection hooks.
+        // Revalidate after synchronous protection hooks, including the core itself.
+        if (!(level.getBlockEntity(core) instanceof RitualCoreBlockEntity entity) || entity.run() != run
+                || !level.getBlockState(core).getValue(RitualProperties.FORMED)
+                || !net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(entity.center().getItem()).equals(def.centerItem())) {
+            return RitualRuntime.msg("travel_changed");
+        }
         Check verified = check(level, core, actor, def);
         if (verified.refusal != null) return verified.refusal;
         if (!locked.matches(verified.quote) || verified.target != target || !landing.equals(verified.quote.landing)) {

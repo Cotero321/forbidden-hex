@@ -350,6 +350,10 @@ public final class RitualRuntime {
             notify(level, core, msg("unknown"));
             return;
         }
+        if (run.travel != null && !RitualTravel.applies(def)) {
+            settle(level, core, entity, def, false, msg("travel_changed"));
+            return;
+        }
         if (RitualTravel.applies(def)) {
             RitualTravel.Check check = RitualTravel.check(level, core, initiator(level, run), def);
             if (check.refusal() != null) {
@@ -572,7 +576,8 @@ public final class RitualRuntime {
         }
         if (RitualTravel.applies(def)) {
             run.settling = true;
-            Component refusal = RitualTravel.finish(level, core, initiator, def, run.travel);
+            Component refusal = RitualTravel.finish(level, core, initiator, def, run);
+            if (entity.run() != run) return;
             if (refusal != null) {
                 settle(level, core, entity, def, false, refusal);
                 return;
