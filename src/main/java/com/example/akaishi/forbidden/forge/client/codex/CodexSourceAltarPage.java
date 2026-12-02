@@ -95,7 +95,7 @@ final class CodexSourceAltarPage {
                     ItemStack[] choices = ingredient.getItems();
                     if (choices.length > 0) {
                         int choice = (int) ((level.getGameTime() / 30) % choices.length);
-                        page.item(choices[choice], x, y, 10);
+                        page.recipeSlot(choices[choice], x, y, 12, 10);
                     }
                 }
             }
@@ -103,7 +103,7 @@ final class CodexSourceAltarPage {
 
         ItemStack result = recipe.getResultItem(level.registryAccess());
         slot(page, 67, yOffset + 31, 15);
-        page.item(result, 67, yOffset + 31, 14);
+        page.recipeSlot(result, 67, yOffset + 31, 15, 14);
         page.line(Component.literal("→").getVisualOrderText(), 49, yOffset + 27, 0.85f, INK);
         page.line(Component.literal("×" + result.getCount()).getVisualOrderText(), 62, yOffset + 41, 0.65f, INK);
     }

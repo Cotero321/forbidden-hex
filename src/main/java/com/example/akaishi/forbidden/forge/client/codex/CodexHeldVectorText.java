@@ -5,7 +5,14 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.ssakuracotero.umbralib.api.client.text.VectorFont;
 import com.ssakuracotero.umbralib.api.client.text.VectorFonts;
 import com.ssakuracotero.umbralib.api.client.text.VectorText;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.screens.ChatScreen;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.FormattedCharSequence;
+import net.minecraft.util.Mth;
+import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.RenderGuiEvent;
 import net.minecraftforge.event.TickEvent;
@@ -57,13 +64,16 @@ final class CodexHeldVectorText {
         private final List<Item> items = new ArrayList<>();
         private final List<PaperFace> paper = new ArrayList<>(4);
         private final List<PaperFace> arm = new ArrayList<>(6);
+        private final Pointer pointer;
+        private Component hovered;
         private Matrix4f clip;
         private Vector4f projected;
 
-        private Frame(VectorFont font, Matrix4f projection, Matrix4f modelView) {
+        private Frame(VectorFont font, Matrix4f projection, Matrix4f modelView, Pointer pointer) {
             this.font = font;
             this.projection = projection;
             this.modelView = modelView;
+            this.pointer = pointer;
         }
 
         VectorFont font() {
@@ -125,6 +135,19 @@ final class CodexHeldVectorText {
             arm.add(new PaperFace(b, f, g, c));
         }
 
+        void hoverSlot(Matrix4f pose, ItemStack stack, float x, float y, float r) {
+            if (pointer == null || !pointer.area().contains(pointer.x(), pointer.y())) {
+                return;
+            }
+            PaperFace slot = new PaperFace(point(pose, x - r, y - r, 0), point(pose, x + r, y - r, 0),
+                    point(pose, x + r, y + r, 0), point(pose, x - r, y + r, 0));
+            Vector4f hit = pointer.ndc();
+            hit.z = slot.depthAt(hit);
+            if (Float.isFinite(hit.z) && !covered(hit)) {
+                hovered = stack.getHoverName();
+            }
+        }
+
         private Vector4f point(Matrix4f pose, float x, float y, float z) {
             if (clip == null) {
                 clip = new Matrix4f(projection).mul(modelView);
@@ -141,7 +164,10 @@ final class CodexHeldVectorText {
             if (paper.isEmpty() && arm.isEmpty()) {
                 return false;
             }
-            Vector4f point = project(pose, x, y, 0);
+            return covered(project(pose, x, y, 0));
+        }
+
+        private boolean covered(Vector4f point) {
             for (PaperFace face : paper) {
                 if (face.covers(point, false)) {
                     return true;
@@ -165,23 +191,94 @@ final class CodexHeldVectorText {
 
         private record PaperFace(Vector4f a, Vector4f b, Vector4f c, Vector4f d) {
             boolean covers(Vector4f point, boolean depth) {
-                return point.w > 0 && a.w > 0 && b.w > 0 && c.w > 0 && d.w > 0
-                        && (contains(point, a, b, c, depth) || contains(point, a, c, d, depth));
+                float surface = depthAt(point);
+                return Float.isFinite(surface) && (!depth || point.z >= surface);
             }
 
-            private static boolean contains(Vector4f point, Vector4f a, Vector4f b, Vector4f c, boolean depth) {
+            float depthAt(Vector4f point) {
+                if (point.w <= 0 || a.w <= 0 || b.w <= 0 || c.w <= 0 || d.w <= 0) {
+                    return Float.NaN;
+                }
+                float depth = triangleDepth(point, a, b, c);
+                return Float.isNaN(depth) ? triangleDepth(point, a, c, d) : depth;
+            }
+
+            private static float triangleDepth(Vector4f point, Vector4f a, Vector4f b, Vector4f c) {
                 float bx = b.x - a.x, by = b.y - a.y, cx = c.x - a.x, cy = c.y - a.y;
                 float area = bx * cy - by * cx;
                 if (Math.abs(area) < 1e-6f) {
-                    return false;
+                    return Float.NaN;
                 }
                 float x = point.x - a.x, y = point.y - a.y;
                 float u = (x * cy - y * cx) / area;
                 float v = (bx * y - by * x) / area;
                 return u >= 0 && v >= 0 && u + v <= 1
-                        && (!depth || point.z >= a.z + u * (b.z - a.z) + v * (c.z - a.z));
+                        ? a.z + u * (b.z - a.z) + v * (c.z - a.z) : Float.NaN;
             }
         }
+    }
+
+    private record Pointer(int width, int height, float x, float y, CodexHeldLayout.Area area) {
+        static Pointer read(Minecraft client) {
+            // Chat releases the existing pointer while leaving the first-person book visible.
+            // Other screens own their pointer and continue to cover the hand.
+            if (!(client.screen instanceof ChatScreen) || client.mouseHandler.isMouseGrabbed()
+                    || !client.isWindowActive()) {
+                return null;
+            }
+            var window = client.getWindow();
+            int width = window.getGuiScaledWidth();
+            int height = window.getGuiScaledHeight();
+            float x = (float) (client.mouseHandler.xpos() * width / window.getScreenWidth());
+            float y = (float) (client.mouseHandler.ypos() * height / window.getScreenHeight());
+            return new Pointer(width, height, x, y, CodexHeldLayout.hoverArea(client, y, width, height));
+        }
+
+        Vector4f ndc() {
+            return new Vector4f(2 * x / width - 1, 1 - 2 * y / height, 1, 1);
+        }
+    }
+
+    private static void drawTooltip(Frame frame) {
+        Pointer pointer = frame.pointer;
+        if (pointer == null || frame.hovered == null) {
+            return;
+        }
+        CodexHeldLayout.Area area = pointer.area();
+        Font metrics = Minecraft.getInstance().font;
+        var name = frame.hovered.getVisualOrderText();
+        float padding = 4;
+        float scale = Math.min(1f, (area.right() - area.left() - padding * 2) / Math.max(1, metrics.width(name)));
+        float size = 10 * scale;
+        float width = metrics.width(name) * scale + 2 * padding;
+        float height = size + 2 * padding;
+        if (scale <= 0 || area.bottom() - area.top() < height) {
+            return;
+        }
+        float x = Mth.clamp(pointer.x() + 8, area.left(), area.right() - width);
+        // Prefer the space above the slot; the recipe count sits below the result.
+        float y = pointer.y() - height - 6;
+        if (y < area.top()) {
+            y = pointer.y() + 8;
+        }
+        y = Mth.clamp(y, area.top(), area.bottom() - height);
+        float top = y;
+        Matrix4f projection = new Matrix4f().setOrtho(0, pointer.width(), pointer.height(), 0, -1, 1);
+        Matrix4f identity = new Matrix4f();
+        VectorText.draw(frame.font, projection, identity, sink -> {
+            sink.rect(identity, x, top, x + width, top + height, 0xF022152A);
+            float[] pen = {x + padding};
+            name.accept((index, style, codepoint) -> {
+                float advance = metrics.width(FormattedCharSequence.codepoint(codepoint, style)) * scale;
+                if (!Character.isWhitespace(codepoint) && !Character.isSpaceChar(codepoint)
+                        && Character.getType(codepoint) != Character.FORMAT) {
+                    sink.cell(identity, frame.font.has(codepoint) ? codepoint : '?',
+                            pen[0], top + padding, advance, size, 0xFFF4E9D7, 0);
+                }
+                pen[0] += advance;
+                return true;
+            });
+        });
     }
 
     private sealed interface Item permits Cell, Rect {
@@ -197,7 +294,7 @@ final class CodexHeldVectorText {
     /**
      * 挂点里画字前调用：本帧可用时开一份新记录并返回，暂不可用时返回 null。只在渲染线程调用
      */
-    static Frame begin() {
+    static Frame begin(Minecraft client, boolean canHover) {
         current = null;
         if (!VectorText.availableAfterWorld()) {
             return null;
@@ -207,7 +304,7 @@ final class CodexHeldVectorText {
             return null;
         }
         Frame frame = new Frame(font, new Matrix4f(RenderSystem.getProjectionMatrix()),
-                new Matrix4f(RenderSystem.getModelViewMatrix()));
+                new Matrix4f(RenderSystem.getModelViewMatrix()), canHover ? Pointer.read(client) : null);
         current = frame;
         return frame;
     }
@@ -225,7 +322,7 @@ final class CodexHeldVectorText {
     public static void onRenderGuiPre(RenderGuiEvent.Pre event) {
         Frame frame = current;
         current = null;
-        if (frame == null || frame.items.isEmpty()) {
+        if (frame == null) {
             return;
         }
         int[] queued = {0};
@@ -241,5 +338,6 @@ final class CodexHeldVectorText {
             }
         });
         lastDrawn = drawn ? queued[0] : 0;
+        drawTooltip(frame);
     }
 }

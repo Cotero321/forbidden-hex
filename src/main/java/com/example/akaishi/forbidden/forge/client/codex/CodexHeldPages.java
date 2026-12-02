@@ -273,6 +273,13 @@ final class CodexHeldPages {
                     OverlayTexture.NO_OVERLAY, pose, buffers, client.level, 0);
         }
 
+        void recipeSlot(ItemStack stack, float x, float y, float slotSize, float itemSize) {
+            item(stack, x, y, itemSize);
+            if (vector != null && tip == null && !stack.isEmpty()) {
+                vector.hoverSlot(base, stack, x, y, slotSize / 2);
+            }
+        }
+
         private Matrix4f segment(float x) {
             if (tip != null && (x > foldU) == tipAbove) {
                 return tipVisible ? tip : null;

@@ -45,6 +45,7 @@
     "WandHandPoseAccess",
     "CodexMapHandAccess",
     "CodexMouseSwipeMixin",
+    "CodexChatAccess",
     "UnnameableFootstepMixin",
     "UnnameableSoundGainMixin"
   ],

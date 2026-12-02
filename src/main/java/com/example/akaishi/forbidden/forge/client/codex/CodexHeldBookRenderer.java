@@ -86,6 +86,10 @@ final class CodexHeldBookRenderer {
     private static final float MIN_FACING = 0.001f;
 
     private static GeoObjectRenderer<CodexHeldBook> renderer;
+    /** Blend in the viewport fit as the player raises the book into reading position. */
+    private static float readingFit;
+    private static Matrix4f paperCorrection;
+    private static Matrix4f inversePaperCorrection;
     /** 本帧书脊的姿势与法线，已去掉合书时书脊自身的横向缩放。 */
     private static PoseStack.Pose spinePose;
     /** 本帧两页画布矩阵（相机空间）：0 = pages_left 骨骼，1 = pages_right 骨骼；null = 本帧没捕到 */
@@ -186,8 +190,17 @@ final class CodexHeldBookRenderer {
         // Keep the material grid and black ink readable when this instruction spread is open in low light.
         boolean instructionSpread = CodexSourceAltarPage.isOpen(CodexHeldBook.view());
         int pageLight = instructionSpread ? LightTexture.FULL_BRIGHT : light;
-        drawModel(book, pose, buffers, pageLight, BOOK_SCALE);
-        CodexHeldVectorText.Frame vector = CodexHeldVectorText.begin();
+        // Retain the lowering at the horizon, but clear the HUD as soon as the book is raised to read.
+        float reading = Mth.clamp(pitch / 6f, 0, 1);
+        readingFit = reading * reading * (3 - 2 * reading);
+        try {
+            drawModel(book, pose, buffers, pageLight, BOOK_SCALE);
+        } finally {
+            readingFit = 0;
+        }
+        boolean canHover = CodexHeldBook.isReading(player) && book.openness(view.partialTick()) >= 0.99f
+                && !book.turning(view.partialTick());
+        CodexHeldVectorText.Frame vector = CodexHeldVectorText.begin(client, canHover);
         if (spinePose != null && !player.isInvisible()
                 && client.getEntityRenderDispatcher().getRenderer(player) instanceof PlayerRenderer playerRenderer) {
             drawSupportingHand(pose, buffers, light, player, playerRenderer, spinePose);
@@ -219,6 +232,8 @@ final class CodexHeldBookRenderer {
         Arrays.fill(PAGE_POSE, null);
         Arrays.fill(SHEET, null);
         spinePose = null;
+        paperCorrection = null;
+        inversePaperCorrection = null;
         GeoObjectRenderer<CodexHeldBook> bookRenderer = renderer();
         RenderType bookType = bookRenderer.getGeoModel().getRenderType(book, TEXTURE);
         // GeckoLib 4.4.9 switches to the level buffer when no vertex consumer is supplied.
@@ -275,19 +290,19 @@ final class CodexHeldBookRenderer {
         if (restPage == null || right == null) {
             return;
         }
-        Vector3f rest = restPage.transformPosition(new Vector3f(right.outerX() * 0.82f,
+        Vector3f rest = beforePaperCorrection(restPage).transformPosition(new Vector3f(right.outerX() * 0.82f,
                 right.topY() + 2.15f / 16f, right.maxZ() + 0.85f / 16f));
         Vector3f grip = rest;
         if (book.turning(partialTick) && SHEET[1] != null && GEOMETRY[3] != null) {
             PaperBounds tip = GEOMETRY[3];
-            Vector3f edge = SHEET[1].transformPosition(new Vector3f(tip.outerX(),
+            Vector3f edge = beforePaperCorrection(SHEET[1]).transformPosition(new Vector3f(tip.outerX(),
                     (tip.bottomY() + tip.topY()) * 0.5f, tip.maxZ() - 1.65f / 16f));
             // Offset the palm centre from the corner by less than half its width.
             edge.z += 0.055f;
             grip = rest.lerp(edge, CodexBookArms.pageContact(book, partialTick));
         } else {
             float cover = 1f - book.openness(partialTick);
-            grip.lerp(spinePose.pose().transformPosition(new Vector3f(0.16f, 0.04f, 0.43f)), cover * cover);
+            grip.lerp(beforePaperCorrection(spinePose.pose()).transformPosition(new Vector3f(0.16f, 0.04f, 0.43f)), cover * cover);
         }
         // Direct the forearm toward the lower right of the frame. Keep it out of the near plane
         // while the page rotates its outer edge toward the camera.
@@ -298,6 +313,7 @@ final class CodexHeldBookRenderer {
         pose.pushPose();
         try {
             pose.last().pose().translation(grip).rotate(rotation);
+            applyPaperCorrection(pose.last().pose());
             pose.last().normal().rotation(rotation);
             pose.scale(0.66f, 0.66f, 0.66f);
             pose.translate((slim ? 5.5f : 6f) / 16f, -(slim ? 11.5f : 11f) / 16f, 0);
@@ -458,6 +474,8 @@ final class CodexHeldBookRenderer {
         if (left == null || right == null || sheet == null || LOCAL[0] == null || LOCAL[1] == null) {
             return false;
         }
+        left = beforePaperCorrection(left);
+        right = beforePaperCorrection(right);
         boolean forward = book.forward();
         float time = book.turnProgress(partialTick);
         float eased = time * time * (3 - 2 * time);
@@ -485,6 +503,7 @@ final class CodexHeldBookRenderer {
         Quaternionf rotation = right.getUnnormalizedRotation(new Quaternionf()).normalize().rotateZ(angle * turn);
         pose.last().pose().translation(hinge).rotate(rotation).scale(scale)
                 .translate(-sheet.innerX(), -(sheet.topY() + sheet.bottomY()) * 0.5f, 0);
+        applyPaperCorrection(pose.last().pose());
         pose.last().normal().rotation(rotation);
         return true;
     }
@@ -542,9 +561,65 @@ final class CodexHeldBookRenderer {
         if (page == null) {
             return null;
         }
-        Vector3f center = page.transformPosition(new Vector3f(CodexHeldPages.W / 2, CodexHeldPages.H / 2, 0));
-        Vector3f normal = page.transformDirection(new Vector3f(0, 0, 1)).normalize();
+        Matrix4f uncorrected = beforePaperCorrection(page);
+        Vector3f center = uncorrected.transformPosition(new Vector3f(CodexHeldPages.W / 2, CodexHeldPages.H / 2, 0));
+        Vector3f normal = uncorrected.transformDirection(new Vector3f(0, 0, 1)).normalize();
         return normal.dot(center.negate().normalize()) > MIN_FACING ? page : null;
+    }
+
+    private static void fitReadingPose(PoseStack pose, GeoBone root, CodexHeldBook book, float partialTick) {
+        Minecraft client = Minecraft.getInstance();
+        CodexHeldLayout.Paper paper = new CodexHeldLayout.Paper(client);
+        pose.pushPose();
+        try {
+            RenderUtils.prepMatrixForBone(pose, root);
+            for (GeoBone cover : root.getChildBones()) {
+                for (GeoBone page : cover.getChildBones()) {
+                    int slot = switch (page.getName()) {
+                        case "pages_left" -> 0;
+                        case "pages_right" -> 1;
+                        default -> -1;
+                    };
+                    if (slot < 0 || page.isHidden() || bounds(slot, page) == null) {
+                        continue;
+                    }
+                    pose.pushPose();
+                    float saved = page.getScaleY();
+                    try {
+                        RenderUtils.prepMatrixForBone(pose, cover);
+                        page.setScaleY(pageThickness(book, partialTick, slot == 0, saved));
+                        RenderUtils.prepMatrixForBone(pose, page);
+                        paper.include(new Matrix4f(pose.last().pose()).mul(CANVAS[slot]));
+                    } finally {
+                        page.setScaleY(saved);
+                        pose.popPose();
+                    }
+                }
+            }
+        } finally {
+            pose.popPose();
+        }
+        paperCorrection = paper.correction(client, readingFit);
+        if (paperCorrection != null) {
+            inversePaperCorrection = new Matrix4f(paperCorrection).invert();
+            applyPaperCorrection(pose.last().pose());
+        }
+    }
+
+    // The grip and turning sheet use rigid rotations in the original camera space.
+    private static Matrix4f beforePaperCorrection(Matrix4f pose) {
+        return inversePaperCorrection == null ? pose : new Matrix4f(inversePaperCorrection).mul(pose);
+    }
+
+    private static void applyPaperCorrection(Matrix4f pose) {
+        if (paperCorrection != null) {
+            paperCorrection.mul(pose, pose);
+        }
+    }
+
+    private static float pageThickness(CodexHeldBook book, float partialTick, boolean left, float scale) {
+        float fill = book.pageBalance(partialTick);
+        return scale * Mth.lerp(left ? fill : 1 - fill, 0.86f, 1.14f);
     }
 
     private static GeoObjectRenderer<CodexHeldBook> renderer() {
@@ -571,6 +646,17 @@ final class CodexHeldBookRenderer {
                         float partialTick, int packedLight, int packedOverlay, float red, float green, float blue,
                         float alpha) {
                     String name = bone.getName();
+                    if ("book".equals(name) && readingFit > 0 && !isReRender) {
+                        poseStack.pushPose();
+                        try {
+                            fitReadingPose(poseStack, bone, animatable, partialTick);
+                            super.renderRecursively(poseStack, animatable, bone, renderType, bufferSource, buffer,
+                                    false, partialTick, packedLight, packedOverlay, red, green, blue, alpha);
+                        } finally {
+                            poseStack.popPose();
+                        }
+                        return;
+                    }
                     if ("flip_page".equals(name)) {
                         if (!animatable.turning(partialTick)) {
                             return;
@@ -608,8 +694,7 @@ final class CodexHeldBookRenderer {
                     boolean leftPage = "pages_left".equals(name);
                     if (leftPage || "pages_right".equals(name)) {
                         float saved = bone.getScaleY();
-                        float fill = animatable.pageBalance(partialTick);
-                        bone.setScaleY(saved * Mth.lerp(leftPage ? fill : 1 - fill, 0.86f, 1.14f));
+                        bone.setScaleY(pageThickness(animatable, partialTick, leftPage, saved));
                         try {
                             if (!isReRender) {
                                 capture(poseStack, bone);
