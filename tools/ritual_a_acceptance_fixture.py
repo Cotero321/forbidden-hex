@@ -4,7 +4,9 @@ Run alongside the task-local launch.py and control.py. Command-created items, st
 and positions are fixture inputs. Quotes and starts use the survival client's right click.
 """
 import argparse
+from contextlib import contextmanager
 import json
+import msvcrt
 import re
 import sys
 import time
@@ -30,6 +32,22 @@ AIM_B = "tp RitualB 9.5 -60 10.5 148 29"
 WITNESS = "@e[tag=batch_a_bystander,limit=1]"
 
 
+@contextmanager
+def exclusive_fixture_session():
+    """Keep test drivers from changing the same scene and clients concurrently."""
+    with Path(".ritual-fixture.lock").open("a+b") as lock:
+        lock.seek(0)
+        try:
+            msvcrt.locking(lock.fileno(), msvcrt.LK_NBLCK, 1)
+        except OSError as exc:
+            raise RuntimeError("A ritual fixture is already using this runtime.") from exc
+        try:
+            yield
+        finally:
+            lock.seek(0)
+            msvcrt.locking(lock.fileno(), msvcrt.LK_UNLCK, 1)
+
+
 def position(dx, dz):
     return f"{8 + dx} -60 {8 + dz}"
 
@@ -38,7 +56,7 @@ def put(index, item):
     return f'data merge block {position(*PEDESTALS[index])} {{Offering:{{id:"minecraft:{item}",Count:1b}}}}'
 
 
-def setup_return(with_fruit):
+def setup_return(with_fruit, execute=rcon):
     commands = [
         "gamerule doMobSpawning false",
         "gamerule sendCommandFeedback true",
@@ -63,9 +81,9 @@ def setup_return(with_fruit):
     ]
     if with_fruit:
         commands += [put(1, "chorus_fruit"), put(2, "chorus_fruit")]
-    rcon(commands)
+    execute(commands)
     time.sleep(2)
-    rcon([f"execute if block {CORE} {MOD}ritual_core[formed=true,category=end]", f"data get block {ORIGIN}"])
+    execute([f"execute if block {CORE} {MOD}ritual_core[formed=true,category=end]", f"data get block {ORIGIN}"])
 
 
 def capture(label, name):
@@ -117,7 +135,9 @@ def observe_restart(phase):
     print(f"{phase} ledger survived offline restart: {'Run:' in after[0]}", flush=True)
 
 
-def candidate_return():
+def candidate_return(distance):
+    run_name = "return" if distance == 129 else f"return-{distance}"
+    x = 8 + distance
     setup_return(True)
     rcon([
         "gamemode survival RitualB",
@@ -127,19 +147,25 @@ def candidate_return():
         'summon minecraft:cow 12.5 -60 10.5 {NoAI:1b,PersistenceRequired:1b,Tags:["batch_a_bystander"]}',
         "forceload add 135 8 137 8",
     ])
-    for distance in (127, 128, 129):
-        rcon([f"spawnpoint RitualA {8 + distance} -60 8 0", AIM_A])
-        capture("client-a", f"return-{distance}-aim")
-        play("client-a", ["key:8", "click:right", f"raw:return-{distance}-en"])
-    rcon(["spawnpoint RitualA 137 -60 8 0", "spawnpoint RitualB 137 -60 8 0", AIM_A, AIM_B])
-    capture("client-b", "return-zh-aim")
-    play("client-b", ["key:8", "click:right", "raw:return-preview-zh"])
+    if distance == 129:
+        for preview_distance in (127, 128, 129):
+            rcon([f"spawnpoint RitualA {8 + preview_distance} -60 8 0", AIM_A])
+            capture("client-a", f"return-{preview_distance}-aim")
+            play("client-a", ["key:8", "click:right", f"raw:return-{preview_distance}-en"])
+    rcon([f"spawnpoint RitualA {x} -60 8 0", f"spawnpoint RitualB {x} -60 8 0",
+          "tp RitualA 18 -60 13", AIM_A.replace("RitualA", "RitualB")])
+    capture("client-b", f"{run_name}-zh-aim")
+    play("client-b", ["key:8", "click:right", f"raw:{run_name}-preview-zh"])
+    rcon([AIM_B, AIM_A])
     before = snapshots()
-    capture("client-a", "return-survival-aim")
-    play("client-a", ["key:9", "click:right", "raw:return-start-en"])
+    capture("client-a", f"{run_name}-survival-aim")
+    play("client-a", ["key:9", "click:right", f"raw:{run_name}-start-en"])
     start = rcon([f"data get block {CORE} Run"])[0]
-    if not all(x in start for x in ("ender_return_to_respawn", "Multiplier: 2", "Rates: [I; 4, 6]")):
-        raise AssertionError(start)
+    multiplier = 2 if distance == 129 else 1
+    assert all(fragment in start for fragment in (
+        "ender_return_to_respawn", f"Multiplier: {multiplier}",
+        f"Rates: [I; {2 * multiplier}, {3 * multiplier}]",
+    )), start
     deadline = time.monotonic() + 38
     while time.monotonic() < deadline:
         time.sleep(1)
@@ -147,23 +173,22 @@ def candidate_return():
         if "Run:" not in current[0]:
             break
     after = snapshots()
-    capture("client-a", "return-initiator-landed")
-    capture("client-b", "return-bystander-original")
-    (EVIDENCE / "release-return-positions.json").write_text(json.dumps({
+    capture("client-a", f"{run_name}-initiator-landed")
+    capture("client-b", f"{run_name}-bystander-original")
+    (EVIDENCE / f"release-{run_name}-positions.json").write_text(json.dumps({
         "before": before, "start": start, "after": after,
     }, indent=2))
     landed = get_pos(after[2])
-    assert (landed[0], landed[2]) == (137.5, 8.5) and -60.0 <= landed[1] <= -59.9, after
+    assert (landed[0], landed[2]) == (x + .5, 8.5) and -60.0 <= landed[1] <= -59.9, after
     assert get_pos(before[3]) == get_pos(after[3]), after
     assert get_pos(before[4]) == get_pos(after[4]), after
     assert "Center:" not in after[0] and "Run:" not in after[0], after
 
 
-
 def candidate_recall():
     setup_return(True)
     target = "@e[tag=batch_a_recall_target,limit=1]"
-    rcon([f"kill {target}", "forceload add -5001 8", "tp RitualB 17.5 -60 13.5"])
+    rcon(["kill @e[tag=batch_a_recall_target]", "forceload add -5001 8", "tp RitualB 17.5 -60 13.5"])
     time.sleep(1.4)
     rcon([
         'summon minecraft:cow 8.5 -60 12.5 {NoAI:1b,PersistenceRequired:1b,Tags:["batch_a_recall_target"]}',
@@ -225,14 +250,18 @@ def candidate_recall():
 def dead_target():
     target = "@e[tag=batch_a_recall_target,limit=1]"
     rcon([
-        f"kill {target}",
+        "kill @e[tag=batch_a_recall_target]",
         f'data merge block {CORE} {{Center:{{id:"minecraft:ender_eye",Count:1b}}}}',
         put(4, "ender_pearl"),
         put(5, "ender_pearl"),
         AIM_A,
     ])
-    time.sleep(1.6)
-    gone = rcon([f"data get entity {target} UUID"])[0]
+    deadline = time.monotonic() + 6
+    while True:
+        gone = rcon([f"data get entity {target} UUID"])[0]
+        if "No entity was found" in gone or time.monotonic() >= deadline:
+            break
+        time.sleep(.3)
     assert "No entity was found" in gone, gone
     capture("client-a", "pact-death-aim")
     play("client-a", ["key:8", "click:right", "raw:pact-death-en"])
@@ -264,10 +293,17 @@ def chinese_quote():
 
 def candidate_consent():
     rcon([
-        f"item replace entity RitualA hotbar.6 with {MOD}life_pact",
-        "item replace entity RitualB hotbar.8 with air",
         "tp RitualA 16.5 -60 10.5 180 0",
         "tp RitualB 16.5 -60 8.5 0 0",
+        "time set 6000",
+        "execute as RitualA run akaishi sanity set san 100",
+        "execute as RitualB run akaishi sanity set san 100",
+        "kill @e[type=forbidden_hex:shadow]",
+    ])
+    time.sleep(1)
+    rcon([
+        f"item replace entity RitualA hotbar.6 with {MOD}life_pact",
+        "item replace entity RitualB hotbar.8 with air",
     ])
     capture("client-b", "consent-no-request-aim")
     play("client-b", ["key:9", "click:right"])
@@ -298,27 +334,25 @@ def candidate_consent():
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("phase", choices=("arm-legacy", "reopen-legacy", "return", "recall", "consent", "death", "grant", "grant-b", "quote-zh", "arm-current", "reopen-current"))
-    phase = parser.parse_args().phase
-    if phase.startswith("arm-"):
-        arm(phase.removeprefix("arm-"))
-    elif phase.startswith("reopen-"):
-        observe_restart(phase.removeprefix("reopen-"))
-    elif phase == "return":
-        candidate_return()
-
-
-    elif phase == "recall":
-        candidate_recall()
-    elif phase == "consent":
-        candidate_consent()
-
-    elif phase == "grant":
-        grant("client-a", "RitualA")
-
-    elif phase == "grant-b":
-        grant("client-b", "RitualB")
-    elif phase == "quote-zh":
-        chinese_quote()
-
-    elif phase == "death":
-        dead_target()
+    parser.add_argument("--distance", type=int, choices=(127, 128, 129), default=129)
+    args = parser.parse_args()
+    phase = args.phase
+    with exclusive_fixture_session():
+        if phase.startswith("arm-"):
+            arm(phase.removeprefix("arm-"))
+        elif phase.startswith("reopen-"):
+            observe_restart(phase.removeprefix("reopen-"))
+        elif phase == "return":
+            candidate_return(args.distance)
+        elif phase == "recall":
+            candidate_recall()
+        elif phase == "consent":
+            candidate_consent()
+        elif phase == "grant":
+            grant("client-a", "RitualA")
+        elif phase == "grant-b":
+            grant("client-b", "RitualB")
+        elif phase == "quote-zh":
+            chinese_quote()
+        elif phase == "death":
+            dead_target()
