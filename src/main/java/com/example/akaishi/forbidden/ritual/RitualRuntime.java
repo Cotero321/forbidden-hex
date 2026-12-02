@@ -359,17 +359,24 @@ public final class RitualRuntime {
             return;
         }
         if (RitualTravel.applies(def)) {
-            RitualTravel.Check check = RitualTravel.check(level, core, initiator(level, run), def);
+            boolean legacyReturn = run.travel == null;
+            if (legacyReturn && (!(def.outcomes().get(0) instanceof Outcome.Teleport) || run.hasLockedSchedule())) {
+                settle(level, core, entity, def, false, msg("travel_changed"));
+                return;
+            }
+            Player actor = initiator(level, run);
+            if (actor == null || (actor instanceof ServerPlayer player && player.hasDisconnected())) {
+                // A restored ledger can tick before its initiator logs in. Freeze progress and hold timers.
+                entity.syncFx(true, false, run.rate(def, run.stage), firstHold(run), matchedMask(def, entity.summary()));
+                return;
+            }
+            RitualTravel.Check check = RitualTravel.check(level, core, actor, def);
             if (check.refusal() != null) {
                 settle(level, core, entity, def, false, check.refusal());
                 return;
             }
-            if (run.travel == null) {
+            if (legacyReturn) {
                 // Pre-version return ledgers retain their original fee and already-fed stages.
-                if (!(def.outcomes().get(0) instanceof Outcome.Teleport) || run.hasLockedSchedule()) {
-                    settle(level, core, entity, def, false, msg("travel_changed"));
-                    return;
-                }
                 run.travel = check.quote();
                 run.lockLegacyReturn();
             } else if (!run.travel.matches(check.quote())) {
