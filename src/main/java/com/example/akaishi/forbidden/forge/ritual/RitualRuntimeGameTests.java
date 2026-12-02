@@ -208,7 +208,7 @@ public final class RitualRuntimeGameTests {
                     "A second start consumed the center or energy");
         } finally {
             level.getEntities(AkaishiForbiddenEntities.CHIMERA.get(), mob -> mob.blockPosition().equals(core.above()))
-                    .forEach(mob -> mob.discard());
+                    .forEach(mob -> mob.remove(net.minecraft.world.entity.Entity.RemovalReason.UNLOADED_TO_CHUNK));
             RitualRuntime.overrideEnergyForTest(core, null);
             server.setDifficulty(previousDifficulty, true);
         }
@@ -238,7 +238,7 @@ public final class RitualRuntimeGameTests {
                     "Failed summon must end the rite and keep the star");
         } finally {
             level.getEntities(AkaishiForbiddenEntities.CHIMERA.get(), mob -> mob.blockPosition().equals(core.above()))
-                    .forEach(mob -> mob.discard());
+                    .forEach(mob -> mob.remove(net.minecraft.world.entity.Entity.RemovalReason.UNLOADED_TO_CHUNK));
             RitualRuntime.overrideEnergyForTest(core, null);
             server.setDifficulty(previousDifficulty, true);
         }

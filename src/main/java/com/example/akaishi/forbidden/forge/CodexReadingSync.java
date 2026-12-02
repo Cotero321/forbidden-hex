@@ -33,6 +33,7 @@ public final class CodexReadingSync {
     private CodexReadingSync() {}
 
     public static void register() {
+        CodexResearchSync.register();
         NetworkManager.registerReceiver(NetworkManager.Side.C2S, CHANNEL, (buf, context) -> {
             if (buf.readableBytes() != 1) {
                 return;
@@ -73,7 +74,7 @@ public final class CodexReadingSync {
         void receive(int entityId, java.util.UUID player, Action action, int age);
     }
 
-    private static void receive(ServerPlayer player, Action action) {
+    static void receive(ServerPlayer player, Action action) {
         long now = player.level().getGameTime();
         Reading current = ACTIVE.get(player);
         if (!canRead(player) || action == Action.CLOSED) {
@@ -92,6 +93,17 @@ public final class CodexReadingSync {
         Reading reading = new Reading(action, now);
         ACTIVE.put(player, reading);
         broadcast(player, action);
+        if (action == Action.OPEN) {
+            CodexResearchSync.opened(player);
+        } else if (action == Action.CLOSE) {
+            CodexResearchSync.closed(player);
+        }
+    }
+
+    static boolean canStudy(ServerPlayer player) {
+        Reading reading = ACTIVE.get(player);
+        return canRead(player) && player.containerMenu == player.inventoryMenu
+                && reading != null && reading.action() != Action.CLOSE;
     }
 
     private static boolean canRead(ServerPlayer player) {
@@ -125,6 +137,7 @@ public final class CodexReadingSync {
     }
 
     private static void stop(ServerPlayer player) {
+        CodexResearchSync.closed(player);
         if (ACTIVE.remove(player) != null) {
             broadcast(player, Action.CLOSED);
         }
@@ -153,6 +166,8 @@ public final class CodexReadingSync {
             if (state != null && (!canRead(player) || state.action() == Action.CLOSE
                     && player.level().getGameTime() - state.startTick() >= CLOSE_TICKS)) {
                 stop(player);
+            } else if (state != null && canStudy(player) && player.tickCount % 20 == 0) {
+                CodexResearchSync.refresh(player);
             }
         }
     }

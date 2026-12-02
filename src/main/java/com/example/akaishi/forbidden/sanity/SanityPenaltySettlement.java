@@ -3,7 +3,6 @@ package com.example.akaishi.forbidden.sanity;
 import com.example.akaishi.forbidden.unnameable.Unnameable;
 import com.example.akaishi.forbidden.unnameable.UnnameableSources;
 import com.example.akaishi.config.ModConfig;
-import com.example.akaishi.forbidden.effect.AkaishiForbiddenEffects;
 import com.example.akaishi.forbidden.sanity.content.SanityBuiltinThresholdCuts;
 import com.example.akaishi.forbidden.sanity.shadow.ShadowSpawner;
 import net.minecraft.server.level.ServerLevel;
@@ -85,8 +84,7 @@ public final class SanityPenaltySettlement {
         int tier = SanityPenalties.tierOf(state);
         applyPeriodicDebuff(player, tier, now);
         applyLowTierPenalties(player, tier);
-        // 3b) 不可名状（2026-11-26 改写）：低理智持续施加 + 高压概率施加，随后 III 级起按 5 分钟累计扣理智
-        applyUnnameable(player, state);
+        applyStressUnnameable(player);
         SanityUnnameableDrain.settle(player, state, SanityEnvironmentSettlement.SETTLE_PERIOD_TICKS);
         // 4) 精神化标记（0% 档的伤害换壳判据；读端在 forge 伤害事件）
         state.setLowSanPsychic(SanityPenalties.isLowSanPsychic(tier));
@@ -108,7 +106,7 @@ public final class SanityPenaltySettlement {
         player.addEffect(new MobEffectInstance(picked, SanityPenalties.DEBUFF_DURATION_TICKS, 0, false, true));
     }
 
-    /** 20% / 0% 档：挖掘疲劳、攻速减慢；40% 档及以下：影怪（P4）。不可名状的低理智维持见 {@link #applyUnnameable} */
+    /** Low-SAN penalties for shadows, mining and attack speed. */
     private static void applyLowTierPenalties(ServerPlayer player, int tier) {
         // 影怪（P4）：40% 档及以下"视野中出现"，升回 40% 以上即清扫存量。
         // 生成/清扫是表现层动作，与下面的持续效果互不影响，故放在最前、单独成段。
@@ -134,29 +132,10 @@ public final class SanityPenaltySettlement {
         } else {
             clearAttackSpeedSlow(player);
         }
-        // 不可名状的低理智维持已移至 applyUnnameable（2026-11-26：≤20% II 级、≤10% III 级）
     }
 
-    /**
-     * 不可名状的施加（2026-11-26 用户改写）：
-     * <ol>
-     *   <li><b>低理智</b>：SAN ≤ 20% 持续 II 级、≤ 10% 持续 III 级；每秒以 5s 刷新，升回 20% 以上即停刷，
-     *       效果在 ≤5s 内消退（"一直陷入，直到退出低理智"）。原版合并规则不会降低外部施加的更高等级
-     *       （祭坛 III / 仪式 IV / BOSS III），也不会缩短它们更长的时长；</li>
-     *   <li><b>高压</b>：低血量且刚被击中，或被大量敌对生物包围时，每秒按概率陷入 II 级 60s。</li>
-     * </ol>
-     */
-    private static void applyUnnameable(ServerPlayer player, SanityState state) {
-        MobEffect unnameable = AkaishiForbiddenEffects.UNNAMEABLE == null ? null : AkaishiForbiddenEffects.UNNAMEABLE.get();
-        if (unnameable == null) {
-            return;
-        }
-        int lowAmp = SanityPenalties.lowSanUnnameableAmplifier(SanityPenalties.percentBase(state));
-        if (lowAmp >= 0) {
-            // 原五参构造的图标旗标随 visible（false），统一入口显式传入，行为不变
-            Unnameable.afflict(player, UnnameableSources.LOW_SANITY, SanityPenalties.UNNAMEABLE_TICKS, lowAmp,
-                    false, false, false, null);
-        }
+    /** High-stress Unnameable keeps its existing probability and cadence. */
+    private static void applyStressUnnameable(ServerPlayer player) {
         if (isUnderStress(player) && player.getRandom().nextFloat() < SanityPenalties.STRESS_UNNAMEABLE_CHANCE) {
             Unnameable.afflict(player, UnnameableSources.STRESS, SanityPenalties.STRESS_UNNAMEABLE_TICKS,
                     SanityPenalties.STRESS_UNNAMEABLE_AMPLIFIER, false, false, false, null);

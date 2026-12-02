@@ -1,5 +1,6 @@
 package com.example.akaishi.forbidden.boss.chimera;
 
+import com.example.akaishi.forbidden.boss.guard.GuardedBossPart;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -15,7 +16,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.phys.AABB;
 import java.util.UUID;
 
-public final class ChimeraHeadHitbox extends Entity {
+public final class ChimeraHeadHitbox extends Entity implements GuardedBossPart {
     private static final EntityDataAccessor<Integer> HEAD = SynchedEntityData.defineId(ChimeraHeadHitbox.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> ACTIVE = SynchedEntityData.defineId(ChimeraHeadHitbox.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Integer> OWNER_ENTITY = SynchedEntityData.defineId(ChimeraHeadHitbox.class, EntityDataSerializers.INT);
@@ -24,6 +25,23 @@ public final class ChimeraHeadHitbox extends Entity {
     @Override public Packet<ClientGamePacketListener> getAddEntityPacket() { return new ClientboundAddEntityPacket(this); }
 
     @Override public boolean isPushable() { return false; }
+
+    @Override
+    public boolean allowsRemoval(RemovalReason reason) {
+        if (!reason.shouldDestroy() || !(level() instanceof ServerLevel server) || ownerId == null) return true;
+        Entity owner = server.getEntity(ownerId);
+        return !(owner instanceof ChimeraEntity chimera) || !chimera.isAlive();
+    }
+
+    @Override
+    public void remove(RemovalReason reason) {
+        if (allowsRemoval(reason)) super.remove(reason);
+    }
+
+    @Override
+    public void kill() {
+        if (allowsRemoval(RemovalReason.KILLED)) super.kill();
+    }
 
     @Override protected void defineSynchedData() { entityData.define(HEAD, 0); entityData.define(ACTIVE, true); entityData.define(OWNER_ENTITY, -1); }
     @Override protected void readAdditionalSaveData(CompoundTag tag) { if (tag.hasUUID("Owner")) ownerId = tag.getUUID("Owner"); entityData.set(HEAD, tag.getInt("Head")); entityData.set(ACTIVE, tag.getBoolean("Active")); }

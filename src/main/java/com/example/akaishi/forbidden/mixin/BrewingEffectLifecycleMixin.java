@@ -2,6 +2,7 @@ package com.example.akaishi.forbidden.mixin;
 
 import com.example.akaishi.forbidden.boss.agaitolos.AgaitolosEntity;
 import com.example.akaishi.forbidden.boss.agaitolos.AgaitolosScaling;
+import com.example.akaishi.forbidden.boss.guard.GuardedBoss;
 import com.example.akaishi.forbidden.brewing.BrewingFumePharmacology;
 import com.example.akaishi.forbidden.boss.chimera.ChimeraSkillDirector;
 import com.example.akaishi.forbidden.boss.chimera.ChimeraEntity;
@@ -55,12 +56,12 @@ public abstract class BrewingEffectLifecycleMixin {
     @Redirect(method = "actuallyHurt", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/world/entity/LivingEntity;setHealth(F)V"))
     private void forbiddenHex$settleFinalDamage(LivingEntity victim, float health, DamageSource source, float amount) {
-        if (victim instanceof AgaitolosEntity queen && !victim.level().isClientSide()) {
-            queen.applyFinalDamage(source, health);
-            return;
-        }
         float previousHealth = victim.getHealth();
-        victim.setHealth(health);
+        if (victim instanceof GuardedBoss boss && !victim.level().isClientSide()) {
+            boss.applyFinalDamage(source, health);
+        } else {
+            victim.setHealth(health);
+        }
         ChimeraEntity.settleGreedHealthDamage(victim, source, previousHealth);
     }
 }

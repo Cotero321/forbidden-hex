@@ -6,7 +6,6 @@ import com.example.akaishi.forbidden.codex.CodexTable;
 import com.example.akaishi.forbidden.magic.MagicState;
 import com.example.akaishi.forbidden.magic.MagicStates;
 import com.example.akaishi.forbidden.magic.table.MagicWord;
-import com.example.akaishi.forbidden.menu.AkaishiCodexMenu;
 import com.example.akaishi.forbidden.sanity.SanityServiceImpl;
 import com.example.akaishi.forbidden.sanity.SanityState;
 
@@ -47,9 +46,6 @@ public final class KnowledgeTestItem extends Item {
                 serverPlayer.displayClientMessage(
                         Component.translatable("message.forbidden_hex.knowledge_test.no_state"), true);
             } else {
-                if (serverPlayer.containerMenu instanceof AkaishiCodexMenu menu) {
-                    menu.markSnapshotDirty();
-                }
                 serverPlayer.displayClientMessage(Component.translatable(
                         "message.forbidden_hex.knowledge_test.granted",
                         result.learnedNodes(), result.totalNodes(),

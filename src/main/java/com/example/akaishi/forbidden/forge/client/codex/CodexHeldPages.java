@@ -5,20 +5,25 @@ import com.example.akaishi.forbidden.forge.client.codex.CodexHeldIndex.Entry;
 import com.example.akaishi.forbidden.forge.client.codex.CodexHeldIndex.State;
 import com.example.akaishi.forbidden.forge.client.codex.CodexHeldNav.Level;
 import com.example.akaishi.forbidden.forge.client.codex.CodexHeldNav.View;
+import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.ssakuracotero.umbralib.api.client.text.VectorFont;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.StringSplitter;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
+import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.network.chat.FormattedText;
 import net.minecraft.network.chat.Style;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.FormattedCharSequence;
+import net.minecraft.world.item.ItemDisplayContext;
+import net.minecraft.world.item.ItemStack;
 import org.joml.Matrix4f;
 
 import java.util.ArrayList;
@@ -52,7 +57,7 @@ final class CodexHeldPages {
      * 书中文字一律黑色加粗（用户 2026-11-27 22:12：没有特殊要求的文字均用黑色加粗）：标题、副标题、计数、提示、页脚、页码
      * 都用 INK，层级只靠字号区分；{@link Page#center} / {@link Page#wrap} / {@link Page#fit} 自动加粗
      */
-    private static final int INK = 0xFF000000;
+    static final int INK = 0xFF000000;
     /** 未解锁 / 领悟不足的未知字迹：墨紫灰，透明度由 {@link CodexHeldInk.Depth} 给（特殊要求：与可读文字区分） */
     private static final int BLUR_INK = 0x3F2A4A;
     /** 金色只留给装饰（◆、— ◆ —），不用于文字 */
@@ -67,7 +72,7 @@ final class CodexHeldPages {
     /** 正文字号（默认 0.6，复核可临时改）与行距（画布单位）；页脚 y；正文下沿 */
     private static float body = 0.6f;
     private static final float STEP = 6.5f;
-    private static final float FOOT = H - 8;
+    static final float FOOT = H - 8;
     private static final float BOTTOM = FOOT - 5;
     private static final float MARGIN = 6;
     /** 正文首页（带篇名）与其余页的起始 y */
@@ -76,22 +81,15 @@ final class CodexHeldPages {
     /** 目录行：首行 y、行高、字号 */
     private static final float VOLUME_ROW = 34;
     private static final float ENTRY_ROW = 28;
-    private static final float ROW_H = 12;
+    private static final float VOLUME_ROW_H = 12;
+    private static final float ENTRY_ROW_H = 9;
     private static final float ROW_SCALE = 0.75f;
 
-    /**
-     * 矢量字体 codex_kai（UmbralLib UVG1 数据版本 2）：全部字取霞鹜文楷 Medium 合并外轮廓（OFL-1.1，半角字缩 0.94），
-     * 离线外扩 1.5% em 加粗，全书一律粗体（用户 2026-11-27 22:12；2026-11-28 取消逐笔轮廓）。字形数据在
-     * assets/forbidden_hex/vector_fonts/，授权与修改说明在 META-INF/licenses/codex_kai-*。字不画进手持缓冲：只记进
-     * {@link CodexHeldVectorText.Frame}，界面阶段在光影最终合成之后叠上；本帧不可用时 {@link Page#vector()} 为 null，
-     * 用原版字体。VECTOR_EM：每 em 的画布单位（原版汉字约 8 单位见方）；VECTOR_LIFT：字形相对原版行线上提的 em
-     * （文楷按汉字包围盒拟合到原笔画数据同一方框，字心仍约 0.5 em，取 0，待实机复核）
-     */
     private static final float VECTOR_EM = 8f;
-    private static final float VECTOR_LIFT = 0f;
 
-    /** 正文折行缓存：键 = 已解析的正文字符串（换语言自然换键） */
-    private static final Map<String, List<FormattedCharSequence>> LINES = new HashMap<>();
+    private record BodyKey(ResourceLocation node, int stage) {}
+    private static final Map<BodyKey, List<FormattedCharSequence>> LINES = new HashMap<>();
+    private static Language lineLanguage;
 
     private CodexHeldPages() {
     }
@@ -146,7 +144,7 @@ final class CodexHeldPages {
 
     /**
      * 一页的绘制上下文：{@code base} 已把画布原点放到页面左上角、1 单位 = 1 字体像素；{@code vector} 为本帧的矢量字
-     * 记录（null = 用原版字体）
+     * 记录（null = 矢量绘制暂不可用）
      */
     record Page(Font font, MultiBufferSource buffers, Matrix4f base, int light, Matrix4f tip, float foldU,
             boolean tipAbove, boolean innerVisible, boolean tipVisible, CodexHeldVectorText.Frame vector) {
@@ -211,28 +209,17 @@ final class CodexHeldPages {
         }
 
         void line(FormattedCharSequence seq, float x, float y, float scale, int color) {
-            if (tip == null && vector == null) {
-                Matrix4f m = new Matrix4f(base).translate(x, y, 0).scale(scale, scale, 1);
-                font.drawInBatch(seq, 0, 0, color, false, m, buffers, Font.DisplayMode.POLYGON_OFFSET, 0, light);
+            if (vector == null) {
                 return;
             }
-            // 逐字：排版仍按原版字宽（折行与缩字不变），字形换成矢量字记进本帧；翻页纸上按字心落在折线 foldU 哪一侧选矩阵
             float[] cursor = {x};
             seq.accept((index, style, codepoint) -> {
                 FormattedCharSequence glyph = FormattedCharSequence.codepoint(codepoint, style);
                 float w = font.width(glyph) * scale;
                 Matrix4f on = segment(cursor[0] + w / 2);
-                if (on == null) {
-                    cursor[0] += w;
-                    return true;
-                }
-                boolean drawn = vector != null && Style.DEFAULT_FONT.equals(style.getFont())
-                        && vector.cell(on, codepoint, cursor[0], y - VECTOR_LIFT * VECTOR_EM * scale, w,
-                                VECTOR_EM * scale, color);
-                if (!drawn) {
-                    Matrix4f m = new Matrix4f(on).translate(cursor[0], y, 0).scale(scale, scale, 1);
-                    font.drawInBatch(glyph, 0, 0, color, false, m, buffers, Font.DisplayMode.POLYGON_OFFSET, 0,
-                            light);
+                if (on != null && !Character.isWhitespace(codepoint) && !Character.isSpaceChar(codepoint)
+                        && Character.getType(codepoint) != Character.FORMAT) {
+                    vector.cell(on, codepoint, cursor[0], y, w, VECTOR_EM * scale, color);
                 }
                 cursor[0] += w;
                 return true;
@@ -260,7 +247,7 @@ final class CodexHeldPages {
             }
             float size = VECTOR_EM * scale;
             float unit = size / font.em();
-            float top = y - VECTOR_LIFT * size;
+            float top = y;
             float pen = x + (cell - g.advance() * unit) / 2;
             float cx = pen + (g.minX() + g.maxX()) / 2 * unit;
             float cy = top + (font.ascent() - (g.minY() + g.maxY()) / 2) * unit;
@@ -271,6 +258,26 @@ final class CodexHeldPages {
             Matrix4f m = new Matrix4f(on).translate(cx, cy, 0).rotateZ(angle).scale(squeeze, 1, 1)
                     .translate(-cx, -cy, 0);
             return vector.cell(m, codepoint, x, top, cell, size, argb, blur);
+        }
+
+        void item(ItemStack stack, float x, float y, float size) {
+            Matrix4f on = segment(x);
+            if (on == null || stack.isEmpty()) {
+                return;
+            }
+            PoseStack pose = new PoseStack();
+            pose.last().pose().set(on).translate(x, y, 0.9f).scale(size, -size, size);
+            pose.last().normal().set(pose.last().pose()).invert().transpose();
+            Minecraft client = Minecraft.getInstance();
+            client.getItemRenderer().renderStatic(stack, ItemDisplayContext.GUI, LightTexture.FULL_BRIGHT,
+                    OverlayTexture.NO_OVERLAY, pose, buffers, client.level, 0);
+        }
+
+        void recipeSlot(ItemStack stack, float x, float y, float slotSize, float itemSize) {
+            item(stack, x, y, itemSize);
+            if (vector != null && tip == null && !stack.isEmpty()) {
+                vector.hoverSlot(base, stack, x, y, slotSize / 2);
+            }
         }
 
         private Matrix4f segment(float x) {
@@ -317,7 +324,7 @@ final class CodexHeldPages {
             }
             case ENTRIES -> {
                 if (f.left()) {
-                    volumeHead(p, v.volume());
+                    volumeHead(p, v);
                 } else {
                     entries(p, f);
                 }
@@ -341,14 +348,14 @@ final class CodexHeldPages {
     private static void volumes(Page p, Face f) {
         p.center(Component.translatable(KEY + "contents"), 8, 1.2f, INK);
         rule(p, 22);
-        selection(p, f, VOLUME_ROW);
+        selection(p, f, VOLUME_ROW, VOLUME_ROW_H);
         for (int i = 0; i < CodexHeldIndex.volumes(); i++) {
-            float y = VOLUME_ROW + i * ROW_H;
+            float y = VOLUME_ROW + i * VOLUME_ROW_H;
             Component name = bold(Component.translatable(KEY + "toc_entry",
                     Component.translatable(KEY + "numeral." + (i + 1)),
                     Component.translatable("codex.forbidden_hex.family." + CodexHeldIndex.VOLUMES[i])));
-            Component count = bold(Component.translatable(KEY + "read_count", CodexHeldIndex.readable(i),
-                    CodexHeldIndex.entries(i).size()));
+            Component count = bold(Component.translatable(KEY + "read_count", CodexHeldIndex.learned(i),
+                    CodexHeldIndex.size(i)));
             float countX = W - MARGIN - p.width(count, 0.55f);
             float s = Math.min(ROW_SCALE, (countX - MARGIN - 3) / Math.max(1, p.width(name, 1)));
             p.line(name.getVisualOrderText(), MARGIN, y, s, INK);
@@ -357,39 +364,47 @@ final class CodexHeldPages {
     }
 
     /** 选框：画在第 {@code f.row()} 行（滑动中可带小数），透明度随呼吸起伏 */
-    private static void selection(Page p, Face f, float firstRow) {
-        float y = firstRow + f.row() * ROW_H;
+    private static void selection(Page p, Face f, float firstRow, float rowHeight) {
+        float y = firstRow + f.row() * rowHeight;
         int alpha = BOX_ALPHA + Math.round((f.pulse() * 2f - 1f) * BOX_PULSE);
         p.box(MARGIN - 3, y - 2.5f, W - MARGIN + 3, y + ROW_SCALE * 9 + 1.5f, alpha << 24 | BOX_RGB);
     }
 
     // ===== 篇目录 =====
 
-    private static void volumeHead(Page p, int volume) {
+    private static void volumeHead(Page p, View view) {
+        int volume = view.volume();
         String id = CodexHeldIndex.VOLUMES[volume];
         p.center(bold(Component.translatable(KEY + "volume_ordinal", Component.translatable(KEY + "numeral." + (volume + 1)))),
                 8, 0.85f, INK);
         p.center(Component.translatable("codex.forbidden_hex.family." + id), 20, 1.6f, INK);
         rule(p, 40);
-        p.wrap(Component.translatable(KEY + "volume." + id), MARGIN, 52, W - 2 * MARGIN, BOTTOM, body, STEP, INK, false);
+        p.wrap(Component.translatable(KEY + "volume." + id), MARGIN, 52, W - 2 * MARGIN, 87, body, STEP, INK, false);
+        if (CodexHeldIndex.size(volume) > 0) {
+            p.wrap(CodexHeldIndex.entry(volume, view.entry()).hint(),
+                    MARGIN, 93, W - 2 * MARGIN, BOTTOM, 0.5f, 5.5f, INK, true);
+        }
         p.center(Component.translatable(KEY + "nav.entries"), FOOT, 0.45f, INK);
     }
 
     private static void entries(Page p, Face f) {
         View v = f.view();
-        List<Entry> list = CodexHeldIndex.entries(v.volume());
+        int entries = CodexHeldIndex.size(v.volume());
         p.center(Component.translatable("codex.forbidden_hex.family." + CodexHeldIndex.VOLUMES[v.volume()]), 8, 1.0f,
                 INK);
         rule(p, 19);
-        selection(p, f, ENTRY_ROW);
+        if (entries == 0) {
+            return;
+        }
+        selection(p, f, ENTRY_ROW, ENTRY_ROW_H);
         float textW = W - 2 * MARGIN;
-        for (int i = 0; i < list.size(); i++) {
-            Entry e = list.get(i);
-            float y = ENTRY_ROW + i * ROW_H;
-            long seed = e.key().hashCode();
+        for (int i = 0; i < entries; i++) {
+            Entry e = CodexHeldIndex.entry(v.volume(), i);
+            float y = ENTRY_ROW + i * ENTRY_ROW_H;
+            long seed = e.node().id().hashCode();
             switch (e.state()) {
                 case KNOWN, PARTIAL -> {
-                    Component t = bold(Component.translatable(e.key() + ".title"));
+                    Component t = bold(Component.translatable(e.node().nameKey()));
                     float s = Math.min(ROW_SCALE, (textW - 6) / Math.max(1, p.width(t, 1)));
                     p.line(t.getVisualOrderText(), MARGIN, y, s, INK);
                     if (e.state() == State.PARTIAL) {
@@ -397,26 +412,12 @@ final class CodexHeldPages {
                         p.line(bold(Component.literal("◐")).getVisualOrderText(), W - MARGIN - 4, y, 0.55f, INK);
                     }
                 }
-                // 将解锁：较深的字迹、几乎写满一行；未解锁：与标题等长的模糊字迹；隐藏：几笔淡痕
-                case NEAR -> CodexHeldInk.line(p, seed, MARGIN, y, textW * 0.8f, ROW_SCALE, BLUR_INK,
-                        CodexHeldInk.Depth.DARK);
                 case LOCKED -> CodexHeldInk.line(p, seed, MARGIN, y, textW * 0.7f, ROW_SCALE, BLUR_INK,
                         CodexHeldInk.Depth.BLUR);
                 case HIDDEN -> CodexHeldInk.line(p, seed, MARGIN, y, textW * 0.45f, ROW_SCALE, FAINT & 0xFFFFFF,
                         CodexHeldInk.Depth.FAINT);
             }
         }
-        // 选中篇的提示 / 线索：写在篇目下方；可读篇只给一行操作提示
-        Entry selected = CodexHeldIndex.entry(v.volume(), v.entry());
-        float hy = ENTRY_ROW + list.size() * ROW_H + 3;
-        rule(p, hy);
-        hy += 9;
-        Component note = switch (selected.state()) {
-            case KNOWN, PARTIAL -> Component.translatable(KEY + "nav.open");
-            case NEAR, LOCKED -> Component.translatable(selected.key() + ".hint");
-            case HIDDEN -> Component.translatable(selected.key() + ".clue");
-        };
-        p.wrap(note, MARGIN, hy, W - 2 * MARGIN, BOTTOM + 4, 0.5f, 5.5f, INK, true);
     }
 
     // ===== 正文 =====
@@ -426,7 +427,12 @@ final class CodexHeldPages {
         if (v.level() != Level.BODY) {
             return 1;
         }
-        int lines = bodyLines(Minecraft.getInstance().font, CodexHeldIndex.entry(v.volume(), v.entry())).size();
+        Entry entry = CodexHeldIndex.entry(v.volume(), v.entry());
+        return textSpreads(entry) + (CodexSourceAltarPage.applies(entry) ? 1 : CodexHeldReferencePages.count(entry));
+    }
+
+    static int textSpreads(Entry entry) {
+        int lines = bodyLines(Minecraft.getInstance().font, entry).size();
         int first = firstCapacity();
         int pages = lines <= first ? 1 : 1 + (int) Math.ceil((lines - first) / (double) restCapacity());
         return Math.max(1, (pages + 1) / 2);
@@ -441,21 +447,73 @@ final class CodexHeldPages {
     }
 
     private static List<FormattedCharSequence> bodyLines(Font font, Entry e) {
-        Component text = bold(Component.translatable(e.key() + ".body"));
-        String cacheKey = text.getString();
-        return LINES.computeIfAbsent(cacheKey,
-                k -> List.copyOf(split(font, text, W - 2 * MARGIN, body)));
+        if (!e.state().readable()) {
+            return List.of();
+        }
+        Language language = Language.getInstance();
+        if (lineLanguage != language) {
+            LINES.clear();
+            lineLanguage = language;
+        }
+        BodyKey key = new BodyKey(e.node().id(), e.progress().stage());
+        return LINES.computeIfAbsent(key, ignored -> layoutBody(font, e));
+    }
+
+    private static List<FormattedCharSequence> layoutBody(Font font, Entry entry) {
+        List<FormattedCharSequence> lines = new ArrayList<>();
+        for (var section : entry.node().pages()) {
+            if (section.stageIndex() > entry.progress().stage()) {
+                continue;
+            }
+            String text = Component.translatable(entry.node().pageKey(section)).getString();
+            List<FormattedCharSequence> wrapped = split(font, bold(Component.literal(text)), W - 2 * MARGIN, body);
+            if (lines.isEmpty()) {
+                lines.addAll(wrapped);
+                continue;
+            }
+            int available = remainingLines(lines.size());
+            int titleEnd = text.indexOf("\n\n");
+            int opening = titleEnd < 0 ? 1
+                    : split(font, bold(Component.literal(text.substring(0, titleEnd))), W - 2 * MARGIN, body).size() + 2;
+            if (available <= Math.min(opening, wrapped.size())) {
+                for (int i = 0; i < available; i++) {
+                    lines.add(FormattedCharSequence.EMPTY);
+                }
+            } else if (available < restCapacity() || lines.size() < firstCapacity()) {
+                lines.add(FormattedCharSequence.EMPTY);
+            }
+            lines.addAll(wrapped);
+        }
+        return List.copyOf(lines);
+    }
+
+    private static int remainingLines(int position) {
+        int first = firstCapacity();
+        int rest = restCapacity();
+        return position < first ? first - position : rest - (position - first) % rest;
     }
 
     /** 正文第 {@code index} 页（0 起）：首页带篇名；PARTIAL 篇超出领悟比例的行换成模糊字迹 */
     private static void body(Page p, View v, int index) {
         Entry e = CodexHeldIndex.entry(v.volume(), v.entry());
+        if (!e.state().readable()) {
+            return;
+        }
+        int reference = index - 2 * textSpreads(e);
+        if (reference >= 0) {
+            if (CodexSourceAltarPage.applies(e)) {
+                CodexSourceAltarPage.draw(p, index);
+            } else {
+                CodexHeldReferencePages.draw(p, e, index, reference);
+            }
+            return;
+        }
         List<FormattedCharSequence> lines = bodyLines(p.font(), e);
         int from;
         int count;
         float y;
         if (index == 0) {
-            p.center(Component.translatable(e.key() + ".title"), 8, 1.0f, INK);
+            p.center(Component.translatable(e.node().nameKey()), 8, 1.0f, INK);
             rule(p, 20);
             from = 0;
             count = firstCapacity();
@@ -465,7 +523,7 @@ final class CodexHeldPages {
             count = restCapacity();
             y = TOP_Y;
         }
-        int clear = e.state() == State.KNOWN ? lines.size() : (int) Math.floor(lines.size() * e.understood());
+        int clear = e.state() == State.KNOWN ? lines.size() : (int) Math.floor(lines.size() * e.progress().understood());
         for (int i = from; i < Math.min(lines.size(), from + count); i++) {
             FormattedCharSequence seq = lines.get(i);
             if (i < clear) {
@@ -473,15 +531,22 @@ final class CodexHeldPages {
             } else {
                 // 领悟不足：照原行宽写同样长的未知字迹，排版不跳
                 float w = Math.max(12, p.font().width(seq) * body);
-                CodexHeldInk.line(p, e.key().hashCode() * 131L + i, MARGIN, y, w, body, BLUR_INK,
+                CodexHeldInk.line(p, e.node().id().hashCode() * 131L + i, MARGIN, y, w, body, BLUR_INK,
                         CodexHeldInk.Depth.BLUR);
             }
             y += STEP;
         }
-        boolean showPartialNote = index == 0 && clear < lines.size();
+        boolean showPartialNote = index == 0 && e.state() == State.PARTIAL;
         if (showPartialNote) {
-            // 首页末尾提示还没读透
-            p.center(Component.translatable(KEY + "nav.partial"), BOTTOM, 0.45f, INK);
+            Component note;
+            if (e.progress().canStudy()) {
+                note = Component.translatable(KEY + "nav.study", CodexBookKeys.STUDY.getTranslatedKeyMessage());
+            } else if (e.progress().understood() < 1) {
+                note = Component.translatable(KEY + "nav.cognition", (int) Math.ceil(e.node().cog()));
+            } else {
+                note = Component.translatable(e.node().hintKey());
+            }
+            p.center(note, BOTTOM, 0.45f, INK);
         }
         boolean lastPage = from + count >= lines.size() && (from < lines.size() || index == 0);
         float endScale = 0.55f;

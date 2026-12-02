@@ -1,14 +1,21 @@
 package com.example.akaishi.forbidden.forge.client.codex;
 
+import com.example.akaishi.AkaishiMod;
+import com.example.akaishi.forbidden.altar.SourceAltarBlock;
+import com.example.akaishi.forbidden.altar.SourceAltarStructure;
+import com.example.akaishi.forbidden.altar.SourceAltarStructure.Layout;
 import com.example.akaishi.forbidden.block.AkaishiMotherAltarBlocks;
 import com.example.akaishi.forbidden.forge.CodexProjectionBuild;
 import com.example.akaishi.forbidden.multiblock.AkaishiGoatAltarTiersStructure;
 import com.example.akaishi.forbidden.multiblock.AkaishiGoatAltarTiersStructure.GuideCell;
+import com.ssakuracotero.umbralib.api.client.render.PostComposite;
+import com.ssakuracotero.umbralib.api.client.render.PostCompositeLayer;
 import com.ssakuracotero.umbralib.api.client.render.StructureProjectionRenderer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.level.block.state.BlockState;
@@ -22,6 +29,7 @@ import net.minecraftforge.eventbus.api.IEventBus;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Predicate;
 
 final class CodexStructureProjection {
     private static final String MESSAGES = "codex.forbidden_hex.projection.";
@@ -31,6 +39,7 @@ final class CodexStructureProjection {
 
     private static ClientLevel world;
     private static int pendingTier;
+    private static boolean pendingSource;
     private static Projection active;
     private static List<StructureProjectionRenderer.Cell> visible = List.of();
 
@@ -41,6 +50,16 @@ final class CodexStructureProjection {
         forgeBus.addListener(CodexStructureProjection::tick);
         forgeBus.addListener(CodexStructureProjection::place);
         forgeBus.addListener(CodexStructureProjection::render);
+        PostComposite.register(new ResourceLocation(AkaishiMod.MOD_ID, "codex_structure_projection"),
+                new PostCompositeLayer() {
+                    @Override
+                    public void render(Frame frame) {
+                        if (world == frame.level() && !visible.isEmpty()) {
+                            StructureProjectionRenderer.render(new StructureProjectionRenderer.Context(
+                                    frame.poseStack(), frame.camera().getPosition(), null, visible, STYLE));
+                        }
+                    }
+                });
     }
 
     private static void tick(TickEvent.ClientTickEvent event) {
@@ -58,8 +77,8 @@ final class CodexStructureProjection {
             clear();
             return;
         }
-        if (pendingTier != 0 && CodexHeldBook.bookHand(player) == null) {
-            pendingTier = 0;
+        if (selecting() && CodexHeldBook.bookHand(player) == null) {
+            clear();
         }
         if (pressed && minecraft.screen == null) {
             updateSelection(player);
@@ -74,11 +93,12 @@ final class CodexStructureProjection {
     }
 
     private static void updateSelection(LocalPlayer player) {
-        if (active != null && player.isShiftKeyDown() && CodexHeldBook.bookHand(player) != null) {
+        if (active != null && active.tier() > 0 && player.isShiftKeyDown()
+                && CodexHeldBook.bookHand(player) != null) {
             CodexProjectionBuild.send(active.anchor(), active.tier());
             return;
         }
-        if (active != null || (pendingTier != 0 && !player.isShiftKeyDown())) {
+        if (active != null || pendingSource || (pendingTier != 0 && !player.isShiftKeyDown())) {
             clear();
             message(player, "cancelled");
             return;
@@ -88,14 +108,23 @@ final class CodexStructureProjection {
             if (hand == null || !CodexHeldBook.isReading(player)) {
                 return;
             }
+            pendingSource = CodexSourceAltarPage.isOpen(CodexHeldBook.view());
             CodexHeldBook.toggle(hand);
+            if (pendingSource) {
+                message(player, "source_select");
+                return;
+            }
         }
         pendingTier = pendingTier % 3 + 1;
         message(player, "select", pendingTier, CodexBookKeys.PROJECTION.getTranslatedKeyMessage());
     }
 
+    private static boolean selecting() {
+        return pendingSource || pendingTier != 0;
+    }
+
     private static void place(InputEvent.InteractionKeyMappingTriggered event) {
-        if (pendingTier == 0 || !event.isUseItem()) {
+        if (!selecting() || !event.isUseItem()) {
             return;
         }
         Minecraft minecraft = Minecraft.getInstance();
@@ -112,6 +141,10 @@ final class CodexStructureProjection {
         }
         BlockPos clicked = hit.getBlockPos();
         BlockPos anchor = clicked.relative(hit.getDirection());
+        if (pendingSource) {
+            placeSource(player, anchor);
+            return;
+        }
         if (world.getBlockState(clicked).is(AkaishiMotherAltarBlocks.CHISHI_MOTHER_ALTAR.get())) {
             BlockPos primary = AkaishiGoatAltarTiersStructure.findPrimary(world, clicked);
             anchor = primary == null ? clicked : primary;
@@ -127,11 +160,34 @@ final class CodexStructureProjection {
                 message(player, "border");
                 return;
             }
-            placements.add(new Placement(position, cell));
+            placements.add(new Placement(position, cell.previewState(), cell::accepts));
         }
         active = new Projection(anchor, pendingTier, List.copyOf(placements));
         pendingTier = 0;
         message(player, "placed", CodexBookKeys.PROJECTION.getTranslatedKeyMessage());
+        refresh(player);
+    }
+
+    private static void placeSource(LocalPlayer player, BlockPos anchor) {
+        // Layout extends clockwise along the long edge, so rotate its facing to align that edge with the player.
+        Layout layout = new Layout(anchor, player.getDirection().getCounterClockWise());
+        if (world.isOutsideBuildHeight(anchor)) {
+            message(player, "height");
+            return;
+        }
+        List<BlockPos> members = CodexSourceAltarPage.members(layout);
+        if (members.stream().anyMatch(pos -> !world.getWorldBorder().isWithinBounds(pos))) {
+            message(player, "border");
+            return;
+        }
+        BlockState preview = CodexSourceAltarPage.altarState();
+        List<Placement> placements = members.stream().map(pos -> new Placement(pos, preview, current ->
+                current.is(preview.getBlock()) && (!current.getValue(SourceAltarBlock.FORMED)
+                        || members.containsAll(CodexSourceAltarPage.members(SourceAltarStructure.layout(pos, current))))))
+                .toList();
+        active = new Projection(anchor, 0, placements);
+        pendingSource = false;
+        message(player, "source_placed", CodexBookKeys.PROJECTION.getTranslatedKeyMessage());
         refresh(player);
     }
 
@@ -145,9 +201,11 @@ final class CodexStructureProjection {
                 continue;
             }
             BlockState current = world.getBlockState(pos);
-            if (!placement.cell().accepts(current)) {
-                missing.add(new StructureProjectionRenderer.Cell(pos, placement.cell().previewState(),
+            if (!placement.matches().test(current)) {
+                missing.add(new StructureProjectionRenderer.Cell(pos, placement.previewState(),
                         !current.canBeReplaced()));
+            } else if (active.tier() == 0 && !current.getValue(SourceAltarBlock.FORMED)) {
+                allLoaded = false;
             }
         }
         visible = missing;
@@ -159,7 +217,7 @@ final class CodexStructureProjection {
 
     private static void render(RenderLevelStageEvent event) {
         if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_PARTICLES
-                && world == Minecraft.getInstance().level && !visible.isEmpty()) {
+                && !PostComposite.deferred() && world == Minecraft.getInstance().level && !visible.isEmpty()) {
             StructureProjectionRenderer.render(new StructureProjectionRenderer.Context(
                     event.getPoseStack(), event.getCamera().getPosition(), event.getFrustum(), visible, STYLE));
         }
@@ -167,6 +225,7 @@ final class CodexStructureProjection {
 
     private static void clear() {
         pendingTier = 0;
+        pendingSource = false;
         active = null;
         visible = List.of();
     }
@@ -175,7 +234,7 @@ final class CodexStructureProjection {
         player.displayClientMessage(Component.translatable(MESSAGES + key, arguments), true);
     }
 
-    private record Placement(BlockPos position, GuideCell cell) {
+    private record Placement(BlockPos position, BlockState previewState, Predicate<BlockState> matches) {
     }
 
     private record Projection(BlockPos anchor, int tier, List<Placement> placements) {

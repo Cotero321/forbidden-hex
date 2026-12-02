@@ -5,6 +5,7 @@ import com.example.akaishi.forbidden.forge.client.codex.CodexHeldNav.Step;
 import com.example.akaishi.forbidden.forge.client.codex.CodexHeldNav.View;
 import com.example.akaishi.forbidden.item.AkaishiCodexItems;
 import com.example.akaishi.forbidden.forge.CodexReadingSync;
+import com.example.akaishi.forbidden.forge.CodexResearchSync;
 import com.example.akaishi.forbidden.forge.CodexReadingSync.Action;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -139,6 +140,7 @@ public final class CodexHeldBook implements GeoAnimatable {
         forgeBus.addListener(CodexHeldBook::onEntityLeave);
         CodexStructureProjection.register(forgeBus);
         CodexReadingSync.registerClient(CodexHeldBook::receivePose);
+        CodexResearchSync.registerClient(CodexHeldIndex::accept);
     }
 
     /** 物品右键（客户端一侧，由 {@code AkaishiCodexItem} 经注入的回调调用）：翻开或合上 */
@@ -153,6 +155,7 @@ public final class CodexHeldBook implements GeoAnimatable {
             sound(player, SoundEvents.BOOK_PUT, 0.8f, 0.9f);
         } else {
             INSTANCE.play(Phase.OPEN, OPEN);
+            CodexHeldIndex.clear();
             CodexReadingSync.send(Action.OPEN);
             INSTANCE.busyTicks = OPEN_TICKS;
             sound(player, SoundEvents.BOOK_PAGE_TURN, 0.8f, 0.85f);
@@ -437,6 +440,7 @@ public final class CodexHeldBook implements GeoAnimatable {
         int up = CodexBookKeys.drain(CodexBookKeys.UP);
         int down = CodexBookKeys.drain(CodexBookKeys.DOWN);
         boolean contents = CodexBookKeys.drain(CodexBookKeys.CONTENTS) > 0;
+        boolean study = CodexBookKeys.drain(CodexBookKeys.STUDY) > 0;
         Minecraft mc = Minecraft.getInstance();
         tickRemote(mc.level);
         CodexHeldBook b = INSTANCE;
@@ -462,6 +466,13 @@ public final class CodexHeldBook implements GeoAnimatable {
         b.advancePose();
         b.selectAge = Math.min(IDLE, b.selectAge + 1);
         b.shakeAge = Math.min(IDLE, b.shakeAge + 1);
+        if (study && mc.screen == null && b.phase == Phase.OPEN && b.busyTicks == 0
+                && b.view.level() == CodexHeldNav.Level.BODY) {
+            CodexHeldIndex.Entry entry = CodexHeldIndex.entry(b.view.volume(), b.view.entry());
+            if (entry.progress().canStudy()) {
+                CodexResearchSync.sendStudy(entry.node(), entry.progress().stage());
+            }
+        }
         if (contents && mc.screen == null && !player.isSpectator()) {
             b.input(player, Input.CONTENTS);
             return;
@@ -566,6 +577,7 @@ public final class CodexHeldBook implements GeoAnimatable {
 
     private static void onLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
         INSTANCE.hide();
+        CodexHeldIndex.clear();
         CodexHeldAfterWorld.clear();
         CodexHeldMiniature.clearSpecimen();
         REMOTE.clear();

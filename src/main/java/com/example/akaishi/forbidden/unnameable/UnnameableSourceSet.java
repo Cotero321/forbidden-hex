@@ -7,7 +7,6 @@ import net.minecraft.resources.ResourceLocation;
 
 import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -29,6 +28,7 @@ public final class UnnameableSourceSet {
     private static final String TAG_LIST = "list";
     private static final String TAG_ID = "id";
     private static final String TAG_TICKS = "ticks";
+    private static final String TAG_LOW_SANITY = "low_sanity";
 
     private static final class Entry {
         int remaining;
@@ -41,6 +41,7 @@ public final class UnnameableSourceSet {
     }
 
     private final Map<ResourceLocation, Entry> entries = new LinkedHashMap<>();
+    private final LowSanityUnnameable lowSanity = new LowSanityUnnameable();
     private long nextOrder;
     private int onsetSeq;
     private int onsetExposureSeconds;
@@ -58,11 +59,8 @@ public final class UnnameableSourceSet {
         ResourceLocation id = sourceId == null ? UnnameableSources.DEFAULT : sourceId;
         Entry entry = entries.get(id);
         if (entry == null) {
-            if (entries.size() >= MAX_SOURCES) {
-                evictOldest();
-            }
-            entries.put(id, new Entry(durationTicks, nextOrder++));
-        } else {
+            addEntry(id, durationTicks);
+        } else if (!isNatural(id)) {
             entry.remaining = Math.max(entry.remaining, durationTicks);
         }
         UnnameableProfile profile = UnnameableSources.get(id);
@@ -82,15 +80,47 @@ public final class UnnameableSourceSet {
         if (elapsedTicks <= 0 || entries.isEmpty()) {
             return false;
         }
-        Iterator<Entry> it = entries.values().iterator();
-        while (it.hasNext()) {
-            Entry entry = it.next();
-            entry.remaining -= elapsedTicks;
-            if (entry.remaining <= 0) {
-                it.remove();
+        boolean expired = entries.entrySet().removeIf(e -> {
+            if (isNatural(e.getKey())) {
+                return false;
             }
+            Entry entry = e.getValue();
+            entry.remaining -= elapsedTicks;
+            return entry.remaining <= 0;
+        });
+        return expired && refresh();
+    }
+
+    /** Advance the natural source once. Higher timed effects can mask its grade while its clock runs. */
+    public boolean tickLowSanity(float percent, boolean enabled) {
+        int before = lowSanity.grade();
+        lowSanity.tick(percent, enabled);
+        int after = lowSanity.grade();
+        if (before == after) {
+            return false;
+        }
+        if (after == 0) {
+            entries.remove(UnnameableSources.LOW_SANITY);
+        } else if (before == 0 && !entries.containsKey(UnnameableSources.LOW_SANITY)) {
+            addEntry(UnnameableSources.LOW_SANITY, 0);
         }
         return refresh();
+    }
+
+    /** Vanilla effect removal clears timed sources. The natural source is driven by SAN. */
+    public boolean clearTimedSources() {
+        return entries.keySet().removeIf(id -> !isNatural(id)) && refresh();
+    }
+
+    private boolean isNatural(ResourceLocation id) {
+        return lowSanity.grade() > 0 && UnnameableSources.LOW_SANITY.equals(id);
+    }
+
+    private void addEntry(ResourceLocation id, int durationTicks) {
+        if (entries.size() >= MAX_SOURCES) {
+            evictOldest();
+        }
+        entries.put(id, new Entry(durationTicks, nextOrder++));
     }
 
     /** 清空全部来源（效果被移除时） */
@@ -99,6 +129,7 @@ public final class UnnameableSourceSet {
             return false;
         }
         entries.clear();
+        lowSanity.reset();
         return refresh();
     }
 
@@ -127,10 +158,13 @@ public final class UnnameableSourceSet {
         for (Map.Entry<ResourceLocation, Entry> e : sortedByOrder()) {
             CompoundTag item = new CompoundTag();
             item.putString(TAG_ID, e.getKey().toString());
-            item.putInt(TAG_TICKS, e.getValue().remaining);
+            item.putInt(TAG_TICKS, isNatural(e.getKey()) ? 0 : e.getValue().remaining);
             list.add(item);
         }
         tag.put(TAG_LIST, list);
+        if (lowSanity.grade() > 0) {
+            tag.put(TAG_LOW_SANITY, lowSanity.save());
+        }
         return tag;
     }
 
@@ -140,17 +174,21 @@ public final class UnnameableSourceSet {
         nextOrder = 0;
         onsetSeq = 0;
         onsetExposureSeconds = 0;
+        lowSanity.load(tag == null ? new CompoundTag() : tag.getCompound(TAG_LOW_SANITY));
         if (tag != null) {
             ListTag list = tag.getList(TAG_LIST, Tag.TAG_COMPOUND);
             for (int i = 0; i < list.size() && entries.size() < MAX_SOURCES; i++) {
                 CompoundTag item = list.getCompound(i);
                 ResourceLocation id = ResourceLocation.tryParse(item.getString(TAG_ID));
                 int ticks = item.getInt(TAG_TICKS);
-                if (id == null || ticks <= 0 || entries.containsKey(id)) {
+                if (id == null || (ticks <= 0 && !isNatural(id)) || entries.containsKey(id)) {
                     continue;
                 }
                 entries.put(id, new Entry(ticks, nextOrder++));
             }
+        }
+        if (lowSanity.grade() > 0 && !entries.containsKey(UnnameableSources.LOW_SANITY)) {
+            addEntry(UnnameableSources.LOW_SANITY, 0);
         }
         resolved = compute();
     }
@@ -182,14 +220,15 @@ public final class UnnameableSourceSet {
             }
         }
         int tint = UnnameableSources.get(primary).tint();
-        return new UnnameableResolved(true, ceiling, tint, combatSafe, onsetSeq, onsetExposureSeconds, primary);
+        return new UnnameableResolved(true, ceiling, tint, combatSafe, onsetSeq, onsetExposureSeconds,
+                primary, lowSanity.grade());
     }
 
     private void evictOldest() {
         ResourceLocation oldest = null;
         long min = Long.MAX_VALUE;
         for (Map.Entry<ResourceLocation, Entry> e : entries.entrySet()) {
-            if (e.getValue().order < min) {
+            if (!isNatural(e.getKey()) && e.getValue().order < min) {
                 min = e.getValue().order;
                 oldest = e.getKey();
             }

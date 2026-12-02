@@ -1,7 +1,7 @@
 package com.example.akaishi.forbidden.boss.agaitolos;
 
 import com.example.akaishi.forbidden.entity.AkaishiForbiddenEntities;
-import com.example.akaishi.forbidden.mixin.AgaitolosHealthDataAccess;
+import com.example.akaishi.forbidden.mixin.BossHealthDataAccess;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -348,7 +348,7 @@ public final class AgaitolosEncounterGameTests {
         boss.setNoGravity(true);
         boss.setHealth(40);
         test.assertTrue(test.getLevel().addFreshEntity(boss) && boss.hasHealthMirror(), "Mirror did not start on join");
-        var accessor = AgaitolosHealthDataAccess.forbiddenHex$healthData();
+        var accessor = BossHealthDataAccess.forbiddenHex$healthData();
         var syncedData = boss.getEntityData();
         var source = boss.damageSources().fellOutOfWorld();
 

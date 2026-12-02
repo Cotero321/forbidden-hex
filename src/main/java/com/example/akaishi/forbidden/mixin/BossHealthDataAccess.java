@@ -6,7 +6,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
 
 @Mixin(LivingEntity.class)
-public interface AgaitolosHealthDataAccess {
+public interface BossHealthDataAccess {
     @Accessor("DATA_HEALTH_ID")
     static EntityDataAccessor<Float> forbiddenHex$healthData() {
         throw new IllegalStateException("LivingEntity health accessor was not applied");

@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>源能祭坛 · 禁忌秘典书页预览</title>
+<style>
+  :root {
+    color-scheme: light;
+    font-family: "LXGW WenKai", "STKaiti", KaiTi, "Noto Serif CJK SC", serif;
+    color: #2d241d;
+    background: #191619;
+    font-size: 18px;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 28px 18px 36px; }
+  main { max-width: 1020px; margin: 0 auto; }
+  .path { margin: 0 0 12px; padding-left: 4px; color: #e2d6c3; font-size: .83rem; }
+  .book {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    border: 7px solid #3a2830;
+    border-radius: 6px;
+    background: #e9d5ae;
+    box-shadow: 0 6px 30px #0008;
+  }
+  article {
+    position: relative;
+    padding: 34px clamp(24px, 4vw, 54px);
+    min-width: 0;
+    background: linear-gradient(100deg, #e0c99f, #f3e4c3 16%, #efddba 84%, #c9aa81);
+  }
+  article + article {
+    border-left: 1px solid #986f54;
+    background: linear-gradient(86deg, #cfb186, #f3e4c3 10%, #f0dfbd 86%, #e1c9a0);
+  }
+  article::before {
+    content: "";
+    position: absolute;
+    inset: 15px;
+    border: 1px solid #6e493834;
+    pointer-events: none;
+  }
+  h1, h2, p, figure { margin: 0; }
+  .section { color: #614830; font-size: .86rem; }
+  h1 { font-size: 2.45rem; letter-spacing: .11em; margin: 12px 0 20px; }
+  h2 { font-size: 1.08rem; letter-spacing: .06em; }
+  .rule { width: 50px; height: 2px; background: #7e5437; margin-bottom: 27px; }
+  blockquote { margin: 0; line-height: 1.95; font-weight: bold; }
+  .byline { text-align: right; margin-top: 13px; }
+  .continuation { margin-top: 23px; line-height: 1.85; }
+  .recipe { display: flex; align-items: center; gap: 13px; margin: 13px 0 7px; }
+  .slots { display: grid; grid-template-columns: repeat(3, 40px); gap: 3px; }
+  .slot {
+    width: 40px; height: 40px; display: grid; place-items: center;
+    background: #61514c; border: 1px solid #2e252a;
+    box-shadow: inset 1px 1px #32272c, inset -1px -1px #8a736a;
+  }
+  .slot img { width: 29px; height: 29px; image-rendering: pixelated; }
+  .arrow { font-size: 1.45rem; color: #654a36; }
+  .output { position: relative; width: 51px; height: 51px; }
+  .output img { width: 34px; height: 34px; }
+  .output span {
+    position: absolute; right: -4px; bottom: -4px; color: #fff9ea;
+    background: #422f38; border-radius: 2px; padding: 1px 3px;
+    font-size: .78rem;
+  }
+  .ingredients, .guide { line-height: 1.55; font-size: .86rem; }
+  .projection { margin-top: 19px; border-top: 1px solid #9a785d83; padding-top: 14px; }
+  .stage {
+    height: 141px; display: grid; place-items: center; margin: 9px 0;
+    overflow: hidden; border: 1px solid #71533a; background: #292733;
+  }
+  .floor {
+    display: grid; grid-template-columns: repeat(3, 46px); gap: 5px;
+    transform: rotate(-32deg) skewX(24deg) scaleY(.79);
+  }
+  .cell {
+    background: #427a91; border: 2px solid #a7e6fa;
+    width: 46px; height: 46px; cursor: pointer;
+    box-shadow: 0 6px #284a63, inset 0 0 14px #66d5ec72;
+  }
+  .cell[aria-pressed="true"] {
+    background: #55424e url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAm0lEQVR4XmOwMnH+D8Iudn4kYZg+BhAn2Dvu/4Ym0/9Xl9mDaVwYJg9SDzMIbABIAt0GfBhZPdgAkKkgOtOxBe40dAyTQ1aPYgC6QmyaYRivAega0DUTZQAIm5SkgjG6OEkGhC5qwxAn2gCQZopdQLYBFAUiNg3oYlgNANHoCrEZgqwebgDFSRmEQaYSm5mQDWOAORHdFkIYpg8AIuno8HnLoJUAAAAASUVORK5CYII=") center / cover;
+    image-rendering: pixelated; border-color: #caaa67; box-shadow: 0 6px #352933;
+  }
+  .cell:focus-visible, .reset:focus-visible { outline: 3px solid #ffe794; outline-offset: 2px; }
+  .readout { min-height: 29px; display: flex; gap: 10px; align-items: center; margin: 4px 0 5px; }
+  .state { font-weight: bold; font-size: .86rem; }
+  .reset {
+    font: inherit; font-size: .75rem; padding: 3px 8px; color: #39271e;
+    background: #ead6ad; border: 1px solid #8e6c4a; cursor: pointer;
+  }
+  .warning {
+    margin: 17px 0 1px; color: #6b2925; font-weight: bold; text-align: right;
+    letter-spacing: .05em;
+  }
+  @media (max-width: 700px) {
+    body { padding: 14px 10px 22px; }
+    .book { grid-template-columns: 1fr; }
+    article + article { border-left: 0; border-top: 1px solid #986f54; }
+    article { padding: 27px 28px; }
+  }
+  @media (max-width: 350px) {
+    .slots { grid-template-columns: repeat(3, 29px); }
+    .slot { width: 29px; height: 29px; }
+    .slot img { width: 23px; height: 23px; }
+    .output { width: 38px; height: 38px; }
+    .recipe { gap: 8px; }
+  }
+</style>
+<main>
+  <p class="path">禁忌秘典 › 源能册 › 第一章 源能 · 书页预览</p>
+  <div class="book">
+    <article aria-labelledby="chapter-title">
+      <p class="section">第二节</p>
+      <h1 id="chapter-title">源能祭坛</h1>
+      <div class="rule"></div>
+      <blockquote>
+        <p>自创世之初，世间便蛰伏着一股特异的伟力。我自植物根系深处将其撷取——这是源自太古的力量，跨越时序与界域的阻隔。恍惚间，我望见了祂们垂落的目光。</p>
+        <p class="byline">——Cotero</p>
+      </blockquote>
+      <p class="continuation">初次砌成祭坛时，我伏在坛边，看着第一缕源能沿石缝浮起。后来我将坛移到苔石与活根之间，才发现同一座坛，竟能容下更多微光。</p>
+    </article>
+    <article aria-labelledby="recipe-title">
+      <h2 id="recipe-title">工作台合成</h2>
+      <figure class="recipe" aria-label="源能祭坛合成表">
+        <div class="slots">
+          <div class="slot"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAjklEQVQ4y2NgGBIg33/1f3RMkuZ/p5+h4BDLrv9Ea97c9xmu8f/fq//PL/hMnAEwm0EGgDBMc2/WGcIGgDSDFMMMALFBYiDNBA2AORtmAMxWmAFEaYYZAHI2TCOIJqgZ5kQQhjmfKJtBAKQAphikEUYTtBnZABhGNojoOEfWDKKJcjYuQ2CBRlG6p1tGAwDsrfXVRK6M0wAAAABJRU5ErkJggg==" alt="紫水晶碎片"></div>
+          <div class="slot"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAxklEQVQ4y3VTMRIEIQjz0fY+wRdY2Vj6Q2/CTJwsFwsEWRZigNJaO7XWA00b0nsPcXfEwYYucKy1zpwzNGTv/RH6xxgRx1gkiQRw4GMOoK0+FfxbAEOr5UCHhAkDAY78QRG4J9EfCHBo9pfwmaqDREWQqzjofxwgQSZRyXQ+Jg4ESiJRuGqu1beNrze7LujdDpJCf80F7UCALLl6bpsSqb47B7n/ud8O1R1lkpghasUXkZcDV93BztN6d0HXlWvNO31c67zOP+D52yljd9OFAAAAAElFTkSuQmCC" alt="平滑石头"></div>
+          <div class="slot"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAjklEQVQ4y2NgGBIg33/1f3RMkuZ/p5+h4BDLrv9Ea97c9xmu8f/fq//PL/hMnAEwm0EGgDBMc2/WGcIGgDSDFMMMALFBYiDNBA2AORtmAMxWmAFEaYYZAHI2TCOIJqgZ5kQQhjmfKJtBAKQAphikEUYTtBnZABhGNojoOEfWDKKJcjYuQ2CBRlG6p1tGAwDsrfXVRK6M0wAAAABJRU5ErkJggg==" alt="紫水晶碎片"></div>
+          <div class="slot"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAwUlEQVQ4y42TsQ7DIAxE8zGszOnK3Epd+Qr+f6My1UOXKygdLOycOZ+Nc7TWulutdRvjx5lz7gcB9ny9eymlP85z+IqBYz8EXA4LkEQnIXcSxAVlhgQlYZHMiZ9S+hJolbuq+KgcBMqs1VcXyIlzKABErrajRG5TgQ9wJz8wj2cLu2pKHup8TssZ0Ia2tcLmDPQZd9J9qVBwIfAefbFWBLMFledLwyJpW7R0eYV/Km9X2ZMA7/6HuUgkxwf1MY0d+wAwbtk+Ra9/IAAAAABJRU5ErkJggg==" alt="磨制深板岩"></div>
+          <div class="slot"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAwUlEQVQ4y42TsQ7DIAxE8zGszOnK3Epd+Qr+f6My1UOXKygdLOycOZ+Nc7TWulutdRvjx5lz7gcB9ny9eymlP85z+IqBYz8EXA4LkEQnIXcSxAVlhgQlYZHMiZ9S+hJolbuq+KgcBMqs1VcXyIlzKABErrajRG5TgQ9wJz8wj2cLu2pKHup8TssZ0Ia2tcLmDPQZd9J9qVBwIfAefbFWBLMFledLwyJpW7R0eYV/Km9X2ZMA7/6HuUgkxwf1MY0d+wAwbtk+Ra9/IAAAAABJRU5ErkJggg==" alt="磨制深板岩"></div>
+          <div class="slot"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAwUlEQVQ4y42TsQ7DIAxE8zGszOnK3Epd+Qr+f6My1UOXKygdLOycOZ+Nc7TWulutdRvjx5lz7gcB9ny9eymlP85z+IqBYz8EXA4LkEQnIXcSxAVlhgQlYZHMiZ9S+hJolbuq+KgcBMqs1VcXyIlzKABErrajRG5TgQ9wJz8wj2cLu2pKHup8TssZ0Ia2tcLmDPQZd9J9qVBwIfAefbFWBLMFledLwyJpW7R0eYV/Km9X2ZMA7/6HuUgkxwf1MY0d+wAwbtk+Ra9/IAAAAABJRU5ErkJggg==" alt="磨制深板岩"></div>
+          <div class="slot" aria-label="空槽"></div>
+          <div class="slot" aria-label="空槽"></div>
+          <div class="slot" aria-label="空槽"></div>
+        </div>
+        <div class="arrow" aria-hidden="true">→</div>
+        <div class="slot output">
+          <img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAASklEQVR4XmNgGAVgsLUr5D8Mp17bgBcjq0UxQEhGiSSMYQA5GG4AyEQrd1+SMEgP7Q2ABRy6OP0MwIcxDCAHoxiAHkWEMIoBAwoARnUQ/vnCeMwAAAAASUVORK5CYII=" alt="源能祭坛">
+          <span>×6</span>
+        </div>
+      </figure>
+      <p class="ingredients">紫水晶碎片 ×2、平滑石头 ×1、磨制深板岩 ×3</p>
+      <section class="projection" aria-labelledby="projection-title">
+        <h2 id="projection-title">多方块结构投影</h2>
+        <div class="stage">
+          <div class="floor" role="group" aria-label="3×2 祭坛摆放预览">
+            <button type="button" class="cell" aria-label="第一排第一格" aria-pressed="false"></button>
+            <button type="button" class="cell" aria-label="第一排第二格" aria-pressed="false"></button>
+            <button type="button" class="cell" aria-label="第一排第三格" aria-pressed="false"></button>
+            <button type="button" class="cell" aria-label="第二排第一格" aria-pressed="false"></button>
+            <button type="button" class="cell" aria-label="第二排第二格" aria-pressed="false"></button>
+            <button type="button" class="cell" aria-label="第二排第三格" aria-pressed="false"></button>
+          </div>
+        </div>
+        <div class="readout">
+          <p class="state" aria-live="polite">点击蓝色投影试摆 · 0 / 6</p>
+          <button type="button" class="reset" hidden>重置</button>
+        </div>
+        <p class="guide">将六块源能祭坛在同一高度排成 3×2 矩形。最后一块放下后，祭坛自动成型。空手右键任意一块可查看源能。</p>
+      </section>
+      <p class="warning">【此本不该存于尘世】</p>
+    </article>
+  </div>
+</main>
+<script>
+  const cells = [...document.querySelectorAll(".cell")];
+  const state = document.querySelector(".state");
+  const reset = document.querySelector(".reset");
+
+  function updateCount() {
+    const placed = cells.filter(cell => cell.getAttribute("aria-pressed") === "true").length;
+    state.textContent = placed === cells.length ? "祭坛已成型 · 6 / 6"
+      : placed === 0 ? "点击蓝色投影试摆 · 0 / 6" : `已摆放 ${placed} / 6`;
+    reset.hidden = placed === 0;
+  }
+
+  for (const cell of cells) {
+    cell.addEventListener("click", () => {
+      cell.setAttribute("aria-pressed", String(cell.getAttribute("aria-pressed") === "false"));
+      updateCount();
+    });
+  }
+  reset.addEventListener("click", () => {
+    for (const cell of cells) cell.setAttribute("aria-pressed", "false");
+    updateCount();
+    cells[0].focus();
+  });
+</script>
+</html>

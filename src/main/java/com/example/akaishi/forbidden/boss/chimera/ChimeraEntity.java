@@ -1,5 +1,8 @@
 package com.example.akaishi.forbidden.boss.chimera;
 
+import com.example.akaishi.forbidden.boss.guard.BossHealthGuard;
+import com.example.akaishi.forbidden.boss.guard.GuardedBoss;
+
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -62,7 +65,7 @@ import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache
 import software.bernie.geckolib.core.animation.AnimatableManager;
 import software.bernie.geckolib.util.GeckoLibUtil;
 
-public class ChimeraEntity extends Monster implements GeoEntity {
+public class ChimeraEntity extends Monster implements GeoEntity, GuardedBoss {
     public static final int TITLE_INTERVAL_TICKS = 200;
     public static final float MAX_SINGLE_DAMAGE = 20F;
     public static final int DAMAGE_INTERVAL_TICKS = 4;
@@ -86,6 +89,7 @@ public class ChimeraEntity extends Monster implements GeoEntity {
     private DamageSource incomingSpellSource;
     private float incomingPsychicFraction;
     private Vec3 arenaCenter;
+    private final BossHealthGuard healthGuard = new BossHealthGuard(this);
     private final Map<ChimeraHead, UUID> headHitboxes = new EnumMap<>(ChimeraHead.class);
     private final Set<UUID> participants = new HashSet<>();
     private final Map<UUID, Vec3> groundedPositions = new HashMap<>();
@@ -144,6 +148,7 @@ public class ChimeraEntity extends Monster implements GeoEntity {
     }
 
     @Override public void tick() {
+        healthGuard.synchronize();
         super.tick();
         if (level().isClientSide || !isAlive()) return;
         if (arenaCenter == null) arenaCenter = position();
@@ -315,15 +320,74 @@ public class ChimeraEntity extends Monster implements GeoEntity {
         }
     }
 
+    @Override
+    public void onAddedToWorld() {
+        healthGuard.start(super.getHealth());
+        super.onAddedToWorld();
+    }
+
+    @Override
+    public float getHealth() {
+        return hasHealthMirror() ? healthGuard.health() : super.getHealth();
+    }
+
+    @Override
+    public void setHealth(float health) {
+        if (!Float.isFinite(health)) return;
+        if (hasHealthMirror()) healthGuard.setExternalHealth(health);
+        else super.setHealth(health);
+    }
+
+    private boolean hasHealthMirror() {
+        return healthGuard != null && healthGuard.active();
+    }
+
+    @Override
+    public void onSyncedDataUpdated(EntityDataAccessor<?> accessor) {
+        if (healthGuard != null) healthGuard.onSyncedDataUpdated(accessor);
+        super.onSyncedDataUpdated(accessor);
+    }
+
+    @Override
+    public void applyFinalDamage(DamageSource source, float health) {
+        healthGuard.applyDamage(source, health, MAX_SINGLE_DAMAGE, lastDamageTick, DAMAGE_INTERVAL_TICKS);
+    }
+
+    @Override
+    public boolean allowsRemoval(RemovalReason reason) {
+        return healthGuard == null || healthGuard.allowsRemoval(reason);
+    }
+
+    @Override
+    public void remove(RemovalReason reason) {
+        if (allowsRemoval(reason)) super.remove(reason);
+    }
+
+    @Override
+    public void load(CompoundTag tag) {
+        if (!hasHealthMirror()) super.load(tag);
+    }
+
+    @Override
+    public void kill() {
+        if (!hasHealthMirror()) super.kill();
+    }
+
+    @Override
+    protected void tickDeath() {
+        if (!hasHealthMirror()) super.tickDeath();
+        else if (healthGuard.deathStarted()) healthGuard.runRemoval(super::tickDeath);
+    }
+
     @Override public boolean hurt(DamageSource source, float amount) {
         if (level().isClientSide || !Float.isFinite(amount) || amount <= 0F || !isAlive()) return false;
         if (source.is(DamageTypes.FALL) || source.is(DamageTypes.IN_WALL)) return false;
         if (hasDotImmunity() && source.is(DamageTypes.WITHER)) return false;
         long now = level().getGameTime();
         if (lastDamageTick != Long.MIN_VALUE && now - lastDamageTick < DAMAGE_INTERVAL_TICKS) return false;
+        if (!healthGuard.beginHit(source)) return false;
         float reduced = Math.min(MAX_SINGLE_DAMAGE, amount * 0.7F * incomingDamageMultiplier(source));
         int previousInvulnerability = invulnerableTime;
-        long previousDamageTick = lastDamageTick;
         float previousHealth = getHealth();
         float previousAbsorption = getAbsorptionAmount();
         float previousShield = dragonShieldCapacity;
@@ -332,7 +396,6 @@ public class ChimeraEntity extends Monster implements GeoEntity {
         incomingSpellSource = source;
         incomingPsychicFraction = source instanceof MagicDamageTypes.SpellSource spell
                 ? spell.psychicFraction() / incomingMagicDamageMultiplier(source) : 0F;
-        lastDamageTick = now;
         invulnerableTime = 0;
         boolean accepted = false;
         try {
@@ -347,10 +410,9 @@ public class ChimeraEntity extends Monster implements GeoEntity {
         } finally {
             incomingSpellSource = previousSpellSource;
             incomingPsychicFraction = previousPsychicFraction;
-            if (!accepted) {
-                lastDamageTick = previousDamageTick;
-                invulnerableTime = previousInvulnerability;
-            }
+            healthGuard.endHit();
+            if (accepted) lastDamageTick = now;
+            else invulnerableTime = previousInvulnerability;
         }
     }
 
@@ -379,7 +441,10 @@ public class ChimeraEntity extends Monster implements GeoEntity {
         kindnessRegenTicks = 0;
         refreshTitleAttributes();
         clearTitleImmuneEffects();
-        if (!level().isClientSide && getHealth() > getMaxHealth()) setHealth(getMaxHealth());
+        if (!level().isClientSide && getHealth() > getMaxHealth()) {
+            if (hasHealthMirror()) healthGuard.setTrustedHealth(getMaxHealth());
+            else setHealth(getMaxHealth());
+        }
         if (!level().isClientSide) bodyController.titleChanged();
     }
 
@@ -463,7 +528,17 @@ public class ChimeraEntity extends Monster implements GeoEntity {
         return 1F;
     }
 
-    @Override protected void actuallyHurt(DamageSource source, float amount) {
+    @Override
+    protected void actuallyHurt(DamageSource source, float amount) {
+        if (!healthGuard.beginSettlement(source)) return;
+        try {
+            settleHit(source, amount);
+        } finally {
+            healthGuard.endSettlement();
+        }
+    }
+
+    private void settleHit(DamageSource source, float amount) {
         if (dragonShieldTicks <= 0 || dragonShieldCapacity <= 0F) {
             super.actuallyHurt(source, amount);
             return;
@@ -479,18 +554,19 @@ public class ChimeraEntity extends Monster implements GeoEntity {
             player.awardStat(Stats.DAMAGE_DEALT_ABSORBED, Math.round(absorbed * 10F));
         }
         healthDamage = ForgeHooks.onLivingDamage(this, source, healthDamage);
-        if (healthDamage > 0F && dragonShieldTicks > 0 && dragonShieldCapacity > 0F) {
+        if (!Float.isFinite(healthDamage) || healthDamage <= 0F) return;
+        if (dragonShieldTicks > 0 && dragonShieldCapacity > 0F) {
             float shieldAbsorbed = Math.min(dragonShieldCapacity, healthDamage);
             dragonShieldCapacity -= shieldAbsorbed;
             healthDamage -= shieldAbsorbed;
             if (dragonShieldCapacity <= 0F) dragonShieldTicks = 0;
         }
         if (healthDamage != 0F) {
-            getCombatTracker().recordDamage(source, healthDamage);
+            getCombatTracker().recordDamage(source, Math.min(healthDamage, MAX_SINGLE_DAMAGE));
             float previousHealth = getHealth();
-            setHealth(getHealth() - healthDamage);
+            applyFinalDamage(source, previousHealth - healthDamage);
             settleGreedHealthDamage(this, source, previousHealth);
-            setAbsorptionAmount(getAbsorptionAmount() - healthDamage);
+            setAbsorptionAmount(getAbsorptionAmount() - (previousHealth - getHealth()));
             gameEvent(GameEvent.ENTITY_DAMAGE);
         }
     }
@@ -613,6 +689,7 @@ public class ChimeraEntity extends Monster implements GeoEntity {
     public Vec3 arenaCenter() { return arenaCenter == null ? position() : arenaCenter; }
 
     @Override public void die(DamageSource source) {
+        if (!level().isClientSide() && !healthGuard.beginDeath(source)) return;
         if (level() instanceof ServerLevel serverLevel) {
             for (UUID id : headHitboxes.values()) { Entity entity = serverLevel.getEntity(id); if (entity != null) entity.discard(); }
         }
@@ -662,6 +739,7 @@ public class ChimeraEntity extends Monster implements GeoEntity {
     }
 
     @Override public void readAdditionalSaveData(CompoundTag tag) {
+        if (hasHealthMirror()) return;
         int title = tag.getInt("ChimeraTitle");
         entityData.set(TITLE, title >= 0 && title < ChimeraTitle.values().length ? title : 0);
         super.readAdditionalSaveData(tag);
