@@ -2544,5 +2544,6 @@
   "message.forbidden_hex.life_pact.request_invalid": "绑定请求已失效，请让对方重新发起。",
   "message.forbidden_hex.life_pact.accepted": "你已同意 %s 的绑定请求。",
   "message.forbidden_hex.life_pact.bound": "已与 %s 缔结生灵印契。",
-  "message.forbidden_hex.life_pact.target": "绑定目标：%s"
+  "message.forbidden_hex.life_pact.target": "绑定目标：%s",
+  "ritual.forbidden_hex.run.travel_recipe": "%s | 核心：%s | 首段祭品：%s | 源能：%s / %s（>128格） | 失败 SAN：%s"
 }

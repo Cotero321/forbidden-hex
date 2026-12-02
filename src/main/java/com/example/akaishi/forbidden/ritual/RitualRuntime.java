@@ -237,8 +237,12 @@ public final class RitualRuntime {
                 .sorted(Comparator.comparing(RitualDefinition::id)).toList();
         player.displayClientMessage(msg(known.isEmpty() ? "no_known_trial_recipes" : "trial_recipes"), false);
         for (RitualDefinition def : known) {
-            player.displayClientMessage(msg("trial_recipe", name(def), itemName(def.centerItem()),
-                    describeItems(def.firstStageItems()), def.totalEnergy(), def.sanLoss()), false);
+            Component description = RitualTravel.applies(def)
+                    ? msg("travel_recipe", name(def), itemName(def.centerItem()), describeItems(def.firstStageItems()),
+                            def.totalEnergy(), def.totalEnergy() * 2, def.sanLoss())
+                    : msg("trial_recipe", name(def), itemName(def.centerItem()),
+                            describeItems(def.firstStageItems()), def.totalEnergy(), def.sanLoss());
+            player.displayClientMessage(description, false);
         }
     }
 
@@ -391,7 +395,7 @@ public final class RitualRuntime {
             setHold(run, Hold.WEATHER, RitualWeather.check(level, core, initiator(level, run), weather) != null);
             blocked |= run.holding(Hold.WEATHER);
         }
-        if (!blocked && !run.stageFed && !run.succeeds() && run.stage == def.failAtStage() - 1) {
+        if (!blocked && !run.stageFed && !run.succeeds() && run.stage == run.failAtStage(def) - 1) {
             fail(level, core, entity, def);
             return;
         }
@@ -445,7 +449,7 @@ public final class RitualRuntime {
         for (Map.Entry<Hold, Integer> hold : run.holds.entrySet()) {
             int waited = hold.getValue() + 1;
             hold.setValue(waited);
-            if (waited >= limitSeconds(def, hold.getKey())) {
+            if (waited >= limitSeconds(def, run, hold.getKey())) {
                 fail(level, core, entity, def);
                 return;
             }
@@ -494,6 +498,10 @@ public final class RitualRuntime {
 
     public static int limitSeconds(RitualDefinition def, Hold reason) {
         return reason == Hold.NO_ENERGY ? ENERGY_WAIT_SECONDS : Math.max(1, (def.holdTicks() + 19) / 20);
+    }
+
+    private static int limitSeconds(RitualDefinition def, RitualRun run, Hold reason) {
+        return reason == Hold.NO_ENERGY ? ENERGY_WAIT_SECONDS : Math.max(1, (run.holdTicks(def) + 19) / 20);
     }
 
     @Nullable
@@ -549,7 +557,8 @@ public final class RitualRuntime {
         entity.setRun(null);
         entity.fxEnd(aborted ? RitualFxHooks.END_ABORTED : RitualFxHooks.END_FAILED); // 第 9 条反冲，与扣 SAN 同一刻
         SanityServiceImpl sanity = SanityServiceImpl.instance();
-        int loss = def == null ? 0 : aborted ? abortSanLoss(def) : def.sanLoss();
+        int loss = def == null ? 0 : run == null ? def.sanLoss() : run.sanLoss(def);
+        if (aborted) loss = (loss + 1) / 2;
         MutableComponent result = msg(aborted ? "aborted" : "failed",
                 def == null ? Component.literal("?") : name(def)).copy();
         if (reason != null) result.append(" · ").append(reason);
@@ -854,7 +863,7 @@ public final class RitualRuntime {
     }
 
     private static Component holdMessage(RitualDefinition def, RitualRun run, Hold reason) {
-        int left = Math.max(0, limitSeconds(def, reason) - Math.max(0, run.holdSeconds(reason)));
+        int left = Math.max(0, limitSeconds(def, run, reason) - Math.max(0, run.holdSeconds(reason)));
         return msg("hold", Component.translatable("ritual.forbidden_hex.hold." + reason.id()), left);
     }
 

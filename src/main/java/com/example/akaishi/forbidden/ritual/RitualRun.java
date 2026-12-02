@@ -50,10 +50,16 @@ public final class RitualRun {
     boolean settling; // server-thread reentrancy guard during protection/teleport callbacks
     private int[] rates;
     private int[] durations;
+    private int lockedFailAt;
+    private int lockedSanLoss;
+    private int lockedHoldTicks;
 
     void lockSchedule(RitualDefinition def, int multiplier) {
         rates = def.stages().stream().mapToInt(stage -> stage.energyPerSecond() * multiplier).toArray();
         durations = def.stages().stream().mapToInt(RitualDefinition.Stage::durationSeconds).toArray();
+        lockedFailAt = def.failAtStage();
+        lockedSanLoss = def.sanLoss();
+        lockedHoldTicks = def.holdTicks();
     }
 
     public long paidHalfUnits() {
@@ -71,6 +77,21 @@ public final class RitualRun {
     void lockLegacyReturn() {
         rates = new int[]{2, 3};
         durations = new int[]{10, 15};
+        lockedFailAt = 2;
+        lockedSanLoss = 5;
+        lockedHoldTicks = 1200;
+    }
+
+    int failAtStage(RitualDefinition def) {
+        return rates == null ? def.failAtStage() : lockedFailAt;
+    }
+
+    int sanLoss(RitualDefinition def) {
+        return rates == null ? def.sanLoss() : lockedSanLoss;
+    }
+
+    int holdTicks(RitualDefinition def) {
+        return rates == null ? def.holdTicks() : lockedHoldTicks;
     }
 
     int rate(RitualDefinition def, int index) {
@@ -84,7 +105,8 @@ public final class RitualRun {
     boolean validSchedule(RitualDefinition def) {
         if (rates == null && durations == null) return true; // legacy ledger
         if (rates == null || durations == null || rates.length != def.stages().size()
-                || durations.length != rates.length) return false;
+                || durations.length != rates.length || lockedFailAt < 1 || lockedFailAt > rates.length
+                || lockedSanLoss < 0 || lockedSanLoss > 100 || lockedHoldTicks < 0 || lockedHoldTicks > 72000) return false;
         for (int i = 0; i < rates.length; i++) {
             if (rates[i] < 0 || rates[i] > 128 || durations[i] < 1 || durations[i] > 3600) return false;
         }
@@ -155,6 +177,10 @@ public final class RitualRun {
         tag.putInt("Stage", stage);
         if (rates != null && durations != null) {
             tag.putInt("BillingVersion", 1);
+            tag.putInt("RecipeVersion", 1);
+            tag.putInt("FailAt", lockedFailAt);
+            tag.putInt("SanLoss", lockedSanLoss);
+            tag.putInt("HoldTicks", lockedHoldTicks);
             tag.putIntArray("Rates", rates);
             tag.putIntArray("Durations", durations);
             tag.putLong("PaidHalfUnits", paidHalfUnits());
@@ -185,7 +211,13 @@ public final class RitualRun {
                 || tag.getDouble("Chance") < 0 || tag.getDouble("Chance") > 1) return null;
         RitualRun run = new RitualRun(id, tag.getUUID("Initiator"), tag.getBoolean("Succeeds"), tag.getDouble("Chance"), null);
         if (tag.contains("BillingVersion")) {
-            if (tag.getInt("BillingVersion") != 1) return null;
+            if (tag.getInt("BillingVersion") != 1 || tag.getInt("RecipeVersion") != 1
+                    || !tag.contains("FailAt", net.minecraft.nbt.Tag.TAG_INT)
+                    || !tag.contains("SanLoss", net.minecraft.nbt.Tag.TAG_INT)
+                    || !tag.contains("HoldTicks", net.minecraft.nbt.Tag.TAG_INT)) return null;
+            run.lockedFailAt = tag.getInt("FailAt");
+            run.lockedSanLoss = tag.getInt("SanLoss");
+            run.lockedHoldTicks = tag.getInt("HoldTicks");
             run.rates = tag.getIntArray("Rates");
             run.durations = tag.getIntArray("Durations");
             if (run.rates.length == 0 || run.rates.length != run.durations.length) return null;

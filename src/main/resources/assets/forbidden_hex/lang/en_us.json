@@ -2543,5 +2543,6 @@
   "message.forbidden_hex.life_pact.request_invalid": "The pact request is no longer valid. Ask the other player to request it again.",
   "message.forbidden_hex.life_pact.accepted": "You accepted %s's pact request.",
   "message.forbidden_hex.life_pact.bound": "Life Pact formed with %s.",
-  "message.forbidden_hex.life_pact.target": "Bound to %s"
+  "message.forbidden_hex.life_pact.target": "Bound to %s",
+  "ritual.forbidden_hex.run.travel_recipe": "%s | Core: %s | First offerings: %s | Source: %s / %s (>128 blocks) | Failure SAN: %s"
 }
