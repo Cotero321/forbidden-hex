@@ -249,6 +249,9 @@ public final class RitualCoreBlockEntity extends BlockEntity {
         }
         summary = loaded;
         run = tag.contains("Run") ? RitualRun.load(tag.getCompound("Run")) : null;
+        if (tag.contains("Run") && run == null) {
+            com.mojang.logging.LogUtils.getLogger().warn("Discarding malformed ritual ledger at {}", worldPosition);
+        }
         center = tag.contains("Center") ? ItemStack.of(tag.getCompound("Center")) : ItemStack.EMPTY;
         if (!center.isEmpty()) center.setCount(1);
     }

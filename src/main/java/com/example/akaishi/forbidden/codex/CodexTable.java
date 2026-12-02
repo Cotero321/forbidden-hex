@@ -94,6 +94,8 @@ public final class CodexTable {
                 node("red_summon_lightning", CodexFamily.WITCHCRAFT, 32, false,
                         List.of(id("ritual")), List.of()),
                 node("ender_return_to_respawn", CodexFamily.WITCHCRAFT, 32, false,
+                        List.of(id("ritual")), List.of()),
+                node("ender_recall_bound", CodexFamily.WITCHCRAFT, 32, false,
                         List.of(id("ritual")), List.of()));
     }
 

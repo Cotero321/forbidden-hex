@@ -92,6 +92,17 @@ public final class RitualDefinitionParser {
         int hold = integer(o, root, "hold_ticks", 0, 72000, DEFAULT_HOLD_TICKS);
         int san = integer(o, root, "san_loss", 0, 100, 0);
         List<Outcome> outcomes = outcomes(o, root);
+        if (outcomes.get(0) instanceof Outcome.Recall) {
+            ResourceLocation pact = new ResourceLocation("forbidden_hex", "forbidden_hex_life_pact");
+            long credentials = stages.get(0).offerings().stream()
+                    .filter(offering -> offering instanceof Offering.Credential credential && credential.id().equals(pact)).count();
+            if (credentials != 1) throw fail(at(root, "stages"), "recall requires one Life Pact credential in stage one");
+            for (Stage stage : stages) {
+                if (stage.offerings().stream().anyMatch(offering -> offering instanceof Offering.Item item && item.id().equals(pact))) {
+                    throw fail(at(root, "stages"), "recall must not consume a Life Pact");
+                }
+            }
+        }
         return new RitualDefinition(id, category, centerItem, unlockKey, conditions, success, stages, failAt, hold, san,
                 outcomes);
     }
@@ -204,7 +215,10 @@ public final class RitualDefinitionParser {
             int energy = integer(s, sp, "energy_per_s", 0, 64, null);
             List<Offering> offerings = offerings(s, sp, refs);
             int items = 0;
-            for (Offering offering : offerings) if (offering instanceof Offering.Item item) items += item.count();
+            for (Offering offering : offerings) {
+                if (offering instanceof Offering.Item item) items += item.count();
+                else if (offering instanceof Offering.Credential) items++;
+            }
             // 每座基座只放 1 件，共 8 座
             if (items > 8) throw fail(at(sp, "offerings"), "item offerings need " + items + " pedestals, only 8 exist");
             result.add(new Stage(duration, energy, offerings, fx(s, sp)));
@@ -234,6 +248,11 @@ public final class RitualDefinitionParser {
                     only(o, op, "type", "id", "count");
                     ResourceLocation id = reference(o, op, "id", refs::item, "item");
                     result.add(new Offering.Item(id, integer(o, op, "count", 1, 64, 1)));
+                }
+                case "credential" -> {
+                    only(o, op, "type", "id");
+                    ResourceLocation id = reference(o, op, "id", refs::item, "item");
+                    result.add(new Offering.Credential(id));
                 }
                 case "block" -> {
                     only(o, op, "type", "id", "offset");
@@ -309,6 +328,11 @@ public final class RitualDefinitionParser {
                         throw fail(at(op, "radius"), "only valid with targets within_blocks");
                     }
                     result.add(new Outcome.Teleport(destination, targets, integer(o, op, "radius", 1, 16, 3)));
+                }
+                case "recall" -> {
+                    only(o, op, "type");
+                    if (array.size() != 1) throw fail(p, "recall must be the sole outcome");
+                    result.add(new Outcome.Recall());
                 }
                 case "weather" -> {
                     only(o, op, "type", "target", "duration_s");
