@@ -21,7 +21,6 @@ import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.FormattedText;
 import net.minecraft.network.chat.Style;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
@@ -86,16 +85,7 @@ final class CodexHeldPages {
     private static final float ENTRY_ROW_H = 9;
     private static final float ROW_SCALE = 0.75f;
 
-    /**
-     * 矢量字体 codex_kai（UmbralLib UVG1 数据版本 2）：全部字取霞鹜文楷 Medium 合并外轮廓（OFL-1.1，半角字缩 0.94），
-     * 离线外扩 1.5% em 加粗，全书一律粗体（用户 2026-11-27 22:12；2026-11-28 取消逐笔轮廓）。字形数据在
-     * assets/forbidden_hex/vector_fonts/，授权与修改说明在 META-INF/licenses/codex_kai-*。字不画进手持缓冲：只记进
-     * {@link CodexHeldVectorText.Frame}，界面阶段在光影最终合成之后叠上；本帧不可用时 {@link Page#vector()} 为 null，
-     * 用原版字体。VECTOR_EM：每 em 的画布单位（原版汉字约 8 单位见方）；VECTOR_LIFT：字形相对原版行线上提的 em
-     * （文楷按汉字包围盒拟合到原笔画数据同一方框，字心仍约 0.5 em，取 0，待实机复核）
-     */
     private static final float VECTOR_EM = 8f;
-    private static final float VECTOR_LIFT = 0f;
 
     /** 正文折行缓存：键 = 已解析的正文字符串（换语言自然换键） */
     private static final Map<String, List<FormattedCharSequence>> LINES = new HashMap<>();
@@ -153,7 +143,7 @@ final class CodexHeldPages {
 
     /**
      * 一页的绘制上下文：{@code base} 已把画布原点放到页面左上角、1 单位 = 1 字体像素；{@code vector} 为本帧的矢量字
-     * 记录（null = 用原版字体）
+     * 记录（null = 矢量绘制暂不可用）
      */
     record Page(Font font, MultiBufferSource buffers, Matrix4f base, int light, Matrix4f tip, float foldU,
             boolean tipAbove, boolean innerVisible, boolean tipVisible, CodexHeldVectorText.Frame vector) {
@@ -218,28 +208,17 @@ final class CodexHeldPages {
         }
 
         void line(FormattedCharSequence seq, float x, float y, float scale, int color) {
-            if (tip == null && vector == null) {
-                Matrix4f m = new Matrix4f(base).translate(x, y, 0).scale(scale, scale, 1);
-                font.drawInBatch(seq, 0, 0, color, false, m, buffers, Font.DisplayMode.POLYGON_OFFSET, 0, light);
+            if (vector == null) {
                 return;
             }
-            // 逐字：排版仍按原版字宽（折行与缩字不变），字形换成矢量字记进本帧；翻页纸上按字心落在折线 foldU 哪一侧选矩阵
             float[] cursor = {x};
             seq.accept((index, style, codepoint) -> {
                 FormattedCharSequence glyph = FormattedCharSequence.codepoint(codepoint, style);
                 float w = font.width(glyph) * scale;
                 Matrix4f on = segment(cursor[0] + w / 2);
-                if (on == null) {
-                    cursor[0] += w;
-                    return true;
-                }
-                boolean drawn = vector != null && Style.DEFAULT_FONT.equals(style.getFont())
-                        && vector.cell(on, codepoint, cursor[0], y - VECTOR_LIFT * VECTOR_EM * scale, w,
-                                VECTOR_EM * scale, color);
-                if (!drawn) {
-                    Matrix4f m = new Matrix4f(on).translate(cursor[0], y, 0).scale(scale, scale, 1);
-                    font.drawInBatch(glyph, 0, 0, color, false, m, buffers, Font.DisplayMode.POLYGON_OFFSET, 0,
-                            light);
+                if (on != null && !Character.isWhitespace(codepoint) && !Character.isSpaceChar(codepoint)
+                        && Character.getType(codepoint) != Character.FORMAT) {
+                    vector.cell(on, codepoint, cursor[0], y, w, VECTOR_EM * scale, color);
                 }
                 cursor[0] += w;
                 return true;
@@ -267,7 +246,7 @@ final class CodexHeldPages {
             }
             float size = VECTOR_EM * scale;
             float unit = size / font.em();
-            float top = y - VECTOR_LIFT * size;
+            float top = y;
             float pen = x + (cell - g.advance() * unit) / 2;
             float cx = pen + (g.minX() + g.maxX()) / 2 * unit;
             float cy = top + (font.ascent() - (g.minY() + g.maxY()) / 2) * unit;

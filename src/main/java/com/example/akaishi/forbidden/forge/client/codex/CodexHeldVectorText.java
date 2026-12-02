@@ -72,7 +72,7 @@ final class CodexHeldVectorText {
 
         /**
          * 记一个字：字格左缘 {@code x}、行顶 {@code y}、宽 {@code cell}，每 em {@code size} 个画布单位，坐标在
-         * {@code pose} 里。字体缺这个字时返回 false，调用方改用原版字形
+         * {@code pose} 里。缺字使用文楷问号占位
          */
         boolean cell(Matrix4f pose, int codepoint, float x, float y, float cell, float size, int argb) {
             return cell(pose, codepoint, x, y, cell, size, argb, 0f);
@@ -80,11 +80,8 @@ final class CodexHeldVectorText {
 
         /** 同上，另按 {@code blur}（em）模糊；0 为清晰 */
         boolean cell(Matrix4f pose, int codepoint, float x, float y, float cell, float size, int argb, float blur) {
-            if (!font.has(codepoint)) {
-                return false;
-            }
             if (!covered(pose, x + cell * 0.5f, y + size * 0.5f)) {
-                items.add(new Cell(pose, codepoint, x, y, cell, size, argb, blur));
+                items.add(new Cell(pose, font.has(codepoint) ? codepoint : '?', x, y, cell, size, argb, blur));
             }
             return true;
         }
@@ -198,7 +195,7 @@ final class CodexHeldVectorText {
     }
 
     /**
-     * 挂点里画字前调用：本帧可用时开一份新记录并返回，否则返回 null（书页用原版字体与原版选框）。只在渲染线程调用
+     * 挂点里画字前调用：本帧可用时开一份新记录并返回，暂不可用时返回 null。只在渲染线程调用
      */
     static Frame begin() {
         current = null;
