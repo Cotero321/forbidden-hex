@@ -18,6 +18,8 @@
     "LowerNetherWriteRegionMixin",
     "LowerNetherDecorationResetMixin",
     "PlayerFoodExhaustionMixin",
+    "RitualCurseFoodDataMixin",
+    "RitualCurseHorseRegenMixin",
     "ReworkDamageKnockbackMixin",
     "ReworkPersonalWardMixin",
     "ReworkGuardLinkLivingMixin",

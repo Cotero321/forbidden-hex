@@ -838,6 +838,12 @@ public final class RitualRuntimeGameTests {
         int[] eye = RitualLayout.PEDESTALS.get(2);
         helper.assertTrue(pedestal(helper, pos, eye[0], eye[1]).put(new ItemStack(Items.FERMENTED_SPIDER_EYE)),
                 "Missing fermented spider eye");
+        var refusal = RitualRuntime.begin(level, pos, player, true);
+        helper.assertTrue(refusal != null
+                && refusal.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents text
+                && text.getKey().equals("message.forbidden_hex.codex.unlock_required"),
+                "General ritual research alone must not unlock conversion");
+        SanityServiceImpl.state(player).markCodexUnlock("forbidden_hex:codex/red_life_to_source");
         helper.assertTrue(RitualRuntime.begin(level, pos, player, true) == null, "Conversion should start");
 
         // More energy at the receiving altar cannot pay this run's bill.

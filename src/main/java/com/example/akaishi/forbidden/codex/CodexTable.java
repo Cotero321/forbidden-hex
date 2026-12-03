@@ -11,7 +11,7 @@ import java.util.List;
 /** The research entries and their stable save IDs. */
 public final class CodexTable {
 
-    private static final List<CodexNode> NODES = build();
+    private static final List<CodexNode> NODES = RitualCodexEntries.appendTo(build());
 
     private CodexTable() {
     }
