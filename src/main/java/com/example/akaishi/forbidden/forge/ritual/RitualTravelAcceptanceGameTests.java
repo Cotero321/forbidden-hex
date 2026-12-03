@@ -513,6 +513,7 @@ public final class RitualTravelAcceptanceGameTests {
             Vec3 start = Vec3.atBottomCenterOf(core.offset(x, 0, z));
             cow.moveTo(start.x, start.y, start.z);
             cow.setNoAi(true);
+            level.getChunk(cow.blockPosition());
             check(level.addFreshEntity(cow) && level.getEntity(cow.getUUID()) == cow, "Cow fixture missing from UUID index at " + start);
             return cow;
         }

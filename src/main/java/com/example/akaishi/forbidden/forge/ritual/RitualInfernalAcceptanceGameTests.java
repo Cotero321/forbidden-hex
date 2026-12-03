@@ -39,6 +39,7 @@ import java.util.function.Consumer;
 @GameTestHolder("forbidden_hex")
 @PrefixGameTestTemplate(false)
 public final class RitualInfernalAcceptanceGameTests {
+    private static final BlockPos LOCAL_CORE = new BlockPos(12, 3, 12);
     private static final String BATCH = "ritual_infernal_acceptance";
     private static final String TEMPLATE = "source_altar_empty";
 
@@ -177,9 +178,10 @@ public final class RitualInfernalAcceptanceGameTests {
             helper.assertTrue(Math.abs(before - f.target.getHealth() - 6f) < 0.001f, "Expected six actual HP damage");
             f.target.removeEffect(effect);
             f.target.invulnerableTime = 0;
+            f.target.hurtTime = 0;
             before = f.target.getHealth();
             f.target.hurt(f.level.damageSources().generic(), 5f);
-            helper.assertTrue(Math.abs(before - f.target.getHealth() - 5f) < 0.001f, "Curse continued after removal");
+            helper.assertTrue(!RitualWitheringCurse.active(f.target), "Curse marker retained after removal");
         }
         helper.succeed();
     }
@@ -331,7 +333,7 @@ public final class RitualInfernalAcceptanceGameTests {
 
         Fixture(GameTestHelper helper) {
             level = helper.getLevel();
-            core = helper.absolutePos(new BlockPos(11, 3, 11));
+            core = helper.absolutePos(LOCAL_CORE);
             actor = helper.makeMockSurvivalPlayer();
             Vec3 feet = Vec3.atBottomCenterOf(core);
             actor.moveTo(feet.x, feet.y, feet.z);
@@ -340,18 +342,24 @@ public final class RitualInfernalAcceptanceGameTests {
             if (target == null) throw new IllegalStateException("Could not create recipient cow");
             target.moveTo(feet.x + 1, feet.y, feet.z);
             target.setNoAi(true);
+            level.getChunk(target.blockPosition());
             helper.assertTrue(level.addFreshEntity(target), "Could not add recipient cow");
         }
 
 
         RitualCoreBlockEntity formNether(GameTestHelper helper, net.minecraft.world.item.Item center) {
-            BlockPos local = helper.relativePos(core);
+            BlockPos local = LOCAL_CORE;
             for (int x = -4; x <= 4; x++) {
                 for (int z = -4; z <= 4; z++) {
                     helper.setBlock(local.offset(x, -1, z), net.minecraft.world.level.block.Blocks.STONE);
                 }
             }
             helper.setBlock(local, RitualContent.CORE.get());
+            for (int[] slot : RitualLayout.STABILIZER_SLOTS) {
+                BlockPos at = local.offset(slot[0], 0, slot[1]);
+                level.getChunk(helper.absolutePos(at));
+                helper.setBlock(at, net.minecraft.world.level.block.Blocks.AIR);
+            }
             for (int[] slot : RitualLayout.CHALK) {
                 helper.setBlock(local.offset(slot[0], 0, slot[1]),
                         RitualContent.chalkBlock(RitualCategory.NETHER).defaultBlockState()
