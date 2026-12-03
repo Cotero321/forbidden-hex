@@ -121,20 +121,27 @@ def feather():
     tag = pact_tag()
     owner = rcon(["data get entity RitualA UUID"])[0].partition(" has the following entity data: ")[2]
     assert owner and tag.count(owner) == 2, (owner, tag)
-    setup("phantom_membrane", "feather", tag)
-    rcon(["tp RitualB 12.5 -60 15.5 145 5"])
-    capture("client-a", "feather-aim")
-    play("client-a", ["key:8", "click:right", "raw:feather-preview"])
-    play("client-a", ["key:9", "click:right", "raw:feather-start"])
-    start = snapshot()
-    time.sleep(11)
-    settled = snapshot()
-    effects = rcon(["data get entity RitualA ActiveEffects"])
-    capture("client-a", "feather-settled-a")
-    capture("client-b", "feather-settled-b")
-    record("feather", before=start, after=settled, effects=effects)
-    assert "Center:" not in settled[0] and "Run:" not in settled[0], settled
-    assert number(start[1]) - number(settled[1]) == 40, (start, settled)
+    for attempt in range(1, 4):
+        setup("phantom_membrane", "feather", tag)
+        rcon(["tp RitualB 12.5 -60 15.5 145 5"])
+        capture("client-a", f"feather-{attempt}-aim")
+        play("client-a", ["key:8", "click:right", f"raw:feather-{attempt}-preview"])
+        start = snapshot()
+        play("client-a", ["key:9", "click:right", f"raw:feather-{attempt}-start"])
+        raw_start = snapshot()
+        time.sleep(11)
+        settled = snapshot()
+        effects = rcon(["data get entity RitualA ActiveEffects"])
+        capture("client-a", f"feather-{attempt}-settled-a")
+        capture("client-b", f"feather-{attempt}-settled-b")
+        record(f"feather-{attempt}", before=start, initial=raw_start, after=settled, effects=effects)
+        assert "Run:" in raw_start[0], ("Click did not start a run", raw_start)
+        assert "Run:" not in settled[0], ("Still awaiting settlement", settled)
+        if "Center:" not in settled[0]:
+            assert number(start[1]) - number(settled[1]) == 40, (start, settled)
+            return
+        assert number(start[1]) == number(settled[1]), ("Failed roll consumed source", start, settled)
+    raise AssertionError("No successful E5 roll in three recorded attempts")
 
 
 def main():
