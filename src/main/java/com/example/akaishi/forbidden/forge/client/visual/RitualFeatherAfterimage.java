@@ -37,7 +37,8 @@ final class RitualFeatherAfterimage {
     static void tick(ClientLevel level) {
         long now = level.getGameTime();
         TRAILS.keySet().removeIf(entity -> entity.level() != level
-                || level.getEntity(entity.getId()) != entity || !marked(entity));
+                || level.getEntity(entity.getId()) != entity || !marked(entity)
+                || ClientVisualBudget.detailScale(level, entity.position()) <= 0f);
         for (Entity seen : level.entitiesForRendering()) {
             if (!(seen instanceof LivingEntity entity) || !marked(entity)
                     || ClientVisualBudget.detailScale(level, entity.position()) <= 0f) continue;
