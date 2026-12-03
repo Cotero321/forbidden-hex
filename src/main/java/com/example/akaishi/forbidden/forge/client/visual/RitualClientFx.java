@@ -223,6 +223,7 @@ public final class RitualClientFx implements RitualFxHooks.Client {
     }
 
     private static void clear() {
+        RitualFeatherAfterimage.clear();
         GLOW.clear();
         glowLevel = null;
         TRACKS.clear();
@@ -246,6 +247,7 @@ public final class RitualClientFx implements RitualFxHooks.Client {
             return;
         }
         if (glowLevel != level) {
+            RitualFeatherAfterimage.clear();
             GLOW.clear();
             glowLevel = level;
             lastTick = Long.MIN_VALUE;
@@ -253,6 +255,7 @@ public final class RitualClientFx implements RitualFxHooks.Client {
         long now = level.getGameTime();
         if (now == lastTick) return; // 暂停时游戏时间不走：每个游戏 tick 只发射一次
         lastTick = now;
+        RitualFeatherAfterimage.tick(level);
         GLOW.forEach(Particle::tick);
         GLOW.removeIf(particle -> !particle.isAlive());
         Iterator<Map.Entry<RitualCoreBlockEntity, Track>> tracks = TRACKS.entrySet().iterator();
@@ -670,13 +673,15 @@ public final class RitualClientFx implements RitualFxHooks.Client {
     }
 
     private static void renderScene(@Nullable ClientLevel level, PoseStack pose, Camera view, float partialTick) {
-        if (level == null || TRACKS.isEmpty() && JOBS.isEmpty() && GLOW.isEmpty()) return;
+        if (level == null || (TRACKS.isEmpty() && JOBS.isEmpty() && GLOW.isEmpty()
+                && RitualFeatherAfterimage.isEmpty())) return;
         Vec3 camera = view.getPosition();
         double now = level.getGameTime() + partialTick;
         boolean depthWrite = GL11.glGetBoolean(GL11.GL_DEPTH_WRITEMASK);
         if (PostComposite.inScope()) RenderSystem.depthMask(false);
         try {
             renderGeometry(level, pose, camera, now);
+            if (!RitualFeatherAfterimage.isEmpty()) RitualFeatherAfterimage.render(level, pose, view, partialTick, BUFFER);
             if (level == glowLevel && !GLOW.isEmpty()) renderGlow(pose, view, partialTick);
         } finally {
             RenderSystem.depthMask(depthWrite);

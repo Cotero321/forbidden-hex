@@ -134,6 +134,15 @@ public record RitualDefinition(
         record Recall() implements Outcome {
         }
 
+        record FollowBond() implements Outcome {
+        }
+
+        record Swap() implements Outcome {
+        }
+
+        record MutationFeather(int durationSeconds) implements Outcome {
+        }
+
         record Weather(boolean rain, int durationSeconds) implements Outcome {
         }
 

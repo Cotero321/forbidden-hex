@@ -4,10 +4,13 @@ import com.example.akaishi.forbidden.altar.SourceAltarBlockEntity;
 import com.example.akaishi.forbidden.altar.SourceEnergyNetwork;
 import com.example.akaishi.forbidden.api.sanity.SanityChangeSource;
 import com.example.akaishi.forbidden.codex.CodexUnlocks;
+import com.example.akaishi.forbidden.effect.AkaishiForbiddenEffects;
 import com.example.akaishi.forbidden.ritual.RitualRun.Hold;
 import com.example.akaishi.forbidden.ritual.data.RitualDefinition;
 import com.example.akaishi.forbidden.ritual.data.RitualDefinition.Outcome;
 import com.example.akaishi.forbidden.ritual.data.RitualRegistry;
+import com.example.akaishi.forbidden.ritual.pact.LifePact;
+import com.example.akaishi.forbidden.ritual.pact.RitualFeather;
 import com.example.akaishi.forbidden.sanity.SanityServiceImpl;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -59,6 +62,8 @@ public final class RitualRuntime {
     public static final int RANGE_VERTICAL = 8;
     public static final int ENERGY_WAIT_SECONDS = 120;
     public static final int CONDITION_RECHECK_SECONDS = 20;
+    private static final ResourceLocation ENDER_EYE = new ResourceLocation("minecraft", "ender_eye");
+    private static final ResourceLocation ENDER_PEARL = new ResourceLocation("minecraft", "ender_pearl");
     private static final Map<ServerLevel, List<BoltJob>> BOLTS = new HashMap<>();
     private static final Map<BlockPos, EnergySource> ENERGY_OVERRIDES = new HashMap<>();
 
@@ -134,9 +139,15 @@ public final class RitualRuntime {
         }
         if (planOfferings(level, core, player, def.stages().get(0)) == null) return msg("missing_offering");
 
+        LifePact.Identity boundPact = null;
+        if (def.outcomes().get(0) instanceof Outcome.MutationFeather) {
+            var check = RitualPactTarget.check(level, core, player, null, true, false);
+            if (check.refusal() != null) return check.refusal();
+            boundPact = check.identity();
+        }
         RitualTravel.Quote travel = null;
         if (RitualTravel.applies(def)) {
-            RitualTravel.Check check = RitualTravel.check(level, core, player, def);
+            RitualTravel.Check check = RitualTravel.check(level, core, player, def, null);
             if (check.refusal() != null) return check.refusal();
             travel = check.quote();
             if (def.stages().get(0).energyPerSecond() > 0
@@ -149,6 +160,7 @@ public final class RitualRuntime {
         RitualRun run = new RitualRun(def.id(), player.getUUID(), succeeds, chance, def);
         run.initiatorRef = player;
         run.travel = travel;
+        run.boundPact = boundPact;
         run.lockSchedule(def, travel == null ? 1 : travel.multiplier());
         if (def.outcomes().get(0) instanceof Outcome.Weather) run.weatherRevision = RitualWeather.revision(level);
         if (receiver != null) {
@@ -156,7 +168,11 @@ public final class RitualRuntime {
         }
         entity.setRun(run);
         entity.syncFx(true, false, run.rate(def, 0), null, matchedMask(def, entity.summary()));
-        notify(level, core, run, msg("started", name(def), Math.round(chance * 100)));
+        Component started = msg("started", name(def), Math.round(chance * 100));
+        List<Player> audience = playersInRange(level, core, player);
+        for (Player viewer : audience) showResult(viewer, run, started);
+        if (!audience.contains(player)) showResult(player, run, started);
+        notifyPactPlayer(level, run, audience, started);
         return null;
     }
 
@@ -196,11 +212,20 @@ public final class RitualRuntime {
             ItemStack stack = pedestal.offering();
             if (!stack.isEmpty()) available.merge(BuiltInRegistries.ITEM.getKey(stack.getItem()), 1, Integer::sum);
         }
-        if (category == RitualCategory.END && centerId.equals(new ResourceLocation("minecraft", "ender_eye"))
-                && available.containsKey(RitualTravel.PACT_ID)) {
-            if (available.get(RitualTravel.PACT_ID) != 1) return new Identification(null, msg("travel_pact_conflict"));
-            candidates = candidates.stream().filter(def -> def.firstStageItems().containsKey(RitualTravel.PACT_ID)).toList();
-            if (candidates.isEmpty()) return new Identification(null, msg("travel_pact_conflict"));
+        if (category == RitualCategory.END && centerId.equals(ENDER_EYE)) {
+            int pacts = available.getOrDefault(RitualTravel.PACT_ID, 0);
+            if (pacts > 1) return new Identification(null, msg("travel_pact_conflict"));
+            int pearls = available.getOrDefault(ENDER_PEARL, 0);
+            RitualDefinition recall = candidates.stream()
+                    .filter(def -> def.outcomes().get(0) instanceof Outcome.Recall).findFirst().orElse(null);
+            boolean swapAvailable = candidates.stream().anyMatch(def -> def.outcomes().get(0) instanceof Outcome.Swap);
+            if (recall != null && swapAvailable && pearls > recall.firstStageItems().getOrDefault(ENDER_PEARL, 0)) {
+                // With the swap layout (including a missing pearl), do not fall through to recall or return.
+                candidates = candidates.stream().filter(def -> def.outcomes().get(0) instanceof Outcome.Swap).toList();
+            } else if (pacts == 1 || (recall != null && pearls > 1)) {
+                candidates = candidates.stream().filter(def -> def.firstStageItems().containsKey(RitualTravel.PACT_ID)).toList();
+                if (candidates.isEmpty()) return new Identification(null, msg("travel_pact_conflict"));
+            }
         }
         RitualDefinition best = null;
         RitualDefinition closest = null;
@@ -232,7 +257,8 @@ public final class RitualRuntime {
         List<RitualDefinition> known = RitualRegistry.all().stream()
                 .filter(def -> def.category() == category)
                 .filter(def -> def.outcomes().get(0) instanceof Outcome.Weather
-                        || def.outcomes().get(0) instanceof Outcome.LifeEnergy || RitualTravel.applies(def))
+                        || def.outcomes().get(0) instanceof Outcome.LifeEnergy
+                        || def.outcomes().get(0) instanceof Outcome.MutationFeather || RitualTravel.applies(def))
                 .filter(def -> def.unlockKey() == null || CodexUnlocks.hasUnlocked(player, def.unlockKey()))
                 .sorted(Comparator.comparing(RitualDefinition::id)).toList();
         player.displayClientMessage(msg(known.isEmpty() ? "no_known_trial_recipes" : "trial_recipes"), false);
@@ -269,9 +295,14 @@ public final class RitualRuntime {
         if (failed != null) return msg("condition", conditionName(failed));
         Component refusal = precheckOutcomes(level, core, player, def);
         if (refusal != null) return refusal;
+        if (def.outcomes().get(0) instanceof Outcome.MutationFeather feather) {
+            var check = RitualPactTarget.check(level, core, player, null, true, false);
+            if (check.refusal() != null) return check.refusal();
+            return msg("feather_preview", check.target().getDisplayName(), feather.durationSeconds(), def.totalEnergy());
+        }
         if (RitualTravel.applies(def)) {
             if (planOfferings(level, core, player, def.stages().get(0)) == null) return msg("missing_offering");
-            RitualTravel.Check check = RitualTravel.check(level, core, player, def);
+            RitualTravel.Check check = RitualTravel.check(level, core, player, def, null);
             if (check.refusal() != null) return check.refusal();
             RitualTravel.Quote quote = check.quote();
             int firstRate = def.stages().get(0).energyPerSecond() * quote.multiplier();
@@ -358,19 +389,24 @@ public final class RitualRuntime {
             settle(level, core, entity, def, false, msg("travel_changed"));
             return;
         }
-        if (RitualTravel.applies(def)) {
+        boolean travel = RitualTravel.applies(def);
+        boolean feather = def.outcomes().get(0) instanceof Outcome.MutationFeather;
+        Player pactActor = null;
+        if (travel || feather) {
+            pactActor = initiator(level, run);
+            if (pactActor == null || (pactActor instanceof ServerPlayer player && player.hasDisconnected())) {
+                // A restored ledger can tick before its initiator logs in. Freeze progress and hold timers.
+                entity.syncFx(true, false, run.rate(def, run.stage), firstHold(run), matchedMask(def, entity.summary()));
+                return;
+            }
+        }
+        if (travel) {
             boolean legacyReturn = run.travel == null;
             if (legacyReturn && (!(def.outcomes().get(0) instanceof Outcome.Teleport) || run.hasLockedSchedule())) {
                 settle(level, core, entity, def, false, msg("travel_changed"));
                 return;
             }
-            Player actor = initiator(level, run);
-            if (actor == null || (actor instanceof ServerPlayer player && player.hasDisconnected())) {
-                // A restored ledger can tick before its initiator logs in. Freeze progress and hold timers.
-                entity.syncFx(true, false, run.rate(def, run.stage), firstHold(run), matchedMask(def, entity.summary()));
-                return;
-            }
-            RitualTravel.Check check = RitualTravel.check(level, core, actor, def);
+            RitualTravel.Check check = RitualTravel.check(level, core, pactActor, def, run.travel);
             if (check.refusal() != null) {
                 settle(level, core, entity, def, false, check.refusal());
                 return;
@@ -381,6 +417,17 @@ public final class RitualRuntime {
                 run.lockLegacyReturn();
             } else if (!run.travel.matches(check.quote())) {
                 settle(level, core, entity, def, false, msg("travel_changed"));
+                return;
+            }
+        }
+        if (feather) {
+            if (run.boundPact == null) {
+                settle(level, core, entity, def, false, msg("travel_changed"));
+                return;
+            }
+            var check = RitualPactTarget.check(level, core, pactActor, run.boundPact, true, false);
+            if (check.refusal() != null) {
+                settle(level, core, entity, def, false, check.refusal());
                 return;
             }
         }
@@ -574,9 +621,11 @@ public final class RitualRuntime {
             if (loss > 0) sanity.debitInternal(player, loss, SanityChangeSource.EXTERNAL);
             showResult(player, run, result);
         }
-        if (run != null && run.travel != null && initiator != null && !audience.contains(initiator)) {
+        if (run != null && (run.travel != null || run.boundPact != null)
+                && initiator != null && !audience.contains(initiator)) {
             showResult(initiator, run, result);
         }
+        notifyPactPlayer(level, run, audience, result);
     }
 
     private static void succeed(ServerLevel level, BlockPos core, RitualCoreBlockEntity entity, RitualDefinition def,
@@ -590,8 +639,24 @@ public final class RitualRuntime {
                 return;
             }
         }
+        if (def.outcomes().get(0) instanceof Outcome.MutationFeather feather) {
+            run.settling = true;
+            var check = RitualPactTarget.check(level, core, initiator, run.boundPact, true, false);
+            Component refusal = check.refusal();
+            if (refusal == null && !RitualFeather.apply(check.target(), initiator,
+                    AkaishiForbiddenEffects.RITUAL_FEATHER.get(), feather.durationSeconds() * 20)) {
+                refusal = msg("feather_refused");
+            }
+            if (entity.run() != run) return;
+            if (refusal != null) {
+                settle(level, core, entity, def, false, refusal);
+                return;
+            }
+        }
         if (RitualTravel.applies(def)) {
             run.settling = true;
+            // Persist the completed schedule before synchronous teleport callbacks can save or reenter.
+            entity.markRunChanged();
             Component refusal = RitualTravel.finish(level, core, initiator, def, run);
             if (entity.run() != run) return;
             com.mojang.logging.LogUtils.getLogger().info("Ritual travel {} at {} target {} result {}",
@@ -608,8 +673,10 @@ public final class RitualRuntime {
             for (Outcome outcome : def.outcomes()) runOutcome(level, core, initiator, outcome);
         }
         Component result = msg("success", name(def));
-        notify(level, core, run, result);
-        if (initiator != null && !playersInRange(level, core).contains(initiator)) showResult(initiator, run, result);
+        List<Player> audience = playersInRange(level, core, initiator);
+        for (Player player : audience) showResult(player, run, result);
+        if (initiator != null && !audience.contains(initiator)) showResult(initiator, run, result);
+        notifyPactPlayer(level, run, audience, result);
     }
 
     // ------------------------------------------------------------------ 祭品
@@ -894,6 +961,15 @@ public final class RitualRuntime {
 
     private static void notify(ServerLevel level, BlockPos core, @Nullable RitualRun run, Component message) {
         for (Player player : playersInRange(level, core)) showResult(player, run, message);
+    }
+
+    private static void notifyPactPlayer(ServerLevel level, @Nullable RitualRun run, List<Player> audience,
+                                         Component message) {
+        if (run == null) return;
+        LifePact.Identity pact = run.travel == null ? run.boundPact : run.travel.pact();
+        if (pact == null || pact.targetId().equals(run.initiator())) return;
+        ServerPlayer target = level.getServer().getPlayerList().getPlayer(pact.targetId());
+        if (target != null && !target.hasDisconnected() && !audience.contains(target)) showResult(target, run, message);
     }
 
     private static void showResult(Player player, @Nullable RitualRun run, Component message) {

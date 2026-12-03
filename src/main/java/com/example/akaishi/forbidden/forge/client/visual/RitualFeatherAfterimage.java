@@ -26,6 +26,10 @@ final class RitualFeatherAfterimage {
 
     private RitualFeatherAfterimage() {}
 
+    static boolean isEmpty() {
+        return TRAILS.isEmpty();
+    }
+
     static void clear() {
         TRAILS.clear();
     }
@@ -54,7 +58,7 @@ final class RitualFeatherAfterimage {
         Vec3 cameraPosition = camera.getPosition();
         for (var entry : TRAILS.entrySet()) {
             LivingEntity entity = entry.getKey();
-            if (entity.level() != level || entity == camera.getEntity() && camera.isDetached() == false
+            if (entity.level() != level || entity == camera.getEntity() && !camera.isDetached()
                     || !marked(entity)) continue;
             Vec3 current = anchor(entity);
             float detail = ClientVisualBudget.detailScale(level, current);

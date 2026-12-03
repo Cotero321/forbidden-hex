@@ -92,14 +92,16 @@ public final class RitualDefinitionParser {
         int hold = integer(o, root, "hold_ticks", 0, 72000, DEFAULT_HOLD_TICKS);
         int san = integer(o, root, "san_loss", 0, 100, 0);
         List<Outcome> outcomes = outcomes(o, root);
-        if (outcomes.get(0) instanceof Outcome.Recall) {
+        Outcome primary = outcomes.get(0);
+        if (primary instanceof Outcome.Recall || primary instanceof Outcome.FollowBond
+                || primary instanceof Outcome.Swap || primary instanceof Outcome.MutationFeather) {
             ResourceLocation pact = new ResourceLocation("forbidden_hex", "forbidden_hex_life_pact");
             long credentials = stages.get(0).offerings().stream()
                     .filter(offering -> offering instanceof Offering.Credential credential && credential.id().equals(pact)).count();
-            if (credentials != 1) throw fail(at(root, "stages"), "recall requires one Life Pact credential in stage one");
+            if (credentials != 1) throw fail(at(root, "stages"), "pact outcomes require one Life Pact credential in stage one");
             for (Stage stage : stages) {
                 if (stage.offerings().stream().anyMatch(offering -> offering instanceof Offering.Item item && item.id().equals(pact))) {
-                    throw fail(at(root, "stages"), "recall must not consume a Life Pact");
+                    throw fail(at(root, "stages"), "pact outcomes must not consume a Life Pact");
                 }
             }
         }
@@ -329,10 +331,19 @@ public final class RitualDefinitionParser {
                     }
                     result.add(new Outcome.Teleport(destination, targets, integer(o, op, "radius", 1, 16, 3)));
                 }
-                case "recall" -> {
+                case "recall", "follow_bond", "swap" -> {
                     only(o, op, "type");
-                    if (array.size() != 1) throw fail(p, "recall must be the sole outcome");
-                    result.add(new Outcome.Recall());
+                    if (array.size() != 1) throw fail(p, type + " must be the sole outcome");
+                    result.add(switch (type) {
+                        case "recall" -> new Outcome.Recall();
+                        case "follow_bond" -> new Outcome.FollowBond();
+                        default -> new Outcome.Swap();
+                    });
+                }
+                case "mutation_feather" -> {
+                    only(o, op, "type", "duration_s");
+                    if (array.size() != 1) throw fail(p, type + " must be the sole outcome");
+                    result.add(new Outcome.MutationFeather(integer(o, op, "duration_s", 1, 3600, null)));
                 }
                 case "weather" -> {
                     only(o, op, "type", "target", "duration_s");

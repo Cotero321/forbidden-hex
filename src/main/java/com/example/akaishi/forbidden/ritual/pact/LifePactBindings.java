@@ -61,6 +61,18 @@ public final class LifePactBindings {
         event.setCanceled(true);
     }
 
+    static void bindSelf(ServerPlayer binder, ItemStack stack) {
+        if (!binder.isShiftKeyDown() || binder.isSpectator() || !binder.isAlive() || !LifePact.isPact(stack)) return;
+        REQUESTS.remove(binder.getUUID());
+        Status writable = canBind(binder, stack);
+        Status allowed = LifePact.checkTarget(binder, binder.getUUID(), true);
+        if (writable != Status.OK || allowed != Status.OK) {
+            binder.displayClientMessage((writable != Status.OK ? writable : allowed).message(), true);
+            return;
+        }
+        bind(binder, stack, binder);
+    }
+
     private static void begin(ServerPlayer binder, Entity entity, InteractionHand hand, ItemStack stack) {
         REQUESTS.remove(binder.getUUID());
         if (binder.isSpectator() || !binder.isAlive()) return;

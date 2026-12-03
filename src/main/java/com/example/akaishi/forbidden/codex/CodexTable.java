@@ -96,6 +96,12 @@ public final class CodexTable {
                 node("ender_return_to_respawn", CodexFamily.WITCHCRAFT, 32, false,
                         List.of(id("ritual")), List.of()),
                 node("ender_recall_bound", CodexFamily.WITCHCRAFT, 32, false,
+                        List.of(id("ritual")), List.of()),
+                node("ender_follow_bond", CodexFamily.WITCHCRAFT, 32, false,
+                        List.of(id("ritual")), List.of()),
+                node("ender_swap", CodexFamily.WITCHCRAFT, 32, false,
+                        List.of(id("ritual")), List.of()),
+                node("ender_mutation_feather", CodexFamily.WITCHCRAFT, 32, false,
                         List.of(id("ritual")), List.of()));
     }
 
