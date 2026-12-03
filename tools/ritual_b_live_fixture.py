@@ -57,7 +57,7 @@ def nearby(a, b):
 
 
 def swap_once(reject, attempt):
-    label = f"swap-{attempt}"
+    label = f"swap-reject-{attempt}" if reject else f"swap-allow-{attempt}"
     tag = pact_tag()
     setup("ender_eye", "ender_pearl", tag)
     rcon(["tp RitualB 13.5 -60 18.5 0 0"])
