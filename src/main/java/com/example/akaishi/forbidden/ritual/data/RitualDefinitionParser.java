@@ -94,7 +94,8 @@ public final class RitualDefinitionParser {
         List<Outcome> outcomes = outcomes(o, root);
         Outcome primary = outcomes.get(0);
         if (primary instanceof Outcome.Recall || primary instanceof Outcome.FollowBond
-                || primary instanceof Outcome.Swap || primary instanceof Outcome.MutationFeather) {
+                || primary instanceof Outcome.Swap || primary instanceof Outcome.MutationFeather
+                || primary instanceof Outcome.BoundWound || primary instanceof Outcome.WitheringCurse) {
             ResourceLocation pact = new ResourceLocation("forbidden_hex", "forbidden_hex_life_pact");
             long credentials = stages.get(0).offerings().stream()
                     .filter(offering -> offering instanceof Offering.Credential credential && credential.id().equals(pact)).count();
@@ -344,6 +345,32 @@ public final class RitualDefinitionParser {
                     only(o, op, "type", "duration_s");
                     if (array.size() != 1) throw fail(p, type + " must be the sole outcome");
                     result.add(new Outcome.MutationFeather(integer(o, op, "duration_s", 1, 3600, null)));
+                }
+                case "life_drain" -> {
+                    only(o, op, "type", "donor_radius", "half_hp_per_s", "max_total_half_hp");
+                    if (array.size() != 1) throw fail(p, type + " must be the sole outcome");
+                    result.add(new Outcome.LifeDrain(integer(o, op, "donor_radius", 1, 16, null),
+                            integer(o, op, "half_hp_per_s", 1, 2, null),
+                            integer(o, op, "max_total_half_hp", 1, 20, null)));
+                }
+                case "infernal_empower" -> {
+                    only(o, op, "type", "radius", "duration_s", "energy_per_s");
+                    if (array.size() != 1) throw fail(p, type + " must be the sole outcome");
+                    result.add(new Outcome.InfernalEmpower(integer(o, op, "radius", 1, 16, null),
+                            integer(o, op, "duration_s", 1, 3600, null),
+                            integer(o, op, "energy_per_s", 1, 64, null)));
+                }
+                case "bound_wound" -> {
+                    only(o, op, "type", "radius", "amount_half_hp");
+                    if (array.size() != 1) throw fail(p, type + " must be the sole outcome");
+                    result.add(new Outcome.BoundWound(integer(o, op, "amount_half_hp", 1, 16, null),
+                            integer(o, op, "radius", 1, 64, null)));
+                }
+                case "withering_curse" -> {
+                    only(o, op, "type", "radius", "duration_s");
+                    if (array.size() != 1) throw fail(p, type + " must be the sole outcome");
+                    result.add(new Outcome.WitheringCurse(integer(o, op, "radius", 1, 64, null),
+                            integer(o, op, "duration_s", 1, 3600, null)));
                 }
                 case "weather" -> {
                     only(o, op, "type", "target", "duration_s");

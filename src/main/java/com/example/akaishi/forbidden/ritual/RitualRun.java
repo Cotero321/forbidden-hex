@@ -2,6 +2,7 @@ package com.example.akaishi.forbidden.ritual;
 
 import com.example.akaishi.forbidden.ritual.data.RitualDefinition;
 import com.example.akaishi.forbidden.ritual.pact.LifePact;
+import com.example.akaishi.forbidden.ritual.pact.RitualBoundWound;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
@@ -19,7 +20,7 @@ import java.util.UUID;
 public final class RitualRun {
     /** HOLDING 的原因；每个原因各自计时（秒），任何一个超时就失败。 */
     public enum Hold {
-        NO_ENERGY, STRUCTURE, CONDITION, NO_OFFERING, WEATHER, CONVERSION_ALTAR, CONVERSION_FULL, CONVERSION_DONOR;
+        NO_ENERGY, STRUCTURE, CONDITION, NO_OFFERING, WEATHER, CONVERSION_ALTAR, CONVERSION_FULL, CONVERSION_DONOR, DRAIN_FULL, DONOR_BUSY;
 
         public String id() {
             return name().toLowerCase(Locale.ROOT);
@@ -49,6 +50,11 @@ public final class RitualRun {
     RitualDefinition definition;
     RitualTravel.Quote travel;
     LifePact.Identity boundPact;
+    UUID drainDonor;
+    float drainedHp;
+    float restoredHp;
+    RitualBoundWound.Preview confirmedWound;
+    RitualSustain sustain;
     boolean settling; // server-thread reentrancy guard during protection/teleport callbacks
     private int[] rates;
     private int[] durations;
@@ -69,6 +75,7 @@ public final class RitualRun {
         long total = 0;
         for (int i = 0; i < stage && i < rates.length; i++) total += 2L * rates[i] * durations[i];
         if (stage >= 0 && stage < rates.length) total += 2L * rates[stage] * second;
+        if (sustain != null) total += 2L * sustain.rate() * second;
         return total;
     }
 
@@ -192,6 +199,19 @@ public final class RitualRun {
         tag.putInt("ConditionTimer", conditionTimer);
         if (travel != null) tag.put("Travel", travel.save());
         if (boundPact != null) tag.put("BoundPact", boundPact.save());
+        if (sustain != null) tag.put("Sustain", sustain.save());
+        if (drainDonor != null) {
+            tag.putUUID("DrainDonor", drainDonor);
+            tag.putFloat("DrainedHp", drainedHp);
+            tag.putFloat("RestoredHp", restoredHp);
+        }
+        if (confirmedWound != null) {
+            CompoundTag wound = new CompoundTag();
+            wound.putFloat("PlannedHp", confirmedWound.plannedHp());
+            wound.putFloat("TargetHp", confirmedWound.targetAvailableHp());
+            wound.putFloat("ActorHp", confirmedWound.initiatorAvailableHp());
+            tag.put("ConfirmedWound", wound);
+        }
         if (weatherRevision != 0) tag.putLong("WeatherRevision", weatherRevision);
         CompoundTag holdTag = new CompoundTag();
         holds.forEach((reason, seconds) -> holdTag.putInt(reason.id(), seconds));
@@ -236,7 +256,30 @@ public final class RitualRun {
         run.stage = tag.getInt("Stage");
         run.second = tag.getInt("Second");
         run.stageFed = tag.getBoolean("StageFed");
-        if (run.stage < 0 || run.second < 0 || (run.second > 0 && !run.stageFed)) return null;
+        if (tag.contains("Sustain")) {
+            run.sustain = RitualSustain.load(tag.getCompound("Sustain"));
+            if (run.sustain == null || run.rates == null || run.stage != run.rates.length
+                    || !run.succeeds() || run.stageFed || run.second >= run.sustain.duration()) return null;
+        }
+        if (tag.hasUUID("DrainDonor")) {
+            run.drainDonor = tag.getUUID("DrainDonor");
+            run.drainedHp = tag.getFloat("DrainedHp");
+            run.restoredHp = tag.getFloat("RestoredHp");
+            if (run.rates == null || !Float.isFinite(run.drainedHp) || !Float.isFinite(run.restoredHp)
+                    || run.drainedHp < 0 || run.drainedHp > 10 || run.restoredHp < 0
+                    || run.restoredHp > run.drainedHp) return null;
+        }
+        if (tag.contains("ConfirmedWound")) {
+            CompoundTag wound = tag.getCompound("ConfirmedWound");
+            float planned = wound.getFloat("PlannedHp");
+            float target = wound.getFloat("TargetHp");
+            float actor = wound.getFloat("ActorHp");
+            if (run.boundPact == null || !Float.isFinite(planned) || !Float.isFinite(target)
+                    || !Float.isFinite(actor) || planned <= 0 || planned > 8
+                    || actor <= 0 || Math.min(planned, target) < actor) return null;
+            run.confirmedWound = new RitualBoundWound.Preview(planned, target, actor, true);
+        }
+        if (run.stage < 0 || run.second < 0 || (run.sustain == null && run.second > 0 && !run.stageFed)) return null;
         if (run.rates != null && (!tag.contains("PaidHalfUnits", net.minecraft.nbt.Tag.TAG_LONG)
                 || tag.getLong("PaidHalfUnits") != run.paidHalfUnits())) return null;
         run.conditionTimer = Math.max(0, tag.getInt("ConditionTimer"));

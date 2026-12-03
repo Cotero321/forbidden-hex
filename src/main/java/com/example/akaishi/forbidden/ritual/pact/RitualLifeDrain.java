@@ -81,9 +81,9 @@ public final class RitualLifeDrain {
         if (!Float.isFinite(amount) || amount <= 0f) return new Transfer(0f, 0f);
 
         donor.hurt(RitualHealthDamage.source(level, DAMAGE, actor, donor, amount), amount);
-        float extracted = Math.max(0f, beforeDonor - donor.getHealth());
-        if (extracted > 0f && actor.isAlive()) actor.heal(Math.min(extracted, amount));
-        return new Transfer(extracted, Math.max(0f, actor.getHealth() - beforeActor));
+        float extracted = Math.min(amount, Math.max(0f, beforeDonor - donor.getHealth()));
+        if (extracted > 0f && actor.isAlive() && actor.level() == level) actor.heal(extracted);
+        return new Transfer(extracted, Math.min(extracted, Math.max(0f, actor.getHealth() - beforeActor)));
     }
 
     public static boolean actorInCircle(ServerLevel level, BlockPos core, Player actor) {

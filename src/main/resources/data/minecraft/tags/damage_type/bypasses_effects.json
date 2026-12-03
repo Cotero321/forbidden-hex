@@ -1,0 +1,7 @@
+{
+  "replace": false,
+  "values": [
+    "forbidden_hex:ritual_bound_wound",
+    "forbidden_hex:ritual_life_drain"
+  ]
+}

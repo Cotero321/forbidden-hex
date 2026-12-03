@@ -79,7 +79,7 @@ public final class LifePact {
         return status == Status.OK ? new Resolution(status, target) : rejected(status);
     }
 
-    static Status checkTarget(LivingEntity target, UUID actorId, boolean allowPlayers) {
+    public static Status checkTarget(LivingEntity target, UUID actorId, boolean allowPlayers) {
         if (target instanceof GuardedBoss || target.getType().is(Tags.EntityTypes.BOSSES)
                 || target.getType() == EntityType.WITHER
                 || target.getType() == EntityType.ENDER_DRAGON) return Status.BOSS;

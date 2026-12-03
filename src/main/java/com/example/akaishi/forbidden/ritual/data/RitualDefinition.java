@@ -143,6 +143,18 @@ public record RitualDefinition(
         record MutationFeather(int durationSeconds) implements Outcome {
         }
 
+        record LifeDrain(int donorRadius, int halfHpPerSecond, int maxTotalHalfHp) implements Outcome {
+        }
+
+        record InfernalEmpower(int radius, int durationSeconds, int energyPerSecond) implements Outcome {
+        }
+
+        record BoundWound(int amountHalfHp, int radius) implements Outcome {
+        }
+
+        record WitheringCurse(int radius, int durationSeconds) implements Outcome {
+        }
+
         record Weather(boolean rain, int durationSeconds) implements Outcome {
         }
 

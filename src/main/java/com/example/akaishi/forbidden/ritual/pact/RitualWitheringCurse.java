@@ -31,9 +31,14 @@ public final class RitualWitheringCurse extends MobEffect {
         MobEffectInstance wither = new MobEffectInstance(MobEffects.WITHER, durationTicks, 0, false, false, true);
         MobEffectInstance curse = new MobEffectInstance(marker, durationTicks, 0, false, false, true);
         if (!target.canBeAffected(wither) || !target.canBeAffected(curse)) return false;
-        target.addEffect(wither, actor);
-        if (!target.hasEffect(MobEffects.WITHER)) return false;
-        target.addEffect(curse, actor);
+        boolean alreadyCursed = active(target);
+        boolean alreadyWithered = target.hasEffect(MobEffects.WITHER);
+        if (!alreadyCursed && !target.addEffect(curse, actor)) return false;
+        if (!target.addEffect(wither, actor) && !alreadyWithered) {
+            if (!alreadyCursed) target.removeEffect(marker);
+            return false;
+        }
+        if (alreadyCursed) target.addEffect(curse, actor);
         return active(target);
     }
 
