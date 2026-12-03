@@ -48,6 +48,7 @@ import java.util.function.Consumer;
 @PrefixGameTestTemplate(false)
 public final class RitualTravelAcceptanceGameTests {
     private static final String BATCH = "ritual_travel_acceptance";
+    private static final String BATCH_B = "ritual_batch_b_travel";
     private static final String TEMPLATE = "source_altar_empty";
     private static final String RECALL = "forbidden_hex:ender_recall_bound";
     private static final String RETURN = "forbidden_hex:ender_return_to_respawn";
@@ -275,6 +276,189 @@ public final class RitualTravelAcceptanceGameTests {
                 "Unexpected price at " + origin + " -> " + target);
     }
 
+
+    @GameTest(template = TEMPLATE, batch = BATCH_B)
+    public static void featherBlankPactCanBindToItsOwner(GameTestHelper helper) {
+        try (Fixture f = new Fixture(helper)) {
+            f.stockFeather(true);
+            var read = LifePact.read(f.pedestal(0).offering());
+            f.check(read.status() == LifePact.Status.OK && read.identity().ownerId().equals(f.actor.getUUID())
+                    && read.identity().targetId().equals(f.actor.getUUID()),
+                    "Sneak-use of a blank pact did not sign the actor's own identity");
+        }
+        helper.succeed();
+    }
+
+
+    @GameTest(template = TEMPLATE, batch = BATCH_B)
+    public static void followMovesOnlyItsLockedCowToTheLatestAnchor(GameTestHelper helper) {
+        try (Fixture f = new Fixture(helper)) {
+            f.stockFollow();
+            f.energy(130);
+            Vec3 start = f.target.position();
+            f.open("ender_follow_bond", true);
+            f.check(f.runTag().getCompound("Travel").getUUID("Target").equals(f.target.getUUID()),
+                    "Follow locked the anchor rather than the selected subject");
+            f.moveCow(f.bystander, -3, -3);
+            Vec3 other = f.bystander.position();
+            f.moveCow(f.anchor, -6, 0);
+            Vec3 destination = f.anchor.position();
+            f.step(25);
+            f.check(f.entity.run() == null && !f.entity.hasCenter() && f.balance == 0,
+                    "Follow did not settle from 130 origin half units");
+            f.check(!f.target.position().equals(start) && f.target.distanceToSqr(destination) <= 9,
+                    "Locked cow did not follow the latest anchor feet");
+            f.check(f.bystander.position().equals(other) && f.anchor.position().equals(destination),
+                    "Follow moved an unselected cow or its anchor");
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = TEMPLATE, batch = BATCH_B)
+    public static void followRefusesReplacementSubject(GameTestHelper helper) {
+        try (Fixture f = new Fixture(helper)) {
+            f.stockFollow();
+            f.energy(130);
+            f.open("ender_follow_bond", true);
+            f.moveCow(f.target, 7, 0);
+            f.moveCow(f.bystander, -3, -3);
+            Vec3 replacement = f.bystander.position();
+            Vec3 old = f.target.position();
+            f.step(1);
+            f.check(f.entity.run() == null && f.entity.hasCenter() && f.balance == 130,
+                    "A changed subject did not abort before the first debit");
+            f.check(f.target.position().equals(old) && f.bystander.position().equals(replacement),
+                    "Locked subject or replacement moved");
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = TEMPLATE, batch = BATCH_B)
+    public static void followLeavesOfferingsAtHalfUnitShortfalls(GameTestHelper helper) {
+        try (Fixture f = new Fixture(helper)) {
+            f.stockFollow();
+            f.energy(130);
+            f.open("ender_follow_bond", true);
+            f.balance = 3;
+            f.step(1);
+            f.progress(0, 0, false, 0);
+            f.check(f.balance == 3 && f.items(Items.ENDER_PEARL) == 2,
+                    "Follow consumed first offerings before the entire debit");
+            f.balance = 40;
+            f.step(11);
+            f.progress(1, 0, false, 40);
+            f.balance = 5;
+            f.step(1);
+            f.progress(1, 0, false, 40);
+            f.check(f.balance == 5 && f.items(Items.CHORUS_FRUIT) == 4,
+                    "Follow consumed the second offerings before the entire debit");
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = TEMPLATE, batch = BATCH_B)
+    public static void threePearlSwapDoesNotFallThroughToRecall(GameTestHelper helper) {
+        try (Fixture f = new Fixture(helper)) {
+            f.stockRecall();
+            f.energy(200);
+            f.put(5, Items.ENDER_PEARL);
+            f.refusal(MESSAGE + "missing_for");
+            f.put(6, Items.ENDER_PEARL);
+            var found = RitualRuntime.identify(f.level, f.core,
+                    com.example.akaishi.forbidden.ritual.data.RitualRegistry.all());
+            f.check(found.match() != null && found.match().id().toString().equals("forbidden_hex:ender_swap"),
+                    "Four pearls and a pact did not select E1 with chorus fruit preloaded");
+            f.pedestal(0).take();
+            f.put(0, new ItemStack(RitualContent.LIFE_PACT.get()));
+            SanityServiceImpl.state(f.actor).markCodexUnlock("forbidden_hex:codex/ender_swap");
+            f.refusal("message.forbidden_hex.life_pact.unbound");
+            f.check(f.balance == 200 && f.entity.hasCenter() && f.entity.run() == null,
+                    "An invalid swap pact mutated the run or balance");
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = TEMPLATE, batch = BATCH_B)
+    public static void swapProtectionCanVetoAtInitiator(GameTestHelper helper) {
+        verifySwapVeto(helper, true);
+        helper.succeed();
+    }
+
+    @GameTest(template = TEMPLATE, batch = BATCH_B)
+    public static void swapProtectionCanVetoAtTarget(GameTestHelper helper) {
+        verifySwapVeto(helper, false);
+        helper.succeed();
+    }
+
+    private static void verifySwapVeto(GameTestHelper helper, boolean vetoInitiator) {
+        try (Fixture f = new Fixture(helper)) {
+            f.actor.moveTo(f.core.getX() + 2.5, f.core.getY(), f.core.getZ() + 0.5);
+            f.put(0, f.originalPact);
+            for (int i = 1; i <= 4; i++) f.put(i, Items.ENDER_PEARL);
+            f.energy(60);
+            f.open("ender_swap", true);
+            Vec3 first = f.actor.position();
+            Vec3 second = f.target.position();
+            int[] events = {0};
+            Consumer<EntityTeleportEvent.EnderEntity> deny = event -> {
+                if (event.getEntity() == f.target || event.getEntity() == f.actor) {
+                    events[0]++;
+                    if (event.getEntity() == (vetoInitiator ? f.actor : f.target)) event.setCanceled(true);
+                }
+            };
+            MinecraftForge.EVENT_BUS.addListener(deny);
+            try {
+                f.step(10);
+                f.check(events[0] == (vetoInitiator ? 2 : 1), "Expected protection event at the selected end");
+                f.check(f.actor.position().equals(first) && f.target.position().equals(second)
+                        && f.entity.hasCenter() && f.entity.run() == null, "Swap veto moved an endpoint or spent the center");
+            } finally {
+                MinecraftForge.EVENT_BUS.unregister(deny);
+            }
+        }
+    }
+
+    @GameTest(template = TEMPLATE, batch = BATCH_B)
+    public static void featherPreservesLongerSlowFall(GameTestHelper helper) {
+        try (Fixture f = new Fixture(helper)) {
+            f.stockFeather(false);
+            var slow = net.minecraft.world.effect.MobEffects.SLOW_FALLING;
+            var marker = com.example.akaishi.forbidden.effect.AkaishiForbiddenEffects.RITUAL_FEATHER.get();
+            f.target.addEffect(new net.minecraft.world.effect.MobEffectInstance(slow, 7200, 1));
+            f.energy(40);
+            f.open("ender_mutation_feather", true);
+            f.step(10);
+            var appearance = f.target.getEffect(marker);
+            var prior = f.target.getEffect(slow);
+            f.check(appearance != null && appearance.getDuration() == 6000,
+                    "Successful E5 did not grant the 300-second marker");
+            f.check(prior != null && prior.getDuration() == 7200 && prior.getAmplifier() == 1,
+                    "E5 replaced independent stronger, longer Slow Falling");
+            f.target.removeEffect(marker);
+            f.check(f.target.getEffect(slow) == prior, "Marker removal purged independent Slow Falling");
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = TEMPLATE, batch = BATCH_B)
+    public static void featherFailureLeavesCenterAndEffectsUnchanged(GameTestHelper helper) {
+        try (Fixture f = new Fixture(helper)) {
+            f.stockFeather(false);
+            var slow = net.minecraft.world.effect.MobEffects.SLOW_FALLING;
+            var marker = com.example.akaishi.forbidden.effect.AkaishiForbiddenEffects.RITUAL_FEATHER.get();
+            f.target.addEffect(new net.minecraft.world.effect.MobEffectInstance(slow, 100, 0));
+            var prior = f.target.getEffect(slow);
+            f.energy(40);
+            f.open("ender_mutation_feather", false);
+            f.step(10);
+            f.check(f.entity.run() == null && f.entity.hasCenter() && f.balance == 40 && f.items(Items.FEATHER) == 4,
+                    "E5 failed-roll spent the center, first offerings or source energy");
+            f.check(!f.target.hasEffect(marker) && f.target.getEffect(slow) == prior && prior.getDuration() == 100,
+                    "Failed E5 modified independent effects or added the marker");
+        }
+        helper.succeed();
+    }
+
     private static final class Fixture implements AutoCloseable {
         final GameTestHelper helper;
         final ServerLevel level;
@@ -356,6 +540,50 @@ public final class RitualTravelAcceptanceGameTests {
                 if (pedestal(index).offering().is(item)) count++;
             }
             return count;
+        }
+
+
+        Cow anchor;
+
+        void moveCow(Cow cow, int x, int z) {
+            Vec3 feet = Vec3.atBottomCenterOf(core.offset(x, 0, z));
+            cow.moveTo(feet.x, feet.y, feet.z);
+        }
+
+        void stockFollow() {
+            entity.takeCenter();
+            check(entity.putCenter(new ItemStack(Items.CHORUS_FLOWER)), "Cannot stock Follow center");
+            moveCow(target, 0, 1);
+            anchor = cow(7, 0);
+            put(0, pact(actor.getUUID(), anchor.getUUID(), level.dimension().location().toString()));
+            put(1, Items.ENDER_PEARL);
+            put(2, Items.ENDER_PEARL);
+            for (int index = 3; index <= 6; index++) put(index, Items.CHORUS_FRUIT);
+        }
+
+        void stockFeather(boolean bindSelf) {
+            entity.takeCenter();
+            check(entity.putCenter(new ItemStack(Items.PHANTOM_MEMBRANE)), "Cannot stock E5 center");
+            if (bindSelf) {
+                ItemStack blank = new ItemStack(RitualContent.LIFE_PACT.get());
+                net.minecraft.world.InteractionHand hand = net.minecraft.world.InteractionHand.MAIN_HAND;
+                actor.setItemInHand(hand, blank);
+                actor.setShiftKeyDown(true);
+                blank.getItem().use(level, actor, hand);
+                actor.setShiftKeyDown(false);
+                put(0, blank);
+            } else {
+                put(0, originalPact);
+            }
+            for (int index = 1; index <= 4; index++) put(index, Items.FEATHER);
+        }
+
+        void open(String ritual, boolean roll) {
+            String id = "forbidden_hex:" + ritual;
+            SanityServiceImpl.state(actor).markCodexUnlock("forbidden_hex:codex/" + ritual);
+            Component refusal = RitualRuntime.begin(level, core, actor, roll);
+            check(refusal == null, "Could not start " + id + ": " + refusal);
+            check(run().ritualId().toString().equals(id), "Wrong rite selected in place of " + id);
         }
 
         void stockRecall() {
@@ -441,6 +669,7 @@ public final class RitualTravelAcceptanceGameTests {
             RitualRuntime.overrideEnergyForTest(core, null);
             target.discard();
             bystander.discard();
+            if (anchor != null) anchor.discard();
         }
     }
 }
