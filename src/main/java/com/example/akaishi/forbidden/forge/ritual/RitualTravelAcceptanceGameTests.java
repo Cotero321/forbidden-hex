@@ -279,7 +279,7 @@ public final class RitualTravelAcceptanceGameTests {
 
     @GameTest(template = TEMPLATE, batch = BATCH_B)
     public static void featherBlankPactCanBindToItsOwner(GameTestHelper helper) {
-        try (Fixture f = new Fixture(helper)) {
+        try (Fixture f = new Fixture(helper, true)) {
             f.stockFeather(true);
             var read = LifePact.read(f.pedestal(0).offering());
             f.check(read.status() == LifePact.Status.OK && read.identity().ownerId().equals(f.actor.getUUID())
@@ -292,7 +292,7 @@ public final class RitualTravelAcceptanceGameTests {
 
     @GameTest(template = TEMPLATE, batch = BATCH_B)
     public static void followMovesOnlyItsLockedCowToTheLatestAnchor(GameTestHelper helper) {
-        try (Fixture f = new Fixture(helper)) {
+        try (Fixture f = new Fixture(helper, true)) {
             f.stockFollow();
             f.energy(130);
             Vec3 start = f.target.position();
@@ -316,7 +316,7 @@ public final class RitualTravelAcceptanceGameTests {
 
     @GameTest(template = TEMPLATE, batch = BATCH_B)
     public static void followRefusesReplacementSubject(GameTestHelper helper) {
-        try (Fixture f = new Fixture(helper)) {
+        try (Fixture f = new Fixture(helper, true)) {
             f.stockFollow();
             f.energy(130);
             f.open("ender_follow_bond", true);
@@ -335,7 +335,7 @@ public final class RitualTravelAcceptanceGameTests {
 
     @GameTest(template = TEMPLATE, batch = BATCH_B)
     public static void followLeavesOfferingsAtHalfUnitShortfalls(GameTestHelper helper) {
-        try (Fixture f = new Fixture(helper)) {
+        try (Fixture f = new Fixture(helper, true)) {
             f.stockFollow();
             f.energy(130);
             f.open("ender_follow_bond", true);
@@ -358,7 +358,7 @@ public final class RitualTravelAcceptanceGameTests {
 
     @GameTest(template = TEMPLATE, batch = BATCH_B)
     public static void threePearlSwapDoesNotFallThroughToRecall(GameTestHelper helper) {
-        try (Fixture f = new Fixture(helper)) {
+        try (Fixture f = new Fixture(helper, true)) {
             f.stockRecall();
             f.energy(200);
             f.put(5, Items.ENDER_PEARL);
@@ -391,7 +391,7 @@ public final class RitualTravelAcceptanceGameTests {
     }
 
     private static void verifySwapVeto(GameTestHelper helper, boolean vetoInitiator) {
-        try (Fixture f = new Fixture(helper)) {
+        try (Fixture f = new Fixture(helper, true)) {
             f.actor.moveTo(f.core.getX() + 2.5, f.core.getY(), f.core.getZ() + 0.5);
             f.put(0, f.originalPact);
             for (int i = 1; i <= 4; i++) f.put(i, Items.ENDER_PEARL);
@@ -420,7 +420,7 @@ public final class RitualTravelAcceptanceGameTests {
 
     @GameTest(template = TEMPLATE, batch = BATCH_B)
     public static void featherPreservesLongerSlowFall(GameTestHelper helper) {
-        try (Fixture f = new Fixture(helper)) {
+        try (Fixture f = new Fixture(helper, true)) {
             f.stockFeather(false);
             var slow = net.minecraft.world.effect.MobEffects.SLOW_FALLING;
             var marker = com.example.akaishi.forbidden.effect.AkaishiForbiddenEffects.RITUAL_FEATHER.get();
@@ -442,7 +442,7 @@ public final class RitualTravelAcceptanceGameTests {
 
     @GameTest(template = TEMPLATE, batch = BATCH_B)
     public static void featherFailureLeavesCenterAndEffectsUnchanged(GameTestHelper helper) {
-        try (Fixture f = new Fixture(helper)) {
+        try (Fixture f = new Fixture(helper, true)) {
             f.stockFeather(false);
             var slow = net.minecraft.world.effect.MobEffects.SLOW_FALLING;
             var marker = com.example.akaishi.forbidden.effect.AkaishiForbiddenEffects.RITUAL_FEATHER.get();
@@ -471,6 +471,10 @@ public final class RitualTravelAcceptanceGameTests {
         long balance;
 
         Fixture(GameTestHelper helper) {
+            this(helper, false);
+        }
+
+        Fixture(GameTestHelper helper, boolean compact) {
             this.helper = helper;
             level = helper.getLevel();
             core = helper.absolutePos(LOCAL_CORE);
@@ -499,8 +503,8 @@ public final class RitualTravelAcceptanceGameTests {
             SanityServiceImpl.state(actor).markCodexUnlock("forbidden_hex:codex/ender_return_to_respawn");
             SanityServices.get().setSan(actor, 50);
             SanityServices.get().setProtection(actor, 0);
-            target = cow(7, 6);
-            bystander = cow(8, 8);
+            target = compact ? cow(5, 4) : cow(7, 6);
+            bystander = compact ? cow(5, 5) : cow(8, 8);
             originalPact = pact(actor.getUUID(), target.getUUID(), level.dimension().location().toString());
         }
 
@@ -509,7 +513,7 @@ public final class RitualTravelAcceptanceGameTests {
             Vec3 start = Vec3.atBottomCenterOf(core.offset(x, 0, z));
             cow.moveTo(start.x, start.y, start.z);
             cow.setNoAi(true);
-            check(level.addFreshEntity(cow) && level.getEntity(cow.getUUID()) == cow, "Cow fixture missing from UUID index");
+            check(level.addFreshEntity(cow) && level.getEntity(cow.getUUID()) == cow, "Cow fixture missing from UUID index at " + start);
             return cow;
         }
 
