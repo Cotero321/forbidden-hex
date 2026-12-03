@@ -1,6 +1,7 @@
 package com.example.akaishi.forbidden.ritual;
 
 import com.example.akaishi.forbidden.ritual.data.RitualDefinition;
+import com.example.akaishi.forbidden.ritual.pact.LifePact;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
@@ -47,6 +48,7 @@ public final class RitualRun {
     /** 运行时缓存的定义；读档后为 null，按 id 从注册表取回。 */
     RitualDefinition definition;
     RitualTravel.Quote travel;
+    LifePact.Identity boundPact;
     boolean settling; // server-thread reentrancy guard during protection/teleport callbacks
     private int[] rates;
     private int[] durations;
@@ -189,6 +191,7 @@ public final class RitualRun {
         tag.putBoolean("StageFed", stageFed);
         tag.putInt("ConditionTimer", conditionTimer);
         if (travel != null) tag.put("Travel", travel.save());
+        if (boundPact != null) tag.put("BoundPact", boundPact.save());
         if (weatherRevision != 0) tag.putLong("WeatherRevision", weatherRevision);
         CompoundTag holdTag = new CompoundTag();
         holds.forEach((reason, seconds) -> holdTag.putInt(reason.id(), seconds));
@@ -225,6 +228,10 @@ public final class RitualRun {
         if (tag.contains("Travel")) {
             run.travel = RitualTravel.Quote.load(tag.getCompound("Travel"));
             if (run.travel == null || run.rates == null) return null;
+        }
+        if (tag.contains("BoundPact")) {
+            run.boundPact = LifePact.Identity.load(tag.getCompound("BoundPact"));
+            if (run.boundPact == null || run.rates == null || run.travel != null) return null;
         }
         run.stage = tag.getInt("Stage");
         run.second = tag.getInt("Second");

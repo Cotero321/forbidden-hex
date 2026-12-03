@@ -3,6 +3,8 @@ package com.example.akaishi.forbidden.ritual;
 import com.example.akaishi.forbidden.ritual.data.RitualDefinition;
 import com.example.akaishi.forbidden.ritual.data.RitualDefinition.Outcome;
 import com.example.akaishi.forbidden.ritual.pact.LifePact;
+import com.example.akaishi.forbidden.ritual.pact.RitualFollowBond;
+import com.mojang.logging.LogUtils;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
@@ -36,6 +38,8 @@ public final class RitualTravel {
     public static final ResourceLocation PACT_ID = new ResourceLocation("forbidden_hex", "forbidden_hex_life_pact");
     private static final ResourceLocation RETURN_ID = new ResourceLocation("forbidden_hex", "ender_return_to_respawn");
     private static final ResourceLocation RECALL_ID = new ResourceLocation("forbidden_hex", "ender_recall_bound");
+    private static final ResourceLocation FOLLOW_ID = new ResourceLocation("forbidden_hex", "ender_follow_bond");
+    private static final ResourceLocation SWAP_ID = new ResourceLocation("forbidden_hex", "ender_swap");
 
     private RitualTravel() {}
 
@@ -46,7 +50,10 @@ public final class RitualTravel {
     }
 
     static boolean applies(RitualDefinition def) {
-        return RETURN_ID.equals(def.id()) || RECALL_ID.equals(def.id()) || def.outcomes().get(0) instanceof Outcome.Recall;
+        Outcome outcome = def.outcomes().get(0);
+        return RETURN_ID.equals(def.id()) || RECALL_ID.equals(def.id()) || FOLLOW_ID.equals(def.id())
+                || SWAP_ID.equals(def.id()) || outcome instanceof Outcome.Recall
+                || outcome instanceof Outcome.FollowBond || outcome instanceof Outcome.Swap;
     }
 
     public record Quote(UUID target, ResourceLocation dimension, Vec3 pricePoint, Vec3 landing, int threshold,
@@ -102,53 +109,69 @@ public final class RitualTravel {
         }
     }
 
-    static Check check(ServerLevel level, BlockPos core, @Nullable Player actor, RitualDefinition def) {
+    static Check check(ServerLevel level, BlockPos core, @Nullable Player actor, RitualDefinition def,
+                       @Nullable Quote locked) {
         if (!RitualRuntime.canAct(level, core, actor)) return Check.refused(RitualRuntime.msg("travel_actor"));
-        List<RitualPedestalBlockEntity> pacts = RitualRuntime.pedestals(level, core).stream()
-                .filter(pedestal -> LifePact.isPact(pedestal.offering())).toList();
         if (def.outcomes().size() != 1) return Check.refused(RitualRuntime.msg("travel_changed"));
         Outcome outcome = def.outcomes().get(0);
         if ((RECALL_ID.equals(def.id()) && !(outcome instanceof Outcome.Recall))
+                || (FOLLOW_ID.equals(def.id()) && !(outcome instanceof Outcome.FollowBond))
+                || (SWAP_ID.equals(def.id()) && !(outcome instanceof Outcome.Swap))
                 || (RETURN_ID.equals(def.id()) && !(outcome instanceof Outcome.Teleport))) {
             return Check.refused(RitualRuntime.msg("travel_changed"));
         }
-        if (outcome instanceof Outcome.Recall) {
-            if (pacts.size() != 1) return Check.refused(RitualRuntime.msg("travel_pact_conflict"));
-            LifePact.ReadResult read = LifePact.read(pacts.get(0).offering());
-            if (read.status() != LifePact.Status.OK) return pactFailure(read.status());
-            LifePact.Resolution resolved = LifePact.resolve(level, actor.getUUID(), read.identity(), false);
-            if (resolved.status() != LifePact.Status.OK) return pactFailure(resolved.status());
+        LifePact.Identity lockedPact = locked == null ? null : locked.pact();
+        if (outcome instanceof Outcome.FollowBond) {
+            var credential = RitualPactTarget.read(level, core, lockedPact);
+            if (credential.refusal() != null) return Check.refused(credential.refusal());
+            var follow = RitualFollowBond.check(level, core, actor, credential.identity(), locked, RitualTravel::safe);
+            return new Check(follow.quote(), follow.target(), follow.refusal());
+        }
+        if (outcome instanceof Outcome.Recall || outcome instanceof Outcome.Swap) {
+            boolean swap = outcome instanceof Outcome.Swap;
+            var resolved = RitualPactTarget.check(level, core, actor, lockedPact, swap, swap);
+            if (resolved.refusal() != null) return Check.refused(resolved.refusal());
             LivingEntity target = resolved.target();
-            if (target == null || !level.hasChunkAt(target.blockPosition())
-                    || !level.getWorldBorder().isWithinBounds(target.blockPosition())
-                    || !level.mayInteract(actor, target.blockPosition())) {
-                return Check.refused(RitualRuntime.msg("travel_permission"));
-            }
+            if (swap) return checkSwap(level, actor, target, resolved.identity());
             Vec3 landing = recallLanding(level, core, actor, target);
             if (landing == null) return Check.refused(RitualRuntime.msg("travel_no_landing"));
-            return quoted(level, core, target, target.position(), landing, read.identity());
+            return quoted(level, Vec3.atCenterOf(core), target, target.position(), landing, resolved.identity());
         }
         if (!(outcome instanceof Outcome.Teleport) || !(actor instanceof ServerPlayer player)) {
             return Check.refused(RitualRuntime.msg("travel_actor"));
         }
-        if (!pacts.isEmpty()) return Check.refused(RitualRuntime.msg("travel_pact_conflict"));
+        if (RitualRuntime.pedestals(level, core).stream().anyMatch(pedestal -> LifePact.isPact(pedestal.offering()))) {
+            return Check.refused(RitualRuntime.msg("travel_pact_conflict"));
+        }
         if (player.isPassenger() || player.isVehicle()) return Check.refused(RitualRuntime.msg("travel_actor"));
         if (player.getRespawnDimension() != level.dimension()) {
             return Check.refused(RitualRuntime.msg("respawn_elsewhere"));
         }
         Vec3 landing = returnLanding(level, player);
         if (landing == null) return Check.refused(RitualRuntime.msg("travel_no_landing"));
-        return quoted(level, core, player, landing, landing, null);
+        return quoted(level, Vec3.atCenterOf(core), player, landing, landing, null);
     }
 
-    private static Check pactFailure(LifePact.Status status) {
-        return Check.refused(status.message());
+    private static Check checkSwap(ServerLevel level, Player actor, LivingEntity target, LifePact.Identity pact) {
+        if (actor == target) return Check.refused(RitualRuntime.msg("swap_self"));
+        if (actor.isPassenger() || actor.isVehicle()) return Check.refused(RitualRuntime.msg("travel_actor"));
+        Vec3 actorFeet = actor.position();
+        Vec3 targetFeet = target.position();
+        Player targetAuthority = target instanceof Player player ? player : actor;
+        if (!safe(level, actor, actor, targetFeet, target)
+                || !safe(level, actor, target, actorFeet, actor)
+                || (targetAuthority != actor && (!safe(level, targetAuthority, actor, targetFeet, target)
+                        || !safe(level, targetAuthority, target, actorFeet, actor)))
+                || landingBounds(actor, targetFeet).intersects(landingBounds(target, actorFeet))) {
+            return Check.refused(RitualRuntime.msg("swap_no_landing"));
+        }
+        return quoted(level, actorFeet, target, targetFeet, actorFeet, pact);
     }
 
-    private static Check quoted(ServerLevel level, BlockPos core, LivingEntity target, Vec3 pricePoint, Vec3 landing,
+    private static Check quoted(ServerLevel level, Vec3 origin, LivingEntity target, Vec3 pricePoint, Vec3 landing,
                                 @Nullable LifePact.Identity pact) {
         Quote quote = new Quote(target.getUUID(), level.dimension().location(), pricePoint, landing, PRICE_THRESHOLD,
-                multiplier(Vec3.atCenterOf(core), pricePoint, PRICE_THRESHOLD), pact, target.getDisplayName().getString());
+                multiplier(origin, pricePoint, PRICE_THRESHOLD), pact, target.getDisplayName().getString());
         return new Check(quote, target, null);
     }
 
@@ -161,9 +184,16 @@ public final class RitualTravel {
             rates.append(RitualRuntime.msg("travel_stage", stage.durationSeconds(), rate));
             total += stage.durationSeconds() * rate;
         }
-        return RitualRuntime.msg("travel_preview", RitualRuntime.name(def), targetName,
-                String.format(java.util.Locale.ROOT, "%.2f, %.2f, %.2f", quote.landing.x, quote.landing.y, quote.landing.z),
+        if (def.outcomes().get(0) instanceof Outcome.Swap) {
+            return RitualRuntime.msg("swap_preview", RitualRuntime.name(def), targetName, coordinates(quote.pricePoint),
+                    coordinates(quote.landing), quote.multiplier, rates, total).copy();
+        }
+        return RitualRuntime.msg("travel_preview", RitualRuntime.name(def), targetName, coordinates(quote.landing),
                 quote.multiplier, rates, total).copy();
+    }
+
+    private static String coordinates(Vec3 position) {
+        return String.format(java.util.Locale.ROOT, "%.2f, %.2f, %.2f", position.x, position.y, position.z);
     }
 
     @Nullable
@@ -203,9 +233,18 @@ public final class RitualTravel {
                 .findFirst().orElse(null);
     }
 
-    private static boolean safe(ServerLevel level, Player actor, LivingEntity target, Vec3 pos) {
-        AABB bounds = target.getDimensions(Pose.STANDING).makeBoundingBox(pos)
+    static boolean safe(ServerLevel level, Player actor, LivingEntity target, Vec3 pos) {
+        return safe(level, actor, target, pos, null);
+    }
+
+    private static AABB landingBounds(LivingEntity target, Vec3 pos) {
+        return target.getDimensions(Pose.STANDING).makeBoundingBox(pos)
                 .minmax(target.getBoundingBox().move(pos.subtract(target.position())));
+    }
+
+    private static boolean safe(ServerLevel level, Player actor, LivingEntity target, Vec3 pos,
+                                @Nullable LivingEntity leaving) {
+        AABB bounds = landingBounds(target, pos);
         if (!level.getWorldBorder().isWithinBounds(bounds)
                 || bounds.minY < level.getMinBuildHeight() || bounds.maxY >= level.getMaxBuildHeight()) return false;
         if (!loadedBounds(level, bounds.inflate(1))) return false;
@@ -217,8 +256,13 @@ public final class RitualTravel {
             if (!state.getFluidState().isEmpty() || dangerous(state)) return false;
             if (block.getY() == min.getY() && !state.isFaceSturdy(level, block, Direction.UP)) return false;
         }
-        return level.noCollision(target, bounds) && !level.noCollision(target, bounds.move(0, -0.25, 0))
-                && level.getEntities(target, bounds, e -> e.isAlive() && !e.isSpectator()).isEmpty();
+        AABB below = bounds.move(0, -0.25, 0);
+        boolean supported = leaving == null ? !level.noCollision(target, below)
+                : level.getBlockCollisions(target, below).iterator().hasNext();
+        boolean clear = leaving == null ? level.noCollision(target, bounds)
+                : !level.getBlockCollisions(target, bounds).iterator().hasNext();
+        return supported && clear
+                && level.getEntities(target, bounds, e -> e != leaving && e.isAlive() && !e.isSpectator()).isEmpty();
     }
 
     private static boolean loadedBounds(ServerLevel level, AABB bounds) {
@@ -245,32 +289,74 @@ public final class RitualTravel {
     @Nullable
     static Component finish(ServerLevel level, BlockPos core, @Nullable Player actor, RitualDefinition def, RitualRun run) {
         Quote locked = run.travel;
-        Check check = check(level, core, actor, def);
+        Check check = check(level, core, actor, def, locked);
         if (check.refusal != null) return check.refusal;
         if (!locked.matches(check.quote)) return RitualRuntime.msg("travel_changed");
         LivingEntity target = check.target;
         Vec3 landing = check.quote.landing;
-        EntityTeleportEvent.EnderEntity event = new EntityTeleportEvent.EnderEntity(target, landing.x, landing.y, landing.z);
-        if (MinecraftForge.EVENT_BUS.post(event) || event.getTargetX() != landing.x
-                || event.getTargetY() != landing.y || event.getTargetZ() != landing.z) {
+        boolean swap = def.outcomes().get(0) instanceof Outcome.Swap;
+        if (!allowsTeleport(target, landing)
+                || (swap && !allowsTeleport(actor, check.quote.pricePoint))) {
             return RitualRuntime.msg("travel_cancelled");
         }
-        // Revalidate after synchronous protection hooks, including the core itself.
-        if (!(level.getBlockEntity(core) instanceof RitualCoreBlockEntity entity) || entity.run() != run
-                || !level.getBlockState(core).getValue(RitualProperties.FORMED)
-                || !net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(entity.center().getItem()).equals(def.centerItem())) {
-            return RitualRuntime.msg("travel_changed");
-        }
-        Check verified = check(level, core, actor, def);
+        // Synchronous protection hooks can alter the core, participants or intended landings.
+        if (!coreReady(level, core, def, run)) return RitualRuntime.msg("travel_changed");
+        Check verified = check(level, core, actor, def, locked);
         if (verified.refusal != null) return verified.refusal;
-        if (!locked.matches(verified.quote) || verified.target != target || !landing.equals(verified.quote.landing)) {
+        if (!locked.matches(verified.quote) || verified.target != target || !landing.equals(verified.quote.landing)
+                || (swap && !check.quote.pricePoint.equals(verified.quote.pricePoint))) {
             return RitualRuntime.msg("travel_changed");
         }
-        if (target instanceof ServerPlayer player) player.teleportTo(level, landing.x, landing.y, landing.z, player.getYRot(), player.getXRot());
-        else target.teleportTo(landing.x, landing.y, landing.z);
-        if (target.position().distanceToSqr(landing) > 1e-6) return RitualRuntime.msg("travel_cancelled");
+        if (swap) return finishSwap(level, core, actor, def, run, verified);
+        return move(level, target, landing) ? null : RitualRuntime.msg("travel_cancelled");
+    }
+
+    private static boolean coreReady(ServerLevel level, BlockPos core, RitualDefinition def, RitualRun run) {
+        return level.getBlockEntity(core) instanceof RitualCoreBlockEntity entity && entity.run() == run
+                && level.getBlockState(core).getValue(RitualProperties.FORMED)
+                && net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(entity.center().getItem()).equals(def.centerItem());
+    }
+
+    private static boolean allowsTeleport(LivingEntity entity, Vec3 landing) {
+        EntityTeleportEvent.EnderEntity event = new EntityTeleportEvent.EnderEntity(entity, landing.x, landing.y, landing.z);
+        return !MinecraftForge.EVENT_BUS.post(event) && event.getTargetX() == landing.x
+                && event.getTargetY() == landing.y && event.getTargetZ() == landing.z;
+    }
+
+    @Nullable
+    private static Component finishSwap(ServerLevel level, BlockPos core, Player actor, RitualDefinition def,
+                                        RitualRun run, Check check) {
+        LivingEntity target = check.target;
+        Vec3 actorOrigin = actor.position();
+        Vec3 targetOrigin = target.position();
+        boolean targetArrived = move(level, target, check.quote.landing);
+        boolean actorArrived = false;
+        if (targetArrived && coreReady(level, core, def, run) && actor.position().equals(actorOrigin)
+                && !actor.isPassenger() && !actor.isVehicle()) {
+            var current = RitualPactTarget.check(level, core, actor, run.travel.pact(), true, true);
+            if (current.refusal() == null && current.target() == target
+                    && safe(level, actor, actor, check.quote.pricePoint)
+                    && (!(target instanceof Player player) || safe(level, player, actor, check.quote.pricePoint))) {
+                actorArrived = move(level, actor, check.quote.pricePoint);
+            }
+        }
+        boolean targetMoved = target.level() != level || !target.position().equals(targetOrigin);
+        boolean actorMoved = actor.level() != level || !actor.position().equals(actorOrigin);
+        LogUtils.getLogger().info("Ritual swap at {}: {} moved={} arrived={}; {} moved={} arrived={}",
+                core, target.getUUID(), targetMoved, targetArrived, actor.getUUID(), actorMoved, actorArrived);
+        if (targetArrived && actorArrived) return null;
+        return actorMoved || targetMoved ? RitualRuntime.msg("swap_partial") : RitualRuntime.msg("travel_cancelled");
+    }
+
+    private static boolean move(ServerLevel level, LivingEntity target, Vec3 landing) {
+        if (target instanceof ServerPlayer player) {
+            player.teleportTo(level, landing.x, landing.y, landing.z, player.getYRot(), player.getXRot());
+        } else {
+            target.teleportTo(landing.x, landing.y, landing.z);
+        }
+        if (target.level() != level || target.position().distanceToSqr(landing) > 1e-6) return false;
         target.setDeltaMovement(Vec3.ZERO);
         target.fallDistance = 0;
-        return null;
+        return true;
     }
 }
