@@ -56,16 +56,19 @@ def nearby(a, b):
     return math.dist(get_pos(a), get_pos(b)) < 0.08
 
 
-def swap(reject):
+def swap_once(reject, attempt):
+    label = f"swap-{attempt}"
     tag = pact_tag()
     setup("ender_eye", "ender_pearl", tag)
     rcon(["tp RitualB 13.5 -60 18.5 0 0"])
     time.sleep(0.5)
     before = snapshot()
-    capture("client-a", "swap-aim")
-    play("client-a", ["key:8", "click:right", "raw:swap-preview-en"])
-    play("client-a", ["key:9", "click:right", "raw:swap-start-a"])
-    capture("client-b", "swap-start-b")
+    capture("client-a", f"{label}-aim")
+    play("client-a", ["key:8", "click:right", f"raw:{label}-preview-en"])
+    play("client-a", ["key:9", "click:right"])
+    initial = snapshot()
+    capture("client-a", f"{label}-start-a")
+    capture("client-b", f"{label}-start-b")
     samples = []
     until = time.monotonic() + (4 if reject else 16)
     while time.monotonic() < until:
@@ -75,19 +78,33 @@ def swap(reject):
             break
         time.sleep(0.45)
     after = snapshot()
-    capture("client-a", "swap-settle-a")
-    capture("client-b", "swap-settle-b")
-    record("swap-reject" if reject else "swap-allow", before=before, samples=samples, after=after)
+    capture("client-a", f"{label}-settle-a")
+    capture("client-b", f"{label}-settle-b")
+    record(f"swap-reject-{attempt}" if reject else f"swap-allow-{attempt}", before=before, start=initial,
+           samples=samples, after=after)
     if reject:
         assert nearby(before[2], after[2]) and nearby(before[3], after[3]), after
         assert number(before[1]) == number(after[1]) and "Center:" in after[0] and "Run:" not in after[0], after
         assert before[4] == after[4] and all("Run:" not in sample[0] for sample in samples), samples
     else:
-        assert any("Run:" in sample[0] for sample in samples), samples
+        assert "Run:" in initial[0], ("The real click did not start an eligible swap", initial)
+        if "Succeeds: 0b" in initial[0]:
+            assert nearby(before[2], after[2]) and nearby(before[3], after[3]), after
+            assert "Center:" in after[0] and "Run:" not in after[0] and number(before[1]) == number(after[1]), after
+            return False
         assert nearby(before[2], after[3]) and nearby(before[3], after[2]), after
         assert number(before[1]) - number(after[1]) == 60 and "Center:" not in after[0], after
         assert before[4] == after[4], after
 
+
+    return True
+
+
+def swap(reject):
+    for attempt in range(1, 4):
+        if swap_once(reject, attempt):
+            return
+    raise AssertionError("No successful E1 roll in three recorded attempts")
 
 def swap_quotes():
     tag = pact_tag()
