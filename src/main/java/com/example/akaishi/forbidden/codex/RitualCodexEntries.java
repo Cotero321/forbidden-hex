@@ -14,8 +14,6 @@ final class RitualCodexEntries {
 
     static List<CodexNode> appendTo(List<CodexNode> existing) {
         List<CodexNode> nodes = new ArrayList<>(existing);
-        nodes.add(node("ender_follow_bond", "stage1", "chapter.destination"));
-        nodes.add(node("ender_mutation_feather", "stage1", "chapter.pact"));
         nodes.add(node("red_drain_life", "stage1", "chapter.transfer"));
         nodes.add(node("red_infernal_empower", "stage1", "chapter.field"));
         nodes.add(node("red_bound_equal_wound", "stage1", "chapter.settlement"));
