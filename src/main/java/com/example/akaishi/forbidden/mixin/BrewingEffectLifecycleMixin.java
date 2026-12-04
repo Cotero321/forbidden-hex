@@ -1,5 +1,7 @@
 package com.example.akaishi.forbidden.mixin;
 
+import com.example.akaishi.forbidden.boss.agaitolos.AgaitolosEntity;
+import com.example.akaishi.forbidden.boss.agaitolos.AgaitolosScaling;
 import com.example.akaishi.forbidden.brewing.BrewingFumePharmacology;
 import com.example.akaishi.forbidden.boss.chimera.ChimeraSkillDirector;
 import com.example.akaishi.forbidden.boss.chimera.ChimeraEntity;
@@ -17,6 +19,14 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(LivingEntity.class)
 public abstract class BrewingEffectLifecycleMixin {
     @Shadow protected float lastHurt;
+
+    @Inject(method = "getMaxHealth", at = @At("HEAD"), cancellable = true)
+    private void forbiddenHex$keepQueenMaxHealth(CallbackInfoReturnable<Float> callback) {
+        // Before a saved Queen joins the world, the original value is needed for health migration.
+        if ((Object) this instanceof AgaitolosEntity queen && (queen.hasHealthMirror() || queen.isAddedToWorld())) {
+            callback.setReturnValue((float) AgaitolosScaling.BASE_HEALTH);
+        }
+    }
 
     @Inject(method = "tick", at = @At("TAIL"))
     private void forbiddenHex$chimeraBleedingTick(CallbackInfo callback) {
@@ -44,7 +54,11 @@ public abstract class BrewingEffectLifecycleMixin {
 
     @Redirect(method = "actuallyHurt", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/world/entity/LivingEntity;setHealth(F)V"))
-    private void forbiddenHex$settleGreedDamage(LivingEntity victim, float health, DamageSource source, float amount) {
+    private void forbiddenHex$settleFinalDamage(LivingEntity victim, float health, DamageSource source, float amount) {
+        if (victim instanceof AgaitolosEntity queen && !victim.level().isClientSide()) {
+            queen.applyFinalDamage(source, health);
+            return;
+        }
         float previousHealth = victim.getHealth();
         victim.setHealth(health);
         ChimeraEntity.settleGreedHealthDamage(victim, source, previousHealth);

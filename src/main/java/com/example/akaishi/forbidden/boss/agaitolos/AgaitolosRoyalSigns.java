@@ -1,6 +1,7 @@
 package com.example.akaishi.forbidden.boss.agaitolos;
 
 import com.example.akaishi.forbidden.entity.AkaishiForbiddenEntities;
+import com.example.akaishi.forbidden.sound.AkaishiForbiddenSounds;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ClipContext;
@@ -42,7 +43,9 @@ public final class AgaitolosRoyalSigns {
         Vec3 start = boss.position().add(forward.scale(.55)).add(0, .85, 0);
         Vec3 aim = boss.getTarget().getBoundingBox().getCenter().subtract(start);
         double pitch = Math.max(-.7, Math.min(.7, aim.y / Math.max(.5, aim.horizontalDistance())));
-        create(boss, AgaitolosRoyalSign.ORB, start, forward.add(0, pitch, 0).normalize().scale(.14), 50, null);
+        if (create(boss, AgaitolosRoyalSign.ORB, start, forward.add(0, pitch, 0).normalize().scale(.14), 50, null)) {
+            AgaitolosBattleSounds.play(boss.level(), start, AkaishiForbiddenSounds.AGAITOLOS_SFX_ORB_RELEASE);
+        }
     }
 
     public static boolean chain(AgaitolosEntity boss, Vec3 direction, int leadTicks, boolean doubleSeal) {
@@ -70,7 +73,11 @@ public final class AgaitolosRoyalSigns {
         SealSet set = new SealSet();
         for (int index = 0; index < lanes.size(); index++) {
             Lane lane = lanes.get(index);
-            if (create(boss, AgaitolosRoyalSign.SEAL, lane.end, lane.start.subtract(lane.end), leadTicks + index * 12, set)) set.remaining++;
+            if (create(boss, AgaitolosRoyalSign.SEAL, lane.end, lane.start.subtract(lane.end), leadTicks + index * 12, set)) {
+                if (set.remaining++ == 0) {
+                    AgaitolosBattleSounds.play(boss.level(), lane.end, AkaishiForbiddenSounds.AGAITOLOS_SFX_SIGN_LOCK);
+                }
+            }
         }
         return set.remaining > 0;
     }

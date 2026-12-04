@@ -81,9 +81,10 @@ public class AkaishiCodexScreen extends AbstractContainerScreen<AkaishiCodexMenu
     /** 正文区右侧滚动条的让位宽（与框架 {@code textArea} 口径一致：滚动条 4 + 间隙 2） */
     private static final int SCROLL_ROOM = 6;
 
-    /** 族顺序（= 书签顺序） */
+    /** 分册顺序（= 书签顺序；锁清单 v1 定稿 QL2） */
     private static final String[] FAMILY_ORDER = {
-            CodexFamily.HUSH, CodexFamily.GAZE, CodexFamily.BLOOD};
+            CodexFamily.WORLD, CodexFamily.SPELLCRAFT, CodexFamily.SOURCE,
+            CodexFamily.ALCHEMY, CodexFamily.WITCHCRAFT};
 
     // ===== 状态 =====
 
@@ -380,7 +381,9 @@ public class AkaishiCodexScreen extends AbstractContainerScreen<AkaishiCodexMenu
         AkaishiCodexRender.pageHead(gui, this.font, book, side, head, pageSeed(side));
         if (page.type() == CodexPage.Type.RECIPES) {
             // 配方页不是文字页：合成表或占位由框架直接画
-            AkaishiCodexRender.recipePage(gui, this.font, book, side, node.recipes());
+            var recipes = page.suffix().isEmpty() ? node.recipes()
+                    : List.of(node.recipes().get(Integer.parseInt(page.suffix())));
+            AkaishiCodexRender.recipePage(gui, this.font, book, side, recipes);
             return;
         }
         int width = AkaishiCodexRender.lineWidth(book, side);

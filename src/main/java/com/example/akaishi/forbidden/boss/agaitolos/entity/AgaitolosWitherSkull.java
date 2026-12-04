@@ -6,6 +6,7 @@ import com.example.akaishi.forbidden.boss.agaitolos.AgaitolosEntity;
 import com.example.akaishi.forbidden.boss.agaitolos.AgaitolosPhaseThreeFx;
 import com.example.akaishi.forbidden.boss.agaitolos.AgaitolosPhaseThreeSounds;
 import com.example.akaishi.forbidden.boss.agaitolos.AgaitolosPsychic;
+import com.example.akaishi.forbidden.boss.agaitolos.arena.ThroneHallArena;
 import com.example.akaishi.forbidden.boss.agaitolos.skill.AgaitolosMinionSkill;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
@@ -24,6 +25,9 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.UUID;
 
 /**
  * 阿盖托洛丝的远程弹体：凋零头颅（设计文档 §0「远程攻击」/§1 第 20 条）。
@@ -122,9 +126,23 @@ public class AgaitolosWitherSkull extends WitherSkull {
 
     /** 上次命中 owner 时的 {@link #ageTicks}（用于判定"连续"） */
     private int lastOwnerHitAge;
+    @Nullable private UUID throneQueen;
 
     public AgaitolosWitherSkull(EntityType<? extends WitherSkull> type, Level level) {
         super(type, level);
+    }
+
+    @Override
+    public void setOwner(@Nullable Entity owner) {
+        super.setOwner(owner);
+        if (owner instanceof AgaitolosEntity queen && ThroneHallArena.isManagedQueen(queen)) {
+            this.throneQueen = queen.getUUID();
+        }
+    }
+
+    @Override
+    public boolean shouldBeSaved() {
+        return throneQueen == null && super.shouldBeSaved();
     }
 
     /** 设定破防比例（只由 {@code AgaitolosSkullSkill#fireSpread} 调用；0~1 之间钳制） */
@@ -148,8 +166,9 @@ public class AgaitolosWitherSkull extends WitherSkull {
      */
     @Override
     public void tick() {
-        if (!this.level().isClientSide()) {
-            if (++this.ageTicks >= MAX_LIFETIME_TICKS) {
+        if (this.level() instanceof ServerLevel level) {
+            if ((throneQueen != null && !ThroneHallArena.isActiveQueen(level, throneQueen))
+                    || ++this.ageTicks >= MAX_LIFETIME_TICKS) {
                 this.discard();
                 return;
             }

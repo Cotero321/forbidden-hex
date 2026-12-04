@@ -11,6 +11,7 @@ import com.example.akaishi.forbidden.ore.ForbiddenOres;
 import com.example.akaishi.forbidden.soul.SoulContent;
 import com.example.akaishi.forbidden.transmutation.life_furnace.LifeFurnaceContent;
 import com.example.akaishi.forbidden.armor.ArmorForgeContent;
+import com.example.akaishi.forbidden.armor.ArmorForgePart;
 import com.example.akaishi.forbidden.armor.ArmorPart;
 import com.example.akaishi.forbidden.armor.ArmorStyle;
 import com.example.akaishi.forbidden.armor.ArmorTemplateItems;
@@ -94,6 +95,9 @@ public final class ForbiddenItemTagsProvider extends ItemTagsProvider {
         for (ArmorStyle style : ArmorStyle.values()) for (ArmorPart part : ArmorPart.values()) {
             if (ArmorTemplateItems.item(style, part) != null) tag(ForbiddenItemTags.ARMOR_PARTS).add(ArmorTemplateItems.item(style, part).get());
             if (ArmorForgeContent.armor(style, part) != null) tag(ForbiddenItemTags.ARMOR_PARTS).add(ArmorForgeContent.armor(style, part).get());
+        }
+        for (ArmorForgePart part : ArmorForgePart.values()) {
+            tag(ForbiddenItemTags.ARMOR_PARTS).add(part.item(), part.template());
         }
 
     }

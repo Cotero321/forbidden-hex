@@ -91,11 +91,11 @@ public final class AgaitolosFx {
     /** 出场爆发的初速度：0.06。待调手感值 / P8 转配置项 */
     public static final double INTRO_BURST_SPEED = 0.06D;
 
-    /** 死亡爆发的粒子数：160。待调手感值 / P8 转配置项 */
-    public static final int DEATH_BURST_COUNT = 160;
+    /** 失力瞬间的短促魂焰，保留屈膝和松手轮廓。 */
+    public static final int DEATH_BURST_COUNT = 24;
 
-    /** 死亡爆发的扩散速度（格）：3.0。待调手感值 / P8 转配置项 */
-    public static final double DEATH_BURST_SPREAD = 3.0D;
+    /** 死亡爆发的空间扩散（格）。 */
+    public static final double DEATH_BURST_SPREAD = 0.55D;
 
     /** 死亡爆发的初速度：0.09。待调手感值 / P8 转配置项 */
     public static final double DEATH_BURST_SPEED = 0.09D;
@@ -313,7 +313,7 @@ public final class AgaitolosFx {
 
     /**
      * 死亡爆发（{@code die()} 里调一次）。
-     * <p>数量与扩散刻意远大于出场（160 / 3.0 对 60 / 1.4），让"这一战结束了"有明确的量级差。
+     * <p>后续灵魂上升与淡出由退场时钟推进。
      */
     public static void deathBurst(AgaitolosEntity boss) {
         burst(boss, DEATH_BURST_COUNT, DEATH_BURST_SPREAD, DEATH_BURST_SPEED);

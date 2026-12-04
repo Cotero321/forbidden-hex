@@ -1,0 +1,28 @@
+{
+  "type": "forbidden_hex:source_crafting",
+  "center": {
+    "type": "forge:difference",
+    "base": {
+      "item": "forbidden_hex:moonshadow_silver"
+    },
+    "subtracted": {
+      "type": "forge:partial_nbt",
+      "item": "forbidden_hex:moonshadow_silver",
+      "nbt": "{FamiliarMaterialActive:1b}"
+    }
+  },
+  "ingredients": [
+    {
+      "item": "forbidden_hex:starlight_stone"
+    },
+    {
+      "item": "forbidden_hex:dream_crystal"
+    }
+  ],
+  "result": {
+    "item": "forbidden_hex:star_mithril",
+    "count": 1
+  },
+  "knowledge": "forbidden_hex:codex/transmutation",
+  "source_cost": 230
+}

@@ -1,8 +1,25 @@
-# Forbidden Hex: third-party altar audio notices
+# Forbidden Hex third-party audio notices
 
 These identified third-party recordings and their audio derivatives are exceptions
 to the project's general All Rights Reserved notice. The individual licenses below
 apply to these audio assets. They do not relicense the mod code or other assets.
+
+## Duskroot Woodland ambience
+
+The files under `assets/forbidden_hex/sounds/nether/ambient/duskroot_woodland/`
+use recordings released under [CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/).
+The full legal text is bundled as `forbidden_hex-audio-licenses/CC0-1.0.txt`.
+The inputs were the published Freesound previews.
+
+- `wind_loop.ogg` uses [Wind(leaves).WAV](https://freesound.org/people/o_ciz/sounds/475448/) by o_ciz.
+  The recording was cut, filtered, level adjusted and crossfaded into a stereo loop.
+- `leaf_01.ogg` through `leaf_04.ogg` use [Dry leaves rustle and break](https://freesound.org/people/lreeve/sounds/862894/) by lreeve.
+  The recording was downmixed, cut into four excerpts, filtered, faded and level adjusted.
+- `branch_01.ogg` uses [Few small branches snapping, close up, high frequency,H6.wav](https://freesound.org/people/Bini_trns/sounds/354103/) by Bini_trns.
+  The recording was downmixed, filtered, faded and level adjusted.
+
+All exports are 48 kHz Ogg Vorbis. No new exclusive license is assigned to
+these recordings or their edits.
 
 ## void_heartbeat.ogg — CC BY-SA 4.0
 

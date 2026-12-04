@@ -1,5 +1,6 @@
 package com.example.akaishi.forbidden.forge.magic;
 
+import com.example.akaishi.forbidden.magic.ancient.AncientSpellSelfCheck;
 import com.example.akaishi.forbidden.magic.cast.MagicCastSelfCheck;
 import com.example.akaishi.forbidden.magic.formula.MagicFormulaSelfCheck;
 import com.example.akaishi.forbidden.magic.judge.MagicJudgeSelfCheck;
@@ -39,14 +40,15 @@ public final class AkaishiMagicRegistryChecker {
         int plans = report("效果计划", com.example.akaishi.forbidden.magic.formula.SpellPlanSelfCheck.inspect());
         int wands = report("法杖", com.example.akaishi.forbidden.wand.WandTableValidator.inspect());
         int rework = report("重做基础", com.example.akaishi.forbidden.magic.rework.ReworkFoundationSelfCheck.inspect());
-        int violations = tables + formulas + judges + casts + plans + wands + rework;
+        int ancient = report("古代法术", AncientSpellSelfCheck.inspect());
+        int violations = tables + formulas + judges + casts + plans + wands + rework + ancient;
 
         if (violations == 0) {
-            LOGGER.info("[AkaishiMagic] 自检：PASS（静态表 + 公式不变量 + 解析判定 + 执行骨架 + 效果计划 + 法杖配件 + 重做基础）");
+            LOGGER.info("[AkaishiMagic] 自检：PASS（静态表 + 公式不变量 + 解析判定 + 执行骨架 + 效果计划 + 法杖配件 + 重做基础 + 古代法术）");
             return 1;
         }
-        LOGGER.error("[AkaishiMagic] 自检：FAIL，共 {} 处违例（表 {} / 公式 {} / 判定 {} / 执行 {} / 效果计划 {} / 法杖 {}）",
-                violations, tables, formulas, judges, casts, plans, wands);
+        LOGGER.error("[AkaishiMagic] 自检：FAIL，共 {} 处违例（表 {} / 公式 {} / 判定 {} / 执行 {} / 效果计划 {} / 法杖 {} / 古代法术 {}）",
+                violations, tables, formulas, judges, casts, plans, wands, ancient);
         if (rework != 0) LOGGER.error("[AkaishiMagic] 重做基础违例 {}", rework);
         return 0;
     }

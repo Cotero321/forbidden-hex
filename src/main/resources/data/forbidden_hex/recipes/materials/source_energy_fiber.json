@@ -1,0 +1,28 @@
+{
+  "type": "forbidden_hex:source_crafting",
+  "center": {
+    "type": "forge:difference",
+    "base": {
+      "item": "forbidden_hex:windwhisper_thread"
+    },
+    "subtracted": {
+      "type": "forge:partial_nbt",
+      "item": "forbidden_hex:windwhisper_thread",
+      "nbt": "{FamiliarMaterialActive:1b}"
+    }
+  },
+  "ingredients": [
+    {
+      "item": "forbidden_hex:source_energy_crystal"
+    },
+    {
+      "item": "minecraft:redstone"
+    }
+  ],
+  "result": {
+    "item": "forbidden_hex:source_energy_fiber",
+    "count": 1
+  },
+  "knowledge": "forbidden_hex:codex/transmutation",
+  "source_cost": 160
+}

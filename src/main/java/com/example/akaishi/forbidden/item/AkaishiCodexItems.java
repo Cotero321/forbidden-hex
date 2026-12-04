@@ -31,6 +31,7 @@ public final class AkaishiCodexItems {
 
     /** 禁忌秘典（禁忌栏）：右键翻开，入知识/研究系统 */
     public static RegistrySupplier<Item> forbiddenCodex;
+    public static RegistrySupplier<Item> knowledgeFragment;
     /** 测试用品：右键解锁全部秘典知识、魔法词和魔法师等级 */
     public static RegistrySupplier<Item> knowledgeTest;
 
@@ -41,6 +42,7 @@ public final class AkaishiCodexItems {
         // 唯一性物品：秘典记载的是"这个玩家读到了哪一页"，同一本多持无意义，故不堆叠
         forbiddenCodex = item(FORBIDDEN_CODEX_ID, () -> new AkaishiCodexItem(
                 new Item.Properties().stacksTo(1).rarity(Rarity.RARE)));
+        knowledgeFragment = item("knowledge_fragment", () -> new KnowledgeFragmentItem(new Item.Properties()));
         knowledgeTest = item(KNOWLEDGE_TEST_ID, () -> new KnowledgeTestItem(
                 new Item.Properties().stacksTo(1).rarity(Rarity.EPIC)));
     }

@@ -18,6 +18,8 @@ import com.example.akaishi.forbidden.block.AkaishiMotherAltarBlocks;
 import com.example.akaishi.forbidden.item.AkaishiCodexItems;
 import com.example.akaishi.forbidden.item.AkaishiMagicItems;
 import com.example.akaishi.forbidden.item.MagicCoreItem;
+import com.example.akaishi.forbidden.magic.ancient.AncientSpell;
+import com.example.akaishi.forbidden.magic.ancient.AncientSpellCoreItem;
 import com.example.akaishi.forbidden.magic.table.MagicSource;
 import com.example.akaishi.forbidden.item.AkaishiSanityItems;
 import com.example.akaishi.forbidden.ore.ForbiddenOres;
@@ -87,14 +89,22 @@ public final class AkaishiForbiddenCreativeTabs {
 
     private static void addSourceMagicItems(CreativeModeTab.Output output) {
         accept(output, AkaishiCodexItems.forbiddenCodex);
+        accept(output, AkaishiCodexItems.knowledgeFragment);
+        accept(output, com.example.akaishi.forbidden.boss.agaitolos.AgaitolosRewards.CROWN_FRAGMENT);
         accept(output, AkaishiForbiddenBlocks.INSCRIPTION_TABLE);
         accept(output, AkaishiMagicItems.blankMagicCore);
         for (MagicSource source : MagicSource.values()) output.accept(MagicCoreItem.blank(source));
+        for (AncientSpell spell : AncientSpell.values()) {
+            ItemStack core = new ItemStack(AkaishiWandItems.ancientSpellCore.get());
+            core.getOrCreateTag().putString(AncientSpellCoreItem.SPELL_TAG, spell.id());
+            output.accept(core);
+        }
         accept(output, AkaishiMagicItems.inkBottle);
         AkaishiMagicItems.inks().values().forEach(ink -> accept(output, ink));
         accept(output, AkaishiWandItems.wand);
         AkaishiWandItems.parts().values().forEach(part -> accept(output, part));
         SourceAltarContent.addCreativeItems(output);
+        output.accept(com.example.akaishi.forbidden.altar.workbench.SourceWorkbenchContent.BLOCK.get());
         com.example.akaishi.forbidden.ritual.RitualContent.addCreativeItems(output);
     }
 
@@ -120,6 +130,7 @@ public final class AkaishiForbiddenCreativeTabs {
 
     private static void addEquipmentToolsItems(CreativeModeTab.Output output) {
         accept(output, AkaishiMagicItems.magicBrush);
+        com.example.akaishi.forbidden.armor.ArmorForgeContent.addCreativeItems(output);
     }
 
     private static void addRitualItems(CreativeModeTab.Output output) {

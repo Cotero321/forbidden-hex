@@ -1,0 +1,26 @@
+{
+  "type": "forbidden_hex:source_crafting",
+  "center": {
+    "item": "forbidden_hex:forbidden_hex_altar_stone"
+  },
+  "ingredients": [
+    {
+      "item": "minecraft:smooth_stone_slab"
+    },
+    {
+      "item": "minecraft:smooth_stone_slab"
+    },
+    {
+      "item": "minecraft:gold_ingot"
+    },
+    {
+      "item": "minecraft:amethyst_shard"
+    }
+  ],
+  "result": {
+    "item": "forbidden_hex:forbidden_hex_offering_pedestal",
+    "count": 1
+  },
+  "knowledge": "forbidden_hex:codex/black_goat_mother",
+  "source_cost": 70
+}

@@ -52,13 +52,28 @@ public final class AncientFxDirector {
         AncientFieldActionVisuals.register();
         AncientTerrainVisual.register();
         AncientStrikeVisual.register();
-        registerRecipe(AncientSpell.WIND_SCREEN, AncientScreenVisual::new);
+        registerRecipe(AncientSpell.WIND_SCREEN, AncientWindScreenVisual::new);
         registerRecipe(AncientSpell.MIRROR_WARD, AncientScreenVisual::new);
         AncientStatusVisuals.register();
-        for (AncientSpell spell : new AncientSpell[]{AncientSpell.MEND, AncientSpell.ANTIDOTE, AncientSpell.GREATER_HEAL, AncientSpell.REBIRTH})
-            registerRecipe(spell, AncientVitalVisual::new);
+        registerRecipe(AncientSpell.GREATER_HEAL, AncientVitalVisual::new);
+        registerRecipe(AncientSpell.MEND, AncientMendVisual::new);
+        registerRecipe(AncientSpell.REBIRTH, AncientRebirthVisual::new);
+        registerRecipe(AncientSpell.FRENZY_WAVE, AncientFrenzyWaveVisual::new);
+        registerRecipe(AncientSpell.ARCANE_STORM, AncientArcaneStormVisual::new);
+        registerRecipe(AncientSpell.TORMENT, AncientTormentVisual::new);
+        registerRecipe(AncientSpell.SELF_BURST, AncientSelfBurstVisual::new);
+        registerRecipe(AncientSpell.BLINK, AncientBlinkVisual::new);
+        registerRecipe(AncientSpell.SHIELD_SPLINTER, AncientShieldSplinterVisual::new);
+        registerRecipe(AncientSpell.CHAIN_LIGHTNING, AncientChainLightningVisual::new);
+        registerRecipe(AncientSpell.SONIC_BOOM, AncientSonicBoomVisual::new);
+        registerRecipe(AncientSpell.STUPEFY, AncientStupefyVisual::new);
+        registerRecipe(AncientSpell.FROST_TRAP, AncientFrostTrapVisual::new);
+        registerRecipe(AncientSpell.PURGE_FIELD, AncientPurgeFieldVisual::new);
+        registerRecipe(AncientSpell.SWAP, AncientSwapVisual::new);
+        registerRecipe(AncientSpell.RESCUE_HAND, AncientRescueHandVisual::new);
+        registerRecipe(AncientSpell.ANTIDOTE, AncientAntidoteVisual::new);
         registerRecipe(AncientSpell.FLAME_BREATH, AncientFlameBreathVisual::new);
-        registerRecipe(AncientSpell.DISINTEGRATION_RAY, AncientChannelVisual::new);
+        registerRecipe(AncientSpell.DISINTEGRATION_RAY, AncientDisintegrationVisual::new);
         registerRecipe(AncientSpell.LIFE_SIPHON, AncientSiphonVisual::new);
         registerRecipe(AncientSpell.SAVING_SIGIL, AncientSavingSigilVisual::new);
         registerRecipe(AncientSpell.HEALING_FIELD, AncientHealingFieldVisual::new);
@@ -84,10 +99,12 @@ public final class AncientFxDirector {
         ClientLevel level = Minecraft.getInstance().level;
         sync(level);
         if (level == null) return;
+        com.example.akaishi.forbidden.forge.magic.sound.AncientSpellSoundPlayer.accept(packet, level);
         if (packet.phase() == AncientSpellFx.Phase.BEGIN && packet.spell() == AncientSpell.COMBAT_STANCE
                 && (packet.flags() & 0xff000000) == AncientBladeWave.SIGNATURE)
             AncientCombatPose.confirmStroke(level, packet.casterId(), packet.flags());
         if (AncientStatusVisuals.reveal(level, packet)) return;
+        AncientCastGesture.accept(level, packet);
         if (packet.spell() == AncientSpell.ULTIMATE_FLASH && packet.phase() == AncientSpellFx.Phase.COMMIT
                 && packet.flags() == AncientSpellFx.OUTLET_SIGNATURE) return;
         Active active = ACTIVE.get(packet.instance());
@@ -176,6 +193,7 @@ public final class AncientFxDirector {
         if (level == null) GravitySceneLensRenderer.requestRelease();
         if (level != null && !client.isPaused()) {
             AncientFlashVisual.pruneWandPoses(level);
+            AncientCastGesture.prune(level);
             ACTIVE.values().removeIf(active -> !active.effect().tick(level));
             ClientVisualBudget.reportActive(CHANNEL, ACTIVE.size());
         }
@@ -269,6 +287,7 @@ public final class AncientFxDirector {
         ClientVisualBudget.reportActive(CHANNEL, 0);
         GravitySceneLensRenderer.requestRelease();
         AncientFlashVisual.clearWandPose();
+        AncientCastGesture.clear();
         AncientBladeTrail.clear();
         AncientCombatPose.clear();
         AncientExecutionCamera.clear();

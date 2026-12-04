@@ -1,0 +1,12 @@
+{
+  "type": "forge:add_spawns",
+  "biomes": "#forbidden_hex:ember_moth_habitat",
+  "spawners": [
+    {
+      "type": "forbidden_hex:ember_moth",
+      "weight": 3,
+      "minCount": 1,
+      "maxCount": 2
+    }
+  ]
+}

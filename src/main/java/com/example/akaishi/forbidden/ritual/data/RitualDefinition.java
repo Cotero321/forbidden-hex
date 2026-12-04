@@ -126,5 +126,8 @@ public record RitualDefinition(
         /** targets 为 "initiator" 或 "within_blocks"（后者包含发起者，radius 为格数）。 */
         record Teleport(String destination, String targets, int radius) implements Outcome {
         }
+
+        record SummonChimera() implements Outcome {
+        }
     }
 }

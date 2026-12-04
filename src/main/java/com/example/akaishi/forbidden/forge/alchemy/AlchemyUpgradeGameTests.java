@@ -50,8 +50,8 @@ public final class AlchemyUpgradeGameTests {
             @Override public ItemStack quickMoveStack(Player player, int slot) { return ItemStack.EMPTY; }
             @Override public boolean stillValid(Player player) { return true; }
         }, 3, 3);
-        grid.setItem(4, machine);
-        grid.setItem(0, new ItemStack(BuiltInRegistries.ITEM.get(AlchemyMaterials.id("magic_stone"))));
+        grid.setItem(4, new ItemStack(BuiltInRegistries.ITEM.get(AlchemyMaterials.id("magic_stone"))));
+        grid.setItem(0, machine);
         for (int slot : new int[]{2, 3, 6, 8}) grid.setItem(slot, new ItemStack(BuiltInRegistries.ITEM.get(AlchemyMaterials.id("silver_ingot"))));
         return grid;
     }
@@ -94,7 +94,7 @@ public final class AlchemyUpgradeGameTests {
             var drops = Block.getDrops(original.getBlockState(), helper.getLevel(), original.getBlockPos(), original);
             check(drops.size() == 1, "Machine did not produce exactly one persistent drop");
             var grid = grid(drops.get(0)); var recipe = recipe(helper, kind);
-            check(helper.getLevel().getRecipeManager().getRecipeFor(RecipeType.CRAFTING, grid, helper.getLevel())
+            check(helper.getLevel().getRecipeManager().getRecipeFor(com.example.akaishi.forbidden.altar.workbench.SourceWorkbenchContent.RECIPES.get(), grid, helper.getLevel())
                     .orElseThrow().getId().equals(recipe.getId()), "Upgrade not selected through crafting recipe manager");
             ItemStack upgraded = recipe.assemble(grid, helper.getLevel().registryAccess());
             CompoundTag transferred = upgraded.getTagElement("BlockEntityTag");

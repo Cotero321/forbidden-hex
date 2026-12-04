@@ -149,7 +149,9 @@ public record BrewingPotionData(int capacity, int strength, int duration, Delive
                 || tag.getInt("version") < 1 || tag.getInt("version") > CURRENT_RULES
                 || !tag.contains("volume", Tag.TAG_INT) || tag.getInt("volume") != VOLUME
                 || !tag.contains("capacity", Tag.TAG_INT) || !tag.contains("strength", Tag.TAG_INT)
-                || !tag.contains("duration", Tag.TAG_INT) || !tag.contains("delivery", Tag.TAG_STRING)) return Optional.empty();
+                || !tag.contains("duration", Tag.TAG_INT) || !tag.contains("delivery", Tag.TAG_STRING)
+                || tag.contains("hide_particles") && !tag.contains("hide_particles", Tag.TAG_BYTE)
+                || tag.contains("pressure_plates") && !tag.contains("pressure_plates", Tag.TAG_BYTE)) return Optional.empty();
         if (!(tag.get("effects") instanceof ListTag list) || !list.isEmpty() && list.getElementType() != Tag.TAG_COMPOUND
                 || list.size() > MAX_EFFECTS) return Optional.empty();
         List<BrewingEffectEntry> custom = new ArrayList<>();

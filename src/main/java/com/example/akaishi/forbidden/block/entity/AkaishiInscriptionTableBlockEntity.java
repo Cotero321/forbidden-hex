@@ -256,6 +256,9 @@ public final class AkaishiInscriptionTableBlockEntity extends BlockEntity
      * @return {@code null} = 成功；否则为失败原因（可直接发给玩家）
      */
     public Component tryEngrave(Player player) {
+        if (player != null && !player.getAbilities().instabuild
+                && !com.example.akaishi.forbidden.codex.CodexUnlocks.hasUnlocked(player,
+                        com.example.akaishi.forbidden.altar.workbench.SourceCrafting.key("inscription"))) return key("fail.codex");
         ItemStack core = inventory.getItem(CORE_SLOT);
         ItemStack brush = inventory.getItem(BRUSH_SLOT);
         if (!(core.getItem() instanceof MagicCoreItem)) return key("fail.core");

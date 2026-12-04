@@ -45,10 +45,12 @@ public final class ForbiddenPostEffects {
         posts.addSessionResetHook(() -> {
             ClientSanityVision.reset();
             UnnameableClientAmbience.reset();
+            UnnameableClientExposure.reset();
         });
         posts.addTickHook(() -> {
             ClientSanityVision.update();
             UnnameableClientAmbience.update();
+            UnnameableClientExposure.update();
         });
     }
 

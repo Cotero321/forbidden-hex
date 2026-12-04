@@ -70,7 +70,8 @@ final class AncientActionRecipes {
             case SONIC_BOOM -> {
                 Vec3 axis = end.subtract(outlet).normalize();
                 float fade = 1 - age / 12;
-                brush.tube(outlet, end, .16f * fade, .30f * fade, brush.ink, .45f * fade);
+                if (brush.shaded) brush.glowTube(outlet, end, .08f * fade, .15f * fade, brush.rim, .8f * fade);
+                else brush.tube(outlet, end, .16f * fade, .30f * fade, brush.ink, .45f * fade);
                 double length = end.distanceTo(outlet);
                 for (int index = 0; index < 3; index++) {
                     double distance = age * 6 - index * 1.5;
@@ -200,7 +201,8 @@ final class AncientActionRecipes {
         brush.tube(end, end.add(0, .3 * age, 0), .32f, .32f, brush.rim, .4f * fade);
     }
 
-    private static void wave(AncientFieldBrush brush, float age, Vec3 outlet, Vec3 end) {
+    /** IV14 原版回退浪头；着色器路径见 {@link AncientFrenzyWaveVisual}。 */
+    static void wave(AncientFieldBrush brush, float age, Vec3 outlet, Vec3 end) {
         Vec3 axis = end.normalize(), side = side(axis), up = side.cross(axis);
         if (age < 4) {
             brush.orb(outlet, .12f + .04f * age, .25f, age * .1f, .75f, brush.ink);

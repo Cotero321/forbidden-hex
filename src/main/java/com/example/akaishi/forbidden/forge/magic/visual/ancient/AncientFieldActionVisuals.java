@@ -19,6 +19,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.client.event.RenderLevelStageEvent;
+import org.joml.Matrix4f;
 
 import java.util.EnumSet;
 import java.util.Random;
@@ -29,10 +30,9 @@ import com.ssakuracotero.umbralib.api.client.FxAnchor;
 
 public final class AncientFieldActionVisuals implements AncientFxDirector.Effect {
     private static final EnumSet<AncientSpell> RECIPES = EnumSet.of(ICE_ARROW, DRAGON_BOMB, WITHER_BOMB,
-            FROST_TRAP, CORE_ERUPTION, METEOR, GRAVITY_WELL, THUNDERCLOUD, MAGMA_RIFT,
-            SANCTUARY, TORMENT, ARCANE_STORM, RESCUE_HAND, SHIELD_SPLINTER, KINDLE, SONIC_BOOM,
-            CHAIN_LIGHTNING, SELF_BURST, PURGE_FIELD, HEALING_BANE, BLINK, SWAP, KILLING_CURSE, FRENZY_WAVE,
-            STUPEFY);
+            CORE_ERUPTION, METEOR, GRAVITY_WELL, THUNDERCLOUD, MAGMA_RIFT,
+            SANCTUARY, KINDLE,
+            HEALING_BANE, KILLING_CURSE);
     private final VisualTrail trail = new VisualTrail();
     private AncientSpellFx event;
     private Cue cue;
@@ -162,7 +162,7 @@ public final class AncientFieldActionVisuals implements AncientFxDirector.Effect
                 if (mote != null) mote.setLifetime(12);
             }
             return true;
-        } else if (elapsed == 0 && (cue == Cue.SPLINTER && event.p0() == 2 || cue == Cue.ACTION && event.spell() == KINDLE)) {
+        } else if (elapsed == 0 && (cue == Cue.SPLINTER && event.p0() == 2 || cue == Cue.ACTION && event.spell() == KINDLE && !AncientKindleVisual.ready())) {
             at = event.b(); count = 6; spread = .18;
         } else if (cue == Cue.ACTION && event.spell() == SELF_BURST && elapsed == 3) {
             count = 16; spread = 1.5;
@@ -252,6 +252,9 @@ public final class AncientFieldActionVisuals implements AncientFxDirector.Effect
                         frame.getPoseStack(), frame.getProjectionMatrix(), camera, frame.getPartialTick());
             }
         }
+        // Ⅰ-C：I04 寒冰箭 / I13 引火咒着色器可用时走专用写法（世界坐标、未平移的视图矩阵），否则回到原写法。
+        Matrix4f view = new Matrix4f(brush.pose.last().pose());
+        boolean iceShader = cue == Cue.BOLT && event.spell() == ICE_ARROW && AncientIceArrowVisual.ready();
         brush.pose.translate(origin.x - camera.x, origin.y - camera.y, origin.z - camera.z);
         float age = (event.flags() & 65535) + elapsed;
         Vec3 end = event.b().subtract(origin);
@@ -270,14 +273,18 @@ public final class AncientFieldActionVisuals implements AncientFxDirector.Effect
                 } else if (event.spell() == WITHER_BOMB) {
                     AncientFractureVisual.bolt(brush, level, event, end, outlet == null ? null : outlet.subtract(origin),
                             camera.subtract(origin), elapsed, shaderHandBridge);
-                } else bolt(brush, level, end, outlet.subtract(origin), elapsed, frame.getPartialTick());
+                } else if (!(iceShader && AncientIceArrowVisual.bolt(level, buffers, view, camera, event, trail,
+                        outlet.subtract(origin), elapsed, frame.getPartialTick(), detail)))
+                    bolt(brush, level, end, outlet.subtract(origin), elapsed, frame.getPartialTick());
             }
             default -> {
                 if (thunderStrike != null) thunderStrike.render(brush, elapsed);
-                else AncientActionRecipes.paint(brush, event, cue, elapsed, outlet.subtract(origin), end);
+                else if (!(cue == Cue.ACTION && event.spell() == KINDLE
+                        && AncientKindleVisual.paint(level, buffers, view, camera, event, outlet, elapsed, detail)))
+                    AncientActionRecipes.paint(brush, event, cue, elapsed, outlet.subtract(origin), end);
             }
         }
-        if (cue == Cue.RESCUE || cue == Cue.FIELD && event.spell() == ARCANE_STORM || cue == Cue.BOLT && event.spell() != DRAGON_BOMB && event.spell() != WITHER_BOMB && event.phase() == AncientSpellFx.Phase.UPDATE) {
+        if (cue == Cue.RESCUE || cue == Cue.FIELD && event.spell() == ARCANE_STORM || cue == Cue.BOLT && !iceShader && event.spell() != DRAGON_BOMB && event.spell() != WITHER_BOMB && event.phase() == AncientSpellFx.Phase.UPDATE) {
             Vec3 last = null;
             for (var sample : trail.samples()) {
                 float fade = 1 - (level.getGameTime() - sample.tick() + frame.getPartialTick()) / (event.spell() == ARCANE_STORM ? 20f : event.spell() == ICE_ARROW ? 6f : 10f);

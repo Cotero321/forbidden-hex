@@ -121,13 +121,13 @@ public final class MagicPlanGameTests {
         var player = helper.makeMockPlayer();
         try {
             float before = boss.getHealth();
-            helper.assertTrue(com.example.akaishi.forbidden.magic.SpellDamage.hurt(boss, player, "chi", "san", 10f, 4f),
+            helper.assertTrue(com.example.akaishi.forbidden.magic.SpellDamage.hurt(boss, player, "chi", "san", 6f, 4f),
                     "SAN player hit rejected by idle boss");
-            helper.assertTrue(Math.abs(before - boss.getHealth() - 14f) < 0.001f,
-                    "SAN bonus did not resolve as part of the boss hit");
+            helper.assertTrue(Math.abs(before - boss.getHealth() - 8.4f) < 0.001f,
+                    "The SAN bonus should apply below the Queen's damage cap");
             float after = boss.getHealth();
             helper.assertTrue(!com.example.akaishi.forbidden.magic.SpellDamage.hurt(boss, player, "chi", "san", 10f, 4f)
-                    && Math.abs(after - boss.getHealth()) < 0.001f, "Repeated SAN hit bypassed vanilla hurt cooldown");
+                    && Math.abs(after - boss.getHealth()) < 0.001f, "Repeated SAN hit bypassed the Queen's hurt cooldown");
             helper.assertTrue(com.example.akaishi.forbidden.magic.MagicDamageTypes.psychic(helper.getLevel(), player)
                     .is(com.example.akaishi.effect.ModDamageTypes.PSYCHIC), "Boss psychic output key changed");
         } finally {
@@ -141,8 +141,8 @@ public final class MagicPlanGameTests {
             float before = freshBoss.getHealth();
             helper.assertTrue(com.example.akaishi.forbidden.magic.SpellDamage.hurt(freshBoss, caster, "chi", "san", 200f, 4f),
                     "Large player SAN hit rejected");
-            helper.assertTrue(Math.abs(before - freshBoss.getHealth() - 280f) < 0.001f,
-                    "The retired single-hit cap reduced the boss damage");
+            helper.assertTrue(Math.abs(before - freshBoss.getHealth() - 12f) < 0.001f,
+                    "The SAN bonus must respect the Queen's 12-point damage cap");
         } finally {
             freshBoss.discard();
             caster.discard();
@@ -152,7 +152,7 @@ public final class MagicPlanGameTests {
         var attacker = helper.makeMockPlayer();
         try {
             var nbt = new net.minecraft.nbt.CompoundTag();
-            respawning.addAdditionalSaveData(nbt);
+            nbt.putInt("AgaitolosPhase", 1);
             nbt.putBoolean("AgaitolosInitialRespawnDone", true);
             nbt.putInt("AgaitolosRespawnTicks", 20);
             respawning.readAdditionalSaveData(nbt);

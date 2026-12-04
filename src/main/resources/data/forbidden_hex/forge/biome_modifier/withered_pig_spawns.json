@@ -1,0 +1,12 @@
+{
+  "type": "forge:add_spawns",
+  "biomes": "#forbidden_hex:withered_pig_habitat",
+  "spawners": [
+    {
+      "type": "forbidden_hex:withered_pig",
+      "weight": 6,
+      "minCount": 2,
+      "maxCount": 3
+    }
+  ]
+}

@@ -163,7 +163,7 @@ public final class FamiliarData {
         data.soulRuntime = tag.getCompound("SoulRuntime").copy();
         if (tag.contains("SoulScores", Tag.TAG_COMPOUND)) data.soulScores = tag.getCompound("SoulScores").copy();
         data.hunger = clamp(tag.getInt("Hunger"), 0, MAX_HUNGER);
-        data.saturation = Math.max(0.0F, tag.getFloat("Saturation"));
+        data.setSaturation(tag.getFloat("Saturation"));
         data.mood = clamp(tag.getInt("Mood"), 0, MAX_MOOD);
         data.setAffection(tag.getInt("Affection"));
         data.setBondRuntime(tag.getCompound("BondRuntime"));
@@ -172,7 +172,7 @@ public final class FamiliarData {
         data.mode = FamiliarMode.fromId(tag.getString("Mode"));
         data.sourceEnergy = Math.max(0, tag.getInt("SourceEnergy"));
         data.sourceEnergyCapacity = Math.max(0, tag.getInt("SourceEnergyCapacity"));
-        data.health = Math.max(0.0F, tag.getFloat("Health"));
+        data.setHealth(tag.getFloat("Health"));
         data.active = tag.getBoolean("Active");
         data.deathPending = tag.getBoolean("DeathPending");
         if (data.deathPending && tag.contains("DeathGameTime", Tag.TAG_LONG)) {
@@ -252,7 +252,9 @@ public final class FamiliarData {
     public int hunger() { return hunger; }
     public void setHunger(int hunger) { this.hunger = clamp(hunger, 0, MAX_HUNGER); }
     public float saturation() { return saturation; }
-    public void setSaturation(float saturation) { this.saturation = Math.max(0.0F, saturation); }
+    public void setSaturation(float saturation) {
+        this.saturation = Float.isFinite(saturation) ? Math.max(0.0F, saturation) : 0.0F;
+    }
     public int mood() { return mood; }
     public void setMood(int mood) { this.mood = clamp(mood, 0, MAX_MOOD); }
 
@@ -278,7 +280,9 @@ public final class FamiliarData {
     public int sourceEnergyCapacity() { return sourceEnergyCapacity; }
     public void setSourceEnergyCapacity(int sourceEnergyCapacity) { this.sourceEnergyCapacity = Math.max(0, sourceEnergyCapacity); }
     public float health() { return health; }
-    public void setHealth(float health) { this.health = Math.max(0.0F, health); }
+    public void setHealth(float health) {
+        this.health = Float.isFinite(health) ? Math.max(0.0F, health) : 0.0F;
+    }
     public boolean active() { return active; }
     public void setActive(boolean active) { this.active = active; }
     public boolean deathPending() { return deathPending; }

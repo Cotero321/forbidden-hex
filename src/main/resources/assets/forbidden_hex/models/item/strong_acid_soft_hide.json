@@ -1,0 +1,14 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "forbidden_hex:item/strong_acid_soft_hide"
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "forbidden_hex:material_active": 1.0
+      },
+      "model": "forbidden_hex:item/strong_acid_soft_hide_active"
+    }
+  ]
+}

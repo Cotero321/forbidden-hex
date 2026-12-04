@@ -1,5 +1,6 @@
 package com.example.akaishi.forbidden.menu;
 import com.example.akaishi.menu.GuiWidgets;
+import com.example.akaishi.forbidden.altar.workbench.SourceCrafting;
 
 import com.example.akaishi.forbidden.menu.AkaishiCodexRender.Area;
 
@@ -249,12 +250,12 @@ final class AkaishiCodexSheets {
         }
         ResourceLocation id = recipes.get(0);
         Recipe<?> recipe = findRecipe(id);
-        if (!(recipe instanceof CraftingRecipe crafting)) {
+        if (!(recipe instanceof CraftingRecipe) && !(recipe instanceof SourceCrafting)) {
             wrapped(gui, font, Component.translatable("gui.forbidden_hex.codex.recipe.missing", id.toString()),
                     text.x(), text.y() + LINE_H, wrapW, AkaishiCodexPages.INK_DIM);
             return;
         }
-        drawCrafting(gui, font, text, crafting);
+        drawCrafting(gui, font, text, recipe);
         if (recipes.size() > 1) {
             wrapped(gui, font, Component.translatable("gui.forbidden_hex.codex.recipe.more", recipes.size() - 1),
                     text.x(), text.bottom() - LINE_H, wrapW, AkaishiCodexPages.INK_DIM);
@@ -262,13 +263,16 @@ final class AkaishiCodexSheets {
     }
 
     /** 3×3 网格 + 箭头 + 产物槽（用原版槽位贴图，与项目其它 GUI 同一样式） */
-    private static void drawCrafting(GuiGraphics gui, Font font, Area text, CraftingRecipe recipe) {
+    private static void drawCrafting(GuiGraphics gui, Font font, Area text, Recipe<?> recipe) {
         int cell = SLOT + SLOT_GAP;
         int gridW = 3 * cell - SLOT_GAP;
         int totalW = gridW + CRAFT_ARROW_W + SLOT;
         int left = text.x() + Math.max(0, (text.w() - totalW) / 2);
         int top = text.y() + CRAFT_TOP;
         NonNullList<Ingredient> ingredients = recipe.getIngredients();
+        if (recipe instanceof SourceCrafting source) {
+            ingredients = ringSlots(source, ingredients);
+        }
         for (int row = 0; row < 3; row++) {
             for (int col = 0; col < 3; col++) {
                 int sx = left + col * cell;
@@ -278,7 +282,9 @@ final class AkaishiCodexSheets {
                 if (index < ingredients.size()) {
                     ItemStack[] items = ingredients.get(index).getItems();
                     if (items.length > 0) {
-                        gui.renderItem(items[0], sx + 1, sy + 1);
+                        var level = Minecraft.getInstance().level;
+                        int choice = level == null ? 0 : (int) Math.floorMod(level.getGameTime() / 20, items.length);
+                        gui.renderItem(items[choice], sx + 1, sy + 1);
                     }
                 }
             }
@@ -297,6 +303,28 @@ final class AkaishiCodexSheets {
                         text.x(), top + 3 * cell + 6, AkaishiCodexPages.INK, false);
             }
         }
+        if (recipe instanceof SourceCrafting source) {
+            int units = source.halfUnits();
+            String cost = units / 2 + (units % 2 == 0 ? "" : ".5");
+            wrapped(gui, font, Component.translatable("gui.forbidden_hex.codex.recipe.source", cost),
+                    text.x(), top + 3 * cell + 18, text.w(), AkaishiCodexPages.INK_DIM);
+        }
+    }
+
+    private static NonNullList<Ingredient> ringSlots(SourceCrafting source, NonNullList<Ingredient> inputs) {
+        var result = NonNullList.withSize(9, Ingredient.EMPTY);
+        boolean centered = false;
+        int next = 0;
+        for (var input : inputs) {
+            if (!centered && java.util.Arrays.stream(input.getItems()).anyMatch(source::acceptsCenter)) {
+                result.set(4, input);
+                centered = true;
+            } else {
+                if (next == 4) next++;
+                if (next < result.size()) result.set(next++, input);
+            }
+        }
+        return result;
     }
 
     @Nullable

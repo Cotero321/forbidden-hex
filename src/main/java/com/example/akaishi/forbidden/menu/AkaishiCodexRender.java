@@ -349,9 +349,11 @@ final class AkaishiCodexRender {
     /** 族 → 识别色（未知族回退兜底色，绝不返回 0 导致"看不见的线"） */
     static int familyColor(String family) {
         return switch (family) {
-            case CodexFamily.HUSH -> AkaishiCodexEmblem.COLOR_HUSH;
-            case CodexFamily.GAZE -> AkaishiCodexEmblem.COLOR_GAZE;
-            case CodexFamily.BLOOD -> AkaishiCodexEmblem.COLOR_BLOOD;
+            case CodexFamily.WORLD -> AkaishiCodexEmblem.COLOR_WORLD;
+            case CodexFamily.SPELLCRAFT -> AkaishiCodexEmblem.COLOR_SPELLCRAFT;
+            case CodexFamily.SOURCE -> AkaishiCodexEmblem.COLOR_SOURCE;
+            case CodexFamily.ALCHEMY -> AkaishiCodexEmblem.COLOR_ALCHEMY;
+            case CodexFamily.WITCHCRAFT -> AkaishiCodexEmblem.COLOR_WITCHCRAFT;
             default -> COLOR_FAMILY_UNKNOWN;
         };
     }

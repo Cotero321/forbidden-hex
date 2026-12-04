@@ -1,0 +1,32 @@
+{
+  "type": "forbidden_hex:source_crafting",
+  "center": {
+    "type": "forge:difference",
+    "base": {
+      "item": "forbidden_hex:flawless_silver"
+    },
+    "subtracted": {
+      "type": "forge:partial_nbt",
+      "item": "forbidden_hex:flawless_silver",
+      "nbt": "{FamiliarMaterialActive:1b}"
+    }
+  },
+  "ingredients": [
+    {
+      "item": "minecraft:packed_ice"
+    },
+    {
+      "type": "forge:partial_nbt",
+      "item": "forbidden_hex:forbidden_hex_fume",
+      "nbt": {
+        "forbidden_hex_fume": "forbidden_hex:winter_breath"
+      }
+    }
+  ],
+  "result": {
+    "item": "forbidden_hex:polar_silver",
+    "count": 1
+  },
+  "knowledge": "forbidden_hex:codex/transmutation",
+  "source_cost": 95
+}

@@ -11,6 +11,7 @@
                    "#forbidden_hex:alchemy_machines",
                    "forbidden_hex:chimera_furnace",
                    "forbidden_hex:familiar_refitter",
+                   "forbidden_hex:armor_forge",
                    "forbidden_hex:forbidden_hex_cinderstone",
                    "forbidden_hex:forbidden_hex_banded_cinderstone",
                    "forbidden_hex:forbidden_hex_porous_cinderstone",
@@ -47,6 +48,7 @@
                    "forbidden_hex:forbidden_hex_pale_soul_bricks_wall",
                    "forbidden_hex:forbidden_hex_polished_obsidian_scree_stairs",
                    "forbidden_hex:forbidden_hex_polished_obsidian_scree_slab",
-                   "forbidden_hex:forbidden_hex_polished_obsidian_scree_wall"
+                   "forbidden_hex:forbidden_hex_polished_obsidian_scree_wall",
+                   "forbidden_hex:source_workbench"
                ]
 }

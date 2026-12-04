@@ -109,6 +109,10 @@ public final class AgaitolosMusicHandler {
     private AgaitolosMusicHandler() {
     }
 
+    public boolean isPlayingMusic() {
+        return !playing.isEmpty();
+    }
+
     @SubscribeEvent
     public void onClientTick(TickEvent.ClientTickEvent event) {
         if (event.phase != TickEvent.Phase.END) {
@@ -298,7 +302,8 @@ public final class AgaitolosMusicHandler {
     }
 
     private static boolean isAliveBoss(AgaitolosEntity boss) {
-        return boss != null && !boss.isRemoved() && !boss.isDeadOrDying() && boss.isAlive();
+        return boss != null && !boss.isRemoved() && !boss.isDeadOrDying() && boss.isAlive()
+                && !boss.isRestingAtThrone();
     }
 
     private static boolean isAudible(LocalPlayer player, AgaitolosEntity boss) {

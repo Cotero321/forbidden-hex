@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "P ",
+    " M"
+  ],
+  "key": {
+    "P": {
+      "item": "minecraft:paper"
+    },
+    "M": {
+      "item": "minecraft:white_wool"
+    }
+  },
+  "result": {
+    "item": "forbidden_hex:armor_part_template_robe_body_panel"
+  }
+}

@@ -1,0 +1,12 @@
+{
+    "type":  "forge:add_spawns",
+    "biomes":  "#forbidden_hex:graytail_rock_rat_habitat",
+    "spawners":  [
+                     {
+                         "type":  "forbidden_hex:graytail_rock_rat",
+                         "weight":  3,
+                         "minCount":  2,
+                         "maxCount":  3
+                     }
+                 ]
+}

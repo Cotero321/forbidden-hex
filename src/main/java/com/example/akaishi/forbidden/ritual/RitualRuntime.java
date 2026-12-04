@@ -122,7 +122,7 @@ public final class RitualRuntime {
         }
         String failed = failedCondition(level, core, def.conditions(), true);
         if (failed != null) return msg("condition", conditionName(failed));
-        Component refusal = precheckOutcomes(level, player, def);
+        Component refusal = precheckOutcomes(level, core, player, def);
         if (refusal != null) return refusal;
         if (planOfferings(level, core, player, def.stages().get(0)) == null) return msg("missing_offering");
 
@@ -131,6 +131,7 @@ public final class RitualRuntime {
         RitualRun run = new RitualRun(def.id(), player.getUUID(), succeeds, chance, def);
         run.initiatorRef = player;
         entity.setRun(run);
+        entity.syncFx(true, false, def.stages().get(0).energyPerSecond(), null, matchedMask(def, entity.summary()));
         notify(level, core, msg("started", name(def), Math.round(chance * 100)));
         return null;
     }
@@ -217,9 +218,9 @@ public final class RitualRuntime {
         return !center.isEmpty() && BuiltInRegistries.ITEM.getKey(center.getItem()).equals(def.centerItem());
     }
 
-    /** 产出处理器的开始前预检查：跨维度的重生点、只在特定维度生效的改时间。 */
+    /** 在扣除祭品和源能之前确认产出适用。 */
     @Nullable
-    private static Component precheckOutcomes(ServerLevel level, Player player, RitualDefinition def) {
+    private static Component precheckOutcomes(ServerLevel level, BlockPos core, Player player, RitualDefinition def) {
         for (Outcome outcome : def.outcomes()) {
             if (outcome instanceof Outcome.SetTime time) {
                 boolean wrong = level.dimensionType().hasFixedTime()
@@ -232,6 +233,8 @@ public final class RitualRuntime {
                 if (!(player instanceof ServerPlayer server) || server.getRespawnDimension() != level.dimension()) {
                     return msg("respawn_elsewhere");
                 }
+            } else if (outcome instanceof Outcome.SummonChimera) {
+                return ChimeraRitualOutcome.precheck(level, core, player);
             }
         }
         return null;
@@ -280,10 +283,10 @@ public final class RitualRuntime {
             }
         }
 
+        boolean paid = false; // 本秒是否真正拿到源能；卡住、试探、未吞噬祭品都算没拿到（第 7 条演出用）
         if (!blocked && run.stageFed) {
             RitualDefinition.Stage stage = def.stages().get(run.stage);
             long halfUnits = stage.energyPerSecond() * 2L;
-            boolean paid;
             if (halfUnits == 0) {
                 paid = true;
                 run.holds.remove(Hold.NO_ENERGY);
@@ -318,12 +321,42 @@ public final class RitualRuntime {
             if (!before.contains(reason)) notify(level, core, holdMessage(def, run, reason));
         }
         if (!before.isEmpty() && run.holds.isEmpty()) notify(level, core, msg("resumed"));
+        int energyPerSecond = run.stage < def.stages().size() ? def.stages().get(run.stage).energyPerSecond() : 0;
+        entity.syncFx(true, paid, energyPerSecond, firstHold(run), matchedMask(def, entity.summary()));
         entity.markRunChanged();
     }
 
     private static void setHold(RitualRun run, Hold reason, boolean active) {
         if (active) run.holds.putIfAbsent(reason, 0);
         else run.holds.remove(reason);
+    }
+
+    /** 演出用的卡住原因：与 {@link #status} 一样取第一个（EnumMap 顺序）；没卡住返回 null。 */
+    @Nullable
+    private static Hold firstHold(RitualRun run) {
+        for (Hold reason : run.holds.keySet()) return reason;
+        return null;
+    }
+
+    /**
+     * §6.3 对口掩码：同大类、且命中偏好种类或偏好特征（加成 &gt; 0）的槽位置 1。
+     * 与 {@link #successChance} 同口径，不看排斥特征；底座类稳固物没有特征，按不对口画。
+     */
+    public static int matchedMask(RitualDefinition def, int[] summary) {
+        RitualDefinition.Success s = def.success();
+        RitualStabilizerKind[] kinds = RitualStabilizerKind.values();
+        int mask = 0;
+        for (int slot = 0; slot < summary.length && slot < 32; slot++) {
+            int ordinal = summary[slot];
+            if (ordinal < 0 || ordinal >= kinds.length) continue;
+            RitualStabilizerKind kind = kinds[ordinal];
+            if (kind.category() != def.category()) continue;
+            boolean prefer = false;
+            for (var bonus : s.preferKind()) prefer |= bonus.key() == kind && bonus.value() > 0;
+            for (var bonus : s.preferTrait()) prefer |= kind.has(bonus.key()) && bonus.value() > 0;
+            if (prefer) mask |= 1 << slot;
+        }
+        return mask;
     }
 
     public static int limitSeconds(RitualDefinition def, Hold reason) {
@@ -378,6 +411,7 @@ public final class RitualRuntime {
         RitualRun run = entity.run();
         Player initiator = run == null ? null : initiator(level, run);
         entity.setRun(null);
+        entity.fxEnd(aborted ? RitualFxHooks.END_ABORTED : RitualFxHooks.END_FAILED); // 第 9 条反冲，与扣 SAN 同一刻
         SanityServiceImpl sanity = SanityServiceImpl.instance();
         int loss = def == null ? 0 : aborted ? abortSanLoss(def) : def.sanLoss();
         Component message = msg(aborted ? "aborted" : "failed", def == null ? Component.literal("?") : name(def));
@@ -389,9 +423,18 @@ public final class RitualRuntime {
 
     private static void succeed(ServerLevel level, BlockPos core, RitualCoreBlockEntity entity, RitualDefinition def,
                                 RitualRun run) {
+        Player initiator = initiator(level, run);
+        if (def.outcomes().get(0) instanceof Outcome.SummonChimera) {
+            Component refusal = ChimeraRitualOutcome.spawn(level, core, initiator);
+            if (refusal != null) {
+                fail(level, core, entity, def);
+                notify(level, core, refusal);
+                return;
+            }
+        }
         entity.setRun(null);
         entity.takeCenter(); // 成功时消耗中心物品
-        Player initiator = initiator(level, run);
+        entity.fxEnd(RitualFxHooks.END_SUCCESS); // 第 10 条共鸣释放
         for (Outcome outcome : def.outcomes()) runOutcome(level, core, initiator, outcome);
         notify(level, core, msg("success", name(def)));
     }
@@ -417,7 +460,7 @@ public final class RitualRuntime {
                     if (stack.isEmpty() || !BuiltInRegistries.ITEM.getKey(stack.getItem()).equals(item.id())) continue;
                     usedPedestals.add(pedestal);
                     needed--;
-                    actions.add(pedestal::take);
+                    actions.add(() -> consumePedestal(level, core, pedestal));
                 }
                 if (needed > 0) return null;
             } else if (offering instanceof RitualDefinition.Offering.Block block) {
@@ -449,6 +492,20 @@ public final class RitualRuntime {
             actions.add(() -> player.setHealth(player.getHealth() - cost));
         }
         return actions;
+    }
+
+    /** 吞噬一件基座祭品，并通知核心播放第 6 条（只是演出，物品此刻已扣除）。 */
+    private static void consumePedestal(ServerLevel level, BlockPos core, RitualPedestalBlockEntity pedestal) {
+        ItemStack taken = pedestal.take();
+        if (taken.isEmpty() || !(level.getBlockEntity(core) instanceof RitualCoreBlockEntity entity)) return;
+        BlockPos at = pedestal.getBlockPos();
+        for (int i = 0; i < RitualLayout.PEDESTALS.size(); i++) {
+            int[] offset = RitualLayout.PEDESTALS.get(i);
+            if (at.getX() - core.getX() == offset[0] && at.getZ() - core.getZ() == offset[1]) {
+                entity.fxAbsorb(i, taken);
+                return;
+            }
+        }
     }
 
     /** 离核心最近的基座在前，距离相同按 x、z 坐标顺序。 */

@@ -423,7 +423,7 @@ public final class AgaitolosActionFx {
 
     /**
      * 受击反馈：伤害真正落地时躯干迸出一簇魔法命中点 + 几颗青蓝焰点
-     * （由 {@code AgaitolosEntity#hurt} 的 {@code applied} 分支调用，与 {@code playHurt} 同刻）。
+     * （由 {@code AgaitolosCombatHooks#hurt} 在确认实际生命扣减后调用）。
      * <p>选 {@code ENCHANTED_HIT}（附魔命中，蓝白）而非 {@code CRIT}（偏暖）：前者落在识别色族内，
      * 后者会把这套冷色体系拉出橙调。
      */
@@ -455,13 +455,15 @@ public final class AgaitolosActionFx {
         if (!(boss.level() instanceof ServerLevel level)) {
             return;
         }
-        if (deathAgeTicks < 0 || deathAgeTicks % DEATH_SOUL_INTERVAL_TICKS != 0) {
+        if (deathAgeTicks < AgaitolosAnimations.SCYTHE_RELEASE_TICK
+                || deathAgeTicks > AgaitolosEntity.DEATH_TICKS
+                || deathAgeTicks % DEATH_SOUL_INTERVAL_TICKS != 0) {
             return;
         }
-        // 分母为演出时长常量（= 50），恒 > 0
-        double progress = Math.min(1.0D, deathAgeTicks / (double) AgaitolosEntity.DEATH_TICKS);
+        double progress = (deathAgeTicks - AgaitolosAnimations.SCYTHE_RELEASE_TICK)
+                / (double) (AgaitolosEntity.DEATH_TICKS - AgaitolosAnimations.SCYTHE_RELEASE_TICK);
         level.sendParticles(ParticleTypes.SOUL, boss.getX(),
-                boss.getY() + boss.getBbHeight() * DEATH_SOUL_HEIGHT_RATIO + progress * DEATH_SOUL_RISE, boss.getZ(),
+                boss.getY() + boss.getBbHeight() * DEATH_SOUL_HEIGHT_RATIO - .35 + progress * DEATH_SOUL_RISE, boss.getZ(),
                 DEATH_SOUL_COUNT, DEATH_SOUL_SPREAD, DEATH_SOUL_SPREAD, DEATH_SOUL_SPREAD, DEATH_SOUL_SPEED);
     }
 

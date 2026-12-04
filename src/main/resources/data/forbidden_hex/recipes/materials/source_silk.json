@@ -1,0 +1,36 @@
+{
+  "type": "forbidden_hex:source_crafting",
+  "center": {
+    "type": "forge:difference",
+    "base": {
+      "item": "forbidden_hex:moonlight_brocade"
+    },
+    "subtracted": {
+      "type": "forge:partial_nbt",
+      "item": "forbidden_hex:moonlight_brocade",
+      "nbt": "{FamiliarMaterialActive:1b}"
+    }
+  },
+  "ingredients": [
+    {
+      "type": "forge:difference",
+      "base": {
+        "item": "forbidden_hex:aurum"
+      },
+      "subtracted": {
+        "type": "forge:partial_nbt",
+        "item": "forbidden_hex:aurum",
+        "nbt": "{FamiliarMaterialActive:1b}"
+      }
+    },
+    {
+      "item": "forbidden_hex:alchemical_white_salt"
+    }
+  ],
+  "result": {
+    "item": "forbidden_hex:source_silk",
+    "count": 1
+  },
+  "knowledge": "forbidden_hex:codex/transmutation",
+  "source_cost": 170
+}

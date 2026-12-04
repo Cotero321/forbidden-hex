@@ -310,6 +310,11 @@ public final class RitualDefinitionParser {
                     }
                     result.add(new Outcome.Teleport(destination, targets, integer(o, op, "radius", 1, 16, 3)));
                 }
+                case "summon_chimera" -> {
+                    only(o, op, "type");
+                    if (array.size() != 1) throw fail(p, "summon_chimera must be the sole outcome");
+                    result.add(new Outcome.SummonChimera());
+                }
                 default -> throw fail(at(op, "type"), "unknown or not yet implemented outcome type '" + type + "'");
             }
         }

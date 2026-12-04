@@ -19,7 +19,9 @@ public final class AgaitolosAnimations {
     public static final String CHARGE = "boss_curse_reverse";
     public static final String GUARD = "boss_block";
     public static final String HURT = "boss_hurt";
-    public static final String DEATH = IDLE_FLIGHT;
+    public static final String DEATH = "q_death";
+    public static final int SCYTHE_RELEASE_TICK = 28;
+    public static final int SCYTHE_DROP_TICK = 40;
     public static final String INTRO = IDLE_FLIGHT;
     public static final String TRIPLE_THROW = "boss_triple_throw";
     public static final String BOMBARD = "boss_saturation_barrage";
@@ -30,7 +32,8 @@ public final class AgaitolosAnimations {
             Map.entry("q_ground_idle",40),Map.entry("q_hover_idle",40),Map.entry("q_ground_move",24),Map.entry("q_hover_move",24),
             Map.entry("q_land",12),Map.entry("q_lift",12),Map.entry("q_sweep",40),Map.entry("q_chop",50),Map.entry("q_thrust",34),
             Map.entry("q_hook",36),Map.entry("q_chain",40),Map.entry("q_orb",40),Map.entry("q_shift",32),Map.entry("q_phase2",30),
-            Map.entry("q_phase3",32),Map.entry("q_stagger",24),Map.entry("q_notice",14));
+            Map.entry("q_phase3",32),Map.entry("q_stagger",24),Map.entry("q_notice",14),
+            Map.entry(DEATH, AgaitolosEntity.DEATH_TICKS));
     private static final Map<String, Integer> LEGACY_LENGTHS = Map.ofEntries(
             Map.entry(IDLE_FLIGHT, 80), Map.entry("boss_move", 40), Map.entry(ATTACK_SLASH, 20),
             Map.entry(CAST_SKULL, 30), Map.entry(DIVE_SWEEP, 30), Map.entry(CHARGE, 240),

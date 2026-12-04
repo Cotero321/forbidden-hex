@@ -44,6 +44,7 @@ public final class SpellSoundHandler {
     private final List<Voice> voices = new ArrayList<>();
     private final Map<String, Long> recent = new HashMap<>();
     private final Set<UUID> knownEntities = new HashSet<>();
+    private final Map<Integer, AncientSpellLoopSound> ancientLoops = new HashMap<>();
     private ClientLevel world;
     private long budgetTick = Long.MIN_VALUE;
     private int perTick;
@@ -63,8 +64,9 @@ public final class SpellSoundHandler {
             for (SpellLoopSound loop : layers) { loop.halt(); manager.stop(loop); }
         }
         for (RetiringLoop tail : retiring) { tail.sound().halt(); manager.stop(tail.sound()); }
+        for (AncientSpellLoopSound loop : ancientLoops.values()) { loop.halt(); manager.stop(loop); }
         for (Voice voice : voices) manager.stop(voice.sound());
-        loops.clear(); retiring.clear(); voices.clear(); recent.clear(); knownEntities.clear();
+        loops.clear(); retiring.clear(); voices.clear(); recent.clear(); knownEntities.clear(); ancientLoops.clear();
     }
 
     public void accept(SpellSoundEvent event) {
@@ -176,6 +178,34 @@ public final class SpellSoundHandler {
         play(name, position, volume, 1f);
     }
 
+    void playAncientCue(String cue, Vec3 position) {
+        playWord(com.example.akaishi.forbidden.sound.AncientSpellSoundCatalog.eventId(cue), position, 0.34f);
+    }
+
+    void startAncientLoop(int instance, String cue, Vec3 position) {
+        syncWorld(Minecraft.getInstance().level);
+        if (world == null || position == null || !enabled() || !near(position)) return;
+        AncientSpellLoopSound loop = ancientLoops.get(instance);
+        if (loop == null) {
+            if (totalVoices() >= ForbiddenVisualConfig.SPELL_SOUND_VOICES.get()) return;
+            loop = new AncientSpellLoopSound(world, cue, instance, position);
+            ancientLoops.put(instance, loop);
+            Minecraft.getInstance().getSoundManager().play(loop);
+        } else {
+            loop.refresh(position);
+        }
+    }
+
+    void stopAncientLoop(int instance) {
+        AncientSpellLoopSound loop = ancientLoops.get(instance);
+        if (loop != null) loop.fade();
+    }
+
+    boolean hasAncientLoop(int instance) {
+        AncientSpellLoopSound loop = ancientLoops.get(instance);
+        return loop != null && !loop.isStopped();
+    }
+
     private void play(String name, Vec3 position, float volume, float pitch) {
         if (world == null || !enabled() || !near(position)) return;
         long now = world.getGameTime();
@@ -224,6 +254,7 @@ public final class SpellSoundHandler {
             Minecraft.getInstance().getSoundManager().stop(voice.sound());
             return true;
         });
+        ancientLoops.values().removeIf(AncientSpellLoopSound::isStopped);
         recent.entrySet().removeIf(entry -> now - entry.getValue() > 120L);
         var manager = Minecraft.getInstance().getSoundManager();
         Iterator<Map.Entry<UUID, List<SpellLoopSound>>> iterator = loops.entrySet().iterator();
@@ -282,5 +313,5 @@ public final class SpellSoundHandler {
     public int activeLoops() { return loops.values().stream().mapToInt(List::size).sum(); }
     public int retiringLoops() { return retiring.size(); }
     public int activeVoices() { return voices.size(); }
-    public int totalVoices() { return voices.size() + activeLoops() + retiring.size(); }
+    public int totalVoices() { return voices.size() + activeLoops() + retiring.size() + ancientLoops.size(); }
 }

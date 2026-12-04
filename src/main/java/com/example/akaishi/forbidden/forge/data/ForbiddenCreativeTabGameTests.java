@@ -21,6 +21,8 @@ import com.example.akaishi.forbidden.item.AkaishiSanityItems;
 import com.example.akaishi.forbidden.item.ForbiddenMaterialItems;
 import com.example.akaishi.forbidden.item.RedMaterialItems;
 import com.example.akaishi.forbidden.item.MagicCoreItem;
+import com.example.akaishi.forbidden.magic.ancient.AncientSpell;
+import com.example.akaishi.forbidden.magic.ancient.AncientSpellCoreItem;
 import com.example.akaishi.forbidden.magic.table.MagicSource;
 import com.example.akaishi.forbidden.ore.ForbiddenOres;
 import com.example.akaishi.forbidden.soul.SoulContent;
@@ -122,10 +124,18 @@ public final class ForbiddenCreativeTabGameTests {
     public static void creativeTabAssignmentsAndVariants(GameTestHelper helper) {
         rebuild(helper, false);
         Collection<ItemStack> magic = tab("forbidden_hex").getDisplayItems();
+        member(helper, magic, new ItemStack(com.example.akaishi.forbidden.boss.agaitolos.AgaitolosRewards.CROWN_FRAGMENT.get()));
         helper.assertTrue(magic.contains(new ItemStack(AkaishiWandItems.wand.get())), "Wand must be in source/spells");
         AkaishiWandItems.parts().values().forEach(part -> member(helper, magic, new ItemStack(part.get())));
         AkaishiMagicItems.inks().values().forEach(ink -> member(helper, magic, new ItemStack(ink.get())));
         for (MagicSource source : MagicSource.values()) member(helper, magic, MagicCoreItem.blank(source));
+        var ancientCores = magic.stream().filter(stack -> stack.is(AkaishiWandItems.ancientSpellCore.get())).toList();
+        helper.assertTrue(ancientCores.size() == 64, "Expected all four tiers of ancient spell cores");
+        helper.assertTrue(ancientCores.stream().map(AncientSpellCoreItem::spell).toList()
+                .equals(List.of(AncientSpell.values())), "Ancient spell core NBT variants or order changed");
+        for (ItemStack core : ancientCores) {
+            helper.assertTrue(AncientSpellCoreItem.canSocket(core), "Creative ancient spell core cannot be socketed");
+        }
         SourceAltarContent.addCreativeItems((stack, visibility) -> member(helper, magic, stack));
         com.example.akaishi.forbidden.ritual.RitualContent.addCreativeItems((stack, visibility) -> member(helper, magic, stack));
         Collection<ItemStack> alchemy = tab("alchemy_crafting").getDisplayItems();
@@ -133,8 +143,10 @@ public final class ForbiddenCreativeTabGameTests {
         terrainItems().forEach(stack -> member(helper, alchemy, stack));
         AlchemyContent.addCreativeItems((stack, visibility) -> member(helper, alchemy, stack));
         Collection<ItemStack> equipment = tab("equipment_tools").getDisplayItems();
-        helper.assertTrue(equipment.size() == 1, "Equipment must not duplicate the wand family");
+        helper.assertTrue(equipment.size() == 3 + com.example.akaishi.forbidden.armor.ArmorForgePart.values().length,
+                "Equipment contains unexpected items");
         member(helper, equipment, new ItemStack(AkaishiMagicItems.magicBrush.get()));
+        com.example.akaishi.forbidden.armor.ArmorForgeContent.addCreativeItems((stack, visibility) -> member(helper, equipment, stack));
         Collection<ItemStack> rituals = tab("rituals").getDisplayItems();
         helper.assertTrue(rituals.size() == 4, "Incorrect ritual item count");
         member(helper, rituals, new ItemStack(AkaishiMotherAltarBlocks.CHISHI_MOTHER_ALTAR.get()));
@@ -224,6 +236,8 @@ public final class ForbiddenCreativeTabGameTests {
         Set<ItemStack> expected = ItemStackLinkedSet.createTypeAndTagSet();
         CreativeModeTab.Output output = (stack, visibility) -> expected.add(stack);
         output.accept(AkaishiCodexItems.forbiddenCodex.get());
+        output.accept(AkaishiCodexItems.knowledgeFragment.get());
+        output.accept(com.example.akaishi.forbidden.boss.agaitolos.AgaitolosRewards.CROWN_FRAGMENT.get());
         output.accept(AkaishiCodexItems.knowledgeTest.get());
         output.accept(AkaishiForbiddenBlocks.INSCRIPTION_TABLE.get());
         output.accept(BrewingBlocks.OVEN.get());
@@ -235,6 +249,7 @@ public final class ForbiddenCreativeTabGameTests {
         terrainItems().forEach(output::accept);
         AlchemyContent.addCreativeItems(output);
         SourceAltarContent.addCreativeItems(output);
+        output.accept(com.example.akaishi.forbidden.altar.workbench.SourceWorkbenchContent.BLOCK.get());
         com.example.akaishi.forbidden.ritual.RitualContent.addCreativeItems(output);
         output.accept(AkaishiMotherAltarBlocks.CHISHI_MOTHER_ALTAR.get());
         output.accept(AkaishiMotherAltarBlocks.CHISHI_ALTAR_STONE.get());
@@ -246,8 +261,14 @@ public final class ForbiddenCreativeTabGameTests {
         output.accept(ForbiddenMaterialItems.witherCharm.get());
         output.accept(AkaishiMotherAltarBlocks.CHISHI_ESSENCE_BLOCK.get());
         output.accept(AkaishiMagicItems.magicBrush.get());
+        com.example.akaishi.forbidden.armor.ArmorForgeContent.addCreativeItems(output);
         output.accept(AkaishiMagicItems.blankMagicCore.get());
         for (MagicSource source : MagicSource.values()) output.accept(MagicCoreItem.blank(source));
+        for (AncientSpell spell : AncientSpell.values()) {
+            ItemStack core = new ItemStack(AkaishiWandItems.ancientSpellCore.get());
+            core.getOrCreateTag().putString(AncientSpellCoreItem.SPELL_TAG, spell.id());
+            output.accept(core);
+        }
         output.accept(AkaishiMagicItems.inkBottle.get());
         AkaishiMagicItems.inks().values().forEach(ink -> output.accept(ink.get()));
         output.accept(AkaishiWandItems.wand.get());

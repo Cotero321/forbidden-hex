@@ -83,6 +83,10 @@ public record CodexPage(Type type, String suffix, int stageIndex, String specula
         return new CodexPage(Type.RECIPES, "", NO_STAGE, "");
     }
 
+    public static CodexPage recipe(int index) {
+        return new CodexPage(Type.RECIPES, Integer.toString(index), NO_STAGE, "");
+    }
+
     /** 是否为"隶属某阶段的手写正文页"（界面据此决定是否按阶段进度取舍） */
     public boolean stagedText() {
         return type == Type.TEXT && stageIndex >= 0;

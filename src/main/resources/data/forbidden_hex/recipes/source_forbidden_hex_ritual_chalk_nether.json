@@ -1,0 +1,23 @@
+{
+  "type": "forbidden_hex:source_crafting",
+  "center": {
+    "item": "minecraft:calcite"
+  },
+  "ingredients": [
+    {
+      "item": "minecraft:red_dye"
+    },
+    {
+      "item": "minecraft:nether_wart"
+    },
+    {
+      "item": "minecraft:paper"
+    }
+  ],
+  "result": {
+    "item": "forbidden_hex:forbidden_hex_ritual_chalk_nether",
+    "count": 16
+  },
+  "knowledge": "forbidden_hex:codex/ritual",
+  "source_cost": 35
+}

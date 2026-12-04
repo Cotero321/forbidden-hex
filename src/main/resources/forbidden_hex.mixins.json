@@ -5,6 +5,12 @@
   "compatibilityLevel": "JAVA_17",
   "refmap": "forbidden_hex.refmap.json",
   "mixins": [
+    "LightningVisualOnlyAccessor",
+    "AgaitolosHealthDataAccess",
+    "AgaitolosRemovalMixin",
+    "AgaitolosFantasyEndingHealthMixin",
+    "WitheredPigGenerationHeightMixin",
+    "MountainHorseVehicleInputMixin",
     "LayeredNetherCarvingMixin",
     "LowerNetherPlacementMixin",
     "LowerNetherFungusMixin",
@@ -21,6 +27,8 @@
     "BrewingCloudImmunityMixin",
     "BrewingFluidWalkingMixin",
     "BrewingDrugResponseMixin",
+    "ArmorEffectDurationMixin",
+    "MobEffectInstanceAccess",
     "BrewingPerceptionMixin",
     "BrewingJumpControlMixin",
     "BrewingSprintControlMixin",
@@ -35,6 +43,7 @@
     "AncientStanceOffhandMixin"
   ],
   "client": [
+    "NetherAmbientLightmapMixin",
     "MagicCoreItemRendererMixin",
     "AncientClientRevealMixin",
     "AncientFlashPlayerPoseMixin",
@@ -42,7 +51,9 @@
     "AncientExecutionHandMixin",
     "WandItemRenderContextMixin",
     "WandHandCameraAccess",
-    "WandHandPoseAccess"
+    "WandHandPoseAccess",
+    "CodexMapHandAccess",
+    "CodexMouseSwipeMixin"
   ],
   "injectors": {
     "defaultRequire": 1

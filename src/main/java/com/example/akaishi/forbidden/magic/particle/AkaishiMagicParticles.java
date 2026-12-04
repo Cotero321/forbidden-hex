@@ -9,6 +9,8 @@ import dev.architectury.registry.registries.RegistrySupplier;
 import net.minecraft.core.particles.ParticleType;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
+import com.ssakuracotero.umbralib.api.particle.GlowMoteOptions;
+import com.ssakuracotero.umbralib.api.particle.GlowMoteType;
 import com.ssakuracotero.umbralib.api.particle.MoteOptions;
 import com.ssakuracotero.umbralib.api.particle.MoteType;
 import com.ssakuracotero.umbralib.api.particle.PhotonOptions;
@@ -82,6 +84,7 @@ public final class AkaishiMagicParticles {
         java.util.Objects.requireNonNull(gate);
         MOTE.setLocalGate(gate::allow);
         PHOTON.setLocalGate(gate::allow);
+        GLOW.setLocalGate(gate::allow);
     }
 
     public static boolean allowLocal(Level level, double x, double y, double z) {
@@ -94,8 +97,19 @@ public final class AkaishiMagicParticles {
     /** 本模组自己的粒子类型实例（UmbralLib 类型类）；形态表与本地配额闸门挂在实例上。 */
     private static final MoteType MOTE = new MoteType();
     private static final PhotonType PHOTON = new PhotonType();
+    /** 加色光尘（仪式演出 v4）：只提亮背后画面，白天天空上也读作发光颗粒。贴图见 {@code particles/glow_mote.json}。 */
+    private static final GlowMoteType GLOW = new GlowMoteType();
     private static RegistrySupplier<ParticleType<MoteOptions>> moteType;
     private static RegistrySupplier<ParticleType<PhotonOptions>> photonType;
+    private static RegistrySupplier<ParticleType<GlowMoteOptions>> glowType;
+
+    /** {@code glow_mote.json} 贴图下标（改序须与 json 同步） */
+    public static final int GLOW_DOT = 0;
+    public static final int GLOW_SPARK = 1;
+    public static final int GLOW_DUST = 2;
+    public static final int GLOW_RUNE = 3;
+    /** {@code glow_mote.json} 的贴图张数 */
+    public static final int GLOW_SPRITE_COUNT = 4;
 
     /** 由 {@code AkaishiForbiddenMod.init()} 调用（须早于任何施法/雕刻入口） */
     public static void register() {
@@ -105,6 +119,7 @@ public final class AkaishiMagicParticles {
                     .get(net.minecraft.core.registries.Registries.PARTICLE_TYPE);
             moteType = particles.register(new net.minecraft.resources.ResourceLocation(com.example.akaishi.AkaishiMod.MOD_ID, "spell_mote"), () -> MOTE);
             photonType = particles.register(new net.minecraft.resources.ResourceLocation(com.example.akaishi.AkaishiMod.MOD_ID, "photon"), () -> PHOTON);
+            glowType = particles.register(new net.minecraft.resources.ResourceLocation(com.example.akaishi.AkaishiMod.MOD_ID, "glow_mote"), () -> GLOW);
         }
         MOTE.installVariants(INK_CARRIER_VARIANTS);
     }
@@ -121,6 +136,32 @@ public final class AkaishiMagicParticles {
 
     public static RegistrySupplier<ParticleType<PhotonOptions>> photon() {
         return photonType;
+    }
+
+    /** 加色光尘粒子类型（客户端 provider 注册用） */
+    public static RegistrySupplier<ParticleType<GlowMoteOptions>> glow() {
+        return glowType;
+    }
+
+    /** 本模组的光尘类型实例，用于直接构造 {@link GlowMoteOptions}。 */
+    public static GlowMoteType glowType() {
+        return GLOW;
+    }
+
+    /** 组装光尘参数（size 为半边长，单位格；gravity 为格/tick²，负值上浮）。 */
+    public static GlowMoteOptions glowOptions(int variant, int rgb, float size, int life,
+                                              float drag, float gravity, int flags) {
+        return GlowMoteOptions.of(GLOW, variant, rgb, size, life, drag, gravity, flags);
+    }
+
+    /**
+     * <b>客户端本地</b>一颗加色光尘，过 SPELL 本地闸门逐颗扣配额。
+     *
+     * @return 闸门是否放行（批量发射遇到第一次拒绝即应停止）
+     */
+    public static boolean glow(Level level, GlowMoteOptions options, double x, double y, double z,
+                               double vx, double vy, double vz) {
+        return VisualParticles.glow(level, options, x, y, z, vx, vy, vz);
     }
 
     /** 源 → 形态下标（兜底用；未知源退回 0） */

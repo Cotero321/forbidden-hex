@@ -1,0 +1,24 @@
+{
+  "type": "forbidden_hex:source_crafting",
+  "center": {
+    "item": "minecraft:leather"
+  },
+  "ingredients": [
+    {
+      "item": "minecraft:snowball"
+    },
+    {
+      "type": "forge:partial_nbt",
+      "item": "forbidden_hex:forbidden_hex_fume",
+      "nbt": {
+        "forbidden_hex_fume": "forbidden_hex:frost_poison_breath"
+      }
+    }
+  ],
+  "result": {
+    "item": "forbidden_hex:ice_frost_hide",
+    "count": 1
+  },
+  "knowledge": "forbidden_hex:codex/transmutation",
+  "source_cost": 100
+}

@@ -2,7 +2,6 @@ package com.example.akaishi.forbidden.armor;
 
 import dev.architectury.registry.menu.MenuRegistry;
 import net.minecraft.core.BlockPos;
-import net.minecraft.world.Containers;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
@@ -84,13 +83,20 @@ public final class ArmorForgeBlock extends BaseEntityBlock {
     }
     @Override public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         if (!(level.getBlockEntity(pos) instanceof ArmorForgeBlockEntity forge)) return InteractionResult.PASS;
+        if (state.getValue(WORKING) && player.getItemInHand(hand).is(ArmorForgeContent.FORGING_HAMMER.get())) {
+            if (!level.isClientSide) forge.strikeWithHammer(player, hand);
+            return InteractionResult.sidedSuccess(level.isClientSide);
+        }
         if (!level.isClientSide && player instanceof net.minecraft.server.level.ServerPlayer serverPlayer) {
             MenuRegistry.openExtendedMenu(serverPlayer, forge);
         }
         return InteractionResult.sidedSuccess(level.isClientSide);
     }
     @Override public void onRemove(BlockState state, Level level, BlockPos pos, BlockState replacement, boolean moving) {
-        if (!state.is(replacement.getBlock()) && level.getBlockEntity(pos) instanceof ArmorForgeBlockEntity forge) Containers.dropContents(level, pos, forge);
+        if (!state.is(replacement.getBlock()) && level instanceof net.minecraft.server.level.ServerLevel server
+                && level.getBlockEntity(pos) instanceof ArmorForgeBlockEntity forge) {
+            forge.dropContents(server);
+        }
         super.onRemove(state, level, pos, replacement, moving);
     }
 }
