@@ -2474,5 +2474,11 @@
   "item.forbidden_hex.agaitolos_crown_fragment": "王冠碎片",
   "boss.forbidden_hex.agaitolos.hit": "有效命中 · −%s HP",
   "boss.forbidden_hex.agaitolos.hit_capped": "有效命中 · −%s HP · 单次上限 12 HP",
-  "boss.forbidden_hex.agaitolos.hit_cooldown": "未造成伤害 · 全队共用受击间隔（0.5 秒）"
+  "boss.forbidden_hex.agaitolos.hit_cooldown": "未造成伤害 · 全队共用受击间隔（0.5 秒）",
+  "cinematic.forbidden_hex.agaitolos.intro.line1": "烬火重燃，王庭自灰渊苏醒。",
+  "cinematic.forbidden_hex.agaitolos.intro.line2": "凡涉此狱者，皆须跪受幽冥之裁。",
+  "cinematic.forbidden_hex.agaitolos.intro.line3": "吾乃阿盖托洛丝——烬源王庭之主。",
+  "cinematic.forbidden_hex.skip.unbound": "跳过键未绑定",
+  "cinematic.forbidden_hex.skip.waiting": "等待其他观看者…",
+  "cinematic.forbidden_hex.skip.hold": "长按 [%s] 跳过"
 }

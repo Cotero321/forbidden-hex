@@ -52,6 +52,7 @@ public final class ForbiddenVisualShaders {
             return;
         }
         registered = true;
+        com.example.akaishi.forbidden.forge.client.cinematic.AgaitolosIntroLayers.registerMaterials();
         ClientVisualShaders.register(NETHER_EMBER_SUN, Map.of("forbidden_hex_CelestialMode", 0f));
         ClientVisualShaders.register(HEALING_VEIN, Map.of());
         ClientVisualShaders.register(STASIS_GOLD, Map.of("FlowSpeed", .68f, "GlowStrength", .88f));

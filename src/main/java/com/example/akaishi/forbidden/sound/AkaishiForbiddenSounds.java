@@ -65,6 +65,11 @@ public final class AkaishiForbiddenSounds {
     public static final RegistrySupplier<SoundEvent> AGAITOLOS_SFX_DEFEAT_SCYTHE_DROP = reg("agaitolos.sfx.defeat_scythe_drop");
     public static final RegistrySupplier<SoundEvent> AGAITOLOS_SFX_ENTRANCE_SCYTHE_SET = reg("agaitolos.sfx.entrance_scythe_set");
     /** 出场二期「王庭先醒」引燃（CC0 火焰实录 + CC0 金属门实录，2026-12-01） */
+    public static final RegistrySupplier<SoundEvent> AGAITOLOS_SFX_CINEMATIC_COURT_IGNITE = reg("agaitolos.sfx.cinematic_court_ignite");
+    public static final RegistrySupplier<SoundEvent> AGAITOLOS_SFX_CINEMATIC_SCYTHE_SET = reg("agaitolos.sfx.cinematic_scythe_set");
+    public static final RegistrySupplier<SoundEvent> AGAITOLOS_SFX_ENTRANCE_STEP_A = reg("agaitolos.sfx.entrance_step_a");
+    public static final RegistrySupplier<SoundEvent> AGAITOLOS_SFX_ENTRANCE_STEP_B = reg("agaitolos.sfx.entrance_step_b");
+    public static final RegistrySupplier<SoundEvent> AGAITOLOS_SFX_ENTRANCE_GRIP = reg("agaitolos.sfx.entrance_grip");
     public static final RegistrySupplier<SoundEvent> AGAITOLOS_SFX_ENTRANCE_COURT_IGNITE = reg("agaitolos.sfx.entrance_court_ignite");
     public static final RegistrySupplier<SoundEvent> AGAITOLOS_SFX_HOOK_RELEASE = reg("agaitolos.sfx.hook_release");
     public static final RegistrySupplier<SoundEvent> AGAITOLOS_SFX_HOOK_WARN = reg("agaitolos.sfx.hook_warn");

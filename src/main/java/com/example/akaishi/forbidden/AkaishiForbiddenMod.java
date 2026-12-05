@@ -108,6 +108,8 @@ public final class AkaishiForbiddenMod {
         AkaishiCodexMenuRegs.register();
         AkaishiForbiddenMenuRegs.register();
         AkaishiCodexSync.register();
+        com.example.akaishi.forbidden.cinematic.Cinematics.registerNetwork();
+        com.example.akaishi.forbidden.boss.agaitolos.arena.AgaitolosPreludeSync.register();
         com.example.akaishi.forbidden.forge.CodexReadingSync.register();
         com.example.akaishi.forbidden.forge.CodexProjectionBuild.register();
         SanityServices.register(SanityServiceImpl.instance());
@@ -145,6 +147,8 @@ public final class AkaishiForbiddenMod {
             com.example.akaishi.forbidden.magic.ancient.AncientSpellFx.registerClientReceiver();
             com.example.akaishi.forbidden.magic.rework.ReworkCastFx.registerClientReceiver();
             AkaishiCodexSync.registerClient();
+            com.example.akaishi.forbidden.forge.client.cinematic.CinematicClient.registerNetwork();
+            com.example.akaishi.forbidden.boss.agaitolos.arena.AgaitolosPreludeSync.registerClient();
             SanitySyncS2C.registerClient();
             ScreenFlashS2C.registerClient();
             com.example.akaishi.forbidden.magic.cast.MagicCastStateS2C.registerClient();

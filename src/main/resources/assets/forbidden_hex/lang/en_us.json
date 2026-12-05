@@ -2473,5 +2473,11 @@
   "item.forbidden_hex.agaitolos_crown_fragment": "Crown Fragment",
   "boss.forbidden_hex.agaitolos.hit": "Hit confirmed · −%s HP",
   "boss.forbidden_hex.agaitolos.hit_capped": "Hit confirmed · −%s HP · 12 HP cap",
-  "boss.forbidden_hex.agaitolos.hit_cooldown": "No damage · Shared hit cooldown (0.5 s)"
+  "boss.forbidden_hex.agaitolos.hit_cooldown": "No damage · Shared hit cooldown (0.5 s)",
+  "cinematic.forbidden_hex.agaitolos.intro.line1": "The embers kindle anew; the Court wakes from the ashen abyss.",
+  "cinematic.forbidden_hex.agaitolos.intro.line2": "All who tread this prison shall kneel before the Netherworld's decree.",
+  "cinematic.forbidden_hex.agaitolos.intro.line3": "I am Agaitolos—Sovereign of the Ember Court.",
+  "cinematic.forbidden_hex.skip.unbound": "Skip key unbound",
+  "cinematic.forbidden_hex.skip.waiting": "Waiting…",
+  "cinematic.forbidden_hex.skip.hold": "Hold [%s] to skip"
 }

@@ -1,8 +1,37 @@
 package com.example.akaishi.forbidden.boss.agaitolos;
 
+import com.example.akaishi.config.ModConfig;
+import com.example.akaishi.forbidden.boss.agaitolos.arena.ArenaGeometry;
+import com.example.akaishi.forbidden.boss.agaitolos.arena.ArenaSnapshotStore;
 import com.example.akaishi.forbidden.boss.agaitolos.arena.NetherPrisonArena;
+import com.example.akaishi.forbidden.boss.agaitolos.arena.ThroneHall;
+import com.example.akaishi.forbidden.boss.agaitolos.arena.ThroneHallArena;
+import com.example.akaishi.forbidden.cinematic.AgaitolosIntroStage;
+import com.example.akaishi.forbidden.cinematic.CinematicDefinition;
+import com.example.akaishi.forbidden.cinematic.CinematicEvent;
+import com.example.akaishi.forbidden.cinematic.CinematicHost;
+import com.example.akaishi.forbidden.cinematic.CinematicRequest;
+import com.example.akaishi.forbidden.cinematic.CinematicResult;
+import com.example.akaishi.forbidden.cinematic.CinematicSession;
+import com.example.akaishi.forbidden.cinematic.CinematicType;
+import com.example.akaishi.forbidden.cinematic.Cinematics;
+import com.example.akaishi.forbidden.cinematic.IntroScytheContact;
+import com.example.akaishi.forbidden.cinematic.StageAnchor;
+import com.example.akaishi.forbidden.cinematic.net.CinematicNetwork;
+import com.example.akaishi.forbidden.cinematic.net.CinematicSoundS2C;
 import com.example.akaishi.forbidden.sound.AkaishiForbiddenSounds;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.protocol.game.ClientboundSoundPacket;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.phys.Vec3;
+
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
 
 /**
  * 阿盖托洛丝的<b>出场演出编排</b>（首次召唤，0~80t）：三段编排（粒子柱 → 降临位移 → 落地冲击环）
@@ -29,15 +58,13 @@ public final class AgaitolosIntroMachine {
      */
     public static final float INTRO_HEALTH_RATIO = 0.25F;
 
-    /**
-     * 出场演出总时长（tick）：<b>严格等于复活阶段</b>
-     * （{@link AgaitolosPhaseMachine#RESPAWN_DURATION_TICKS} = 80 = 4.0s）。
-     * <p>为什么直接引用而不是再写一个 80：两者必须同窗——首次召唤那一 tick 同时进复活阶段与出场演出，
-     * 演出结束时血量刚回满、复活的无敌与击飞也刚好收尾，玩家看到的是"BOSS 从空中降临并回满血"这一件事。
-     * 各写一份常量迟早会漂移成"降临完了还在回血"或"血回满了还在空中"。
-     * <p>同时也是 {@code animation.agaitolos.intro} clip 的长度（4.0s）：改 clip 长度要同步改这里。待调手感值 / P8 转配置项
-     */
-    public static final int INTRO_DURATION_TICKS = AgaitolosPhaseMachine.RESPAWN_DURATION_TICKS;
+    public static final ResourceLocation CINEMATIC_ID = new ResourceLocation("forbidden_hex", "agaitolos/intro");
+    public static final int INTRO_DURATION_TICKS = 440;
+    public static final int BANNER_TICK = 370;
+    public static final int CAMERA_RETURN_TICKS = 10;
+    public static final int LEGACY_DURATION_TICKS = AgaitolosPhaseMachine.RESPAWN_DURATION_TICKS;
+
+    private static final Map<UUID, CinematicSession> ACTIVE_SESSIONS = new HashMap<>();
 
     /** 出场 ① 段（粒子柱）的结束 tick、② 段（降临位移）时长 40t 与 ③ 段（落地冲击环）结束 tick 60t：
      * 三个分镜常量在 {@link AgaitolosEntity} 上（{@code AgaitolosFx} 的分镜窗口直接引用），本类只消费。 */
@@ -74,6 +101,7 @@ public final class AgaitolosIntroMachine {
         // setHealth 的基准（getMaxHealth）必须已经是缩放后的值，否则开场血线走形
         AgaitolosScaling.applyPlayerCountScaling(boss);
         // 纯表现：出场瞬间的一次性青蓝爆发（识别色同族），不参与任何结算
+        if (startCinematic(boss)) return;
         AgaitolosFx.introBurst(boss);
         // 出场演出（三段编排）与复活阶段同刻开演、同窗结束：开演那一刻就把 BOSS 抬到悬停高度上方，
         // 之后 40t 降临、40~60t 落地冲击。只在此分支起手 ⇒ 阶段推进触发的复活不会重放（见 tickIntro）
@@ -104,11 +132,134 @@ public final class AgaitolosIntroMachine {
      * （3.5/40 = 0.0875 格/tick，匀速、无抖），且 40 tick 内<b>精确</b>落在目标高度上（最后一步剩余距离恰好一步走完）。
      */
     static void tickIntro(AgaitolosEntity boss) {
+        if (!boss.isIntroPlaying()) return;
+        if (ACTIVE_SESSIONS.containsKey(boss.getUUID())) {
+            boss.setDeltaMovement(Vec3.ZERO);
+            return;
+        }
+        tickLegacyIntro(boss);
+    }
+
+    static boolean recoveryStarted(AgaitolosEntity boss) {
+        var session = ACTIVE_SESSIONS.get(boss.getUUID());
+        return session == null || session.level().getGameTime() >= session.startGameTime();
+    }
+
+    private static boolean startCinematic(AgaitolosEntity boss) {
+        if (!(boss.level() instanceof ServerLevel level)) return false;
+        ThroneHall hall = ThroneHallArena.cinematicHall(level, boss.getUUID());
+        var prison = ArenaSnapshotStore.get(level).findForBoss(boss.getUUID());
+        Vec3 root = hall == null ? boss.position() : Vec3.atBottomCenterOf(hall.toWorld(256, 32, 111));
+        if (hall == null) {
+            double floor = AgaitolosMoveControl.hoverY(level, root.x, root.y, root.z, 0);
+            if (Double.isFinite(floor)) root = new Vec3(root.x, floor, root.z);
+        }
+        StageAnchor anchor = new StageAnchor(root, hall == null ? boss.getYRot() : hall.quarterTurns() * 90F, hall != null);
+        var host = new IntroHost(boss, hall, prison == null ? null : prison.center(), anchor);
+        var viewers = level.getPlayers(player -> player.isAlive() && !player.isSpectator()
+                && CinematicNetwork.supportsPreview(player) && host.containsViewer(player));
+        if (viewers.isEmpty()) return false;
+        var request = CinematicRequest.of(CINEMATIC_ID).actor(CinematicRequest.Role.BOSS, boss)
+                .anchor(anchor).stageScale(4 * anchor.spacing())
+                .skipPolicy(ModConfig.cinematicSkipPolicyOverride).host(host);
+        viewers.forEach(request::viewer);
+        return Cinematics.start(request).isPresent();
+    }
+
+    private record IntroHost(AgaitolosEntity boss, ThroneHall hall, BlockPos prison,
+                             StageAnchor anchor) implements CinematicHost {
+        @Override
+        public boolean containsViewer(ServerPlayer player) {
+            if (hall != null) return hall.inHall(player.blockPosition());
+            if (prison != null) return ArenaGeometry.contains(prison, player.blockPosition());
+            return player.position().distanceToSqr(anchor.position()) <= 32 * 32;
+        }
+
+        @Override
+        public boolean allowsCinematic(CinematicDefinition definition) {
+            return boss.isAlive() && definition.id().equals(CINEMATIC_ID)
+                    && definition.type() == CinematicType.INTRO
+                    && definition.durationTicks() == INTRO_DURATION_TICKS
+                    && IntroScytheContact.load(definition.animation(), definition.clip()).filter(point -> point.lengthSqr() < .001).isPresent()
+                    && definition.events().stream().anyMatch(event -> event.type() == CinematicEvent.Type.RELEASE
+                        && event.mandatory() && event.tick() == INTRO_DURATION_TICKS);
+        }
+
+        @Override
+        public void onCinematicStart(CinematicSession session) {
+            boss.introTicks = INTRO_DURATION_TICKS;
+            boss.setIntroPlaying(true);
+            boss.setDeltaMovement(Vec3.ZERO);
+            boss.getNavigation().stop();
+            ACTIVE_SESSIONS.put(boss.getUUID(), session);
+        }
+
+        @Override
+        public void onCinematicEvent(CinematicSession session, CinematicEvent event) {
+            if (event.type() == CinematicEvent.Type.SOUND) {
+                playCue(session, event);
+            } else if (event.type() == CinematicEvent.Type.RELEASE && event.mandatory()
+                    && event.tick() == INTRO_DURATION_TICKS) {
+                finishCinematic(boss);
+            }
+        }
+
+        private void playCue(CinematicSession session, CinematicEvent event) {
+            var parameters = event.parameters();
+            if (!parameters.has("sound")) return;
+            var sound = new ResourceLocation(parameters.get("sound").getAsString());
+            float volume = parameters.has("volume") ? parameters.get("volume").getAsFloat() : 1F;
+            Vec3 origin = AgaitolosIntroStage.soundOrigin(anchor, event.tick());
+            var registered = BuiltInRegistries.SOUND_EVENT.getOptional(sound).orElse(null);
+            if (registered == null) return;
+            double range = registered.getRange(volume);
+            for (ServerPlayer player : session.level().players()) {
+                if (!player.isAlive()) continue;
+                if (session.isWatching(player.getUUID())) {
+                    CinematicNetwork.send(player, new CinematicSoundS2C(session.id(), event.tick(), sound, volume, origin));
+                } else if (!session.viewers().contains(player.getUUID()) && player.connection != null
+                        && player.position().distanceToSqr(origin) < range * range) {
+                    player.connection.send(new ClientboundSoundPacket(
+                            BuiltInRegistries.SOUND_EVENT.wrapAsHolder(registered), SoundSource.HOSTILE,
+                            origin.x, origin.y, origin.z, volume, 1F, boss.getRandom().nextLong()));
+                }
+            }
+        }
+
+        @Override
+        public void onCinematicEnd(CinematicSession session, CinematicResult result) {
+            if (ACTIVE_SESSIONS.remove(boss.getUUID(), session) && result == CinematicResult.ABORTED) {
+                finishCinematic(boss);
+            }
+        }
+
+        @Override
+        public boolean isInCinematic() {
+            return boss.isIntroPlaying();
+        }
+    }
+
+    private static void finishCinematic(AgaitolosEntity boss) {
+        if (!boss.isIntroPlaying()) return;
+        boss.introTicks = 0;
+        boss.setIntroPlaying(false);
+        boss.setDeltaMovement(Vec3.ZERO);
+        if (boss.isAlive() && !boss.isRemoved()) {
+            if (boss.isRespawning()) {
+                boss.respawnTicks = 1;
+                AgaitolosPhaseMachine.tickRespawn(boss);
+            } else {
+                AgaitolosPhaseMachine.finishRespawnStance(boss);
+            }
+        }
+    }
+
+    private static void tickLegacyIntro(AgaitolosEntity boss) {
         if (!boss.isIntroPlaying()) {
             return;
         }
         // 已演出 tick 数（0 起）：起手那一 tick 为 0，与两段常量的时间窗口径一致
-        int introAge = INTRO_DURATION_TICKS - boss.introTicks;
+        int introAge = LEGACY_DURATION_TICKS - boss.introTicks;
         AgaitolosFx.introPillar(boss, introAge);
         // 出场二、三期：王庭逐圈引燃（0~18t）与王冠虚影下沉（0~40t），纯表现
         AgaitolosIntroCourtFx.tick(boss, introAge);
@@ -136,6 +287,7 @@ public final class AgaitolosIntroMachine {
         if (--boss.introTicks <= 0) {
             // 只出场一次：计时期满即撤状态，之后（含阶段推进触发的复活）不会再回到这里
             boss.setIntroPlaying(false);
+            if (!boss.isRespawning()) AgaitolosPhaseMachine.finishRespawnStance(boss);
         }
     }
 
@@ -161,7 +313,7 @@ public final class AgaitolosIntroMachine {
         boss.setPos(boss.getX(), boss.introDescentTargetY + INTRO_DESCENT_HEIGHT, boss.getZ());
         // 清掉召唤瞬间可能残留的速度：起点必须是干净的，否则 ② 的匀速插值会被叠加上一段漂移
         boss.setDeltaMovement(Vec3.ZERO);
-        boss.introTicks = INTRO_DURATION_TICKS;
+        boss.introTicks = LEGACY_DURATION_TICKS;
         boss.setIntroPlaying(true);
     }
 }

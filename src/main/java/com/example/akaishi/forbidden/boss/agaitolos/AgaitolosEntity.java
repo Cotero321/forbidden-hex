@@ -738,7 +738,7 @@ public class AgaitolosEntity extends Monster implements GeoEntity, RangedAttackM
         }
         // 复活阶段内不再判阶段阈值，否则刚进 PHASE_2 就会被残留的低血量直接推到 PHASE_3
         if (this.isRespawning()) {
-            AgaitolosPhaseMachine.tickRespawn(this);
+            if (AgaitolosIntroMachine.recoveryStarted(this)) AgaitolosPhaseMachine.tickRespawn(this);
         } else {
             AgaitolosPhaseMachine.checkPhaseAdvance(this);
         }

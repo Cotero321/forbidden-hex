@@ -1666,6 +1666,21 @@
       "forbidden_hex:agaitolos/sfx/orb_release"
     ]
   },
+  "agaitolos.sfx.cinematic_court_ignite": {
+    "sounds": ["forbidden_hex:agaitolos/sfx/cinematic_court_ignite"]
+  },
+  "agaitolos.sfx.cinematic_scythe_set": {
+    "sounds": ["forbidden_hex:agaitolos/sfx/cinematic_scythe_set"]
+  },
+  "agaitolos.sfx.entrance_step_a": {
+    "sounds": ["forbidden_hex:agaitolos/sfx/entrance_step_a"]
+  },
+  "agaitolos.sfx.entrance_step_b": {
+    "sounds": ["forbidden_hex:agaitolos/sfx/entrance_step_b"]
+  },
+  "agaitolos.sfx.entrance_grip": {
+    "sounds": ["forbidden_hex:agaitolos/sfx/entrance_grip"]
+  },
   "agaitolos.sfx.entrance_court_ignite": {
     "sounds": [
       "forbidden_hex:agaitolos/sfx/entrance_court_ignite"

@@ -68,6 +68,7 @@ public final class AkaishiForbiddenClientSetup {
 
     /** 客户端注册（<b>运行期</b>部分）：渲染器 / HUD 元素 / 雾效 / 后处理 / 按键消费 */
     public static void register() {
+        com.example.akaishi.forbidden.forge.client.cinematic.CinematicOverlay.register();
         // 远古剑的挥砍表现挂到 UmbralLib 的通用挥砍阶段；动作、拖尾、判定仍全部在本体。
         com.ssakuracotero.umbralib.api.client.swing.WeaponSwingRenderer.register(
                 com.example.akaishi.forbidden.wand.AkaishiWandItems.ancientStanceBlade.get(),

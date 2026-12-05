@@ -212,6 +212,7 @@ public final class AkaishiForbiddenModForge {
         // 理智系统调试指令：/akaishi sanity get|set|env|food；魔法侧调试：/akaishi magic unlockall|maxlevel|resetwords
         MinecraftForge.EVENT_BUS.addListener(
                 (RegisterCommandsEvent event) -> {
+                    com.example.akaishi.forbidden.cinematic.CinematicDebugCommand.register(event.getDispatcher());
                     AkaishiSanityCommand.register(event.getDispatcher());
                     com.example.akaishi.forbidden.command.AkaishiMagicCommand.register(event.getDispatcher());
                 });
@@ -241,6 +242,10 @@ public final class AkaishiForbiddenModForge {
             // 共用画质、回退与距离设置由 UmbralLib 的 umbralib-client.toml 管理；本模组只保留自己的粒子通道上限。
             // 本模组的内容着色器与材质登记到 UmbralLib 注册表（须早于首次着色器/资源重载）。
             com.example.akaishi.forbidden.forge.client.visual.ForbiddenVisualShaders.register();
+            FMLJavaModLoadingContext.get().getModEventBus().addListener(
+                    com.example.akaishi.forbidden.forge.client.cinematic.CinematicClient::registerReloadListener);
+            FMLJavaModLoadingContext.get().getModEventBus().addListener(
+                    com.example.akaishi.forbidden.forge.client.cinematic.CinematicOverlay::registerKeyMapping);
             FMLJavaModLoadingContext.get().getModEventBus().addListener(
                     (RegisterKeyMappingsEvent event) -> AkaishiForbiddenClientSetup.registerKeyMapping(event));
             FMLJavaModLoadingContext.get().getModEventBus().addListener(
