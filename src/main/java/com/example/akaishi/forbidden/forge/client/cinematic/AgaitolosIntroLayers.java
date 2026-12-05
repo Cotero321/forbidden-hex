@@ -26,6 +26,7 @@ import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 
 import java.util.Map;
+import java.util.function.Consumer;
 
 import static com.example.akaishi.forbidden.forge.client.cinematic.CinematicStageCamera.Marker.*;
 
@@ -35,6 +36,7 @@ public final class AgaitolosIntroLayers {
     private static final int TEAL = 0x329F9C;
     private static final int SILVER = 0xC1ECE9;
     private static final ResourceLocation FLAME_MATERIAL = id("agaitolos_intro_flame");
+    private static final ResourceLocation COURT_FLAME_MATERIAL = id("agaitolos_intro_court_flame");
     private static final ResourceLocation SIDE_LIGHT = id("agaitolos_intro_side_light");
     private static final int BLADE_STEPS = 32;
     private static final int CROWN_STEPS = 16;
@@ -59,6 +61,9 @@ public final class AgaitolosIntroLayers {
                 ForbiddenVisualShaders.ROYAL_FRACTURE, Map.of("GlowStrength", .92F,
                 "forbidden_hex_FissureDensity", 7.5F, "forbidden_hex_FissureScroll", .42F,
                 "forbidden_hex_CourtFlameMode", 1F)));
+        VisualMaterials.register(COURT_FLAME_MATERIAL, new VisualMaterial(VisualMaterial.Pipeline.ENERGY_ADDITIVE,
+                ForbiddenVisualShaders.ROYAL_FRACTURE, Map.of("GlowStrength", 1.15F,
+                "forbidden_hex_FissureScroll", .42F, "forbidden_hex_CourtFlameMode", 2F)));
         VisualMaterials.register(RIFT_MATERIAL, new VisualMaterial(VisualMaterial.Pipeline.SHADER_ALPHA,
                 ForbiddenVisualShaders.ROYAL_FRACTURE, Map.of("GlowStrength", .78F,
                 "forbidden_hex_FissureDensity", 7.5F, "forbidden_hex_FissureScroll", .42F)));
@@ -122,7 +127,8 @@ public final class AgaitolosIntroLayers {
             drawCourtFire(level, pose, anchor, side, along, tick);
             drawSummon(level, pose, frame, side, partialTick);
             if (tick >= AgaitolosIntroStage.WAVE_TICK && tick < 334) {
-                drawWave(level, pose, anchor, tick);
+                if (anchor.throneHall()) drawCourtWave(pose, anchor, tick);
+                else drawWave(level, pose, anchor, tick);
             }
             if (tick >= AgaitolosIntroStage.CATCH_TICK) {
                 Vec3 crown = CinematicClient.marker(frame, CROWN);
@@ -156,9 +162,19 @@ public final class AgaitolosIntroLayers {
             float opacity = (float) ((.95 - .27 * bow) * (1 - AgaitolosIntroStage.ease((tick - 427) / 7)));
             for (int sign : SIDES) {
                 Vec3 base = anchor.stagePoint(new Vec3(row.width() * sign, row.height(), row.depth()));
-                Vec3 at = anchor.throneHall() ? base.add(0, .06, 0) : surface(level, base);
-                if (at != null) fire(pose, at, side.scale(-sign * spacing), along.scale(spacing),
-                        height * spacing, .3575 * lean + bow * .18, opacity);
+                Vec3 at = surface(level, base);
+                if (at == null) continue;
+                Vec3 inward = side.scale(-sign * spacing);
+                if (anchor.throneHall()) {
+                    // Resolve the actual half-block tread under the rotated fire seat. Keep
+                    // the footprint inside that tread, including during the inward bow.
+                    Vec3 width = inward.scale(.30).add(along.scale(.10));
+                    double tilt = Mth.lerp(bow, .43 * lean, .60);
+                    fireQuad(pose, at, at.add(0, height, 0).add(inward.scale(tilt)), width,
+                            COURT_FLAME_MATERIAL, 0x56D5BE, opacity * .96F, opacity * .88F);
+                } else {
+                    fire(pose, at, inward, along.scale(spacing), height * spacing, .3575 * lean + bow * .18, opacity);
+                }
             }
         }
     }
@@ -227,9 +243,38 @@ public final class AgaitolosIntroLayers {
                 .rotate(rotation).scale(scale);
     }
 
+    private static void drawCourtWave(PoseStack pose, StageAnchor anchor, double tick) {
+        double head = AgaitolosCourtWave.distance(tick - AgaitolosIntroStage.WAVE_TICK);
+        double tail = Math.max(0, head - 1.3);
+        double crest = Mth.lerp(.74, tail, head);
+        float strength = (float) (1 - AgaitolosIntroStage.ease((tick - 328) / 6));
+        VertexConsumer out = BUFFER.getBuffer(VisualFxRenderer.material(VisualMaterials.PULSE_FRONT, EnergyGeometry.WHITE));
+        Matrix4f matrix = pose.last().pose();
+        Consumer<AgaitolosCourtWave.Quad> emit = quad -> {
+            waveVertex(out, matrix, anchor, quad.a(), tail, crest, head, strength);
+            waveVertex(out, matrix, anchor, quad.b(), tail, crest, head, strength);
+            waveVertex(out, matrix, anchor, quad.c(), tail, crest, head, strength);
+            waveVertex(out, matrix, anchor, quad.d(), tail, crest, head, strength);
+        };
+        AgaitolosCourtWave.band(tail, crest, emit);
+        AgaitolosCourtWave.band(crest, head, emit);
+    }
+
+    private static void waveVertex(VertexConsumer out, Matrix4f matrix, StageAnchor anchor,
+                                   AgaitolosCourtWave.Sample sample, double tail, double crest,
+                                   double head, float strength) {
+        double travel = sample.travel();
+        float glow = (float) Mth.clamp(Math.min((travel - tail) / (crest - tail),
+                (head - travel) / (head - crest)), 0, 1);
+        int color = Mth.color(Mth.lerp(glow, .20F, .74F), Mth.lerp(glow, .60F, .99F),
+                Mth.lerp(glow, .58F, .96F));
+        vertex(out, matrix, anchor.stagePoint(sample.point()), .5F, .5F, color,
+                strength * (.05F + .90F * glow));
+    }
+
     private static void drawWave(ClientLevel level, PoseStack pose, StageAnchor anchor, double tick) {
         double age = tick - AgaitolosIntroStage.WAVE_TICK;
-        double distance = Math.min(17.25, .31 * Math.min(Math.max(age, .5), 20) + .65 * Math.max(0, age - 20));
+        double distance = AgaitolosCourtWave.distance(age);
         float strength = (float) (1 - AgaitolosIntroStage.ease((tick - 328) / 6));
         Vec3 previous = null;
         for (int i = 0; i <= 36; i++) {
@@ -237,10 +282,6 @@ public final class AgaitolosIntroLayers {
             Vec3 direction = new Vec3(Math.cos(angle), 0, Math.sin(angle));
             Vec3 nominal = anchor.stagePoint(direction.scale(distance));
             Vec3 point = surface(level, nominal);
-            if (point != null && anchor.throneHall()) {
-                double drop = Math.max(0, anchor.position().y + .06 - point.y);
-                point = surface(level, anchor.stagePoint(direction.scale(Math.max(0, distance - drop))));
-            }
             if (previous != null && point != null) {
                 Vec3 radial = point.subtract(anchor.position()).multiply(1, 0, 1).normalize();
                 ribbon(pose, VisualMaterials.EMISSIVE, WAVE, previous, point, radial.scale(.14 * anchor.spacing()),
@@ -258,14 +299,20 @@ public final class AgaitolosIntroLayers {
         if (strength <= 0) return;
         Vec3 end = base.add(0, height, 0).add(inward.scale(lean));
         Vec3 width = inward.scale(.19).add(along.scale(.10));
+        fireQuad(pose, base, end, width, FLAME_MATERIAL, TEAL, strength * .68F, strength * .32F);
+    }
+
+    private static void fireQuad(PoseStack pose, Vec3 base, Vec3 end, Vec3 width,
+                                 ResourceLocation material, int rootColor, float rootAlpha, float tipAlpha) {
+        if (rootAlpha <= 0) return;
         var texture = present(FLAME);
         Matrix4f matrix = pose.last().pose();
         VertexConsumer out = BUFFER.getBuffer(VisualFxRenderer.material(
-                texture.equals(EnergyGeometry.WHITE) ? VisualMaterials.EMISSIVE : FLAME_MATERIAL, texture));
-        vertex(out, matrix, base.subtract(width), 0, 1, TEAL, strength * .68F);
-        vertex(out, matrix, base.add(width), 1, 1, TEAL, strength * .68F);
-        vertex(out, matrix, end.add(width.scale(.45)), 1, 0, SILVER, strength * .32F);
-        vertex(out, matrix, end.subtract(width.scale(.45)), 0, 0, SILVER, strength * .32F);
+                texture.equals(EnergyGeometry.WHITE) ? VisualMaterials.EMISSIVE : material, texture));
+        vertex(out, matrix, base.subtract(width), 0, 1, rootColor, rootAlpha);
+        vertex(out, matrix, base.add(width), 1, 1, rootColor, rootAlpha);
+        vertex(out, matrix, end.add(width.scale(.45)), 1, 0, SILVER, tipAlpha);
+        vertex(out, matrix, end.subtract(width.scale(.45)), 0, 0, SILVER, tipAlpha);
     }
 
     private static Vec3 surface(ClientLevel level, Vec3 expected) {

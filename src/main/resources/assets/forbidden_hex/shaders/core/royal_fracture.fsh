@@ -23,13 +23,21 @@ void main() {
     vec2 uv = texCoord0;
     float fog = 1.0 - smoothstep(FogStart, max(FogEnd, FogStart + 0.001), vertexDistance);
 
-    // Mode >= 0.5: bowing court soul-flame & pillar-return light strips for Agaitolos intro.
+    // Mode 1 keeps the doorway prelude. Mode 2 preserves the whole textured flame in the wide court shot.
     if (forbidden_hex_CourtFlameMode >= 0.5) {
         float swaySpeed = max(forbidden_hex_FissureScroll, 0.20) * 6.2831853;
         float height = clamp(1.0 - uv.y, 0.0, 1.0);
         float sway = (0.065 * sin(VisualTime * swaySpeed + height * 5.2) + 0.03 * cos(VisualTime * swaySpeed * 1.45 - height * 8.0)) * height;
         vec2 flameUv = vec2(clamp(uv.x + sway, 0.0, 1.0), uv.y);
         vec4 sampleTex = texture(Sampler0, flameUv);
+        if (forbidden_hex_CourtFlameMode >= 1.5) {
+            vec4 color = sampleTex * vertexColor * ColorModulator;
+            color.rgb *= clamp(GlowStrength, 0.0, 2.0);
+            color.a *= fog;
+            if (color.a < 0.003) discard;
+            fragColor = color;
+            return;
+        }
         float lateral = abs(flameUv.x - 0.5) * 2.0;
         float taper = mix(0.92, 0.24, smoothstep(0.10, 0.98, height));
         float edgeAa = clamp(fwidth(lateral) * 0.65, 0.01, 0.08);
