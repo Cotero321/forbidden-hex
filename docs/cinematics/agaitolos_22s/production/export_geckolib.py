@@ -114,7 +114,8 @@ def sample(scene):
         tracks["cg_camera"]["position"].append(position(TO_GAME @ camera.location))
         tracks["cg_camera"]["rotation"].append((-x, -y, z))
         fov = math.degrees(2 * math.atan(camera.data.sensor_height / (2 * camera.data.lens)))
-        tracks["cg_lens"]["position"].append((fov, 0, 0))
+        # StageTrackEvaluator.lensFov reads the negative X scalar in degrees.
+        tracks["cg_lens"]["position"].append((-fov, 0, 0))
 
     # Flight is sampled by the renderer at its hidden endpoint only. A single
     # socket pose also prevents the preview motion from becoming a second prop.
