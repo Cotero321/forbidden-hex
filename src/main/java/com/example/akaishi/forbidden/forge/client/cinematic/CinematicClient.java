@@ -542,16 +542,22 @@ public final class CinematicClient {
             var renderer = Minecraft.getInstance().levelRenderer;
             var area = ((CinematicLevelRendererAccess) renderer).forbiddenHex$viewArea();
             var dispatcher = renderer.getChunkRenderDispatcher();
-            if (area == null || dispatcher == null) return false;
             boolean compiled = true;
             for (BlockPos origin : terrain) {
-                var section = ((CinematicViewAreaAccess) area).forbiddenHex$renderChunkAt(origin);
-                if (!level.hasChunkAt(origin) || section == null || !origin.equals(section.getOrigin())) {
+                if (!level.hasChunkAt(origin)) {
                     compiled = false;
                     continue;
                 }
                 if (renderer.isChunkCompiled(origin)) continue;
                 compiled = false;
+                if (area == null || dispatcher == null) {
+                    if (warmingSections.add(origin)) {
+                        renderer.setSectionDirty(origin.getX() >> 4, origin.getY() >> 4, origin.getZ() >> 4);
+                    }
+                    continue;
+                }
+                var section = ((CinematicViewAreaAccess) area).forbiddenHex$renderChunkAt(origin);
+                if (section == null || !origin.equals(section.getOrigin())) continue;
                 if (section.hasAllNeighbors() && warmingSections.add(origin)) {
                     section.rebuildChunkAsync(dispatcher, warmupRegions);
                 }
