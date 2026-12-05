@@ -9,7 +9,8 @@ public final class Cinematics {
     private Cinematics() {}
 
     public static void registerNetwork() {
-        CinematicNetwork.registerServer((player, packet) -> CinematicManager.INSTANCE.skip(player, packet.sessionId()));
+        CinematicNetwork.registerServer((player, packet) -> CinematicManager.INSTANCE.skip(player, packet.sessionId()),
+                CinematicManager.INSTANCE::viewerFallback);
         CinematicDebugCommand.setPreview(CinematicManager.INSTANCE);
     }
 

@@ -6,6 +6,7 @@ public interface CinematicHost {
 
     boolean allowsCinematic(CinematicDefinition definition);
     void onCinematicStart(CinematicSession session);
+    default void afterViewerStart(CinematicSession session, net.minecraft.server.level.ServerPlayer viewer) {}
     void onCinematicEvent(CinematicSession session, CinematicEvent event);
     void onCinematicEnd(CinematicSession session, CinematicResult result);
     boolean isInCinematic();

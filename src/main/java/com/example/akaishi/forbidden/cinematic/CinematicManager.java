@@ -166,6 +166,13 @@ public final class CinematicManager implements CinematicDebugCommand.Preview {
         return actors.containsKey(playerOrActor) || viewers.containsKey(playerOrActor);
     }
 
+    void viewerFallback(ServerPlayer viewer, UUID sessionId) {
+        CinematicSession session = viewers.get(viewer.getUUID());
+        if (session == null || session.level() != viewer.level() || !session.id().equals(sessionId)
+                || session.definition().type() != CinematicType.INTRO || !session.isActive()) return;
+        interrupt(viewer);
+    }
+
     static Set<UUID> selectViewers(CinematicDefinition definition, ServerLevel level, Map<String, Entity> bindings,
                                    Set<UUID> requested) {
         Set<UUID> audience = new HashSet<>();
@@ -250,8 +257,10 @@ public final class CinematicManager implements CinematicDebugCommand.Preview {
     }
 
     private void sendStart(CinematicSession session, ServerPlayer player) {
-        viewerSnapshot(player).filter(packet -> packet.sessionId().equals(session.id()))
-                .ifPresent(packet -> CinematicNetwork.send(player, packet));
+        viewerSnapshot(player).filter(packet -> packet.sessionId().equals(session.id())).ifPresent(packet -> {
+            CinematicNetwork.send(player, packet);
+            session.afterViewerStart(player);
+        });
     }
 
     private static boolean canSkip(CinematicSession session, ServerPlayer player) {

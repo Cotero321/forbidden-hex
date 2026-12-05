@@ -3,7 +3,7 @@
   "animation": "forbidden_hex:animations/entity/agaitolos_stage1.animation.json",
   "clip": "animation.agaitolos.cg.intro",
   "duration_ticks": 440,
-  "lead_in_ticks": 2,
+  "lead_in_ticks": 12,
   "roles": { "boss": { "required": true } },
   "viewers": ["prison_all"],
   "skip": { "policy": "after_first_view", "hold_ticks": 15 },

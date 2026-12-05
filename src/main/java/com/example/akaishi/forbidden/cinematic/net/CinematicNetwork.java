@@ -19,19 +19,21 @@ import java.util.function.Function;
 
 public final class CinematicNetwork {
     private static final ResourceLocation PROTOCOL = channel("protocol");
-    private static final String PROTOCOL_VERSION = "2";
+    private static final String PROTOCOL_VERSION = "3";
     private static final ResourceLocation START = channel("start");
     private static final ResourceLocation SYNC = channel("sync");
     private static final ResourceLocation ACTORS = channel("actors");
     private static final ResourceLocation END = channel("end");
     private static final ResourceLocation SOUND = channel("sound");
     private static final ResourceLocation SKIP = channel("skip");
+    private static final ResourceLocation VIEWER_FALLBACK = channel("viewer_fallback");
     private static final ResourceLocation PREVIEW_START = channel("preview_start");
     private static final ResourceLocation PREVIEW_CLOCK = channel("preview_clock");
 
     private CinematicNetwork() {}
 
-    public static void registerServer(BiConsumer<ServerPlayer, CinematicSkipC2S> skip) {
+    public static void registerServer(BiConsumer<ServerPlayer, CinematicSkipC2S> skip,
+                                      BiConsumer<ServerPlayer, java.util.UUID> fallback) {
         // Advertise the complete cinematic packet contract on both physical sides during Forge login.
         NetworkRegistry.ChannelBuilder.named(PROTOCOL)
                 .networkProtocolVersion(() -> PROTOCOL_VERSION)
@@ -43,6 +45,13 @@ public final class CinematicNetwork {
             CinematicSkipC2S packet = new CinematicSkipC2S(buffer.readUUID());
             context.queue(() -> {
                 if (context.getPlayer() instanceof ServerPlayer player) skip.accept(player, packet);
+            });
+        });
+        NetworkManager.registerReceiver(NetworkManager.Side.C2S, VIEWER_FALLBACK, (buffer, context) -> {
+            if (buffer.readableBytes() != 16) return;
+            var sessionId = buffer.readUUID();
+            context.queue(() -> {
+                if (context.getPlayer() instanceof ServerPlayer player) fallback.accept(player, sessionId);
             });
         });
     }
@@ -138,6 +147,13 @@ public final class CinematicNetwork {
         var buffer = new FriendlyByteBuf(Unpooled.buffer(16));
         buffer.writeUUID(packet.sessionId());
         NetworkManager.sendToServer(SKIP, buffer);
+    }
+
+    public static void reportViewerFallback(java.util.UUID sessionId) {
+        if (!NetworkManager.canServerReceive(VIEWER_FALLBACK)) return;
+        var buffer = new FriendlyByteBuf(Unpooled.buffer(16));
+        buffer.writeUUID(sessionId);
+        NetworkManager.sendToServer(VIEWER_FALLBACK, buffer);
     }
 
     private static CinematicStartS2C readStart(FriendlyByteBuf buf) {

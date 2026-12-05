@@ -1,6 +1,7 @@
 package com.example.akaishi.forbidden.forge.client.codex;
 
 import com.example.akaishi.AkaishiMod;
+import com.example.akaishi.forbidden.forge.client.cinematic.CinematicOverlay;
 import com.example.akaishi.forbidden.mixin.WandHandPoseAccess;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -54,7 +55,8 @@ final class CodexHeldAfterWorld {
         Frame frame = pending;
         pending = null;
         Minecraft minecraft = Minecraft.getInstance();
-        if (frame == null || frame.hand().player() != minecraft.player
+        if (frame == null || CinematicOverlay.hidesHand(event.getPartialTick())
+                || frame.hand().player() != minecraft.player
                 || frame.open() != CodexHeldBook.shown()) {
             return;
         }

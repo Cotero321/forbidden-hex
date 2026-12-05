@@ -64,6 +64,7 @@ public final class CinematicSession {
     }
 
     boolean containsViewer(net.minecraft.server.level.ServerPlayer player) { return host.containsViewer(player); }
+    void afterViewerStart(net.minecraft.server.level.ServerPlayer player) { host.afterViewerStart(this, player); }
     boolean watchedFully(UUID viewer) { return isWatching(viewer) && !interruptedViewers.contains(viewer); }
 
     void interrupt(UUID viewer) { interruptedViewers.add(viewer); }

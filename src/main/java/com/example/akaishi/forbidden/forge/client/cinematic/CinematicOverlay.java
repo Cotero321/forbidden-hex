@@ -27,6 +27,7 @@ import net.minecraftforge.client.gui.overlay.VanillaGuiOverlay;
 import net.minecraftforge.client.settings.IKeyConflictContext;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.Event;
+import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import org.joml.Matrix4f;
 import org.lwjgl.glfw.GLFW;
@@ -123,9 +124,13 @@ public final class CinematicOverlay implements CinematicClient.PresentationCallb
         }
     }
 
-    @SubscribeEvent
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void onHand(RenderHandEvent event) {
-        if (INSTANCE.hides(CinematicDefinition.Hidden.HAND, event.getPartialTick())) event.setCanceled(true);
+        if (hidesHand(event.getPartialTick())) event.setCanceled(true);
+    }
+
+    public static boolean hidesHand(float partialTick) {
+        return INSTANCE.hides(CinematicDefinition.Hidden.HAND, partialTick);
     }
 
     @SubscribeEvent
@@ -306,17 +311,24 @@ public final class CinematicOverlay implements CinematicClient.PresentationCallb
         int width = graphics.guiWidth();
         int textWidth = width - 2 * margin;
         if (textWidth < 16) return;
-        int limit = Math.min(textWidth - 12, Math.max(116, width / 2));
+        int height = graphics.guiHeight();
+        boolean narrow = width / (double) height < 1.65;
+        int limit = Math.min(textWidth, Math.round(width * (narrow ? 186F / 320 : 294F / 480))) - 12;
         if (limit < 16) return;
         String nameText = I18n.get("boss.forbidden_hex.agaitolos.intro_name");
         String titleText = I18n.get("boss.forbidden_hex.agaitolos.intro_epithet");
-        int height = graphics.guiHeight();
-        if (width / (double) height < 1.65
-                && Minecraft.getInstance().getLanguageManager().getSelected().equals("en_us")) {
+        if (narrow && Minecraft.getInstance().getLanguageManager().getSelected().equals("en_us")) {
             nameText = nameText.replace(", Queen", ",\nQueen");
         }
         TextBlock name = layout(nameText, width < 320 ? 11 : width < 420 ? 12 : 14, limit);
         TextBlock title = layout(titleText, width < 360 ? 9 : 10, limit);
+        if (name.truncated()) name = layout(nameText, 11, limit);
+        if (title.truncated()) title = layout(titleText, 9, limit);
+        if (name.truncated() || title.truncated()) {
+            limit = textWidth - 12;
+            name = layout(nameText, 11, limit);
+            title = layout(titleText, 9, limit);
+        }
         Rect box = bannerPlace(width, height, bar, margin, name, title, occupied);
         boolean backed = false;
         if (box == null) {

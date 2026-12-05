@@ -20,6 +20,7 @@ import com.example.akaishi.forbidden.cinematic.StageAnchor;
 import com.example.akaishi.forbidden.cinematic.net.CinematicNetwork;
 import com.example.akaishi.forbidden.cinematic.net.CinematicSoundS2C;
 import com.example.akaishi.forbidden.sound.AkaishiForbiddenSounds;
+import com.mojang.logging.LogUtils;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.protocol.game.ClientboundSoundPacket;
@@ -43,6 +44,7 @@ import java.util.UUID;
  * 演出计时字段仍归实体持有（包私有，由本类读写）；同步位 DATA_INTRO 的读写仍留在实体上。
  */
 public final class AgaitolosIntroMachine {
+    private static final org.slf4j.Logger LOGGER = LogUtils.getLogger();
 
     private AgaitolosIntroMachine() {
     }
@@ -192,6 +194,8 @@ public final class AgaitolosIntroMachine {
             boss.setDeltaMovement(Vec3.ZERO);
             boss.getNavigation().stop();
             ACTIVE_SESSIONS.put(boss.getUUID(), session);
+            LOGGER.info("Agaitolos intro {} scheduled at game tick {} with {} viewers", session.id(),
+                    session.startGameTime(), session.viewers().size());
         }
 
         @Override
@@ -200,28 +204,47 @@ public final class AgaitolosIntroMachine {
                 playCue(session, event);
             } else if (event.type() == CinematicEvent.Type.RELEASE && event.mandatory()
                     && event.tick() == INTRO_DURATION_TICKS) {
+                LOGGER.info("Agaitolos intro {} released at clip tick {}", session.id(), session.tick());
                 finishCinematic(boss);
             }
         }
 
-        private void playCue(CinematicSession session, CinematicEvent event) {
+        @Override
+        public void afterViewerStart(CinematicSession session, ServerPlayer viewer) {
+            if (session.tick() >= 0) return;
+            session.definition().events().stream().filter(IntroHost::isContactSound).findFirst()
+                    .map(event -> soundCue(session, event)).ifPresent(cue -> CinematicNetwork.send(viewer, cue));
+        }
+
+        private static boolean isContactSound(CinematicEvent event) {
+            return event.type() == CinematicEvent.Type.SOUND && event.tick() == AgaitolosIntroStage.CONTACT_TICK
+                    && event.parameters().has("sound");
+        }
+
+        private CinematicSoundS2C soundCue(CinematicSession session, CinematicEvent event) {
             var parameters = event.parameters();
-            if (!parameters.has("sound")) return;
             var sound = new ResourceLocation(parameters.get("sound").getAsString());
             float volume = parameters.has("volume") ? parameters.get("volume").getAsFloat() : 1F;
-            Vec3 origin = AgaitolosIntroStage.soundOrigin(anchor, event.tick());
-            var registered = BuiltInRegistries.SOUND_EVENT.getOptional(sound).orElse(null);
+            return new CinematicSoundS2C(session.id(), event.tick(), sound, volume,
+                    AgaitolosIntroStage.soundOrigin(anchor, event.tick()));
+        }
+
+        private void playCue(CinematicSession session, CinematicEvent event) {
+            if (!event.parameters().has("sound")) return;
+            var cue = soundCue(session, event);
+            var registered = BuiltInRegistries.SOUND_EVENT.getOptional(cue.sound()).orElse(null);
             if (registered == null) return;
-            double range = registered.getRange(volume);
+            double range = registered.getRange(cue.volume());
+            boolean contact = isContactSound(event);
             for (ServerPlayer player : session.level().players()) {
                 if (!player.isAlive()) continue;
                 if (session.isWatching(player.getUUID())) {
-                    CinematicNetwork.send(player, new CinematicSoundS2C(session.id(), event.tick(), sound, volume, origin));
+                    if (!contact) CinematicNetwork.send(player, cue);
                 } else if (!session.viewers().contains(player.getUUID()) && player.connection != null
-                        && player.position().distanceToSqr(origin) < range * range) {
+                        && player.position().distanceToSqr(cue.origin()) < range * range) {
                     player.connection.send(new ClientboundSoundPacket(
                             BuiltInRegistries.SOUND_EVENT.wrapAsHolder(registered), SoundSource.HOSTILE,
-                            origin.x, origin.y, origin.z, volume, 1F, boss.getRandom().nextLong()));
+                            cue.origin().x, cue.origin().y, cue.origin().z, cue.volume(), 1F, boss.getRandom().nextLong()));
                 }
             }
         }

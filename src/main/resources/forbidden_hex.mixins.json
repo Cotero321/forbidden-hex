@@ -48,6 +48,8 @@
     "AncientClientRevealMixin",
     "AncientFlashPlayerPoseMixin",
     "CinematicCameraMixin",
+    "CinematicLevelRendererAccess",
+    "CinematicViewAreaAccess",
     "CinematicProjectionMixin",
     "CinematicMouseMixin",
     "AncientExecutionHandMixin",

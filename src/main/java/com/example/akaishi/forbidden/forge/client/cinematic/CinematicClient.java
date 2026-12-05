@@ -13,12 +13,15 @@ import com.example.akaishi.forbidden.cinematic.net.CinematicSkipC2S;
 import com.example.akaishi.forbidden.cinematic.net.CinematicStartS2C;
 import com.example.akaishi.forbidden.cinematic.net.CinematicSyncS2C;
 import com.example.akaishi.forbidden.forge.client.ForbiddenVisualConfig;
+import com.example.akaishi.forbidden.mixin.CinematicLevelRendererAccess;
+import com.example.akaishi.forbidden.mixin.CinematicViewAreaAccess;
 import com.mojang.logging.LogUtils;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.FogRenderer;
+import net.minecraft.client.renderer.chunk.RenderRegionCache;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
 import net.minecraft.util.Mth;
@@ -51,6 +54,7 @@ import net.minecraft.world.level.material.FogType;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.Map;
@@ -63,6 +67,8 @@ import java.util.UUID;
 public final class CinematicClient {
     private static final Logger LOGGER = LogUtils.getLogger();
     private static final long DIAGNOSTIC_INTERVAL_MS = 30_000;
+    private static final int INTRO_READY_DEADLINE = 8;
+    private static final int[] INTRO_CHUNK_SAMPLE_TICKS = {0, 79, 104, 150, 160, 187, 214, 239, 240, 289, 290, 334, 370};
     private static final Map<UUID, Map<Integer, Integer>> DECOYS = new HashMap<>();
     private static PresentationCallbacks presentation = new PresentationCallbacks() {};
     private static Playback current;
@@ -141,6 +147,9 @@ public final class CinematicClient {
                 nextDiagnostic = now + DIAGNOSTIC_INTERVAL_MS;
                 LOGGER.warn("Cinematic {} could not load its presentation: {}", packet.definitionId(), exception.getMessage());
             }
+            if (!preview && packet.definitionId().equals(com.example.akaishi.forbidden.boss.agaitolos.AgaitolosIntroMachine.CINEMATIC_ID)) {
+                CinematicNetwork.reportViewerFallback(packet.sessionId());
+            }
             return;
         }
         presentation.onStart(current.frame(0));
@@ -197,22 +206,22 @@ public final class CinematicClient {
 
     private static void receiveSound(CinematicSoundS2C packet) {
         Playback playback = active();
-        if (playback == null || playback.ending || playback.preview
+        if (playback == null || playback.ending || playback.preview || playback.fellBack
                 || !playback.start.sessionId().equals(packet.sessionId())
                 || packet.tick() < playback.start.clipTick()
-                || playback.frame(0).clipTick() - packet.tick() > 5
                 || !playback.heard.add(new SoundKey(packet.tick(), packet.sound()))) return;
         playback.pendingSounds.add(packet);
     }
 
     private static void playDueSounds(Playback playback, float partialTick) {
+        if (!playback.ready) return;
         double tick = playback.frame(partialTick).clipTick();
         var pending = playback.pendingSounds.iterator();
         while (pending.hasNext()) {
             var cue = pending.next();
             if (cue.tick() > tick) continue;
             pending.remove();
-            if (tick - cue.tick() <= 5) playSound(playback, cue);
+            if (cue.tick() == AgaitolosIntroStage.CONTACT_TICK || tick - cue.tick() <= 5) playSound(playback, cue);
         }
     }
 
@@ -327,6 +336,9 @@ public final class CinematicClient {
                     playback.definition = definition;
                 } catch (IllegalArgumentException exception) {
                     LOGGER.warn("Cinematic {} presentation could not reload: {}", playback.start.definitionId(), exception.getMessage());
+                    if (!playback.preview && CinematicCueDispatcher.isIntro(playback.frame(0))) {
+                        CinematicNetwork.reportViewerFallback(playback.start.sessionId());
+                    }
                     clear();
                 }
             }
@@ -432,6 +444,8 @@ public final class CinematicClient {
         final Set<SoundKey> heard = new HashSet<>();
         final List<CinematicSoundS2C> pendingSounds = new ArrayList<>();
         final List<SoundInstance> voices = new ArrayList<>();
+        final Set<BlockPos> warmingSections = new HashSet<>();
+        final RenderRegionCache warmupRegions = new RenderRegionCache();
         boolean ready;
         boolean closeCourt;
         boolean fellBack;
@@ -463,17 +477,27 @@ public final class CinematicClient {
             Integer bossId = start.actorIds().get("boss");
             boolean actorPresent = bossId != null && level.getEntity(bossId) instanceof net.minecraft.world.entity.LivingEntity actor
                     && actor.isAlive();
-            if (actorPresent && !closeCourt && stageLoaded(false)) {
+            if (ready && actorPresent && ForbiddenVisualConfig.CINEMATICS_ENABLED.get()) return;
+            boolean enabled = ForbiddenVisualConfig.CINEMATICS_ENABLED.get();
+            boolean full = enabled && stageLoaded(false);
+            boolean compact = enabled && !full && start.anchor().throneHall() && stageLoaded(true);
+            if (actorPresent && (full || compact && clock.sample(0) >= 0)) {
                 ready = true;
-                return;
+                closeCourt = compact;
+                warmingSections.clear();
+                LOGGER.info("Agaitolos intro {} ready on {} track at clip tick {}", start.sessionId(),
+                        closeCourt ? "compact court" : start.anchor().throneHall() ? "court" : "short", clock.sample(0));
+            } else if (ready || !enabled || clock.sample(0) >= INTRO_READY_DEADLINE) {
+                ready = false;
+                fellBack = true;
+                pendingSounds.clear();
+                voices.forEach(Minecraft.getInstance().getSoundManager()::stop);
+                voices.clear();
+                warmingSections.clear();
+                CinematicNetwork.reportViewerFallback(start.sessionId());
+                LOGGER.info("Agaitolos intro {} using player view: {}", start.sessionId(),
+                        !enabled ? "cinematics disabled" : actorPresent ? "stage not drawable" : "actor unavailable");
             }
-            if (actorPresent && start.anchor().throneHall() && stageLoaded(true)) {
-                closeCourt = true;
-                ready = true;
-                return;
-            }
-            ready = false;
-            if (clock.sample(0) >= 0) fellBack = true;
         }
 
         private boolean stageLoaded(boolean compact) {
@@ -481,7 +505,7 @@ public final class CinematicClient {
             Vec3 grip = camera.stageMarker(CinematicStageCamera.Marker.FLIGHT_GRIP,
                     AgaitolosIntroStage.CATCH_TICK, AgaitolosIntroStage.GRIP);
             Vec3 eyes = camera.stageMarker(CinematicStageCamera.Marker.EYES, 370, new Vec3(0, 7.5, 0));
-            for (int tick : new int[] {0, 79, 104, 150, 160, 187, 214, 239, 240, 289, 290, 334, 370}) {
+            for (int tick : INTRO_CHUNK_SAMPLE_TICKS) {
                 var shot = AgaitolosIntroStage.camera(anchor, tick, compact, grip, eyes);
                 Vec3 cameraAt = shot.view().position();
                 for (int i = 0; i <= 4; i++) {
@@ -498,9 +522,41 @@ public final class CinematicClient {
                             || !level.hasChunkAt(BlockPos.containing(hand.add(dx, 0, dz)))) return false;
                 }
             }
-            return level.hasChunkAt(BlockPos.containing(anchor.stagePoint(eyes)))
-                    && (!anchor.throneHall() || Minecraft.getInstance().levelRenderer.isChunkCompiled(
-                        BlockPos.containing(anchor.stagePoint(new Vec3(0, 4, -19)))));
+            Set<BlockPos> terrain = new LinkedHashSet<>();
+            // The seat, visible stair faces, and rift background must have meshes even when behind the player's view.
+            for (Vec3 point : List.of(new Vec3(0, 4, -19), new Vec3(0, 10, -21), new Vec3(0, 1, -12),
+                    new Vec3(-10, -1, 3), new Vec3(10, -1, 3), new Vec3(0, -2, compact ? 20 : 31))) {
+                terrain.add(sectionOrigin(anchor.stagePoint(point)));
+            }
+            terrain.add(sectionOrigin(rift.add(0, -2, -4)));
+            terrain.add(sectionOrigin(anchor.stagePoint(eyes)));
+            return terrainCompiled(terrain);
+        }
+
+        private BlockPos sectionOrigin(Vec3 point) {
+            BlockPos block = BlockPos.containing(point);
+            return new BlockPos(block.getX() & ~15, block.getY() & ~15, block.getZ() & ~15);
+        }
+
+        private boolean terrainCompiled(Set<BlockPos> terrain) {
+            var renderer = Minecraft.getInstance().levelRenderer;
+            var area = ((CinematicLevelRendererAccess) renderer).forbiddenHex$viewArea();
+            var dispatcher = renderer.getChunkRenderDispatcher();
+            if (area == null || dispatcher == null) return false;
+            boolean compiled = true;
+            for (BlockPos origin : terrain) {
+                var section = ((CinematicViewAreaAccess) area).forbiddenHex$renderChunkAt(origin);
+                if (!level.hasChunkAt(origin) || section == null || !origin.equals(section.getOrigin())) {
+                    compiled = false;
+                    continue;
+                }
+                if (renderer.isChunkCompiled(origin)) continue;
+                compiled = false;
+                if (section.hasAllNeighbors() && warmingSections.add(origin)) {
+                    section.rebuildChunkAsync(dispatcher, warmupRegions);
+                }
+            }
+            return compiled;
         }
 
         Frame frame(float partialTick) {

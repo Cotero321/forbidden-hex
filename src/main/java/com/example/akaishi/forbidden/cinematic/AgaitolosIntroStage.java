@@ -18,6 +18,7 @@ public final class AgaitolosIntroStage {
 
     private static final Vec3 SEAT = new Vec3(0, 4.0625, -19);
     private static final Vec3 DIAGONAL = new Vec3(-Math.sin(Math.toRadians(35)), 0, Math.cos(Math.toRadians(35)));
+    private static final Vec3 COURT_FINAL_DIAGONAL = new Vec3(-Math.sin(Math.toRadians(25)), 0, Math.cos(Math.toRadians(25)));
     private static final double HEIGHT = 8.635;
     private static final Vec3 STEP_104 = new Vec3(-.4, 2, -13.25);
     private static final Vec3 STEP_118 = STEP_104.add(0, -1, 3);
@@ -43,7 +44,8 @@ public final class AgaitolosIntroStage {
             target = feet.add(0, .3 * HEIGHT, 0);
             fov = 50;
         } else if (tick < CATCH_TICK) {
-            Vec3 rift = rift(grip, closeCourt);
+            // Finish the compact shot on the same screen direction as the full track before the cut.
+            Vec3 rift = rift(grip, closeCourt).lerp(rift(grip, false), closeCourt ? ease((tick - 218) / 21) : 0);
             Vec3 near = rift.add(1, 1, 13.85);
             Vec3 nearAim = rift.add(1, 1, 0);
             double travel = ease((tick - RIFT_TICK) / 27);
@@ -73,8 +75,14 @@ public final class AgaitolosIntroStage {
             fov = 68;
         } else {
             double approach = ease((tick - 350) / 20);
-            position = eyes.add(DIAGONAL.scale(18 + .25 * HEIGHT * (1 - approach)));
-            target = eyes.add(-1.1, -.75, 0);
+            double retreat = .25 * HEIGHT * (1 - approach);
+            if (anchor.throneHall()) {
+                position = eyes.add(COURT_FINAL_DIAGONAL.scale(27 + retreat));
+                target = eyes.add(-1.1, Mth.lerp(approach, -3, -1.25), 0);
+            } else {
+                position = eyes.add(DIAGONAL.scale(18 + retreat));
+                target = eyes.add(-1.1, -.75, 0);
+            }
             fov = Mth.lerp(approach, 58, 54);
         }
         if (!anchor.throneHall() && tick < 80) {
@@ -104,7 +112,7 @@ public final class AgaitolosIntroStage {
             case 150 -> STEP_150;
             case 182 -> new Vec3(-.4, .0625, -4.75);
             case 214 -> new Vec3(.4, .0625, -2.5);
-            case 238 -> new Vec3(-.4, 0, -1);
+            case 238 -> new Vec3(-.4, .0625, -1);
             case CATCH_TICK -> GRIP;
             default -> Vec3.ZERO;
         };
