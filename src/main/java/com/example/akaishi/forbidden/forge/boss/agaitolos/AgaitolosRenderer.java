@@ -264,7 +264,7 @@ public class AgaitolosRenderer extends GeoEntityRenderer<AgaitolosEntity> {
         // Start with the actual model-space socket and restore the model-to-entity transform instead.
         var socket = new Matrix4f(entityRenderTranslations).invert().mul(modelRenderTranslations)
                 .mul(grip.getModelSpaceMatrix());
-        var mount = scytheMount(socket, intro == null ? carryLean(action, age) : 0);
+        var mount = intro == null ? scytheMount(socket, carryLean(action, age)) : introScytheMount(socket);
         if (AgaitolosAnimations.DEATH.equals(action)) mount = fallingScythe(boss, origin, mount, age);
         pose.pushPose();
         try {
@@ -310,12 +310,16 @@ public class AgaitolosRenderer extends GeoEntityRenderer<AgaitolosEntity> {
         paintActionReadability(pose, buffers, boss, origin, partialTick, action, age, now, detail);
     }
 
-    /** Renders the existing regalia mesh from the flight socket inside the cinematic world pass. */
+    /** Mount for the intro's original scythe, shared by the mesh and its blade effects. */
+    public static Matrix4f introScytheMount(Matrix4f grip) {
+        return scytheMount(grip, 0);
+    }
+
+    /** Renders the existing regalia mesh inside the cinematic world pass. */
     public void renderFlyingScythe(AgaitolosEntity boss, PoseStack pose, MultiBufferSource buffers,
-                                  Matrix4f socket, float partialTick) {
+                                  Matrix4f mount, float partialTick) {
         BakedGeoModel weapon = software.bernie.geckolib.cache.GeckoLibCache.getBakedModels().get(REGALIA);
         if (weapon == null) return;
-        var mount = scytheMount(socket, 0);
         pose.pushPose();
         try {
             pose.last().pose().mul(mount);
@@ -331,11 +335,10 @@ public class AgaitolosRenderer extends GeoEntityRenderer<AgaitolosEntity> {
         }
     }
 
-    public List<Vec3> flyingScytheEdge(Matrix4f socket, Vec3 origin) {
+    public List<Vec3> introScytheEdge(Matrix4f mount, Vec3 origin) {
         BakedGeoModel weapon = software.bernie.geckolib.cache.GeckoLibCache.getBakedModels().get(REGALIA);
         if (weapon == null) return List.of();
         var result = new ArrayList<Vec3>(2);
-        Matrix4f mount = scytheMount(socket, 0);
         appendBladePoints(result, edge(weapon, "Crescent_Plate_", 4, 4), mount, origin);
         appendBladePoints(result, edge(weapon, "Crescent_Plate_", 11, 11), mount, origin);
         return result;

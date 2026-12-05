@@ -206,15 +206,16 @@ public final class AgaitolosIntroLayers {
         if (!CinematicScreenSpace.visible(new AABB(riftWorld, catchWorld).inflate(12 * spacing))) return;
         var endRotation = new Quaternionf(endpoint.orientation());
         float scale = (float) frame.start().stageScale();
-        var socket = flightSocket(anchor, riftWorld, catchWorld, endRotation, scale, tick);
+        var mount = AgaitolosRenderer.introScytheMount(
+                flightSocket(anchor, riftWorld, catchWorld, endRotation, scale, tick));
         pose.pushPose();
         try {
             pose.translate(anchor.position().x, anchor.position().y, anchor.position().z);
-            renderer.renderFlyingScythe(boss, pose, BUFFER, socket, partial);
+            renderer.renderFlyingScythe(boss, pose, BUFFER, mount, partial);
         } finally {
             pose.popPose();
         }
-        var edge = renderer.flyingScytheEdge(socket, anchor.position());
+        var edge = renderer.introScytheEdge(mount, anchor.position());
         if (edge.size() != 2) return;
         Vec3 band = edge.get(1).subtract(edge.get(0)).cross(UP).normalize().scale(.075 * spacing);
         ribbon(pose, BLADE_MATERIALS[BLADE_STEPS], BLADE_MASK, edge.get(0), edge.get(1),
@@ -222,8 +223,10 @@ public final class AgaitolosIntroLayers {
         if (!com.ssakuracotero.umbralib.api.client.VisualLibrary.settings().forceVanillaRendering()
                 && ClientVisualBudget.detailScale(level, edge.get(1)) >= .75F && tick < 238) {
             double tail = tick < 232 ? 4 : Mth.lerp((tick - 232) / 6, 4, 1);
-            var previous = renderer.flyingScytheEdge(flightSocket(anchor, riftWorld, catchWorld,
-                    endRotation, scale, Math.max(AgaitolosIntroStage.FLIGHT_TICK, tick - tail)), anchor.position());
+            var previousSocket = flightSocket(anchor, riftWorld, catchWorld,
+                    endRotation, scale, Math.max(AgaitolosIntroStage.FLIGHT_TICK, tick - tail));
+            var previous = renderer.introScytheEdge(
+                    AgaitolosRenderer.introScytheMount(previousSocket), anchor.position());
             for (int i = 0; i < previous.size(); i++) {
                 ribbon(pose, BLADE_MATERIALS[BLADE_STEPS], BLADE_MASK, edge.get(i), previous.get(i),
                         UP.scale(.075 * spacing), 0x9574D7, 0x519EAA, .27F, 0);
