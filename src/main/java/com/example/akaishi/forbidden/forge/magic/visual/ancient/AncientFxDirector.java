@@ -1,5 +1,6 @@
 package com.example.akaishi.forbidden.forge.magic.visual.ancient;
 
+import com.example.akaishi.forbidden.forge.client.cinematic.CinematicCueDispatcher;
 import com.example.akaishi.forbidden.forge.magic.visual.ancient.arc.AncientFlashActor;
 import com.example.akaishi.forbidden.forge.magic.visual.ancient.arc.AncientFlashVisual;
 import com.ssakuracotero.umbralib.api.client.ClientVisualBudget;
@@ -26,6 +27,7 @@ import java.util.EnumMap;
 import java.util.LinkedHashMap;
 import java.util.Objects;
 import java.util.function.Supplier;
+import java.util.stream.Stream;
 
 public final class AncientFxDirector {
     public interface Effect {
@@ -206,13 +208,15 @@ public final class AncientFxDirector {
         if (frame.getStage() == RenderLevelStageEvent.Stage.AFTER_LEVEL) {
             ClientLevel lensLevel = Minecraft.getInstance().level;
             sync(lensLevel);
-            if (lensLevel == null || ACTIVE.isEmpty()) {
-                GravitySceneLensRenderer.drawNearest(frame, java.util.stream.Stream.empty());
-            } else {
-                GravitySceneLensRenderer.drawNearest(frame, ACTIVE.values().stream()
+            Stream<GravitySceneLensRenderer.Field> fields = Stream.empty();
+            if (lensLevel != null) {
+                var summon = CinematicCueDispatcher.summonLens(frame.getCamera(), frame.getPartialTick());
+                var spells = ACTIVE.values().stream()
                         .filter(active -> active.spell() == AncientSpell.GRAVITY_WELL)
-                        .map(active -> active.effect().gravityLens(lensLevel, frame.getPartialTick())));
+                        .map(active -> active.effect().gravityLens(lensLevel, frame.getPartialTick()));
+                fields = Stream.concat(spells, Stream.ofNullable(summon));
             }
+            GravitySceneLensRenderer.drawNearest(frame, fields);
             return;
         }
         if (frame.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES) return;

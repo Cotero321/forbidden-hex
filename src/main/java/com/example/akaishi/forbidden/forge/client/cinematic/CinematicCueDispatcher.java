@@ -5,6 +5,7 @@ import com.example.akaishi.forbidden.boss.agaitolos.AgaitolosIntroMachine;
 import com.example.akaishi.forbidden.cinematic.AgaitolosIntroStage;
 import com.example.akaishi.forbidden.forge.client.ForbiddenVisualConfig;
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.ssakuracotero.umbralib.api.client.post.GravitySceneLensRenderer;
 import com.ssakuracotero.umbralib.api.client.render.PostComposite;
 import com.ssakuracotero.umbralib.api.client.render.PostCompositeLayer;
 import net.minecraft.client.Camera;
@@ -44,6 +45,11 @@ public final class CinematicCueDispatcher {
         if (playingIntro(frame) && frame.clipTick() < AgaitolosIntroStage.RETURN_CUT_TICK) {
             AgaitolosIntroLayers.render(level, camera, pose, frame, partialTick);
         }
+    }
+
+    public static GravitySceneLensRenderer.Field summonLens(Camera camera, float partialTick) {
+        var frame = CinematicClient.frame(partialTick).orElse(null);
+        return playingIntro(frame) ? AgaitolosIntroLayers.summonLens(camera, frame) : null;
     }
 
     static double bannerOpacity(CinematicClient.Frame frame) {

@@ -385,7 +385,10 @@ public final class CinematicClient {
 
     @SubscribeEvent
     public static void beginWorldView(TickEvent.RenderTickEvent event) {
-        if (event.phase == TickEvent.Phase.START) CinematicScreenSpace.clear();
+        if (event.phase == TickEvent.Phase.START) {
+            CinematicScreenSpace.clear();
+            AgaitolosIntroLayers.clearHeldScythe();
+        }
     }
 
     @SubscribeEvent
@@ -419,6 +422,7 @@ public final class CinematicClient {
 
     private static void clear() {
         CinematicScreenSpace.clear();
+        AgaitolosIntroLayers.clearHeldScythe();
         if (current == null) return;
         current.voices.forEach(Minecraft.getInstance().getSoundManager()::stop);
         DECOYS.remove(current.start.sessionId());

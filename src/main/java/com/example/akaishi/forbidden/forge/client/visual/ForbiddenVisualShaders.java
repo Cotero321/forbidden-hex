@@ -2,6 +2,7 @@ package com.example.akaishi.forbidden.forge.client.visual;
 
 import com.example.akaishi.AkaishiMod;
 import com.example.akaishi.forbidden.forge.client.cinematic.AgaitolosIntroLayers;
+import com.example.akaishi.forbidden.forge.client.cinematic.AgaitolosSummonMaterials;
 import com.ssakuracotero.umbralib.api.client.render.ClientVisualShaders;
 import net.minecraft.resources.ResourceLocation;
 
@@ -92,6 +93,7 @@ public final class ForbiddenVisualShaders {
         ClientVisualShaders.register(VERDANT_WEAVE, Map.of("FlowSpeed", 1f, "GlowStrength", 1f, "forbidden_hex_VerdantMode", 0f));
         ForbiddenVisualMaterials.registerDefaults();
         AgaitolosIntroLayers.registerMaterials();
+        AgaitolosSummonMaterials.register();
     }
 
     private static ResourceLocation id(String path) {

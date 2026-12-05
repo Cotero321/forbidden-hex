@@ -58,7 +58,11 @@ record CinematicStageCamera(StageTrack camera, StageTrack lens, Vec3 root, Map<M
     }
 
     Vec3 marker(CinematicClient.Frame frame, Marker marker) {
-        StageTrackEvaluator.Pose pose = markerPose(marker, frame.clipTick());
+        return marker(frame, marker, frame.clipTick());
+    }
+
+    Vec3 marker(CinematicClient.Frame frame, Marker marker, double tick) {
+        StageTrackEvaluator.Pose pose = markerPose(marker, tick);
         if (pose == null) return null;
         var position = pose.positionRelativeTo(root);
         return frame.start().anchor().toWorld(position.scale(frame.start().stageScale()));

@@ -10,6 +10,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.ssakuracotero.umbralib.api.client.ClientVisualBudget;
 import com.ssakuracotero.umbralib.api.client.geometry.EnergyGeometry;
+import com.ssakuracotero.umbralib.api.client.post.GravitySceneLensRenderer;
 import com.ssakuracotero.umbralib.api.client.render.VisualFxRenderer;
 import com.ssakuracotero.umbralib.api.client.render.VisualMaterials;
 import com.ssakuracotero.umbralib.api.material.VisualMaterial;
@@ -26,6 +27,7 @@ import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 
 import java.util.Map;
+import java.util.UUID;
 import java.util.function.Consumer;
 
 import static com.example.akaishi.forbidden.forge.client.cinematic.CinematicStageCamera.Marker.*;
@@ -38,15 +40,11 @@ public final class AgaitolosIntroLayers {
     private static final ResourceLocation FLAME_MATERIAL = id("agaitolos_intro_flame");
     private static final ResourceLocation COURT_FLAME_MATERIAL = id("agaitolos_intro_court_flame");
     private static final ResourceLocation SIDE_LIGHT = id("agaitolos_intro_side_light");
-    private static final int BLADE_STEPS = 32;
     private static final int CROWN_STEPS = 16;
-    private static final ResourceLocation[] BLADE_MATERIALS = new ResourceLocation[BLADE_STEPS + 1];
     private static final ResourceLocation[] CROWN_MATERIALS = new ResourceLocation[CROWN_STEPS + 1];
     private static final ResourceLocation FLAME = texture("soul_flame");
     private static final ResourceLocation REGALIA = texture("crown_regalia");
-    private static final ResourceLocation BLADE_MASK = texture("blade_mask");
     private static final ResourceLocation WAVE = texture("wave_front");
-    private static final ResourceLocation RIFT_MATERIAL = id("agaitolos_intro_rift");
     private static final FireRow[] ROWS = {
             new FireRow(5, 0, 1, 48, 309),
             new FireRow(9.9, -.5, 2.25, 28, 319),
@@ -55,6 +53,20 @@ public final class AgaitolosIntroLayers {
 
     private record FireRow(double width, double height, double depth, int lean, int bow) {}
     private static final int[] SIDES = {-1, 1};
+    private static HeldScythe heldScythe;
+
+    private record HeldScythe(ClientLevel level, UUID session, int actorId, AgaitolosSummonVfx.BladeSpan span) {}
+
+    public static void captureHeldScythe(ClientLevel level, CinematicClient.Frame frame, int actorId,
+                                        Matrix4f mount, Vec3 origin) {
+        if (frame.clipTick() >= AgaitolosSummonVfx.CONTACT_FLASH_END_TICK) return;
+        heldScythe = new HeldScythe(level, frame.start().sessionId(), actorId,
+                AgaitolosSummonVfx.BladeSpan.fromMount(mount, origin));
+    }
+
+    static void clearHeldScythe() {
+        heldScythe = null;
+    }
 
     public static void registerMaterials() {
         VisualMaterials.register(FLAME_MATERIAL, new VisualMaterial(VisualMaterial.Pipeline.ENERGY_ADDITIVE,
@@ -64,18 +76,6 @@ public final class AgaitolosIntroLayers {
         VisualMaterials.register(COURT_FLAME_MATERIAL, new VisualMaterial(VisualMaterial.Pipeline.ENERGY_ADDITIVE,
                 ForbiddenVisualShaders.ROYAL_FRACTURE, Map.of("GlowStrength", 1.15F,
                 "forbidden_hex_FissureScroll", .42F, "forbidden_hex_CourtFlameMode", 2F)));
-        VisualMaterials.register(RIFT_MATERIAL, new VisualMaterial(VisualMaterial.Pipeline.SHADER_ALPHA,
-                ForbiddenVisualShaders.ROYAL_FRACTURE, Map.of("GlowStrength", .78F,
-                "forbidden_hex_FissureDensity", 7.5F, "forbidden_hex_FissureScroll", .42F)));
-        for (int i = 0; i <= BLADE_STEPS; i++) {
-            float step = i / (float) BLADE_STEPS;
-            float sweep = step <= .54F ? step / .54F * .72F : .72F + (step - .54F) / .46F * .33F;
-            var id = BLADE_MATERIALS[i] = id("agaitolos_intro_blade_" + i);
-            VisualMaterials.register(id, new VisualMaterial(VisualMaterial.Pipeline.SHADER_ALPHA,
-                    ForbiddenVisualShaders.ROYAL_BLADE, Map.of("forbidden_hex_BladeGrain", .52F,
-                    "forbidden_hex_BladeDrift", .76F, "forbidden_hex_BladeSweep", sweep,
-                    "forbidden_hex_BladeConverge", Mth.clamp((step - .54F) / .46F, 0, 1))));
-        }
         for (int i = 0; i <= CROWN_STEPS; i++) {
             var id = CROWN_MATERIALS[i] = id("agaitolos_intro_crown_" + i);
             VisualMaterials.register(id, regalia(Mth.lerp(i / (float) CROWN_STEPS, .15F, 1F)));
@@ -125,7 +125,10 @@ public final class AgaitolosIntroLayers {
         begin(camera, pose);
         try {
             drawCourtFire(level, pose, anchor, side, along, tick);
-            drawSummon(level, pose, frame, side, partialTick);
+            drawSummon(level, camera, pose, frame, partialTick);
+            if (tick >= AgaitolosIntroStage.CATCH_TICK && tick < AgaitolosSummonVfx.CONTACT_FLASH_END_TICK) {
+                drawHeldScythe(level, camera, pose, frame);
+            }
             if (tick >= AgaitolosIntroStage.WAVE_TICK && tick < 334) {
                 if (anchor.throneHall()) drawCourtWave(pose, anchor, tick);
                 else drawWave(level, pose, anchor, tick);
@@ -133,10 +136,7 @@ public final class AgaitolosIntroLayers {
             if (tick >= AgaitolosIntroStage.CATCH_TICK) {
                 Vec3 crown = CinematicClient.marker(frame, CROWN);
                 Vec3 eyes = CinematicClient.marker(frame, EYES);
-                Vec3 grip = CinematicClient.marker(frame, GRIP);
-                Vec3 blade = CinematicClient.marker(frame, BLADE);
                 if (crown != null) crown(pose, crown, side, tick);
-                if (grip != null && blade != null) blade(pose, grip, blade, side, tick, frame.start().stageScale());
                 if (eyes != null) {
                     float light = window(tick, 348, 421, 12) * .16F;
                     Vec3 lightStart = eyes.add(side.scale(-.52)).add(along.scale(-.24));
@@ -179,27 +179,40 @@ public final class AgaitolosIntroLayers {
         }
     }
 
-    private static void drawSummon(ClientLevel level, PoseStack pose, CinematicClient.Frame frame, Vec3 side, float partial) {
+    static GravitySceneLensRenderer.Field summonLens(Camera camera, CinematicClient.Frame frame) {
+        double tick = frame.clipTick();
+        if (tick <= AgaitolosSummonVfx.LENS_START_TICK || tick >= AgaitolosSummonVfx.LENS_END_TICK) return null;
+        var stage = CinematicClient.stage(frame);
+        if (stage == null) return null;
+        return AgaitolosSummonVfx.riftLensField(camera, riftWorld(frame, flightGrip(stage)),
+                frame.start().anchor().spacing(), tick);
+    }
+
+    private static Vec3 flightGrip(CinematicStageCamera stage) {
+        return stage.stageMarker(FLIGHT_GRIP, AgaitolosIntroStage.CATCH_TICK, AgaitolosIntroStage.GRIP);
+    }
+
+    private static Vec3 riftWorld(CinematicClient.Frame frame, Vec3 grip) {
+        return frame.start().anchor().stagePoint(AgaitolosIntroStage.rift(grip, frame.closeCourt()));
+    }
+
+    private static void drawSummon(ClientLevel level, Camera camera, PoseStack pose,
+                                   CinematicClient.Frame frame, float partialTick) {
         double tick = frame.clipTick();
         if (tick < AgaitolosIntroStage.RIFT_TICK || tick >= AgaitolosIntroStage.CATCH_TICK) return;
         var stage = CinematicClient.stage(frame);
         if (stage == null) return;
         var anchor = frame.start().anchor();
-        var endpoint = stage.markerPose(FLIGHT_GRIP, AgaitolosIntroStage.CATCH_TICK);
-        Vec3 grip = stage.stageMarker(FLIGHT_GRIP, AgaitolosIntroStage.CATCH_TICK, AgaitolosIntroStage.GRIP);
-        Vec3 rift = AgaitolosIntroStage.rift(grip, frame.closeCourt());
-        Vec3 riftWorld = anchor.stagePoint(rift);
+        Vec3 grip = flightGrip(stage);
+        Vec3 riftWorld = riftWorld(frame, grip);
         double spacing = anchor.spacing();
-        float opening = window(tick + 1, 160, 239, 25);
-        for (int i = -1; i <= 1; i++) {
-            Vec3 root = riftWorld.add(side.scale(i * .37 * spacing)).add(0, -2.5 * spacing, 0);
-            Vec3 top = riftWorld.add(side.scale(-i * .78 * spacing)).add(0, 2.5 * spacing, 0);
-            ribbon(pose, RIFT_MATERIAL, EnergyGeometry.WHITE, root, top, side.scale(.55 * spacing),
-                    0x3B1C70, 0x93E1D4, opening * .74F, opening * .59F);
-        }
-        if (tick < AgaitolosIntroStage.FLIGHT_TICK || endpoint == null) return;
+        AgaitolosSummonVfx.drawRift(pose, BUFFER,
+                new AgaitolosSummonVfx.RiftContext(level, camera, riftWorld, spacing, tick));
+
+        if (tick < AgaitolosIntroStage.FLIGHT_TICK) return;
+        var endpoint = stage.markerPose(FLIGHT_GRIP, AgaitolosIntroStage.CATCH_TICK);
         Integer actorId = frame.start().actorIds().get("boss");
-        if (actorId == null || !(level.getEntity(actorId) instanceof AgaitolosEntity boss)
+        if (endpoint == null || actorId == null || !(level.getEntity(actorId) instanceof AgaitolosEntity boss)
                 || !(Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(boss) instanceof AgaitolosRenderer renderer)) return;
         Vec3 catchWorld = anchor.stagePoint(grip);
         // The radius encloses the entire rotating original weapon, including the short light trail.
@@ -211,27 +224,33 @@ public final class AgaitolosIntroLayers {
         pose.pushPose();
         try {
             pose.translate(anchor.position().x, anchor.position().y, anchor.position().z);
-            renderer.renderFlyingScythe(boss, pose, BUFFER, mount, partial);
+            if (!renderer.renderFlyingScythe(boss, pose, BUFFER, mount, partialTick)) return;
         } finally {
             pose.popPose();
         }
-        var edge = renderer.introScytheEdge(mount, anchor.position());
-        if (edge.size() != 2) return;
-        Vec3 band = edge.get(1).subtract(edge.get(0)).cross(UP).normalize().scale(.075 * spacing);
-        ribbon(pose, BLADE_MATERIALS[BLADE_STEPS], BLADE_MASK, edge.get(0), edge.get(1),
-                band, 0xA686DB, 0x91E4DD, .38F, .22F);
-        if (!com.ssakuracotero.umbralib.api.client.VisualLibrary.settings().forceVanillaRendering()
-                && ClientVisualBudget.detailScale(level, edge.get(1)) >= .75F && tick < 238) {
-            double tail = tick < 232 ? 4 : Mth.lerp((tick - 232) / 6, 4, 1);
-            var previousSocket = flightSocket(anchor, riftWorld, catchWorld,
-                    endRotation, scale, Math.max(AgaitolosIntroStage.FLIGHT_TICK, tick - tail));
-            var previous = renderer.introScytheEdge(
-                    AgaitolosRenderer.introScytheMount(previousSocket), anchor.position());
-            for (int i = 0; i < previous.size(); i++) {
-                ribbon(pose, BLADE_MATERIALS[BLADE_STEPS], BLADE_MASK, edge.get(i), previous.get(i),
-                        UP.scale(.075 * spacing), 0x9574D7, 0x519EAA, .27F, 0);
-            }
+        AgaitolosSummonVfx.flushIfImmediate(BUFFER);
+        var span = AgaitolosSummonVfx.BladeSpan.fromMount(mount, anchor.position());
+        AgaitolosSummonVfx.BladeSampler sampler = sampleTick -> AgaitolosSummonVfx.BladeSpan.fromMount(
+                AgaitolosRenderer.introScytheMount(flightSocket(anchor, riftWorld, catchWorld, endRotation, scale, sampleTick)),
+                anchor.position());
+        AgaitolosSummonVfx.drawFlyingScytheFx(pose, BUFFER,
+                new AgaitolosSummonVfx.FlyingContext(level, camera, span, sampler, spacing, tick));
+    }
+
+    private static void drawHeldScythe(ClientLevel level, Camera camera, PoseStack pose, CinematicClient.Frame frame) {
+        HeldScythe held = heldScythe;
+        clearHeldScythe();
+        if (held == null || held.level() != level || !held.session().equals(frame.start().sessionId())
+                || !Integer.valueOf(held.actorId()).equals(frame.start().actorIds().get("boss"))) return;
+
+        Vec3 contactWorld = null;
+        if (frame.clipTick() >= AgaitolosIntroStage.CONTACT_TICK) {
+            var stage = CinematicClient.stage(frame);
+            contactWorld = stage == null ? null : stage.marker(frame, CONTACT, AgaitolosIntroStage.CONTACT_TICK);
+            if (contactWorld == null) return;
         }
+        AgaitolosSummonVfx.drawHeldScytheFx(pose, BUFFER, new AgaitolosSummonVfx.HeldContext(level, camera,
+                held.span(), contactWorld, frame.start().anchor().spacing(), frame.clipTick()));
     }
 
     private static Matrix4f flightSocket(StageAnchor anchor, Vec3 rift, Vec3 grip, Quaternionf end,
@@ -347,34 +366,6 @@ public final class AgaitolosIntroLayers {
             Vec3 tip = base.add(side.scale(i * .04)).add(0, .23 - Math.abs(i) * .045, 0);
             ribbon(pose, material, EnergyGeometry.WHITE, base, tip, side.scale(.055), TEAL, SILVER, opacity, 0);
         }
-    }
-
-    private static void blade(PoseStack pose, Vec3 grip, Vec3 blade, Vec3 side, double tick, double scale) {
-        float opacity = window(tick, 240, 289, 8) * .65F;
-        if (opacity <= 0) return;
-        double sweep = Mth.clamp((tick - 240) / 49, 0, 1);
-        Vec3 direction = blade.subtract(grip).normalize();
-        if (direction.lengthSqr() < 0.5) return;
-        Vec3 edge = direction.cross(UP).normalize();
-        if (edge.lengthSqr() < 0.5) edge = side;
-        var material = BLADE_MATERIALS[(int) Math.round(sweep * BLADE_STEPS)];
-        var texture = present(BLADE_MASK);
-        var matrix = pose.last().pose();
-        var out = BUFFER.getBuffer(VisualFxRenderer.material(material, texture));
-        Vec3 band = edge.scale(.062 * scale);
-        Vec3 span = direction.scale(.22 * scale);
-        bladeSegment(out, matrix, blade.subtract(span), blade, band, 0, .5F, sweep, opacity);
-        bladeSegment(out, matrix, blade, blade.add(span), band, .5F, 1, sweep, opacity);
-    }
-
-    private static void bladeSegment(VertexConsumer out, Matrix4f matrix, Vec3 a, Vec3 b, Vec3 band,
-                                     float start, float end, double sweep, float opacity) {
-        float alphaA = (float) (opacity * (.18 + .82 * Math.max(0, 1 - Math.abs(sweep - start) * 2)));
-        float alphaB = (float) (opacity * (.18 + .82 * Math.max(0, 1 - Math.abs(sweep - end) * 2)));
-        vertex(out, matrix, a.subtract(band), start, 0, TEAL, alphaA);
-        vertex(out, matrix, a.add(band), start, 1, SILVER, alphaA);
-        vertex(out, matrix, b.add(band), end, 1, SILVER, alphaB);
-        vertex(out, matrix, b.subtract(band), end, 0, TEAL, alphaB);
     }
 
     private static void begin(Camera camera, PoseStack pose) {

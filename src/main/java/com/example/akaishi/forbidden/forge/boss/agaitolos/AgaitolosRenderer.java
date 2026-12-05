@@ -3,7 +3,9 @@ package com.example.akaishi.forbidden.forge.boss.agaitolos;
 import com.example.akaishi.forbidden.boss.agaitolos.AgaitolosAnimations;
 import com.example.akaishi.forbidden.boss.agaitolos.AgaitolosEntity;
 import com.example.akaishi.forbidden.boss.agaitolos.AgaitolosLifecycle;
+import com.example.akaishi.forbidden.cinematic.AgaitolosIntroStage;
 import com.example.akaishi.forbidden.forge.client.ForbiddenVisualConfig;
+import com.example.akaishi.forbidden.forge.client.cinematic.AgaitolosIntroLayers;
 import com.ssakuracotero.umbralib.api.client.ClientVisualBudget;
 import com.example.akaishi.forbidden.forge.magic.visual.SpellVfx;
 import com.example.akaishi.forbidden.forge.magic.visual.SpellVisualPainter;
@@ -231,7 +233,7 @@ public class AgaitolosRenderer extends GeoEntityRenderer<AgaitolosEntity> {
             return;
         }
         var intro = AgaitolosModel.introFrame(boss, partialTick);
-        if (intro != null && intro.clipTick() < com.example.akaishi.forbidden.cinematic.AgaitolosIntroStage.CATCH_TICK) return;
+        if (intro != null && intro.clipTick() < AgaitolosIntroStage.CATCH_TICK) return;
         Vec3 origin = boss.getPosition(partialTick);
         String action = boss.getVisualAction();
         double age = boss.getVisualActionAge(partialTick);
@@ -275,6 +277,9 @@ public class AgaitolosRenderer extends GeoEntityRenderer<AgaitolosEntity> {
             var tex = buffers.getBuffer(type);
             for (GeoBone root : weapon.topLevelBones()) renderRecursively(pose,boss,root,type,buffers,tex,true,partialTick,light,overlay,r,g,b,alpha);
         } finally { pose.popPose(); }
+        if (!boss.isDeadOrDying() && intro != null) {
+            AgaitolosIntroLayers.captureHeldScythe(level, intro, boss.getId(), mount, origin);
+        }
         if (boss.isDeadOrDying() || intro != null) { trails.remove(boss); return; }
         float detail = ClientVisualBudget.detailScale(origin.distanceToSqr(entityRenderDispatcher.camera.getPosition()));
         if (detail <= 0f) {
@@ -316,10 +321,10 @@ public class AgaitolosRenderer extends GeoEntityRenderer<AgaitolosEntity> {
     }
 
     /** Renders the existing regalia mesh inside the cinematic world pass. */
-    public void renderFlyingScythe(AgaitolosEntity boss, PoseStack pose, MultiBufferSource buffers,
+    public boolean renderFlyingScythe(AgaitolosEntity boss, PoseStack pose, MultiBufferSource buffers,
                                   Matrix4f mount, float partialTick) {
         BakedGeoModel weapon = software.bernie.geckolib.cache.GeckoLibCache.getBakedModels().get(REGALIA);
-        if (weapon == null) return;
+        if (weapon == null) return false;
         pose.pushPose();
         try {
             pose.last().pose().mul(mount);
@@ -333,15 +338,7 @@ public class AgaitolosRenderer extends GeoEntityRenderer<AgaitolosEntity> {
         } finally {
             pose.popPose();
         }
-    }
-
-    public List<Vec3> introScytheEdge(Matrix4f mount, Vec3 origin) {
-        BakedGeoModel weapon = software.bernie.geckolib.cache.GeckoLibCache.getBakedModels().get(REGALIA);
-        if (weapon == null) return List.of();
-        var result = new ArrayList<Vec3>(2);
-        appendBladePoints(result, edge(weapon, "Crescent_Plate_", 4, 4), mount, origin);
-        appendBladePoints(result, edge(weapon, "Crescent_Plate_", 11, 11), mount, origin);
-        return result;
+        return true;
     }
 
     /** 用低成本、低 detail 仍保留核心的局部信号强化快踢和瞬击。 */
