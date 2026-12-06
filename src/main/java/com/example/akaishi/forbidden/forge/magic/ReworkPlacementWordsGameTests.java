@@ -273,6 +273,49 @@ public final class ReworkPlacementWordsGameTests {
 
     // ---------------- fixtures ----------------
 
+    @GameTest(template="brewing_empty",timeoutTicks=90)
+    public static void placed_blast_echoes_on_the_same_anchor_after_twenty_ticks(GameTestHelper h){
+        Rig rig=rig(h,17);
+        Vec3 anchor=aimAnchor(rig,ANCHOR_DZ);
+        Cow first=cow(rig,anchor.add(.5,0,0)), later=cow(rig,anchor.add(4,0,0));
+        var cast=start(h,rig,"置爆回");
+        Vec3 firstPos=first.position(), laterPos=later.position();
+        long[] secondHit={-1};
+        drive(h,rig,cast,35,k->{
+            if(k==1){
+                h.assertTrue(first.getHealth()<100&&later.getHealth()==100,"Initial placed blast missed its anchor");
+                first.setPos(laterPos);
+                later.setPos(firstPos);
+            }
+            if(secondHit[0]<0&&later.getHealth()<100)secondHit[0]=ReworkServerSessions.clock(rig.player());
+        },()->{
+            h.assertTrue(cast.done()&&cast.outcome().targets()==2,"Both echo pulses did not settle");
+            h.assertTrue(secondHit[0]-cast.carrier().start()==20,"Placed echo did not fire twenty ticks later");
+            h.assertTrue(Math.abs(first.getHealth()-later.getHealth())<.003,"Placed echo changed damage or location");
+            h.succeed();
+        });
+    }
+
+    @GameTest(template="brewing_empty",timeoutTicks=90)
+    public static void single_placed_echo_never_selects_a_replacement(GameTestHelper h){
+        Rig rig=rig(h,18);
+        Vec3 anchor=aimAnchor(rig,ANCHOR_DZ);
+        Cow first=cow(rig,anchor.add(.5,0,0)), later=cow(rig,anchor.add(4,0,0));
+        var cast=start(h,rig,"你置爆回");
+        Vec3 firstPos=first.position(), laterPos=later.position();
+        drive(h,rig,cast,35,k->{
+            if(k==1){
+                h.assertTrue(first.getHealth()<100 && later.getHealth()==100,"Initial single blast missed");
+                first.setPos(laterPos);
+                later.setPos(firstPos);
+            }
+        },()->{
+            h.assertTrue(cast.done() && cast.outcome().targets()==1 && later.getHealth()==100,
+                    "Placed single-target echo changed recipient");
+            h.succeed();
+        });
+    }
+
     private static boolean slowed(LivingEntity e){
         var speed=e.getAttribute(Attributes.MOVEMENT_SPEED);return speed!=null&&speed.getValue()<speed.getBaseValue()-1e-9;
     }

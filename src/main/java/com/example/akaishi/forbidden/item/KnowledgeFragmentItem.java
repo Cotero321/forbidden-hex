@@ -2,7 +2,7 @@ package com.example.akaishi.forbidden.item;
 
 import com.example.akaishi.forbidden.codex.CodexDiscovery;
 import com.example.akaishi.forbidden.magic.MagicStates;
-import com.example.akaishi.forbidden.magic.table.MagicWord;
+import com.example.akaishi.forbidden.magic.rework.ReworkWordCatalog;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -12,7 +12,6 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
-import java.util.Arrays;
 
 public final class KnowledgeFragmentItem extends Item {
     public KnowledgeFragmentItem(Properties properties) {
@@ -25,17 +24,19 @@ public final class KnowledgeFragmentItem extends Item {
         if (!(player instanceof ServerPlayer server)) return InteractionResultHolder.sidedSuccess(held, level.isClientSide);
         var state = MagicStates.state(server);
         if (state == null) return InteractionResultHolder.fail(held);
-        var unknown = Arrays.stream(MagicWord.values()).filter(word -> !state.hasWord(word.id())).toList();
+        // 新词系统（2026-12-07）：按词表顺序抽未学的新词；指向词无需学习，不入池。
+        var unknown = ReworkWordCatalog.all().stream()
+                .filter(word -> word.category() != ReworkWordCatalog.Category.TARGET && !state.hasWord(word.id())).toList();
         if (unknown.isEmpty()) {
             server.displayClientMessage(Component.translatable("message.forbidden_hex.knowledge_fragment.exhausted"), true);
             return InteractionResultHolder.fail(held);
         }
-        MagicWord word = unknown.get(server.getRandom().nextInt(unknown.size()));
+        ReworkWordCatalog.Word word = unknown.get(server.getRandom().nextInt(unknown.size()));
         if (!state.unlockWord(word.id())) return InteractionResultHolder.fail(held);
         if (!server.getAbilities().instabuild) held.shrink(1);
         CodexDiscovery.learnFirstWord(server);
         server.displayClientMessage(Component.translatable("message.forbidden_hex.knowledge_fragment.learned",
-                com.example.akaishi.forbidden.magic.table.MagicGlyphs.leading(word.id(), Component.literal(word.label()))), true);
+                Component.literal(word.label())), true);
         return InteractionResultHolder.consume(held);
     }
 }

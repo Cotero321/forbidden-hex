@@ -23,7 +23,9 @@ public final class ReworkPartCatalog {
                     ? ExactValue.ZERO : ExactValue.ONE);
         }
     }
-    public record Ink(String id, String label, ExactValue cost, ExactValue cooldown, String planContract) {}
+    public record Ink(String id, String label, ExactValue cost, ExactValue cooldown, String planContract) {
+        public boolean supportsSource(String sourceId) { return !"xing".equals(id) || "san".equals(sourceId); }
+    }
     private static final Map<String, Part> PARTS = new LinkedHashMap<>();
     private static final Map<String, Ink> INKS = new LinkedHashMap<>();
     static {
