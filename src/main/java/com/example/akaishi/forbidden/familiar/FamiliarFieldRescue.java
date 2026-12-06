@@ -400,9 +400,17 @@ public final class FamiliarFieldRescue {
     private static final String ROPE_UNTIL = "forbidden_hex_field_rope_until";
     private static Anchor chooseAnchor(ServerPlayer owner, Watch w) {
         long oldest = FamiliarSoulBudget.now(owner) - 120;
+        // Runs every falling tick for each candidate rescuer. Up to 120 per-tick anchors sit a fraction of a block
+        // apart, so test only one per half block and at most 24 swept lines per call.
+        Vec3 lastTested = null;
+        int tests = 0;
         for (Anchor anchor : w.anchors) {
-            if (anchor.tick >= oldest && anchor.feet.distanceToSqr(owner.position()) <= 100 && safeStanding(owner, anchor.feet)
-                    && line(owner, owner.position(), anchor.feet)) return anchor;
+            if (anchor.tick < oldest || anchor.feet.distanceToSqr(owner.position()) > 100
+                    || lastTested != null && anchor.feet.distanceToSqr(lastTested) < .25) continue;
+            if (!safeStanding(owner, anchor.feet)) continue;
+            lastTested = anchor.feet;
+            if (line(owner, owner.position(), anchor.feet)) return anchor;
+            if (++tests >= 24) break;
         }
         return null;
     }

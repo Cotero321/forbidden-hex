@@ -379,6 +379,8 @@ final class FamiliarFieldFarm {
         CompoundTag tag = data(f);
         if (!tag.contains("pen") || !tag.getString("penDimension").equals(f.level().dimension().location().toString())
                 || f.distanceToSqr(owner) > 256) return;
+        long now = FamiliarSoulBudget.now(f);
+        if (tag.getLong("alarmRetry") > now) return;
         BlockPos dest = BlockPos.of(tag.getLong("pen"));
         if (!safePenFloor(f, dest)) return;
         var threats = f.level().getEntitiesOfClass(Mob.class, f.getBoundingBox().inflate(10),
@@ -406,6 +408,8 @@ final class FamiliarFieldFarm {
                 return;
             }
         }
+        // Threats present but nobody could be guided: back off instead of re-flooding the pen and re-pathing every 10 ticks.
+        tag.putLong("alarmRetry", now + 60);
     }
 
     private static boolean livestock(Animal a) {

@@ -62,6 +62,7 @@ public final class FamiliarWorkbenchBlockEntity extends BlockEntity implements W
     private int status = STATUS_IDLE;
     @Nullable private UUID operator;
     @Nullable private FamiliarData pendingData;
+    private boolean legacyInputsChecked;
     private final ContainerData data = new ContainerData() {
         @Override public int get(int index) {
             return switch (index) {
@@ -111,11 +112,29 @@ public final class FamiliarWorkbenchBlockEntity extends BlockEntity implements W
 
     public static void tick(Level level, BlockPos pos, BlockState state, FamiliarWorkbenchBlockEntity workbench) {
         if (level.isClientSide) return;
+        if (!workbench.legacyInputsChecked) workbench.ejectLegacyInputs((ServerLevel) level);
         if (workbench.pendingData == null && workbench.status != STATUS_PROCESSING) workbench.tryStart((ServerLevel) level);
         if (workbench.pendingData != null || workbench.status == STATUS_PROCESSING) workbench.advance((ServerLevel) level);
         boolean working = workbench.status == STATUS_PROCESSING;
         if (state.getValue(FamiliarWorkbenchBlock.WORKING) != working) {
             level.setBlock(pos, state.setValue(FamiliarWorkbenchBlock.WORKING, working), 3);
+        }
+    }
+
+    /**
+     * Saves from before fabricated part templates keep raw materials in the part slots. Those can never start a job,
+     * so hand them back once after load (dropped above the bench, nothing lost). Waits while a job is running.
+     */
+    private void ejectLegacyInputs(ServerLevel level) {
+        if (status == STATUS_PROCESSING || pendingData != null) return;
+        legacyInputsChecked = true;
+        for (int slot = 0; slot < items.size(); slot++) {
+            ItemStack stack = items.get(slot);
+            if (!isInputSlot(slot) || stack.isEmpty() || acceptsInput(slot, stack)) continue;
+            items.set(slot, ItemStack.EMPTY);
+            net.minecraft.world.Containers.dropItemStack(level, worldPosition.getX() + .5, worldPosition.getY() + 1.0,
+                    worldPosition.getZ() + .5, stack);
+            setChanged();
         }
     }
 
