@@ -1,6 +1,5 @@
 package com.example.akaishi.forbidden.forge.boss.agaitolos;
 
-import com.example.akaishi.forbidden.boss.agaitolos.arena.NetherPrisonArena;
 import com.example.akaishi.forbidden.nether.worldgen.PalaceProtection;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -18,9 +17,7 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 /**
  * 王庭与女王场地的<b>平台生效层</b>（Forge）：方块不可破坏、不可放置。
  * <p>
- * 判据在 common 层：{@link PalaceProtection}（v2 方案 §2/§8-1：整座已生成的烬源王庭禁止破坏与放置，
- * 爆炸也不破坏方块）与 {@link NetherPrisonArena#isProtected}（旧临时牢狱，仅服务 {@code /summon} 与测试，
- * 殿堂战场接入后随旧系统一并退役）。本类只做接线与拦截。
+ * {@link PalaceProtection} 提供已生成的烬源王庭范围，本类在 Forge 事件中实施方块保护。
  * <p>
  * 覆盖的入口：玩家/工具破坏、实体放置（含多方块放置）、液体相遇生成方块、桶装/倒液体、
  * 工具改方块（剥皮、锄地、铲径）、生物破坏方块（凋零、末影人、奇美拉俯冲等，经
@@ -37,8 +34,7 @@ public final class AgaitolosArenaEvents {
     }
 
     private static boolean guarded(LevelAccessor level, BlockPos pos) {
-        return level instanceof ServerLevel server
-                && (PalaceProtection.isProtected(server, pos) || NetherPrisonArena.isProtected(server, pos));
+        return level instanceof ServerLevel server && PalaceProtection.isProtected(server, pos);
     }
 
     /**

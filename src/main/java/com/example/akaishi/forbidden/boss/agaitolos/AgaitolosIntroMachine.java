@@ -1,12 +1,13 @@
 package com.example.akaishi.forbidden.boss.agaitolos;
 
-import com.example.akaishi.forbidden.boss.agaitolos.arena.NetherPrisonArena;
+import com.example.akaishi.forbidden.boss.agaitolos.arena.ThroneHallArena;
 import com.example.akaishi.forbidden.sound.AkaishiForbiddenSounds;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.phys.Vec3;
 
 /**
  * 阿盖托洛丝的<b>出场演出编排</b>（首次召唤，0~80t）：三段编排（粒子柱 → 降临位移 → 落地冲击环）
- * 与「召唤入场」的一次性编排（压血 → 进复活 → 铺牢狱 → 定案人数 → 爆发 → 开演）的唯一推进口。
+ * 召唤入场时依次压血、进入复活、登记王庭战斗、确定参战人数并开始演出。
  * <p>
  * 从 {@link AgaitolosEntity} 机械搬出（2026-09-24 拆分轮）：出场是一段独占位移的演出状态机
  * （写竖直分量、MoveControl 整体让位），与战斗状态无耦合；"首次召唤"那一 tick 的编排顺序
@@ -54,24 +55,18 @@ public final class AgaitolosIntroMachine {
 
     /**
      * 「召唤入场」的一次性编排（原 {@code aiStep} 首次召唤分支的整段，逐语句搬迁）：
-     * 压血 → 进复活阶段 → 铺牢狱 → 定案人数 → 表现爆发 → 开演。
+     * 先登记王庭战斗和确定参战人数，再移动女王开始演出。
      * <p>各步先后顺序都有口径（见行内注释），本类不再新增或调整任何一步。
      */
     static void beginFirstSummon(AgaitolosEntity boss) {
-        // P2 接入点：此处之后还要铺下界牢狱场地，并在复活结束后对牢狱内生物施放凋零 III
         // 先把血量压到 INTRO_HEALTH_RATIO 再进复活阶段：满血进场时复活阶段的回血在画面上完全不可见
         // （详见 INTRO_HEALTH_RATIO 的注释）。只此一处压血，阶段推进触发的复活不压。
         boss.setEncounterHealth(boss.getMaxHealth() * INTRO_HEALTH_RATIO);
         AgaitolosPhaseMachine.enterRespawn(boss);
-        // 铺下界牢狱场地（分级施工/快照落盘/重启自愈全在 NetherPrisonArena 内，实体侧只留这一个入口）。
-        // 必须在 startIntro() 之前调用：场地中心取"召唤点"（blockPosition），
-        // 而出场演出第一件事就是把 BOSS 抬到悬停高度上方，放在后面会把中心抬高 3.5 格。
-        NetherPrisonArena.begin(boss);
-        // 随在场玩家数增强：<b>入场即定案一次</b>（§0 第 71 行 / §1 第 11 条，用户拍板不做实时跟随）。
-        // 必须排在 begin 之后：牢狱记录此刻已建立 ⇒ 人数判据走"牢狱 box"这条正路
-        // （排在 begin 之前只能退化为半径兜底，还会把刚压好的 25% 血算成另一套上限）。
-        // 也必须排在 startIntro 之前：出场降临的目标高度按新的悬停几何算，不受本次缩放影响，但
-        // setHealth 的基准（getMaxHealth）必须已经是缩放后的值，否则开场血线走形
+        if (boss.level() instanceof ServerLevel level) {
+            ThroneHallArena.begin(level, boss);
+        }
+        // 王庭登记后按长厅内的玩家计数，开场只确定一次。
         AgaitolosScaling.applyPlayerCountScaling(boss);
         // 纯表现：出场瞬间的一次性青蓝爆发（识别色同族），不参与任何结算
         AgaitolosFx.introBurst(boss);

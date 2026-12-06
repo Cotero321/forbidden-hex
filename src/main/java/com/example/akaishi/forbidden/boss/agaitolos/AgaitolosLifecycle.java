@@ -1,6 +1,6 @@
 package com.example.akaishi.forbidden.boss.agaitolos;
 
-import com.example.akaishi.forbidden.boss.agaitolos.arena.NetherPrisonArena;
+import com.example.akaishi.forbidden.boss.agaitolos.arena.ThroneHallArena;
 import com.example.akaishi.forbidden.boss.agaitolos.arena.ThroneHallArena;
 import com.example.akaishi.forbidden.boss.agaitolos.skill.AgaitolosMinionSkill;
 import com.example.akaishi.forbidden.sound.AkaishiForbiddenSounds;
@@ -45,9 +45,7 @@ public final class AgaitolosLifecycle {
         // 放 die() 而不是等 tickDeath 收尾：死亡演出还有 2.5s（DEATH_TICKS），
         // 若等到那时才清，玩家会看到"BOSS 已经倒了，小怪还在打人"这半段错位。
         AgaitolosMinionSkill.dismissAll(boss);
-        // 下界牢狱开始还原（设计 §4.4 的"BOSS 死亡 ⇒ 场地还原"）：只置状态、不动方块，
-        // 逐格还原由 NetherPrisonArena 的分批节拍做，死亡演出（2.5s）与还原可以并行
-        NetherPrisonArena.end(boss);
+        ThroneHallArena.end(boss);
         // 纯表现：死亡瞬间的一次性青蓝爆发。只做表现、不干扰结算与回收。
         // die() 每次死亡只会进来一次：原版 LivingEntity#hurt 在 isDeadOrDying() 时直接 return false，
         // 且 LivingEntity#die 自身有 !this.dead 闸，故不会重复爆发。
@@ -113,10 +111,7 @@ public final class AgaitolosLifecycle {
         // 这里不再需要（也没有）任何服务端血条资源要回收。
         if (!boss.level().isClientSide() && reason != Entity.RemovalReason.UNLOADED_WITH_PLAYER) {
             AgaitolosMinionSkill.dismissAll(boss);
-            // 阵亡收尾、场地撤销和正常换维度都从这里释放旧牢狱记录。
-            // 幂等：die() 已经置过还原态时这次是空操作；区块卸载（UNLOADED_TO_CHUNK）不经 remove，
-            // 那一条由 NetherPrisonArena 的 ACTIVE 看门狗兜底（设计 §4.4 同样要求"区块卸载也要能还"）
-            NetherPrisonArena.end(boss);
+            ThroneHallArena.end(boss);
         }
     }
 }

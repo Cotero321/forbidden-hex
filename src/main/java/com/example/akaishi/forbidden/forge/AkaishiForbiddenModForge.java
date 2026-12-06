@@ -73,7 +73,7 @@ import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
  * <p>P3a 仅完成构造与通用初始化转发；P3b 起承接理智系统的平台生效层：
  * 8 个 Forge 事件处理器、酿造配方、影怪属性/渲染器、HUD 元素、深海视野锁定、
  * 低理智视野后处理与 {@code /akaishi sanity} 调试指令；P3c 起承接 BOSS 阿盖托洛丝的平台生效层：
- * 凋亡降低治疗、下界牢狱场地事件、BOSS 属性与渲染器、铭牌血条与战斗音乐 —— 均与迁前逐处一致（只换模块位置）。
+ * 凋亡降低治疗、王庭方块保护事件、BOSS 属性与渲染器、铭牌血条与战斗音乐。
  */
 @Mod(AkaishiForbiddenMod.MOD_ID)
 public final class AkaishiForbiddenModForge {

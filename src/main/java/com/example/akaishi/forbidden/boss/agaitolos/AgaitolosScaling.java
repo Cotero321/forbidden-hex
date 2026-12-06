@@ -1,8 +1,5 @@
 package com.example.akaishi.forbidden.boss.agaitolos;
 
-import com.example.akaishi.forbidden.boss.agaitolos.arena.ArenaGeometry;
-import com.example.akaishi.forbidden.boss.agaitolos.arena.ArenaRecord;
-import com.example.akaishi.forbidden.boss.agaitolos.arena.ArenaSnapshotStore;
 import com.example.akaishi.forbidden.boss.agaitolos.arena.ThroneHallArena;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.ai.attributes.Attribute;
@@ -10,7 +7,6 @@ import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.phys.AABB;
 
 import java.util.UUID;
 
@@ -58,7 +54,7 @@ public final class AgaitolosScaling {
     /**
      * 每多 1 人额外召唤的<b>近战</b>凋零骷髅数：+1。
      * <p>取值依据：基准 5 只（规格）已够围住 BOSS，增量取 1 是"多一个人多一个对手"的最小可见台阶；
-     * 取 2 会让 4 人局一次刷 11 只近战，在牢狱半径 50 的封闭场地里形成纯粹的物理挤压。待调手感值 / P8 转配置项
+     * 取 2 会让 4 人局在数量封顶前达到 11 只近战，容易挤满近战区。待调手感值 / P8 转配置项
      */
     public static final int MINION_EXTRA_MELEE_PER_PLAYER = 1;
 
@@ -77,7 +73,7 @@ public final class AgaitolosScaling {
     public static final int MINION_MAX_RANGED = 9;
 
     /**
-     * 无牢狱记录时的人数判据半径（格）：64。
+     * 王庭战斗之外的人数判据半径（格）：64。
      * <p>刻意复用既有的 64（{@code AgaitolosMinionSkill.ALIVE_CHECK_RADIUS} 与
      * {@code Attributes.FOLLOW_RANGE} 同值，也是本 BOSS 的索敌/搜寻尺度）：
      * 召唤物追人追不出这个范围，超出 64 格的玩家本来也打不到 BOSS，
@@ -93,14 +89,7 @@ public final class AgaitolosScaling {
     /**
      * 数出本 BOSS 的「场内人数」n（仅服务端权威；客户端返回 1，因为该值只在服务端被消费）。
      * <p>
-     * <b>两条路径（用户拍板）</b>：
-     * <ol>
-     *   <li><b>有牢狱记录</b>（本 BOSS 名下存在 {@link ArenaRecord}）⇒ 取牢狱几何
-     *       {@link ArenaGeometry#box}（中心 ±50 格圆盘、垂直 ±20 层）内的玩家数 ——
-     *       与上一轮场地系统<b>同一个</b> {@code box}，不另写一套"牢狱范围"判定；</li>
-     *   <li><b>无牢狱记录</b>（{@code /summon} 旁路、或本维度已有牢狱导致 {@code begin} 跳过铺场）
-     *       ⇒ 退化为"以 BOSS 为中心、半径 {@link #FALLBACK_PLAYER_RADIUS} 内的玩家数"。</li>
-     * </ol>
+     * 王庭战斗按长厅内的玩家计数，其他战斗取女王周围 {@link #FALLBACK_PLAYER_RADIUS} 格内的玩家。
      * <p>
      * <b>为什么只数"生存/冒险"</b>：创造模式玩家不受伤害（放大 BOSS 只会让真正在打的人更难受），
      * 旁观者更是纯粹的观测者 —— 两者都不构成"必须增强"的理由，故与 {@code isAlive()} 一并筛掉。
@@ -112,10 +101,6 @@ public final class AgaitolosScaling {
         }
         int inThroneHall = ThroneHallArena.countPresentPlayers(level, boss);
         if (inThroneHall >= 0) return clampPlayerCount(inThroneHall);
-        ArenaRecord record = ArenaSnapshotStore.get(level).findForBoss(boss.getUUID());
-        if (record != null) {
-            return clampPlayerCount(countParticipants(level, ArenaGeometry.box(record.center())));
-        }
         double radiusSqr = FALLBACK_PLAYER_RADIUS * FALLBACK_PLAYER_RADIUS;
         int count = 0;
         // 包围盒粗筛（方盒）+ 球半径精筛：与 AgaitolosEntity#knockbackNearbyPlayers 等既有查询同一手法
@@ -125,17 +110,6 @@ public final class AgaitolosScaling {
             }
         }
         return clampPlayerCount(count);
-    }
-
-    /** 盒内"参与战斗的玩家"计数（牢狱路径：box 已是圆盘外接方盒，与场地系统同义，不再做二次球筛） */
-    private static int countParticipants(ServerLevel level, AABB box) {
-        int count = 0;
-        for (Player player : level.getEntitiesOfClass(Player.class, box)) {
-            if (isParticipant(player)) {
-                count++;
-            }
-        }
-        return count;
     }
 
     /** 是否算"在场参战"：存活 + 生存/冒险（排除创造与旁观，理由见 {@link #countPresentPlayers}） */

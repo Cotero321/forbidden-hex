@@ -1,7 +1,8 @@
 package com.example.akaishi.forbidden.boss.agaitolos;
 
 import com.example.akaishi.forbidden.boss.agaitolos.arena.ThroneHallArena;
-import com.example.akaishi.forbidden.mixin.AgaitolosHealthDataAccess;
+import com.example.akaishi.forbidden.boss.guard.BossHealthGuard;
+import com.example.akaishi.forbidden.boss.guard.GuardedBoss;
 
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -109,7 +110,7 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  * 全部为静态协作类（实体作参数，同 {@link AgaitolosDamageRules} / {@link AgaitolosScaling} 的既有写法），
  * 逻辑与数值逐位未动。
  */
-public class AgaitolosEntity extends Monster implements GeoEntity, RangedAttackMob {
+public class AgaitolosEntity extends Monster implements GeoEntity, RangedAttackMob, GuardedBoss {
 
     /** 同步数据：当前阶段序号（0/1/2 = PHASE_1/2/3）；客户端 P7 起据此选模型与动画 */
     private static final EntityDataAccessor<Integer> DATA_PHASE =
@@ -213,12 +214,8 @@ public class AgaitolosEntity extends Monster implements GeoEntity, RangedAttackM
 
     /** 上次成功受击的游戏刻。初值取远小于当前刻的负数，保证首次受击不被 0.2s 冷却拦下 */
     long lastHurtGameTime = -100L; // 由 AgaitolosCombatHooks 协作类读写
-    private boolean healthMirrorActive;
-    private float mirroredHealth;
-    private DamageSource acceptedHit;
-    private boolean settlingHit;
-    private boolean deathStarted;
-    private boolean encounterRemoval;
+    private final BossHealthGuard healthGuard = new BossHealthGuard(this, AgaitolosCombatHooks.MAX_HIT_DAMAGE,
+            AgaitolosCombatHooks.HURT_COOLDOWN_TICKS);
 
     /** 复活阶段剩余 tick（服务端权威；不参与同步，客户端只需要"是否在复活"） */
     int respawnTicks; // 由 AgaitolosPhaseMachine / AgaitolosNbtCodec 协作类读写
@@ -678,7 +675,7 @@ public class AgaitolosEntity extends Monster implements GeoEntity, RangedAttackM
     @Override
     public void load(CompoundTag tag) {
         // 实体落盘后在加入世界前重建。/data 则会对现存的实体调用同一个入口。
-        if (!healthMirrorActive) super.load(tag);
+        if (!hasHealthMirror()) super.load(tag);
     }
 
     @Override
@@ -692,7 +689,7 @@ public class AgaitolosEntity extends Monster implements GeoEntity, RangedAttackM
 
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
-        if (healthMirrorActive) return;
+        if (hasHealthMirror()) return;
         super.readAdditionalSaveData(tag);
         noticedBrokenSeal=tag.getBoolean("RoyalSeenBrokenSeal"); entityData.set(NOTICE_START,-1L);
         royalDuel.reset(this);
@@ -913,59 +910,51 @@ public class AgaitolosEntity extends Monster implements GeoEntity, RangedAttackM
     }
 
     boolean doSuperHurt(DamageSource source, float amount) {
-        if (acceptedHit != null) return false;
-        acceptedHit = source;
+        if (!healthGuard.beginHit(source)) return false;
         // 本实体统一按世界刻计时，也覆盖原版的“更强一击扣差值”分支。
         invulnerableTime = 0;
         try {
             return super.hurt(source, amount);
         } finally {
-            acceptedHit = null;
+            healthGuard.endHit();
         }
     }
 
     @Override
     protected void actuallyHurt(DamageSource source, float amount) {
-        if (acceptedHit == null || source != acceptedHit || settlingHit) return;
-        settlingHit = true;
+        if (!healthGuard.beginSettlement(source)) return;
         try {
             super.actuallyHurt(source, amount);
         } finally {
-            settlingHit = false;
+            healthGuard.endSettlement();
         }
     }
 
     @Override
     public void onAddedToWorld() {
-        if (!level().isClientSide() && !healthMirrorActive) {
-            mirroredHealth = super.getHealth();
-            healthMirrorActive = true;
-            deathStarted = mirroredHealth <= 0.0F;
-        }
+        healthGuard.activate(super.getHealth());
         super.onAddedToWorld();
     }
 
     public boolean hasHealthMirror() {
-        return healthMirrorActive;
+        return healthGuard != null && healthGuard.isActive();
     }
 
     @Override
     public float getHealth() {
-        return healthMirrorActive ? mirroredHealth : super.getHealth();
+        return hasHealthMirror() ? healthGuard.health() : super.getHealth();
     }
 
     @Override
     public void setHealth(float health) {
         if (!Float.isFinite(health)) return;
-        if (healthMirrorActive
-                && (deathStarted || Math.min(health, getMaxHealth()) < getHealth())) return;
+        if (hasHealthMirror() && !healthGuard.canSetHealth(Math.min(health, getMaxHealth()))) return;
         setEncounterHealth(health);
     }
 
     void setEncounterHealth(float health) {
-        if (healthMirrorActive) {
-            mirroredHealth = Mth.clamp(health, 0.0F, getMaxHealth());
-            syncHealthMirror();
+        if (hasHealthMirror()) {
+            healthGuard.setEncounterHealth(health);
         } else {
             super.setHealth(health);
         }
@@ -973,37 +962,23 @@ public class AgaitolosEntity extends Monster implements GeoEntity, RangedAttackM
 
     @Override
     public void onSyncedDataUpdated(EntityDataAccessor<?> accessor) {
-        if (healthMirrorActive && accessor.equals(AgaitolosHealthDataAccess.forbiddenHex$healthData())) {
-            syncHealthMirror();
-        }
+        if (healthGuard != null) healthGuard.onSyncedDataUpdated(accessor);
         super.onSyncedDataUpdated(accessor);
     }
 
     @Override
     public void tick() {
-        syncHealthMirror();
+        healthGuard.syncHealth();
         super.tick();
     }
 
-    private void syncHealthMirror() {
-        if (!healthMirrorActive) return;
-        var healthData = AgaitolosHealthDataAccess.forbiddenHex$healthData();
-        Object synced = getEntityData().get(healthData);
-        if (!(synced instanceof Float health) || Float.compare(health, mirroredHealth) != 0) {
-            getEntityData().set(healthData, mirroredHealth);
-        }
-    }
-
     /** Called at the final health write, after Forge's damage listeners. */
+    @Override
     public void applyFinalDamage(DamageSource source, float requestedHealth) {
         float current = getHealth();
-        long now = level().getGameTime();
-        if (!settlingHit || source != acceptedHit || !(requestedHealth < current)
-                || now - lastHurtGameTime < AgaitolosCombatHooks.HURT_COOLDOWN_TICKS) return;
-        float remaining = Math.max(requestedHealth, Math.max(0.0F, current - AgaitolosCombatHooks.MAX_HIT_DAMAGE));
+        if (!healthGuard.settle(source, requestedHealth, lastHurtGameTime)) return;
         finalHitCapped = requestedHealth < current - AgaitolosCombatHooks.MAX_HIT_DAMAGE;
-        lastHurtGameTime = now;
-        setEncounterHealth(remaining);
+        lastHurtGameTime = level().getGameTime();
     }
 
     @Override
@@ -1050,8 +1025,7 @@ public class AgaitolosEntity extends Monster implements GeoEntity, RangedAttackM
     @Override
     public void die(DamageSource source) {
         if (!level().isClientSide()) {
-            if (acceptedHit == null || source != acceptedHit || getHealth() > 0.0F || deathStarted) return;
-            deathStarted = true;
+            if (!healthGuard.beginDeath(source)) return;
             royalDuel.reset(this);
         }
         AgaitolosLifecycle.die(this, source);
@@ -1078,8 +1052,8 @@ public class AgaitolosEntity extends Monster implements GeoEntity, RangedAttackM
         AgaitolosLifecycle.remove(this, reason);
     }
 
-    public boolean allowsRemoval(RemovalReason reason) {
-        return !healthMirrorActive || !reason.shouldDestroy() || encounterRemoval;
+    @Override public boolean allowsRemoval(RemovalReason reason) {
+        return healthGuard == null || healthGuard.allowsRemoval(reason);
     }
 
     public void discardAfterThroneEncounter() {
@@ -1090,12 +1064,7 @@ public class AgaitolosEntity extends Monster implements GeoEntity, RangedAttackM
 
     /** Removes a completed or abandoned encounter, including its owned combat state. */
     void finishEncounterRemoval(RemovalReason reason) {
-        encounterRemoval = true;
-        try {
-            remove(reason);
-        } finally {
-            encounterRemoval = false;
-        }
+        healthGuard.removeEncounter(reason);
     }
 
     /** 只执行原版移除结算（super.remove），供 {@link AgaitolosLifecycle} 使用（同 {@link #doHurtTargetPhysical} 的手法）。 */

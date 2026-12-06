@@ -6,7 +6,7 @@ import com.example.akaishi.forbidden.api.sanity.SanityServices;
 import com.example.akaishi.forbidden.block.AkaishiForbiddenBlocks;
 import com.example.akaishi.forbidden.block.AkaishiMotherAltarBlocks;
 import com.example.akaishi.forbidden.block.entity.AkaishiForbiddenBlockEntities;
-import com.example.akaishi.forbidden.boss.agaitolos.arena.NetherPrisonArena;
+import com.example.akaishi.forbidden.boss.agaitolos.arena.ThroneHallArena;
 import com.example.akaishi.forbidden.effect.AkaishiForbiddenEffects;
 import com.example.akaishi.forbidden.entity.AkaishiForbiddenEntities;
 import com.example.akaishi.forbidden.item.AkaishiCodexItems;
@@ -136,7 +136,7 @@ public final class AkaishiForbiddenMod {
         com.example.akaishi.forbidden.api.magic.MagicServices.register(
                 com.example.akaishi.forbidden.magic.MagicServiceImpl.instance());
         TickEvent.SERVER_LEVEL_POST.register(com.example.akaishi.forbidden.magic.MagicSyncS2C::serverTick);
-        TickEvent.SERVER_LEVEL_POST.register(NetherPrisonArena::serverTick);
+        TickEvent.SERVER_LEVEL_POST.register(ThroneHallArena::serverTick);
         // 宫城配乐进出同步（每秒判定，变化时下发）
         com.example.akaishi.forbidden.nether.PalaceMusicSync.register();
         TickEvent.SERVER_LEVEL_POST.register(com.example.akaishi.forbidden.nether.PalaceMusicSync::serverTick);

@@ -70,7 +70,7 @@ public final class ThroneHallArena {
 
     private static final Logger LOGGER = LogUtils.getLogger();
 
-    /** 封门方块：哭泣黑曜石（与旧下界牢狱同族；不在 ember_court_v10 调色板中，撤封据此识别）。 */
+    /** 撤封时用哭泣黑曜石识别封门方块。王庭蓝图未使用这种方块。 */
     public static final BlockState SEAL = Blocks.CRYING_OBSIDIAN.defaultBlockState();
     /** 每 tick 处理的封门格数：共 6983 格，约 14 tick 封完。 */
     public static final int CELLS_PER_TICK = 512;
@@ -161,7 +161,7 @@ public final class ThroneHallArena {
         }
     }
 
-    /** 主世界数据盘上的殿堂战场记录（与 {@link ArenaSnapshotStore} 同一口径）。 */
+    /** 主世界数据盘上的殿堂战场记录。 */
     public static final class Store extends SavedData {
         public static final String DATA_NAME = "akaishi_throne_hall";
         @Nullable Record record;
@@ -178,6 +178,10 @@ public final class ThroneHallArena {
             return level.getServer().overworld().getDataStorage().computeIfAbsent(Store::new, Store::new, DATA_NAME);
         }
 
+        static void persistNow(ServerLevel level) {
+            level.getServer().overworld().getDataStorage().save();
+        }
+
         @Override
         public CompoundTag save(CompoundTag tag) {
             if (record != null) tag.put("Hall", record.save());
@@ -192,32 +196,29 @@ public final class ThroneHallArena {
 
     // ---------------------------------------------------------------- 对外入口
 
-    /**
-     * 女王在王庭内开战时调用（{@link NetherPrisonArena#begin} 的王庭分支）。
-     * @return 该位置属于王庭（无论是否真的封门），调用方据此不再铺临时牢狱
-     */
-    public static boolean begin(ServerLevel level, LivingEntity boss) {
+    /** 为王座长厅内开战的女王登记战场。 */
+    public static void begin(ServerLevel level, LivingEntity boss) {
         var found = PalaceProtection.pieceAt(level, boss.blockPosition());
-        if (found.isEmpty()) return false;
+        if (found.isEmpty()) return;
         PalacePartitionPiece piece = found.get();
         if (piece.layout() != PalacePartitionPiece.BLUEPRINT) {
             LOGGER.info("[akaishi] {} 位于 G10 原型王庭，无殿堂战场，不封门", boss.blockPosition());
-            return true;
+            return;
         }
         var plan = piece.plan();
         ThroneHall hall = ThroneHall.of(plan);
         if (!hall.inHall(boss.blockPosition())) {
             LOGGER.info("[akaishi] {} 在王庭内但不在王座长厅，不封门", boss.blockPosition());
-            return true;
+            return;
         }
         Store store = Store.get(level);
         Record old = store.record;
         if (old != null && old.managed) {
-            return true; // 生存遭遇的场地由王座殿 tick 驱动，登场动画无需再开一场
+            return; // 生存遭遇的场地由王座殿 tick 驱动
         }
         if (old != null && old.stage != Stage.UNSEALING && !old.bossId.equals(boss.getUUID())) {
             LOGGER.warn("[akaishi] 王座殿已被另一场战斗封锁（{}），本次不重复封门", old.bossId);
-            return true;
+            return;
         }
         if (old != null) {
             releaseTicket(level, old);
@@ -227,10 +228,9 @@ public final class ThroneHallArena {
         store.record = new Record(level.dimension().location(), boss.getUUID(), plan.coreX(), plan.coreZ(),
                 plan.quarterTurns(), Stage.SEALING, 0, new ChunkPos(boss.blockPosition()).toLong());
         store.setDirty();
-        ArenaSnapshotStore.persistNow(level); // 先落盘再改方块：世界被改过就一定有撤封凭据
+        Store.persistNow(level); // 先落盘，再改方块，确保有撤封凭据。
         LOGGER.info("[akaishi] 王座殿开战（不封门）：core=({}, {}) turns={} cells={}",
                 plan.coreX(), plan.coreZ(), plan.quarterTurns(), ThroneHall.sealCellCount());
-        return true;
     }
 
     /** 战斗结束（BOSS 死亡 / 被移除）：转入撤封。幂等。 */
@@ -261,7 +261,7 @@ public final class ThroneHallArena {
             r.bossChunk = new ChunkPos(boss.blockPosition()).toLong();
             r.rewardAt = level.getGameTime() + Math.max(0, AgaitolosEntity.DEATH_TICKS - boss.deathTime);
             store.setDirty();
-            ArenaSnapshotStore.persistNow(level);
+            Store.persistNow(level);
         }
         return true;
     }
@@ -340,7 +340,7 @@ public final class ThroneHallArena {
                     if (p == Presence.PRESENT && step(level, r, true)) {
                         r.stage = Stage.ACTIVE; r.cursor = 0; store.setDirty();
                         moveWorkTicket(level, r, NO_TICKET);
-                        ArenaSnapshotStore.persistNow(level);
+                        Store.persistNow(level);
                         LOGGER.info("[akaishi] 王座殿进入交战（未封门）");
                     }
                 }
@@ -375,14 +375,14 @@ public final class ThroneHallArena {
                     store.record = r.resetAfterUnseal ? newManagedRecord(level, r.hall(), Stage.READY) : null;
                     if (store.record != null) store.record.resetAfterUnseal = true;
                     store.setDirty();
-                    ArenaSnapshotStore.persistNow(level);
+                    Store.persistNow(level);
                     LOGGER.info("[akaishi] 王座殿撤封完成");
                 }
             }
         }
         if (store.record != null && (store.record.stage == Stage.SEALING || store.record.stage == Stage.UNSEALING)) {
             store.setDirty();
-            if (level.getGameTime() % PERSIST_INTERVAL_TICKS == 0) ArenaSnapshotStore.persistNow(level);
+            if (level.getGameTime() % PERSIST_INTERVAL_TICKS == 0) Store.persistNow(level);
         }
     }
 
@@ -418,7 +418,7 @@ public final class ThroneHallArena {
                 }
                 r.sawPlayers = true;
                 store.setDirty();
-                ArenaSnapshotStore.persistNow(level);
+                Store.persistNow(level);
             }
         }
         store.approaching.clear();
@@ -473,7 +473,7 @@ public final class ThroneHallArena {
         if (level.getEntity(r.bossId) instanceof AgaitolosEntity boss) {
             boss.discardAfterThroneEncounter();
         }
-        ArenaSnapshotStore.persistNow(level);
+        Store.persistNow(level);
     }
 
     private static void finishVictory(ServerLevel level, Store store, Record r) {
@@ -504,7 +504,7 @@ public final class ThroneHallArena {
         // 先同步写入掉落实体，再提交胜利记录。若在两步之间停机，重启按同一个 UUID 找回掉落。
         level.save(null, true, false);
         startUnseal(level, store, r);
-        ArenaSnapshotStore.persistNow(level);
+        Store.persistNow(level);
     }
 
     /**

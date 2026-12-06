@@ -48,7 +48,7 @@ public final class ThroneHallDepartureGameTests {
             ThroneHallArena.end(queen);
             store.record = previous;
             store.setDirty();
-            ArenaSnapshotStore.persistNow(level);
+            ThroneHallArena.Store.persistNow(level);
         }
     }
 
@@ -80,7 +80,7 @@ public final class ThroneHallDepartureGameTests {
             ThroneHallArena.end(queen);
             store.record = previous;
             store.setDirty();
-            ArenaSnapshotStore.persistNow(level);
+            ThroneHallArena.Store.persistNow(level);
         }
     }
 }
