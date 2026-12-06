@@ -175,7 +175,7 @@ public final class BiomassConverterBlockEntity extends BlockEntity implements Wo
     }
     @Override public ItemStack removeItemNoUpdate(int slot) { return ContainerHelper.takeItem(items, slot); }
     @Override public void setItem(int slot, ItemStack stack) {
-        if (slot < 0 || slot >= SLOTS || slot == OUTPUT || status == STATUS_PROCESSING) return;
+        if (slot < 0 || slot >= SLOTS || !stack.isEmpty() && (slot == OUTPUT || status == STATUS_PROCESSING)) return;
         items.set(slot, stack.copyWithCount(Math.min(stack.getCount(), 64)));
         setChanged();
     }
@@ -216,5 +216,10 @@ public final class BiomassConverterBlockEntity extends BlockEntity implements Wo
         pendingOutput = tag.contains(PENDING_OUTPUT_TAG, Tag.TAG_COMPOUND)
                 ? ItemStack.of(tag.getCompound(PENDING_OUTPUT_TAG)) : null;
         if (pendingOutput != null && pendingOutput.isEmpty()) pendingOutput = null;
+        if (pendingOutput == null) {
+            progress = 0;
+            duration = 0;
+            status = STATUS_IDLE;
+        }
     }
 }

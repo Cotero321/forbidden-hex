@@ -270,12 +270,12 @@ public final class SourceTransmutationFurnaceBlockEntity extends BlockEntity imp
 
                 expansion("windwhisper_thread", BrewingFumes.WATER_MIRROR_BREATH, "moonlight_brocade"),
                 expansion("string", BrewingFumes.SUN_BREATH, "scorching_sun_brocade"),
-                expansion("string", BrewingFumes.UNDERPASS_BREATH, "underworld_soul_silk"),
+                expansion("windwhisper_thread", BrewingFumes.UNDERPASS_BREATH, "underworld_soul_silk"),
                 expansion("windwhisper_thread", BrewingFumes.PURGE_BREATH, "antimagic_silk"),
                 expansion("string", BrewingFumes.FLOURISHING_BREATH, "flourishing_brocade"),
-                expansion("string", BrewingFumes.THUNDER_BREATH, "thunderlight_luo_silk"),
+                expansion("thunder_thread", BrewingFumes.THUNDER_BREATH, "thunderlight_luo_silk"),
                 expansion("string", BrewingFumes.DREAM_BREATH, "dream_gauze"),
-                expansion("string", BrewingFumes.FROST_POISON_BREATH, "frost_spun_silk"),
+                expansion("extreme_cold_fiber", BrewingFumes.FROST_POISON_BREATH, "frost_spun_silk"),
                 new FixedRecipe(List.of(knownItem("windwhisper_thread"), knownItem("soul_bone_block")),
                         material("soul_binding_band", 1)),
                 // The registered void_obsidian item is the current powder ingredient identity.
@@ -425,8 +425,7 @@ public final class SourceTransmutationFurnaceBlockEntity extends BlockEntity imp
     }
     @Override public ItemStack removeItemNoUpdate(int slot) { return ContainerHelper.takeItem(items, slot); }
     @Override public void setItem(int slot, ItemStack stack) {
-        if (slot < 0 || slot >= SLOTS || slot == OUTPUT || status == STATUS_PROCESSING) return;
-        if (!canPlaceItem(slot, stack)) return;
+        if (slot < 0 || slot >= SLOTS || !stack.isEmpty() && !canPlaceItem(slot, stack)) return;
         items.set(slot, stack.copyWithCount(Math.min(stack.getCount(), 64)));
         setChanged();
     }

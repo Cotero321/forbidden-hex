@@ -260,6 +260,14 @@ public final class RitualRuntime {
             notify(level, core, msg("unknown"));
             return;
         }
+        if (def.outcomes().stream().anyMatch(Outcome.Teleport.class::isInstance)) {
+            Player actor = initiator(level, run);
+            if (!(actor instanceof ServerPlayer player) || player.hasDisconnected()) {
+                entity.syncFx(true, false, def.stages().get(run.stage).energyPerSecond(),
+                        firstHold(run), matchedMask(def, entity.summary()));
+                return;
+            }
+        }
         Set<Hold> before = run.holds.isEmpty() ? EnumSet.noneOf(Hold.class) : EnumSet.copyOf(run.holds.keySet());
 
         setHold(run, Hold.STRUCTURE, !formedFor(level.getBlockState(core), def));

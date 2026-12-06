@@ -110,6 +110,13 @@ public final class WitchOvenBlockEntity extends BlockEntity implements WorldlyCo
                 changed = true;
             }
             double chance = oven.profile.chance(recipe);
+            ItemStack result = recipe.result();
+            ItemStack fume = recipe.fume();
+            ItemStack bottles = oven.items.get(BOTTLE);
+            int fumeCount = fume.getCount();
+            int bottledRuns = chance > 0 && bottles.is(Items.GLASS_BOTTLE) ? bottles.getCount() / fumeCount : 0;
+            int resultCapacity = room(oven.items.get(RESULT), result) / result.getCount();
+            int fumeCapacity = bottledRuns > 0 ? room(oven.items.get(FUME), fume) / fumeCount : 0;
             if (oven.items.get(INPUT).getCount() < oven.activeBatch || oven.activeBatch > oven.profile.queues()) {
                 oven.progress = 0;
                 oven.activeBatch = 0;
@@ -117,14 +124,13 @@ public final class WitchOvenBlockEntity extends BlockEntity implements WorldlyCo
             }
             if (oven.activeBatch == 0) {
                 int batch = Math.min(oven.profile.queues(), oven.items.get(INPUT).getCount());
-                batch = Math.min(batch, room(oven.items.get(RESULT), recipe.result()) / recipe.result().getCount());
-                if (chance > 0) batch = Math.min(batch, room(oven.items.get(FUME), recipe.fume()) / recipe.fume().getCount());
+                batch = Math.min(batch, resultCapacity);
+                if (bottledRuns > fumeCapacity) batch = Math.min(batch, fumeCapacity);
                 oven.activeBatch = batch;
                 changed |= batch > 0;
             }
-            boolean ready = oven.activeBatch > 0
-                    && room(oven.items.get(RESULT), recipe.result()) >= recipe.result().getCount() * oven.activeBatch
-                    && (chance == 0 || room(oven.items.get(FUME), recipe.fume()) >= recipe.fume().getCount() * oven.activeBatch);
+            boolean ready = oven.activeBatch > 0 && resultCapacity >= oven.activeBatch
+                    && fumeCapacity >= Math.min(bottledRuns, oven.activeBatch);
             if (ready && oven.burnTime == 0 && !oven.items.get(FUEL).isEmpty()) {
                 int fuel = fuelTime(oven.items.get(FUEL));
                 if (fuel > 0) {
@@ -142,14 +148,12 @@ public final class WitchOvenBlockEntity extends BlockEntity implements WorldlyCo
                 oven.progress++;
                 changed = true;
                 if (oven.progress >= oven.cookingTime) {
-                    int fumeCount = recipe.fume().getCount();
                     for (int i = 0; i < oven.activeBatch; i++) {
-                        boolean hasFume = oven.items.get(BOTTLE).getCount() >= fumeCount
-                                && level.random.nextDouble() < chance;
-                        add(oven.items, RESULT, recipe.result());
-                        if (hasFume) {
-                            add(oven.items, FUME, recipe.fume());
-                            oven.items.get(BOTTLE).shrink(fumeCount);
+                        add(oven.items, RESULT, result);
+                        if (bottledRuns > 0 && level.random.nextDouble() < chance) {
+                            add(oven.items, FUME, fume);
+                            bottles.shrink(fumeCount);
+                            bottledRuns--;
                         }
                     }
                     oven.items.get(INPUT).shrink(oven.activeBatch);

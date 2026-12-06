@@ -35,6 +35,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.level.BlockEventData;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -208,7 +209,7 @@ public final class RitualRuntimeGameTests {
                     "A second start consumed the center or energy");
         } finally {
             level.getEntities(AkaishiForbiddenEntities.CHIMERA.get(), mob -> mob.blockPosition().equals(core.above()))
-                    .forEach(mob -> mob.discard());
+                    .forEach(mob -> mob.remove(Entity.RemovalReason.UNLOADED_TO_CHUNK));
             RitualRuntime.overrideEnergyForTest(core, null);
             server.setDifficulty(previousDifficulty, true);
         }
@@ -238,7 +239,7 @@ public final class RitualRuntimeGameTests {
                     "Failed summon must end the rite and keep the star");
         } finally {
             level.getEntities(AkaishiForbiddenEntities.CHIMERA.get(), mob -> mob.blockPosition().equals(core.above()))
-                    .forEach(mob -> mob.discard());
+                    .forEach(mob -> mob.remove(Entity.RemovalReason.UNLOADED_TO_CHUNK));
             RitualRuntime.overrideEnergyForTest(core, null);
             server.setDifficulty(previousDifficulty, true);
         }

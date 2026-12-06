@@ -120,12 +120,18 @@ public final class AlchemyMachineBlockEntity extends BlockEntity implements Worl
         return true;
     }
     private boolean start(ServerLevel server) {
-        AlchemyRecipe recipe = server.getRecipeManager().getAllRecipesFor(AlchemyContent.RECIPES.get()).stream()
+        var candidates = server.getRecipeManager().getAllRecipesFor(AlchemyContent.RECIPES.get()).stream()
                 .filter(candidate -> candidate.forMachine(kind(), mode) && candidate.input().test(items.get(INPUT)))
-                .sorted(Comparator.comparing(candidate -> candidate.id().toString())).findFirst().orElse(null);
-        if (recipe == null) { status = IDLE; return false; }
-        if (recipe.reagent() != null && !recipe.reagent().test(items.get(REAGENT))) { status = REAGENT_MISSING; return false; }
-        if (recipe.bottles() > 0 && (!items.get(BOTTLES).is(Items.GLASS_BOTTLE) || items.get(BOTTLES).getCount() < recipe.bottles())) { status = GLASS; return false; }
+                .toList();
+        if (candidates.isEmpty()) { status = IDLE; return false; }
+        ItemStack reagent = items.get(REAGENT);
+        ItemStack bottles = items.get(BOTTLES);
+        var matchingReagents = candidates.stream().filter(candidate -> candidate.matchesReagent(reagent)).toList();
+        if (matchingReagents.isEmpty()) { status = REAGENT_MISSING; return false; }
+        AlchemyRecipe recipe = matchingReagents.stream()
+                .filter(candidate -> candidate.hasBottles(bottles))
+                .min(Comparator.comparing(candidate -> candidate.id().toString())).orElse(null);
+        if (recipe == null) { status = GLASS; return false; }
         boolean refining = recipe.process().equals("refining");
         if (!kind().crusher() && !heat(refining)) { status = HEAT; return false; }
         if (!kind().crusher() && !kind().powered() && !refining && water < 250) { status = WATER; return false; }
