@@ -11,6 +11,7 @@ import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.pathfinder.Path;
 import net.minecraft.world.phys.Vec3;
@@ -57,7 +58,7 @@ public final class FamiliarBookProtection {
         }
         double distance = f.distanceToSqr(owner);
         if (state.fleetEffect != null && (distance <= 9 || f.mode() != FamiliarMode.FOLLOW || !f.hasEquippedSkill(FLEET_FOLLOW))) {
-            if (f.getEffect(MobEffects.MOVEMENT_SPEED) == state.fleetEffect && state.fleetEffect.getAmplifier() == 0
+            if (f.getEffect(MobEffects.MOVEMENT_SPEED) == state.fleetEffect && !state.fleetEffect.isInfiniteDuration() && state.fleetEffect.getAmplifier() == 0
                     && state.fleetEffect.getDuration() <= state.fleetUntil - f.tickCount + 1) f.removeEffect(MobEffects.MOVEMENT_SPEED);
             state.fleetEffect = null;
         }
@@ -68,6 +69,12 @@ public final class FamiliarBookProtection {
         if (ready(f, WOUND_LICK) && distance <= 4 && owner.getHealth() < owner.getMaxHealth() && !f.bookCombatLocked()
                 && owner.getPersistentData().contains(LAST_INJURY) && FamiliarSoulBudget.now(owner)
                 - Math.max(owner.getPersistentData().getLong(LAST_INJURY), owner.getPersistentData().getLong(LAST_COMBAT)) >= 100) {
+            if (f.tickCount % 5 == 1 && !owner.level().getEntitiesOfClass(Mob.class, owner.getBoundingBox().inflate(8),
+                    mob -> mob.isAlive() && (mob.getTarget() == owner || mob.getTarget() == f)
+                            && FamiliarSoulAbilityService.isEnemy(f, mob)).isEmpty()) {
+                owner.getPersistentData().putLong(LAST_COMBAT, FamiliarSoulBudget.now(owner));
+                state.careTicks = 0;
+            }
             if (++state.careTicks >= 40 && closest(owner, WOUND_LICK, 2,
                     other -> other.combatActions().careTicks >= 39 && !other.bookCombatLocked()) == f) {
                 float before = owner.getHealth();
@@ -77,6 +84,16 @@ public final class FamiliarBookProtection {
             }
         } else state.careTicks = 0;
 
+        if (distance <= 25 && ready(f, FEATHER_FALL) && owner.fallDistance > 4 && !owner.onGround()
+                && !owner.isFallFlying() && !owner.isPassenger() && !owner.isInWater() && !owner.getAbilities().flying
+                && closest(owner, FEATHER_FALL, 5, other -> true) == f) {
+            var existing = owner.getEffect(MobEffects.SLOW_FALLING);
+            if ((existing == null || !existing.isInfiniteDuration() && existing.getDuration() < 60)
+                    && owner.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, 60), f)) {
+                FALLING.put(owner, owner.getEffect(MobEffects.SLOW_FALLING));
+                spendShared(f, owner, FEATHER_FALL);
+            }
+        }
         if (f.tickCount % 5 != 1) return;
         if (distance >= 36 && distance <= 144 && f.mode() == FamiliarMode.FOLLOW && f.getTarget() == null
                 && !FamiliarCombatCommands.busy(f) && owner instanceof ServerPlayer sp && !FamiliarBookOrders.working(f, sp)
@@ -90,23 +107,14 @@ public final class FamiliarBookProtection {
         }
         shorten(f, owner, VENOM_CLEANSE, MobEffects.POISON, 120);
         shorten(f, owner, SHELTERING_WING, MobEffects.DARKNESS, 80);
-        if (distance <= 25 && ready(f, FEATHER_FALL) && owner.fallDistance > 4 && !owner.onGround()
-                && !owner.isFallFlying() && !owner.isPassenger() && !owner.isInWater() && !owner.getAbilities().flying
-                && closest(owner, FEATHER_FALL, 5, other -> true) == f) {
-            var existing = owner.getEffect(MobEffects.SLOW_FALLING);
-            if (existing != null && (existing.isInfiniteDuration() || existing.getDuration() >= 60)) return;
-            if (owner.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, 60), f)) {
-                FALLING.put(owner, owner.getEffect(MobEffects.SLOW_FALLING));
-                spendShared(f, owner, FEATHER_FALL);
-            }
-        }
     }
 
     public static void landed(Player owner) {
         FamiliarBookSpells.expireBrand(owner);
         var effect = FALLING.get(owner);
         if (effect == null) return;
-        if (owner.getEffect(MobEffects.SLOW_FALLING) != effect || effect.getDuration() > 60) FALLING.remove(owner);
+        if (owner.getEffect(MobEffects.SLOW_FALLING) != effect || effect.isInfiniteDuration()
+                || effect.getAmplifier() > 0 || effect.getDuration() > 60) FALLING.remove(owner);
         else if (owner.onGround()) {
             owner.removeEffect(MobEffects.SLOW_FALLING);
             FALLING.remove(owner);

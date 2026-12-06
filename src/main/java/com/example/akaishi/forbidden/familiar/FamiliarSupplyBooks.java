@@ -4,7 +4,6 @@ import com.example.akaishi.forbidden.familiar.core.FamiliarBookSkill;
 import com.example.akaishi.forbidden.familiar.core.FamiliarMode;
 import com.example.akaishi.forbidden.familiar.entity.FamiliarEntity;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -235,7 +234,8 @@ final class FamiliarSupplyBooks {
         if (f.tickCount%5!=0) return;
         var s=data(f);
         if (working(f)) { advance(f,p,s); return; }
-        if (f.mode()!=FamiliarMode.FOLLOW || f.bookCombatLocked() || f.distanceToSqr(p)>36) return;
+        if (f.mode()!=FamiliarMode.FOLLOW || f.bookCombatLocked() || f.distanceToSqr(p)>36
+                || FamiliarCombatCommands.busy(f) || FamiliarFieldSkills.working(f)) return;
         if (ready(f,TORCH_SUPPLY)) {
             var hand=p.getOffhandItem();
             if ((hand.is(Items.TORCH) || hand.is(Items.SOUL_TORCH)) && hand.getCount()<=3) {

@@ -22,7 +22,7 @@ final class FamiliarBookSpells {
     private FamiliarBookSpells() { }
 
     static boolean legal(FamiliarEntity f, Player owner, LivingEntity target) {
-        return FamiliarBehaviorService.validTarget(f, owner, target) && spellTargetAllowed(owner, target);
+        return FamiliarBehaviorService.validTarget(f, owner, target);
     }
 
     static boolean cast(FamiliarEntity f, Player owner, LivingEntity target, FamiliarBookSkill skill) {

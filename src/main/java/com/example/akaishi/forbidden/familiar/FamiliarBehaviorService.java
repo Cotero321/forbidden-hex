@@ -116,6 +116,7 @@ public final class FamiliarBehaviorService {
             } finally {
                 actions.normalAttack = false;
             }
+            if (FamiliarBookProtection.shieldDisabled(target) && target.isBlocking()) target.stopUsingItem();
             if (landed) {
                 actions.meleeHit(familiar, target, ambush > 0);
                 familiar.setHunger(familiar.hunger() - hungerCost(familiar, 1, false));
@@ -192,7 +193,7 @@ public final class FamiliarBehaviorService {
     static boolean validTarget(FamiliarEntity familiar, Player owner, LivingEntity target) {
         return target != null && target.level() == familiar.level()
                 && owner.distanceToSqr(target) <= REJOIN_DISTANCE_SQR
-                && (!(target instanceof Player player) || FamiliarBookSkillService.canHarmPlayer(owner, player))
+                && FamiliarBookSkillService.spellTargetAllowed(owner, target)
                 && FamiliarSoulAbilityService.isEnemy(familiar, target);
     }
 

@@ -96,7 +96,7 @@ public final class FamiliarCombatCommands {
 
     private void stop(FamiliarEntity f, ServerPlayer owner) {
         if (owner != null && grace != null && owner.getEffect(MobEffects.DOLPHINS_GRACE) == grace
-                && grace.getAmplifier() == 0 && grace.getDuration() <= 3) owner.removeEffect(MobEffects.DOLPHINS_GRACE);
+                && !grace.isInfiniteDuration() && grace.getAmplifier() == 0 && grace.getDuration() <= 3) owner.removeEffect(MobEffects.DOLPHINS_GRACE);
         grace = null;
         skill = null;
         patient = null;
