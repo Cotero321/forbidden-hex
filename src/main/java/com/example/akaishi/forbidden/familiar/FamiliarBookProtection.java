@@ -165,7 +165,16 @@ public final class FamiliarBookProtection {
         if (!shield.canPerformAction(net.minecraftforge.common.ToolActions.SHIELD_BLOCK)) return;
         // Leave the active shield in place through this hit's vanilla durability and block processing.
         victim.getPersistentData().putLong("fhBookShieldDisabledUntil", FamiliarSoulBudget.now(victim) + 40);
-        if (victim instanceof Player player) player.getCooldowns().addCooldown(shield.getItem(), 40);
+        if (victim instanceof Player player) {
+            // The server refuses every shield for the window; cool down all carried shields so the client agrees.
+            var inventory = player.getInventory();
+            for (int i = 0; i < inventory.getContainerSize(); i++) {
+                var item = inventory.getItem(i);
+                if (item.canPerformAction(net.minecraftforge.common.ToolActions.SHIELD_BLOCK)
+                        && !player.getCooldowns().isOnCooldown(item.getItem())) player.getCooldowns().addCooldown(item.getItem(), 40);
+            }
+            player.getCooldowns().addCooldown(shield.getItem(), 40);
+        }
         spend(f, SHIELDBREAKER_CLAW);
     }
 
