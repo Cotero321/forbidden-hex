@@ -27,7 +27,7 @@
 
 开发场景开关为 `-PvisualSceneTest`，沿用 `build/shader-compat-run` 下的隔离测试世界，通过纯客户端视觉事件入口注入样例，不执行服务端施法。默认不开启。每档先排空 60 世界 tick，再预热 120 帧并采样 180 帧；每轮使用独立目录，并要求截图回调成功。测试暂时修改粒子档、限帧和垂直同步，完成后恢复。
 
-`-PshaderCompatTest` 现在单独即可启用回退 smoke、重载检查和自动退出；与 `-PvisualSceneTest` 组合时继续运行场景。此入口仍依赖本地预先准备的 `saves/shader_compat_world/level.dat`、`shaderpacks/ComplementaryReimagined_r5.9.3.zip` 和启用该包的 `config/oculus.properties`。Gradle 不下载光影包、不创建世界；clean 或干净检出后必须重新准备，不能仅凭属性声称测试环境完整。
+`-PshaderCompatTest` 进入隔离世界，在光影合成后从当前资源编译、链接浮光术的顶点与片元程序，并核对实际材质绑定和深度状态。资源重载前后各执行一次。与 `-PvisualSceneTest` 组合时继续运行场景。测试使用 `saves/shader_compat_world/level.dat`、`shaderpacks/ComplementaryReimagined_r5.9.3.zip` 和启用该包的 `config/oculus.properties`。
 
 ## 实际验证
 
