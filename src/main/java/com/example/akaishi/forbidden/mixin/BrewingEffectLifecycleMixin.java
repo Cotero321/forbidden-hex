@@ -8,11 +8,14 @@ import com.example.akaishi.forbidden.boss.chimera.ChimeraEntity;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.LivingEntity;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import com.llamalad7.mixinextras.sugar.Local;
+import org.objectweb.asm.Opcodes;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
@@ -34,7 +37,7 @@ public abstract class BrewingEffectLifecycleMixin {
     }
 
     @Inject(method = "hurt", at = @At(value = "FIELD",
-            target = "Lnet/minecraft/world/entity/LivingEntity;lastHurt:F", opcode = 181))
+            target = "Lnet/minecraft/world/entity/LivingEntity;lastHurt:F", opcode = Opcodes.PUTFIELD))
     private void forbiddenHex$captureChimeraBleedGate(DamageSource source, float amount, CallbackInfoReturnable<Boolean> callback) {
         ChimeraSkillDirector.captureBleedGate((LivingEntity) (Object) this, source, lastHurt);
     }
@@ -52,15 +55,16 @@ public abstract class BrewingEffectLifecycleMixin {
                 BrewingFumePharmacology.typeOf(effect.getEffect()));
     }
 
-    @Redirect(method = "actuallyHurt", at = @At(value = "INVOKE",
+    @WrapOperation(method = "actuallyHurt", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/world/entity/LivingEntity;setHealth(F)V"))
-    private void forbiddenHex$settleFinalDamage(LivingEntity victim, float health, DamageSource source, float amount) {
+    private void forbiddenHex$settleFinalDamage(LivingEntity victim, float health, Operation<Void> setHealth,
+            @Local(argsOnly = true) DamageSource source) {
         if (victim instanceof AgaitolosEntity queen && !victim.level().isClientSide()) {
             queen.applyFinalDamage(source, health);
             return;
         }
         float previousHealth = victim.getHealth();
-        victim.setHealth(health);
+        setHealth.call(victim, health);
         ChimeraEntity.settleGreedHealthDamage(victim, source, previousHealth);
     }
 }

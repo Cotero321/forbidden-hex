@@ -23,6 +23,11 @@ in vec4 vertexColor;
 in vec2 texCoord0;
 out vec4 fragColor;
 
+// GLSL leaves pow(x, y) undefined for x < 0; square explicitly.
+float forbidden_hex_sq(float x) {
+    return x * x;
+}
+
 const float forbidden_hex_TAU = 6.2831853;
 
 float forbidden_hex_hash(vec2 p) {
@@ -61,7 +66,7 @@ void main() {
         float r = length(p);
         float ang = atan(p.y, p.x);
         float ring = 1.0 - smoothstep(0.03, 0.03 + px, abs(r - 0.92));
-        float glow = exp(-pow((r - 0.92) / 0.08, 2.0)) * 0.45;
+        float glow = exp(-forbidden_hex_sq((r - 0.92) / 0.08)) * 0.45;
         // 旋臂：角度 + 一整圈 × 半径，3 条，整体旋转；atan 的 ±π 跳变乘 3 后被 fract 吸收。
         float s = fract((ang + forbidden_hex_TAU * r) / forbidden_hex_TAU * 3.0 - t * 0.75);
         float armWidth = 0.07 + 0.06 * r;
@@ -78,7 +83,7 @@ void main() {
     } else if (mode == 1) {
         float across = (uv.y - 0.5) / 0.18;
         float core = exp(-across * across);
-        float halo = exp(-pow(across * 0.35, 2.0)) * 0.35;
+        float halo = exp(-forbidden_hex_sq(across * 0.35)) * 0.35;
         float flicker = 0.75 + 0.25 * forbidden_hex_noise(vec2(uv.x * 6.0 - t * 20.0, 1.7));
         rgb = mix(base, vec3(1.0), core * 0.8);
         alpha = tint.a * (core + halo) * flicker * GlowStrength;

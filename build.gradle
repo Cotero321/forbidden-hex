@@ -33,6 +33,9 @@ mixin {
 java.toolchain.languageVersion = JavaLanguageVersion.of(17)
 
 println "Java: ${System.getProperty 'java.version'}, JVM: ${System.getProperty 'java.vm.version'} (${System.getProperty 'java.vendor'}), Arch: ${System.getProperty 'os.arch'}"
+// Jar-in-Jar: MixinExtras ships inside the release jar; players install nothing extra.
+jarJar.enable()
+
 minecraft {
     // The mappings can be changed at any time and must be in the following format.
     // Channel:   Version:
@@ -341,6 +344,11 @@ dependencies {
     compileOnly 'org.jetbrains:annotations:24.1.0'
     compileOnly 'com.eliotlash.mclib:mclib:20'
     annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
+    // MixinExtras (MIT): chainable @WrapOperation/@ModifyExpressionValue instead of conflict-prone @Redirect.
+    compileOnly(annotationProcessor("io.github.llamalad7:mixinextras-common:${mixinextras_version}"))
+    implementation(jarJar("io.github.llamalad7:mixinextras-forge:${mixinextras_version}")) {
+        jarJar.ranged(it, "[${mixinextras_version},)")
+    }
     // -PcodexHeldShaders：只给秘典手持复核（-PcodexHeldReview）加 Oculus/Embeddium，不打开 visualSmokeTest 场景驱动、不换运行目录
     if (project.hasProperty('shaderCompatTest') || project.hasProperty('codexHeldShaders')) {
         runtimeOnly fg.deobf('maven.modrinth:oculus:iQ1SwGc3')
@@ -387,6 +395,8 @@ tasks.named('processResources', ProcessResources).configure {
 
 // Example for how to get properties into the manifest for reading at runtime.
 tasks.named('jar', Jar).configure {
+    // The release jar is jarJar (below, no classifier); the plain jar lacks MixinExtras.
+    archiveClassifier = 'slim'
     exclude 'assets/apricityui/**', 'META-INF/apricityui-notice.txt', 'META-INF/licenses/apricityui-LGPL-2.1.txt'
     manifest {
         attributes([
@@ -402,6 +412,20 @@ tasks.named('jar', Jar).configure {
 
     // This is the preferred method to reobfuscate your jar file
     finalizedBy 'reobfJar'
+}
+
+reobf {
+    jarJar { }
+}
+
+tasks.named('jarJar').configure {
+    archiveClassifier = ''
+    exclude 'assets/apricityui/**', 'META-INF/apricityui-notice.txt', 'META-INF/licenses/apricityui-LGPL-2.1.txt'
+    finalizedBy 'reobfJarJar'
+}
+
+tasks.named('build').configure {
+    dependsOn 'jarJar'
 }
 
 // However if you are in a multi-project build, dev time needs unobfed jar files, so you can delay the obfuscation until publishing by doing:

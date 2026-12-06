@@ -4,10 +4,12 @@ import com.example.akaishi.forbidden.sanity.SanityPenalties;
 import com.example.akaishi.forbidden.boss.chimera.ChimeraEntity;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.player.Player;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import com.llamalad7.mixinextras.sugar.Local;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
-import org.spongepowered.asm.mixin.injection.Redirect;
 
 /**
  * 阈值惩罚·饱食度消耗 +100%（80% 档及以下）：把 {@code Player#causeFoodExhaustion(float)} 的入参翻倍。
@@ -29,11 +31,12 @@ import org.spongepowered.asm.mixin.injection.Redirect;
 @Mixin(Player.class)
 public class PlayerFoodExhaustionMixin {
 
-    @Redirect(method = "actuallyHurt", at = @At(value = "INVOKE",
+    @WrapOperation(method = "actuallyHurt", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/world/entity/player/Player;setHealth(F)V"))
-    private void forbiddenHex$settleGreedDamage(Player victim, float health, DamageSource source, float amount) {
+    private void forbiddenHex$settleGreedDamage(Player victim, float health, Operation<Void> setHealth,
+            @Local(argsOnly = true) DamageSource source) {
         float previousHealth = victim.getHealth();
-        victim.setHealth(health);
+        setHealth.call(victim, health);
         ChimeraEntity.settleGreedHealthDamage(victim, source, previousHealth);
     }
 

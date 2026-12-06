@@ -21,6 +21,11 @@ in vec4 vertexColor;
 in vec2 texCoord0;
 out vec4 fragColor;
 
+// GLSL leaves pow(x, y) undefined for x < 0; square explicitly.
+float forbidden_hex_sq(float x) {
+    return x * x;
+}
+
 const float forbidden_hex_TAU = 6.2831853;
 
 float forbidden_hex_hash(vec2 p) {
@@ -67,7 +72,7 @@ void main() {
         float bar = (1.0 - smoothstep(0.012, 0.012 + px, stroke)) * (1.0 - smoothstep(0.045, 0.045 + px, max(abs(q.x), abs(q.y))));
         float seal = clamp(outline + bar * 0.9, 0.0, 1.0) * (1.0 - smoothstep(0.0, px, box - 0.02));
         float shimmer = 0.85 + 0.15 * sin(t * 2.0 + layer * 1.7);
-        float glow = exp(-pow((r - 0.85) / 0.07, 2.0)) * 0.16;
+        float glow = exp(-forbidden_hex_sq((r - 0.85) / 0.07)) * 0.16;
         float cover = clamp(outer + inner * 0.7 + tick * band * 0.55 + seal + glow, 0.0, 1.0);
         rgb = mix(base, grey, seal * 0.45);
         rgb = mix(rgb, pale, outer * 0.35 + seal * 0.25);
@@ -79,7 +84,7 @@ void main() {
         float edge = footprint.y;
         float body = 1.0 - smoothstep(halfWidth - edge, halfWidth + edge, across);
         float coreWidth = 0.1 * (1.0 - u) + 0.02;
-        float core = exp(-pow(across / coreWidth, 2.0));
+        float core = exp(-forbidden_hex_sq(across / coreWidth));
         rgb = mix(base, pale, clamp(core * 0.7 + u * 0.3, 0.0, 1.0));
         alpha = tint.a * body * (0.55 + 0.45 * core) * smoothstep(0.0, 0.06, u) * GlowStrength;
     } else {

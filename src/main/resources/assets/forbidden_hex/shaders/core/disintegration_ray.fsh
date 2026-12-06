@@ -21,6 +21,11 @@ in vec4 vertexColor;
 in vec2 texCoord0;
 out vec4 fragColor;
 
+// GLSL leaves pow(x, y) undefined for x < 0; square explicitly.
+float forbidden_hex_sq(float x) {
+    return x * x;
+}
+
 const float forbidden_hex_TAU = 6.2831853;
 const vec3 forbidden_hex_RAY_WHITE = vec3(0.95, 0.93, 1.0);
 
@@ -59,7 +64,7 @@ void main() {
         float warp = forbidden_hex_noise(dir * 2.3 + vec2(time * 1.7, -time * 1.1));
         float rays = pow(abs(cos(angle * 6.0 + warp * 2.0)), 18.0) * (1.0 - smoothstep(0.15, 0.95, r));
         float beat = 0.5 + 0.5 * sin(time * 11.0);
-        float ring = exp(-pow((r - (0.58 + 0.06 * beat)) / 0.06, 2.0));
+        float ring = exp(-forbidden_hex_sq((r - (0.58 + 0.06 * beat)) / 0.06));
         float grain = forbidden_hex_noise(p * 7.0 + vec2(time * 6.0, time * 4.3));
         float corePoint = exp(-r * r * 16.0);
         float bound = 1.0 - smoothstep(0.86, 1.0, r);
@@ -75,8 +80,8 @@ void main() {
         float cells = angle / forbidden_hex_TAU * 12.0;
         float seg = fract(cells + time * 0.35);
         float dash = smoothstep(0.08, 0.18, seg) * (1.0 - smoothstep(0.58, 0.68, seg));
-        float outer = exp(-pow((r - 0.78) / 0.05, 2.0));
-        float inner = exp(-pow((r - 0.52) / 0.025, 2.0));
+        float outer = exp(-forbidden_hex_sq((r - 0.78) / 0.05));
+        float inner = exp(-forbidden_hex_sq((r - 0.52) / 0.025));
         float spoke = pow(abs(cos(angle * 3.0 - time * 1.2)), 40.0)
                 * smoothstep(0.1, 0.5, r) * (1.0 - smoothstep(0.52, 0.6, r));
         light = outer * dash + inner * 0.6;

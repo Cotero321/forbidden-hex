@@ -8,6 +8,11 @@ in vec4 vertexColor;
 in vec2 texCoord0;
 out vec4 fragColor;
 
+// GLSL leaves pow(x, y) undefined for x < 0; square explicitly.
+float forbidden_hex_sq(float x) {
+    return x * x;
+}
+
 // 64x64 pixel-snapped celestial canvas to stay crisp and Minecraft-coherent.
 const float forbidden_hex_TEXELS = 64.0;
 const float forbidden_hex_SUN_BODY = 0.42;
@@ -72,7 +77,7 @@ vec4 forbidden_hex_drawRingedSun(vec2 p, vec3 tint, float time) {
     if (inRing) {
         float angle = atan(rp.y * 3.35, rp.x);
         float grain = forbidden_hex_noise(vec2(angle * 4.5 + time * 0.04, ringR * 15.0));
-        float radialBand = max(0.0, 1.0 - pow((ringR - 0.735) / 0.215, 2.0));
+        float radialBand = max(0.0, 1.0 - forbidden_hex_sq((ringR - 0.735) / 0.215));
         float clumps = smoothstep(0.28, 0.58, grain) * radialBand;
         ringAlpha = clamp(clumps * 0.88, 0.0, 1.0);
         vec3 darkDust = tint * vec3(0.32, 0.20, 0.19);

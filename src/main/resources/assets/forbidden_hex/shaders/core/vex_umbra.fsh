@@ -24,6 +24,11 @@ in vec4 vertexColor;
 in vec2 texCoord0;
 out vec4 fragColor;
 
+// GLSL leaves pow(x, y) undefined for x < 0; square explicitly.
+float forbidden_hex_sq(float x) {
+    return x * x;
+}
+
 const float forbidden_hex_TAU = 6.2831853;
 
 float forbidden_hex_hash(vec2 p) {
@@ -108,8 +113,8 @@ void main() {
     } else {
         vec2 p = uv * 2.0 - 1.0;
         float r = length(p);
-        float outerGlow = exp(-pow((r - 0.9) / 0.035, 2.0));
-        float innerGlow = exp(-pow((r - 0.52) / 0.025, 2.0)) * 0.5;
+        float outerGlow = exp(-forbidden_hex_sq((r - 0.9) / 0.035));
+        float innerGlow = exp(-forbidden_hex_sq((r - 0.52) / 0.025)) * 0.5;
         rgb = mix(base, vec3(1.0), outerGlow * 0.3);
         alpha = tint.a * clamp(outerGlow + innerGlow, 0.0, 1.0) * (1.0 - smoothstep(0.97, 1.0, r)) * GlowStrength;
     }
