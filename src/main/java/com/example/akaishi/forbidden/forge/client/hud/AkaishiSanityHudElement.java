@@ -3,6 +3,7 @@ package com.example.akaishi.forbidden.forge.client.hud;
 import com.example.akaishi.config.ModConfig;
 import com.example.akaishi.forbidden.api.sanity.SanityValues;
 import com.example.akaishi.forbidden.effect.AkaishiForbiddenEffects;
+import com.example.akaishi.forbidden.forge.client.UnnameableClientExposure;
 import com.example.akaishi.forbidden.sanity.ClientSanityData;
 import com.example.akaishi.forbidden.sanity.SanityPenalties;
 import com.example.akaishi.forbidden.sanity.SanityThresholds;
@@ -85,7 +86,8 @@ public final class AkaishiSanityHudElement implements IGuiOverlay {
         int rgb = COLORS[tier];
         float opacity = .64f + .06f * tier;
         if (values.tempCut() > 0f) opacity = Math.max(.78f, opacity);
-        if (unnameableSeconds() > 0) opacity = Math.max(.9f, opacity);
+        int amplifier = UnnameableClientExposure.amplifier(minecraft.player);
+        if (amplifier >= 0) opacity = Math.max(.9f, opacity);
         opacity = Mth.lerp(HudGlyphs.ease((time - attentionUntil) / 10f), .92f, opacity);
         if (tier >= SanityPenalties.TIER_20) opacity *= .96f + .04f * (float) Math.sin(time * .13f);
 
@@ -95,8 +97,8 @@ public final class AkaishiSanityHudElement implements IGuiOverlay {
             mainText = current + " / " + maximum;
             shortText = current + "/" + maximum;
         }
-        Component status = Component.translatable(unnameableSeconds() > 0 ? "hud.forbidden_hex.sanity.unnameable"
-                : "hud.forbidden_hex.sanity.tier_" + tier);
+        Component status = amplifier >= 0 ? unnameableStatus(amplifier)
+                : Component.translatable("hud.forbidden_hex.sanity.tier_" + tier);
 
         int hotbarRight = HOTBAR_RIGHT;
         if (minecraft.player.getMainArm() == HumanoidArm.LEFT) {
@@ -277,6 +279,9 @@ public final class AkaishiSanityHudElement implements IGuiOverlay {
                 Component.translatable("hud.forbidden_hex.sanity.detail.cut", Math.round(values.tempCut())),
                 Component.translatable("hud.forbidden_hex.sanity.detail.risk", Math.round(SanityThresholds.percentOf(values.san(), values.sanc())))));
         int seconds = unnameableSeconds();
+        int naturalGrade = UnnameableClientExposure.resolved().lowSanityGrade();
+        int amplifier = UnnameableClientExposure.amplifier(minecraft.player);
+        if (naturalGrade > 0 && amplifier >= 0) lines.add(unnameableStatus(amplifier));
         if (seconds > 0) lines.add(Component.translatable("hud.forbidden_hex.sanity.unnameable_seconds", seconds));
         GuiGraphics graphics = event.getGuiGraphics();
         graphics.pose().pushPose();
@@ -284,6 +289,12 @@ public final class AkaishiSanityHudElement implements IGuiOverlay {
         try {
             graphics.renderComponentTooltip(minecraft.font, lines, mouseX, mouseY);
         } finally { graphics.flush(); graphics.pose().popPose(); }
+    }
+
+    private static Component unnameableStatus(int amplifier) {
+        int grade = amplifier + 1;
+        return Component.translatable("hud.forbidden_hex.sanity.unnameable")
+                .append(" ").append(Component.translatableWithFallback("enchantment.level." + grade, Integer.toString(grade)));
     }
 
     private static int unnameableSeconds() {

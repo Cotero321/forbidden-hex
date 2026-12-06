@@ -13,8 +13,6 @@ import com.example.akaishi.forbidden.item.AkaishiCodexItems;
 import com.example.akaishi.forbidden.item.AkaishiMagicItems;
 import com.example.akaishi.forbidden.item.AkaishiSanityItems;
 import com.example.akaishi.forbidden.magic.particle.AkaishiMagicParticles;
-import com.example.akaishi.forbidden.menu.AkaishiCodexMenuRegs;
-import com.example.akaishi.forbidden.menu.AkaishiCodexSync;
 import com.example.akaishi.forbidden.menu.AkaishiForbiddenMenuRegs;
 import com.example.akaishi.forbidden.sanity.SanityEnvironmentSettlement;
 import com.example.akaishi.forbidden.sanity.SanityFirstEncounterSettlement;
@@ -105,9 +103,7 @@ public final class AkaishiForbiddenMod {
         com.example.akaishi.forbidden.wand.WandSocketC2S.register();
         SanityRestorePotions.register();
         AkaishiForbiddenCreativeTabs.register();
-        AkaishiCodexMenuRegs.register();
         AkaishiForbiddenMenuRegs.register();
-        AkaishiCodexSync.register();
         com.example.akaishi.forbidden.forge.CodexReadingSync.register();
         com.example.akaishi.forbidden.forge.CodexProjectionBuild.register();
         SanityServices.register(SanityServiceImpl.instance());
@@ -144,7 +140,6 @@ public final class AkaishiForbiddenMod {
         if (Platform.getEnvironment() == Env.CLIENT) {
             com.example.akaishi.forbidden.magic.ancient.AncientSpellFx.registerClientReceiver();
             com.example.akaishi.forbidden.magic.rework.ReworkCastFx.registerClientReceiver();
-            AkaishiCodexSync.registerClient();
             SanitySyncS2C.registerClient();
             ScreenFlashS2C.registerClient();
             com.example.akaishi.forbidden.magic.cast.MagicCastStateS2C.registerClient();

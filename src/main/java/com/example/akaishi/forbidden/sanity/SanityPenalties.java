@@ -97,19 +97,7 @@ public final class SanityPenalties {
     /** 攻击速度修饰符名（仅用于调试显示） */
     public static final String ATTACK_SPEED_NAME = "akaishi_sanity_low";
 
-    // ===== 0% 档（待调手感值）=====
-
-    /** 低理智施加的不可名状刷新时长：100 tick（5s，随结算每秒刷新；恢复后自然在 ≤5s 内过期） */
-    public static final int UNNAMEABLE_TICKS = 100;
-
-    // ===== 低理智 / 高压 → 不可名状（2026-11-26 用户改写；待调手感值）=====
-
-    /** SAN 百分比 ≤ 此值即持续陷入不可名状 II 级（放大器 1），直到升回此值以上 */
-    public static final float LOW_SAN_UNNAMEABLE_PERCENT = 20f;
-    /** SAN 百分比 ≤ 此值升为 III 级（放大器 2，开始扣理智） */
-    public static final float DEEP_SAN_UNNAMEABLE_PERCENT = 10f;
-    public static final int LOW_SAN_UNNAMEABLE_AMPLIFIER = 1;
-    public static final int DEEP_SAN_UNNAMEABLE_AMPLIFIER = 2;
+    // ===== 高压 → 不可名状 =====
 
     /** 高压判据①：生命 ≤ 最大生命 × 此比例 */
     public static final float STRESS_HEALTH_FRACTION = 0.3f;
@@ -124,19 +112,6 @@ public final class SanityPenalties {
     public static final int STRESS_UNNAMEABLE_AMPLIFIER = 1;
     public static final int STRESS_UNNAMEABLE_TICKS = 1200;
 
-    /**
-     * 低理智对应的不可名状放大器：≤10% → 2（III）、≤20% → 1（II）、否则 -1（不施加）。
-     * <p>与 0% 档的「挨打按精神伤害」判据（{@link #isLowSanPsychic}）相互独立。
-     */
-    public static int lowSanUnnameableAmplifier(float percent) {
-        if (percent <= DEEP_SAN_UNNAMEABLE_PERCENT) {
-            return DEEP_SAN_UNNAMEABLE_AMPLIFIER;
-        }
-        if (percent <= LOW_SAN_UNNAMEABLE_PERCENT) {
-            return LOW_SAN_UNNAMEABLE_AMPLIFIER;
-        }
-        return -1;
-    }
     /** 0% 档骷髅攻击附带的凋零时长/等级 */
     public static final int SKELETON_WITHER_TICKS = 200;
     public static final int SKELETON_WITHER_AMPLIFIER = 0;
@@ -157,17 +132,6 @@ public final class SanityPenalties {
      * <p>近战 40t → 24t（2s → 1.2s）、远程 60t → 36t（3s → 1.8s）。
      */
     public static final float SHADOW_INTERVAL_MULT_20 = 0.6f;
-
-    // ===== 恢复语义（待调手感值）=====
-
-    /**
-     * 「回到 20% 以上后 5 秒移除不可名状」的落地时延。
-     *
-     * <p>实现口径：0% 档期间每秒以 {@link #UNNAMEABLE_TICKS}（= 5s）刷新不可名状；
-     * 一旦升回 20% 以上就<b>停止刷新</b>，效果自然在 ≤5s 内过期 ——
-     * 等价于"周期性检查、5 秒后移除、不是立即"，且不会与外部更长的施加（BOSS 的 30s）打架。
-     */
-    public static final int UNNAMEABLE_RELEASE_DELAY_TICKS = 100;
 
     private SanityPenalties() {
     }

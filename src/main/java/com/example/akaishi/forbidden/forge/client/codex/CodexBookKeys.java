@@ -30,6 +30,9 @@ public final class CodexBookKeys {
     static final KeyMapping PROJECTION = new KeyMapping("key.forbidden_hex.codex_projection",
             KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_V, CATEGORY);
 
+    static final KeyMapping STUDY = new KeyMapping("key.forbidden_hex.codex_study",
+            KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_ENTER, CATEGORY);
+
     private CodexBookKeys() {
     }
 
@@ -41,6 +44,7 @@ public final class CodexBookKeys {
         event.register(DOWN);
         event.register(CONTENTS);
         event.register(PROJECTION);
+        event.register(STUDY);
     }
 
     /** 取走本 tick 攒下的全部点击，返回次数 */

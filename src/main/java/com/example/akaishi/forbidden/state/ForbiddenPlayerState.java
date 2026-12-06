@@ -92,6 +92,7 @@ public final class ForbiddenPlayerState {
                 if (event.isWasDeath()) {
                     destination.sanity.clearTemporaries();
                     destination.magic.clearTemporaries();
+                    destination.sanity.unnameableSources().clear();
                     destination.magic.resetHealthProjection();
                 } else {
                     destination.magic.copyTransientTimersFrom(source.magic);

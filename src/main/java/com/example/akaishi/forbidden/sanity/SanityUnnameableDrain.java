@@ -1,9 +1,7 @@
 package com.example.akaishi.forbidden.sanity;
 
 import com.example.akaishi.forbidden.api.sanity.SanityChangeSource;
-import com.example.akaishi.forbidden.effect.AkaishiForbiddenEffects;
-import net.minecraft.world.effect.MobEffect;
-import net.minecraft.world.effect.MobEffectInstance;
+import com.example.akaishi.forbidden.unnameable.Unnameable;
 import net.minecraft.world.entity.player.Player;
 
 /**
@@ -58,16 +56,15 @@ public final class SanityUnnameableDrain {
         if (player == null || state == null || elapsedTicks <= 0) {
             return 0f;
         }
-        MobEffect unnameable = AkaishiForbiddenEffects.UNNAMEABLE == null ? null : AkaishiForbiddenEffects.UNNAMEABLE.get();
-        MobEffectInstance instance = unnameable == null ? null : player.getEffect(unnameable);
-        if (instance == null || instance.getAmplifier() < MIN_AMPLIFIER) {
+        int amplifier = Unnameable.amplifier(player, state.unnameableSources().resolved().lowSanityGrade());
+        if (amplifier < MIN_AMPLIFIER) {
             return 0f; // 暂停：进度原样保留
         }
         state.addUnnameableExposure(elapsedTicks);
         if (!state.consumeUnnameableExposure(PERIOD_TICKS)) {
             return 0f;
         }
-        float amount = amountForAmplifier(instance.getAmplifier());
+        float amount = amountForAmplifier(amplifier);
         SanityServiceImpl.instance().debitInternal(player, amount, SanityChangeSource.ENVIRONMENT);
         return amount;
     }

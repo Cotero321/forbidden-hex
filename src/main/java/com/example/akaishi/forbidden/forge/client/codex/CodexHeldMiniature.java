@@ -12,6 +12,9 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import com.example.akaishi.forbidden.altar.SourceAltarStructure.Layout;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.animal.goat.Goat;
@@ -28,6 +31,7 @@ final class CodexHeldMiniature {
     private static ClientLevel specimenLevel;
     private static Goat goat;
     private static List<StructureProjectionRenderer.Cell> altar;
+    private static List<StructureProjectionRenderer.Cell> sourceAltar;
 
     private CodexHeldMiniature() {
     }
@@ -44,7 +48,8 @@ final class CodexHeldMiniature {
         }
         String volume = CodexHeldIndex.VOLUMES[view.volume()];
         boolean showGoat = CodexFamily.WORLD.equals(volume);
-        if (!showGoat && !CodexFamily.WITCHCRAFT.equals(volume)) {
+        boolean showSourceAltar = CodexSourceAltarPage.isOpen(view);
+        if (!showGoat && !showSourceAltar && !CodexFamily.WITCHCRAFT.equals(volume)) {
             return;
         }
         float progress = Mth.clamp(aboveBook / REVEAL_DEGREES, 0, 1);
@@ -57,10 +62,12 @@ final class CodexHeldMiniature {
             poses.translate(0, -0.17, -1.18);
             poses.scale(amount, amount, amount);
             poses.mulPose(Axis.XP.rotationDegrees(20));
-            drawBase(frame, showGoat ? 0.25f : 0.43f, amount);
+            drawBase(frame, showGoat || showSourceAltar ? 0.25f : 0.43f, amount);
             poses.mulPose(Axis.YP.rotationDegrees(32 + angle));
             if (showGoat) {
                 renderGoat(level, frame);
+            } else if (showSourceAltar) {
+                renderSourceAltar(poses);
             } else {
                 renderAltar(poses);
             }
@@ -106,6 +113,18 @@ final class CodexHeldMiniature {
         poses.scale(0.058f, 0.058f, 0.058f);
         poses.translate(-1, 1.15, -1);
         StructureProjectionRenderer.renderMiniature(poses, altar, ALTAR_STYLE);
+    }
+
+    private static void renderSourceAltar(PoseStack poses) {
+        if (sourceAltar == null) {
+            var state = CodexSourceAltarPage.altarState();
+            sourceAltar = CodexSourceAltarPage.members(new Layout(BlockPos.ZERO, Direction.NORTH)).stream()
+                    .map(pos -> new StructureProjectionRenderer.Cell(pos, state, false))
+                    .toList();
+        }
+        poses.scale(0.10f, 0.10f, 0.10f);
+        poses.translate(-1.5, 0.12, -1.0);
+        StructureProjectionRenderer.renderMiniature(poses, sourceAltar, ALTAR_STYLE);
     }
 
     static void clearSpecimen() {

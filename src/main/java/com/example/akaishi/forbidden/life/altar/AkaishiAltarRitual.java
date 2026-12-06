@@ -14,7 +14,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LightningBolt;
 import net.minecraft.world.item.ItemStack;
@@ -38,7 +37,7 @@ public final class AkaishiAltarRitual {
     private static final long BOLT_MILESTONES = 10L;
     /** 完成爆发时「不可名状」的时长（tick）：6000 = 5min（2026-11-26 用户要求时长大大加强，原 15s） */
     private static final int BURST_DURATION = 6000;
-    /** 完成爆发时「不可名状」的等级：IV 级（放大器 3；2026-11-26 改，原 II 级），画面扭曲与呓语随之加剧 */
+    /** 完成爆发时「不可名状」的等级：IV 级（放大器 3） */
     private static final int BURST_AMPLIFIER = 3;
 
     /** 配方命中结果：命中的配方 + 参与消耗的外圈 8 座坐标 */
@@ -206,7 +205,7 @@ public final class AkaishiAltarRitual {
             if (player.distanceToSqr(cx, cy, cz) > rangeSqr) {
                 continue;
             }
-            // 完成爆发：施加 IV 级「不可名状」5 分钟，客户端画面扭曲/噪点/低语文字随之加剧
+            // 完成爆发：施加 IV 级「不可名状」5 分钟。
             // 注：「套装集齐者在所有施加入口统一 +1 级（D73/D191）」目前只有本注释、代码中未实现（2026-11-26 核）
             Unnameable.afflict(player, UnnameableSources.RITUAL_COMPLETE,
                     BURST_DURATION, BURST_AMPLIFIER, true, false, true, null);

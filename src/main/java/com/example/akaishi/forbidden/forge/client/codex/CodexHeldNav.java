@@ -52,7 +52,7 @@ final class CodexHeldNav {
                 yield to == v.volume() ? Step.none(v) : new Step(new View(Level.VOLUMES, to, 0, 0), Outcome.MOVE);
             }
             case ENTRIES -> {
-                int to = clamp(v.entry() + dir, CodexHeldIndex.entries(v.volume()).size());
+                int to = clamp(v.entry() + dir, CodexHeldIndex.size(v.volume()));
                 yield to == v.entry() ? Step.none(v) : new Step(new View(Level.ENTRIES, v.volume(), to, 0), Outcome.MOVE);
             }
             case BODY -> page(v, dir > 0, spreads);
@@ -79,7 +79,8 @@ final class CodexHeldNav {
     static Step confirm(View v, int spreads) {
         return switch (v.level()) {
             case VOLUMES -> new Step(new View(Level.ENTRIES, v.volume(), v.entry(), 0), Outcome.FLIP_NEXT);
-            case ENTRIES -> CodexHeldIndex.entry(v.volume(), v.entry()).state().readable()
+            case ENTRIES -> CodexHeldIndex.size(v.volume()) > 0
+                    && CodexHeldIndex.entry(v.volume(), v.entry()).state().readable()
                     ? new Step(new View(Level.BODY, v.volume(), v.entry(), 0), Outcome.FLIP_NEXT)
                     : new Step(v, Outcome.REFUSE);
             case BODY -> page(v, true, spreads);

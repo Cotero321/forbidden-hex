@@ -1,7 +1,6 @@
 package com.example.akaishi.forbidden.forge.compat.jei;
 
 import com.example.akaishi.forbidden.altar.workbench.SourceCrafting;
-import com.example.akaishi.forbidden.altar.workbench.SourceCraftingRecipe;
 import com.example.akaishi.forbidden.altar.workbench.SourceWorkbenchContent;
 import mezz.jei.api.gui.builder.IRecipeLayoutBuilder;
 import mezz.jei.api.gui.ingredient.IRecipeSlotsView;
@@ -11,11 +10,6 @@ import mezz.jei.api.recipe.RecipeIngredientRole;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.item.crafting.Ingredient;
-
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.List;
 
 final class SourceWorkbenchCategory extends JeiCategory<SourceCrafting> {
     private static final int[][] RING = {{30, 3}, {50, 11}, {58, 31}, {50, 51},
@@ -28,23 +22,11 @@ final class SourceWorkbenchCategory extends JeiCategory<SourceCrafting> {
 
     @Override
     public void setRecipe(IRecipeLayoutBuilder builder, SourceCrafting recipe, IFocusGroup focuses) {
-        Ingredient center;
-        List<Ingredient> ring;
-        if (recipe instanceof SourceCraftingRecipe workbench) {
-            center = workbench.center();
-            ring = workbench.ring();
-        } else {
-            // The upgrade serializer is shapeless. Its machine is the workbench's required center.
-            ring = new ArrayList<>(recipe.getIngredients());
-            center = ring.stream().filter(ingredient ->
-                            Arrays.stream(ingredient.getItems()).anyMatch(recipe::acceptsCenter))
-                    .findFirst().orElse(Ingredient.EMPTY);
-            ring.remove(center);
-        }
-        builder.addSlot(RecipeIngredientRole.INPUT, 30, 31).setStandardSlotBackground().addIngredients(center);
-        for (int index = 0; index < ring.size(); index++) {
+        var inputs = recipe.displayInputs();
+        builder.addSlot(RecipeIngredientRole.INPUT, 30, 31).setStandardSlotBackground().addIngredients(inputs.center());
+        for (int index = 0; index < inputs.ring().size(); index++) {
             builder.addSlot(RecipeIngredientRole.INPUT, RING[index][0], RING[index][1])
-                    .setStandardSlotBackground().addIngredients(ring.get(index));
+                    .setStandardSlotBackground().addIngredients(inputs.ring().get(index));
         }
         var level = Minecraft.getInstance().level;
         if (level != null) {

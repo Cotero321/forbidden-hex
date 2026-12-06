@@ -83,15 +83,8 @@ public final class AkaishiUnnameableOverlay implements IGuiOverlay {
             return;
         }
         float level = UnnameableClientAmbience.level();
-        if (level <= MIN_LEVEL && !ForbiddenPostEffects.sanityPostActive() && ClientSanityVision.active()) {
-            float gray = ClientSanityVision.gray();
-            float blood = ClientSanityVision.blood();
-            int red = Math.round(45f + 64f * blood);
-            int green = Math.round(88f - 42f * blood);
-            int blue = Math.round(105f - 19f * blood);
-            int tint = (red << 16) | (green << 8) | blue;
-            int band = Math.max(4, Math.round(Math.min(screenWidth, screenHeight) * 0.07f));
-            drawEdgeBands(graphics, screenWidth, screenHeight, band, gray, tint);
+        if (level <= MIN_LEVEL) {
+            drawSanityFallback(graphics, screenWidth, screenHeight);
         }
         if (level <= MIN_LEVEL) {
             // 效果已消退：清空残留条目，下次触发重新起算，避免旧条目"带偏移地"突然出现
@@ -104,8 +97,21 @@ public final class AkaishiUnnameableOverlay implements IGuiOverlay {
         drawWhispers(graphics, screenWidth, screenHeight, level);
     }
 
+    static void drawSanityFallback(GuiGraphics graphics, int screenWidth, int screenHeight) {
+        if (!ForbiddenPostEffects.sanityPostActive() && ClientSanityVision.active()) {
+            float gray = ClientSanityVision.gray();
+            float blood = ClientSanityVision.blood();
+            int red = Math.round(45f + 64f * blood);
+            int green = Math.round(88f - 42f * blood);
+            int blue = Math.round(105f - 19f * blood);
+            int tint = (red << 16) | (green << 8) | blue;
+            int band = Math.max(4, Math.round(Math.min(screenWidth, screenHeight) * 0.07f));
+            drawEdgeBands(graphics, screenWidth, screenHeight, band, gray, tint);
+        }
+    }
+
     /** 逐像素内收的羽化环，四角不重复叠加，透明度跟随强度消退。 */
-    private void drawEdgeBands(GuiGraphics graphics, int width, int height, int band, float level, int rgb) {
+    private static void drawEdgeBands(GuiGraphics graphics, int width, int height, int band, float level, int rgb) {
         int extent = Math.min(band * 2, Math.min(width, height) / 2);
         float visibility = Math.max(0f, (level - MIN_LEVEL) / (1f - MIN_LEVEL));
         for (int inset = 0; inset < extent; inset++) {
@@ -140,9 +146,7 @@ public final class AkaishiUnnameableOverlay implements IGuiOverlay {
         // 先清理已过期的条目，再做生成与绘制，保证列表长度恒等于同屏可见条数
         whispers.removeIf(whisper -> now - whisper.bornAt >= whisper.lifeMs);
         if (now >= nextSpawnAt) {
-            // III 级起同屏多 1 条、IV 级多 2 条（附加强度见 UnnameableClientAmbience.highTier）
-            int maxConcurrent = MAX_CONCURRENT_BASE + Math.round(level * 2.0f)
-                    + Math.round(UnnameableClientAmbience.highTier() * 2.0f);
+            int maxConcurrent = MAX_CONCURRENT_BASE + Math.round(level * 2.0f);
             if (whispers.size() < maxConcurrent) {
                 whispers.add(createWhisper(font, width, height, now, level));
             }
@@ -179,9 +183,7 @@ public final class AkaishiUnnameableOverlay implements IGuiOverlay {
 
     /** 生成间隔：强度越高越短，另叠加随机抖动打散节奏 */
     private long nextGap(float level) {
-        // III/IV 再把间隔压短：IV 级约为原来的 65%
-        float denser = 1f - 0.35f * UnnameableClientAmbience.highTier();
-        long base = (long) ((SPAWN_GAP_MAX_MS - (SPAWN_GAP_MAX_MS - SPAWN_GAP_MIN_MS) * level) * denser);
+        long base = (long) (SPAWN_GAP_MAX_MS - (SPAWN_GAP_MAX_MS - SPAWN_GAP_MIN_MS) * level);
         return base + random.nextInt(SPAWN_JITTER_MS);
     }
 

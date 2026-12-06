@@ -20,7 +20,7 @@ import java.util.function.Supplier;
  *
  * <p><b>配方</b>：本轮用户未指定配方，故秘典<b>仅创造栏可得</b>（展示位见 {@code AkaishiForbiddenCreativeTabs} 的禁忌栏）。
  *
- * <p>贴图 {@code forbidden_hex:item/forbidden_hex_forbidden_codex} 由建模侧产出，本类只保证 id 与资源路径严格同名。
+ * <p>物品模型与手持书共用 {@code forbidden_hex:item/forbidden_codex_book} 图集。
  */
 public final class AkaishiCodexItems {
 
