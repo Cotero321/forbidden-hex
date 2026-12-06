@@ -1,3 +1,24 @@
+# Mod content only (user 2026-12-06). Everything at the top level is ignored
+# unless listed below; .git/hooks/pre-commit enforces the same list for
+# tracked files. Docs, tools, AI/editor config and run output stay local.
+/*
+!/.gitignore
+!/.gitattributes
+!/.gitmodules
+!/build.gradle
+!/settings.gradle
+!/gradle.properties
+!/gradlew
+!/gradlew.bat
+!/THIRD_PARTY_AUDIO.md
+!/src/
+!/gradle/
+/gradle/*
+!/gradle/wrapper/
+!/libs/
+/libs/*
+!/libs/UmbralLib
+
 # eclipse
 bin
 *.launch
