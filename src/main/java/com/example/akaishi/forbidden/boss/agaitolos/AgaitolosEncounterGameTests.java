@@ -45,7 +45,7 @@ public final class AgaitolosEncounterGameTests {
                     "Awakening must leave the resting state and enter the protected intro");
             test.assertTrue(!queen.hurt(queen.damageSources().fellOutOfWorld(), Float.MAX_VALUE),
                     "Awakening must retain intro protection");
-            for (int tick = 0; tick < AgaitolosIntroMachine.INTRO_DURATION_TICKS; tick++) {
+            for (int tick = 0; tick < AgaitolosIntroMachine.LEGACY_DURATION_TICKS; tick++) {
                 AgaitolosPhaseMachine.tickRespawn(queen);
                 AgaitolosIntroMachine.tickIntro(queen);
             }

@@ -1,0 +1,27 @@
+{
+  "type": "intro",
+  "animation": "forbidden_hex:animations/entity/agaitolos_stage1.animation.json",
+  "clip": "animation.agaitolos.cg.intro",
+  "duration_ticks": 440,
+  "lead_in_ticks": 12,
+  "roles": { "boss": { "required": true } },
+  "viewers": ["prison_all"],
+  "skip": { "policy": "after_first_view", "hold_ticks": 15 },
+  "events": [
+    { "tick": 0, "type": "custom", "name": "respawn_begin", "mandatory": true },
+    { "tick": 0, "type": "sound", "name": "court_ignite_sfx", "sound": "forbidden_hex:agaitolos.sfx.cinematic_court_ignite", "audience": "nearby", "volume": 0.5 },
+    { "tick": 118, "type": "sound", "name": "right_step_1", "sound": "forbidden_hex:agaitolos.sfx.entrance_step_a", "audience": "nearby", "volume": 0.7 },
+    { "tick": 150, "type": "sound", "name": "left_step_1", "sound": "forbidden_hex:agaitolos.sfx.entrance_step_b", "audience": "nearby", "volume": 0.7 },
+    { "tick": 160, "type": "custom", "name": "rift_open" },
+    { "tick": 182, "type": "sound", "name": "right_step_2", "sound": "forbidden_hex:agaitolos.sfx.entrance_step_a", "audience": "nearby", "volume": 0.7 },
+    { "tick": 188, "type": "custom", "name": "scythe_flight" },
+    { "tick": 214, "type": "sound", "name": "left_step_2", "sound": "forbidden_hex:agaitolos.sfx.entrance_step_b", "audience": "nearby", "volume": 0.7 },
+    { "tick": 238, "type": "sound", "name": "right_step_3", "sound": "forbidden_hex:agaitolos.sfx.entrance_step_a", "audience": "nearby", "volume": 0.7 },
+    { "tick": 240, "type": "sound", "name": "scythe_catch", "sound": "forbidden_hex:agaitolos.sfx.entrance_grip", "audience": "nearby", "volume": 0.45 },
+    { "tick": 290, "type": "custom", "name": "scythe_contact" },
+    { "tick": 290, "type": "sound", "name": "scythe_set_sfx", "sound": "forbidden_hex:agaitolos.sfx.cinematic_scythe_set", "audience": "nearby", "volume": 1.0 },
+    { "tick": 292, "type": "custom", "name": "court_wave" },
+    { "tick": 370, "type": "custom", "name": "banner_cue" },
+    { "tick": 440, "type": "release", "mandatory": true }
+  ]
+}

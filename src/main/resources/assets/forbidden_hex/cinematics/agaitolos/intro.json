@@ -1,0 +1,16 @@
+{
+  "geo": "forbidden_hex:geo/cinematic/agaitolos_stage.geo.json",
+  "camera_bone": "cg_camera",
+  "lens_bone": "cg_lens",
+  "base_fov": 52.0,
+  "collision": "none",
+  "letterbox": { "in_ticks": 10, "out_ticks": 10, "ratio": 2.35 },
+  "hide": ["hud", "hand", "nameplates"],
+  "subtitles": [
+    { "tick": 16, "until": 78, "key": "cinematic.forbidden_hex.agaitolos.intro.line1" },
+    { "tick": 86, "until": 158, "key": "cinematic.forbidden_hex.agaitolos.intro.line2" },
+    { "tick": 312, "until": 364, "key": "cinematic.forbidden_hex.agaitolos.intro.line3" }
+  ],
+  "blend_out_ticks": 10,
+  "fallback": "legacy_intro"
+}

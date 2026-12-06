@@ -287,6 +287,13 @@ public final class ThroneHallArena {
         return r.stage == Stage.VICTORY || (r.stage == Stage.UNSEALING && r.resetAfterUnseal);
     }
 
+    @Nullable
+    public static ThroneHall cinematicHall(ServerLevel level, UUID queen) {
+        Record r = Store.get(level).record;
+        return r != null && r.managed && r.bossId.equals(queen)
+                && r.stage == Stage.ACTIVE && level.dimension().location().equals(r.dimension) ? r.hall() : null;
+    }
+
     public static boolean isActiveQueen(ServerLevel level, UUID queen) {
         Record r = Store.get(level).record;
         return r != null && r.stage == Stage.ACTIVE && r.bossId.equals(queen)
@@ -407,6 +414,9 @@ public final class ThroneHallArena {
             if (section == ThroneHall.EntranceSection.APPROACH
                     || (section == ThroneHall.EntranceSection.PASSAGE && store.approaching.contains(playerId))) {
                 stillApproaching.add(playerId);
+                if (!store.approaching.contains(playerId) && (r == null || r.stage == Stage.READY)) {
+                    AgaitolosPreludeSync.send(player, hall);
+                }
             } else if (section == ThroneHall.EntranceSection.INSIDE && store.approaching.contains(playerId)
                     && (r == null || r.stage == Stage.READY)) {
                 if (r == null) {

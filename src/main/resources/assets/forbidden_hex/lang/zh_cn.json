@@ -2939,5 +2939,11 @@
   "ritual.forbidden_hex.run.wound_blocked": "目标无实际损失，发起者未受伤。",
   "ritual.forbidden_hex.run.curse_preview": "对 %1$s 施加 %2$s 秒衰败诅咒",
   "ritual.forbidden_hex.hold.drain_full": "发起者生命已满",
-  "ritual.forbidden_hex.hold.donor_busy": "供体本秒已被另一座仪式使用"
+  "ritual.forbidden_hex.hold.donor_busy": "供体本秒已被另一座仪式使用",
+  "cinematic.forbidden_hex.agaitolos.intro.line1": "烬火重燃，王庭自灰渊苏醒。",
+  "cinematic.forbidden_hex.agaitolos.intro.line2": "凡涉此狱者，皆须跪受幽冥之裁。",
+  "cinematic.forbidden_hex.agaitolos.intro.line3": "吾乃阿盖托洛丝——烬源王庭之主。",
+  "cinematic.forbidden_hex.skip.unbound": "跳过键未绑定",
+  "cinematic.forbidden_hex.skip.waiting": "等待其他观看者…",
+  "cinematic.forbidden_hex.skip.hold": "长按 [%s] 跳过"
 }

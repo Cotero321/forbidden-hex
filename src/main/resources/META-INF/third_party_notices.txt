@@ -237,6 +237,15 @@ reshaped and mixed with other recorded or synthesized Foley layers.
   https://opengameart.org/content/scrapes
   Dedication: https://creativecommons.org/publicdomain/zero/1.0/
 
+Agaitolos royal court cinematic Foley
+  Court ignition and scythe contact use the master recordings bundled at d6cb82a.
+  Ignition combines fire-1.wav (AntumDeluge) and metal_open_01.ogg (rubberduck).
+  Contact combines metal_sheet_01.ogg and wood_hit_04.ogg (rubberduck).
+  The grip uses 0.060-0.160 s of metal_open_01.ogg, with short fades.
+  The alternating stone steps use 5.380-5.512 s and 5.511-5.650 s from the
+  project's b54cfda royal-court-d6cb82a.mp4 recording, band-filtered and faded.
+  The original CC0 sound collections and dedication are linked above.
+
 Expanded Nether exploration music, "Ash Meadow - Remaining Stars"
 Original instrumental composition and MIDI arrangement for Forbidden Hex.
 Acoustic piano rendered with Osiris Piano by Karoryfer Samples.

@@ -3,7 +3,9 @@ package com.example.akaishi.forbidden.forge.boss.agaitolos;
 import com.example.akaishi.forbidden.boss.agaitolos.AgaitolosAnimations;
 import com.example.akaishi.forbidden.boss.agaitolos.AgaitolosEntity;
 import com.example.akaishi.forbidden.boss.agaitolos.AgaitolosLifecycle;
+import com.example.akaishi.forbidden.cinematic.AgaitolosIntroStage;
 import com.example.akaishi.forbidden.forge.client.ForbiddenVisualConfig;
+import com.example.akaishi.forbidden.forge.client.cinematic.AgaitolosIntroLayers;
 import com.ssakuracotero.umbralib.api.client.ClientVisualBudget;
 import com.example.akaishi.forbidden.forge.magic.visual.SpellVfx;
 import com.example.akaishi.forbidden.forge.magic.visual.SpellVisualPainter;
@@ -180,11 +182,26 @@ public class AgaitolosRenderer extends GeoEntityRenderer<AgaitolosEntity> {
 
     @Override
     public boolean shouldRender(AgaitolosEntity boss, Frustum frustum, double x, double y, double z) {
-        return super.shouldRender(boss, frustum, x, y, z)
+        return AgaitolosModel.introFrame(boss, 0) != null || super.shouldRender(boss, frustum, x, y, z)
                 || (boss.shouldRender(x, y, z) && (royalTelegraph.visible(boss, frustum)
                 || (AgaitolosRenderer.bladeWindow(boss.getVisualAction(), boss.getVisualActionAge(0))
                     || boss.getVisualAction().startsWith("q_phase") || boss.isDeadOrDying())
                     && frustum.isVisible(boss.getBoundingBox().inflate(3))));
+    }
+
+    @Override
+    protected void applyRotations(AgaitolosEntity boss, PoseStack pose, float age, float yaw, float partialTick) {
+        var frame = AgaitolosModel.introFrame(boss, partialTick);
+        if (frame == null) {
+            super.applyRotations(boss, pose, age, yaw, partialTick);
+            return;
+        }
+        float scale = (float) frame.start().stageScale();
+        Vec3 offset = com.example.akaishi.forbidden.forge.client.cinematic.CinematicClient.actorOrigin(frame)
+                .subtract(boss.getPosition(partialTick)).add(0, -.01 * scale, 0);
+        pose.translate(offset.x, offset.y, offset.z);
+        pose.mulPose(com.mojang.math.Axis.YP.rotationDegrees(-frame.start().anchor().yaw()));
+        pose.scale(scale, scale, scale);
     }
 
     @Override
@@ -215,10 +232,12 @@ public class AgaitolosRenderer extends GeoEntityRenderer<AgaitolosEntity> {
             releasedScythes.remove(boss);
             return;
         }
+        var intro = AgaitolosModel.introFrame(boss, partialTick);
+        if (intro != null && intro.clipTick() < AgaitolosIntroStage.CATCH_TICK) return;
         Vec3 origin = boss.getPosition(partialTick);
         String action = boss.getVisualAction();
         double age = boss.getVisualActionAge(partialTick);
-        if (!boss.isDeadOrDying()) {
+        if (!boss.isDeadOrDying() && intro == null) {
             releasedScythes.remove(boss);
             royalTelegraph.paint(boss, pose, buffers, origin, action, age);
             float detail = ClientVisualBudget.detailScale(level, origin);
@@ -247,7 +266,7 @@ public class AgaitolosRenderer extends GeoEntityRenderer<AgaitolosEntity> {
         // Start with the actual model-space socket and restore the model-to-entity transform instead.
         var socket = new Matrix4f(entityRenderTranslations).invert().mul(modelRenderTranslations)
                 .mul(grip.getModelSpaceMatrix());
-        var mount = scytheMount(socket, carryLean(action, age));
+        var mount = intro == null ? scytheMount(socket, carryLean(action, age)) : introScytheMount(socket);
         if (AgaitolosAnimations.DEATH.equals(action)) mount = fallingScythe(boss, origin, mount, age);
         pose.pushPose();
         try {
@@ -258,7 +277,10 @@ public class AgaitolosRenderer extends GeoEntityRenderer<AgaitolosEntity> {
             var tex = buffers.getBuffer(type);
             for (GeoBone root : weapon.topLevelBones()) renderRecursively(pose,boss,root,type,buffers,tex,true,partialTick,light,overlay,r,g,b,alpha);
         } finally { pose.popPose(); }
-        if (boss.isDeadOrDying()) { trails.remove(boss); return; }
+        if (!boss.isDeadOrDying() && intro != null) {
+            AgaitolosIntroLayers.captureHeldScythe(level, intro, boss.getId(), mount, origin);
+        }
+        if (boss.isDeadOrDying() || intro != null) { trails.remove(boss); return; }
         float detail = ClientVisualBudget.detailScale(origin.distanceToSqr(entityRenderDispatcher.camera.getPosition()));
         if (detail <= 0f) {
             trails.remove(boss);
@@ -291,6 +313,32 @@ public class AgaitolosRenderer extends GeoEntityRenderer<AgaitolosEntity> {
         }
         paintCasting(pose, buffers, boss, origin, partialTick, action, age, now, detail);
         paintActionReadability(pose, buffers, boss, origin, partialTick, action, age, now, detail);
+    }
+
+    /** Mount for the intro's original scythe, shared by the mesh and its blade effects. */
+    public static Matrix4f introScytheMount(Matrix4f grip) {
+        return scytheMount(grip, 0);
+    }
+
+    /** Renders the existing regalia mesh inside the cinematic world pass. */
+    public boolean renderFlyingScythe(AgaitolosEntity boss, PoseStack pose, MultiBufferSource buffers,
+                                  Matrix4f mount, float partialTick) {
+        BakedGeoModel weapon = software.bernie.geckolib.cache.GeckoLibCache.getBakedModels().get(REGALIA);
+        if (weapon == null) return false;
+        pose.pushPose();
+        try {
+            pose.last().pose().mul(mount);
+            pose.last().normal().mul(new Matrix3f(mount).invert().transpose());
+            var vertices = buffers.getBuffer(REGALIA_TYPE);
+            for (GeoBone root : weapon.topLevelBones()) {
+                renderRecursively(pose, boss, root, REGALIA_TYPE, buffers, vertices, true, partialTick,
+                        net.minecraft.client.renderer.LightTexture.FULL_BRIGHT,
+                        net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY, 1, 1, 1, 1);
+            }
+        } finally {
+            pose.popPose();
+        }
+        return true;
     }
 
     /** 用低成本、低 detail 仍保留核心的局部信号强化快踢和瞬击。 */

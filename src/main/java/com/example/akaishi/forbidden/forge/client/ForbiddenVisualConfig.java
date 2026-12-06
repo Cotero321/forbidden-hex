@@ -7,6 +7,9 @@ public final class ForbiddenVisualConfig {
     public static final ForgeConfigSpec.DoubleValue WAND_WHEEL_TOOLTIP_OPACITY;
     public static final ForgeConfigSpec.IntValue WAND_WHEEL_TOOLTIP_DELAY;
     public static final ForgeConfigSpec SPEC;
+    public static final ForgeConfigSpec.BooleanValue CINEMATICS_ENABLED;
+    public static final ForgeConfigSpec.BooleanValue CINEMATICS_LETTERBOX;
+    public static final ForgeConfigSpec.BooleanValue CINEMATICS_SUBTITLES;
     public static final ForgeConfigSpec.BooleanValue BLADE_EXECUTION_CAMERA;
     public static final ForgeConfigSpec.BooleanValue PROJECTILE_TRAILS;
     public static final ForgeConfigSpec.BooleanValue BREWING_EFFECTS;
@@ -65,6 +68,11 @@ public final class ForbiddenVisualConfig {
         WAND_WHEEL_TOOLTIP_OPACITY = builder.defineInRange("tooltipOpacity", 0.9d, 0.1d, 1d);
         WAND_WHEEL_TOOLTIP_DELAY = builder.comment("Hover delay in milliseconds.")
                 .defineInRange("tooltipDelayMs", 200, 0, 2000);
+        builder.pop();
+        builder.push("cinematics");
+        CINEMATICS_ENABLED = builder.define("enabled", true);
+        CINEMATICS_LETTERBOX = builder.define("letterbox", true);
+        CINEMATICS_SUBTITLES = builder.define("subtitles", true);
         builder.pop();
         SPEC = builder.build();
     }

@@ -1,8 +1,13 @@
 package com.example.akaishi.forbidden.forge.boss.agaitolos;
 
 import com.example.akaishi.AkaishiMod;
+import com.example.akaishi.forbidden.boss.agaitolos.AgaitolosAnimations;
 import com.example.akaishi.forbidden.boss.agaitolos.AgaitolosEntity;
+import com.example.akaishi.forbidden.forge.client.cinematic.CinematicClient;
+import com.example.akaishi.forbidden.forge.client.cinematic.CinematicCueDispatcher;
 import net.minecraft.resources.ResourceLocation;
+import software.bernie.geckolib.core.animation.Animation;
+import software.bernie.geckolib.core.animation.AnimationState;
 import software.bernie.geckolib.model.GeoModel;
 
 /**
@@ -60,6 +65,9 @@ public class AgaitolosModel extends GeoModel<AgaitolosEntity> {
     private static final ResourceLocation QUEEN_ANIMATION =
             new ResourceLocation(AkaishiMod.MOD_ID, "animations/entity/agaitolos_regnant.animation.json");
 
+    private IntroAnimation activeIntro;
+    private record IntroAnimation(String name, Animation animation) {}
+
     @Override
     public ResourceLocation getModelResource(AgaitolosEntity animatable) {
         return QUEEN_MODEL;
@@ -73,6 +81,37 @@ public class AgaitolosModel extends GeoModel<AgaitolosEntity> {
     @Override
     public ResourceLocation getAnimationResource(AgaitolosEntity animatable) {
         return QUEEN_ANIMATION;
+    }
+
+    static CinematicClient.Frame introFrame(AgaitolosEntity boss, float partialTick) {
+        var frame = CinematicClient.frame(partialTick).orElse(null);
+        if (!boss.isAlive() || !CinematicCueDispatcher.playsIntroFor(frame, boss.getId()) || frame.preview()) return null;
+        return CinematicCueDispatcher.introAnimation(frame) == null ? null : frame;
+    }
+
+    @Override
+    public Animation getAnimation(AgaitolosEntity boss, String name) {
+        if (activeIntro != null && name.equals(activeIntro.name())) return activeIntro.animation();
+        return super.getAnimation(boss, name);
+    }
+
+    @Override
+    public void handleAnimations(AgaitolosEntity boss, long id, AnimationState<AgaitolosEntity> state) {
+        var frame = introFrame(boss, state.getPartialTick());
+        if (frame == null) {
+            super.handleAnimations(boss, id, state);
+            return;
+        }
+        var start = frame.start();
+        state.setData(AgaitolosAnimations.INTRO_POSE,
+                new AgaitolosAnimations.IntroPose(start.sessionId(), start.clip(), frame.clipTick(), start.durationTicks()));
+        // GeckoLib resolves the clip during this call. Use the render sample, including its partial tick.
+        activeIntro = new IntroAnimation(start.clip(), CinematicCueDispatcher.introAnimation(frame));
+        try {
+            super.handleAnimations(boss, id, state);
+        } finally {
+            activeIntro = null;
+        }
     }
 
     /**

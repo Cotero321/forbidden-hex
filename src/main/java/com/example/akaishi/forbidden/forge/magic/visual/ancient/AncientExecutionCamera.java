@@ -116,5 +116,14 @@ public final class AncientExecutionCamera {
 
     public static boolean activeFrame() { return activeFrame; }
 
-    static void clear() { shot = null; activeFrame = false; lastCue = 0; shotSide = 0; }
+    public static void suppress() {
+        shot = null;
+        activeFrame = false;
+        shotSide = 0;
+    }
+
+    static void clear() {
+        suppress();
+        lastCue = 0;
+    }
 }

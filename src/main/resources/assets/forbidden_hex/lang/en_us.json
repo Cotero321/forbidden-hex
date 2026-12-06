@@ -2939,5 +2939,11 @@
   "ritual.forbidden_hex.run.wound_blocked": "The target took no damage. The initiator was unharmed.",
   "ritual.forbidden_hex.run.curse_preview": "Curse %1$s for %2$s seconds",
   "ritual.forbidden_hex.hold.drain_full": "The initiator is at full health",
-  "ritual.forbidden_hex.hold.donor_busy": "Another ritual used this donor this second"
+  "ritual.forbidden_hex.hold.donor_busy": "Another ritual used this donor this second",
+  "cinematic.forbidden_hex.agaitolos.intro.line1": "The embers kindle anew; the Court wakes from the ashen abyss.",
+  "cinematic.forbidden_hex.agaitolos.intro.line2": "All who tread this prison shall kneel before the Netherworld's decree.",
+  "cinematic.forbidden_hex.agaitolos.intro.line3": "I am Agaitolos—Sovereign of the Ember Court.",
+  "cinematic.forbidden_hex.skip.unbound": "Skip key unbound",
+  "cinematic.forbidden_hex.skip.waiting": "Waiting…",
+  "cinematic.forbidden_hex.skip.hold": "Hold [%s] to skip"
 }

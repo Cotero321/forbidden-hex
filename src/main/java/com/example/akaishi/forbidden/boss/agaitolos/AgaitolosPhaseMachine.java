@@ -38,9 +38,13 @@ public final class AgaitolosPhaseMachine {
         } else {
             boss.setHealth(boss.getMaxHealth());
             boss.setRespawning(false);
-            AgaitolosPerchMachine.phaseStance(boss, true);
-            boss.startVisualAction("q_land", AgaitolosPerchMachine.LAND_TRANSITION_TICKS);
+            if (!boss.isIntroPlaying()) finishRespawnStance(boss);
         }
+    }
+
+    static void finishRespawnStance(AgaitolosEntity boss) {
+        AgaitolosPerchMachine.phaseStance(boss, true);
+        boss.startVisualAction("q_land", AgaitolosPerchMachine.LAND_TRANSITION_TICKS);
     }
 
     public static boolean isProjectileImmune(AgaitolosEntity boss) {

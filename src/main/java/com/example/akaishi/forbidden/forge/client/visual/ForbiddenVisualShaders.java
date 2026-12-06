@@ -1,6 +1,8 @@
 package com.example.akaishi.forbidden.forge.client.visual;
 
 import com.example.akaishi.AkaishiMod;
+import com.example.akaishi.forbidden.forge.client.cinematic.AgaitolosIntroLayers;
+import com.example.akaishi.forbidden.forge.client.cinematic.AgaitolosSummonMaterials;
 import com.ssakuracotero.umbralib.api.client.render.ClientVisualShaders;
 import net.minecraft.resources.ResourceLocation;
 
@@ -56,10 +58,12 @@ public final class ForbiddenVisualShaders {
         ClientVisualShaders.register(HEALING_VEIN, Map.of());
         ClientVisualShaders.register(STASIS_GOLD, Map.of("FlowSpeed", .68f, "GlowStrength", .88f));
         ClientVisualShaders.register(ROYAL_FRACTURE, Map.of("forbidden_hex_FissureDensity", 7f, "forbidden_hex_FissureScroll", .36f,
-                "GlowStrength", .82f));
-        ClientVisualShaders.register(ROYAL_REGALIA, Map.of("forbidden_hex_RegaliaFlow", .68f));
+                "GlowStrength", .82f, "forbidden_hex_CourtFlameMode", 0f));
+        ClientVisualShaders.register(ROYAL_REGALIA, Map.of("forbidden_hex_RegaliaFlow", .68f,
+                "forbidden_hex_CrownLock", 0f));
         ClientVisualShaders.register(EIKALANDU_EDGE, Map.of());
-        ClientVisualShaders.register(ROYAL_BLADE, Map.of("forbidden_hex_BladeGrain", .44f, "forbidden_hex_BladeDrift", .72f));
+        ClientVisualShaders.register(ROYAL_BLADE, Map.of("forbidden_hex_BladeGrain", .44f, "forbidden_hex_BladeDrift", .72f,
+                "forbidden_hex_BladeSweep", 0f, "forbidden_hex_BladeConverge", 0f));
         ClientVisualShaders.register(FLAME_BREATH, Map.of("forbidden_hex_FlameSoftness", .60f, "forbidden_hex_FlameExposure", .94f));
         ClientVisualShaders.register(DRAGON_BREATH, Map.of("forbidden_hex_DragonCloud", 0f));
         ClientVisualShaders.register(SOUL_THREAD, Map.of("FlowSpeed", .9f, "GlowStrength", .85f, "forbidden_hex_SoulMode", 0f));
@@ -88,6 +92,8 @@ public final class ForbiddenVisualShaders {
         ClientVisualShaders.register(GUST_LANCE, Map.of("FlowSpeed", 1f, "GlowStrength", 1f, "forbidden_hex_GustMode", 0f));
         ClientVisualShaders.register(VERDANT_WEAVE, Map.of("FlowSpeed", 1f, "GlowStrength", 1f, "forbidden_hex_VerdantMode", 0f));
         ForbiddenVisualMaterials.registerDefaults();
+        AgaitolosIntroLayers.registerMaterials();
+        AgaitolosSummonMaterials.register();
     }
 
     private static ResourceLocation id(String path) {
