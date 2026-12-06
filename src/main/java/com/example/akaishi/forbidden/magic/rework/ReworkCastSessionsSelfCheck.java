@@ -167,7 +167,7 @@ public final class ReworkCastSessionsSelfCheck {
         check(sum.equals(g3.snapshot(id("击")).initial()),"Due pulses doubled/missed ramp package weight");
     }
     private static ReworkCompiledPlan plan(String text){return ReworkPlanCompiler.compile(ReworkPlanCompilerSelfCheck.request(text,
-            ReworkWandProfile.of("forbidden_hex_wand_tip_copper","forbidden_hex_wand_handle_wood","forbidden_hex_wand_core_rate_rough"),
+            ReworkWandProfile.of("forbidden_hex_wand_tip_copper","forbidden_hex_wand_handle_wood","forbidden_hex_wand_core_string"),
             "san",Map.of(),0,0,ExactValue.ONE,Set.of()));}
     private static String id(String word){return ReworkWordCatalog.byLabel(word).id();}
     private static void check(boolean value,String reason){if(!value)throw new IllegalStateException("[CastSession] "+reason);}

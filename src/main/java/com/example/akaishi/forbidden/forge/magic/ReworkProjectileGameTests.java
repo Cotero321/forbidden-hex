@@ -37,7 +37,7 @@ import net.minecraftforge.gametest.PrefixGameTestTemplate;
 @GameTestHolder("forbidden_hex")
 @PrefixGameTestTemplate(false)
 public final class ReworkProjectileGameTests {
-    private static final String TIP="forbidden_hex_wand_tip_copper",HANDLE="forbidden_hex_wand_handle_wood",CORE="forbidden_hex_wand_core_rate_rough";
+    private static final String TIP="forbidden_hex_wand_tip_copper",HANDLE="forbidden_hex_wand_handle_wood",CORE="forbidden_hex_wand_core_string";
     private static final String STRIKE="forbidden_hex:word_strike",HEAL="forbidden_hex:word_heal",BLAST="forbidden_hex:word_blast";
     private static final ReworkServerSessions.Checks FIXTURE=new ReworkServerSessions.Checks(){
         public boolean admitted(ServerPlayer p,ReworkCompiledPlan plan){return true;}

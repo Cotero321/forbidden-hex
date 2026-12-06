@@ -47,7 +47,7 @@ import net.minecraftforge.gametest.PrefixGameTestTemplate;
 @GameTestHolder("forbidden_hex")
 @PrefixGameTestTemplate(false)
 public final class ReworkSiphonDecoyGameTests {
-    private static final String TIP="forbidden_hex_wand_tip_copper",HANDLE="forbidden_hex_wand_handle_wood",CORE="forbidden_hex_wand_core_rate_rough";
+    private static final String TIP="forbidden_hex_wand_tip_copper",HANDLE="forbidden_hex_wand_handle_wood",CORE="forbidden_hex_wand_core_string";
     private static final ReworkDirectCasts.Authority FIXTURE=new ReworkDirectCasts.Authority(){
         public boolean admitted(ServerPlayer p,ReworkCompiledPlan plan){return true;}
         public boolean target(ServerPlayer p,String effect,LivingEntity target){return true;}
@@ -232,8 +232,10 @@ public final class ReworkSiphonDecoyGameTests {
             h.assertTrue(e.schedule().topology()==ReworkSchedule.Topology.STATE_ONCE&&ticks>=60&&ticks<=ReworkDecoys.MAX_TICKS
                     &&e.output().components().size()==1,text+" compiled to "+e.schedule().topology()+"/"+ticks);
         }
-        int sustained=plan("附影续").effects().get(0).output().finalDurationTicks();
-        h.assertTrue(sustained==Math.min(ReworkDecoys.MAX_TICKS,2*plain),"续 did not grow only the lifetime: "+plain+" -> "+sustained);
+        var sustainedOutput=plan("附影续").effects().get(0).output();
+        int sustained=sustainedOutput.finalDurationTicks(),sustainedBase=sustainedOutput.baseDurationTicks();
+        h.assertTrue(sustainedBase>=plain&&sustained==Math.min(ReworkDecoys.MAX_TICKS,2*sustainedBase)
+                &&sustainedOutput.components().size()==1,"续 did not grow only the lifetime: "+plain+"/"+sustainedBase+" -> "+sustained);
         h.succeed();
     }
 

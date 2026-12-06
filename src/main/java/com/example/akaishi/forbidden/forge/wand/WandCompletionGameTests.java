@@ -146,8 +146,8 @@ public final class WandCompletionGameTests {
     }
     private static ItemStack wand() {
         var wand = new ItemStack(AkaishiWandItems.wand.get());
-        WandItem.setParts(wand, "forbidden_hex_wand_tip_copper", "forbidden_hex_wand_handle_cycle",
-                "forbidden_hex_wand_core_rate_rough");
+        WandItem.setParts(wand, "forbidden_hex_wand_tip_copper", "forbidden_hex_wand_handle_wood",
+                "forbidden_hex_wand_core_string");
         return wand;
     }
     private static PaymentReceipt.CarrierAccount account(ServerPlayer player, ItemStack wand, MagicSource source, float ratio) {

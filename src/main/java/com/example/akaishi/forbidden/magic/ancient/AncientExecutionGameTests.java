@@ -33,7 +33,7 @@ import java.util.UUID;
 @GameTestHolder("forbidden_hex")
 @PrefixGameTestTemplate(false)
 public final class AncientExecutionGameTests {
-    private static final String TIP = "forbidden_hex_wand_tip_copper", HANDLE = "forbidden_hex_wand_handle_wood", CORE = "forbidden_hex_wand_core_rate_rough";
+    private static final String TIP = "forbidden_hex_wand_tip_copper", HANDLE = "forbidden_hex_wand_handle_wood", CORE = "forbidden_hex_wand_core_string";
     private record Cast(FakePlayer player, ItemStack wand, ItemStack core) {
         boolean release() { return AncientCastRuntime.cast(player, InteractionHand.MAIN_HAND, wand, core); }
     }

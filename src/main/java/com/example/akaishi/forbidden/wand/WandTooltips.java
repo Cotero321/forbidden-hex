@@ -86,6 +86,9 @@ public final class WandTooltips {
         if (def.kind() == WandPartDef.Kind.CORE && !def.powerScope().isEmpty()) {
             tooltip.add(key("source_core_scope", sourceLabel(def.sourceId())));
         }
+        if (def.powerScope().isEmpty() && !def.sourceId().isEmpty()) {
+            tooltip.add(key("source_bound", sourceLabel(def.sourceId())));
+        }
         for (WandFlag flag : WandFlag.values()) {
             if (def.has(flag)) tooltip.add(line("flag." + flagName(flag)));
         }
@@ -117,6 +120,7 @@ public final class WandTooltips {
             case DEFENSE_COOLDOWN -> tooltip.add(pct("mod.defense_cooldown", value));
             case THIRD_COOLDOWN -> tooltip.add(pct("mod.third_cooldown", value));
             case THIRD_POWER -> tooltip.add(pct("mod.third_power", value));
+            case SPELL_POWER -> tooltip.add(key("mod.spell_power", String.format(java.util.Locale.ROOT, "%.1f", value * 100f)));
         }
     }
 

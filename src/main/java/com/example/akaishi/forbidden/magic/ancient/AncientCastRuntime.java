@@ -95,7 +95,7 @@ public final class AncientCastRuntime {
                 case ULTIMATE_FLASH -> FLASH_WINDUP_TICKS;
                 default -> 0;
             };
-            var output = effect.wandOutputFactor().multiply(gearValue(Math.max(.05f, 1 + MagicAttributes.spellPower(caster))));
+            var output = effect.wandOutputFactor().multiply(gearValue(Math.max(.05f, 1 + totalSpellPower(caster, parts))));
             var cost = effect.wordCostFactors().partFactor();
             if (spell.source() != MagicSource.SAN) cost = cost.multiply(gearValue(MagicAttributes.manaCostMultiplier(caster)));
             plan = new Plan(spell, LegacyResourceProjection.projectForDisplay(output),
@@ -564,5 +564,11 @@ public final class AncientCastRuntime {
     private static void visual(ServerPlayer caster, AncientSpell spell, AncientCastFx.Kind kind,
                                Vec3 from, Vec3 to, float size, int ticks) {
         new AncientCastFx(kind, from, to, size, MagicInkTable.get(spell.ink()).rgb(), ticks).send(caster.serverLevel());
+    }
+
+    /** 法强 = 护甲法强 + 法杖三段部件法强（2026-12-06 部件 v2），共用 MAX_SPELL_POWER 上限。 */
+    public static float totalSpellPower(net.minecraft.world.entity.LivingEntity caster, ReworkWandProfile parts) {
+        float wand = LegacyResourceProjection.projectForDisplay(parts.spellPower());
+        return Math.min((float) MagicAttributes.MAX_SPELL_POWER, MagicAttributes.spellPower(caster) + wand);
     }
 }
