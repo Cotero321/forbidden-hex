@@ -11,7 +11,7 @@ import java.util.List;
 /** The research entries and their stable save IDs. */
 public final class CodexTable {
 
-    private static final List<CodexNode> NODES = build();
+    private static final List<CodexNode> NODES = RitualCodexEntries.appendTo(build());
 
     private CodexTable() {
     }
@@ -94,6 +94,14 @@ public final class CodexTable {
                 node("red_summon_lightning", CodexFamily.WITCHCRAFT, 32, false,
                         List.of(id("ritual")), List.of()),
                 node("ender_return_to_respawn", CodexFamily.WITCHCRAFT, 32, false,
+                        List.of(id("ritual")), List.of()),
+                node("ender_recall_bound", CodexFamily.WITCHCRAFT, 32, false,
+                        List.of(id("ritual")), List.of()),
+                node("ender_follow_bond", CodexFamily.WITCHCRAFT, 32, false,
+                        List.of(id("ritual")), List.of()),
+                node("ender_swap", CodexFamily.WITCHCRAFT, 32, false,
+                        List.of(id("ritual")), List.of()),
+                node("ender_mutation_feather", CodexFamily.WITCHCRAFT, 32, false,
                         List.of(id("ritual")), List.of()));
     }
 

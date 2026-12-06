@@ -1,6 +1,7 @@
 package com.example.akaishi.forbidden.ritual;
 
 import com.example.akaishi.forbidden.block.entity.AkaishiForbiddenBlockEntities;
+import com.example.akaishi.forbidden.item.AkaishiCodexItems;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -83,9 +84,19 @@ public final class RitualCoreBlock extends BaseEntityBlock implements RitualStru
         if (!(level instanceof ServerLevel server) || !(level.getBlockEntity(pos) instanceof RitualCoreBlockEntity core)) {
             return InteractionResult.PASS;
         }
-        if (!level.mayInteract(player, pos) || !player.mayBuild()) return InteractionResult.FAIL;
         RitualRun run = core.run();
         ItemStack held = player.getItemInHand(hand);
+        if (state.getValue(RitualProperties.FORMED) && held.is(AkaishiCodexItems.forbiddenCodex.get())) {
+            if (run != null) {
+                player.displayClientMessage(RitualRuntime.status(run), false);
+            } else if (core.hasCenter()) {
+                player.displayClientMessage(RitualRuntime.preview(server, pos, player), false);
+            } else {
+                RitualRuntime.showRecipes(player, state.getValue(RitualProperties.CATEGORY));
+            }
+            return InteractionResult.CONSUME;
+        }
+        if (!level.mayInteract(player, pos) || !player.mayBuild()) return InteractionResult.FAIL;
         if (!held.isEmpty()) {
             // 放中心物品
             if (run != null) {

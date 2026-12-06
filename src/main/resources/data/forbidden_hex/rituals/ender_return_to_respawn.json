@@ -34,6 +34,6 @@
   "hold_ticks": 1200,
   "san_loss": 5,
   "outcomes": [
-    { "type": "teleport", "destination": "respawn", "targets": "within_blocks", "radius": 3 }
+    { "type": "teleport", "destination": "respawn", "targets": "initiator" }
   ]
 }

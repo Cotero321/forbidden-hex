@@ -62,7 +62,10 @@ public final class RitualCoreBlockEntity extends BlockEntity {
         return run;
     }
 
+    RitualNetherTargets.Confirmation woundConfirmation;
+
     void setRun(@Nullable RitualRun value) {
+        woundConfirmation = null;
         run = value;
         setChanged();
         if (value == null) syncFx(false, false, 0, null, 0); // 成功 / 失败 / 中止都经过这里
@@ -248,7 +251,11 @@ public final class RitualCoreBlockEntity extends BlockEntity {
             for (int i = 0; i < saved.length; i++) loaded[i] = saved[i] >= 0 && saved[i] < kinds ? saved[i] : -1;
         }
         summary = loaded;
+        woundConfirmation = null;
         run = tag.contains("Run") ? RitualRun.load(tag.getCompound("Run")) : null;
+        if (tag.contains("Run") && run == null) {
+            com.mojang.logging.LogUtils.getLogger().warn("Discarding malformed ritual ledger at {}", worldPosition);
+        }
         center = tag.contains("Center") ? ItemStack.of(tag.getCompound("Center")) : ItemStack.EMPTY;
         if (!center.isEmpty()) center.setCount(1);
     }

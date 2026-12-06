@@ -22,6 +22,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.network.chat.FormattedText;
 import net.minecraft.network.chat.Style;
 import net.minecraft.util.FormattedCharSequence;
+import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import org.joml.Matrix4f;
@@ -84,6 +85,8 @@ final class CodexHeldPages {
     private static final float VOLUME_ROW_H = 12;
     private static final float ENTRY_ROW_H = 9;
     private static final float ROW_SCALE = 0.75f;
+    private static final float SELECTION_BELOW_ROW = ROW_SCALE * 9 + 1.5f;
+    private static final int ENTRY_ROWS = 1 + (int) ((BOTTOM - ENTRY_ROW - SELECTION_BELOW_ROW) / ENTRY_ROW_H);
 
     private static final float VECTOR_EM = 8f;
 
@@ -348,7 +351,7 @@ final class CodexHeldPages {
     private static void volumes(Page p, Face f) {
         p.center(Component.translatable(KEY + "contents"), 8, 1.2f, INK);
         rule(p, 22);
-        selection(p, f, VOLUME_ROW, VOLUME_ROW_H);
+        selection(p, f.row(), f.pulse(), VOLUME_ROW, VOLUME_ROW_H);
         for (int i = 0; i < CodexHeldIndex.volumes(); i++) {
             float y = VOLUME_ROW + i * VOLUME_ROW_H;
             Component name = bold(Component.translatable(KEY + "toc_entry",
@@ -363,11 +366,11 @@ final class CodexHeldPages {
         }
     }
 
-    /** 选框：画在第 {@code f.row()} 行（滑动中可带小数），透明度随呼吸起伏 */
-    private static void selection(Page p, Face f, float firstRow, float rowHeight) {
-        float y = firstRow + f.row() * rowHeight;
-        int alpha = BOX_ALPHA + Math.round((f.pulse() * 2f - 1f) * BOX_PULSE);
-        p.box(MARGIN - 3, y - 2.5f, W - MARGIN + 3, y + ROW_SCALE * 9 + 1.5f, alpha << 24 | BOX_RGB);
+    /** 选框：行号在当前纸面内，滑动中可带小数。 */
+    private static void selection(Page p, float row, float pulse, float firstRow, float rowHeight) {
+        float y = firstRow + row * rowHeight;
+        int alpha = BOX_ALPHA + Math.round((pulse * 2f - 1f) * BOX_PULSE);
+        p.box(MARGIN - 3, y - 2.5f, W - MARGIN + 3, y + SELECTION_BELOW_ROW, alpha << 24 | BOX_RGB);
     }
 
     // ===== 篇目录 =====
@@ -396,11 +399,15 @@ final class CodexHeldPages {
         if (entries == 0) {
             return;
         }
-        selection(p, f, ENTRY_ROW, ENTRY_ROW_H);
+        int visibleRows = Math.min(entries, ENTRY_ROWS);
+        // 用实际选中篇决定窗口，翻回目录时可从同一篇恢复到同一个窗口。
+        int first = Mth.clamp(v.entry() - visibleRows / 2, 0, entries - visibleRows);
+        float row = Mth.clamp(f.row() - first, 0, visibleRows - 1);
+        selection(p, row, f.pulse(), ENTRY_ROW, ENTRY_ROW_H);
         float textW = W - 2 * MARGIN;
-        for (int i = 0; i < entries; i++) {
+        for (int i = first; i < first + visibleRows; i++) {
             Entry e = CodexHeldIndex.entry(v.volume(), i);
-            float y = ENTRY_ROW + i * ENTRY_ROW_H;
+            float y = ENTRY_ROW + (i - first) * ENTRY_ROW_H;
             long seed = e.node().id().hashCode();
             switch (e.state()) {
                 case KNOWN, PARTIAL -> {
