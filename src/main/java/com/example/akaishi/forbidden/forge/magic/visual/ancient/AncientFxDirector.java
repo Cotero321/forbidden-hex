@@ -4,6 +4,9 @@ import com.example.akaishi.forbidden.forge.magic.visual.ancient.arc.AncientFlash
 import com.example.akaishi.forbidden.forge.magic.visual.ancient.arc.AncientFlashVisual;
 import com.ssakuracotero.umbralib.api.client.ClientVisualBudget;
 import com.ssakuracotero.umbralib.api.client.post.GravitySceneLensRenderer;
+import com.ssakuracotero.umbralib.api.client.render.PostComposite;
+import com.ssakuracotero.umbralib.api.client.render.PostCompositeLayer;
+import com.example.akaishi.AkaishiMod;
 import com.example.akaishi.forbidden.magic.ancient.AncientBladeWave;
 import com.example.akaishi.forbidden.magic.ancient.AncientSpell;
 import com.example.akaishi.forbidden.magic.ancient.AncientSpellFx;
@@ -13,6 +16,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
@@ -36,7 +40,11 @@ public final class AncientFxDirector {
         default GravitySceneLensRenderer.Field gravityLens(ClientLevel level, float partialTick) { return null; }
     }
 
-    private record Active(AncientSpell spell, long lastEventTick, Vec3 anchor, Effect effect) {}
+    private record Active(AncientSpell spell, long lastEventTick, Vec3 anchor, Effect effect) {
+        AncientTerrainVisual floatingLight() {
+            return spell == AncientSpell.FLOATING_LIGHT && effect instanceof AncientTerrainVisual terrain ? terrain : null;
+        }
+    }
 
     private static final int CAPACITY = 128;
     private static final String CHANNEL = "ancient_fx";
@@ -45,12 +53,35 @@ public final class AncientFxDirector {
     private static final LinkedHashMap<Integer, Active> ACTIVE = new LinkedHashMap<>();
     private static final MultiBufferSource.BufferSource BUFFERS = MultiBufferSource.immediate(new BufferBuilder(4096));
     private static ClientLevel world;
+    private static final PoseStack lightView = new PoseStack();
+    private static boolean lightViewReady;
 
     private AncientFxDirector() {}
 
     public static void register() {
         AncientFieldActionVisuals.register();
         AncientTerrainVisual.register();
+        PostComposite.register(new ResourceLocation(AkaishiMod.MOD_ID, "floating_light"), new PostCompositeLayer() {
+            @Override public void render(Frame frame) {
+                if (world != frame.level() || !lightViewReady) return;
+                lightViewReady = false;
+                var pose = lightView;
+                try {
+                    for (Active active : ACTIVE.values()) {
+                        AncientTerrainVisual light = active.floatingLight();
+                        if (light == null) continue;
+                        pose.pushPose();
+                        try {
+                            light.render(frame.level(), pose, frame.camera(), frame.partialTick(), BUFFERS);
+                        } finally {
+                            pose.popPose();
+                        }
+                    }
+                } finally {
+                    BUFFERS.endBatch();
+                }
+            }
+        });
         AncientStrikeVisual.register();
         registerRecipe(AncientSpell.WIND_SCREEN, AncientWindScreenVisual::new);
         registerRecipe(AncientSpell.MIRROR_WARD, AncientScreenVisual::new);
@@ -223,7 +254,18 @@ public final class AncientFxDirector {
         try {
             // The blade wakes also draw for a swing that sent no spell feedback.
             AncientBladeTrail.renderWorld(level, frame, BUFFERS);
+            boolean deferLight = PostComposite.deferred();
+            lightViewReady = false;
             for (Active active : ACTIVE.values()) {
+                if (deferLight && active.floatingLight() != null) {
+                    if (!lightViewReady) {
+                        // AFTER_PARTICLES carries the world camera rotation, including Forge camera roll.
+                        lightView.last().pose().set(pose.last().pose());
+                        lightView.last().normal().set(pose.last().normal());
+                        lightViewReady = true;
+                    }
+                    continue;
+                }
                 pose.pushPose();
                 try {
                     active.effect().render(level, frame, BUFFERS);

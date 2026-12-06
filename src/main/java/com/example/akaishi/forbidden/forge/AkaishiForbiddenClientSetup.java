@@ -117,6 +117,7 @@ public final class AkaishiForbiddenClientSetup {
         // 法阵（X5 布场）：程序化绘制主体 + 覆盖圈 + 词符环（零新增贴图，见 SpellCircleRenderer）
         EntityRenderers.register(AkaishiForbiddenEntities.SPELL_CIRCLE.get(), SpellCircleRenderer::new);
         EntityRenderers.register(AkaishiForbiddenEntities.FAMILIAR.get(), FamiliarRenderer::new);
+        com.example.akaishi.forbidden.forge.familiar.FamiliarSoulAura.register();
         // 影 placeholder: vanilla player model with the caster's skin (no new texture; formal visual in the visual batch)
         EntityRenderers.register(AkaishiForbiddenEntities.REWORK_DECOY.get(),
                 com.example.akaishi.forbidden.forge.magic.ReworkDecoyRenderer::new);
@@ -152,6 +153,7 @@ public final class AkaishiForbiddenClientSetup {
                 com.example.akaishi.forbidden.forge.altar.SourceWorkbenchScreen::new);
         com.example.akaishi.forbidden.forge.magic.visual.SpellVisualEventHandler.INSTANCE.register();
         com.example.akaishi.forbidden.forge.magic.visual.AncientCastVisuals.register();
+        com.example.akaishi.forbidden.forge.client.visual.SpellLightNodes.register();
         com.example.akaishi.forbidden.forge.magic.visual.ancient.AncientFxDirector.register();
         com.example.akaishi.forbidden.forge.magic.visual.rework.ReworkFxDirector.register();
         com.example.akaishi.forbidden.forge.magic.visual.ancient.AncientFxDirector.registerRecipe(

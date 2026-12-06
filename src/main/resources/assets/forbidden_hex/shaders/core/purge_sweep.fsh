@@ -1,10 +1,12 @@
 #version 150
 
-// II15 净域术：耀墨净化扫环。顶点复用 umbralib:energy。耀 0xFFE07A 为亮墨，三个模式全部加色。
+// II15 净域术与 I06 浮光术共用耀墨加色程序，顶点复用 umbralib:energy。
 // 模式（材质 forbidden_hex_PurgeMode）：
 //   0 扫环：水平方片，几何半宽 = 当前扫过半径；0.9 处亮环 + 外缘拖光 + 24 道细芒刻。
 //   1 净面：水平方片，几何半宽 = 法术半径；内亮外淡的填充 + 缓转的 8 重光纹，淡出写在顶点 alpha。
 //   2 金尘：面向相机方片；暖白核 + 金色光晕 + 4 道细芒。
+//   3 浮光：暖白光核、金晕与旋转的椭圆弧。按投影后的像素宽度淡出细弧。
+//   4 墨色实体光核；5 恶咒的紫晕、金身、暖白核；6 悬浮供物外围的空心弧。
 // 成形、淡出与近相机淡出写在顶点 alpha 里。
 
 uniform sampler2D Sampler0;
@@ -42,6 +44,14 @@ float forbidden_hex_noise(vec2 p) {
 
 float forbidden_hex_stroke(float d, float w, float aa) {
     return 1.0 - smoothstep(w, w + aa, d);
+}
+
+float forbidden_hex_orbit(vec2 p, float angle, float radius, float aspect, float width, float px) {
+    vec2 axis = vec2(cos(angle), sin(angle));
+    vec2 orbit = vec2(dot(p, axis), dot(p, vec2(-axis.y, axis.x)) * aspect);
+    return smoothstep(-0.28, 0.3, orbit.x)
+            * forbidden_hex_stroke(abs(length(orbit) - radius), width, px)
+            * (1.0 - smoothstep(0.05, 0.16, px));
 }
 
 void main() {
@@ -82,6 +92,24 @@ void main() {
         float rim = forbidden_hex_stroke(abs(r - 0.94), 0.012, px) * 0.5;
         rgb = mix(ink, hot, clamp(center + rays * 0.15, 0.0, 1.0));
         alpha = tint.a * clamp(fill * 0.5 + center + rim, 0.0, 1.0) * (1.0 - smoothstep(0.97, 1.0, r)) * GlowStrength;
+    } else if (mode == 3) {
+        float core = 1.0 - smoothstep(0.045, 0.16, r);
+        float halo = 0.33 * exp(-10.0 * dot(p, p));
+        float arc = forbidden_hex_orbit(p, 0.65 * t, 0.53, 1.45, 0.035, px);
+        rgb = mix(ink, hot, core);
+        alpha = tint.a * clamp(core + halo + 0.35 * arc, 0.0, 1.0) * GlowStrength;
+    } else if (mode == 4 || mode == 5) {
+        float body = 1.0 - smoothstep(0.20, 0.52, r);
+        float core = 1.0 - smoothstep(0.06, 0.22, r);
+        float halo = 0.32 * exp(-4.0 * r * r) * (1.0 - smoothstep(0.78, 1.0, r));
+        // The hex orb already has two world-space bands; leave that silhouette to its renderer.
+        float arc = mode == 4 ? forbidden_hex_orbit(p, 0.65 * t, 0.64, 1.3, 0.033, px) : 0.0;
+        vec3 bodyColor = mode == 5 ? vec3(0.867, 0.718, 0.416) : ink;
+        vec3 coreColor = mode == 5 ? vec3(1.0, 0.945, 0.780) : mix(ink, hot, 0.55);
+        rgb = mix(mix(ink, bodyColor, body), coreColor, core);
+        alpha = tint.a * clamp(body + halo + 0.40 * arc, 0.0, 1.0) * GlowStrength;
+    } else if (mode == 6) {
+        alpha = tint.a * forbidden_hex_orbit(p, 0.22 * t, 0.82, 1.18, 0.018, px) * GlowStrength;
     } else {
         float core = exp(-r * r * 26.0);
         float halo = exp(-r * r * 6.0) * 0.4;

@@ -2,7 +2,10 @@ package com.example.akaishi.forbidden.forge.client.visual;
 
 import com.example.akaishi.AkaishiMod;
 import com.example.akaishi.forbidden.forge.client.ForbiddenVisualConfig;
+import com.example.akaishi.forbidden.forge.magic.visual.SpellVfx;
 import com.ssakuracotero.umbralib.api.client.render.EnergyRenderTypes;
+import com.ssakuracotero.umbralib.api.client.render.PostComposite;
+import com.ssakuracotero.umbralib.api.client.render.PostCompositeLayer;
 import com.ssakuracotero.umbralib.mixin.client.PostChainAccess;
 import com.mojang.blaze3d.pipeline.TextureTarget;
 import com.mojang.blaze3d.shaders.Uniform;
@@ -21,6 +24,7 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL14;
+import org.lwjgl.opengl.GL20;
 
 import java.io.IOException;
 import java.util.List;
@@ -43,6 +47,7 @@ public final class ClientVisualSmokeTest {
     private static CompletableFuture<Void> reload;
     private static boolean reloadVerified;
     private static boolean customProgramsVerified;
+    private static CompletableFuture<Void> compositeCheck;
 
     private ClientVisualSmokeTest() { }
 
@@ -57,6 +62,7 @@ public final class ClientVisualSmokeTest {
         }
         Minecraft minecraft = Minecraft.getInstance();
         boolean shaderCompatTest = Boolean.getBoolean("forbidden_hex.shaderCompatTest");
+        boolean nodesOnly = shaderCompatTest && Boolean.getBoolean("forbidden_hex.spellNodeMaterialsOnly");
         if (++ticks > 2400) {
             throw new IllegalStateException("Visual smoke test timed out waiting for resource reload");
         }
@@ -68,17 +74,45 @@ public final class ClientVisualSmokeTest {
         }
         try {
             if (stage == 0) {
-                customProgramsVerified = verify(minecraft);
+                if (!nodesOnly) customProgramsVerified = verify(minecraft);
+                if (shaderCompatTest) {
+                    compositeCheck = new CompletableFuture<>();
+                    PostComposite.register(new ResourceLocation(AkaishiMod.MOD_ID, "shader_smoke"), new PostCompositeLayer() {
+                        @Override public void render(Frame frame) {
+                            if (compositeCheck.isDone()) return;
+                            try {
+                                verifyCompositeMaterial(minecraft, nodesOnly);
+                                compositeCheck.complete(null);
+                            } catch (IOException | RuntimeException failure) {
+                                compositeCheck.completeExceptionally(failure);
+                            }
+                        }
+                    });
+                }
                 stage = 1;
+            } else if (reload == null) {
+                if (shaderCompatTest && !compositeCheck.isDone()) return;
+                if (shaderCompatTest) compositeCheck.join();
+                if (nodesOnly) {
+                    stage = 2;
+                    minecraft.stop();
+                    return;
+                }
                 reload = minecraft.reloadResourcePacks();
             } else if (reload.isDone()) {
                 reload.join();
                 if (!reloadVerified) {
-                    require(verify(minecraft) == customProgramsVerified, "Smoke validation changed branch across resource reload");
+                    if (stage == 1) {
+                        require(verify(minecraft) == customProgramsVerified, "Smoke validation changed branch across resource reload");
+                        if (shaderCompatTest) compositeCheck = new CompletableFuture<>();
+                        stage = 3;
+                    }
+                    if (shaderCompatTest && !compositeCheck.isDone()) return;
+                    if (shaderCompatTest) compositeCheck.join();
                     reloadVerified = true;
                     LogUtils.getLogger().info("VISUAL_SMOKE_TEST PASSED: {}; budget and distance bounds; resource reload; shader_state={}",
                             customProgramsVerified ? "custom core shader, material batches, forced vanilla fallback and post programs"
-                                    : "vanilla fallback material and shader-binding assertions (custom programs skipped)",
+                                    : "post-composite floating light compilation, link and material binding before and after reload",
                             ClientShaderCompatibility.state());
                 }
                 if (Boolean.getBoolean("forbidden_hex.circleSceneTest") || Boolean.getBoolean("forbidden_hex.sanitySceneTest")) {
@@ -93,6 +127,75 @@ public final class ClientVisualSmokeTest {
         } catch (IOException | RuntimeException exception) {
             LogUtils.getLogger().error("VISUAL_SMOKE_TEST FAILED", exception);
             throw new IllegalStateException("Visual smoke test failed", exception);
+        }
+    }
+
+    private static void verifyCompositeMaterial(Minecraft minecraft, boolean nodesOnly) throws IOException {
+        require(PostComposite.inScope() && PostComposite.deferred(), "Floating light probe ran outside post-composite");
+        var resources = minecraft.getResourceManager();
+        var descriptor = ForbiddenVisualShaders.PURGE_SWEEP;
+        try (var reader = resources.openAsReader(descriptor.withPath("shaders/core/" + descriptor.getPath() + ".json"))) {
+            var json = com.google.gson.JsonParser.parseReader(reader).getAsJsonObject();
+            int program = GL20.glCreateProgram();
+            try {
+                attachProbeStage(minecraft, program, json.get("vertex").getAsString(), GL20.GL_VERTEX_SHADER, ".vsh");
+                attachProbeStage(minecraft, program, json.get("fragment").getAsString(), GL20.GL_FRAGMENT_SHADER, ".fsh");
+                GL20.glLinkProgram(program);
+                require(GL20.glGetProgrami(program, GL20.GL_LINK_STATUS) != 0, GL20.glGetProgramInfoLog(program));
+            } finally {
+                GL20.glDeleteProgram(program);
+            }
+        }
+        require(ClientVisualShaders.available(descriptor), "Floating light shader unavailable after composite");
+        if (nodesOnly) {
+            checkNodeBinding(ForbiddenVisualMaterials.SPELL_NODE, SpellVfx.GLOW, 4f);
+            checkNodeBinding(ForbiddenVisualMaterials.HEX_ORB_NODE, SpellVfx.COMET, 5f);
+            checkNodeBinding(ForbiddenVisualMaterials.OFFERING_ORBIT, SpellVfx.RING, 6f);
+            LogUtils.getLogger().info("POST_COMPOSITE_SPELL_NODES compiled, linked and bound modes 4, 5, 6; shader_state={}", ClientShaderCompatibility.state());
+        } else {
+            var shader = checkNodeBinding(ForbiddenVisualMaterials.FLOATING_LIGHT, SpellVfx.GLOW, 3f);
+            LogUtils.getLogger().info("POST_COMPOSITE_FLOATING_LIGHT compiled, linked and bound program {}", shader.getId());
+        }
+    }
+
+    private static ShaderInstance checkNodeBinding(ResourceLocation material, ResourceLocation texture, float mode) {
+        var shader = ClientVisualShaders.bind(VisualMaterials.get(material));
+        var type = VisualRenderTypes.material(material, texture);
+        require(type != RenderType.entityTranslucentEmissive(texture), material + " selected the fallback material");
+        ShaderInstance previous = RenderSystem.getShader();
+        type.setupRenderState();
+        try {
+            require(RenderSystem.getShader() == shader, material + " bound a different program");
+            checkScalar(shader.getUniform("forbidden_hex_PurgeMode"), mode);
+            shader.apply();
+            try {
+                require(GL11.glGetInteger(GL20.GL_CURRENT_PROGRAM) == shader.getId(), "Floating light GL program mismatch");
+                int location = GL20.glGetUniformLocation(shader.getId(), "forbidden_hex_PurgeMode");
+                require(location >= 0 && GL20.glGetUniformf(shader.getId(), location) == mode, material + " GL mode mismatch");
+                require(GL11.glIsEnabled(GL11.GL_DEPTH_TEST) && !GL11.glGetBoolean(GL11.GL_DEPTH_WRITEMASK),
+                        "Floating light must test scene depth and write color only");
+            } finally {
+                shader.clear();
+            }
+        } finally {
+            type.clearRenderState();
+            RenderSystem.setShader(() -> previous);
+        }
+        return shader;
+    }
+
+    private static void attachProbeStage(Minecraft minecraft, int program, String name, int type, String suffix) throws IOException {
+        ResourceLocation id = new ResourceLocation(name);
+        try (var reader = minecraft.getResourceManager().openAsReader(id.withPath("shaders/core/" + id.getPath() + suffix))) {
+            int stageId = GL20.glCreateShader(type);
+            try {
+                GL20.glShaderSource(stageId, reader.lines().collect(java.util.stream.Collectors.joining("\n")));
+                GL20.glCompileShader(stageId);
+                require(GL20.glGetShaderi(stageId, GL20.GL_COMPILE_STATUS) != 0, GL20.glGetShaderInfoLog(stageId));
+                GL20.glAttachShader(program, stageId);
+            } finally {
+                GL20.glDeleteShader(stageId);
+            }
         }
     }
 

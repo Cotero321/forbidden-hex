@@ -22,6 +22,7 @@ public final class ForbiddenVisualMaterials {
     public static final ResourceLocation DRAGON_BANK = id("dragon_bank");
     public static final ResourceLocation DRAGON_MIST = id("dragon_mist");
     public static final ResourceLocation IMPERIUS_THREAD = id("imperius_thread");
+    public static final ResourceLocation FAMILIAR_SOUL = id("familiar_soul");
     public static final ResourceLocation IMPERIUS_FLAME = id("imperius_flame");
     public static final ResourceLocation IMPERIUS_RING = id("imperius_ring");
     public static final ResourceLocation DISINTEGRATION_BEAM = id("disintegration_beam");
@@ -88,6 +89,10 @@ public final class ForbiddenVisualMaterials {
     public static final ResourceLocation PURGE_RING = id("purge_ring");
     public static final ResourceLocation PURGE_FILL = id("purge_fill");
     public static final ResourceLocation PURGE_MOTE = id("purge_mote");
+    public static final ResourceLocation FLOATING_LIGHT = id("floating_light");
+    public static final ResourceLocation SPELL_NODE = id("spell_node");
+    public static final ResourceLocation HEX_ORB_NODE = id("hex_orb_node");
+    public static final ResourceLocation OFFERING_ORBIT = id("offering_orbit");
     public static final ResourceLocation SWAP_SIGIL = id("swap_sigil");
     public static final ResourceLocation SWAP_SLIT = id("swap_slit");
     public static final ResourceLocation SWAP_BAND = id("swap_band");
@@ -149,6 +154,8 @@ public final class ForbiddenVisualMaterials {
                 ForbiddenVisualShaders.DRAGON_BREATH, Map.of("forbidden_hex_DragonCloud", 1f)));
         VisualMaterials.register(IMPERIUS_THREAD, new VisualMaterial(VisualMaterial.Pipeline.SHADER_ALPHA,
                 ForbiddenVisualShaders.SOUL_THREAD, Map.of()));
+        VisualMaterials.register(FAMILIAR_SOUL, new VisualMaterial(VisualMaterial.Pipeline.SHADER_ALPHA,
+                ForbiddenVisualShaders.SOUL_THREAD, Map.of("FlowSpeed", .45f, "GlowStrength", .32f)));
         VisualMaterials.register(IMPERIUS_FLAME, new VisualMaterial(VisualMaterial.Pipeline.SHADER_ALPHA,
                 ForbiddenVisualShaders.SOUL_THREAD, Map.of("forbidden_hex_SoulMode", 1f)));
         VisualMaterials.register(IMPERIUS_RING, new VisualMaterial(VisualMaterial.Pipeline.SHADER_ALPHA,
@@ -281,6 +288,14 @@ public final class ForbiddenVisualMaterials {
                 ForbiddenVisualShaders.PURGE_SWEEP, Map.of("forbidden_hex_PurgeMode", 1f)));
         VisualMaterials.register(PURGE_MOTE, new VisualMaterial(VisualMaterial.Pipeline.ENERGY_ADDITIVE,
                 ForbiddenVisualShaders.PURGE_SWEEP, Map.of("forbidden_hex_PurgeMode", 2f)));
+        VisualMaterials.register(FLOATING_LIGHT, new VisualMaterial(VisualMaterial.Pipeline.ENERGY_ADDITIVE,
+                ForbiddenVisualShaders.PURGE_SWEEP, Map.of("forbidden_hex_PurgeMode", 3f)));
+        VisualMaterials.register(SPELL_NODE, new VisualMaterial(VisualMaterial.Pipeline.ENERGY_ADDITIVE,
+                ForbiddenVisualShaders.PURGE_SWEEP, Map.of("forbidden_hex_PurgeMode", 4f)));
+        VisualMaterials.register(HEX_ORB_NODE, new VisualMaterial(VisualMaterial.Pipeline.ENERGY_ADDITIVE,
+                ForbiddenVisualShaders.PURGE_SWEEP, Map.of("forbidden_hex_PurgeMode", 5f)));
+        VisualMaterials.register(OFFERING_ORBIT, new VisualMaterial(VisualMaterial.Pipeline.ENERGY_ADDITIVE,
+                ForbiddenVisualShaders.PURGE_SWEEP, Map.of("forbidden_hex_PurgeMode", 6f)));
         VisualMaterials.register(SWAP_SIGIL, new VisualMaterial(VisualMaterial.Pipeline.ENERGY_ADDITIVE,
                 ForbiddenVisualShaders.SWAP_RIFT, Map.of()));
         VisualMaterials.register(SWAP_SLIT, new VisualMaterial(VisualMaterial.Pipeline.ENERGY_ADDITIVE,

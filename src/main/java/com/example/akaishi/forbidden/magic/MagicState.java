@@ -541,6 +541,11 @@ public final class MagicState implements ForbiddenSubState {
     // IBodySubState
     // ------------------------------------------------------------------
 
+    public void copyTransientTimersFrom(MagicState source) {
+        overloadUntil = source.overloadUntil;
+        cooldownUntil = source.cooldownUntil;
+    }
+
     /**
      * 死亡克隆时的瞬态清理（§16.2）：
      * <b>热值归零</b>；等级 / 已解锁词 / 三池 / 源<b>一律保留</b>

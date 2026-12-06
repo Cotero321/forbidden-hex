@@ -130,7 +130,7 @@ final class AncientActions {
                     else burst(caster, spell, point, point, (float) radius, AncientCastFx.Kind.WARD);
                 };
             }
-            case FLOATING_LIGHT, FROST_BRIDGE, BULWARK -> AncientTerrain.prepare(caster, spell, power);
+            case FLOATING_LIGHT -> () -> AncientTerrain.floatingLight(caster, power);
             case TREASURE_SIGHT -> AncientTreasure.room(caster) ? () -> AncientTreasure.start(caster, power) : null;
             case WIND_SCREEN, MIRROR_WARD -> () -> AncientScreens.start(caster, spell, power);
             case VEX_SUMMON -> AncientMinions.canSummon(caster) ? () -> AncientMinions.summon(caster, power) : null;

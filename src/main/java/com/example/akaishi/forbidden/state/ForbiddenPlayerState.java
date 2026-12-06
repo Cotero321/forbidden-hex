@@ -89,9 +89,13 @@ public final class ForbiddenPlayerState {
                 destination.load(source.save());
                 com.example.akaishi.forbidden.magic.rework.ReworkServerSessions.handoffCancelledClone(
                         original,event.getEntity(),source.magic,destination.magic);
-                destination.sanity.clearTemporaries();
-                destination.magic.clearTemporaries();
-                if (event.isWasDeath()) destination.magic.resetHealthProjection();
+                if (event.isWasDeath()) {
+                    destination.sanity.clearTemporaries();
+                    destination.magic.clearTemporaries();
+                    destination.magic.resetHealthProjection();
+                } else {
+                    destination.magic.copyTransientTimersFrom(source.magic);
+                }
                 destination.sanity.markDirty();
                 destination.magic.markDirty();
             }

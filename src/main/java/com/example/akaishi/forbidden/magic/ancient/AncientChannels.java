@@ -111,8 +111,15 @@ final class AncientChannels {
                 || !AncientCastRuntime.partsKey(channel.wand).equals(channel.parts) || caster.getInventory().selected != channel.selected
                 || !caster.isUsingItem() || caster.getUseItem() != channel.wand || AncientStatuses.castBlocked(caster)) return false;
         if (channel.spell == AncientSpell.DISINTEGRATION_RAY && caster.distanceToSqr(channel.position) > .16) return false;
-        return channel.locked == null || AncientTargeting.hostile(caster, channel.locked) && caster.distanceToSqr(channel.locked) <= 100
-                && AncientFields.visible(caster, caster.getEyePosition(), channel.locked.getBoundingBox().getCenter());
+        return validTarget(caster, channel);
+    }
+
+    static boolean validTarget(ServerPlayer caster, Channel channel) {
+        LivingEntity target = channel.locked;
+        return target == null || target.level() == channel.level && !target.isRemoved()
+                && (!(target instanceof ServerPlayer player) || !player.hasDisconnected())
+                && AncientTargeting.hostile(caster, target) && caster.distanceToSqr(target) <= 100
+                && AncientFields.visible(caster, caster.getEyePosition(), target.getBoundingBox().getCenter());
     }
 
     private static boolean pulseDamage(ServerPlayer caster, Channel channel, LivingEntity target, float amount) {

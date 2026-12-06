@@ -4,6 +4,7 @@ import com.ssakuracotero.umbralib.api.client.ClientShaderCompatibility;
 import com.ssakuracotero.umbralib.api.client.geometry.EnergyGeometry;
 import com.ssakuracotero.umbralib.api.compat.ShaderCompatibility;
 import com.ssakuracotero.umbralib.api.client.render.EnergyRenderTypes;
+import com.ssakuracotero.umbralib.api.client.render.PostComposite;
 import com.ssakuracotero.umbralib.api.client.geometry.VolumeGeometry;
 import com.example.akaishi.forbidden.forge.magic.visual.SpellVfx;
 import com.example.akaishi.forbidden.forge.magic.visual.SpellVisualPainter;
@@ -90,7 +91,8 @@ final class AncientFieldBrush {
         pose.pushPose();
         pose.translate(center.x, center.y, center.z);
         int sides = detail > .72f ? 10 : 6;
-        VolumeGeometry.ellipsoid(buffers.getBuffer(EnergyRenderTypes.volume(false)), pose, radius, height, alpha, rgb, rim, sides, 4, angle, false);
+        // The vanilla emissive type tests the world depth but writes only color after composite.
+        VolumeGeometry.ellipsoid(buffers.getBuffer(EnergyRenderTypes.volume(PostComposite.inScope())), pose, radius, height, alpha, rgb, rim, sides, 4, angle, false);
         VolumeGeometry.ellipsoid(buffers.getBuffer(EnergyRenderTypes.volume(true)), pose, radius, height, alpha * .8f, rgb, rim, sides, 4, angle, true);
         pose.popPose();
     }

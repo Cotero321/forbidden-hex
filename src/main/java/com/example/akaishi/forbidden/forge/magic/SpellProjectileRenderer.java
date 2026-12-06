@@ -1,6 +1,7 @@
 package com.example.akaishi.forbidden.forge.magic;
 
 import com.example.akaishi.AkaishiMod;
+import com.example.akaishi.forbidden.forge.client.visual.SpellLightNodes;
 import com.ssakuracotero.umbralib.api.client.ClientVisualBudget;
 import com.ssakuracotero.umbralib.api.client.geometry.EnergyGeometry;
 import com.example.akaishi.forbidden.forge.magic.visual.SpellVfx;
@@ -8,6 +9,8 @@ import com.example.akaishi.forbidden.forge.magic.visual.SpellVisualEventHandler;
 import com.example.akaishi.forbidden.forge.magic.visual.SpellVisualPainter;
 import com.example.akaishi.forbidden.magic.particle.MagicInkStyle;
 import com.example.akaishi.forbidden.magic.projectile.SpellProjectile;
+import com.example.akaishi.forbidden.magic.table.MagicIds;
+import com.example.akaishi.forbidden.magic.visual.SpellCarrierForm;
 import com.example.akaishi.forbidden.magic.visual.SpellVisual;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
@@ -154,12 +157,19 @@ public class SpellProjectileRenderer extends EntityRenderer<SpellProjectile> {
         float bright = visual.brightness();
         String inkId = visual.inkId();
         ResourceLocation head = orbTexture(inkId);
-        SpellVisualPainter.flatQuad(buffers, poseStack, SpellVfx.HALO, billboard,
-                Math.max(0.26f, size * 1.10f) * decorationScale,
-                Math.min(0.38f, bright * 0.30f) * decorationAlpha * visibility, visual.sourceRgb());
-        SpellVisualPainter.flatQuad(buffers, poseStack, head, billboard,
-                Math.max(0.15f, size * 0.58f) * Mth.lerp(nearBlend, 0.50f, 1f),
-                Math.min(0.72f, bright * 0.68f) * visibility, visual.inkRgb());
+        float haloSize = Math.max(0.26f, size * 1.10f) * decorationScale;
+        float haloAlpha = Math.min(0.38f, bright * 0.30f) * decorationAlpha * visibility;
+        float headSize = Math.max(0.15f, size * 0.58f) * Mth.lerp(nearBlend, 0.50f, 1f);
+        float headAlpha = Math.min(0.72f, bright * 0.68f) * visibility;
+        if (MagicIds.Ink.YAO.equals(inkId) && visual.carrier() == SpellCarrierForm.ORB) {
+            SpellLightNodes.paint(entity, SpellLightNodes.Style.SOURCE_HALO, poseStack, buffers, Vec3.ZERO,
+                    billboard, haloSize, 1f, haloAlpha, visual.sourceRgb());
+            SpellLightNodes.paint(entity, SpellLightNodes.Style.NODE, poseStack, buffers, Vec3.ZERO,
+                    billboard, headSize, 1f, headAlpha, visual.inkRgb());
+        } else {
+            SpellVisualPainter.flatQuad(buffers, poseStack, SpellVfx.HALO, billboard, haloSize, haloAlpha, visual.sourceRgb());
+            SpellVisualPainter.flatQuad(buffers, poseStack, head, billboard, headSize, headAlpha, visual.inkRgb());
+        }
         if (detail > 0.5f && nearBlend > 0.02f && motion.lengthSqr() > 1.0e-6d) {
             paintOrbitMotes(poseStack, buffers, visual, motion, billboard, head, size * decorationScale,
                     bright * nearBlend * visibility, time);

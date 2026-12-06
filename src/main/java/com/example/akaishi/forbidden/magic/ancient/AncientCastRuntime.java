@@ -46,6 +46,7 @@ import java.math.BigInteger;
 import java.util.IdentityHashMap;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.BooleanSupplier;
 
 @Mod.EventBusSubscriber(modid = "forbidden_hex")
 public final class AncientCastRuntime {
@@ -145,11 +146,14 @@ public final class AncientCastRuntime {
             case ANTIDOTE, REPULSE, PULL, ARMOR_SPLINTER, BIND_FEET, MEND, ULTIMATE_FLASH, GREATER_HEAL, REBIRTH -> true;
             default -> false;
         };
+        boolean placesBlocks = spell == AncientSpell.FROST_BRIDGE || spell == AncientSpell.BULWARK;
+        var placement = placesBlocks ? AncientTerrain.preparePlacement(caster, spell, power) : null;
         var action = spell == AncientSpell.COMBAT_STANCE && !AncientStanceBlade.locked(caster)
                 ? (AncientActions.Action) () -> AncientStanceBlade.start(caster, hand, wand, power, plan.cooldownFactor())
-                : baseSpell ? null : AncientActions.prepare(caster, spell, power, hand);
+                : baseSpell || placesBlocks ? null : AncientActions.prepare(caster, spell, power, hand);
         var channel = spell.channel() ? AncientChannels.prepare(caster, spell, power, plan.price(), hand, wand, core) : null;
-        if (!baseSpell && action == null && channel == null) return reject(caster, hand, spell, "no_target");
+        if (!baseSpell && action == null && channel == null && placement == null)
+            return reject(caster, hand, spell, "no_target");
         String partsBefore = partsKey(wand);
         var cooldowns = magic.reworkCooldowns();
         var ticket = cooldowns.reserveShared(now, ReworkCooldownLedger.GcdMode.NORMAL);
@@ -160,10 +164,20 @@ public final class AncientCastRuntime {
             BigInteger quote = applySigil(plan.price(), sigil);
             PaymentReceipt receipt = MagicPayment.payQuoted(caster, spell.source(), quote, account(wand, magic, spell.source()));
             if (receipt == null) return reject(caster, hand, spell, "resources");
-            if (!bound(caster, hand, wand, core) || !partsBefore.equals(partsKey(wand)) || AncientStatuses.castBlocked(caster) || caster.serverLevel() != world || !cooldowns.commitReserved(ticket)) {
-                MagicPayment.refund(caster, receipt, 1);
-                return reject(caster, hand, spell, "invalid");
+            BooleanSupplier validCast = () -> caster.serverLevel() == world && !caster.hasDisconnected()
+                    && bound(caster, hand, wand, core) && partsBefore.equals(partsKey(wand))
+                    && !AncientStatuses.castBlocked(caster) && !MagicCastManager.isCasting(caster)
+                    && (channel == null || AncientChannels.validTarget(caster, channel));
+            BooleanSupplier authorize = () -> validCast.getAsBoolean() && cooldowns.commitReserved(ticket);
+            boolean authorized = false;
+            try {
+                // Keep the cooldown reservation pending during Forge placement callbacks.
+                authorized = placement == null ? authorize.getAsBoolean()
+                        : validCast.getAsBoolean() && placement.install(caster, authorize);
+            } finally {
+                if (!authorized) MagicPayment.refund(caster, receipt, 1);
             }
+            if (!authorized) return reject(caster, hand, spell, "invalid");
             consumeSigil(caster, sigil, hand);
             if (spell != AncientSpell.REBIRTH) {
                 int delayed = switch (spell) { case GOLDEN_STASIS -> AncientStatusFx.STASIS_TICKS; case SANCTUARY -> 120;
@@ -214,6 +228,7 @@ public final class AncientCastRuntime {
                     caster.displayClientMessage(Component.translatable("spell.forbidden_hex.ancient.rebirth.armed", protection / 20), true);
                     refreshRebirth(caster, stored, now);
                 }
+                case FROST_BRIDGE, BULWARK -> placement.finish();
                 default -> { if (channel != null) AncientChannels.start(caster, channel); else action.apply(); }
             }
             Vec3 origin = caster.getEyePosition();
