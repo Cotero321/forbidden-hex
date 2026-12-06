@@ -263,6 +263,16 @@ public final class RitualRuntimeGameTests {
         return altar;
     }
 
+    /**
+     * Finishes scan work queued by fixture block changes such as pedestal offerings. The live network spreads one
+     * shared budget across every altar in the level, so without this the receiver's readiness at an exact tick
+     * depends on test order rather than on the ritual under test.
+     */
+    private static void settle(GameTestHelper helper, SourceAltarBlockEntity altar) {
+        for (int i = 0; i < 8192 && !altar.isOperational(); i++) altar.scanStep(8192);
+        helper.assertTrue(altar.isOperational(), "Receiver altar did not finish its pending scan");
+    }
+
     private static boolean holding(GameTestHelper helper, BlockPos core, RitualRun.Hold reason) {
         RitualRun run = core(helper, core).run();
         return run != null && run.holding(reason);
@@ -928,6 +938,7 @@ public final class RitualRuntimeGameTests {
         second(helper, conversionPos, 1);
         helper.assertTrue(donor.getHealth() == initialHp && receiver.energyUnits() == 4
                 && conversion.run().second() == 1, "An unavailable initiator replayed the offline ledger");
+        settle(helper, receiver);
         long conversionDebit = pulseWithInitiator(level, conversionPos, conversion, oldActor);
         long rejectedDrainDebit = pulseWithInitiator(level, drainPos, drain, drainActor);
         CompoundTag resumed = conversion.saveWithoutMetadata().getCompound("Run");
@@ -968,10 +979,14 @@ public final class RitualRuntimeGameTests {
                     && drainLedger.getFloat("DrainedHp") == hpLost && drainLedger.getFloat("RestoredHp") == hpRestored,
                     "Drain did not settle actual HP at 20 ticks. debit=" + drainDebit + " donorLoss=" + hpLost
                             + " initiatorGain=" + hpRestored + " run=" + drainLedger);
-            helper.assertTrue(pulseWithInitiator(level, conversionPos, conversion, oldActor) == 0
+            settle(helper, receiver);
+            long reverseDebit = pulseWithInitiator(level, conversionPos, conversion, oldActor);
+            helper.assertTrue(reverseDebit == 0
                     && conversion.run().second() == 2 && conversion.run().paidHalfUnits() == 4
                     && conversion.run().holding(RitualRun.Hold.DONOR_BUSY) && receiver.energyUnits() == beforeReverse
-                    && donor.getHealth() == donorAfterDrain, "Conversion double-spent the donor after drain won the slot");
+                    && donor.getHealth() == donorAfterDrain, "Conversion double-spent the donor after drain won the slot. debit="
+                    + reverseDebit + " energy=" + receiver.energyUnits() + "/" + beforeReverse + " donor=" + donor.getHealth()
+                    + "/" + donorAfterDrain + " run=" + conversion.saveWithoutMetadata().getCompound("Run"));
             helper.succeed();
         });
     }
