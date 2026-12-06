@@ -101,6 +101,9 @@ public final class ReworkWandCastingGameTests {
         Rig rig=nativeRig(h,ItemStack.EMPTY,origin);
         ServerPlayer player=rig.player();
         MagicStates.state(player).setLevel(6);
+        for (String label : List.of("击", "投", "连", "渐")) {
+            MagicStates.state(player).unlockWord(wordId(label));
+        }
         player.moveTo(base.getX()+.5,base.getY()+1,base.getZ()+.5,0,0);
         table.setItem(AkaishiInscriptionTableBlockEntity.CORE_SLOT,MagicCoreItem.blank(MagicSource.SAN));
         table.setItem(AkaishiInscriptionTableBlockEntity.BRUSH_SLOT,new ItemStack(AkaishiMagicItems.magicBrush.get()));

@@ -6,6 +6,15 @@ import com.example.akaishi.forbidden.altar.SourceAltarStructure;
 import com.example.akaishi.forbidden.altar.SourceAltarStructure.Layout;
 import com.example.akaishi.forbidden.block.AkaishiMotherAltarBlocks;
 import com.example.akaishi.forbidden.forge.CodexProjectionBuild;
+import com.example.akaishi.forbidden.forge.client.codex.CodexProjectionPlans.Plan;
+import com.example.akaishi.forbidden.ritual.RitualCategory;
+import com.example.akaishi.forbidden.ritual.RitualContent;
+import com.example.akaishi.forbidden.ritual.RitualLayout;
+import com.example.akaishi.forbidden.ritual.RitualProperties;
+import com.example.akaishi.forbidden.ritual.RitualStabilizerBlock;
+import com.example.akaishi.forbidden.ritual.RitualStabilizerKind;
+import com.example.akaishi.forbidden.transmutation.LifeFurnaceRules;
+import com.example.akaishi.forbidden.transmutation.life_furnace.LifeFurnaceContent;
 import com.example.akaishi.forbidden.multiblock.AkaishiGoatAltarTiersStructure;
 import com.example.akaishi.forbidden.multiblock.AkaishiGoatAltarTiersStructure.GuideCell;
 import com.ssakuracotero.umbralib.api.client.render.PostComposite;
@@ -38,10 +47,17 @@ final class CodexStructureProjection {
             new StructureProjectionRenderer.Style(0x73A6D9FF, 0xE65CD1FF, 0xE6FF4A38);
 
     private static ClientLevel world;
+    private static final StructureProjectionRenderer.Style SELECTED =
+            new StructureProjectionRenderer.Style(0x73FFCA60, 0xFFFAC268, 0xFFFAC268);
+
+    private static Plan pending = Plan.NONE;
     private static int pendingTier;
-    private static boolean pendingSource;
+    private static RitualCategory chalk;
+    private static int ritualLayer;
+    private static boolean offeringsKnown;
     private static Projection active;
     private static List<StructureProjectionRenderer.Cell> visible = List.of();
+    private static List<StructureProjectionRenderer.Cell> highlighted = List.of();
 
     private CodexStructureProjection() {
     }
@@ -54,9 +70,8 @@ final class CodexStructureProjection {
                 new PostCompositeLayer() {
                     @Override
                     public void render(Frame frame) {
-                        if (world == frame.level() && !visible.isEmpty()) {
-                            StructureProjectionRenderer.render(new StructureProjectionRenderer.Context(
-                                    frame.poseStack(), frame.camera().getPosition(), null, visible, STYLE));
+                        if (world == frame.level()) {
+                            draw(frame.poseStack(), frame.camera().getPosition(), null);
                         }
                     }
                 });
@@ -93,34 +108,82 @@ final class CodexStructureProjection {
     }
 
     private static void updateSelection(LocalPlayer player) {
-        if (active != null && active.tier() > 0 && player.isShiftKeyDown()
-                && CodexHeldBook.bookHand(player) != null) {
-            CodexProjectionBuild.send(active.anchor(), active.tier());
-            return;
-        }
-        if (active != null || pendingSource || (pendingTier != 0 && !player.isShiftKeyDown())) {
+        InteractionHand hand = CodexHeldBook.bookHand(player);
+        boolean cycle = hand != null && player.isShiftKeyDown();
+        if (active != null) {
+            if (cycle && changeActiveLayer(player)) return;
             clear();
             message(player, "cancelled");
             return;
         }
-        if (pendingTier == 0) {
-            InteractionHand hand = CodexHeldBook.bookHand(player);
-            if (hand == null || !CodexHeldBook.isReading(player)) {
-                return;
+        if (selecting()) {
+            if (cycle && pending == Plan.MOTHER) {
+                pendingTier = pendingTier % 3 + 1;
+                message(player, "select", pendingTier, button());
+            } else if (cycle && pending == Plan.RITUAL) {
+                RitualCategory[] colors = RitualCategory.values();
+                chalk = colors[(chalk.ordinal() + 1) % colors.length];
+                message(player, "ritual_select_general", chalkName(), button());
+            } else {
+                clear();
+                message(player, "cancelled");
             }
-            pendingSource = CodexSourceAltarPage.isOpen(CodexHeldBook.view());
-            CodexHeldBook.toggle(hand);
-            if (pendingSource) {
-                message(player, "source_select");
-                return;
+            return;
+        }
+        if (hand == null || !CodexHeldBook.isReading(player)) return;
+        CodexHeldNav.View view = CodexHeldBook.view();
+        if (view.level() != CodexHeldNav.Level.BODY) return;
+        var entry = CodexHeldIndex.entry(view.volume(), view.entry());
+        pending = CodexSourceAltarPage.isOpen(view) ? Plan.SOURCE : CodexProjectionPlans.plan(entry);
+        if (!selecting()) return;
+        offeringsKnown = pending == Plan.LIGHTS && entry.progress().visibleStages() >= 3;
+        CodexHeldBook.toggle(hand);
+        switch (pending) {
+            case SOURCE -> message(player, "source_select");
+            case MOTHER -> {
+                pendingTier = 1;
+                message(player, "select", pendingTier, button());
+            }
+            case FURNACE -> message(player, "furnace_select");
+            case LIGHTS -> message(player, "lights_select");
+            default -> {
+                chalk = pending.chalk();
+                if (pending == Plan.RITUAL) message(player, "ritual_select_general", chalkName(), button());
+                else message(player, "ritual_select", chalkName());
             }
         }
-        pendingTier = pendingTier % 3 + 1;
-        message(player, "select", pendingTier, CodexBookKeys.PROJECTION.getTranslatedKeyMessage());
+    }
+
+    private static boolean changeActiveLayer(LocalPlayer player) {
+        if (active.plan() == Plan.MOTHER) {
+            CodexProjectionBuild.send(active.anchor(), active.tier());
+            return true;
+        }
+        if (active.plan().ritual()) {
+            ritualLayer = (ritualLayer + 1) % (2 + RitualLayout.STABILIZER_TIERS.size());
+            active = new Projection(active.anchor(), active.plan(), 0, ritualPlacements(active.anchor()));
+            message(player, "ritual_layer", Component.translatable(MESSAGES + "ritual_layer." + ritualLayer), button());
+        } else if (offeringsKnown && (active.plan() == Plan.LIGHTS || active.plan() == Plan.OFFERINGS)) {
+            Plan plan = active.plan() == Plan.LIGHTS ? Plan.OFFERINGS : Plan.LIGHTS;
+            active = new Projection(active.anchor(), plan, 0, List.of());
+            message(player, plan == Plan.LIGHTS ? "lights_active" : "offerings_active", button());
+        } else {
+            return false;
+        }
+        refresh(player);
+        return true;
+    }
+
+    private static Component chalkName() {
+        return RitualContent.chalkItem(chalk).getDescription();
+    }
+
+    private static Component button() {
+        return CodexBookKeys.PROJECTION.getTranslatedKeyMessage();
     }
 
     private static boolean selecting() {
-        return pendingSource || pendingTier != 0;
+        return pending != Plan.NONE;
     }
 
     private static void place(InputEvent.InteractionKeyMappingTriggered event) {
@@ -141,10 +204,16 @@ final class CodexStructureProjection {
         }
         BlockPos clicked = hit.getBlockPos();
         BlockPos anchor = clicked.relative(hit.getDirection());
-        if (pendingSource) {
-            placeSource(player, anchor);
-            return;
+        switch (pending) {
+            case SOURCE -> placeSource(player, anchor);
+            case MOTHER -> placeMother(player, clicked, anchor);
+            case FURNACE -> placeFurnace(player, clicked, anchor);
+            case LIGHTS -> placeLights(player, clicked);
+            default -> placeRitual(player, clicked, anchor);
         }
+    }
+
+    private static void placeMother(LocalPlayer player, BlockPos clicked, BlockPos anchor) {
         if (world.getBlockState(clicked).is(AkaishiMotherAltarBlocks.CHISHI_MOTHER_ALTAR.get())) {
             BlockPos primary = AkaishiGoatAltarTiersStructure.findPrimary(world, clicked);
             anchor = primary == null ? clicked : primary;
@@ -162,7 +231,8 @@ final class CodexStructureProjection {
             }
             placements.add(new Placement(position, cell.previewState(), cell::accepts));
         }
-        active = new Projection(anchor, pendingTier, List.copyOf(placements));
+        active = new Projection(anchor, Plan.MOTHER, pendingTier, List.copyOf(placements));
+        pending = Plan.NONE;
         pendingTier = 0;
         message(player, "placed", CodexBookKeys.PROJECTION.getTranslatedKeyMessage());
         refresh(player);
@@ -185,13 +255,111 @@ final class CodexStructureProjection {
                 current.is(preview.getBlock()) && (!current.getValue(SourceAltarBlock.FORMED)
                         || members.containsAll(CodexSourceAltarPage.members(SourceAltarStructure.layout(pos, current))))))
                 .toList();
-        active = new Projection(anchor, 0, placements);
-        pendingSource = false;
+        active = new Projection(anchor, Plan.SOURCE, 0, placements);
+        pending = Plan.NONE;
         message(player, "source_placed", CodexBookKeys.PROJECTION.getTranslatedKeyMessage());
         refresh(player);
     }
 
+    private static void placeLights(LocalPlayer player, BlockPos clicked) {
+        BlockState state = world.getBlockState(clicked);
+        if (!(state.getBlock() instanceof SourceAltarBlock) || !state.getValue(SourceAltarBlock.FORMED)) {
+            message(player, "lights_select");
+            return;
+        }
+        BlockPos anchor = SourceAltarStructure.layout(clicked, state).origin();
+        active = new Projection(anchor, pending, 0, List.of());
+        pending = Plan.NONE;
+        message(player, offeringsKnown ? "lights_active" : "area_placed", button());
+        refresh(player);
+    }
+
+    private static void placeFurnace(LocalPlayer player, BlockPos clicked, BlockPos anchor) {
+        if (world.getBlockState(clicked).is(LifeFurnaceContent.BLOCK.get())) anchor = clicked;
+        BlockPos opposite = anchor.offset(LifeFurnaceRules.STRUCTURE_WIDTH - 1,
+                LifeFurnaceRules.STRUCTURE_HEIGHT - 1, LifeFurnaceRules.STRUCTURE_DEPTH - 1);
+        if (world.isOutsideBuildHeight(anchor) || world.isOutsideBuildHeight(opposite)) {
+            message(player, "height");
+            return;
+        }
+        if (!world.getWorldBorder().isWithinBounds(anchor) || !world.getWorldBorder().isWithinBounds(opposite)) {
+            message(player, "border");
+            return;
+        }
+        active = new Projection(anchor, pending, 0, List.of());
+        pending = Plan.NONE;
+        message(player, "area_placed", button());
+        refresh(player);
+    }
+
+    private static void placeRitual(LocalPlayer player, BlockPos clicked, BlockPos anchor) {
+        if (world.getBlockState(clicked).is(RitualContent.CORE.get())) anchor = clicked;
+        if (world.isOutsideBuildHeight(anchor)) {
+            message(player, "height");
+            return;
+        }
+        int reach = RitualLayout.REACH;
+        if (!world.getWorldBorder().isWithinBounds(anchor.offset(-reach, 0, -reach))
+                || !world.getWorldBorder().isWithinBounds(anchor.offset(reach, 0, reach))) {
+            message(player, "border");
+            return;
+        }
+        active = new Projection(anchor, pending, 0, ritualPlacements(anchor));
+        pending = Plan.NONE;
+        message(player, "ritual_layer", Component.translatable(MESSAGES + "ritual_layer.0"), button());
+        refresh(player);
+    }
+
+    private static List<Placement> ritualPlacements(BlockPos anchor) {
+        List<Placement> placements = new ArrayList<>();
+        var core = RitualContent.CORE.get();
+        var chalkBlock = RitualContent.chalkBlock(chalk);
+        placements.add(new Placement(anchor, core.defaultBlockState(), state -> state.is(core)));
+        addRitualSlots(placements, anchor, RitualLayout.CHALK,
+                chalkBlock.defaultBlockState().setValue(RitualProperties.CATEGORY, chalk),
+                state -> state.is(chalkBlock) && state.getValue(RitualProperties.CATEGORY) == chalk);
+        if (ritualLayer > 0) {
+            var pedestal = RitualContent.PEDESTAL.get();
+            addRitualSlots(placements, anchor, RitualLayout.PEDESTALS, pedestal.defaultBlockState(), state -> state.is(pedestal));
+        }
+        for (int i = 0; i < ritualLayer - 1; i++) {
+            var sample = switch (chalk) {
+                case OVERWORLD -> RitualStabilizerKind.BONE_BELL;
+                case NETHER -> RitualStabilizerKind.SOUL_CANDLE_CLUSTER;
+                case END -> RitualStabilizerKind.STARSAND_HOURGLASS;
+            };
+            addRitualSlots(placements, anchor, RitualLayout.STABILIZER_TIERS.get(i),
+                    RitualContent.stabilizer(sample).defaultBlockState(),
+                    state -> state.getBlock() instanceof RitualStabilizerBlock block && block.kind().category() == chalk);
+        }
+        return List.copyOf(placements);
+    }
+
+    private static void addRitualSlots(List<Placement> placements, BlockPos anchor, List<int[]> offsets,
+                                       BlockState preview, Predicate<BlockState> matches) {
+        for (int[] offset : offsets) {
+            placements.add(new Placement(anchor.offset(offset[0], 0, offset[1]), preview, matches));
+        }
+    }
+
     private static void refresh(LocalPlayer player) {
+        switch (active.plan()) {
+            case LIGHTS -> {
+                visible = CodexAuxiliaryProjection.lights(world, active.anchor());
+                highlighted = List.of();
+                return;
+            }
+            case OFFERINGS -> {
+                visible = CodexAuxiliaryProjection.offerings(world, active.anchor());
+                highlighted = CodexAuxiliaryProjection.selectedOfferings(world, active.anchor());
+                return;
+            }
+            case FURNACE -> {
+                visible = CodexAuxiliaryProjection.furnace(world, active.anchor());
+                return;
+            }
+            default -> { }
+        }
         List<StructureProjectionRenderer.Cell> missing = new ArrayList<>();
         boolean allLoaded = true;
         for (Placement placement : active.placements()) {
@@ -204,12 +372,12 @@ final class CodexStructureProjection {
             if (!placement.matches().test(current)) {
                 missing.add(new StructureProjectionRenderer.Cell(pos, placement.previewState(),
                         !current.canBeReplaced()));
-            } else if (active.tier() == 0 && !current.getValue(SourceAltarBlock.FORMED)) {
+            } else if (active.plan() == Plan.SOURCE && !current.getValue(SourceAltarBlock.FORMED)) {
                 allLoaded = false;
             }
         }
         visible = missing;
-        if (allLoaded && missing.isEmpty()) {
+        if (allLoaded && missing.isEmpty() && !active.plan().ritual()) {
             clear();
             message(player, "complete");
         }
@@ -217,17 +385,29 @@ final class CodexStructureProjection {
 
     private static void render(RenderLevelStageEvent event) {
         if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_PARTICLES
-                && !PostComposite.deferred() && world == Minecraft.getInstance().level && !visible.isEmpty()) {
-            StructureProjectionRenderer.render(new StructureProjectionRenderer.Context(
-                    event.getPoseStack(), event.getCamera().getPosition(), event.getFrustum(), visible, STYLE));
+                && !PostComposite.deferred() && world == Minecraft.getInstance().level) {
+            draw(event.getPoseStack(), event.getCamera().getPosition(), event.getFrustum());
+        }
+    }
+
+    private static void draw(com.mojang.blaze3d.vertex.PoseStack poses, Vec3 camera,
+                             net.minecraft.client.renderer.culling.Frustum frustum) {
+        if (!visible.isEmpty()) {
+            StructureProjectionRenderer.render(new StructureProjectionRenderer.Context(poses, camera, frustum, visible, STYLE));
+        }
+        if (!highlighted.isEmpty()) {
+            StructureProjectionRenderer.render(new StructureProjectionRenderer.Context(poses, camera, frustum, highlighted, SELECTED));
         }
     }
 
     private static void clear() {
+        pending = Plan.NONE;
         pendingTier = 0;
-        pendingSource = false;
+        ritualLayer = 0;
+        offeringsKnown = false;
         active = null;
         visible = List.of();
+        highlighted = List.of();
     }
 
     private static void message(LocalPlayer player, String key, Object... arguments) {
@@ -237,6 +417,6 @@ final class CodexStructureProjection {
     private record Placement(BlockPos position, BlockState previewState, Predicate<BlockState> matches) {
     }
 
-    private record Projection(BlockPos anchor, int tier, List<Placement> placements) {
+    private record Projection(BlockPos anchor, Plan plan, int tier, List<Placement> placements) {
     }
 }

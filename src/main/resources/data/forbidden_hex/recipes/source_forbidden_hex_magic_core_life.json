@@ -5,7 +5,11 @@
   },
   "ingredients": [
     {
-      "item": "forbidden_hex:compressed_biomass"
+      "type": "forge:partial_nbt",
+      "item": "minecraft:potion",
+      "nbt": {
+        "Potion": "minecraft:regeneration"
+      }
     },
     {
       "item": "minecraft:golden_carrot"

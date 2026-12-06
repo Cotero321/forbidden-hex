@@ -296,6 +296,9 @@ public final class ReworkInscriptionGameTests {
     private static ServerPlayer player(GameTestHelper h){
         var p=FakePlayerFactory.get(h.getLevel(),new GameProfile(UUID.randomUUID(),"rework-table"));
         p.getInventory().clearContent();MagicStates.state(p).load(new CompoundTag());com.example.akaishi.forbidden.sanity.SanityServiceImpl.state(p).markCodexUnlock("forbidden_hex:codex/inscription");
+        for (var word : ReworkWordCatalog.all()) {
+            if (word.category() != ReworkWordCatalog.Category.TARGET) MagicStates.state(p).unlockWord(word.id());
+        }
         return p;
     }
 }

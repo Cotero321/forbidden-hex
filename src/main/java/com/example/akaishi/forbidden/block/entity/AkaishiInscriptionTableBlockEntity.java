@@ -93,6 +93,7 @@ public final class AkaishiInscriptionTableBlockEntity extends BlockEntity
         if (selectedSlot < 0 || selectedSlot >= open) return key("block_room");
         if (!ReworkInscription.known(word)) return key("fail.words");
         if (ReworkWordCatalog.isTargetWord(word)) return key("target_separate");
+        if (state == null || !state.hasWord(word)) return key("fail.words");
         if (MagicInkTable.get(selectedInk) == null) return key("block_no_ink");
         if (!unlockedInks(player).contains(selectedInk)) return key("fail.ink_locked", inkLabel(selectedInk));
         ItemStack core = inventory.getItem(CORE_SLOT);
@@ -278,9 +279,13 @@ public final class AkaishiInscriptionTableBlockEntity extends BlockEntity
         if (s >= 0 && s < MAX_WORDS) selectedInks[s] = value >= 0 && value < INK_IDS.length ? INK_IDS[value] : "";
     }
 
-    /** 测试期新词全部解锁（用户 2026-11-27 Q1）；本批不支持的词仍显示，选取时由 ReworkInscription 拒绝并说明。 */
     public Set<String> unlockedWords(Player player) {
-        return new LinkedHashSet<>(ReworkInscription.wordIds());
+        var state = magicState(player);
+        Set<String> result = new LinkedHashSet<>();
+        for (String id : ReworkInscription.wordIds()) {
+            if (ReworkWordCatalog.isTargetWord(id) || (state != null && state.hasWord(id))) result.add(id);
+        }
+        return result;
     }
 
     public Set<String> unlockedInks(Player player) {
@@ -290,13 +295,11 @@ public final class AkaishiInscriptionTableBlockEntity extends BlockEntity
         int maxTier = Math.max(1, Math.min(6, level));
         int index = 0;
         for (String id : MagicInkTable.all().keySet()) {
-            if (tier(index) <= maxTier) result.add(id);     // 墨只按等级梯度解锁，与词无关
+            if (MagicInkTable.requiredLevel(index) <= maxTier) result.add(id);
             index++;
         }
         return result;
     }
-
-    private static int tier(int index) { return index < 3 ? 1 : index < 5 ? 2 : index < 7 ? 3 : index < 8 ? 4 : index < 10 ? 5 : 6; }
 
     private static MagicState magicState(Player player) {
         return MagicStates.state(player);
@@ -326,6 +329,8 @@ public final class AkaishiInscriptionTableBlockEntity extends BlockEntity
         if (!targetWord.isEmpty() && !ReworkWordCatalog.isTargetWord(targetWord)) return key("fail.words");
         var engraving = ReworkInscription.engraving(ReworkInscription.withTarget(wordsDraft, targetWord), draftInks());
         if (engraving.issue() != null) return engraving.issue();
+        var known = unlockedWords(player);
+        if (wordsDraft.stream().anyMatch(word -> !word.isEmpty() && !known.contains(word))) return key("fail.words");
         int open = com.example.akaishi.forbidden.menu.CoreLayout.openSlotCount(
                 magicState(player) == null ? MagicState.DEFAULT_LEVEL : magicState(player).level());
         for (int i = open; i < MAX_WORDS; i++) if (!selectedWord(i).isEmpty()) return key("block_room");

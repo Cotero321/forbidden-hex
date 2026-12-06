@@ -1,5 +1,6 @@
 package com.example.akaishi.forbidden.magic.ancient;
 
+import com.example.akaishi.forbidden.forge.CodexReadingProgress;
 import com.example.akaishi.forbidden.magic.MagicAttributes;
 import com.example.akaishi.forbidden.magic.MagicState;
 import com.example.akaishi.forbidden.magic.MagicStates;
@@ -178,6 +179,7 @@ public final class AncientCastRuntime {
                 if (!authorized) MagicPayment.refund(caster, receipt, 1);
             }
             if (!authorized) return reject(caster, hand, spell, "invalid");
+            CodexReadingProgress.mark(caster, "ancient_cast");
             consumeSigil(caster, sigil, hand);
             if (spell != AncientSpell.REBIRTH) {
                 int delayed = switch (spell) { case GOLDEN_STASIS -> AncientStatusFx.STASIS_TICKS; case SANCTUARY -> 120;

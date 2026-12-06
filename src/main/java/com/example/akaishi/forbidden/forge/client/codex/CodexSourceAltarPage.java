@@ -5,6 +5,10 @@ import com.example.akaishi.forbidden.altar.SourceAltarBlock;
 import com.example.akaishi.forbidden.altar.SourceAltarContent;
 import com.example.akaishi.forbidden.altar.SourceAltarStructure.Layout;
 import com.example.akaishi.forbidden.altar.workbench.SourceCrafting;
+import com.example.akaishi.forbidden.forge.CodexMaterials;
+import com.example.akaishi.forbidden.wand.WandAssemblyRecipe;
+import com.example.akaishi.forbidden.wand.WandPartCatalog;
+import com.example.akaishi.forbidden.wand.WandPartItem;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
@@ -17,7 +21,9 @@ import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.ShapedRecipe;
 import net.minecraft.world.level.block.state.BlockState;
 
+import java.util.Arrays;
 import java.util.List;
+import java.util.Set;
 
 final class CodexSourceAltarPage {
     private static final String KEY = "gui.forbidden_hex.codex.held.source_altar.";
@@ -29,6 +35,9 @@ final class CodexSourceAltarPage {
     private static final int SLOT_FILL = 0x26FFF2C9;
     private static final int[][] SOURCE_RING = {{27, 45}, {40, 51}, {46, 64}, {40, 77},
             {27, 83}, {14, 77}, {8, 64}, {14, 51}};
+    private static SourceCrafting assembly;
+    private static Set<String> assemblyMaterials;
+    private static SourceCrafting.DisplayInputs assemblyInputs;
 
     private CodexSourceAltarPage() {
     }
@@ -103,7 +112,7 @@ final class CodexSourceAltarPage {
     }
 
     static void drawSourceRing(CodexHeldPages.Page page, ClientLevel level, SourceCrafting recipe) {
-        var inputs = recipe.displayInputs();
+        var inputs = visibleInputs(recipe);
         slot(page, 27, 64, 12);
         drawIngredient(page, level, inputs.center(), 27, 64);
         for (int index = 0; index < SOURCE_RING.length; index++) {
@@ -117,6 +126,27 @@ final class CodexSourceAltarPage {
         int units = recipe.halfUnits();
         String cost = units / 2 + (units % 2 == 0 ? "" : ".5");
         page.center(Component.translatable("gui.forbidden_hex.source_workbench.cost", cost), 102, 0.65f, INK);
+    }
+
+    private static SourceCrafting.DisplayInputs visibleInputs(SourceCrafting recipe) {
+        if (!(recipe instanceof WandAssemblyRecipe)) return recipe.displayInputs();
+        Set<String> seen = CodexHeldIndex.materials();
+        if (assembly != recipe || assemblyMaterials != seen) {
+            var inputs = recipe.displayInputs();
+            assemblyInputs = new SourceCrafting.DisplayInputs(discoveredParts(inputs.center(), seen),
+                    inputs.ring().stream().map(ingredient -> discoveredParts(ingredient, seen)).toList());
+            assembly = recipe;
+            assemblyMaterials = seen;
+        }
+        return assemblyInputs;
+    }
+
+    private static Ingredient discoveredParts(Ingredient ingredient, Set<String> seen) {
+        return Ingredient.of(Arrays.stream(ingredient.getItems()).filter(stack -> {
+            if (!(stack.getItem() instanceof WandPartItem item)) return false;
+            var part = WandPartCatalog.get(item.def().id());
+            return part != null && seen.contains(CodexMaterials.key(part.materialItem(), part.activated()));
+        }));
     }
 
     private static void drawIngredient(CodexHeldPages.Page page, ClientLevel level, Ingredient ingredient, float x, float y) {
