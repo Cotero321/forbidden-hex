@@ -161,6 +161,9 @@ public final class FamiliarFieldRescue {
         w.warnedFire = null;
     }
 
+    /** Node budget per search; a 10-block sphere of open water is ~4.2k cells, each edge a swept collision test. */
+    private static final int AIR_GUIDE_NODES = 1536;
+
     private static boolean airGuide(FamiliarEntity f, ServerPlayer owner) {
         if (!owner.isUnderWater() || f.distanceToSqr(owner) > 100) return false;
         BlockPos origin = owner.blockPosition();
@@ -169,11 +172,13 @@ public final class FamiliarFieldRescue {
         parent.put(origin, origin);
         queue.add(origin);
         BlockPos exit = null;
-        while (!queue.isEmpty() && exit == null) {
+        while (!queue.isEmpty() && exit == null && parent.size() < AIR_GUIDE_NODES) {
             BlockPos from = queue.removeFirst();
             for (Direction direction : Direction.values()) {
                 BlockPos q = from.relative(direction);
+                // Cheap block tests first; the swept collision line only for cells that could join the route.
                 if (origin.distSqr(q) > 100 || parent.containsKey(q) || !loaded(owner, q)
+                        || !(owner.level().getFluidState(q).is(FluidTags.WATER) || breathable(owner, q))
                         || !line(owner, Vec3.atBottomCenterOf(from), Vec3.atBottomCenterOf(q))) continue;
                 parent.put(q, from);
                 if (breathable(owner, q)) {
@@ -197,11 +202,11 @@ public final class FamiliarFieldRescue {
             Map<BlockPos, BlockPos> back = new HashMap<>();
             approach.add(origin);
             back.put(origin, origin);
-            while (!approach.isEmpty() && !back.containsKey(frog)) {
+            while (!approach.isEmpty() && !back.containsKey(frog) && back.size() < AIR_GUIDE_NODES) {
                 BlockPos from = approach.removeFirst();
                 for (Direction d : Direction.values()) {
                     BlockPos q = from.relative(d);
-                    if (back.containsKey(q) || origin.distSqr(q) > 100 || !loaded(owner, q)
+                    if (back.size() >= AIR_GUIDE_NODES || back.containsKey(q) || origin.distSqr(q) > 100 || !loaded(owner, q)
                             || !owner.level().getFluidState(q).is(FluidTags.WATER)
                             || !line(owner, Vec3.atBottomCenterOf(from), Vec3.atBottomCenterOf(q))) continue;
                     back.put(q, from);

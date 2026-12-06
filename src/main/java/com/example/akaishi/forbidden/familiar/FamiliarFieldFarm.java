@@ -133,7 +133,8 @@ final class FamiliarFieldFarm {
                 int before = seeds.getCount();
                 owner.gameMode.useItemOn(owner, level, seeds, HAND, top(soil));
                 boolean grew = level.getBlockState(soil.above()).is(item.getBlock());
-                if (grew && seeds.getCount() == before) seeds.shrink(1);
+                // Creative useItemOn restores the count on purpose; only consume what survival would have.
+                if (grew && seeds.getCount() == before && !owner.getAbilities().instabuild) seeds.shrink(1);
                 return grew;
             });
             if (!plantedHere) break;

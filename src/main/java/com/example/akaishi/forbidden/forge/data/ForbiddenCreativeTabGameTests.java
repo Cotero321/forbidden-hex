@@ -154,8 +154,10 @@ public final class ForbiddenCreativeTabGameTests {
         member(helper, rituals, new ItemStack(AkaishiMotherAltarBlocks.CRYING_OBSIDIAN_RED.get()));
         member(helper, rituals, new ItemStack(ForbiddenMaterialItems.witherCharm.get()));
         Collection<ItemStack> misc = tab("misc").getDisplayItems();
-        // Includes the familiar refitter and all 28 familiar materials.
-        helper.assertTrue(misc.size() == 96, "Incorrect miscellaneous item count: " + misc.size());
+        // Includes the familiar refitter, all 28 familiar materials, 5 part templates and every familiar skill book.
+        int expectedMisc = 96 + com.example.akaishi.forbidden.familiar.core.FamiliarPartSlot.ORDER.size()
+                + com.example.akaishi.forbidden.familiar.core.FamiliarBookSkill.values().length;
+        helper.assertTrue(misc.size() == expectedMisc, "Incorrect miscellaneous item count: " + misc.size() + " != " + expectedMisc);
         familiarAndTransmutationItems().forEach(stack -> member(helper, misc, stack));
         member(helper, misc, new ItemStack(AkaishiCodexItems.knowledgeTest.get()));
         member(helper, misc, new ItemStack(ForbiddenMaterialItems.goldenMelonSlice.get()));
@@ -216,6 +218,9 @@ public final class ForbiddenCreativeTabGameTests {
         }
         for (String id : List.of("eyes", "head", "body", "limbs", "trim")) {
             items.add(new ItemStack(BuiltInRegistries.ITEM.get(new ResourceLocation(AkaishiMod.MOD_ID, "familiar_part_template_" + id))));
+        }
+        for (var skill : com.example.akaishi.forbidden.familiar.core.FamiliarBookSkill.values()) {
+            items.add(new ItemStack(skill.item()));
         }
         for (String material : FAMILIAR_MATERIALS) {
             items.add(new ItemStack(FamiliarMaterialItems.item(material).get()));

@@ -39,13 +39,18 @@ final class FamiliarSupplyBooks {
         f.soulState().time(skill.id(), FamiliarSoulBudget.now(f)+skill.cooldownTicks());
     }
 
-    private static boolean accessible(ServerPlayer owner, BlockPos pos) {
+    /**
+     * {@code probe} posts a real RightClickBlock so claim/protection mods can veto. Only player-issued commands probe;
+     * passive and job ticks would otherwise fire fake clicks every few ticks (claim spam, AncientTreasure survey).
+     */
+    private static boolean accessible(ServerPlayer owner, BlockPos pos, boolean probe) {
         if (pos == null || owner.isSpectator() || !owner.level().hasChunkAt(pos)
                 || !owner.level().mayInteract(owner,pos) || !owner.level().getWorldBorder().isWithinBounds(pos)
                 || !pos.closerToCenterThan(owner.position(),12.5)) return false;
         Vec3 center = Vec3.atCenterOf(pos);
         var hit = owner.level().clip(new ClipContext(owner.getEyePosition(),center,ClipContext.Block.OUTLINE,ClipContext.Fluid.NONE,owner));
         if (!hit.getBlockPos().equals(pos)) return false;
+        if (!probe) return true;
         CHECKING_ACCESS.set(true);
         try {
             var event = ForgeHooks.onRightClickBlock(owner, InteractionHand.MAIN_HAND, pos, hit);
@@ -53,8 +58,10 @@ final class FamiliarSupplyBooks {
         } finally { CHECKING_ACCESS.remove(); }
     }
 
-    private static Container chest(ServerPlayer owner, BlockPos pos) {
-        if (!accessible(owner,pos) || !(owner.level().getBlockEntity(pos) instanceof ChestBlockEntity box)
+    private static Container chest(ServerPlayer owner, BlockPos pos) { return chest(owner,pos,false); }
+
+    private static Container chest(ServerPlayer owner, BlockPos pos, boolean probe) {
+        if (!accessible(owner,pos,probe) || !(owner.level().getBlockEntity(pos) instanceof ChestBlockEntity box)
                 || !box.canOpen(owner) || ChestBlock.isChestBlockedAt(owner.level(),pos)) return null;
         var state = owner.level().getBlockState(pos);
         if (!(state.getBlock() instanceof ChestBlock block)) return null;
@@ -122,27 +129,34 @@ final class FamiliarSupplyBooks {
         boolean success = switch(skill) {
             case FETCH_ITEM -> fetch(f,p,target);
             case SORT_CHEST -> {
-                Container box=chest(p,pos);
+                Container box=chest(p,pos,true);
                 if (box==null || sample.isEmpty()) yield false;
                 int limit=Math.min(16,space(box,0,box.getContainerSize(),sample,true));
                 ItemStack moved=extract(p.getInventory(),9,36,sample,limit);
                 boolean any=!moved.isEmpty();
                 insert(box,0,box.getContainerSize(),moved,true);
+                if (!moved.isEmpty()) p.getInventory().placeItemBackInInventory(moved);
                 yield any;
             }
             case CHEST_INDEX -> query(f,p,sample);
             case FURNACE_TENDER -> {
-                if (!accessible(p,pos) || !(p.level().getBlockEntity(pos) instanceof AbstractFurnaceBlockEntity oven)
-                        || !oven.canOpen(p) || !p.level().getBlockState(pos).getValue(net.minecraft.world.level.block.AbstractFurnaceBlock.LIT)
+                var lit=net.minecraft.world.level.block.AbstractFurnaceBlock.LIT;
+                var ovenState=p.level().getBlockState(pos);
+                // Modded furnaces may extend the block entity without the vanilla LIT property.
+                if (!accessible(p,pos,true) || !(p.level().getBlockEntity(pos) instanceof AbstractFurnaceBlockEntity oven)
+                        || !oven.canOpen(p) || !ovenState.hasProperty(lit) || !ovenState.getValue(lit)
                         || !oven.canPlaceItem(1,sample)) yield false;
-                var fuel=extract(p.getInventory(),9,36,sample,Math.min(4,space(oven,1,2,sample,false)));
+                // Vanilla accepts a single empty bucket in the fuel slot.
+                int limit=sample.is(Items.BUCKET) ? 1 : Math.min(4,space(oven,1,2,sample,false));
+                var fuel=extract(p.getInventory(),9,36,sample,limit);
                 boolean any=!fuel.isEmpty();
                 insert(oven,1,2,fuel,false);
+                if (!fuel.isEmpty()) p.getInventory().placeItemBackInInventory(fuel);
                 yield any;
             }
             case PACK_RUN -> startRoute(f,p,pos,sample);
             case CRAFT_SUPPLIES -> {
-                Container box=chest(p,pos);
+                Container box=chest(p,pos,true);
                 yield box!=null && FamiliarCraftSupplies.collect(f,p,box);
             }
             default -> false;
@@ -152,7 +166,7 @@ final class FamiliarSupplyBooks {
     }
 
     private static boolean register(FamiliarEntity f, ServerPlayer p, BlockPos pos) {
-        if (chest(p,pos)==null) return false;
+        if (chest(p,pos,true)==null) return false;
         var s=data(f);
         long[] old=s.getString("storeDim").equals(dimension(p)) ? s.getLongArray("stores") : new long[0];
         var next=java.util.stream.LongStream.concat(Arrays.stream(old).filter(x->x!=pos.asLong()),java.util.stream.LongStream.of(pos.asLong())).toArray();
@@ -185,7 +199,7 @@ final class FamiliarSupplyBooks {
 
     private static boolean startRoute(FamiliarEntity f,ServerPlayer p,BlockPos pos,ItemStack sample) {
         var s=data(f);
-        Container box=chest(p,pos);
+        Container box=chest(p,pos,true);
         if(box==null || sample.isEmpty()) return false;
         if(!awaitingDestination(f) || !dimension(p).equals(s.getString("dim"))) {
             if(count(box,sample)==0) return false;
@@ -298,8 +312,9 @@ final class FamiliarSupplyBooks {
             if(source!=null) insert(source,0,source.getContainerSize(),cargo,false);
         }
         if (!cargo.isEmpty()) insert(p.getInventory(),0,36,cargo,false);
-        if (cargo.isEmpty()) finish(s);
-        else {s.put("cargo",cargo.save(new CompoundTag()));s.putLong("until",0);}
+        // Nowhere left to put it: vanilla drops the remainder at the owner instead of retrying every 5 ticks.
+        if (!cargo.isEmpty()) p.getInventory().placeItemBackInInventory(cargo);
+        finish(s);
     }
     private static void finish(CompoundTag s) {
         s.remove("job");s.remove("cargo");s.remove("drop");s.remove("pickUntil");s.remove("sample");

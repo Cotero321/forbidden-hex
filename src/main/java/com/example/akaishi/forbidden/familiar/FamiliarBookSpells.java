@@ -119,17 +119,24 @@ final class FamiliarBookSpells {
             var e = level.getEntity(state.detonationTarget);
             state.detonationTarget = null;
             if (e instanceof LivingEntity target && legal(f, owner, target) && f.hasEquippedSkill(EMBER_BRAND)) {
-                // The direct hit just set vanilla's hurt immunity. Preserve its remaining window.
+                // The direct hit just set vanilla's hurt immunity. Preserve its remaining window and the damage
+                // that window is measured against, so follow-up hits are not compared to the brand damage.
+                var access = (com.example.akaishi.forbidden.mixin.AncientLivingDamageAccess) target;
                 int previous = target.invulnerableTime;
+                float previousHurt = access.forbiddenHex$lastHurt();
                 target.invulnerableTime = 0;
                 try { rawHit(f, target, state.detonationDamage); }
-                finally { target.invulnerableTime = previous; }
+                finally {
+                    target.invulnerableTime = previous;
+                    access.forbiddenHex$lastHurt(previousHurt);
+                }
             }
         }
         if (state.repriseTarget != null && now >= state.repriseAt) {
             var e = level.getEntity(state.repriseTarget);
             state.repriseTarget = null;
-            if (now == state.repriseAt && f.hasEquippedSkill(TWIN_SOUL_REPRISE) && e instanceof LivingEntity target
+            // Already paid at cast: a missed tick (owner briefly unavailable) still delivers within a short window.
+            if (now - state.repriseAt <= 10 && f.hasEquippedSkill(TWIN_SOUL_REPRISE) && e instanceof LivingEntity target
                     && legal(f, owner, target) && f.distanceToSqr(target) <= 64 && f.hasLineOfSight(target)) {
                 rawHit(f, target, state.repriseDamage);
             }

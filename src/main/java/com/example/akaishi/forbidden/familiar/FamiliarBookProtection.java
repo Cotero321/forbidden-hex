@@ -154,7 +154,8 @@ public final class FamiliarBookProtection {
     public static boolean intercept(Player owner, LivingEntity shooter) {
         FamiliarEntity f = closest(owner, ARROW_TURN, 4, other -> hostileHit(other, owner, shooter));
         if (f == null) return false;
-        spend(f, ARROW_TURN);
+        // Shared per owner like the other owner-protection books; several flyers must not chain-cancel arrows.
+        spendShared(f, owner, ARROW_TURN);
         return true;
     }
 
@@ -219,7 +220,8 @@ public final class FamiliarBookProtection {
         owner.getPersistentData().putLong(LAST_INJURY, now);
         if (enemy == null) return;
         owner.getPersistentData().putLong(LAST_COMBAT, now);
-        if (owner.getHealth() > amount && owner.getHealth() <= owner.getMaxHealth() * .5f) {
+        // LivingDamageEvent runs before the health write: judge the health this hit leaves behind.
+        if (owner.getHealth() > amount && owner.getHealth() - amount <= owner.getMaxHealth() * .5f) {
             FamiliarEntity watch = closest(owner, NIGHT_VIGIL, 4, f -> f.mode() == FamiliarMode.STAY
                     && !f.combatActions().leftWatchPost && f.blockPosition().equals(f.combatActions().watchPost)
                     && hostileHit(f, owner, enemy));
