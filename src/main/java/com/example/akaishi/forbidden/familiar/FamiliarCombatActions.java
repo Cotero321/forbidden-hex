@@ -53,6 +53,7 @@ public final class FamiliarCombatActions {
     private Mob feintTarget;
     private Vec3 feintPoint;
     private int actionDeadline;
+    private int nextFeintSearch;
     int guardUntil;
     int nextGuardPath;
     int careTicks;
@@ -88,7 +89,8 @@ public final class FamiliarCombatActions {
                 restOrigin = f.position();
                 restingTicks = 0;
             }
-            if (++restingTicks >= 80 && ready(f, STILL_FOCUS)) {
+            // Focus only pays off in a fight; Passive/Stay/Follow familiars must not keep buying it.
+            if (++restingTicks >= 80 && FamiliarTemplateSkillService.battleMode(f.mode()) && ready(f, STILL_FOCUS)) {
                 focusUntil = FamiliarSoulBudget.now(f) + 200;
                 spend(f, STILL_FOCUS);
                 restingTicks = 0;
@@ -289,7 +291,9 @@ public final class FamiliarCombatActions {
                 return true;
             }
         }
-        if (!ready(f, SHADOW_FEINT) || f.getHealth() * 2 <= f.getMaxHealth()) return false;
+        if (!ready(f, SHADOW_FEINT) || f.getHealth() * 2 <= f.getMaxHealth() || f.tickCount < nextFeintSearch) return false;
+        // Two createPath calls per archer: search at most every 10 ticks, not every tick.
+        nextFeintSearch = f.tickCount + 10;
         var archers = f.level().getEntitiesOfClass(Mob.class, f.getBoundingBox().inflate(6),
                 e -> ordinary(e) && e instanceof RangedAttackMob && e.getTarget() == owner && e.hasLineOfSight(owner)
                         && f.distanceToSqr(e) <= 36 && FamiliarBookSpells.legal(f, owner, e));

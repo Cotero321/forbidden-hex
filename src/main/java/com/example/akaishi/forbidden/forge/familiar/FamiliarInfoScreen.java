@@ -109,6 +109,8 @@ public final class FamiliarInfoScreen extends AbstractContainerScreen<FamiliarIn
         supplyRecipes = minecraft.level.getRecipeManager().getAllRecipesFor(net.minecraft.world.item.crafting.RecipeType.CRAFTING).stream()
                 .filter(com.example.akaishi.forbidden.familiar.FamiliarCraftSupplies::supported)
                 .filter(r -> minecraft.player.getRecipeBook().contains(r))
+                // The request packet caps the id at 256 chars; a longer datapack id would throw in the button handler.
+                .filter(r -> r.getId().toString().length() <= 256)
                 .sorted(java.util.Comparator.comparing(r -> r.getId().toString())).toList();
         selectedRecipe = Math.min(selectedRecipe, Math.max(0, supplyRecipes.size() - 1));
         recipeButton = addRenderableWidget(panelButton("book.recipe", 13, 89, 222, button -> {
