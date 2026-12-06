@@ -245,7 +245,6 @@
   "item.forbidden_hex.magic_core.plan.baseline": "仅显示现有执行器效果；状态刷新与吸收取最大不按段累加",
   "item.forbidden_hex.magic_core.plan.status": "状态等级 %s（增幅=力量+再生；削弱=虚弱+挖掘疲劳）",
   "item.forbidden_hex.magic_core.plan.velocity": "格/tick 速度",
-  "item.forbidden_hex.magic_core.plan.trait.san_mental_piercing": "SAN精神伤害绕甲/抗性/附魔，保留吸收、无敌帧及COG精神减免",
   "item.forbidden_hex.magic_core.plan.trait.star_damage_1_75": "星墨伤害×1.75已计入数值",
   "item.forbidden_hex.magic_core.plan.trait.piercing": "绕过护甲，仍受无敌帧限制",
   "item.forbidden_hex.magic_core.plan.trait.followup_hit": "首击成功后尝试同额追加，仍受无敌帧限制",
