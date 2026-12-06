@@ -1,5 +1,7 @@
 package com.example.akaishi.forbidden.familiar.info;
 
+import com.example.akaishi.forbidden.familiar.core.FamiliarBookLoadout;
+import com.example.akaishi.forbidden.familiar.core.FamiliarBookSkill;
 import com.example.akaishi.forbidden.familiar.core.FamiliarMode;
 import com.example.akaishi.forbidden.familiar.core.FamiliarData;
 import com.example.akaishi.forbidden.familiar.entity.FamiliarEntity;
@@ -26,9 +28,11 @@ import net.minecraft.world.inventory.DataSlot;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
+import javax.annotation.Nullable;
 import java.util.function.IntSupplier;
 
 /** Server-authoritative familiar information and mode control menu. */
@@ -39,6 +43,7 @@ public final class FamiliarInfoMenu extends AbstractContainerMenu {
     public static final int INVENTORY_START = 2;
     public static final int HOTBAR_START = INVENTORY_START + 27;
     private static final FamiliarMode[] MODES = FamiliarMode.values();
+    private final DataSlot bookTraits;
     private static final SoulAffinity[] AFFINITIES = SoulAffinity.values();
     private static final FamiliarProfileStat[] PROFILE_STATS = FamiliarProfileStat.values();
     private final Level level;
@@ -48,6 +53,7 @@ public final class FamiliarInfoMenu extends AbstractContainerMenu {
     private final DataSlot secondAffinity;
     private final DataSlot secondResonance;
     private final DataSlot statsReady;
+    private final DataSlot bookCombatLocked;
     private final WideValue templateEnergy;
     private final WideValue templateCapacity;
     private final WideValue templateSkillAmount;
@@ -81,6 +87,8 @@ public final class FamiliarInfoMenu extends AbstractContainerMenu {
         templateSkillAmount = syncedWide(() -> Float.floatToIntBits(FamiliarTemplateSkillService.skillAmount(familiar)));
         templateCooldownSeconds = synced(0, () -> (FamiliarTemplateSkillService.cooldown(familiar, viewer) + 19) / 20);
         statsReady = synced(0, () -> 1);
+        bookTraits = synced(0, () -> familiar.bookTraitMask());
+        bookCombatLocked = synced(0, () -> familiar.bookCombatLocked() ? 1 : 0);
         addSlot(gearSlot(viewer, FamiliarBoundGearItem.SlotType.EQUIPMENT, EQUIPMENT_SLOT, 202, 170));
         addSlot(gearSlot(viewer, FamiliarBoundGearItem.SlotType.ACCESSORY, ACCESSORY_SLOT, 202, 207));
         for (int row = 0; row < 3; row++) {
@@ -108,6 +116,7 @@ public final class FamiliarInfoMenu extends AbstractContainerMenu {
 
     public static void register() {
         FamiliarNameNetwork.register();
+        FamiliarBookNetwork.register();
         MenuType<FamiliarInfoMenu> type = MenuRegistry.ofExtended((id, inv, buf) ->
                 new FamiliarInfoMenu(id, inv, buf.readVarInt()));
         MENU = (RegistrySupplier<MenuType<FamiliarInfoMenu>>) (Object) RegistrarManager.get(AkaishiMod.MOD_ID)
@@ -206,6 +215,19 @@ public final class FamiliarInfoMenu extends AbstractContainerMenu {
     }
     public int secondResonanceTier() { return secondResonance.get(); }
     public boolean profileReady() { return statsReady.get() == 1; }
+    public boolean bookCombatLocked() { return bookCombatLocked.get() != 0; }
+    public boolean learned(FamiliarBookSkill skill) {
+        FamiliarEntity entity = familiar();
+        return entity != null && entity.bookLoadout().learned(skill);
+    }
+
+    @Nullable
+    public FamiliarBookSkill equipped(int slot) {
+        FamiliarEntity entity = familiar();
+        return entity == null ? null : entity.bookLoadout().equipped(slot);
+    }
+
+    public int bookTraits() { return bookTraits.get(); }
     public int templateEnergy() { return templateEnergy.get(); }
     public int templateCapacity() { return templateCapacity.get(); }
     public float templateSkillAmount() { return Float.intBitsToFloat(templateSkillAmount.get()); }
@@ -246,11 +268,37 @@ public final class FamiliarInfoMenu extends AbstractContainerMenu {
     }
 
     @Override public boolean clickMenuButton(Player player, int buttonId) {
-        if (!acceptsInteraction(player) || buttonId < 0 || buttonId >= MODES.length) return false;
+        if (!acceptsInteraction(player) || buttonId < 0) return false;
+        if (buttonId >= MODES.length) return false;
         familiar.setMode(MODES[buttonId]);
         player.displayClientMessage(Component.translatable("familiar.forbidden_hex.mode_changed",
                 Component.translatable(familiar.mode().translationKey())), true);
         return true;
+    }
+
+    boolean applyBookAction(ServerPlayer player, FamiliarBookSkill skill, int slot, String recipe) {
+        if (!acceptsInteraction(player) || !player.isAlive() || familiar.deathPending() || skill == null
+                || !skill.supports(familiar.template(), familiar.bookTraitMask()) || familiar.bookCombatLocked()) return false;
+        if (slot == -2 && skill == FamiliarBookSkill.CRAFT_SUPPLIES && (!familiar.hasEquippedSkill(skill)
+                || !com.example.akaishi.forbidden.familiar.FamiliarCraftSupplies.select(player, familiar, recipe))) return false;
+        if (slot == -2) return com.example.akaishi.forbidden.familiar.FamiliarBookOrders.arm(familiar, player, skill);
+        FamiliarBookLoadout current = familiar.bookLoadout();
+        FamiliarBookLoadout next = current.withAction(skill, slot, familiar.levelValue(), familiar.template(), familiar.bookTraitMask());
+        if (next == current) return false;
+        if (slot == -1 && !consumeBook(player.getInventory(), skill.item())) return false;
+        familiar.setBookLoadout(next);
+        return true;
+    }
+
+    private static boolean consumeBook(Inventory inventory, Item book) {
+        for (ItemStack stack : inventory.items) {
+            if (!stack.isEmpty() && stack.is(book)) {
+                stack.shrink(1);
+                inventory.setChanged();
+                return true;
+            }
+        }
+        return false;
     }
 
     @Override public ItemStack quickMoveStack(Player player, int index) {

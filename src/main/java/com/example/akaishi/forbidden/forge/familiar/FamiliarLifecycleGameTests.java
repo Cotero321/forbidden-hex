@@ -12,6 +12,7 @@ import com.example.akaishi.forbidden.familiar.core.FamiliarMode;
 import com.example.akaishi.forbidden.familiar.core.FamiliarTemplateId;
 import com.example.akaishi.forbidden.familiar.entity.FamiliarEntity;
 import com.example.akaishi.forbidden.familiar.item.FamiliarContractItem;
+import com.example.akaishi.forbidden.familiar.core.FamiliarPartSlot;
 import com.example.akaishi.forbidden.familiar.item.FamiliarMaterialItems;
 import com.example.akaishi.forbidden.familiar.item.FamiliarTemplateItems;
 import com.example.akaishi.forbidden.familiar.machine.FamiliarWorkbenchSlotLayout;
@@ -417,11 +418,13 @@ public final class FamiliarLifecycleGameTests {
             SoulCrystalData.write(soul.getOrCreateTag(), new SoulCrystalData.Data(0, SoulAffinity.WRATH, new SoulScoreLedger(), false, false));
             bench.setItem(FamiliarWorkbenchSlotLayout.SOUL_SLOT, soul);
             bench.setItem(FamiliarWorkbenchSlotLayout.TEMPLATE_SLOT, FamiliarTemplateItems.stack(FamiliarTemplateId.CAT));
-            for (int slot : FamiliarWorkbenchSlotLayout.materialSlots()) bench.setItem(slot, FamiliarMaterialItems.stack("starfallen_iron"));
+            for (var part : FamiliarPartSlot.ORDER) {
+                bench.setItem(FamiliarWorkbenchSlotLayout.FIRST_MATERIAL_SLOT + part.index(), part.craft(FamiliarMaterialItems.stack("starfallen_iron")));
+            }
             first.getInventory().setItem(0, new ItemStack(LifeFurnaceContent.BIOMASS.get(), 15));
             second.getInventory().setItem(0, new ItemStack(LifeFurnaceContent.BIOMASS.get(), 15));
             helper.assertTrue(bench.canOperate(first) && !bench.canOperate(second)
-                    && !secondMenu.getSlot(FamiliarWorkbenchSlotLayout.FIRST_MATERIAL_SLOT).mayPlace(FamiliarMaterialItems.stack("starfallen_iron")),
+                    && !secondMenu.getSlot(FamiliarWorkbenchSlotLayout.FIRST_MATERIAL_SLOT).mayPlace(FamiliarPartSlot.EYES.craft(FamiliarMaterialItems.stack("starfallen_iron"))),
                     "Different viewer stole the current operator or gained input rights");
             first.containerMenu = first.inventoryMenu;
             tickBench(helper, bench, 1);

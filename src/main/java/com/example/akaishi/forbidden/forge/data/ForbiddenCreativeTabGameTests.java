@@ -214,6 +214,9 @@ public final class ForbiddenCreativeTabGameTests {
         for (FamiliarTemplateId template : FAMILIAR_TEMPLATES) {
             items.add(new ItemStack(FamiliarTemplateItems.item(template).get()));
         }
+        for (String id : List.of("eyes", "head", "body", "limbs", "trim")) {
+            items.add(new ItemStack(BuiltInRegistries.ITEM.get(new ResourceLocation(AkaishiMod.MOD_ID, "familiar_part_template_" + id))));
+        }
         for (String material : FAMILIAR_MATERIALS) {
             items.add(new ItemStack(FamiliarMaterialItems.item(material).get()));
         }

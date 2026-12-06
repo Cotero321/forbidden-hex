@@ -8,6 +8,7 @@ import com.example.akaishi.forbidden.brewing.BrewingItems;
 import com.example.akaishi.forbidden.item.ForbiddenMaterialItems;
 import com.example.akaishi.forbidden.item.RedMaterialItems;
 import com.example.akaishi.forbidden.familiar.FamiliarContent;
+import com.example.akaishi.forbidden.familiar.core.FamiliarBookSkill;
 import com.example.akaishi.forbidden.familiar.core.FamiliarTemplateId;
 import com.example.akaishi.forbidden.familiar.item.FamiliarMaterialItems;
 import com.example.akaishi.forbidden.familiar.item.FamiliarTemplateItems;
@@ -142,8 +143,12 @@ public final class AkaishiForbiddenCreativeTabs {
 
     private static void addMiscItems(CreativeModeTab.Output output) {
         accept(output, FamiliarContent.FAMILIAR_CONTRACT);
+        for (FamiliarBookSkill skill : FamiliarBookSkill.values()) output.accept(skill.item());
         for (FamiliarTemplateId template : FamiliarTemplateId.values()) {
             if (template.isConfigured()) accept(output, FamiliarTemplateItems.item(template));
+        }
+        for (var part : com.example.akaishi.forbidden.familiar.core.FamiliarPartSlot.ORDER) {
+            output.accept(part.templateItem());
         }
         FamiliarMaterialItems.definitions().values().forEach(definition -> accept(output, definition.item()));
         RedMaterialItems.items().values().forEach(item -> accept(output, item));

@@ -175,7 +175,7 @@ public final class ArmorForgeBlockEntity extends BlockEntity implements WorldlyC
     }
 
     @Nullable private Evaluation evaluateFabrication() {
-        ArmorForgePart part = ArmorForgePart.forTemplate(getItem(PART_TEMPLATE));
+        ForgeFabrication part = ForgeFabrication.forTemplate(getItem(PART_TEMPLATE));
         if (part == null) return null;
         ItemStack result = part.craft(getItem(PART_MATERIAL));
         return result.isEmpty() ? null : new Evaluation(result, 0, new Input(PART_MATERIAL, part.inputCount()));
@@ -343,9 +343,9 @@ public final class ArmorForgeBlockEntity extends BlockEntity implements WorldlyC
             case SILK -> ArmorForgeRules.validMaterial(stack, ForbiddenItemTags.MATERIAL_SILKS, 1);
             case ASSEMBLY_MAIN, ASSEMBLY_MAIN_TWO, ASSEMBLY_SECONDARY, ASSEMBLY_LINING, ASSEMBLY_THREAD ->
                     ArmorForgeAssembly.accepts(storage, slot, stack);
-            case PART_TEMPLATE -> ArmorForgePart.forTemplate(stack) != null;
+            case PART_TEMPLATE -> ForgeFabrication.forTemplate(stack) != null;
             case PART_MATERIAL -> {
-                ArmorForgePart part = ArmorForgePart.forTemplate(storage.getItem(PART_TEMPLATE));
+                ForgeFabrication part = ForgeFabrication.forTemplate(storage.getItem(PART_TEMPLATE));
                 yield part != null && part.acceptsMaterial(stack);
             }
             default -> false;

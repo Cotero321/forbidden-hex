@@ -1,11 +1,13 @@
 package com.example.akaishi.forbidden.familiar.activation;
 
+import com.example.akaishi.forbidden.transmutation.machine.MachineJobDrops;
 import dev.architectury.registry.menu.MenuRegistry;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.Containers;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BaseEntityBlock;
@@ -21,10 +23,14 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.DirectionProperty;
 import net.minecraft.world.level.material.MapColor;
+import net.minecraft.world.level.storage.loot.LootParams;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
+
+import java.util.List;
 
 /** Material-only activation machine; contracts and soul items never enter it. */
 public final class ActivationInfuserBlock extends BaseEntityBlock {
@@ -87,6 +93,16 @@ public final class ActivationInfuserBlock extends BaseEntityBlock {
         if (!level.isClientSide) MenuRegistry.openExtendedMenu((net.minecraft.server.level.ServerPlayer) player, infuser);
         return InteractionResult.sidedSuccess(level.isClientSide);
     }
+    @Override
+    public List<ItemStack> getDrops(BlockState state, LootParams.Builder builder) {
+        var drops = super.getDrops(state, builder);
+        if (builder.getOptionalParameter(LootContextParams.BLOCK_ENTITY) instanceof ActivationInfuserBlockEntity machine) {
+            return MachineJobDrops.preserve(drops, asItem(), machine, "PendingOutput",
+                    "Progress", "Duration", "Status", "BiomassCost");
+        }
+        return drops;
+    }
+
     @Override public void onRemove(BlockState state, Level level, BlockPos pos, BlockState replacement, boolean moving) {
         if (!state.is(replacement.getBlock()) && level.getBlockEntity(pos) instanceof ActivationInfuserBlockEntity infuser) {
             Containers.dropContents(level, pos, infuser);

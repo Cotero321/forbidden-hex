@@ -1,5 +1,6 @@
 package com.example.akaishi.forbidden.familiar.machine;
 
+import com.example.akaishi.forbidden.familiar.core.FamiliarPartSlot;
 import com.example.akaishi.forbidden.familiar.FamiliarContent;
 import com.example.akaishi.forbidden.familiar.core.FamiliarContractState;
 import com.example.akaishi.forbidden.familiar.core.FamiliarData;
@@ -26,16 +27,6 @@ public final class FamiliarRefit {
     private record Plan(Quote quote, List<String> materials, int activated, int changed, int revivalCost) { }
 
     private FamiliarRefit() { }
-
-    /** Validates the registered item as well as its family and optional activation identity. */
-    public static boolean acceptsMaterial(ItemStack stack) {
-        if (!FamiliarMaterialItems.isFamiliarMaterial(stack)) return false;
-        var definition = FamiliarMaterialItems.definition(FamiliarMaterialItems.materialId(stack));
-        if (definition == null || !stack.is(definition.item().get())) return false;
-        if (!FamiliarMaterialItems.isActivated(stack)) return true;
-        return definition.activationAllowed() && definition.activationBiomassCost() > 0
-                && ("activated:" + definition.id()).equals(stack.getTag().getString(FamiliarMaterialItems.ACTIVATION_TRAIT_TAG));
-    }
 
     public static Quote quote(Container slots, ServerPlayer player) { return plan(slots, player).quote(); }
 
@@ -92,9 +83,10 @@ public final class FamiliarRefit {
             int bit = 1 << index;
             String original = materials.get(index);
             if (!input.isEmpty()) {
-                if (input.getCount() != 1 || !acceptsMaterial(input)) return rejected(Status.INVALID_MATERIAL);
-                String replacement = FamiliarMaterialItems.materialId(input);
-                boolean active = FamiliarMaterialItems.isActivated(input);
+                ItemStack raw = FamiliarPartSlot.ORDER.get(index).material(input);
+                if (input.getCount() != 1 || raw.isEmpty()) return rejected(Status.INVALID_MATERIAL);
+                String replacement = FamiliarMaterialItems.materialId(raw);
+                boolean active = FamiliarMaterialItems.isActivated(raw);
                 if (!replacement.equals(FamiliarMaterialItems.canonicalId(original)) || data.isMaterialActivated(index) != active) {
                     changed |= bit;
                     activation = active ? activation | bit : activation & ~bit;

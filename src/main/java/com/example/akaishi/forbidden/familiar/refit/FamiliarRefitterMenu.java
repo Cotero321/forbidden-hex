@@ -1,5 +1,6 @@
 package com.example.akaishi.forbidden.familiar.refit;
 
+import com.example.akaishi.forbidden.familiar.core.FamiliarPartSlot;
 import com.example.akaishi.forbidden.familiar.FamiliarContent;
 import com.example.akaishi.forbidden.familiar.machine.FamiliarRefit;
 import com.example.akaishi.forbidden.gui.MachineMenu;
@@ -38,9 +39,9 @@ public final class FamiliarRefitterMenu extends MachineMenu {
             }
             @Override public int getMaxStackSize() { return 1; }
         });
-        for (int i = 0; i < FamiliarRefit.MATERIALS; i++) {
-            addSlot(new Slot(staged, i + 1, materialX(i), REPLACEMENT_Y) {
-                @Override public boolean mayPlace(ItemStack stack) { return FamiliarRefit.acceptsMaterial(stack); }
+        for (FamiliarPartSlot part : FamiliarPartSlot.ORDER) {
+            addSlot(new Slot(staged, part.index() + 1, materialX(part.index()), REPLACEMENT_Y) {
+                @Override public boolean mayPlace(ItemStack stack) { return !part.material(stack).isEmpty(); }
                 @Override public int getMaxStackSize() { return 1; }
             });
         }
@@ -104,22 +105,18 @@ public final class FamiliarRefitterMenu extends MachineMenu {
         } else if (stack.is(FamiliarContent.FAMILIAR_CONTRACT.get())) {
             moved = moveItemStackTo(stack, FamiliarRefit.CONTRACT, FamiliarRefit.CONTRACT + 1, false);
         } else {
-            moved = FamiliarRefit.acceptsMaterial(stack) && !hasStagedCopy(stack)
-                    && moveItemStackTo(stack, 1, FamiliarRefit.SLOT_COUNT, false);
+            moved = false;
+            for (int i = 1; i < FamiliarRefit.SLOT_COUNT; i++) {
+                if (!getSlot(i).hasItem() && getSlot(i).mayPlace(stack)) {
+                    moved = moveItemStackTo(stack, i, i + 1, false);
+                    break;
+                }
+            }
         }
         if (!moved) return ItemStack.EMPTY;
         if (stack.isEmpty()) slot.setByPlayer(ItemStack.EMPTY); else slot.setChanged();
         slot.onTake(player, stack);
         return original;
-    }
-
-    private boolean hasStagedCopy(ItemStack stack) {
-        // Vanilla repeats quick moves while the source stack still contains the same item.
-        // Keep one Shift-click from staging the same material in all five columns.
-        for (int i = 1; i < FamiliarRefit.SLOT_COUNT; i++) {
-            if (ItemStack.isSameItemSameTags(stack, staged.getItem(i))) return true;
-        }
-        return false;
     }
 
     @Override public void removed(Player player) {

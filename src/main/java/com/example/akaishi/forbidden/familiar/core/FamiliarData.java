@@ -13,7 +13,7 @@ import java.util.UUID;
 
 /** Persistent state shared by a released familiar and its contract item. */
 public final class FamiliarData {
-    public static final int DATA_VERSION = 4;
+    public static final int DATA_VERSION = 5;
     public static final String TEMPLATE_TAG = "Template";
     private static final int MATERIAL_SLOT_MASK = 0b11111;
     public static final int MAX_LEVEL = 10;
@@ -45,6 +45,7 @@ public final class FamiliarData {
     private CompoundTag bondRuntime = new CompoundTag();
     private String customName = "";
     private FamiliarMode mode = FamiliarMode.FOLLOW;
+    private FamiliarBookLoadout bookLoadout = FamiliarBookLoadout.EMPTY;
     private int sourceEnergy;
     private int sourceEnergyCapacity;
     private float health;
@@ -86,6 +87,7 @@ public final class FamiliarData {
         copy.bondRuntime = bondRuntime.copy();
         copy.customName = customName;
         copy.mode = mode;
+        copy.bookLoadout = bookLoadout;
         copy.sourceEnergy = sourceEnergy;
         copy.sourceEnergyCapacity = sourceEnergyCapacity;
         copy.health = health;
@@ -127,6 +129,7 @@ public final class FamiliarData {
         if (!bondRuntime.isEmpty()) tag.put("BondRuntime", bondRuntime.copy());
         if (!customName.isEmpty()) tag.putString("FamiliarName", customName);
         tag.putString("Mode", mode.id());
+        if (bookLoadout != FamiliarBookLoadout.EMPTY) tag.put("BookLoadout", bookLoadout.save());
         tag.putInt("SourceEnergy", sourceEnergy);
         tag.putInt("SourceEnergyCapacity", sourceEnergyCapacity);
         tag.putFloat("Health", health);
@@ -190,6 +193,7 @@ public final class FamiliarData {
             }
         }
         data.setActivatedMaterialSlots(tag.getInt("ActivatedMaterialSlots"));
+        data.setBookLoadout(FamiliarBookLoadout.load(tag.getCompound("BookLoadout")));
         data.setReplacedLegacyMaterials(tag.getCompound("ReplacedLegacyMaterials"));
         data.materialBiomassCost = Math.max(0, tag.getInt("MaterialBiomassCost"));
         if (tag.contains("Equipment", Tag.TAG_COMPOUND)) {
@@ -215,9 +219,17 @@ public final class FamiliarData {
     public void setFamiliarId(UUID familiarId) { this.familiarId = familiarId == null ? UUID.randomUUID() : familiarId; }
     public boolean isOwnedBy(UUID uuid) { return owner != null && owner.equals(uuid); }
     public FamiliarTemplateId template() { return template; }
-    public void setTemplate(FamiliarTemplateId template) { this.template = template == null ? FamiliarTemplateId.NONE : template; }
+    public void setTemplate(FamiliarTemplateId template) {
+        this.template = template == null ? FamiliarTemplateId.NONE : template;
+        setBookLoadout(bookLoadout);
+    }
     public int level() { return level; }
-    public void setLevel(int level) { this.level = clampLevel(level); }
+    public void setLevel(int level) {
+        this.level = clampLevel(level);
+        setBookLoadout(bookLoadout);
+    }
+    public FamiliarBookLoadout bookLoadout() { return bookLoadout; }
+    public void setBookLoadout(FamiliarBookLoadout value) { bookLoadout = value.forForm(level, template, activatedMaterialSlots | (!chimeraRequirement.isBlank() && !secondAffinity.isBlank() ? 32 : 0)); }
     public long experience() { return experience; }
     public void setExperience(long experience) { this.experience = Math.max(0L, experience); }
     public int alignment() { return alignment; }

@@ -7,6 +7,10 @@ public final class FamiliarSoulState {
     private CompoundTag data = new CompoundTag();
 
     public CompoundTag save() { return data.copy(); }
+    public CompoundTag section(String key) {
+        if (!data.contains(key, net.minecraft.nbt.Tag.TAG_COMPOUND)) data.put(key, new CompoundTag());
+        return data.getCompound(key);
+    }
     public void load(CompoundTag tag) { data = tag.copy(); }
     public long time(String key) { return data.getLong(key); }
     public void time(String key, long value) { data.putLong(key, value); }

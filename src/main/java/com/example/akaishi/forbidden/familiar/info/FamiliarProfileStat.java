@@ -10,7 +10,7 @@ import java.util.function.ToDoubleFunction;
 public enum FamiliarProfileStat {
     ATTACK("attack", 10, f -> f.getAttributeValue(Attributes.ATTACK_DAMAGE)),
     ARMOR("armor", 10, f -> f.getAttributeValue(Attributes.ARMOR)),
-    SPELL_POWER("spell_power", 10, FamiliarEntity::spellPower),
+    SPELL_POWER("spell_power", 1000, FamiliarEntity::spellPower),
     DODGE("dodge", 10, f -> f.dodgeChance() * 100),
     ATTACK_INTERVAL("attack_interval", 100, FamiliarBehaviorService::attackPeriod),
     MAGIC_REDUCTION("magic_reduction", 10, f -> f.magicDamageReduction() * 100),

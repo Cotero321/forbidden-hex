@@ -78,7 +78,7 @@ public final class ArmorForgeMenu extends AbstractContainerMenu {
         ArmorForgeAssembly[] recipes = ArmorForgeAssembly.values();
         return index >= 0 && index < recipes.length ? recipes[index] : current;
     }
-    public ArmorForgePart fabrication() { return ArmorForgePart.forTemplate(inventory.getItem(PART_TEMPLATE)); }
+    public ForgeFabrication fabrication() { return ForgeFabrication.forTemplate(inventory.getItem(PART_TEMPLATE)); }
     public boolean usesHeavyTemplate() {
         return ArmorTemplateItems.isHeavyTemplate(inventory.getItem(ArmorForgeSlotLayout.TEMPLATE));
     }

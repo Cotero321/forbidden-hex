@@ -3,7 +3,7 @@ package com.example.akaishi.forbidden.forge.armor;
 import com.example.akaishi.forbidden.armor.ArmorForgeAssembly;
 import com.example.akaishi.forbidden.armor.ArmorForgeBlockEntity;
 import com.example.akaishi.forbidden.armor.ArmorForgeMenu;
-import com.example.akaishi.forbidden.armor.ArmorForgePart;
+import com.example.akaishi.forbidden.armor.ForgeFabrication;
 import com.ssakuracotero.umbralib.api.client.gui.GuiPrimitives;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
@@ -144,7 +144,7 @@ public final class ArmorForgeScreen extends AbstractContainerScreen<ArmorForgeMe
         centered(graphics, label("template"), 37, 33, 56, TEXT);
         centered(graphics, label("fabrication.material"), 98, 33, 56, TEXT);
         centered(graphics, label("fabrication.output"), 159, 33, 56, TEXT);
-        ArmorForgePart part = menu.fabrication();
+        ForgeFabrication part = menu.fabrication();
         if (part != null) {
             centered(graphics, Component.translatable(part.item().getDescriptionId()), 98, 65, 178, TEXT);
             centered(graphics, label("fabrication.batch", part.inputCount(), part.outputCount()), 98, 75, 178, MUTED);
@@ -226,9 +226,9 @@ public final class ArmorForgeScreen extends AbstractContainerScreen<ArmorForgeMe
             if (required != null && required.count() > 1) hint = label("assembly.quantity", hint, required.count());
             graphics.renderTooltip(font, hint, mouseX, mouseY);
         } else if (index == PART_MATERIAL) {
-            ArmorForgePart part = menu.fabrication();
+            ForgeFabrication part = menu.fabrication();
             Component hint = part == null ? label("fabrication.choose_template")
-                    : label("fabrication.material." + part.materialTagId().getPath().substring("materials/".length()), part.inputCount());
+                    : part.materialHint();
             graphics.renderTooltip(font, hint, mouseX, mouseY);
         } else if (menu.page() == LEGACY_PAGE && index < LEGACY_SLOTS.length) {
             Component hint = label("legacy.slot." + LEGACY_SLOTS[index]);

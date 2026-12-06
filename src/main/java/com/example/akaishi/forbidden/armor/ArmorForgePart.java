@@ -18,7 +18,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 
-public enum ArmorForgePart {
+public enum ArmorForgePart implements ForgeFabrication {
     LINING("lining", ForbiddenItemTags.MATERIAL_LEATHERS, 1, 2),
     HEAVY_THREAD("heavy_thread_bundle", ForbiddenItemTags.MATERIAL_THREADS, 1, 1),
     HELM_SHELL("heavy_helm_shell", ForbiddenItemTags.MATERIAL_METALS, 1, 1),
@@ -102,6 +102,11 @@ public enum ArmorForgePart {
     public int inputCount() { return inputCount; }
     public int outputCount() { return outputCount; }
     public ResourceLocation materialTagId() { return materialTag.location(); }
+
+    @Override public Component materialHint() {
+        return Component.translatable("gui.forbidden_hex.armor_forge.fabrication.material."
+                + materialTagId().getPath().substring("materials/".length()), inputCount);
+    }
 
     public boolean acceptsMaterial(ItemStack material) {
         return ArmorForgeRules.validMaterial(material, materialTag, 1);
