@@ -17,12 +17,14 @@ import com.example.akaishi.forbidden.transmutation.LifeFurnaceRules;
 import com.example.akaishi.forbidden.transmutation.life_furnace.LifeFurnaceContent;
 import com.example.akaishi.forbidden.multiblock.AkaishiGoatAltarTiersStructure;
 import com.example.akaishi.forbidden.multiblock.AkaishiGoatAltarTiersStructure.GuideCell;
+import com.mojang.blaze3d.vertex.PoseStack;
 import com.ssakuracotero.umbralib.api.client.render.PostComposite;
 import com.ssakuracotero.umbralib.api.client.render.PostCompositeLayer;
 import com.ssakuracotero.umbralib.api.client.render.StructureProjectionRenderer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.network.chat.Component;
@@ -34,6 +36,7 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.client.event.InputEvent;
 import net.minecraftforge.client.event.RenderLevelStageEvent;
 import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.level.LevelEvent;
 import net.minecraftforge.eventbus.api.IEventBus;
 
 import java.util.ArrayList;
@@ -56,6 +59,7 @@ final class CodexStructureProjection {
     private static int ritualLayer;
     private static boolean offeringsKnown;
     private static Projection active;
+    private static CodexMobDropProjection mobDrops;
     private static List<StructureProjectionRenderer.Cell> visible = List.of();
     private static List<StructureProjectionRenderer.Cell> highlighted = List.of();
 
@@ -66,15 +70,23 @@ final class CodexStructureProjection {
         forgeBus.addListener(CodexStructureProjection::tick);
         forgeBus.addListener(CodexStructureProjection::place);
         forgeBus.addListener(CodexStructureProjection::render);
+        forgeBus.addListener(CodexStructureProjection::unload);
         PostComposite.register(new ResourceLocation(AkaishiMod.MOD_ID, "codex_structure_projection"),
                 new PostCompositeLayer() {
                     @Override
                     public void render(Frame frame) {
                         if (world == frame.level()) {
-                            draw(frame.poseStack(), frame.camera().getPosition(), null);
+                            draw(frame.poseStack(), frame.camera().getPosition(), null, frame.partialTick());
                         }
                     }
                 });
+    }
+
+    private static void unload(LevelEvent.Unload event) {
+        if (event.getLevel().isClientSide() && event.getLevel() == world) {
+            clear();
+            world = null;
+        }
     }
 
     private static void tick(TickEvent.ClientTickEvent event) {
@@ -95,6 +107,10 @@ final class CodexStructureProjection {
         if (selecting() && CodexHeldBook.bookHand(player) == null) {
             clear();
         }
+        if (mobDrops != null && (!mobDrops.stillReading(player)
+                || !mobDrops.refresh(world, CodexHeldReferencePages.currentMobDrops()))) {
+            mobDrops = null;
+        }
         if (pressed && minecraft.screen == null) {
             updateSelection(player);
         }
@@ -110,6 +126,27 @@ final class CodexStructureProjection {
     private static void updateSelection(LocalPlayer player) {
         InteractionHand hand = CodexHeldBook.bookHand(player);
         boolean cycle = hand != null && player.isShiftKeyDown();
+        if (mobDrops != null) {
+            clear();
+            message(player, "cancelled");
+            return;
+        }
+        var view = CodexHeldBook.view();
+        boolean reading = hand != null && CodexHeldBook.isReading(player) && view.level() == CodexHeldNav.Level.BODY;
+        if (reading && CodexHeldBook.INSTANCE.turning(0)) return;
+        if (reading) {
+            var sources = CodexHeldReferencePages.currentMobDrops();
+            if (!sources.isEmpty()) {
+                // A former structure preview must not consume this page's key (or send a creative build).
+                clear();
+                var entry = CodexHeldIndex.entry(view.volume(), view.entry());
+                if (!cycle || CodexProjectionPlans.structureOn(view, entry) == Plan.NONE) {
+                    var preview = new CodexMobDropProjection(player, hand);
+                    if (preview.refresh(world, sources)) mobDrops = preview;
+                    return;
+                }
+            }
+        }
         if (active != null) {
             if (cycle && changeActiveLayer(player)) return;
             clear();
@@ -130,11 +167,10 @@ final class CodexStructureProjection {
             }
             return;
         }
-        if (hand == null || !CodexHeldBook.isReading(player)) return;
-        CodexHeldNav.View view = CodexHeldBook.view();
-        if (view.level() != CodexHeldNav.Level.BODY) return;
+        if (!reading) return;
         var entry = CodexHeldIndex.entry(view.volume(), view.entry());
-        pending = CodexSourceAltarPage.isOpen(view) ? Plan.SOURCE : CodexProjectionPlans.plan(entry);
+        if (!entry.state().readable() || entry.progress().visibleStages() < 1) return;
+        pending = CodexProjectionPlans.structureOn(view, entry);
         if (!selecting()) return;
         offeringsKnown = pending == Plan.LIGHTS && entry.progress().visibleStages() >= 3;
         CodexHeldBook.toggle(hand);
@@ -386,12 +422,14 @@ final class CodexStructureProjection {
     private static void render(RenderLevelStageEvent event) {
         if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_PARTICLES
                 && !PostComposite.deferred() && world == Minecraft.getInstance().level) {
-            draw(event.getPoseStack(), event.getCamera().getPosition(), event.getFrustum());
+            draw(event.getPoseStack(), event.getCamera().getPosition(), event.getFrustum(), event.getPartialTick());
         }
     }
 
-    private static void draw(com.mojang.blaze3d.vertex.PoseStack poses, Vec3 camera,
-                             net.minecraft.client.renderer.culling.Frustum frustum) {
+    private static void draw(PoseStack poses, Vec3 camera, Frustum frustum, float partialTick) {
+        if (mobDrops != null && mobDrops.stillReading(Minecraft.getInstance().player)) {
+            mobDrops.draw(poses, camera, partialTick);
+        }
         if (!visible.isEmpty()) {
             StructureProjectionRenderer.render(new StructureProjectionRenderer.Context(poses, camera, frustum, visible, STYLE));
         }
@@ -406,6 +444,7 @@ final class CodexStructureProjection {
         ritualLayer = 0;
         offeringsKnown = false;
         active = null;
+        mobDrops = null;
         visible = List.of();
         highlighted = List.of();
     }
