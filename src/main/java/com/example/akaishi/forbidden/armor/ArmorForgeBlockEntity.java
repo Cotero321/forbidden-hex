@@ -91,7 +91,7 @@ public final class ArmorForgeBlockEntity extends BlockEntity implements WorldlyC
 
     public static void tick(Level level, BlockPos pos, BlockState state, ArmorForgeBlockEntity forge) {
         if (!(level instanceof ServerLevel server)) return;
-        if (forge.pendingOutput != null) forge.advance(1); else forge.tryStart(server);
+        if (forge.pendingOutput != null) forge.advance(1, true); else forge.tryStart(server);
         boolean working = forge.status == STATUS_PROCESSING;
         if (state.getValue(ArmorForgeBlock.WORKING) != working) level.setBlock(pos, state.setValue(ArmorForgeBlock.WORKING, working), 3);
     }
@@ -151,12 +151,12 @@ public final class ArmorForgeBlockEntity extends BlockEntity implements WorldlyC
                 || lastHammerStrike == now) return false;
         lastHammerStrike = now;
         player.getCooldowns().addCooldown(hammer, HAMMER_COOLDOWN_TICKS);
-        advance(HAMMER_PROGRESS);
+        advance(HAMMER_PROGRESS, false);
         server.playSound(null, worldPosition, SoundEvents.ANVIL_USE, SoundSource.BLOCKS, 0.65F, 1.0F);
         return true;
     }
 
-    private void advance(int amount) {
+    private void advance(int amount, boolean automatic) {
         if (!canStore(pendingSlot, pendingOutput)) { status = STATUS_OUTPUT_BLOCKED; return; }
         status = STATUS_PROCESSING; progress = Math.min(duration, progress + amount);
         if (progress < duration) { setChanged(); return; }
@@ -166,6 +166,10 @@ public final class ArmorForgeBlockEntity extends BlockEntity implements WorldlyC
         pageStatus[page(pendingSlot)] = STATUS_IDLE;
         pendingOutput = null;
         progress = duration = 0; status = STATUS_IDLE; setChanged();
+        // A finishing hammer strike already plays ANVIL_USE at its caller.
+        if (automatic && level instanceof ServerLevel server) {
+            server.playSound(null, worldPosition, SoundEvents.ANVIL_USE, SoundSource.BLOCKS, 0.65F, 1.0F);
+        }
     }
 
     private boolean canStore(int slot, ItemStack output) {

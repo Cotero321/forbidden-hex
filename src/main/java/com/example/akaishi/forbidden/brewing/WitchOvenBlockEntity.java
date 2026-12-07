@@ -8,6 +8,8 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.ContainerHelper;
 import net.minecraft.world.WorldlyContainer;
 import net.minecraft.world.entity.player.Inventory;
@@ -26,6 +28,7 @@ public final class WitchOvenBlockEntity extends BlockEntity implements WorldlyCo
     public static final int INPUT = 0, FUEL = 1, RESULT = 2, FUME = 3, BOTTLE = 4, SLOTS = 5;
     private final NonNullList<ItemStack> items = NonNullList.withSize(SLOTS, ItemStack.EMPTY);
     private int burnTime, burnTotal, progress, cookingTime, activeBatch;
+    private long nextWorkSoundTick;
     private WitchOvenProfile profile = WitchOvenProfile.BASIC;
     private String activeId = "";
     private CompoundTag activeSignature = new CompoundTag();
@@ -159,6 +162,12 @@ public final class WitchOvenBlockEntity extends BlockEntity implements WorldlyCo
                     oven.items.get(INPUT).shrink(oven.activeBatch);
                     oven.progress = 0;
                     oven.activeBatch = 0;
+                    level.playSound(null, pos, com.example.akaishi.forbidden.sound.AkaishiForbiddenSounds.EQUIPMENT_WITCH_OVEN_FINISH.get(),
+                            SoundSource.BLOCKS, 0.4F, 1.0F);
+                } else if (level.getGameTime() >= oven.nextWorkSoundTick) {
+                    // Finish takes precedence over work feedback; blocked batches never reach here.
+                    oven.nextWorkSoundTick = level.getGameTime() + 80;
+                    level.playSound(null, pos, SoundEvents.FURNACE_FIRE_CRACKLE, SoundSource.BLOCKS, 0.35F, 1.0F);
                 }
             }
         }

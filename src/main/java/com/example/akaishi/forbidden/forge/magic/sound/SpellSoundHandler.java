@@ -50,7 +50,14 @@ public final class SpellSoundHandler {
     private int perTick;
 
     private SpellSoundHandler() { }
-    public void register() { SpellSoundEvents.registerClient(this::accept); }
+    public void register() {
+        SpellSoundEvents.registerClient(this::accept);
+        com.example.akaishi.forbidden.magic.ancient.AncientSpellAudio.registerClient(event -> {
+            syncWorld(Minecraft.getInstance().level);
+            if (world != null && world.dimension().location().equals(event.dimension()))
+                playAncientCue(event.cue(), event.position());
+        });
+    }
 
     private void syncWorld(ClientLevel level) {
         if (world == level) return;

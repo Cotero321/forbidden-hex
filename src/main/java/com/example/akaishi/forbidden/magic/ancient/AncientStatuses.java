@@ -289,17 +289,21 @@ public final class AncientStatuses {
         var chain = new Chain(owner, List.copyOf(targets), (float)Math.min(.30, .15 + .10 * p),
                 time(owner) + Math.round(20 * Math.min(8, 6 * (1 + .5 * p))));
         for (var target : targets) state(target).chain = chain;
-        refreshChain(chain);
+        refreshChain(chain, AncientSpellFx.Phase.BEGIN);
     }
 
     private static void refreshChain(Chain chain) {
+        refreshChain(chain, AncientSpellFx.Phase.UPDATE);
+    }
+
+    private static void refreshChain(Chain chain, AncientSpellFx.Phase phase) {
         var first = leader(chain);
         var ready = first == null ? java.util.List.<LivingEntity>of()
                 : chain.members.stream().filter(other -> other != first && activeLink(chain, first, other)).toList();
         for (int i = 0; i < chain.links.length; i++) {
             if (i < ready.size()) {
                 var other = ready.get(i);
-                AncientStatusFx.emit(other, AncientSpell.SOUL_CHAIN, AncientSpellFx.Phase.UPDATE, chain.links[i], first.getEyePosition(),
+                AncientStatusFx.emit(other, AncientSpell.SOUL_CHAIN, phase, chain.links[i], first.getEyePosition(),
                         other.getEyePosition(), first.getId(), .12f, 0, 9);
                 chain.rendered[i] = true;
             } else if (chain.rendered[i]) {

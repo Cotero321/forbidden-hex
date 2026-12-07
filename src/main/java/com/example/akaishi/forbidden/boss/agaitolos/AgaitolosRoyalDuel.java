@@ -255,7 +255,12 @@ public final class AgaitolosRoyalDuel {
         if (!resolved && age >= active.impact) {
             resolved = true;
             if (active == Art.SHIFT) {
-                if (landing != null && safeArrival(boss, target, landing)) boss.teleportTo(landing.x, landing.y, landing.z);
+                if (landing != null && safeArrival(boss, target, landing)) {
+                    boss.teleportTo(landing.x, landing.y, landing.z);
+                    if (boss.position().distanceToSqr(landing) < 1.0E-6D) {
+                        AgaitolosBattleSounds.play(boss, AkaishiForbiddenSounds.AGAITOLOS_SFX_SHIFT_ARRIVE);
+                    }
+                }
             } else if (active == Art.ORB) {
                 if (canReach(boss, target)) AgaitolosRoyalSigns.orb(boss, direction);
             } else if (active.damage > 0) {
@@ -263,6 +268,7 @@ public final class AgaitolosRoyalDuel {
                     case SWEEP -> AkaishiForbiddenSounds.AGAITOLOS_SFX_SWEEP_RELEASE;
                     case CHOP -> AkaishiForbiddenSounds.AGAITOLOS_SFX_CHOP_IMPACT;
                     case HOOK -> AkaishiForbiddenSounds.AGAITOLOS_SFX_HOOK_RELEASE;
+                    case THRUST -> AkaishiForbiddenSounds.AGAITOLOS_SFX_HOOK_RELEASE;
                     default -> null;
                 };
                 if (sound != null) AgaitolosBattleSounds.play(boss, sound);

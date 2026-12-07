@@ -144,8 +144,13 @@ public abstract class DefensiveLivestockEntity extends Animal {
     /** No caller can bypass attacker identity, line of sight or reach when applying a livestock strike. */
     @Override
     public boolean doHurtTarget(net.minecraft.world.entity.Entity target) {
-        return !level().isClientSide && target instanceof LivingEntity living && validContact(living)
+        boolean hit = !level().isClientSide && target instanceof LivingEntity living && validContact(living)
                 && super.doHurtTarget(target);
+        if (hit) {
+            var sound = getAmbientSound();
+            if (sound != null) playSound(sound, 0.8F, 1.0F);
+        }
+        return hit;
     }
 
     private final class DefenseMeleeGoal extends MeleeAttackGoal {

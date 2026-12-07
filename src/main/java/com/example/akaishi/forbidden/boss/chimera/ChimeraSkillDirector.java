@@ -6,6 +6,8 @@ import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.damagesource.DamageType;
@@ -225,7 +227,7 @@ public final class ChimeraSkillDirector {
         chimera.setHeadAction(head, action);
         var warning = switch (action) {
             case WOLF_BITE, WOLF_CLAW -> AkaishiForbiddenSounds.CHIMERA_SFX_WOLF_WARN;
-            case DRAGON_BREATH, DRAGON_BEAM -> AkaishiForbiddenSounds.CHIMERA_SFX_DRAGON_WARN;
+            case DRAGON_BITE, DRAGON_BREATH, DRAGON_BEAM -> AkaishiForbiddenSounds.CHIMERA_SFX_DRAGON_WARN;
             case BIRD_PECK, BIRD_SONIC -> AkaishiForbiddenSounds.CHIMERA_SFX_BIRD_WARN;
             default -> null;
         };
@@ -260,16 +262,26 @@ public final class ChimeraSkillDirector {
             melee(chimera, head, target);
         } else if (action == Action.WOLF_EMPOWER) {
             chimera.applyWolfEmpowerment();
+            level.playSound(null, chimera.headPosition(head).x, chimera.headPosition(head).y, chimera.headPosition(head).z,
+                    SoundEvents.WOLF_GROWL, SoundSource.HOSTILE, 1.0F, 1.0F);
         } else if (action == Action.DRAGON_SHIELD) {
             chimera.applyDragonShield();
+            level.playSound(null, chimera.headPosition(head).x, chimera.headPosition(head).y, chimera.headPosition(head).z,
+                    SoundEvents.SHIELD_BLOCK, SoundSource.HOSTILE, 1.0F, 0.85F);
         } else if (action == Action.BIRD_CHANT) {
             chimera.applyBirdChant();
+            level.playSound(null, chimera.headPosition(head).x, chimera.headPosition(head).y, chimera.headPosition(head).z,
+                    SoundEvents.PARROT_AMBIENT, SoundSource.HOSTILE, 1.0F, 1.0F);
         } else if (action == Action.BIRD_SONIC) {
             sonic(chimera);
         } else if ((action == Action.WOLF_ORB || action == Action.BIRD_ORB)
                 && chimera.hasLineOfSight(target) && chimera.distanceToSqr(target) <= 576D) {
             MagicOrb orb = MagicOrb.create(chimera, target, head);
-            level.addFreshEntity(orb);
+            if (level.addFreshEntity(orb)) {
+                level.playSound(null, orb.getX(), orb.getY(), orb.getZ(),
+                        orb.isExplosive() ? SoundEvents.FIRECHARGE_USE : SoundEvents.SNOWBALL_THROW,
+                        SoundSource.HOSTILE, 0.8F, 1.0F);
+            }
         }
         if (remaining == 0 && actionRevisions[index] == revision) finish(chimera, head);
     }
@@ -282,7 +294,7 @@ public final class ChimeraSkillDirector {
 
     private void melee(ChimeraEntity chimera, ChimeraHead head, Player target) {
         if (chimera.isFlyingMode() || chimera.distanceToSqr(target) > 16D || !chimera.hasLineOfSight(target)) return;
-        if (head == ChimeraHead.WOLF) {
+        if (head == ChimeraHead.WOLF || head == ChimeraHead.DRAGON) {
             ChimeraSounds.play(chimera.level(), chimera.headPosition(head), AkaishiForbiddenSounds.CHIMERA_SFX_WOLF_BITE);
         } else if (head == ChimeraHead.BIRD) {
             ChimeraSounds.play(chimera.level(), chimera.headPosition(head), AkaishiForbiddenSounds.CHIMERA_SFX_BIRD_PECK);
@@ -622,6 +634,12 @@ public final class ChimeraSkillDirector {
         private void burst(Vec3 origin, Player directHit) {
             if (!(level() instanceof ServerLevel server)) return;
             if (!(getOwner() instanceof LivingEntity owner) || !owner.isAlive()) return;
+            if (isExplosive() && !isReflected()) {
+                server.playSound(null, origin.x, origin.y, origin.z, SoundEvents.GENERIC_EXPLODE,
+                        SoundSource.HOSTILE, 0.8F, 1.0F);
+            } else {
+                ChimeraSounds.play(server, origin, AkaishiForbiddenSounds.CHIMERA_SFX_ORB_IMPACT);
+            }
             server.sendParticles(isExplosive() ? ParticleTypes.EXPLOSION : ParticleTypes.INSTANT_EFFECT,
                     origin.x, origin.y, origin.z, 1, 0D, 0D, 0D, 0D);
             if (!isExplosive() || isReflected()) return;

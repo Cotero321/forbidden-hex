@@ -20,7 +20,26 @@ import java.util.function.Consumer;
 public record ReworkCastFx(UUID session, int revision, Phase phase, long worldTick, int casterId,
                            InteractionHand hand, Vec3 a, Vec3 b, int targetId, int effectIndex,
                            float amountRatio, int planDigest, short reason) {
-    public enum Phase { BEGIN, CHARGE, COMMIT, PULSE, HIT, APPLIED, RESISTED, FAIL, STOP }
+    public enum Phase { BEGIN, CHARGE, COMMIT, PULSE, HIT, APPLIED, RESISTED, FAIL, STOP, SOUND }
+    /** RESISTED reason for a confirmed physical wave obstruction, distinct from target refusal or chunk unload. */
+    public static final short WAVE_OCCLUDED_REASON = -1;
+    /** SOUND alone uses these reason codes; existing phase/reason meanings and packet layout stay unchanged. */
+    public enum Sound {
+        RESULT(null), SCREEN_INTERCEPT("screen_intercept"), SCREEN_EXHAUSTED("screen_exhausted"),
+        SCREEN_EXPIRE("screen_expire"), GUARD_TRANSFER_ALLY("guard_transfer_ally"),
+        GUARD_TRANSFER_OWNER("guard_transfer_owner"), GUARD_DISCONNECT("guard_disconnect"),
+        CONCEAL_EXPOSED("conceal_exposed"), DECOY_HIT("decoy_hit"), BOUNCE_WALL("bounce_wall"),
+        RETURN_TURN("return_turn"), EMPOWER_SPENT("empower_spent"), RECOIL_REDUCE("recoil_reduce"),
+        RECOIL_RETALIATE("recoil_retaliate"), SHIFT_DEPART("shift_depart"), SHIFT_BLOCKED("shift_blocked"),
+        SENSE_FOUND("sense_found");
+
+        private final String cue;
+        Sound(String cue) { this.cue = cue; }
+        public String cue() { return cue; }
+        public static Sound fromReason(int reason) {
+            return reason >= 0 && reason < values().length ? values()[reason] : null;
+        }
+    }
     public boolean retainsAfterStop(Phase cue) {
         if (phase != Phase.STOP) throw new IllegalStateException("Expected a terminal receipt");
         return switch (cue) {
@@ -72,7 +91,8 @@ public record ReworkCastFx(UUID session, int revision, Phase phase, long worldTi
         int digest = buffer.readInt();
         short reason = buffer.readShort();
         if (revision < 1 || phase >= PHASES.length || hand > 1 || index > 1 || !(amount >= 0 && amount <= 1)
-                || !(start.distanceToSqr(end) <= 128d * 128d)) return null;
+                || !(start.distanceToSqr(end) <= 128d * 128d)
+                || PHASES[phase] == Phase.SOUND && Sound.fromReason(reason) == null) return null;
         return new ReworkCastFx(session, revision, PHASES[phase], tick, caster,
                 hand == 0 ? InteractionHand.MAIN_HAND : InteractionHand.OFF_HAND, start, end, target, index, amount, digest, reason);
     }
@@ -103,6 +123,30 @@ public record ReworkCastFx(UUID session, int revision, Phase phase, long worldTi
         }
     }
 
+    /** One settled world event, with no core snapshot or visual cue. Never called by generic state cleanup. */
+    static void sound(ServerLevel level, Vec3 at, Sound sound) {
+        if (sound == Sound.RESULT || !level.isLoaded(net.minecraft.core.BlockPos.containing(at))) return;
+        var event = new ReworkCastFx(UUID.randomUUID(), 1, Phase.SOUND, level.getGameTime(), -1,
+                InteractionHand.MAIN_HAND, at, at, -1, 0, 1, 0, (short) sound.ordinal());
+        for (var viewer : level.players()) {
+            if (viewer.connection == null || viewer.distanceToSqr(at) > 96d * 96d) continue;
+            try {
+                if (!NetworkManager.canPlayerReceive(viewer, EVENT)) continue;
+                var buffer = new FriendlyByteBuf(Unpooled.buffer(97));
+                event.encode(buffer);
+                NetworkManager.sendToPlayer(viewer, EVENT, buffer);
+            } catch (RuntimeException failure) {
+                LogUtils.getLogger().warn("Could not send rework sound {}", sound, failure);
+            }
+        }
+    }
+
+    /** State receipts belong to the original live owner and level; dimension/death/unload cleanup is silent. */
+    static void sound(ServerPlayer owner, ServerLevel level, Vec3 at, Sound sound) {
+        if (owner != null && owner.isAlive() && !owner.isRemoved() && owner.serverLevel() == level)
+            sound(level, at, sound);
+    }
+
     static final class Stream {
         private final UUID session = UUID.randomUUID();
         private final ServerPlayer caster;
@@ -112,18 +156,29 @@ public record ReworkCastFx(UUID session, int revision, Phase phase, long worldTi
         private final int digest;
         private int revision;
         private boolean closed;
+        private final boolean resultsOnly;
         private final Set<UUID> observers = new HashSet<>();
 
         Stream(ServerPlayer caster, InteractionHand hand, ReworkPlanCompiler.Request request) {
+            this(caster, hand, request, false);
+        }
+
+        Stream(ServerPlayer caster, InteractionHand hand, ReworkPlanCompiler.Request request, boolean resultsOnly) {
             this.caster = caster;
             this.level = caster.serverLevel();
             this.hand = hand;
             this.core = ReworkFxCore.snapshot(request);
             this.digest = ReworkFxCore.digest(core);
+            this.resultsOnly = resultsOnly;
         }
 
         void emit(Phase phase, Vec3 end, int target, float ratio, short reason) {
             if (closed) return;
+            if (resultsOnly && phase != Phase.STOP && phase != Phase.SOUND) {
+                if (phase != Phase.HIT && phase != Phase.APPLIED) return;
+                phase = Phase.SOUND;
+                reason = (short) Sound.RESULT.ordinal();
+            }
             if (phase == Phase.STOP) closed = true;
             Vec3 origin = caster.level() == level ? caster.getEyePosition() : Vec3.ZERO;
             if (phase == Phase.STOP || phase == Phase.FAIL && caster.level() != level) end = origin;
@@ -155,5 +210,6 @@ public record ReworkCastFx(UUID session, int revision, Phase phase, long worldTi
         }
 
         void origin(Phase phase, short reason) { emit(phase, caster.getEyePosition(), -1, 0, reason); }
+        void sound(Sound sound, Vec3 at) { emit(Phase.SOUND, at, -1, 1, (short) sound.ordinal()); }
     }
 }

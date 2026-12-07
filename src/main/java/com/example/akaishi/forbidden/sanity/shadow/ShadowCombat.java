@@ -8,6 +8,8 @@ import net.minecraft.core.Registry;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.entity.Entity;
@@ -69,6 +71,10 @@ public final class ShadowCombat {
         if (toward.lengthSqr() > 1.0E-6D) {
             shadow.setDeltaMovement(toward.normalize().scale(LUNGE_SPEED));
         }
+        if (shadow.level() instanceof ServerLevel server) {
+            server.playSound(null, shadow.getX(), shadow.getY(), shadow.getZ(), SoundEvents.PLAYER_ATTACK_SWEEP,
+                    SoundSource.HOSTILE, 0.6F, 1.0F);
+        }
         target.hurt(psychic(shadow.level(), shadow, shadow),
                 MELEE_DAMAGE * SanityPenalties.shadowDamageMultiplier(tier));
     }
@@ -89,7 +95,10 @@ public final class ShadowCombat {
         Vec3 aim = target.position().add(0.0D, target.getBbHeight() * 0.5D, 0.0D).subtract(origin);
         bolt.setPos(origin.x, origin.y, origin.z);
         bolt.shoot(aim.x, aim.y, aim.z, BOLT_VELOCITY, BOLT_INACCURACY);
-        shadow.level().addFreshEntity(bolt);
+        if (shadow.level().addFreshEntity(bolt)) {
+            shadow.level().playSound(null, origin.x, origin.y, origin.z, SoundEvents.SNOWBALL_THROW,
+                    SoundSource.HOSTILE, 0.7F, 1.0F);
+        }
     }
 
     /**

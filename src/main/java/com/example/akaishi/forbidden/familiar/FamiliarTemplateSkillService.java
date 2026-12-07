@@ -3,6 +3,7 @@ package com.example.akaishi.forbidden.familiar;
 import com.example.akaishi.forbidden.familiar.core.FamiliarMode;
 import com.example.akaishi.forbidden.familiar.core.FamiliarTemplateId;
 import com.example.akaishi.forbidden.familiar.entity.FamiliarEntity;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 
@@ -75,6 +76,7 @@ public final class FamiliarTemplateSkillService {
         // Keep the kill credit without classifying this as a direct hit for soul effects.
         if (!FamiliarBookSpells.hit(familiar, target, damage)) return false;
         spend(familiar, BAT_COST, BAT_COOLDOWN);
+        familiar.playSound(SoundEvents.BAT_AMBIENT, 0.7F, 1.0F);
         FamiliarBookSpells.afterCast(familiar, target);
         return true;
     }
@@ -99,6 +101,7 @@ public final class FamiliarTemplateSkillService {
                     if (!FamiliarSoulBudget.topUpShield(owner, ward.points(), f.getUUID())) return;
                     spend(f, PARROT_COST, PARROT_COOLDOWN);
                     owner.getPersistentData().putLong(OWNER_WARD, now + PARROT_COOLDOWN);
+                    f.playSound(SoundEvents.PARROT_FLY, 0.8F, 1.0F);
                 });
     }
 

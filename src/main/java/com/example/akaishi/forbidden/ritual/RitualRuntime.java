@@ -642,7 +642,8 @@ public final class RitualRuntime {
                 if (!paid) run.holds.put(Hold.NO_ENERGY, 0);
             }
             if (!paid && claim != null) claim.release();
-            if (paid && !run.stageFed) {
+            boolean enteredStage = paid && !run.stageFed;
+            if (enteredStage) {
                 plan.forEach(Runnable::run);
                 run.stageFed = true;
             }
@@ -661,6 +662,9 @@ public final class RitualRuntime {
                     return;
                 }
             }
+            // Only a committed stage whose initial transfer succeeded is audible. The persisted
+            // feeding edge excludes holds, repeated seconds and restored fed stages.
+            if (enteredStage) RitualSounds.stage(level, core, def.stages().get(run.stage));
             if (paid && ++run.second >= run.duration(def, run.stage)) {
                 run.stage++;
                 run.second = 0;
@@ -824,6 +828,7 @@ public final class RitualRuntime {
         RitualRun run = entity.run();
         Player initiator = run == null ? null : initiator(level, run);
         entity.setRun(null);
+        if (run != null) RitualSounds.backlash(level, core);
         entity.fxEnd(aborted ? RitualFxHooks.END_ABORTED : RitualFxHooks.END_FAILED); // 第 9 条反冲，与扣 SAN 同一刻
         SanityServiceImpl sanity = SanityServiceImpl.instance();
         int loss = def == null || (run != null && run.sustain != null)

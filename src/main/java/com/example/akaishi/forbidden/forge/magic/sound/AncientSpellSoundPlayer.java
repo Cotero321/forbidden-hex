@@ -90,6 +90,19 @@ public final class AncientSpellSoundPlayer {
             case SHIELD_SPLINTER -> shieldSplinter(event);
             case COUNTER_SIGIL -> counterSigil(event);
             case ORBITING_WARD -> orbitingWard(event);
+            case SILENCE, DISARM, TEMPORARY_ENCHANT -> event.phase() == AncientSpellFx.Phase.BEGIN
+                    ? one(switch (event.spell()) {
+                        case SILENCE -> "silence_applied";
+                        case DISARM -> "disarm_applied";
+                        default -> "temporary_enchant_imbued";
+                    }, event.a()) : genericCue(event);
+            case COMBAT_STANCE -> event.phase() == AncientSpellFx.Phase.RESIST
+                    ? one("combat_stance_parry", event.a()) : genericCue(event);
+            case SOUL_CHAIN -> switch (event.phase()) {
+                case BEGIN -> one("soul_chain_link", event.a());
+                case HIT, PULSE -> one("soul_chain_shared_hit", event.a());
+                default -> List.of();
+            };
             case BLINK -> twoPointAction(event, AncientSpellFx.Phase.COMMIT, "blink_depart", "blink_arrive");
             case SWAP -> twoPointAction(event, AncientSpellFx.Phase.COMMIT, "swap_origin", "swap_destination");
             default -> genericCue(event);

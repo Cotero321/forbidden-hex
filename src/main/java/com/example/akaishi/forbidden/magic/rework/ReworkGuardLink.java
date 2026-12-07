@@ -84,6 +84,7 @@ public final class ReworkGuardLink {
     static boolean severProtection(LivingEntity victim) {
         var link = protector(victim);
         if (link == null) return false;
+        ReworkCastFx.sound((ServerLevel) victim.level(), victim.getBoundingBox().getCenter(), ReworkCastFx.Sound.GUARD_DISCONNECT);
         link.clear(); victim.getPersistentData().remove(KEY);
         return true;
     }
@@ -99,6 +100,7 @@ public final class ReworkGuardLink {
             if (data.contains(KEY, 10) && data.getCompound(KEY).hasUUID("Caster")
                     && caster.getUUID().equals(data.getCompound(KEY).getUUID("Caster"))) data.remove(KEY);
         }
+        ReworkCastFx.sound(caster.serverLevel(), caster.getBoundingBox().getCenter(), ReworkCastFx.Sound.GUARD_DISCONNECT);
         link.clear();
         return true;
     }
@@ -135,7 +137,12 @@ public final class ReworkGuardLink {
         if (!(carried > 0)) return damage;
         ExactValue used = ReworkWorldAmounts.binary(carried).min(link.remaining);
         link.remaining = link.remaining.subtract(used);
-        if (link.remaining.signum() <= 0 || caster.getHealth() <= CASTER_FLOOR) { link.clear(); data.remove(KEY); }
+        ReworkCastFx.sound(level, victim.getBoundingBox().getCenter(), ReworkCastFx.Sound.GUARD_TRANSFER_ALLY);
+        ReworkCastFx.sound(caster, level, caster.getBoundingBox().getCenter(), ReworkCastFx.Sound.GUARD_TRANSFER_OWNER);
+        if (link.remaining.signum() <= 0 || caster.getHealth() <= CASTER_FLOOR) {
+            ReworkCastFx.sound(caster, level, caster.getBoundingBox().getCenter(), ReworkCastFx.Sound.GUARD_DISCONNECT);
+            link.clear(); data.remove(KEY);
+        }
         float out = damage - carried;
         return out < 0 ? 0 : out;
     }

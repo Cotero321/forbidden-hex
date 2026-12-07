@@ -5,6 +5,7 @@ import com.example.akaishi.forbidden.familiar.core.FamiliarMode;
 import com.example.akaishi.forbidden.familiar.entity.FamiliarEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
@@ -123,7 +124,19 @@ public final class FamiliarCombatCommands {
                     if (elapsed < 60) return true;
                     float health = patient.getHealth();
                     patient.heal((float) (4 + 2 * f.spellPower()));
-                    if (patient.getHealth() > health) spend(f, skill);
+                    if (patient.getHealth() > health) {
+                        spend(f, skill);
+                        var voice = switch (f.template()) {
+                            case WOLF -> SoundEvents.WOLF_WHINE;
+                            case CAT -> SoundEvents.CAT_PURR;
+                            case BAT -> SoundEvents.BAT_AMBIENT;
+                            case FROG -> SoundEvents.FROG_AMBIENT;
+                            case PARROT -> SoundEvents.PARROT_AMBIENT;
+                            case DRAGON -> SoundEvents.ENDER_DRAGON_AMBIENT;
+                            default -> null;
+                        };
+                        if (voice != null) f.playSound(voice, 0.8F, 1.0F);
+                    }
                 }
             }
             case STEPPING_STONE -> {

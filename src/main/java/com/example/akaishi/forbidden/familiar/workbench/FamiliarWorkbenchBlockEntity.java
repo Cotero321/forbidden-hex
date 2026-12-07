@@ -13,6 +13,7 @@ import com.example.akaishi.forbidden.familiar.item.FamiliarTemplateItems;
 import com.example.akaishi.forbidden.familiar.machine.FamiliarWorkbenchSlotLayout;
 import com.example.akaishi.forbidden.soul.SoulContent;
 import com.example.akaishi.forbidden.soul.SoulCrystalData;
+import com.example.akaishi.forbidden.sound.AkaishiForbiddenSounds;
 import dev.architectury.registry.menu.ExtendedMenuProvider;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -20,6 +21,7 @@ import net.minecraft.core.NonNullList;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.ContainerHelper;
 import net.minecraft.world.WorldlyContainer;
 import net.minecraft.world.entity.player.Inventory;
@@ -182,6 +184,8 @@ public final class FamiliarWorkbenchBlockEntity extends BlockEntity implements W
         duration = PROCESSING_TICKS;
         status = STATUS_PROCESSING;
         setChanged();
+        level.playSound(null, worldPosition, AkaishiForbiddenSounds.EQUIPMENT_ACTIVATION_INFUSER_START.get(),
+                SoundSource.BLOCKS, 0.65F, 1.0F);
     }
 
     private void advance(ServerLevel level) {
@@ -212,6 +216,8 @@ public final class FamiliarWorkbenchBlockEntity extends BlockEntity implements W
         duration = 0;
         status = STATUS_IDLE;
         setChanged();
+        level.playSound(null, worldPosition, AkaishiForbiddenSounds.EQUIPMENT_ACTIVATION_INFUSER_FINISH.get(),
+                SoundSource.BLOCKS, 0.7F, 1.0F);
     }
 
     @Nullable

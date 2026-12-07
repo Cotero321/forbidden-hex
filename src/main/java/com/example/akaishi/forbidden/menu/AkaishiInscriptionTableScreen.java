@@ -17,7 +17,9 @@ import com.example.akaishi.forbidden.magic.table.MagicWord;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
@@ -464,17 +466,32 @@ public final class AkaishiInscriptionTableScreen extends AbstractContainerScreen
     @Override public boolean mouseClicked(double mx, double my, int button) {
         if (button != 0) return super.mouseClicked(mx, my, button);
         double lx = mx - leftPos, ly = my - topPos;
-        for (int i = 0; i < 8; i++) if (CoreLayout.hitSlot(lx, ly, i)) { click(AkaishiInscriptionTableMenu.BUTTON_SLOT_BASE + i); return true; }
+        for (int i = 0; i < 8; i++) if (CoreLayout.hitSlot(lx, ly, i)) {
+            if (i != menu.tableSlot()) click(AkaishiInscriptionTableMenu.BUTTON_SLOT_BASE + i);
+            return true;
+        }
         List<String> inks = inksView;
         // 墨区翻页箭头
         int inkPages = Math.max(1, (inks.size() + INK_ROWS - 1) / INK_ROWS);
-        if (inside(lx, ly, INK_PG_X, INK_PG_Y, ARROW_W, ARROW_H)) { inkPage = Math.max(0, inkPage - 1); return true; }
-        if (inside(lx, ly, INK_PG_X + 15, INK_PG_Y, ARROW_W, ARROW_H)) { inkPage = Math.min(inkPages - 1, inkPage + 1); return true; }
+        if (inside(lx, ly, INK_PG_X, INK_PG_Y, ARROW_W, ARROW_H)) {
+            if (inkPage > 0) { inkPage--; playClick(); }
+            return true;
+        }
+        if (inside(lx, ly, INK_PG_X + 15, INK_PG_Y, ARROW_W, ARROW_H)) {
+            if (inkPage < inkPages - 1) { inkPage++; playClick(); }
+            return true;
+        }
         for (int i = 0; i < INK_ROWS; i++) { int index = inkPage * INK_ROWS + i;
-            if (index < inks.size() && inside(lx, ly, INK_ROW_X, INK_ROW_Y + i * INK_ROW_H, INK_ROW_W, INK_ROW_H)) { click(AkaishiInscriptionTableMenu.BUTTON_INK_BASE + index); return true; } }
+            if (index < inks.size() && inside(lx, ly, INK_ROW_X, INK_ROW_Y + i * INK_ROW_H, INK_ROW_W, INK_ROW_H)) {
+                if (!inks.get(index).equals(menu.selectedInk())) click(AkaishiInscriptionTableMenu.BUTTON_INK_BASE + index);
+                return true;
+            } }
         // 分类按钮：纯客户端视图切换
         for (int i = 0; i < 4; i++) {
-            if (inside(lx, ly, CAT_X + i * (CAT_W + CAT_GAP), CAT_Y, CAT_W, CAT_H)) { wordCategory = i; wordPage = 0; return true; }
+            if (inside(lx, ly, CAT_X + i * (CAT_W + CAT_GAP), CAT_Y, CAT_W, CAT_H)) {
+                if (wordCategory != i || wordPage != 0) { wordCategory = i; wordPage = 0; playClick(); }
+                return true;
+            }
         }
         // 符文小格：按分类过滤后取原始下标
         List<String> all = wordsView;
@@ -482,8 +499,14 @@ public final class AkaishiInscriptionTableScreen extends AbstractContainerScreen
         for (int i = 0; i < all.size(); i++) { MagicWord w = MagicWord.byId(all.get(i)); if (w != null && w.role() == CATS[wordCategory]) idx.add(i); }
         // 词区翻页箭头
         int wordPages = Math.max(1, (idx.size() + GRID_CELLS - 1) / GRID_CELLS);
-        if (inside(lx, ly, WORD_PG_X, WORD_PG_Y, ARROW_W, ARROW_H)) { wordPage = Math.max(0, wordPage - 1); return true; }
-        if (inside(lx, ly, WORD_PG_X + 15, WORD_PG_Y, ARROW_W, ARROW_H)) { wordPage = Math.min(wordPages - 1, wordPage + 1); return true; }
+        if (inside(lx, ly, WORD_PG_X, WORD_PG_Y, ARROW_W, ARROW_H)) {
+            if (wordPage > 0) { wordPage--; playClick(); }
+            return true;
+        }
+        if (inside(lx, ly, WORD_PG_X + 15, WORD_PG_Y, ARROW_W, ARROW_H)) {
+            if (wordPage < wordPages - 1) { wordPage++; playClick(); }
+            return true;
+        }
         List<String> inlaidNow = draftedWords();
         int roomNow = Math.max(1, menu.openSlotCount());
         for (int k = 0; k < GRID_CELLS; k++) {
@@ -492,28 +515,46 @@ public final class AkaishiInscriptionTableScreen extends AbstractContainerScreen
             if (!inside(lx, ly, cx, cy, 16, 16)) continue;
             String wordId = all.get(idx.get(pos));
             if (blockReason(wordId, inlaidNow, roomNow) != null) return true;   // 结构/墨不允许：不可选取
-            click(AkaishiInscriptionTableMenu.BUTTON_WORD_BASE + idx.get(pos)); return true;
+            if (!wordId.equals(menu.selectedWord(menu.tableSlot()))
+                    || !menu.selectedInk().equals(menu.selectedWordInk(menu.tableSlot())))
+                click(AkaishiInscriptionTableMenu.BUTTON_WORD_BASE + idx.get(pos));
+            return true;
         }
         if (inside(lx, ly, ENGRAVE_X, ENGRAVE_Y, ENGRAVE_W, ENGRAVE_H)) {
-            if (menu.productCore().isEmpty() && MagicCoreItem.summarize(menu.draftCore()).result() != null)
+            if (menu.inputCore().getItem() instanceof MagicCoreItem && menu.productCore().isEmpty()
+                    && MagicCoreItem.summarize(menu.draftCore()).result() != null)
                 click(AkaishiInscriptionTableMenu.BUTTON_ENGRAVE);
             return true;
         }
         return super.mouseClicked(mx, my, button);
     }
 
-    private void click(int id) { minecraft.gameMode.handleInventoryButtonClick(menu.containerId, id); }
+    private void click(int id) {
+        minecraft.gameMode.handleInventoryButtonClick(menu.containerId, id);
+        // Acknowledges an enabled UI action; engraving success remains server-authoritative.
+        playClick();
+    }
+
+    private void playClick() {
+        minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
+    }
 
     @Override public boolean mouseScrolled(double mx, double my, double delta) {
         double lx = mx - leftPos, ly = my - topPos;
-        if (inside(lx, ly, INK_X0, UP_Y0, INK_X1 - INK_X0, UP_Y1 - UP_Y0)) { inkPage = page(inkPage, delta, inksView.size(), INK_ROWS); return true; }
+        if (inside(lx, ly, INK_X0, UP_Y0, INK_X1 - INK_X0, UP_Y1 - UP_Y0)) {
+            int next = delta == 0 ? inkPage : page(inkPage, delta, inksView.size(), INK_ROWS);
+            if (next != inkPage) { inkPage = next; playClick(); }
+            return true;
+        }
         if (inside(lx, ly, WORD_X0, LO_Y0, WORD_X1 - WORD_X0, LO_Y1 - LO_Y0)) {
             int count = 0;
             for (String id : wordsView) {
                 MagicWord w = MagicWord.byId(id);
                 if (w != null && w.role() == CATS[wordCategory]) count++;
             }
-            wordPage = page(wordPage, delta, count, GRID_CELLS); return true;
+            int next = delta == 0 ? wordPage : page(wordPage, delta, count, GRID_CELLS);
+            if (next != wordPage) { wordPage = next; playClick(); }
+            return true;
         }
         return super.mouseScrolled(mx, my, delta);
     }

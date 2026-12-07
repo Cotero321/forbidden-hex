@@ -48,6 +48,7 @@ final class AncientTreasure {
         final Map<BlockPos, Marker> markers = new LinkedHashMap<>();
         final List<Pending> pending = new ArrayList<>();
         int cursor;
+        long discoveryReady;
         Survey(ServerPlayer player, float power) {
             level = player.serverLevel();
             center = player.blockPosition();
@@ -96,6 +97,7 @@ final class AncientTreasure {
         survey.pending.clear();
         int remaining = Math.min(1400, survey.volume - survey.cursor);
         var world = survey.level;
+        boolean discovered = false;
         for (int i = 0; i < remaining; i++) {
             int cursor = survey.cursor++;
             int x = cursor % survey.width;
@@ -112,6 +114,12 @@ final class AncientTreasure {
                 stopMarker(player, survey.markers.remove(furthest), furthest);
             }
             survey.markers.put(at, new Marker(AncientFields.visualId(), chest));
+            discovered = true;
+        }
+        // A vein may add dozens of markers in one scan; notify only the surveying player, at most once a second.
+        if (discovered && world.getGameTime() >= survey.discoveryReady) {
+            survey.discoveryReady = world.getGameTime() + 20;
+            AncientSpellAudio.privateCue(player, "treasure_sight_located");
         }
         if (world.getGameTime() % 12 == 0) {
             var entries = survey.markers.entrySet().iterator();

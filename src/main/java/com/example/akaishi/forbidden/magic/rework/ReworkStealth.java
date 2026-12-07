@@ -104,7 +104,8 @@ public final class ReworkStealth {
     /** Attack or effective damage taken: 隐 ends. */
     public static void exposeIfConcealed(LivingEntity entity) {
         var s = of(entity);
-        if (s != null) s.expose(ReworkServerSessions.clock((ServerPlayer) entity));
+        if (s != null && s.expose(ReworkServerSessions.clock((ServerPlayer) entity)))
+            ReworkCastFx.sound(((ServerPlayer) entity).serverLevel(), entity.getBoundingBox().getCenter(), ReworkCastFx.Sound.CONCEAL_EXPOSED);
     }
 
     /** 感 candidates, nearest first, at most {@code capacity}. Pure: no state is touched. */
