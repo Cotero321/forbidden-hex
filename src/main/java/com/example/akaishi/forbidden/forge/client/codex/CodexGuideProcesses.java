@@ -1,10 +1,17 @@
 package com.example.akaishi.forbidden.forge.client.codex;
 
+import com.example.akaishi.forbidden.ForbiddenItemTags;
 import com.example.akaishi.forbidden.alchemy.AlchemyContent;
 import com.example.akaishi.forbidden.alchemy.AlchemyRecipe;
 import com.example.akaishi.forbidden.armor.ArmorForgeAssembly;
+import com.example.akaishi.forbidden.armor.ArmorForgeBlockEntity;
+import com.example.akaishi.forbidden.armor.ArmorForgeContent;
 import com.example.akaishi.forbidden.armor.ArmorForgePart;
+import com.example.akaishi.forbidden.armor.ArmorForgeRules;
 import com.example.akaishi.forbidden.armor.ArmorForgeSlotLayout;
+import com.example.akaishi.forbidden.armor.ArmorPart;
+import com.example.akaishi.forbidden.armor.ArmorStyle;
+import com.example.akaishi.forbidden.armor.ArmorTemplateItems;
 import com.example.akaishi.forbidden.brewing.BrewingIngredient;
 import com.example.akaishi.forbidden.brewing.CrucibleRecipe;
 import com.example.akaishi.forbidden.brewing.CrucibleBlockEntity;
@@ -22,11 +29,13 @@ import com.example.akaishi.forbidden.transmutation.LifeFurnaceRules;
 import com.example.akaishi.forbidden.transmutation.biomass.BiomassConverterBlockEntity;
 import com.example.akaishi.forbidden.transmutation.source_furnace.SourceTransmutationFurnaceBlockEntity;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.alchemy.Potion;
 import net.minecraft.world.item.alchemy.PotionUtils;
@@ -58,11 +67,12 @@ final class CodexGuideProcesses {
                             (page, world) -> oven(page, world, oven));
                 }
             } else if (recipe instanceof CrucibleRecipe crucible) {
-                String path = recipe.getId().getPath();
+                var recipeId = crucible.getId();
+                int herbStage = recipeId.equals(id("brewing/transmutation_dust")) ? 1
+                        : recipeId.equals(id("brewing/plant_conversion")) || recipeId.equals(id("brewing/tree_conversion")) ? 2 : 0;
                 int stage = switch (chapter) {
-                    case "crucible" -> path.equals("brewing/slaked_lime_bottle") ? 2 : 0;
-                    case "herbs" -> path.equals("brewing/transmutation_dust") ? 1
-                            : path.equals("brewing/plant_conversion") || path.equals("brewing/tree_conversion") ? 2 : 0;
+                    case "crucible" -> !crucible.potion() && herbStage == 0 ? 2 : 0;
+                    case "herbs" -> herbStage;
                     case "brewing" -> crucible.potion() ? 1 : 0;
                     default -> 0;
                 };
@@ -448,7 +458,10 @@ final class CodexGuideProcesses {
         });
         add(pages, id("familiar/refit"), 2, (page, world) -> {
             title(page, station("familiar_refitter"), label("refit", "Replace parts", "更换使魔部件"));
-            drawSlot(page, world, List.of(stack("forbidden_hex:familiar_contract")), 10, 50, 12);
+            ItemStack contract = stack("forbidden_hex:familiar_contract");
+            drawSlot(page, world, List.of(contract), 15, 50, 13);
+            arrow(page, 34, 50);
+            drawSlot(page, world, List.of(contract), 62, 50, 13);
             familiarSlots(page, world, 72);
             note(page, label("refit_recall", "Recall your familiar before refitting", "改装前先召回自己的使魔"), 90);
             note(page, label("refit_cost", "Biomass from inventory · cost by part", "生物质由背包扣除，数量随部件变化"), 105);
@@ -463,18 +476,38 @@ final class CodexGuideProcesses {
         }
     }
 
+    static ResourceLocation activationPage(String material) {
+        return id("activation_infuser/" + material);
+    }
+
     private static void activation(List<Reference> pages) {
-        add(pages, id("activation_infuser"), 2, (page, world) -> {
-            var material = stack("forbidden_hex:star_mithril");
+        var materials = FamiliarMaterialItems.definitions().values().stream()
+                .sorted(Comparator.comparing(FamiliarMaterialItems.Definition::id))
+                .map(def -> new ItemStack(def.item().get()))
+                .filter(FamiliarMaterialItems::isActivatable)
+                .filter(raw -> CodexHeldIndex.knowsMaterial(BuiltInRegistries.ITEM.getKey(raw.getItem()).toString()))
+                .toList();
+        for (var material : materials.isEmpty() ? List.of(ItemStack.EMPTY) : materials) {
             var output = FamiliarMaterialItems.activatedCopy(material);
-            title(page, station("activation_infuser"), label("activate", "Activate material", "活化材料"));
-            drawSlot(page, world, List.of(material), 16, 52, 15);
-            drawSlot(page, world, List.of(stack(id("biomass"), FamiliarMaterialItems.activationBiomassCost(material))), 16, 73, 15);
-            arrow(page, 33, 55);
-            drawSlot(page, world, List.of(output), 60, 52, 15);
-            note(page, label("activation_cost", "Biomass cost depends on material tier", "生物质用量取决于材料等级"), 93);
-            note(page, source(ActivationInfuserBlockEntity.SOURCE_ENERGY_HALF_UNITS), 108);
-        });
+            int cost = FamiliarMaterialItems.activationBiomassCost(material);
+            var key = material.isEmpty() ? id("activation_infuser") : activationPage(FamiliarMaterialItems.materialId(material));
+            add(pages, key, 2, (page, world) -> {
+                title(page, station("activation_infuser"), material.isEmpty()
+                        ? label("activate", "Activate material", "活化材料") : material.getHoverName());
+                drawSlot(page, world, material.isEmpty() ? List.of() : List.of(material), 16, 52, 15);
+                drawSlot(page, world, List.of(stack(id("biomass"), Math.max(1, cost))), 16, 73, 15);
+                arrow(page, 33, 55);
+                drawSlot(page, world, output.isEmpty() ? List.of() : List.of(output), 60, 52, 15);
+                if (material.isEmpty()) {
+                    page.line(Component.literal("?").getVisualOrderText(), 14, 49, 0.7f, CodexHeldPages.INK);
+                    page.line(Component.literal("?").getVisualOrderText(), 58, 49, 0.7f, CodexHeldPages.INK);
+                    page.line(Component.literal("×?").getVisualOrderText(), 17, 77, 0.48f, CodexHeldPages.INK);
+                }
+                note(page, label("activate", "Activate material", "活化材料"), 89);
+                note(page, source(ActivationInfuserBlockEntity.SOURCE_ENERGY_HALF_UNITS), 102);
+                note(page, ticks(ActivationInfuserBlockEntity.PROCESSING_TICKS), 115);
+            });
+        }
     }
 
     private static void biomass(List<Reference> pages) {
@@ -500,7 +533,8 @@ final class CodexGuideProcesses {
                 ItemStack result = new ItemStack(part.item(), part.outputCount());
                 title(page, station("armor_forge"), result.getHoverName());
                 Ingredient materials = Ingredient.of(TagKey.create(Registries.ITEM, part.materialTagId()));
-                var inputs = choices(materials).stream().map(stack -> stack.copyWithCount(part.inputCount())).toList();
+                var inputs = choices(materials).stream().filter(part::acceptsMaterial)
+                        .map(stack -> stack.copyWithCount(part.inputCount())).toList();
                 forgeSlot(page, world, ArmorForgeSlotLayout.PART_TEMPLATE, List.of(new ItemStack(part.template())));
                 forgeSlot(page, world, ArmorForgeSlotLayout.PART_MATERIAL, inputs);
                 forgeSlot(page, world, ArmorForgeSlotLayout.PART_RESULT, List.of(result));
@@ -522,6 +556,37 @@ final class CodexGuideProcesses {
                 note(page, source(assembly.sourceCost() * 2), 108);
             });
         }
+        for (ArmorForgeAssembly assembly : ArmorForgeAssembly.values()) {
+            ArmorStyle style = assembly.style();
+            ArmorPart part = assembly.equipment();
+            if (ArmorForgeBlockEntity.isConverted(style, part)) continue;
+            add(pages, id("armor_legacy/" + style.id() + "_" + part.id()), 2,
+                    (page, world) -> legacyArmor(page, world, style, part));
+        }
+    }
+
+    private static void legacyArmor(CodexHeldPages.Page page, ClientLevel world, ArmorStyle style, ArmorPart part) {
+        var output = new ItemStack(ArmorForgeContent.armor(style, part).get());
+        title(page, station("armor_forge"), output.getHoverName());
+        drawSlot(page, world, List.of(ArmorTemplateItems.stack(style, part)), 10, 53, 11);
+        drawSlot(page, world, forgeMaterials(ForbiddenItemTags.MATERIAL_METALS, style.metals()), 24, 53, 11);
+        drawSlot(page, world, forgeMaterials(ForbiddenItemTags.MATERIAL_LEATHERS, style.leathers()), 38, 53, 11);
+        drawSlot(page, world, forgeMaterials(ForbiddenItemTags.MATERIAL_THREADS, style.threads()), 52, 53, 11);
+        drawSlot(page, world, forgeMaterials(ForbiddenItemTags.MATERIAL_SILKS, style.silks()), 66, 53, 11);
+        arrow(page, 31, 73);
+        drawSlot(page, world, List.of(output), 49, 73, 14);
+        note(page, Component.translatable("gui.forbidden_hex.armor_forge.legacy.title"), 85);
+        note(page, label("legacy_template", "Consumes an old template", "消耗旧模板"), 94);
+        if (style.secondaryMetals() > 0) {
+            note(page, label("legacy_secondary", "One metal may be secondary", "一份主金属可用副金属替代"), 103);
+        }
+        note(page, source(ArmorForgeRules.sourceCost(style, part) * 2), 114);
+    }
+
+    private static List<ItemStack> forgeMaterials(TagKey<Item> tag, int count) {
+        if (count == 0) return List.of();
+        return choices(Ingredient.of(tag)).stream().filter(stack -> ArmorForgeRules.validMaterial(stack, tag, 1))
+                .map(stack -> stack.copyWithCount(count)).toList();
     }
 
     private static void forgeSlot(CodexHeldPages.Page page, ClientLevel world, int slot, List<ItemStack> stacks) {
@@ -539,7 +604,8 @@ final class CodexGuideProcesses {
             drawSlot(page, world, directed ? List.of(stack("forbidden_hex:soul_crystal")) : List.of(), 40, 62, 12);
             arrow(page, 50, 58);
             drawSlot(page, world, List.of(contract), 67, 56, 14);
-            drawSlot(page, world, List.of(stack(id("biomass"), directed ? 32 : 16)), 17, 86, 13);
+            drawSlot(page, world, List.of(stack(id("biomass"), directed ? ChimeraFurnaceBlockEntity.DIRECTED_BIOMASS
+                    : ChimeraFurnaceBlockEntity.REROLL_BIOMASS)), 17, 86, 13);
             note(page, label("from_inventory", "Biomass from your inventory", "生物质由背包扣除"), 97);
             note(page, source(ChimeraFurnaceBlockEntity.SOURCE_ENERGY_HALF_UNITS), 110);
             if (directed) note(page, label("matching_soul", "Match the core form and crystal", "匹配核心外形与结晶"), 120);

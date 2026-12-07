@@ -65,7 +65,7 @@ final class CodexHeldVectorText {
         private final List<PaperFace> paper = new ArrayList<>(4);
         private final List<PaperFace> arm = new ArrayList<>(6);
         private final Pointer pointer;
-        private Component hovered;
+        private ItemStack hovered = ItemStack.EMPTY;
         private Matrix4f clip;
         private Vector4f projected;
 
@@ -94,6 +94,23 @@ final class CodexHeldVectorText {
                 items.add(new Cell(pose, font.has(codepoint) ? codepoint : '?', x, y, cell, size, argb, blur));
             }
             return true;
+        }
+
+        void colorRun(Matrix4f pose, float x0, float y0, float x1, float y1, float unit, int argb) {
+            if (paper.isEmpty() && arm.isEmpty()) {
+                items.add(new Rect(pose, x0, y0, x1, y1, argb));
+                return;
+            }
+            // Split at occlusion edges while retaining a single rectangle for each contiguous visible run.
+            float start = x0;
+            for (float x = x0; x < x1; x += unit) {
+                float end = Math.min(x1, x + unit);
+                if (covered(pose, (x + end) / 2, (y0 + y1) / 2)) {
+                    if (x > start) items.add(new Rect(pose, start, y0, x, y1, argb));
+                    start = end;
+                }
+            }
+            if (start < x1) items.add(new Rect(pose, start, y0, x1, y1, argb));
         }
 
         /** 记一块纯色矩形（选框），边缘抗锯齿；先记的压在后记的字下面 */
@@ -144,7 +161,7 @@ final class CodexHeldVectorText {
             Vector4f hit = pointer.ndc();
             hit.z = slot.depthAt(hit);
             if (Float.isFinite(hit.z) && !covered(hit)) {
-                hovered = stack.getHoverName();
+                hovered = stack;
             }
         }
 
@@ -222,15 +239,14 @@ final class CodexHeldVectorText {
         static Pointer read(Minecraft client) {
             // Chat releases the existing pointer while leaving the first-person book visible.
             // Other screens own their pointer and continue to cover the hand.
-            if (!(client.screen instanceof ChatScreen) || client.mouseHandler.isMouseGrabbed()
-                    || !client.isWindowActive()) {
+            if (!client.isWindowActive() || client.screen != null && !(client.screen instanceof ChatScreen)) {
                 return null;
             }
             var window = client.getWindow();
             int width = window.getGuiScaledWidth();
             int height = window.getGuiScaledHeight();
-            float x = (float) (client.mouseHandler.xpos() * width / window.getScreenWidth());
-            float y = (float) (client.mouseHandler.ypos() * height / window.getScreenHeight());
+            float x = client.screen == null ? width / 2f : (float) (client.mouseHandler.xpos() * width / window.getScreenWidth());
+            float y = client.screen == null ? height / 2f : (float) (client.mouseHandler.ypos() * height / window.getScreenHeight());
             return new Pointer(width, height, x, y, CodexHeldLayout.hoverArea(client, y, width, height));
         }
 
@@ -241,16 +257,20 @@ final class CodexHeldVectorText {
 
     private static void drawTooltip(Frame frame) {
         Pointer pointer = frame.pointer;
-        if (pointer == null || frame.hovered == null) {
+        if (pointer == null || frame.hovered.isEmpty()) {
             return;
         }
         CodexHeldLayout.Area area = pointer.area();
         Font metrics = Minecraft.getInstance().font;
-        var name = frame.hovered.getVisualOrderText();
+        var name = frame.hovered.getHoverName().copy();
+        if (CodexLinks.hasLink(frame.hovered)) {
+            name.append("  ").append(Component.translatable("gui.forbidden_hex.codex.link.tooltip"));
+        }
+        var tooltip = name.getVisualOrderText();
         float padding = 4;
-        float scale = Math.min(1f, (area.right() - area.left() - padding * 2) / Math.max(1, metrics.width(name)));
+        float scale = Math.min(1f, (area.right() - area.left() - padding * 2) / Math.max(1, metrics.width(tooltip)));
         float size = 10 * scale;
-        float width = metrics.width(name) * scale + 2 * padding;
+        float width = metrics.width(tooltip) * scale + 2 * padding;
         float height = size + 2 * padding;
         if (scale <= 0 || area.bottom() - area.top() < height) {
             return;
@@ -268,7 +288,7 @@ final class CodexHeldVectorText {
         VectorText.draw(frame.font, projection, identity, sink -> {
             sink.rect(identity, x, top, x + width, top + height, 0xF022152A);
             float[] pen = {x + padding};
-            name.accept((index, style, codepoint) -> {
+            tooltip.accept((index, style, codepoint) -> {
                 float advance = metrics.width(FormattedCharSequence.codepoint(codepoint, style)) * scale;
                 if (!Character.isWhitespace(codepoint) && !Character.isSpaceChar(codepoint)
                         && Character.getType(codepoint) != Character.FORMAT) {
@@ -313,6 +333,7 @@ final class CodexHeldVectorText {
     public static void onRenderTick(TickEvent.RenderTickEvent event) {
         if (event.phase == TickEvent.Phase.START) {
             current = null;
+            CodexLinks.pointAt(ItemStack.EMPTY);
             lastDrawn = 0;
         }
     }
@@ -322,6 +343,7 @@ final class CodexHeldVectorText {
     public static void onRenderGuiPre(RenderGuiEvent.Pre event) {
         Frame frame = current;
         current = null;
+        CodexLinks.pointAt(frame == null ? ItemStack.EMPTY : frame.hovered);
         if (frame == null) {
             return;
         }

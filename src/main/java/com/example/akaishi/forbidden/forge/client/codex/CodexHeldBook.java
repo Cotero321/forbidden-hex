@@ -141,6 +141,8 @@ public final class CodexHeldBook implements GeoAnimatable {
         forgeBus.addListener(CodexHeldBook::onEntityLeave);
         forgeBus.addListener(CodexHeldIndex::recipesUpdated);
         CodexStructureProjection.register(forgeBus);
+        CodexLinks.register(forgeBus);
+        CodexGuideRituals.registerClient();
         CodexReadingSync.registerClient(CodexHeldBook::receivePose);
         CodexResearchSync.registerClient(CodexHeldIndex::accept);
     }
@@ -162,6 +164,18 @@ public final class CodexHeldBook implements GeoAnimatable {
             INSTANCE.busyTicks = OPEN_TICKS;
             sound(player, SoundEvents.BOOK_PAGE_TURN, 0.8f, 0.85f);
         }
+    }
+
+    static void followLink(LocalPlayer player, View destination, boolean returning) {
+        var book = INSTANCE;
+        if (book.phase != Phase.OPEN || book.view.equals(destination)) return;
+        book.returnToContents = false;
+        book.pending = null;
+        book.apply(player, new Step(destination, returning ? Outcome.FLIP_PREV : Outcome.FLIP_NEXT));
+    }
+
+    static void prepareLink(LocalPlayer player) {
+        if (INSTANCE.phase != Phase.OPEN) toggle(bookHand(player));
     }
 
     /** 书是否正画在手上（翻开中或正在合上） */
@@ -418,7 +432,8 @@ public final class CodexHeldBook implements GeoAnimatable {
                 view = step.view();
                 if (view.level() != CodexHeldNav.Level.BODY) {
                     awaitingBodyRead = false;
-                } else if (previous.level() != CodexHeldNav.Level.BODY) {
+                } else if (previous.level() != CodexHeldNav.Level.BODY || previous.volume() != view.volume()
+                        || previous.entry() != view.entry()) {
                     awaitingBodyRead = true;
                 }
                 lastForward = forward;
@@ -464,6 +479,7 @@ public final class CodexHeldBook implements GeoAnimatable {
         boolean study = CodexBookKeys.drain(CodexBookKeys.STUDY) > 0;
         Minecraft mc = Minecraft.getInstance();
         tickRemote(mc.level);
+        CodexLinks.tick(mc);
         CodexHeldBook b = INSTANCE;
         if (!mc.options.keyAttack.isDown()) {
             b.attackLatched = false;
@@ -600,6 +616,9 @@ public final class CodexHeldBook implements GeoAnimatable {
         INSTANCE.hide();
         CodexHeldIndex.clear();
         CodexHeldAfterWorld.clear();
+        CodexGuideRituals.clear();
+        CodexHeldReferencePages.reset();
+        CodexLinks.clear();
         CodexHeldMiniature.clearSpecimen();
         REMOTE.clear();
         remoteLevel = null;

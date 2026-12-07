@@ -248,7 +248,7 @@ public final class CodexReadingProgress {
                     if (name.endsWith("_sapling")) mark(state, "tree/" + name.substring(0, name.length() - 8));
                     if (name.endsWith("_dust")) {
                         if (name.startsWith("fine_")) mark(state, "fine_dust");
-                        if (name.startsWith("fine_") || name.startsWith("coarse_")) mark(state, "metal_dust");
+                        if (name.startsWith("fine_") || name.startsWith("crude_")) mark(state, "metal_dust");
                     }
                 }
             }

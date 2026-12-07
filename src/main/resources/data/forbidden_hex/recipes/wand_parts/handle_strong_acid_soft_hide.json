@@ -1,7 +1,17 @@
 {
   "type": "forbidden_hex:source_crafting",
   "center": {
-    "item": "forbidden_hex:strong_acid_soft_hide"
+    "type": "forge:difference",
+    "base": {
+      "item": "forbidden_hex:strong_acid_soft_hide"
+    },
+    "subtracted": {
+      "type": "forge:partial_nbt",
+      "item": "forbidden_hex:strong_acid_soft_hide",
+      "nbt": {
+        "FamiliarMaterialActive": true
+      }
+    }
   },
   "ingredients": [
     {

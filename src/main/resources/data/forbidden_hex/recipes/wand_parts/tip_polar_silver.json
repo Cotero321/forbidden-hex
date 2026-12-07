@@ -1,7 +1,17 @@
 {
   "type": "forbidden_hex:source_crafting",
   "center": {
-    "item": "forbidden_hex:polar_silver"
+    "type": "forge:difference",
+    "base": {
+      "item": "forbidden_hex:polar_silver"
+    },
+    "subtracted": {
+      "type": "forge:partial_nbt",
+      "item": "forbidden_hex:polar_silver",
+      "nbt": {
+        "FamiliarMaterialActive": true
+      }
+    }
   },
   "ingredients": [
     {

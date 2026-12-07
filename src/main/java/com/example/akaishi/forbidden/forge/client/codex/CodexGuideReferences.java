@@ -111,7 +111,11 @@ final class CodexGuideReferences {
         var markers = markers(entry);
         return references.stream().filter(ref -> entry.canReadStage(ref.stage))
                 .sorted(Comparator.comparingInt(Reference::stage).thenComparingInt(ref -> {
-                    int position = markers.indexOf(ref.key);
+                    Key marker = ref.key;
+                    if (marker.kind() == Kind.PROCESS && marker.id().getPath().startsWith("activation_infuser/")) {
+                        marker = new Key(Kind.PROCESS, id("activation_infuser"));
+                    }
+                    int position = markers.indexOf(marker);
                     return position < 0 ? markers.size() : position;
                 })).toList();
     }
@@ -141,6 +145,11 @@ final class CodexGuideReferences {
         }
         ItemStack choice = visible.get((int) (level.getGameTime() / 30 % visible.size()));
         page.recipeSlot(choice, x, y, size, size - 2);
+        if (choice.getCount() > 1) {
+            float half = size / 2;
+            page.line(Component.literal("×" + choice.getCount()).getVisualOrderText(),
+                    x + half - 7, y + half - 4, 0.48f, CodexHeldPages.INK);
+        }
     }
 
     static List<ItemStack> choices(Ingredient ingredient) {
@@ -192,7 +201,7 @@ final class CodexGuideReferences {
         }
     }
 
-    private static boolean masked(ItemStack stack) {
+    static boolean masked(ItemStack stack) {
         if (stack.is(AkaishiMagicItems.core(MagicSource.SAN).get())) {
             return !CodexHeldIndex.learned(id("soul_crystal"));
         }
@@ -219,10 +228,6 @@ final class CodexGuideReferences {
         page.box(x - half, y - half, x + half, y + half, 0x427C6048);
         page.box(x - half + 0.65f, y - half + 0.65f, x + half - 0.65f, y + half - 0.65f, 0x26FFF2C9);
         drawChoices(page, level, choices, x, y, size);
-        if (choices.size() == 1 && visible(choices.get(0)) && choices.get(0).getCount() > 1) {
-            page.line(Component.literal("×" + choices.get(0).getCount()).getVisualOrderText(),
-                    x + half - 7, y + half - 4, 0.48f, CodexHeldPages.INK);
-        }
     }
 
     static void arrow(CodexHeldPages.Page page, float x, float y) {
@@ -251,10 +256,14 @@ final class CodexGuideReferences {
         return new ResourceLocation(AkaishiMod.MOD_ID, path);
     }
 
-    private static boolean extraRecipe(String chapter, ResourceLocation id) {
+    static boolean extraRecipe(String chapter, ResourceLocation id) {
         String path = id.getPath();
         if ("minecraft".equals(id.getNamespace())) {
             return chapter.equals("brewing") && path.equals("glistering_melon_slice")
+                    || chapter.equals("forbidden_codex") && path.equals("crafting_table")
+                    || chapter.equals("sanity") && path.equals("brewing_stand")
+                    || chapter.equals("nether_ores") && Set.of("furnace", "blast_furnace").contains(path)
+                    || chapter.equals("ember_nether") && path.equals("stonecutter")
                     || chapter.equals("crucible") && path.equals("cauldron")
                     || chapter.equals("source_energy") && Set.of("polished_deepslate", "smooth_stone").contains(path)
                     || chapter.equals("soul_crystal") && path.equals("soul_torch");
@@ -262,7 +271,8 @@ final class CodexGuideReferences {
         if (!AkaishiMod.MOD_ID.equals(id.getNamespace())) return false;
         return switch (chapter) {
             case "words" -> path.equals("forbidden_hex_forbidden_codex");
-            case "sanity" -> path.equals("source_forbidden_hex_sanity_tonic") || path.equals("source_forbidden_hex_greater_sanity_tonic");
+            case "sanity" -> Set.of("source_forbidden_hex_sanity_tonic", "source_forbidden_hex_greater_sanity_tonic",
+                    "forbidden_hex_golden_melon_slice").contains(path);
             case "ember_nether" -> path.matches("(duskroot_.*|.*(?:cinderstone|cinder_bricks|soulstone|soul_bricks|obsidian_scree|ash_layer|packed_ash).*)");
             case "nether_ores" -> path.matches(".*(?:silver_ingot|silver_block|raw_silver_block|sulfur_block|cinnabar_block|magic_stone_block).*");
             case "source_energy" -> path.equals("source_workbench") || path.equals("source_forbidden_hex_rune_stone")
@@ -270,7 +280,8 @@ final class CodexGuideReferences {
             case "candles" -> path.equals("source_forbidden_hex_sacred_candelabrum");
             case "altar_implements" -> path.equals("source_forbidden_hex_offering_pedestal") || path.contains("ritual_dagger");
             case "crushing" -> path.startsWith("alchemy/combine_");
-            case "transmutation" -> path.startsWith("materials/") || path.equals("source_activation_infuser");
+            case "transmutation" -> path.startsWith("materials/") || path.equals("source_activation_infuser")
+                    || path.equals("source_resilient_vine_core");
             case "life_fusion" -> Set.of("materials/active_protoplasm", "materials/red_material").contains(path);
             case "armor_forge" -> path.startsWith("armor_part_template_") || path.equals("forging_hammer");
             case "familiar" -> path.startsWith("familiar_skill_book") || path.startsWith("familiar_skill/")
@@ -278,8 +289,9 @@ final class CodexGuideReferences {
                     || path.startsWith("familiar_part_template");
             case "chimera" -> path.equals("materials/chimera_stitched_hide");
             case "oven" -> path.equals("alchemy/quicklime");
-            case "herbs", "brewing" -> path.contains("herb_paste") || path.contains("rune_stone");
-            case "ritual" -> path.contains("ritual_stabilizer") || path.equals("forbidden_hex_life_pact");
+            case "herbs", "brewing" -> path.contains("herb_paste") || path.contains("rune_stone")
+                    || chapter.equals("brewing") && path.equals("forbidden_hex_golden_melon_slice");
+            case "ritual" -> path.startsWith("forbidden_hex_ritual_") || path.equals("forbidden_hex_life_pact");
             default -> false;
         };
     }

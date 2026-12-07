@@ -7,24 +7,18 @@ import com.example.akaishi.forbidden.forge.client.codex.CodexHeldIndex.Entry;
 import com.example.akaishi.forbidden.forge.client.codex.CodexHeldIndex.State;
 import com.example.akaishi.forbidden.forge.client.codex.CodexHeldNav.Level;
 import com.example.akaishi.forbidden.forge.client.codex.CodexHeldNav.View;
-import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.ssakuracotero.umbralib.api.client.text.VectorFont;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.StringSplitter;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
-import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.network.chat.FormattedText;
 import net.minecraft.network.chat.Style;
 import net.minecraft.util.FormattedCharSequence;
-import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import org.joml.Matrix4f;
 
@@ -76,8 +70,8 @@ final class CodexHeldPages {
     private static final float VECTOR_EM = 8f;
 
     private record BodyKey(ResourceLocation node, int stage, int visibleStages) {}
-    private record BodyLine(FormattedCharSequence text, boolean obscure, boolean story) {
-        private static final BodyLine GAP = new BodyLine(FormattedCharSequence.EMPTY, false, false);
+    private record BodyLine(FormattedCharSequence text, boolean obscure, boolean story, int stage, int paragraph) {
+        private static final BodyLine GAP = new BodyLine(FormattedCharSequence.EMPTY, false, false, 0, -1);
     }
     private static final Map<BodyKey, List<BodyLine>> LINES = new HashMap<>();
     private static int lineMagicLevel;
@@ -257,16 +251,33 @@ final class CodexHeldPages {
         }
 
         void item(ItemStack stack, float x, float y, float size) {
-            Matrix4f on = segment(x);
-            if (on == null || stack.isEmpty()) {
+            if (vector == null || stack.isEmpty()) {
                 return;
             }
-            PoseStack pose = new PoseStack();
-            pose.last().pose().set(on).translate(x, y, 0.9f).scale(size, -size, size);
-            pose.last().normal().set(pose.last().pose()).invert().transpose();
-            Minecraft client = Minecraft.getInstance();
-            client.getItemRenderer().renderStatic(stack, ItemDisplayContext.GUI, LightTexture.FULL_BRIGHT,
-                    OverlayTexture.NO_OVERLAY, pose, buffers, client.level, 0);
+            float left = x - size / 2, top = y - size / 2;
+            float unit = size / CodexPageIcons.SIZE;
+            var runs = CodexPageIcons.illustration(stack);
+            if (runs.isEmpty()) {
+                String name = stack.getHoverName().getString().strip();
+                int cp = name.isEmpty() ? '?' : name.codePointAt(0);
+                var on = segment(x);
+                if (on != null) vector.cell(on, cp, left, top, size, size, INK);
+                return;
+            }
+            for (var run : runs) {
+                float x0 = left + run.x() * unit, x1 = left + run.end() * unit;
+                float y0 = top + run.y() * unit;
+                colorRun(x0, x1, y0, y0 + unit, unit, run.color());
+            }
+        }
+
+        private void colorRun(float x0, float x1, float y0, float y1, float unit, int color) {
+            if (tip != null && x0 < foldU && x1 > foldU) {
+                colorRun(x0, foldU, y0, y1, unit, color);
+                x0 = foldU;
+            }
+            Matrix4f on = segment((x0 + x1) / 2);
+            if (on != null) vector.colorRun(on, x0, y0, x1, y1, unit, color);
         }
 
         void recipeSlot(ItemStack stack, float x, float y, float slotSize, float itemSize) {
@@ -283,25 +294,15 @@ final class CodexHeldPages {
             return innerVisible ? base : null;
         }
 
-        /**
-         * 半透明色块（选框），与字同一矩阵。本帧有矢量字时记进矢量叠加层，在光影最终合成之后画，先于本面的字记录，
-         * 压在字下面，不被光影重新打光；否则走原版 textBackground，字走 POLYGON_OFFSET 压在它上面。
-         * 原版路径的顶点顺序与原版字形四边形相同（左上 → 左下 → 右下 → 右上），朝向一致不被剔除。
-         * 翻页纸上不画（纸在弯，且旧内容的选框没有意义）
-         */
+        /** Selection and slot outlines share the vector layer with their labels. */
         void box(float x0, float y0, float x1, float y1, int argb) {
-            if (tip != null) {
-                return;
+            if (vector == null) return;
+            if (tip != null && x0 < foldU && x1 > foldU) {
+                box(x0, y0, foldU, y1, argb);
+                x0 = foldU;
             }
-            if (vector != null) {
-                vector.rect(base, x0, y0, x1, y1, argb);
-                return;
-            }
-            VertexConsumer vc = buffers.getBuffer(RenderType.textBackground());
-            vc.vertex(base, x0, y0, 0).color(argb).uv2(light).endVertex();
-            vc.vertex(base, x0, y1, 0).color(argb).uv2(light).endVertex();
-            vc.vertex(base, x1, y1, 0).color(argb).uv2(light).endVertex();
-            vc.vertex(base, x1, y0, 0).color(argb).uv2(light).endVertex();
+            Matrix4f on = segment((x0 + x1) / 2);
+            if (on != null) vector.rect(on, x0, y0, x1, y1, argb);
         }
     }
 
@@ -385,6 +386,18 @@ final class CodexHeldPages {
         return Math.max(1, (pages + 1) / 2);
     }
 
+    static int spread(Entry entry, int stage, int paragraph) {
+        if (!entry.canReadStage(stage)) return -1;
+        var lines = bodyLines(Minecraft.getInstance().font, entry);
+        for (int i = 0; i < lines.size(); i++) {
+            var line = lines.get(i);
+            if (line.stage() == stage && (paragraph < 0 || line.paragraph() == paragraph) && !line.obscure()) {
+                return i < firstCapacity() ? 0 : (1 + (i - firstCapacity()) / restCapacity()) / 2;
+            }
+        }
+        return -1;
+    }
+
     private static int firstCapacity() {
         return (int) ((BOTTOM - FIRST_Y) / STEP);
     }
@@ -422,7 +435,7 @@ final class CodexHeldPages {
                     var visibility = text.visibility();
                     if (visibility == CodexGuideText.Visibility.HIDDEN) continue;
                     appendParagraph(font, lines, text.text(), visibility == CodexGuideText.Visibility.OBSCURED,
-                            story);
+                            story, stage + 1, paragraph);
                 }
             }
         }
@@ -436,12 +449,13 @@ final class CodexHeldPages {
                     .anyMatch(line -> line.text().equals(paragraph)
                             || line.condition().equals("material")
                             && line.value().equals(CodexMaterials.appendixItem(section.suffix())))) continue;
-            appendParagraph(font, lines, paragraph, false, false);
+            appendParagraph(font, lines, paragraph, false, false, section.stageIndex(), -1);
         }
         return List.copyOf(lines);
     }
 
-    private static void appendParagraph(Font font, List<BodyLine> lines, String text, boolean obscure, boolean story) {
+    private static void appendParagraph(Font font, List<BodyLine> lines, String text, boolean obscure, boolean story,
+                                        int stage, int paragraph) {
         List<FormattedCharSequence> wrapped = split(font, bold(Component.literal(text)), W - 2 * MARGIN, body);
         if (!lines.isEmpty()) {
             int available = remainingLines(lines.size());
@@ -454,7 +468,7 @@ final class CodexHeldPages {
                 lines.add(BodyLine.GAP);
             }
         }
-        for (var line : wrapped) lines.add(new BodyLine(line, obscure, story));
+        for (var line : wrapped) lines.add(new BodyLine(line, obscure, story, stage, paragraph));
     }
 
     private static int remainingLines(int position) {

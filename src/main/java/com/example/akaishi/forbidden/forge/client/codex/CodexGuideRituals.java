@@ -1,72 +1,71 @@
 package com.example.akaishi.forbidden.forge.client.codex;
 
+import com.example.akaishi.forbidden.forge.ritual.RitualDiagramSync;
 import com.example.akaishi.forbidden.ritual.RitualLayout;
+import com.example.akaishi.forbidden.ritual.RitualTravel;
 import com.example.akaishi.forbidden.ritual.data.RitualDefinition;
 import com.example.akaishi.forbidden.ritual.data.RitualDefinitionParser;
-import com.example.akaishi.forbidden.ritual.data.RitualRegistry;
 import com.google.gson.JsonParser;
 import com.mojang.logging.LogUtils;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 
-import java.io.IOException;
-import java.io.InputStreamReader;
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 
 import static com.example.akaishi.forbidden.forge.client.codex.CodexGuideReferences.*;
 
 final class CodexGuideRituals {
-    private static final Map<ResourceLocation, Optional<RitualDefinition>> BUNDLED = new HashMap<>();
-    private static final List<String> RITUALS = List.of("white_skip_night", "red_summon_lightning",
-            "ender_return_to_respawn", "summon_chimera", "ender_recall_bound", "ender_follow_bond", "ender_swap",
-            "ender_mutation_feather", "red_drain_life", "red_infernal_empower", "red_bound_equal_wound",
-            "red_withering_curse", "red_life_to_source");
+    private static Map<ResourceLocation, RitualDefinition> definitions = Map.of();
 
     private CodexGuideRituals() {}
+
+    static void registerClient() {
+        RitualDiagramSync.registerClient(CodexGuideRituals::receive);
+    }
+
+    private static void receive(String snapshot) {
+        Map<ResourceLocation, RitualDefinition> next = new HashMap<>();
+        for (var entry : JsonParser.parseString(snapshot).getAsJsonObject().entrySet()) {
+            try {
+                var id = new ResourceLocation(entry.getKey());
+                next.put(id, RitualDefinitionParser.parse(id, entry.getValue(), RitualDefinitionParser.BUILT_IN));
+            } catch (RuntimeException error) {
+                LogUtils.getLogger().warn("Could not read the synchronized ritual diagram {}", entry.getKey(), error);
+            }
+        }
+        definitions = Map.copyOf(next);
+        CodexHeldReferencePages.clear();
+    }
+
+    static void clear() {
+        definitions = Map.of();
+        CodexHeldReferencePages.clear();
+    }
 
     static void add(List<Reference> pages, String chapter) {
         if (chapter.equals("ritual")) {
             add(pages, id("white_call_rain"), 2);
             add(pages, id("white_clear_rain"), 2);
-        } else if (RITUALS.contains(chapter)) {
+        } else {
             add(pages, id(chapter), 1);
         }
     }
 
     private static void add(List<Reference> pages, ResourceLocation id, int minStage) {
-        var loaded = Minecraft.getInstance().hasSingleplayerServer() ? RitualRegistry.get(id)
-                : Optional.<RitualDefinition>empty();
-        var definition = loaded.or(() -> BUNDLED.computeIfAbsent(id, CodexGuideRituals::load));
-        definition.ifPresent(ritual -> {
-            var key = new Key(Kind.RITUAL, id);
-            for (int index = 0; index < ritual.stages().size(); index++) {
-                int stage = index;
-                pages.add(new Reference(key, minStage, (page, world) -> draw(page, world, ritual, stage), null));
-            }
-            pages.add(new Reference(key, minStage, (page, world) -> drawOutcome(page, world, ritual), null));
-        });
-    }
-
-    private static Optional<RitualDefinition> load(ResourceLocation id) {
-        // The dedicated server's ritual registry is not present in the client process.
-        String path = "/data/" + id.getNamespace() + "/rituals/" + id.getPath() + ".json";
-        try (var input = CodexGuideRituals.class.getResourceAsStream(path)) {
-            if (input == null) return Optional.empty();
-            var json = JsonParser.parseReader(new InputStreamReader(input, StandardCharsets.UTF_8));
-            return Optional.of(RitualDefinitionParser.parse(id, json, RitualDefinitionParser.BUILT_IN));
-        } catch (IOException | RuntimeException error) {
-            LogUtils.getLogger().warn("Could not read the codex ritual diagram for {}", id, error);
-            return Optional.empty();
+        var ritual = definitions.get(id);
+        if (ritual == null) return;
+        var key = new Key(Kind.RITUAL, id);
+        for (int index = 0; index < ritual.stages().size(); index++) {
+            int stage = index;
+            pages.add(new Reference(key, minStage, (page, world) -> draw(page, world, ritual, stage), null));
         }
+        pages.add(new Reference(key, minStage, (page, world) -> drawOutcome(page, world, ritual), null));
     }
 
     private static void draw(CodexHeldPages.Page page, ClientLevel world, RitualDefinition ritual, int index) {
@@ -77,18 +76,18 @@ final class CodexGuideRituals {
         ItemStack center = stack(ritual.centerItem(), 1);
         int color = 0xFF000000 | ritual.category().rgb();
         RitualLayout.CHALK.forEach(offset -> {
-            float x = 40 + offset[0] * 6;
-            float y = 58 + offset[1] * 6;
+            float x = 40 + offset[0] * 5;
+            float y = 54 + offset[1] * 5;
             page.box(x - 2.25f, y - 2.25f, x + 2.25f, y + 2.25f, color);
         });
         RitualLayout.PEDESTALS.forEach(offset -> drawSlot(page, world, List.of(),
-                40 + offset[0] * 6, 58 + offset[1] * 6, 4));
+                40 + offset[0] * 5, 54 + offset[1] * 5, 4));
         RitualLayout.STABILIZER_SLOTS.forEach(offset -> {
-            float x = 40 + offset[0] * 6;
-            float y = 58 + offset[1] * 6;
+            float x = 40 + offset[0] * 5;
+            float y = 54 + offset[1] * 5;
             page.box(x - 1.4f, y - 1.4f, x + 1.4f, y + 1.4f, 0xFF526D69);
         });
-        drawSlot(page, world, List.of(center), 40, 58, 11);
+        drawSlot(page, world, List.of(center), 40, 54, 11);
 
         List<Component> conditionLines = new ArrayList<>();
         List<ItemStack> offerings = new ArrayList<>();
@@ -118,13 +117,16 @@ final class CodexGuideRituals {
         }
 
         for (int slot = 0; slot < offerings.size(); slot++) {
-            drawSlot(page, world, List.of(offerings.get(slot)), 12 + (slot % 7) * 9.5f, 91 + slot / 7 * 10, 9);
+            drawSlot(page, world, List.of(offerings.get(slot)), 12 + (slot % 7) * 9.5f, 81 + slot / 7 * 10, 9);
         }
         if (!offerings.isEmpty()) {
-            note(page, label("one_per_pedestal", "One item per pedestal", "每座基座各放一件"), 98);
+            note(page, label("one_per_pedestal", "One item per pedestal", "每座基座各放一件"), 88);
         }
-        note(page, label("ritual_cost", "%s s · %s Source/s", "%s 秒 · 每秒 %s 源能",
-                stage.durationSeconds(), stage.energyPerSecond()), 106);
+        note(page, RitualTravel.applies(ritual)
+                ? label("ritual_base_rate", "%s s · base %s Source/s", "%s 秒 · 基础每秒 %s 源能",
+                        stage.durationSeconds(), stage.energyPerSecond())
+                : label("ritual_cost", "%s s · %s Source/s", "%s 秒 · 每秒 %s 源能",
+                        stage.durationSeconds(), stage.energyPerSecond()), 96);
         var conditions = ritual.conditions();
         if (conditions.time() != null) {
             conditionLines.add(conditions.time().equals("night") ? label("night", "Night", "夜间") : label("day", "Day", "白天"));
@@ -159,41 +161,62 @@ final class CodexGuideRituals {
                 if (!conditionsText.getSiblings().isEmpty()) conditionsText.append(" · ");
                 conditionsText.append(condition);
             }
-            note(page, conditionsText, 113);
+            page.fit(conditionsText, 103, 112, 0.63f, 0.47f, 6, CodexHeldPages.INK);
         }
         var odds = ritual.success();
-        note(page, label("ritual_odds", "%s base · +%s per stabilizer · %s cap",
+        page.fit(label("ritual_odds", "%s base · +%s per stabilizer · %s cap",
                 "基础 %s · 每件稳定器加 %s · 上限 %s",
                 CodexGuideProcesses.percent(odds.base()), CodexGuideProcesses.percent(odds.perStabilizer()),
-                CodexGuideProcesses.percent(odds.cap())), 121);
+                CodexGuideProcesses.percent(odds.cap())), 113, 125, 0.62f, 0.47f, 5.5f, CodexHeldPages.INK);
     }
 
     private static void drawOutcome(CodexHeldPages.Page page, ClientLevel world, RitualDefinition ritual) {
         title(page, Component.translatable("ritual.forbidden_hex." + ritual.id().getPath()),
                 label("ritual_outcome", "Outcome and stabilizers", "效果与稳定器"));
+        var costs = costs(ritual);
+        int costTop = 119 - (costs.size() - 1) * 9;
         float y = 36;
         for (var outcome : ritual.outcomes()) {
             y = page.wrap(outcome(outcome), 6, y, 68, 93, 0.62f, 7, CodexHeldPages.INK, false) + 2;
         }
         for (var bonus : ritual.success().preferKind()) {
             ItemStack stabilizer = stack(id(bonus.key().blockName()), 1);
-            if (!visible(stabilizer) || y > 106) continue;
+            if (!visible(stabilizer) || y + 11 >= costTop) continue;
             drawSlot(page, world, List.of(stabilizer), 12, y + 5, 10);
             page.wrap(label("ritual_stabilizer_bonus", "%s +%s", "%s ＋%s", stabilizer.getHoverName(),
                     CodexGuideProcesses.percent(bonus.value())), 20, y, 54, y + 10, 0.55f, 6, CodexHeldPages.INK, false);
             y += 13;
         }
         for (var bonus : ritual.success().preferTrait()) {
-            if (y > 106) break;
+            if (y + 8 >= costTop) break;
             note(page, trait(bonus, "+"), y);
             y += 8;
         }
         for (var bonus : ritual.success().avoidTrait()) {
-            if (y > 106) break;
+            if (y + 8 >= costTop) break;
             note(page, trait(bonus, "−"), y);
             y += 8;
         }
-        note(page, label("ritual_total_source", "Total: %s Source", "总计 %s 源能", ritual.totalEnergy()), 119);
+        for (int i = 0; i < costs.size(); i++) note(page, costs.get(i), costTop + i * 9);
+    }
+
+    private static List<Component> costs(RitualDefinition ritual) {
+        int base = ritual.totalEnergy();
+        if (RitualTravel.applies(ritual)) {
+            int far = RitualTravel.FAR_MULTIPLIER;
+            return List.of(
+                    label("ritual_range", "Horizontal range: %s blocks", "水平范围 %s 格", RitualTravel.PRICE_THRESHOLD),
+                    label("ritual_within", "Within range: %s Source", "范围内 %s 源能", base),
+                    label("ritual_beyond", "Beyond range: %s Source (×%s)", "超过范围 %s 源能（×%s）", base * far, far));
+        }
+        if (ritual.outcomes().get(0) instanceof RitualDefinition.Outcome.InfernalEmpower field) {
+            int sustain = field.durationSeconds() * field.energyPerSecond();
+            return List.of(
+                    label("ritual_start_cost", "Startup: %s Source", "启动 %s 源能", base),
+                    label("ritual_sustain_cost", "Sustain %s s: %s Source", "维持 %s 秒需 %s 源能", field.durationSeconds(), sustain),
+                    label("ritual_full_cost", "Full duration: %s Source", "全程总计 %s 源能", base + sustain));
+        }
+        return List.of(label("ritual_total_source", "Total: %s Source", "总计 %s 源能", base));
     }
 
     private static Component trait(RitualDefinition.Bonus<com.example.akaishi.forbidden.ritual.RitualTrait> bonus,

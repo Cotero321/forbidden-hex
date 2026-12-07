@@ -3097,5 +3097,11 @@
   "gui.forbidden_hex.codex.held.reference.empty_table": "No species-specific drops",
   "gui.forbidden_hex.codex.held.reference.player_kill": "Player kill",
   "gui.forbidden_hex.codex.held.reference.looting": "Looting adds %s–%s per level",
-  "gui.forbidden_hex.codex.held.reference.burning_looting": "If burning. Same Looting bonus."
+  "gui.forbidden_hex.codex.held.reference.burning_looting": "If burning. Same Looting bonus.",
+  "key.forbidden_hex.codex_link_return": "Codex: Return to previous link",
+  "gui.forbidden_hex.codex.link.tooltip": "Hold Ctrl to read the Codex",
+  "gui.forbidden_hex.codex.link.hold_book": "Hold the Forbidden Codex in either hand to look this up.",
+  "gui.forbidden_hex.codex.link.locked": "You need more discoveries to read this passage.",
+  "gui.forbidden_hex.codex.link.place_stack": "Put down the stack on your cursor before reading the Codex.",
+  "gui.forbidden_hex.codex.link.unavailable": "Codex progress is still loading. Try again."
 }

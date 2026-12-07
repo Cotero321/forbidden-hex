@@ -1,6 +1,7 @@
 package com.example.akaishi.forbidden.forge;
 
 import com.example.akaishi.AkaishiMod;
+import com.example.akaishi.forbidden.forge.ritual.RitualDiagramSync;
 import com.example.akaishi.forbidden.item.AkaishiCodexItem;
 import dev.architectury.networking.NetworkManager;
 import io.netty.buffer.Unpooled;
@@ -34,6 +35,7 @@ public final class CodexReadingSync {
 
     public static void register() {
         CodexResearchSync.register();
+        RitualDiagramSync.register();
         NetworkManager.registerReceiver(NetworkManager.Side.C2S, CHANNEL, (buf, context) -> {
             if (buf.readableBytes() != 1) {
                 return;

@@ -141,6 +141,20 @@ final class CodexHeldIndex {
         return snapshot.getOrDefault(node, LOCKED).state() == CodexNodeState.LEARNED;
     }
 
+    static boolean ready() { return !snapshot.isEmpty(); }
+
+    static CodexHeldNav.View locate(ResourceLocation node) {
+        for (int volume = 0; volume < VOLUME_NODES.size(); volume++) {
+            var nodes = VOLUME_NODES.get(volume);
+            for (int entry = 0; entry < nodes.size(); entry++) {
+                if (nodes.get(entry).id().equals(node)) {
+                    return new CodexHeldNav.View(CodexHeldNav.Level.BODY, volume, entry, 0);
+                }
+            }
+        }
+        return null;
+    }
+
     static void clear() {
         accept(new Snapshot(Map.of(), Set.of(), Set.of()));
     }

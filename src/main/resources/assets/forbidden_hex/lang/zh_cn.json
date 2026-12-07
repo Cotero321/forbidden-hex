@@ -3031,5 +3031,11 @@
   "gui.forbidden_hex.codex.held.reference.empty_table": "无物种专属掉落",
   "gui.forbidden_hex.codex.held.reference.player_kill": "玩家击杀",
   "gui.forbidden_hex.codex.held.reference.looting": "每级抢夺额外 %s–%s",
-  "gui.forbidden_hex.codex.held.reference.burning_looting": "燃烧时掉落，沿用抢夺加成"
+  "gui.forbidden_hex.codex.held.reference.burning_looting": "燃烧时掉落，沿用抢夺加成",
+  "key.forbidden_hex.codex_link_return": "秘典：返回跳转前的书页",
+  "gui.forbidden_hex.codex.link.tooltip": "长按 Ctrl 查阅秘典",
+  "gui.forbidden_hex.codex.link.hold_book": "将禁忌秘典拿在主手或副手，即可查阅。",
+  "gui.forbidden_hex.codex.link.locked": "还需要更多见闻才能查阅这段记载。",
+  "gui.forbidden_hex.codex.link.place_stack": "先放下鼠标拿着的物品，再查阅秘典。",
+  "gui.forbidden_hex.codex.link.unavailable": "暂未收到秘典进度，请重试。"
 }

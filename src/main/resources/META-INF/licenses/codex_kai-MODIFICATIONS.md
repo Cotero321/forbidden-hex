@@ -1,14 +1,14 @@
 # codex_kai 矢量字形数据：来源、授权与修改说明
 
 `assets/forbidden_hex/vector_fonts/codex_kai.uvg` / `codex_kai.json` 是 Forbidden Hex 手持秘典书页用的矢量字形数据（UmbralLib UVG1 格式，数据版本 2）。
-全部 2033 个字符由霞鹜文楷 Medium 离线转换而成，按 SIL OFL 1.1 随模组分发，与模组代码之间是单纯聚合关系。
+全部 2046 个字符由霞鹜文楷 Medium 离线转换而成，按 SIL OFL 1.1 随模组分发，与模组代码之间是单纯聚合关系。
 本文件满足 SIL OFL 1.1 对修改版的要求。
 
 ## 来源
 
 | 字符范围 | 来源 | 授权 | 授权原文 |
 | --- | --- | --- | --- |
-| 全部 2033 个字符 | LXGW WenKai Medium v1.530（https://github.com/lxgw/LxgwWenKai），取字体内已合并的字形外轮廓 | SIL Open Font License 1.1 | `META-INF/licenses/codex_kai-OFL.txt`（随字体发布的原文，内容未改动，仅改文件名） |
+| 全部 2046 个字符 | LXGW WenKai Medium v1.530（https://github.com/lxgw/LxgwWenKai），取字体内已合并的字形外轮廓 | SIL Open Font License 1.1 | `META-INF/licenses/codex_kai-OFL.txt`（随字体发布的原文，内容未改动，仅改文件名） |
 
 本数据是上述字体的**修改版**，不使用 OFL 保留字体名（'霞鹜'、'霞鶩'、'落霞孤鹜'、'落霞孤鶩'、'LXGW'）作为名称；
 索引中的 `source` 字段仅用于注明出处。本数据不是可安装的桌面字体，只作为模组资源随模组分发，不单独出售。
@@ -38,3 +38,7 @@ B 批为仪式篇目补充 9 个字形，保留原 1652 个字形的有效数据
 字形数据本身在 `assets/forbidden_hex/vector_fonts/`。
 
 2026-12-07 五册正文及词表用字增补 372 个字符，沿用相同字体、轮廓转换及封包参数，原字形的数据保持逐字节一致。
+
+同日按原参数为书页、附录、掉落来源及未知字迹补齐 12 个字形（晓、桤、楸、艺、晦、曦、库、悟、瘴、蛊、譬、魇）。原 2033 个字形的索引与有效轮廓数据逐字节保留。
+
+全书图页复核另补入生命值的实心心形符号（♥，U+2665）。

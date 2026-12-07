@@ -1,7 +1,17 @@
 {
   "type": "forbidden_hex:source_crafting",
   "center": {
-    "item": "forbidden_hex:dream_gauze"
+    "type": "forge:difference",
+    "base": {
+      "item": "forbidden_hex:dream_gauze"
+    },
+    "subtracted": {
+      "type": "forge:partial_nbt",
+      "item": "forbidden_hex:dream_gauze",
+      "nbt": {
+        "FamiliarMaterialActive": true
+      }
+    }
   },
   "ingredients": [
     {

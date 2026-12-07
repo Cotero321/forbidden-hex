@@ -1,17 +1,22 @@
 package com.example.akaishi.forbidden.forge.client.codex;
 
 import com.example.akaishi.AkaishiMod;
+import com.example.akaishi.forbidden.altar.workbench.SourceCrafting;
+import com.example.akaishi.forbidden.codex.CodexTable;
 import com.example.akaishi.forbidden.ritual.RitualLayout;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.crafting.Recipe;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.RecipesUpdatedEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -29,6 +34,10 @@ public final class CodexHeldReferencePages {
             new CodexGuideReferences.Reference(null, 0, (page, level) -> {}, null);
     private static ClientLevel cachedLevel;
     private static long cachedVisibility;
+
+    record RecipeLink(ResourceLocation node, ResourceLocation recipe) {}
+    private static Map<Item, List<RecipeLink>> recipeLinks = Map.of();
+    private static ClientLevel linkLevel;
 
     private record PagesKey(ResourceLocation node, int visibleStages) {}
 
@@ -84,7 +93,57 @@ public final class CodexHeldReferencePages {
 
     @SubscribeEvent
     public static void recipesUpdated(RecipesUpdatedEvent event) {
+        reset();
+    }
+
+    static void reset() {
+        linkLevel = null;
+        cachedLevel = null;
+        recipeLinks = Map.of();
         clear();
+    }
+
+    static List<RecipeLink> links(Item item) {
+        var level = Minecraft.getInstance().level;
+        if (level == null) return List.of();
+        if (linkLevel != level) {
+            var byItem = new HashMap<Item, List<RecipeLink>>();
+            var manager = level.getRecipeManager();
+            var recipes = manager.getRecipes().stream().sorted(Comparator.comparing(Recipe::getId)).toList();
+            for (var node : CodexTable.all()) {
+                for (var recipe : recipes) {
+                    var id = recipe.getId();
+                    boolean wandPart = id.getPath().startsWith("wand_parts/")
+                            && recipe instanceof SourceCrafting source
+                            && SourceCrafting.key(node.id().getPath()).equals(source.knowledge());
+                    if (wandPart || node.recipes().contains(id) || CodexGuideReferences.extraRecipe(node.id().getPath(), id)) {
+                        var output = recipe.getResultItem(level.registryAccess());
+                        if (!output.isEmpty()) byItem.computeIfAbsent(output.getItem(), ignored -> new ArrayList<>())
+                                .add(new RecipeLink(node.id(), id));
+                    }
+                }
+            }
+            recipeLinks = byItem;
+            linkLevel = level;
+        }
+        return recipeLinks.getOrDefault(item, List.of());
+    }
+
+    static int spread(CodexHeldIndex.Entry entry, CodexGuideReferences.Key key) {
+        var pages = references(entry);
+        for (int i = 0; i < pages.size(); i++) {
+            if (!key.equals(pages.get(i).key())) continue;
+            if (key.kind() == CodexGuideReferences.Kind.RECIPE) {
+                var level = Minecraft.getInstance().level;
+                var recipe = level.getRecipeManager().byKey(key.id());
+                if (recipe.isEmpty()) return -1;
+                var output = recipe.get().getResultItem(level.registryAccess());
+                if (CodexGuideReferences.masked(output) || !CodexGuideReferences.visible(output)) return -1;
+            }
+            return CodexHeldPages.textSpreads(entry) + (CodexSourceAltarPage.applies(entry) ? 1 : 0)
+                    + (prefixFaces(entry) + i) / 2;
+        }
+        return -1;
     }
 
     static void clear() {

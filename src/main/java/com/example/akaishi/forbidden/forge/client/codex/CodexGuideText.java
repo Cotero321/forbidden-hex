@@ -53,6 +53,10 @@ public final class CodexGuideText {
                 case "ink" -> obscuredUnless(ClientMagicData.snapshot().level()
                         >= MagicInkTable.requiredLevel(Integer.parseInt(value)));
                 case "soul" -> obscuredUnless(CodexHeldIndex.learned(SOUL));
+                case "research" -> {
+                    var node = ResourceLocation.tryParse(value);
+                    yield node != null && CodexHeldIndex.learned(node) ? Visibility.READABLE : Visibility.HIDDEN;
+                }
                 case "ancient" -> CodexHeldIndex.materials().contains("ancient/" + value)
                         ? Visibility.READABLE : Visibility.HIDDEN;
                 case "material" -> CodexHeldIndex.materials().contains(value)

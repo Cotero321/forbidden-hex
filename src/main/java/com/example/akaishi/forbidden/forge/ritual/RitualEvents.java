@@ -4,6 +4,7 @@ import com.example.akaishi.forbidden.AkaishiForbiddenMod;
 import com.example.akaishi.forbidden.ritual.RitualRuntime;
 import com.example.akaishi.forbidden.ritual.RitualStructureTracker;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraftforge.event.OnDatapackSyncEvent;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.level.ChunkEvent;
 import net.minecraftforge.event.level.LevelEvent;
@@ -38,6 +39,11 @@ public final class RitualEvents {
         RitualStructureTracker.clear();
         RitualRuntime.clear();
         com.example.akaishi.forbidden.ritual.data.RitualRegistry.clear();
+    }
+
+    @SubscribeEvent
+    public static void syncData(OnDatapackSyncEvent event) {
+        RitualDiagramSync.send(event);
     }
 
     @SubscribeEvent
