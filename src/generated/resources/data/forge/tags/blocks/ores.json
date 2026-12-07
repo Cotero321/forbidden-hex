@@ -4,6 +4,8 @@
     "#forge:ores/cinnabar",
     "#forge:ores/sulfur",
     "#forge:ores/silver",
-    "#forge:ores/magic_stone"
+    "#forge:ores/magic_stone",
+    "#forge:ores/ember_iron",
+    "#forge:ores/ember_gem"
   ]
 }

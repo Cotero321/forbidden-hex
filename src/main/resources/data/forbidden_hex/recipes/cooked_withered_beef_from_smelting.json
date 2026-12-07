@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:smelting",
+  "category": "food",
+  "ingredient": {
+    "item": "forbidden_hex:withered_beef"
+  },
+  "result": "forbidden_hex:cooked_withered_beef",
+  "experience": 0.35,
+  "cookingtime": 200
+}

@@ -24,9 +24,13 @@ import java.util.function.BiConsumer;
 
 /** Fixed G14 building programs. A plan never changes the persisted G09 shaft program. */
 public final class NetherSettlementLayout {
-    public enum Kind { WEST_HOME, EAST_HOME, STORE, STALL, LOWER_CAMP, LOWER_CAMP_LEFT }
+    public enum Kind { WEST_HOME, EAST_HOME, STORE, STALL, LOWER_CAMP, LOWER_CAMP_LEFT, HAMLET, FARM_VILLAGE, MARKET_TOWN;
+        public static final List<Kind> V1_MODULES = List.of(WEST_HOME, EAST_HOME, STORE, STALL, LOWER_CAMP, LOWER_CAMP_LEFT);
+    }
 
-    public record Plan(T1PassageLayout.Plan passage, Kind kind) {
+    public record Plan(T1PassageLayout.Plan passage, Kind kind, String biome) {
+        public Plan(T1PassageLayout.Plan passage, Kind kind) { this(passage, kind, "ashen_meadow"); }
+        public boolean village() { return kind == Kind.HAMLET || kind == Kind.FARM_VILLAGE || kind == Kind.MARKET_TOWN; }
         public Plan {
             if (passage == null || kind == null) throw new IllegalArgumentException("Missing settlement plan");
         }
@@ -78,7 +82,7 @@ public final class NetherSettlementLayout {
             write.accept(placement.pos(), placement.state());
     }
 
-    private static final class Builder {
+    static final class Builder {
         private static final BlockState AIR = Blocks.CAVE_AIR.defaultBlockState();
         private static final BlockState STONE = Blocks.POLISHED_BLACKSTONE_BRICKS.defaultBlockState();
         private static final BlockState ROOF = Blocks.POLISHED_BLACKSTONE_BRICK_STAIRS.defaultBlockState();
@@ -108,7 +112,7 @@ public final class NetherSettlementLayout {
         BlockState log() { return NetherVegetation.STRIPPED_DUSKROOT_LOG.get().defaultBlockState(); }
 
         void foundation(int x1, int z1, int x2, int z2) {
-            fill(x1, -3, z1, x2, -2, z2, NetherTerrainBlocks.CINDERSTONE.get().defaultBlockState());
+            fill(x1, plan.village() ? -5 : -3, z1, x2, -2, z2, NetherTerrainBlocks.CINDERSTONE.get().defaultBlockState());
             fill(x1, -1, z1, x2, -1, z2, STONE);
         }
 
@@ -218,6 +222,7 @@ public final class NetherSettlementLayout {
 
         void build() {
             switch (plan.kind()) {
+                case HAMLET, FARM_VILLAGE, MARKET_TOWN -> UpperVillageBuildings.build(plan, this);
                 case WEST_HOME -> { house(-13, -26, false); upperRoad(-13, -22); }
                 case EAST_HOME -> { house(13, -26, false); upperRoad(13, -22); }
                 case STORE -> { house(0, -36, true); upperRoad(0, -32); }

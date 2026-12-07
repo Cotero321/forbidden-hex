@@ -1,5 +1,10 @@
 package com.example.akaishi.forbidden.forge.data;
 
+import com.example.akaishi.forbidden.nether.survival.UpperFarmContent;
+import com.example.akaishi.forbidden.nether.survival.UpperFluidContent;
+import com.example.akaishi.forbidden.nether.survival.UpperMiningContent;
+import com.example.akaishi.forbidden.nether.survival.UpperSettlementContent;
+import com.example.akaishi.forbidden.nether.survival.UpperWeatherContent;
 import com.example.akaishi.AkaishiMod;
 import com.example.akaishi.forbidden.alchemy.AlchemyContent;
 import com.example.akaishi.forbidden.altar.SourceAltarContent;
@@ -143,7 +148,8 @@ public final class ForbiddenCreativeTabGameTests {
         terrainItems().forEach(stack -> member(helper, alchemy, stack));
         AlchemyContent.addCreativeItems((stack, visibility) -> member(helper, alchemy, stack));
         Collection<ItemStack> equipment = tab("equipment_tools").getDisplayItems();
-        helper.assertTrue(equipment.size() == 3 + com.example.akaishi.forbidden.armor.ArmorForgePart.values().length,
+        UpperMiningContent.addTools((stack, visibility) -> member(helper, equipment, stack));
+        helper.assertTrue(equipment.size() == 5 + com.example.akaishi.forbidden.armor.ArmorForgePart.values().length,
                 "Equipment contains unexpected items");
         member(helper, equipment, new ItemStack(AkaishiMagicItems.magicBrush.get()));
         com.example.akaishi.forbidden.armor.ArmorForgeContent.addCreativeItems((stack, visibility) -> member(helper, equipment, stack));
@@ -164,6 +170,7 @@ public final class ForbiddenCreativeTabGameTests {
         member(helper, misc, new ItemStack(ForbiddenMaterialItems.sculkLifeform.get()));
         member(helper, misc, new ItemStack(AkaishiMotherAltarBlocks.CHISHI_ESSENCE_BLOCK.get()));
         Collection<ItemStack> brewing = tab("herbs_brewing").getDisplayItems();
+        UpperFarmContent.addCreativeItems((stack, visibility) -> member(helper, brewing, stack));
         BrewingItems.addCreativeItems((stack, visibility) -> member(helper, brewing, stack));
         member(helper, brewing, new ItemStack(BrewingBlocks.OVEN.get()));
         member(helper, brewing, new ItemStack(BrewingBlocks.CRUCIBLE.get()));
@@ -253,9 +260,15 @@ public final class ForbiddenCreativeTabGameTests {
         output.accept(BrewingItems.WOOD_ASH.get());
         output.accept(BrewingItems.GRASS_ASH.get());
         BrewingItems.addCreativeItems(output);
+        UpperFarmContent.addCreativeItems(output);
         ForbiddenOres.addCreativeItems(output);
         terrainItems().forEach(output::accept);
         AlchemyContent.addCreativeItems(output);
+        UpperSettlementContent.addCreativeItems(output);
+        UpperMiningContent.addMaterials(output);
+        output.accept(UpperFluidContent.BUCKET.get());
+        output.accept(UpperWeatherContent.RAIN_CISTERN.get());
+        output.accept(UpperWeatherContent.STONE_GUTTER.get());
         SourceAltarContent.addCreativeItems(output);
         output.accept(com.example.akaishi.forbidden.altar.workbench.SourceWorkbenchContent.BLOCK.get());
         com.example.akaishi.forbidden.ritual.RitualContent.addCreativeItems(output);
@@ -270,6 +283,7 @@ public final class ForbiddenCreativeTabGameTests {
         output.accept(AkaishiMotherAltarBlocks.CHISHI_ESSENCE_BLOCK.get());
         output.accept(AkaishiMagicItems.magicBrush.get());
         com.example.akaishi.forbidden.armor.ArmorForgeContent.addCreativeItems(output);
+        UpperMiningContent.addTools(output);
         output.accept(AkaishiMagicItems.blankMagicCore.get());
         for (MagicSource source : MagicSource.values()) output.accept(MagicCoreItem.blank(source));
         for (AncientSpell spell : AncientSpell.values()) {

@@ -1,6 +1,7 @@
 package com.example.akaishi.forbidden.nether.ecology;
 
 import net.minecraft.core.BlockPos;
+import com.example.akaishi.forbidden.nether.survival.UpperFarmContent.CropKind;
 import net.minecraft.core.Direction;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -31,7 +32,7 @@ import java.util.Comparator;
 import java.util.EnumSet;
 import java.util.List;
 
-public final class GraytailRockRatEntity extends PathfinderMob implements GeoEntity {
+public final class GraytailRockRatEntity extends UpperWildAnimal implements GeoEntity {
     public static final byte IDLE = 0, FORAGE = 1, ALERT = 2, SCURRY = 3;
     private static final EntityDataAccessor<Byte> POSTURE = SynchedEntityData.defineId(GraytailRockRatEntity.class, EntityDataSerializers.BYTE);
     private static final RawAnimation[] CLIPS = {clip("idle"), clip("forage"), clip("alert"), clip("scurry")};
@@ -39,7 +40,7 @@ public final class GraytailRockRatEntity extends PathfinderMob implements GeoEnt
     private Vec3 hurtFrom;
     private int hurtUntil;
 
-    public GraytailRockRatEntity(EntityType<? extends GraytailRockRatEntity> type, Level world) { super(type, world); }
+    public GraytailRockRatEntity(EntityType<? extends GraytailRockRatEntity> type, Level world) { super(type, world, CropKind.BEAN); }
     public static AttributeSupplier.Builder createAttributes() {
         return PathfinderMob.createMobAttributes().add(Attributes.MAX_HEALTH, 6).add(Attributes.MOVEMENT_SPEED, 0.24)
                 .add(Attributes.FOLLOW_RANGE, 12);

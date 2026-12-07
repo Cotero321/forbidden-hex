@@ -203,6 +203,8 @@ public final class ForgedArmorRenderer extends GeoArmorRenderer<ForgedGeoArmorIt
         Map<String, Integer> tiles = new HashMap<>();
         for (int i = 0; i < names.length; i++) {
             tiles.put(AkaishiMod.MOD_ID + ":" + names[i], start + i);
+            // Ember iron uses the existing rust-red metal swatch and its activated frames.
+            if (names[i].equals("blood_iron")) tiles.put(AkaishiMod.MOD_ID + ":ember_iron_ingot", start + i);
         }
         return Map.copyOf(tiles);
     }

@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/template_farmland",
+  "textures": {
+    "dirt": "forbidden_hex:block/ash_soil_side",
+    "top": "forbidden_hex:block/ash_farmland_moist"
+  }
+}

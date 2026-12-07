@@ -1,0 +1,20 @@
+{
+  "variants": {
+    "age=0,leaning=false": { "model": "forbidden_hex:block/ash_wheat_stage0" },
+    "age=0,leaning=true": { "model": "forbidden_hex:block/ash_wheat_stage0" },
+    "age=1,leaning=false": { "model": "forbidden_hex:block/ash_wheat_stage0" },
+    "age=1,leaning=true": { "model": "forbidden_hex:block/ash_wheat_stage0" },
+    "age=2,leaning=false": { "model": "forbidden_hex:block/ash_wheat_stage1" },
+    "age=2,leaning=true": { "model": "forbidden_hex:block/ash_wheat_stage1" },
+    "age=3,leaning=false": { "model": "forbidden_hex:block/ash_wheat_stage1" },
+    "age=3,leaning=true": { "model": "forbidden_hex:block/ash_wheat_stage1" },
+    "age=4,leaning=false": { "model": "forbidden_hex:block/ash_wheat_stage2" },
+    "age=4,leaning=true": { "model": "forbidden_hex:block/ash_wheat_stage2_leaning" },
+    "age=5,leaning=false": { "model": "forbidden_hex:block/ash_wheat_stage2" },
+    "age=5,leaning=true": { "model": "forbidden_hex:block/ash_wheat_stage2_leaning" },
+    "age=6,leaning=false": { "model": "forbidden_hex:block/ash_wheat_stage2" },
+    "age=6,leaning=true": { "model": "forbidden_hex:block/ash_wheat_stage2_leaning" },
+    "age=7,leaning=false": { "model": "forbidden_hex:block/ash_wheat_stage3" },
+    "age=7,leaning=true": { "model": "forbidden_hex:block/ash_wheat_stage3_leaning" }
+  }
+}

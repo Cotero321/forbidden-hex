@@ -1,6 +1,7 @@
 package com.example.akaishi.forbidden.nether.worldgen;
 
 import com.example.akaishi.forbidden.nether.NetherTerrainBlocks;
+import com.example.akaishi.forbidden.nether.survival.UpperMiningContent;
 import com.example.akaishi.forbidden.ore.ForbiddenOres;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
@@ -51,7 +52,7 @@ public final class LayeredNetherPatchFeature extends Feature<LayeredNetherPatchF
                                    List<NetherEcologyReservations.Mask> reservations, Config config) {
         return placeInChunk(world, chunk, random, reservations, config, false);
     }
-    /** netherOres (G11f/G14 only, batch 2a): nether-hosted sulfur / cinderstone quartz at identical positions and random draws. */
+    /** G11f/G14 also re-host lower sulfur and quartz in local stone. */
     public static int placeInChunk(WorldGenLevel world, ChunkPos chunk, RandomSource random,
                                    List<NetherEcologyReservations.Mask> reservations, Config config, boolean netherOres) {
         // Range codecs may carry partial values while reporting errors; constructors must not throw during decode.
@@ -118,6 +119,7 @@ public final class LayeredNetherPatchFeature extends Feature<LayeredNetherPatchF
     }
     private static int vein(WorldGenLevel world, ChunkPos chunk, RandomSource random,
                             List<NetherEcologyReservations.Mask> masks, BlockPos origin, boolean netherOres) {
+        if (origin.getY() >= 128) return upperVein(world, chunk, random, masks, origin);
         int placed = 0; var pos = origin;
         for (int i = 0; i < 5; i++) {
             if ((pos.getX() >> 4) == chunk.x && (pos.getZ() >> 4) == chunk.z && writable(pos, masks)
@@ -132,6 +134,37 @@ public final class LayeredNetherPatchFeature extends Feature<LayeredNetherPatchF
                 }
             }
             pos = pos.offset(random.nextInt(3) - 1, random.nextInt(3) - 1, random.nextInt(3) - 1);
+        }
+        return placed;
+    }
+
+    private static int upperVein(WorldGenLevel world, ChunkPos chunk, RandomSource random,
+                                 List<NetherEcologyReservations.Mask> masks, BlockPos origin) {
+        String originBiome = biome(world, origin);
+        var ore = switch (originBiome) {
+            case "ashen_meadow" -> UpperMiningContent.EMBER_IRON_ORE.get();
+            case "duskroot_woodland" -> Blocks.NETHER_GOLD_ORE;
+            case "cinder_hills" -> NetherTerrainBlocks.NETHER_SULFUR_ORE.get();
+            case "soullight_hollows" -> NetherTerrainBlocks.QUARTZ_CINDERSTONE.get();
+            case "obsidian_tables" -> UpperMiningContent.EMBER_GEM_ORE.get();
+            default -> null;
+        };
+        if (ore == null) return 0;
+        int length = 5;
+        if (ore == UpperMiningContent.EMBER_GEM_ORE.get()) {
+            if (random.nextInt(4) != 0) return 0;
+            length = 1 + random.nextInt(2);
+        }
+        BlockPos pos = origin;
+        int placed = 0;
+        for (int step = 0; step < length; step++) {
+            if ((pos.getX() >> 4) != chunk.x || (pos.getZ() >> 4) != chunk.z || pos.getY() < 128
+                    || !writable(pos, masks) || !originBiome.equals(biome(world, pos))) break;
+            BlockState host = world.getBlockState(pos);
+            if (host.getFluidState().isEmpty()
+                    && (mineralHost(host) || host.is(NetherTerrainBlocks.OBSIDIAN_SCREE.get()))
+                    && world.setBlock(pos, ore.defaultBlockState(), 2)) placed++;
+            pos = pos.relative(net.minecraft.core.Direction.getRandom(random));
         }
         return placed;
     }

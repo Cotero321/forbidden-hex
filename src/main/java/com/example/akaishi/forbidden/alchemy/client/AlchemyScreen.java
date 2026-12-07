@@ -4,12 +4,18 @@ import com.example.akaishi.forbidden.alchemy.AlchemyContent;
 import com.example.akaishi.forbidden.alchemy.AlchemyMenu;
 import com.example.akaishi.forbidden.forge.gui.MachineScreen;
 import com.example.akaishi.forbidden.forge.gui.RitualGlyphs;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import org.lwjgl.glfw.GLFW;
+
+import java.util.ArrayList;
+import java.util.List;
 
 import static com.example.akaishi.forbidden.alchemy.AlchemyMachineBlockEntity.*;
 
@@ -76,6 +82,15 @@ public final class AlchemyScreen extends MachineScreen<AlchemyMenu> {
     @Override public void removed() { stop(); super.removed(); }
 
     private boolean crusher() { return menu.kind().crusher(); }
+
+    @Override protected List<Component> getTooltipFromContainerItem(ItemStack stack) {
+        List<Component> tooltip = super.getTooltipFromContainerItem(stack);
+        if (crusher() && (stack.is(Items.IRON_SWORD) || stack.is(Items.IRON_PICKAXE))) {
+            tooltip = new ArrayList<>(tooltip);
+            tooltip.add(Component.translatable(LANG + "salvage").withStyle(ChatFormatting.GOLD));
+        }
+        return tooltip;
+    }
 
     private boolean has(int slot) { return menu.getSlot(slot).hasItem(); }
 

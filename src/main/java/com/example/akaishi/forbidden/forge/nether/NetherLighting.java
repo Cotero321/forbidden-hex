@@ -1,5 +1,7 @@
 package com.example.akaishi.forbidden.forge.nether;
 
+import com.example.akaishi.forbidden.nether.survival.UpperSettlementClock;
+
 import com.mojang.blaze3d.platform.NativeImage;
 import com.ssakuracotero.umbralib.api.client.ClientShaderCompatibility;
 import net.minecraft.client.Camera;
@@ -36,7 +38,7 @@ public final class NetherLighting {
         float amount = upper * exposure;
         if (amount <= 0.001f) return;
 
-        var daylight = NetherAtmosphere.daylight(level.getDayTime(), partialTick);
+        var daylight = NetherAtmosphere.daylight(UpperSettlementClock.time(level), partialTick);
         float day = daylight.day();
         float dusk = daylight.twilight();
         float night = daylight.night();

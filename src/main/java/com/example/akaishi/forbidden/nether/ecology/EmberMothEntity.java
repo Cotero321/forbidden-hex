@@ -1,6 +1,7 @@
 package com.example.akaishi.forbidden.nether.ecology;
 
 import net.minecraft.core.BlockPos;
+import com.example.akaishi.forbidden.nether.survival.UpperFarmContent.CropKind;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -25,7 +26,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 
 /** Small flights use a bounded arc between two verified positions on loaded terrain. */
-public final class EmberMothEntity extends Mob implements GeoEntity {
+public final class EmberMothEntity extends UpperWildAnimal implements GeoEntity {
     public static final byte PERCH = 0, FLIGHT = 1, STARTLE = 2, LAND = 3;
     private static final EntityDataAccessor<Byte> POSTURE = SynchedEntityData.defineId(EmberMothEntity.class, EntityDataSerializers.BYTE);
     private static final RawAnimation[] CLIPS = {
@@ -41,7 +42,7 @@ public final class EmberMothEntity extends Mob implements GeoEntity {
     private int elapsed;
     private boolean wakeOnHurt;
 
-    public EmberMothEntity(EntityType<? extends EmberMothEntity> type, Level level) { super(type, level); }
+    public EmberMothEntity(EntityType<? extends EmberMothEntity> type, Level level) { super(type, level, CropKind.FRUIT); }
 
     public static AttributeSupplier.Builder createAttributes() {
         return Mob.createMobAttributes().add(Attributes.MAX_HEALTH, 3).add(Attributes.FOLLOW_RANGE, 7);
@@ -64,6 +65,8 @@ public final class EmberMothEntity extends Mob implements GeoEntity {
     }
 
     @Override protected void customServerAiStep() {
+        super.customServerAiStep();
+        if (occupiedWithBreeding()) return;
         if (flight != null) return;
         if (isNoGravity()) setNoGravity(false); // Saved in mid-flight: resume from the saved position by falling safely.
         if (!onGround()) return;

@@ -1,0 +1,6 @@
+{
+  "variants": {
+    "leaning=false": { "model": "forbidden_hex:block/ash_wheat_stage3" },
+    "leaning=true": { "model": "forbidden_hex:block/ash_wheat_stage3_leaning" }
+  }
+}

@@ -31,6 +31,7 @@ public final class ArmorMaterialStats {
     private static final double NEGATIVE_DURATION_PER_POINT = 0.008D;
 
     private static final Map<String, Profile> MATERIALS = Map.ofEntries(
+            profile("ember_iron_ingot", new Budget(3.2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0), null),
             profile("starfallen_iron", new Budget(3, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
                     new Budget(3.6, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)),
             profile("molten_steel", new Budget(3, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0),
@@ -70,7 +71,7 @@ public final class ArmorMaterialStats {
             profile("windwhisper_thread", new Budget(0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 2, 0, 0, 0), null),
             profile("moonlight_brocade", new Budget(0, 0, 0, 2, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0), null)
     );
-    private static final Set<String> METAL_IDS = Set.of("starfallen_iron", "molten_steel", "shadow_iron",
+    private static final Set<String> METAL_IDS = Set.of("ember_iron_ingot", "starfallen_iron", "molten_steel", "shadow_iron",
             "flawless_silver", "polar_silver", "moonshadow_silver", "storm_copper", "corroded_copper",
             "aurum", "sinking_lead", "fool_gold_block", "blood_iron", "star_mithril", "conductive_alloy",
             "source_superconducting_gold", "sage_alloy");

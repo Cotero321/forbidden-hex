@@ -2,6 +2,7 @@ package com.example.akaishi.forbidden.forge.nether;
 
 import com.example.akaishi.forbidden.brewing.BrewingPlants;
 import com.example.akaishi.forbidden.nether.NetherTerrainBlocks;
+import com.example.akaishi.forbidden.nether.survival.UpperMiningContent;
 import com.example.akaishi.forbidden.nether.worldgen.*;
 import com.mojang.serialization.JsonOps;
 import net.minecraft.core.BlockPos;
@@ -152,24 +153,31 @@ public final class NetherPatchGameTests {
         h.assertTrue(checked>1000,"Insufficient write coverage");pass(h,"actual production writes="+checked+"; negative chunk / four seeds / two layers / floor-ceiling-minerals");
     }
 
-    /** Batch 2a: G11f/G14 ore swap keeps every position and random draw; only sulfur and cinderstone-hosted quartz change block. */
+    /** Both lower host variants must agree on positions. Upper veins must belong to the actual upper biome. */
     @GameTest(template="brewing_empty",timeoutTicks=400)
     public static void batch2aNetherOresKeepPositionsAndDraws(GameTestHelper h) {
         var sulfurOre=com.example.akaishi.forbidden.ore.ForbiddenOres.SULFUR_ORE.get();
         var netherSulfur=NetherTerrainBlocks.NETHER_SULFUR_ORE.get();var quartzCinder=NetherTerrainBlocks.QUARTZ_CINDERSTONE.get();
+        var upperOres = Map.of("ashen_meadow", UpperMiningContent.EMBER_IRON_ORE.get(), "duskroot_woodland", Blocks.NETHER_GOLD_ORE,
+                "cinder_hills", netherSulfur, "soullight_hollows", quartzCinder, "obsidian_tables", UpperMiningContent.EMBER_GEM_ORE.get());
+        var upperSamples = new HashMap<String, Integer>();
         int sulfur=0,rehosted=0,vanillaQuartz=0,other=0;
         for(long seed:new long[]{0,17,-19,20261112L})for(String lower:List.of("ash_caverns","rootbound_caves","sulfur_rifts"))
-            for(String upper:List.of("soullight_hollows","cinder_hills")){
+            for(String upper:upperOres.keySet()){
                 var old=new Fixture(h,lower,upper,false,false,false);var neu=new Fixture(h,lower,upper,false,false,false);
                 int a=old.runOres(seed,false),b=neu.runOres(seed,true);
                 h.assertTrue(a==b&&old.writes.keySet().equals(neu.writes.keySet()),"Nether ores moved or changed count "+lower+"/"+upper+"/"+seed);
                 for(var e:old.writes.entrySet()){
                     var o=e.getValue();var n=neu.writes.get(e.getKey());
-                    if(o.is(sulfurOre)){h.assertTrue(n.is(netherSulfur),"Sulfur not re-hosted "+e.getKey());sulfur++;}
+                    if (e.getKey().getY() >= 128) {
+                        h.assertTrue(o.is(upperOres.get(upper)) && n == o, "Upper vein crossed its biome whitelist in " + upper);
+                        upperSamples.merge(upper, 1, Integer::sum);
+                    } else if(o.is(sulfurOre)){h.assertTrue(n.is(netherSulfur),"Sulfur not re-hosted "+e.getKey());sulfur++;}
                     else if(o.is(Blocks.NETHER_QUARTZ_ORE)){h.assertTrue(n.is(Blocks.NETHER_QUARTZ_ORE)||n.is(quartzCinder),"Quartz draw changed");if(n.is(quartzCinder))rehosted++;else vanillaQuartz++;}
                     else{h.assertTrue(n==o,"Other draw changed "+o+" -> "+n);other++;}
                 }
             }
+        h.assertTrue(upperSamples.keySet().equals(upperOres.keySet()), "Missing upper ore samples " + upperSamples);
         h.assertTrue(sulfur>0,"No sulfur sampled");
         var quartz=Blocks.NETHER_QUARTZ_ORE.defaultBlockState();
         h.assertTrue(LayeredNetherPatchFeature.netherHosted(quartz,NetherTerrainBlocks.POROUS_CINDERSTONE.get().defaultBlockState()).is(quartzCinder)

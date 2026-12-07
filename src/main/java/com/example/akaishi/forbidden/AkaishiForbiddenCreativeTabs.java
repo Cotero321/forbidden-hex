@@ -1,5 +1,10 @@
 package com.example.akaishi.forbidden;
 
+import com.example.akaishi.forbidden.nether.survival.UpperFarmContent;
+import com.example.akaishi.forbidden.nether.survival.UpperFluidContent;
+import com.example.akaishi.forbidden.nether.survival.UpperMiningContent;
+import com.example.akaishi.forbidden.nether.survival.UpperSettlementContent;
+import com.example.akaishi.forbidden.nether.survival.UpperWeatherContent;
 import com.example.akaishi.AkaishiMod;
 import com.example.akaishi.forbidden.alchemy.AlchemyContent;
 import com.example.akaishi.forbidden.altar.SourceAltarContent;
@@ -115,6 +120,7 @@ public final class AkaishiForbiddenCreativeTabs {
         accept(output, BrewingItems.WOOD_ASH);
         accept(output, BrewingItems.GRASS_ASH);
         BrewingItems.addCreativeItems(output);
+        UpperFarmContent.addCreativeItems(output);
         accept(output, AkaishiSanityItems.sanityTonic);
         accept(output, AkaishiSanityItems.greaterSanityTonic);
     }
@@ -127,11 +133,17 @@ public final class AkaishiForbiddenCreativeTabs {
         com.example.akaishi.forbidden.nether.groundcover.NetherGroundcover.addCreativeItems(output);
         com.example.akaishi.forbidden.nether.scrub.NetherScrub.addCreativeItems(output);
         AlchemyContent.addCreativeItems(output);
+        UpperSettlementContent.addCreativeItems(output);
+        UpperMiningContent.addMaterials(output);
+        output.accept(UpperFluidContent.BUCKET.get());
+        output.accept(UpperWeatherContent.RAIN_CISTERN.get());
+        output.accept(UpperWeatherContent.STONE_GUTTER.get());
     }
 
     private static void addEquipmentToolsItems(CreativeModeTab.Output output) {
         accept(output, AkaishiMagicItems.magicBrush);
         com.example.akaishi.forbidden.armor.ArmorForgeContent.addCreativeItems(output);
+        UpperMiningContent.addTools(output);
     }
 
     private static void addRitualItems(CreativeModeTab.Output output) {

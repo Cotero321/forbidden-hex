@@ -74,6 +74,8 @@ public final class ForbiddenItemTagsProvider extends ItemTagsProvider {
         tag(ForbiddenItemTags.MATERIALS).add(FamiliarMaterialItems.definitions().values().stream()
                 .map(definition -> definition.item().get()).toArray(Item[]::new));
         materialCategoriesAndTiers();
+        tag(MaterialCatalog.Category.METALS.tierTag(MaterialCatalog.Tier.BASIC))
+                .add(com.example.akaishi.forbidden.nether.survival.UpperMiningContent.EMBER_IRON_INGOT.get());
         tag(ForbiddenItemTags.MATERIAL_MINERALS).add(voidObsidian);
         tag(ForbiddenItemTags.MATERIAL_POWDERS).add(voidObsidian);
         tag(ForbiddenItemTags.MATERIAL_SALTS).add(alchemicalWhiteSalt);

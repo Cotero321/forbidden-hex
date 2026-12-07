@@ -210,10 +210,10 @@ public final class RemnantRoutineGameTests {
         for (int sign : new int[]{-1,1}) {
             var passage = new T1PassageLayout.Plan(-24, 40, 95, 150, sign, 0);
             var program = new HashMap<BlockPos, net.minecraft.world.level.block.state.BlockState>();
-            for (var kind : NetherSettlementLayout.Kind.values())
+            for (var kind : NetherSettlementLayout.Kind.V1_MODULES)
                 program.putAll(new NetherSettlementLayout(new NetherSettlementLayout.Plan(passage, kind)).blocks());
             int slots = 0;
-            for (var kind : NetherSettlementLayout.Kind.values()) {
+            for (var kind : NetherSettlementLayout.Kind.V1_MODULES) {
                 var plan = new NetherSettlementLayout.Plan(passage, kind);
                 var slot = RemnantSettlementPopulation.slot(plan);
                 if (slot == null) continue;

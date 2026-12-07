@@ -22,6 +22,8 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.animal.horse.AbstractHorse;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import com.example.akaishi.forbidden.nether.survival.UpperFarmContent;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec2;
 import net.minecraft.world.phys.Vec3;
@@ -56,6 +58,24 @@ public final class WitheredMountainHorseEntity extends AbstractHorse implements 
     @Override public int getMaxSpawnClusterSize() { return 2; }
     @Override public boolean canEatGrass() { return false; }
     @Override public boolean canWearArmor() { return false; }
+
+    @Override public boolean isFood(ItemStack stack) { return stack.is(UpperFarmContent.ASH_WHEAT.get()); }
+    @Override protected boolean handleEating(Player player, ItemStack stack) {
+        if (!isFood(stack)) return false;
+        boolean healed = getHealth() < getMaxHealth();
+        if (healed) heal(2.0F);
+        if (isBaby()) { if (!level().isClientSide) ageUp(20); return true; }
+        if (isTamed() && getAge() == 0 && !isInLove()) {
+            if (!level().isClientSide) setInLove(player);
+            return true;
+        }
+        if (!isTamed() && getTemper() < getMaxTemper()) {
+            if (!level().isClientSide) modifyTemper(3);
+            return true;
+        }
+        return healed;
+    }
+
     @Override public boolean canMate(Animal mate) {
         return mate instanceof WitheredMountainHorseEntity other && other != this && canParent() && other.canParent();
     }

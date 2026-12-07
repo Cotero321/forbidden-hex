@@ -1,0 +1,6 @@
+{
+  "type": "forge:add_features",
+  "biomes": "#forbidden_hex:sinking_springs",
+  "features": "forbidden_hex:sinking_spring",
+  "step": "local_modifications"
+}

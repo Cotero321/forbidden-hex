@@ -1,6 +1,7 @@
 package com.example.akaishi.forbidden.nether.ecology;
 
 import net.minecraft.core.BlockPos;
+import com.example.akaishi.forbidden.nether.survival.UpperFarmContent.CropKind;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -39,7 +40,7 @@ import javax.annotation.Nullable;
 import java.util.Comparator;
 import java.util.UUID;
 
-public final class GrayManeHunterEntity extends PathfinderMob implements GeoEntity {
+public final class GrayManeHunterEntity extends UpperWildAnimal implements GeoEntity {
     public static final String KEPT_PREY = "ForbiddenHexKeptLivestock";
     private static final int PREY_FLOOR = 4;
     private static final double HOME_RADIUS_SQ = 32 * 32;
@@ -59,7 +60,7 @@ public final class GrayManeHunterEntity extends PathfinderMob implements GeoEnti
     private LivingEntity defendedAgainst;
 
     public GrayManeHunterEntity(EntityType<? extends GrayManeHunterEntity> type, Level level) {
-        super(type, level);
+        super(type, level, CropKind.PEPPER);
         setPathfindingMalus(BlockPathTypes.LAVA, -1);
         setPathfindingMalus(BlockPathTypes.DANGER_FIRE, -1);
         setPathfindingMalus(BlockPathTypes.DAMAGE_FIRE, -1);
@@ -94,6 +95,7 @@ public final class GrayManeHunterEntity extends PathfinderMob implements GeoEnti
 
     @Override protected void customServerAiStep() {
         super.customServerAiStep();
+        if (occupiedWithBreeding()) return;
         if (!(level() instanceof ServerLevel level) || !isAlive()) return;
         if (home == null) home = blockPosition();
         if (pathWait > 0) pathWait--;
@@ -125,6 +127,12 @@ public final class GrayManeHunterEntity extends PathfinderMob implements GeoEnti
             if (!hunts.isFed(pack, level.getGameTime()) && huntFromHere(level)) beginHunt(level, hunts);
         }
         patrol(level);
+    }
+
+
+    @Override protected boolean safeToFeed() {
+        return super.safeToFeed() && retreatTicks == 0 && pose() != BITE && pose() != FEINT
+                && (!(level() instanceof ServerLevel level) || GrayManeHunts.get(level).current(level, pack) == null);
     }
 
     private boolean huntFromHere(ServerLevel level) {

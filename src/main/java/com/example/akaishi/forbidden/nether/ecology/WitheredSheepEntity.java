@@ -2,7 +2,6 @@ package com.example.akaishi.forbidden.nether.ecology;
 
 import com.example.akaishi.forbidden.entity.AkaishiForbiddenEntities;
 import com.example.akaishi.forbidden.nether.NetherTerrainBlocks;
-import com.example.akaishi.forbidden.nether.vegetation.NetherVegetation;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -29,8 +28,8 @@ import net.minecraft.world.entity.ai.goal.TemptGoal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.Ingredient;
+import com.example.akaishi.forbidden.nether.survival.UpperFarmContent;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.gameevent.GameEvent;
@@ -51,7 +50,6 @@ public final class WitheredSheepEntity extends DefensiveLivestockEntity implemen
     private static final EntityDataAccessor<Boolean> ATTACKING = flag();
     private static final EntityDataAccessor<Boolean> GRAZING = flag();
     private static final EntityDataAccessor<Boolean> PANICKING = flag();
-    private static final Ingredient FOOD = Ingredient.of(Items.WHEAT);
     private static final int GRAZE_TICKS = 48; // The authored grazing clip lasts 2.4 seconds.
     private static final int FIRST_FORAGE_DELAY = 100;
     private static final RawAnimation IDLE = animation("idle", true);
@@ -121,7 +119,7 @@ public final class WitheredSheepEntity extends DefensiveLivestockEntity implemen
         });
         registerDefenseGoal(2, 1.2);
         goalSelector.addGoal(3, new BreedGoal(this, 1.0));
-        goalSelector.addGoal(4, new TemptGoal(this, 1.1, FOOD, false));
+        goalSelector.addGoal(4, new TemptGoal(this, 1.1, Ingredient.of(UpperFarmContent.ASH_WHEAT.get()), false));
         goalSelector.addGoal(5, new FollowParentGoal(this, 1.1));
         goalSelector.addGoal(6, new ForageGoal());
         goalSelector.addGoal(7, new WaterAvoidingRandomStrollGoal(this, 0.85));
@@ -146,7 +144,7 @@ public final class WitheredSheepEntity extends DefensiveLivestockEntity implemen
         playSound(SoundEvents.SHEEP_SHEAR, 1.0F, 1.0F);
         gameEvent(GameEvent.SHEAR, player);
         int count = 1 + random.nextInt(3);
-        ItemStack wool = new ItemStack(Items.GRAY_WOOL);
+        ItemStack wool = new ItemStack(UpperFarmContent.EMBER_WOOL.get());
         // Forge's shears spawn each returned stack and spend durability once.
         return switch (count) {
             case 1 -> List.of(wool);
@@ -176,7 +174,7 @@ public final class WitheredSheepEntity extends DefensiveLivestockEntity implemen
                 ? 10.0F : super.getWalkTargetValue(pos, level);
     }
 
-    @Override public boolean isFood(ItemStack item) { return FOOD.test(item); }
+    @Override public boolean isFood(ItemStack item) { return item.is(UpperFarmContent.ASH_WHEAT.get()); }
     @Override public WitheredSheepEntity getBreedOffspring(ServerLevel level, AgeableMob other) {
         return AkaishiForbiddenEntities.WITHERED_SHEEP.get().create(level);
     }
@@ -219,8 +217,7 @@ public final class WitheredSheepEntity extends DefensiveLivestockEntity implemen
         }
 
         private boolean hasForage(BlockPos pos) {
-            return level().getBlockState(pos).is(NetherVegetation.ASH_GRASS.get())
-                    || level().getBlockState(pos.below()).is(NetherTerrainBlocks.ASHEN_TURF.get());
+            return level().getBlockState(pos.below()).is(NetherTerrainBlocks.ASHEN_TURF.get());
         }
 
         @Override

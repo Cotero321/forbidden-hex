@@ -1,5 +1,7 @@
 package com.example.akaishi.forbidden.forge.nether;
 
+import com.example.akaishi.forbidden.nether.survival.UpperSettlementClock;
+
 import com.example.akaishi.forbidden.AkaishiForbiddenMod;
 import com.example.akaishi.forbidden.forge.client.visual.ForbiddenVisualMaterials;
 import com.example.akaishi.forbidden.forge.client.visual.ForbiddenVisualShaders;
@@ -230,7 +232,7 @@ public final class NetherSkyRenderer extends DimensionSpecialEffects.NetherEffec
         var sample = NetherAtmosphere.sample(level, camera.getPosition());
         float strength = sample.upperStrength();
         if (strength <= 0.001f) return;
-        var daylight = NetherAtmosphere.daylight(level.getDayTime(), (float) event.getPartialTick());
+        var daylight = NetherAtmosphere.daylight(UpperSettlementClock.time(level), (float) event.getPartialTick());
         Vec3 horizon = NetherAtmosphere.horizonColor(sample, daylight);
         event.setRed(Mth.lerp(strength, event.getRed(), (float) horizon.x));
         event.setGreen(Mth.lerp(strength, event.getGreen(), (float) horizon.y));
@@ -242,7 +244,7 @@ public final class NetherSkyRenderer extends DimensionSpecialEffects.NetherEffec
         var sample = NetherAtmosphere.sample(level, camera.getPosition());
         float alpha = sample.upperStrength();
         if (alpha <= 0.001f) return false;
-        var daylight = NetherAtmosphere.daylight(level.getDayTime(), partialTick);
+        var daylight = NetherAtmosphere.daylight(UpperSettlementClock.time(level), partialTick);
         var sun = Celestial.at(daylight.orbit(), SUN_RADIUS, SUN_BODY, SUN_DISTANCE);
         var moon = Celestial.at(daylight.orbit() + Math.PI, MOON_RADIUS, MOON_BODY, MOON_DISTANCE);
         double seconds = ClientVisualClock.worldSecondsExact();

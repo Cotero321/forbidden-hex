@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    "forbidden_hex:cooked_withered_beef",
+    "forbidden_hex:cooked_withered_mutton",
+    "forbidden_hex:cooked_withered_porkchop",
+    "forbidden_hex:cooked_withered_hoglin_rib"
+  ]
+}

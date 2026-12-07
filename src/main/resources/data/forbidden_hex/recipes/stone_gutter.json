@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "# #",
+    "###"
+  ],
+  "key": {
+    "#": {
+      "item": "forbidden_hex:forbidden_hex_cinderstone"
+    }
+  },
+  "result": {
+    "item": "forbidden_hex:stone_gutter",
+    "count": 4
+  }
+}

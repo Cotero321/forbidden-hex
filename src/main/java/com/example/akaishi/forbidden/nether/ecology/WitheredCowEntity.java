@@ -32,6 +32,7 @@ import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.Ingredient;
+import com.example.akaishi.forbidden.nether.survival.UpperFarmContent;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.state.BlockState;
@@ -47,7 +48,6 @@ import javax.annotation.Nullable;
 
 /** Living livestock; Animal retains vanilla age, love and breeding persistence. */
 public final class WitheredCowEntity extends DefensiveLivestockEntity implements GeoEntity {
-    private static final Ingredient FOOD = Ingredient.of(Items.WHEAT);
     private static final EntityDataAccessor<Boolean> PANICKING = SynchedEntityData.defineId(
             WitheredCowEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Boolean> ATTACKING = SynchedEntityData.defineId(
@@ -115,7 +115,7 @@ public final class WitheredCowEntity extends DefensiveLivestockEntity implements
         });
         registerDefenseGoal(2, 1.2);
         goalSelector.addGoal(3, new BreedGoal(this, 1.0));
-        goalSelector.addGoal(4, new TemptGoal(this, 1.2, FOOD, false));
+        goalSelector.addGoal(4, new TemptGoal(this, 1.2, Ingredient.of(UpperFarmContent.VELVET_BEAN.get()), false));
         goalSelector.addGoal(5, new FollowParentGoal(this, 1.1));
         goalSelector.addGoal(6, new WaterAvoidingRandomStrollGoal(this, 1.0));
         goalSelector.addGoal(7, new LookAtPlayerGoal(this, Player.class, 6.0F));
@@ -144,7 +144,7 @@ public final class WitheredCowEntity extends DefensiveLivestockEntity implements
 
     @Override
     public boolean isFood(ItemStack stack) {
-        return FOOD.test(stack);
+        return stack.is(UpperFarmContent.VELVET_BEAN.get());
     }
 
     @Override

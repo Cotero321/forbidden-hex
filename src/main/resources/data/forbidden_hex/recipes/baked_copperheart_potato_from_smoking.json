@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:smoking",
+  "category": "food",
+  "ingredient": {
+    "item": "forbidden_hex:copperheart_potato"
+  },
+  "result": "forbidden_hex:baked_copperheart_potato",
+  "experience": 0.35,
+  "cookingtime": 100
+}

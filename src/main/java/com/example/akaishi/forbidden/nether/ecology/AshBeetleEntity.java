@@ -1,6 +1,7 @@
 package com.example.akaishi.forbidden.nether.ecology;
 
 import net.minecraft.core.BlockPos;
+import com.example.akaishi.forbidden.nether.survival.UpperFarmContent.CropKind;
 import net.minecraft.core.Direction;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -27,14 +28,14 @@ import java.util.Comparator;
 import java.util.EnumSet;
 import java.util.ArrayList;
 
-public final class AshBeetleEntity extends PathfinderMob implements GeoEntity {
+public final class AshBeetleEntity extends UpperWildAnimal implements GeoEntity {
     public static final byte IDLE = 0, CRAWL = 1, GNAW = 2, TUCK = 3;
     private static final EntityDataAccessor<Byte> POSTURE = SynchedEntityData.defineId(AshBeetleEntity.class, EntityDataSerializers.BYTE);
     private static final RawAnimation[] CLIPS = {clip("idle"), clip("crawl"), clip("gnaw"), clip("tuck")};
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
     private int tuckedUntil;
 
-    public AshBeetleEntity(EntityType<? extends AshBeetleEntity> type, Level level) { super(type, level); }
+    public AshBeetleEntity(EntityType<? extends AshBeetleEntity> type, Level level) { super(type, level, CropKind.BEAN); }
     public static AttributeSupplier.Builder createAttributes() {
         return PathfinderMob.createMobAttributes().add(Attributes.MAX_HEALTH, 4).add(Attributes.MOVEMENT_SPEED, 0.16)
                 .add(Attributes.FOLLOW_RANGE, 9);

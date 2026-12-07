@@ -43,7 +43,7 @@ public final class ForbiddenOreDataProvider implements DataProvider {
             for (String type : List.of("blocks", "items")) tag("forge", type, "ores/" + ore, variants);
         }
         List<String> oreTags = new ArrayList<>(ORES.stream().map(name -> "#forge:ores/" + name).toList());
-        oreTags.add("#forge:ores/magic_stone");
+        oreTags.addAll(List.of("#forge:ores/magic_stone", "#forge:ores/ember_iron", "#forge:ores/ember_gem"));
         List<String> deepslateOres = new ArrayList<>(ORES.stream().map(name -> id("deepslate_" + name + "_ore")).toList());
         deepslateOres.add(id("deepslate_magic_stone_ore"));
         for (String type : List.of("blocks", "items")) {
@@ -51,7 +51,8 @@ public final class ForbiddenOreDataProvider implements DataProvider {
             tag("forge", type, "ores/magic_stone", List.of(id("deepslate_magic_stone_ore")));
             tag("forge", type, "ores_in_ground/stone", ORES.stream().map(name -> id(name + "_ore")).toList());
             tag("forge", type, "ores_in_ground/deepslate", deepslateOres);
-            tag("forge", type, "ore_rates/singular", List.of("#forge:ores/silver", "#forge:ores/magic_stone"));
+            tag("forge", type, "ore_rates/singular", List.of("#forge:ores/silver", "#forge:ores/magic_stone",
+                    "#forge:ores/ember_iron", "#forge:ores/ember_gem"));
             tag("forge", type, "ore_rates/dense", List.of("#forge:ores/cinnabar", "#forge:ores/sulfur"));
             tag("forge", type, "storage_blocks/silver", List.of(id("silver_block")));
             tag("forge", type, "storage_blocks/raw_silver", List.of(id("raw_silver_block")));
@@ -69,7 +70,9 @@ public final class ForbiddenOreDataProvider implements DataProvider {
         for (String[] entry : List.of(new String[]{"raw_materials", "raw_silver"},
                 new String[]{"ingots", "silver_ingot"}, new String[]{"nuggets", "silver_nugget"})) {
             tag("forge", "items", entry[0] + "/silver", List.of(id(entry[1])));
-            tag("forge", "items", entry[0], List.of("#forge:" + entry[0] + "/silver"));
+            String silver = "#forge:" + entry[0] + "/silver";
+            tag("forge", "items", entry[0], entry[0].equals("nuggets") ? List.of(silver)
+                    : List.of(silver, "#forge:" + entry[0] + "/ember_iron"));
         }
         block("deepslate_magic_stone_ore");
         oreLoot("deepslate_magic_stone_ore", "magic_stone", false);

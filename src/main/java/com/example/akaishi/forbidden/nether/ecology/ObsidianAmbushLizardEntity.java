@@ -1,6 +1,7 @@
 package com.example.akaishi.forbidden.nether.ecology;
 
 import net.minecraft.core.BlockPos;
+import com.example.akaishi.forbidden.nether.survival.UpperFarmContent.CropKind;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -28,7 +29,7 @@ import software.bernie.geckolib.util.GeckoLibUtil;
 
 import java.util.Comparator;
 
-public final class ObsidianAmbushLizardEntity extends PathfinderMob implements GeoEntity {
+public final class ObsidianAmbushLizardEntity extends UpperWildAnimal implements GeoEntity {
     public static final float WIDTH = 0.85F;
     public static final float HEIGHT = 0.68F;
     private static final int LUNGE_START = 14;
@@ -53,7 +54,7 @@ public final class ObsidianAmbushLizardEntity extends PathfinderMob implements G
     private boolean hunting;
 
     public ObsidianAmbushLizardEntity(EntityType<? extends ObsidianAmbushLizardEntity> type, Level level) {
-        super(type, level);
+        super(type, level, CropKind.PEPPER);
     }
 
     public static AttributeSupplier.Builder createAttributes() {
@@ -73,6 +74,7 @@ public final class ObsidianAmbushLizardEntity extends PathfinderMob implements G
 
     @Override protected void customServerAiStep() {
         super.customServerAiStep();
+        if (occupiedWithBreeding()) return;
         if (!(level() instanceof ServerLevel level)) return;
         if (home == null) home = blockPosition();
         if (cooldown > 0) cooldown--;
@@ -87,6 +89,10 @@ public final class ObsidianAmbushLizardEntity extends PathfinderMob implements G
             Vec3 destination = Vec3.atBottomCenterOf(blockPosition().offset(random.nextInt(7) - 3, 0, random.nextInt(7) - 3));
             if (safeLine(level, destination)) getNavigation().moveTo(destination.x, destination.y, destination.z, 0.8);
         }
+    }
+
+    @Override protected boolean safeToFeed() {
+        return super.safeToFeed() && attackTicks == 0 && warningTicks == 0;
     }
 
     private boolean handleThreat(ServerLevel level) {

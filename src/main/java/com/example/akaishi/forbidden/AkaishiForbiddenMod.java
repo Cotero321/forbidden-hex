@@ -60,6 +60,12 @@ public final class AkaishiForbiddenMod {
         initialized = true;
         com.example.akaishi.forbidden.nether.worldgen.NetherWorldgen.register();
         com.example.akaishi.forbidden.nether.NetherTerrainBlocks.register();
+        com.example.akaishi.forbidden.nether.survival.UpperFluidContent.register();
+        com.example.akaishi.forbidden.nether.survival.UpperWeatherContent.register();
+        com.example.akaishi.forbidden.nether.survival.UpperWeather.register();
+        com.example.akaishi.forbidden.nether.survival.UpperFarmContent.register();
+        com.example.akaishi.forbidden.nether.survival.UpperSettlementContent.register();
+        com.example.akaishi.forbidden.nether.survival.UpperMiningContent.register();
         com.example.akaishi.forbidden.nether.vegetation.NetherVegetation.register();
         com.example.akaishi.forbidden.nether.NetherBuildingBlocks.register();
         com.example.akaishi.forbidden.nether.groundcover.NetherGroundcover.register();
@@ -140,6 +146,7 @@ public final class AkaishiForbiddenMod {
         TickEvent.SERVER_LEVEL_POST.register(com.example.akaishi.forbidden.nether.PalaceMusicSync::serverTick);
         AkaishiForbiddenSounds.touch();
         if (Platform.getEnvironment() == Env.CLIENT) {
+            com.example.akaishi.forbidden.forge.nether.UpperWeatherClient.register();
             com.example.akaishi.forbidden.magic.ancient.AncientSpellFx.registerClientReceiver();
             com.example.akaishi.forbidden.magic.rework.ReworkCastFx.registerClientReceiver();
             com.example.akaishi.forbidden.forge.client.cinematic.CinematicClient.registerNetwork();

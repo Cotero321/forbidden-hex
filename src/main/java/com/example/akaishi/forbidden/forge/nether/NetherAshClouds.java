@@ -1,5 +1,7 @@
 package com.example.akaishi.forbidden.forge.nether;
 
+import com.example.akaishi.forbidden.nether.survival.UpperSettlementClock;
+
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.shaders.FogShape;
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -52,6 +54,9 @@ final class NetherAshClouds {
     private static final float EPSILON = 9.765625E-4f;
 
     private static final BufferBuilder BUILDER = new BufferBuilder(1 << 18);
+    // Flash coordinates in the same camera-relative cell space as the current deck's vertices.
+    private static double flashCellX, flashCellZ;
+    private static float flashStrength;
     private static Matrix4f matrix = new Matrix4f();
 
     private NetherAshClouds() { }
@@ -60,11 +65,16 @@ final class NetherAshClouds {
         var sample = NetherAtmosphere.sample(level, camera);
         float strength = sample.upperStrength();
         if (strength <= 0.001f) return;
-        var daylight = NetherAtmosphere.daylight(level.getDayTime(), partialTick);
+        var daylight = NetherAtmosphere.daylight(UpperSettlementClock.time(level), partialTick);
         Vec3 zenith = sample.zenith(daylight);
         Vec3 horizon = sample.horizon(daylight);
         Vec3 ember = sample.ember();
         Vec3 moon = sample.moonVeil();
+        if (UpperWeatherClient.wet(level)) {
+            horizon = horizon.lerp(new Vec3(0.22, 0.29, 0.32), 0.62);
+            zenith = zenith.scale(0.72);
+            ember = ember.scale(0.6);
+        }
 
         // Lower thick dusk deck: airy sunlit/sky-lit top, warm sunset sides, fiery ember-lit underside!
         Vec3 lowTop = NetherAtmosphere.clampColor(
@@ -117,18 +127,19 @@ final class NetherAshClouds {
                     GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
 
             double time = level.getGameTime() + partialTick;
+            Vec3 flash = UpperWeatherClient.litCloud(level, camera);
             // Draw farther deck first depending on camera height so translucency sorts cleanly.
             boolean aboveMid = camera.y > (LOW_Y + HIGH_Y) * 0.5f;
             if (aboveMid) {
                 renderDeck(poses, camera, time, LOW_Y, LOW_CELL, LOW_THICKNESS, LOW_WIND_X, LOW_WIND_Z, 0, 0,
-                        lowTop, lowSideX, lowSideZ, lowUnder, LOW_ALPHA * strength);
+                        lowTop, lowSideX, lowSideZ, lowUnder, LOW_ALPHA * strength, flash);
                 renderDeck(poses, camera, time, HIGH_Y, HIGH_CELL, HIGH_THICKNESS, HIGH_WIND_X, HIGH_WIND_Z, 73, 149,
-                        highTop, highSideX, highSideZ, highUnder, HIGH_ALPHA * strength);
+                        highTop, highSideX, highSideZ, highUnder, HIGH_ALPHA * strength, null);
             } else {
                 renderDeck(poses, camera, time, HIGH_Y, HIGH_CELL, HIGH_THICKNESS, HIGH_WIND_X, HIGH_WIND_Z, 73, 149,
-                        highTop, highSideX, highSideZ, highUnder, HIGH_ALPHA * strength);
+                        highTop, highSideX, highSideZ, highUnder, HIGH_ALPHA * strength, null);
                 renderDeck(poses, camera, time, LOW_Y, LOW_CELL, LOW_THICKNESS, LOW_WIND_X, LOW_WIND_Z, 0, 0,
-                        lowTop, lowSideX, lowSideZ, lowUnder, LOW_ALPHA * strength);
+                        lowTop, lowSideX, lowSideZ, lowUnder, LOW_ALPHA * strength, flash);
             }
         } finally {
             RenderSystem.colorMask(true, true, true, true);
@@ -148,7 +159,7 @@ final class NetherAshClouds {
 
     private static void renderDeck(PoseStack poses, Vec3 camera, double time, float deckY, float cell, float thickness,
                                    double windX, double windZ, int offsetU, int offsetV,
-                                   Vec3 top, Vec3 sideX, Vec3 sideZ, Vec3 under, float alpha) {
+                                   Vec3 top, Vec3 sideX, Vec3 sideZ, Vec3 under, float alpha, Vec3 flash) {
         if (alpha <= 0.01f) return;
         double cx = (camera.x + time * windX) / cell;
         double cy = deckY - camera.y + 0.33;
@@ -162,6 +173,12 @@ final class NetherAshClouds {
         float fy = (float) (cy / thickness - iy) * thickness;
         float fz = (float) (cz - iz);
         matrix = new Matrix4f(poses.last().pose()).scale(cell, 1, cell).translate(-fx, fy, -fz);
+
+        flashStrength = flash == null ? 0 : (float) ((5 - time % 223) / 5);
+        if (flash != null) {
+            flashCellX = (flash.x - camera.x) / cell + fx;
+            flashCellZ = (flash.z - camera.z) / cell + fz;
+        }
 
         // Two-pass depth pre-fill prevents translucent cloud cubes from revealing their own back faces.
         RenderSystem.depthMask(true);
@@ -248,9 +265,15 @@ final class NetherAshClouds {
 
     private static void vertex(float x, float y, float z, float u, float v, Vec3 color, float alpha,
                                int nx, int ny, int nz) {
+        float light = 0;
+        if (flashStrength > 0) {
+            double dx = x - flashCellX, dz = z - flashCellZ;
+            light = flashStrength * (float) Math.max(0, 1 - (dx * dx + dz * dz) / 55);
+        }
         BUILDER.vertex(matrix, x, y, z)
                 .uv(u, v)
-                .color((float) color.x, (float) color.y, (float) color.z, alpha)
+                .color(Mth.lerp(light, (float)color.x, .88f), Mth.lerp(light, (float)color.y, .94f),
+                        Mth.lerp(light, (float)color.z, 1f), alpha)
                 .normal(nx, ny, nz)
                 .endVertex();
     }

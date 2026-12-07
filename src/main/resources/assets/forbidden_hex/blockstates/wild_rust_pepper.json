@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "forbidden_hex:block/rust_pepper_stage3"
+    }
+  }
+}

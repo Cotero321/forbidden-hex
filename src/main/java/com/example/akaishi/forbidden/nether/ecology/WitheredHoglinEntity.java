@@ -1,6 +1,7 @@
 package com.example.akaishi.forbidden.nether.ecology;
 
 import net.minecraft.core.BlockPos;
+import com.example.akaishi.forbidden.nether.survival.UpperFarmContent.CropKind;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
@@ -36,7 +37,7 @@ import java.util.Map;
 import java.util.UUID;
 
 /** A living territorial animal: pressure nearby players, then disengage and walk home. */
-public final class WitheredHoglinEntity extends PathfinderMob implements GeoEntity {
+public final class WitheredHoglinEntity extends UpperWildAnimal implements GeoEntity {
     public enum TerritoryPhase { CALM, WARNING, CHASE, RETURN }
     private static final TerritoryPhase[] PHASES = TerritoryPhase.values();
     public static final float WIDTH = 1.70F, HEIGHT = 2.05F;
@@ -57,7 +58,7 @@ public final class WitheredHoglinEntity extends PathfinderMob implements GeoEnti
     private int attackSequence, lastRenderedAttack;
 
     public WitheredHoglinEntity(EntityType<? extends WitheredHoglinEntity> type, Level level) {
-        super(type, level);
+        super(type, level, CropKind.POTATO);
         setPathfindingMalus(BlockPathTypes.LAVA, -1.0F);
         setPathfindingMalus(BlockPathTypes.DANGER_FIRE, 12.0F);
         setPathfindingMalus(BlockPathTypes.DAMAGE_FIRE, -1.0F);
@@ -82,6 +83,7 @@ public final class WitheredHoglinEntity extends PathfinderMob implements GeoEnti
 
     @Override protected void customServerAiStep() {
         super.customServerAiStep();
+        if (occupiedWithBreeding()) return;
         if (!activeStrikeAttempts.isEmpty()) activeStrikeAttempts.values().removeIf(LightningBolt::isRemoved);
         if (home == null) home = blockPosition().immutable();
         if (pathWait > 0) pathWait--;
@@ -96,12 +98,16 @@ public final class WitheredHoglinEntity extends PathfinderMob implements GeoEnti
         }
     }
 
+    @Override protected boolean safeToFeed() {
+        return super.safeToFeed() && territoryPhase() == TerritoryPhase.CALM;
+    }
+
     private void calm() {
         if (!inTerritory(position())) { returnHome(); return; }
         // Scan only loaded players, staggered across animals. No repeated per-tick path query.
         if (calmWait == 0 && (tickCount + getId()) % 10 == 0) {
             Player p = level().getNearestPlayer(getX(), getY(), getZ(), WARNING_RADIUS,
-                    e -> e instanceof Player player && eligible(player) && hasLineOfSight(player));
+                    e -> e instanceof Player player && eligible(player) && !isFood(player.getMainHandItem()) && !isFood(player.getOffhandItem()) && hasLineOfSight(player));
             if (p != null) { startWarning(p); return; }
         }
         if (pathWait == 0 && getNavigation().isDone() && !isInWater()) {
