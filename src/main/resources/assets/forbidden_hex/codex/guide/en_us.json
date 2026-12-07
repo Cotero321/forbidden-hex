@@ -938,20 +938,43 @@
       "A thought · A Golden Apple and a bucket of water can each sit at the center. What would I give to this land?",
       "@ref/ritual/forbidden_hex:white_call_rain|",
       "@ref/ritual/forbidden_hex:white_clear_rain|",
-      "Unfinished rites\nI waited by the circle until dawn. My teacher's notes were still under the stone, a thumbprint beside a half-drawn moon. The rites on these leaves are dormant. The core cannot perform them.",
-      "Overworld notes · Sky (dormant)\nTurn the Moon changes the moon to a chosen phase.\nSkip Daylight brings on nightfall.\nCall the Blood Moon raises a blood moon for a time.",
-      "Overworld notes · Land (dormant)\nChange Biome uses a sample to alter a small area around the circle.\nCall Ore forms ore in nearby stone.\nWaystone Bearings gives the direction and distance to a marked waystone.",
-      "Overworld notes · Living things (dormant)\nHasten Growth brings nearby crops to maturity sooner.\nHasten Breeding shortens the wait before animals can breed again.\nCall Animals draws animals matching the offering to open ground in the circle.",
-      "Overworld notes · Recovery (dormant)\nRestore Sanity steadies those in the circle.\nRestore Mana replenishes a particular mana pool for those within.",
-      "Overworld notes · Time (dormant)\nLocal Haste speeds growth and breeding near the circle.\nLocal Slowing draws out those processes.\nHasten the Day makes day and night pass faster across the dimension.\nLengthen the Day slows that cycle.",
-      "Infernal notes · Pacts (dormant)\nBlood for Mana trades the caster's health for mana.\nSanity Wager stakes sanity on a brief surge of attack power and speed, followed by weakness.\nDeath Pact lowers maximum health for a time to avert one death.",
-      "Infernal notes · Souls (dormant)\nSoul Harvest gathers souls from creatures that die inside the circle.\nWraith Retinue calls two spirits to fight alongside the caster.\nSoul Subjugation binds a badly wounded foe as a temporary follower.",
-      "Infernal notes · Flame and soil (dormant)\nFlame Ward sets invading hostile creatures alight.\nEmber Rain showers nearby foes with fire.\nScorched Ground temporarily prevents hostile creatures from spawning naturally nearby.",
-      "Infernal notes · Summoning (dormant)\nWither Skeleton Calling summons a wither skeleton in the Nether.\nMeteor Strike calls a meteor down on a site marked by a waystone.",
-      "Ender notes · Waystones (dormant)\nWaystone Migration sends a chosen group of creatures to a waystone.\nSelf Warp carries the caster alone to the stone.\nDimension Gate opens a two-way passage between the circle and the stone.",
-      "Ender notes · Protection (dormant)\nFall Recall returns the caster to the circle after a fatal fall or a plunge into the void.\nPhase Body gives the caster a chance to blink away from a blow, at the cost of taking damage in water.\nVoid Veil makes people in the field harder for enemies to detect.",
-      "Ender notes · Fields (dormant)\nVoid Repulsion moves nearby foes outside the field.\nVoid Excavation removes ordinary blocks from a chosen area.\nLevitation Field alternates levitation and slow falling for creatures inside.",
-      "Ender notes · Calling (dormant)\nShulker Calling draws a shulker into a circle in the End.",
+      "The white, red and Ender circles each have their own rites. Study an entry to reveal its field notes and altar diagram.",
+      "@research/forbidden_hex:white_change_moon_phase|Turn the Moon — In the Overworld, hold one to eight amethyst shards in your off hand to choose the phase. One is a full moon and five is a new moon.",
+      "@research/forbidden_hex:white_skip_day|Skip Daylight — Start a white circle in the Overworld during daylight or dusk to bring on nightfall.",
+      "@research/forbidden_hex:white_call_blood_moon|Call the Blood Moon — Call a blood moon on an Overworld night. Common zombies, skeletons and spiders within 32 blocks of a player gain Strength.",
+      "@research/forbidden_hex:white_change_biome|Change Biome — Hold a cactus, snowball or oak sapling in your off hand to select desert, snowy plains or forest.",
+      "@research/forbidden_hex:white_call_ore|Call Ore — Hold coal, raw iron or raw copper in your off hand to select the ore that forms beneath the altar.",
+      "@research/forbidden_hex:white_waystone_bearings|Waystone Bearings — Use a blank mark on a waystone you placed, then set the bound mark on a pedestal.",
+      "@research/forbidden_hex:white_hasten_growth|Hasten Growth — Plant crops within six blocks and give them enough light. A sunny plot makes a good site for the circle.",
+      "@research/forbidden_hex:white_hasten_breeding|Hasten Breeding — Keep adult animals that have just bred within six blocks until the rite finishes.",
+      "@research/forbidden_hex:white_call_animals|Call Animals — Hold wheat, a carrot or wheat seeds in your off hand to call one cow, pig or chicken.",
+      "@research/forbidden_hex:white_restore_sanity|Restore Sanity — Have players in need of sanity wait within six blocks of the core.",
+      "@research/forbidden_hex:white_restore_mana|Restore Mana — Stand within six blocks if you need white mana. Use the codex on the core to preview the amount.",
+      "@research/forbidden_hex:white_local_haste|Local Haste — Draw a white circle within six blocks of the crops and adult herd. Its caster must remain in the dimension with permission to tend them.",
+      "@research/forbidden_hex:white_local_slow|Local Slowing — Raise a white circle beside crops or adult livestock. Its reach is six blocks from the core.",
+      "@research/forbidden_hex:white_dimension_haste|Hasten the Day — In the Overworld with daylight cycling enabled, double the passage of day and night for one minute.",
+      "@research/forbidden_hex:white_dimension_slow|Lengthen the Day — In the Overworld with daylight cycling enabled, halve the passage of day and night for one minute.",
+      "@research/forbidden_hex:red_blood_to_mana|Blood for Mana — Preview the altar to see how much health the exchange will cost and how much life mana your pool can hold.",
+      "@research/forbidden_hex:red_sanity_wager|Sanity Wager — Begin with at least 30 sanity. The altar takes 15 when the rite starts.",
+      "@research/forbidden_hex:red_death_pact|Death Pact — You need more than four maximum health. Lend the pact four points of maximum health for one game day.",
+      "@research/forbidden_hex:red_soul_harvest|Soul Harvest — Raise the circle where animals or hostile creatures gather. Eligible deaths within eight blocks yield extra soul fragments.",
+      "@research/forbidden_hex:red_flame_ward|Flame Ward — Place a red circle at the position you wish to guard. Ordinary hostile creatures within eight blocks take fire damage.",
+      "@research/forbidden_hex:red_ember_rain|Ember Rain — Raise the circle within twelve blocks of ordinary hostile creatures and keep players clear of them.",
+      "@research/forbidden_hex:red_scorched_ground|Scorched Ground — Before nightfall, raise the circle in the middle of camp. It suppresses natural spawning of ordinary hostiles within sixteen blocks.",
+      "@research/forbidden_hex:red_summon_wraith|Wraith Retinue — Leave two safe spaces near the altar. A successful rite calls a pair of spirits in the form of vexes.",
+      "@research/forbidden_hex:red_soul_subjugate|Soul Subjugation — Bring one ordinary hostile creature into the circle at 30% health or less. Exactly one eligible subject must remain.",
+      "@research/forbidden_hex:red_call_wither_skeleton|Wither Skeleton Calling — Build the circle in the Nether and leave enough clear space for a wither skeleton beside the altar.",
+      "@research/forbidden_hex:red_meteor_strike|Meteor Strike — Place the mark of your own waystone on a pedestal. The stone must be loaded in the same dimension within 256 blocks of the core.",
+      "@research/forbidden_hex:ender_waystone_migration|Waystone Migration — Place a waystone in this dimension and bind your mark to it. Offer the mark on a pedestal and gather one to eight eligible creatures inside the circle.",
+      "@research/forbidden_hex:ender_self_warp|Self Warp — Place your own bound waystone mark on a pedestal. Preview the destination, its dimension and the energy multiplier.",
+      "@research/forbidden_hex:ender_dimension_gate|Dimension Gate — Bind a mark to your own waystone and set it on a pedestal. Leave space to approach and land at both the core and the stone.",
+      "@research/forbidden_hex:ender_fall_recall|Fall Recall — Set the recall at a core with room to land. Its protection lasts one game day in the altar’s dimension.",
+      "@research/forbidden_hex:ender_phase_body|Phase Body — Gain two minutes of phasing in the caster’s dimension. Leave open ground nearby for a blink to land.",
+      "@research/forbidden_hex:ender_void_veil|Void Veil — Stay within six blocks of the core to become harder for ordinary hostile creatures to notice.",
+      "@research/forbidden_hex:ender_void_repulse|Void Repulsion — Allow ordinary enemies within eight blocks of the core and leave safe landing sites beyond the circle.",
+      "@research/forbidden_hex:ender_void_excavate|Void Excavation — Face the excavation and preview both corner coordinates. Stand for a seven-block cube or crouch for a three-block cube.",
+      "@research/forbidden_hex:ender_call_shulker|Shulker Calling — Use an Ender circle in the End. Leave a safe attachment site for a shulker beside the core.",
+      "@research/forbidden_hex:ender_levitation_field|Levitation Field — Enter the six-block field around the core. Creatures gain Slow Falling and rise intermittently while they are not crouching.",
       "Reserved · Full Moon Tracking\nA round moon is drawn on the last leaf, with a single seal beneath it. A later hand proposes reading a bound creature's bearing and distance by the full moon. The rite is reserved for future work."
     ]
   ],
@@ -999,6 +1022,304 @@
       "Land the killing blow yourself to record the victory. See the drops page for spoils and their conditions. In the Alchemy volume, Chimera covers stitching, making the furnace and processing a familiar.",
       "A thought · How much does the hide in my hand feel like the leather I laid on the pedestals before the fight?",
       "@ref/drop/forbidden_hex:chimera|"
+    ]
+  ],
+  "white_change_moon_phase": [
+    [
+      "Three days went missing from my almanac. The shadow on my teacher’s sundial still touched the same notch.",
+      "In the Overworld, hold one to eight amethyst shards in your off hand to choose the phase. One is a full moon and five is a new moon.",
+      "Preview the core with the codex to see how many days will pass. The rite advances whole days and keeps the hour.",
+      "@ref/ritual/forbidden_hex:white_change_moon_phase|"
+    ]
+  ],
+  "white_skip_day": [
+    [
+      "The lamplighter had time for one lamp. A queue formed down the alley, everyone holding a wick.",
+      "Start a white circle in the Overworld during daylight or dusk to bring on nightfall.",
+      "Daylight cycling must be enabled through completion. The rite advances to tick 13000. Wait for any blood moon or clock rite to end.",
+      "@ref/ritual/forbidden_hex:white_skip_day|"
+    ]
+  ],
+  "white_call_blood_moon": [
+    [
+      "The gatekeeper traded the wooden bar for an iron one in the dark. At dawn the iron had three new bends.",
+      "Call a blood moon on an Overworld night. Common zombies, skeletons and spiders within 32 blocks of a player gain Strength.",
+      "The event lasts up to three minutes and ends at dawn. Clock and weather rites must wait until it passes.",
+      "@ref/ritual/forbidden_hex:white_call_blood_moon|"
+    ]
+  ],
+  "white_change_biome": [
+    [
+      "Snow fell only on the garden side of the gate. The gardener opened it. The snow stayed put.",
+      "Hold a cactus, snowball or oak sapling in your off hand to select desert, snowy plains or forest.",
+      "A 12-block cube around the altar takes on the biome for five minutes. The entire volume must be loaded and editable. Its terrain blocks stay in place.",
+      "@ref/ritual/forbidden_hex:white_change_biome|"
+    ]
+  ],
+  "white_call_ore": [
+    [
+      "The miner chipped away the crust and showed his granddaughter a fleck of green. All the copper she knew came from cooking pots.",
+      "Hold coal, raw iron or raw copper in your off hand to select the ore that forms beneath the altar.",
+      "Up to three blocks of stone or deepslate become ore. Deepslate yields its deep variant. The preview names the ore.",
+      "@ref/ritual/forbidden_hex:white_call_ore|"
+    ]
+  ],
+  "white_waystone_bearings": [
+    [
+      "No one knew north in the cellar. Mother read the mark and called for two more blocks east. There were the old stairs.",
+      "Use a blank mark on a waystone you placed, then set the bound mark on a pedestal.",
+      "Keep the stone loaded in the same dimension. Only the caster receives the east–west and north–south offsets and horizontal distance from the altar.",
+      "@ref/ritual/forbidden_hex:white_waystone_bearings|",
+      "@ref/recipe/forbidden_hex:forbidden_hex_waystone|",
+      "@ref/recipe/forbidden_hex:forbidden_hex_waystone_mark|"
+    ]
+  ],
+  "white_hasten_growth": [
+    [
+      "A child held yesterday’s knotted measuring cord beside the wheat. The tallest stalk had passed the third knot.",
+      "Plant crops within six blocks and give them enough light. A sunny plot makes a good site for the circle.",
+      "Up to eight immature crops receive one burst of growth each. The gain depends on the crop and its age.",
+      "@ref/ritual/forbidden_hex:white_hasten_growth|"
+    ]
+  ],
+  "white_hasten_breeding": [
+    [
+      "The shepherd divided two handfuls of wheat between his pockets. He waited for the lamb to sleep before reaching for the second.",
+      "Keep adult animals that have just bred within six blocks until the rite finishes.",
+      "Up to eight adults lose one minute of breeding cooldown. Once ready, feed a pair as usual.",
+      "@ref/ritual/forbidden_hex:white_hasten_breeding|"
+    ]
+  ],
+  "white_call_animals": [
+    [
+      "At lamplight we heard clucking in the yard. We counted twice before finding the newcomer tucked inside an empty basket.",
+      "Hold wheat, a carrot or wheat seeds in your off hand to call one cow, pig or chicken.",
+      "Leave a safe landing beside the core. If twelve animals are already nearby, move part of the herd away first.",
+      "@ref/ritual/forbidden_hex:white_call_animals|"
+    ]
+  ],
+  "white_restore_sanity": [
+    [
+      "Coming out of the circle, I finally recognized the thing that had tapped my window all night. A loose cord hung from the eaves.",
+      "Have players in need of sanity wait within six blocks of the core.",
+      "Each player regains up to eight sanity, limited by their effective maximum.",
+      "@ref/ritual/forbidden_hex:white_restore_sanity|"
+    ]
+  ],
+  "white_restore_mana": [
+    [
+      "The apprentice watched his half-empty pool refill. Then he turned his spoiled practice sheet over and tried again.",
+      "Stand within six blocks if you need white mana. Use the codex on the core to preview the amount.",
+      "Each player regains up to 100 white mana, capped at their own pool capacity.",
+      "@ref/ritual/forbidden_hex:white_restore_mana|"
+    ]
+  ],
+  "white_local_haste": [
+    [
+      "The wheat rows were sown together. At harvest the whetstone rang first on this side of the fence.",
+      "Draw a white circle within six blocks of the crops and adult herd. Its caster must remain in the dimension with permission to tend them.",
+      "For one minute, a natural crop growth step can gain an extra stage and adult breeding cooldown runs faster. Leave room between local time fields.",
+      "@ref/ritual/forbidden_hex:white_local_haste|"
+    ]
+  ],
+  "white_local_slow": [
+    [
+      "Rain ruined the drying floor. The farmer kept the last row green long enough to mend the roof before harvest.",
+      "Raise a white circle beside crops or adult livestock. Its reach is six blocks from the core.",
+      "For one minute, about half the natural crop growth attempts are skipped. Adult breeding cooldown also slows. Keep local time fields apart.",
+      "@ref/ritual/forbidden_hex:white_local_slow|"
+    ]
+  ],
+  "white_dimension_haste": [
+    [
+      "The clockmaker thought every clock had lost time, until he saw the window’s shadow sweep across a whole mortar joint.",
+      "In the Overworld with daylight cycling enabled, double the passage of day and night for one minute.",
+      "The sun and moon move faster. Crops, machinery and altar payments keep their usual timing. Only one such sky rite can run at a time.",
+      "@ref/ritual/forbidden_hex:white_dimension_haste|"
+    ]
+  ],
+  "white_dimension_slow": [
+    [
+      "The ferryman took one more boatload across. As the last passenger stepped ashore, the sun still hung over the post where he had tied the rope.",
+      "In the Overworld with daylight cycling enabled, halve the passage of day and night for one minute.",
+      "Wait for an active blood moon or clock rite to finish. Nightfall comes later, while altar upkeep follows its regular schedule.",
+      "@ref/ritual/forbidden_hex:white_dimension_slow|"
+    ]
+  ],
+  "red_blood_to_mana": [
+    [
+      "The receipt held half a red dot. By lamplight the copyist carefully entered the five mana he had received.",
+      "Preview the altar to see how much health the exchange will cost and how much life mana your pool can hold.",
+      "Half a point of health buys five life mana, up to four health per rite. You must survive the payment and have room for at least five mana.",
+      "@ref/ritual/forbidden_hex:red_blood_to_mana|"
+    ]
+  ],
+  "red_sanity_wager": [
+    [
+      "The boxer saved his last blow for the training post. When he reached for water, the rim of his bowl was suddenly too heavy.",
+      "Begin with at least 30 sanity. The altar takes 15 when the rite starts.",
+      "A successful wager raises attack damage and speed for one minute, followed by thirty seconds of Weakness. Only one wager can be active.",
+      "@ref/ritual/forbidden_hex:red_sanity_wager|"
+    ]
+  ],
+  "red_death_pact": [
+    [
+      "I signed my will twice. The notary kept the first signature. The second faded on its own after the cave-in.",
+      "You need more than four maximum health. Lend the pact four points of maximum health for one game day.",
+      "The first lethal blow spends the pact, leaves you with one health and knocks nearby ordinary enemies back.",
+      "@ref/ritual/forbidden_hex:red_death_pact|"
+    ]
+  ],
+  "red_soul_harvest": [
+    [
+      "The hunter brought an empty bottle and never pulled its cork. He had to pick the fragments up like teeth scattered in the grass.",
+      "Raise the circle where animals or hostile creatures gather. Eligible deaths within eight blocks yield extra soul fragments.",
+      "Animals yield one fragment and ordinary hostile creatures yield two. Sustain the field for up to five minutes at one source energy per second.",
+      "@ref/ritual/forbidden_hex:red_soul_harvest|"
+    ]
+  ],
+  "red_flame_ward": [
+    [
+      "The night watchman carried no torch. Whenever a zombie neared the fence, he counted the sheep by its flash of fire.",
+      "Place a red circle at the position you wish to guard. Ordinary hostile creatures within eight blocks take fire damage.",
+      "The ward lasts up to three minutes at two source energy per second. A hit sets a creature alight for four seconds. Fire-immune creatures can pass.",
+      "@ref/ritual/forbidden_hex:red_flame_ward|"
+    ]
+  ],
+  "red_ember_rain": [
+    [
+      "An ember caught a skeleton in the rain. Across the fence a farmer opened his hand. Every straw he held was still dry.",
+      "Raise the circle within twelve blocks of ordinary hostile creatures and keep players clear of them.",
+      "Each paid pulse picks an eligible foe more than four blocks from every player and strikes it with fire. Upkeep is four source energy per second for thirty seconds.",
+      "@ref/ritual/forbidden_hex:red_ember_rain|"
+    ]
+  ],
+  "red_scorched_ground": [
+    [
+      "Every track in the snow led in from the woods. The next day the guard moved his watch post onto the road.",
+      "Before nightfall, raise the circle in the middle of camp. It suppresses natural spawning of ordinary hostiles within sixteen blocks.",
+      "The field lasts twenty minutes at one source energy per second. Enemies already in the world can still walk into camp.",
+      "@ref/ritual/forbidden_hex:red_scorched_ground|"
+    ]
+  ],
+  "red_summon_wraith": [
+    [
+      "I offered the visitors two candles. Neither took one. They followed at my shoulders, straight through the locked door.",
+      "Leave two safe spaces near the altar. A successful rite calls a pair of spirits in the form of vexes.",
+      "The spirits follow their caster into battle for up to three minutes. Both must have room to appear.",
+      "@ref/ritual/forbidden_hex:red_summon_wraith|"
+    ]
+  ],
+  "red_soul_subjugate": [
+    [
+      "The first time a skeleton walked behind me, I looked back at every door. Ten minutes later it was the first to stop.",
+      "Bring one ordinary hostile creature into the circle at 30% health or less. Exactly one eligible subject must remain.",
+      "The rite fixes its subject at the start. Keep that creature in the circle through completion. The bond lasts up to ten minutes.",
+      "@ref/ritual/forbidden_hex:red_soul_subjugate|"
+    ]
+  ],
+  "red_call_wither_skeleton": [
+    [
+      "The bridge keeper cut three notches in the pier. Only the next day did I learn he had been counting footsteps behind him.",
+      "Build the circle in the Nether and leave enough clear space for a wither skeleton beside the altar.",
+      "Call one per rite, up to three per altar each day. The rite also stops if four are already within sixteen blocks.",
+      "@ref/ritual/forbidden_hex:red_call_wither_skeleton|"
+    ]
+  ],
+  "red_meteor_strike": [
+    [
+      "The surveyor carved her surname on the stone. When the dust cleared, broken rock lay all around it. Her name was still there.",
+      "Place the mark of your own waystone on a pedestal. The stone must be loaded in the same dimension within 256 blocks of the core.",
+      "Check the coordinates in the preview. Watch for the descending meteor in the final stage. Impact damages nearby creatures and breakable blocks, leaving the stone in place.",
+      "@ref/ritual/forbidden_hex:red_meteor_strike|",
+      "@ref/recipe/forbidden_hex:forbidden_hex_waystone|",
+      "@ref/recipe/forbidden_hex:forbidden_hex_waystone_mark|"
+    ]
+  ],
+  "ender_waystone_migration": [
+    [
+      "The shepherd counted on both sides of the mountain. The eighth sheep had always arrived late. It kept the habit even on this journey.",
+      "Place a waystone in this dimension and bind your mark to it. Offer the mark on a pedestal and gather one to eight eligible creatures inside the circle.",
+      "The rite fixes the group at the start. Keep the destination loaded with safe landing space for every member. Preview the group size and distance-based energy multiplier.",
+      "@ref/ritual/forbidden_hex:ender_waystone_migration|",
+      "@ref/recipe/forbidden_hex:forbidden_hex_waystone|",
+      "@ref/recipe/forbidden_hex:forbidden_hex_waystone_mark|"
+    ]
+  ],
+  "ender_self_warp": [
+    [
+      "The cobbler had me step in wet clay before I left. When I opened my eyes, two muddy prints stood at a distant inn.",
+      "Place your own bound waystone mark on a pedestal. Preview the destination, its dimension and the energy multiplier.",
+      "Only the caster travels. The stone must be in the same dimension with a safe landing. Keep the original stone and mark intact while the altar charges.",
+      "@ref/ritual/forbidden_hex:ender_self_warp|",
+      "@ref/recipe/forbidden_hex:forbidden_hex_waystone|",
+      "@ref/recipe/forbidden_hex:forbidden_hex_waystone_mark|"
+    ]
+  ],
+  "ender_dimension_gate": [
+    [
+      "When the gate opened, the smith passed me a warm loaf. Before I could thank him, someone called him back to his furnace.",
+      "Bind a mark to your own waystone and set it on a pedestal. Leave space to approach and land at both the core and the stone.",
+      "Both ends admit travelers for one minute. Upkeep is four source energy per second times the distance multiplier. Crossing dimensions doubles the cost. Travel pauses without power.",
+      "@ref/ritual/forbidden_hex:ender_dimension_gate|",
+      "@ref/recipe/forbidden_hex:forbidden_hex_waystone|",
+      "@ref/recipe/forbidden_hex:forbidden_hex_waystone_mark|"
+    ]
+  ],
+  "ender_fall_recall": [
+    [
+      "When the rope reached bottom, a sharp crack came up from the well. My lantern had fallen. I was already sitting on the steps above.",
+      "Set the recall at a core with room to land. Its protection lasts one game day in the altar’s dimension.",
+      "A lethal fall or void damage triggers one return. Keep the core’s chunk loaded. A successful rescue spends the protection.",
+      "@ref/ritual/forbidden_hex:ender_fall_recall|"
+    ]
+  ],
+  "ender_phase_body": [
+    [
+      "The arrow stayed buried in the target. On my way home I took the long road around a stream I usually waded across.",
+      "Gain two minutes of phasing in the caster’s dimension. Leave open ground nearby for a blink to land.",
+      "Ordinary melee or projectile hits have a 35% chance to blink you four to eight blocks away. A successful dodge has a three-second cooldown. Water deals one damage per second.",
+      "@ref/ritual/forbidden_hex:ender_phase_body|"
+    ]
+  ],
+  "ender_void_veil": [
+    [
+      "A spider walked over my boot. Had I swatted it, my field diary might have ended on its first page.",
+      "Stay within six blocks of the core to become harder for ordinary hostile creatures to notice.",
+      "The veil lasts up to two minutes at two source energy per second. Enemies already pursuing you stay alert. Striking a creature reveals you to it.",
+      "@ref/ritual/forbidden_hex:ender_void_veil|"
+    ]
+  ],
+  "ender_void_repulse": [
+    [
+      "The zombie left four sets of prints leading in from the ditch. I followed one back and found us both at its starting point.",
+      "Allow ordinary enemies within eight blocks of the core and leave safe landing sites beyond the circle.",
+      "Every three seconds the field tries to move eligible foes ten to twelve blocks from the core. It lasts ninety seconds at three source energy per second.",
+      "@ref/ritual/forbidden_hex:ender_void_repulse|"
+    ]
+  ],
+  "ender_void_excavate": [
+    [
+      "When the excavation stopped, an old chest still stood in the wall. The letter inside was addressed to the next foreman. Its seal was intact.",
+      "Face the excavation and preview both corner coordinates. Stand for a seven-block cube or crouch for a three-block cube.",
+      "Put a container beside the core to collect drops. The whole volume must be loaded. Only approved common blocks are mined, and blocks whose drops cannot fit are left in place.",
+      "@ref/ritual/forbidden_hex:ender_void_excavate|"
+    ]
+  ],
+  "ender_call_shulker": [
+    [
+      "Three times I tried to move the purple block I meant to sit on. On the third try it opened its eyes. I let it keep the seat.",
+      "Use an Ender circle in the End. Leave a safe attachment site for a shulker beside the core.",
+      "Summon one shulker per rite, up to two a day per altar. Wait if six shulkers are already within sixteen blocks.",
+      "@ref/ritual/forbidden_hex:ender_call_shulker|"
+    ]
+  ],
+  "ender_levitation_field": [
+    [
+      "When the roof sprang a leak, the mason called down from the ceiling to borrow a ladder. He wanted a way to lower his toolbox first.",
+      "Enter the six-block field around the core. Creatures gain Slow Falling and rise intermittently while they are not crouching.",
+      "The field lasts three minutes at two source energy per second. Crouch to skip the rising pulses. Slow Falling lingers briefly after departure.",
+      "@ref/ritual/forbidden_hex:ender_levitation_field|"
     ]
   ]
 }

@@ -299,7 +299,11 @@ final class CodexGuideReferences {
             case "oven" -> path.equals("alchemy/quicklime");
             case "herbs", "brewing" -> path.contains("herb_paste") || path.contains("rune_stone")
                     || chapter.equals("brewing") && path.equals("forbidden_hex_golden_melon_slice");
-            case "ritual" -> path.startsWith("forbidden_hex_ritual_") || path.equals("forbidden_hex_life_pact");
+            case "white_waystone_bearings", "red_meteor_strike", "ender_waystone_migration",
+                    "ender_self_warp", "ender_dimension_gate" ->
+                    path.equals("forbidden_hex_waystone") || path.equals("forbidden_hex_waystone_mark");
+            case "ritual" -> path.startsWith("forbidden_hex_ritual_") || path.equals("forbidden_hex_life_pact")
+                    || path.equals("forbidden_hex_waystone") || path.equals("forbidden_hex_waystone_mark");
             default -> false;
         };
     }

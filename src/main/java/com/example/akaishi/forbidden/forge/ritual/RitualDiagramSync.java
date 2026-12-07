@@ -53,7 +53,8 @@ public final class RitualDiagramSync {
     static void replace(Set<ResourceLocation> accepted, Map<ResourceLocation, JsonElement> resources) {
         var book = new JsonObject();
         for (var id : accepted) {
-            if (AkaishiMod.MOD_ID.equals(id.getNamespace()) && BOOK_RITUALS.contains(id.getPath())) {
+            if (AkaishiMod.MOD_ID.equals(id.getNamespace()) && (BOOK_RITUALS.contains(id.getPath())
+                    || com.example.akaishi.forbidden.ritual.ManuscriptRites.ids().contains(id.getPath()))) {
                 book.add(id.toString(), resources.get(id));
             }
         }

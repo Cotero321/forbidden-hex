@@ -163,6 +163,8 @@ public record RitualDefinition(
                           Set<ResourceLocation> donors) implements Outcome {
         }
 
+        record Manuscript(String type) implements Outcome {}
+
         record SummonChimera() implements Outcome {
         }
     }

@@ -1,0 +1,45 @@
+{
+  "unlock_key": "forbidden_hex:codex/ender_levitation_field",
+  "category": "end",
+  "center_item": "minecraft:phantom_membrane",
+  "success": {
+    "base": 0.65,
+    "cap": 0.95,
+    "per_stabilizer": 0.03,
+    "prefer_kind": [
+      {
+        "kind": "amethyst_bloom",
+        "bonus": 0.04
+      }
+    ]
+  },
+  "stages": [
+    {
+      "duration_s": 15,
+      "energy_per_s": 3,
+      "offerings": [
+        {
+          "type": "item",
+          "id": "minecraft:feather",
+          "count": 4
+        },
+        {
+          "type": "item",
+          "id": "minecraft:purpur_block",
+          "count": 4
+        }
+      ],
+      "fx": {
+        "effect": "ritual_charge",
+        "sound": "ritual_charge"
+      }
+    }
+  ],
+  "hold_ticks": 1200,
+  "san_loss": 4,
+  "outcomes": [
+    {
+      "type": "ender_levitation_field"
+    }
+  ]
+}

@@ -1,0 +1,60 @@
+{
+  "unlock_key": "forbidden_hex:codex/red_soul_subjugate",
+  "category": "nether",
+  "center_item": "minecraft:chain",
+  "success": {
+    "base": 0.5,
+    "cap": 0.9,
+    "per_stabilizer": 0.04,
+    "prefer_kind": [
+      {
+        "kind": "hanging_lantern",
+        "bonus": 0.05
+      }
+    ],
+    "prefer_trait": [
+      {
+        "trait": "metal",
+        "bonus": 0.04
+      }
+    ]
+  },
+  "stages": [
+    {
+      "duration_s": 10,
+      "energy_per_s": 3,
+      "offerings": [
+        {
+          "type": "item",
+          "id": "minecraft:gold_nugget",
+          "count": 8
+        }
+      ],
+      "fx": {
+        "effect": "ritual_charge",
+        "sound": "ritual_charge"
+      }
+    },
+    {
+      "duration_s": 5,
+      "energy_per_s": 4,
+      "offerings": [
+        {
+          "type": "health",
+          "amount": 2
+        }
+      ],
+      "fx": {
+        "effect": "ritual_surge",
+        "sound": "ritual_surge"
+      }
+    }
+  ],
+  "hold_ticks": 2400,
+  "san_loss": 8,
+  "outcomes": [
+    {
+      "type": "red_soul_subjugate"
+    }
+  ]
+}

@@ -20,7 +20,7 @@ import java.util.UUID;
 public final class RitualRun {
     /** HOLDING 的原因；每个原因各自计时（秒），任何一个超时就失败。 */
     public enum Hold {
-        NO_ENERGY, STRUCTURE, CONDITION, NO_OFFERING, WEATHER, CONVERSION_ALTAR, CONVERSION_FULL, CONVERSION_DONOR, DRAIN_FULL, DONOR_BUSY;
+        NO_ENERGY, STRUCTURE, CONDITION, NO_OFFERING, WEATHER, CONVERSION_ALTAR, CONVERSION_FULL, CONVERSION_DONOR, DRAIN_FULL, DONOR_BUSY, DESTINATION;
 
         public String id() {
             return name().toLowerCase(Locale.ROOT);
@@ -55,6 +55,13 @@ public final class RitualRun {
     float restoredHp;
     RitualBoundWound.Preview confirmedWound;
     RitualSustain sustain;
+    String manuscript;
+    CompoundTag riteState = new CompoundTag();
+    boolean restored;
+
+    ManuscriptRite handler() {
+        return ManuscriptRites.handler(manuscript);
+    }
     boolean settling; // server-thread reentrancy guard during protection/teleport callbacks
     private int[] rates;
     private int[] durations;
@@ -65,6 +72,13 @@ public final class RitualRun {
     void lockSchedule(RitualDefinition def, int multiplier) {
         rates = def.stages().stream().mapToInt(stage -> stage.energyPerSecond() * multiplier).toArray();
         durations = def.stages().stream().mapToInt(RitualDefinition.Stage::durationSeconds).toArray();
+        if (manuscript != null) {
+            var rite = handler();
+            for (int i = 0; i < rates.length; i++) {
+                rates[i] = rite.rate(manuscript, riteState, i, rates[i]);
+                durations[i] = rite.duration(manuscript, riteState, i, durations[i]);
+            }
+        }
         lockedFailAt = def.failAtStage();
         lockedSanLoss = def.sanLoss();
         lockedHoldTicks = def.holdTicks();
@@ -197,6 +211,10 @@ public final class RitualRun {
         tag.putInt("Second", second);
         tag.putBoolean("StageFed", stageFed);
         tag.putInt("ConditionTimer", conditionTimer);
+        if (manuscript != null) {
+            tag.putString("Manuscript", manuscript);
+            tag.put("RiteState", riteState.copy());
+        }
         if (travel != null) tag.put("Travel", travel.save());
         if (boundPact != null) tag.put("BoundPact", boundPact.save());
         if (sustain != null) tag.put("Sustain", sustain.save());
@@ -244,6 +262,12 @@ public final class RitualRun {
             run.rates = tag.getIntArray("Rates");
             run.durations = tag.getIntArray("Durations");
             if (run.rates.length == 0 || run.rates.length != run.durations.length) return null;
+        }
+        run.restored = true;
+        if (tag.contains("Manuscript")) {
+            run.manuscript = tag.getString("Manuscript");
+            if (!ManuscriptRites.ids().contains(run.manuscript) || !tag.contains("RiteState", 10) || run.rates == null) return null;
+            run.riteState = tag.getCompound("RiteState").copy();
         }
         if (tag.contains("Travel")) {
             run.travel = RitualTravel.Quote.load(tag.getCompound("Travel"));

@@ -97,7 +97,7 @@ final class CodexGuideRituals {
             } else if (offering instanceof RitualDefinition.Offering.Credential credential) {
                 var pact = stack(credential.id(), 1);
                 offerings.add(pact);
-                conditionLines.add(label("credential", "Use a valid bound pact", "使用有效的已绑定印契"));
+                conditionLines.add(label("bound_credential", "Bound %s (kept)", "已绑定的%s（保留）", pact.getHoverName()));
             } else if (offering instanceof RitualDefinition.Offering.Block block) {
                 BuiltInRegistries.BLOCK.getOptional(block.id()).ifPresent(value -> {
                     offerings.add(new ItemStack(value.asItem()));
@@ -202,6 +202,10 @@ final class CodexGuideRituals {
 
     private static List<Component> costs(RitualDefinition ritual) {
         int base = ritual.totalEnergy();
+        if (ritual.outcomes().get(0) instanceof RitualDefinition.Outcome.Manuscript) {
+            return List.of(label("ritual_base_source", "Base preparation: %s Source", "基础准备耗能 %s", base),
+                    label("ritual_quote", "Preview at the core for your price", "持书点核心查看本次报价"));
+        }
         if (RitualTravel.applies(ritual)) {
             int far = RitualTravel.FAR_MULTIPLIER;
             return List.of(
@@ -272,6 +276,8 @@ final class CodexGuideRituals {
             return label("ritual_life_energy", "Draw life within %s blocks and feed an altar within %s blocks",
                     "汲取 %s 格内的生命，为 %s 格内的祭坛供能", energy.donorRadius(), energy.altarRadius());
         }
+        if (outcome instanceof RitualDefinition.Outcome.Manuscript rite)
+            return Component.translatable("codex.forbidden_hex.node." + rite.type() + ".stage1");
         return label("ritual_summon_chimera", "Summon the Chimera", "召唤奇美拉");
     }
 }

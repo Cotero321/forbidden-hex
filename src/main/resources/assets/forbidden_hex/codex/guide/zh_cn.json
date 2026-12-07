@@ -938,20 +938,43 @@
       "思索 · 金苹果和水桶都能作中心物。我愿把哪一份代价交给这片土地？",
       "@ref/ritual/forbidden_hex:white_call_rain|",
       "@ref/ritual/forbidden_hex:white_clear_rain|",
-      "仪式遗稿\n我在阵旁等到天亮，师父的笔记还压在石头下。画到一半的月亮旁有个手印。以下各术都未启用，核心尚不能受理。",
-      "原生遗稿 · 天象（未启用）\n改变月相 · 让月亮转到选定的月相。\n跳过白昼 · 将白天推进到入夜。\n召唤血月 · 使一轮血月在夜间升起。",
-      "原生遗稿 · 土地（未启用）\n改变群系 · 用群系样本改变阵旁的一小片土地。\n召唤矿石 · 以矿物为引，让附近的石中结出矿物。\n坐标指引 · 读出阵心到寻路石的方向和距离。",
-      "原生遗稿 · 生灵（未启用）\n加速生长 · 使周围的作物早些成熟。\n加速繁殖 · 缩短动物再次繁殖前的等待。\n召唤动物 · 在阵内的空地召来与祭品对应的动物。",
-      "原生遗稿 · 休养（未启用）\n恢复理智 · 使阵内的人恢复理智。\n恢复魔力 · 给阵内的人补充指定一池的魔力。",
-      "原生遗稿 · 时序（未启用）\n局部时间加速 · 让阵旁的生长与繁殖加快。\n局部时间减速 · 让这些过程变慢。\n维度时间加速 · 使这一维度的昼夜交替加快。\n维度时间减速 · 使这一维度的昼夜交替变慢。",
-      "炼狱遗稿 · 血契（未启用）\n血偿魔力 · 用自己的生命补充魔力。\n理智赌约 · 押上理智，短时提高攻击力与攻速，之后陷入虚弱。\n替死魂契 · 暂时减少生命上限，换取一次免死。",
-      "炼狱遗稿 · 亡魂（未启用）\n灵魂收割 · 从阵内死去的生物身上收取灵魂。\n亡魂随从 · 召来两只亡魂，随施术者作战。\n降服魂缚 · 让一只重伤的敌对生物暂时跟随自己。",
-      "炼狱遗稿 · 火与土（未启用）\n烈焰结界 · 让闯进阵地的敌对生物着火。\n灼雨 · 火雨落向附近的敌对生物。\n禁怪焦土 · 暂时阻止敌对生物在阵旁自然生成。",
-      "炼狱遗稿 · 召引（未启用）\n凋灵召引 · 在下界召来一只凋灵骷髅。\n陨石打击 · 以寻路石标定落点，召下陨石。",
-      "末影遗稿 · 寻路石（未启用）\n循石迁群 · 把选定的一群生物送到寻路石旁。\n自身折跃 · 施术者独自前往寻路石。\n维度门 · 在阵心与寻路石之间打开可供往返的门。",
-      "末影遗稿 · 护身（未启用）\n失足回返 · 在一次致命跌落或落入虚空时回到阵心。\n相位之躯 · 遇袭时有机会瞬移闪避，碰水会受伤。\n虚隐 · 让场内的人更难被敌对生物发现。",
-      "末影遗稿 · 场域（未启用）\n虚空斥场 · 把靠近的敌对生物移到场外。\n虚空吞噬 · 移走选定范围内的普通方块。\n悬浮场 · 使场内生物交替悬浮与缓降。",
-      "末影遗稿 · 召引（未启用）\n潜影召引 · 在末地的阵内召来一只潜影贝。",
+      "白阵、红阵与末影阵的仪式分录在下方。先研究各篇，再查看相应的施术笔记与祭坛配方图。",
+      "@research/forbidden_hex:white_change_moon_phase|改变月相　在主世界将紫水晶碎片放在副手，以一至八枚选择月相。第一相是满月，第五相是新月。",
+      "@research/forbidden_hex:white_skip_day|跳过白昼　白昼或薄暮时，在主世界以白阵起仪，让时刻前进到入夜。",
+      "@research/forbidden_hex:white_call_blood_moon|召唤血月　主世界夜间可召来血月。月下三十二格内靠近玩家的僵尸、骷髅及蜘蛛等常见怪物获得力量。",
+      "@research/forbidden_hex:white_change_biome|改变群系　副手持仙人掌、雪球或橡树树苗，分别选择沙漠、积雪平原或森林。",
+      "@research/forbidden_hex:white_call_ore|召唤矿石　副手持煤炭、粗铁或粗铜，以样本决定祭坛下方凝出的矿种。",
+      "@research/forbidden_hex:white_waystone_bearings|坐标指引　用自己的空白印记点按亲手放置的寻路石，再把绑定的印记放到供座上。",
+      "@research/forbidden_hex:white_hasten_growth|加速生长　在六格内种下作物，保证光照充足。选作阵心的地块最好能照到太阳。",
+      "@research/forbidden_hex:white_hasten_breeding|加速繁殖　把刚繁殖过的成年动物留在阵旁六格内，等待仪式结算。",
+      "@research/forbidden_hex:white_call_animals|召唤动物　副手持小麦、胡萝卜或小麦种子，分别召来一头牛、一只猪或一只鸡。",
+      "@research/forbidden_hex:white_restore_sanity|恢复理智　让需要恢复理智的玩家在阵心六格内等候。",
+      "@research/forbidden_hex:white_restore_mana|恢复魔力　需要补充白色魔力的玩家站到阵心六格以内。持书点核心可核对恢复量。",
+      "@research/forbidden_hex:white_local_haste|局部时间加速　围绕六格内的作物与成年畜群画白阵，田主在本维度内维持施术权限。",
+      "@research/forbidden_hex:white_local_slow|局部时间减速　在作物或成年畜群旁起白阵，作用范围为阵心六格。",
+      "@research/forbidden_hex:white_dimension_haste|维度时间加速　在开启昼夜循环的主世界使昼夜流速加倍，持续一分钟。",
+      "@research/forbidden_hex:white_dimension_slow|维度时间减速　在开启昼夜循环的主世界将昼夜流速减半，持续一分钟。",
+      "@research/forbidden_hex:red_blood_to_mana|血偿魔力　持书预检祭坛，先看这次要支付的生命值和生命魔力池能够接收的数额。",
+      "@research/forbidden_hex:red_sanity_wager|理智赌约　起仪至少需要三十点理智，发动时先支付十五点。",
+      "@research/forbidden_hex:red_death_pact|替死魂契　须有超过四点的最大生命值。订契后，暂借出四点最大生命值，契约维持一个游戏日。",
+      "@research/forbidden_hex:red_soul_harvest|灵魂收割　在牲畜或敌对生物活动处布阵。八格内合资格生物死亡时，会额外掉落灵魂碎片。",
+      "@research/forbidden_hex:red_flame_ward|烈焰结界　在守卫点布红阵，给进入核心八格内的普通敌对生物施加火焰伤害。",
+      "@research/forbidden_hex:red_ember_rain|灼雨　在十二格内有普通敌对生物时起仪，给它们留出与玩家之间的距离。",
+      "@research/forbidden_hex:red_scorched_ground|禁怪焦土　守夜前在营地中心布阵。核心十六格内会压制普通敌对生物的自然生成。",
+      "@research/forbidden_hex:red_summon_wraith|亡魂随从　在阵旁留出两个安全位置，仪式完成时会召来一对以恼鬼形体现身的亡魂。",
+      "@research/forbidden_hex:red_soul_subjugate|降服魂缚　将一只普通敌对生物留在阵内，生命降至上限的三成或以下。阵中只能有一只合适的目标。",
+      "@research/forbidden_hex:red_call_wither_skeleton|凋灵召引　在下界布阵，祭坛旁留出可容纳凋灵骷髅的空地。",
+      "@research/forbidden_hex:red_meteor_strike|陨石打击　把指向自有寻路石的印记留在供座上。目标须在本维度已加载的区块内，距离阵心至多二百五十六格。",
+      "@research/forbidden_hex:ender_waystone_migration|循石迁群　在本维度放置寻路石并绑定自己的印记。供座上出示印记，阵内留一至八只合资格生物。",
+      "@research/forbidden_hex:ender_self_warp|自身折跃　把自己的寻路石印记放在供座上，预检目的地的坐标、维度和耗能倍率。",
+      "@research/forbidden_hex:ender_dimension_gate|维度门　绑定自有寻路石，将印记放在供座上。核心和石头旁都要留出可进入、可落脚的空地。",
+      "@research/forbidden_hex:ender_fall_recall|失足回返　在有安全落点的核心旁立下回返。印记护身一个游戏日，须与起仪的祭坛保持同维度。",
+      "@research/forbidden_hex:ender_phase_body|相位之躯　起仪后施术者获得两分钟相位护身。给身侧留出适合瞬移的空地。",
+      "@research/forbidden_hex:ender_void_veil|虚隐　在核心六格内停留，借领域降低普通敌对生物发现你的能力。",
+      "@research/forbidden_hex:ender_void_repulse|虚空斥场　让普通敌对生物进入核心八格内，外围留出安全落点。",
+      "@research/forbidden_hex:ender_void_excavate|虚空吞噬　面朝开掘方向预检，确认两个角的坐标。站立选边长七格，潜行选三格。",
+      "@research/forbidden_hex:ender_call_shulker|潜影召引　在末地使用末影阵，核心旁给潜影贝留出安全的附着位置。",
+      "@research/forbidden_hex:ender_levitation_field|悬浮场　在核心六格内进入悬浮场。场内生物会获得缓降，未潜行时还会间歇浮起。",
       "后续留案 · 满月寻踪\n末页画着一轮圆月，月下只有一枚印契。这项仪式留待后续。设想是在满月夜循印契读出生物的方向与距离。"
     ]
   ],
@@ -999,6 +1022,304 @@
       "亲手完成最后一击可记录击杀见闻。战利品和领取条件见本章掉落图。收取后可翻到炼金册《奇美拉》查询缝合皮、造炉和使魔加工。",
       "思索 · 战前拿来填满基座的皮革，与我如今手中的兽皮，触感还有几分相像？",
       "@ref/drop/forbidden_hex:chimera|"
+    ]
+  ],
+  "white_change_moon_phase": [
+    [
+      "历书上少了三天。师父送我的日晷，影子还压在同一道刻线上。",
+      "在主世界将紫水晶碎片放在副手，以一至八枚选择月相。第一相是满月，第五相是新月。",
+      "持书预检会显示跳过的天数。成功后推进整日，保留当前时刻。",
+      "@ref/ritual/forbidden_hex:white_change_moon_phase|"
+    ]
+  ],
+  "white_skip_day": [
+    [
+      "卖灯的人只来得及点亮一盏。排到巷尾的顾客，各自举着一截灯芯。",
+      "白昼或薄暮时，在主世界以白阵起仪，让时刻前进到入夜。",
+      "起仪和结算时都要有昼夜循环。入夜刻度为 13000，与血月和维度时术错开使用。",
+      "@ref/ritual/forbidden_hex:white_skip_day|"
+    ]
+  ],
+  "white_call_blood_moon": [
+    [
+      "守门人摸黑把木闩换成铁闩。天亮时，铁闩上多了三道弯。",
+      "主世界夜间可召来血月。月下三十二格内靠近玩家的僵尸、骷髅及蜘蛛等常见怪物获得力量。",
+      "血月最多持续三分钟，黎明提前结束。血月期间须等它落下，才能发动时钟和天气仪式。",
+      "@ref/ritual/forbidden_hex:white_call_blood_moon|"
+    ]
+  ],
+  "white_change_biome": [
+    [
+      "一场雪只落在菜园那扇篱门以内。园丁把门打开，雪仍旧留在原处。",
+      "副手持仙人掌、雪球或橡树树苗，分别选择沙漠、积雪平原或森林。",
+      "祭坛附近十二格见方的立方体将变更群系五分钟，随后还原。整片区域须已加载且允许改动。地形方块保持原样。",
+      "@ref/ritual/forbidden_hex:white_change_biome|"
+    ]
+  ],
+  "white_call_ore": [
+    [
+      "矿工敲开石皮，把露出的第一点绿递给孙女看。她原本只见过铜锅的颜色。",
+      "副手持煤炭、粗铁或粗铜，以样本决定祭坛下方凝出的矿种。",
+      "每次最多改变三块石头或深板岩。深板岩中生成对应的深层矿石，预检会显示矿种。",
+      "@ref/ritual/forbidden_hex:white_call_ore|"
+    ]
+  ],
+  "white_waystone_bearings": [
+    [
+      "地窖里没人认得北方。母亲读完印记，只说再向东挖两格，果然碰到旧楼梯。",
+      "用自己的空白印记点按亲手放置的寻路石，再把绑定的印记放到供座上。",
+      "目标须在同维度已加载的区块内。结算时仅施术者收到从阵心算起的东西、南北偏移和水平距离。",
+      "@ref/ritual/forbidden_hex:white_waystone_bearings|",
+      "@ref/recipe/forbidden_hex:forbidden_hex_waystone|",
+      "@ref/recipe/forbidden_hex:forbidden_hex_waystone_mark|"
+    ]
+  ],
+  "white_hasten_growth": [
+    [
+      "孩子把昨日量麦苗的绳结凑上去。最高的一株，已经越过第三个结。",
+      "在六格内种下作物，保证光照充足。选作阵心的地块最好能照到太阳。",
+      "仪式最多为八株未成熟的农作物各催长一次，效果取决于作物种类与当前生长阶段。",
+      "@ref/ritual/forbidden_hex:white_hasten_growth|"
+    ]
+  ],
+  "white_hasten_breeding": [
+    [
+      "牧羊人把两撮麦子分装进口袋。等羊羔睡着，他才取出第二撮。",
+      "把刚繁殖过的成年动物留在阵旁六格内，等待仪式结算。",
+      "最多八只成年动物的繁殖冷却各缩短一分钟。等待结束后，照常给它们喂食配对。",
+      "@ref/ritual/forbidden_hex:white_hasten_breeding|"
+    ]
+  ],
+  "white_call_animals": [
+    [
+      "掌灯时院里传来咯咯声。我们数遍了鸡，才发现新来的那只已经蹲进空篮子里。",
+      "副手持小麦、胡萝卜或小麦种子，分别召来一头牛、一只猪或一只鸡。",
+      "核心旁须有安全落点。附近存活动物达到十二只时，先给畜群腾出地方。",
+      "@ref/ritual/forbidden_hex:white_call_animals|"
+    ]
+  ],
+  "white_restore_sanity": [
+    [
+      "走出阵时，我终于认出了整晚都在敲窗的东西。是屋檐松了的一根绳。",
+      "让需要恢复理智的玩家在阵心六格内等候。",
+      "每人最多恢复八点理智，实际恢复量受各自当前的有效理智上限约束。",
+      "@ref/ritual/forbidden_hex:white_restore_sanity|"
+    ]
+  ],
+  "white_restore_mana": [
+    [
+      "学徒盯着自己空了一半的魔力池，看了很久。眼前那张用废的练习纸，又被他翻了过来。",
+      "需要补充白色魔力的玩家站到阵心六格以内。持书点核心可核对恢复量。",
+      "每人最多恢复一百点白色魔力，填到本人的池容量为止。",
+      "@ref/ritual/forbidden_hex:white_restore_mana|"
+    ]
+  ],
+  "white_local_haste": [
+    [
+      "两畦麦子同时播下。收割时，篱笆这头先传来磨镰刀的声音。",
+      "围绕六格内的作物与成年畜群画白阵，田主在本维度内维持施术权限。",
+      "局部时术持续一分钟。作物自然长成时可多进一阶，成年动物的繁殖冷却加快。相邻时术范围须错开。",
+      "@ref/ritual/forbidden_hex:white_local_haste|"
+    ]
+  ],
+  "white_local_slow": [
+    [
+      "雨毁了晒场。田主把最后一畦麦子留在青色，终于赶在它熟透前补好了屋顶。",
+      "在作物或成年畜群旁起白阵，作用范围为阵心六格。",
+      "一分钟内，约半数自然生长机会会略过，成年动物的繁殖冷却也会放慢。时术范围须彼此错开。",
+      "@ref/ritual/forbidden_hex:white_local_slow|"
+    ]
+  ],
+  "white_dimension_haste": [
+    [
+      "钟匠以为所有挂钟都慢了，直到他看见窗棂的影子滑过一整道砖缝。",
+      "在开启昼夜循环的主世界使昼夜流速加倍，持续一分钟。",
+      "这段时间里日月走得更快。作物、机器和仪式的计时各自照常，同一时刻只接受一项天象时术。",
+      "@ref/ritual/forbidden_hex:white_dimension_haste|"
+    ]
+  ],
+  "white_dimension_slow": [
+    [
+      "摆渡人多送了一船人过河。最后的乘客上岸时，夕阳还挂在他打结的那根缆绳上。",
+      "在开启昼夜循环的主世界将昼夜流速减半，持续一分钟。",
+      "先等正在维持的血月或昼夜时术结束。等待天黑的事会变慢，祭坛每秒的供能照常计算。",
+      "@ref/ritual/forbidden_hex:white_dimension_slow|"
+    ]
+  ],
+  "red_blood_to_mana": [
+    [
+      "那张收据上只有半个红点。抄经人把它摊到灯下，认真补写了换来的五点魔力。",
+      "持书预检祭坛，先看这次要支付的生命值和生命魔力池能够接收的数额。",
+      "每半点生命换五点生命魔力，单次最多消耗四点生命。须保留生命余量，魔力池至少空出五点。",
+      "@ref/ritual/forbidden_hex:red_blood_to_mana|"
+    ]
+  ],
+  "red_sanity_wager": [
+    [
+      "拳手把最后一下留给木桩。等他伸手取水时，碗沿却重得举不起来。",
+      "起仪至少需要三十点理智，发动时先支付十五点。",
+      "成功后攻击力与攻速增强一分钟，随后虚弱三十秒。赌约有效时不能再次押注。",
+      "@ref/ritual/forbidden_hex:red_sanity_wager|"
+    ]
+  ],
+  "red_death_pact": [
+    [
+      "我在遗嘱末尾签了两次。第一笔留给公证人，第二笔在那次塌方后自己褪了色。",
+      "须有超过四点的最大生命值。订契后，暂借出四点最大生命值，契约维持一个游戏日。",
+      "首次遭受致命伤害时，契约耗尽并使你保留一点生命，同时击退附近的普通敌人。",
+      "@ref/ritual/forbidden_hex:red_death_pact|"
+    ]
+  ],
+  "red_soul_harvest": [
+    [
+      "猎人拿来一只空瓶，等到最后也没拔塞子。碎片要拾起来，和落在草里的牙齿一样。",
+      "在牲畜或敌对生物活动处布阵。八格内合资格生物死亡时，会额外掉落灵魂碎片。",
+      "动物掉落一片，普通敌对生物掉落两片。持续五分钟，每秒另耗一点源能。",
+      "@ref/ritual/forbidden_hex:red_soul_harvest|"
+    ]
+  ],
+  "red_flame_ward": [
+    [
+      "守夜人没带火把。每当有僵尸靠近篱笆，他就借那一瞬火光数清羊群。",
+      "在守卫点布红阵，给进入核心八格内的普通敌对生物施加火焰伤害。",
+      "结界最多维持三分钟，每秒另耗两点源能。受击者燃烧四秒，火焰免疫生物可穿过。",
+      "@ref/ritual/forbidden_hex:red_flame_ward|"
+    ]
+  ],
+  "red_ember_rain": [
+    [
+      "一粒余烬在雨里追上了骷髅。篱笆另一边，农夫翻开手掌，里面的干草一根也没焦。",
+      "在十二格内有普通敌对生物时起仪，给它们留出与玩家之间的距离。",
+      "每次供能从距玩家四格以外的合资格目标中选一个，造成火焰伤害。持续三十秒，每秒另耗四点源能。",
+      "@ref/ritual/forbidden_hex:red_ember_rain|"
+    ]
+  ],
+  "red_scorched_ground": [
+    [
+      "雪地里只剩一列从林边走来的脚印。第二天开始，守卫把岗亭挪到了路上。",
+      "守夜前在营地中心布阵。核心十六格内会压制普通敌对生物的自然生成。",
+      "领域维持二十分钟，每秒另耗一点源能。已经出现的敌人仍能步行入阵。",
+      "@ref/ritual/forbidden_hex:red_scorched_ground|"
+    ]
+  ],
+  "red_summon_wraith": [
+    [
+      "我递出两根蜡烛。来客谁也没接，只一左一右跟在我身后，穿过了还锁着的门。",
+      "在阵旁留出两个安全位置，仪式完成时会召来一对以恼鬼形体现身的亡魂。",
+      "亡魂追随施术者作战，最多停留三分钟，召唤点受阻时仪式无法完成。",
+      "@ref/ritual/forbidden_hex:red_summon_wraith|"
+    ]
+  ],
+  "red_soul_subjugate": [
+    [
+      "骷髅第一次走在我身后时，我每过一道门就回头。十分钟后，它先停住了脚。",
+      "将一只普通敌对生物留在阵内，生命降至上限的三成或以下。阵中只能有一只合适的目标。",
+      "起仪时锁定这只生物。结算时它仍须在阵内，成功后最多随施术者行动十分钟。",
+      "@ref/ritual/forbidden_hex:red_soul_subjugate|"
+    ]
+  ],
+  "red_call_wither_skeleton": [
+    [
+      "守桥人把三道刻痕凿在桥墩上。隔天我才知道，他数的是出现在他身后的脚步。",
+      "在下界布阵，祭坛旁留出可容纳凋灵骷髅的空地。",
+      "每次召来一只。每座祭坛每日最多三只，十六格内已有四只时无法继续。",
+      "@ref/ritual/forbidden_hex:red_call_wither_skeleton|"
+    ]
+  ],
+  "red_meteor_strike": [
+    [
+      "勘测员在石头上刻了自己的姓。尘土散尽，四周都是碎岩，那个姓还在原地。",
+      "把指向自有寻路石的印记留在供座上。目标须在本维度已加载的区块内，距离阵心至多二百五十六格。",
+      "预检核对坐标。末阶段能在落点看见陨石下降，冲击会伤及附近生物并破坏可破坏方块，寻路石保留。",
+      "@ref/ritual/forbidden_hex:red_meteor_strike|",
+      "@ref/recipe/forbidden_hex:forbidden_hex_waystone|",
+      "@ref/recipe/forbidden_hex:forbidden_hex_waystone_mark|"
+    ]
+  ],
+  "ender_waystone_migration": [
+    [
+      "赶羊的小姑娘在两座山头各数了一遍。第八只总拖到最后，这次它也一点没改。",
+      "在本维度放置寻路石并绑定自己的印记。供座上出示印记，阵内留一至八只合资格生物。",
+      "起仪时锁定成员。目的地须保持加载并能容纳全群。人数与距离影响费用，预检显示人数和耗能倍率。",
+      "@ref/ritual/forbidden_hex:ender_waystone_migration|",
+      "@ref/recipe/forbidden_hex:forbidden_hex_waystone|",
+      "@ref/recipe/forbidden_hex:forbidden_hex_waystone_mark|"
+    ]
+  ],
+  "ender_self_warp": [
+    [
+      "鞋匠叫我出门前踩一下湿泥。再睁眼，两只泥脚印已经落在百里外的客栈门口。",
+      "把自己的寻路石印记放在供座上，预检目的地的坐标、维度和耗能倍率。",
+      "只传送施术者本人，目的地须在同维度并有安全落点。保留原寻路石和印记，等待祭坛完成供能。",
+      "@ref/ritual/forbidden_hex:ender_self_warp|",
+      "@ref/recipe/forbidden_hex:forbidden_hex_waystone|",
+      "@ref/recipe/forbidden_hex:forbidden_hex_waystone_mark|"
+    ]
+  ],
+  "ender_dimension_gate": [
+    [
+      "门开时铁匠递来一只热面包。我刚伸手接住，另一头已经催他回去看炉火了。",
+      "绑定自有寻路石，将印记放在供座上。核心和石头旁都要留出可进入、可落脚的空地。",
+      "成功后两端可往返一分钟，每秒另耗四点源能乘以距离倍率。跨维度时倍率为二，供能中断时暂停通行。",
+      "@ref/ritual/forbidden_hex:ender_dimension_gate|",
+      "@ref/recipe/forbidden_hex:forbidden_hex_waystone|",
+      "@ref/recipe/forbidden_hex:forbidden_hex_waystone_mark|"
+    ]
+  ],
+  "ender_fall_recall": [
+    [
+      "绳索落到底时，井底传来一声脆响。是我的灯。人已经坐回井口的石阶上。",
+      "在有安全落点的核心旁立下回返。印记护身一个游戏日，须与起仪的祭坛保持同维度。",
+      "一次致命跌落或虚空伤害将触发回返。核心区块须已加载，成功传送才耗尽这次护身。",
+      "@ref/ritual/forbidden_hex:ender_fall_recall|"
+    ]
+  ],
+  "ender_phase_body": [
+    [
+      "靶场上那支箭还钉在木桩里。那天回家我绕了远路，避开一条平时能蹚过的小溪。",
+      "起仪后施术者获得两分钟相位护身。给身侧留出适合瞬移的空地。",
+      "普通近战或弹射命中时有 35% 概率移开四至八格，成功闪避后冷却三秒。入水每秒受到一点伤害。",
+      "@ref/ritual/forbidden_hex:ender_phase_body|"
+    ]
+  ],
+  "ender_void_veil": [
+    [
+      "蜘蛛从我脚边经过。我若没忍住拍它一下，那本夜间观察簿恐怕只能写到第一页。",
+      "在核心六格内停留，借领域降低普通敌对生物发现你的能力。",
+      "领域最多维持两分钟，每秒另耗两点源能。已经盯上你的敌人仍会追击，主动攻击会向该目标暴露身份。",
+      "@ref/ritual/forbidden_hex:ender_void_veil|"
+    ]
+  ],
+  "ender_void_repulse": [
+    [
+      "僵尸在沟边留下四串朝内的脚印。我顺着一串往回走，和它一同回到了起点。",
+      "让普通敌对生物进入核心八格内，外围留出安全落点。",
+      "每三秒尝试把合资格敌人移到距核心十至十二格的位置。领域维持九十秒，每秒另耗三点源能。",
+      "@ref/ritual/forbidden_hex:ender_void_repulse|"
+    ]
+  ],
+  "ender_void_excavate": [
+    [
+      "开掘停下后，墙里留着一只旧木箱。箱底那封寄给下一任矿长的信，连封蜡都还完整。",
+      "面朝开掘方向预检，确认两个角的坐标。站立选边长七格，潜行选三格。",
+      "将可接收掉落物的容器紧贴核心。只开掘获准的普通方块，整片区域须已加载。空间不足的掉落对应方块会留下。",
+      "@ref/ritual/forbidden_hex:ender_void_excavate|"
+    ]
+  ],
+  "ender_call_shulker": [
+    [
+      "我把那块紫色方石当凳子搬了三回。第三回它睁了眼，我便给它让了座。",
+      "在末地使用末影阵，核心旁给潜影贝留出安全的附着位置。",
+      "每次召来一只。每座祭坛每日最多两只，十六格内已有六只潜影贝时暂缓。",
+      "@ref/ritual/forbidden_hex:ender_call_shulker|"
+    ]
+  ],
+  "ender_levitation_field": [
+    [
+      "屋顶漏雨那天，泥瓦匠第一次从天花板上向我借梯子，好让他先把工具箱递下来。",
+      "在核心六格内进入悬浮场。场内生物会获得缓降，未潜行时还会间歇浮起。",
+      "领域持续三分钟，每秒另耗两点源能。潜行可跳过上升脉冲，离开后短时缓降仍会生效。",
+      "@ref/ritual/forbidden_hex:ender_levitation_field|"
     ]
   ]
 }

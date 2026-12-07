@@ -1041,6 +1041,36 @@ public final class RitualRuntimeGameTests {
         }
     }
 
+    @GameTest(template = "source_altar_empty", batch = "ritual_manuscript")
+    public static void manuscriptFirstStagesSelectTheirOwnRites(GameTestHelper helper) {
+        var pool = com.example.akaishi.forbidden.ritual.data.RitualRegistry.all();
+        var ids = com.example.akaishi.forbidden.ritual.ManuscriptRites.ids();
+        int checked = 0;
+        for (var category : RitualCategory.values()) {
+            BlockPos at = buildAt(helper, CORE, category);
+            var altar = core(helper, at);
+            for (var def : pool) {
+                if (def.category() != category || !ids.contains(def.id().getPath())) continue;
+                altar.takeCenter();
+                altar.putCenter(new ItemStack(BuiltInRegistries.ITEM.get(def.centerItem())));
+                for (int[] offset : RitualLayout.PEDESTALS) pedestal(helper, at, offset[0], offset[1]).take();
+                int slot = 0;
+                for (var offer : def.firstStageItems().entrySet()) {
+                    for (int i = 0; i < offer.getValue(); i++) {
+                        int[] offset = RitualLayout.PEDESTALS.get(slot++);
+                        pedestal(helper, at, offset[0], offset[1]).put(new ItemStack(BuiltInRegistries.ITEM.get(offer.getKey())));
+                    }
+                }
+                var found = RitualRuntime.identify(helper.getLevel(), at, pool).match();
+                helper.assertTrue(found != null && found.id().equals(def.id()), "Wrong altar match for " + def.id());
+                checked++;
+            }
+            altar.takeCenter();
+        }
+        helper.assertTrue(checked == ids.size(), "Only " + checked + " manuscript definitions loaded");
+        helper.succeed();
+    }
+
     private static BlockPos buildAt(GameTestHelper helper, BlockPos origin, RitualCategory category) {
         for (int x = -4; x <= 4; x++) {
             for (int z = -4; z <= 4; z++) helper.setBlock(origin.offset(x, -1, z), Blocks.STONE);

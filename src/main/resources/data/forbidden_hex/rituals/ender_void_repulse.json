@@ -1,0 +1,51 @@
+{
+  "unlock_key": "forbidden_hex:codex/ender_void_repulse",
+  "category": "end",
+  "center_item": "minecraft:shulker_shell",
+  "success": {
+    "base": 0.55,
+    "cap": 0.92,
+    "per_stabilizer": 0.03,
+    "prefer_kind": [
+      {
+        "kind": "purpur_plinth",
+        "bonus": 0.02
+      }
+    ],
+    "prefer_trait": [
+      {
+        "trait": "eye",
+        "bonus": 0.03
+      }
+    ]
+  },
+  "stages": [
+    {
+      "duration_s": 15,
+      "energy_per_s": 4,
+      "offerings": [
+        {
+          "type": "item",
+          "id": "minecraft:ender_pearl",
+          "count": 4
+        },
+        {
+          "type": "item",
+          "id": "minecraft:purpur_block",
+          "count": 4
+        }
+      ],
+      "fx": {
+        "effect": "ritual_charge",
+        "sound": "ritual_charge"
+      }
+    }
+  ],
+  "hold_ticks": 1200,
+  "san_loss": 6,
+  "outcomes": [
+    {
+      "type": "ender_void_repulse"
+    }
+  ]
+}

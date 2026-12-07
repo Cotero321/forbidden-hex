@@ -1,0 +1,35 @@
+{
+  "unlock_key": "forbidden_hex:codex/white_restore_sanity",
+  "category": "overworld",
+  "center_item": "minecraft:honey_bottle",
+  "success": {
+    "base": 0.85,
+    "cap": 0.98,
+    "per_stabilizer": 0.04
+  },
+  "stages": [
+    {
+      "duration_s": 10,
+      "energy_per_s": 2,
+      "offerings": [
+        {
+          "type": "item",
+          "id": "minecraft:poppy",
+          "count": 2
+        },
+        {
+          "type": "item",
+          "id": "minecraft:amethyst_shard",
+          "count": 2
+        }
+      ]
+    }
+  ],
+  "hold_ticks": 1200,
+  "san_loss": 3,
+  "outcomes": [
+    {
+      "type": "white_restore_sanity"
+    }
+  ]
+}
