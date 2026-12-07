@@ -4,6 +4,7 @@ import com.example.akaishi.forbidden.altar.SourceAltarRules;
 import com.example.akaishi.forbidden.ritual.RitualCategory;
 import com.example.akaishi.forbidden.ritual.RitualLayout;
 import com.example.akaishi.forbidden.transmutation.LifeFurnaceRules;
+import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -46,6 +47,12 @@ final class CodexProjectionPlans {
 
     private CodexProjectionPlans() {}
 
+    static Plan structureOn(CodexHeldNav.View view, CodexHeldIndex.Entry entry) {
+        if (CodexSourceAltarPage.isOpen(view)) return entry.progress().visibleStages() >= 2 ? Plan.SOURCE : Plan.NONE;
+        // Keep the chapter's original text shortcut. Its structure guide precedes the recipe and loot appendices.
+        return view.page() <= CodexHeldPages.textSpreads(entry) ? plan(entry) : Plan.NONE;
+    }
+
     static Plan plan(CodexHeldIndex.Entry entry) {
         if (!entry.state().readable()) return Plan.NONE;
         int stage = entry.progress().visibleStages();
@@ -71,6 +78,10 @@ final class CodexProjectionPlans {
     static void drawGuide(CodexHeldPages.Page page, CodexHeldIndex.Entry entry) {
         Plan plan = plan(entry);
         Component button = CodexBookKeys.PROJECTION.getTranslatedKeyMessage();
+        if (!CodexHeldReferencePages.currentMobDrops().isEmpty()) {
+            // Both facing pages have an action. Show the existing sneak modifier on the structure side.
+            button = Minecraft.getInstance().options.keyShift.getTranslatedKeyMessage().copy().append(" + ").append(button);
+        }
         if (plan.ritual()) {
             drawRitual(page, plan, button);
             return;
