@@ -66,6 +66,7 @@ final class CodexHeldVectorText {
         private final List<PaperFace> arm = new ArrayList<>(6);
         private final Pointer pointer;
         private ItemStack hovered = ItemStack.EMPTY;
+        private CodexHeldNav.View producerOrigin;
         private Matrix4f clip;
         private Vector4f projected;
 
@@ -147,16 +148,27 @@ final class CodexHeldVectorText {
         }
 
         void hoverSlot(Matrix4f pose, ItemStack stack, float x, float y, float r) {
-            if (pointer == null || !pointer.area().contains(pointer.x(), pointer.y())) {
-                return;
-            }
-            PaperFace slot = new PaperFace(point(pose, x - r, y - r, 0), point(pose, x + r, y - r, 0),
-                    point(pose, x + r, y + r, 0), point(pose, x - r, y + r, 0));
-            Vector4f hit = pointer.ndc();
-            hit.z = slot.depthAt(hit);
-            if (Float.isFinite(hit.z) && !covered(hit)) {
+            if (hitRegion(pose, x - r, y - r, x + r, y + r)) {
                 hovered = stack;
+                producerOrigin = null;
             }
+        }
+
+        void hoverProducer(Matrix4f pose, ItemStack stack, CodexHeldNav.View origin,
+                           float x0, float y0, float x1, float y1) {
+            if (hitRegion(pose, x0, y0, x1, y1)) {
+                hovered = stack;
+                producerOrigin = origin;
+            }
+        }
+
+        private boolean hitRegion(Matrix4f pose, float x0, float y0, float x1, float y1) {
+            if (pointer == null || !pointer.area().contains(pointer.x(), pointer.y())) return false;
+            PaperFace region = new PaperFace(point(pose, x0, y0, 0), point(pose, x1, y0, 0),
+                    point(pose, x1, y1, 0), point(pose, x0, y1, 0));
+            Vector4f hit = pointer.ndc();
+            hit.z = region.depthAt(hit);
+            return Float.isFinite(hit.z) && !covered(hit);
         }
 
         private Vector4f point(Matrix4f pose, float x, float y, float z) {
@@ -251,7 +263,7 @@ final class CodexHeldVectorText {
 
     private static void drawTooltip(Frame frame) {
         Pointer pointer = frame.pointer;
-        if (pointer == null || frame.hovered.isEmpty()) {
+        if (pointer == null || frame.hovered.isEmpty() || frame.producerOrigin != null) {
             return;
         }
         CodexHeldLayout.Area area = pointer.area();
@@ -345,7 +357,7 @@ final class CodexHeldVectorText {
     public static void onRenderGuiPre(RenderGuiEvent.Pre event) {
         Frame frame = current;
         current = null;
-        CodexLinks.pointAt(frame == null ? ItemStack.EMPTY : frame.hovered);
+
         if (frame == null) {
             return;
         }
@@ -362,6 +374,10 @@ final class CodexHeldVectorText {
             }
         });
         lastDrawn = drawn ? queued[0] : 0;
+        if (drawn) {
+            if (frame.producerOrigin == null) CodexLinks.pointAt(frame.hovered);
+            else CodexLinks.pointAtProducer(frame.hovered, frame.producerOrigin);
+        }
         drawTooltip(frame);
     }
 }

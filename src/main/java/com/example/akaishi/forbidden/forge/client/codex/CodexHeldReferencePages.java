@@ -9,6 +9,7 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Recipe;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.RecipesUpdatedEvent;
@@ -36,6 +37,7 @@ public final class CodexHeldReferencePages {
     private static long cachedVisibility;
 
     record RecipeLink(ResourceLocation node, ResourceLocation recipe) {}
+    record ProducerLink(CodexHeldNav.View view, boolean source) {}
     private static Map<Item, List<RecipeLink>> recipeLinks = Map.of();
     private static ClientLevel linkLevel;
 
@@ -127,6 +129,23 @@ public final class CodexHeldReferencePages {
             linkLevel = level;
         }
         return recipeLinks.getOrDefault(item, List.of());
+    }
+
+    /** Resolve the authored output or drop diagram against this reader's current pages. */
+    static ProducerLink producer(ItemStack material) {
+        if (material.isEmpty() || !CodexIdentification.identified(material)) return null;
+        var target = CodexLinkCatalog.item(material);
+        if (target == null || target.reference() == null) return null;
+        var view = CodexHeldIndex.locate(target.node());
+        if (view == null) return null;
+        var entry = CodexHeldIndex.entry(view.volume(), view.entry());
+        // The diagram may be readable before the prose marker in the item catalog.
+        // spread() uses the reader's stage-filtered references and the visible result.
+        int page = spread(entry, target.reference());
+        if (page < 0) return null;
+        boolean source = target.reference().kind() == CodexGuideReferences.Kind.DROP
+                || target.reference().kind() == CodexGuideReferences.Kind.SOURCE;
+        return new ProducerLink(new CodexHeldNav.View(CodexHeldNav.Level.BODY, view.volume(), view.entry(), page), source);
     }
 
     static int spread(CodexHeldIndex.Entry entry, CodexGuideReferences.Key key) {

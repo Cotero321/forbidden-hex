@@ -24,6 +24,7 @@ import com.example.akaishi.forbidden.familiar.item.FamiliarMaterialItems;
 import com.example.akaishi.forbidden.familiar.core.FamiliarTemplateId;
 import com.example.akaishi.forbidden.familiar.item.FamiliarTemplateItems;
 import com.example.akaishi.forbidden.familiar.workbench.FamiliarWorkbenchBlockEntity;
+import com.example.akaishi.forbidden.forge.CodexMaterials;
 import com.example.akaishi.forbidden.sanity.content.SanityRestorePotions;
 import com.example.akaishi.forbidden.transmutation.LifeFurnaceRules;
 import com.example.akaishi.forbidden.transmutation.biomass.BiomassConverterBlockEntity;
@@ -485,7 +486,10 @@ final class CodexGuideProcesses {
                 .sorted(Comparator.comparing(FamiliarMaterialItems.Definition::id))
                 .map(def -> new ItemStack(def.item().get()))
                 .filter(FamiliarMaterialItems::isActivatable)
-                .filter(raw -> CodexHeldIndex.knowsMaterial(BuiltInRegistries.ITEM.getKey(raw.getItem()).toString()))
+                .filter(raw -> {
+                    String item = BuiltInRegistries.ITEM.getKey(raw.getItem()).toString();
+                    return CodexHeldIndex.knowsMaterial(item) || CodexHeldIndex.knowsMaterial(CodexMaterials.key(item, true));
+                })
                 .toList();
         for (var material : materials.isEmpty() ? List.of(ItemStack.EMPTY) : materials) {
             var output = FamiliarMaterialItems.activatedCopy(material);

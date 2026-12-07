@@ -2,6 +2,8 @@ package com.example.akaishi.forbidden.forge.compat.jei;
 
 import com.example.akaishi.AkaishiMod;
 import com.example.akaishi.forbidden.altar.workbench.SourceCrafting;
+import com.example.akaishi.forbidden.alchemy.AlchemyRecipe;
+import com.example.akaishi.forbidden.brewing.WitchOvenRecipe;
 import com.example.akaishi.forbidden.forge.CodexMaterials;
 import com.example.akaishi.forbidden.forge.client.ClientCodexIdentityState;
 import com.example.akaishi.forbidden.wand.WandPartCatalog;
@@ -131,7 +133,15 @@ final class JeiIdentification {
 
     private static List<List<ItemStack>> materialSlots(Object recipe) {
         var slots = new ArrayList<List<ItemStack>>();
-        if (recipe instanceof Recipe<?> crafting && Minecraft.getInstance().level != null) {
+        if (recipe instanceof AlchemyRecipe alchemy) {
+            slots.add(JeiCategory.displayStacks(alchemy.input()));
+            if (alchemy.reagent() != null) slots.add(JeiCategory.displayStacks(alchemy.reagent()));
+            for (var output : alchemy.outputs()) slots.add(List.of(output.stack()));
+        } else if (recipe instanceof WitchOvenRecipe oven) {
+            slots.add(JeiCategory.displayStacks(oven.input()));
+            slots.add(List.of(oven.result()));
+            slots.add(List.of(oven.fume()));
+        } else if (recipe instanceof Recipe<?> crafting && Minecraft.getInstance().level != null) {
             slots.add(List.of(crafting.getResultItem(Minecraft.getInstance().level.registryAccess())));
             for (var ingredient : crafting.getIngredients()) slots.add(Arrays.asList(ingredient.getItems()));
         } else if (recipe instanceof TransmutationCategory.Entry transmutation) {

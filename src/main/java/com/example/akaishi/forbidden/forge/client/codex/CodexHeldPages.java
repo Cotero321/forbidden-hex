@@ -74,12 +74,14 @@ final class CodexHeldPages {
         private static final BodyLine GAP = new BodyLine(FormattedCharSequence.EMPTY, false, false, 0, -1);
     }
     private static final Map<BodyKey, List<BodyLine>> LINES = new HashMap<>();
+    private static final Map<BodyKey, List<ItemStack>> APPENDICES = new HashMap<>();
     private static int lineMagicLevel;
     private static long lineIdentityRevision;
     private static Language lineLanguage;
 
     static void clearBodyCache() {
         LINES.clear();
+        APPENDICES.clear();
     }
 
     private CodexHeldPages() {
@@ -123,7 +125,7 @@ final class CodexHeldPages {
     /** 只供开发期实机复核：临时改正文字号（同一局里对比 0.60 / 0.55），并清折行缓存 */
     static void reviewBodyScale(float scale) {
         body = scale;
-        LINES.clear();
+        clearBodyCache();
     }
 
     /**
@@ -348,20 +350,37 @@ final class CodexHeldPages {
                 }
             }
             case BODY -> body(p, v, 2 * v.page() + (f.left() ? 0 : 1));
-            case SPECIMEN -> specimen(p, v, f.left());
+            case SPECIMEN -> specimen(p, CodexIdentification.specimen(v.material()), v, f.left());
         }
     }
 
-    private static void specimen(Page page, View view, boolean left) {
-        ItemStack stack = CodexIdentification.specimen(view.material());
+    private static void specimen(Page page, ItemStack stack, View view, boolean left) {
         if (stack.isEmpty()) return;
         String key = "gui.forbidden_hex.codex.identification.";
+        var article = CodexIdentification.article(stack);
+        boolean known = article != null && CodexIdentification.identified(stack);
         if (left) {
-            page.fit(Component.translatable(key + "notes"), 12, 28, 0.9f, 0.6f, 8, INK);
-            page.recipeSlot(stack, W / 2, 61, 34, 32);
-            page.fit(CodexIdentification.name(stack), 92, 119, 0.85f, 0.6f, 8, INK);
-        } else {
-            page.wrap(CodexIdentification.specimenNotes(stack), MARGIN, 34, W - 2 * MARGIN, BOTTOM, 0.72f, 9, INK, false);
+            page.fit(Component.translatable(key + "notes"), 9, 21, 0.85f, 0.60f, 8, INK);
+            page.item(stack, W / 2, known ? 40 : 61, 30);
+            page.fit(CodexIdentification.name(stack), known ? 59 : 92, known ? 75 : 119, 0.8f, 0.55f, 7, INK);
+            if (known) {
+                page.center(Component.translatable(key + "story_heading"), 81, 0.6f, INK);
+                page.wrap(Component.translatable(article.storyKey()), MARGIN, 93, W - 2 * MARGIN,
+                        BOTTOM, body, STEP, INK, false);
+            }
+            return;
+        }
+        page.wrap(CodexIdentification.specimenNotes(stack), MARGIN, known ? 15 : 34, W - 2 * MARGIN,
+                known ? 99 : BOTTOM, 0.70f, 8, INK, false);
+        if (!known) return;
+        var producer = CodexHeldReferencePages.producer(stack);
+        String label = producer == null ? "sealed_link" : producer.source() ? "source_link" : "recipe_link";
+        page.center(Component.translatable(key + label), 114, 0.64f, INK);
+        if (producer != null) {
+            page.stroke(10, 123, W - 10, 123, 0.55f, INK);
+            if (page.tip() == null && page.vector() != null) {
+                page.vector().hoverProducer(page.base(), stack, view, MARGIN, 107, W - MARGIN, 126);
+            }
         }
     }
 
@@ -415,6 +434,20 @@ final class CodexHeldPages {
     }
 
     static int textSpreads(Entry entry) {
+        return proseSpreads(entry) + appendices(entry).size();
+    }
+
+    private static List<ItemStack> appendices(Entry entry) {
+        BodyKey key = new BodyKey(entry.node().id(), entry.progress().stage(), entry.progress().visibleStages());
+        return APPENDICES.computeIfAbsent(key, ignored -> entry.node().pages().stream()
+                .filter(section -> section.suffix().startsWith("appendix.") && section.stageIndex() <= entry.progress().stage())
+                .map(section -> CodexMaterials.appendixItem(section.suffix()))
+                .filter(CodexHeldIndex::knowsMaterial)
+                .map(CodexIdentification::specimen)
+                .filter(stack -> !stack.isEmpty()).toList());
+    }
+
+    static int proseSpreads(Entry entry) {
         int lines = bodyLines(Minecraft.getInstance().font, entry).size();
         int first = firstCapacity();
         int pages = lines <= first ? 1 : 1 + (int) Math.ceil((lines - first) / (double) restCapacity());
@@ -450,7 +483,7 @@ final class CodexHeldPages {
         long identityRevision = CodexIdentification.revision();
         if (lineLanguage != language || lineMagicLevel != magicLevel || lineIdentityRevision != identityRevision) {
             lineIdentityRevision = identityRevision;
-            LINES.clear();
+            clearBodyCache();
             lineLanguage = language;
             lineMagicLevel = magicLevel;
         }
@@ -477,15 +510,9 @@ final class CodexHeldPages {
             }
         }
         for (var section : entry.node().pages()) {
-            if (!stages.isEmpty() && !section.suffix().startsWith("appendix.")) continue;
+            if (!stages.isEmpty() || section.suffix().startsWith("appendix.")) continue;
             if (section.stageIndex() > entry.progress().stage()) continue;
-            if (section.suffix().startsWith("appendix.") && !CodexHeldIndex.knowsMaterial(
-                    CodexMaterials.appendixItem(section.suffix()))) continue;
             String paragraph = Component.translatable(entry.node().pageKey(section)).getString();
-            if (!stages.isEmpty() && stages.stream().flatMap(List::stream)
-                    .anyMatch(line -> line.text().equals(paragraph)
-                            || line.condition().equals("material")
-                            && line.value().equals(CodexMaterials.appendixItem(section.suffix())))) continue;
             appendParagraph(font, lines, paragraph, false, false, section.stageIndex(), -1);
         }
         return List.copyOf(lines);
@@ -520,7 +547,13 @@ final class CodexHeldPages {
         if (!e.state().readable()) {
             return;
         }
-        int reference = index - 2 * textSpreads(e);
+        int appendix = index / 2 - proseSpreads(e);
+        var materials = appendices(e);
+        if (appendix >= 0 && appendix < materials.size()) {
+            specimen(p, materials.get(appendix), v, index % 2 == 0);
+            return;
+        }
+        int reference = (appendix - materials.size()) * 2 + index % 2;
         if (reference >= 0) {
             int structureFaces = CodexSourceAltarPage.applies(e) ? 2 : 0;
             if (reference < structureFaces) {

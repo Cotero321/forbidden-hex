@@ -36,6 +36,8 @@ final class CodexLinks {
     private static Screen heldScreen;
     private static ItemStack pointed = ItemStack.EMPTY;
 
+    private static View producerOrigin;
+
     private record Request(CodexLinkCatalog.Target prose, List<CodexHeldReferencePages.RecipeLink> recipes,
                            ItemStack source, long expires) {}
 
@@ -48,10 +50,16 @@ final class CodexLinks {
 
     static void pointAt(ItemStack stack) {
         pointed = stack;
+        producerOrigin = null;
+    }
+
+    static void pointAtProducer(ItemStack stack, View origin) {
+        pointed = stack;
+        producerOrigin = origin;
     }
 
     static boolean hasLink(ItemStack stack) {
-        return !stack.isEmpty() && (!CodexIdentification.identified(stack) || CodexLinkCatalog.item(stack) != null
+        return !stack.isEmpty() && (CodexIdentification.article(stack) != null || !CodexIdentification.identified(stack) || CodexLinkCatalog.item(stack) != null
                 || !CodexHeldReferencePages.links(stack.getItem()).isEmpty());
     }
 
@@ -80,7 +88,7 @@ final class CodexLinks {
     static void clear() {
         world = null;
         pending = null;
-        pointed = ItemStack.EMPTY;
+        pointAt(ItemStack.EMPTY);
         HISTORY.clear();
         heldSince = -1;
         heldScreen = null;
@@ -119,7 +127,7 @@ final class CodexLinks {
         }
         var client = Minecraft.getInstance();
         return screen instanceof ChatScreen && client.player != null && CodexHeldBook.isReading(client.player)
-                && lookupItem(client, pointed, true);
+                && lookupPointed(client, true);
     }
 
     static void tick(Minecraft client) {
@@ -159,7 +167,7 @@ final class CodexLinks {
     }
 
     private static void lookupWorld(Minecraft client) {
-        if (CodexHeldBook.isReading(client.player) && lookupItem(client, pointed, false)) return;
+        if (CodexHeldBook.isReading(client.player) && lookupPointed(client, false)) return;
         if (client.level == null) return;
         if (client.hitResult instanceof EntityHitResult hit) {
             open(client, CodexLinkCatalog.entity(hit.getEntity()), List.of(), ItemStack.EMPTY, false);
@@ -170,8 +178,19 @@ final class CodexLinks {
         }
     }
 
+    private static boolean lookupPointed(Minecraft client, boolean closeScreen) {
+        if (producerOrigin == null) return lookupItem(client, pointed, closeScreen);
+        if (!producerOrigin.equals(CodexHeldBook.view()) || CodexHeldBook.busyTicks() != 0) return true;
+        var link = CodexHeldReferencePages.producer(pointed);
+        if (link == null) return true;
+        if (closeScreen) client.player.closeContainer();
+        visit(client.player, link.view());
+        return true;
+    }
+
     private static boolean lookupItem(Minecraft client, ItemStack stack, boolean closeScreen) {
         if (stack.isEmpty()) return false;
+        if (CodexIdentification.article(stack) != null) return open(client, null, List.of(), stack, closeScreen);
         return open(client, CodexLinkCatalog.item(stack), CodexHeldReferencePages.links(stack.getItem()), stack, closeScreen);
     }
 
@@ -179,7 +198,8 @@ final class CodexLinks {
                                 List<CodexHeldReferencePages.RecipeLink> recipes, ItemStack source, boolean closeScreen) {
         var player = client.player;
         if (client.level == null || player == null || !player.isAlive() || player.isSpectator() || player.isSleeping()
-                || prose == null && recipes.isEmpty() && (source.isEmpty() || CodexIdentification.identified(source))) return false;
+                || prose == null && recipes.isEmpty() && CodexIdentification.article(source) == null
+                && (source.isEmpty() || CodexIdentification.identified(source))) return false;
         if (CodexHeldBook.bookHand(player) == null) {
             player.displayClientMessage(Component.translatable(KEY + "hold_book"), false);
             return true;
@@ -198,12 +218,15 @@ final class CodexLinks {
 
     private static void jump(LocalPlayer player, Request request) {
         View prose = request.prose() == null ? null : CodexHeldIndex.locate(request.prose().node());
-        if (!request.source().isEmpty() && !CodexIdentification.identified(request.source())) {
-            String material = com.example.akaishi.forbidden.forge.CodexMaterials.key(
-                    net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(request.source().getItem()).toString(),
-                    com.example.akaishi.forbidden.familiar.item.FamiliarMaterialItems.isActivated(request.source()));
-            View anchor = prose == null ? CodexHeldBook.view() : prose;
-            visit(player, new View(Level.SPECIMEN, anchor.volume(), anchor.entry(), 0, material));
+        var article = CodexIdentification.article(request.source());
+        if (article != null || !request.source().isEmpty() && !CodexIdentification.identified(request.source())) {
+            View anchor = CodexHeldBook.view();
+            if (article != null && CodexIdentification.identified(request.source())) {
+                var chapter = CodexHeldIndex.locate(article.chapter());
+                if (chapter != null) anchor = chapter;
+            }
+            visit(player, new View(Level.SPECIMEN, anchor.volume(), anchor.entry(), 0,
+                    CodexIdentification.materialKey(request.source())));
             return;
         }
         if (prose != null) {
@@ -246,6 +269,7 @@ final class CodexLinks {
         if (origin.equals(destination)) return;
         if (HISTORY.size() == HISTORY_LIMIT) HISTORY.removeFirst();
         HISTORY.addLast(origin);
+        pointAt(ItemStack.EMPTY);
         CodexHeldBook.followLink(player, destination, false);
     }
 }

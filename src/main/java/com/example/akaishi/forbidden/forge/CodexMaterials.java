@@ -31,6 +31,8 @@ import java.util.TreeSet;
 public final class CodexMaterials {
     private static final String PREFIX = "forbidden_hex:codex/seen_material/";
     private static final String ACTIVE_SUFFIX = "/active";
+    // These material forms already occupy positions in the v1 identity and v3 research bitsets.
+    private static final Map<String, ChapterStage> ORIGINAL_STAGES = originalStages();
     private static final Map<String, ChapterStage> CHAPTER_STAGES = chapterStages();
     private static final Set<String> MATERIALS = catalog();
     static final List<String> ORDER = List.copyOf(MATERIALS);
@@ -66,6 +68,20 @@ public final class CodexMaterials {
     }
 
     private static Map<String, ChapterStage> chapterStages() {
+        Map<String, ChapterStage> stages = new HashMap<>(ORIGINAL_STAGES);
+        // Every appendix requires first possession and learning its chapter. Existing later stages take precedence.
+        for (var chapter : CodexTable.all()) {
+            for (var page : chapter.pages()) {
+                if (page.suffix().startsWith("appendix.")) {
+                    stages.putIfAbsent(appendixItem(page.suffix()),
+                            new ChapterStage(chapter.id(), Math.max(1, page.stageIndex())));
+                }
+            }
+        }
+        return Map.copyOf(stages);
+    }
+
+    private static Map<String, ChapterStage> originalStages() {
         Map<String, ChapterStage> stages = new HashMap<>();
         require(stages, "transmutation", 1,
                 "abyssal_slime", "abyssal_soft_hide", "alchemical_white_salt", "antimagic_crystal", "ash_crystal",
@@ -107,7 +123,8 @@ public final class CodexMaterials {
                 }
             }
         }
-        for (String item : CHAPTER_STAGES.keySet()) {
+        // Keep reserved variant bits stable. Actual new wand-material variants also enter through WandPartCatalog above.
+        for (String item : ORIGINAL_STAGES.keySet()) {
             result.add(key(item, true));
         }
         for (AncientSpell spell : AncientSpell.values()) {

@@ -50,7 +50,7 @@ final class CodexProjectionPlans {
     static Plan structureOn(CodexHeldNav.View view, CodexHeldIndex.Entry entry) {
         if (CodexSourceAltarPage.isOpen(view)) return entry.progress().visibleStages() >= 2 ? Plan.SOURCE : Plan.NONE;
         // Keep the chapter's original text shortcut. Its structure guide precedes the recipe and loot appendices.
-        return view.page() <= CodexHeldPages.textSpreads(entry) ? plan(entry) : Plan.NONE;
+        return view.page() < CodexHeldPages.proseSpreads(entry) ? plan(entry) : Plan.NONE;
     }
 
     static Plan plan(CodexHeldIndex.Entry entry) {
