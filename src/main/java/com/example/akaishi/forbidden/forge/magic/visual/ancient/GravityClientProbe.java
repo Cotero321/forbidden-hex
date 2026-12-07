@@ -142,7 +142,7 @@ public final class GravityClientProbe {
         player.connection.teleport(base.getX() + .5, base.getY(), base.getZ() + .5, 0, 15);
         close = mob(player, 3.8, 6);
         outside = mob(player, -6.1, 6);
-        var wand = AkaishiWandItems.createWand("forbidden_hex_wand_tip_copper", "forbidden_hex_wand_handle_wood", "forbidden_hex_wand_core_rate_rough");
+        var wand = AkaishiWandItems.createWand("forbidden_hex_wand_tip_copper", "forbidden_hex_wand_handle_wood", "forbidden_hex_wand_core_string");
         WandItem.setExtra(wand, SPELL.source(), 2000);
         var core = new ItemStack(AkaishiWandItems.ancientSpellCore.get());
         core.getOrCreateTag().putString(AncientSpellCoreItem.SPELL_TAG, SPELL.id());

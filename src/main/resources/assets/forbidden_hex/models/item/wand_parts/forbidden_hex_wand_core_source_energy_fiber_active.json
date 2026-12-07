@@ -1,0 +1,6 @@
+{
+  "parent": "forbidden_hex:item/wand_parts/core_base",
+  "textures": {
+    "layer0": "forbidden_hex:item/wand_parts/model_core"
+  }
+}

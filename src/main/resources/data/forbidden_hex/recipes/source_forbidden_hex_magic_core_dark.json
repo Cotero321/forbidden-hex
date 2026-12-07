@@ -1,0 +1,26 @@
+{
+  "type": "forbidden_hex:source_crafting",
+  "center": {
+    "item": "forbidden_hex:forbidden_hex_magic_core_blank"
+  },
+  "ingredients": [
+    {
+      "item": "minecraft:wither_rose"
+    },
+    {
+      "item": "minecraft:ink_sac"
+    },
+    {
+      "item": "minecraft:ink_sac"
+    },
+    {
+      "item": "minecraft:obsidian"
+    }
+  ],
+  "result": {
+    "item": "forbidden_hex:forbidden_hex_magic_core_dark",
+    "count": 1
+  },
+  "knowledge": "forbidden_hex:codex/magic_cores",
+  "source_cost": 70
+}

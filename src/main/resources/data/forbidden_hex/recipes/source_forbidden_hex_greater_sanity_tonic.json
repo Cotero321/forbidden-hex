@@ -1,0 +1,26 @@
+{
+  "type": "forbidden_hex:source_crafting",
+  "center": {
+    "item": "forbidden_hex:forbidden_hex_sanity_tonic"
+  },
+  "ingredients": [
+    {
+      "item": "forbidden_hex:forbidden_hex_moon_spring"
+    },
+    {
+      "item": "forbidden_hex:soul_fragment"
+    },
+    {
+      "item": "forbidden_hex:soul_fragment"
+    },
+    {
+      "item": "minecraft:golden_apple"
+    }
+  ],
+  "result": {
+    "item": "forbidden_hex:forbidden_hex_greater_sanity_tonic",
+    "count": 1
+  },
+  "knowledge": "forbidden_hex:codex/sanity",
+  "source_cost": 120
+}

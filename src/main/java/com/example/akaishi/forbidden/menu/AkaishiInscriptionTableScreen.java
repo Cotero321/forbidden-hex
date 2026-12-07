@@ -2,18 +2,12 @@ package com.example.akaishi.forbidden.menu;
 
 import com.example.akaishi.forbidden.item.AkaishiMagicItems;
 import com.example.akaishi.forbidden.item.MagicCoreItem;
-import com.example.akaishi.forbidden.magic.judge.MagicParser;
-import com.example.akaishi.forbidden.magic.judge.MagicValidation;
-import com.example.akaishi.forbidden.magic.judge.MagicValidator;
-import com.example.akaishi.forbidden.magic.judge.ParsedSpell;
-import com.example.akaishi.forbidden.magic.table.MagicDeliveryDef;
-import com.example.akaishi.forbidden.magic.table.MagicDeliveryTable;
-import com.example.akaishi.forbidden.magic.table.MagicEffectDef;
-import com.example.akaishi.forbidden.magic.table.MagicEffectTable;
+import com.example.akaishi.forbidden.block.entity.AkaishiInscriptionTableBlockEntity;
+import com.example.akaishi.forbidden.magic.rework.ReworkInscription;
+import com.example.akaishi.forbidden.magic.rework.ReworkWordCatalog;
 import com.example.akaishi.forbidden.magic.table.MagicGlyphs;
 import com.example.akaishi.forbidden.magic.table.MagicInkDef;
 import com.example.akaishi.forbidden.magic.table.MagicInkTable;
-import com.example.akaishi.forbidden.magic.table.MagicWord;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
@@ -42,14 +36,16 @@ public final class AkaishiInscriptionTableScreen extends AbstractContainerScreen
     // 墨栏行（16 高，容纳 16×16 图标）
     private static final int INK_ROW_X = 10, INK_ROW_Y = 46, INK_ROW_W = 88, INK_ROW_H = 16, INK_ROWS = 3;
     // 左下符文区：分类按钮 + 小格网格（3 行 4 列 = 12 格/页，底部留出翻页行）
-    private static final int CAT_X = 10, CAT_Y = 126, CAT_W = 21, CAT_H = 12, CAT_GAP = 2;
+    private static final int CAT_X = 10, CAT_Y = 126, CAT_W = 16, CAT_H = 12, CAT_GAP = 2;
     private static final int GRID_X = 10, GRID_Y = 150, GRID_COLS = 4, GRID_PITCH = 20, GRID_CELLS = 12;
     // 翻页控件（▲ / ▼ + 页码）：墨区放在标题行右侧（避开输入槽），词区放在网格下方
     private static final int ARROW_W = 11, ARROW_H = 11;
     private static final int INK_PG_X = 56, INK_PG_Y = 37;
     private static final int WORD_PG_X = 12, WORD_PG_Y = 208;
-    private static final MagicWord.Role[] CATS = {MagicWord.Role.ACTION, MagicWord.Role.POINT,
-            MagicWord.Role.STRUCTURE, MagicWord.Role.NATURE};
+    private static final ReworkWordCatalog.Category[] CATS = java.util.Arrays.stream(ReworkWordCatalog.Category.values())
+            .filter(category -> category != ReworkWordCatalog.Category.TARGET).toArray(ReworkWordCatalog.Category[]::new);
+    private static final int TARGET_X = SEL_X0 + 3, TARGET_Y = 98, TARGET_W = 22, TARGET_H = 14, TARGET_GAP = 1;
+    private static final List<String> TARGET_LABELS = List.of("default", "self", "you", "other");
     // 右下：产物槽（= 预览区）与雕刻按钮
     private static final int OUT_X = AkaishiInscriptionTableMenu.PRODUCT_X, OUT_Y = AkaishiInscriptionTableMenu.PRODUCT_Y;
     private static final int ENGRAVE_X = PRV_X0 + 6, ENGRAVE_Y = 188, ENGRAVE_W = PRV_X1 - PRV_X0 - 12, ENGRAVE_H = 17;
@@ -130,7 +126,7 @@ public final class AkaishiInscriptionTableScreen extends AbstractContainerScreen
 
         drawInkColumn(g, mx, my);
         drawWordEditor(g, mx, my);
-        drawSelection(g);
+        drawSelection(g, mx, my);
         drawPreview(g);
     }
 
@@ -178,12 +174,11 @@ public final class AkaishiInscriptionTableScreen extends AbstractContainerScreen
         }
     }
 
-    /** 左下：符文选择区 —— 四分类按钮 + 小格符文网格（悬浮显示释义）。 */
+    /** 左下：八个普通词位的分类及可选符文。 */
     private void drawWordEditor(GuiGraphics g, int mouseX, int mouseY) {
         hoveredWord = "";
         hoveredReason = null;
-        // 四个分类按钮：动作 / 作用点 / 结构 / 性质
-        for (int i = 0; i < 4; i++) {
+        for (int i = 0; i < CATS.length; i++) {
             int bx = CAT_X + i * (CAT_W + CAT_GAP), by = CAT_Y;
             boolean sel = i == wordCategory;
             g.fill(bx, by, bx + CAT_W, by + CAT_H, sel ? 0xFFD2A65B : 0xFF4B3428);
@@ -191,9 +186,9 @@ public final class AkaishiInscriptionTableScreen extends AbstractContainerScreen
                     sel ? 0xFF3A2A10 : 0xFFEAD5AE);
         }
         String selected = menu.selectedWord(menu.tableSlot());
-        MagicWord selectedDef = MagicWord.byId(selected);
-        Component selectedLine = selectedDef == null ? Component.literal("—")
-                : MagicGlyphs.leading(selectedDef.id(), Component.literal(selectedDef.label()));
+        String selectedLabel = MagicCoreItem.wordLabel(selected);
+        Component selectedLine = selectedLabel == null ? Component.literal("—")
+                : MagicGlyphs.leading(selected, Component.literal(selectedLabel));
         g.drawString(font, Component.translatable("gui.forbidden_hex.inscription.word", selectedLine),
                 WORD_X0 + 4, CAT_Y + 16, 0xFFD8C3A0, false);
 
@@ -201,8 +196,7 @@ public final class AkaishiInscriptionTableScreen extends AbstractContainerScreen
         List<String> all = wordsView;
         List<Integer> idx = new ArrayList<>();
         for (int i = 0; i < all.size(); i++) {
-            MagicWord w = MagicWord.byId(all.get(i));
-            if (w != null && w.role() == CATS[wordCategory]) idx.add(i);
+            if (inCategory(all.get(i))) idx.add(i);
         }
         int pages = Math.max(1, (idx.size() + GRID_CELLS - 1) / GRID_CELLS);
         wordPage = Math.min(wordPage, pages - 1);
@@ -212,16 +206,14 @@ public final class AkaishiInscriptionTableScreen extends AbstractContainerScreen
             return;
         }
         hoveredReason = null;
-        List<String> inlaid = draftedWords();
-        int room = Math.max(1, menu.openSlotCount());
         for (int k = 0; k < GRID_CELLS; k++) {
             int pos = wordPage * GRID_CELLS + k;
             if (pos >= idx.size()) break;
-            MagicWord w = MagicWord.byId(all.get(idx.get(pos)));
+            ReworkWordCatalog.Word w = ReworkWordCatalog.byId(all.get(idx.get(pos)));
             if (w == null) continue;
             int cx = GRID_X + (k % GRID_COLS) * GRID_PITCH;
             int cy = GRID_Y + (k / GRID_COLS) * GRID_PITCH;
-            Component reason = blockReason(w.id(), inlaid, room);
+            Component reason = blockReason(w.id());
             boolean enabled = reason == null;
             boolean chosen = w.id().equals(selected);
             boolean hover = inside(mouseX, mouseY, cx, cy, 16, 16);
@@ -235,58 +227,92 @@ public final class AkaishiInscriptionTableScreen extends AbstractContainerScreen
     }
 
     /**
-     * 草稿里已被占用的词（<b>不含</b>目标槽自己那份）。
-     * 判定要基于"正在写的东西"而不是核里已有的内容，否则同一个词能占两个草稿槽。
-     */
-    private List<String> draftedWords() {
-        List<String> out = new ArrayList<>();
-        int active = menu.tableSlot();
-        for (int i = 0; i < draftsView.length; i++) {
-            if (i == active) continue;
-            String w = draftsView[i];
-            if (w != null && !w.isEmpty()) out.add(w);
-        }
-        return out;
-    }
-
-    /**
      * 为什么这个词现在写不进去（{@code null} = 可以写）。
      *
-     * <p>判定与雕刻同源：都在"草稿 + 当前墨"上跑 {@link MagicParser} / {@link MagicValidator}。
+     * <p>判定与雕刻同源：与服务端选词共用 {@link ReworkInscription}（新核，2026-11-28）。
      * 失败时把<b>判定层给出的可读原因</b>带出来（例如"某轴对立""星墨不可同句"），
      * 而不是笼统回一句"冲突"——否则玩家换墨换来换去也不知道到底卡在哪一条。
      */
-    private Component blockReason(String wordId, List<String> inlaid, int room) {
-        List<String> words = java.util.stream.IntStream.range(0, 8).mapToObj(menu::selectedWord).toList();
-        List<String> inks = java.util.stream.IntStream.range(0, 8)
+    private Component blockReason(String wordId) {
+        // 与服务端 AkaishiInscriptionTableBlockEntity.draftIssue 同序同源。
+        int slot = menu.tableSlot();
+        if (slot < 0 || slot >= menu.openSlotCount()) return key("block_room");
+        if (!ReworkInscription.known(wordId)) return key("fail.words");
+        String ink = menu.selectedInk();
+        if (MagicInkTable.get(ink) == null) return key("block_no_ink");
+        if (!menu.unlockedInks().contains(ink)) return key("fail.ink_locked", ink);
+        if (menu.inputCore().getItem() instanceof MagicCoreItem) {
+            Component core = AkaishiInscriptionTableBlockEntity.coreIssue(menu.inputCore());
+            if (core != null) return core;
+        }
+        List<String> candidate = new ArrayList<>(draftWordList());
+        candidate.set(slot, wordId);
+        return ReworkInscription.draftIssue(ReworkInscription.withTarget(candidate, menu.targetWord()));
+    }
+
+    private List<String> draftWordList() {
+        return java.util.stream.IntStream.range(0, 8).mapToObj(menu::selectedWord).toList();
+    }
+
+    private List<String> draftInkList() {
+        return java.util.stream.IntStream.range(0, 8)
                 .mapToObj(i -> menu.selectedWord(i).isEmpty() ? "" : menu.selectedWordInk(i).isEmpty()
                         ? menu.selectedInk() : menu.selectedWordInk(i)).toList();
-        return InscriptionSelection.reason(words, inks, menu.tableSlot(), wordId, menu.selectedInk(),
-                MagicCoreItem.source(menu.inputCore()).id(), menu.openSlotCount(),
-                menu.unlockedWords(), menu.unlockedInks());
+    }
+
+    /** 草稿能否雕刻（核与词的校验与服务端 tryEngrave 同源；毛笔、墨量、产物位仍由服务端判）。null = 可以。 */
+    private Component engraveIssue() {
+        ItemStack core = menu.inputCore();
+        if (!(core.getItem() instanceof MagicCoreItem)) return key("fail.core");
+        Component coreIssue = AkaishiInscriptionTableBlockEntity.coreIssue(core);
+        if (coreIssue != null) return coreIssue;
+        return ReworkInscription.engraveIssue(ReworkInscription.withTarget(draftWordList(), menu.targetWord()), draftInkList());
+    }
+
+    private boolean inCategory(String id) {
+        ReworkWordCatalog.Word w = ReworkWordCatalog.byId(id);
+        return w != null && w.category() == CATS[Math.max(0, Math.min(CATS.length - 1, wordCategory))];
+    }
+
+    private static Component key(String suffix, Object... args) {
+        return Component.translatable("gui.forbidden_hex.inscription." + suffix, args);
     }
 
     /** 分类按钮的 lang 键。 */
     private static String catKey(int i) {
-        return switch (i) {
-            case 1 -> "gui.forbidden_hex.inscription.cat_point";
-            case 2 -> "gui.forbidden_hex.inscription.cat_structure";
-            case 3 -> "gui.forbidden_hex.inscription.cat_nature";
-            default -> "gui.forbidden_hex.inscription.cat_action";
-        };
+        return "gui.forbidden_hex.inscription.cat_" + CATS[i].name().toLowerCase(java.util.Locale.ROOT);
     }
 
     /** 右上「预览」：当前选择（术式数值由刻好的核心悬浮文本承担）。 */
-    private void drawSelection(GuiGraphics g) {
+    private void drawSelection(GuiGraphics g, int mouseX, int mouseY) {
         String word = menu.selectedWord(menu.tableSlot());
-        MagicWord wordDef = MagicWord.byId(word);
-        Component wordText = wordDef == null ? Component.literal("—")
-                : MagicGlyphs.leading(wordDef.id(), Component.literal(wordDef.label()));
+        String wordLabel = MagicCoreItem.wordLabel(word);
+        Component wordText = wordLabel == null ? Component.literal("—")
+                : MagicGlyphs.leading(word, Component.literal(wordLabel));
         String ink = menu.selectedInk().isEmpty() ? "—" : menu.selectedInk();
         int tx = SEL_X0 + 6, ty = UP_Y0 + 14;
         g.drawString(font, Component.translatable("gui.forbidden_hex.inscription.ink", ink), tx, ty, 0xFFE7C99A, false);
         g.drawString(font, Component.translatable("gui.forbidden_hex.inscription.word", wordText), tx, ty + 12, 0xFFE7C99A, false);
         g.drawString(font, Component.translatable("gui.forbidden_hex.inscription.slot", menu.tableSlot() + 1), tx, ty + 24, 0xFFE7C99A, false);
+        g.drawString(font, key("target"), tx, 86, 0xFFE7C99A, false);
+        int hovered = targetButtonAt(mouseX, mouseY);
+        for (int i = 0; i < AkaishiInscriptionTableMenu.TARGET_WORDS.size(); i++) {
+            int x = targetButtonX(i);
+            boolean selected = menu.targetWord().equals(AkaishiInscriptionTableMenu.TARGET_WORDS.get(i));
+            g.fill(x, TARGET_Y, x + TARGET_W, TARGET_Y + TARGET_H,
+                    selected ? 0xFFD2A65B : i == hovered ? 0xFF6B4A33 : 0xFF4B3428);
+            g.drawCenteredString(font, key("target_" + TARGET_LABELS.get(i)), x + TARGET_W / 2, TARGET_Y + 3,
+                    selected ? 0xFF3A2A10 : 0xFFEAD5AE);
+        }
+    }
+
+    private static int targetButtonX(int index) { return TARGET_X + index * (TARGET_W + TARGET_GAP); }
+
+    private static int targetButtonAt(double x, double y) {
+        for (int i = 0; i < AkaishiInscriptionTableMenu.TARGET_WORDS.size(); i++) {
+            if (inside(x, y, targetButtonX(i), TARGET_Y, TARGET_W, TARGET_H)) return i;
+        }
+        return -1;
     }
 
     /** 右下：产物槽（预览区）= 刻好的核心；悬浮查看属性；下方是雕刻按钮。 */
@@ -299,7 +325,7 @@ public final class AkaishiInscriptionTableScreen extends AbstractContainerScreen
                 : hasInput ? "gui.forbidden_hex.inscription.product_pending"
                 : "gui.forbidden_hex.inscription.product_empty";
         g.drawString(font, Component.translatable(hint), PRV_X0 + 5, OUT_Y + 24, 0xFFBFA98C, false);
-        boolean enabled = hasInput && !hasProduct && MagicCoreItem.summarize(menu.draftCore()).result() != null;
+        boolean enabled = hasInput && !hasProduct && engraveIssue() == null;
         g.fill(ENGRAVE_X, ENGRAVE_Y, ENGRAVE_X + ENGRAVE_W, ENGRAVE_Y + ENGRAVE_H,
                 enabled ? 0xFF54231F : 0xFF221B18);
         g.fill(ENGRAVE_X, ENGRAVE_Y, ENGRAVE_X + ENGRAVE_W, ENGRAVE_Y + 2, 0xFFC18B48);
@@ -313,30 +339,18 @@ public final class AkaishiInscriptionTableScreen extends AbstractContainerScreen
      *
      * <p>数值<b>直读墨表</b>（不在这里另写一份），所以手册 / 界面 / 结算永远同一套。
      */
-    private MagicWord currentCore() {
-        List<String> words = new ArrayList<>();
-        for (String draft : draftsView) if (draft != null && !draft.isEmpty()) words.add(draft);
-        return MagicParser.parseIds(words).core();
-    }
-
-    private List<FormattedCharSequence> wordTooltip(MagicWord word, MagicInkDef ink, MagicWord core) {
+    /** 新词悬浮说明：符文+词名、分类、释义、单独使用时的送法、本批能否刻、当前墨。 */
+    private List<FormattedCharSequence> wordTooltip(ReworkWordCatalog.Word word, MagicInkDef ink) {
         List<FormattedCharSequence> lines = new ArrayList<>();
         lines.add(MagicGlyphs.leading(word.id(), Component.literal(word.label()).withStyle(ChatFormatting.WHITE))
                 .getVisualOrderText());
-        lines.add(Component.translatable("gui.forbidden_hex.inscription.word_role_" + word.role().name().toLowerCase(java.util.Locale.ROOT))
+        lines.add(Component.translatable("gui.forbidden_hex.inscription.word_role_" + word.category().name().toLowerCase(java.util.Locale.ROOT))
                 .withStyle(ChatFormatting.GRAY).getVisualOrderText());
-        if (core == null || core == word) {
-            lines.add(Component.translatable("gui.forbidden_hex.inscription.word_core",
-                    Component.translatable("item.forbidden_hex.magic_core.op." + word.effect()))
-                    .withStyle(ChatFormatting.YELLOW).getVisualOrderText());
-        } else {
-            lines.add(Component.translatable("gui.forbidden_hex.inscription.word_modifier",
-                    com.example.akaishi.forbidden.magic.judge.MagicModifierSupport.description(word, core))
-                    .withStyle(ChatFormatting.YELLOW).getVisualOrderText());
-        }
-        lines.add(Component.translatable("gui.forbidden_hex.inscription.word_effect_delivery",
-                effectLabel(word.effect()), deliveryLabel(word.delivery()))
-                .withStyle(ChatFormatting.DARK_GRAY).getVisualOrderText());
+        if (word.explanation() != null && !word.explanation().isEmpty())
+            lines.add(Component.literal(word.explanation()).withStyle(ChatFormatting.YELLOW).getVisualOrderText());
+        if (word.effect() && word.defaultDelivery() != null && !word.defaultDelivery().isEmpty())
+            lines.add(Component.translatable("gui.forbidden_hex.inscription.word_default_delivery", word.defaultDelivery())
+                    .withStyle(ChatFormatting.DARK_GRAY).getVisualOrderText());
         if (ink != null) lines.add(Component.translatable("gui.forbidden_hex.inscription.ring_ink", ink.label())
                 .withStyle(ChatFormatting.GRAY).getVisualOrderText());
         return lines;
@@ -361,19 +375,6 @@ public final class AkaishiInscriptionTableScreen extends AbstractContainerScreen
         if (d.id().equals("xing")) lines.add(Component.translatable("item.forbidden_hex.magic_core.plan.star")
                 .withStyle(ChatFormatting.LIGHT_PURPLE).getVisualOrderText());
         return lines;
-    }
-
-    /** 效果 / 交付的可读名（直读表，不另写一份）；未知 id 原样显示便于排错。 */
-    private static String effectLabel(String id) {
-        if (id == null || id.isEmpty()) return "—";
-        MagicEffectDef def = MagicEffectTable.get(id);
-        return def == null ? id : def.label();
-    }
-
-    private static String deliveryLabel(String id) {
-        if (id == null || id.isEmpty()) return "—";
-        MagicDeliveryDef def = MagicDeliveryTable.get(id);
-        return def == null ? id : def.label();
     }
 
     /** 保留两位小数，固定 Locale，避免某些语言环境下小数点变成逗号。 */
@@ -407,34 +408,36 @@ public final class AkaishiInscriptionTableScreen extends AbstractContainerScreen
         wordsView = new ArrayList<>(menu.unlockedWords());
         renderBackground(g); hoveredInk = hoveredWord = ""; hoveredReason = null; super.render(g, mouseX, mouseY, partialTick);
         double lx = mouseX - leftPos, ly = mouseY - topPos;
-        if (!hoveredInk.isEmpty()) {
+        int targetButton = targetButtonAt(lx, ly);
+        if (targetButton >= 0) {
+            List<Component> lines = List.of(key("target_" + TARGET_LABELS.get(targetButton) + "_tip"),
+                    key("target_free").copy().withStyle(ChatFormatting.GRAY));
+            g.renderTooltip(font, lines.stream().map(Component::getVisualOrderText).toList(), mouseX, mouseY);
+        }
+        else if (!hoveredInk.isEmpty()) {
             MagicInkDef d = MagicInkTable.get(hoveredInk);
             if (d != null) g.renderTooltip(font, inkTooltip(d), mouseX, mouseY);
         }
         else if (!hoveredWord.isEmpty()) {
-            MagicWord w = MagicWord.byId(hoveredWord);
+            ReworkWordCatalog.Word w = ReworkWordCatalog.byId(hoveredWord);
             if (w != null) {
                 MagicInkDef wi = MagicInkTable.get(menu.selectedInk());
-                g.renderTooltip(font, wordTooltip(w, wi, currentCore()), mouseX, mouseY);
+                g.renderTooltip(font, wordTooltip(w, wi), mouseX, mouseY);
             }
         }
         else if (hoveredReason != null) { g.renderTooltip(font, hoveredReason, mouseX, mouseY); }
         else if (inside(lx, ly, ENGRAVE_X, ENGRAVE_Y, ENGRAVE_W, ENGRAVE_H)
                 || hasShiftDown() && inside(lx, ly, SEL_X0, UP_Y0, SEL_X1 - SEL_X0, UP_Y1 - UP_Y0)) {
-            var summary = MagicCoreItem.summarize(menu.draftCore());
+            // 新核：台上没有法杖，施放数值由法杖部件决定，这里只给能否雕刻与草稿词。
+            Component issue = engraveIssue();
             List<Component> lines = new ArrayList<>();
-            if (summary.result() == null) lines.add(summary.reason());
-            else if (hasShiftDown())
-                com.example.akaishi.forbidden.magic.formula.SpellPlanTooltips.append(lines, summary.result(), true, 0f);
+            if (issue != null) lines.add(issue.copy().withStyle(ChatFormatting.RED));
             else {
-                lines.add(Component.translatable("gui.forbidden_hex.inscription.preview_hint").withStyle(ChatFormatting.GRAY));
-                for (var operation : summary.result().operations()) {
-                    lines.add(Component.translatable("item.forbidden_hex.magic_core.plan.brief",
-                            Component.translatable("item.forbidden_hex.magic_core.op." + operation.effectId()),
-                            com.example.akaishi.forbidden.magic.formula.SpellPlanTooltips.briefValue(operation)));
+                lines.add(Component.translatable("gui.forbidden_hex.inscription.rework_ready").withStyle(ChatFormatting.GRAY));
+                for (String id : ReworkInscription.withTarget(draftWordList(), menu.targetWord())) {
+                    String label = MagicCoreItem.wordLabel(id);
+                    if (label != null) lines.add(MagicGlyphs.leading(id, Component.literal(label)));
                 }
-                lines.add(Component.translatable("item.forbidden_hex.magic_core.plan.cost",
-                        num(summary.result().cost().total()), num(summary.result().cost().segmentCost())));
             }
             g.renderTooltip(font, lines.stream().map(Component::getVisualOrderText).toList(), mouseX, mouseY);
         }
@@ -452,10 +455,10 @@ public final class AkaishiInscriptionTableScreen extends AbstractContainerScreen
     private boolean renderRingTooltip(GuiGraphics g, double lx, double ly, int mouseX, int mouseY) {
         for (int i = 0; i < 8; i++) {
             if (!CoreLayout.hitSlot(lx, ly, i)) continue;
-            MagicWord def = MagicWord.byId(draftsView[i]);
+            ReworkWordCatalog.Word def = ReworkWordCatalog.byId(draftsView[i]);
             if (def == null) return true;      // 空位：拦下，不给面板空白处弹提示
             MagicInkDef inkDef = MagicInkTable.get(draftInksView[i]);
-            g.renderTooltip(font, wordTooltip(def, inkDef, currentCore()), mouseX, mouseY);
+            g.renderTooltip(font, wordTooltip(def, inkDef), mouseX, mouseY);
             return true;
         }
         return false;
@@ -464,6 +467,11 @@ public final class AkaishiInscriptionTableScreen extends AbstractContainerScreen
     @Override public boolean mouseClicked(double mx, double my, int button) {
         if (button != 0) return super.mouseClicked(mx, my, button);
         double lx = mx - leftPos, ly = my - topPos;
+        int targetButton = targetButtonAt(lx, ly);
+        if (targetButton >= 0) {
+            click(AkaishiInscriptionTableMenu.BUTTON_TARGET_BASE + targetButton);
+            return true;
+        }
         for (int i = 0; i < 8; i++) if (CoreLayout.hitSlot(lx, ly, i)) { click(AkaishiInscriptionTableMenu.BUTTON_SLOT_BASE + i); return true; }
         List<String> inks = inksView;
         // 墨区翻页箭头
@@ -473,30 +481,28 @@ public final class AkaishiInscriptionTableScreen extends AbstractContainerScreen
         for (int i = 0; i < INK_ROWS; i++) { int index = inkPage * INK_ROWS + i;
             if (index < inks.size() && inside(lx, ly, INK_ROW_X, INK_ROW_Y + i * INK_ROW_H, INK_ROW_W, INK_ROW_H)) { click(AkaishiInscriptionTableMenu.BUTTON_INK_BASE + index); return true; } }
         // 分类按钮：纯客户端视图切换
-        for (int i = 0; i < 4; i++) {
+        for (int i = 0; i < CATS.length; i++) {
             if (inside(lx, ly, CAT_X + i * (CAT_W + CAT_GAP), CAT_Y, CAT_W, CAT_H)) { wordCategory = i; wordPage = 0; return true; }
         }
         // 符文小格：按分类过滤后取原始下标
         List<String> all = wordsView;
         List<Integer> idx = new ArrayList<>();
-        for (int i = 0; i < all.size(); i++) { MagicWord w = MagicWord.byId(all.get(i)); if (w != null && w.role() == CATS[wordCategory]) idx.add(i); }
+        for (int i = 0; i < all.size(); i++) if (inCategory(all.get(i))) idx.add(i);
         // 词区翻页箭头
         int wordPages = Math.max(1, (idx.size() + GRID_CELLS - 1) / GRID_CELLS);
         if (inside(lx, ly, WORD_PG_X, WORD_PG_Y, ARROW_W, ARROW_H)) { wordPage = Math.max(0, wordPage - 1); return true; }
         if (inside(lx, ly, WORD_PG_X + 15, WORD_PG_Y, ARROW_W, ARROW_H)) { wordPage = Math.min(wordPages - 1, wordPage + 1); return true; }
-        List<String> inlaidNow = draftedWords();
-        int roomNow = Math.max(1, menu.openSlotCount());
         for (int k = 0; k < GRID_CELLS; k++) {
             int pos = wordPage * GRID_CELLS + k; if (pos >= idx.size()) break;
             int cx = GRID_X + (k % GRID_COLS) * GRID_PITCH, cy = GRID_Y + (k / GRID_COLS) * GRID_PITCH;
             if (!inside(lx, ly, cx, cy, 16, 16)) continue;
             String wordId = all.get(idx.get(pos));
-            if (blockReason(wordId, inlaidNow, roomNow) != null) return true;   // 结构/墨不允许：不可选取
+            if (blockReason(wordId) != null) return true;   // 结构/墨不允许：不可选取
             click(AkaishiInscriptionTableMenu.BUTTON_WORD_BASE + idx.get(pos)); return true;
         }
         if (inside(lx, ly, ENGRAVE_X, ENGRAVE_Y, ENGRAVE_W, ENGRAVE_H)) {
-            if (menu.productCore().isEmpty() && MagicCoreItem.summarize(menu.draftCore()).result() != null)
-                click(AkaishiInscriptionTableMenu.BUTTON_ENGRAVE);
+            // 产物位空着就发给服务端：失败原因由服务端 tryEngrave 回给玩家（缺毛笔、缺墨等客户端看不全）。
+            if (menu.productCore().isEmpty()) click(AkaishiInscriptionTableMenu.BUTTON_ENGRAVE);
             return true;
         }
         return super.mouseClicked(mx, my, button);
@@ -509,10 +515,7 @@ public final class AkaishiInscriptionTableScreen extends AbstractContainerScreen
         if (inside(lx, ly, INK_X0, UP_Y0, INK_X1 - INK_X0, UP_Y1 - UP_Y0)) { inkPage = page(inkPage, delta, inksView.size(), INK_ROWS); return true; }
         if (inside(lx, ly, WORD_X0, LO_Y0, WORD_X1 - WORD_X0, LO_Y1 - LO_Y0)) {
             int count = 0;
-            for (String id : wordsView) {
-                MagicWord w = MagicWord.byId(id);
-                if (w != null && w.role() == CATS[wordCategory]) count++;
-            }
+            for (String id : wordsView) if (inCategory(id)) count++;
             wordPage = page(wordPage, delta, count, GRID_CELLS); return true;
         }
         return super.mouseScrolled(mx, my, delta);

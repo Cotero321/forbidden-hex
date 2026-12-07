@@ -1,0 +1,38 @@
+{
+  "type": "forbidden_hex:source_crafting",
+  "center": {
+    "item": "forbidden_hex:forbidden_hex_filled_chalice"
+  },
+  "ingredients": [
+    {
+      "item": "minecraft:totem_of_undying"
+    },
+    {
+      "item": "minecraft:totem_of_undying"
+    },
+    {
+      "item": "minecraft:enchanted_golden_apple"
+    },
+    {
+      "item": "minecraft:enchanted_golden_apple"
+    },
+    {
+      "tag": "forbidden_hex:soul_crystals"
+    },
+    {
+      "tag": "forbidden_hex:soul_crystals"
+    },
+    {
+      "item": "forbidden_hex:red_material"
+    },
+    {
+      "item": "forbidden_hex:red_material"
+    }
+  ],
+  "result": {
+    "item": "forbidden_hex:forbidden_hex_immortality_chalice",
+    "count": 1
+  },
+  "knowledge": "forbidden_hex:codex/altar_implements",
+  "source_cost": 260
+}

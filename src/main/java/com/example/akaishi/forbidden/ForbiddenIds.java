@@ -36,9 +36,8 @@ public final class ForbiddenIds {
                     || legacySuffix.startsWith("mother_")
                     || legacySuffix.startsWith("wand_")
                     || switch (legacySuffix) {
-                        case "cub_heart", "fertility_ring", "life_touch", "golden_melon_slice",
-                                "sculk_lifeform", "wither_charm", "sanity_tonic", "greater_sanity_tonic",
-                                "sanity_garland", "forbidden_codex" -> true;
+                        case "golden_melon_slice", "sculk_lifeform", "wither_charm", "sanity_tonic",
+                                "greater_sanity_tonic", "forbidden_codex" -> true;
                         default -> false;
                     };
             if (knownLegacyId) {
@@ -47,10 +46,10 @@ public final class ForbiddenIds {
         }
         path = switch (path) {
             case "forbidden_codex", "golden_melon_slice", "sculk_lifeform", "sanity_tonic",
-                    "greater_sanity_tonic", "sanity_garland" -> "forbidden_hex_" + path;
+                    "greater_sanity_tonic" -> "forbidden_hex_" + path;
             default -> path;
         };
-        for (String prefix : new String[] {"forbidden_hex_ink_", "forbidden_hex_wand_tip_ink_"}) {
+        for (String prefix : new String[] {"forbidden_hex_ink_"}) {
             if (path.startsWith(prefix)) {
                 return prefix + inkName(path.substring(prefix.length()));
             }
