@@ -11,7 +11,7 @@
     "mood_sound": {
       "block_search_extent": 8,
       "offset": 2.0,
-      "sound": "minecraft:ambient.nether_wastes.mood",
+      "sound": "forbidden_hex:nether.ambient.duskroot_woodland.mood",
       "tick_delay": 6000
     },
     "music": {

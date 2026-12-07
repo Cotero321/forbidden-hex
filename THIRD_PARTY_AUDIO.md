@@ -1,8 +1,12 @@
-# Third-party altar recordings
+# Third-party audio recordings
 
 `src/main/resources/META-INF/forbidden_hex-audio-CREDITS.md` contains the packaged
 attribution, source links and modification notices. The full licenses are packaged
 beside it under `META-INF/forbidden_hex-audio-licenses/`.
+
+The eight Nether biome soundscapes under `assets/forbidden_hex/sounds/nether/ambient/`
+use CC0 field recordings, foley and acoustic impulse responses. Their sources
+and edits are listed in the [packaged credits](src/main/resources/META-INF/forbidden_hex-audio-CREDITS.md#nether-biome-ambience).
 
 The general project All Rights Reserved notice excludes these identified
 third-party audio assets: `void_heartbeat.ogg` is a derivative of Alexander Rahm's
