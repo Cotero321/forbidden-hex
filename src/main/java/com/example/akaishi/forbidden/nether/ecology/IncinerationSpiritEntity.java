@@ -23,6 +23,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.world.BossEvent;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
@@ -110,6 +111,10 @@ public final class IncinerationSpiritEntity extends PathfinderMob implements Geo
         if (arena == null) return true;
         Vec3 relative = point.subtract(Vec3.atBottomCenterOf(arena));
         return Math.abs(relative.y) <= LEASH_HEIGHT && relative.horizontalDistanceSqr() <= LEASH_RANGE * LEASH_RANGE;
+    }
+
+    @Override public boolean isAlliedTo(Entity entity) {
+        return entity instanceof IncinerationThrallEntity || super.isAlliedTo(entity);
     }
 
     private boolean canAcquire(LivingEntity entity) {

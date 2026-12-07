@@ -1,0 +1,12 @@
+{
+  "type": "forge:add_spawns",
+  "biomes": "#forbidden_hex:obsidian_colossus_habitat",
+  "spawners": [
+    {
+      "type": "forbidden_hex:obsidian_colossus",
+      "weight": 1,
+      "minCount": 1,
+      "maxCount": 1
+    }
+  ]
+}

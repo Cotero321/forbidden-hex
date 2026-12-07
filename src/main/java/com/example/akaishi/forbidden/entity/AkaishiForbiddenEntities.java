@@ -43,6 +43,8 @@ import com.example.akaishi.forbidden.nether.ecology.WitheredMountainHorseEntity;
 import com.example.akaishi.forbidden.nether.ecology.ObsidianAmbushLizardEntity;
 import com.example.akaishi.forbidden.nether.ecology.IncinerationBombEntity;
 import com.example.akaishi.forbidden.nether.ecology.IncinerationSpiritEntity;
+import com.example.akaishi.forbidden.nether.ecology.IncinerationThrallEntity;
+import com.example.akaishi.forbidden.nether.ecology.UpperHostileEntity;
 import com.example.akaishi.forbidden.nether.ecology.WitheredRemnantEntity;
 
 public final class AkaishiForbiddenEntities {
@@ -92,6 +94,11 @@ public final class AkaishiForbiddenEntities {
     public static RegistrySupplier<EntityType<ObsidianAmbushLizardEntity>> OBSIDIAN_AMBUSH_LIZARD;
     public static RegistrySupplier<EntityType<WitheredRemnantEntity>> WITHERED_REMNANT;
     public static RegistrySupplier<EntityType<IncinerationSpiritEntity>> INCINERATION_SPIRIT;
+    public static RegistrySupplier<EntityType<UpperHostileEntity>> REMNANT_WALKER;
+    public static RegistrySupplier<EntityType<UpperHostileEntity>> REMNANT_SKELETON;
+    public static RegistrySupplier<EntityType<UpperHostileEntity>> OBSIDIAN_COLOSSUS;
+    public static RegistrySupplier<EntityType<UpperHostileEntity>> WARPED_FIEND;
+    public static RegistrySupplier<EntityType<UpperHostileEntity>> INCINERATION_THRALL;
     public static RegistrySupplier<EntityType<IncinerationBombEntity>> INCINERATION_BOMB;
 
     public static RegistrySupplier<EntityType<FamiliarEntity>> FAMILIAR;
@@ -255,6 +262,13 @@ public final class AkaishiForbiddenEntities {
         INCINERATION_SPIRIT = entity("incineration_spirit", () -> EntityType.Builder
                 .of(IncinerationSpiritEntity::new, MobCategory.MONSTER)
                 .sized(1.45F, 2.88F).fireImmune().clientTrackingRange(12).updateInterval(1).build("incineration_spirit"));
+        REMNANT_WALKER = upperHostile("remnant_walker", UpperHostileEntity::new, 0.64F, 1.95F);
+        REMNANT_SKELETON = upperHostile("remnant_skeleton", UpperHostileEntity.Archer::new, 0.60F, 1.99F);
+        OBSIDIAN_COLOSSUS = upperHostile("obsidian_colossus", UpperHostileEntity::new, 1.65F, 3.2F);
+        WARPED_FIEND = upperHostile("warped_fiend", UpperHostileEntity::new, 0.95F, 1.5F);
+        INCINERATION_THRALL = entity("incineration_thrall", () -> EntityType.Builder
+                .<UpperHostileEntity>of(IncinerationThrallEntity::new, MobCategory.MONSTER)
+                .sized(0.64F, 1.15F).fireImmune().clientTrackingRange(8).build("incineration_thrall"));
         INCINERATION_BOMB = entity("incineration_bomb", () -> EntityType.Builder
                 .of(IncinerationBombEntity::new, MobCategory.MISC)
                 .sized(0.36F, 0.36F).fireImmune().clientTrackingRange(10).updateInterval(1).build("incineration_bomb"));
@@ -278,6 +292,12 @@ public final class AkaishiForbiddenEntities {
                         .clientTrackingRange(10)
                         .updateInterval(2)
                         .build("rework_decoy"));
+    }
+
+    private static RegistrySupplier<EntityType<UpperHostileEntity>> upperHostile(String id,
+            EntityType.EntityFactory<UpperHostileEntity> factory, float width, float height) {
+        return entity(id, () -> EntityType.Builder.of(factory, MobCategory.MONSTER).sized(width, height)
+                .clientTrackingRange(8).build(id));
     }
 
     @SuppressWarnings("unchecked")

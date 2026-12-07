@@ -40,11 +40,11 @@ public final class LayeredNetherPatchFeature extends Feature<LayeredNetherPatchF
                 || !supports(generator) || world.getMinBuildHeight() != 0 || world.getHeight() != 256) return false;
         var chunk = new ChunkPos(context.origin());
         var planner = NetherPlanningContext.forG11(generator, world.getLevel().getChunkSource().randomState());
-        boolean netherOres = generator.stable(NetherWorldgen.G11F_SETTINGS) || generator.stable(NetherWorldgen.G14_SETTINGS);
+        boolean netherOres = NetherWorldgen.isG11F(generator) || NetherWorldgen.isG14(generator);
         return placeInChunk(world, chunk, context.random(), NetherEcologyReservations.forDecoration(world, planner, chunk, generator), context.config(), netherOres) > 0;
     }
     public static boolean supports(NoiseBasedChunkGenerator generator) {
-        return (generator.stable(NetherWorldgen.G11_SETTINGS)||generator.stable(NetherWorldgen.G11C_SETTINGS)||generator.stable(NetherWorldgen.G11D_SETTINGS)||generator.stable(NetherWorldgen.G11E_SETTINGS)||generator.stable(NetherWorldgen.G11F_SETTINGS)||generator.stable(NetherWorldgen.G14_SETTINGS)) && generator.getBiomeSource() instanceof PlannedNetherBiomeSource;
+        return (generator.stable(NetherWorldgen.G11_SETTINGS)||generator.stable(NetherWorldgen.G11C_SETTINGS)||generator.stable(NetherWorldgen.G11D_SETTINGS)||generator.stable(NetherWorldgen.G11E_SETTINGS)||NetherWorldgen.isG11F(generator)||NetherWorldgen.isG14(generator)) && generator.getBiomeSource() instanceof PlannedNetherBiomeSource;
     }
 
     /** Same production entry for bounded WorldGenLevel fixtures; no neighboring writes or chunk requests. */

@@ -174,5 +174,8 @@ public final class T1PassageStructure extends Structure {
                 habitat.equals("ashen_meadow"), includeLowerCamp);
     }
 
-    private boolean supports(NoiseBasedChunkGenerator gen){return generationVersion==16?gen.stable(NetherWorldgen.G14_SETTINGS):generationVersion==15?gen.stable(NetherWorldgen.G11F_SETTINGS):generationVersion==14?gen.stable(NetherWorldgen.G11E_SETTINGS):generationVersion==13?gen.stable(NetherWorldgen.G11D_SETTINGS):generationVersion==12?gen.stable(NetherWorldgen.G11C_SETTINGS):generationVersion==11?gen.stable(NetherWorldgen.G11_SETTINGS):gen.stable(NetherWorldgen.G09_SETTINGS)||gen.stable(NetherWorldgen.G10_SETTINGS);}
+    private boolean supports(NoiseBasedChunkGenerator generator) {
+        return NetherWorldgen.supportsStructureVersion(generator, generationVersion)
+                || generationVersion <= 10 && generator.stable(NetherWorldgen.G09_SETTINGS);
+    }
 }

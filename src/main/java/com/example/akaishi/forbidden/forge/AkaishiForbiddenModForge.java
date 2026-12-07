@@ -50,6 +50,9 @@ import com.example.akaishi.forbidden.nether.ecology.WitheredCowEntity;
 import com.example.akaishi.forbidden.nether.ecology.WitheredSheepEntity;
 import com.example.akaishi.forbidden.nether.ecology.WitheredHoglinEntity;
 import com.example.akaishi.forbidden.nether.ecology.WitheredZoglinEntity;
+import com.example.akaishi.forbidden.nether.ecology.UpperHostileEntity;
+import com.example.akaishi.forbidden.nether.ecology.UpperHostileSpawns;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import com.example.akaishi.forbidden.nether.ecology.WitheredZombifiedPiglinEntity;
 import com.example.akaishi.forbidden.nether.ecology.WitheredMountainHorseEntity;
 import com.example.akaishi.forbidden.nether.ecology.MountainHorseDashInput;
@@ -146,6 +149,7 @@ public final class AkaishiForbiddenModForge {
         modBus.addListener(WitheredSheepSpawnRegistration::register);
         modBus.addListener(WitheredHoglinSpawnRegistration::register);
         modBus.addListener(WitheredZoglinSpawnRegistration::register);
+        modBus.addListener(UpperHostileSpawns::register);
         modBus.addListener(WitheredZombifiedPiglinSpawnRegistration::register);
         modBus.addListener(ObsidianAmbushLizardSpawnRegistration::register);
         modBus.addListener(WitheredMountainHorseSpawnRegistration::register);
@@ -162,6 +166,13 @@ public final class AkaishiForbiddenModForge {
             event.put(AkaishiForbiddenEntities.WITHERED_ZOGLIN.get(), WitheredZoglinEntity.createAttributes().build());
             event.put(AkaishiForbiddenEntities.WITHERED_ZOMBIFIED_PIGLIN.get(), WitheredZombifiedPiglinEntity.createAttributes().build());
             event.put(AkaishiForbiddenEntities.OBSIDIAN_AMBUSH_LIZARD.get(), ObsidianAmbushLizardEntity.createAttributes().build());
+            event.put(AkaishiForbiddenEntities.REMNANT_WALKER.get(), UpperHostileEntity.attributes(22, 0.23, 4, 24).build());
+            event.put(AkaishiForbiddenEntities.REMNANT_SKELETON.get(), UpperHostileEntity.attributes(18, 0.24, 3, 24).build());
+            event.put(AkaishiForbiddenEntities.OBSIDIAN_COLOSSUS.get(), UpperHostileEntity.attributes(54, 0.19, 9, 20)
+                    .add(Attributes.ARMOR, 8).add(Attributes.KNOCKBACK_RESISTANCE, 0.85)
+                    .add(Attributes.ATTACK_KNOCKBACK, 1.25).build());
+            event.put(AkaishiForbiddenEntities.WARPED_FIEND.get(), UpperHostileEntity.attributes(20, 0.30, 5, 24).build());
+            event.put(AkaishiForbiddenEntities.INCINERATION_THRALL.get(), UpperHostileEntity.attributes(12, 0.27, 3, 18).build());
             event.put(AkaishiForbiddenEntities.WITHERED_MOUNTAIN_HORSE.get(), WitheredMountainHorseEntity.createAttributes().build());
         });
         modBus.addListener((FMLCommonSetupEvent event) -> event.enqueueWork(MountainHorseDashInput::register));

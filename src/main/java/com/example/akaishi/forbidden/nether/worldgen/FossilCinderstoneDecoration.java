@@ -29,7 +29,7 @@ public final class FossilCinderstoneDecoration {
     private FossilCinderstoneDecoration() { }
 
     public static boolean supports(NoiseBasedChunkGenerator generator) {
-        return generator.stable(NetherWorldgen.G11F_SETTINGS) || generator.stable(NetherWorldgen.G14_SETTINGS);
+        return NetherWorldgen.isG11F(generator) || NetherWorldgen.isG14(generator);
     }
 
     /** Called from the TAIL of ChunkGenerator.applyBiomeDecoration. */

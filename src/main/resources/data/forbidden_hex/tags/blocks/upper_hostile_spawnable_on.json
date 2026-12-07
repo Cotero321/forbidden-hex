@@ -1,0 +1,10 @@
+{
+  "replace": false,
+  "values": [
+    "#forbidden_hex:withered_pig_spawnable_on",
+    "#forbidden_hex:obsidian_ambush_lizard_spawnable_on",
+    "forbidden_hex:forbidden_hex_pale_soulstone",
+    "forbidden_hex:forbidden_hex_sulfur_crust",
+    "forbidden_hex:forbidden_hex_soul_silt"
+  ]
+}

@@ -16,20 +16,26 @@ public final class PalaceTerrainField {
     public PalaceTerrainField(NetherLandmarkPlanner planner) { this.planner = java.util.Objects.requireNonNull(planner); }
 
     public double height(int x, int z, double rawHeight) {
+        return height(x, z, rawHeight, rawHeight);
+    }
+
+    public double height(int x, int z, double rawHeight, double reliefHeight) {
         if (!Double.isFinite(rawHeight) || rawHeight < 140 || rawHeight > 184) {
             throw new IllegalArgumentException("G08 requires the frozen finite G05/G06 raw height channel");
         }
         int rx = NetherLandmarkPlanner.palaceRegionAt(x), rz = NetherLandmarkPlanner.palaceRegionAt(z);
         double cut = 0;
+        double coreWeight = 0;
         for (int dz = -1; dz <= 1; dz++) for (int dx = -1; dx <= 1; dx++) {
             var plan = plan(rx + dx, rz + dz);
             if (plan.status() != NetherLandmarkPlanner.Status.PENDING_TERRAIN) continue;
             double weight = weight(plan.core(), x, z);
             if (weight == 0) continue;
+            coreWeight = Math.max(coreWeight, weight);
             double target = Math.max(140, Math.min(156, plan.minRawHeight()));
             cut = Math.max(cut, weight * Math.min(16, Math.max(0, rawHeight - target)));
         }
-        return rawHeight - cut;
+        return rawHeight - cut + (1 - coreWeight) * (reliefHeight - rawHeight);
     }
 
     /** Continuous block-space core edges, smoothstep to zero across the 128-block transition. */

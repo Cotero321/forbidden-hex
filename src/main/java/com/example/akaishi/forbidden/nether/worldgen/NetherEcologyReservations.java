@@ -44,8 +44,8 @@ public final class NetherEcologyReservations {
     /** Features run after STRUCTURE_REFERENCES. Use only starts in the generation region's vanilla cache. */
     public static List<Mask> forDecoration(WorldGenLevel world, NetherLandmarkPlanner planner, ChunkPos chunk,
                                            NoiseBasedChunkGenerator generator) {
-        if (!generator.stable(NetherWorldgen.G14_SETTINGS)
-                && !(generator.stable(NetherWorldgen.G11F_SETTINGS) && PerChunkLandmarkPlacement.find(
+        if (!NetherWorldgen.isG14(generator)
+                && !(NetherWorldgen.isG11F(generator) && PerChunkLandmarkPlacement.find(
                         world.registryAccess(), PerChunkLandmarkPlacement.PASSAGE_F_SET) != null)) return forChunk(planner, chunk);
         var manager = world.getLevel().structureManager();
         if (world instanceof WorldGenRegion region) manager = manager.forWorldGenRegion(region);

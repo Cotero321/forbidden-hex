@@ -1,0 +1,7 @@
+{
+  "replace": false,
+  "values": [
+    "forbidden_hex:nether/obsidian_tables",
+    "forbidden_hex:nether/g11f_v1/obsidian_tables"
+  ]
+}

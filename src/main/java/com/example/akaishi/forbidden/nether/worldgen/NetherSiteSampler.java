@@ -70,7 +70,7 @@ public final class NetherSiteSampler {
                 if (y + 3 < 256 && solid(column, y) && clear(column, y + 1, 3)) feet = y + 1;
                 break;
             }
-            if (feet == 0) return 0;
+            if (feet == 0 || feet > T1PassageLayout.MAX_UPPER_FEET) return 0;
             min = Math.min(min, feet); max = Math.max(max, feet);
         }
         // The later structure may bridge one block, but larger egress steps require another site.

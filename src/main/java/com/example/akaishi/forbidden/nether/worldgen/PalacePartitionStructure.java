@@ -18,7 +18,7 @@ public final class PalacePartitionStructure extends Structure {
     public PalacePartitionStructure(StructureSettings settings,int generationVersion){super(settings);this.generationVersion=generationVersion;}
     @Override public StructureType<?> type(){return NetherWorldgen.PALACE_STRUCTURE.get();}
     @Override protected Optional<GenerationStub> findGenerationPoint(GenerationContext c){
-        if(!(c.chunkGenerator() instanceof NoiseBasedChunkGenerator gen)||!gen.stable(generationVersion==16?NetherWorldgen.G14_SETTINGS:generationVersion==15?NetherWorldgen.G11F_SETTINGS:generationVersion==14?NetherWorldgen.G11E_SETTINGS:generationVersion==13?NetherWorldgen.G11D_SETTINGS:generationVersion==12?NetherWorldgen.G11C_SETTINGS:generationVersion==11?NetherWorldgen.G11_SETTINGS:NetherWorldgen.G10_SETTINGS)
+        if(!(c.chunkGenerator() instanceof NoiseBasedChunkGenerator gen)||!NetherWorldgen.supportsStructureVersion(gen, generationVersion)
                 ||!(gen.getBiomeSource() instanceof PlannedNetherBiomeSource)||c.heightAccessor().getMinBuildHeight()!=0||c.heightAccessor().getHeight()!=256)return Optional.empty();
         var planner=generationVersion>=11?NetherPlanningContext.forG11(gen,c.randomState()):NetherPlanningContext.forG10(gen,c.randomState());
         int x=c.chunkPos().getMinBlockX(),z=c.chunkPos().getMinBlockZ();

@@ -1,0 +1,17 @@
+{
+  "type": "forbidden_hex:upper_nether_landform",
+  "raw_height": "forbidden_hex:nether/g05_v1/height",
+  "humidity": {
+    "type": "minecraft:shifted_noise",
+    "noise": "minecraft:vegetation",
+    "shift_x": "minecraft:shift_x",
+    "shift_y": 0.0,
+    "shift_z": "minecraft:shift_z",
+    "xz_scale": 0.25,
+    "y_scale": 0.0
+  },
+  "hill_region": "forbidden_hex:nether/g08_v1/hill_channel",
+  "table_region": "forbidden_hex:nether/g08_v1/table_channel",
+  "broad_noise": "forbidden_hex:nether/upper_relief/broad",
+  "ridge_noise": "forbidden_hex:nether/upper_relief/ridge"
+}

@@ -30,7 +30,7 @@ public final class NetherGroundcoverFeature extends Feature<NoneFeatureConfigura
         var world = context.level();
         if (!world.getLevel().dimension().equals(Level.NETHER)
                 || !(context.chunkGenerator() instanceof NoiseBasedChunkGenerator generator)
-                || !(generator.stable(NetherWorldgen.G11D_SETTINGS)||generator.stable(NetherWorldgen.G11E_SETTINGS)||generator.stable(NetherWorldgen.G11F_SETTINGS)||generator.stable(NetherWorldgen.G14_SETTINGS))
+                || !(generator.stable(NetherWorldgen.G11D_SETTINGS)||generator.stable(NetherWorldgen.G11E_SETTINGS)||NetherWorldgen.isG11F(generator)||NetherWorldgen.isG14(generator))
                 || !(generator.getBiomeSource() instanceof PlannedNetherBiomeSource)
                 || world.getMinBuildHeight() != 0 || world.getHeight() != 256) return false;
         var chunk = new ChunkPos(context.origin());

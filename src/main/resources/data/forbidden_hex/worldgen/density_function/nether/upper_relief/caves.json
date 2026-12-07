@@ -1,0 +1,58 @@
+{
+  "type": "minecraft:range_choice",
+  "input": {
+    "type": "minecraft:y_clamped_gradient",
+    "from_y": 0,
+    "to_y": 256,
+    "from_value": 0,
+    "to_value": 256
+  },
+  "min_inclusive": 135,
+  "max_exclusive": 256,
+  "when_in_range": {
+    "type": "minecraft:range_choice",
+    "input": "forbidden_hex:nether/g08_v1/entrance_channel",
+    "min_inclusive": 0.1,
+    "max_exclusive": 0.65,
+    "when_in_range": {
+      "type": "minecraft:range_choice",
+      "input": "forbidden_hex:nether/upper_relief/surface_gap",
+      "min_inclusive": -1,
+      "max_exclusive": 12,
+      "when_in_range": {
+        "type": "minecraft:max",
+        "argument1": {
+          "type": "minecraft:add",
+          "argument1": {
+            "type": "minecraft:abs",
+            "argument": "forbidden_hex:nether/g08_v1/cave_path"
+          },
+          "argument2": -0.12
+        },
+        "argument2": {
+          "type": "minecraft:mul",
+          "argument1": 0.125,
+          "argument2": {
+            "type": "minecraft:add",
+            "argument1": "forbidden_hex:nether/upper_relief/surface_gap",
+            "argument2": {
+              "type": "minecraft:mul",
+              "argument1": -1,
+              "argument2": "forbidden_hex:nether/g08_v1/entrance_depth"
+            }
+          }
+        }
+      },
+      "when_out_of_range": 1
+    },
+    "when_out_of_range": {
+      "type": "minecraft:range_choice",
+      "input": "forbidden_hex:nether/upper_relief/surface_gap",
+      "min_inclusive": 4,
+      "max_exclusive": 12,
+      "when_in_range": "forbidden_hex:nether/upper_relief/cave_shape",
+      "when_out_of_range": 1
+    }
+  },
+  "when_out_of_range": 1
+}

@@ -1,4 +1,9 @@
 {
+  "entity.forbidden_hex.remnant_walker": "Remnant Walker",
+  "entity.forbidden_hex.remnant_skeleton": "Remnant Skeleton",
+  "entity.forbidden_hex.obsidian_colossus": "Obsidian Colossus",
+  "entity.forbidden_hex.warped_fiend": "Warped Fiend",
+  "entity.forbidden_hex.incineration_thrall": "Incineration Thrall",
   "entity.forbidden_hex.graytail_rock_rat": "Graytail Rock Rat",
   "entity.forbidden_hex.ash_beetle": "Ash Beetle",
   "entity.forbidden_hex.ember_moth": "Ember Moth",

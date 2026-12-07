@@ -28,7 +28,9 @@ public final class SpellLightNodes {
         NODE(ForbiddenVisualMaterials.SPELL_NODE, SpellVfx.GLOW),
         HEX_ORB(ForbiddenVisualMaterials.HEX_ORB_NODE, SpellVfx.COMET),
         OFFERING(ForbiddenVisualMaterials.OFFERING_ORBIT, SpellVfx.RING),
-        SOURCE_HALO(VisualMaterials.GLOW, SpellVfx.HALO);
+        SOURCE_HALO(VisualMaterials.GLOW, SpellVfx.HALO),
+        FURNACE_CORE(VisualMaterials.EMISSIVE, new ResourceLocation(AkaishiMod.MOD_ID,
+                "textures/entity/incineration_thrall_core.png"));
 
         private final ResourceLocation material;
         private final ResourceLocation texture;

@@ -14,9 +14,10 @@ import java.util.Map;
 
 /** Immutable block program. Every shaft/door/stair write belongs to this persisted structure piece. */
 public final class T1PassageLayout {
+    static final int MAX_UPPER_FEET = 190;
     public record Plan(int x, int z, int lower, int upper, int exitSign, int extraConnection) {
         public Plan {
-            if (lower < 72 || lower > 118 || upper < 139 || upper > 190 || upper <= lower + 14
+            if (lower < 72 || lower > 118 || upper < 139 || upper > MAX_UPPER_FEET || upper <= lower + 14
                     || Math.abs(exitSign) != 1 || extraConnection < 0 || extraConnection > 32 || extraConnection % 8 != 0
                     || Math.abs((long)x) > NetherLandmarkPlanner.WORLD_LIMIT - 64L
                     || Math.abs((long)z) > NetherLandmarkPlanner.WORLD_LIMIT - 64L) throw new IllegalArgumentException("Invalid T1 plan");
