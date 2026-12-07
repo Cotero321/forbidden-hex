@@ -1,6 +1,7 @@
 package com.example.akaishi.forbidden.forge.client;
 
 import com.example.akaishi.AkaishiMod;
+import com.example.akaishi.forbidden.forge.client.visual.ChalkSheen;
 import com.example.akaishi.forbidden.magic.table.MagicGlyphs;
 import com.example.akaishi.forbidden.ritual.RitualCategory;
 import com.example.akaishi.forbidden.ritual.RitualChalkBlock;
@@ -27,6 +28,7 @@ public final class RitualChalkRenderer implements BlockEntityRenderer<RitualChal
     private static final RenderType ARC = groundTexture("ritual_chalk_arc");
     private final Map<RitualCategory, RenderType> strokes = new EnumMap<>(RitualCategory.class);
     private final Font font;
+    private final ChalkSheen sheen = new ChalkSheen();
 
     public RitualChalkRenderer(BlockEntityRendererProvider.Context context) {
         font = context.getFont();
@@ -60,6 +62,9 @@ public final class RitualChalkRenderer implements BlockEntityRenderer<RitualChal
             poses.scale(.049f, -.049f, .049f);
             font.drawInBatch(glyph, -font.width(glyph) * .5f, -3.5f, 0xff000000 | category.rgb(), false,
                     poses.last().pose(), buffers, Font.DisplayMode.NORMAL, 0, light);
+            if (category == RitualCategory.OVERWORLD) {
+                sheen.render(mark, partialTick, font, glyph, poses.last().pose(), buffers);
+            }
             poses.popPose();
         }
         float pulse = 0;

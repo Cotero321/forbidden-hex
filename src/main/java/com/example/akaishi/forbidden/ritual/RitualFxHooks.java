@@ -1,5 +1,6 @@
 package com.example.akaishi.forbidden.ritual;
 
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.ItemStack;
 
 /**
@@ -14,6 +15,8 @@ public final class RitualFxHooks {
     public static final int END_ABORTED = 2;
 
     public interface Client {
+        default void chalkMotes(RitualChalkBlockEntity mark, RitualCategory category, RandomSource random) { }
+
         /** 核心收到同步（中心物品或演出状态变化，含进入区块时的首包）。 */
         void coreSynced(RitualCoreBlockEntity core);
 

@@ -3,6 +3,7 @@ package com.example.akaishi.forbidden.forge.client.visual;
 import com.example.akaishi.AkaishiMod;
 import com.example.akaishi.forbidden.magic.particle.AkaishiMagicParticles;
 import com.example.akaishi.forbidden.ritual.RitualCategory;
+import com.example.akaishi.forbidden.ritual.RitualChalkBlockEntity;
 import com.example.akaishi.forbidden.ritual.RitualCoreBlockEntity;
 import com.example.akaishi.forbidden.ritual.RitualFxHooks;
 import com.example.akaishi.forbidden.ritual.RitualLayout;
@@ -29,6 +30,7 @@ import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.ItemDisplayContext;
@@ -88,6 +90,7 @@ public final class RitualClientFx implements RitualFxHooks.Client {
                 modelView.setIdentity();
                 RenderSystem.applyModelViewMatrix();
                 renderScene(frame.level(), frame.poseStack(), frame.camera(), frame.partialTick());
+                ChalkSheen.flush(frame.level());
             } finally {
                 modelView.popPose();
                 RenderSystem.applyModelViewMatrix();
@@ -211,6 +214,23 @@ public final class RitualClientFx implements RitualFxHooks.Client {
         if (JOBS.size() < MAX_JOBS) JOBS.add(job);
     }
 
+    @Override
+    public void chalkMotes(RitualChalkBlockEntity mark, RitualCategory category, RandomSource random) {
+        if (!(mark.getLevel() instanceof ClientLevel level)) return;
+        BlockPos pos = mark.getBlockPos();
+        double x = pos.getX() + .5 + (random.nextDouble() - .5) * .34;
+        double y = pos.getY() + .045;
+        double z = pos.getZ() + .5 + (random.nextDouble() - .5) * .34;
+        if (!ForbiddenVisualBudgets.SPELL.reserveLocal(level, x, y, z)) return;
+        double dx = (random.nextDouble() - .5) * .026;
+        double dz = (random.nextDouble() - .5) * .026;
+        if (category == RitualCategory.NETHER) {
+            level.addParticle(ParticleTypes.SMALL_FLAME, x, y, z, dx, .024 + .018 * random.nextDouble(), dz);
+        } else if (category == RitualCategory.END) {
+            level.addParticle(ParticleTypes.PORTAL, x, y, z, dx * 9, .08 + .12 * random.nextDouble(), dz * 9);
+        }
+    }
+
     private static long gameTime(RitualCoreBlockEntity core) {
         if (core.getLevel() != null) return core.getLevel().getGameTime();
         ClientLevel level = Minecraft.getInstance().level;
@@ -223,6 +243,7 @@ public final class RitualClientFx implements RitualFxHooks.Client {
     }
 
     private static void clear() {
+        ChalkSheen.clear();
         RitualFeatherAfterimage.clear();
         GLOW.clear();
         glowLevel = null;
@@ -668,6 +689,7 @@ public final class RitualClientFx implements RitualFxHooks.Client {
 
     @SubscribeEvent
     public static void render(RenderLevelStageEvent event) {
+        if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_SOLID_BLOCKS) ChalkSheen.beginFrame();
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES || PostComposite.deferred()) return;
         renderScene(Minecraft.getInstance().level, event.getPoseStack(), event.getCamera(), event.getPartialTick());
     }

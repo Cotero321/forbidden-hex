@@ -2,6 +2,7 @@ package com.example.akaishi.forbidden.ritual;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
@@ -31,6 +32,15 @@ public final class RitualChalkBlock extends Block implements RitualStructurePart
     @Override
     public RitualChalkBlockEntity newBlockEntity(BlockPos pos, BlockState state) {
         return new RitualChalkBlockEntity(pos, state);
+    }
+
+    @Override
+    public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource random) {
+        if (!state.getValue(WRITTEN) || state.getValue(RitualProperties.CATEGORY) == RitualCategory.OVERWORLD
+                || random.nextInt(5) != 0) return;
+        if (level.getBlockEntity(pos) instanceof RitualChalkBlockEntity mark && !mark.wordId().isEmpty()) {
+            RitualFxHooks.client().chalkMotes(mark, state.getValue(RitualProperties.CATEGORY), random);
+        }
     }
 
     @Override
