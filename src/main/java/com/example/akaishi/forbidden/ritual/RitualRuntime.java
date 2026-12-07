@@ -1,5 +1,6 @@
 package com.example.akaishi.forbidden.ritual;
 
+import com.example.akaishi.forbidden.forge.CodexReadingProgress;
 import com.example.akaishi.forbidden.altar.SourceAltarBlockEntity;
 import com.example.akaishi.forbidden.altar.SourceEnergyNetwork;
 import com.example.akaishi.forbidden.api.sanity.SanityChangeSource;
@@ -885,6 +886,7 @@ public final class RitualRuntime {
             entity.fxEnd(RitualFxHooks.END_SUCCESS);
             entity.syncFx(true, false, field.energyPerSecond(), null, matchedMask(def, entity.summary()));
             entity.markRunChanged();
+            if (initiator instanceof ServerPlayer server) CodexReadingProgress.mark(server, "ritual_success");
             notify(level, core, msg("field_started", field.durationSeconds(), field.energyPerSecond()));
             return;
         }
@@ -907,6 +909,7 @@ public final class RitualRuntime {
         if (!RitualTravel.applies(def)) {
             for (Outcome outcome : def.outcomes()) runOutcome(level, core, initiator, outcome);
         }
+        if (initiator instanceof ServerPlayer server) CodexReadingProgress.mark(server, "ritual_success");
         Component result = msg("success", name(def));
         List<Player> audience = playersInRange(level, core, initiator);
         for (Player player : audience) showResult(player, run, result);

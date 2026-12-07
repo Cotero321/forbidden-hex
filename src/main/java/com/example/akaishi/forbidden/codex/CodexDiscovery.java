@@ -11,6 +11,7 @@ import net.minecraft.world.item.ItemStack;
 
 public final class CodexDiscovery {
     public static final ResourceLocation FIRST_WORD = new ResourceLocation("forbidden_hex", "first_word");
+    private static final ResourceLocation WORDS = new ResourceLocation("forbidden_hex", "words");
     private static final String INTRODUCTION = "forbidden_hex:forbidden_codex";
     private static final String BOOK_GRANTED = "forbidden_hex:codex/book_granted";
 
@@ -47,14 +48,17 @@ public final class CodexDiscovery {
             state.setCodexStage(INTRODUCTION, 1);
             state.markCodexNodeLearned(INTRODUCTION);
         }
+        if (state != null && state.hasFirstSeen(FIRST_WORD.toString())) learnWordStage(player);
     }
 
     public static void learnFirstWord(ServerPlayer player) {
         var state = SanityServiceImpl.state(player);
         if (state == null || !state.markFirstSeen(FIRST_WORD.toString())) return;
-        if (!state.hasCodexNode(INTRODUCTION)) deliver(player);
-        state.setCodexStage("forbidden_hex:words", 1);
-        state.markCodexNodeLearned("forbidden_hex:words");
-        state.markCodexUnlock("forbidden_hex:codex/words");
+        if (state.hasCodexNode(INTRODUCTION)) learnWordStage(player);
+    }
+
+    private static void learnWordStage(ServerPlayer player) {
+        var state = SanityServiceImpl.state(player);
+        if (state.codexStage(WORDS.toString()) == 0) CodexService.study(player, WORDS);
     }
 }

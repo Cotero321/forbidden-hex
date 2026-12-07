@@ -966,6 +966,10 @@ public final class RitualRuntimeGameTests {
         });
         helper.runAfterDelay(20, () -> {
             helper.assertTrue(level.getGameTime() - start == 20, "Expected exactly 20 elapsed world ticks");
+            // Neighbouring tests' block changes can queue an altar rescan; finish it like altar() does so the
+            // receiver is operational and this check isolates the shared-donor contract.
+            for (int i = 0; i < 8192 && !receiver.isOperational(); i++) receiver.scanStep(8192);
+            helper.assertTrue(receiver.isOperational(), "Receiver altar did not finish its rescan");
             long beforeReverse = receiver.energyUnits();
             long drainDebit = pulseWithInitiator(level, drainPos, drain, drainActor);
             float donorAfterDrain = donor.getHealth();

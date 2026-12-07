@@ -5,12 +5,14 @@ import com.example.akaishi.forbidden.codex.CodexNode;
 import com.example.akaishi.forbidden.codex.CodexNodeState;
 import com.example.akaishi.forbidden.codex.CodexTable;
 import com.example.akaishi.forbidden.forge.CodexResearchSync.Progress;
+import com.example.akaishi.forbidden.forge.CodexResearchSync.Snapshot;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /** The five local directories and the server snapshot for this reader. */
 final class CodexHeldIndex {
@@ -72,15 +74,30 @@ final class CodexHeldIndex {
     private static final Progress LOCKED = new Progress(CodexNodeState.LOCKED, 0, 0, false);
 
     private static Map<ResourceLocation, Progress> snapshot = Map.of();
+    private static Set<String> words = Set.of();
+    private static Set<String> materials = Set.of();
 
     private CodexHeldIndex() {}
 
-    static void accept(Map<ResourceLocation, Progress> progress) {
-        snapshot = progress;
+    static void accept(Snapshot data) {
+        boolean changed = !snapshot.equals(data.progress()) || !words.equals(data.words())
+                || !materials.equals(data.materials());
+        snapshot = data.progress();
+        words = data.words();
+        if (!materials.equals(data.materials())) materials = data.materials();
+        if (changed) {
+            CodexHeldPages.clearBodyCache();
+        }
+    }
+
+    static Set<String> materials() { return materials; }
+    static boolean knowsWord(String id) { return words.contains(id); }
+    static boolean learned(ResourceLocation node) {
+        return snapshot.getOrDefault(node, LOCKED).state() == CodexNodeState.LEARNED;
     }
 
     static void clear() {
-        snapshot = Map.of();
+        accept(new Snapshot(Map.of(), Set.of(), Set.of()));
     }
 
     static int volumes() {

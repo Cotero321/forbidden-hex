@@ -10,6 +10,11 @@ import com.example.akaishi.forbidden.magic.rework.ReworkFxDescriptor.Trigger;
 public final class ReworkWordCatalog {
     public static final int SEMANTIC_VERSION = 3;
     public enum Category { EFFECT, DELIVERY, SHAPE, TIMING, MODIFIER, TARGET }
+
+    public static boolean isTargetWord(String id) {
+        Word word = byId(id);
+        return word != null && word.category() == Category.TARGET;
+    }
     public enum Axis { ATTACK, DEFENSE, UTILITY, NONE }
     public record Word(String id, String label, Category category, Axis axis, String base,
             String unit, int cost, int cooldownTicks, int windupTicks, int durationTicks,

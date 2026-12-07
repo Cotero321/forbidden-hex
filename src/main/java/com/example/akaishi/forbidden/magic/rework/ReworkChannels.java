@@ -38,7 +38,8 @@ public final class ReworkChannels {
     /** Deflection per HP of effective damage taken (temporary value). */
     static final double DEFLECT_DEGREES_PER_HP = 1.5;
     private static final Set<String> SUPPORTED = Set.of(WordKey.CHANNEL.label(), WordKey.STRIKE.label(), WordKey.LINE.label(),
-            WordKey.SUSTAIN.label(), WordKey.RAMP.label(), WordKey.STEADY.label(), WordKey.REACH.label());
+            WordKey.SUSTAIN.label(), WordKey.RAMP.label(), WordKey.STEADY.label(), WordKey.REACH.label(),
+            WordKey.BREACH.label(), WordKey.RESTRAIN.label());
     private static final Map<UUID, Cast> ACTIVE = new HashMap<>();
 
     public static final class Cast {
@@ -50,6 +51,7 @@ public final class ReworkChannels {
         private int bought, pulses, hits;
         private long lastStep = -1;
         private boolean done;
+        private boolean alarmed;
         private double pendingDegrees, pendingAzimuth, lastDeflection;
         private Cast(ServerPlayer caster, InteractionHand hand, ReworkCompiledPlan[] plan) {
             this.caster = caster; this.hand = hand; this.plan = plan;
@@ -141,8 +143,7 @@ public final class ReworkChannels {
         if (cast == null || cast.done) return;
         var s = cast.session.state();
         if (s == ReworkCastSessions.State.ENDED || s == ReworkCastSessions.State.QUARANTINED) return;
-        double degrees = Math.min(MAX_DEFLECT_DEGREES, amount * DEFLECT_DEGREES_PER_HP)
-                * ReworkWorldAmounts.hp(cast.plan[0].modifiers().perturbationFactor());
+        double degrees = damageDeflection(amount, cast.plan[0].modifiers().perturbationFactor());
         if (degrees > cast.pendingDegrees) {
             cast.pendingDegrees = degrees;
             cast.pendingAzimuth = player.getRandom().nextDouble() * 360;
@@ -186,6 +187,10 @@ public final class ReworkChannels {
         if (deflect > 0) { direction = deflect(direction, deflect, cast.pendingAzimuth); cast.lastDeflection = deflect; }
         ServerLevel level = cast.caster.serverLevel();
         Vec3 start = exit.outlet();
+        if (!cast.alarmed) {
+            cast.alarmed = true;
+            ReworkRestraint.castAlarm(cast.caster, cast.plan[0], start);
+        }
         Vec3 far = start.add(direction.scale(length));
         var wall = level.clip(new ClipContext(start, far, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, cast.caster));
         Vec3 end = wall.getType() == HitResult.Type.MISS ? far : wall.getLocation();
@@ -223,7 +228,8 @@ public final class ReworkChannels {
         var ticket = engine.reserve(cast.grant, effect.word().id(), due.pulse().index(), 0, target.getUUID(), share, now);
         if (ticket == null) return;
         boolean[] landed = {false};
-        var source = ReworkDamageTypes.source(cast.caster.serverLevel(), cast.caster, effect.context().wordInk().id());
+        var source = ReworkDamageTypes.source(cast.caster.serverLevel(), cast.caster, effect.context().wordInk().id(),
+                cast.plan[0].modifiers().armorIgnoreRatio());
         boolean committed = engine.deliver(ticket, now, () -> landed[0] = target.hurt(source, damage));
         if (!committed) return;
         if (landed[0]) cast.hits++;
@@ -232,6 +238,10 @@ public final class ReworkChannels {
     }
 
     /** Tilts {@code d} by exactly {@code degrees} towards the perpendicular at {@code azimuthDegrees} around d. */
+    static double damageDeflection(float damage, ExactValue factor) {
+        return Math.min(MAX_DEFLECT_DEGREES, damage * DEFLECT_DEGREES_PER_HP) * ReworkWorldAmounts.hp(factor);
+    }
+
     static Vec3 deflect(Vec3 d, double degrees, double azimuthDegrees) {
         d = d.normalize();
         Vec3 up = Math.abs(d.y) > .99 ? new Vec3(1, 0, 0) : new Vec3(0, 1, 0);
