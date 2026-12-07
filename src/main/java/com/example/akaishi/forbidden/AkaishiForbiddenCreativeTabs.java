@@ -120,6 +120,7 @@ public final class AkaishiForbiddenCreativeTabs {
         accept(output, BrewingItems.WOOD_ASH);
         accept(output, BrewingItems.GRASS_ASH);
         BrewingItems.addCreativeItems(output);
+        accept(output, ForbiddenMaterialItems.duskrootSporeSac);
         UpperFarmContent.addCreativeItems(output);
         accept(output, AkaishiSanityItems.sanityTonic);
         accept(output, AkaishiSanityItems.greaterSanityTonic);
@@ -182,6 +183,7 @@ public final class AkaishiForbiddenCreativeTabs {
         accept(output, AkaishiCodexItems.knowledgeTest);
         accept(output, ForbiddenMaterialItems.goldenMelonSlice);
         accept(output, ForbiddenMaterialItems.sculkLifeform);
+        accept(output, ForbiddenMaterialItems.remnantOldToken);
         accept(output, AkaishiMotherAltarBlocks.CHISHI_ESSENCE_BLOCK);
     }
 

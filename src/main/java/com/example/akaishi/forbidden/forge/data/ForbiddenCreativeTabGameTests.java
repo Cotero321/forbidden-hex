@@ -161,17 +161,19 @@ public final class ForbiddenCreativeTabGameTests {
         member(helper, rituals, new ItemStack(ForbiddenMaterialItems.witherCharm.get()));
         Collection<ItemStack> misc = tab("misc").getDisplayItems();
         // Includes the familiar refitter, all 28 familiar materials, 5 part templates and every familiar skill book.
-        int expectedMisc = 96 + com.example.akaishi.forbidden.familiar.core.FamiliarPartSlot.ORDER.size()
+        int expectedMisc = 97 + com.example.akaishi.forbidden.familiar.core.FamiliarPartSlot.ORDER.size()
                 + com.example.akaishi.forbidden.familiar.core.FamiliarBookSkill.values().length;
         helper.assertTrue(misc.size() == expectedMisc, "Incorrect miscellaneous item count: " + misc.size() + " != " + expectedMisc);
         familiarAndTransmutationItems().forEach(stack -> member(helper, misc, stack));
         member(helper, misc, new ItemStack(AkaishiCodexItems.knowledgeTest.get()));
         member(helper, misc, new ItemStack(ForbiddenMaterialItems.goldenMelonSlice.get()));
         member(helper, misc, new ItemStack(ForbiddenMaterialItems.sculkLifeform.get()));
+        member(helper, misc, new ItemStack(ForbiddenMaterialItems.remnantOldToken.get()));
         member(helper, misc, new ItemStack(AkaishiMotherAltarBlocks.CHISHI_ESSENCE_BLOCK.get()));
         Collection<ItemStack> brewing = tab("herbs_brewing").getDisplayItems();
         UpperFarmContent.addCreativeItems((stack, visibility) -> member(helper, brewing, stack));
         BrewingItems.addCreativeItems((stack, visibility) -> member(helper, brewing, stack));
+        member(helper, brewing, new ItemStack(ForbiddenMaterialItems.duskrootSporeSac.get()));
         member(helper, brewing, new ItemStack(BrewingBlocks.OVEN.get()));
         member(helper, brewing, new ItemStack(BrewingBlocks.CRUCIBLE.get()));
         member(helper, brewing, new ItemStack(BrewingItems.WOOD_ASH.get()));
@@ -279,6 +281,8 @@ public final class ForbiddenCreativeTabGameTests {
         output.accept(AkaishiSanityItems.greaterSanityTonic.get());
         output.accept(ForbiddenMaterialItems.goldenMelonSlice.get());
         output.accept(ForbiddenMaterialItems.sculkLifeform.get());
+        output.accept(ForbiddenMaterialItems.remnantOldToken.get());
+        output.accept(ForbiddenMaterialItems.duskrootSporeSac.get());
         output.accept(ForbiddenMaterialItems.witherCharm.get());
         output.accept(AkaishiMotherAltarBlocks.CHISHI_ESSENCE_BLOCK.get());
         output.accept(AkaishiMagicItems.magicBrush.get());

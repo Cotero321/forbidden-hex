@@ -35,8 +35,7 @@ public final class RemnantCurrencyGameTests {
 
     private static int offerCount(RemnantRoutine.Profession profession) {
         return switch (profession) {
-            case GROCER -> 5;
-            case ARTISAN, HERDER -> 6;
+            case GROCER, ARTISAN, HERDER -> 6;
             case FARMER -> 3;
             case COOK -> 8;
             case WEAVER -> 2;

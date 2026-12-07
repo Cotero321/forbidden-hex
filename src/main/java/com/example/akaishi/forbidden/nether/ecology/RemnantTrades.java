@@ -1,6 +1,7 @@
 package com.example.akaishi.forbidden.nether.ecology;
 
 import com.example.akaishi.forbidden.nether.vegetation.NetherVegetation;
+import com.example.akaishi.forbidden.item.ForbiddenMaterialItems;
 import com.example.akaishi.forbidden.nether.survival.UpperFarmContent;
 import com.example.akaishi.forbidden.nether.survival.UpperSettlementContent;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -16,6 +17,7 @@ import java.util.Optional;
 /** Asset-backed currency only: no emerald/fire-charge substitution while the icon is pending. */
 public final class RemnantTrades {
     public static final ResourceLocation CURRENCY = new ResourceLocation("forbidden_hex", "forbidden_hex_ember_gem");
+    static final int REVISION = 3;
     private RemnantTrades() { }
 
     public static Optional<Item> currency() { return BuiltInRegistries.ITEM.getOptional(CURRENCY); }
@@ -29,6 +31,7 @@ public final class RemnantTrades {
                 offers.add(offer(currency, 2, Items.BREAD, 6));
                 offers.add(offer(currency, 1, Items.TORCH, 12));
                 offers.add(offer(currency, 2, Items.BUCKET, 1));
+                offers.add(offer(ForbiddenMaterialItems.remnantOldToken.get(), 4, currency, 1));
             }
             case HERDER -> {
                 offers.add(offer(Items.WHEAT, 24, currency, 1));

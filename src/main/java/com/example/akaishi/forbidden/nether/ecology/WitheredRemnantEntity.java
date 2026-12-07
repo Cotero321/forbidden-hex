@@ -423,7 +423,7 @@ public final class WitheredRemnantEntity extends AbstractVillager implements Geo
         if (homeDimension != null) tag.putString("RemnantHomeDimension", homeDimension);
         tag.put("RemnantRoutine", routine.save());
         tag.putString("RemnantProfession", profession.name());
-        tag.putInt("RemnantTradeRevision", 2);
+        tag.putInt("RemnantTradeRevision", RemnantTrades.REVISION);
         if (assignedBed != null) tag.putLong("RemnantBed",assignedBed.asLong());
         if (sheepShelter != null) tag.putLong("SheepShelter",sheepShelter.asLong());
         if (workPoint != null) tag.putLong("RemnantWork", workPoint.asLong());
@@ -447,8 +447,11 @@ public final class WitheredRemnantEntity extends AbstractVillager implements Geo
         try { profession = RemnantRoutine.Profession.valueOf(tag.getString("RemnantProfession")); }
         catch (IllegalArgumentException ignored) { profession = RemnantRoutine.Profession.GROCER; }
         if (getOffers().isEmpty()) updateTrades();
-        else if (tag.getInt("RemnantTradeRevision") < 2)
-            RemnantTrades.currency().ifPresent(currency -> RemnantTrades.extend(this,getOffers(),currency));
+        else {
+            int revision = tag.getInt("RemnantTradeRevision");
+            if (revision < 2 || (revision < RemnantTrades.REVISION && profession == RemnantRoutine.Profession.GROCER))
+                RemnantTrades.currency().ifPresent(currency -> RemnantTrades.extend(this, getOffers(), currency));
+        }
         assignedBed = sheepShelter = null;
         routine.load(tag.getCompound("RemnantRoutine"));
         if (sameDimension && home != null) {

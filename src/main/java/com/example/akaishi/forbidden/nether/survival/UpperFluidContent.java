@@ -1,6 +1,8 @@
 package com.example.akaishi.forbidden.nether.survival;
 
 import com.example.akaishi.forbidden.AkaishiForbiddenMod;
+import com.example.akaishi.forbidden.brewing.BrewingEffectType;
+import com.example.akaishi.forbidden.brewing.BrewingStatusEffects;
 import com.example.akaishi.forbidden.nether.NetherTerrainBlocks;
 import dev.architectury.registry.registries.RegistrarManager;
 import dev.architectury.registry.registries.RegistrySupplier;
@@ -71,7 +73,8 @@ public final class UpperFluidContent {
     }
 
     private static void breathe(LivingBreatheEvent event) {
-        if (!event.canBreathe() && event.getEntity() instanceof Player player && player.getEyeInFluidType() == TYPE.get()) {
+        if (!event.canBreathe() && event.getEntity() instanceof Player player && player.getEyeInFluidType() == TYPE.get()
+                && !BrewingStatusEffects.has(player, BrewingEffectType.SINKING_WATER_ACCLIMATION)) {
             event.setConsumeAirAmount(event.getConsumeAirAmount() * 2);
         }
     }
