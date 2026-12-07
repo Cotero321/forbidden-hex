@@ -45,6 +45,10 @@
     "AncientStanceOffhandMixin"
   ],
   "client": [
+    "StartupMainMixin",
+    "StartupForgeOverlayMixin",
+    "StartupReloadMixin",
+    "StartupPresentationMixin",
     "NetherAmbientLightmapMixin",
     "MagicCoreItemRendererMixin",
     "AncientClientRevealMixin",
