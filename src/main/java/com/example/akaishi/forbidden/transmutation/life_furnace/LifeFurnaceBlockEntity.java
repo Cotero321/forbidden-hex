@@ -6,6 +6,7 @@ import com.example.akaishi.forbidden.familiar.entity.FamiliarEntity;
 import com.example.akaishi.forbidden.transmutation.BiomassLedger;
 import com.example.akaishi.forbidden.transmutation.LifeFurnaceRules;
 import com.example.akaishi.forbidden.altar.SourceEnergyNetwork;
+import com.example.akaishi.forbidden.sound.AkaishiForbiddenSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.NonNullList;
@@ -15,6 +16,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.ContainerHelper;
 import net.minecraft.world.WorldlyContainer;
 import net.minecraft.world.damagesource.DamageSource;
@@ -53,6 +55,7 @@ public final class LifeFurnaceBlockEntity extends BlockEntity implements Worldly
     private final Map<UUID, String> ledgerTypes = new HashMap<>();
     private final Map<String, Integer> pendingBiomass = new LinkedHashMap<>();
     private int status = STATUS_IDLE;
+    private long lastOutputSoundTick = Long.MIN_VALUE;
 
     public LifeFurnaceBlockEntity(BlockPos pos, BlockState state) {
         super(LifeFurnaceContent.BLOCK_ENTITY.get(), pos, state);
@@ -142,6 +145,7 @@ public final class LifeFurnaceBlockEntity extends BlockEntity implements Worldly
 
     private void flushPendingOutput() {
         if (pendingBiomass.isEmpty()) return;
+        boolean emitted = false;
         ItemStack output = items.get(OUTPUT_SLOT);
         String outputType = biomassEntityType(output);
         for (var entry : List.copyOf(pendingBiomass.entrySet())) {
@@ -163,8 +167,15 @@ public final class LifeFurnaceBlockEntity extends BlockEntity implements Worldly
             }
             if (amount == 0) pendingBiomass.remove(entityType);
             else pendingBiomass.put(entityType, amount);
+            emitted = true;
             setChanged();
             if (!output.isEmpty() && output.getCount() >= Math.min(64, output.getMaxStackSize())) break;
+        }
+        if (emitted && level instanceof ServerLevel server && lastOutputSoundTick != server.getGameTime()) {
+            // Both the backlog and fresh damage can flush in one tick; merge their output feedback.
+            lastOutputSoundTick = server.getGameTime();
+            server.playSound(null, worldPosition, AkaishiForbiddenSounds.EQUIPMENT_BIOMASS_CONVERTER_FINISH.get(),
+                    SoundSource.BLOCKS, 0.65F, 1.0F);
         }
     }
 

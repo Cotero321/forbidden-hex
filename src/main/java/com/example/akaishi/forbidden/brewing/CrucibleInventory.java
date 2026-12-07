@@ -5,6 +5,8 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.Container;
 import net.minecraft.world.ContainerHelper;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -172,6 +174,8 @@ public final class CrucibleInventory implements Container {
         items.get(BOTTLE).shrink(plan.bottles);
         for (ItemStack container : plan.returns) returns.add(container.copy());
         cancel();
+        owner.getLevel().playSound(null, owner.getBlockPos(), SoundEvents.BREWING_STAND_BREW,
+                SoundSource.BLOCKS, 0.7F, 1.0F);
     }
 
     private boolean checkHeat(BrewingHeat required) {

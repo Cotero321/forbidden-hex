@@ -12,9 +12,9 @@ import net.minecraft.world.phys.Vec3;
  * 不在客户端推断结果。全部经 {@link SpellSoundHandler} 播放，共用其配置开关、音量、28 格距离与声部预算。
  * <p>对应关系（2026-11-25）：CHARGE→起手；COMMIT→释放 + 投送词；HIT/APPLIED→该效果词（接触点）；
  * RESISTED→抵抗；FAIL→按新咒核下发的失败原因（{@link WordSoundCatalog#forFailure}：绑定失效→受阻、资源不足→no_resources、
- * 冷却变化→cooldown_denied、其余→散去）；PULSE 只在“流”时给引导脉冲（直接施法每次结算前都有 PULSE，
- * 其他投送若也播会与结果声重叠）。护盾：受击→吸收，受击且耗尽→只播破碎，自然到期→消散；建成由 APPLIED 的护词承担，
- * CLEARED 原因不明不发声。BEGIN、STOP 不发声。R06 其余 19 条已注册，待新咒核服务端下发对应信号后再接（2026-11-25）。
+ * 冷却变化→cooldown_denied、其余→散去）；PULSE 使用流脉冲、雨发射、涛首次波前的已结算消息。
+ * SOUND 是服务端确认的离散状态通知，不创建视觉效果；预留但没有执行路径的 cue 不播放。
+ * 护盾受击→吸收，耗尽→破碎，自然到期→消散；CLEARED、BEGIN、STOP 不发声。
  */
 public final class WordSoundPlayer {
     /** 超过这个 tick 数的迟到事件只补画面不补声音，避免重连或卡顿后一次放出一串旧声音。 */
@@ -36,16 +36,39 @@ public final class WordSoundPlayer {
                 if (descriptor != null) word(WordSoundCatalog.forLabel(descriptor.delivery()), origin);
             }
             case PULSE -> {
-                if (descriptor != null && CHANNEL_LABEL.equals(descriptor.delivery())) phase("channel_pulse", contact);
+                if (descriptor != null) {
+                    // 雨 has a second PULSE at landing (ratio=1); only the launched drop (ratio=0) gets rain_pass.
+                    if (contains(descriptor, com.example.akaishi.forbidden.magic.rework.ReworkWordCatalog.WordKey.RAIN)) {
+                        if (event.amountRatio() == 0) phase("rain_pass", contact);
+                    } else if (contains(descriptor, com.example.akaishi.forbidden.magic.rework.ReworkWordCatalog.WordKey.WAVE)) {
+                        phase("wave_front", contact);
+                    } else if (CHANNEL_LABEL.equals(descriptor.delivery())) phase("channel_pulse", contact);
+                }
             }
             case HIT, APPLIED -> {
-                if (descriptor != null && event.effectIndex() >= 0 && event.effectIndex() < descriptor.effects().size())
-                    word(WordSoundCatalog.forWordId(descriptor.effects().get(event.effectIndex()).word()), contact);
+                result(event, descriptor, contact);
             }
-            case RESISTED -> phase("resisted", contact);
+            case SOUND -> {
+                var sound = ReworkCastFx.Sound.fromReason(event.reason());
+                if (sound == ReworkCastFx.Sound.RESULT) result(event, descriptor, contact);
+                else if (sound != null) phase(sound.cue(), contact);
+            }
+            case RESISTED -> phase(event.reason() == ReworkCastFx.WAVE_OCCLUDED_REASON && descriptor != null
+                    && contains(descriptor, com.example.akaishi.forbidden.magic.rework.ReworkWordCatalog.WordKey.WAVE)
+                    ? "wave_occluded" : "resisted", contact);
             case FAIL -> phase(WordSoundCatalog.forFailure(event.reason()), origin);
             default -> { }
         }
+    }
+
+    private static boolean contains(ReworkFxDescriptor descriptor,
+                                    com.example.akaishi.forbidden.magic.rework.ReworkWordCatalog.WordKey key) {
+        return descriptor.words().stream().anyMatch(word -> word.id().equals(key.word().id()));
+    }
+
+    private static void result(ReworkCastFx event, ReworkFxDescriptor descriptor, Vec3 at) {
+        if (descriptor != null && event.effectIndex() >= 0 && event.effectIndex() < descriptor.effects().size())
+            word(WordSoundCatalog.forWordId(descriptor.effects().get(event.effectIndex()).word()), at);
     }
 
     /** 由 {@code ReworkWardVisuals.accept} 在修订号去重与归属检查之后调用。 */

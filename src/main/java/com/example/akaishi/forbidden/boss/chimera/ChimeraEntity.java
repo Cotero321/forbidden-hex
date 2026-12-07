@@ -28,6 +28,8 @@ import net.minecraft.world.entity.player.Player;
 import com.example.akaishi.forbidden.entity.AkaishiForbiddenEntities;
 import com.example.akaishi.forbidden.magic.MagicDamageTypes;
 import com.example.akaishi.forbidden.sound.AkaishiForbiddenSounds;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -241,6 +243,10 @@ public class ChimeraEntity extends Monster implements GeoEntity, GuardedBoss {
     private void enterSecondPhase() { entityData.set(SECOND_PHASE, true); rotateTitle(); }
 
     private void roar() {
+        if (level() instanceof ServerLevel server) {
+            server.playSound(null, getX(), getY(), getZ(), SoundEvents.ENDER_DRAGON_GROWL,
+                    SoundSource.HOSTILE, 1.35F, 1.0F);
+        }
         for (LivingEntity entity : level().getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(5D), e -> e != this)) {
             Vec3 delta = entity.position().subtract(position());
             if (delta.lengthSqr() > 0.0001D) entity.push(delta.normalize().scale(1.1D).x,

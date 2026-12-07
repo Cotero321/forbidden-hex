@@ -140,7 +140,10 @@ public final class ReworkDirectCasts {
                     // 屏: an equal-or-weaker live screen (or a degenerate frozen size) is resisted before reservation.
                     || screen&&(!(screenHalfWidth>0) || !(screenHeight>0) || !screenState.canInstall(amount,stateTicks,now))) {
                 var stream=ReworkServerSessions.visuals(cast.session);
-                if (stream!=null) stream.emit(ReworkCastFx.Phase.RESISTED,cast.target.getBoundingBox().getCenter(),cast.target.getId(),0,(short)0);
+                if (stream!=null) {
+                    if (shift && shiftTo==null) stream.sound(ReworkCastFx.Sound.SHIFT_BLOCKED,cast.caster.getBoundingBox().getCenter());
+                    else stream.emit(ReworkCastFx.Phase.RESISTED,cast.target.getBoundingBox().getCenter(),cast.target.getId(),0,(short)0);
+                }
                 return result(Status.RESISTED);
             }
             if (selfSever) {
@@ -230,7 +233,9 @@ public final class ReworkDirectCasts {
                     if (observed[0]<=0 && (effect.word().label().equals(WordKey.HEAL.label()) || applied[0] && (effect.word().label().equals(WordKey.STRIKE.label()) || siphon))) return;
                     var phase=!applied[0]?ReworkCastFx.Phase.RESISTED:effect.word().label().equals(WordKey.STRIKE.label()) || siphon
                             ?ReworkCastFx.Phase.HIT:ReworkCastFx.Phase.APPLIED;
-                    stream.emit(phase,contact,cast.target.getId(),control||erode||selfWord||sever?(applied[0]?1:0):Math.min(1,observed[0]/nativeAmount),(short)0);
+                    stream.emit(phase,shift && applied[0]?cast.caster.getBoundingBox().getCenter():contact,cast.target.getId(),control||erode||selfWord||sever?(applied[0]?1:0):Math.min(1,observed[0]/nativeAmount),(short)0);
+                    if (applied[0] && shift) stream.sound(ReworkCastFx.Sound.SHIFT_DEPART,contact);
+                    if (applied[0] && sense) stream.sound(ReworkCastFx.Sound.SENSE_FOUND,senseTargets.get(0).getBoundingBox().getCenter());
                 }
             });
             if (!committed) return unpublished(cast);

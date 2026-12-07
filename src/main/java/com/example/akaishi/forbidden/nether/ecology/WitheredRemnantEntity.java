@@ -14,6 +14,7 @@ import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
@@ -488,7 +489,13 @@ public final class WitheredRemnantEntity extends AbstractVillager implements Geo
             if (attackTicks > 0) {
                 getNavigation().stop();
                 if (--attackTicks == 0) {
-                    if (target.getUUID().equals(attackTarget) && distanceToSqr(target) <= reach && getSensing().hasLineOfSight(target)) doHurtTarget(target);
+                    if (target.getUUID().equals(attackTarget) && distanceToSqr(target) <= reach
+                            && getSensing().hasLineOfSight(target) && doHurtTarget(target)) {
+                        boolean weapon = getMainHandItem().getItem() instanceof SwordItem
+                                || getMainHandItem().getItem() instanceof AxeItem
+                                || getMainHandItem().getItem() instanceof TridentItem;
+                        playSound(weapon ? SoundEvents.PLAYER_ATTACK_SWEEP : SoundEvents.PLAYER_ATTACK_WEAK, 0.8F, 1.0F);
+                    }
                     attackTarget = null;
                 }
             } else if (attackCooldown == 0 && distanceToSqr(target) <= reach && getSensing().hasLineOfSight(target)) {

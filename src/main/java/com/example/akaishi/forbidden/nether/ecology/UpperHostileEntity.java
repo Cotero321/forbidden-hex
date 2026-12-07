@@ -65,6 +65,18 @@ public class UpperHostileEntity extends Monster {
         goalSelector.addGoal(3, new MeleeAttackGoal(this, 1.0, false));
     }
 
+    @Override public boolean doHurtTarget(net.minecraft.world.entity.Entity target) {
+        boolean hit = super.doHurtTarget(target);
+        if (hit && !level().isClientSide) {
+            SoundEvent sound = getType() == AkaishiForbiddenEntities.OBSIDIAN_COLOSSUS.get()
+                    ? SoundEvents.IRON_GOLEM_ATTACK : getType() == AkaishiForbiddenEntities.WARPED_FIEND.get()
+                    ? SoundEvents.RAVAGER_ATTACK : this instanceof IncinerationThrallEntity
+                    ? SoundEvents.FIRECHARGE_USE : SoundEvents.PLAYER_ATTACK_WEAK;
+            playSound(sound, 0.8F, 1.0F);
+        }
+        return hit;
+    }
+
     @Override public void tick() {
         if (level() instanceof ServerLevel level && (tickCount <= 1 || tickCount % 10 == 0)) {
             boolean weak = NetherSurvivalRules.isUpperHabitat(level.dimension(), level.getChunkSource().getGenerator(), getBlockY())

@@ -29,9 +29,8 @@ public final class WordSoundCatalog {
             "channel_stop", "ward_absorb", "ward_break", "ward_fade", "trigger_arm", "bounce_wall", "return_turn",
             "recoil_retaliate", "siphon_restore");
     /**
-     * 21 条补充反馈声（R06，全部 CC0）。当前新咒核只下发 no_resources、cooldown_denied 所需的失败原因；
-     * 其余条目依赖尚未在新咒核服务端实现的效果或信号（蓄满、屏、佑、强、反、折、感、隐、影、标、链、雨、波），
-     * 先注册，待服务端下发对应信号后再接播放。
+     * 21 条补充反馈声（R06，全部 CC0）。仅消费执行层已经结算的阶段或专属声音通知。
+     * charge_ready、mark_trigger、chain_hop 仍为预留，注册不代表玩法已经实现或 v3 门禁已经开放。
      */
     public static final List<String> FEEDBACK_CUES = List.of(
             "no_resources", "cooldown_denied", "charge_ready", "screen_intercept", "screen_exhausted", "screen_expire",

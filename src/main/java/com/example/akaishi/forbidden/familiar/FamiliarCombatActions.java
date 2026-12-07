@@ -4,9 +4,11 @@ import com.example.akaishi.forbidden.boss.guard.GuardedBoss;
 import com.example.akaishi.forbidden.boss.guard.GuardedBossPart;
 import com.example.akaishi.forbidden.brewing.BrewingFumePharmacology;
 import com.example.akaishi.forbidden.familiar.core.FamiliarBookSkill;
+import com.example.akaishi.forbidden.familiar.core.FamiliarTemplateId;
 import com.example.akaishi.forbidden.familiar.entity.FamiliarEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
@@ -288,6 +290,8 @@ public final class FamiliarCombatActions {
                     }
                 }
                 spend(f, SILENCING_CALL);
+                f.playSound(f.template() == FamiliarTemplateId.BAT ? SoundEvents.BAT_AMBIENT : SoundEvents.PARROT_AMBIENT,
+                        0.8F, 1.0F);
                 return true;
             }
         }

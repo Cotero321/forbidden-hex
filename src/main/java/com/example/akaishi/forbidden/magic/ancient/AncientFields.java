@@ -256,18 +256,31 @@ public final class AncientFields {
 
     static void rescue(ServerPlayer caster, LivingEntity ally, Vec3 destination, float power, InteractionHand hand) {
         add(caster, new Instance(caster, AncientSpell.RESCUE_HAND, destination, power, hand) {
+            boolean lifted;
             @Override boolean step(ServerPlayer owner) {
                 if (++age > 20 || !ally.isAlive() || !friendly(owner, ally) || ally.level() != owner.level()
                         || !visible(owner, ally.getEyePosition(), destination.add(0, .6, 0))) return false;
                 Vec3 delta = destination.subtract(ally.position());
-                if (delta.lengthSqr() < .16) return false;
+                if (delta.lengthSqr() < .16) {
+                    AncientSpellAudio.at(owner.serverLevel(), ally.position(), "rescue_hand_arrive");
+                    return false;
+                }
                 emit(owner.serverLevel(), Cue.RESCUE, false, AncientSpellFx.Phase.UPDATE, owner.getEyePosition(), ally.getEyePosition(), ally.getId(), .06f, 0);
                 Vec3 step = delta.normalize().scale(Math.min(1.2, delta.length()));
+                Vec3 before = ally.position();
                 ally.move(net.minecraft.world.entity.MoverType.SELF, step);
+                if (!lifted && ally.position().distanceToSqr(before) > 1e-6) {
+                    lifted = true;
+                    AncientSpellAudio.at(owner.serverLevel(), before, "rescue_hand_lift");
+                }
                 ally.fallDistance = 0;
                 ally.setDeltaMovement(Vec3.ZERO);
                 ally.hurtMarked = true;
                 if (ally instanceof ServerPlayer player) player.connection.teleport(ally.getX(), ally.getY(), ally.getZ(), ally.getYRot(), ally.getXRot());
+                if (ally.position().distanceToSqr(destination) < .16) {
+                    AncientSpellAudio.at(owner.serverLevel(), ally.position(), "rescue_hand_arrive");
+                    return false;
+                }
                 return true;
             }
         });
@@ -549,6 +562,7 @@ public final class AncientFields {
         void show(ServerPlayer caster) {
             if (spell == AncientSpell.SOUL_PRISON) {
                 track(caster.serverLevel(), spell, id, position, position, (float) radius, 23, AncientCastFx.Kind.PRISON);
+                if (age == 0) AncientSpellAudio.at(caster.serverLevel(), position, "soul_prison_lock");
                 return;
             }
             Vec3 end = switch (spell) {
@@ -612,6 +626,7 @@ public final class AncientFields {
                     if (!((com.example.akaishi.forbidden.mixin.AncientLivingDamageAccess) victim).forbiddenHex$dead()) victim.discard();
                     stop(world, entry.getValue(), victim.position());
                     Vec3 soul = victim.getEyePosition();
+                    AncientSpellAudio.at(world, soul, "soul_prison_execution");
                     if (soul.distanceToSqr(position) <= 128d * 128)
                         burst(caster, spell, soul, position, .28f, 13, AncientCastFx.Kind.LINK);
                     else burst(caster, spell, victim.position(), victim.position(), .9f, 13, AncientCastFx.Kind.WARD);
@@ -678,11 +693,14 @@ public final class AncientFields {
             }
             var victims = enemies(caster, position, radius, spell == AncientSpell.THUNDERCLOUD ? 1 : spell == AncientSpell.SOUL_PRISON ? 3 : 24);
             if (spell == AncientSpell.SOUL_PRISON) {
+                boolean launched = false;
                 for (var enemy : victims) if (room(caster, 1)) {
                     Vec3 start = position.add(0, .45, 0);
                     Vec3 aim = enemy.getBoundingBox().getCenter().subtract(start).normalize();
                     add(caster, new Bolt(caster, spell, start, aim, enemy, null, power, this));
+                    launched = true;
                 }
+                if (launched) AncientSpellAudio.at(caster.serverLevel(), position, "soul_prison_dart");
                 return;
             }
             float damage = switch (spell) {

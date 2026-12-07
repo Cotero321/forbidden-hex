@@ -292,7 +292,14 @@ final class ReworkFields {
         double step = Math.min(ReworkWorldAmounts.hp(f.effect.spatial().speed()), room);
         Vec3 next = f.front.add(f.facing.scale(step));
         Double y = ground(f.caster.serverLevel(), f.front.y, next);
-        if (y == null) { f.fx.emit(ReworkCastFx.Phase.RESISTED, f.front, -1, 0f, (short) 0); return false; } // Wall/cliff: stop.
+        if (y == null) {
+            // A physical wall/cliff is distinct from an unloaded column. Both already stop this front.
+            BlockPos feet = BlockPos.containing(next.x, f.front.y + LIFT, next.z);
+            short reason = f.caster.serverLevel().hasChunkAt(feet.below(2)) && f.caster.serverLevel().hasChunkAt(feet.above(2))
+                    ? ReworkCastFx.WAVE_OCCLUDED_REASON : (short) 0;
+            f.fx.emit(ReworkCastFx.Phase.RESISTED, f.front, -1, 0f, reason);
+            return false;
+        } // Wall/cliff/unload: stop.
         Vec3 to = new Vec3(next.x, y, next.z);
         sweep(f, engine, f.front, to, cap, now);
         f.front = to; f.travelled += step;

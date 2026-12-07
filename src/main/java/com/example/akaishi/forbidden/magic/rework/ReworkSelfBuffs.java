@@ -119,7 +119,9 @@ public final class ReworkSelfBuffs {
         if (!(source.getEntity() instanceof ServerPlayer caster) || source.getDirectEntity() != caster || target == caster
                 || !reworkDamage(source)) return amount;
         var state = MagicStates.state(caster);
-        return state == null ? amount : state.reworkSelfBuffs().amplify(amount, ReworkServerSessions.clock(caster));
+        float out = state == null ? amount : state.reworkSelfBuffs().amplify(amount, ReworkServerSessions.clock(caster));
+        if (out > amount) ReworkCastFx.sound(caster.serverLevel(), caster.getBoundingBox().getCenter(), ReworkCastFx.Sound.EMPOWER_SPENT);
+        return out;
     }
 
     /** 反 hook (LivingDamageEvent, before the personal ward). */
@@ -130,11 +132,13 @@ public final class ReworkSelfBuffs {
         var buffs = state.reworkSelfBuffs();
         long now = ReworkServerSessions.clock(player);
         float out = buffs.mitigate(amount, now);
+        if (out < amount) ReworkCastFx.sound(player.serverLevel(), player.getBoundingBox().getCenter(), ReworkCastFx.Sound.RECOIL_REDUCE);
         if (source.getEntity() instanceof LivingEntity attacker && source.getDirectEntity() == attacker && attacker != player
                 && attacker.isAlive() && (source.is(DamageTypes.PLAYER_ATTACK) || source.is(DamageTypes.MOB_ATTACK)
                 || source.is(DamageTypes.MOB_ATTACK_NO_AGGRO))) {
             ExactValue counter = buffs.takeCounter(now);
-            if (counter != null) attacker.hurt(player.damageSources().thorns(player), ReworkWorldAmounts.hp(counter));
+            if (counter != null && attacker.hurt(player.damageSources().thorns(player), ReworkWorldAmounts.hp(counter)))
+                ReworkCastFx.sound(player.serverLevel(), attacker.getBoundingBox().getCenter(), ReworkCastFx.Sound.RECOIL_RETALIATE);
         }
         return out;
     }

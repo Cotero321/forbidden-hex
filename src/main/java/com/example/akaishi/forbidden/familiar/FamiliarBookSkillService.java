@@ -8,6 +8,7 @@ import com.example.akaishi.forbidden.familiar.entity.FamiliarEntity;
 import com.example.akaishi.forbidden.magic.ancient.AncientCastFx;
 import com.example.akaishi.forbidden.magic.exec.resolve.MagicResolvers;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
@@ -96,6 +97,7 @@ public final class FamiliarBookSkillService {
         Vec3 impact = struck.getBoundingBox().clip(start, limit).orElse(start);
         if (!FamiliarBookSpells.hit(familiar, struck, damage)) return false;
         spend(familiar, FamiliarBookSkill.SPIRIT_BOLT);
+        familiar.playSound(SoundEvents.SNOWBALL_THROW, 0.7F, 1.0F);
         FamiliarBookSpells.afterCast(familiar, struck);
         new AncientCastFx(AncientCastFx.Kind.TRACE, start, impact, .09f, 0xC6A5FF, 5).send(level);
         return true;

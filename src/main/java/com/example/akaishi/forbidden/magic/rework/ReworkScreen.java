@@ -58,6 +58,8 @@ public final class ReworkScreen {
     private int carriers;
     private double orbitRadius, orbitYaw;
     private long orbitStart;
+    private ServerPlayer soundOwner;
+    private ServerLevel soundLevel;
 
     /** Fixed IP price of one registered projectile; 0 means "not supported, never intercepted". */
     public static int cost(Entity projectile) {
@@ -67,7 +69,13 @@ public final class ReworkScreen {
     }
 
     public boolean live(long now) {
-        if (live && (now >= until || remaining.signum() <= 0)) clear();
+        if (live && (now >= until || remaining.signum() <= 0)) {
+            if (now >= until && remaining.signum() > 0) {
+                Vec3 at = carriers > 0 && soundOwner != null ? soundOwner.position() : center;
+                ReworkCastFx.sound(soundOwner, soundLevel, at, ReworkCastFx.Sound.SCREEN_EXPIRE);
+            }
+            clear();
+        }
         return live;
     }
     public ExactValue remaining() { return remaining; }
@@ -100,6 +108,7 @@ public final class ReworkScreen {
         this.intent = intent; dimension = caster.level().dimension(); center = c; normal = n;
         this.halfWidth = halfWidth; this.height = height;
         remaining = capacity; until = now + ticks; live = true; intercepted = 0; carriers = 0;
+        soundOwner(caster);
         return true;
     }
 
@@ -116,6 +125,7 @@ public final class ReworkScreen {
         halfWidth = ORBIT_HALF_WIDTH; this.height = height;
         this.carriers = carriers; orbitRadius = radius; orbitYaw = Math.atan2(n.z, n.x); orbitStart = now;
         remaining = capacity; until = now + ticks; live = true; intercepted = 0;
+        soundOwner(caster);
         return true;
     }
 
@@ -127,6 +137,7 @@ public final class ReworkScreen {
         this.intent = intent; dimension = level.dimension(); this.center = center; this.normal = new Vec3(normal.x, 0, normal.z).normalize();
         this.halfWidth = halfWidth; this.height = height;
         remaining = capacity; until = now + ticks; live = true; intercepted = 0; carriers = 0;
+        soundOwner = null; soundLevel = level;
         return true;
     }
 
@@ -139,7 +150,9 @@ public final class ReworkScreen {
         return new Vec3(Math.cos(angle), 0, Math.sin(angle));
     }
 
-    public void clear() { live = false; remaining = ExactValue.ZERO; carriers = 0; }
+    void soundOwner(ServerPlayer owner) { soundOwner = owner; soundLevel = owner.serverLevel(); }
+
+    public void clear() { live = false; remaining = ExactValue.ZERO; carriers = 0; soundOwner = null; soundLevel = null; }
 
     /** Fraction along a->b where the path enters the face from the front side, or -1. */
     double crossing(Vec3 a, Vec3 b) { return crossing(a, b, center, normal); }
@@ -189,7 +202,10 @@ public final class ReworkScreen {
         ExactValue price = ExactValue.of(c);
         if (remaining.compareTo(price) < 0) return false; // Not enough IP: it flies on, IP unchanged.
         remaining = remaining.subtract(price); intercepted++;
-        stop(projectile, a.add(b.subtract(a).scale(t)));
+        Vec3 at = a.add(b.subtract(a).scale(t));
+        stop(projectile, at);
+        ReworkCastFx.sound(owner, (ServerLevel) projectile.level(), at, remaining.signum() <= 0
+                ? ReworkCastFx.Sound.SCREEN_EXHAUSTED : ReworkCastFx.Sound.SCREEN_INTERCEPT);
         if (remaining.signum() <= 0) clear();
         return true;
     }

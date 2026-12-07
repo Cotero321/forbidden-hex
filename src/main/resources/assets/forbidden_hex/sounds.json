@@ -1660,6 +1660,7 @@
     ]
   },
   "equipment.manual_crusher_work": {
+    "subtitle": "subtitles.forbidden_hex.equipment.manual_crusher_work",
     "sounds": [
       "forbidden_hex:equipment/manual_crusher_work_1",
       "forbidden_hex:equipment/manual_crusher_work_2",
@@ -1667,229 +1668,276 @@
     ]
   },
   "equipment.source_crusher_work": {
+    "subtitle": "subtitles.forbidden_hex.equipment.source_crusher_work",
     "sounds": [
       "forbidden_hex:equipment/source_crusher_work_1",
       "forbidden_hex:equipment/source_crusher_work_2"
     ]
   },
   "equipment.crusher_finish": {
+    "subtitle": "subtitles.forbidden_hex.equipment.crusher_finish",
     "sounds": [
       "forbidden_hex:equipment/crusher_finish"
     ]
   },
   "equipment.distiller_start": {
+    "subtitle": "subtitles.forbidden_hex.equipment.distiller_start",
     "sounds": [
       "forbidden_hex:equipment/distiller_start"
     ]
   },
   "equipment.source_distiller_start": {
+    "subtitle": "subtitles.forbidden_hex.equipment.source_distiller_start",
     "sounds": [
       "forbidden_hex:equipment/source_distiller_start"
     ]
   },
   "equipment.distiller_finish": {
+    "subtitle": "subtitles.forbidden_hex.equipment.distiller_finish",
     "sounds": [
       "forbidden_hex:equipment/distiller_finish"
     ]
   },
   "equipment.source_distiller_finish": {
+    "subtitle": "subtitles.forbidden_hex.equipment.source_distiller_finish",
     "sounds": [
       "forbidden_hex:equipment/source_distiller_finish"
     ]
   },
   "equipment.biomass_converter_start": {
+    "subtitle": "subtitles.forbidden_hex.equipment.biomass_converter_start",
     "sounds": [
       "forbidden_hex:equipment/biomass_converter_start"
     ]
   },
   "equipment.biomass_converter_finish": {
+    "subtitle": "subtitles.forbidden_hex.equipment.biomass_converter_finish",
     "sounds": [
       "forbidden_hex:equipment/biomass_converter_finish"
     ]
   },
   "equipment.activation_infuser_start": {
+    "subtitle": "subtitles.forbidden_hex.equipment.activation_infuser_start",
     "sounds": [
       "forbidden_hex:equipment/activation_infuser_start"
     ]
   },
   "equipment.activation_infuser_finish": {
+    "subtitle": "subtitles.forbidden_hex.equipment.activation_infuser_finish",
     "sounds": [
       "forbidden_hex:equipment/activation_infuser_finish"
     ]
   },
   "equipment.source_furnace_start": {
+    "subtitle": "subtitles.forbidden_hex.equipment.source_furnace_start",
     "sounds": [
       "forbidden_hex:equipment/source_furnace_start"
     ]
   },
   "equipment.source_furnace_finish": {
+    "subtitle": "subtitles.forbidden_hex.equipment.source_furnace_finish",
     "sounds": [
       "forbidden_hex:equipment/source_furnace_finish"
     ]
   },
   "chimera.sfx.emerge": {
+    "subtitle": "subtitles.forbidden_hex.chimera.sfx.emerge",
     "sounds": [
       "forbidden_hex:chimera/sfx/emerge"
     ]
   },
   "chimera.sfx.wolf_warn": {
+    "subtitle": "subtitles.forbidden_hex.chimera.sfx.wolf_warn",
     "sounds": [
       "forbidden_hex:chimera/sfx/wolf_warn"
     ]
   },
   "chimera.sfx.wolf_bite": {
+    "subtitle": "subtitles.forbidden_hex.chimera.sfx.wolf_bite",
     "sounds": [
       "forbidden_hex:chimera/sfx/wolf_bite"
     ]
   },
   "chimera.sfx.wolf_claw": {
+    "subtitle": "subtitles.forbidden_hex.chimera.sfx.wolf_claw",
     "sounds": [
       "forbidden_hex:chimera/sfx/wolf_claw"
     ]
   },
   "chimera.sfx.dragon_warn": {
+    "subtitle": "subtitles.forbidden_hex.chimera.sfx.dragon_warn",
     "sounds": [
       "forbidden_hex:chimera/sfx/dragon_warn"
     ]
   },
   "chimera.sfx.dragon_breath": {
+    "subtitle": "subtitles.forbidden_hex.chimera.sfx.dragon_breath",
     "sounds": [
       "forbidden_hex:chimera/sfx/dragon_breath"
     ]
   },
   "chimera.sfx.dragon_beam": {
+    "subtitle": "subtitles.forbidden_hex.chimera.sfx.dragon_beam",
     "sounds": [
       "forbidden_hex:chimera/sfx/dragon_beam"
     ]
   },
   "chimera.sfx.bird_warn": {
+    "subtitle": "subtitles.forbidden_hex.chimera.sfx.bird_warn",
     "sounds": [
       "forbidden_hex:chimera/sfx/bird_warn"
     ]
   },
   "chimera.sfx.bird_sonic": {
+    "subtitle": "subtitles.forbidden_hex.chimera.sfx.bird_sonic",
     "sounds": [
       "forbidden_hex:chimera/sfx/bird_sonic"
     ]
   },
   "chimera.sfx.bird_peck": {
+    "subtitle": "subtitles.forbidden_hex.chimera.sfx.bird_peck",
     "sounds": [
       "forbidden_hex:chimera/sfx/bird_peck"
     ]
   },
   "chimera.sfx.orb_reflect": {
+    "subtitle": "subtitles.forbidden_hex.chimera.sfx.orb_reflect",
     "sounds": [
       "forbidden_hex:chimera/sfx/orb_reflect"
     ]
   },
   "chimera.sfx.head_disabled": {
+    "subtitle": "subtitles.forbidden_hex.chimera.sfx.head_disabled",
     "sounds": [
       "forbidden_hex:chimera/sfx/head_disabled"
     ]
   },
   "chimera.sfx.wing_takeoff": {
+    "subtitle": "subtitles.forbidden_hex.chimera.sfx.wing_takeoff",
     "sounds": [
       "forbidden_hex:chimera/sfx/wing_takeoff"
     ]
   },
   "chimera.sfx.tail_impact": {
+    "subtitle": "subtitles.forbidden_hex.chimera.sfx.tail_impact",
     "sounds": [
       "forbidden_hex:chimera/sfx/tail_impact"
     ]
   },
   "chimera.sfx.body_land": {
+    "subtitle": "subtitles.forbidden_hex.chimera.sfx.body_land",
     "sounds": [
       "forbidden_hex:chimera/sfx/body_land"
     ]
   },
   "chimera.sfx.collapse": {
+    "subtitle": "subtitles.forbidden_hex.chimera.sfx.collapse",
     "sounds": [
       "forbidden_hex:chimera/sfx/collapse"
     ]
   },
   "agaitolos.sfx.sweep_warn": {
+    "subtitle": "subtitles.forbidden_hex.agaitolos.sfx.sweep_warn",
     "sounds": [
       "forbidden_hex:agaitolos/sfx/sweep_warn"
     ]
   },
   "agaitolos.sfx.sweep_release": {
+    "subtitle": "subtitles.forbidden_hex.agaitolos.sfx.sweep_release",
     "sounds": [
       "forbidden_hex:agaitolos/sfx/sweep_release_1",
       "forbidden_hex:agaitolos/sfx/sweep_release_2"
     ]
   },
   "agaitolos.sfx.hook_warn": {
+    "subtitle": "subtitles.forbidden_hex.agaitolos.sfx.hook_warn",
     "sounds": [
       "forbidden_hex:agaitolos/sfx/hook_warn_1",
       "forbidden_hex:agaitolos/sfx/hook_warn_2"
     ]
   },
   "agaitolos.sfx.hook_release": {
+    "subtitle": "subtitles.forbidden_hex.agaitolos.sfx.hook_release",
     "sounds": [
       "forbidden_hex:agaitolos/sfx/hook_release"
     ]
   },
   "agaitolos.sfx.chop_impact": {
+    "subtitle": "subtitles.forbidden_hex.agaitolos.sfx.chop_impact",
     "sounds": [
       "forbidden_hex:agaitolos/sfx/chop_impact"
     ]
   },
   "agaitolos.sfx.sign_lock": {
+    "subtitle": "subtitles.forbidden_hex.agaitolos.sfx.sign_lock",
     "sounds": [
       "forbidden_hex:agaitolos/sfx/sign_lock"
     ]
   },
   "agaitolos.sfx.sign_break": {
+    "subtitle": "subtitles.forbidden_hex.agaitolos.sfx.sign_break",
     "sounds": [
       "forbidden_hex:agaitolos/sfx/sign_break"
     ]
   },
   "agaitolos.sfx.orb_release": {
+    "subtitle": "subtitles.forbidden_hex.agaitolos.sfx.orb_release",
     "sounds": [
       "forbidden_hex:agaitolos/sfx/orb_release"
     ]
   },
   "agaitolos.sfx.cinematic_court_ignite": {
+    "subtitle": "subtitles.forbidden_hex.agaitolos.sfx.cinematic_court_ignite",
     "sounds": ["forbidden_hex:agaitolos/sfx/cinematic_court_ignite"]
   },
   "agaitolos.sfx.cinematic_scythe_set": {
+    "subtitle": "subtitles.forbidden_hex.agaitolos.sfx.cinematic_scythe_set",
     "sounds": ["forbidden_hex:agaitolos/sfx/cinematic_scythe_set"]
   },
   "agaitolos.sfx.entrance_step_a": {
+    "subtitle": "subtitles.forbidden_hex.agaitolos.sfx.entrance_step_a",
     "sounds": ["forbidden_hex:agaitolos/sfx/entrance_step_a"]
   },
   "agaitolos.sfx.entrance_step_b": {
+    "subtitle": "subtitles.forbidden_hex.agaitolos.sfx.entrance_step_b",
     "sounds": ["forbidden_hex:agaitolos/sfx/entrance_step_b"]
   },
   "agaitolos.sfx.entrance_grip": {
+    "subtitle": "subtitles.forbidden_hex.agaitolos.sfx.entrance_grip",
     "sounds": ["forbidden_hex:agaitolos/sfx/entrance_grip"]
   },
   "agaitolos.sfx.entrance_court_ignite": {
+    "subtitle": "subtitles.forbidden_hex.agaitolos.sfx.entrance_court_ignite",
     "sounds": [
       "forbidden_hex:agaitolos/sfx/entrance_court_ignite"
     ]
   },
   "agaitolos.sfx.entrance_scythe_set": {
+    "subtitle": "subtitles.forbidden_hex.agaitolos.sfx.entrance_scythe_set",
     "sounds": [
       "forbidden_hex:agaitolos/sfx/entrance_scythe_set"
     ]
   },
   "agaitolos.sfx.phase_seal_open": {
+    "subtitle": "subtitles.forbidden_hex.agaitolos.sfx.phase_seal_open",
     "sounds": [
       "forbidden_hex:agaitolos/sfx/phase_seal_open"
     ]
   },
   "agaitolos.sfx.phase_crown_crack": {
+    "subtitle": "subtitles.forbidden_hex.agaitolos.sfx.phase_crown_crack",
     "sounds": [
       "forbidden_hex:agaitolos/sfx/phase_crown_crack"
     ]
   },
   "agaitolos.sfx.orb_ricochet": {
+    "subtitle": "subtitles.forbidden_hex.agaitolos.sfx.orb_ricochet",
     "sounds": [
       "forbidden_hex:agaitolos/sfx/orb_ricochet"
     ]
   },
   "agaitolos.sfx.defeat_scythe_drop": {
+    "subtitle": "subtitles.forbidden_hex.agaitolos.sfx.defeat_scythe_drop",
     "sounds": [
       "forbidden_hex:agaitolos/sfx/defeat_scythe_drop"
     ]
@@ -2075,5 +2123,11 @@
   "ancient_spell.soul_prison_dart": {"subtitle": "spell.forbidden_hex.ancient.soul_prison", "sounds": [{"name": "forbidden_hex:ancient_spell/soul_prison_dart", "attenuation_distance": 24}]},
   "ancient_spell.soul_prison_execution": {"subtitle": "spell.forbidden_hex.ancient.soul_prison", "sounds": [{"name": "forbidden_hex:ancient_spell/soul_prison_execution", "attenuation_distance": 24}]},
   "ancient_spell.arcane_storm_form": {"subtitle": "spell.forbidden_hex.ancient.arcane_storm", "sounds": [{"name": "forbidden_hex:ancient_spell/arcane_storm_form", "attenuation_distance": 24}]},
-  "ancient_spell.arcane_storm_pulse": {"subtitle": "spell.forbidden_hex.ancient.arcane_storm", "sounds": [{"name": "forbidden_hex:ancient_spell/arcane_storm_pulse", "attenuation_distance": 24}]}
+  "ancient_spell.arcane_storm_pulse": {"subtitle": "spell.forbidden_hex.ancient.arcane_storm", "sounds": [{"name": "forbidden_hex:ancient_spell/arcane_storm_pulse", "attenuation_distance": 24}]},
+  "ritual.stage_charge": {"subtitle": "subtitles.forbidden_hex.ritual.stage_charge", "sounds": [{"name": "forbidden_hex:ancient_spell/saving_sigil_inscribe", "attenuation_distance": 24}]},
+  "ritual.stage_surge": {"subtitle": "subtitles.forbidden_hex.ritual.stage_surge", "sounds": [{"name": "forbidden_hex:ancient_spell/healing_field_place", "attenuation_distance": 24}]},
+  "ritual.backlash": {"subtitle": "subtitles.forbidden_hex.ritual.backlash", "sounds": [{"name": "forbidden_hex:ancient_spell/counter_sigil_spent", "attenuation_distance": 24}]},
+  "equipment.witch_oven_finish": {"subtitle": "subtitles.forbidden_hex.equipment.witch_oven_finish", "sounds": ["forbidden_hex:equipment/distiller_finish"]},
+  "chimera.sfx.orb_impact": {"subtitle": "subtitles.forbidden_hex.chimera.sfx.orb_impact", "sounds": ["forbidden_hex:chimera/sfx/wolf_bite"]},
+  "agaitolos.sfx.shift_arrive": {"subtitle": "subtitles.forbidden_hex.agaitolos.sfx.shift_arrive", "sounds": ["forbidden_hex:agaitolos/sfx/entrance_step_a"]}
 }

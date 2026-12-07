@@ -28,11 +28,17 @@ public final class ReworkPlacedScreens {
         private long until, intent;
         private boolean live;
         private int intercepted;
+        private ServerPlayer soundOwner;
+        private ServerLevel soundLevel;
         public boolean live(long now) {
-            if (live && (now >= until || remaining.signum() <= 0)) clear();
+            if (live && (now >= until || remaining.signum() <= 0)) {
+                if (now >= until && remaining.signum() > 0)
+                    ReworkCastFx.sound(soundOwner, soundLevel, center, ReworkCastFx.Sound.SCREEN_EXPIRE);
+                clear();
+            }
             return live;
         }
-        public void clear() { live = false; remaining = ExactValue.ZERO; }
+        public void clear() { live = false; remaining = ExactValue.ZERO; soundOwner = null; soundLevel = null; }
         public ExactValue remaining() { return remaining; }
         public Vec3 center() { return center; }
         public double radius() { return radius; }
@@ -48,6 +54,7 @@ public final class ReworkPlacedScreens {
             if (!canInstall(capacity, ticks, now) || !(radius > 0) || !level.isLoaded(BlockPos.containing(center))) return false;
             dimension = level.dimension(); this.center = center; this.radius = radius; this.intent = intent;
             remaining = capacity; until = now + ticks; live = true; intercepted = 0;
+            soundOwner = null; soundLevel = level;
             return true;
         }
         /** Fraction along a->b where the path enters the sphere from outside, or -1 (already inside or no entry). */
@@ -71,7 +78,10 @@ public final class ReworkPlacedScreens {
             ExactValue price = ExactValue.of(c);
             if (remaining.compareTo(price) < 0) return false; // Not enough IP: it flies on, IP unchanged.
             remaining = remaining.subtract(price); intercepted++;
-            ReworkScreen.stop(projectile, a.add(b.subtract(a).scale(t)));
+            Vec3 at = a.add(b.subtract(a).scale(t));
+            ReworkScreen.stop(projectile, at);
+            ReworkCastFx.sound(owner, (ServerLevel) projectile.level(), at, remaining.signum() <= 0
+                    ? ReworkCastFx.Sound.SCREEN_EXHAUSTED : ReworkCastFx.Sound.SCREEN_INTERCEPT);
             if (remaining.signum() <= 0) clear();
             return true;
         }
@@ -103,13 +113,17 @@ public final class ReworkPlacedScreens {
                                        double halfWidth, double height, int ticks, long now) {
         OWNERS.put(owner.getUUID(), owner);
         var s = PLANES.computeIfAbsent(owner.getUUID(), k -> new ReworkScreen());
-        return s.installAt(owner.serverLevel(), intent, capacity, center, normal, halfWidth, height, ticks, now);
+        boolean installed = s.installAt(owner.serverLevel(), intent, capacity, center, normal, halfWidth, height, ticks, now);
+        if (installed) s.soundOwner(owner);
+        return installed;
     }
     public static boolean installCage(ServerPlayer owner, long intent, ExactValue capacity, Vec3 center, double radius,
                                       int ticks, long now) {
         OWNERS.put(owner.getUUID(), owner);
         var c = CAGES.computeIfAbsent(owner.getUUID(), k -> new Cage());
-        return c.install(owner.serverLevel(), intent, capacity, center, radius, ticks, now);
+        boolean installed = c.install(owner.serverLevel(), intent, capacity, center, radius, ticks, now);
+        if (installed) c.soundOwner = owner;
+        return installed;
     }
 
     /** Impact path: only a crossing before the hit point counts (same contract as {@link ReworkScreen#interceptImpact}). */

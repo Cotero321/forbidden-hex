@@ -462,7 +462,7 @@ public final class ReworkProjectiles {
         double segmentLimit = (returns && !f.returning ? Math.min(range, pathLimit) : pathLimit) - f.traveled;
         double length = f.vel.length();
         if (segmentLimit <= 1e-9 || !Double.isFinite(length) || length < 1e-6) {
-            if (returns && !f.returning && f.traveled < pathLimit && Double.isFinite(length) && length >= 1e-6) { turn(f); return; }
+            if (returns && !f.returning && f.traveled < pathLimit && Double.isFinite(length) && length >= 1e-6) { turn(cast, f); return; }
             f.finished = true; return;
         }
         Vec3 step = length > segmentLimit ? f.vel.scale(segmentLimit / length) : f.vel;
@@ -484,7 +484,7 @@ public final class ReworkProjectiles {
             from = at;
             Outcome outcome = contact(cast, engine, f, contact.getEntity(), from, now);
             if (outcome == Outcome.STOP) { f.finished = true; return; }
-            if (outcome == Outcome.TURN) { f.pos = from; turn(f); return; }
+            if (outcome == Outcome.TURN) { f.pos = from; turn(cast, f); return; }
         }
         f.traveled += from.distanceTo(limit);
         if (wall) {
@@ -505,14 +505,15 @@ public final class ReworkProjectiles {
                 if (!finite(reflected) || reflected.lengthSqr() < 1e-12) { f.finished = true; return; }
                 f.vel = reflected; f.pos = air; f.bounces++;
                 f.factor = f.factor.multiply(plan.modifiers().bounceRemainingFactor());
+                if (cast.fx != null) cast.fx.sound(ReworkCastFx.Sound.BOUNCE_WALL, block.getLocation());
                 return;
             }
-            if (returns && !f.returning && open(level, air)) { f.pos = air; turn(f); return; }
+            if (returns && !f.returning && open(level, air)) { f.pos = air; turn(cast, f); return; }
             f.finished = true; return;
         }
         f.pos = end;
         if (f.traveled >= pathLimit - 1e-9) f.finished = true;
-        else if (returns && !f.returning && f.traveled >= range - 1e-9) turn(f);
+        else if (returns && !f.returning && f.traveled >= range - 1e-9) turn(cast, f);
     }
 
     /** 标 on a block position: same admission/reserve/deliver order as an entity contact, keyed by the position. */
@@ -727,7 +728,10 @@ public final class ReworkProjectiles {
         cast.fx.origin(ReworkCastFx.Phase.STOP, (short) reason.ordinal());
     }
 
-    private static void turn(Flight f) { f.returning = true; f.vel = f.vel.scale(-1); }
+    private static void turn(Cast cast, Flight f) {
+        f.returning = true; f.vel = f.vel.scale(-1);
+        if (cast.fx != null) cast.fx.sound(ReworkCastFx.Sound.RETURN_TURN, f.pos);
+    }
 
     private static void close(Cast cast, long now) {
         cast.done = true;

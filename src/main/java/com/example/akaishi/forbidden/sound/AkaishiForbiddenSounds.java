@@ -48,6 +48,13 @@ public final class AkaishiForbiddenSounds {
     public static final RegistrySupplier<SoundEvent> NETHER_AMBIENT_ROOTBOUND_CAVES_ADDITIONS = reg("nether.ambient.rootbound_caves.additions");
     public static final RegistrySupplier<SoundEvent> NETHER_AMBIENT_ROOTBOUND_CAVES_MOOD = reg("nether.ambient.rootbound_caves.mood");
 
+    public static final RegistrySupplier<SoundEvent> RITUAL_STAGE_CHARGE = reg("ritual.stage_charge");
+    public static final RegistrySupplier<SoundEvent> RITUAL_STAGE_SURGE = reg("ritual.stage_surge");
+    public static final RegistrySupplier<SoundEvent> RITUAL_BACKLASH = reg("ritual.backlash");
+    public static final RegistrySupplier<SoundEvent> EQUIPMENT_WITCH_OVEN_FINISH = reg("equipment.witch_oven_finish");
+    public static final RegistrySupplier<SoundEvent> CHIMERA_SFX_ORB_IMPACT = reg("chimera.sfx.orb_impact");
+    public static final RegistrySupplier<SoundEvent> AGAITOLOS_SFX_SHIFT_ARRIVE = reg("agaitolos.sfx.shift_arrive");
+
     public static final RegistrySupplier<SoundEvent> EQUIPMENT_MANUAL_CRUSHER_WORK = reg("equipment.manual_crusher_work");
     public static final RegistrySupplier<SoundEvent> EQUIPMENT_SOURCE_CRUSHER_WORK = reg("equipment.source_crusher_work");
     public static final RegistrySupplier<SoundEvent> EQUIPMENT_CRUSHER_FINISH = reg("equipment.crusher_finish");

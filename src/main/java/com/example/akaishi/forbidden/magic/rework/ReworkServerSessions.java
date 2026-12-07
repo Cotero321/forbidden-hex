@@ -80,8 +80,14 @@ public final class ReworkServerSessions {
             private ReworkCastFx.Stream stream;
             public InteractionHand hand() { return hand; }
             public ReworkCastFx.Stream visuals() {
-                if (plan.effects().size()!=1 || !Set.of(WordKey.STRIKE.label(),WordKey.HEAL.label(),WordKey.WARD.label()).contains(plan.effects().get(0).word().label())) return null;
-                if (stream==null) stream=new ReworkCastFx.Stream(player,hand,request);
+                if (plan.effects().size()!=1) return null;
+                String label=plan.effects().get(0).word().label();
+                boolean visual=Set.of(WordKey.STRIKE.label(),WordKey.HEAL.label(),WordKey.WARD.label()).contains(label);
+                boolean audio=Set.of(WordKey.EMPOWER.label(),WordKey.RECOIL.label(),WordKey.SHIFT.label(),
+                        WordKey.GUARD_LINK.label(),WordKey.CONCEAL.label(),WordKey.SENSE.label(),
+                        WordKey.SCREEN.label(),WordKey.DECOY.label()).contains(label);
+                if (!visual && !audio) return null;
+                if (stream==null) stream=new ReworkCastFx.Stream(player,hand,request,!visual);
                 return stream;
             }
             public void ended(ReworkCastSessions.Stop reason) {

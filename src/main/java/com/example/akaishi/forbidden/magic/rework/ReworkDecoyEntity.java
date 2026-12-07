@@ -31,6 +31,7 @@ public final class ReworkDecoyEntity extends LivingEntity {
             SynchedEntityData.defineId(ReworkDecoyEntity.class, EntityDataSerializers.OPTIONAL_UUID);
     private ServerPlayer owner;
     private long until = Long.MIN_VALUE;
+    private long lastHitSound = Long.MIN_VALUE;
 
     public ReworkDecoyEntity(EntityType<? extends ReworkDecoyEntity> type, Level level) { super(type, level); }
 
@@ -56,6 +57,17 @@ public final class ReworkDecoyEntity extends LivingEntity {
     /** Hits never cost life or end it (Q4=A); only /kill-class damage removes it, and the owner state then settles. */
     @Override public boolean hurt(DamageSource source, float amount) {
         if (!level().isClientSide() && source.is(DamageTypeTags.BYPASSES_INVULNERABILITY) && !isRemoved()) discard();
+        // A decoy never takes life damage. Report a real attack on the live body, not kill/expiry/environment cleanup.
+        if (!level().isClientSide() && !isRemoved() && owner != null && source.getEntity() != null
+                && Float.isFinite(amount) && amount > 0) {
+            long now = ReworkServerSessions.clock(owner);
+            // Sound-only throttle: simultaneous contacts and per-tick attacks cannot stack the same hit cue.
+            if (now < until && (lastHitSound == Long.MIN_VALUE || now - lastHitSound >= 4)) {
+                lastHitSound = now;
+                ReworkCastFx.sound(owner, (net.minecraft.server.level.ServerLevel) level(),
+                        getBoundingBox().getCenter(), ReworkCastFx.Sound.DECOY_HIT);
+            }
+        }
         return false;
     }
     @Override public boolean isPushable() { return false; }
