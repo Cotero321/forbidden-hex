@@ -48,7 +48,6 @@ public final class IncinerationThrallEntity extends UpperHostileEntity {
             return;
         }
         BlockPos anchor = spirit.hasRestriction() ? spirit.getRestrictCenter() : spirit.blockPosition();
-        if (!UpperHostileSpawns.roomFor(level, anchor, type)) return;
         for (Direction side : Direction.Plane.HORIZONTAL) {
             BlockPos column = anchor.relative(side, 2);
             for (int dy = 1; dy >= -2; dy--) {
