@@ -126,7 +126,7 @@ final class CodexSourceAltarPage {
     private static void drawResult(CodexHeldPages.Page page, ItemStack result, float arrow, float y) {
         slot(page, 67, y, 15);
         page.line(Component.literal("→").getVisualOrderText(), arrow, y - 4, 0.85f, INK);
-        if (!CodexGuideReferences.visible(result)) return;
+        if (!CodexGuideReferences.printable(result)) return;
         page.recipeSlot(result, 67, y, 15, 14);
         page.line(Component.literal("×" + result.getCount()).getVisualOrderText(), 62, y + 10, 0.65f, INK);
     }

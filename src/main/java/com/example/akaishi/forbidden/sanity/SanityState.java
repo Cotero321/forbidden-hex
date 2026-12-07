@@ -257,6 +257,7 @@ public final class SanityState implements ForbiddenSubState {
     private boolean codexKnowledgeNeedsBaseline;
     private final Map<String, Integer> codexKnowledgeNotified = new LinkedHashMap<>();
     private final Map<String, Integer> codexKnowledgeRead = new LinkedHashMap<>();
+    private long codexKnowledgeRevision;
 
     // ===== 同步簿记（运行期，不落盘）=====
 
@@ -605,6 +606,7 @@ public final class SanityState implements ForbiddenSubState {
     /** 记该节点已学完（幂等；只在真的变化时打脏） */
     public void markCodexNodeLearned(String nodeId) {
         if (nodeId != null && !nodeId.isEmpty() && codexLearned.add(nodeId)) {
+            codexKnowledgeRevision++;
             markDirty();
         }
     }
@@ -655,6 +657,7 @@ public final class SanityState implements ForbiddenSubState {
     /** 产出一枚解锁键（幂等） */
     public void markCodexUnlock(String key) {
         if (key != null && !key.isEmpty() && codexUnlocks.add(key)) {
+            codexKnowledgeRevision++;
             markDirty();
         }
     }
@@ -676,10 +679,16 @@ public final class SanityState implements ForbiddenSubState {
         return codexKnowledgeNotified.getOrDefault(node, 0);
     }
 
+    /** Runtime-only change counter for private item-identification snapshots. */
+    public long codexKnowledgeRevision() {
+        return codexKnowledgeRevision;
+    }
+
     /** Revealed stages are consecutive. The two saved stages bound the unread interval. */
     public void recordCodexKnowledge(String node, int stage) {
         if (stage > codexNotifiedStage(node)) {
             codexKnowledgeNotified.put(node, stage);
+            codexKnowledgeRevision++;
         }
     }
 
@@ -1003,6 +1012,7 @@ public final class SanityState implements ForbiddenSubState {
                 ? tag.getCompound(TAG_UNNAMEABLE_SOURCES) : null);
         // 禁忌秘典进度：缺段/缺键一律按"还没读过"处理（安全默认），未知节点 id 原样保留
         codexLearned.clear();
+        codexKnowledgeRevision++;
         codexStages.clear();
         codexUses.clear();
         codexUnlocks.clear();

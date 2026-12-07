@@ -121,8 +121,13 @@ final class CodexHeldIndex {
     }
 
     static long visibilityRevision() { return visibilityRevision; }
-    static Set<String> materials() { return materials; }
-    static boolean knowsMaterial(String key) { return materials.contains(key); }
+    static boolean knowsMaterial(String key) {
+        boolean active = key.endsWith("/active");
+        String item = active ? key.substring(0, key.length() - "/active".length()) : key;
+        return CodexMaterials.requiresChapter(item)
+                ? com.example.akaishi.forbidden.forge.client.ClientCodexIdentityState.identified(item, active)
+                : materials.contains(key);
+    }
     static boolean canShowItem(String item, boolean activated) {
         return !CodexMaterials.requiresChapter(item) || knowsMaterial(CodexMaterials.key(item, activated));
     }

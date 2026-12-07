@@ -153,6 +153,7 @@ public final class AkaishiForbiddenClientSetup {
         MenuRegistry.registerScreenFactory(
                 com.example.akaishi.forbidden.altar.workbench.SourceWorkbenchContent.MENU.get(),
                 com.example.akaishi.forbidden.forge.altar.SourceWorkbenchScreen::new);
+        com.example.akaishi.forbidden.forge.client.ClientCodexIdentityState.register();
         com.example.akaishi.forbidden.forge.magic.visual.SpellVisualEventHandler.INSTANCE.register();
         com.example.akaishi.forbidden.forge.magic.visual.AncientCastVisuals.register();
         com.example.akaishi.forbidden.forge.client.visual.SpellLightNodes.register();

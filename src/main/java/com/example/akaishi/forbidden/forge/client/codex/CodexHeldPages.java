@@ -75,6 +75,7 @@ final class CodexHeldPages {
     }
     private static final Map<BodyKey, List<BodyLine>> LINES = new HashMap<>();
     private static int lineMagicLevel;
+    private static long lineIdentityRevision;
     private static Language lineLanguage;
 
     static void clearBodyCache() {
@@ -258,7 +259,7 @@ final class CodexHeldPages {
             float unit = size / CodexPageIcons.SIZE;
             var runs = CodexPageIcons.illustration(stack);
             if (runs.isEmpty()) {
-                String name = stack.getHoverName().getString().strip();
+                String name = CodexIdentification.name(stack).getString().strip();
                 int cp = name.isEmpty() ? '?' : name.codePointAt(0);
                 var on = segment(x);
                 if (on != null) vector.cell(on, cp, left, top, size, size, INK);
@@ -347,6 +348,20 @@ final class CodexHeldPages {
                 }
             }
             case BODY -> body(p, v, 2 * v.page() + (f.left() ? 0 : 1));
+            case SPECIMEN -> specimen(p, v, f.left());
+        }
+    }
+
+    private static void specimen(Page page, View view, boolean left) {
+        ItemStack stack = CodexIdentification.specimen(view.material());
+        if (stack.isEmpty()) return;
+        String key = "gui.forbidden_hex.codex.identification.";
+        if (left) {
+            page.fit(Component.translatable(key + "notes"), 12, 28, 0.9f, 0.6f, 8, INK);
+            page.recipeSlot(stack, W / 2, 61, 34, 32);
+            page.fit(CodexIdentification.name(stack), 92, 119, 0.85f, 0.6f, 8, INK);
+        } else {
+            page.wrap(CodexIdentification.specimenNotes(stack), MARGIN, 34, W - 2 * MARGIN, BOTTOM, 0.72f, 9, INK, false);
         }
     }
 
@@ -432,7 +447,9 @@ final class CodexHeldPages {
         }
         Language language = Language.getInstance();
         int magicLevel = ClientMagicData.snapshot().level();
-        if (lineLanguage != language || lineMagicLevel != magicLevel) {
+        long identityRevision = CodexIdentification.revision();
+        if (lineLanguage != language || lineMagicLevel != magicLevel || lineIdentityRevision != identityRevision) {
+            lineIdentityRevision = identityRevision;
             LINES.clear();
             lineLanguage = language;
             lineMagicLevel = magicLevel;
@@ -462,7 +479,7 @@ final class CodexHeldPages {
         for (var section : entry.node().pages()) {
             if (!stages.isEmpty() && !section.suffix().startsWith("appendix.")) continue;
             if (section.stageIndex() > entry.progress().stage()) continue;
-            if (section.suffix().startsWith("appendix.") && !CodexHeldIndex.materials().contains(
+            if (section.suffix().startsWith("appendix.") && !CodexHeldIndex.knowsMaterial(
                     CodexMaterials.appendixItem(section.suffix()))) continue;
             String paragraph = Component.translatable(entry.node().pageKey(section)).getString();
             if (!stages.isEmpty() && stages.stream().flatMap(List::stream)

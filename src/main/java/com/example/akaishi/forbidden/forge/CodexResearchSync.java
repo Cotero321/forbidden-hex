@@ -82,7 +82,7 @@ public final class CodexResearchSync {
         });
     }
 
-    private static Set<String> readSet(FriendlyByteBuf buffer, List<String> catalog) {
+    static Set<String> readSet(FriendlyByteBuf buffer, List<String> catalog) {
         Set<String> found = new HashSet<>();
         for (int i = 0; i < catalog.size();) {
             int bits = buffer.readUnsignedByte();
@@ -93,7 +93,7 @@ public final class CodexResearchSync {
         return Set.copyOf(found);
     }
 
-    private static void writeSet(FriendlyByteBuf buffer, List<String> catalog, Set<String> found) {
+    static void writeSet(FriendlyByteBuf buffer, List<String> catalog, Set<String> found) {
         for (int i = 0; i < catalog.size();) {
             int bits = 0;
             for (int bit = 0; bit < 8 && i < catalog.size(); bit++, i++) {
@@ -201,7 +201,7 @@ public final class CodexResearchSync {
         if (sanity != null) {
             for (String key : CodexMaterials.ORDER) {
                 if (sanity.hasCodexUnlock(CodexMaterials.savedKey(key))
-                        && CodexMaterials.meetsChapterStage(key, id -> next.get(id).visibleStages())) {
+                        && CodexMaterials.understands(sanity, key)) {
                     materials.add(key);
                 }
             }

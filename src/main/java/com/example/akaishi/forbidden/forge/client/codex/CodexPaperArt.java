@@ -18,6 +18,7 @@ final class CodexPaperArt {
         int chapter = switch (view.level()) {
             case VOLUMES -> 31;
             case ENTRIES -> 53 + view.volume();
+            case SPECIMEN -> view.material().hashCode();
             case BODY -> CodexHeldIndex.entry(view.volume(), view.entry()).node().id().hashCode();
         };
         // The right face and the next spread's left face are opposite sides of the same leaf.

@@ -34,7 +34,7 @@ final class CodexPageIcons {
     static final int SIZE = 16;
     private static final Direction[] FACES = Direction.values();
     record Run(int x, int y, int end, int color) {}
-    private record Key(Item item, CompoundTag tag, int count, BakedModel model, boolean foil) {}
+    private record Key(Item item, CompoundTag tag, int count, BakedModel model, boolean foil, boolean sketch) {}
     private record Vertex(float x, float y, float z, float u, float v) {}
 
     private static final Map<Key, List<Run>> CACHE = new LinkedHashMap<>(128, 0.75f, true) {
@@ -54,16 +54,17 @@ final class CodexPageIcons {
     static List<Run> illustration(ItemStack stack) {
         var client = Minecraft.getInstance();
         var model = client.getItemRenderer().getModel(stack, client.level, client.player, 0);
-        var key = new Key(stack.getItem(), stack.getTag(), stack.getCount(), model, stack.hasFoil());
+        boolean sketch = !CodexIdentification.identified(stack);
+        var key = new Key(stack.getItem(), stack.getTag(), stack.getCount(), model, stack.hasFoil(), sketch);
         List<Run> cached = CACHE.get(key);
         if (cached != null) return cached;
-        var icon = sample(client, stack, model);
+        var icon = sample(client, stack, model, sketch);
         // Stacks on slots are mutable. Only the stored key needs an owned tag.
-        CACHE.put(new Key(key.item(), key.tag() == null ? null : key.tag().copy(), key.count(), model, key.foil()), icon);
+        CACHE.put(new Key(key.item(), key.tag() == null ? null : key.tag().copy(), key.count(), model, key.foil(), sketch), icon);
         return icon;
     }
 
-    private static List<Run> sample(Minecraft client, ItemStack stack, BakedModel model) {
+    private static List<Run> sample(Minecraft client, ItemStack stack, BakedModel model, boolean sketch) {
         int[] pixels = new int[SIZE * SIZE];
         float[] depth = new float[pixels.length];
         Arrays.fill(depth, Float.NEGATIVE_INFINITY);
@@ -94,7 +95,16 @@ final class CodexPageIcons {
                 }
             }
         }
-        if (stack.hasFoil()) {
+        if (sketch) {
+            int[] outline = new int[pixels.length];
+            for (int i = 0; i < pixels.length; i++) {
+                if (pixels[i] == 0) continue;
+                boolean edge = i < SIZE || i >= pixels.length - SIZE || i % SIZE == 0 || i % SIZE == SIZE - 1
+                        || pixels[i - 1] == 0 || pixels[i + 1] == 0 || pixels[i - SIZE] == 0 || pixels[i + SIZE] == 0;
+                if (edge) outline[i] = 0xFF998C78;
+            }
+            pixels = outline;
+        } else if (stack.hasFoil()) {
             // Print a stationary sheen inside the silhouette of enchanted items.
             for (int i = 0; i < pixels.length; i++) {
                 int c = pixels[i];

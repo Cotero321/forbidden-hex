@@ -256,19 +256,24 @@ final class CodexHeldVectorText {
         }
         CodexHeldLayout.Area area = pointer.area();
         Font metrics = Minecraft.getInstance().font;
-        var name = frame.hovered.getHoverName().copy();
+        var name = CodexIdentification.name(frame.hovered).copy();
         if (CodexLinks.hasLink(frame.hovered)) {
             name.append("  ").append(Component.translatable("gui.forbidden_hex.codex.link.tooltip"));
         }
-        var tooltip = name.getVisualOrderText();
         float padding = 4;
-        float scale = Math.min(1f, (area.right() - area.left() - padding * 2) / Math.max(1, metrics.width(tooltip)));
-        float size = 10 * scale;
-        float width = metrics.width(tooltip) * scale + 2 * padding;
-        float height = size + 2 * padding;
-        if (scale <= 0 || area.bottom() - area.top() < height) {
-            return;
+        float available = area.right() - area.left() - padding * 2;
+        if (available < 1) return;
+        float scale = Math.min(1f, available / Math.max(1, metrics.width(name)));
+        List<FormattedCharSequence> lines = new ArrayList<>();
+        lines.add(name.getVisualOrderText());
+        if (!CodexIdentification.identified(frame.hovered)) {
+            lines.addAll(metrics.split(CodexIdentification.description(frame.hovered),
+                    Math.max(1, (int) (Math.min(240, available) / scale))));
         }
+        float size = 10 * scale;
+        float width = lines.stream().mapToInt(metrics::width).max().orElse(0) * scale + 2 * padding;
+        float height = size * lines.size() + 2 * padding;
+        if (area.bottom() - area.top() < height) return;
         float x = Mth.clamp(pointer.x() + 8, area.left(), area.right() - width);
         // Prefer the space above the slot; the recipe count sits below the result.
         float y = pointer.y() - height - 6;
@@ -281,17 +286,20 @@ final class CodexHeldVectorText {
         Matrix4f identity = new Matrix4f();
         VectorText.draw(frame.font, projection, identity, sink -> {
             sink.rect(identity, x, top, x + width, top + height, 0xF022152A);
-            float[] pen = {x + padding};
-            tooltip.accept((index, style, codepoint) -> {
-                float advance = metrics.width(FormattedCharSequence.codepoint(codepoint, style)) * scale;
-                if (!Character.isWhitespace(codepoint) && !Character.isSpaceChar(codepoint)
-                        && Character.getType(codepoint) != Character.FORMAT) {
-                    sink.cell(identity, frame.font.has(codepoint) ? codepoint : '?',
-                            pen[0], top + padding, advance, size, 0xFFF4E9D7, 0);
-                }
-                pen[0] += advance;
-                return true;
-            });
+            for (int row = 0; row < lines.size(); row++) {
+                float lineY = top + padding + row * size;
+                float[] pen = {x + padding};
+                lines.get(row).accept((index, style, codepoint) -> {
+                    float advance = metrics.width(FormattedCharSequence.codepoint(codepoint, style)) * scale;
+                    if (!Character.isWhitespace(codepoint) && !Character.isSpaceChar(codepoint)
+                            && Character.getType(codepoint) != Character.FORMAT) {
+                        sink.cell(identity, frame.font.has(codepoint) ? codepoint : '?',
+                                pen[0], lineY, advance, size, 0xFFF4E9D7, 0);
+                    }
+                    pen[0] += advance;
+                    return true;
+                });
+            }
         });
     }
 

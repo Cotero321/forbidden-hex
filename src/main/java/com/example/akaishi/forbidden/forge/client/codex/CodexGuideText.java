@@ -57,9 +57,9 @@ public final class CodexGuideText {
                     var node = ResourceLocation.tryParse(value);
                     yield node != null && CodexHeldIndex.learned(node) ? Visibility.READABLE : Visibility.HIDDEN;
                 }
-                case "ancient" -> CodexHeldIndex.materials().contains("ancient/" + value)
+                case "ancient" -> CodexHeldIndex.knowsMaterial("ancient/" + value)
                         ? Visibility.READABLE : Visibility.HIDDEN;
-                case "material" -> CodexHeldIndex.materials().contains(value)
+                case "material" -> CodexHeldIndex.knowsMaterial(value)
                         ? Visibility.READABLE : Visibility.HIDDEN;
                 default -> Visibility.HIDDEN;
             };

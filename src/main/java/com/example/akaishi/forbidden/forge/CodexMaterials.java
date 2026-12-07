@@ -7,6 +7,7 @@ import com.example.akaishi.forbidden.magic.ancient.AncientSpell;
 import com.example.akaishi.forbidden.magic.ancient.AncientSpellCoreItem;
 import com.example.akaishi.forbidden.wand.WandItem;
 import com.example.akaishi.forbidden.sanity.SanityServiceImpl;
+import com.example.akaishi.forbidden.sanity.SanityState;
 import com.example.akaishi.forbidden.wand.WandPartCatalog;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
@@ -24,7 +25,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
-import java.util.function.ToIntFunction;
 
 /** Persistent first possession, including ordinary and activated forms of the same item. */
 @Mod.EventBusSubscriber(modid = AkaishiMod.MOD_ID)
@@ -47,11 +47,13 @@ public final class CodexMaterials {
         return CHAPTER_STAGES.containsKey(item);
     }
 
-    static boolean meetsChapterStage(String key, ToIntFunction<ResourceLocation> visibleStages) {
+    static boolean understands(SanityState state, String key) {
         String item = key.endsWith(ACTIVE_SUFFIX)
                 ? key.substring(0, key.length() - ACTIVE_SUFFIX.length()) : key;
         ChapterStage requirement = CHAPTER_STAGES.get(item);
-        return requirement == null || visibleStages.applyAsInt(requirement.chapter()) >= requirement.stage();
+        if (requirement == null) return true;
+        String chapter = requirement.chapter().toString();
+        return state.hasCodexNode(chapter) && state.codexNotifiedStage(chapter) >= requirement.stage();
     }
 
     public static String appendixItem(String suffix) {

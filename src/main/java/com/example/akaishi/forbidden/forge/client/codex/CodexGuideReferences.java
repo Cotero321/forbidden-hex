@@ -98,7 +98,7 @@ final class CodexGuideReferences {
         if (Set.of("wand", "wand_parts", "wand_refined").contains(chapter)) {
             var knowledge = SourceCrafting.key(chapter);
             WandPartCatalog.all().values().stream().sorted(Comparator.comparing(part -> part.id())).forEach(part -> {
-                if (!CodexHeldIndex.materials().contains(CodexMaterials.key(part.materialItem(), part.activated()))) return;
+                if (!CodexHeldIndex.knowsMaterial(CodexMaterials.key(part.materialItem(), part.activated()))) return;
                 var id = id("wand_parts/" + part.id().substring("forbidden_hex_wand_".length()));
                 if (manager.byKey(id).orElse(null) instanceof SourceCrafting source && knowledge.equals(source.knowledge())) {
                     addRecipe(references, source, 1);
@@ -135,10 +135,18 @@ final class CodexGuideReferences {
         return CodexHeldIndex.canShowItem(stack);
     }
 
+    static boolean printable(ItemStack stack) {
+        return visible(stack) || !stack.isEmpty() && !CodexIdentification.identified(stack);
+    }
+
+    static Component caption(ItemStack stack) {
+        return printable(stack) ? CodexIdentification.name(stack) : null;
+    }
+
     static void drawChoices(CodexHeldPages.Page page, ClientLevel level, List<ItemStack> choices,
                             float x, float y, float size) {
         if (choices.isEmpty()) return;
-        List<ItemStack> visible = choices.stream().filter(CodexGuideReferences::visible).toList();
+        List<ItemStack> visible = choices.stream().filter(CodexGuideReferences::printable).toList();
         if (visible.isEmpty()) {
             page.line(Component.literal("?").getVisualOrderText(), x - 2, y - 3, 0.7f, CodexHeldPages.INK);
             return;
@@ -177,7 +185,7 @@ final class CodexGuideReferences {
                 : recipe instanceof StonecutterRecipe ? Component.translatable("block.minecraft.stonecutter")
                 : recipe instanceof AbstractCookingRecipe ? recipe.getToastSymbol().getHoverName()
                 : Component.translatable("gui.forbidden_hex.codex.held.recipe.title");
-        title(page, station, visible(result) ? result.getHoverName() : null);
+        title(page, station, CodexGuideReferences.caption(result));
         if (recipe instanceof SourceCrafting source) {
             CodexSourceAltarPage.drawSourceRing(page, level, source);
             if (source instanceof com.example.akaishi.forbidden.soul.SoulCrystalTierRecipe) {

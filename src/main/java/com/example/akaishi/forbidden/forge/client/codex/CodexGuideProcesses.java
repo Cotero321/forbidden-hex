@@ -121,7 +121,7 @@ final class CodexGuideProcesses {
     private static void alchemy(CodexHeldPages.Page page, ClientLevel level, AlchemyRecipe recipe, AlchemyContent.Kind kind) {
         var station = AlchemyContent.BLOCKS.get(kind).get().getName();
         var output = recipe.outputs().get(0).stack();
-        title(page, station, visible(output) ? output.getHoverName() : null);
+        title(page, station, CodexGuideReferences.caption(output));
         drawSlot(page, level, ingredient(recipe.input(), 1), 16, 51, 12);
         if (!kind.crusher()) {
             drawSlot(page, level, ingredient(recipe.reagent(), 1), 8, 70, 12);
@@ -133,7 +133,7 @@ final class CodexGuideProcesses {
             float x = 52 + index % 2 * 17;
             float y = 48 + index / 2 * 28;
             drawSlot(page, level, yield == null ? List.of() : List.of(yield.stack()), x, y, 14);
-            if (yield != null && visible(yield.stack())) {
+            if (yield != null && CodexGuideReferences.printable(yield.stack())) {
                 String range = yield.min() == yield.max() ? "" + yield.min() : yield.min() + "–" + yield.max();
                 page.line(Component.literal("×" + range).getVisualOrderText(), x - 7, y + 8, 0.52f, CodexHeldPages.INK);
                 if (yield.chance() < 1) {
@@ -178,7 +178,7 @@ final class CodexGuideProcesses {
 
     private static void oven(CodexHeldPages.Page page, ClientLevel level, WitchOvenRecipe recipe) {
         var result = recipe.result();
-        title(page, station("forbidden_hex_witch_oven"), visible(result) ? result.getHoverName() : null);
+        title(page, station("forbidden_hex_witch_oven"), CodexGuideReferences.caption(result));
         drawSlot(page, level, ingredient(recipe.input(), 1), 12, 54, 14);
         drawSlot(page, level, List.of(new ItemStack(Items.COAL)), 12, 76, 14);
         arrow(page, 31, 54);
@@ -186,7 +186,7 @@ final class CodexGuideProcesses {
         boolean fumes = !recipe.fume().isEmpty();
         drawSlot(page, level, fumes ? List.of(recipe.fume()) : List.of(), 69, 54, 14);
         drawSlot(page, level, bottles(fumes ? 1 : 0), 69, 76, 14);
-        if (fumes && visible(recipe.fume())) {
+        if (fumes && CodexGuideReferences.printable(recipe.fume())) {
             note(page, label("fume_bottle", "%s fume · bottle used on success", "%s 熏气 · 成功时耗瓶",
                     percent(recipe.fumeChance())), 93);
         }
@@ -199,7 +199,7 @@ final class CodexGuideProcesses {
         boolean random = recipe.resultPool().size() > 1;
         var result = recipe.result();
         title(page, station("forbidden_hex_crucible"), random ? label("random_pool", "One random result", "随机产出一种")
-                : visible(result) ? result.getHoverName() : null);
+                : CodexGuideReferences.caption(result));
         int columns = brewing ? 5 : 3;
         float size = brewing ? 8 : 11;
         for (int slot = 0; slot < columns * columns; slot++) {
@@ -364,7 +364,7 @@ final class CodexGuideProcesses {
     private static void lifeFurnace(List<Reference> pages) {
         add(pages, id("life_furnace/biomass"), 2, (page, world) -> {
             ItemStack output = stack("forbidden_hex:biomass");
-            title(page, station("life_furnace"), visible(output) ? output.getHoverName() : null);
+            title(page, station("life_furnace"), CodexGuideReferences.caption(output));
             page.box(10, 46, 30, 66, 0x427C6048);
             page.line(Component.literal("♥").getVisualOrderText(), 17, 52, 0.8f, CodexHeldPages.INK);
             arrow(page, 35, 56);
@@ -410,7 +410,7 @@ final class CodexGuideProcesses {
         var output = recipe.output();
         var path = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(output.getItem()).getPath();
         add(pages, id("transmutation/" + path), stage, (page, world) -> {
-                title(page, station("source_transmutation_furnace"), visible(output) ? output.getHoverName() : null);
+                title(page, station("source_transmutation_furnace"), CodexGuideReferences.caption(output));
                 var inputs = recipe.inputs();
                 for (int slot = 0; slot < 9; slot++) {
                     drawSlot(page, world, slot < inputs.size() ? List.of(inputs.get(slot)) : List.of(),
@@ -493,7 +493,7 @@ final class CodexGuideProcesses {
             var key = material.isEmpty() ? id("activation_infuser") : activationPage(FamiliarMaterialItems.materialId(material));
             add(pages, key, 2, (page, world) -> {
                 title(page, station("activation_infuser"), material.isEmpty()
-                        ? label("activate", "Activate material", "活化材料") : material.getHoverName());
+                        ? label("activate", "Activate material", "活化材料") : CodexIdentification.name(material));
                 drawSlot(page, world, material.isEmpty() ? List.of() : List.of(material), 16, 52, 15);
                 drawSlot(page, world, List.of(stack(id("biomass"), Math.max(1, cost))), 16, 73, 15);
                 arrow(page, 33, 55);
@@ -516,7 +516,7 @@ final class CodexGuideProcesses {
             var result = BiomassConverterBlockEntity.resolveOutput(input);
             if (result.isEmpty()) continue;
             add(pages, id("biomass_converter/" + type), 2, (page, world) -> {
-                title(page, station("biomass_converter"), visible(result) ? result.getHoverName() : null);
+                title(page, station("biomass_converter"), CodexGuideReferences.caption(result));
                 drawSlot(page, world, List.of(input), 18, 57, 15);
                 arrow(page, 34, 57);
                 drawSlot(page, world, List.of(result), 57, 57, 15);

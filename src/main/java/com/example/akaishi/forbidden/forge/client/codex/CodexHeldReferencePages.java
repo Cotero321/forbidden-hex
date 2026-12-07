@@ -153,7 +153,7 @@ public final class CodexHeldReferencePages {
     private static List<CodexGuideReferences.Reference> references(CodexHeldIndex.Entry entry) {
         var level = Minecraft.getInstance().level;
         if (level == null || !entry.state().readable()) return List.of();
-        long visibility = CodexHeldIndex.visibilityRevision();
+        long visibility = CodexHeldIndex.visibilityRevision() + CodexIdentification.revision();
         if (cachedLevel != level || cachedVisibility != visibility) {
             cachedLevel = level;
             cachedVisibility = visibility;

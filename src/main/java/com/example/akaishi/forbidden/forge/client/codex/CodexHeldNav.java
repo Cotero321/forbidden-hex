@@ -17,7 +17,7 @@ package com.example.akaishi.forbidden.forge.client.codex;
  */
 final class CodexHeldNav {
 
-    enum Level { VOLUMES, ENTRIES, BODY }
+    enum Level { VOLUMES, ENTRIES, BODY, SPECIMEN }
 
     /** 一次导航的结果：不动 / 选框移动（不翻页）/ 往后翻 / 往前翻 / 拒绝进入 */
     enum Outcome { NONE, MOVE, FLIP_NEXT, FLIP_PREV, REFUSE }
@@ -25,7 +25,11 @@ final class CodexHeldNav {
     /**
      * 书此刻摊开的内容：{@code volume} 册目录选中 / 当前册，{@code entry} 篇目录选中 / 当前篇，{@code page} 正文跨页（0 起）
      */
-    record View(Level level, int volume, int entry, int page) {
+    record View(Level level, int volume, int entry, int page, String material) {
+        View(Level level, int volume, int entry, int page) {
+            this(level, volume, entry, page, "");
+        }
+
         static final View START = new View(Level.VOLUMES, 0, 0, 0);
 
         /** 目录页上的选中行 */
@@ -55,12 +59,13 @@ final class CodexHeldNav {
                 int to = clamp(v.entry() + dir, CodexHeldIndex.size(v.volume()));
                 yield to == v.entry() ? Step.none(v) : new Step(new View(Level.ENTRIES, v.volume(), to, 0), Outcome.MOVE);
             }
-            case BODY -> page(v, dir > 0, spreads);
+            case BODY, SPECIMEN -> page(v, dir > 0, spreads);
         };
     }
 
     /** 左右翻：正文里翻页（读完回册目录、首页往前回篇目录）；目录里 = 确认 / 返回 */
     static Step page(View v, boolean forward, int spreads) {
+        if (v.level() == Level.SPECIMEN) return forward ? contents(v, Outcome.FLIP_NEXT) : back(v);
         if (v.level() != Level.BODY) {
             return forward ? confirm(v, spreads) : back(v);
         }
@@ -83,7 +88,7 @@ final class CodexHeldNav {
                     && CodexHeldIndex.entry(v.volume(), v.entry()).state().readable()
                     ? new Step(new View(Level.BODY, v.volume(), v.entry(), 0), Outcome.FLIP_NEXT)
                     : new Step(v, Outcome.REFUSE);
-            case BODY -> page(v, true, spreads);
+            case BODY, SPECIMEN -> page(v, true, spreads);
         };
     }
 
@@ -91,7 +96,7 @@ final class CodexHeldNav {
         return switch (v.level()) {
             case VOLUMES -> Step.none(v);
             case ENTRIES -> new Step(new View(Level.VOLUMES, v.volume(), v.entry(), 0), Outcome.FLIP_PREV);
-            case BODY -> new Step(new View(Level.ENTRIES, v.volume(), v.entry(), 0), Outcome.FLIP_PREV);
+            case BODY, SPECIMEN -> new Step(new View(Level.ENTRIES, v.volume(), v.entry(), 0), Outcome.FLIP_PREV);
         };
     }
 
