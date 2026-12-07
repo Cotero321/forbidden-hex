@@ -4,10 +4,15 @@ import com.example.akaishi.forbidden.codex.CodexFamily;
 import com.example.akaishi.forbidden.codex.CodexNode;
 import com.example.akaishi.forbidden.codex.CodexNodeState;
 import com.example.akaishi.forbidden.codex.CodexTable;
+import com.example.akaishi.forbidden.familiar.item.FamiliarMaterialItems;
+import com.example.akaishi.forbidden.forge.CodexMaterials;
 import com.example.akaishi.forbidden.forge.CodexResearchSync.Progress;
 import com.example.akaishi.forbidden.forge.CodexResearchSync.Snapshot;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.ItemStack;
+import net.minecraftforge.client.event.RecipesUpdatedEvent;
 
 import java.util.Arrays;
 import java.util.List;
@@ -31,6 +36,14 @@ final class CodexHeldIndex {
                 case AVAILABLE -> State.PARTIAL;
                 case LOCKED -> node.forbidden() ? State.HIDDEN : State.LOCKED;
             };
+        }
+
+        boolean canReadStage(int stage) {
+            return stage > 0 && state().readable() && progress.visibleStages() >= stage;
+        }
+
+        boolean unread() {
+            return state().readable() && progress.unread();
         }
 
         Component hint() {
@@ -76,22 +89,54 @@ final class CodexHeldIndex {
     private static Map<ResourceLocation, Progress> snapshot = Map.of();
     private static Set<String> words = Set.of();
     private static Set<String> materials = Set.of();
+    private static long visibilityRevision;
 
     private CodexHeldIndex() {}
 
     static void accept(Snapshot data) {
-        boolean changed = !snapshot.equals(data.progress()) || !words.equals(data.words())
-                || !materials.equals(data.materials());
+        boolean changed = !words.equals(data.words()) || !materials.equals(data.materials())
+                || snapshot.size() != data.progress().size()
+                || data.progress().entrySet().stream().anyMatch(entry ->
+                        readingChanged(snapshot.getOrDefault(entry.getKey(), LOCKED), entry.getValue()));
         snapshot = data.progress();
         words = data.words();
         if (!materials.equals(data.materials())) materials = data.materials();
         if (changed) {
-            CodexHeldPages.clearBodyCache();
+            invalidateVisibility();
         }
     }
 
+    private static boolean readingChanged(Progress before, Progress after) {
+        return before.state() != after.state() || before.stage() != after.stage()
+                || before.visibleStages() != after.visibleStages();
+    }
+
+    static void recipesUpdated(RecipesUpdatedEvent event) {
+        invalidateVisibility();
+    }
+
+    private static void invalidateVisibility() {
+        visibilityRevision++;
+        CodexHeldPages.clearBodyCache();
+    }
+
+    static long visibilityRevision() { return visibilityRevision; }
     static Set<String> materials() { return materials; }
+    static boolean knowsMaterial(String key) { return materials.contains(key); }
+    static boolean canShowItem(String item, boolean activated) {
+        return !CodexMaterials.requiresChapter(item) || knowsMaterial(CodexMaterials.key(item, activated));
+    }
+    static boolean canShowItem(ItemStack stack) {
+        return stack.isEmpty() || canShowItem(BuiltInRegistries.ITEM.getKey(stack.getItem()).toString(),
+                FamiliarMaterialItems.isActivated(stack));
+    }
     static boolean knowsWord(String id) { return words.contains(id); }
+    static int visibleStages(ResourceLocation node) {
+        return snapshot.getOrDefault(node, LOCKED).visibleStages();
+    }
+    static boolean unread(ResourceLocation node) {
+        return snapshot.getOrDefault(node, LOCKED).unread();
+    }
     static boolean learned(ResourceLocation node) {
         return snapshot.getOrDefault(node, LOCKED).state() == CodexNodeState.LEARNED;
     }
@@ -117,5 +162,10 @@ final class CodexHeldIndex {
         return VOLUME_NODES.get(volume).stream()
                 .filter(node -> snapshot.getOrDefault(node.id(), LOCKED).state() == CodexNodeState.LEARNED)
                 .count();
+    }
+
+    static boolean volumeUnread(int volume) {
+        return VOLUME_NODES.get(volume).stream()
+                .anyMatch(node -> unread(node.id()));
     }
 }

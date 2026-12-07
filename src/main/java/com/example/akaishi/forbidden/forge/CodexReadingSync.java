@@ -106,6 +106,12 @@ public final class CodexReadingSync {
                 && reading != null && reading.action() != Action.CLOSE;
     }
 
+    static void refreshKnowledgeView(ServerPlayer player) {
+        if (canStudy(player)) {
+            CodexResearchSync.refresh(player);
+        }
+    }
+
     private static boolean canRead(ServerPlayer player) {
         return player.isAlive() && !player.isSpectator() && !player.isSleeping()
                 && (player.getMainHandItem().getItem() instanceof AkaishiCodexItem
@@ -167,8 +173,6 @@ public final class CodexReadingSync {
             if (state != null && (!canRead(player) || state.action() == Action.CLOSE
                     && player.level().getGameTime() - state.startTick() >= CLOSE_TICKS)) {
                 stop(player);
-            } else if (state != null && canStudy(player) && player.tickCount % 20 == 0) {
-                CodexResearchSync.refresh(player);
             }
         }
     }

@@ -27,13 +27,14 @@ import java.util.function.Consumer;
 
 /** Private research snapshots, sent only to the player holding an open codex. */
 public final class CodexResearchSync {
-    private static final ResourceLocation CHANNEL = new ResourceLocation(AkaishiMod.MOD_ID, "codex_research_v2");
+    private static final ResourceLocation CHANNEL = new ResourceLocation(AkaishiMod.MOD_ID, "codex_research_v3");
     private static final Map<ServerPlayer, Snapshot> LAST = new WeakHashMap<>();
     private static final List<String> WORDS = ReworkWordCatalog.all().stream().map(ReworkWordCatalog.Word::id).toList();
 
-    public record Progress(CodexNodeState state, int stage, float understood, boolean canStudy, int visibleStages) {
+    public record Progress(CodexNodeState state, int stage, float understood, boolean canStudy, int visibleStages,
+                           boolean unread) {
         public Progress(CodexNodeState state, int stage, float understood, boolean canStudy) {
-            this(state, stage, understood, canStudy, 0);
+            this(state, stage, understood, canStudy, 0, false);
         }
     }
     public record Snapshot(Map<ResourceLocation, Progress> progress, Set<String> words, Set<String> materials) {}
@@ -43,9 +44,10 @@ public final class CodexResearchSync {
     static void register() {
         CodexReadingProgress.register();
         NetworkManager.registerReceiver(NetworkManager.Side.C2S, CHANNEL, (buffer, context) -> {
-            if (buffer.readableBytes() != Short.BYTES) {
+            if (buffer.readableBytes() != 3) {
                 return;
             }
+            boolean read = buffer.readBoolean();
             int index = buffer.readUnsignedByte();
             int stage = buffer.readUnsignedByte();
             if (index >= CodexTable.all().size()) {
@@ -54,7 +56,11 @@ public final class CodexResearchSync {
             CodexNode node = CodexTable.all().get(index);
             context.queue(() -> {
                 if (context.getPlayer() instanceof ServerPlayer player) {
-                    requestStudy(player, node, stage);
+                    if (read) {
+                        acknowledgeReading(player, node, stage);
+                    } else {
+                        requestStudy(player, node, stage);
+                    }
                 }
             });
         });
@@ -66,10 +72,11 @@ public final class CodexResearchSync {
             Map<ResourceLocation, Progress> progress = new HashMap<>();
             for (CodexNode node : nodes) {
                 progress.put(node.id(), new Progress(buffer.readEnum(CodexNodeState.class),
-                        buffer.readUnsignedByte(), buffer.readFloat(), buffer.readBoolean(), buffer.readUnsignedByte()));
+                        buffer.readUnsignedByte(), buffer.readFloat(), buffer.readBoolean(),
+                        buffer.readUnsignedByte(), buffer.readBoolean()));
             }
-            Set<String> words = buffer.isReadable() ? readSet(buffer, WORDS) : Set.of();
-            Set<String> materials = buffer.isReadable() ? readSet(buffer, CodexMaterials.ORDER) : Set.of();
+            Set<String> words = readSet(buffer, WORDS);
+            Set<String> materials = readSet(buffer, CodexMaterials.ORDER);
             Snapshot snapshot = new Snapshot(Map.copyOf(progress), words, materials);
             context.queue(() -> receiver.accept(snapshot));
         });
@@ -97,9 +104,18 @@ public final class CodexResearchSync {
     }
 
     public static void sendStudy(CodexNode node, int stage) {
+        sendRequest(node, stage, false);
+    }
+
+    public static void sendRead(CodexNode node, int visibleStages) {
+        sendRequest(node, visibleStages, true);
+    }
+
+    private static void sendRequest(CodexNode node, int stage, boolean read) {
         int index = CodexTable.all().indexOf(node);
-        if (index >= 0 && index <= 255 && NetworkManager.canServerReceive(CHANNEL)) {
-            var buffer = new FriendlyByteBuf(Unpooled.buffer(Short.BYTES));
+        if (index >= 0 && index <= 255 && stage >= 0 && stage <= 255 && NetworkManager.canServerReceive(CHANNEL)) {
+            var buffer = new FriendlyByteBuf(Unpooled.buffer(3));
+            buffer.writeBoolean(read);
             buffer.writeByte(index);
             buffer.writeByte(stage);
             NetworkManager.sendToServer(CHANNEL, buffer);
@@ -107,7 +123,12 @@ public final class CodexResearchSync {
     }
 
     static void opened(ServerPlayer player) {
+        var state = SanityServiceImpl.state(player);
+        if (state != null && state.codexKnowledgeNeedsBaseline()) {
+            CodexReadingProgress.updateKnowledge(player, state);
+        }
         CodexDiscovery.learnIntroduction(player);
+        CodexReadingProgress.updateKnowledge(player, state);
         LAST.remove(player);
         refresh(player);
     }
@@ -129,7 +150,20 @@ public final class CodexResearchSync {
                 player.displayClientMessage(Component.translatable(node.hintKey()), true);
             }
         }
+        CodexReadingProgress.updateKnowledge(player, state);
         refresh(player);
+    }
+
+    private static void acknowledgeReading(ServerPlayer player, CodexNode node, int shownStage) {
+        if (shownStage <= 0 || !CodexReadingSync.canStudy(player)) return;
+        Snapshot sent = LAST.get(player);
+        Progress shown = sent == null ? null : sent.progress().get(node.id());
+        var state = SanityServiceImpl.state(player);
+        if (shown == null || shownStage > shown.visibleStages() || state == null
+                || shownStage > CodexReadingProgress.visibleStages(player, state, node)) return;
+        if (state.markCodexKnowledgeRead(node.id().toString(), shownStage)) {
+            refresh(player);
+        }
     }
 
     static Progress progress(ServerPlayer player, CodexNode node) {
@@ -139,13 +173,14 @@ public final class CodexResearchSync {
             return new Progress(availability, 0, 0, false);
         }
         int visible = CodexReadingProgress.visibleStages(player, state, node);
+        boolean unread = state.hasUnreadCodexKnowledge(node.id().toString(), visible);
         if (availability == CodexNodeState.LEARNED) {
-            return new Progress(availability, node.stageCount(), 1, false, visible);
+            return new Progress(availability, node.stageCount(), 1, false, visible, unread);
         }
         int stage = Math.min(state.codexStage(node.id().toString()), node.stageCount());
         float understood = node.cog() <= 0 ? 1 : net.minecraft.util.Mth.clamp(state.cog() / node.cog(), 0, 1);
         boolean ready = visible > 0 && CodexGates.allSatisfied(CodexGates.evaluate(player, state, node, stage));
-        return new Progress(availability, stage, understood, ready, visible);
+        return new Progress(availability, stage, understood, ready, visible, unread);
     }
 
     static void refresh(ServerPlayer player) {
@@ -165,7 +200,10 @@ public final class CodexResearchSync {
         var sanity = SanityServiceImpl.state(player);
         if (sanity != null) {
             for (String key : CodexMaterials.ORDER) {
-                if (sanity.hasCodexUnlock(CodexMaterials.savedKey(key))) materials.add(key);
+                if (sanity.hasCodexUnlock(CodexMaterials.savedKey(key))
+                        && CodexMaterials.meetsChapterStage(key, id -> next.get(id).visibleStages())) {
+                    materials.add(key);
+                }
             }
         }
         Snapshot snapshot = new Snapshot(next, words, materials);
@@ -180,6 +218,7 @@ public final class CodexResearchSync {
             buffer.writeFloat(view.understood());
             buffer.writeBoolean(view.canStudy());
             buffer.writeByte(view.visibleStages());
+            buffer.writeBoolean(view.unread());
         }
         writeSet(buffer, WORDS, words);
         writeSet(buffer, CodexMaterials.ORDER, materials);
