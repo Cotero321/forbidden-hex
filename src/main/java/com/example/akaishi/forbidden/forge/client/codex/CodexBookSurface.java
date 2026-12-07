@@ -59,7 +59,7 @@ final class CodexBookSurface {
     }
 
     static void draw(GeoQuad face, Matrix4f pose, Vector3f normal, VertexConsumer buffer, int light, int overlay,
-                     float red, float green, float blue, float alpha, int stock) {
+                     float red, float green, float blue, float alpha) {
         List<Patch> patches = FACES.computeIfAbsent(face, CodexBookSurface::bake);
         Vector3f vertex = new Vector3f();
         for (int i = 0; i < patches.size(); i++) {
@@ -68,13 +68,6 @@ final class CodexBookSurface {
             float r = red * ((abgr & 255) / 255f);
             float g = green * (((abgr >>> 8) & 255) / 255f);
             float b = blue * (((abgr >>> 16) & 255) / 255f);
-            if (stock >= 0) {
-                // Re-ink the existing paper relief relative to the atlas' base parchment (233, 214, 171).
-                float shade = ((abgr & 255) + 2 * ((abgr >>> 8) & 255) + ((abgr >>> 16) & 255)) / 832f;
-                r = red * Math.min(1f, ((stock >>> 16) & 255) * shade / 255f);
-                g = green * Math.min(1f, ((stock >>> 8) & 255) * shade / 255f);
-                b = blue * Math.min(1f, (stock & 255) * shade / 255f);
-            }
             float a = alpha * ((abgr >>> 24) / 255f);
             for (Vector3f point : patch.corners()) {
                 pose.transformPosition(point, vertex);

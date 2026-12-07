@@ -93,7 +93,7 @@ final class CodexProjectionPlans {
                     float px = 15 + x * 8;
                     float py = 70 - y * 8;
                     int color = x == 0 && y == 0 ? CORE : 0x37699F9C;
-                    page.diagram(px, py, px + 7, py + 7, color);
+                    page.box(px, py, px + 7, py + 7, color);
                 }
             }
             page.wrap(text("furnace_dimensions", LifeFurnaceRules.STRUCTURE_WIDTH,
@@ -137,7 +137,7 @@ final class CodexProjectionPlans {
     private static void drawCell(CodexHeldPages.Page page, int east, int south, int color) {
         float x = 13 + (east + RitualLayout.REACH) * 6;
         float y = 32 + (south + RitualLayout.REACH) * 6;
-        page.diagram(x, y, x + 5, y + 5, color);
+        page.box(x, y, x + 5, y + 5, color);
     }
 
     private static Component text(String key, Object... arguments) {

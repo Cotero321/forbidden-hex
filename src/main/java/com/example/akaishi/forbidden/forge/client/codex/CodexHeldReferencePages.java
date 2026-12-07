@@ -69,7 +69,7 @@ public final class CodexHeldReferencePages {
             if (level == null || face < 0 || face >= pages.size() || pages.get(face) == BLANK) return;
             pages.get(face).diagram().draw(page, level);
         }
-        page.footer(Component.translatable(KEY + "page", index + 1), 0.5f);
+        page.center(Component.translatable(KEY + "page", index + 1), CodexHeldPages.FOOT, 0.5f, INK);
     }
 
     static List<CodexGuideReferences.MobDrop> currentMobDrops() {
@@ -208,11 +208,11 @@ public final class CodexHeldReferencePages {
     private static void cell(CodexHeldPages.Page page, int x, int z, int color) {
         float left = 11 + (x + RitualLayout.REACH) * 6.5f;
         float top = 22 + (z + RitualLayout.REACH) * 6.5f;
-        page.diagram(left, top, left + 5.5f, top + 5.5f, color);
+        page.box(left, top, left + 5.5f, top + 5.5f, color);
     }
 
     private static void legend(CodexHeldPages.Page page, String key, float y, int color) {
-        page.diagram(10, y, 15, y + 5, color);
+        page.box(10, y, 15, y + 5, color);
         page.wrap(text("plan." + key), 19, y, 54, y + 8, 0.62f, 6, INK, false);
     }
 

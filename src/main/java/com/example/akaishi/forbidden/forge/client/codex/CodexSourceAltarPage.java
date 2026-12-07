@@ -69,7 +69,8 @@ final class CodexSourceAltarPage {
             page.wrap(text("placement"), 6, 93, 68, 120, 0.56f, 6, INK, false);
             page.center(text("warning"), 120, 0.58f, INK);
         }
-        page.footer(Component.translatable("gui.forbidden_hex.codex.held.page", index + 1), 0.5f);
+        page.center(Component.translatable("gui.forbidden_hex.codex.held.page", index + 1),
+                CodexHeldPages.FOOT, 0.5f, INK);
     }
 
     private static void drawRecipe(CodexHeldPages.Page page) {
@@ -138,8 +139,8 @@ final class CodexSourceAltarPage {
 
     private static void slot(CodexHeldPages.Page page, float x, float y, float size) {
         float radius = size / 2;
-        page.diagram(x - radius, y - radius, x + radius, y + radius, SLOT);
-        page.diagram(x - radius + 0.6f, y - radius + 0.6f, x + radius - 0.6f, y + radius - 0.6f, SLOT_FILL);
+        page.box(x - radius, y - radius, x + radius, y + radius, SLOT);
+        page.box(x - radius + 0.6f, y - radius + 0.6f, x + radius - 0.6f, y + radius - 0.6f, SLOT_FILL);
     }
 
     private static Component text(String key) {

@@ -225,8 +225,8 @@ final class CodexGuideReferences {
     static void drawSlot(CodexHeldPages.Page page, ClientLevel level, List<ItemStack> choices,
                          float x, float y, float size) {
         float half = size / 2;
-        page.diagram(x - half, y - half, x + half, y + half, 0x427C6048);
-        page.diagram(x - half + 0.65f, y - half + 0.65f, x + half - 0.65f, y + half - 0.65f, 0x26FFF2C9);
+        page.box(x - half, y - half, x + half, y + half, 0x427C6048);
+        page.box(x - half + 0.65f, y - half + 0.65f, x + half - 0.65f, y + half - 0.65f, 0x26FFF2C9);
         drawChoices(page, level, choices, x, y, size);
     }
 
