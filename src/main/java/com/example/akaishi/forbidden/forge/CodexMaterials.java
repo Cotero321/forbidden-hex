@@ -9,6 +9,7 @@ import com.example.akaishi.forbidden.wand.WandItem;
 import com.example.akaishi.forbidden.sanity.SanityServiceImpl;
 import com.example.akaishi.forbidden.wand.WandPartCatalog;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ContainerListener;
@@ -18,21 +19,39 @@ import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.function.ToIntFunction;
 
 /** Persistent first possession, including ordinary and activated forms of the same item. */
 @Mod.EventBusSubscriber(modid = AkaishiMod.MOD_ID)
 public final class CodexMaterials {
     private static final String PREFIX = "forbidden_hex:codex/seen_material/";
+    private static final String ACTIVE_SUFFIX = "/active";
+    private static final Map<String, ChapterStage> CHAPTER_STAGES = chapterStages();
     private static final Set<String> MATERIALS = catalog();
     static final List<String> ORDER = List.copyOf(MATERIALS);
+
+    private record ChapterStage(ResourceLocation chapter, int stage) {}
 
     private CodexMaterials() {}
 
     public static String key(String item, boolean activated) {
-        return activated ? item + "/active" : item;
+        return activated ? item + ACTIVE_SUFFIX : item;
+    }
+
+    public static boolean requiresChapter(String item) {
+        return CHAPTER_STAGES.containsKey(item);
+    }
+
+    static boolean meetsChapterStage(String key, ToIntFunction<ResourceLocation> visibleStages) {
+        String item = key.endsWith(ACTIVE_SUFFIX)
+                ? key.substring(0, key.length() - ACTIVE_SUFFIX.length()) : key;
+        ChapterStage requirement = CHAPTER_STAGES.get(item);
+        return requirement == null || visibleStages.applyAsInt(requirement.chapter()) >= requirement.stage();
     }
 
     public static String appendixItem(String suffix) {
@@ -42,6 +61,36 @@ public final class CodexMaterials {
                     "wood_ash", "grass_ash", "transmutation_dust" -> "forbidden_hex_" + path;
             default -> path;
         };
+    }
+
+    private static Map<String, ChapterStage> chapterStages() {
+        Map<String, ChapterStage> stages = new HashMap<>();
+        require(stages, "transmutation", 1,
+                "abyssal_slime", "abyssal_soft_hide", "alchemical_white_salt", "antimagic_crystal", "ash_crystal",
+                "aurum", "blood_iron", "conductive_alloy", "corroded_copper", "dream_crystal", "flawless_silver",
+                "fool_gold_block", "ice_frost_hide", "molten_fiber", "molten_steel", "moonshadow_silver",
+                "polar_silver", "shadow_iron", "sinking_lead", "soul_bone_block", "source_energy_crystal",
+                "source_energy_fiber", "source_silk", "source_superconducting_fabric", "source_superconducting_gold",
+                "star_dragon_hide", "star_mithril", "starlight_stone", "storm_copper", "transmutation_core",
+                "void_obsidian");
+        require(stages, "transmutation", 2,
+                "moonlight_brocade", "bone_leather", "strong_acid_soft_hide", "soul_binding_band", "void_fine_silk",
+                "source_weave", "shadow_beast_hide", "thunder_beast_hide", "pure_dragon_hide", "glow_hide",
+                "dream_skin", "holy_light_thread", "extreme_cold_fiber", "thunder_thread", "corrupted_thread",
+                "active_vine_silk", "abyssal_soft_thread", "scorching_sun_brocade", "underworld_soul_silk",
+                "antimagic_silk", "flourishing_brocade", "thunderlight_luo_silk", "dream_gauze", "frost_spun_silk");
+        require(stages, "transmutation", 4, "philosophers_stone", "sage_alloy", "sage_brocade", "sage_hide");
+        require(stages, "life_fusion", 1, "active_protoplasm", "red_material");
+        require(stages, "life_fusion", 2, "biomass", "compressed_biomass", "ultimate_biomass");
+        require(stages, "chimera", 1, "chimera_stitched_hide");
+        return Map.copyOf(stages);
+    }
+
+    private static void require(Map<String, ChapterStage> stages, String chapter, int stage, String... materials) {
+        ChapterStage requirement = new ChapterStage(new ResourceLocation(AkaishiMod.MOD_ID, chapter), stage);
+        for (String material : materials) {
+            stages.put(appendixItem("appendix." + material), requirement);
+        }
     }
 
     private static Set<String> catalog() {
@@ -55,6 +104,9 @@ public final class CodexMaterials {
                     result.add(appendixItem(page.suffix()));
                 }
             }
+        }
+        for (String item : CHAPTER_STAGES.keySet()) {
+            result.add(key(item, true));
         }
         for (AncientSpell spell : AncientSpell.values()) {
             result.add("ancient/" + spell.id());

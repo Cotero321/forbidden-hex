@@ -10,7 +10,10 @@ import com.example.akaishi.forbidden.boss.agaitolos.arena.ThroneHall;
 import com.example.akaishi.forbidden.brewing.BrewingFumeItem;
 import com.example.akaishi.forbidden.brewing.BrewingFumes;
 import com.example.akaishi.forbidden.brewing.BrewingPotionData;
+import com.example.akaishi.forbidden.codex.CodexGates;
 import com.example.akaishi.forbidden.codex.CodexNode;
+import com.example.akaishi.forbidden.codex.CodexNodeState;
+import com.example.akaishi.forbidden.codex.CodexTable;
 import com.example.akaishi.forbidden.familiar.item.FamiliarMaterialItems;
 import com.example.akaishi.forbidden.item.MagicCoreItem;
 import com.example.akaishi.forbidden.magic.MagicStates;
@@ -29,6 +32,7 @@ import com.example.akaishi.forbidden.wand.WandPartCatalog;
 import com.example.akaishi.forbidden.wand.WandPartItem;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
@@ -52,6 +56,8 @@ import net.minecraftforge.fml.common.Mod;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 
 /** Server-side observations and revealed reading stages. Research rewards remain in CodexService. */
 @Mod.EventBusSubscriber(modid = AkaishiMod.MOD_ID)
@@ -101,7 +107,32 @@ public final class CodexReadingProgress {
         return ids.stream().filter(id -> seen(state, "entity/" + id)).count();
     }
 
+    static void updateKnowledge(ServerPlayer player, SanityState state) {
+        if (state == null || player.isSpectator() || player instanceof FakePlayer) return;
+        boolean baseline = state.codexKnowledgeNeedsBaseline();
+        for (CodexNode node : CodexTable.all()) {
+            String id = node.id().toString();
+            int previous = state.codexNotifiedStage(id);
+            int visible = visibleStages(player, state, node);
+            if (visible <= previous) continue;
+            state.recordCodexKnowledge(id, visible);
+            if (baseline) {
+                state.markCodexKnowledgeRead(id, visible);
+            } else {
+                String stages = IntStream.rangeClosed(previous + 1, visible).mapToObj(Integer::toString)
+                        .collect(Collectors.joining(", "));
+                player.sendSystemMessage(Component.translatableWithFallback(
+                        "message.forbidden_hex.codex.knowledge_unlocked",
+                        "New knowledge: %1$s / %2$s (stage %3$s)",
+                        Component.translatable("codex.forbidden_hex.family." + node.family()),
+                        Component.translatable(node.nameKey()), stages));
+            }
+        }
+        state.initializeCodexKnowledge();
+    }
+
     static int visibleStages(ServerPlayer player, SanityState state, CodexNode node) {
+        if (CodexGates.nodeState(state, node) == CodexNodeState.LOCKED) return 0;
         String path = node.id().getPath();
         boolean known = state.hasCodexNode(node.id().toString());
         float cog = state.cog();
@@ -109,7 +140,7 @@ public final class CodexReadingProgress {
         boolean learnedWord = state.hasFirstSeen("forbidden_hex:first_word");
         boolean firstRitual = seen(state, "ritual_success");
         boolean[] passes = switch (path) {
-            case "forbidden_codex" -> stages(true, seen(state, "fragment") || learnedWord);
+            case "forbidden_codex" -> stages(known, seen(state, "fragment") || learnedWord);
             case "sanity" -> stages(known || seen(state, "san_loss"), seen(state, "sanity_potion"), seen(state, "low_sanity"));
             case "shadows" -> stages(seen(state, "shadow_hit"), cog >= 40);
             case "unnameable" -> stages(seen(state, "unnameable"), cog >= 50, seen(state, "unnameable_ritual"));
@@ -307,12 +338,15 @@ public final class CodexReadingProgress {
         }
     }
 
-    @SubscribeEvent
+    @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onTick(TickEvent.PlayerTickEvent event) {
         if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer player)
-                || player.tickCount % 20 != 0 || player.isSpectator() || player instanceof FakePlayer) return;
+                || player.isSpectator() || player instanceof FakePlayer) return;
         SanityState state = SanityServiceImpl.state(player);
         if (state == null) return;
+        // Login listeners have now delivered the book and scanned existing possessions.
+        if (!state.codexKnowledgeInitialized()) updateKnowledge(player, state);
+        if (player.tickCount % 20 != 0) return;
         if (state.san() < state.effectiveMax()) mark(state, "san_loss");
         if (SanityThresholds.percentOf(state) <= 80) mark(state, "low_sanity");
         if (SanityBuiltinRules.hasUnnameable(player)) mark(state, "unnameable");
@@ -345,6 +379,8 @@ public final class CodexReadingProgress {
                 if (!seen(state, "entity/" + path) && inSight(player, entity)) mark(state, "entity/" + path);
             }
         }
+        updateKnowledge(player, state);
+        CodexReadingSync.refreshKnowledgeView(player);
     }
 
     private static boolean inSight(ServerPlayer player, LivingEntity entity) {
