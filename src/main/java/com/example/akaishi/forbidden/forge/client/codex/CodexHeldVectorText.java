@@ -103,29 +103,23 @@ final class CodexHeldVectorText {
             }
             // Split at occlusion edges while retaining a single rectangle for each contiguous visible run.
             float start = x0;
-            for (float x = x0; x < x1; x += unit) {
-                float end = Math.min(x1, x + unit);
+            int samples = Math.max(1, (int) Math.ceil((x1 - x0) / unit));
+            float x = x0;
+            for (int i = 1; i <= samples; i++) {
+                float end = i == samples ? x1 : Math.min(x1, x0 + i * unit);
                 if (covered(pose, (x + end) / 2, (y0 + y1) / 2)) {
                     if (x > start) items.add(new Rect(pose, start, y0, x, y1, argb));
                     start = end;
                 }
+                x = end;
             }
             if (start < x1) items.add(new Rect(pose, start, y0, x1, y1, argb));
         }
 
         /** 记一块纯色矩形（选框），边缘抗锯齿；先记的压在后记的字下面 */
         void rect(Matrix4f pose, float x0, float y0, float x1, float y1, int argb) {
-            if (paper.isEmpty() && arm.isEmpty()) {
-                items.add(new Rect(pose, x0, y0, x1, y1, argb));
-                return;
-            }
-            int strips = 8;
-            float stripWidth = (x1 - x0) / strips;
-            for (int i = 0; i < strips; i++) {
-                float a = x0 + stripWidth * i;
-                if (!covered(pose, a + stripWidth * 0.5f, (y0 + y1) * 0.5f)) {
-                    items.add(new Rect(pose, a, y0, a + stripWidth, y1, argb));
-                }
+            if (x1 > x0 && y1 > y0) {
+                colorRun(pose, x0, y0, x1, y1, (x1 - x0) / 8, argb);
             }
         }
 

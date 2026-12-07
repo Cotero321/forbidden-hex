@@ -74,6 +74,7 @@ public final class ForbiddenVisualConfig {
         CINEMATICS_LETTERBOX = builder.define("letterbox", true);
         CINEMATICS_SUBTITLES = builder.define("subtitles", true);
         builder.pop();
+        com.example.akaishi.forbidden.forge.client.codex.CodexPaperPreferences.define(builder);
         SPEC = builder.build();
     }
 

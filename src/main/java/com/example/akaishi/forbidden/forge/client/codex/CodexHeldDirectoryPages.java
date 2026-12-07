@@ -174,7 +174,7 @@ final class CodexHeldDirectoryPages {
         if (total > ENTRY_ROWS) {
             int pageCount = (total + ENTRY_ROWS - 1) / ENTRY_ROWS;
             Component position = Component.translatable(KEY + "read_count", first / ENTRY_ROWS + 1, pageCount);
-            page.center(Component.translatable(KEY + "page", position), CodexHeldPages.FOOT, 0.5f, INK);
+            page.footer(Component.translatable(KEY + "page", position), 0.5f);
         }
     }
 
@@ -185,7 +185,7 @@ final class CodexHeldDirectoryPages {
 
     private static void selection(Page page, float centerY, float pulse) {
         int alpha = 0x38 + Math.round((pulse * 2 - 1) * 0x14);
-        page.box(3, centerY - ROW_HALF_HEIGHT, CodexHeldPages.W - 3, centerY + ROW_HALF_HEIGHT,
+        page.diagram(3, centerY - ROW_HALF_HEIGHT, CodexHeldPages.W - 3, centerY + ROW_HALF_HEIGHT,
                 (alpha << 24) | SELECTION_RGB);
     }
 

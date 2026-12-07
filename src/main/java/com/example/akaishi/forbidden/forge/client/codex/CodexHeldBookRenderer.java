@@ -515,12 +515,14 @@ final class CodexHeldBookRenderer {
         Matrix4f left = facing(PAGE[0]);
         Matrix4f right = facing(PAGE[1]);
         if (left != null) {
-            CodexHeldPages.draw(new CodexHeldPages.Page(client.font, buffers, left, light, vector),
-                    CodexHeldBook.leftFace(partialTick), owner);
+            CodexHeldPages.Face face = CodexHeldBook.leftFace(partialTick);
+            CodexHeldPages.draw(new CodexHeldPages.Page(client.font, buffers, left, light, null, 0,
+                    false, true, false, vector, face), face, owner);
         }
         if (right != null) {
-            CodexHeldPages.draw(new CodexHeldPages.Page(client.font, buffers, right, light, vector),
-                    CodexHeldBook.rightFace(partialTick), owner);
+            CodexHeldPages.Face face = CodexHeldBook.rightFace(partialTick);
+            CodexHeldPages.draw(new CodexHeldPages.Page(client.font, buffers, right, light, null, 0,
+                    false, true, false, vector, face), face, owner);
         }
     }
 
@@ -554,7 +556,7 @@ final class CodexHeldBookRenderer {
         float foldU = (edge.innerX() - local.m30()) / local.m00();
         float tipU = (edge.outerX() - local.m30()) / local.m00();
         CodexHeldPages.draw(new CodexHeldPages.Page(client.font, buffers, inner, light, tip, foldU,
-                tipU > foldU, innerVisible, tipVisible, vector), page, owner);
+                tipU > foldU, innerVisible, tipVisible, vector, page), page, owner);
     }
 
     /** 页面背向镜头或几乎侧对（翻开 / 合上途中）时不画字 */
@@ -644,11 +646,50 @@ final class CodexHeldBookRenderer {
                 @Override
                 public void createVerticesOfQuad(GeoQuad quad, Matrix4f pose, Vector3f normal, VertexConsumer buffer,
                         int packedLight, int packedOverlay, float red, float green, float blue, float alpha) {
-                    CodexBookSurface.draw(quad, pose, normal, buffer, packedLight, packedOverlay, red, green, blue, alpha);
+                    int stock = quad.direction() == Direction.DOWN ? bottomStock : topStock;
+                    CodexBookSurface.draw(quad, pose, normal, buffer, packedLight, packedOverlay, red, green, blue, alpha, stock);
                 }
+
+                // Recursive bone visits can nest a two-sided sheet inside the right page stack.
+                private int topStock = -1;
+                private int bottomStock = -1;
 
                 @Override
                 public void renderRecursively(PoseStack poseStack, CodexHeldBook animatable, GeoBone bone,
+                        RenderType renderType, MultiBufferSource bufferSource, VertexConsumer buffer, boolean isReRender,
+                        float partialTick, int packedLight, int packedOverlay, float red, float green, float blue,
+                        float alpha) {
+                    int previousTop = topStock;
+                    int previousBottom = bottomStock;
+                    topStock = bottomStock = -1;
+                    if (animatable == CodexHeldBook.INSTANCE) {
+                        switch (bone.getName()) {
+                            case "pages_left", "pages_right" -> topStock = bottomStock = stock(
+                                    animatable.stackView("pages_left".equals(bone.getName()), partialTick));
+                            case "flip_page", "flip_page_tip" -> {
+                                topStock = stock(animatable.sheetView(true));
+                                bottomStock = stock(animatable.sheetView(false));
+                            }
+                        }
+                    }
+                    try {
+                        renderBookBone(poseStack, animatable, bone, renderType, bufferSource, buffer,
+                                isReRender, partialTick, packedLight, packedOverlay, red, green, blue, alpha);
+                    } finally {
+                        topStock = previousTop;
+                        bottomStock = previousBottom;
+                    }
+                }
+
+                private int stock(CodexHeldNav.View view) {
+                    CodexPaper paper = CodexPaperPreferences.style(view.volume());
+                    int wear = CodexPaperPreferences.wear(view.volume());
+                    // Age warms the stock itself, including the fore edge and reverse of the turning leaf.
+                    int aged = paper.dark ? 0x514139 : 0xB68C59;
+                    return net.minecraft.util.FastColor.ARGB32.lerp(wear * 0.13f, paper.paper, aged);
+                }
+
+                private void renderBookBone(PoseStack poseStack, CodexHeldBook animatable, GeoBone bone,
                         RenderType renderType, MultiBufferSource bufferSource, VertexConsumer buffer, boolean isReRender,
                         float partialTick, int packedLight, int packedOverlay, float red, float green, float blue,
                         float alpha) {

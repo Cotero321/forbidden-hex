@@ -78,14 +78,14 @@ final class CodexGuideRituals {
         RitualLayout.CHALK.forEach(offset -> {
             float x = 40 + offset[0] * 5;
             float y = 54 + offset[1] * 5;
-            page.box(x - 2.25f, y - 2.25f, x + 2.25f, y + 2.25f, color);
+            page.diagram(x - 2.25f, y - 2.25f, x + 2.25f, y + 2.25f, color);
         });
         RitualLayout.PEDESTALS.forEach(offset -> drawSlot(page, world, List.of(),
                 40 + offset[0] * 5, 54 + offset[1] * 5, 4));
         RitualLayout.STABILIZER_SLOTS.forEach(offset -> {
             float x = 40 + offset[0] * 5;
             float y = 54 + offset[1] * 5;
-            page.box(x - 1.4f, y - 1.4f, x + 1.4f, y + 1.4f, 0xFF526D69);
+            page.diagram(x - 1.4f, y - 1.4f, x + 1.4f, y + 1.4f, 0xFF526D69);
         });
         drawSlot(page, world, List.of(center), 40, 54, 11);
 

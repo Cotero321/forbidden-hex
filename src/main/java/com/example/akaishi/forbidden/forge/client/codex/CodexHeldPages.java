@@ -137,11 +137,22 @@ final class CodexHeldPages {
      * 记录（null = 矢量绘制暂不可用）
      */
     record Page(Font font, MultiBufferSource buffers, Matrix4f base, int light, Matrix4f tip, float foldU,
-            boolean tipAbove, boolean innerVisible, boolean tipVisible, CodexHeldVectorText.Frame vector) {
+            boolean tipAbove, boolean innerVisible, boolean tipVisible, CodexHeldVectorText.Frame vector, CodexPaper paper, Component feedback) {
 
         /** 普通平页：整页一个矩阵 */
         Page(Font font, MultiBufferSource buffers, Matrix4f base, int light, CodexHeldVectorText.Frame vector) {
-            this(font, buffers, base, light, null, 0, false, true, false, vector);
+            this(font, buffers, base, light, null, 0, false, true, false, vector, CodexPaper.ARCHIVE, null);
+        }
+
+        Page(Font font, MultiBufferSource buffers, Matrix4f base, int light, Matrix4f tip, float foldU,
+                boolean tipAbove, boolean innerVisible, boolean tipVisible, CodexHeldVectorText.Frame vector, Face face) {
+            this(font, buffers, base, light, tip, foldU, tipAbove, innerVisible, tipVisible, vector,
+                    CodexPaperPreferences.style(face.view().volume()),
+                    face.left() ? CodexPaperPreferences.feedback(face.view().volume()) : null);
+        }
+
+        void footer(Component text, float scale) {
+            center(feedback == null ? text : feedback, FOOT, feedback == null ? scale : 0.53f, INK);
         }
 
         /** 居中写一行（加粗）；放不下时自动缩小 */
@@ -209,7 +220,7 @@ final class CodexHeldPages {
                 Matrix4f on = segment(cursor[0] + w / 2);
                 if (on != null && !Character.isWhitespace(codepoint) && !Character.isSpaceChar(codepoint)
                         && Character.getType(codepoint) != Character.FORMAT) {
-                    vector.cell(on, codepoint, cursor[0], y, w, VECTOR_EM * scale, color);
+                    vector.cell(on, codepoint, cursor[0], y, w, VECTOR_EM * scale, ink(color));
                 }
                 cursor[0] += w;
                 return true;
@@ -247,7 +258,7 @@ final class CodexHeldPages {
             }
             Matrix4f m = new Matrix4f(on).translate(cx, cy, 0).rotateZ(angle).scale(squeeze, 1, 1)
                     .translate(-cx, -cy, 0);
-            return vector.cell(m, codepoint, x, top, cell, size, argb, blur);
+            return vector.cell(m, codepoint, x, top, cell, size, ink(argb), blur);
         }
 
         void item(ItemStack stack, float x, float y, float size) {
@@ -261,7 +272,7 @@ final class CodexHeldPages {
                 String name = stack.getHoverName().getString().strip();
                 int cp = name.isEmpty() ? '?' : name.codePointAt(0);
                 var on = segment(x);
-                if (on != null) vector.cell(on, cp, left, top, size, size, INK);
+                if (on != null) vector.cell(on, cp, left, top, size, size, ink(INK));
                 return;
             }
             for (var run : runs) {
@@ -294,6 +305,49 @@ final class CodexHeldPages {
             return innerVisible ? base : null;
         }
 
+        private int ink(int color) {
+            if (!paper.dark) return color;
+            int rgb = switch (color & 0xFFFFFF) {
+                case 0x8A6A2A -> 0xF5CE83;
+                case 0x812D47 -> 0xFFB4B5;
+                case 0x3F2A4A -> 0xDDCADF;
+                case 0x9A8A9E -> 0xCEBDCE;
+                default -> 0xFFF4DC;
+            };
+            return (color & 0xFF000000) | rgb;
+        }
+
+        /** Diagram fills keep their semantic hues. Light mounts keep dark item silhouettes visible. */
+        void diagram(float x0, float y0, float x1, float y1, int color) {
+            if (paper.dark) {
+                color = switch (color & 0xFFFFFF) {
+                    case 0x55229A -> (color & 0xFF000000) | 0xA889E5;
+                    case 0x7C6048 -> 0x99D7C6A7;
+                    case 0xFFF2C9 -> 0xA8E5D9C3;
+                    default -> net.minecraft.util.FastColor.ARGB32.lerp(0.35f, color, color | 0xFFFFDC);
+                };
+            }
+            box(x0, y0, x1, y1, color);
+        }
+
+        /** Clip each side of a slanted mark to its own matrix at the animated paper fold. */
+        void stroke(float x0, float y0, float x1, float y1, float width, int color) {
+            if (vector == null) return;
+            if (tip != null && Math.min(x0, x1) < foldU && Math.max(x0, x1) > foldU) {
+                float yFold = y0 + (y1 - y0) * (foldU - x0) / (x1 - x0);
+                stroke(x0, y0, foldU, yFold, width, color);
+                x0 = foldU;
+                y0 = yFold;
+            }
+            Matrix4f on = segment((x0 + x1) / 2);
+            if (on == null) return;
+            float dx = x1 - x0, dy = y1 - y0;
+            float length = (float) Math.hypot(dx, dy);
+            if (length == 0) return;
+            Matrix4f along = new Matrix4f(on).translate(x0, y0, 0).rotateZ((float) Math.atan2(dy, dx));
+            vector.colorRun(along, 0, -width / 2, length, width / 2, 2f, color);
+        }
+
         /** Selection and slot outlines share the vector layer with their labels. */
         void box(float x0, float y0, float x1, float y1, int argb) {
             if (vector == null) return;
@@ -311,6 +365,8 @@ final class CodexHeldPages {
     /** 画一面 */
     static void draw(Page p, Face f, String owner) {
         View v = f.view();
+        if (p.vector() == null) return;
+        CodexPaperArt.draw(p, f, p.paper(), CodexPaperPreferences.wear(v.volume()));
         switch (v.level()) {
             case VOLUMES -> {
                 if (f.left()) {
@@ -339,7 +395,8 @@ final class CodexHeldPages {
         rule(p, Math.max(y + 2, 58));
         p.wrap(Component.translatable(KEY + "warning"), MARGIN, 70, W - 2 * MARGIN, 108, body, STEP, INK, true);
         p.center(Component.translatable(KEY + "owner", owner), 112, 0.6f, INK);
-        p.center(Component.translatable(KEY + "nav.volumes"), FOOT, 0.45f, INK);
+        p.center(CodexPaperPreferences.controls(), 120, 0.50f, INK);
+        p.footer(Component.translatable(KEY + "nav.volumes"), 0.45f);
     }
 
     private static void volumes(Page p, Face f) {
@@ -360,7 +417,7 @@ final class CodexHeldPages {
             p.wrap(CodexHeldIndex.entry(volume, view.entry()).hint(),
                     MARGIN, 93, W - 2 * MARGIN, BOTTOM, 0.5f, 5.5f, INK, true);
         }
-        p.center(Component.translatable(KEY + "nav.entries"), FOOT, 0.45f, INK);
+        p.footer(Component.translatable(KEY + "nav.entries"), 0.45f);
     }
 
     private static void entries(Page p, Face f) {
@@ -551,7 +608,7 @@ final class CodexHeldPages {
                 p.center(Component.literal("— ◆ —"), endY, endScale, GOLD);
             }
         }
-        p.center(Component.translatable(KEY + "page", index + 1), FOOT, 0.5f, INK);
+        p.footer(Component.translatable(KEY + "page", index + 1), 0.5f);
     }
 
     private static void rule(Page p, float y) {

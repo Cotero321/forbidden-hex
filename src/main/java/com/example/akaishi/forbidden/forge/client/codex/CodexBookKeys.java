@@ -35,6 +35,10 @@ public final class CodexBookKeys {
 
     static final KeyMapping RETURN = new KeyMapping("key.forbidden_hex.codex_link_return",
             KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_BACKSPACE, CATEGORY);
+    static final KeyMapping PAPER = new KeyMapping("key.forbidden_hex.codex_paper_style",
+            KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_J, CATEGORY);
+    static final KeyMapping WEAR = new KeyMapping("key.forbidden_hex.codex_paper_wear",
+            KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_K, CATEGORY);
 
     private CodexBookKeys() {
     }
@@ -49,6 +53,8 @@ public final class CodexBookKeys {
         event.register(PROJECTION);
         event.register(STUDY);
         event.register(RETURN);
+        event.register(PAPER);
+        event.register(WEAR);
     }
 
     /** 取走本 tick 攒下的全部点击，返回次数 */

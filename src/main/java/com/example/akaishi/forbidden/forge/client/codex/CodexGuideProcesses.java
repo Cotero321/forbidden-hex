@@ -365,7 +365,7 @@ final class CodexGuideProcesses {
         add(pages, id("life_furnace/biomass"), 2, (page, world) -> {
             ItemStack output = stack("forbidden_hex:biomass");
             title(page, station("life_furnace"), visible(output) ? output.getHoverName() : null);
-            page.box(10, 46, 30, 66, 0x427C6048);
+            page.diagram(10, 46, 30, 66, 0x427C6048);
             page.line(Component.literal("♥").getVisualOrderText(), 17, 52, 0.8f, CodexHeldPages.INK);
             arrow(page, 35, 56);
             drawSlot(page, world, List.of(output), 60, 56, 15);
