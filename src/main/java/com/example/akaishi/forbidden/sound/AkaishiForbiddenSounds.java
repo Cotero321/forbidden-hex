@@ -16,6 +16,31 @@ import net.minecraft.sounds.SoundEvent;
  */
 public final class AkaishiForbiddenSounds {
 
+    public static final RegistrySupplier<SoundEvent> NETHER_AMBIENT_ASHEN_MEADOW_LOOP = reg("nether.ambient.ashen_meadow.loop");
+    public static final RegistrySupplier<SoundEvent> NETHER_AMBIENT_ASHEN_MEADOW_ADDITIONS = reg("nether.ambient.ashen_meadow.additions");
+    public static final RegistrySupplier<SoundEvent> NETHER_AMBIENT_ASHEN_MEADOW_MOOD = reg("nether.ambient.ashen_meadow.mood");
+    public static final RegistrySupplier<SoundEvent> NETHER_AMBIENT_DUSKROOT_WOODLAND_LOOP = reg("nether.ambient.duskroot_woodland.loop");
+    public static final RegistrySupplier<SoundEvent> NETHER_AMBIENT_DUSKROOT_WOODLAND_ADDITIONS = reg("nether.ambient.duskroot_woodland.additions");
+    public static final RegistrySupplier<SoundEvent> NETHER_AMBIENT_DUSKROOT_WOODLAND_MOOD = reg("nether.ambient.duskroot_woodland.mood");
+    public static final RegistrySupplier<SoundEvent> NETHER_AMBIENT_CINDER_HILLS_LOOP = reg("nether.ambient.cinder_hills.loop");
+    public static final RegistrySupplier<SoundEvent> NETHER_AMBIENT_CINDER_HILLS_ADDITIONS = reg("nether.ambient.cinder_hills.additions");
+    public static final RegistrySupplier<SoundEvent> NETHER_AMBIENT_CINDER_HILLS_MOOD = reg("nether.ambient.cinder_hills.mood");
+    public static final RegistrySupplier<SoundEvent> NETHER_AMBIENT_OBSIDIAN_TABLES_LOOP = reg("nether.ambient.obsidian_tables.loop");
+    public static final RegistrySupplier<SoundEvent> NETHER_AMBIENT_OBSIDIAN_TABLES_ADDITIONS = reg("nether.ambient.obsidian_tables.additions");
+    public static final RegistrySupplier<SoundEvent> NETHER_AMBIENT_OBSIDIAN_TABLES_MOOD = reg("nether.ambient.obsidian_tables.mood");
+    public static final RegistrySupplier<SoundEvent> NETHER_AMBIENT_SOULLIGHT_HOLLOWS_LOOP = reg("nether.ambient.soullight_hollows.loop");
+    public static final RegistrySupplier<SoundEvent> NETHER_AMBIENT_SOULLIGHT_HOLLOWS_ADDITIONS = reg("nether.ambient.soullight_hollows.additions");
+    public static final RegistrySupplier<SoundEvent> NETHER_AMBIENT_SOULLIGHT_HOLLOWS_MOOD = reg("nether.ambient.soullight_hollows.mood");
+    public static final RegistrySupplier<SoundEvent> NETHER_AMBIENT_SULFUR_RIFTS_LOOP = reg("nether.ambient.sulfur_rifts.loop");
+    public static final RegistrySupplier<SoundEvent> NETHER_AMBIENT_SULFUR_RIFTS_ADDITIONS = reg("nether.ambient.sulfur_rifts.additions");
+    public static final RegistrySupplier<SoundEvent> NETHER_AMBIENT_SULFUR_RIFTS_MOOD = reg("nether.ambient.sulfur_rifts.mood");
+    public static final RegistrySupplier<SoundEvent> NETHER_AMBIENT_ASH_CAVERNS_LOOP = reg("nether.ambient.ash_caverns.loop");
+    public static final RegistrySupplier<SoundEvent> NETHER_AMBIENT_ASH_CAVERNS_ADDITIONS = reg("nether.ambient.ash_caverns.additions");
+    public static final RegistrySupplier<SoundEvent> NETHER_AMBIENT_ASH_CAVERNS_MOOD = reg("nether.ambient.ash_caverns.mood");
+    public static final RegistrySupplier<SoundEvent> NETHER_AMBIENT_ROOTBOUND_CAVES_LOOP = reg("nether.ambient.rootbound_caves.loop");
+    public static final RegistrySupplier<SoundEvent> NETHER_AMBIENT_ROOTBOUND_CAVES_ADDITIONS = reg("nether.ambient.rootbound_caves.additions");
+    public static final RegistrySupplier<SoundEvent> NETHER_AMBIENT_ROOTBOUND_CAVES_MOOD = reg("nether.ambient.rootbound_caves.mood");
+
     /**
      * 阿盖托洛丝战斗音乐（53s 无缝循环素材）。
      * <p>与机器 {@code *_hum} 不同，本条不由服务端播放：位置音效且需"BOSS 一死立刻停"，

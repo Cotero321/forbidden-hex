@@ -3,15 +3,15 @@
   "downfall": 0.0,
   "effects": {
     "additions_sound": {
-      "sound": "minecraft:ambient.nether_wastes.additions",
+      "sound": "forbidden_hex:nether.ambient.ashen_meadow.additions",
       "tick_chance": 0.0111
     },
-    "ambient_sound": "minecraft:ambient.nether_wastes.loop",
+    "ambient_sound": "forbidden_hex:nether.ambient.ashen_meadow.loop",
     "fog_color": 6502442,
     "mood_sound": {
       "block_search_extent": 8,
       "offset": 2.0,
-      "sound": "minecraft:ambient.nether_wastes.mood",
+      "sound": "forbidden_hex:nether.ambient.ashen_meadow.mood",
       "tick_delay": 6000
     },
     "music": {

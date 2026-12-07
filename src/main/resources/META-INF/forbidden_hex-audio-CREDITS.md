@@ -1,8 +1,43 @@
-# Forbidden Hex: third-party altar audio notices
+# Forbidden Hex third-party audio notices
 
 These identified third-party recordings and their audio derivatives are exceptions
 to the project's general All Rights Reserved notice. The individual licenses below
 apply to these audio assets. They do not relicense the mod code or other assets.
+
+## Nether biome ambience
+
+The 64 files in `assets/forbidden_hex/sounds/nether/ambient/` use field recordings, physical foley and a measured acoustic impulse response. The recordings and their edits retain their [CC0 1.0 Universal dedication](https://creativecommons.org/publicdomain/zero/1.0/). The full text is included in `forbidden_hex-audio-licenses/CC0-1.0.txt`.
+
+Inputs include published lossy Freesound previews and archived audio files. Edits include excerpting, filtering, level and stereo placement, playback-speed changes, layering, acoustic convolution and loop crossfades. The ambience loops and additions are stereo, and the positional mood cues are mono. All exports are 48 kHz Ogg Vorbis.
+
+| Creator | Biomes | Source recording |
+| --- | --- | --- |
+| AntumDeluge | Cinder Hills | [Fire Crackling](https://opengameart.org/content/fire-crackling) |
+| Bini_trns | Duskroot Woodland, Rootbound Caves | [few small branches snapping, close up, high frequency,H6.wav](https://freesound.org/people/Bini_trns/sounds/354103/) |
+| craigsmith | Sulfur Rifts | [S23-08 Steam or air hissing.wav](https://freesound.org/people/craigsmith/sounds/675575/) |
+| felix.blume | Ashen Meadow, Obsidian Tables, Ash Caverns | [Wind whistle.](https://freesound.org/people/felix.blume/sounds/414112/) |
+| Fission9 | Sulfur Rifts | [Lava Loop 3](https://freesound.org/people/Fission9/sounds/474851/) |
+| johnnyguitar01 | Ashen Meadow, Duskroot Woodland, Cinder Hills, Obsidian Tables, Soullight Hollows, Sulfur Rifts, Ash Caverns, Rootbound Caves | [The Knights Hall IR.wav](https://freesound.org/people/johnnyguitar01/sounds/423712/) |
+| kyles | Ashen Meadow, Cinder Hills, Soullight Hollows, Rootbound Caves | [wind light calm soft breeze deep big gusty.flac](https://freesound.org/people/kyles/sounds/454360/) |
+| kyles | Ashen Meadow | [wind medium brisk breeze through stiff dry corn stalks or grass gusty rustling.flac](https://freesound.org/people/kyles/sounds/454363/) |
+| lreeve | Duskroot Woodland | [Dry leaves rustle and break](https://freesound.org/people/lreeve/sounds/862894/) |
+| mbezzola | Cinder Hills, Obsidian Tables, Soullight Hollows, Ash Caverns | [Stein Aufschlag mit langem Decay 04.wav](https://freesound.org/people/mbezzola/sounds/105281/) |
+| NenadSimic | Sulfur Rifts | [Muffled Distant Explosion](https://opengameart.org/content/muffled-distant-explosion) |
+| nicoproson | Ashen Meadow, Cinder Hills, Obsidian Tables, Ash Caverns | [SAND POUR.wav](https://freesound.org/people/nicoproson/sounds/627070/) |
+| o_ciz | Duskroot Woodland | [Wind(leaves).WAV](https://freesound.org/people/o_ciz/sounds/475448/) |
+| PagDev | Cinder Hills, Soullight Hollows | [Fireplace Sound loop](https://opengameart.org/content/fireplace-sound-loop) |
+| qubodup | Duskroot Woodland, Soullight Hollows | [20 Rustles of dry leaves](https://opengameart.org/content/20-rustles-dry-leaves) |
+| qubodup | Soullight Hollows, Rootbound Caves | [Fine Water Drop](https://freesound.org/people/qubodup/sounds/792927/) |
+| qubodup | Duskroot Woodland, Soullight Hollows, Rootbound Caves | [Wood Wobbling & Rattling](https://opengameart.org/content/wood-wobbling-rattling) |
+| qubodup | Rootbound Caves | [6 Short water splashes](https://opengameart.org/content/6-short-water-splashes) |
+| RTB45 | Sulfur Rifts, Rootbound Caves | [Mud Volcano Field - Salton Sea](https://freesound.org/people/RTB45/sounds/415608/) |
+| Scottrex05 | Cinder Hills, Obsidian Tables, Sulfur Rifts, Ash Caverns | [Stone slab.wav](https://freesound.org/people/Scottrex05/sounds/593489/) |
+| Sheyvan | Cinder Hills, Obsidian Tables, Sulfur Rifts, Ash Caverns | [Stone Impact Rubble Debris 5](https://freesound.org/people/Sheyvan/sounds/569501/) |
+| TheSupremeMuffinPooter | Ashen Meadow | [Dry Grass Rustle.wav](https://freesound.org/people/TheSupremeMuffinPooter/sounds/525268/) |
+| TRP | Ashen Meadow, Sulfur Rifts, Ash Caverns | [200509 Wind, window, cold gusts, moan, whistle, 1pm.wav](https://freesound.org/people/TRP/sounds/567356/) |
+| Vrymaa | Ashen Meadow, Soullight Hollows | [Plants or Straw hay - dried cereals](https://freesound.org/people/Vrymaa/sounds/734643/) |
+| Vrymaa | Duskroot Woodland, Rootbound Caves | [Leather - Creak, soft](https://freesound.org/people/Vrymaa/sounds/734598/) |
+| XfiXy8 | Cinder Hills, Obsidian Tables, Sulfur Rifts, Ash Caverns, Rootbound Caves | [Sand slidding out of shovel slowly.wav](https://freesound.org/people/XfiXy8/sounds/467301/) |
 
 ## void_heartbeat.ogg — CC BY-SA 4.0
 

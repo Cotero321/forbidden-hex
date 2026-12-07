@@ -1,4 +1,204 @@
 {
+  "nether.ambient.ashen_meadow.loop": {
+    "sounds": [
+      {
+        "name": "forbidden_hex:nether/ambient/ashen_meadow/loop",
+        "stream": true
+      }
+    ]
+  },
+  "nether.ambient.ashen_meadow.additions": {
+    "subtitle": "subtitles.forbidden_hex.nether.ambient.ashen_meadow.additions",
+    "sounds": [
+      "forbidden_hex:nether/ambient/ashen_meadow/grass_gust_01",
+      "forbidden_hex:nether/ambient/ashen_meadow/ash_drift_01",
+      "forbidden_hex:nether/ambient/ashen_meadow/stalk_rustle_01",
+      "forbidden_hex:nether/ambient/ashen_meadow/distant_gust_01",
+      "forbidden_hex:nether/ambient/ashen_meadow/grass_gust_02"
+    ]
+  },
+  "nether.ambient.ashen_meadow.mood": {
+    "subtitle": "subtitles.forbidden_hex.nether.ambient.ashen_meadow.mood",
+    "sounds": [
+      "forbidden_hex:nether/ambient/ashen_meadow/mood_01",
+      "forbidden_hex:nether/ambient/ashen_meadow/mood_02"
+    ]
+  },
+  "nether.ambient.duskroot_woodland.loop": {
+    "sounds": [
+      {
+        "name": "forbidden_hex:nether/ambient/duskroot_woodland/wind_loop",
+        "stream": true
+      }
+    ]
+  },
+  "nether.ambient.duskroot_woodland.additions": {
+    "subtitle": "subtitles.forbidden_hex.nether.ambient.duskroot_woodland.additions",
+    "sounds": [
+      "forbidden_hex:nether/ambient/duskroot_woodland/leaf_01",
+      "forbidden_hex:nether/ambient/duskroot_woodland/leaf_02",
+      "forbidden_hex:nether/ambient/duskroot_woodland/leaf_03",
+      "forbidden_hex:nether/ambient/duskroot_woodland/leaf_04",
+      "forbidden_hex:nether/ambient/duskroot_woodland/branch_01"
+    ]
+  },
+  "nether.ambient.duskroot_woodland.mood": {
+    "subtitle": "subtitles.forbidden_hex.nether.ambient.duskroot_woodland.mood",
+    "sounds": [
+      "forbidden_hex:nether/ambient/duskroot_woodland/mood_01",
+      "forbidden_hex:nether/ambient/duskroot_woodland/mood_02"
+    ]
+  },
+  "nether.ambient.cinder_hills.loop": {
+    "sounds": [
+      {
+        "name": "forbidden_hex:nether/ambient/cinder_hills/loop",
+        "stream": true
+      }
+    ]
+  },
+  "nether.ambient.cinder_hills.additions": {
+    "subtitle": "subtitles.forbidden_hex.nether.ambient.cinder_hills.additions",
+    "sounds": [
+      "forbidden_hex:nether/ambient/cinder_hills/scree_roll_01",
+      "forbidden_hex:nether/ambient/cinder_hills/ember_crackle_01",
+      "forbidden_hex:nether/ambient/cinder_hills/cinder_slide_01",
+      "forbidden_hex:nether/ambient/cinder_hills/ridge_gust_01",
+      "forbidden_hex:nether/ambient/cinder_hills/coal_snap_01"
+    ]
+  },
+  "nether.ambient.cinder_hills.mood": {
+    "subtitle": "subtitles.forbidden_hex.nether.ambient.cinder_hills.mood",
+    "sounds": [
+      "forbidden_hex:nether/ambient/cinder_hills/mood_01",
+      "forbidden_hex:nether/ambient/cinder_hills/mood_02"
+    ]
+  },
+  "nether.ambient.obsidian_tables.loop": {
+    "sounds": [
+      {
+        "name": "forbidden_hex:nether/ambient/obsidian_tables/loop",
+        "stream": true
+      }
+    ]
+  },
+  "nether.ambient.obsidian_tables.additions": {
+    "subtitle": "subtitles.forbidden_hex.nether.ambient.obsidian_tables.additions",
+    "sounds": [
+      "forbidden_hex:nether/ambient/obsidian_tables/shard_tick_01",
+      "forbidden_hex:nether/ambient/obsidian_tables/flake_slide_01",
+      "forbidden_hex:nether/ambient/obsidian_tables/ledge_wind_01",
+      "forbidden_hex:nether/ambient/obsidian_tables/stone_knock_01",
+      "forbidden_hex:nether/ambient/obsidian_tables/shard_settle_01"
+    ]
+  },
+  "nether.ambient.obsidian_tables.mood": {
+    "subtitle": "subtitles.forbidden_hex.nether.ambient.obsidian_tables.mood",
+    "sounds": [
+      "forbidden_hex:nether/ambient/obsidian_tables/mood_01",
+      "forbidden_hex:nether/ambient/obsidian_tables/mood_02"
+    ]
+  },
+  "nether.ambient.soullight_hollows.loop": {
+    "sounds": [
+      {
+        "name": "forbidden_hex:nether/ambient/soullight_hollows/loop",
+        "stream": true
+      }
+    ]
+  },
+  "nether.ambient.soullight_hollows.additions": {
+    "subtitle": "subtitles.forbidden_hex.nether.ambient.soullight_hollows.additions",
+    "sounds": [
+      "forbidden_hex:nether/ambient/soullight_hollows/reed_touch_01",
+      "forbidden_hex:nether/ambient/soullight_hollows/wick_flicker_01",
+      "forbidden_hex:nether/ambient/soullight_hollows/water_drop_01",
+      "forbidden_hex:nether/ambient/soullight_hollows/thin_stone_01",
+      "forbidden_hex:nether/ambient/soullight_hollows/reed_brush_01"
+    ]
+  },
+  "nether.ambient.soullight_hollows.mood": {
+    "subtitle": "subtitles.forbidden_hex.nether.ambient.soullight_hollows.mood",
+    "sounds": [
+      "forbidden_hex:nether/ambient/soullight_hollows/mood_01",
+      "forbidden_hex:nether/ambient/soullight_hollows/mood_02"
+    ]
+  },
+  "nether.ambient.sulfur_rifts.loop": {
+    "sounds": [
+      {
+        "name": "forbidden_hex:nether/ambient/sulfur_rifts/loop",
+        "stream": true
+      }
+    ]
+  },
+  "nether.ambient.sulfur_rifts.additions": {
+    "subtitle": "subtitles.forbidden_hex.nether.ambient.sulfur_rifts.additions",
+    "sounds": [
+      "forbidden_hex:nether/ambient/sulfur_rifts/magma_bubble_01",
+      "forbidden_hex:nether/ambient/sulfur_rifts/vent_hiss_01",
+      "forbidden_hex:nether/ambient/sulfur_rifts/crust_crumble_01",
+      "forbidden_hex:nether/ambient/sulfur_rifts/magma_bubble_02",
+      "forbidden_hex:nether/ambient/sulfur_rifts/vent_hiss_02"
+    ]
+  },
+  "nether.ambient.sulfur_rifts.mood": {
+    "subtitle": "subtitles.forbidden_hex.nether.ambient.sulfur_rifts.mood",
+    "sounds": [
+      "forbidden_hex:nether/ambient/sulfur_rifts/mood_01",
+      "forbidden_hex:nether/ambient/sulfur_rifts/mood_02"
+    ]
+  },
+  "nether.ambient.ash_caverns.loop": {
+    "sounds": [
+      {
+        "name": "forbidden_hex:nether/ambient/ash_caverns/loop",
+        "stream": true
+      }
+    ]
+  },
+  "nether.ambient.ash_caverns.additions": {
+    "subtitle": "subtitles.forbidden_hex.nether.ambient.ash_caverns.additions",
+    "sounds": [
+      "forbidden_hex:nether/ambient/ash_caverns/ash_fall_01",
+      "forbidden_hex:nether/ambient/ash_caverns/wall_grit_01",
+      "forbidden_hex:nether/ambient/ash_caverns/cave_draft_01",
+      "forbidden_hex:nether/ambient/ash_caverns/gravel_roll_01",
+      "forbidden_hex:nether/ambient/ash_caverns/ash_sift_01"
+    ]
+  },
+  "nether.ambient.ash_caverns.mood": {
+    "subtitle": "subtitles.forbidden_hex.nether.ambient.ash_caverns.mood",
+    "sounds": [
+      "forbidden_hex:nether/ambient/ash_caverns/mood_01",
+      "forbidden_hex:nether/ambient/ash_caverns/mood_02"
+    ]
+  },
+  "nether.ambient.rootbound_caves.loop": {
+    "sounds": [
+      {
+        "name": "forbidden_hex:nether/ambient/rootbound_caves/loop",
+        "stream": true
+      }
+    ]
+  },
+  "nether.ambient.rootbound_caves.additions": {
+    "subtitle": "subtitles.forbidden_hex.nether.ambient.rootbound_caves.additions",
+    "sounds": [
+      "forbidden_hex:nether/ambient/rootbound_caves/wall_drop_01",
+      "forbidden_hex:nether/ambient/rootbound_caves/root_creak_01",
+      "forbidden_hex:nether/ambient/rootbound_caves/mud_shift_01",
+      "forbidden_hex:nether/ambient/rootbound_caves/root_fiber_01",
+      "forbidden_hex:nether/ambient/rootbound_caves/deep_drip_01"
+    ]
+  },
+  "nether.ambient.rootbound_caves.mood": {
+    "subtitle": "subtitles.forbidden_hex.nether.ambient.rootbound_caves.mood",
+    "sounds": [
+      "forbidden_hex:nether/ambient/rootbound_caves/mood_01",
+      "forbidden_hex:nether/ambient/rootbound_caves/mood_02"
+    ]
+  },
   "spell.source.san.charge": {
     "subtitle": "subtitles.forbidden_hex.spell.source.san.charge",
     "sounds": [
