@@ -937,7 +937,22 @@
       "Place the offerings by stage. See the ritual diagram for the core, pedestals and costs.",
       "A thought · A Golden Apple and a bucket of water can each sit at the center. What would I give to this land?",
       "@ref/ritual/forbidden_hex:white_call_rain|",
-      "@ref/ritual/forbidden_hex:white_clear_rain|"
+      "@ref/ritual/forbidden_hex:white_clear_rain|",
+      "Unfinished rites\nI waited by the circle until dawn. My teacher's notes were still under the stone, a thumbprint beside a half-drawn moon. The rites on these leaves are dormant. The core cannot perform them.",
+      "Overworld notes · Sky (dormant)\nTurn the Moon changes the moon to a chosen phase.\nSkip Daylight brings on nightfall.\nCall the Blood Moon raises a blood moon for a time.",
+      "Overworld notes · Land (dormant)\nChange Biome uses a sample to alter a small area around the circle.\nCall Ore forms ore in nearby stone.\nWaystone Bearings gives the direction and distance to a marked waystone.",
+      "Overworld notes · Living things (dormant)\nHasten Growth brings nearby crops to maturity sooner.\nHasten Breeding shortens the wait before animals can breed again.\nCall Animals draws animals matching the offering to open ground in the circle.",
+      "Overworld notes · Recovery (dormant)\nRestore Sanity steadies those in the circle.\nRestore Mana replenishes a particular mana pool for those within.",
+      "Overworld notes · Time (dormant)\nLocal Haste speeds growth and breeding near the circle.\nLocal Slowing draws out those processes.\nHasten the Day makes day and night pass faster across the dimension.\nLengthen the Day slows that cycle.",
+      "Infernal notes · Pacts (dormant)\nBlood for Mana trades the caster's health for mana.\nSanity Wager stakes sanity on a brief surge of attack power and speed, followed by weakness.\nDeath Pact lowers maximum health for a time to avert one death.",
+      "Infernal notes · Souls (dormant)\nSoul Harvest gathers souls from creatures that die inside the circle.\nWraith Retinue calls two spirits to fight alongside the caster.\nSoul Subjugation binds a badly wounded foe as a temporary follower.",
+      "Infernal notes · Flame and soil (dormant)\nFlame Ward sets invading hostile creatures alight.\nEmber Rain showers nearby foes with fire.\nScorched Ground temporarily prevents hostile creatures from spawning naturally nearby.",
+      "Infernal notes · Summoning (dormant)\nWither Skeleton Calling summons a wither skeleton in the Nether.\nMeteor Strike calls a meteor down on a site marked by a waystone.",
+      "Ender notes · Waystones (dormant)\nWaystone Migration sends a chosen group of creatures to a waystone.\nSelf Warp carries the caster alone to the stone.\nDimension Gate opens a two-way passage between the circle and the stone.",
+      "Ender notes · Protection (dormant)\nFall Recall returns the caster to the circle after a fatal fall or a plunge into the void.\nPhase Body gives the caster a chance to blink away from a blow, at the cost of taking damage in water.\nVoid Veil makes people in the field harder for enemies to detect.",
+      "Ender notes · Fields (dormant)\nVoid Repulsion moves nearby foes outside the field.\nVoid Excavation removes ordinary blocks from a chosen area.\nLevitation Field alternates levitation and slow falling for creatures inside.",
+      "Ender notes · Calling (dormant)\nShulker Calling draws a shulker into a circle in the End.",
+      "Reserved · Full Moon Tracking\nA round moon is drawn on the last leaf, with a single seal beneath it. A later hand proposes reading a bound creature's bearing and distance by the full moon. The rite is reserved for future work."
     ]
   ],
   "white_skip_night": [
