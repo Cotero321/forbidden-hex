@@ -416,48 +416,53 @@ public final class RitualDataProvider implements DataProvider {
         String name = "forbidden_hex_ritual_chalk_line";
         JsonObject variants = new JsonObject();
         for (RitualCategory category : RitualCategory.values()) {
-            for (boolean formed : new boolean[]{false, true}) {
-                String modelName = name + "_" + category.id() + (formed ? "_formed" : "");
-                JsonObject up = new JsonObject();
-                up.addProperty("texture", "#all");
-                up.add("uv", vec(0, 0, 16, 16));
-                JsonObject faces = new JsonObject();
-                faces.add("up", up);
-                JsonObject element = new JsonObject();
-                element.add("from", vec(0, 0.1, 0));
-                element.add("to", vec(16, 0.1, 16));
-                element.addProperty("shade", false);
-                element.add("faces", faces);
-                JsonArray elements = new JsonArray();
-                elements.add(element);
-                JsonObject model = model(elements, tex(modelName));
-                model.addProperty("render_type", "minecraft:cutout");
-                model.getAsJsonObject("textures").addProperty("all", tex(modelName));
-                blockModel(modelName, model);
-                png("block/" + modelName, chalkTile(category, formed));
-                variants.add("category=" + category.id() + ",formed=" + formed, variant(modelName));
-            }
+            String powder = tex(name + "_" + category.id());
+            String legacy = name + "_" + category.id();
+            JsonObject plane = new JsonObject();
+            plane.add("from", vec(0, .1, 0));
+            plane.add("to", vec(16, .1, 16));
+            plane.addProperty("shade", false);
+            JsonObject faces = new JsonObject();
+            faces.add("up", face("#particle", 0, 0, 16, 16));
+            plane.add("faces", faces);
+            JsonArray elements = new JsonArray();
+            elements.add(plane);
+            JsonObject legacyModel = model(elements, powder);
+            legacyModel.addProperty("render_type", "minecraft:cutout");
+            blockModel(legacy, legacyModel);
+            // 已落笔的字形与朝向由方块实体保存。空模型仍向原版提供对应色的破坏粒子纹理。
+            blockModel(legacy + "_written", model(new JsonArray(), powder));
+            variants.add("category=" + category.id() + ",written=false", variant(legacy));
+            variants.add("category=" + category.id() + ",written=true", variant(legacy + "_written"));
+            png("block/" + legacy, chalkStroke(category.rgb()));
         }
         blockState(name, variants);
+        png("block/ritual_chalk_arc", chalkArc());
     }
 
-    private static BufferedImage chalkTile(RitualCategory category, boolean formed) {
+    private static BufferedImage chalkStroke(int color) {
         BufferedImage image = canvas();
         Graphics2D g = image.createGraphics();
-        int chalk = formed ? blend(category.rgb(), 0xffffff, 0.35) : category.rgb();
-        g.setColor(new Color(chalk));
-        g.drawLine(8, 2, 13, 8);
-        g.drawLine(13, 8, 8, 13);
-        g.drawLine(8, 13, 2, 8);
-        g.drawLine(2, 8, 8, 2);
-        fill(g, chalk, 7, 7, 2, 2);
-        if (formed) {
-            g.drawLine(8, 5, 10, 8);
-            g.drawLine(10, 8, 8, 11);
-            g.drawLine(8, 11, 6, 8);
-            g.drawLine(6, 8, 8, 5);
-            for (int[] at : new int[][]{{1, 1}, {14, 1}, {1, 14}, {14, 14}}) dot(g, ENERGY, at[0], at[1]);
-        }
+        fill(g, color, 4, 8, 5, 2);
+        fill(g, color, 8, 7, 3, 2);
+        dot(g, blend(color, 0xffffff, .32), 6, 8);
+        dot(g, blend(color, 0x28212d, .27), 12, 6);
+        g.dispose();
+        return image;
+    }
+
+    /** 脚下短弧，内侧为笔锋、右端断粉。运行时按槽位转向并染色。 */
+    private static BufferedImage chalkArc() {
+        BufferedImage image = new BufferedImage(32, 32, BufferedImage.TYPE_INT_ARGB);
+        Graphics2D g = image.createGraphics();
+        fill(g, 0xa09b98, 2, 24, 2, 1);
+        fill(g, 0xd4cfc9, 5, 25, 4, 1);
+        fill(g, 0xe4dfda, 8, 26, 5, 1);
+        fill(g, 0xf5f0ea, 12, 27, 9, 1);
+        fill(g, 0xc7c1ba, 13, 28, 4, 1);
+        fill(g, 0xe4dfda, 20, 26, 5, 1);
+        fill(g, 0xd4cfc9, 25, 25, 2, 1);
+        dot(g, 0xa09b98, 29, 24);
         g.dispose();
         return image;
     }

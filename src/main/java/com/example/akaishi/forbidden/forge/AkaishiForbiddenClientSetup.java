@@ -179,6 +179,8 @@ public final class AkaishiForbiddenClientSetup {
                 com.example.akaishi.forbidden.forge.client.RitualCoreRenderer::new);
         BlockEntityRenderers.register(AkaishiForbiddenBlockEntities.RITUAL_PEDESTAL.get(),
                 com.example.akaishi.forbidden.forge.client.RitualPedestalRenderer::new);
+        BlockEntityRenderers.register(AkaishiForbiddenBlockEntities.RITUAL_CHALK.get(),
+                com.example.akaishi.forbidden.forge.client.RitualChalkRenderer::new);
         // 仪式演出（第 6–10 条）：公共代码经挂钩通知客户端调度器
         com.example.akaishi.forbidden.ritual.RitualFxHooks.setClient(
                 com.example.akaishi.forbidden.forge.client.visual.RitualClientFx.INSTANCE);

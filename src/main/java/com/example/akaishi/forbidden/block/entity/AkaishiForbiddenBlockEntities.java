@@ -7,6 +7,8 @@ import com.example.akaishi.forbidden.block.AkaishiMotherAltarBlocks;
 import com.example.akaishi.forbidden.altar.SourceAltarContent;
 import com.example.akaishi.forbidden.altar.SourceAltarBlockEntity;
 import com.example.akaishi.forbidden.altar.OfferingPedestalBlockEntity;
+import com.example.akaishi.forbidden.ritual.RitualChalkBlockEntity;
+import com.example.akaishi.forbidden.ritual.RitualContent;
 import dev.architectury.registry.registries.RegistrarManager;
 import dev.architectury.registry.registries.RegistrySupplier;
 import net.minecraft.core.registries.Registries;
@@ -33,6 +35,7 @@ public final class AkaishiForbiddenBlockEntities {
     public static RegistrySupplier<BlockEntityType<OfferingPedestalBlockEntity>> OFFERING_PEDESTAL;
     public static RegistrySupplier<BlockEntityType<com.example.akaishi.forbidden.ritual.RitualCoreBlockEntity>> RITUAL_CORE;
     public static RegistrySupplier<BlockEntityType<com.example.akaishi.forbidden.ritual.RitualPedestalBlockEntity>> RITUAL_PEDESTAL;
+    public static RegistrySupplier<BlockEntityType<RitualChalkBlockEntity>> RITUAL_CHALK;
 
     private AkaishiForbiddenBlockEntities() {
     }
@@ -49,6 +52,7 @@ public final class AkaishiForbiddenBlockEntities {
                 com.example.akaishi.forbidden.ritual.RitualContent.CORE);
         RITUAL_PEDESTAL = be("forbidden_hex_ritual_pedestal", com.example.akaishi.forbidden.ritual.RitualPedestalBlockEntity::new,
                 com.example.akaishi.forbidden.ritual.RitualContent.PEDESTAL);
+        RITUAL_CHALK = be("forbidden_hex_ritual_chalk_line", RitualChalkBlockEntity::new, RitualContent.CHALK_LINE);
     }
 
     @SuppressWarnings("unchecked")
