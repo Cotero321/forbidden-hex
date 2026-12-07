@@ -33,6 +33,8 @@ mixin {
 java.toolchain.languageVersion = JavaLanguageVersion.of(17)
 
 println "Java: ${System.getProperty 'java.version'}, JVM: ${System.getProperty 'java.vm.version'} (${System.getProperty 'java.vendor'}), Arch: ${System.getProperty 'os.arch'}"
+jarJar.enable()
+
 minecraft {
     // The mappings can be changed at any time and must be in the following format.
     // Channel:   Version:
@@ -311,6 +313,10 @@ dependencies {
     compileOnly 'org.jetbrains:annotations:24.1.0'
     compileOnly 'com.eliotlash.mclib:mclib:20'
     annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
+    compileOnly(annotationProcessor("io.github.llamalad7:mixinextras-common:${mixinextras_version}"))
+    implementation(jarJar("io.github.llamalad7:mixinextras-forge:${mixinextras_version}")) {
+        jarJar.ranged(it, "[${mixinextras_version},)")
+    }
     if (project.hasProperty('shaderCompatTest')) {
         runtimeOnly fg.deobf('maven.modrinth:oculus:iQ1SwGc3')
         runtimeOnly fg.deobf('maven.modrinth:embeddium:UTbfe5d1')
@@ -353,6 +359,7 @@ tasks.named('processResources', ProcessResources).configure {
 
 // Example for how to get properties into the manifest for reading at runtime.
 tasks.named('jar', Jar).configure {
+    archiveClassifier = 'slim'
     exclude 'assets/apricityui/**', 'META-INF/apricityui-notice.txt', 'META-INF/licenses/apricityui-LGPL-2.1.txt'
     manifest {
         attributes([
@@ -370,6 +377,20 @@ tasks.named('jar', Jar).configure {
     finalizedBy 'reobfJar'
 }
 
+reobf {
+    jarJar { }
+}
+
+tasks.named('jarJar').configure {
+    archiveClassifier = ''
+    exclude 'assets/apricityui/**', 'META-INF/apricityui-notice.txt', 'META-INF/licenses/apricityui-LGPL-2.1.txt'
+    finalizedBy 'reobfJarJar'
+}
+
+tasks.named('build').configure {
+    dependsOn 'jarJar'
+}
+
 // However if you are in a multi-project build, dev time needs unobfed jar files, so you can delay the obfuscation until publishing by doing:
 // tasks.named('publish').configure {
 //     dependsOn 'reobfJar'
@@ -379,8 +400,8 @@ tasks.named('jar', Jar).configure {
 publishing {
     publications {
         register('mavenJava', MavenPublication) {
-            artifact(tasks.named('jar')) {
-                builtBy 'reobfJar'
+            artifact(tasks.named('jarJar')) {
+                builtBy 'reobfJarJar'
             }
         }
     }

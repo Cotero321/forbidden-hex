@@ -35,6 +35,10 @@
     "AncientStanceOffhandMixin"
   ],
   "client": [
+    "StartupMainMixin",
+    "StartupForgeOverlayMixin",
+    "StartupReloadMixin",
+    "StartupPresentationMixin",
     "MagicCoreItemRendererMixin",
     "AncientClientRevealMixin",
     "AncientFlashPlayerPoseMixin",
