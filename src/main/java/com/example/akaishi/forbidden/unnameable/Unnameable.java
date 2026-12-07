@@ -1,5 +1,6 @@
 package com.example.akaishi.forbidden.unnameable;
 
+import com.example.akaishi.forbidden.forge.CodexReadingProgress;
 import com.example.akaishi.config.ModConfig;
 import com.example.akaishi.forbidden.effect.AkaishiForbiddenEffects;
 import com.example.akaishi.forbidden.sanity.SanityPenalties;
@@ -61,8 +62,11 @@ public final class Unnameable {
         boolean changed = player.addEffect(
                 new MobEffectInstance(effect, durationTicks, amp, ambient, visible, showIcon), cause);
         SanityState state = SanityServiceImpl.state(player);
-        if (state != null && state.unnameableSources().apply(sourceId, durationTicks)) {
-            state.markDirty();
+        if (state != null) {
+            if (player instanceof ServerPlayer && player.hasEffect(effect)) {
+                CodexReadingProgress.observeUnnameable(state, sourceId);
+            }
+            if (state.unnameableSources().apply(sourceId, durationTicks)) state.markDirty();
         }
         return changed;
     }

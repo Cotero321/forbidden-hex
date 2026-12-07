@@ -1,0 +1,30 @@
+{
+  "type": "forbidden_hex:source_crafting",
+  "center": {
+    "type": "forge:partial_nbt",
+    "item": "forbidden_hex:shadow_beast_hide",
+    "nbt": {
+      "FamiliarMaterialActive": true
+    }
+  },
+  "ingredients": [
+    {
+      "item": "minecraft:stick"
+    },
+    {
+      "item": "minecraft:stick"
+    },
+    {
+      "item": "minecraft:string"
+    },
+    {
+      "item": "minecraft:string"
+    }
+  ],
+  "result": {
+    "item": "forbidden_hex:forbidden_hex_wand_handle_shadow_beast_hide_active",
+    "count": 1
+  },
+  "knowledge": "forbidden_hex:codex/wand_parts",
+  "source_cost": 135
+}

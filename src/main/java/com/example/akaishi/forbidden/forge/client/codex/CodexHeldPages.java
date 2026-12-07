@@ -1,6 +1,8 @@
 package com.example.akaishi.forbidden.forge.client.codex;
 
 import com.example.akaishi.forbidden.codex.CodexLineBreak;
+import com.example.akaishi.forbidden.forge.CodexMaterials;
+import com.example.akaishi.forbidden.magic.ClientMagicData;
 import com.example.akaishi.forbidden.forge.client.codex.CodexHeldIndex.Entry;
 import com.example.akaishi.forbidden.forge.client.codex.CodexHeldIndex.State;
 import com.example.akaishi.forbidden.forge.client.codex.CodexHeldNav.Level;
@@ -90,9 +92,17 @@ final class CodexHeldPages {
 
     private static final float VECTOR_EM = 8f;
 
-    private record BodyKey(ResourceLocation node, int stage) {}
-    private static final Map<BodyKey, List<FormattedCharSequence>> LINES = new HashMap<>();
+    private record BodyKey(ResourceLocation node, int stage, int visibleStages) {}
+    private record BodyLine(FormattedCharSequence text, boolean obscure, boolean story) {
+        private static final BodyLine GAP = new BodyLine(FormattedCharSequence.EMPTY, false, false);
+    }
+    private static final Map<BodyKey, List<BodyLine>> LINES = new HashMap<>();
+    private static int lineMagicLevel;
     private static Language lineLanguage;
+
+    static void clearBodyCache() {
+        LINES.clear();
+    }
 
     private CodexHeldPages() {
     }
@@ -453,45 +463,63 @@ final class CodexHeldPages {
         return (int) ((BOTTOM - TOP_Y) / STEP);
     }
 
-    private static List<FormattedCharSequence> bodyLines(Font font, Entry e) {
+    private static List<BodyLine> bodyLines(Font font, Entry e) {
         if (!e.state().readable()) {
             return List.of();
         }
         Language language = Language.getInstance();
-        if (lineLanguage != language) {
+        int magicLevel = ClientMagicData.snapshot().level();
+        if (lineLanguage != language || lineMagicLevel != magicLevel) {
             LINES.clear();
             lineLanguage = language;
+            lineMagicLevel = magicLevel;
         }
-        BodyKey key = new BodyKey(e.node().id(), e.progress().stage());
+        BodyKey key = new BodyKey(e.node().id(), e.progress().stage(), e.progress().visibleStages());
         return LINES.computeIfAbsent(key, ignored -> layoutBody(font, e));
     }
 
-    private static List<FormattedCharSequence> layoutBody(Font font, Entry entry) {
-        List<FormattedCharSequence> lines = new ArrayList<>();
-        for (var section : entry.node().pages()) {
-            if (section.stageIndex() > entry.progress().stage()) {
-                continue;
-            }
-            String text = Component.translatable(entry.node().pageKey(section)).getString();
-            List<FormattedCharSequence> wrapped = split(font, bold(Component.literal(text)), W - 2 * MARGIN, body);
-            if (lines.isEmpty()) {
-                lines.addAll(wrapped);
-                continue;
-            }
-            int available = remainingLines(lines.size());
-            int titleEnd = text.indexOf("\n\n");
-            int opening = titleEnd < 0 ? 1
-                    : split(font, bold(Component.literal(text.substring(0, titleEnd))), W - 2 * MARGIN, body).size() + 2;
-            if (available <= Math.min(opening, wrapped.size())) {
-                for (int i = 0; i < available; i++) {
-                    lines.add(FormattedCharSequence.EMPTY);
+    private static List<BodyLine> layoutBody(Font font, Entry entry) {
+        var stages = CodexGuideText.stages(entry.node().id());
+        List<BodyLine> lines = new ArrayList<>();
+        if (!stages.isEmpty()) {
+            int visible = Math.min(entry.progress().visibleStages(), stages.size());
+            for (int stage = 0; stage < Math.max(1, visible); stage++) {
+                var paragraphs = stages.get(stage);
+                for (int paragraph = 0; paragraph < paragraphs.size(); paragraph++) {
+                    boolean story = stage == 0 && paragraph == 0;
+                    if (visible == 0 && !story) break;
+                    var text = paragraphs.get(paragraph);
+                    var visibility = text.visibility();
+                    if (visibility == CodexGuideText.Visibility.HIDDEN) continue;
+                    appendParagraph(font, lines, text.text(), visibility == CodexGuideText.Visibility.OBSCURED,
+                            story);
                 }
-            } else if (available < restCapacity() || lines.size() < firstCapacity()) {
-                lines.add(FormattedCharSequence.EMPTY);
             }
-            lines.addAll(wrapped);
+            return List.copyOf(lines);
+        }
+        for (var section : entry.node().pages()) {
+            if (section.stageIndex() > entry.progress().stage()) continue;
+            if (section.suffix().startsWith("appendix.") && !CodexHeldIndex.materials().contains(
+                    CodexMaterials.appendixItem(section.suffix()))) continue;
+            appendParagraph(font, lines, Component.translatable(entry.node().pageKey(section)).getString(), false, false);
         }
         return List.copyOf(lines);
+    }
+
+    private static void appendParagraph(Font font, List<BodyLine> lines, String text, boolean obscure, boolean story) {
+        List<FormattedCharSequence> wrapped = split(font, bold(Component.literal(text)), W - 2 * MARGIN, body);
+        if (!lines.isEmpty()) {
+            int available = remainingLines(lines.size());
+            int heading = text.indexOf('\n');
+            int opening = heading < 0 ? 1 : split(font, bold(Component.literal(text.substring(0, heading))),
+                    W - 2 * MARGIN, body).size() + 1;
+            if (available <= Math.min(opening, wrapped.size())) {
+                for (int i = 0; i < available; i++) lines.add(BodyLine.GAP);
+            } else if (available < restCapacity() || lines.size() < firstCapacity()) {
+                lines.add(BodyLine.GAP);
+            }
+        }
+        for (var line : wrapped) lines.add(new BodyLine(line, obscure, story));
     }
 
     private static int remainingLines(int position) {
@@ -515,7 +543,7 @@ final class CodexHeldPages {
             }
             return;
         }
-        List<FormattedCharSequence> lines = bodyLines(p.font(), e);
+        List<BodyLine> lines = bodyLines(p.font(), e);
         int from;
         int count;
         float y;
@@ -530,10 +558,17 @@ final class CodexHeldPages {
             count = restCapacity();
             y = TOP_Y;
         }
-        int clear = e.state() == State.KNOWN ? lines.size() : (int) Math.floor(lines.size() * e.progress().understood());
+        var stages = CodexGuideText.stages(e.node().id());
+        int clear = e.state() == State.KNOWN || !stages.isEmpty() ? lines.size()
+                : (int) Math.floor(lines.size() * e.progress().understood());
         for (int i = from; i < Math.min(lines.size(), from + count); i++) {
-            FormattedCharSequence seq = lines.get(i);
-            if (i < clear) {
+            BodyLine line = lines.get(i);
+            FormattedCharSequence seq = line.text();
+            if (seq == FormattedCharSequence.EMPTY) {
+                y += STEP;
+                continue;
+            }
+            if ((i < clear || line.story()) && !line.obscure()) {
                 p.line(seq, MARGIN, y, body, INK);
             } else {
                 // 领悟不足：照原行宽写同样长的未知字迹，排版不跳
@@ -560,7 +595,11 @@ final class CodexHeldPages {
         float endY = Math.min(BOTTOM, y + 3);
         // 正文填满首页时，未读提示优先使用页脚空间。
         if (lastPage && (!showPartialNote || endY + p.font().lineHeight * endScale + 1 <= BOTTOM)) {
-            p.center(Component.literal("— ◆ —"), endY, endScale, GOLD);
+            if (e.progress().visibleStages() < stages.size()) {
+                p.center(Component.translatable(KEY + "nav.more_progress"), endY, 0.48f, INK);
+            } else {
+                p.center(Component.literal("— ◆ —"), endY, endScale, GOLD);
+            }
         }
         p.center(Component.translatable(KEY + "page", index + 1), FOOT, 0.5f, INK);
     }

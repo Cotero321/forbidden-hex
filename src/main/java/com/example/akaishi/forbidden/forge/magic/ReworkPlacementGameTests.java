@@ -1,6 +1,8 @@
 package com.example.akaishi.forbidden.forge.magic;
 
 import com.example.akaishi.forbidden.api.sanity.SanityServices;
+import com.example.akaishi.forbidden.boss.chimera.ChimeraEntity;
+import com.example.akaishi.forbidden.entity.AkaishiForbiddenEntities;
 import com.example.akaishi.forbidden.magic.*;
 import com.example.akaishi.forbidden.magic.rework.*;
 import com.example.akaishi.forbidden.magic.table.MagicSource;
@@ -33,7 +35,7 @@ import net.minecraftforge.gametest.PrefixGameTestTemplate;
 @GameTestHolder("forbidden_hex")
 @PrefixGameTestTemplate(false)
 public final class ReworkPlacementGameTests {
-    private static final String TIP="forbidden_hex_wand_tip_copper",HANDLE="forbidden_hex_wand_handle_wood",CORE="forbidden_hex_wand_core_rate_rough";
+    private static final String TIP="forbidden_hex_wand_tip_copper",HANDLE="forbidden_hex_wand_handle_wood",CORE="forbidden_hex_wand_core_string";
     private static final int ANCHOR_DZ=6;
     private static final ReworkPlacements.Authority FIXTURE=new ReworkPlacements.Authority(){
         public boolean admitted(ServerPlayer p,ReworkCompiledPlan plan){return true;}
@@ -173,7 +175,7 @@ public final class ReworkPlacementGameTests {
         try{
             // 置击域延 is supported since batch 2 and 置击旋 since batch 3 (2026-11-27); 延+场 stays refused,
             // 坠 still refuses 蚀 and 升 refuses 爆 before payment.
-            for(String text:List.of("置击旋延","置蚀坠","置爆触域"))refused(h,rig,text,"Unsupported place plan");
+            for(String text:List.of("置击旋延","置蚀坠","置击触"))refused(h,rig,text,"Unsupported place plan");
             h.succeed();
         }finally{cleanup(rig);}
     }
@@ -242,8 +244,275 @@ public final class ReworkPlacementGameTests {
         });
     }
 
+    @GameTest(template="brewing_empty", timeoutTicks=75)
+    public static void region_trigger_requires_a_new_entry_and_uses_one_prepaid_payload(GameTestHelper h) {
+        Rig rig = rig(h, 0);
+        Vec3 at = aimAnchor(rig, ANCHOR_DZ);
+        Cow occupant = cow(rig, at);
+        Cow second = cow(rig, at.add(5, 0, 0));
+        var cast = start(h, rig, "置爆触");
+        triggerAtReady(h, rig, cast.session(), () -> {
+            h.assertTrue(ReworkPlacements.execute(cast).status() == ReworkPlacements.Status.LAUNCHED,
+                    "Prepaid region failed to launch");
+            double paid = balance(rig);
+            h.assertTrue(paid < 1000 && occupant.getHealth() == 100, "Creation hit an occupant or skipped payment");
+            h.runAfterDelay(1, () -> {
+                ReworkServerSessions.advance(rig.player());
+                h.assertTrue(!cast.done() && occupant.getHealth() == 100, "Initial occupant triggered the region");
+            });
+            h.runAfterDelay(2, () -> {
+                occupant.moveTo(at.x + 5, at.y, at.z - 2, 0, 0);
+                ReworkServerSessions.advance(rig.player());
+                h.assertTrue(!cast.done(), "Leaving triggered the region");
+            });
+            h.runAfterDelay(3, () -> {
+                occupant.moveTo(at.x, at.y, at.z, 0, 0);
+                second.moveTo(at.x + 1, at.y, at.z, 0, 0);
+                ReworkServerSessions.advance(rig.player());
+                h.assertTrue(cast.done() && cast.outcome().targets() == 2 && occupant.getHealth() < 100 && second.getHealth() < 100,
+                        "The one fired payload did not select both survivors: " + cast.outcome());
+                h.assertTrue(balance(rig) == paid, "Firing charged the spell twice");
+            });
+            h.runAfterDelay(4, () -> {
+                try {
+                    float health = occupant.getHealth();
+                    ReworkServerSessions.advance(rig.player());
+                    h.assertTrue(occupant.getHealth() == health && cast.carrier().closed() && balance(rig) == paid,
+                            "Consumed trigger remained active");
+                    h.succeed();
+                } finally { cleanup(rig); }
+            });
+        });
+    }
+
+    @GameTest(template="brewing_empty", timeoutTicks=150)
+    public static void region_trigger_expires_at_one_hundred_ticks_without_damage_or_refund(GameTestHelper h) {
+        Rig rig = rig(h, 1);
+        Vec3 at = aimAnchor(rig, ANCHOR_DZ);
+        Cow entrant = cow(rig, at.add(5, 0, 0));
+        var cast = start(h, rig, "置爆触");
+        triggerAtReady(h, rig, cast.session(), () -> {
+            h.assertTrue(ReworkPlacements.execute(cast).status() == ReworkPlacements.Status.LAUNCHED, "Region failed to launch");
+            double paid = balance(rig);
+            h.assertTrue(cast.carrier().deadline() - cast.carrier().start() == 100, "Wrong region lifetime");
+            h.runAfterDelay(99, () -> {
+                ReworkServerSessions.advance(rig.player());
+                h.assertTrue(!cast.done(), "Region closed before its deadline");
+            });
+            h.runAfterDelay(100, () -> {
+                try {
+                    entrant.moveTo(at.x, at.y, at.z, 0, 0);
+                    ReworkServerSessions.advance(rig.player());
+                    h.assertTrue(cast.done() && cast.carrier().closed() && cast.outcome().spent().signum() == 0,
+                            "Region was still armed on its deadline");
+                    h.assertTrue(entrant.getHealth() == 100 && balance(rig) == paid, "Expiry detonated or refunded the region");
+                    h.succeed();
+                } finally { cleanup(rig); }
+            });
+        });
+    }
+
+    @GameTest(template="brewing_empty", timeoutTicks=75)
+    public static void self_sever_clears_a_prepaid_region_without_firing_it(GameTestHelper h) {
+        Rig rig = rig(h, 2);
+        Vec3 at = aimAnchor(rig, ANCHOR_DZ);
+        Cow entrant = cow(rig, at.add(5, 0, 0));
+        var cast = start(h, rig, "置爆触");
+        atReady(h, rig, cast, () -> {
+            h.assertTrue(ReworkPlacements.execute(cast).status() == ReworkPlacements.Status.LAUNCHED, "Region failed to launch");
+            double paid = balance(rig);
+            h.assertTrue(ReworkSever.selfItems(rig.player()).equals(List.of(ReworkSever.Item.TRAP)), "我断 did not see the live trap");
+            h.assertTrue(ReworkSever.selfApply(rig.player()) == 1 && ReworkSever.selfApply(rig.player()) == 0,
+                    "我断 did not consume exactly one trap");
+            entrant.moveTo(at.x, at.y, at.z, 0, 0);
+            h.assertTrue(cast.done() && cast.carrier().closed() && entrant.getHealth() == 100 && balance(rig) == paid,
+                    "Removing the region detonated or refunded it");
+            h.succeed();
+        });
+    }
+
+    @GameTest(template="brewing_empty", timeoutTicks=75)
+    public static void attached_mark_waits_for_positive_native_damage_and_blasts_once(GameTestHelper h) {
+        Rig rig = rig(h, 3);
+        Vec3 at = aimAnchor(rig, ANCHOR_DZ);
+        Cow marked = cow(rig, at);
+        Cow bystander = cow(rig, at.add(1.25, 0, 0));
+        var cast = ReworkAttachedFields.begin(rig.player(), InteractionHand.MAIN_HAND, 1, request("附标触爆"), marked, DIRECT);
+        if (cast == null) {
+            cleanup(rig);
+            h.fail("附标触爆 refused");
+            return;
+        }
+        var marks = MagicStates.state(rig.player()).reworkMarks();
+        var source = rig.player().damageSources().playerAttack(rig.player());
+        triggerAtReady(h, rig, cast.session(), () -> {
+            h.assertTrue(ReworkAttachedFields.execute(cast).status() == ReworkPlacements.Status.LAUNCHED, "Mark failed to launch");
+            h.assertTrue(marks.live(rig.player(), ReworkServerSessions.clock(rig.player())).size() == 1,
+                    "No exact mark was installed");
+            double paid = balance(rig);
+            h.runAfterDelay(1, () -> {
+                marked.setAbsorptionAmount(5);
+                marked.hurt(source, 1f);
+                h.assertTrue(marked.getHealth() == 100 && marks.marked(rig.player(), marked.getUUID(), ReworkServerSessions.clock(rig.player())),
+                        "An absorbed hit consumed the mark");
+                ReworkServerSessions.advance(rig.player());
+            });
+            h.runAfterDelay(2, () -> {
+                marked.setAbsorptionAmount(0);
+                marked.invulnerableTime = 0;
+                marked.hurt(source, 1f);
+                h.assertTrue(marked.getHealth() < 100 && !marks.marked(rig.player(), marked.getUUID(), ReworkServerSessions.clock(rig.player())),
+                        "Effective hit did not consume the exact mark");
+                ReworkServerSessions.advance(rig.player());
+                h.assertTrue(bystander.getHealth() == 100, "Mark reentered the hit settlement");
+            });
+            h.runAfterDelay(3, () -> {
+                try {
+                    ReworkServerSessions.advance(rig.player());
+                    h.assertTrue(cast.done() && cast.carrier().closed() && cast.outcome().spent().signum() > 0
+                            && bystander.getHealth() < 100 && balance(rig) == paid, "Mark did not settle its prepaid blast once");
+                    h.succeed();
+                } finally { cleanup(rig); }
+            });
+        });
+    }
+
+    @GameTest(template="brewing_empty", timeoutTicks=75)
+    public static void decoy_trigger_requires_an_armed_hostile_hit_and_keeps_no_decoy(GameTestHelper h) {
+        Rig rig = rig(h, 4);
+        Vec3 at = aimAnchor(rig, ANCHOR_DZ);
+        Cow attacker = cow(rig, at.add(1.25, 0, 0));
+        var cast = start(h, rig, "置影触爆");
+        var decoys = MagicStates.state(rig.player()).reworkDecoys();
+        var source = attacker.damageSources().mobAttack(attacker);
+        triggerAtReady(h, rig, cast.session(), () -> {
+            h.assertTrue(ReworkPlacements.execute(cast).status() == ReworkPlacements.Status.LAUNCHED, "Decoy failed to launch");
+            double paid = balance(rig);
+            var decoy = decoys.live(rig.player(), ReworkServerSessions.clock(rig.player()));
+            h.assertTrue(decoy != null && !decoy.hurt(source, 2f) && !decoy.isRemoved(), "An unarmed decoy took a hit");
+            h.runAfterDelay(1, () -> {
+                h.assertTrue(!decoy.hurt(rig.player().damageSources().playerAttack(rig.player()), 2f) && !decoy.isRemoved(),
+                        "Owner triggered its own decoy");
+                h.assertTrue(decoy.hurt(source, 2f) && decoy.isRemoved()
+                        && decoys.live(rig.player(), ReworkServerSessions.clock(rig.player())) == null
+                        && !decoy.hurt(source, 2f), "A hostile hit did not consume exactly one decoy");
+                h.assertTrue(attacker.getHealth() == 100, "Decoy reentered the hit settlement");
+            });
+            h.runAfterDelay(2, () -> {
+                try {
+                    ReworkServerSessions.advance(rig.player());
+                    h.assertTrue(cast.done() && cast.carrier().closed() && cast.outcome().spent().signum() > 0
+                            && attacker.getHealth() < 100 && balance(rig) == paid, "Decoy did not settle its prepaid blast once");
+                    h.succeed();
+                } finally { cleanup(rig); }
+            });
+        });
+    }
+
+    @GameTest(template="brewing_empty", timeoutTicks=75)
+    public static void chimera_dragon_shield_only_triggers_a_mark_when_damage_reaches_health(GameTestHelper h) {
+        Rig rig = rig(h, 14);
+        Vec3 at = aimAnchor(rig, ANCHOR_DZ);
+        var chimera = AkaishiForbiddenEntities.CHIMERA.get().create(h.getLevel());
+        var shield = new CompoundTag();
+        shield.putInt("ChimeraDragonShieldTicks", 80);
+        shield.putFloat("ChimeraDragonShieldCapacity", 2);
+        chimera.readAdditionalSaveData(shield);
+        chimera.moveTo(at.x, at.y, at.z, 0, 0);
+        chimera.setNoAi(true);
+        chimera.setNoGravity(true);
+        chimera.setHealth(chimera.getMaxHealth());
+        rig.entities().add(chimera);
+        h.assertTrue(h.getLevel().addFreshEntity(chimera), "Chimera was not added to the fixture");
+        Cow bystander = cow(rig, at.add(2, 0, 0));
+        var cast = ReworkAttachedFields.begin(rig.player(), InteractionHand.MAIN_HAND, 1, request("附标触爆"), chimera, DIRECT);
+        if (cast == null) {
+            cleanup(rig);
+            h.fail("Chimera could not be marked");
+            return;
+        }
+        var marks = MagicStates.state(rig.player()).reworkMarks();
+        var source = rig.player().damageSources().playerAttack(rig.player());
+        triggerAtReady(h, rig, cast.session(), () -> {
+            h.assertTrue(ReworkAttachedFields.execute(cast).status() == ReworkPlacements.Status.LAUNCHED, "Mark failed to launch");
+            float health = chimera.getHealth();
+            h.runAfterDelay(1, () -> {
+                h.assertTrue(chimera.hurt(source, 1f) && chimera.getHealth() == health
+                                && marks.marked(rig.player(), chimera.getUUID(), ReworkServerSessions.clock(rig.player())),
+                        "Dragon shield did not absorb the first hit or the hit consumed the mark");
+            });
+            h.runAfterDelay(1 + ChimeraEntity.DAMAGE_INTERVAL_TICKS, () -> {
+                h.assertTrue(chimera.hurt(source, 40f) && chimera.getHealth() < health
+                                && !marks.marked(rig.player(), chimera.getUUID(), ReworkServerSessions.clock(rig.player())),
+                        "The hit that exhausted dragon shield did not consume the mark");
+                h.assertTrue(bystander.getHealth() == 100, "Chimera triggered the blast inside its damage callback");
+            });
+            h.runAfterDelay(2 + ChimeraEntity.DAMAGE_INTERVAL_TICKS, () -> {
+                try {
+                    ReworkServerSessions.advance(rig.player());
+                    h.assertTrue(cast.done() && cast.carrier().closed() && bystander.getHealth() < 100,
+                            "Chimera mark did not detonate at the hit position");
+                    h.succeed();
+                } finally { cleanup(rig); }
+            });
+        });
+    }
+
+    @GameTest(template="brewing_empty", timeoutTicks=75)
+    public static void decoy_blast_rechecks_the_attacker_even_outside_its_blast_area(GameTestHelper h) {
+        Rig rig = rig(h, 15, "trap_team_caster");
+        Vec3 at = aimAnchor(rig, ANCHOR_DZ);
+        Cow attacker = cow(rig, at.add(-1.25, 0, 0));
+        Cow bystander = cow(rig, at.add(1.25, 0, 0));
+        var cast = start(h, rig, "置影触爆");
+        var decoys = MagicStates.state(rig.player()).reworkDecoys();
+        var source = attacker.damageSources().mobAttack(attacker);
+        triggerAtReady(h, rig, cast.session(), () -> {
+            h.assertTrue(ReworkPlacements.execute(cast).status() == ReworkPlacements.Status.LAUNCHED, "Decoy failed to launch");
+            double paid = balance(rig);
+            var decoy = decoys.live(rig.player(), ReworkServerSessions.clock(rig.player()));
+            h.runAfterDelay(1, () -> {
+                h.assertTrue(decoy != null && decoy.hurt(source, 2f) && decoy.isRemoved(),
+                        "Hostile attack was not recorded");
+                attacker.moveTo(at.x - 5, at.y, at.z, 0, 0);
+                var scoreboard = h.getLevel().getScoreboard();
+                var team = scoreboard.addPlayerTeam("trap_test_team");
+                scoreboard.addPlayerToTeam(rig.player().getScoreboardName(), team);
+                scoreboard.addPlayerToTeam(attacker.getScoreboardName(), team);
+                h.runAfterDelay(1, () -> {
+                    try {
+                        h.assertTrue(rig.player().isAlliedTo(attacker), "Fixture failed to change the team");
+                        ReworkServerSessions.advance(rig.player());
+                        h.assertTrue(cast.done() && cast.carrier().closed() && cast.outcome().spent().signum() == 0
+                                && bystander.getHealth() == 100 && balance(rig) == paid,
+                                "A now-allied attacker outside the blast area still caused a blast or refund");
+                        h.succeed();
+                    } finally {
+                        scoreboard.removePlayerTeam(team);
+                        cleanup(rig);
+                    }
+                });
+            });
+        });
+    }
+
+    private static void triggerAtReady(GameTestHelper h, Rig rig, ReworkCastSessions.Session session, Runnable check) {
+        h.runAfterDelay(session.readyTick() - ReworkServerSessions.clock(rig.player()), () -> {
+            try {
+                check.run();
+            } catch (RuntimeException failure) {
+                cleanup(rig);
+                throw failure;
+            }
+        });
+    }
+
     private static Rig rig(GameTestHelper h,int lane){
-        var p=FakePlayerFactory.get(h.getLevel(),new GameProfile(UUID.randomUUID(),"rework-place"));
+        return rig(h, lane, "rework-place");
+    }
+
+    private static Rig rig(GameTestHelper h, int lane, String playerName) {
+        var p=FakePlayerFactory.get(h.getLevel(),new GameProfile(UUID.randomUUID(),playerName));
         p.getInventory().clearContent();p.removeAllEffects();p.setHealth(20);
         MagicStates.state(p).load(new CompoundTag());SanityServiceImpl.state(p).load(new CompoundTag());SanityServices.get().setSan(p,100);
         BlockPos anchor=h.absolutePos(new BlockPos(1,2,1));int surface=Integer.MIN_VALUE;
@@ -304,7 +573,9 @@ public final class ReworkPlacementGameTests {
     }
     private static void cleanup(Rig rig){
         ReworkServerSessions.cancel(rig.player(),ReworkCastSessions.Stop.BINDING_INVALID);
-        rig.player().removeAllEffects();rig.player().discard();rig.entities().forEach(Entity::discard);
+        rig.player().removeAllEffects();rig.player().discard();
+        // Boss health guards refuse discard(); UNLOADED_WITH_PLAYER is allowed and not saved back into the chunk (UNLOADED_TO_CHUNK would reload it).
+        rig.entities().forEach(e->{if(e instanceof ChimeraEntity c)c.remove(Entity.RemovalReason.UNLOADED_WITH_PLAYER);else e.discard();});
         for(BlockPos pos:rig.blocks())rig.player().serverLevel().setBlock(pos,Blocks.AIR.defaultBlockState(),3);
     }
     private static void near(GameTestHelper h,float actual,float expected,String reason){

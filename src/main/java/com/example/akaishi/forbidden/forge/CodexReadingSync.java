@@ -162,6 +162,7 @@ public final class CodexReadingSync {
     @SubscribeEvent
     public static void tick(TickEvent.PlayerTickEvent event) {
         if (event.phase == TickEvent.Phase.END && event.player instanceof ServerPlayer player) {
+            CodexMaterials.observe(player, player.containerMenu.getCarried());
             Reading state = ACTIVE.get(player);
             if (state != null && (!canRead(player) || state.action() == Action.CLOSE
                     && player.level().getGameTime() - state.startTick() >= CLOSE_TICKS)) {
