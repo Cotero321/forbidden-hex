@@ -27,7 +27,7 @@ public final class AncientSpellSelfCheck {
         ReworkWandProfile profile = ReworkWandProfile.of(
                 "forbidden_hex_wand_tip_copper",
                 "forbidden_hex_wand_handle_wood",
-                "forbidden_hex_wand_core_rate_rough");
+                "forbidden_hex_wand_core_string");
 
         for (AncientSpell spell : spells) {
             String id = spell.id();

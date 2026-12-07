@@ -28,6 +28,7 @@ import net.minecraft.world.entity.player.Player;
 import com.example.akaishi.forbidden.entity.AkaishiForbiddenEntities;
 import com.example.akaishi.forbidden.magic.MagicDamageTypes;
 import com.example.akaishi.forbidden.sound.AkaishiForbiddenSounds;
+import com.example.akaishi.forbidden.magic.rework.ReworkTriggers;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -538,6 +539,7 @@ public class ChimeraEntity extends Monster implements GeoEntity, GuardedBoss {
             applyFinalDamage(source, previousHealth - healthDamage);
             float loss = previousHealth - getHealth();
             if (loss <= 0F) return;
+            ReworkTriggers.effectiveHit(this, source, loss);
             getCombatTracker().recordDamage(source, loss);
             settleGreedHealthDamage(this, source, previousHealth);
             setAbsorptionAmount(getAbsorptionAmount() - loss);

@@ -40,7 +40,7 @@ import net.minecraftforge.gametest.*;
 @GameTestHolder("forbidden_hex")
 @PrefixGameTestTemplate(false)
 public final class ReworkWardGameTests {
-    private static final String TIP="forbidden_hex_wand_tip_copper",HANDLE="forbidden_hex_wand_handle_wood",CORE="forbidden_hex_wand_core_rate_rough";
+    private static final String TIP="forbidden_hex_wand_tip_copper",HANDLE="forbidden_hex_wand_handle_wood",CORE="forbidden_hex_wand_core_string";
     private static final String WARD="forbidden_hex:word_ward";
     private static final ReworkDirectCasts.Authority FIXTURE=new ReworkDirectCasts.Authority(){
         public boolean admitted(ServerPlayer p,ReworkCompiledPlan plan){return true;}

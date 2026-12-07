@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "forbidden_hex:item/forbidden_hex_wand_tip_diamond"
+    "layer0": "forbidden_hex:item/wand_parts/icon_tip"
   }
 }

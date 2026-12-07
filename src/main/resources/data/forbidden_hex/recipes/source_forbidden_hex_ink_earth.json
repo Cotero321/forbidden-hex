@@ -1,0 +1,26 @@
+{
+  "type": "forbidden_hex:source_crafting",
+  "center": {
+    "item": "forbidden_hex:forbidden_hex_ink_bottle"
+  },
+  "ingredients": [
+    {
+      "item": "forbidden_hex:forbidden_hex_crude_hematite_dust"
+    },
+    {
+      "item": "forbidden_hex:forbidden_hex_crude_hematite_dust"
+    },
+    {
+      "item": "minecraft:clay_ball"
+    },
+    {
+      "item": "minecraft:coarse_dirt"
+    }
+  ],
+  "result": {
+    "item": "forbidden_hex:forbidden_hex_ink_earth",
+    "count": 1
+  },
+  "knowledge": "forbidden_hex:codex/inks",
+  "source_cost": 30
+}

@@ -1,0 +1,26 @@
+{
+  "type": "forbidden_hex:source_crafting",
+  "center": {
+    "item": "forbidden_hex:forbidden_hex_magic_core_blank"
+  },
+  "ingredients": [
+    {
+      "item": "minecraft:bone_block"
+    },
+    {
+      "item": "forbidden_hex:forbidden_hex_crude_quartz_dust"
+    },
+    {
+      "item": "forbidden_hex:forbidden_hex_crude_quartz_dust"
+    },
+    {
+      "item": "forbidden_hex:forbidden_hex_moon_salt"
+    }
+  ],
+  "result": {
+    "item": "forbidden_hex:forbidden_hex_magic_core_white",
+    "count": 1
+  },
+  "knowledge": "forbidden_hex:codex/magic_cores",
+  "source_cost": 70
+}

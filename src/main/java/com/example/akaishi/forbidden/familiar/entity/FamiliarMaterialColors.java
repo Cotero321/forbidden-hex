@@ -34,6 +34,11 @@ public record FamiliarMaterialColors(int eyes, int head, int body, int limbs, in
         };
     }
 
+    /** 公开查询材料色（法杖部件染色复用）；未知材料返回 -1。 */
+    public static int colorOf(String materialId) {
+        return materialColor(materialId);
+    }
+
     // Base item model layer0, first frame: opaque pixel at the 65th percentile by luma.
     private static int materialColor(String storedId) {
         if (storedId == null) return -1;

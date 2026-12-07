@@ -1,0 +1,23 @@
+{
+  "type": "forbidden_hex:source_crafting",
+  "center": {
+    "item": "minecraft:string"
+  },
+  "ingredients": [
+    {
+      "item": "minecraft:amethyst_shard"
+    },
+    {
+      "item": "minecraft:amethyst_shard"
+    },
+    {
+      "item": "forbidden_hex:forbidden_hex_magic_stone"
+    }
+  ],
+  "result": {
+    "item": "forbidden_hex:forbidden_hex_wand_core_string",
+    "count": 1
+  },
+  "knowledge": "forbidden_hex:codex/wand",
+  "source_cost": 30
+}

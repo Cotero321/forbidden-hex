@@ -1,0 +1,1398 @@
+{
+  "forbidden_codex": [
+    [
+      "I had a lamp in each hand when I first saw it. By the time I hung them up, there was a book in the crook of my arm. The ink on the first page was still wet. I went to wipe it off and recognized my own fingerprint. That night I wrote my name and left an empty line for whoever came after me.",
+      "The Forbidden Codex comes to you when you record your first encounter. Entering the Nether or discovering the Deep Dark for the first time can leave such a record. Open the Codex in your hand, pick a volume and a chapter, then turn the pages. Your Controls menu lists the keys. The World volume covers raw materials. Source and Alchemy tell you how to work them. Spellcraft covers words, engraving and wand assembly. Witchcraft holds plants, ovens and rituals. Look for a projection hint on structure pages.",
+      "A thought · The black fleck on the edge of the book had a notch I could feel with my thumb."
+    ],
+    [
+      "Find Knowledge Fragments in reward chests or through your own kills. Each mob you kill yourself has a 1% chance to drop one. A fragment teaches one remaining word at random, weighted by your spell level. Once you know them all, the fragment stays in your hand. The six word classes have their own pages, with scratches and blots covering unfamiliar words. See Spellcraft for meanings and engraving.",
+      "Item: Forbidden Codex\nCraft at: Crafting Table, shapeless\nInputs: Book ×1, Knowledge Fragment ×1\nOutput or source: One Codex. Your first encounter also grants a copy.",
+      "Item: Knowledge Fragment\nCraft at: Exploration or your own kills\nInputs: Reward chests or land the killing blow yourself\nOutput or source: 1% per eligible kill, rolled separately"
+    ]
+  ],
+  "sanity": [
+    [
+      "I used to mark every fright on my cuff in red ink. The wash water ran red. I thought the memories would wash out too. When I went back into the cave, my hands still shook, but I could name what lived on the wall without lighting a lamp.",
+      "Sanity (SAN) measures what you can bear right now. Cognition (COG) records encounters you have understood. A first encounter with something strange, too many nights awake and certain foods can change SAN. Below Y 0, block light of 7 or less starts the darkness cycle. Return to the light, remember what you ate and carry something that restores SAN.",
+      "A thought · That ink sac shone when it was still underwater."
+    ],
+    [
+      "Station: Brewing Stand\nBottle slots: Awkward Potion\nIngredient slot: Glow Ink Sac ×1\nYields: Sanity Recovery Potion, 7 SAN over 5 seconds",
+      "Station: Brewing Stand\nBottle slots: Sanity Recovery Potion\nIngredient slot: Glowstone Dust ×1\nYields: Strong Sanity Recovery Potion, 10 SAN over 5 seconds",
+      "A Brewing Stand burns Blaze Powder. Start with a Water Bottle and Nether Wart. Glow Squid supply Glow Ink Sacs. Mine Glowstone in the Nether for dust. The bottle type carries through brewing. Make the two concentrated restoratives below at a Source Workbench.",
+      "Batch output: Sanity Tonic ×1\nCenter, one item: Strong Sanity Recovery Potion (drinkable)\nOuter ingredients: Mandrake Root ×1, Moon Salt ×1, Gold Nugget ×2\nSource Energy (points): 30",
+      "Batch output: Greater Sanity Tonic ×1\nCenter, one item: Sanity Tonic\nOuter ingredients: Moon Spring ×1, Soul Fragment ×2, Golden Apple ×1\nSource Energy (points): 60",
+      "The ordinary restorative grants 30 SAN over 5 seconds, with a 30-minute cooldown. The stronger one grants 40 SAN over 5 seconds, with a 20-minute cooldown.",
+      "A thought · The hand had yet to reach the bottom when another figure appeared by the lamp."
+    ],
+    [
+      "Watch the thresholds at 80%, 60%, 40%, 20% and 0%. Crossing them can change your SAN cap and your condition. Shadows begin at 40%. At 20%, even nearby noises can mislead you. Carry a restorative on long journeys and use it before the bottom threshold."
+    ]
+  ],
+  "shadows": [
+    [
+      "The second time my keys rattled, I made myself look straight ahead. The shadow on the wall bent to pick something up while my hand rested on the keys. When I dared lift the lamp, a charred hollow had appeared in the plaster behind me.",
+      "Shadows appear at the edge of your sight or behind you. They attack close up and fire dark projectiles. Put a wall between you and the attack, then restore your SAN. Keep an eye on SAN even in the light. A torch alone does little once a shadow has found you.",
+      "A thought · At noon I stood in the courtyard and saw it behind the well."
+    ],
+    [
+      "Above 20% SAN and up to 40%, one spawn check occurs every 20 seconds at a 35% chance, up to two shadows. At 20% or below, it becomes a 55% chance every 10 seconds, up to four. They look for space about 8 to 18 blocks away. Raise SAN above 40% and your shadows disperse without dropping loot."
+    ]
+  ],
+  "unnameable": [
+    [
+      "One evening the rain struck the bottom of the well before I heard it catching the eaves. I drew twelve lines on the window paper and rubbed one out each time I heard it clearly. One remained at dawn. I remember where it pointed and have forgotten what I heard.",
+      "When your hearing or vision changes, remember what you just left, what you were approaching and how much SAN remains. From a high point, find a way back and note your companions and nearby cover.",
+      "A thought · Just before it went out, the flame stretched longer than ever."
+    ],
+    [
+      "At 20% SAN or below, the natural effect starts in its first phase. Staying in that range normally advances it after 30 seconds, then again after another 60. At 10% or below the waits are 5 and 15 seconds. Use a restorative early and watch the effect recede in steps.",
+      "A thought · I had already left the ritual ground. How could I still hear the bell?"
+    ],
+    [
+      "The natural effect steps down from phase three at above 20%, phase two at above 22%, and phase one at above 24%. Each threshold must hold for 5 seconds. Several sources can affect you at once. If symptoms remain after SAN recovers, leave the ritual or fight and see what lingers."
+    ]
+  ],
+  "ember_nether": [
+    [
+      "My first map of the Nether drew two woods in one place. Held to a lamp, roots on one face ran straight into the crowns on the other. Only then did I cut the map in two and label the pieces Upper and Lower.",
+      "The map has an upper and a lower layer. Sketch the plants and rock you pass, then compare the terrain as you learn new place names. Name each place as you find it. There are separate chapters for ore veins, woods and remnant settlements. Put a recognizable marker near the portal before setting out.",
+      "A thought · I seem to have traced the rings of that tree on both sheets."
+    ],
+    [
+      "Gather wood in the Duskroot Woodland and make planks near a furnace. Turn the offcuts into doors, fences and furniture. Collect stone from Cinderstone terrain and save a few full blocks. A Stonecutter works a single block into the shape you need. Use the woodland vegetation to find your way back. The catalog reveals an entry once you have held its material.",
+      "Batch output: Duskroot Door ×3\nCraft at: Crafting Table\nPlacement or inputs: Duskroot Planks, Duskroot Planks / Duskroot Planks, Duskroot Planks / Duskroot Planks, Duskroot Planks",
+      "Batch output: Duskroot Fence ×3\nCraft at: Crafting Table\nPlacement or inputs: Duskroot Planks, Stick, Duskroot Planks / Duskroot Planks, Stick, Duskroot Planks",
+      "Batch output: Duskroot Fence Gate ×1\nCraft at: Crafting Table\nPlacement or inputs: Stick, Duskroot Planks, Stick / Stick, Duskroot Planks, Stick",
+      "Batch output: Duskroot Planks ×4\nCraft at: Shapeless crafting\nPlacement or inputs: Any Duskroot Log variant",
+      "Batch output: Duskroot Slab ×6\nCraft at: Crafting Table\nPlacement or inputs: Duskroot Planks, Duskroot Planks, Duskroot Planks",
+      "Batch output: Duskroot Stairs ×4\nCraft at: Crafting Table\nPlacement or inputs: Duskroot Planks, Empty, Empty / Duskroot Planks, Duskroot Planks, Empty / Duskroot Planks, Duskroot Planks, Duskroot Planks",
+      "Batch output: Stick ×4\nCraft at: Crafting Table\nPlacement or inputs: Duskroot Planks / Duskroot Planks",
+      "Batch output: Duskroot Trapdoor ×2\nCraft at: Crafting Table\nPlacement or inputs: Duskroot Planks, Duskroot Planks, Duskroot Planks / Duskroot Planks, Duskroot Planks, Duskroot Planks",
+      "A thought · On the back of the eighth rubbing, I felt the hollow of a joint between bricks."
+    ],
+    [
+      "Eight routes make up the map. The upper layer has Ashen Meadow, Duskroot Woodland, Cinder Hills, Soullight Hollows and Obsidian Tables. Below lie Ash Caverns, Sulfur Rifts and Rootbound Caves.",
+      "In the table a slash starts a new crafting row. Counts give the output of one batch. Stonecutting and smelting list the input for one use. Start with Ash Soil, Cinderstone, Pale Soulstone and Obsidian Rubble, then look up the shapes you can make from the stone you have.",
+      "Batch output: Banded Cinderstone Slab ×6\nCraft at: Crafting Table\nPlacement or inputs: Banded Cinderstone, Banded Cinderstone, Banded Cinderstone",
+      "Batch output: Banded Cinderstone Slab ×2\nCraft at: Stonecutter\nPlacement or inputs: Banded Cinderstone ×1",
+      "Batch output: Banded Cinderstone Stairs ×4\nCraft at: Crafting Table\nPlacement or inputs: Banded Cinderstone, Empty, Empty / Banded Cinderstone, Banded Cinderstone, Empty / Banded Cinderstone, Banded Cinderstone, Banded Cinderstone",
+      "Batch output: Banded Cinderstone Stairs ×1\nCraft at: Stonecutter\nPlacement or inputs: Banded Cinderstone ×1",
+      "Batch output: Banded Cinderstone Wall ×6\nCraft at: Crafting Table\nPlacement or inputs: Banded Cinderstone, Banded Cinderstone, Banded Cinderstone / Banded Cinderstone, Banded Cinderstone, Banded Cinderstone",
+      "Batch output: Banded Cinderstone Wall ×1\nCraft at: Stonecutter\nPlacement or inputs: Banded Cinderstone ×1",
+      "Batch output: Chiseled Cinderstone ×1\nCraft at: Stonecutter\nPlacement or inputs: Cinderstone ×1",
+      "Batch output: Chiseled Pale Soulstone ×1\nCraft at: Stonecutter\nPlacement or inputs: Pale Soulstone ×1",
+      "Batch output: Cinder Bricks ×4\nCraft at: Crafting Table\nPlacement or inputs: Cinderstone, Cinderstone / Cinderstone, Cinderstone",
+      "Batch output: Cinder Bricks ×1\nCraft at: Stonecutter\nPlacement or inputs: Cinderstone ×1",
+      "Batch output: Cinder Brick Slab ×6\nCraft at: Crafting Table\nPlacement or inputs: Cinder Bricks, Cinder Bricks, Cinder Bricks",
+      "Batch output: Cinder Brick Slab ×2\nCraft at: Stonecutter\nPlacement or inputs: Cinder Bricks ×1",
+      "Batch output: Cinder Brick Stairs ×4\nCraft at: Crafting Table\nPlacement or inputs: Cinder Bricks, Empty, Empty / Cinder Bricks, Cinder Bricks, Empty / Cinder Bricks, Cinder Bricks, Cinder Bricks",
+      "Batch output: Cinder Brick Stairs ×1\nCraft at: Stonecutter\nPlacement or inputs: Cinder Bricks ×1",
+      "Batch output: Cinder Brick Wall ×6\nCraft at: Crafting Table\nPlacement or inputs: Cinder Bricks, Cinder Bricks, Cinder Bricks / Cinder Bricks, Cinder Bricks, Cinder Bricks",
+      "Batch output: Cinder Brick Wall ×1\nCraft at: Stonecutter\nPlacement or inputs: Cinder Bricks ×1",
+      "Batch output: Cinderstone Slab ×6\nCraft at: Crafting Table\nPlacement or inputs: Cinderstone, Cinderstone, Cinderstone",
+      "Batch output: Cinderstone Slab ×2\nCraft at: Stonecutter\nPlacement or inputs: Cinderstone ×1",
+      "Batch output: Cinderstone Stairs ×4\nCraft at: Crafting Table\nPlacement or inputs: Cinderstone, Empty, Empty / Cinderstone, Cinderstone, Empty / Cinderstone, Cinderstone, Cinderstone",
+      "Batch output: Cinderstone Stairs ×1\nCraft at: Stonecutter\nPlacement or inputs: Cinderstone ×1",
+      "Batch output: Cinderstone Wall ×6\nCraft at: Crafting Table\nPlacement or inputs: Cinderstone, Cinderstone, Cinderstone / Cinderstone, Cinderstone, Cinderstone",
+      "Batch output: Cinderstone Wall ×1\nCraft at: Stonecutter\nPlacement or inputs: Cinderstone ×1",
+      "Batch output: Cracked Cinder Bricks ×1\nCraft at: Furnace\nPlacement or inputs: Cinder Bricks ×1, smelt for 10 seconds",
+      "Batch output: Pale Soul Bricks ×4\nCraft at: Crafting Table\nPlacement or inputs: Pale Soulstone, Pale Soulstone / Pale Soulstone, Pale Soulstone",
+      "Batch output: Pale Soul Bricks ×1\nCraft at: Stonecutter\nPlacement or inputs: Pale Soulstone ×1",
+      "Batch output: Pale Soul Brick Slab ×6\nCraft at: Crafting Table\nPlacement or inputs: Pale Soul Bricks, Pale Soul Bricks, Pale Soul Bricks",
+      "Batch output: Pale Soul Brick Slab ×2\nCraft at: Stonecutter\nPlacement or inputs: Pale Soul Bricks ×1",
+      "Batch output: Pale Soul Brick Stairs ×4\nCraft at: Crafting Table\nPlacement or inputs: Pale Soul Bricks, Empty, Empty / Pale Soul Bricks, Pale Soul Bricks, Empty / Pale Soul Bricks, Pale Soul Bricks, Pale Soul Bricks",
+      "Batch output: Pale Soul Brick Stairs ×1\nCraft at: Stonecutter\nPlacement or inputs: Pale Soul Bricks ×1",
+      "Batch output: Pale Soul Brick Wall ×6\nCraft at: Crafting Table\nPlacement or inputs: Pale Soul Bricks, Pale Soul Bricks, Pale Soul Bricks / Pale Soul Bricks, Pale Soul Bricks, Pale Soul Bricks",
+      "Batch output: Pale Soul Brick Wall ×1\nCraft at: Stonecutter\nPlacement or inputs: Pale Soul Bricks ×1",
+      "Batch output: Pale Soulstone Slab ×6\nCraft at: Crafting Table\nPlacement or inputs: Pale Soulstone, Pale Soulstone, Pale Soulstone",
+      "Batch output: Pale Soulstone Slab ×2\nCraft at: Stonecutter\nPlacement or inputs: Pale Soulstone ×1",
+      "Batch output: Pale Soulstone Stairs ×4\nCraft at: Crafting Table\nPlacement or inputs: Pale Soulstone, Empty, Empty / Pale Soulstone, Pale Soulstone, Empty / Pale Soulstone, Pale Soulstone, Pale Soulstone",
+      "Batch output: Pale Soulstone Stairs ×1\nCraft at: Stonecutter\nPlacement or inputs: Pale Soulstone ×1",
+      "Batch output: Pale Soulstone Wall ×6\nCraft at: Crafting Table\nPlacement or inputs: Pale Soulstone, Pale Soulstone, Pale Soulstone / Pale Soulstone, Pale Soulstone, Pale Soulstone",
+      "Batch output: Pale Soulstone Wall ×1\nCraft at: Stonecutter\nPlacement or inputs: Pale Soulstone ×1",
+      "Batch output: Polished Cinderstone ×1\nCraft at: Stonecutter\nPlacement or inputs: Cinderstone ×1",
+      "Batch output: Polished Cinderstone ×1\nCraft at: Furnace\nPlacement or inputs: Cinderstone ×1, smelt for 10 seconds",
+      "Batch output: Polished Cinderstone Slab ×6\nCraft at: Crafting Table\nPlacement or inputs: Polished Cinderstone, Polished Cinderstone, Polished Cinderstone",
+      "Batch output: Polished Cinderstone Slab ×2\nCraft at: Stonecutter\nPlacement or inputs: Polished Cinderstone ×1",
+      "Batch output: Polished Cinderstone Stairs ×4\nCraft at: Crafting Table\nPlacement or inputs: Polished Cinderstone, Empty, Empty / Polished Cinderstone, Polished Cinderstone, Empty / Polished Cinderstone, Polished Cinderstone, Polished Cinderstone",
+      "Batch output: Polished Cinderstone Stairs ×1\nCraft at: Stonecutter\nPlacement or inputs: Polished Cinderstone ×1",
+      "Batch output: Polished Cinderstone Wall ×6\nCraft at: Crafting Table\nPlacement or inputs: Polished Cinderstone, Polished Cinderstone, Polished Cinderstone / Polished Cinderstone, Polished Cinderstone, Polished Cinderstone",
+      "Batch output: Polished Cinderstone Wall ×1\nCraft at: Stonecutter\nPlacement or inputs: Polished Cinderstone ×1",
+      "Batch output: Polished Obsidian Scree ×1\nCraft at: Stonecutter\nPlacement or inputs: Obsidian Scree ×1",
+      "Batch output: Polished Obsidian Scree Slab ×6\nCraft at: Crafting Table\nPlacement or inputs: Polished Obsidian Scree, Polished Obsidian Scree, Polished Obsidian Scree",
+      "Batch output: Polished Obsidian Scree Slab ×2\nCraft at: Stonecutter\nPlacement or inputs: Polished Obsidian Scree ×1",
+      "Batch output: Polished Obsidian Scree Stairs ×4\nCraft at: Crafting Table\nPlacement or inputs: Polished Obsidian Scree, Empty, Empty / Polished Obsidian Scree, Polished Obsidian Scree, Empty / Polished Obsidian Scree, Polished Obsidian Scree, Polished Obsidian Scree",
+      "Batch output: Polished Obsidian Scree Stairs ×1\nCraft at: Stonecutter\nPlacement or inputs: Polished Obsidian Scree ×1",
+      "Batch output: Polished Obsidian Scree Wall ×6\nCraft at: Crafting Table\nPlacement or inputs: Polished Obsidian Scree, Polished Obsidian Scree, Polished Obsidian Scree / Polished Obsidian Scree, Polished Obsidian Scree, Polished Obsidian Scree",
+      "Batch output: Polished Obsidian Scree Wall ×1\nCraft at: Stonecutter\nPlacement or inputs: Polished Obsidian Scree ×1",
+      "Batch output: Thin Ash Layer ×8\nCraft at: Shapeless crafting\nPlacement or inputs: Packed Ash"
+    ]
+  ],
+  "nether_ores": [
+    [
+      "The miner I hired tapped the wall with his hammer handle every ten stairs. He left every ringing place untouched and dug up a fistful of silver where the wall sounded dullest. I laid the samples in a row and learned how many red stones had no iron in them.",
+      "Ore: Cinnabar\nOverworld height (Y): −32 to 64\nNormal mining drops: Usually 2–4 Cinnabar Fragments per block",
+      "Ore: Sulfur\nOverworld height (Y): 0 to 96\nNormal mining drops: Usually 2–4 Sulfur Fragments per block. Nether Sulfur Ore occurs in the Nether.",
+      "Ore: Silver\nOverworld height (Y): −64 to 32\nNormal mining drops: 1 Raw Silver per ore at base yield",
+      "Ore: Magic Stone\nOverworld height (Y): −64 to −16, deepslate ore\nNormal mining drops: 1 Magic Stone per ore at base yield. Requires a diamond-tier pickaxe.",
+      "Silk Touch collects the ore block. Fortune increases the yield of raw drops where applicable. Stone and deepslate variants of the same ore share an entry.",
+      "A thought · Could the silver dust at the bottom of my sack ever gather into a single piece?"
+    ],
+    [
+      "Operation: Furnace / Blast Furnace\nInput: 1 Raw Silver or a Silver Ore variant, plus fuel\nOutput: 1 Silver Ingot. Smelting takes 10 seconds and blasting takes 5 seconds.",
+      "Operation: Crafting Table, fill all nine slots\nInput: Nine of one material: Silver Nugget, Silver Ingot, Raw Silver or Magic Stone\nOutput: One of the matching products: Silver Ingot, Block of Silver, Block of Raw Silver or Block of Magic Stone",
+      "Operation: Any crafting slot\nInput: One corresponding block or ingot from the entry above\nOutput: Nine input items",
+      "A thought · Was there something finer than silver grit in the same sieve?"
+    ],
+    [
+      "Smelting ore gives one kind of product at a time. For powders or companion drops, see Crushing in the Alchemy volume. It lists the machine, yield and mode for each feedstock. Save cinnabar and sulfur fragments for alchemy. Silver blocks use their own nine-to-one recipes."
+    ]
+  ],
+  "withered_beasts": [
+    [
+      "A cow stared at me for a quarter of an hour. I sheathed the dagger and it kept staring. I set my bucket on the ground and it bent to chew the ear of wheat caught in the handle. After that I always brought two handfuls for the herd, one for her and one for the calf.",
+      "Withered Cows and Withered Pigs live in Ashen Meadow and Duskroot Woodland. Withered Sheep prefer the meadows. Milk an adult cow with an empty Bucket. Breed cows and sheep with Wheat. Both hit back if struck, so sheathe your weapon before tending them. Cows and pigs have the drops of their ordinary counterparts.",
+      "A thought · Only one trail of the same hoofprints crossed the pile of obsidian."
+    ],
+    [
+      "Withered Hoglins live in Duskroot Woodland. Withered Zoglins inhabit Cinder Hills and Obsidian Tables. Withered Zombified Piglins also enter the openwood and can drop Rotten Flesh. Breed Withered Pigs with Carrots, Potatoes or Beetroot. Use Wheat for the cows and sheep.",
+      "A thought · The shadow of a pair of horns stood taller than a horse's ears."
+    ],
+    [
+      "Look for adult Withered Mountain-Horn Horses in Ashen Meadow or Duskroot Woodland. Tame and saddle one, ride it forward and use Mount Sprint while grounded. The sprint lasts up to 1 second and has an 8-second cooldown. It cannot start while jumping, in water or lava, or with blocked footing ahead. Practice on level ground with room to turn."
+    ]
+  ],
+  "ash_fauna": [
+    [
+      "I dropped a crumb beside a fissure and waited through a turn of the sky. Fine feet came first. Then wings swept a shadow across the paper. At last a small black stone shifted by itself. I drew around it three times before I recognized what had been lying there all along.",
+      "Graytail Rock Rats and Cinderfeather Crows inhabit Ashen Meadow, Duskroot Woodland and Obsidian Tables. Begin where meadow meets woodland. Read the tracks at your feet before you look up into the branches.",
+      "A thought · At dusk I could hear two kinds of wings beating the ash."
+    ],
+    [
+      "Ember Moths favor meadows and open woods. Ash Beetles favor open woods and obsidian plateaus. A route through the openwood can turn up both. A page gains its creature's name after your first sighting.",
+      "A thought · Why was there no ash on that black stone up on the plateau?"
+    ],
+    [
+      "Graymane Hunters live in Duskroot Woodland and Ashen Meadow. Obsidian Ambush Lizards live on Obsidian Tables and in Cinder Hills. Leave yourself an escape route before approaching a motionless silhouette. Find all six creatures alive in the wild to fill their entries."
+    ]
+  ],
+  "withered_remnant": [
+    [
+      "I pushed an Emerald across the counter. The merchant put it back in my palm and tapped the red stone at his neck. Only after I counted out sixteen pieces of Coal did he pull another from a drawer. I mined the money for my bread from the wall myself that day.",
+      "Find remnant settlements in the upper layer. Talk to the grocer, herder and craftsman to learn their trades. Sell materials to earn your first Ember Gem. You supply the goods listed first in each trade.",
+      "A thought · The notch in the stone was just deep enough for the merchant's thumb."
+    ],
+    [
+      "Merchant: Grocer\nSell for Ember Gems: Sell 24 Duskroot Planks or 16 Coal for one Ember Gem.\nBuy with Ember Gems: Spend 2 Ember Gems for 6 Bread or 1 Ember Gem for 12 Torches.",
+      "Merchant: Herder\nSell for Ember Gems: Sell 24 Wheat or 12 Leather for one Ember Gem.\nBuy with Ember Gems: Spend 3 Ember Gems for 6 Cooked Porkchops or 2 Ember Gems for 4 Leather.",
+      "Merchant: Artisan\nSell for Ember Gems: Sell 12 Nether Quartz or 16 Coal for one Ember Gem.\nBuy with Ember Gems: Spend 6 Ember Gems for one Iron Axe, 7 for one Iron Sword or 5 for one Shield.",
+      "Each offer starts with eight trades available. The Incineration Spirit also drops Ember Gems. See the following chapter."
+    ]
+  ],
+  "incineration": [
+    [
+      "The furnace chimney had long since collapsed. As we approached, ash climbed against the wall and formed an arm. I weighed down my parchment map with a stone. When I returned for it, the paper was intact and the stone had burnt in two.",
+      "Look for the ruin in the upper Cinder Hills or Obsidian Tables. The Incineration Spirit guards the arena. It sweeps at close range and throws incendiary shells after you back away. Read its windup, step sideways and keep both sides clear. Shots fired into the arena from outside deal no effective damage.",
+      "A thought · The wider the furnace door swung, the brighter the fire burned."
+    ],
+    [
+      "At 40% health or below, the Spirit ignites and then overheats. A player kill yields 2–4 Ember Gems and one Furnace Cinder. Trade the gems with the remnants. Keep the Furnace Cinder separately from your currency."
+    ]
+  ],
+  "ember_court": [
+    [
+      "Two doors stood open. I was tying a white thread to the third for the walk back when a seam in the stone snapped the end behind me. Whoever asks the way into the court should first ask which door closes on its own.",
+      "Find the passage and the court itself in the Nether. The passage leads to the throne hall. At the corridor, check your supplies, equipment and way back. Leave trail markers you can follow on the return trip.",
+      "A thought · The floor behind the door shone from wear. The threshold lay under ash."
+    ],
+    [
+      "Approach the front of the throne hall and walk through its doorway to start the encounter. Crying Obsidian seals the doors. Gather your team and carry your supplies inside with you.",
+      "A thought · If the throne is empty, whose path does the lamp light?"
+    ],
+    [
+      "Remember the throne and the middle of the hall. When the queen falls and withdraws, a Crown Fragment appears above her starting position and the doors open. Watch where it lands. Supplies left in the corridor stay there until the doors open."
+    ]
+  ],
+  "agaitolos": [
+    [
+      "At my first audience it was a long while before I looked up. The reflection in the floor wore a complete crown. The one on the throne had a corner missing. I weighed the edge of this page down with a piece of gold, its broken edge pointing straight to my name.",
+      "Watch the Malison Orbs and Wither Skulls, then look for the Royal Sigils on the floor. Pursuit is when you are likeliest to tread in one. Several attacks in the first two phases apply Wither, and a further blow is especially dangerous while it lasts. The seals, orbs and skulls here are battle effects.",
+      "A thought · The crown cracked a second time. She landed without a footfall."
+    ],
+    [
+      "At 70% health the queen enters phase two. At 35% she enters phase three and takes to the ground. Her strikes, kicks and skulls can then inflict Doom, which damages you over time and weakens healing. Make room to evade the next blow before you stop to drink.",
+      "A thought · Her weapon went under. Something fell beside the throne."
+    ],
+    [
+      "Winning the official encounter in the throne hall yields one Crown Fragment. Pick it up near the spot where she began the fight. Keep it separate from the Ember Gems used by the remnants."
+    ]
+  ],
+  "source_energy": [
+    [
+      "I pulled a row of bean poles out of the garden and the marks on the altar dropped. I turned a stone over and searched a long time for a line running into the soil. When I replanted the next year, I left room for all six stones.",
+      "Make these two blocks at a Crafting Table. Read each row from left to right and leave the marked empty slots clear.",
+      "Product: Source Energy Altar ×6\nTop row: Amethyst Shard, Smooth Stone, Amethyst Shard\nMiddle row: Polished Deepslate ×3\nBottom row: Empty",
+      "Product: Source Workbench ×1\nTop row: Copper Ingot, Amethyst Shard, Copper Ingot\nMiddle row: Polished Deepslate, Crafting Table, Polished Deepslate\nBottom row: Polished Deepslate ×3",
+      "Mine Amethyst Shards from mature Amethyst Clusters. Four Cobbled Deepslate in a 2 × 2 square make four Polished Deepslate. Smelt Stone to make Smooth Stone. The altar stores Source Energy and the Workbench draws it from one nearby altar that can cover the recipe.",
+      "A thought · Why did all six slabs have the same notch along their long edge?"
+    ],
+    [
+      "Lay a level rectangle three blocks long and two wide. Open the Source Altar plan in the Codex, press the projection key and use it on the ground. Your facing at placement sets the long axis. Place blocks where the ghosts appear until all six positions match. Use the formed altar to read its capacity and reserve.",
+      "Put the main ingredient in the Workbench center and place the rest in the eight outer slots. Keep the bench within 64 blocks horizontally and 10 blocks in height of the altar. Take the result after the altar finishes its scan and stores enough for the full cost. One altar pays the entire bill.",
+      "A thought · The next stone table filled before it rained. What was growing beside it?"
+    ],
+    [
+      "A bare altar has 100 capacity and restores 1 point per second. Vegetation, farmland and certain ores nearby raise capacity. Each kind has a limit. One Farmland adds 1, up to 50 blocks. An Oak Log adds 2, up to 50. Saplings, crops, flowers and mature trees count separately. The altar recalculates after harvest. See Candelabra for faster recovery and Altar Implements for higher capacity."
+    ]
+  ],
+  "candles": [
+    [
+      "I watched a row of lamps through the night. Their oil ran dry and the hourglass had turned no more often than usual. At dawn a grocer set a three-branched candelabrum in the darkest corner. The sand fell unchanged, while the marks on the stone table finally overtook it.",
+      "Set a lamp within the altar's working range or display it directly on the altar. A Lantern doubles recovery, a Soul Lantern triples it, and an End Rod quadruples it. The altar counts its strongest lamp.",
+      "Make a Candelabrum at the Source Workbench. It sets base recovery to 5 points per second.",
+      "Batch output: Candelabrum ×1\nCenter, one item: Lantern\nOuter ingredients: Candle ×2, Gold Ingot ×1\nSource Energy (points): 15",
+      "A thought · I counted three lamp shadows but saw only one hand moving."
+    ],
+    [
+      "Upgrade your Candelabrum at the Source Workbench. The Large Candelabrum sets base recovery to 7 points per second.",
+      "Batch output: Large Candelabrum ×1\nCenter, one item: Candelabrum\nOuter ingredients: Candle ×4, Gold Ingot ×2\nSource Energy (points): 30",
+      "A thought · The fourth dish was empty and candlelight already filled the circle."
+    ],
+    [
+      "The Sacred Candelabrum sets base recovery to 10 points per second. Duplicate candelabra of the same type count once.",
+      "Batch output: Sacred Candelabrum ×1\nCenter, one item: Large Candelabrum\nOuter ingredients: End Rod ×2, Gold Ingot ×2, Magic Stone ×1, Amethyst Shard ×1\nSource Energy (points): 80",
+      "Place Offering Pedestals within 8 blocks horizontally and 2 blocks vertically of the altar's main block. It reads up to four closest pedestals, including empty ones. Put the offerings on their pedestals and check which are active at the main altar. Duplicate offerings count once. To switch to a farther pedestal when a closer one sits empty, move the closer pedestal out of range."
+    ]
+  ],
+  "altar_implements": [
+    [
+      "I bought a bottomless gold cup from an old chapel to melt down for nuggets. My apprentice set it on the stone table and reached for a saucer. I had already seen new water marks along the joints. Her pay came to exactly what she needed to buy the cup back.",
+      "Sneak and use an implement on one slab of the Source Altar to display it. Use the same slab with an empty hand while sneaking to retrieve it. The best head multiplier and the best vessel multiplier multiply together. A Skeleton Skull, Zombie Head or Creeper Head gives ×2 capacity, a Piglin Head ×3, a Wither Skeleton Skull ×4 and a Player Head ×5. A Chalice gives ×1.5, a Filled Chalice ×2, an Immortality Chalice ×3 and a Philosopher's Stone ×2.",
+      "Batch output: Chalice ×1\nCenter, one item: Block of Gold\nOuter ingredients: Gold Ingot ×2, Amethyst Shard ×2, Magic Stone ×1\nSource Energy (points): 45",
+      "A thought · My hands were around the heart when I heard an answering beat inside the stone."
+    ],
+    [
+      "Item: Creeper Heart\nHow to obtain: Player kills of Creepers have an 8% drop chance. Each level of Looting adds 3 percentage points.\nUse: Each displayed heart adds 250 capacity. Up to four count.",
+      "Item: Charged Creeper Heart\nHow to obtain: A charged Creeper drops one when killed by a player.\nUse: Offering Pedestal, recovery ×2",
+      "Item: Witch Core\nHow to obtain: Player kills of Witches have a 5% drop chance. Each level of Looting adds 2 percentage points. This item also has a recipe below.\nUse: Offering Pedestal, recovery ×2",
+      "Item: Abyssal Heart\nHow to obtain: See the Source Workbench recipe below.\nUse: Offering Pedestal, recovery ×3",
+      "Item: Nether Star, Heart of the Sea, Enchanted Golden Apple\nHow to obtain: From the Wither, buried treasure and world loot chests, respectively.\nUse: These offerings multiply recovery by ×2, ×1.5 and ×2, respectively.",
+      "Batch output: Offering Pedestal ×1\nCenter, one item: Mother Altar Stone\nOuter ingredients: Smooth Stone Slab ×2, Gold Ingot ×1, Amethyst Shard ×1\nSource Energy (points): 35",
+      "Batch output: Ritual Dagger ×1\nCenter, one item: Iron Sword\nOuter ingredients: Gold Ingot ×2, Leather ×1, Amethyst Shard ×1\nSource Energy (points): 27.5",
+      "Batch output: Filled Chalice ×1\nCenter, one item: Chalice\nOuter ingredients: Moon Spring ×1, Red Matter ×1, Golden Apple ×1, Soul Fragment ×2\nSource Energy (points): 75",
+      "Batch output: Chalice of Immortality ×1\nCenter, one item: Filled Chalice\nOuter ingredients: Totem of Undying ×2, Enchanted Golden Apple ×2, Any Soul Crystal ×2, Red Matter ×2\nSource Energy (points): 130",
+      "Batch output: Abyssal Heart ×1\nCenter, one item: Heart of the Sea\nOuter ingredients: Echo Shard ×4, Crying Obsidian ×2, Abyss Ink ×2\nSource Energy (points): 120",
+      "Batch output: Witch Core ×1\nCenter, one item: Block of Redstone\nOuter ingredients: Fume ×2, Mandrake Root ×1, Belladonna ×1, Magic Stone ×1\nSource Energy (points): 75",
+      "See the The Black Goat Mother chapter for Mother Altar Stone. Display a Ritual Dagger on the large altar to extend the environment and supply height from 10 to 14 blocks. Offering Pedestals retain their own limits of 8 blocks horizontally and 2 blocks in height.",
+      "A thought · Could that full cup in the furnace take even one more drop?"
+    ],
+    [
+      "Suppose woods and farmland add 100 environment points. The altar then starts at 200. A Wither Skeleton Skull and an Immortality Chalice make it 200 × 4 × 3 = 2,400. Adding a Creeper Heart makes it 2,650. Recovery multipliers from offerings apply separately. A Large Candelabrum and an Abyssal Heart alone produce 7 × 3 = 21 points per second."
+    ]
+  ],
+  "black_goat_mother": [
+    [
+      "All four corners wept. I thought I had set the blocks the wrong way. I carried them around and my hands kept coming away the same purple. From the outer ring I saw whom the seat at the center was meant for. I left my horn at its foot and have never tried to blow it since.",
+      "Batch output: Compressed Essence Block ×4\nCenter, one item: Block of Redstone\nOuter ingredients: Magic Stone ×2, Nether Quartz ×2\nSource Energy (points): 30",
+      "Batch output: Mother Altar Stone ×8\nCenter, one item: Magic Stone\nOuter ingredients: Obsidian ×4, Crying Obsidian ×4\nSource Energy (points): 60",
+      "Batch output: Altar of the Black Mother ×4\nCenter, one item: Any Goat Horn\nOuter ingredients: Crying Obsidian ×8\nSource Energy (points): 85",
+      "Condense essence blocks in the Source Workbench. Nine Redstone Dust make a Block of Redstone. Mine Nether Quartz Ore for Quartz and see the World volume's ore chapter for Magic Stone. Make five batches of essence blocks for tier I, then another two for tier II.",
+      "Any Goat Horn sound works as the center ingredient. Adult goats can drop horns by ramming certain hard blocks. Find Crying Obsidian in ruined portals or barter with Piglins. One batch of four altar blocks covers the center. Make three batches to cover the eight outer seats as well.",
+      "A thought · Four faces look in. Where do the other eight look?"
+    ],
+    [
+      "Reserve an area 16 by 16 blocks. Place the four central altar blocks in a 2 × 2 and aim the projection at its northwest block. Follow the plan for the eight matching outer blocks. Open the Codex to the Mother Altar projection, select a tier as prompted and use it on the ground. Follow the missing blocks shown by the ghosts. Tier I has the top and one layer below. Tier II adds one more layer. Heights are relative to the center.",
+      "A thought · Earth covered the bottom layer, but a square of cold light remained at each corner."
+    ],
+    [
+      "Tier III has four layers and uses one Beacon at each corner. Set each on a 3 × 3 base of Iron, Gold, Diamond, Emerald or Netherite blocks. Match the Bone Blocks, Crying Obsidian, Compressed Essence Blocks and Mother Altar Stones to the plan. Inspect the tier at the four central altar blocks once it is formed.",
+      "Structure tier: 1\nMother Altar blocks: 12\nMother Altar Stones: 12\nCompressed Essence Blocks: 20\nCrying Obsidian: 16\nBone Blocks: 12\nBeacons: 0\nBeacon base blocks: 0",
+      "Structure tier: 2\nMother Altar blocks: 12\nMother Altar Stones: 24\nCompressed Essence Blocks: 28\nCrying Obsidian: 16\nBone Blocks: 20\nBeacons: 0\nBeacon base blocks: 0",
+      "Structure tier: 3\nMother Altar blocks: 12\nMother Altar Stones: 60\nCompressed Essence Blocks: 28\nCrying Obsidian: 100\nBone Blocks: 20\nBeacons: 4\nBeacon base blocks: 36"
+    ]
+  ],
+  "soul_crystal": [
+    [
+      "I locked four crystal chips in a cloth pouch. On a footbridge something pressed against my palm through the bottom. I took out a single crystal. The next time I tried it at the bridge, a different color came out. I put two strokes through the rule about matching colors in my old manual.",
+      "Batch output: Soul Fragment ×4\nCenter, one item: Soul Sand\nOuter ingredients: Soul Torch ×2, Amethyst Shard ×2\nSource Energy (points): 40",
+      "Find Soul Sand in the Nether. To craft four Soul Torches, fill one vertical column with Coal or Charcoal at the top, a Stick in the middle, and Soul Sand or Soul Soil below.",
+      "A thought · Leave one shard out and the pieces never quite meet."
+    ],
+    [
+      "Use at least four shards held in one hand. Each use consumes four and gives a Soul Crystal of random affinity. The crystal lands at your feet if your inventory is full. Read its affinity and resonance tier before choosing a partner.",
+      "Station: Source Workbench\nCenter: One tier-I crystal\nOther slot: One crystal of the same tier and affinity\nSource Energy: 40\nProduct: One tier-II crystal of the same affinity",
+      "Station: Source Workbench\nCenter: One tier-II crystal\nOther slot: One crystal of the same tier and affinity\nSource Energy: 40\nProduct: One tier-III crystal of the same affinity",
+      "Each crystal occupies one slot. Both must have an affinity and retain their original activity. A pair must match in tier and affinity, and neither crystal can be neutralized.",
+      "A thought · Put two crystals of the same grain together and their lines reach farther."
+    ],
+    [
+      "Four matching tier-I crystals make two tier-II crystals and finally one tier-III crystal. The three upgrades cost 120 Source Energy total. Four tier-I crystals take at least sixteen shards. Their random affinities may take more attempts to match. Tier III is the last upgrade."
+    ]
+  ],
+  "words": [
+    [
+      "I took Old Meng's plane back when he was teaching his granddaughter to read the family name on the door. Three times he spoke the first character, and each time the sound was strange. The girl gave up and finished it for him in chalk. Old Meng opened his palm. The mark on the edge of a thin scale met the last stroke on the door.",
+      "I borrowed it as a bookmark for the night. When I took the plane back the next morning, Old Meng asked from behind the door who I was. I meant to give my name and spoke his family's character. I left a little blank on this page. It took me half a morning to learn to write my name there again.",
+      "The fragment dissolved in my hand and left a word. It felt as though it had always been carved under my tongue and I had only just said it aloud.",
+      "Words make magic. Each carries a single intent, such as Strike, Heal, Throw or Ring. Engrave words together on a magic core and they form a spell.",
+      "Using a Knowledge Fragment consumes it and teaches a weighted random word you do not yet know. Once you learn all 63 learnable words, fragments remain unspent.",
+      "Everyone already knows the three targeting words for self, ally and foe.",
+      "Spell levels 1, 2, 3–4 and 5–6 correspond to word tiers I, II, III and IV. Each unknown word at your reference tier or below has weight 8. One tier above has 4, two above has 2 and three above has 1. Each word leaves the pool when you learn it.",
+      "Sources of Knowledge Fragments. Each successful roll gives one fragment.",
+      "Source: Reward chests in dungeons, abandoned mineshafts, desert pyramids, jungle temples, stronghold libraries and Ancient Cities\nChance: 20% per chest",
+      "Source: Kill a mob yourself with a direct melee or projectile attack\nChance: 1%",
+      "Your first encounter grants a Forbidden Codex once per player. Use the recipe below for a spare.",
+      "Replacement Forbidden Codex. Crafting Table, shapeless.",
+      "Materials: Book ×1, Knowledge Fragment ×1\nOutput: Forbidden Codex ×1",
+      "A thought · I heard someone speak a word that did not exist. His mouth would not close afterward."
+    ],
+    [
+      "Words have their kinships. Some hold their own. Others only follow.",
+      "A spell is organized into six word classes. Words are sorted by class regardless of the order in which you entered them.",
+      "@category/effect|Effect (23). Choose 1–2 per spell. Effects determine what the spell does.",
+      "@category/delivery|Delivery (6). Choose up to one. Delivery determines how a spell reaches its target. A single effect may use its default delivery.",
+      "@category/shape|Shape (12). Shapes in the same group are mutually exclusive. They give the effect its spatial form.",
+      "@category/timing|Timing (7). Timing determines when and how many times the effect activates.",
+      "@category/modifier|Modifier (15). Modifiers change speed, range, area and other parameters.",
+      "@category/target|Target (3). Choose up to one. It determines who is affected and uses neither a word slot nor ink.",
+      "A normalized spell can have up to eight effective words. Above four it needs at least one timing word or modifier.",
+      "Select a given word only once. An explicit default delivery and overlapping words in Blast + Field or Scatter + Fork merge when counting effective words.",
+      "Practice with one effect first. The Inscription Inlay Table checks combinations of two effects and accepts only those that match supported patterns.",
+      "A thought · I put three words in a row. They changed places on their own."
+    ],
+    [
+      "I put in a thinner wick when the oil ran low. For each word I could still read, I added another line.",
+      "A thought · A few words remain whose shapes I recognize. I still cannot tell what they ask for."
+    ]
+  ],
+  "inscription": [
+    [
+      "After my teacher fell ill, I repaired his last Inscription Inlay Table. Under the board my right hand found a groove with no bottom I could feel. Candlelight showed a short nail clipping wedged at the end. From his bed my teacher heard me rummaging for tools and told me to leave it. He needed it to measure again in the morning.",
+      "Decades later I handed the table to my apprentice. She could not find the old gauge. I told her to close her eyes and reach under the board. She laughed. A nail clipping can outlive two teachers.",
+      "At the first stroke, the core grew warm. I understood then that the words had to be fed ink.",
+      "The Inscription Inlay Table engraves words onto a magic core. Insert an engraved core into a wand to cast its spell.",
+      "Complete this research before engraving. The table rejects the operation with your materials intact while the research is incomplete.",
+      "Prepare a magic core, a Magic Brush and the inks you want to use.",
+      "Inscription Inlay Table recipe. Source Workbench.",
+      "Center: Crafting Table\nSecondary ingredients: Bookshelf ×2, Amethyst Shard ×2, Copper Ingot ×2\nSource Energy: 40\nOutput: Inscription Inlay Table ×1",
+      "Magic Brush recipe. Source Workbench.",
+      "Center: Stick\nSecondary ingredients: Feather ×2, String ×1, Copper Ingot ×1\nSource Energy: 15\nOutput: One Magic Brush (200 durability)",
+      "A thought · The tabletop groove was shallow, just deep enough for a fingernail."
+    ],
+    [
+      "I poured the ink in. The table remembered how much remained of each kind.",
+      "Engraving a spell",
+      "1. Put the core and brush in their slots. Inserting an ink bottle in the input immediately transfers its uses to the corresponding ink reserve.",
+      "2. Select the ink, then a spell slot, then a word. The slot keeps the ink selected at the time. Different words can use different inks.",
+      "3. Select self, ally or foe with the separate targeting control. This uses neither a spell slot nor ink.",
+      "4. Select Engrave and collect the completed core in the output slot.",
+      "Engraving rules",
+      "Spell level opens word slots.",
+      "Spell level: Available word slots\n1: 1\n2: 2\n3: 3\n4: 5\n5: 7\n6: 8",
+      "Core tier counts every filled slot, including slots that merge during normalization. The tiers are I for 1 word, II for 2, III for 3, IV for 4–5, V for 6–7 and VI for 8. Your spell level must reach the core tier to engrave it.",
+      "Each engraving uses 1 brush durability and 1 use of each ink included, even if several words share the same ink.",
+      "The table checks the whole spell's grammar. It reports invalid combinations and words you have yet to learn.",
+      "Start with a blank core or re-engrave a core from the current system. Cores that still carry legacy words are returned with your brush and ink intact.",
+      "A thought · The table rejected the third word I wrote. The ink stayed put."
+    ],
+    [
+      "Giving one word a few companions was easier than squeezing two commands together. This is where I tried my short phrases.",
+      "Choose one known effect and add known delivery, timing or modifier words one at a time. Read the table's feedback. Adding another effect arbitrarily often leaves the spell without a supported sequence.",
+      "Above four words, every spell needs at least one timing word or modifier.",
+      "@soul|Astral Ink only works on Sanity cores.",
+      "A thought · I tried to engrave Heal and Strike together. They woke at the same time and canceled each other out."
+    ]
+  ],
+  "inks": [
+    [
+      "The bottles were tied down with hemp after the shop closed. The keeper's sight had gone, yet he could fit all eleven stoppers in the dark. At the smallest, he guided my hand to its neck. The cord was wet and a little ink caught on my thumb.",
+      "I washed three times and still carried a point of light in my fingerprint. The shop's doors had been taken down by the next day. The clerk found only one entry on credit. Arctumos, one stopper owed. I have kept it between the pages of the account book and still have no one to give it back to.",
+      "Good ink takes a good bottle. I spent a whole day gathering old glass by the kiln.",
+      "Empty Ink Bottle recipe. At a Crafting Table, place Glass in the top left and top right and in the middle of row two. Place a Clay Ball in the center of the bottom row.",
+      "Materials: Glass ×3, Clay Ball ×1\nOutput: Empty Ink Bottle ×4",
+      "Make your first ink by starting with an Empty Ink Bottle in the Source Workbench's center. Put one ingredient in each of four outer slots and spend 15 Source Energy. Choose any of the three recipes.",
+      "@ink/0|Ink: Ember\nFour outer ingredients: Blaze Powder, Crude Sulfur Dust, Crude Sulfur Dust, Charcoal",
+      "@ink/1|Ink: Earth\nFour outer ingredients: Crude Hematite Dust, Crude Hematite Dust, Clay Ball, Coarse Dirt",
+      "@ink/2|Ink: Gale\nFour outer ingredients: Feather, Feather, Crude Saltpeter Dust, Sugar",
+      "A thought · The ink disperses outside the bottle. I still have no bottle."
+    ],
+    [
+      "The same word makes a blaze in Ember Ink and a straightedge in Order Ink.",
+      "Each bottle holds 50 uses.",
+      "Ink scales a word's cost and cooldown. Different inks suit different kinds of spell.",
+      "Level 1 opens Ember, Earth and Gale. Level 2 adds Vine and Blight. Level 3 adds Order and Chaos, level 4 Abyss, level 5 Radiance and Gloom, and level 6 Astral.",
+      "Ink recipes. Put an Empty Ink Bottle in the Source Workbench center. Each batch yields one bottle of ink.",
+      "@ink/0|Ink: Ember\nUnlock level: 1\nProperties: Flame and detonation. High cost and fast casting.\nSecondary ingredients: Blaze Powder, Crude Sulfur Dust ×2, Charcoal\nSource Energy: 15",
+      "@ink/1|Ink: Earth\nUnlock level: 1\nProperties: Earth and stability. Low cost and suited to self-protection.\nSecondary ingredients: Crude Hematite Dust ×2, Clay Ball, Coarse Dirt\nSource Energy: 15",
+      "@ink/2|Ink: Gale\nUnlock level: 1\nProperties: Wind and momentum. Lowest cost and shortest cooldown.\nSecondary ingredients: Feather ×2, Crude Saltpeter Dust, Sugar\nSource Energy: 15",
+      "@ink/3|Ink: Vine\nUnlock level: 2\nProperties: Growth and entanglement. Low cost and suited to field effects.\nSecondary ingredients: Vines ×2, Crude Green Vitriol Dust, Parasitic Vine\nSource Energy: 22.5",
+      "@ink/4|Ink: Blight\nUnlock level: 2\nProperties: Corrosion and decay. Suited to sustained weakening.\nSecondary ingredients: Rotten Flesh ×2, Sulfurous Acid, Fermented Spider Eye\nSource Energy: 22.5",
+      "@ink/5|Ink: Order\nUnlock level: 3\nProperties: Order and rules. High cost and precise control.\nSecondary ingredients: Crude Quartz Dust ×2, Lapis Lazuli, Pure Water\nSource Energy: 30",
+      "@ink/6|Ink: Chaos\nUnlock level: 3\nProperties: Chaos\nSecondary ingredients: Chorus Fruit, Mercury, Gunpowder, Any Fume\nSource Energy: 30",
+      "@ink/7|Ink: Abyss\nUnlock level: 4\nProperties: Abyss and suppression. High cost and slow casting.\nSecondary ingredients: Ink Sac ×2, Lead Oxide, Crying Obsidian\nSource Energy: 40",
+      "@ink/8|Ink: Radiance\nUnlock level: 5\nProperties: Light and cleansing. Long range.\nSecondary ingredients: Glowstone Dust ×2, Refined Gold Dust, Moon Salt\nSource Energy: 50",
+      "@ink/9|Ink: Gloom\nUnlock level: 5\nProperties: Dark and attached effects.\nSecondary ingredients: Soul Soil, Nether Wart, Sulfuric Acid, Wither Rose\nSource Energy: 50",
+      "@ink/10|Ink: Astral\nUnlock level: 6\nProperties: Astral. Works only with the Sanity source.\nSecondary ingredients: Ender Pearl, Amethyst Shard ×2, Moon Spring, Ember Gem\nSource Energy: 70",
+      "Crushing in Alchemy covers powders. Distillation covers acids, salts and springs. Witchcraft's Fumes chapter covers fumes. See the Withered Remnants in the World volume for Ember Gems.",
+      "A thought · No matter how finely I ground the Blaze Powder, it never sat still in a bottle."
+    ]
+  ],
+  "magic_cores": [
+    [
+      "I hung a little balance in my pack and put a grain of copper in the pan each time I used a core. At the crossing the boatman asked why I had kept hold of the rail the whole way. The pan hardly weighed a thing. My knees were shaking.",
+      "He picked up the core from the boards, wiped it off and put it in my hand. I made only one long smear in the account that day. When I turned to the page again, I drew another empty pan beside the balance and put my name in it.",
+      "The cores are empty. Their color is the price I have to pay.",
+      "Blank Magic Core recipe. Source Workbench.",
+      "Center: Block of Amethyst\nSecondary ingredients: Magic Stone ×2, Copper Ingot ×2, Crude Lapis Dust ×2\nSource Energy: 30\nOutput: Blank Magic Core ×2",
+      "A thought · In my hand it barely weighed enough to hold a word."
+    ],
+    [
+      "My fingertips cooled when I touched the green core. I set it aside and tried the dark and white cores in turn, writing down what each did.",
+      "Add the relevant materials to a Blank Magic Core to give it a magic source. The source sets what you spend to cast and which kinds of spell it favors.",
+      "@soul|Magic source: Gray (Sanity)\nPayment: Costs 1 SAN per 100 cost.\nAffinity: Mind spells ×1.3 and mental damage. Powers Astral Ink.",
+      "Magic source: Green (Life)\nPayment: Costs 0.9× from the pool, plus 1 health for every 200 cost.\nAffinity: Life spells ×1.1",
+      "Magic source: Black (Dark)\nPayment: Dark mana pool\nAffinity: Offense ×1.2 and defense ×0.8. Gloom Ink reduces costs.",
+      "Magic source: White\nPayment: White mana pool\nAffinity: Defense ×1.2 and offense ×0.8. Radiance Ink reduces costs.",
+      "Attuned core recipes. Put one Blank Magic Core in the Source Workbench center. Pay 35 Source Energy for one core.",
+      "@soul|Magic core: Gray\nSecondary ingredients: Soul Shard ×2, Pale Soulstone ×2",
+      "Magic core: Green\nSecondary ingredients: Ordinary Potion of Regeneration (drinkable)×1, Golden Carrot ×2, Mandrake Root",
+      "Magic core: Black\nSecondary ingredients: Wither Rose, Ink Sac ×2, Obsidian",
+      "Magic core: White\nSecondary ingredients: Bone Block, Crude Quartz Dust ×2, Moon Salt",
+      "A thought · I tried to pay for a white spell with blood. The core pushed my hand away."
+    ],
+    [
+      "There is a little well in the wand. I draw from that first and pay from my own supply when it runs dry.",
+      "A wand has its own reserve for each magic source. Each starts at 1,000 capacity and restores 100 every 5 seconds. The handle can increase capacity and recovery.",
+      "Casting draws from the wand's reserve first and then from your own mana, SAN or health as the source allows.",
+      "A thought · The wand felt heavier at night."
+    ]
+  ],
+  "wand": [
+    [
+      "I made my first wand with a thread drawn from my mother's old cuff. My teacher trimmed the loose end while inspecting it. When it fell into the brazier I caught the smell of rain and the clothes my family hung by the stove when I was small.",
+      "Mother wrote to ask what her cuff could do. I folded her a small note. The hand that held the wand had verdigris on it and left half a fingerprint. She kept that letter for the rest of her life. I have replaced the handle three times. The other half of the print is still on the wood.",
+      "The tip sets the direction, the handle saves the strength and the core gives the wand its character. Take one away and I have a stick.",
+      "A wand consists of a tip, a handle and a wand core.",
+      "Assemble it at the Source Workbench. Put the handle in the center and the tip and wand core in two outer slots. The recipe costs 15 Source Energy.",
+      "With the wand in hand, use the socket key and select a finished spell core from your inventory. The wand holds one spell core. If it already has one, the old core returns to the inventory slot you selected.",
+      "A first wand costs 60 Source Energy in total. Mine Magic Stone from ore.",
+      "Part: Copper Wand Tip\nCenter: Copper Ingot\nSecondary ingredients: Stick ×2, Magic Stone ×1\nSource Energy: 15",
+      "Part: Wooden Wand Handle\nCenter: Oak Log\nSecondary ingredients: Stick ×2, String ×2\nSource Energy: 15",
+      "Part: Thread-Wound Wand Core\nCenter: String\nSecondary ingredients: Amethyst Shard ×2, Magic Stone ×1\nSource Energy: 15",
+      "Part: Assembly\nCenter: Wand handle\nSecondary ingredients: Wand tip, Wand core\nSource Energy: 15",
+      "A thought · I tied the three bits together and swung. Nothing happened."
+    ],
+    [
+      "I knew the core was awake when the tip lit up.",
+      "Use the wand after inserting a spell core.",
+      "Delivery determines how the spell reaches its target. Throw releases a projectile. Swing sweeps a short fan in front of you. Place uses the ground you are aiming at. Attach binds to the target under your crosshair. Channel continues while held. Orbit circles around you.",
+      "Hold to charge a spell with Charge, and release to cast. Release to stop Channel.",
+      "Changing hands, switching slots or replacing the spell core interrupts a cast. The interruption stops further channel payments. Committed costs, including prepaid field pulses, remain spent.",
+      "Total spell power is the sum from your armor and all three wand parts, capped at +100%.",
+      "A thought · It trembled in my hand as if it wanted to recognize me first."
+    ]
+  ],
+  "wand_parts": [
+    [
+      "The smith on the late shift folded each metal's filings in a separate paper packet. I once cleared his bench and swept two heaps of silver-colored dust into one. He said nothing. He took two finished tips from a drawer and had me try them on my old wand.",
+      "My first shot struck the latch. With the other tip I fired again before it hit the floor. Both pieces of silver felt just as cold. I cleaned the bench again. Since that night I have given each material a line in my notes and left the names I cannot tell apart blank.",
+      "Each metal has a temper, even after it takes the shape of a tip.",
+      "The material determines which part you can make with it.",
+      "Metal makes tips, granting spell power and properties such as speed, cooldown and cost.",
+      "Leather makes handles, improving reserve capacity and recovery.",
+      "Thread and silk make wand cores, with the largest spell-power bonuses.",
+      "A material can have up to three traits.",
+      "Trait: Speed\nEffect, before tier scaling: Shorter windup and slightly shorter cooldown",
+      "Trait: Cooling\nEffect, before tier scaling: Shorter cooldown",
+      "Trait: Economy\nEffect, before tier scaling: Lower cost",
+      "Trait: Reserve\nEffect, before tier scaling: Larger wand reserve",
+      "Trait: Recovery\nEffect, before tier scaling: Faster wand reserve recovery",
+      "Trait: Power\nEffect, before tier scaling: More spell power",
+      "Trait: Heaviness\nEffect, before tier scaling: More spell power and longer windup",
+      "Trait: Offense\nEffect, before tier scaling: Shorter offensive cooldown and lower offensive costs. Slightly higher defensive costs.",
+      "Trait: Defense\nEffect, before tier scaling: Shorter defensive cooldown and lower defensive costs. Slightly higher offensive costs.",
+      "Trait: Sanity, Life, Dark or White affinity\nEffect, before tier scaling: Lower cost and shorter cooldown for the matching source",
+      "Trait: Ink affinity\nEffect, before tier scaling: Lower cost for the matching ink",
+      "Tier multiplies trait strength. Basic ×1.0, Intermediate ×1.5, Advanced ×2.0, Ultimate ×2.6 and Pinnacle ×3.2. Activated stock adds a ×1.25 multiplier.",
+      "Common recipe patterns. Use a Source Workbench to produce one part.",
+      "Slot: Wand tip\nCenter: Matching metal ×1\nSecondary ingredients: Stick ×2, Magic Stone ×1",
+      "Slot: Wand handle\nCenter: Matching leather ×1\nSecondary ingredients: Stick ×2, String ×2",
+      "Slot: Wand core\nCenter: Matching thread or silk ×1\nSecondary ingredients: Amethyst Shard ×2, Magic Stone ×1",
+      "Source Energy costs 15 for starter vanilla materials, 25 for regular vanilla materials, 30 for Basic, 45 for Intermediate, 65 for Advanced, 90 for Ultimate and 120 for Pinnacle. Activated parts cost ×1.5.",
+      "Wand Assembly opens the starter parts. Basic and Intermediate parts belong here. Advanced, Ultimate and Pinnacle require Refined Parts, after this chapter and Source Machines in Alchemy.",
+      "A thought · I filed a sliver of Netherite and the filings formed an arrow on the table."
+    ],
+    [
+      "Before changing parts, check which slot your material fits and how it changes the same spell. A Copper Tip saves energy. An Iron Tip boosts spell power and takes longer to start a cast. The parts catalog shows stats and Source Workbench ingredients for the materials you have handled.",
+      "A thought · The same silver puts a little violet light at the tip after activation."
+    ]
+  ],
+  "wand_refined": [
+    [
+      "I cut an old roll of silk from my drawer into two equal lengths. One went with my apprentice for activation, the other stayed under the lamp. She returned late and its bamboo spool was still rolling gently. We each pinched a strand and hung the two lengths on the same needle. By the time the wick nearly reached the copper cup, the old silk had sagged.",
+      "She asked which column to put the silk in tomorrow. I drew a line under the one we had used and pushed the pencil toward her.",
+      "Advanced, Ultimate and Pinnacle materials use the same part slots as before. Check the ordinary part after handling ordinary stock. The activated part appears after you obtain that stock. Put the activated material in the center with the same secondary ingredients. It costs 1.5 times as much Source Energy. See Alchemy for the Activation Infuser.",
+      "A thought · Why take two bamboo spools for the same silk?"
+    ],
+    [
+      "For ancient spells, add the spell power from armor and the three wand parts. The bonus caps at +100%. Beyond that, choose shorter cooldowns, lower costs for your source or faster recovery. Each listed multiplier is the value from that part alone.",
+      "A thought · I made the tip heavier. The ice bridge did not grow an inch."
+    ]
+  ],
+  "ancient_spells": [
+    [
+      "The year the river fell, A Tai and I carried a chest up from the cellar. He gave me a cold stone and kept a copper buckle from the bottom. At the river I searched the stone for the first engraved stroke. A Tai grew impatient and slid it into my wand.",
+      "A narrow strip of ice crossed the water. He went first. I looked down and saw half an old reed leaf sealed inside, its veins pointing to the far bank. It took me years to learn the word. It already knew the way that day.",
+      "Nobody carved this core. Words had grown inside it older than any I knew.",
+      "Each Ancient Spell Core holds a finished ancient spell. Socket it into a wand to cast.",
+      "Find Ancient Spell Cores in structure chests. Dungeons, abandoned mineshafts and shipwreck supply chests have a 9% chance each. Desert pyramids, jungle temples, igloos, ruined portals, pillager outposts and Nether fortresses have 14%. Stronghold libraries, woodland mansions, bastion treasure rooms, Ancient Cities and End Cities have 22%.",
+      "There are 64 ancient spells in four tiers. Higher tiers cost more and cool down longer. Any wand can cast every tier.",
+      "Wand cost, cooldown and spell power apply to ancient spells.",
+      "Look up a core in this chapter's catalog once you have obtained it. Each core has a single spell bound to it.",
+      "A thought · The core turned over in my palm as though my wand was too new for it."
+    ],
+    [
+      "Some ancient spells temporarily summon the magic sword Eikalandu, freeze an Ancient Frost Bridge or raise an Ancient Rampart. Their creations vanish when the spell ends.",
+      "A thought · The bridge froze after I walked over it.",
+      "Cooldowns are in seconds. Equipment and wand modifiers apply to the base cost. Channeling costs are charged as you cast.",
+      "A is the spell's output multiplier. Add armor and wand spell power, capped at +100%, then add 1 and multiply by the wand output factor for that spell. P is A minus 1. With +25% spell power and a wand output factor of 1, A is 1.25 and P is 0.25. A hit for 6A deals 7.5 base damage. Min picks the smaller value and floor rounds down.",
+      "@ancient/undead_bane|Core: Undead Bane\nTier: 1\nMagic source: White\nBase cost: 95\nCooldown / minimum (seconds): 20 / 14\nEffect: Your attacks against undead deal an additional 4A damage.",
+      "@ancient/arthropod_bane|Core: Arthropod Bane\nTier: 1\nMagic source: Green\nBase cost: 90\nCooldown / minimum (seconds): 20 / 14\nEffect: Your attacks against arthropods deal an additional 4A damage.",
+      "@ancient/homing_missiles|Core: Homing Missiles\nTier: 1\nMagic source: Black\nBase cost: 90\nCooldown / minimum (seconds): 4 / 1\nEffect: Fires exactly three homing missiles for 2A each. Suggested acquisition distance is 16 blocks.",
+      "@ancient/ice_arrow|Core: Ice Arrow\nTier: 1\nMagic source: Black\nBase cost: 95\nCooldown / minimum (seconds): 6 / 2\nEffect: The arrow hits for 6A and slows by 20%. Suggested aiming distance is 20 blocks.",
+      "@ancient/antidote|Core: Antidote\nTier: 1\nMagic source: Green\nBase cost: 65\nCooldown / minimum (seconds): 12 / 4\nEffect: Clears poison from the caster and grants immunity to poison for min(6, 2A) seconds.",
+      "@ancient/floating_light|Core: Floating Light\nTier: 1\nMagic source: White\nBase cost: 45\nCooldown / minimum (seconds): 3 / 1\nEffect: Summons a light beside the caster for min(180, 60A) seconds.",
+      "@ancient/repulse|Core: Repulse\nTier: 1\nMagic source: Black\nBase cost: 75\nCooldown / minimum (seconds): 5 / 2\nEffect: Deals 4A to one target and pushes it back up to 4 blocks. Suggested distance is 10 blocks.",
+      "@ancient/pull|Core: Draw In\nTier: 1\nMagic source: Black\nBase cost: 75\nCooldown / minimum (seconds): 6 / 2\nEffect: Deals 3A to one target and pulls it up to 3 blocks closer. Suggested distance is 10 blocks.",
+      "@ancient/armor_splinter|Core: Armor Splinter\nTier: 1\nMagic source: Black\nBase cost: 115\nCooldown / minimum (seconds): 8 / 3\nEffect: Deals 6A and strips 3 armor from one target. Suggested distance is 14 blocks.",
+      "@ancient/bind_feet|Core: Bind Feet\nTier: 1\nMagic source: Gray\nBase cost: 85\nCooldown / minimum (seconds): 8 / 4\nEffect: Slows one target by 50%. Range is min(24, 12 × (1 + 0.5P)) blocks.",
+      "@ancient/mend|Core: Mend\nTier: 1\nMagic source: Green\nBase cost: 100\nCooldown / minimum (seconds): 12 / 6\nEffect: Restores 4A health to the caster.",
+      "@ancient/echo_scout|Core: Echo Scout\nTier: 1\nMagic source: Gray\nBase cost: 85\nCooldown / minimum (seconds): 12 / 5\nEffect: Shows the outline of nearby creatures within min(24, 12 × (1 + 0.5P)) blocks.",
+      "@ancient/kindle|Core: Kindle\nTier: 1\nMagic source: Black\nBase cost: 60\nCooldown / minimum (seconds): 4 / 1\nEffect: The spark deals 4A on hit and can light campfires and candles. Suggested distance is 12 blocks.",
+      "@ancient/frost_bridge|Core: Frost Bridge\nTier: 1\nMagic source: White\nBase cost: 90\nCooldown / minimum (seconds): 10 / 4\nEffect: Makes a temporary ice bridge 6 blocks long and 2 wide over water. It lasts min(15, 8 × (1 + 0.5P)) seconds.",
+      "@ancient/wall_crawl|Core: Wall Crawl\nTier: 1\nMagic source: Green\nBase cost: 95\nCooldown / minimum (seconds): 18 / 10\nEffect: Climb along adjacent walls for min(10, 6 × (1 + 0.5P)) seconds.",
+      "@ancient/tracking_mark|Core: Tracking Mark\nTier: 1\nMagic source: Gray\nBase cost: 85\nCooldown / minimum (seconds): 8 / 3\nEffect: Marks one visible target within 24 blocks and shares tracking with allies for min(30, 15 × (1 + 0.5P)) seconds.",
+      "@ancient/sonic_boom|Core: Sonic Boom\nTier: 2\nMagic source: Black\nBase cost: 145\nCooldown / minimum (seconds): 8 / 2\nEffect: Sends a shock ahead for 10A damage. Suggested path is 16 blocks long with a 1 × 1 cross-section.",
+      "@ancient/temporary_enchant|Core: Temporary Enchant\nTier: 2\nMagic source: White\nBase cost: 175\nCooldown / minimum (seconds): 20 / 12\nEffect: A weapon hit deals an additional 3A. The spell uses a fixed enchantment.",
+      "@ancient/stupefy|Core: Stupefy\nTier: 2\nMagic source: Gray\nBase cost: 190\nCooldown / minimum (seconds): 12 / 6\nEffect: Disables one target's AI at up to min(24, 12 × (1 + 0.5P)) blocks. An attack that wakes it first deals double damage of its own type.",
+      "@ancient/flame_breath|Core: Flame Breath\nTier: 2\nMagic source: Black\nBase cost: 80\nCooldown / minimum (seconds): 12 / 3\nEffect: Breathes flame ahead for 4A per second, 2A per hit. Suggested cone length is 8 blocks.",
+      "@ancient/chain_lightning|Core: Chain Lightning\nTier: 2\nMagic source: Black\nBase cost: 220\nCooldown / minimum (seconds): 10 / 3\nEffect: Hits up to four distinct targets for 8A, 6A, 4A and 2A in sequence. Suggested first range is 16 blocks with 5-block jumps.",
+      "@ancient/frost_trap|Core: Frost Trap\nTier: 2\nMagic source: White\nBase cost: 150\nCooldown / minimum (seconds): 12 / 4\nEffect: Sets a trap that deals 8A and restricts movement for 2 seconds. Suggested trigger radius is 1.5 blocks.",
+      "@ancient/blink|Core: Blink\nTier: 2\nMagic source: Gray\nBase cost: 145\nCooldown / minimum (seconds): 10 / 3\nEffect: Moves the caster min(16, 8 × (1 + 0.5P)) blocks.",
+      "@ancient/life_siphon|Core: Life Siphon\nTier: 2\nMagic source: Green\nBase cost: 60\nCooldown / minimum (seconds): 12 / 3\nEffect: Deals 3A per second to one target and restores 50% of its actual health lost. Suggested range is 10 blocks.",
+      "@ancient/swap|Core: Switching Charm\nTier: 2\nMagic source: Gray\nBase cost: 230\nCooldown / minimum (seconds): 18 / 6\nEffect: Swap positions with a visible eligible target within min(20, 10 × (1 + 0.5P)) blocks.",
+      "@ancient/silence|Core: Spell Seal\nTier: 2\nMagic source: Gray\nBase cost: 175\nCooldown / minimum (seconds): 14 / 6\nEffect: Interrupts eligible casts and prevents active spellcasting. Range is min(24, 12 × (1 + 0.5P)) blocks.",
+      "@ancient/shield_splinter|Core: Shield Splinter\nTier: 2\nMagic source: Black\nBase cost: 235\nCooldown / minimum (seconds): 16 / 6\nEffect: Strikes the same target three times for 6A each. Each hit checks its shield separately. Suggested distance is 8 blocks.",
+      "@ancient/counter_sigil|Core: Counter Sigil\nTier: 2\nMagic source: White\nBase cost: 185\nCooldown / minimum (seconds): 18 / 8\nEffect: Retaliates for 10A after you actually lose health if the attacker is visible and within 16 blocks.",
+      "@ancient/disarm|Core: Disarming Charm\nTier: 2\nMagic source: Gray\nBase cost: 195\nCooldown / minimum (seconds): 14 / 6\nEffect: Blocks melee, ranged and active offensive spells. Range is min(24, 12 × (1 + 0.5P)) blocks.",
+      "@ancient/wind_screen|Core: Wind Screen\nTier: 2\nMagic source: White\nBase cost: 190\nCooldown / minimum (seconds): 20 / 10\nEffect: Raises a 3 × 3 screen with total absorption of 12A. Excess damage continues through when that capacity runs out.",
+      "@ancient/purge_field|Core: Purging Circle\nTier: 2\nMagic source: White\nBase cost: 170\nCooldown / minimum (seconds): 18 / 8\nEffect: Clears eligible lingering poison, dragon breath and similar fields. Radius is min(5, 3 × (1 + 0.5P)) blocks. Suggested placement range is 12 blocks.",
+      "@ancient/rescue_hand|Core: Rescue Hand\nTier: 2\nMagic source: White\nBase cost: 175\nCooldown / minimum (seconds): 18 / 8\nEffect: Pulls one eligible ally or friendly follower to safe open space. Range is min(24, 12 × (1 + 0.5P)) blocks.",
+      "@ancient/self_burst|Core: Self Burst\nTier: 3\nMagic source: Black\nBase cost: 285\nCooldown / minimum (seconds): 25 / 10\nEffect: Deals 24A within 5 blocks of the caster.",
+      "@ancient/vex_summon|Core: Vex Summon\nTier: 3\nMagic source: Black\nBase cost: 430\nCooldown / minimum (seconds): 30 / 10\nEffect: Summons exactly two Vexes. Each of their hits deals 3A.",
+      "@ancient/dragon_bomb|Core: Dragon Breath Bomb\nTier: 3\nMagic source: Black\nBase cost: 370\nCooldown / minimum (seconds): 16 / 6\nEffect: Impact deals 12A and the lingering field 2A per second, up to 22A total to one target. Suggested throw range is 16 blocks and field radius is 3.",
+      "@ancient/wither_bomb|Core: Nether Wither Bomb\nTier: 3\nMagic source: Black\nBase cost: 420\nCooldown / minimum (seconds): 18 / 6\nEffect: Impact deals 14A and erosion 2A per second, up to 26A total. Suggested throw range is 16 blocks.",
+      "@ancient/core_eruption|Core: Core Eruption\nTier: 3\nMagic source: Black\nBase cost: 370\nCooldown / minimum (seconds): 20 / 6\nEffect: Erupts for 22A around the chosen ground point. Suggested placement range is 16 blocks and radius is 4.",
+      "@ancient/treasure_sight|Core: Treasure Sight\nTier: 3\nMagic source: Gray\nBase cost: 250\nCooldown / minimum (seconds): 45 / 25\nEffect: Reveals ores and chests within min(40, 20 × (1 + 0.5P)) blocks. Extra yield has a 10% chance.",
+      "@ancient/orbiting_ward|Core: Orbiting Ward\nTier: 3\nMagic source: White\nBase cost: 430\nCooldown / minimum (seconds): 30 / 18\nEffect: With k = floor(P / 0.2), creates 2 + k wards orbiting at 90 × (1 + 0.1k) degrees per second. Each absorbs 5 + 0.5k damage.",
+      "@ancient/thundercloud|Core: Thundercloud\nTier: 3\nMagic source: Black\nBase cost: 395\nCooldown / minimum (seconds): 24 / 10\nEffect: Each strike selects one enemy in the area and deals 6A. Suggested placement range is 20 blocks and cloud radius is 5.",
+      "@ancient/magma_rift|Core: Magma Rift\nTier: 3\nMagic source: Black\nBase cost: 440\nCooldown / minimum (seconds): 22 / 8\nEffect: Scorches a ground strip 12 blocks long and 2 wide. Deals 5A per second, up to 25A total.",
+      "@ancient/soul_anchor|Core: Soul Anchor\nTier: 3\nMagic source: Gray\nBase cost: 270\nCooldown / minimum (seconds): 24 / 10\nEffect: Restricts eligible combat blinks and teleports. Suggested single-target range is 16 blocks.",
+      "@ancient/soul_chain|Core: Soul Chain\nTier: 3\nMagic source: Gray\nBase cost: 500\nCooldown / minimum (seconds): 28 / 12\nEffect: Links a fixed group of enemies within 6 blocks, up to min(5, 3 + floor(P / 0.5)). Each other member receives min(30%, 15% + 10% × P) of the damage you deal to their linked ally's actual health.",
+      "@ancient/healing_bane|Core: Healing Bane\nTier: 3\nMagic source: Black\nBase cost: 350\nCooldown / minimum (seconds): 24 / 10\nEffect: Deals 8A within 4 blocks of the chosen point and reduces targets' received healing by 50%. Suggested placement range is 16 blocks.",
+      "@ancient/bulwark|Core: Bulwark\nTier: 3\nMagic source: White\nBase cost: 400\nCooldown / minimum (seconds): 24 / 12\nEffect: Blocks movement and attacks with a wall 5 blocks wide, 3 tall and 1 thick. The wall has 30A total durability.",
+      "@ancient/golden_stasis|Core: Golden Stasis\nTier: 3\nMagic source: White\nBase cost: 435\nCooldown / minimum (seconds): 40 / 25\nEffect: The caster enters stasis and is immune to ordinary damage, then heals for 4A when it ends.",
+      "@ancient/saving_sigil|Core: Saving Sigil\nTier: 3\nMagic source: Gray\nBase cost: 115\nCooldown / minimum (seconds): 30 / 20\nEffect: The next successful cast costs min(35%, 20% + 10% × P) less from its source.",
+      "@ancient/healing_field|Core: Resonant Healing Circle\nTier: 3\nMagic source: Green\nBase cost: 390\nCooldown / minimum (seconds): 30 / 15\nEffect: Heals each ally in a 3-block radius for 2A per second and 8A over the full effect. Suggested placement range is 12 blocks.",
+      "@ancient/ultimate_flash|Core: Ultimate Flash\nTier: 4\nMagic source: White\nBase cost: 690\nCooldown / minimum (seconds): 24 / 8\nEffect: Charges briefly with a red line down the beam's center. Fires a beam up to 60 blocks long and 2 × 2 across, dealing 40A on valid hits. Opaque blocks stop it.",
+      "@ancient/combat_stance|Core: Summon: Eikalandu\nTier: 4\nMagic source: Gray\nBase cost: 580\nCooldown / minimum (seconds): 45 / 25\nEffect: Summons a magic sword. Sneak-use to restore your wand. Melee deals 150% magic damage. Each attack spends 10 Sanity-source points to launch a piercing wave for 100% magic damage. Use to guard for 5, plus 20 on a successful block. A successful melee riposte within 0.5 seconds of starting the block costs 5 more, deals 200% magic damage, heals 8 health and restores 100 Sanity-source points to the wand. Holding the sword raises Sanity-source recovery by 50% and reduces all damage by 30%.",
+      "@ancient/meteor|Core: Meteor Fall\nTier: 4\nMagic source: Black\nBase cost: 980\nCooldown / minimum (seconds): 45 / 15\nEffect: Impact deals 40A and burning deals 4A per second, up to 56A total. Suggested placement range is 24 blocks and radius is 5.",
+      "@ancient/gravity_well|Core: Gravity Collapse\nTier: 4\nMagic source: Black\nBase cost: 750\nCooldown / minimum (seconds): 40 / 12\nEffect: Pulls everything eligible toward the chosen point and ends in a 28A burst. Suggested range is 18 blocks and radius is 5.",
+      "@ancient/sanctuary|Core: Sanctuary\nTier: 4\nMagic source: White\nBase cost: 630\nCooldown / minimum (seconds): 40 / 15\nEffect: Reduces damage to you and allies in range by min(60%, 30% + 20% × P). Suggested radius is 4 blocks.",
+      "@ancient/greater_heal|Core: Greater Heal\nTier: 4\nMagic source: Green\nBase cost: 580\nCooldown / minimum (seconds): 30 / 10\nEffect: Heals each eligible ally in the area for 12A. Suggested radius is 4 blocks.",
+      "@ancient/death_mark|Core: Death Mark\nTier: 4\nMagic source: Black\nBase cost: 550\nCooldown / minimum (seconds): 40 / 16\nEffect: Marks one target. On expiry adds 30% of the direct damage you dealt to its actual health during the 6-second mark, up to 40A. Suggested range is 18 blocks.",
+      "@ancient/mirror_ward|Core: Mirror Ward\nTier: 4\nMagic source: White\nBase cost: 580\nCooldown / minimum (seconds): 35 / 12\nEffect: Follows your gaze and reflects up to three eligible spell projectiles. Each reflection deals no more than 20A or the original damage, whichever is lower.",
+      "@ancient/killing_curse|Core: Killing Curse\nTier: 4\nMagic source: Gray\nBase cost: 950\nCooldown / minimum (seconds): 60 / 30\nEffect: Kills an eligible ordinary mob outright. Eligible bosses take 60A damage in its place. Suggested range is 20 blocks.",
+      "@ancient/imperius|Core: Imperius\nTier: 4\nMagic source: Gray\nBase cost: 680\nCooldown / minimum (seconds): 40 / 20\nEffect: Temporarily controls one ordinary foe to fight for you. A target can have up to 40A maximum health. Suggested range is 16 blocks.",
+      "@ancient/torment|Core: Cruciatus Curse\nTier: 4\nMagic source: Gray\nBase cost: 620\nCooldown / minimum (seconds): 20 / 8\nEffect: Deals 4A area damage per second and slows by 30%. Suggested visible placement range is 16 blocks and radius is 4.",
+      "@ancient/soul_prison|Core: Soul Prison\nTier: 4\nMagic source: Black\nBase cost: 850\nCooldown / minimum (seconds): 40 / 20\nEffect: Throw up to 16 blocks. Within a 4-block attack radius, up to three targets per volley take 4A per projectile and are slowed by 40% for 1.5 seconds. Suggested execution threshold is 15% of maximum health.",
+      "@ancient/arcane_storm|Core: Arcane Storm\nTier: 4\nMagic source: Black\nBase cost: 780\nCooldown / minimum (seconds): 35 / 15\nEffect: Forms a 4-block-radius storm at a visible enemy and tracks at up to 3 blocks per second. Deals 6A per second, up to 36A total. Suggested selection range is 20 blocks.",
+      "@ancient/frenzy_wave|Core: Frenzy Wave\nTier: 4\nMagic source: Gray\nBase cost: 760\nCooldown / minimum (seconds): 45 / 20\nEffect: A four-block-wide wave travels min(30, 18 × (1 + 0.5P)) blocks. Ordinary enemies attack their former allies nearby with +50% attack speed.",
+      "@ancient/disintegration_ray|Core: Disintegration Ray\nTier: 4\nMagic source: Gray\nBase cost: 200\nCooldown / minimum (seconds): 35 / 15\nEffect: Stand and turn slowly. The ray is 30 blocks long and 1 wide, stopped by opaque blocks. It hits for 6A, or 60A if all 10 hits land on one target. Hits slow by 20%.",
+      "@ancient/rebirth|Core: Oath of Rebirth\nTier: 4\nMagic source: White\nBase cost: 1500\nCooldown / minimum (seconds): 600 / 300\nEffect: While primed, an eligible fatal blow is canceled, restores full health, grants 20 full golden hearts (40 absorption points) and gives 3 seconds of invulnerability."
+    ]
+  ],
+  "crushing": [
+    [
+      "I washed a sack of copper powder for a miner. After two washes a blue grain still clung to the sieve. He picked it out on his fingernail and asked why I meant to open an apothecary after washing my medicine into the river. I kept three extra dishes by the grinder from that day on.",
+      "Make a Manual Crusher at a Crafting Table. Save raw ores for the crusher and leave space in each of its four outputs. Some ore blocks count as several portions when fed in whole.",
+      "Product: Manual Crusher ×1\nCraft at: Crafting Table · Shaped\nIngredients and placement (slash starts a new row): Empty, Stick, Empty / Empty, Flint, Empty / Cobblestone, Cobblestone, Cobblestone",
+      "A thought · A little color came away on my fingers at the edge of the mesh."
+    ],
+    [
+      "Choose Coarse mode, load the feedstock and hold the grinding area. Releasing pauses the work. Hold again to resume. Each row lists one input item. For blocks worth multiple portions, every portion rolls its outputs separately.",
+      "One input: Cinnabar Ore or Deepslate Cinnabar Ore\nOne reagent: --\nEmpty bottles: 0\nPortions per item: 1\nOutputs per portion (guaranteed unless marked): Crude Cinnabar Dust ×1, Stone Fragment ×1, Tiny Cinnabar Dust ×1",
+      "One input: Cinnabar Fragment\nOne reagent: --\nEmpty bottles: 0\nPortions per item: 1\nOutputs per portion (guaranteed unless marked): Crude Cinnabar Dust ×1, Stone Fragment ×1, Tiny Cinnabar Dust ×1",
+      "One input: Cobblestone\nOne reagent: --\nEmpty bottles: 0\nPortions per item: 1\nOutputs per portion (guaranteed unless marked): Stone Fragment ×3, Stone Dust ×2",
+      "One input: Copper Ore or Deepslate Copper Ore\nOne reagent: --\nEmpty bottles: 0\nPortions per item: 1\nOutputs per portion (guaranteed unless marked): Crude Copper Dust ×1, Stone Fragment ×1, Tiny Copper Dust ×1",
+      "One input: Block of Raw Copper\nOne reagent: --\nEmpty bottles: 0\nPortions per item: 9\nOutputs per portion (guaranteed unless marked): Crude Copper Dust ×1, Stone Fragment ×1, Tiny Copper Dust ×1",
+      "One input: Raw Copper\nOne reagent: --\nEmpty bottles: 0\nPortions per item: 1\nOutputs per portion (guaranteed unless marked): Crude Copper Dust ×1, Stone Fragment ×1, Tiny Copper Dust ×1",
+      "One input: Stone Fragment\nOne reagent: --\nEmpty bottles: 0\nPortions per item: 1\nOutputs per portion (guaranteed unless marked): Stone Dust ×3",
+      "One input: Gold Ore or Deepslate Gold Ore\nOne reagent: --\nEmpty bottles: 0\nPortions per item: 1\nOutputs per portion (guaranteed unless marked): Crude Gold Dust ×1, Stone Fragment ×1, Tiny Gold Dust ×1",
+      "One input: Block of Raw Gold\nOne reagent: --\nEmpty bottles: 0\nPortions per item: 9\nOutputs per portion (guaranteed unless marked): Crude Gold Dust ×1, Stone Fragment ×1, Tiny Gold Dust ×1",
+      "One input: Raw Gold\nOne reagent: --\nEmpty bottles: 0\nPortions per item: 1\nOutputs per portion (guaranteed unless marked): Crude Gold Dust ×1, Stone Fragment ×1, Tiny Gold Dust ×1",
+      "One input: Iron Ore or Deepslate Iron Ore\nOne reagent: --\nEmpty bottles: 0\nPortions per item: 1\nOutputs per portion (guaranteed unless marked): Crude Iron Dust ×1, Stone Fragment ×1, Tiny Iron Dust ×1",
+      "One input: Block of Raw Iron\nOne reagent: --\nEmpty bottles: 0\nPortions per item: 9\nOutputs per portion (guaranteed unless marked): Crude Iron Dust ×1, Stone Fragment ×1, Tiny Iron Dust ×1",
+      "One input: Raw Iron\nOne reagent: --\nEmpty bottles: 0\nPortions per item: 1\nOutputs per portion (guaranteed unless marked): Crude Iron Dust ×1, Stone Fragment ×1, Tiny Iron Dust ×1",
+      "One input: Lapis Lazuli Ore or Deepslate Lapis Lazuli Ore\nOne reagent: --\nEmpty bottles: 0\nPortions per item: 6\nOutputs per portion (guaranteed unless marked): Crude Lapis Dust ×1, Stone Fragment ×1, Tiny Lapis Dust ×1",
+      "One input: Lapis Lazuli\nOne reagent: --\nEmpty bottles: 0\nPortions per item: 1\nOutputs per portion (guaranteed unless marked): Crude Lapis Dust ×1, Stone Fragment ×1, Tiny Lapis Dust ×1",
+      "One input: Calcite or Dripstone Block\nOne reagent: --\nEmpty bottles: 0\nPortions per item: 1\nOutputs per portion (guaranteed unless marked): Limestone Dust ×2, Stone Fragment ×2",
+      "One input: Nether Quartz Ore\nOne reagent: --\nEmpty bottles: 0\nPortions per item: 1\nOutputs per portion (guaranteed unless marked): Crude Quartz Dust ×1, Stone Fragment ×1, Tiny Quartz Dust ×1",
+      "One input: Nether Quartz\nOne reagent: --\nEmpty bottles: 0\nPortions per item: 1\nOutputs per portion (guaranteed unless marked): Crude Quartz Dust ×1, Stone Fragment ×1, Tiny Quartz Dust ×1",
+      "One input: Redstone Ore or Deepslate Redstone Ore\nOne reagent: --\nEmpty bottles: 0\nPortions per item: 4\nOutputs per portion (guaranteed unless marked): Crude Redstone Dust ×1, Stone Fragment ×1, Tiny Redstone Dust ×1",
+      "One input: Redstone Dust\nOne reagent: --\nEmpty bottles: 0\nPortions per item: 1\nOutputs per portion (guaranteed unless marked): Crude Redstone Dust ×1, Stone Fragment ×1, Tiny Redstone Dust ×1",
+      "One input: Silver Ore or Deepslate Silver Ore\nOne reagent: --\nEmpty bottles: 0\nPortions per item: 1\nOutputs per portion (guaranteed unless marked): Crude Silver Dust ×1, Stone Fragment ×1, Tiny Silver Dust ×1",
+      "One input: Block of Raw Silver\nOne reagent: --\nEmpty bottles: 0\nPortions per item: 9\nOutputs per portion (guaranteed unless marked): Crude Silver Dust ×1, Stone Fragment ×1, Tiny Silver Dust ×1",
+      "One input: Raw Silver\nOne reagent: --\nEmpty bottles: 0\nPortions per item: 1\nOutputs per portion (guaranteed unless marked): Crude Silver Dust ×1, Stone Fragment ×1, Tiny Silver Dust ×1",
+      "One input: Sulfur Ore or Deepslate Sulfur Ore\nOne reagent: --\nEmpty bottles: 0\nPortions per item: 1\nOutputs per portion (guaranteed unless marked): Crude Sulfur Dust ×1, Stone Fragment ×1, Tiny Sulfur Dust ×1",
+      "One input: Sulfur Fragment\nOne reagent: --\nEmpty bottles: 0\nPortions per item: 1\nOutputs per portion (guaranteed unless marked): Crude Sulfur Dust ×1, Stone Fragment ×1, Tiny Sulfur Dust ×1",
+      "A thought · The heaviest powder settled first. What else was left by the wheel?"
+    ],
+    [
+      "Switch to Fine mode. You can process coarse powders and fragments further. Each material yields different byproducts. Keep traces apart and see Distillation for the next step.",
+      "One input: Crude Cinnabar Dust\nOne reagent: --\nEmpty bottles: 0\nPortions per item: 1\nOutputs per portion (guaranteed unless marked): Fine Cinnabar Dust ×2, Stone Fragment ×1, Stone Dust ×1 (50%), Tiny Sulfur Dust ×1–2",
+      "One input: Cinnabar Ore or Deepslate Cinnabar Ore\nOne reagent: --\nEmpty bottles: 0\nPortions per item: 1\nOutputs per portion (guaranteed unless marked): Fine Cinnabar Dust ×2, Stone Fragment ×1, Stone Dust ×1 (50%), Tiny Sulfur Dust ×1–2",
+      "One input: Cinnabar Fragment\nOne reagent: --\nEmpty bottles: 0\nPortions per item: 1\nOutputs per portion (guaranteed unless marked): Fine Cinnabar Dust ×2, Stone Fragment ×1, Stone Dust ×1 (50%), Tiny Sulfur Dust ×1–2",
+      "One input: Cobblestone\nOne reagent: --\nEmpty bottles: 0\nPortions per item: 1\nOutputs per portion (guaranteed unless marked): Stone Dust ×3",
+      "One input: Crude Copper Dust\nOne reagent: --\nEmpty bottles: 0\nPortions per item: 1\nOutputs per portion (guaranteed unless marked): Fine Copper Dust ×2, Stone Fragment ×1, Stone Dust ×1 (50%), Tiny Blue Vitriol Dust ×1–2",
+      "One input: Copper Ore or Deepslate Copper Ore\nOne reagent: --\nEmpty bottles: 0\nPortions per item: 1\nOutputs per portion (guaranteed unless marked): Fine Copper Dust ×2, Stone Fragment ×1, Stone Dust ×1 (50%), Tiny Blue Vitriol Dust ×1–2",
+      "One input: Block of Raw Copper\nOne reagent: --\nEmpty bottles: 0\nPortions per item: 9\nOutputs per portion (guaranteed unless marked): Fine Copper Dust ×2, Stone Fragment ×1, Stone Dust ×1 (50%), Tiny Blue Vitriol Dust ×1–2",
+      "One input: Raw Copper\nOne reagent: --\nEmpty bottles: 0\nPortions per item: 1\nOutputs per portion (guaranteed unless marked): Fine Copper Dust ×2, Stone Fragment ×1, Stone Dust ×1 (50%), Tiny Blue Vitriol Dust ×1–2",
+      "One input: Stone Fragment\nOne reagent: --\nEmpty bottles: 0\nPortions per item: 1\nOutputs per portion (guaranteed unless marked): Stone Dust ×3",
+      "One input: Crude Gold Dust\nOne reagent: --\nEmpty bottles: 0\nPortions per item: 1\nOutputs per portion (guaranteed unless marked): Fine Gold Dust ×2, Stone Fragment ×1, Stone Dust ×1 (50%), Tiny Silver Dust ×1–2",
+      "One input: Gold Ore or Deepslate Gold Ore\nOne reagent: --\nEmpty bottles: 0\nPortions per item: 1\nOutputs per portion (guaranteed unless marked): Fine Gold Dust ×2, Stone Fragment ×1, Stone Dust ×1 (50%), Tiny Silver Dust ×1–2",
+      "One input: Block of Raw Gold\nOne reagent: --\nEmpty bottles: 0\nPortions per item: 9\nOutputs per portion (guaranteed unless marked): Fine Gold Dust ×2, Stone Fragment ×1, Stone Dust ×1 (50%), Tiny Silver Dust ×1–2",
+      "One input: Raw Gold\nOne reagent: --\nEmpty bottles: 0\nPortions per item: 1\nOutputs per portion (guaranteed unless marked): Fine Gold Dust ×2, Stone Fragment ×1, Stone Dust ×1 (50%), Tiny Silver Dust ×1–2",
+      "One input: Crude Iron Dust\nOne reagent: --\nEmpty bottles: 0\nPortions per item: 1\nOutputs per portion (guaranteed unless marked): Fine Iron Dust ×2, Stone Fragment ×1, Stone Dust ×1 (50%), Tiny Green Vitriol Dust ×1–2",
+      "One input: Iron Ore or Deepslate Iron Ore\nOne reagent: --\nEmpty bottles: 0\nPortions per item: 1\nOutputs per portion (guaranteed unless marked): Fine Iron Dust ×2, Stone Fragment ×1, Stone Dust ×1 (50%), Tiny Green Vitriol Dust ×1–2",
+      "One input: Block of Raw Iron\nOne reagent: --\nEmpty bottles: 0\nPortions per item: 9\nOutputs per portion (guaranteed unless marked): Fine Iron Dust ×2, Stone Fragment ×1, Stone Dust ×1 (50%), Tiny Green Vitriol Dust ×1–2",
+      "One input: Raw Iron\nOne reagent: --\nEmpty bottles: 0\nPortions per item: 1\nOutputs per portion (guaranteed unless marked): Fine Iron Dust ×2, Stone Fragment ×1, Stone Dust ×1 (50%), Tiny Green Vitriol Dust ×1–2",
+      "One input: Crude Lapis Dust\nOne reagent: --\nEmpty bottles: 0\nPortions per item: 1\nOutputs per portion (guaranteed unless marked): Fine Lapis Dust ×2, Stone Fragment ×1, Stone Dust ×1 (50%), Tiny Pyrite Dust ×1–2",
+      "One input: Lapis Lazuli Ore or Deepslate Lapis Lazuli Ore\nOne reagent: --\nEmpty bottles: 0\nPortions per item: 6\nOutputs per portion (guaranteed unless marked): Fine Lapis Dust ×2, Stone Fragment ×1, Stone Dust ×1 (50%), Tiny Pyrite Dust ×1–2",
+      "One input: Lapis Lazuli\nOne reagent: --\nEmpty bottles: 0\nPortions per item: 1\nOutputs per portion (guaranteed unless marked): Fine Lapis Dust ×2, Stone Fragment ×1, Stone Dust ×1 (50%), Tiny Pyrite Dust ×1–2",
+      "One input: Calcite or Dripstone Block\nOne reagent: --\nEmpty bottles: 0\nPortions per item: 1\nOutputs per portion (guaranteed unless marked): Limestone Dust ×2, Stone Fragment ×2",
+      "One input: Crude Quartz Dust\nOne reagent: --\nEmpty bottles: 0\nPortions per item: 1\nOutputs per portion (guaranteed unless marked): Fine Quartz Dust ×2, Stone Fragment ×1, Stone Dust ×1 (50%), Tiny Saltpeter Dust ×1–2",
+      "One input: Nether Quartz Ore\nOne reagent: --\nEmpty bottles: 0\nPortions per item: 1\nOutputs per portion (guaranteed unless marked): Fine Quartz Dust ×2, Stone Fragment ×1, Stone Dust ×1 (50%), Tiny Saltpeter Dust ×1–2",
+      "One input: Nether Quartz\nOne reagent: --\nEmpty bottles: 0\nPortions per item: 1\nOutputs per portion (guaranteed unless marked): Fine Quartz Dust ×2, Stone Fragment ×1, Stone Dust ×1 (50%), Tiny Saltpeter Dust ×1–2",
+      "One input: Crude Redstone Dust\nOne reagent: --\nEmpty bottles: 0\nPortions per item: 1\nOutputs per portion (guaranteed unless marked): Fine Redstone Dust ×2, Stone Fragment ×1, Stone Dust ×1 (50%), Tiny Hematite Dust ×1–2",
+      "One input: Redstone Ore or Deepslate Redstone Ore\nOne reagent: --\nEmpty bottles: 0\nPortions per item: 4\nOutputs per portion (guaranteed unless marked): Fine Redstone Dust ×2, Stone Fragment ×1, Stone Dust ×1 (50%), Tiny Hematite Dust ×1–2",
+      "One input: Redstone Dust\nOne reagent: --\nEmpty bottles: 0\nPortions per item: 1\nOutputs per portion (guaranteed unless marked): Fine Redstone Dust ×2, Stone Fragment ×1, Stone Dust ×1 (50%), Tiny Hematite Dust ×1–2",
+      "One input: Crude Silver Dust\nOne reagent: --\nEmpty bottles: 0\nPortions per item: 1\nOutputs per portion (guaranteed unless marked): Fine Silver Dust ×2, Stone Fragment ×1, Stone Dust ×1 (50%), Tiny Lead Dust ×1–2",
+      "One input: Silver Ore or Deepslate Silver Ore\nOne reagent: --\nEmpty bottles: 0\nPortions per item: 1\nOutputs per portion (guaranteed unless marked): Fine Silver Dust ×2, Stone Fragment ×1, Stone Dust ×1 (50%), Tiny Lead Dust ×1–2",
+      "One input: Block of Raw Silver\nOne reagent: --\nEmpty bottles: 0\nPortions per item: 9\nOutputs per portion (guaranteed unless marked): Fine Silver Dust ×2, Stone Fragment ×1, Stone Dust ×1 (50%), Tiny Lead Dust ×1–2",
+      "One input: Raw Silver\nOne reagent: --\nEmpty bottles: 0\nPortions per item: 1\nOutputs per portion (guaranteed unless marked): Fine Silver Dust ×2, Stone Fragment ×1, Stone Dust ×1 (50%), Tiny Lead Dust ×1–2",
+      "One input: Crude Sulfur Dust\nOne reagent: --\nEmpty bottles: 0\nPortions per item: 1\nOutputs per portion (guaranteed unless marked): Fine Sulfur Dust ×2, Stone Fragment ×1, Stone Dust ×1 (50%), Tiny Saltpeter Dust ×1–2",
+      "One input: Sulfur Ore or Deepslate Sulfur Ore\nOne reagent: --\nEmpty bottles: 0\nPortions per item: 1\nOutputs per portion (guaranteed unless marked): Fine Sulfur Dust ×2, Stone Fragment ×1, Stone Dust ×1 (50%), Tiny Saltpeter Dust ×1–2",
+      "One input: Sulfur Fragment\nOne reagent: --\nEmpty bottles: 0\nPortions per item: 1\nOutputs per portion (guaranteed unless marked): Fine Sulfur Dust ×2, Stone Fragment ×1, Stone Dust ×1 (50%), Tiny Saltpeter Dust ×1–2",
+      "Product: Stone Fragment ×1\nCraft at: Crafting Table · Shapeless\nIngredients and placement (slash starts a new row): Stone Dust ×4",
+      "Product: Cobblestone ×1\nCraft at: Crafting Table · Shapeless\nIngredients and placement (slash starts a new row): Stone Fragment ×4",
+      "Product: Crude Blue Vitriol Dust ×1\nCraft at: Crafting Table · Shapeless\nIngredients and placement (slash starts a new row): Tiny Blue Vitriol Dust ×4",
+      "Product: Crude Cinnabar Dust ×1\nCraft at: Crafting Table · Shapeless\nIngredients and placement (slash starts a new row): Tiny Cinnabar Dust ×4",
+      "Product: Crude Copper Dust ×1\nCraft at: Crafting Table · Shapeless\nIngredients and placement (slash starts a new row): Tiny Copper Dust ×4",
+      "Product: Crude Gold Dust ×1\nCraft at: Crafting Table · Shapeless\nIngredients and placement (slash starts a new row): Tiny Gold Dust ×4",
+      "Product: Crude Green Vitriol Dust ×1\nCraft at: Crafting Table · Shapeless\nIngredients and placement (slash starts a new row): Tiny Green Vitriol Dust ×4",
+      "Product: Crude Hematite Dust ×1\nCraft at: Crafting Table · Shapeless\nIngredients and placement (slash starts a new row): Tiny Hematite Dust ×4",
+      "Product: Crude Iron Dust ×1\nCraft at: Crafting Table · Shapeless\nIngredients and placement (slash starts a new row): Tiny Iron Dust ×4",
+      "Product: Crude Lapis Dust ×1\nCraft at: Crafting Table · Shapeless\nIngredients and placement (slash starts a new row): Tiny Lapis Dust ×4",
+      "Product: Crude Lead Dust ×1\nCraft at: Crafting Table · Shapeless\nIngredients and placement (slash starts a new row): Tiny Lead Dust ×4",
+      "Product: Crude Pyrite Dust ×1\nCraft at: Crafting Table · Shapeless\nIngredients and placement (slash starts a new row): Tiny Pyrite Dust ×4",
+      "Product: Crude Quartz Dust ×1\nCraft at: Crafting Table · Shapeless\nIngredients and placement (slash starts a new row): Tiny Quartz Dust ×4",
+      "Product: Crude Redstone Dust ×1\nCraft at: Crafting Table · Shapeless\nIngredients and placement (slash starts a new row): Tiny Redstone Dust ×4",
+      "Product: Crude Saltpeter Dust ×1\nCraft at: Crafting Table · Shapeless\nIngredients and placement (slash starts a new row): Tiny Saltpeter Dust ×4",
+      "Product: Crude Silver Dust ×1\nCraft at: Crafting Table · Shapeless\nIngredients and placement (slash starts a new row): Tiny Silver Dust ×4",
+      "Product: Crude Sulfur Dust ×1\nCraft at: Crafting Table · Shapeless\nIngredients and placement (slash starts a new row): Tiny Sulfur Dust ×4",
+      "Product: Quicklime ×1\nCraft at: Furnace · 10s\nIngredients and placement (slash starts a new row): Limestone Dust ×1",
+      "A thought · The blue grain finally had a dish of its own."
+    ]
+  ],
+  "distilling": [
+    [
+      "My first tower had been heating half the day. The blue grains in the dish were hot clear through and the spout had yet to produce a drop. When I took it apart at dusk my fine glass bottles were still on the sill. Now when a customer asks what is wrong with a tower, I look at the windowsill first.",
+      "Make the tower at the Source Workbench. Gather water and leave space for a heat source directly beneath it.",
+      "Product: Distiller ×1\nCraft at: Source Workbench · 24 Source Energy\nIngredients and placement (slash starts a new row): Center: Furnace. Outer slots: Glass ×2, Copper Ingot ×4",
+      "A thought · The neck seemed narrow enough for a single drop."
+    ],
+    [
+      "Load one unit of feedstock and the listed Glass Bottles. Ordinary distillation also uses 250 water and takes 10 seconds. Fire, Soul Fire, a Magma Block or a lit Campfire can provide heat. Collect the solids along with the liquids.",
+      "One input: Fine Cinnabar Dust\nOne reagent: --\nEmpty bottles: 2\nPortions per item: 1\nOutputs per portion (guaranteed unless marked): Mercury ×1, Sulfurous Acid ×1",
+      "One input: Fine Silver Dust\nOne reagent: --\nEmpty bottles: 1\nPortions per item: 1\nOutputs per portion (guaranteed unless marked): Moon Spring ×1, Moon Salt ×1",
+      "One input: Fine Sulfur Dust\nOne reagent: --\nEmpty bottles: 1\nPortions per item: 1\nOutputs per portion (guaranteed unless marked): Sulfurous Acid ×1",
+      "One input: Tiny Blue Vitriol Dust\nOne reagent: --\nEmpty bottles: 1\nPortions per item: 1\nOutputs per portion (guaranteed unless marked): Sulfuric Acid ×1, Copper Oxide ×1",
+      "One input: Tiny Green Vitriol Dust\nOne reagent: --\nEmpty bottles: 1\nPortions per item: 1\nOutputs per portion (guaranteed unless marked): Sulfuric Acid ×1, Iron Oxide ×1",
+      "One input: Tiny Hematite Dust\nOne reagent: --\nEmpty bottles: 1\nPortions per item: 1\nOutputs per portion (guaranteed unless marked): Purified Water ×1, Pure Iron Dust ×1",
+      "One input: Tiny Lead Dust\nOne reagent: --\nEmpty bottles: 1\nPortions per item: 1\nOutputs per portion (guaranteed unless marked): Sulfurous Acid ×1, Lead Oxide (Litharge) ×1",
+      "One input: Tiny Pyrite Dust\nOne reagent: --\nEmpty bottles: 1\nPortions per item: 1\nOutputs per portion (guaranteed unless marked): Sulfurous Acid ×1, Iron Oxide ×1",
+      "One input: Tiny Saltpeter Dust\nOne reagent: --\nEmpty bottles: 1\nPortions per item: 1\nOutputs per portion (guaranteed unless marked): Nitric Acid ×1, Potash ×1",
+      "A thought · There was liquid in the bottle, and more in the other dish."
+    ],
+    [
+      "Use Soul Fire or a lit Soul Campfire and the specified reagent to refine fumes. Each batch takes 10 seconds. See stage III of Fumes in the Witchcraft volume for the exact fumes, reagents and outputs.",
+      "A thought · A second color appeared when blue fire reflected in the glass."
+    ]
+  ],
+  "source_machines": [
+    [
+      "My apprentice hurt his wrist. I took the grinding handle and wondered whether the altar could take the shift. Three days later he came to take off his bandage. We sat between two mills and heard them grind a whole sack of ore for us.",
+      "Pick up the original machine and upgrade it at the Source Workbench. Use one of the corresponding machines per operation.",
+      "Product: Source Crusher ×1\nCraft at: Source Workbench · 50 Source Energy\nIngredients and placement (slash starts a new row): Center: Manual Crusher. Outer slots: Magic Stone ×1, Silver Ingot ×4",
+      "Product: Source Distiller ×1\nCraft at: Source Workbench · 50 Source Energy\nIngredients and placement (slash starts a new row): Center: Distiller. Outer slots: Magic Stone ×1, Silver Ingot ×4",
+      "A thought · I wanted the handle to go round on its own."
+    ],
+    [
+      "Place the machines within a working altar's supply range. The Source Crusher uses the same two tables as the previous chapter and grinds automatically in the selected mode. The Source Distiller needs no process water. It still checks the heat source below the tower, bottles and reagents for the recipe.",
+      "A thought · When it stopped, I went to look at the altar."
+    ],
+    [
+      "If the machine has feedstock but sits idle, check the mode, heat source, reagent, empty bottles and Source Energy. Each of the four outputs receives its assigned product. Clear a different product from that slot before running a new batch. See both Crushing tables for the byproducts in each mode.",
+      "A thought · I drew a circle around each of the four outlets."
+    ]
+  ],
+  "transmutation": [
+    [
+      "My ledger once said a batch of gold cost me a stone. I tipped out the slag and found the stone at the bottom. The line in the ledger had set. I traced the stone beside it, and marked a dot inside for every batch after.",
+      "The Biomass Converter compresses matching biomass. The Source Transmutation Furnace changes materials according to its recipes. Both machines require energy.",
+      "Product: Biomass Converter ×1\nCraft at: Source Workbench · 50 Source Energy\nIngredients and placement (slash starts a new row): Center: Composter. Outer slots: Copper Ingot ×2, Iron Ingot ×2, Slimeball ×1, Amethyst Shard ×1",
+      "Product: Source Transmutation Furnace ×1\nCraft at: Source Workbench · 75 Source Energy\nIngredients and placement (slash starts a new row): Center: Blast Furnace. Outer slots: Crying Obsidian ×2, Block of Copper ×2, Magic Stone ×1, Block of Amethyst ×1",
+      "A thought · The same heap had a different weight on each scale."
+    ],
+    [
+      "Use the Crafting Table, Furnace or Source Workbench named in each recipe. The Source Workbench has a fixed center input and unordered outer inputs. Entries in this part of the book appear as you discover each material.",
+      "Product: Abyssal Slime ×1\nCraft at: Source Workbench · 40 Source Energy\nIngredients and placement (slash starts a new row): Center: Magma Cream. Outer slots: Soul Sand ×1, Bottled Fume (Underpass Breath) ×1",
+      "Product: Abyssal Soft Hide ×1\nCraft at: Source Workbench · 50 Source Energy\nIngredients and placement (slash starts a new row): Center: Leather. Outer slots: Abyssal Slime (ordinary) ×1, Ghast Tear ×1",
+      "Product: Alchemical White Salt ×1\nCraft at: Source Workbench · 40 Source Energy\nIngredients and placement (slash starts a new row): Center: Moon Salt. Outer slots: Nether Quartz ×1, Sugar ×1",
+      "Product: Antimagic Crystal ×1\nCraft at: Source Workbench · 60 Source Energy\nIngredients and placement (slash starts a new row): Center: Amethyst Shard. Outer slots: Obsidian ×1, Bottled Fume (Purge Breath) ×1",
+      "Product: Ash Crystal ×1\nCraft at: Source Workbench · 32.5 Source Energy\nIngredients and placement (slash starts a new row): Center: Amethyst Shard. Outer slots: Grass Ash ×1, Wood Ash ×1",
+      "Product: Aurum ×1\nCraft at: Source Workbench · 65 Source Energy\nIngredients and placement (slash starts a new row): Center: Gold Ingot. Outer slots: Blaze Powder ×1, Bottled Fume (Sun Breath) ×1",
+      "Product: Blood Iron ×1\nCraft at: Source Workbench · 75 Source Energy\nIngredients and placement (slash starts a new row): Center: Shadow Iron (ordinary). Outer slots: Redstone Dust ×1, Bottled Fume (Bloodwood Breath) ×1",
+      "Product: Carbonized Flesh ×1\nCraft at: Furnace · 10s\nIngredients and placement (slash starts a new row): Rotten Flesh ×1",
+      "Product: Conductive Alloy ×1\nCraft at: Source Workbench · 110 Source Energy\nIngredients and placement (slash starts a new row): Center: Storm Copper (ordinary). Outer slots: Flawless Silver (ordinary) ×1, Block of Redstone ×1",
+      "Product: Corroded Copper ×1\nCraft at: Source Workbench · 50 Source Energy\nIngredients and placement (slash starts a new row): Center: Copper Ingot. Outer slots: Flint ×1, Bottled Fume (Corrosion Breath) ×1",
+      "Product: Dream Crystal ×1\nCraft at: Source Workbench · 50 Source Energy\nIngredients and placement (slash starts a new row): Center: Amethyst Shard. Outer slots: Phantom Membrane ×1, Bottled Fume (Dream Breath) ×1",
+      "Product: Flawless Silver ×1\nCraft at: Source Workbench · 30 Source Energy\nIngredients and placement (slash starts a new row): Center: Silver Ingot. Outer slots: Amethyst Shard ×1, Nether Quartz ×1",
+      "Product: Fool's Gold Block ×1\nCraft at: Source Workbench · 77.5 Source Energy\nIngredients and placement (slash starts a new row): Center: Tiny Pyrite Dust. Outer slots: Tiny Pyrite Dust ×3, Gold Nugget ×2, Stone ×1",
+      "Product: Hardened Leather ×1\nCraft at: Crafting Table · Shapeless\nIngredients and placement (slash starts a new row): Leather ×1, Honeycomb ×1",
+      "Product: Ice Frost Hide ×1\nCraft at: Source Workbench · 50 Source Energy\nIngredients and placement (slash starts a new row): Center: Leather. Outer slots: Snowball ×1, Bottled Fume (Frost Poison Breath) ×1",
+      "Product: Molten Fiber ×1\nCraft at: Source Workbench · 70 Source Energy\nIngredients and placement (slash starts a new row): Center: Windwhisper Thread (ordinary). Outer slots: Magma Cream ×1, Bottled Fume (Heat Breath) ×1",
+      "Product: Molten Steel ×1\nCraft at: Source Workbench · 30 Source Energy\nIngredients and placement (slash starts a new row): Center: Iron Ingot. Outer slots: Charcoal ×1, Magma Cream ×1",
+      "Product: Moonshadow Silver ×1\nCraft at: Source Workbench · 52.5 Source Energy\nIngredients and placement (slash starts a new row): Center: Flawless Silver (ordinary). Outer slots: Moon Salt ×1, Bottled Fume (Gloom Breath) ×1",
+      "Product: Phantom Fluff ×1\nCraft at: Crafting Table · Shapeless\nIngredients and placement (slash starts a new row): Phantom Membrane ×1, String ×1",
+      "Product: Polar Silver ×1\nCraft at: Source Workbench · 47.5 Source Energy\nIngredients and placement (slash starts a new row): Center: Flawless Silver (ordinary). Outer slots: Packed Ice ×1, Bottled Fume (Winter Breath) ×1",
+      "Product: Shadow Iron ×1\nCraft at: Source Workbench · 32.5 Source Energy\nIngredients and placement (slash starts a new row): Center: Iron Ingot. Outer slots: Obsidian ×1, Bottled Fume (Gloom Breath) ×1",
+      "Product: Shadow Spider Silk ×1\nCraft at: Crafting Table · Shapeless\nIngredients and placement (slash starts a new row): String ×1, Spider Eye ×1, Charcoal ×1",
+      "Product: Shriveled Eyeball ×1\nCraft at: Furnace · 10s\nIngredients and placement (slash starts a new row): Spider Eye ×1",
+      "Product: Sinking Lead ×1\nCraft at: Source Workbench · 70 Source Energy\nIngredients and placement (slash starts a new row): Center: Lead Oxide (Litharge). Outer slots: Soul Sand ×1, Bottled Fume (Underpass Breath) ×1",
+      "Product: Soul Bone Block ×1\nCraft at: Source Workbench · 40 Source Energy\nIngredients and placement (slash starts a new row): Center: Bone Block. Outer slots: Soul Sand ×1, Soul Torch ×1",
+      "Product: Source Energy Crystal ×1\nCraft at: Source Workbench · 50 Source Energy\nIngredients and placement (slash starts a new row): Center: Block of Amethyst. Outer slots: Magic Stone ×1, Glowstone Dust ×1",
+      "Product: Source Energy Fiber ×1\nCraft at: Source Workbench · 80 Source Energy\nIngredients and placement (slash starts a new row): Center: Windwhisper Thread (ordinary). Outer slots: Source Energy Crystal ×1, Redstone Dust ×1",
+      "Product: Source Silk ×1\nCraft at: Source Workbench · 85 Source Energy\nIngredients and placement (slash starts a new row): Center: Moonlight Brocade (ordinary). Outer slots: Aurum (ordinary) ×1, Alchemical White Salt ×1",
+      "Product: Source Superconducting Fabric ×1\nCraft at: Source Workbench · 125 Source Energy\nIngredients and placement (slash starts a new row): Center: Source Energy Fiber (ordinary). Outer slots: Source Superconducting Gold (ordinary) ×1, Windwhisper Thread (ordinary) ×1",
+      "Product: Source Superconducting Gold ×1\nCraft at: Source Workbench · 125 Source Energy\nIngredients and placement (slash starts a new row): Center: Aurum (ordinary). Outer slots: Source Energy Crystal ×1, Conductive Alloy (ordinary) ×1",
+      "Product: Star Dragon Hide ×1\nCraft at: Source Workbench · 115 Source Energy\nIngredients and placement (slash starts a new row): Center: Pure Dragon Hide (ordinary). Outer slots: Starlight Stone ×1, Dragon's Breath ×1",
+      "Product: Star Mithril ×1\nCraft at: Source Workbench · 115 Source Energy\nIngredients and placement (slash starts a new row): Center: Moonshadow Silver (ordinary). Outer slots: Starlight Stone ×1, Dream Crystal ×1",
+      "Product: Starfallen Iron ×1\nCraft at: Crafting Table · Shapeless\nIngredients and placement (slash starts a new row): Iron Ingot ×1, Amethyst Shard ×1",
+      "Product: Starlight Stone ×1\nCraft at: Source Workbench · 72.5 Source Energy\nIngredients and placement (slash starts a new row): Center: Block of Amethyst. Outer slots: Moon Salt ×1, Glowstone Dust ×1, Ender Pearl ×1",
+      "Product: Storm Copper ×1\nCraft at: Source Workbench · 50 Source Energy\nIngredients and placement (slash starts a new row): Center: Copper Ingot. Outer slots: Lightning Rod ×1, Bottled Fume (Thunder Breath) ×1",
+      "Product: Thorn Fiber ×1\nCraft at: Crafting Table · Shapeless\nIngredients and placement (slash starts a new row): String ×1, Cactus ×1, Vines ×1",
+      "Product: Transmutation Core ×1\nCraft at: Source Workbench · 70 Source Energy\nIngredients and placement (slash starts a new row): Center: Source Energy Crystal. Outer slots: Magic Stone ×1, Block of Gold ×1, Crying Obsidian ×1",
+      "Product: Void Obsidian ×1\nCraft at: Source Workbench · 50 Source Energy\nIngredients and placement (slash starts a new row): Center: Crying Obsidian. Outer slots: Ender Pearl ×1, Eye of Ender ×1",
+      "Product: Windwhisper Thread ×1\nCraft at: Crafting Table · Shapeless\nIngredients and placement (slash starts a new row): String ×2, Feather ×1",
+      "A thought · I remembered the feel of the metal and had forgotten its old color."
+    ],
+    [
+      "Load one ordinary material into the Activation Infuser with the biomass shown on its tooltip. Activation takes 1,000 Source Energy and 3 seconds for one item. Put each ingredient in its own slot in the Transmutation Furnace. Each row gives one finished item.",
+      "Product: Activation Infuser ×1\nCraft at: Source Workbench · 80 Source Energy\nIngredients and placement (slash starts a new row): Center: Brewing Stand. Outer slots: Compressed Biomass ×2, Block of Copper ×2, Magic Stone ×1, Block of Amethyst ×1",
+      "One product: Shadow Beast Hide\nTransmutation Furnace inputs: Leather ×1, Gloom Breath ×1",
+      "One product: Thunder Beast Hide\nTransmutation Furnace inputs: Leather ×1, Thunder Breath ×1",
+      "One product: Pure Dragon Hide\nTransmutation Furnace inputs: Leather ×1, Purge Breath ×1",
+      "One product: Glow Hide\nTransmutation Furnace inputs: Leather ×1, Dawn Breath ×1",
+      "One product: Dream Skin\nTransmutation Furnace inputs: Leather ×1, Dream Breath ×1",
+      "One product: Holy Light Thread\nTransmutation Furnace inputs: String ×1, Dawn Breath ×1",
+      "One product: Extreme Cold Fiber\nTransmutation Furnace inputs: String ×1, Frost Poison Breath ×1",
+      "One product: Thunder Thread\nTransmutation Furnace inputs: String ×1, Thunder Breath ×1",
+      "One product: Corrupted Thread\nTransmutation Furnace inputs: String ×1, Corrosion Breath ×1",
+      "One product: Active Vine Silk\nTransmutation Furnace inputs: String ×1, Vitality Breath ×1",
+      "One product: Abyssal Soft Thread\nTransmutation Furnace inputs: String ×1, Underpass Breath ×1",
+      "One product: Moonlight Brocade\nTransmutation Furnace inputs: Windwhisper Thread ×1, Water Mirror Breath ×1",
+      "One product: Scorching Sun Brocade\nTransmutation Furnace inputs: String ×1, Sun Breath ×1",
+      "One product: Underworld Soul Silk\nTransmutation Furnace inputs: Windwhisper Thread ×1, Underpass Breath ×1",
+      "One product: Antimagic Sky Silk\nTransmutation Furnace inputs: Windwhisper Thread ×1, Purge Breath ×1",
+      "One product: Flourishing Brocade\nTransmutation Furnace inputs: String ×1, Flourishing Breath ×1",
+      "One product: Thunderlight Luo Silk\nTransmutation Furnace inputs: Thunder Thread ×1, Thunder Breath ×1",
+      "One product: Dream Gauze\nTransmutation Furnace inputs: String ×1, Dream Breath ×1",
+      "One product: Frost Spun Silk\nTransmutation Furnace inputs: Extreme Cold Fiber ×1, Frost Poison Breath ×1",
+      "One product: Bone Leather\nTransmutation Furnace inputs: Leather ×1, Soul Bone Block ×1",
+      "One product: Strong Acid Soft Hide\nTransmutation Furnace inputs: Leather ×1, Sulfurous Acid ×1",
+      "One product: Soul Binding Band\nTransmutation Furnace inputs: Windwhisper Thread ×1, Soul Bone Block ×1",
+      "One product: Void Fine Silk\nTransmutation Furnace inputs: Windwhisper Thread ×1, Void Obsidian ×1",
+      "One product: Source Weave\nTransmutation Furnace inputs: Windwhisper Thread ×1, Red Matter ×1, Ghast Tear ×1",
+      "A thought · I kept one dark piece and a bright one."
+    ],
+    [
+      "Use all nine slots, one ingredient per slot, in each of the four batches below. Each takes 750 Source Energy and 3 seconds. After making a Philosopher's Stone, run it with one eligible feedstock to turn that input into one Raw Gold for 250 Source Energy. Take the stone back afterward.",
+      "Product: Philosopher's Stone ×1\nTransmutation Furnace slots: Transmutation Core, Ash Crystal, Source Energy Crystal, Dream Crystal, Alchemical White Salt, Starlight Stone, Antimagic Crystal, Moon Salt, Red Matter",
+      "Product: Sage Alloy ×4\nTransmutation Furnace slots: Activated Aurum, Activated Sinking Lead, Activated Fool's Gold Block, Activated Blood Iron, Activated Star Mithril, Activated Source Superconducting Gold, Activated Conductive Alloy, Red Matter, Philosopher's Stone (kept)",
+      "Product: Sage Brocade ×4\nTransmutation Furnace slots: Activated Source Superconducting Fabric, Activated Source Weave, Activated Source Silk, Activated Dream Gauze, Activated Frost Spun Silk, Activated Flourishing Brocade, Activated Soul Binding Band, Red Matter, Philosopher's Stone (kept)",
+      "Product: Sage Hide ×4\nTransmutation Furnace slots: Activated Glow Hide, Activated Bone Leather, Activated Thunder Beast Hide, Activated Pure Dragon Hide, Activated Dream Skin, Activated Strong Acid Soft Hide, Activated Star Dragon Hide, Red Matter, Philosopher's Stone (kept)",
+      "A thought · At last I could cross out the stone in my ledger."
+    ]
+  ],
+  "life_fusion": [
+    [
+      "I swept a pinch of biomass from outside the chicken pen though its latch had held all night. I reached through the bars and saw the hen in the corner liked to put one foot on the furnace side. I moved the pen the next day. Nothing reaches it through the gap now.",
+      "Make the Life Furnace at the Source Workbench. Leave one face clear to collect its output.",
+      "Product: Life Furnace ×1\nCraft at: Source Workbench · 90 Source Energy\nIngredients and placement (slash starts a new row): Center: Blast Furnace. Outer slots: Bone Block ×1, Block of Coal ×1, Obsidian ×2, Magma Block ×2, Magic Stone ×1",
+      "A thought · How much of a hen in the pen could the furnace recognize?"
+    ],
+    [
+      "The furnace is the starting corner. From it, the collection area extends 4 blocks along positive X, 4 along positive Z and 6 in height. Every 10 ticks a selected eligible creature can take up to 1 health point of damage. Damage is counted by source species and every 5 health yields one Biomass. Players, familiars and bosses are excluded.",
+      "Check the height from the side plan in the book. Project the wireframe into the world and place the pen around its four corners. Leave volume inside the frame clear.",
+      "In the Biomass Converter, 9 Biomass yield 1 Compressed Biomass. Nine Compressed Biomass yield 1 Ultimate Biomass. Each batch costs 500 Source Energy and takes 1 second. One Ultimate Biomass takes 81 Biomass, 10 batches and 5,000 Source Energy in total.",
+      "A thought · Even the step beyond the wall registered on the furnace scale."
+    ],
+    [
+      "Craft the two life materials below at the Source Workbench.",
+      "Product: Active Protoplasm ×1\nCraft at: Source Workbench · 40 Source Energy\nIngredients and placement (slash starts a new row): Center: Slimeball. Outer slots: Biomass ×1, Bottled Fume (Vitality Breath) ×1",
+      "Product: Red Matter ×1\nCraft at: Source Workbench · 105 Source Energy\nIngredients and placement (slash starts a new row): Center: Block of Redstone. Outer slots: Compressed Biomass ×1, Blood Iron (ordinary) ×1, Ash Crystal ×1",
+      "A thought · The paper packet shrank and the weight still hung on the original notch."
+    ]
+  ],
+  "armor_forge": [
+    [
+      "When I measured the gatekeeper for boots I weighed every piece of iron. He put his new boot straight into a puddle and the young helper laughed. I had tracked every plate and missed the two soles worn through on his old boots.",
+      "Make a Forge and Forging Hammer. In the parts tab, slot the template and the matching material. The template stays for reuse and each part has its own batch yield. Making a part uses no Source Energy. Hit the Forge with the hammer once the work has started to advance it.",
+      "Product: Armor Forge ×1\nCraft at: Source Workbench · 55 Source Energy\nIngredients and placement (slash starts a new row): Center: Anvil. Outer slots: Copper Ingot ×2, Polished Deepslate ×4",
+      "Product: Forging Hammer ×1\nCraft at: Crafting Table · Shaped\nIngredients and placement (slash starts a new row): Iron Ingot, Iron Ingot / Iron Ingot, Iron Ingot / Empty, Stick",
+      "A thought · The hammer marks were as deep as the wear on his soles."
+    ],
+    [
+      "Total the parts in the assembly list and then make full batches from this table. Carry left-over parts to the next piece of armor if it uses the same kind. Material catalog entries appear as you obtain them.",
+      "Part and matching template: Armor Lining\nBatch input: Leather ×1\nBatch yield: 2",
+      "Part and matching template: Heavy Thread Bundle\nBatch input: Thread ×1\nBatch yield: 1",
+      "Part and matching template: Heavy Helm Shell\nBatch input: Metal ×1\nBatch yield: 1",
+      "Part and matching template: Heavy Face Guard\nBatch input: Metal ×1\nBatch yield: 1",
+      "Part and matching template: Heavy Chest Main Plate\nBatch input: Metal ×2\nBatch yield: 1",
+      "Part and matching template: Heavy Chest Side Plate\nBatch input: Metal ×1\nBatch yield: 1",
+      "Part and matching template: Metal Fastener\nBatch input: Metal ×1\nBatch yield: 2",
+      "Part and matching template: Reinforced Sole\nBatch input: Leather ×1\nBatch yield: 2",
+      "Part and matching template: Stitch Bundle\nBatch input: Thread ×1\nBatch yield: 2",
+      "Part and matching template: Heavy Leg Plate\nBatch input: Metal ×2\nBatch yield: 2",
+      "Part and matching template: Heavy Knee Guard\nBatch input: Metal ×2\nBatch yield: 2",
+      "Part and matching template: Heavy Boot Shell\nBatch input: Metal ×1\nBatch yield: 2",
+      "Part and matching template: Light Leather Cap\nBatch input: Leather ×1\nBatch yield: 1",
+      "Part and matching template: Light Chest Plate\nBatch input: Metal ×3\nBatch yield: 2",
+      "Part and matching template: Light Chest Weave\nBatch input: Silk fabric ×2\nBatch yield: 1",
+      "Part and matching template: Light Leg Panel\nBatch input: Silk fabric ×3\nBatch yield: 2",
+      "Part and matching template: Light Knee Guard\nBatch input: Metal ×1\nBatch yield: 2",
+      "Part and matching template: Light Leather Boot Upper\nBatch input: Leather ×1\nBatch yield: 2",
+      "Part and matching template: Robe Hood Panel\nBatch input: Silk fabric ×1\nBatch yield: 1",
+      "Part and matching template: Robe Body Panel\nBatch input: Silk fabric ×4\nBatch yield: 2",
+      "Part and matching template: Robe Hem Panel\nBatch input: Silk fabric ×3\nBatch yield: 2",
+      "Part and matching template: Robe Cloth Boot Upper\nBatch input: Silk fabric ×2\nBatch yield: 2",
+      "Product: Heavy Boot Shell Template ×1\nCraft at: Crafting Table · Shaped\nIngredients and placement (slash starts a new row): Paper / Iron Nugget",
+      "Product: Heavy Chest Main Plate Template ×1\nCraft at: Crafting Table · Shaped\nIngredients and placement (slash starts a new row): Paper, Iron Ingot",
+      "Product: Heavy Chest Main Plate Template ×1\nCraft at: Crafting Table · Shapeless\nIngredients and placement (slash starts a new row): Heavy Chestplate Template ×1",
+      "Product: Heavy Chest Side Plate Template ×1\nCraft at: Crafting Table · Shaped\nIngredients and placement (slash starts a new row): Paper, Copper Ingot",
+      "Product: Heavy Face Guard Template ×1\nCraft at: Crafting Table · Shaped\nIngredients and placement (slash starts a new row): Paper, Iron Bars",
+      "Product: Heavy Helm Shell Template ×1\nCraft at: Crafting Table · Shaped\nIngredients and placement (slash starts a new row): Paper, Iron Nugget",
+      "Product: Heavy Helm Shell Template ×1\nCraft at: Crafting Table · Shapeless\nIngredients and placement (slash starts a new row): Heavy Helmet Template ×1",
+      "Product: Heavy Knee Guard Template ×1\nCraft at: Crafting Table · Shaped\nIngredients and placement (slash starts a new row): Paper / Iron Ingot",
+      "Product: Heavy Leg Plate Template ×1\nCraft at: Crafting Table · Shaped\nIngredients and placement (slash starts a new row): Paper / Iron Bars",
+      "Product: Heavy Thread Bundle Template ×1\nCraft at: Crafting Table · Shaped\nIngredients and placement (slash starts a new row): Paper, String",
+      "Product: Light Leather Boot Upper Template ×1\nCraft at: Crafting Table · Shaped\nIngredients and placement (slash starts a new row): Leather / Paper",
+      "Product: Light Leather Cap Template ×1\nCraft at: Crafting Table · Shaped\nIngredients and placement (slash starts a new row): Paper, Empty / Empty, Leather",
+      "Product: Light Chest Plate Template ×1\nCraft at: Crafting Table · Shaped\nIngredients and placement (slash starts a new row): Paper, Empty / Empty, Copper Ingot",
+      "Product: Light Chest Weave Template ×1\nCraft at: Crafting Table · Shaped\nIngredients and placement (slash starts a new row): Paper, White Wool",
+      "Product: Light Knee Guard Template ×1\nCraft at: Crafting Table · Shaped\nIngredients and placement (slash starts a new row): Paper, Empty / Empty, Iron Nugget",
+      "Product: Light Leg Panel Template ×1\nCraft at: Crafting Table · Shaped\nIngredients and placement (slash starts a new row): Paper / White Wool",
+      "Product: Armor Lining Template ×1\nCraft at: Crafting Table · Shaped\nIngredients and placement (slash starts a new row): Paper, Leather",
+      "Product: Metal Fastener Template ×1\nCraft at: Crafting Table · Shaped\nIngredients and placement (slash starts a new row): Paper / Copper Ingot",
+      "Product: Reinforced Sole Template ×1\nCraft at: Crafting Table · Shaped\nIngredients and placement (slash starts a new row): Paper / Leather",
+      "Product: Robe Body Panel Template ×1\nCraft at: Crafting Table · Shaped\nIngredients and placement (slash starts a new row): Paper, Empty / Empty, White Wool",
+      "Product: Robe Cloth Boot Upper Template ×1\nCraft at: Crafting Table · Shaped\nIngredients and placement (slash starts a new row): Paper, Empty / Empty, White Carpet",
+      "Product: Robe Hem Panel Template ×1\nCraft at: Crafting Table · Shaped\nIngredients and placement (slash starts a new row): Paper / White Carpet",
+      "Product: Robe Hood Panel Template ×1\nCraft at: Crafting Table · Shaped\nIngredients and placement (slash starts a new row): Paper, White Carpet",
+      "Product: Stitch Bundle Template ×1\nCraft at: Crafting Table · Shaped\nIngredients and placement (slash starts a new row): Paper / String",
+      "A thought · Two fasteners left over will do for the next pair of boots."
+    ],
+    [
+      "On the assembly page, put the parts into the slots for that piece. Each batch makes one piece of equipment. Put the two main plates for heavy chest armor into separate primary slots. The material data travels with the parts. For socketing a Soul Crystal, see Soul Crystal in the Source volume.",
+      "Product: Heavy helmet\nAssembly parts and counts: Heavy Helm Shell ×1, Heavy Face Guard ×1, Armor Lining ×1, Heavy Thread Bundle ×1\nSource Energy: 1200",
+      "Product: Heavy chest armor\nAssembly parts and counts: Heavy Chest Main Plate ×1, Heavy Chest Main Plate ×1, Heavy Chest Side Plate ×1, Armor Lining ×1, Heavy Thread Bundle ×1\nSource Energy: 2400",
+      "Product: Heavy leggings\nAssembly parts and counts: Heavy Leg Plate ×2, Heavy Knee Guard ×2, Armor Lining ×2, Heavy Thread Bundle ×1\nSource Energy: 1800",
+      "Product: Heavy boots\nAssembly parts and counts: Heavy Boot Shell ×2, Reinforced Sole ×2, Heavy Thread Bundle ×1\nSource Energy: 1000",
+      "Product: Light helmet\nAssembly parts and counts: Light Leather Cap ×1, Metal Fastener ×1, Stitch Bundle ×1\nSource Energy: 1000",
+      "Product: Light chest armor\nAssembly parts and counts: Light Chest Plate ×2, Light Chest Weave ×1, Armor Lining ×1, Stitch Bundle ×1\nSource Energy: 2000",
+      "Product: Light leggings\nAssembly parts and counts: Light Leg Panel ×2, Light Knee Guard ×2, Metal Fastener ×1, Stitch Bundle ×2\nSource Energy: 1500",
+      "Product: Light boots\nAssembly parts and counts: Light Leather Boot Upper ×2, Metal Fastener ×2, Reinforced Sole ×2, Stitch Bundle ×1\nSource Energy: 800",
+      "Product: Robe headpiece\nAssembly parts and counts: Robe Hood Panel ×1, Armor Lining ×1, Stitch Bundle ×1\nSource Energy: 1000",
+      "Product: Robe body\nAssembly parts and counts: Robe Body Panel ×2, Metal Fastener ×1, Armor Lining ×1, Stitch Bundle ×1\nSource Energy: 2200",
+      "Product: Robe skirt\nAssembly parts and counts: Robe Hem Panel ×2, Metal Fastener ×1, Armor Lining ×2, Stitch Bundle ×2\nSource Energy: 1700",
+      "Product: Robe boots\nAssembly parts and counts: Robe Cloth Boot Upper ×2, Metal Fastener ×2, Reinforced Sole ×2, Stitch Bundle ×1\nSource Energy: 800",
+      "A thought · I left two lines for soles this time."
+    ]
+  ],
+  "familiar": [
+    [
+      "I had only made the first stroke of my familiar's name when the pen cap vanished. A small paw held it on the brightest windowsill and guarded it half the day. Once I changed its orders from Guard to Follow it took the cap and followed me all the way to my study.",
+      "Choose a form template and use the Forge to make its eyes, head, body, limbs and accessory. Make one of each part and add a Soul Crystal with an affinity that has not been neutralized. Stock enough Biomass for the sum of the five material costs. The Familiar Workbench uses 4,000 Source Energy and crafts a Familiar Contract in 60 seconds.",
+      "Product: Familiar Torso Template ×1\nCraft at: Crafting Table · Shaped\nIngredients and placement (slash starts a new row): Empty, Paper / Leather, Ink Sac",
+      "Product: Familiar Eye Lenses Template ×1\nCraft at: Crafting Table · Shaped\nIngredients and placement (slash starts a new row): Empty, Paper / Spider Eye, Ink Sac",
+      "Product: Familiar Skull Template ×1\nCraft at: Crafting Table · Shaped\nIngredients and placement (slash starts a new row): Empty, Paper / Bone, Ink Sac",
+      "Product: Familiar Limb Frame Template ×1\nCraft at: Crafting Table · Shaped\nIngredients and placement (slash starts a new row): Empty, Paper / Rabbit's Foot, Ink Sac",
+      "Product: Familiar Trimming Template ×1\nCraft at: Crafting Table · Shaped\nIngredients and placement (slash starts a new row): Empty, Paper / Amethyst Shard, Ink Sac",
+      "Product: Familiar Refitter ×1\nCraft at: Source Workbench · 50 Source Energy\nIngredients and placement (slash starts a new row): Center: Piston. Outer slots: Copper Ingot ×2, Iron Ingot ×2, Leather ×1, Any Planks ×2",
+      "Product: Bat Template ×1\nCraft at: Crafting Table · Shapeless\nIngredients and placement (slash starts a new row): Paper ×1, Biomass ×1, Phantom Membrane ×1",
+      "Product: Cat Template ×1\nCraft at: Crafting Table · Shapeless\nIngredients and placement (slash starts a new row): Paper ×1, Biomass ×1, Raw Cod ×1",
+      "Product: Dragon Template ×1\nCraft at: Crafting Table · Shapeless\nIngredients and placement (slash starts a new row): Paper ×1, Biomass ×1, Dragon's Breath ×1",
+      "Product: Frog Template ×1\nCraft at: Crafting Table · Shapeless\nIngredients and placement (slash starts a new row): Paper ×1, Biomass ×1, Slimeball ×1",
+      "Product: Parrot Template ×1\nCraft at: Crafting Table · Shapeless\nIngredients and placement (slash starts a new row): Paper ×1, Biomass ×1, Feather ×1",
+      "Product: Wolf Template ×1\nCraft at: Crafting Table · Shapeless\nIngredients and placement (slash starts a new row): Paper ×1, Biomass ×1, Bone ×1",
+      "Product: Familiar Workbench ×1\nCraft at: Source Workbench · 70 Source Energy\nIngredients and placement (slash starts a new row): Center: Crafting Table. Outer slots: Compressed Biomass ×1, Bookshelf ×1, Bone Block ×1, Leather ×1, String ×1, Block of Amethyst ×1",
+      "A thought · It had eyes before it had a name."
+    ],
+    [
+      "Summon the familiar from its contract and select Follow, Stay, Guard, Active or Passive in its information screen. Recall it before refitting. After death, check the revival quote on the contract. Low-level, low-tier familiars with no activated parts can recover on their own. At intermediate ranks, wait or pay Biomass. Level 8, a tier-five part, at least two tier-four parts or at least three activated parts require Biomass and one Compressed Biomass.",
+      "A thought · The same paws came back to the windowsill."
+    ],
+    [
+      "Craft 48 of the books shapelessly at a Crafting Table. Find the other 16 by following the tables. Book and Quill is the blank manuscript with a feather already tucked inside. Each entry names the full recipe. The familiar's requirements determine whether it can learn the skill.",
+      "Skill book: Air Guide ×1\nShapeless Crafting Table inputs: Book and Quill ×1, Pufferfish ×1, Kelp ×2, Glass Bottle ×1\nCompatible forms: Amphibious\nSkill effect: Find an underwater route to breathable air and lead the owner there.",
+      "Skill book: Ambush Claw ×1\nShapeless Crafting Table inputs: Book and Quill ×1, Rabbit's Foot ×1, Flint ×1\nCompatible forms: Clawed\nSkill effect: After 5s out of combat, add 60% attack damage to the opening melee hit.",
+      "Skill book: Blast Escape ×1\nShapeless Crafting Table inputs: Book and Quill ×1, Gunpowder ×2, Rabbit's Foot ×1, Diamond ×1\nCompatible forms: Any form + active limbs\nSkill effect: Give the owner Speed II and indicate an escape from a swelling creeper.",
+      "Skill book: Chest Index ×1\nShapeless Crafting Table inputs: Book and Quill ×1, Item Frame ×1, Paper ×1\nCompatible forms: Any form\nSkill effect: Register supply chests and look up stock using an offhand sample.",
+      "Skill book: Crystal Fan ×1\nShapeless Crafting Table inputs: Book and Quill ×1, Amethyst Shard ×3, Glass ×1\nCompatible forms: Any form + active eyes\nSkill effect: Strike up to three visible foes in a 60° cone when at least two are present.",
+      "Skill book: Current Guide ×1\nShapeless Crafting Table inputs: Book and Quill ×1, Raw Cod ×1, Kelp ×1, String ×1\nCompatible forms: Amphibious\nSkill effect: Swim toward a designated point and guide the owner in your wake.",
+      "Skill book: Disrupting Tail ×1\nShapeless Crafting Table inputs: Book and Quill ×1, Iron Ingot ×2, Slimeball ×1, Echo Shard ×1\nCompatible forms: Dragon + active limbs\nSkill effect: Knock an enemy rushing the owner back up to 3 blocks.",
+      "Skill book: Echo Discipline ×1\nShapeless Crafting Table inputs: Book and Quill ×1, Amethyst Shard ×2, Note Block ×1\nCompatible forms: Bat with echo bolt\nSkill effect: Replace the bat's melee fallback with its normal echo spell.",
+      "Skill book: Ember Brand ×1\nShapeless Crafting Table inputs: Book and Quill ×1, Charcoal ×2, Blaze Powder ×1\nCompatible forms: Any form\nSkill effect: Brand a target for 4s. The owner's next direct hit detonates it.",
+      "Skill book: Extinguish ×1\nShapeless Crafting Table inputs: Book and Quill ×1, Water Bucket ×1, Kelp ×2\nCompatible forms: Amphibious or flying\nSkill effect: Extinguish the owner once clear of the source of fire.",
+      "Skill book: Feather Fall ×1\nShapeless Crafting Table inputs: Book and Quill ×1, Phantom Membrane ×1, Feather ×2, String ×1\nCompatible forms: Flying\nSkill effect: Give a falling owner 3s of Slow Falling.",
+      "Skill book: Fetch Item ×1\nShapeless Crafting Table inputs: Book and Quill ×1, String ×1, Leather ×1\nCompatible forms: Any form\nSkill effect: Retrieve up to eight items from the owner's own dropped stack.",
+      "Skill book: Fire Watch ×1\nShapeless Crafting Table inputs: Book and Quill ×1, Charcoal ×1, Redstone Dust ×1\nCompatible forms: Any form\nSkill effect: Warn the owner of visible fire, lava or a campfire in the path ahead.",
+      "Skill book: Fleet Follow ×1\nShapeless Crafting Table inputs: Book and Quill ×1, Sugar ×1, Feather ×1\nCompatible forms: Any form\nSkill effect: Gain Speed I to catch up with the owner.",
+      "Skill book: Fruit Pick ×1\nShapeless Crafting Table inputs: Book and Quill ×1, Sweet Berries ×2, Glow Berries ×1\nCompatible forms: Cat or Frog\nSkill effect: Harvest three ripe berry bushes or cave vines without breaking them.",
+      "Skill book: Furnace Tender ×1\nShapeless Crafting Table inputs: Book and Quill ×1, Furnace ×1, Charcoal ×2\nCompatible forms: Any form\nSkill effect: Transfer up to four matching fuel items into a burning furnace.",
+      "Skill book: Guardian Step ×1\nShapeless Crafting Table inputs: Book and Quill ×1, Leather ×1\nCompatible forms: Any form\nSkill effect: Move to the owner's side after the owner takes damage.",
+      "Skill book: Healing Chorus ×1\nShapeless Crafting Table inputs: Book and Quill ×1, Ghast Tear ×1, Note Block ×1\nCompatible forms: Any form + active head\nSkill effect: Channel for 3s to heal the most wounded ally nearby.",
+      "Skill book: Herd Home ×1\nShapeless Crafting Table inputs: Book and Quill ×1, Lead ×1, Wheat ×2\nCompatible forms: Wolf\nSkill effect: Guide up to three cows or sheep through an open gate.",
+      "Skill book: Homeward Marks ×1\nShapeless Crafting Table inputs: Book and Quill ×1, Compass ×1, Paper ×2\nCompatible forms: Any form\nSkill effect: Record three waypoints and retrace the route in reverse.",
+      "Skill book: Honey Scout ×1\nShapeless Crafting Table inputs: Book and Quill ×1, Honeycomb ×1, Glass Bottle ×1\nCompatible forms: Parrot or Bat\nSkill effect: Find a full hive and report whether campfire smoke reaches it.",
+      "Skill book: Lily Crossing ×1\nShapeless Crafting Table inputs: Book and Quill ×1, Lily Pad ×1, Kelp ×2\nCompatible forms: Amphibious\nSkill effect: Give the owner 6s of Water Breathing when underwater below half air.",
+      "Skill book: Night Vigil ×1\nShapeless Crafting Table inputs: Book and Quill ×1, Shield ×1, Golden Apple ×1, Bell ×1\nCompatible forms: Any form + active body\nSkill effect: Guard the assigned post. Grant a wounded owner Resistance I for 5s.",
+      "Skill book: Ore Sight ×1\nShapeless Crafting Table inputs: Book and Quill ×1, Raw Iron ×1, Glass Pane ×2\nCompatible forms: Any form + active eyes\nSkill effect: Indicate up to three visible ore blocks matching the sample.",
+      "Skill book: Pack Run ×1\nShapeless Crafting Table inputs: Book and Quill ×1, Chest ×2, Lead ×1, Gold Ingot ×1\nCompatible forms: Wolf or Dragon + active body\nSkill effect: Carry up to 16 matching items between two designated chests.",
+      "Skill book: Pollen Trail ×1\nShapeless Crafting Table inputs: Book and Quill ×1, Dandelion ×1, Honeycomb ×1\nCompatible forms: Parrot or Frog\nSkill effect: Follow a pollen-covered bee back to its hive.",
+      "Skill book: Ripe Grain ×1\nShapeless Crafting Table inputs: Book and Quill ×1, Wheat ×1, Wheat Seeds ×2\nCompatible forms: Any form\nSkill effect: Indicate up to three mature crops near the designated farmland.",
+      "Skill book: Rope Crossing ×1\nShapeless Crafting Table inputs: Book and Quill ×1, Lead ×1, String ×3, Iron Nugget ×2\nCompatible forms: Flying\nSkill effect: Pull the owner across a clear gap up to 6 blocks.",
+      "Skill book: Scent Trail ×1\nShapeless Crafting Table inputs: Book and Quill ×1, Bone ×1, Rabbit Hide ×1\nCompatible forms: Wolf or Cat\nSkill effect: Track a designated animal along its recently observed route.",
+      "Skill book: Seed Row ×1\nShapeless Crafting Table inputs: Book and Quill ×1, Wheat Seeds ×2, Stick ×1\nCompatible forms: Any form\nSkill effect: Plant up to three empty farmland blocks using matching seeds.",
+      "Skill book: Sheltering Wing ×1\nShapeless Crafting Table inputs: Book and Quill ×1, White Wool ×1, Feather ×2\nCompatible forms: Flying\nSkill effect: Shorten the owner's current Darkness effect by 4s.",
+      "Skill book: Silencing Call ×1\nShapeless Crafting Table inputs: Book and Quill ×1, Goat Horn ×1, Echo Shard ×1, Amethyst Shard ×2\nCompatible forms: Bat or Parrot + active head\nSkill effect: Interrupt a visible evoker preparing a spell within 8 blocks.",
+      "Skill book: Snow Probe ×1\nShapeless Crafting Table inputs: Book and Quill ×1, Snowball ×2, Leather ×1\nCompatible forms: Clawed\nSkill effect: Probe up to three snow-covered steps for unsafe footing.",
+      "Skill book: Sort Chest ×1\nShapeless Crafting Table inputs: Book and Quill ×1, Chest ×1, Hopper ×1\nCompatible forms: Any form\nSkill effect: Move up to 16 matching items into existing stacks in a chest.",
+      "Skill book: Spirit Bolt ×1\nShapeless Crafting Table inputs: Book and Quill ×1, Amethyst Shard ×1, Feather ×1\nCompatible forms: Any form\nSkill effect: Strike the first enemy on an 8-block ray for 1.5 + 6 × spell power.",
+      "Skill book: Stepping Stone ×1\nShapeless Crafting Table inputs: Book and Quill ×1, Rabbit's Foot ×1, Smooth Stone ×2\nCompatible forms: Clawed + active limbs\nSkill effect: Help the owner jump one block higher toward a designated ledge.",
+      "Skill book: Still Focus ×1\nShapeless Crafting Table inputs: Book and Quill ×1, Lapis Lazuli ×2, Block of Amethyst ×1\nCompatible forms: Any form\nSkill effect: Rest for 4s to empower the next direct spell hit by 25%.",
+      "Skill book: Tether Tongue ×1\nShapeless Crafting Table inputs: Book and Quill ×1, String ×2, Slimeball ×1\nCompatible forms: Amphibious\nSkill effect: Pull a small hostile within 5 blocks up to 2 blocks toward the frog.",
+      "Skill book: Torch Supply ×1\nShapeless Crafting Table inputs: Book and Quill ×1, Torch ×2, String ×1\nCompatible forms: Any form\nSkill effect: Top up the owner's offhand torches from their inventory.",
+      "Skill book: Trail Claw ×1\nShapeless Crafting Table inputs: Book and Quill ×1, Bone ×1, Ink Sac ×1\nCompatible forms: Clawed\nSkill effect: Mark your melee target and pursue it for 4s.",
+      "Skill book: Treetop Sentry ×1\nShapeless Crafting Table inputs: Book and Quill ×1, Spyglass ×1, Stick ×1\nCompatible forms: Flying\nSkill effect: Watch for newly visible enemies from a designated post.",
+      "Skill book: Tripping Pounce ×1\nShapeless Crafting Table inputs: Book and Quill ×1, String ×1, Rabbit Hide ×1\nCompatible forms: Wolf or Cat\nSkill effect: Slow a fleeing enemy for 3s on the next melee hit.",
+      "Skill book: Tripwire Trace ×1\nShapeless Crafting Table inputs: Book and Quill ×1, Tripwire Hook ×1, String ×2\nCompatible forms: Cat or Bat\nSkill effect: Trace a visible tripwire to its attached hooks.",
+      "Skill book: Venom Cleanse ×1\nShapeless Crafting Table inputs: Book and Quill ×1, Spider Eye ×1, Honey Bottle ×1, Seagrass ×1\nCompatible forms: Amphibious\nSkill effect: Remove up to 6s of poison from the owner.",
+      "Skill book: Wall Echo ×1\nShapeless Crafting Table inputs: Book and Quill ×1, Note Block ×1, Copper Ingot ×1\nCompatible forms: Bat\nSkill effect: Listen through up to 5 blocks of stone for an air cavity.",
+      "Skill book: Wheeling Sweep ×1\nShapeless Crafting Table inputs: Book and Quill ×1, Feather ×4, Phantom Membrane ×1\nCompatible forms: Flying\nSkill effect: Sweep past an enemy within 8 blocks for 120% attack damage, then return.",
+      "Skill book: Wool Shear ×1\nShapeless Crafting Table inputs: Book and Quill ×1, Shears ×1, White Wool ×1\nCompatible forms: Any form\nSkill effect: Shear up to two matching adult sheep using the owner's shears.",
+      "Skill book: Wound Lick ×1\nShapeless Crafting Table inputs: Book and Quill ×1, Rabbit Hide ×1, Honey Bottle ×1\nCompatible forms: Wolf or Cat\nSkill effect: Tend a wounded owner after combat, restoring 2 health.",
+      "Skill book: Shieldbreaker Claw\nLocation and drop chance: bastion treasure · 8%\nCompatible forms: Clawed\nSkill effect: Disable a blocking enemy's shield for 2s.",
+      "Skill book: Shadow Feint\nLocation and drop chance: woodland mansion · 9%\nCompatible forms: Cat\nSkill effect: Draw a ranged mob's attention away from the owner for 2s.",
+      "Skill book: Tidal Echo\nLocation and drop chance: underwater ruin big · 10%\nCompatible forms: Amphibious\nSkill effect: Strike from water and echo half damage to another submerged target.",
+      "Skill book: Twin Soul Reprise\nLocation and drop chance: ancient city · 6%\nCompatible forms: Evolved with a second soul\nSkill effect: Repeat a successful spell hit after 0.75s for 1 + 5 × spell power.",
+      "Skill book: Stitched Guard\nLocation and drop chance: stronghold library · 8%\nCompatible forms: Any form + active body\nSkill effect: Take up to 2 points of the owner's incoming damage.",
+      "Skill book: Twin Soul Aegis\nLocation and drop chance: Chimera · guaranteed drop\nCompatible forms: Evolved with a second soul\nSkill effect: Grant a wounded owner 4 absorption for 4s before impact.",
+      "Skill book: Undertow Escape\nLocation and drop chance: shipwreck supply · 10%\nCompatible forms: Amphibious\nSkill effect: Leap up to 3 blocks away from an attacker while in water.",
+      "Skill book: Arrow Turn\nLocation and drop chance: pillager outpost · 12%\nCompatible forms: Flying\nSkill effect: Intercept one incoming enemy arrow aimed at the owner.",
+      "Skill book: Ember Scent\nLocation and drop chance: nether bridge · 9%\nCompatible forms: Clawed\nSkill effect: Reveal a previously visible foe as it turns invisible.",
+      "Skill book: Tremor Watch\nLocation and drop chance: ancient city ice box · 12%\nCompatible forms: Bat + active head\nSkill effect: Listen for footsteps and projectile impacts through vibrations.",
+      "Skill book: Harvest Row\nLocation and drop chance: village plains house · 8%\nCompatible forms: Any form + active limbs\nSkill effect: Harvest and replant up to five ripe crops in a row.",
+      "Skill book: Flock Bell\nLocation and drop chance: village shepherd · 12%\nCompatible forms: Wolf or Parrot\nSkill effect: Lead threatened livestock toward a designated safe spot.",
+      "Skill book: Ration Delivery\nLocation and drop chance: shipwreck map · 10%\nCompatible forms: Flying\nSkill effect: Bring one selected food from a registered chest when the owner is hungry.",
+      "Skill book: Craft Supplies\nLocation and drop chance: village toolsmith · 10%\nCompatible forms: Any form + active eyes\nSkill effect: Gather missing ingredients for one known crafting recipe from a chest.",
+      "Skill book: Sand Rescue\nLocation and drop chance: desert pyramid · 10%\nCompatible forms: Clawed + active limbs\nSkill effect: Free a suffocating owner's head from one block of sand or gravel.",
+      "Skill book: Rescue Line\nLocation and drop chance: end city treasure · 8%\nCompatible forms: Flying + active body\nSkill effect: Pull a falling owner back to a recently occupied safe ledge.",
+      "A thought · I gave back its pen cap and cut a new pen of my own."
+    ]
+  ],
+  "chimera": [
+    [
+      "I thought the seam down the hide had split and threaded a needle. I let go and the two halves drew taut, trapping it. Pulling out my unnecessary stitch finally showed me how the beast's two shoulders had pulled together when it was alive.",
+      "See Summon Chimera in the Witchcraft volume for its ingredients and layout. Its core, hide and heart come from the fight. The Source Workbench makes the Chimera Furnace and has a separate recipe for stitching the hide.",
+      "Product: Chimera Stitched Hide ×1\nCraft at: Source Workbench · 125 Source Energy\nIngredients and placement (slash starts a new row): Center: Star Dragon Hide (ordinary). Outer slots: Carbonized Flesh (ordinary) ×1, Chimera Hide ×1",
+      "Product: Chimera Furnace ×1\nCraft at: Source Workbench · 100 Source Energy\nIngredients and placement (slash starts a new row): Center: Blast Furnace. Outer slots: Compressed Biomass ×1, Bone Block ×1, Crying Obsidian ×2, Block of Iron ×2, Soul Sand ×1, Magic Stone ×1",
+      "A thought · Two grains run opposite ways across the hide."
+    ],
+    [
+      "Put a recalled Familiar Contract and a Chimera Core with a recorded result into the Chimera Furnace. A reroll consumes 16 Biomass from your inventory and 4,000 Source Energy. Directed processing requires the core's form and a matching Soul Crystal. It costs 32 Biomass and 4,000 Source Energy. Read the core tooltip and choose the mode before collecting the contract.",
+      "A thought · Will the next core fit the same stitches?"
+    ],
+    [
+      "A defeated Chimera yields one core, sixteen hides and one heart. Its core records the template requirement and attributes generated for that creature. Save some hide to make Stitched Chimera Hide at the Source Workbench.",
+      "A thought · Later I laid the bent needle between these pages."
+    ]
+  ],
+  "crucible": [
+    [
+      "When I bought my first pot, the merchant let me test it with only half a bucket of water. I crouched by the stove until the water warmed, but the lime lay still at the bottom. He came over and filled it to the old waterline. Only after four bottles lined the stove did I see how high the white ring went.",
+      "Leave room to approach the crucible from the side and one block directly beneath it for fire. Make the crucible, then bring a bucket of water. Glass Bottles go in their own slot when needed.",
+      "Product: Witch Crucible ×1\nCraft at: Crafting Table · Shaped\nIngredients and placement (slash starts a new row): Iron Ingot, Empty, Iron Ingot / Bricks, Cauldron, Bricks / Empty, Bricks, Empty",
+      "A thought · I hung the pot high enough to warm my hands from beside it. Why did the pot still want heat?"
+    ],
+    [
+      "Add 1,000 mL of water and light ordinary fire directly underneath. Open Crafting, put the four portions of Quicklime in four different slots and supply four Glass Bottles. Start and heat for 5 seconds to collect four bottles of Slaked Lime. Make Quicklime from Limestone Powder in a Witch Oven. The Crafting tab has 9 slots and Brewing has 25. Wait for the output and clear the ingredients before switching.",
+      "Recipe: Slaked Lime Bottle\nHeat: Ordinary fire\nInput: Quicklime ×4\nAlso required: Glass Bottle ×4\nProduct: Slaked Lime Bottle ×4",
+      "A thought · Leave a bottle by the window and put three on the rack. How many bottles did one potful ought to fill?"
+    ]
+  ],
+  "oven": [
+    [
+      "I burnt an Oak Sapling to ash the day I crossed the river. When my apprentice went to tip out the ash, the bottle beside the oven was still warm. I pulled the cork and smelled soil turned up after rain. The next flood washed the woods away and I still recognized the smell.",
+      "Bring fuel and Glass Bottles and collect an Oak Sapling. A single firing can yield a solid product and a chance to capture a scent.",
+      "Product: Witch Oven ×1\nCraft at: Crafting Table · Shaped\nIngredients and placement (slash starts a new row): Iron Ingot, Bricks, Iron Ingot / Bricks, Furnace, Bricks / Iron Ingot, Bricks, Iron Ingot",
+      "A thought · If I take the bottle away, what does the burnt sapling leave in my hand?"
+    ],
+    [
+      "Load the ingredients, fuel and bottles in their own slots. Check the main and fume outputs. A bottle is spent only when a fume is collected. Oak Saplings yield Wood Ash. Poisonous herbs generally yield Herb Ash. Limestone Powder yields Quicklime. One firing in the basic oven can yield both the main product and a rolled byproduct.",
+      "A thought · The two dishes of ash felt just as light. The opened bottle told me which herb I had burned."
+    ],
+    [
+      "Each row uses one input. The oven tries the listed recipes first. Food and logs with a Furnace recipe also work in the oven, giving the Furnace result and cooking time with a base 30% chance of Evil Breath. For example, Raw Beef gives Steak and logs give Charcoal.",
+      "One input per batch: Limestone Dust\nMain product: Quicklime ×1\nBottled byproduct: --\nBase fume chance: 0%\nBatch time: 10s",
+      "One input per batch: Acacia Sapling\nMain product: Wood Ash ×1\nBottled byproduct: Sun Breath\nBase fume chance: 30%\nBatch time: 10s",
+      "One input per batch: Birch Sapling\nMain product: Wood Ash ×1\nBottled byproduct: Dawn Breath\nBase fume chance: 30%\nBatch time: 10s",
+      "One input per batch: Cherry Sapling\nMain product: Wood Ash ×1\nBottled byproduct: Dream Breath\nBase fume chance: 30%\nBatch time: 10s",
+      "One input per batch: Dark Oak Sapling\nMain product: Wood Ash ×1\nBottled byproduct: Gloom Breath\nBase fume chance: 30%\nBatch time: 10s",
+      "One input per batch: Aconite\nMain product: Grass Ash ×1\nBottled byproduct: Frost Poison Breath\nBase fume chance: 30%\nBatch time: 10s",
+      "One input per batch: Alder Sapling\nMain product: Wood Ash ×1\nBottled byproduct: Bloodwood Breath\nBase fume chance: 30%\nBatch time: 10s",
+      "One input per batch: Belladonna\nMain product: Grass Ash ×1\nBottled byproduct: Charm Breath\nBase fume chance: 30%\nBatch time: 10s",
+      "One input per batch: Datura\nMain product: Grass Ash ×1\nBottled byproduct: Hallucination Breath\nBase fume chance: 30%\nBatch time: 10s",
+      "One input per batch: Elder Sapling\nMain product: Wood Ash ×1\nBottled byproduct: Underpass Breath\nBase fume chance: 30%\nBatch time: 10s",
+      "One input per batch: Ember Moss\nMain product: Grass Ash ×1\nBottled byproduct: Heat Breath\nBase fume chance: 30%\nBatch time: 10s",
+      "One input per batch: Ergot\nMain product: Grass Ash ×1\nBottled byproduct: Curse Breath\nBase fume chance: 30%\nBatch time: 10s",
+      "One input per batch: Foxglove\nMain product: Grass Ash ×1\nBottled byproduct: Heartbeat Breath\nBase fume chance: 30%\nBatch time: 10s",
+      "One input per batch: Glint Weed\nMain product: Grass Ash ×1\nBottled byproduct: Bright Breath\nBase fume chance: 30%\nBatch time: 10s",
+      "One input per batch: Hawthorn Sapling\nMain product: Wood Ash ×1\nBottled byproduct: White Thorn Breath\nBase fume chance: 30%\nBatch time: 10s",
+      "One input per batch: Henbane\nMain product: Grass Ash ×1\nBottled byproduct: Madness Breath\nBase fume chance: 30%\nBatch time: 10s",
+      "One input per batch: Mandrake Root\nMain product: Grass Ash ×1\nBottled byproduct: Shriek Breath\nBase fume chance: 30%\nBatch time: 10s",
+      "One input per batch: Rowan Sapling\nMain product: Wood Ash ×1\nBottled byproduct: Red Vein Breath\nBase fume chance: 30%\nBatch time: 10s",
+      "One input per batch: Willow Sapling\nMain product: Wood Ash ×1\nBottled byproduct: Water Mirror Breath\nBase fume chance: 30%\nBatch time: 10s",
+      "One input per batch: Jungle Sapling\nMain product: Wood Ash ×1\nBottled byproduct: Vitality Breath\nBase fume chance: 30%\nBatch time: 10s",
+      "One input per batch: Mangrove Propagule\nMain product: Wood Ash ×1\nBottled byproduct: Swamp Breath\nBase fume chance: 30%\nBatch time: 10s",
+      "One input per batch: Oak Sapling\nMain product: Wood Ash ×1\nBottled byproduct: Earth Breath\nBase fume chance: 30%\nBatch time: 10s",
+      "One input per batch: Spruce Sapling\nMain product: Wood Ash ×1\nBottled byproduct: Winter Breath\nBase fume chance: 30%\nBatch time: 10s",
+      "A thought · The logs and saplings came from the same tree. Label their bottles separately and look at which recipes they belong to."
+    ]
+  ],
+  "herbs": [
+    [
+      "I put five markers in the same bed and meant to label them after the seeds broke ground. The first shoot was shorter than a knuckle, with a glow at the tip. I labeled it and had another of the same seedling the next day. By autumn I had used thirteen labels and brought home far more than thirteen seeds.",
+      "Gather seeds from grass, Eggs from chickens and Bone Meal from bones. Fire a sapling to collect a fume, then make four Transmutation Dust in the crucible's Crafting tab. For the next batch, bring one non-Evil Breath, one Egg, one Transmutation Dust and one suitable plant. Ordinary flowers, Wheat Seeds, Vines and Cactus work. Use ordinary fire and a full crucible for both batches.",
+      "Crafting: Transmutation Dust\nInputs per batch: 1 known fume, 1 Egg, 1 item from the seed tag and 1 Bone Meal\nYield per batch: Transmutation Dust ×4",
+      "Crafting: Plant conversion\nInputs per batch: 1 compatible plant, 1 Egg, 1 non-Evil Breath and 1 Transmutation Dust\nYield per batch: One random seed",
+      "A thought · I have enough dust for the next pot. How many sapling fumes should I put aside?"
+    ],
+    [
+      "Each batch rolls one seed type. Harvest the mature crop to get its herb. The seed list is Mandrake, Henbane, Belladonna, Datura, Aconite, Foxglove, Hellroot, Autumn Crocus, Yew, Ergot, Parasitic Ivy, Fire Moss and Flickergrass. Herbs can make Refined Herb Paste, which adds effect capacity to later potions.",
+      "Product: Refined Herb Paste ×1\nCraft at: Source Workbench · 20 Source Energy\nIngredients and placement (slash starts a new row): Center: Quicklime. Outer slots: 3 of one of the thirteen mature herbs.",
+      "A thought · If two bags carry the same name, which shape have I yet to see in my nursery?"
+    ],
+    [
+      "Use the same crucible for trees. Substitute any sapling for the plant and add an Egg, a non-Evil Breath and one Transmutation Dust. Use ordinary fire and 1,000 mL of water. Each batch rolls one Hawthorn, Rowan, Alder, Elder or Willow Sapling. Grow it or keep one for the oven.",
+      "A thought · I planted two of every tree. One kept its roots, the other came back to the oven."
+    ]
+  ],
+  "fume": [
+    [
+      "I broke two bottles on a mountain road. A cold mist stuck to my left sleeve. My right sleeve felt full of needles. I cut grooves in wooden tags after that. In the dark I could tell each firing and each distillation by touch.",
+      "The oven gives twenty-two ordinary fumes from saplings and herbs. It also yields Evil Breath, and refining fumes yields thirteen more. See the oven list for the source of each ordinary fume. Oak Saplings are easy to replant.",
+      "A thought · The wood ash fits in one slot. How does the bottle in the next slot remember an oak?"
+    ],
+    [
+      "Read the tag to tell what a fume does. The list begins with ordinary fumes. Their refined relatives have their own entries. Use Evil Breath to make Transmutation Dust. Plant and tree conversion take any other kind of fume. Evil Breath gives no custom potion effect.",
+      "Fume: Earth Breath\nBrewing effect: Tenacity\nCapacity used: 3\nBase duration: 60s",
+      "Fume: Winter Breath\nBrewing effect: Cold Resistance\nCapacity used: 3\nBase duration: 60s",
+      "Fume: Dawn Breath\nBrewing effect: Sobriety\nCapacity used: 3\nBase duration: 60s",
+      "Fume: Vitality Breath\nBrewing effect: Mending\nCapacity used: 3\nBase duration: 60s",
+      "Fume: Sun Breath\nBrewing effect: Photosensitivity\nCapacity used: 3\nBase duration: 30s",
+      "Fume: Gloom Breath\nBrewing effect: Concealment\nCapacity used: 3\nBase duration: 60s",
+      "Fume: Swamp Breath\nBrewing effect: Viscosity\nCapacity used: 3\nBase duration: 30s",
+      "Fume: Dream Breath\nBrewing effect: Slumber\nCapacity used: 3\nBase duration: 8s",
+      "Fume: White Thorn Breath\nBrewing effect: Hardening\nCapacity used: 4\nBase duration: 60s",
+      "Fume: Red Vein Breath\nBrewing effect: Blood Rush\nCapacity used: 4\nBase duration: 60s",
+      "Fume: Bloodwood Breath\nBrewing effect: Lifesteal\nCapacity used: 4\nBase duration: 45s",
+      "Fume: Underpass Breath\nBrewing effect: Vital Depletion\nCapacity used: 4\nBase duration: 30s",
+      "Fume: Water Mirror Breath\nBrewing effect: Drug Resistance\nCapacity used: 4\nBase duration: 60s",
+      "Fume: Shriek Breath\nBrewing effect: Convulsions\nCapacity used: 6\nBase duration: 12s",
+      "Fume: Madness Breath\nBrewing effect: Berserk\nCapacity used: 6\nBase duration: 30s",
+      "Fume: Charm Breath\nBrewing effect: Sedation\nCapacity used: 6\nBase duration: 10s",
+      "Fume: Hallucination Breath\nBrewing effect: Hallucination\nCapacity used: 6\nBase duration: 20s",
+      "Fume: Frost Poison Breath\nBrewing effect: Chilling Poison\nCapacity used: 6\nBase duration: 20s",
+      "Fume: Heartbeat Breath\nBrewing effect: Strong Heart\nCapacity used: 6\nBase duration: 60s",
+      "Fume: Curse Breath\nBrewing effect: Bad Blood\nCapacity used: 6\nBase duration: 30s",
+      "Fume: Heat Breath\nBrewing effect: Boiling Blood\nCapacity used: 6\nBase duration: 30s",
+      "Fume: Bright Breath\nBrewing effect: Lucidity\nCapacity used: 6\nBase duration: 60s",
+      "A thought · What scent did I keep from the steak and the charcoal when both used the same fuel?"
+    ],
+    [
+      "Use the specified fume and reagent in the alchemical refining process. Each batch replaces the fume in its bottle.",
+      "One input: Bottled Fume (Gloom Breath)\nOne reagent: Tiny Pyrite Dust\nEmpty bottles: 0\nPortions per item: 1\nOutputs per portion (guaranteed unless marked): Bottled Fume (Bewilderment Breath) ×1",
+      "One input: Bottled Fume (Frost Poison Breath)\nOne reagent: Sulfurous Acid\nEmpty bottles: 0\nPortions per item: 1\nOutputs per portion (guaranteed unless marked): Bottled Fume (Corrosion Breath) ×1, Glass Bottle ×1",
+      "One input: Bottled Fume (Sun Breath)\nOne reagent: Fine Sulfur Dust\nEmpty bottles: 0\nPortions per item: 1\nOutputs per portion (guaranteed unless marked): Bottled Fume (Deflagration Breath) ×1",
+      "One input: Bottled Fume (Madness Breath)\nOne reagent: Mercury\nEmpty bottles: 0\nPortions per item: 1\nOutputs per portion (guaranteed unless marked): Bottled Fume (Delirium Breath) ×1, Glass Bottle ×1",
+      "One input: Bottled Fume (Winter Breath)\nOne reagent: Tiny Saltpeter Dust\nEmpty bottles: 0\nPortions per item: 1\nOutputs per portion (guaranteed unless marked): Bottled Fume (Extreme Cold Breath) ×1",
+      "One input: Bottled Fume (Vitality Breath)\nOne reagent: Tiny Green Vitriol Dust\nEmpty bottles: 0\nPortions per item: 1\nOutputs per portion (guaranteed unless marked): Bottled Fume (Flourishing Breath) ×1",
+      "One input: Bottled Fume (Underpass Breath)\nOne reagent: Lead Oxide (Litharge)\nEmpty bottles: 0\nPortions per item: 1\nOutputs per portion (guaranteed unless marked): Bottled Fume (Gravity Breath) ×1",
+      "One input: Bottled Fume (Heat Breath)\nOne reagent: Nitric Acid\nEmpty bottles: 0\nPortions per item: 1\nOutputs per portion (guaranteed unless marked): Bottled Fume (Hellfire Breath) ×1, Glass Bottle ×1",
+      "One input: Bottled Fume (White Thorn Breath)\nOne reagent: Tiny Blue Vitriol Dust\nEmpty bottles: 0\nPortions per item: 1\nOutputs per portion (guaranteed unless marked): Bottled Fume (Piercing Breath) ×1",
+      "One input: Bottled Fume (Curse Breath)\nOne reagent: Moon Spring\nEmpty bottles: 0\nPortions per item: 1\nOutputs per portion (guaranteed unless marked): Bottled Fume (Purge Breath) ×1, Glass Bottle ×1",
+      "One input: Bottled Fume (Bloodwood Breath)\nOne reagent: Iron Oxide\nEmpty bottles: 0\nPortions per item: 1\nOutputs per portion (guaranteed unless marked): Bottled Fume (Rust Breath) ×1",
+      "One input: Bottled Fume (Shriek Breath)\nOne reagent: Purified Water\nEmpty bottles: 0\nPortions per item: 1\nOutputs per portion (guaranteed unless marked): Bottled Fume (Sonic Breath) ×1, Glass Bottle ×1",
+      "One input: Bottled Fume (Water Mirror Breath)\nOne reagent: Copper Oxide\nEmpty bottles: 0\nPortions per item: 1\nOutputs per portion (guaranteed unless marked): Bottled Fume (Thunder Breath) ×1",
+      "Refined fume: Deflagration Breath\nPotion effect: Deflagration\nCapacity used: 6\nBase duration: Instant",
+      "Refined fume: Extreme Cold Breath\nPotion effect: Extreme Cold\nCapacity used: 6\nBase duration: 10s",
+      "Refined fume: Flourishing Breath\nPotion effect: Flourishing\nCapacity used: 6\nBase duration: Instant",
+      "Refined fume: Bewilderment Breath\nPotion effect: Bewilderment\nCapacity used: 6\nBase duration: 10s",
+      "Refined fume: Gravity Breath\nPotion effect: Gravity Field\nCapacity used: 6\nBase duration: 10s",
+      "Refined fume: Thunder Breath\nPotion effect: Thunder\nCapacity used: 6\nBase duration: Instant",
+      "Refined fume: Rust Breath\nPotion effect: Rust\nCapacity used: 6\nBase duration: 20s",
+      "Refined fume: Piercing Breath\nPotion effect: Piercing\nCapacity used: 6\nBase duration: 10s",
+      "Refined fume: Hellfire Breath\nPotion effect: Hellfire\nCapacity used: 6\nBase duration: 10s",
+      "Refined fume: Corrosion Breath\nPotion effect: Corrosion\nCapacity used: 6\nBase duration: 10s",
+      "Refined fume: Purge Breath\nPotion effect: Purge Benefits\nCapacity used: 6\nBase duration: Instant",
+      "Refined fume: Sonic Breath\nPotion effect: Sonic Burst\nCapacity used: 6\nBase duration: Instant",
+      "Refined fume: Delirium Breath\nPotion effect: Delirium\nCapacity used: 6\nBase duration: 10s",
+      "A thought · I put the dearest bottle back on the shelf. How much room would I need to brew what it holds?"
+    ]
+  ],
+  "brewing": [
+    [
+      "I brewed for a helmsman at the ferry. I set out three bottles and he said four were aboard. The water bottle I had just emptied was still by the pot. He slid it toward me. The fourth dose filled it to the neck.",
+      "Switch to Brewing, add 1,000 mL of water and set ordinary fire beneath the crucible. For a simple recipe, Nether Wart adds two capacity and Sugar uses two for Speed. Put them in separate slots and supply four Glass Bottles. Start and collect four matching 250 mL drinkable potions after five seconds. Read the effect and duration before changing ingredients.",
+      "A thought · If I replace Sugar with two herbs that each want two capacity, can one Nether Wart still hold them?"
+    ],
+    [
+      "The Brewing tab has 25 slots for one item each. Capacity adds up to a limit of 64 and must cover all effect costs. A potion holds up to six distinct, compatible effects. Empty bottles from potion ingredients are reused first. Add any extra bottles needed to the bottle slot. Durations are for unextended level-one effects.",
+      "One capacity ingredient: Mandrake Root or Flickergrass\nCapacity added: 1",
+      "One capacity ingredient: Nether Wart, Glistering Melon Slice or Refined Herb Paste\nCapacity added: 2",
+      "One capacity ingredient: Nether Star\nCapacity added: 4",
+      "Product: Golden Melon Slice ×1\nCraft at: Crafting Table · Shaped\nIngredients and placement (slash starts a new row): Gold Nugget, Gold Nugget, Gold Nugget / Gold Nugget, Melon Slice, Gold Nugget / Gold Nugget, Gold Nugget, Gold Nugget",
+      "Product: Refined Herb Paste ×1\nCraft at: Source Workbench · 20 Source Energy\nIngredients and placement (slash starts a new row): Center: Quicklime. Outer slots: 3 of one of the thirteen mature herbs.",
+      "One effect ingredient: Glow Berries\nPotion effect: Glowing\nCapacity used: 1\nBase duration: 60s",
+      "One effect ingredient: Snowball\nPotion effect: Snow Trail\nCapacity used: 1\nBase duration: 60s",
+      "One effect ingredient: Bone Meal\nPotion effect: Growth\nCapacity used: 1\nBase duration: 30s",
+      "One effect ingredient: Vines\nPotion effect: Overgrowth\nCapacity used: 1\nBase duration: 30s",
+      "One effect ingredient: Raw Cod\nPotion effect: Swift Swimming\nCapacity used: 1\nBase duration: 60s",
+      "One effect ingredient: Raw Salmon\nPotion effect: Swift Swimming\nCapacity used: 1\nBase duration: 60s",
+      "One effect ingredient: Tropical Fish\nPotion effect: Swift Swimming\nCapacity used: 1\nBase duration: 60s",
+      "One effect ingredient: Flint\nPotion effect: Crush\nCapacity used: 1\nBase duration: Instant",
+      "One effect ingredient: Stone\nPotion effect: Dispel\nCapacity used: 1\nBase duration: Instant",
+      "One effect ingredient: Cobblestone\nPotion effect: Lava Repulsion\nCapacity used: 2\nBase duration: 20s",
+      "One effect ingredient: Sponge\nPotion effect: Absorb Water\nCapacity used: 2\nBase duration: Instant",
+      "One effect ingredient: Prismarine\nPotion effect: Lingering Immunity\nCapacity used: 2\nBase duration: 60s",
+      "One effect ingredient: Wheat\nPotion effect: Drunkenness\nCapacity used: 2\nBase duration: 60s",
+      "One effect ingredient: Cake\nPotion effect: Nourishment\nCapacity used: 2\nBase duration: 60s",
+      "One effect ingredient: Sugar Cane\nPotion effect: Levitation\nCapacity used: 2\nBase duration: 5s",
+      "One effect ingredient: Lily Pad\nPotion effect: Water Walking\nCapacity used: 2\nBase duration: 60s",
+      "One effect ingredient: Rabbit's Foot\nPotion effect: Luck\nCapacity used: 2\nBase duration: 60s",
+      "One effect ingredient: Leather\nPotion effect: Jump Boost\nCapacity used: 2\nBase duration: 60s",
+      "One effect ingredient: Feather\nPotion effect: Slow Falling\nCapacity used: 2\nBase duration: 60s",
+      "One effect ingredient: Cobweb\nPotion effect: Web\nCapacity used: 2\nBase duration: 4s",
+      "One effect ingredient: Cactus\nPotion effect: Spikes\nCapacity used: 2\nBase duration: 30s",
+      "One effect ingredient: Powder Snow Bucket\nPotion effect: Frost\nCapacity used: 2\nBase duration: 10s",
+      "One effect ingredient: Pumpkin\nPotion effect: Undead Bane\nCapacity used: 2\nBase duration: Instant",
+      "One effect ingredient: Sweet Berries\nPotion effect: Damage Reflection\nCapacity used: 2\nBase duration: 30s",
+      "One effect ingredient: Dead Bush\nPotion effect: Wither Plants\nCapacity used: 2\nBase duration: Instant",
+      "One effect ingredient: Poisonous Potato\nPotion effect: Poison Coating\nCapacity used: 3\nBase duration: 60s",
+      "One effect ingredient: Slime Block\nPotion effect: Launch\nCapacity used: 3\nBase duration: Instant",
+      "One effect ingredient: Magma Block\nPotion effect: Erosion\nCapacity used: 3\nBase duration: Instant",
+      "One effect ingredient: Stick\nPotion effect: Knockback\nCapacity used: 3\nBase duration: 60s",
+      "One effect ingredient: Rotten Flesh\nPotion effect: Plague\nCapacity used: 3\nBase duration: 20s",
+      "One effect ingredient: Enchanted Golden Apple\nPotion effect: Twilight\nCapacity used: 3\nBase duration: 30s",
+      "One effect ingredient: Golden Apple\nPotion effect: Absorption\nCapacity used: 3\nBase duration: 60s",
+      "One effect ingredient: Ender Pearl\nPotion effect: Random Teleport\nCapacity used: 3\nBase duration: Instant",
+      "One effect ingredient: Creeper Head\nPotion effect: Explosive\nCapacity used: 3\nBase duration: 30s",
+      "One effect ingredient: Sugar\nPotion effect: Speed\nCapacity used: 2\nBase duration: 60s",
+      "One effect ingredient: Blaze Powder\nPotion effect: Strength\nCapacity used: 2\nBase duration: 60s",
+      "One effect ingredient: Glistering Melon Slice\nPotion effect: Instant Health\nCapacity used: 2\nBase duration: Instant",
+      "One effect ingredient: Spider Eye\nPotion effect: Poison\nCapacity used: 2\nBase duration: 15s",
+      "One effect ingredient: Ghast Tear\nPotion effect: Regeneration\nCapacity used: 2\nBase duration: 15s",
+      "One effect ingredient: Magma Cream\nPotion effect: Fire Resistance\nCapacity used: 2\nBase duration: 60s",
+      "One effect ingredient: Pufferfish\nPotion effect: Water Breathing\nCapacity used: 2\nBase duration: 60s",
+      "One effect ingredient: Golden Carrot\nPotion effect: Night Vision\nCapacity used: 2\nBase duration: 60s",
+      "One effect ingredient: Turtle Shell\nPotion effect: Turtle Master\nCapacity used: 2\nBase duration: 20s",
+      "One effect ingredient: Any dye\nPotion effect: Color Change\nCapacity used: 1\nBase duration: 60s",
+      "One effect ingredient: Water Bottle\nPotion effect: Extinguish\nCapacity used: 1\nBase duration: Instant",
+      "One effect ingredient: Fermented Spider Eye with no effect ingredient before it\nPotion effect: Weakness\nCapacity used: 2\nBase duration: 30s",
+      "A thought · If I brew a little night vision for the sailor, how much space remains for water breathing?"
+    ],
+    [
+      "Place Fermented Spider Eye after the effect you want to invert. It changes the previous effect as the ingredients are read. Each effect can invert once. The original and its inverse cannot share a potion. Wakefulness and sleep exclude each other. The table gives the actual cost of each result.",
+      "Previous effect: Glowing\nInverted effect: Blindness\nInverted cost: 2\nBase duration: 10s",
+      "Previous effect: Snow Trail\nInverted effect: Scorch Trail\nInverted cost: 2\nBase duration: 30s",
+      "Previous effect: Growth\nInverted effect: Wither Plants\nInverted cost: 2\nBase duration: Instant",
+      "Previous effect: Color Change\nInverted effect: Bleach\nInverted cost: 1\nBase duration: Instant",
+      "Previous effect: Extinguish\nInverted effect: Ignite\nInverted cost: 1\nBase duration: Instant",
+      "Previous effect: Swift Swimming\nInverted effect: Sinking\nInverted cost: 2\nBase duration: 20s",
+      "Previous effect: Crush\nInverted effect: Condense\nInverted cost: 1\nBase duration: Instant",
+      "Previous effect: Nourishment\nInverted effect: Famine\nInverted cost: 2\nBase duration: 30s",
+      "Previous effect: Levitation\nInverted effect: Heaviness\nInverted cost: 2\nBase duration: 15s",
+      "Previous effect: Slow Falling\nInverted effect: Fast Falling\nInverted cost: 2\nBase duration: 10s",
+      "Previous effect: Luck\nInverted effect: Bad Luck\nInverted cost: 2\nBase duration: 60s",
+      "Previous effect: Poison Coating\nInverted effect: Antidote\nInverted cost: 3\nBase duration: 30s",
+      "Previous effect: Knockback\nInverted effect: Pull\nInverted cost: 3\nBase duration: 30s",
+      "Previous effect: Plague\nInverted effect: Epidemic Guard\nInverted cost: 3\nBase duration: 30s",
+      "Previous effect: Absorption\nInverted effect: Shield Break\nInverted cost: 3\nBase duration: Instant",
+      "Previous effect: Random Teleport\nInverted effect: Anchor\nInverted cost: 3\nBase duration: 15s",
+      "Previous effect: Explosive\nInverted effect: Inertness\nInverted cost: 3\nBase duration: 30s",
+      "Previous effect: Night Vision\nInverted effect: Invisibility\nInverted cost: 2\nBase duration: 60s",
+      "Previous effect: Speed\nInverted effect: Slowness\nInverted cost: 2\nBase duration: 30s",
+      "Previous effect: Jump Boost\nInverted effect: Slowness\nInverted cost: 2\nBase duration: 30s",
+      "Previous effect: Instant Health\nInverted effect: Instant Damage\nInverted cost: 2\nBase duration: Instant",
+      "Previous effect: Poison\nInverted effect: Instant Damage\nInverted cost: 2\nBase duration: Instant",
+      "Previous effect: Cold Resistance\nInverted effect: Cold Susceptibility\nInverted cost: 3\nBase duration: 30s",
+      "Previous effect: Drug Resistance\nInverted effect: Drug Sensitivity\nInverted cost: 4\nBase duration: 30s",
+      "Previous effect: Strong Heart\nInverted effect: Vital Depletion\nInverted cost: 4\nBase duration: 30s",
+      "Previous effect: Lucidity\nInverted effect: Hallucination\nInverted cost: 6\nBase duration: 20s",
+      "For strength and duration, the brewing interface uses the highest modifier of each kind. Use at most one ingredient that changes how the potion is delivered.",
+      "Modifier: Duration multiplier\nInputs and outputs: Use one item. Redstone Dust ×2, Block of Redstone ×3, Obsidian ×4, Gilded Blackstone ×5 or Crying Obsidian ×6.",
+      "Modifier: Effect strength\nInputs and outputs: Use one item. Glowstone sets level 2, End Crystal level 3, Runic Magic Stone level 4 or Charged Runic Magic Stone level 5.",
+      "Modifier: Delivery\nInputs and outputs: Drinkable by default. Gunpowder makes splash, Dragon's Breath makes lingering and Henbane makes direct-shot.",
+      "Modifier: Other\nInputs and outputs: A Gold Nugget hides effects and lingering-cloud particles. An Iron Nugget allows the potion to trigger pressure plates.",
+      "Product: Charged Rune Stone ×1\nCraft at: Source Workbench · 60 Source Energy\nIngredients and placement (slash starts a new row): Center: Rune Stone. Outer slots: Lightning Rod ×1, Crude Copper Dust ×2, Glowstone ×1",
+      "Product: Rune Stone ×2\nCraft at: Source Workbench · 30 Source Energy\nIngredients and placement (slash starts a new row): Center: Magic Stone. Outer slots: Smooth Stone ×4, Lapis Lazuli ×4",
+      "Fumes can provide effects. See the Fumes chapter for ingredients and costs. Three Nether Wart provide six capacity, enough for Sugar, a Feather and a Pufferfish for Speed, Slow Falling and Water Breathing.",
+      "A thought · One bottle for climbing the mast and one for someone overboard. If I could make one brew, what would I put in its six points of capacity?"
+    ]
+  ],
+  "ritual": [
+    [
+      "I came back to the yard with a candelabrum and found last night's circle dark. All sixteen stone seats were dry. Water off the eaves had washed away half the chalk line by the well. I redrew the stroke. The wax in my palm was still warm when the core lit.",
+      "Place a Ritual Core on level ground. Mark the eight neighboring blocks in one chalk color, then extend one block farther north, south, east and west for twelve marks total. White is Overworld, red Infernal and the Ender color is Ender. Use the Codex on a formed core with its center slot empty to study that family of rituals.",
+      "Product: Ender Chalk ×16\nCraft at: Source Workbench · 17.5 Source Energy\nIngredients and placement (slash starts a new row): Center: Calcite. Outer slots: Cyan Dye ×1, Ender Pearl ×1, Paper ×1",
+      "Product: Nether Chalk ×16\nCraft at: Source Workbench · 17.5 Source Energy\nIngredients and placement (slash starts a new row): Center: Calcite. Outer slots: Red Dye ×1, Nether Wart ×1, Paper ×1",
+      "Product: Native Chalk ×16\nCraft at: Source Workbench · 17.5 Source Energy\nIngredients and placement (slash starts a new row): Center: Calcite. Outer slots: White Dye ×1, Bone Meal ×1, Paper ×1",
+      "Product: Ritual Core ×1\nCraft at: Source Workbench · 65 Source Energy\nIngredients and placement (slash starts a new row): Center: Block of Amethyst. Outer slots: Magic Stone ×1, Gold Ingot ×2, Obsidian ×2, Redstone Dust ×1",
+      "Product: Ritual Pedestal ×4\nCraft at: Source Workbench · 40 Source Energy\nIngredients and placement (slash starts a new row): Center: Smooth Stone. Outer slots: Smooth Stone Slab ×2, Amethyst Shard ×1, Gold Nugget ×1",
+      "A thought · Standing by the core and looking toward the well, which stroke was missing?"
+    ],
+    [
+      "North is up and east is right. All blocks sit at core height. C is the core, # is matching chalk, and P marks the eight offering pedestals. A marks four corner stabilizers, B four cardinal positions and D the other eight outer positions. Compatible stabilizers raise success chance. If one matches a preferred kind and a preferred trait, count the larger bonus.",
+      "A . D . B . D . A\n. . . . P . . . .\nD . P . # . P . D\n. . . # # # . . .\nB P # # C # # P B\n. . . # # # . . .\nD . P . # . P . D\n. . . . P . . . .\nA . D . B . D . A",
+      "Projection · Use the core as the anchor. Show chalk and pedestals first, then the stabilizers in groups A, B and D. Four dedicated plans share this layout, each with its own chalk and center item.",
+      "Place the current stage's offerings on the pedestals, one item per pedestal. Four of a single ingredient need four pedestals. Put the center item in the core. Use the Codex on it to preview the ritual, then use an empty hand to start. Stay nearby and watch the phase change. Refill freed pedestals when the next phase calls for more. Low Source Energy, a broken layout or missing offerings can pause the ritual. Sneak and retrieve the center item with an empty hand to cancel an active ritual.",
+      "Product: Life Pact ×1\nCraft at: Crafting Table · Shapeless\nIngredients and placement (slash starts a new row): Paper ×1, Copper Ingot ×1, Amethyst Shard ×1",
+      "Product: Amethyst Bloom ×1\nCraft at: Crafting Table · Shapeless\nIngredients and placement (slash starts a new row): Purpur Plinth ×1, Amethyst Cluster ×1, Chorus Fruit ×1",
+      "Product: Beeswax Candle ×1\nCraft at: Crafting Table · Shapeless\nIngredients and placement (slash starts a new row): Moss Plinth ×1, Candle ×1, Honeycomb ×1",
+      "Product: Bone Bell ×1\nCraft at: Crafting Table · Shapeless\nIngredients and placement (slash starts a new row): Moss Plinth ×1, Bone ×2, Copper Ingot ×1, String ×1",
+      "Product: Fang Cage ×1\nCraft at: Crafting Table · Shapeless\nIngredients and placement (slash starts a new row): Obsidian Plinth ×1, Bone ×2, Iron Bars ×1, Soul Torch ×1",
+      "Product: Hanging Lantern ×1\nCraft at: Crafting Table · Shapeless\nIngredients and placement (slash starts a new row): Obsidian Plinth ×1, Soul Lantern ×1, Chain ×1",
+      "Product: Inverted End Candle ×1\nCraft at: Crafting Table · Shapeless\nIngredients and placement (slash starts a new row): Purpur Plinth ×1, End Rod ×1, Candle ×1, Popped Chorus Fruit ×1",
+      "Product: Moss Plinth ×2\nCraft at: Crafting Table · Shaped\nIngredients and placement (slash starts a new row): Mossy Cobblestone, Moss Block, Mossy Cobblestone",
+      "Product: Obsidian Plinth ×2\nCraft at: Crafting Table · Shaped\nIngredients and placement (slash starts a new row): Obsidian, Blackstone, Obsidian",
+      "Product: Purpur Plinth ×2\nCraft at: Crafting Table · Shaped\nIngredients and placement (slash starts a new row): Purpur Block, End Stone, Purpur Block",
+      "Product: Seed Jar ×1\nCraft at: Crafting Table · Shapeless\nIngredients and placement (slash starts a new row): Moss Plinth ×1, Glass Bottle ×1, Wheat Seeds ×1, Pumpkin Seeds ×1",
+      "Product: Slag Crucible ×1\nCraft at: Crafting Table · Shapeless\nIngredients and placement (slash starts a new row): Obsidian Plinth ×1, Magma Cream ×1, Brick ×3",
+      "Product: Soul Candle Cluster ×1\nCraft at: Crafting Table · Shapeless\nIngredients and placement (slash starts a new row): Obsidian Plinth ×1, Candle ×2, Soul Torch ×1",
+      "Product: Starsand Hourglass ×1\nCraft at: Crafting Table · Shapeless\nIngredients and placement (slash starts a new row): Purpur Plinth ×1, Glass ×1, Sand ×1, Amethyst Shard ×1",
+      "Product: Void Eye ×1\nCraft at: Crafting Table · Shapeless\nIngredients and placement (slash starts a new row): Purpur Plinth ×1, Eye of Ender ×1, Obsidian ×1",
+      "Product: Water Basin ×1\nCraft at: Crafting Table · Shapeless\nIngredients and placement (slash starts a new row): Moss Plinth ×1, Water Bucket ×1, Brick ×3",
+      "Product: Ritual Dagger ×1\nCraft at: Source Workbench · 27.5 Source Energy\nIngredients and placement (slash starts a new row): Center: Iron Sword. Outer slots: Gold Ingot ×2, Leather ×1, Amethyst Shard ×1",
+      "A thought · Before the second stage of the most difficult ritual, what did I need to leave between the eight pedestals?"
+    ],
+    [
+      "Entries open with the related knowledge. Rituals with the same center item also check chalk type, seals and offerings. The initiator must have more health than each health cost. Presented seals are retained. Ender Return, Recall, Follow and Swap draw twice as much energy per second beyond 128 blocks horizontally. Preview the core first.",
+      "Ender Follow Bond. Use an Ender circle to follow the target linked to the seal. Check the target, distance and destination first. Center one Chorus Flower. Base success is 55%, with 3 percentage points per valid stabilizer up to 95%. An Amethyst Cluster adds 5 points and a Crystal trait adds 4 points. Failure costs 5 SAN.",
+      "Ritual stage: 1\nDuration: 10s\nBase Source Energy per second: 2\nStage offerings: Present 1 Life Pact (kept), Ender Pearl ×2",
+      "Ritual stage: 2\nDuration: 15s\nBase Source Energy per second: 3\nStage offerings: Chorus Fruit ×4",
+      "Ender Feather Mutation. Use an Ender circle and center one Phantom Membrane. The target of the seal gains Feather Mutation for 300 seconds. Base success is 75%, with 3 percentage points per valid stabilizer up to 98%. An Amethyst Cluster adds 4 points and a Crystal trait adds 3 points. Failure costs 3 SAN.",
+      "Ritual stage: 1\nDuration: 10s\nBase Source Energy per second: 2\nStage offerings: Present 1 Life Pact (kept), Feather ×4",
+      "Ender Recall. Use an Ender circle and center one Eye of Ender to bring back the target of the seal. Base success is 60%, with 3 percentage points per valid stabilizer up to 95%. A Void Eye adds 5 points and an Eye trait adds 4 points. Failure costs 4 SAN.",
+      "Ritual stage: 1\nDuration: 10s\nBase Source Energy per second: 2\nStage offerings: Present 1 Life Pact (kept), Ender Pearl ×2",
+      "Ritual stage: 2\nDuration: 10s\nBase Source Energy per second: 3\nStage offerings: Chorus Fruit ×2",
+      "Ender Swap. Use an Ender circle and center one Eye of Ender to exchange places with the target of the seal. Base success is 60%, with 3 percentage points per valid stabilizer up to 95%. A Void Eye adds 5 points and an Eye trait adds 4 points. Failure costs 4 SAN.",
+      "Ritual stage: 1\nDuration: 10s\nBase Source Energy per second: 3\nStage offerings: Present 1 Life Pact (kept), Ender Pearl ×4",
+      "Linked Equal Damage. Use a red circle and center one Wither Rose. The ritual attempts 8 damage to an eligible seal target within 64 blocks, then deals the target's actual health lost to the initiator. Base success is 50%, with 4 percentage points per valid stabilizer up to 90%. A Fang Bone Cage adds 6 points and a Bone trait adds 4 points. Failure costs 10 SAN.",
+      "Ritual stage: 1\nDuration: 10s\nBase Source Energy per second: 3\nStage offerings: Present 1 Life Pact (kept), Soul Sand ×2",
+      "Ritual stage: 2\nDuration: 10s\nBase Source Energy per second: 4\nStage offerings: Nether Quartz ×4",
+      "Steal Life. Use a red circle and center one Ghast Tear. Drain donors within 5 blocks to heal the initiator, up to 1 health per second and 10 in total. Base success is 60%, with 4 percentage points per valid stabilizer up to 95%. A Fang Bone Cage adds 5 points and a Bone trait adds 3 points. Failure costs 6 SAN.",
+      "Ritual stage: 1\nDuration: 10s\nBase Source Energy per second: 2\nStage offerings: Nether Wart ×4, Fermented Spider Eye ×1",
+      "Infernal Empowerment. Use a red circle and center one Blaze Powder. The ritual makes an empowerment field of radius 6 blocks for 90 seconds, with a maintenance cost of 2 Source Energy per second. Base success is 55%, with 4 percentage points per valid stabilizer up to 95%. A Slag Crucible adds 5 points and a Flame trait adds 4 points. Failure costs 8 SAN.",
+      "Ritual stage: 1\nDuration: 15s\nBase Source Energy per second: 3\nStage offerings: Blaze Powder ×4, Magma Cream ×2",
+      "Ritual stage: 2\nDuration: 5s\nBase Source Energy per second: 4\nStage offerings: Initiator pays 1 health (half a heart)",
+      "Life to Source. Use a red circle and center one Golden Apple. Cows, sheep, pigs or chickens within 5 blocks donate up to 1 health per second for 2 Source Energy. The donor keeps at least 1 health. Eligible altars with room within 24 blocks receive the energy. Base success is 85%, with 4 percentage points per valid stabilizer up to 98%. Failure costs 6 SAN.",
+      "Ritual stage: 1\nDuration: 10s\nBase Source Energy per second: 1\nStage offerings: Redstone Dust ×2, Fermented Spider Eye ×1",
+      "Curse of Decay. Use a red circle and center one Wither Rose. The curse affects a seal target within 64 blocks for 120 seconds. Base success is 55%, with 4 percentage points per valid stabilizer up to 92%. A Fang Bone Cage adds 5 points and a Bone trait adds 4 points. Failure costs 8 SAN.",
+      "Ritual stage: 1\nDuration: 10s\nBase Source Energy per second: 3\nStage offerings: Present 1 Life Pact (kept), Soul Soil ×4",
+      "Call Rain. Use a white circle and center one Water Bucket. Rain falls for 180 seconds. Base success is 85%, with 4 percentage points per valid stabilizer up to 98%. Failure costs 4 SAN.",
+      "Ritual stage: 1\nDuration: 10s\nBase Source Energy per second: 2\nStage offerings: Kelp ×2, Lapis Lazuli ×1",
+      "Clear Rain. Use a white circle and center one Blaze Powder. Clear weather lasts 180 seconds. Base success is 85%, with 4 percentage points per valid stabilizer up to 98%. Failure costs 4 SAN.",
+      "Ritual stage: 1\nDuration: 10s\nBase Source Energy per second: 2\nStage offerings: Sunflower ×1, Glowstone Dust ×2",
+      "A thought · A Golden Apple and a bucket of water can each sit at the center. What would I give to this land?"
+    ]
+  ],
+  "white_skip_night": [
+    [
+      "The night watchman followed when I borrowed the village bell. He looked at the core and at the empty rope in his hand. One bell was still missing. Dawn had come by the time the second bell vanished from its pedestal. The frame at the end of the street stayed empty until afternoon.",
+      "Projection · Anchor the white circle at the core. Put one Bell in the center and set the other on an outer pedestal in stage two. Find Bells in villages, smelt Raw Gold for Gold Ingots and craft Bone Meal from bones. Start at night. Success advances the Overworld to morning at time 1,000. Both stages cost 50 Source Energy total. Base success is 70%, with 4 percentage points per valid stabilizer up to 98%. Light and Time stabilizer traits each add 4 points. Failure costs 5 SAN.",
+      "Ritual stage: 1\nDuration: 10s\nBase Source Energy per second: 2\nStage offerings: Bone Meal ×4",
+      "Ritual stage: 2\nDuration: 10s\nBase Source Energy per second: 3\nStage offerings: Gold Ingot ×1, Bell ×1",
+      "A thought · Which bell has to be there from the start, and which rings after the circle has turned?"
+    ]
+  ],
+  "red_summon_lightning": [
+    [
+      "The first time I called lightning, I hung my cloak on a little tree outside the circle. The second flash came half a beat after the first. The tree was still there after the third, with the brass clasp melted into its bark. Since then I have cleared the dry grass for a dozen paces around the circle first.",
+      "Projection · Lay out the red circle and put one Lightning Rod in its core. The eight inner pedestals hold the first eight offerings. Three Copper Ingots in a vertical column make a Lightning Rod. Stage two costs the initiator 2 health, so keep more than one heart. Both stages cost 85 Source Energy total. Success attempts three fire-starting strikes 6–12 blocks from the core, 10 ticks apart. See the Source Workbench table in Brewing for Charged Runic Magic Stone. Base success is 50%, with 4 percentage points per valid stabilizer up to 95%. A Soul Candle Cluster adds 6 points and a Flame trait adds 4 points. Failure costs 8 SAN.",
+      "Ritual stage: 1\nDuration: 15s\nBase Source Energy per second: 3\nStage offerings: Copper Ingot ×4, Redstone Dust ×4",
+      "Ritual stage: 2\nDuration: 10s\nBase Source Energy per second: 4\nStage offerings: Initiator pays 2 health (one heart)",
+      "A thought · The first flash came after all the ingredients left my hands. How close was I when the second one struck?"
+    ]
+  ],
+  "ender_return_to_respawn": [
+    [
+      "After I moved, I held the key to my old house between two fingers as I started the ritual. When the violet light faded I stood by my new bed with a key that could not open its door. I always look in on my bedroom now before a long journey.",
+      "Projection · Set up the Ender circle with one Eye of Ender at its center. Remove any Life Pact from the pedestals. Make an Eye of Ender from an Ender Pearl and Blaze Powder. Chorus Plants in the End give Chorus Fruit. Check your respawn point in the same dimension and a safe landing with the Codex. The two stages cost 65 Source Energy up to 128 blocks horizontally, or 130 beyond that. Success teleports the initiator. Base success is 50%, with 3 percentage points per valid stabilizer up to 95%. A Starsand Hourglass adds 5 points and an Eye trait adds 4 points. Failure costs 5 SAN.",
+      "Ritual stage: 1\nDuration: 10s\nBase Source Energy per second: 2\nStage offerings: Ender Pearl ×1",
+      "Ritual stage: 2\nDuration: 15s\nBase Source Energy per second: 3\nStage offerings: Chorus Fruit ×2",
+      "A thought · I remember the old road. The seal remembers someone else. Whose home is the circle recognizing this time?"
+    ]
+  ],
+  "summon_chimera": [
+    [
+      "That night I first saw two horns against the wall, then the shadow of a wing. I raised a hand to count the feet and finally saw all three shadows came from one body. I cut a sliver from the split doorframe and left it between these leaves.",
+      "Projection · Set a white circle in the Overworld with one Nether Star from a Wither in the core. Build on solid ground with 5 by 5 blocks of open space and 6 blocks of height. Use Easy, Normal or Hard difficulty and stay close. Summoning requires the Chimera ritual knowledge and cannot run while a Chimera is active in this dimension. Place Leather, Blaze Powder and Feathers on two pedestals each. Leave two open for Phantom Membranes. Both stages cost 120 Source Energy total. Base success is 85%, with 3 percentage points per valid stabilizer up to 100%. A Bone Bell adds 4 points. Failure costs 10 SAN.",
+      "Ritual stage: 1\nDuration: 20s\nBase Source Energy per second: 3\nStage offerings: Leather ×2, Blaze Powder ×2, Feather ×2",
+      "Ritual stage: 2\nDuration: 15s\nBase Source Energy per second: 4\nStage offerings: Phantom Membrane ×2",
+      "A thought · Had I drawn the circle in the room where I first marked the shadows, where would the beam have caught it?"
+    ],
+    [
+      "I added this page after my first living Chimera. Remember where it appeared and keep the open ground between it and the core in view. The Nether Star brings the creature forth. Its Chimera Core comes from the battle.",
+      "A thought · I saw its three shadows. Where is the part I can take back to the table?"
+    ],
+    [
+      "Land the killing blow yourself to record the victory. The spoils are one Chimera Core, sixteen Chimera Hides and one Chimera Heart. Collect them and see Chimera in Alchemy for the recipes for Stitched Chimera Hide and the Chimera Furnace.",
+      "A thought · How much does the hide in my hand feel like the leather I laid on the pedestals before the fight?"
+    ]
+  ]
+}
