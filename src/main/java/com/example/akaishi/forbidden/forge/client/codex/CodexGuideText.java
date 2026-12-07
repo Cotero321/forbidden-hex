@@ -40,6 +40,10 @@ public final class CodexGuideText {
             return new Paragraph(line.substring(divider + 1), gate[0], gate.length > 1 ? gate[1] : "");
         }
 
+        CodexGuideReferences.Key reference() {
+            return condition.equals("ref") ? CodexGuideReferences.Key.parse(value) : null;
+        }
+
         Visibility visibility() {
             return switch (condition) {
                 case "" -> Visibility.READABLE;
@@ -103,5 +107,6 @@ public final class CodexGuideText {
         }
         editions = Map.copyOf(loaded);
         CodexHeldPages.clearBodyCache();
+        CodexHeldReferencePages.clear();
     }
 }
