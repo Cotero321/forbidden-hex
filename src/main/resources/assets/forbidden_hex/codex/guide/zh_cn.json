@@ -1070,6 +1070,7 @@
       "用自己的空白印记点按亲手放置的寻路石，再把绑定的印记放到供座上。",
       "目标须在同维度已加载的区块内。结算时仅施术者收到从阵心算起的东西、南北偏移和水平距离。",
       "@ref/ritual/forbidden_hex:white_waystone_bearings|",
+      "@ref/composed/forbidden_hex:bearings_field_note|",
       "@ref/recipe/forbidden_hex:forbidden_hex_waystone|",
       "@ref/recipe/forbidden_hex:forbidden_hex_waystone_mark|"
     ]

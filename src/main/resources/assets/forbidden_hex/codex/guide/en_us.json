@@ -1070,6 +1070,7 @@
       "Use a blank mark on a waystone you placed, then set the bound mark on a pedestal.",
       "Keep the stone loaded in the same dimension. Only the caster receives the east–west and north–south offsets and horizontal distance from the altar.",
       "@ref/ritual/forbidden_hex:white_waystone_bearings|",
+      "@ref/composed/forbidden_hex:bearings_field_note|",
       "@ref/recipe/forbidden_hex:forbidden_hex_waystone|",
       "@ref/recipe/forbidden_hex:forbidden_hex_waystone_mark|"
     ]

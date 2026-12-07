@@ -83,7 +83,7 @@ final class CodexHeldVectorText {
 
         /**
          * 记一个字：字格左缘 {@code x}、行顶 {@code y}、宽 {@code cell}，每 em {@code size} 个画布单位，坐标在
-         * {@code pose} 里。缺字使用文楷问号占位
+         * {@code pose} 里。缺字在绘制时查原版 Unicode 字库
          */
         boolean cell(Matrix4f pose, int codepoint, float x, float y, float cell, float size, int argb) {
             return cell(pose, codepoint, x, y, cell, size, argb, 0f);
@@ -92,7 +92,7 @@ final class CodexHeldVectorText {
         /** 同上，另按 {@code blur}（em）模糊；0 为清晰 */
         boolean cell(Matrix4f pose, int codepoint, float x, float y, float cell, float size, int argb, float blur) {
             if (!covered(pose, x + cell * 0.5f, y + size * 0.5f)) {
-                items.add(new Cell(pose, font.has(codepoint) ? codepoint : '?', x, y, cell, size, argb, blur));
+                items.add(new Cell(pose, codepoint, x, y, cell, size, argb, blur));
             }
             return true;
         }
@@ -306,7 +306,7 @@ final class CodexHeldVectorText {
                     float advance = metrics.width(FormattedCharSequence.codepoint(codepoint, style)) * scale;
                     if (!Character.isWhitespace(codepoint) && !Character.isSpaceChar(codepoint)
                             && Character.getType(codepoint) != Character.FORMAT) {
-                        sink.cell(identity, frame.font.has(codepoint) ? codepoint : '?',
+                        drawCell(sink, frame.font, identity, codepoint,
                                 pen[0], lineY, advance, size, 0xFFF4E9D7, 0);
                     }
                     pen[0] += advance;
@@ -314,6 +314,17 @@ final class CodexHeldVectorText {
                 });
             }
         });
+    }
+
+    private static boolean drawCell(VectorText.Sink sink, VectorFont font, Matrix4f pose, int codepoint,
+                                    float x, float y, float cell, float size, int argb, float blur) {
+        if (!font.has(codepoint)) {
+            if (blur == 0 && CodexSupplementalGlyphs.draw(sink, pose, codepoint, x, y, cell, size, argb)) {
+                return true;
+            }
+            codepoint = '?';
+        }
+        return sink.cell(pose, codepoint, x, y, cell, size, argb, blur);
     }
 
     private sealed interface Item permits Cell, Rect {
@@ -366,7 +377,7 @@ final class CodexHeldVectorText {
         boolean drawn = VectorText.draw(frame.font, frame.projection, frame.modelView, sink -> {
             for (Item item : frame.items) {
                 if (item instanceof Cell c) {
-                    if (sink.cell(c.pose(), c.codepoint(), c.x(), c.y(), c.cell(), c.size(), c.argb(), c.blur())) {
+                    if (drawCell(sink, frame.font, c.pose(), c.codepoint(), c.x(), c.y(), c.cell(), c.size(), c.argb(), c.blur())) {
                         queued[0]++;
                     }
                 } else if (item instanceof Rect r) {

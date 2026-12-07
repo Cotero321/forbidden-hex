@@ -1,4 +1,7 @@
 {
+  "codex.forbidden_hex.sheet.bearings.title": "阵心测距",
+  "codex.forbidden_hex.sheet.bearings.focus": "阵心物品",
+  "codex.forbidden_hex.sheet.bearings.measure": "从阵心向东六格，再向南八格，便是寻路石。两地的水平直线距离为十格。",
   "gui.forbidden_hex.codex.reading.index": "已知条目索引",
   "gui.forbidden_hex.codex.reading.bookmarks": "我的书签",
   "gui.forbidden_hex.codex.reading.query": "按名称查找",

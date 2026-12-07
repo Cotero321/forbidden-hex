@@ -115,13 +115,17 @@ final class CodexPageIcons {
                 pixels[i] = (c & 0xff000000) | (red << 16) | (green << 8) | blue;
             }
         }
+        return colorRuns(pixels, SIZE, SIZE);
+    }
+
+    static List<Run> colorRuns(int[] pixels, int width, int height) {
         List<Run> runs = new ArrayList<>();
-        for (int y = 0; y < SIZE; y++) {
+        for (int y = 0; y < height; y++) {
             int x = 0;
-            while (x < SIZE) {
+            while (x < width) {
                 int start = x++;
-                int rgb = pixels[y * SIZE + start];
-                while (x < SIZE && pixels[y * SIZE + x] == rgb) x++;
+                int rgb = pixels[y * width + start];
+                while (x < width && pixels[y * width + x] == rgb) x++;
                 if ((rgb >>> 24) != 0) runs.add(new Run(start, y, x, rgb));
             }
         }

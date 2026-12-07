@@ -1,4 +1,7 @@
 {
+  "codex.forbidden_hex.sheet.bearings.title": "Measuring from the altar",
+  "codex.forbidden_hex.sheet.bearings.focus": "Altar focus",
+  "codex.forbidden_hex.sheet.bearings.measure": "The waystone lies six blocks east and eight south of the altar. The straight-line distance on level ground is ten blocks.",
   "gui.forbidden_hex.codex.reading.index": "Known entries",
   "gui.forbidden_hex.codex.reading.bookmarks": "Bookmarks",
   "gui.forbidden_hex.codex.reading.query": "Search by name",

@@ -33,7 +33,7 @@ import java.util.Set;
 
 final class CodexGuideReferences {
     private static final String LANG = "gui.forbidden_hex.codex.held.reference.";
-    enum Kind { RECIPE, PROCESS, RITUAL, DROP, SOURCE }
+    enum Kind { RECIPE, PROCESS, RITUAL, DROP, SOURCE, COMPOSED }
 
     record Key(Kind kind, ResourceLocation id) {
         static Key parse(String value) {
@@ -108,6 +108,7 @@ final class CodexGuideReferences {
         CodexGuideSources.add(references, chapter);
         CodexGuideProcesses.addDynamic(references, chapter);
         CodexGuideRituals.add(references, chapter);
+        references.addAll(CodexComposedPages.forChapter(entry.node().id()));
         var markers = markers(entry);
         return references.stream().filter(ref -> entry.canReadStage(ref.stage))
                 .sorted(Comparator.comparingInt(Reference::stage).thenComparingInt(ref -> {
