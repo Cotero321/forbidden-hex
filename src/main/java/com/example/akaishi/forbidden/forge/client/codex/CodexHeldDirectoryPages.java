@@ -132,6 +132,9 @@ final class CodexHeldDirectoryPages {
                 rightAligned(page, mark, markRight, y, MARK_SCALE, NEW_INK);
             }
         }
+        float firstTool = VOLUME_FIRST + CodexHeldIndex.volumes() * VOLUME_PITCH;
+        drawTitle(page, bold(CodexReadingScreen.text("index")), LEFT, firstTool, RIGHT - LEFT);
+        drawTitle(page, bold(CodexReadingScreen.text("bookmarks")), LEFT, firstTool + VOLUME_PITCH, RIGHT - LEFT);
     }
 
     /** iconVisible is the same item visibility check used by the body and its reference pages. */

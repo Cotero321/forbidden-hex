@@ -162,7 +162,7 @@ final class CodexHeldVectorText {
             }
         }
 
-        private boolean hitRegion(Matrix4f pose, float x0, float y0, float x1, float y1) {
+        boolean hitRegion(Matrix4f pose, float x0, float y0, float x1, float y1) {
             if (pointer == null || !pointer.area().contains(pointer.x(), pointer.y())) return false;
             PaperFace region = new PaperFace(point(pose, x0, y0, 0), point(pose, x1, y0, 0),
                     point(pose, x1, y1, 0), point(pose, x0, y1, 0));
@@ -245,7 +245,8 @@ final class CodexHeldVectorText {
         static Pointer read(Minecraft client) {
             // Chat releases the existing pointer while leaving the first-person book visible.
             // Other screens own their pointer and continue to cover the hand.
-            if (!client.isWindowActive() || client.screen != null && !(client.screen instanceof ChatScreen)) {
+            if (!client.isWindowActive() || client.screen != null && !(client.screen instanceof ChatScreen)
+                    && !(client.screen instanceof CodexReadingScreen)) {
                 return null;
             }
             var window = client.getWindow();

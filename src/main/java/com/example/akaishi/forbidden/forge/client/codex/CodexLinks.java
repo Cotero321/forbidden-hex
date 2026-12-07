@@ -27,7 +27,8 @@ final class CodexLinks {
     private static final String KEY = "gui.forbidden_hex.codex.link.";
     private static final int HISTORY_LIMIT = 32;
     private static final int REQUEST_TIMEOUT = 80;
-    private static final ArrayDeque<View> HISTORY = new ArrayDeque<>();
+    private record Visit(View view, CodexReadingScreen.Position list) {}
+    private static final ArrayDeque<Visit> HISTORY = new ArrayDeque<>();
     private static ClientLevel world;
     private static Request pending;
     private static final long HOLD_MILLIS = 500;
@@ -148,9 +149,11 @@ final class CodexLinks {
         if (client.screen == null) {
             if (back && CodexHeldBook.isReading(player) && CodexHeldBook.busyTicks() == 0 && !HISTORY.isEmpty()) {
                 pending = null;
-                var view = HISTORY.removeLast();
-                int page = Math.min(view.page(), CodexHeldPages.bodySpreads(view) - 1);
+                var visit = HISTORY.removeLast();
+                var view = visit.view();
+                int page = view.level() == Level.BODY ? Math.min(view.page(), CodexHeldPages.bodySpreads(view) - 1) : view.page();
                 CodexHeldBook.followLink(player, new View(view.level(), view.volume(), view.entry(), page, view.material()), true);
+                if (visit.list() != null) client.setScreen(new CodexReadingScreen(visit.list()));
             }
         }
         if (pending == null) return;
@@ -265,10 +268,14 @@ final class CodexLinks {
     }
 
     private static void visit(LocalPlayer player, View destination) {
+        visit(player, destination, null);
+    }
+
+    static void visit(LocalPlayer player, View destination, CodexReadingScreen.Position list) {
         var origin = CodexHeldBook.view();
         if (origin.equals(destination)) return;
         if (HISTORY.size() == HISTORY_LIMIT) HISTORY.removeFirst();
-        HISTORY.addLast(origin);
+        HISTORY.addLast(new Visit(origin, list));
         pointAt(ItemStack.EMPTY);
         CodexHeldBook.followLink(player, destination, false);
     }

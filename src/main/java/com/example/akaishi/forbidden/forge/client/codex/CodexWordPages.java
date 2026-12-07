@@ -35,6 +35,10 @@ final class CodexWordPages {
                 && entry.node().id().getPath().equals("words") ? FACES.size() : 0;
     }
 
+    static boolean readable(int face) {
+        return FACES.get(face).words().stream().anyMatch(word -> CodexHeldIndex.knowsWord(word.id()));
+    }
+
     static void draw(CodexHeldPages.Page page, int face) {
         Face group = FACES.get(face);
         boolean recognized = ReworkWordCatalog.all().stream().anyMatch(word ->

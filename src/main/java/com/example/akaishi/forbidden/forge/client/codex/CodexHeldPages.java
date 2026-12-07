@@ -334,6 +334,10 @@ final class CodexHeldPages {
         View v = f.view();
         if (p.vector() == null) return;
         CodexPaperArt.draw(p, f);
+        if (v.level() == Level.VOLUMES && Minecraft.getInstance().screen instanceof CodexReadingScreen list) {
+            list.draw(p, f.left());
+            return;
+        }
         switch (v.level()) {
             case VOLUMES -> {
                 if (f.left()) {
@@ -351,6 +355,9 @@ final class CodexHeldPages {
             }
             case BODY -> body(p, v, 2 * v.page() + (f.left() ? 0 : 1));
             case SPECIMEN -> specimen(p, CodexIdentification.specimen(v.material()), v, f.left());
+        }
+        if (!f.left() && (v.level() == Level.BODY || v.level() == Level.SPECIMEN)) {
+            CodexReadingScreen.drawBookmark(p, v);
         }
     }
 
@@ -437,7 +444,7 @@ final class CodexHeldPages {
         return proseSpreads(entry) + appendices(entry).size();
     }
 
-    private static List<ItemStack> appendices(Entry entry) {
+    static List<ItemStack> appendices(Entry entry) {
         BodyKey key = new BodyKey(entry.node().id(), entry.progress().stage(), entry.progress().visibleStages());
         return APPENDICES.computeIfAbsent(key, ignored -> entry.node().pages().stream()
                 .filter(section -> section.suffix().startsWith("appendix.") && section.stageIndex() <= entry.progress().stage())
@@ -452,6 +459,27 @@ final class CodexHeldPages {
         int first = firstCapacity();
         int pages = lines <= first ? 1 : 1 + (int) Math.ceil((lines - first) / (double) restCapacity());
         return Math.max(1, (pages + 1) / 2);
+    }
+
+    static boolean readableProseSpread(Entry entry, int spread) {
+        if (!entry.state().readable() || spread < 0 || spread >= proseSpreads(entry)) return false;
+        if (entry.state() == State.KNOWN) return true;
+        var lines = bodyLines(Minecraft.getInstance().font, entry);
+        int clear = clearLines(entry, lines.size());
+        int first = firstCapacity();
+        int rest = restCapacity();
+        int from = spread == 0 ? 0 : first + (spread * 2 - 1) * rest;
+        int to = Math.min(lines.size(), first + (spread * 2 + 1) * rest);
+        for (int i = from; i < to; i++) {
+            BodyLine line = lines.get(i);
+            if (line.text() != FormattedCharSequence.EMPTY && !line.obscure() && (i < clear || line.story())) return true;
+        }
+        return false;
+    }
+
+    private static int clearLines(Entry entry, int count) {
+        return entry.state() == State.KNOWN || !CodexGuideText.stages(entry.node().id()).isEmpty()
+                ? count : (int) Math.floor(count * entry.progress().understood());
     }
 
     static int spread(Entry entry, int stage, int paragraph) {
@@ -579,8 +607,7 @@ final class CodexHeldPages {
             y = TOP_Y;
         }
         var stages = CodexGuideText.stages(e.node().id());
-        int clear = e.state() == State.KNOWN || !stages.isEmpty() ? lines.size()
-                : (int) Math.floor(lines.size() * e.progress().understood());
+        int clear = clearLines(e, lines.size());
         for (int i = from; i < Math.min(lines.size(), from + count); i++) {
             BodyLine line = lines.get(i);
             FormattedCharSequence seq = line.text();

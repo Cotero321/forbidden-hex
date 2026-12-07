@@ -452,6 +452,7 @@ public final class CodexHeldBook implements GeoAnimatable {
                 }
                 sound(player, SoundEvents.BOOK_PAGE_TURN, 0.8f, 0.9f + player.getRandom().nextFloat() * 0.2f);
             }
+            case OPEN_READING_LIST -> Minecraft.getInstance().setScreen(new CodexReadingScreen(view.page()));
             case REFUSE -> {
                 // 书一抖、低沉的纸声；抖完之前不接新输入
                 shakeAge = 0;
@@ -476,6 +477,7 @@ public final class CodexHeldBook implements GeoAnimatable {
         int up = CodexBookKeys.drain(CodexBookKeys.UP);
         int down = CodexBookKeys.drain(CodexBookKeys.DOWN);
         boolean contents = CodexBookKeys.drain(CodexBookKeys.CONTENTS) > 0;
+        boolean bookmark = CodexBookKeys.drain(CodexBookKeys.BOOKMARK) > 0;
         boolean study = CodexBookKeys.drain(CodexBookKeys.STUDY) > 0;
         Minecraft mc = Minecraft.getInstance();
         tickRemote(mc.level);
@@ -503,6 +505,10 @@ public final class CodexHeldBook implements GeoAnimatable {
         b.advancePose();
         b.selectAge = Math.min(IDLE, b.selectAge + 1);
         b.shakeAge = Math.min(IDLE, b.shakeAge + 1);
+        if (mc.screen instanceof CodexReadingScreen) return;
+        if (bookmark && mc.screen == null && b.phase == Phase.OPEN && b.busyTicks == 0) {
+            CodexReadingScreen.toggleBookmark(player, b.view);
+        }
         if (study && mc.screen == null && b.phase == Phase.OPEN && b.busyTicks == 0
                 && b.view.level() == CodexHeldNav.Level.BODY) {
             CodexHeldIndex.Entry entry = CodexHeldIndex.entry(b.view.volume(), b.view.entry());

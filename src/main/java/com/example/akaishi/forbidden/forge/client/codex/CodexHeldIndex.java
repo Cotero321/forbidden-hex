@@ -108,7 +108,7 @@ final class CodexHeldIndex {
 
     private static boolean readingChanged(Progress before, Progress after) {
         return before.state() != after.state() || before.stage() != after.stage()
-                || before.visibleStages() != after.visibleStages();
+                || before.visibleStages() != after.visibleStages() || before.understood() != after.understood();
     }
 
     static void recipesUpdated(RecipesUpdatedEvent event) {
@@ -121,6 +121,7 @@ final class CodexHeldIndex {
     }
 
     static long visibilityRevision() { return visibilityRevision; }
+    static Set<String> knownMaterialKeys() { return materials; }
     static boolean knowsMaterial(String key) {
         boolean active = key.endsWith("/active");
         String item = active ? key.substring(0, key.length() - "/active".length()) : key;

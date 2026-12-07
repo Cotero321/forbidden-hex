@@ -20,7 +20,11 @@ final class CodexHeldNav {
     enum Level { VOLUMES, ENTRIES, BODY, SPECIMEN }
 
     /** 一次导航的结果：不动 / 选框移动（不翻页）/ 往后翻 / 往前翻 / 拒绝进入 */
-    enum Outcome { NONE, MOVE, FLIP_NEXT, FLIP_PREV, REFUSE }
+    enum Outcome { NONE, MOVE, FLIP_NEXT, FLIP_PREV, REFUSE, OPEN_READING_LIST }
+
+    // The two utility rows follow the volumes. Keep volume/entry anchored to a real chapter.
+    static final int INDEX_ROW = 1;
+    static final int BOOKMARKS_ROW = 2;
 
     /**
      * 书此刻摊开的内容：{@code volume} 册目录选中 / 当前册，{@code entry} 篇目录选中 / 当前篇，{@code page} 正文跨页（0 起）
@@ -34,7 +38,8 @@ final class CodexHeldNav {
 
         /** 目录页上的选中行 */
         int selection() {
-            return level == Level.VOLUMES ? volume : entry;
+            if (level != Level.VOLUMES) return entry;
+            return page == 0 ? volume : CodexHeldIndex.volumes() + page - 1;
         }
     }
 
@@ -51,9 +56,14 @@ final class CodexHeldNav {
     static Step move(View v, int dir, int spreads) {
         return switch (v.level()) {
             case VOLUMES -> {
-                int to = clamp(v.volume() + dir, CodexHeldIndex.volumes());
+                int volumes = CodexHeldIndex.volumes();
+                int to = clamp(v.selection() + dir, volumes + 2);
+                if (to == v.selection()) yield Step.none(v);
+                if (to >= volumes) {
+                    yield new Step(new View(Level.VOLUMES, v.volume(), v.entry(), to - volumes + 1), Outcome.MOVE);
+                }
                 // 换册时篇目选择回到第一篇；同一册来回进出保留原选
-                yield to == v.volume() ? Step.none(v) : new Step(new View(Level.VOLUMES, to, 0, 0), Outcome.MOVE);
+                yield new Step(new View(Level.VOLUMES, to, 0, 0), Outcome.MOVE);
             }
             case ENTRIES -> {
                 int to = clamp(v.entry() + dir, CodexHeldIndex.size(v.volume()));
@@ -83,7 +93,8 @@ final class CodexHeldNav {
 
     static Step confirm(View v, int spreads) {
         return switch (v.level()) {
-            case VOLUMES -> new Step(new View(Level.ENTRIES, v.volume(), v.entry(), 0), Outcome.FLIP_NEXT);
+            case VOLUMES -> v.page() > 0 ? new Step(v, Outcome.OPEN_READING_LIST)
+                    : new Step(new View(Level.ENTRIES, v.volume(), v.entry(), 0), Outcome.FLIP_NEXT);
             case ENTRIES -> CodexHeldIndex.size(v.volume()) > 0
                     && CodexHeldIndex.entry(v.volume(), v.entry()).state().readable()
                     ? new Step(new View(Level.BODY, v.volume(), v.entry(), 0), Outcome.FLIP_NEXT)

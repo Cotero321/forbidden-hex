@@ -35,6 +35,7 @@ public final class CodexHeldReferencePages {
             new CodexGuideReferences.Reference(null, 0, (page, level) -> {}, null);
     private static ClientLevel cachedLevel;
     private static long cachedVisibility;
+    private static long revision;
 
     record RecipeLink(ResourceLocation node, ResourceLocation recipe) {}
     record ProducerLink(CodexHeldNav.View view, boolean source) {}
@@ -149,9 +150,14 @@ public final class CodexHeldReferencePages {
     }
 
     static int spread(CodexHeldIndex.Entry entry, CodexGuideReferences.Key key) {
+        return spread(entry, key, 0);
+    }
+
+    static int spread(CodexHeldIndex.Entry entry, CodexGuideReferences.Key key, int occurrence) {
         var pages = references(entry);
         for (int i = 0; i < pages.size(); i++) {
             if (!key.equals(pages.get(i).key())) continue;
+            if (occurrence-- != 0) continue;
             if (key.kind() == CodexGuideReferences.Kind.RECIPE) {
                 var level = Minecraft.getInstance().level;
                 var recipe = level.getRecipeManager().byKey(key.id());
@@ -167,9 +173,12 @@ public final class CodexHeldReferencePages {
 
     static void clear() {
         PAGES.clear();
+        revision++;
     }
 
-    private static List<CodexGuideReferences.Reference> references(CodexHeldIndex.Entry entry) {
+    static long revision() { return revision; }
+
+    static List<CodexGuideReferences.Reference> references(CodexHeldIndex.Entry entry) {
         var level = Minecraft.getInstance().level;
         if (level == null || !entry.state().readable()) return List.of();
         long visibility = CodexHeldIndex.visibilityRevision() + CodexIdentification.revision();
@@ -182,7 +191,7 @@ public final class CodexHeldReferencePages {
         return PAGES.computeIfAbsent(key, ignored -> arrange(entry, CodexGuideReferences.collect(level, entry)));
     }
 
-    private static int prefixFaces(CodexHeldIndex.Entry entry) {
+    static int prefixFaces(CodexHeldIndex.Entry entry) {
         return CodexWordPages.count(entry) + (hasStructure(entry) ? 1 : 0)
                 + (CodexProjectionPlans.hasGuide(entry) ? 1 : 0);
     }
