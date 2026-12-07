@@ -81,6 +81,7 @@ public final class NetherWorldgen {
         Registrar<net.minecraft.world.level.levelgen.feature.Feature<?>> features = RegistrarManager.get(AkaishiForbiddenMod.MOD_ID).get(Registries.FEATURE);
         features.register(id("layered_patch_g11"), LayeredNetherPatchFeature::new);
         features.register(id("sinking_spring"), SinkingSpringFeature::new);
+        features.register(id("upper_wild_site"), UpperWildSiteFeature::new);
         features.register(id("duskroot_trees_g11c"), () -> new NetherVegetationFeature(true));
         features.register(id("nether_flora_g11c"), () -> new NetherVegetationFeature(false));
         features.register(id("nether_groundcover_g11d"), NetherGroundcoverFeature::new);

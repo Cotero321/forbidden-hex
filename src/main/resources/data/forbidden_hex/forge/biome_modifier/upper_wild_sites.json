@@ -1,0 +1,6 @@
+{
+  "type": "forge:add_features",
+  "biomes": "#forbidden_hex:remnant_settlement_habitat",
+  "features": "forbidden_hex:upper_wild_site",
+  "step": "surface_structures"
+}

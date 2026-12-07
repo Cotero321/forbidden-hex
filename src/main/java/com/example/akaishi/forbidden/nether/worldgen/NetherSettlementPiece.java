@@ -37,13 +37,15 @@ public final class NetherSettlementPiece extends StructurePiece {
 
     public NetherSettlementPiece(StructurePieceSerializationContext context, CompoundTag tag) {
         super(NetherWorldgen.SETTLEMENT_PIECE.get(), tag);
-        if (tag.getInt("SettlementVersion") != 1 && tag.getInt("SettlementVersion") != 2) throw new IllegalArgumentException("Unsupported settlement version");
+        int version = tag.getInt("SettlementVersion");
+        if (version < 1 || version > 3) throw new IllegalArgumentException("Unsupported settlement version");
         NetherSettlementLayout.Kind kind;
         try { kind = NetherSettlementLayout.Kind.valueOf(tag.getString("Kind")); }
         catch (IllegalArgumentException invalid) { throw new IllegalArgumentException("Invalid saved settlement kind", invalid); }
         var passage = new T1PassageLayout.Plan(tag.getInt("X"), tag.getInt("Z"), tag.getInt("Lower"),
                 tag.getInt("Upper"), tag.getInt("ExitSign"), tag.getInt("Extra"));
-        plan = new NetherSettlementLayout.Plan(passage, kind, tag.contains("Habitat") ? tag.getString("Habitat") : "ashen_meadow");
+        plan = new NetherSettlementLayout.Plan(passage, kind,
+                tag.contains("Habitat") ? tag.getString("Habitat") : "ashen_meadow", version);
         populatedSlots = tag.getInt("PopulationMask");
         residentInitialized = tag.getBoolean("ResidentInitialized");
         hasStall = !tag.contains("HasStall", net.minecraft.nbt.Tag.TAG_BYTE) || tag.getBoolean("HasStall");
@@ -62,7 +64,7 @@ public final class NetherSettlementPiece extends StructurePiece {
 
     @Override protected void addAdditionalSaveData(StructurePieceSerializationContext context, CompoundTag tag) {
         var p = plan.passage();
-        tag.putInt("SettlementVersion", plan.village() ? 2 : 1);
+        tag.putInt("SettlementVersion", plan.version());
         if (plan.village()) { tag.putInt("PopulationMask", populatedSlots); tag.putString("Habitat", plan.biome()); }
         tag.putString("Kind", plan.kind().name());
         tag.putInt("X", p.x()); tag.putInt("Z", p.z()); tag.putInt("Lower", p.lower());
