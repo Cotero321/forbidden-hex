@@ -299,11 +299,19 @@ public final class ReworkControl {
         return true;
     }
 
-    private static double originalArmor(LivingEntity target) {
+    static double originalArmor(LivingEntity target) {
         var armor = target.getAttribute(Attributes.ARMOR);
         if (armor == null) return 0;
-        var mine = armor.getModifier(WEAKEN_ID);
-        return Math.max(0, armor.getValue() - (mine == null ? 0 : mine.getAmount()));
+        if (armor.getModifier(WEAKEN_ID) == null) return armor.getValue();
+        double base = armor.getBaseValue();
+        for (var modifier : armor.getModifiers(AttributeModifier.Operation.ADDITION))
+            if (!modifier.getId().equals(WEAKEN_ID)) base += modifier.getAmount();
+        double value = base;
+        for (var modifier : armor.getModifiers(AttributeModifier.Operation.MULTIPLY_BASE))
+            value += base * modifier.getAmount();
+        for (var modifier : armor.getModifiers(AttributeModifier.Operation.MULTIPLY_TOTAL))
+            value *= 1 + modifier.getAmount();
+        return armor.getAttribute().sanitizeValue(value);
     }
 
     // ---------------- per-entity tick (expiry, reload re-apply, displacement) ----------------

@@ -67,18 +67,21 @@ public enum WandMod {
     /** 30s 连击第 3 次：冷却再乘（崩解核 0.80 —— 定案 3.4） */
     THIRD_COOLDOWN,
     /** 30s 连击第 3 次（限防御类）：效果乘（壁垒核 1.15） */
-    THIRD_POWER;
+    THIRD_POWER,
+
+    /** 法强（加算点数，0.05 = +5%）：与护甲法强相加，进入古代魔法的“1 + 法强”项 */
+    SPELL_POWER;
 
     /** 词条默认值：系数类 1、绝对/间隔/返还类 0（引擎读缺省词条时用它） */
     public float defaultValue() {
         return switch (this) {
-            case EXTRA_POOL_FLAT, EXTRA_REGEN_INTERVAL, POST_CAST_REFUND -> 0f;
+            case EXTRA_POOL_FLAT, EXTRA_REGEN_INTERVAL, POST_CAST_REFUND, SPELL_POWER -> 0f;
             default -> 1f;
         };
     }
 
     /** 词条是否参与「先乘后夹取」（绝对值词条不夹取 —— 定案 §10.2-2） */
     public boolean multiplicative() {
-        return this != EXTRA_POOL_FLAT && this != EXTRA_REGEN_INTERVAL && this != POST_CAST_REFUND;
+        return this != EXTRA_POOL_FLAT && this != EXTRA_REGEN_INTERVAL && this != POST_CAST_REFUND && this != SPELL_POWER;
     }
 }

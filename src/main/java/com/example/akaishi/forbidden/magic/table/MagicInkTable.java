@@ -102,4 +102,8 @@ public final class MagicInkTable {
     public static int indexOf(String id) {
         return id == null ? -1 : ORDER.indexOf(id);
     }
+
+    public static int requiredLevel(int index) {
+        return index < 3 ? 1 : index < 5 ? 2 : index < 7 ? 3 : index < 8 ? 4 : index < 10 ? 5 : 6;
+    }
 }

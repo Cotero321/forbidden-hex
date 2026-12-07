@@ -1,0 +1,30 @@
+{
+  "type": "forbidden_hex:source_crafting",
+  "center": {
+    "item": "forbidden_hex:forbidden_hex_magic_core_blank"
+  },
+  "ingredients": [
+    {
+      "type": "forge:partial_nbt",
+      "item": "minecraft:potion",
+      "nbt": {
+        "Potion": "minecraft:regeneration"
+      }
+    },
+    {
+      "item": "minecraft:golden_carrot"
+    },
+    {
+      "item": "minecraft:golden_carrot"
+    },
+    {
+      "item": "forbidden_hex:forbidden_hex_mandrake_root"
+    }
+  ],
+  "result": {
+    "item": "forbidden_hex:forbidden_hex_magic_core_life",
+    "count": 1
+  },
+  "knowledge": "forbidden_hex:codex/magic_cores",
+  "source_cost": 70
+}

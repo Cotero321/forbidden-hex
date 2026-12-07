@@ -56,9 +56,11 @@ public final class CoreSemanticVersionGameTests {
         helper.assertTrue(table.getItem(AkaishiInscriptionTableBlockEntity.PRODUCT_SLOT).isEmpty(),"Unsupported core produced legacy output");
         ItemStack legacy=core("beng");
         table.inventory().setItem(AkaishiInscriptionTableBlockEntity.CORE_SLOT,legacy);table.prefillDraftsFromCore();
-        helper.assertTrue(table.selectedWord(0).equals("beng"),"Legacy prefill failed");
+        // 2026-11-28: the table only engraves version-3 cores; an engraved legacy core is refused and not prefilled.
+        helper.assertTrue(table.selectedWord(0).isEmpty(),"Legacy core was prefilled into a rework draft");
+        helper.assertTrue(AkaishiInscriptionTableBlockEntity.coreIssue(legacy)!=null,"Engraved legacy core accepted for re-engraving");
         legacy.getOrCreateTag().putInt(MagicCoreItem.SEMANTIC_VERSION_TAG,99);table.prefillDraftsFromCore();
-        helper.assertTrue(table.selectedWord(0).isEmpty(),"Version-only change reused legacy draft");
+        helper.assertTrue(table.selectedWord(0).isEmpty(),"Unsupported-version core was prefilled");
         helper.succeed();
     }
 

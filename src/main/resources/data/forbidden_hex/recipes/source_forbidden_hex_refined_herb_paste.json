@@ -1,0 +1,23 @@
+{
+  "type": "forbidden_hex:source_crafting",
+  "center": {
+    "item": "forbidden_hex:forbidden_hex_quicklime"
+  },
+  "ingredients": [
+    {
+      "tag": "forbidden_hex:herbs"
+    },
+    {
+      "tag": "forbidden_hex:herbs"
+    },
+    {
+      "tag": "forbidden_hex:herbs"
+    }
+  ],
+  "result": {
+    "item": "forbidden_hex:forbidden_hex_refined_herb_paste",
+    "count": 1
+  },
+  "knowledge": "forbidden_hex:codex/herbs",
+  "source_cost": 40
+}
