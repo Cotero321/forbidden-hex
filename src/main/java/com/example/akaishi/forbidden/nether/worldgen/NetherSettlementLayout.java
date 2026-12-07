@@ -24,11 +24,19 @@ import java.util.function.BiConsumer;
 
 /** Fixed G14 building programs. A plan never changes the persisted G09 shaft program. */
 public final class NetherSettlementLayout {
-    public enum Kind { WEST_HOME, EAST_HOME, STORE, STALL, LOWER_CAMP, LOWER_CAMP_LEFT }
+    public enum Kind { WEST_HOME, EAST_HOME, STORE, STALL, LOWER_CAMP, LOWER_CAMP_LEFT, HAMLET, FARM_VILLAGE, MARKET_TOWN;
+        public static final List<Kind> V1_MODULES = List.of(WEST_HOME, EAST_HOME, STORE, STALL, LOWER_CAMP, LOWER_CAMP_LEFT);
+    }
 
-    public record Plan(T1PassageLayout.Plan passage, Kind kind) {
+    public record Plan(T1PassageLayout.Plan passage, Kind kind, String biome, int version) {
+        public Plan(T1PassageLayout.Plan passage, Kind kind) { this(passage, kind, "ashen_meadow"); }
+        public Plan(T1PassageLayout.Plan passage, Kind kind, String biome) {
+            this(passage, kind, biome, Kind.V1_MODULES.contains(kind) ? 1 : 3);
+        }
+        public boolean village() { return kind == Kind.HAMLET || kind == Kind.FARM_VILLAGE || kind == Kind.MARKET_TOWN; }
         public Plan {
             if (passage == null || kind == null) throw new IllegalArgumentException("Missing settlement plan");
+            if (version < 1) throw new IllegalArgumentException("Invalid settlement version");
         }
         public int feet() { return lower() ? passage.lower() : passage.upper(); }
         public boolean upper() { return !lower(); }
@@ -51,6 +59,7 @@ public final class NetherSettlementLayout {
         builder.build();
         // Separate pieces may meet the original porch, but must never rewrite its rails, stairs or air.
         builder.blocks.keySet().removeIf(shaft::containsKey);
+        if (plan.village() && plan.version() >= 3) builder.finishVillageRoutes(shaft);
         blocks = Collections.unmodifiableMap(builder.blocks);
         walkingFeet = Collections.unmodifiableSet(builder.walkingFeet);
         box = BoundingBox.encapsulatingPositions(blocks.keySet()).orElseThrow();
@@ -78,7 +87,7 @@ public final class NetherSettlementLayout {
             write.accept(placement.pos(), placement.state());
     }
 
-    private static final class Builder {
+    static final class Builder {
         private static final BlockState AIR = Blocks.CAVE_AIR.defaultBlockState();
         private static final BlockState STONE = Blocks.POLISHED_BLACKSTONE_BRICKS.defaultBlockState();
         private static final BlockState ROOF = Blocks.POLISHED_BLACKSTONE_BRICK_STAIRS.defaultBlockState();
@@ -87,6 +96,7 @@ public final class NetherSettlementLayout {
         private final int feet;
         private final Map<BlockPos, BlockState> blocks = new LinkedHashMap<>();
         private final Set<BlockPos> walkingFeet = new LinkedHashSet<>();
+        private final Map<BlockPos, Integer> villageSurfaces = new LinkedHashMap<>();
 
         Builder(Plan plan) { this.plan = plan; passage = plan.passage(); feet = plan.feet(); }
 
@@ -108,8 +118,45 @@ public final class NetherSettlementLayout {
         BlockState log() { return NetherVegetation.STRIPPED_DUSKROOT_LOG.get().defaultBlockState(); }
 
         void foundation(int x1, int z1, int x2, int z2) {
-            fill(x1, -3, z1, x2, -2, z2, NetherTerrainBlocks.CINDERSTONE.get().defaultBlockState());
+            fill(x1, plan.village() ? -5 : -3, z1, x2, -2, z2, NetherTerrainBlocks.CINDERSTONE.get().defaultBlockState());
             fill(x1, -1, z1, x2, -1, z2, STONE);
+            if (plan.village() && plan.version() >= 3)
+                for (int columnX = x1; columnX <= x2; columnX++)
+                    for (int columnZ = z1; columnZ <= z2; columnZ++)
+                        villageSurfaces.put(pos(columnX, 0, columnZ), 0);
+        }
+
+        void villagePlatform(int x1, int z1, int x2, int z2, int height, BlockState surface) {
+            foundation(x1, z1, x2, z2);
+            fill(x1, -1, z1, x2, height - 1, z2, STONE);
+            fill(x1, height - 1, z1, x2, height - 1, z2, surface);
+            fill(x1, height, z1, x2, height + 2, z2, AIR);
+            for (int columnX = x1; columnX <= x2; columnX++)
+                for (int columnZ = z1; columnZ <= z2; columnZ++)
+                    villageSurfaces.put(pos(columnX, 0, columnZ), height);
+        }
+
+        void villageStair(int x1, int x2, int height, int z, Direction ascent) {
+            villagePlatform(x1, z, x2, z, height, STONE);
+            for (int columnX = x1; columnX <= x2; columnX++) {
+                put(columnX, height, z, ROOF.setValue(StairBlock.FACING, ascent));
+                villageSurfaces.remove(pos(columnX, 0, z));
+            }
+        }
+
+        void finishVillageRoutes(Map<BlockPos, BlockState> shaft) {
+            walkingFeet.clear();
+            villageSurfaces.forEach((column, height) -> {
+                var destination = column.above(height);
+                var support = blocks.getOrDefault(destination.below(), shaft.get(destination.below()));
+                if (support == null || !support.canOcclude() || !support.getFluidState().isEmpty()) return;
+                for (int clearance = 0; clearance <= 2; clearance++) {
+                    var position = destination.above(clearance);
+                    var state = blocks.getOrDefault(position, shaft.get(position));
+                    if (state == null || !state.isAir()) return;
+                }
+                walkingFeet.add(destination);
+            });
         }
 
         void path(int x1, int z1, int x2, int z2) {
@@ -218,6 +265,10 @@ public final class NetherSettlementLayout {
 
         void build() {
             switch (plan.kind()) {
+                case HAMLET, FARM_VILLAGE, MARKET_TOWN -> {
+                    if (plan.version() < 3) UpperVillageBuildings.buildLegacy(plan, this);
+                    else UpperVillageBuildings.buildRefined(plan, this);
+                }
                 case WEST_HOME -> { house(-13, -26, false); upperRoad(-13, -22); }
                 case EAST_HOME -> { house(13, -26, false); upperRoad(13, -22); }
                 case STORE -> { house(0, -36, true); upperRoad(0, -32); }

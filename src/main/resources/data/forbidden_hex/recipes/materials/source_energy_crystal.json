@@ -1,0 +1,20 @@
+{
+  "type": "forbidden_hex:source_crafting",
+  "center": {
+    "item": "minecraft:amethyst_block"
+  },
+  "ingredients": [
+    {
+      "item": "forbidden_hex:forbidden_hex_magic_stone"
+    },
+    {
+      "item": "minecraft:glowstone_dust"
+    }
+  ],
+  "result": {
+    "item": "forbidden_hex:source_energy_crystal",
+    "count": 1
+  },
+  "knowledge": "forbidden_hex:codex/transmutation",
+  "source_cost": 100
+}

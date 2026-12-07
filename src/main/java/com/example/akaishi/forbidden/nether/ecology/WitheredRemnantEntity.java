@@ -1,6 +1,11 @@
 package com.example.akaishi.forbidden.nether.ecology;
 
 import net.minecraft.core.BlockPos;
+import com.example.akaishi.forbidden.nether.survival.EmberWoolBedBlock;
+import com.example.akaishi.forbidden.nether.survival.UpperSettlementClock;
+import com.example.akaishi.forbidden.nether.survival.UpperWeather;
+import net.minecraft.world.level.block.BedBlock;
+import net.minecraft.world.level.block.state.properties.BedPart;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -73,6 +78,10 @@ public final class WitheredRemnantEntity extends AbstractVillager implements Geo
     private final RemnantRoutine routine = new RemnantRoutine();
     private RemnantRoutine.Profession profession = RemnantRoutine.Profession.GROCER;
     @Nullable private BlockPos home;
+    @Nullable private BlockPos assignedBed;
+    @Nullable private BlockPos sheepShelter;
+    private boolean wetAtWork;
+    private boolean tendingFlock;
     @Nullable private BlockPos workPoint;
     @Nullable private BlockPos meetingPoint;
     @Nullable private BlockPos refugePoint;
@@ -156,6 +165,9 @@ public final class WitheredRemnantEntity extends AbstractVillager implements Geo
             clearCombat();
             workPoint = meetingPoint = refugePoint = null;
             home = null;
+            assignedBed = sheepShelter = null;
+            wetAtWork = false;
+            tendingFlock = false;
             clearRestriction();
         }
         if (home == null) setHome(blockPosition());
@@ -179,6 +191,15 @@ public final class WitheredRemnantEntity extends AbstractVillager implements Geo
             anchorCheckTicks = RemnantNavigationBudget.nextPeriodicDelay(level().getGameTime(), getUUID().hashCode(), 40);
             workPointValid = workPoint != null && validWorkPoint(workPoint);
         }
+        if (assignedBed != null && tickCount % 40 == Math.floorMod(getId(), 40)) {
+            BlockPos outside = meetingPoint == null ? home : meetingPoint;
+            wetAtWork = UpperWeather.rainingAt(level(), outside);
+            tendingFlock = wetAtWork && sheepShelter != null && !UpperSettlementClock.isNight(level())
+                    && UpperWeather.thunderingAt(level(), outside);
+            if (tendingFlock) guideFlock();
+        }
+        if (isSleeping() && (assignedBed == null || !UpperSettlementClock.isNight(level()) || !calm()
+                || !(level().getBlockState(assignedBed).getBlock() instanceof EmberWoolBedBlock))) stopSleeping();
         boolean working = calm() && safeTicks == 0 && activity() == RemnantRoutine.Activity.WORK
                 && workPoint != null && workPoint.distToCenterSqr(position()) <= 4.0
                 && workPointValid;
@@ -186,6 +207,7 @@ public final class WitheredRemnantEntity extends AbstractVillager implements Geo
         if (working && routine.readyToRestock() && validWorkPoint(workPoint)
                 && getOffers().stream().anyMatch(MerchantOffer::isOutOfStock)) {
             routine.didRestock();
+            if (profession == RemnantRoutine.Profession.FARMER) RemnantTrades.rotateSeed(getOffers());
             getOffers().forEach(MerchantOffer::resetUses);
         }
         if (isTrading()) setActivity(RemnantRoutine.Activity.TRADE);
@@ -227,6 +249,34 @@ public final class WitheredRemnantEntity extends AbstractVillager implements Geo
         anchorCheckTicks = 0;
     }
 
+    public void assignBed(BlockPos bed, BlockPos shelter) {
+        assignedBed = boundedAnchor(bed);
+        sheepShelter = profession == RemnantRoutine.Profession.HERDER ? boundedAnchor(shelter) : null;
+    }
+
+    private void guideFlock() {
+        if (!calm() || sheepShelter.distToCenterSqr(position()) > 25 || !level().hasChunkAt(sheepShelter)
+                || UpperWeather.rainingAt(level(), sheepShelter)) return;
+        int rear = Integer.compare(sheepShelter.getZ(), home.getZ());
+        var pen = new net.minecraft.world.phys.AABB(sheepShelter).inflate(3,1,0).expandTowards(0,0,4*rear);
+        var nearby = level().getEntitiesOfClass(WitheredSheepEntity.class, pen,
+                sheep -> !sheep.isLeashed() && !sheep.isPassenger() && !sheep.isInLove()
+                        && sheep.getTarget() == null && UpperWeather.rainingAt(level(), sheep.blockPosition()));
+        nearby.stream().limit(4).forEach(sheep -> {
+            var target = sheepShelter.offset(Math.floorMod(sheep.getUUID().hashCode(), 5)-2,0,0);
+            if (level().hasChunkAt(target) && level().getBlockState(target).isAir()
+                    && !UpperWeather.rainingAt(level(), target))
+                sheep.getNavigation().moveTo(target.getX()+.5, target.getY(), target.getZ()+.5, .9);
+        });
+    }
+
+    private RemnantRoutine.Activity scheduled() {
+        if (assignedBed == null) return routine.scheduled(Math.floorMod(getUUID().hashCode(),400));
+        if (UpperSettlementClock.isNight(level()) || wetAtWork) return RemnantRoutine.Activity.REST;
+        int time = Math.floorMod(UpperSettlementClock.time(level()),24000);
+        return time < 1600 ? RemnantRoutine.Activity.WATCH : time < 10000 ? RemnantRoutine.Activity.WORK : RemnantRoutine.Activity.SOCIAL;
+    }
+
     @Nullable private BlockPos boundedAnchor(BlockPos pos) {
         return home != null && Math.abs(pos.getY() - home.getY()) <= 8
                 && home.distSqr(pos) <= CHASE_LIMIT * CHASE_LIMIT ? pos.immutable() : null;
@@ -249,8 +299,13 @@ public final class WitheredRemnantEntity extends AbstractVillager implements Geo
             BlockPos station = pos.relative(direction);
             if (!level().hasChunkAt(station)) continue;
             var block = level().getBlockState(station);
-            if (profession == RemnantRoutine.Profession.ARTISAN ? block.is(Blocks.CRAFTING_TABLE)
-                    : block.is(Blocks.BARREL)) return true;
+            if (switch (profession) {
+                case ARTISAN -> block.is(Blocks.CRAFTING_TABLE);
+                case FARMER -> block.is(Blocks.COMPOSTER);
+                case COOK -> block.is(Blocks.SMOKER);
+                case WEAVER -> block.is(Blocks.LOOM);
+                default -> block.is(Blocks.BARREL);
+            }) return true;
         }
         return false;
     }
@@ -341,7 +396,7 @@ public final class WitheredRemnantEntity extends AbstractVillager implements Geo
     }
 
     @Override protected InteractionResult mobInteract(Player player, InteractionHand hand) {
-        if (!isAlive() || isBaby() || !calm() || safeTicks > 0 || player.isSpectator()
+        if (!isAlive() || isSleeping() || isBaby() || !calm() || safeTicks > 0 || player.isSpectator()
                 || hasGrudge(player.getUUID())) return InteractionResult.PASS;
         if (getOffers().isEmpty()) return InteractionResult.PASS;
         if (!level().isClientSide) {
@@ -368,6 +423,9 @@ public final class WitheredRemnantEntity extends AbstractVillager implements Geo
         if (homeDimension != null) tag.putString("RemnantHomeDimension", homeDimension);
         tag.put("RemnantRoutine", routine.save());
         tag.putString("RemnantProfession", profession.name());
+        tag.putInt("RemnantTradeRevision", RemnantTrades.REVISION);
+        if (assignedBed != null) tag.putLong("RemnantBed",assignedBed.asLong());
+        if (sheepShelter != null) tag.putLong("SheepShelter",sheepShelter.asLong());
         if (workPoint != null) tag.putLong("RemnantWork", workPoint.asLong());
         if (meetingPoint != null) tag.putLong("RemnantMeeting", meetingPoint.asLong());
         if (refugePoint != null) tag.putLong("RemnantRefuge", refugePoint.asLong());
@@ -389,8 +447,16 @@ public final class WitheredRemnantEntity extends AbstractVillager implements Geo
         try { profession = RemnantRoutine.Profession.valueOf(tag.getString("RemnantProfession")); }
         catch (IllegalArgumentException ignored) { profession = RemnantRoutine.Profession.GROCER; }
         if (getOffers().isEmpty()) updateTrades();
+        else {
+            int revision = tag.getInt("RemnantTradeRevision");
+            if (revision < 2 || (revision < RemnantTrades.REVISION && profession == RemnantRoutine.Profession.GROCER))
+                RemnantTrades.currency().ifPresent(currency -> RemnantTrades.extend(this, getOffers(), currency));
+        }
+        assignedBed = sheepShelter = null;
         routine.load(tag.getCompound("RemnantRoutine"));
         if (sameDimension && home != null) {
+            if (tag.contains("RemnantBed",Tag.TAG_LONG)) assignedBed = boundedAnchor(BlockPos.of(tag.getLong("RemnantBed")));
+            if (tag.contains("SheepShelter",Tag.TAG_LONG)) sheepShelter = boundedAnchor(BlockPos.of(tag.getLong("SheepShelter")));
             if (tag.contains("RemnantWork", Tag.TAG_LONG)) workPoint = boundedAnchor(BlockPos.of(tag.getLong("RemnantWork")));
             if (tag.contains("RemnantMeeting", Tag.TAG_LONG)) meetingPoint = boundedAnchor(BlockPos.of(tag.getLong("RemnantMeeting")));
             if (tag.contains("RemnantRefuge", Tag.TAG_LONG)) refugePoint = boundedAnchor(BlockPos.of(tag.getLong("RemnantRefuge")));
@@ -495,7 +561,8 @@ public final class WitheredRemnantEntity extends AbstractVillager implements Geo
         @Override public boolean requiresUpdateEveryTick() { return true; }
         @Override public void stop() { getNavigation().stop(); navigationBudget.reset(); destination = null; roadNetwork = null; roadRoute = null; anchorRetry = 0; planned = null; enteredHome = false; }
         @Override public void tick() {
-            var scheduled = routine.scheduled(Math.floorMod(getUUID().hashCode(), 400));
+            if (isSleeping()) { getNavigation().stop(); setActivity(RemnantRoutine.Activity.REST); return; }
+            var scheduled = scheduled();
             if (--anchorRetry <= 0 || scheduled != planned) {
                 anchorRetry = RemnantNavigationBudget.nextPeriodicDelay(level().getGameTime(), getUUID().hashCode(), 40);
                 // Mob runs goals before customServerAiStep. A first/resumed WORK goal must
@@ -527,6 +594,16 @@ public final class WitheredRemnantEntity extends AbstractVillager implements Geo
             }
             if (!arrived && roadRoute != null && roadRoute.advance(position())) {
                 getNavigation().stop(); navigationBudget.reset();
+            }
+            if (arrived && assignedBed != null && next.equals(refugePoint) && scheduled == RemnantRoutine.Activity.REST
+                    && UpperSettlementClock.isNight(level()) && level().hasChunkAt(assignedBed) && assignedBed.distToCenterSqr(position()) <= 6) {
+                var bed = level().getBlockState(assignedBed);
+                if (bed.getBlock() instanceof EmberWoolBedBlock && bed.getValue(BedBlock.PART)==BedPart.HEAD
+                        && !bed.getValue(BedBlock.OCCUPIED)) {
+                    startSleeping(assignedBed);
+                    getNavigation().stop();
+                    return;
+                }
             }
             if (arrived) getNavigation().stop();
             else if ((onGround() || isInWaterOrBubble() || isInLava() || isPassenger())
@@ -612,8 +689,14 @@ public final class WitheredRemnantEntity extends AbstractVillager implements Geo
         }
 
         private BlockPos restDestination() {
+            if (tendingFlock && sheepShelter != null && !UpperSettlementClock.isNight(level())) {
+                int towardHouse = Integer.compare(home.getZ(), sheepShelter.getZ());
+                var gate = sheepShelter.offset(0,0,3*towardHouse);
+                if (safeAnchor(gate)) { enteredHome = true; return gate; }
+            }
             // Authored G14 homes place their open entrance three blocks toward the public road.
             // Latch this leg until the next activity, so a doorway turn cannot switch it back.
+            if (assignedBed != null) { enteredHome = true; return refugePoint; }
             if (!enteredHome) {
                 int approach = meetingPoint == null ? 0 : Integer.compare(meetingPoint.getZ(),home.getZ());
                 BlockPos entrance = home.offset(0,0,3*approach);

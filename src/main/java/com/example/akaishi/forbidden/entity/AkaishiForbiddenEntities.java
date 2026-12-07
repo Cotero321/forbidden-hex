@@ -28,8 +28,23 @@ import java.util.function.Supplier;
  * <p>影怪 / 精神弹属理智系统，阿盖托洛丝 / 凋零头颅属 BOSS，故均归本模块；未安装本模块时它们根本不注册。
  * 侵入式强转仍收敛在 {@link #entity(String, Supplier)} 一处（与本体 ModEntities 同范式）。
  */
+import com.example.akaishi.forbidden.nether.ecology.GraytailRockRatEntity;
+import com.example.akaishi.forbidden.nether.ecology.AshBeetleEntity;
+import com.example.akaishi.forbidden.nether.ecology.EmberMothEntity;
+import com.example.akaishi.forbidden.nether.ecology.CinderFeatherCrowEntity;
+import com.example.akaishi.forbidden.nether.ecology.GrayManeHunterEntity;
+import com.example.akaishi.forbidden.nether.ecology.WitheredPigEntity;
+import com.example.akaishi.forbidden.nether.ecology.WitheredCowEntity;
+import com.example.akaishi.forbidden.nether.ecology.WitheredSheepEntity;
+import com.example.akaishi.forbidden.nether.ecology.WitheredHoglinEntity;
+import com.example.akaishi.forbidden.nether.ecology.WitheredZoglinEntity;
+import com.example.akaishi.forbidden.nether.ecology.WitheredZombifiedPiglinEntity;
+import com.example.akaishi.forbidden.nether.ecology.WitheredMountainHorseEntity;
+import com.example.akaishi.forbidden.nether.ecology.ObsidianAmbushLizardEntity;
 import com.example.akaishi.forbidden.nether.ecology.IncinerationBombEntity;
 import com.example.akaishi.forbidden.nether.ecology.IncinerationSpiritEntity;
+import com.example.akaishi.forbidden.nether.ecology.IncinerationThrallEntity;
+import com.example.akaishi.forbidden.nether.ecology.UpperHostileEntity;
 import com.example.akaishi.forbidden.nether.ecology.WitheredRemnantEntity;
 
 public final class AkaishiForbiddenEntities {
@@ -64,8 +79,26 @@ public final class AkaishiForbiddenEntities {
     /** 法阵（设计记忆 §36.2 / X5 布场）：贴地印记，渲染由原版粒子承担，实体本身不渲染 */
     public static RegistrySupplier<EntityType<SpellCircleEntity>> SPELL_CIRCLE;
     /** One owner-bound entity type; template-specific models and behavior are data-driven. */
+    public static RegistrySupplier<EntityType<GraytailRockRatEntity>> GRAYTAIL_ROCK_RAT;
+    public static RegistrySupplier<EntityType<AshBeetleEntity>> ASH_BEETLE;
+    public static RegistrySupplier<EntityType<EmberMothEntity>> EMBER_MOTH;
+    public static RegistrySupplier<EntityType<CinderFeatherCrowEntity>> CINDER_FEATHER_CROW;
+    public static RegistrySupplier<EntityType<GrayManeHunterEntity>> GRAY_MANE_HUNTER;
+    public static RegistrySupplier<EntityType<WitheredPigEntity>> WITHERED_PIG;
+    public static RegistrySupplier<EntityType<WitheredCowEntity>> WITHERED_COW;
+    public static RegistrySupplier<EntityType<WitheredSheepEntity>> WITHERED_SHEEP;
+    public static RegistrySupplier<EntityType<WitheredHoglinEntity>> WITHERED_HOGLIN;
+    public static RegistrySupplier<EntityType<WitheredZoglinEntity>> WITHERED_ZOGLIN;
+    public static RegistrySupplier<EntityType<WitheredZombifiedPiglinEntity>> WITHERED_ZOMBIFIED_PIGLIN;
+    public static RegistrySupplier<EntityType<WitheredMountainHorseEntity>> WITHERED_MOUNTAIN_HORSE;
+    public static RegistrySupplier<EntityType<ObsidianAmbushLizardEntity>> OBSIDIAN_AMBUSH_LIZARD;
     public static RegistrySupplier<EntityType<WitheredRemnantEntity>> WITHERED_REMNANT;
     public static RegistrySupplier<EntityType<IncinerationSpiritEntity>> INCINERATION_SPIRIT;
+    public static RegistrySupplier<EntityType<UpperHostileEntity>> REMNANT_WALKER;
+    public static RegistrySupplier<EntityType<UpperHostileEntity>> REMNANT_SKELETON;
+    public static RegistrySupplier<EntityType<UpperHostileEntity>> OBSIDIAN_COLOSSUS;
+    public static RegistrySupplier<EntityType<UpperHostileEntity>> WARPED_FIEND;
+    public static RegistrySupplier<EntityType<UpperHostileEntity>> INCINERATION_THRALL;
     public static RegistrySupplier<EntityType<IncinerationBombEntity>> INCINERATION_BOMB;
 
     public static RegistrySupplier<EntityType<FamiliarEntity>> FAMILIAR;
@@ -159,6 +192,66 @@ public final class AkaishiForbiddenEntities {
                         .updateInterval(2)
                         .build("spell_circle"));
 
+        GRAYTAIL_ROCK_RAT = entity("graytail_rock_rat", () -> EntityType.Builder
+                .<GraytailRockRatEntity>of(GraytailRockRatEntity::new, MobCategory.AMBIENT)
+                .sized(0.43F, 0.35F).clientTrackingRange(8).updateInterval(3).build("graytail_rock_rat"));
+        ASH_BEETLE = entity("ash_beetle", () -> EntityType.Builder
+                .<AshBeetleEntity>of(AshBeetleEntity::new, MobCategory.AMBIENT)
+                .sized(0.48F, 0.27F).clientTrackingRange(8).updateInterval(3).build("ash_beetle"));
+        EMBER_MOTH = entity("ember_moth", () -> EntityType.Builder
+                .<EmberMothEntity>of(EmberMothEntity::new, MobCategory.AMBIENT)
+                .sized(0.45F, 0.27F).clientTrackingRange(8).updateInterval(2).build("ember_moth"));
+        CINDER_FEATHER_CROW = entity("cinder_feather_crow", () -> EntityType.Builder
+                .<CinderFeatherCrowEntity>of(CinderFeatherCrowEntity::new, MobCategory.AMBIENT)
+                .sized(0.43F, 0.52F).clientTrackingRange(8).updateInterval(2).build("cinder_feather_crow"));
+        GRAY_MANE_HUNTER = entity("gray_mane_hunter", () -> EntityType.Builder
+                .of(GrayManeHunterEntity::new, MobCategory.CREATURE)
+                .sized(1.4F, 1.35F).clientTrackingRange(8).updateInterval(2).build("gray_mane_hunter"));
+        WITHERED_PIG = entity("withered_pig",
+                () -> EntityType.Builder
+                        .<WitheredPigEntity>of(WitheredPigEntity::new, MobCategory.CREATURE)
+                        .sized(0.9F, 0.9F)
+                        .clientTrackingRange(10)
+                        .updateInterval(3)
+                        .build("withered_pig"));
+        WITHERED_COW = entity("withered_cow",
+                () -> EntityType.Builder
+                        .<WitheredCowEntity>of(WitheredCowEntity::new, MobCategory.CREATURE)
+                        .sized(0.9F, 1.4F)
+                        .clientTrackingRange(10)
+                        .updateInterval(3)
+                        .build("withered_cow"));
+        WITHERED_SHEEP = entity("withered_sheep",
+                () -> EntityType.Builder.of(WitheredSheepEntity::new, MobCategory.CREATURE)
+                        .sized(0.9F, 1.25F)
+                        .fireImmune()
+                        .clientTrackingRange(10)
+                        .updateInterval(3)
+                        .build("withered_sheep"));
+        WITHERED_HOGLIN = entity("withered_hoglin",
+                () -> EntityType.Builder.of(WitheredHoglinEntity::new, MobCategory.CREATURE)
+                        .sized(WitheredHoglinEntity.WIDTH, WitheredHoglinEntity.HEIGHT)
+                        .fireImmune().clientTrackingRange(10).updateInterval(2)
+                        .build("withered_hoglin"));
+        WITHERED_ZOGLIN = entity("withered_zoglin",
+                () -> EntityType.Builder.of(WitheredZoglinEntity::new, MobCategory.MONSTER)
+                        .sized(WitheredZoglinEntity.WIDTH, WitheredZoglinEntity.HEIGHT)
+                        .clientTrackingRange(10).fireImmune()
+                        .build("withered_zoglin"));
+        WITHERED_ZOMBIFIED_PIGLIN = entity("withered_zombified_piglin",
+                () -> EntityType.Builder.of(WitheredZombifiedPiglinEntity::new, MobCategory.MONSTER)
+                        .sized(WitheredZombifiedPiglinEntity.WIDTH, WitheredZombifiedPiglinEntity.HEIGHT)
+                        .clientTrackingRange(10).fireImmune()
+                        .build("withered_zombified_piglin"));
+        WITHERED_MOUNTAIN_HORSE = entity("withered_mountain_horse",
+                () -> EntityType.Builder.of(WitheredMountainHorseEntity::new, MobCategory.CREATURE)
+                        .sized(WitheredMountainHorseEntity.WIDTH, WitheredMountainHorseEntity.HEIGHT).updateInterval(1)
+                        .clientTrackingRange(10)
+                        .build("withered_mountain_horse"));
+        OBSIDIAN_AMBUSH_LIZARD = entity("obsidian_ambush_lizard", () -> EntityType.Builder
+                .of(ObsidianAmbushLizardEntity::new, MobCategory.CREATURE)
+                .sized(ObsidianAmbushLizardEntity.WIDTH, ObsidianAmbushLizardEntity.HEIGHT)
+                .clientTrackingRange(8).updateInterval(2).build("obsidian_ambush_lizard"));
         WITHERED_REMNANT = entity("withered_remnant",
                 () -> EntityType.Builder
                         .<WitheredRemnantEntity>of(WitheredRemnantEntity::new, MobCategory.MISC)
@@ -169,6 +262,13 @@ public final class AkaishiForbiddenEntities {
         INCINERATION_SPIRIT = entity("incineration_spirit", () -> EntityType.Builder
                 .of(IncinerationSpiritEntity::new, MobCategory.MONSTER)
                 .sized(1.45F, 2.88F).fireImmune().clientTrackingRange(12).updateInterval(1).build("incineration_spirit"));
+        REMNANT_WALKER = upperHostile("remnant_walker", UpperHostileEntity::new, 0.64F, 1.95F);
+        REMNANT_SKELETON = upperHostile("remnant_skeleton", UpperHostileEntity.Archer::new, 0.60F, 1.99F);
+        OBSIDIAN_COLOSSUS = upperHostile("obsidian_colossus", UpperHostileEntity::new, 1.65F, 3.2F);
+        WARPED_FIEND = upperHostile("warped_fiend", UpperHostileEntity::new, 0.95F, 1.5F);
+        INCINERATION_THRALL = entity("incineration_thrall", () -> EntityType.Builder
+                .<UpperHostileEntity>of(IncinerationThrallEntity::new, MobCategory.MONSTER)
+                .sized(0.64F, 1.15F).fireImmune().clientTrackingRange(8).build("incineration_thrall"));
         INCINERATION_BOMB = entity("incineration_bomb", () -> EntityType.Builder
                 .of(IncinerationBombEntity::new, MobCategory.MISC)
                 .sized(0.36F, 0.36F).fireImmune().clientTrackingRange(10).updateInterval(1).build("incineration_bomb"));
@@ -192,6 +292,12 @@ public final class AkaishiForbiddenEntities {
                         .clientTrackingRange(10)
                         .updateInterval(2)
                         .build("rework_decoy"));
+    }
+
+    private static RegistrySupplier<EntityType<UpperHostileEntity>> upperHostile(String id,
+            EntityType.EntityFactory<UpperHostileEntity> factory, float width, float height) {
+        return entity(id, () -> EntityType.Builder.of(factory, MobCategory.MONSTER).sized(width, height)
+                .clientTrackingRange(8).build(id));
     }
 
     @SuppressWarnings("unchecked")

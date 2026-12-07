@@ -1,0 +1,12 @@
+{
+  "replace": false,
+  "values": [
+    "#forbidden_hex:duskroot_logs",
+    "forbidden_hex:forbidden_hex_duskroot_foliage",
+    "forbidden_hex:forbidden_hex_duskroot_planks",
+    "forbidden_hex:forbidden_hex_obsidian_scree",
+    "forbidden_hex:forbidden_hex_banded_cinderstone",
+    "minecraft:basalt",
+    "minecraft:smooth_basalt"
+  ]
+}

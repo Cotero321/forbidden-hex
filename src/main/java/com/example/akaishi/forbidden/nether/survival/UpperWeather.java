@@ -1,0 +1,153 @@
+package com.example.akaishi.forbidden.nether.survival;
+
+import com.example.akaishi.forbidden.nether.NetherSurvivalRules;
+import dev.architectury.event.events.common.TickEvent;
+import dev.architectury.networking.NetworkManager;
+import io.netty.buffer.Unpooled;
+import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.ai.village.poi.PoiManager;
+import net.minecraft.world.entity.ai.village.poi.PoiTypes;
+import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.saveddata.SavedData;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.event.RegisterCommandsEvent;
+import static net.minecraft.commands.Commands.literal;
+
+public final class UpperWeather {
+    public enum Phase { CLEAR, WIND, RAIN, STORM, DRIPPING }
+    public static final ResourceLocation CHANNEL = UpperFluidContent.id("upper_weather");
+    private static final String SAVE = "forbidden_hex_upper_weather";
+    private UpperWeather() {}
+
+    public static final class Forecast extends SavedData {
+        private Phase phase = Phase.CLEAR;
+        private int remaining = 7200;
+
+        private static Forecast load(CompoundTag tag) {
+            var result = new Forecast();
+            result.phase = Phase.values()[Math.floorMod(tag.getInt("Phase"), Phase.values().length)];
+            result.remaining = Math.max(1, tag.getInt("Remaining"));
+            return result;
+        }
+
+        @Override public CompoundTag save(CompoundTag tag) {
+            tag.putInt("Phase", phase.ordinal());
+            tag.putInt("Remaining", remaining);
+            return tag;
+        }
+
+        private void set(Phase next, ServerLevel level) {
+            phase = next;
+            remaining = switch (next) {
+                case CLEAR -> 9000 + level.random.nextInt(18001);
+                case WIND -> 300 + level.random.nextInt(401);
+                case RAIN -> 1800 + level.random.nextInt(3001);
+                case STORM -> 1200 + level.random.nextInt(2401);
+                case DRIPPING -> 200 + level.random.nextInt(201);
+            };
+            setDirty();
+            sync(level, next);
+        }
+    }
+
+    private static Forecast data(ServerLevel level) {
+        return level.getDataStorage().computeIfAbsent(Forecast::load, Forecast::new, SAVE);
+    }
+
+    public static void register() {
+        TickEvent.SERVER_LEVEL_POST.register(UpperWeather::tick);
+        MinecraftForge.EVENT_BUS.addListener(UpperWeather::commands);
+    }
+
+    private static void commands(RegisterCommandsEvent event) {
+        var command = literal("fh_upper_weather").requires(s -> s.hasPermission(2));
+        for (Phase phase : Phase.values()) {
+            command.then(literal(phase.name().toLowerCase(java.util.Locale.ROOT)).executes(ctx -> {
+                var level = ctx.getSource().getLevel();
+                if (!supported(level)) return 0;
+                data(level).set(phase, level);
+                return 1;
+            }));
+        }
+        event.getDispatcher().register(command);
+    }
+
+    private static boolean supported(ServerLevel level) {
+        return NetherSurvivalRules.isUpperHabitat(level.dimension(), level.getChunkSource().getGenerator(), 128);
+    }
+
+    public static boolean exposed(Level level, BlockPos air) {
+        return air.getY() >= 128 && level.dimension() == Level.NETHER && level.hasChunkAt(air)
+                && level.getHeight(Heightmap.Types.MOTION_BLOCKING, air.getX(), air.getZ()) <= air.getY();
+    }
+
+    public static boolean rainingAt(Level level, BlockPos air) {
+        if (!(level instanceof ServerLevel server) || !supported(server) || !exposed(level, air)) return false;
+        Phase phase = data(server).phase;
+        return phase == Phase.RAIN || phase == Phase.STORM;
+    }
+
+    static boolean windy(ServerLevel level) {
+        return supported(level) && data(level).phase == Phase.WIND;
+    }
+
+    public static boolean thunderingAt(Level level, BlockPos air) {
+        return level instanceof ServerLevel server && supported(server) && exposed(level, air)
+                && data(server).phase == Phase.STORM;
+    }
+
+    private static void tick(ServerLevel level) {
+        if (!supported(level)) return;
+        var forecast = data(level);
+        long now = level.getGameTime();
+        if (now % 20 == 0 && level.getGameRules().getBoolean(GameRules.RULE_WEATHER_CYCLE)) {
+            forecast.remaining -= 20;
+            forecast.setDirty();
+            if (forecast.remaining <= 0) forecast.set(switch (forecast.phase) {
+                case CLEAR -> Phase.WIND;
+                case WIND -> Phase.RAIN;
+                case RAIN -> level.random.nextInt(4) == 0 ? Phase.STORM : Phase.DRIPPING;
+                case STORM -> Phase.DRIPPING;
+                case DRIPPING -> Phase.CLEAR;
+            }, level);
+        }
+        // Also catches joining, dimension changes and client world replacement.
+        if (now % 40 == 0) sync(level, forecast.phase);
+        if (forecast.phase == Phase.STORM && now % 20 == 0 && level.random.nextInt(35) == 0)
+            strikeNearPlayer(level);
+    }
+
+    private static void sync(ServerLevel level, Phase phase) {
+        for (var player : level.players()) {
+            var buf = new FriendlyByteBuf(Unpooled.buffer());
+            buf.writeEnum(phase);
+            NetworkManager.sendToPlayer(player, CHANNEL, buf);
+        }
+    }
+
+    private static void strikeNearPlayer(ServerLevel level) {
+        var players = level.players().stream().filter(p -> !p.isSpectator() && p.getY() >= 128).toList();
+        if (players.isEmpty()) return;
+        var center = players.get(level.random.nextInt(players.size())).blockPosition();
+        var column = center.offset(level.random.nextInt(97) - 48, 0, level.random.nextInt(97) - 48);
+        if (!level.hasChunkAt(column)) return;
+        var surface = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING, column);
+        if (!exposed(level, surface)) return;
+        var target = level.getPoiManager().findClosest(poi -> poi.is(PoiTypes.LIGHTNING_ROD),
+                p -> exposed(level, p.above()), surface, 128, PoiManager.Occupancy.ANY)
+                .map(BlockPos::above).orElse(surface);
+        var bolt = EntityType.LIGHTNING_BOLT.create(level);
+        if (bolt != null) {
+            bolt.moveTo(Vec3.atBottomCenterOf(target));
+            level.addFreshEntity(bolt);
+        }
+    }
+}

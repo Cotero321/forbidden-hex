@@ -1,0 +1,38 @@
+{
+  "type": "forbidden_hex:source_crafting",
+  "center": {
+    "item": "minecraft:blast_furnace"
+  },
+  "ingredients": [
+    {
+      "item": "forbidden_hex:compressed_biomass"
+    },
+    {
+      "item": "minecraft:bone_block"
+    },
+    {
+      "item": "minecraft:crying_obsidian"
+    },
+    {
+      "item": "minecraft:crying_obsidian"
+    },
+    {
+      "item": "minecraft:iron_block"
+    },
+    {
+      "item": "minecraft:iron_block"
+    },
+    {
+      "item": "minecraft:soul_sand"
+    },
+    {
+      "item": "forbidden_hex:forbidden_hex_magic_stone"
+    }
+  ],
+  "result": {
+    "item": "forbidden_hex:chimera_furnace",
+    "count": 1
+  },
+  "knowledge": "forbidden_hex:codex/chimera",
+  "source_cost": 200
+}

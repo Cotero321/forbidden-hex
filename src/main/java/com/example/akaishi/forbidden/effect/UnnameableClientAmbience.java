@@ -2,7 +2,7 @@ package com.example.akaishi.forbidden.effect;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.world.effect.MobEffectInstance;
+import com.example.akaishi.forbidden.forge.client.UnnameableClientExposure;
 
 /**
  * 「不可名状」客户端表现强度（仅客户端调用）。
@@ -54,10 +54,7 @@ public final class UnnameableClientAmbience {
         if (player == null) {
             return 0f;
         }
-        MobEffectInstance instance = player.getEffect(AkaishiForbiddenEffects.UNNAMEABLE.get());
-        if (instance == null) {
-            return 0f;
-        }
-        return Math.min(1f, BASE_LEVEL + 0.4f * instance.getAmplifier());
+        int amplifier = UnnameableClientExposure.amplifier(player);
+        return amplifier < 0 ? 0f : Math.min(1f, BASE_LEVEL + 0.4f * amplifier);
     }
 }

@@ -3,6 +3,8 @@ package com.example.akaishi.forbidden.ritual;
 import com.example.akaishi.forbidden.block.entity.AkaishiForbiddenBlockEntities;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
@@ -10,7 +12,9 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
 
 /**
  * 仪式核心的方块实体。保存结构判定出的稳固物摘要（16 个槽位的种类序号，空为 -1），
@@ -58,13 +62,128 @@ public final class RitualCoreBlockEntity extends BlockEntity {
         return run;
     }
 
+    RitualNetherTargets.Confirmation woundConfirmation;
+
     void setRun(@Nullable RitualRun value) {
+        woundConfirmation = null;
         run = value;
         setChanged();
+        if (value == null) syncFx(false, false, 0, null, 0); // 成功 / 失败 / 中止都经过这里
     }
 
     void markRunChanged() {
         setChanged();
+    }
+
+    // ------------------------------------------------ 演出同步（visual/仪式演出_01/视觉规格.md 第 7、8、10 条；不存档）
+    private boolean fxRunning;
+    private boolean fxEnergized;
+    private int fxEnergyPerSecond;
+    @Nullable
+    private RitualRun.Hold fxHold;
+    private int fxMatched;
+    private int[] fxSummary = empty();
+
+    /** 客户端：仪式是否在 RUNNING / HOLDING。 */
+    public boolean fxRunning() {
+        return fxRunning;
+    }
+
+    /** 客户端：上一秒是否真正拿到源能（第 7 条供能粒子据此出生）。 */
+    public boolean fxEnergized() {
+        return fxEnergized;
+    }
+
+    /** 客户端：当前阶段每秒源能（点），决定供能粒子的数量和亮度。 */
+    public int fxEnergyPerSecond() {
+        return fxEnergyPerSecond;
+    }
+
+    /** 客户端：卡住原因（与状态提示同取第一个），null 表示没卡住（第 8 条）。 */
+    @Nullable
+    public RitualRun.Hold fxHold() {
+        return fxHold;
+    }
+
+    /** 客户端：第 i 位为 1 表示第 i 个稳固物槽对口（§6.3，第 10 条连线亮度）。 */
+    public int fxMatched() {
+        return fxMatched;
+    }
+
+    /** 客户端：运行中同步的稳固物摘要副本（第 10 条连线起点）。 */
+    public int[] fxSummary() {
+        return fxSummary.clone();
+    }
+
+    /** 服务端：演出状态与上次下发的不同才发一次现有方块更新；没变化不发包，不新增网络包。 */
+    void syncFx(boolean running, boolean energized, int energyPerSecond, @Nullable RitualRun.Hold hold, int matched) {
+        if (level == null || level.isClientSide) return;
+        if (running == fxRunning && energized == fxEnergized && energyPerSecond == fxEnergyPerSecond
+                && hold == fxHold && matched == fxMatched && Arrays.equals(summary, fxSummary)) return;
+        fxRunning = running;
+        fxEnergized = energized;
+        fxEnergyPerSecond = energyPerSecond;
+        fxHold = hold;
+        fxMatched = matched;
+        fxSummary = summary.clone();
+        changed();
+    }
+
+    // ------------------------------------------------ 一次性演出（第 6、9 条与第 10 条释放）：不新增网络包
+    /**
+     * 方块事件 id：仪式结算，参数为 {@link RitualFxHooks#END_SUCCESS} / END_FAILED / END_ABORTED。
+     * 原版方块事件包的两个参数各只有 1 字节（0–255），装不下物品 id，所以吞噬改走下面的方块实体同步。
+     */
+    static final int EVENT_END = 1;
+
+    private record Absorbed(int pedestal, ItemStack item) { }
+
+    /** 服务端：吞噬批次序号（同一 tick 的吞噬算一批），不存档。 */
+    private int fxAbsorbSerial;
+    private long fxAbsorbTick = Long.MIN_VALUE;
+    private final List<Absorbed> fxAbsorbed = new ArrayList<>();
+    /** 客户端：已播放的批次序号；-1 = 还没收到过同步（进入区块的首包只记序号，不重播旧批次）。 */
+    private int fxAbsorbSeen = -1;
+
+    /** 服务端：阶段点吞噬了 {@link RitualLayout#PEDESTALS} 第 pedestal 个基座上的 item（物品此刻已扣除，飞行只是演出）。 */
+    void fxAbsorb(int pedestal, ItemStack item) {
+        if (level == null || level.isClientSide || item.isEmpty()
+                || pedestal < 0 || pedestal >= RitualLayout.PEDESTALS.size()) return;
+        long now = level.getGameTime();
+        if (now != fxAbsorbTick) {
+            fxAbsorbTick = now;
+            fxAbsorbSerial++;
+            fxAbsorbed.clear();
+        }
+        fxAbsorbed.add(new Absorbed(pedestal, item.copyWithCount(1)));
+        changed();
+    }
+
+    /** 服务端：仪式结算。核心正被拆除时方块已换掉，原版会丢弃这条事件（不播反冲）。 */
+    void fxEnd(int outcome) {
+        if (level == null || level.isClientSide) return;
+        level.blockEvent(worldPosition, getBlockState().getBlock(), EVENT_END, outcome);
+    }
+
+    /** 服务端返回 true 让原版把事件广播给附近客户端；客户端交给演出挂钩。 */
+    @Override
+    public boolean triggerEvent(int id, int param) {
+        if (id != EVENT_END) return super.triggerEvent(id, param);
+        if (level != null && level.isClientSide) RitualFxHooks.client().ended(this, param);
+        return true;
+    }
+
+    /** 核心方块的大类（演出身份色）；方块状态没有该属性时为 null。 */
+    @Nullable
+    public RitualCategory fxCategory() {
+        BlockState state = getBlockState();
+        return state.hasProperty(RitualProperties.CATEGORY) ? state.getValue(RitualProperties.CATEGORY) : null;
+    }
+
+    @Nullable
+    private static RitualRun.Hold holdById(String id) {
+        for (RitualRun.Hold hold : RitualRun.Hold.values()) if (hold.id().equals(id)) return hold;
+        return null;
     }
 
     /** 中心物品的副本；空表示没有放。 */
@@ -132,22 +251,70 @@ public final class RitualCoreBlockEntity extends BlockEntity {
             for (int i = 0; i < saved.length; i++) loaded[i] = saved[i] >= 0 && saved[i] < kinds ? saved[i] : -1;
         }
         summary = loaded;
+        woundConfirmation = null;
         run = tag.contains("Run") ? RitualRun.load(tag.getCompound("Run")) : null;
+        if (tag.contains("Run") && run == null) {
+            com.mojang.logging.LogUtils.getLogger().warn("Discarding malformed ritual ledger at {}", worldPosition);
+        }
         center = tag.contains("Center") ? ItemStack.of(tag.getCompound("Center")) : ItemStack.EMPTY;
         if (!center.isEmpty()) center.setCount(1);
     }
 
-    /** 只同步展示需要的中心物品，不把运行状态和稳固物摘要发给客户端。 */
+    /**
+     * 只同步展示需要的数据：中心物品，以及运行中的演出状态（Fx）。掷骰结果、计时、发起者不发给客户端。
+     * Fx 不存档：读档或重启后第一秒的同步会补上。
+     */
     @Override
     public CompoundTag getUpdateTag() {
         CompoundTag tag = new CompoundTag();
         if (!center.isEmpty()) tag.put("Center", center.save(new CompoundTag()));
+        if (fxRunning) {
+            CompoundTag fx = new CompoundTag();
+            fx.putBoolean("Energized", fxEnergized);
+            fx.putInt("EnergyPerSecond", fxEnergyPerSecond);
+            if (fxHold != null) fx.putString("Hold", fxHold.id());
+            fx.putInt("Matched", fxMatched);
+            fx.putIntArray("Stabilizers", fxSummary);
+            tag.put("Fx", fx);
+        }
+        if (fxAbsorbSerial != 0) {
+            tag.putInt("AbsorbSerial", fxAbsorbSerial);
+            ListTag absorbed = new ListTag();
+            for (Absorbed entry : fxAbsorbed) {
+                CompoundTag one = new CompoundTag();
+                one.putInt("Pedestal", entry.pedestal());
+                one.put("Item", entry.item().save(new CompoundTag()));
+                absorbed.add(one);
+            }
+            if (!absorbed.isEmpty()) tag.put("Absorbed", absorbed);
+        }
         return tag;
     }
 
     @Override
     public void handleUpdateTag(CompoundTag tag) {
         center = tag.contains("Center") ? ItemStack.of(tag.getCompound("Center")) : ItemStack.EMPTY;
+        CompoundTag fx = tag.getCompound("Fx");
+        fxRunning = tag.contains("Fx");
+        fxEnergized = fx.getBoolean("Energized");
+        fxEnergyPerSecond = Math.max(0, fx.getInt("EnergyPerSecond"));
+        fxHold = holdById(fx.getString("Hold"));
+        fxMatched = fx.getInt("Matched");
+        int[] stabilizers = fx.getIntArray("Stabilizers");
+        fxSummary = stabilizers.length == RitualLayout.STABILIZER_SLOT_COUNT ? stabilizers : empty();
+        if (level != null && !level.isClientSide) return; // 只有客户端播放演出
+        int serial = tag.getInt("AbsorbSerial");
+        boolean replay = fxAbsorbSeen >= 0 && serial != fxAbsorbSeen;
+        fxAbsorbSeen = serial;
+        RitualFxHooks.Client hooks = RitualFxHooks.client();
+        hooks.coreSynced(this);
+        if (!replay) return;
+        ListTag absorbed = tag.getList("Absorbed", Tag.TAG_COMPOUND);
+        for (int i = 0; i < absorbed.size(); i++) {
+            CompoundTag one = absorbed.getCompound(i);
+            ItemStack item = ItemStack.of(one.getCompound("Item"));
+            if (!item.isEmpty()) hooks.absorb(this, one.getInt("Pedestal"), item, i);
+        }
     }
 
     @Override

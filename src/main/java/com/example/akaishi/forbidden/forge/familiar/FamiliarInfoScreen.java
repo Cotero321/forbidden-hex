@@ -2,8 +2,9 @@ package com.example.akaishi.forbidden.forge.familiar;
 
 import com.example.akaishi.forbidden.familiar.FamiliarBehaviorService;
 import com.example.akaishi.forbidden.familiar.FamiliarBond;
-import com.example.akaishi.forbidden.familiar.FamiliarContent;
 import com.example.akaishi.forbidden.familiar.FamiliarTemplateSkillService;
+import com.example.akaishi.forbidden.familiar.core.FamiliarBookLoadout;
+import com.example.akaishi.forbidden.familiar.core.FamiliarBookSkill;
 import com.example.akaishi.forbidden.familiar.core.FamiliarData;
 import com.example.akaishi.forbidden.familiar.core.FamiliarMode;
 import com.example.akaishi.forbidden.familiar.core.FamiliarTemplateId;
@@ -11,7 +12,6 @@ import com.example.akaishi.forbidden.familiar.entity.FamiliarEntity;
 import com.example.akaishi.forbidden.familiar.info.FamiliarInfoMenu;
 import com.example.akaishi.forbidden.familiar.info.FamiliarNameNetwork;
 import com.example.akaishi.forbidden.familiar.info.FamiliarProfileStat;
-import com.example.akaishi.forbidden.familiar.item.FamiliarContractItem;
 import com.ssakuracotero.umbralib.api.client.gui.GuiPrimitives;
 import com.example.akaishi.forbidden.soul.SoulAffinity;
 import net.minecraft.client.gui.GuiGraphics;
@@ -19,12 +19,12 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
-import net.minecraft.world.item.ItemStack;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -43,8 +43,17 @@ public final class FamiliarInfoScreen extends AbstractContainerScreen<FamiliarIn
     private static final int SOURCE_FILL = 0xFF73B7BA;
     private static final FamiliarProfileStat[] STATS = FamiliarProfileStat.values();
     private final ModeButton[] modeButtons = new ModeButton[FamiliarMode.values().length];
-    private ItemStack crest = ItemStack.EMPTY;
-    private FamiliarTemplateId crestTemplate;
+    private static final FamiliarBookSkill[] BOOKS = FamiliarBookSkill.values();
+    private final PanelButton[] bookSlots = new PanelButton[FamiliarBookLoadout.SLOT_COUNT];
+    private int selectedBook;
+    private int selectedSlot;
+    private List<net.minecraft.world.item.crafting.CraftingRecipe> supplyRecipes = List.of();
+    private int selectedRecipe;
+    private PanelButton recipeButton;
+    private int bookGroup = -1, bookFilter;
+    private PanelButton groupButton, filterButton, orderButton;
+    private static final String[] FILTERS = {"all", "eligible", "learned", "craft", "find"};
+    private PanelButton booksTab, previousBook, nextBook, bookAction;
     private EditBox nameInput;
     private PanelButton saveName;
     private PanelButton overviewTab;
@@ -54,7 +63,7 @@ public final class FamiliarInfoScreen extends AbstractContainerScreen<FamiliarIn
     private Page page = Page.OVERVIEW;
     private SkillSection skillSection = SkillSection.TEMPLATE;
 
-    private enum Page { OVERVIEW, STATS, SKILLS }
+    private enum Page { OVERVIEW, STATS, SKILLS, BOOKS }
     private enum SkillSection { TEMPLATE, PRIMARY, SECONDARY }
     private String seenName;
 
@@ -69,9 +78,47 @@ public final class FamiliarInfoScreen extends AbstractContainerScreen<FamiliarIn
     @Override protected void init() {
         String draft = nameInput == null ? null : nameInput.getValue();
         super.init();
-        overviewTab = addRenderableWidget(panelButton("overview", 98, 6, 47, button -> selectPage(Page.OVERVIEW)));
-        statsTab = addRenderableWidget(panelButton("stats", 147, 6, 45, button -> selectPage(Page.STATS)));
-        skillsTab = addRenderableWidget(panelButton("skills", 194, 6, 46, button -> selectPage(Page.SKILLS)));
+        overviewTab = addRenderableWidget(panelButton("overview", 103, 6, 27, button -> selectPage(Page.OVERVIEW)));
+        statsTab = addRenderableWidget(panelButton("stats", 132, 6, 32, button -> selectPage(Page.STATS)));
+        skillsTab = addRenderableWidget(panelButton("skills", 166, 6, 34, button -> selectPage(Page.SKILLS)));
+        booksTab = addRenderableWidget(panelButton("books", 202, 6, 38, button -> selectPage(Page.BOOKS)));
+        for (int i = 0; i < bookSlots.length; i++) {
+            int index = i;
+            bookSlots[i] = addRenderableWidget(panelButton("books", 12 + i * 57, 46, 53, button -> {
+                selectedSlot = index;
+                FamiliarBookSkill equipped = menu.equipped(index);
+                if (equipped != null) { bookGroup = -1; bookFilter = 0; selectedBook = equipped.ordinal(); }
+                updateBookControls();
+            }));
+        }
+        previousBook = addRenderableWidget(panelButton("book.previous", 12, 68, 18, button -> browseBook(-1)));
+        nextBook = addRenderableWidget(panelButton("book.next", 218, 68, 18, button -> browseBook(1)));
+        bookAction = addRenderableWidget(panelButton("book.learn", 157, 115, 79, button -> {
+            FamiliarBookSkill skill = BOOKS[selectedBook];
+            int slot = menu.learned(skill) ? selectedSlot : -1;
+            com.example.akaishi.forbidden.familiar.info.FamiliarBookNetwork.request(menu, skill, slot);
+        }));
+        groupButton = addRenderableWidget(panelButton("book.filter_all", 12, 28, 52, button -> {
+            bookGroup = (bookGroup + 2) % 9 - 1;
+            selectFirstBook();
+        }));
+        filterButton = addRenderableWidget(panelButton("book.filter_all", 66, 28, 54, button -> {
+            bookFilter = (bookFilter + 1) % FILTERS.length;
+            selectFirstBook();
+        }));
+        supplyRecipes = minecraft.level.getRecipeManager().getAllRecipesFor(net.minecraft.world.item.crafting.RecipeType.CRAFTING).stream()
+                .filter(com.example.akaishi.forbidden.familiar.FamiliarCraftSupplies::supported)
+                .filter(r -> minecraft.player.getRecipeBook().contains(r))
+                // The request packet caps the id at 256 chars; a longer datapack id would throw in the button handler.
+                .filter(r -> r.getId().toString().length() <= 256)
+                .sorted(java.util.Comparator.comparing(r -> r.getId().toString())).toList();
+        selectedRecipe = Math.min(selectedRecipe, Math.max(0, supplyRecipes.size() - 1));
+        recipeButton = addRenderableWidget(panelButton("book.recipe", 13, 89, 222, button -> {
+            if (!supplyRecipes.isEmpty()) selectedRecipe = Math.floorMod(selectedRecipe + (hasShiftDown() ? -1 : 1), supplyRecipes.size());
+            updateBookControls();
+        }));
+        orderButton = addRenderableWidget(panelButton("book.order", 109, 115, 46, button ->
+                com.example.akaishi.forbidden.familiar.info.FamiliarBookNetwork.request(menu, BOOKS[selectedBook], -2, supplyRecipes.isEmpty() ? "" : supplyRecipes.get(selectedRecipe).getId().toString())));
         String[] sections = {"skill.template", "skill.primary", "skill.secondary"};
         for (SkillSection section : SkillSection.values()) {
             int i = section.ordinal();
@@ -109,6 +156,7 @@ public final class FamiliarInfoScreen extends AbstractContainerScreen<FamiliarIn
         overviewTab.selected = overview;
         statsTab.selected = page == Page.STATS;
         skillsTab.selected = page == Page.SKILLS;
+        booksTab.selected = page == Page.BOOKS;
         updateSkillTabs();
         updateButtons();
     }
@@ -155,6 +203,85 @@ public final class FamiliarInfoScreen extends AbstractContainerScreen<FamiliarIn
         for (ModeButton button : modeButtons) {
             button.active = menu.hasMode() && button.mode != menu.mode();
         }
+        updateBookControls();
+    }
+
+    private void browseBook(int delta) {
+        for (int i = 1; i <= BOOKS.length; i++) {
+            int candidate = Math.floorMod(selectedBook + delta * i, BOOKS.length);
+            if (matches(BOOKS[candidate])) { selectedBook = candidate; break; }
+        }
+        updateBookControls();
+    }
+
+    private boolean matches(FamiliarBookSkill skill) {
+        if (bookGroup >= 0 && skill.group() != bookGroup) return false;
+        FamiliarEntity f = menu.familiar();
+        return switch (bookFilter) {
+            case 1 -> f != null && f.levelValue() >= skill.minLevel() && skill.supports(f.template(), menu.bookTraits());
+            case 2 -> menu.learned(skill);
+            case 3 -> skill.craftable();
+            case 4 -> !skill.craftable();
+            default -> true;
+        };
+    }
+
+    private void selectFirstBook() {
+        selectedBook = BOOKS.length - 1;
+        browseBook(1);
+    }
+
+    private void updateBookControls() {
+        boolean visible = page == Page.BOOKS;
+        previousBook.visible = nextBook.visible = bookAction.visible = visible;
+        groupButton.visible = filterButton.visible = visible;
+        orderButton.visible = recipeButton.visible = false;
+        groupButton.setMessage(bookGroup < 0 ? label("book.filter_all") : label("book.group." + bookGroup));
+        filterButton.setMessage(label("book.filter_" + FILTERS[bookFilter]));
+        for (PanelButton slot : bookSlots) slot.visible = visible;
+        if (!visible) return;
+        FamiliarEntity familiar = menu.familiar();
+        int unlocked = familiar == null ? 0 : FamiliarBookLoadout.unlockedSlots(familiar.levelValue());
+        selectedSlot = Math.min(selectedSlot, Math.max(0, unlocked - 1));
+        for (int i = 0; i < bookSlots.length; i++) {
+            PanelButton slot = bookSlots[i];
+            slot.active = i < unlocked;
+            slot.selected = slot.active && i == selectedSlot;
+            FamiliarBookSkill equipped = menu.equipped(i);
+            Component caption = !slot.active ? label("book.locked", i * 3)
+                    : label("book.slot", i + 1, equipped == null ? label("book.empty") : equipped.item().getDescription());
+            slot.setMessage(caption);
+        }
+        FamiliarBookSkill skill = BOOKS[selectedBook];
+        if (!matches(skill)) {
+            int next = java.util.stream.IntStream.range(0, BOOKS.length).filter(i -> matches(BOOKS[i])).findFirst().orElse(-1);
+            if (next < 0) {
+                bookAction.visible = previousBook.visible = nextBook.visible = false;
+                return;
+            }
+            selectedBook = next;
+            skill = BOOKS[next];
+        }
+        orderButton.visible = familiar != null && menu.learned(skill) && familiar.hasEquippedSkill(skill)
+                && com.example.akaishi.forbidden.familiar.FamiliarBookOrders.acceptsOrder(skill);
+        recipeButton.visible = orderButton.visible && skill == FamiliarBookSkill.CRAFT_SUPPLIES;
+        recipeButton.active = !supplyRecipes.isEmpty();
+        if (recipeButton.visible) recipeButton.setMessage(supplyRecipes.isEmpty() ? label("book.no_recipes")
+                : label("book.recipe",supplyRecipes.get(selectedRecipe).getResultItem(minecraft.level.registryAccess()).getHoverName()));
+        orderButton.active = !menu.bookCombatLocked() && (!recipeButton.visible || recipeButton.active);
+        boolean learned = menu.learned(skill);
+        FamiliarBookSkill equipped = menu.equipped(selectedSlot);
+        bookAction.setMessage(!learned ? label("book.learn") : equipped == skill ? label("book.remove")
+                : label(equipped == null ? "book.equip" : "book.replace", selectedSlot + 1));
+        bookAction.active = familiar != null && menu.profileReady() && !menu.bookCombatLocked() && skill.supports(familiar.template(), menu.bookTraits())
+                && familiar.levelValue() >= skill.minLevel() && (learned || menuViewerHasBook(skill));
+    }
+
+    private boolean menuViewerHasBook(FamiliarBookSkill skill) {
+        for (int i = FamiliarInfoMenu.INVENTORY_START; i < menu.slots.size(); i++) {
+            if (menu.getSlot(i).getItem().is(skill.item())) return true;
+        }
+        return false;
     }
 
     private void updateSaveButton() {
@@ -187,9 +314,13 @@ public final class FamiliarInfoScreen extends AbstractContainerScreen<FamiliarIn
             graphics.fill(7, 28, 241, 133, CARD);
             graphics.fill(12, 50, 236, 65, 0xFF3C262B);
             ruler(graphics, 12, 64, 236);
+        } else if (page == Page.BOOKS) {
+            graphics.fill(7, 28, 241, 133, CARD);
+            graphics.fill(12, 66, 236, 111, SKILL_INSET);
+            ruler(graphics, 12, 63, 236);
         } else {
-            graphics.renderOutline(12, 46, 42, 54, RIM);
-            graphics.fill(13, 47, 53, 99, 0xFF1A1218);
+            graphics.renderOutline(12, 46, 48, 57, RIM);
+            graphics.fill(13, 47, 59, 102, 0xFF1A1218);
             ruler(graphics, 13, 105, 145);
         }
         ruler(graphics, 185, 154, 236);
@@ -203,6 +334,9 @@ public final class FamiliarInfoScreen extends AbstractContainerScreen<FamiliarIn
             if (gear && !slot.hasItem()) gearMark(graphics, slot);
         }
         graphics.pose().popPose();
+        if (page == Page.OVERVIEW && menu.familiar() != null) {
+            drawPortrait(graphics, menu.familiar(), mouseX, mouseY);
+        }
     }
 
     private static void ruler(GuiGraphics graphics, int x, int y, int end) {
@@ -226,7 +360,7 @@ public final class FamiliarInfoScreen extends AbstractContainerScreen<FamiliarIn
     }
 
     @Override protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {
-        text(graphics, fit(title, 82), 12, 10, GOLD);
+        text(graphics, fit(title, 90), 9, 10, GOLD);
         text(graphics, playerInventoryTitle, inventoryLabelX, inventoryLabelY, GOLD);
         text(graphics, Component.translatable(LANG + "gear"), 185, 140, GOLD);
         drawGearLabel(graphics, FamiliarInfoMenu.EQUIPMENT_SLOT, "equipment");
@@ -240,6 +374,10 @@ public final class FamiliarInfoScreen extends AbstractContainerScreen<FamiliarIn
             drawSkills(graphics);
             return;
         }
+        if (page == Page.BOOKS) {
+            drawBooks(graphics);
+            return;
+        }
         text(graphics, Component.translatable(LANG + "behavior"), 160, 34, GOLD);
         FamiliarEntity familiar = menu.familiar();
         if (familiar == null) {
@@ -247,10 +385,9 @@ public final class FamiliarInfoScreen extends AbstractContainerScreen<FamiliarIn
             return;
         }
         FamiliarTemplateId template = familiar.template();
-        drawCrest(graphics, template);
-        text(graphics, Component.translatable(template.translationKey()), 60, 47, TEXT);
+        text(graphics, Component.translatable(template.translationKey()), 64, 47, TEXT);
         Component level = Component.translatable(LANG + "level", familiar.levelValue());
-        text(graphics, level, 33 - font.width(level) / 2, 88, MUTED);
+        text(graphics, level, 36 - font.width(level) / 2, 91, MUTED);
         meter(graphics, "health", Math.round(familiar.getHealth()), Math.round(familiar.getMaxHealth()), 57, 0xFFC66A71);
         meter(graphics, "hunger", familiar.hunger(), FamiliarData.MAX_HUNGER, 69, 0xFFD6A461);
         meter(graphics, "mood", familiar.mood(), FamiliarData.MAX_MOOD, 81, 0xFF8DB8A3);
@@ -259,6 +396,36 @@ public final class FamiliarInfoScreen extends AbstractContainerScreen<FamiliarIn
         meter(graphics, bondLine, bond, FamiliarData.MAX_AFFECTION, 93, 0xFFCC98B0);
         drawSoul(graphics, "primary", SoulAffinity.byId(familiar.affinity()).orElse(null), menu.resonanceTier(), 13);
         drawSoul(graphics, "secondary", menu.secondAffinity(), menu.secondResonanceTier(), 82);
+    }
+
+    private Component bookStatus(FamiliarBookSkill skill, FamiliarEntity familiar) {
+        if (familiar == null || !menu.profileReady()) return label("loading");
+        if (menu.bookCombatLocked()) return label("book.in_combat");
+        if (!skill.supports(familiar.template(), menu.bookTraits())) return label("book.form." + skill.id());
+        if (familiar.levelValue() < skill.minLevel()) return label("book.requires_level", skill.minLevel());
+        if (menu.learned(skill)) return label("book.learned");
+        return label(menuViewerHasBook(skill) ? "book.available" : "book.missing");
+    }
+
+    private void drawBooks(GuiGraphics graphics) {
+        FamiliarEntity familiar = menu.familiar();
+
+        if (menu.profileReady()) {
+            Component energy = label("book.energy", menu.templateEnergy(), menu.templateCapacity());
+            text(graphics, energy, 235 - font.width(energy), 33, SOURCE_FILL);
+        }
+        FamiliarBookSkill skill = BOOKS[selectedBook];
+        if (!matches(skill)) {
+            text(graphics, label("book.filter_none"), 17, 74, MUTED);
+            return;
+        }
+        graphics.renderItem(skill.item().getDefaultInstance(), 35, 67);
+        text(graphics, fit(skill.item().getDescription(), 154), 56, 72, GOLD);
+        List<FormattedCharSequence> lines = recipeButton.visible ? List.of() : font.split(label("book.detail." + skill.id()), 211);
+        for (int i = 0; i < Math.min(2, lines.size()); i++) {
+            graphics.drawString(font, lines.get(i), 17, 88 + i * 10, TEXT, false);
+        }
+        text(graphics, fit(bookStatus(skill, familiar), orderButton.visible ? 93 : 141), 13, 118, MUTED);
     }
 
     private void drawStats(GuiGraphics graphics) {
@@ -437,17 +604,27 @@ public final class FamiliarInfoScreen extends AbstractContainerScreen<FamiliarIn
         text(graphics, label, slot.x + 8 - font.width(label) / 2, slot.y - 10, MUTED);
     }
 
-    private void drawCrest(GuiGraphics graphics, FamiliarTemplateId template) {
-        if (crestTemplate != template) {
-            crestTemplate = template;
-            crest = new ItemStack(FamiliarContent.FAMILIAR_CONTRACT.get());
-            crest.getOrCreateTagElement(FamiliarContractItem.DATA_KEY).putString(FamiliarData.TEMPLATE_TAG, template.id());
+    private void drawPortrait(GuiGraphics graphics, FamiliarEntity familiar, int mouseX, int mouseY) {
+        int center = leftPos + 36;
+        // The bat's feet already hover above its origin. Its wings set the limiting dimension.
+        int scale = switch (familiar.template()) {
+            case BAT -> 26;
+            case DRAGON -> 30;
+            case FROG -> 46;
+            default -> 36;
+        };
+        int feet = topPos + (familiar.template() == FamiliarTemplateId.BAT ? 93 : 86);
+        graphics.enableScissor(leftPos + 13, topPos + 47, leftPos + 59, topPos + 90);
+        try {
+            int dx = center - mouseX, dy = topPos + 66 - mouseY;
+            if (minecraft.getEntityRenderDispatcher().getRenderer(familiar) instanceof FamiliarRenderer renderer) {
+                renderer.drawPortrait(graphics, familiar, center, feet, scale, dx, dy);
+            } else {
+                InventoryScreen.renderEntityInInventoryFollowsMouse(graphics, center, feet, scale, dx, dy, familiar);
+            }
+        } finally {
+            graphics.disableScissor();
         }
-        graphics.pose().pushPose();
-        graphics.pose().translate(17, 51, 0);
-        graphics.pose().scale(2, 2, 1);
-        graphics.renderItem(crest, 0, 0);
-        graphics.pose().popPose();
     }
 
     private void meter(GuiGraphics graphics, String key, int value, int max, int y, int color) {
@@ -455,9 +632,9 @@ public final class FamiliarInfoScreen extends AbstractContainerScreen<FamiliarIn
     }
 
     private void meter(GuiGraphics graphics, Component line, int value, int max, int y, int color) {
-        text(graphics, fit(line, 88), 60, y, TEXT);
-        int fill = max > 0 ? Mth.clamp(Math.round(85f * value / max), 0, 85) : 0;
-        GuiPrimitives.progressBar(graphics, 60, y + 8, 87, 4, 1, fill, 0xFF100C11, color);
+        text(graphics, fit(line, 84), 64, y, TEXT);
+        int fill = max > 0 ? Mth.clamp(Math.round(81f * value / max), 0, 81) : 0;
+        GuiPrimitives.progressBar(graphics, 64, y + 8, 83, 4, 1, fill, 0xFF100C11, color);
     }
 
     private void drawSoul(GuiGraphics graphics, String key, SoulAffinity affinity, int tier, int x) {
@@ -499,7 +676,7 @@ public final class FamiliarInfoScreen extends AbstractContainerScreen<FamiliarIn
                 resonanceTooltip(graphics, menu.resonanceTier(), mouseX, mouseY);
             } else if (menu.secondAffinity() != null && isHovering(82, 126, 16, 5, mouseX, mouseY)) {
                 resonanceTooltip(graphics, menu.secondResonanceTier(), mouseX, mouseY);
-            } else if (isHovering(60, 93, 86, 11, mouseX, mouseY)) {
+            } else if (isHovering(64, 93, 83, 11, mouseX, mouseY)) {
                 FamiliarEntity familiar = menu.familiar();
                 if (familiar != null) {
                     var tier = FamiliarBond.Tier.at(familiar.affection());
@@ -512,6 +689,20 @@ public final class FamiliarInfoScreen extends AbstractContainerScreen<FamiliarIn
                             .append("\n").append(Component.translatable(next.key() + ".benefit"));
                     tooltip.append("\n\n").append(label("affection_hint"));
                     graphics.renderTooltip(font, font.split(tooltip, 190), mouseX, mouseY);
+                }
+            }
+        } else if (menu.getCarried().isEmpty() && page == Page.BOOKS) {
+            FamiliarBookSkill skill = BOOKS[selectedBook];
+            if (matches(skill) && isHovering(34, 66, 179, 17, mouseX, mouseY)) {
+                graphics.renderTooltip(font, skill.item().getDefaultInstance(), mouseX, mouseY);
+            } else if (!recipeButton.visible && matches(skill) && isHovering(12, 84, 224, 27, mouseX, mouseY)) {
+                graphics.renderTooltip(font, font.split(label("book.detail." + skill.id()), 210), mouseX, mouseY);
+            } else {
+                for (PanelButton slot : bookSlots) {
+                    if (slot.isMouseOver(mouseX, mouseY)) {
+                        graphics.renderTooltip(font, slot.getMessage(), mouseX, mouseY);
+                        break;
+                    }
                 }
             }
         } else if (menu.getCarried().isEmpty() && page == Page.SKILLS && menu.familiar() != null) {
@@ -549,7 +740,8 @@ public final class FamiliarInfoScreen extends AbstractContainerScreen<FamiliarIn
             boolean highlight = selected || isHoveredOrFocused();
             graphics.fill(x, y, x + getWidth(), y + getHeight(), highlight ? GOLD : RIM);
             graphics.fill(x + 1, y + 1, x + getWidth() - 1, y + getHeight() - 1, selected ? 0xFF5D372C : CARD);
-            text(graphics, getMessage(), x + (getWidth() - font.width(getMessage())) / 2, y + 3,
+            Component display = fit(getMessage(), getWidth() - 4);
+            text(graphics, display, x + (getWidth() - font.width(display)) / 2, y + 3,
                     selected ? GOLD : active ? TEXT : MUTED);
         }
     }

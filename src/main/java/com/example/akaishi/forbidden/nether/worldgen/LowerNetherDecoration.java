@@ -18,7 +18,7 @@ public final class LowerNetherDecoration {
     private LowerNetherDecoration() { }
 
     public static boolean enabled(ChunkGenerator generator) {
-        return generator instanceof NoiseBasedChunkGenerator noise && (noise.stable(NetherWorldgen.G11_SETTINGS)||noise.stable(NetherWorldgen.G11C_SETTINGS)||noise.stable(NetherWorldgen.G11D_SETTINGS)||noise.stable(NetherWorldgen.G11E_SETTINGS)||noise.stable(NetherWorldgen.G11F_SETTINGS)||noise.stable(NetherWorldgen.G14_SETTINGS))
+        return generator instanceof NoiseBasedChunkGenerator noise && (noise.stable(NetherWorldgen.G11_SETTINGS)||noise.stable(NetherWorldgen.G11C_SETTINGS)||noise.stable(NetherWorldgen.G11D_SETTINGS)||noise.stable(NetherWorldgen.G11E_SETTINGS)||NetherWorldgen.isG11F(noise)||NetherWorldgen.isG14(noise))
                 && noise.getBiomeSource() instanceof PlannedNetherBiomeSource source && source.lowerFeatureHeight128();
     }
 

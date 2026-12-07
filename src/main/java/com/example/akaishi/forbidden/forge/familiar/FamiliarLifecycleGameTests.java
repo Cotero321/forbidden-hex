@@ -12,6 +12,7 @@ import com.example.akaishi.forbidden.familiar.core.FamiliarMode;
 import com.example.akaishi.forbidden.familiar.core.FamiliarTemplateId;
 import com.example.akaishi.forbidden.familiar.entity.FamiliarEntity;
 import com.example.akaishi.forbidden.familiar.item.FamiliarContractItem;
+import com.example.akaishi.forbidden.familiar.core.FamiliarPartSlot;
 import com.example.akaishi.forbidden.familiar.item.FamiliarMaterialItems;
 import com.example.akaishi.forbidden.familiar.item.FamiliarTemplateItems;
 import com.example.akaishi.forbidden.familiar.machine.FamiliarWorkbenchSlotLayout;
@@ -192,6 +193,40 @@ public final class FamiliarLifecycleGameTests {
         helper.assertTrue(restored.toFamiliarData().health() == 7.0F, "Healing after reload was not snapshotted");
         original.discard();
         restored.discard();
+        helper.succeed();
+    }
+
+    @GameTest(template = "source_altar_empty")
+    public static void familiarNonFinitePersistentVitalsAreSanitized(GameTestHelper helper) {
+        FamiliarData data = data(UUID.randomUUID(), FamiliarTemplateId.CAT);
+        data.setSaturation(Float.NaN);
+        data.setHealth(Float.POSITIVE_INFINITY);
+        helper.assertTrue(data.saturation() == 0.0F && data.health() == 0.0F,
+                "Familiar setters retained non-finite vital values");
+
+        CompoundTag corruptedData = data.save();
+        corruptedData.putFloat("Saturation", Float.NEGATIVE_INFINITY);
+        corruptedData.putFloat("Health", Float.NaN);
+        FamiliarData restoredData = FamiliarData.load(corruptedData);
+        helper.assertTrue(restoredData.saturation() == 0.0F && restoredData.health() == 0.0F,
+                "Contract NBT retained non-finite vital values");
+
+        FamiliarEntity original = familiar(helper, data);
+        FamiliarEntity restored = familiar(helper, data);
+        try {
+            CompoundTag entityTag = original.saveWithoutId(new CompoundTag());
+            entityTag.getCompound("FamiliarData").putFloat("Saturation", Float.NaN);
+            entityTag.getCompound("FamiliarData").putFloat("Health", Float.POSITIVE_INFINITY);
+            entityTag.putFloat("Saturation", Float.NEGATIVE_INFINITY);
+            restored.load(entityTag);
+            FamiliarData live = restored.toFamiliarData();
+            helper.assertTrue(Float.isFinite(live.saturation()) && live.saturation() == 0.0F
+                            && Float.isFinite(restored.getHealth()),
+                    "Entity NBT retained non-finite familiar vitals");
+        } finally {
+            original.discard();
+            restored.discard();
+        }
         helper.succeed();
     }
 
@@ -383,11 +418,13 @@ public final class FamiliarLifecycleGameTests {
             SoulCrystalData.write(soul.getOrCreateTag(), new SoulCrystalData.Data(0, SoulAffinity.WRATH, new SoulScoreLedger(), false, false));
             bench.setItem(FamiliarWorkbenchSlotLayout.SOUL_SLOT, soul);
             bench.setItem(FamiliarWorkbenchSlotLayout.TEMPLATE_SLOT, FamiliarTemplateItems.stack(FamiliarTemplateId.CAT));
-            for (int slot : FamiliarWorkbenchSlotLayout.materialSlots()) bench.setItem(slot, FamiliarMaterialItems.stack("starfallen_iron"));
+            for (var part : FamiliarPartSlot.ORDER) {
+                bench.setItem(FamiliarWorkbenchSlotLayout.FIRST_MATERIAL_SLOT + part.index(), part.craft(FamiliarMaterialItems.stack("starfallen_iron")));
+            }
             first.getInventory().setItem(0, new ItemStack(LifeFurnaceContent.BIOMASS.get(), 15));
             second.getInventory().setItem(0, new ItemStack(LifeFurnaceContent.BIOMASS.get(), 15));
             helper.assertTrue(bench.canOperate(first) && !bench.canOperate(second)
-                    && !secondMenu.getSlot(FamiliarWorkbenchSlotLayout.FIRST_MATERIAL_SLOT).mayPlace(FamiliarMaterialItems.stack("starfallen_iron")),
+                    && !secondMenu.getSlot(FamiliarWorkbenchSlotLayout.FIRST_MATERIAL_SLOT).mayPlace(FamiliarPartSlot.EYES.craft(FamiliarMaterialItems.stack("starfallen_iron"))),
                     "Different viewer stole the current operator or gained input rights");
             first.containerMenu = first.inventoryMenu;
             tickBench(helper, bench, 1);

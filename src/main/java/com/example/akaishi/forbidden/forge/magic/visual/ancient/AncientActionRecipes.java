@@ -1,5 +1,6 @@
 package com.example.akaishi.forbidden.forge.magic.visual.ancient;
 
+import com.example.akaishi.forbidden.forge.client.visual.SpellLightNodes;
 import com.example.akaishi.forbidden.magic.ancient.AncientFields.Cue;
 import com.example.akaishi.forbidden.magic.ancient.AncientSpellFx;
 import com.ssakuracotero.umbralib.api.client.geometry.EnergyGeometry;
@@ -23,7 +24,8 @@ final class AncientActionRecipes {
                 Vec3 normal = end.normalize();
                 brush.arc(normal.scale(.02), normal, size, size, 0, 360, .38f * (1 - age / 12), brush.rim);
             }
-            case SOUL_RISE -> brush.orb(UP.scale(age * .1), .2f, .28f, age * .1f, .65f * (1 - age / 20), brush.rim);
+            case SOUL_RISE -> SpellLightNodes.paint(event, SpellLightNodes.Style.NODE, brush.pose, brush.buffers,
+                    UP.scale(age * .1), brush.facing, .34f, 1.4f, .65f * (1 - age / 20), brush.rim);
             case HEAL -> {
                 float progress = Mth.clamp(age / 12, 0, 1);
                 brush.ring(UP.scale(.06 + progress * end.y), .6f * (1 - progress) + .15f, .06f, .65f * (1 - age / 14), brush.rim);
@@ -70,7 +72,8 @@ final class AncientActionRecipes {
             case SONIC_BOOM -> {
                 Vec3 axis = end.subtract(outlet).normalize();
                 float fade = 1 - age / 12;
-                brush.tube(outlet, end, .16f * fade, .30f * fade, brush.ink, .45f * fade);
+                if (brush.shaded) brush.glowTube(outlet, end, .08f * fade, .15f * fade, brush.rim, .8f * fade);
+                else brush.tube(outlet, end, .16f * fade, .30f * fade, brush.ink, .45f * fade);
                 double length = end.distanceTo(outlet);
                 for (int index = 0; index < 3; index++) {
                     double distance = age * 6 - index * 1.5;
@@ -200,7 +203,8 @@ final class AncientActionRecipes {
         brush.tube(end, end.add(0, .3 * age, 0), .32f, .32f, brush.rim, .4f * fade);
     }
 
-    private static void wave(AncientFieldBrush brush, float age, Vec3 outlet, Vec3 end) {
+    /** IV14 原版回退浪头；着色器路径见 {@link AncientFrenzyWaveVisual}。 */
+    static void wave(AncientFieldBrush brush, float age, Vec3 outlet, Vec3 end) {
         Vec3 axis = end.normalize(), side = side(axis), up = side.cross(axis);
         if (age < 4) {
             brush.orb(outlet, .12f + .04f * age, .25f, age * .1f, .75f, brush.ink);

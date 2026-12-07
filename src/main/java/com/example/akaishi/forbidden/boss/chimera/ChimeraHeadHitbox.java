@@ -1,5 +1,6 @@
 package com.example.akaishi.forbidden.boss.chimera;
 
+import com.example.akaishi.forbidden.boss.guard.GuardedBossPart;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -15,11 +16,12 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.phys.AABB;
 import java.util.UUID;
 
-public final class ChimeraHeadHitbox extends Entity {
+public final class ChimeraHeadHitbox extends Entity implements GuardedBossPart {
     private static final EntityDataAccessor<Integer> HEAD = SynchedEntityData.defineId(ChimeraHeadHitbox.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> ACTIVE = SynchedEntityData.defineId(ChimeraHeadHitbox.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Integer> OWNER_ENTITY = SynchedEntityData.defineId(ChimeraHeadHitbox.class, EntityDataSerializers.INT);
     private UUID ownerId;
+    private boolean cleaningUp;
     public ChimeraHeadHitbox(EntityType<? extends ChimeraHeadHitbox> type, Level level) { super(type, level); noPhysics = true; }
     @Override public Packet<ClientGamePacketListener> getAddEntityPacket() { return new ClientboundAddEntityPacket(this); }
 
@@ -33,7 +35,14 @@ public final class ChimeraHeadHitbox extends Entity {
         Entity owner = level() instanceof ServerLevel serverLevel && ownerId != null
                 ? serverLevel.getEntity(ownerId) : level().getEntity(entityData.get(OWNER_ENTITY));
         if (!(owner instanceof ChimeraEntity chimera) || !chimera.isAlive()) {
-            if (!level().isClientSide && tickCount > 100) discard();
+            if (!level().isClientSide && tickCount > 100) {
+                cleaningUp = true;
+                try {
+                    discard();
+                } finally {
+                    cleaningUp = false;
+                }
+            }
             return;
         }
         if (!level().isClientSide) entityData.set(OWNER_ENTITY, chimera.getId());
@@ -42,6 +51,17 @@ public final class ChimeraHeadHitbox extends Entity {
         if (!level().isClientSide) entityData.set(ACTIVE, !chimera.isHeadDisabled(headIndex()));
     }
     @Override public boolean isPickable() { return true; }
+
+    @Override public void remove(RemovalReason reason) {
+        if (allowsRemoval(reason)) super.remove(reason);
+    }
+
+    @Override public boolean allowsRemoval(RemovalReason reason) {
+        if (!reason.shouldDestroy() || cleaningUp || !(level() instanceof ServerLevel server) || ownerId == null) {
+            return true;
+        }
+        return server.getEntity(ownerId) instanceof ChimeraEntity chimera && !chimera.isAlive();
+    }
 
     @Override public boolean hurt(DamageSource source, float amount) {
         if (!(level() instanceof ServerLevel serverLevel) || ownerId == null) return false;

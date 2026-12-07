@@ -4,7 +4,7 @@
     {
       "faces": {
         "up": {
-          "texture": "#all",
+          "texture": "#particle",
           "uv": [
             0.0,
             0.0,
@@ -28,7 +28,6 @@
   ],
   "render_type": "minecraft:cutout",
   "textures": {
-    "all": "forbidden_hex:block/forbidden_hex_ritual_chalk_line_nether",
     "particle": "forbidden_hex:block/forbidden_hex_ritual_chalk_line_nether"
   }
 }

@@ -66,7 +66,7 @@ public final class RemnantBehaviorGameTests {
         helper.assertTrue(entity.getTarget() == null && entity.isPersistenceRequired(),
                 "Neutral resident acquired a target or can randomly despawn");
         var gem = com.example.akaishi.forbidden.item.ForbiddenMaterialItems.emberGem.get();
-        helper.assertTrue(entity.getOffers().size() == 4 && entity.getOffers().stream().allMatch(offer ->
+        helper.assertTrue(entity.getOffers().size() == 6 && entity.getOffers().stream().allMatch(offer ->
                 offer.getBaseCostA().is(gem) != offer.getResult().is(gem)),
                 "Production trades do not use the registered ember currency");
         helper.succeed();

@@ -1,0 +1,23 @@
+{
+  "type": "forbidden_hex:source_crafting",
+  "center": {
+    "item": "forbidden_hex:source_energy_crystal"
+  },
+  "ingredients": [
+    {
+      "item": "forbidden_hex:forbidden_hex_magic_stone"
+    },
+    {
+      "item": "minecraft:gold_block"
+    },
+    {
+      "item": "minecraft:crying_obsidian"
+    }
+  ],
+  "result": {
+    "item": "forbidden_hex:transmutation_core",
+    "count": 1
+  },
+  "knowledge": "forbidden_hex:codex/transmutation",
+  "source_cost": 140
+}

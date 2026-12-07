@@ -1,5 +1,7 @@
 package com.example.akaishi.forbidden.boss.agaitolos;
 
+import com.example.akaishi.forbidden.sound.AkaishiForbiddenSounds;
+
 public final class AgaitolosPhaseMachine {
     public static final int RESPAWN_DURATION_TICKS = 80;
 
@@ -14,6 +16,8 @@ public final class AgaitolosPhaseMachine {
         boolean ground = next == AgaitolosPhase.PHASE_3;
         AgaitolosPerchMachine.phaseStance(boss, ground);
         boss.startVisualAction(ground ? "q_phase3" : "q_phase2", ground ? 32 : 30);
+        AgaitolosBattleSounds.play(boss, ground ? AkaishiForbiddenSounds.AGAITOLOS_SFX_PHASE_CROWN_CRACK
+                : AkaishiForbiddenSounds.AGAITOLOS_SFX_PHASE_SEAL_OPEN);
     }
 
     static boolean transitioning(AgaitolosEntity boss) {
@@ -34,9 +38,13 @@ public final class AgaitolosPhaseMachine {
         } else {
             boss.setHealth(boss.getMaxHealth());
             boss.setRespawning(false);
-            AgaitolosPerchMachine.phaseStance(boss, true);
-            boss.startVisualAction("q_land", AgaitolosPerchMachine.LAND_TRANSITION_TICKS);
+            if (!boss.isIntroPlaying()) finishRespawnStance(boss);
         }
+    }
+
+    static void finishRespawnStance(AgaitolosEntity boss) {
+        AgaitolosPerchMachine.phaseStance(boss, true);
+        boss.startVisualAction("q_land", AgaitolosPerchMachine.LAND_TRANSITION_TICKS);
     }
 
     public static boolean isProjectileImmune(AgaitolosEntity boss) {

@@ -24,7 +24,12 @@ public final class AncientStrikeFx {
     }
 
     static void hit(ServerPlayer caster, InteractionHand hand, AncientSpell spell, LivingEntity target, Vec3 before, Vec3 after) {
+        hit(caster, hand, spell, target, before, after, 0);
+    }
+
+    static void hit(ServerPlayer caster, InteractionHand hand, AncientSpell spell, LivingEntity target,
+                    Vec3 before, Vec3 after, float detail) {
         new AncientSpellFx(spell, AncientSpellFx.Phase.HIT, AncientSpellFx.nextInstance(), caster.level().getGameTime(),
-                caster.getId(), hand, before, after, target.getId(), 0, 0, STRIKE).send(caster.serverLevel());
+                caster.getId(), hand, before, after, target.getId(), detail, 0, STRIKE).send(caster.serverLevel());
     }
 }

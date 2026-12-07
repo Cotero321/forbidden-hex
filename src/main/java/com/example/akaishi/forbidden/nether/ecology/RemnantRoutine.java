@@ -7,7 +7,7 @@ public final class RemnantRoutine {
     public static final int CYCLE_TICKS = 24000;
     public static final int WORK_REQUIRED = 600;
     public static final int RESTOCK_INTERVAL = 6000;
-    public enum Profession { GROCER, HERDER, ARTISAN }
+    public enum Profession { GROCER, HERDER, ARTISAN, FARMER, COOK, WEAVER }
     public enum Activity { REST, WORK, SOCIAL, TRADE, WATCH, DEFEND, RETREAT, RETURN }
     private int cycleTick;
     private int workTicks;

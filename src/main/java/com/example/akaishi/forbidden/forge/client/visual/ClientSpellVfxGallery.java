@@ -8,11 +8,16 @@ import com.example.akaishi.forbidden.magic.visual.SpellVisual;
 import com.example.akaishi.forbidden.magic.table.MagicInkTable;
 import com.example.akaishi.forbidden.magic.table.MagicSource;
 import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.logging.LogUtils;
+import com.ssakuracotero.umbralib.api.client.render.PostComposite;
+import com.ssakuracotero.umbralib.api.client.render.PostCompositeLayer;
+import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.ParticleStatus;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.RenderLevelStageEvent;
@@ -50,6 +55,11 @@ public final class ClientSpellVfxGallery {
         forward = player.getLookAngle().normalize();
         side = forward.cross(new Vec3(0, 1, 0)).normalize();
         if (side.lengthSqr() < 0.5d) side = new Vec3(1, 0, 0);
+        PostComposite.register(new ResourceLocation(AkaishiMod.MOD_ID, "spell_vfx_gallery"), new PostCompositeLayer() {
+            @Override public void render(Frame frame) {
+                draw(frame.poseStack(), frame.camera(), frame.partialTick());
+            }
+        });
     }
 
     public static boolean active() {
@@ -74,16 +84,20 @@ public final class ClientSpellVfxGallery {
 
     @SubscribeEvent
     public static void render(RenderLevelStageEvent event) {
-        if (!ClientVisualSceneTest.enabled() || !active() || sample >= MagicSource.values().length * 6
-                || event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES) return;
+        if (output != null && event.getStage() == RenderLevelStageEvent.Stage.AFTER_PARTICLES && !PostComposite.deferred()) {
+            draw(event.getPoseStack(), event.getCamera(), event.getPartialTick());
+        }
+    }
+
+    private static void draw(PoseStack pose, Camera view, float partialTick) {
+        if (!ClientVisualSceneTest.enabled() || !active() || sample >= MagicSource.values().length * 6) return;
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft.level == null || minecraft.screen != null || minecraft.getOverlay() != null) return;
         MagicSource source = MagicSource.values()[sample % MagicSource.values().length];
         float detail = (sample / MagicSource.values().length) % 2 == 0 ? 1f : 0.5f;
         minecraft.options.particles().set(detail == 1f ? ParticleStatus.ALL : ParticleStatus.MINIMAL);
-        float time = (minecraft.level.getGameTime() % 1200L + event.getPartialTick()) / 20f;
-        var pose = event.getPoseStack();
-        var camera = event.getCamera().getPosition();
+        float time = (minecraft.level.getGameTime() % 1200L + partialTick) / 20f;
+        var camera = view.getPosition();
         for (int i = 0; i < MagicInkTable.order().size(); i++) {
             String ink = MagicInkTable.order().get(i);
             String word = switch (sample / (MagicSource.values().length * 2)) {
@@ -97,7 +111,7 @@ public final class ClientSpellVfxGallery {
                     .add(0, i < 6 ? 1.0d : -1.1d, 0);
             pose.pushPose();
             pose.translate(center.x - camera.x, center.y - camera.y, center.z - camera.z);
-            pose.mulPose(event.getCamera().rotation());
+            pose.mulPose(view.rotation());
             SpellVisualPainter.paint(pose, BUFFERS, visual, time, 0.88f, detail);
             if (detail > 0.72f) {
                 SpellVisualPainter.paintWordRing(pose, BUFFERS, visual.slotWords(), visual.slotInks(),

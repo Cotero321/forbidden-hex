@@ -21,6 +21,7 @@ public enum ArmorStyle {
 
     public String id() { return id; }
     public int metals() { return metals; }
+    public int secondaryMetals() { return this == ROBE ? 0 : 1; }
     public int leathers() { return leathers; }
     public int threads() { return threads; }
     public int silks() { return silks; }

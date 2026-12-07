@@ -138,7 +138,7 @@
           "lower_feature_height_128": true,
           "lower_write_ceiling_128": true
         },
-        "settings": "forbidden_hex:dual_layer_nether_g14_v1"
+        "settings": "forbidden_hex:dual_layer_nether_g14_relief"
       }
     }
   }

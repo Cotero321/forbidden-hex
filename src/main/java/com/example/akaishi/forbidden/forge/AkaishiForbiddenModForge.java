@@ -23,12 +23,41 @@ import com.example.akaishi.forbidden.forge.sanity.AkaishiSanityFoodHandler;
 import com.example.akaishi.forbidden.forge.sanity.AkaishiSanityKillHandler;
 import com.example.akaishi.forbidden.forge.sanity.AkaishiSanityPotionBrewing;
 import com.example.akaishi.forbidden.forge.sanity.AkaishiSanitySleepHandler;
-import com.example.akaishi.forbidden.forge.sanity.AkaishiSanityUnnameableHandler;
 import com.example.akaishi.forbidden.forge.sound.AkaishiAltarSoundMuter;
 import com.example.akaishi.forbidden.sanity.shadow.ShadowEntity;
 import com.example.akaishi.forbidden.familiar.entity.FamiliarEntity;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.RegisterGuiOverlaysEvent;
+import com.example.akaishi.forbidden.forge.nether.GraytailRockRatSpawnRegistration;
+import com.example.akaishi.forbidden.forge.nether.AshBeetleSpawnRegistration;
+import com.example.akaishi.forbidden.forge.nether.EmberMothSpawnRegistration;
+import com.example.akaishi.forbidden.forge.nether.CinderFeatherCrowSpawnRegistration;
+import com.example.akaishi.forbidden.forge.nether.GrayManeHunterSpawnRegistration;
+import com.example.akaishi.forbidden.forge.nether.WitheredPigSpawnRegistration;
+import com.example.akaishi.forbidden.forge.nether.WitheredCowSpawnRegistration;
+import com.example.akaishi.forbidden.forge.nether.WitheredSheepSpawnRegistration;
+import com.example.akaishi.forbidden.forge.nether.WitheredHoglinSpawnRegistration;
+import com.example.akaishi.forbidden.forge.nether.WitheredZoglinSpawnRegistration;
+import com.example.akaishi.forbidden.forge.nether.WitheredZombifiedPiglinSpawnRegistration;
+import com.example.akaishi.forbidden.forge.nether.WitheredMountainHorseSpawnRegistration;
+import com.example.akaishi.forbidden.nether.ecology.GraytailRockRatEntity;
+import com.example.akaishi.forbidden.nether.ecology.AshBeetleEntity;
+import com.example.akaishi.forbidden.nether.ecology.EmberMothEntity;
+import com.example.akaishi.forbidden.nether.ecology.CinderFeatherCrowEntity;
+import com.example.akaishi.forbidden.nether.ecology.GrayManeHunterEntity;
+import com.example.akaishi.forbidden.nether.ecology.WitheredPigEntity;
+import com.example.akaishi.forbidden.nether.ecology.WitheredCowEntity;
+import com.example.akaishi.forbidden.nether.ecology.WitheredSheepEntity;
+import com.example.akaishi.forbidden.nether.ecology.WitheredHoglinEntity;
+import com.example.akaishi.forbidden.nether.ecology.WitheredZoglinEntity;
+import com.example.akaishi.forbidden.nether.ecology.UpperHostileEntity;
+import com.example.akaishi.forbidden.nether.ecology.UpperHostileSpawns;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import com.example.akaishi.forbidden.nether.ecology.WitheredZombifiedPiglinEntity;
+import com.example.akaishi.forbidden.nether.ecology.WitheredMountainHorseEntity;
+import com.example.akaishi.forbidden.nether.ecology.MountainHorseDashInput;
+import com.example.akaishi.forbidden.nether.ecology.ObsidianAmbushLizardEntity;
+import com.example.akaishi.forbidden.forge.nether.ObsidianAmbushLizardSpawnRegistration;
 import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
 import net.minecraftforge.client.event.ModelEvent;
 import net.minecraftforge.common.MinecraftForge;
@@ -47,7 +76,7 @@ import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
  * <p>P3a 仅完成构造与通用初始化转发；P3b 起承接理智系统的平台生效层：
  * 8 个 Forge 事件处理器、酿造配方、影怪属性/渲染器、HUD 元素、深海视野锁定、
  * 低理智视野后处理与 {@code /akaishi sanity} 调试指令；P3c 起承接 BOSS 阿盖托洛丝的平台生效层：
- * 凋亡降低治疗、下界牢狱场地事件、BOSS 属性与渲染器、铭牌血条与战斗音乐 —— 均与迁前逐处一致（只换模块位置）。
+ * 凋亡降低治疗、王庭方块保护事件、BOSS 属性与渲染器、铭牌血条与战斗音乐。
  */
 @Mod(AkaishiForbiddenMod.MOD_ID)
 public final class AkaishiForbiddenModForge {
@@ -110,6 +139,47 @@ public final class AkaishiForbiddenModForge {
                         event.put(AkaishiForbiddenEntities.CHIMERA.get(), ChimeraEntity.createAttributes().build()));
 
         modBus.addListener(com.example.akaishi.forbidden.forge.magic.SpellDamageEvents::attributes);
+        modBus.addListener(GraytailRockRatSpawnRegistration::register);
+        modBus.addListener(AshBeetleSpawnRegistration::register);
+        modBus.addListener(EmberMothSpawnRegistration::register);
+        modBus.addListener(CinderFeatherCrowSpawnRegistration::register);
+        modBus.addListener(GrayManeHunterSpawnRegistration::register);
+        modBus.addListener(WitheredPigSpawnRegistration::register);
+        modBus.addListener(WitheredCowSpawnRegistration::register);
+        modBus.addListener(WitheredSheepSpawnRegistration::register);
+        modBus.addListener(WitheredHoglinSpawnRegistration::register);
+        modBus.addListener(WitheredZoglinSpawnRegistration::register);
+        modBus.addListener(UpperHostileSpawns::register);
+        modBus.addListener(WitheredZombifiedPiglinSpawnRegistration::register);
+        modBus.addListener(ObsidianAmbushLizardSpawnRegistration::register);
+        modBus.addListener(WitheredMountainHorseSpawnRegistration::register);
+        modBus.addListener((EntityAttributeCreationEvent event) -> {
+            event.put(AkaishiForbiddenEntities.GRAYTAIL_ROCK_RAT.get(), GraytailRockRatEntity.createAttributes().build());
+            event.put(AkaishiForbiddenEntities.ASH_BEETLE.get(), AshBeetleEntity.createAttributes().build());
+            event.put(AkaishiForbiddenEntities.EMBER_MOTH.get(), EmberMothEntity.createAttributes().build());
+            event.put(AkaishiForbiddenEntities.CINDER_FEATHER_CROW.get(), CinderFeatherCrowEntity.createAttributes().build());
+            event.put(AkaishiForbiddenEntities.GRAY_MANE_HUNTER.get(), GrayManeHunterEntity.createAttributes().build());
+            event.put(AkaishiForbiddenEntities.WITHERED_PIG.get(), WitheredPigEntity.createAttributes().build());
+            event.put(AkaishiForbiddenEntities.WITHERED_COW.get(), WitheredCowEntity.createAttributes().build());
+            event.put(AkaishiForbiddenEntities.WITHERED_SHEEP.get(), WitheredSheepEntity.createAttributes().build());
+            event.put(AkaishiForbiddenEntities.WITHERED_HOGLIN.get(), WitheredHoglinEntity.createAttributes().build());
+            event.put(AkaishiForbiddenEntities.WITHERED_ZOGLIN.get(), WitheredZoglinEntity.createAttributes().build());
+            event.put(AkaishiForbiddenEntities.WITHERED_ZOMBIFIED_PIGLIN.get(), WitheredZombifiedPiglinEntity.createAttributes().build());
+            event.put(AkaishiForbiddenEntities.OBSIDIAN_AMBUSH_LIZARD.get(), ObsidianAmbushLizardEntity.createAttributes().build());
+            event.put(AkaishiForbiddenEntities.REMNANT_WALKER.get(), UpperHostileEntity.attributes(22, 0.23, 4, 24).build());
+            event.put(AkaishiForbiddenEntities.REMNANT_SKELETON.get(), UpperHostileEntity.attributes(18, 0.24, 3, 24).build());
+            event.put(AkaishiForbiddenEntities.OBSIDIAN_COLOSSUS.get(), UpperHostileEntity.attributes(54, 0.19, 9, 20)
+                    .add(Attributes.ARMOR, 8).add(Attributes.KNOCKBACK_RESISTANCE, 0.85)
+                    .add(Attributes.ATTACK_KNOCKBACK, 1.25).build());
+            event.put(AkaishiForbiddenEntities.WARPED_FIEND.get(), UpperHostileEntity.attributes(20, 0.30, 5, 24).build());
+            event.put(AkaishiForbiddenEntities.INCINERATION_THRALL.get(), UpperHostileEntity.attributes(12, 0.27, 3, 18).build());
+            event.put(AkaishiForbiddenEntities.WITHERED_MOUNTAIN_HORSE.get(), WitheredMountainHorseEntity.createAttributes().build());
+        });
+        modBus.addListener((FMLCommonSetupEvent event) -> event.enqueueWork(MountainHorseDashInput::register));
+        MinecraftForge.EVENT_BUS.addListener(net.minecraftforge.eventbus.api.EventPriority.LOWEST,
+                CinderFeatherCrowSpawnRegistration::recordAnimalDeath);
+        MinecraftForge.EVENT_BUS.addListener(net.minecraftforge.eventbus.api.EventPriority.LOWEST,
+                GrayManeHunterSpawnRegistration::protectHandledLivestock);
         modBus.addListener((EntityAttributeCreationEvent event) -> event.put(AkaishiForbiddenEntities.WITHERED_REMNANT.get(),
                 com.example.akaishi.forbidden.nether.ecology.WitheredRemnantEntity.createAttributes().build()));
         modBus.addListener((EntityAttributeCreationEvent event) -> event.put(AkaishiForbiddenEntities.INCINERATION_SPIRIT.get(),
@@ -131,8 +201,7 @@ public final class AkaishiForbiddenModForge {
         MinecraftForge.EVENT_BUS.register(AkaishiSanityCombatHandler.INSTANCE);
         // 理智系统·食补触发：原版进食 Finish 事件 → common 的食补入口
         MinecraftForge.EVENT_BUS.register(AkaishiSanityFoodHandler.INSTANCE);
-        // 理智系统·遭遇不可名状的起手扣减：效果被施加到玩家身上时结算一次（MobEffectEvent.Added）
-        MinecraftForge.EVENT_BUS.register(AkaishiSanityUnnameableHandler.INSTANCE);
+        // （2026-11-26 移除）理智系统·遭遇不可名状的起手 −10：改为 III 级起 5 分钟累计扣减，不再挂施加钩子
         // 理智系统·击杀类首见上报：LivingDeathEvent 里按"责任实体是玩家"归因
         MinecraftForge.EVENT_BUS.register(AkaishiSanityKillHandler.INSTANCE);
         // 理智系统·睡眠（P6）：睡醒奖励 + 幻翼附加精神伤害投递
@@ -154,6 +223,7 @@ public final class AkaishiForbiddenModForge {
         // 理智系统调试指令：/akaishi sanity get|set|env|food；魔法侧调试：/akaishi magic unlockall|maxlevel|resetwords
         MinecraftForge.EVENT_BUS.addListener(
                 (RegisterCommandsEvent event) -> {
+                    com.example.akaishi.forbidden.cinematic.CinematicDebugCommand.register(event.getDispatcher());
                     AkaishiSanityCommand.register(event.getDispatcher());
                     com.example.akaishi.forbidden.command.AkaishiMagicCommand.register(event.getDispatcher());
                 });
@@ -183,6 +253,10 @@ public final class AkaishiForbiddenModForge {
             // 共用画质、回退与距离设置由 UmbralLib 的 umbralib-client.toml 管理；本模组只保留自己的粒子通道上限。
             // 本模组的内容着色器与材质登记到 UmbralLib 注册表（须早于首次着色器/资源重载）。
             com.example.akaishi.forbidden.forge.client.visual.ForbiddenVisualShaders.register();
+            FMLJavaModLoadingContext.get().getModEventBus().addListener(
+                    com.example.akaishi.forbidden.forge.client.cinematic.CinematicClient::registerReloadListener);
+            FMLJavaModLoadingContext.get().getModEventBus().addListener(
+                    com.example.akaishi.forbidden.forge.client.cinematic.CinematicOverlay::registerKeyMapping);
             FMLJavaModLoadingContext.get().getModEventBus().addListener(
                     (RegisterKeyMappingsEvent event) -> AkaishiForbiddenClientSetup.registerKeyMapping(event));
             FMLJavaModLoadingContext.get().getModEventBus().addListener(

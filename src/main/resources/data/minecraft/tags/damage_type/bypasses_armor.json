@@ -8,6 +8,8 @@
     "forbidden_hex:doom",
     "forbidden_hex:triple_throw",
     "forbidden_hex:psychic",
-    "#forbidden_hex:spell"
+    "#forbidden_hex:spell",
+    "forbidden_hex:ritual_bound_wound",
+    "forbidden_hex:ritual_life_drain"
   ]
 }

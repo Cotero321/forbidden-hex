@@ -33,6 +33,15 @@ public final class RemnantCurrencyGameTests {
         return entity;
     }
 
+    private static int offerCount(RemnantRoutine.Profession profession) {
+        return switch (profession) {
+            case GROCER, ARTISAN, HERDER -> 6;
+            case FARMER -> 3;
+            case COOK -> 8;
+            case WEAVER -> 2;
+        };
+    }
+
     @GameTest(template="source_altar_empty")
     public static void registeredCurrencyBacksAllProfessionOffers(GameTestHelper h) {
         var gem = ForbiddenMaterialItems.emberGem.get();
@@ -41,7 +50,7 @@ public final class RemnantCurrencyGameTests {
         for (var profession : RemnantRoutine.Profession.values()) {
             var entity = resident(h, profession);
             var offers = entity.getOffers();
-            h.assertTrue(offers.size() == (profession == RemnantRoutine.Profession.ARTISAN ? 5 : 4),
+            h.assertTrue(offers.size() == offerCount(profession),
                     "Missing profession offers: " + profession);
             for (var offer : offers) {
                 h.assertTrue(offer.getBaseCostA().is(gem) != offer.getResult().is(gem),
@@ -94,7 +103,7 @@ public final class RemnantCurrencyGameTests {
             var save = original.saveWithoutId(new CompoundTag());
             var empty = new CompoundTag(); empty.put("Recipes", new ListTag()); save.put("Offers", empty);
             var restored = resident(h, RemnantRoutine.Profession.GROCER); restored.load(save);
-            int expected = profession == RemnantRoutine.Profession.ARTISAN ? 5 : 4;
+            int expected = offerCount(profession);
             h.assertTrue(restored.profession() == profession && restored.getOffers().size() == expected,
                     "Legacy empty offers upgraded to wrong profession");
             restored.getOffers().get(0).setToOutOfStock();
@@ -116,7 +125,7 @@ public final class RemnantCurrencyGameTests {
         entity.getOffers().forEach(offer -> offer.setToOutOfStock()); h.getLevel().addFreshEntity(entity);
         h.runAtTickTime(15, () -> {
             try {
-                h.assertTrue(entity.getOffers().size() == 5 && entity.getOffers().stream().allMatch(o -> o.getUses() == 0),
+                h.assertTrue(entity.getOffers().size() == offerCount(RemnantRoutine.Profession.ARTISAN) && entity.getOffers().stream().allMatch(o -> o.getUses() == 0),
                         "Actual artisan stock did not replenish");
                 h.assertTrue(entity.saveWithoutId(new CompoundTag()).getCompound("RemnantRoutine").getInt("Restocks") == 1,
                         "Actual stock replenished without consuming quota");

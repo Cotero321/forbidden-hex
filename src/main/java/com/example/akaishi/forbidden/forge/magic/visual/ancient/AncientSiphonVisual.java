@@ -1,5 +1,6 @@
 package com.example.akaishi.forbidden.forge.magic.visual.ancient;
 
+import com.example.akaishi.forbidden.forge.client.visual.SpellLightNodes;
 import com.ssakuracotero.umbralib.api.client.ClientVisualBudget;
 import com.ssakuracotero.umbralib.api.client.geometry.EnergyGeometry;
 import com.example.akaishi.forbidden.forge.magic.visual.SpellVisualPainter;
@@ -113,6 +114,8 @@ final class AncientSiphonVisual implements AncientFxDirector.Effect {
             float radius = Mth.lerp(FxEnvelope.smooth(age / 4), .28f, .09f);
             arcs(geometry, pose, axis, Vec3.ZERO, radius, 18 + age * 8, SIPHON, gathering * .85f);
         }
+        Vec3 head = null;
+        float packetAlpha = alpha * (.65f + .35f * FxEnvelope.smooth(travel / 1.6f));
         if (travel >= 0 && travel < trip) {
             double u = .025 + .975 * travel / trip;
             int samples = detail <= .5f ? 2 : 3;
@@ -121,10 +124,14 @@ final class AncientSiphonVisual implements AncientFxDirector.Effect {
                 if (at <= 0) break;
                 float tail = 1 - i * .25f;
                 Vec3 p = path(span, side, normal, sag, clock, at);
+                if (i == 0) {
+                    head = p;
+                    continue;
+                }
                 Vec3 direction = path(span, side, normal, sag, clock, Math.min(1, at + .03)).subtract(p).normalize();
                 gem(geometry, pose, p, direction, (.071f - i * .017f) * tail,
                         (.185f - i * .045f) * Mth.clamp((float) length / 2, .58f, 1),
-                        alpha * tail * (.65f + .35f * FxEnvelope.smooth(travel / 1.6f)));
+                        packetAlpha * tail);
             }
         }
         // A receiving glint means health actually increased; full health and cancelled healing get the drain alone.
@@ -134,6 +141,8 @@ final class AncientSiphonVisual implements AncientFxDirector.Effect {
             if (recover > .02f) arcs(geometry, pose, axis, span.subtract(axis.scale(.07)),
                     Mth.lerp(FxEnvelope.smooth(received / 4), .065f, .14f), received * 14, RETURN, recover * .8f);
         }
+        if (head != null) SpellLightNodes.paint(this, SpellLightNodes.Style.NODE, pose, buffers,
+                head, frame.getCamera().rotation(), .14f, 1f, packetAlpha, SIPHON);
     }
 
     private static boolean clear(ClientLevel level, LivingEntity caster, Vec3 from, Vec3 to) {

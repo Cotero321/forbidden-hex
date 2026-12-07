@@ -74,7 +74,6 @@ public final class AgaitolosSkullSkill {
         // owner = BOSS：既是击杀归属，也是「是否被反弹」的判据来源（被反弹后 owner 会变成玩家）
         skull.setOwner(boss);
         // 不可破坏地形：dangerous=false 降低飞行惯性、取消对火方块的额外破坏。
-        // 场地保护：设计 §4.3 的下界牢狱场地整块尚未实现，待其落地后由该场地方块的爆炸抗性承载
         skull.setDangerous(false);
         // 破防只在需要时写（默认就是 1.0 = 不破防），避免给原远程攻击留一条无意义的分支
         if (armorKeptRatio < 1.0F) {

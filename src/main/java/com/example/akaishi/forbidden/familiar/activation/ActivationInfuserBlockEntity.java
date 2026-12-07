@@ -2,6 +2,7 @@ package com.example.akaishi.forbidden.familiar.activation;
 
 import com.example.akaishi.AkaishiMod;
 import com.example.akaishi.forbidden.altar.SourceEnergyNetwork;
+import com.example.akaishi.forbidden.sound.AkaishiForbiddenSounds;
 import com.example.akaishi.forbidden.familiar.item.FamiliarMaterialItems;
 import com.example.akaishi.forbidden.transmutation.life_furnace.LifeFurnaceContent;
 import dev.architectury.registry.menu.ExtendedMenuProvider;
@@ -14,6 +15,7 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.ContainerHelper;
 import net.minecraft.world.WorldlyContainer;
 import net.minecraft.world.entity.player.Inventory;
@@ -54,7 +56,8 @@ public final class ActivationInfuserBlockEntity extends BlockEntity implements W
 
     public static void tick(Level level, BlockPos pos, BlockState state, ActivationInfuserBlockEntity infuser) {
         if (!(level instanceof ServerLevel server)) return;
-        if (infuser.status == PROCESSING) infuser.advance(); else infuser.tryStart(server);
+        if (!infuser.pendingOutput.isEmpty() || infuser.status == PROCESSING) infuser.advance(server);
+        else infuser.tryStart(server);
         boolean working = infuser.status == PROCESSING;
         if (state.getValue(ActivationInfuserBlock.WORKING) != working) level.setBlock(pos, state.setValue(ActivationInfuserBlock.WORKING, working), 3);
     }
@@ -77,11 +80,13 @@ public final class ActivationInfuserBlockEntity extends BlockEntity implements W
         duration = PROCESSING_TICKS;
         status = PROCESSING;
         setChanged();
+        server.playSound(null, worldPosition, AkaishiForbiddenSounds.EQUIPMENT_ACTIVATION_INFUSER_START.get(), SoundSource.BLOCKS, 0.8F, 1.0F);
     }
 
-    private void advance() {
+    private void advance(ServerLevel server) {
         if (pendingOutput.isEmpty()) { status = INVALID; progress = duration = 0; return; }
         if (!outputFits(pendingOutput)) { status = OUTPUT_BLOCKED; return; }
+        status = PROCESSING;
         progress = Math.min(duration, progress + 1);
         if (progress < duration) { setChanged(); return; }
         ItemStack existing = items.get(OUTPUT);
@@ -91,6 +96,7 @@ public final class ActivationInfuserBlockEntity extends BlockEntity implements W
         progress = duration = 0;
         status = IDLE;
         setChanged();
+        server.playSound(null, worldPosition, AkaishiForbiddenSounds.EQUIPMENT_ACTIVATION_INFUSER_FINISH.get(), SoundSource.BLOCKS, 0.8F, 1.0F);
     }
 
     private boolean outputFits(ItemStack addition) {
@@ -110,7 +116,11 @@ public final class ActivationInfuserBlockEntity extends BlockEntity implements W
     @Override public ItemStack getItem(int slot) { return slot >= 0 && slot < SLOTS ? items.get(slot) : ItemStack.EMPTY; }
     @Override public ItemStack removeItem(int slot, int amount) { if (slot < 0 || slot >= SLOTS) return ItemStack.EMPTY; ItemStack stack = ContainerHelper.removeItem(items, slot, amount); if (!stack.isEmpty()) setChanged(); return stack; }
     @Override public ItemStack removeItemNoUpdate(int slot) { return slot >= 0 && slot < SLOTS ? ContainerHelper.takeItem(items, slot) : ItemStack.EMPTY; }
-    @Override public void setItem(int slot, ItemStack stack) { if (slot < 0 || slot >= SLOTS || slot == OUTPUT || status == PROCESSING || !canPlaceItem(slot, stack)) return; items.set(slot, stack.copyWithCount(Math.min(stack.getCount(), 64))); setChanged(); }
+    @Override public void setItem(int slot, ItemStack stack) {
+        if (slot < 0 || slot >= SLOTS || !stack.isEmpty() && !canPlaceItem(slot, stack)) return;
+        items.set(slot, stack.copyWithCount(Math.min(stack.getCount(), 64)));
+        setChanged();
+    }
     @Override public void clearContent() { items.clear(); setChanged(); }
     @Override public boolean stillValid(Player player) { return level != null && level.getBlockEntity(worldPosition) == this && player.distanceToSqr(worldPosition.getX() + .5, worldPosition.getY() + .5, worldPosition.getZ() + .5) <= 64; }
     @Override public boolean canPlaceItem(int slot, ItemStack stack) { return status != PROCESSING && acceptsInput(slot, stack); }
@@ -125,5 +135,20 @@ public final class ActivationInfuserBlockEntity extends BlockEntity implements W
     @Override public boolean canPlaceItemThroughFace(int slot, ItemStack stack, @Nullable Direction face) { return (face == Direction.UP) && canPlaceItem(slot, stack); }
     @Override public boolean canTakeItemThroughFace(int slot, ItemStack stack, Direction face) { return slot == OUTPUT && face == Direction.DOWN; }
     @Override protected void saveAdditional(CompoundTag tag) { super.saveAdditional(tag); ContainerHelper.saveAllItems(tag, items); tag.putInt("Progress", progress); tag.putInt("Duration", duration); tag.putInt("Status", status); tag.putInt("BiomassCost", biomassCost); if (!pendingOutput.isEmpty()) tag.put("PendingOutput", pendingOutput.save(new CompoundTag())); }
-    @Override public void load(CompoundTag tag) { super.load(tag); items.clear(); ContainerHelper.loadAllItems(tag, items); progress = Math.max(0, tag.getInt("Progress")); duration = Math.max(0, tag.getInt("Duration")); status = Math.max(0, Math.min(OUTPUT_BLOCKED, tag.getInt("Status"))); biomassCost = Math.max(0, tag.getInt("BiomassCost")); pendingOutput = tag.contains("PendingOutput", Tag.TAG_COMPOUND) ? ItemStack.of(tag.getCompound("PendingOutput")) : ItemStack.EMPTY; }
+    @Override public void load(CompoundTag tag) {
+        super.load(tag);
+        items.clear();
+        ContainerHelper.loadAllItems(tag, items);
+        pendingOutput = tag.contains("PendingOutput", Tag.TAG_COMPOUND)
+                ? ItemStack.of(tag.getCompound("PendingOutput")) : ItemStack.EMPTY;
+        if (pendingOutput.isEmpty()) {
+            progress = duration = biomassCost = 0;
+            status = IDLE;
+        } else {
+            progress = Math.max(0, tag.getInt("Progress"));
+            duration = Math.max(0, tag.getInt("Duration"));
+            status = Math.max(0, Math.min(OUTPUT_BLOCKED, tag.getInt("Status")));
+            biomassCost = Math.max(0, tag.getInt("BiomassCost"));
+        }
+    }
 }

@@ -1,5 +1,7 @@
 package com.example.akaishi.forbidden.life.altar;
 
+import com.example.akaishi.forbidden.unnameable.Unnameable;
+import com.example.akaishi.forbidden.unnameable.UnnameableSources;
 import com.example.akaishi.forbidden.api.sanity.SanityServices;
 import com.example.akaishi.forbidden.block.entity.AkaishiMotherAltarBlockEntity;
 import com.example.akaishi.forbidden.effect.AkaishiForbiddenEffects;
@@ -12,7 +14,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LightningBolt;
 import net.minecraft.world.item.ItemStack;
@@ -34,10 +35,10 @@ public final class AkaishiAltarRitual {
     private static final double ANNOUNCE_RANGE = 64.0D;
     /** 仪式落雷档数：进度每推进 1/10 落一道，共 10 档（第 10 档即进度满） */
     private static final long BOLT_MILESTONES = 10L;
-    /** 完成爆发时「不可名状」的时长（tick）：15s，足够玩家看完一轮强化表现 */
-    private static final int BURST_DURATION = 300;
-    /** 完成爆发时「不可名状」的等级：II 级（放大器 1），画面扭曲与呓语随之加剧 */
-    private static final int BURST_AMPLIFIER = 1;
+    /** 完成爆发时「不可名状」的时长（tick）：6000 = 5min（2026-11-26 用户要求时长大大加强，原 15s） */
+    private static final int BURST_DURATION = 6000;
+    /** 完成爆发时「不可名状」的等级：IV 级（放大器 3） */
+    private static final int BURST_AMPLIFIER = 3;
 
     /** 配方命中结果：命中的配方 + 参与消耗的外圈 8 座坐标 */
     public record Match(AkaishiAltarRecipe recipe, List<BlockPos> outer) {
@@ -204,10 +205,10 @@ public final class AkaishiAltarRitual {
             if (player.distanceToSqr(cx, cy, cz) > rangeSqr) {
                 continue;
             }
-            // 完成爆发：叠加 II 级「不可名状」，客户端画面扭曲/噪点/低语文字随之加剧
-            // 套装集齐者在所有施加入口统一 +1 级（D73/D191）
-            player.addEffect(new MobEffectInstance(AkaishiForbiddenEffects.UNNAMEABLE.get(),
-                    BURST_DURATION, BURST_AMPLIFIER, true, false, true));
+            // 完成爆发：施加 IV 级「不可名状」5 分钟。
+            // 注：「套装集齐者在所有施加入口统一 +1 级（D73/D191）」目前只有本注释、代码中未实现（2026-11-26 核）
+            Unnameable.afflict(player, UnnameableSources.RITUAL_COMPLETE,
+                    BURST_DURATION, BURST_AMPLIFIER, true, false, true, null);
             player.playNotifySound(AkaishiForbiddenSounds.UNNAMEABLE_WHISPER.get(), SoundSource.PLAYERS, 1.0F, 0.85F);
             if (ritualKey != null) {
                 player.sendSystemMessage(Component.translatable("message.forbidden_hex.altar.ritual.done",

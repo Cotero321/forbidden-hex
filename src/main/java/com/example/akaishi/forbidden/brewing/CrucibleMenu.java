@@ -14,8 +14,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
 /**
- * Ritual layout (2026-11-25 v3.5): brewing 5x5 / crafting 3x3 grids on a 20 px step in the centre, previews and the
- * bottle in the right column. Slot order and every index constant are unchanged; only coordinates moved.
+ * Brewing and crafting share the crucible chamber. The right shelf holds four read-only previews and bottles.
  */
 public final class CrucibleMenu extends AbstractContainerMenu implements RitualMenuLayout {
     public static final int PREVIEW_START = CrucibleInventory.SIZE, PLAYER_START = PREVIEW_START + 4;
@@ -45,19 +44,19 @@ public final class CrucibleMenu extends AbstractContainerMenu implements RitualM
             @Override public int getCount() { return 6; }
         };
         for (int row = 0; row < 5; row++) for (int column = 0; column < 5; column++) {
-            addMaterialSlot(row * 5 + column, 68 + column * 20, 30 + row * 20, 0);
+            addMaterialSlot(row * 5 + column, 23 + column * 18, 47 + row * 18, 0);
         }
         for (int row = 0; row < 3; row++) for (int column = 0; column < 3; column++) {
-            addMaterialSlot(CrucibleInventory.CRAFT_START + row * 3 + column, 88 + column * 20, 50 + row * 20, 1);
+            addMaterialSlot(CrucibleInventory.CRAFT_START + row * 3 + column, 41 + column * 18, 65 + row * 18, 1);
         }
-        addSlot(new Slot(inventory, CrucibleInventory.BOTTLE, 194, 92) {
+        addSlot(new Slot(inventory, CrucibleInventory.BOTTLE, 149, 112) {
             @Override public boolean mayPlace(ItemStack stack) {
                 return editable() && stack.is(Items.GLASS_BOTTLE) && (owner == null || owner.inventory().canPlaceItem(CrucibleInventory.BOTTLE, stack));
             }
             @Override public boolean mayPickup(Player player) { return editable(); }
         });
         for (int row = 0; row < 2; row++) for (int column = 0; column < 2; column++) {
-            addSlot(new Slot(previews, row * 2 + column, 184 + column * 20, 38 + row * 20) {
+            addSlot(new Slot(previews, row * 2 + column, 153 + column * 24, 59 + row * 20) {
                 @Override public boolean mayPlace(ItemStack stack) { return false; }
                 @Override public boolean mayPickup(Player player) { return false; }
             });

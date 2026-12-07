@@ -127,6 +127,68 @@ public final class AkaishiGoatAltarTiersStructure {
     private AkaishiGoatAltarTiersStructure() {
     }
 
+    /** A required placement, relative to the northwest block of the central 2×2 altar. */
+    public static final class GuideCell {
+        private final BlockPos offset;
+        private final int material;
+
+        private GuideCell(BlockPos offset, int material) {
+            this.offset = offset;
+            this.material = material;
+        }
+
+        public BlockPos offset() {
+            return offset;
+        }
+
+        public BlockState previewState() {
+            return switch (material) {
+                case ALTAR_STONE -> AkaishiMotherAltarBlocks.CHISHI_ALTAR_STONE.get().defaultBlockState();
+                case ESSENCE -> AkaishiMotherAltarBlocks.CHISHI_ESSENCE_BLOCK.get().defaultBlockState();
+                case MOTHER_ALTAR -> AkaishiMotherAltarBlocks.CHISHI_MOTHER_ALTAR.get().defaultBlockState();
+                case CRYING_OBSIDIAN -> Blocks.CRYING_OBSIDIAN.defaultBlockState();
+                case BEACON_BASE -> Blocks.IRON_BLOCK.defaultBlockState();
+                case BONE -> Blocks.BONE_BLOCK.defaultBlockState();
+                case BEACON -> Blocks.BEACON.defaultBlockState();
+                default -> throw new IllegalStateException("Unknown altar building material: " + material);
+            };
+        }
+
+        public boolean accepts(BlockState state) {
+            return matches(state, material);
+        }
+
+        /** States a build may place here, in preference order. The first one is the display material. */
+        public List<BlockState> buildOptions() {
+            if (material == BEACON_BASE) {
+                return List.of(Blocks.IRON_BLOCK.defaultBlockState(), Blocks.GOLD_BLOCK.defaultBlockState(),
+                        Blocks.EMERALD_BLOCK.defaultBlockState(), Blocks.DIAMOND_BLOCK.defaultBlockState(),
+                        Blocks.NETHERITE_BLOCK.defaultBlockState());
+            }
+            return List.of(previewState());
+        }
+    }
+
+    public static List<GuideCell> placementGuide(int tier) {
+        if (tier < 1 || tier > 3) {
+            throw new IllegalArgumentException("Unknown altar tier: " + tier);
+        }
+        List<GuideCell> cells = new ArrayList<>();
+        int[][][] layers = {LAYER_TOP, LAYER_MID, LAYER_LOW, LAYER_BOTTOM};
+        for (int depth = 0; depth <= tier; depth++) {
+            int[][] layer = layers[depth];
+            for (int z = 0; z < SIZE; z++) {
+                for (int x = 0; x < SIZE; x++) {
+                    int material = layer[z][x];
+                    if (isRequired(material, tier == 3)) {
+                        cells.add(new GuideCell(new BlockPos(x - PRIMARY_LX, -depth, z - PRIMARY_LZ), material));
+                    }
+                }
+            }
+        }
+        return List.copyOf(cells);
+    }
+
     /**
      * 以锚点方块（中心 2×2 中任意一座）为基准扫描结构。
      * <p>非中心锚点（外圈 8 座同类母祭坛）直接返回 0，不进入完整矩阵校验。
@@ -204,10 +266,7 @@ public final class AkaishiGoatAltarTiersStructure {
             for (int lx = 0; lx < SIZE; lx++) {
                 int expect = row[lx];
                 // 空位不参与校验：只认矩阵中的实体方块位
-                if (expect == AIR) {
-                    continue;
-                }
-                if (!requireBeaconStructure && (expect == BEACON || expect == BEACON_BASE)) {
+                if (!isRequired(expect, requireBeaconStructure)) {
                     continue;
                 }
                 if (!matches(level.getBlockState(origin.offset(lx, dy, lz)), expect)) {
@@ -216,6 +275,10 @@ public final class AkaishiGoatAltarTiersStructure {
             }
         }
         return true;
+    }
+
+    private static boolean isRequired(int material, boolean requireBeaconStructure) {
+        return material != AIR && (requireBeaconStructure || (material != BEACON && material != BEACON_BASE));
     }
 
     private static boolean matches(BlockState state, int expect) {

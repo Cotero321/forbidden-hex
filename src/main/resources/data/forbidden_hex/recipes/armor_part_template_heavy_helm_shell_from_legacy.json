@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "equipment",
+  "ingredients": [
+    {
+      "item": "forbidden_hex:armor_template_heavy_helmet"
+    }
+  ],
+  "result": {
+    "item": "forbidden_hex:armor_part_template_heavy_helm_shell"
+  }
+}

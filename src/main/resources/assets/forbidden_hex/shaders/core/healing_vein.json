@@ -4,7 +4,7 @@
     "srcrgb": "srcalpha",
     "dstrgb": "1-srcalpha"
   },
-  "vertex": "forbidden_hex:healing_vein",
+  "vertex": "umbralib:energy",
   "fragment": "forbidden_hex:healing_vein",
   "attributes": [
     "Position",

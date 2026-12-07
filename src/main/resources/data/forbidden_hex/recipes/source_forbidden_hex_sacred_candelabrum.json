@@ -1,0 +1,32 @@
+{
+  "type": "forbidden_hex:source_crafting",
+  "center": {
+    "item": "forbidden_hex:forbidden_hex_large_candelabrum"
+  },
+  "ingredients": [
+    {
+      "item": "minecraft:end_rod"
+    },
+    {
+      "item": "minecraft:end_rod"
+    },
+    {
+      "item": "minecraft:gold_ingot"
+    },
+    {
+      "item": "minecraft:gold_ingot"
+    },
+    {
+      "item": "forbidden_hex:forbidden_hex_magic_stone"
+    },
+    {
+      "item": "minecraft:amethyst_shard"
+    }
+  ],
+  "result": {
+    "item": "forbidden_hex:forbidden_hex_sacred_candelabrum",
+    "count": 1
+  },
+  "knowledge": "forbidden_hex:codex/black_goat_mother",
+  "source_cost": 160
+}

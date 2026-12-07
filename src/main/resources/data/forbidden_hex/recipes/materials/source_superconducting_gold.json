@@ -1,0 +1,36 @@
+{
+  "type": "forbidden_hex:source_crafting",
+  "center": {
+    "type": "forge:difference",
+    "base": {
+      "item": "forbidden_hex:aurum"
+    },
+    "subtracted": {
+      "type": "forge:partial_nbt",
+      "item": "forbidden_hex:aurum",
+      "nbt": "{FamiliarMaterialActive:1b}"
+    }
+  },
+  "ingredients": [
+    {
+      "item": "forbidden_hex:source_energy_crystal"
+    },
+    {
+      "type": "forge:difference",
+      "base": {
+        "item": "forbidden_hex:conductive_alloy"
+      },
+      "subtracted": {
+        "type": "forge:partial_nbt",
+        "item": "forbidden_hex:conductive_alloy",
+        "nbt": "{FamiliarMaterialActive:1b}"
+      }
+    }
+  ],
+  "result": {
+    "item": "forbidden_hex:source_superconducting_gold",
+    "count": 1
+  },
+  "knowledge": "forbidden_hex:codex/transmutation",
+  "source_cost": 250
+}

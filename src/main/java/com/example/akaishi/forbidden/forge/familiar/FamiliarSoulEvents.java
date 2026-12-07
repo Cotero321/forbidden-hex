@@ -47,6 +47,12 @@ public final class FamiliarSoulEvents {
     }
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void bookAegis(LivingHurtEvent event) {
+        if (event.getEntity() instanceof ServerPlayer owner && event.getAmount() > 0)
+            FamiliarBookProtection.beforeDamage(owner, event.getSource());
+    }
+
+    @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void damage(LivingDamageEvent event) {
         LivingEntity victim = event.getEntity();
         if (victim.level().isClientSide || event.getAmount() <= 0) return;
@@ -59,6 +65,8 @@ public final class FamiliarSoulEvents {
         }
         FamiliarBond.hostileExchange(victim, attacker, amount);
         amount = FamiliarSoulBudget.absorb(victim, amount, attacker);
+        if (victim instanceof ServerPlayer owner) amount = FamiliarBookProtection.share(owner, event.getSource(), attacker, amount);
+        FamiliarBookProtection.damaged(victim, event.getSource(), amount);
         event.setAmount(amount);
         if (attacker instanceof FamiliarEntity familiar && amount > 0) FamiliarBond.familiarHit(familiar, victim);
         if (amount <= 0 || !direct || attacker == null) return;
@@ -147,8 +155,10 @@ public final class FamiliarSoulEvents {
 
     @SubscribeEvent
     public static void playerTick(TickEvent.PlayerTickEvent event) {
-        if (event.phase == TickEvent.Phase.END && !event.player.level().isClientSide)
+        if (event.phase == TickEvent.Phase.END && !event.player.level().isClientSide) {
             FamiliarSoulAbilityService.pickupRange(event.player);
+            FamiliarBookProtection.landed(event.player);
+        }
     }
 
     @SubscribeEvent(priority = EventPriority.LOWEST)

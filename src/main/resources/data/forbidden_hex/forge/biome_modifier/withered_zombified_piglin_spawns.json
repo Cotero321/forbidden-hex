@@ -1,0 +1,12 @@
+{
+  "type": "forge:add_spawns",
+  "biomes": "#forbidden_hex:withered_zombified_piglin_habitat",
+  "spawners": [
+    {
+      "type": "forbidden_hex:withered_zombified_piglin",
+      "weight": 2,
+      "minCount": 1,
+      "maxCount": 1
+    }
+  ]
+}

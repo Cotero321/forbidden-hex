@@ -1,6 +1,7 @@
 package com.example.akaishi.forbidden.transmutation.biomass;
 
 import com.example.akaishi.forbidden.altar.SourceEnergyNetwork;
+import com.example.akaishi.forbidden.sound.AkaishiForbiddenSounds;
 import com.example.akaishi.forbidden.transmutation.LifeFurnaceRules;
 import com.example.akaishi.forbidden.transmutation.life_furnace.LifeFurnaceContent;
 import dev.architectury.registry.menu.ExtendedMenuProvider;
@@ -12,6 +13,7 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.ContainerHelper;
 import net.minecraft.world.WorldlyContainer;
 import net.minecraft.world.entity.player.Inventory;
@@ -100,6 +102,7 @@ public final class BiomassConverterBlockEntity extends BlockEntity implements Wo
         duration = PROCESSING_TICKS;
         status = STATUS_PROCESSING;
         setChanged();
+        server.playSound(null, worldPosition, AkaishiForbiddenSounds.EQUIPMENT_BIOMASS_CONVERTER_START.get(), SoundSource.BLOCKS, 0.8F, 1.0F);
     }
 
     private void advance(ServerLevel server) {
@@ -125,9 +128,10 @@ public final class BiomassConverterBlockEntity extends BlockEntity implements Wo
         duration = 0;
         status = STATUS_IDLE;
         setChanged();
+        server.playSound(null, worldPosition, AkaishiForbiddenSounds.EQUIPMENT_BIOMASS_CONVERTER_FINISH.get(), SoundSource.BLOCKS, 0.8F, 1.0F);
     }
 
-    private ItemStack resolveOutput(ItemStack input) {
+    public static ItemStack resolveOutput(ItemStack input) {
         ItemStack output;
         if (input.is(LifeFurnaceContent.BIOMASS.get())) {
             output = new ItemStack(LifeFurnaceContent.COMPRESSED_BIOMASS.get());
@@ -171,7 +175,7 @@ public final class BiomassConverterBlockEntity extends BlockEntity implements Wo
     }
     @Override public ItemStack removeItemNoUpdate(int slot) { return ContainerHelper.takeItem(items, slot); }
     @Override public void setItem(int slot, ItemStack stack) {
-        if (slot < 0 || slot >= SLOTS || slot == OUTPUT || status == STATUS_PROCESSING) return;
+        if (slot < 0 || slot >= SLOTS || !stack.isEmpty() && (slot == OUTPUT || status == STATUS_PROCESSING)) return;
         items.set(slot, stack.copyWithCount(Math.min(stack.getCount(), 64)));
         setChanged();
     }
@@ -212,5 +216,10 @@ public final class BiomassConverterBlockEntity extends BlockEntity implements Wo
         pendingOutput = tag.contains(PENDING_OUTPUT_TAG, Tag.TAG_COMPOUND)
                 ? ItemStack.of(tag.getCompound(PENDING_OUTPUT_TAG)) : null;
         if (pendingOutput != null && pendingOutput.isEmpty()) pendingOutput = null;
+        if (pendingOutput == null) {
+            progress = 0;
+            duration = 0;
+            status = STATUS_IDLE;
+        }
     }
 }

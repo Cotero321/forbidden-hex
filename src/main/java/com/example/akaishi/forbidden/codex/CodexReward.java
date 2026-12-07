@@ -70,8 +70,7 @@ public record CodexReward(Type type, float sanc, float sanRestore, Supplier<Item
      * 可重复仪式。
      *
      * @param sancGain  每次使用提升的理智上限
-     * @param sanCost   每次使用扣除的当前理智（<b>待确认</b>：用户原话只给了 +5 SANC 与 5 次上限，
-     *                  未指定代价；此处用节点自带常量，见 {@code CodexTable#RITUAL_SAN_COST} 的标注）
+     * @param sanCost   每次使用扣除的当前理智（由填表的节点给定）
      * @param maxUses   使用次数上限
      */
     public static CodexReward ritual(float sancGain, float sanCost, int maxUses) {

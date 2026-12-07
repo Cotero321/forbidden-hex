@@ -136,8 +136,8 @@ public final class SanityBuiltinFirstEncounters {
         // —— 不可名状（合并条：自身带效果 ‖ 目击 24 格内他人带效果；判据取"或"，命中即只上报一次）——
         SanityFirstRegistry.register(new Entry(SUFFER_UNNAMEABLE, BOSS_SANC, BOSS_COG,
                 ctx -> SanityBuiltinRules.hasUnnameable(ctx.player()) || nearbyHolder(ctx, WITNESS_RADIUS)));
-        // 注：本条的 −10 上限只扣一次（首见按 id 记档）；此后"效果消退 → 再次被施加"仍算一次新的遭遇，
-        // 由施加钩子 SanityBuiltinRules#applyUnnameableOnset 每施加一次扣 10 —— 本轮不加冷却，只记录现状。
+        // 注：本条的 −10 上限只扣一次（首见按 id 记档）。2026-11-26 起"每次被施加起手扣 10"已移除，
+        // 不可名状对 SAN 的扣减只剩 III 级起每 5 分钟 1 + 0.5×等级（见 sanity.SanityUnnameableDrain）。
         // —— 地形 / 结构（判据全部来自上下文的备忘查询，代价常数级）——
         SanityFirstRegistry.register(new Entry(ANCIENT_CITY, ENV_SANC, ENV_COG, SanityContext::inAncientCity));
         SanityFirstRegistry.register(new Entry(DEEP_DARK, ENV_SANC, ENV_COG, SanityContext::inDeepDark));

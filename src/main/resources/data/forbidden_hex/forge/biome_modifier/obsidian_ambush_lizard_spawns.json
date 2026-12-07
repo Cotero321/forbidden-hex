@@ -1,0 +1,12 @@
+{
+  "type": "forge:add_spawns",
+  "biomes": "#forbidden_hex:obsidian_ambush_lizard_habitat",
+  "spawners": [
+    {
+      "type": "forbidden_hex:obsidian_ambush_lizard",
+      "weight": 2,
+      "minCount": 1,
+      "maxCount": 1
+    }
+  ]
+}

@@ -7,67 +7,168 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
 
+import java.util.ArrayList;
 import java.util.List;
 
 public final class SourceAltarScreen extends AbstractContainerScreen<SourceAltarMenu> {
-    private static final ResourceLocation BACKGROUND = new ResourceLocation("forbidden_hex", "textures/gui/source_altar.png");
-    private static final int TEXT = 0xfff1e9d6;
-    private static final int MUTED = 0xffb5c5c1;
-    private static final int GREEN = 0xff65d6b0;
-    private double displayedRatio;
+    private static final ResourceLocation BACKGROUND = new ResourceLocation("forbidden_hex", "textures/gui/source_altar_panel.png");
+    private static final int TEXT = 0xffe9e7da;
+    private static final int MUTED = 0xffbecbc5;
+    private static final int GREEN = 0xffa0e7c9;
+    private static final int AMBER = 0xfff1c282;
+
+    private enum Offering {
+        EMPTY(0, "empty"), VALID(12, "valid"), DUPLICATE(24, "duplicate"), PENDING(36, "not_selected");
+
+        final int textureX;
+        final String label;
+
+        Offering(int textureX, String label) {
+            this.textureX = textureX;
+            this.label = label;
+        }
+    }
 
     public SourceAltarScreen(SourceAltarMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
         imageWidth = 236;
         imageHeight = 194;
     }
-    private static Component text(String name, Object... args) { return Component.translatable("source_altar.forbidden_hex." + name, args); }
-    @Override protected void renderBg(GuiGraphics graphics, float partialTick, int mouseX, int mouseY) {
-        graphics.blit(BACKGROUND, leftPos, topPos, 0, 0, imageWidth, imageHeight);
-        graphics.fill(leftPos + 18, topPos + 40, leftPos + 218, topPos + 54, 0xff101719);
-        long capacity = menu.units(4);
-        double ratio = capacity > 0 ? Math.min(1d, (double) menu.units(0) / capacity) : 0;
-        displayedRatio += (ratio - displayedRatio) * Math.min(1, .12 + partialTick * .08);
-        int width = (int) (198 * displayedRatio);
-        if (width > 0) graphics.fillGradient(leftPos + 19, topPos + 41, leftPos + 19 + width, topPos + 53, 0xff79e0bb, 0xff267866);
-        for (int i = 0; i < 4; i++) {
-            int x = leftPos + 73 + i * 22;
-            int color = (menu.value(16) & 1 << i) != 0 ? 0xffe4b968 : (menu.value(15) & 1 << i) != 0 ? GREEN : 0xff52615d;
-            graphics.fill(x, topPos + 135, x + 18, topPos + 153, color);
-            graphics.fill(x + 1, topPos + 136, x + 17, topPos + 152, 0xff171d20);
+
+    private static Component text(String name, Object... args) {
+        return Component.translatable("source_altar.forbidden_hex." + name, args);
+    }
+
+    private boolean ready() {
+        return menu.value(20) != 0;
+    }
+
+    private int scanPercent() {
+        return Math.max(0, Math.min(100, menu.value(19)));
+    }
+
+    private Offering offering(int index) {
+        if (!menu.getSlot(index).hasItem()) {
+            return Offering.EMPTY;
         }
+        int mask = 1 << index;
+        if ((menu.value(16) & mask) != 0) {
+            return Offering.DUPLICATE;
+        }
+        return (menu.value(15) & mask) != 0 ? Offering.VALID : Offering.PENDING;
     }
-    @Override protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {
-        graphics.drawString(font, title, 18, 12, TEXT, false);
-        Component status = text(menu.value(20) != 0 ? "ready" : "scanning");
-        graphics.drawString(font, status, 218 - font.width(status), 13, menu.value(20) != 0 ? GREEN : 0xffe4b968, false);
-        Component energy = text("energy", SourceAltarRules.format(menu.units(0)), SourceAltarRules.format(menu.units(4)));
-        graphics.drawString(font, energy, 218 - font.width(energy), 28, TEXT, false);
-        graphics.drawString(font, text("capacity_multiplier", SourceAltarRules.format((long) menu.value(12) * menu.value(13))), 18, 67, TEXT, false);
-        graphics.drawString(font, text("recovery", SourceAltarRules.format(menu.units(8))), 18, 84, GREEN, false);
-        graphics.drawString(font, text("range", SourceAltarRules.RADIUS, menu.value(18)), 18, 101, MUTED, false);
-        graphics.drawString(font, text("scan", menu.value(19)), 145, 101, MUTED, false);
-        graphics.drawString(font, text("offerings"), 18, 119, TEXT, false);
-        Component help = text("controls");
-        graphics.drawWordWrap(font, help, 18, 164, 200, MUTED);
+
+    @Override
+    protected void renderBg(GuiGraphics graphics, float partialTick, int mouseX, int mouseY) {
+        graphics.blit(BACKGROUND, leftPos, topPos, 0, 0, imageWidth, imageHeight);
+        long capacity = menu.units(4);
+        long current = menu.units(0);
+        int fill = capacity > 0 ? (int) (192 * Math.max(0, Math.min(1, (double) current / capacity))) : 0;
+        if (fill > 0) {
+            graphics.blit(BACKGROUND, leftPos + 22, topPos + 61, 0, 220, fill, 9);
+        }
+        int scan = 83 * scanPercent() / 100;
+        if (scan > 0) {
+            graphics.blit(BACKGROUND, leftPos + 129, topPos + 113, 0, ready() ? 236 : 232, scan, 2);
+        }
+        int color = ready() ? 0xff233c37 : 0xff403228;
+        graphics.fill(leftPos + 151, topPos + 11, leftPos + 219, topPos + 19, color);
+        graphics.fill(leftPos + 154, topPos + 8, leftPos + 216, topPos + 22, color);
+        graphics.blit(BACKGROUND, leftPos + 156, topPos + 13, ready() ? 48 : 60, 208, 7, 5);
+        for (int index = 0; index < menu.slots.size(); index++) {
+            var slot = menu.getSlot(index);
+            graphics.blit(BACKGROUND, leftPos + slot.x + 5, topPos + slot.y + 18,
+                    offering(index).textureX, 208, 7, 5);
+        }
+        graphics.blit(BACKGROUND, leftPos + 164, topPos + 136, Offering.EMPTY.textureX, 208, 7, 5);
+        graphics.blit(BACKGROUND, leftPos + 164, topPos + 146, Offering.VALID.textureX, 208, 7, 5);
+        graphics.blit(BACKGROUND, leftPos + 164, topPos + 156, Offering.DUPLICATE.textureX, 208, 7, 5);
     }
-    @Override public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+
+    @Override
+    protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {
+        fit(graphics, title, 17, 11, 134, 1, TEXT);
+        int scan = scanPercent();
+        Component status = text(ready() ? "ready" : scan > 0 && scan < 100 ? "scanning" : "panel.waiting");
+        fit(graphics, status, 166, 11, 50, 1, ready() ? GREEN : AMBER);
+        fit(graphics, text("panel.energy"), 22, 35, 192, 1, MUTED);
+        Component energy = Component.literal(SourceAltarRules.format(menu.units(0)) + " / "
+                + SourceAltarRules.format(menu.units(4)));
+        float energyScale = font.width(energy) * 1.25f <= 192 ? 1.25f : 1;
+        fit(graphics, energy, 22, 47, 192, energyScale, 0xfffff2d4);
+
+        metric(graphics, "capacity", Component.literal("×" + SourceAltarRules.format((long) menu.value(12) * menu.value(13))),
+                23, 85, TEXT);
+        metric(graphics, "recovery", text("panel.recovery_value", SourceAltarRules.format(menu.units(8))), 127, 85, GREEN);
+        metric(graphics, "range", Component.literal(SourceAltarRules.RADIUS + " / ±" + menu.value(18)), 23, 104, TEXT);
+        metric(graphics, "scan", Component.literal(scan + "%"), 127, 102, ready() ? GREEN : AMBER);
+
+        fit(graphics, text("offerings"), 17, 120, 202, 1, TEXT);
+        fit(graphics, text("panel.empty"), 173, 135, 46, 1, MUTED);
+        fit(graphics, text("panel.valid"), 173, 145, 46, 1, GREEN);
+        fit(graphics, text("panel.duplicate"), 173, 155, 46, 1, AMBER);
+        fit(graphics, text("panel.place_help"), 17, 167, 202, 1, MUTED);
+        fit(graphics, text("panel.take_help"), 17, 177, 202, 1, MUTED);
+    }
+
+    private void metric(GuiGraphics graphics, String key, Component value, int x, int y, int color) {
+        Component label = text("panel." + key);
+        float scale = Math.min(1f, 82f / Math.max(1, font.width(label) + font.width(value)));
+        float valueWidth = font.width(value) * scale;
+        fit(graphics, label, x, y, 86, scale, MUTED);
+        fit(graphics, value, x + 86 - valueWidth, y, 86, scale, color);
+    }
+
+    private void fit(GuiGraphics graphics, Component value, float x, int y, int maxWidth, float preferred, int color) {
+        float scale = Math.min(preferred, (float) maxWidth / Math.max(1, font.width(value)));
+        var pose = graphics.pose();
+        pose.pushPose();
+        pose.translate(x, y, 0);
+        pose.scale(scale, scale, 1);
+        graphics.drawString(font, value, 0, 0, color, false);
+        pose.popPose();
+    }
+
+    @Override
+    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         renderBackground(graphics);
         super.render(graphics, mouseX, mouseY, partialTick);
-        int x = mouseX - leftPos;
-        int y = mouseY - topPos;
-        if (x >= 18 && x <= 218 && y >= 62 && y <= 79) {
-            graphics.renderComponentTooltip(font, List.of(text("head").copy().append(" ×" + menu.value(12)),
-                    text("implement").copy().append(" ×" + SourceAltarRules.format(menu.value(13)))), mouseX, mouseY);
-        } else if (x >= 18 && x <= 218 && y >= 80 && y <= 97) {
-            graphics.renderComponentTooltip(font, List.of(text("light").copy().append(" ×" + menu.value(14))), mouseX, mouseY);
-        } else if (x >= 73 && x < 157 && y >= 135 && y < 154) {
-            int i = (x - 73) / 22;
-            Component state = text((menu.value(16) & 1 << i) != 0 ? "duplicate" : (menu.value(15) & 1 << i) != 0 ? "ready" : "not_selected");
-            var stack = menu.getSlot(i).getItem();
-            if (!stack.isEmpty()) graphics.renderComponentTooltip(font, List.of(stack.getHoverName(), state,
-                    Component.literal("×" + SourceAltarRules.format(SourceAltarRules.offeringHalves(stack)))), mouseX, mouseY);
-            else graphics.renderTooltip(font, state, mouseX, mouseY);
+        List<Component> tooltip = tooltip(mouseX - leftPos, mouseY - topPos);
+        if (!tooltip.isEmpty()) {
+            graphics.renderComponentTooltip(font, tooltip, mouseX, mouseY);
         }
+    }
+
+    private List<Component> tooltip(int x, int y) {
+        if (inside(x, y, 17, 81, 98, 17)) {
+            return List.of(text("head").copy().append(" ×" + menu.value(12)),
+                    text("implement").copy().append(" ×" + SourceAltarRules.format(menu.value(13))));
+        }
+        if (inside(x, y, 121, 81, 98, 17)) {
+            return List.of(text("light").copy().append(" ×" + menu.value(14)));
+        }
+        for (int index = 0; index < menu.slots.size(); index++) {
+            var slot = menu.getSlot(index);
+            if (!inside(x, y, slot.x, slot.y, 16, 16)) {
+                continue;
+            }
+            Offering state = offering(index);
+            if (state == Offering.EMPTY) {
+                return List.of(text("panel.empty"));
+            }
+            var stack = slot.getItem();
+            List<Component> lines = new ArrayList<>(getTooltipFromItem(minecraft, stack));
+            lines.add(switch (state) {
+                case VALID -> text("panel.valid").copy().append(" ×" + SourceAltarRules.format(SourceAltarRules.offeringHalves(stack)));
+                case DUPLICATE, PENDING -> text(state.label);
+                case EMPTY -> throw new IllegalStateException("Empty offering already handled");
+            });
+            return lines;
+        }
+        return List.of();
+    }
+
+    private static boolean inside(int x, int y, int left, int top, int width, int height) {
+        return x >= left && x < left + width && y >= top && y < top + height;
     }
 }

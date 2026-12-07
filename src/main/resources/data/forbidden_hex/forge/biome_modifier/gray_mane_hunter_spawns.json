@@ -1,0 +1,12 @@
+{
+  "type": "forge:add_spawns",
+  "biomes": "#forbidden_hex:gray_mane_hunter_habitat",
+  "spawners": [
+    {
+      "type": "forbidden_hex:gray_mane_hunter",
+      "weight": 2,
+      "minCount": 2,
+      "maxCount": 3
+    }
+  ]
+}

@@ -1,0 +1,37 @@
+{
+  "unlock_key": "forbidden_hex:codex/ritual",
+  "category": "overworld",
+  "center_item": "minecraft:blaze_powder",
+  "success": {
+    "base": 0.85,
+    "cap": 0.98,
+    "per_stabilizer": 0.04
+  },
+  "stages": [
+    {
+      "duration_s": 10,
+      "energy_per_s": 2,
+      "offerings": [
+        {
+          "type": "item",
+          "id": "minecraft:sunflower",
+          "count": 1
+        },
+        {
+          "type": "item",
+          "id": "minecraft:glowstone_dust",
+          "count": 2
+        }
+      ]
+    }
+  ],
+  "hold_ticks": 1200,
+  "san_loss": 4,
+  "outcomes": [
+    {
+      "type": "weather",
+      "target": "clear",
+      "duration_s": 180
+    }
+  ]
+}

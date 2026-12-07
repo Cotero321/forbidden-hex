@@ -28,6 +28,10 @@ public final class AgaitolosEnergyVisuals {
                 radius * 0.78f, alpha * 0.88f, GOLD);
         SpellVisualPainter.flatQuad(buffers, pose, SpellVfx.GLOW, camera,
                 radius * 0.32f * pulse, alpha, CORE);
+        orbBands(pose, buffers, radius, time, alpha, detail);
+    }
+
+    static void orbBands(PoseStack pose, MultiBufferSource buffers, float radius, float time, float alpha, float detail) {
         if (detail <= 0.5f) return;
         pose.pushPose();
         pose.mulPose(Axis.YP.rotation(time * 1.05f));

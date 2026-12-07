@@ -1,0 +1,20 @@
+{
+  "type": "forbidden_hex:source_crafting",
+  "center": {
+    "item": "forbidden_hex:forbidden_hex_silver_ingot"
+  },
+  "ingredients": [
+    {
+      "item": "minecraft:amethyst_shard"
+    },
+    {
+      "item": "minecraft:quartz"
+    }
+  ],
+  "result": {
+    "item": "forbidden_hex:flawless_silver",
+    "count": 1
+  },
+  "knowledge": "forbidden_hex:codex/transmutation",
+  "source_cost": 60
+}

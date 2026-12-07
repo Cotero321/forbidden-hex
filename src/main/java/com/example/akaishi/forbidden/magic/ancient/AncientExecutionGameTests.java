@@ -40,6 +40,7 @@ public final class AncientExecutionGameTests {
 
     @GameTest(template = "brewing_empty")
     public static void ancientCatalogAndLootCoreAreUsable(GameTestHelper test) {
+        test.assertTrue(AncientSpellSelfCheck.inspect().isEmpty(), "Ancient spell catalog self-check failed");
         var profile = ReworkWandProfile.of(TIP, HANDLE, CORE);
         for (int tier = 1; tier <= 4; ++tier) {
             int wanted = tier;

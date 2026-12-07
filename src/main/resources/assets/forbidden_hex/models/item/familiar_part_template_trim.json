@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "minecraft:item/paper",
+    "layer1": "forbidden_hex:item/armor_part_metal_fastener"
+  }
+}

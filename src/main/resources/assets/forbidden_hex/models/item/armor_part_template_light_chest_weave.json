@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "forbidden_hex:item/armor_part_template_light_chest_weave"
+  }
+}

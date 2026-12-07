@@ -5,6 +5,7 @@ import com.example.akaishi.forbidden.familiar.FamiliarContent;
 import com.example.akaishi.forbidden.familiar.core.FamiliarData;
 import com.example.akaishi.forbidden.familiar.core.FamiliarTemplateId;
 import com.example.akaishi.forbidden.familiar.item.FamiliarContractItem;
+import com.example.akaishi.forbidden.familiar.core.FamiliarPartSlot;
 import com.example.akaishi.forbidden.familiar.item.FamiliarMaterialItems;
 import com.example.akaishi.forbidden.familiar.machine.FamiliarRefit;
 import com.example.akaishi.forbidden.transmutation.life_furnace.LifeFurnaceContent;
@@ -73,8 +74,8 @@ public final class FamiliarRefitGameTests {
         var old = contract.getTag().copy();
         staged.setItem(0, contract);
         // The same canonical material, in its original state, is not a replacement.
-        staged.setItem(1, FamiliarMaterialItems.stack("starfallen_iron"));
-        staged.setItem(4, FamiliarMaterialItems.activatedCopy(FamiliarMaterialItems.stack("starfallen_iron")));
+        staged.setItem(1, FamiliarPartSlot.EYES.craft(FamiliarMaterialItems.stack("starfallen_iron")));
+        staged.setItem(4, FamiliarPartSlot.LIMBS.craft(FamiliarMaterialItems.activatedCopy(FamiliarMaterialItems.stack("starfallen_iron"))));
         supply(owner, 0, 1);
         supply(owner, 2, 6);
         var quote = FamiliarRefit.quote(staged, owner);
@@ -101,7 +102,7 @@ public final class FamiliarRefitGameTests {
         var staged = new SimpleContainer(FamiliarRefit.SLOT_COUNT);
         var pact = contract(owner, ORIGINAL);
         staged.setItem(0, pact);
-        var replacement = FamiliarMaterialItems.stack("aurum");
+        var replacement = FamiliarPartSlot.EYES.craft(FamiliarMaterialItems.stack("aurum"));
         staged.setItem(1, replacement);
         supply(owner, 0, 4);
         supply(visitor, 0, 32);
@@ -117,8 +118,9 @@ public final class FamiliarRefitGameTests {
         data.putBoolean("DeathPending", false);
         var spoof = FamiliarMaterialItems.stack("starfallen_iron");
         spoof.getOrCreateTag().putString("FamiliarMaterial", "aurum");
-        staged.setItem(1, spoof);
-        helper.assertTrue(FamiliarRefit.apply(staged, owner).status() == FamiliarRefit.Status.INVALID_MATERIAL, "A different registered item impersonated the material ID");
+        helper.assertTrue(FamiliarPartSlot.EYES.craft(spoof).isEmpty(), "Forged material identity entered fabrication");
+        staged.setItem(1, FamiliarPartSlot.HEAD.craft(FamiliarMaterialItems.stack("aurum")));
+        helper.assertTrue(FamiliarRefit.apply(staged, owner).status() == FamiliarRefit.Status.INVALID_MATERIAL, "Head part accepted in the eyes slot");
         helper.assertTrue(pact.getTag().equals(old) && staged.getItem(1).getCount() == 1
                 && owner.getInventory().getItem(0).getCount() == 4 && visitor.getInventory().getItem(0).getCount() == 32,
                 "A rejected request changed an item, pact or balance");
@@ -132,11 +134,11 @@ public final class FamiliarRefitGameTests {
         var pact = contract(owner, List.of("white_salt", "hardened_leather", "soul_bone", "moonlight_brocade", "flawless_silver"));
         staged.setItem(0, pact);
         pact.getTag().getCompound(FamiliarContractItem.DATA_KEY).putInt("ActivatedMaterialSlots", 2 | 32);
-        staged.setItem(1, FamiliarMaterialItems.stack("starfallen_iron"));
+        staged.setItem(1, FamiliarPartSlot.EYES.craft(FamiliarMaterialItems.stack("starfallen_iron")));
         supply(owner, 0, 15);
         helper.assertTrue(FamiliarRefit.apply(staged, owner).status() == FamiliarRefit.Status.LEGACY_REMAINS
                 && !staged.getItem(1).isEmpty() && owner.getInventory().getItem(0).getCount() == 15, "Partial legacy repair consumed its inputs");
-        staged.setItem(3, FamiliarMaterialItems.activatedCopy(FamiliarMaterialItems.stack("windwhisper_thread")));
+        staged.setItem(3, FamiliarPartSlot.BODY.craft(FamiliarMaterialItems.activatedCopy(FamiliarMaterialItems.stack("windwhisper_thread"))));
         helper.assertTrue(FamiliarRefit.apply(staged, owner).status() == FamiliarRefit.Status.DONE, "Complete legacy repair failed");
         var serialized = ItemStack.of(pact.save(new CompoundTag()));
         var restored = FamiliarContractItem.readData(serialized);
@@ -160,8 +162,8 @@ public final class FamiliarRefitGameTests {
         var menu = openRefitter(helper, owner);
         var contract = contract(owner, ORIGINAL);
         owner.getInventory().setItem(0, contract);
-        owner.getInventory().setItem(1, FamiliarMaterialItems.stack("hardened_leather"));
-        owner.getInventory().setItem(2, FamiliarMaterialItems.stack("starfall_iron").copyWithCount(3));
+        owner.getInventory().setItem(1, FamiliarPartSlot.HEAD.craft(FamiliarMaterialItems.stack("hardened_leather")));
+        owner.getInventory().setItem(2, FamiliarPartSlot.EYES.craft(FamiliarMaterialItems.stack("starfall_iron")).copyWithCount(3));
         supply(owner, 3, 5);
         int playerSlots = FamiliarRefit.SLOT_COUNT;
         helper.assertTrue(!menu.quickMoveStack(owner, playerSlots).isEmpty()
@@ -172,7 +174,7 @@ public final class FamiliarRefitGameTests {
         menu.broadcastChanges();
         helper.assertTrue(menu.status() == FamiliarRefit.Status.NO_CHANGES, "Unchanged materials should not be charged");
         // A direct placement may put a different material family into the third column.
-        owner.getInventory().setItem(4, FamiliarMaterialItems.stack("starfall_iron"));
+        owner.getInventory().setItem(4, FamiliarPartSlot.BODY.craft(FamiliarMaterialItems.stack("starfall_iron")));
         helper.assertTrue(menu.getSlot(3).mayPlace(owner.getInventory().getItem(4)), "Third column rejected a different material family");
         menu.clicked(playerSlots + 4, 0, net.minecraft.world.inventory.ClickType.PICKUP, owner);
         menu.clicked(3, 0, net.minecraft.world.inventory.ClickType.PICKUP, owner);
@@ -188,8 +190,8 @@ public final class FamiliarRefitGameTests {
         menu.removed(owner);
         helper.assertTrue(owner.getInventory().countItem(updated.getItem()) == 1
                 && owner.getInventory().contains(updated)
-                && owner.getInventory().countItem(FamiliarMaterialItems.item("starfall_iron").get()) == 3
-                && owner.getInventory().countItem(FamiliarMaterialItems.item("hardened_leather").get()) == 1,
+                && owner.getInventory().countItem(FamiliarPartSlot.EYES.item()) == 3
+                && owner.getInventory().countItem(FamiliarPartSlot.HEAD.item()) == 1,
                 "Closing did not return exactly the updated contract and unused materials");
         helper.succeed();
     }
@@ -201,7 +203,7 @@ public final class FamiliarRefitGameTests {
         var menu = openRefitter(helper, owner);
         var other = openRefitter(helper, visitor);
         menu.getSlot(0).set(contract(owner, ORIGINAL));
-        menu.getSlot(1).set(FamiliarMaterialItems.stack("hardened_leather"));
+        menu.getSlot(1).set(FamiliarPartSlot.EYES.craft(FamiliarMaterialItems.stack("hardened_leather")));
         supply(owner, 0, 5);
         helper.assertTrue(other.getSlot(0).getItem().isEmpty() && !menu.clickMenuButton(visitor, FamiliarRefitterMenu.APPLY),
                 "Another player could access private staging");
@@ -216,7 +218,7 @@ public final class FamiliarRefitGameTests {
         other.removed(visitor);
         helper.assertTrue(owner.getInventory().getItem(0).getCount() == 5
                 && owner.getInventory().countItem(FamiliarContent.FAMILIAR_CONTRACT.get()) == 1
-                && owner.getInventory().countItem(FamiliarMaterialItems.item("hardened_leather").get()) == 1,
+                && owner.getInventory().countItem(FamiliarPartSlot.EYES.item()) == 1,
                 "Invalidating the menu lost an item or charged biomass");
         helper.succeed();
     }

@@ -38,8 +38,10 @@ public final class NetherWorldgen {
             Registries.NOISE_SETTINGS, id("dual_layer_nether_g11c_v1"));
     public static final ResourceKey<NoiseGeneratorSettings> G11D_SETTINGS = ResourceKey.create(Registries.NOISE_SETTINGS, id("dual_layer_nether_g11d_v1"));
     public static final ResourceKey<NoiseGeneratorSettings> G11E_SETTINGS = ResourceKey.create(Registries.NOISE_SETTINGS, id("dual_layer_nether_g11e_v1"));
-    public static final ResourceKey<NoiseGeneratorSettings> G11F_SETTINGS = ResourceKey.create(Registries.NOISE_SETTINGS, id("dual_layer_nether_g11f_v1"));
-    public static final ResourceKey<NoiseGeneratorSettings> G14_SETTINGS = ResourceKey.create(Registries.NOISE_SETTINGS, id("dual_layer_nether_g14_v1"));
+    public static final ResourceKey<NoiseGeneratorSettings> LEGACY_G11F_SETTINGS = ResourceKey.create(Registries.NOISE_SETTINGS, id("dual_layer_nether_g11f_v1"));
+    public static final ResourceKey<NoiseGeneratorSettings> LEGACY_G14_SETTINGS = ResourceKey.create(Registries.NOISE_SETTINGS, id("dual_layer_nether_g14_v1"));
+    public static final ResourceKey<NoiseGeneratorSettings> G11F_SETTINGS = ResourceKey.create(Registries.NOISE_SETTINGS, id("dual_layer_nether_g11f_relief"));
+    public static final ResourceKey<NoiseGeneratorSettings> G14_SETTINGS = ResourceKey.create(Registries.NOISE_SETTINGS, id("dual_layer_nether_g14_relief"));
     public static RegistrySupplier<StructurePieceType> SETTLEMENT_PIECE;
     public static RegistrySupplier<StructureType<PalacePartitionStructure>> PALACE_STRUCTURE;
     public static RegistrySupplier<StructurePieceType> PALACE_PIECE;
@@ -63,6 +65,7 @@ public final class NetherWorldgen {
         Registrar<Codec<? extends DensityFunction>> densities = RegistrarManager.get(AkaishiForbiddenMod.MOD_ID)
                 .get(Registries.DENSITY_FUNCTION_TYPE);
         densities.register(id("palace_basin_height_g08"), () -> PalaceBasinHeight.CODEC.codec());
+        densities.register(id("upper_nether_landform"), () -> UpperNetherLandform.CODEC.codec());
         Registrar<StructureType<?>> structures = RegistrarManager.get(AkaishiForbiddenMod.MOD_ID).get(Registries.STRUCTURE_TYPE);
         T1_STRUCTURE=structures.register(id("t1_passage_g09"),()->(StructureType<T1PassageStructure>)()->T1PassageStructure.CODEC);
         PALACE_STRUCTURE=structures.register(id("palace_partition_g10"),()->(StructureType<PalacePartitionStructure>)()->PalacePartitionStructure.CODEC);
@@ -77,6 +80,8 @@ public final class NetherWorldgen {
         PER_CHUNK_LANDMARK=placements.register(id("per_chunk_landmark"),()->()->PerChunkLandmarkPlacement.CODEC);
         Registrar<net.minecraft.world.level.levelgen.feature.Feature<?>> features = RegistrarManager.get(AkaishiForbiddenMod.MOD_ID).get(Registries.FEATURE);
         features.register(id("layered_patch_g11"), LayeredNetherPatchFeature::new);
+        features.register(id("sinking_spring"), SinkingSpringFeature::new);
+        features.register(id("upper_wild_site"), UpperWildSiteFeature::new);
         features.register(id("duskroot_trees_g11c"), () -> new NetherVegetationFeature(true));
         features.register(id("nether_flora_g11c"), () -> new NetherVegetationFeature(false));
         features.register(id("nether_groundcover_g11d"), NetherGroundcoverFeature::new);
@@ -97,7 +102,27 @@ public final class NetherWorldgen {
         return (generator.stable(P0_SETTINGS) || generator.stable(G05_SETTINGS))
                 && generator.getBiomeSource() instanceof LayeredNetherBiomeSource
                 || generator.stable(G06_SETTINGS) && generator.getBiomeSource() instanceof EcologicalNetherBiomeSource
-                || (generator.stable(G08_SETTINGS)||generator.stable(G09_SETTINGS)||generator.stable(G10_SETTINGS)||generator.stable(G11_SETTINGS)||generator.stable(G11C_SETTINGS)||generator.stable(G11D_SETTINGS)||generator.stable(G11E_SETTINGS)||generator.stable(G11F_SETTINGS)||generator.stable(G14_SETTINGS)) && generator.getBiomeSource() instanceof PlannedNetherBiomeSource;
+                || (generator.stable(G08_SETTINGS)||generator.stable(G09_SETTINGS)||generator.stable(G10_SETTINGS)||generator.stable(G11_SETTINGS)||generator.stable(G11C_SETTINGS)||generator.stable(G11D_SETTINGS)||generator.stable(G11E_SETTINGS)||isG11F(generator)||isG14(generator)) && generator.getBiomeSource() instanceof PlannedNetherBiomeSource;
+    }
+
+    public static boolean isG11F(NoiseBasedChunkGenerator generator) {
+        return generator.stable(G11F_SETTINGS) || generator.stable(LEGACY_G11F_SETTINGS);
+    }
+
+    public static boolean isG14(NoiseBasedChunkGenerator generator) {
+        return generator.stable(G14_SETTINGS) || generator.stable(LEGACY_G14_SETTINGS);
+    }
+
+    static boolean supportsStructureVersion(NoiseBasedChunkGenerator generator, int version) {
+        return switch (version) {
+            case 16 -> isG14(generator);
+            case 15 -> isG11F(generator);
+            case 14 -> generator.stable(G11E_SETTINGS);
+            case 13 -> generator.stable(G11D_SETTINGS);
+            case 12 -> generator.stable(G11C_SETTINGS);
+            case 11 -> generator.stable(G11_SETTINGS);
+            default -> generator.stable(G10_SETTINGS);
+        };
     }
 
     private static ResourceLocation id(String path) {

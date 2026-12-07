@@ -2,6 +2,7 @@ package com.example.akaishi.forbidden.forge.magic.visual.ancient;
 
 import com.ssakuracotero.umbralib.api.client.ClientVisualBudget;
 import com.ssakuracotero.umbralib.api.client.geometry.EnergyGeometry;
+import com.ssakuracotero.umbralib.api.client.render.EnergyRenderTypes;
 import com.example.akaishi.forbidden.magic.ancient.AncientSpell;
 import com.example.akaishi.forbidden.magic.ancient.AncientSpellFx;
 import com.example.akaishi.forbidden.magic.ancient.AncientStatusFx;
@@ -53,6 +54,8 @@ public final class AncientStatusVisuals implements AncientFxDirector.Effect {
         if (packet.phase() == Phase.STOP || packet.phase() == Phase.END) {
             if (stop == Long.MAX_VALUE && event != null && event.spell() == AncientSpell.FRENZY_WAVE)
                 mist(level, packet.b().add(0, .8, 0), 2, false);
+            if (stop == Long.MAX_VALUE && event != null && event.spell() == AncientSpell.IMPERIUS)
+                AncientImperiusVisual.onStop(level, event);
             stop = Math.min(stop, now);
             expiry = stop + fadeTicks();
             return;
@@ -125,7 +128,8 @@ public final class AncientStatusVisuals implements AncientFxDirector.Effect {
                 && level.getEntity(event.targetId()) instanceof LivingEntity target) {
             long beat = level.getGameTime() + event.instance();
             if (event.spell() == AncientSpell.FRENZY_WAVE && beat % 8 == 0) mist(level, target.getBoundingBox().getCenter(), 1, false);
-            if (event.spell() == AncientSpell.FRENZY_WAVE && beat % 4 == 0 && ClientVisualBudget.detailScale(level, target.position()) > .72f) {
+            // 眼点只在细节 1 时画（特效单 IV14）。
+            if (event.spell() == AncientSpell.FRENZY_WAVE && beat % 4 == 0 && ClientVisualBudget.detailScale(level, target.position()) >= 1f) {
                 Vec3 look = target.getLookAngle();
                 Vec3 eye = target.getEyePosition().add(look.scale(target.getBbWidth() * .5));
                 Vec3 side = look.cross(UP).normalize().scale(target.getBbWidth() * .25);
@@ -164,32 +168,40 @@ public final class AncientStatusVisuals implements AncientFxDirector.Effect {
             case SOUL_ANCHOR -> {
                 if (target != null && target.isAlive()) soulAnchor(paint, feet, height, target.getBbWidth(), detail, age, alpha);
             }
-            case ECHO_SCOUT, WALL_CRAWL -> paint.ring(event.a().add(0, .045, 0), .08f + event.p0() * Math.min(1, age / 12), .07f, 0, 360, .45f * (1 - age / 13), true);
+            // I12/I15：着色器可用时走专用写法，否则回到原地环。
+            case ECHO_SCOUT, WALL_CRAWL -> {
+                boolean custom = event.spell() == AncientSpell.ECHO_SCOUT
+                        ? AncientEchoScoutVisual.render(frame, buffers, event, age, alpha, detail, color)
+                        : AncientWallCrawlVisual.render(frame, buffers, event, age, alpha, detail, color);
+                if (!custom) paint.ring(event.a().add(0, .045, 0), .08f + event.p0() * Math.min(1, age / 12), .07f, 0, 360,
+                        .45f * (1 - age / 13), true);
+            }
             case COUNTER_SIGIL -> counterSigil(paint, frame, target, chest, look, age, remaining, detail);
-            case UNDEAD_BANE, ARTHROPOD_BANE, TEMPORARY_ENCHANT -> buff(paint, feet, look, height, age, alpha);
+            // I01/I02：着色器可用时走专用写法，否则回到原 buff；临时附魔不变。
+            case UNDEAD_BANE, ARTHROPOD_BANE -> {
+                if (!AncientBaneStatusVisual.render(frame, buffers, event, target, feet, height, now, age, alpha,
+                        detail, color))
+                    buff(paint, feet, look, height, age, alpha);
+            }
+            case TEMPORARY_ENCHANT -> buff(paint, feet, look, height, age, alpha);
             case TRACKING_MARK -> {
                 if (event.phase() == Phase.HIT) breakRing(paint, head, .3f, age, 6);
-                else {
+                // I16：着色器可用时走专用方框款写法，否则回到原 mark / square / 地环。
+                else if (!AncientTrackingMarkVisual.render(frame, buffers, event, target, feet, head, now, age, alpha,
+                        detail, color)) {
                     paint.mark(head, 1, .19f, .65f * alpha);
                     paint.square(head, .22f, .5f * alpha);
                     paint.ring(feet.add(0, .04, 0), (target == null ? .3f : target.getBbWidth() * .5f) + .3f,
                             .035f, 0, 360, .35f * alpha, true);
                 }
             }
-            case DEATH_MARK -> deathMark(paint, feet, head, age, remaining, alpha, now, detail);
-            case IMPERIUS -> {
-                if (event.p1() == 0) {
-                    paint.ring(feet.add(0, .045, 0), .56f, .035f, 0, 360, .45f * alpha, true);
-                    paint.gem(head.add(0, .05 * Math.sin(now / 6), 0), .12f, .14f, .65f * alpha);
-                    break;
-                }
-                var owner = Minecraft.getInstance().player;
-                if (owner != null && owner.getId() == event.casterId()) {
-                    Vec3 outlet = FxAnchor.outlet(level, owner, event.hand(), frame.getPoseStack(), frame.getProjectionMatrix(), camera, partial);
-                    paint.line(outlet, head, .03f, .3f * alpha);
-                }
-            }
+            case DEATH_MARK -> deathMark(buffers, paint, feet, head, age, remaining, alpha, now, detail);
+            // IV11：抽魂 → 系线 → 操偶，规格见协作资料 visual/魂魄出窍_02/特效规格.md。
+            case IMPERIUS -> AncientImperiusVisual.render(level, frame, buffers, event, target, now, age, alpha,
+                    stop != Long.MAX_VALUE, detail);
             case VEX_SUMMON -> {
+                // III02：着色器可用时走专用写法（非加色主体 + 加色亮缘），否则回到原写法。
+                if (AncientVexSummonVisual.render(frame, buffers, event, target, feet, now, age, alpha, detail, color)) break;
                 if (event.phase() == Phase.COMMIT) {
                     paint.ring(event.b().add(0, .025, 0), .7f, .05f, 0, 360, .65f * (1 - age / 16), true);
                     if (age < 8) {
@@ -203,11 +215,38 @@ public final class AncientStatusVisuals implements AncientFxDirector.Effect {
                             .line(event.a(), event.b(), .012f, .72f * (1 - age / 7));
                 }
             }
+            // II03 沉睡态：着色器可用时走专用写法，否则回到原 mark。
             case STUPEFY -> {
-                for (int index = 0; index < 3; index++) paint.mark(radial(head.add(0, -.2, 0), .35, now * 6 + index * 120), 2, .08f, .75f * alpha);
+                if (!AncientStupefyStatusVisual.render(frame, buffers, event, head, now, age, alpha, detail, color))
+                    for (int index = 0; index < 3; index++) paint.mark(radial(head.add(0, -.2, 0), .35, now * 6 + index * 120), 2, .08f, .75f * alpha);
             }
-            case ARMOR_SPLINTER, BIND_FEET, SILENCE, DISARM, FRENZY_WAVE ->
+            // IV14 狂暴态：着色器可用时走专用写法，否则回到原 control。
+            case FRENZY_WAVE -> {
+                if (!AncientFrenzyStatusVisual.render(frame, buffers, event, target, head, chest, now, age, alpha, detail, color))
                     control(paint, feet, head, chest, look, target, detail, age, now, alpha);
+            }
+            // II10 缄默态：着色器可用时走专用写法，否则回到原 control。
+            case SILENCE -> {
+                if (!AncientSilenceStatusVisual.render(frame, buffers, event, target, feet, head, look, now, age,
+                        alpha, detail, color))
+                    control(paint, feet, head, chest, look, target, detail, age, now, alpha);
+            }
+            // II13 缴械态：着色器可用时走专用写法，否则回到原 control。
+            case DISARM -> {
+                if (!AncientDisarmStatusVisual.render(frame, buffers, event, target, chest, look, now, age, alpha,
+                        detail, color))
+                    control(paint, feet, head, chest, look, target, detail, age, now, alpha);
+            }
+            // I09 破甲：着色器可用时走专用写法，否则回到原 control。
+            case ARMOR_SPLINTER -> {
+                if (!AncientArmorSplinterVisual.plate(frame, buffers, event, target, chest, now, age, alpha, detail, color))
+                    control(paint, feet, head, chest, look, target, detail, age, now, alpha);
+            }
+            // I10 缚足态：着色器可用时走专用藤缠写法，否则回到原 control。
+            case BIND_FEET -> {
+                if (!AncientBindVineVisual.hold(frame, buffers, event, target, feet, now, age, alpha, detail, color))
+                    control(paint, feet, head, chest, look, target, detail, age, now, alpha);
+            }
             default -> { }
         }
     }
@@ -309,29 +348,49 @@ public final class AncientStatusVisuals implements AncientFxDirector.Effect {
      * 剩余 40t 起刻印与弧 2Hz 搏动；脚下暗环随服务端 5t 刷新外扩一圈。
      * 到期（HIT）刻印闪亮后碎成晶片外抛下坠，暗色烟尘在 onEvent 发出。纯视觉，不改结算时刻。
      */
-    private void deathMark(Paint paint, Vec3 feet, Vec3 head, float age, float remaining, float alpha, double now, float detail) {
+    /**
+     * IV07 终焉刻印。黯墨 0x5A2070 在加色混合下几乎不可见（方案“暗墨特例”），主体走非加色体积、亮边走加色。
+     * 调度器共用一个即时缓冲，换渲染类型会结束上一批：先写完全部主体，再取加色缓冲写亮边，并停在加色缓冲上。
+     */
+    private void deathMark(MultiBufferSource buffers, Paint paint, Vec3 feet, Vec3 head, float age, float remaining,
+                           float alpha, double now, float detail) {
+        Paint ink = new Paint(paint.pose, buffers.getBuffer(EnergyRenderTypes.volume(false)), paint.camera,
+                paint.cameraRotation, color);
+        int rimRgb = AkaishiMagicParticles.photonRgb(color);
         if (event.phase() == Phase.HIT) {
             float t = Mth.clamp(age / 8, 0, 1), fade = 1 - t;
-            if (age < 2) paint.mark(head, 8, .30f + .06f * age, .9f * (1 - age / 2));
+            float flash = .30f + .06f * age;
+            if (age < 2) ink.mark(head, 8, flash, .8f * (1 - age / 2));
             int shards = detail > .5f ? 6 : 3;
             for (int i = 0; i < shards; i++) {
                 Vec3 shard = radial(head.add(0, .12 * t - .55 * t * t, 0), .08 + .45 * t,
                         event.instance() * 41d + i * 360d / shards);
-                paint.gem(shard, .05f * (1 - .5f * t), .10f, .85f * fade);
+                ink.gem(shard, .05f * (1 - .5f * t), .10f, .8f * fade);
             }
-            breakRing(paint, head, .3f, age, 6);
+            Paint rim = new Paint(paint.pose, buffers.getBuffer(EnergyGeometry.energyType()), paint.camera,
+                    paint.cameraRotation, rimRgb);
+            if (age < 2) rim.ring(head, flash + .02f, .012f, 0, 360, .7f * (1 - age / 2), false);
+            breakRing(rim, head, .3f, age, 6);
             return;
         }
         float left = Mth.clamp(remaining / 120, 0, 1);
         boolean urgent = remaining < 40;
         float beat = urgent ? .5f + .5f * Mth.cos((float) (now * Math.PI / 5)) : 1;
-        paint.mark(head, 8, .30f + (urgent ? .03f * beat : 0), (.55f + .2f * beat) * alpha);
-        paint.ring(head, .40f, .012f, 0, 360, .22f * alpha, false);
-        paint.ring(head, .34f, urgent ? .035f + .015f * beat : .035f, 90, 360 * left, .75f * alpha, false);
+        float countdown = urgent ? .035f + .015f * beat : .035f;
         Vec3 ground = feet.add(0, .045, 0);
         float refresh = Mth.clamp((float) (now - event.worldTick()) / 5f, 0, 1);
-        paint.ring(ground, .62f, .04f, 0, 360, .38f * alpha, true);
-        paint.ring(ground.add(0, .005, 0), .62f + .18f * refresh, .03f, 0, 360, .3f * (1 - refresh) * alpha, true);
+        // 主体（非加色暗墨）：头顶标 size .30、倒计时环（张角 120t 内 360→0）、脚下暗环。
+        ink.mark(head, 8, .30f + (urgent ? .03f * beat : 0), Math.min(.8f, (.55f + .2f * beat) * alpha));
+        ink.ring(head, .34f, countdown, 90, 360 * left, .75f * alpha, false);
+        ink.ring(ground, .62f, .04f, 0, 360, .6f * alpha, true);
+        // 亮边（加色，photonRgb 提亮）：外细环、倒计时环外缘、标心微光、脚下环外缘、每 5t 刷新的扩散环。
+        Paint rim = new Paint(paint.pose, buffers.getBuffer(EnergyGeometry.energyType()), paint.camera,
+                paint.cameraRotation, rimRgb);
+        rim.ring(head, .40f, .012f, 0, 360, .22f * alpha, false);
+        rim.ring(head, .348f, .008f, 90, 360 * left, (.55f + (urgent ? .25f * beat : 0)) * alpha, false);
+        rim.mark(head, 8, .11f, .35f * alpha);
+        rim.ring(ground.add(0, .003, 0), .63f, .01f, 0, 360, .35f * alpha, true);
+        rim.ring(ground.add(0, .005, 0), .62f + .18f * refresh, .03f, 0, 360, .3f * (1 - refresh) * alpha, true);
     }
 
     private static void breakRing(Paint paint, Vec3 point, float size, float age, float duration) {

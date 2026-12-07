@@ -26,6 +26,7 @@ public final class CrucibleInventory implements Container {
     private int progress;
     private boolean active;
     private String activeRecipe = "";
+    private BrewingHeat activeHeat = BrewingHeat.NONE;
     private ItemStack activeRandomResult = ItemStack.EMPTY;
     private Plan cached;
     private long refreshAt;
@@ -143,6 +144,7 @@ public final class CrucibleInventory implements Container {
         activeRandomResult = recipe != null && recipe.resultPool().size() > 1
                 ? recipe.randomResult(owner.getLevel().random) : ItemStack.EMPTY;
         activeRecipe = cached.recipe;
+        activeHeat = cached.heat;
         active = true;
         progress = 0;
         setChanged();
@@ -155,10 +157,7 @@ public final class CrucibleInventory implements Container {
         if (!active) return;
         Plan plan = plan(false);
         if (plan.status != READY || !plan.recipe.equals(activeRecipe)) { cancel(); return; }
-        if (BrewingHeat.below(owner.getLevel(), owner.getBlockPos()) != plan.heat) {
-            if (progress != 0) { progress = 0; setChanged(); }
-            return;
-        }
+        if (!checkHeat(plan.heat)) return;
         if (++progress < CrucibleBlockEntity.HEATING_TICKS) {
             owner.setChanged();
             return;
@@ -166,15 +165,35 @@ public final class CrucibleInventory implements Container {
         plan = plan(true);
         if (plan.status != READY || !plan.recipe.equals(activeRecipe)
                 || owner.water() != CrucibleBlockEntity.WATER_CAPACITY || owner.hasOutputs()
-                || items.get(BOTTLE).getCount() < plan.bottles
-                || !owner.finishSlottedBatch(plan.outputs)) { cancel(); return; }
+                || items.get(BOTTLE).getCount() < plan.bottles) { cancel(); return; }
+        if (!checkHeat(plan.heat) || progress < CrucibleBlockEntity.HEATING_TICKS) return;
+        if (!owner.finishSlottedBatch(plan.outputs)) { cancel(); return; }
         for (int i = 0; i < BOTTLE; i++) if (materialSlot(i)) items.set(i, ItemStack.EMPTY);
         items.get(BOTTLE).shrink(plan.bottles);
         for (ItemStack container : plan.returns) returns.add(container.copy());
         cancel();
     }
 
-    private void cancel() { active = false; progress = 0; activeRecipe = ""; activeRandomResult = ItemStack.EMPTY; setChanged(); }
+    private boolean checkHeat(BrewingHeat required) {
+        if (activeHeat != required) {
+            // Existing saves may have progress without a recorded heat requirement.
+            if (activeHeat != BrewingHeat.NONE) progress = 0;
+            activeHeat = required;
+            owner.setChanged();
+        }
+        if (BrewingHeat.below(owner.getLevel(), owner.getBlockPos()) == required) return true;
+        if (progress != 0) { progress = 0; setChanged(); }
+        return false;
+    }
+
+    private void cancel() {
+        active = false;
+        progress = 0;
+        activeRecipe = "";
+        activeHeat = BrewingHeat.NONE;
+        activeRandomResult = ItemStack.EMPTY;
+        setChanged();
+    }
     private void dropReturn() {
         var pos = owner.getBlockPos();
         ItemEntity entity = new ItemEntity(owner.getLevel(), pos.getX() + 0.5, pos.getY() + 1.1, pos.getZ() + 0.5, returns.get(0).copy());
@@ -190,6 +209,7 @@ public final class CrucibleInventory implements Container {
         tag.putBoolean("Active", active);
         tag.putInt("Progress", progress);
         tag.putString("Recipe", activeRecipe);
+        if (activeHeat != BrewingHeat.NONE) tag.putString("ActiveHeat", activeHeat.name());
         if (!activeRandomResult.isEmpty()) tag.put("RandomResult", activeRandomResult.save(new CompoundTag()));
         ContainerHelper.saveAllItems(tag, items);
         ListTag list = new ListTag();
@@ -208,6 +228,11 @@ public final class CrucibleInventory implements Container {
         active = tag.getBoolean("Active");
         progress = tag.getInt("Progress");
         activeRecipe = tag.getString("Recipe");
+        activeHeat = switch (tag.getString("ActiveHeat")) {
+            case "FIRE" -> BrewingHeat.FIRE;
+            case "SOUL_FIRE" -> BrewingHeat.SOUL_FIRE;
+            default -> BrewingHeat.NONE;
+        };
         if (!tag.contains("Version", Tag.TAG_INT) || tag.getInt("Version") != 1
                 || tag.contains("Mode") && !tag.contains("Mode", Tag.TAG_INT)
                 || tag.contains("Active") && !tag.contains("Active", Tag.TAG_BYTE)
@@ -216,6 +241,7 @@ public final class CrucibleInventory implements Container {
                 || mode < 0 || mode > 1 || progress < 0 || progress >= CrucibleBlockEntity.HEATING_TICKS
                 || activeRecipe.length() > 256 || active && ResourceLocation.tryParse(activeRecipe) == null
                 || !active && (progress != 0 || !activeRecipe.isEmpty())
+                || tag.contains("ActiveHeat") && (!active || activeHeat == BrewingHeat.NONE)
                 || !(tag.get("Items") instanceof ListTag list) || list.size() > SIZE
                 || !list.isEmpty() && list.getElementType() != Tag.TAG_COMPOUND) return false;
         if (tag.contains("RandomResult")) {

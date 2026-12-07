@@ -1,0 +1,12 @@
+{
+  "type": "forge:add_spawns",
+  "biomes": "#forbidden_hex:withered_zoglin_habitat",
+  "spawners": [
+    {
+      "type": "forbidden_hex:withered_zoglin",
+      "weight": 1,
+      "minCount": 1,
+      "maxCount": 1
+    }
+  ]
+}

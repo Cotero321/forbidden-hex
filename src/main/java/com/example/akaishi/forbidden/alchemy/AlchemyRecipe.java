@@ -14,6 +14,7 @@ import net.minecraft.util.GsonHelper;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.Container;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.item.crafting.RecipeType;
@@ -42,9 +43,15 @@ public record AlchemyRecipe(ResourceLocation id, String process, int mode, Brewi
     public boolean forMachine(AlchemyContent.Kind kind, int selectedMode) {
         return kind.crusher() ? process.equals("crushing") && mode == selectedMode : !process.equals("crushing");
     }
+    boolean matchesReagent(ItemStack stack) {
+        return reagent == null || reagent.test(stack);
+    }
+    boolean hasBottles(ItemStack stack) {
+        return bottles == 0 || stack.is(Items.GLASS_BOTTLE) && stack.getCount() >= bottles;
+    }
     @Override public boolean matches(Container container, Level level) {
         return container.getContainerSize() >= 3 && input.test(container.getItem(0))
-                && (reagent == null || reagent.test(container.getItem(1))) && container.getItem(2).getCount() >= bottles;
+                && matchesReagent(container.getItem(1)) && hasBottles(container.getItem(2));
     }
     public int duration(int batch, boolean powered) {
         if (!process.equals("crushing")) return 200;

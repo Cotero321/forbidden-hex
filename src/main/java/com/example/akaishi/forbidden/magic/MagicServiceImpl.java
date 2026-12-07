@@ -344,11 +344,6 @@ public final class MagicServiceImpl implements IMagicService {
         return CastOutcome.success(com.example.akaishi.forbidden.magic.formula.SpellPlanAdapter.snapshot(plan));
     }
 
-    /** 首段应付的池量（§21.6：一次性 = 全额；持续型 = 总价 ÷ 计价段数） */
-    private static int segmentsOf(float pricingCoefficient) {
-        return pricingCoefficient > 1f ? Math.max(1, Math.round(pricingCoefficient)) : 1;
-    }
-
     /** 完整编译后原子提交首段；会话拒绝时凭据全额返还。 */
     private static CastOutcome beginPaid(Player player, MagicState state, MagicContext context, CastOutcome outcome) {
         var plan = context.snapshot().plan();

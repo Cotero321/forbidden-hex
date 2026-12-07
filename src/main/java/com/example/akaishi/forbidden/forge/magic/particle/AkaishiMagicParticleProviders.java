@@ -1,11 +1,12 @@
 package com.example.akaishi.forbidden.forge.magic.particle;
 
-import com.ssakuracotero.umbralib.api.client.VisualLibrary;
+import com.example.akaishi.forbidden.forge.client.visual.RitualClientFx;
 import com.ssakuracotero.umbralib.api.particle.VisualParticles;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.RegisterParticleProvidersEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
+import com.ssakuracotero.umbralib.api.client.particle.GlowMoteParticle;
 import com.ssakuracotero.umbralib.api.client.particle.MoteParticle;
 import com.ssakuracotero.umbralib.api.client.particle.PhotonParticle;
 
@@ -29,5 +30,12 @@ public final class AkaishiMagicParticleProviders {
     public static void onRegisterProviders(RegisterParticleProvidersEvent event) {
         event.registerSpriteSet(com.example.akaishi.forbidden.magic.particle.AkaishiMagicParticles.mote().get(), MoteParticle.Provider::new);
         event.registerSpriteSet(com.example.akaishi.forbidden.magic.particle.AkaishiMagicParticles.photon().get(), PhotonParticle.Provider::new);
+        event.registerSpriteSet(com.example.akaishi.forbidden.magic.particle.AkaishiMagicParticles.glow().get(),
+                sprites -> {
+                    GlowMoteParticle.Provider provider = new GlowMoteParticle.Provider(sprites,
+                            com.example.akaishi.forbidden.magic.particle.AkaishiMagicParticles.GLOW_SPRITE_COUNT);
+                    RitualClientFx.bindGlowProvider(provider);
+                    return provider;
+                });
     }
 }

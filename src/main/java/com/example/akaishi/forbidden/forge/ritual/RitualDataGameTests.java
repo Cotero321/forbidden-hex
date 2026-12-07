@@ -17,7 +17,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
 
-/** 仪式数据包：三个内置仪式必须能被解析器接受，常见的坏数据必须被拒绝。 */
+/** 仪式数据包：内置仪式必须能被解析器接受，常见的坏数据必须被拒绝。 */
 @GameTestHolder("forbidden_hex")
 @PrefixGameTestTemplate(false)
 public final class RitualDataGameTests {
@@ -62,6 +62,7 @@ public final class RitualDataGameTests {
         RitualDefinition white = parseBuiltIn("white_skip_night");
         RitualDefinition red = parseBuiltIn("red_summon_lightning");
         RitualDefinition ender = parseBuiltIn("ender_return_to_respawn");
+        RitualDefinition chimera = parseBuiltIn("summon_chimera");
         helper.assertTrue(white.category() == RitualCategory.OVERWORLD, "white category " + white.category());
         helper.assertTrue(red.category() == RitualCategory.NETHER, "red category " + red.category());
         helper.assertTrue(ender.category() == RitualCategory.END, "ender category " + ender.category());
@@ -71,7 +72,12 @@ public final class RitualDataGameTests {
         helper.assertTrue(white.centerItem().toString().equals("minecraft:bell"), "white center " + white.centerItem());
         helper.assertTrue(red.centerItem().toString().equals("minecraft:lightning_rod"), "red center " + red.centerItem());
         helper.assertTrue(ender.centerItem().toString().equals("minecraft:ender_eye"), "ender center " + ender.centerItem());
-        helper.assertTrue(RitualDefinitionParser.identityConflicts(List.of(white, red, ender)).isEmpty(),
+        helper.assertTrue(chimera.category() == RitualCategory.OVERWORLD
+                        && chimera.centerItem().toString().equals("minecraft:nether_star")
+                        && chimera.unlockKey().equals(id("codex/chimera"))
+                        && chimera.outcomes().equals(List.of(new RitualDefinition.Outcome.SummonChimera())),
+                "Chimera rite needs the intended offering, knowledge and outcome");
+        helper.assertTrue(RitualDefinitionParser.identityConflicts(List.of(white, red, ender, chimera)).isEmpty(),
                 "Built-in rituals conflict");
         helper.succeed();
     }
@@ -90,6 +96,9 @@ public final class RitualDataGameTests {
         helper.assertTrue(rejects(ritual("", VALID_STAGE.replace("\"duration_s\":10", "\"duration_s\":0"), VALID_OUTCOME)),
                 "duration out of range");
         helper.assertTrue(rejects(ritual("", VALID_STAGE, "{\"type\":\"explode\"}")), "unknown outcome type");
+        String summon = "{\"type\":\"summon_chimera\"}";
+        helper.assertTrue(rejects(ritual("", VALID_STAGE, summon + "," + summon)), "duplicate Chimera outcome accepted");
+        helper.assertTrue(rejects(ritual("", VALID_STAGE, VALID_OUTCOME + "," + summon)), "mixed Chimera outcome accepted");
         helper.assertTrue(rejects(ritual("", VALID_STAGE, "{\"type\":\"set_time\",\"time\":99999}")), "time out of range");
         helper.assertTrue(rejects(ritual("", "", VALID_OUTCOME)), "no stages");
         helper.assertTrue(rejects(ritual("", VALID_STAGE.replace("\"count\":1", "\"count\":9"), VALID_OUTCOME)),

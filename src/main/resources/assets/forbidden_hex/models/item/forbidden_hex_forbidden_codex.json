@@ -1,6 +1,101 @@
 {
-  "parent": "minecraft:item/generated",
+  "gui_light": "side",
   "textures": {
-    "layer0": "forbidden_hex:item/forbidden_hex_forbidden_codex"
-  }
+    "book": "forbidden_hex:item/forbidden_codex_book",
+    "particle": "#book"
+  },
+  "display": {
+    "gui": {
+      "rotation": [11, -24, -11],
+      "scale": [1.12, 1.12, 1.12]
+    },
+    "ground": {
+      "translation": [0, 4, 0],
+      "scale": [0.55, 0.55, 0.55]
+    },
+    "fixed": {
+      "scale": [1.05, 1.05, 1.05]
+    },
+    "firstperson_righthand": {
+      "rotation": [6, -27, -12],
+      "translation": [-1.0, 3.6, 0],
+      "scale": [0.66, 0.66, 0.66]
+    },
+    "firstperson_lefthand": {
+      "rotation": [6, -27, -12],
+      "translation": [-1.0, 3.6, 0],
+      "scale": [0.66, 0.66, 0.66]
+    },
+    "thirdperson_righthand": {
+      "rotation": [0, 90, 5],
+      "translation": [0, 2.0, 0.6],
+      "scale": [0.64, 0.64, 0.64]
+    },
+    "thirdperson_lefthand": {
+      "rotation": [0, 90, 5],
+      "translation": [0, 2.0, 0.6],
+      "scale": [0.64, 0.64, 0.64]
+    }
+  },
+  "elements": [
+    {
+      "name": "Front cover",
+      "from": [4.25, 2.1, 9.5],
+      "to": [12.15, 13.9, 10],
+      "faces": {
+        "north": {"uv": [1.875, 0, 3.75, 2.9375], "texture": "#book"},
+        "south": {"uv": [0, 0, 1.875, 2.9375], "texture": "#book"},
+        "east": {"uv": [3.0625, 5.90625, 6, 6.03125], "rotation": 90, "texture": "#book"},
+        "west": {"uv": [6, 5.90625, 8.9375, 6.03125], "rotation": 270, "texture": "#book"},
+        "up": {"uv": [2.75, 6.1875, 4.625, 6.3125], "texture": "#book"},
+        "down": {"uv": [4.625, 6.1875, 6.5, 6.3125], "texture": "#book"}
+      }
+    },
+    {
+      "name": "Back cover",
+      "from": [4.25, 2.1, 6],
+      "to": [12.15, 13.9, 6.5],
+      "faces": {
+        "north": {"uv": [3.75, 0, 5.625, 2.9375], "texture": "#book"},
+        "south": {"uv": [5.625, 0, 7.5, 2.9375], "texture": "#book"},
+        "east": {"uv": [8.9375, 5.90625, 11.875, 6.03125], "rotation": 90, "texture": "#book"},
+        "west": {"uv": [11.875, 5.90625, 14.8125, 6.03125], "rotation": 270, "texture": "#book"},
+        "up": {"uv": [6.5, 6.1875, 8.375, 6.3125], "texture": "#book"},
+        "down": {"uv": [8.375, 6.1875, 10.25, 6.3125], "texture": "#book"}
+      }
+    },
+    {
+      "name": "Bound paper",
+      "from": [4.35, 2.45, 6.5],
+      "to": [11.72, 13.55, 9.5],
+      "faces": {
+        "east": {"uv": [0, 6.0625, 2.78125, 6.1875], "rotation": 90, "texture": "#book"},
+        "up": {"uv": [10.25, 6.1875, 12.125, 6.3125], "texture": "#book"},
+        "down": {"uv": [12.125, 6.1875, 14, 6.3125], "texture": "#book"}
+      }
+    },
+    {
+      "name": "Spine",
+      "from": [3.8, 2.09, 5.99],
+      "to": [4.38, 13.91, 10.01],
+      "faces": {
+        "north": {"uv": [4.375, 5.71875, 7.3125, 5.875], "rotation": 90, "texture": "#book"},
+        "south": {"uv": [7.3125, 5.71875, 10.25, 5.875], "rotation": 270, "texture": "#book"},
+        "west": {"uv": [7.5, 0, 8, 2.9375], "texture": "#book"},
+        "up": {"uv": [14.5, 5.71875, 15, 5.875], "rotation": 90, "texture": "#book"},
+        "down": {"uv": [15, 5.71875, 15.5, 5.875], "rotation": 90, "texture": "#book"}
+      }
+    },
+    {
+      "name": "Ribbon bookmark",
+      "from": [6.35, 1.68, 8.78],
+      "to": [6.85, 2.65, 8.86],
+      "faces": {
+        "north": {"uv": [9.96875, 2.9375, 10.15625, 3.4375], "texture": "#book"},
+        "south": {"uv": [10.15625, 2.9375, 10.34375, 3.4375], "texture": "#book"},
+        "east": {"uv": [10.34375, 2.9375, 10.375, 3.4375], "texture": "#book"},
+        "west": {"uv": [10.375, 2.9375, 10.40625, 3.4375], "texture": "#book"}
+      }
+    }
+  ]
 }

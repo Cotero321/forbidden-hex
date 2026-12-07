@@ -22,7 +22,7 @@ final class AncientGroundRecipes {
         }
         if (cue == Cue.FINISH) {
             if (event.spell() == SANCTUARY) AncientSanctuaryVisual.release(brush, radius, elapsed);
-            if (event.spell() == FROST_TRAP) spikes(brush, 6, radius, .25f * (1 - elapsed / 8), 0);
+            if (event.spell() == FROST_TRAP) frostSpikes(brush, 6, radius, .25f * (1 - elapsed / 8), 0);
             return;
         }
         switch (event.spell()) {
@@ -47,8 +47,9 @@ final class AncientGroundRecipes {
                 }
             }
             case FROST_TRAP -> {
-                brush.ring(GROUND, radius, .075f, .45f + .15f * (float) Math.cos(age * Math.PI / 20), brush.rim);
-                spikes(brush, 6, radius, .25f, 0);
+                float rime = .45f + .15f * (float) Math.cos(age * Math.PI / 20);
+                brush.ring(GROUND, radius, .075f, brush.shaded ? Math.max(.8f, rime) : rime, brush.rim);
+                frostSpikes(brush, 6, radius, .25f, 0);
             }
             case SANCTUARY -> AncientSanctuaryVisual.field(brush, radius, age);
             case HEALING_FIELD, TORMENT -> {
@@ -76,7 +77,7 @@ final class AncientGroundRecipes {
         float fade = Math.max(0, 1 - elapsed / 10);
         switch (event.spell()) {
             case FROST_TRAP -> {
-                spikes(brush, 6, radius, (.25f + .65f * Math.min(1, elapsed / 3)) * fade, 0);
+                frostSpikes(brush, 6, radius, (.25f + .65f * Math.min(1, elapsed / 3)) * fade, 0);
                 brush.ring(GROUND, radius * (.45f + elapsed / 12), .1f, fade, brush.rim);
             }
             case GRAVITY_WELL -> AncientGravityVisual.pulse(brush, radius, elapsed, event.instance());
@@ -114,6 +115,17 @@ final class AncientGroundRecipes {
         for (int index = 0; index < count; index++)
             brush.crystal(radial(angle + index * 2 * Math.PI / count, radius * .93, .06 + height / 2),
                     .08f, height / 2, index * 37, brush.rim, .72f);
+    }
+
+    /** II06 冰霜陷阱尖刺：光影启用时走发光晶体，否则与 {@link #spikes} 完全相同。 */
+    private static void frostSpikes(AncientFieldBrush brush, int count, float radius, float height, double angle) {
+        if (!brush.shaded) {
+            spikes(brush, count, radius, height, angle);
+            return;
+        }
+        for (int index = 0; index < count; index++)
+            brush.glowCrystal(radial(angle + index * 2 * Math.PI / count, radius * .93, .06 + height / 2),
+                    .08f, height / 2, index * 37, brush.rim, .85f);
     }
 
 }

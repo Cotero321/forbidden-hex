@@ -1,0 +1,7 @@
+{
+  "replace": false,
+  "values": [
+    "#forbidden_hex:withered_pig_spawnable_on",
+    "forbidden_hex:forbidden_hex_obsidian_scree"
+  ]
+}

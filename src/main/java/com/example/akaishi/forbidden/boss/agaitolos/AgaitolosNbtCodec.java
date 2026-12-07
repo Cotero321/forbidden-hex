@@ -1,13 +1,16 @@
 package com.example.akaishi.forbidden.boss.agaitolos;
 
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.world.phys.Vec3;
 
 /** Persist only the encounter, never an attack timeline, danger area, or delivery of damage. */
 final class AgaitolosNbtCodec {
+    static final String LAST_HIT = "AgaitolosLastHealthLoss";
     private static final String PHASE = "AgaitolosPhase", FIRST = "AgaitolosInitialRespawnDone",
             INTRO = "AgaitolosRespawnTicks", PLAYERS = "AgaitolosPlayerCount",
-            GROUND = "AgaitolosGroundStance", TRIAL = "AgaitolosThroneTrial";
+            GROUND = "AgaitolosGroundStance", TRIAL = "AgaitolosThroneTrial",
+            FIXED_HEALTH = "AgaitolosFixedHealth";
     private AgaitolosNbtCodec() { }
 
     static void save(AgaitolosEntity boss, CompoundTag tag) {
@@ -17,6 +20,8 @@ final class AgaitolosNbtCodec {
         tag.putInt(PLAYERS, boss.scaledPlayerCount);
         tag.putBoolean(TRIAL, boss.isTrialMode());
         tag.putBoolean(GROUND, boss.perched);
+        tag.putBoolean(FIXED_HEALTH, true);
+        if (boss.lastHurtGameTime >= 0) tag.putLong(LAST_HIT, boss.lastHurtGameTime);
     }
     static void load(AgaitolosEntity boss, CompoundTag tag) {
         AgaitolosPhase phase = AgaitolosPhase.byCombatOrdinal(tag.getInt(PHASE));
@@ -28,6 +33,7 @@ final class AgaitolosNbtCodec {
         boss.setRespawning(boss.respawnTicks > 0);
         boss.setTrialMode(tag.getBoolean(TRIAL));
         AgaitolosScaling.applyFor(boss, tag.contains(PLAYERS) ? tag.getInt(PLAYERS) : 1);
+        if (!AgaitolosSaveProtection.restore(boss, tag)) restoreLegacyHealth(boss, tag);
         AgaitolosPerchMachine.restore(boss, !tag.contains(GROUND) || tag.getBoolean(GROUND));
         boss.guardTicks = boss.guardCooldownTicks = boss.diveTicks = boss.diveSweepCooldownTicks = 0;
         boss.groundedTicks = boss.scytheSealTicks = boss.chargeTicks = boss.minionCooldownTicks = 0;
@@ -38,5 +44,17 @@ final class AgaitolosNbtCodec {
         boss.introTicks = 0;
         boss.setIntroPlaying(false);
         boss.setDeltaMovement(Vec3.ZERO);
+    }
+
+    private static void restoreLegacyHealth(AgaitolosEntity boss, CompoundTag tag) {
+        boss.lastHurtGameTime = tag.contains(LAST_HIT) ? clampLastHit(boss, tag.getLong(LAST_HIT)) : -100L;
+        if (tag.getBoolean(FIXED_HEALTH) && tag.contains("Health", Tag.TAG_ANY_NUMERIC)) {
+            float savedHealth = tag.getFloat("Health");
+            if (Float.isFinite(savedHealth)) boss.setEncounterHealth(savedHealth);
+        }
+    }
+
+    static long clampLastHit(AgaitolosEntity boss, long tick) {
+        return Math.max(-100L, Math.min(boss.level().getGameTime(), tick));
     }
 }

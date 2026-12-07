@@ -144,14 +144,6 @@ public class FamiliarContractItem extends Item {
                 .withStyle(data.contractState().canBeProcessed() ? ChatFormatting.GREEN : ChatFormatting.GRAY));
     }
 
-    private static ChatFormatting alignmentColor(int alignment) {
-        if (alignment <= -5) return ChatFormatting.DARK_PURPLE;
-        if (alignment < 0) return ChatFormatting.RED;
-        if (alignment >= 5) return ChatFormatting.GOLD;
-        if (alignment > 0) return ChatFormatting.YELLOW;
-        return ChatFormatting.GRAY;
-    }
-
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);

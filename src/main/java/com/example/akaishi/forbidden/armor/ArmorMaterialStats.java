@@ -31,6 +31,7 @@ public final class ArmorMaterialStats {
     private static final double NEGATIVE_DURATION_PER_POINT = 0.008D;
 
     private static final Map<String, Profile> MATERIALS = Map.ofEntries(
+            profile("ember_iron_ingot", new Budget(3.2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0), null),
             profile("starfallen_iron", new Budget(3, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
                     new Budget(3.6, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)),
             profile("molten_steel", new Budget(3, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0),
@@ -70,7 +71,7 @@ public final class ArmorMaterialStats {
             profile("windwhisper_thread", new Budget(0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 2, 0, 0, 0), null),
             profile("moonlight_brocade", new Budget(0, 0, 0, 2, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0), null)
     );
-    private static final Set<String> METAL_IDS = Set.of("starfallen_iron", "molten_steel", "shadow_iron",
+    private static final Set<String> METAL_IDS = Set.of("ember_iron_ingot", "starfallen_iron", "molten_steel", "shadow_iron",
             "flawless_silver", "polar_silver", "moonshadow_silver", "storm_copper", "corroded_copper",
             "aurum", "sinking_lead", "fool_gold_block", "blood_iron", "star_mithril", "conductive_alloy",
             "source_superconducting_gold", "sage_alloy");
@@ -87,17 +88,26 @@ public final class ArmorMaterialStats {
         CompoundTag tag = stack.getTag();
         Budget total = Budget.ZERO;
         ListTag components = tag.getList(ForgedArmorItem.COMPONENTS, CompoundTag.TAG_COMPOUND);
+        if (ForgedArmorItem.usesAssemblyComponents(stack)) {
+            ArmorForgeAssembly recipe = ArmorForgeAssembly.forEquipment(style, part);
+            return Computed.from(style, part, recipe == null ? total : recipe.contribution(components));
+        }
         if (tag.contains(ForgedArmorItem.COMPONENTS, CompoundTag.TAG_LIST) && !components.isEmpty()) {
+            int secondaryLimit = tag.getInt(ForgedArmorItem.DATA_VERSION) >= ForgedArmorItem.SPLIT_METAL_VERSION
+                    ? style.secondaryMetals() : 0;
+            boolean hasBackPlate = style == ArmorStyle.HEAVY && part == ArmorPart.CHEST
+                    && ForgedArmorItem.hasBackPlate(tag);
             Map<String, String> materialByType = new HashMap<>();
             Map<String, Boolean> activationByType = new HashMap<>();
             Map<String, Integer> countByType = new HashMap<>();
             for (int i = 0; i < components.size(); i++) {
                 CompoundTag component = components.getCompound(i);
                 String type = component.getString(ForgedArmorItem.COMPONENT_TYPE);
-                if (!type.equals("metal") && !type.equals("leather") && !type.equals("thread") && !type.equals("silk")) continue;
                 if (!component.getString(ForgedArmorItem.COMPONENT_PART).equals(part.id())) continue;
                 int max = switch (type) {
-                    case "metal" -> style.metals();
+                    case "metal" -> hasBackPlate ? 1 : style.metals() - secondaryLimit;
+                    case ForgedArmorItem.BACK_PLATE_COMPONENT -> hasBackPlate ? 1 : 0;
+                    case ForgedArmorItem.SECONDARY_METAL_COMPONENT -> secondaryLimit;
                     case "leather" -> style.leathers();
                     case "thread" -> style.threads();
                     case "silk" -> style.silks();
@@ -107,13 +117,18 @@ public final class ArmorMaterialStats {
                 if (count >= max) continue;
                 String material = component.getString(ForgedArmorItem.COMPONENT_MATERIAL);
                 boolean activated = component.getBoolean(ForgedArmorItem.COMPONENT_ACTIVATED);
+                if (type.equals(ForgedArmorItem.BACK_PLATE_COMPONENT)
+                        && (!material.equals(tag.getString(ForgedArmorItem.BACK_PLATE_METAL))
+                        || activated != tag.getBoolean(ForgedArmorItem.BACK_PLATE_ACTIVATED)
+                        || !METAL_IDS.contains(normalizeId(material)))) continue;
+                if (type.equals(ForgedArmorItem.SECONDARY_METAL_COMPONENT)
+                        && !METAL_IDS.contains(normalizeId(material))) continue;
                 String firstMaterial = materialByType.putIfAbsent(type, material);
                 Boolean firstActivated = activationByType.putIfAbsent(type, activated);
                 if ((firstMaterial != null && !firstMaterial.equals(material))
                         || (firstActivated != null && firstActivated != activated)) continue;
                 countByType.put(type, count + 1);
-                total = total.plus(forStack(component.getString(ForgedArmorItem.COMPONENT_MATERIAL),
-                        activated));
+                total = total.plus(forStack(material, activated));
             }
         } else {
             // Version 1 armor has one legacy entry per category. Preserve that
@@ -166,9 +181,9 @@ public final class ArmorMaterialStats {
                          double maxHealthPoints, double manaCapacityPoints, double knockbackResistancePp,
                          double movementPoints, double naturalManaRegenPoints,
                          double manaCostReductionPoints, double negativeDurationShorteningPoints) {
-        private static final Budget ZERO = new Budget(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+        static final Budget ZERO = new Budget(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
 
-        private Budget plus(Budget other) {
+        Budget plus(Budget other) {
             return new Budget(armor + other.armor, toughness + other.toughness,
                     magicResistancePp + other.magicResistancePp, spellPowerPp + other.spellPowerPp,
                     castSpeedPp + other.castSpeedPp, cooldownReductionPp + other.cooldownReductionPp,
@@ -180,7 +195,7 @@ public final class ArmorMaterialStats {
                     negativeDurationShorteningPoints + other.negativeDurationShorteningPoints);
         }
 
-        private Budget scale(double factor) {
+        Budget scale(double factor) {
             return new Budget(armor * factor, toughness * factor, magicResistancePp * factor,
                     spellPowerPp * factor, castSpeedPp * factor, cooldownReductionPp * factor,
                     durabilityPct * factor, maxHealthPoints * factor, manaCapacityPoints * factor,

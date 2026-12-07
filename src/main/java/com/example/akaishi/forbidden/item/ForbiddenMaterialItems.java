@@ -16,6 +16,8 @@ public final class ForbiddenMaterialItems {
     public static RegistrySupplier<Item> sculkLifeform;
     public static RegistrySupplier<Item> emberGem;
     public static RegistrySupplier<Item> incinerationCinder;
+    public static RegistrySupplier<Item> remnantOldToken;
+    public static RegistrySupplier<Item> duskrootSporeSac;
     public static RegistrySupplier<Item> witherCharm;
 
     private ForbiddenMaterialItems() {
@@ -24,6 +26,8 @@ public final class ForbiddenMaterialItems {
     public static void register() {
         emberGem = item("forbidden_hex_ember_gem", () -> new Item(new Item.Properties()));
         incinerationCinder = item("incineration_cinder", () -> new Item(new Item.Properties().rarity(net.minecraft.world.item.Rarity.UNCOMMON)));
+        remnantOldToken = item("forbidden_hex_remnant_old_token", () -> new Item(new Item.Properties()));
+        duskrootSporeSac = item("forbidden_hex_duskroot_spore_sac", () -> new Item(new Item.Properties()));
         goldenMelonSlice = item(GOLDEN_MELON_SLICE_ID, () -> new Item(new Item.Properties()
                 .food(new FoodProperties.Builder().nutrition(6).saturationMod(1.2f).alwaysEat().build())));
         sculkLifeform = item("forbidden_hex_sculk_lifeform", () -> new Item(new Item.Properties()));

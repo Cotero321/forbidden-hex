@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:smoking",
+  "category": "food",
+  "ingredient": {
+    "item": "forbidden_hex:withered_mutton"
+  },
+  "result": "forbidden_hex:cooked_withered_mutton",
+  "experience": 0.35,
+  "cookingtime": 100
+}

@@ -1,0 +1,36 @@
+{
+  "type": "forbidden_hex:source_crafting",
+  "center": {
+    "type": "forge:difference",
+    "base": {
+      "item": "forbidden_hex:storm_copper"
+    },
+    "subtracted": {
+      "type": "forge:partial_nbt",
+      "item": "forbidden_hex:storm_copper",
+      "nbt": "{FamiliarMaterialActive:1b}"
+    }
+  },
+  "ingredients": [
+    {
+      "type": "forge:difference",
+      "base": {
+        "item": "forbidden_hex:flawless_silver"
+      },
+      "subtracted": {
+        "type": "forge:partial_nbt",
+        "item": "forbidden_hex:flawless_silver",
+        "nbt": "{FamiliarMaterialActive:1b}"
+      }
+    },
+    {
+      "item": "minecraft:redstone_block"
+    }
+  ],
+  "result": {
+    "item": "forbidden_hex:conductive_alloy",
+    "count": 1
+  },
+  "knowledge": "forbidden_hex:codex/transmutation",
+  "source_cost": 220
+}

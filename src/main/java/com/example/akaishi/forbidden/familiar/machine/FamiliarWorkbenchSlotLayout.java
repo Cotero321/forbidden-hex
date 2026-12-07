@@ -1,5 +1,7 @@
 package com.example.akaishi.forbidden.familiar.machine;
 
+import com.example.akaishi.forbidden.familiar.core.FamiliarPartSlot;
+
 import java.util.Arrays;
 
 /** Fixed input/output contract for the familiar workbench menu. */
@@ -7,7 +9,7 @@ public final class FamiliarWorkbenchSlotLayout {
     public static final int SOUL_SLOT = 0;
     public static final int TEMPLATE_SLOT = 1;
     public static final int FIRST_MATERIAL_SLOT = 2;
-    public static final int MATERIAL_SLOT_COUNT = 5;
+    public static final int MATERIAL_SLOT_COUNT = FamiliarPartSlot.ORDER.size();
     public static final int LAST_MATERIAL_SLOT = FIRST_MATERIAL_SLOT + MATERIAL_SLOT_COUNT - 1;
     public static final int RESULT_SLOT = 7;
     public static final int INPUT_SLOT_COUNT = 7;

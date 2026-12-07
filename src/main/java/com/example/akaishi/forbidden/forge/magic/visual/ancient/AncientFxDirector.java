@@ -1,9 +1,13 @@
 package com.example.akaishi.forbidden.forge.magic.visual.ancient;
 
+import com.example.akaishi.forbidden.forge.client.cinematic.CinematicCueDispatcher;
 import com.example.akaishi.forbidden.forge.magic.visual.ancient.arc.AncientFlashActor;
 import com.example.akaishi.forbidden.forge.magic.visual.ancient.arc.AncientFlashVisual;
 import com.ssakuracotero.umbralib.api.client.ClientVisualBudget;
 import com.ssakuracotero.umbralib.api.client.post.GravitySceneLensRenderer;
+import com.ssakuracotero.umbralib.api.client.render.PostComposite;
+import com.ssakuracotero.umbralib.api.client.render.PostCompositeLayer;
+import com.example.akaishi.AkaishiMod;
 import com.example.akaishi.forbidden.magic.ancient.AncientBladeWave;
 import com.example.akaishi.forbidden.magic.ancient.AncientSpell;
 import com.example.akaishi.forbidden.magic.ancient.AncientSpellFx;
@@ -13,6 +17,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
@@ -26,6 +31,7 @@ import java.util.EnumMap;
 import java.util.LinkedHashMap;
 import java.util.Objects;
 import java.util.function.Supplier;
+import java.util.stream.Stream;
 
 public final class AncientFxDirector {
     public interface Effect {
@@ -36,7 +42,11 @@ public final class AncientFxDirector {
         default GravitySceneLensRenderer.Field gravityLens(ClientLevel level, float partialTick) { return null; }
     }
 
-    private record Active(AncientSpell spell, long lastEventTick, Vec3 anchor, Effect effect) {}
+    private record Active(AncientSpell spell, long lastEventTick, Vec3 anchor, Effect effect) {
+        AncientTerrainVisual floatingLight() {
+            return spell == AncientSpell.FLOATING_LIGHT && effect instanceof AncientTerrainVisual terrain ? terrain : null;
+        }
+    }
 
     private static final int CAPACITY = 128;
     private static final String CHANNEL = "ancient_fx";
@@ -45,20 +55,58 @@ public final class AncientFxDirector {
     private static final LinkedHashMap<Integer, Active> ACTIVE = new LinkedHashMap<>();
     private static final MultiBufferSource.BufferSource BUFFERS = MultiBufferSource.immediate(new BufferBuilder(4096));
     private static ClientLevel world;
+    private static final PoseStack lightView = new PoseStack();
+    private static boolean lightViewReady;
 
     private AncientFxDirector() {}
 
     public static void register() {
         AncientFieldActionVisuals.register();
         AncientTerrainVisual.register();
+        PostComposite.register(new ResourceLocation(AkaishiMod.MOD_ID, "floating_light"), new PostCompositeLayer() {
+            @Override public void render(Frame frame) {
+                if (world != frame.level() || !lightViewReady) return;
+                lightViewReady = false;
+                var pose = lightView;
+                try {
+                    for (Active active : ACTIVE.values()) {
+                        AncientTerrainVisual light = active.floatingLight();
+                        if (light == null) continue;
+                        pose.pushPose();
+                        try {
+                            light.render(frame.level(), pose, frame.camera(), frame.partialTick(), BUFFERS);
+                        } finally {
+                            pose.popPose();
+                        }
+                    }
+                } finally {
+                    BUFFERS.endBatch();
+                }
+            }
+        });
         AncientStrikeVisual.register();
-        registerRecipe(AncientSpell.WIND_SCREEN, AncientScreenVisual::new);
+        registerRecipe(AncientSpell.WIND_SCREEN, AncientWindScreenVisual::new);
         registerRecipe(AncientSpell.MIRROR_WARD, AncientScreenVisual::new);
         AncientStatusVisuals.register();
-        for (AncientSpell spell : new AncientSpell[]{AncientSpell.MEND, AncientSpell.ANTIDOTE, AncientSpell.GREATER_HEAL, AncientSpell.REBIRTH})
-            registerRecipe(spell, AncientVitalVisual::new);
+        registerRecipe(AncientSpell.GREATER_HEAL, AncientVitalVisual::new);
+        registerRecipe(AncientSpell.MEND, AncientMendVisual::new);
+        registerRecipe(AncientSpell.REBIRTH, AncientRebirthVisual::new);
+        registerRecipe(AncientSpell.FRENZY_WAVE, AncientFrenzyWaveVisual::new);
+        registerRecipe(AncientSpell.ARCANE_STORM, AncientArcaneStormVisual::new);
+        registerRecipe(AncientSpell.TORMENT, AncientTormentVisual::new);
+        registerRecipe(AncientSpell.SELF_BURST, AncientSelfBurstVisual::new);
+        registerRecipe(AncientSpell.BLINK, AncientBlinkVisual::new);
+        registerRecipe(AncientSpell.SHIELD_SPLINTER, AncientShieldSplinterVisual::new);
+        registerRecipe(AncientSpell.CHAIN_LIGHTNING, AncientChainLightningVisual::new);
+        registerRecipe(AncientSpell.SONIC_BOOM, AncientSonicBoomVisual::new);
+        registerRecipe(AncientSpell.STUPEFY, AncientStupefyVisual::new);
+        registerRecipe(AncientSpell.FROST_TRAP, AncientFrostTrapVisual::new);
+        registerRecipe(AncientSpell.PURGE_FIELD, AncientPurgeFieldVisual::new);
+        registerRecipe(AncientSpell.SWAP, AncientSwapVisual::new);
+        registerRecipe(AncientSpell.RESCUE_HAND, AncientRescueHandVisual::new);
+        registerRecipe(AncientSpell.ANTIDOTE, AncientAntidoteVisual::new);
         registerRecipe(AncientSpell.FLAME_BREATH, AncientFlameBreathVisual::new);
-        registerRecipe(AncientSpell.DISINTEGRATION_RAY, AncientChannelVisual::new);
+        registerRecipe(AncientSpell.DISINTEGRATION_RAY, AncientDisintegrationVisual::new);
         registerRecipe(AncientSpell.LIFE_SIPHON, AncientSiphonVisual::new);
         registerRecipe(AncientSpell.SAVING_SIGIL, AncientSavingSigilVisual::new);
         registerRecipe(AncientSpell.HEALING_FIELD, AncientHealingFieldVisual::new);
@@ -84,10 +132,12 @@ public final class AncientFxDirector {
         ClientLevel level = Minecraft.getInstance().level;
         sync(level);
         if (level == null) return;
+        com.example.akaishi.forbidden.forge.magic.sound.AncientSpellSoundPlayer.accept(packet, level);
         if (packet.phase() == AncientSpellFx.Phase.BEGIN && packet.spell() == AncientSpell.COMBAT_STANCE
                 && (packet.flags() & 0xff000000) == AncientBladeWave.SIGNATURE)
             AncientCombatPose.confirmStroke(level, packet.casterId(), packet.flags());
         if (AncientStatusVisuals.reveal(level, packet)) return;
+        AncientCastGesture.accept(level, packet);
         if (packet.spell() == AncientSpell.ULTIMATE_FLASH && packet.phase() == AncientSpellFx.Phase.COMMIT
                 && packet.flags() == AncientSpellFx.OUTLET_SIGNATURE) return;
         Active active = ACTIVE.get(packet.instance());
@@ -176,6 +226,7 @@ public final class AncientFxDirector {
         if (level == null) GravitySceneLensRenderer.requestRelease();
         if (level != null && !client.isPaused()) {
             AncientFlashVisual.pruneWandPoses(level);
+            AncientCastGesture.prune(level);
             ACTIVE.values().removeIf(active -> !active.effect().tick(level));
             ClientVisualBudget.reportActive(CHANNEL, ACTIVE.size());
         }
@@ -188,13 +239,15 @@ public final class AncientFxDirector {
         if (frame.getStage() == RenderLevelStageEvent.Stage.AFTER_LEVEL) {
             ClientLevel lensLevel = Minecraft.getInstance().level;
             sync(lensLevel);
-            if (lensLevel == null || ACTIVE.isEmpty()) {
-                GravitySceneLensRenderer.drawNearest(frame, java.util.stream.Stream.empty());
-            } else {
-                GravitySceneLensRenderer.drawNearest(frame, ACTIVE.values().stream()
+            Stream<GravitySceneLensRenderer.Field> fields = Stream.empty();
+            if (lensLevel != null) {
+                var summon = CinematicCueDispatcher.summonLens(frame.getCamera(), frame.getPartialTick());
+                var spells = ACTIVE.values().stream()
                         .filter(active -> active.spell() == AncientSpell.GRAVITY_WELL)
-                        .map(active -> active.effect().gravityLens(lensLevel, frame.getPartialTick())));
+                        .map(active -> active.effect().gravityLens(lensLevel, frame.getPartialTick()));
+                fields = Stream.concat(spells, Stream.ofNullable(summon));
             }
+            GravitySceneLensRenderer.drawNearest(frame, fields);
             return;
         }
         if (frame.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES) return;
@@ -205,7 +258,18 @@ public final class AncientFxDirector {
         try {
             // The blade wakes also draw for a swing that sent no spell feedback.
             AncientBladeTrail.renderWorld(level, frame, BUFFERS);
+            boolean deferLight = PostComposite.deferred();
+            lightViewReady = false;
             for (Active active : ACTIVE.values()) {
+                if (deferLight && active.floatingLight() != null) {
+                    if (!lightViewReady) {
+                        // AFTER_PARTICLES carries the world camera rotation, including Forge camera roll.
+                        lightView.last().pose().set(pose.last().pose());
+                        lightView.last().normal().set(pose.last().normal());
+                        lightViewReady = true;
+                    }
+                    continue;
+                }
                 pose.pushPose();
                 try {
                     active.effect().render(level, frame, BUFFERS);
@@ -269,6 +333,7 @@ public final class AncientFxDirector {
         ClientVisualBudget.reportActive(CHANNEL, 0);
         GravitySceneLensRenderer.requestRelease();
         AncientFlashVisual.clearWandPose();
+        AncientCastGesture.clear();
         AncientBladeTrail.clear();
         AncientCombatPose.clear();
         AncientExecutionCamera.clear();

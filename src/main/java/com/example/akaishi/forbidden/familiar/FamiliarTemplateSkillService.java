@@ -54,7 +54,7 @@ public final class FamiliarTemplateSkillService {
 
     static void recover(FamiliarEntity familiar, Player owner) {
         int capacity = familiar.sourceEnergyCapacity();
-        if (cost(familiar.template()) == 0 || !canUseNeeds(familiar) || familiar.sourceEnergy() >= capacity
+        if (!familiar.template().isConfigured() || !canUseNeeds(familiar) || familiar.sourceEnergy() >= capacity
                 || familiar.distanceToSqr(owner) > 64) return;
         if (familiar.soulState().claim(RECOVERY, FamiliarSoulBudget.now(familiar), 40)) {
             familiar.setSourceEnergy(familiar.sourceEnergy() + Math.min(6,
@@ -73,8 +73,9 @@ public final class FamiliarTemplateSkillService {
         float damage = skillAmount(familiar);
         if (!Float.isFinite(damage) || damage <= 0) return false;
         // Keep the kill credit without classifying this as a direct hit for soul effects.
-        if (!target.hurt(familiar.damageSources().indirectMagic(null, familiar), damage)) return false;
+        if (!FamiliarBookSpells.hit(familiar, target, damage)) return false;
         spend(familiar, BAT_COST, BAT_COOLDOWN);
+        FamiliarBookSpells.afterCast(familiar, target);
         return true;
     }
 

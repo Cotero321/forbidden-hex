@@ -2,9 +2,14 @@
   "type": "forbidden_hex:forbidden_hex_alchemy",
   "bottles": 0,
   "equivalents": 1,
-  "ingredient": {
-    "item": "minecraft:nether_quartz_ore"
-  },
+  "ingredient": [
+    {
+      "item": "minecraft:nether_quartz_ore"
+    },
+    {
+      "item": "forbidden_hex:forbidden_hex_quartz_cinderstone"
+    }
+  ],
   "mode": 1,
   "outputs": [
     {

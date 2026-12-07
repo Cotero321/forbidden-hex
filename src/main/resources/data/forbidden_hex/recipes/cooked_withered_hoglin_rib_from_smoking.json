@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:smoking",
+  "category": "food",
+  "ingredient": {
+    "item": "forbidden_hex:withered_hoglin_rib"
+  },
+  "result": "forbidden_hex:cooked_withered_hoglin_rib",
+  "experience": 0.35,
+  "cookingtime": 100
+}

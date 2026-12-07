@@ -2,17 +2,15 @@ package com.example.akaishi.forbidden.sanity.content;
 
 import com.example.akaishi.AkaishiMod;
 import com.example.akaishi.forbidden.api.sanity.ISanityRule;
-import com.example.akaishi.forbidden.api.sanity.SanityChangeSource;
 import com.example.akaishi.forbidden.api.sanity.SanityContext;
 import com.example.akaishi.forbidden.api.sanity.SanityRuleRegistry;
 import com.example.akaishi.config.ModConfig;
 import com.example.akaishi.forbidden.effect.AkaishiForbiddenEffects;
-import com.example.akaishi.forbidden.sanity.SanityServiceImpl;
+import com.example.akaishi.forbidden.unnameable.Unnameable;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.player.Player;
 
 import java.util.List;
 import java.util.function.Predicate;
@@ -57,13 +55,8 @@ public final class SanityBuiltinRules {
     public static final ResourceLocation DEEP_SEA_BRIGHT = id("deep_sea_bright");
     /** 下界顶部：下界 + 脚部 Y ≥ {@link #netherRoofY()} */
     public static final ResourceLocation NETHER_ROOF = id("nether_roof");
-    /**
-     * 不可名状气场：玩家身上带着 {@code forbidden_hex:unnameable} 效果期间持续扣减。
-     *
-     * <p><b>解耦</b>：本规则只<b>读</b>该效果是否存在，不给 {@code UnnameableEffect} 附加任何理智语义
-     * （效果的施加、时长、表现全归原体系），因此卸载/替换该效果不会让本规则产生副作用。
-     */
-    public static final ResourceLocation UNNAMEABLE_AURA = id("unnameable_aura");
+    // 注：原「不可名状气场」规则（unnameable_aura，带效果每 6s −1）已于 2026-11-26 移除，
+    // 改为 III 级起每 5 分钟扣 1 + 0.5×等级（见 sanity.SanityUnnameableDrain）。
     /** 凋零气场：玩家身上带「原版凋零<b>或</b>凋亡（{@code forbidden_hex:doom}）」期间持续扣减（与末影/凋零系对抗的长期代价） */
     public static final ResourceLocation WITHER_AURA = id("wither_aura");
 
@@ -96,24 +89,15 @@ public final class SanityBuiltinRules {
     public static final int NETHER_ROOF_CAP = 20;
     /** 下界顶部基岩层判据的内置默认 Y（外露配置为 0 时回退此值） */
     public static final int NETHER_ROOF_DEFAULT_Y = 128;
-    /** 不可名状气场周期（tick）：120 = 6s（待调手感值） */
-    public static final int UNNAMEABLE_AURA_PERIOD_TICKS = 120;
     /** 凋零气场周期（tick）：60 = 3s（待调手感值） */
     public static final int WITHER_AURA_PERIOD_TICKS = 60;
     /**
-     * 两条气场规则的每周期扣量（原始量，未乘 COG 环境扣除系数；待调手感值）。
+     * 凋零气场规则的每周期扣量（原始量，未乘 COG 环境扣除系数；待调手感值）。
      *
-     * <p>两条规则都<b>不设</b>单次暴露累计上限（{@code capPerExposure = 0}）：
-     * 它们由"玩家自己带着效果"驱动，效果时长即暴露时长，天然有终点，再加额度上限会让
-     * "长时不可名状"与"短时不可名状"扣量趋同、读不出差别。
+     * <p>该规则<b>不设</b>单次暴露累计上限（{@code capPerExposure = 0}）：
+     * 它由"玩家自己带着效果"驱动，效果时长即暴露时长，天然有终点。
      */
     public static final float AURA_AMOUNT_PER_PERIOD = 1f;
-    /**
-     * 遭遇不可名状（效果刚被施加到玩家身上）时的一次性立即扣减（原始量；待调手感值）。
-     *
-     * <p>与 {@link #UNNAMEABLE_AURA} 的周期扣减叠加：一次不可名状 = 起手 −10 + 每 6s −1。
-     */
-    public static final float UNNAMEABLE_ONSET_SAN = 10f;
 
     /** 结算优先级：本批内置规则之间无豁免/增幅关系，统一 0（同值顺序不保证，符合 API 约定） */
     private static final int PRIORITY = 0;
@@ -149,9 +133,7 @@ public final class SanityBuiltinRules {
         SanityRuleRegistry.register(new SimpleRule(NETHER_ROOF, NETHER_ROOF_PERIOD_TICKS,
                 NETHER_ROOF_AMOUNT, NETHER_ROOF_CAP,
                 ctx -> ctx.isNether() && ctx.pos().getY() >= netherRoofY()));
-        // 6) 不可名状气场：身上带 forbidden_hex:unnameable 期间每 6s 扣 1（无单次上限；起手一击见 applyUnnameableOnset）
-        SanityRuleRegistry.register(new SimpleRule(UNNAMEABLE_AURA, UNNAMEABLE_AURA_PERIOD_TICKS,
-                AURA_AMOUNT_PER_PERIOD, 0, SanityBuiltinRules::hasUnnameable));
+        // 6) （已移除）不可名状气场 —— 2026-11-26 改为 SanityUnnameableDrain：III 级起每 5 分钟扣 1 + 0.5×等级
         // 7) 凋零气场：身上带「凋零或凋亡」期间每 3s 扣 1（无单次上限；单一规则 ⇒ 两条同时挂也只结算一次）
         SanityRuleRegistry.register(new SimpleRule(WITHER_AURA, WITHER_AURA_PERIOD_TICKS,
                 AURA_AMOUNT_PER_PERIOD, 0, SanityBuiltinRules::hasWitherOrDoom));
@@ -196,26 +178,7 @@ public final class SanityBuiltinRules {
 
     /** 任意生物是否带着 {@code forbidden_hex:unnameable}（首见"遭遇不可名状"合并条共用同一口径） */
     public static boolean hasUnnameable(LivingEntity entity) {
-        MobEffect unnameable = AkaishiForbiddenEffects.UNNAMEABLE == null ? null : AkaishiForbiddenEffects.UNNAMEABLE.get();
-        return unnameable != null && entity != null && entity.hasEffect(unnameable);
-    }
-
-    /**
-     * 遭遇不可名状的"起手一击"：效果刚被施加到玩家身上时立即扣 {@link #UNNAMEABLE_ONSET_SAN}。
-     *
-     * <p><b>为什么不在规则里做</b>：一次性瞬间扣减表达不了"每 N tick 扣一次"的规则语义
-     * （规则的 {@code periodTicks} / {@code amountPerPeriod} 都是无上下文的静态值）。
-     * 故由施加钩子（forge 的 {@code MobEffectEvent.Added}）直接调用本方法。
-     *
-     * <p><b>仍走扣减漏斗</b>：经 {@link SanityServiceImpl#debitInternal} ⇒ 临时保护优先抵扣、
-     * 值变化回调、阈值边沿派发、同步脏标记一处不落；<b>不</b>经环境否决门
-     * （{@code fireEnvironmentDebit} 需要一份 {@code SanityContext}，而效果施加时刻不在环境结算节拍内）。
-     */
-    public static void applyUnnameableOnset(Player player) {
-        if (player == null || !ModConfig.sanityEnabled) {
-            return;
-        }
-        SanityServiceImpl.instance().debitInternal(player, UNNAMEABLE_ONSET_SAN, SanityChangeSource.ENVIRONMENT);
+        return Unnameable.isAffected(entity);
     }
 
     /** 两条暗处规则的 id（只读；暗处状态机据此清零各自的暴露累计） */

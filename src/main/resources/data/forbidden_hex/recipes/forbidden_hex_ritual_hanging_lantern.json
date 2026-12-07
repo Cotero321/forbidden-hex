@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "forbidden_hex:forbidden_hex_ritual_obsidian_plinth"
+    },
+    {
+      "item": "minecraft:soul_lantern"
+    },
+    {
+      "item": "minecraft:chain"
+    }
+  ],
+  "result": {
+    "item": "forbidden_hex:forbidden_hex_ritual_hanging_lantern",
+    "count": 1
+  }
+}

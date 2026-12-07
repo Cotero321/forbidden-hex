@@ -4,12 +4,11 @@ import com.example.akaishi.forbidden.magic.rework.ReworkSeal;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.monster.Witch;
 import net.minecraft.world.item.alchemy.Potion;
-import net.minecraft.world.item.alchemy.Potions;
 import org.objectweb.asm.Opcodes;
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
@@ -33,19 +32,19 @@ public abstract class ReworkSealWitchMixin {
         return ReworkSeal.sealed((Witch) (Object) this, ReworkSeal.Ability.WITCH_DRINK) ? null : pick;
     }
 
-    @Redirect(method = "aiStep", at = @At(value = "FIELD", opcode = Opcodes.GETSTATIC,
+    @ModifyExpressionValue(method = "aiStep", at = @At(value = "FIELD", opcode = Opcodes.GETSTATIC,
             target = "Lnet/minecraft/world/item/alchemy/Potions;WATER_BREATHING:Lnet/minecraft/world/item/alchemy/Potion;"))
-    private Potion forbidden_hex$sealDrinkWater() { return forbidden_hex$drink(Potions.WATER_BREATHING); }
+    private Potion forbidden_hex$sealDrinkWater(Potion pick) { return forbidden_hex$drink(pick); }
 
-    @Redirect(method = "aiStep", at = @At(value = "FIELD", opcode = Opcodes.GETSTATIC,
+    @ModifyExpressionValue(method = "aiStep", at = @At(value = "FIELD", opcode = Opcodes.GETSTATIC,
             target = "Lnet/minecraft/world/item/alchemy/Potions;FIRE_RESISTANCE:Lnet/minecraft/world/item/alchemy/Potion;"))
-    private Potion forbidden_hex$sealDrinkFire() { return forbidden_hex$drink(Potions.FIRE_RESISTANCE); }
+    private Potion forbidden_hex$sealDrinkFire(Potion pick) { return forbidden_hex$drink(pick); }
 
-    @Redirect(method = "aiStep", at = @At(value = "FIELD", opcode = Opcodes.GETSTATIC,
+    @ModifyExpressionValue(method = "aiStep", at = @At(value = "FIELD", opcode = Opcodes.GETSTATIC,
             target = "Lnet/minecraft/world/item/alchemy/Potions;HEALING:Lnet/minecraft/world/item/alchemy/Potion;"))
-    private Potion forbidden_hex$sealDrinkHealing() { return forbidden_hex$drink(Potions.HEALING); }
+    private Potion forbidden_hex$sealDrinkHealing(Potion pick) { return forbidden_hex$drink(pick); }
 
-    @Redirect(method = "aiStep", at = @At(value = "FIELD", opcode = Opcodes.GETSTATIC,
+    @ModifyExpressionValue(method = "aiStep", at = @At(value = "FIELD", opcode = Opcodes.GETSTATIC,
             target = "Lnet/minecraft/world/item/alchemy/Potions;SWIFTNESS:Lnet/minecraft/world/item/alchemy/Potion;"))
-    private Potion forbidden_hex$sealDrinkSwiftness() { return forbidden_hex$drink(Potions.SWIFTNESS); }
+    private Potion forbidden_hex$sealDrinkSwiftness(Potion pick) { return forbidden_hex$drink(pick); }
 }

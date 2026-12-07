@@ -1,0 +1,26 @@
+{
+  "type": "forbidden_hex:source_crafting",
+  "center": {
+    "item": "minecraft:iron_sword"
+  },
+  "ingredients": [
+    {
+      "item": "minecraft:gold_ingot"
+    },
+    {
+      "item": "minecraft:gold_ingot"
+    },
+    {
+      "item": "minecraft:leather"
+    },
+    {
+      "item": "minecraft:amethyst_shard"
+    }
+  ],
+  "result": {
+    "item": "forbidden_hex:forbidden_hex_ritual_dagger",
+    "count": 1
+  },
+  "knowledge": "forbidden_hex:codex/ritual",
+  "source_cost": 55
+}

@@ -1,6 +1,8 @@
 package com.example.akaishi.forbidden.familiar;
 
 import com.example.akaishi.AkaishiMod;
+import com.example.akaishi.forbidden.familiar.core.FamiliarBookSkill;
+import com.example.akaishi.forbidden.familiar.core.FamiliarPartSlot;
 import com.example.akaishi.forbidden.familiar.item.FamiliarContractItem;
 import com.example.akaishi.forbidden.familiar.item.FamiliarMaterialItems;
 import com.example.akaishi.forbidden.familiar.item.FamiliarTemplateItems;
@@ -31,6 +33,8 @@ public final class FamiliarContent {
         ChimeraDropItems.register();
         FamiliarTemplateItems.register();
         FamiliarMaterialItems.register();
+        FamiliarPartSlot.register();
+        FamiliarBookSkill.register();
         // Keep the workbench registration in the familiar content entry point so platform
         // initializers only need to invoke one familiar registration hook.
         FamiliarWorkbenchContent.register();

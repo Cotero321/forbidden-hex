@@ -1,0 +1,40 @@
+{
+  "category": "overworld",
+  "center_item": "minecraft:nether_star",
+  "unlock_key": "forbidden_hex:codex/chimera",
+  "conditions": { "dimensions": ["minecraft:overworld"] },
+  "success": {
+    "base": 0.85,
+    "cap": 1.0,
+    "per_stabilizer": 0.03,
+    "prefer_kind": [
+      { "kind": "bone_bell", "bonus": 0.04 }
+    ]
+  },
+  "stages": [
+    {
+      "duration_s": 20,
+      "energy_per_s": 3,
+      "offerings": [
+        { "type": "item", "id": "minecraft:leather", "count": 2 },
+        { "type": "item", "id": "minecraft:blaze_powder", "count": 2 },
+        { "type": "item", "id": "minecraft:feather", "count": 2 }
+      ],
+      "fx": { "effect": "ritual_charge", "sound": "ritual_charge" }
+    },
+    {
+      "duration_s": 15,
+      "energy_per_s": 4,
+      "offerings": [
+        { "type": "item", "id": "minecraft:phantom_membrane", "count": 2 }
+      ],
+      "fx": { "effect": "ritual_surge", "sound": "ritual_surge" }
+    }
+  ],
+  "fail_at_stage": 2,
+  "hold_ticks": 1200,
+  "san_loss": 10,
+  "outcomes": [
+    { "type": "summon_chimera" }
+  ]
+}

@@ -1,7 +1,8 @@
 package com.example.akaishi.forbidden.sanity;
 
+import com.example.akaishi.forbidden.unnameable.Unnameable;
+import com.example.akaishi.forbidden.unnameable.UnnameableSources;
 import com.example.akaishi.config.ModConfig;
-import com.example.akaishi.forbidden.effect.AkaishiForbiddenEffects;
 import com.example.akaishi.forbidden.sanity.content.SanityBuiltinThresholdCuts;
 import com.example.akaishi.forbidden.sanity.shadow.ShadowSpawner;
 import net.minecraft.server.level.ServerLevel;
@@ -12,6 +13,7 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.monster.Monster;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
@@ -82,6 +84,8 @@ public final class SanityPenaltySettlement {
         int tier = SanityPenalties.tierOf(state);
         applyPeriodicDebuff(player, tier, now);
         applyLowTierPenalties(player, tier);
+        applyStressUnnameable(player);
+        SanityUnnameableDrain.settle(player, state, SanityEnvironmentSettlement.SETTLE_PERIOD_TICKS);
         // 4) 精神化标记（0% 档的伤害换壳判据；读端在 forge 伤害事件）
         state.setLowSanPsychic(SanityPenalties.isLowSanPsychic(tier));
     }
@@ -102,7 +106,7 @@ public final class SanityPenaltySettlement {
         player.addEffect(new MobEffectInstance(picked, SanityPenalties.DEBUFF_DURATION_TICKS, 0, false, true));
     }
 
-    /** 20% / 0% 档：挖掘疲劳、攻速减慢、（0% 档）持续维持不可名状；40% 档及以下：影怪（P4） */
+    /** Low-SAN penalties for shadows, mining and attack speed. */
     private static void applyLowTierPenalties(ServerPlayer player, int tier) {
         // 影怪（P4）：40% 档及以下"视野中出现"，升回 40% 以上即清扫存量。
         // 生成/清扫是表现层动作，与下面的持续效果互不影响，故放在最前、单独成段。
@@ -128,15 +132,32 @@ public final class SanityPenaltySettlement {
         } else {
             clearAttackSpeedSlow(player);
         }
-        if (!SanityPenalties.isLowSanPsychic(tier)) {
-            return;
+    }
+
+    /** High-stress Unnameable keeps its existing probability and cadence. */
+    private static void applyStressUnnameable(ServerPlayer player) {
+        if (isUnderStress(player) && player.getRandom().nextFloat() < SanityPenalties.STRESS_UNNAMEABLE_CHANCE) {
+            Unnameable.afflict(player, UnnameableSources.STRESS, SanityPenalties.STRESS_UNNAMEABLE_TICKS,
+                    SanityPenalties.STRESS_UNNAMEABLE_AMPLIFIER, false, false, false, null);
         }
-        // 不可名状：每秒以 5s 时长刷新。回到 20% 以上即停止刷新 ⇒ 效果在 ≤5s 内自然过期，
-        // 即设计要求的"周期性检查、5 秒后移除、不是立即"；也不会缩短外部更长的施加（BOSS 的 30s）
-        MobEffect unnameable = AkaishiForbiddenEffects.UNNAMEABLE == null ? null : AkaishiForbiddenEffects.UNNAMEABLE.get();
-        if (unnameable != null) {
-            player.addEffect(new MobEffectInstance(unnameable, SanityPenalties.UNNAMEABLE_TICKS, 0, false, false));
+    }
+
+    /** 高压判据：①低血量且刚受击；②半径内存活敌对生物达到数量门槛。创造/旁观不计 */
+    static boolean isUnderStress(ServerPlayer player) {
+        if (player.isCreative() || player.isSpectator() || !player.isAlive()) {
+            return false;
         }
+        boolean lowHealth = player.getHealth() <= player.getMaxHealth() * SanityPenalties.STRESS_HEALTH_FRACTION;
+        int lastHurt = player.getLastHurtByMobTimestamp();
+        int sinceHurt = player.tickCount - lastHurt;
+        boolean recentlyHurt = player.hurtTime > 0
+                || (lastHurt > 0 && sinceHurt >= 0 && sinceHurt <= SanityPenalties.STRESS_RECENT_HURT_TICKS);
+        if (lowHealth && recentlyHurt) {
+            return true;
+        }
+        int hostiles = player.level().getEntitiesOfClass(Monster.class,
+                player.getBoundingBox().inflate(SanityPenalties.STRESS_HOSTILE_RADIUS), Monster::isAlive).size();
+        return hostiles >= SanityPenalties.STRESS_HOSTILE_COUNT;
     }
 
     /** 攻速减慢：固定 UUID 的瞬时修饰符（幂等——已存在就不重复叠加） */

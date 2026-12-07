@@ -1,5 +1,7 @@
 package com.example.akaishi.forbidden.familiar.entity;
 
+import com.example.akaishi.forbidden.familiar.core.FamiliarBookLoadout;
+import com.example.akaishi.forbidden.familiar.core.FamiliarBookSkill;
 import com.example.akaishi.forbidden.familiar.core.FamiliarData;
 import com.example.akaishi.forbidden.familiar.core.FamiliarProgression;
 import com.example.akaishi.forbidden.familiar.core.FamiliarMode;
@@ -9,8 +11,11 @@ import com.example.akaishi.forbidden.familiar.core.FamiliarTemplateData;
 import com.example.akaishi.forbidden.familiar.core.FamiliarMaterialData;
 import com.example.akaishi.forbidden.familiar.FamiliarContent;
 import com.example.akaishi.forbidden.familiar.FamiliarBehaviorService;
+import com.example.akaishi.forbidden.familiar.FamiliarCombatActions;
+import com.example.akaishi.forbidden.familiar.FamiliarCombatCommands;
 import com.example.akaishi.forbidden.familiar.FamiliarBond;
 import com.example.akaishi.forbidden.familiar.FamiliarSoulAbilityService;
+import com.example.akaishi.forbidden.familiar.FamiliarSoulBudget;
 import com.example.akaishi.forbidden.familiar.FamiliarRuntimeService;
 import com.example.akaishi.forbidden.familiar.item.FamiliarContractItem;
 import com.example.akaishi.forbidden.familiar.item.FamiliarBoundGearItem;
@@ -65,6 +70,18 @@ public class FamiliarEntity extends PathfinderMob implements GeoEntity {
             SynchedEntityData.defineId(FamiliarEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> BOND_SOURCE =
             SynchedEntityData.defineId(FamiliarEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<CompoundTag> MATERIAL_COLORS =
+            SynchedEntityData.defineId(FamiliarEntity.class, EntityDataSerializers.COMPOUND_TAG);
+    private static final EntityDataAccessor<CompoundTag> BOOK_LOADOUT =
+            SynchedEntityData.defineId(FamiliarEntity.class, EntityDataSerializers.COMPOUND_TAG);
+    private static final String BOOK_COMBAT_UNTIL = "bookCombatUntil";
+    private FamiliarBookLoadout bookLoadout = FamiliarBookLoadout.EMPTY;
+    private final FamiliarCombatActions combatActions = new FamiliarCombatActions();
+    private final FamiliarCombatCommands combatCommands = new FamiliarCombatCommands();
+
+    public FamiliarCombatActions combatActions() { return combatActions; }
+    public FamiliarCombatCommands combatCommands() { return combatCommands; }
+    private FamiliarMaterialColors materialColors = FamiliarMaterialColors.BASE;
 
     private UUID ownerId;
     private UUID familiarId = UUID.randomUUID();
@@ -123,6 +140,8 @@ public class FamiliarEntity extends PathfinderMob implements GeoEntity {
         entityData.define(MOOD, FamiliarData.MAX_MOOD);
         entityData.define(AFFECTION, 0);
         entityData.define(BOND_SOURCE, 0);
+        entityData.define(MATERIAL_COLORS, new CompoundTag());
+        entityData.define(BOOK_LOADOUT, new CompoundTag());
     }
 
     @Override
@@ -135,6 +154,7 @@ public class FamiliarEntity extends PathfinderMob implements GeoEntity {
         super.tick();
         FamiliarBehaviorService.tick(this);
         FamiliarSoulAbilityService.tick(this);
+        if (!level().isClientSide && getTarget() != null) markBookCombat();
     }
 
     @Override
@@ -145,7 +165,9 @@ public class FamiliarEntity extends PathfinderMob implements GeoEntity {
                 amount *= (float) (1.0D - magicDamageReduction());
             }
         }
-        return super.hurt(source, amount);
+        boolean hurt = super.hurt(source, amount);
+        if (hurt && !level().isClientSide) markBookCombat();
+        return hurt;
     }
 
     @Override
@@ -240,11 +262,57 @@ public class FamiliarEntity extends PathfinderMob implements GeoEntity {
     }
 
     public FamiliarTemplateId template() {
-        return FamiliarTemplateId.fromId(entityData.get(TEMPLATE));
+        return FamiliarTemplateId.fromId(templateId());
+    }
+
+    public String templateId() {
+        return entityData.get(TEMPLATE);
+    }
+
+    public FamiliarMaterialColors materialColors() {
+        return materialColors;
+    }
+
+    @Override
+    public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
+        super.onSyncedDataUpdated(key);
+        if (MATERIAL_COLORS.equals(key)) {
+            materialColors = FamiliarMaterialColors.fromSync(entityData.get(MATERIAL_COLORS).getIntArray("Parts"));
+        }
+        if (BOOK_LOADOUT.equals(key) && level().isClientSide) {
+            bookLoadout = FamiliarBookLoadout.load(entityData.get(BOOK_LOADOUT));
+        }
+    }
+
+    public FamiliarBookLoadout bookLoadout() { return bookLoadout; }
+
+    public int bookTraitMask() {
+        return dataActivatedMaterialSlots | (!chimeraRequirement.isBlank() && !secondAffinity.isBlank() ? 32 : 0);
+    }
+
+    public boolean hasEquippedSkill(FamiliarBookSkill skill) {
+        return skill != null && bookLoadout.slotOf(skill) >= 0 && levelValue() >= skill.minLevel()
+                && (level().isClientSide ? skill.supports(template()) : skill.supports(template(), bookTraitMask()));
+    }
+
+    public void setBookLoadout(FamiliarBookLoadout value) {
+        FamiliarBookLoadout valid = value.forForm(levelValue(), template(), bookTraitMask());
+        if (bookLoadout == valid) return;
+        bookLoadout = valid;
+        entityData.set(BOOK_LOADOUT, valid.save());
+    }
+
+    private void markBookCombat() {
+        soulState.time(BOOK_COMBAT_UNTIL, FamiliarSoulBudget.now(this) + 100L);
+    }
+
+    public boolean bookCombatLocked() {
+        return getTarget() != null || !soulState.ready(BOOK_COMBAT_UNTIL, FamiliarSoulBudget.now(this));
     }
 
     public void setTemplate(FamiliarTemplateId template) {
         entityData.set(TEMPLATE, (template == null ? FamiliarTemplateId.NONE : template).id());
+        setBookLoadout(bookLoadout);
         applyTemplateStats();
     }
 
@@ -262,6 +330,7 @@ public class FamiliarEntity extends PathfinderMob implements GeoEntity {
 
     public void setLevelValue(int level) {
         entityData.set(LEVEL, Math.max(0, Math.min(FamiliarData.MAX_LEVEL, level)));
+        setBookLoadout(bookLoadout);
         applyTemplateStats();
     }
 
@@ -354,8 +423,12 @@ public class FamiliarEntity extends PathfinderMob implements GeoEntity {
     }
 
     public void setSourceEnergy(int current, int capacity) {
-        sourceEnergy = Math.max(0, current);
         sourceEnergyCapacity = Math.max(0, capacity);
+        sourceEnergy = Math.max(0, Math.min(current, sourceEnergyCapacity));
+    }
+
+    private void setSaturation(float saturation) {
+        this.saturation = Float.isFinite(saturation) ? Math.max(0.0F, saturation) : 0.0F;
     }
 
     public int sourceEnergy() {
@@ -373,7 +446,19 @@ public class FamiliarEntity extends PathfinderMob implements GeoEntity {
 
     public double spellPower() {
         FamiliarStats base = FamiliarTemplateData.statsAtLevel(template(), levelValue());
-        return Math.max(0.0D, base.spellPower() * (1.0D + materialModifiers.spellPowerMultiplier()) * (1.0D + chimeraStatModifiers[2]));
+        double power = Math.max(0.0D, base.spellPower() * (1.0D + materialModifiers.spellPowerMultiplier())
+                * (1.0D + chimeraStatModifiers[2]));
+        if (pureSpellDamage()) {
+            power += 0.10D * Math.max(0.0D, getAttributeValue(Attributes.ATTACK_DAMAGE));
+        }
+        return power;
+    }
+
+    private boolean pureSpellDamage() {
+        if (hasEquippedSkill(FamiliarBookSkill.WHEELING_SWEEP)) return false;
+        if (template() == FamiliarTemplateId.BAT) return hasEquippedSkill(FamiliarBookSkill.ECHO_DISCIPLINE);
+        return template() == FamiliarTemplateId.PARROT && (hasEquippedSkill(FamiliarBookSkill.SPIRIT_BOLT)
+                || hasEquippedSkill(FamiliarBookSkill.CRYSTAL_FAN) || hasEquippedSkill(FamiliarBookSkill.EMBER_BRAND));
     }
 
     public double hungerConsumptionMultiplier() {
@@ -486,6 +571,7 @@ public class FamiliarEntity extends PathfinderMob implements GeoEntity {
         data.setHealth(getHealth());
         data.setMaterials(dataMaterials);
         data.setActivatedMaterialSlots(dataActivatedMaterialSlots);
+        data.setBookLoadout(bookLoadout);
         data.setReplacedLegacyMaterials(dataReplacedLegacyMaterials);
         data.setMaterialBiomassCost(dataBiomassCost);
         data.setEquipment(equipment);
@@ -513,26 +599,25 @@ public class FamiliarEntity extends PathfinderMob implements GeoEntity {
         chimeraStatModifiers = data.chimeraStatModifiers();
         soulState.load(data.soulRuntime());
         dataMaterials = new ArrayList<>(data.materials());
+        CompoundTag colors = new CompoundTag();
+        colors.putIntArray("Parts", FamiliarMaterialColors.fromMaterials(dataMaterials));
+        entityData.set(MATERIAL_COLORS, colors);
         dataActivatedMaterialSlots = data.activatedMaterialSlots();
+        setBookLoadout(data.bookLoadout());
         dataReplacedLegacyMaterials = data.replacedLegacyMaterials();
         dataBiomassCost = data.materialBiomassCost();
         equipment = data.equipment();
         accessory = data.accessory();
         setHunger(data.hunger());
-        saturation = data.saturation();
+        setSaturation(data.saturation());
         setMood(data.mood());
         setAffection(data.affection());
         entityData.set(BOND_SOURCE, bond.load(data.bondRuntime(), data.lastAffectionFeed()).ordinal());
         setCustomName(data.customName().isEmpty() ? null : Component.literal(data.customName()));
         setMode(data.mode());
-        setSourceEnergy(data.sourceEnergy(), data.sourceEnergyCapacity());
         float savedHealth = data.health();
-        int persistedCapacity = data.sourceEnergyCapacity();
         applyTemplateStats();
-        if (persistedCapacity > 0) {
-            sourceEnergyCapacity = persistedCapacity;
-            sourceEnergy = Math.min(sourceEnergy, sourceEnergyCapacity);
-        }
+        sourceEnergy = Math.min(data.sourceEnergy(), sourceEnergyCapacity);
         if (savedHealth > 0.0F) {
             setHealth(Math.min(savedHealth, (float) getMaxHealth()));
         }
@@ -561,15 +646,16 @@ public class FamiliarEntity extends PathfinderMob implements GeoEntity {
         // Vanilla Health is the live entity snapshot, including in saves written before
         // FamiliarData stopped retaining the health from the last summon.
         float loadedHealth = getHealth();
-        if (tag.contains("FamiliarData", CompoundTag.TAG_COMPOUND)) {
-            CompoundTag saved = tag.getCompound("FamiliarData");
+        boolean hasFamiliarData = tag.contains("FamiliarData", CompoundTag.TAG_COMPOUND);
+        CompoundTag saved = tag.getCompound("FamiliarData");
+        if (hasFamiliarData) {
             Component legacyName = getCustomName();
             applyFamiliarData(FamiliarData.load(saved));
             if (saved.getInt("DataVersion") < 4 && legacyName != null) setCustomName(legacyName);
         }
         if (tag.contains("Health", net.minecraft.nbt.Tag.TAG_ANY_NUMERIC)) {
             setHealth(Math.min(loadedHealth, getMaxHealth()));
-        } else if (!tag.contains("FamiliarData", CompoundTag.TAG_COMPOUND)
+        } else if (!hasFamiliarData
                 && tag.contains("SavedHealth", net.minecraft.nbt.Tag.TAG_ANY_NUMERIC)) {
             setHealth(Math.max(0.0F, Math.min(tag.getFloat("SavedHealth"), getMaxHealth())));
         }
@@ -578,9 +664,12 @@ public class FamiliarEntity extends PathfinderMob implements GeoEntity {
         if (tag.contains("Experience", net.minecraft.nbt.Tag.TAG_ANY_NUMERIC)) {
             setExperience(tag.getLong("Experience"));
         }
-        sourceEnergy = Math.max(0, tag.getInt("SourceEnergy"));
-        sourceEnergyCapacity = Math.max(0, tag.getInt("SourceEnergyCapacity"));
-        saturation = Math.max(0.0F, tag.getFloat("Saturation"));
+        if (!hasFamiliarData) {
+            setSourceEnergy(tag.getInt("SourceEnergy"), tag.getInt("SourceEnergyCapacity"));
+        } else if (!saved.contains("SourceEnergy", CompoundTag.TAG_ANY_NUMERIC)) {
+            setSourceEnergy(tag.getInt("SourceEnergy"), sourceEnergyCapacity);
+        }
+        setSaturation(tag.getFloat("Saturation"));
         soulScores = tag.contains("SoulScores", CompoundTag.TAG_COMPOUND)
                 ? tag.getCompound("SoulScores").copy() : new CompoundTag();
         deathPending = tag.getBoolean("DeathPending");

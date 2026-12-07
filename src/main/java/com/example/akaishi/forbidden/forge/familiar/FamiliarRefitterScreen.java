@@ -1,5 +1,6 @@
 package com.example.akaishi.forbidden.forge.familiar;
 
+import com.example.akaishi.forbidden.familiar.core.FamiliarPartSlot;
 import com.example.akaishi.forbidden.familiar.core.FamiliarData;
 import com.example.akaishi.forbidden.familiar.item.FamiliarContractItem;
 import com.example.akaishi.forbidden.familiar.item.FamiliarMaterialItems;
@@ -78,6 +79,9 @@ public final class FamiliarRefitterScreen extends MachineScreen<FamiliarRefitter
         };
         status(graphics, LANG + "status." + state, color, -1, 97);
         boundedLabel(graphics, LANG + "cost", 12, 113, 144 - 4 - 12, menu.biomass() == 0 ? "\u2014" : menu.biomass());
+        for (var part : FamiliarPartSlot.ORDER) {
+            graphics.drawCenteredString(font, part.label(), FamiliarRefitterMenu.materialX(part.index()) + 8, 32, RitualGlyphs.MUTE);
+        }
         FamiliarData data = contractData();
         if (data == null) return;
         for (int i = 0; i < Math.min(data.materials().size(), FamiliarRefit.MATERIALS); i++) {

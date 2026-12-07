@@ -57,6 +57,52 @@ public final class NetherSettlementSurvey {
         return includeUpper ? List.copyOf(result) : result.stream().filter(NetherSettlementLayout.Plan::lower).toList();
     }
 
+    /** New starts choose the largest supported footprint up to the habitat's rolled size. */
+    static List<NetherSettlementLayout.Plan> village(T1PassageLayout.Plan passage,
+            BiFunction<Integer, Integer, NoiseColumn> source, String biome, boolean lower, long seed) {
+        var memo = new Memo(source);
+        var shaft = new T1PassageLayout(passage).blocks();
+        var result = new ArrayList<NetherSettlementLayout.Plan>();
+        try {
+            if (lower) {
+                for (var kind : List.of(NetherSettlementLayout.Kind.LOWER_CAMP, NetherSettlementLayout.Kind.LOWER_CAMP_LEFT)) {
+                    var camp = new NetherSettlementLayout.Plan(passage,kind);
+                    if (accept(camp,memo,shaft)) { result.add(camp); break; }
+                }
+            }
+            int roll = Math.floorMod(net.minecraft.util.Mth.getSeed(passage.x(), 0, passage.z()) ^ seed, 12);
+            boolean upland = biome.equals("obsidian_tables") || biome.equals("cinder_hills");
+            for (var kind : List.of(NetherSettlementLayout.Kind.MARKET_TOWN, NetherSettlementLayout.Kind.FARM_VILLAGE,
+                    NetherSettlementLayout.Kind.HAMLET)) {
+                if (kind == NetherSettlementLayout.Kind.MARKET_TOWN && (upland || roll > 1)) continue;
+                if (kind == NetherSettlementLayout.Kind.FARM_VILLAGE && (upland ? roll > 1 : roll > 8)) continue;
+                var plan = new NetherSettlementLayout.Plan(passage,kind,biome);
+                var layout = new NetherSettlementLayout(plan,shaft);
+                // Survey the occupied four-block cells, sharing base columns between successively smaller layouts.
+                var samples = new java.util.HashSet<Long>();
+                for (var pos : layout.blocks().keySet()) {
+                    if (pos.getY() == plan.feet()-1) samples.add(key(pos.getX() >> 2, pos.getZ() >> 2));
+                }
+                boolean supported = true;
+                for (long cell : samples) {
+                    int x = ((int)(cell >> 32) << 2) + 2;
+                    int z = ((int)cell << 2) + 2;
+                    var column = memo.at(x,z);
+                    if (!solid(column.getBlock(plan.feet()-5)) || !column.getBlock(plan.feet()+2).isAir()) {
+                        supported = false; break;
+                    }
+                    for (int y=plan.feet()-4;y<=plan.feet()+1;y++)
+                        if (!column.getBlock(y).getFluidState().isEmpty()) { supported=false; break; }
+                    if (!supported) break;
+                }
+                if (supported) { result.add(plan); break; }
+            }
+        } catch (Budget exhausted) {
+            // Keep only complete site surveys.
+        }
+        return List.copyOf(result);
+    }
+
     private static boolean accept(NetherSettlementLayout.Plan plan, Memo memo, Map<BlockPos, BlockState> shaft) {
         var layout = new NetherSettlementLayout(plan, shaft);
         int feet = plan.feet();

@@ -1,5 +1,8 @@
 package com.example.akaishi.forbidden.boss.agaitolos;
 
+import com.example.akaishi.forbidden.unnameable.Unnameable;
+import com.example.akaishi.forbidden.unnameable.UnnameableSources;
+import net.minecraft.resources.ResourceLocation;
 import com.example.akaishi.forbidden.effect.AkaishiForbiddenEffects;
 import com.example.akaishi.forbidden.state.ForbiddenPlayerState;
 import net.minecraft.world.damagesource.DamageSource;
@@ -52,12 +55,20 @@ public final class AgaitolosPsychic {
     /**
      * 精神改写窗口（tick）：600 = <b>30s</b>（规格明确"持续 30s"）。
      * <p>窗口走完<b>不是失效而是转永久</b>（规格"此技能结束后伤害类型不变"），故本常量只表达
-     * "不可名状效果挂多久"，不表达"精神伤害挂多久"。
+     * "精神改写窗口多久转永久"，不表达"精神伤害挂多久"。
+     * <p>2026-11-26 起<b>不再</b>兼任不可名状效果时长（效果时长见 {@link #UNNAMEABLE_DURATION_TICKS}），
+     * 30s 窗口与转永久口径不变。
      */
     public static final int WINDOW_TICKS = 600;
 
-    /** 不可名状效果等级放大器：0 = I 级（规格只写"施加不可名状效果"，未给等级，按字面取 I） */
-    private static final int UNNAMEABLE_AMPLIFIER = 0;
+    /**
+     * 天魔＊灾施加的不可名状时长（tick）：3600 = 3min（2026-11-26 用户要求时长大大加强；原与窗口共用 30s）。
+     * <p>只影响效果挂多久（画面表现与 III 级起的理智扣减），不改变精神改写窗口 {@link #WINDOW_TICKS}。
+     */
+    public static final int UNNAMEABLE_DURATION_TICKS = 3600;
+
+    /** 不可名状效果等级放大器：2 = III 级（2026-11-26 改：III 级起才扣理智，BOSS 直接给到 III；原 I 级） */
+    private static final int UNNAMEABLE_AMPLIFIER = 2;
 
     private AgaitolosPsychic() {
     }
@@ -79,7 +90,11 @@ public final class AgaitolosPsychic {
         MobEffect unnameable = AkaishiForbiddenEffects.UNNAMEABLE == null ? null : AkaishiForbiddenEffects.UNNAMEABLE.get();
         // 注册表尚未就绪（理论上不可达：本方法只在游戏内被调用）时不静默：仍写窗口，只少一层视觉表现
         if (unnameable != null) {
-            player.addEffect(new MobEffectInstance(unnameable, WINDOW_TICKS, UNNAMEABLE_AMPLIFIER), boss);
+            // 2026-11-26 统一入口：三阶段与一二阶段是两个来源档案（青蓝 / 银紫色偏），旗标同原三参构造
+            ResourceLocation source = boss.getPhase() == AgaitolosPhase.PHASE_3
+                    ? UnnameableSources.AGAITOLOS_PHASE_THREE : UnnameableSources.AGAITOLOS;
+            Unnameable.afflict(player, source, UNNAMEABLE_DURATION_TICKS, UNNAMEABLE_AMPLIFIER,
+                    false, true, true, boss);
         }
         ForbiddenPlayerState state = ForbiddenPlayerState.of(player);
         if (state == null) {

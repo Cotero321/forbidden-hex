@@ -5,12 +5,22 @@
                    "forbidden_hex:forbidden_hex_witch_oven",
                    "forbidden_hex:forbidden_hex_crucible",
                    "#forbidden_hex:mineral_blocks",
+                   "forbidden_hex:ember_iron_ore",
+                   "forbidden_hex:ember_gem_ore",
+                   "forbidden_hex:rain_cistern",
+                   "forbidden_hex:stone_gutter",
                    "#forbidden_hex:diamond_mineral_blocks",
                    "#forbidden_hex:source_altar_blocks",
                    "#forbidden_hex:ritual_blocks",
                    "#forbidden_hex:alchemy_machines",
                    "forbidden_hex:chimera_furnace",
                    "forbidden_hex:familiar_refitter",
+                   "forbidden_hex:armor_forge",
+                   "forbidden_hex:activation_infuser",
+                   "forbidden_hex:biomass_converter",
+                   "forbidden_hex:familiar_workbench",
+                   "forbidden_hex:life_furnace",
+                   "forbidden_hex:source_transmutation_furnace",
                    "forbidden_hex:forbidden_hex_cinderstone",
                    "forbidden_hex:forbidden_hex_banded_cinderstone",
                    "forbidden_hex:forbidden_hex_porous_cinderstone",
@@ -47,6 +57,7 @@
                    "forbidden_hex:forbidden_hex_pale_soul_bricks_wall",
                    "forbidden_hex:forbidden_hex_polished_obsidian_scree_stairs",
                    "forbidden_hex:forbidden_hex_polished_obsidian_scree_slab",
-                   "forbidden_hex:forbidden_hex_polished_obsidian_scree_wall"
+                   "forbidden_hex:forbidden_hex_polished_obsidian_scree_wall",
+                   "forbidden_hex:source_workbench"
                ]
 }

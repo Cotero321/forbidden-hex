@@ -6,6 +6,8 @@ import com.example.akaishi.forbidden.magic.ancient.AncientSpell;
 import com.example.akaishi.forbidden.magic.ancient.AncientSpellFx;
 import com.example.akaishi.forbidden.magic.particle.AkaishiMagicParticles;
 import com.example.akaishi.forbidden.magic.table.MagicInkTable;
+import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.client.Camera;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.core.BlockPos;
@@ -17,6 +19,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.client.event.RenderLevelStageEvent;
+import org.joml.Matrix4f;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -140,23 +143,33 @@ public final class AncientTerrainVisual implements AncientFxDirector.Effect {
     }
 
     @Override public void render(ClientLevel level, RenderLevelStageEvent frame, MultiBufferSource.BufferSource buffers) {
+        render(level, frame.getPoseStack(), frame.getCamera(), frame.getPartialTick(), buffers);
+    }
+
+    void render(ClientLevel level, PoseStack pose, Camera eye, float partial, MultiBufferSource.BufferSource buffers) {
         if (state == null || level.getGameTime() < born) return;
         long now = level.getGameTime();
-        float partial = frame.getPartialTick();
         float age = now - born + partial;
         boolean lantern = state.spell() == AncientSpell.FLOATING_LIGHT;
         Vec3 origin = lantern ? (now < lightEnd() ? shoulder(level, partial) : lastShoulder) : state.a();
         if (origin == null || !lantern && (visible == 0 || now >= expiry)) return;
         float detail = ClientVisualBudget.detailScale(level, origin);
         if (detail <= 0) return;
-        var pose = frame.getPoseStack();
-        Vec3 relative = origin.subtract(frame.getCamera().getPosition());
+        float untilExpiry = expiry - now - partial;
+        float remaining = lantern ? lightEnd() + 10 - now - partial : untilExpiry;
+        // Ⅰ-C：I06 浮光术 / I14 霜桥术着色器可用时走专用写法（世界坐标、未平移的视图矩阵），否则回到原配方。
+        Vec3 camera = eye.getPosition();
+        Matrix4f view = new Matrix4f(pose.last().pose());
+        if (lantern ? AncientFloatingLightVisual.paint(buffers, view, camera, origin.add(0, bob(now, partial), 0), age,
+                remaining, untilExpiry, detail, ink)
+                : AncientFrostBridgeVisual.paint(buffers, view, camera, origin, cells, visible, age, remaining, detail, ink))
+            return;
+        Vec3 relative = origin.subtract(camera);
         pose.translate(relative.x, relative.y, relative.z);
-        var brush = new AncientFieldBrush(pose, buffers, ink, detail, frame.getCamera().rotation());
-        float remaining = expiry - now - partial;
+        var brush = new AncientFieldBrush(pose, buffers, ink, detail, eye.rotation());
         if (lantern) {
             pose.translate(0, bob(now, partial), 0);
-            AncientTerrainRecipes.light(brush, age, remaining, lightEnd() - now - partial);
+            AncientTerrainRecipes.light(brush, age, remaining, untilExpiry);
         } else {
             AncientTerrainRecipes.frost(brush, BlockPos.containing(origin), cells, visible, age, remaining);
         }

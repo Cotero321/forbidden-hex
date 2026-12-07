@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "forbidden_hex:forbidden_hex_ritual_purpur_plinth"
+    },
+    {
+      "item": "minecraft:glass"
+    },
+    {
+      "item": "minecraft:sand"
+    },
+    {
+      "item": "minecraft:amethyst_shard"
+    }
+  ],
+  "result": {
+    "item": "forbidden_hex:forbidden_hex_ritual_starsand_hourglass",
+    "count": 1
+  }
+}

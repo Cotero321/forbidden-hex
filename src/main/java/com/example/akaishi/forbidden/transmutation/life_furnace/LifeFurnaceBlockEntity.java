@@ -1,7 +1,7 @@
 package com.example.akaishi.forbidden.transmutation.life_furnace;
 
 import com.example.akaishi.AkaishiMod;
-import com.example.akaishi.forbidden.boss.agaitolos.AgaitolosEntity;
+import com.example.akaishi.forbidden.boss.guard.GuardedBoss;
 import com.example.akaishi.forbidden.familiar.entity.FamiliarEntity;
 import com.example.akaishi.forbidden.transmutation.BiomassLedger;
 import com.example.akaishi.forbidden.transmutation.LifeFurnaceRules;
@@ -18,7 +18,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.ContainerHelper;
 import net.minecraft.world.WorldlyContainer;
 import net.minecraft.world.damagesource.DamageSource;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
 import net.minecraft.world.entity.boss.wither.WitherBoss;
@@ -74,12 +73,14 @@ public final class LifeFurnaceBlockEntity extends BlockEntity implements Worldly
             furnace.setStatus(STATUS_WAITING_ENTITY);
             return;
         }
-        LivingEntity target = targets.get(0);
-        String entityType = furnace.entityTypeId(target);
-        if (!furnace.outputCanAccept(1, entityType)) {
+        LivingEntity target = targets.stream()
+                .filter(candidate -> furnace.outputCanAccept(1, furnace.entityTypeId(candidate)))
+                .findFirst().orElse(null);
+        if (target == null) {
             furnace.setStatus(STATUS_OUTPUT_BLOCKED);
             return;
         }
+        String entityType = furnace.entityTypeId(target);
         long sourceHalfUnits = LifeFurnaceRules.ENERGY_PER_DAMAGE * 2L;
         if (!SourceEnergyNetwork.request(server, pos, sourceHalfUnits, true)) {
             furnace.setStatus(STATUS_WAITING_ENERGY);
@@ -95,7 +96,10 @@ public final class LifeFurnaceBlockEntity extends BlockEntity implements Worldly
             return;
         }
         float dealt = Math.max(0.0F, before - target.getHealth());
-        if (dealt <= 0.0F) dealt = LifeFurnaceRules.DAMAGE_PER_INTERVAL;
+        if (!(dealt > 0.0F)) {
+            furnace.setStatus(STATUS_IDLE);
+            return;
+        }
         BiomassLedger ledger = furnace.ledgers.computeIfAbsent(target.getUUID(), ignored -> new BiomassLedger());
         furnace.ledgerTypes.putIfAbsent(target.getUUID(), entityType);
         int biomass = ledger.recordDamage(dealt);
@@ -117,10 +121,8 @@ public final class LifeFurnaceBlockEntity extends BlockEntity implements Worldly
     }
 
     private boolean isExcluded(LivingEntity entity) {
-        // Familiar entities are intentionally valid templates and must never be consumed.
-        // Agaitolos is the project's custom Boss; the other two are vanilla bosses.
-        return entity instanceof FamiliarEntity || entity instanceof EnderDragon || entity instanceof WitherBoss
-                || entity instanceof AgaitolosEntity;
+        return !LifeFurnaceRules.acceptsEntity(entity instanceof FamiliarEntity,
+                entity instanceof GuardedBoss || entity instanceof EnderDragon || entity instanceof WitherBoss);
     }
 
     private DamageSource trueDamage(ServerLevel server) {
@@ -146,10 +148,11 @@ public final class LifeFurnaceBlockEntity extends BlockEntity implements Worldly
             String entityType = entry.getKey();
             int amount = entry.getValue();
             if (amount <= 0) { pendingBiomass.remove(entityType); continue; }
-            if (!output.isEmpty() && (!output.is(LifeFurnaceContent.BIOMASS.get()) || !entityType.equals(outputType))) break;
+            if (!output.isEmpty() && (!output.is(LifeFurnaceContent.BIOMASS.get()) || !entityType.equals(outputType))) continue;
             if (output.isEmpty()) {
                 int count = Math.min(amount, 64);
                 output = biomassStack(entityType, count);
+                outputType = entityType;
                 items.set(OUTPUT_SLOT, output);
                 amount -= count;
             } else {

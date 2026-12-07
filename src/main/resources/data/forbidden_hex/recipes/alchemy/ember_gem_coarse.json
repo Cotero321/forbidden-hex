@@ -1,0 +1,18 @@
+{
+  "type": "forbidden_hex:forbidden_hex_alchemy",
+  "process": "crushing",
+  "mode": 0,
+  "equivalents": 1,
+  "bottles": 0,
+  "ingredient": {
+    "item": "forbidden_hex:forbidden_hex_ember_gem"
+  },
+  "outputs": [
+    {
+      "item": "forbidden_hex:ember_crystal_dust",
+      "min": 2,
+      "max": 2,
+      "chance": 1.0
+    }
+  ]
+}

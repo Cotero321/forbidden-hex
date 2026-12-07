@@ -1,0 +1,11 @@
+{
+  "replace": false,
+  "values": [
+    "forbidden_hex:forbidden_hex_weathered_root_remains",
+    "forbidden_hex:forbidden_hex_dark_crust_lichen",
+    "minecraft:brown_mushroom",
+    "minecraft:red_mushroom",
+    "minecraft:warped_fungus",
+    "minecraft:crimson_fungus"
+  ]
+}

@@ -107,6 +107,9 @@ public final class RitualStructure {
             if (state.getBlock() instanceof RitualStructurePart && state.hasProperty(RitualProperties.FORMED)
                     && state.getValue(RitualProperties.FORMED) != formed) {
                 level.setBlock(pos, state.setValue(RitualProperties.FORMED, formed), 2);
+                if (formed && state.getBlock() instanceof RitualChalkBlock && state.getValue(RitualChalkBlock.WRITTEN)) {
+                    level.blockEvent(pos, state.getBlock(), RitualChalkBlock.FORMATION_EVENT, 0);
+                }
             }
         }
     }

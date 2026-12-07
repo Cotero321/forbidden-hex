@@ -7,12 +7,15 @@ import com.example.akaishi.forbidden.altar.SourceEnergyNetwork;
 import com.example.akaishi.forbidden.brewing.BrewingFumeItem;
 import com.example.akaishi.forbidden.brewing.BrewingFumes;
 import com.example.akaishi.forbidden.familiar.item.FamiliarMaterialItems;
-import com.example.akaishi.forbidden.familiar.item.ChimeraDropItems;
 import com.example.akaishi.forbidden.item.RedMaterialItems;
+import com.example.akaishi.forbidden.transmutation.source_furnace.SourceTransmutationFurnaceBlock;
 import com.example.akaishi.forbidden.transmutation.source_furnace.SourceTransmutationFurnaceBlockEntity;
 import com.example.akaishi.forbidden.transmutation.source_furnace.SourceTransmutationFurnaceContent;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtUtils;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.item.ItemStack;
@@ -35,14 +38,26 @@ public final class SourceTransmutationFurnaceGameTests {
         String[] ids = {"transmutation_core", "ash_crystal", "source_energy_crystal", "dream_crystal",
                 "alchemical_white_salt", "starlight_stone", "antimagic_crystal", "moon_salt", "red_material"};
         for (int i = 0; i < ids.length; i++) furnace.setItem(i, redInput(ids[i]));
-        SourceAltarBlockEntity altar = fundedAltar(helper, 500);
+        SourceAltarBlockEntity underfunded = fundedAltar(helper, 1499);
+        tick(helper, furnace, 1);
+        helper.assertTrue(furnace.status() == SourceTransmutationFurnaceBlockEntity.STATUS_WAITING_ENERGY
+                        && furnace.costHalfUnits() == 1500 && furnace.duration() == 60
+                        && !furnace.getItem(0).isEmpty() && !furnace.getItem(8).isEmpty() && underfunded.energyUnits() == 1499,
+                "A high cost recipe must show its limits and wait without downgrading or consuming inputs");
+        SourceAltarBlockEntity altar = fundedAltar(helper, 1500);
         tick(helper, furnace, 1);
         helper.assertTrue(furnace.status() == SourceTransmutationFurnaceBlockEntity.STATUS_PROCESSING
                         && furnace.getItem(0).isEmpty() && furnace.getItem(8).isEmpty()
                         && altar.energyUnits() == 0, "Nine-input recipe did not charge atomically");
-        tick(helper, furnace, 20);
+        tick(helper, furnace, 59);
+        furnace.load(furnace.saveWithoutMetadata());
+        helper.assertTrue(furnace.costHalfUnits() == 1500 && furnace.progress() == 59 && furnace.duration() == 60
+                        && furnace.getItem(SourceTransmutationFurnaceBlockEntity.OUTPUT).isEmpty(),
+                "Pending recipe did not retain its paid cost and exact progress on reload");
+        tick(helper, furnace, 1);
         helper.assertTrue(furnace.getItem(SourceTransmutationFurnaceBlockEntity.OUTPUT).is(
-                        SourceAltarContent.item("philosophers_stone")), "Philosopher's stone was not produced");
+                        SourceAltarContent.item("philosophers_stone")) && altar.energyUnits() == 0,
+                "Philosopher's stone was not produced after reload, or the paid cost was charged again");
         SourceEnergyNetwork.remove(helper.getLevel(), altar.getBlockPos());
         helper.succeed();
     }
@@ -76,9 +91,9 @@ public final class SourceTransmutationFurnaceGameTests {
         }
         furnace.setItem(ids.length,
                 new ItemStack(SourceAltarContent.item("philosophers_stone")));
-        SourceAltarBlockEntity altar = fundedAltar(helper, 500);
+        SourceAltarBlockEntity altar = fundedAltar(helper, 1500);
         tick(helper, furnace, 1);
-        tick(helper, furnace, 20);
+        tick(helper, furnace, 60);
         helper.assertTrue(furnace.getItem(SourceTransmutationFurnaceBlockEntity.OUTPUT).is(
                         FamiliarMaterialItems.item("sage_alloy").get())
                         && furnace.getItem(SourceTransmutationFurnaceBlockEntity.OUTPUT).getCount() == 4
@@ -96,9 +111,9 @@ public final class SourceTransmutationFurnaceGameTests {
         for (int i = 0; i < ids.length; i++) furnace.setItem(i, i == ids.length - 1
                 ? redInput(ids[i]) : FamiliarMaterialItems.activatedCopy(FamiliarMaterialItems.stack(ids[i])));
         furnace.setItem(ids.length, new ItemStack(SourceAltarContent.item("philosophers_stone")));
-        SourceAltarBlockEntity altar = fundedAltar(helper, 500);
+        SourceAltarBlockEntity altar = fundedAltar(helper, 1500);
         tick(helper, furnace, 1);
-        tick(helper, furnace, 20);
+        tick(helper, furnace, 60);
         helper.assertTrue(furnace.getItem(SourceTransmutationFurnaceBlockEntity.OUTPUT).is(
                         FamiliarMaterialItems.item("sage_brocade").get())
                         && furnace.getItem(SourceTransmutationFurnaceBlockEntity.OUTPUT).getCount() == 4
@@ -116,9 +131,9 @@ public final class SourceTransmutationFurnaceGameTests {
         for (int i = 0; i < ids.length; i++) furnace.setItem(i, i == ids.length - 1
                 ? redInput(ids[i]) : FamiliarMaterialItems.activatedCopy(FamiliarMaterialItems.stack(ids[i])));
         furnace.setItem(ids.length, new ItemStack(SourceAltarContent.item("philosophers_stone")));
-        SourceAltarBlockEntity altar = fundedAltar(helper, 500);
+        SourceAltarBlockEntity altar = fundedAltar(helper, 1500);
         tick(helper, furnace, 1);
-        tick(helper, furnace, 20);
+        tick(helper, furnace, 60);
         helper.assertTrue(furnace.getItem(SourceTransmutationFurnaceBlockEntity.OUTPUT).is(
                         FamiliarMaterialItems.item("sage_hide").get())
                         && furnace.getItem(SourceTransmutationFurnaceBlockEntity.OUTPUT).getCount() == 4
@@ -135,6 +150,8 @@ public final class SourceTransmutationFurnaceGameTests {
         furnace.setItem(1, new ItemStack(SourceAltarContent.item("philosophers_stone")));
         SourceAltarBlockEntity altar = fundedAltar(helper, 500);
         tick(helper, furnace, 1);
+        helper.assertTrue(furnace.costHalfUnits() == 500 && furnace.duration() == 20 && altar.energyUnits() == 0,
+                "Generic conversion did not apply its fixed cost and time");
         tick(helper, furnace, 20);
         helper.assertTrue(furnace.getItem(SourceTransmutationFurnaceBlockEntity.OUTPUT).is(Items.RAW_GOLD)
                         && furnace.getItem(1).getCount() == 1,
@@ -154,9 +171,11 @@ public final class SourceTransmutationFurnaceGameTests {
         furnace.clearContent();
         furnace.setItem(0, new ItemStack(Items.LEATHER));
         furnace.setItem(1, BrewingFumeItem.create(BrewingFumes.GLOOM_BREATH));
-        SourceAltarBlockEntity altar = fundedAltar(helper, 500);
+        SourceAltarBlockEntity altar = fundedAltar(helper, 1000);
         tick(helper, furnace, 1);
-        tick(helper, furnace, 20);
+        helper.assertTrue(furnace.costHalfUnits() == 1000 && furnace.duration() == 40 && altar.energyUnits() == 0,
+                "Material transmutation did not apply its fixed cost and time");
+        tick(helper, furnace, 40);
         helper.assertTrue(furnace.getItem(SourceTransmutationFurnaceBlockEntity.OUTPUT).is(
                         FamiliarMaterialItems.item("shadow_beast_hide").get()),
                 "Leather plus gloom breath did not produce shadow beast hide");
@@ -169,9 +188,9 @@ public final class SourceTransmutationFurnaceGameTests {
         SourceTransmutationFurnaceBlockEntity furnace = machine(helper);
         furnace.setItem(0, FamiliarMaterialItems.stack("windwhisper_thread"));
         furnace.setItem(1, FamiliarMaterialItems.stack("soul_bone_block"));
-        SourceAltarBlockEntity altar = fundedAltar(helper, 1000);
+        SourceAltarBlockEntity altar = fundedAltar(helper, 2000);
         tick(helper, furnace, 1);
-        tick(helper, furnace, 20);
+        tick(helper, furnace, 40);
         helper.assertTrue(furnace.getItem(SourceTransmutationFurnaceBlockEntity.OUTPUT).is(
                         FamiliarMaterialItems.item("soul_binding_band").get()),
                 "Windwhisper thread plus soul bone did not produce soul binding band");
@@ -180,26 +199,10 @@ public final class SourceTransmutationFurnaceGameTests {
         furnace.setItem(0, FamiliarMaterialItems.stack("windwhisper_thread"));
         furnace.setItem(1, FamiliarMaterialItems.stack("void_obsidian"));
         tick(helper, furnace, 1);
-        tick(helper, furnace, 20);
+        tick(helper, furnace, 40);
         helper.assertTrue(furnace.getItem(SourceTransmutationFurnaceBlockEntity.OUTPUT).is(
                         FamiliarMaterialItems.item("void_fine_silk").get()),
                 "Windwhisper thread plus void obsidian did not produce void fine silk");
-        SourceEnergyNetwork.remove(helper.getLevel(), altar.getBlockPos());
-        helper.succeed();
-    }
-
-    @GameTest(template = "source_altar_empty", timeoutTicks = 200)
-    public static void sourceCompositeTextileRecipesProduceRegisteredMaterials(GameTestHelper helper) {
-        SourceTransmutationFurnaceBlockEntity furnace = machine(helper);
-        furnace.setItem(0, FamiliarMaterialItems.stack("moonlight_brocade"));
-        furnace.setItem(1, FamiliarMaterialItems.stack("aurum"));
-        furnace.setItem(2, FamiliarMaterialItems.stack("alchemical_white_salt"));
-        SourceAltarBlockEntity altar = fundedAltar(helper, 500);
-        tick(helper, furnace, 1);
-        tick(helper, furnace, 20);
-        helper.assertTrue(furnace.getItem(SourceTransmutationFurnaceBlockEntity.OUTPUT).is(
-                        FamiliarMaterialItems.item("source_silk").get()),
-                "Moonlight brocade composite did not produce source silk");
         SourceEnergyNetwork.remove(helper.getLevel(), altar.getBlockPos());
         helper.succeed();
     }
@@ -217,19 +220,33 @@ public final class SourceTransmutationFurnaceGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "source_altar_empty", timeoutTicks = 200)
-    public static void chimeraStitchedHideUsesChimeraDrop(GameTestHelper helper) {
-        SourceTransmutationFurnaceBlockEntity furnace = machine(helper);
-        furnace.setItem(0, FamiliarMaterialItems.stack("star_dragon_hide"));
-        furnace.setItem(1, FamiliarMaterialItems.stack("carbonized_flesh"));
-        furnace.setItem(2, new ItemStack(ChimeraDropItems.HIDE.get()));
-        SourceAltarBlockEntity altar = fundedAltar(helper, 500);
+    @GameTest(template = "source_altar_empty")
+    public static void removedManualTierLoadsOldBlockAndPaidBatch(GameTestHelper helper) {
+        var furnace = machine(helper);
+        var state = NbtUtils.writeBlockState(furnace.getBlockState()
+                .setValue(SourceTransmutationFurnaceBlock.FACING, Direction.WEST)
+                .setValue(SourceTransmutationFurnaceBlock.WORKING, true));
+        state.getCompound("Properties").putString("tier", "1");
+        var restored = NbtUtils.readBlockState(BuiltInRegistries.BLOCK.asLookup(), state);
+        helper.assertTrue(restored.getBlock() == SourceTransmutationFurnaceContent.BLOCK.get()
+                        && restored.getValue(SourceTransmutationFurnaceBlock.FACING) == Direction.WEST
+                        && restored.getValue(SourceTransmutationFurnaceBlock.WORKING)
+                        && restored.getBlock().getStateDefinition().getProperty("tier") == null,
+                "Older blockstate failed to retain orientation and light after removing its tier");
+
+        var saved = furnace.saveWithoutMetadata();
+        saved.putInt("Tier", 1);
+        saved.putInt("Progress", 39);
+        saved.putInt("Duration", 40);
+        saved.putInt("Status", SourceTransmutationFurnaceBlockEntity.STATUS_PROCESSING);
+        saved.put("PendingOutput", new ItemStack(Items.RAW_GOLD).save(new CompoundTag()));
+        furnace.load(saved);
+        helper.assertTrue(furnace.costHalfUnits() == 1000 && furnace.progress() == 39 && furnace.duration() == 40,
+                "An old pending batch lost its original paid cost or duration");
         tick(helper, furnace, 1);
-        tick(helper, furnace, 20);
-        helper.assertTrue(furnace.getItem(SourceTransmutationFurnaceBlockEntity.OUTPUT).is(
-                        FamiliarMaterialItems.item("chimera_stitched_hide").get()),
-                "Chimera hide composite did not produce chimera stitched hide");
-        SourceEnergyNetwork.remove(helper.getLevel(), altar.getBlockPos());
+        helper.assertTrue(furnace.getItem(SourceTransmutationFurnaceBlockEntity.OUTPUT).is(Items.RAW_GOLD)
+                        && furnace.costHalfUnits() == 0 && !furnace.saveWithoutMetadata().contains("Tier"),
+                "An old paid batch failed to finish without a source altar or wrote the obsolete tier");
         helper.succeed();
     }
 

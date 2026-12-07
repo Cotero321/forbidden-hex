@@ -105,7 +105,8 @@ public enum BrewingEffectType {
     CORROSION(6, 10, 0x9EB568),
     PURGE_BENEFITS(6, 0, 0xC7AFE6),
     SONIC_BURST(6, 0, 0xBBDDDC),
-    DELIRIUM(6, 10, 0xB89CCF);
+    DELIRIUM(6, 10, 0xB89CCF),
+    SINKING_WATER_ACCLIMATION(1, 30, 0x55AAAD);
 
     private final int cost;
     private final int seconds;

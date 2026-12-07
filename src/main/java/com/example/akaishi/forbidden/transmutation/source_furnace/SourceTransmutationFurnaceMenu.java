@@ -12,9 +12,13 @@ import net.minecraft.world.inventory.SimpleContainerData;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 
-/** Nine-input menu; philosopher's stone is a preserved input in the normal grid. */
+/** Nine-input menu with the original input index zero at the center of the array. */
 public final class SourceTransmutationFurnaceMenu extends MachineMenu {
-    public static final int CYCLE_TIER = 0;
+    private static final int ARRAY_X = 64;
+    private static final int ARRAY_Y = 70;
+    private static final int[][] INPUT_OFFSETS = {
+            {0, 0}, {0, -32}, {23, -23}, {32, 0}, {23, 23}, {0, 32}, {-23, 23}, {-32, 0}, {-23, -23}
+    };
     private static final int MACHINE_SLOTS = SourceTransmutationFurnaceBlockEntity.SLOTS;
     private final SourceTransmutationFurnaceBlockEntity furnace;
     private final ContainerData data;
@@ -36,8 +40,9 @@ public final class SourceTransmutationFurnaceMenu extends MachineMenu {
         Container storage = furnace == null ? new SimpleContainer(MACHINE_SLOTS) : furnace;
         for (int index = 0; index < MACHINE_SLOTS; index++) {
             int slotIndex = index;
-            int columnX = index == SourceTransmutationFurnaceBlockEntity.OUTPUT ? 175 : 23 + index % 3 * 22;
-            int rowY = index == SourceTransmutationFurnaceBlockEntity.OUTPUT ? 69 : 47 + index / 3 * 22;
+            boolean output = index == SourceTransmutationFurnaceBlockEntity.OUTPUT;
+            int columnX = output ? 163 : ARRAY_X + INPUT_OFFSETS[index][0] - 8;
+            int rowY = output ? 44 : ARRAY_Y + INPUT_OFFSETS[index][1] - 8;
             addSlot(new MachineSlot(storage, index, columnX, rowY) {
                 @Override public boolean mayPlace(ItemStack stack) {
                     return super.mayPlace(stack) && (furnace != null ? furnace.canPlaceItem(slotIndex, stack)
@@ -48,11 +53,11 @@ public final class SourceTransmutationFurnaceMenu extends MachineMenu {
         }
     }
 
-    @Override public int playerSlotsTop() { return 145; }
+    @Override public int playerSlotsTop() { return 134; }
 
     public int progress() { return data.get(0); }
     public int duration() { return data.get(1); }
-    public int tier() { return data.get(2); }
+    public int costHalfUnits() { return data.get(2); }
     public int status() { return data.get(3); }
     @Override public boolean stillValid(Player player) {
         return furnace == null ? player.level().isClientSide : furnace.stillValid(player);
@@ -65,13 +70,6 @@ public final class SourceTransmutationFurnaceMenu extends MachineMenu {
     private boolean canInteract(Player player) {
         return (player.level().isClientSide || player.containerMenu == this) && player.isAlive()
                 && !player.isSpectator() && stillValid(player);
-    }
-
-    @Override public boolean clickMenuButton(Player player, int id) {
-        if (id != CYCLE_TIER || furnace == null || !canInteract(player)
-                || status() == SourceTransmutationFurnaceBlockEntity.STATUS_PROCESSING) return false;
-        furnace.cycleTier();
-        return true;
     }
 
     @Override public ItemStack quickMoveStack(Player player, int index) {

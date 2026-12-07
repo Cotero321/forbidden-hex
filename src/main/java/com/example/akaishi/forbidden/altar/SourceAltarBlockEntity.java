@@ -34,6 +34,7 @@ public final class SourceAltarBlockEntity extends BlockEntity implements MenuPro
     private final SimpleContainer pedestals = new SimpleContainer(4);
     private ItemStack display = ItemStack.EMPTY;
     private long energyUnits;
+    private java.util.UUID ritualReceiverId;
     private int recoveryTicks;
     private SourceAltarRules.Snapshot snapshot;
     private SourceAltarScanner scanner;
@@ -180,6 +181,33 @@ public final class SourceAltarBlockEntity extends BlockEntity implements MenuPro
         if (!simulate) { energyUnits -= units; setChanged(); updateData(); }
         return true;
     }
+    /** Stable identity only needed for an altar that has been selected by a ritual. */
+    public java.util.UUID bindRitualReceiver() {
+        if (ritualReceiverId == null) {
+            ritualReceiverId = java.util.UUID.randomUUID();
+            setChanged();
+        }
+        return ritualReceiverId;
+    }
+
+    public boolean matchesRitualReceiver(java.util.UUID identity) {
+        return identity.equals(ritualReceiverId);
+    }
+
+    public long receiveCapacity() {
+        return !isRemoved() && isOperational() ? Math.max(0, snapshot.capacityUnits() - energyUnits) : 0;
+    }
+
+    /** Credits the requested half-units in full, on the same server tick as the corresponding debit. */
+    public boolean receive(long units) {
+        if (!(level instanceof ServerLevel server) || !server.getServer().isSameThread()
+                || units <= 0 || receiveCapacity() < units) return false;
+        energyUnits += units;
+        setChanged();
+        updateData();
+        return true;
+    }
+
     private void updateData() {
         putLong(0, energyUnits);
         putLong(4, snapshot == null ? 0 : snapshot.capacityUnits());
@@ -225,11 +253,13 @@ public final class SourceAltarBlockEntity extends BlockEntity implements MenuPro
         super.saveAdditional(tag);
         tag.putLong("SourceEnergyHalfUnits", energyUnits);
         tag.putInt("RecoveryTicks", recoveryTicks);
+        if (ritualReceiverId != null) tag.putUUID("RitualReceiverId", ritualReceiverId);
         if (!display.isEmpty()) tag.put("Display", display.save(new CompoundTag()));
     }
     @Override public void load(CompoundTag tag) {
         super.load(tag);
         energyUnits = Math.max(0, Math.min(SourceAltarRules.MAX_UNITS, tag.getLong("SourceEnergyHalfUnits")));
+        ritualReceiverId = tag.hasUUID("RitualReceiverId") ? tag.getUUID("RitualReceiverId") : null;
         recoveryTicks = Math.max(0, Math.min(19, tag.getInt("RecoveryTicks")));
         display = ItemStack.of(tag.getCompound("Display"));
         if (!display.isEmpty()) display.setCount(Math.max(0, Math.min(display.getCount(), display.getMaxStackSize())));

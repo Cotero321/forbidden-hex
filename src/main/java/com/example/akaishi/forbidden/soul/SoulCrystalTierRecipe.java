@@ -1,5 +1,6 @@
 package com.example.akaishi.forbidden.soul;
 
+import com.example.akaishi.forbidden.altar.workbench.SourceCrafting;
 import com.google.gson.JsonObject;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.NonNullList;
@@ -16,7 +17,7 @@ import net.minecraft.world.level.Level;
 import java.util.List;
 
 /** Deterministic same-affinity crystal fusion: I+I -> II and II+II -> III. */
-public final class SoulCrystalTierRecipe extends ShapelessRecipe {
+public final class SoulCrystalTierRecipe extends ShapelessRecipe implements SourceCrafting {
     public SoulCrystalTierRecipe(ResourceLocation id, String group) {
         super(id, group, CraftingBookCategory.MISC, new ItemStack(SoulContent.SOUL_CRYSTAL.get()),
                 NonNullList.of(Ingredient.EMPTY, Ingredient.of(SoulContent.SOUL_CRYSTAL.get()),
@@ -68,6 +69,11 @@ public final class SoulCrystalTierRecipe extends ShapelessRecipe {
     }
 
     @Override public RecipeSerializer<?> getSerializer() { return SoulContent.TIER_SERIALIZER.get(); }
+    @Override public net.minecraft.world.item.crafting.RecipeType<?> getType() { return SourceCrafting.super.getType(); }
+    @Override public int halfUnits() { return 80; }
+    @Override public ResourceLocation knowledge() { return SourceCrafting.key("soul_crystal"); }
+    @Override public boolean isSpecial() { return true; }
+    @Override public boolean acceptsCenter(ItemStack stack) { return stack.is(SoulContent.SOUL_CRYSTAL.get()); }
 
     public static final class Serializer implements RecipeSerializer<SoulCrystalTierRecipe> {
         @Override public SoulCrystalTierRecipe fromJson(ResourceLocation id, JsonObject json) {

@@ -1,21 +1,30 @@
 {
-  "type": "minecraft:crafting_shaped",
-  "key": {
-    "C": {
+  "type": "forbidden_hex:source_crafting",
+  "center": {
+    "item": "minecraft:furnace"
+  },
+  "ingredients": [
+    {
+      "item": "minecraft:glass"
+    },
+    {
       "item": "minecraft:copper_ingot"
     },
-    "F": {
-      "item": "minecraft:furnace"
-    },
-    "G": {
+    {
       "item": "minecraft:glass"
+    },
+    {
+      "item": "minecraft:copper_ingot"
+    },
+    {
+      "item": "minecraft:copper_ingot"
+    },
+    {
+      "item": "minecraft:copper_ingot"
     }
-  },
-  "pattern": [
-    "GCG",
-    " C ",
-    "CFC"
   ],
+  "knowledge": "forbidden_hex:codex/distilling",
+  "source_cost": 48,
   "result": {
     "item": "forbidden_hex:forbidden_hex_distiller"
   }

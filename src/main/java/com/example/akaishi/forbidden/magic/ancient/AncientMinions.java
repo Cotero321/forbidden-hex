@@ -83,7 +83,10 @@ public final class AncientMinions {
 
     private static void orderVisual(Mob actor, Order order, AncientSpellFx.Phase phase) {
         Vec3 head = actor.getEyePosition();
-        AncientStatusFx.emit(actor, order.spell, phase, order.visual, head, head, -1, 0, 0, 12);
+        // IV11：魂魄出窍在 p0 携带剩余控制 tick，供客户端到期预警；其他法术保持 0，玩法不变。
+        // p0 受 AncientSpellFx 校验 |p0| ≤ 64 限制，封顶 64；UPDATE 每 8 tick 一次，客户端只在最后 20 tick 用它，封顶不影响预警。
+        float remaining = order.spell == AncientSpell.IMPERIUS ? Math.min(64, Math.max(1, order.expiry - actor.level().getGameTime())) : 0;
+        AncientStatusFx.emit(actor, order.spell, phase, order.visual, head, head, -1, remaining, 0, 12);
         if (order.tether != 0) tether(actor, order, phase);
     }
 
@@ -91,7 +94,8 @@ public final class AncientMinions {
         if (order.owner.level() != actor.level() || order.owner.hasDisconnected()) return;
         Vec3 head = actor.getEyePosition(), outlet = order.owner.getEyePosition();
         new AncientSpellFx(order.spell, phase, order.tether, actor.level().getGameTime(), order.owner.getId(), order.hand,
-                outlet.distanceToSqr(head) <= 128 * 128 ? outlet : head, head, actor.getId(), 0, 1,
+                outlet.distanceToSqr(head) <= 128 * 128 ? outlet : head, head, actor.getId(),
+                Math.min(64, Math.max(1, order.expiry - actor.level().getGameTime())), 1,
                 AncientStatusFx.SIGNATURE | 12).sendTo(order.owner);
     }
 

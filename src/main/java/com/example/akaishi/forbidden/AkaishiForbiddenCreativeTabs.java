@@ -1,5 +1,10 @@
 package com.example.akaishi.forbidden;
 
+import com.example.akaishi.forbidden.nether.survival.UpperFarmContent;
+import com.example.akaishi.forbidden.nether.survival.UpperFluidContent;
+import com.example.akaishi.forbidden.nether.survival.UpperMiningContent;
+import com.example.akaishi.forbidden.nether.survival.UpperSettlementContent;
+import com.example.akaishi.forbidden.nether.survival.UpperWeatherContent;
 import com.example.akaishi.AkaishiMod;
 import com.example.akaishi.forbidden.alchemy.AlchemyContent;
 import com.example.akaishi.forbidden.altar.SourceAltarContent;
@@ -8,6 +13,7 @@ import com.example.akaishi.forbidden.brewing.BrewingItems;
 import com.example.akaishi.forbidden.item.ForbiddenMaterialItems;
 import com.example.akaishi.forbidden.item.RedMaterialItems;
 import com.example.akaishi.forbidden.familiar.FamiliarContent;
+import com.example.akaishi.forbidden.familiar.core.FamiliarBookSkill;
 import com.example.akaishi.forbidden.familiar.core.FamiliarTemplateId;
 import com.example.akaishi.forbidden.familiar.item.FamiliarMaterialItems;
 import com.example.akaishi.forbidden.familiar.item.FamiliarTemplateItems;
@@ -18,6 +24,8 @@ import com.example.akaishi.forbidden.block.AkaishiMotherAltarBlocks;
 import com.example.akaishi.forbidden.item.AkaishiCodexItems;
 import com.example.akaishi.forbidden.item.AkaishiMagicItems;
 import com.example.akaishi.forbidden.item.MagicCoreItem;
+import com.example.akaishi.forbidden.magic.ancient.AncientSpell;
+import com.example.akaishi.forbidden.magic.ancient.AncientSpellCoreItem;
 import com.example.akaishi.forbidden.magic.table.MagicSource;
 import com.example.akaishi.forbidden.item.AkaishiSanityItems;
 import com.example.akaishi.forbidden.ore.ForbiddenOres;
@@ -87,14 +95,22 @@ public final class AkaishiForbiddenCreativeTabs {
 
     private static void addSourceMagicItems(CreativeModeTab.Output output) {
         accept(output, AkaishiCodexItems.forbiddenCodex);
+        accept(output, AkaishiCodexItems.knowledgeFragment);
+        accept(output, com.example.akaishi.forbidden.boss.agaitolos.AgaitolosRewards.CROWN_FRAGMENT);
         accept(output, AkaishiForbiddenBlocks.INSCRIPTION_TABLE);
         accept(output, AkaishiMagicItems.blankMagicCore);
         for (MagicSource source : MagicSource.values()) output.accept(MagicCoreItem.blank(source));
+        for (AncientSpell spell : AncientSpell.values()) {
+            ItemStack core = new ItemStack(AkaishiWandItems.ancientSpellCore.get());
+            core.getOrCreateTag().putString(AncientSpellCoreItem.SPELL_TAG, spell.id());
+            output.accept(core);
+        }
         accept(output, AkaishiMagicItems.inkBottle);
         AkaishiMagicItems.inks().values().forEach(ink -> accept(output, ink));
         accept(output, AkaishiWandItems.wand);
         AkaishiWandItems.parts().values().forEach(part -> accept(output, part));
         SourceAltarContent.addCreativeItems(output);
+        output.accept(com.example.akaishi.forbidden.altar.workbench.SourceWorkbenchContent.BLOCK.get());
         com.example.akaishi.forbidden.ritual.RitualContent.addCreativeItems(output);
     }
 
@@ -104,6 +120,8 @@ public final class AkaishiForbiddenCreativeTabs {
         accept(output, BrewingItems.WOOD_ASH);
         accept(output, BrewingItems.GRASS_ASH);
         BrewingItems.addCreativeItems(output);
+        accept(output, ForbiddenMaterialItems.duskrootSporeSac);
+        UpperFarmContent.addCreativeItems(output);
         accept(output, AkaishiSanityItems.sanityTonic);
         accept(output, AkaishiSanityItems.greaterSanityTonic);
     }
@@ -116,10 +134,17 @@ public final class AkaishiForbiddenCreativeTabs {
         com.example.akaishi.forbidden.nether.groundcover.NetherGroundcover.addCreativeItems(output);
         com.example.akaishi.forbidden.nether.scrub.NetherScrub.addCreativeItems(output);
         AlchemyContent.addCreativeItems(output);
+        UpperSettlementContent.addCreativeItems(output);
+        UpperMiningContent.addMaterials(output);
+        output.accept(UpperFluidContent.BUCKET.get());
+        output.accept(UpperWeatherContent.RAIN_CISTERN.get());
+        output.accept(UpperWeatherContent.STONE_GUTTER.get());
     }
 
     private static void addEquipmentToolsItems(CreativeModeTab.Output output) {
         accept(output, AkaishiMagicItems.magicBrush);
+        com.example.akaishi.forbidden.armor.ArmorForgeContent.addCreativeItems(output);
+        UpperMiningContent.addTools(output);
     }
 
     private static void addRitualItems(CreativeModeTab.Output output) {
@@ -131,8 +156,12 @@ public final class AkaishiForbiddenCreativeTabs {
 
     private static void addMiscItems(CreativeModeTab.Output output) {
         accept(output, FamiliarContent.FAMILIAR_CONTRACT);
+        for (FamiliarBookSkill skill : FamiliarBookSkill.values()) output.accept(skill.item());
         for (FamiliarTemplateId template : FamiliarTemplateId.values()) {
             if (template.isConfigured()) accept(output, FamiliarTemplateItems.item(template));
+        }
+        for (var part : com.example.akaishi.forbidden.familiar.core.FamiliarPartSlot.ORDER) {
+            output.accept(part.templateItem());
         }
         FamiliarMaterialItems.definitions().values().forEach(definition -> accept(output, definition.item()));
         RedMaterialItems.items().values().forEach(item -> accept(output, item));
@@ -154,6 +183,7 @@ public final class AkaishiForbiddenCreativeTabs {
         accept(output, AkaishiCodexItems.knowledgeTest);
         accept(output, ForbiddenMaterialItems.goldenMelonSlice);
         accept(output, ForbiddenMaterialItems.sculkLifeform);
+        accept(output, ForbiddenMaterialItems.remnantOldToken);
         accept(output, AkaishiMotherAltarBlocks.CHISHI_ESSENCE_BLOCK);
     }
 

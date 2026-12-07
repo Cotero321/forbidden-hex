@@ -93,13 +93,19 @@ public final class FamiliarSoulBudget {
     }
 
     static boolean topUpShield(LivingEntity target, float grant, UUID wardSource) {
+        return topUpShield(target, grant, wardSource, 120);
+    }
+    static boolean bookShield(LivingEntity target, float grant, int ticks) {
+        return topUpShield(target, grant, null, ticks);
+    }
+    private static boolean topUpShield(LivingEntity target, float grant, UUID wardSource, int ticks) {
         if (!target.isAlive() || !Float.isFinite(grant)) return false;
         float add = grant - shieldAmount(target);
         if (add <= 0) return false;
         ListTag entries = shields(target);
         CompoundTag entry = new CompoundTag();
         entry.putFloat("amount", add);
-        entry.putLong("until", now(target) + 120);
+        entry.putLong("until", now(target) + ticks);
         if (wardSource != null) entry.putUUID("TemplateWard", wardSource);
         entries.add(entry);
         return true;

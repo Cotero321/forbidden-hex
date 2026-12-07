@@ -16,6 +16,13 @@ import net.minecraft.sounds.SoundEvent;
  */
 public final class AkaishiForbiddenSounds {
 
+    public static final RegistrySupplier<SoundEvent> NETHER_MUSIC_ASHEN_MEADOW = reg("nether.music.ashen_meadow");
+    /** 上层四群系家族共用轮播（用户 2026-12-01 提供并授权的曲目）。 */
+    public static final RegistrySupplier<SoundEvent> NETHER_MUSIC_UPPER = reg("nether.music.upper");
+    /** 下层三群系家族共用轮播（用户 2026-12-01 提供并授权的曲目）。 */
+    public static final RegistrySupplier<SoundEvent> NETHER_MUSIC_LOWER = reg("nether.music.lower");
+    /** 宫城专用曲（用户 2026-12-01 指定《高岭之花v1》）。 */
+    public static final RegistrySupplier<SoundEvent> NETHER_MUSIC_PALACE = reg("nether.music.palace");
     public static final RegistrySupplier<SoundEvent> NETHER_AMBIENT_ASHEN_MEADOW_LOOP = reg("nether.ambient.ashen_meadow.loop");
     public static final RegistrySupplier<SoundEvent> NETHER_AMBIENT_ASHEN_MEADOW_ADDITIONS = reg("nether.ambient.ashen_meadow.additions");
     public static final RegistrySupplier<SoundEvent> NETHER_AMBIENT_ASHEN_MEADOW_MOOD = reg("nether.ambient.ashen_meadow.mood");
@@ -40,6 +47,62 @@ public final class AkaishiForbiddenSounds {
     public static final RegistrySupplier<SoundEvent> NETHER_AMBIENT_ROOTBOUND_CAVES_LOOP = reg("nether.ambient.rootbound_caves.loop");
     public static final RegistrySupplier<SoundEvent> NETHER_AMBIENT_ROOTBOUND_CAVES_ADDITIONS = reg("nether.ambient.rootbound_caves.additions");
     public static final RegistrySupplier<SoundEvent> NETHER_AMBIENT_ROOTBOUND_CAVES_MOOD = reg("nether.ambient.rootbound_caves.mood");
+
+    public static final RegistrySupplier<SoundEvent> EQUIPMENT_MANUAL_CRUSHER_WORK = reg("equipment.manual_crusher_work");
+    public static final RegistrySupplier<SoundEvent> EQUIPMENT_SOURCE_CRUSHER_WORK = reg("equipment.source_crusher_work");
+    public static final RegistrySupplier<SoundEvent> EQUIPMENT_CRUSHER_FINISH = reg("equipment.crusher_finish");
+    public static final RegistrySupplier<SoundEvent> EQUIPMENT_DISTILLER_START = reg("equipment.distiller_start");
+    public static final RegistrySupplier<SoundEvent> EQUIPMENT_DISTILLER_FINISH = reg("equipment.distiller_finish");
+    public static final RegistrySupplier<SoundEvent> EQUIPMENT_SOURCE_DISTILLER_START = reg("equipment.source_distiller_start");
+    public static final RegistrySupplier<SoundEvent> EQUIPMENT_SOURCE_DISTILLER_FINISH = reg("equipment.source_distiller_finish");
+    public static final RegistrySupplier<SoundEvent> EQUIPMENT_BIOMASS_CONVERTER_START = reg("equipment.biomass_converter_start");
+    public static final RegistrySupplier<SoundEvent> EQUIPMENT_BIOMASS_CONVERTER_FINISH = reg("equipment.biomass_converter_finish");
+    public static final RegistrySupplier<SoundEvent> EQUIPMENT_ACTIVATION_INFUSER_START = reg("equipment.activation_infuser_start");
+    public static final RegistrySupplier<SoundEvent> EQUIPMENT_ACTIVATION_INFUSER_FINISH = reg("equipment.activation_infuser_finish");
+    public static final RegistrySupplier<SoundEvent> EQUIPMENT_SOURCE_FURNACE_START = reg("equipment.source_furnace_start");
+    public static final RegistrySupplier<SoundEvent> EQUIPMENT_SOURCE_FURNACE_FINISH = reg("equipment.source_furnace_finish");
+
+    public static final RegistrySupplier<SoundEvent> CHIMERA_SFX_BIRD_PECK = reg("chimera.sfx.bird_peck");
+    public static final RegistrySupplier<SoundEvent> CHIMERA_SFX_BIRD_SONIC = reg("chimera.sfx.bird_sonic");
+    public static final RegistrySupplier<SoundEvent> CHIMERA_SFX_BIRD_WARN = reg("chimera.sfx.bird_warn");
+    public static final RegistrySupplier<SoundEvent> CHIMERA_SFX_BODY_LAND = reg("chimera.sfx.body_land");
+    public static final RegistrySupplier<SoundEvent> CHIMERA_SFX_COLLAPSE = reg("chimera.sfx.collapse");
+    public static final RegistrySupplier<SoundEvent> CHIMERA_SFX_DRAGON_BEAM = reg("chimera.sfx.dragon_beam");
+    public static final RegistrySupplier<SoundEvent> CHIMERA_SFX_DRAGON_BREATH = reg("chimera.sfx.dragon_breath");
+    public static final RegistrySupplier<SoundEvent> CHIMERA_SFX_DRAGON_WARN = reg("chimera.sfx.dragon_warn");
+    public static final RegistrySupplier<SoundEvent> CHIMERA_SFX_EMERGE = reg("chimera.sfx.emerge");
+    public static final RegistrySupplier<SoundEvent> CHIMERA_SFX_HEAD_DISABLED = reg("chimera.sfx.head_disabled");
+    public static final RegistrySupplier<SoundEvent> CHIMERA_SFX_ORB_REFLECT = reg("chimera.sfx.orb_reflect");
+    public static final RegistrySupplier<SoundEvent> CHIMERA_SFX_TAIL_IMPACT = reg("chimera.sfx.tail_impact");
+    public static final RegistrySupplier<SoundEvent> CHIMERA_SFX_WING_TAKEOFF = reg("chimera.sfx.wing_takeoff");
+    public static final RegistrySupplier<SoundEvent> CHIMERA_SFX_WOLF_BITE = reg("chimera.sfx.wolf_bite");
+    public static final RegistrySupplier<SoundEvent> CHIMERA_SFX_WOLF_CLAW = reg("chimera.sfx.wolf_claw");
+    public static final RegistrySupplier<SoundEvent> CHIMERA_SFX_WOLF_WARN = reg("chimera.sfx.wolf_warn");
+
+    public static final RegistrySupplier<SoundEvent> CHIMERA_MUSIC_ENTRANCE = reg("chimera.music.entrance");
+    public static final RegistrySupplier<SoundEvent> CHIMERA_MUSIC_BATTLE = reg("chimera.music.battle");
+    public static final RegistrySupplier<SoundEvent> CHIMERA_MUSIC_DEFEAT = reg("chimera.music.defeat");
+
+    public static final RegistrySupplier<SoundEvent> AGAITOLOS_SFX_CHOP_IMPACT = reg("agaitolos.sfx.chop_impact");
+    public static final RegistrySupplier<SoundEvent> AGAITOLOS_SFX_DEFEAT_SCYTHE_DROP = reg("agaitolos.sfx.defeat_scythe_drop");
+    public static final RegistrySupplier<SoundEvent> AGAITOLOS_SFX_ENTRANCE_SCYTHE_SET = reg("agaitolos.sfx.entrance_scythe_set");
+    /** 出场二期「王庭先醒」引燃（CC0 火焰实录 + CC0 金属门实录，2026-12-01） */
+    public static final RegistrySupplier<SoundEvent> AGAITOLOS_SFX_CINEMATIC_COURT_IGNITE = reg("agaitolos.sfx.cinematic_court_ignite");
+    public static final RegistrySupplier<SoundEvent> AGAITOLOS_SFX_CINEMATIC_SCYTHE_SET = reg("agaitolos.sfx.cinematic_scythe_set");
+    public static final RegistrySupplier<SoundEvent> AGAITOLOS_SFX_ENTRANCE_STEP_A = reg("agaitolos.sfx.entrance_step_a");
+    public static final RegistrySupplier<SoundEvent> AGAITOLOS_SFX_ENTRANCE_STEP_B = reg("agaitolos.sfx.entrance_step_b");
+    public static final RegistrySupplier<SoundEvent> AGAITOLOS_SFX_ENTRANCE_GRIP = reg("agaitolos.sfx.entrance_grip");
+    public static final RegistrySupplier<SoundEvent> AGAITOLOS_SFX_ENTRANCE_COURT_IGNITE = reg("agaitolos.sfx.entrance_court_ignite");
+    public static final RegistrySupplier<SoundEvent> AGAITOLOS_SFX_HOOK_RELEASE = reg("agaitolos.sfx.hook_release");
+    public static final RegistrySupplier<SoundEvent> AGAITOLOS_SFX_HOOK_WARN = reg("agaitolos.sfx.hook_warn");
+    public static final RegistrySupplier<SoundEvent> AGAITOLOS_SFX_ORB_RELEASE = reg("agaitolos.sfx.orb_release");
+    public static final RegistrySupplier<SoundEvent> AGAITOLOS_SFX_ORB_RICOCHET = reg("agaitolos.sfx.orb_ricochet");
+    public static final RegistrySupplier<SoundEvent> AGAITOLOS_SFX_PHASE_CROWN_CRACK = reg("agaitolos.sfx.phase_crown_crack");
+    public static final RegistrySupplier<SoundEvent> AGAITOLOS_SFX_PHASE_SEAL_OPEN = reg("agaitolos.sfx.phase_seal_open");
+    public static final RegistrySupplier<SoundEvent> AGAITOLOS_SFX_SIGN_BREAK = reg("agaitolos.sfx.sign_break");
+    public static final RegistrySupplier<SoundEvent> AGAITOLOS_SFX_SIGN_LOCK = reg("agaitolos.sfx.sign_lock");
+    public static final RegistrySupplier<SoundEvent> AGAITOLOS_SFX_SWEEP_RELEASE = reg("agaitolos.sfx.sweep_release");
+    public static final RegistrySupplier<SoundEvent> AGAITOLOS_SFX_SWEEP_WARN = reg("agaitolos.sfx.sweep_warn");
 
     /**
      * 阿盖托洛丝战斗音乐（53s 无缝循环素材）。
@@ -90,6 +153,10 @@ public final class AkaishiForbiddenSounds {
         // 词魔法音效（spell.word.*，2026-11-25 用户试听通过）与旧合成目录同表，便于共用客户端播放预算。
         for (String id : WordSoundCatalog.events()) {
             if (sounds.putIfAbsent(id, reg(id)) != null) throw new IllegalStateException("Duplicate spell sound " + id);
+        }
+        for (String cue : AncientSpellSoundCatalog.cues()) {
+            String id = AncientSpellSoundCatalog.eventId(cue);
+            if (sounds.putIfAbsent(id, reg(id)) != null) throw new IllegalStateException("Duplicate ancient spell sound " + id);
         }
         return java.util.Collections.unmodifiableMap(sounds);
     }

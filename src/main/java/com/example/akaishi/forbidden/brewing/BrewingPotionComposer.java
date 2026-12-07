@@ -1,5 +1,6 @@
 package com.example.akaishi.forbidden.brewing;
 
+import com.example.akaishi.forbidden.item.ForbiddenMaterialItems;
 import net.minecraft.world.item.DyeItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -105,7 +106,7 @@ public final class BrewingPotionComposer {
                 color = dye.getDyeColor().getId();
             } else if (stack.is(Items.POTION) && PotionUtils.getPotion(stack) == Potions.WATER
                     && PotionUtils.getCustomEffects(stack).isEmpty()) type = EXTINGUISH;
-            else type = MATERIALS.get(stack.getItem());
+            else type = materialEffect(stack);
             if (type == null) return INVALID;
             int cost = type.cost();
             for (int i = 0; i < effects.size(); i++) {
@@ -173,7 +174,7 @@ public final class BrewingPotionComposer {
                 color = dye.getDyeColor().getId();
             } else if (stack.is(Items.POTION) && PotionUtils.getPotion(stack) == Potions.WATER
                     && PotionUtils.getCustomEffects(stack).isEmpty()) type = EXTINGUISH;
-            else type = MATERIALS.get(stack.getItem());
+            else type = materialEffect(stack);
             if (type == null) return INVALID;
             for (int i = 0; i < effects.size(); i++) {
                 if (i != replace && (effects.get(i).type() == type || incompatible(effects.get(i).type(), type))) return INVALID;
@@ -187,6 +188,10 @@ public final class BrewingPotionComposer {
         }
         return new Evaluation(true, true, new BrewingPotionData(capacity, strength, duration, delivery, hide, pressure,
                 List.of(), List.of(), effects, BrewingPotionData.CURRENT_RULES));
+    }
+
+    private static BrewingEffectType materialEffect(ItemStack stack) {
+        return stack.is(ForbiddenMaterialItems.duskrootSporeSac.get()) ? SINKING_WATER_ACCLIMATION : MATERIALS.get(stack.getItem());
     }
 
     private static boolean incompatible(BrewingEffectType first, BrewingEffectType second) {

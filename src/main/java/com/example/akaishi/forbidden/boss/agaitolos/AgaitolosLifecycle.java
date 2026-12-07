@@ -1,9 +1,14 @@
 package com.example.akaishi.forbidden.boss.agaitolos;
 
-import com.example.akaishi.forbidden.boss.agaitolos.arena.NetherPrisonArena;
+import com.example.akaishi.forbidden.boss.agaitolos.arena.ThroneHallArena;
+import com.example.akaishi.forbidden.boss.agaitolos.arena.ThroneHallArena;
 import com.example.akaishi.forbidden.boss.agaitolos.skill.AgaitolosMinionSkill;
+import com.example.akaishi.forbidden.sound.AkaishiForbiddenSounds;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * 阿盖托洛丝的<b>生命周期钩子协作类</b>：死亡演出（{@code tickDeath} 的 2.5s 收尾门槛）、
@@ -16,7 +21,6 @@ import net.minecraft.world.entity.Entity;
  * {@code doSuperDie} / {@code doSuperRemove} 钩子调用（同 {@code doHurtTargetPhysical} 的既有手法）。
  */
 public final class AgaitolosLifecycle {
-
     private AgaitolosLifecycle() {
     }
 
@@ -26,14 +30,22 @@ public final class AgaitolosLifecycle {
     // ---------------------------------------------------------------- 死亡 / 移除钩子
 
     static void die(AgaitolosEntity boss, DamageSource source) {
+        boss.getNavigation().stop();
+        boss.setTarget(null);
+        boss.setDeltaMovement(Vec3.ZERO);
+        boss.startVisualAction(AgaitolosAnimations.DEATH, AgaitolosEntity.DEATH_TICKS);
+        if (ThroneHallArena.defeat(boss)) {
+            AgaitolosMinionSkill.dismissAll(boss);
+            boss.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
+            AgaitolosFx.deathBurst(boss);
+            return;
+        }
         boss.doSuperDie(source);
         // 整队回收召唤物：BOSS 一死，分队就没有存在理由（它们是这一招的产物，不是野外怪）。
         // 放 die() 而不是等 tickDeath 收尾：死亡演出还有 2.5s（DEATH_TICKS），
         // 若等到那时才清，玩家会看到"BOSS 已经倒了，小怪还在打人"这半段错位。
         AgaitolosMinionSkill.dismissAll(boss);
-        // 下界牢狱开始还原（设计 §4.4 的"BOSS 死亡 ⇒ 场地还原"）：只置状态、不动方块，
-        // 逐格还原由 NetherPrisonArena 的分批节拍做，死亡演出（2.5s）与还原可以并行
-        NetherPrisonArena.end(boss);
+        ThroneHallArena.end(boss);
         // 纯表现：死亡瞬间的一次性青蓝爆发。只做表现、不干扰结算与回收。
         // die() 每次死亡只会进来一次：原版 LivingEntity#hurt 在 isDeadOrDying() 时直接 return false，
         // 且 LivingEntity#die 自身有 !this.dead 闸，故不会重复爆发。
@@ -48,21 +60,30 @@ public final class AgaitolosLifecycle {
      * （{@code broadcastEntityEvent((byte) 60)} + {@code remove(KILLED)}），<b>不另开收尾路径</b>。
      * <p>血条无需在此回收：它已是客户端 overlay，实体从客户端世界消失后血条自然不再绘制。
      * <p>
-     * <b>尸体姿态安全性（已实测源码）</b>：本 BOSS 由 GeckoLib 的 {@code GeoEntityRenderer} 渲染，
-     * 它继承的是 {@code EntityRenderer} 而<b>不是</b> {@code LivingEntityRenderer}，
-     * 死亡倾倒角这段代码根本不参与；即便参与，{@code LivingEntityRenderer#setupRotations} 里
-     * {@code f = Mth.sqrt((deathTime + partialTicks - 1) / 20 * 1.6); if (f > 1.0f) f = 1.0f;}
-     * 也已把倾倒系数钳在 1.0（deathTime ≈ 14 即到顶），更长的 deathTime 不会让尸体继续翻转。
+     * 渲染器将 GeckoLib 的默认倾倒角设为零，由 q_death 骨骼动画给出阵亡姿态。
      */
     static void tickDeath(AgaitolosEntity boss) {
         ++boss.deathTime;
+        if (boss.deathTime == AgaitolosAnimations.SCYTHE_DROP_TICK) {
+            AgaitolosBattleSounds.play(boss.level(), scytheLanding(boss), AkaishiForbiddenSounds.AGAITOLOS_SFX_DEFEAT_SCYTHE_DROP);
+        }
         // 纯表现：死亡演出期间逐帧外逸的灵魂（服务端限定在 AgaitolosActionFx 内兜底）。
         // 挂在演出计时上而不是 die()：die() 只有一帧，而"灵魂外逸上升"是一段需要逐帧推进的过程
         AgaitolosActionFx.deathSoulRise(boss, boss.deathTime);
         if (boss.deathTime >= AgaitolosEntity.DEATH_TICKS && !boss.level().isClientSide() && !boss.isRemoved()) {
             boss.level().broadcastEntityEvent(boss, (byte) 60);
-            boss.remove(Entity.RemovalReason.KILLED);
+            boss.finishEncounterRemoval(ThroneHallArena.isManagedQueen(boss)
+                    ? Entity.RemovalReason.DISCARDED : Entity.RemovalReason.KILLED);
         }
+    }
+
+    /** Shared content anchor for the released weapon and its impact sound. */
+    public static Vec3 scytheLanding(AgaitolosEntity boss) {
+        Vec3 facing = Vec3.directionFromRotation(0f, boss.yBodyRot);
+        Vec3 landing = boss.position().add(-facing.z * .85, 0, facing.x * .85);
+        var surface = boss.level().clip(new ClipContext(landing.add(0, 1, 0), landing.add(0, -3, 0),
+                ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, boss));
+        return surface.getType() == HitResult.Type.BLOCK ? surface.getLocation() : landing.add(0, -3, 0);
     }
 
     /**
@@ -90,10 +111,7 @@ public final class AgaitolosLifecycle {
         // 这里不再需要（也没有）任何服务端血条资源要回收。
         if (!boss.level().isClientSide() && reason != Entity.RemovalReason.UNLOADED_WITH_PLAYER) {
             AgaitolosMinionSkill.dismissAll(boss);
-            // /kill 直接走 remove(KILLED)（不经 die），换维度/普通 discard 也走这里 ⇒ 场地还原挂在此处才全覆盖。
-            // 幂等：die() 已经置过还原态时这次是空操作；区块卸载（UNLOADED_TO_CHUNK）不经 remove，
-            // 那一条由 NetherPrisonArena 的 ACTIVE 看门狗兜底（设计 §4.4 同样要求"区块卸载也要能还"）
-            NetherPrisonArena.end(boss);
+            ThroneHallArena.end(boss);
         }
     }
 }

@@ -1,5 +1,6 @@
 package com.example.akaishi.forbidden.familiar.workbench;
 
+import com.example.akaishi.forbidden.familiar.core.FamiliarPartSlot;
 import com.example.akaishi.AkaishiMod;
 import com.example.akaishi.forbidden.altar.SourceEnergyNetwork;
 import com.example.akaishi.forbidden.familiar.FamiliarContent;
@@ -53,9 +54,6 @@ public final class FamiliarWorkbenchBlockEntity extends BlockEntity implements W
     public static final int PROCESSING_TICKS = 60 * 20;
     /** The user-facing workbench cost is 4000 source energy; the network stores half-units. */
     public static final long SOURCE_ENERGY_HALF_UNITS = 4000L * 2L;
-    private static final String TEMPLATE_TAG = "FamiliarTemplate";
-    private static final String MATERIAL_TAG = "FamiliarMaterial";
-    private static final String BIOMASS_COST_TAG = "BiomassCost";
     private static final String BIOMASS_ID = AkaishiMod.MOD_ID + ":biomass";
 
     private final NonNullList<ItemStack> items = NonNullList.withSize(FamiliarWorkbenchSlotLayout.MACHINE_SLOT_COUNT, ItemStack.EMPTY);
@@ -64,6 +62,7 @@ public final class FamiliarWorkbenchBlockEntity extends BlockEntity implements W
     private int status = STATUS_IDLE;
     @Nullable private UUID operator;
     @Nullable private FamiliarData pendingData;
+    private boolean legacyInputsChecked;
     private final ContainerData data = new ContainerData() {
         @Override public int get(int index) {
             return switch (index) {
@@ -113,11 +112,29 @@ public final class FamiliarWorkbenchBlockEntity extends BlockEntity implements W
 
     public static void tick(Level level, BlockPos pos, BlockState state, FamiliarWorkbenchBlockEntity workbench) {
         if (level.isClientSide) return;
+        if (!workbench.legacyInputsChecked) workbench.ejectLegacyInputs((ServerLevel) level);
         if (workbench.pendingData == null && workbench.status != STATUS_PROCESSING) workbench.tryStart((ServerLevel) level);
         if (workbench.pendingData != null || workbench.status == STATUS_PROCESSING) workbench.advance((ServerLevel) level);
         boolean working = workbench.status == STATUS_PROCESSING;
         if (state.getValue(FamiliarWorkbenchBlock.WORKING) != working) {
             level.setBlock(pos, state.setValue(FamiliarWorkbenchBlock.WORKING, working), 3);
+        }
+    }
+
+    /**
+     * Saves from before fabricated part templates keep raw materials in the part slots. Those can never start a job,
+     * so hand them back once after load (dropped above the bench, nothing lost). Waits while a job is running.
+     */
+    private void ejectLegacyInputs(ServerLevel level) {
+        if (status == STATUS_PROCESSING || pendingData != null) return;
+        legacyInputsChecked = true;
+        for (int slot = 0; slot < items.size(); slot++) {
+            ItemStack stack = items.get(slot);
+            if (!isInputSlot(slot) || stack.isEmpty() || acceptsInput(slot, stack)) continue;
+            items.set(slot, ItemStack.EMPTY);
+            net.minecraft.world.Containers.dropItemStack(level, worldPosition.getX() + .5, worldPosition.getY() + 1.0,
+                    worldPosition.getZ() + .5, stack);
+            setChanged();
         }
     }
 
@@ -209,12 +226,12 @@ public final class FamiliarWorkbenchBlockEntity extends BlockEntity implements W
         List<String> materials = new ArrayList<>();
         int biomassCost = 0;
         int activatedSlots = 0;
-        for (int slot : FamiliarWorkbenchSlotLayout.materialSlots()) {
-            ItemStack material = getItem(slot);
-            if (!isMaterial(material) || material.getCount() != 1) return null;
-            String id = FamiliarMaterialItems.materialId(material);
-            if (FamiliarMaterialItems.isActivated(material)) activatedSlots |= 1 << materials.size();
-            materials.add(id);
+        for (FamiliarPartSlot slot : FamiliarPartSlot.ORDER) {
+            ItemStack part = getItem(FamiliarWorkbenchSlotLayout.FIRST_MATERIAL_SLOT + slot.index());
+            ItemStack material = slot.material(part);
+            if (part.getCount() != 1 || material.isEmpty()) return null;
+            if (FamiliarMaterialItems.isActivated(material)) activatedSlots |= 1 << slot.index();
+            materials.add(FamiliarMaterialItems.materialId(material));
             biomassCost += FamiliarMaterialItems.biomassCost(material);
         }
         FamiliarData data = new FamiliarData();
@@ -235,20 +252,6 @@ public final class FamiliarWorkbenchBlockEntity extends BlockEntity implements W
 
     private static FamiliarTemplateId templateId(ItemStack stack) {
         return FamiliarTemplateItems.templateId(stack);
-    }
-
-    private static boolean isMaterial(ItemStack stack) {
-        return FamiliarMaterialItems.isFamiliarMaterial(stack);
-    }
-
-    private static ItemStack biomassStack(Player player) {
-        Item biomass = BuiltInRegistries.ITEM.get(new ResourceLocation(BIOMASS_ID));
-        if (biomass == Items.AIR) return ItemStack.EMPTY;
-        for (int slot = 0; slot < player.getInventory().getContainerSize(); slot++) {
-            ItemStack stack = player.getInventory().getItem(slot);
-            if (stack.is(biomass)) return stack;
-        }
-        return ItemStack.EMPTY;
     }
 
     private static boolean hasBiomass(Player player, int amount) {
@@ -282,6 +285,7 @@ public final class FamiliarWorkbenchBlockEntity extends BlockEntity implements W
     @Override public AbstractContainerMenu createMenu(int id, Inventory inventory, Player player) { return new FamiliarWorkbenchMenu(id, inventory, this, data); }
     @Override public void saveExtraData(FriendlyByteBuf buffer) { buffer.writeBlockPos(worldPosition); }
     @Override public int getContainerSize() { return items.size(); }
+    @Override public int getMaxStackSize() { return 1; }
     @Override public boolean isEmpty() { return items.stream().allMatch(ItemStack::isEmpty); }
     @Override public ItemStack getItem(int slot) { return slot >= 0 && slot < items.size() ? items.get(slot) : ItemStack.EMPTY; }
     @Override public ItemStack removeItem(int slot, int amount) {
@@ -293,7 +297,13 @@ public final class FamiliarWorkbenchBlockEntity extends BlockEntity implements W
     @Override public ItemStack removeItemNoUpdate(int slot) { return ContainerHelper.takeItem(items, slot); }
     @Override public void setItem(int slot, ItemStack stack) {
         if (slot < 0 || slot >= items.size()) return;
-        if (slot == FamiliarWorkbenchSlotLayout.RESULT_SLOT) return;
+        if (stack.isEmpty()) {
+            if (status != STATUS_PROCESSING || !isInputSlot(slot)) {
+                items.set(slot, ItemStack.EMPTY);
+                setChanged();
+            }
+            return;
+        }
         if (!isInputSlot(slot) || status == STATUS_PROCESSING || !canPlaceItem(slot, stack)) return;
         if (!stack.isEmpty()) stack = stack.copyWithCount(1);
         items.set(slot, stack);
@@ -305,16 +315,19 @@ public final class FamiliarWorkbenchBlockEntity extends BlockEntity implements W
                 && player.distanceToSqr(worldPosition.getX() + 0.5, worldPosition.getY() + 0.5, worldPosition.getZ() + 0.5) <= 64.0D;
     }
     @Override public boolean canPlaceItem(int slot, ItemStack stack) {
-        if (!isInputSlot(slot) || stack.isEmpty() || status == STATUS_PROCESSING) return false;
+        return status != STATUS_PROCESSING && acceptsInput(slot, stack);
+    }
+    static boolean acceptsInput(int slot, ItemStack stack) {
+        if (!FamiliarWorkbenchSlotLayout.isInputSlot(slot) || stack.isEmpty()) return false;
         if (slot == FamiliarWorkbenchSlotLayout.SOUL_SLOT) return stack.is(SoulContent.SOUL_CRYSTAL.get()) && stack.getCount() == 1;
         if (slot == FamiliarWorkbenchSlotLayout.TEMPLATE_SLOT) return templateId(stack) != FamiliarTemplateId.NONE && stack.getCount() == 1;
-        return isMaterial(stack) && stack.getCount() == 1;
+        return !FamiliarPartSlot.ORDER.get(slot - FamiliarWorkbenchSlotLayout.FIRST_MATERIAL_SLOT).material(stack).isEmpty();
     }
     @Override public int[] getSlotsForFace(Direction face) {
         return face == Direction.DOWN ? new int[]{FamiliarWorkbenchSlotLayout.RESULT_SLOT} : new int[]{0, 1, 2, 3, 4, 5, 6};
     }
-    @Override public boolean canPlaceItemThroughFace(int slot, ItemStack stack, @Nullable Direction face) { return canPlaceItem(slot, stack); }
-    @Override public boolean canTakeItemThroughFace(int slot, ItemStack stack, Direction face) { return slot == FamiliarWorkbenchSlotLayout.RESULT_SLOT; }
+    @Override public boolean canPlaceItemThroughFace(int slot, ItemStack stack, @Nullable Direction face) { return face != Direction.DOWN && getItem(slot).isEmpty() && canPlaceItem(slot, stack); }
+    @Override public boolean canTakeItemThroughFace(int slot, ItemStack stack, Direction face) { return face == Direction.DOWN && slot == FamiliarWorkbenchSlotLayout.RESULT_SLOT; }
 
     @Override protected void saveAdditional(CompoundTag tag) {
         super.saveAdditional(tag);
@@ -338,5 +351,10 @@ public final class FamiliarWorkbenchBlockEntity extends BlockEntity implements W
                 ? FamiliarData.load(tag.getCompound("PendingData")) : null;
         // Older in-progress batches kept their owner only in Operator.
         if (pendingData != null && pendingData.owner() == null) pendingData.setOwner(operator);
+        if (pendingData == null) {
+            progress = 0;
+            duration = 0;
+            status = STATUS_IDLE;
+        }
     }
 }

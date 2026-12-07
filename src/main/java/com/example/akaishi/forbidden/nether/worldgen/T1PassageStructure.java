@@ -164,10 +164,18 @@ public final class T1PassageStructure extends Structure {
             if (palace.status() == NetherLandmarkPlanner.Status.PENDING_TERRAIN && palace.reservation().overlaps(envelope)) return List.of();
         var biome = c.biomeSource().getNoiseBiome(QuartPos.fromBlock(p.x()), QuartPos.fromBlock(p.upper()),
                 QuartPos.fromBlock(p.z()), c.randomState().sampler());
-        boolean meadow = biome.unwrapKey().map(k -> k.location().equals(new ResourceLocation("forbidden_hex", "nether/g11f_v1/ashen_meadow"))).orElse(false);
+        String path = biome.unwrapKey().map(key -> key.location().getPath()).orElse("");
+        String habitat = path.substring(path.lastIndexOf('/') + 1);
+        if (java.util.Set.of("ashen_meadow", "duskroot_woodland", "soullight_hollows",
+                "obsidian_tables", "cinder_hills").contains(habitat))
+            return NetherSettlementSurvey.village(p, (x,z) -> gen.getBaseColumn(x,z,c.heightAccessor(),c.randomState()),
+                    habitat, includeLowerCamp, c.seed());
         return NetherSettlementSurvey.survey(p, (x,z) -> gen.getBaseColumn(x,z,c.heightAccessor(),c.randomState()),
-                meadow, includeLowerCamp);
+                habitat.equals("ashen_meadow"), includeLowerCamp);
     }
 
-    private boolean supports(NoiseBasedChunkGenerator gen){return generationVersion==16?gen.stable(NetherWorldgen.G14_SETTINGS):generationVersion==15?gen.stable(NetherWorldgen.G11F_SETTINGS):generationVersion==14?gen.stable(NetherWorldgen.G11E_SETTINGS):generationVersion==13?gen.stable(NetherWorldgen.G11D_SETTINGS):generationVersion==12?gen.stable(NetherWorldgen.G11C_SETTINGS):generationVersion==11?gen.stable(NetherWorldgen.G11_SETTINGS):gen.stable(NetherWorldgen.G09_SETTINGS)||gen.stable(NetherWorldgen.G10_SETTINGS);}
+    private boolean supports(NoiseBasedChunkGenerator generator) {
+        return NetherWorldgen.supportsStructureVersion(generator, generationVersion)
+                || generationVersion <= 10 && generator.stable(NetherWorldgen.G09_SETTINGS);
+    }
 }

@@ -40,12 +40,13 @@ final class AncientBladeTrail {
     private static final double MAX_SAMPLE_GAP_TICKS = 1.8;
     private static final int SAMPLE_LIMIT = 24;
     private static final int HOLDER_LIMIT = 20;
-    private static final int INK = 0x3e125e;
-    private static final int PURPLE = 0x9842ee;
-    private static final int LILAC = 0xbe75f6;
-    private static final int CUT_EDGE = 0xdeafff;
-    private static final int FALLBACK_EDGE = 0xb664f1;
-    private static final int PEARL = 0xffebff;
+    // The 魔剑 palette; the detached blade wave reuses it so both wakes read as one blade.
+    static final int INK = 0x3e125e;
+    static final int PURPLE = 0x9842ee;
+    static final int LILAC = 0xbe75f6;
+    static final int CUT_EDGE = 0xdeafff;
+    static final int FALLBACK_EDGE = 0xb664f1;
+    static final int PEARL = 0xffebff;
     private static final Matrix4f IDENTITY = new Matrix4f();
 
     private static final Map<AbstractClientPlayer, Trace> WORLD = new LinkedHashMap<>(16, .75f, true);
@@ -467,24 +468,33 @@ final class AncientBladeTrail {
             Vec3 across = sweep.normalize();
             double pixel = Math.min(.30, reach * .48) / 7;
             Vec3 origin = here.edge().add(radial.scale(.36)).add(here.lift().scale(.55)).subtract(across.scale(pixel * 2));
-            long hash = cell * 0x9E3779B97F4A7C15L;
-            hash ^= hash >>> 29;
-            hash *= 0xBF58476D1CE4E5B9L;
-            hash ^= hash >>> 32;
-            stroke(buffer, pose, origin, across, up, pixel, 2, 0, 2, 6, alpha);
-            boolean branched = false;
-            for (int k = 0; k < RUNE_STROKES.length; k++) {
-                if ((hash >>> (k * 3) & 7) < 3) {
-                    float[] s = RUNE_STROKES[k];
-                    stroke(buffer, pose, origin, across, up, pixel, s[0], s[1], s[2], s[3], alpha);
-                    branched = true;
-                }
-            }
-            if (!branched) {
-                float[] s = RUNE_STROKES[(int) (hash >>> 40 & 7)];
-                stroke(buffer, pose, origin, across, up, pixel, s[0], s[1], s[2], s[3], alpha);
-            }
+            stampRune(buffer, pose, origin, across, up, pixel, cell, alpha);
             drawn++;
+        }
+    }
+
+    /**
+     * Stamps one carved stave on the 5x7 grid at {@code origin}: x runs along {@code across}, y along {@code up}.
+     * The glyph depends only on {@code cell}. Shared with the detached blade wave.
+     */
+    static void stampRune(VertexConsumer buffer, Matrix4f pose, Vec3 origin, Vec3 across, Vec3 up, double pixel,
+                          long cell, float alpha) {
+        long hash = cell * 0x9E3779B97F4A7C15L;
+        hash ^= hash >>> 29;
+        hash *= 0xBF58476D1CE4E5B9L;
+        hash ^= hash >>> 32;
+        stroke(buffer, pose, origin, across, up, pixel, 2, 0, 2, 6, alpha);
+        boolean branched = false;
+        for (int k = 0; k < RUNE_STROKES.length; k++) {
+            if ((hash >>> (k * 3) & 7) < 3) {
+                float[] s = RUNE_STROKES[k];
+                stroke(buffer, pose, origin, across, up, pixel, s[0], s[1], s[2], s[3], alpha);
+                branched = true;
+            }
+        }
+        if (!branched) {
+            float[] s = RUNE_STROKES[(int) (hash >>> 40 & 7)];
+            stroke(buffer, pose, origin, across, up, pixel, s[0], s[1], s[2], s[3], alpha);
         }
     }
 

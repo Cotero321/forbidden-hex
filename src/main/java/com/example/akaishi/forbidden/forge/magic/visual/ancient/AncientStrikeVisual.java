@@ -80,15 +80,31 @@ public final class AncientStrikeVisual implements AncientFxDirector.Effect {
         Vec3 impact = event.a().subtract(camera);
         LivingEntity target = level.getEntity(event.targetId()) instanceof LivingEntity living ? living : null;
         if (event.phase() == AncientSpellFx.Phase.PULSE && event.spell() == AncientSpell.BIND_FEET) {
-            if (target != null && target.isAlive()) loosen(brush, target, camera, partial, age, event.worldTick());
+            // I10 松开：着色器可用时走专用藤写法，否则回到原 loosen。
+            if (target != null && target.isAlive()
+                    && !AncientBindVineVisual.loosen(frame, buffers, event, target, partial, age, detail, ink))
+                loosen(brush, target, camera, partial, age, event.worldTick());
             return;
         }
         var caster = level.getEntity(event.casterId());
         Vec3 outlet = caster instanceof LivingEntity living ? FxAnchor.outlet(level, living, event.hand(), frame.getPoseStack(),
                 frame.getProjectionMatrix(), camera, partial).subtract(camera) : null;
         if (event.spell() == AncientSpell.ARMOR_SPLINTER) {
-            splinter(brush, outlet, impact, age);
+            // I09：着色器可用时走专用写法（世界坐标），否则回到原 splinter。
+            if (!AncientArmorSplinterVisual.strike(frame, buffers, event, outlet == null ? null : outlet.add(camera),
+                    event.a(), age, detail, ink))
+                splinter(brush, outlet, impact, age);
             return;
+        }
+        Vec3 outletWorld = outlet == null ? null : outlet.add(camera);
+        if (event.spell() == AncientSpell.BIND_FEET) {
+            // I10 藤线：着色器可用时走专用写法，否则回到原细线。
+            if (AncientBindVineVisual.strike(frame, buffers, event, outletWorld, event.a(), age, ink)) return;
+        } else if (event.spell() == AncientSpell.REPULSE || event.spell() == AncientSpell.PULL) {
+            // I07/I08：着色器可用时走专用写法，否则回到原细线、推波/箭纹与风线。
+            if (AncientGustStrikeVisual.render(frame, buffers, event, outletWorld, gustPath(target, partial),
+                    moving() && !detached, target == null ? .6f : target.getBbWidth(), age, detail, ink))
+                return;
         }
         if (outlet != null && age < 4) ribbon(brush, outlet, impact, .05f, .85f * (1 - age / 4), ink);
         if (!moving() || detached) return;
@@ -110,6 +126,21 @@ public final class AncientStrikeVisual implements AncientFxDirector.Effect {
             Vec3 end = chest(target, partial).subtract(camera);
             if (last.distanceToSqr(end) < 64) windLines(brush, last, end, flank, alpha);
         }
+    }
+
+    /** 目标胸口的世界坐标轨迹（旧 → 新，去重），未脱离时接上当前胸口。 */
+    private java.util.List<Vec3> gustPath(LivingEntity target, float partial) {
+        var path = new java.util.ArrayList<Vec3>();
+        for (var sample : trail.samples()) {
+            Vec3 point = sample.position();
+            if (path.isEmpty() || path.get(path.size() - 1).distanceToSqr(point) > 1e-6) path.add(point);
+        }
+        if (target != null && !detached && !path.isEmpty()) {
+            Vec3 end = chest(target, partial);
+            double gap = path.get(path.size() - 1).distanceToSqr(end);
+            if (gap < 64 && gap > 1e-6) path.add(end);
+        }
+        return path;
     }
 
     private void chevrons(AncientFieldBrush brush, Vec3 impact, Vec3 outlet, float age) {

@@ -1,17 +1,34 @@
 {
-  "type": "minecraft:crafting_shaped",
-  "category": "misc",
-  "pattern": [
-    "CPC",
-    "ILI",
-    "W W"
-  ],
-  "key": {
-    "C": { "item": "minecraft:copper_ingot" },
-    "P": { "item": "minecraft:piston" },
-    "I": { "item": "minecraft:iron_ingot" },
-    "L": { "item": "minecraft:leather" },
-    "W": { "tag": "minecraft:planks" }
+  "type": "forbidden_hex:source_crafting",
+  "center": {
+    "item": "minecraft:piston"
   },
-  "result": { "item": "forbidden_hex:familiar_refitter" }
+  "ingredients": [
+    {
+      "item": "minecraft:copper_ingot"
+    },
+    {
+      "item": "minecraft:copper_ingot"
+    },
+    {
+      "item": "minecraft:iron_ingot"
+    },
+    {
+      "item": "minecraft:leather"
+    },
+    {
+      "item": "minecraft:iron_ingot"
+    },
+    {
+      "tag": "minecraft:planks"
+    },
+    {
+      "tag": "minecraft:planks"
+    }
+  ],
+  "knowledge": "forbidden_hex:codex/familiar",
+  "source_cost": 100,
+  "result": {
+    "item": "forbidden_hex:familiar_refitter"
+  }
 }

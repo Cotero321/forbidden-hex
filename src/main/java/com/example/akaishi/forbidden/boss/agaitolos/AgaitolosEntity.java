@@ -1,9 +1,15 @@
 package com.example.akaishi.forbidden.boss.agaitolos;
 
+import com.example.akaishi.forbidden.boss.agaitolos.arena.ThroneHallArena;
+import com.example.akaishi.forbidden.boss.guard.BossHealthGuard;
+import com.example.akaishi.forbidden.boss.guard.GuardedBoss;
+
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
@@ -104,7 +110,7 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  * 全部为静态协作类（实体作参数，同 {@link AgaitolosDamageRules} / {@link AgaitolosScaling} 的既有写法），
  * 逻辑与数值逐位未动。
  */
-public class AgaitolosEntity extends Monster implements GeoEntity, RangedAttackMob {
+public class AgaitolosEntity extends Monster implements GeoEntity, RangedAttackMob, GuardedBoss {
 
     /** 同步数据：当前阶段序号（0/1/2 = PHASE_1/2/3）；客户端 P7 起据此选模型与动画 */
     private static final EntityDataAccessor<Integer> DATA_PHASE =
@@ -129,6 +135,8 @@ public class AgaitolosEntity extends Monster implements GeoEntity, RangedAttackM
      * 服务端结算（位移/闸门）也读同一份真源，不需要额外的触发包。
      */
     private static final EntityDataAccessor<Boolean> DATA_INTRO =
+            SynchedEntityData.defineId(AgaitolosEntity.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Boolean> DATA_THRONE_RESTING =
             SynchedEntityData.defineId(AgaitolosEntity.class, EntityDataSerializers.BOOLEAN);
 
     /**
@@ -206,6 +214,8 @@ public class AgaitolosEntity extends Monster implements GeoEntity, RangedAttackM
 
     /** 上次成功受击的游戏刻。初值取远小于当前刻的负数，保证首次受击不被 0.2s 冷却拦下 */
     long lastHurtGameTime = -100L; // 由 AgaitolosCombatHooks 协作类读写
+    private final BossHealthGuard healthGuard = new BossHealthGuard(this, AgaitolosCombatHooks.MAX_HIT_DAMAGE,
+            AgaitolosCombatHooks.HURT_COOLDOWN_TICKS);
 
     /** 复活阶段剩余 tick（服务端权威；不参与同步，客户端只需要"是否在复活"） */
     int respawnTicks; // 由 AgaitolosPhaseMachine / AgaitolosNbtCodec 协作类读写
@@ -381,6 +391,9 @@ public class AgaitolosEntity extends Monster implements GeoEntity, RangedAttackM
         return new Vec3(cue.getFloat("DX"),0,cue.getFloat("DZ")).normalize();
     }
     long appliedHurtSequence;
+    long protectedSaveRevision;
+    boolean finalHitCapped;
+    final java.util.Map<java.util.UUID, Long> blockedHitFeedback = new java.util.HashMap<>();
 
     void cancelVisualAction(String clip) {
         if (entityData.get(DATA_VISUAL_ACTION).getString("Clip").equals(clip)) {
@@ -420,17 +433,21 @@ public class AgaitolosEntity extends Monster implements GeoEntity, RangedAttackM
     }
 
     public String getVisualAction() {
+        if (isDeadOrDying()) return AgaitolosAnimations.DEATH;
         boolean ground = getPerchState() == PERCH_STATE_PERCHED;
         boolean moving = getDeltaMovement().horizontalDistanceSqr() > 0.0009;
         CompoundTag action = entityData.get(DATA_VISUAL_ACTION);
         String clip = action.getString("Clip");
-        if (!isDeadOrDying() && clip.startsWith("q_") && getVisualActionAge(0f) < action.getInt("Duration")) return clip;
-        if (isDeadOrDying() || isRespawning() || isIntroPlaying()) moving = false;
+        if (clip.startsWith("q_") && getVisualActionAge(0f) < action.getInt("Duration")) return clip;
+        if (isRespawning() || isIntroPlaying()) moving = false;
         return ground ? (moving ? "q_ground_move" : "q_ground_idle") : (moving ? "q_hover_move" : "q_hover_idle");
     }
 
     public double getVisualActionAge(float partialTick) {
         CompoundTag action = entityData.get(DATA_VISUAL_ACTION);
+        if (isDeadOrDying() && !AgaitolosAnimations.DEATH.equals(action.getString("Clip"))) {
+            return Math.max(0, deathTime - 1) + partialTick;
+        }
         double rate = action.contains("Rate") ? action.getDouble("Rate") : 1.0;
         if (!Double.isFinite(rate) || rate <= 0) rate = 1.0;
         double age = Math.max(0, level().getGameTime() - action.getLong("Start") + partialTick) * rate;
@@ -475,6 +492,7 @@ public class AgaitolosEntity extends Monster implements GeoEntity, RangedAttackM
         // 出场默认 false：读档重建的实体不从存档恢复演出（见 readAdditionalSaveData），
         // 只有"首次召唤分支"会把它立起来
         this.entityData.define(DATA_INTRO, Boolean.FALSE);
+        this.entityData.define(DATA_THRONE_RESTING, Boolean.FALSE);
         // 地面档展示状态默认 = 空中档（不落盘，理由同 perched 字段：读档/区块卸载后从空中档重新开始）
         this.entityData.define(DATA_PERCH_STATE, PERCH_STATE_AIRBORNE);
         // 轰炸默认 false：读档重建的实体不从存档恢复"正在轰炸"（进行中状态一律不落盘，见 AgaitolosPhaseThreeState）
@@ -655,14 +673,23 @@ public class AgaitolosEntity extends Monster implements GeoEntity, RangedAttackM
     // ---------------------------------------------------------------- 存档（具体读写见 AgaitolosNbtCodec）
 
     @Override
+    public void load(CompoundTag tag) {
+        // 实体落盘后在加入世界前重建。/data 则会对现存的实体调用同一个入口。
+        if (!hasHealthMirror()) super.load(tag);
+    }
+
+    @Override
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         tag.putBoolean("RoyalSeenBrokenSeal",noticedBrokenSeal);
         AgaitolosNbtCodec.save(this, tag);
+        AgaitolosSaveProtection.seal(this, tag);
+        if (this.isRestingAtThrone()) tag.putBoolean("ThroneResting", true);
     }
 
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
+        if (hasHealthMirror()) return;
         super.readAdditionalSaveData(tag);
         noticedBrokenSeal=tag.getBoolean("RoyalSeenBrokenSeal"); entityData.set(NOTICE_START,-1L);
         royalDuel.reset(this);
@@ -670,6 +697,8 @@ public class AgaitolosEntity extends Monster implements GeoEntity, RangedAttackM
         phaseThree.abortAll(this);
         startVisualAction("boss_idle", 1);
         AgaitolosNbtCodec.load(this, tag);
+        if (isDeadOrDying()) startVisualActionAt(AgaitolosAnimations.DEATH, DEATH_TICKS, deathTime, false);
+        this.entityData.set(DATA_THRONE_RESTING, tag.getBoolean("ThroneResting"));
     }
 
     // ---------------------------------------------------------------- 随在场玩家数增强（§0 第 71 行 / §1 定案表第 11 条）
@@ -691,6 +720,9 @@ public class AgaitolosEntity extends Monster implements GeoEntity, RangedAttackM
 
     @Override
     public void aiStep() {
+        if (this.level() instanceof ServerLevel level && !ThroneHallArena.permitsCombatTick(level, this)) {
+            return;
+        }
         super.aiStep();
         // 阶段机是服务端权威，客户端只消费同步数据（血条已在客户端 overlay 侧自绘，本类不再持有）
         if (this.level().isClientSide()) {
@@ -703,7 +735,7 @@ public class AgaitolosEntity extends Monster implements GeoEntity, RangedAttackM
         }
         // 复活阶段内不再判阶段阈值，否则刚进 PHASE_2 就会被残留的低血量直接推到 PHASE_3
         if (this.isRespawning()) {
-            AgaitolosPhaseMachine.tickRespawn(this);
+            if (AgaitolosIntroMachine.recoveryStarted(this)) AgaitolosPhaseMachine.tickRespawn(this);
         } else {
             AgaitolosPhaseMachine.checkPhaseAdvance(this);
         }
@@ -877,9 +909,76 @@ public class AgaitolosEntity extends Monster implements GeoEntity, RangedAttackM
         return AgaitolosCombatHooks.hurt(this, source, amount);
     }
 
-    /** 只执行原版受击结算（super.hurt），供 {@link AgaitolosCombatHooks} 拼装受击管线使用（同 {@link #doHurtTargetPhysical} 的手法：super 调用只能在子类内部）。 */
-    public boolean doSuperHurt(DamageSource source, float amount) {
-        return super.hurt(source, amount);
+    boolean doSuperHurt(DamageSource source, float amount) {
+        if (!healthGuard.beginHit(source)) return false;
+        // 本实体统一按世界刻计时，也覆盖原版的“更强一击扣差值”分支。
+        invulnerableTime = 0;
+        try {
+            return super.hurt(source, amount);
+        } finally {
+            healthGuard.endHit();
+        }
+    }
+
+    @Override
+    protected void actuallyHurt(DamageSource source, float amount) {
+        if (!healthGuard.beginSettlement(source)) return;
+        try {
+            super.actuallyHurt(source, amount);
+        } finally {
+            healthGuard.endSettlement();
+        }
+    }
+
+    @Override
+    public void onAddedToWorld() {
+        healthGuard.activate(super.getHealth());
+        super.onAddedToWorld();
+    }
+
+    public boolean hasHealthMirror() {
+        return healthGuard != null && healthGuard.isActive();
+    }
+
+    @Override
+    public float getHealth() {
+        return hasHealthMirror() ? healthGuard.health() : super.getHealth();
+    }
+
+    @Override
+    public void setHealth(float health) {
+        if (!Float.isFinite(health)) return;
+        if (hasHealthMirror() && !healthGuard.canSetHealth(Math.min(health, getMaxHealth()))) return;
+        setEncounterHealth(health);
+    }
+
+    void setEncounterHealth(float health) {
+        if (hasHealthMirror()) {
+            healthGuard.setEncounterHealth(health);
+        } else {
+            super.setHealth(health);
+        }
+    }
+
+    @Override
+    public void onSyncedDataUpdated(EntityDataAccessor<?> accessor) {
+        if (healthGuard != null) healthGuard.onSyncedDataUpdated(accessor);
+        super.onSyncedDataUpdated(accessor);
+    }
+
+    @Override
+    public void tick() {
+        healthGuard.syncHealth();
+        super.tick();
+    }
+
+    /** Called at the final health write, after Forge's damage listeners. */
+    @Override
+    public void applyFinalDamage(DamageSource source, float requestedHealth) {
+        float current = getHealth();
+        if (!healthGuard.settle(source, requestedHealth, lastHurtGameTime)) return;
+        finalHitCapped = requestedHealth < current - AgaitolosCombatHooks.MAX_HIT_DAMAGE;
+        lastHurtGameTime = level().getGameTime();
     }
 
     @Override
@@ -905,30 +1004,71 @@ public class AgaitolosEntity extends Monster implements GeoEntity, RangedAttackM
         AgaitolosCombatHooks.performRangedAttack(this, target, velocity);
     }
 
+    /** 王座殿封门结束后才播放登场并交还战斗 AI。 */
+    public void awakenInThroneHall() {
+        this.entityData.set(DATA_THRONE_RESTING, false);
+        this.setInvulnerable(false);
+        this.setNoAi(false);
+        AgaitolosIntroMachine.beginFirstSummon(this);
+    }
+
+    public void restAtThrone() {
+        this.entityData.set(DATA_THRONE_RESTING, true);
+        this.setInvulnerable(true);
+        this.setNoAi(true);
+    }
+
+    public boolean isRestingAtThrone() {
+        return this.entityData.get(DATA_THRONE_RESTING);
+    }
+
     @Override
     public void die(DamageSource source) {
-        if (!level().isClientSide) royalDuel.reset(this);
+        if (!level().isClientSide()) {
+            if (!healthGuard.beginDeath(source)) return;
+            royalDuel.reset(this);
+        }
         AgaitolosLifecycle.die(this, source);
     }
 
     /** 只执行原版死亡结算（super.die），供 {@link AgaitolosLifecycle} 使用（同 {@link #doHurtTargetPhysical} 的手法）。 */
-    public void doSuperDie(DamageSource source) {
+    void doSuperDie(DamageSource source) {
         super.die(source);
     }
 
     @Override
     protected void tickDeath() {
+        if (!level().isClientSide() && getHealth() > 0.0F) {
+            deathTime = 0;
+            return;
+        }
         AgaitolosLifecycle.tickDeath(this);
     }
 
     @Override
     public void remove(RemovalReason reason) {
+        if (!allowsRemoval(reason)) return;
         if (!level().isClientSide && royalDuel != null) royalDuel.reset(this);
         AgaitolosLifecycle.remove(this, reason);
     }
 
+    @Override public boolean allowsRemoval(RemovalReason reason) {
+        return healthGuard == null || healthGuard.allowsRemoval(reason);
+    }
+
+    public void discardAfterThroneEncounter() {
+        if (level() instanceof ServerLevel level && ThroneHallArena.canDiscardQueen(level, this)) {
+            finishEncounterRemoval(RemovalReason.DISCARDED);
+        }
+    }
+
+    /** Removes a completed or abandoned encounter, including its owned combat state. */
+    void finishEncounterRemoval(RemovalReason reason) {
+        healthGuard.removeEncounter(reason);
+    }
+
     /** 只执行原版移除结算（super.remove），供 {@link AgaitolosLifecycle} 使用（同 {@link #doHurtTargetPhysical} 的手法）。 */
-    public void doSuperRemove(RemovalReason reason) {
+    void doSuperRemove(RemovalReason reason) {
         super.remove(reason);
     }
 

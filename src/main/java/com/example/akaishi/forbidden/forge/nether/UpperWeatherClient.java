@@ -1,0 +1,190 @@
+package com.example.akaishi.forbidden.forge.nether;
+
+import com.example.akaishi.forbidden.AkaishiForbiddenMod;
+import com.example.akaishi.forbidden.nether.survival.UpperWeather;
+import com.example.akaishi.forbidden.nether.survival.UpperWeather.Phase;
+import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.ssakuracotero.umbralib.api.client.geometry.EnergyGeometry;
+import com.ssakuracotero.umbralib.api.client.render.PostComposite;
+import com.ssakuracotero.umbralib.api.client.render.PostCompositeLayer;
+import com.ssakuracotero.umbralib.api.client.render.VisualMaterials;
+import com.ssakuracotero.umbralib.api.client.render.VisualRenderTypes;
+import dev.architectury.networking.NetworkManager;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.tags.FluidTags;
+import net.minecraft.util.Mth;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.client.event.RenderLevelStageEvent;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.event.TickEvent;
+import java.lang.ref.WeakReference;
+
+public final class UpperWeatherClient {
+    private static WeakReference<ClientLevel> received = new WeakReference<>(null);
+    private static Phase phase = Phase.CLEAR;
+    private static final MultiBufferSource.BufferSource BUFFERS = MultiBufferSource.immediate(new BufferBuilder(65536));
+
+    private UpperWeatherClient() {}
+
+    public static void register() {
+        NetworkManager.registerReceiver(NetworkManager.Side.S2C, UpperWeather.CHANNEL, (buf, context) -> {
+            Phase next = buf.readEnum(Phase.class);
+            context.queue(() -> {
+                var level = Minecraft.getInstance().level;
+                if (level != null && level.dimension() == Level.NETHER) {
+                    received = new WeakReference<>(level);
+                    phase = next;
+                }
+            });
+        });
+        MinecraftForge.EVENT_BUS.addListener(UpperWeatherClient::stage);
+        MinecraftForge.EVENT_BUS.addListener(UpperWeatherClient::tick);
+        PostComposite.register(new ResourceLocation(AkaishiForbiddenMod.MOD_ID, "upper_weather"), new PostCompositeLayer() {
+            @Override public void render(Frame frame) {
+                draw(frame.level(), frame.poseStack(), frame.camera().getPosition(), frame.partialTick());
+            }
+        });
+    }
+
+    static boolean wet(ClientLevel level) {
+        return received.get() == level && (phase == Phase.RAIN || phase == Phase.STORM);
+    }
+
+    private static void stage(RenderLevelStageEvent event) {
+        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_WEATHER || PostComposite.deferred()) return;
+        var level = Minecraft.getInstance().level;
+        if (level != null) draw(level, event.getPoseStack(), event.getCamera().getPosition(), event.getPartialTick());
+    }
+
+    private static void draw(ClientLevel level, PoseStack pose, Vec3 eye, float partial) {
+        if (!wet(level) || eye.y < 128 || NetherAtmosphere.sample(level, eye).upperStrength() < 0.01f) return;
+        var type = VisualRenderTypes.material(VisualMaterials.EMISSIVE, EnergyGeometry.WHITE);
+        var vertices = BUFFERS.getBuffer(type);
+        var matrix = pose.last().pose();
+        int cx = Mth.floor(eye.x), cz = Mth.floor(eye.z), cy = Mth.floor(eye.y);
+        boolean hollows = region(level, BlockPos.containing(eye)) == NetherAtmosphere.Region.SOULLIGHT_HOLLOWS;
+        int radius = Minecraft.getInstance().options.getEffectiveRenderDistance() < 6 ? 7 : 11;
+        double time = (level.getGameTime() % 64000L) + partial;
+        for (int x = cx - radius; x <= cx + radius; x++) for (int z = cz - radius; z <= cz + radius; z++) {
+            int seed = (int) Mth.getSeed(x, 0, z);
+            if (!hollows && (seed & 3) == 0) continue;
+            double dx = x + ((seed >>> 4) & 255) / 256.0 - eye.x;
+            double dz = z + ((seed >>> 12) & 255) / 256.0 - eye.z;
+            double distance = Math.sqrt(dx * dx + dz * dz);
+            if (distance >= radius || distance < 1.35 || !level.hasChunk(x >> 4, z >> 4)) continue;
+            int floor = Math.max(128, level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z));
+            int base = Math.floorDiv(cy - radius, 5) * 5;
+            double t = ((seed >>> 20) / 4096.0 - time * 0.13125);
+            double offset = (t - Math.floor(t)) * 5;
+            for (double y = base + offset; y <= cy + radius; y += 5) {
+                if (y < floor || y < cy - radius) continue;
+                float halfLength = (float) Math.min(0.32, (y - floor) / 2);
+                float near = (float) Mth.clamp((distance - 1.35) / 2.4, 0, 1);
+                float width = 0.013f * near;
+                float alpha = (float)(near * (1 - distance / radius) * (phase == Phase.STORM ? 0.72 : 0.52));
+                streak(vertices, matrix, (float)dx, (float)(y - eye.y - halfLength), (float)dz,
+                        0.015f, halfLength, 0, (float)(dz / distance * width), 0,
+                        (float)(-dx / distance * width), alpha, 0.53f, 0.70f, 0.72f);
+            }
+        }
+        if (phase == Phase.STORM) {
+            var flash = flash(level, eye);
+            int age = (int)Math.floorMod(level.getGameTime(), 223L);
+            if (age <= 4 && flash.distanceTo(eye) < 240) {
+                var p = flash.subtract(eye);
+                for (int i = 0; i < 5; i++) {
+                    float dy = i % 2 == 0 ? 1.5f : -1.5f;
+                    streak(vertices, matrix, (float)p.x + i * 6, (float)p.y,
+                            (float)p.z, 3, dy, 0, 0, 0.15f, 0, (5 - age) / 6f, .75f, .85f, .9f);
+                }
+            }
+        }
+        BUFFERS.endBatch(type);
+    }
+
+    private static void streak(com.mojang.blaze3d.vertex.VertexConsumer v, org.joml.Matrix4f m,
+            float x, float y, float z, float dx, float dy, float dz, float sx, float sy, float sz,
+            float alpha, float r, float g, float b) {
+        EnergyGeometry.vertex(v, m, x-dx-sx, y-dy-sy, z-dz-sz, 0, 0, r,g,b,alpha);
+        EnergyGeometry.vertex(v, m, x-dx+sx, y-dy+sy, z-dz+sz, 0, 1, r,g,b,alpha);
+        EnergyGeometry.vertex(v, m, x+dx+sx, y+dy+sy, z+dz+sz, 1, 1, r,g,b,alpha);
+        EnergyGeometry.vertex(v, m, x+dx-sx, y+dy-sy, z+dz-sz, 1, 0, r,g,b,alpha);
+    }
+
+    static Vec3 litCloud(ClientLevel level, Vec3 eye) {
+        return received.get() == level && phase == Phase.STORM && level.getGameTime() % 223 < 5
+                ? flash(level, eye) : null;
+    }
+
+    private static Vec3 flash(ClientLevel level, Vec3 eye) {
+        long beat = level.getGameTime() / 223;
+        int cellX = Math.floorDiv(Mth.floor(eye.x), 192), cellZ = Math.floorDiv(Mth.floor(eye.z), 192);
+        long seed = Mth.getSeed(cellX, (int)beat, cellZ);
+        return new Vec3(cellX * 192 + 22 + (seed & 127), NetherAshClouds.BASE_Y - 2, cellZ * 192 + 22 + ((seed >>> 9) & 127));
+    }
+
+    private static NetherAtmosphere.Region region(ClientLevel level, BlockPos pos) {
+        return level.getBiome(pos).unwrapKey().map(key -> NetherAtmosphere.region(key.location())).orElse(null);
+    }
+
+    private static void tick(TickEvent.ClientTickEvent event) {
+        var mc = Minecraft.getInstance();
+        var level = mc.level;
+        if (event.phase != TickEvent.Phase.END || mc.isPaused() || level == null || received.get() != level
+                || mc.player == null || mc.player.getY() < 128 || phase == Phase.CLEAR) return;
+        var eye = mc.player.getEyePosition();
+        var pos = BlockPos.containing(eye);
+        if (region(level, pos) == null) return;
+        long tick = level.getGameTime();
+        if (phase == Phase.STORM && tick % 223 == 0) {
+            var storm = flash(level, eye);
+            level.playLocalSound(storm.x, storm.y, storm.z, SoundEvents.LIGHTNING_BOLT_THUNDER,
+                    SoundSource.WEATHER, 9, 0.68f, true);
+        }
+        for (int i = 0; i < 5; i++) {
+            int x = pos.getX() + level.random.nextInt(19) - 9;
+            int z = pos.getZ() + level.random.nextInt(19) - 9;
+            if (!level.hasChunk(x >> 4, z >> 4)) continue;
+            var hit = new BlockPos(x, level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z) - 1, z);
+            if (hit.getY() < 128 || Math.abs(hit.getY() - pos.getY()) > 12) continue;
+            var state = level.getBlockState(hit);
+            double px = x + level.random.nextDouble(), pz = z + level.random.nextDouble();
+            if (phase == Phase.WIND) {
+                if (region(level, hit) == NetherAtmosphere.Region.ASHEN_MEADOW)
+                    level.addParticle(ParticleTypes.ASH, px, hit.getY() + 1.25, pz, .16, .01, .02);
+            } else if (phase == Phase.DRIPPING) {
+                if (state.is(BlockTags.LEAVES)) {
+                    for (int depth = 0; depth < 6 && level.getBlockState(hit.below()).is(BlockTags.LEAVES); depth++)
+                        hit = hit.below();
+                }
+                if ((state.is(BlockTags.LEAVES) || state.is(com.example.akaishi.forbidden.nether.survival.UpperWeatherContent.STONE_GUTTER.get()))
+                        && level.isEmptyBlock(hit.below()))
+                    level.addParticle(ParticleTypes.DRIPPING_WATER, px, hit.getY() - .05, pz, 0, 0, 0);
+            } else {
+                var fluid = state.getFluidState();
+                double height = fluid.isEmpty() ? state.getShape(level, hit).max(net.minecraft.core.Direction.Axis.Y)
+                        : fluid.getHeight(level, hit);
+                if (!Double.isFinite(height)) continue;
+                level.addParticle(fluid.is(FluidTags.LAVA) ? ParticleTypes.WHITE_ASH
+                        : (fluid.isEmpty() ? ParticleTypes.RAIN : ParticleTypes.SPLASH),
+                        px, hit.getY() + height + .04, pz, 0, .015, 0);
+                if (i == 0 && tick % 24 == 0) {
+                    boolean covered = !UpperWeather.exposed(level, pos);
+                    level.playLocalSound(px, hit.getY() + 1, pz, covered ? SoundEvents.WEATHER_RAIN_ABOVE : SoundEvents.WEATHER_RAIN,
+                            SoundSource.WEATHER, covered ? .19f : .33f, .72f, false);
+                }
+            }
+        }
+    }
+}

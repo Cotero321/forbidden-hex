@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "P ",
+    " M"
+  ],
+  "key": {
+    "P": {
+      "item": "minecraft:paper"
+    },
+    "M": {
+      "item": "minecraft:iron_nugget"
+    }
+  },
+  "result": {
+    "item": "forbidden_hex:armor_part_template_light_knee_guard"
+  }
+}

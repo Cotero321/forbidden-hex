@@ -1,0 +1,36 @@
+{
+  "type": "forbidden_hex:source_crafting",
+  "center": {
+    "type": "forge:difference",
+    "base": {
+      "item": "forbidden_hex:star_dragon_hide"
+    },
+    "subtracted": {
+      "type": "forge:partial_nbt",
+      "item": "forbidden_hex:star_dragon_hide",
+      "nbt": "{FamiliarMaterialActive:1b}"
+    }
+  },
+  "ingredients": [
+    {
+      "type": "forge:difference",
+      "base": {
+        "item": "forbidden_hex:carbonized_flesh"
+      },
+      "subtracted": {
+        "type": "forge:partial_nbt",
+        "item": "forbidden_hex:carbonized_flesh",
+        "nbt": "{FamiliarMaterialActive:1b}"
+      }
+    },
+    {
+      "item": "forbidden_hex:chimera_hide"
+    }
+  ],
+  "result": {
+    "item": "forbidden_hex:chimera_stitched_hide",
+    "count": 1
+  },
+  "knowledge": "forbidden_hex:codex/chimera",
+  "source_cost": 250
+}

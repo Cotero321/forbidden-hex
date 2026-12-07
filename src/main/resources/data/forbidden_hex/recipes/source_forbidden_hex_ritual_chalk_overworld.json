@@ -1,0 +1,23 @@
+{
+  "type": "forbidden_hex:source_crafting",
+  "center": {
+    "item": "minecraft:calcite"
+  },
+  "ingredients": [
+    {
+      "item": "minecraft:white_dye"
+    },
+    {
+      "item": "minecraft:bone_meal"
+    },
+    {
+      "item": "minecraft:paper"
+    }
+  ],
+  "result": {
+    "item": "forbidden_hex:forbidden_hex_ritual_chalk_overworld",
+    "count": 16
+  },
+  "knowledge": "forbidden_hex:codex/ritual",
+  "source_cost": 35
+}

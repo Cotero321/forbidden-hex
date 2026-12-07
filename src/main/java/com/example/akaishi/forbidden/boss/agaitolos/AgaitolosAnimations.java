@@ -1,11 +1,17 @@
 package com.example.akaishi.forbidden.boss.agaitolos;
 
+import software.bernie.geckolib.core.animatable.model.CoreGeoBone;
+import software.bernie.geckolib.core.animatable.model.CoreGeoModel;
 import software.bernie.geckolib.core.animation.AnimatableManager;
+import software.bernie.geckolib.core.animation.AnimationState;
 import software.bernie.geckolib.core.animation.AnimationController;
 import software.bernie.geckolib.core.animation.RawAnimation;
+import software.bernie.geckolib.core.object.DataTicket;
 import software.bernie.geckolib.core.object.PlayState;
+import software.bernie.geckolib.core.state.BoneSnapshot;
 
 import java.util.Map;
+import java.util.UUID;
 
 /** 一套骨架只由一个控制器写入；动画时钟取同步的服务端动作起点。 */
 public final class AgaitolosAnimations {
@@ -19,8 +25,12 @@ public final class AgaitolosAnimations {
     public static final String CHARGE = "boss_curse_reverse";
     public static final String GUARD = "boss_block";
     public static final String HURT = "boss_hurt";
-    public static final String DEATH = IDLE_FLIGHT;
+    public static final String DEATH = "q_death";
+    public static final int SCYTHE_RELEASE_TICK = 28;
+    public static final int SCYTHE_DROP_TICK = 40;
     public static final String INTRO = IDLE_FLIGHT;
+    public static final DataTicket<IntroPose> INTRO_POSE = new DataTicket<>("agaitolos_cinematic_intro", IntroPose.class);
+    public record IntroPose(UUID session, String clip, double tick, int duration) {}
     public static final String TRIPLE_THROW = "boss_triple_throw";
     public static final String BOMBARD = "boss_saturation_barrage";
     public static final String GRAB_SWEEP = "boss_stomp_cleave";
@@ -30,7 +40,8 @@ public final class AgaitolosAnimations {
             Map.entry("q_ground_idle",40),Map.entry("q_hover_idle",40),Map.entry("q_ground_move",24),Map.entry("q_hover_move",24),
             Map.entry("q_land",12),Map.entry("q_lift",12),Map.entry("q_sweep",40),Map.entry("q_chop",50),Map.entry("q_thrust",34),
             Map.entry("q_hook",36),Map.entry("q_chain",40),Map.entry("q_orb",40),Map.entry("q_shift",32),Map.entry("q_phase2",30),
-            Map.entry("q_phase3",32),Map.entry("q_stagger",24),Map.entry("q_notice",14));
+            Map.entry("q_phase3",32),Map.entry("q_stagger",24),Map.entry("q_notice",14),
+            Map.entry(DEATH, AgaitolosEntity.DEATH_TICKS));
     private static final Map<String, Integer> LEGACY_LENGTHS = Map.ofEntries(
             Map.entry(IDLE_FLIGHT, 80), Map.entry("boss_move", 40), Map.entry(ATTACK_SLASH, 20),
             Map.entry(CAST_SKULL, 30), Map.entry(DIVE_SWEEP, 30), Map.entry(CHARGE, 240),
@@ -63,6 +74,7 @@ public final class AgaitolosAnimations {
         private long started = Long.MIN_VALUE;
         private float partialTick;
         private boolean resetClock;
+        private IntroPose intro;
 
         private ServerClockController(AgaitolosEntity boss,boolean face) {
             super(boss, face ? "queen_gaze" : "queen", 0, state -> PlayState.CONTINUE);
@@ -71,7 +83,27 @@ public final class AgaitolosAnimations {
         }
 
         @Override
-        protected PlayState handleAnimationState(software.bernie.geckolib.core.animation.AnimationState<AgaitolosEntity> state) {
+        public void process(CoreGeoModel<AgaitolosEntity> model, AnimationState<AgaitolosEntity> state,
+                            Map<String, CoreGeoBone> bones, Map<String, BoneSnapshot> snapshots,
+                            double tick, boolean crashIfBoneMissing) {
+            IntroPose next = state.getData(INTRO_POSE);
+            if (next == null ? intro != null : intro == null || !next.session().equals(intro.session())
+                    || !next.clip().equals(intro.clip())) {
+                clip = "";
+                resetClock = false;
+                forceAnimationReset();
+            }
+            intro = next;
+            super.process(model, state, bones, snapshots, tick, crashIfBoneMissing);
+        }
+
+        @Override
+        protected PlayState handleAnimationState(AnimationState<AgaitolosEntity> state) {
+            if (intro != null) {
+                if (face) return PlayState.STOP;
+                setAnimation(RawAnimation.begin().thenPlayAndHold(intro.clip()));
+                return PlayState.CONTINUE;
+            }
             partialTick = state.getPartialTick();
             long start = face ? boss.noticeStart() : boss.getVisualActionStart();
             if (face && (start < 0 || boss.isDeadOrDying() || boss.getVisualAction().startsWith("q_phase") || boss.level().getGameTime()-start >= 14)) return PlayState.STOP;
@@ -90,6 +122,11 @@ public final class AgaitolosAnimations {
         @Override
         protected double adjustTick(double tick) {
             super.adjustTick(tick);
+            // GeckoLib evaluates adjustTick before the state callback, including while it installs the clip.
+            if (intro != null) {
+                return getAnimationState() == State.TRANSITIONING ? 0
+                        : Math.min(intro.tick(), intro.duration() - 0.001);
+            }
             if (resetClock) {
                 resetClock = false;
                 return 0;

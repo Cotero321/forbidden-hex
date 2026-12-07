@@ -7,9 +7,15 @@ public final class ForbiddenVisualConfig {
     public static final ForgeConfigSpec.DoubleValue WAND_WHEEL_TOOLTIP_OPACITY;
     public static final ForgeConfigSpec.IntValue WAND_WHEEL_TOOLTIP_DELAY;
     public static final ForgeConfigSpec SPEC;
+    public static final ForgeConfigSpec.BooleanValue CINEMATICS_ENABLED;
+    public static final ForgeConfigSpec.BooleanValue CINEMATICS_LETTERBOX;
+    public static final ForgeConfigSpec.BooleanValue CINEMATICS_SUBTITLES;
     public static final ForgeConfigSpec.BooleanValue BLADE_EXECUTION_CAMERA;
     public static final ForgeConfigSpec.BooleanValue PROJECTILE_TRAILS;
     public static final ForgeConfigSpec.BooleanValue BREWING_EFFECTS;
+    public static final ForgeConfigSpec.BooleanValue AGAITOLOS_INTRO_SHAKE;
+    public static final ForgeConfigSpec.BooleanValue AGAITOLOS_INTRO_BANNER;
+    public static final ForgeConfigSpec.BooleanValue AGAITOLOS_ARENA_ATMOSPHERE;
     public static final ForgeConfigSpec.IntValue TRAIL_TICKS;
     public static final ForgeConfigSpec.IntValue MAX_TRAILS;
     public static final ForgeConfigSpec.IntValue MAX_BURSTS;
@@ -35,6 +41,12 @@ public final class ForbiddenVisualConfig {
                 .define("projectileTrails", true);
         BREWING_EFFECTS = builder.comment("Draw brewing bottle auras, impact ripples and lingering mist.")
                 .define("brewingEffects", true);
+        AGAITOLOS_INTRO_SHAKE = builder.comment("Short camera shake when Agaitolos lands during her entrance (pitch/yaw only, fades in 0.6 s).")
+                .define("agaitolosIntroShake", true);
+        AGAITOLOS_INTRO_BANNER = builder.comment("Show the name banner at the end of the Agaitolos entrance.")
+                .define("agaitolosIntroBanner", true);
+        AGAITOLOS_ARENA_ATMOSPHERE = builder.comment("Darken and close in the fog near an engaged Agaitolos (client fog only, no block changes).")
+                .define("agaitolosArenaAtmosphere", true);
         TRAIL_TICKS = builder.defineInRange("trailTicks", 10, 2, 24);
         MAX_TRAILS = builder.defineInRange("maxTrails", 64, 0, 128);
         MAX_BURSTS = builder.defineInRange("maxBursts", 32, 0, 128);
@@ -56,6 +68,11 @@ public final class ForbiddenVisualConfig {
         WAND_WHEEL_TOOLTIP_OPACITY = builder.defineInRange("tooltipOpacity", 0.9d, 0.1d, 1d);
         WAND_WHEEL_TOOLTIP_DELAY = builder.comment("Hover delay in milliseconds.")
                 .defineInRange("tooltipDelayMs", 200, 0, 2000);
+        builder.pop();
+        builder.push("cinematics");
+        CINEMATICS_ENABLED = builder.define("enabled", true);
+        CINEMATICS_LETTERBOX = builder.define("letterbox", true);
+        CINEMATICS_SUBTITLES = builder.define("subtitles", true);
         builder.pop();
         SPEC = builder.build();
     }

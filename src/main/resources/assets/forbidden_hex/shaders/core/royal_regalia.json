@@ -12,6 +12,7 @@
     {"name": "FogEnd", "type": "float", "count": 1, "values": [1]},
     {"name": "FogShape", "type": "int", "count": 1, "values": [0]},
     {"name": "VisualTime", "type": "float", "count": 1, "values": [0]},
-    {"name": "forbidden_hex_RegaliaFlow", "type": "float", "count": 1, "values": [0.68]}
+    {"name": "forbidden_hex_RegaliaFlow", "type": "float", "count": 1, "values": [0.68]},
+    {"name": "forbidden_hex_CrownLock", "type": "float", "count": 1, "values": [0.0]}
   ]
 }

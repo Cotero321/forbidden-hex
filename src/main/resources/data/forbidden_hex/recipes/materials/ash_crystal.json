@@ -1,0 +1,20 @@
+{
+  "type": "forbidden_hex:source_crafting",
+  "center": {
+    "item": "minecraft:amethyst_shard"
+  },
+  "ingredients": [
+    {
+      "item": "forbidden_hex:forbidden_hex_grass_ash"
+    },
+    {
+      "item": "forbidden_hex:forbidden_hex_wood_ash"
+    }
+  ],
+  "result": {
+    "item": "forbidden_hex:ash_crystal",
+    "count": 1
+  },
+  "knowledge": "forbidden_hex:codex/transmutation",
+  "source_cost": 65
+}

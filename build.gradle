@@ -33,6 +33,7 @@ mixin {
 java.toolchain.languageVersion = JavaLanguageVersion.of(17)
 
 println "Java: ${System.getProperty 'java.version'}, JVM: ${System.getProperty 'java.vm.version'} (${System.getProperty 'java.vendor'}), Arch: ${System.getProperty 'os.arch'}"
+// Jar-in-Jar: MixinExtras ships inside the release jar; players install nothing extra.
 jarJar.enable()
 
 minecraft {
@@ -103,13 +104,20 @@ minecraft {
         client {
             if (project.hasProperty('netherPatchReview')) {
                 workingDirectory project.file('build/nether-g11-run')
-                args '--quickPlaySingleplayer', 'nether_g11'
+                def patchSave = project.property('netherPatchReview').toString()
+                args '--quickPlaySingleplayer', (patchSave in ['', 'true'] ? 'nether_g11' : patchSave)
                 property 'forbidden_hex.netherPatchReview', 'true'
             }
             if (project.hasProperty('netherPalaceReview')) {
                 workingDirectory project.file('build/nether-g10-run')
                 args '--quickPlaySingleplayer', 'nether_g10'
                 property 'forbidden_hex.netherPalaceReview', 'true'
+            }
+            if (project.hasProperty('palaceFpsProbe')) {
+                // 宫城帧率采样（2026-12-02）：用户存档副本 + 隔离运行目录，采样结束客户端自行退出
+                workingDirectory project.file('build/palace-fps-run')
+                args '--quickPlaySingleplayer', 'palace_fps'
+                property 'forbidden_hex.palaceFpsProbe', 'true'
             }
             if (project.hasProperty('netherPassageReview')) {
                 workingDirectory project.file('build/nether-g09-run')
@@ -276,6 +284,10 @@ sourceSets.main.resources {
 
 repositories {
     mavenCentral()
+    maven {
+        url = 'https://maven.blamejared.com/'
+        content { includeGroup 'mezz.jei' }
+    }
     // UmbralLib: built from the libs/UmbralLib submodule (reobfuscated jar, remapped back by fg.deobf below).
     flatDir { dirs 'libs/UmbralLib/build/libs' }
     maven {
@@ -313,6 +325,7 @@ dependencies {
     compileOnly 'org.jetbrains:annotations:24.1.0'
     compileOnly 'com.eliotlash.mclib:mclib:20'
     annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
+    // MixinExtras (MIT): chainable @WrapOperation/@ModifyExpressionValue instead of conflict-prone @Redirect.
     compileOnly(annotationProcessor("io.github.llamalad7:mixinextras-common:${mixinextras_version}"))
     implementation(jarJar("io.github.llamalad7:mixinextras-forge:${mixinextras_version}")) {
         jarJar.ranged(it, "[${mixinextras_version},)")
@@ -322,11 +335,14 @@ dependencies {
         runtimeOnly fg.deobf('maven.modrinth:embeddium:UTbfe5d1')
     }
 
-    // Example mod dependency with JEI - using fg.deobf() ensures the dependency is remapped to your development mappings
-    // The JEI API is declared for compile time use, while the full JEI artifact is used at runtime
-    // compileOnly fg.deobf("mezz.jei:jei-${mc_version}-common-api:${jei_version}")
-    // compileOnly fg.deobf("mezz.jei:jei-${mc_version}-forge-api:${jei_version}")
-    // runtimeOnly fg.deobf("mezz.jei:jei-${mc_version}-forge:${jei_version}")
+    compileOnly fg.deobf("mezz.jei:jei-${minecraft_version}-common-api:${jei_version}")
+    compileOnly fg.deobf("mezz.jei:jei-${minecraft_version}-forge-api:${jei_version}")
+    // Opt in when testing JEI in the development client.
+    if (project.hasProperty('withJei')) {
+        runtimeOnly fg.deobf("mezz.jei:jei-${minecraft_version}-forge:${jei_version}") {
+            transitive = false
+        }
+    }
 
     // Example mod dependency using a mod jar from ./libs with a flat dir repository
     // This maps to ./libs/coolmod-${mc_version}-${coolmod_version}.jar
@@ -359,6 +375,7 @@ tasks.named('processResources', ProcessResources).configure {
 
 // Example for how to get properties into the manifest for reading at runtime.
 tasks.named('jar', Jar).configure {
+    // The release jar is jarJar (below, no classifier); the plain jar lacks MixinExtras.
     archiveClassifier = 'slim'
     exclude 'assets/apricityui/**', 'META-INF/apricityui-notice.txt', 'META-INF/licenses/apricityui-LGPL-2.1.txt'
     manifest {
@@ -400,8 +417,8 @@ tasks.named('build').configure {
 publishing {
     publications {
         register('mavenJava', MavenPublication) {
-            artifact(tasks.named('jarJar')) {
-                builtBy 'reobfJarJar'
+            artifact(tasks.named('jar')) {
+                builtBy 'reobfJar'
             }
         }
     }

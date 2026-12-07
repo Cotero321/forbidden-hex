@@ -1,22 +1,22 @@
 {
   "variants": {
-    "category=end,formed=false": {
+    "category=end,written=false": {
       "model": "forbidden_hex:block/forbidden_hex_ritual_chalk_line_end"
     },
-    "category=end,formed=true": {
-      "model": "forbidden_hex:block/forbidden_hex_ritual_chalk_line_end_formed"
+    "category=end,written=true": {
+      "model": "forbidden_hex:block/forbidden_hex_ritual_chalk_line_end_written"
     },
-    "category=nether,formed=false": {
+    "category=nether,written=false": {
       "model": "forbidden_hex:block/forbidden_hex_ritual_chalk_line_nether"
     },
-    "category=nether,formed=true": {
-      "model": "forbidden_hex:block/forbidden_hex_ritual_chalk_line_nether_formed"
+    "category=nether,written=true": {
+      "model": "forbidden_hex:block/forbidden_hex_ritual_chalk_line_nether_written"
     },
-    "category=overworld,formed=false": {
+    "category=overworld,written=false": {
       "model": "forbidden_hex:block/forbidden_hex_ritual_chalk_line_overworld"
     },
-    "category=overworld,formed=true": {
-      "model": "forbidden_hex:block/forbidden_hex_ritual_chalk_line_overworld_formed"
+    "category=overworld,written=true": {
+      "model": "forbidden_hex:block/forbidden_hex_ritual_chalk_line_overworld_written"
     }
   }
 }

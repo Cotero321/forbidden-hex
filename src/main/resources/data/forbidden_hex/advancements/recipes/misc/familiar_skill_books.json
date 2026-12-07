@@ -1,0 +1,69 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_writable_book": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "minecraft:writable_book"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "rewards": {
+    "recipes": [
+      "forbidden_hex:familiar_skill_book_air_guide",
+      "forbidden_hex:familiar_skill_book_ambush_claw",
+      "forbidden_hex:familiar_skill_book_blast_escape",
+      "forbidden_hex:familiar_skill_book_chest_index",
+      "forbidden_hex:familiar_skill_book_crystal_fan",
+      "forbidden_hex:familiar_skill_book_current_guide",
+      "forbidden_hex:familiar_skill_book_disrupting_tail",
+      "forbidden_hex:familiar_skill_book_echo_discipline",
+      "forbidden_hex:familiar_skill_book_ember_brand",
+      "forbidden_hex:familiar_skill_book_extinguish",
+      "forbidden_hex:familiar_skill_book_feather_fall",
+      "forbidden_hex:familiar_skill_book_fetch_item",
+      "forbidden_hex:familiar_skill_book_fire_watch",
+      "forbidden_hex:familiar_skill_book_fleet_follow",
+      "forbidden_hex:familiar_skill_book_fruit_pick",
+      "forbidden_hex:familiar_skill_book_furnace_tender",
+      "forbidden_hex:familiar_skill_book_guardian_step",
+      "forbidden_hex:familiar_skill_book_healing_chorus",
+      "forbidden_hex:familiar_skill_book_herd_home",
+      "forbidden_hex:familiar_skill_book_homeward_marks",
+      "forbidden_hex:familiar_skill_book_honey_scout",
+      "forbidden_hex:familiar_skill_book_lily_crossing",
+      "forbidden_hex:familiar_skill_book_night_vigil",
+      "forbidden_hex:familiar_skill_book_ore_sight",
+      "forbidden_hex:familiar_skill_book_pack_run",
+      "forbidden_hex:familiar_skill_book_pollen_trail",
+      "forbidden_hex:familiar_skill_book_ripe_grain",
+      "forbidden_hex:familiar_skill_book_rope_crossing",
+      "forbidden_hex:familiar_skill_book_scent_trail",
+      "forbidden_hex:familiar_skill_book_seed_row",
+      "forbidden_hex:familiar_skill_book_sheltering_wing",
+      "forbidden_hex:familiar_skill_book_silencing_call",
+      "forbidden_hex:familiar_skill_book_snow_probe",
+      "forbidden_hex:familiar_skill_book_sort_chest",
+      "forbidden_hex:familiar_skill_book_spirit_bolt",
+      "forbidden_hex:familiar_skill_book_stepping_stone",
+      "forbidden_hex:familiar_skill_book_still_focus",
+      "forbidden_hex:familiar_skill_book_tether_tongue",
+      "forbidden_hex:familiar_skill_book_torch_supply",
+      "forbidden_hex:familiar_skill_book_trail_claw",
+      "forbidden_hex:familiar_skill_book_treetop_sentry",
+      "forbidden_hex:familiar_skill_book_tripping_pounce",
+      "forbidden_hex:familiar_skill_book_tripwire_trace",
+      "forbidden_hex:familiar_skill_book_venom_cleanse",
+      "forbidden_hex:familiar_skill_book_wall_echo",
+      "forbidden_hex:familiar_skill_book_wheeling_sweep",
+      "forbidden_hex:familiar_skill_book_wool_shear",
+      "forbidden_hex:familiar_skill_book_wound_lick"
+    ]
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "type": "forbidden_hex:source_crafting",
+  "center": {
+    "item": "minecraft:slime_ball"
+  },
+  "ingredients": [
+    {
+      "item": "forbidden_hex:biomass"
+    },
+    {
+      "type": "forge:partial_nbt",
+      "item": "forbidden_hex:forbidden_hex_fume",
+      "nbt": {
+        "forbidden_hex_fume": "forbidden_hex:vitality_breath"
+      }
+    }
+  ],
+  "result": {
+    "item": "forbidden_hex:active_protoplasm",
+    "count": 1
+  },
+  "knowledge": "forbidden_hex:codex/life_fusion",
+  "source_cost": 80
+}

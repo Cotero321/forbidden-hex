@@ -65,8 +65,9 @@ public final class AgaitolosBladeTrailCheck {
         trail.observe("q_hook", 4, 17, 43, Vec3.ZERO, edge, false);
         require(trail.expired(43), "Visibility gap bridged stale blade samples");
         var palm = new Matrix4f().translate(2, 3, 4).rotateY(1.4f);
-        for (float lean : new float[]{0f, 1f}) {
-            var shaft = AgaitolosRenderer.scytheMount(palm, lean).transformPosition(-0.205f/16f, 3.8f/16f, 0, new Vector3f());
+        for (float lean : new float[]{0f, 0.5f, 1f}) {
+            var shaft = AgaitolosRenderer.scytheMount(palm, lean)
+                    .transformPosition(-0.205f/16f, -AgaitolosRenderer.gripOffsetY(lean)/16f, 0, new Vector3f());
             require(shaft.distance(2, 3, 4) < 1e-5, "Carry tilt shifted the shaft off the palm");
         }
         var twin = new AgaitolosBladeTrail();

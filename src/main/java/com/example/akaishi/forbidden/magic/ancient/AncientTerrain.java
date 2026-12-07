@@ -35,6 +35,7 @@ import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.BooleanSupplier;
 
 /** Permission-checked temporary blocks; restoration uses the project's persisted block journal. */
 @Mod.EventBusSubscriber(modid = "forbidden_hex")
@@ -63,16 +64,18 @@ final class AncientTerrain {
         }
     }
 
-    static AncientActions.Action prepare(ServerPlayer player, AncientSpell spell, float power) {
+    static void floatingLight(ServerPlayer player, float power) {
+        var level = player.serverLevel();
+        var lantern = new Lantern(level, level.getGameTime() + Math.round(20 * Math.min(180, 60 * power)), AncientSpellFx.nextInstance());
+        var previous = LIGHTS.put(player, lantern);
+        if (previous != null) signalLight(player, previous, AncientSpellFx.Phase.STOP);
+        light(player, lantern);
+        signalLight(player, lantern, AncientSpellFx.Phase.BEGIN);
+    }
+
+    static Placement preparePlacement(ServerPlayer player, AncientSpell spell, float power) {
         var level = player.serverLevel();
         double p = Math.max(0, power - 1);
-        if (spell == AncientSpell.FLOATING_LIGHT) return () -> {
-            var lantern = new Lantern(level, level.getGameTime() + Math.round(20 * Math.min(180, 60 * power)), AncientSpellFx.nextInstance());
-            var previous = LIGHTS.put(player, lantern);
-            if (previous != null) signalLight(player, previous, AncientSpellFx.Phase.STOP);
-            light(player, lantern);
-            signalLight(player, lantern, AncientSpellFx.Phase.BEGIN);
-        };
         Direction heading = player.getDirection(), side = heading.getClockWise();
         var changes = new ArrayList<Change>();
         if (spell == AncientSpell.FROST_BRIDGE) {
@@ -94,10 +97,9 @@ final class AncientTerrain {
                 }
             }
             long expiry = level.getGameTime() + Math.round(20 * Math.min(15, 8 * (1 + .5 * p)));
-            return changes.isEmpty() ? null : () -> {
-                if (!commit(player, changes, expiry)) return;
-                formation(player, spell, origin, heading, expiry, lanes[0], lanes[1]).send(level);
-            };
+            if (changes.isEmpty()) return null;
+            return new Placement(level, changes, expiry, () ->
+                    formation(player, spell, origin, heading, expiry, lanes[0], lanes[1]).send(level));
         }
         Vec3 aim = AncientFields.ground(player, 12);
         if (aim == null) return null;
@@ -110,14 +112,13 @@ final class AncientTerrain {
         var existing = WALLS.get(level);
         if (existing != null && existing.size() > 960) return null;
         long expiry = level.getGameTime() + 120;
-        return () -> {
-            if (!commit(player, changes, expiry)) return;
+        return new Placement(level, changes, expiry, () -> {
             var visual = formation(player, spell, Vec3.atCenterOf(center), heading, expiry, 0, 0);
             var wall = new Barrier(changes, expiry, 30 * power, visual);
             var marks = WALLS.computeIfAbsent(level, unused -> new HashMap<>());
             changes.forEach(change -> marks.put(change.pos(), wall));
             visual.send(level);
-        };
+        });
     }
 
     private static AncientSpellFx formation(ServerPlayer player, AncientSpell spell, Vec3 origin, Direction heading,
@@ -145,30 +146,49 @@ final class AncientTerrain {
                 && player.mayUseItemAt(at, Direction.UP, player.getMainHandItem());
     }
 
-    private static boolean commit(ServerPlayer player, List<Change> changes, long expiry) {
-        ServerLevel level = player.serverLevel();
-        var restore = BrewingWorldRestoration.get(level);
-        if (restore.size() + changes.size() > 8192) return false;
-        for (Change change : changes) if (!allowed(player, change.pos()) || restore.isTracked(change.pos())
-                || level.getBlockState(change.pos()) != change.before() || containsLiving(level, change.pos())) return false;
-        var snapshots = new ArrayList<BlockSnapshot>();
-        for (Change change : changes) {
-            var snapshot = BlockSnapshot.create(level.dimension(), level, change.pos());
-            if (!level.setBlock(change.pos(), change.after(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE)) {
-                snapshots.forEach(old -> old.restore(true, false));
-                return false;
-            }
-            snapshots.add(snapshot);
-            if (ForgeEventFactory.onBlockPlace(player, snapshot, Direction.UP)) {
-                snapshots.forEach(old -> old.restore(true, false));
-                return false;
+    record Placement(ServerLevel level, List<Change> changes, long expiry, Runnable publishFormation) {
+        boolean install(ServerPlayer player, BooleanSupplier authorize) {
+            var restore = BrewingWorldRestoration.get(level);
+            if (!restore.hasRoom(changes.size())) return false;
+            var snapshots = new ArrayList<BlockSnapshot>(changes.size());
+            boolean committed = false;
+            try {
+                for (Change change : changes) {
+                    BlockPos pos = change.pos();
+                    if (player.serverLevel() != level || !allowed(player, pos) || restore.isTracked(pos)
+                            || level.getBlockState(pos) != change.before() || containsLiving(level, pos)) return false;
+                    var snapshot = BlockSnapshot.create(level.dimension(), level, pos);
+                    snapshots.add(snapshot);
+                    if (!level.setBlock(pos, change.after(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE)
+                            || ForgeEventFactory.onBlockPlace(player, snapshot, Direction.UP)) return false;
+                }
+                if (!restore.hasRoom(changes.size()) || player.serverLevel() != level) return false;
+                for (Change change : changes) {
+                    BlockPos pos = change.pos();
+                    if (!allowed(player, pos) || restore.isTracked(pos) || level.getBlockState(pos) != change.after()
+                            || containsLiving(level, pos)) return false;
+                }
+                if (!authorize.getAsBoolean()) return false;
+                committed = true;
+                for (Change change : changes) {
+                    restore.remember(change.pos(), change.before(), change.after(), expiry, null);
+                }
+                return true;
+            } finally {
+                if (!committed) {
+                    // Preserve any independent edits made by a placement event handler.
+                    for (int i = snapshots.size() - 1; i >= 0; i--) {
+                        Change change = changes.get(i);
+                        if (level.getBlockState(change.pos()) == change.after()) snapshots.get(i).restore(true, false);
+                    }
+                }
             }
         }
-        for (Change change : changes) {
-            restore.remember(change.pos(), change.before(), change.after(), expiry, null);
-            level.updateNeighborsAt(change.pos(), change.after().getBlock());
+
+        void finish() {
+            publishFormation.run();
+            for (Change change : changes) level.updateNeighborsAt(change.pos(), change.after().getBlock());
         }
-        return true;
     }
 
     private static void light(ServerPlayer player, Lantern lantern) {

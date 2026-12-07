@@ -100,7 +100,9 @@ public final class AlchemyDataProvider implements DataProvider {
         for (int i = 0; i < AlchemyMaterials.METALS.size(); i++) {
             String mineral = AlchemyMaterials.METALS.get(i), companion = companions[i];
             if (i < 3) {
-                mineral(mineral, companion, mineral + "_ore", 1, id(mineral + "_ore"), id("deepslate_" + mineral + "_ore"));
+                String[] ores = mineral.equals("sulfur") ? new String[]{id("sulfur_ore"), id("deepslate_sulfur_ore"), id("nether_sulfur_ore")}
+                        : new String[]{id(mineral + "_ore"), id("deepslate_" + mineral + "_ore")};
+                mineral(mineral, companion, mineral + "_ore", 1, ores);
                 mineral(mineral, companion, mineral + "_raw", 1, id(i == 2 ? "raw_silver" : mineral + "_fragment"));
                 if (i == 2) mineral(mineral, companion, "silver_raw_block", 9, id("raw_silver_block"));
             } else if (i <= 5) {
@@ -111,7 +113,7 @@ public final class AlchemyDataProvider implements DataProvider {
                 mineral(mineral, companion, mineral + "_ore", i == 6 ? 4 : 6, "minecraft:" + mineral + "_ore", "minecraft:deepslate_" + mineral + "_ore");
                 mineral(mineral, companion, mineral + "_raw", 1, "minecraft:" + (i == 6 ? "redstone" : "lapis_lazuli"));
             } else {
-                mineral(mineral, companion, "quartz_ore", 1, "minecraft:nether_quartz_ore");
+                mineral(mineral, companion, "quartz_ore", 1, "minecraft:nether_quartz_ore", id("quartz_cinderstone"));
                 mineral(mineral, companion, "quartz_raw", 1, "minecraft:quartz");
             }
             fine(mineral, companion, mineral + "_crude", 1, id("crude_" + mineral + "_dust"));
@@ -140,7 +142,10 @@ public final class AlchemyDataProvider implements DataProvider {
         for (int i = 0; i < inputs.length; i++) {
             JsonObject input = ingredient(id("fume")); input.addProperty("nbt", "{forbidden_hex_fume:'forbidden_hex:" + inputs[i] + "_breath'}");
             JsonObject result = product("fume", 1, 1, 1); result.addProperty("nbt", "{forbidden_hex_fume:'forbidden_hex:" + REFINED[i] + "_breath'}");
-            if (i < 8) process("refine_" + REFINED[i], "refining", input, ingredient(id(reagents[i])), 0, 1, 0, result);
+            if (i < 8) {
+                JsonObject reagent = i == 0 ? ingredient(id(reagents[i]), "forbidden_hex:ember_crystal_dust") : ingredient(id(reagents[i]));
+                process("refine_" + REFINED[i], "refining", input, reagent, 0, 1, 0, result);
+            }
             else {
                 JsonObject bottle = json("{\"item\":\"minecraft:glass_bottle\",\"min\":1,\"max\":1}");
                 process("refine_" + REFINED[i], "refining", input, ingredient(id(reagents[i])), 0, 1, 0, result, bottle);

@@ -1,0 +1,12 @@
+{
+  "type": "forge:add_spawns",
+  "biomes": "#forbidden_hex:ash_beetle_habitat",
+  "spawners": [
+    {
+      "type": "forbidden_hex:ash_beetle",
+      "weight": 2,
+      "minCount": 1,
+      "maxCount": 2
+    }
+  ]
+}

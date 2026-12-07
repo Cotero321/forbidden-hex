@@ -1,5 +1,6 @@
 package com.example.akaishi.forbidden.mixin;
 
+import com.example.akaishi.forbidden.forge.magic.visual.ancient.AncientCastGesture;
 import com.example.akaishi.forbidden.forge.magic.visual.ancient.AncientCombatPose;
 import com.example.akaishi.forbidden.forge.magic.visual.ancient.arc.AncientFlashActor;
 import net.minecraft.client.Minecraft;
@@ -29,5 +30,7 @@ public class AncientFlashPlayerPoseMixin {
                                       float headYaw, float headPitch, CallbackInfo callback) {
         if (entity instanceof AbstractClientPlayer player && !AncientCombatPose.holdsBladeForFlash(player))
             AncientFlashActor.poseArms(player, (PlayerModel<?>)(Object)this, Minecraft.getInstance().getFrameTime());
+        if (entity instanceof AbstractClientPlayer player)
+            AncientCastGesture.poseArms(player, (PlayerModel<?>)(Object)this, Minecraft.getInstance().getFrameTime());
     }
 }

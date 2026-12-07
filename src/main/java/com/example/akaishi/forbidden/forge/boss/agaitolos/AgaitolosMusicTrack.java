@@ -25,7 +25,7 @@ public final class AgaitolosMusicTrack extends AbstractTickableSoundInstance {
     private int fadeOutTicks;
     private boolean fadingOut;
 
-    AgaitolosMusicTrack(SoundEvent event, boolean loop, float baseVolume, int fadeInTicks, long seed) {
+    public AgaitolosMusicTrack(SoundEvent event, boolean loop, float baseVolume, int fadeInTicks, long seed) {
         super(event, SoundSource.MUSIC, RandomSource.create(seed));
         this.looping = loop;
         this.delay = 0;
@@ -61,12 +61,12 @@ public final class AgaitolosMusicTrack extends AbstractTickableSoundInstance {
     }
 
     /** 距离增益（0~1），由管理器逐 tick 写入 */
-    void setGain(float gain) {
+    public void setGain(float gain) {
         this.gain = Math.max(0.0F, Math.min(1.0F, gain));
     }
 
     /** 在给定 tick 数内淡出后停止；0 = 立即停止 */
-    void fadeOut(int ticks) {
+    public void fadeOut(int ticks) {
         if (ticks <= 0) {
             fade = 0.0F;
             stop();

@@ -1,6 +1,8 @@
 package com.example.akaishi.forbidden.forge.nether;
 
 import com.example.akaishi.forbidden.nether.worldgen.*;
+import com.example.akaishi.forbidden.nether.survival.UpperFarmContent;
+import com.example.akaishi.forbidden.nether.survival.UpperSettlementContent;
 import com.mojang.serialization.JsonOps;
 import java.util.ArrayDeque;
 import java.util.HashMap;
@@ -19,7 +21,9 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.NoiseColumn;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BedPart;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.dimension.LevelStem;
 import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
@@ -69,7 +73,7 @@ public final class NetherSettlementGameTests {
             var shaft = new T1PassageLayout(passage);
             var program = new HashMap<BlockPos,BlockState>(shaft.blocks());
             var feet = new HashSet<BlockPos>();
-            for (var kind : NetherSettlementLayout.Kind.values()) {
+            for (var kind : NetherSettlementLayout.Kind.V1_MODULES) {
                 var layout = new NetherSettlementLayout(new NetherSettlementLayout.Plan(passage,kind));
                 for (var e : layout.blocks().entrySet()) {
                     h.assertTrue(!shaft.blocks().containsKey(e.getKey()),"Settlement rewrites persisted T1 geometry");
@@ -122,8 +126,38 @@ public final class NetherSettlementGameTests {
             var chunks=layout.blocks().keySet().stream().map(ChunkPos::new).distinct().sorted(java.util.Comparator.comparingLong(ChunkPos::toLong).reversed()).toList();
             for (var cp : chunks) piece.postProcess(level,null,null,RandomSource.create(0),new BoundingBox(cp.getMinBlockX(),0,cp.getMinBlockZ(),cp.getMaxBlockX(),255,cp.getMaxBlockZ()),cp,BlockPos.ZERO);
             h.assertTrue(writes.equals(layout.blocks()),"Actual reverse chunk placement changed the complete program");
+            if (plan.village()) {
+                checkVillageHomes(h, plan, writes);
+                var mirror = new NetherSettlementLayout.Plan(new T1PassageLayout.Plan(-24,40,95,150,1,32),kind);
+                checkVillageHomes(h, mirror, new NetherSettlementLayout(mirror).blocks());
+            }
         }
-        pass(h,"all six piece kinds saved/reloaded and actual postProcess clips checked");
+        pass(h,"all piece kinds saved/reloaded, chunk clipping and both orientations of village homes checked");
+    }
+
+    private static void checkVillageHomes(GameTestHelper h, NetherSettlementLayout.Plan plan, Map<BlockPos,BlockState> blocks) {
+        boolean small = plan.kind() == NetherSettlementLayout.Kind.HAMLET;
+        boolean town = plan.kind() == NetherSettlementLayout.Kind.MARKET_TOWN;
+        var residents = UpperVillagePlan.residents(plan);
+        h.assertTrue(residents.size() == (small ? 5 : town ? 14 : 8), "Unexpected census in "+plan.kind());
+        var beds = new HashSet<BlockPos>();
+        var bedBlock = UpperSettlementContent.EMBER_WOOL_BED.get();
+        for (var resident : residents) {
+            var head = blocks.get(resident.bed());
+            h.assertTrue(beds.add(resident.bed()) && head != null && head.is(bedBlock)
+                    && head.getValue(BedBlock.PART) == BedPart.HEAD, "Resident missing a private bed at "+resident.bed());
+            var foot = blocks.get(resident.bed().relative(head.getValue(BedBlock.FACING).getOpposite()));
+            h.assertTrue(foot != null && foot.is(bedBlock) && foot.getValue(BedBlock.PART) == BedPart.FOOT,
+                    "Mismatched bed foot in "+plan.kind());
+            for (var pos : java.util.List.of(resident.home(), resident.refuge(), resident.meeting(), resident.work()))
+                h.assertTrue(blocks.containsKey(pos) && blocks.get(pos).isAir() && !blocks.get(pos.below()).isAir(),
+                        "Blocked or unsupported resident destination at "+pos);
+        }
+        long heads = blocks.values().stream().filter(state -> state.is(bedBlock)
+                && state.getValue(BedBlock.PART) == BedPart.HEAD).count();
+        h.assertTrue(heads == residents.size() + (small ? 1 : town ? 3 : 2), "Guest beds unavailable in "+plan.kind());
+        long farmland = blocks.values().stream().filter(state -> state.is(UpperFarmContent.FARMLAND.get())).count();
+        h.assertTrue(farmland == 24 * (small ? 2 : town ? 8 : 4), "Field overlaps another module in "+plan.kind());
     }
 
     @GameTest(template="brewing_empty",timeoutTicks=1800)
@@ -156,7 +190,7 @@ public final class NetherSettlementGameTests {
             var pieces = new java.util.ArrayList<net.minecraft.world.level.levelgen.structure.StructurePiece>();
             pieces.add(new T1PassagePiece(passage));
             var program = new HashMap<BlockPos,BlockState>(new T1PassageLayout(passage).blocks());
-            for (var kind : NetherSettlementLayout.Kind.values()) {
+            for (var kind : NetherSettlementLayout.Kind.V1_MODULES) {
                 var plan = new NetherSettlementLayout.Plan(passage,kind);
                 pieces.add(new NetherSettlementPiece(plan));
                 program.putAll(new NetherSettlementLayout(plan).blocks());

@@ -1,0 +1,14 @@
+{
+  "variants": {
+    "axis=x": {
+      "model": "forbidden_hex:block/stone_gutter"
+    },
+    "axis=y": {
+      "model": "forbidden_hex:block/stone_gutter"
+    },
+    "axis=z": {
+      "model": "forbidden_hex:block/stone_gutter",
+      "y": 90
+    }
+  }
+}

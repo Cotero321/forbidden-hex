@@ -1,6 +1,9 @@
 package com.example.akaishi.forbidden.effect;
 
 import com.example.akaishi.AkaishiMod;
+import com.example.akaishi.forbidden.ritual.pact.RitualFeather;
+import com.example.akaishi.forbidden.ritual.pact.RitualInfernalEmpower;
+import com.example.akaishi.forbidden.ritual.pact.RitualWitheringCurse;
 import dev.architectury.registry.registries.Registrar;
 import dev.architectury.registry.registries.RegistrarManager;
 import dev.architectury.registry.registries.RegistrySupplier;
@@ -39,6 +42,9 @@ public final class AkaishiForbiddenEffects {
      * <p>施加侧入口见母神祭坛（{@code AkaishiMotherAltarBlockEntity} / {@code AkaishiAltarRitual}）与禁断饰品。
      */
     public static RegistrySupplier<MobEffect> UNNAMEABLE;
+    public static RegistrySupplier<MobEffect> RITUAL_FEATHER;
+    public static RegistrySupplier<MobEffect> RITUAL_INFERNAL_EMPOWER;
+    public static RegistrySupplier<MobEffect> RITUAL_WITHERING_CURSE;
 
     private AkaishiForbiddenEffects() {
     }
@@ -50,5 +56,10 @@ public final class AkaishiForbiddenEffects {
                 SanityRestoreEffect::new);
         DOOM = registrar.register(new ResourceLocation(AkaishiMod.MOD_ID, "doom"), DoomEffect::new);
         UNNAMEABLE = registrar.register(new ResourceLocation(AkaishiMod.MOD_ID, "unnameable"), UnnameableEffect::new);
+        RITUAL_INFERNAL_EMPOWER = registrar.register(new ResourceLocation(AkaishiMod.MOD_ID,
+                "ritual_infernal_empower"), RitualInfernalEmpower::new);
+        RITUAL_WITHERING_CURSE = registrar.register(new ResourceLocation(AkaishiMod.MOD_ID,
+                "ritual_withering_curse"), RitualWitheringCurse::new);
+        RITUAL_FEATHER = registrar.register(new ResourceLocation(AkaishiMod.MOD_ID, "ritual_feather"), RitualFeather::new);
     }
 }

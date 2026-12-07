@@ -1,5 +1,6 @@
 package com.example.akaishi.forbidden.brewing;
 
+import com.example.akaishi.forbidden.block.AkaishiForbiddenBlocks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
@@ -34,7 +35,8 @@ public final class BrewingWorldRestoration extends SavedData {
         Entry entry = entries.get(pos);
         return entry != null && entry.original.getFluidState().is(FluidTags.LAVA);
     }
-    public boolean hasRoom() { return entries.size() < MAX_ENTRIES; }
+    public boolean hasRoom() { return hasRoom(1); }
+    public boolean hasRoom(int additionalEntries) { return additionalEntries <= MAX_ENTRIES - entries.size(); }
     public int size() { return entries.size(); }
 
     public void remember(BlockPos pos, BlockState original, BlockState expected, long expires, UUID aura) {
@@ -93,8 +95,10 @@ public final class BrewingWorldRestoration extends SavedData {
                 BlockState original = NbtUtils.readBlockState(BuiltInRegistries.BLOCK.asLookup(), entry.getCompound("Original"));
                 BlockState expected = NbtUtils.readBlockState(BuiltInRegistries.BLOCK.asLookup(), entry.getCompound("Expected"));
                 if (original.hasBlockEntity() || expected.hasBlockEntity()) continue;
+                // Wall integrity exists only while the level is running. Release saved wall blocks on load.
+                boolean wall = expected.is(AkaishiForbiddenBlocks.ANCIENT_BARRIER.get());
                 result.entries.put(BlockPos.of(entry.getLong("Pos")), new Entry(original, expected,
-                        entry.getLong("Expires"), entry.hasUUID("Aura") ? entry.getUUID("Aura") : null));
+                        wall ? 0 : entry.getLong("Expires"), !wall && entry.hasUUID("Aura") ? entry.getUUID("Aura") : null));
             } catch (IllegalArgumentException ignored) { }
         }
         return result;

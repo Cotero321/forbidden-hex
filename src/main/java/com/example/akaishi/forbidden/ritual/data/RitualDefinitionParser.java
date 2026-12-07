@@ -92,6 +92,20 @@ public final class RitualDefinitionParser {
         int hold = integer(o, root, "hold_ticks", 0, 72000, DEFAULT_HOLD_TICKS);
         int san = integer(o, root, "san_loss", 0, 100, 0);
         List<Outcome> outcomes = outcomes(o, root);
+        Outcome primary = outcomes.get(0);
+        if (primary instanceof Outcome.Recall || primary instanceof Outcome.FollowBond
+                || primary instanceof Outcome.Swap || primary instanceof Outcome.MutationFeather
+                || primary instanceof Outcome.BoundWound || primary instanceof Outcome.WitheringCurse) {
+            ResourceLocation pact = new ResourceLocation("forbidden_hex", "forbidden_hex_life_pact");
+            long credentials = stages.get(0).offerings().stream()
+                    .filter(offering -> offering instanceof Offering.Credential credential && credential.id().equals(pact)).count();
+            if (credentials != 1) throw fail(at(root, "stages"), "pact outcomes require one Life Pact credential in stage one");
+            for (Stage stage : stages) {
+                if (stage.offerings().stream().anyMatch(offering -> offering instanceof Offering.Item item && item.id().equals(pact))) {
+                    throw fail(at(root, "stages"), "pact outcomes must not consume a Life Pact");
+                }
+            }
+        }
         return new RitualDefinition(id, category, centerItem, unlockKey, conditions, success, stages, failAt, hold, san,
                 outcomes);
     }
@@ -204,7 +218,10 @@ public final class RitualDefinitionParser {
             int energy = integer(s, sp, "energy_per_s", 0, 64, null);
             List<Offering> offerings = offerings(s, sp, refs);
             int items = 0;
-            for (Offering offering : offerings) if (offering instanceof Offering.Item item) items += item.count();
+            for (Offering offering : offerings) {
+                if (offering instanceof Offering.Item item) items += item.count();
+                else if (offering instanceof Offering.Credential) items++;
+            }
             // 每座基座只放 1 件，共 8 座
             if (items > 8) throw fail(at(sp, "offerings"), "item offerings need " + items + " pedestals, only 8 exist");
             result.add(new Stage(duration, energy, offerings, fx(s, sp)));
@@ -234,6 +251,11 @@ public final class RitualDefinitionParser {
                     only(o, op, "type", "id", "count");
                     ResourceLocation id = reference(o, op, "id", refs::item, "item");
                     result.add(new Offering.Item(id, integer(o, op, "count", 1, 64, 1)));
+                }
+                case "credential" -> {
+                    only(o, op, "type", "id");
+                    ResourceLocation id = reference(o, op, "id", refs::item, "item");
+                    result.add(new Offering.Credential(id));
                 }
                 case "block" -> {
                     only(o, op, "type", "id", "offset");
@@ -309,6 +331,83 @@ public final class RitualDefinitionParser {
                         throw fail(at(op, "radius"), "only valid with targets within_blocks");
                     }
                     result.add(new Outcome.Teleport(destination, targets, integer(o, op, "radius", 1, 16, 3)));
+                }
+                case "recall", "follow_bond", "swap" -> {
+                    only(o, op, "type");
+                    if (array.size() != 1) throw fail(p, type + " must be the sole outcome");
+                    result.add(switch (type) {
+                        case "recall" -> new Outcome.Recall();
+                        case "follow_bond" -> new Outcome.FollowBond();
+                        default -> new Outcome.Swap();
+                    });
+                }
+                case "mutation_feather" -> {
+                    only(o, op, "type", "duration_s");
+                    if (array.size() != 1) throw fail(p, type + " must be the sole outcome");
+                    result.add(new Outcome.MutationFeather(integer(o, op, "duration_s", 1, 3600, null)));
+                }
+                case "life_drain" -> {
+                    only(o, op, "type", "donor_radius", "half_hp_per_s", "max_total_half_hp");
+                    if (array.size() != 1) throw fail(p, type + " must be the sole outcome");
+                    result.add(new Outcome.LifeDrain(integer(o, op, "donor_radius", 1, 16, null),
+                            integer(o, op, "half_hp_per_s", 1, 2, null),
+                            integer(o, op, "max_total_half_hp", 1, 20, null)));
+                }
+                case "infernal_empower" -> {
+                    only(o, op, "type", "radius", "duration_s", "energy_per_s");
+                    if (array.size() != 1) throw fail(p, type + " must be the sole outcome");
+                    result.add(new Outcome.InfernalEmpower(integer(o, op, "radius", 1, 16, null),
+                            integer(o, op, "duration_s", 1, 3600, null),
+                            integer(o, op, "energy_per_s", 1, 64, null)));
+                }
+                case "bound_wound" -> {
+                    only(o, op, "type", "radius", "amount_half_hp");
+                    if (array.size() != 1) throw fail(p, type + " must be the sole outcome");
+                    result.add(new Outcome.BoundWound(integer(o, op, "amount_half_hp", 1, 16, null),
+                            integer(o, op, "radius", 1, 64, null)));
+                }
+                case "withering_curse" -> {
+                    only(o, op, "type", "radius", "duration_s");
+                    if (array.size() != 1) throw fail(p, type + " must be the sole outcome");
+                    result.add(new Outcome.WitheringCurse(integer(o, op, "radius", 1, 64, null),
+                            integer(o, op, "duration_s", 1, 3600, null)));
+                }
+                case "weather" -> {
+                    only(o, op, "type", "target", "duration_s");
+                    if (array.size() != 1) throw fail(p, "weather must be the sole outcome");
+                    String target = string(o, op, "target");
+                    if (!target.equals("rain") && !target.equals("clear")) {
+                        throw fail(at(op, "target"), "expected rain or clear");
+                    }
+                    result.add(new Outcome.Weather(target.equals("rain"),
+                            integer(o, op, "duration_s", 1, 3600, null)));
+                }
+                case "life_energy" -> {
+                    only(o, op, "type", "donor_radius", "altar_radius", "half_hp_per_s", "units_per_half_hp", "donors");
+                    if (array.size() != 1) throw fail(p, "life_energy must be the sole outcome");
+                    JsonArray donors = asArray(required(o, op, "donors"), at(op, "donors"));
+                    if (donors.isEmpty() || donors.size() > 32) throw fail(at(op, "donors"), "expected 1 to 32 donors");
+                    Set<ResourceLocation> whitelist = new java.util.HashSet<>();
+                    for (int j = 0; j < donors.size(); j++) {
+                        String key = at(at(op, "donors"), j);
+                        JsonElement element = donors.get(j);
+                        if (!element.isJsonPrimitive() || !element.getAsJsonPrimitive().isString()) {
+                            throw fail(key, "expected a string");
+                        }
+                        ResourceLocation donor = location(element.getAsString(), key);
+                        if (!BuiltInRegistries.ENTITY_TYPE.containsKey(donor) || !whitelist.add(donor)) {
+                            throw fail(key, "unknown or duplicate donor");
+                        }
+                    }
+                    result.add(new Outcome.LifeEnergy(integer(o, op, "donor_radius", 1, 16, null),
+                            integer(o, op, "altar_radius", 1, 64, null),
+                            integer(o, op, "half_hp_per_s", 1, 20, null),
+                            integer(o, op, "units_per_half_hp", 1, 1000, null), Set.copyOf(whitelist)));
+                }
+                case "summon_chimera" -> {
+                    only(o, op, "type");
+                    if (array.size() != 1) throw fail(p, "summon_chimera must be the sole outcome");
+                    result.add(new Outcome.SummonChimera());
                 }
                 default -> throw fail(at(op, "type"), "unknown or not yet implemented outcome type '" + type + "'");
             }

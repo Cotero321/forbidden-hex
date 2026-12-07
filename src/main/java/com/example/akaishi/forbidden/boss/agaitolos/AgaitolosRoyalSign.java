@@ -1,5 +1,7 @@
 package com.example.akaishi.forbidden.boss.agaitolos;
 
+import com.example.akaishi.forbidden.sound.AkaishiForbiddenSounds;
+
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -123,6 +125,7 @@ public final class AgaitolosRoyalSign extends PathfinderMob {
                 || !(source.getEntity() instanceof LivingEntity attacker) || attacker == queen || attacker == this
                 || attacker.isSpectator() || queen.isAlliedTo(attacker)) return false;
         if (kind()==SEAL) {
+            AgaitolosBattleSounds.play(level(), position(), AkaishiForbiddenSounds.AGAITOLOS_SFX_SIGN_BREAK);
             discard();
             queen.noticeBrokenSeal();
             if (--seals.remaining == 0 && !seals.expired) queen.royalDuel().stagger(queen, 24);
@@ -132,6 +135,7 @@ public final class AgaitolosRoyalSign extends PathfinderMob {
         entityData.set(REFLECTED, true);
         velocity = attacker.getLookAngle().normalize().scale(.32);
         entityData.set(VECTOR, velocity.toVector3f());
+        AgaitolosBattleSounds.play(level(), position(), AkaishiForbiddenSounds.AGAITOLOS_SFX_ORB_RICOCHET);
         return true;
     }
 }

@@ -20,8 +20,16 @@ final class CoreRuneGeometry {
 
     private CoreRuneGeometry() {}
 
-    /** 符号缩放到刚好填满半径约 0.055 格的凹槽（字形墨迹约 8px，故 0.0055 得到约 0.044 格）。 */
-    private static final float SCALE = 0.0055f;
+    /**
+     * 凹槽为半宽 0.033 的方块。rune_v2 字形墨迹最宽 12px、纵向占第 1–11 行（ascent 10，第 10–11 行为下伸），
+     * 0.0045 时凹槽半宽约 7.3px，可容纳 12×11 墨迹并留约 1px 边。
+     */
+    private static final float SCALE = 0.0045f;
+    /**
+     * 位图字形顶边位于绘制 y 下方 (7 − ascent) = −3px；墨迹第 1–11 行即 y−2…y+9，中心 y+3.5。
+     * 以 −3.5 绘制使墨迹中心对齐凹槽中心。
+     */
+    private static final float CELL_CENTER_Y = 3.5f;
 
     static void draw(PoseStack pose, MultiBufferSource buffers, float x, float y,
                      MagicWord word, String inkId, int light) {
@@ -33,7 +41,7 @@ final class CoreRuneGeometry {
         pose.pushPose();
         pose.translate(x, y, 0.048f);
         pose.scale(SCALE, -SCALE, SCALE);      // Y 取负：字体坐标向下为正
-        font.drawInBatch(sequence, -font.width(sequence) / 2f, -4f, 0xFF000000 | ink, false,
+        font.drawInBatch(sequence, -font.width(sequence) / 2f, -CELL_CENTER_Y, 0xFF000000 | ink, false,
                 pose.last().pose(), buffers, Font.DisplayMode.NORMAL, 0, light);
         pose.popPose();
     }

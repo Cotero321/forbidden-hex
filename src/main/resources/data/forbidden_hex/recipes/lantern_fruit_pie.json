@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "forbidden_hex:lantern_fruit"
+    },
+    {
+      "item": "forbidden_hex:ash_flatbread"
+    }
+  ],
+  "result": {
+    "item": "forbidden_hex:lantern_fruit_pie"
+  }
+}

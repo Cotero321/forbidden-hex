@@ -23,7 +23,7 @@ public final class WordSoundGameTests {
     @GameTest(template = "brewing_empty")
     public static void word_sounds_are_registered_and_playable(GameTestHelper helper) throws Exception {
         helper.assertTrue(WordSoundCatalog.inspect().isEmpty(), WordSoundCatalog.inspect().toString());
-        helper.assertTrue(WordSoundCatalog.cues().size() == 46, "Expected 46 word sound cues");
+        helper.assertTrue(WordSoundCatalog.cues().size() == 67, "Expected 67 word sound cues");
         var legacy = new HashSet<>(SpellSoundCatalog.events());
         var sounds = json("/assets/forbidden_hex/sounds.json");
         var zh = json("/assets/forbidden_hex/lang/zh_cn.json");
@@ -49,6 +49,12 @@ public final class WordSoundGameTests {
         helper.assertTrue("project".equals(WordSoundCatalog.forLabel("投")), "project delivery mapping");
         helper.assertTrue(WordSoundCatalog.forLabel("自身") == null, "Delivery family must not map to a word sound");
         helper.assertTrue(WordSoundCatalog.forWordId("forbidden_hex:word_restrain") == null, "Modifier must not map to a word sound");
+        var stop = com.example.akaishi.forbidden.magic.rework.ReworkCastSessions.Stop.class;
+        helper.assertTrue("no_resources".equals(WordSoundCatalog.forFailure(Enum.valueOf(stop, "NO_RESOURCES").ordinal())), "no_resources failure mapping");
+        helper.assertTrue("cooldown_denied".equals(WordSoundCatalog.forFailure(Enum.valueOf(stop, "COOLDOWN_CHANGED").ordinal())), "cooldown failure mapping");
+        helper.assertTrue("obstructed".equals(WordSoundCatalog.forFailure(Enum.valueOf(stop, "BINDING_INVALID").ordinal())), "binding failure mapping");
+        helper.assertTrue("cancel".equals(WordSoundCatalog.forFailure(Enum.valueOf(stop, "RELEASED").ordinal())), "released failure mapping");
+        helper.assertTrue("cancel".equals(WordSoundCatalog.forFailure(-1)), "unknown failure mapping");
         helper.succeed();
     }
 

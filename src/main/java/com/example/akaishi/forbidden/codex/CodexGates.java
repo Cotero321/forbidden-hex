@@ -34,7 +34,7 @@ import java.util.Optional;
  * <p><b>代价与节流（关键）</b>：六种条件里有两类是"贵查询"——
  * 物品要扫背包，地点可能要查结构。因此本类的求值<b>只在两个时机</b>被调用：
  * ① 打开秘典菜单后推快照时；② 收到一次研究请求时。绝不在玩家 tick 里跑，
- * 所以"每玩家每秒一次结构查询"这类预算根本不会被触及（详见 {@code AkaishiCodexSync} 的触发时机）。
+ * 所以"每玩家每秒一次结构查询"这类预算根本不会被触及。
  * 结构判定用 {@code getStructureWithPieceAt}（只读本区块已加载的结构表），
  * 不用跨区块搜索；伤害标签判定只在有记档时才查注册表。
  *
@@ -183,7 +183,7 @@ public final class CodexGates {
      *
      * <p><b>"去过"的落地口径</b>：用户要求"拿 {@code ServerPlayer} 现算即可"，
      * 故此处判据是"求值这一刻玩家人在该处"（不额外记轨迹；轨迹会引入一套新的落盘与容错）。
-     * 求值时机被 {@link AkaishiCodexSync} 限定在"打开界面 / 收到请求"，因此玩家站在洞里翻开秘典
+     * 求值时机被 the held codex 限定在"打开界面 / 收到请求"，因此玩家站在洞里翻开秘典
      * 就能满足"去过幽匿之地"。
      */
     private static CodexCondition location(ServerPlayer player, CodexRequirement requirement) {

@@ -1,5 +1,6 @@
 package com.example.akaishi.forbidden.alchemy;
 
+import com.example.akaishi.forbidden.altar.workbench.SourceCrafting;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
 import net.minecraft.core.RegistryAccess;
@@ -16,7 +17,7 @@ import net.minecraft.world.level.Level;
 
 import java.util.List;
 
-public final class AlchemyUpgradeRecipe extends ShapelessRecipe {
+public final class AlchemyUpgradeRecipe extends ShapelessRecipe implements SourceCrafting {
     private final AlchemyContent.Kind inputKind;
 
     private AlchemyUpgradeRecipe(ShapelessRecipe recipe) {
@@ -70,6 +71,12 @@ public final class AlchemyUpgradeRecipe extends ShapelessRecipe {
     public RecipeSerializer<?> getSerializer() {
         return AlchemyContent.UPGRADE_SERIALIZER.get();
     }
+
+    @Override public net.minecraft.world.item.crafting.RecipeType<?> getType() { return SourceCrafting.super.getType(); }
+    @Override public int halfUnits() { return 100; }
+    @Override public ResourceLocation knowledge() { return SourceCrafting.key("source_machines"); }
+    @Override public boolean isSpecial() { return true; }
+    @Override public boolean acceptsCenter(ItemStack stack) { return stack.is(AlchemyContent.BLOCKS.get(inputKind).get().asItem()); }
 
     public static final class Serializer implements RecipeSerializer<AlchemyUpgradeRecipe> {
         private final ShapelessRecipe.Serializer delegate = new ShapelessRecipe.Serializer();

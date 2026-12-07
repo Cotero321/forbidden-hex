@@ -1,4 +1,5 @@
 {
+  "unlock_key": "forbidden_hex:codex/red_summon_lightning",
   "category": "nether",
   "center_item": "minecraft:lightning_rod",
   "success": {

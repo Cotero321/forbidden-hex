@@ -101,6 +101,10 @@ public final class BrewingPotionGameTests {
         check(BrewingPotionData.read(tag).isEmpty(), "v2 cannot use legacy repair path");
         tag = custom.save(); tag.putInt("capacity", 0);
         check(BrewingPotionData.read(tag).isEmpty(), "NBT cannot bypass effect capacity");
+        tag = custom.save(); tag.putString("hide_particles", "false");
+        check(BrewingPotionData.read(tag).isEmpty(), "Malformed particle visibility flag must be rejected");
+        tag = custom.save(); tag.putInt("pressure_plates", 1);
+        check(BrewingPotionData.read(tag).isEmpty(), "Malformed pressure plate flag must be rejected");
         BrewingPotionData old = new BrewingPotionData(1, 1, 1, BrewingPotionData.Delivery.DRINK, false, false,
                 List.of(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 100)));
         CompoundTag legacy = old.save(); legacy.remove("effect_costs");

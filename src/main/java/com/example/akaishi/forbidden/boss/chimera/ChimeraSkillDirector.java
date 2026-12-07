@@ -29,6 +29,7 @@ import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import com.example.akaishi.forbidden.entity.AkaishiForbiddenEntities;
+import com.example.akaishi.forbidden.sound.AkaishiForbiddenSounds;
 
 import java.util.List;
 import java.util.ArrayList;
@@ -222,6 +223,13 @@ public final class ChimeraSkillDirector {
                 : action == Action.BIRD_PECK ? WINDUP_TICKS / 2 : action == Action.DRAGON_SHIELD ? 30
                 : action == Action.BIRD_CHANT ? 40 : WINDUP_TICKS;
         chimera.setHeadAction(head, action);
+        var warning = switch (action) {
+            case WOLF_BITE, WOLF_CLAW -> AkaishiForbiddenSounds.CHIMERA_SFX_WOLF_WARN;
+            case DRAGON_BREATH, DRAGON_BEAM -> AkaishiForbiddenSounds.CHIMERA_SFX_DRAGON_WARN;
+            case BIRD_PECK, BIRD_SONIC -> AkaishiForbiddenSounds.CHIMERA_SFX_BIRD_WARN;
+            default -> null;
+        };
+        if (warning != null) ChimeraSounds.play(level, chimera.headPosition(head), warning);
         return true;
     }
 
@@ -240,6 +248,7 @@ public final class ChimeraSkillDirector {
             if (remaining >= CHANNEL_TICKS) {
                 telegraph(chimera, level, head);
             } else if ((CHANNEL_TICKS - 1 - remaining) % PULSE_INTERVAL_TICKS == 0) {
+                if (remaining == CHANNEL_TICKS - 1) chimera.startDragonChannelSound();
                 if (action == Action.DRAGON_BEAM) beam(chimera, level, target);
                 else breath(chimera, level, target, revision);
             }
@@ -273,6 +282,11 @@ public final class ChimeraSkillDirector {
 
     private void melee(ChimeraEntity chimera, ChimeraHead head, Player target) {
         if (chimera.isFlyingMode() || chimera.distanceToSqr(target) > 16D || !chimera.hasLineOfSight(target)) return;
+        if (head == ChimeraHead.WOLF) {
+            ChimeraSounds.play(chimera.level(), chimera.headPosition(head), AkaishiForbiddenSounds.CHIMERA_SFX_WOLF_BITE);
+        } else if (head == ChimeraHead.BIRD) {
+            ChimeraSounds.play(chimera.level(), chimera.headPosition(head), AkaishiForbiddenSounds.CHIMERA_SFX_BIRD_PECK);
+        }
         DamageSource source = chimera.damageSources().mobAttack(chimera);
         HitOutcome outcome = hitWithShieldProbe(target, source, baseDamage(chimera) * chimera.meleeDamageMultiplier());
         if (outcome.blocked()) {
@@ -288,6 +302,7 @@ public final class ChimeraSkillDirector {
     private void claw(ChimeraEntity chimera, ServerLevel level, Player target, int revision) {
         Vec3 aim = target.position().subtract(chimera.position()).multiply(1D, 0D, 1D);
         if (aim.lengthSqr() < 1.0E-12D) return;
+        ChimeraSounds.play(level, chimera.headPosition(ChimeraHead.WOLF), AkaishiForbiddenSounds.CHIMERA_SFX_WOLF_CLAW);
         Vec3 direction = aim.normalize();
         int index = ChimeraHead.WOLF.index();
         for (Player player : level.getEntitiesOfClass(Player.class, chimera.getBoundingBox().inflate(4D), ChimeraSkillDirector::eligible)) {
@@ -362,6 +377,7 @@ public final class ChimeraSkillDirector {
     }
 
     private static void sonic(ChimeraEntity chimera) {
+        ChimeraSounds.play(chimera.level(), chimera.headPosition(ChimeraHead.BIRD), AkaishiForbiddenSounds.CHIMERA_SFX_BIRD_SONIC);
         for (Player player : chimera.level().getEntitiesOfClass(Player.class, chimera.getBoundingBox().inflate(5D), ChimeraSkillDirector::eligible)) {
             if (!chimera.isAlive()) return;
             if (chimera.distanceToSqr(player) > 25D || !chimera.hasLineOfSight(player)) continue;
@@ -441,6 +457,9 @@ public final class ChimeraSkillDirector {
         actions[index] = Action.NONE;
         chimera.setHeadAction(head, Action.NONE);
         targets[index] = null;
+        if (!chimera.isHeadDisabled(head)) {
+            ChimeraSounds.play(chimera.level(), chimera.headPosition(head), AkaishiForbiddenSounds.CHIMERA_SFX_HEAD_DISABLED);
+        }
         chimera.setHeadDisabled(head, true);
     }
 
@@ -576,6 +595,7 @@ public final class ChimeraSkillDirector {
             setDeltaMovement(direction.scale(SPEED));
             hasImpulse = true;
             hurtMarked = true;
+            ChimeraSounds.play(server, position(), AkaishiForbiddenSounds.CHIMERA_SFX_ORB_REFLECT);
             return true;
         }
 

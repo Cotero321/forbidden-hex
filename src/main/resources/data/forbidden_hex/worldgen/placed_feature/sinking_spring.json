@@ -1,0 +1,9 @@
+{
+  "feature": "forbidden_hex:sinking_spring",
+  "placement": [
+    {
+      "type": "minecraft:rarity_filter",
+      "chance": 6
+    }
+  ]
+}

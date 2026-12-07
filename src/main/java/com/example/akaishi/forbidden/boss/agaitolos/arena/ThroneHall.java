@@ -95,6 +95,11 @@ public record ThroneHall(PalacePrototypeLayout.Plan transform) {
         return toWorld(256, 32, 88);
     }
 
+    /** 站在王座前的台面，避开御座本身的碰撞箱。 */
+    BlockPos throneStand() {
+        return toWorld(256, 32, 111);
+    }
+
     /** 开战后女王的落脚点（design.json planned_boss_feet_xyz）。 */
     public BlockPos bossStart() {
         return toWorld(256, 24, 192);
@@ -112,6 +117,22 @@ public record ThroneHall(PalacePrototypeLayout.Plan transform) {
 
     public int doorMaxU() {
         return DOOR_CENTER_U + DOOR_WIDTH / 2;
+    }
+
+    enum EntranceSection { ELSEWHERE, APPROACH, PASSAGE, INSIDE }
+
+    EntranceSection entranceSection(BlockPos pos) {
+        if (pos.getY() < FEET_Y || pos.getY() >= FEET_Y + 8) return EntranceSection.ELSEWHERE;
+        int[] local = toLocal(pos);
+        if (local[0] < doorMinU() || local[0] >= doorMaxU() || local[1] < DOOR_V - 4 || local[1] >= 320) {
+            return EntranceSection.ELSEWHERE;
+        }
+        if (local[1] >= 307) return EntranceSection.APPROACH;
+        return local[1] >= 300 ? EntranceSection.PASSAGE : EntranceSection.INSIDE;
+    }
+
+    BlockPos entranceApproach() {
+        return toWorld(DOOR_CENTER_U, 24, 312);
     }
 
     /** 是否在王座长厅内（脚面至拱顶）。 */

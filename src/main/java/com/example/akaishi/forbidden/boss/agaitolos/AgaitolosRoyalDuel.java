@@ -1,5 +1,7 @@
 package com.example.akaishi.forbidden.boss.agaitolos;
 
+import com.example.akaishi.forbidden.sound.AkaishiForbiddenSounds;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.LivingEntity;
@@ -224,6 +226,11 @@ public final class AgaitolosRoyalDuel {
         face(boss);
         boss.startVisualAction(art.clip, attackLength);
         if (art.damage > 0) boss.setRoyalTelegraph(origin, direction);
+        if (art == Art.SWEEP) {
+            AgaitolosBattleSounds.play(boss, AkaishiForbiddenSounds.AGAITOLOS_SFX_SWEEP_WARN);
+        } else if (art == Art.HOOK) {
+            AgaitolosBattleSounds.play(boss, AkaishiForbiddenSounds.AGAITOLOS_SFX_HOOK_WARN);
+        }
         showedChain |= art == Art.CHAIN;
         if (art == Art.SHIFT) {
             nextShift = now + 200;
@@ -251,7 +258,16 @@ public final class AgaitolosRoyalDuel {
                 if (landing != null && safeArrival(boss, target, landing)) boss.teleportTo(landing.x, landing.y, landing.z);
             } else if (active == Art.ORB) {
                 if (canReach(boss, target)) AgaitolosRoyalSigns.orb(boss, direction);
-            } else if (active.damage > 0) strike(boss, target);
+            } else if (active.damage > 0) {
+                var sound = switch (active) {
+                    case SWEEP -> AkaishiForbiddenSounds.AGAITOLOS_SFX_SWEEP_RELEASE;
+                    case CHOP -> AkaishiForbiddenSounds.AGAITOLOS_SFX_CHOP_IMPACT;
+                    case HOOK -> AkaishiForbiddenSounds.AGAITOLOS_SFX_HOOK_RELEASE;
+                    default -> null;
+                };
+                if (sound != null) AgaitolosBattleSounds.play(boss, sound);
+                strike(boss, target);
+            }
         }
         if (active != resolving || age < attackLength) return;
         previous = active;

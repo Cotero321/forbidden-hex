@@ -44,6 +44,7 @@ public record RitualDefinition(
         if (!stages.isEmpty()) {
             for (Offering offering : stages.get(0).offerings()) {
                 if (offering instanceof Offering.Item item) items.merge(item.id(), item.count(), Integer::sum);
+                else if (offering instanceof Offering.Credential credential) items.merge(credential.id(), 1, Integer::sum);
             }
         }
         return items;
@@ -102,6 +103,9 @@ public record RitualDefinition(
         record Item(ResourceLocation id, int count) implements Offering {
         }
 
+        record Credential(ResourceLocation id) implements Offering {
+        }
+
         /** offset 相对核心，{x, y, z}。 */
         record Block(ResourceLocation id, int[] offset) implements Offering {
         }
@@ -125,6 +129,41 @@ public record RitualDefinition(
 
         /** targets 为 "initiator" 或 "within_blocks"（后者包含发起者，radius 为格数）。 */
         record Teleport(String destination, String targets, int radius) implements Outcome {
+        }
+
+        record Recall() implements Outcome {
+        }
+
+        record FollowBond() implements Outcome {
+        }
+
+        record Swap() implements Outcome {
+        }
+
+        record MutationFeather(int durationSeconds) implements Outcome {
+        }
+
+        record LifeDrain(int donorRadius, int halfHpPerSecond, int maxTotalHalfHp) implements Outcome {
+        }
+
+        record InfernalEmpower(int radius, int durationSeconds, int energyPerSecond) implements Outcome {
+        }
+
+        record BoundWound(int amountHalfHp, int radius) implements Outcome {
+        }
+
+        record WitheringCurse(int radius, int durationSeconds) implements Outcome {
+        }
+
+        record Weather(boolean rain, int durationSeconds) implements Outcome {
+        }
+
+        /** Health in half-HP increments and source energy in the altar's native half-units. */
+        record LifeEnergy(int donorRadius, int altarRadius, int halfHpPerSecond, int unitsPerHalfHp,
+                          Set<ResourceLocation> donors) implements Outcome {
+        }
+
+        record SummonChimera() implements Outcome {
         }
     }
 }

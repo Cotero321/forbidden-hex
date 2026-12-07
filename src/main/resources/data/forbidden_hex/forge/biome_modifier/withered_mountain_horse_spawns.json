@@ -1,0 +1,12 @@
+{
+  "type": "forge:add_spawns",
+  "biomes": "#forbidden_hex:withered_mountain_horse_habitat",
+  "spawners": [
+    {
+      "type": "forbidden_hex:withered_mountain_horse",
+      "weight": 1,
+      "minCount": 1,
+      "maxCount": 2
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "ABA"
+  ],
+  "key": {
+    "A": {
+      "item": "minecraft:mossy_cobblestone"
+    },
+    "B": {
+      "item": "minecraft:moss_block"
+    }
+  },
+  "result": {
+    "item": "forbidden_hex:forbidden_hex_ritual_moss_plinth",
+    "count": 2
+  }
+}

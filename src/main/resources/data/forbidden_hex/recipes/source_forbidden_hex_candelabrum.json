@@ -1,0 +1,23 @@
+{
+  "type": "forbidden_hex:source_crafting",
+  "center": {
+    "item": "minecraft:lantern"
+  },
+  "ingredients": [
+    {
+      "item": "minecraft:candle"
+    },
+    {
+      "item": "minecraft:candle"
+    },
+    {
+      "item": "minecraft:gold_ingot"
+    }
+  ],
+  "result": {
+    "item": "forbidden_hex:forbidden_hex_candelabrum",
+    "count": 1
+  },
+  "knowledge": "forbidden_hex:codex/candles",
+  "source_cost": 30
+}

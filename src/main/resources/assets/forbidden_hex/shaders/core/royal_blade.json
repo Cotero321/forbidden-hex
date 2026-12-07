@@ -13,6 +13,8 @@
     {"name": "FogShape", "type": "int", "count": 1, "values": [0]},
     {"name": "VisualTime", "type": "float", "count": 1, "values": [0]},
     {"name": "forbidden_hex_BladeGrain", "type": "float", "count": 1, "values": [0.44]},
-    {"name": "forbidden_hex_BladeDrift", "type": "float", "count": 1, "values": [0.72]}
+    {"name": "forbidden_hex_BladeDrift", "type": "float", "count": 1, "values": [0.72]},
+    {"name": "forbidden_hex_BladeSweep", "type": "float", "count": 1, "values": [0.0]},
+    {"name": "forbidden_hex_BladeConverge", "type": "float", "count": 1, "values": [0.0]}
   ]
 }

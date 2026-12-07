@@ -1,7 +1,11 @@
 package com.example.akaishi.forbidden.forge.boss.agaitolos;
 
+import com.example.akaishi.forbidden.boss.agaitolos.AgaitolosAnimations;
 import com.example.akaishi.forbidden.boss.agaitolos.AgaitolosEntity;
+import com.example.akaishi.forbidden.boss.agaitolos.AgaitolosLifecycle;
+import com.example.akaishi.forbidden.cinematic.AgaitolosIntroStage;
 import com.example.akaishi.forbidden.forge.client.ForbiddenVisualConfig;
+import com.example.akaishi.forbidden.forge.client.cinematic.AgaitolosIntroLayers;
 import com.ssakuracotero.umbralib.api.client.ClientVisualBudget;
 import com.example.akaishi.forbidden.forge.magic.visual.SpellVfx;
 import com.example.akaishi.forbidden.forge.magic.visual.SpellVisualPainter;
@@ -15,6 +19,7 @@ import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
+import org.joml.Quaternionf;
 import org.joml.Vector3f;
 import software.bernie.geckolib.cache.object.BakedGeoModel;
 import software.bernie.geckolib.cache.object.GeoBone;
@@ -26,10 +31,15 @@ import java.util.Map;
 import java.util.WeakHashMap;
 
 public class AgaitolosRenderer extends GeoEntityRenderer<AgaitolosEntity> {
+    private static final float REGALIA_SCALE = 0.87f;
+    // A slight tilt lets the shaft end and blade ornaments support the resting weapon together.
+    private static final Quaternionf SCYTHE_REST_ROTATION = new Quaternionf()
+            .rotateX((float) Math.toRadians(86)).rotateY((float) Math.toRadians(-8));
     private static final net.minecraft.resources.ResourceLocation REGALIA = new net.minecraft.resources.ResourceLocation("forbidden_hex", "geo/entity/agaitolos_regalia.geo.json");
     private static final net.minecraft.client.renderer.RenderType REGALIA_TYPE = net.minecraft.client.renderer.RenderType.entityCutoutNoCull(
             new net.minecraft.resources.ResourceLocation("forbidden_hex", "textures/entity/agaitolos_regalia.png"));
     private BakedGeoModel regalia;
+    private float scytheRestHeight;
     private List<Vec3> crescent = List.of(), talon = List.of();
 
     // The regalia is rigid. Its blade locators are in model pixels, already mirrored on X by GeckoLib.
@@ -43,10 +53,76 @@ public class AgaitolosRenderer extends GeoEntityRenderer<AgaitolosEntity> {
         return List.copyOf(points);
     }
 
-    // Bare shaft between the two collars. Rotate about the palm first, then bring that section to it.
+    // In carry, the foot of the shaft angles forward from the skirt while its side-to-side angle stays near vertical.
+    // The palm rests at shaft y -2.2, between collars 03 and 04. Strike frames retain the original mount.
+    private static final Quaternionf CARRY_ROTATION = new Quaternionf(-0.4913882f, 0.2275931f, 0.1885374f, 0.8192635f).normalize();
+    private static final float STRIKE_GRIP_Y = -3.8f, CARRY_GRIP_Y = 2.2f;
+
+    static float gripOffsetY(float carry) {
+        return STRIKE_GRIP_Y + (CARRY_GRIP_Y - STRIKE_GRIP_Y) * carry;
+    }
+
+    // Rotate about the palm first, then bring the chosen shaft section to it.
     static Matrix4f scytheMount(Matrix4f grip, float carry) {
-        return new Matrix4f(grip).rotateZ((float) Math.toRadians(40 * carry)).scale(0.87f)
-                .translate(0.205f / 16f, -3.8f / 16f, 0f);
+        return new Matrix4f(grip).rotate(new Quaternionf().slerp(CARRY_ROTATION, carry)).scale(REGALIA_SCALE)
+                .translate(0.205f / 16f, gripOffsetY(carry) / 16f, 0f);
+    }
+
+    @Override
+    protected float getDeathMaxRotation(AgaitolosEntity boss) {
+        return 0;
+    }
+
+    private record ReleasedScythe(long actionStart, Matrix4f held, Vec3 origin, Vec3 landing, float yaw) { }
+    private final Map<AgaitolosEntity, ReleasedScythe> releasedScythes = new WeakHashMap<>();
+
+    private Matrix4f fallingScythe(AgaitolosEntity boss, Vec3 origin, Matrix4f held, double age) {
+        double release = AgaitolosAnimations.SCYTHE_RELEASE_TICK;
+        ReleasedScythe released = releasedScythes.get(boss);
+        if (released == null || released.actionStart() != boss.getVisualActionStart() || age <= release) {
+            released = new ReleasedScythe(boss.getVisualActionStart(), new Matrix4f(held), origin,
+                    AgaitolosLifecycle.scytheLanding(boss), boss.yBodyRot);
+            releasedScythes.put(boss, released);
+        }
+        if (age <= release) return held;
+        var from = released.held().getTranslation(new Vector3f());
+        Vec3 offset = released.origin().subtract(origin);
+        from.add((float) offset.x, (float) offset.y, (float) offset.z);
+        float progress = (float) Math.min(1, (age - release) / (AgaitolosAnimations.SCYTHE_DROP_TICK - release));
+        Vec3 landing = released.landing().subtract(origin);
+        var rest = new Vector3f((float) landing.x, (float) landing.y + scytheRestHeight, (float) landing.z);
+        var flat = new Quaternionf().rotateY((float) Math.toRadians(-released.yaw()) + 0.18f)
+                .mul(SCYTHE_REST_ROTATION);
+        var rotation = released.held().getUnnormalizedRotation(new Quaternionf()).slerp(flat, progress);
+        from.lerp(rest, progress * progress);
+        return new Matrix4f().translationRotateScale(from, rotation, new Vector3f(REGALIA_SCALE));
+    }
+
+    private static float lowestWeaponY(PoseStack pose, GeoBone bone) {
+        pose.pushPose();
+        software.bernie.geckolib.util.RenderUtils.prepMatrixForBone(pose, bone);
+        float lowest = Float.POSITIVE_INFINITY;
+        if (!bone.isHidden()) {
+            for (var cube : bone.getCubes()) {
+                pose.pushPose();
+                software.bernie.geckolib.util.RenderUtils.translateToPivotPoint(pose, cube);
+                software.bernie.geckolib.util.RenderUtils.rotateMatrixAroundCube(pose, cube);
+                software.bernie.geckolib.util.RenderUtils.translateAwayFromPivotPoint(pose, cube);
+                for (var quad : cube.quads()) {
+                    if (quad == null) continue;
+                    for (var vertex : quad.vertices()) {
+                        lowest = Math.min(lowest, pose.last().pose()
+                                .transformPosition(new Vector3f(vertex.position())).y);
+                    }
+                }
+                pose.popPose();
+            }
+        }
+        if (!bone.isHidingChildren()) {
+            for (var child : bone.getChildBones()) lowest = Math.min(lowest, lowestWeaponY(pose, child));
+        }
+        pose.popPose();
+        return lowest;
     }
 
     private static float carryLean(String action, double age) {
@@ -61,6 +137,7 @@ public class AgaitolosRenderer extends GeoEntityRenderer<AgaitolosEntity> {
             case "q_phase2" -> carryAtEnds(age, 6, 24, 30);
             case "q_phase3" -> carryAtEnds(age, 6, 25, 32);
             case "q_stagger" -> carryAtEnds(age, 4, 17, 24);
+            case AgaitolosAnimations.DEATH -> 1f;
             default -> 0f;
         };
     }
@@ -74,6 +151,29 @@ public class AgaitolosRenderer extends GeoEntityRenderer<AgaitolosEntity> {
     private ClientLevel world;
     private final AgaitolosRoyalTelegraph royalTelegraph = new AgaitolosRoyalTelegraph();
 
+    @Override
+    public net.minecraft.client.renderer.RenderType getRenderType(AgaitolosEntity boss,
+            net.minecraft.resources.ResourceLocation texture, MultiBufferSource buffers, float partialTick) {
+        if (boss.isDeadOrDying()) return net.minecraft.client.renderer.RenderType.entityTranslucent(texture);
+        return super.getRenderType(boss, texture, buffers, partialTick);
+    }
+
+    @Override
+    public software.bernie.geckolib.core.object.Color getRenderColor(AgaitolosEntity boss, float partialTick, int light) {
+        var color = super.getRenderColor(boss, partialTick, light);
+        float departure = boss.isDeadOrDying() ? (float) Math.max(0, Math.min(1,
+                (AgaitolosEntity.DEATH_TICKS - boss.getVisualActionAge(partialTick))
+                        / (AgaitolosEntity.DEATH_TICKS - AgaitolosAnimations.SCYTHE_DROP_TICK))) : 1;
+        return software.bernie.geckolib.core.object.Color.ofRGBA(color.getRedFloat(), color.getGreenFloat(),
+                color.getBlueFloat(), color.getAlphaFloat() * departure);
+    }
+
+    @Override
+    public int getPackedOverlay(AgaitolosEntity boss, float u, float partialTick) {
+        return boss.isDeadOrDying() ? net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY
+                : super.getPackedOverlay(boss, u, partialTick);
+    }
+
     public AgaitolosRenderer(EntityRendererProvider.Context context) {
         super(context, new AgaitolosModel());
         addRenderLayer(new com.example.akaishi.forbidden.brewing.client.BrewingGeoTintLayer<>(this));
@@ -82,10 +182,26 @@ public class AgaitolosRenderer extends GeoEntityRenderer<AgaitolosEntity> {
 
     @Override
     public boolean shouldRender(AgaitolosEntity boss, Frustum frustum, double x, double y, double z) {
-        return super.shouldRender(boss, frustum, x, y, z)
+        return AgaitolosModel.introFrame(boss, 0) != null || super.shouldRender(boss, frustum, x, y, z)
                 || (boss.shouldRender(x, y, z) && (royalTelegraph.visible(boss, frustum)
                 || (AgaitolosRenderer.bladeWindow(boss.getVisualAction(), boss.getVisualActionAge(0))
-                    || boss.getVisualAction().startsWith("q_phase")) && frustum.isVisible(boss.getBoundingBox().inflate(3))));
+                    || boss.getVisualAction().startsWith("q_phase") || boss.isDeadOrDying())
+                    && frustum.isVisible(boss.getBoundingBox().inflate(3))));
+    }
+
+    @Override
+    protected void applyRotations(AgaitolosEntity boss, PoseStack pose, float age, float yaw, float partialTick) {
+        var frame = AgaitolosModel.introFrame(boss, partialTick);
+        if (frame == null) {
+            super.applyRotations(boss, pose, age, yaw, partialTick);
+            return;
+        }
+        float scale = (float) frame.start().stageScale();
+        Vec3 offset = com.example.akaishi.forbidden.forge.client.cinematic.CinematicClient.actorOrigin(frame)
+                .subtract(boss.getPosition(partialTick)).add(0, -.01 * scale, 0);
+        pose.translate(offset.x, offset.y, offset.z);
+        pose.mulPose(com.mojang.math.Axis.YP.rotationDegrees(-frame.start().anchor().yaw()));
+        pose.scale(scale, scale, scale);
     }
 
     @Override
@@ -108,16 +224,21 @@ public class AgaitolosRenderer extends GeoEntityRenderer<AgaitolosEntity> {
         ClientLevel level = Minecraft.getInstance().level;
         if (world != level) {
             trails.clear();
+            releasedScythes.clear();
             world = level;
         }
         if (level == null || boss.isInvisible()) {
             trails.remove(boss);
+            releasedScythes.remove(boss);
             return;
         }
+        var intro = AgaitolosModel.introFrame(boss, partialTick);
+        if (intro != null && intro.clipTick() < AgaitolosIntroStage.CATCH_TICK) return;
         Vec3 origin = boss.getPosition(partialTick);
         String action = boss.getVisualAction();
         double age = boss.getVisualActionAge(partialTick);
-        if (!boss.isDeadOrDying()) {
+        if (!boss.isDeadOrDying() && intro == null) {
+            releasedScythes.remove(boss);
             royalTelegraph.paint(boss, pose, buffers, origin, action, age);
             float detail = ClientVisualBudget.detailScale(level, origin);
             if (detail > 0f) {
@@ -131,6 +252,12 @@ public class AgaitolosRenderer extends GeoEntityRenderer<AgaitolosEntity> {
         if (weapon == null || grip == null) { trails.remove(boss); return; }
         if (regalia != weapon) {
             regalia = weapon;
+            var restingPose = new PoseStack();
+            restingPose.mulPose(SCYTHE_REST_ROTATION);
+            restingPose.scale(REGALIA_SCALE, REGALIA_SCALE, REGALIA_SCALE);
+            float lowest = Float.POSITIVE_INFINITY;
+            for (GeoBone root : weapon.topLevelBones()) lowest = Math.min(lowest, lowestWeaponY(restingPose, root));
+            scytheRestHeight = Float.isFinite(lowest) ? -lowest : 0f;
             crescent = edge(weapon, "Crescent_Plate_", 4, 11);
             talon = edge(weapon, "Talon_Plate_", 6, 13);
             trails.clear();
@@ -139,15 +266,21 @@ public class AgaitolosRenderer extends GeoEntityRenderer<AgaitolosEntity> {
         // Start with the actual model-space socket and restore the model-to-entity transform instead.
         var socket = new Matrix4f(entityRenderTranslations).invert().mul(modelRenderTranslations)
                 .mul(grip.getModelSpaceMatrix());
-        var mount = scytheMount(socket, carryLean(action, age));
+        var mount = intro == null ? scytheMount(socket, carryLean(action, age)) : introScytheMount(socket);
+        if (AgaitolosAnimations.DEATH.equals(action)) mount = fallingScythe(boss, origin, mount, age);
         pose.pushPose();
         try {
             pose.last().pose().mul(mount);
             pose.last().normal().mul(new Matrix3f(mount).invert().transpose());
-            var tex = buffers.getBuffer(REGALIA_TYPE);
-            for (GeoBone root : weapon.topLevelBones()) renderRecursively(pose,boss,root,REGALIA_TYPE,buffers,tex,true,partialTick,light,overlay,r,g,b,alpha);
+            var type = boss.isDeadOrDying() ? net.minecraft.client.renderer.RenderType.entityTranslucent(
+                    new net.minecraft.resources.ResourceLocation("forbidden_hex", "textures/entity/agaitolos_regalia.png")) : REGALIA_TYPE;
+            var tex = buffers.getBuffer(type);
+            for (GeoBone root : weapon.topLevelBones()) renderRecursively(pose,boss,root,type,buffers,tex,true,partialTick,light,overlay,r,g,b,alpha);
         } finally { pose.popPose(); }
-        if (boss.isDeadOrDying()) { trails.remove(boss); return; }
+        if (!boss.isDeadOrDying() && intro != null) {
+            AgaitolosIntroLayers.captureHeldScythe(level, intro, boss.getId(), mount, origin);
+        }
+        if (boss.isDeadOrDying() || intro != null) { trails.remove(boss); return; }
         float detail = ClientVisualBudget.detailScale(origin.distanceToSqr(entityRenderDispatcher.camera.getPosition()));
         if (detail <= 0f) {
             trails.remove(boss);
@@ -180,6 +313,32 @@ public class AgaitolosRenderer extends GeoEntityRenderer<AgaitolosEntity> {
         }
         paintCasting(pose, buffers, boss, origin, partialTick, action, age, now, detail);
         paintActionReadability(pose, buffers, boss, origin, partialTick, action, age, now, detail);
+    }
+
+    /** Mount for the intro's original scythe, shared by the mesh and its blade effects. */
+    public static Matrix4f introScytheMount(Matrix4f grip) {
+        return scytheMount(grip, 0);
+    }
+
+    /** Renders the existing regalia mesh inside the cinematic world pass. */
+    public boolean renderFlyingScythe(AgaitolosEntity boss, PoseStack pose, MultiBufferSource buffers,
+                                  Matrix4f mount, float partialTick) {
+        BakedGeoModel weapon = software.bernie.geckolib.cache.GeckoLibCache.getBakedModels().get(REGALIA);
+        if (weapon == null) return false;
+        pose.pushPose();
+        try {
+            pose.last().pose().mul(mount);
+            pose.last().normal().mul(new Matrix3f(mount).invert().transpose());
+            var vertices = buffers.getBuffer(REGALIA_TYPE);
+            for (GeoBone root : weapon.topLevelBones()) {
+                renderRecursively(pose, boss, root, REGALIA_TYPE, buffers, vertices, true, partialTick,
+                        net.minecraft.client.renderer.LightTexture.FULL_BRIGHT,
+                        net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY, 1, 1, 1, 1);
+            }
+        } finally {
+            pose.popPose();
+        }
+        return true;
     }
 
     /** 用低成本、低 detail 仍保留核心的局部信号强化快踢和瞬击。 */

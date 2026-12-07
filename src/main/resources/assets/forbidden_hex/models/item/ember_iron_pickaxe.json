@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/handheld",
+  "textures": {
+    "layer0": "forbidden_hex:item/ember_iron_pickaxe"
+  }
+}

@@ -95,8 +95,8 @@ public final class ClientSanityVisualSceneTest {
         if (ticks == 150) { checkPost(minecraft, "sanity_vision"); capture(minecraft, "sanity_02_low39.png"); }
         if (ticks == 230) { checkPost(minecraft, "sanity_vision"); capture(minecraft, "sanity_03_low19.png"); }
         if (ticks == 310) { checkPost(minecraft, "sanity_vision"); capture(minecraft, "sanity_04_zero.png"); }
-        if (ticks == 390) { checkPost(minecraft, "unnameable"); capture(minecraft, "sanity_05_unnameable1.png"); }
-        if (ticks == 470) { checkPost(minecraft, "unnameable"); capture(minecraft, "sanity_06_unnameable2.png"); }
+        if (ticks == 390) { checkPost(minecraft, expectedUnnameablePost()); capture(minecraft, "sanity_05_unnameable1.png"); }
+        if (ticks == 470) { checkPost(minecraft, expectedUnnameablePost()); capture(minecraft, "sanity_06_unnameable2.png"); }
         if (ticks == 550) { checkPost(minecraft, null); capture(minecraft, "sanity_07_forced_fallback.png"); }
         if (ticks == 660) {
             require(reload != null && reload.isDone(), "Sanity resource reload did not complete");
@@ -155,6 +155,10 @@ public final class ClientSanityVisualSceneTest {
                     i == 0 ? SpellCarrierForm.BEAM : SpellCarrierForm.FIELD, 0x5A2070,
                     position.x, position.y, position.z, 3, 0.05d);
         }
+    }
+
+    private static String expectedUnnameablePost() {
+        return com.example.akaishi.forbidden.forge.client.UnnameableAtmosphere.LEGACY ? "unnameable" : "sanity_vision";
     }
 
     private static void checkPost(Minecraft minecraft, String expected) {

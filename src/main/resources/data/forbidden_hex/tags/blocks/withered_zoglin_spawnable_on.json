@@ -1,0 +1,10 @@
+{
+  "replace": false,
+  "values": [
+    "forbidden_hex:forbidden_hex_cinderstone",
+    "forbidden_hex:forbidden_hex_banded_cinderstone",
+    "forbidden_hex:forbidden_hex_porous_cinderstone",
+    "forbidden_hex:forbidden_hex_packed_ash",
+    "forbidden_hex:forbidden_hex_obsidian_scree"
+  ]
+}

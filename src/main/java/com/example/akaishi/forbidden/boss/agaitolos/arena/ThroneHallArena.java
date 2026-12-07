@@ -1,6 +1,8 @@
 package com.example.akaishi.forbidden.boss.agaitolos.arena;
 
 import com.example.akaishi.forbidden.boss.agaitolos.AgaitolosEntity;
+import com.example.akaishi.forbidden.boss.agaitolos.AgaitolosRewards;
+import com.example.akaishi.forbidden.entity.AkaishiForbiddenEntities;
 import com.example.akaishi.forbidden.nether.worldgen.PalaceBlueprint;
 import com.example.akaishi.forbidden.nether.worldgen.PalacePartitionPiece;
 import com.example.akaishi.forbidden.nether.worldgen.PalaceProtection;
@@ -17,15 +19,20 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.TicketType;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.EmptyBlockGetter;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.saveddata.SavedData;
+import net.minecraft.world.phys.AABB;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 
+import java.nio.charset.StandardCharsets;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.Set;
@@ -41,8 +48,8 @@ import java.util.UUID;
  * <p>
  * <b>状态机</b>（同一时刻全服只有一座王庭、一条记录，存主世界数据盘）：
  * <pre>
- *   begin → SEALING ──(封完)──→ ACTIVE ──(BOSS 离场/死亡/移除)──→ UNSEALING ──(扫完)──→ 记录注销
- *              └──────────────(BOSS 离场)──────────────────────────↗
+ *   正门触发 → SEALING → ACTIVE → VICTORY → UNSEALING → 结算完成
+ *                └───── 无人继续挑战 ───────────↗ → READY（女王回到王座）
  * </pre>
  * <b>女王在场判定</b>（2026-11-25 用户选定「两者都做」，修复封门中途重启即撤封的缺陷）：
  * <ul>
@@ -63,7 +70,7 @@ public final class ThroneHallArena {
 
     private static final Logger LOGGER = LogUtils.getLogger();
 
-    /** 封门方块：哭泣黑曜石（与旧下界牢狱同族；不在 ember_court_v10 调色板中，撤封据此识别）。 */
+    /** 撤封时用哭泣黑曜石识别封门方块。王庭蓝图未使用这种方块。 */
     public static final BlockState SEAL = Blocks.CRYING_OBSIDIAN.defaultBlockState();
     /** 每 tick 处理的封门格数：共 6983 格，约 14 tick 封完。 */
     public static final int CELLS_PER_TICK = 512;
@@ -78,12 +85,15 @@ public final class ThroneHallArena {
     /** 交战期间跟随女王的区块票据；不落盘，重启后由 {@link Record#bossChunk} 重新挂上。 */
     private static final TicketType<ChunkPos> BOSS_TICKET =
             TicketType.create("forbidden_hex_throne_hall", Comparator.comparingLong(ChunkPos::toLong));
+    private static final TicketType<ChunkPos> WORK_TICKET =
+            TicketType.create("forbidden_hex_throne_hall_work", Comparator.comparingLong(ChunkPos::toLong));
     private static final long NO_TICKET = Long.MAX_VALUE;
+    private static final String MANAGED_QUEEN = "forbidden_hex.throne_hall";
 
     private ThroneHallArena() {
     }
 
-    enum Stage { SEALING, ACTIVE, UNSEALING }
+    enum Stage { READY, SEALING, ACTIVE, VICTORY, UNSEALING }
 
     private enum Presence { PRESENT, WAITING, GONE }
 
@@ -99,6 +109,12 @@ public final class ThroneHallArena {
         int missingTicks;
         /** 当前挂着票据的区块（不落盘）。 */
         long ticketChunk = NO_TICKET;
+        long workChunk = NO_TICKET;
+        boolean managed;
+        boolean resetAfterUnseal;
+        long rewardAt;
+        long emptySince = -1;
+        boolean sawPlayers;
         /** 进过长厅的玩家（不落盘：重启后从新进殿者重新累计）。 */
         final Set<UUID> participants = new HashSet<>();
 
@@ -118,6 +134,9 @@ public final class ThroneHallArena {
             tag.putInt("CoreX", coreX); tag.putInt("CoreZ", coreZ); tag.putInt("Turns", turns);
             tag.putString("Stage", stage.name()); tag.putInt("Cursor", cursor);
             tag.putLong("BossChunk", bossChunk);
+            if (managed) tag.putBoolean("Managed", true);
+            if (resetAfterUnseal) tag.putBoolean("ResetAfterUnseal", true);
+            if (stage == Stage.VICTORY) tag.putLong("RewardAt", rewardAt);
             return tag;
         }
 
@@ -132,14 +151,21 @@ public final class ThroneHallArena {
                     tag.getInt("CoreX"), tag.getInt("CoreZ"), tag.getInt("Turns"), stage, tag.getInt("Cursor"), 0L);
             // 修复前的旧记录没有 BossChunk：退回开战落脚点所在区块（ACTIVE 期边界会把女王拉回长厅）
             r.bossChunk = tag.contains("BossChunk", Tag.TAG_LONG) ? tag.getLong("BossChunk") : new ChunkPos(r.hall().bossStart()).toLong();
+            r.managed = tag.getBoolean("Managed");
+            r.resetAfterUnseal = tag.getBoolean("ResetAfterUnseal");
+            r.rewardAt = tag.getLong("RewardAt");
+            if (r.managed && (stage == Stage.SEALING || stage == Stage.UNSEALING)) {
+                r.cursor = 0; // 方块区块与记录各自落盘，恢复时重扫同一组格子
+            }
             return r;
         }
     }
 
-    /** 主世界数据盘上的殿堂战场记录（与 {@link ArenaSnapshotStore} 同一口径）。 */
+    /** 主世界数据盘上的殿堂战场记录。 */
     public static final class Store extends SavedData {
         public static final String DATA_NAME = "akaishi_throne_hall";
         @Nullable Record record;
+        final Set<UUID> approaching = new HashSet<>();
 
         public Store() {
         }
@@ -150,6 +176,10 @@ public final class ThroneHallArena {
 
         public static Store get(ServerLevel level) {
             return level.getServer().overworld().getDataStorage().computeIfAbsent(Store::new, Store::new, DATA_NAME);
+        }
+
+        static void persistNow(ServerLevel level) {
+            level.getServer().overworld().getDataStorage().save();
         }
 
         @Override
@@ -166,39 +196,41 @@ public final class ThroneHallArena {
 
     // ---------------------------------------------------------------- 对外入口
 
-    /**
-     * 女王在王庭内开战时调用（{@link NetherPrisonArena#begin} 的王庭分支）。
-     * @return 该位置属于王庭（无论是否真的封门），调用方据此不再铺临时牢狱
-     */
-    public static boolean begin(ServerLevel level, LivingEntity boss) {
+    /** 为王座长厅内开战的女王登记战场。 */
+    public static void begin(ServerLevel level, LivingEntity boss) {
         var found = PalaceProtection.pieceAt(level, boss.blockPosition());
-        if (found.isEmpty()) return false;
+        if (found.isEmpty()) return;
         PalacePartitionPiece piece = found.get();
         if (piece.layout() != PalacePartitionPiece.BLUEPRINT) {
             LOGGER.info("[akaishi] {} 位于 G10 原型王庭，无殿堂战场，不封门", boss.blockPosition());
-            return true;
+            return;
         }
         var plan = piece.plan();
         ThroneHall hall = ThroneHall.of(plan);
         if (!hall.inHall(boss.blockPosition())) {
             LOGGER.info("[akaishi] {} 在王庭内但不在王座长厅，不封门", boss.blockPosition());
-            return true;
+            return;
         }
         Store store = Store.get(level);
         Record old = store.record;
+        if (old != null && old.managed) {
+            return; // 生存遭遇的场地由王座殿 tick 驱动
+        }
         if (old != null && old.stage != Stage.UNSEALING && !old.bossId.equals(boss.getUUID())) {
             LOGGER.warn("[akaishi] 王座殿已被另一场战斗封锁（{}），本次不重复封门", old.bossId);
-            return true;
+            return;
         }
-        if (old != null) releaseTicket(level, old);
+        if (old != null) {
+            releaseTicket(level, old);
+            moveWorkTicket(level, old, NO_TICKET);
+        }
         // 覆盖撤封中的旧记录是安全的：封门只放 SEAL，撤封只认 SEAL，两者对同一组格子幂等
         store.record = new Record(level.dimension().location(), boss.getUUID(), plan.coreX(), plan.coreZ(),
                 plan.quarterTurns(), Stage.SEALING, 0, new ChunkPos(boss.blockPosition()).toLong());
         store.setDirty();
-        ArenaSnapshotStore.persistNow(level); // 先落盘再改方块：世界被改过就一定有撤封凭据
-        LOGGER.info("[akaishi] 王座殿封门开始：core=({}, {}) turns={} cells={}",
+        Store.persistNow(level); // 先落盘，再改方块，确保有撤封凭据。
+        LOGGER.info("[akaishi] 王座殿开战（不封门）：core=({}, {}) turns={} cells={}",
                 plan.coreX(), plan.coreZ(), plan.quarterTurns(), ThroneHall.sealCellCount());
-        return true;
     }
 
     /** 战斗结束（BOSS 死亡 / 被移除）：转入撤封。幂等。 */
@@ -206,14 +238,74 @@ public final class ThroneHallArena {
         if (!(boss.level() instanceof ServerLevel level)) return;
         Store store = Store.get(level);
         Record r = store.record;
-        if (r != null && r.bossId.equals(boss.getUUID()) && r.stage != Stage.UNSEALING) {
+        if (r != null && r.bossId.equals(boss.getUUID()) && (r.stage == Stage.SEALING || r.stage == Stage.ACTIVE)) {
+            r.resetAfterUnseal = r.managed;
             startUnseal(level, store, r);
         }
     }
 
     /** 当前是否有殿堂战场在封门/交战/撤封中。 */
     public static boolean isEngaged(ServerLevel level) {
-        return Store.get(level).record != null;
+        Record r = Store.get(level).record;
+        return r != null && r.stage != Stage.READY;
+    }
+
+    /** 已接管的致命一击进入退场及奖励结算。其它位置的旧实体维持原有生命周期。 */
+    public static boolean defeat(AgaitolosEntity boss) {
+        if (!(boss.level() instanceof ServerLevel level) || !boss.getTags().contains(MANAGED_QUEEN)) return false;
+        if (!boss.isDeadOrDying()) return false;
+        Store store = Store.get(level);
+        Record r = store.record;
+        if (r != null && r.bossId.equals(boss.getUUID()) && r.stage == Stage.ACTIVE) {
+            r.stage = Stage.VICTORY;
+            r.bossChunk = new ChunkPos(boss.blockPosition()).toLong();
+            r.rewardAt = level.getGameTime() + Math.max(0, AgaitolosEntity.DEATH_TICKS - boss.deathTime);
+            store.setDirty();
+            Store.persistNow(level);
+        }
+        return true;
+    }
+
+    /** 存档中遇到旧一场遗留的女王时，禁止其重新开战。 */
+    public static boolean permitsCombatTick(ServerLevel level, AgaitolosEntity boss) {
+        if (!isManagedQueen(boss)) return true;
+        Record r = Store.get(level).record;
+        if (r == null || !r.bossId.equals(boss.getUUID())) {
+            boss.discardAfterThroneEncounter();
+            return false;
+        }
+        return r.stage == Stage.ACTIVE && !boss.isNoAi();
+    }
+
+    public static boolean isManagedQueen(AgaitolosEntity boss) {
+        return boss.getTags().contains(MANAGED_QUEEN);
+    }
+
+    public static boolean canDiscardQueen(ServerLevel level, AgaitolosEntity boss) {
+        Record r = Store.get(level).record;
+        if (r == null || !r.bossId.equals(boss.getUUID())) return isManagedQueen(boss);
+        return r.stage == Stage.VICTORY || (r.stage == Stage.UNSEALING && r.resetAfterUnseal);
+    }
+
+    @Nullable
+    public static ThroneHall cinematicHall(ServerLevel level, UUID queen) {
+        Record r = Store.get(level).record;
+        return r != null && r.managed && r.bossId.equals(queen)
+                && r.stage == Stage.ACTIVE && level.dimension().location().equals(r.dimension) ? r.hall() : null;
+    }
+
+    public static boolean isActiveQueen(ServerLevel level, UUID queen) {
+        Record r = Store.get(level).record;
+        return r != null && r.stage == Stage.ACTIVE && r.bossId.equals(queen)
+                && level.dimension().location().equals(r.dimension);
+    }
+
+    /** 使用同一份殿堂边界计算登场人数；-1 表示外部旧遭遇。 */
+    public static int countPresentPlayers(ServerLevel level, AgaitolosEntity boss) {
+        Record r = Store.get(level).record;
+        if (r == null || !r.managed || !r.bossId.equals(boss.getUUID())) return -1;
+        ThroneHall hall = r.hall();
+        return (int) level.players().stream().filter(player -> canFight(player) && hall.inHall(player.blockPosition())).count();
     }
 
     // ---------------------------------------------------------------- 每 tick 驱动
@@ -221,48 +313,208 @@ public final class ThroneHallArena {
     public static void serverTick(ServerLevel level) {
         Store store = Store.get(level);
         Record r = store.record;
+        if (level.dimension() == Level.NETHER) {
+            checkEntrance(level, store);
+            r = store.record;
+        }
         if (r == null || !level.dimension().location().equals(r.dimension)) return;
         switch (r.stage) {
+            case READY -> {
+                if (r.resetAfterUnseal) {
+                    holdTicket(level, r);
+                    if (spawnRestingQueen(level, r) != null) {
+                        releaseTicket(level, r);
+                        r.resetAfterUnseal = false;
+                        store.setDirty();
+                    }
+                }
+            }
             case SEALING -> {
+                if (r.managed && !hasCombatants(level, r)) {
+                    reset(level, store, r);
+                    break;
+                }
+                if (r.managed) {
+                    holdTicket(level, r);
+                    if (spawnRestingQueen(level, r) == null) break;
+                }
                 Presence p = presence(level, store, r);
                 if (p == Presence.GONE) {
+                    r.resetAfterUnseal = r.managed;
                     startUnseal(level, store, r);
                 } else {
                     holdTicket(level, r);
                     if (p == Presence.PRESENT && step(level, r, true)) {
                         r.stage = Stage.ACTIVE; r.cursor = 0; store.setDirty();
-                        ArenaSnapshotStore.persistNow(level);
-                        LOGGER.info("[akaishi] 王座殿封门完成");
+                        moveWorkTicket(level, r, NO_TICKET);
+                        Store.persistNow(level);
+                        LOGGER.info("[akaishi] 王座殿进入交战（未封门）");
                     }
                 }
             }
             case ACTIVE -> {
+                if (level.getEntity(r.bossId) instanceof AgaitolosEntity queen && queen.isDeadOrDying()
+                        && defeat(queen)) break;
                 Presence p = presence(level, store, r);
                 if (p == Presence.GONE) {
+                    r.resetAfterUnseal = r.managed;
                     startUnseal(level, store, r);
                 } else {
                     holdTicket(level, r);
-                    if (p == Presence.PRESENT && level.getGameTime() % GUARD_INTERVAL_TICKS == 0) guard(level, r);
+                    if (p == Presence.PRESENT && level.getEntity(r.bossId) instanceof AgaitolosEntity boss) {
+                        if (level.getGameTime() % GUARD_INTERVAL_TICKS == 0) {
+                            guard(level, r);
+                            if (r.managed && !hasCombatants(level, r)) {
+                                reset(level, store, r);
+                                break;
+                            }
+                        }
+                        if (r.managed && boss.isRestingAtThrone()) boss.awakenInThroneHall();
+                    }
                 }
             }
+            case VICTORY -> finishVictory(level, store, r);
             case UNSEALING -> {
                 releaseTicket(level, r);
                 if (step(level, r, false)) {
-                    store.record = null; store.setDirty();
-                    ArenaSnapshotStore.persistNow(level);
+                    moveWorkTicket(level, r, NO_TICKET);
+                    if (r.managed) level.save(null, true, false);
+                    store.record = r.resetAfterUnseal ? newManagedRecord(level, r.hall(), Stage.READY) : null;
+                    if (store.record != null) store.record.resetAfterUnseal = true;
+                    store.setDirty();
+                    Store.persistNow(level);
                     LOGGER.info("[akaishi] 王座殿撤封完成");
                 }
             }
         }
-        if (store.record != null && store.record.stage != Stage.ACTIVE) {
+        if (store.record != null && (store.record.stage == Stage.SEALING || store.record.stage == Stage.UNSEALING)) {
             store.setDirty();
-            if (level.getGameTime() % PERSIST_INTERVAL_TICKS == 0) ArenaSnapshotStore.persistNow(level);
+            if (level.getGameTime() % PERSIST_INTERVAL_TICKS == 0) Store.persistNow(level);
         }
     }
 
     private static void startUnseal(ServerLevel any, Store store, Record r) {
         releaseTicket(any, r);
+        moveWorkTicket(any, r, NO_TICKET);
         r.stage = Stage.UNSEALING; r.cursor = 0; r.missingTicks = 0; r.participants.clear(); store.setDirty();
+    }
+
+    private static void checkEntrance(ServerLevel level, Store store) {
+        Set<UUID> stillApproaching = new HashSet<>();
+        Record r = store.record;
+        for (ServerPlayer player : level.players()) {
+            if (!canFight(player) || player.getBlockY() < ThroneHall.FEET_Y || player.getBlockY() >= ThroneHall.FEET_Y + 8) continue;
+            BlockPos pos = player.blockPosition();
+            ThroneHall hall = r != null ? r.hall() : PalaceProtection.pieceAt(level, pos)
+                    .filter(piece -> piece.layout() == PalacePartitionPiece.BLUEPRINT)
+                    .map(piece -> ThroneHall.of(piece.plan())).orElse(null);
+            if (hall == null) continue;
+            ThroneHall.EntranceSection section = hall.entranceSection(pos);
+            UUID playerId = player.getUUID();
+            if (section == ThroneHall.EntranceSection.APPROACH
+                    || (section == ThroneHall.EntranceSection.PASSAGE && store.approaching.contains(playerId))) {
+                stillApproaching.add(playerId);
+                if (!store.approaching.contains(playerId) && (r == null || r.stage == Stage.READY)) {
+                    AgaitolosPreludeSync.send(player, hall);
+                }
+            } else if (section == ThroneHall.EntranceSection.INSIDE && store.approaching.contains(playerId)
+                    && (r == null || r.stage == Stage.READY)) {
+                if (r == null) {
+                    r = newManagedRecord(level, hall, Stage.SEALING);
+                    store.record = r;
+                } else {
+                    r.stage = Stage.SEALING;
+                    r.resetAfterUnseal = false;
+                }
+                r.sawPlayers = true;
+                store.setDirty();
+                Store.persistNow(level);
+            }
+        }
+        store.approaching.clear();
+        store.approaching.addAll(stillApproaching);
+    }
+
+    private static Record newManagedRecord(ServerLevel level, ThroneHall hall, Stage stage) {
+        var plan = hall.transform();
+        Record r = new Record(level.dimension().location(), UUID.randomUUID(), plan.coreX(), plan.coreZ(),
+                plan.quarterTurns(), stage, 0, new ChunkPos(hall.throneStand()).toLong());
+        r.managed = true;
+        return r;
+    }
+
+    private static boolean canFight(ServerPlayer player) {
+        return player.isAlive() && !player.isCreative() && !player.isSpectator();
+    }
+
+    private static boolean hasCombatants(ServerLevel level, Record r) {
+        ThroneHall hall = r.hall();
+        if (level.players().stream().anyMatch(player -> canFight(player) && hall.inHall(player.blockPosition()))) {
+            r.sawPlayers = true;
+            r.emptySince = -1;
+            return true;
+        }
+        // 专用端重启后留出第一批玩家重连的窗口。现场死亡、断线或换维度仍直接结束本轮。
+        if (r.sawPlayers) return false;
+        long now = level.getGameTime();
+        if (r.emptySince < 0) r.emptySince = now;
+        return now - r.emptySince <= MISSING_TIMEOUT_TICKS;
+    }
+
+    @Nullable
+    private static AgaitolosEntity spawnRestingQueen(ServerLevel level, Record r) {
+        Entity entity = level.getEntity(r.bossId);
+        if (entity instanceof AgaitolosEntity queen && queen.isAlive()) return queen;
+        if (entity != null || !level.areEntitiesLoaded(r.bossChunk)) return null;
+        BlockPos stand = r.hall().throneStand();
+        if (!level.hasChunkAt(stand)) return null;
+        AgaitolosEntity queen = AkaishiForbiddenEntities.AGAITOLOS.get().create(level);
+        if (queen == null) return null;
+        queen.setUUID(r.bossId);
+        queen.addTag(MANAGED_QUEEN);
+        queen.restAtThrone();
+        queen.moveTo(stand.getX() + .5, stand.getY(), stand.getZ() + .5, r.turns * 90F, 0);
+        return level.addFreshEntity(queen) ? queen : null;
+    }
+
+    private static void reset(ServerLevel level, Store store, Record r) {
+        startUnseal(level, store, r);
+        r.resetAfterUnseal = true;
+        if (level.getEntity(r.bossId) instanceof AgaitolosEntity boss) {
+            boss.discardAfterThroneEncounter();
+        }
+        Store.persistNow(level);
+    }
+
+    private static void finishVictory(ServerLevel level, Store store, Record r) {
+        holdTicket(level, r);
+        Entity boss = level.getEntity(r.bossId);
+        if (boss == null && !level.areEntitiesLoaded(r.bossChunk)) return;
+        if (boss instanceof AgaitolosEntity queen && queen.isAlive()) {
+            // 存盘间隙断电可能留下旧的女王实体。胜利记录优先，恢复后不重新开战。
+            queen.discardAfterThroneEncounter();
+        }
+        if (boss instanceof AgaitolosEntity queen && !queen.isRemoved()
+                && queen.isDeadOrDying() && queen.deathTime < AgaitolosEntity.DEATH_TICKS) return;
+        long now = level.getGameTime();
+        r.rewardAt = Math.min(r.rewardAt, now + AgaitolosEntity.DEATH_TICKS);
+        if (now < r.rewardAt) return;
+        BlockPos drop = r.hall().bossStart().above();
+        long chunk = new ChunkPos(drop).toLong();
+        moveWorkTicket(level, r, chunk);
+        if (!level.areEntitiesLoaded(chunk)) return;
+        UUID rewardId = UUID.nameUUIDFromBytes(("forbidden_hex:crown/" + r.bossId).getBytes(StandardCharsets.UTF_8));
+        if (level.getEntity(rewardId) == null) {
+            var item = new ItemEntity(level, drop.getX() + .5, drop.getY(), drop.getZ() + .5,
+                    new ItemStack(AgaitolosRewards.CROWN_FRAGMENT.get()), 0, 0, 0);
+            item.setUUID(rewardId);
+            item.setDefaultPickUpDelay();
+            if (!level.addFreshEntity(item)) return;
+        }
+        // 先同步写入掉落实体，再提交胜利记录。若在两步之间停机，重启按同一个 UUID 找回掉落。
+        level.save(null, true, false);
+        startUnseal(level, store, r);
+        Store.persistNow(level);
     }
 
     /**
@@ -321,11 +573,32 @@ public final class ThroneHallArena {
         r.ticketChunk = NO_TICKET;
     }
 
+    private static void moveWorkTicket(ServerLevel any, Record r, long next) {
+        if (r.workChunk == next) return;
+        ServerLevel level = hallLevel(any, r);
+        if (level != null) {
+            if (r.workChunk != NO_TICKET) {
+                ChunkPos previous = new ChunkPos(r.workChunk);
+                level.getChunkSource().removeRegionTicket(WORK_TICKET, previous, 2, previous);
+            }
+            if (next != NO_TICKET) {
+                ChunkPos pos = new ChunkPos(next);
+                level.getChunkSource().addRegionTicket(WORK_TICKET, pos, 2, pos);
+            }
+        }
+        r.workChunk = next;
+    }
+
     /**
      * 推进封门/撤封一批。区块未加载时停在当前格等下一 tick（撤封必须逐格做完，不能跳过）。
      * @return 是否已扫完全部封门格
      */
     static boolean step(ServerLevel level, Record r, boolean seal) {
+        // 2026-12-01 用户要求解除封闭场地：开战不再放封门方块；撤封分支保留，旧存档里已封的门照常还原
+        if (seal) {
+            r.cursor = ThroneHall.sealCellCount();
+            return true;
+        }
         ThroneHall hall = r.hall();
         PalaceBlueprint.Reader blueprint = PalaceBlueprint.get().reader(r.turns);
         int[] c = new int[3];
@@ -333,10 +606,14 @@ public final class ThroneHallArena {
         for (int budget = CELLS_PER_TICK; budget > 0 && r.cursor < total; budget--) {
             ThroneHall.sealCell(r.cursor, c);
             BlockPos pos = hall.toWorld(c[0], c[1], c[2]);
-            if (!level.hasChunkAt(pos)) return false;
+            if (!level.hasChunkAt(pos)) {
+                if (r.managed) moveWorkTicket(level, r, new ChunkPos(pos).toLong());
+                return false;
+            }
             BlockState current = level.getBlockState(pos);
             if (seal) {
                 if (passable(current) && passable(blueprint.state(c[0], c[1], c[2]))) {
+                    if (r.managed) clearDoorway(level, hall, pos);
                     level.setBlock(pos, SEAL, Block.UPDATE_CLIENTS);
                 }
             } else if (current.is(SEAL.getBlock())) {
@@ -345,6 +622,16 @@ public final class ThroneHallArena {
             r.cursor++;
         }
         return r.cursor >= total;
+    }
+
+    /** 封门逐格写入前，把正踩在其中的玩家送到同一侧的安全位置。 */
+    private static void clearDoorway(ServerLevel level, ThroneHall hall, BlockPos seal) {
+        AABB cell = new AABB(seal);
+        for (ServerPlayer player : level.players()) {
+            if (!player.isAlive() || player.isSpectator() || !cell.intersects(player.getBoundingBox())) continue;
+            BlockPos safe = hall.inHall(player.blockPosition()) ? hall.entry() : hall.entranceApproach();
+            player.teleportTo(level, safe.getX() + .5, safe.getY(), safe.getZ() + .5, player.getYRot(), player.getXRot());
+        }
     }
 
     /** ACTIVE 期边界：参战玩家拉回殿门内侧，女王拉回开战落脚点。 */
@@ -366,14 +653,10 @@ public final class ThroneHallArena {
             UUID id = player.getUUID();
             if (hall.inHall(player.blockPosition())) {
                 r.participants.add(id);
-            } else if (r.participants.contains(id)) {
-                if (player.distanceToSqr(entry.getX() + .5, entry.getY(), entry.getZ() + .5) > leash) {
-                    r.participants.remove(id);
-                } else {
-                    player.teleportTo(level, entry.getX() + .5, entry.getY(), entry.getZ() + .5, player.getYRot(), player.getXRot());
-                    player.displayClientMessage(Component.translatableWithFallback(
-                            "message.forbidden_hex.throne_hall.sealed", "王座殿已被封锁，无法离开"), true);
-                }
+            } else if (r.participants.contains(id)
+                    && player.distanceToSqr(entry.getX() + .5, entry.getY(), entry.getZ() + .5) > leash) {
+                // 2026-12-01 解除封闭：离开长厅不再拉回、不再提示封锁；超出牵引距离即视为退出
+                r.participants.remove(id);
             }
         }
     }

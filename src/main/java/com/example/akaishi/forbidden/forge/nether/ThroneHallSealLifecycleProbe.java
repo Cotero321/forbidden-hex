@@ -35,7 +35,7 @@ import java.util.*;
 /**
  * 显式隔离夹具：王座殿封门的「击杀」与「封门中途重启」两条生命周期路径（G14 宫城存档副本）。
  * <ul>
- *   <li>{@code kill}：封门完成 → 等复活/出场结束 → genericKill 走原版死亡链（die → NetherPrisonArena.end）
+ *   <li>{@code kill}：封门完成 → 等复活/出场结束 → genericKill 走原版死亡链（die → ThroneHallArena.end）
  *       → 撤封 → 逐格还原 → 全宫城摘要等于基线。另记录封门期每 tick 游标，解释封门耗时。</li>
  *   <li>{@code restart}：第一次启动在 SEALING 中途（游标 ≥1024 且未完）落盘并停服；第二次启动观察
  *       是续封（PASS）还是因女王实体尚未加载被判 bossGone 而撤封（DEFECT，记录撤封时女王是否仍存活）。

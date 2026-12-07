@@ -97,10 +97,21 @@ public final class SanityPenalties {
     /** 攻击速度修饰符名（仅用于调试显示） */
     public static final String ATTACK_SPEED_NAME = "akaishi_sanity_low";
 
-    // ===== 0% 档（待调手感值）=====
+    // ===== 高压 → 不可名状 =====
 
-    /** 0% 档施加的不可名状刷新时长：100 tick（5s，随结算每秒刷新；恢复后自然在 ≤5s 内过期） */
-    public static final int UNNAMEABLE_TICKS = 100;
+    /** 高压判据①：生命 ≤ 最大生命 × 此比例 */
+    public static final float STRESS_HEALTH_FRACTION = 0.3f;
+    /** 高压判据①：且最近此 tick 内被生物击中（60 = 3s；或仍处于受击硬直） */
+    public static final int STRESS_RECENT_HURT_TICKS = 60;
+    /** 高压判据②：此半径（格）内存活的敌对生物达到 {@link #STRESS_HOSTILE_COUNT} 只 */
+    public static final double STRESS_HOSTILE_RADIUS = 12.0d;
+    public static final int STRESS_HOSTILE_COUNT = 6;
+    /** 处于高压时每秒陷入不可名状的概率（5%：持续 20s 高压约 64% 会陷入） */
+    public static final float STRESS_UNNAMEABLE_CHANCE = 0.05f;
+    /** 高压施加：II 级、60s（不会降低身上已有的更高等级） */
+    public static final int STRESS_UNNAMEABLE_AMPLIFIER = 1;
+    public static final int STRESS_UNNAMEABLE_TICKS = 1200;
+
     /** 0% 档骷髅攻击附带的凋零时长/等级 */
     public static final int SKELETON_WITHER_TICKS = 200;
     public static final int SKELETON_WITHER_AMPLIFIER = 0;
@@ -121,17 +132,6 @@ public final class SanityPenalties {
      * <p>近战 40t → 24t（2s → 1.2s）、远程 60t → 36t（3s → 1.8s）。
      */
     public static final float SHADOW_INTERVAL_MULT_20 = 0.6f;
-
-    // ===== 恢复语义（待调手感值）=====
-
-    /**
-     * 「回到 20% 以上后 5 秒移除不可名状」的落地时延。
-     *
-     * <p>实现口径：0% 档期间每秒以 {@link #UNNAMEABLE_TICKS}（= 5s）刷新不可名状；
-     * 一旦升回 20% 以上就<b>停止刷新</b>，效果自然在 ≤5s 内过期 ——
-     * 等价于"周期性检查、5 秒后移除、不是立即"，且不会与外部更长的施加（BOSS 的 30s）打架。
-     */
-    public static final int UNNAMEABLE_RELEASE_DELAY_TICKS = 100;
 
     private SanityPenalties() {
     }

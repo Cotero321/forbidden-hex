@@ -1,0 +1,32 @@
+{
+  "type": "forbidden_hex:source_crafting",
+  "center": {
+    "item": "minecraft:amethyst_block"
+  },
+  "ingredients": [
+    {
+      "item": "forbidden_hex:forbidden_hex_magic_stone"
+    },
+    {
+      "item": "minecraft:gold_ingot"
+    },
+    {
+      "item": "minecraft:gold_ingot"
+    },
+    {
+      "item": "minecraft:obsidian"
+    },
+    {
+      "item": "minecraft:obsidian"
+    },
+    {
+      "item": "minecraft:redstone"
+    }
+  ],
+  "result": {
+    "item": "forbidden_hex:forbidden_hex_ritual_core",
+    "count": 1
+  },
+  "knowledge": "forbidden_hex:codex/ritual",
+  "source_cost": 130
+}

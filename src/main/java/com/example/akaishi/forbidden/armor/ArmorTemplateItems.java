@@ -51,4 +51,21 @@ public final class ArmorTemplateItems {
         RegistrySupplier<Item> supplier = item(style, part);
         return supplier != null && stack != null && stack.getCount() == 1 && stack.is(supplier.get());
     }
+
+    static boolean isHeavyTemplate(ItemStack stack) {
+        for (ArmorPart part : ArmorPart.values()) {
+            if (matches(stack, ArmorStyle.HEAVY, part)) return true;
+        }
+        return false;
+    }
+
+    static boolean acceptsSecondaryMetal(ItemStack stack) {
+        for (ArmorStyle style : ArmorStyle.values()) {
+            if (style.secondaryMetals() == 0) continue;
+            for (ArmorPart part : ArmorPart.values()) {
+                if (matches(stack, style, part)) return true;
+            }
+        }
+        return false;
+    }
 }

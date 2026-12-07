@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "forbidden_hex:velvet_bean"
+    },
+    {
+      "item": "forbidden_hex:velvet_bean"
+    },
+    {
+      "item": "forbidden_hex:baked_copperheart_potato"
+    },
+    {
+      "item": "minecraft:bowl"
+    }
+  ],
+  "result": {
+    "item": "forbidden_hex:velvet_bean_stew"
+  }
+}

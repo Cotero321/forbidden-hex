@@ -1,0 +1,51 @@
+{
+  "unlock_key": "forbidden_hex:codex/ender_mutation_feather",
+  "category": "end",
+  "center_item": "minecraft:phantom_membrane",
+  "success": {
+    "base": 0.75,
+    "cap": 0.98,
+    "per_stabilizer": 0.03,
+    "prefer_kind": [
+      {
+        "kind": "amethyst_bloom",
+        "bonus": 0.04
+      }
+    ],
+    "prefer_trait": [
+      {
+        "trait": "crystal",
+        "bonus": 0.03
+      }
+    ]
+  },
+  "stages": [
+    {
+      "duration_s": 10,
+      "energy_per_s": 2,
+      "offerings": [
+        {
+          "type": "credential",
+          "id": "forbidden_hex:forbidden_hex_life_pact"
+        },
+        {
+          "type": "item",
+          "id": "minecraft:feather",
+          "count": 4
+        }
+      ],
+      "fx": {
+        "effect": "ritual_charge",
+        "sound": "ritual_charge"
+      }
+    }
+  ],
+  "hold_ticks": 1200,
+  "san_loss": 3,
+  "outcomes": [
+    {
+      "type": "mutation_feather",
+      "duration_s": 300
+    }
+  ]
+}

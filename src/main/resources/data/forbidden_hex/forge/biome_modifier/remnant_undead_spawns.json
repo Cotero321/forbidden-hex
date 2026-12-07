@@ -1,0 +1,18 @@
+{
+  "type": "forge:add_spawns",
+  "biomes": "#forbidden_hex:remnant_settlement_habitat",
+  "spawners": [
+    {
+      "type": "forbidden_hex:remnant_walker",
+      "weight": 4,
+      "minCount": 1,
+      "maxCount": 1
+    },
+    {
+      "type": "forbidden_hex:remnant_skeleton",
+      "weight": 2,
+      "minCount": 1,
+      "maxCount": 1
+    }
+  ]
+}

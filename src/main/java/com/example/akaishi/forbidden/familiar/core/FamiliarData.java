@@ -13,7 +13,7 @@ import java.util.UUID;
 
 /** Persistent state shared by a released familiar and its contract item. */
 public final class FamiliarData {
-    public static final int DATA_VERSION = 4;
+    public static final int DATA_VERSION = 5;
     public static final String TEMPLATE_TAG = "Template";
     private static final int MATERIAL_SLOT_MASK = 0b11111;
     public static final int MAX_LEVEL = 10;
@@ -45,6 +45,7 @@ public final class FamiliarData {
     private CompoundTag bondRuntime = new CompoundTag();
     private String customName = "";
     private FamiliarMode mode = FamiliarMode.FOLLOW;
+    private FamiliarBookLoadout bookLoadout = FamiliarBookLoadout.EMPTY;
     private int sourceEnergy;
     private int sourceEnergyCapacity;
     private float health;
@@ -86,6 +87,7 @@ public final class FamiliarData {
         copy.bondRuntime = bondRuntime.copy();
         copy.customName = customName;
         copy.mode = mode;
+        copy.bookLoadout = bookLoadout;
         copy.sourceEnergy = sourceEnergy;
         copy.sourceEnergyCapacity = sourceEnergyCapacity;
         copy.health = health;
@@ -127,6 +129,7 @@ public final class FamiliarData {
         if (!bondRuntime.isEmpty()) tag.put("BondRuntime", bondRuntime.copy());
         if (!customName.isEmpty()) tag.putString("FamiliarName", customName);
         tag.putString("Mode", mode.id());
+        if (bookLoadout != FamiliarBookLoadout.EMPTY) tag.put("BookLoadout", bookLoadout.save());
         tag.putInt("SourceEnergy", sourceEnergy);
         tag.putInt("SourceEnergyCapacity", sourceEnergyCapacity);
         tag.putFloat("Health", health);
@@ -163,7 +166,7 @@ public final class FamiliarData {
         data.soulRuntime = tag.getCompound("SoulRuntime").copy();
         if (tag.contains("SoulScores", Tag.TAG_COMPOUND)) data.soulScores = tag.getCompound("SoulScores").copy();
         data.hunger = clamp(tag.getInt("Hunger"), 0, MAX_HUNGER);
-        data.saturation = Math.max(0.0F, tag.getFloat("Saturation"));
+        data.setSaturation(tag.getFloat("Saturation"));
         data.mood = clamp(tag.getInt("Mood"), 0, MAX_MOOD);
         data.setAffection(tag.getInt("Affection"));
         data.setBondRuntime(tag.getCompound("BondRuntime"));
@@ -172,7 +175,7 @@ public final class FamiliarData {
         data.mode = FamiliarMode.fromId(tag.getString("Mode"));
         data.sourceEnergy = Math.max(0, tag.getInt("SourceEnergy"));
         data.sourceEnergyCapacity = Math.max(0, tag.getInt("SourceEnergyCapacity"));
-        data.health = Math.max(0.0F, tag.getFloat("Health"));
+        data.setHealth(tag.getFloat("Health"));
         data.active = tag.getBoolean("Active");
         data.deathPending = tag.getBoolean("DeathPending");
         if (data.deathPending && tag.contains("DeathGameTime", Tag.TAG_LONG)) {
@@ -190,6 +193,7 @@ public final class FamiliarData {
             }
         }
         data.setActivatedMaterialSlots(tag.getInt("ActivatedMaterialSlots"));
+        data.setBookLoadout(FamiliarBookLoadout.load(tag.getCompound("BookLoadout")));
         data.setReplacedLegacyMaterials(tag.getCompound("ReplacedLegacyMaterials"));
         data.materialBiomassCost = Math.max(0, tag.getInt("MaterialBiomassCost"));
         if (tag.contains("Equipment", Tag.TAG_COMPOUND)) {
@@ -215,9 +219,17 @@ public final class FamiliarData {
     public void setFamiliarId(UUID familiarId) { this.familiarId = familiarId == null ? UUID.randomUUID() : familiarId; }
     public boolean isOwnedBy(UUID uuid) { return owner != null && owner.equals(uuid); }
     public FamiliarTemplateId template() { return template; }
-    public void setTemplate(FamiliarTemplateId template) { this.template = template == null ? FamiliarTemplateId.NONE : template; }
+    public void setTemplate(FamiliarTemplateId template) {
+        this.template = template == null ? FamiliarTemplateId.NONE : template;
+        setBookLoadout(bookLoadout);
+    }
     public int level() { return level; }
-    public void setLevel(int level) { this.level = clampLevel(level); }
+    public void setLevel(int level) {
+        this.level = clampLevel(level);
+        setBookLoadout(bookLoadout);
+    }
+    public FamiliarBookLoadout bookLoadout() { return bookLoadout; }
+    public void setBookLoadout(FamiliarBookLoadout value) { bookLoadout = value.forForm(level, template, activatedMaterialSlots | (!chimeraRequirement.isBlank() && !secondAffinity.isBlank() ? 32 : 0)); }
     public long experience() { return experience; }
     public void setExperience(long experience) { this.experience = Math.max(0L, experience); }
     public int alignment() { return alignment; }
@@ -252,7 +264,9 @@ public final class FamiliarData {
     public int hunger() { return hunger; }
     public void setHunger(int hunger) { this.hunger = clamp(hunger, 0, MAX_HUNGER); }
     public float saturation() { return saturation; }
-    public void setSaturation(float saturation) { this.saturation = Math.max(0.0F, saturation); }
+    public void setSaturation(float saturation) {
+        this.saturation = Float.isFinite(saturation) ? Math.max(0.0F, saturation) : 0.0F;
+    }
     public int mood() { return mood; }
     public void setMood(int mood) { this.mood = clamp(mood, 0, MAX_MOOD); }
 
@@ -278,7 +292,9 @@ public final class FamiliarData {
     public int sourceEnergyCapacity() { return sourceEnergyCapacity; }
     public void setSourceEnergyCapacity(int sourceEnergyCapacity) { this.sourceEnergyCapacity = Math.max(0, sourceEnergyCapacity); }
     public float health() { return health; }
-    public void setHealth(float health) { this.health = Math.max(0.0F, health); }
+    public void setHealth(float health) {
+        this.health = Float.isFinite(health) ? Math.max(0.0F, health) : 0.0F;
+    }
     public boolean active() { return active; }
     public void setActive(boolean active) { this.active = active; }
     public boolean deathPending() { return deathPending; }

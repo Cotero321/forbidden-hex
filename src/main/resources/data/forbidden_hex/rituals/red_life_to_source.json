@@ -1,0 +1,45 @@
+{
+  "unlock_key": "forbidden_hex:codex/red_life_to_source",
+  "category": "nether",
+  "center_item": "minecraft:golden_apple",
+  "success": {
+    "base": 0.85,
+    "cap": 0.98,
+    "per_stabilizer": 0.04
+  },
+  "stages": [
+    {
+      "duration_s": 10,
+      "energy_per_s": 1,
+      "offerings": [
+        {
+          "type": "item",
+          "id": "minecraft:redstone",
+          "count": 2
+        },
+        {
+          "type": "item",
+          "id": "minecraft:fermented_spider_eye",
+          "count": 1
+        }
+      ]
+    }
+  ],
+  "hold_ticks": 1200,
+  "san_loss": 6,
+  "outcomes": [
+    {
+      "type": "life_energy",
+      "donor_radius": 5,
+      "altar_radius": 24,
+      "half_hp_per_s": 2,
+      "units_per_half_hp": 2,
+      "donors": [
+        "minecraft:cow",
+        "minecraft:sheep",
+        "minecraft:pig",
+        "minecraft:chicken"
+      ]
+    }
+  ]
+}

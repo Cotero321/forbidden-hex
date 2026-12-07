@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    "#forbidden_hex:ash_beetle_food",
+    "forbidden_hex:forbidden_hex_scree_rubble",
+    "forbidden_hex:forbidden_hex_obsidian_scree",
+    "forbidden_hex:forbidden_hex_duskroot_log"
+  ]
+}

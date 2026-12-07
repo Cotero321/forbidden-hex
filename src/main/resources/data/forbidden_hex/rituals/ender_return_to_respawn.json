@@ -1,4 +1,5 @@
 {
+  "unlock_key": "forbidden_hex:codex/ender_return_to_respawn",
   "category": "end",
   "center_item": "minecraft:ender_eye",
   "success": {
@@ -33,6 +34,6 @@
   "hold_ticks": 1200,
   "san_loss": 5,
   "outcomes": [
-    { "type": "teleport", "destination": "respawn", "targets": "within_blocks", "radius": 3 }
+    { "type": "teleport", "destination": "respawn", "targets": "initiator" }
   ]
 }

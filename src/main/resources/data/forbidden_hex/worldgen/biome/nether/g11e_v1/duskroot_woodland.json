@@ -4,7 +4,7 @@
   "effects": {
     "additions_sound": {
       "sound": "forbidden_hex:nether.ambient.duskroot_woodland.additions",
-      "tick_chance": 0.0111
+      "tick_chance": 0.00625
     },
     "ambient_sound": "forbidden_hex:nether.ambient.duskroot_woodland.loop",
     "fog_color": 4998986,
@@ -18,7 +18,7 @@
       "max_delay": 24000,
       "min_delay": 12000,
       "replace_current_music": false,
-      "sound": "minecraft:music.nether.nether_wastes"
+      "sound": "forbidden_hex:nether.music.upper"
     },
     "sky_color": 7254527,
     "water_color": 4159204,

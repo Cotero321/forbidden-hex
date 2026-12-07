@@ -3,6 +3,7 @@ package com.example.akaishi.forbidden.nether.worldgen;
 import com.example.akaishi.forbidden.nether.vegetation.DuskrootGrowth;
 import com.example.akaishi.forbidden.nether.vegetation.NetherVegetation;
 import java.util.List;
+import com.example.akaishi.forbidden.nether.survival.UpperFarmContent.CropKind;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
@@ -27,7 +28,7 @@ public final class NetherVegetationFeature extends Feature<NoneFeatureConfigurat
         var world = context.level();
         if (!world.getLevel().dimension().equals(Level.NETHER)
                 || !(context.chunkGenerator() instanceof NoiseBasedChunkGenerator generator)
-                || !(generator.stable(NetherWorldgen.G11C_SETTINGS)||generator.stable(NetherWorldgen.G11D_SETTINGS)||generator.stable(NetherWorldgen.G11E_SETTINGS)||generator.stable(NetherWorldgen.G11F_SETTINGS)||generator.stable(NetherWorldgen.G14_SETTINGS))
+                || !(generator.stable(NetherWorldgen.G11C_SETTINGS)||generator.stable(NetherWorldgen.G11D_SETTINGS)||generator.stable(NetherWorldgen.G11E_SETTINGS)||NetherWorldgen.isG11F(generator)||NetherWorldgen.isG14(generator))
                 || !(generator.getBiomeSource() instanceof PlannedNetherBiomeSource)
                 || world.getMinBuildHeight() != 0 || world.getHeight() != 256) return false;
         var chunk = new ChunkPos(context.origin());
@@ -65,6 +66,16 @@ public final class NetherVegetationFeature extends Feature<NoneFeatureConfigurat
             // Two independent rare, local patches: useful flowers never share the grass coverage budget.
             if (random.nextInt(FLOWER_PATCH_CHANCE) == 0) placed += flowerPatch(world, chunk, random, masks, false);
             if (random.nextInt(FLOWER_PATCH_CHANCE) == 0) placed += flowerPatch(world, chunk, random, masks, true);
+        }
+        if (!trees && random.nextInt(4) == 0) {
+            int x = chunk.getMinBlockX() + 2 + random.nextInt(12);
+            int z = chunk.getMinBlockZ() + 2 + random.nextInt(12);
+            for (int i = 0; i < 4; i++) {
+                var pos = upperSurface(world, x + random.nextInt(5) - 2, z + random.nextInt(5) - 2);
+                if (pos == null) continue;
+                var kind = CropKind.forHabitat(biome(world, pos));
+                if (kind != null) placed += plant(world, pos, kind.wild().defaultBlockState(), chunk, masks);
+            }
         }
         return placed;
     }

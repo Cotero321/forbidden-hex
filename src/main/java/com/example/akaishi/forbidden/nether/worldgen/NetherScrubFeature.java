@@ -27,7 +27,7 @@ public final class NetherScrubFeature extends Feature<NoneFeatureConfiguration> 
         var world=context.level();
         if (!world.getLevel().dimension().equals(Level.NETHER)
                 || !(context.chunkGenerator() instanceof NoiseBasedChunkGenerator generator)
-                || !(generator.stable(NetherWorldgen.G11E_SETTINGS)||generator.stable(NetherWorldgen.G11F_SETTINGS)||generator.stable(NetherWorldgen.G14_SETTINGS))
+                || !(generator.stable(NetherWorldgen.G11E_SETTINGS)||NetherWorldgen.isG11F(generator)||NetherWorldgen.isG14(generator))
                 || !(generator.getBiomeSource() instanceof PlannedNetherBiomeSource)
                 || world.getMinBuildHeight()!=0 || world.getHeight()!=256) return false;
         var owner=new ChunkPos(context.origin());

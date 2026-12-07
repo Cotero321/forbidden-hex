@@ -18,8 +18,13 @@
   ],
   "process": "refining",
   "reagent": {
-    "ingredient": {
-      "item": "forbidden_hex:forbidden_hex_fine_sulfur_dust"
-    }
+    "ingredient": [
+      {
+        "item": "forbidden_hex:forbidden_hex_fine_sulfur_dust"
+      },
+      {
+        "item": "forbidden_hex:ember_crystal_dust"
+      }
+    ]
   }
 }

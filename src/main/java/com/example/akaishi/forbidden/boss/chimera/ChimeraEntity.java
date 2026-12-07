@@ -1,5 +1,8 @@
 package com.example.akaishi.forbidden.boss.chimera;
 
+import com.example.akaishi.forbidden.boss.guard.BossHealthGuard;
+import com.example.akaishi.forbidden.boss.guard.GuardedBoss;
+
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -24,6 +27,7 @@ import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import com.example.akaishi.forbidden.entity.AkaishiForbiddenEntities;
 import com.example.akaishi.forbidden.magic.MagicDamageTypes;
+import com.example.akaishi.forbidden.sound.AkaishiForbiddenSounds;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -39,8 +43,8 @@ import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraftforge.event.ForgeEventFactory;
-import com.example.akaishi.forbidden.boss.agaitolos.arena.NetherPrisonArena;
 import com.example.akaishi.forbidden.brewing.BrewingWorldRestoration;
+import com.example.akaishi.forbidden.nether.worldgen.PalaceProtection;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.ListTag;
@@ -61,7 +65,7 @@ import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache
 import software.bernie.geckolib.core.animation.AnimatableManager;
 import software.bernie.geckolib.util.GeckoLibUtil;
 
-public class ChimeraEntity extends Monster implements GeoEntity {
+public class ChimeraEntity extends Monster implements GeoEntity, GuardedBoss {
     public static final int TITLE_INTERVAL_TICKS = 200;
     public static final float MAX_SINGLE_DAMAGE = 20F;
     public static final int DAMAGE_INTERVAL_TICKS = 4;
@@ -77,7 +81,10 @@ public class ChimeraEntity extends Monster implements GeoEntity {
     private static final EntityDataAccessor<Byte> DISABLED_HEADS = SynchedEntityData.defineId(ChimeraEntity.class, EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<Integer> HEAD_ACTIONS = SynchedEntityData.defineId(ChimeraEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> BODY_ACTION = SynchedEntityData.defineId(ChimeraEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Long> AUDIO_ENTRANCE = SynchedEntityData.defineId(ChimeraEntity.class, EntityDataSerializers.LONG);
+    private static final EntityDataAccessor<Long> DRAGON_CHANNEL_START = SynchedEntityData.defineId(ChimeraEntity.class, EntityDataSerializers.LONG);
     private final AnimatableInstanceCache animationCache = GeckoLibUtil.createInstanceCache(this);
+    private final BossHealthGuard healthGuard = new BossHealthGuard(this, MAX_SINGLE_DAMAGE, DAMAGE_INTERVAL_TICKS);
     private long nextTitleTick;
     private long lastDamageTick = Long.MIN_VALUE;
     private DamageSource incomingSpellSource;
@@ -129,6 +136,8 @@ public class ChimeraEntity extends Monster implements GeoEntity {
         entityData.define(DISABLED_HEADS, (byte) 0);
         entityData.define(HEAD_ACTIONS, 0);
         entityData.define(BODY_ACTION, 0);
+        entityData.define(AUDIO_ENTRANCE, -1L);
+        entityData.define(DRAGON_CHANNEL_START, -1L);
     }
 
     @Override protected void registerGoals() {
@@ -138,19 +147,56 @@ public class ChimeraEntity extends Monster implements GeoEntity {
         targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, true));
     }
 
+    @Override public void onAddedToWorld() {
+        healthGuard.activate(super.getHealth());
+        super.onAddedToWorld();
+    }
+
+    private boolean hasHealthMirror() {
+        return healthGuard != null && healthGuard.isActive();
+    }
+
+    @Override public float getHealth() {
+        return hasHealthMirror() ? healthGuard.health() : super.getHealth();
+    }
+
+    @Override public void setHealth(float health) {
+        if (!Float.isFinite(health)) return;
+        if (hasHealthMirror()) {
+            if (healthGuard.canSetHealth(Math.min(health, getMaxHealth()))) healthGuard.setEncounterHealth(health);
+        } else {
+            super.setHealth(health);
+        }
+    }
+
+    @Override public void onSyncedDataUpdated(EntityDataAccessor<?> accessor) {
+        if (healthGuard != null) healthGuard.onSyncedDataUpdated(accessor);
+        super.onSyncedDataUpdated(accessor);
+    }
+
     @Override public void tick() {
+        healthGuard.syncHealth();
         super.tick();
         if (level().isClientSide || !isAlive()) return;
         if (arenaCenter == null) arenaCenter = position();
         ensureHeadHitboxes();
         tickSupportEffects();
         tickTitleEffects();
-        if (!isAlive() || isNoAi()) { tickBodyActions(); return; }
+        if (!isAlive() || isNoAi()) {
+            entityData.set(DRAGON_CHANNEL_START, -1L);
+            tickBodyActions();
+            return;
+        }
         if (nextTitleTick == 0L) {
             setTitle(ChimeraTitle.random());
             nextTitleTick = level().getGameTime() + TITLE_INTERVAL_TICKS;
         }
         collectParticipants();
+        if (audioEntranceStart() < 0L && getTarget() instanceof Player player && eligible(player)
+                && distanceToSqr(player) <= ARENA_RADIUS * ARENA_RADIUS) {
+            entityData.set(AUDIO_ENTRANCE, level().getGameTime());
+            ChimeraSounds.play(level(), position(), AkaishiForbiddenSounds.CHIMERA_SFX_EMERGE);
+        }
         tickBodyActions();
         if (!isAlive() || isNoAi()) return;
         skillDirector.tick(this);
@@ -302,14 +348,14 @@ public class ChimeraEntity extends Monster implements GeoEntity {
     }
 
     @Override public boolean hurt(DamageSource source, float amount) {
-        if (level().isClientSide || !Float.isFinite(amount) || amount <= 0F || !isAlive()) return false;
-        if (source.is(DamageTypes.FALL) || source.is(DamageTypes.IN_WALL)) return false;
+        if (!(level() instanceof ServerLevel level) || !level.getServer().isSameThread()
+                || !Float.isFinite(amount) || amount <= 0F || !isAlive()) return false;
+        if (source.is(DamageTypes.FALL) || source.is(DamageTypes.IN_WALL) || source.is(DamageTypes.GENERIC_KILL)) return false;
         if (hasDotImmunity() && source.is(DamageTypes.WITHER)) return false;
-        long now = level().getGameTime();
-        if (lastDamageTick != Long.MIN_VALUE && now - lastDamageTick < DAMAGE_INTERVAL_TICKS) return false;
+        long now = level.getGameTime();
+        if (healthGuard.hitOnCooldown(now, lastDamageTick) || !healthGuard.beginHit(source)) return false;
         float reduced = Math.min(MAX_SINGLE_DAMAGE, amount * 0.7F * incomingDamageMultiplier(source));
         int previousInvulnerability = invulnerableTime;
-        long previousDamageTick = lastDamageTick;
         float previousHealth = getHealth();
         float previousAbsorption = getAbsorptionAmount();
         float previousShield = dragonShieldCapacity;
@@ -318,11 +364,11 @@ public class ChimeraEntity extends Monster implements GeoEntity {
         incomingSpellSource = source;
         incomingPsychicFraction = source instanceof MagicDamageTypes.SpellSource spell
                 ? spell.psychicFraction() / incomingMagicDamageMultiplier(source) : 0F;
-        lastDamageTick = now;
         invulnerableTime = 0;
         boolean accepted = false;
         try {
             accepted = super.hurt(source, reduced);
+            if (accepted) lastDamageTick = now;
             if (accepted && source.getEntity() instanceof Player player && eligible(player)) participants.add(player.getUUID());
             if (accepted && getTitle() == ChimeraTitle.ENVY
                     && (getHealth() < previousHealth || getAbsorptionAmount() < previousAbsorption || dragonShieldCapacity < previousShield)
@@ -333,10 +379,8 @@ public class ChimeraEntity extends Monster implements GeoEntity {
         } finally {
             incomingSpellSource = previousSpellSource;
             incomingPsychicFraction = previousPsychicFraction;
-            if (!accepted) {
-                lastDamageTick = previousDamageTick;
-                invulnerableTime = previousInvulnerability;
-            }
+            healthGuard.endHit();
+            if (!accepted) invulnerableTime = previousInvulnerability;
         }
     }
 
@@ -365,7 +409,10 @@ public class ChimeraEntity extends Monster implements GeoEntity {
         kindnessRegenTicks = 0;
         refreshTitleAttributes();
         clearTitleImmuneEffects();
-        if (!level().isClientSide && getHealth() > getMaxHealth()) setHealth(getMaxHealth());
+        if (!level().isClientSide && getHealth() > getMaxHealth()) {
+            if (hasHealthMirror()) healthGuard.setEncounterHealth(getMaxHealth());
+            else setHealth(getMaxHealth());
+        }
         if (!level().isClientSide) bodyController.titleChanged();
     }
 
@@ -450,14 +497,28 @@ public class ChimeraEntity extends Monster implements GeoEntity {
     }
 
     @Override protected void actuallyHurt(DamageSource source, float amount) {
-        if (dragonShieldTicks <= 0 || dragonShieldCapacity <= 0F) {
-            super.actuallyHurt(source, amount);
-            return;
+        if (!healthGuard.beginSettlement(source)) return;
+        try {
+            if (dragonShieldTicks <= 0 || dragonShieldCapacity <= 0F) {
+                super.actuallyHurt(source, amount);
+            } else {
+                hurtThroughDragonShield(source, amount);
+            }
+        } finally {
+            healthGuard.endSettlement();
         }
+    }
+
+    @Override public void applyFinalDamage(DamageSource source, float requestedHealth) {
+        if (healthGuard.settle(source, requestedHealth, lastDamageTick)) lastDamageTick = level().getGameTime();
+    }
+
+    private void hurtThroughDragonShield(DamageSource source, float amount) {
         if (isInvulnerableTo(source)) return;
         float hurtAmount = ForgeHooks.onLivingHurt(this, source, amount);
-        if (hurtAmount <= 0F) return;
+        if (!Float.isFinite(hurtAmount) || hurtAmount <= 0F) return;
         float mitigated = getDamageAfterMagicAbsorb(source, getDamageAfterArmorAbsorb(source, hurtAmount));
+        if (!Float.isFinite(mitigated) || mitigated <= 0F) return;
         float healthDamage = Math.max(mitigated - getAbsorptionAmount(), 0F);
         float absorbed = mitigated - healthDamage;
         setAbsorptionAmount(getAbsorptionAmount() - absorbed);
@@ -465,18 +526,21 @@ public class ChimeraEntity extends Monster implements GeoEntity {
             player.awardStat(Stats.DAMAGE_DEALT_ABSORBED, Math.round(absorbed * 10F));
         }
         healthDamage = ForgeHooks.onLivingDamage(this, source, healthDamage);
+        if (!Float.isFinite(healthDamage) || healthDamage <= 0F) return;
         if (healthDamage > 0F && dragonShieldTicks > 0 && dragonShieldCapacity > 0F) {
             float shieldAbsorbed = Math.min(dragonShieldCapacity, healthDamage);
             dragonShieldCapacity -= shieldAbsorbed;
             healthDamage -= shieldAbsorbed;
             if (dragonShieldCapacity <= 0F) dragonShieldTicks = 0;
         }
-        if (healthDamage != 0F) {
-            getCombatTracker().recordDamage(source, healthDamage);
+        if (healthDamage > 0F) {
             float previousHealth = getHealth();
-            setHealth(getHealth() - healthDamage);
+            applyFinalDamage(source, previousHealth - healthDamage);
+            float loss = previousHealth - getHealth();
+            if (loss <= 0F) return;
+            getCombatTracker().recordDamage(source, loss);
             settleGreedHealthDamage(this, source, previousHealth);
-            setAbsorptionAmount(getAbsorptionAmount() - healthDamage);
+            setAbsorptionAmount(getAbsorptionAmount() - loss);
             gameEvent(GameEvent.ENTITY_DAMAGE);
         }
     }
@@ -561,8 +625,24 @@ public class ChimeraEntity extends Monster implements GeoEntity {
         return ChimeraSkillDirector.Action.fromId((entityData.get(HEAD_ACTIONS) >> (head.index() * 4)) & 15);
     }
     public void setHeadAction(ChimeraHead head, ChimeraSkillDirector.Action action) {
+        if (head == ChimeraHead.DRAGON && getHeadAction(head) != action) {
+            entityData.set(DRAGON_CHANNEL_START, -1L);
+        }
         int shift = head.index() * 4;
         entityData.set(HEAD_ACTIONS, (entityData.get(HEAD_ACTIONS) & ~(15 << shift)) | (action.ordinal() << shift));
+    }
+
+    public long audioEntranceStart() {
+        return entityData.get(AUDIO_ENTRANCE);
+    }
+
+    void startDragonChannelSound() {
+        entityData.set(DRAGON_CHANNEL_START, level().getGameTime());
+    }
+
+    public long dragonChannelStart() {
+        if (!isAlive() || isNoAi() || isHeadDisabled(ChimeraHead.DRAGON)) return -1L;
+        return entityData.get(DRAGON_CHANNEL_START);
     }
     public void setHeadDisabled(ChimeraHead head, boolean disabled) { setHeadDisabled(head.index(), disabled); }
     public void setHeadDisabled(int head, boolean disabled) { byte value = entityData.get(DISABLED_HEADS); entityData.set(DISABLED_HEADS, disabled ? (byte)(value | (1 << head)) : (byte)(value & ~(1 << head))); }
@@ -583,12 +663,14 @@ public class ChimeraEntity extends Monster implements GeoEntity {
     public Vec3 arenaCenter() { return arenaCenter == null ? position() : arenaCenter; }
 
     @Override public void die(DamageSource source) {
+        if (!level().isClientSide && !healthGuard.beginDeath(source)) return;
         if (level() instanceof ServerLevel serverLevel) {
             for (UUID id : headHitboxes.values()) { Entity entity = serverLevel.getEntity(id); if (entity != null) entity.discard(); }
         }
         headHitboxes.clear();
         if (!level().isClientSide && !chimeraCoreDropped) {
             chimeraCoreDropped = true;
+            ChimeraSounds.play(level(), position(), AkaishiForbiddenSounds.CHIMERA_SFX_COLLAPSE);
             net.minecraft.world.item.ItemStack core = new net.minecraft.world.item.ItemStack(
                     com.example.akaishi.forbidden.familiar.FamiliarContent.CHIMERA_CORE.get());
             com.example.akaishi.forbidden.familiar.ChimeraCoreData.write(core,
@@ -605,6 +687,32 @@ public class ChimeraEntity extends Monster implements GeoEntity {
         super.die(source);
     }
 
+    @Override protected void tickDeath() {
+        if (isAlive()) {
+            deathTime = 0;
+            return;
+        }
+        if (level().isClientSide()) {
+            super.tickDeath();
+        } else if (++deathTime >= 20 && !isRemoved()) {
+            level().broadcastEntityEvent(this, (byte) 60);
+            healthGuard.removeEncounter(RemovalReason.KILLED);
+        }
+    }
+
+    @Override public void remove(RemovalReason reason) {
+        if (allowsRemoval(reason)) super.remove(reason);
+    }
+
+    @Override public boolean allowsRemoval(RemovalReason reason) {
+        return healthGuard == null || healthGuard.allowsRemoval(reason);
+    }
+
+    @Override public void load(CompoundTag tag) {
+        // Save data is applied before joining the level, never to a live encounter.
+        if (!hasHealthMirror()) super.load(tag);
+    }
+
     @Override public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         tag.putInt("ChimeraTitle", getTitle().ordinal());
@@ -618,6 +726,7 @@ public class ChimeraEntity extends Monster implements GeoEntity {
         tag.putInt("ChimeraKindnessRegenTicks", kindnessRegenTicks);
         tag.putBoolean("ChimeraCoreDropped", chimeraCoreDropped);
         tag.putBoolean("ChimeraDropsDropped", chimeraDropsDropped);
+        tag.putLong("ChimeraAudioEntrance", audioEntranceStart());
         Vec3 center = arenaCenter();
         tag.putDouble("ChimeraCenterX", center.x);
         tag.putDouble("ChimeraCenterY", center.y);
@@ -630,11 +739,14 @@ public class ChimeraEntity extends Monster implements GeoEntity {
     }
 
     @Override public void readAdditionalSaveData(CompoundTag tag) {
+        if (hasHealthMirror()) return;
         int title = tag.getInt("ChimeraTitle");
         entityData.set(TITLE, title >= 0 && title < ChimeraTitle.values().length ? title : 0);
         super.readAdditionalSaveData(tag);
         chimeraCoreDropped = tag.getBoolean("ChimeraCoreDropped");
         chimeraDropsDropped = tag.getBoolean("ChimeraDropsDropped");
+        entityData.set(AUDIO_ENTRANCE, tag.contains("ChimeraAudioEntrance", Tag.TAG_LONG)
+                ? tag.getLong("ChimeraAudioEntrance") : -1L);
         entityData.set(SECOND_PHASE, tag.getBoolean("ChimeraSecondPhase"));
         entityData.set(FLYING, tag.getBoolean("ChimeraFlying"));
         nextTitleTick = tag.getLong("ChimeraNextTitleTick");
@@ -925,6 +1037,8 @@ public class ChimeraEntity extends Monster implements GeoEntity {
         }
 
         private void impact(boolean tail) {
+            ChimeraSounds.play(level(), position(), tail ? AkaishiForbiddenSounds.CHIMERA_SFX_TAIL_IMPACT
+                    : AkaishiForbiddenSounds.CHIMERA_SFX_BODY_LAND);
             int expectedRevision = revision;
             float factor = tail ? 0.8F : getBodyAction() == BodyAction.DIVE ? 1.4F : 1.2F;
             for (LivingEntity living : level().getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(tail ? 6D : 3D),
@@ -1019,13 +1133,13 @@ public class ChimeraEntity extends Monster implements GeoEntity {
             Vec3 origin = position();
             try {
                 if (state.hasBlockEntity() || state.getDestroySpeed(server, pos) < 0F
-                        || NetherPrisonArena.isProtected(server, pos)
+                        || PalaceProtection.isProtected(server, pos)
                         || !state.canEntityDestroy(server, pos, ChimeraEntity.this)
                         || !ForgeEventFactory.getMobGriefingEvent(server, ChimeraEntity.this)
                         || !ForgeEventFactory.onEntityDestroyBlock(ChimeraEntity.this, pos, state)) return false;
                 if (!isAlive() || isNoAi() || level() != server || position().distanceToSqr(origin) > 0.0001D
                         || revision != expectedRevision || !server.hasChunkAt(pos) || !server.getBlockState(pos).equals(state)
-                        || server.getBlockState(pos).hasBlockEntity() || NetherPrisonArena.isProtected(server, pos)) return false;
+                        || server.getBlockState(pos).hasBlockEntity() || PalaceProtection.isProtected(server, pos)) return false;
                 boolean removed = server.destroyBlock(pos, false, ChimeraEntity.this);
                 if (removed) BrewingWorldRestoration.get(server).forget(pos);
                 return removed;
@@ -1090,6 +1204,7 @@ public class ChimeraEntity extends Monster implements GeoEntity {
                     if (remaining > 0) return;
                     if (action == BodyAction.TAKEOFF) {
                         int token = revision;
+                        ChimeraSounds.play(level(), position(), AkaishiForbiddenSounds.CHIMERA_SFX_WING_TAKEOFF);
                         fan();
                         if (!isAlive() || isNoAi() || revision != token) return;
                     }

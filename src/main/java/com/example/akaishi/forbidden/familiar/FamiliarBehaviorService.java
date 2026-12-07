@@ -1,11 +1,13 @@
 package com.example.akaishi.forbidden.familiar;
 
 import com.example.akaishi.forbidden.familiar.core.FamiliarMode;
+import com.example.akaishi.forbidden.familiar.core.FamiliarBookSkill;
 import com.example.akaishi.forbidden.familiar.core.FamiliarTemplateId;
 import com.example.akaishi.forbidden.familiar.entity.FamiliarEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
@@ -34,26 +36,41 @@ public final class FamiliarBehaviorService {
         if (!(familiar.level() instanceof ServerLevel level) || !familiar.isAlive()) return;
         Player owner = familiar.ownerId() == null ? null : level.getPlayerByUUID(familiar.ownerId());
         if (owner == null || !owner.isAlive()) {
+            familiar.combatCommands().ownerUnavailable(familiar);
             familiar.setTarget(null);
             familiar.getNavigation().stop();
             familiar.bond().clearSample();
             return;
         }
 
-        if (owner instanceof net.minecraft.server.level.ServerPlayer serverOwner) familiar.bond().travel(familiar, serverOwner);
+        if (owner instanceof ServerPlayer serverOwner) {
+            familiar.bond().travel(familiar, serverOwner);
+            FamiliarBookOrders.tick(familiar, serverOwner);
+        }
         updateNeeds(familiar, owner);
         FamiliarTemplateSkillService.recover(familiar, owner);
         FamiliarMode mode = familiar.mode();
         double ownerDistance = familiar.distanceToSqr(owner);
         boolean searchTick = familiar.tickCount % 5 == 1;
+        if (searchTick) FamiliarBookSkillService.tryLilyCrossing(familiar, owner);
         boolean canFight = FamiliarTemplateSkillService.canUseNeeds(familiar)
                 && FamiliarTemplateSkillService.battleMode(mode)
                 && ownerDistance <= REJOIN_DISTANCE_SQR;
         LivingEntity previousTarget = familiar.getTarget();
         if (searchTick && canFight) familiar.setTarget(chooseTarget(familiar, owner, mode));
         LivingEntity target = familiar.getTarget();
-        if (!canFight || !validTarget(familiar, owner, target)) {
+        boolean fighting = canFight && validTarget(familiar, owner, target);
+        var actions = familiar.combatActions();
+        actions.observe(familiar, fighting ? target : null);
+        FamiliarBookSpells.tick(familiar, owner);
+        FamiliarBookProtection.tick(familiar, owner);
+        if (FamiliarBookProtection.returnToOwner(familiar, owner)) return;
+        if (owner instanceof ServerPlayer sp && familiar.combatCommands().tick(familiar, sp)) return;
+        if (actions.maneuver(familiar, owner, canFight)) return;
+        if (canFight && actions.react(familiar, owner)) return;
+        if (!fighting) {
             if (target != null) familiar.setTarget(null);
+            if (owner instanceof ServerPlayer sp && FamiliarBookOrders.working(familiar, sp)) return;
             if (previousTarget != null) familiar.getNavigation().stop();
             if (mode == FamiliarMode.STAY) familiar.getNavigation().stop();
             else followOwner(familiar, owner, ownerDistance, searchTick || previousTarget != null);
@@ -62,15 +79,24 @@ public final class FamiliarBehaviorService {
 
         if (target != previousTarget) familiar.getNavigation().stop();
         familiar.getLookControl().setLookAt(target);
-        if (searchTick && FamiliarTemplateSkillService.castBat(familiar, owner, target)) {
+        if (searchTick && FamiliarBookSkillService.castAttack(familiar, owner, target)) {
             familiar.getNavigation().stop();
+            return;
+        }
+        if (familiar.hasEquippedSkill(FamiliarBookSkill.ECHO_DISCIPLINE)) {
+            if (familiar.sourceEnergy() < FamiliarTemplateSkillService.BAT_COST) {
+                followOwner(familiar, owner, ownerDistance, searchTick);
+            } else if (searchTick) {
+                actions.positionForEcho(familiar, owner, target);
+            }
             return;
         }
         if (familiar.template() == FamiliarTemplateId.PARROT) {
             followOwner(familiar, owner, ownerDistance, searchTick);
             return;
         }
-        if (familiar.distanceToSqr(target) > MELEE_DISTANCE_SQR || !familiar.hasLineOfSight(target)) {
+        double reach = actions.pounceReady(familiar) ? 9 : MELEE_DISTANCE_SQR;
+        if (familiar.distanceToSqr(target) > reach || !familiar.hasLineOfSight(target)) {
             if (searchTick) familiar.getNavigation().moveTo(target, NAVIGATION_SPEED);
             return;
         }
@@ -78,13 +104,24 @@ public final class FamiliarBehaviorService {
         // Attack cadence is independent of the target search interval.
         if (familiar.soulState().attackReady(attackPeriod(familiar))) {
             float damage = (float) Math.max(0.0D, familiar.getAttributeValue(Attributes.ATTACK_DAMAGE));
+            float ambush = actions.ambush(familiar, damage);
             if (familiar.criticalChance() > 0.0D && familiar.getRandom().nextDouble() < familiar.criticalChance()) {
                 damage *= 1.5F;
             }
             float before = target.getHealth();
-            if (damage > 0.0F && target.hurt(familiar.damageSources().mobAttack(familiar), damage)) {
+            boolean landed;
+            actions.normalAttack = true;
+            try {
+                landed = damage > 0 && target.hurt(familiar.damageSources().mobAttack(familiar), damage + ambush);
+            } finally {
+                actions.normalAttack = false;
+            }
+            if (FamiliarBookProtection.shieldDisabled(target) && target.isBlocking()) target.stopUsingItem();
+            if (landed) {
+                actions.meleeHit(familiar, target, ambush > 0);
                 familiar.setHunger(familiar.hunger() - hungerCost(familiar, 1, false));
                 float actual = Math.max(0, before - target.getHealth());
+                if (ambush > 0) actual *= damage / (damage + ambush);
                 if (familiar.lifesteal() > 0.0D) FamiliarSoulBudget.heal(familiar, actual * (float) familiar.lifesteal());
                 familiar.setMood(Math.min(100, familiar.mood() + 1));
             }
@@ -153,13 +190,16 @@ public final class FamiliarBehaviorService {
         return false;
     }
 
-    private static boolean validTarget(FamiliarEntity familiar, Player owner, LivingEntity target) {
+    static boolean validTarget(FamiliarEntity familiar, Player owner, LivingEntity target) {
         return target != null && target.level() == familiar.level()
                 && owner.distanceToSqr(target) <= REJOIN_DISTANCE_SQR
+                && FamiliarBookSkillService.spellTargetAllowed(owner, target)
                 && FamiliarSoulAbilityService.isEnemy(familiar, target);
     }
 
     private static LivingEntity chooseTarget(FamiliarEntity familiar, Player owner, FamiliarMode mode) {
+        LivingEntity marked = familiar.combatActions().marked(familiar, owner);
+        if (marked != null) return marked;
         if (mode == FamiliarMode.GUARD) {
             LivingEntity attacker = owner.getLastHurtByMob();
             if (attacker != null) {

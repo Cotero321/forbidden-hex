@@ -104,10 +104,6 @@ public final class WandMagicHook implements MagicCarrierHook {
         }
     }
 
-    private static float clampBalance(float balance, float cap) {
-        return Float.isFinite(balance) ? Math.max(0f, Math.min(Math.max(0f, cap), balance)) : 0f;
-    }
-
     @Override
     public float mainRegenMultiplier(Player player) {
         float mul = 1f;

@@ -1,0 +1,31 @@
+{
+  "type": "forbidden_hex:source_crafting",
+  "center": {
+    "item": "minecraft:redstone_block"
+  },
+  "ingredients": [
+    {
+      "item": "forbidden_hex:compressed_biomass"
+    },
+    {
+      "type": "forge:difference",
+      "base": {
+        "item": "forbidden_hex:blood_iron"
+      },
+      "subtracted": {
+        "type": "forge:partial_nbt",
+        "item": "forbidden_hex:blood_iron",
+        "nbt": "{FamiliarMaterialActive:1b}"
+      }
+    },
+    {
+      "item": "forbidden_hex:ash_crystal"
+    }
+  ],
+  "result": {
+    "item": "forbidden_hex:red_material",
+    "count": 1
+  },
+  "knowledge": "forbidden_hex:codex/life_fusion",
+  "source_cost": 210
+}

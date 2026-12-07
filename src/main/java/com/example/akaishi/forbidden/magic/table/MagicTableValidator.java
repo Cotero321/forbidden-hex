@@ -56,6 +56,7 @@ public final class MagicTableValidator {
     public static List<String> inspect() {
         List<String> out = new ArrayList<>();
         checkWords(out);
+        checkEffectAndDeliveryNumbers(out);
         checkInks(out);
         checkSources(out);
         checkSynergies(out);
@@ -129,9 +130,24 @@ public final class MagicTableValidator {
     }
 
     private static void weight(List<String> out, MagicWord w, String axis, float value) {
-        if (value < WEIGHT_MIN || value > WEIGHT_MAX) {
+        if (!Float.isFinite(value) || value < WEIGHT_MIN || value > WEIGHT_MAX) {
             out.add("权重越界：「" + w.id() + "」" + axis + " = " + value
                     + "（应落在 " + WEIGHT_MIN + " ~ " + WEIGHT_MAX + "）");
+        }
+    }
+
+    private static void checkEffectAndDeliveryNumbers(List<String> out) {
+        for (MagicEffectDef effect : MagicEffectTable.all().values()) {
+            if (!Float.isFinite(effect.baseP()) || !Float.isFinite(effect.duration())
+                    || !Float.isFinite(effect.radius())) {
+                out.add("效果表含非有限数值：「" + effect.id() + "」");
+            }
+        }
+        for (MagicDeliveryDef delivery : MagicDeliveryTable.all().values()) {
+            if (!Float.isFinite(delivery.costMul()) || !Float.isFinite(delivery.cooldownMul())
+                    || !Float.isFinite(delivery.castTimeMul()) || !Float.isFinite(delivery.rangeMul())) {
+                out.add("交付表含非有限数值：「" + delivery.id() + "」");
+            }
         }
     }
 
@@ -152,7 +168,9 @@ public final class MagicTableValidator {
             if (!colors.add(ink.rgb())) {
                 out.add("墨色重复：" + ink.id() + " = #" + Integer.toHexString(ink.rgb()) + "，与已有墨撞色");
             }
-            if (ink.costMul() <= 0f || ink.cooldown() < 0f || ink.castTime() < 0f || ink.range() <= 0) {
+            if (!Float.isFinite(ink.costMul()) || !Float.isFinite(ink.cooldown())
+                    || !Float.isFinite(ink.castTime()) || ink.costMul() <= 0f
+                    || ink.cooldown() < 0f || ink.castTime() < 0f || ink.range() <= 0) {
                 out.add("墨数值非法：" + ink.id() + "（四列须为正）");
             }
         }
@@ -201,11 +219,11 @@ public final class MagicTableValidator {
                 out.add("冲突/协同重叠：「" + a.id() + " + " + b.id() + "」既是「" + axis.name()
                         + "」轴、又建了协同「" + syn.name() + "」");
             }
-            if (syn.costMul() <= 0f) {
+            if (!Float.isFinite(syn.costMul()) || syn.costMul() <= 0f) {
                 out.add("词协同「" + syn.name() + "」消耗倍率非法：" + syn.costMul());
             }
             // 输出倍率必须 > 0；取 0 会让协同段"合成一条"后彻底不产出（比被并入的次词还不如）
-            if (syn.powerMul() <= 0f) {
+            if (!Float.isFinite(syn.powerMul()) || syn.powerMul() <= 0f) {
                 out.add("词协同「" + syn.name() + "」输出倍率非法：" + syn.powerMul());
             }
         }
@@ -253,7 +271,7 @@ public final class MagicTableValidator {
 
         for (int n = 1; n <= MagicScalingTable.MAX_WORDS; n++) {
             float tier = MagicScalingTable.tierMultiplier(n);
-            if (tier > 1.0f || tier <= 0f) {
+            if (!Float.isFinite(tier) || tier > 1.0f || tier <= 0f) {
                 out.add("阶位强度系数越界：m(" + n + ") = " + tier);
             }
             if (tier > prevTier + 1e-6f) {
@@ -264,7 +282,7 @@ public final class MagicTableValidator {
 
         float[] decay = MagicScalingTable.SAME_SOURCE_DECAY;
         for (int i = 1; i < decay.length; i++) {
-            if (decay[i] > decay[i - 1]) {
+            if (!Float.isFinite(decay[i - 1]) || !Float.isFinite(decay[i]) || decay[i] > decay[i - 1]) {
                 out.add("同源衰减曲线非递减：第 " + i + " 项 " + decay[i] + " > 第 " + (i - 1) + " 项 " + decay[i - 1]);
             }
         }

@@ -1,5 +1,6 @@
 package com.example.akaishi.config;
 
+import com.example.akaishi.forbidden.cinematic.CinematicDefinition.SkipPolicyOverride;
 import net.minecraftforge.common.ForgeConfigSpec;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.fml.event.config.ModConfigEvent;
@@ -46,6 +47,8 @@ public final class ModConfig {
     private static final ForgeConfigSpec.IntValue NEW_RECIPE_TIER;
     private static final ForgeConfigSpec.LongValue NEW_RECIPE_PROGRESS;
     private static final ForgeConfigSpec.LongValue LEGACY_PROGRESS;
+    public static volatile SkipPolicyOverride cinematicSkipPolicyOverride = SkipPolicyOverride.DEFINITION;
+    private static final ForgeConfigSpec.EnumValue<SkipPolicyOverride> CINEMATIC_SKIP_POLICY_OVERRIDE;
     public static final ForgeConfigSpec SPEC;
 
     static {
@@ -83,6 +86,9 @@ public final class ModConfig {
         NEW_RECIPE_PROGRESS = builder.defineInRange("newRecipeProgressMax", 800_000L, 1L, Long.MAX_VALUE);
         LEGACY_PROGRESS = builder.defineInRange("legacyProgressMax", 80_000L, 1L, Long.MAX_VALUE);
         builder.pop();
+        builder.push("cinematics");
+        CINEMATIC_SKIP_POLICY_OVERRIDE = builder.defineEnum("skipPolicyOverride", SkipPolicyOverride.DEFINITION);
+        builder.pop();
         SPEC = builder.build();
     }
 
@@ -118,5 +124,6 @@ public final class ModConfig {
         altarNewRecipeTierRequired = NEW_RECIPE_TIER.get();
         altarNewRecipeProgressMax = NEW_RECIPE_PROGRESS.get();
         altarLegacyProgressMax = LEGACY_PROGRESS.get();
+        cinematicSkipPolicyOverride = CINEMATIC_SKIP_POLICY_OVERRIDE.get();
     }
 }
