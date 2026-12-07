@@ -224,7 +224,9 @@ public final class CodexHeldReferencePages {
             }
         }
         cell(page, 0, 0, CORE);
-        RitualLayout.CHALK.forEach(offset -> cell(page, offset[0], offset[1], CHALK));
+        RitualLayout.CHALK.forEach(offset -> CodexChalkRunes.draw(page, offset[0], offset[1],
+                13.75f + (offset[0] + RitualLayout.REACH) * 6.5f,
+                24.75f + (offset[1] + RitualLayout.REACH) * 6.5f, 6, CHALK));
         RitualLayout.PEDESTALS.forEach(offset -> cell(page, offset[0], offset[1], PEDESTAL));
         RitualLayout.STABILIZER_SLOTS.forEach(offset -> cell(page, offset[0], offset[1], STABILIZER));
         legend(page, "core", 88, CORE);
@@ -240,7 +242,11 @@ public final class CodexHeldReferencePages {
     }
 
     private static void legend(CodexHeldPages.Page page, String key, float y, int color) {
-        page.box(10, y, 15, y + 5, color);
+        if (key.equals("chalk")) {
+            CodexChalkRunes.draw(page, 1, 0, 12.5f, y + 2.5f, 5, color);
+        } else {
+            page.box(10, y, 15, y + 5, color);
+        }
         page.wrap(text("plan." + key), 19, y, 54, y + 8, 0.62f, 6, INK, false);
     }
 

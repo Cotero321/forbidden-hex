@@ -124,7 +124,9 @@ final class CodexProjectionPlans {
             }
         }
         drawCell(page, 0, 0, CORE);
-        RitualLayout.CHALK.forEach(offset -> drawCell(page, offset[0], offset[1], chalk));
+        RitualLayout.CHALK.forEach(offset -> CodexChalkRunes.draw(page, offset[0], offset[1],
+                15.5f + (offset[0] + RitualLayout.REACH) * 6,
+                34.5f + (offset[1] + RitualLayout.REACH) * 6, 5.5f, chalk));
         RitualLayout.PEDESTALS.forEach(offset -> drawCell(page, offset[0], offset[1], PEDESTAL));
         for (int i = 0; i < RitualLayout.STABILIZER_TIERS.size(); i++) {
             int color = STABILIZERS[i];

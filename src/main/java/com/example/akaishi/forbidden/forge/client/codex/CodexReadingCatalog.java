@@ -142,7 +142,12 @@ final class CodexReadingCatalog {
     private static int resolvePage(Target target, Entry entry) {
         String anchor = target.anchor();
         if (anchor.equals(ENTRY)) return entry.state() == CodexHeldIndex.State.KNOWN && target.spread() == 0 ? 0 : -1;
-        if (anchor.equals(PROSE)) return CodexHeldPages.readableProseSpread(entry, target.spread()) ? target.spread() : -1;
+        if (anchor.equals(PROSE)) {
+            for (int page = Math.min(target.spread(), CodexHeldPages.proseSpreads(entry) - 1); page >= 0; page--) {
+                if (CodexHeldPages.readableProseSpread(entry, page)) return page;
+            }
+            return -1;
+        }
         if (anchor.startsWith(APPENDIX) && target.spread() == 0) {
             String key = anchor.substring(APPENDIX.length());
             if (!CodexHeldIndex.knowsMaterial(key)) return -1;

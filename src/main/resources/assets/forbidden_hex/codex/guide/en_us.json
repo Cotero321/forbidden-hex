@@ -903,8 +903,10 @@
   "ritual": [
     [
       "I came back to the yard with a candelabrum and found last night's circle dark. All sixteen stone seats were dry. Water off the eaves had washed away half the chalk line by the well. I redrew the stroke. The wax in my palm was still warm when the core lit.",
-      "Place a Ritual Core on level ground. Mark the eight neighboring blocks in one chalk color, then extend one block farther north, south, east and west for twelve marks total. White is Overworld, red Infernal and the Ender color is Ender. Use the Codex on a formed core with its center slot empty to study that family of rituals.",
-      "See the chapter's diagrams for the slots and yields.",
+      "The core goes in the middle, chalk marks go on the ground, and Ritual Pedestals hold offerings. A nearby Source Altar supplies the energy; your personal Mana is not used.",
+      "Step 1: place a Ritual Core on level ground. Mark its eight neighboring blocks in one chalk color, then one more block north, south, east and west: twelve marks at the same height as the core.",
+      "White, red and Ender chalk select three ritual families. Use one color throughout. A chalk color does not force a dimension; check each rite for its own dimension rules.",
+      "Research the rite you need in the Codex first. Using the Codex on a formed core with an empty center only lists already unlocked rites of that family; it does not teach them. The diagrams show how to make the core, pedestals and chalk.",
       "A thought · Standing by the core and looking toward the well, which stroke was missing?",
       "@ref/recipe/forbidden_hex:source_forbidden_hex_ritual_core|",
       "@ref/recipe/forbidden_hex:source_forbidden_hex_ritual_pedestal|",
@@ -913,76 +915,108 @@
       "@ref/recipe/forbidden_hex:source_forbidden_hex_ritual_chalk_end|"
     ],
     [
-      "North is up and east is right. All blocks sit at core height. C is the core, # is matching chalk, and P marks the eight offering pedestals. A marks four corner stabilizers, B four cardinal positions and D the other eight outer positions. Compatible stabilizers raise success chance. If one matches a preferred kind and a preferred trait, count the larger bonus.",
+      "Step 2: place eight pedestals at core height. Put four three blocks from the core in the cardinal directions, and four at offsets two blocks along each diagonal. Check the layout diagram for the exact positions.",
       "A . D . B . D . A\n. . . . P . . . .\nD . P . # . P . D\n. . . # # # . . .\nB P # # C # # P B\n. . . # # # . . .\nD . P . # . P . D\n. . . . P . . . .\nA . D . B . D . A",
-      "Projection · Use the core as the anchor. Show chalk and pedestals first, then the stabilizers in groups A, B and D. Four dedicated plans share this layout, each with its own chalk and center item.",
-      "Place the current stage's offerings on the pedestals, one item per pedestal. Four of a single ingredient need four pedestals. Put the center item in the core. Use the Codex on it to preview the ritual, then use an empty hand to start. Stay nearby and watch the phase change. Refill freed pedestals when the next phase calls for more. Low Source Energy, a broken layout or missing offerings can pause the ritual. Sneak and retrieve the center item with an empty hand to cancel an active ritual.",
-      "See the chapter's diagrams for the slots and yields.",
+      "In the diagram, C is the core, P a pedestal and # a chalk mark. A, B and D mark sixteen outer stabilizer positions. Stabilizers improve success; finish the core, chalk and pedestals first.",
+      "Step 3: put the center item in the core and set out the first-stage offerings. Right-click a pedestal while holding the item to place one. Blaze Powder ×4 means four separate pedestals, not a stack of four on one.",
+      "Step 4: right-click the core with the Codex to check its name, target, missing materials and cost. Then right-click with your main hand empty to start. Keep any selector item in your offhand as that rite instructs.",
+      "At the first successful Source payment of a stage, that stage's ordinary offerings are consumed together. They are not consumed at the end or once per second. Refill freed pedestals with later-stage offerings; keep the bound credentials in place.",
+      "The player who starts the rite pays any health cost. Two health points equal one heart. Current health must be strictly greater than the payment; later stages pause if it is too low.",
+      "Power: form a Source Altar and store energy in it. Keep the ritual core within 64 horizontal blocks and normally ten blocks in height. You must cover each per-second payment, not just the total cost.",
+      "If progress stops, use the Codex to check why, then add offerings, refill Source or repair the layout. Sneak-right-clicking the core with your main hand empty takes back the center item and cancels the rite. Cancelling during preparation also costs Sanity.",
+      "Pauses expire: missing Source during preparation allows up to 120 seconds; other problems usually allow 60 or 120 seconds, then the rite fails. A running Dimension Gate is an exception: loss of power closes it immediately.",
+      "Success consumes the center item. Life Pacts and Waystone Marks used as credentials are kept. Failure or cancellation does not refund ordinary offerings or Source already spent. Check the individual rite and core prompt for Sanity losses.",
+      "Sanity losses affect players in the area extending sixteen blocks horizontally and eight vertically from the core. Preparation failure charges the full amount; cancellation charges half, rounded up: five becomes three. Stopping an effect after successful preparation does not charge this loss again.",
+      "Rites sharing a center item are distinguished by chalk color, first-stage offerings and credentials. Check the displayed name before starting; do not mix another rite's materials into the layout.",
+      "To bind a Life Pact, hold a blank Pact and right-click a suitable animal, water creature or pet you own within four blocks. To bind yourself, sneak-use it in the air. Bosses, familiars, other owners' pets, leashed creatures and creatures riding or carrying another are excluded.",
+      "To bind another player, right-click them with the Pact. They have ten seconds to right-click you with an empty main hand to accept. Stay in the same dimension, within four blocks, and keep holding that Pact. Sneaking refuses the request.",
+      "Only the player who bound a Pact can use it for a rite; handing it over does not transfer that right. A valid Pact cannot be freely rebound. A Waystone Mark is different: use it on a Waystone you placed. Do not mix up the two credentials.",
+      "Use the key shown on the layout page for a placement projection. It first shows chalk, then pedestals and the three stabilizer groups. You still place the blocks yourself.",
       "A thought · Before the second stage of the most difficult ritual, what did I need to leave between the eight pedestals?",
       "@ref/recipe/forbidden_hex:forbidden_hex_life_pact|"
     ],
     [
-      "Entries open with the related knowledge. Rituals with the same center item also check chalk type, seals and offerings. The initiator must have more health than each health cost. Presented seals are retained. Ender Return, Recall, Follow and Swap draw twice as much energy per second beyond 128 blocks horizontally. Preview the core first.",
-      "@research/forbidden_hex:ender_follow_bond|Ender Follow Bond. Use an Ender circle to follow the target linked to the seal. Check the target, distance and destination first. Center one Chorus Flower. Base success is 55%, with 3 percentage points per valid stabilizer up to 95%. An Amethyst Cluster adds 5 points and a Crystal trait adds 4 points. Failure costs 5 SAN.",
-      "@research/forbidden_hex:ender_mutation_feather|Ender Feather Mutation. Use an Ender circle and center one Phantom Membrane. The target of the seal gains Feather Mutation for 300 seconds. Base success is 75%, with 3 percentage points per valid stabilizer up to 98%. An Amethyst Cluster adds 4 points and a Crystal trait adds 3 points. Failure costs 3 SAN.",
-      "@research/forbidden_hex:ender_recall_bound|Ender Recall. Use an Ender circle and center one Eye of Ender to bring back the target of the seal. Base success is 60%, with 3 percentage points per valid stabilizer up to 95%. A Void Eye adds 5 points and an Eye trait adds 4 points. Failure costs 4 SAN.",
-      "@research/forbidden_hex:ender_swap|Ender Swap. Use an Ender circle and center one Eye of Ender to exchange places with the target of the seal. Base success is 60%, with 3 percentage points per valid stabilizer up to 95%. A Void Eye adds 5 points and an Eye trait adds 4 points. Failure costs 4 SAN.",
-      "@research/forbidden_hex:red_bound_equal_wound|Linked Equal Damage. Use a red circle and center one Wither Rose. The ritual attempts 8 damage to an eligible seal target within 64 blocks, then deals the target's actual health lost to the initiator. Base success is 50%, with 4 percentage points per valid stabilizer up to 90%. A Fang Bone Cage adds 6 points and a Bone trait adds 4 points. Failure costs 10 SAN.",
-      "@research/forbidden_hex:red_drain_life|Steal Life. Use a red circle and center one Ghast Tear. Drain donors within 5 blocks to heal the initiator, up to 1 health per second and 10 in total. Base success is 60%, with 4 percentage points per valid stabilizer up to 95%. A Fang Bone Cage adds 5 points and a Bone trait adds 3 points. Failure costs 6 SAN.",
-      "@research/forbidden_hex:red_infernal_empower|Infernal Empowerment. Use a red circle and center one Blaze Powder. The ritual makes an empowerment field of radius 6 blocks for 90 seconds, with a maintenance cost of 2 Source Energy per second. Base success is 55%, with 4 percentage points per valid stabilizer up to 95%. A Slag Crucible adds 5 points and a Flame trait adds 4 points. Failure costs 8 SAN.",
-      "@research/forbidden_hex:red_life_to_source|Life to Source. Use a red circle and center one Golden Apple. Cows, sheep, pigs or chickens within 5 blocks donate up to 1 health per second for 2 Source Energy. The donor keeps at least 1 health. Eligible altars with room within 24 blocks receive the energy. Base success is 85%, with 4 percentage points per valid stabilizer up to 98%. Failure costs 6 SAN.",
-      "@research/forbidden_hex:red_withering_curse|Curse of Decay. Use a red circle and center one Wither Rose. The curse affects a seal target within 64 blocks for 120 seconds. Base success is 55%, with 4 percentage points per valid stabilizer up to 92%. A Fang Bone Cage adds 5 points and a Bone trait adds 4 points. Failure costs 8 SAN.",
-      "Call Rain. Use a white circle and center one Water Bucket. Rain falls for 180 seconds. Base success is 85%, with 4 percentage points per valid stabilizer up to 98%. Failure costs 4 SAN.",
-      "Clear Rain. Use a white circle and center one Blaze Powder. Clear weather lasts 180 seconds. Base success is 85%, with 4 percentage points per valid stabilizer up to 98%. Failure costs 4 SAN.",
-      "Place the offerings by stage. See the ritual diagram for the core, pedestals and costs.",
-      "A thought · A Golden Apple and a bucket of water can each sit at the center. What would I give to this land?",
+      "The two weather rites below are available after learning this chapter. Learn each other linked rite to read its materials, stages and effect.",
+      "White Rite: Call Rain",
+      "Use: make it rain in the Overworld for three minutes. It must not already be raining, the weather cycle must be enabled, and no Blood Moon may be active.",
+      "Layout: use white chalk for the twelve marks in the common layout and place eight Ritual Pedestals. Put one Water Bucket in the core.",
+      "Stage 1: put Kelp ×2, Lapis Lazuli ×1 on pedestals. Lasts 10 seconds at 2 Source per second.",
+      "Start: set out the first-stage offerings, one item per pedestal. Right-click the core with the Codex to check it, then right-click with your main hand empty. Refill freed pedestals with later offerings in stage order.",
+      "Preparation cost: 20 Source for the stages above.",
+      "Success chance: 85% before stabilizers. Each valid matching stabilizer adds 4 percentage points, up to 98%.",
+      "Preparation failure costs each nearby player 4 Sanity; cancelling preparation costs each 2. Spent ordinary offerings and Source are not refunded. On failure, the center item stays in the core.",
       "@ref/ritual/forbidden_hex:white_call_rain|",
+      "White Rite: Clear Rain",
+      "Use: clear Overworld rain for three minutes. It must already be raining, the weather cycle must be enabled, and no Blood Moon may be active.",
+      "Layout: use white chalk for the twelve marks in the common layout and place eight Ritual Pedestals. Put one Blaze Powder in the core.",
+      "Stage 1: put Sunflower ×1, Glowstone Dust ×2 on pedestals. Lasts 10 seconds at 2 Source per second.",
+      "Start: set out the first-stage offerings, one item per pedestal. Right-click the core with the Codex to check it, then right-click with your main hand empty. Refill freed pedestals with later offerings in stage order.",
+      "Preparation cost: 20 Source for the stages above.",
+      "Success chance: 85% before stabilizers. Each valid matching stabilizer adds 4 percentage points, up to 98%.",
+      "Preparation failure costs each nearby player 4 Sanity; cancelling preparation costs each 2. Spent ordinary offerings and Source are not refunded. On failure, the center item stays in the core.",
       "@ref/ritual/forbidden_hex:white_clear_rain|",
-      "The white, red and Ender circles each have their own rites. Study an entry to reveal its field notes and altar diagram.",
-      "@research/forbidden_hex:white_change_moon_phase|Turn the Moon — In the Overworld, hold one to eight amethyst shards in your off hand to choose the phase. One is a full moon and five is a new moon.",
-      "@research/forbidden_hex:white_skip_day|Skip Daylight — Start a white circle in the Overworld during daylight or dusk to bring on nightfall.",
-      "@research/forbidden_hex:white_call_blood_moon|Call the Blood Moon — Call a blood moon on an Overworld night. Common zombies, skeletons and spiders within 32 blocks of a player gain Strength.",
-      "@research/forbidden_hex:white_change_biome|Change Biome — Hold a cactus, snowball or oak sapling in your off hand to select desert, snowy plains or forest.",
-      "@research/forbidden_hex:white_call_ore|Call Ore — Hold coal, raw iron or raw copper in your off hand to select the ore that forms beneath the altar.",
-      "@research/forbidden_hex:white_waystone_bearings|Waystone Bearings — Use a blank mark on a waystone you placed, then set the bound mark on a pedestal.",
-      "@research/forbidden_hex:white_hasten_growth|Hasten Growth — Plant crops within six blocks and give them enough light. A sunny plot makes a good site for the circle.",
-      "@research/forbidden_hex:white_hasten_breeding|Hasten Breeding — Keep adult animals that have just bred within six blocks until the rite finishes.",
-      "@research/forbidden_hex:white_call_animals|Call Animals — Hold wheat, a carrot or wheat seeds in your off hand to call one cow, pig or chicken.",
-      "@research/forbidden_hex:white_restore_sanity|Restore Sanity — Have players in need of sanity wait within six blocks of the core.",
-      "@research/forbidden_hex:white_restore_mana|Restore Mana — Stand within six blocks if you need white mana. Use the codex on the core to preview the amount.",
-      "@research/forbidden_hex:white_local_haste|Local Haste — Draw a white circle within six blocks of the crops and adult herd. Its caster must remain in the dimension with permission to tend them.",
-      "@research/forbidden_hex:white_local_slow|Local Slowing — Raise a white circle beside crops or adult livestock. Its reach is six blocks from the core.",
-      "@research/forbidden_hex:white_dimension_haste|Hasten the Day — In the Overworld with daylight cycling enabled, double the passage of day and night for one minute.",
-      "@research/forbidden_hex:white_dimension_slow|Lengthen the Day — In the Overworld with daylight cycling enabled, halve the passage of day and night for one minute.",
-      "@research/forbidden_hex:red_blood_to_mana|Blood for Mana — Preview the altar to see how much health the exchange will cost and how much life mana your pool can hold.",
-      "@research/forbidden_hex:red_sanity_wager|Sanity Wager — Begin with at least 30 sanity. The altar takes 15 when the rite starts.",
-      "@research/forbidden_hex:red_death_pact|Death Pact — You need more than four maximum health. Lend the pact four points of maximum health for one game day.",
-      "@research/forbidden_hex:red_soul_harvest|Soul Harvest — Raise the circle where animals or hostile creatures gather. Eligible deaths within eight blocks yield extra soul fragments.",
-      "@research/forbidden_hex:red_flame_ward|Flame Ward — Place a red circle at the position you wish to guard. Ordinary hostile creatures within eight blocks take fire damage.",
-      "@research/forbidden_hex:red_ember_rain|Ember Rain — Raise the circle within twelve blocks of ordinary hostile creatures and keep players clear of them.",
-      "@research/forbidden_hex:red_scorched_ground|Scorched Ground — Before nightfall, raise the circle in the middle of camp. It suppresses natural spawning of ordinary hostiles within sixteen blocks.",
-      "@research/forbidden_hex:red_summon_wraith|Wraith Retinue — Leave two safe spaces near the altar. A successful rite calls a pair of spirits in the form of vexes.",
-      "@research/forbidden_hex:red_soul_subjugate|Soul Subjugation — Bring one ordinary hostile creature into the circle at 30% health or less. Exactly one eligible subject must remain.",
-      "@research/forbidden_hex:red_call_wither_skeleton|Wither Skeleton Calling — Build the circle in the Nether and leave enough clear space for a wither skeleton beside the altar.",
-      "@research/forbidden_hex:red_meteor_strike|Meteor Strike — Place the mark of your own waystone on a pedestal. The stone must be loaded in the same dimension within 256 blocks of the core.",
-      "@research/forbidden_hex:ender_waystone_migration|Waystone Migration — Place a waystone in this dimension and bind your mark to it. Offer the mark on a pedestal and gather one to eight eligible creatures inside the circle.",
-      "@research/forbidden_hex:ender_self_warp|Self Warp — Place your own bound waystone mark on a pedestal. Preview the destination, its dimension and the energy multiplier.",
-      "@research/forbidden_hex:ender_dimension_gate|Dimension Gate — Bind a mark to your own waystone and set it on a pedestal. Leave space to approach and land at both the core and the stone.",
-      "@research/forbidden_hex:ender_fall_recall|Fall Recall — Set the recall at a core with room to land. Its protection lasts one game day in the altar’s dimension.",
-      "@research/forbidden_hex:ender_phase_body|Phase Body — Gain two minutes of phasing in the caster’s dimension. Leave open ground nearby for a blink to land.",
-      "@research/forbidden_hex:ender_void_veil|Void Veil — Stay within six blocks of the core to become harder for ordinary hostile creatures to notice.",
-      "@research/forbidden_hex:ender_void_repulse|Void Repulsion — Allow ordinary enemies within eight blocks of the core and leave safe landing sites beyond the circle.",
-      "@research/forbidden_hex:ender_void_excavate|Void Excavation — Face the excavation and preview both corner coordinates. Stand for a seven-block cube or crouch for a three-block cube.",
-      "@research/forbidden_hex:ender_call_shulker|Shulker Calling — Use an Ender circle in the End. Leave a safe attachment site for a shulker beside the core.",
-      "@research/forbidden_hex:ender_levitation_field|Levitation Field — Enter the six-block field around the core. Creatures gain Slow Falling and rise intermittently while they are not crouching.",
+      "@research/forbidden_hex:ender_follow_bond|Ender Rite of Bond Migration: send one creature from the circle to the target bound by a Life Pact. You do not travel with it. Put the bound Pact on a pedestal first.",
+      "@research/forbidden_hex:ender_mutation_feather|Ender Rite of Featherfall: give the target bound by a Life Pact Slow Falling for five minutes, slowing its fall.",
+      "@research/forbidden_hex:ender_recall_bound|Ender Rite of Recall: bring the creature bound by a Life Pact to the core. Player targets are not allowed. The creature must be loaded in the same dimension, with safe space beside the core.",
+      "@research/forbidden_hex:ender_swap|Ender Rite of Exchange: swap positions with the target bound by a Life Pact. Both must be in the same dimension, neither riding nor carrying another entity.",
+      "@research/forbidden_hex:red_bound_equal_wound|Bound Wound: hurt the target bound by a Life Pact and take the same amount of actual health loss yourself. The target must be within 64 blocks of the starter.",
+      "@research/forbidden_hex:red_drain_life|Life Drain: take health from a suitable creature within five blocks and heal the player who starts the rite. It transfers at most one health point per second, ten points in total.",
+      "@research/forbidden_hex:red_infernal_empower|Infernal Empowerment: empower players within six blocks for up to 90 seconds. They gain Strength I, attack and spell damage bonuses, and extra hunger use.",
+      "@research/forbidden_hex:red_life_to_source|Life to Source: take health from cows, sheep, pigs or chickens within five blocks to fill a nearby Source Altar. Up to one health point per second becomes two Source.",
+      "@research/forbidden_hex:red_withering_curse|Withering Curse: give the target bound by a Life Pact Wither I and make it take 20% more damage for two minutes. It must be within 64 blocks of the starter.",
+      "@research/forbidden_hex:white_change_moon_phase|Turn the Moon: choose an Overworld moon phase with 1–8 Amethyst Shards in your offhand. One selects a full moon; five select a new moon.",
+      "@research/forbidden_hex:white_skip_day|Skip Daylight: advance the Overworld to night. Start during the day or dusk, with the daylight cycle enabled.",
+      "@research/forbidden_hex:white_call_blood_moon|Call the Blood Moon: call a Blood Moon at night in the Overworld. It lasts up to three minutes and ends at dawn.",
+      "@research/forbidden_hex:white_change_biome|Change Biome: temporarily change the biome near the core. Hold a Cactus for Desert, a Snowball for Snowy Plains, or an Oak Sapling for Forest in your offhand.",
+      "@research/forbidden_hex:white_call_ore|Call Ore: turn a few stone blocks below the altar into ore. Hold Coal, Raw Iron or Raw Copper in your offhand to select that ore.",
+      "@research/forbidden_hex:white_waystone_bearings|Waystone Bearings: find the direction and distance from the core to your Waystone. First use your own blank Waystone Mark on a Waystone you placed.",
+      "@research/forbidden_hex:white_hasten_growth|Hasten Growth: give one growth attempt to up to eight immature crops within six blocks of the core. The result depends on the crop and its current age.",
+      "@research/forbidden_hex:white_hasten_breeding|Hasten Breeding: shorten the breeding cooldown of up to eight adult animals within six blocks by one minute.",
+      "@research/forbidden_hex:white_call_animals|Call Animals: summon one animal. Hold Wheat for a cow, a Carrot for a pig, or Wheat Seeds for a chicken in your offhand.",
+      "@research/forbidden_hex:white_restore_sanity|Restore Sanity: restore up to eight Sanity to each player who needs it within six blocks of the core.",
+      "@research/forbidden_hex:white_restore_mana|Restore Mana: restore up to 100 White Mana to each player within six blocks of the core.",
+      "@research/forbidden_hex:white_local_haste|Local Haste: speed crop growth and adult breeding cooldowns within six blocks of the core for one minute.",
+      "@research/forbidden_hex:white_local_slow|Local Slowing: slow crop growth and adult breeding cooldowns within six blocks for one minute.",
+      "@research/forbidden_hex:white_dimension_haste|Hasten the Day: make the Overworld day and night pass twice as fast for one minute. The daylight cycle must be enabled.",
+      "@research/forbidden_hex:white_dimension_slow|Lengthen the Day: make the Overworld day and night pass at half speed for one minute. The daylight cycle must be enabled.",
+      "@research/forbidden_hex:red_blood_to_mana|Blood for Mana: trade your own health for Life Mana. Each half health point gives five Mana, up to four health points per use.",
+      "@research/forbidden_hex:red_sanity_wager|Sanity Wager: temporarily increase your attack damage and attack speed. You need at least 30 Sanity to start, and pay 15 as the rite begins.",
+      "@research/forbidden_hex:red_death_pact|Death Pact: survive one lethal hit during the next game day. Your maximum health must exceed four points; the pact temporarily reduces it by four.",
+      "@research/forbidden_hex:red_soul_harvest|Soul Harvest: make deaths of animals and ordinary hostile mobs within eight blocks drop extra Soul Fragments for five minutes.",
+      "@research/forbidden_hex:red_flame_ward|Flame Ward: deal fire damage to ordinary hostile mobs entering within eight blocks and set them alight for four seconds. Fire-immune mobs can pass through.",
+      "@research/forbidden_hex:red_ember_rain|Ember Rain: strike ordinary hostile mobs within twelve blocks of the core with fire. Targets within four blocks of a player are excluded.",
+      "@research/forbidden_hex:red_scorched_ground|Scorched Ground: stop natural spawning of ordinary hostile mobs within sixteen blocks for twenty minutes, at one extra Source per second.",
+      "@research/forbidden_hex:red_summon_wraith|Wraith Retinue: summon two Vex-shaped spirits to follow you and fight for up to three minutes.",
+      "@research/forbidden_hex:red_soul_subjugate|Soul Subjugation: make one ordinary hostile mob follow you for up to ten minutes. Lower its health to 30% of its maximum or less first.",
+      "@research/forbidden_hex:red_call_wither_skeleton|Wither Skeleton Calling: summon one Wither Skeleton in the Nether. Clear a safe space beside the core first.",
+      "@research/forbidden_hex:red_meteor_strike|Meteor Strike: drop a meteor near your own Waystone. Bind your Mark to a Waystone you placed and put the Mark on a pedestal.",
+      "@research/forbidden_hex:ender_waystone_migration|Waystone Migration: send one to eight suitable creatures in the circle to your Waystone. Bind your own Waystone Mark and put it on a pedestal.",
+      "@research/forbidden_hex:ender_self_warp|Self Warp: send only yourself to your Waystone. Bind your own blank Mark to a Waystone you placed, then put the Mark on a pedestal.",
+      "@research/forbidden_hex:ender_dimension_gate|Dimension Gate: open a two-way gate between the core and your Waystone for up to one minute. Put your own bound Waystone Mark on a pedestal.",
+      "@research/forbidden_hex:ender_fall_recall|Fall Recall: return you to this core when a lethal fall or void hit occurs during the next game day.",
+      "@research/forbidden_hex:ender_phase_body|Phase Body: gain phase protection for two minutes. Ordinary melee or projectile hits have a 35% chance to move you 4–8 blocks away to evade the hit.",
+      "@research/forbidden_hex:ender_void_veil|Void Veil: make players within six blocks harder for ordinary hostile mobs to notice, for up to two minutes at two extra Source per second.",
+      "@research/forbidden_hex:ender_void_repulse|Void Repulsion: every three seconds, try to move ordinary enemies within eight blocks to safe spots 10–12 blocks from the core.",
+      "@research/forbidden_hex:ender_void_excavate|Void Excavation: excavate ordinary blocks in the direction you face. Face the excavation when checking the core; stand for a seven-block-wide area or sneak for a three-block-wide one.",
+      "@research/forbidden_hex:ender_call_shulker|Shulker Calling: summon one Shulker in the End. Leave safe attachment and opening space beside the core.",
+      "@research/forbidden_hex:ender_levitation_field|Levitation Field: give creatures within six blocks Slow Falling and occasional upward lifts, for up to three minutes.",
+      "A thought · A Golden Apple and a bucket of water can each sit at the center. What would I give to this land?",
       "Reserved · Full Moon Tracking\nA round moon is drawn on the last leaf, with a single seal beneath it. A later hand proposes reading a bound creature's bearing and distance by the full moon. The rite is reserved for future work."
     ]
   ],
   "white_skip_night": [
     [
       "The night watchman followed when I borrowed the village bell. He looked at the core and at the empty rope in his hand. One bell was still missing. Dawn had come by the time the second bell vanished from its pedestal. The frame at the end of the street stayed empty until afternoon.",
-      "Projection · Anchor the white circle at the core. Put one Bell in the center and set the other on an outer pedestal in stage two. Find Bells in villages, smelt Raw Gold for Gold Ingots and craft Bone Meal from bones. Start at night. Success advances the Overworld to morning at time 1,000. Both stages cost 50 Source Energy total. Base success is 70%, with 4 percentage points per valid stabilizer up to 98%. Light and Time stabilizer traits each add 4 points. Failure costs 5 SAN.",
-      "Place the offerings by stage. See the ritual diagram for the core, pedestals and costs.",
+      "Use: advance the Overworld to the next morning. Start at night.",
+      "Bring two Bells: one for the core and one for the second-stage pedestal. Find Bells in villages, smelt Raw Gold for Gold Ingots, and craft Bone Meal from Bones.",
+      "Layout: use white chalk for the twelve marks in the common layout and place eight Ritual Pedestals. Put one Bell in the core.",
+      "Stage 1: put Bone Meal ×4 on pedestals. Lasts 10 seconds at 2 Source per second.",
+      "Stage 2: put Gold Ingot ×1, Bell ×1 on pedestals. Lasts 10 seconds at 3 Source per second.",
+      "Start: set out the first-stage offerings, one item per pedestal. Right-click the core with the Codex to check it, then right-click with your main hand empty. Refill freed pedestals with later offerings in stage order.",
+      "Preparation cost: 50 Source for the stages above.",
+      "Success chance: 70% before stabilizers. Each valid matching stabilizer adds 4 percentage points, up to 98%.",
+      "Preparation failure costs each nearby player 5 Sanity; cancelling preparation costs each 3. Spent ordinary offerings and Source are not refunded. On failure, the center item stays in the core.",
+      "Preferred stabilizers: Matching stabilizers with the Light trait: +4 extra percentage points; Matching stabilizers with the Time trait: +4 extra percentage points. If one matches both a kind and a trait, only its larger extra bonus counts.",
       "A thought · Which bell has to be there from the start, and which rings after the circle has turned?",
       "@ref/ritual/forbidden_hex:white_skip_night|"
     ]
@@ -990,8 +1024,16 @@
   "red_summon_lightning": [
     [
       "The first time I called lightning, I hung my cloak on a little tree outside the circle. The second flash came half a beat after the first. The tree was still there after the third, with the brass clasp melted into its bark. Since then I have cleared the dry grass for a dozen paces around the circle first.",
-      "Projection · Lay out the red circle and put one Lightning Rod in its core. The eight inner pedestals hold the first eight offerings. Three Copper Ingots in a vertical column make a Lightning Rod. Stage two costs the initiator 2 health, so keep more than one heart. Both stages cost 85 Source Energy total. Success attempts three fire-starting strikes 6–12 blocks from the core, 10 ticks apart. See the Source Workbench table in Brewing for Charged Runic Magic Stone. Base success is 50%, with 4 percentage points per valid stabilizer up to 95%. A Soul Candle Cluster adds 6 points and a Flame trait adds 4 points. Failure costs 8 SAN.",
-      "Place the offerings by stage. See the ritual diagram for the core, pedestals and costs.",
+      "Use: attempt three lightning strikes 6–12 blocks from the core, half a second apart. They can start fires, so clear nearby flammable blocks.",
+      "Four Copper Ingots and four Redstone Dust fill all eight first-stage pedestals. Craft a Lightning Rod from three Copper Ingots in a column. Two health points equal one heart.",
+      "Layout: use red chalk for the twelve marks in the common layout and place eight Ritual Pedestals. Put one Lightning Rod in the core.",
+      "Stage 1: put Copper Ingot ×4, Redstone Dust ×4 on pedestals. Lasts 15 seconds at 3 Source per second.",
+      "Stage 2: No ordinary item offering is needed. The starter pays 2 health points and must have more health than this when paying. Lasts 10 seconds at 4 Source per second.",
+      "Start: set out the first-stage offerings, one item per pedestal. Right-click the core with the Codex to check it, then right-click with your main hand empty. Refill freed pedestals with later offerings in stage order.",
+      "Preparation cost: 85 Source for the stages above.",
+      "Success chance: 50% before stabilizers. Each valid matching stabilizer adds 4 percentage points, up to 95%.",
+      "Preparation failure costs each nearby player 8 Sanity; cancelling preparation costs each 4. Spent ordinary offerings and Source are not refunded. On failure, the center item stays in the core.",
+      "Preferred stabilizers: Soul Candle Cluster: +6 extra percentage points; Matching stabilizers with the Flame trait: +4 extra percentage points. If one matches both a kind and a trait, only its larger extra bonus counts.",
       "A thought · The first flash came after all the ingredients left my hands. How close was I when the second one struck?",
       "@ref/ritual/forbidden_hex:red_summon_lightning|"
     ]
@@ -999,8 +1041,16 @@
   "ender_return_to_respawn": [
     [
       "After I moved, I held the key to my old house between two fingers as I started the ritual. When the violet light faded I stood by my new bed with a key that could not open its door. I always look in on my bedroom now before a long journey.",
-      "Projection · Set up the Ender circle with one Eye of Ender at its center. Remove any Life Pact from the pedestals. Make an Eye of Ender from an Ender Pearl and Blaze Powder. Chorus Plants in the End give Chorus Fruit. Check your respawn point in the same dimension and a safe landing with the Codex. The two stages cost 65 Source Energy up to 128 blocks horizontally, or 130 beyond that. Success teleports the initiator. Base success is 50%, with 3 percentage points per valid stabilizer up to 95%. A Starsand Hourglass adds 5 points and an Eye trait adds 4 points. Failure costs 5 SAN.",
-      "Place the offerings by stage. See the ritual diagram for the core, pedestals and costs.",
+      "Use: return the player who starts the rite to their respawn point. It must be in the same dimension, loaded, and safe to stand at.",
+      "Remove Life Pacts from the pedestals; this rite uses your own respawn point. If the safe landing is more than 128 horizontal blocks from the core, preparation costs 130 Source instead of 65. Height is ignored.",
+      "Layout: use Ender chalk for the twelve marks in the common layout and place eight Ritual Pedestals. Put one Eye of Ender in the core.",
+      "Stage 1: put Ender Pearl ×1 on pedestals. Lasts 10 seconds at a base 2 Source per second.",
+      "Stage 2: put Chorus Fruit ×2 on pedestals. Lasts 15 seconds at a base 3 Source per second.",
+      "Start: set out the first-stage offerings, one item per pedestal. Right-click the core with the Codex to check it, then right-click with your main hand empty. Refill freed pedestals with later offerings in stage order.",
+      "Preparation cost: 65 Source before distance pricing. Using the endpoints described above, beyond 128 horizontal blocks the cost doubles. Check the total with the Codex.",
+      "Success chance: 50% before stabilizers. Each valid matching stabilizer adds 3 percentage points, up to 95%.",
+      "Preparation failure costs each nearby player 5 Sanity; cancelling preparation costs each 3. Spent ordinary offerings and Source are not refunded. On failure, the center item stays in the core.",
+      "Preferred stabilizers: Starsand Hourglass: +5 extra percentage points; Matching stabilizers with the Eye trait: +4 extra percentage points. If one matches both a kind and a trait, only its larger extra bonus counts.",
       "A thought · I remember the old road. The seal remembers someone else. Whose home is the circle recognizing this time?",
       "@ref/ritual/forbidden_hex:ender_return_to_respawn|"
     ]
@@ -1008,8 +1058,16 @@
   "summon_chimera": [
     [
       "That night I first saw two horns against the wall, then the shadow of a wing. I raised a hand to count the feet and finally saw all three shadows came from one body. I cut a sliver from the split doorframe and left it between these leaves.",
-      "Projection · Set a white circle in the Overworld with one Nether Star from a Wither in the core. Build on solid ground with 5 by 5 blocks of open space and 6 blocks of height. Use Easy, Normal or Hard difficulty and stay close. Summoning requires the Chimera ritual knowledge and cannot run while a Chimera is active in this dimension. Place Leather, Blaze Powder and Feathers on two pedestals each. Leave two open for Phantom Membranes. Both stages cost 120 Source Energy total. Base success is 85%, with 3 percentage points per valid stabilizer up to 100%. A Bone Bell adds 4 points. Failure costs 10 SAN.",
-      "Place the offerings by stage. See the ritual diagram for the core, pedestals and costs.",
+      "Use: summon a Chimera in the Overworld. Peaceful difficulty is not allowed, and an active Chimera in this dimension blocks another summon.",
+      "Use solid ground under the core and clear a space 5 blocks long, 5 wide and 6 high above it. Get a Nether Star from the Wither. Learn this chapter first and stay nearby.",
+      "Layout: use white chalk for the twelve marks in the common layout and place eight Ritual Pedestals. Put one Nether Star in the core.",
+      "Stage 1: put Leather ×2, Blaze Powder ×2, Feather ×2 on pedestals. Lasts 20 seconds at 3 Source per second.",
+      "Stage 2: put Phantom Membrane ×2 on pedestals. Lasts 15 seconds at 4 Source per second.",
+      "Start: set out the first-stage offerings, one item per pedestal. Right-click the core with the Codex to check it, then right-click with your main hand empty. Refill freed pedestals with later offerings in stage order.",
+      "Preparation cost: 120 Source for the stages above.",
+      "Success chance: 85% before stabilizers. Each valid matching stabilizer adds 3 percentage points, up to 100%.",
+      "Preparation failure costs each nearby player 10 Sanity; cancelling preparation costs each 5. Spent ordinary offerings and Source are not refunded. On failure, the center item stays in the core.",
+      "Preferred stabilizers: Bone Bell: +4 extra percentage points. If one matches both a kind and a trait, only its larger extra bonus counts.",
       "A thought · Had I drawn the circle in the room where I first marked the shadows, where would the beam have caught it?",
       "@ref/ritual/forbidden_hex:summon_chimera|",
       "@ref/drop/forbidden_hex:wither|"
@@ -1027,48 +1085,86 @@
   "white_change_moon_phase": [
     [
       "Three days went missing from my almanac. The shadow on my teacher’s sundial still touched the same notch.",
-      "In the Overworld, hold one to eight amethyst shards in your off hand to choose the phase. One is a full moon and five is a new moon.",
-      "Preview the core with the codex to see how many days will pass. The rite advances whole days and keeps the hour.",
+      "Use: choose an Overworld moon phase with 1–8 Amethyst Shards in your offhand. One selects a full moon; five select a new moon.",
+      "Keep these selector shards separate from the pedestal offerings. Check the core with the Codex to see how many days will pass; the time of day stays the same.",
+      "Layout: use white chalk for the twelve marks in the common layout and place eight Ritual Pedestals. Put one Clock in the core.",
+      "Stage 1: put Amethyst Shard ×4, Nether Quartz ×2 on pedestals. Lasts 10 seconds at 4 Source per second.",
+      "Stage 2: put Amethyst Shard ×4, Nether Quartz ×2 on pedestals. Lasts 10 seconds at 4 Source per second.",
+      "Start: set out the first-stage offerings, one item per pedestal. Right-click the core with the Codex to check it, then right-click with your main hand empty. Refill freed pedestals with later offerings in stage order.",
+      "Preparation cost: 80 Source for the stages above.",
+      "Success chance: 70% before stabilizers. Each valid matching stabilizer adds 4 percentage points, up to 98%.",
+      "Preparation failure costs each nearby player 5 Sanity; cancelling preparation costs each 3. Spent ordinary offerings and Source are not refunded. On failure, the center item stays in the core.",
       "@ref/ritual/forbidden_hex:white_change_moon_phase|"
     ]
   ],
   "white_skip_day": [
     [
       "The lamplighter had time for one lamp. A queue formed down the alley, everyone holding a wick.",
-      "Start a white circle in the Overworld during daylight or dusk to bring on nightfall.",
-      "Daylight cycling must be enabled through completion. The rite advances to tick 13000. Wait for any blood moon or clock rite to end.",
+      "Use: advance the Overworld to night. Start during the day or dusk, with the daylight cycle enabled.",
+      "Time advances to tick 13000. Wait for any Blood Moon or other active sky-time rite to finish first.",
+      "Layout: use white chalk for the twelve marks in the common layout and place eight Ritual Pedestals. Put one Sunflower in the core.",
+      "Stage 1: put Black Dye ×2, Glowstone Dust ×2 on pedestals. Lasts 10 seconds at 3 Source per second.",
+      "Start: set out the first-stage offerings, one item per pedestal. Right-click the core with the Codex to check it, then right-click with your main hand empty. Refill freed pedestals with later offerings in stage order.",
+      "Preparation cost: 30 Source for the stages above.",
+      "Success chance: 85% before stabilizers. Each valid matching stabilizer adds 4 percentage points, up to 98%.",
+      "Preparation failure costs each nearby player 4 Sanity; cancelling preparation costs each 2. Spent ordinary offerings and Source are not refunded. On failure, the center item stays in the core.",
       "@ref/ritual/forbidden_hex:white_skip_day|"
     ]
   ],
   "white_call_blood_moon": [
     [
       "The gatekeeper traded the wooden bar for an iron one in the dark. At dawn the iron had three new bends.",
-      "Call a blood moon on an Overworld night. Common zombies, skeletons and spiders within 32 blocks of a player gain Strength.",
-      "The event lasts up to three minutes and ends at dawn. Clock and weather rites must wait until it passes.",
+      "Use: call a Blood Moon at night in the Overworld. It lasts up to three minutes and ends at dawn.",
+      "Common enemies such as zombies, skeletons and spiders within 32 blocks of players become stronger. Wait for the Blood Moon to end before using time or weather rites.",
+      "Layout: use white chalk for the twelve marks in the common layout and place eight Ritual Pedestals. Put one Block of Redstone in the core.",
+      "Stage 1: put Ghast Tear ×1, Fermented Spider Eye ×2 on pedestals. Lasts 30 seconds at 5 Source per second.",
+      "Start: set out the first-stage offerings, one item per pedestal. Right-click the core with the Codex to check it, then right-click with your main hand empty. Refill freed pedestals with later offerings in stage order.",
+      "Preparation cost: 150 Source for the stages above.",
+      "Success chance: 60% before stabilizers. Each valid matching stabilizer adds 4 percentage points, up to 98%.",
+      "Preparation failure costs each nearby player 6 Sanity; cancelling preparation costs each 3. Spent ordinary offerings and Source are not refunded. On failure, the center item stays in the core.",
       "@ref/ritual/forbidden_hex:white_call_blood_moon|"
     ]
   ],
   "white_change_biome": [
     [
       "Snow fell only on the garden side of the gate. The gardener opened it. The snow stayed put.",
-      "Hold a cactus, snowball or oak sapling in your off hand to select desert, snowy plains or forest.",
-      "A 12-block cube around the altar takes on the biome for five minutes. The entire volume must be loaded and editable. Its terrain blocks stay in place.",
+      "Use: temporarily change the biome near the core. Hold a Cactus for Desert, a Snowball for Snowy Plains, or an Oak Sapling for Forest in your offhand.",
+      "The affected cube is 12 blocks across and returns to normal after five minutes. Existing blocks do not turn into sand or snow. The area must be loaded and allow your changes.",
+      "Layout: use white chalk for the twelve marks in the common layout and place eight Ritual Pedestals. Put one Grass Block in the core.",
+      "Stage 1: put Moss Block ×4, Emerald ×2 on pedestals. Lasts 25 seconds at 4 Source per second.",
+      "Start: set out the first-stage offerings, one item per pedestal. Right-click the core with the Codex to check it, then right-click with your main hand empty. Refill freed pedestals with later offerings in stage order.",
+      "Preparation cost: 100 Source for the stages above.",
+      "Success chance: 70% before stabilizers. Each valid matching stabilizer adds 4 percentage points, up to 98%.",
+      "Preparation failure costs each nearby player 5 Sanity; cancelling preparation costs each 3. Spent ordinary offerings and Source are not refunded. On failure, the center item stays in the core.",
       "@ref/ritual/forbidden_hex:white_change_biome|"
     ]
   ],
   "white_call_ore": [
     [
       "The miner chipped away the crust and showed his granddaughter a fleck of green. All the copper she knew came from cooking pots.",
-      "Hold coal, raw iron or raw copper in your off hand to select the ore that forms beneath the altar.",
-      "Up to three blocks of stone or deepslate become ore. Deepslate yields its deep variant. The preview names the ore.",
+      "Use: turn a few stone blocks below the altar into ore. Hold Coal, Raw Iron or Raw Copper in your offhand to select that ore.",
+      "At most three Stone or Deepslate blocks change. Deepslate produces the matching deepslate ore. Check the ore selection with the Codex before starting.",
+      "Layout: use white chalk for the twelve marks in the common layout and place eight Ritual Pedestals. Put one Iron Pickaxe in the core.",
+      "Stage 1: put Tuff ×4, Nether Quartz ×2 on pedestals. Lasts 15 seconds at 3 Source per second.",
+      "Start: set out the first-stage offerings, one item per pedestal. Right-click the core with the Codex to check it, then right-click with your main hand empty. Refill freed pedestals with later offerings in stage order.",
+      "Preparation cost: 45 Source for the stages above.",
+      "Success chance: 80% before stabilizers. Each valid matching stabilizer adds 4 percentage points, up to 98%.",
+      "Preparation failure costs each nearby player 4 Sanity; cancelling preparation costs each 2. Spent ordinary offerings and Source are not refunded. On failure, the center item stays in the core.",
       "@ref/ritual/forbidden_hex:white_call_ore|"
     ]
   ],
   "white_waystone_bearings": [
     [
       "No one knew north in the cellar. Mother read the mark and called for two more blocks east. There were the old stairs.",
-      "Use a blank mark on a waystone you placed, then set the bound mark on a pedestal.",
-      "Keep the stone loaded in the same dimension. Only the caster receives the east–west and north–south offsets and horizontal distance from the altar.",
+      "Use: find the direction and distance from the core to your Waystone. First use your own blank Waystone Mark on a Waystone you placed.",
+      "Put the bound Mark on its own pedestal and each Redstone Dust on another. The Waystone must be in the same dimension and its chunk must already be loaded.",
+      "Only the player who starts the rite receives the east–west and north–south offsets and horizontal straight-line distance from the core. Height is ignored. The Mark is kept.",
+      "Layout: use white chalk for the twelve marks in the common layout and place eight Ritual Pedestals. Put one Compass in the core.",
+      "Stage 1: put Redstone Dust ×2 on pedestals. Put the bound Waystone Mark on a separate pedestal; it is kept. Lasts 10 seconds at 2 Source per second.",
+      "Start: set out the first-stage offerings, one item per pedestal. Right-click the core with the Codex to check it, then right-click with your main hand empty. Refill freed pedestals with later offerings in stage order.",
+      "Preparation cost: 20 Source for the stages above.",
+      "Success chance: 90% before stabilizers. Each valid matching stabilizer adds 4 percentage points, up to 98%.",
+      "Preparation failure costs each nearby player 3 Sanity; cancelling preparation costs each 2. Spent ordinary offerings and Source are not refunded. On failure, the center item stays in the core.",
       "@ref/ritual/forbidden_hex:white_waystone_bearings|",
       "@ref/composed/forbidden_hex:bearings_field_note|",
       "@ref/recipe/forbidden_hex:forbidden_hex_waystone|",
@@ -1078,160 +1174,302 @@
   "white_hasten_growth": [
     [
       "A child held yesterday’s knotted measuring cord beside the wheat. The tallest stalk had passed the third knot.",
-      "Plant crops within six blocks and give them enough light. A sunny plot makes a good site for the circle.",
-      "Up to eight immature crops receive one burst of growth each. The gain depends on the crop and its age.",
+      "Use: give one growth attempt to up to eight immature crops within six blocks of the core. The result depends on the crop and its current age.",
+      "Plant the crops first and give them enough light. A core with open sky above works best.",
+      "Layout: use white chalk for the twelve marks in the common layout and place eight Ritual Pedestals. Put one Bone Meal in the core.",
+      "Stage 1: put Wheat Seeds ×4, Honeycomb ×1 on pedestals. Lasts 10 seconds at 2 Source per second.",
+      "Start: set out the first-stage offerings, one item per pedestal. Right-click the core with the Codex to check it, then right-click with your main hand empty. Refill freed pedestals with later offerings in stage order.",
+      "Preparation cost: 20 Source for the stages above.",
+      "Success chance: 85% before stabilizers. Each valid matching stabilizer adds 4 percentage points, up to 98%.",
+      "Preparation failure costs each nearby player 3 Sanity; cancelling preparation costs each 2. Spent ordinary offerings and Source are not refunded. On failure, the center item stays in the core.",
       "@ref/ritual/forbidden_hex:white_hasten_growth|"
     ]
   ],
   "white_hasten_breeding": [
     [
       "The shepherd divided two handfuls of wheat between his pockets. He waited for the lamb to sleep before reaching for the second.",
-      "Keep adult animals that have just bred within six blocks until the rite finishes.",
-      "Up to eight adults lose one minute of breeding cooldown. Once ready, feed a pair as usual.",
+      "Use: shorten the breeding cooldown of up to eight adult animals within six blocks by one minute.",
+      "Bring adults that have recently bred. The rite does not create babies; feed the animals normally when their cooldown ends.",
+      "Layout: use white chalk for the twelve marks in the common layout and place eight Ritual Pedestals. Put one Golden Carrot in the core.",
+      "Stage 1: put Wheat ×4, Sweet Berries ×4 on pedestals. Lasts 10 seconds at 2 Source per second.",
+      "Start: set out the first-stage offerings, one item per pedestal. Right-click the core with the Codex to check it, then right-click with your main hand empty. Refill freed pedestals with later offerings in stage order.",
+      "Preparation cost: 20 Source for the stages above.",
+      "Success chance: 85% before stabilizers. Each valid matching stabilizer adds 4 percentage points, up to 98%.",
+      "Preparation failure costs each nearby player 3 Sanity; cancelling preparation costs each 2. Spent ordinary offerings and Source are not refunded. On failure, the center item stays in the core.",
       "@ref/ritual/forbidden_hex:white_hasten_breeding|"
     ]
   ],
   "white_call_animals": [
     [
       "At lamplight we heard clucking in the yard. We counted twice before finding the newcomer tucked inside an empty basket.",
-      "Hold wheat, a carrot or wheat seeds in your off hand to call one cow, pig or chicken.",
-      "Leave a safe landing beside the core. If twelve animals are already nearby, move part of the herd away first.",
+      "Use: summon one animal. Hold Wheat for a cow, a Carrot for a pig, or Wheat Seeds for a chicken in your offhand.",
+      "Leave safe standing space beside the core. If twelve animals are already nearby, move some away first.",
+      "Layout: use white chalk for the twelve marks in the common layout and place eight Ritual Pedestals. Put one Hay Bale in the core.",
+      "Stage 1: put Apple ×2, Wheat ×3 on pedestals. Lasts 15 seconds at 3 Source per second.",
+      "Start: set out the first-stage offerings, one item per pedestal. Right-click the core with the Codex to check it, then right-click with your main hand empty. Refill freed pedestals with later offerings in stage order.",
+      "Preparation cost: 45 Source for the stages above.",
+      "Success chance: 80% before stabilizers. Each valid matching stabilizer adds 4 percentage points, up to 98%.",
+      "Preparation failure costs each nearby player 4 Sanity; cancelling preparation costs each 2. Spent ordinary offerings and Source are not refunded. On failure, the center item stays in the core.",
       "@ref/ritual/forbidden_hex:white_call_animals|"
     ]
   ],
   "white_restore_sanity": [
     [
       "Coming out of the circle, I finally recognized the thing that had tapped my window all night. A loose cord hung from the eaves.",
-      "Have players in need of sanity wait within six blocks of the core.",
-      "Each player regains up to eight sanity, limited by their effective maximum.",
+      "Use: restore up to eight Sanity to each player who needs it within six blocks of the core.",
+      "Sanity cannot exceed that player's current effective cap, so players near their cap recover less.",
+      "Layout: use white chalk for the twelve marks in the common layout and place eight Ritual Pedestals. Put one Honey Bottle in the core.",
+      "Stage 1: put Poppy ×2, Amethyst Shard ×2 on pedestals. Lasts 10 seconds at 2 Source per second.",
+      "Start: set out the first-stage offerings, one item per pedestal. Right-click the core with the Codex to check it, then right-click with your main hand empty. Refill freed pedestals with later offerings in stage order.",
+      "Preparation cost: 20 Source for the stages above.",
+      "Success chance: 85% before stabilizers. Each valid matching stabilizer adds 4 percentage points, up to 98%.",
+      "Preparation failure costs each nearby player 3 Sanity; cancelling preparation costs each 2. Spent ordinary offerings and Source are not refunded. On failure, the center item stays in the core.",
       "@ref/ritual/forbidden_hex:white_restore_sanity|"
     ]
   ],
   "white_restore_mana": [
     [
       "The apprentice watched his half-empty pool refill. Then he turned his spoiled practice sheet over and tried again.",
-      "Stand within six blocks if you need white mana. Use the codex on the core to preview the amount.",
-      "Each player regains up to 100 white mana, capped at their own pool capacity.",
+      "Use: restore up to 100 White Mana to each player within six blocks of the core.",
+      "Have players who need Mana stand nearby. Recovery stops at each pool's capacity; check the amount with the Codex first.",
+      "Layout: use white chalk for the twelve marks in the common layout and place eight Ritual Pedestals. Put one Glow Berries in the core.",
+      "Stage 1: put Lapis Lazuli ×4, Sugar ×2 on pedestals. Lasts 12 seconds at 3 Source per second.",
+      "Start: set out the first-stage offerings, one item per pedestal. Right-click the core with the Codex to check it, then right-click with your main hand empty. Refill freed pedestals with later offerings in stage order.",
+      "Preparation cost: 36 Source for the stages above.",
+      "Success chance: 85% before stabilizers. Each valid matching stabilizer adds 4 percentage points, up to 98%.",
+      "Preparation failure costs each nearby player 4 Sanity; cancelling preparation costs each 2. Spent ordinary offerings and Source are not refunded. On failure, the center item stays in the core.",
       "@ref/ritual/forbidden_hex:white_restore_mana|"
     ]
   ],
   "white_local_haste": [
     [
       "The wheat rows were sown together. At harvest the whetstone rang first on this side of the fence.",
-      "Draw a white circle within six blocks of the crops and adult herd. Its caster must remain in the dimension with permission to tend them.",
-      "For one minute, a natural crop growth step can gain an extra stage and adult breeding cooldown runs faster. Leave room between local time fields.",
+      "Use: speed crop growth and adult breeding cooldowns within six blocks of the core for one minute.",
+      "A natural crop growth can gain an extra stage, and adults become ready to breed sooner. Do not overlap another local time field. The starter must stay in the same dimension and keep permission to use the area.",
+      "Layout: use white chalk for the twelve marks in the common layout and place eight Ritual Pedestals. Put one Sugar in the core.",
+      "Stage 1: put Clock ×1, Bone Meal ×3 on pedestals. Lasts 15 seconds at 3 Source per second.",
+      "Start: set out the first-stage offerings, one item per pedestal. Right-click the core with the Codex to check it, then right-click with your main hand empty. Refill freed pedestals with later offerings in stage order.",
+      "Preparation cost: 45 Source for the stages above.",
+      "Success chance: 80% before stabilizers. Each valid matching stabilizer adds 4 percentage points, up to 98%.",
+      "Preparation failure costs each nearby player 4 Sanity; cancelling preparation costs each 2. Spent ordinary offerings and Source are not refunded. On failure, the center item stays in the core.",
       "@ref/ritual/forbidden_hex:white_local_haste|"
     ]
   ],
   "white_local_slow": [
     [
       "Rain ruined the drying floor. The farmer kept the last row green long enough to mend the roof before harvest.",
-      "Raise a white circle beside crops or adult livestock. Its reach is six blocks from the core.",
-      "For one minute, about half the natural crop growth attempts are skipped. Adult breeding cooldown also slows. Keep local time fields apart.",
+      "Use: slow crop growth and adult breeding cooldowns within six blocks for one minute.",
+      "About half the natural growth attempts are skipped, and adults take longer to breed again. Do not overlap another local time field.",
+      "Layout: use white chalk for the twelve marks in the common layout and place eight Ritual Pedestals. Put one Cobweb in the core.",
+      "Stage 1: put Clock ×1, Slimeball ×3 on pedestals. Lasts 15 seconds at 3 Source per second.",
+      "Start: set out the first-stage offerings, one item per pedestal. Right-click the core with the Codex to check it, then right-click with your main hand empty. Refill freed pedestals with later offerings in stage order.",
+      "Preparation cost: 45 Source for the stages above.",
+      "Success chance: 80% before stabilizers. Each valid matching stabilizer adds 4 percentage points, up to 98%.",
+      "Preparation failure costs each nearby player 4 Sanity; cancelling preparation costs each 2. Spent ordinary offerings and Source are not refunded. On failure, the center item stays in the core.",
       "@ref/ritual/forbidden_hex:white_local_slow|"
     ]
   ],
   "white_dimension_haste": [
     [
       "The clockmaker thought every clock had lost time, until he saw the window’s shadow sweep across a whole mortar joint.",
-      "In the Overworld with daylight cycling enabled, double the passage of day and night for one minute.",
-      "The sun and moon move faster. Crops, machinery and altar payments keep their usual timing. Only one such sky rite can run at a time.",
+      "Use: make the Overworld day and night pass twice as fast for one minute. The daylight cycle must be enabled.",
+      "Only the sun and moon move faster. Crops, machines, rites and Source payments keep their normal timing. It cannot overlap a Blood Moon or another sky-time rite.",
+      "Layout: use white chalk for the twelve marks in the common layout and place eight Ritual Pedestals. Put one Daylight Detector in the core.",
+      "Stage 1: put Sugar ×4, Amethyst Shard ×2 on pedestals. Lasts 10 seconds at 5 Source per second.",
+      "Stage 2: put Sugar ×4, Amethyst Shard ×2 on pedestals. Lasts 10 seconds at 5 Source per second.",
+      "Start: set out the first-stage offerings, one item per pedestal. Right-click the core with the Codex to check it, then right-click with your main hand empty. Refill freed pedestals with later offerings in stage order.",
+      "Preparation cost: 100 Source for the stages above.",
+      "Success chance: 70% before stabilizers. Each valid matching stabilizer adds 4 percentage points, up to 98%.",
+      "Preparation failure costs each nearby player 6 Sanity; cancelling preparation costs each 3. Spent ordinary offerings and Source are not refunded. On failure, the center item stays in the core.",
       "@ref/ritual/forbidden_hex:white_dimension_haste|"
     ]
   ],
   "white_dimension_slow": [
     [
       "The ferryman took one more boatload across. As the last passenger stepped ashore, the sun still hung over the post where he had tied the rope.",
-      "In the Overworld with daylight cycling enabled, halve the passage of day and night for one minute.",
-      "Wait for an active blood moon or clock rite to finish. Nightfall comes later, while altar upkeep follows its regular schedule.",
+      "Use: make the Overworld day and night pass at half speed for one minute. The daylight cycle must be enabled.",
+      "Machines, other rites and Source payments do not slow down. Wait for any Blood Moon or other sky-time rite to finish first.",
+      "Layout: use white chalk for the twelve marks in the common layout and place eight Ritual Pedestals. Put one Daylight Detector in the core.",
+      "Stage 1: put Slimeball ×4, Nether Quartz ×2 on pedestals. Lasts 10 seconds at 5 Source per second.",
+      "Stage 2: put Slimeball ×4, Nether Quartz ×2 on pedestals. Lasts 10 seconds at 5 Source per second.",
+      "Start: set out the first-stage offerings, one item per pedestal. Right-click the core with the Codex to check it, then right-click with your main hand empty. Refill freed pedestals with later offerings in stage order.",
+      "Preparation cost: 100 Source for the stages above.",
+      "Success chance: 70% before stabilizers. Each valid matching stabilizer adds 4 percentage points, up to 98%.",
+      "Preparation failure costs each nearby player 6 Sanity; cancelling preparation costs each 3. Spent ordinary offerings and Source are not refunded. On failure, the center item stays in the core.",
       "@ref/ritual/forbidden_hex:white_dimension_slow|"
     ]
   ],
   "red_blood_to_mana": [
     [
       "The receipt held half a red dot. By lamplight the copyist carefully entered the five mana he had received.",
-      "Preview the altar to see how much health the exchange will cost and how much life mana your pool can hold.",
-      "Half a point of health buys five life mana, up to four health per rite. You must survive the payment and have room for at least five mana.",
+      "Use: trade your own health for Life Mana. Each half health point gives five Mana, up to four health points per use.",
+      "Leave at least five free Mana capacity and enough health to survive the payment. Check the exact health cost and Mana gain with the Codex first.",
+      "Layout: use red chalk for the twelve marks in the common layout and place eight Ritual Pedestals. Put one Ghast Tear in the core.",
+      "Stage 1: put Redstone Dust ×4, Nether Wart ×2 on pedestals. Lasts 10 seconds at 2 Source per second.",
+      "Stage 2: No ordinary item offering is needed. Lasts 5 seconds at 2 Source per second.",
+      "Start: set out the first-stage offerings, one item per pedestal. Right-click the core with the Codex to check it, then right-click with your main hand empty. Refill freed pedestals with later offerings in stage order.",
+      "Preparation cost: 30 Source for the stages above.",
+      "Success chance: 70% before stabilizers. Each valid matching stabilizer adds 4 percentage points, up to 98%.",
+      "Preparation failure costs each nearby player 4 Sanity; cancelling preparation costs each 2. Spent ordinary offerings and Source are not refunded. On failure, the center item stays in the core.",
+      "Preferred stabilizers: Soul Candle Cluster: +4 extra percentage points. If one matches both a kind and a trait, only its larger extra bonus counts.",
       "@ref/ritual/forbidden_hex:red_blood_to_mana|"
     ]
   ],
   "red_sanity_wager": [
     [
       "The boxer saved his last blow for the training post. When he reached for water, the rim of his bowl was suddenly too heavy.",
-      "Begin with at least 30 sanity. The altar takes 15 when the rite starts.",
-      "A successful wager raises attack damage and speed for one minute, followed by thirty seconds of Weakness. Only one wager can be active.",
+      "Use: temporarily increase your attack damage and attack speed. You need at least 30 Sanity to start, and pay 15 as the rite begins.",
+      "The boost lasts one minute, followed by 30 seconds of weakness. You cannot start another wager while the previous one is active.",
+      "Layout: use red chalk for the twelve marks in the common layout and place eight Ritual Pedestals. Put one Netherite Scrap in the core.",
+      "Stage 1: put Nether Quartz ×4, Fermented Spider Eye ×2 on pedestals. Lasts 15 seconds at 3 Source per second.",
+      "Start: set out the first-stage offerings, one item per pedestal. Right-click the core with the Codex to check it, then right-click with your main hand empty. Refill freed pedestals with later offerings in stage order.",
+      "Preparation cost: 45 Source for the stages above.",
+      "Success chance: 60% before stabilizers. Each valid matching stabilizer adds 4 percentage points, up to 95%.",
+      "Preparation failure costs each nearby player 6 Sanity; cancelling preparation costs each 3. Spent ordinary offerings and Source are not refunded. On failure, the center item stays in the core.",
+      "Preferred stabilizers: Fang Cage: +5 extra percentage points; Matching stabilizers with the Bone trait: +3 extra percentage points. If one matches both a kind and a trait, only its larger extra bonus counts.",
       "@ref/ritual/forbidden_hex:red_sanity_wager|"
     ]
   ],
   "red_death_pact": [
     [
       "I signed my will twice. The notary kept the first signature. The second faded on its own after the cave-in.",
-      "You need more than four maximum health. Lend the pact four points of maximum health for one game day.",
-      "The first lethal blow spends the pact, leaves you with one health and knocks nearby ordinary enemies back.",
+      "Use: survive one lethal hit during the next game day. Your maximum health must exceed four points; the pact temporarily reduces it by four.",
+      "When triggered, it leaves you at one health and pushes back nearby ordinary enemies. The protection is then spent.",
+      "Layout: use red chalk for the twelve marks in the common layout and place eight Ritual Pedestals. Put one Soul Lantern in the core.",
+      "Stage 1: put Soul Sand ×4, Block of Gold ×1 on pedestals. Lasts 15 seconds at 3 Source per second.",
+      "Stage 2: No ordinary item offering is needed. The starter pays 2 health points and must have more health than this when paying. Lasts 5 seconds at 4 Source per second.",
+      "Start: set out the first-stage offerings, one item per pedestal. Right-click the core with the Codex to check it, then right-click with your main hand empty. Refill freed pedestals with later offerings in stage order.",
+      "Preparation cost: 65 Source for the stages above.",
+      "Success chance: 55% before stabilizers. Each valid matching stabilizer adds 4 percentage points, up to 92%.",
+      "Preparation failure costs each nearby player 8 Sanity; cancelling preparation costs each 4. Spent ordinary offerings and Source are not refunded. On failure, the center item stays in the core.",
+      "Preferred stabilizers: Soul Candle Cluster: +6 extra percentage points; Matching stabilizers with the Light trait: +3 extra percentage points. If one matches both a kind and a trait, only its larger extra bonus counts.",
       "@ref/ritual/forbidden_hex:red_death_pact|"
     ]
   ],
   "red_soul_harvest": [
     [
       "The hunter brought an empty bottle and never pulled its cork. He had to pick the fragments up like teeth scattered in the grass.",
-      "Raise the circle where animals or hostile creatures gather. Eligible deaths within eight blocks yield extra soul fragments.",
-      "Animals yield one fragment and ordinary hostile creatures yield two. Sustain the field for up to five minutes at one source energy per second.",
+      "Use: make deaths of animals and ordinary hostile mobs within eight blocks drop extra Soul Fragments for five minutes.",
+      "Animals drop one extra fragment; ordinary hostile mobs drop two. Pick them up from the ground. Keeping the rite active costs one extra Source per second.",
+      "Layout: use red chalk for the twelve marks in the common layout and place eight Ritual Pedestals. Put one Soul Lantern in the core.",
+      "Stage 1: put Bone Block ×4, Soul Soil ×4 on pedestals. Lasts 10 seconds at 2 Source per second.",
+      "Start: set out the first-stage offerings, one item per pedestal. Right-click the core with the Codex to check it, then right-click with your main hand empty. Refill freed pedestals with later offerings in stage order.",
+      "Preparation cost: 20 Source for the stages above.",
+      "Success chance: 65% before stabilizers. Each valid matching stabilizer adds 4 percentage points, up to 95%.",
+      "Preparation failure costs each nearby player 5 Sanity; cancelling preparation costs each 3. Spent ordinary offerings and Source are not refunded. On failure, the center item stays in the core.",
+      "Preferred stabilizers: Slag Crucible: +4 extra percentage points; Matching stabilizers with the Vessel trait: +3 extra percentage points. If one matches both a kind and a trait, only its larger extra bonus counts.",
       "@ref/ritual/forbidden_hex:red_soul_harvest|"
     ]
   ],
   "red_flame_ward": [
     [
       "The night watchman carried no torch. Whenever a zombie neared the fence, he counted the sheep by its flash of fire.",
-      "Place a red circle at the position you wish to guard. Ordinary hostile creatures within eight blocks take fire damage.",
-      "The ward lasts up to three minutes at two source energy per second. A hit sets a creature alight for four seconds. Fire-immune creatures can pass.",
+      "Use: deal fire damage to ordinary hostile mobs entering within eight blocks and set them alight for four seconds. Fire-immune mobs can pass through.",
+      "It lasts up to three minutes and costs two extra Source per second. It does not create a solid wall.",
+      "Layout: use red chalk for the twelve marks in the common layout and place eight Ritual Pedestals. Put one Blaze Rod in the core.",
+      "Stage 1: put Magma Cream ×4, Campfire ×1 on pedestals. Lasts 15 seconds at 3 Source per second.",
+      "Start: set out the first-stage offerings, one item per pedestal. Right-click the core with the Codex to check it, then right-click with your main hand empty. Refill freed pedestals with later offerings in stage order.",
+      "Preparation cost: 45 Source for the stages above.",
+      "Success chance: 60% before stabilizers. Each valid matching stabilizer adds 4 percentage points, up to 95%.",
+      "Preparation failure costs each nearby player 6 Sanity; cancelling preparation costs each 3. Spent ordinary offerings and Source are not refunded. On failure, the center item stays in the core.",
+      "Preferred stabilizers: Slag Crucible: +5 extra percentage points; Matching stabilizers with the Flame trait: +4 extra percentage points. If one matches both a kind and a trait, only its larger extra bonus counts.",
       "@ref/ritual/forbidden_hex:red_flame_ward|"
     ]
   ],
   "red_ember_rain": [
     [
       "An ember caught a skeleton in the rain. Across the fence a farmer opened his hand. Every straw he held was still dry.",
-      "Raise the circle within twelve blocks of ordinary hostile creatures and keep players clear of them.",
-      "Each paid pulse picks an eligible foe more than four blocks from every player and strikes it with fire. Upkeep is four source energy per second for thirty seconds.",
+      "Use: strike ordinary hostile mobs within twelve blocks of the core with fire. Targets within four blocks of a player are excluded.",
+      "It lasts 30 seconds and costs four extra Source per second. Check that suitable enemies are present before starting.",
+      "Layout: use red chalk for the twelve marks in the common layout and place eight Ritual Pedestals. Put one Fire Charge in the core.",
+      "Stage 1: put Blaze Powder ×6 on pedestals. Lasts 15 seconds at 4 Source per second.",
+      "Stage 2: No ordinary item offering is needed. The starter pays 2 health points and must have more health than this when paying. Lasts 5 seconds at 4 Source per second.",
+      "Start: set out the first-stage offerings, one item per pedestal. Right-click the core with the Codex to check it, then right-click with your main hand empty. Refill freed pedestals with later offerings in stage order.",
+      "Preparation cost: 80 Source for the stages above.",
+      "Success chance: 55% before stabilizers. Each valid matching stabilizer adds 4 percentage points, up to 92%.",
+      "Preparation failure costs each nearby player 8 Sanity; cancelling preparation costs each 4. Spent ordinary offerings and Source are not refunded. On failure, the center item stays in the core.",
+      "Preferred stabilizers: Soul Candle Cluster: +5 extra percentage points; Matching stabilizers with the Flame trait: +4 extra percentage points. If one matches both a kind and a trait, only its larger extra bonus counts.",
       "@ref/ritual/forbidden_hex:red_ember_rain|"
     ]
   ],
   "red_scorched_ground": [
     [
       "Every track in the snow led in from the woods. The next day the guard moved his watch post onto the road.",
-      "Before nightfall, raise the circle in the middle of camp. It suppresses natural spawning of ordinary hostiles within sixteen blocks.",
-      "The field lasts twenty minutes at one source energy per second. Enemies already in the world can still walk into camp.",
+      "Use: stop natural spawning of ordinary hostile mobs within sixteen blocks for twenty minutes, at one extra Source per second.",
+      "Existing enemies can still walk in. You still need walls and must deal with mobs already present.",
+      "Layout: use red chalk for the twelve marks in the common layout and place eight Ritual Pedestals. Put one Fire Charge in the core.",
+      "Stage 1: put Obsidian ×4, Lava Bucket ×1 on pedestals. Lasts 20 seconds at 3 Source per second.",
+      "Start: set out the first-stage offerings, one item per pedestal. Right-click the core with the Codex to check it, then right-click with your main hand empty. Refill freed pedestals with later offerings in stage order.",
+      "Preparation cost: 60 Source for the stages above.",
+      "Success chance: 65% before stabilizers. Each valid matching stabilizer adds 4 percentage points, up to 95%.",
+      "Preparation failure costs each nearby player 5 Sanity; cancelling preparation costs each 3. Spent ordinary offerings and Source are not refunded. On failure, the center item stays in the core.",
+      "Preferred stabilizers: Obsidian Plinth: +2 extra percentage points. If one matches both a kind and a trait, only its larger extra bonus counts.",
       "@ref/ritual/forbidden_hex:red_scorched_ground|"
     ]
   ],
   "red_summon_wraith": [
     [
       "I offered the visitors two candles. Neither took one. They followed at my shoulders, straight through the locked door.",
-      "Leave two safe spaces near the altar. A successful rite calls a pair of spirits in the form of vexes.",
-      "The spirits follow their caster into battle for up to three minutes. Both must have room to appear.",
+      "Use: summon two Vex-shaped spirits to follow you and fight for up to three minutes.",
+      "Leave two safe spaces beside the core. The second stage needs another two Soul Sand and three health points from the starter.",
+      "Layout: use red chalk for the twelve marks in the common layout and place eight Ritual Pedestals. Put one Wither Skeleton Skull in the core.",
+      "Stage 1: put Bone Block ×6, Soul Sand ×2 on pedestals. Lasts 15 seconds at 4 Source per second.",
+      "Stage 2: put Soul Sand ×2 on pedestals. The starter pays 3 health points and must have more health than this when paying. Lasts 5 seconds at 4 Source per second.",
+      "Start: set out the first-stage offerings, one item per pedestal. Right-click the core with the Codex to check it, then right-click with your main hand empty. Refill freed pedestals with later offerings in stage order.",
+      "Preparation cost: 80 Source for the stages above.",
+      "Success chance: 55% before stabilizers. Each valid matching stabilizer adds 4 percentage points, up to 92%.",
+      "Preparation failure costs each nearby player 8 Sanity; cancelling preparation costs each 4. Spent ordinary offerings and Source are not refunded. On failure, the center item stays in the core.",
+      "Preferred stabilizers: Fang Cage: +6 extra percentage points. If one matches both a kind and a trait, only its larger extra bonus counts.",
       "@ref/ritual/forbidden_hex:red_summon_wraith|"
     ]
   ],
   "red_soul_subjugate": [
     [
       "The first time a skeleton walked behind me, I looked back at every door. Ten minutes later it was the first to stop.",
-      "Bring one ordinary hostile creature into the circle at 30% health or less. Exactly one eligible subject must remain.",
-      "The rite fixes its subject at the start. Keep that creature in the circle through completion. The bond lasts up to ten minutes.",
+      "Use: make one ordinary hostile mob follow you for up to ten minutes. Lower its health to 30% of its maximum or less first.",
+      "There must be exactly one suitable target in the circle. The rite remembers it at the start; it must still be there at completion. You cannot substitute another mob.",
+      "Layout: use red chalk for the twelve marks in the common layout and place eight Ritual Pedestals. Put one Chain in the core.",
+      "Stage 1: put Gold Nugget ×8 on pedestals. Lasts 10 seconds at 3 Source per second.",
+      "Stage 2: No ordinary item offering is needed. The starter pays 2 health points and must have more health than this when paying. Lasts 5 seconds at 4 Source per second.",
+      "Start: set out the first-stage offerings, one item per pedestal. Right-click the core with the Codex to check it, then right-click with your main hand empty. Refill freed pedestals with later offerings in stage order.",
+      "Preparation cost: 50 Source for the stages above.",
+      "Success chance: 50% before stabilizers. Each valid matching stabilizer adds 4 percentage points, up to 90%.",
+      "Preparation failure costs each nearby player 8 Sanity; cancelling preparation costs each 4. Spent ordinary offerings and Source are not refunded. On failure, the center item stays in the core.",
+      "Preferred stabilizers: Hanging Lantern: +5 extra percentage points; Matching stabilizers with the Metal trait: +4 extra percentage points. If one matches both a kind and a trait, only its larger extra bonus counts.",
       "@ref/ritual/forbidden_hex:red_soul_subjugate|"
     ]
   ],
   "red_call_wither_skeleton": [
     [
       "The bridge keeper cut three notches in the pier. Only the next day did I learn he had been counting footsteps behind him.",
-      "Build the circle in the Nether and leave enough clear space for a wither skeleton beside the altar.",
-      "Call one per rite, up to three per altar each day. The rite also stops if four are already within sixteen blocks.",
+      "Use: summon one Wither Skeleton in the Nether. Clear a safe space beside the core first.",
+      "Each altar can summon at most three per game day, and cannot summon while four already exist within sixteen blocks.",
+      "Layout: use red chalk for the twelve marks in the common layout and place eight Ritual Pedestals. Put one Wither Skeleton Skull in the core.",
+      "Stage 1: put Block of Coal ×4, Bone Block ×4 on pedestals. Lasts 12 seconds at 4 Source per second.",
+      "Stage 2: put Soul Sand ×4 on pedestals. Lasts 8 seconds at 4 Source per second.",
+      "Start: set out the first-stage offerings, one item per pedestal. Right-click the core with the Codex to check it, then right-click with your main hand empty. Refill freed pedestals with later offerings in stage order.",
+      "Preparation cost: 80 Source for the stages above.",
+      "Success chance: 70% before stabilizers. Each valid matching stabilizer adds 4 percentage points, up to 95%.",
+      "Preparation failure costs each nearby player 4 Sanity; cancelling preparation costs each 2. Spent ordinary offerings and Source are not refunded. On failure, the center item stays in the core.",
+      "Preferred stabilizers: Obsidian Plinth: +2 extra percentage points. If one matches both a kind and a trait, only its larger extra bonus counts.",
       "@ref/ritual/forbidden_hex:red_call_wither_skeleton|"
     ]
   ],
   "red_meteor_strike": [
     [
       "The surveyor carved her surname on the stone. When the dust cleared, broken rock lay all around it. Her name was still there.",
-      "Place the mark of your own waystone on a pedestal. The stone must be loaded in the same dimension within 256 blocks of the core.",
-      "Check the coordinates in the preview. Watch for the descending meteor in the final stage. Impact damages nearby creatures and breakable blocks, leaving the stone in place.",
+      "Use: drop a meteor near your own Waystone. Bind your Mark to a Waystone you placed and put the Mark on a pedestal.",
+      "The Waystone must be in the same dimension, already loaded, and within 256 blocks of the core. Check its coordinates with the Codex first.",
+      "The meteor falls during the last stage. Its impact hurts nearby creatures and breaks blocks where permitted. The Waystone is kept.",
+      "Layout: use red chalk for the twelve marks in the common layout and place eight Ritual Pedestals. Put one Fire Charge in the core.",
+      "Stage 1: put Magma Block ×4, Obsidian ×2 on pedestals. Put the bound Waystone Mark on a separate pedestal; it is kept. Lasts 20 seconds at 4 Source per second.",
+      "Stage 2: No ordinary item offering is needed. The starter pays 2 health points and must have more health than this when paying. Lasts 5 seconds at 6 Source per second.",
+      "Stage 3: No ordinary item offering is needed. Lasts 5 seconds at 6 Source per second.",
+      "Start: set out the first-stage offerings, one item per pedestal. Right-click the core with the Codex to check it, then right-click with your main hand empty. Refill freed pedestals with later offerings in stage order.",
+      "Preparation cost: 140 Source for the stages above.",
+      "Success chance: 45% before stabilizers. Each valid matching stabilizer adds 4 percentage points, up to 90%.",
+      "Preparation failure costs each nearby player 10 Sanity; cancelling preparation costs each 5. Spent ordinary offerings and Source are not refunded. On failure, the center item stays in the core.",
+      "Preferred stabilizers: Soul Candle Cluster: +5 extra percentage points; Matching stabilizers with the Flame trait: +4 extra percentage points. If one matches both a kind and a trait, only its larger extra bonus counts.",
       "@ref/ritual/forbidden_hex:red_meteor_strike|",
       "@ref/recipe/forbidden_hex:forbidden_hex_waystone|",
       "@ref/recipe/forbidden_hex:forbidden_hex_waystone_mark|"
@@ -1240,8 +1478,18 @@
   "ender_waystone_migration": [
     [
       "The shepherd counted on both sides of the mountain. The eighth sheep had always arrived late. It kept the habit even on this journey.",
-      "Place a waystone in this dimension and bind your mark to it. Offer the mark on a pedestal and gather one to eight eligible creatures inside the circle.",
-      "The rite fixes the group at the start. Keep the destination loaded with safe landing space for every member. Preview the group size and distance-based energy multiplier.",
+      "Use: send one to eight suitable creatures in the circle to your Waystone. Bind your own Waystone Mark and put it on a pedestal.",
+      "Keep the creatures inside the nine-block-wide, four-block-high circle around the core. The group is fixed at the start. The Waystone must be loaded in the same dimension, with room for the whole group.",
+      "Group size affects the price, which doubles again beyond 512 horizontal blocks. This is a price threshold, not a maximum range. Check the actual total with the Codex.",
+      "Layout: use Ender chalk for the twelve marks in the common layout and place eight Ritual Pedestals. Put one End Crystal in the core.",
+      "Stage 1: put Ender Pearl ×4 on pedestals. Put the bound Waystone Mark on a separate pedestal; it is kept. Lasts 15 seconds at a base 3 Source per second.",
+      "Stage 2: put Chorus Fruit ×4 on pedestals. Lasts 15 seconds at a base 3 Source per second plus one per travelling creature, before distance pricing.",
+      "Start: set out the first-stage offerings, one item per pedestal. Right-click the core with the Codex to check it, then right-click with your main hand empty. Refill freed pedestals with later offerings in stage order.",
+      "Preparation cost: 105 Source for one creature, plus 15 for each extra creature. The total doubles beyond 512 horizontal blocks from core to Waystone.",
+      "Diagram costs marked \"base\" do not yet include size, group or distance adjustments. Prepare for the actual amounts above, then check this use's price at the core with the Codex.",
+      "Success chance: 50% before stabilizers. Each valid matching stabilizer adds 3 percentage points, up to 90%.",
+      "Preparation failure costs each nearby player 6 Sanity; cancelling preparation costs each 3. Spent ordinary offerings and Source are not refunded. On failure, the center item stays in the core.",
+      "Preferred stabilizers: Starsand Hourglass: +5 extra percentage points; Matching stabilizers with the Time trait: +4 extra percentage points. If one matches both a kind and a trait, only its larger extra bonus counts.",
       "@ref/ritual/forbidden_hex:ender_waystone_migration|",
       "@ref/recipe/forbidden_hex:forbidden_hex_waystone|",
       "@ref/recipe/forbidden_hex:forbidden_hex_waystone_mark|"
@@ -1250,8 +1498,16 @@
   "ender_self_warp": [
     [
       "The cobbler had me step in wet clay before I left. When I opened my eyes, two muddy prints stood at a distant inn.",
-      "Place your own bound waystone mark on a pedestal. Preview the destination, its dimension and the energy multiplier.",
-      "Only the caster travels. The stone must be in the same dimension with a safe landing. Keep the original stone and mark intact while the altar charges.",
+      "Use: send only yourself to your Waystone. Bind your own blank Mark to a Waystone you placed, then put the Mark on a pedestal.",
+      "The destination must be loaded in the same dimension and safe to stand at. The Mark and Waystone are kept. Preparation costs 45 Source, or 90 beyond 1024 horizontal blocks from the core to the Waystone.",
+      "Layout: use Ender chalk for the twelve marks in the common layout and place eight Ritual Pedestals. Put one Eye of Ender in the core.",
+      "Stage 1: put Chorus Fruit ×4 on pedestals. Put the bound Waystone Mark on a separate pedestal; it is kept. Lasts 15 seconds at a base 3 Source per second.",
+      "Start: set out the first-stage offerings, one item per pedestal. Right-click the core with the Codex to check it, then right-click with your main hand empty. Refill freed pedestals with later offerings in stage order.",
+      "Preparation cost: 45 Source before distance pricing. Using the endpoints described above, beyond 1024 horizontal blocks the cost doubles. Check the total with the Codex.",
+      "Diagram costs marked \"base\" do not yet include size, group or distance adjustments. Prepare for the actual amounts above, then check this use's price at the core with the Codex.",
+      "Success chance: 65% before stabilizers. Each valid matching stabilizer adds 3 percentage points, up to 95%.",
+      "Preparation failure costs each nearby player 4 Sanity; cancelling preparation costs each 2. Spent ordinary offerings and Source are not refunded. On failure, the center item stays in the core.",
+      "Preferred stabilizers: Starsand Hourglass: +5 extra percentage points; Matching stabilizers with the Time trait: +3 extra percentage points. If one matches both a kind and a trait, only its larger extra bonus counts.",
       "@ref/ritual/forbidden_hex:ender_self_warp|",
       "@ref/recipe/forbidden_hex:forbidden_hex_waystone|",
       "@ref/recipe/forbidden_hex:forbidden_hex_waystone_mark|"
@@ -1260,8 +1516,17 @@
   "ender_dimension_gate": [
     [
       "When the gate opened, the smith passed me a warm loaf. Before I could thank him, someone called him back to his furnace.",
-      "Bind a mark to your own waystone and set it on a pedestal. Leave space to approach and land at both the core and the stone.",
-      "Both ends admit travelers for one minute. Upkeep is four source energy per second times the distance multiplier. Crossing dimensions doubles the cost. Travel pauses without power.",
+      "Use: open a two-way gate between the core and your Waystone for up to one minute. Put your own bound Waystone Mark on a pedestal.",
+      "Both ends need safe space to pass through and stand. Preparation costs 160 Source and upkeep costs four per second. Both double across dimensions or beyond 1024 horizontal blocks in the same dimension. An energy interruption closes the gate.",
+      "Layout: use Ender chalk for the twelve marks in the common layout and place eight Ritual Pedestals. Put one End Crystal in the core.",
+      "Stage 1: put Dragon's Breath ×2, Obsidian ×4 on pedestals. Put the bound Waystone Mark on a separate pedestal; it is kept. Lasts 20 seconds at a base 5 Source per second.",
+      "Stage 2: No ordinary item offering is needed. The starter pays 6 health points and must have more health than this when paying. Lasts 10 seconds at a base 6 Source per second.",
+      "Start: set out the first-stage offerings, one item per pedestal. Right-click the core with the Codex to check it, then right-click with your main hand empty. Refill freed pedestals with later offerings in stage order.",
+      "Preparation cost: 160 Source before distance pricing. Using the endpoints described above, beyond 1024 horizontal blocks the cost doubles; cross-dimension gates also double it. Check the total with the Codex.",
+      "Diagram costs marked \"base\" do not yet include size, group or distance adjustments. Prepare for the actual amounts above, then check this use's price at the core with the Codex.",
+      "Success chance: 45% before stabilizers. Each valid matching stabilizer adds 3 percentage points, up to 88%.",
+      "Preparation failure costs each nearby player 10 Sanity; cancelling preparation costs each 5. Spent ordinary offerings and Source are not refunded. On failure, the center item stays in the core.",
+      "Preferred stabilizers: Void Eye: +5 extra percentage points; Amethyst Bloom: +4 extra percentage points. If one matches both a kind and a trait, only its larger extra bonus counts.",
       "@ref/ritual/forbidden_hex:ender_dimension_gate|",
       "@ref/recipe/forbidden_hex:forbidden_hex_waystone|",
       "@ref/recipe/forbidden_hex:forbidden_hex_waystone_mark|"
@@ -1270,57 +1535,246 @@
   "ender_fall_recall": [
     [
       "When the rope reached bottom, a sharp crack came up from the well. My lantern had fallen. I was already sitting on the steps above.",
-      "Set the recall at a core with room to land. Its protection lasts one game day in the altar’s dimension.",
-      "A lethal fall or void damage triggers one return. Keep the core’s chunk loaded. A successful rescue spends the protection.",
+      "Use: return you to this core when a lethal fall or void hit occurs during the next game day.",
+      "You must be in the same dimension, the core must be loaded, and a safe landing must be available. The protection is spent only after a successful return.",
+      "Layout: use Ender chalk for the twelve marks in the common layout and place eight Ritual Pedestals. Put one Chorus Flower in the core.",
+      "Stage 1: put Ender Pearl ×2, Feather ×4 on pedestals. Lasts 10 seconds at 2 Source per second.",
+      "Start: set out the first-stage offerings, one item per pedestal. Right-click the core with the Codex to check it, then right-click with your main hand empty. Refill freed pedestals with later offerings in stage order.",
+      "Preparation cost: 20 Source for the stages above.",
+      "Success chance: 70% before stabilizers. Each valid matching stabilizer adds 3 percentage points, up to 98%.",
+      "Preparation failure costs each nearby player 4 Sanity; cancelling preparation costs each 2. Spent ordinary offerings and Source are not refunded. On failure, the center item stays in the core.",
+      "Preferred stabilizers: Inverted End Candle: +4 extra percentage points. If one matches both a kind and a trait, only its larger extra bonus counts.",
       "@ref/ritual/forbidden_hex:ender_fall_recall|"
     ]
   ],
   "ender_phase_body": [
     [
       "The arrow stayed buried in the target. On my way home I took the long road around a stream I usually waded across.",
-      "Gain two minutes of phasing in the caster’s dimension. Leave open ground nearby for a blink to land.",
-      "Ordinary melee or projectile hits have a 35% chance to blink you four to eight blocks away. A successful dodge has a three-second cooldown. Water deals one damage per second.",
+      "Use: gain phase protection for two minutes. Ordinary melee or projectile hits have a 35% chance to move you 4–8 blocks away to evade the hit.",
+      "A successful evade has a three-second cooldown. Leave safe space nearby, and avoid water: it deals one health point per second while protected.",
+      "Layout: use Ender chalk for the twelve marks in the common layout and place eight Ritual Pedestals. Put one Eye of Ender in the core.",
+      "Stage 1: put Ender Pearl ×4, Amethyst Shard ×2 on pedestals. Lasts 8 seconds at 3 Source per second.",
+      "Stage 2: put Ender Pearl ×4, Amethyst Shard ×2 on pedestals. Lasts 7 seconds at 3 Source per second.",
+      "Start: set out the first-stage offerings, one item per pedestal. Right-click the core with the Codex to check it, then right-click with your main hand empty. Refill freed pedestals with later offerings in stage order.",
+      "Preparation cost: 45 Source for the stages above.",
+      "Success chance: 55% before stabilizers. Each valid matching stabilizer adds 3 percentage points, up to 92%.",
+      "Preparation failure costs each nearby player 6 Sanity; cancelling preparation costs each 3. Spent ordinary offerings and Source are not refunded. On failure, the center item stays in the core.",
+      "Preferred stabilizers: Void Eye: +5 extra percentage points; Matching stabilizers with the Eye trait: +4 extra percentage points. If one matches both a kind and a trait, only its larger extra bonus counts.",
       "@ref/ritual/forbidden_hex:ender_phase_body|"
     ]
   ],
   "ender_void_veil": [
     [
       "A spider walked over my boot. Had I swatted it, my field diary might have ended on its first page.",
-      "Stay within six blocks of the core to become harder for ordinary hostile creatures to notice.",
-      "The veil lasts up to two minutes at two source energy per second. Enemies already pursuing you stay alert. Striking a creature reveals you to it.",
+      "Use: make players within six blocks harder for ordinary hostile mobs to notice, for up to two minutes at two extra Source per second.",
+      "Enemies already tracking you keep chasing. Attacking an enemy reveals you to that enemy.",
+      "Layout: use Ender chalk for the twelve marks in the common layout and place eight Ritual Pedestals. Put one Eye of Ender in the core.",
+      "Stage 1: put Black Dye ×4, Amethyst Shard ×4 on pedestals. Lasts 15 seconds at 3 Source per second.",
+      "Start: set out the first-stage offerings, one item per pedestal. Right-click the core with the Codex to check it, then right-click with your main hand empty. Refill freed pedestals with later offerings in stage order.",
+      "Preparation cost: 45 Source for the stages above.",
+      "Success chance: 60% before stabilizers. Each valid matching stabilizer adds 3 percentage points, up to 95%.",
+      "Preparation failure costs each nearby player 5 Sanity; cancelling preparation costs each 3. Spent ordinary offerings and Source are not refunded. On failure, the center item stays in the core.",
+      "Preferred stabilizers: Inverted End Candle: +5 extra percentage points; Matching stabilizers with the Light trait: +3 extra percentage points. If one matches both a kind and a trait, only its larger extra bonus counts.",
       "@ref/ritual/forbidden_hex:ender_void_veil|"
     ]
   ],
   "ender_void_repulse": [
     [
       "The zombie left four sets of prints leading in from the ditch. I followed one back and found us both at its starting point.",
-      "Allow ordinary enemies within eight blocks of the core and leave safe landing sites beyond the circle.",
-      "Every three seconds the field tries to move eligible foes ten to twelve blocks from the core. It lasts ninety seconds at three source energy per second.",
+      "Use: every three seconds, try to move ordinary enemies within eight blocks to safe spots 10–12 blocks from the core.",
+      "It lasts up to 90 seconds at three extra Source per second. Leave safe ground outside the circle; displacement is not guaranteed.",
+      "Layout: use Ender chalk for the twelve marks in the common layout and place eight Ritual Pedestals. Put one Shulker Shell in the core.",
+      "Stage 1: put Ender Pearl ×4, Purpur Block ×4 on pedestals. Lasts 15 seconds at 4 Source per second.",
+      "Start: set out the first-stage offerings, one item per pedestal. Right-click the core with the Codex to check it, then right-click with your main hand empty. Refill freed pedestals with later offerings in stage order.",
+      "Preparation cost: 60 Source for the stages above.",
+      "Success chance: 55% before stabilizers. Each valid matching stabilizer adds 3 percentage points, up to 92%.",
+      "Preparation failure costs each nearby player 6 Sanity; cancelling preparation costs each 3. Spent ordinary offerings and Source are not refunded. On failure, the center item stays in the core.",
+      "Preferred stabilizers: Purpur Plinth: +2 extra percentage points; Matching stabilizers with the Eye trait: +3 extra percentage points. If one matches both a kind and a trait, only its larger extra bonus counts.",
       "@ref/ritual/forbidden_hex:ender_void_repulse|"
     ]
   ],
   "ender_void_excavate": [
     [
       "When the excavation stopped, an old chest still stood in the wall. The letter inside was addressed to the next foreman. Its seal was intact.",
-      "Face the excavation and preview both corner coordinates. Stand for a seven-block cube or crouch for a three-block cube.",
-      "Put a container beside the core to collect drops. The whole volume must be loaded. Only approved common blocks are mined, and blocks whose drops cannot fit are left in place.",
+      "Use: excavate ordinary blocks in the direction you face. Face the excavation when checking the core; stand for a seven-block-wide area or sneak for a three-block-wide one.",
+      "Check both corner coordinates with the Codex. Place a container touching the core for drops. The area must be loaded and allow digging; blocks whose drops do not fit remain.",
+      "A three-block cube costs five Source per second, 100 in total. A seven-block cube costs ten per second, 200 in total. Select the size before checking the price.",
+      "Layout: use Ender chalk for the twelve marks in the common layout and place eight Ritual Pedestals. Put one End Crystal in the core.",
+      "Stage 1: put Obsidian ×2, Ender Pearl ×4 on pedestals. Lasts 20 seconds at five Source per second for the small area, ten for the large.",
+      "Start: set out the first-stage offerings, one item per pedestal. Right-click the core with the Codex to check it, then right-click with your main hand empty. Refill freed pedestals with later offerings in stage order.",
+      "Preparation cost: 100 Source for a three-block cube, 200 for a seven-block cube.",
+      "Diagram costs marked \"base\" do not yet include size, group or distance adjustments. Prepare for the actual amounts above, then check this use's price at the core with the Codex.",
+      "Success chance: 65% before stabilizers. Each valid matching stabilizer adds 3 percentage points, up to 95%.",
+      "Preparation failure costs each nearby player 5 Sanity; cancelling preparation costs each 3. Spent ordinary offerings and Source are not refunded. On failure, the center item stays in the core.",
+      "Preferred stabilizers: Starsand Hourglass: +4 extra percentage points. If one matches both a kind and a trait, only its larger extra bonus counts.",
       "@ref/ritual/forbidden_hex:ender_void_excavate|"
     ]
   ],
   "ender_call_shulker": [
     [
       "Three times I tried to move the purple block I meant to sit on. On the third try it opened its eyes. I let it keep the seat.",
-      "Use an Ender circle in the End. Leave a safe attachment site for a shulker beside the core.",
-      "Summon one shulker per rite, up to two a day per altar. Wait if six shulkers are already within sixteen blocks.",
+      "Use: summon one Shulker in the End. Leave safe attachment and opening space beside the core.",
+      "Each altar can summon at most two per game day, and cannot summon while six already exist within sixteen blocks.",
+      "Layout: use Ender chalk for the twelve marks in the common layout and place eight Ritual Pedestals. Put one Shulker Shell in the core.",
+      "Stage 1: put Chorus Fruit ×4, Purpur Block ×2 on pedestals. Lasts 10 seconds at 4 Source per second.",
+      "Stage 2: put Chorus Fruit ×4, Purpur Block ×2 on pedestals. Lasts 10 seconds at 4 Source per second.",
+      "Start: set out the first-stage offerings, one item per pedestal. Right-click the core with the Codex to check it, then right-click with your main hand empty. Refill freed pedestals with later offerings in stage order.",
+      "Preparation cost: 80 Source for the stages above.",
+      "Success chance: 65% before stabilizers. Each valid matching stabilizer adds 3 percentage points, up to 95%.",
+      "Preparation failure costs each nearby player 4 Sanity; cancelling preparation costs each 2. Spent ordinary offerings and Source are not refunded. On failure, the center item stays in the core.",
+      "Preferred stabilizers: Purpur Plinth: +2 extra percentage points. If one matches both a kind and a trait, only its larger extra bonus counts.",
       "@ref/ritual/forbidden_hex:ender_call_shulker|"
     ]
   ],
   "ender_levitation_field": [
     [
       "When the roof sprang a leak, the mason called down from the ceiling to borrow a ladder. He wanted a way to lower his toolbox first.",
-      "Enter the six-block field around the core. Creatures gain Slow Falling and rise intermittently while they are not crouching.",
-      "The field lasts three minutes at two source energy per second. Crouch to skip the rising pulses. Slow Falling lingers briefly after departure.",
+      "Use: give creatures within six blocks Slow Falling and occasional upward lifts, for up to three minutes.",
+      "Upkeep costs two extra Source per second. Sneaking avoids the upward lift. Slow Falling remains briefly after leaving.",
+      "Layout: use Ender chalk for the twelve marks in the common layout and place eight Ritual Pedestals. Put one Phantom Membrane in the core.",
+      "Stage 1: put Feather ×4, Purpur Block ×4 on pedestals. Lasts 15 seconds at 3 Source per second.",
+      "Start: set out the first-stage offerings, one item per pedestal. Right-click the core with the Codex to check it, then right-click with your main hand empty. Refill freed pedestals with later offerings in stage order.",
+      "Preparation cost: 45 Source for the stages above.",
+      "Success chance: 65% before stabilizers. Each valid matching stabilizer adds 3 percentage points, up to 95%.",
+      "Preparation failure costs each nearby player 4 Sanity; cancelling preparation costs each 2. Spent ordinary offerings and Source are not refunded. On failure, the center item stays in the core.",
+      "Preferred stabilizers: Amethyst Bloom: +4 extra percentage points. If one matches both a kind and a trait, only its larger extra bonus counts.",
       "@ref/ritual/forbidden_hex:ender_levitation_field|"
+    ]
+  ],
+  "ender_follow_bond": [
+    [
+      "Use: send one creature from the circle to the target bound by a Life Pact. You do not travel with it. Put the bound Pact on a pedestal first.",
+      "Keep exactly one suitable departure creature in the nine-block-square, four-block-high circle around the core. The Pact must name another non-player creature, loaded in the same dimension, with safe space beside it.",
+      "The original departure creature must stay in the circle after starting; it cannot be replaced. Both creatures must meet Life Pact target rules: bosses, familiars, other owners' pets, leashed, riding or carrying creatures are excluded.",
+      "Check both creatures with the Codex. Source payments double beyond 128 horizontal blocks from the core to the bound target.",
+      "Layout: use Ender chalk for the twelve marks in the common layout and place eight Ritual Pedestals. Put one Chorus Flower in the core.",
+      "Stage 1: put Ender Pearl ×2 on pedestals. Put the bound Life Pact on a separate pedestal; it is kept. Lasts 10 seconds at a base 2 Source per second.",
+      "Stage 2: put Chorus Fruit ×4 on pedestals. Lasts 15 seconds at a base 3 Source per second.",
+      "Start: set out the first-stage offerings, one item per pedestal. Right-click the core with the Codex to check it, then right-click with your main hand empty. Refill freed pedestals with later offerings in stage order.",
+      "Preparation cost: 65 Source before distance pricing. Using the endpoints described above, beyond 128 horizontal blocks the cost doubles. Check the total with the Codex.",
+      "Success chance: 55% before stabilizers. Each valid matching stabilizer adds 3 percentage points, up to 95%.",
+      "Preparation failure costs each nearby player 5 Sanity; cancelling preparation costs each 3. Spent ordinary offerings and Source are not refunded. On failure, the center item stays in the core.",
+      "Preferred stabilizers: Amethyst Bloom: +5 extra percentage points; Matching stabilizers with the Crystal trait: +4 extra percentage points. If one matches both a kind and a trait, only its larger extra bonus counts.",
+      "@ref/ritual/forbidden_hex:ender_follow_bond|"
+    ]
+  ],
+  "ender_mutation_feather": [
+    [
+      "Use: give the target bound by a Life Pact Slow Falling for five minutes, slowing its fall.",
+      "Put the bound Pact on a pedestal. Check that the target still exists, is loaded, and allows this rite. The Pact is kept.",
+      "Layout: use Ender chalk for the twelve marks in the common layout and place eight Ritual Pedestals. Put one Phantom Membrane in the core.",
+      "Stage 1: put Feather ×4 on pedestals. Put the bound Life Pact on a separate pedestal; it is kept. Lasts 10 seconds at 2 Source per second.",
+      "Start: set out the first-stage offerings, one item per pedestal. Right-click the core with the Codex to check it, then right-click with your main hand empty. Refill freed pedestals with later offerings in stage order.",
+      "Preparation cost: 20 Source for the stages above.",
+      "Success chance: 75% before stabilizers. Each valid matching stabilizer adds 3 percentage points, up to 98%.",
+      "Preparation failure costs each nearby player 3 Sanity; cancelling preparation costs each 2. Spent ordinary offerings and Source are not refunded. On failure, the center item stays in the core.",
+      "Preferred stabilizers: Amethyst Bloom: +4 extra percentage points; Matching stabilizers with the Crystal trait: +3 extra percentage points. If one matches both a kind and a trait, only its larger extra bonus counts.",
+      "@ref/ritual/forbidden_hex:ender_mutation_feather|"
+    ]
+  ],
+  "ender_recall_bound": [
+    [
+      "Use: bring the creature bound by a Life Pact to the core. Player targets are not allowed. The creature must be loaded in the same dimension, with safe space beside the core.",
+      "Put the Pact on a pedestal and check the target with the Codex. Source payments double when the target is more than 128 horizontal blocks from the core, ignoring height. The Pact is kept.",
+      "Layout: use Ender chalk for the twelve marks in the common layout and place eight Ritual Pedestals. Put one Eye of Ender in the core.",
+      "Stage 1: put Ender Pearl ×2 on pedestals. Put the bound Life Pact on a separate pedestal; it is kept. Lasts 10 seconds at a base 2 Source per second.",
+      "Stage 2: put Chorus Fruit ×2 on pedestals. Lasts 10 seconds at a base 3 Source per second.",
+      "Start: set out the first-stage offerings, one item per pedestal. Right-click the core with the Codex to check it, then right-click with your main hand empty. Refill freed pedestals with later offerings in stage order.",
+      "Preparation cost: 50 Source before distance pricing. Using the endpoints described above, beyond 128 horizontal blocks the cost doubles. Check the total with the Codex.",
+      "Success chance: 60% before stabilizers. Each valid matching stabilizer adds 3 percentage points, up to 95%.",
+      "Preparation failure costs each nearby player 4 Sanity; cancelling preparation costs each 2. Spent ordinary offerings and Source are not refunded. On failure, the center item stays in the core.",
+      "Preferred stabilizers: Void Eye: +5 extra percentage points; Matching stabilizers with the Eye trait: +4 extra percentage points. If one matches both a kind and a trait, only its larger extra bonus counts.",
+      "@ref/ritual/forbidden_hex:ender_recall_bound|"
+    ]
+  ],
+  "ender_swap": [
+    [
+      "Use: swap positions with the target bound by a Life Pact. Both must be in the same dimension, neither riding nor carrying another entity.",
+      "Both landing spots must be safe. Check the target and cost with the Codex. Source payments double when you and the target are more than 128 horizontal blocks apart, ignoring height.",
+      "Player targets must be online and not Spectator. Server PVP and both teams must allow damage; accepting a Pact does not bypass these restrictions.",
+      "Layout: use Ender chalk for the twelve marks in the common layout and place eight Ritual Pedestals. Put one Eye of Ender in the core.",
+      "Stage 1: put Ender Pearl ×4 on pedestals. Put the bound Life Pact on a separate pedestal; it is kept. Lasts 10 seconds at a base 3 Source per second.",
+      "Start: set out the first-stage offerings, one item per pedestal. Right-click the core with the Codex to check it, then right-click with your main hand empty. Refill freed pedestals with later offerings in stage order.",
+      "Preparation cost: 30 Source before distance pricing. Using the endpoints described above, beyond 128 horizontal blocks the cost doubles. Check the total with the Codex.",
+      "Success chance: 60% before stabilizers. Each valid matching stabilizer adds 3 percentage points, up to 95%.",
+      "Preparation failure costs each nearby player 4 Sanity; cancelling preparation costs each 2. Spent ordinary offerings and Source are not refunded. On failure, the center item stays in the core.",
+      "Preferred stabilizers: Void Eye: +5 extra percentage points; Matching stabilizers with the Eye trait: +4 extra percentage points. If one matches both a kind and a trait, only its larger extra bonus counts.",
+      "@ref/ritual/forbidden_hex:ender_swap|"
+    ]
+  ],
+  "red_bound_equal_wound": [
+    [
+      "Use: hurt the target bound by a Life Pact and take the same amount of actual health loss yourself. The target must be within 64 blocks of the starter.",
+      "Check the target and quoted cost with the Codex, then follow the core prompt to confirm with an empty hand. It attempts up to eight damage; armor and other defenses affect the actual loss.",
+      "Success also costs you four Sanity. The returned damage can kill you; the rite does not reserve a last health point.",
+      "Player targets must be online in the same dimension, neither Creative nor Spectator. Server PVP and both teams must allow damage; consenting to a Pact does not bypass this.",
+      "Layout: use red chalk for the twelve marks in the common layout and place eight Ritual Pedestals. Put one Wither Rose in the core.",
+      "Stage 1: put Soul Sand ×2 on pedestals. Put the bound Life Pact on a separate pedestal; it is kept. Lasts 10 seconds at 3 Source per second.",
+      "Stage 2: put Nether Quartz ×4 on pedestals. Lasts 10 seconds at 4 Source per second.",
+      "Start: set out the first-stage offerings, one item per pedestal. Right-click the core with the Codex to check it, then right-click with your main hand empty. Refill freed pedestals with later offerings in stage order.",
+      "Preparation cost: 70 Source for the stages above.",
+      "Success chance: 50% before stabilizers. Each valid matching stabilizer adds 4 percentage points, up to 90%.",
+      "Preparation failure costs each nearby player 10 Sanity; cancelling preparation costs each 5. Spent ordinary offerings and Source are not refunded. On failure, the center item stays in the core.",
+      "Preferred stabilizers: Fang Cage: +6 extra percentage points; Matching stabilizers with the Bone trait: +4 extra percentage points. If one matches both a kind and a trait, only its larger extra bonus counts.",
+      "@ref/ritual/forbidden_hex:red_bound_equal_wound|"
+    ]
+  ],
+  "red_drain_life": [
+    [
+      "Use: take health from a suitable creature within five blocks and heal the player who starts the rite. It transfers at most one health point per second, ten points in total.",
+      "The starter must need healing and stay in the circle. A valid donor must be nearby. Check the target with the Codex first.",
+      "Layout: use red chalk for the twelve marks in the common layout and place eight Ritual Pedestals. Put one Ghast Tear in the core.",
+      "Stage 1: put Nether Wart ×4, Fermented Spider Eye ×1 on pedestals. Lasts 10 seconds at 2 Source per second.",
+      "Start: set out the first-stage offerings, one item per pedestal. Right-click the core with the Codex to check it, then right-click with your main hand empty. Refill freed pedestals with later offerings in stage order.",
+      "Preparation cost: 20 Source for the stages above.",
+      "Success chance: 60% before stabilizers. Each valid matching stabilizer adds 4 percentage points, up to 95%.",
+      "Preparation failure costs each nearby player 6 Sanity; cancelling preparation costs each 3. Spent ordinary offerings and Source are not refunded. On failure, the center item stays in the core.",
+      "Preferred stabilizers: Fang Cage: +5 extra percentage points; Matching stabilizers with the Bone trait: +3 extra percentage points. If one matches both a kind and a trait, only its larger extra bonus counts.",
+      "@ref/ritual/forbidden_hex:red_drain_life|"
+    ]
+  ],
+  "red_infernal_empower": [
+    [
+      "Use: empower players within six blocks for up to 90 seconds. They gain Strength I, attack and spell damage bonuses, and extra hunger use.",
+      "Preparation costs 65 Source, then upkeep costs two per second: 180 more for all 90 seconds, or 245 in total. Bonuses fade within three seconds of leaving. Overlapping copies do not stack.",
+      "Layout: use red chalk for the twelve marks in the common layout and place eight Ritual Pedestals. Put one Blaze Powder in the core.",
+      "Stage 1: put Blaze Powder ×4, Magma Cream ×2 on pedestals. Lasts 15 seconds at 3 Source per second.",
+      "Stage 2: No ordinary item offering is needed. The starter pays 1 health points and must have more health than this when paying. Lasts 5 seconds at 4 Source per second.",
+      "Start: set out the first-stage offerings, one item per pedestal. Right-click the core with the Codex to check it, then right-click with your main hand empty. Refill freed pedestals with later offerings in stage order.",
+      "Preparation cost: 65 Source for the stages above.",
+      "Success chance: 55% before stabilizers. Each valid matching stabilizer adds 4 percentage points, up to 95%.",
+      "Preparation failure costs each nearby player 8 Sanity; cancelling preparation costs each 4. Spent ordinary offerings and Source are not refunded. On failure, the center item stays in the core.",
+      "Preferred stabilizers: Slag Crucible: +5 extra percentage points; Matching stabilizers with the Flame trait: +4 extra percentage points. If one matches both a kind and a trait, only its larger extra bonus counts.",
+      "@ref/ritual/forbidden_hex:red_infernal_empower|"
+    ]
+  ],
+  "red_life_to_source": [
+    [
+      "Use: take health from cows, sheep, pigs or chickens within five blocks to fill a nearby Source Altar. Up to one health point per second becomes two Source.",
+      "Animals keep at least one health point. The receiving altar must be valid, within 24 blocks, and have free capacity. Check which altar will receive the energy with the Codex.",
+      "A separate Source Altar must pay the running cost. The receiving altar cannot power this rite at the same time; one altar is not enough.",
+      "Layout: use red chalk for the twelve marks in the common layout and place eight Ritual Pedestals. Put one Golden Apple in the core.",
+      "Stage 1: put Redstone Dust ×2, Fermented Spider Eye ×1 on pedestals. Lasts 10 seconds at 1 Source per second.",
+      "Start: set out the first-stage offerings, one item per pedestal. Right-click the core with the Codex to check it, then right-click with your main hand empty. Refill freed pedestals with later offerings in stage order.",
+      "Preparation cost: 10 Source for the stages above.",
+      "Success chance: 85% before stabilizers. Each valid matching stabilizer adds 4 percentage points, up to 98%.",
+      "Preparation failure costs each nearby player 6 Sanity; cancelling preparation costs each 3. Spent ordinary offerings and Source are not refunded. On failure, the center item stays in the core.",
+      "@ref/ritual/forbidden_hex:red_life_to_source|"
+    ]
+  ],
+  "red_withering_curse": [
+    [
+      "Use: give the target bound by a Life Pact Wither I and make it take 20% more damage for two minutes. It must be within 64 blocks of the starter.",
+      "Put the bound Pact on a pedestal and use the Codex to check that it names the intended target. The Pact is kept.",
+      "Player targets must be online in the same dimension, neither Creative nor Spectator, with server PVP and both teams allowing damage.",
+      "Layout: use red chalk for the twelve marks in the common layout and place eight Ritual Pedestals. Put one Wither Rose in the core.",
+      "Stage 1: put Soul Soil ×4 on pedestals. Put the bound Life Pact on a separate pedestal; it is kept. Lasts 10 seconds at 3 Source per second.",
+      "Start: set out the first-stage offerings, one item per pedestal. Right-click the core with the Codex to check it, then right-click with your main hand empty. Refill freed pedestals with later offerings in stage order.",
+      "Preparation cost: 30 Source for the stages above.",
+      "Success chance: 55% before stabilizers. Each valid matching stabilizer adds 4 percentage points, up to 92%.",
+      "Preparation failure costs each nearby player 8 Sanity; cancelling preparation costs each 4. Spent ordinary offerings and Source are not refunded. On failure, the center item stays in the core.",
+      "Preferred stabilizers: Fang Cage: +5 extra percentage points; Matching stabilizers with the Bone trait: +4 extra percentage points. If one matches both a kind and a trait, only its larger extra bonus counts.",
+      "@ref/ritual/forbidden_hex:red_withering_curse|"
     ]
   ]
 }

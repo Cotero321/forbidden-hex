@@ -156,8 +156,12 @@ final class CodexGuideReferences {
         page.recipeSlot(choice, x, y, size, size - 2);
         if (choice.getCount() > 1) {
             float half = size / 2;
-            page.line(Component.literal("×" + choice.getCount()).getVisualOrderText(),
-                    x + half - 7, y + half - 4, 0.48f, CodexHeldPages.INK);
+            Component amount = Component.literal("×" + choice.getCount()).withStyle(net.minecraft.ChatFormatting.BOLD);
+            float scale = Math.min(0.44f, (size - 1.2f) / Math.max(1, page.width(amount, 1)));
+            float width = page.width(amount, scale);
+            float left = x + half - 0.6f - width;
+            float top = y + half - 3;
+            page.line(amount.getVisualOrderText(), left, top, scale, CodexHeldPages.INK);
         }
     }
 

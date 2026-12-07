@@ -96,10 +96,11 @@ final class CodexHeldPages {
     private static List<FormattedCharSequence> split(Font font, Component text, float width, float scale) {
         String plain = text.getString();
         int lineWidth = (int) (width / scale);
-        if (plain.indexOf('§') >= 0 || !CodexLineBreak.appliesTo(plain)) {
+        if (plain.indexOf('§') >= 0) {
             return font.split(text, lineWidth);
         }
 
+        boolean eastAsian = CodexLineBreak.appliesTo(plain);
         Style style = text.getStyle();
         StringSplitter splitter = font.getSplitter();
         float hangingWidth = (width + MARGIN - 1) / scale;
@@ -112,7 +113,9 @@ final class CodexHeldPages {
             String remaining = paragraph;
             while (!remaining.isEmpty()) {
                 String line = remaining;
-                int cut = splitter.findLineBreak(line, lineWidth, style);
+                int cut = eastAsian ? splitter.plainIndexAtWidth(line, lineWidth, style)
+                        : splitter.findLineBreak(line, lineWidth, style);
+                if (cut == 0) cut = line.offsetByCodePoints(0, 1);
                 cut = CodexLineBreak.adjustBreak(line, cut, end ->
                         splitter.stringWidth(FormattedText.of(line.substring(0, end), style)) <= hangingWidth);
                 lines.add(FormattedText.of(line.substring(0, cut), style));
@@ -554,6 +557,9 @@ final class CodexHeldPages {
             int heading = text.indexOf('\n');
             int opening = heading < 0 ? 1 : split(font, bold(Component.literal(text.substring(0, heading))),
                     W - 2 * MARGIN, body).size() + 1;
+            if (text.startsWith("思索") || text.startsWith("A thought")) {
+                opening = Math.min(wrapped.size(), restCapacity() - 1);
+            }
             if (available <= Math.min(opening, wrapped.size())) {
                 for (int i = 0; i < available; i++) lines.add(BodyLine.GAP);
             } else if (available < restCapacity() || lines.size() < firstCapacity()) {
