@@ -13,6 +13,11 @@ import org.joml.Matrix4f;
 /** The original startup overlay owns the reload, completion, errors and window handoff. */
 public final class StartupPresentation {
     private static final ResourceLocation ATLAS = new ResourceLocation("forbidden_hex", "textures/gui/startup/ritual.png");
+    private static final int ATLAS_WIDTH = 512;
+    private static final int ATLAS_HEIGHT = 1024;
+    private static final long CLIMAX_HOLD_MS = 1250L;
+    private static final float FADE_DURATION_MS = 700.0f;
+
     private static ReloadInstance reload;
     private static RitualScene scene;
     private static long doneAt;
@@ -20,7 +25,7 @@ public final class StartupPresentation {
     public static void begin(ReloadInstance instance) {
         reload = instance;
         scene = EarlyRitualWindow.sceneOrNew();
-        doneAt = -1;
+        doneAt = -1L;
     }
 
     public static boolean running() {
@@ -28,9 +33,9 @@ public final class StartupPresentation {
     }
 
     public static void afterOverlay(Overlay rendered, GuiGraphics gui) {
-        Minecraft mc = Minecraft.getInstance();
+        Minecraft minecraft = Minecraft.getInstance();
         if (reload == null) return;
-        if (mc.getOverlay() == null || mc.level != null) {
+        if (minecraft.getOverlay() == null || minecraft.level != null) {
             finish();
             return;
         }
@@ -39,39 +44,66 @@ public final class StartupPresentation {
             finish();
             return;
         }
-        if (mc.getOverlay() != rendered) return;
-        if (done && doneAt < 0) doneAt = Util.getMillis();
-        float progress = done ? 1 : .24f + .76f * reload.getActualProgress();
+        if (minecraft.getOverlay() != rendered) return;
+        if (done && doneAt < 0L) doneAt = Util.getMillis();
+
+        float alpha = 1.0f;
+        if (done) {
+            float fadeProgress = Math.max(0.0f, Math.min(1.0f, (Util.getMillis() - doneAt - CLIMAX_HOLD_MS) / FADE_DURATION_MS));
+            alpha = 1.0f - fadeProgress * fadeProgress * (3.0f - 2.0f * fadeProgress);
+        }
+        if (alpha <= 0.001f) return;
+
+        float progress = done ? 1.0f : 0.24f + 0.76f * reload.getActualProgress();
         gui.flush();
-        // Forge's early display changes the projection to physical framebuffer pixels, Y up.
-        // A custom provider can also leave its own matrices behind after drawing.
         var projection = new Matrix4f(RenderSystem.getProjectionMatrix());
         var sorting = RenderSystem.getVertexSorting();
         var modelView = new Matrix4f(RenderSystem.getModelViewMatrix());
-        int w = gui.guiWidth();
-        int h = gui.guiHeight();
+        int guiWidth = gui.guiWidth();
+        int guiHeight = gui.guiHeight();
         gui.pose().pushPose();
         try {
             RenderSystem.getModelViewMatrix().identity();
-            RenderSystem.setProjectionMatrix(new Matrix4f().setOrtho(0, w, h, 0, -1000, 1000),
+            RenderSystem.setProjectionMatrix(new Matrix4f().setOrtho(0, guiWidth, guiHeight, 0, -1000, 1000),
                     VertexSorting.ORTHOGRAPHIC_Z);
             RenderSystem.disableDepthTest();
             RenderSystem.enableBlend();
             RenderSystem.defaultBlendFunc();
             gui.pose().setIdentity();
-            gui.setColor(1, 1, 1, 1);
-            // Fade into the dark surround so a competing splash cannot bleed through at handoff.
-            float alpha = done ? 1 - Math.min(1, Math.max(0, (Util.getMillis() - doneAt - 1500) / 500f)) : 1;
-            gui.fill(0, 0, w, h, 0xff130f1a);
-            float scale = Math.min(h / 270f, w / 360f);
-            gui.pose().translate((w - 480 * scale) * .5f, (h - 270 * scale) * .5f, 0);
-            gui.pose().scale(scale, scale, 1);
-            scene.draw((x, y, u, v, sw, sh, opacity) -> {
-                gui.setColor(1, 1, 1, alpha * opacity / 255f);
-                gui.blit(ATLAS, x, y, (float) u, (float) v, sw, sh, 512, 512);
-            }, progress, mc.options.languageCode.startsWith("zh_"));
+            gui.setColor(1.0f, 1.0f, 1.0f, 1.0f);
+
+            int backdropColor = (Math.round(alpha * 255.0f) & 255) << 24;
+            gui.fill(0, 0, guiWidth, guiHeight, backdropColor);
+            gui.flush();
+            RenderSystem.disableDepthTest();
+            RenderSystem.enableBlend();
+            RenderSystem.defaultBlendFunc();
+
+            float scale = Math.min(guiWidth / 480.0f, guiHeight / 270.0f);
+            gui.pose().translate((guiWidth - 480.0f * scale) * 0.5f, (guiHeight - 270.0f * scale) * 0.5f, 0.0f);
+            gui.pose().scale(scale, scale, 1.0f);
+
+            final float masterAlpha = alpha;
+            RitualScene.Canvas canvas = new RitualScene.Canvas() {
+                @Override
+                public void blit(int destX, int destY, int texU, int texV, int width, int height, int opacity) {
+                    gui.setColor(1.0f, 1.0f, 1.0f, masterAlpha * opacity / 255.0f);
+                    gui.blit(ATLAS, destX, destY, (float) texU, (float) texV, width, height, ATLAS_WIDTH, ATLAS_HEIGHT);
+                }
+
+                @Override
+                public void fill(int destX, int destY, int width, int height, int rgb, int opacity) {
+                    float red = ((rgb >> 16) & 255) / 255.0f;
+                    float green = ((rgb >> 8) & 255) / 255.0f;
+                    float blue = (rgb & 255) / 255.0f;
+                    gui.setColor(red, green, blue, masterAlpha * opacity / 255.0f);
+                    gui.blit(ATLAS, destX, destY, width, height, 508.0f, 4.0f, 1, 1, ATLAS_WIDTH, ATLAS_HEIGHT);
+                }
+            };
+
+            scene.draw(canvas, progress, minecraft.options.languageCode.startsWith("zh_"), done);
         } finally {
-            gui.setColor(1, 1, 1, 1);
+            gui.setColor(1.0f, 1.0f, 1.0f, 1.0f);
             gui.pose().popPose();
             RenderSystem.getModelViewMatrix().set(modelView);
             RenderSystem.setProjectionMatrix(projection, sorting);

@@ -5,7 +5,6 @@ import net.minecraftforge.fml.earlydisplay.ColourScheme;
 import net.minecraftforge.fml.earlydisplay.DisplayWindow;
 import net.minecraftforge.fml.earlydisplay.EarlyFramebuffer;
 import net.minecraftforge.fml.earlydisplay.ElementShader;
-import net.minecraftforge.fml.earlydisplay.QuadHelper;
 import net.minecraftforge.fml.earlydisplay.RenderElement;
 import net.minecraftforge.fml.earlydisplay.SimpleBufferBuilder;
 import net.minecraftforge.fml.loading.FMLPaths;
@@ -29,6 +28,11 @@ import java.util.concurrent.ScheduledExecutorService;
 public final class EarlyRitualWindow {
     private static final Logger LOGGER = LogUtils.getLogger();
     private static final String ATLAS = "/assets/forbidden_hex/textures/gui/startup/ritual.png";
+    private static final int ATLAS_WIDTH = 512;
+    private static final int ATLAS_HEIGHT = 1024;
+    private static final float WHITE_U = 508.5f / ATLAS_WIDTH;
+    private static final float WHITE_V = 4.5f / ATLAS_HEIGHT;
+
     private static EarlyRitualWindow active;
     private final RitualScene scene = new RitualScene();
     private final boolean chinese;
@@ -41,27 +45,26 @@ public final class EarlyRitualWindow {
     }
 
     private EarlyRitualWindow() throws IOException {
-        try (InputStream in = EarlyRitualWindow.class.getResourceAsStream(ATLAS)) {
-            if (in == null) throw new IOException("Missing " + ATLAS);
-            var image = ImageIO.read(in);
-            if (image == null || image.getWidth() != 512 || image.getHeight() != 512)
-                throw new IOException("Expected a 512 x 512 startup atlas");
-            pixels = image.getRGB(0, 0, 512, 512, null, 0, 512);
+        try (InputStream input = EarlyRitualWindow.class.getResourceAsStream(ATLAS)) {
+            if (input == null) throw new IOException("Missing " + ATLAS);
+            var image = ImageIO.read(input);
+            if (image == null || image.getWidth() != ATLAS_WIDTH || image.getHeight() != ATLAS_HEIGHT) {
+                throw new IOException("Expected a " + ATLAS_WIDTH + " x " + ATLAS_HEIGHT + " startup atlas");
+            }
+            pixels = image.getRGB(0, 0, ATLAS_WIDTH, ATLAS_HEIGHT, null, 0, ATLAS_WIDTH);
         }
         var options = FMLPaths.GAMEDIR.get().resolve("options.txt");
         boolean zh = false;
         if (Files.isRegularFile(options)) {
             try (var lines = Files.lines(options)) {
                 zh = lines.anyMatch(line -> line.startsWith("lang:zh_"));
-            } catch (IOException e) {
-                LOGGER.debug("Could not read startup language", e);
+            } catch (IOException error) {
+                LOGGER.debug("Could not read startup language", error);
             }
         }
         chinese = zh;
     }
 
-    /** Forge 47 has no public element registration hook. Install on its own render scheduler,
-     * after initRender and before Main continues into window handoff. */
     public static void install() {
         try {
             Object provider = field(ImmediateWindowHandler.class, "provider").get(null);
@@ -73,7 +76,6 @@ public final class EarlyRitualWindow {
             scheduler.submit(() -> {
                 @SuppressWarnings("unchecked")
                 var list = (List<RenderElement>) elements.get(window);
-                // The framebuffer clears the letterbox *outside* the scene using its own context.
                 var old = window.context();
                 var dark = new RenderElement.DisplayContext(old.width(), old.height(), old.scale(),
                         old.elementShader(), ColourScheme.BLACK, old.performance());
@@ -85,21 +87,20 @@ public final class EarlyRitualWindow {
             }).get();
             active = ritual;
             LOGGER.info("Forbidden Hex startup scene attached to the Forge window");
-        } catch (InterruptedException e) {
+        } catch (InterruptedException interrupted) {
             Thread.currentThread().interrupt();
-        } catch (Exception | LinkageError e) {
-            LOGGER.warn("Could not attach the startup scene to the early window", e);
+        } catch (Exception | LinkageError error) {
+            LOGGER.warn("Could not attach the startup scene to the early window", error);
         }
     }
 
     private static Field field(Class<?> owner, String name) throws ReflectiveOperationException {
-        Field field = owner.getDeclaredField(name);
-        field.setAccessible(true);
-        return field;
+        Field declared = owner.getDeclaredField(name);
+        declared.setAccessible(true);
+        return declared;
     }
 
     private RenderElement createElement() throws ReflectiveOperationException {
-        // Both callback interfaces in the public RenderElement constructor are package-private in 47.4.
         Class<?> initializer = Class.forName(RenderElement.class.getName() + "$Initializer");
         Class<?> renderer = Class.forName(RenderElement.class.getName() + "$Renderer");
         Object draw = Proxy.newProxyInstance(renderer.getClassLoader(), new Class<?>[]{renderer},
@@ -123,11 +124,38 @@ public final class EarlyRitualWindow {
             context.elementShader().updateTextureUniform(0);
             context.elementShader().updateRenderTypeUniform(ElementShader.RenderType.TEXTURE);
             batch.begin(SimpleBufferBuilder.Format.POS_TEX_COLOR, SimpleBufferBuilder.Mode.QUADS);
-            float sx = context.scaledWidth() / 480f;
-            float sy = context.scaledHeight() / 270f;
-            scene.draw((x, y, u, v, w, h, alpha) -> QuadHelper.loadQuad(batch,
-                    x * sx, (x + w) * sx, y * sy, (y + h) * sy, u / 512f, (u + w) / 512f,
-                    v / 512f, (v + h) / 512f, (alpha << 24) | 0xffffff), progress(), chinese);
+
+            float viewportWidth = context.scaledWidth();
+            float viewportHeight = context.scaledHeight();
+            float scale = Math.min(viewportWidth / 480.0f, viewportHeight / 270.0f);
+            float originX = (viewportWidth - 480.0f * scale) * 0.5f;
+            float originY = (viewportHeight - 270.0f * scale) * 0.5f;
+
+            emitQuad(batch, 0.0f, viewportWidth, 0.0f, viewportHeight,
+                    WHITE_U, WHITE_U, WHITE_V, WHITE_V, 0, 0, 0, 255);
+
+            RitualScene.Canvas canvas = new RitualScene.Canvas() {
+                @Override
+                public void blit(int destX, int destY, int texU, int texV, int width, int height, int alpha) {
+                    emitQuad(batch,
+                            originX + destX * scale, originX + (destX + width) * scale,
+                            originY + destY * scale, originY + (destY + height) * scale,
+                            texU / (float) ATLAS_WIDTH, (texU + width) / (float) ATLAS_WIDTH,
+                            texV / (float) ATLAS_HEIGHT, (texV + height) / (float) ATLAS_HEIGHT,
+                            255, 255, 255, alpha);
+                }
+
+                @Override
+                public void fill(int destX, int destY, int width, int height, int rgb, int alpha) {
+                    emitQuad(batch,
+                            originX + destX * scale, originX + (destX + width) * scale,
+                            originY + destY * scale, originY + (destY + height) * scale,
+                            WHITE_U, WHITE_U, WHITE_V, WHITE_V,
+                            (rgb >> 16) & 255, (rgb >> 8) & 255, rgb & 255, alpha);
+                }
+            };
+
+            scene.draw(canvas, progress(), chinese, false);
             batch.draw();
         } finally {
             GL11.glBindTexture(GL11.GL_TEXTURE_2D, previousTexture);
@@ -135,31 +163,46 @@ public final class EarlyRitualWindow {
         }
     }
 
+    private static void emitQuad(SimpleBufferBuilder batch, float x0, float x1, float y0, float y1,
+                                 float u0, float u1, float v0, float v1,
+                                 int red, int green, int blue, int alpha) {
+        byte redByte = (byte) red;
+        byte greenByte = (byte) green;
+        byte blueByte = (byte) blue;
+        byte alphaByte = (byte) alpha;
+        batch.pos(x0, y0).tex(u0, v0).colour(redByte, greenByte, blueByte, alphaByte).endVertex();
+        batch.pos(x1, y0).tex(u1, v0).colour(redByte, greenByte, blueByte, alphaByte).endVertex();
+        batch.pos(x0, y1).tex(u0, v1).colour(redByte, greenByte, blueByte, alphaByte).endVertex();
+        batch.pos(x1, y1).tex(u1, v1).colour(redByte, greenByte, blueByte, alphaByte).endVertex();
+    }
+
     private void upload() {
         ByteBuffer rgba = MemoryUtil.memAlloc(pixels.length * 4);
         try {
-            for (int argb : pixels)
+            for (int argb : pixels) {
                 rgba.put((byte) (argb >> 16)).put((byte) (argb >> 8)).put((byte) argb).put((byte) (argb >> 24));
+            }
             rgba.flip();
             texture = GL11.glGenTextures();
             GL11.glBindTexture(GL11.GL_TEXTURE_2D, texture);
             GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_NEAREST);
             GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_NEAREST);
-            GL11.glTexImage2D(GL11.GL_TEXTURE_2D, 0, GL11.GL_RGBA8, 512, 512, 0, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, rgba);
+            GL11.glTexImage2D(GL11.GL_TEXTURE_2D, 0, GL11.GL_RGBA8, ATLAS_WIDTH, ATLAS_HEIGHT,
+                    0, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, rgba);
         } finally {
             MemoryUtil.memFree(rgba);
         }
     }
 
     private static float progress() {
-        float value = 0;
+        float value = 0.0f;
         for (var meter : StartupNotificationManager.getCurrentProgress()) {
             if (meter.steps() <= 0) continue;
-            float p = Math.max(0, Math.min(1, meter.progress()));
+            float clamped = Math.max(0.0f, Math.min(1.0f, meter.progress()));
             float phase = switch (meter.name()) {
-                case "Mod Gather" -> .24f * p;
-                case "Minecraft Progress" -> .24f + .76f * p;
-                default -> 0;
+                case "Mod Gather" -> 0.24f * clamped;
+                case "Minecraft Progress" -> 0.24f + 0.76f * clamped;
+                default -> 0.0f;
             };
             value = Math.max(value, phase);
         }
