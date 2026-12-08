@@ -103,7 +103,7 @@ public final class ReworkWandProfile {
         if (effect == null || !effect.effect()) throw new IllegalArgumentException("Expected known v3.2 effect ID " + effectId);
         Source source = Source.require(sourceId);
         Ink ink = requireInk(wordInkId);
-        if (ink.id().equals("xing") && source != Source.SAN)
+        if (!ink.supportsSource(source.id()))
             throw new IllegalArgumentException("Astral ink requires san source");
         String key = effect.id().substring("forbidden_hex:word_".length());
         Set<Scope> scopes = scopes(effect);

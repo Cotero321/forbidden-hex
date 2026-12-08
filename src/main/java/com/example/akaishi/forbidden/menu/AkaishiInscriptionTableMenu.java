@@ -6,7 +6,8 @@ import com.example.akaishi.forbidden.item.MagicCoreItem;
 import com.example.akaishi.forbidden.magic.ClientMagicData;
 import com.example.akaishi.forbidden.magic.MagicState;
 import com.example.akaishi.forbidden.magic.MagicStates;
-import com.example.akaishi.forbidden.magic.table.MagicWord;
+import com.example.akaishi.forbidden.magic.rework.ReworkInscription;
+import com.example.akaishi.forbidden.magic.rework.ReworkWordCatalog.WordKey;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.Container;
@@ -23,19 +24,23 @@ import java.util.List;
 import java.util.Set;
 
 public final class AkaishiInscriptionTableMenu extends AbstractContainerMenu {
-    public static final int IMAGE_WIDTH = 380, IMAGE_HEIGHT = 232;
-    /** 核心槽：位于中央核心区正中心（红框位置）。 */
-    public static final int CORE_X = 182, CORE_Y = 68;
+    public static final int IMAGE_WIDTH = InscriptionTableLayout.WIDTH, IMAGE_HEIGHT = InscriptionTableLayout.HEIGHT;
+    /** Approved inscription-table coordinates; CoreLayout remains the shared capacity policy. */
+    public static final int CORE_X = InscriptionTableLayout.CORE_X, CORE_Y = InscriptionTableLayout.CORE_Y;
     /** 输入槽：毛笔 / 4 个投墨口（投入即按种类吸收）。 */
-    public static final int BRUSH_X = 10, BRUSH_Y = 98;
-    public static final int INK_X = 28, INK_Y = 98;
+    public static final int BRUSH_X = InscriptionTableLayout.BRUSH_X, BRUSH_Y = InscriptionTableLayout.BRUSH_Y;
+    public static final int INK_X = InscriptionTableLayout.INK_X, INK_Y = InscriptionTableLayout.INK_Y;
     /** 右下产物槽：雕刻完成后刻好的核心出现在这里（只能取出）。 */
-    public static final int PRODUCT_X = 317, PRODUCT_Y = 144;
-    public static final int PLAYER_X = 109, PLAYER_INV_Y = 138, HOTBAR_Y = 196;
+    public static final int PRODUCT_X = InscriptionTableLayout.PRODUCT_X, PRODUCT_Y = InscriptionTableLayout.PRODUCT_Y;
+    public static final int PLAYER_X = InscriptionTableLayout.PLAYER_X, PLAYER_INV_Y = InscriptionTableLayout.PLAYER_Y,
+            HOTBAR_Y = InscriptionTableLayout.HOTBAR_Y;
     public static final int BUTTON_ENGRAVE = 100;
     public static final int BUTTON_SLOT_BASE = 110;
+    public static final int BUTTON_TARGET_BASE = 120;
+    public static final List<String> TARGET_WORDS = List.of("", WordKey.SELF.word().id(),
+            WordKey.YOU.word().id(), WordKey.OTHER.word().id());
     /**
-     * 词按钮区间（+0..63，词表 51）。
+     * 词按钮区间（+0..99，新词表 66；上限即墨区起点 BUTTON_INK_BASE）。
      *
      * <p><b>为什么不复用紧凑编号</b>：旧值是 词 130 / 墨 160，而词按钮 id = 130 + 词下标（下标可达 50）
      * ⇒ 第 30 个之后的词会落进墨区间（160..170）被当成"选墨"、更后面的直接无人认领。
@@ -48,13 +53,15 @@ public final class AkaishiInscriptionTableMenu extends AbstractContainerMenu {
     private final Container container;
     private final AkaishiInscriptionTableBlockEntity table;
     private final Player player;
-    /** 同步掩码：0/1 = 已解锁词位掩码，2 = 已解锁墨位掩码（服务端算、客户端读）。 */
-    private final int[] syncMasks = new int[3];
+    /** 词掩码占 3 个 int（96 位，新词表 66 词）；其后 1 个墨掩码。 */
+    private static final int WORD_MASKS = 3, INK_MASK = WORD_MASKS, SYNC_MASKS = WORD_MASKS + 1;
+    /** 同步掩码：0..2 = 已解锁词位掩码，3 = 已解锁墨位掩码（服务端算、客户端读）。 */
+    private final int[] syncMasks = new int[SYNC_MASKS];
 
     /** 组合数据槽：前段来自方块实体，末 3 位是解锁掩码。 */
     private final ContainerData data = new ContainerData() {
         @Override public int getCount() {
-            return AkaishiInscriptionTableBlockEntity.INSCRIPTION_DATA_COUNT + 3;
+            return AkaishiInscriptionTableBlockEntity.INSCRIPTION_DATA_COUNT + SYNC_MASKS;
         }
         @Override public int get(int i) {
             int base = AkaishiInscriptionTableBlockEntity.INSCRIPTION_DATA_COUNT;
@@ -73,21 +80,19 @@ public final class AkaishiInscriptionTableMenu extends AbstractContainerMenu {
 
     /** 服务端重算解锁掩码（供数据槽同步）。 */
     private void refreshSyncMasks() {
-        int m0 = 0, m1 = 0, mi = 0;
+        int[] masks = new int[SYNC_MASKS];
         if (table != null && player != null) {
             for (String id : table.unlockedWords(player)) {
                 int idx = AkaishiInscriptionTableBlockEntity.wordIndexOf(id);
-                if (idx < 0) continue;
-                if (idx < 32) m0 |= 1 << idx; else m1 |= 1 << (idx - 32);
+                if (idx < 0 || idx >= WORD_MASKS * 32) continue;
+                masks[idx >>> 5] |= 1 << (idx & 31);
             }
             for (String id : table.unlockedInks(player)) {
                 int idx = AkaishiInscriptionTableBlockEntity.typeIndexOf(id);
-                if (idx >= 0) mi |= 1 << idx;
+                if (idx >= 0) masks[INK_MASK] |= 1 << idx;
             }
         }
-        syncMasks[0] = m0;
-        syncMasks[1] = m1;
-        syncMasks[2] = mi;
+        System.arraycopy(masks, 0, syncMasks, 0, SYNC_MASKS);
     }
 
     public int tableSlot() { return table == null ? 0 : table.selectedSlot(); }
@@ -95,7 +100,9 @@ public final class AkaishiInscriptionTableMenu extends AbstractContainerMenu {
     /** 某词位冻结的墨；空 = 该位没词或未记录（渲染时回落到当前选中的墨）。 */
     public String selectedWordInk(int slot) { return table == null ? "" : table.selectedWordInk(slot); }
     public String selectedInk() { return table == null ? "" : table.selectedInk(); }
-    public String coreWord(int slot) { return coreStack().getItem() instanceof MagicCoreItem ? MagicCoreItem.word(coreStack(), slot) : ""; }
+    public String targetWord() { return table == null ? "" : table.targetWord(); }
+    /** 核内该槽的词 id（旧词或新词表 id 均原样返回，供显示；未知 id 由 MagicGlyphs 决定不画）。 */
+    public String coreWord(int slot) { return coreStack().getItem() instanceof MagicCoreItem ? MagicCoreItem.displayWord(coreStack(), slot) : ""; }
     public String coreInk(int slot) { return coreStack().getItem() instanceof MagicCoreItem ? MagicCoreItem.ink(coreStack(), slot) : ""; }
     public int coreLevel() { return coreStack().getItem() instanceof MagicCoreItem ? MagicCoreItem.level(coreStack()) : 0; }
     /**
@@ -114,7 +121,7 @@ public final class AkaishiInscriptionTableMenu extends AbstractContainerMenu {
     public Set<String> unlockedInks() {
         Set<String> out = new java.util.LinkedHashSet<>();
         for (int i = 0; i < AkaishiInscriptionTableBlockEntity.INK_IDS.length; i++) {
-            if ((syncMasks[2] >>> i & 1) != 0) out.add(AkaishiInscriptionTableBlockEntity.INK_IDS[i]);
+            if ((syncMasks[INK_MASK] >>> i & 1) != 0) out.add(AkaishiInscriptionTableBlockEntity.INK_IDS[i]);
         }
         return out;
     }
@@ -122,8 +129,8 @@ public final class AkaishiInscriptionTableMenu extends AbstractContainerMenu {
     /** 已解锁词（由同步掩码得出，客户端同样可用）。 */
     public Set<String> unlockedWords() {
         Set<String> out = new java.util.LinkedHashSet<>();
-        for (int i = 0; i < AkaishiInscriptionTableBlockEntity.WORD_IDS.length; i++) {
-            int bit = i < 32 ? (syncMasks[0] >>> i) : (syncMasks[1] >>> (i - 32));
+        for (int i = 0; i < Math.min(AkaishiInscriptionTableBlockEntity.WORD_IDS.length, WORD_MASKS * 32); i++) {
+            int bit = syncMasks[i >>> 5] >>> (i & 31);
             if ((bit & 1) != 0) out.add(AkaishiInscriptionTableBlockEntity.WORD_IDS[i]);
         }
         return out;
@@ -139,7 +146,7 @@ public final class AkaishiInscriptionTableMenu extends AbstractContainerMenu {
     public ItemStack draftCore() {
         ItemStack core = inputCore().copy();
         if (!(core.getItem() instanceof MagicCoreItem)) return ItemStack.EMPTY;
-        if (MagicCoreItem.legacyEditIssue(core) != null) return core;
+        if (AkaishiInscriptionTableBlockEntity.coreIssue(core) != null) return core;   // 旧核原样展示，不套草稿
         var words = new net.minecraft.nbt.ListTag();
         var inks = new net.minecraft.nbt.ListTag();
         for (int i = 0; i < 8; i++) {
@@ -150,6 +157,8 @@ public final class AkaishiInscriptionTableMenu extends AbstractContainerMenu {
         }
         core.getOrCreateTag().put(MagicCoreItem.WORDS_TAG, words);
         core.getOrCreateTag().put(MagicCoreItem.WORD_INKS_TAG, inks);
+        core.getOrCreateTag().putInt(MagicCoreItem.SEMANTIC_VERSION_TAG, MagicCoreItem.REWORK_VERSION);
+        MagicCoreItem.setTargetWord(core.getOrCreateTag(), targetWord());
         return core;
     }
 
@@ -175,7 +184,7 @@ public final class AkaishiInscriptionTableMenu extends AbstractContainerMenu {
         for (int i = AkaishiInscriptionTableBlockEntity.MAIN_INK_SLOT; i < AkaishiInscriptionTableBlockEntity.INK_INPUT_END; i++) {
             final int slot = i;
             addSlot(new Slot(container, slot,
-                    INK_X + (i - AkaishiInscriptionTableBlockEntity.MAIN_INK_SLOT) * 18, INK_Y) {
+                    INK_X + (i - AkaishiInscriptionTableBlockEntity.MAIN_INK_SLOT) * InscriptionTableLayout.INK_PITCH, INK_Y) {
                 @Override public boolean mayPlace(ItemStack stack) {
                     // 输入槽：任何墨都可投入（会按种类自动合并），但要有可容纳的槽
                     return isInk(stack) && table != null
@@ -207,9 +216,23 @@ public final class AkaishiInscriptionTableMenu extends AbstractContainerMenu {
             return true;
         }
         if (id >= BUTTON_SLOT_BASE && id < BUTTON_SLOT_BASE + 8) { table.selectSlot(id - BUTTON_SLOT_BASE); return true; }
-        if (id >= BUTTON_WORD_BASE && id < BUTTON_WORD_BASE + 64) {
+        if (id >= BUTTON_TARGET_BASE && id < BUTTON_TARGET_BASE + TARGET_WORDS.size()) {
+            String target = TARGET_WORDS.get(id - BUTTON_TARGET_BASE);
+            if (!target.isEmpty() && !unlockedWords().contains(target)) return false;
+            Component fail = table.selectTargetWord(target);
+            if (fail != null) {
+                player.displayClientMessage(fail.copy().withStyle(ChatFormatting.RED), true);
+                return false;
+            }
+            return true;
+        }
+        if (id >= BUTTON_WORD_BASE && id < BUTTON_INK_BASE) {
             List<String> words = words(); int index = id - BUTTON_WORD_BASE;
-            if (index >= 0 && index < words.size() && MagicWord.exists(words.get(index))) { return table.setDraft(words.get(index), player); }
+            if (index >= 0 && index < words.size() && ReworkInscription.known(words.get(index))) {
+                Component fail = table.draftIssue(words.get(index), player);
+                if (fail != null) { player.displayClientMessage(fail.copy().withStyle(ChatFormatting.RED), true); return false; }
+                return table.setDraft(words.get(index), player);
+            }
         }
         if (id >= BUTTON_INK_BASE && id < BUTTON_INK_BASE + 16) {
             // 与客户端同序：都取掩码得出的 unlockedInks（INK_IDS 序），避免服务端另取一份列表而错位

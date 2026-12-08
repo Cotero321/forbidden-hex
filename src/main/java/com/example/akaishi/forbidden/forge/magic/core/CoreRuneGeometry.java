@@ -2,7 +2,6 @@ package com.example.akaishi.forbidden.forge.magic.core;
 
 import com.example.akaishi.forbidden.magic.table.MagicGlyphs;
 import com.example.akaishi.forbidden.magic.table.MagicInkTable;
-import com.example.akaishi.forbidden.magic.table.MagicWord;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -31,9 +30,10 @@ final class CoreRuneGeometry {
      */
     private static final float CELL_CENTER_Y = 3.5f;
 
+    /** {@code wordId} 可为旧词或新词表 id；字形与字体由 {@link MagicGlyphs} 决定，未知词不画。 */
     static void draw(PoseStack pose, MultiBufferSource buffers, float x, float y,
-                     MagicWord word, String inkId, int light) {
-        Component rune = MagicGlyphs.component(word.id());
+                     String wordId, String inkId, int light) {
+        Component rune = MagicGlyphs.component(wordId);
         if (rune.getString().isEmpty()) return;
         int ink = MagicInkTable.get(inkId) == null ? 0x8F929D : MagicInkTable.get(inkId).rgb();
         Font font = Minecraft.getInstance().font;

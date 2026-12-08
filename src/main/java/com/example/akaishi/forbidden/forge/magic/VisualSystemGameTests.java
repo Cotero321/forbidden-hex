@@ -283,8 +283,9 @@ public final class VisualSystemGameTests {
                     "Wand handling leaked into another view");
             helper.assertTrue(hasKey(lines, "gui.forbidden_hex.wand.staff.part_identity") == (mode == ItemTooltipMode.TECHNICAL),
                     "Wand component identities appeared outside the technical view");
-            helper.assertTrue(hasKey(lines, "item.forbidden_hex.magic_core.plan.quote_only") == (mode == ItemTooltipMode.TECHNICAL),
-                    "Wand quote disclaimer appeared outside the technical view");
+            helper.assertTrue(hasKey(lines, "gui.forbidden_hex.wand.cast.legacy_core")
+                            && !hasKey(lines, "item.forbidden_hex.magic_core.plan.quote_only"),
+                    "The wand must diagnose a legacy core instead of advertising a castable quote");
         }
         helper.assertTrue(ItemStack.matches(core, originalCore) && ItemStack.matches(wand, originalWand),
                 "Reading tooltip details changed item data");
@@ -328,8 +329,8 @@ public final class VisualSystemGameTests {
         ItemStack originalWand = wand.copy();
         lines.clear();
         WandItem.appendDetails(wand, lines, ItemTooltipMode.TECHNICAL);
-        helper.assertTrue(hasKey(lines, "item.forbidden_hex.magic_core.plan.payment")
-                && hasKey(lines, "item.forbidden_hex.magic_core.tip.inherit_ink"), "Legacy wand quote disappeared");
+        helper.assertTrue(hasKey(lines, "gui.forbidden_hex.wand.cast.legacy_core")
+                && hasKey(lines, "item.forbidden_hex.magic_core.tip.inherit_ink"), "Legacy wand diagnostics disappeared");
         helper.assertTrue(ItemStack.matches(legacy, original) && ItemStack.matches(wand, originalWand),
                 "Legacy preview mutated item data");
         ItemStack orphanInk = legacy.copy();

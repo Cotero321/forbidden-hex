@@ -1,22 +1,15 @@
 package com.example.akaishi.forbidden.forge.magic.visual;
 
-import com.example.akaishi.forbidden.api.magic.exec.MagicContext;
-import com.example.akaishi.forbidden.api.magic.exec.MagicExecRegistry;
-import com.example.akaishi.forbidden.api.magic.exec.MagicShape;
 import com.example.akaishi.forbidden.forge.client.ForbiddenVisualConfig;
 import com.example.akaishi.forbidden.forge.client.hud.WandCoreSelector;
 import com.example.akaishi.forbidden.forge.client.visual.ClientWandVisuals;
 import com.example.akaishi.forbidden.magic.ancient.AncientSpellCoreItem;
 import com.example.akaishi.forbidden.magic.ancient.AncientTargeting;
-import com.example.akaishi.forbidden.magic.exec.MagicPipeline;
-import com.example.akaishi.forbidden.magic.exec.effect.BreakExecutors;
 import com.example.akaishi.forbidden.magic.exec.resolve.MagicResolvers;
-import com.example.akaishi.forbidden.magic.formula.SpellPlanAdapter;
-import com.example.akaishi.forbidden.magic.table.MagicIds;
+import com.example.akaishi.forbidden.magic.rework.ReworkWordCatalog;
 import com.example.akaishi.forbidden.wand.WandItem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import java.util.LinkedHashSet;
 import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LevelRenderer;
@@ -26,21 +19,19 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
-import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.Shapes;
 import org.joml.Matrix4f;
 
 /** Client aiming references for supported wand deliveries; never a hit or permission grant. */
 final class WandTargetPreview {
-    private static final int MAX_ENTITIES = 8;
-    private static final int MAX_BLOCKS = 4;
     private static final double MAX_RANGE = 64;
     private static final double PROJECTILE_ARM = .19;
     // Half-extent in normalized screen space; the complete mark spans at most about 9% of viewport height head-on.
@@ -48,8 +39,8 @@ final class WandTargetPreview {
     private Player owner;
     private ItemStack wand = ItemStack.EMPTY;
     private List<LivingEntity> entities = List.of();
-    private List<BlockPos> blocks = List.of();
     private SurfaceMarker marker;
+    private boolean neutralTarget;
 
     private enum Mark { PLACEMENT, PROJECTILE_REFERENCE }
     private record SurfaceMarker(Mark kind, BlockHitResult hit, BlockState original) { }
@@ -58,8 +49,8 @@ final class WandTargetPreview {
         owner = null;
         wand = ItemStack.EMPTY;
         entities = List.of();
-        blocks = List.of();
         marker = null;
+        neutralTarget = false;
     }
 
     private static boolean visible(Minecraft mc) {
@@ -99,66 +90,47 @@ final class WandTargetPreview {
             clear();
             return;
         }
-        var delivery = plan.delivery().deliveryId();
-        double range = plan.delivery().range();
-        if (MagicIds.Delivery.ECHO.equals(delivery) || !Double.isFinite(range) || range <= 0 || range > MAX_RANGE) {
-            clear();
-            return;
-        }
+        clear();
+        // World-free geometry is only an aiming reference, never a target/permission/count prediction.
+        var delivery = plan.syntax().mainDelivery();
+        double range = plan.effects().stream().mapToDouble(effect -> {
+            var distance = effect.spatial().range();
+            return distance.numerator().doubleValue() / distance.denominator().doubleValue();
+        }).min().orElse(0);
+        if (!Double.isFinite(range) || range <= 0 || range > MAX_RANGE) return;
         owner = mc.player;
         wand = ClientWandVisuals.wand();
-        marker = null;
         var eye = owner.getEyePosition();
-        if (MagicIds.Delivery.PROJECTILE.equals(delivery)) {
+        if (delivery == ReworkWordCatalog.MainDelivery.PROJECT || delivery == ReworkWordCatalog.MainDelivery.CHANNEL) {
             // Reference the first block surface on the eye ray. Do not predict living hits or the bolt's future path.
-            entities = List.of();
-            blocks = List.of();
             setMarker(Mark.PROJECTILE_REFERENCE, surface(owner, eye, range));
             return;
         }
-        boolean place = MagicIds.Delivery.PLACE.equals(delivery);
-        var shape = place ? MagicShape.AREA : MagicShape.valueOf(plan.target().shape());
-        var resolver = MagicExecRegistry.target(shape);
-        if (resolver == null) {
-            clear();
-            return;
-        }
-        var living = new LinkedHashSet<LivingEntity>();
-        var positions = new LinkedHashSet<BlockPos>();
-        BlockHitResult hit = null;
-        boolean traced = false;
-        for (var operation : plan.operations()) {
-            if (!Float.isFinite(operation.radius()) || operation.radius() > MAX_RANGE
-                    || MagicExecRegistry.effect(operation.effectId()) == null) continue;
-            var input = plan.input();
-            var context = new MagicContext(owner, owner.level(), eye, input.sourceId(), input.mainInkId(),
-                    input.wordInks(), input.words(), 0, SpellPlanAdapter.snapshot(plan, operation));
-            boolean changesBlock = MagicIds.Effect.BREAK_UNLOCK.equals(operation.effectId())
-                    || MagicIds.Effect.BREAK_SHIELD.equals(operation.effectId());
-            if ((place || changesBlock) && !traced) {
-                hit = surface(owner, eye, range);
-                traced = true;
+        if (delivery == ReworkWordCatalog.MainDelivery.PLACE) {
+            var hit = surface(owner, eye, range);
+            if (hit == null || hit.getDirection() != Direction.UP) return;
+            var level = owner.level();
+            for (int dy = 1; dy <= 2; dy++) {
+                var above = hit.getBlockPos().above(dy);
+                if (!level.isLoaded(above) || level.isOutsideBuildHeight(above)
+                        || !level.getWorldBorder().isWithinBounds(above)
+                        || !level.getBlockState(above).getCollisionShape(level, above).isEmpty()) return;
             }
-            Vec3 origin = eye;
-            if (place) {
-                if (hit == null) continue;
-                origin = hit.getLocation();
-                setMarker(Mark.PLACEMENT, hit);
-            } else if (changesBlock && hit != null && positions.size() < MAX_BLOCKS
-                    && BreakExecutors.canAffectBlock(context, operation.effectId(), hit.getBlockPos())) {
-                positions.add(hit.getBlockPos());
-            }
-            // Even spells that may penetrate must not reveal hidden entities in the preview.
-            boolean allowPvp = mc.getSingleplayerServer() != null && mc.getSingleplayerServer().isPvpAllowed();
-            var query = MagicPipeline.targetQuery(context, origin, operation.effectId(), allowPvp);
-            for (var entity : resolver.resolve(context, query)) {
-                if (living.size() >= MAX_ENTITIES) break;
-                if (entity instanceof LivingEntity target && target != owner && !MagicResolvers.hidden(target)
-                        && owner.hasLineOfSight(target)) living.add(target);
+            setMarker(Mark.PLACEMENT, hit);
+        } else if (delivery == ReworkWordCatalog.MainDelivery.ATTACH
+                && plan.effects().stream().noneMatch(effect -> effect.word().key() == ReworkWordCatalog.WordKey.DECOY)) {
+            var end = trace(owner, eye, range).getLocation();
+            // Select the first physical body before filtering visibility, so a hidden body cannot reveal one behind it.
+            var hit = ProjectileUtil.getEntityHitResult(owner, eye, end,
+                    owner.getBoundingBox().expandTowards(end.subtract(eye)).inflate(1),
+                    entity -> entity instanceof LivingEntity && entity != owner && !entity.isSpectator() && entity.isPickable(),
+                    eye.distanceToSqr(end));
+            if (hit != null && hit.getEntity() instanceof LivingEntity target && target.isAlive()
+                    && !MagicResolvers.hidden(target) && !target.isInvisibleTo(owner) && owner.hasLineOfSight(target)) {
+                neutralTarget = true;
+                entities = List.of(target);
             }
         }
-        entities = List.copyOf(living);
-        blocks = List.copyOf(positions);
     }
 
     private void setMarker(Mark kind, BlockHitResult hit) {
@@ -189,24 +161,17 @@ final class WandTargetPreview {
     }
 
     void paint(PoseStack pose, MultiBufferSource buffers, Vec3 camera, Matrix4f projection, float partial) {
-        if (owner == null || marker == null && entities.isEmpty() && blocks.isEmpty()) return;
+        if (owner == null || marker == null && entities.isEmpty()) return;
         var mc = Minecraft.getInstance();
         if (mc.player != owner || !visible(mc) || owner.getMainHandItem() != wand && owner.getOffhandItem() != wand) return;
         var lines = buffers.getBuffer(RenderType.lines());
         for (var target : entities) {
-            if (target.isAlive() && target.level() == owner.level() && !MagicResolvers.hidden(target) && owner.hasLineOfSight(target)) {
+            if (target.isAlive() && target.level() == owner.level() && !MagicResolvers.hidden(target)
+                    && (!neutralTarget || !target.isInvisibleTo(owner)) && owner.hasLineOfSight(target)) {
                 var interpolated = target.getPosition(partial).subtract(target.position()).subtract(camera);
                 LevelRenderer.renderLineBox(pose, lines, target.getBoundingBox().inflate(.025).move(interpolated),
-                        1f, .44f, .44f, .69f);
+                        neutralTarget ? .82f : 1f, neutralTarget ? .82f : .44f, neutralTarget ? .82f : .44f, .69f);
             }
-        }
-        for (var pos : blocks) {
-            if (!owner.level().isLoaded(pos)) continue;
-            var state = owner.level().getBlockState(pos);
-            var shape = state.getShape(owner.level(), pos);
-            if (shape.isEmpty()) continue;
-            LevelRenderer.renderLineBox(pose, lines, shape.bounds().move(pos).inflate(.006).move(camera.scale(-1)),
-                    1f, .53f, .53f, .63f);
         }
         if (marker != null) {
             var pos = marker.hit().getBlockPos();

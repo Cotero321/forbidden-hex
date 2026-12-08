@@ -2,6 +2,7 @@ package com.example.akaishi.forbidden.mixin;
 
 import com.example.akaishi.forbidden.magic.MagicStates;
 import com.example.akaishi.forbidden.magic.rework.ReworkServerSessions;
+import com.example.akaishi.forbidden.magic.rework.ReworkTriggers;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
@@ -27,6 +28,9 @@ public abstract class ReworkPersonalWardMixin {
         // 置护 (batch 2, Q2=A): an anchored shared pool covers what this player's own ward left.
         residual=com.example.akaishi.forbidden.magic.rework.ReworkWardZones.absorb(player,residual);
         // 佑 (2026-11-26): the linked caster carries its share of what is left after this player's own ward.
-        return com.example.akaishi.forbidden.magic.rework.ReworkGuardLink.settle(player,source,residual);
+        residual=com.example.akaishi.forbidden.magic.rework.ReworkGuardLink.settle(player,source,residual);
+        com.example.akaishi.forbidden.magic.rework.ReworkWandCasting.chargeHurt(player,residual);
+        ReworkTriggers.effectiveHit(player,source,residual);
+        return residual;
     }
 }

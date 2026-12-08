@@ -115,7 +115,7 @@ public final class ReworkCastSessionsSelfCheck {
         check(s5.state()==State.QUARANTINED&&e5.busy()&&h5.refunds==0,"Clone cleared uncertain payment quarantine");
         rejects(()->new ReworkCastSessions(new ReworkCooldownLedger()).begin(1,flow,new HostImpl(),Long.MAX_VALUE-1),"Deadline overflow accepted");
         rejects(()->new ReworkCastSessions(new ReworkCooldownLedger()).begin(1,plan("击"),new HostImpl(),0),"Missing contact consumer silently admitted");
-        rejects(()->new ReworkCastSessions(new ReworkCooldownLedger()).begin(1,plan("愈蓄"),new HostImpl(),0),"Charge admitted without live hold timing");
+        rejects(()->new ReworkCastSessions(new ReworkCooldownLedger()).begin(1,plan("击蓄"),new HostImpl(),0),"Charged projectile admitted through attached session entry");
         wardCreationChecks();
         deliveryChecks();
     }

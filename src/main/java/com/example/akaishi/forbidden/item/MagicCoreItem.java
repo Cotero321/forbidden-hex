@@ -4,6 +4,7 @@ import com.example.akaishi.forbidden.api.magic.*;
 import com.example.akaishi.forbidden.magic.table.*;
 import com.example.akaishi.forbidden.menu.CoreLayout;
 import com.example.akaishi.forbidden.magic.formula.SpellPlanTooltips;
+import com.example.akaishi.forbidden.magic.rework.ReworkWordCatalog;
 import com.example.akaishi.forbidden.visual.ItemTooltipMode;
 import dev.architectury.platform.Platform;
 import dev.architectury.utils.Env;
@@ -20,26 +21,41 @@ public final class MagicCoreItem extends Item {
     public static final int SLOTS = 8;
     public static final String SOURCE_TAG = "Source", LEVEL_TAG = "Level", WORDS_TAG = "Words", WORD_INKS_TAG = "WordInks";
     public static final String SEMANTIC_VERSION_TAG = "SemanticVersion";
+    public static final String TARGET_WORD_TAG = "TargetWord";
     public static final int LEGACY_VERSION = 1, REWORK_VERSION = 3;
     private final MagicSource source;
     public MagicCoreItem(MagicSource source) { super(new Properties().stacksTo(1)); this.source = source; }
     public MagicSource source() { return source; }
 
     @Override public Component getName(ItemStack stack) {
-        MagicWord first = null, last = null;
+        String first = null, last = null;
+        int firstSlot = -1, lastSlot = -1;
         for (int i = 0; i < SLOTS; i++) {
-            MagicWord word = MagicWord.byId(word(stack, i));
-            if (word == null) continue;
-            if (first == null) first = word;
-            last = word;
+            String label = wordLabel(displayWord(stack, i));
+            if (label == null) continue;
+            if (first == null) { first = label; firstSlot = i; }
+            last = label; lastSlot = i;
         }
         if (first == null) return super.getName(stack);
-        return first == last ? Component.translatable("item.forbidden_hex.magic_core.engraved", first.label(), source(stack).label())
-                : Component.translatable("item.forbidden_hex.magic_core.engraved_pair", first.label(), last.label(), source(stack).label());
+        return firstSlot == lastSlot ? Component.translatable("item.forbidden_hex.magic_core.engraved", first, source(stack).label())
+                : Component.translatable("item.forbidden_hex.magic_core.engraved_pair", first, last, source(stack).label());
     }
 
     public record Summary(SpellPlan result, Component reason) {}
     public static String mainInkId(ItemStack stack) {
+        if (semanticVersion(stack) == REWORK_VERSION) {
+            var tokens = new java.util.ArrayList<String>();
+            for (int slot = 0; slot < SLOTS; slot++) if (!rawWord(stack, slot).isEmpty()) tokens.add(rawWord(stack, slot));
+            var syntax = com.example.akaishi.forbidden.magic.rework.ReworkSpellNormalizer.normalize(
+                    new com.example.akaishi.forbidden.magic.rework.ReworkSpellNormalizer.Request(
+                            com.example.akaishi.forbidden.magic.rework.ReworkInscription.withTarget(tokens, rawTargetWord(stack))));
+            var effective = syntax.normalizedWords().stream().map(ReworkWordCatalog.Word::id).collect(java.util.stream.Collectors.toSet());
+            for (int slot = 0; slot < SLOTS; slot++) {
+                if (!effective.contains(rawWord(stack, slot)) || ReworkWordCatalog.isTargetWord(rawWord(stack, slot))) continue;
+                if (!ink(stack, slot).isEmpty()) return ink(stack, slot);
+            }
+            return "";
+        }
         for (int slot = 0; slot < SLOTS; slot++) {
             if (word(stack, slot).isEmpty()) continue;
             String inkId = ink(stack, slot);
@@ -66,18 +82,34 @@ public final class MagicCoreItem extends Item {
     public static void appendDetails(ItemStack stack, List<Component> tooltip, ItemTooltipMode mode) {
         tooltip.add(Component.translatable("item.forbidden_hex.magic_core.tip.source_label", source(stack).label())
                 .withStyle(ChatFormatting.AQUA));
+        boolean rework = semanticVersion(stack) == REWORK_VERSION;
         int count = 0;
-        for (int i = 0; i < SLOTS; i++) if (!entry(stack, WORDS_TAG, i).isEmpty()) count++;
+        String target = rework ? rawTargetWord(stack) : "";
+        for (int i = 0; i < SLOTS; i++) {
+            String word = rawWord(stack, i);
+            if (word.isEmpty()) continue;
+            if (rework && ReworkWordCatalog.isTargetWord(word)) {
+                if (target.isEmpty()) target = word;
+            } else count++;
+        }
         tooltip.add(Component.translatable("item.forbidden_hex.magic_core.tip.inlaid", count, SLOTS)
                 .withStyle(ChatFormatting.GRAY));
+        if (ReworkWordCatalog.isTargetWord(target)) {
+            tooltip.add(Component.translatable("item.forbidden_hex.magic_core.tip.target",
+                    MagicGlyphs.leading(target, Component.literal(wordLabel(target)))).withStyle(ChatFormatting.AQUA));
+        }
         if (mode != ItemTooltipMode.SUMMARY) {
             tooltip.add(Component.translatable("item.forbidden_hex.magic_core.tip.level", level(stack),
                     CoreLayout.openSlotCount(level(stack))).withStyle(ChatFormatting.GRAY));
             tooltip.add(Component.translatable("item.forbidden_hex.magic_core.tip.section." +
                     (mode == ItemTooltipMode.USAGE ? "usage" : "technical")).withStyle(ChatFormatting.GOLD));
         }
-        String compatibilityIssue = legacyEditIssue(stack);
-        if (compatibilityIssue != null) {
+        String compatibilityIssue = rework ? null : legacyEditIssue(stack);
+        if (rework) {
+            // 新核不走旧编译预览：施放数值由法杖部件决定（2026-11-28）。
+            tooltip.add(Component.translatable(count == 0 ? "item.forbidden_hex.magic_core.tip.hint"
+                    : "item.forbidden_hex.magic_core.tip.rework").withStyle(ChatFormatting.DARK_GRAY));
+        } else if (compatibilityIssue != null) {
             tooltip.add(Component.translatable("item.forbidden_hex.magic_core.plan_error." + compatibilityIssue)
                     .withStyle(ChatFormatting.RED));
         } else if (count == 0) {
@@ -104,12 +136,12 @@ public final class MagicCoreItem extends Item {
         MagicInkDef mainInk = MagicInkTable.get(mainInkId(stack));
         for (int slot = 0; slot < SLOTS; slot++) {
             String wordId = entry(stack, WORDS_TAG, slot);
-            if (wordId.isEmpty()) continue;
-            MagicWord word = MagicWord.byId(wordId);
+            if (wordId.isEmpty() || semanticVersion(stack) == REWORK_VERSION && ReworkWordCatalog.isTargetWord(wordId)) continue;
+            String label = wordLabel(wordId);
             String inkId = entry(stack, WORD_INKS_TAG, slot);
             MagicInkDef ink = MagicInkTable.get(inkId);
-            Component wordLabel = word == null ? Component.literal(wordId).withStyle(ChatFormatting.RED)
-                    : MagicGlyphs.leading(word.id(), Component.literal(word.label()));
+            Component wordLabel = label == null ? Component.literal(wordId).withStyle(ChatFormatting.RED)
+                    : MagicGlyphs.leading(wordId, Component.literal(label));
             Component inkLabel;
             if (inkId.isEmpty()) {
                 inkLabel = mainInk == null
@@ -138,9 +170,37 @@ public final class MagicCoreItem extends Item {
         String id = entry(stack, WORDS_TAG, slot);
         return MagicWord.exists(id) ? id : "";
     }
+    /** 供显示的词 id：旧词或新词表词原样返回，其余（未知/损坏）返回空串。不用于编译。 */
+    public static String displayWord(ItemStack stack, int slot) {
+        String id = entry(stack, WORDS_TAG, slot);
+        return MagicWord.exists(id) || com.example.akaishi.forbidden.magic.rework.ReworkWordCatalog.byId(id) != null ? id : "";
+    }
+    /** 词的显示名：新词表取其汉字，旧词取词表名；未知返回 null。 */
+    public static String wordLabel(String id) {
+        var rework = com.example.akaishi.forbidden.magic.rework.ReworkWordCatalog.byId(id);
+        if (rework != null) return rework.label();
+        MagicWord word = MagicWord.byId(id);
+        return word == null ? null : word.label();
+    }
     /** 原始槽数据供分版编译与迁移读取；读取本身不迁移、不丢弃未知ID。 */
     public static String rawWord(ItemStack stack, int slot) { return entry(stack, WORDS_TAG, slot); }
     public static String rawInk(ItemStack stack, int slot) { return entry(stack, WORD_INKS_TAG, slot); }
+
+    public static String rawTargetWord(ItemStack stack) {
+        CompoundTag tag = stack.getTag();
+        return tag == null ? "" : tag.getString(TARGET_WORD_TAG);
+    }
+
+    public static boolean validStoredTarget(ItemStack stack) {
+        CompoundTag tag = stack.getTag();
+        return tag == null || !tag.contains(TARGET_WORD_TAG)
+                || tag.contains(TARGET_WORD_TAG, Tag.TAG_STRING) && ReworkWordCatalog.isTargetWord(rawTargetWord(stack));
+    }
+
+    public static void setTargetWord(CompoundTag tag, String word) {
+        if (word.isEmpty()) tag.remove(TARGET_WORD_TAG);
+        else tag.putString(TARGET_WORD_TAG, word);
+    }
 
     /** 缺字段的旧核仍是旧语义；Level始终只表示阶位。非法字段不降级。 */
     public static int semanticVersion(ItemStack stack) {

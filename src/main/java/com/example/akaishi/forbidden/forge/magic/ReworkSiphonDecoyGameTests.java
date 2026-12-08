@@ -242,7 +242,7 @@ public final class ReworkSiphonDecoyGameTests {
         Rig r=rig(h,0);
         try{
             long intent=1;
-            for(String text:List.of("折影","置影触爆","附影叉","置影域","投影"))
+            for(String text:List.of("折影","置影触","附影叉","置影域","投影"))
                 h.assertTrue(direct(r,text,r.player(),intent++)==null&&place(r,text,intent++)==null&&carrier(r,text,intent++)==null,
                         "Unsupported 影 admitted: "+text);
             h.assertTrue(WandItem.extraExact(r.wand(),MagicSource.SAN).equals(ExactValue.of(1000)),"A refused 影 was charged");

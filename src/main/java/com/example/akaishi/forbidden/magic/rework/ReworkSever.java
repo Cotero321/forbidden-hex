@@ -26,13 +26,13 @@ import net.minecraft.world.entity.LivingEntity;
  *   <li>封: the live seal in the target's persistent data.</li>
  * </ul>
  *
- * <p>我断 (self): only the caster's own 屏 and 影 end. No detonation, no refund, no removal point is spent; with
- * neither live, the cast resists before payment.
+ * <p>我断 (self) ends the caster's own 屏, 影 and prepaid region triggers, without detonation, refund or removal points.
  */
 public final class ReworkSever {
-    public enum Item { GUARD_LINK, WARD, SCREEN, CONCEAL, MARK, DECOY, SEAL }
+    public enum Item { GUARD_LINK, WARD, SCREEN, CONCEAL, MARK, DECOY, SEAL, TRAP }
 
-    public static final List<Item> PRIORITY = List.of(Item.values());
+    public static final List<Item> PRIORITY = List.of(Item.GUARD_LINK, Item.WARD, Item.SCREEN, Item.CONCEAL,
+            Item.MARK, Item.DECOY, Item.SEAL);
     public static final ExactValue ITEM_COST = ExactValue.of(1);
 
     public record Plan(List<Item> removals, ExactValue cost) {}
@@ -89,6 +89,7 @@ public final class ReworkSever {
                 case MARK -> unmarkAll(target);
                 case DECOY -> state != null && endDecoy(state.reworkDecoys(), player, now);
                 case SEAL -> ReworkSeal.lift(target);
+                case TRAP -> false; // Region triggers are owner-only via 我断.
             };
             if (done) removed++;
         }
@@ -97,18 +98,19 @@ public final class ReworkSever {
 
     // ---- 我断 ----
 
-    /** Pure: the caster's own 屏/影 that 我断 would end, in that order; empty means resist before payment. */
+    /** Pure: the caster's own 屏, 影 and region triggers that 我断 would end. */
     public static List<Item> selfItems(ServerPlayer caster) {
         var state = caster == null ? null : MagicStates.state(caster);
         if (state == null) return List.of();
         long now = ReworkServerSessions.clock(caster);
-        List<Item> out = new ArrayList<>(2);
+        List<Item> out = new ArrayList<>(3);
         if (state.reworkScreen().live(now)) out.add(Item.SCREEN);
         if (state.reworkDecoys().live(caster, now) != null) out.add(Item.DECOY);
+        if (ReworkPlacements.hasTrap(caster, now)) out.add(Item.TRAP);
         return List.copyOf(out);
     }
 
-    /** Ends the caster's own 屏 and 影; no detonation, no refund. Returns how many ended. */
+    /** Ends the caster's own 屏, 影 and region triggers, and returns how many ended. */
     public static int selfApply(ServerPlayer caster) {
         var state = caster == null ? null : MagicStates.state(caster);
         if (state == null) return 0;
@@ -116,7 +118,7 @@ public final class ReworkSever {
         int removed = 0;
         if (endScreen(state.reworkScreen(), now)) removed++;
         if (endDecoy(state.reworkDecoys(), caster, now)) removed++;
-        return removed;
+        return removed + ReworkPlacements.severTraps(caster, now);
     }
 
     // ---- helpers ----

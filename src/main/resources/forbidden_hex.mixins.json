@@ -21,6 +21,8 @@
     "RitualCurseFoodDataMixin",
     "RitualCurseHorseRegenMixin",
     "ReworkDamageKnockbackMixin",
+    "ReworkBreachArmorMixin",
+    "ReworkSpellAlarmMixin",
     "ReworkPersonalWardMixin",
     "ReworkGuardLinkLivingMixin",
     "ReworkSealWitchMixin",

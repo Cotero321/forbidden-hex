@@ -1,5 +1,6 @@
 package com.example.akaishi.forbidden.mixin;
 
+import com.example.akaishi.forbidden.magic.rework.ReworkTriggers;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
@@ -17,6 +18,8 @@ public abstract class ReworkGuardLinkLivingMixin {
     private float forbidden_hex$guardLink(LivingEntity victim, DamageSource source, float amount, Operation<Float> livingDamage) {
         float finalDamage=livingDamage.call(victim,source,amount);
         if (victim.level().isClientSide() || !victim.isAlive() || victim.isRemoved()) return finalDamage;
-        return com.example.akaishi.forbidden.magic.rework.ReworkGuardLink.settle(victim,source,finalDamage);
+        float residual=com.example.akaishi.forbidden.magic.rework.ReworkGuardLink.settle(victim,source,finalDamage);
+        ReworkTriggers.effectiveHit(victim,source,residual);
+        return residual;
     }
 }
