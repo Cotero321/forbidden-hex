@@ -85,7 +85,7 @@ public final class SpellVisualEventHandler {
         if (level == null) return;
         syncWorld(level);
         long now = level.getGameTime();
-        // Global admission only gates the drawn effect; feedback and sound below always run.
+        // Global admission only gates the drawn effect; feedback below always runs.
         if (ClientVisualBudget.admitEffect(CHANNEL_SPELL)) {
             addBounded(active, new Active(event, now));
             addBounded(impacts, new Impact(event, now));
@@ -93,7 +93,6 @@ public final class SpellVisualEventHandler {
             SpellParticleBursts.onEvent(level, event);
         }
         com.example.akaishi.forbidden.forge.client.visual.ClientSpellFeedback.trigger(event);
-        com.example.akaishi.forbidden.forge.magic.sound.SpellSoundHandler.INSTANCE.visual(event);
     }
 
     private void acceptLink(LinkVisualEvent event) {
@@ -104,7 +103,6 @@ public final class SpellVisualEventHandler {
             addBounded(links, new LinkPulse(event, level.getGameTime()));
             ClientVisualBudget.reportActive(CHANNEL_LINK, links.size());
         }
-        com.example.akaishi.forbidden.forge.magic.sound.SpellSoundHandler.INSTANCE.link(event);
     }
 
     private void syncWorld(ClientLevel level) {

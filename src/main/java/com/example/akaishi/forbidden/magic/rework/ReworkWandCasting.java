@@ -49,7 +49,32 @@ public final class ReworkWandCasting {
 
     private record ChargeHold(ServerPlayer owner, ServerLevel level, MagicState state, InteractionHand hand,
                               int selectedSlot, ItemStack wand, ItemStack contents, long started,
-                              ReworkPlanCompiler.Request request, ExactValue perturbationFactor, ChargeDeflection deflection) {}
+                              ReworkPlanCompiler.Request request, ExactValue perturbationFactor, ChargeDeflection deflection,
+                              ChargeAudio audio) {}
+    private static final class ChargeAudio {
+        private final ReworkCastFx.Stream stream;
+        private long refreshed = Long.MIN_VALUE;
+        private boolean ready;
+
+        private ChargeAudio(ServerPlayer owner, InteractionHand hand, ReworkPlanCompiler.Request request) {
+            stream = new ReworkCastFx.Stream(owner, hand, request, true);
+        }
+
+        private void refresh(ServerPlayer owner, long now, long elapsed) {
+            if (refreshed == Long.MIN_VALUE || now - refreshed >= 5) {
+                refreshed = now;
+                stream.sound(ReworkCastFx.Sound.HOLD_CHARGE, owner.getEyePosition());
+            }
+            if (!ready && elapsed >= CHARGE_TICKS) {
+                ready = true;
+                stream.sound(ReworkCastFx.Sound.CHARGE_READY, owner.getEyePosition());
+            }
+        }
+
+        private void stop(ReworkCastSessions.Stop reason) {
+            stream.origin(ReworkCastFx.Phase.STOP, (short) reason.ordinal());
+        }
+    }
     private record ChargeRelease(ServerPlayer owner, InteractionHand hand, long intent,
                                  ReworkPlanCompiler.Request request) {}
 
@@ -113,10 +138,12 @@ public final class ReworkWandCasting {
                 || ReworkWandExit.supported(player) != ReworkWandExit.Rejection.NONE
                 || !state.reworkCooldowns().readiness(now, plan.cooldownKeys()).ready()) return false;
         var hold = new ChargeHold(player, player.serverLevel(), state, hand, player.getInventory().selected, wand,
-                ReworkServerSessions.stableContents(wand), now, request, plan.modifiers().perturbationFactor(), new ChargeDeflection());
+                ReworkServerSessions.stableContents(wand), now, request, plan.modifiers().perturbationFactor(), new ChargeDeflection(),
+                new ChargeAudio(player, hand, request));
         CHARGING.put(player.getUUID(), hold);
         player.startUsingItem(hand);
         if (holding(hold, player)) {
+            hold.audio().refresh(player, now, 0);
             ReworkServerSessions.syncState(player);
             return true;
         }
@@ -148,9 +175,12 @@ public final class ReworkWandCasting {
         long now = ReworkServerSessions.clock(player);
         long elapsed = now - hold.started();
         if (!holding(hold, player) || elapsed < 0 || elapsed >= CHARGE_TICKS + FULL_HOLD_TICKS) {
+            hold.audio().stop(ReworkCastSessions.Stop.BINDING_INVALID);
             ReworkServerSessions.syncState(player);
             return true;
         }
+        hold.audio().refresh(player, now, elapsed);
+        hold.audio().stop(ReworkCastSessions.Stop.RELEASED);
         int chargedTicks = (int) Math.min(CHARGE_TICKS, elapsed);
         var input = hold.request();
         var request = new ReworkPlanCompiler.Request(input.syntax(), input.wand(), input.sourceId(), input.wordInks(),
@@ -204,6 +234,7 @@ public final class ReworkWandCasting {
         ChargeHold hold = CHARGING.get(player.getUUID());
         if (hold != null && hold.owner() == player && hold.wand() == wand) {
             CHARGING.remove(player.getUUID(), hold);
+            hold.audio().stop(ReworkCastSessions.Stop.RELEASED);
             ReworkServerSessions.syncState(player);
         }
     }
@@ -212,6 +243,7 @@ public final class ReworkWandCasting {
         ChargeHold hold = CHARGING.get(player.getUUID());
         if (hold == null || hold.owner() != player) return;
         CHARGING.remove(player.getUUID(), hold);
+        hold.audio().stop(ReworkCastSessions.Stop.BINDING_INVALID);
         if (player.isUsingItem() && player.getUseItem() == hold.wand()) player.stopUsingItem();
         ReworkServerSessions.syncState(player);
     }
@@ -266,6 +298,7 @@ public final class ReworkWandCasting {
         ChargeHold hold = CHARGING.get(player.getUUID());
         if (hold != null && (!holding(hold, player) || now - hold.started() >= CHARGE_TICKS + FULL_HOLD_TICKS))
             cancelCharge(player);
+        else if (hold != null) hold.audio().refresh(player, now, now - hold.started());
         List<ReworkDirectCasts.Cast> casts = DIRECT.get(player.getUUID());
         if (casts == null) return;
         for (var cast : List.copyOf(casts)) {

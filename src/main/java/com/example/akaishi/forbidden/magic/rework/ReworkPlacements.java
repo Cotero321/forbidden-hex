@@ -522,7 +522,10 @@ public final class ReworkPlacements {
         ACTIVE.computeIfAbsent(cast.caster.getUUID(), k -> new ArrayList<>()).add(cast);
         cast.lastStep = now;
         try {
-            if (ReworkTriggers.region(cast.plan)) cast.occupants = occupants(cast);
+            if (ReworkTriggers.region(cast.plan)) {
+                cast.occupants = occupants(cast);
+                cast.fx.sound(ReworkCastFx.Sound.TRIGGER_ARM, cast.anchor);
+            }
             else if (ReworkTriggers.decoyTemplate(cast.plan)) launchDecoyTrigger(cast, engine, now);
             else step(cast, engine, now); // 坠 without 延 starts its drop on the paid tick.
         }

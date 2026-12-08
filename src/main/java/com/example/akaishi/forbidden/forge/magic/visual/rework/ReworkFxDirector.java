@@ -7,7 +7,6 @@ import com.example.akaishi.forbidden.magic.rework.ReworkFxDescriptor;
 import com.example.akaishi.forbidden.wand.WandItem;
 import com.example.akaishi.forbidden.sound.SpellSoundEvent;
 import com.example.akaishi.forbidden.sound.SpellSoundEvents;
-import com.example.akaishi.forbidden.forge.magic.sound.SpellSoundHandler;
 import net.minecraft.world.InteractionHand;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import net.minecraft.client.Minecraft;
@@ -49,10 +48,8 @@ public final class ReworkFxDirector {
     private ReworkFxDirector() {}
 
     public static void registerLegacyPhases() {
-        SpellSoundEvents.registerClient(event -> {
-            SpellSoundHandler.INSTANCE.accept(event);
-            legacyPhase(event);
-        });
+        // The retained legacy phase transport supplies visuals only; synthesized audio is retired.
+        SpellSoundEvents.registerClient(ReworkFxDirector::legacyPhase);
     }
 
     private static void legacyPhase(SpellSoundEvent packet) {
@@ -157,6 +154,8 @@ public final class ReworkFxDirector {
             CUES.removeIf(cue -> cue.event().session().equals(event.session()) && !event.retainsAfterStop(cue.event().phase()));
             SESSIONS.put(event.session(),new Session(event.revision(),event.planDigest(),level.getGameTime(),true,null));
             trim(SESSIONS,256);
+            com.example.akaishi.forbidden.forge.magic.sound.WordSoundPlayer.cast(event,
+                    old==null || old.style()==null?null:old.style().descriptor(),level.getGameTime());
             return;
         }
         var style=old!=null?old.style():(event.phase()==ReworkCastFx.Phase.RESISTED || event.phase()==ReworkCastFx.Phase.SOUND)

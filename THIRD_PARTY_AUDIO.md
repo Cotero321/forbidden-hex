@@ -11,7 +11,7 @@ and edits are listed in the [packaged credits](src/main/resources/META-INF/forbi
 The general project All Rights Reserved notice excludes these identified
 third-party audio assets: `void_heartbeat.ogg` is a derivative of Alexander Rahm's
 recording distributed under CC BY-SA 4.0; the four qubodup breathing derivatives
-and AntumDeluge scrape derivative retain their CC0 source terms without a new
+retain their CC0 source terms without a new
 exclusive-rights claim. This does not relicense the project's code or other assets.
 
 The word-magic cues under `assets/forbidden_hex/sounds/spell/word/` (added

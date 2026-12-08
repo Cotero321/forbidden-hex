@@ -227,12 +227,14 @@ public final class ReworkTriggers {
             impact = at;
             impactTick = now;
             disarm(this);
+            if (!decoy) ReworkCastFx.sound(owner, owner.serverLevel(), at, ReworkCastFx.Sound.MARK_TRIGGER);
         }
     }
 
     static Host arm(ServerPlayer owner, LivingEntity body, ReworkCastSessions.Released carrier, long now, boolean decoy) {
         var host = new Host(owner, body, carrier, now, decoy);
         HOSTS.computeIfAbsent(body, ignored -> new ArrayList<>()).add(host);
+        ReworkCastFx.sound(owner, owner.serverLevel(), body.getBoundingBox().getCenter(), ReworkCastFx.Sound.TRIGGER_ARM);
         return host;
     }
 

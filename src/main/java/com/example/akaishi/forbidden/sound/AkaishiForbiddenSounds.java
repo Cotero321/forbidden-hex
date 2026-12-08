@@ -113,12 +113,6 @@ public final class AkaishiForbiddenSounds {
     public static final RegistrySupplier<SoundEvent> AGAITOLOS_THEME = reg("agaitolos_theme");
 
     /**
-     * 生命融合砧运转音（P3d 随生命融合自本体 {@code ModSounds} 迁入）。
-     * <p>保留注册与短音素材；当前无播放调用，不因此恢复旧机器玩法。
-     */
-    public static final RegistrySupplier<SoundEvent> LIFE_FUSION_ANVIL_HUM = reg("life_fusion_anvil_hum");
-
-    /**
      * 母神祭坛成型后未工作的氛围音：虚空的心跳声（5s 无缝循环，P3d 随祭坛自本体 {@code ModSounds} 迁入）。
      * <p>客户端按祭坛独立持有循环句柄，切档或离场时停止，服务端仅同步表现档位。
      */
@@ -134,8 +128,7 @@ public final class AkaishiForbiddenSounds {
 
     private static java.util.Map<String, RegistrySupplier<SoundEvent>> registerSpellSounds() {
         var sounds = new java.util.LinkedHashMap<String, RegistrySupplier<SoundEvent>>();
-        for (String id : SpellSoundCatalog.events()) sounds.put(id, reg(id));
-        // 词魔法音效（spell.word.*，2026-11-25 用户试听通过）与旧合成目录同表，便于共用客户端播放预算。
+        // 已采用的词魔法与远古法术拟音共用客户端播放预算。
         for (String id : WordSoundCatalog.events()) {
             if (sounds.putIfAbsent(id, reg(id)) != null) throw new IllegalStateException("Duplicate spell sound " + id);
         }

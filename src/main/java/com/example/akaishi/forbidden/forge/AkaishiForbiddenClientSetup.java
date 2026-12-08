@@ -168,6 +168,7 @@ public final class AkaishiForbiddenClientSetup {
                 com.example.akaishi.forbidden.forge.magic.visual.ancient.arc.AncientFlashVisual::new);
         MinecraftForge.EVENT_BUS.register(com.example.akaishi.forbidden.forge.magic.visual.SpellVisualEventHandler.INSTANCE);
         com.example.akaishi.forbidden.forge.magic.visual.rework.ReworkFxDirector.registerLegacyPhases();
+        com.example.akaishi.forbidden.forge.magic.sound.SpellSoundHandler.INSTANCE.register();
         MinecraftForge.EVENT_BUS.register(com.example.akaishi.forbidden.forge.magic.sound.SpellSoundHandler.INSTANCE);
         // 母神祭坛：方块实体渲染器（供奉物悬浮展示，P3d 随祭坛自本体迁入）
         BlockEntityRenderers.register(

@@ -93,23 +93,6 @@ No new exclusive license is assigned to this CC0 source or these minor edits.
 No oscillator, electronic drone, voice-cloning model or additional pitch shift
 was used in the arrangement.
 
-## life_fusion_anvil_hum.ogg — CC0 source
-
-Source: "Scrapes" by AntumDeluge, archive member scrape-1.wav.
-https://opengameart.org/content/scrapes
-https://opengameart.org/node/81247
-https://opengameart.org/sites/default/files/scrapes.zip
-
-License: CC0 1.0 Universal.
-https://creativecommons.org/publicdomain/zero/1.0/
-
-The creator describes dragging an object across a cinder block and editing in
-Audacity; the dragged object's material is not specified. Changes: a 0.60-second
-selection, mono/32000Hz conversion, 40Hz high-pass/3000Hz low-pass, fades, linear
-gain and Vorbis encoding. No new exclusive license is assigned to this CC0 source
-or these minor edits. The event remains registered without introducing a new
-machine gameplay or playback path.
-
 Exact authoring input hashes, source information and recipes are supplied in
 assets/forbidden_hex/audio/altar_sources.json and altar_synth.json. The authoring
 tool requires the explicitly supplied local recording inputs; it does not

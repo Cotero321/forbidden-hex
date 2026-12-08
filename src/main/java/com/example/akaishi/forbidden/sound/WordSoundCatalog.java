@@ -30,7 +30,7 @@ public final class WordSoundCatalog {
             "recoil_retaliate", "siphon_restore");
     /**
      * 21 条补充反馈声（R06，全部 CC0）。仅消费执行层已经结算的阶段或专属声音通知。
-     * charge_ready、mark_trigger、chain_hop 仍为预留，注册不代表玩法已经实现或 v3 门禁已经开放。
+     * charge_ready 对应服务端蓄力封顶边沿；mark_trigger 对应受击消耗标记；chain_hop 对应后续跳转成功落地。
      */
     public static final List<String> FEEDBACK_CUES = List.of(
             "no_resources", "cooldown_denied", "charge_ready", "screen_intercept", "screen_exhausted", "screen_expire",

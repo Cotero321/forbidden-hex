@@ -23,11 +23,6 @@
       "kind": "source_excerpt", "source": "ghost_breath_qubodup", "duration": 0.68, "loop": false, "variants": 3,
       "offsets": [0.38, 1.26, 2.10], "fade_seconds": 0.02, "peak": 0.30,
       "subtitle_zh": "不可名状的低语", "subtitle_en": "Unnameable whispers"
-    },
-    "life_fusion_anvil_hum": {
-      "kind": "source_excerpt", "source": "scrape_cinderblock", "duration": 0.60, "loop": false, "variants": 1,
-      "filters": "highpass=f=40,lowpass=f=3000", "offsets": [0.20], "fade_seconds": 0.02, "peak": 0.30,
-      "subtitle_zh": "生命融合砧低鸣", "subtitle_en": "Life fusion anvil hums"
     }
   }
 }

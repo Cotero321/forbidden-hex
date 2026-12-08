@@ -1,7 +1,9 @@
 package com.example.akaishi.forbidden.forge.magic.sound;
 
 import com.example.akaishi.forbidden.magic.ancient.AncientSpell;
+import com.example.akaishi.forbidden.magic.ancient.AncientFields;
 import com.example.akaishi.forbidden.magic.ancient.AncientSpellFx;
+import com.example.akaishi.forbidden.magic.ancient.AncientStatusFx;
 import com.example.akaishi.forbidden.magic.ancient.AncientStrikeFx;
 import com.example.akaishi.forbidden.sound.AncientSpellSoundCatalog;
 import net.minecraft.client.Minecraft;
@@ -90,6 +92,25 @@ public final class AncientSpellSoundPlayer {
             case SHIELD_SPLINTER -> shieldSplinter(event);
             case COUNTER_SIGIL -> counterSigil(event);
             case ORBITING_WARD -> orbitingWard(event);
+            case DRAGON_BOMB -> switch (event.phase()) {
+                case COMMIT -> one("dragon_bomb_launch", event.a());
+                case HIT -> one("dragon_bomb_impact", event.a());
+                case PULSE -> one("dragon_bomb_ember", event.a());
+                default -> List.of();
+            };
+            case HEALING_BANE -> healingBane(event);
+            case KILLING_CURSE -> killingCurse(event);
+            case MAGMA_RIFT -> switch (event.phase()) {
+                case BEGIN -> fieldCue(event, AncientFields.Cue.FIELD, "magma_rift_split");
+                case PULSE -> fieldCue(event, AncientFields.Cue.FIELD_PULSE, "magma_rift_scald");
+                default -> List.of();
+            };
+            case METEOR -> switch (event.phase()) {
+                case BEGIN -> fieldCue(event, AncientFields.Cue.FIELD, "meteor_warning");
+                case PULSE -> fieldCue(event, AncientFields.Cue.FIELD_PULSE,
+                        (event.flags() & 0xffff) == (int) event.p1() ? "meteor_impact" : "meteor_aftershock");
+                default -> List.of();
+            };
             case SILENCE, DISARM, TEMPORARY_ENCHANT -> event.phase() == AncientSpellFx.Phase.BEGIN
                     ? one(switch (event.spell()) {
                         case SILENCE -> "silence_applied";
@@ -164,6 +185,28 @@ public final class AncientSpellSoundPlayer {
                     new Playback("armor_splinter_fracture", event.a()));
         }
         return one("armor_splinter_contact", event.a());
+    }
+
+    private static List<Playback> healingBane(AncientSpellFx event) {
+        if ((event.flags() & 0xff000000) != AncientStatusFx.SIGNATURE) return List.of();
+        return switch (event.phase()) {
+            case BEGIN -> one("healing_bane_applied", event.a());
+            case PULSE -> one("healing_bane_heal_blocked", event.a());
+            default -> List.of();
+        };
+    }
+
+    private static List<Playback> fieldCue(AncientSpellFx event, AncientFields.Cue expected, String cue) {
+        return AncientFields.Cue.from(event.flags()) == expected ? one(cue, event.a()) : List.of();
+    }
+
+    private static List<Playback> killingCurse(AncientSpellFx event) {
+        if (event.phase() == AncientSpellFx.Phase.COMMIT) return one("killing_curse_release", event.a());
+        if (event.phase() != AncientSpellFx.Phase.PULSE) return List.of();
+        AncientFields.Cue cue = AncientFields.Cue.from(event.flags());
+        if (cue == AncientFields.Cue.SOUL_RISE) return one("killing_curse_soul_rise", event.a());
+        return cue == AncientFields.Cue.ACTION && (event.flags() & 0xffff) == 1
+                ? one("killing_curse_hit", event.b()) : List.of();
     }
 
     private static List<Playback> shieldSplinter(AncientSpellFx event) {

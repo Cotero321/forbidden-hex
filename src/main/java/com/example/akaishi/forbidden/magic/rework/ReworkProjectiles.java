@@ -881,8 +881,9 @@ public final class ReworkProjectiles {
                 seal ? sealCost : sever ? severPlan.cost() : amount, now, due);
         if (ticket == null) return;
         if (spaced) cast.burstDamageTicks.put(target.getUUID(), due + Math.min(10, cast.carrier.deadline() - due));
+        boolean chainHop = hasWord(cast.plan(), WordKey.CHAIN) && f.met.size() > 1;
         Runnable deliver = () -> publishContact(cast, engine, f, target, amount, direction, due, ticket,
-                origin, sealCost, severPlan, marks, markTicks, sealTicks);
+                origin, sealCost, severPlan, marks, markTicks, sealTicks, chainHop);
         if (due == now) deliver.run();
         else cast.pending.add(new BurstContact(ticket, target, contact, due, deliver));
     }
@@ -890,7 +891,7 @@ public final class ReworkProjectiles {
     private static void publishContact(Cast cast, ReworkCastSessions engine, Flight f, LivingEntity target,
                                        ExactValue amount, Vec3 direction, long now, ReworkCastSessions.ContactTicket ticket,
                                        ReworkErode.Origin origin, ExactValue sealCost, ReworkSever.Plan severPlan,
-                                       ReworkMarks marks, int markTicks, int sealTicks) {
+                                       ReworkMarks marks, int markTicks, int sealTicks, boolean chainHop) {
         boolean erode = origin != null, seal = sealCost != null, sever = severPlan != null, mark = marks != null;
         boolean heal = f.effect.word().key() == WordKey.HEAL;
         boolean siphon = f.effect.word().label().equals(WordKey.SIPHON.label());
@@ -938,6 +939,8 @@ public final class ReworkProjectiles {
             }
         });
         if (cast.fx != null) {
+            if (chainHop && landed[0])
+                cast.fx.sound(ReworkCastFx.Sound.CHAIN_HOP, target.getBoundingBox().getCenter());
             // Same convention as the direct executor: strike/blast HIT, heal APPLIED, a refused native hurt RESISTED.
             var phase = control || erode || seal || mark || sever ? (landed[0] ? ReworkCastFx.Phase.APPLIED : ReworkCastFx.Phase.RESISTED)
                     : heal ? ReworkCastFx.Phase.APPLIED : landed[0] ? ReworkCastFx.Phase.HIT : ReworkCastFx.Phase.RESISTED;
