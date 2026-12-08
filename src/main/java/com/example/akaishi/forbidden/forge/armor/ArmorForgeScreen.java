@@ -6,6 +6,7 @@ import com.example.akaishi.forbidden.armor.ArmorForgeMenu;
 import com.example.akaishi.forbidden.armor.ForgeFabrication;
 import com.example.akaishi.forbidden.armor.ForgeAssembly;
 import com.example.akaishi.forbidden.weapon.WeaponForgeAssembly;
+import com.example.akaishi.forbidden.weapon.WeaponForgePart;
 import com.ssakuracotero.umbralib.api.client.gui.GuiPrimitives;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
@@ -15,6 +16,10 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.ItemStack;
+
+import java.util.ArrayList;
+import java.util.List;
 
 import static com.example.akaishi.forbidden.armor.ArmorForgeSlotLayout.*;
 
@@ -56,7 +61,9 @@ public final class ArmorForgeScreen extends AbstractContainerScreen<ArmorForgeMe
                 graphics.pose().pushPose();
                 graphics.pose().translate(leftPos + 64, topPos + 46, 0);
                 graphics.pose().scale(2, 2, 1);
-                graphics.renderFakeItem(assembly.preview(), 0, 0);
+                ItemStack finished = menu.slots.get(ASSEMBLY_RESULT).getItem();
+                ItemStack display = assembly.preview();
+                graphics.renderFakeItem(finished.is(display.getItem()) ? finished : display, 0, 0);
                 graphics.pose().popPose();
             }
         }
@@ -107,7 +114,7 @@ public final class ArmorForgeScreen extends AbstractContainerScreen<ArmorForgeMe
         graphics.drawString(font, GuiPrimitives.clip(font, name.getString(), 129), 10, 30, TEXT, false);
         boolean originalHeavy = assembly == ArmorForgeAssembly.CHEST || assembly == ArmorForgeAssembly.HELMET;
         boolean weapon = assembly instanceof WeaponForgeAssembly;
-        centered(graphics, label(weapon ? "weapon.head" : assembly == ArmorForgeAssembly.HELMET ? "assembly.shell"
+        centered(graphics, label(assembly == WeaponForgeAssembly.WARHAMMER ? "weapon.hammer_head" : weapon ? "weapon.head" : assembly == ArmorForgeAssembly.HELMET ? "assembly.shell"
                 : originalHeavy ? "assembly.main" : "assembly.slot_main"),
                 assembly == ArmorForgeAssembly.CHEST ? 28 : 18, 60, 32, MUTED);
         centered(graphics, label(weapon ? "weapon.grip" : assembly == ArmorForgeAssembly.HELMET ? "assembly.guard"
@@ -123,7 +130,14 @@ public final class ArmorForgeScreen extends AbstractContainerScreen<ArmorForgeMe
             centered(graphics, label("assembly.energy_short", assembly.sourceCost()), 166, 83, 44, MUTED);
             for (var required : assembly.requirements()) {
                 Slot slot = menu.slots.get(required.slot());
-                if (missingPart(assembly, required.slot()) && !slot.hasItem()) {
+                if (missingPart(assembly, required.slot()) && weapon) {
+                    int missing = required.count() - slot.getItem().getCount();
+                    if (slot.hasItem()) {
+                        graphics.drawString(font, "−" + missing, slot.x, slot.y - 3, ALERT, true);
+                    } else {
+                        centered(graphics, Component.literal("×" + missing), slot.x + 8, slot.y + 4, 16, ALERT);
+                    }
+                } else if (missingPart(assembly, required.slot()) && !slot.hasItem()) {
                     if (required.count() == 1) centered(graphics, Component.literal("!"), slot.x + 8, slot.y + 4, 16, ALERT);
                     else centered(graphics, Component.literal("×" + required.count()), slot.x + 8, slot.y + 4, 16, ALERT);
                 }
@@ -150,7 +164,13 @@ public final class ArmorForgeScreen extends AbstractContainerScreen<ArmorForgeMe
         ForgeFabrication part = menu.fabrication();
         if (part != null) {
             centered(graphics, Component.translatable(part.item().getDescriptionId()), 98, 65, 178, TEXT);
-            centered(graphics, label("fabrication.batch", part.inputCount(), part.outputCount()), 98, 75, 178, MUTED);
+            if (part instanceof WeaponForgePart && menu.workingPage() < 0) {
+                ItemStack input = menu.slots.get(PART_MATERIAL).getItem();
+                int supplied = part.acceptsMaterial(input) ? Math.min(input.getCount(), part.inputCount()) : 0;
+                centered(graphics, label("weapon.batch", supplied, part.inputCount(), part.outputCount()), 98, 75, 178, MUTED);
+            } else {
+                centered(graphics, label("fabrication.batch", part.inputCount(), part.outputCount()), 98, 75, 178, MUTED);
+            }
         }
         centered(graphics, statusText(), 98, 85, 178, statusColor());
     }
@@ -214,6 +234,23 @@ public final class ArmorForgeScreen extends AbstractContainerScreen<ArmorForgeMe
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         renderBackground(graphics);
         super.render(graphics, mouseX, mouseY, partialTick);
+        if (menu.page() == ASSEMBLY_PAGE && menu.assembly() instanceof WeaponForgeAssembly weapon
+                && isHovering(64, 46, 32, 32, mouseX, mouseY)) {
+            List<Component> checklist = new ArrayList<>();
+            checklist.add(weapon.preview().getHoverName());
+            boolean preparing = menu.workingPage() < 0 && !menu.slots.get(ASSEMBLY_RESULT).hasItem();
+            for (var required : weapon.requirements()) {
+                Component part = Component.translatable(required.part().item().getDescriptionId());
+                if (preparing) {
+                    int have = Math.min(menu.slots.get(required.slot()).getItem().getCount(), required.count());
+                    checklist.add(label("weapon.part_count", part, have, required.count()));
+                } else {
+                    checklist.add(label("assembly.quantity", part, required.count()));
+                }
+            }
+            graphics.renderComponentTooltip(font, checklist, mouseX, mouseY);
+            return;
+        }
         renderTooltip(graphics, mouseX, mouseY);
         if (hoveredSlot == null || hoveredSlot.hasItem() || !menu.getCarried().isEmpty()) return;
         int index = hoveredSlot.index;

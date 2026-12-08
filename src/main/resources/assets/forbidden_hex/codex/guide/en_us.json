@@ -3095,7 +3095,8 @@
       "@link/forbidden_hex:armor_parts|",
       "@link/forbidden_hex:armor_forge|",
       "For weapons, put the head at upper left, fasteners beside it and the grip below. Wraps go at upper right and ties below. Follow the diagram for quantities. Each batch yields one weapon. Weapon fabrication and assembly cost no Source; armor costs stay unchanged.",
-      "A sword needs 1 fastener, 1 short grip, 1 wrap and 1 tie. A spear needs 1 fastener, 1 long haft, 1 wrap and 2 ties. A warhammer needs 2 fasteners, 1 long haft, 2 wraps and 2 ties. Their material choices are preserved in the finished weapon."
+      "A sword needs 1 fastener, 1 short grip, 1 wrap and 1 tie. A spear needs 1 fastener, 1 long haft, 1 wrap and 2 ties. A warhammer needs 2 fasteners, 1 long haft, 2 wraps and 2 ties. Their material choices are preserved in the finished weapon.",
+      "To assemble a warhammer, place the head in the upper-left slot. Hover over the hammer in the middle to see how many parts you have supplied and how many you need. Once equipped, let the attack indicator refill before striking to knock the target back."
     ],
     [
       "On the assembly page, put the parts into the slots for that piece. Each batch makes one piece of equipment. Put the two main plates for heavy chest armor into separate primary slots. The material data travels with the parts. For socketing a Soul Crystal, see Soul Crystal in the Source volume.",

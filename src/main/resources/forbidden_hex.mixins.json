@@ -19,6 +19,7 @@
     "LowerNetherWriteRegionMixin",
     "LowerNetherDecorationResetMixin",
     "PlayerFoodExhaustionMixin",
+    "WarhammerHeavyStrikeMixin",
     "RitualCurseFoodDataMixin",
     "RitualCurseHorseRegenMixin",
     "ReworkDamageKnockbackMixin",

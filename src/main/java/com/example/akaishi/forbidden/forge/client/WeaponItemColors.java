@@ -1,17 +1,42 @@
 package com.example.akaishi.forbidden.forge.client;
 
+import com.example.akaishi.forbidden.ForbiddenItemTags;
 import com.example.akaishi.forbidden.familiar.entity.FamiliarMaterialColors;
 import com.example.akaishi.forbidden.weapon.ForgedWeaponItem;
 import com.example.akaishi.forbidden.weapon.WeaponForgeAssembly;
 import com.example.akaishi.forbidden.weapon.WeaponForgePart;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.client.renderer.item.ItemProperties;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.tags.ItemTags;
 import net.minecraftforge.client.event.RegisterColorHandlersEvent;
 
 /** Content colors on vanilla generated-item layers; no custom rendering pipeline. */
 public final class WeaponItemColors {
     private WeaponItemColors() { }
+
+    /** Vanilla model overrides give wood, bone and metal distinct structural pixels. */
+    public static void registerHandleProperties() {
+        ResourceLocation property = new ResourceLocation("forbidden_hex", "weapon_handle_style");
+        for (WeaponForgeAssembly recipe : WeaponForgeAssembly.values()) {
+            ItemProperties.register(recipe.preview().getItem(), property,
+                    (stack, level, entity, seed) -> handleStyle(ForgedWeaponItem.componentMaterial(stack, "grip")));
+        }
+        for (WeaponForgePart part : new WeaponForgePart[]{WeaponForgePart.SHORT_GRIP, WeaponForgePart.LONG_HAFT}) {
+            ItemProperties.register(part.item(), property,
+                    (stack, level, entity, seed) -> handleStyle(part.material(stack)));
+        }
+    }
+
+    private static float handleStyle(ItemStack material) {
+        if (material.isEmpty()) return 0F;
+        if (material.is(ItemTags.PLANKS)) return 1F;
+        if (material.is(Items.BONE) || material.is(Items.BONE_BLOCK)) return 2F;
+        if (material.is(ForbiddenItemTags.MATERIAL_METALS)) return 3F;
+        return 0F;
+    }
 
     public static void register(RegisterColorHandlersEvent.Item event) {
         for (WeaponForgePart part : WeaponForgePart.values()) {

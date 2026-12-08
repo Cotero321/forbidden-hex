@@ -89,6 +89,7 @@ public final class AkaishiForbiddenClientSetup {
         MinecraftForge.EVENT_BUS.register(com.example.akaishi.forbidden.forge.sound.AltarAmbienceSounds.INSTANCE);
         com.example.akaishi.forbidden.forge.familiar.FamiliarMaterialItemProperties.register();
         com.example.akaishi.forbidden.forge.familiar.FamiliarContractItemProperties.register();
+        com.example.akaishi.forbidden.forge.client.WeaponItemColors.registerHandleProperties();
         com.example.akaishi.forbidden.magic.particle.AkaishiMagicParticles.setLocalParticleGate(
                 com.example.akaishi.forbidden.forge.client.visual.ForbiddenVisualBudgets.SPELL::reserveLocal);
         MinecraftForge.EVENT_BUS.register(com.example.akaishi.forbidden.forge.magic.visual.ProjectileTrailEffects.INSTANCE);

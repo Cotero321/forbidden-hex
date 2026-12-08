@@ -1,6 +1,8 @@
 package com.example.akaishi.forbidden.armor;
 
 import com.example.akaishi.forbidden.gui.MachineSlot;
+import com.example.akaishi.forbidden.weapon.WeaponForgeAssembly;
+import com.example.akaishi.forbidden.weapon.WeaponForgePart;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
@@ -34,6 +36,9 @@ public final class ArmorForgeMenu extends AbstractContainerMenu {
             addSlot(new MachineSlot(inventory, index, x(index), y(index)) {
                 @Override public boolean isActive() { return ArmorForgeSlotLayout.page(slotIndex) == page; }
                 @Override public int getMaxStackSize(ItemStack stack) {
+                    if (isWeaponAssemblySlot(slotIndex, stack)) {
+                        return Math.min(super.getMaxStackSize(stack), ForgeAssembly.slotLimit(inventory, slotIndex, stack));
+                    }
                     return isRawMaterial(slotIndex) ? getMaxStackSize() : super.getMaxStackSize(stack);
                 }
                 @Override public ItemStack remove(int amount) {
@@ -79,6 +84,10 @@ public final class ArmorForgeMenu extends AbstractContainerMenu {
         return selected == null ? current : selected;
     }
     public ForgeFabrication fabrication() { return ForgeFabrication.forTemplate(inventory.getItem(PART_TEMPLATE)); }
+    private boolean isWeaponAssemblySlot(int slot, ItemStack stack) {
+        if (slot < ASSEMBLY_MAIN || slot > ASSEMBLY_THREAD) return false;
+        return WeaponForgePart.forPart(stack) != null || ForgeAssembly.identify(inventory) instanceof WeaponForgeAssembly;
+    }
     public boolean usesHeavyTemplate() {
         return ArmorTemplateItems.isHeavyTemplate(inventory.getItem(ArmorForgeSlotLayout.TEMPLATE));
     }

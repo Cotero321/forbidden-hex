@@ -247,7 +247,9 @@ public final class ForgedWeaponItem extends Item {
                         WeaponForgeMaterials.materialName(materials.get(index))).withStyle(ChatFormatting.GRAY));
             }
         }
-        tooltip.add(Component.translatable("tooltip.forbidden_hex.forged_weapon.no_technique").withStyle(ChatFormatting.DARK_GRAY));
+        String technique = recipe == WeaponForgeAssembly.WARHAMMER
+                ? "tooltip.forbidden_hex.forged_weapon.heavy_strike" : "tooltip.forbidden_hex.forged_weapon.no_technique";
+        tooltip.add(Component.translatable(technique).withStyle(ChatFormatting.DARK_GRAY));
     }
 
     private record Stats(double damage, int durability) {

@@ -1,0 +1,9 @@
+{
+  "parent": "minecraft:item/handheld",
+  "display": {
+    "thirdperson_righthand": { "rotation": [0, -90, 48], "translation": [0, 5.25, 0.8], "scale": [1.12, 1.12, 1.12] },
+    "thirdperson_lefthand": { "rotation": [0, 90, -48], "translation": [0, 5.25, 0.8], "scale": [1.12, 1.12, 1.12] },
+    "firstperson_righthand": { "rotation": [0, -90, 30], "translation": [-2.6, 5.5, -2.2], "scale": [0.70, 0.70, 0.70] },
+    "firstperson_lefthand": { "rotation": [0, 90, -30], "translation": [-2.6, 5.5, -2.2], "scale": [0.70, 0.70, 0.70] }
+  }
+}

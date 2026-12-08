@@ -6,5 +6,25 @@
     "layer2": "forbidden_hex:item/forged_sword_wrap",
     "layer3": "forbidden_hex:item/forged_sword_fastener",
     "layer4": "forbidden_hex:item/forged_sword_tie"
-  }
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "forbidden_hex:weapon_handle_style": 1
+      },
+      "model": "forbidden_hex:item/forged_sword_wood"
+    },
+    {
+      "predicate": {
+        "forbidden_hex:weapon_handle_style": 2
+      },
+      "model": "forbidden_hex:item/forged_sword_bone"
+    },
+    {
+      "predicate": {
+        "forbidden_hex:weapon_handle_style": 3
+      },
+      "model": "forbidden_hex:item/forged_sword_metal"
+    }
+  ]
 }

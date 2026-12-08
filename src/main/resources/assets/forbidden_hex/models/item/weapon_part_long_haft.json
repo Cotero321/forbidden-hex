@@ -2,5 +2,25 @@
   "parent": "minecraft:item/generated",
   "textures": {
     "layer0": "forbidden_hex:item/weapon_part_long_haft"
-  }
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "forbidden_hex:weapon_handle_style": 1
+      },
+      "model": "forbidden_hex:item/weapon_part_long_haft_wood"
+    },
+    {
+      "predicate": {
+        "forbidden_hex:weapon_handle_style": 2
+      },
+      "model": "forbidden_hex:item/weapon_part_long_haft_bone"
+    },
+    {
+      "predicate": {
+        "forbidden_hex:weapon_handle_style": 3
+      },
+      "model": "forbidden_hex:item/weapon_part_long_haft_metal"
+    }
+  ]
 }

@@ -1,0 +1,10 @@
+{
+  "parent": "forbidden_hex:item/warhammer_handheld",
+  "textures": {
+    "layer0": "forbidden_hex:item/forged_warhammer_handle_bone",
+    "layer1": "forbidden_hex:item/forged_warhammer_head",
+    "layer2": "forbidden_hex:item/forged_warhammer_wrap",
+    "layer3": "forbidden_hex:item/forged_warhammer_fastener",
+    "layer4": "forbidden_hex:item/forged_warhammer_tie"
+  }
+}
