@@ -3075,5 +3075,9 @@
   "subtitles.forbidden_hex.ritual.backlash": "仪式：反冲",
   "subtitles.forbidden_hex.equipment.witch_oven_finish": "女巫烤炉：出料",
   "subtitles.forbidden_hex.chimera.sfx.orb_impact": "奇美拉法球：撞击",
-  "subtitles.forbidden_hex.agaitolos.sfx.shift_arrive": "阿盖托洛丝：换位落定"
+  "subtitles.forbidden_hex.agaitolos.sfx.shift_arrive": "阿盖托洛丝：换位落定",
+  "item.forbidden_hex.woodland_altar_note": "受潮的祭坛残记",
+  "lore.forbidden_hex.woodland_altar_note.1": "“粉末怕雨。根与种子应另存于干燥处。”",
+  "lore.forbidden_hex.woodland_altar_note.2": "纸角画着一只坩埚，旁边留有石环的拓痕。",
+  "structure.forbidden_hex.woodland_altar": "林间残祭坛"
 }

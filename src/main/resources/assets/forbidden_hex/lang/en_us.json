@@ -3075,5 +3075,9 @@
   "subtitles.forbidden_hex.ritual.backlash": "Ritual recoils",
   "subtitles.forbidden_hex.equipment.witch_oven_finish": "Witch oven finishes cooking",
   "subtitles.forbidden_hex.chimera.sfx.orb_impact": "Chimera orb strikes",
-  "subtitles.forbidden_hex.agaitolos.sfx.shift_arrive": "Agaitolos arrives"
+  "subtitles.forbidden_hex.agaitolos.sfx.shift_arrive": "Agaitolos arrives",
+  "item.forbidden_hex.woodland_altar_note": "Damp Altar Note",
+  "lore.forbidden_hex.woodland_altar_note.1": "“Keep the powder dry. Store roots and seeds separately.”",
+  "lore.forbidden_hex.woodland_altar_note.2": "A cauldron sketch sits beside a rubbing of a stone ring.",
+  "structure.forbidden_hex.woodland_altar": "Ruined Woodland Altar"
 }

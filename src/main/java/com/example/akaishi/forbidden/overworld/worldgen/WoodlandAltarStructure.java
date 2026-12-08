@@ -1,0 +1,122 @@
+package com.example.akaishi.forbidden.overworld.worldgen;
+
+import com.mojang.serialization.Codec;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.QuartPos;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.NoiseColumn;
+import net.minecraft.world.level.ServerLevelAccessor;
+import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
+import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
+import net.minecraft.world.level.levelgen.structure.Structure;
+import net.minecraft.world.level.levelgen.structure.StructureType;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
+
+import java.util.Optional;
+
+/** One 13x13 template, surveyed without loading terrain chunks or editing terrain noise. */
+public final class WoodlandAltarStructure extends Structure {
+    public static final Codec<WoodlandAltarStructure> CODEC = simpleCodec(WoodlandAltarStructure::new);
+    static final ResourceLocation TEMPLATE = new ResourceLocation("forbidden_hex", "overworld/woodland_altar");
+    static final int WIDTH = 13;
+    static final int MAX_HEIGHT = 6;
+    static final int MAX_SUPPORT = 2;
+    static final BlockPos PIVOT = new BlockPos(6, 0, 6);
+
+    public WoodlandAltarStructure(StructureSettings settings) {
+        super(settings);
+    }
+
+    @Override
+    public StructureType<?> type() {
+        return OverworldWorldgen.WOODLAND_ALTAR.get();
+    }
+
+    @Override
+    protected Optional<GenerationStub> findGenerationPoint(GenerationContext context) {
+        // Natural starts receive a ChunkAccess rather than a level in 1.20.1.
+        // The biome tag gates natural dimensions; also reject non-overworld noise settings.
+        if (context.heightAccessor() instanceof ServerLevelAccessor level
+                && !level.getLevel().dimension().equals(Level.OVERWORLD)) {
+            return Optional.empty();
+        }
+        if (context.chunkGenerator() instanceof NoiseBasedChunkGenerator noise
+                && !noise.stable(NoiseGeneratorSettings.OVERWORLD)
+                && !noise.stable(NoiseGeneratorSettings.LARGE_BIOMES)
+                && !noise.stable(NoiseGeneratorSettings.AMPLIFIED)) {
+            return Optional.empty();
+        }
+        var loaded = context.structureTemplateManager().get(TEMPLATE);
+        if (loaded.isEmpty() || !fitsTemplateContract(loaded.get())) {
+            return Optional.empty();
+        }
+
+        // Coordinates 2..14 stay in the start chunk for every rotation about (6,0,6).
+        int x0 = context.chunkPos().getMinBlockX() + 2;
+        int z0 = context.chunkPos().getMinBlockZ() + 2;
+        int centerHeight = baseHeight(context, x0 + 6, z0 + 6);
+        if (!validBiome(context, x0 + 6, centerHeight - 1, z0 + 6)) {
+            return Optional.empty();
+        }
+        int lowest = Integer.MAX_VALUE;
+        int highest = Integer.MIN_VALUE;
+        NoiseColumn[] columns = new NoiseColumn[WIDTH * WIDTH];
+        for (int z = 0; z < WIDTH; z++) {
+            for (int x = 0; x < WIDTH; x++) {
+                int surface = baseHeight(context, x0 + x, z0 + z) - 1;
+                lowest = Math.min(lowest, surface);
+                highest = Math.max(highest, surface);
+                if (highest - lowest > MAX_SUPPORT
+                        || surface - MAX_SUPPORT - 1 < context.heightAccessor().getMinBuildHeight()
+                        || surface + MAX_HEIGHT > context.heightAccessor().getMaxBuildHeight()
+                        || !validBiome(context, x0 + x, surface, z0 + z)) {
+                    return Optional.empty();
+                }
+                NoiseColumn column = context.chunkGenerator().getBaseColumn(
+                        x0 + x, z0 + z, context.heightAccessor(), context.randomState());
+                // WORLD_SURFACE_WG includes liquids. Require dry solid ground and a solid crust.
+                if (!WoodlandAltarProcessor.isNaturalGround(column.getBlock(surface))
+                        || !WoodlandAltarProcessor.isNaturalGround(column.getBlock(surface - 1))) {
+                    return Optional.empty();
+                }
+                columns[z * WIDTH + x] = column;
+            }
+        }
+        if (highest + MAX_HEIGHT > context.heightAccessor().getMaxBuildHeight()) {
+            return Optional.empty();
+        }
+        // Reject fluid pockets and obstructions throughout the final six-block vertical span.
+        for (NoiseColumn column : columns) {
+            for (int y = highest + 1; y < highest + MAX_HEIGHT; y++) {
+                if (!column.getBlock(y).isAir()) {
+                    return Optional.empty();
+                }
+            }
+        }
+        // y0 replaces the highest natural ground layer; lower columns need at most two supports.
+        BlockPos origin = new BlockPos(x0, highest, z0);
+        Rotation rotation = Rotation.getRandom(context.random());
+        return Optional.of(new GenerationStub(origin.offset(PIVOT), builder -> builder.addPiece(
+                new WoodlandAltarPiece(context.structureTemplateManager(), origin, rotation))));
+    }
+
+    static boolean fitsTemplateContract(StructureTemplate template) {
+        var size = template.getSize();
+        return size.getX() == WIDTH && size.getZ() == WIDTH
+                && size.getY() > 0 && size.getY() <= MAX_HEIGHT;
+    }
+
+    private static int baseHeight(GenerationContext context, int x, int z) {
+        return context.chunkGenerator().getBaseHeight(x, z, Heightmap.Types.WORLD_SURFACE_WG,
+                context.heightAccessor(), context.randomState());
+    }
+
+    private static boolean validBiome(GenerationContext context, int x, int y, int z) {
+        return context.validBiome().test(context.biomeSource().getNoiseBiome(
+                QuartPos.fromBlock(x), QuartPos.fromBlock(y), QuartPos.fromBlock(z),
+                context.randomState().sampler()));
+    }
+}

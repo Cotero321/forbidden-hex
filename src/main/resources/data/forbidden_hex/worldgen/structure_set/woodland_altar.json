@@ -1,0 +1,15 @@
+{
+  "structures": [
+    {
+      "structure": "forbidden_hex:woodland_altar",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 28,
+    "separation": 12,
+    "salt": 86421357,
+    "spread_type": "linear"
+  }
+}

@@ -107,4 +107,5 @@ changelog.txt
 *.schem
 *.litematic
 *.nbt
+!/src/main/resources/data/forbidden_hex/structures/**/*.nbt
 !/src/generated/resources/data/forbidden_hex/structures/source_altar_empty.nbt
