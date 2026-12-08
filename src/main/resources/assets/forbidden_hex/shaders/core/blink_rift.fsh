@@ -7,8 +7,6 @@
 //   2 风痕：U = 沿线米数，V = 横向 0..1；断续流动。
 //   3 到达涡环：方片 UV 0..1，三臂旋涡 + 外环 0.9。
 // 张开、淡出、近相机淡出与第一人称压暗写在顶点 alpha 里。
-
-uniform sampler2D Sampler0;
 uniform vec4 ColorModulator;
 uniform float FogStart;
 uniform float FogEnd;

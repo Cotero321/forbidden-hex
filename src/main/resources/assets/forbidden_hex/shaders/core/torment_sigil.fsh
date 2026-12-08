@@ -6,8 +6,6 @@
 //   1 锥刺：U = 刺根 0 到刺尖 1，V = 横向 0..1；宽度在着色器里收尖。
 //   2 痛点闪光：方片 UV 0..1，环 0.82 + 三道向内的刺纹。
 // 成形、脉冲增亮与淡出写在顶点 alpha 里。
-
-uniform sampler2D Sampler0;
 uniform vec4 ColorModulator;
 uniform float FogStart;
 uniform float FogEnd;

@@ -9,8 +9,6 @@
 //   3 冰雾/冰光（加色）：面向相机方片；冷白柔光 + 4 道细芒。
 //   4 暗脉冲（SHADER_ALPHA）：水平方片；0.85 处深色环带，内缘带霜边。
 // 成形、淡出与近相机淡出写在顶点 alpha 里。
-
-uniform sampler2D Sampler0;
 uniform vec4 ColorModulator;
 uniform float FogStart;
 uniform float FogEnd;

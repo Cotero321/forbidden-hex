@@ -9,8 +9,6 @@
 //   4 消失烟团：面向相机方片，参差烟边。
 //   5 存活暗雾：面向相机方片，柔和衰减。
 //   6 法圈亮缘 / 命中小环（加色）：方片，环 0.9 与 0.52。
-
-uniform sampler2D Sampler0;
 uniform vec4 ColorModulator;
 uniform float FogStart;
 uniform float FogEnd;

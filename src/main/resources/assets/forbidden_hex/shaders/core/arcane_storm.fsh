@@ -8,8 +8,6 @@
 //   3 涡柱：U = 绕圈 0..4（整数周期，接缝连续），V = 高度 0..1。
 //   4 地痕：U = 沿线米数，V = 横向 0..1。
 // 淡入淡出、近相机淡出写在顶点 alpha 里。
-
-uniform sampler2D Sampler0;
 uniform vec4 ColorModulator;
 uniform float FogStart;
 uniform float FogEnd;

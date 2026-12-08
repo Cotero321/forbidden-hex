@@ -8,8 +8,6 @@
 //   3 冲击小环：面向相机方片，参差环 0.85 + 碎尘。
 //   4 盾面贴片：朝施法者的方片，蜂窝纹 + 5 道放射碎裂 + 中心闪。
 // 成形、淡出与近相机淡出写在顶点 alpha 里。
-
-uniform sampler2D Sampler0;
 uniform vec4 ColorModulator;
 uniform float FogStart;
 uniform float FogEnd;

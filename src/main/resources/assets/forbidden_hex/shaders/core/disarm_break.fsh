@@ -6,8 +6,6 @@
 //   1 爆环：面向相机方片；0.75 处冲击环 + 内侧闪光 + 12 道放射碎芒。
 //   2 缴械印：面向相机方片；外圆 + 一柄竖剑剪影，被一道斜杠贯穿（禁持记号），外缘缓转 6 齿。
 // 成形、淡出与近相机淡出写在顶点 alpha 里。
-
-uniform sampler2D Sampler0;
 uniform vec4 ColorModulator;
 uniform float FogStart;
 uniform float FogEnd;

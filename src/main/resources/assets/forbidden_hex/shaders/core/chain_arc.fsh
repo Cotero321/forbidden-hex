@@ -6,8 +6,6 @@
 //   1 落点闪：面向相机方片，UV 0..1；中心核闪 + 6 道星芒 + 外环 0.85 + 放射火花。
 //   2 出手光晕：面向相机方片；柔光球 + 5 道细碎电纹。
 // 成形、淡出与近相机淡出写在顶点 alpha 里。
-
-uniform sampler2D Sampler0;
 uniform vec4 ColorModulator;
 uniform float FogStart;
 uniform float FogEnd;

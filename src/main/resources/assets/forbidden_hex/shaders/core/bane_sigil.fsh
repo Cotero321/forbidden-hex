@@ -7,8 +7,6 @@
 //   2 骨印命中印：面向相机方片；空心四尖星 + 两道 ±45° 白芯斩痕 + 0.86 细环。
 //   3 节印命中印：同上，六尖星。
 // 成形、淡出与近相机淡出写在顶点 alpha 里。
-
-uniform sampler2D Sampler0;
 uniform vec4 ColorModulator;
 uniform float FogStart;
 uniform float FogEnd;

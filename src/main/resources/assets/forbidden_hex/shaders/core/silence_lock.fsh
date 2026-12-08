@@ -6,8 +6,6 @@
 //     锁扣之间一圈缓转的细刻纹；锁扣收紧由调用方缩放几何完成。
 //   1 缄印：面向相机方片；外圆 + 横贯的缄口线 + 5 道缝线，外缘 8 道短芒。
 // 成形、淡出与近相机淡出写在顶点 alpha 里。
-
-uniform sampler2D Sampler0;
 uniform vec4 ColorModulator;
 uniform float FogStart;
 uniform float FogEnd;

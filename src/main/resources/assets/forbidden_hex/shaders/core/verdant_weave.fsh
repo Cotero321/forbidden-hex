@@ -7,8 +7,6 @@
 //   2 愈环：水平方片；0.78 主环 + 绕环起伏的细藤 + 12 颗环外芽点 + 内侧淡光，加色。
 //   3 愈光点：面向相机方片；白芯 + 5 瓣小花晕，加色。
 // 成形、淡出与近相机淡出写在顶点 alpha 里。
-
-uniform sampler2D Sampler0;
 uniform vec4 ColorModulator;
 uniform float FogStart;
 uniform float FogEnd;
