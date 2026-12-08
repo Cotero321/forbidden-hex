@@ -3091,5 +3091,9 @@
   "item.forbidden_hex.wayside_well_note": "褪色的井边告示",
   "lore.forbidden_hex.wayside_well_note.1": "“井水已涸，请沿旧路寻找溪流。”",
   "lore.forbidden_hex.wayside_well_note.2": "纸角还留着更换井绳与清理碎石的记号。",
-  "structure.forbidden_hex.ruined_wayside_well": "荒废石井"
+  "structure.forbidden_hex.ruined_wayside_well": "荒废石井",
+  "item.forbidden_hex.watchpost_note": "最后一页巡路簿",
+  "lore.forbidden_hex.watchpost_note.1": "“北墙松动，夜里不要登上木台。”",
+  "lore.forbidden_hex.watchpost_note.2": "值守人的名字被雨水洗淡，只剩几笔道路与天气的记录。",
+  "structure.forbidden_hex.ruined_watchpost": "坍塌哨塔"
 }

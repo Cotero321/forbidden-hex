@@ -34,6 +34,10 @@ public final class WoodlandAltarStructure extends Structure {
             new ResourceLocation("forbidden_hex", "overworld/ruined_wayside_well");
     public static final Codec<WoodlandAltarStructure> RUINED_WAYSIDE_WELL_CODEC =
             simpleCodec(settings -> new WoodlandAltarStructure(settings, RUINED_WAYSIDE_WELL_TEMPLATE));
+    static final ResourceLocation RUINED_WATCHPOST_TEMPLATE =
+            new ResourceLocation("forbidden_hex", "overworld/ruined_watchpost");
+    public static final Codec<WoodlandAltarStructure> RUINED_WATCHPOST_CODEC =
+            simpleCodec(settings -> new WoodlandAltarStructure(settings, RUINED_WATCHPOST_TEMPLATE));
     static final int WIDTH = 13;
     static final int MAX_HEIGHT = 6;
     static final int MAX_SUPPORT = 2;
@@ -51,6 +55,9 @@ public final class WoodlandAltarStructure extends Structure {
 
     @Override
     public StructureType<?> type() {
+        if (templateId.equals(RUINED_WATCHPOST_TEMPLATE)) {
+            return OverworldWorldgen.RUINED_WATCHPOST.get();
+        }
         if (templateId.equals(RUINED_WAYSIDE_WELL_TEMPLATE)) {
             return OverworldWorldgen.RUINED_WAYSIDE_WELL.get();
         }
@@ -89,9 +96,10 @@ public final class WoodlandAltarStructure extends Structure {
         }
         int lowest = Integer.MAX_VALUE;
         int highest = Integer.MIN_VALUE;
-        // The open camp and well need flatter sites; keep the altar and hut's two-block limit.
+        // The open camp, well and watchpost need flatter sites; keep the altar and hut's two-block limit.
         int maxTerrainDifference = templateId.equals(ABANDONED_WOODLAND_CAMP_TEMPLATE)
-                || templateId.equals(RUINED_WAYSIDE_WELL_TEMPLATE) ? 1 : MAX_SUPPORT;
+                || templateId.equals(RUINED_WAYSIDE_WELL_TEMPLATE)
+                || templateId.equals(RUINED_WATCHPOST_TEMPLATE) ? 1 : MAX_SUPPORT;
         NoiseColumn[] columns = new NoiseColumn[WIDTH * WIDTH];
         for (int z = 0; z < WIDTH; z++) {
             for (int x = 0; x < WIDTH; x++) {
@@ -147,7 +155,8 @@ public final class WoodlandAltarStructure extends Structure {
         return TEMPLATE.toString().equals(templateName)
                 || RUINED_HERBALIST_HUT_TEMPLATE.toString().equals(templateName)
                 || ABANDONED_WOODLAND_CAMP_TEMPLATE.toString().equals(templateName)
-                || RUINED_WAYSIDE_WELL_TEMPLATE.toString().equals(templateName);
+                || RUINED_WAYSIDE_WELL_TEMPLATE.toString().equals(templateName)
+                || RUINED_WATCHPOST_TEMPLATE.toString().equals(templateName);
     }
 
     static boolean fitsTemplateContract(StructureTemplate template) {

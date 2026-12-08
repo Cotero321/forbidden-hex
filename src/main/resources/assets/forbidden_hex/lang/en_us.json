@@ -3091,5 +3091,9 @@
   "item.forbidden_hex.wayside_well_note": "Faded Well Notice",
   "lore.forbidden_hex.wayside_well_note.1": "“The well has run dry. Follow the old road to find a stream.”",
   "lore.forbidden_hex.wayside_well_note.2": "The corner of the paper still bears notes on replacing the well rope and clearing rubble.",
-  "structure.forbidden_hex.ruined_wayside_well": "Ruined Wayside Well"
+  "structure.forbidden_hex.ruined_wayside_well": "Ruined Wayside Well",
+  "item.forbidden_hex.watchpost_note": "Last Page of the Patrol Log",
+  "lore.forbidden_hex.watchpost_note.1": "“The north wall is loose. Stay off the wooden platform at night.”",
+  "lore.forbidden_hex.watchpost_note.2": "Rain has faded the watchkeeper's name, leaving only a few notes on the roads and weather.",
+  "structure.forbidden_hex.ruined_watchpost": "Ruined Watchpost"
 }
