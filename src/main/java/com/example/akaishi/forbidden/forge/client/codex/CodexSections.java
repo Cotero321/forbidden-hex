@@ -39,7 +39,7 @@ final class CodexSections {
         return switch (node.family()) {
             case "world" -> Set.of("forbidden_codex", "sanity", "shadows", "unnameable").contains(id) ? "world_beginning"
                     : Set.of("ember_nether", "nether_ores").contains(id) ? "world_nether"
-                    : Set.of("withered_beasts", "ash_fauna").contains(id) ? "world_creatures" : "world_court";
+                    : Set.of("withered_beasts", "ash_fauna").contains(parent) ? "world_creatures" : "world_court";
             case "spellcraft" -> {
                 if (parent.equals("ancient_spells")) {
                     var spell = java.util.Arrays.stream(AncientSpell.values()).filter(value -> id.equals("ancient_" + value.id())).findFirst();
@@ -64,8 +64,8 @@ final class CodexSections {
             case "witchcraft" -> {
                 if (parent.equals("ritual")) yield id.equals("ritual_white_catalog") || id.endsWith("_rain") ? "ritual_white"
                         : id.equals("ritual_red_catalog") ? "ritual_red" : id.equals("ritual_ender_catalog") ? "ritual_ender" : "ritual_basics";
-                yield id.startsWith("white_") ? "ritual_white" : id.startsWith("red_") ? "ritual_red"
-                        : id.startsWith("ender_") ? "ritual_ender" : id.equals("summon_chimera") ? "ritual_summoning"
+                yield parent.startsWith("white_") ? "ritual_white" : parent.startsWith("red_") ? "ritual_red"
+                        : parent.startsWith("ender_") ? "ritual_ender" : id.equals("summon_chimera") ? "ritual_summoning"
                         : parent.equals("fume") ? "witch_fumes" : "witch_brewing";
             }
             default -> throw new IllegalArgumentException("Unknown codex volume " + node.family());

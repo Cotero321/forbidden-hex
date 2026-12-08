@@ -99,7 +99,7 @@ public final class CodexReadingProgress {
         state.markCodexUnlock(PREFIX + fact);
     }
 
-    private static boolean seen(SanityState state, String fact) {
+    static boolean seen(SanityState state, String fact) {
         return state.hasCodexUnlock(PREFIX + fact);
     }
 
@@ -117,7 +117,7 @@ public final class CodexReadingProgress {
             if (visible <= previous) continue;
             state.recordCodexKnowledge(id, visible);
             var topic = com.example.akaishi.forbidden.codex.CodexTopics.get(node.id());
-            if (topic != null) {
+            if (topic != null && !topic.experience()) {
                 if (baseline || previous == 0 && !state.hasUnreadCodexKnowledge(topic.parentId().toString(), visible)) {
                     state.markCodexKnowledgeRead(id, visible);
                 }
@@ -143,6 +143,7 @@ public final class CodexReadingProgress {
         if (topic != null) {
             int inherited = visibleStages(player, state, CodexTable.get(topic.parentId()));
             if (inherited < topic.firstStage()) return 0;
+            if (topic.experience()) return CodexExperienceNotes.visibleStages(state, topic);
             String fact = topic.fact();
             if (fact.startsWith("ancient/") && !state.hasCodexUnlock(CodexMaterials.savedKey(fact))) return 0;
             var magic = MagicStates.state(player);
@@ -387,6 +388,7 @@ public final class CodexReadingProgress {
             observeNetherStructures(player, state, pos);
         }
         boolean scanNether = level.dimension() == Level.NETHER && (witnessed(state, BEASTS) < 4
+                || !seen(state, "entity/withered_cow")
                 || witnessed(state, FAUNA) < FAUNA.size() || !seen(state, "entity/withered_remnant")
                 || seen(state, "ember_court") && !seen(state, "entity/agaitolos"));
         boolean scanChimera = level.dimension() == Level.OVERWORLD && !seen(state, "entity/chimera");

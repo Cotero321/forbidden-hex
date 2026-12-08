@@ -106,17 +106,18 @@
   "withered_beasts": [
     [
       "A cow stared at me for a quarter of an hour. I sheathed the dagger and it kept staring. I set my bucket on the ground and it bent to chew the ear of wheat caught in the handle. After that I always brought two handfuls for the herd, one for her and one for the calf.",
-      "Withered Cows and Withered Pigs live in Ashen Meadow and Duskroot Woodland. Withered Sheep prefer the meadows. Milk an adult cow with an empty Bucket. Breed cows and sheep with Wheat. Both hit back if struck, so sheathe your weapon before tending them. Cows and pigs have the drops of their ordinary counterparts.",
+      "Withered Cows and Withered Pigs live in Ashen Meadow and Duskroot Woodland. Withered Sheep prefer the meadows. Milk an adult cow with an empty Bucket. Breed cows with Velvet Beans and sheep with Ash Wheat. Both hit back if struck, so sheathe your weapon before tending them. Cows and pigs have the drops of their ordinary counterparts.",
       "The drops pages show each creature's spoils and their conditions. Use the projection key on a drops page that supports it.",
       "A thought · Only one trail of the same hoofprints crossed the pile of obsidian.",
       "@ref/source/forbidden_hex:withered_cow_milk|",
       "@ref/source/forbidden_hex:withered_sheep_shearing|",
       "@ref/drop/forbidden_hex:withered_cow|",
       "@ref/drop/forbidden_hex:withered_pig|",
-      "@ref/drop/forbidden_hex:withered_sheep|"
+      "@ref/drop/forbidden_hex:withered_sheep|",
+      "@link/forbidden_hex:experience_withered_cow|"
     ],
     [
-      "Withered Hoglins live in Duskroot Woodland. Withered Zoglins inhabit Cinder Hills and Obsidian Tables. Withered Zombified Piglins also enter the openwood and can drop Rotten Flesh. Breed Withered Pigs with Carrots, Potatoes or Beetroot. Use Wheat for the cows and sheep.",
+      "Withered Hoglins live in Duskroot Woodland. Withered Zoglins inhabit Cinder Hills and Obsidian Tables. Withered Zombified Piglins also enter the openwood and can drop Rotten Flesh. Breed Withered Pigs with Carrots, Potatoes or Beetroot. Use Velvet Beans for cows and Ash Wheat for sheep.",
       "The drops pages show each creature's spoils and their conditions. Use the projection key on a drops page that supports it.",
       "A thought · The shadow of a pair of horns stood taller than a horse's ears.",
       "@ref/drop/forbidden_hex:withered_hoglin|",
@@ -1446,7 +1447,8 @@
       "@link/forbidden_hex:material_metals|",
       "@link/forbidden_hex:material_hides|",
       "@link/forbidden_hex:material_threads|",
-      "@link/forbidden_hex:material_silks|"
+      "@link/forbidden_hex:material_silks|",
+      "@link/forbidden_hex:experience_source_silk|"
     ],
     [
       "@link/forbidden_hex:material_activation|"
@@ -1899,7 +1901,8 @@
       "A thought · Which bell has to be there from the start, and which rings after the circle has turned?",
       "@ref/ritual/forbidden_hex:white_skip_night|",
       "@link/forbidden_hex:ritual_layout|",
-      "@link/forbidden_hex:ritual_offerings|"
+      "@link/forbidden_hex:ritual_offerings|",
+      "@link/forbidden_hex:experience_skip_night|"
     ]
   ],
   "red_summon_lightning": [
@@ -2924,7 +2927,8 @@
       "@link/forbidden_hex:material_processing|",
       "@link/forbidden_hex:material_threads|",
       "@link/forbidden_hex:stone_uses|",
-      "@link/forbidden_hex:transmutation|"
+      "@link/forbidden_hex:transmutation|",
+      "@link/forbidden_hex:experience_source_silk|"
     ],
     [
       "@ref/recipe/forbidden_hex:materials/source_silk|",
@@ -3193,6 +3197,94 @@
       "@link/forbidden_hex:chimera_furnace|",
       "@link/forbidden_hex:familiar_skills|",
       "@link/forbidden_hex:chimera|"
+    ]
+  ],
+  "experience_source_silk": [
+    [
+      "Contact · Source Silk",
+      "Obtaining ordinary or activated Source Silk opens this note. Check its state first. Possessing a finished piece does not prove that you made it.",
+      "Try making ordinary silk at a Source Workbench, or watch an Activation Infuser finish a batch. Actual experience adds to the note; no scanning tool is needed.",
+      "@link/forbidden_hex:material_silks|"
+    ],
+    [
+      "Processing · A finished piece at the workbench",
+      "Place ordinary Moonlight Brocade in the center of a Source Workbench, add ordinary Aurum and Alchemical White Salt, and supply source energy from an altar. See Silk Materials for the official layout and cost. Keep the ingredients in the ordinary state required by the recipe.",
+      "Successfully making Source Silk yourself reveals this part. Pressing the craft button with wrong ingredients, too little energy or an occupied result slot records no success.",
+      "@link/forbidden_hex:material_silks|",
+      "@link/forbidden_hex:material_processing|"
+    ],
+    [
+      "Practice · Witnessing activation finish",
+      "Put ordinary Source Silk and the required Biomass into an Activation Infuser, supply source energy, and wait for the activated product to enter its output slot. Inserting ingredients or opening the machine is not a completed activation.",
+      "Watch the machine finish from within eight blocks, facing it with a clear view. This records witnessing activation, not being its maker. A later practical observation can also fill in earlier general advice without making you repeat it.",
+      "@link/forbidden_hex:material_activation|"
+    ],
+    [
+      "Understanding · Connecting the change to its use",
+      "Activation changes the material state. It remains Source Silk, but a recipe can require either its ordinary or activated form. A shared name does not make the two interchangeable.",
+      "This conclusion appears after witnessing the activation and learning the original Transmutation research. Consult the process diagrams and material appendix when making parts; there is no second research fee.",
+      "@link/forbidden_hex:transmutation|",
+      "@link/forbidden_hex:familiar_materials|",
+      "@link/forbidden_hex:armor_parts|"
+    ]
+  ],
+  "experience_skip_night": [
+    [
+      "Contact · The rite of dawn begins",
+      "Start the White Rite of Dawn at night in the Overworld. Complete the circle, center item and first offerings, then right-click the core with an empty main hand. Inspecting the circle or receiving a refusal does not count as starting it. The original rite chapter has the full layout.",
+      "Starting it yourself, or watching it start with a clear view while facing the core from within eight blocks, opens this note.",
+      "@link/forbidden_hex:white_skip_night|",
+      "@link/forbidden_hex:ritual_layout|"
+    ],
+    [
+      "Observation · Offerings and energy are actually taken",
+      "A turning circle does not guarantee continued progress. After the first stage takes its Bone Meal, supply a Gold Ingot and the other Bell for stage two. Both stages need a steady source energy supply. Read the core message before replacing missing offerings or restoring power.",
+      "This part appears after watching an actual energy payment from within eight blocks, facing the core with a clear view. A waiting second that only checks whether power has returned does not count.",
+      "@link/forbidden_hex:ritual_offerings|",
+      "@link/forbidden_hex:ritual_power|",
+      "@link/forbidden_hex:ritual_interruption|"
+    ],
+    [
+      "Practice · Waiting for dawn yourself",
+      "Only a successful completion of a rite you started records this part. Watching another player start or power it remains observation. Cancellation, failure and refusal never count as success.",
+      "Success advances time to the next morning and consumes the Bell in the core. One Bell must be in the core from the start; keep the other for a stage-two pedestal. Bring both.",
+      "@link/forbidden_hex:white_skip_night|"
+    ],
+    [
+      "Understanding · Start, progress and outcome",
+      "First build the circle correctly, then supply each stage and keep the altar feeding it. Only then comes the outcome. Starting does not guarantee success, and a pause is not an immediate failure.",
+      "Complete the rite yourself and learn its original research to reveal this conclusion. The note records experience; the original chapter still gives its success chance, costs and failure consequences.",
+      "@link/forbidden_hex:white_skip_night|",
+      "@link/forbidden_hex:ritual|"
+    ]
+  ],
+  "experience_withered_cow": [
+    [
+      "Encounter · A Withered Cow",
+      "Look directly at a nearby Withered Cow in Ashen Meadow or Duskroot Woodland to open this note. It can be kept as livestock, but strikes back when hurt. Sheathe your weapon before approaching.",
+      "Try feeding it Velvet Beans or milking an adult with an empty Bucket. You need not attack it to complete the note.",
+      "@link/forbidden_hex:withered_beasts|",
+      "@link/forbidden_hex:herbs|"
+    ],
+    [
+      "Observation · What it will eat",
+      "Withered Cows eat Velvet Beans. Feeding a calf helps it grow; an adult ready to breed enters love mode. Withered Sheep eat Ash Wheat instead. The feeds are not interchangeable.",
+      "A personal feeding counts only when growth or love mode actually changes. Clicking an adult still on breeding cooldown does not create another observation.",
+      "@link/forbidden_hex:herbs|",
+      "@link/forbidden_hex:withered_beasts|"
+    ],
+    [
+      "Practice · A bucket of milk",
+      "Use an empty Bucket on an adult Withered Cow and receive milk to reveal this part. Calves cannot be milked. Owning a bought or found Milk Bucket does not prove you milked a Withered Cow.",
+      "Milking first can also reveal the earlier general advice. There is no fixed feeding-then-milking order, and the note does not claim you performed an action you have not taken.",
+      "@link/forbidden_hex:withered_beasts|"
+    ],
+    [
+      "Understanding · Keeping a herd in the Nether",
+      "Distinguish calves from adults, bring Velvet Beans and empty Buckets, and leave room for the herd to move. Retaliation is a defensive response, not a step needed for milk or breeding.",
+      "Milk a cow yourself and learn the original Withered Beasts research to reveal this conclusion. Repeated feeding or milking grants no extra research reward and adds no sanity burden.",
+      "@link/forbidden_hex:withered_beasts|",
+      "@link/forbidden_hex:herbs|"
     ]
   ]
 }

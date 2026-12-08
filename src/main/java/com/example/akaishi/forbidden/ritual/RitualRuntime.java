@@ -1,6 +1,7 @@
 package com.example.akaishi.forbidden.ritual;
 
 import com.example.akaishi.forbidden.forge.CodexReadingProgress;
+import com.example.akaishi.forbidden.forge.CodexExperienceNotes;
 import com.example.akaishi.forbidden.altar.SourceAltarBlockEntity;
 import com.example.akaishi.forbidden.altar.SourceEnergyNetwork;
 import com.example.akaishi.forbidden.api.sanity.SanityChangeSource;
@@ -221,6 +222,7 @@ public final class RitualRuntime {
             entity.markRunChanged();
         }
         entity.syncFx(true, false, run.rate(def, 0), null, matchedMask(def, entity.summary()));
+        CodexExperienceNotes.ritualStarted(level, core, player, def.id());
         Component started = msg("started", name(def), Math.round(chance * 100));
         List<Player> audience = playersInRange(level, core, player);
         for (Player viewer : audience) showResult(viewer, run, started);
@@ -735,6 +737,7 @@ public final class RitualRuntime {
             // Only a committed stage whose initial transfer succeeded is audible. The persisted
             // feeding edge excludes holds, repeated seconds and restored fed stages.
             if (enteredStage) RitualSounds.stage(level, core, def.stages().get(run.stage));
+            if (paid) CodexExperienceNotes.ritualPowered(level, core, def.id());
             if (paid && ++run.second >= run.duration(def, run.stage)) {
                 run.stage++;
                 run.second = 0;
@@ -1025,6 +1028,7 @@ public final class RitualRuntime {
             for (Outcome outcome : def.outcomes()) runOutcome(level, core, initiator, outcome);
         }
         if (initiator instanceof ServerPlayer server) CodexReadingProgress.mark(server, "ritual_success");
+        CodexExperienceNotes.ritualCompleted(initiator, def.id());
         Component result = msg("success", name(def));
         List<Player> audience = playersInRange(level, core, initiator);
         for (Player player : audience) showResult(player, run, result);

@@ -106,17 +106,18 @@
   "withered_beasts": [
     [
       "一头牛盯了我整整一刻钟。我把匕首放回鞘里，它还盯着我。我把提桶往地上一搁，它这才低头去嚼桶把上挂着的那根麦穗。后来我下去看群，总带两把麦子，一把给它，一把留给小牛。",
-      "凋零牛和凋零猪在灰原草甸、幽根疏林可见，凋零羊偏在灰原草甸。成年凋零牛可用空桶挤奶，小麦可用于牛羊繁殖。牛与羊受击会反击，采奶、牧养时将武器收起。牛和猪的采获分别沿用牛、猪的掉落。",
+      "凋零牛和凋零猪在灰原草甸、幽根疏林可见，凋零羊偏在灰原草甸。成年凋零牛可用空桶挤奶，绒荚豆可用于牛繁殖，灰穗麦可用于羊繁殖。牛与羊受击会反击，采奶、牧养时将武器收起。牛和猪的采获分别沿用牛、猪的掉落。",
       "本章的掉落页按生物列出战利品与取得条件。有投影的掉落页可用投影键思索。",
       "思索 · 同样的蹄印，只有一行越过了黑曜石堆。",
       "@ref/source/forbidden_hex:withered_cow_milk|",
       "@ref/source/forbidden_hex:withered_sheep_shearing|",
       "@ref/drop/forbidden_hex:withered_cow|",
       "@ref/drop/forbidden_hex:withered_pig|",
-      "@ref/drop/forbidden_hex:withered_sheep|"
+      "@ref/drop/forbidden_hex:withered_sheep|",
+      "@link/forbidden_hex:experience_withered_cow|"
     ],
     [
-      "凋零疣猪兽的栖地为幽根疏林；凋零僵尸疣猪怪在烬岩丘陵和黑曜台地；凋零僵尸猪灵也会进幽根疏林。僵尸猪灵可掉腐肉。养凋零猪可备胡萝卜、马铃薯或甜菜根。牛与羊则喂小麦。",
+      "凋零疣猪兽的栖地为幽根疏林；凋零僵尸疣猪怪在烬岩丘陵和黑曜台地；凋零僵尸猪灵也会进幽根疏林。僵尸猪灵可掉腐肉。养凋零猪可备胡萝卜、马铃薯或甜菜根。牛喂绒荚豆，羊喂灰穗麦。",
       "本章的掉落页按生物列出战利品与取得条件。有投影的掉落页可用投影键思索。",
       "思索 · 一双角的影子比马耳还高。",
       "@ref/drop/forbidden_hex:withered_hoglin|",
@@ -1446,7 +1447,8 @@
       "@link/forbidden_hex:material_metals|",
       "@link/forbidden_hex:material_hides|",
       "@link/forbidden_hex:material_threads|",
-      "@link/forbidden_hex:material_silks|"
+      "@link/forbidden_hex:material_silks|",
+      "@link/forbidden_hex:experience_source_silk|"
     ],
     [
       "@link/forbidden_hex:material_activation|"
@@ -1899,7 +1901,8 @@
       "思索 · 哪口钟从开始就必须在场，哪口钟是在阵转了一圈后才响？",
       "@ref/ritual/forbidden_hex:white_skip_night|",
       "@link/forbidden_hex:ritual_layout|",
-      "@link/forbidden_hex:ritual_offerings|"
+      "@link/forbidden_hex:ritual_offerings|",
+      "@link/forbidden_hex:experience_skip_night|"
     ]
   ],
   "red_summon_lightning": [
@@ -2924,7 +2927,8 @@
       "@link/forbidden_hex:material_processing|",
       "@link/forbidden_hex:material_threads|",
       "@link/forbidden_hex:stone_uses|",
-      "@link/forbidden_hex:transmutation|"
+      "@link/forbidden_hex:transmutation|",
+      "@link/forbidden_hex:experience_source_silk|"
     ],
     [
       "@ref/recipe/forbidden_hex:materials/source_silk|",
@@ -3193,6 +3197,94 @@
       "@link/forbidden_hex:chimera_furnace|",
       "@link/forbidden_hex:familiar_skills|",
       "@link/forbidden_hex:chimera|"
+    ]
+  ],
+  "experience_source_silk": [
+    [
+      "接触 · 源性丝绸",
+      "得到普通或活化的源性丝绸后，书里便有了这页。先分清两种状态；拿到一件成品，还不能说明自己已经做过它。",
+      "接下来可以在源能工作台试做普通丝绸，或在活化机旁看完一次活化。手记会随实际经历补全，不用拿工具扫描。",
+      "@link/forbidden_hex:material_silks|"
+    ],
+    [
+      "加工 · 从工作台取得成品",
+      "普通月光织锦放在源能工作台中心，配上普通耀金和炼金白盐，再接入祭坛源能。摆位和费用见《绸缎材料》的正式配方。材料要保持配方要求的普通状态。",
+      "亲手成功做出源性丝绸，会补上这一层。材料不合、源能不足或结果槽未清空时，按下制作按钮不会留下成功记录。",
+      "@link/forbidden_hex:material_silks|",
+      "@link/forbidden_hex:material_processing|"
+    ],
+    [
+      "实践 · 看见活化完成",
+      "把普通源性丝绸与所需生物质放进活化机，接好源能，等活化成品进入输出槽。只把材料放进去，或只打开机器，都还不算见过完成。",
+      "完成时站在机器8格内，面向机器且不隔着墙，便会补上这一层。它记录的是目睹活化，不会把旁观者写成制作者。后发生的实践也能补齐前面的常识，无需倒回去重做。",
+      "@link/forbidden_hex:material_activation|"
+    ],
+    [
+      "理解 · 把见过的变化接回工艺",
+      "活化改变的是材料状态。它仍是源性丝绸，使用时却必须核对配方要普通态还是活化态；不能因为名称相同就互换。",
+      "原《嬗变》研究已经学会，又见过这份材料活化完成，手记才补上这段归纳。继续做部件时回查工艺图与材料附页，不另付一份研究费用。",
+      "@link/forbidden_hex:transmutation|",
+      "@link/forbidden_hex:familiar_materials|",
+      "@link/forbidden_hex:armor_parts|"
+    ]
+  ],
+  "experience_skip_night": [
+    [
+      "接触 · 黎明仪式开始转动",
+      "白色黎明仪式要在主世界的夜里开始。阵图、中心物和第一阶段供品齐备后，主手空着右键核心启动；只检查阵图或收到拒绝提示，不算已经启动。完整摆法见原仪式篇。",
+      "亲自启动，或在核心8格内面向它、无遮挡地看见启动，都会留下这一页。",
+      "@link/forbidden_hex:white_skip_night|",
+      "@link/forbidden_hex:ritual_layout|"
+    ],
+    [
+      "观察 · 供品与源能真正被取走",
+      "阵开始转动，不等于每一秒都能继续。第一阶段用完骨粉后，要补第二阶段的金锭和另一口钟；两阶段都要持续得到源能。缺供品或缺源能时，先看核心的提示再补齐。",
+      "在核心8格内面向它且无遮挡，看见一次真正完成的供能结算，才会补上这层。只在等待中恢复供能、还没实际消耗的那一秒不算。",
+      "@link/forbidden_hex:ritual_offerings|",
+      "@link/forbidden_hex:ritual_power|",
+      "@link/forbidden_hex:ritual_interruption|"
+    ],
+    [
+      "实践 · 亲自等到黎明",
+      "只有自己发起的这场仪式成功完成，才记下这一层。看别人启动或供能，只留下观察；中止、失败、被拒绝都不会写成成功。",
+      "成功后时间推到第二天清晨，核心里的钟也被消耗。核心里的一口钟从开始就要放好，另一口钟留给第二阶段的基座，不能只备一口。",
+      "@link/forbidden_hex:white_skip_night|"
+    ],
+    [
+      "理解 · 分开看启动、运行和结果",
+      "先把阵摆对，再按阶段交供品，并让祭坛持续供能，最后才是仪式结果。启动不代表已经成功，暂停也不代表立刻失败。",
+      "亲自完成仪式并学会原来的白色黎明仪式研究后，这段归纳才会出现。手记只整理见闻；原有成功率、消耗和失败后果仍见仪式篇。",
+      "@link/forbidden_hex:white_skip_night|",
+      "@link/forbidden_hex:ritual|"
+    ]
+  ],
+  "experience_withered_cow": [
+    [
+      "遭遇 · 凋零牛",
+      "在灰原草甸或幽根疏林遇到凋零牛，近处正面看清它，便会留下这一页。它可以牧养，也会在受击后反击；先收起武器，再靠近。",
+      "接下来可用绒荚豆喂食，或拿空桶给成年牛挤奶。不需要为了补手记故意攻击它。",
+      "@link/forbidden_hex:withered_beasts|",
+      "@link/forbidden_hex:herbs|"
+    ],
+    [
+      "观察 · 它肯吃什么",
+      "凋零牛吃绒荚豆。幼牛吃下后加快成长；能繁殖的成年牛吃下后进入求偶状态。凋零羊吃的是灰穗麦，不能把两种饲料混用。",
+      "亲手喂食并确实改变成长或求偶状态，才记作成功喂食。成年牛还在繁殖冷却时，继续拿着饲料点它，不会凭空增加见闻。",
+      "@link/forbidden_hex:herbs|",
+      "@link/forbidden_hex:withered_beasts|"
+    ],
+    [
+      "实践 · 取到一桶奶",
+      "对成年凋零牛使用空桶，取得奶桶后便会补上这一层。幼牛不能挤奶；手里拿着买来或捡来的奶桶，也不能证明自己给凋零牛挤过奶。",
+      "先学会挤奶也可以读到前面的牧养常识，不必按固定次序喂一遍、挤一遍。手记不会因此声称你做过尚未做的动作。",
+      "@link/forbidden_hex:withered_beasts|"
+    ],
+    [
+      "理解 · 在下界留下牛群",
+      "牧养时分清幼牛和成年牛，备好绒荚豆与空桶，给牛群留出活动地方。受击后的反击是它的防御行为，不是挤奶或繁殖的必要步骤。",
+      "亲手挤过奶，并学会原《凋零兽群》研究后，这段归纳才会出现。反复喂食或挤奶不会再发研究奖励，也不会增加理智负担。",
+      "@link/forbidden_hex:withered_beasts|",
+      "@link/forbidden_hex:herbs|"
     ]
   ]
 }

@@ -12,7 +12,9 @@ public final class CodexTopics {
     public record Topic(String path, String parent, int firstStage, String fact) {
         public ResourceLocation id() { return key(path); }
         public ResourceLocation parentId() { return key(parent); }
+        public boolean experience() { return fact.startsWith("experience/"); }
         public int lastStage() {
+            if (experience()) return 4;
             return switch (parent) {
                 case "words", "inks" -> path.equals("ink_bottle") ? 1 : 2;
                 case "wand_parts" -> path.equals("wand_part_materials") ? 2 : 1;
@@ -83,6 +85,9 @@ public final class CodexTopics {
         add(topics, "chimera", 1, "chimera_furnace");
         add(topics, "chimera", 2, "chimera_reroll", "chimera_directed");
         add(topics, "chimera", 3, "chimera_loot");
+        topics.add(new Topic("experience_source_silk", "transmutation", 1, "experience/source_silk"));
+        topics.add(new Topic("experience_skip_night", "white_skip_night", 1, "experience/skip_night"));
+        topics.add(new Topic("experience_withered_cow", "withered_beasts", 1, "experience/withered_cow"));
         return List.copyOf(topics);
     }
 
