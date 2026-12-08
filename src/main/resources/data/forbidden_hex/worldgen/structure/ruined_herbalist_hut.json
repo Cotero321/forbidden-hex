@@ -1,0 +1,7 @@
+{
+  "type": "forbidden_hex:ruined_herbalist_hut",
+  "biomes": "#forbidden_hex:has_ruined_herbalist_hut",
+  "step": "surface_structures",
+  "spawn_overrides": {},
+  "terrain_adaptation": "none"
+}

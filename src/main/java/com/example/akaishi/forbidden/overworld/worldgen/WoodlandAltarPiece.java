@@ -2,6 +2,7 @@ package com.example.akaishi.forbidden.overworld.worldgen;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
@@ -22,8 +23,14 @@ public final class WoodlandAltarPiece extends TemplateStructurePiece {
     static final int PLACE_FLAGS = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
 
     public WoodlandAltarPiece(StructureTemplateManager manager, BlockPos origin, Rotation rotation) {
+        this(manager, origin, rotation, WoodlandAltarStructure.TEMPLATE);
+    }
+
+    // Both templates share the existing piece id and vanilla Template/TPX/TPY/TPZ plus Rot NBT.
+    WoodlandAltarPiece(StructureTemplateManager manager, BlockPos origin, Rotation rotation,
+                       ResourceLocation templateId) {
         super(OverworldWorldgen.WOODLAND_ALTAR_PIECE.get(), 0, manager,
-                WoodlandAltarStructure.TEMPLATE, WoodlandAltarStructure.TEMPLATE.toString(),
+                templateId, templateId.toString(),
                 settings(rotation), origin);
         includeSupports();
     }
@@ -65,7 +72,7 @@ public final class WoodlandAltarPiece extends TemplateStructurePiece {
     public void postProcess(WorldGenLevel level, StructureManager structures, ChunkGenerator generator,
                             RandomSource random, BoundingBox clip, ChunkPos chunk, BlockPos pivot) {
         if (!level.getLevel().dimension().equals(Level.OVERWORLD)
-                || !WoodlandAltarStructure.TEMPLATE.toString().equals(templateName)
+                || !WoodlandAltarStructure.isSupportedTemplate(templateName)
                 || !WoodlandAltarStructure.fitsTemplateContract(template)
                 || !level.hasChunk(chunk.x, chunk.z)) {
             return;

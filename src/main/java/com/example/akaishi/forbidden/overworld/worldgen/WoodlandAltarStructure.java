@@ -8,6 +8,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.NoiseColumn;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
 import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
@@ -17,22 +18,33 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemp
 
 import java.util.Optional;
 
-/** One 13x13 template, surveyed without loading terrain chunks or editing terrain noise. */
+/** Shared 13x13 survey and placement; retains the original altar codec and save identifiers. */
 public final class WoodlandAltarStructure extends Structure {
     public static final Codec<WoodlandAltarStructure> CODEC = simpleCodec(WoodlandAltarStructure::new);
     static final ResourceLocation TEMPLATE = new ResourceLocation("forbidden_hex", "overworld/woodland_altar");
+    static final ResourceLocation RUINED_HERBALIST_HUT_TEMPLATE =
+            new ResourceLocation("forbidden_hex", "overworld/ruined_herbalist_hut");
+    public static final Codec<WoodlandAltarStructure> RUINED_HERBALIST_HUT_CODEC =
+            simpleCodec(settings -> new WoodlandAltarStructure(settings, RUINED_HERBALIST_HUT_TEMPLATE));
     static final int WIDTH = 13;
     static final int MAX_HEIGHT = 6;
     static final int MAX_SUPPORT = 2;
     static final BlockPos PIVOT = new BlockPos(6, 0, 6);
+    private final ResourceLocation templateId;
 
     public WoodlandAltarStructure(StructureSettings settings) {
+        this(settings, TEMPLATE);
+    }
+
+    private WoodlandAltarStructure(StructureSettings settings, ResourceLocation templateId) {
         super(settings);
+        this.templateId = templateId;
     }
 
     @Override
     public StructureType<?> type() {
-        return OverworldWorldgen.WOODLAND_ALTAR.get();
+        return templateId.equals(TEMPLATE) ? OverworldWorldgen.WOODLAND_ALTAR.get()
+                : OverworldWorldgen.RUINED_HERBALIST_HUT.get();
     }
 
     @Override
@@ -49,7 +61,7 @@ public final class WoodlandAltarStructure extends Structure {
                 && !noise.stable(NoiseGeneratorSettings.AMPLIFIED)) {
             return Optional.empty();
         }
-        var loaded = context.structureTemplateManager().get(TEMPLATE);
+        var loaded = context.structureTemplateManager().get(templateId);
         if (loaded.isEmpty() || !fitsTemplateContract(loaded.get())) {
             return Optional.empty();
         }
@@ -99,8 +111,24 @@ public final class WoodlandAltarStructure extends Structure {
         // y0 replaces the highest natural ground layer; lower columns need at most two supports.
         BlockPos origin = new BlockPos(x0, highest, z0);
         Rotation rotation = Rotation.getRandom(context.random());
+        if (templateId.equals(RUINED_HERBALIST_HUT_TEMPLATE)) {
+            // The hut has a defined doorway. Its two exterior landing columns must be
+            // reachable by an ordinary one-block step; a stone support is not a stair.
+            for (int doorX = 5; doorX <= 6; doorX++) {
+                BlockPos landing = StructureTemplate.transform(new BlockPos(doorX, 0, 12),
+                        Mirror.NONE, rotation, PIVOT).offset(origin);
+                if (highest - (baseHeight(context, landing.getX(), landing.getZ()) - 1) > 1) {
+                    return Optional.empty();
+                }
+            }
+        }
         return Optional.of(new GenerationStub(origin.offset(PIVOT), builder -> builder.addPiece(
-                new WoodlandAltarPiece(context.structureTemplateManager(), origin, rotation))));
+                new WoodlandAltarPiece(context.structureTemplateManager(), origin, rotation, templateId))));
+    }
+
+    static boolean isSupportedTemplate(String templateName) {
+        return TEMPLATE.toString().equals(templateName)
+                || RUINED_HERBALIST_HUT_TEMPLATE.toString().equals(templateName);
     }
 
     static boolean fitsTemplateContract(StructureTemplate template) {

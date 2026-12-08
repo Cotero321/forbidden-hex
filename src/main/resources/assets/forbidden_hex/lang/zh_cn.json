@@ -3079,5 +3079,9 @@
   "item.forbidden_hex.woodland_altar_note": "受潮的祭坛残记",
   "lore.forbidden_hex.woodland_altar_note.1": "“粉末怕雨。根与种子应另存于干燥处。”",
   "lore.forbidden_hex.woodland_altar_note.2": "纸角画着一只坩埚，旁边留有石环的拓痕。",
-  "structure.forbidden_hex.woodland_altar": "林间残祭坛"
+  "structure.forbidden_hex.woodland_altar": "林间残祭坛",
+  "item.forbidden_hex.herbalist_hut_note": "受潮的药师手记",
+  "lore.forbidden_hex.herbalist_hut_note.1": "“雨季未过，先晒干根叶，再收进桶里。”",
+  "lore.forbidden_hex.herbalist_hut_note.2": "屋顶修补的草图旁，记着几种药草的播种时节。",
+  "structure.forbidden_hex.ruined_herbalist_hut": "荒废药师小屋"
 }

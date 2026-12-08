@@ -3079,5 +3079,9 @@
   "item.forbidden_hex.woodland_altar_note": "Damp Altar Note",
   "lore.forbidden_hex.woodland_altar_note.1": "“Keep the powder dry. Store roots and seeds separately.”",
   "lore.forbidden_hex.woodland_altar_note.2": "A cauldron sketch sits beside a rubbing of a stone ring.",
-  "structure.forbidden_hex.woodland_altar": "Ruined Woodland Altar"
+  "structure.forbidden_hex.woodland_altar": "Ruined Woodland Altar",
+  "item.forbidden_hex.herbalist_hut_note": "Weathered Herbalist's Note",
+  "lore.forbidden_hex.herbalist_hut_note.1": "“The rains linger. Dry roots and leaves before storing them.”",
+  "lore.forbidden_hex.herbalist_hut_note.2": "A roof-repair sketch lists the sowing seasons of several herbs.",
+  "structure.forbidden_hex.ruined_herbalist_hut": "Ruined Herbalist Hut"
 }
