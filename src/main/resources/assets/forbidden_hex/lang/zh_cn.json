@@ -3095,5 +3095,9 @@
   "item.forbidden_hex.watchpost_note": "最后一页巡路簿",
   "lore.forbidden_hex.watchpost_note.1": "“北墙松动，夜里不要登上木台。”",
   "lore.forbidden_hex.watchpost_note.2": "值守人的名字被雨水洗淡，只剩几笔道路与天气的记录。",
-  "structure.forbidden_hex.ruined_watchpost": "坍塌哨塔"
+  "structure.forbidden_hex.ruined_watchpost": "坍塌哨塔",
+  "item.forbidden_hex.quarry_note": "未结清的工料单",
+  "lore.forbidden_hex.quarry_note.1": "“西面的石层已经松动，别再往下凿了。”",
+  "lore.forbidden_hex.quarry_note.2": "背面记着几车碎石的去向，末尾的工钱一栏仍空着。",
+  "structure.forbidden_hex.abandoned_quarry": "荒废采石点"
 }

@@ -17,6 +17,7 @@ public final class OverworldWorldgen {
     public static RegistrySupplier<StructureType<WoodlandAltarStructure>> ABANDONED_WOODLAND_CAMP;
     public static RegistrySupplier<StructureType<WoodlandAltarStructure>> RUINED_WAYSIDE_WELL;
     public static RegistrySupplier<StructureType<WoodlandAltarStructure>> RUINED_WATCHPOST;
+    public static RegistrySupplier<StructureType<WoodlandAltarStructure>> ABANDONED_QUARRY;
     public static RegistrySupplier<StructurePieceType> WOODLAND_ALTAR_PIECE;
     static RegistrySupplier<StructureProcessorType<WoodlandAltarProcessor>> WOODLAND_ALTAR_PROTECTION;
 
@@ -35,6 +36,8 @@ public final class OverworldWorldgen {
                 () -> () -> WoodlandAltarStructure.RUINED_WAYSIDE_WELL_CODEC);
         RUINED_WATCHPOST = structures.register(id("ruined_watchpost"),
                 () -> () -> WoodlandAltarStructure.RUINED_WATCHPOST_CODEC);
+        ABANDONED_QUARRY = structures.register(id("abandoned_quarry"),
+                () -> () -> WoodlandAltarStructure.ABANDONED_QUARRY_CODEC);
         Registrar<StructurePieceType> pieces = manager.get(Registries.STRUCTURE_PIECE);
         WOODLAND_ALTAR_PIECE = pieces.register(id("woodland_altar"),
                 () -> (StructurePieceType.StructureTemplateType) WoodlandAltarPiece::new);

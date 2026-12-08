@@ -3095,5 +3095,9 @@
   "item.forbidden_hex.watchpost_note": "Last Page of the Patrol Log",
   "lore.forbidden_hex.watchpost_note.1": "“The north wall is loose. Stay off the wooden platform at night.”",
   "lore.forbidden_hex.watchpost_note.2": "Rain has faded the watchkeeper's name, leaving only a few notes on the roads and weather.",
-  "structure.forbidden_hex.ruined_watchpost": "Ruined Watchpost"
+  "structure.forbidden_hex.ruined_watchpost": "Ruined Watchpost",
+  "item.forbidden_hex.quarry_note": "Unsettled Bill for Labor and Materials",
+  "lore.forbidden_hex.quarry_note.1": "“The western rock face is already loose. Don't dig any deeper.”",
+  "lore.forbidden_hex.quarry_note.2": "The back lists where several cartloads of rubble were sent; the wages column at the end is still blank.",
+  "structure.forbidden_hex.abandoned_quarry": "Abandoned Quarry"
 }
