@@ -70,13 +70,13 @@ public final class ArmorForgeMenu extends AbstractContainerMenu {
         return workingPage() == page ? getData(2) : getData(ArmorForgeBlockEntity.PAGE_STATUS_OFFSET + page);
     }
     public int page() { return page; }
-    public ArmorForgeAssembly assembly() {
-        ArmorForgeAssembly current = ArmorForgeAssembly.identify(inventory);
+    public ForgeAssembly assembly() {
+        ForgeAssembly current = ForgeAssembly.identify(inventory);
         if (current != null && workingPage() != ASSEMBLY_PAGE) return current;
         int index = workingPage() == ASSEMBLY_PAGE ? getData(4)
-                : ArmorForgeAssembly.forOutput(inventory.getItem(ASSEMBLY_RESULT));
-        ArmorForgeAssembly[] recipes = ArmorForgeAssembly.values();
-        return index >= 0 && index < recipes.length ? recipes[index] : current;
+                : ForgeAssembly.forOutput(inventory.getItem(ASSEMBLY_RESULT));
+        ForgeAssembly selected = ForgeAssembly.fromIndex(index);
+        return selected == null ? current : selected;
     }
     public ForgeFabrication fabrication() { return ForgeFabrication.forTemplate(inventory.getItem(PART_TEMPLATE)); }
     public boolean usesHeavyTemplate() {
@@ -100,7 +100,7 @@ public final class ArmorForgeMenu extends AbstractContainerMenu {
     }
     public long sourceCost() {
         if (page == ASSEMBLY_PAGE) {
-            ArmorForgeAssembly recipe = assembly();
+            ForgeAssembly recipe = assembly();
             return recipe == null ? 0 : recipe.sourceCost();
         }
         if (page == PARTS_PAGE) return 0;
@@ -172,7 +172,7 @@ public final class ArmorForgeMenu extends AbstractContainerMenu {
             ItemStack current = target.getItem();
             if (!target.mayPlace(stack) || (!current.isEmpty() && !ItemStack.isSameItemSameTags(stack, current))) continue;
             int limit = target.getMaxStackSize(stack);
-            if (page == ASSEMBLY_PAGE) limit = ArmorForgeAssembly.slotLimit(inventory, index, stack);
+            if (page == ASSEMBLY_PAGE) limit = ForgeAssembly.slotLimit(inventory, index, stack);
             int movedCount = Math.min(stack.getCount(), limit - current.getCount());
             if (movedCount <= 0) continue;
             target.set(stack.copyWithCount(current.getCount() + movedCount));

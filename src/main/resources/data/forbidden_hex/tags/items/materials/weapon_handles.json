@@ -1,0 +1,12 @@
+{
+  "replace": false,
+  "values": [
+    "#minecraft:planks",
+    "minecraft:bone",
+    "minecraft:bone_block",
+    "#forbidden_hex:materials/metals",
+    "#forbidden_hex:materials/leathers",
+    "#forbidden_hex:materials/threads",
+    "#forbidden_hex:materials/silks"
+  ]
+}

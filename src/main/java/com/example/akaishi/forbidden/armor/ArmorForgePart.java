@@ -18,7 +18,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 
-public enum ArmorForgePart implements ForgeFabrication {
+public enum ArmorForgePart implements ForgeAssemblyPart {
     LINING("lining", ForbiddenItemTags.MATERIAL_LEATHERS, 1, 2),
     HEAVY_THREAD("heavy_thread_bundle", ForbiddenItemTags.MATERIAL_THREADS, 1, 1),
     HELM_SHELL("heavy_helm_shell", ForbiddenItemTags.MATERIAL_METALS, 1, 1),
@@ -87,9 +87,9 @@ public enum ArmorForgePart implements ForgeFabrication {
     }
 
     private void listUses(List<Component> tooltip) {
-        for (ArmorForgeAssembly recipe : ArmorForgeAssembly.values()) {
+        for (ForgeAssembly recipe : ForgeAssembly.all()) {
             int count = recipe.requirements().stream().filter(required -> required.part() == this)
-                    .mapToInt(ArmorForgeAssembly.Requirement::count).sum();
+                    .mapToInt(ForgeAssembly.Requirement::count).sum();
             if (count > 0) tooltip.add(Component.translatable("gui.forbidden_hex.armor_forge.assembly.used_in",
                     recipe.preview().getHoverName(), count));
         }
@@ -97,7 +97,7 @@ public enum ArmorForgePart implements ForgeFabrication {
 
     public Item item() { return item.get(); }
     public Item template() { return template.get(); }
-    boolean matches(ItemStack stack) { return stack.is(item()); }
+    public boolean matches(ItemStack stack) { return stack.is(item()); }
     public String id() { return id; }
     public int inputCount() { return inputCount; }
     public int outputCount() { return outputCount; }

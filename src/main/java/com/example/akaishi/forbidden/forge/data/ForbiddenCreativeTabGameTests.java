@@ -149,7 +149,8 @@ public final class ForbiddenCreativeTabGameTests {
         AlchemyContent.addCreativeItems((stack, visibility) -> member(helper, alchemy, stack));
         Collection<ItemStack> equipment = tab("equipment_tools").getDisplayItems();
         UpperMiningContent.addTools((stack, visibility) -> member(helper, equipment, stack));
-        helper.assertTrue(equipment.size() == 5 + com.example.akaishi.forbidden.armor.ArmorForgePart.values().length,
+        helper.assertTrue(equipment.size() == 5 + com.example.akaishi.forbidden.armor.ArmorForgePart.values().length
+                        + com.example.akaishi.forbidden.weapon.WeaponForgePart.values().length,
                 "Equipment contains unexpected items");
         member(helper, equipment, new ItemStack(AkaishiMagicItems.magicBrush.get()));
         com.example.akaishi.forbidden.armor.ArmorForgeContent.addCreativeItems((stack, visibility) -> member(helper, equipment, stack));

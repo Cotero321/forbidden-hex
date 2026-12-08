@@ -3066,7 +3066,8 @@
       "@ref/recipe/forbidden_hex:armor_forge|",
       "@link/forbidden_hex:armor_parts|",
       "@link/forbidden_hex:armor_assembly|",
-      "@link/forbidden_hex:armor_forge|"
+      "@link/forbidden_hex:armor_forge|",
+      "This forge also makes swords, spears and warhammers. Fabricate their heads and grips, then use the assembly page."
     ]
   ],
   "armor_parts": [
@@ -3081,7 +3082,8 @@
     [
       "Total the parts in the assembly list and then make full batches from this table. Carry left-over parts to the next piece of armor if it uses the same kind. Material catalog entries appear as you obtain them.",
       "See the chapter's diagrams for the slots and yields.",
-      "A thought · Two fasteners left over will do for the next pair of boots."
+      "A thought · Two fasteners left over will do for the next pair of boots.",
+      "A blade uses 3 metal units, a spearhead 2 and a hammer head 5, yielding one part. One unit of handle material makes two short grips; two units make one long haft. Choose planks, bone, bone blocks, metals, hides, threads or silks. Templates are reusable. Parts retain their material and activation state."
     ]
   ],
   "armor_assembly": [
@@ -3091,7 +3093,9 @@
     [
       "Count the parts in the equipment diagram. Its slots, output and Source cost are shown together.",
       "@link/forbidden_hex:armor_parts|",
-      "@link/forbidden_hex:armor_forge|"
+      "@link/forbidden_hex:armor_forge|",
+      "For weapons, put the head at upper left, fasteners beside it and the grip below. Wraps go at upper right and ties below. Follow the diagram for quantities. Each batch yields one weapon. Weapon fabrication and assembly cost no Source; armor costs stay unchanged.",
+      "A sword needs 1 fastener, 1 short grip, 1 wrap and 1 tie. A spear needs 1 fastener, 1 long haft, 1 wrap and 2 ties. A warhammer needs 2 fasteners, 1 long haft, 2 wraps and 2 ties. Their material choices are preserved in the finished weapon."
     ],
     [
       "On the assembly page, put the parts into the slots for that piece. Each batch makes one piece of equipment. Put the two main plates for heavy chest armor into separate primary slots. The material data travels with the parts. For socketing a Soul Crystal, see Soul Crystal in the Source volume.",
@@ -3726,7 +3730,7 @@
   "experience_armor": [
     [
       "Contact · Armor Part and Assembly Notes",
-      "After encountering an Armor Forge or finished armor, distinguish fabrication from assembly. Fabrication turns raw materials into parts; assembly consumes parts for a particular armor type and equipment slot. Use the diagram for each step.",
+      "After encountering an Equipment Forge or finished armor, distinguish fabrication from assembly. Fabrication turns raw materials into parts; assembly consumes parts for a particular armor type and equipment slot. Use the diagram for each step.",
       "@link/forbidden_hex:forge_setup|"
     ],
     [

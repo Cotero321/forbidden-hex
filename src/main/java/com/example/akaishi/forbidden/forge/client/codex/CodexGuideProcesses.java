@@ -12,6 +12,9 @@ import com.example.akaishi.forbidden.armor.ArmorForgeSlotLayout;
 import com.example.akaishi.forbidden.armor.ArmorPart;
 import com.example.akaishi.forbidden.armor.ArmorStyle;
 import com.example.akaishi.forbidden.armor.ArmorTemplateItems;
+import com.example.akaishi.forbidden.armor.ForgeAssembly;
+import com.example.akaishi.forbidden.weapon.WeaponForgeAssembly;
+import com.example.akaishi.forbidden.weapon.WeaponForgePart;
 import com.example.akaishi.forbidden.brewing.BrewingIngredient;
 import com.example.akaishi.forbidden.brewing.CrucibleRecipe;
 import com.example.akaishi.forbidden.brewing.CrucibleBlockEntity;
@@ -532,6 +535,21 @@ final class CodexGuideProcesses {
     }
 
     private static void armor(List<Reference> pages) {
+        for (WeaponForgePart part : WeaponForgePart.values()) {
+            add(pages, id("weapon_parts/" + part.id()), 2, (page, world) -> {
+                title(page, station("armor_forge"), Component.translatable(part.item().getDescriptionId()));
+                var inputs = choices(Ingredient.of(TagKey.create(Registries.ITEM, part.materialTagId()))).stream()
+                        .filter(part::acceptsMaterial).map(stack -> stack.copyWithCount(part.inputCount())).toList();
+                forgeSlot(page, world, ArmorForgeSlotLayout.PART_TEMPLATE, List.of(new ItemStack(part.template())));
+                forgeSlot(page, world, ArmorForgeSlotLayout.PART_MATERIAL, inputs);
+                forgeSlot(page, world, ArmorForgeSlotLayout.PART_RESULT, List.of(new ItemStack(part.item(), part.outputCount())));
+                note(page, part.materialHint(), 90);
+                note(page, label("template_reused", "Template is returned", "模板可重复使用"), 106);
+            });
+        }
+        for (WeaponForgeAssembly assembly : WeaponForgeAssembly.values()) {
+            addAssembly(pages, assembly, "weapon_assembly/" + assembly.name().toLowerCase(java.util.Locale.ROOT));
+        }
         for (ArmorForgePart part : ArmorForgePart.values()) {
             add(pages, id("armor_parts/" + part.id()), 2, (page, world) -> {
                 ItemStack result = new ItemStack(part.item(), part.outputCount());
@@ -547,18 +565,7 @@ final class CodexGuideProcesses {
             });
         }
         for (ArmorForgeAssembly assembly : ArmorForgeAssembly.values()) {
-            add(pages, id("armor_assembly/" + assembly.name().toLowerCase(java.util.Locale.ROOT)), 2, (page, world) -> {
-                ItemStack result = assembly.preview();
-                title(page, station("armor_forge"), result.getHoverName());
-                for (int slot = ArmorForgeSlotLayout.ASSEMBLY_MAIN; slot < ArmorForgeSlotLayout.ASSEMBLY_RESULT; slot++) {
-                    var requirement = assembly.requirementAt(slot);
-                    var stacks = requirement == null ? List.<ItemStack>of()
-                            : List.of(new ItemStack(requirement.part().item(), requirement.count()));
-                    forgeSlot(page, world, slot, stacks);
-                }
-                forgeSlot(page, world, ArmorForgeSlotLayout.ASSEMBLY_RESULT, List.of(result));
-                note(page, source(assembly.sourceCost() * 2), 108);
-            });
+            addAssembly(pages, assembly, "armor_assembly/" + assembly.name().toLowerCase(java.util.Locale.ROOT));
         }
         for (ArmorForgeAssembly assembly : ArmorForgeAssembly.values()) {
             ArmorStyle style = assembly.style();
@@ -567,6 +574,21 @@ final class CodexGuideProcesses {
             add(pages, id("armor_legacy/" + style.id() + "_" + part.id()), 2,
                     (page, world) -> legacyArmor(page, world, style, part));
         }
+    }
+
+    private static void addAssembly(List<Reference> pages, ForgeAssembly assembly, String path) {
+        add(pages, id(path), 2, (page, world) -> {
+            ItemStack result = assembly.preview();
+            title(page, station("armor_forge"), result.getHoverName());
+            for (int slot = ArmorForgeSlotLayout.ASSEMBLY_MAIN; slot < ArmorForgeSlotLayout.ASSEMBLY_RESULT; slot++) {
+                var required = assembly.requirementAt(slot);
+                var stacks = required == null ? List.<ItemStack>of()
+                        : List.of(new ItemStack(required.part().item(), required.count()));
+                forgeSlot(page, world, slot, stacks);
+            }
+            forgeSlot(page, world, ArmorForgeSlotLayout.ASSEMBLY_RESULT, List.of(result));
+            note(page, source(assembly.sourceCost() * 2), 108);
+        });
     }
 
     private static void legacyArmor(CodexHeldPages.Page page, ClientLevel world, ArmorStyle style, ArmorPart part) {

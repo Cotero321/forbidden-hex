@@ -59,7 +59,7 @@ public final class ArmorForgeBlockEntity extends BlockEntity implements WorldlyC
                 case 1 -> duration;
                 case 2 -> status;
                 case 3 -> pendingOutput == null ? -1 : page(pendingSlot);
-                case 4 -> pendingSlot == ASSEMBLY_RESULT ? ArmorForgeAssembly.forOutput(pendingOutput) : -1;
+                case 4 -> pendingSlot == ASSEMBLY_RESULT ? ForgeAssembly.forOutput(pendingOutput) : -1;
                 default -> pageStatus[index - PAGE_STATUS_OFFSET];
             };
         }
@@ -189,7 +189,7 @@ public final class ArmorForgeBlockEntity extends BlockEntity implements WorldlyC
     }
 
     @Nullable private Evaluation evaluateAssembly() {
-        ArmorForgeAssembly recipe = ArmorForgeAssembly.identify(this);
+        ForgeAssembly recipe = ForgeAssembly.identify(this);
         if (recipe == null) return null;
         ItemStack result = recipe.assemble(this);
         if (result.isEmpty()) return null;
@@ -349,7 +349,7 @@ public final class ArmorForgeBlockEntity extends BlockEntity implements WorldlyC
             case THREAD -> ArmorForgeRules.validMaterial(stack, ForbiddenItemTags.MATERIAL_THREADS, 1);
             case SILK -> ArmorForgeRules.validMaterial(stack, ForbiddenItemTags.MATERIAL_SILKS, 1);
             case ASSEMBLY_MAIN, ASSEMBLY_MAIN_TWO, ASSEMBLY_SECONDARY, ASSEMBLY_LINING, ASSEMBLY_THREAD ->
-                    ArmorForgeAssembly.accepts(storage, slot, stack);
+                    ForgeAssembly.slotLimit(storage, slot, stack) > 0;
             case PART_TEMPLATE -> ForgeFabrication.forTemplate(stack) != null;
             case PART_MATERIAL -> {
                 ForgeFabrication part = ForgeFabrication.forTemplate(storage.getItem(PART_TEMPLATE));

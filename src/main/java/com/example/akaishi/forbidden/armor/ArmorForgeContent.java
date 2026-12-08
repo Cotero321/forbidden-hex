@@ -29,6 +29,7 @@ public final class ArmorForgeContent {
         output.accept(BLOCK_ITEM.get());
         output.accept(FORGING_HAMMER.get());
         for (ArmorForgePart part : ArmorForgePart.values()) output.accept(part.template());
+        com.example.akaishi.forbidden.weapon.WeaponForgeContent.addCreativeItems(output);
     }
 
     @SuppressWarnings("unchecked")
@@ -56,6 +57,7 @@ public final class ArmorForgeContent {
                 .register(new ResourceLocation(AkaishiMod.MOD_ID, "armor_forge"), () -> menu);
         ArmorTemplateItems.register();
         ArmorForgePart.register(items);
+        com.example.akaishi.forbidden.weapon.WeaponForgeContent.register(items);
     }
 
     public static RegistrySupplier<Item> armor(ArmorStyle style, ArmorPart part) { return ARMOR.get(style.id() + "_" + part.id()); }

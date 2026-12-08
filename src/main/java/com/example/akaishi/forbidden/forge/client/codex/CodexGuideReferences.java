@@ -298,7 +298,7 @@ final class CodexGuideReferences {
             case "transmutation" -> path.startsWith("materials/") || path.equals("source_activation_infuser")
                     || path.equals("source_resilient_vine_core");
             case "life_fusion" -> Set.of("materials/active_protoplasm", "materials/red_material").contains(path);
-            case "armor_forge" -> path.startsWith("armor_part_template_") || path.equals("forging_hammer");
+            case "armor_forge" -> path.startsWith("armor_part_template_") || path.startsWith("weapon_part_template_") || path.equals("forging_hammer");
             case "familiar" -> path.startsWith("familiar_skill_book") || path.startsWith("familiar_skill/")
                     || path.startsWith("familiar_template_") || path.startsWith("familiar_form")
                     || path.startsWith("familiar_part_template");
@@ -322,7 +322,7 @@ final class CodexGuideReferences {
             case "candles" -> recipe.equals("source_forbidden_hex_candelabrum") ? 1
                     : recipe.equals("source_forbidden_hex_sacred_candelabrum") ? 3 : 2;
             case "altar_implements" -> recipe.equals("source_forbidden_hex_chalice") ? 1 : 2;
-            case "armor_forge" -> recipe.startsWith("armor_part_template_") ? 2 : 1;
+            case "armor_forge" -> recipe.startsWith("armor_part_template_") || recipe.startsWith("weapon_part_template_") ? 2 : 1;
             case "sanity" -> 2;
             case "magic_cores" -> recipe.equals("source_forbidden_hex_magic_core_blank") ? 1 : 2;
             case "soul_crystal" -> recipe.equals("soul_crystal_tier") ? 2 : 1;

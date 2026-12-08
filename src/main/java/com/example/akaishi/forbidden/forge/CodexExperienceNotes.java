@@ -134,6 +134,11 @@ public final class CodexExperienceNotes {
     public static void familiarRefitted(Player operator) { record(operator, "experience/familiar/refitted"); }
 
     public static void armorCompleted(ServerLevel level, BlockPos pos, int finishedSlot) {
+        if (level.getBlockEntity(pos) instanceof com.example.akaishi.forbidden.armor.ArmorForgeBlockEntity forge) {
+            ItemStack result = forge.getItem(finishedSlot);
+            if (result.getItem() instanceof com.example.akaishi.forbidden.weapon.ForgedWeaponItem
+                    || com.example.akaishi.forbidden.weapon.WeaponForgePart.forPart(result) != null) return;
+        }
         witness(level, pos, finishedSlot == ArmorForgeSlotLayout.PART_RESULT
                 ? "experience/armor/parts" : "experience/armor/assembled");
     }

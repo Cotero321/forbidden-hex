@@ -1,0 +1,10 @@
+{
+  "parent": "minecraft:item/handheld",
+  "textures": {
+    "layer0": "forbidden_hex:item/forged_sword_handle",
+    "layer1": "forbidden_hex:item/forged_sword_head",
+    "layer2": "forbidden_hex:item/forged_sword_wrap",
+    "layer3": "forbidden_hex:item/forged_sword_fastener",
+    "layer4": "forbidden_hex:item/forged_sword_tie"
+  }
+}

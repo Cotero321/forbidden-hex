@@ -50,8 +50,9 @@ final class CodexTopicReferences {
             case "life_fusion" -> path.startsWith("life_furnace/") ? "life_furnace_area"
                     : path.startsWith("biomass_converter/") ? "biomass_compression"
                     : path.startsWith("materials/") ? "life_materials" : parent;
-            case "armor_forge" -> path.startsWith("armor_part_template_") || path.startsWith("armor_parts/") ? "armor_parts"
-                    : path.startsWith("armor_assembly/") || path.startsWith("armor_legacy/") ? "armor_assembly"
+            case "armor_forge" -> path.startsWith("armor_part_template_") || path.startsWith("armor_parts/")
+                    || path.startsWith("weapon_part_template_") || path.startsWith("weapon_parts/") ? "armor_parts"
+                    : path.startsWith("armor_assembly/") || path.startsWith("armor_legacy/") || path.startsWith("weapon_assembly/") ? "armor_assembly"
                     : path.equals("forging_hammer") ? "forge_setup" : parent;
             case "familiar" -> path.contains("skill") || path.startsWith("familiar_book/") ? "familiar_skills"
                     : path.startsWith("activation_infuser") ? "familiar_materials"

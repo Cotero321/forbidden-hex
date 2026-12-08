@@ -11,7 +11,7 @@ import java.util.List;
 import static com.example.akaishi.forbidden.armor.ArmorForgePart.*;
 import static com.example.akaishi.forbidden.armor.ArmorForgeSlotLayout.*;
 
-public enum ArmorForgeAssembly {
+public enum ArmorForgeAssembly implements ForgeAssembly {
     HELMET(ArmorStyle.HEAVY, ArmorPart.HELMET,
             main(HELM_SHELL, 1, "metal"), trim(FACE_GUARD, 1, "secondary_metal"),
             lining(LINING, 1, "leather"), thread(HEAVY_THREAD, 1)),
@@ -46,7 +46,7 @@ public enum ArmorForgeAssembly {
             main(ROBE_BOOT_UPPER, 2, "silk"), trim(METAL_FASTENER, 2, "metal"),
             lining(REINFORCED_SOLE, 2, "leather"), thread(STITCH_BUNDLE, 1));
 
-    public record Requirement(int slot, ArmorForgePart part, int count, String role) { }
+    public record Requirement(int slot, ArmorForgePart part, int count, String role) implements ForgeAssembly.Requirement { }
 
     private final ArmorStyle style;
     private final ArmorPart equipment;
@@ -89,12 +89,6 @@ public enum ArmorForgeAssembly {
         return null;
     }
 
-    static int forOutput(@Nullable ItemStack stack) {
-        if (stack == null || !(stack.getItem() instanceof ForgedArmorItem armor)) return -1;
-        ArmorForgeAssembly recipe = forEquipment(armor.style(), armor.part());
-        return recipe == null ? -1 : recipe.ordinal();
-    }
-
     @Nullable
     public Requirement requirementAt(int slot) {
         for (Requirement requirement : requirements) {
@@ -103,47 +97,8 @@ public enum ArmorForgeAssembly {
         return null;
     }
 
-    static boolean accepts(Container storage, int slot, ItemStack stack) {
-        return slotLimit(storage, slot, stack) > 0;
-    }
-
-    static int slotLimit(Container storage, int slot, ItemStack stack) {
-        int limit = 0;
-        for (ArmorForgeAssembly recipe : values()) {
-            Requirement required = recipe.requirementAt(slot);
-            if (required != null && required.part().matches(stack) && recipe.compatible(storage, slot)
-                    && !required.part().material(stack).isEmpty()) limit = Math.max(limit, required.count());
-        }
-        return limit;
-    }
-
-    // Prefer a unique match over guessing from a fitting shared part or fastener.
-    @Nullable
-    public static ArmorForgeAssembly identify(Container storage) {
-        ArmorForgeAssembly match = null;
-        boolean anyPart = false;
-        for (int slot = ASSEMBLY_MAIN; slot <= ASSEMBLY_THREAD; slot++) anyPart |= !storage.getItem(slot).isEmpty();
-        if (!anyPart) return null;
-        for (ArmorForgeAssembly recipe : values()) {
-            if (!recipe.compatible(storage, -1)) continue;
-            if (match != null) return null;
-            match = recipe;
-        }
-        return match;
-    }
-
-    private boolean compatible(Container storage, int replacingSlot) {
-        for (int slot = ASSEMBLY_MAIN; slot <= ASSEMBLY_THREAD; slot++) {
-            ItemStack stack = storage.getItem(slot);
-            if (slot == replacingSlot || stack.isEmpty()) continue;
-            Requirement required = requirementAt(slot);
-            if (required == null || !required.part().matches(stack)) return false;
-        }
-        return true;
-    }
-
-    ItemStack assemble(Container storage) {
-        if (!compatible(storage, -1)) return ItemStack.EMPTY;
+    public ItemStack assemble(Container storage) {
+        if (!acceptsContents(storage, -1)) return ItemStack.EMPTY;
         ItemStack[] materials = new ItemStack[requirements.size()];
         for (int index = 0; index < requirements.size(); index++) {
             Requirement required = requirements.get(index);

@@ -4,6 +4,8 @@ import com.example.akaishi.forbidden.armor.ArmorForgeAssembly;
 import com.example.akaishi.forbidden.armor.ArmorForgeBlockEntity;
 import com.example.akaishi.forbidden.armor.ArmorForgeMenu;
 import com.example.akaishi.forbidden.armor.ForgeFabrication;
+import com.example.akaishi.forbidden.armor.ForgeAssembly;
+import com.example.akaishi.forbidden.weapon.WeaponForgeAssembly;
 import com.ssakuracotero.umbralib.api.client.gui.GuiPrimitives;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
@@ -43,7 +45,7 @@ public final class ArmorForgeScreen extends AbstractContainerScreen<ArmorForgeMe
     @Override
     protected void renderBg(GuiGraphics graphics, float partialTick, int mouseX, int mouseY) {
         graphics.blit(FRAME, leftPos, topPos, 0, 0, WIDTH, HEIGHT, WIDTH, HEIGHT);
-        ArmorForgeAssembly assembly = menu.page() == ASSEMBLY_PAGE ? menu.assembly() : null;
+        ForgeAssembly assembly = menu.page() == ASSEMBLY_PAGE ? menu.assembly() : null;
         if (menu.page() == ASSEMBLY_PAGE) {
             panel(graphics, 143, 29, 46, 64, 0xFF694C47, 0xFF382832);
             if (assembly == ArmorForgeAssembly.CHEST) {
@@ -100,19 +102,20 @@ public final class ArmorForgeScreen extends AbstractContainerScreen<ArmorForgeMe
     }
 
     private void drawAssemblyLabels(GuiGraphics graphics) {
-        ArmorForgeAssembly assembly = menu.assembly();
+        ForgeAssembly assembly = menu.assembly();
         Component name = assembly == null ? label("assembly.prompt") : assembly.preview().getHoverName();
         graphics.drawString(font, GuiPrimitives.clip(font, name.getString(), 129), 10, 30, TEXT, false);
         boolean originalHeavy = assembly == ArmorForgeAssembly.CHEST || assembly == ArmorForgeAssembly.HELMET;
-        centered(graphics, label(assembly == ArmorForgeAssembly.HELMET ? "assembly.shell"
+        boolean weapon = assembly instanceof WeaponForgeAssembly;
+        centered(graphics, label(weapon ? "weapon.head" : assembly == ArmorForgeAssembly.HELMET ? "assembly.shell"
                 : originalHeavy ? "assembly.main" : "assembly.slot_main"),
                 assembly == ArmorForgeAssembly.CHEST ? 28 : 18, 60, 32, MUTED);
-        centered(graphics, label(assembly == ArmorForgeAssembly.HELMET ? "assembly.guard"
+        centered(graphics, label(weapon ? "weapon.grip" : assembly == ArmorForgeAssembly.HELMET ? "assembly.guard"
                 : originalHeavy ? "secondary_plate" : "assembly.slot_trim"), 30, 86, 48, MUTED);
-        centered(graphics, label(originalHeavy ? "assembly.lining" : "assembly.slot_lining"), 128, 60, 28, MUTED);
-        centered(graphics, label(originalHeavy ? "assembly.thread" : "assembly.slot_thread"), 125, 86, 36, MUTED);
+        centered(graphics, label(weapon ? "weapon.wrap" : originalHeavy ? "assembly.lining" : "assembly.slot_lining"), 128, 60, 28, MUTED);
+        centered(graphics, label(weapon ? "weapon.tie" : originalHeavy ? "assembly.thread" : "assembly.slot_thread"), 125, 86, 36, MUTED);
         if (assembly != null && !originalHeavy && assembly.requirementAt(ASSEMBLY_MAIN_TWO) != null) {
-            centered(graphics, label("assembly.slot_extra"), 39, 60, 20, MUTED);
+            centered(graphics, label(weapon ? "weapon.fastener" : "assembly.slot_extra"), 39, 60, 20, MUTED);
         }
         centered(graphics, label("result"), 168, 32, 42, TEXT);
         centered(graphics, statusText(), 168, 69, 42, statusColor());
@@ -128,7 +131,7 @@ public final class ArmorForgeScreen extends AbstractContainerScreen<ArmorForgeMe
         }
     }
 
-    private boolean missingPart(ArmorForgeAssembly assembly, int slot) {
+    private boolean missingPart(ForgeAssembly assembly, int slot) {
         if (!isAssemblyInput(slot)) return false;
         var required = assembly == null ? null : assembly.requirementAt(slot);
         return required != null && menu.slots.get(slot).getItem().getCount() < required.count()
@@ -215,7 +218,7 @@ public final class ArmorForgeScreen extends AbstractContainerScreen<ArmorForgeMe
         if (hoveredSlot == null || hoveredSlot.hasItem() || !menu.getCarried().isEmpty()) return;
         int index = hoveredSlot.index;
         if (menu.page() == ASSEMBLY_PAGE && isAssemblyInput(index)) {
-            ArmorForgeAssembly assembly = menu.assembly();
+            ForgeAssembly assembly = menu.assembly();
             var required = assembly == null ? null : assembly.requirementAt(index);
             Component hint = required != null ? Component.translatable(required.part().item().getDescriptionId())
                     : label(assembly == null ? "assembly.hint" : "assembly.unused");
