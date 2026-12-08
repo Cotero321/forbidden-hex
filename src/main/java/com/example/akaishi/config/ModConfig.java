@@ -49,10 +49,14 @@ public final class ModConfig {
     private static final ForgeConfigSpec.LongValue LEGACY_PROGRESS;
     public static volatile SkipPolicyOverride cinematicSkipPolicyOverride = SkipPolicyOverride.DEFINITION;
     private static final ForgeConfigSpec.EnumValue<SkipPolicyOverride> CINEMATIC_SKIP_POLICY_OVERRIDE;
+    public static final ForgeConfigSpec.BooleanValue RITUAL_EXCAVATION_DISCARD_DROPS;
+    public static final ForgeConfigSpec.BooleanValue RITUAL_METEOR_BREAK_BLOCKS;
     public static final ForgeConfigSpec SPEC;
 
     static {
         ForgeConfigSpec.Builder builder = new ForgeConfigSpec.Builder();
+        RITUAL_EXCAVATION_DISCARD_DROPS = builder.define("ritual.excavationDiscardDrops", false);
+        RITUAL_METEOR_BREAK_BLOCKS = builder.define("ritual.meteorBreakBlocks", true);
         builder.push("sanity");
         SANITY_ENABLED = builder.comment("理智系统总开关：关闭后不结算理智，也不绘制 HUD。")
                 .define("enabled", true);

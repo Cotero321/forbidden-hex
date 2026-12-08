@@ -1,0 +1,35 @@
+{
+  "unlock_key": "forbidden_hex:codex/white_skip_day",
+  "category": "overworld",
+  "center_item": "minecraft:sunflower",
+  "success": {
+    "base": 0.85,
+    "cap": 0.98,
+    "per_stabilizer": 0.04
+  },
+  "stages": [
+    {
+      "duration_s": 10,
+      "energy_per_s": 3,
+      "offerings": [
+        {
+          "type": "item",
+          "id": "minecraft:black_dye",
+          "count": 2
+        },
+        {
+          "type": "item",
+          "id": "minecraft:glowstone_dust",
+          "count": 2
+        }
+      ]
+    }
+  ],
+  "hold_ticks": 1200,
+  "san_loss": 4,
+  "outcomes": [
+    {
+      "type": "white_skip_day"
+    }
+  ]
+}

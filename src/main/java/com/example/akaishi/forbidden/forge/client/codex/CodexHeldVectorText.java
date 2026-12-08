@@ -65,7 +65,10 @@ final class CodexHeldVectorText {
         private final List<PaperFace> paper = new ArrayList<>(4);
         private final List<PaperFace> arm = new ArrayList<>(6);
         private final Pointer pointer;
-        private Component hovered;
+        private ItemStack hovered = ItemStack.EMPTY;
+        private CodexHeldNav.View producerOrigin;
+        private CodexHeldNav.View linkTarget;
+        private Component linkLabel;
         private Matrix4f clip;
         private Vector4f projected;
 
@@ -82,7 +85,7 @@ final class CodexHeldVectorText {
 
         /**
          * 记一个字：字格左缘 {@code x}、行顶 {@code y}、宽 {@code cell}，每 em {@code size} 个画布单位，坐标在
-         * {@code pose} 里。缺字使用文楷问号占位
+         * {@code pose} 里。缺字在绘制时查原版 Unicode 字库
          */
         boolean cell(Matrix4f pose, int codepoint, float x, float y, float cell, float size, int argb) {
             return cell(pose, codepoint, x, y, cell, size, argb, 0f);
@@ -91,24 +94,35 @@ final class CodexHeldVectorText {
         /** 同上，另按 {@code blur}（em）模糊；0 为清晰 */
         boolean cell(Matrix4f pose, int codepoint, float x, float y, float cell, float size, int argb, float blur) {
             if (!covered(pose, x + cell * 0.5f, y + size * 0.5f)) {
-                items.add(new Cell(pose, font.has(codepoint) ? codepoint : '?', x, y, cell, size, argb, blur));
+                items.add(new Cell(pose, codepoint, x, y, cell, size, argb, blur));
             }
             return true;
         }
 
-        /** 记一块纯色矩形（选框），边缘抗锯齿；先记的压在后记的字下面 */
-        void rect(Matrix4f pose, float x0, float y0, float x1, float y1, int argb) {
+        void colorRun(Matrix4f pose, float x0, float y0, float x1, float y1, float unit, int argb) {
             if (paper.isEmpty() && arm.isEmpty()) {
                 items.add(new Rect(pose, x0, y0, x1, y1, argb));
                 return;
             }
-            int strips = 8;
-            float stripWidth = (x1 - x0) / strips;
-            for (int i = 0; i < strips; i++) {
-                float a = x0 + stripWidth * i;
-                if (!covered(pose, a + stripWidth * 0.5f, (y0 + y1) * 0.5f)) {
-                    items.add(new Rect(pose, a, y0, a + stripWidth, y1, argb));
+            // Split at occlusion edges while retaining a single rectangle for each contiguous visible run.
+            float start = x0;
+            int samples = Math.max(1, (int) Math.ceil((x1 - x0) / unit));
+            float x = x0;
+            for (int i = 1; i <= samples; i++) {
+                float end = i == samples ? x1 : Math.min(x1, x0 + i * unit);
+                if (covered(pose, (x + end) / 2, (y0 + y1) / 2)) {
+                    if (x > start) items.add(new Rect(pose, start, y0, x, y1, argb));
+                    start = end;
                 }
+                x = end;
+            }
+            if (start < x1) items.add(new Rect(pose, start, y0, x1, y1, argb));
+        }
+
+        /** 记一块纯色矩形（选框），边缘抗锯齿；先记的压在后记的字下面 */
+        void rect(Matrix4f pose, float x0, float y0, float x1, float y1, int argb) {
+            if (x1 > x0 && y1 > y0) {
+                colorRun(pose, x0, y0, x1, y1, (x1 - x0) / 8, argb);
             }
         }
 
@@ -136,16 +150,35 @@ final class CodexHeldVectorText {
         }
 
         void hoverSlot(Matrix4f pose, ItemStack stack, float x, float y, float r) {
-            if (pointer == null || !pointer.area().contains(pointer.x(), pointer.y())) {
-                return;
+            if (hitRegion(pose, x - r, y - r, x + r, y + r)) {
+                hovered = stack;
+                producerOrigin = null;
             }
-            PaperFace slot = new PaperFace(point(pose, x - r, y - r, 0), point(pose, x + r, y - r, 0),
-                    point(pose, x + r, y + r, 0), point(pose, x - r, y + r, 0));
+        }
+
+        void hoverProducer(Matrix4f pose, ItemStack stack, CodexHeldNav.View origin,
+                           float x0, float y0, float x1, float y1) {
+            if (hitRegion(pose, x0, y0, x1, y1)) {
+                hovered = stack;
+                producerOrigin = origin;
+            }
+        }
+
+        void hoverLink(Matrix4f pose, CodexHeldNav.View target, Component label,
+                       float x0, float y0, float x1, float y1) {
+            if (hitRegion(pose, x0, y0, x1, y1)) {
+                linkTarget = target;
+                linkLabel = label;
+            }
+        }
+
+        boolean hitRegion(Matrix4f pose, float x0, float y0, float x1, float y1) {
+            if (pointer == null || !pointer.area().contains(pointer.x(), pointer.y())) return false;
+            PaperFace region = new PaperFace(point(pose, x0, y0, 0), point(pose, x1, y0, 0),
+                    point(pose, x1, y1, 0), point(pose, x0, y1, 0));
             Vector4f hit = pointer.ndc();
-            hit.z = slot.depthAt(hit);
-            if (Float.isFinite(hit.z) && !covered(hit)) {
-                hovered = stack.getHoverName();
-            }
+            hit.z = region.depthAt(hit);
+            return Float.isFinite(hit.z) && !covered(hit);
         }
 
         private Vector4f point(Matrix4f pose, float x, float y, float z) {
@@ -222,15 +255,15 @@ final class CodexHeldVectorText {
         static Pointer read(Minecraft client) {
             // Chat releases the existing pointer while leaving the first-person book visible.
             // Other screens own their pointer and continue to cover the hand.
-            if (!(client.screen instanceof ChatScreen) || client.mouseHandler.isMouseGrabbed()
-                    || !client.isWindowActive()) {
+            if (!client.isWindowActive() || client.screen != null && !(client.screen instanceof ChatScreen)
+                    && !(client.screen instanceof CodexReadingScreen)) {
                 return null;
             }
             var window = client.getWindow();
             int width = window.getGuiScaledWidth();
             int height = window.getGuiScaledHeight();
-            float x = (float) (client.mouseHandler.xpos() * width / window.getScreenWidth());
-            float y = (float) (client.mouseHandler.ypos() * height / window.getScreenHeight());
+            float x = client.screen == null ? width / 2f : (float) (client.mouseHandler.xpos() * width / window.getScreenWidth());
+            float y = client.screen == null ? height / 2f : (float) (client.mouseHandler.ypos() * height / window.getScreenHeight());
             return new Pointer(width, height, x, y, CodexHeldLayout.hoverArea(client, y, width, height));
         }
 
@@ -241,20 +274,31 @@ final class CodexHeldVectorText {
 
     private static void drawTooltip(Frame frame) {
         Pointer pointer = frame.pointer;
-        if (pointer == null || frame.hovered == null) {
+        if (pointer == null || frame.linkTarget == null && (frame.hovered.isEmpty() || frame.producerOrigin != null)) {
             return;
         }
         CodexHeldLayout.Area area = pointer.area();
         Font metrics = Minecraft.getInstance().font;
-        var name = frame.hovered.getVisualOrderText();
-        float padding = 4;
-        float scale = Math.min(1f, (area.right() - area.left() - padding * 2) / Math.max(1, metrics.width(name)));
-        float size = 10 * scale;
-        float width = metrics.width(name) * scale + 2 * padding;
-        float height = size + 2 * padding;
-        if (scale <= 0 || area.bottom() - area.top() < height) {
-            return;
+        var name = frame.linkTarget != null ? frame.linkLabel.copy().append("  ").append(
+                Component.translatable("gui.forbidden_hex.codex.link.open_chapter", CodexBookKeys.RETURN.getTranslatedKeyMessage()))
+                : CodexIdentification.name(frame.hovered).copy();
+        if (frame.linkTarget == null && CodexLinks.hasLink(frame.hovered)) {
+            name.append("  ").append(Component.translatable("gui.forbidden_hex.codex.link.tooltip"));
         }
+        float padding = 4;
+        float available = area.right() - area.left() - padding * 2;
+        if (available < 1) return;
+        float scale = Math.min(1f, available / Math.max(1, metrics.width(name)));
+        List<FormattedCharSequence> lines = new ArrayList<>();
+        lines.add(name.getVisualOrderText());
+        if (frame.linkTarget == null && !CodexIdentification.identified(frame.hovered)) {
+            lines.addAll(metrics.split(CodexIdentification.description(frame.hovered),
+                    Math.max(1, (int) (Math.min(240, available) / scale))));
+        }
+        float size = 10 * scale;
+        float width = lines.stream().mapToInt(metrics::width).max().orElse(0) * scale + 2 * padding;
+        float height = size * lines.size() + 2 * padding;
+        if (area.bottom() - area.top() < height) return;
         float x = Mth.clamp(pointer.x() + 8, area.left(), area.right() - width);
         // Prefer the space above the slot; the recipe count sits below the result.
         float y = pointer.y() - height - 6;
@@ -267,18 +311,32 @@ final class CodexHeldVectorText {
         Matrix4f identity = new Matrix4f();
         VectorText.draw(frame.font, projection, identity, sink -> {
             sink.rect(identity, x, top, x + width, top + height, 0xF022152A);
-            float[] pen = {x + padding};
-            name.accept((index, style, codepoint) -> {
-                float advance = metrics.width(FormattedCharSequence.codepoint(codepoint, style)) * scale;
-                if (!Character.isWhitespace(codepoint) && !Character.isSpaceChar(codepoint)
-                        && Character.getType(codepoint) != Character.FORMAT) {
-                    sink.cell(identity, frame.font.has(codepoint) ? codepoint : '?',
-                            pen[0], top + padding, advance, size, 0xFFF4E9D7, 0);
-                }
-                pen[0] += advance;
-                return true;
-            });
+            for (int row = 0; row < lines.size(); row++) {
+                float lineY = top + padding + row * size;
+                float[] pen = {x + padding};
+                lines.get(row).accept((index, style, codepoint) -> {
+                    float advance = metrics.width(FormattedCharSequence.codepoint(codepoint, style)) * scale;
+                    if (!Character.isWhitespace(codepoint) && !Character.isSpaceChar(codepoint)
+                            && Character.getType(codepoint) != Character.FORMAT) {
+                        drawCell(sink, frame.font, identity, codepoint,
+                                pen[0], lineY, advance, size, 0xFFF4E9D7, 0);
+                    }
+                    pen[0] += advance;
+                    return true;
+                });
+            }
         });
+    }
+
+    private static boolean drawCell(VectorText.Sink sink, VectorFont font, Matrix4f pose, int codepoint,
+                                    float x, float y, float cell, float size, int argb, float blur) {
+        if (!font.has(codepoint)) {
+            if (blur == 0 && CodexSupplementalGlyphs.draw(sink, pose, codepoint, x, y, cell, size, argb)) {
+                return true;
+            }
+            codepoint = '?';
+        }
+        return sink.cell(pose, codepoint, x, y, cell, size, argb, blur);
     }
 
     private sealed interface Item permits Cell, Rect {
@@ -313,6 +371,7 @@ final class CodexHeldVectorText {
     public static void onRenderTick(TickEvent.RenderTickEvent event) {
         if (event.phase == TickEvent.Phase.START) {
             current = null;
+            CodexLinks.pointAt(ItemStack.EMPTY);
             lastDrawn = 0;
         }
     }
@@ -322,6 +381,7 @@ final class CodexHeldVectorText {
     public static void onRenderGuiPre(RenderGuiEvent.Pre event) {
         Frame frame = current;
         current = null;
+
         if (frame == null) {
             return;
         }
@@ -329,7 +389,7 @@ final class CodexHeldVectorText {
         boolean drawn = VectorText.draw(frame.font, frame.projection, frame.modelView, sink -> {
             for (Item item : frame.items) {
                 if (item instanceof Cell c) {
-                    if (sink.cell(c.pose(), c.codepoint(), c.x(), c.y(), c.cell(), c.size(), c.argb(), c.blur())) {
+                    if (drawCell(sink, frame.font, c.pose(), c.codepoint(), c.x(), c.y(), c.cell(), c.size(), c.argb(), c.blur())) {
                         queued[0]++;
                     }
                 } else if (item instanceof Rect r) {
@@ -338,6 +398,11 @@ final class CodexHeldVectorText {
             }
         });
         lastDrawn = drawn ? queued[0] : 0;
+        if (drawn) {
+            if (frame.producerOrigin == null) CodexLinks.pointAt(frame.hovered);
+            else CodexLinks.pointAtProducer(frame.hovered, frame.producerOrigin);
+        }
+        CodexLinks.pointAtLink(drawn ? frame.linkTarget : null, drawn ? frame.linkLabel : null);
         drawTooltip(frame);
     }
 }

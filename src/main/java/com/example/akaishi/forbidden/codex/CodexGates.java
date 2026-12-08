@@ -97,6 +97,8 @@ public final class CodexGates {
      * "条件还差"不另立一态——它已经由逐条条件的 satisfied + canAct 表达了。
      */
     public static CodexNodeState nodeState(SanityState state, CodexNode node) {
+        var topic = node == null ? null : CodexTopics.get(node.id());
+        if (topic != null) return nodeState(state, CodexTable.get(topic.parentId()));
         if (state != null && node != null && state.hasCodexNode(node.id().toString())) {
             return CodexNodeState.LEARNED;
         }

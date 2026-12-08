@@ -1,0 +1,78 @@
+{
+  "unlock_key": "forbidden_hex:codex/red_meteor_strike",
+  "category": "nether",
+  "center_item": "minecraft:fire_charge",
+  "success": {
+    "base": 0.45,
+    "cap": 0.9,
+    "per_stabilizer": 0.04,
+    "prefer_kind": [
+      {
+        "kind": "soul_candle_cluster",
+        "bonus": 0.05
+      }
+    ],
+    "prefer_trait": [
+      {
+        "trait": "flame",
+        "bonus": 0.04
+      }
+    ]
+  },
+  "stages": [
+    {
+      "duration_s": 20,
+      "energy_per_s": 4,
+      "offerings": [
+        {
+          "type": "credential",
+          "id": "forbidden_hex:forbidden_hex_waystone_mark"
+        },
+        {
+          "type": "item",
+          "id": "minecraft:magma_block",
+          "count": 4
+        },
+        {
+          "type": "item",
+          "id": "minecraft:obsidian",
+          "count": 2
+        }
+      ],
+      "fx": {
+        "effect": "ritual_charge",
+        "sound": "ritual_charge"
+      }
+    },
+    {
+      "duration_s": 5,
+      "energy_per_s": 6,
+      "offerings": [
+        {
+          "type": "health",
+          "amount": 2
+        }
+      ],
+      "fx": {
+        "effect": "ritual_surge",
+        "sound": "ritual_surge"
+      }
+    },
+    {
+      "duration_s": 5,
+      "energy_per_s": 6,
+      "offerings": [],
+      "fx": {
+        "effect": "ritual_surge",
+        "sound": "ritual_surge"
+      }
+    }
+  ],
+  "hold_ticks": 2400,
+  "san_loss": 10,
+  "outcomes": [
+    {
+      "type": "red_meteor_strike"
+    }
+  ]
+}

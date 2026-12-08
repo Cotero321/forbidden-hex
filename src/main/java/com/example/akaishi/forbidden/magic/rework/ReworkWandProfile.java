@@ -71,17 +71,6 @@ public final class ReworkWandProfile {
         efficacy = e;
         EnumSet<PlanCapability> planned = EnumSet.noneOf(PlanCapability.class);
         for (Part part : parts) {
-            switch (part.id().substring("forbidden_hex:".length())) {
-                case "forbidden_hex_wand_tip_wide" -> planned.add(PlanCapability.HEMISPHERE);
-                case "forbidden_hex_wand_tip_sharp" -> planned.add(PlanCapability.FORWARD_CONE);
-                case "forbidden_hex_wand_handle_bone" -> planned.add(PlanCapability.TWO_TICK_FORCE);
-                case "forbidden_hex_wand_handle_cycle" -> planned.add(PlanCapability.CYCLE_REFUND);
-                case "forbidden_hex_wand_core_san" -> planned.add(PlanCapability.SAN_SCATTER_REDUCTION);
-                case "forbidden_hex_wand_core_life" -> planned.add(PlanCapability.HEAL_REDISTRIBUTION);
-                case "forbidden_hex_wand_core_dark" -> planned.add(PlanCapability.BLACK_EYE_ERODE_SPLIT);
-                case "forbidden_hex_wand_core_tidal" -> planned.add(PlanCapability.TIDAL_REGEN);
-                default -> { }
-            }
             if (part.flags().contains(Flag.OVERFLOW_TO_EXTRA)) planned.add(PlanCapability.OVERFLOW);
             if (part.flags().contains(Flag.MAIN_REGEN_DOUBLE_WHEN_EXTRA_EMPTY))
                 planned.add(PlanCapability.PERPETUAL_EMPTY_POOL_REGEN);
@@ -94,6 +83,12 @@ public final class ReworkWandProfile {
         return new ReworkWandProfile(requirePart(tipId), requirePart(handleId), requirePart(coreId));
     }
     public List<Part> parts() { return parts; }
+    /** 三段部件的法强点数之和（加算；0.05 = +5%），施法时与护甲法强相加后共用 MAX_SPELL_POWER 上限。 */
+    public ExactValue spellPower() {
+        ExactValue sum = ExactValue.ZERO;
+        for (Part part : parts) sum = sum.add(part.value(Stat.SPELL_POWER));
+        return sum;
+    }
     public ExactValue efficacy() { return efficacy; }
     public Set<PlanCapability> planCapabilities() { return capabilities; }
     public boolean connectedToWorldExecutor() { return false; }

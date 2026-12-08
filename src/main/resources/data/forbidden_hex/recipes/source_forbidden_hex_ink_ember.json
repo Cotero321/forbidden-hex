@@ -1,0 +1,26 @@
+{
+  "type": "forbidden_hex:source_crafting",
+  "center": {
+    "item": "forbidden_hex:forbidden_hex_ink_bottle"
+  },
+  "ingredients": [
+    {
+      "item": "minecraft:blaze_powder"
+    },
+    {
+      "item": "forbidden_hex:forbidden_hex_crude_sulfur_dust"
+    },
+    {
+      "item": "forbidden_hex:forbidden_hex_crude_sulfur_dust"
+    },
+    {
+      "item": "minecraft:charcoal"
+    }
+  ],
+  "result": {
+    "item": "forbidden_hex:forbidden_hex_ink_ember",
+    "count": 1
+  },
+  "knowledge": "forbidden_hex:codex/inks",
+  "source_cost": 30
+}

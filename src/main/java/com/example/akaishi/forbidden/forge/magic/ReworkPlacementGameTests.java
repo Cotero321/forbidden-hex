@@ -35,7 +35,7 @@ import net.minecraftforge.gametest.PrefixGameTestTemplate;
 @GameTestHolder("forbidden_hex")
 @PrefixGameTestTemplate(false)
 public final class ReworkPlacementGameTests {
-    private static final String TIP="forbidden_hex_wand_tip_copper",HANDLE="forbidden_hex_wand_handle_wood",CORE="forbidden_hex_wand_core_rate_rough";
+    private static final String TIP="forbidden_hex_wand_tip_copper",HANDLE="forbidden_hex_wand_handle_wood",CORE="forbidden_hex_wand_core_string";
     private static final int ANCHOR_DZ=6;
     private static final ReworkPlacements.Authority FIXTURE=new ReworkPlacements.Authority(){
         public boolean admitted(ServerPlayer p,ReworkCompiledPlan plan){return true;}
@@ -573,7 +573,9 @@ public final class ReworkPlacementGameTests {
     }
     private static void cleanup(Rig rig){
         ReworkServerSessions.cancel(rig.player(),ReworkCastSessions.Stop.BINDING_INVALID);
-        rig.player().removeAllEffects();rig.player().discard();rig.entities().forEach(Entity::discard);
+        rig.player().removeAllEffects();rig.player().discard();
+        // Boss health guards refuse discard(); UNLOADED_WITH_PLAYER is allowed and not saved back into the chunk (UNLOADED_TO_CHUNK would reload it).
+        rig.entities().forEach(e->{if(e instanceof ChimeraEntity c)c.remove(Entity.RemovalReason.UNLOADED_WITH_PLAYER);else e.discard();});
         for(BlockPos pos:rig.blocks())rig.player().serverLevel().setBlock(pos,Blocks.AIR.defaultBlockState(),3);
     }
     private static void near(GameTestHelper h,float actual,float expected,String reason){

@@ -39,26 +39,19 @@ public final class AkaishiInscriptionTableMenu extends AbstractContainerMenu {
     public static final int BUTTON_TARGET_BASE = 120;
     public static final List<String> TARGET_WORDS = List.of("", WordKey.SELF.word().id(),
             WordKey.YOU.word().id(), WordKey.OTHER.word().id());
-    /**
-     * 词按钮区间（+0..99，新词表 66；上限即墨区起点 BUTTON_INK_BASE）。
-     *
-     * <p><b>为什么不复用紧凑编号</b>：旧值是 词 130 / 墨 160，而词按钮 id = 130 + 词下标（下标可达 50）
-     * ⇒ 第 30 个之后的词会落进墨区间（160..170）被当成"选墨"、更后面的直接无人认领。
-     * 表现就是"点某些词没反应 / 选中的墨莫名其妙变了"。三组区间必须彻底不相交。
-     */
-    public static final int BUTTON_WORD_BASE = 200;
-    /** 墨按钮区间（+0..15，墨 11）。 */
-    public static final int BUTTON_INK_BASE = 300;
+    /** 原版按钮包以有符号 byte 传输。词占 0..65，墨占 70..80，操作按钮从 100 起。 */
+    public static final int BUTTON_WORD_BASE = 0;
+    public static final int BUTTON_INK_BASE = 70;
     public static final int PAGE_SIZE = 4;
     private final Container container;
     private final AkaishiInscriptionTableBlockEntity table;
     private final Player player;
-    /** 词掩码占 3 个 int（96 位，新词表 66 词）；其后 1 个墨掩码。 */
-    private static final int WORD_MASKS = 3, INK_MASK = WORD_MASKS, SYNC_MASKS = WORD_MASKS + 1;
-    /** 同步掩码：0..2 = 已解锁词位掩码，3 = 已解锁墨位掩码（服务端算、客户端读）。 */
+    /** 原版数据槽每次只传输一个 short。 */
+    private static final int WORD_MASKS = (AkaishiInscriptionTableBlockEntity.WORD_IDS.length + 15) / 16;
+    private static final int INK_MASK = WORD_MASKS, SYNC_MASKS = WORD_MASKS + 1;
     private final int[] syncMasks = new int[SYNC_MASKS];
 
-    /** 组合数据槽：前段来自方块实体，末 3 位是解锁掩码。 */
+    /** 方块实体数据之后传输各段词掩码及墨掩码。 */
     private final ContainerData data = new ContainerData() {
         @Override public int getCount() {
             return AkaishiInscriptionTableBlockEntity.INSCRIPTION_DATA_COUNT + SYNC_MASKS;
@@ -84,8 +77,8 @@ public final class AkaishiInscriptionTableMenu extends AbstractContainerMenu {
         if (table != null && player != null) {
             for (String id : table.unlockedWords(player)) {
                 int idx = AkaishiInscriptionTableBlockEntity.wordIndexOf(id);
-                if (idx < 0 || idx >= WORD_MASKS * 32) continue;
-                masks[idx >>> 5] |= 1 << (idx & 31);
+                if (idx < 0) continue;
+                masks[idx / 16] |= 1 << (idx % 16);
             }
             for (String id : table.unlockedInks(player)) {
                 int idx = AkaishiInscriptionTableBlockEntity.typeIndexOf(id);
@@ -129,8 +122,8 @@ public final class AkaishiInscriptionTableMenu extends AbstractContainerMenu {
     /** 已解锁词（由同步掩码得出，客户端同样可用）。 */
     public Set<String> unlockedWords() {
         Set<String> out = new java.util.LinkedHashSet<>();
-        for (int i = 0; i < Math.min(AkaishiInscriptionTableBlockEntity.WORD_IDS.length, WORD_MASKS * 32); i++) {
-            int bit = syncMasks[i >>> 5] >>> (i & 31);
+        for (int i = 0; i < AkaishiInscriptionTableBlockEntity.WORD_IDS.length; i++) {
+            int bit = syncMasks[i / 16] >>> (i % 16);
             if ((bit & 1) != 0) out.add(AkaishiInscriptionTableBlockEntity.WORD_IDS[i]);
         }
         return out;

@@ -11,7 +11,7 @@ import java.util.List;
 /** The research entries and their stable save IDs. */
 public final class CodexTable {
 
-    private static final List<CodexNode> NODES = RitualCodexEntries.appendTo(build());
+    private static final List<CodexNode> NODES = CodexTopics.expand(RitualCodexEntries.appendTo(build()));
 
     private CodexTable() {
     }
@@ -43,21 +43,42 @@ public final class CodexTable {
     private static List<CodexNode> build() {
         return List.of(
                 node("forbidden_codex", CodexFamily.WORLD, 0, false,
-                        List.of(), List.of(id("forbidden_hex_forbidden_codex"), id("knowledge_fragment"))),
+                        List.of(), List.of(id("forbidden_hex_forbidden_codex"))),
                 node("sanity", CodexFamily.WORLD, 3, false,
                         List.of(id("forbidden_codex")), List.of()),
+                node("shadows", CodexFamily.WORLD, 30, false, List.of(id("sanity")), List.of()),
+                node("unnameable", CodexFamily.WORLD, 40, false, List.of(id("sanity")), List.of()),
+                node("ember_nether", CodexFamily.WORLD, 6, false, List.of(id("forbidden_codex")), List.of()),
+                node("nether_ores", CodexFamily.WORLD, 6, false, List.of(id("forbidden_codex")), List.of()),
+                node("withered_beasts", CodexFamily.WORLD, 9, false, List.of(id("ember_nether")), List.of()),
+                node("ash_fauna", CodexFamily.WORLD, 9, false, List.of(id("ember_nether")), List.of()),
+                node("withered_remnant", CodexFamily.WORLD, 30, false, List.of(id("ember_nether")), List.of()),
+                node("incineration", CodexFamily.WORLD, 35, false, List.of(id("ember_nether")), List.of()),
+                node("ember_court", CodexFamily.WORLD, 50, false, List.of(id("incineration")), List.of()),
+                node("agaitolos", CodexFamily.WORLD, 70, false, List.of(id("ember_court"), id("unnameable")), List.of()),
                 node("words", CodexFamily.SPELLCRAFT, 0, false,
-                        List.of(id("forbidden_codex")), List.of(id("knowledge_fragment"))),
+                        List.of(id("forbidden_codex")), List.of()),
                 node("inscription", CodexFamily.SPELLCRAFT, 6, false,
                         List.of(id("words")), List.of(id("source_forbidden_hex_inscription_table"), id("source_forbidden_hex_magic_brush"))),
                 node("wand", CodexFamily.SPELLCRAFT, 6, false,
                         List.of(id("words")), List.of(id("forbidden_hex_wand"))),
+                node("inks", CodexFamily.SPELLCRAFT, 9, false,
+                        List.of(id("inscription")), List.of(id("forbidden_hex_ink_bottle"), id("source_forbidden_hex_ink_ember"), id("source_forbidden_hex_ink_earth"), id("source_forbidden_hex_ink_gale"), id("source_forbidden_hex_ink_vine"), id("source_forbidden_hex_ink_blight"), id("source_forbidden_hex_ink_order"), id("source_forbidden_hex_ink_chaos"), id("source_forbidden_hex_ink_abyss"), id("source_forbidden_hex_ink_radiance"), id("source_forbidden_hex_ink_gloom"), id("source_forbidden_hex_ink_astral"))),
+                node("magic_cores", CodexFamily.SPELLCRAFT, 9, false,
+                        List.of(id("inscription")), List.of(id("source_forbidden_hex_magic_core_blank"), id("source_forbidden_hex_magic_core_san"), id("source_forbidden_hex_magic_core_life"), id("source_forbidden_hex_magic_core_dark"), id("source_forbidden_hex_magic_core_white"))),
+                node("wand_parts", CodexFamily.SPELLCRAFT, 30, false,
+                        List.of(id("wand")), List.of()),
+                node("wand_refined", CodexFamily.SPELLCRAFT, 45, false,
+                        List.of(id("wand_parts"), id("source_machines")), List.of()),
+                node("ancient_spells", CodexFamily.SPELLCRAFT, 40, false, List.of(id("wand")), List.of()),
                 node("source_energy", CodexFamily.SOURCE, 0, false,
                         List.of(id("forbidden_codex")), List.of(id("forbidden_hex_source_altar"))),
                 node("candles", CodexFamily.SOURCE, 6, false,
                         List.of(id("source_energy")), List.of(id("source_forbidden_hex_candelabrum"), id("source_forbidden_hex_large_candelabrum"))),
+                node("altar_implements", CodexFamily.SOURCE, 30, false,
+                        List.of(id("source_energy")), List.of(id("source_forbidden_hex_chalice"), id("source_forbidden_hex_filled_chalice"), id("source_forbidden_hex_immortality_chalice"), id("source_forbidden_hex_abyssal_heart"), id("source_forbidden_hex_witch_core"))),
                 node("black_goat_mother", CodexFamily.SOURCE, 30, false,
-                        List.of(id("source_energy")), List.of(id("source_forbidden_hex_mother_altar"), id("source_forbidden_hex_altar_stone"), id("source_forbidden_hex_offering_pedestal"), id("source_forbidden_hex_sacred_candelabrum"))),
+                        List.of(id("source_energy")), List.of(id("source_forbidden_hex_mother_altar"), id("source_forbidden_hex_altar_stone"), id("source_forbidden_hex_essence_block"), id("source_forbidden_hex_offering_pedestal"), id("source_forbidden_hex_sacred_candelabrum"))),
                 node("soul_crystal", CodexFamily.SOURCE, 30, false,
                         List.of(id("black_goat_mother")), List.of(id("source_soul_fragment"), id("soul_crystal_tier"))),
                 node("crushing", CodexFamily.ALCHEMY, 0, false,
@@ -95,6 +116,7 @@ public final class CodexTable {
                         List.of(id("ritual")), List.of()),
                 node("ender_return_to_respawn", CodexFamily.WITCHCRAFT, 32, false,
                         List.of(id("ritual")), List.of()),
+                node("summon_chimera", CodexFamily.WITCHCRAFT, 0, false, List.of(id("ritual"), id("familiar")), List.of()),
                 node("ender_recall_bound", CodexFamily.WITCHCRAFT, 32, false,
                         List.of(id("ritual")), List.of()),
                 node("ender_follow_bond", CodexFamily.WITCHCRAFT, 32, false,
@@ -209,7 +231,6 @@ public final class CodexTable {
                     "appendix.frost_spun_silk");
             case "life_fusion" -> List.of(
                     "chapter.life_furnace",
-                    "chapter.life_fusion_anvil",
                     "appendix.active_protoplasm",
                     "appendix.red_material",
                     "appendix.biomass",

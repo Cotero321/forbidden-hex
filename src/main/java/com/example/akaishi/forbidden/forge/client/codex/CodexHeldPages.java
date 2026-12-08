@@ -1,29 +1,24 @@
 package com.example.akaishi.forbidden.forge.client.codex;
 
 import com.example.akaishi.forbidden.codex.CodexLineBreak;
+import com.example.akaishi.forbidden.forge.CodexMaterials;
+import com.example.akaishi.forbidden.magic.ClientMagicData;
 import com.example.akaishi.forbidden.forge.client.codex.CodexHeldIndex.Entry;
 import com.example.akaishi.forbidden.forge.client.codex.CodexHeldIndex.State;
 import com.example.akaishi.forbidden.forge.client.codex.CodexHeldNav.Level;
 import com.example.akaishi.forbidden.forge.client.codex.CodexHeldNav.View;
-import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.ssakuracotero.umbralib.api.client.text.VectorFont;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.StringSplitter;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
-import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.network.chat.FormattedText;
 import net.minecraft.network.chat.Style;
 import net.minecraft.util.FormattedCharSequence;
-import net.minecraft.util.Mth;
-import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import org.joml.Matrix4f;
 
@@ -33,7 +28,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * 手持秘典书页排版（试做）：三级导航各自的左右页。
+ * 手持秘典书页排版：五册、小类、篇目与正文各自的左右页。
  *
  * <ul>
  * <li><b>册目录</b>（{@link Level#VOLUMES}）：左 = 扉页，右 = 五册目录 + 选框；</li>
@@ -63,13 +58,6 @@ final class CodexHeldPages {
     private static final int BLUR_INK = 0x3F2A4A;
     /** 金色只留给装饰（◆、— ◆ —），不用于文字 */
     private static final int GOLD = 0xFF8A6A2A;
-    /** 隐藏篇的淡痕 */
-    private static final int FAINT = 0xFF9A8A9E;
-    /** 选框：墨紫，透明度随呼吸在 BOX_ALPHA ± BOX_PULSE 之间 */
-    private static final int BOX_RGB = 0x55229A;
-    private static final int BOX_ALPHA = 0x38;
-    private static final int BOX_PULSE = 0x14;
-
     /** 正文字号（默认 0.6，复核可临时改）与行距（画布单位）；页脚 y；正文下沿 */
     private static float body = 0.6f;
     private static final float STEP = 6.5f;
@@ -79,20 +67,23 @@ final class CodexHeldPages {
     /** 正文首页（带篇名）与其余页的起始 y */
     private static final float FIRST_Y = 30;
     private static final float TOP_Y = 8;
-    /** 目录行：首行 y、行高、字号 */
-    private static final float VOLUME_ROW = 34;
-    private static final float ENTRY_ROW = 28;
-    private static final float VOLUME_ROW_H = 12;
-    private static final float ENTRY_ROW_H = 9;
-    private static final float ROW_SCALE = 0.75f;
-    private static final float SELECTION_BELOW_ROW = ROW_SCALE * 9 + 1.5f;
-    private static final int ENTRY_ROWS = 1 + (int) ((BOTTOM - ENTRY_ROW - SELECTION_BELOW_ROW) / ENTRY_ROW_H);
-
     private static final float VECTOR_EM = 8f;
 
-    private record BodyKey(ResourceLocation node, int stage) {}
-    private static final Map<BodyKey, List<FormattedCharSequence>> LINES = new HashMap<>();
+    private record BodyKey(ResourceLocation node, int stage, int visibleStages) {}
+    private record BodyLine(FormattedCharSequence text, boolean obscure, boolean story, int stage, int paragraph,
+                            ResourceLocation link) {
+        private static final BodyLine GAP = new BodyLine(FormattedCharSequence.EMPTY, false, false, 0, -1, null);
+    }
+    private static final Map<BodyKey, List<BodyLine>> LINES = new HashMap<>();
+    private static final Map<BodyKey, List<ItemStack>> APPENDICES = new HashMap<>();
+    private static int lineMagicLevel;
+    private static long lineIdentityRevision;
     private static Language lineLanguage;
+
+    static void clearBodyCache() {
+        LINES.clear();
+        APPENDICES.clear();
+    }
 
     private CodexHeldPages() {
     }
@@ -106,10 +97,11 @@ final class CodexHeldPages {
     private static List<FormattedCharSequence> split(Font font, Component text, float width, float scale) {
         String plain = text.getString();
         int lineWidth = (int) (width / scale);
-        if (plain.indexOf('§') >= 0 || !CodexLineBreak.appliesTo(plain)) {
+        if (plain.indexOf('§') >= 0) {
             return font.split(text, lineWidth);
         }
 
+        boolean eastAsian = CodexLineBreak.appliesTo(plain);
         Style style = text.getStyle();
         StringSplitter splitter = font.getSplitter();
         float hangingWidth = (width + MARGIN - 1) / scale;
@@ -122,7 +114,9 @@ final class CodexHeldPages {
             String remaining = paragraph;
             while (!remaining.isEmpty()) {
                 String line = remaining;
-                int cut = splitter.findLineBreak(line, lineWidth, style);
+                int cut = eastAsian ? splitter.plainIndexAtWidth(line, lineWidth, style)
+                        : splitter.findLineBreak(line, lineWidth, style);
+                if (cut == 0) cut = line.offsetByCodePoints(0, 1);
                 cut = CodexLineBreak.adjustBreak(line, cut, end ->
                         splitter.stringWidth(FormattedText.of(line.substring(0, end), style)) <= hangingWidth);
                 lines.add(FormattedText.of(line.substring(0, cut), style));
@@ -135,7 +129,7 @@ final class CodexHeldPages {
     /** 只供开发期实机复核：临时改正文字号（同一局里对比 0.60 / 0.55），并清折行缓存 */
     static void reviewBodyScale(float scale) {
         body = scale;
-        LINES.clear();
+        clearBodyCache();
     }
 
     /**
@@ -264,16 +258,33 @@ final class CodexHeldPages {
         }
 
         void item(ItemStack stack, float x, float y, float size) {
-            Matrix4f on = segment(x);
-            if (on == null || stack.isEmpty()) {
+            if (vector == null || stack.isEmpty()) {
                 return;
             }
-            PoseStack pose = new PoseStack();
-            pose.last().pose().set(on).translate(x, y, 0.9f).scale(size, -size, size);
-            pose.last().normal().set(pose.last().pose()).invert().transpose();
-            Minecraft client = Minecraft.getInstance();
-            client.getItemRenderer().renderStatic(stack, ItemDisplayContext.GUI, LightTexture.FULL_BRIGHT,
-                    OverlayTexture.NO_OVERLAY, pose, buffers, client.level, 0);
+            float left = x - size / 2, top = y - size / 2;
+            float unit = size / CodexPageIcons.SIZE;
+            var runs = CodexPageIcons.illustration(stack);
+            if (runs.isEmpty()) {
+                String name = CodexIdentification.name(stack).getString().strip();
+                int cp = name.isEmpty() ? '?' : name.codePointAt(0);
+                var on = segment(x);
+                if (on != null) vector.cell(on, cp, left, top, size, size, INK);
+                return;
+            }
+            for (var run : runs) {
+                float x0 = left + run.x() * unit, x1 = left + run.end() * unit;
+                float y0 = top + run.y() * unit;
+                colorRun(x0, x1, y0, y0 + unit, unit, run.color());
+            }
+        }
+
+        private void colorRun(float x0, float x1, float y0, float y1, float unit, int color) {
+            if (tip != null && x0 < foldU && x1 > foldU) {
+                colorRun(x0, foldU, y0, y1, unit, color);
+                x0 = foldU;
+            }
+            Matrix4f on = segment((x0 + x1) / 2);
+            if (on != null) vector.colorRun(on, x0, y0, x1, y1, unit, color);
         }
 
         void recipeSlot(ItemStack stack, float x, float y, float slotSize, float itemSize) {
@@ -290,25 +301,33 @@ final class CodexHeldPages {
             return innerVisible ? base : null;
         }
 
-        /**
-         * 半透明色块（选框），与字同一矩阵。本帧有矢量字时记进矢量叠加层，在光影最终合成之后画，先于本面的字记录，
-         * 压在字下面，不被光影重新打光；否则走原版 textBackground，字走 POLYGON_OFFSET 压在它上面。
-         * 原版路径的顶点顺序与原版字形四边形相同（左上 → 左下 → 右下 → 右上），朝向一致不被剔除。
-         * 翻页纸上不画（纸在弯，且旧内容的选框没有意义）
-         */
+        /** Clip each side of a slanted mark to its own matrix at the animated paper fold. */
+        void stroke(float x0, float y0, float x1, float y1, float width, int color) {
+            if (vector == null) return;
+            if (tip != null && Math.min(x0, x1) < foldU && Math.max(x0, x1) > foldU) {
+                float yFold = y0 + (y1 - y0) * (foldU - x0) / (x1 - x0);
+                stroke(x0, y0, foldU, yFold, width, color);
+                x0 = foldU;
+                y0 = yFold;
+            }
+            Matrix4f on = segment((x0 + x1) / 2);
+            if (on == null) return;
+            float dx = x1 - x0, dy = y1 - y0;
+            float length = (float) Math.hypot(dx, dy);
+            if (length == 0) return;
+            Matrix4f along = new Matrix4f(on).translate(x0, y0, 0).rotateZ((float) Math.atan2(dy, dx));
+            vector.colorRun(along, 0, -width / 2, length, width / 2, 2f, color);
+        }
+
+        /** Selection and slot outlines share the vector layer with their labels. */
         void box(float x0, float y0, float x1, float y1, int argb) {
-            if (tip != null) {
-                return;
+            if (vector == null) return;
+            if (tip != null && x0 < foldU && x1 > foldU) {
+                box(x0, y0, foldU, y1, argb);
+                x0 = foldU;
             }
-            if (vector != null) {
-                vector.rect(base, x0, y0, x1, y1, argb);
-                return;
-            }
-            VertexConsumer vc = buffers.getBuffer(RenderType.textBackground());
-            vc.vertex(base, x0, y0, 0).color(argb).uv2(light).endVertex();
-            vc.vertex(base, x0, y1, 0).color(argb).uv2(light).endVertex();
-            vc.vertex(base, x1, y1, 0).color(argb).uv2(light).endVertex();
-            vc.vertex(base, x1, y0, 0).color(argb).uv2(light).endVertex();
+            Matrix4f on = segment((x0 + x1) / 2);
+            if (on != null) vector.rect(on, x0, y0, x1, y1, argb);
         }
     }
 
@@ -317,6 +336,12 @@ final class CodexHeldPages {
     /** 画一面 */
     static void draw(Page p, Face f, String owner) {
         View v = f.view();
+        if (p.vector() == null) return;
+        CodexPaperArt.draw(p, f);
+        if (v.level() == Level.VOLUMES && Minecraft.getInstance().screen instanceof CodexReadingScreen list) {
+            list.draw(p, f.left());
+            return;
+        }
         switch (v.level()) {
             case VOLUMES -> {
                 if (f.left()) {
@@ -332,7 +357,45 @@ final class CodexHeldPages {
                     entries(p, f);
                 }
             }
+            case SECTIONS -> {
+                if (f.left()) volumeHead(p, v);
+                else CodexHeldDirectoryPages.drawSections(p, f, CodexHeldIndex::unread);
+            }
             case BODY -> body(p, v, 2 * v.page() + (f.left() ? 0 : 1));
+            case SPECIMEN -> specimen(p, CodexIdentification.specimen(v.material()), v, f.left());
+        }
+        if (!f.left() && (v.level() == Level.BODY || v.level() == Level.SPECIMEN)) {
+            CodexReadingScreen.drawBookmark(p, v);
+        }
+    }
+
+    private static void specimen(Page page, ItemStack stack, View view, boolean left) {
+        if (stack.isEmpty()) return;
+        String key = "gui.forbidden_hex.codex.identification.";
+        var article = CodexIdentification.article(stack);
+        boolean known = article != null && CodexIdentification.identified(stack);
+        if (left) {
+            page.fit(Component.translatable(key + "notes"), 9, 21, 0.85f, 0.60f, 8, INK);
+            page.item(stack, W / 2, known ? 40 : 61, 30);
+            page.fit(CodexIdentification.name(stack), known ? 59 : 92, known ? 75 : 119, 0.8f, 0.55f, 7, INK);
+            if (known) {
+                page.center(Component.translatable(key + "story_heading"), 81, 0.6f, INK);
+                page.wrap(Component.translatable(article.storyKey()), MARGIN, 93, W - 2 * MARGIN,
+                        BOTTOM, body, STEP, INK, false);
+            }
+            return;
+        }
+        page.wrap(CodexIdentification.specimenNotes(stack), MARGIN, known ? 15 : 34, W - 2 * MARGIN,
+                known ? 99 : BOTTOM, 0.70f, 8, INK, false);
+        if (!known) return;
+        var producer = CodexHeldReferencePages.producer(stack);
+        String label = producer == null ? "sealed_link" : producer.source() ? "source_link" : "recipe_link";
+        page.center(Component.translatable(key + label), 114, 0.64f, INK);
+        if (producer != null) {
+            page.stroke(10, 123, W - 10, 123, 0.55f, INK);
+            if (page.tip() == null && page.vector() != null) {
+                page.vector().hoverProducer(page.base(), stack, view, MARGIN, 107, W - MARGIN, 126);
+            }
         }
     }
 
@@ -349,28 +412,7 @@ final class CodexHeldPages {
     }
 
     private static void volumes(Page p, Face f) {
-        p.center(Component.translatable(KEY + "contents"), 8, 1.2f, INK);
-        rule(p, 22);
-        selection(p, f.row(), f.pulse(), VOLUME_ROW, VOLUME_ROW_H);
-        for (int i = 0; i < CodexHeldIndex.volumes(); i++) {
-            float y = VOLUME_ROW + i * VOLUME_ROW_H;
-            Component name = bold(Component.translatable(KEY + "toc_entry",
-                    Component.translatable(KEY + "numeral." + (i + 1)),
-                    Component.translatable("codex.forbidden_hex.family." + CodexHeldIndex.VOLUMES[i])));
-            Component count = bold(Component.translatable(KEY + "read_count", CodexHeldIndex.learned(i),
-                    CodexHeldIndex.size(i)));
-            float countX = W - MARGIN - p.width(count, 0.55f);
-            float s = Math.min(ROW_SCALE, (countX - MARGIN - 3) / Math.max(1, p.width(name, 1)));
-            p.line(name.getVisualOrderText(), MARGIN, y, s, INK);
-            p.line(count.getVisualOrderText(), countX, y + 1, 0.55f, INK);
-        }
-    }
-
-    /** 选框：行号在当前纸面内，滑动中可带小数。 */
-    private static void selection(Page p, float row, float pulse, float firstRow, float rowHeight) {
-        float y = firstRow + row * rowHeight;
-        int alpha = BOX_ALPHA + Math.round((pulse * 2f - 1f) * BOX_PULSE);
-        p.box(MARGIN - 3, y - 2.5f, W - MARGIN + 3, y + SELECTION_BELOW_ROW, alpha << 24 | BOX_RGB);
+        CodexHeldDirectoryPages.drawVolumes(p, f, CodexHeldIndex::unread);
     }
 
     // ===== 篇目录 =====
@@ -383,48 +425,16 @@ final class CodexHeldPages {
         p.center(Component.translatable("codex.forbidden_hex.family." + id), 20, 1.6f, INK);
         rule(p, 40);
         p.wrap(Component.translatable(KEY + "volume." + id), MARGIN, 52, W - 2 * MARGIN, 87, body, STEP, INK, false);
-        if (CodexHeldIndex.size(volume) > 0) {
+        if (view.level() == Level.ENTRIES) {
+            p.fit(CodexSections.at(volume, view.entry()).name(), 88, 100, 0.72f, 0.5f, 7, INK);
             p.wrap(CodexHeldIndex.entry(volume, view.entry()).hint(),
-                    MARGIN, 93, W - 2 * MARGIN, BOTTOM, 0.5f, 5.5f, INK, true);
+                    MARGIN, 103, W - 2 * MARGIN, BOTTOM, 0.5f, 5.5f, INK, true);
         }
-        p.center(Component.translatable(KEY + "nav.entries"), FOOT, 0.45f, INK);
+        p.center(Component.translatable(KEY + (view.level() == Level.SECTIONS ? "nav.sections" : "nav.entries")), FOOT, 0.45f, INK);
     }
 
     private static void entries(Page p, Face f) {
-        View v = f.view();
-        int entries = CodexHeldIndex.size(v.volume());
-        p.center(Component.translatable("codex.forbidden_hex.family." + CodexHeldIndex.VOLUMES[v.volume()]), 8, 1.0f,
-                INK);
-        rule(p, 19);
-        if (entries == 0) {
-            return;
-        }
-        int visibleRows = Math.min(entries, ENTRY_ROWS);
-        // 用实际选中篇决定窗口，翻回目录时可从同一篇恢复到同一个窗口。
-        int first = Mth.clamp(v.entry() - visibleRows / 2, 0, entries - visibleRows);
-        float row = Mth.clamp(f.row() - first, 0, visibleRows - 1);
-        selection(p, row, f.pulse(), ENTRY_ROW, ENTRY_ROW_H);
-        float textW = W - 2 * MARGIN;
-        for (int i = first; i < first + visibleRows; i++) {
-            Entry e = CodexHeldIndex.entry(v.volume(), i);
-            float y = ENTRY_ROW + (i - first) * ENTRY_ROW_H;
-            long seed = e.node().id().hashCode();
-            switch (e.state()) {
-                case KNOWN, PARTIAL -> {
-                    Component t = bold(Component.translatable(e.node().nameKey()));
-                    float s = Math.min(ROW_SCALE, (textW - 6) / Math.max(1, p.width(t, 1)));
-                    p.line(t.getVisualOrderText(), MARGIN, y, s, INK);
-                    if (e.state() == State.PARTIAL) {
-                        // 领悟不足：标题后一个淡色半圆点
-                        p.line(bold(Component.literal("◐")).getVisualOrderText(), W - MARGIN - 4, y, 0.55f, INK);
-                    }
-                }
-                case LOCKED -> CodexHeldInk.line(p, seed, MARGIN, y, textW * 0.7f, ROW_SCALE, BLUR_INK,
-                        CodexHeldInk.Depth.BLUR);
-                case HIDDEN -> CodexHeldInk.line(p, seed, MARGIN, y, textW * 0.45f, ROW_SCALE, FAINT & 0xFFFFFF,
-                        CodexHeldInk.Depth.FAINT);
-            }
-        }
+        CodexHeldDirectoryPages.drawEntries(p, f, CodexHeldIndex::unread, CodexGuideReferences::visible);
     }
 
     // ===== 正文 =====
@@ -435,14 +445,66 @@ final class CodexHeldPages {
             return 1;
         }
         Entry entry = CodexHeldIndex.entry(v.volume(), v.entry());
-        return textSpreads(entry) + (CodexSourceAltarPage.applies(entry) ? 1 : CodexHeldReferencePages.count(entry));
+        return textSpreads(entry) + (CodexSourceAltarPage.applies(entry) ? 1 : 0)
+                + CodexHeldReferencePages.count(entry);
     }
 
     static int textSpreads(Entry entry) {
+        return proseSpreads(entry) + appendices(entry).size();
+    }
+
+    static List<ItemStack> appendices(Entry entry) {
+        BodyKey key = new BodyKey(entry.node().id(), entry.progress().stage(), entry.progress().visibleStages());
+        var source = CodexHeldIndex.locate(CodexGuideReferences.id(
+                com.example.akaishi.forbidden.codex.CodexTopics.source(entry.node().id().getPath())));
+        var original = source == null ? entry : CodexHeldIndex.entry(source.volume(), source.entry());
+        return APPENDICES.computeIfAbsent(key, ignored -> original.node().pages().stream()
+                .filter(section -> section.suffix().startsWith("appendix.") && section.stageIndex() <= original.progress().stage())
+                .map(section -> CodexMaterials.appendixItem(section.suffix()))
+                .filter(material -> CodexTopicReferences.appendixOwner(original.node().id(), material).equals(entry.node().id()))
+                .filter(CodexHeldIndex::knowsMaterial)
+                .map(CodexIdentification::specimen)
+                .filter(stack -> !stack.isEmpty()).toList());
+    }
+
+    static int proseSpreads(Entry entry) {
         int lines = bodyLines(Minecraft.getInstance().font, entry).size();
         int first = firstCapacity();
         int pages = lines <= first ? 1 : 1 + (int) Math.ceil((lines - first) / (double) restCapacity());
         return Math.max(1, (pages + 1) / 2);
+    }
+
+    static boolean readableProseSpread(Entry entry, int spread) {
+        if (!entry.state().readable() || spread < 0 || spread >= proseSpreads(entry)) return false;
+        if (entry.state() == State.KNOWN) return true;
+        var lines = bodyLines(Minecraft.getInstance().font, entry);
+        int clear = clearLines(entry, lines.size());
+        int first = firstCapacity();
+        int rest = restCapacity();
+        int from = spread == 0 ? 0 : first + (spread * 2 - 1) * rest;
+        int to = Math.min(lines.size(), first + (spread * 2 + 1) * rest);
+        for (int i = from; i < to; i++) {
+            BodyLine line = lines.get(i);
+            if (line.text() != FormattedCharSequence.EMPTY && !line.obscure() && (i < clear || line.story())) return true;
+        }
+        return false;
+    }
+
+    private static int clearLines(Entry entry, int count) {
+        return entry.state() == State.KNOWN || !CodexGuideText.stages(entry.node().id()).isEmpty()
+                ? count : (int) Math.floor(count * entry.progress().understood());
+    }
+
+    static int spread(Entry entry, int stage, int paragraph) {
+        if (!entry.canReadStage(stage)) return -1;
+        var lines = bodyLines(Minecraft.getInstance().font, entry);
+        for (int i = 0; i < lines.size(); i++) {
+            var line = lines.get(i);
+            if (line.stage() == stage && (paragraph < 0 || line.paragraph() == paragraph) && !line.obscure()) {
+                return i < firstCapacity() ? 0 : (1 + (i - firstCapacity()) / restCapacity()) / 2;
+            }
+        }
+        return -1;
     }
 
     private static int firstCapacity() {
@@ -453,45 +515,86 @@ final class CodexHeldPages {
         return (int) ((BOTTOM - TOP_Y) / STEP);
     }
 
-    private static List<FormattedCharSequence> bodyLines(Font font, Entry e) {
+    private static List<BodyLine> bodyLines(Font font, Entry e) {
         if (!e.state().readable()) {
             return List.of();
         }
         Language language = Language.getInstance();
-        if (lineLanguage != language) {
-            LINES.clear();
+        int magicLevel = ClientMagicData.snapshot().level();
+        long identityRevision = CodexIdentification.revision();
+        if (lineLanguage != language || lineMagicLevel != magicLevel || lineIdentityRevision != identityRevision) {
+            lineIdentityRevision = identityRevision;
+            clearBodyCache();
             lineLanguage = language;
+            lineMagicLevel = magicLevel;
         }
-        BodyKey key = new BodyKey(e.node().id(), e.progress().stage());
+        BodyKey key = new BodyKey(e.node().id(), e.progress().stage(), e.progress().visibleStages());
         return LINES.computeIfAbsent(key, ignored -> layoutBody(font, e));
     }
 
-    private static List<FormattedCharSequence> layoutBody(Font font, Entry entry) {
-        List<FormattedCharSequence> lines = new ArrayList<>();
-        for (var section : entry.node().pages()) {
-            if (section.stageIndex() > entry.progress().stage()) {
-                continue;
-            }
-            String text = Component.translatable(entry.node().pageKey(section)).getString();
-            List<FormattedCharSequence> wrapped = split(font, bold(Component.literal(text)), W - 2 * MARGIN, body);
-            if (lines.isEmpty()) {
-                lines.addAll(wrapped);
-                continue;
-            }
-            int available = remainingLines(lines.size());
-            int titleEnd = text.indexOf("\n\n");
-            int opening = titleEnd < 0 ? 1
-                    : split(font, bold(Component.literal(text.substring(0, titleEnd))), W - 2 * MARGIN, body).size() + 2;
-            if (available <= Math.min(opening, wrapped.size())) {
-                for (int i = 0; i < available; i++) {
-                    lines.add(FormattedCharSequence.EMPTY);
+    private static List<BodyLine> layoutBody(Font font, Entry entry) {
+        var stages = CodexGuideText.stages(entry.node().id());
+        List<BodyLine> lines = new ArrayList<>();
+        if (!stages.isEmpty()) {
+            int visible = Math.min(entry.progress().visibleStages(), stages.size());
+            for (int stage = 0; stage < Math.max(1, visible); stage++) {
+                var paragraphs = stages.get(stage);
+                for (int paragraph = 0; paragraph < paragraphs.size(); paragraph++) {
+                    boolean story = stage == 0 && paragraph == 0;
+                    if (visible == 0 && !story) break;
+                    var text = paragraphs.get(paragraph);
+                    if (text.condition().equals("link")) continue;
+                    var visibility = text.visibility();
+                    if (visibility == CodexGuideText.Visibility.HIDDEN) continue;
+                    appendParagraph(font, lines, text.text(), visibility == CodexGuideText.Visibility.OBSCURED,
+                            story, stage + 1, paragraph, text.link());
                 }
-            } else if (available < restCapacity() || lines.size() < firstCapacity()) {
-                lines.add(FormattedCharSequence.EMPTY);
             }
-            lines.addAll(wrapped);
+            // Keep related reading after the available instructions, so links do not split consecutive steps.
+            for (int stage = 0; stage < visible; stage++) {
+                var paragraphs = stages.get(stage);
+                for (int paragraph = 0; paragraph < paragraphs.size(); paragraph++) {
+                    var text = paragraphs.get(paragraph);
+                    if (!text.condition().equals("link")) continue;
+                    var visibility = text.visibility();
+                    if (visibility == CodexGuideText.Visibility.HIDDEN) continue;
+                    appendParagraph(font, lines, text.text(), visibility == CodexGuideText.Visibility.OBSCURED,
+                            false, stage + 1, paragraph, text.link());
+                }
+            }
+        }
+        for (var section : entry.node().pages()) {
+            if (!stages.isEmpty() || section.suffix().startsWith("appendix.")) continue;
+            if (section.stageIndex() > entry.progress().stage()) continue;
+            String paragraph = Component.translatable(entry.node().pageKey(section)).getString();
+            appendParagraph(font, lines, paragraph, false, false, section.stageIndex(), -1, null);
         }
         return List.copyOf(lines);
+    }
+
+    private static void appendParagraph(Font font, List<BodyLine> lines, String text, boolean obscure, boolean story,
+                                        int stage, int paragraph, ResourceLocation link) {
+        if (link != null) {
+            var target = com.example.akaishi.forbidden.codex.CodexTable.get(link);
+            if (target == null) return;
+            text = "→ " + (text.isBlank() ? Component.translatable(target.nameKey()).getString() : text);
+        }
+        List<FormattedCharSequence> wrapped = split(font, bold(Component.literal(text)), W - 2 * MARGIN, body);
+        if (!lines.isEmpty()) {
+            int available = remainingLines(lines.size());
+            int heading = text.indexOf('\n');
+            int opening = heading < 0 ? 1 : split(font, bold(Component.literal(text.substring(0, heading))),
+                    W - 2 * MARGIN, body).size() + 1;
+            if (text.startsWith("思索") || text.startsWith("A thought")) {
+                opening = Math.min(wrapped.size(), restCapacity() - 1);
+            }
+            if (available <= Math.min(opening, wrapped.size())) {
+                for (int i = 0; i < available; i++) lines.add(BodyLine.GAP);
+            } else if (available < restCapacity() || lines.size() < firstCapacity()) {
+                lines.add(BodyLine.GAP);
+            }
+        }
+        for (var line : wrapped) lines.add(new BodyLine(line, obscure, story, stage, paragraph, link));
     }
 
     private static int remainingLines(int position) {
@@ -506,22 +609,33 @@ final class CodexHeldPages {
         if (!e.state().readable()) {
             return;
         }
-        int reference = index - 2 * textSpreads(e);
+        int appendix = index / 2 - proseSpreads(e);
+        var materials = appendices(e);
+        if (appendix >= 0 && appendix < materials.size()) {
+            specimen(p, materials.get(appendix), v, index % 2 == 0);
+            return;
+        }
+        int reference = (appendix - materials.size()) * 2 + index % 2;
         if (reference >= 0) {
-            if (CodexSourceAltarPage.applies(e)) {
+            int structureFaces = CodexSourceAltarPage.applies(e) ? 2 : 0;
+            if (reference < structureFaces) {
                 CodexSourceAltarPage.draw(p, index);
             } else {
-                CodexHeldReferencePages.draw(p, e, index, reference);
+                CodexHeldReferencePages.draw(p, e, index, reference - structureFaces);
             }
             return;
         }
-        List<FormattedCharSequence> lines = bodyLines(p.font(), e);
+        List<BodyLine> lines = bodyLines(p.font(), e);
         int from;
         int count;
         float y;
         if (index == 0) {
             p.center(Component.translatable(e.node().nameKey()), 8, 1.0f, INK);
-            rule(p, 20);
+            var section = CodexSections.at(v.volume(), v.entry());
+            Component breadcrumb = Component.literal("← ").append(section.name());
+            p.center(breadcrumb, 21, 0.48f, INK);
+            if (p.tip() == null) p.vector().hoverLink(p.base(), new View(Level.ENTRIES, v.volume(), v.entry(), 0),
+                    section.name(), MARGIN, 20, W - MARGIN, 27);
             from = 0;
             count = firstCapacity();
             y = FIRST_Y;
@@ -530,11 +644,27 @@ final class CodexHeldPages {
             count = restCapacity();
             y = TOP_Y;
         }
-        int clear = e.state() == State.KNOWN ? lines.size() : (int) Math.floor(lines.size() * e.progress().understood());
+        var stages = CodexGuideText.stages(e.node().id());
+        int clear = clearLines(e, lines.size());
         for (int i = from; i < Math.min(lines.size(), from + count); i++) {
-            FormattedCharSequence seq = lines.get(i);
-            if (i < clear) {
+            BodyLine line = lines.get(i);
+            FormattedCharSequence seq = line.text();
+            if (seq == FormattedCharSequence.EMPTY) {
+                y += STEP;
+                continue;
+            }
+            if ((i < clear || line.story()) && !line.obscure()) {
                 p.line(seq, MARGIN, y, body, INK);
+                if (line.link() != null) {
+                    float width = p.font().width(seq) * body;
+                    p.stroke(MARGIN, y + STEP - 1.2f, MARGIN + width, y + STEP - 1.2f, 0.2f, INK);
+                    if (p.tip() == null) {
+                        var destination = CodexHeldIndex.locate(line.link());
+                        if (destination != null) p.vector().hoverLink(p.base(), destination,
+                                Component.translatable(com.example.akaishi.forbidden.codex.CodexTable.get(line.link()).nameKey()),
+                                MARGIN, y - 0.5f, MARGIN + width, y + STEP);
+                    }
+                }
             } else {
                 // 领悟不足：照原行宽写同样长的未知字迹，排版不跳
                 float w = Math.max(12, p.font().width(seq) * body);
@@ -560,7 +690,11 @@ final class CodexHeldPages {
         float endY = Math.min(BOTTOM, y + 3);
         // 正文填满首页时，未读提示优先使用页脚空间。
         if (lastPage && (!showPartialNote || endY + p.font().lineHeight * endScale + 1 <= BOTTOM)) {
-            p.center(Component.literal("— ◆ —"), endY, endScale, GOLD);
+            if (e.progress().visibleStages() < stages.size()) {
+                p.center(Component.translatable(KEY + "nav.more_progress"), endY, 0.48f, INK);
+            } else {
+                p.center(Component.literal("— ◆ —"), endY, endScale, GOLD);
+            }
         }
         p.center(Component.translatable(KEY + "page", index + 1), FOOT, 0.5f, INK);
     }

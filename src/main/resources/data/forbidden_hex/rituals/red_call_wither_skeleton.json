@@ -1,0 +1,65 @@
+{
+  "unlock_key": "forbidden_hex:codex/red_call_wither_skeleton",
+  "category": "nether",
+  "center_item": "minecraft:wither_skeleton_skull",
+  "conditions": {
+    "dimensions": [
+      "minecraft:the_nether"
+    ]
+  },
+  "success": {
+    "base": 0.7,
+    "cap": 0.95,
+    "per_stabilizer": 0.04,
+    "prefer_kind": [
+      {
+        "kind": "obsidian_plinth",
+        "bonus": 0.02
+      }
+    ]
+  },
+  "stages": [
+    {
+      "duration_s": 12,
+      "energy_per_s": 4,
+      "offerings": [
+        {
+          "type": "item",
+          "id": "minecraft:coal_block",
+          "count": 4
+        },
+        {
+          "type": "item",
+          "id": "minecraft:bone_block",
+          "count": 4
+        }
+      ],
+      "fx": {
+        "effect": "ritual_charge",
+        "sound": "ritual_charge"
+      }
+    },
+    {
+      "duration_s": 8,
+      "energy_per_s": 4,
+      "offerings": [
+        {
+          "type": "item",
+          "id": "minecraft:soul_sand",
+          "count": 4
+        }
+      ],
+      "fx": {
+        "effect": "ritual_surge",
+        "sound": "ritual_surge"
+      }
+    }
+  ],
+  "hold_ticks": 2400,
+  "san_loss": 4,
+  "outcomes": [
+    {
+      "type": "red_call_wither_skeleton"
+    }
+  ]
+}

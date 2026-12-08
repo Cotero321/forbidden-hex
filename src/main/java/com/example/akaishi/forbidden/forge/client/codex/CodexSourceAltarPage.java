@@ -120,16 +120,14 @@ final class CodexSourceAltarPage {
     }
 
     private static void drawIngredient(CodexHeldPages.Page page, ClientLevel level, Ingredient ingredient, float x, float y) {
-        ItemStack[] choices = ingredient.getItems();
-        if (choices.length == 0) return;
-        int choice = (int) ((level.getGameTime() / 30) % choices.length);
-        page.recipeSlot(choices[choice], x, y, 12, 10);
+        CodexGuideReferences.drawChoices(page, level, List.of(ingredient.getItems()), x, y, 12);
     }
 
     private static void drawResult(CodexHeldPages.Page page, ItemStack result, float arrow, float y) {
         slot(page, 67, y, 15);
-        page.recipeSlot(result, 67, y, 15, 14);
         page.line(Component.literal("→").getVisualOrderText(), arrow, y - 4, 0.85f, INK);
+        if (!CodexGuideReferences.printable(result)) return;
+        page.recipeSlot(result, 67, y, 15, 14);
         page.line(Component.literal("×" + result.getCount()).getVisualOrderText(), 62, y + 10, 0.65f, INK);
     }
 

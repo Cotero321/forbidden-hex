@@ -59,6 +59,10 @@ public final class CodexService {
         }
         String id = node.id().toString();
 
+        if (CodexTopics.get(node.id()) != null) {
+            return Component.translatable("message.forbidden_hex.codex.already");
+        }
+
         if (!state.hasCodexNode(id)) {
             return advance(serverPlayer, state, node, id);
         }

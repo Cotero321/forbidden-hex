@@ -16,65 +16,23 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.common.util.FakePlayerFactory;
 import net.minecraftforge.gametest.*;
 
-/** 循环握柄完成返还（2026-11-27）：只在自然完成时、只回原杖、只按实际提交池点、至多一次；HP/SAN 不折算。 */
+/** 旧循环握柄已随 WP4 退役；现行木握柄自然完成时不返还已付池点，也不折算 HP/SAN。 */
 @GameTestHolder("forbidden_hex")
 @PrefixGameTestTemplate(false)
 public final class ReworkCycleReturnGameTests {
     private ReworkCycleReturnGameTests() {}
     private record Rig(ServerPlayer player,ItemStack wand,InteractionHand hand,String handle) {}
-    private static final String TIP="forbidden_hex_wand_tip_copper", CORE="forbidden_hex_wand_core_rate_rough";
-    private static final String CYCLE="forbidden_hex_wand_handle_cycle", WOOD="forbidden_hex_wand_handle_wood";
+    private static final String TIP="forbidden_hex_wand_tip_copper", CORE="forbidden_hex_wand_core_string";
+    private static final String WOOD="forbidden_hex_wand_handle_wood";
     // Must exceed the full 愈 price (~106U): SAN has no main pool, so any shortfall is paid as SAN at price/100.
     private static final int EXTRA=1000;
 
     @GameTest(template="brewing_empty",timeoutTicks=200)
-    public static void cycle_handle_returns_a_quarter_of_paid_pool_once_at_natural_completion(GameTestHelper h){
-        completion(h,CYCLE,true);
-    }
-    @GameTest(template="brewing_empty",timeoutTicks=200)
     public static void plain_handle_natural_completion_returns_nothing(GameTestHelper h){
-        completion(h,WOOD,false);
-    }
-    @GameTest(template="brewing_empty",timeoutTicks=200)
-    public static void cycle_handle_cancel_after_payment_gets_no_completion_return(GameTestHelper h){
-        Rig rig=rig(h,CYCLE); var session=start(rig,request(rig,"愈","san"));
-        h.assertTrue(session!=null,"Cycle-handle attached session was rejected");
-        h.runAfterDelay(session.readyTick()-ReworkServerSessions.clock(rig.player()),()->{
-            try{
-                h.assertTrue(ReworkServerSessions.purchase(rig.player(),session)!=null,"Package 0 was not bought");
-                var afterPay=WandItem.extraExact(rig.wand(),MagicSource.SAN);
-                h.assertTrue(afterPay.compareTo(ExactValue.of(EXTRA))<0,"Fixture paid nothing from the wand pool");
-                ReworkServerSessions.cancel(rig.player(),ReworkCastSessions.Stop.RELEASED);
-                ReworkServerSessions.advance(rig.player());
-                h.assertTrue(session.state()==ReworkCastSessions.State.ENDED,"Cancelled session still live");
-                h.assertTrue(WandItem.extraExact(rig.wand(),MagicSource.SAN).equals(afterPay),"Cancel credited a completion return");
-                h.succeed();
-            }finally{cleanup(rig);}
-        });
-    }
-    @GameTest(template="brewing_empty")
-    public static void cycle_handle_released_carrier_is_refused_before_payment(GameTestHelper h){
-        Rig rig=rig(h,CYCLE);
-        try{
-            boolean rejected=false;
-            try{ReworkServerSessions.beginDetached(rig.player(),rig.hand(),1,request(rig,"投击","san"),allow());}
-            catch(IllegalArgumentException expected){rejected=true;}
-            h.assertTrue(rejected&&!MagicStates.state(rig.player()).reworkSessions().busy(),"Released carrier on cycle handle was admitted");
-            h.assertTrue(WandItem.extraExact(rig.wand(),MagicSource.SAN).equals(ExactValue.of(EXTRA)),"Refused plan charged the wand");
-            h.assertTrue(SanityServiceImpl.state(rig.player()).sanExact().equals(ExactValue.of(100)),"Refused plan charged SAN");
-            h.succeed();
-        }finally{cleanup(rig);}
-    }
-    @GameTest(template="brewing_empty")
-    public static void cycle_ratio_takes_the_strongest_part_capped_at_a_quarter(GameTestHelper h){
-        var cycle=ReworkPlanCompiler.compile(ReworkPlanCompilerSelfCheck.request("愈",ReworkWandProfile.of(TIP,CYCLE,CORE),"san",Map.of(),0,0,ExactValue.ONE,Set.of()));
-        var wood=ReworkPlanCompiler.compile(ReworkPlanCompilerSelfCheck.request("愈",ReworkWandProfile.of(TIP,WOOD,CORE),"san",Map.of(),0,0,ExactValue.ONE,Set.of()));
-        h.assertTrue(ReworkServerSessions.cycleRefundRatio(cycle).equals(ExactValue.of(1,4)),"Cycle handle ratio is not 1/4");
-        h.assertTrue(ReworkServerSessions.cycleRefundRatio(wood).signum()==0,"Plain handle gained a cycle ratio");
-        h.succeed();
+        completion(h,WOOD);
     }
 
-    private static void completion(GameTestHelper h,String handle,boolean expectReturn){
+    private static void completion(GameTestHelper h,String handle){
         Rig rig=rig(h,handle); var request=request(rig,"愈","san");
         int packages=ReworkPlanCompiler.compile(request).price().packages().size();
         var session=start(rig,request); h.assertTrue(session!=null,"Attached session was rejected");
@@ -85,7 +43,7 @@ public final class ReworkCycleReturnGameTests {
                 ReworkServerSessions.advance(rig.player());
                 if (++stableTicks[0]<5) return;
                 // Judge once and clean up once: succeedWhen retries its predicate every tick, so it must not discard the player.
-                try { verdict[0]=judge(rig,session,packages,spent[0],settled[0],expectReturn); }
+                try { verdict[0]=judge(rig,session,packages,spent[0],settled[0]); }
                 catch (RuntimeException error) { verdict[0]="Judge threw "+error; }
                 finally { cleanup(rig); }
                 return;
@@ -108,12 +66,12 @@ public final class ReworkCycleReturnGameTests {
         });
     }
     /** Returns "" on pass, otherwise the first failed check with the numbers needed to diagnose it. */
-    private static String judge(Rig rig,ReworkCastSessions.Session session,int packages,ExactValue spent,ExactValue settled,boolean expectReturn){
+    private static String judge(Rig rig,ReworkCastSessions.Session session,int packages,ExactValue spent,ExactValue settled){
         String facts=" [bought "+session.purchasedPackages()+"/"+packages+", spent "+spent+", settled "+settled
                 +", now "+WandItem.extraExact(rig.wand(),MagicSource.SAN)+", stop "+session.stopReason()+"]";
         if (session.purchasedPackages()!=packages || spent.signum()<=0) return "Fixture did not buy every package from the wand pool"+facts;
         var paidBalance=ExactValue.of(EXTRA).subtract(spent);
-        var expected=expectReturn?paidBalance.add(spent.multiply(ExactValue.of(1,4))):paidBalance;
+        var expected=paidBalance;
         if (!settled.equals(expected)) return "Completion return gave "+settled+", expected "+expected+facts;
         if (!WandItem.extraExact(rig.wand(),MagicSource.SAN).equals(settled)) return "Return was credited again after completion"+facts;
         var san=SanityServiceImpl.state(rig.player());

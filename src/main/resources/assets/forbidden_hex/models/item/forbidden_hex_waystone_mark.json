@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "minecraft:item/echo_shard",
+    "layer1": "minecraft:item/compass_16"
+  }
+}

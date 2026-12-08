@@ -1,0 +1,35 @@
+{
+  "unlock_key": "forbidden_hex:codex/white_call_ore",
+  "category": "overworld",
+  "center_item": "minecraft:iron_pickaxe",
+  "success": {
+    "base": 0.8,
+    "cap": 0.98,
+    "per_stabilizer": 0.04
+  },
+  "stages": [
+    {
+      "duration_s": 15,
+      "energy_per_s": 3,
+      "offerings": [
+        {
+          "type": "item",
+          "id": "minecraft:tuff",
+          "count": 4
+        },
+        {
+          "type": "item",
+          "id": "minecraft:quartz",
+          "count": 2
+        }
+      ]
+    }
+  ],
+  "hold_ticks": 1200,
+  "san_loss": 4,
+  "outcomes": [
+    {
+      "type": "white_call_ore"
+    }
+  ]
+}

@@ -3,10 +3,13 @@ package com.example.akaishi.forbidden.forge.client.codex;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.ssakuracotero.umbralib.api.client.swing.WeaponSwingAnimation.HeldItem;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.util.Mth;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.HitResult;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
@@ -42,19 +45,39 @@ final class CodexBookArms {
     static void render(AbstractClientPlayer player, PlayerModel<?> model, CodexHeldBook book,
             HeldItem item) {
         PoseStack pose = item.pose();
+        Minecraft client = Minecraft.getInstance();
+        CodexHeldVectorText.Frame vector = null;
+        if (player == client.player && client.getCameraEntity() == player
+                && (client.screen == null || client.screen instanceof ChatScreen)) {
+            var camera = client.gameRenderer.getMainCamera().getPosition();
+            var bookCenter = player.getEyePosition(client.getFrameTime()).add(0, -0.4, 0)
+                    .add(player.getViewVector(client.getFrameTime()).scale(0.4));
+            if (player.level().clip(new ClipContext(camera, bookCenter, ClipContext.Block.VISUAL,
+                    ClipContext.Fluid.NONE, player)).getType() == HitResult.Type.MISS) {
+                vector = CodexHeldVectorText.begin(client, false);
+                if (vector != null) maskPlayer(vector, pose, model);
+            }
+        }
         Vector3f origin = bookOrigin(model.leftArm, "slim".equals(player.getModelName()));
         pose.pushPose();
         try {
             pose.translate(origin.x, origin.y, origin.z);
             pose.mulPose(BOOK_ROTATION);
             CodexHeldBookRenderer.drawModel(book, pose, item.buffers(), item.packedLight(), MODEL_SCALE);
-            Minecraft client = Minecraft.getInstance();
-            if (player == client.player) {
+            if (vector != null) {
                 CodexHeldBookRenderer.drawText(client, item.buffers(), item.packedLight(), client.getFrameTime(),
-                        player.getName().getString(), null);
+                        player.getName().getString(), vector);
             }
         } finally {
             pose.popPose();
+        }
+    }
+
+    private static void maskPlayer(CodexHeldVectorText.Frame vector, PoseStack pose, PlayerModel<?> model) {
+        for (var part : new ModelPart[]{model.head, model.body, model.leftArm, model.rightArm, model.leftLeg, model.rightLeg}) {
+            if (!part.visible) continue;
+            part.visit(pose, (matrix, path, index, cube) -> vector.occludeWithArm(matrix.pose(),
+                    cube.minX / 16, cube.maxX / 16, cube.minY / 16, cube.maxY / 16, cube.minZ / 16, cube.maxZ / 16));
         }
     }
 

@@ -220,7 +220,7 @@ public final class ArmorForgeBlockEntity extends BlockEntity implements WorldlyC
                 new Input(SECONDARY_METAL, secondaryCount));
     }
 
-    private static boolean isConverted(ArmorStyle style, ArmorPart part) {
+    public static boolean isConverted(ArmorStyle style, ArmorPart part) {
         return style == ArmorStyle.HEAVY && (part == ArmorPart.HELMET || part == ArmorPart.CHEST);
     }
 

@@ -1,0 +1,28 @@
+{
+  "type": "forbidden_hex:source_crafting",
+  "center": {
+    "type": "forge:nbt",
+    "item": "minecraft:potion",
+    "nbt": "{Potion:\"forbidden_hex:strong_sanity_restore\"}"
+  },
+  "ingredients": [
+    {
+      "item": "forbidden_hex:forbidden_hex_mandrake_root"
+    },
+    {
+      "item": "forbidden_hex:forbidden_hex_moon_salt"
+    },
+    {
+      "item": "minecraft:gold_nugget"
+    },
+    {
+      "item": "minecraft:gold_nugget"
+    }
+  ],
+  "result": {
+    "item": "forbidden_hex:forbidden_hex_sanity_tonic",
+    "count": 1
+  },
+  "knowledge": "forbidden_hex:codex/sanity",
+  "source_cost": 60
+}

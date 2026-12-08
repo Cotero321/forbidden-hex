@@ -245,7 +245,7 @@ public final class ReworkInscriptionGameTests {
             for (int i=0;i<labels.size();i++)
                 h.assertTrue(MagicCoreItem.rawWord(product,i).equals(id(labels.get(i))),"Target displaced rune slot "+i);
             var wand=com.example.akaishi.forbidden.wand.AkaishiWandItems.createWand("forbidden_hex_wand_tip_copper",
-                    "forbidden_hex_wand_handle_wood","forbidden_hex_wand_core_rate_rough");
+                    "forbidden_hex_wand_handle_wood","forbidden_hex_wand_core_string");
             com.example.akaishi.forbidden.wand.WandItem.setSpell(wand,product);
             p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND,wand);
             h.assertTrue(wand.getItem().use(h.getLevel(),p,net.minecraft.world.InteractionHand.MAIN_HAND).getResult().consumesAction(),
@@ -295,9 +295,10 @@ public final class ReworkInscriptionGameTests {
     }
     private static ServerPlayer player(GameTestHelper h){
         var p=FakePlayerFactory.get(h.getLevel(),new GameProfile(UUID.randomUUID(),"rework-table"));
-        p.getInventory().clearContent();MagicStates.state(p).load(new CompoundTag());
-        com.example.akaishi.forbidden.sanity.SanityServiceImpl.state(p).markCodexUnlock(
-                com.example.akaishi.forbidden.altar.workbench.SourceCrafting.key("inscription").toString());
+        p.getInventory().clearContent();MagicStates.state(p).load(new CompoundTag());com.example.akaishi.forbidden.sanity.SanityServiceImpl.state(p).markCodexUnlock("forbidden_hex:codex/inscription");
+        for (var word : ReworkWordCatalog.all()) {
+            if (word.category() != ReworkWordCatalog.Category.TARGET) MagicStates.state(p).unlockWord(word.id());
+        }
         return p;
     }
 }

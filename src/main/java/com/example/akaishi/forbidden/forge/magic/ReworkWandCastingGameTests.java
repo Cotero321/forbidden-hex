@@ -41,7 +41,7 @@ import net.minecraftforge.gametest.*;
 public final class ReworkWandCastingGameTests {
     private ReworkWandCastingGameTests() {}
     private record Rig(ServerPlayer player,ItemStack wand) {}
-    private static final String TIP="forbidden_hex_wand_tip_copper",HANDLE="forbidden_hex_wand_handle_wood",CORE="forbidden_hex_wand_core_rate_rough";
+    private static final String TIP="forbidden_hex_wand_tip_copper",HANDLE="forbidden_hex_wand_handle_wood",CORE="forbidden_hex_wand_core_string";
     // Larger than any tested price: SAN has no main pool, so a shortfall would be paid as SAN at price/100.
     private static final int EXTRA=1000;
 
@@ -101,6 +101,9 @@ public final class ReworkWandCastingGameTests {
         Rig rig=nativeRig(h,ItemStack.EMPTY,origin);
         ServerPlayer player=rig.player();
         MagicStates.state(player).setLevel(6);
+        for (String label : List.of("击", "投", "连", "渐")) {
+            MagicStates.state(player).unlockWord(wordId(label));
+        }
         player.moveTo(base.getX()+.5,base.getY()+1,base.getZ()+.5,0,0);
         table.setItem(AkaishiInscriptionTableBlockEntity.CORE_SLOT,MagicCoreItem.blank(MagicSource.SAN));
         table.setItem(AkaishiInscriptionTableBlockEntity.BRUSH_SLOT,new ItemStack(AkaishiMagicItems.magicBrush.get()));
@@ -475,6 +478,7 @@ public final class ReworkWandCastingGameTests {
         var p=FakePlayerFactory.get(h.getLevel(),new GameProfile(UUID.randomUUID(),"rework-wand"));
         var pos=h.absoluteVec(new Vec3(1.5,2,1.5));
         p.moveTo(pos.x,pos.y,pos.z,0,0);
+
         return rig(p,spell);
     }
     private static Rig nativeRig(GameTestHelper h, ItemStack spell, Vec3 feet) {
@@ -491,8 +495,7 @@ public final class ReworkWandCastingGameTests {
 
     private static Rig rig(ServerPlayer p,ItemStack spell){
         p.getInventory().clearContent();p.removeAllEffects();p.setHealth(20);
-        MagicStates.state(p).load(new CompoundTag());SanityServiceImpl.state(p).load(new CompoundTag());SanityServices.get().setSan(p,100);
-        SanityServiceImpl.state(p).markCodexUnlock(com.example.akaishi.forbidden.altar.workbench.SourceCrafting.key("inscription").toString());
+        MagicStates.state(p).load(new CompoundTag());SanityServiceImpl.state(p).load(new CompoundTag());SanityServices.get().setSan(p,100);SanityServiceImpl.state(p).markCodexUnlock("forbidden_hex:codex/inscription");
         ItemStack wand=AkaishiWandItems.createWand(TIP,HANDLE,CORE);WandItem.setSpell(wand,spell);
         p.setItemInHand(InteractionHand.MAIN_HAND,wand);WandItem.setExtra(wand,MagicSource.SAN,EXTRA);
         return new Rig(p,p.getItemInHand(InteractionHand.MAIN_HAND));

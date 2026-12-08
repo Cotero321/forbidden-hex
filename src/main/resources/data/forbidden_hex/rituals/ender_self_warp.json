@@ -1,0 +1,50 @@
+{
+  "unlock_key": "forbidden_hex:codex/ender_self_warp",
+  "category": "end",
+  "center_item": "minecraft:ender_eye",
+  "success": {
+    "base": 0.65,
+    "cap": 0.95,
+    "per_stabilizer": 0.03,
+    "prefer_kind": [
+      {
+        "kind": "starsand_hourglass",
+        "bonus": 0.05
+      }
+    ],
+    "prefer_trait": [
+      {
+        "trait": "time",
+        "bonus": 0.03
+      }
+    ]
+  },
+  "stages": [
+    {
+      "duration_s": 15,
+      "energy_per_s": 3,
+      "offerings": [
+        {
+          "type": "credential",
+          "id": "forbidden_hex:forbidden_hex_waystone_mark"
+        },
+        {
+          "type": "item",
+          "id": "minecraft:chorus_fruit",
+          "count": 4
+        }
+      ],
+      "fx": {
+        "effect": "ritual_charge",
+        "sound": "ritual_charge"
+      }
+    }
+  ],
+  "hold_ticks": 1200,
+  "san_loss": 4,
+  "outcomes": [
+    {
+      "type": "ender_self_warp"
+    }
+  ]
+}

@@ -35,6 +35,7 @@ import java.util.UUID;
 /** Service-side resolution shared by preview, opening, paid seconds and settlement. */
 public final class RitualTravel {
     public static final int PRICE_THRESHOLD = 128;
+    public static final int FAR_MULTIPLIER = 2;
     public static final ResourceLocation PACT_ID = new ResourceLocation("forbidden_hex", "forbidden_hex_life_pact");
     private static final ResourceLocation RETURN_ID = new ResourceLocation("forbidden_hex", "ender_return_to_respawn");
     private static final ResourceLocation RECALL_ID = new ResourceLocation("forbidden_hex", "ender_recall_bound");
@@ -46,10 +47,10 @@ public final class RitualTravel {
     public static int multiplier(Vec3 origin, Vec3 target, int threshold) {
         double dx = origin.x - target.x;
         double dz = origin.z - target.z;
-        return dx * dx + dz * dz <= (double) threshold * threshold ? 1 : 2;
+        return dx * dx + dz * dz <= (double) threshold * threshold ? 1 : FAR_MULTIPLIER;
     }
 
-    static boolean applies(RitualDefinition def) {
+    public static boolean applies(RitualDefinition def) {
         Outcome outcome = def.outcomes().get(0);
         return RETURN_ID.equals(def.id()) || RECALL_ID.equals(def.id()) || FOLLOW_ID.equals(def.id())
                 || SWAP_ID.equals(def.id()) || outcome instanceof Outcome.Recall
@@ -96,7 +97,7 @@ public final class RitualTravel {
             int threshold = tag.getInt("Threshold");
             int multiplier = tag.getInt("Multiplier");
             if (!Double.isFinite(pos.x) || !Double.isFinite(pos.y) || !Double.isFinite(pos.z)
-                    || threshold != PRICE_THRESHOLD || (multiplier != 1 && multiplier != 2)) return null;
+                    || threshold != PRICE_THRESHOLD || (multiplier != 1 && multiplier != FAR_MULTIPLIER)) return null;
             LifePact.Identity pact = tag.contains("Pact") ? LifePact.Identity.load(tag.getCompound("Pact")) : null;
             if (tag.contains("Pact") && pact == null) return null;
             return new Quote(tag.getUUID("Target"), dimension, price, pos, threshold, multiplier, pact, tag.getString("Name"));

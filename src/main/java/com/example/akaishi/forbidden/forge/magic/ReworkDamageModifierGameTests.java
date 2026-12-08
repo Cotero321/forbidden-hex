@@ -145,7 +145,7 @@ public final class ReworkDamageModifierGameTests {
 
     private static ReworkCompiledPlan plan(String text, ExactValue sanity) {
         var wand = ReworkWandProfile.of("forbidden_hex_wand_tip_copper", "forbidden_hex_wand_handle_wood",
-                "forbidden_hex_wand_core_rate_rough");
+                "forbidden_hex_wand_core_string");
         return ReworkPlanCompiler.compile(ReworkPlanCompilerSelfCheck.request(text, wand, "san", Map.of(), 0, 0, sanity, Set.of()));
     }
 

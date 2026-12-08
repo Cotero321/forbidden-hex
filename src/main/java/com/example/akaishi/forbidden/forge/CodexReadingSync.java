@@ -1,6 +1,7 @@
 package com.example.akaishi.forbidden.forge;
 
 import com.example.akaishi.AkaishiMod;
+import com.example.akaishi.forbidden.forge.ritual.RitualDiagramSync;
 import com.example.akaishi.forbidden.item.AkaishiCodexItem;
 import dev.architectury.networking.NetworkManager;
 import io.netty.buffer.Unpooled;
@@ -34,6 +35,7 @@ public final class CodexReadingSync {
 
     public static void register() {
         CodexResearchSync.register();
+        RitualDiagramSync.register();
         NetworkManager.registerReceiver(NetworkManager.Side.C2S, CHANNEL, (buf, context) -> {
             if (buf.readableBytes() != 1) {
                 return;
@@ -106,6 +108,12 @@ public final class CodexReadingSync {
                 && reading != null && reading.action() != Action.CLOSE;
     }
 
+    static void refreshKnowledgeView(ServerPlayer player) {
+        if (canStudy(player)) {
+            CodexResearchSync.refresh(player);
+        }
+    }
+
     private static boolean canRead(ServerPlayer player) {
         return player.isAlive() && !player.isSpectator() && !player.isSleeping()
                 && (player.getMainHandItem().getItem() instanceof AkaishiCodexItem
@@ -162,12 +170,11 @@ public final class CodexReadingSync {
     @SubscribeEvent
     public static void tick(TickEvent.PlayerTickEvent event) {
         if (event.phase == TickEvent.Phase.END && event.player instanceof ServerPlayer player) {
+            CodexMaterials.observe(player, player.containerMenu.getCarried());
             Reading state = ACTIVE.get(player);
             if (state != null && (!canRead(player) || state.action() == Action.CLOSE
                     && player.level().getGameTime() - state.startTick() >= CLOSE_TICKS)) {
                 stop(player);
-            } else if (state != null && canStudy(player) && player.tickCount % 20 == 0) {
-                CodexResearchSync.refresh(player);
             }
         }
     }
