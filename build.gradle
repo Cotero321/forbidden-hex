@@ -417,8 +417,8 @@ tasks.named('build').configure {
 publishing {
     publications {
         register('mavenJava', MavenPublication) {
-            artifact(tasks.named('jar')) {
-                builtBy 'reobfJar'
+            artifact(tasks.named('jarJar')) {
+                builtBy 'reobfJarJar'
             }
         }
     }
