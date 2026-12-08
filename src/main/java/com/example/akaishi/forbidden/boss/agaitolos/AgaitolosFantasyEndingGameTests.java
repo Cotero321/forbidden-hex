@@ -10,9 +10,11 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraftforge.gametest.GameTestHolder;
+import org.slf4j.LoggerFactory;
 
 import java.lang.reflect.Method;
 import java.lang.reflect.Field;
+import java.lang.reflect.Modifier;
 import java.util.List;
 
 /** Registers compatibility regressions only when the optional target is available. */
@@ -24,11 +26,19 @@ public final class AgaitolosFantasyEndingGameTests {
     public static List<TestFunction> fantasyEndingHealthProtection() throws ReflectiveOperationException {
         Class<?> target;
         try {
-            target = Class.forName("com.mega.uom.util.entity.EntityASMUtil");
+            target = Class.forName("com.mega.uom.util.entity.EntityASMUtil", false,
+                    AgaitolosFantasyEndingGameTests.class.getClassLoader());
         } catch (ClassNotFoundException absent) {
             return List.of();
         }
-        HealthApi api = new HealthApi(target);
+        HealthApi api;
+        try {
+            api = new HealthApi(target);
+        } catch (ClassNotFoundException | NoSuchFieldException | NoSuchMethodException unsupported) {
+            LoggerFactory.getLogger(AgaitolosFantasyEndingGameTests.class).warn(
+                    "Not registering FantasyEnding health tests: unsupported optional test API", unsupported);
+            return List.of();
+        }
         return List.of(
                 new TestFunction("agaitolos_fe_compat", "agaitolosfantasyending.healthoverrides",
                         "forbidden_hex:brewing_empty", 20, 0, true, test -> healthOverrides(test, api)),
@@ -121,7 +131,22 @@ public final class AgaitolosFantasyEndingGameTests {
         private HealthApi(Class<?> target) throws ReflectiveOperationException {
             this.target = target;
             deltaData = target.getField("FE_GET_HEALTH_DATA");
-            contextGetter = Class.forName("com.mega.uom.util.itf.LivingEntityEC").getMethod("uom$livingECData");
+            contextGetter = Class.forName("com.mega.uom.util.itf.LivingEntityEC", false,
+                    AgaitolosFantasyEndingGameTests.class.getClassLoader()).getMethod("uom$livingECData");
+            for (String name : List.of("setHealthDelta", "addDelta", "getHealthDelta", "special_getHealthDelta",
+                    "special_getHealth", "special_isAlive", "special_isDeadOrDying")) {
+                Method method = method(name);
+                Class<?> result = switch (name) {
+                    case "setHealthDelta", "addDelta" -> void.class;
+                    case "special_isAlive", "special_isDeadOrDying" -> boolean.class;
+                    default -> float.class;
+                };
+                if (method.getDeclaringClass() != target || method.getReturnType() != result
+                        || !Modifier.isStatic(method.getModifiers())
+                        || Modifier.isNative(method.getModifiers()) || Modifier.isAbstract(method.getModifiers())) {
+                    throw new NoSuchMethodException("Unsupported FantasyEnding method: " + method);
+                }
+            }
         }
 
         @SuppressWarnings("unchecked")
@@ -135,18 +160,22 @@ public final class AgaitolosFantasyEndingGameTests {
 
         private Object call(String name, Object... arguments) {
             try {
-                Class<?>[] types = switch (name) {
-                    case "setHealthDelta", "addDelta" -> new Class<?>[] {LivingEntity.class, float.class};
-                    case "getHealthDelta" -> new Class<?>[] {LivingEntity.class};
-                    case "special_getHealthDelta" -> new Class<?>[] {Object.class};
-                    case "special_getHealth" -> new Class<?>[] {float.class, Object.class};
-                    case "special_isAlive", "special_isDeadOrDying" -> new Class<?>[] {boolean.class, Object.class};
-                    default -> throw new IllegalArgumentException(name);
-                };
-                return target.getMethod(name, types).invoke(null, arguments);
+                return method(name).invoke(null, arguments);
             } catch (ReflectiveOperationException failure) {
                 throw new IllegalStateException("FantasyEnding health API invocation failed", failure);
             }
+        }
+
+        private Method method(String name) throws NoSuchMethodException {
+            Class<?>[] types = switch (name) {
+                case "setHealthDelta", "addDelta" -> new Class<?>[] {LivingEntity.class, float.class};
+                case "getHealthDelta" -> new Class<?>[] {LivingEntity.class};
+                case "special_getHealthDelta" -> new Class<?>[] {Object.class};
+                case "special_getHealth" -> new Class<?>[] {float.class, Object.class};
+                case "special_isAlive", "special_isDeadOrDying" -> new Class<?>[] {boolean.class, Object.class};
+                default -> throw new IllegalArgumentException(name);
+            };
+            return target.getMethod(name, types);
         }
 
         private void markDead(LivingEntity entity) {
