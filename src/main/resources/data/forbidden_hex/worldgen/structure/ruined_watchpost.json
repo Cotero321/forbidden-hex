@@ -1,0 +1,7 @@
+{
+  "type": "forbidden_hex:ruined_watchpost",
+  "biomes": "#forbidden_hex:has_ruined_watchpost",
+  "step": "surface_structures",
+  "spawn_overrides": {},
+  "terrain_adaptation": "none"
+}

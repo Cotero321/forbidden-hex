@@ -4270,5 +4270,9 @@
   "codex.forbidden_hex.node.experience_soul.name": "Soul Crystal Tiering Notes",
   "codex.forbidden_hex.node.experience_soul.hint": "Identify fragments and crystals, then finish tiering at a Source Workbench.",
   "codex.forbidden_hex.node.experience_exploration.name": "Ruin Survey Notes",
-  "codex.forbidden_hex.node.experience_exploration.hint": "Enter one ruin, then compare a different kind."
+  "codex.forbidden_hex.node.experience_exploration.hint": "Enter one ruin, then compare a different kind.",
+  "item.forbidden_hex.watchpost_note": "Last Page of the Patrol Log",
+  "lore.forbidden_hex.watchpost_note.1": "“The north wall is loose. Stay off the wooden platform at night.”",
+  "lore.forbidden_hex.watchpost_note.2": "Rain has faded the watchkeeper's name, leaving only a few notes on the roads and weather.",
+  "structure.forbidden_hex.ruined_watchpost": "Ruined Watchpost"
 }

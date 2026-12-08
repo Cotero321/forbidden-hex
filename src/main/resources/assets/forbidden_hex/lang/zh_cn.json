@@ -4204,5 +4204,9 @@
   "codex.forbidden_hex.node.experience_soul.name": "灵魂结晶合阶手记",
   "codex.forbidden_hex.node.experience_soul.hint": "辨认碎片与结晶，再在源能工作台完成合阶。",
   "codex.forbidden_hex.node.experience_exploration.name": "遗迹踏查手记",
-  "codex.forbidden_hex.node.experience_exploration.hint": "走进一处遗迹，再比较另一类遗迹。"
+  "codex.forbidden_hex.node.experience_exploration.hint": "走进一处遗迹，再比较另一类遗迹。",
+  "item.forbidden_hex.watchpost_note": "最后一页巡路簿",
+  "lore.forbidden_hex.watchpost_note.1": "“北墙松动，夜里不要登上木台。”",
+  "lore.forbidden_hex.watchpost_note.2": "值守人的名字被雨水洗淡，只剩几笔道路与天气的记录。",
+  "structure.forbidden_hex.ruined_watchpost": "坍塌哨塔"
 }
