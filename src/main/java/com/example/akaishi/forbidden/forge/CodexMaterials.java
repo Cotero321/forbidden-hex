@@ -137,6 +137,16 @@ public final class CodexMaterials {
         return PREFIX + material.replace(':', '/');
     }
 
+    static boolean isTransmutationMaterial(ItemStack stack) {
+        var entry = CHAPTER_STAGES.get(BuiltInRegistries.ITEM.getKey(stack.getItem()).toString());
+        return !stack.isEmpty() && entry != null && entry.chapter().getPath().equals("transmutation");
+    }
+
+    static boolean hasTransmutationMaterial(SanityState state) {
+        return CHAPTER_STAGES.entrySet().stream().anyMatch(entry -> entry.getValue().chapter().getPath().equals("transmutation")
+                && (state.hasCodexUnlock(savedKey(entry.getKey())) || state.hasCodexUnlock(savedKey(key(entry.getKey(), true)))));
+    }
+
     static void observe(ServerPlayer player, ItemStack stack) {
         if (stack.isEmpty()) return;
         String item = BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();

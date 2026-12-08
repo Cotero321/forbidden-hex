@@ -114,7 +114,9 @@
       "@ref/drop/forbidden_hex:withered_cow|",
       "@ref/drop/forbidden_hex:withered_pig|",
       "@ref/drop/forbidden_hex:withered_sheep|",
-      "@link/forbidden_hex:experience_withered_cow|"
+      "@link/forbidden_hex:experience_withered_cow|",
+      "@link/forbidden_hex:experience_withered_sheep|",
+      "@link/forbidden_hex:experience_mountain_horse|"
     ],
     [
       "Withered Hoglins live in Duskroot Woodland. Withered Zoglins inhabit Cinder Hills and Obsidian Tables. Withered Zombified Piglins also enter the openwood and can drop Rotten Flesh. Breed Withered Pigs with Carrots, Potatoes or Beetroot. Use Velvet Beans for cows and Ash Wheat for sheep.",
@@ -212,7 +214,8 @@
       "@ref/recipe/minecraft:polished_deepslate|",
       "@ref/recipe/minecraft:smooth_stone|",
       "@link/forbidden_hex:candles|",
-      "@link/forbidden_hex:altar_implements|"
+      "@link/forbidden_hex:altar_implements|",
+      "@link/forbidden_hex:experience_source_energy|"
     ],
     [
       "Lay a level rectangle three blocks long and two wide. Open the Source Altar plan in the Codex, press the projection key and use it on the ground. Your facing at placement sets the long axis. Place blocks where the ghosts appear until all six positions match. Use the formed altar to read its capacity and reserve.",
@@ -431,7 +434,8 @@
       "@ref/recipe/forbidden_hex:source_forbidden_hex_magic_brush|",
       "@link/forbidden_hex:magic_cores|",
       "@link/forbidden_hex:ink_making|",
-      "@link/forbidden_hex:word_structure|"
+      "@link/forbidden_hex:word_structure|",
+      "@link/forbidden_hex:experience_inscription|"
     ],
     [
       "I poured the ink in. The table remembered how much remained of each kind.",
@@ -1389,7 +1393,8 @@
       "A thought · A little color came away on my fingers at the edge of the mesh.",
       "@link/forbidden_hex:distilling|",
       "@link/forbidden_hex:crusher_setup|",
-      "@link/forbidden_hex:powder_combine|"
+      "@link/forbidden_hex:powder_combine|",
+      "@link/forbidden_hex:experience_crushing|"
     ],
     [
       "@link/forbidden_hex:crushing_coarse|"
@@ -1405,7 +1410,8 @@
       "A thought · The neck seemed narrow enough for a single drop.",
       "@link/forbidden_hex:source_machines|",
       "@link/forbidden_hex:fume_refining|",
-      "@link/forbidden_hex:distiller_setup|"
+      "@link/forbidden_hex:distiller_setup|",
+      "@link/forbidden_hex:experience_distilling|"
     ],
     [
       "@link/forbidden_hex:distilling_operation|",
@@ -1422,7 +1428,8 @@
       "See the chapter's diagrams for the slots and yields.",
       "A thought · I wanted the handle to go round on its own.",
       "@ref/recipe/forbidden_hex:alchemy/source_crusher|",
-      "@ref/recipe/forbidden_hex:alchemy/source_distiller|"
+      "@ref/recipe/forbidden_hex:alchemy/source_distiller|",
+      "@link/forbidden_hex:experience_source_machines|"
     ],
     [
       "Place both machines within range of a formed altar.",
@@ -1448,7 +1455,8 @@
       "@link/forbidden_hex:material_hides|",
       "@link/forbidden_hex:material_threads|",
       "@link/forbidden_hex:material_silks|",
-      "@link/forbidden_hex:experience_source_silk|"
+      "@link/forbidden_hex:experience_source_silk|",
+      "@link/forbidden_hex:experience_materials|"
     ],
     [
       "@link/forbidden_hex:material_activation|"
@@ -1466,7 +1474,8 @@
       "Start with the life furnace, then check its area, harvesting and biomass compression. Further materials have a separate entry.",
       "A thought · How much of a hen in the pen could the furnace recognize?",
       "@link/forbidden_hex:life_furnace_setup|",
-      "@link/forbidden_hex:life_materials|"
+      "@link/forbidden_hex:life_materials|",
+      "@link/forbidden_hex:experience_biomass|"
     ],
     [
       "@link/forbidden_hex:life_furnace_area|",
@@ -1579,7 +1588,8 @@
       "Ordinary fumes are grouped by effect capacity 3, 4 and 6. Collection and refining have separate entries.",
       "@link/forbidden_hex:fume_collection|",
       "@link/forbidden_hex:fume_refining|",
-      "@link/forbidden_hex:brewing|"
+      "@link/forbidden_hex:brewing|",
+      "@link/forbidden_hex:experience_fumes|"
     ],
     [
       "Read the tag to tell what a fume does. Ordinary fumes are grouped by effect capacity; their refined relatives are in Refining fumes. Use Evil Breath to make Transmutation Dust. Plant and tree conversion take any other kind of fume. Evil Breath gives no custom potion effect.",
@@ -1670,7 +1680,8 @@
       "Switch to Brewing, add 1,000 mL of water and set ordinary fire beneath the crucible. For a simple recipe, Nether Wart adds two capacity and Sugar uses two for Speed. Put them in separate slots and supply four Glass Bottles. Start and collect four matching 250 mL drinkable potions after five seconds. Read the effect and duration before changing ingredients.",
       "A thought · If I replace Sugar with two herbs that each want two capacity, can one Nether Wart still hold them?",
       "@link/forbidden_hex:herbs|",
-      "@link/forbidden_hex:fume|"
+      "@link/forbidden_hex:fume|",
+      "@link/forbidden_hex:experience_brewing|"
     ],
     [
       "The Brewing tab has 25 slots for one item each. Capacity adds up to a limit of 64 and must cover all effect costs. A potion holds up to six distinct, compatible effects. Empty bottles from potion ingredients are reused first. Add any extra bottles needed to the bottle slot. Durations are for unextended level-one effects.",
@@ -1692,7 +1703,10 @@
       "A thought · Standing by the core and looking toward the well, which stroke was missing?",
       "Start with Core, chalk and layout, then Offerings and starting. Power, interruptions and pacts have separate entries. Choose an individual ritual from this volume’s directory.",
       "@link/forbidden_hex:ritual_layout|",
-      "@link/forbidden_hex:ritual_offerings|"
+      "@link/forbidden_hex:ritual_offerings|",
+      "@link/forbidden_hex:experience_white_rituals|",
+      "@link/forbidden_hex:experience_red_rituals|",
+      "@link/forbidden_hex:experience_ender_rituals|"
     ],
     [],
     [
@@ -1810,7 +1824,9 @@
     ]
   ],
   "ritual_white_catalog": [
-    [],
+    [
+      "@link/forbidden_hex:experience_white_rituals|"
+    ],
     [],
     [
       "@research/forbidden_hex:white_change_moon_phase|Turn the Moon: choose an Overworld moon phase with 1–8 Amethyst Shards in your offhand. One selects a full moon; five select a new moon.",
@@ -1836,7 +1852,9 @@
     ]
   ],
   "ritual_red_catalog": [
-    [],
+    [
+      "@link/forbidden_hex:experience_red_rituals|"
+    ],
     [],
     [
       "@research/forbidden_hex:red_bound_equal_wound|Bound Wound: hurt the target bound by a Life Pact and take the same amount of actual health loss yourself. The target must be within 64 blocks of the starter.",
@@ -1862,7 +1880,9 @@
     ]
   ],
   "ritual_ender_catalog": [
-    [],
+    [
+      "@link/forbidden_hex:experience_ender_rituals|"
+    ],
     [],
     [
       "@research/forbidden_hex:ender_follow_bond|Ender Rite of Bond Migration: send one creature from the circle to the target bound by a Life Pact. You do not travel with it. Put the bound Pact on a pedestal first.",
@@ -2885,7 +2905,8 @@
       "@link/forbidden_hex:material_silks|",
       "@link/forbidden_hex:material_activation|",
       "@link/forbidden_hex:biomass_compression|",
-      "@link/forbidden_hex:transmutation|"
+      "@link/forbidden_hex:transmutation|",
+      "@link/forbidden_hex:experience_materials|"
     ],
     [
       "The diagrams show the Crafting Table, Furnace, Source Workbench and Transmutation Furnace processes."
@@ -2936,7 +2957,9 @@
     ]
   ],
   "material_activation": [
-    [],
+    [
+      "@link/forbidden_hex:experience_materials|"
+    ],
     [
       "For your first activation, make an Activation Infuser and insert an eligible ordinary material. Supply the biomass listed on its tooltip and power the machine. Store ordinary and activated stock separately.",
       "A thought · I remembered the feel of the metal and had forgotten its old color.",
@@ -3285,6 +3308,333 @@
       "Milk a cow yourself and learn the original Withered Beasts research to reveal this conclusion. Repeated feeding or milking grants no extra research reward and adds no sanity burden.",
       "@link/forbidden_hex:withered_beasts|",
       "@link/forbidden_hex:herbs|"
+    ]
+  ],
+  "experience_materials": [
+    [
+      "Contact · Material Processing Notes",
+      "After obtaining a transmutation material, check its kind and state. Metals, hides, threads and silks serve different purposes. Materials with the same name may have ordinary and activated forms.",
+      "@link/forbidden_hex:material_metals|",
+      "@link/forbidden_hex:material_hides|",
+      "@link/forbidden_hex:material_threads|",
+      "@link/forbidden_hex:material_silks|"
+    ],
+    [
+      "Observation · Material Processing Notes",
+      "Make a material yourself at a Source Workbench, or watch a Transmutation Furnace deliver its product nearby. Follow the workbench recipe for its center and ingredients; keep unrelated items out of the furnace.",
+      "@link/forbidden_hex:material_processing|"
+    ],
+    [
+      "Practice · Material Processing Notes",
+      "Watch an Activation Infuser finish to observe this step. Supply the ordinary material, Biomass and source energy, then wait for the product to reach the output slot. Starting work is not finishing it.",
+      "@link/forbidden_hex:material_activation|"
+    ],
+    [
+      "Understanding · Material Processing Notes",
+      "Processing, activation and assembly are separate steps. Check the official recipe for the required material and state. Learning the original Transmutation research connects these observations into a usable process.",
+      "@link/forbidden_hex:transmutation|",
+      "@link/forbidden_hex:armor_parts|",
+      "@link/forbidden_hex:familiar_materials|"
+    ]
+  ],
+  "experience_crushing": [
+    [
+      "Contact · Crushing Notes",
+      "Prepare a crusher and choose an input from its process diagrams. Coarse and fine powders are different products; use the process required by the next recipe.",
+      "@link/forbidden_hex:crusher_setup|"
+    ],
+    [
+      "Observation · Crushing Notes",
+      "Watching a coarse process finish nearby records an observation. Check the input, mode and output space, then wait for the product. Inserting an ingredient alone is not completion.",
+      "@link/forbidden_hex:crushing_coarse|"
+    ],
+    [
+      "Practice · Crushing Notes",
+      "Watching a fine process finish lets you compare the two. Its input may differ from the earlier step. Changing a setting alone does not establish a working production chain.",
+      "@link/forbidden_hex:crushing_fine|"
+    ],
+    [
+      "Understanding · Crushing Notes",
+      "Learning the original Crushing research connects input, process and product. Follow the receiving machine's recipe when moving onward; powder combination also has its own recipes.",
+      "@link/forbidden_hex:crushing|",
+      "@link/forbidden_hex:powder_combine|"
+    ]
+  ],
+  "experience_distilling": [
+    [
+      "Contact · Distillation and Refining Notes",
+      "After obtaining distilling equipment, check its available processes. Prepare distillation and refining separately, following each diagram for containers, inputs and outputs.",
+      "@link/forbidden_hex:distiller_setup|"
+    ],
+    [
+      "Observation · Distillation and Refining Notes",
+      "Watch a distillation finish nearby to record its output. If a placed machine does not work, check its input, required conditions and output space before adding more ingredients.",
+      "@link/forbidden_hex:distilling_operation|"
+    ],
+    [
+      "Practice · Distillation and Refining Notes",
+      "Watch refining finish and compare the products. Not every bottled substance can be refined, and ordinary and refined fumes are not interchangeable ingredients.",
+      "@link/forbidden_hex:distilling_first_refining|",
+      "@link/forbidden_hex:distilling_refining|"
+    ],
+    [
+      "Understanding · Distillation and Refining Notes",
+      "Learn the original Distillation research and choose the next step from the product's use. Each process keeps its existing conditions and costs; the note helps distinguish them.",
+      "@link/forbidden_hex:distilling|",
+      "@link/forbidden_hex:fume_refining|"
+    ]
+  ],
+  "experience_source_machines": [
+    [
+      "Contact · Source Machine Operation Notes",
+      "The Source Crusher and Source Distiller also depend on altar power. Put the machine within a working supply range and prepare its own recipe.",
+      "@link/forbidden_hex:source_machine_checks|",
+      "@link/forbidden_hex:source_energy|"
+    ],
+    [
+      "Observation · Source Machine Operation Notes",
+      "Watch a Source Crusher actually deliver a product to record crushing. Keep output space available. Missing ingredients, energy shortages and blocked output do not count as completion.",
+      "@link/forbidden_hex:source_crushing|"
+    ],
+    [
+      "Practice · Source Machine Operation Notes",
+      "Watch a Source Distiller deliver a product and compare the machines. Seeing distillation first can reveal the earlier general advice without requiring a fixed sequence.",
+      "@link/forbidden_hex:source_distilling|"
+    ],
+    [
+      "Understanding · Source Machine Operation Notes",
+      "Learn the original Source Machines research, then check power and output throughout the line. A working altar supply does not guarantee that the input or process is correct.",
+      "@link/forbidden_hex:source_machines|"
+    ]
+  ],
+  "experience_biomass": [
+    [
+      "Contact · Biomass Processing Notes",
+      "The Life Furnace and Biomass Converter have different jobs. Consult their structures and processes, and distinguish the biological source from the degree of compression.",
+      "@link/forbidden_hex:life_furnace_setup|",
+      "@link/forbidden_hex:life_materials|"
+    ],
+    [
+      "Observation · Biomass Processing Notes",
+      "Watch the converter deliver a compressed product and compare input with output. Products retain their biological source. Remove output from another source before continuing.",
+      "@link/forbidden_hex:biomass_compression|"
+    ],
+    [
+      "Practice · Biomass Processing Notes",
+      "Watch a Life Furnace finish a conversion to record this step. Check its structure, working area, eligible targets and power against the original process. A working indicator alone is not proof of success.",
+      "@link/forbidden_hex:life_furnace_area|"
+    ],
+    [
+      "Understanding · Biomass Processing Notes",
+      "Learn the original Life Fusion research, then choose what to compress and what to keep for later recipes. Both origin and compression determine whether a material is suitable.",
+      "@link/forbidden_hex:life_fusion|",
+      "@link/forbidden_hex:material_activation|"
+    ]
+  ],
+  "experience_fumes": [
+    [
+      "Contact · Fume Collection and Refining Notes",
+      "Prepare a Witch Oven and check its fuel, input and collection containers in the original chapter. Fumes are not guaranteed on every operation; an empty collection is not a completed fume yield.",
+      "@link/forbidden_hex:oven|",
+      "@link/forbidden_hex:fume_collection|"
+    ],
+    [
+      "Observation · Fume Collection and Refining Notes",
+      "After obtaining a bottle of fume, identify its kind. Finding or trading for it also introduces the material, but does not prove you watched an oven produce it."
+    ],
+    [
+      "Practice · Fume Collection and Refining Notes",
+      "Watch equipment actually deliver a refined fume nearby. Choose ingredients from the official process and check the resulting kind rather than judging its use from the bottle alone.",
+      "@link/forbidden_hex:fume_refining|"
+    ],
+    [
+      "Understanding · Fume Collection and Refining Notes",
+      "Learn the original Fumes research and distinguish collection, refining and use. More effect capacity does not mean more liquid or greater effect strength. Check the relevant brewing recipe.",
+      "@link/forbidden_hex:fume|",
+      "@link/forbidden_hex:fume_capacity_3|",
+      "@link/forbidden_hex:fume_capacity_4|",
+      "@link/forbidden_hex:fume_capacity_6|",
+      "@link/forbidden_hex:brewing|"
+    ]
+  ],
+  "experience_brewing": [
+    [
+      "Contact · Crucible Brewing Notes",
+      "Start with the Witch Crucible and distinguish synthesis from brewing. Prepare containers, water, heat and ingredients for the chosen process rather than mixing the two modes.",
+      "@link/forbidden_hex:crucible|"
+    ],
+    [
+      "Observation · Crucible Brewing Notes",
+      "Obtain a brewed potion and inspect its effects. Effect capacity, strength, duration and yield are separate values; color alone does not describe them.",
+      "@link/forbidden_hex:brewing|"
+    ],
+    [
+      "Practice · Crucible Brewing Notes",
+      "Watch a batch actually finish brewing beside the crucible. Adding ingredients or beginning to heat does not count as completion. Read the equipment message when ingredients, capacity or other conditions fail.",
+      "@link/forbidden_hex:fume_refining|"
+    ],
+    [
+      "Understanding · Crucible Brewing Notes",
+      "Learn the original Brewing research, choose the desired effect first, then prepare capacity, duration and other adjustments. Extract the result using the crucible's existing rules.",
+      "@link/forbidden_hex:fume|"
+    ]
+  ],
+  "experience_source_energy": [
+    [
+      "Contact · Altar Supply Notes",
+      "When inspecting a Source Altar, first confirm its structure. Stored energy and machine demand are separate matters; placing one altar block does not make a working assembly.",
+      "@link/forbidden_hex:source_energy|"
+    ],
+    [
+      "Observation · Altar Supply Notes",
+      "Inspecting an operational altar with full storage records the storage observation. Check whether a consumer is within effective supply range when it needs power.",
+      "@link/forbidden_hex:candles|",
+      "@link/forbidden_hex:altar_implements|"
+    ],
+    [
+      "Practice · Altar Supply Notes",
+      "Watch powered equipment finish work or a ritual actually draw source energy. This proves energy was used, not that a particular altar supplied the entire amount on its own.",
+      "@link/forbidden_hex:source_machines|",
+      "@link/forbidden_hex:ritual_power|"
+    ],
+    [
+      "Understanding · Altar Supply Notes",
+      "Learn the original Source Energy research and check structure, storage, range and demand together. If supply is sufficient but work still stalls, check ingredients and output.",
+      "@link/forbidden_hex:source_machine_checks|"
+    ]
+  ],
+  "experience_inscription": [
+    [
+      "Contact · Inscription Practice Notes",
+      "Prepare an Inscription Table, a core, an engraving tool and suitable ink. Check which words you have learned; merely seeing a word's name does not let you engrave it.",
+      "@link/forbidden_hex:inscription|",
+      "@link/forbidden_hex:words|"
+    ],
+    [
+      "Observation · Inscription Practice Notes",
+      "After obtaining ink, check its supported source and how many slots your level permits. Arrange the draft first. Selecting a word is not a finished engraving.",
+      "@link/forbidden_hex:inks|",
+      "@link/forbidden_hex:magic_cores|"
+    ],
+    [
+      "Practice · Inscription Practice Notes",
+      "Successfully engrave a core yourself and have it enter the product slot to record practice. Refusals due to words, ink, level or output space never count as success."
+    ],
+    [
+      "Understanding · Inscription Practice Notes",
+      "Learn the original Inscription research and connect words, ink and the core's purpose. Engraving, installing the core and casting are separate steps; consult the Wand chapter for the latter two.",
+      "@link/forbidden_hex:wand|"
+    ]
+  ],
+  "experience_white_rituals": [
+    [
+      "Contact · White Ritual Field Notes",
+      "White chalk denotes the native ritual category, not a rule that every rite runs in the Overworld. Check the selected rite's dimension, time, weather, center and first offerings. Starting it yourself or watching a real start nearby records contact.",
+      "@link/forbidden_hex:ritual_white_catalog|",
+      "@link/forbidden_hex:ritual_layout|"
+    ],
+    [
+      "Observation · White Ritual Field Notes",
+      "Watch the rite actually draw source energy to observe supply. Read the missing-condition message during a hold, restore what it needs, then let it resume. A simulation checking restored supply is not an actual draw.",
+      "@link/forbidden_hex:ritual_power|",
+      "@link/forbidden_hex:ritual_offerings|"
+    ],
+    [
+      "Practice · White Ritual Field Notes",
+      "A successful white rite you initiated records practice. Another player's success is not your own. For sustained effects, this records successful establishment rather than the end of the entire duration.",
+      "@link/forbidden_hex:white_skip_night|",
+      "@link/forbidden_hex:ritual_clear_rain|",
+      "@link/forbidden_hex:ritual_call_rain|"
+    ],
+    [
+      "Understanding · White Ritual Field Notes",
+      "Learn the original Ritual research and distinguish layout, staged offerings, continuing power and outcome. Read each rite for its chance, costs and failure consequences; those values are not universal.",
+      "@link/forbidden_hex:ritual|"
+    ]
+  ],
+  "experience_red_rituals": [
+    [
+      "Contact · Infernal Ritual Field Notes",
+      "Red chalk denotes infernal rites. Read the specific place, target and credential requirements before placing the center and first offerings. The category name does not replace each rite's dimension rules. Only a real start records contact.",
+      "@link/forbidden_hex:ritual_red_catalog|",
+      "@link/forbidden_hex:ritual_pacts|"
+    ],
+    [
+      "Observation · Infernal Ritual Field Notes",
+      "Watch an actual energy draw to observe supply. Rites involving targets or pacts also require a valid target; sufficient power alone does not satisfy that requirement.",
+      "@link/forbidden_hex:ritual_power|",
+      "@link/forbidden_hex:ritual_interruption|"
+    ],
+    [
+      "Practice · Infernal Ritual Field Notes",
+      "Succeed in a rite you initiated to record practice. Target refusals, cancellation and random failure do not count. A sustained field records successful establishment and still needs its continuing conditions."
+    ],
+    [
+      "Understanding · Infernal Ritual Field Notes",
+      "Learn the original Ritual research, check the target, then offerings and power, and finally the outcome. No deliberate failure or injury is needed for this note. Each rite retains its original costs and risks.",
+      "@link/forbidden_hex:ritual|"
+    ]
+  ],
+  "experience_ender_rituals": [
+    [
+      "Contact · Ender Ritual Field Notes",
+      "Ender chalk denotes ender rites. Check who moves, where they go and which credentials are required before placing offerings. Watching a real start records contact without granting another player's travel eligibility.",
+      "@link/forbidden_hex:ritual_ender_catalog|",
+      "@link/forbidden_hex:ritual_pacts|"
+    ],
+    [
+      "Observation · Ender Ritual Field Notes",
+      "Watch an actual source energy draw nearby to record supply. Read each rite's quote and restrictions for long-distance or cross-dimensional travel rather than borrowing another rite's cost.",
+      "@link/forbidden_hex:ritual_power|"
+    ],
+    [
+      "Practice · Ender Ritual Field Notes",
+      "Record practice after your initiated rite succeeds or its sustained entrance is established. Destination refusal, invalid targets and interruption are not success. Being transported does not make a passenger the initiator."
+    ],
+    [
+      "Understanding · Ender Ritual Field Notes",
+      "Learn the original Ritual research and check target, landing point, cost and continuing conditions together. Establishing an entrance does not make it permanent; later use follows its original rules.",
+      "@link/forbidden_hex:ritual|"
+    ]
+  ],
+  "experience_withered_sheep": [
+    [
+      "Contact · Withered Sheep Husbandry Notes",
+      "Look closely at a Withered Sheep and distinguish lambs, adults and shorn animals. It retaliates when hurt; tending it requires no attack.",
+      "@link/forbidden_hex:withered_beasts|"
+    ],
+    [
+      "Observation · Withered Sheep Husbandry Notes",
+      "Actually feed Ash Wheat so growth or love mode changes to record feeding. Withered Cows take Velvet Beans instead; the feeds differ.",
+      "@link/forbidden_hex:herbs|",
+      "@link/forbidden_hex:experience_withered_cow|"
+    ],
+    [
+      "Practice · Withered Sheep Husbandry Notes",
+      "Personally shear an adult Withered Sheep with its wool intact to record practice. Babies, already shorn sheep and possession of finished wool cannot substitute for the action."
+    ],
+    [
+      "Understanding · Withered Sheep Husbandry Notes",
+      "Learn the original Withered Beasts research and leave space for foraging and movement. Wool regrowth follows the sheep's existing foraging conditions; repeated empty shearing does not speed it up."
+    ]
+  ],
+  "experience_mountain_horse": [
+    [
+      "Contact · Mountain Horse Riding Notes",
+      "After seeing a Mountain Horse closely, approach in an area with room to move. Taming, saddling and riding keep their existing steps. Seeing a horse does not mean you can control it.",
+      "@link/forbidden_hex:withered_beasts|"
+    ],
+    [
+      "Observation · Mountain Horse Riding Notes",
+      "Actually mounting a Mountain Horse records riding. To dash, its controlling rider must move forward on a tamed, saddled adult."
+    ],
+    [
+      "Practice · Mountain Horse Riding Notes",
+      "Start a dash on suitable ground and actually move forward to record practice. Refusals during cooldown, airborne movement, water, lava or a blocked route do not count."
+    ],
+    [
+      "Understanding · Mountain Horse Riding Notes",
+      "Learn the original Withered Beasts research and check starting ground, route and cooldown together. A successful dash input does not imply that every obstacle can be crossed."
     ]
   ]
 }

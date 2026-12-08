@@ -25,7 +25,7 @@ import java.util.function.Consumer;
 /** The owner's material observations and research remain available with the book closed. */
 @Mod.EventBusSubscriber(modid = AkaishiMod.MOD_ID)
 public final class CodexIdentitySync {
-    private static final ResourceLocation CHANNEL = new ResourceLocation(AkaishiMod.MOD_ID, "codex_identity_v3");
+    private static final ResourceLocation CHANNEL = new ResourceLocation(AkaishiMod.MOD_ID, "codex_identity_v4");
     private static final List<String> CHAPTERS = CodexTable.all().stream().map(node -> node.id().toString()).toList();
     private static final Map<ServerPlayer, Sent> LAST = new WeakHashMap<>();
 

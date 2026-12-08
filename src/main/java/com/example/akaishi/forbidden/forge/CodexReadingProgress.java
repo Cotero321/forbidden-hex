@@ -389,6 +389,7 @@ public final class CodexReadingProgress {
         }
         boolean scanNether = level.dimension() == Level.NETHER && (witnessed(state, BEASTS) < 4
                 || !seen(state, "entity/withered_cow")
+                || !seen(state, "entity/withered_sheep") || !seen(state, "entity/withered_mountain_horse")
                 || witnessed(state, FAUNA) < FAUNA.size() || !seen(state, "entity/withered_remnant")
                 || seen(state, "ember_court") && !seen(state, "entity/agaitolos"));
         boolean scanChimera = level.dimension() == Level.OVERWORLD && !seen(state, "entity/chimera");

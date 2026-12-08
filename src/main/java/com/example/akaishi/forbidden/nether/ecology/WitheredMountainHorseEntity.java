@@ -146,6 +146,10 @@ public final class WitheredMountainHorseEntity extends AbstractHorse implements 
         if (rise > 0.001) move(MoverType.SELF, new Vec3(0, rise, 0));
         move(MoverType.SELF, step);
         if (rise < -0.001) move(MoverType.SELF, new Vec3(0, rise, 0));
+        if (position().subtract(before).horizontalDistanceSqr() >= step.horizontalDistanceSqr() * 0.95
+                && getControllingPassenger() instanceof ServerPlayer rider) {
+            com.example.akaishi.forbidden.forge.CodexExperienceNotes.horseDashed(rider);
+        }
         setDeltaMovement(Vec3.ZERO);
         calculateEntityAnimation(false);
         if (position().subtract(before).horizontalDistanceSqr() < step.horizontalDistanceSqr() * 0.95 || --dashTicks == 0) {

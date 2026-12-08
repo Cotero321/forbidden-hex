@@ -48,7 +48,7 @@ final class CodexSections {
                 yield parent.equals("words") ? "spell_words" : Set.of("inscription", "magic_cores").contains(parent)
                         ? "spell_inscription" : parent.equals("inks") ? "spell_inks" : "spell_wands";
             }
-            case "source" -> Set.of("source_energy", "candles").contains(id) ? "source_basics"
+            case "source" -> Set.of("source_energy", "candles").contains(parent) ? "source_basics"
                     : id.equals("altar_implements") ? "source_implements" : "source_mother";
             case "alchemy" -> switch (parent) {
                 case "crushing" -> "alchemy_crushing";
@@ -62,6 +62,9 @@ final class CodexSections {
                 default -> throw new IllegalArgumentException("Unknown alchemy chapter " + parent);
             };
             case "witchcraft" -> {
+                if (id.equals("experience_white_rituals")) yield "ritual_white";
+                if (id.equals("experience_red_rituals")) yield "ritual_red";
+                if (id.equals("experience_ender_rituals")) yield "ritual_ender";
                 if (parent.equals("ritual")) yield id.equals("ritual_white_catalog") || id.endsWith("_rain") ? "ritual_white"
                         : id.equals("ritual_red_catalog") ? "ritual_red" : id.equals("ritual_ender_catalog") ? "ritual_ender" : "ritual_basics";
                 yield parent.startsWith("white_") ? "ritual_white" : parent.startsWith("red_") ? "ritual_red"

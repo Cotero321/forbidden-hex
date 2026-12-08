@@ -369,6 +369,7 @@ public final class AkaishiInscriptionTableBlockEntity extends BlockEntity
         for (String ink : usedInks) consumeInk(ink);      // 每种用到的墨 −1 耐久
         inventory.setItem(CORE_SLOT, ItemStack.EMPTY);
         inventory.setItem(PRODUCT_SLOT, product);
+        com.example.akaishi.forbidden.forge.CodexExperienceNotes.inscriptionCompleted(player);
         clearDrafts();
         setChanged();
         // 成功反馈：形态取主墨、颜色取主墨，在台面上方撒一圈（服务端广播，附近玩家都看得到）。

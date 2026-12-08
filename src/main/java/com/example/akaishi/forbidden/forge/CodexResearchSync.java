@@ -27,7 +27,7 @@ import java.util.function.Consumer;
 
 /** Private research snapshots, sent only to the player holding an open codex. */
 public final class CodexResearchSync {
-    private static final ResourceLocation CHANNEL = new ResourceLocation(AkaishiMod.MOD_ID, "codex_research_v6");
+    private static final ResourceLocation CHANNEL = new ResourceLocation(AkaishiMod.MOD_ID, "codex_research_v7");
     private static final Map<ServerPlayer, Snapshot> LAST = new WeakHashMap<>();
     private static final List<String> WORDS = ReworkWordCatalog.all().stream().map(ReworkWordCatalog.Word::id).toList();
 

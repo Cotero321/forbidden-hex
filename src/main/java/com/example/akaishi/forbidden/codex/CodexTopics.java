@@ -88,11 +88,29 @@ public final class CodexTopics {
         topics.add(new Topic("experience_source_silk", "transmutation", 1, "experience/source_silk"));
         topics.add(new Topic("experience_skip_night", "white_skip_night", 1, "experience/skip_night"));
         topics.add(new Topic("experience_withered_cow", "withered_beasts", 1, "experience/withered_cow"));
+        experience(topics, "materials", "transmutation");
+        experience(topics, "crushing", "crushing");
+        experience(topics, "distilling", "distilling");
+        experience(topics, "source_machines", "source_machines");
+        experience(topics, "biomass", "life_fusion");
+        experience(topics, "fumes", "fume");
+        experience(topics, "brewing", "brewing");
+        experience(topics, "source_energy", "source_energy");
+        experience(topics, "inscription", "inscription");
+        experience(topics, "white_rituals", "ritual");
+        experience(topics, "red_rituals", "ritual");
+        experience(topics, "ender_rituals", "ritual");
+        experience(topics, "withered_sheep", "withered_beasts");
+        experience(topics, "mountain_horse", "withered_beasts");
         return List.copyOf(topics);
     }
 
     private static void add(List<Topic> topics, String parent, int stage, String... paths) {
         for (String path : paths) topics.add(new Topic(path, parent, stage, ""));
+    }
+
+    private static void experience(List<Topic> topics, String path, String parent) {
+        topics.add(new Topic("experience_" + path, parent, 1, "experience/" + path));
     }
 
     public static List<Topic> children(ResourceLocation parent) {

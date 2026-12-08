@@ -174,9 +174,17 @@ public final class AlchemyMachineBlockEntity extends BlockEntity implements Worl
                         ItemStack addition = machine.products.get(i), existing = machine.items.get(OUTPUT + i);
                         if (addition.isEmpty()) continue;
                         if (existing.isEmpty()) machine.items.set(OUTPUT + i, addition.copy()); else existing.grow(addition.getCount());
+                        if (!machine.kind().crusher()) {
+                            com.example.akaishi.forbidden.forge.CodexExperienceNotes.distillingCompleted(server, pos,
+                                    machine.job.getBoolean("Refining"), machine.kind().powered(), addition);
+                        }
                         produced = true;
                     }
                     if (produced) machine.playFinishSound(server);
+                    if (produced && machine.kind().crusher()) {
+                        com.example.akaishi.forbidden.forge.CodexExperienceNotes.crushingCompleted(server, pos,
+                                machine.mode(), machine.kind().powered());
+                    }
                     machine.job = new CompoundTag();
                     machine.products.replaceAll(ignored -> ItemStack.EMPTY);
                     machine.progress = 0;

@@ -204,6 +204,9 @@ public class CrucibleBlockEntity extends BlockEntity implements dev.architectury
             }
             ItemStack result = BrewingPotionComposer.result(evaluation);
             for (int i = 0; i < WATER_CAPACITY / BrewingPotionData.VOLUME; i++) outputs.add(result.copy());
+            if (level instanceof net.minecraft.server.level.ServerLevel server) {
+                com.example.akaishi.forbidden.forge.CodexExperienceNotes.brewingCompleted(server, worldPosition);
+            }
             resetBatch();
             changed();
             return;
@@ -236,6 +239,9 @@ public class CrucibleBlockEntity extends BlockEntity implements dev.architectury
         }
         if (recipe.potion()) {
             for (int i = 0; i < WATER_CAPACITY / BrewingPotionData.VOLUME; i++) outputs.add(result.copyWithCount(1));
+            if (level instanceof net.minecraft.server.level.ServerLevel server) {
+                com.example.akaishi.forbidden.forge.CodexExperienceNotes.brewingCompleted(server, worldPosition);
+            }
         } else outputs.add(result);
         resetBatch();
         changed();

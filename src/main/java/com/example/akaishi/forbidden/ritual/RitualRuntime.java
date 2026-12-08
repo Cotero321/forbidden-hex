@@ -222,7 +222,7 @@ public final class RitualRuntime {
             entity.markRunChanged();
         }
         entity.syncFx(true, false, run.rate(def, 0), null, matchedMask(def, entity.summary()));
-        CodexExperienceNotes.ritualStarted(level, core, player, def.id());
+        CodexExperienceNotes.ritualStarted(level, core, player, def);
         Component started = msg("started", name(def), Math.round(chance * 100));
         List<Player> audience = playersInRange(level, core, player);
         for (Player viewer : audience) showResult(viewer, run, started);
@@ -737,7 +737,7 @@ public final class RitualRuntime {
             // Only a committed stage whose initial transfer succeeded is audible. The persisted
             // feeding edge excludes holds, repeated seconds and restored fed stages.
             if (enteredStage) RitualSounds.stage(level, core, def.stages().get(run.stage));
-            if (paid) CodexExperienceNotes.ritualPowered(level, core, def.id());
+            if (paid && run.rate(def, run.stage) > 0) CodexExperienceNotes.ritualPowered(level, core, def);
             if (paid && ++run.second >= run.duration(def, run.stage)) {
                 run.stage++;
                 run.second = 0;
@@ -786,6 +786,7 @@ public final class RitualRuntime {
                 RitualInfernalEmpower.paidSecond(level, core, field.radius(), AkaishiForbiddenEffects.RITUAL_INFERNAL_EMPOWER.get());
             }
             if (entity.run() != run) return;
+            if (field.rate() > 0) CodexExperienceNotes.ritualPowered(level, core, def);
             if (!gate && run.second >= field.duration()) {
                 closeManuscript(level, core, run);
                 entity.setRun(null);
@@ -1003,6 +1004,7 @@ public final class RitualRuntime {
             entity.syncFx(true, false, run.sustain.rate(), null, matchedMask(def, entity.summary()));
             entity.markRunChanged();
             if (initiator instanceof ServerPlayer server) CodexReadingProgress.mark(server, "ritual_success");
+            CodexExperienceNotes.ritualCompleted(initiator, def);
             notify(level, core, msg("field_started", run.sustain.duration(), run.sustain.rate()));
             if (EnderRituals.GATE.equals(run.manuscript)) secondSustain(level, core, entity, def, run);
             return;
@@ -1028,7 +1030,7 @@ public final class RitualRuntime {
             for (Outcome outcome : def.outcomes()) runOutcome(level, core, initiator, outcome);
         }
         if (initiator instanceof ServerPlayer server) CodexReadingProgress.mark(server, "ritual_success");
-        CodexExperienceNotes.ritualCompleted(initiator, def.id());
+        CodexExperienceNotes.ritualCompleted(initiator, def);
         Component result = msg("success", name(def));
         List<Player> audience = playersInRange(level, core, initiator);
         for (Player player : audience) showResult(player, run, result);

@@ -114,7 +114,9 @@
       "@ref/drop/forbidden_hex:withered_cow|",
       "@ref/drop/forbidden_hex:withered_pig|",
       "@ref/drop/forbidden_hex:withered_sheep|",
-      "@link/forbidden_hex:experience_withered_cow|"
+      "@link/forbidden_hex:experience_withered_cow|",
+      "@link/forbidden_hex:experience_withered_sheep|",
+      "@link/forbidden_hex:experience_mountain_horse|"
     ],
     [
       "凋零疣猪兽的栖地为幽根疏林；凋零僵尸疣猪怪在烬岩丘陵和黑曜台地；凋零僵尸猪灵也会进幽根疏林。僵尸猪灵可掉腐肉。养凋零猪可备胡萝卜、马铃薯或甜菜根。牛喂绒荚豆，羊喂灰穗麦。",
@@ -212,7 +214,8 @@
       "@ref/recipe/minecraft:polished_deepslate|",
       "@ref/recipe/minecraft:smooth_stone|",
       "@link/forbidden_hex:candles|",
-      "@link/forbidden_hex:altar_implements|"
+      "@link/forbidden_hex:altar_implements|",
+      "@link/forbidden_hex:experience_source_energy|"
     ],
     [
       "在同一高度铺满三格长、两格宽的矩形。站在预备铺设的位置前，翻到源能祭坛结构页，按「切换祭坛投影」，对着地面使用。长边随放置投影时的朝向展开。逐格放下实物，六个位置都吻合后，虚影收起。右键成型的祭坛，查看容量和储量。",
@@ -431,7 +434,8 @@
       "@ref/recipe/forbidden_hex:source_forbidden_hex_magic_brush|",
       "@link/forbidden_hex:magic_cores|",
       "@link/forbidden_hex:ink_making|",
-      "@link/forbidden_hex:word_structure|"
+      "@link/forbidden_hex:word_structure|",
+      "@link/forbidden_hex:experience_inscription|"
     ],
     [
       "墨不是蘸的，是倒进去的。台子自己记得每种墨还剩多少。",
@@ -1389,7 +1393,8 @@
       "思索 · 我在筛网边捻到了一点颜色。",
       "@link/forbidden_hex:distilling|",
       "@link/forbidden_hex:crusher_setup|",
-      "@link/forbidden_hex:powder_combine|"
+      "@link/forbidden_hex:powder_combine|",
+      "@link/forbidden_hex:experience_crushing|"
     ],
     [
       "@link/forbidden_hex:crushing_coarse|"
@@ -1405,7 +1410,8 @@
       "思索 · 塔颈细得好像只容得下一滴。",
       "@link/forbidden_hex:source_machines|",
       "@link/forbidden_hex:fume_refining|",
-      "@link/forbidden_hex:distiller_setup|"
+      "@link/forbidden_hex:distiller_setup|",
+      "@link/forbidden_hex:experience_distilling|"
     ],
     [
       "@link/forbidden_hex:distilling_operation|",
@@ -1422,7 +1428,8 @@
       "各材料的格位和产量见本章工艺图。",
       "思索 · 我想让磨柄自己走完这一圈。",
       "@ref/recipe/forbidden_hex:alchemy/source_crusher|",
-      "@ref/recipe/forbidden_hex:alchemy/source_distiller|"
+      "@ref/recipe/forbidden_hex:alchemy/source_distiller|",
+      "@link/forbidden_hex:experience_source_machines|"
     ],
     [
       "把机器放在成形祭坛的供能范围内。",
@@ -1448,7 +1455,8 @@
       "@link/forbidden_hex:material_hides|",
       "@link/forbidden_hex:material_threads|",
       "@link/forbidden_hex:material_silks|",
-      "@link/forbidden_hex:experience_source_silk|"
+      "@link/forbidden_hex:experience_source_silk|",
+      "@link/forbidden_hex:experience_materials|"
     ],
     [
       "@link/forbidden_hex:material_activation|"
@@ -1466,7 +1474,8 @@
       "先造生命熔炉，再查作用范围、取材和生物质压缩。后续材料单列图页。",
       "思索 · 炉子认得笼里的哪一部分？",
       "@link/forbidden_hex:life_furnace_setup|",
-      "@link/forbidden_hex:life_materials|"
+      "@link/forbidden_hex:life_materials|",
+      "@link/forbidden_hex:experience_biomass|"
     ],
     [
       "@link/forbidden_hex:life_furnace_area|",
@@ -1579,7 +1588,8 @@
       "普通熏气按药水效果容量3、4、6分别成篇；收瓶方法和精炼另见对应篇目。",
       "@link/forbidden_hex:fume_collection|",
       "@link/forbidden_hex:fume_refining|",
-      "@link/forbidden_hex:brewing|"
+      "@link/forbidden_hex:brewing|",
+      "@link/forbidden_hex:experience_fumes|"
     ],
     [
       "每瓶以瓶签决定药性。普通熏气按容量分篇，精炼气息另见《精炼熏气》。邪恶之息可作嬗变粉尘原料，植物和树木转化需非邪恶熏气。邪恶之息在自配药水里没有可用药效。",
@@ -1670,7 +1680,8 @@
       "切到酿造，补足 1000 ml 水，下方点普通火。例：下界疣 ×1 提供 2 点容量，糖 ×1 占 2 点并赋予迅捷。各放一格，另备玻璃瓶 ×4，点击开始，5 秒后可得四瓶相同的饮用药水，每瓶 250 ml。先看成品说明中的效果与时长，再改一味材料。",
       "思索 · 把糖换成两种都要 2 点容量的药材，这一粒下界疣还能托住它们吗？",
       "@link/forbidden_hex:herbs|",
-      "@link/forbidden_hex:fume|"
+      "@link/forbidden_hex:fume|",
+      "@link/forbidden_hex:experience_brewing|"
     ],
     [
       "酿造栏有 25 格，每格放一件。容量材料的数值相加，上限 64。基底容量至少覆盖所有效果之和。效果最多六种，相同效果或相斥的一对无法同瓶。药瓶材料留下的玻璃瓶优先复用，空瓶格补足余量。表中时间为一级强度、未延时的一次基础效果。",
@@ -1692,7 +1703,10 @@
       "思索 · 站在核心边上向井看，少的是哪一笔？",
       "先读《核心、粉笔与阵图》把阵摆好，再读《供品与启动》。供能、暂停处理和印契各自成篇；具体仪式从同册目录选择。",
       "@link/forbidden_hex:ritual_layout|",
-      "@link/forbidden_hex:ritual_offerings|"
+      "@link/forbidden_hex:ritual_offerings|",
+      "@link/forbidden_hex:experience_white_rituals|",
+      "@link/forbidden_hex:experience_red_rituals|",
+      "@link/forbidden_hex:experience_ender_rituals|"
     ],
     [],
     [
@@ -1810,7 +1824,9 @@
     ]
   ],
   "ritual_white_catalog": [
-    [],
+    [
+      "@link/forbidden_hex:experience_white_rituals|"
+    ],
     [],
     [
       "@research/forbidden_hex:white_change_moon_phase|改变月相：改变主世界的月相。副手拿1至8个紫水晶碎片来选月相，1个是满月，5个是新月。",
@@ -1836,7 +1852,9 @@
     ]
   ],
   "ritual_red_catalog": [
-    [],
+    [
+      "@link/forbidden_hex:experience_red_rituals|"
+    ],
     [],
     [
       "@research/forbidden_hex:red_bound_equal_wound|绑定等伤：伤害生灵印契绑定的目标，同时让你承担它实际损失的同等生命。目标离启动者不能超过64格。",
@@ -1862,7 +1880,9 @@
     ]
   ],
   "ritual_ender_catalog": [
-    [],
+    [
+      "@link/forbidden_hex:experience_ender_rituals|"
+    ],
     [],
     [
       "@research/forbidden_hex:ender_follow_bond|随契迁移仪式：把阵内的一只生物送到生灵印契绑定的目标旁边。你本人不会跟着传送。先把绑定好的印契放到基座上。",
@@ -2885,7 +2905,8 @@
       "@link/forbidden_hex:material_silks|",
       "@link/forbidden_hex:material_activation|",
       "@link/forbidden_hex:biomass_compression|",
-      "@link/forbidden_hex:transmutation|"
+      "@link/forbidden_hex:transmutation|",
+      "@link/forbidden_hex:experience_materials|"
     ],
     [
       "工艺图按实际工位列出原版工作台、熔炉、源能工作台与升维熔炉的做法。"
@@ -2936,7 +2957,9 @@
     ]
   ],
   "material_activation": [
-    [],
+    [
+      "@link/forbidden_hex:experience_materials|"
+    ],
     [
       "先制活化赋予器，放入一份可活化的普通材料，再按其提示备好生物质和源能。处理完成后，普通态与活化态要分开收存。",
       "思索 · 我记得碰过这块金属，却记不起它从前的颜色。",
@@ -3285,6 +3308,333 @@
       "亲手挤过奶，并学会原《凋零兽群》研究后，这段归纳才会出现。反复喂食或挤奶不会再发研究奖励，也不会增加理智负担。",
       "@link/forbidden_hex:withered_beasts|",
       "@link/forbidden_hex:herbs|"
+    ]
+  ],
+  "experience_materials": [
+    [
+      "接触 · 材料加工手记",
+      "拿到一种嬗变材料后，先看清它的种类和状态。金属、皮料、丝线、绸缎各有用途，同名材料也可能分普通与活化两种。",
+      "@link/forbidden_hex:material_metals|",
+      "@link/forbidden_hex:material_hides|",
+      "@link/forbidden_hex:material_threads|",
+      "@link/forbidden_hex:material_silks|"
+    ],
+    [
+      "观察 · 材料加工手记",
+      "在源能工作台亲手做成材料，或近处看见升维熔炉产物落槽，便有了加工见闻。工作台按中心与辅料配方摆放；熔炉按工艺图准备材料，不要混入配方以外的物品。",
+      "@link/forbidden_hex:material_processing|"
+    ],
+    [
+      "实践 · 材料加工手记",
+      "看见活化机把材料做完，才算见过这一步。放好普通材料、生物质和源能后，等成品进入输出槽；开始工作并不等于已经完成。",
+      "@link/forbidden_hex:material_activation|"
+    ],
+    [
+      "理解 · 材料加工手记",
+      "材料加工、活化和后续装配是几件不同的事。用料前回查正式配方要哪种材料、哪种状态。学会原《嬗变》研究后，这些经历便能连成一条工艺。",
+      "@link/forbidden_hex:transmutation|",
+      "@link/forbidden_hex:armor_parts|",
+      "@link/forbidden_hex:familiar_materials|"
+    ]
+  ],
+  "experience_crushing": [
+    [
+      "接触 · 粉碎工序手记",
+      "备好粉碎机，再按工艺图挑原料。粗粉和细粉不是同一件东西，后续配方要哪种，就按哪种工序处理。",
+      "@link/forbidden_hex:crusher_setup|"
+    ],
+    [
+      "观察 · 粉碎工序手记",
+      "近处看见粗粉工序完成，会留下观察。先核对原料、工序和输出空位，再等机器出料；只把原料放进去还不算完成。",
+      "@link/forbidden_hex:crushing_coarse|"
+    ],
+    [
+      "实践 · 粉碎工序手记",
+      "再看见细粉工序完成，便能对照两种处理。细粉的原料与前一步未必相同，不能只换一个按钮便认定整条工序都对了。",
+      "@link/forbidden_hex:crushing_fine|"
+    ],
+    [
+      "理解 · 粉碎工序手记",
+      "学会原《粉碎》研究后，把原料、工序和成品连起来看。下一台机器收什么，要以它自己的配方为准；粉末合并也有单独的配方。",
+      "@link/forbidden_hex:crushing|",
+      "@link/forbidden_hex:powder_combine|"
+    ]
+  ],
+  "experience_distilling": [
+    [
+      "接触 · 蒸馏与精炼手记",
+      "得到蒸馏设备后，先查它能做的工艺。蒸馏和精炼分开准备，容器、输入和输出都看对应图页。",
+      "@link/forbidden_hex:distiller_setup|"
+    ],
+    [
+      "观察 · 蒸馏与精炼手记",
+      "近处看见一次蒸馏完成，便记下出料。设备放好了却不工作时，先核对输入、所需条件和输出空位，不要盲目添料。",
+      "@link/forbidden_hex:distilling_operation|"
+    ],
+    [
+      "实践 · 蒸馏与精炼手记",
+      "再看见一次精炼完成，对照精炼前后的产物。不是所有瓶中物都能继续精炼，也不能把普通熏气与精炼熏气混作同一份原料。",
+      "@link/forbidden_hex:distilling_first_refining|",
+      "@link/forbidden_hex:distilling_refining|"
+    ],
+    [
+      "理解 · 蒸馏与精炼手记",
+      "学会原《蒸馏》研究后，按成品用途安排下一步。普通蒸馏与精炼仍各自使用原来的工艺、消耗和条件，手记只帮你把它们分清。",
+      "@link/forbidden_hex:distilling|",
+      "@link/forbidden_hex:fume_refining|"
+    ]
+  ],
+  "experience_source_machines": [
+    [
+      "接触 · 源能机器运转手记",
+      "源能粉碎机与源能蒸馏器还要依靠祭坛供能。先把设备放在有效供能范围内，再准备它自己的配方。",
+      "@link/forbidden_hex:source_machine_checks|",
+      "@link/forbidden_hex:source_energy|"
+    ],
+    [
+      "观察 · 源能机器运转手记",
+      "看见源能粉碎机真正出料，会补上粉碎观察。机器开始动以后仍要留意输出空位；缺料、缺能或堵塞都不能算完成。",
+      "@link/forbidden_hex:source_crushing|"
+    ],
+    [
+      "实践 · 源能机器运转手记",
+      "看见源能蒸馏器出料，再对照两种设备的用途。先看到蒸馏，也可以读前面的通用操作说明，不必为了手记重新跑一条固定流程。",
+      "@link/forbidden_hex:source_distilling|"
+    ],
+    [
+      "理解 · 源能机器运转手记",
+      "学会原《源能机械》研究后，检查整条加工线的供能和输出。祭坛能给机器供能，不代表原料或工序也选对了。",
+      "@link/forbidden_hex:source_machines|"
+    ]
+  ],
+  "experience_biomass": [
+    [
+      "接触 · 生物质处理手记",
+      "生命熔炉和生物质转换器各有用途。先查结构与工艺，把生物质的来源和压缩程度分开看。",
+      "@link/forbidden_hex:life_furnace_setup|",
+      "@link/forbidden_hex:life_materials|"
+    ],
+    [
+      "观察 · 生物质处理手记",
+      "看见转换器压出成品后，比较输入与输出。成品保留生物来源；输出里若已有另一来源的产物，先取走再继续。",
+      "@link/forbidden_hex:biomass_compression|"
+    ],
+    [
+      "实践 · 生物质处理手记",
+      "看见生命熔炉完成一次转化，才记下这一步。结构、作用范围、可处理目标和供能都要按原工艺核对，不能只凭机器亮起判断成功。",
+      "@link/forbidden_hex:life_furnace_area|"
+    ],
+    [
+      "理解 · 生物质处理手记",
+      "学会原《生命聚合》研究后，再决定哪些生物质要压缩、哪些留给后续配方。来源与压缩程度都会影响材料能不能用。",
+      "@link/forbidden_hex:life_fusion|",
+      "@link/forbidden_hex:material_activation|"
+    ]
+  ],
+  "experience_fumes": [
+    [
+      "接触 · 熏气采集与精炼手记",
+      "先准备女巫烤炉，按原篇检查燃料、原料和收集容器。熏气不是每次加工都会得到，没收集到时不要把它当作必定成功。",
+      "@link/forbidden_hex:oven|",
+      "@link/forbidden_hex:fume_collection|"
+    ],
+    [
+      "观察 · 熏气采集与精炼手记",
+      "真正得到一瓶熏气后，先看清瓶中种类。拾到或交换来的熏气也能让你认识它，但不代表亲眼见过烤炉产出。"
+    ],
+    [
+      "实践 · 熏气采集与精炼手记",
+      "近处看见设备做出精炼熏气，会补上精炼观察。按正式工艺选料，核对精炼后的种类；不要只凭瓶子的样子判断用途。",
+      "@link/forbidden_hex:fume_refining|"
+    ],
+    [
+      "理解 · 熏气采集与精炼手记",
+      "学会原《熏气》研究后，把收集、精炼和用途分开。加效果容量不等于增加液体容量，也不等于提高效果强度；投入坩埚前回查对应配方。",
+      "@link/forbidden_hex:fume|",
+      "@link/forbidden_hex:fume_capacity_3|",
+      "@link/forbidden_hex:fume_capacity_4|",
+      "@link/forbidden_hex:fume_capacity_6|",
+      "@link/forbidden_hex:brewing|"
+    ]
+  ],
+  "experience_brewing": [
+    [
+      "接触 · 坩埚酿造手记",
+      "先认识女巫坩埚，再分清合成与酿造。容器、水量、热源和材料要按所选工艺准备，不要把两种模式的做法混用。",
+      "@link/forbidden_hex:crucible|"
+    ],
+    [
+      "观察 · 坩埚酿造手记",
+      "得到一瓶酿造药水后，查看它的效果。效果容量、效果强度、持续时间和产量各是不同的数，不能只看颜色判断。",
+      "@link/forbidden_hex:brewing|"
+    ],
+    [
+      "实践 · 坩埚酿造手记",
+      "在坩埚旁看见一锅药水酿成，才留下完成观察。投料或开始加热还不算完成；原料不合、容量不够或其他条件未满足时，先读设备提示。",
+      "@link/forbidden_hex:fume_refining|"
+    ],
+    [
+      "理解 · 坩埚酿造手记",
+      "学会原《酿造》研究后，先确定想要的效果，再准备容量与时长等修正。成品怎么取、每次能取多少，仍按坩埚的原有规则操作。",
+      "@link/forbidden_hex:fume|"
+    ]
+  ],
+  "experience_source_energy": [
+    [
+      "接触 · 祭坛供能手记",
+      "检查源能祭坛时，先确认结构成型。祭坛的蓄能与机器用能分开看，放下一块祭坛并不代表整套结构可以工作。",
+      "@link/forbidden_hex:source_energy|"
+    ],
+    [
+      "观察 · 祭坛供能手记",
+      "检查到一个已成型且蓄满源能的祭坛，会留下蓄能观察。机器需要用能时，再看它是否处于有效供能范围。",
+      "@link/forbidden_hex:candles|",
+      "@link/forbidden_hex:altar_implements|"
+    ],
+    [
+      "实践 · 祭坛供能手记",
+      "看见源能设备实际完成加工，或看见仪式真正取走源能，会留下用能观察。这里只说明有源能被用掉，不能据此断定是哪一座祭坛独自供了全部能量。",
+      "@link/forbidden_hex:source_machines|",
+      "@link/forbidden_hex:ritual_power|"
+    ],
+    [
+      "理解 · 祭坛供能手记",
+      "学会原《源能》研究后，把结构、蓄能、范围和需求一起检查。设备缺能时先查供给；供能足够却仍不工作，再查材料和输出。",
+      "@link/forbidden_hex:source_machine_checks|"
+    ]
+  ],
+  "experience_inscription": [
+    [
+      "接触 · 刻写实作手记",
+      "准备刻写台后，再备好核、刻写工具和合适的墨水。先查自己已学会哪些词，没学会的词不能只靠看见名字就写入。",
+      "@link/forbidden_hex:inscription|",
+      "@link/forbidden_hex:words|"
+    ],
+    [
+      "观察 · 刻写实作手记",
+      "拿到墨水后，核对墨水能否用于当前源，以及自己的等级能开放多少刻写位置。先排好草稿，别把选中词当作已经刻完。",
+      "@link/forbidden_hex:inks|",
+      "@link/forbidden_hex:magic_cores|"
+    ],
+    [
+      "实践 · 刻写实作手记",
+      "亲手成功刻成一枚核，成品进入产物槽后，才留下实作。词组、墨水、等级或产物槽不合要求而被拒绝时，不会记成成功。"
+    ],
+    [
+      "理解 · 刻写实作手记",
+      "学会原《刻写》研究后，再把词、墨水和核的用途连起来。刻成核与装入法杖、真正施放仍是不同步骤，后两步回查法杖篇。",
+      "@link/forbidden_hex:wand|"
+    ]
+  ],
+  "experience_white_rituals": [
+    [
+      "接触 · 白色仪式见闻",
+      "白色粉笔对应原生仪式这一类，不代表所有仪式都必须在主世界做。先打开要用的那一篇，查维度、时间、天气、中心物和第一阶段供品。亲自启动或近处看见真正启动，才留下见闻。",
+      "@link/forbidden_hex:ritual_white_catalog|",
+      "@link/forbidden_hex:ritual_layout|"
+    ],
+    [
+      "观察 · 白色仪式见闻",
+      "近处看见仪式实际取走源能，才算看过供能。阵在等待时先读缺少什么，补齐后等它继续；模拟检查源能是否恢复的那一秒，还不算实际取能。",
+      "@link/forbidden_hex:ritual_power|",
+      "@link/forbidden_hex:ritual_offerings|"
+    ],
+    [
+      "实践 · 白色仪式见闻",
+      "自己发起的白色仪式成功后，会留下实作。旁观别人的成功不算自己主持；若仪式是持续效果，这里只记成功建立，不表示已经维持到最后。",
+      "@link/forbidden_hex:white_skip_night|",
+      "@link/forbidden_hex:ritual_clear_rain|",
+      "@link/forbidden_hex:ritual_call_rain|"
+    ],
+    [
+      "理解 · 白色仪式见闻",
+      "学会原《仪式》研究后，分开检查摆阵、阶段供品、持续供能和结果。具体成功率、消耗和失败后果仍读各仪式篇，不能用一套数值套所有仪式。",
+      "@link/forbidden_hex:ritual|"
+    ]
+  ],
+  "experience_red_rituals": [
+    [
+      "接触 · 炼狱仪式见闻",
+      "红色粉笔对应炼狱仪式。先读具体仪式的地点、目标和凭据要求，再摆中心物与第一阶段供品；名字带炼狱，也不能代替每篇自己的维度限制。真正启动后才记见闻。",
+      "@link/forbidden_hex:ritual_red_catalog|",
+      "@link/forbidden_hex:ritual_pacts|"
+    ],
+    [
+      "观察 · 炼狱仪式见闻",
+      "看见仪式实际取走源能，便有了供能观察。涉及目标或契约时，还要检查目标是否有效；能量充足不代表目标条件也成立。",
+      "@link/forbidden_hex:ritual_power|",
+      "@link/forbidden_hex:ritual_interruption|"
+    ],
+    [
+      "实践 · 炼狱仪式见闻",
+      "自己发起并成功完成结算，才记实作。被目标条件拒绝、取消或随机失败都不算；持续场只记成功建立，后续仍要维持它的条件。"
+    ],
+    [
+      "理解 · 炼狱仪式见闻",
+      "学会原《仪式》研究后，先核目标，再核供品和供能，最后看结果。手记不要求你故意失败或受伤；各仪式原有代价与风险仍见正文。",
+      "@link/forbidden_hex:ritual|"
+    ]
+  ],
+  "experience_ender_rituals": [
+    [
+      "接触 · 末影仪式见闻",
+      "末影粉笔对应末影仪式。先核对要移动的是谁、目的地在哪里、凭据是否正确，再摆供品。旁观真正启动也会留下接触，但不会取得别人的传送资格。",
+      "@link/forbidden_hex:ritual_ender_catalog|",
+      "@link/forbidden_hex:ritual_pacts|"
+    ],
+    [
+      "观察 · 末影仪式见闻",
+      "近处看见仪式真实取走源能，才记供能。长途或跨维度的要求要读具体仪式的报价与限制，不要照搬另一篇的消耗。",
+      "@link/forbidden_hex:ritual_power|"
+    ],
+    [
+      "实践 · 末影仪式见闻",
+      "自己发起的仪式成功完成，或持续入口成功建立后，才记实作。目的地被拒绝、目标失效和中断都不能写成成功；传送对象也不会仅因被传送就成为主持者。"
+    ],
+    [
+      "理解 · 末影仪式见闻",
+      "学会原《仪式》研究后，把目标、落点、费用和持续条件一起检查。成功建立入口不代表它永远有效，后续使用仍按原仪式规则。",
+      "@link/forbidden_hex:ritual|"
+    ]
+  ],
+  "experience_withered_sheep": [
+    [
+      "接触 · 凋零羊牧养手记",
+      "近处看清凋零羊，先分辨幼羊、成年羊和已剪毛的羊。它受击也会反击，牧养不需要先攻击。",
+      "@link/forbidden_hex:withered_beasts|"
+    ],
+    [
+      "观察 · 凋零羊牧养手记",
+      "用灰穗麦真正喂进一次，让幼羊成长或成年羊进入求偶状态，才记成功喂食。凋零牛吃绒荚豆，两者饲料不同。",
+      "@link/forbidden_hex:herbs|",
+      "@link/forbidden_hex:experience_withered_cow|"
+    ],
+    [
+      "实践 · 凋零羊牧养手记",
+      "亲手给一只有毛的成年凋零羊剪毛，会留下实作。幼羊、已剪毛的羊以及只拿着现成羊毛，都不能代替这次动作。"
+    ],
+    [
+      "理解 · 凋零羊牧养手记",
+      "学会原《凋零兽群》研究后，为羊群留出觅食和活动空间。剪毛后恢复羊毛要满足它原有的觅食条件，反复空剪不会让它长得更快。"
+    ]
+  ],
+  "experience_mountain_horse": [
+    [
+      "接触 · 山角马骑乘手记",
+      "近处看清山角马后，挑一片有回旋余地的地方接近它。驯服、装鞍与骑乘沿用原来的流程，不要把看见一匹马当作已经能控制它。",
+      "@link/forbidden_hex:withered_beasts|"
+    ],
+    [
+      "观察 · 山角马骑乘手记",
+      "真正骑上山角马，会留下骑乘观察。想冲刺时，要由控马人骑着已驯服、装鞍的成年马向前移动。"
+    ],
+    [
+      "实践 · 山角马骑乘手记",
+      "在允许冲刺的地面上发动冲刺，并确实向前移动，才记实作。冷却中、腾空、涉水、熔岩或前路受阻导致的拒绝都不算。"
+    ],
+    [
+      "理解 · 山角马骑乘手记",
+      "学会原《凋零兽群》研究后，把起步地面、前方路线和冷却一起看。冲刺用于通过有空间的路线，不能把按键成功当作可以穿过所有障碍。"
     ]
   ]
 }

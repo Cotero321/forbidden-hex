@@ -3,6 +3,9 @@ package com.example.akaishi.forbidden.nether.ecology;
 import com.example.akaishi.forbidden.entity.AkaishiForbiddenEntities;
 import com.example.akaishi.forbidden.nether.NetherTerrainBlocks;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import com.example.akaishi.forbidden.forge.CodexExperienceNotes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -145,6 +148,7 @@ public final class WitheredSheepEntity extends DefensiveLivestockEntity implemen
         gameEvent(GameEvent.SHEAR, player);
         int count = 1 + random.nextInt(3);
         ItemStack wool = new ItemStack(UpperFarmContent.EMBER_WOOL.get());
+        CodexExperienceNotes.sheepSheared(player);
         // Forge's shears spawn each returned stack and spend durability once.
         return switch (count) {
             case 1 -> List.of(wool);
@@ -175,6 +179,15 @@ public final class WitheredSheepEntity extends DefensiveLivestockEntity implemen
     }
 
     @Override public boolean isFood(ItemStack item) { return item.is(UpperFarmContent.ASH_WHEAT.get()); }
+
+    @Override public InteractionResult mobInteract(Player player, InteractionHand hand) {
+        boolean food = isFood(player.getItemInHand(hand));
+        int ageBefore = getAge(), loveBefore = getInLoveTime();
+        InteractionResult result = super.mobInteract(player, hand);
+        if (!level().isClientSide && food && result.consumesAction()
+                && (getAge() != ageBefore || getInLoveTime() != loveBefore)) CodexExperienceNotes.sheepFed(player);
+        return result;
+    }
     @Override public WitheredSheepEntity getBreedOffspring(ServerLevel level, AgeableMob other) {
         return AkaishiForbiddenEntities.WITHERED_SHEEP.get().create(level);
     }

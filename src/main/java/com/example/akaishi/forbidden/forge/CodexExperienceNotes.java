@@ -3,6 +3,10 @@ package com.example.akaishi.forbidden.forge;
 import com.example.akaishi.AkaishiMod;
 import com.example.akaishi.forbidden.codex.CodexTopics;
 import com.example.akaishi.forbidden.familiar.item.FamiliarMaterialItems;
+import com.example.akaishi.forbidden.brewing.BrewingFumeItem;
+import com.example.akaishi.forbidden.brewing.BrewingFumes;
+import com.example.akaishi.forbidden.ritual.data.RitualDefinition;
+import com.example.akaishi.forbidden.sanity.SanityServiceImpl;
 import com.example.akaishi.forbidden.sanity.SanityState;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -38,31 +42,124 @@ public final class CodexExperienceNotes {
                     : seen(state, NIGHT + "powered") ? 2 : seen(state, NIGHT + "started") ? 1 : 0;
             case "experience/withered_cow" -> seen(state, COW + "milked") ? 3
                     : seen(state, COW + "fed") ? 2 : seen(state, "entity/withered_cow") ? 1 : 0;
+            case "experience/materials" -> rank(CodexMaterials.hasTransmutationMaterial(state),
+                    seen(state, "experience/materials/processed"), seen(state, "experience/materials/activated"));
+            case "experience/crushing" -> rank(seen(state, "manual_crusher"),
+                    seen(state, "experience/crushing/coarse"), seen(state, "experience/crushing/fine"));
+            case "experience/distilling" -> rank(seen(state, "distiller"),
+                    seen(state, "experience/distilling/distilled"), seen(state, "experience/distilling/refined"));
+            case "experience/source_machines" -> rank(seen(state, "source_crusher") || seen(state, "source_distiller"),
+                    seen(state, "experience/source_machines/crushed"), seen(state, "experience/source_machines/distilled"));
+            case "experience/biomass" -> rank(seen(state, "life_furnace") || seen(state, "experience/biomass/compressed"),
+                    seen(state, "experience/biomass/compressed"), seen(state, "experience/biomass/converted"));
+            case "experience/fumes" -> rank(seen(state, "witch_oven"), seen(state, "fume"),
+                    seen(state, "experience/fumes/refined"));
+            case "experience/brewing" -> rank(seen(state, "crucible"), seen(state, "brewed_potion"),
+                    seen(state, "experience/brewing/completed"));
+            case "experience/source_energy" -> rank(seen(state, "source_altar"), seen(state, "source_altar_full"),
+                    seen(state, "experience/source_energy/used"));
+            case "experience/inscription" -> rank(seen(state, "inscription_table"), seen(state, "ink"),
+                    seen(state, "experience/inscription/engraved"));
+            case "experience/white_rituals", "experience/red_rituals", "experience/ender_rituals" ->
+                    rank(seen(state, topic.fact() + "/started"), seen(state, topic.fact() + "/powered"),
+                            seen(state, topic.fact() + "/completed"));
+            case "experience/withered_sheep" -> rank(seen(state, "entity/withered_sheep"),
+                    seen(state, "experience/withered_sheep/fed"), seen(state, "experience/withered_sheep/sheared"));
+            case "experience/mountain_horse" -> rank(seen(state, "entity/withered_mountain_horse"),
+                    seen(state, "ride_mountain_horse"), seen(state, "experience/mountain_horse/dashed"));
             default -> 0;
         };
         return visible == 3 && state.hasCodexNode(topic.parentId().toString()) ? 4 : visible;
     }
 
+    private static int rank(boolean contact, boolean observation, boolean practice) {
+        return practice ? 3 : observation ? 2 : contact ? 1 : 0;
+    }
+
     public static void sourceWorkbenchCompleted(Player operator, ItemStack output) {
         if (isSourceSilk(output) && !FamiliarMaterialItems.isActivated(output)) record(operator, SILK + "crafted");
+        if (CodexMaterials.isTransmutationMaterial(output)) record(operator, "experience/materials/processed");
     }
 
     public static void activationCompleted(ServerLevel level, BlockPos pos, ItemStack output) {
-        if (isSourceSilk(output) && FamiliarMaterialItems.isActivated(output)) witness(level, pos, SILK + "activated");
+        if (!FamiliarMaterialItems.isActivated(output)) return;
+        if (isSourceSilk(output)) witness(level, pos, SILK + "activated", "experience/materials/activated", "experience/source_energy/used");
+        else if (CodexMaterials.isTransmutationMaterial(output)) witness(level, pos,
+                "experience/materials/activated", "experience/source_energy/used");
     }
 
-    public static void ritualStarted(ServerLevel level, BlockPos core, Player initiator, ResourceLocation ritual) {
-        if (!SKIP_NIGHT.equals(ritual)) return;
-        record(initiator, NIGHT + "started");
-        witness(level, core, NIGHT + "started");
+    public static void ritualStarted(ServerLevel level, BlockPos core, Player initiator, RitualDefinition ritual) {
+        String fact = ritualFact(ritual, "started");
+        record(initiator, fact);
+        if (SKIP_NIGHT.equals(ritual.id())) {
+            record(initiator, NIGHT + "started");
+            witness(level, core, fact, NIGHT + "started");
+        } else witness(level, core, fact);
     }
 
-    public static void ritualPowered(ServerLevel level, BlockPos core, ResourceLocation ritual) {
-        if (SKIP_NIGHT.equals(ritual)) witness(level, core, NIGHT + "powered");
+    public static void ritualPowered(ServerLevel level, BlockPos core, RitualDefinition ritual) {
+        if (SKIP_NIGHT.equals(ritual.id())) witness(level, core,
+                ritualFact(ritual, "powered"), NIGHT + "powered", "experience/source_energy/used");
+        else witness(level, core, ritualFact(ritual, "powered"), "experience/source_energy/used");
     }
 
-    public static void ritualCompleted(Player initiator, ResourceLocation ritual) {
-        if (SKIP_NIGHT.equals(ritual)) record(initiator, NIGHT + "completed");
+    public static void ritualCompleted(Player initiator, RitualDefinition ritual) {
+        record(initiator, ritualFact(ritual, "completed"));
+        if (SKIP_NIGHT.equals(ritual.id())) record(initiator, NIGHT + "completed");
+    }
+
+    private static String ritualFact(RitualDefinition ritual, String event) {
+        String group = switch (ritual.category()) {
+            case OVERWORLD -> "white";
+            case NETHER -> "red";
+            case END -> "ender";
+        };
+        return "experience/" + group + "_rituals/" + event;
+    }
+
+    public static void materialTransmuted(ServerLevel level, BlockPos pos) {
+        witness(level, pos, "experience/materials/processed", "experience/source_energy/used");
+    }
+
+    public static void crushingCompleted(ServerLevel level, BlockPos pos, int mode, boolean sourcePowered) {
+        String fact = "experience/crushing/" + (mode == 0 ? "coarse" : "fine");
+        if (sourcePowered) witness(level, pos, fact, "experience/source_machines/crushed", "experience/source_energy/used");
+        else witness(level, pos, fact);
+    }
+
+    public static void distillingCompleted(ServerLevel level, BlockPos pos, boolean refining, boolean sourcePowered, ItemStack output) {
+        String fact = "experience/distilling/" + (refining ? "refined" : "distilled");
+        var fume = BrewingFumeItem.kind(output);
+        boolean refinedFume = output.getItem() instanceof BrewingFumeItem
+                && fume != null && BrewingFumes.REFINED.contains(fume);
+        if (refinedFume) witness(level, pos, fact, "experience/fumes/refined");
+        else witness(level, pos, fact);
+        if (sourcePowered) witness(level, pos, "experience/source_machines/distilled", "experience/source_energy/used");
+    }
+
+    public static void biomassCompleted(ServerLevel level, BlockPos pos, boolean lifeFurnace) {
+        witness(level, pos, "experience/biomass/" + (lifeFurnace ? "converted" : "compressed"), "experience/source_energy/used");
+    }
+
+    public static void brewingCompleted(ServerLevel level, BlockPos pos) {
+        witness(level, pos, "experience/brewing/completed");
+    }
+
+    public static void inscriptionCompleted(Player player) { record(player, "experience/inscription/engraved"); }
+
+    public static void sheepFed(Player player) {
+        record(player, "entity/withered_sheep");
+        record(player, "experience/withered_sheep/fed");
+    }
+
+    public static void sheepSheared(Player player) {
+        record(player, "entity/withered_sheep");
+        record(player, "experience/withered_sheep/sheared");
+    }
+
+    public static void horseDashed(Player player) {
+        record(player, "entity/withered_mountain_horse");
+        record(player, "experience/mountain_horse/dashed");
     }
 
     public static void cowFed(Player player) {
@@ -87,16 +184,20 @@ public final class CodexExperienceNotes {
     }
 
     /** Event-driven, eight-block observation; nearby players behind walls or looking away learn nothing. */
-    private static void witness(ServerLevel level, BlockPos pos, String fact) {
+    private static void witness(ServerLevel level, BlockPos pos, String... facts) {
         Vec3 target = Vec3.atCenterOf(pos);
         for (ServerPlayer player : level.players()) {
             if (!player.isAlive() || player.isSpectator() || player instanceof FakePlayer
                     || player.getEyePosition().distanceToSqr(target) > 64) continue;
+            SanityState state = SanityServiceImpl.state(player);
+            if (state == null || java.util.Arrays.stream(facts).allMatch(fact -> seen(state, fact))) continue;
             Vec3 direction = target.subtract(player.getEyePosition());
             if (player.getLookAngle().dot(direction.normalize()) < 0.65) continue;
             var hit = level.clip(new ClipContext(player.getEyePosition(), target,
                     ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
-            if (hit.getType() == HitResult.Type.MISS || hit.getBlockPos().equals(pos)) record(player, fact);
+            if (hit.getType() == HitResult.Type.MISS || hit.getBlockPos().equals(pos)) {
+                for (String fact : facts) record(player, fact);
+            }
         }
     }
 }
