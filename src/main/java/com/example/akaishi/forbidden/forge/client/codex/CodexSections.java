@@ -50,9 +50,17 @@ final class CodexSections {
             }
             case "source" -> Set.of("source_energy", "candles").contains(id) ? "source_basics"
                     : id.equals("altar_implements") ? "source_implements" : "source_mother";
-            case "alchemy" -> Set.of("crushing", "distilling", "source_machines").contains(id) ? "alchemy_machines"
-                    : Set.of("transmutation", "life_fusion").contains(id) ? "alchemy_materials"
-                    : id.equals("armor_forge") ? "alchemy_equipment" : "alchemy_life";
+            case "alchemy" -> switch (parent) {
+                case "crushing" -> "alchemy_crushing";
+                case "distilling" -> "alchemy_distilling";
+                case "source_machines" -> "alchemy_machines";
+                case "transmutation" -> "alchemy_materials";
+                case "life_fusion" -> "alchemy_biomass";
+                case "armor_forge" -> "alchemy_equipment";
+                case "familiar" -> "alchemy_familiars";
+                case "chimera" -> "alchemy_chimeras";
+                default -> throw new IllegalArgumentException("Unknown alchemy chapter " + parent);
+            };
             case "witchcraft" -> {
                 if (parent.equals("ritual")) yield id.equals("ritual_white_catalog") || id.endsWith("_rain") ? "ritual_white"
                         : id.equals("ritual_red_catalog") ? "ritual_red" : id.equals("ritual_ender_catalog") ? "ritual_ender" : "ritual_basics";

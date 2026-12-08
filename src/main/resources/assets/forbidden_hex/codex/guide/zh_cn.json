@@ -1384,42 +1384,34 @@
   "crushing": [
     [
       "我替矿工淘洗了一袋铜粉。水过了两遍，筛底还粘着一粒蓝砂。他把它挑到指甲上，问我日后要开药坊，怎么倒先把药倒进了河里。那天起，我的磨台边多了三只碟子。",
-      "在普通工作台制出手动粉碎器。把粗矿留给磨杵，在四个出料位各留空间。有些矿块可以整块投入，一块抵好几份。",
-      "各材料的格位和产量见本章工艺图。",
+      "先制粉碎器，再查粗制、精细两种模式的操作和产物。零散粉末的合并另列一篇。",
       "思索 · 我在筛网边捻到了一点颜色。",
-      "@ref/recipe/forbidden_hex:alchemy/manual_crusher|",
-      "@link/forbidden_hex:distilling|"
+      "@link/forbidden_hex:distilling|",
+      "@link/forbidden_hex:crusher_setup|",
+      "@link/forbidden_hex:powder_combine|"
     ],
     [
-      "选粗制模式，投料后按住研磨区。松手时工作暂停，继续按住即可接着磨。以下每行从一件输入起算。方块有多个折算份数时，每份都单独结算产物。",
-      "按工艺图查每批投入、条件及各出料位。",
-      "思索 · 最重的粉先沉，磨盘边还有些什么？"
+      "@link/forbidden_hex:crushing_coarse|"
     ],
     [
-      "切换至精细模式。粗粉、碎屑可再加工，原料不同，伴生物也不同。把微量副产物另装，按蒸馏篇继续处理。",
-      "按工艺图查每批投入、条件及各出料位。",
-      "思索 · 蓝粒终于有了自己的小碟。"
+      "@link/forbidden_hex:crushing_fine|"
     ]
   ],
   "distilling": [
     [
       "我的第一座塔烧了半天。碟里的蓝砂已经热透，塔口却连一滴露也没有。傍晚拆开才看见，我亲手吹制的细瓶还留在窗台上。后来客人若问我塔出了什么毛病，我总先往窗台上看一眼。",
-      "先在源能工作台制塔。就地取水，下方预留热源的位置。",
-      "各材料的格位和产量见本章工艺图。",
+      "造塔、普通蒸馏和熏气精炼分别查阅。先备好水、热源、空瓶，再按对应工艺投料。",
       "思索 · 塔颈细得好像只容得下一滴。",
-      "@ref/recipe/forbidden_hex:alchemy/distiller|",
       "@link/forbidden_hex:source_machines|",
-      "@link/forbidden_hex:fume_refining|"
+      "@link/forbidden_hex:fume_refining|",
+      "@link/forbidden_hex:distiller_setup|"
     ],
     [
-      "普通蒸馏消耗 250 mL 水，每批 10 秒。可用火、灵魂火、岩浆块或点燃的营火加热。按图放材料、空瓶与试剂，并收取固体出料位的产物。首次精炼时，用焦阳之息和精细硫磺粉，普通蒸馏塔下改用灵魂火或点燃的灵魂营火。",
-      "思索 · 瓶里有液体，另一只碟子里也有。",
-      "@ref/process/forbidden_hex:alchemy/refine_deflagration|"
+      "@link/forbidden_hex:distilling_operation|",
+      "@link/forbidden_hex:distilling_first_refining|"
     ],
     [
-      "在普通蒸馏塔精炼时，用灵魂火或点燃的灵魂营火并按图加试剂。更多对应工艺见巫术册《熏气》第三阶段。",
-      "思索 · 蓝火映在瓶身上时，我认出了另一层颜色。",
-      "@link/forbidden_hex:fume|"
+      "@link/forbidden_hex:distilling_refining|"
     ]
   ],
   "source_machines": [
@@ -1432,13 +1424,13 @@
       "@ref/recipe/forbidden_hex:alchemy/source_distiller|"
     ],
     [
-      "把机器放在成形祭坛的供能范围内。源能粉碎器按所选模式自动运转，产出查《粉碎》的两组图。源能蒸馏塔消耗源能运行，免水、免外置热源。按图放材料、空瓶和试剂。",
-      "思索 · 它停住时，我去看了看祭坛。",
-      "@link/forbidden_hex:crushing|"
+      "把机器放在成形祭坛的供能范围内。",
+      "@link/forbidden_hex:crushing|",
+      "@link/forbidden_hex:source_crushing|",
+      "@link/forbidden_hex:source_distilling|"
     ],
     [
-      "机器有料却停着时，检查源能、当前模式、试剂和空瓶。图上各产物对应实际出料位。换批前，从相应出料位取走其它产物。",
-      "思索 · 我给四个出料口各画了一个圈。"
+      "@link/forbidden_hex:source_machine_checks|"
     ]
   ],
   "transmutation": [
@@ -1449,114 +1441,83 @@
       "@ref/recipe/forbidden_hex:source_biomass_converter|",
       "@ref/recipe/forbidden_hex:source_source_transmutation_furnace|",
       "@link/forbidden_hex:life_fusion|",
-      "@link/forbidden_hex:source_machines|"
+      "@link/forbidden_hex:source_machines|",
+      "@link/forbidden_hex:material_processing|",
+      "@link/forbidden_hex:material_metals|",
+      "@link/forbidden_hex:material_hides|",
+      "@link/forbidden_hex:material_threads|",
+      "@link/forbidden_hex:material_silks|"
     ],
     [
-      "工艺图按实际工位列出原版工作台、熔炉、源能工作台与升维熔炉的做法。先制活化赋予器，放入一份可活化的普通材料，再按其提示备好生物质和源能。处理完成后，普通态与活化态要分开收存。",
-      "思索 · 我记得碰过这块金属，却记不起它从前的颜色。",
-      "@ref/process/forbidden_hex:activation_infuser|",
-      "@ref/recipe/forbidden_hex:source_activation_infuser|",
-      "@ref/recipe/forbidden_hex:materials/source_silk|",
-      "@ref/recipe/forbidden_hex:materials/source_superconducting_fabric|"
+      "@link/forbidden_hex:material_activation|"
     ],
     [
-      "按升维熔炉的制石图准备九槽投入，每槽一份。先检查供能和出料空间。普通材质的形态与放法见各自图页，要求活化的投入应先在活化赋予器处理。",
-      "思索 · 我把暗料和亮料各存了一份。",
-      "@ref/process/forbidden_hex:transmutation/forbidden_hex_philosophers_stone|"
+      "@link/forbidden_hex:philosophers_stone|"
     ],
     [
-      "把贤者之石留作触媒。转金时与一种合规原料同炉，三种贤者材料则按各自九槽图装填。每批结束取回石头，留给下一批。",
-      "思索 · 石头的那一笔，终于可以从账上勾去了。",
-      "@ref/process/forbidden_hex:transmutation/sage_alloy|",
-      "@ref/process/forbidden_hex:transmutation/sage_brocade|",
-      "@ref/process/forbidden_hex:transmutation/sage_hide|"
+      "@link/forbidden_hex:stone_uses|"
     ]
   ],
   "life_fusion": [
     [
       "我在鸡笼外扫出一小撮生物质。门栓一夜未动。我蹲下来，把手从栏条间伸过去，这才发现角落那只鸡总爱把一只脚伸到炉子这边。隔天我挪了笼，从此连那条缝也空着。",
-      "先在源能工作台制生命熔炉。留一面给自己收料。",
-      "各材料的格位和产量见本章工艺图。",
+      "先造生命熔炉，再查作用范围、取材和生物质压缩。后续材料单列图页。",
       "思索 · 炉子认得笼里的哪一部分？",
-      "@ref/recipe/forbidden_hex:source_life_furnace|"
+      "@link/forbidden_hex:life_furnace_setup|",
+      "@link/forbidden_hex:life_materials|"
     ],
     [
-      "按炉块为起角，作用区沿正 X、正 Z 各 4 格，高 6 格。每 10 刻最多对选中的有效生物造成 1 点伤害，按来源物种累计，每 5 点生命量折成一份生物质。玩家、使魔和首领排除在取材范围外。",
-      "投影页　书内从侧面看高度，再在世界投出作用区线框，沿地面四角摆笼。线框内留空，无须填入结构方块。",
-      "生物质转换器可以分两级压缩。同一批只用同种生物的材料，普通料先压成压缩生物质，再压成终极生物质。两级投入、产出与耗能见本章图页。",
-      "思索 · 墙外那一步也落在炉子的秤盘上。",
-      "@ref/process/forbidden_hex:biomass_converter/biomass|",
-      "@ref/process/forbidden_hex:biomass_converter/compressed_biomass|"
+      "@link/forbidden_hex:life_furnace_area|",
+      "@link/forbidden_hex:biomass_compression|"
     ],
-    [
-      "收得生物质后，可到源能工作台继续加工。活性原生质可作皮料，红化物质则留给升维熔炉。两种材料的制作见本章图页。",
-      "思索 · 纸包变小了，秤砣却仍挂在原来的格上。",
-      "@ref/recipe/forbidden_hex:materials/active_protoplasm|",
-      "@ref/recipe/forbidden_hex:materials/red_material|"
-    ]
+    []
   ],
   "armor_forge": [
     [
       "替守门人量靴那天，我把每块铁都过了秤。完工后，他一脚踩进水洼，年轻的帮工笑出了声。我才发现自己记齐了甲片，漏记了那双旧靴上真正磨穿的两片鞋底。",
-      "先造锻造台和锻造锤。在制件页放模板和同类原料，产出数量依制件而定。模板可留在槽里续用，制件本身免源能。加工开始后可用锤敲台推进。",
-      "各材料的格位和产量见本章工艺图。",
+      "造台、制件和装配分开查阅。先按装备清单算部件，再按每批产量备料。",
       "思索 · 锤印的深浅和脚底的磨痕很像。",
-      "@ref/recipe/forbidden_hex:armor_forge|"
+      "@link/forbidden_hex:forge_setup|",
+      "@link/forbidden_hex:armor_parts|"
     ],
     [
-      "先按装配清单算好所需部件，再按下表整批制作。不同部位若用同一制件，可把上批余料带到下一件。材料图鉴仅展开已经取得的材料。",
-      "各材料的格位和产量见本章工艺图。",
-      "思索 · 还有两只扣件，下一双靴子用得上。"
+      "@link/forbidden_hex:armor_assembly|"
     ],
-    [
-      "在装配页按部位填入制件。每批完成一件装备。重甲胸部的两块主甲分放在两处主料槽。装备材料随部件记录，镶嵌灵魂结晶时再看源能册《灵魂结晶》的条件。",
-      "各材料的格位和产量见本章工艺图。",
-      "思索 · 这一次我给鞋底留了两行。",
-      "@link/forbidden_hex:soul_crystal|"
-    ]
+    []
   ],
   "familiar": [
     [
       "初次给使魔记名字时，我刚写完第一笔，笔帽就不见了。那只小爪把它按在最亮的窗台上，认真守了半日。等我终于把“守卫”改成“跟随”，它带上笔帽，跟着我一路走回书房。",
-      "先选外形模板，再到锻造台制眼、头、躯干、四肢与饰件。制好五种部位各一件，再以一颗有亲和且未经中和的灵魂结晶入台。准备足量生物质，数量取决于五件材料的费用之和。使魔工作台需 4,000 源能，加工 60 秒产出使魔契约。",
-      "各材料的格位和产量见本章工艺图。",
+      "按外形模板、部件、契约的顺序制作。召出后，指令、改装、复活和技能书各有专篇。",
       "思索 · 它先有了一双眼，才有属于它的名字。",
-      "@ref/recipe/forbidden_hex:source_familiar_workbench|",
-      "@ref/recipe/forbidden_hex:familiar_refitter|",
-      "@ref/recipe/forbidden_hex:source_activation_infuser|"
+      "@link/forbidden_hex:familiar_templates|",
+      "@link/forbidden_hex:familiar_parts|",
+      "@link/forbidden_hex:familiar_contract|",
+      "@link/forbidden_hex:familiar_materials|",
+      "@link/forbidden_hex:familiar_refit|"
     ],
     [
-      "从契约唤出使魔，在信息页选择跟随、停留、守卫、主动或被动。改装前将使魔收回契约。使魔死亡后看契约的复活报价：低阶、低级且没有活化部件的可等待自然恢复；中间档可等待或支付生物质；等级达到 8、最高材料达第五档、第四档材料至少两件或活化部件至少三件，须支付生物质与一份压缩生物质。",
-      "思索 · 回到窗台的仍是那双爪子。"
+      "@link/forbidden_hex:familiar_commands|",
+      "@link/forbidden_hex:familiar_revival|"
     ],
     [
-      "其中 48 本在普通工作台无序合成，其余 16 本按后表寻找。配表的「书与笔」即已夹入羽毛的空白手稿。已开放的图鉴可连续翻阅，下列每行给出一种书的全部用料；实际能否习得还要看该使魔的条件。",
-      "技能书的制作、箱藏和击杀来源见本章图页。",
-      "思索 · 我把笔帽交还给它，自己另削了一支。",
-      "@ref/drop/forbidden_hex:chimera_skill_book|"
+      "@link/forbidden_hex:familiar_skills|"
     ]
   ],
   "chimera": [
     [
       "我摸到那块兽皮正中的接缝，以为它早裂了，便穿了针。手指一松，两边的皮各自收紧，针反倒卡在里面。拆开我多余的那一针时，我第一次明白，这头兽活着的时候，两副肩膀究竟怎样一同使力。",
-      "按巫术册《召唤奇美拉》备料和布阵。其核心、兽皮和心脏从战斗取得。奇美拉之炉在源能工作台制成，缝合皮另有配方。",
-      "各材料的格位和产量见本章工艺图。",
       "思索 · 皮面上有两种相反的纹路。",
-      "@ref/recipe/forbidden_hex:materials/chimera_stitched_hide|",
-      "@ref/recipe/forbidden_hex:source_chimera_furnace|",
-      "@link/forbidden_hex:summon_chimera|"
+      "按巫术册《召唤奇美拉》备料和布阵。",
+      "@link/forbidden_hex:summon_chimera|",
+      "@link/forbidden_hex:chimera_furnace|"
     ],
     [
-      "先召回使魔，再把契约和记录了属性的核心放进奇美拉之炉。重掷与定向分别见本章图页，生物质从发起者的物品栏扣取。定向还需核对核心形态与灵魂结晶。选定模式后再取出契约。",
-      "思索 · 若照着同一针脚，下一枚核心还会合适么？",
-      "@ref/process/forbidden_hex:chimera/reroll|",
-      "@ref/process/forbidden_hex:chimera/directed|"
+      "@link/forbidden_hex:chimera_reroll|",
+      "@link/forbidden_hex:chimera_directed|"
     ],
     [
-      "击败奇美拉后可收取核心、皮与心脏。图页列出固定战利品，也单列玩家或有主使魔击杀时可能获得的技能书。核心保留它的模板要求与属性。皮可在源能工作台加工成缝合皮。",
-      "思索 · 后来我把那根弯针夹在了这一页。",
-      "@ref/drop/forbidden_hex:chimera|",
-      "@ref/drop/forbidden_hex:chimera_skill_book|"
+      "@link/forbidden_hex:chimera_loot|"
     ]
   ],
   "crucible": [
@@ -2794,6 +2755,444 @@
       "@ref/ritual/forbidden_hex:red_withering_curse|",
       "@link/forbidden_hex:ritual_layout|",
       "@link/forbidden_hex:ritual_offerings|"
+    ]
+  ],
+  "crusher_setup": [
+    [
+      "在普通工作台制出手动粉碎器。把粗矿留给磨杵，在四个出料位各留空间。有些矿块可以整块投入，一块抵好几份。",
+      "各材料的格位和产量见本章工艺图。",
+      "@ref/recipe/forbidden_hex:alchemy/manual_crusher|",
+      "@link/forbidden_hex:crushing_coarse|",
+      "@link/forbidden_hex:crushing_fine|",
+      "@link/forbidden_hex:crushing|"
+    ]
+  ],
+  "powder_combine": [
+    [
+      "把同种碎屑或微量粉按图合并。每种配方的投入数量与产出见后页，不把不同粉末混在一起。",
+      "@link/forbidden_hex:crushing_fine|",
+      "@link/forbidden_hex:crushing|"
+    ]
+  ],
+  "crushing_coarse": [
+    [],
+    [
+      "选粗制模式，投料后按住研磨区。松手时工作暂停，继续按住即可接着磨。以下每行从一件输入起算。方块有多个折算份数时，每份都单独结算产物。",
+      "按工艺图查每批投入、条件及各出料位。",
+      "思索 · 最重的粉先沉，磨盘边还有些什么？",
+      "@link/forbidden_hex:crushing_fine|",
+      "@link/forbidden_hex:source_crushing|",
+      "@link/forbidden_hex:crushing|"
+    ]
+  ],
+  "crushing_fine": [
+    [],
+    [],
+    [
+      "切换至精细模式。粗粉、碎屑可再加工，原料不同，伴生物也不同。把微量副产物另装，按蒸馏篇继续处理。",
+      "按工艺图查每批投入、条件及各出料位。",
+      "思索 · 蓝粒终于有了自己的小碟。",
+      "@link/forbidden_hex:powder_combine|",
+      "@link/forbidden_hex:distilling_operation|",
+      "@link/forbidden_hex:crushing|"
+    ]
+  ],
+  "distiller_setup": [
+    [
+      "先在源能工作台制塔。就地取水，下方预留热源的位置。",
+      "各材料的格位和产量见本章工艺图。",
+      "@ref/recipe/forbidden_hex:alchemy/distiller|",
+      "@link/forbidden_hex:distilling_operation|",
+      "@link/forbidden_hex:distilling|"
+    ]
+  ],
+  "distilling_operation": [
+    [],
+    [
+      "普通蒸馏消耗 250 mL 水，每批 10 秒。可用火、灵魂火、岩浆块或点燃的营火加热。按图放材料、空瓶与试剂，并收取固体出料位的产物。",
+      "思索 · 瓶里有液体，另一只碟子里也有。",
+      "@link/forbidden_hex:distilling_first_refining|",
+      "@link/forbidden_hex:source_distilling|",
+      "@link/forbidden_hex:distilling|"
+    ]
+  ],
+  "distilling_first_refining": [
+    [],
+    [
+      "首次精炼时，用焦阳之息和精细硫磺粉，普通蒸馏塔下改用灵魂火或点燃的灵魂营火。",
+      "@ref/process/forbidden_hex:alchemy/refine_deflagration|",
+      "@link/forbidden_hex:distilling_refining|",
+      "@link/forbidden_hex:fume_refining|",
+      "@link/forbidden_hex:distilling|"
+    ]
+  ],
+  "distilling_refining": [
+    [],
+    [],
+    [
+      "在普通蒸馏塔精炼时，用灵魂火或点燃的灵魂营火并按图加试剂。更多对应工艺见巫术册《熏气》第三阶段。",
+      "思索 · 蓝火映在瓶身上时，我认出了另一层颜色。",
+      "@link/forbidden_hex:fume|",
+      "@link/forbidden_hex:fume_refining|",
+      "@link/forbidden_hex:source_distilling|",
+      "@link/forbidden_hex:distilling|"
+    ]
+  ],
+  "source_crushing": [
+    [],
+    [
+      "源能粉碎器按所选模式自动运转，产出查《粉碎》的两组图。",
+      "思索 · 它停住时，我去看了看祭坛。",
+      "@link/forbidden_hex:crushing_coarse|",
+      "@link/forbidden_hex:crushing_fine|",
+      "@link/forbidden_hex:source_machine_checks|",
+      "@link/forbidden_hex:source_machines|"
+    ]
+  ],
+  "source_distilling": [
+    [],
+    [
+      "源能蒸馏塔消耗源能运行，免水、免外置热源。按图放材料、空瓶和试剂。",
+      "@link/forbidden_hex:distilling_operation|",
+      "@link/forbidden_hex:distilling_first_refining|",
+      "@link/forbidden_hex:distilling_refining|",
+      "@link/forbidden_hex:source_machine_checks|",
+      "@link/forbidden_hex:source_machines|"
+    ],
+    []
+  ],
+  "source_machine_checks": [
+    [],
+    [],
+    [
+      "机器有料却停着时，检查源能、当前模式、试剂和空瓶。图上各产物对应实际出料位。换批前，从相应出料位取走其它产物。",
+      "思索 · 我给四个出料口各画了一个圈。",
+      "@link/forbidden_hex:source_energy|",
+      "@link/forbidden_hex:source_crushing|",
+      "@link/forbidden_hex:source_distilling|",
+      "@link/forbidden_hex:source_machines|"
+    ]
+  ],
+  "material_processing": [
+    [
+      "按图上标明的工位加工材料。盐、结晶和其他辅料在本篇；金属、皮料、丝线与绸缎分别另列。每张图分别列出投入、产物和条件。",
+      "@link/forbidden_hex:material_metals|",
+      "@link/forbidden_hex:material_hides|",
+      "@link/forbidden_hex:material_threads|",
+      "@link/forbidden_hex:material_silks|",
+      "@link/forbidden_hex:material_activation|",
+      "@link/forbidden_hex:biomass_compression|",
+      "@link/forbidden_hex:transmutation|"
+    ],
+    [
+      "工艺图按实际工位列出原版工作台、熔炉、源能工作台与升维熔炉的做法。"
+    ]
+  ],
+  "material_metals": [
+    [
+      "本篇按金属材料归集加工图和已见材料。按图上工位、投入数量与条件加工，活化另查《材料活化》。",
+      "@link/forbidden_hex:material_processing|",
+      "@link/forbidden_hex:material_activation|",
+      "@link/forbidden_hex:armor_parts|",
+      "@link/forbidden_hex:transmutation|"
+    ],
+    []
+  ],
+  "material_hides": [
+    [
+      "本篇按皮料归集加工图和已见材料。生物质加工另查《生命材料加工》，奇美拉缝合皮另查《奇美拉之炉与缝合皮》。",
+      "@link/forbidden_hex:material_processing|",
+      "@link/forbidden_hex:life_materials|",
+      "@link/forbidden_hex:chimera_furnace|",
+      "@link/forbidden_hex:transmutation|"
+    ],
+    []
+  ],
+  "material_threads": [
+    [
+      "本篇收录丝线类材料的加工图和已见材料。先核对普通料或活化料，再按图备料。",
+      "@link/forbidden_hex:material_processing|",
+      "@link/forbidden_hex:material_silks|",
+      "@link/forbidden_hex:material_activation|",
+      "@link/forbidden_hex:transmutation|"
+    ],
+    []
+  ],
+  "material_silks": [
+    [
+      "本篇收录绸缎类材料的加工图和已见材料。每种成品的工位与投入分别见图。",
+      "@link/forbidden_hex:material_processing|",
+      "@link/forbidden_hex:material_threads|",
+      "@link/forbidden_hex:stone_uses|",
+      "@link/forbidden_hex:transmutation|"
+    ],
+    [
+      "@ref/recipe/forbidden_hex:materials/source_silk|",
+      "@ref/recipe/forbidden_hex:materials/source_superconducting_fabric|"
+    ]
+  ],
+  "material_activation": [
+    [],
+    [
+      "先制活化赋予器，放入一份可活化的普通材料，再按其提示备好生物质和源能。处理完成后，普通态与活化态要分开收存。",
+      "思索 · 我记得碰过这块金属，却记不起它从前的颜色。",
+      "@ref/process/forbidden_hex:activation_infuser|",
+      "@ref/recipe/forbidden_hex:source_activation_infuser|",
+      "@link/forbidden_hex:biomass_compression|",
+      "@link/forbidden_hex:philosophers_stone|",
+      "@link/forbidden_hex:familiar_materials|",
+      "@link/forbidden_hex:transmutation|"
+    ]
+  ],
+  "philosophers_stone": [
+    [],
+    [],
+    [
+      "按升维熔炉的制石图准备九槽投入，每槽一份。先检查供能和出料空间。普通材质的形态与放法见各自图页，要求活化的投入应先在活化赋予器处理。",
+      "思索 · 我把暗料和亮料各存了一份。",
+      "@ref/process/forbidden_hex:transmutation/forbidden_hex_philosophers_stone|",
+      "@link/forbidden_hex:material_activation|",
+      "@link/forbidden_hex:stone_uses|",
+      "@link/forbidden_hex:transmutation|"
+    ]
+  ],
+  "stone_uses": [
+    [],
+    [],
+    [],
+    [
+      "把贤者之石留作触媒。转金时与一种合规原料同炉，三种贤者材料则按各自九槽图装填。每批结束取回石头，留给下一批。",
+      "思索 · 石头的那一笔，终于可以从账上勾去了。",
+      "@ref/process/forbidden_hex:transmutation/sage_alloy|",
+      "@ref/process/forbidden_hex:transmutation/sage_brocade|",
+      "@ref/process/forbidden_hex:transmutation/sage_hide|",
+      "@link/forbidden_hex:philosophers_stone|",
+      "@link/forbidden_hex:material_processing|",
+      "@link/forbidden_hex:transmutation|"
+    ]
+  ],
+  "life_furnace_setup": [
+    [
+      "先在源能工作台制生命熔炉。留一面给自己收料。",
+      "各材料的格位和产量见本章工艺图。",
+      "@ref/recipe/forbidden_hex:source_life_furnace|",
+      "@link/forbidden_hex:life_furnace_area|",
+      "@link/forbidden_hex:source_energy|",
+      "@link/forbidden_hex:life_fusion|"
+    ]
+  ],
+  "life_materials": [
+    [
+      "这里收录生物质后续加工的材料图。按各图所列的投入和工位备料。",
+      "@link/forbidden_hex:biomass_compression|",
+      "@link/forbidden_hex:material_processing|",
+      "@link/forbidden_hex:philosophers_stone|",
+      "@link/forbidden_hex:life_fusion|"
+    ],
+    [],
+    [
+      "收得生物质后，可到源能工作台继续加工。活性原生质可作皮料，红化物质则留给升维熔炉。两种材料的制作见本章图页。",
+      "思索 · 纸包变小了，秤砣却仍挂在原来的格上。",
+      "@ref/recipe/forbidden_hex:materials/active_protoplasm|",
+      "@ref/recipe/forbidden_hex:materials/red_material|"
+    ]
+  ],
+  "life_furnace_area": [
+    [],
+    [
+      "按炉块为起角，作用区沿正 X、正 Z 各 4 格，高 6 格。每 10 刻最多对选中的有效生物造成 1 点伤害，按来源物种累计，每 5 点生命量折成一份生物质。玩家、使魔和首领排除在取材范围外。",
+      "投影页　书内从侧面看高度，再在世界投出作用区线框，沿地面四角摆笼。线框内留空，无须填入结构方块。",
+      "思索 · 墙外那一步也落在炉子的秤盘上。",
+      "@ref/process/forbidden_hex:life_furnace/biomass|",
+      "@link/forbidden_hex:life_furnace_setup|",
+      "@link/forbidden_hex:biomass_compression|",
+      "@link/forbidden_hex:life_fusion|"
+    ]
+  ],
+  "biomass_compression": [
+    [],
+    [
+      "生物质转换器可以分两级压缩。同一批只用同种生物的材料，普通料先压成压缩生物质，再压成终极生物质。两级投入、产出与耗能见本章图页。",
+      "@ref/process/forbidden_hex:biomass_converter/biomass|",
+      "@ref/process/forbidden_hex:biomass_converter/compressed_biomass|",
+      "@link/forbidden_hex:life_furnace_area|",
+      "@link/forbidden_hex:life_materials|",
+      "@link/forbidden_hex:material_activation|",
+      "@link/forbidden_hex:familiar_revival|",
+      "@link/forbidden_hex:life_fusion|"
+    ]
+  ],
+  "forge_setup": [
+    [
+      "先造锻造台和锻造锤。",
+      "@ref/recipe/forbidden_hex:armor_forge|",
+      "@link/forbidden_hex:armor_parts|",
+      "@link/forbidden_hex:armor_assembly|",
+      "@link/forbidden_hex:armor_forge|"
+    ]
+  ],
+  "armor_parts": [
+    [
+      "在制件页放模板和同类原料，产出数量依制件而定。模板可留在槽里续用，制件本身免源能。加工开始后可用锤敲台推进。",
+      "各材料的格位和产量见本章工艺图。",
+      "@link/forbidden_hex:armor_assembly|",
+      "@link/forbidden_hex:material_processing|",
+      "@link/forbidden_hex:armor_forge|"
+    ],
+    [
+      "先按装配清单算好所需部件，再按下表整批制作。不同部位若用同一制件，可把上批余料带到下一件。材料图鉴仅展开已经取得的材料。",
+      "各材料的格位和产量见本章工艺图。",
+      "思索 · 还有两只扣件，下一双靴子用得上。"
+    ]
+  ],
+  "armor_assembly": [
+    [],
+    [
+      "按装备图清点制件。各槽的数量、装配产物和源能费用都在对应图页。",
+      "@link/forbidden_hex:armor_parts|",
+      "@link/forbidden_hex:armor_forge|"
+    ],
+    [
+      "在装配页按部位填入制件。每批完成一件装备。重甲胸部的两块主甲分放在两处主料槽。装备材料随部件记录，镶嵌灵魂结晶时再看源能册《灵魂结晶》的条件。",
+      "各材料的格位和产量见本章工艺图。",
+      "思索 · 这一次我给鞋底留了两行。",
+      "@link/forbidden_hex:soul_crystal|"
+    ]
+  ],
+  "familiar_templates": [
+    [
+      "先选使魔的外形模板。模板的制作见图页，五种部件的制作另查《制作使魔部件》。",
+      "@link/forbidden_hex:familiar_parts|",
+      "@link/forbidden_hex:familiar_contract|",
+      "@link/forbidden_hex:familiar|"
+    ]
+  ],
+  "familiar_parts": [
+    [
+      "先选外形模板，再到锻造台制眼、头、躯干、四肢与饰件。",
+      "@link/forbidden_hex:familiar_templates|",
+      "@link/forbidden_hex:familiar_materials|",
+      "@link/forbidden_hex:familiar_contract|",
+      "@link/forbidden_hex:familiar|"
+    ]
+  ],
+  "familiar_contract": [
+    [
+      "制好五种部位各一件，再以一颗有亲和且未经中和的灵魂结晶入台。准备足量生物质，数量取决于五件材料的费用之和。使魔工作台需 4,000 源能，加工 60 秒产出使魔契约。",
+      "各材料的格位和产量见本章工艺图。",
+      "@ref/recipe/forbidden_hex:source_familiar_workbench|",
+      "@link/forbidden_hex:familiar_parts|",
+      "@link/forbidden_hex:soul_crystal|",
+      "@link/forbidden_hex:biomass_compression|",
+      "@link/forbidden_hex:familiar_commands|",
+      "@link/forbidden_hex:familiar|"
+    ]
+  ],
+  "familiar_materials": [
+    [
+      "活化赋予器的制作见图页。具体材料处理另查《材料活化》。",
+      "@ref/recipe/forbidden_hex:source_activation_infuser|",
+      "@link/forbidden_hex:material_activation|",
+      "@link/forbidden_hex:familiar_parts|",
+      "@link/forbidden_hex:familiar|"
+    ],
+    [
+      "材料图分别列出普通料、活化后的产物及处理费用。"
+    ]
+  ],
+  "familiar_refit": [
+    [
+      "先备好使魔改装台。得到使魔契约后，再按改装工艺更换部件。",
+      "@ref/recipe/forbidden_hex:familiar_refitter|",
+      "@link/forbidden_hex:familiar_parts|",
+      "@link/forbidden_hex:familiar_revival|",
+      "@link/forbidden_hex:familiar|"
+    ],
+    [
+      "改装前将使魔收回契约。"
+    ]
+  ],
+  "familiar_commands": [
+    [],
+    [
+      "从契约唤出使魔，在信息页选择跟随、停留、守卫、主动或被动。",
+      "@link/forbidden_hex:familiar_refit|",
+      "@link/forbidden_hex:familiar_revival|",
+      "@link/forbidden_hex:familiar_skills|",
+      "@link/forbidden_hex:familiar|"
+    ]
+  ],
+  "familiar_revival": [
+    [],
+    [
+      "使魔死亡后看契约的复活报价：低阶、低级且没有活化部件的可等待自然恢复；中间档可等待或支付生物质；等级达到 8、最高材料达第五档、第四档材料至少两件或活化部件至少三件，须支付生物质与一份压缩生物质。",
+      "思索 · 回到窗台的仍是那双爪子。",
+      "@link/forbidden_hex:biomass_compression|",
+      "@link/forbidden_hex:familiar_refit|",
+      "@link/forbidden_hex:familiar|"
+    ]
+  ],
+  "familiar_skills": [
+    [],
+    [],
+    [
+      "其中 48 本在普通工作台无序合成，其余 16 本按后表寻找。配表的「书与笔」即已夹入羽毛的空白手稿。已开放的图鉴可连续翻阅，下列每行给出一种书的全部用料；实际能否习得还要看该使魔的条件。",
+      "技能书的制作、箱藏和击杀来源见本章图页。",
+      "思索 · 我把笔帽交还给它，自己另削了一支。",
+      "@ref/drop/forbidden_hex:chimera_skill_book|",
+      "@link/forbidden_hex:familiar_commands|",
+      "@link/forbidden_hex:chimera_loot|",
+      "@link/forbidden_hex:familiar|"
+    ]
+  ],
+  "chimera_furnace": [
+    [
+      "其核心、兽皮和心脏从战斗取得。奇美拉之炉在源能工作台制成，缝合皮另有配方。",
+      "各材料的格位和产量见本章工艺图。",
+      "@ref/recipe/forbidden_hex:materials/chimera_stitched_hide|",
+      "@ref/recipe/forbidden_hex:source_chimera_furnace|",
+      "@link/forbidden_hex:summon_chimera|",
+      "@link/forbidden_hex:chimera_reroll|",
+      "@link/forbidden_hex:chimera_directed|",
+      "@link/forbidden_hex:chimera|"
+    ]
+  ],
+  "chimera_reroll": [
+    [],
+    [
+      "先召回使魔，再把契约和记录了属性的核心放进奇美拉之炉。重掷与定向分别见本章图页，生物质从发起者的物品栏扣取。",
+      "@ref/process/forbidden_hex:chimera/reroll|",
+      "@link/forbidden_hex:chimera_directed|",
+      "@link/forbidden_hex:familiar_refit|",
+      "@link/forbidden_hex:chimera_loot|",
+      "@link/forbidden_hex:chimera|"
+    ]
+  ],
+  "chimera_directed": [
+    [],
+    [
+      "先召回使魔，把契约和记录了属性的核心放入奇美拉之炉。生物质从发起者物品栏扣取，用量见定向图。",
+      "定向还需核对核心形态与灵魂结晶。选定模式后再取出契约。",
+      "思索 · 若照着同一针脚，下一枚核心还会合适么？",
+      "@ref/process/forbidden_hex:chimera/directed|",
+      "@link/forbidden_hex:chimera_reroll|",
+      "@link/forbidden_hex:soul_crystal|",
+      "@link/forbidden_hex:chimera_loot|",
+      "@link/forbidden_hex:chimera|"
+    ]
+  ],
+  "chimera_loot": [
+    [],
+    [],
+    [
+      "击败奇美拉后可收取核心、皮与心脏。图页列出固定战利品，也单列玩家或有主使魔击杀时可能获得的技能书。核心保留它的模板要求与属性。皮可在源能工作台加工成缝合皮。",
+      "思索 · 后来我把那根弯针夹在了这一页。",
+      "@ref/drop/forbidden_hex:chimera|",
+      "@ref/drop/forbidden_hex:chimera_skill_book|",
+      "@link/forbidden_hex:summon_chimera|",
+      "@link/forbidden_hex:chimera_furnace|",
+      "@link/forbidden_hex:familiar_skills|",
+      "@link/forbidden_hex:chimera|"
     ]
   ]
 }

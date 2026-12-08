@@ -19,6 +19,12 @@ public final class CodexTopics {
                 case "ancient_spells" -> path.equals("ancient_core_sources") ? 1 : 2;
                 case "fume" -> path.equals("fume_collection") ? 1 : path.equals("fume_refining") ? 3 : 2;
                 case "ritual" -> path.endsWith("_catalog") || path.endsWith("_rain") ? 3 : 2;
+                case "source_machines" -> path.equals("source_distilling") ? 3 : firstStage;
+                case "transmutation" -> path.equals("material_processing") || path.equals("material_metals")
+                        || path.equals("material_hides") || path.equals("material_threads") || path.equals("material_silks") ? 2 : firstStage;
+                case "life_fusion" -> path.equals("life_materials") ? 3 : firstStage;
+                case "armor_forge" -> path.equals("armor_parts") ? 2 : path.equals("armor_assembly") ? 3 : firstStage;
+                case "familiar" -> path.equals("familiar_refit") || path.equals("familiar_materials") ? 2 : firstStage;
                 default -> firstStage;
             };
         }
@@ -54,6 +60,29 @@ public final class CodexTopics {
         add(topics, "ritual", 2, "ritual_call_rain", "ritual_clear_rain");
         add(topics, "ritual", 3, "ritual_white_catalog",
                 "ritual_red_catalog", "ritual_ender_catalog");
+        add(topics, "crushing", 1, "crusher_setup", "powder_combine");
+        add(topics, "crushing", 2, "crushing_coarse");
+        add(topics, "crushing", 3, "crushing_fine");
+        add(topics, "distilling", 1, "distiller_setup");
+        add(topics, "distilling", 2, "distilling_operation", "distilling_first_refining");
+        add(topics, "distilling", 3, "distilling_refining");
+        add(topics, "source_machines", 2, "source_crushing", "source_distilling");
+        add(topics, "source_machines", 3, "source_machine_checks");
+        add(topics, "transmutation", 1, "material_processing", "material_metals", "material_hides", "material_threads", "material_silks");
+        add(topics, "transmutation", 2, "material_activation");
+        add(topics, "transmutation", 3, "philosophers_stone");
+        add(topics, "transmutation", 4, "stone_uses");
+        add(topics, "life_fusion", 1, "life_furnace_setup", "life_materials");
+        add(topics, "life_fusion", 2, "life_furnace_area", "biomass_compression");
+        add(topics, "armor_forge", 1, "forge_setup", "armor_parts");
+        add(topics, "armor_forge", 2, "armor_assembly");
+        add(topics, "familiar", 1, "familiar_templates", "familiar_parts", "familiar_contract",
+                "familiar_materials", "familiar_refit");
+        add(topics, "familiar", 2, "familiar_commands", "familiar_revival");
+        add(topics, "familiar", 3, "familiar_skills");
+        add(topics, "chimera", 1, "chimera_furnace");
+        add(topics, "chimera", 2, "chimera_reroll", "chimera_directed");
+        add(topics, "chimera", 3, "chimera_loot");
         return List.copyOf(topics);
     }
 

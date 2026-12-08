@@ -130,11 +130,17 @@ final class CodexReadingCatalog {
                 if (target == null) return null;
             } else if (target.chapter().equals(CodexGuideReferences.id("ritual"))) {
                 target = new Target(CodexGuideReferences.id("ritual_layout"), PREFIX, target.spread());
+            } else if (target.chapter().equals(CodexGuideReferences.id("life_fusion"))) {
+                target = new Target(CodexGuideReferences.id("life_furnace_area"), PREFIX, target.spread());
             }
         }
         if (target.anchor().startsWith(REFERENCE)) {
             var key = CodexGuideReferences.Key.parse(target.anchor().substring(REFERENCE.length()));
             var owner = CodexTopicReferences.owner(target.chapter(), key);
+            if (!owner.equals(target.chapter())) target = new Target(owner, target.anchor(), target.spread());
+        }
+        if (target.anchor().startsWith(APPENDIX)) {
+            var owner = CodexTopicReferences.appendixOwner(target.chapter(), target.anchor().substring(APPENDIX.length()));
             if (!owner.equals(target.chapter())) target = new Target(owner, target.anchor(), target.spread());
         }
         View base = CodexHeldIndex.locate(target.chapter());

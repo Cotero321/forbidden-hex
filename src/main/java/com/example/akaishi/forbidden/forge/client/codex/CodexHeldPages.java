@@ -455,9 +455,13 @@ final class CodexHeldPages {
 
     static List<ItemStack> appendices(Entry entry) {
         BodyKey key = new BodyKey(entry.node().id(), entry.progress().stage(), entry.progress().visibleStages());
-        return APPENDICES.computeIfAbsent(key, ignored -> entry.node().pages().stream()
-                .filter(section -> section.suffix().startsWith("appendix.") && section.stageIndex() <= entry.progress().stage())
+        var source = CodexHeldIndex.locate(CodexGuideReferences.id(
+                com.example.akaishi.forbidden.codex.CodexTopics.source(entry.node().id().getPath())));
+        var original = source == null ? entry : CodexHeldIndex.entry(source.volume(), source.entry());
+        return APPENDICES.computeIfAbsent(key, ignored -> original.node().pages().stream()
+                .filter(section -> section.suffix().startsWith("appendix.") && section.stageIndex() <= original.progress().stage())
                 .map(section -> CodexMaterials.appendixItem(section.suffix()))
+                .filter(material -> CodexTopicReferences.appendixOwner(original.node().id(), material).equals(entry.node().id()))
                 .filter(CodexHeldIndex::knowsMaterial)
                 .map(CodexIdentification::specimen)
                 .filter(stack -> !stack.isEmpty()).toList());

@@ -1384,42 +1384,34 @@
   "crushing": [
     [
       "I washed a sack of copper powder for a miner. After two washes a blue grain still clung to the sieve. He picked it out on his fingernail and asked why I meant to open an apothecary after washing my medicine into the river. I kept three extra dishes by the grinder from that day on.",
-      "Make a Manual Crusher at a Crafting Table. Save raw ores for the crusher and leave space in each of its four outputs. Some ore blocks count as several portions when fed in whole.",
-      "See the chapter's diagrams for the slots and yields.",
+      "Make a crusher, then check the coarse and fine processes for their operation and outputs. Combining small amounts of dust has its own entry.",
       "A thought · A little color came away on my fingers at the edge of the mesh.",
-      "@ref/recipe/forbidden_hex:alchemy/manual_crusher|",
-      "@link/forbidden_hex:distilling|"
+      "@link/forbidden_hex:distilling|",
+      "@link/forbidden_hex:crusher_setup|",
+      "@link/forbidden_hex:powder_combine|"
     ],
     [
-      "Choose Coarse mode, load the feedstock and hold the grinding area. Releasing pauses the work. Hold again to resume. Each row lists one input item. For blocks worth multiple portions, every portion rolls its outputs separately.",
-      "Use the diagrams to check each batch's inputs, conditions and output slots.",
-      "A thought · The heaviest powder settled first. What else was left by the wheel?"
+      "@link/forbidden_hex:crushing_coarse|"
     ],
     [
-      "Switch to Fine mode. You can process coarse powders and fragments further. Each material yields different byproducts. Keep traces apart and see Distillation for the next step.",
-      "Use the diagrams to check each batch's inputs, conditions and output slots.",
-      "A thought · The blue grain finally had a dish of its own."
+      "@link/forbidden_hex:crushing_fine|"
     ]
   ],
   "distilling": [
     [
       "My first tower had been heating half the day. The blue grains in the dish were hot clear through and the spout had yet to produce a drop. When I took it apart at dusk my fine glass bottles were still on the sill. Now when a customer asks what is wrong with a tower, I look at the windowsill first.",
-      "Make the tower at the Source Workbench. Gather water and leave space for a heat source directly beneath it.",
-      "See the chapter's diagrams for the slots and yields.",
+      "Tower construction, ordinary distilling and fume refining have separate entries. Prepare water, heat and bottles, then follow the chosen process.",
       "A thought · The neck seemed narrow enough for a single drop.",
-      "@ref/recipe/forbidden_hex:alchemy/distiller|",
       "@link/forbidden_hex:source_machines|",
-      "@link/forbidden_hex:fume_refining|"
+      "@link/forbidden_hex:fume_refining|",
+      "@link/forbidden_hex:distiller_setup|"
     ],
     [
-      "Ordinary distilling uses 250 mL of water and takes 10 seconds. Heat the tower with Fire, Soul Fire, a Magma Block or a lit Campfire. Follow the diagram for feedstock, bottles and reagents, and collect the solid outputs too. For your first refining batch, use Sun Breath and Fine Sulfur Dust. Heat the ordinary tower with Soul Fire or a lit Soul Campfire.",
-      "A thought · There was liquid in the bottle, and more in the other dish.",
-      "@ref/process/forbidden_hex:alchemy/refine_deflagration|"
+      "@link/forbidden_hex:distilling_operation|",
+      "@link/forbidden_hex:distilling_first_refining|"
     ],
     [
-      "Heat an ordinary Distiller with Soul Fire or a lit Soul Campfire for refining and add the reagent shown in the diagram. See stage III of Fumes in the Witchcraft volume for more refining diagrams.",
-      "A thought · A second color appeared when blue fire reflected in the glass.",
-      "@link/forbidden_hex:fume|"
+      "@link/forbidden_hex:distilling_refining|"
     ]
   ],
   "source_machines": [
@@ -1432,13 +1424,13 @@
       "@ref/recipe/forbidden_hex:alchemy/source_distiller|"
     ],
     [
-      "Place both machines within range of a formed altar. The Source Crusher runs automatically in the selected mode. See the two sets of diagrams in Crushing. The Source Distiller runs on Source Energy without water or external heat. Follow its diagrams for feedstock, bottles and reagents.",
-      "A thought · When it stopped, I went to look at the altar.",
-      "@link/forbidden_hex:crushing|"
+      "Place both machines within range of a formed altar.",
+      "@link/forbidden_hex:crushing|",
+      "@link/forbidden_hex:source_crushing|",
+      "@link/forbidden_hex:source_distilling|"
     ],
     [
-      "If a loaded machine sits idle, check its Source Energy, mode, reagent and bottles. Each product in the diagram has its own output slot. Clear any different output from that slot before changing batches.",
-      "A thought · I drew a circle around each of the four outlets."
+      "@link/forbidden_hex:source_machine_checks|"
     ]
   ],
   "transmutation": [
@@ -1449,114 +1441,83 @@
       "@ref/recipe/forbidden_hex:source_biomass_converter|",
       "@ref/recipe/forbidden_hex:source_source_transmutation_furnace|",
       "@link/forbidden_hex:life_fusion|",
-      "@link/forbidden_hex:source_machines|"
+      "@link/forbidden_hex:source_machines|",
+      "@link/forbidden_hex:material_processing|",
+      "@link/forbidden_hex:material_metals|",
+      "@link/forbidden_hex:material_hides|",
+      "@link/forbidden_hex:material_threads|",
+      "@link/forbidden_hex:material_silks|"
     ],
     [
-      "The diagrams show the Crafting Table, Furnace, Source Workbench and Transmutation Furnace processes. For your first activation, make an Activation Infuser and insert an eligible ordinary material. Supply the biomass listed on its tooltip and power the machine. Store ordinary and activated stock separately.",
-      "A thought · I remembered the feel of the metal and had forgotten its old color.",
-      "@ref/process/forbidden_hex:activation_infuser|",
-      "@ref/recipe/forbidden_hex:source_activation_infuser|",
-      "@ref/recipe/forbidden_hex:materials/source_silk|",
-      "@ref/recipe/forbidden_hex:materials/source_superconducting_fabric|"
+      "@link/forbidden_hex:material_activation|"
     ],
     [
-      "Use the stone-making diagram to lay out the nine Transmutation Furnace inputs, one per slot. Check the energy supply and output space. Follow the figures for each material's form and activate any stock the process calls for beforehand.",
-      "A thought · I kept one dark piece and a bright one.",
-      "@ref/process/forbidden_hex:transmutation/forbidden_hex_philosophers_stone|"
+      "@link/forbidden_hex:philosophers_stone|"
     ],
     [
-      "Keep the Philosopher's Stone as a catalyst. Run it with an eligible feedstock for gold, or use the nine-slot diagrams for the three sage materials. Recover the stone after each batch.",
-      "A thought · At last I could cross out the stone in my ledger.",
-      "@ref/process/forbidden_hex:transmutation/sage_alloy|",
-      "@ref/process/forbidden_hex:transmutation/sage_brocade|",
-      "@ref/process/forbidden_hex:transmutation/sage_hide|"
+      "@link/forbidden_hex:stone_uses|"
     ]
   ],
   "life_fusion": [
     [
       "I swept a pinch of biomass from outside the chicken pen though its latch had held all night. I reached through the bars and saw the hen in the corner liked to put one foot on the furnace side. I moved the pen the next day. Nothing reaches it through the gap now.",
-      "Make the Life Furnace at the Source Workbench. Leave one face clear to collect its output.",
-      "See the chapter's diagrams for the slots and yields.",
+      "Start with the life furnace, then check its area, harvesting and biomass compression. Further materials have a separate entry.",
       "A thought · How much of a hen in the pen could the furnace recognize?",
-      "@ref/recipe/forbidden_hex:source_life_furnace|"
+      "@link/forbidden_hex:life_furnace_setup|",
+      "@link/forbidden_hex:life_materials|"
     ],
     [
-      "The furnace is the starting corner. From it, the collection area extends 4 blocks along positive X, 4 along positive Z and 6 in height. Every 10 ticks a selected eligible creature can take up to 1 health point of damage. Damage is counted by source species and every 5 health yields one Biomass. Players, familiars and bosses are excluded.",
-      "Check the height from the side plan in the book. Project the wireframe into the world and place the pen around its four corners. Leave volume inside the frame clear.",
-      "The Biomass Converter compresses in two steps. Use material from one species per batch. Press Biomass into Compressed Biomass, then press it again for Ultimate Biomass. See the diagrams for inputs, outputs and energy costs.",
-      "A thought · Even the step beyond the wall registered on the furnace scale.",
-      "@ref/process/forbidden_hex:biomass_converter/biomass|",
-      "@ref/process/forbidden_hex:biomass_converter/compressed_biomass|"
+      "@link/forbidden_hex:life_furnace_area|",
+      "@link/forbidden_hex:biomass_compression|"
     ],
-    [
-      "Once you have Biomass, use the Source Workbench to process it further. Active Protoplasm serves as leather and Red Matter goes to the Transmutation Furnace. See this chapter’s diagrams for both recipes.",
-      "A thought · The paper packet shrank and the weight still hung on the original notch.",
-      "@ref/recipe/forbidden_hex:materials/active_protoplasm|",
-      "@ref/recipe/forbidden_hex:materials/red_material|"
-    ]
+    []
   ],
   "armor_forge": [
     [
       "When I measured the gatekeeper for boots I weighed every piece of iron. He put his new boot straight into a puddle and the young helper laughed. I had tracked every plate and missed the two soles worn through on his old boots.",
-      "Make a Forge and Forging Hammer. In the parts tab, slot the template and the matching material. The template stays for reuse and each part has its own batch yield. Making a part uses no Source Energy. Hit the Forge with the hammer once the work has started to advance it.",
-      "See the chapter's diagrams for the slots and yields.",
+      "Forge construction, part making and assembly have separate entries. Count the parts required by the equipment, then allow for each batch’s yield.",
       "A thought · The hammer marks were as deep as the wear on his soles.",
-      "@ref/recipe/forbidden_hex:armor_forge|"
+      "@link/forbidden_hex:forge_setup|",
+      "@link/forbidden_hex:armor_parts|"
     ],
     [
-      "Total the parts in the assembly list and then make full batches from this table. Carry left-over parts to the next piece of armor if it uses the same kind. Material catalog entries appear as you obtain them.",
-      "See the chapter's diagrams for the slots and yields.",
-      "A thought · Two fasteners left over will do for the next pair of boots."
+      "@link/forbidden_hex:armor_assembly|"
     ],
-    [
-      "On the assembly page, put the parts into the slots for that piece. Each batch makes one piece of equipment. Put the two main plates for heavy chest armor into separate primary slots. The material data travels with the parts. For socketing a Soul Crystal, see Soul Crystal in the Source volume.",
-      "See the chapter's diagrams for the slots and yields.",
-      "A thought · I left two lines for soles this time.",
-      "@link/forbidden_hex:soul_crystal|"
-    ]
+    []
   ],
   "familiar": [
     [
       "I had only made the first stroke of my familiar's name when the pen cap vanished. A small paw held it on the brightest windowsill and guarded it half the day. Once I changed its orders from Guard to Follow it took the cap and followed me all the way to my study.",
-      "Choose a form template and use the Forge to make its eyes, head, body, limbs and accessory. Make one of each part and add a Soul Crystal with an affinity that has not been neutralized. Stock enough Biomass for the sum of the five material costs. The Familiar Workbench uses 4,000 Source Energy and crafts a Familiar Contract in 60 seconds.",
-      "See the chapter's diagrams for the slots and yields.",
+      "Work through form templates, parts and the contract. Commands, refitting, revival and skill books each have a separate entry.",
       "A thought · It had eyes before it had a name.",
-      "@ref/recipe/forbidden_hex:source_familiar_workbench|",
-      "@ref/recipe/forbidden_hex:familiar_refitter|",
-      "@ref/recipe/forbidden_hex:source_activation_infuser|"
+      "@link/forbidden_hex:familiar_templates|",
+      "@link/forbidden_hex:familiar_parts|",
+      "@link/forbidden_hex:familiar_contract|",
+      "@link/forbidden_hex:familiar_materials|",
+      "@link/forbidden_hex:familiar_refit|"
     ],
     [
-      "Summon the familiar from its contract and select Follow, Stay, Guard, Active or Passive in its information screen. Recall it before refitting. After death, check the revival quote on the contract. Low-level, low-tier familiars with no activated parts can recover on their own. At intermediate ranks, wait or pay Biomass. Level 8, a tier-five part, at least two tier-four parts or at least three activated parts require Biomass and one Compressed Biomass.",
-      "A thought · The same paws came back to the windowsill."
+      "@link/forbidden_hex:familiar_commands|",
+      "@link/forbidden_hex:familiar_revival|"
     ],
     [
-      "Craft 48 of the books shapelessly at a Crafting Table. Find the other 16 by following the tables. Book and Quill is the blank manuscript with a feather already tucked inside. Each entry names the full recipe. The familiar's requirements determine whether it can learn the skill.",
-      "Use this chapter's diagrams to find skill books you can craft, discover in chests or earn in battle.",
-      "A thought · I gave back its pen cap and cut a new pen of my own.",
-      "@ref/drop/forbidden_hex:chimera_skill_book|"
+      "@link/forbidden_hex:familiar_skills|"
     ]
   ],
   "chimera": [
     [
       "I thought the seam down the hide had split and threaded a needle. I let go and the two halves drew taut, trapping it. Pulling out my unnecessary stitch finally showed me how the beast's two shoulders had pulled together when it was alive.",
-      "See Summon Chimera in the Witchcraft volume for its ingredients and layout. Its core, hide and heart come from the fight. The Source Workbench makes the Chimera Furnace and has a separate recipe for stitching the hide.",
-      "See the chapter's diagrams for the slots and yields.",
       "A thought · Two grains run opposite ways across the hide.",
-      "@ref/recipe/forbidden_hex:materials/chimera_stitched_hide|",
-      "@ref/recipe/forbidden_hex:source_chimera_furnace|",
-      "@link/forbidden_hex:summon_chimera|"
+      "See Summon Chimera in the Witchcraft volume for its ingredients and layout.",
+      "@link/forbidden_hex:summon_chimera|",
+      "@link/forbidden_hex:chimera_furnace|"
     ],
     [
-      "Recall the familiar, then place its contract and a recorded core in the Chimera Furnace. See the separate reroll and directed-processing diagrams. Biomass comes from the operator's inventory. For directed processing, check the form and Soul Crystal before collecting the contract.",
-      "A thought · Will the next core fit the same stitches?",
-      "@ref/process/forbidden_hex:chimera/reroll|",
-      "@ref/process/forbidden_hex:chimera/directed|"
+      "@link/forbidden_hex:chimera_reroll|",
+      "@link/forbidden_hex:chimera_directed|"
     ],
     [
-      "Collect the core, hides and heart after defeating the Chimera. The drops page lists the fixed spoils and shows the skill book separately with its player or owned-familiar kill condition. The core retains the template requirement and traits. Take some hide to the Source Workbench for stitching.",
-      "A thought · Later I laid the bent needle between these pages.",
-      "@ref/drop/forbidden_hex:chimera|",
-      "@ref/drop/forbidden_hex:chimera_skill_book|"
+      "@link/forbidden_hex:chimera_loot|"
     ]
   ],
   "crucible": [
@@ -2794,6 +2755,444 @@
       "@ref/ritual/forbidden_hex:red_withering_curse|",
       "@link/forbidden_hex:ritual_layout|",
       "@link/forbidden_hex:ritual_offerings|"
+    ]
+  ],
+  "crusher_setup": [
+    [
+      "Make a Manual Crusher at a Crafting Table. Save raw ores for the crusher and leave space in each of its four outputs. Some ore blocks count as several portions when fed in whole.",
+      "See the chapter's diagrams for the slots and yields.",
+      "@ref/recipe/forbidden_hex:alchemy/manual_crusher|",
+      "@link/forbidden_hex:crushing_coarse|",
+      "@link/forbidden_hex:crushing_fine|",
+      "@link/forbidden_hex:crushing|"
+    ]
+  ],
+  "powder_combine": [
+    [
+      "Combine fragments or tiny dust of the same kind as shown. Check the following diagrams for the input and output of each recipe; keep different powders separate.",
+      "@link/forbidden_hex:crushing_fine|",
+      "@link/forbidden_hex:crushing|"
+    ]
+  ],
+  "crushing_coarse": [
+    [],
+    [
+      "Choose Coarse mode, load the feedstock and hold the grinding area. Releasing pauses the work. Hold again to resume. Each row lists one input item. For blocks worth multiple portions, every portion rolls its outputs separately.",
+      "Use the diagrams to check each batch's inputs, conditions and output slots.",
+      "A thought · The heaviest powder settled first. What else was left by the wheel?",
+      "@link/forbidden_hex:crushing_fine|",
+      "@link/forbidden_hex:source_crushing|",
+      "@link/forbidden_hex:crushing|"
+    ]
+  ],
+  "crushing_fine": [
+    [],
+    [],
+    [
+      "Switch to Fine mode. You can process coarse powders and fragments further. Each material yields different byproducts. Keep traces apart and see Distillation for the next step.",
+      "Use the diagrams to check each batch's inputs, conditions and output slots.",
+      "A thought · The blue grain finally had a dish of its own.",
+      "@link/forbidden_hex:powder_combine|",
+      "@link/forbidden_hex:distilling_operation|",
+      "@link/forbidden_hex:crushing|"
+    ]
+  ],
+  "distiller_setup": [
+    [
+      "Make the tower at the Source Workbench. Gather water and leave space for a heat source directly beneath it.",
+      "See the chapter's diagrams for the slots and yields.",
+      "@ref/recipe/forbidden_hex:alchemy/distiller|",
+      "@link/forbidden_hex:distilling_operation|",
+      "@link/forbidden_hex:distilling|"
+    ]
+  ],
+  "distilling_operation": [
+    [],
+    [
+      "Ordinary distilling uses 250 mL of water and takes 10 seconds. Heat the tower with Fire, Soul Fire, a Magma Block or a lit Campfire. Follow the diagram for feedstock, bottles and reagents, and collect the solid outputs too.",
+      "A thought · There was liquid in the bottle, and more in the other dish.",
+      "@link/forbidden_hex:distilling_first_refining|",
+      "@link/forbidden_hex:source_distilling|",
+      "@link/forbidden_hex:distilling|"
+    ]
+  ],
+  "distilling_first_refining": [
+    [],
+    [
+      "For your first refining batch, use Sun Breath and Fine Sulfur Dust. Heat the ordinary tower with Soul Fire or a lit Soul Campfire.",
+      "@ref/process/forbidden_hex:alchemy/refine_deflagration|",
+      "@link/forbidden_hex:distilling_refining|",
+      "@link/forbidden_hex:fume_refining|",
+      "@link/forbidden_hex:distilling|"
+    ]
+  ],
+  "distilling_refining": [
+    [],
+    [],
+    [
+      "Heat an ordinary Distiller with Soul Fire or a lit Soul Campfire for refining and add the reagent shown in the diagram. See stage III of Fumes in the Witchcraft volume for more refining diagrams.",
+      "A thought · A second color appeared when blue fire reflected in the glass.",
+      "@link/forbidden_hex:fume|",
+      "@link/forbidden_hex:fume_refining|",
+      "@link/forbidden_hex:source_distilling|",
+      "@link/forbidden_hex:distilling|"
+    ]
+  ],
+  "source_crushing": [
+    [],
+    [
+      "The Source Crusher runs automatically in the selected mode. See the two sets of diagrams in Crushing.",
+      "A thought · When it stopped, I went to look at the altar.",
+      "@link/forbidden_hex:crushing_coarse|",
+      "@link/forbidden_hex:crushing_fine|",
+      "@link/forbidden_hex:source_machine_checks|",
+      "@link/forbidden_hex:source_machines|"
+    ]
+  ],
+  "source_distilling": [
+    [],
+    [
+      "The Source Distiller runs on Source Energy without water or external heat. Follow its diagrams for feedstock, bottles and reagents.",
+      "@link/forbidden_hex:distilling_operation|",
+      "@link/forbidden_hex:distilling_first_refining|",
+      "@link/forbidden_hex:distilling_refining|",
+      "@link/forbidden_hex:source_machine_checks|",
+      "@link/forbidden_hex:source_machines|"
+    ],
+    []
+  ],
+  "source_machine_checks": [
+    [],
+    [],
+    [
+      "If a loaded machine sits idle, check its Source Energy, mode, reagent and bottles. Each product in the diagram has its own output slot. Clear any different output from that slot before changing batches.",
+      "A thought · I drew a circle around each of the four outlets.",
+      "@link/forbidden_hex:source_energy|",
+      "@link/forbidden_hex:source_crushing|",
+      "@link/forbidden_hex:source_distilling|",
+      "@link/forbidden_hex:source_machines|"
+    ]
+  ],
+  "material_processing": [
+    [
+      "Use the station named on each material diagram. Salts, crystals and other reagents are here; metals, hides, threads and silks have separate entries. Each diagram lists its inputs, outputs and conditions.",
+      "@link/forbidden_hex:material_metals|",
+      "@link/forbidden_hex:material_hides|",
+      "@link/forbidden_hex:material_threads|",
+      "@link/forbidden_hex:material_silks|",
+      "@link/forbidden_hex:material_activation|",
+      "@link/forbidden_hex:biomass_compression|",
+      "@link/forbidden_hex:transmutation|"
+    ],
+    [
+      "The diagrams show the Crafting Table, Furnace, Source Workbench and Transmutation Furnace processes."
+    ]
+  ],
+  "material_metals": [
+    [
+      "This entry gathers metal processes and known metal samples. Follow the station, quantities and conditions shown; see Activating materials for activation.",
+      "@link/forbidden_hex:material_processing|",
+      "@link/forbidden_hex:material_activation|",
+      "@link/forbidden_hex:armor_parts|",
+      "@link/forbidden_hex:transmutation|"
+    ],
+    []
+  ],
+  "material_hides": [
+    [
+      "This entry gathers hide processes and known samples. See Processing living materials for biomass processing, and The Chimera Furnace and stitched hide for stitched hide.",
+      "@link/forbidden_hex:material_processing|",
+      "@link/forbidden_hex:life_materials|",
+      "@link/forbidden_hex:chimera_furnace|",
+      "@link/forbidden_hex:transmutation|"
+    ],
+    []
+  ],
+  "material_threads": [
+    [
+      "This entry gathers thread processes and known samples. Check whether ordinary or activated stock is required before preparing the inputs.",
+      "@link/forbidden_hex:material_processing|",
+      "@link/forbidden_hex:material_silks|",
+      "@link/forbidden_hex:material_activation|",
+      "@link/forbidden_hex:transmutation|"
+    ],
+    []
+  ],
+  "material_silks": [
+    [
+      "This entry gathers silk processes and known samples. Each diagram shows the station and inputs for its output.",
+      "@link/forbidden_hex:material_processing|",
+      "@link/forbidden_hex:material_threads|",
+      "@link/forbidden_hex:stone_uses|",
+      "@link/forbidden_hex:transmutation|"
+    ],
+    [
+      "@ref/recipe/forbidden_hex:materials/source_silk|",
+      "@ref/recipe/forbidden_hex:materials/source_superconducting_fabric|"
+    ]
+  ],
+  "material_activation": [
+    [],
+    [
+      "For your first activation, make an Activation Infuser and insert an eligible ordinary material. Supply the biomass listed on its tooltip and power the machine. Store ordinary and activated stock separately.",
+      "A thought · I remembered the feel of the metal and had forgotten its old color.",
+      "@ref/process/forbidden_hex:activation_infuser|",
+      "@ref/recipe/forbidden_hex:source_activation_infuser|",
+      "@link/forbidden_hex:biomass_compression|",
+      "@link/forbidden_hex:philosophers_stone|",
+      "@link/forbidden_hex:familiar_materials|",
+      "@link/forbidden_hex:transmutation|"
+    ]
+  ],
+  "philosophers_stone": [
+    [],
+    [],
+    [
+      "Use the stone-making diagram to lay out the nine Transmutation Furnace inputs, one per slot. Check the energy supply and output space. Follow the figures for each material's form and activate any stock the process calls for beforehand.",
+      "A thought · I kept one dark piece and a bright one.",
+      "@ref/process/forbidden_hex:transmutation/forbidden_hex_philosophers_stone|",
+      "@link/forbidden_hex:material_activation|",
+      "@link/forbidden_hex:stone_uses|",
+      "@link/forbidden_hex:transmutation|"
+    ]
+  ],
+  "stone_uses": [
+    [],
+    [],
+    [],
+    [
+      "Keep the Philosopher's Stone as a catalyst. Run it with an eligible feedstock for gold, or use the nine-slot diagrams for the three sage materials. Recover the stone after each batch.",
+      "A thought · At last I could cross out the stone in my ledger.",
+      "@ref/process/forbidden_hex:transmutation/sage_alloy|",
+      "@ref/process/forbidden_hex:transmutation/sage_brocade|",
+      "@ref/process/forbidden_hex:transmutation/sage_hide|",
+      "@link/forbidden_hex:philosophers_stone|",
+      "@link/forbidden_hex:material_processing|",
+      "@link/forbidden_hex:transmutation|"
+    ]
+  ],
+  "life_furnace_setup": [
+    [
+      "Make the Life Furnace at the Source Workbench. Leave one face clear to collect its output.",
+      "See the chapter's diagrams for the slots and yields.",
+      "@ref/recipe/forbidden_hex:source_life_furnace|",
+      "@link/forbidden_hex:life_furnace_area|",
+      "@link/forbidden_hex:source_energy|",
+      "@link/forbidden_hex:life_fusion|"
+    ]
+  ],
+  "life_materials": [
+    [
+      "These diagrams cover materials made from biomass. Prepare the inputs and station shown for each.",
+      "@link/forbidden_hex:biomass_compression|",
+      "@link/forbidden_hex:material_processing|",
+      "@link/forbidden_hex:philosophers_stone|",
+      "@link/forbidden_hex:life_fusion|"
+    ],
+    [],
+    [
+      "Once you have Biomass, use the Source Workbench to process it further. Active Protoplasm serves as leather and Red Matter goes to the Transmutation Furnace. See this chapter’s diagrams for both recipes.",
+      "A thought · The paper packet shrank and the weight still hung on the original notch.",
+      "@ref/recipe/forbidden_hex:materials/active_protoplasm|",
+      "@ref/recipe/forbidden_hex:materials/red_material|"
+    ]
+  ],
+  "life_furnace_area": [
+    [],
+    [
+      "The furnace is the starting corner. From it, the collection area extends 4 blocks along positive X, 4 along positive Z and 6 in height. Every 10 ticks a selected eligible creature can take up to 1 health point of damage. Damage is counted by source species and every 5 health yields one Biomass. Players, familiars and bosses are excluded.",
+      "Check the height from the side plan in the book. Project the wireframe into the world and place the pen around its four corners. Leave volume inside the frame clear.",
+      "A thought · Even the step beyond the wall registered on the furnace scale.",
+      "@ref/process/forbidden_hex:life_furnace/biomass|",
+      "@link/forbidden_hex:life_furnace_setup|",
+      "@link/forbidden_hex:biomass_compression|",
+      "@link/forbidden_hex:life_fusion|"
+    ]
+  ],
+  "biomass_compression": [
+    [],
+    [
+      "The Biomass Converter compresses in two steps. Use material from one species per batch. Press Biomass into Compressed Biomass, then press it again for Ultimate Biomass. See the diagrams for inputs, outputs and energy costs.",
+      "@ref/process/forbidden_hex:biomass_converter/biomass|",
+      "@ref/process/forbidden_hex:biomass_converter/compressed_biomass|",
+      "@link/forbidden_hex:life_furnace_area|",
+      "@link/forbidden_hex:life_materials|",
+      "@link/forbidden_hex:material_activation|",
+      "@link/forbidden_hex:familiar_revival|",
+      "@link/forbidden_hex:life_fusion|"
+    ]
+  ],
+  "forge_setup": [
+    [
+      "Make a Forge and Forging Hammer.",
+      "@ref/recipe/forbidden_hex:armor_forge|",
+      "@link/forbidden_hex:armor_parts|",
+      "@link/forbidden_hex:armor_assembly|",
+      "@link/forbidden_hex:armor_forge|"
+    ]
+  ],
+  "armor_parts": [
+    [
+      "In the parts tab, slot the template and the matching material. The template stays for reuse and each part has its own batch yield. Making a part uses no Source Energy. Hit the Forge with the hammer once the work has started to advance it.",
+      "See the chapter's diagrams for the slots and yields.",
+      "@link/forbidden_hex:armor_assembly|",
+      "@link/forbidden_hex:material_processing|",
+      "@link/forbidden_hex:armor_forge|"
+    ],
+    [
+      "Total the parts in the assembly list and then make full batches from this table. Carry left-over parts to the next piece of armor if it uses the same kind. Material catalog entries appear as you obtain them.",
+      "See the chapter's diagrams for the slots and yields.",
+      "A thought · Two fasteners left over will do for the next pair of boots."
+    ]
+  ],
+  "armor_assembly": [
+    [],
+    [
+      "Count the parts in the equipment diagram. Its slots, output and Source cost are shown together.",
+      "@link/forbidden_hex:armor_parts|",
+      "@link/forbidden_hex:armor_forge|"
+    ],
+    [
+      "On the assembly page, put the parts into the slots for that piece. Each batch makes one piece of equipment. Put the two main plates for heavy chest armor into separate primary slots. The material data travels with the parts. For socketing a Soul Crystal, see Soul Crystal in the Source volume.",
+      "See the chapter's diagrams for the slots and yields.",
+      "A thought · I left two lines for soles this time.",
+      "@link/forbidden_hex:soul_crystal|"
+    ]
+  ],
+  "familiar_templates": [
+    [
+      "Choose a familiar’s form template first. Its recipe is shown here; see Making familiar parts for the five parts.",
+      "@link/forbidden_hex:familiar_parts|",
+      "@link/forbidden_hex:familiar_contract|",
+      "@link/forbidden_hex:familiar|"
+    ]
+  ],
+  "familiar_parts": [
+    [
+      "Choose a form template and use the Forge to make its eyes, head, body, limbs and accessory.",
+      "@link/forbidden_hex:familiar_templates|",
+      "@link/forbidden_hex:familiar_materials|",
+      "@link/forbidden_hex:familiar_contract|",
+      "@link/forbidden_hex:familiar|"
+    ]
+  ],
+  "familiar_contract": [
+    [
+      "Make one of each part and add a Soul Crystal with an affinity that has not been neutralized. Stock enough Biomass for the sum of the five material costs. The Familiar Workbench uses 4,000 Source Energy and crafts a Familiar Contract in 60 seconds.",
+      "See the chapter's diagrams for the slots and yields.",
+      "@ref/recipe/forbidden_hex:source_familiar_workbench|",
+      "@link/forbidden_hex:familiar_parts|",
+      "@link/forbidden_hex:soul_crystal|",
+      "@link/forbidden_hex:biomass_compression|",
+      "@link/forbidden_hex:familiar_commands|",
+      "@link/forbidden_hex:familiar|"
+    ]
+  ],
+  "familiar_materials": [
+    [
+      "The diagram shows how to make the Activation Infuser. See Activating materials for the process.",
+      "@ref/recipe/forbidden_hex:source_activation_infuser|",
+      "@link/forbidden_hex:material_activation|",
+      "@link/forbidden_hex:familiar_parts|",
+      "@link/forbidden_hex:familiar|"
+    ],
+    [
+      "Each material diagram lists ordinary stock, its activated output and processing costs."
+    ]
+  ],
+  "familiar_refit": [
+    [
+      "Prepare a Familiar Refitter. Once you have a contract, follow the refitting process to replace parts.",
+      "@ref/recipe/forbidden_hex:familiar_refitter|",
+      "@link/forbidden_hex:familiar_parts|",
+      "@link/forbidden_hex:familiar_revival|",
+      "@link/forbidden_hex:familiar|"
+    ],
+    [
+      "Recall it before refitting."
+    ]
+  ],
+  "familiar_commands": [
+    [],
+    [
+      "Summon the familiar from its contract and select Follow, Stay, Guard, Active or Passive in its information screen.",
+      "@link/forbidden_hex:familiar_refit|",
+      "@link/forbidden_hex:familiar_revival|",
+      "@link/forbidden_hex:familiar_skills|",
+      "@link/forbidden_hex:familiar|"
+    ]
+  ],
+  "familiar_revival": [
+    [],
+    [
+      "After death, check the revival quote on the contract. Low-level, low-tier familiars with no activated parts can recover on their own. At intermediate ranks, wait or pay Biomass. Level 8, a tier-five part, at least two tier-four parts or at least three activated parts require Biomass and one Compressed Biomass.",
+      "A thought · The same paws came back to the windowsill.",
+      "@link/forbidden_hex:biomass_compression|",
+      "@link/forbidden_hex:familiar_refit|",
+      "@link/forbidden_hex:familiar|"
+    ]
+  ],
+  "familiar_skills": [
+    [],
+    [],
+    [
+      "Craft 48 of the books shapelessly at a Crafting Table. Find the other 16 by following the tables. Book and Quill is the blank manuscript with a feather already tucked inside. Each entry names the full recipe. The familiar's requirements determine whether it can learn the skill.",
+      "Use this chapter's diagrams to find skill books you can craft, discover in chests or earn in battle.",
+      "A thought · I gave back its pen cap and cut a new pen of my own.",
+      "@ref/drop/forbidden_hex:chimera_skill_book|",
+      "@link/forbidden_hex:familiar_commands|",
+      "@link/forbidden_hex:chimera_loot|",
+      "@link/forbidden_hex:familiar|"
+    ]
+  ],
+  "chimera_furnace": [
+    [
+      "Its core, hide and heart come from the fight. The Source Workbench makes the Chimera Furnace and has a separate recipe for stitching the hide.",
+      "See the chapter's diagrams for the slots and yields.",
+      "@ref/recipe/forbidden_hex:materials/chimera_stitched_hide|",
+      "@ref/recipe/forbidden_hex:source_chimera_furnace|",
+      "@link/forbidden_hex:summon_chimera|",
+      "@link/forbidden_hex:chimera_reroll|",
+      "@link/forbidden_hex:chimera_directed|",
+      "@link/forbidden_hex:chimera|"
+    ]
+  ],
+  "chimera_reroll": [
+    [],
+    [
+      "Recall the familiar, then place its contract and a recorded core in the Chimera Furnace. See the separate reroll and directed-processing diagrams. Biomass comes from the operator's inventory.",
+      "@ref/process/forbidden_hex:chimera/reroll|",
+      "@link/forbidden_hex:chimera_directed|",
+      "@link/forbidden_hex:familiar_refit|",
+      "@link/forbidden_hex:chimera_loot|",
+      "@link/forbidden_hex:chimera|"
+    ]
+  ],
+  "chimera_directed": [
+    [],
+    [
+      "Recall the familiar and place its contract and a recorded core in the Chimera Furnace. Biomass is taken from the operator’s inventory; check the directed-processing diagram for the amount.",
+      "For directed processing, check the form and Soul Crystal before collecting the contract.",
+      "A thought · Will the next core fit the same stitches?",
+      "@ref/process/forbidden_hex:chimera/directed|",
+      "@link/forbidden_hex:chimera_reroll|",
+      "@link/forbidden_hex:soul_crystal|",
+      "@link/forbidden_hex:chimera_loot|",
+      "@link/forbidden_hex:chimera|"
+    ]
+  ],
+  "chimera_loot": [
+    [],
+    [],
+    [
+      "Collect the core, hides and heart after defeating the Chimera. The drops page lists the fixed spoils and shows the skill book separately with its player or owned-familiar kill condition. The core retains the template requirement and traits. Take some hide to the Source Workbench for stitching.",
+      "A thought · Later I laid the bent needle between these pages.",
+      "@ref/drop/forbidden_hex:chimera|",
+      "@ref/drop/forbidden_hex:chimera_skill_book|",
+      "@link/forbidden_hex:summon_chimera|",
+      "@link/forbidden_hex:chimera_furnace|",
+      "@link/forbidden_hex:familiar_skills|",
+      "@link/forbidden_hex:chimera|"
     ]
   ]
 }
