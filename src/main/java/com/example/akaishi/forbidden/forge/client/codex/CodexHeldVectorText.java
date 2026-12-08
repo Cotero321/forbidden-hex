@@ -67,6 +67,8 @@ final class CodexHeldVectorText {
         private final Pointer pointer;
         private ItemStack hovered = ItemStack.EMPTY;
         private CodexHeldNav.View producerOrigin;
+        private CodexHeldNav.View linkTarget;
+        private Component linkLabel;
         private Matrix4f clip;
         private Vector4f projected;
 
@@ -159,6 +161,14 @@ final class CodexHeldVectorText {
             if (hitRegion(pose, x0, y0, x1, y1)) {
                 hovered = stack;
                 producerOrigin = origin;
+            }
+        }
+
+        void hoverLink(Matrix4f pose, CodexHeldNav.View target, Component label,
+                       float x0, float y0, float x1, float y1) {
+            if (hitRegion(pose, x0, y0, x1, y1)) {
+                linkTarget = target;
+                linkLabel = label;
             }
         }
 
@@ -264,13 +274,15 @@ final class CodexHeldVectorText {
 
     private static void drawTooltip(Frame frame) {
         Pointer pointer = frame.pointer;
-        if (pointer == null || frame.hovered.isEmpty() || frame.producerOrigin != null) {
+        if (pointer == null || frame.linkTarget == null && (frame.hovered.isEmpty() || frame.producerOrigin != null)) {
             return;
         }
         CodexHeldLayout.Area area = pointer.area();
         Font metrics = Minecraft.getInstance().font;
-        var name = CodexIdentification.name(frame.hovered).copy();
-        if (CodexLinks.hasLink(frame.hovered)) {
+        var name = frame.linkTarget != null ? frame.linkLabel.copy().append("  ").append(
+                Component.translatable("gui.forbidden_hex.codex.link.open_chapter", CodexBookKeys.RETURN.getTranslatedKeyMessage()))
+                : CodexIdentification.name(frame.hovered).copy();
+        if (frame.linkTarget == null && CodexLinks.hasLink(frame.hovered)) {
             name.append("  ").append(Component.translatable("gui.forbidden_hex.codex.link.tooltip"));
         }
         float padding = 4;
@@ -279,7 +291,7 @@ final class CodexHeldVectorText {
         float scale = Math.min(1f, available / Math.max(1, metrics.width(name)));
         List<FormattedCharSequence> lines = new ArrayList<>();
         lines.add(name.getVisualOrderText());
-        if (!CodexIdentification.identified(frame.hovered)) {
+        if (frame.linkTarget == null && !CodexIdentification.identified(frame.hovered)) {
             lines.addAll(metrics.split(CodexIdentification.description(frame.hovered),
                     Math.max(1, (int) (Math.min(240, available) / scale))));
         }
@@ -390,6 +402,7 @@ final class CodexHeldVectorText {
             if (frame.producerOrigin == null) CodexLinks.pointAt(frame.hovered);
             else CodexLinks.pointAtProducer(frame.hovered, frame.producerOrigin);
         }
+        CodexLinks.pointAtLink(drawn ? frame.linkTarget : null, drawn ? frame.linkLabel : null);
         drawTooltip(frame);
     }
 }

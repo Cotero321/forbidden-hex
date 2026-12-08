@@ -17,7 +17,7 @@ final class CodexPaperArt {
         // Selection can move over a directory without turning its actual paper.
         int chapter = switch (view.level()) {
             case VOLUMES -> 31;
-            case ENTRIES -> 53 + view.volume();
+            case ENTRIES, SECTIONS -> 53 + view.volume();
             case SPECIMEN -> view.material().hashCode();
             case BODY -> CodexHeldIndex.entry(view.volume(), view.entry()).node().id().hashCode();
         };

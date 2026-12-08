@@ -3,7 +3,10 @@
     [
       "I had a lamp in each hand when I first saw it. By the time I hung them up, there was a book in the crook of my arm. The ink on the first page was still wet. I went to wipe it off and recognized my own fingerprint. That night I wrote my name and left an empty line for whoever came after me.",
       "The Forbidden Codex comes to you when you record your first encounter. Entering the Nether or discovering the Deep Dark for the first time can leave such a record. Open the Codex in your hand, pick a volume and a chapter, then turn the pages. Your Controls menu lists the keys. The World volume covers raw materials. Source and Alchemy tell you how to work them. Spellcraft covers words, engraving and wand assembly. Witchcraft holds plants, ovens and rituals. Look for a projection hint on structure pages.",
-      "A thought · The black fleck on the edge of the book had a notch I could feel with my thumb."
+      "A thought · The black fleck on the edge of the book had a notch I could feel with my thumb.",
+      "@link/forbidden_hex:sanity|",
+      "@link/forbidden_hex:words|",
+      "@link/forbidden_hex:source_energy|"
     ],
     [
       "Turn to this chapter's diagrams for replacing the Codex and finding Knowledge Fragments. Each eligible dungeon, abandoned mineshaft, desert pyramid, jungle temple, stronghold library or Ancient City chest has a separate 20% chance to yield one. With mob loot enabled, a qualifying personal kill independently has a 1% chance. Use a fragment to learn a random unknown word, weighted by spellcasting level. Once you know every word, the fragment stays in your hand.",
@@ -21,7 +24,8 @@
     [
       "I used to mark every fright on my cuff in red ink. The wash water ran red. I thought the memories would wash out too. When I went back into the cave, my hands still shook, but I could name what lived on the wall without lighting a lamp.",
       "Sanity (SAN) measures what you can bear right now. Cognition (COG) records encounters you have understood. A first encounter with something strange, too many nights awake and certain foods can change SAN. Below Y 0, block light of 7 or less starts the darkness cycle. Return to the light, remember what you ate and carry something that restores SAN.",
-      "A thought · That ink sac shone when it was still underwater."
+      "A thought · That ink sac shone when it was still underwater.",
+      "@link/forbidden_hex:white_restore_sanity|"
     ],
     [
       "The brewing diagrams begin with a Water Bottle and Awkward Potion, then show both tiers of sanity recovery potion. Glow Squid supply Glow Ink Sacs. See their drops page and the Source Workbench diagrams for the two concentrated tonics.",
@@ -57,7 +61,8 @@
     ],
     [
       "At 20% SAN or below, the natural effect begins. Staying in that range normally advances it after 30 seconds, then again after another 60. At 10% or below, the waits drop to 5 and 15 seconds. Restore SAN early. See Sanity and Cognition for restoratives.",
-      "A thought · I had already left the ritual ground. How could I still hear the bell?"
+      "A thought · I had already left the ritual ground. How could I still hear the bell?",
+      "@link/forbidden_hex:sanity|"
     ],
     [
       "The natural effect steps down from phase three at above 20%, phase two at above 22%, and phase one at above 24%. Each threshold must hold for 5 seconds. Several sources can affect you at once. If symptoms remain after SAN recovers, leave the ritual or fight and see what lingers."
@@ -150,7 +155,8 @@
     [
       "The trade diagrams group offers by grocer, herder and artisan. Each offer starts with eight uses. See Incineration Ruins for the Ember Gems awarded by a player kill.",
       "@ref/drop/forbidden_hex:withered_remnant|",
-      "@ref/drop/forbidden_hex:incineration_spirit|"
+      "@ref/drop/forbidden_hex:incineration_spirit|",
+      "@link/forbidden_hex:incineration|"
     ]
   ],
   "incineration": [
@@ -203,7 +209,9 @@
       "@ref/recipe/forbidden_hex:forbidden_hex_source_altar|",
       "@ref/recipe/forbidden_hex:source_workbench|",
       "@ref/recipe/minecraft:polished_deepslate|",
-      "@ref/recipe/minecraft:smooth_stone|"
+      "@ref/recipe/minecraft:smooth_stone|",
+      "@link/forbidden_hex:candles|",
+      "@link/forbidden_hex:altar_implements|"
     ],
     [
       "Lay a level rectangle three blocks long and two wide. Open the Source Altar plan in the Codex, press the projection key and use it on the ground. Your facing at placement sets the long axis. Place blocks where the ghosts appear until all six positions match. Use the formed altar to read its capacity and reserve.",
@@ -277,7 +285,9 @@
       "@ref/recipe/forbidden_hex:source_forbidden_hex_essence_block|",
       "@ref/recipe/forbidden_hex:source_forbidden_hex_altar_stone|",
       "@ref/recipe/forbidden_hex:source_forbidden_hex_mother_altar|",
-      "@ref/source/forbidden_hex:goat_horn|"
+      "@ref/source/forbidden_hex:goat_horn|",
+      "@link/forbidden_hex:source_energy|",
+      "@link/forbidden_hex:soul_crystal|"
     ],
     [
       "Reserve an area 16 by 16 blocks. Place the four central altar blocks in a 2 × 2 and aim the projection at its northwest block. Follow the plan for the eight matching outer blocks. Open the Codex to the Mother Altar projection, select a tier as prompted and use it on the ground. Follow the missing blocks shown by the ghosts. Tier I has the top and one layer below. Tier II adds one more layer. Heights are relative to the center.",
@@ -326,7 +336,10 @@
       "A thought · I heard someone speak a word that did not exist. His mouth would not close afterward.",
       "@ref/recipe/forbidden_hex:forbidden_hex_forbidden_codex|",
       "@ref/drop/forbidden_hex:knowledge_fragment|",
-      "The six word classes have separate dictionaries. See Building a spell for combination rules."
+      "The six word classes have separate dictionaries. See Building a spell for combination rules.",
+      "@link/forbidden_hex:forbidden_codex|",
+      "@link/forbidden_hex:word_structure|",
+      "@link/forbidden_hex:words_effect|"
     ],
     [
       "Words have their kinships. Some hold their own. Others only follow.",
@@ -343,12 +356,14 @@
       "A spell is organized into six word classes. Words are sorted by class regardless of the order in which you entered them.",
       "A normalized spell can have up to eight effective words. Above four it needs at least one timing word or modifier.",
       "Select a given word only once. An explicit default delivery and overlapping words in Blast + Field or Scatter + Fork merge when counting effective words.",
-      "Practice with one effect first. The Inscription Inlay Table checks combinations of two effects and accepts only those that match supported patterns."
+      "Practice with one effect first. The Inscription Inlay Table checks combinations of two effects and accepts only those that match supported patterns.",
+      "@link/forbidden_hex:words|"
     ]
   ],
   "words_effect": [
     [
-      "This dictionary reveals words you have learned. Unlearned words remain unreadable."
+      "This dictionary reveals words you have learned. Unlearned words remain unreadable.",
+      "@link/forbidden_hex:words|"
     ],
     [
       "@category/effect|Effect (23). Choose 1–2 per spell. Effects determine what the spell does."
@@ -356,7 +371,8 @@
   ],
   "words_delivery": [
     [
-      "This dictionary reveals words you have learned. Unlearned words remain unreadable."
+      "This dictionary reveals words you have learned. Unlearned words remain unreadable.",
+      "@link/forbidden_hex:words|"
     ],
     [
       "@category/delivery|Delivery (6). Choose up to one. Delivery determines how a spell reaches its target. A single effect may use its default delivery."
@@ -364,7 +380,8 @@
   ],
   "words_shape": [
     [
-      "This dictionary reveals words you have learned. Unlearned words remain unreadable."
+      "This dictionary reveals words you have learned. Unlearned words remain unreadable.",
+      "@link/forbidden_hex:words|"
     ],
     [
       "@category/shape|Shape (12). Shapes in the same group are mutually exclusive. They give the effect its spatial form."
@@ -372,7 +389,8 @@
   ],
   "words_timing": [
     [
-      "This dictionary reveals words you have learned. Unlearned words remain unreadable."
+      "This dictionary reveals words you have learned. Unlearned words remain unreadable.",
+      "@link/forbidden_hex:words|"
     ],
     [
       "@category/timing|Timing (7). Timing determines when and how many times the effect activates."
@@ -380,7 +398,8 @@
   ],
   "words_modifier": [
     [
-      "This dictionary reveals words you have learned. Unlearned words remain unreadable."
+      "This dictionary reveals words you have learned. Unlearned words remain unreadable.",
+      "@link/forbidden_hex:words|"
     ],
     [
       "@category/modifier|Modifier (15). Modifiers change speed, range, area and other parameters."
@@ -388,7 +407,8 @@
   ],
   "words_target": [
     [
-      "This dictionary reveals words you have learned. Unlearned words remain unreadable."
+      "This dictionary reveals words you have learned. Unlearned words remain unreadable.",
+      "@link/forbidden_hex:words|"
     ],
     [
       "@category/target|Target (3). Choose up to one. It determines who is affected and uses neither a word slot nor ink."
@@ -407,7 +427,10 @@
       "See the chapter's diagrams for the slots and yields.",
       "A thought · The tabletop groove was shallow, just deep enough for a fingernail.",
       "@ref/recipe/forbidden_hex:source_forbidden_hex_inscription_table|",
-      "@ref/recipe/forbidden_hex:source_forbidden_hex_magic_brush|"
+      "@ref/recipe/forbidden_hex:source_forbidden_hex_magic_brush|",
+      "@link/forbidden_hex:magic_cores|",
+      "@link/forbidden_hex:ink_making|",
+      "@link/forbidden_hex:word_structure|"
     ],
     [
       "I poured the ink in. The table remembered how much remained of each kind.",
@@ -438,7 +461,9 @@
       "The bottles were tied down with hemp after the shop closed. The keeper's sight had gone, yet he could fit all eleven stoppers in the dark. At the smallest, he guided my hand to its neck. The cord was wet and a little ink caught on my thumb.",
       "I washed three times and still carried a point of light in my fingerprint. The shop's doors had been taken down by the next day. The clerk found only one entry on credit. Arctumos, one stopper owed. I have kept it between the pages of the account book and still have no one to give it back to.",
       "A thought · The ink disperses outside the bottle. I still have no bottle.",
-      "Bottles, preparation and the eleven inks each have their own entries."
+      "Bottles, preparation and the eleven inks each have their own entries.",
+      "@link/forbidden_hex:ink_bottle|",
+      "@link/forbidden_hex:ink_making|"
     ],
     [
       "The same word makes a blaze in Ember Ink and a straightedge in Order Ink.",
@@ -453,7 +478,8 @@
     [
       "Good ink takes a good bottle. I spent a whole day gathering old glass by the kiln.",
       "Empty Ink Bottle recipe. At a Crafting Table, place Glass in the top left and top right and in the middle of row two. Place a Clay Ball in the center of the bottom row.",
-      "@ref/recipe/forbidden_hex:forbidden_hex_ink_bottle|"
+      "@ref/recipe/forbidden_hex:forbidden_hex_ink_bottle|",
+      "@link/forbidden_hex:inks|"
     ]
   ],
   "ink_making": [
@@ -462,7 +488,12 @@
       "Choose any of the three starter inks. Make an Empty Ink Bottle, then follow the Source Workbench diagram.",
       "@ink/1|Ink: Earth",
       "@ink/2|Ink: Gale",
-      "See the relevant ink entries’ diagrams for the slots and yields."
+      "See the relevant ink entries’ diagrams for the slots and yields.",
+      "@link/forbidden_hex:ink_ember|",
+      "@link/forbidden_hex:ink_earth|",
+      "@link/forbidden_hex:ink_gale|",
+      "@link/forbidden_hex:ink_bottle|",
+      "@link/forbidden_hex:inks|"
     ],
     [
       "Ink recipes. Put an Empty Ink Bottle in the Source Workbench center. Each batch yields one bottle of ink."
@@ -470,7 +501,8 @@
   ],
   "ink_ember": [
     [
-      "@ref/recipe/forbidden_hex:source_forbidden_hex_ink_ember|"
+      "@ref/recipe/forbidden_hex:source_forbidden_hex_ink_ember|",
+      "@link/forbidden_hex:inks|"
     ],
     [
       "@ink/0|Ink: Ember\nUnlock level: 1\nProperties: Flame and detonation. High cost and fast casting."
@@ -478,7 +510,8 @@
   ],
   "ink_earth": [
     [
-      "@ref/recipe/forbidden_hex:source_forbidden_hex_ink_earth|"
+      "@ref/recipe/forbidden_hex:source_forbidden_hex_ink_earth|",
+      "@link/forbidden_hex:inks|"
     ],
     [
       "@ink/1|Ink: Earth\nUnlock level: 1\nProperties: Earth and stability. Low cost and suited to self-protection."
@@ -486,7 +519,8 @@
   ],
   "ink_gale": [
     [
-      "@ref/recipe/forbidden_hex:source_forbidden_hex_ink_gale|"
+      "@ref/recipe/forbidden_hex:source_forbidden_hex_ink_gale|",
+      "@link/forbidden_hex:inks|"
     ],
     [
       "@ink/2|Ink: Gale\nUnlock level: 1\nProperties: Wind and momentum. Lowest cost and shortest cooldown."
@@ -494,7 +528,10 @@
   ],
   "ink_vine": [
     [
-      "The recipe diagram gives the ingredients and layout for Vine ink. See Empty ink bottles and Making your first ink for the preparation."
+      "The recipe diagram gives the ingredients and layout for Vine ink. See Empty ink bottles and Making your first ink for the preparation.",
+      "@link/forbidden_hex:ink_bottle|",
+      "@link/forbidden_hex:ink_making|",
+      "@link/forbidden_hex:inks|"
     ],
     [
       "@ink/3|Ink: Vine\nUnlock level: 2\nProperties: Growth and entanglement. Low cost and suited to field effects."
@@ -502,7 +539,10 @@
   ],
   "ink_blight": [
     [
-      "The recipe diagram gives the ingredients and layout for Blight ink. See Empty ink bottles and Making your first ink for the preparation."
+      "The recipe diagram gives the ingredients and layout for Blight ink. See Empty ink bottles and Making your first ink for the preparation.",
+      "@link/forbidden_hex:ink_bottle|",
+      "@link/forbidden_hex:ink_making|",
+      "@link/forbidden_hex:inks|"
     ],
     [
       "@ink/4|Ink: Blight\nUnlock level: 2\nProperties: Corrosion and decay. Suited to sustained weakening."
@@ -510,7 +550,10 @@
   ],
   "ink_order": [
     [
-      "The recipe diagram gives the ingredients and layout for Order ink. See Empty ink bottles and Making your first ink for the preparation."
+      "The recipe diagram gives the ingredients and layout for Order ink. See Empty ink bottles and Making your first ink for the preparation.",
+      "@link/forbidden_hex:ink_bottle|",
+      "@link/forbidden_hex:ink_making|",
+      "@link/forbidden_hex:inks|"
     ],
     [
       "@ink/5|Ink: Order\nUnlock level: 3\nProperties: Order and rules. High cost and precise control."
@@ -518,7 +561,10 @@
   ],
   "ink_chaos": [
     [
-      "The recipe diagram gives the ingredients and layout for Chaos ink. See Empty ink bottles and Making your first ink for the preparation."
+      "The recipe diagram gives the ingredients and layout for Chaos ink. See Empty ink bottles and Making your first ink for the preparation.",
+      "@link/forbidden_hex:ink_bottle|",
+      "@link/forbidden_hex:ink_making|",
+      "@link/forbidden_hex:inks|"
     ],
     [
       "@ink/6|Ink: Chaos\nUnlock level: 3\nProperties: Chaos"
@@ -526,7 +572,10 @@
   ],
   "ink_abyss": [
     [
-      "The recipe diagram gives the ingredients and layout for Abyss ink. See Empty ink bottles and Making your first ink for the preparation."
+      "The recipe diagram gives the ingredients and layout for Abyss ink. See Empty ink bottles and Making your first ink for the preparation.",
+      "@link/forbidden_hex:ink_bottle|",
+      "@link/forbidden_hex:ink_making|",
+      "@link/forbidden_hex:inks|"
     ],
     [
       "@ink/7|Ink: Abyss\nUnlock level: 4\nProperties: Abyss and suppression. High cost and slow casting."
@@ -534,7 +583,10 @@
   ],
   "ink_radiance": [
     [
-      "The recipe diagram gives the ingredients and layout for Radiance ink. See Empty ink bottles and Making your first ink for the preparation."
+      "The recipe diagram gives the ingredients and layout for Radiance ink. See Empty ink bottles and Making your first ink for the preparation.",
+      "@link/forbidden_hex:ink_bottle|",
+      "@link/forbidden_hex:ink_making|",
+      "@link/forbidden_hex:inks|"
     ],
     [
       "@ink/8|Ink: Radiance\nUnlock level: 5\nProperties: Light and cleansing. Long range."
@@ -542,7 +594,10 @@
   ],
   "ink_gloom": [
     [
-      "The recipe diagram gives the ingredients and layout for Gloom ink. See Empty ink bottles and Making your first ink for the preparation."
+      "The recipe diagram gives the ingredients and layout for Gloom ink. See Empty ink bottles and Making your first ink for the preparation.",
+      "@link/forbidden_hex:ink_bottle|",
+      "@link/forbidden_hex:ink_making|",
+      "@link/forbidden_hex:inks|"
     ],
     [
       "@ink/9|Ink: Gloom\nUnlock level: 5\nProperties: Dark and attached effects."
@@ -550,7 +605,10 @@
   ],
   "ink_astral": [
     [
-      "The recipe diagram gives the ingredients and layout for Astral ink. See Empty ink bottles and Making your first ink for the preparation."
+      "The recipe diagram gives the ingredients and layout for Astral ink. See Empty ink bottles and Making your first ink for the preparation.",
+      "@link/forbidden_hex:ink_bottle|",
+      "@link/forbidden_hex:ink_making|",
+      "@link/forbidden_hex:inks|"
     ],
     [
       "@ink/10|Ink: Astral\nUnlock level: 6\nProperties: Astral. Works only with the Sanity source."
@@ -564,7 +622,9 @@
       "Blank Magic Core recipe. Source Workbench.",
       "See the chapter's diagrams for the slots and yields.",
       "A thought · In my hand it barely weighed enough to hold a word.",
-      "@ref/recipe/forbidden_hex:source_forbidden_hex_magic_core_blank|"
+      "@ref/recipe/forbidden_hex:source_forbidden_hex_magic_core_blank|",
+      "@link/forbidden_hex:inscription|",
+      "@link/forbidden_hex:soul_crystal|"
     ],
     [
       "My fingertips cooled when I touched the green core. I set it aside and tried the dark and white cores in turn, writing down what each did.",
@@ -602,7 +662,10 @@
       "@ref/recipe/forbidden_hex:wand_parts/tip_copper|",
       "@ref/recipe/forbidden_hex:wand_parts/handle_wood|",
       "@ref/recipe/forbidden_hex:wand_parts/core_string|",
-      "@ref/recipe/forbidden_hex:forbidden_hex_wand|"
+      "@ref/recipe/forbidden_hex:forbidden_hex_wand|",
+      "@link/forbidden_hex:wand_tips|",
+      "@link/forbidden_hex:wand_handles|",
+      "@link/forbidden_hex:wand_cores|"
     ],
     [
       "I knew the core was awake when the tip lit up.",
@@ -621,7 +684,10 @@
       "Each metal has a temper, even after it takes the shape of a tip.",
       "Wand Assembly opens the starter parts. Basic and Intermediate parts belong here. Advanced, Ultimate and Pinnacle require Refined Parts, after this chapter and Source Machines in Alchemy.",
       "A thought · I filed a sliver of Netherite and the filings formed an arrow on the table.",
-      "Tips, handles and cores have separate entries, followed by the shared material costs and trait guides."
+      "Tips, handles and cores have separate entries, followed by the shared material costs and trait guides.",
+      "@link/forbidden_hex:wand_part_materials|",
+      "@link/forbidden_hex:wand_casting_traits|",
+      "@link/forbidden_hex:wand_pool_traits|"
     ],
     [
       "A thought · The same silver puts a little violet light at the tip after activation."
@@ -632,7 +698,11 @@
       "The material determines which part you can make with it.",
       "Tier multiplies trait strength. Basic ×1.0, Intermediate ×1.5, Advanced ×2.0, Ultimate ×2.6 and Pinnacle ×3.2. Activated stock adds a ×1.25 multiplier.",
       "Turn to Wand tips, Wand handles and Wand cores for the ingredients, slots and Source Energy costs of wand tips, handles and cores.",
-      "Source Energy costs 15 for starter vanilla materials, 25 for regular vanilla materials, 30 for Basic, 45 for Intermediate, 65 for Advanced, 90 for Ultimate and 120 for Pinnacle. Activated parts cost ×1.5."
+      "Source Energy costs 15 for starter vanilla materials, 25 for regular vanilla materials, 30 for Basic, 45 for Intermediate, 65 for Advanced, 90 for Ultimate and 120 for Pinnacle. Activated parts cost ×1.5.",
+      "@link/forbidden_hex:wand_tips|",
+      "@link/forbidden_hex:wand_handles|",
+      "@link/forbidden_hex:wand_cores|",
+      "@link/forbidden_hex:wand_parts|"
     ],
     [
       "Before changing parts, check which slot your material fits and how it changes the same spell. A Copper Tip saves energy. An Iron Tip boosts spell power and takes longer to start a cast. The parts catalog shows stats and Source Workbench ingredients for the materials you have handled."
@@ -647,7 +717,8 @@
       "Trait: Power\nEffect, before tier scaling: More spell power",
       "Trait: Heaviness\nEffect, before tier scaling: More spell power and longer windup",
       "Trait: Offense\nEffect, before tier scaling: Shorter offensive cooldown and lower offensive costs. Slightly higher defensive costs.",
-      "Trait: Defense\nEffect, before tier scaling: Shorter defensive cooldown and lower defensive costs. Slightly higher offensive costs."
+      "Trait: Defense\nEffect, before tier scaling: Shorter defensive cooldown and lower defensive costs. Slightly higher offensive costs.",
+      "@link/forbidden_hex:wand_parts|"
     ]
   ],
   "wand_pool_traits": [
@@ -655,25 +726,32 @@
       "Trait: Reserve\nEffect, before tier scaling: Larger wand reserve",
       "Trait: Recovery\nEffect, before tier scaling: Faster wand reserve recovery",
       "Trait: Sanity, Life, Dark or White affinity\nEffect, before tier scaling: Lower cost and shorter cooldown for the matching source",
-      "Trait: Ink affinity\nEffect, before tier scaling: Lower cost for the matching ink"
+      "Trait: Ink affinity\nEffect, before tier scaling: Lower cost for the matching ink",
+      "@link/forbidden_hex:wand_parts|"
     ]
   ],
   "wand_tips": [
     [
       "Metal makes tips, granting spell power and properties such as speed, cooldown and cost.",
-      "The diagrams list the corresponding parts whose materials you have handled. See Part materials and costs for tiers, trait multipliers and Source Energy costs."
+      "The diagrams list the corresponding parts whose materials you have handled. See Part materials and costs for tiers, trait multipliers and Source Energy costs.",
+      "@link/forbidden_hex:wand_part_materials|",
+      "@link/forbidden_hex:wand_parts|"
     ]
   ],
   "wand_handles": [
     [
       "Leather makes handles, improving reserve capacity and recovery.",
-      "The diagrams list the corresponding parts whose materials you have handled. See Part materials and costs for tiers, trait multipliers and Source Energy costs."
+      "The diagrams list the corresponding parts whose materials you have handled. See Part materials and costs for tiers, trait multipliers and Source Energy costs.",
+      "@link/forbidden_hex:wand_part_materials|",
+      "@link/forbidden_hex:wand_parts|"
     ]
   ],
   "wand_cores": [
     [
       "Thread and silk make wand cores, with the largest spell-power bonuses.",
-      "The diagrams list the corresponding parts whose materials you have handled. See Part materials and costs for tiers, trait multipliers and Source Energy costs."
+      "The diagrams list the corresponding parts whose materials you have handled. See Part materials and costs for tiers, trait multipliers and Source Energy costs.",
+      "@link/forbidden_hex:wand_part_materials|",
+      "@link/forbidden_hex:wand_parts|"
     ]
   ],
   "wand_refined": [
@@ -681,7 +759,10 @@
       "I cut an old roll of silk from my drawer into two equal lengths. One went with my apprentice for activation, the other stayed under the lamp. She returned late and its bamboo spool was still rolling gently. We each pinched a strand and hung the two lengths on the same needle. By the time the wick nearly reached the copper cup, the old silk had sagged.",
       "She asked which column to put the silk in tomorrow. I drew a line under the one we had used and pushed the pencil toward her.",
       "Advanced, Ultimate and Pinnacle materials still fit the tip, handle or core slot. Find ordinary part diagrams after obtaining ordinary stock. Activated variants appear after you obtain the activated material. See the diagrams for slots and energy costs and Transmutation for activation.",
-      "A thought · Why take two bamboo spools for the same silk?"
+      "A thought · Why take two bamboo spools for the same silk?",
+      "@link/forbidden_hex:transmutation|",
+      "@link/forbidden_hex:wand_part_materials|",
+      "@link/forbidden_hex:source_machines|"
     ],
     [
       "For ancient spells, add the spell power from armor and the three wand parts. The bonus caps at +100%. Beyond that, choose shorter cooldowns, lower costs for your source or faster recovery. Each listed multiplier is the value from that part alone.",
@@ -698,7 +779,9 @@
       "Wand cost, cooldown and spell power apply to ancient spells.",
       "Each core has a single spell bound to it. Look up its separate entry by name after obtaining the core.",
       "A thought · The core turned over in my palm as though my wand was too new for it.",
-      "See Ancient cores in ruins for sources. Each spell has its own entry and is revealed only after you handle its core. See Reading spell records for the notation."
+      "See Ancient cores in ruins for sources. Each spell has its own entry and is revealed only after you handle its core. See Reading spell records for the notation.",
+      "@link/forbidden_hex:ancient_core_sources|",
+      "@link/forbidden_hex:ancient_spell_notation|"
     ],
     [
       "Some ancient spells temporarily summon the magic sword Eikalandu, freeze an Ancient Frost Bridge or raise an Ancient Rampart. Their creations vanish when the spell ends.",
@@ -710,462 +793,592 @@
       "Find Ancient Spell Cores in structure chests. Dungeons, abandoned mineshafts and shipwreck supply chests have a 9% chance each. Desert pyramids, jungle temples, igloos, ruined portals, pillager outposts and Nether fortresses have 14%. Stronghold libraries, woodland mansions, bastion treasure rooms, Ancient Cities and End Cities have 22%.",
       "See the source pages for eligible chests and the conditions for each roll.",
       "@ref/source/forbidden_hex:ancient_core/simple_dungeon|",
-      "@ref/source/forbidden_hex:ancient_core/stronghold_library|"
+      "@ref/source/forbidden_hex:ancient_core/stronghold_library|",
+      "@link/forbidden_hex:ancient_spells|"
     ]
   ],
   "ancient_spell_notation": [
     [],
     [
       "Cooldowns are in seconds. Equipment and wand modifiers apply to the base cost. Channeling costs are charged as you cast.",
-      "A is the spell's output multiplier. Add armor and wand spell power, capped at +100%, then add 1 and multiply by the wand output factor for that spell. P is A minus 1. With +25% spell power and a wand output factor of 1, A is 1.25 and P is 0.25. A hit for 6A deals 7.5 base damage. Min picks the smaller value and floor rounds down."
+      "A is the spell's output multiplier. Add armor and wand spell power, capped at +100%, then add 1 and multiply by the wand output factor for that spell. P is A minus 1. With +25% spell power and a wand output factor of 1, A is 1.25 and P is 0.25. A hit for 6A deals 7.5 base damage. Min picks the smaller value and floor rounds down.",
+      "@link/forbidden_hex:ancient_spells|"
     ]
   ],
   "ancient_undead_bane": [
     [],
     [
       "@ancient/undead_bane|Core: Undead Bane\nTier: 1\nMagic source: White\nBase cost: 95\nCooldown / minimum (seconds): 20 / 14\nEffect: Your attacks against undead deal an additional 4A damage.",
-      "See Reading spell records for cost, cooldown, A and P."
+      "See Reading spell records for cost, cooldown, A and P.",
+      "@link/forbidden_hex:ancient_spell_notation|",
+      "@link/forbidden_hex:ancient_spells|"
     ]
   ],
   "ancient_arthropod_bane": [
     [],
     [
       "@ancient/arthropod_bane|Core: Arthropod Bane\nTier: 1\nMagic source: Green\nBase cost: 90\nCooldown / minimum (seconds): 20 / 14\nEffect: Your attacks against arthropods deal an additional 4A damage.",
-      "See Reading spell records for cost, cooldown, A and P."
+      "See Reading spell records for cost, cooldown, A and P.",
+      "@link/forbidden_hex:ancient_spell_notation|",
+      "@link/forbidden_hex:ancient_spells|"
     ]
   ],
   "ancient_homing_missiles": [
     [],
     [
       "@ancient/homing_missiles|Core: Homing Missiles\nTier: 1\nMagic source: Black\nBase cost: 90\nCooldown / minimum (seconds): 4 / 1\nEffect: Fires exactly three homing missiles for 2A each. Suggested acquisition distance is 16 blocks.",
-      "See Reading spell records for cost, cooldown, A and P."
+      "See Reading spell records for cost, cooldown, A and P.",
+      "@link/forbidden_hex:ancient_spell_notation|",
+      "@link/forbidden_hex:ancient_spells|"
     ]
   ],
   "ancient_ice_arrow": [
     [],
     [
       "@ancient/ice_arrow|Core: Ice Arrow\nTier: 1\nMagic source: Black\nBase cost: 95\nCooldown / minimum (seconds): 6 / 2\nEffect: The arrow hits for 6A and slows by 20%. Suggested aiming distance is 20 blocks.",
-      "See Reading spell records for cost, cooldown, A and P."
+      "See Reading spell records for cost, cooldown, A and P.",
+      "@link/forbidden_hex:ancient_spell_notation|",
+      "@link/forbidden_hex:ancient_spells|"
     ]
   ],
   "ancient_antidote": [
     [],
     [
       "@ancient/antidote|Core: Antidote\nTier: 1\nMagic source: Green\nBase cost: 65\nCooldown / minimum (seconds): 12 / 4\nEffect: Clears poison from the caster and grants immunity to poison for min(6, 2A) seconds.",
-      "See Reading spell records for cost, cooldown, A and P."
+      "See Reading spell records for cost, cooldown, A and P.",
+      "@link/forbidden_hex:ancient_spell_notation|",
+      "@link/forbidden_hex:ancient_spells|"
     ]
   ],
   "ancient_floating_light": [
     [],
     [
       "@ancient/floating_light|Core: Floating Light\nTier: 1\nMagic source: White\nBase cost: 45\nCooldown / minimum (seconds): 3 / 1\nEffect: Summons a light beside the caster for min(180, 60A) seconds.",
-      "See Reading spell records for cost, cooldown, A and P."
+      "See Reading spell records for cost, cooldown, A and P.",
+      "@link/forbidden_hex:ancient_spell_notation|",
+      "@link/forbidden_hex:ancient_spells|"
     ]
   ],
   "ancient_repulse": [
     [],
     [
       "@ancient/repulse|Core: Repulse\nTier: 1\nMagic source: Black\nBase cost: 75\nCooldown / minimum (seconds): 5 / 2\nEffect: Deals 4A to one target and pushes it back up to 4 blocks. Suggested distance is 10 blocks.",
-      "See Reading spell records for cost, cooldown, A and P."
+      "See Reading spell records for cost, cooldown, A and P.",
+      "@link/forbidden_hex:ancient_spell_notation|",
+      "@link/forbidden_hex:ancient_spells|"
     ]
   ],
   "ancient_pull": [
     [],
     [
       "@ancient/pull|Core: Draw In\nTier: 1\nMagic source: Black\nBase cost: 75\nCooldown / minimum (seconds): 6 / 2\nEffect: Deals 3A to one target and pulls it up to 3 blocks closer. Suggested distance is 10 blocks.",
-      "See Reading spell records for cost, cooldown, A and P."
+      "See Reading spell records for cost, cooldown, A and P.",
+      "@link/forbidden_hex:ancient_spell_notation|",
+      "@link/forbidden_hex:ancient_spells|"
     ]
   ],
   "ancient_armor_splinter": [
     [],
     [
       "@ancient/armor_splinter|Core: Armor Splinter\nTier: 1\nMagic source: Black\nBase cost: 115\nCooldown / minimum (seconds): 8 / 3\nEffect: Deals 6A and strips 3 armor from one target. Suggested distance is 14 blocks.",
-      "See Reading spell records for cost, cooldown, A and P."
+      "See Reading spell records for cost, cooldown, A and P.",
+      "@link/forbidden_hex:ancient_spell_notation|",
+      "@link/forbidden_hex:ancient_spells|"
     ]
   ],
   "ancient_bind_feet": [
     [],
     [
       "@ancient/bind_feet|Core: Bind Feet\nTier: 1\nMagic source: Gray\nBase cost: 85\nCooldown / minimum (seconds): 8 / 4\nEffect: Slows one target by 50%. Range is min(24, 12 × (1 + 0.5P)) blocks.",
-      "See Reading spell records for cost, cooldown, A and P."
+      "See Reading spell records for cost, cooldown, A and P.",
+      "@link/forbidden_hex:ancient_spell_notation|",
+      "@link/forbidden_hex:ancient_spells|"
     ]
   ],
   "ancient_mend": [
     [],
     [
       "@ancient/mend|Core: Mend\nTier: 1\nMagic source: Green\nBase cost: 100\nCooldown / minimum (seconds): 12 / 6\nEffect: Restores 4A health to the caster.",
-      "See Reading spell records for cost, cooldown, A and P."
+      "See Reading spell records for cost, cooldown, A and P.",
+      "@link/forbidden_hex:ancient_spell_notation|",
+      "@link/forbidden_hex:ancient_spells|"
     ]
   ],
   "ancient_echo_scout": [
     [],
     [
       "@ancient/echo_scout|Core: Echo Scout\nTier: 1\nMagic source: Gray\nBase cost: 85\nCooldown / minimum (seconds): 12 / 5\nEffect: Shows the outline of nearby creatures within min(24, 12 × (1 + 0.5P)) blocks.",
-      "See Reading spell records for cost, cooldown, A and P."
+      "See Reading spell records for cost, cooldown, A and P.",
+      "@link/forbidden_hex:ancient_spell_notation|",
+      "@link/forbidden_hex:ancient_spells|"
     ]
   ],
   "ancient_kindle": [
     [],
     [
       "@ancient/kindle|Core: Kindle\nTier: 1\nMagic source: Black\nBase cost: 60\nCooldown / minimum (seconds): 4 / 1\nEffect: The spark deals 4A on hit and can light campfires and candles. Suggested distance is 12 blocks.",
-      "See Reading spell records for cost, cooldown, A and P."
+      "See Reading spell records for cost, cooldown, A and P.",
+      "@link/forbidden_hex:ancient_spell_notation|",
+      "@link/forbidden_hex:ancient_spells|"
     ]
   ],
   "ancient_frost_bridge": [
     [],
     [
       "@ancient/frost_bridge|Core: Frost Bridge\nTier: 1\nMagic source: White\nBase cost: 90\nCooldown / minimum (seconds): 10 / 4\nEffect: Makes a temporary ice bridge 6 blocks long and 2 wide over water. It lasts min(15, 8 × (1 + 0.5P)) seconds.",
-      "See Reading spell records for cost, cooldown, A and P."
+      "See Reading spell records for cost, cooldown, A and P.",
+      "@link/forbidden_hex:ancient_spell_notation|",
+      "@link/forbidden_hex:ancient_spells|"
     ]
   ],
   "ancient_wall_crawl": [
     [],
     [
       "@ancient/wall_crawl|Core: Wall Crawl\nTier: 1\nMagic source: Green\nBase cost: 95\nCooldown / minimum (seconds): 18 / 10\nEffect: Climb along adjacent walls for min(10, 6 × (1 + 0.5P)) seconds.",
-      "See Reading spell records for cost, cooldown, A and P."
+      "See Reading spell records for cost, cooldown, A and P.",
+      "@link/forbidden_hex:ancient_spell_notation|",
+      "@link/forbidden_hex:ancient_spells|"
     ]
   ],
   "ancient_tracking_mark": [
     [],
     [
       "@ancient/tracking_mark|Core: Tracking Mark\nTier: 1\nMagic source: Gray\nBase cost: 85\nCooldown / minimum (seconds): 8 / 3\nEffect: Marks one visible target within 24 blocks and shares tracking with allies for min(30, 15 × (1 + 0.5P)) seconds.",
-      "See Reading spell records for cost, cooldown, A and P."
+      "See Reading spell records for cost, cooldown, A and P.",
+      "@link/forbidden_hex:ancient_spell_notation|",
+      "@link/forbidden_hex:ancient_spells|"
     ]
   ],
   "ancient_sonic_boom": [
     [],
     [
       "@ancient/sonic_boom|Core: Sonic Boom\nTier: 2\nMagic source: Black\nBase cost: 145\nCooldown / minimum (seconds): 8 / 2\nEffect: Sends a shock ahead for 10A damage. Suggested path is 16 blocks long with a 1 × 1 cross-section.",
-      "See Reading spell records for cost, cooldown, A and P."
+      "See Reading spell records for cost, cooldown, A and P.",
+      "@link/forbidden_hex:ancient_spell_notation|",
+      "@link/forbidden_hex:ancient_spells|"
     ]
   ],
   "ancient_temporary_enchant": [
     [],
     [
       "@ancient/temporary_enchant|Core: Temporary Enchant\nTier: 2\nMagic source: White\nBase cost: 175\nCooldown / minimum (seconds): 20 / 12\nEffect: A weapon hit deals an additional 3A. The spell uses a fixed enchantment.",
-      "See Reading spell records for cost, cooldown, A and P."
+      "See Reading spell records for cost, cooldown, A and P.",
+      "@link/forbidden_hex:ancient_spell_notation|",
+      "@link/forbidden_hex:ancient_spells|"
     ]
   ],
   "ancient_stupefy": [
     [],
     [
       "@ancient/stupefy|Core: Stupefy\nTier: 2\nMagic source: Gray\nBase cost: 190\nCooldown / minimum (seconds): 12 / 6\nEffect: Disables one target's AI at up to min(24, 12 × (1 + 0.5P)) blocks. An attack that wakes it first deals double damage of its own type.",
-      "See Reading spell records for cost, cooldown, A and P."
+      "See Reading spell records for cost, cooldown, A and P.",
+      "@link/forbidden_hex:ancient_spell_notation|",
+      "@link/forbidden_hex:ancient_spells|"
     ]
   ],
   "ancient_flame_breath": [
     [],
     [
       "@ancient/flame_breath|Core: Flame Breath\nTier: 2\nMagic source: Black\nBase cost: 80\nCooldown / minimum (seconds): 12 / 3\nEffect: Breathes flame ahead for 4A per second, 2A per hit. Suggested cone length is 8 blocks.",
-      "See Reading spell records for cost, cooldown, A and P."
+      "See Reading spell records for cost, cooldown, A and P.",
+      "@link/forbidden_hex:ancient_spell_notation|",
+      "@link/forbidden_hex:ancient_spells|"
     ]
   ],
   "ancient_chain_lightning": [
     [],
     [
       "@ancient/chain_lightning|Core: Chain Lightning\nTier: 2\nMagic source: Black\nBase cost: 220\nCooldown / minimum (seconds): 10 / 3\nEffect: Hits up to four distinct targets for 8A, 6A, 4A and 2A in sequence. Suggested first range is 16 blocks with 5-block jumps.",
-      "See Reading spell records for cost, cooldown, A and P."
+      "See Reading spell records for cost, cooldown, A and P.",
+      "@link/forbidden_hex:ancient_spell_notation|",
+      "@link/forbidden_hex:ancient_spells|"
     ]
   ],
   "ancient_frost_trap": [
     [],
     [
       "@ancient/frost_trap|Core: Frost Trap\nTier: 2\nMagic source: White\nBase cost: 150\nCooldown / minimum (seconds): 12 / 4\nEffect: Sets a trap that deals 8A and restricts movement for 2 seconds. Suggested trigger radius is 1.5 blocks.",
-      "See Reading spell records for cost, cooldown, A and P."
+      "See Reading spell records for cost, cooldown, A and P.",
+      "@link/forbidden_hex:ancient_spell_notation|",
+      "@link/forbidden_hex:ancient_spells|"
     ]
   ],
   "ancient_blink": [
     [],
     [
       "@ancient/blink|Core: Blink\nTier: 2\nMagic source: Gray\nBase cost: 145\nCooldown / minimum (seconds): 10 / 3\nEffect: Moves the caster min(16, 8 × (1 + 0.5P)) blocks.",
-      "See Reading spell records for cost, cooldown, A and P."
+      "See Reading spell records for cost, cooldown, A and P.",
+      "@link/forbidden_hex:ancient_spell_notation|",
+      "@link/forbidden_hex:ancient_spells|"
     ]
   ],
   "ancient_life_siphon": [
     [],
     [
       "@ancient/life_siphon|Core: Life Siphon\nTier: 2\nMagic source: Green\nBase cost: 60\nCooldown / minimum (seconds): 12 / 3\nEffect: Deals 3A per second to one target and restores 50% of its actual health lost. Suggested range is 10 blocks.",
-      "See Reading spell records for cost, cooldown, A and P."
+      "See Reading spell records for cost, cooldown, A and P.",
+      "@link/forbidden_hex:ancient_spell_notation|",
+      "@link/forbidden_hex:ancient_spells|"
     ]
   ],
   "ancient_swap": [
     [],
     [
       "@ancient/swap|Core: Switching Charm\nTier: 2\nMagic source: Gray\nBase cost: 230\nCooldown / minimum (seconds): 18 / 6\nEffect: Swap positions with a visible eligible target within min(20, 10 × (1 + 0.5P)) blocks.",
-      "See Reading spell records for cost, cooldown, A and P."
+      "See Reading spell records for cost, cooldown, A and P.",
+      "@link/forbidden_hex:ancient_spell_notation|",
+      "@link/forbidden_hex:ancient_spells|"
     ]
   ],
   "ancient_silence": [
     [],
     [
       "@ancient/silence|Core: Spell Seal\nTier: 2\nMagic source: Gray\nBase cost: 175\nCooldown / minimum (seconds): 14 / 6\nEffect: Interrupts eligible casts and prevents active spellcasting. Range is min(24, 12 × (1 + 0.5P)) blocks.",
-      "See Reading spell records for cost, cooldown, A and P."
+      "See Reading spell records for cost, cooldown, A and P.",
+      "@link/forbidden_hex:ancient_spell_notation|",
+      "@link/forbidden_hex:ancient_spells|"
     ]
   ],
   "ancient_shield_splinter": [
     [],
     [
       "@ancient/shield_splinter|Core: Shield Splinter\nTier: 2\nMagic source: Black\nBase cost: 235\nCooldown / minimum (seconds): 16 / 6\nEffect: Strikes the same target three times for 6A each. Each hit checks its shield separately. Suggested distance is 8 blocks.",
-      "See Reading spell records for cost, cooldown, A and P."
+      "See Reading spell records for cost, cooldown, A and P.",
+      "@link/forbidden_hex:ancient_spell_notation|",
+      "@link/forbidden_hex:ancient_spells|"
     ]
   ],
   "ancient_counter_sigil": [
     [],
     [
       "@ancient/counter_sigil|Core: Counter Sigil\nTier: 2\nMagic source: White\nBase cost: 185\nCooldown / minimum (seconds): 18 / 8\nEffect: Retaliates for 10A after you actually lose health if the attacker is visible and within 16 blocks.",
-      "See Reading spell records for cost, cooldown, A and P."
+      "See Reading spell records for cost, cooldown, A and P.",
+      "@link/forbidden_hex:ancient_spell_notation|",
+      "@link/forbidden_hex:ancient_spells|"
     ]
   ],
   "ancient_disarm": [
     [],
     [
       "@ancient/disarm|Core: Disarming Charm\nTier: 2\nMagic source: Gray\nBase cost: 195\nCooldown / minimum (seconds): 14 / 6\nEffect: Blocks melee, ranged and active offensive spells. Range is min(24, 12 × (1 + 0.5P)) blocks.",
-      "See Reading spell records for cost, cooldown, A and P."
+      "See Reading spell records for cost, cooldown, A and P.",
+      "@link/forbidden_hex:ancient_spell_notation|",
+      "@link/forbidden_hex:ancient_spells|"
     ]
   ],
   "ancient_wind_screen": [
     [],
     [
       "@ancient/wind_screen|Core: Wind Screen\nTier: 2\nMagic source: White\nBase cost: 190\nCooldown / minimum (seconds): 20 / 10\nEffect: Raises a 3 × 3 screen with total absorption of 12A. Excess damage continues through when that capacity runs out.",
-      "See Reading spell records for cost, cooldown, A and P."
+      "See Reading spell records for cost, cooldown, A and P.",
+      "@link/forbidden_hex:ancient_spell_notation|",
+      "@link/forbidden_hex:ancient_spells|"
     ]
   ],
   "ancient_purge_field": [
     [],
     [
       "@ancient/purge_field|Core: Purging Circle\nTier: 2\nMagic source: White\nBase cost: 170\nCooldown / minimum (seconds): 18 / 8\nEffect: Clears eligible lingering poison, dragon breath and similar fields. Radius is min(5, 3 × (1 + 0.5P)) blocks. Suggested placement range is 12 blocks.",
-      "See Reading spell records for cost, cooldown, A and P."
+      "See Reading spell records for cost, cooldown, A and P.",
+      "@link/forbidden_hex:ancient_spell_notation|",
+      "@link/forbidden_hex:ancient_spells|"
     ]
   ],
   "ancient_rescue_hand": [
     [],
     [
       "@ancient/rescue_hand|Core: Rescue Hand\nTier: 2\nMagic source: White\nBase cost: 175\nCooldown / minimum (seconds): 18 / 8\nEffect: Pulls one eligible ally or friendly follower to safe open space. Range is min(24, 12 × (1 + 0.5P)) blocks.",
-      "See Reading spell records for cost, cooldown, A and P."
+      "See Reading spell records for cost, cooldown, A and P.",
+      "@link/forbidden_hex:ancient_spell_notation|",
+      "@link/forbidden_hex:ancient_spells|"
     ]
   ],
   "ancient_self_burst": [
     [],
     [
       "@ancient/self_burst|Core: Self Burst\nTier: 3\nMagic source: Black\nBase cost: 285\nCooldown / minimum (seconds): 25 / 10\nEffect: Deals 24A within 5 blocks of the caster.",
-      "See Reading spell records for cost, cooldown, A and P."
+      "See Reading spell records for cost, cooldown, A and P.",
+      "@link/forbidden_hex:ancient_spell_notation|",
+      "@link/forbidden_hex:ancient_spells|"
     ]
   ],
   "ancient_vex_summon": [
     [],
     [
       "@ancient/vex_summon|Core: Vex Summon\nTier: 3\nMagic source: Black\nBase cost: 430\nCooldown / minimum (seconds): 30 / 10\nEffect: Summons exactly two Vexes. Each of their hits deals 3A.",
-      "See Reading spell records for cost, cooldown, A and P."
+      "See Reading spell records for cost, cooldown, A and P.",
+      "@link/forbidden_hex:ancient_spell_notation|",
+      "@link/forbidden_hex:ancient_spells|"
     ]
   ],
   "ancient_dragon_bomb": [
     [],
     [
       "@ancient/dragon_bomb|Core: Dragon Breath Bomb\nTier: 3\nMagic source: Black\nBase cost: 370\nCooldown / minimum (seconds): 16 / 6\nEffect: Impact deals 12A and the lingering field 2A per second, up to 22A total to one target. Suggested throw range is 16 blocks and field radius is 3.",
-      "See Reading spell records for cost, cooldown, A and P."
+      "See Reading spell records for cost, cooldown, A and P.",
+      "@link/forbidden_hex:ancient_spell_notation|",
+      "@link/forbidden_hex:ancient_spells|"
     ]
   ],
   "ancient_wither_bomb": [
     [],
     [
       "@ancient/wither_bomb|Core: Nether Wither Bomb\nTier: 3\nMagic source: Black\nBase cost: 420\nCooldown / minimum (seconds): 18 / 6\nEffect: Impact deals 14A and erosion 2A per second, up to 26A total. Suggested throw range is 16 blocks.",
-      "See Reading spell records for cost, cooldown, A and P."
+      "See Reading spell records for cost, cooldown, A and P.",
+      "@link/forbidden_hex:ancient_spell_notation|",
+      "@link/forbidden_hex:ancient_spells|"
     ]
   ],
   "ancient_core_eruption": [
     [],
     [
       "@ancient/core_eruption|Core: Core Eruption\nTier: 3\nMagic source: Black\nBase cost: 370\nCooldown / minimum (seconds): 20 / 6\nEffect: Erupts for 22A around the chosen ground point. Suggested placement range is 16 blocks and radius is 4.",
-      "See Reading spell records for cost, cooldown, A and P."
+      "See Reading spell records for cost, cooldown, A and P.",
+      "@link/forbidden_hex:ancient_spell_notation|",
+      "@link/forbidden_hex:ancient_spells|"
     ]
   ],
   "ancient_treasure_sight": [
     [],
     [
       "@ancient/treasure_sight|Core: Treasure Sight\nTier: 3\nMagic source: Gray\nBase cost: 250\nCooldown / minimum (seconds): 45 / 25\nEffect: Reveals ores and chests within min(40, 20 × (1 + 0.5P)) blocks. Extra yield has a 10% chance.",
-      "See Reading spell records for cost, cooldown, A and P."
+      "See Reading spell records for cost, cooldown, A and P.",
+      "@link/forbidden_hex:ancient_spell_notation|",
+      "@link/forbidden_hex:ancient_spells|"
     ]
   ],
   "ancient_orbiting_ward": [
     [],
     [
       "@ancient/orbiting_ward|Core: Orbiting Ward\nTier: 3\nMagic source: White\nBase cost: 430\nCooldown / minimum (seconds): 30 / 18\nEffect: With k = floor(P / 0.2), creates 2 + k wards orbiting at 90 × (1 + 0.1k) degrees per second. Each absorbs 5 + 0.5k damage.",
-      "See Reading spell records for cost, cooldown, A and P."
+      "See Reading spell records for cost, cooldown, A and P.",
+      "@link/forbidden_hex:ancient_spell_notation|",
+      "@link/forbidden_hex:ancient_spells|"
     ]
   ],
   "ancient_thundercloud": [
     [],
     [
       "@ancient/thundercloud|Core: Thundercloud\nTier: 3\nMagic source: Black\nBase cost: 395\nCooldown / minimum (seconds): 24 / 10\nEffect: Each strike selects one enemy in the area and deals 6A. Suggested placement range is 20 blocks and cloud radius is 5.",
-      "See Reading spell records for cost, cooldown, A and P."
+      "See Reading spell records for cost, cooldown, A and P.",
+      "@link/forbidden_hex:ancient_spell_notation|",
+      "@link/forbidden_hex:ancient_spells|"
     ]
   ],
   "ancient_magma_rift": [
     [],
     [
       "@ancient/magma_rift|Core: Magma Rift\nTier: 3\nMagic source: Black\nBase cost: 440\nCooldown / minimum (seconds): 22 / 8\nEffect: Scorches a ground strip 12 blocks long and 2 wide. Deals 5A per second, up to 25A total.",
-      "See Reading spell records for cost, cooldown, A and P."
+      "See Reading spell records for cost, cooldown, A and P.",
+      "@link/forbidden_hex:ancient_spell_notation|",
+      "@link/forbidden_hex:ancient_spells|"
     ]
   ],
   "ancient_soul_anchor": [
     [],
     [
       "@ancient/soul_anchor|Core: Soul Anchor\nTier: 3\nMagic source: Gray\nBase cost: 270\nCooldown / minimum (seconds): 24 / 10\nEffect: Restricts eligible combat blinks and teleports. Suggested single-target range is 16 blocks.",
-      "See Reading spell records for cost, cooldown, A and P."
+      "See Reading spell records for cost, cooldown, A and P.",
+      "@link/forbidden_hex:ancient_spell_notation|",
+      "@link/forbidden_hex:ancient_spells|"
     ]
   ],
   "ancient_soul_chain": [
     [],
     [
       "@ancient/soul_chain|Core: Soul Chain\nTier: 3\nMagic source: Gray\nBase cost: 500\nCooldown / minimum (seconds): 28 / 12\nEffect: Links a fixed group of enemies within 6 blocks, up to min(5, 3 + floor(P / 0.5)). Each other member receives min(30%, 15% + 10% × P) of the damage you deal to their linked ally's actual health.",
-      "See Reading spell records for cost, cooldown, A and P."
+      "See Reading spell records for cost, cooldown, A and P.",
+      "@link/forbidden_hex:ancient_spell_notation|",
+      "@link/forbidden_hex:ancient_spells|"
     ]
   ],
   "ancient_healing_bane": [
     [],
     [
       "@ancient/healing_bane|Core: Healing Bane\nTier: 3\nMagic source: Black\nBase cost: 350\nCooldown / minimum (seconds): 24 / 10\nEffect: Deals 8A within 4 blocks of the chosen point and reduces targets' received healing by 50%. Suggested placement range is 16 blocks.",
-      "See Reading spell records for cost, cooldown, A and P."
+      "See Reading spell records for cost, cooldown, A and P.",
+      "@link/forbidden_hex:ancient_spell_notation|",
+      "@link/forbidden_hex:ancient_spells|"
     ]
   ],
   "ancient_bulwark": [
     [],
     [
       "@ancient/bulwark|Core: Bulwark\nTier: 3\nMagic source: White\nBase cost: 400\nCooldown / minimum (seconds): 24 / 12\nEffect: Blocks movement and attacks with a wall 5 blocks wide, 3 tall and 1 thick. The wall has 30A total durability.",
-      "See Reading spell records for cost, cooldown, A and P."
+      "See Reading spell records for cost, cooldown, A and P.",
+      "@link/forbidden_hex:ancient_spell_notation|",
+      "@link/forbidden_hex:ancient_spells|"
     ]
   ],
   "ancient_golden_stasis": [
     [],
     [
       "@ancient/golden_stasis|Core: Golden Stasis\nTier: 3\nMagic source: White\nBase cost: 435\nCooldown / minimum (seconds): 40 / 25\nEffect: The caster enters stasis and is immune to ordinary damage, then heals for 4A when it ends.",
-      "See Reading spell records for cost, cooldown, A and P."
+      "See Reading spell records for cost, cooldown, A and P.",
+      "@link/forbidden_hex:ancient_spell_notation|",
+      "@link/forbidden_hex:ancient_spells|"
     ]
   ],
   "ancient_saving_sigil": [
     [],
     [
       "@ancient/saving_sigil|Core: Saving Sigil\nTier: 3\nMagic source: Gray\nBase cost: 115\nCooldown / minimum (seconds): 30 / 20\nEffect: The next successful cast costs min(35%, 20% + 10% × P) less from its source.",
-      "See Reading spell records for cost, cooldown, A and P."
+      "See Reading spell records for cost, cooldown, A and P.",
+      "@link/forbidden_hex:ancient_spell_notation|",
+      "@link/forbidden_hex:ancient_spells|"
     ]
   ],
   "ancient_healing_field": [
     [],
     [
       "@ancient/healing_field|Core: Resonant Healing Circle\nTier: 3\nMagic source: Green\nBase cost: 390\nCooldown / minimum (seconds): 30 / 15\nEffect: Heals each ally in a 3-block radius for 2A per second and 8A over the full effect. Suggested placement range is 12 blocks.",
-      "See Reading spell records for cost, cooldown, A and P."
+      "See Reading spell records for cost, cooldown, A and P.",
+      "@link/forbidden_hex:ancient_spell_notation|",
+      "@link/forbidden_hex:ancient_spells|"
     ]
   ],
   "ancient_ultimate_flash": [
     [],
     [
       "@ancient/ultimate_flash|Core: Ultimate Flash\nTier: 4\nMagic source: White\nBase cost: 690\nCooldown / minimum (seconds): 24 / 8\nEffect: Charges briefly with a red line down the beam's center. Fires a beam up to 60 blocks long and 2 × 2 across, dealing 40A on valid hits. Opaque blocks stop it.",
-      "See Reading spell records for cost, cooldown, A and P."
+      "See Reading spell records for cost, cooldown, A and P.",
+      "@link/forbidden_hex:ancient_spell_notation|",
+      "@link/forbidden_hex:ancient_spells|"
     ]
   ],
   "ancient_combat_stance": [
     [],
     [
       "@ancient/combat_stance|Core: Summon: Eikalandu\nTier: 4\nMagic source: Gray\nBase cost: 580\nCooldown / minimum (seconds): 45 / 25\nEffect: Summons a magic sword. Sneak-use to restore your wand. Melee deals 150% magic damage. Each attack spends 10 Sanity-source points to launch a piercing wave for 100% magic damage. Use to guard for 5, plus 20 on a successful block. A successful melee riposte within 0.5 seconds of starting the block costs 5 more, deals 200% magic damage, heals 8 health and restores 100 Sanity-source points to the wand. Holding the sword raises Sanity-source recovery by 50% and reduces all damage by 30%.",
-      "See Reading spell records for cost, cooldown, A and P."
+      "See Reading spell records for cost, cooldown, A and P.",
+      "@link/forbidden_hex:ancient_spell_notation|",
+      "@link/forbidden_hex:ancient_spells|"
     ]
   ],
   "ancient_meteor": [
     [],
     [
       "@ancient/meteor|Core: Meteor Fall\nTier: 4\nMagic source: Black\nBase cost: 980\nCooldown / minimum (seconds): 45 / 15\nEffect: Impact deals 40A and burning deals 4A per second, up to 56A total. Suggested placement range is 24 blocks and radius is 5.",
-      "See Reading spell records for cost, cooldown, A and P."
+      "See Reading spell records for cost, cooldown, A and P.",
+      "@link/forbidden_hex:ancient_spell_notation|",
+      "@link/forbidden_hex:ancient_spells|"
     ]
   ],
   "ancient_gravity_well": [
     [],
     [
       "@ancient/gravity_well|Core: Gravity Collapse\nTier: 4\nMagic source: Black\nBase cost: 750\nCooldown / minimum (seconds): 40 / 12\nEffect: Pulls everything eligible toward the chosen point and ends in a 28A burst. Suggested range is 18 blocks and radius is 5.",
-      "See Reading spell records for cost, cooldown, A and P."
+      "See Reading spell records for cost, cooldown, A and P.",
+      "@link/forbidden_hex:ancient_spell_notation|",
+      "@link/forbidden_hex:ancient_spells|"
     ]
   ],
   "ancient_sanctuary": [
     [],
     [
       "@ancient/sanctuary|Core: Sanctuary\nTier: 4\nMagic source: White\nBase cost: 630\nCooldown / minimum (seconds): 40 / 15\nEffect: Reduces damage to you and allies in range by min(60%, 30% + 20% × P). Suggested radius is 4 blocks.",
-      "See Reading spell records for cost, cooldown, A and P."
+      "See Reading spell records for cost, cooldown, A and P.",
+      "@link/forbidden_hex:ancient_spell_notation|",
+      "@link/forbidden_hex:ancient_spells|"
     ]
   ],
   "ancient_greater_heal": [
     [],
     [
       "@ancient/greater_heal|Core: Greater Heal\nTier: 4\nMagic source: Green\nBase cost: 580\nCooldown / minimum (seconds): 30 / 10\nEffect: Heals each eligible ally in the area for 12A. Suggested radius is 4 blocks.",
-      "See Reading spell records for cost, cooldown, A and P."
+      "See Reading spell records for cost, cooldown, A and P.",
+      "@link/forbidden_hex:ancient_spell_notation|",
+      "@link/forbidden_hex:ancient_spells|"
     ]
   ],
   "ancient_death_mark": [
     [],
     [
       "@ancient/death_mark|Core: Death Mark\nTier: 4\nMagic source: Black\nBase cost: 550\nCooldown / minimum (seconds): 40 / 16\nEffect: Marks one target. On expiry adds 30% of the direct damage you dealt to its actual health during the 6-second mark, up to 40A. Suggested range is 18 blocks.",
-      "See Reading spell records for cost, cooldown, A and P."
+      "See Reading spell records for cost, cooldown, A and P.",
+      "@link/forbidden_hex:ancient_spell_notation|",
+      "@link/forbidden_hex:ancient_spells|"
     ]
   ],
   "ancient_mirror_ward": [
     [],
     [
       "@ancient/mirror_ward|Core: Mirror Ward\nTier: 4\nMagic source: White\nBase cost: 580\nCooldown / minimum (seconds): 35 / 12\nEffect: Follows your gaze and reflects up to three eligible spell projectiles. Each reflection deals no more than 20A or the original damage, whichever is lower.",
-      "See Reading spell records for cost, cooldown, A and P."
+      "See Reading spell records for cost, cooldown, A and P.",
+      "@link/forbidden_hex:ancient_spell_notation|",
+      "@link/forbidden_hex:ancient_spells|"
     ]
   ],
   "ancient_killing_curse": [
     [],
     [
       "@ancient/killing_curse|Core: Killing Curse\nTier: 4\nMagic source: Gray\nBase cost: 950\nCooldown / minimum (seconds): 60 / 30\nEffect: Kills an eligible ordinary mob outright. Eligible bosses take 60A damage in its place. Suggested range is 20 blocks.",
-      "See Reading spell records for cost, cooldown, A and P."
+      "See Reading spell records for cost, cooldown, A and P.",
+      "@link/forbidden_hex:ancient_spell_notation|",
+      "@link/forbidden_hex:ancient_spells|"
     ]
   ],
   "ancient_imperius": [
     [],
     [
       "@ancient/imperius|Core: Imperius\nTier: 4\nMagic source: Gray\nBase cost: 680\nCooldown / minimum (seconds): 40 / 20\nEffect: Temporarily controls one ordinary foe to fight for you. A target can have up to 40A maximum health. Suggested range is 16 blocks.",
-      "See Reading spell records for cost, cooldown, A and P."
+      "See Reading spell records for cost, cooldown, A and P.",
+      "@link/forbidden_hex:ancient_spell_notation|",
+      "@link/forbidden_hex:ancient_spells|"
     ]
   ],
   "ancient_torment": [
     [],
     [
       "@ancient/torment|Core: Cruciatus Curse\nTier: 4\nMagic source: Gray\nBase cost: 620\nCooldown / minimum (seconds): 20 / 8\nEffect: Deals 4A area damage per second and slows by 30%. Suggested visible placement range is 16 blocks and radius is 4.",
-      "See Reading spell records for cost, cooldown, A and P."
+      "See Reading spell records for cost, cooldown, A and P.",
+      "@link/forbidden_hex:ancient_spell_notation|",
+      "@link/forbidden_hex:ancient_spells|"
     ]
   ],
   "ancient_soul_prison": [
     [],
     [
       "@ancient/soul_prison|Core: Soul Prison\nTier: 4\nMagic source: Black\nBase cost: 850\nCooldown / minimum (seconds): 40 / 20\nEffect: Throw up to 16 blocks. Within a 4-block attack radius, up to three targets per volley take 4A per projectile and are slowed by 40% for 1.5 seconds. Suggested execution threshold is 15% of maximum health.",
-      "See Reading spell records for cost, cooldown, A and P."
+      "See Reading spell records for cost, cooldown, A and P.",
+      "@link/forbidden_hex:ancient_spell_notation|",
+      "@link/forbidden_hex:ancient_spells|"
     ]
   ],
   "ancient_arcane_storm": [
     [],
     [
       "@ancient/arcane_storm|Core: Arcane Storm\nTier: 4\nMagic source: Black\nBase cost: 780\nCooldown / minimum (seconds): 35 / 15\nEffect: Forms a 4-block-radius storm at a visible enemy and tracks at up to 3 blocks per second. Deals 6A per second, up to 36A total. Suggested selection range is 20 blocks.",
-      "See Reading spell records for cost, cooldown, A and P."
+      "See Reading spell records for cost, cooldown, A and P.",
+      "@link/forbidden_hex:ancient_spell_notation|",
+      "@link/forbidden_hex:ancient_spells|"
     ]
   ],
   "ancient_frenzy_wave": [
     [],
     [
       "@ancient/frenzy_wave|Core: Frenzy Wave\nTier: 4\nMagic source: Gray\nBase cost: 760\nCooldown / minimum (seconds): 45 / 20\nEffect: A four-block-wide wave travels min(30, 18 × (1 + 0.5P)) blocks. Ordinary enemies attack their former allies nearby with +50% attack speed.",
-      "See Reading spell records for cost, cooldown, A and P."
+      "See Reading spell records for cost, cooldown, A and P.",
+      "@link/forbidden_hex:ancient_spell_notation|",
+      "@link/forbidden_hex:ancient_spells|"
     ]
   ],
   "ancient_disintegration_ray": [
     [],
     [
       "@ancient/disintegration_ray|Core: Disintegration Ray\nTier: 4\nMagic source: Gray\nBase cost: 200\nCooldown / minimum (seconds): 35 / 15\nEffect: Stand and turn slowly. The ray is 30 blocks long and 1 wide, stopped by opaque blocks. It hits for 6A, or 60A if all 10 hits land on one target. Hits slow by 20%.",
-      "See Reading spell records for cost, cooldown, A and P."
+      "See Reading spell records for cost, cooldown, A and P.",
+      "@link/forbidden_hex:ancient_spell_notation|",
+      "@link/forbidden_hex:ancient_spells|"
     ]
   ],
   "ancient_rebirth": [
     [],
     [
       "@ancient/rebirth|Core: Oath of Rebirth\nTier: 4\nMagic source: White\nBase cost: 1500\nCooldown / minimum (seconds): 600 / 300\nEffect: While primed, an eligible fatal blow is canceled, restores full health, grants 20 full golden hearts (40 absorption points) and gives 3 seconds of invulnerability.",
-      "See Reading spell records for cost, cooldown, A and P."
+      "See Reading spell records for cost, cooldown, A and P.",
+      "@link/forbidden_hex:ancient_spell_notation|",
+      "@link/forbidden_hex:ancient_spells|"
     ]
   ],
   "crushing": [
@@ -1174,7 +1387,8 @@
       "Make a Manual Crusher at a Crafting Table. Save raw ores for the crusher and leave space in each of its four outputs. Some ore blocks count as several portions when fed in whole.",
       "See the chapter's diagrams for the slots and yields.",
       "A thought · A little color came away on my fingers at the edge of the mesh.",
-      "@ref/recipe/forbidden_hex:alchemy/manual_crusher|"
+      "@ref/recipe/forbidden_hex:alchemy/manual_crusher|",
+      "@link/forbidden_hex:distilling|"
     ],
     [
       "Choose Coarse mode, load the feedstock and hold the grinding area. Releasing pauses the work. Hold again to resume. Each row lists one input item. For blocks worth multiple portions, every portion rolls its outputs separately.",
@@ -1193,7 +1407,9 @@
       "Make the tower at the Source Workbench. Gather water and leave space for a heat source directly beneath it.",
       "See the chapter's diagrams for the slots and yields.",
       "A thought · The neck seemed narrow enough for a single drop.",
-      "@ref/recipe/forbidden_hex:alchemy/distiller|"
+      "@ref/recipe/forbidden_hex:alchemy/distiller|",
+      "@link/forbidden_hex:source_machines|",
+      "@link/forbidden_hex:fume_refining|"
     ],
     [
       "Ordinary distilling uses 250 mL of water and takes 10 seconds. Heat the tower with Fire, Soul Fire, a Magma Block or a lit Campfire. Follow the diagram for feedstock, bottles and reagents, and collect the solid outputs too. For your first refining batch, use Sun Breath and Fine Sulfur Dust. Heat the ordinary tower with Soul Fire or a lit Soul Campfire.",
@@ -1202,7 +1418,8 @@
     ],
     [
       "Heat an ordinary Distiller with Soul Fire or a lit Soul Campfire for refining and add the reagent shown in the diagram. See stage III of Fumes in the Witchcraft volume for more refining diagrams.",
-      "A thought · A second color appeared when blue fire reflected in the glass."
+      "A thought · A second color appeared when blue fire reflected in the glass.",
+      "@link/forbidden_hex:fume|"
     ]
   ],
   "source_machines": [
@@ -1216,7 +1433,8 @@
     ],
     [
       "Place both machines within range of a formed altar. The Source Crusher runs automatically in the selected mode. See the two sets of diagrams in Crushing. The Source Distiller runs on Source Energy without water or external heat. Follow its diagrams for feedstock, bottles and reagents.",
-      "A thought · When it stopped, I went to look at the altar."
+      "A thought · When it stopped, I went to look at the altar.",
+      "@link/forbidden_hex:crushing|"
     ],
     [
       "If a loaded machine sits idle, check its Source Energy, mode, reagent and bottles. Each product in the diagram has its own output slot. Clear any different output from that slot before changing batches.",
@@ -1229,7 +1447,9 @@
       "See this chapter's diagrams for both machines. Set the Biomass Converter and Source Transmutation Furnace within range of a formed altar. The process diagrams show the stations and the material notes explain what each stock is for.",
       "A thought · The same heap had a different weight on each scale.",
       "@ref/recipe/forbidden_hex:source_biomass_converter|",
-      "@ref/recipe/forbidden_hex:source_source_transmutation_furnace|"
+      "@ref/recipe/forbidden_hex:source_source_transmutation_furnace|",
+      "@link/forbidden_hex:life_fusion|",
+      "@link/forbidden_hex:source_machines|"
     ],
     [
       "The diagrams show the Crafting Table, Furnace, Source Workbench and Transmutation Furnace processes. For your first activation, make an Activation Infuser and insert an eligible ordinary material. Supply the biomass listed on its tooltip and power the machine. Store ordinary and activated stock separately.",
@@ -1291,7 +1511,8 @@
     [
       "On the assembly page, put the parts into the slots for that piece. Each batch makes one piece of equipment. Put the two main plates for heavy chest armor into separate primary slots. The material data travels with the parts. For socketing a Soul Crystal, see Soul Crystal in the Source volume.",
       "See the chapter's diagrams for the slots and yields.",
-      "A thought · I left two lines for soles this time."
+      "A thought · I left two lines for soles this time.",
+      "@link/forbidden_hex:soul_crystal|"
     ]
   ],
   "familiar": [
@@ -1322,7 +1543,8 @@
       "See the chapter's diagrams for the slots and yields.",
       "A thought · Two grains run opposite ways across the hide.",
       "@ref/recipe/forbidden_hex:materials/chimera_stitched_hide|",
-      "@ref/recipe/forbidden_hex:source_chimera_furnace|"
+      "@ref/recipe/forbidden_hex:source_chimera_furnace|",
+      "@link/forbidden_hex:summon_chimera|"
     ],
     [
       "Recall the familiar, then place its contract and a recorded core in the Chimera Furnace. See the separate reroll and directed-processing diagrams. Biomass comes from the operator's inventory. For directed processing, check the form and Soul Crystal before collecting the contract.",
@@ -1391,7 +1613,10 @@
     [
       "I broke two bottles on a mountain road. A cold mist stuck to my left sleeve. My right sleeve felt full of needles. I cut grooves in wooden tags after that. In the dark I could tell each firing and each distillation by touch.",
       "A thought · The wood ash fits in one slot. How does the bottle in the next slot remember an oak?",
-      "Ordinary fumes are grouped by effect capacity 3, 4 and 6. Collection and refining have separate entries."
+      "Ordinary fumes are grouped by effect capacity 3, 4 and 6. Collection and refining have separate entries.",
+      "@link/forbidden_hex:fume_collection|",
+      "@link/forbidden_hex:fume_refining|",
+      "@link/forbidden_hex:brewing|"
     ],
     [
       "Read the tag to tell what a fume does. Ordinary fumes are grouped by effect capacity; their refined relatives are in Refining fumes. Use Evil Breath to make Transmutation Dust. Plant and tree conversion take any other kind of fume. Evil Breath gives no custom potion effect.",
@@ -1403,7 +1628,10 @@
   ],
   "fume_collection": [
     [
-      "See the diagrams in the Witch Oven chapter for ordinary fume sources. Start with Oak Saplings, which are easy to replant. See Refining fumes for refining diagrams."
+      "See the diagrams in the Witch Oven chapter for ordinary fume sources. Start with Oak Saplings, which are easy to replant. See Refining fumes for refining diagrams.",
+      "@link/forbidden_hex:oven|",
+      "@link/forbidden_hex:fume_refining|",
+      "@link/forbidden_hex:fume|"
     ]
   ],
   "fume_capacity_3": [
@@ -1416,7 +1644,8 @@
       "Fume: Sun Breath\nBrewing effect: Photosensitivity\nCapacity used: 3\nBase duration: 30s",
       "Fume: Gloom Breath\nBrewing effect: Concealment\nCapacity used: 3\nBase duration: 60s",
       "Fume: Swamp Breath\nBrewing effect: Viscosity\nCapacity used: 3\nBase duration: 30s",
-      "Fume: Dream Breath\nBrewing effect: Slumber\nCapacity used: 3\nBase duration: 8s"
+      "Fume: Dream Breath\nBrewing effect: Slumber\nCapacity used: 3\nBase duration: 8s",
+      "@link/forbidden_hex:fume|"
     ]
   ],
   "fume_capacity_4": [
@@ -1426,7 +1655,8 @@
       "Fume: Red Vein Breath\nBrewing effect: Blood Rush\nCapacity used: 4\nBase duration: 60s",
       "Fume: Bloodwood Breath\nBrewing effect: Lifesteal\nCapacity used: 4\nBase duration: 45s",
       "Fume: Underpass Breath\nBrewing effect: Vital Depletion\nCapacity used: 4\nBase duration: 30s",
-      "Fume: Water Mirror Breath\nBrewing effect: Drug Resistance\nCapacity used: 4\nBase duration: 60s"
+      "Fume: Water Mirror Breath\nBrewing effect: Drug Resistance\nCapacity used: 4\nBase duration: 60s",
+      "@link/forbidden_hex:fume|"
     ]
   ],
   "fume_capacity_6": [
@@ -1440,13 +1670,18 @@
       "Fume: Heartbeat Breath\nBrewing effect: Strong Heart\nCapacity used: 6\nBase duration: 60s",
       "Fume: Curse Breath\nBrewing effect: Bad Blood\nCapacity used: 6\nBase duration: 30s",
       "Fume: Heat Breath\nBrewing effect: Boiling Blood\nCapacity used: 6\nBase duration: 30s",
-      "Fume: Bright Breath\nBrewing effect: Lucidity\nCapacity used: 6\nBase duration: 60s"
+      "Fume: Bright Breath\nBrewing effect: Lucidity\nCapacity used: 6\nBase duration: 60s",
+      "@link/forbidden_hex:fume|"
     ]
   ],
   "fume_refining": [
     [],
     [
-      "Begin with the Deflagration refining diagram. Other refined fumes appear as your experience grows."
+      "Begin with the Deflagration refining diagram. Other refined fumes appear as your experience grows.",
+      "@link/forbidden_hex:distilling|",
+      "@link/forbidden_hex:source_machines|",
+      "@link/forbidden_hex:brewing|",
+      "@link/forbidden_hex:fume|"
     ],
     [
       "The refining diagrams show the base fumes, reagents, outputs and returned bottles. Use Soul Fire or a lit Soul Campfire under an ordinary Distiller. A Source Distiller runs directly on altar power.",
@@ -1470,7 +1705,9 @@
     [
       "I brewed for a helmsman at the ferry. I set out three bottles and he said four were aboard. The water bottle I had just emptied was still by the pot. He slid it toward me. The fourth dose filled it to the neck.",
       "Switch to Brewing, add 1,000 mL of water and set ordinary fire beneath the crucible. For a simple recipe, Nether Wart adds two capacity and Sugar uses two for Speed. Put them in separate slots and supply four Glass Bottles. Start and collect four matching 250 mL drinkable potions after five seconds. Read the effect and duration before changing ingredients.",
-      "A thought · If I replace Sugar with two herbs that each want two capacity, can one Nether Wart still hold them?"
+      "A thought · If I replace Sugar with two herbs that each want two capacity, can one Nether Wart still hold them?",
+      "@link/forbidden_hex:herbs|",
+      "@link/forbidden_hex:fume|"
     ],
     [
       "The Brewing tab has 25 slots for one item each. Capacity adds up to a limit of 64 and must cover all effect costs. A potion holds up to six distinct, compatible effects. Empty bottles from potion ingredients are reused first. Add any extra bottles needed to the bottle slot. Durations are for unextended level-one effects.",
@@ -1490,13 +1727,17 @@
       "I came back to the yard with a candelabrum and found last night's circle dark. All sixteen stone seats were dry. Water off the eaves had washed away half the chalk line by the well. I redrew the stroke. The wax in my palm was still warm when the core lit.",
       "The core goes in the middle, chalk marks go on the ground, and Ritual Pedestals hold offerings. A nearby Source Altar supplies the energy; your personal Mana is not used.",
       "A thought · Standing by the core and looking toward the well, which stroke was missing?",
-      "Start with Core, chalk and layout, then Offerings and starting. Power, interruptions and pacts have separate entries. Choose an individual ritual from this volume’s directory."
+      "Start with Core, chalk and layout, then Offerings and starting. Power, interruptions and pacts have separate entries. Choose an individual ritual from this volume’s directory.",
+      "@link/forbidden_hex:ritual_layout|",
+      "@link/forbidden_hex:ritual_offerings|"
     ],
     [],
     [
       "The Calling rain and Clearing rain entries are available after learning this chapter. Learn each other linked rite to read its materials, stages and effect.",
       "A thought · A Golden Apple and a bucket of water can each sit at the center. What would I give to this land?",
-      "Reserved · Full Moon Tracking\nA round moon is drawn on the last leaf, with a single seal beneath it. A later hand proposes reading a bound creature's bearing and distance by the full moon. The rite is reserved for future work."
+      "Reserved · Full Moon Tracking\nA round moon is drawn on the last leaf, with a single seal beneath it. A later hand proposes reading a bound creature's bearing and distance by the full moon. The rite is reserved for future work.",
+      "@link/forbidden_hex:ritual_call_rain|",
+      "@link/forbidden_hex:ritual_clear_rain|"
     ]
   ],
   "ritual_layout": [
@@ -1507,7 +1748,10 @@
       "@ref/recipe/forbidden_hex:source_forbidden_hex_ritual_pedestal|",
       "@ref/recipe/forbidden_hex:source_forbidden_hex_ritual_chalk_overworld|",
       "@ref/recipe/forbidden_hex:source_forbidden_hex_ritual_chalk_nether|",
-      "@ref/recipe/forbidden_hex:source_forbidden_hex_ritual_chalk_end|"
+      "@ref/recipe/forbidden_hex:source_forbidden_hex_ritual_chalk_end|",
+      "@link/forbidden_hex:ritual_offerings|",
+      "@link/forbidden_hex:ritual_power|",
+      "@link/forbidden_hex:ritual|"
     ],
     [
       "Step 2: place eight pedestals at core height. Put four three blocks from the core in the cardinal directions, and four at offsets two blocks along each diagonal. Check the layout diagram for the exact positions.",
@@ -1518,7 +1762,12 @@
   ],
   "ritual_offerings": [
     [
-      "Research the rite you need in the Codex first. Using the Codex on a formed core with an empty center only lists already unlocked rites of that family; it does not teach them. See Core, chalk and layout for the core, pedestal and chalk recipes."
+      "Research the rite you need in the Codex first. Using the Codex on a formed core with an empty center only lists already unlocked rites of that family; it does not teach them. See Core, chalk and layout for the core, pedestal and chalk recipes.",
+      "@link/forbidden_hex:ritual_layout|",
+      "@link/forbidden_hex:ritual_power|",
+      "@link/forbidden_hex:ritual_interruption|",
+      "@link/forbidden_hex:ritual_pacts|",
+      "@link/forbidden_hex:ritual|"
     ],
     [
       "Step 3: put the center item in the core and set out the first-stage offerings. Right-click a pedestal while holding the item to place one. Blaze Powder ×4 means four separate pedestals, not a stack of four on one.",
@@ -1533,7 +1782,10 @@
     [],
     [
       "The player who starts the rite pays any health cost. Two health points equal one heart. Current health must be strictly greater than the payment; later stages pause if it is too low.",
-      "Power: form a Source Altar and store energy in it. Keep the ritual core within 64 horizontal blocks and normally ten blocks in height. You must cover each per-second payment, not just the total cost."
+      "Power: form a Source Altar and store energy in it. Keep the ritual core within 64 horizontal blocks and normally ten blocks in height. You must cover each per-second payment, not just the total cost.",
+      "@link/forbidden_hex:source_energy|",
+      "@link/forbidden_hex:ritual_interruption|",
+      "@link/forbidden_hex:ritual|"
     ]
   ],
   "ritual_interruption": [
@@ -1541,7 +1793,8 @@
     [
       "If progress stops, use the Codex to check why, then add offerings, refill Source or repair the layout. Sneak-right-clicking the core with your main hand empty takes back the center item and cancels the rite. Cancelling during preparation also costs Sanity.",
       "Pauses expire: missing Source during preparation allows up to 120 seconds; other problems usually allow 60 or 120 seconds, then the rite fails. A running Dimension Gate is an exception: loss of power closes it immediately.",
-      "Sanity losses affect players in the area extending sixteen blocks horizontally and eight vertically from the core. Preparation failure charges the full amount; cancellation charges half, rounded up: five becomes three. Stopping an effect after successful preparation does not charge this loss again."
+      "Sanity losses affect players in the area extending sixteen blocks horizontally and eight vertically from the core. Preparation failure charges the full amount; cancellation charges half, rounded up: five becomes three. Stopping an effect after successful preparation does not charge this loss again.",
+      "@link/forbidden_hex:ritual|"
     ]
   ],
   "ritual_pacts": [
@@ -1550,13 +1803,17 @@
       "To bind a Life Pact, hold a blank Pact and right-click a suitable animal, water creature or pet you own within four blocks. To bind yourself, sneak-use it in the air. Bosses, familiars, other owners' pets, leashed creatures and creatures riding or carrying another are excluded.",
       "To bind another player, right-click them with the Pact. They have ten seconds to right-click you with an empty main hand to accept. Stay in the same dimension, within four blocks, and keep holding that Pact. Sneaking refuses the request.",
       "Only the player who bound a Pact can use it for a rite; handing it over does not transfer that right. A valid Pact cannot be freely rebound. A Waystone Mark is different: use it on a Waystone you placed. Do not mix up the two credentials.",
-      "@ref/recipe/forbidden_hex:forbidden_hex_life_pact|"
+      "@ref/recipe/forbidden_hex:forbidden_hex_life_pact|",
+      "@link/forbidden_hex:ritual_offerings|",
+      "@link/forbidden_hex:ritual|"
     ]
   ],
   "ritual_call_rain": [
     [],
     [
-      "The diagram shows the center item, offerings and layout for Calling rain. See Core, chalk and layout for the shared structure."
+      "The diagram shows the center item, offerings and layout for Calling rain. See Core, chalk and layout for the shared structure.",
+      "@link/forbidden_hex:ritual_layout|",
+      "@link/forbidden_hex:ritual|"
     ],
     [
       "White Rite: Call Rain",
@@ -1573,7 +1830,9 @@
   "ritual_clear_rain": [
     [],
     [
-      "The diagram shows the center item, offerings and layout for Clearing rain. See Core, chalk and layout for the shared structure."
+      "The diagram shows the center item, offerings and layout for Clearing rain. See Core, chalk and layout for the shared structure.",
+      "@link/forbidden_hex:ritual_layout|",
+      "@link/forbidden_hex:ritual|"
     ],
     [
       "White Rite: Clear Rain",
@@ -1606,7 +1865,11 @@
       "@research/forbidden_hex:white_local_slow|Local Slowing: slow crop growth and adult breeding cooldowns within six blocks for one minute.",
       "@research/forbidden_hex:white_dimension_haste|Hasten the Day: make the Overworld day and night pass twice as fast for one minute. The daylight cycle must be enabled.",
       "@research/forbidden_hex:white_dimension_slow|Lengthen the Day: make the Overworld day and night pass at half speed for one minute. The daylight cycle must be enabled.",
-      "This index collects white rituals you have studied. If no descriptions appear yet, choose a ritual in the Witchcraft directory and study it there. Each entry gives its materials and steps. Calling rain and Clearing rain have separate entries."
+      "This index collects white rituals you have studied. If no descriptions appear yet, choose a ritual in the Witchcraft directory and study it there. Each entry gives its materials and steps. Calling rain and Clearing rain have separate entries.",
+      "@link/forbidden_hex:ritual_call_rain|",
+      "@link/forbidden_hex:ritual_clear_rain|",
+      "@link/forbidden_hex:ritual_layout|",
+      "@link/forbidden_hex:ritual|"
     ]
   ],
   "ritual_red_catalog": [
@@ -1629,7 +1892,10 @@
       "@research/forbidden_hex:red_soul_subjugate|Soul Subjugation: make one ordinary hostile mob follow you for up to ten minutes. Lower its health to 30% of its maximum or less first.",
       "@research/forbidden_hex:red_call_wither_skeleton|Wither Skeleton Calling: summon one Wither Skeleton in the Nether. Clear a safe space beside the core first.",
       "@research/forbidden_hex:red_meteor_strike|Meteor Strike: drop a meteor near your own Waystone. Bind your Mark to a Waystone you placed and put the Mark on a pedestal.",
-      "This index collects red rituals you have studied. If no descriptions appear yet, choose a ritual in the Witchcraft directory and study it there. Each entry gives its materials, health costs and steps."
+      "This index collects red rituals you have studied. If no descriptions appear yet, choose a ritual in the Witchcraft directory and study it there. Each entry gives its materials, health costs and steps.",
+      "@link/forbidden_hex:ritual_power|",
+      "@link/forbidden_hex:ritual_interruption|",
+      "@link/forbidden_hex:ritual|"
     ]
   ],
   "ritual_ender_catalog": [
@@ -1650,7 +1916,10 @@
       "@research/forbidden_hex:ender_void_excavate|Void Excavation: excavate ordinary blocks in the direction you face. Face the excavation when checking the core; stand for a seven-block-wide area or sneak for a three-block-wide one.",
       "@research/forbidden_hex:ender_call_shulker|Shulker Calling: summon one Shulker in the End. Leave safe attachment and opening space beside the core.",
       "@research/forbidden_hex:ender_levitation_field|Levitation Field: give creatures within six blocks Slow Falling and occasional upward lifts, for up to three minutes.",
-      "This index collects Ender rituals you have studied. If no descriptions appear yet, choose a ritual in the Witchcraft directory and study it there. For rituals with a bound target, first read Life pacts and waystone marks."
+      "This index collects Ender rituals you have studied. If no descriptions appear yet, choose a ritual in the Witchcraft directory and study it there. For rituals with a bound target, first read Life pacts and waystone marks.",
+      "@link/forbidden_hex:ritual_pacts|",
+      "@link/forbidden_hex:ritual_layout|",
+      "@link/forbidden_hex:ritual|"
     ]
   ],
   "white_skip_night": [
@@ -1667,7 +1936,9 @@
       "Preparation failure costs each nearby player 5 Sanity; cancelling preparation costs each 3. Spent ordinary offerings and Source are not refunded. On failure, the center item stays in the core.",
       "Preferred stabilizers: Matching stabilizers with the Light trait: +4 extra percentage points; Matching stabilizers with the Time trait: +4 extra percentage points. If one matches both a kind and a trait, only its larger extra bonus counts.",
       "A thought · Which bell has to be there from the start, and which rings after the circle has turned?",
-      "@ref/ritual/forbidden_hex:white_skip_night|"
+      "@ref/ritual/forbidden_hex:white_skip_night|",
+      "@link/forbidden_hex:ritual_layout|",
+      "@link/forbidden_hex:ritual_offerings|"
     ]
   ],
   "red_summon_lightning": [
@@ -1684,7 +1955,9 @@
       "Preparation failure costs each nearby player 8 Sanity; cancelling preparation costs each 4. Spent ordinary offerings and Source are not refunded. On failure, the center item stays in the core.",
       "Preferred stabilizers: Soul Candle Cluster: +6 extra percentage points; Matching stabilizers with the Flame trait: +4 extra percentage points. If one matches both a kind and a trait, only its larger extra bonus counts.",
       "A thought · The first flash came after all the ingredients left my hands. How close was I when the second one struck?",
-      "@ref/ritual/forbidden_hex:red_summon_lightning|"
+      "@ref/ritual/forbidden_hex:red_summon_lightning|",
+      "@link/forbidden_hex:ritual_layout|",
+      "@link/forbidden_hex:ritual_offerings|"
     ]
   ],
   "ender_return_to_respawn": [
@@ -1701,7 +1974,9 @@
       "Preparation failure costs each nearby player 5 Sanity; cancelling preparation costs each 3. Spent ordinary offerings and Source are not refunded. On failure, the center item stays in the core.",
       "Preferred stabilizers: Starsand Hourglass: +5 extra percentage points; Matching stabilizers with the Eye trait: +4 extra percentage points. If one matches both a kind and a trait, only its larger extra bonus counts.",
       "A thought · I remember the old road. The seal remembers someone else. Whose home is the circle recognizing this time?",
-      "@ref/ritual/forbidden_hex:ender_return_to_respawn|"
+      "@ref/ritual/forbidden_hex:ender_return_to_respawn|",
+      "@link/forbidden_hex:ritual_layout|",
+      "@link/forbidden_hex:ritual_offerings|"
     ]
   ],
   "summon_chimera": [
@@ -1719,7 +1994,9 @@
       "Preferred stabilizers: Bone Bell: +4 extra percentage points. If one matches both a kind and a trait, only its larger extra bonus counts.",
       "A thought · Had I drawn the circle in the room where I first marked the shadows, where would the beam have caught it?",
       "@ref/ritual/forbidden_hex:summon_chimera|",
-      "@ref/drop/forbidden_hex:wither|"
+      "@ref/drop/forbidden_hex:wither|",
+      "@link/forbidden_hex:ritual_layout|",
+      "@link/forbidden_hex:ritual_power|"
     ],
     [
       "I added this page after my first living Chimera. Remember where it appeared and keep the open ground between it and the core in view. The Nether Star brings the creature forth. Its Chimera Core comes from the battle.",
@@ -1728,7 +2005,8 @@
     [
       "Land the killing blow yourself to record the victory. See the drops page for spoils and their conditions. In the Alchemy volume, Chimera covers stitching, making the furnace and processing a familiar.",
       "A thought · How much does the hide in my hand feel like the leather I laid on the pedestals before the fight?",
-      "@ref/drop/forbidden_hex:chimera|"
+      "@ref/drop/forbidden_hex:chimera|",
+      "@link/forbidden_hex:chimera|"
     ]
   ],
   "white_change_moon_phase": [
@@ -1743,7 +2021,9 @@
       "Preparation cost: 80 Source for the stages above.",
       "Success chance: 70% before stabilizers. Each valid matching stabilizer adds 4 percentage points, up to 98%.",
       "Preparation failure costs each nearby player 5 Sanity; cancelling preparation costs each 3. Spent ordinary offerings and Source are not refunded. On failure, the center item stays in the core.",
-      "@ref/ritual/forbidden_hex:white_change_moon_phase|"
+      "@ref/ritual/forbidden_hex:white_change_moon_phase|",
+      "@link/forbidden_hex:ritual_layout|",
+      "@link/forbidden_hex:ritual_offerings|"
     ]
   ],
   "white_skip_day": [
@@ -1757,7 +2037,9 @@
       "Preparation cost: 30 Source for the stages above.",
       "Success chance: 85% before stabilizers. Each valid matching stabilizer adds 4 percentage points, up to 98%.",
       "Preparation failure costs each nearby player 4 Sanity; cancelling preparation costs each 2. Spent ordinary offerings and Source are not refunded. On failure, the center item stays in the core.",
-      "@ref/ritual/forbidden_hex:white_skip_day|"
+      "@ref/ritual/forbidden_hex:white_skip_day|",
+      "@link/forbidden_hex:ritual_layout|",
+      "@link/forbidden_hex:ritual_offerings|"
     ]
   ],
   "white_call_blood_moon": [
@@ -1771,7 +2053,9 @@
       "Preparation cost: 150 Source for the stages above.",
       "Success chance: 60% before stabilizers. Each valid matching stabilizer adds 4 percentage points, up to 98%.",
       "Preparation failure costs each nearby player 6 Sanity; cancelling preparation costs each 3. Spent ordinary offerings and Source are not refunded. On failure, the center item stays in the core.",
-      "@ref/ritual/forbidden_hex:white_call_blood_moon|"
+      "@ref/ritual/forbidden_hex:white_call_blood_moon|",
+      "@link/forbidden_hex:ritual_layout|",
+      "@link/forbidden_hex:ritual_offerings|"
     ]
   ],
   "white_change_biome": [
@@ -1785,7 +2069,9 @@
       "Preparation cost: 100 Source for the stages above.",
       "Success chance: 70% before stabilizers. Each valid matching stabilizer adds 4 percentage points, up to 98%.",
       "Preparation failure costs each nearby player 5 Sanity; cancelling preparation costs each 3. Spent ordinary offerings and Source are not refunded. On failure, the center item stays in the core.",
-      "@ref/ritual/forbidden_hex:white_change_biome|"
+      "@ref/ritual/forbidden_hex:white_change_biome|",
+      "@link/forbidden_hex:ritual_layout|",
+      "@link/forbidden_hex:ritual_offerings|"
     ]
   ],
   "white_call_ore": [
@@ -1799,7 +2085,9 @@
       "Preparation cost: 45 Source for the stages above.",
       "Success chance: 80% before stabilizers. Each valid matching stabilizer adds 4 percentage points, up to 98%.",
       "Preparation failure costs each nearby player 4 Sanity; cancelling preparation costs each 2. Spent ordinary offerings and Source are not refunded. On failure, the center item stays in the core.",
-      "@ref/ritual/forbidden_hex:white_call_ore|"
+      "@ref/ritual/forbidden_hex:white_call_ore|",
+      "@link/forbidden_hex:ritual_layout|",
+      "@link/forbidden_hex:ritual_offerings|"
     ]
   ],
   "white_waystone_bearings": [
@@ -1817,7 +2105,9 @@
       "@ref/ritual/forbidden_hex:white_waystone_bearings|",
       "@ref/composed/forbidden_hex:bearings_field_note|",
       "@ref/recipe/forbidden_hex:forbidden_hex_waystone|",
-      "@ref/recipe/forbidden_hex:forbidden_hex_waystone_mark|"
+      "@ref/recipe/forbidden_hex:forbidden_hex_waystone_mark|",
+      "@link/forbidden_hex:ritual_layout|",
+      "@link/forbidden_hex:ritual_offerings|"
     ]
   ],
   "white_hasten_growth": [
@@ -1831,7 +2121,9 @@
       "Preparation cost: 20 Source for the stages above.",
       "Success chance: 85% before stabilizers. Each valid matching stabilizer adds 4 percentage points, up to 98%.",
       "Preparation failure costs each nearby player 3 Sanity; cancelling preparation costs each 2. Spent ordinary offerings and Source are not refunded. On failure, the center item stays in the core.",
-      "@ref/ritual/forbidden_hex:white_hasten_growth|"
+      "@ref/ritual/forbidden_hex:white_hasten_growth|",
+      "@link/forbidden_hex:ritual_layout|",
+      "@link/forbidden_hex:ritual_offerings|"
     ]
   ],
   "white_hasten_breeding": [
@@ -1845,7 +2137,9 @@
       "Preparation cost: 20 Source for the stages above.",
       "Success chance: 85% before stabilizers. Each valid matching stabilizer adds 4 percentage points, up to 98%.",
       "Preparation failure costs each nearby player 3 Sanity; cancelling preparation costs each 2. Spent ordinary offerings and Source are not refunded. On failure, the center item stays in the core.",
-      "@ref/ritual/forbidden_hex:white_hasten_breeding|"
+      "@ref/ritual/forbidden_hex:white_hasten_breeding|",
+      "@link/forbidden_hex:ritual_layout|",
+      "@link/forbidden_hex:ritual_offerings|"
     ]
   ],
   "white_call_animals": [
@@ -1859,7 +2153,9 @@
       "Preparation cost: 45 Source for the stages above.",
       "Success chance: 80% before stabilizers. Each valid matching stabilizer adds 4 percentage points, up to 98%.",
       "Preparation failure costs each nearby player 4 Sanity; cancelling preparation costs each 2. Spent ordinary offerings and Source are not refunded. On failure, the center item stays in the core.",
-      "@ref/ritual/forbidden_hex:white_call_animals|"
+      "@ref/ritual/forbidden_hex:white_call_animals|",
+      "@link/forbidden_hex:ritual_layout|",
+      "@link/forbidden_hex:ritual_offerings|"
     ]
   ],
   "white_restore_sanity": [
@@ -1873,7 +2169,9 @@
       "Preparation cost: 20 Source for the stages above.",
       "Success chance: 85% before stabilizers. Each valid matching stabilizer adds 4 percentage points, up to 98%.",
       "Preparation failure costs each nearby player 3 Sanity; cancelling preparation costs each 2. Spent ordinary offerings and Source are not refunded. On failure, the center item stays in the core.",
-      "@ref/ritual/forbidden_hex:white_restore_sanity|"
+      "@ref/ritual/forbidden_hex:white_restore_sanity|",
+      "@link/forbidden_hex:ritual_layout|",
+      "@link/forbidden_hex:ritual_offerings|"
     ]
   ],
   "white_restore_mana": [
@@ -1887,7 +2185,9 @@
       "Preparation cost: 36 Source for the stages above.",
       "Success chance: 85% before stabilizers. Each valid matching stabilizer adds 4 percentage points, up to 98%.",
       "Preparation failure costs each nearby player 4 Sanity; cancelling preparation costs each 2. Spent ordinary offerings and Source are not refunded. On failure, the center item stays in the core.",
-      "@ref/ritual/forbidden_hex:white_restore_mana|"
+      "@ref/ritual/forbidden_hex:white_restore_mana|",
+      "@link/forbidden_hex:ritual_layout|",
+      "@link/forbidden_hex:ritual_offerings|"
     ]
   ],
   "white_local_haste": [
@@ -1901,7 +2201,9 @@
       "Preparation cost: 45 Source for the stages above.",
       "Success chance: 80% before stabilizers. Each valid matching stabilizer adds 4 percentage points, up to 98%.",
       "Preparation failure costs each nearby player 4 Sanity; cancelling preparation costs each 2. Spent ordinary offerings and Source are not refunded. On failure, the center item stays in the core.",
-      "@ref/ritual/forbidden_hex:white_local_haste|"
+      "@ref/ritual/forbidden_hex:white_local_haste|",
+      "@link/forbidden_hex:ritual_layout|",
+      "@link/forbidden_hex:ritual_offerings|"
     ]
   ],
   "white_local_slow": [
@@ -1915,7 +2217,9 @@
       "Preparation cost: 45 Source for the stages above.",
       "Success chance: 80% before stabilizers. Each valid matching stabilizer adds 4 percentage points, up to 98%.",
       "Preparation failure costs each nearby player 4 Sanity; cancelling preparation costs each 2. Spent ordinary offerings and Source are not refunded. On failure, the center item stays in the core.",
-      "@ref/ritual/forbidden_hex:white_local_slow|"
+      "@ref/ritual/forbidden_hex:white_local_slow|",
+      "@link/forbidden_hex:ritual_layout|",
+      "@link/forbidden_hex:ritual_offerings|"
     ]
   ],
   "white_dimension_haste": [
@@ -1930,7 +2234,9 @@
       "Preparation cost: 100 Source for the stages above.",
       "Success chance: 70% before stabilizers. Each valid matching stabilizer adds 4 percentage points, up to 98%.",
       "Preparation failure costs each nearby player 6 Sanity; cancelling preparation costs each 3. Spent ordinary offerings and Source are not refunded. On failure, the center item stays in the core.",
-      "@ref/ritual/forbidden_hex:white_dimension_haste|"
+      "@ref/ritual/forbidden_hex:white_dimension_haste|",
+      "@link/forbidden_hex:ritual_layout|",
+      "@link/forbidden_hex:ritual_offerings|"
     ]
   ],
   "white_dimension_slow": [
@@ -1945,7 +2251,9 @@
       "Preparation cost: 100 Source for the stages above.",
       "Success chance: 70% before stabilizers. Each valid matching stabilizer adds 4 percentage points, up to 98%.",
       "Preparation failure costs each nearby player 6 Sanity; cancelling preparation costs each 3. Spent ordinary offerings and Source are not refunded. On failure, the center item stays in the core.",
-      "@ref/ritual/forbidden_hex:white_dimension_slow|"
+      "@ref/ritual/forbidden_hex:white_dimension_slow|",
+      "@link/forbidden_hex:ritual_layout|",
+      "@link/forbidden_hex:ritual_offerings|"
     ]
   ],
   "red_blood_to_mana": [
@@ -1961,7 +2269,9 @@
       "Success chance: 70% before stabilizers. Each valid matching stabilizer adds 4 percentage points, up to 98%.",
       "Preparation failure costs each nearby player 4 Sanity; cancelling preparation costs each 2. Spent ordinary offerings and Source are not refunded. On failure, the center item stays in the core.",
       "Preferred stabilizers: Soul Candle Cluster: +4 extra percentage points. If one matches both a kind and a trait, only its larger extra bonus counts.",
-      "@ref/ritual/forbidden_hex:red_blood_to_mana|"
+      "@ref/ritual/forbidden_hex:red_blood_to_mana|",
+      "@link/forbidden_hex:ritual_layout|",
+      "@link/forbidden_hex:ritual_offerings|"
     ]
   ],
   "red_sanity_wager": [
@@ -1976,7 +2286,9 @@
       "Success chance: 60% before stabilizers. Each valid matching stabilizer adds 4 percentage points, up to 95%.",
       "Preparation failure costs each nearby player 6 Sanity; cancelling preparation costs each 3. Spent ordinary offerings and Source are not refunded. On failure, the center item stays in the core.",
       "Preferred stabilizers: Fang Cage: +5 extra percentage points; Matching stabilizers with the Bone trait: +3 extra percentage points. If one matches both a kind and a trait, only its larger extra bonus counts.",
-      "@ref/ritual/forbidden_hex:red_sanity_wager|"
+      "@ref/ritual/forbidden_hex:red_sanity_wager|",
+      "@link/forbidden_hex:ritual_layout|",
+      "@link/forbidden_hex:ritual_offerings|"
     ]
   ],
   "red_death_pact": [
@@ -1992,7 +2304,9 @@
       "Success chance: 55% before stabilizers. Each valid matching stabilizer adds 4 percentage points, up to 92%.",
       "Preparation failure costs each nearby player 8 Sanity; cancelling preparation costs each 4. Spent ordinary offerings and Source are not refunded. On failure, the center item stays in the core.",
       "Preferred stabilizers: Soul Candle Cluster: +6 extra percentage points; Matching stabilizers with the Light trait: +3 extra percentage points. If one matches both a kind and a trait, only its larger extra bonus counts.",
-      "@ref/ritual/forbidden_hex:red_death_pact|"
+      "@ref/ritual/forbidden_hex:red_death_pact|",
+      "@link/forbidden_hex:ritual_layout|",
+      "@link/forbidden_hex:ritual_offerings|"
     ]
   ],
   "red_soul_harvest": [
@@ -2007,7 +2321,9 @@
       "Success chance: 65% before stabilizers. Each valid matching stabilizer adds 4 percentage points, up to 95%.",
       "Preparation failure costs each nearby player 5 Sanity; cancelling preparation costs each 3. Spent ordinary offerings and Source are not refunded. On failure, the center item stays in the core.",
       "Preferred stabilizers: Slag Crucible: +4 extra percentage points; Matching stabilizers with the Vessel trait: +3 extra percentage points. If one matches both a kind and a trait, only its larger extra bonus counts.",
-      "@ref/ritual/forbidden_hex:red_soul_harvest|"
+      "@ref/ritual/forbidden_hex:red_soul_harvest|",
+      "@link/forbidden_hex:ritual_layout|",
+      "@link/forbidden_hex:ritual_offerings|"
     ]
   ],
   "red_flame_ward": [
@@ -2022,7 +2338,9 @@
       "Success chance: 60% before stabilizers. Each valid matching stabilizer adds 4 percentage points, up to 95%.",
       "Preparation failure costs each nearby player 6 Sanity; cancelling preparation costs each 3. Spent ordinary offerings and Source are not refunded. On failure, the center item stays in the core.",
       "Preferred stabilizers: Slag Crucible: +5 extra percentage points; Matching stabilizers with the Flame trait: +4 extra percentage points. If one matches both a kind and a trait, only its larger extra bonus counts.",
-      "@ref/ritual/forbidden_hex:red_flame_ward|"
+      "@ref/ritual/forbidden_hex:red_flame_ward|",
+      "@link/forbidden_hex:ritual_layout|",
+      "@link/forbidden_hex:ritual_offerings|"
     ]
   ],
   "red_ember_rain": [
@@ -2038,7 +2356,9 @@
       "Success chance: 55% before stabilizers. Each valid matching stabilizer adds 4 percentage points, up to 92%.",
       "Preparation failure costs each nearby player 8 Sanity; cancelling preparation costs each 4. Spent ordinary offerings and Source are not refunded. On failure, the center item stays in the core.",
       "Preferred stabilizers: Soul Candle Cluster: +5 extra percentage points; Matching stabilizers with the Flame trait: +4 extra percentage points. If one matches both a kind and a trait, only its larger extra bonus counts.",
-      "@ref/ritual/forbidden_hex:red_ember_rain|"
+      "@ref/ritual/forbidden_hex:red_ember_rain|",
+      "@link/forbidden_hex:ritual_layout|",
+      "@link/forbidden_hex:ritual_offerings|"
     ]
   ],
   "red_scorched_ground": [
@@ -2053,7 +2373,9 @@
       "Success chance: 65% before stabilizers. Each valid matching stabilizer adds 4 percentage points, up to 95%.",
       "Preparation failure costs each nearby player 5 Sanity; cancelling preparation costs each 3. Spent ordinary offerings and Source are not refunded. On failure, the center item stays in the core.",
       "Preferred stabilizers: Obsidian Plinth: +2 extra percentage points. If one matches both a kind and a trait, only its larger extra bonus counts.",
-      "@ref/ritual/forbidden_hex:red_scorched_ground|"
+      "@ref/ritual/forbidden_hex:red_scorched_ground|",
+      "@link/forbidden_hex:ritual_layout|",
+      "@link/forbidden_hex:ritual_offerings|"
     ]
   ],
   "red_summon_wraith": [
@@ -2069,7 +2391,9 @@
       "Success chance: 55% before stabilizers. Each valid matching stabilizer adds 4 percentage points, up to 92%.",
       "Preparation failure costs each nearby player 8 Sanity; cancelling preparation costs each 4. Spent ordinary offerings and Source are not refunded. On failure, the center item stays in the core.",
       "Preferred stabilizers: Fang Cage: +6 extra percentage points. If one matches both a kind and a trait, only its larger extra bonus counts.",
-      "@ref/ritual/forbidden_hex:red_summon_wraith|"
+      "@ref/ritual/forbidden_hex:red_summon_wraith|",
+      "@link/forbidden_hex:ritual_layout|",
+      "@link/forbidden_hex:ritual_offerings|"
     ]
   ],
   "red_soul_subjugate": [
@@ -2085,7 +2409,9 @@
       "Success chance: 50% before stabilizers. Each valid matching stabilizer adds 4 percentage points, up to 90%.",
       "Preparation failure costs each nearby player 8 Sanity; cancelling preparation costs each 4. Spent ordinary offerings and Source are not refunded. On failure, the center item stays in the core.",
       "Preferred stabilizers: Hanging Lantern: +5 extra percentage points; Matching stabilizers with the Metal trait: +4 extra percentage points. If one matches both a kind and a trait, only its larger extra bonus counts.",
-      "@ref/ritual/forbidden_hex:red_soul_subjugate|"
+      "@ref/ritual/forbidden_hex:red_soul_subjugate|",
+      "@link/forbidden_hex:ritual_layout|",
+      "@link/forbidden_hex:ritual_offerings|"
     ]
   ],
   "red_call_wither_skeleton": [
@@ -2101,7 +2427,9 @@
       "Success chance: 70% before stabilizers. Each valid matching stabilizer adds 4 percentage points, up to 95%.",
       "Preparation failure costs each nearby player 4 Sanity; cancelling preparation costs each 2. Spent ordinary offerings and Source are not refunded. On failure, the center item stays in the core.",
       "Preferred stabilizers: Obsidian Plinth: +2 extra percentage points. If one matches both a kind and a trait, only its larger extra bonus counts.",
-      "@ref/ritual/forbidden_hex:red_call_wither_skeleton|"
+      "@ref/ritual/forbidden_hex:red_call_wither_skeleton|",
+      "@link/forbidden_hex:ritual_layout|",
+      "@link/forbidden_hex:ritual_offerings|"
     ]
   ],
   "red_meteor_strike": [
@@ -2121,7 +2449,9 @@
       "Preferred stabilizers: Soul Candle Cluster: +5 extra percentage points; Matching stabilizers with the Flame trait: +4 extra percentage points. If one matches both a kind and a trait, only its larger extra bonus counts.",
       "@ref/ritual/forbidden_hex:red_meteor_strike|",
       "@ref/recipe/forbidden_hex:forbidden_hex_waystone|",
-      "@ref/recipe/forbidden_hex:forbidden_hex_waystone_mark|"
+      "@ref/recipe/forbidden_hex:forbidden_hex_waystone_mark|",
+      "@link/forbidden_hex:ritual_layout|",
+      "@link/forbidden_hex:ritual_offerings|"
     ]
   ],
   "ender_waystone_migration": [
@@ -2141,7 +2471,9 @@
       "Preferred stabilizers: Starsand Hourglass: +5 extra percentage points; Matching stabilizers with the Time trait: +4 extra percentage points. If one matches both a kind and a trait, only its larger extra bonus counts.",
       "@ref/ritual/forbidden_hex:ender_waystone_migration|",
       "@ref/recipe/forbidden_hex:forbidden_hex_waystone|",
-      "@ref/recipe/forbidden_hex:forbidden_hex_waystone_mark|"
+      "@ref/recipe/forbidden_hex:forbidden_hex_waystone_mark|",
+      "@link/forbidden_hex:ritual_layout|",
+      "@link/forbidden_hex:ritual_offerings|"
     ]
   ],
   "ender_self_warp": [
@@ -2159,7 +2491,9 @@
       "Preferred stabilizers: Starsand Hourglass: +5 extra percentage points; Matching stabilizers with the Time trait: +3 extra percentage points. If one matches both a kind and a trait, only its larger extra bonus counts.",
       "@ref/ritual/forbidden_hex:ender_self_warp|",
       "@ref/recipe/forbidden_hex:forbidden_hex_waystone|",
-      "@ref/recipe/forbidden_hex:forbidden_hex_waystone_mark|"
+      "@ref/recipe/forbidden_hex:forbidden_hex_waystone_mark|",
+      "@link/forbidden_hex:ritual_layout|",
+      "@link/forbidden_hex:ritual_offerings|"
     ]
   ],
   "ender_dimension_gate": [
@@ -2178,7 +2512,9 @@
       "Preferred stabilizers: Void Eye: +5 extra percentage points; Amethyst Bloom: +4 extra percentage points. If one matches both a kind and a trait, only its larger extra bonus counts.",
       "@ref/ritual/forbidden_hex:ender_dimension_gate|",
       "@ref/recipe/forbidden_hex:forbidden_hex_waystone|",
-      "@ref/recipe/forbidden_hex:forbidden_hex_waystone_mark|"
+      "@ref/recipe/forbidden_hex:forbidden_hex_waystone_mark|",
+      "@link/forbidden_hex:ritual_layout|",
+      "@link/forbidden_hex:ritual_offerings|"
     ]
   ],
   "ender_fall_recall": [
@@ -2193,7 +2529,9 @@
       "Success chance: 70% before stabilizers. Each valid matching stabilizer adds 3 percentage points, up to 98%.",
       "Preparation failure costs each nearby player 4 Sanity; cancelling preparation costs each 2. Spent ordinary offerings and Source are not refunded. On failure, the center item stays in the core.",
       "Preferred stabilizers: Inverted End Candle: +4 extra percentage points. If one matches both a kind and a trait, only its larger extra bonus counts.",
-      "@ref/ritual/forbidden_hex:ender_fall_recall|"
+      "@ref/ritual/forbidden_hex:ender_fall_recall|",
+      "@link/forbidden_hex:ritual_layout|",
+      "@link/forbidden_hex:ritual_offerings|"
     ]
   ],
   "ender_phase_body": [
@@ -2209,7 +2547,9 @@
       "Success chance: 55% before stabilizers. Each valid matching stabilizer adds 3 percentage points, up to 92%.",
       "Preparation failure costs each nearby player 6 Sanity; cancelling preparation costs each 3. Spent ordinary offerings and Source are not refunded. On failure, the center item stays in the core.",
       "Preferred stabilizers: Void Eye: +5 extra percentage points; Matching stabilizers with the Eye trait: +4 extra percentage points. If one matches both a kind and a trait, only its larger extra bonus counts.",
-      "@ref/ritual/forbidden_hex:ender_phase_body|"
+      "@ref/ritual/forbidden_hex:ender_phase_body|",
+      "@link/forbidden_hex:ritual_layout|",
+      "@link/forbidden_hex:ritual_offerings|"
     ]
   ],
   "ender_void_veil": [
@@ -2224,7 +2564,9 @@
       "Success chance: 60% before stabilizers. Each valid matching stabilizer adds 3 percentage points, up to 95%.",
       "Preparation failure costs each nearby player 5 Sanity; cancelling preparation costs each 3. Spent ordinary offerings and Source are not refunded. On failure, the center item stays in the core.",
       "Preferred stabilizers: Inverted End Candle: +5 extra percentage points; Matching stabilizers with the Light trait: +3 extra percentage points. If one matches both a kind and a trait, only its larger extra bonus counts.",
-      "@ref/ritual/forbidden_hex:ender_void_veil|"
+      "@ref/ritual/forbidden_hex:ender_void_veil|",
+      "@link/forbidden_hex:ritual_layout|",
+      "@link/forbidden_hex:ritual_offerings|"
     ]
   ],
   "ender_void_repulse": [
@@ -2239,7 +2581,9 @@
       "Success chance: 55% before stabilizers. Each valid matching stabilizer adds 3 percentage points, up to 92%.",
       "Preparation failure costs each nearby player 6 Sanity; cancelling preparation costs each 3. Spent ordinary offerings and Source are not refunded. On failure, the center item stays in the core.",
       "Preferred stabilizers: Purpur Plinth: +2 extra percentage points; Matching stabilizers with the Eye trait: +3 extra percentage points. If one matches both a kind and a trait, only its larger extra bonus counts.",
-      "@ref/ritual/forbidden_hex:ender_void_repulse|"
+      "@ref/ritual/forbidden_hex:ender_void_repulse|",
+      "@link/forbidden_hex:ritual_layout|",
+      "@link/forbidden_hex:ritual_offerings|"
     ]
   ],
   "ender_void_excavate": [
@@ -2256,7 +2600,9 @@
       "Success chance: 65% before stabilizers. Each valid matching stabilizer adds 3 percentage points, up to 95%.",
       "Preparation failure costs each nearby player 5 Sanity; cancelling preparation costs each 3. Spent ordinary offerings and Source are not refunded. On failure, the center item stays in the core.",
       "Preferred stabilizers: Starsand Hourglass: +4 extra percentage points. If one matches both a kind and a trait, only its larger extra bonus counts.",
-      "@ref/ritual/forbidden_hex:ender_void_excavate|"
+      "@ref/ritual/forbidden_hex:ender_void_excavate|",
+      "@link/forbidden_hex:ritual_layout|",
+      "@link/forbidden_hex:ritual_offerings|"
     ]
   ],
   "ender_call_shulker": [
@@ -2272,7 +2618,9 @@
       "Success chance: 65% before stabilizers. Each valid matching stabilizer adds 3 percentage points, up to 95%.",
       "Preparation failure costs each nearby player 4 Sanity; cancelling preparation costs each 2. Spent ordinary offerings and Source are not refunded. On failure, the center item stays in the core.",
       "Preferred stabilizers: Purpur Plinth: +2 extra percentage points. If one matches both a kind and a trait, only its larger extra bonus counts.",
-      "@ref/ritual/forbidden_hex:ender_call_shulker|"
+      "@ref/ritual/forbidden_hex:ender_call_shulker|",
+      "@link/forbidden_hex:ritual_layout|",
+      "@link/forbidden_hex:ritual_offerings|"
     ]
   ],
   "ender_levitation_field": [
@@ -2287,7 +2635,9 @@
       "Success chance: 65% before stabilizers. Each valid matching stabilizer adds 3 percentage points, up to 95%.",
       "Preparation failure costs each nearby player 4 Sanity; cancelling preparation costs each 2. Spent ordinary offerings and Source are not refunded. On failure, the center item stays in the core.",
       "Preferred stabilizers: Amethyst Bloom: +4 extra percentage points. If one matches both a kind and a trait, only its larger extra bonus counts.",
-      "@ref/ritual/forbidden_hex:ender_levitation_field|"
+      "@ref/ritual/forbidden_hex:ender_levitation_field|",
+      "@link/forbidden_hex:ritual_layout|",
+      "@link/forbidden_hex:ritual_offerings|"
     ]
   ],
   "ender_follow_bond": [
@@ -2304,7 +2654,9 @@
       "Success chance: 55% before stabilizers. Each valid matching stabilizer adds 3 percentage points, up to 95%.",
       "Preparation failure costs each nearby player 5 Sanity; cancelling preparation costs each 3. Spent ordinary offerings and Source are not refunded. On failure, the center item stays in the core.",
       "Preferred stabilizers: Amethyst Bloom: +5 extra percentage points; Matching stabilizers with the Crystal trait: +4 extra percentage points. If one matches both a kind and a trait, only its larger extra bonus counts.",
-      "@ref/ritual/forbidden_hex:ender_follow_bond|"
+      "@ref/ritual/forbidden_hex:ender_follow_bond|",
+      "@link/forbidden_hex:ritual_layout|",
+      "@link/forbidden_hex:ritual_offerings|"
     ]
   ],
   "ender_mutation_feather": [
@@ -2318,7 +2670,9 @@
       "Success chance: 75% before stabilizers. Each valid matching stabilizer adds 3 percentage points, up to 98%.",
       "Preparation failure costs each nearby player 3 Sanity; cancelling preparation costs each 2. Spent ordinary offerings and Source are not refunded. On failure, the center item stays in the core.",
       "Preferred stabilizers: Amethyst Bloom: +4 extra percentage points; Matching stabilizers with the Crystal trait: +3 extra percentage points. If one matches both a kind and a trait, only its larger extra bonus counts.",
-      "@ref/ritual/forbidden_hex:ender_mutation_feather|"
+      "@ref/ritual/forbidden_hex:ender_mutation_feather|",
+      "@link/forbidden_hex:ritual_layout|",
+      "@link/forbidden_hex:ritual_offerings|"
     ]
   ],
   "ender_recall_bound": [
@@ -2333,7 +2687,10 @@
       "Success chance: 60% before stabilizers. Each valid matching stabilizer adds 3 percentage points, up to 95%.",
       "Preparation failure costs each nearby player 4 Sanity; cancelling preparation costs each 2. Spent ordinary offerings and Source are not refunded. On failure, the center item stays in the core.",
       "Preferred stabilizers: Void Eye: +5 extra percentage points; Matching stabilizers with the Eye trait: +4 extra percentage points. If one matches both a kind and a trait, only its larger extra bonus counts.",
-      "@ref/ritual/forbidden_hex:ender_recall_bound|"
+      "@ref/ritual/forbidden_hex:ender_recall_bound|",
+      "@link/forbidden_hex:ritual_layout|",
+      "@link/forbidden_hex:ritual_offerings|",
+      "@link/forbidden_hex:ritual_pacts|"
     ]
   ],
   "ender_swap": [
@@ -2348,7 +2705,9 @@
       "Success chance: 60% before stabilizers. Each valid matching stabilizer adds 3 percentage points, up to 95%.",
       "Preparation failure costs each nearby player 4 Sanity; cancelling preparation costs each 2. Spent ordinary offerings and Source are not refunded. On failure, the center item stays in the core.",
       "Preferred stabilizers: Void Eye: +5 extra percentage points; Matching stabilizers with the Eye trait: +4 extra percentage points. If one matches both a kind and a trait, only its larger extra bonus counts.",
-      "@ref/ritual/forbidden_hex:ender_swap|"
+      "@ref/ritual/forbidden_hex:ender_swap|",
+      "@link/forbidden_hex:ritual_layout|",
+      "@link/forbidden_hex:ritual_offerings|"
     ]
   ],
   "red_bound_equal_wound": [
@@ -2365,7 +2724,10 @@
       "Success chance: 50% before stabilizers. Each valid matching stabilizer adds 4 percentage points, up to 90%.",
       "Preparation failure costs each nearby player 10 Sanity; cancelling preparation costs each 5. Spent ordinary offerings and Source are not refunded. On failure, the center item stays in the core.",
       "Preferred stabilizers: Fang Cage: +6 extra percentage points; Matching stabilizers with the Bone trait: +4 extra percentage points. If one matches both a kind and a trait, only its larger extra bonus counts.",
-      "@ref/ritual/forbidden_hex:red_bound_equal_wound|"
+      "@ref/ritual/forbidden_hex:red_bound_equal_wound|",
+      "@link/forbidden_hex:ritual_layout|",
+      "@link/forbidden_hex:ritual_offerings|",
+      "@link/forbidden_hex:ritual_pacts|"
     ]
   ],
   "red_drain_life": [
@@ -2379,7 +2741,9 @@
       "Success chance: 60% before stabilizers. Each valid matching stabilizer adds 4 percentage points, up to 95%.",
       "Preparation failure costs each nearby player 6 Sanity; cancelling preparation costs each 3. Spent ordinary offerings and Source are not refunded. On failure, the center item stays in the core.",
       "Preferred stabilizers: Fang Cage: +5 extra percentage points; Matching stabilizers with the Bone trait: +3 extra percentage points. If one matches both a kind and a trait, only its larger extra bonus counts.",
-      "@ref/ritual/forbidden_hex:red_drain_life|"
+      "@ref/ritual/forbidden_hex:red_drain_life|",
+      "@link/forbidden_hex:ritual_layout|",
+      "@link/forbidden_hex:ritual_offerings|"
     ]
   ],
   "red_infernal_empower": [
@@ -2394,7 +2758,9 @@
       "Success chance: 55% before stabilizers. Each valid matching stabilizer adds 4 percentage points, up to 95%.",
       "Preparation failure costs each nearby player 8 Sanity; cancelling preparation costs each 4. Spent ordinary offerings and Source are not refunded. On failure, the center item stays in the core.",
       "Preferred stabilizers: Slag Crucible: +5 extra percentage points; Matching stabilizers with the Flame trait: +4 extra percentage points. If one matches both a kind and a trait, only its larger extra bonus counts.",
-      "@ref/ritual/forbidden_hex:red_infernal_empower|"
+      "@ref/ritual/forbidden_hex:red_infernal_empower|",
+      "@link/forbidden_hex:ritual_layout|",
+      "@link/forbidden_hex:ritual_offerings|"
     ]
   ],
   "red_life_to_source": [
@@ -2408,7 +2774,9 @@
       "Preparation cost: 10 Source for the stages above.",
       "Success chance: 85% before stabilizers. Each valid matching stabilizer adds 4 percentage points, up to 98%.",
       "Preparation failure costs each nearby player 6 Sanity; cancelling preparation costs each 3. Spent ordinary offerings and Source are not refunded. On failure, the center item stays in the core.",
-      "@ref/ritual/forbidden_hex:red_life_to_source|"
+      "@ref/ritual/forbidden_hex:red_life_to_source|",
+      "@link/forbidden_hex:ritual_layout|",
+      "@link/forbidden_hex:ritual_offerings|"
     ]
   ],
   "red_withering_curse": [
@@ -2423,7 +2791,9 @@
       "Success chance: 55% before stabilizers. Each valid matching stabilizer adds 4 percentage points, up to 92%.",
       "Preparation failure costs each nearby player 8 Sanity; cancelling preparation costs each 4. Spent ordinary offerings and Source are not refunded. On failure, the center item stays in the core.",
       "Preferred stabilizers: Fang Cage: +5 extra percentage points; Matching stabilizers with the Bone trait: +4 extra percentage points. If one matches both a kind and a trait, only its larger extra bonus counts.",
-      "@ref/ritual/forbidden_hex:red_withering_curse|"
+      "@ref/ritual/forbidden_hex:red_withering_curse|",
+      "@link/forbidden_hex:ritual_layout|",
+      "@link/forbidden_hex:ritual_offerings|"
     ]
   ]
 }

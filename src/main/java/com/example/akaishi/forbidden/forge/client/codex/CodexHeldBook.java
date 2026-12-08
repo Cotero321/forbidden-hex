@@ -615,6 +615,7 @@ public final class CodexHeldBook implements GeoAnimatable {
             return;
         }
         INSTANCE.attackLatched = true;
+        if (!player.isShiftKeyDown() && CodexLinks.openPointedLink()) return;
         INSTANCE.input(player, player.isShiftKeyDown() ? Input.BACK : Input.CONFIRM);
     }
 

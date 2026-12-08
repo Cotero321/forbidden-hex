@@ -38,6 +38,8 @@ final class CodexLinks {
     private static ItemStack pointed = ItemStack.EMPTY;
 
     private static View producerOrigin;
+    private static View pointedLink;
+    private static long pointedAt;
 
     private record Request(CodexLinkCatalog.Target prose, List<CodexHeldReferencePages.RecipeLink> recipes,
                            ItemStack source, long expires) {}
@@ -46,6 +48,7 @@ final class CodexLinks {
 
     static void register(IEventBus bus) {
         bus.addListener(CodexLinks::screenKey);
+        bus.addListener(CodexLinks::screenClick);
         bus.addListener(net.minecraftforge.eventbus.api.EventPriority.LOWEST, CodexLinks::tooltip);
     }
 
@@ -57,6 +60,25 @@ final class CodexLinks {
     static void pointAtProducer(ItemStack stack, View origin) {
         pointed = stack;
         producerOrigin = origin;
+    }
+
+    static void pointAtLink(View target, Component label) {
+        pointedLink = target;
+        pointedAt = Util.getMillis();
+    }
+
+    static boolean openPointedLink() {
+        Minecraft client = Minecraft.getInstance();
+        var target = pointedLink;
+        if (target == null || Util.getMillis() - pointedAt > 200 || client.player == null
+                || !CodexHeldBook.isReading(client.player) || CodexHeldBook.busyTicks() != 0) return false;
+        if (target.level() == Level.BODY) {
+            var entry = CodexHeldIndex.entry(target.volume(), target.entry());
+            if (!entry.state().readable() || entry.progress().visibleStages() == 0) return false;
+        }
+        pointAtLink(null, null);
+        visit(client.player, target);
+        return true;
     }
 
     static boolean hasLink(ItemStack stack) {
@@ -86,10 +108,19 @@ final class CodexLinks {
         }
     }
 
+    private static void screenClick(ScreenEvent.MouseButtonPressed.Pre event) {
+        if (event.getScreen() instanceof ChatScreen && event.getButton() == GLFW.GLFW_MOUSE_BUTTON_LEFT
+                && openPointedLink()) {
+            Minecraft.getInstance().setScreen(null);
+            event.setCanceled(true);
+        }
+    }
+
     static void clear() {
         world = null;
         pending = null;
         pointAt(ItemStack.EMPTY);
+        pointAtLink(null, null);
         HISTORY.clear();
         heldSince = -1;
         heldScreen = null;
@@ -182,6 +213,10 @@ final class CodexLinks {
     }
 
     private static boolean lookupPointed(Minecraft client, boolean closeScreen) {
+        if (pointedLink != null && Util.getMillis() - pointedAt <= 200) {
+            if (closeScreen) client.setScreen(null);
+            return openPointedLink();
+        }
         if (producerOrigin == null) return lookupItem(client, pointed, closeScreen);
         if (!producerOrigin.equals(CodexHeldBook.view()) || CodexHeldBook.busyTicks() != 0) return true;
         var link = CodexHeldReferencePages.producer(pointed);

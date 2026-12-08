@@ -28,7 +28,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * 手持秘典书页排版（试做）：三级导航各自的左右页。
+ * 手持秘典书页排版：五册、小类、篇目与正文各自的左右页。
  *
  * <ul>
  * <li><b>册目录</b>（{@link Level#VOLUMES}）：左 = 扉页，右 = 五册目录 + 选框；</li>
@@ -70,8 +70,9 @@ final class CodexHeldPages {
     private static final float VECTOR_EM = 8f;
 
     private record BodyKey(ResourceLocation node, int stage, int visibleStages) {}
-    private record BodyLine(FormattedCharSequence text, boolean obscure, boolean story, int stage, int paragraph) {
-        private static final BodyLine GAP = new BodyLine(FormattedCharSequence.EMPTY, false, false, 0, -1);
+    private record BodyLine(FormattedCharSequence text, boolean obscure, boolean story, int stage, int paragraph,
+                            ResourceLocation link) {
+        private static final BodyLine GAP = new BodyLine(FormattedCharSequence.EMPTY, false, false, 0, -1, null);
     }
     private static final Map<BodyKey, List<BodyLine>> LINES = new HashMap<>();
     private static final Map<BodyKey, List<ItemStack>> APPENDICES = new HashMap<>();
@@ -356,6 +357,10 @@ final class CodexHeldPages {
                     entries(p, f);
                 }
             }
+            case SECTIONS -> {
+                if (f.left()) volumeHead(p, v);
+                else CodexHeldDirectoryPages.drawSections(p, f, CodexHeldIndex::unread);
+            }
             case BODY -> body(p, v, 2 * v.page() + (f.left() ? 0 : 1));
             case SPECIMEN -> specimen(p, CodexIdentification.specimen(v.material()), v, f.left());
         }
@@ -420,11 +425,12 @@ final class CodexHeldPages {
         p.center(Component.translatable("codex.forbidden_hex.family." + id), 20, 1.6f, INK);
         rule(p, 40);
         p.wrap(Component.translatable(KEY + "volume." + id), MARGIN, 52, W - 2 * MARGIN, 87, body, STEP, INK, false);
-        if (CodexHeldIndex.size(volume) > 0) {
+        if (view.level() == Level.ENTRIES) {
+            p.fit(CodexSections.at(volume, view.entry()).name(), 88, 100, 0.72f, 0.5f, 7, INK);
             p.wrap(CodexHeldIndex.entry(volume, view.entry()).hint(),
-                    MARGIN, 93, W - 2 * MARGIN, BOTTOM, 0.5f, 5.5f, INK, true);
+                    MARGIN, 103, W - 2 * MARGIN, BOTTOM, 0.5f, 5.5f, INK, true);
         }
-        p.center(Component.translatable(KEY + "nav.entries"), FOOT, 0.45f, INK);
+        p.center(Component.translatable(KEY + (view.level() == Level.SECTIONS ? "nav.sections" : "nav.entries")), FOOT, 0.45f, INK);
     }
 
     private static void entries(Page p, Face f) {
@@ -533,10 +539,23 @@ final class CodexHeldPages {
                     boolean story = stage == 0 && paragraph == 0;
                     if (visible == 0 && !story) break;
                     var text = paragraphs.get(paragraph);
+                    if (text.condition().equals("link")) continue;
                     var visibility = text.visibility();
                     if (visibility == CodexGuideText.Visibility.HIDDEN) continue;
                     appendParagraph(font, lines, text.text(), visibility == CodexGuideText.Visibility.OBSCURED,
-                            story, stage + 1, paragraph);
+                            story, stage + 1, paragraph, text.link());
+                }
+            }
+            // Keep related reading after the available instructions, so links do not split consecutive steps.
+            for (int stage = 0; stage < visible; stage++) {
+                var paragraphs = stages.get(stage);
+                for (int paragraph = 0; paragraph < paragraphs.size(); paragraph++) {
+                    var text = paragraphs.get(paragraph);
+                    if (!text.condition().equals("link")) continue;
+                    var visibility = text.visibility();
+                    if (visibility == CodexGuideText.Visibility.HIDDEN) continue;
+                    appendParagraph(font, lines, text.text(), visibility == CodexGuideText.Visibility.OBSCURED,
+                            false, stage + 1, paragraph, text.link());
                 }
             }
         }
@@ -544,13 +563,18 @@ final class CodexHeldPages {
             if (!stages.isEmpty() || section.suffix().startsWith("appendix.")) continue;
             if (section.stageIndex() > entry.progress().stage()) continue;
             String paragraph = Component.translatable(entry.node().pageKey(section)).getString();
-            appendParagraph(font, lines, paragraph, false, false, section.stageIndex(), -1);
+            appendParagraph(font, lines, paragraph, false, false, section.stageIndex(), -1, null);
         }
         return List.copyOf(lines);
     }
 
     private static void appendParagraph(Font font, List<BodyLine> lines, String text, boolean obscure, boolean story,
-                                        int stage, int paragraph) {
+                                        int stage, int paragraph, ResourceLocation link) {
+        if (link != null) {
+            var target = com.example.akaishi.forbidden.codex.CodexTable.get(link);
+            if (target == null) return;
+            text = "→ " + (text.isBlank() ? Component.translatable(target.nameKey()).getString() : text);
+        }
         List<FormattedCharSequence> wrapped = split(font, bold(Component.literal(text)), W - 2 * MARGIN, body);
         if (!lines.isEmpty()) {
             int available = remainingLines(lines.size());
@@ -566,7 +590,7 @@ final class CodexHeldPages {
                 lines.add(BodyLine.GAP);
             }
         }
-        for (var line : wrapped) lines.add(new BodyLine(line, obscure, story, stage, paragraph));
+        for (var line : wrapped) lines.add(new BodyLine(line, obscure, story, stage, paragraph, link));
     }
 
     private static int remainingLines(int position) {
@@ -603,7 +627,11 @@ final class CodexHeldPages {
         float y;
         if (index == 0) {
             p.center(Component.translatable(e.node().nameKey()), 8, 1.0f, INK);
-            rule(p, 20);
+            var section = CodexSections.at(v.volume(), v.entry());
+            Component breadcrumb = Component.literal("← ").append(section.name());
+            p.center(breadcrumb, 21, 0.48f, INK);
+            if (p.tip() == null) p.vector().hoverLink(p.base(), new View(Level.ENTRIES, v.volume(), v.entry(), 0),
+                    section.name(), MARGIN, 20, W - MARGIN, 27);
             from = 0;
             count = firstCapacity();
             y = FIRST_Y;
@@ -623,6 +651,16 @@ final class CodexHeldPages {
             }
             if ((i < clear || line.story()) && !line.obscure()) {
                 p.line(seq, MARGIN, y, body, INK);
+                if (line.link() != null) {
+                    float width = p.font().width(seq) * body;
+                    p.stroke(MARGIN, y + STEP - 1.2f, MARGIN + width, y + STEP - 1.2f, 0.2f, INK);
+                    if (p.tip() == null) {
+                        var destination = CodexHeldIndex.locate(line.link());
+                        if (destination != null) p.vector().hoverLink(p.base(), destination,
+                                Component.translatable(com.example.akaishi.forbidden.codex.CodexTable.get(line.link()).nameKey()),
+                                MARGIN, y - 0.5f, MARGIN + width, y + STEP);
+                    }
+                }
             } else {
                 // 领悟不足：照原行宽写同样长的未知字迹，排版不跳
                 float w = Math.max(12, p.font().width(seq) * body);

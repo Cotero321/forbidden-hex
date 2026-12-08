@@ -44,6 +44,10 @@ public final class CodexGuideText {
             return condition.equals("ref") ? CodexGuideReferences.Key.parse(value) : null;
         }
 
+        ResourceLocation link() {
+            return condition.equals("link") || condition.equals("research") ? ResourceLocation.tryParse(value) : null;
+        }
+
         Visibility visibility() {
             return switch (condition) {
                 case "" -> Visibility.READABLE;
@@ -56,6 +60,13 @@ public final class CodexGuideText {
                 case "research" -> {
                     var node = ResourceLocation.tryParse(value);
                     yield node != null && CodexHeldIndex.learned(node) ? Visibility.READABLE : Visibility.HIDDEN;
+                }
+                case "link" -> {
+                    var view = CodexHeldIndex.locate(link());
+                    if (view == null) yield Visibility.HIDDEN;
+                    var target = CodexHeldIndex.entry(view.volume(), view.entry());
+                    yield target.state().readable() && target.progress().visibleStages() > 0
+                            ? Visibility.READABLE : Visibility.OBSCURED;
                 }
                 case "ancient" -> CodexHeldIndex.knowsMaterial("ancient/" + value)
                         ? Visibility.READABLE : Visibility.HIDDEN;

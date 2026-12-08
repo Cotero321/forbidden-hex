@@ -127,6 +127,8 @@ final class CodexHeldDirectoryPages {
             Component count = bold(Component.translatable(KEY + "read_count", CodexHeldIndex.learned(volume),
                     CodexHeldIndex.size(volume)));
             drawTitle(page, title, LEFT, y, titleWidth);
+            directoryLink(page, face, new CodexHeldNav.View(CodexHeldNav.Level.SECTIONS, volume, 0, 0),
+                    volumeName(volume), y);
             rightAligned(page, count, RIGHT, y, COUNT_SCALE, INK);
             if (volumeHasUnread(volume, unread)) {
                 rightAligned(page, mark, markRight, y, MARK_SCALE, NEW_INK);
@@ -140,13 +142,14 @@ final class CodexHeldDirectoryPages {
     /** iconVisible is the same item visibility check used by the body and its reference pages. */
     static void drawEntries(Page page, Face face, Predicate<ResourceLocation> unread, Predicate<ItemStack> iconVisible) {
         int volume = face.view().volume();
-        heading(page, volumeName(volume), 1, 19);
-        int total = CodexHeldIndex.size(volume);
+        var section = CodexSections.at(volume, face.view().entry());
+        heading(page, section.name(), 1, 19);
+        int total = section.entries().size();
         if (total == 0) {
             return;
         }
 
-        int selected = face.view().entry();
+        int selected = section.entries().indexOf(face.view().entry());
         int first = selected / ENTRY_ROWS * ENTRY_ROWS;
         int rows = Math.min(ENTRY_ROWS, total - first);
         float row = Mth.clamp(face.row() - first, 0, rows - 1);
@@ -155,12 +158,15 @@ final class CodexHeldDirectoryPages {
         Component mark = newMark();
         float titleWidth = RIGHT - page.width(mark, MARK_SCALE) - COLUMN_GAP - TITLE_X;
         for (int rowIndex = 0; rowIndex < rows; rowIndex++) {
-            Entry entry = CodexHeldIndex.entry(volume, first + rowIndex);
+            int chapter = section.entries().get(first + rowIndex);
+            Entry entry = CodexHeldIndex.entry(volume, chapter);
             float y = ENTRY_FIRST + rowIndex * ENTRY_PITCH;
             switch (entry.state()) {
                 case KNOWN, PARTIAL -> {
                     drawIcon(page, entry, y, iconVisible);
                     drawTitle(page, bold(Component.translatable(entry.node().nameKey())), TITLE_X, y, titleWidth);
+                    directoryLink(page, face, new CodexHeldNav.View(CodexHeldNav.Level.BODY, volume, chapter, 0),
+                            Component.translatable(entry.node().nameKey()), y);
                     if (entry.state() == State.PARTIAL) {
                         line(page, bold(Component.literal("◐")).getVisualOrderText(), 3, y, 0.5f, INK);
                     }
@@ -179,6 +185,37 @@ final class CodexHeldDirectoryPages {
             Component position = Component.translatable(KEY + "read_count", first / ENTRY_ROWS + 1, pageCount);
             page.center(Component.translatable(KEY + "page", position), CodexHeldPages.FOOT, 0.5f, INK);
         }
+    }
+
+    static void drawSections(Page page, Face face, Predicate<ResourceLocation> unread) {
+        int volume = face.view().volume();
+        heading(page, volumeName(volume), 1, 19);
+        var sections = CodexSections.all(volume);
+        int selected = CodexSections.index(volume, face.view().entry());
+        int first = selected / ENTRY_ROWS * ENTRY_ROWS;
+        int rows = Math.min(ENTRY_ROWS, sections.size() - first);
+        selection(page, ENTRY_FIRST + Mth.clamp(face.row() - first, 0, rows - 1) * ENTRY_PITCH, face.pulse());
+        Component mark = newMark();
+        float titleWidth = RIGHT - page.width(mark, MARK_SCALE) - COLUMN_GAP - LEFT;
+        for (int i = first; i < first + rows; i++) {
+            var section = sections.get(i);
+            float y = ENTRY_FIRST + (i - first) * ENTRY_PITCH;
+            drawTitle(page, bold(section.name()), LEFT, y, titleWidth);
+            if (section.entries().stream().map(entry -> CodexHeldIndex.entry(volume, entry))
+                    .anyMatch(entry -> entry.state().readable() && unread.test(entry.node().id()))) {
+                rightAligned(page, mark, RIGHT, y, MARK_SCALE, NEW_INK);
+            }
+            directoryLink(page, face, new CodexHeldNav.View(CodexHeldNav.Level.ENTRIES, volume, section.first(), 0), section.name(), y);
+        }
+        if (sections.size() > ENTRY_ROWS) {
+            page.center(Component.translatable(KEY + "page", Component.translatable(KEY + "read_count",
+                    first / ENTRY_ROWS + 1, (sections.size() + ENTRY_ROWS - 1) / ENTRY_ROWS)), CodexHeldPages.FOOT, 0.5f, INK);
+        }
+    }
+
+    private static void directoryLink(Page page, Face face, CodexHeldNav.View destination, Component label, float y) {
+        if (page.tip() == null) page.vector().hoverLink(page.base(), destination, label,
+                LEFT, y - ROW_HALF_HEIGHT, RIGHT, y + ROW_HALF_HEIGHT);
     }
 
     private static void heading(Page page, Component title, float scale, float ruleY) {
@@ -219,7 +256,8 @@ final class CodexHeldDirectoryPages {
             line(page, title.getVisualOrderText(), x, centerY, fitted, INK);
             return;
         }
-        for (float scale = 0.6f; scale > Math.max(0.4f, fitted); scale -= 0.05f) {
+        for (int attempt = 0; attempt <= 4; attempt++) {
+            float scale = 0.6f - attempt * 0.05f;
             List<FormattedCharSequence> lines = page.font().split(title, (int) (width / scale));
             if (lines.size() <= 2) {
                 float step = 9 * scale;
@@ -231,7 +269,13 @@ final class CodexHeldDirectoryPages {
                 return;
             }
         }
-        line(page, title.getVisualOrderText(), x, centerY, fitted, INK);
+        // A long translated title must not collapse into an unreadably small single line.
+        float scale = 0.4f;
+        List<FormattedCharSequence> lines = page.font().split(title, (int) (width / scale));
+        float step = Math.min(9 * scale, ROW_HALF_HEIGHT * 2 / Math.max(1, lines.size()));
+        for (int i = 0; i < lines.size(); i++) {
+            line(page, lines.get(i), x, centerY + (i - (lines.size() - 1) / 2f) * step, scale, INK);
+        }
     }
 
     private static void rightAligned(Page page, Component text, float right, float centerY, float scale, int color) {
