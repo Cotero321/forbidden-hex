@@ -25,7 +25,7 @@ import net.minecraftforge.gametest.*;
 public final class ReworkSessionGameTests {
     private ReworkSessionGameTests() {}
     private record Rig(ServerPlayer player,ItemStack wand,InteractionHand hand) {}
-    private static final String TIP="forbidden_hex_wand_tip_copper", HANDLE="forbidden_hex_wand_handle_wood", CORE="forbidden_hex_wand_core_rate_rough";
+    private static final String TIP="forbidden_hex_wand_tip_copper", HANDLE="forbidden_hex_wand_handle_wood", CORE="forbidden_hex_wand_core_string";
     private static final String HEAL="forbidden_hex:word_heal", STRIKE="forbidden_hex:word_strike";
 
     @GameTest(template="brewing_empty",timeoutTicks=60)

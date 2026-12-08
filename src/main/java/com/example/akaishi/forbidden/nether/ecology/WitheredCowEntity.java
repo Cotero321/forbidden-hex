@@ -1,6 +1,7 @@
 package com.example.akaishi.forbidden.nether.ecology;
 
 import com.example.akaishi.forbidden.entity.AkaishiForbiddenEntities;
+import com.example.akaishi.forbidden.forge.CodexExperienceNotes;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.InteractionHand;
@@ -153,6 +154,7 @@ public final class WitheredCowEntity extends DefensiveLivestockEntity implements
         if (held.is(Items.BUCKET) && !isBaby()) {
             player.playSound(SoundEvents.COW_MILK, 1.0F, 1.0F);
             player.setItemInHand(hand, ItemUtils.createFilledResult(held, player, Items.MILK_BUCKET.getDefaultInstance()));
+            CodexExperienceNotes.cowMilked(player);
             return InteractionResult.sidedSuccess(level().isClientSide);
         }
         boolean food = isFood(held);
@@ -161,7 +163,10 @@ public final class WitheredCowEntity extends DefensiveLivestockEntity implements
         InteractionResult result = super.mobInteract(player, hand);
         // Animal can consumeAction for food during cooldown without actually feeding.
         if (!level().isClientSide && food && result.consumesAction()
-                && (getAge() != ageBefore || getInLoveTime() != loveBefore)) playerFed = true;
+                && (getAge() != ageBefore || getInLoveTime() != loveBefore)) {
+            playerFed = true;
+            CodexExperienceNotes.cowFed(player);
+        }
         return result;
     }
 

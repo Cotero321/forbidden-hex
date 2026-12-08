@@ -1,14 +1,15 @@
 package com.example.akaishi.forbidden.forge.magic.core;
 
-import com.ssakuracotero.umbralib.api.client.geometry.EnergyGeometry;
+import com.example.akaishi.forbidden.forge.magic.visual.SpellCircleArt;
 import com.example.akaishi.forbidden.item.MagicCoreItem;
+import com.example.akaishi.forbidden.magic.table.MagicGlyphs;
 import com.example.akaishi.forbidden.magic.table.MagicInkDef;
 import com.example.akaishi.forbidden.magic.table.MagicInkTable;
-import com.example.akaishi.forbidden.magic.table.MagicWord;
 import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.world.item.ItemStack;
-import org.joml.Matrix4f;
+import java.util.stream.IntStream;
 
 /**
  * 咒核<b>可视层</b>：把咒核的词符画在顶部杖核宝石的<b>前后面</b>上。
@@ -50,8 +51,6 @@ final class SpellInsetRenderer {
     private static final float FACE_OFFSET = 0.001f;
     private static final float FRONT_Z = 6.8f / 16f - FACE_OFFSET;
     private static final float BACK_Z = 9.2f / 16f + FACE_OFFSET;
-    /** 主符文半径：收小到 0.022，像刻在晶面上的核心符号，不形成悬浮大块 */
-    private static final float MAIN_SIZE = 0.022f;
     /** 辅助符文环半径与单枚大小 */
     private static final float AUX_RING = 0.030f;
     private static final float AUX_SIZE = 0.007f;
@@ -68,33 +67,30 @@ final class SpellInsetRenderer {
         if (!(spell.getItem() instanceof MagicCoreItem)) {
             return;
         }
-        var summary = MagicCoreItem.summarize(spell);
-        if (summary.result() == null) return;
-        var sourceSlots = summary.result().operations().stream().flatMap(op -> op.slots().stream())
-                .distinct().sorted().toList();
+        // Display the stored inscription, independently of legacy compilation or cast admission.
+        var sourceSlots = IntStream.range(0, MagicCoreItem.SLOTS)
+                .filter(slot -> !MagicGlyphs.of(MagicCoreItem.rawWord(spell, slot)).isEmpty()).boxed().toList();
+        if (sourceSlots.isEmpty()) return;
         int auxTotal = sourceSlots.size();
-        var out = buffers.getBuffer(EnergyGeometry.energyType());
 
         // 前后面各画一遍：法杖在手里会转，只画一面会变成"半张脸"
         for (float planeZ : FACE_PLANES) {
             pose.pushPose();
             pose.translate(0.5f, GEM_CENTER_Y, planeZ);
-            Matrix4f matrix = pose.last().pose();
 
-            // 计划来源词按原槽位分段，各自墨色，不隐式选择中心主词。
+            // 铭刻词按原槽位分段，各自墨色，不隐式选择中心主词。
             int aux = 0;
             for (int slot : sourceSlots) {
-                MagicWord word = MagicWord.byId(MagicCoreItem.word(spell, slot));
-                if (word == null) {
-                    continue;
-                }
+                String word = MagicCoreItem.rawWord(spell, slot);
                 double angle = Math.PI * 2d / Math.max(1, auxTotal) * aux - Math.PI / 2d;
                 float dx = (float) Math.cos(angle) * AUX_RING;
                 float dy = (float) Math.sin(angle) * AUX_RING;
                 int ink = inkColor(spell, slot);
-                Matrix4f local = new Matrix4f(matrix).translate(dx, dy, 0f);
-                EnergyGeometry.runeMark(out, local, glyphCode(word), AUX_SIZE, 0.72f,
-                        red(ink), green(ink), blue(ink));
+                pose.pushPose();
+                // The shared glyph helper offsets both faces by 0.001; keep both outside the solid gem.
+                pose.translate(dx, dy, planeZ == FRONT_Z ? -0.001f : 0.001f);
+                SpellCircleArt.glyph(Minecraft.getInstance().font, buffers, pose, word, AUX_SIZE * 2f, 0.72f, ink);
+                pose.popPose();
                 aux++;
             }
             pose.popPose();
@@ -103,30 +99,8 @@ final class SpellInsetRenderer {
 
     /** 该槽位词的墨色；未记墨回退兜底色（不猜成别的墨）。 */
     private static int inkColor(ItemStack spell, int slot) {
-        MagicInkDef ink = MagicInkTable.get(MagicCoreItem.ink(spell, slot));
+        MagicInkDef ink = MagicInkTable.get(MagicCoreItem.rawInk(spell, slot));
         return ink == null ? FALLBACK_INK : ink.rgb();
     }
 
-    /**
-     * 词的字形码点。
-     *
-     * <p>用 {@link MagicWord#glyph()} 而非 {@code id().hashCode()}：字形是这张表<b>已声明的</b>
-     * 符号，与法阵词符环、束流节点同源；用哈希会得到与其它地方都不一致的另一套形状。
-     */
-    private static int glyphCode(MagicWord word) {
-        String glyph = word.glyph();
-        return glyph == null || glyph.isEmpty() ? word.id().hashCode() : glyph.codePointAt(0);
-    }
-
-    private static float red(int rgb) {
-        return (rgb >> 16 & 0xFF) / 255f;
-    }
-
-    private static float green(int rgb) {
-        return (rgb >> 8 & 0xFF) / 255f;
-    }
-
-    private static float blue(int rgb) {
-        return (rgb & 0xFF) / 255f;
-    }
 }

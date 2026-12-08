@@ -1,0 +1,35 @@
+{
+  "unlock_key": "forbidden_hex:codex/white_change_biome",
+  "category": "overworld",
+  "center_item": "minecraft:grass_block",
+  "success": {
+    "base": 0.7,
+    "cap": 0.98,
+    "per_stabilizer": 0.04
+  },
+  "stages": [
+    {
+      "duration_s": 25,
+      "energy_per_s": 4,
+      "offerings": [
+        {
+          "type": "item",
+          "id": "minecraft:moss_block",
+          "count": 4
+        },
+        {
+          "type": "item",
+          "id": "minecraft:emerald",
+          "count": 2
+        }
+      ]
+    }
+  ],
+  "hold_ticks": 1200,
+  "san_loss": 5,
+  "outcomes": [
+    {
+      "type": "white_change_biome"
+    }
+  ]
+}

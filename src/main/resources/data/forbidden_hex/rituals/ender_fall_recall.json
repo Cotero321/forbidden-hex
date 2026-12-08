@@ -1,0 +1,45 @@
+{
+  "unlock_key": "forbidden_hex:codex/ender_fall_recall",
+  "category": "end",
+  "center_item": "minecraft:chorus_flower",
+  "success": {
+    "base": 0.7,
+    "cap": 0.98,
+    "per_stabilizer": 0.03,
+    "prefer_kind": [
+      {
+        "kind": "inverted_end_candle",
+        "bonus": 0.04
+      }
+    ]
+  },
+  "stages": [
+    {
+      "duration_s": 10,
+      "energy_per_s": 2,
+      "offerings": [
+        {
+          "type": "item",
+          "id": "minecraft:ender_pearl",
+          "count": 2
+        },
+        {
+          "type": "item",
+          "id": "minecraft:feather",
+          "count": 4
+        }
+      ],
+      "fx": {
+        "effect": "ritual_charge",
+        "sound": "ritual_charge"
+      }
+    }
+  ],
+  "hold_ticks": 1200,
+  "san_loss": 4,
+  "outcomes": [
+    {
+      "type": "ender_fall_recall"
+    }
+  ]
+}

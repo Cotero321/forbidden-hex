@@ -6,8 +6,6 @@
 //   1 净光点：面向相机方片；白芯淡绿圆点 + 四向细十字闪，加色（与原版中毒暗绿旋涡反差）。
 //   2 排毒点：面向相机方片；暗绿浊团，边缘随噪声起伏，非加色（SHADER_ALPHA），只留一圈极弱亮边。
 // 成形、淡出与近相机淡出写在顶点 alpha 里。
-
-uniform sampler2D Sampler0;
 uniform vec4 ColorModulator;
 uniform float FogStart;
 uniform float FogEnd;

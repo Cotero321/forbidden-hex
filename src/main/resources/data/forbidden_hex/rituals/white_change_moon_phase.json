@@ -1,0 +1,51 @@
+{
+  "unlock_key": "forbidden_hex:codex/white_change_moon_phase",
+  "category": "overworld",
+  "center_item": "minecraft:clock",
+  "success": {
+    "base": 0.7,
+    "cap": 0.98,
+    "per_stabilizer": 0.04
+  },
+  "stages": [
+    {
+      "duration_s": 10,
+      "energy_per_s": 4,
+      "offerings": [
+        {
+          "type": "item",
+          "id": "minecraft:amethyst_shard",
+          "count": 4
+        },
+        {
+          "type": "item",
+          "id": "minecraft:quartz",
+          "count": 2
+        }
+      ]
+    },
+    {
+      "duration_s": 10,
+      "energy_per_s": 4,
+      "offerings": [
+        {
+          "type": "item",
+          "id": "minecraft:amethyst_shard",
+          "count": 4
+        },
+        {
+          "type": "item",
+          "id": "minecraft:quartz",
+          "count": 2
+        }
+      ]
+    }
+  ],
+  "hold_ticks": 1200,
+  "san_loss": 5,
+  "outcomes": [
+    {
+      "type": "white_change_moon_phase"
+    }
+  ]
+}

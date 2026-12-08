@@ -63,7 +63,7 @@ public final class MagicCastManager {
 
     public static MagicCastState stateOf(Player player) {
         MagicCastSession session = player == null ? null : SESSIONS.get(player.getUUID());
-        return session == null ? MagicCastState.IDLE : session.state();
+        return session == null ? com.example.akaishi.forbidden.magic.rework.ReworkServerSessions.stateOf(player) : session.state();
     }
     public static boolean inContinuousSegment(Player player) {
         MagicCastState state = stateOf(player);

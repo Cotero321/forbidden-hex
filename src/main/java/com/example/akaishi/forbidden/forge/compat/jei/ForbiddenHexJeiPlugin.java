@@ -22,21 +22,27 @@ import mezz.jei.api.JeiPlugin;
 import mezz.jei.api.ingredients.subtypes.IIngredientSubtypeInterpreter;
 import mezz.jei.api.recipe.RecipeType;
 import mezz.jei.api.registration.IExtraIngredientRegistration;
+import mezz.jei.api.registration.IModIngredientRegistration;
 import mezz.jei.api.registration.IRecipeCatalystRegistration;
 import mezz.jei.api.registration.IRecipeCategoryRegistration;
 import mezz.jei.api.registration.IRecipeRegistration;
 import mezz.jei.api.registration.ISubtypeRegistration;
+import mezz.jei.api.runtime.IJeiRuntime;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.level.block.Block;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
 
 import java.util.Comparator;
 import java.util.List;
 
 @JeiPlugin
 public final class ForbiddenHexJeiPlugin implements IModPlugin {
+    private JeiIdentification identification;
     private static final ResourceLocation UID = new ResourceLocation(AkaishiMod.MOD_ID, "jei");
     static final RecipeType<SourceCrafting> SOURCE = RecipeType.create(AkaishiMod.MOD_ID, "source_workbench", SourceCrafting.class);
     static final RecipeType<AlchemyRecipe> CRUSHING = RecipeType.create(AkaishiMod.MOD_ID, "crushing", AlchemyRecipe.class);
@@ -53,6 +59,31 @@ public final class ForbiddenHexJeiPlugin implements IModPlugin {
     @Override
     public ResourceLocation getPluginUid() {
         return UID;
+    }
+
+    @Override
+    public void registerIngredients(IModIngredientRegistration registration) {
+        registration.register(UnidentifiedMaterial.TYPE, List.of(),
+                new UnidentifiedMaterial.Helper(), new UnidentifiedMaterial.Renderer());
+    }
+
+    @Override
+    public void onRuntimeAvailable(IJeiRuntime runtime) {
+        identification = new JeiIdentification(runtime);
+        MinecraftForge.EVENT_BUS.register(this);
+    }
+
+    @Override
+    public void onRuntimeUnavailable() {
+        if (identification != null) {
+            MinecraftForge.EVENT_BUS.unregister(this);
+            identification = null;
+        }
+    }
+
+    @SubscribeEvent
+    public void updateIdentification(TickEvent.ClientTickEvent event) {
+        if (identification != null) identification.tick(event);
     }
 
     @Override

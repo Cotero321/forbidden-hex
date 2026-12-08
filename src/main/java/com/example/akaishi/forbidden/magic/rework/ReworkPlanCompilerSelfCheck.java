@@ -6,10 +6,10 @@ import java.util.*;
 public final class ReworkPlanCompilerSelfCheck {
     private ReworkPlanCompilerSelfCheck() {}
     public static void run() {
-        var basic=profile("copper","wood","rate_rough");
+        var basic=profile("copper","wood","string");
         var strike=compile("击",basic,"san",Map.of(),0,0,ExactValue.ONE,Set.of());
-        check(strike.price().totalPriceU().intValueExact()==85,"Basic profile quote not85U");
-        check(strike.effects().get(0).output().ledgerBudget().equals(v("7.32")),"Basic strike budget");
+        check(strike.price().totalPriceU().intValueExact()==78,"Basic profile quote not 78U (80 x copper .968)");
+        check(strike.effects().get(0).output().ledgerBudget().equals(v("6")),"Basic strike budget (v2 parts carry no E)");
         check(strike.syntax().effectiveWordCount()==1&&!strike.executable()&&!strike.paymentExecuted(),"No cast authorization from compiler");
         var explicit=compile("投击",basic,"san",Map.of(),0,0,ExactValue.ONE,Set.of());
         check(explicit.price().equals(strike.price())&&explicit.syntax().effectiveWordCount()==1,"Default delivery repriced");
@@ -24,15 +24,15 @@ public final class ReworkPlanCompilerSelfCheck {
                 &&fall.effects().get(0).schedule().packages().get(0).paymentAnchor()==ReworkSchedule.Anchor.CAST_COMMIT
                 &&fall.effects().get(0).schedule().packages().get(0).startTickOffset()==0,
                 "Falling payload must wait for contact; payment must stay at cast commit");
-        var close=profile("close","wood","convert_perfect");
+        var close=profile("sage_alloy_active","sage_hide_active","sage_brocade_active");
         var request=request("击",close,"life",Map.of(),0,0,ExactValue.ONE,Set.of());
         request=new ReworkPlanCompiler.Request(request.syntax(),close,"life",Map.of(id("击"),"ju"),Map.of(),0,0,ExactValue.ONE,false,Set.of());
-        check(ReworkPlanCompiler.compile(request).price().totalPriceU().intValueExact()==37,"Part floor/source/ink sequence");
+        check(ReworkPlanCompiler.compile(request).price().totalPriceU().intValueExact()==40,"Part floor/source/ink sequence (apex sage parts)");
         var ward=compile("护续",basic,"san",Map.of(),0,0,ExactValue.ONE,Set.of());
         var output=ward.effects().get(0).output();
         check(output.baseDurationTicks()==80&&output.finalDurationTicks()==160
                 &&output.durationCostFactor().equals(SpellReworkMath.costSqrt(ExactValue.of(2))),"Ward sustain duration pricing");
-        check(output.ledgerBudget().equals(v("15.189"))&&ward.effects().get(0).schedule().pulses().size()==1,"Sustain refilled shield");
+        check(output.ledgerBudget().equals(v("12.45"))&&ward.effects().get(0).schedule().pulses().size()==1,"Sustain refilled shield");
         var eight=compile("流击线续渐稳远敛",basic,"san",Map.of(id("击"),1),0,0,ExactValue.ONE,Set.of());
         check(eight.syntax().effectiveWordCount()==8&&eight.price().packages().size()==6
                 &&eight.temporalSlots()==12&&eight.worstCaseNodes()==12,"Eight-word flow topology");
@@ -58,10 +58,6 @@ public final class ReworkPlanCompilerSelfCheck {
         check(charged.modifiers().chargeFactor().equals(v("1.35")),"Charge ratio");
         var quick=compile("屏瞬",basic,"san",Map.of(),0,0,ExactValue.ONE,Set.of());
         check(quick.gcdMode()==ReworkCooldownLedger.GcdMode.QUICK&&quick.windupTicks()>=1,"Quick GCD/windup");
-        var wide=compile("置击域",profile("wide","wood","rate_rough"),"san",Map.of(id("击"),1),0,0,ExactValue.ONE,
-                Set.of(ReworkWandProfile.PlanCapability.HEMISPHERE));
-        check(wide.price().packages().get(0).contributions().stream().filter(c->c.wordId().equals(id("域")))
-                .allMatch(c->c.structureOnlyFactor().equals(v("1.10"))),"Selected geometry fee not confined to structure");
         rejects(()->compile("击贯",basic,"san",Map.of(id("击"),1),0,0,ExactValue.ONE,Set.of()),"Useless pierce counted N");
         compile("击贯",basic,"san",Map.of(id("击"),2),0,0,ExactValue.ONE,Set.of());
         rejects(()->compile("击链",basic,"san",Map.of(id("击"),1),0,0,ExactValue.ONE,Set.of()),"Useless chain counted N");

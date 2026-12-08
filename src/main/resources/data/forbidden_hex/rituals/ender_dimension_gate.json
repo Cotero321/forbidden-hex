@@ -1,0 +1,67 @@
+{
+  "unlock_key": "forbidden_hex:codex/ender_dimension_gate",
+  "category": "end",
+  "center_item": "minecraft:end_crystal",
+  "success": {
+    "base": 0.45,
+    "cap": 0.88,
+    "per_stabilizer": 0.03,
+    "prefer_kind": [
+      {
+        "kind": "void_eye",
+        "bonus": 0.05
+      },
+      {
+        "kind": "amethyst_bloom",
+        "bonus": 0.04
+      }
+    ]
+  },
+  "stages": [
+    {
+      "duration_s": 20,
+      "energy_per_s": 5,
+      "offerings": [
+        {
+          "type": "credential",
+          "id": "forbidden_hex:forbidden_hex_waystone_mark"
+        },
+        {
+          "type": "item",
+          "id": "minecraft:dragon_breath",
+          "count": 2
+        },
+        {
+          "type": "item",
+          "id": "minecraft:obsidian",
+          "count": 4
+        }
+      ],
+      "fx": {
+        "effect": "ritual_charge",
+        "sound": "ritual_charge"
+      }
+    },
+    {
+      "duration_s": 10,
+      "energy_per_s": 6,
+      "offerings": [
+        {
+          "type": "health",
+          "amount": 6
+        }
+      ],
+      "fx": {
+        "effect": "ritual_surge",
+        "sound": "ritual_surge"
+      }
+    }
+  ],
+  "hold_ticks": 1200,
+  "san_loss": 10,
+  "outcomes": [
+    {
+      "type": "ender_dimension_gate"
+    }
+  ]
+}

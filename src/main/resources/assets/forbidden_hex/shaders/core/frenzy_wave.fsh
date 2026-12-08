@@ -7,8 +7,6 @@
 //   2 浪尖亮线（加色）：U = 沿浪线米数，V = 横向 0..1。
 //   3 灰源光晕（加色）：同 2，更宽更柔。
 // 横向边缘、近相机淡出与整体透明度写在顶点 alpha 里；这里只做连续的液面细节。
-
-uniform sampler2D Sampler0;
 uniform vec4 ColorModulator;
 uniform float FogStart;
 uniform float FogEnd;

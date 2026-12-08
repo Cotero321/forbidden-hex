@@ -1,0 +1,70 @@
+{
+  "unlock_key": "forbidden_hex:codex/ender_call_shulker",
+  "category": "end",
+  "center_item": "minecraft:shulker_shell",
+  "success": {
+    "base": 0.65,
+    "cap": 0.95,
+    "per_stabilizer": 0.03,
+    "prefer_kind": [
+      {
+        "kind": "purpur_plinth",
+        "bonus": 0.02
+      }
+    ]
+  },
+  "stages": [
+    {
+      "duration_s": 10,
+      "energy_per_s": 4,
+      "offerings": [
+        {
+          "type": "item",
+          "id": "minecraft:chorus_fruit",
+          "count": 4
+        },
+        {
+          "type": "item",
+          "id": "minecraft:purpur_block",
+          "count": 2
+        }
+      ],
+      "fx": {
+        "effect": "ritual_charge",
+        "sound": "ritual_charge"
+      }
+    },
+    {
+      "duration_s": 10,
+      "energy_per_s": 4,
+      "offerings": [
+        {
+          "type": "item",
+          "id": "minecraft:chorus_fruit",
+          "count": 4
+        },
+        {
+          "type": "item",
+          "id": "minecraft:purpur_block",
+          "count": 2
+        }
+      ],
+      "fx": {
+        "effect": "ritual_charge",
+        "sound": "ritual_charge"
+      }
+    }
+  ],
+  "hold_ticks": 1200,
+  "san_loss": 4,
+  "outcomes": [
+    {
+      "type": "ender_call_shulker"
+    }
+  ],
+  "conditions": {
+    "dimensions": [
+      "minecraft:the_end"
+    ]
+  }
+}

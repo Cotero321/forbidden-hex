@@ -22,6 +22,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
 
+/** Legacy cast-phase transport retained by the visual director; does not select or play audio. */
 public final class SpellSoundEvents {
     public static final ResourceLocation CHANNEL = new ResourceLocation("forbidden_hex", "spell_sound_phase");
     public static final double BROADCAST_DISTANCE = 32d;
@@ -43,7 +44,7 @@ public final class SpellSoundEvents {
             long now = System.nanoTime();
             if (now - lastWarning > 5_000_000_000L) {
                 lastWarning = now;
-                LOGGER.warn("Spell audio notification failed; gameplay continues", exception);
+                LOGGER.warn("Legacy spell phase notification failed; gameplay continues", exception);
             }
         }
     }

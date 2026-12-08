@@ -12,7 +12,6 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.resources.sounds.AbstractTickableSoundInstance;
 import net.minecraft.client.sounds.SoundManager;
-import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.phys.Vec3;
@@ -32,15 +31,12 @@ public final class ChimeraAudioHandler {
     private static final double MUSIC_RADIUS = 64D;
     private static final double FULL_RADIUS = 40D;
     private static final double CHANNEL_RADIUS = 28D;
-    private static final int PHRASE_TICKS = 198;
     private static final int START_WINDOW_TICKS = 10;
     private static final Map<ChimeraEntity, DragonChannel> channels = new HashMap<>();
     private static ClientLevel level;
     private static ChimeraEntity bound;
-    private static Vec3 defeatPosition;
     private static AgaitolosMusicTrack track;
     private static AgaitolosMusicTrack fading;
-    private static int phraseTicks;
     private static int trackAge;
 
     private ChimeraAudioHandler() {
@@ -104,33 +100,13 @@ public final class ChimeraAudioHandler {
         SoundManager sounds = minecraft.getSoundManager();
         if (fading != null && (fading.isStopped() || !sounds.isActive(fading))) fading = null;
         if (track != null && ++trackAge > 40 && (track.isStopped() || !sounds.isActive(track))) track = null;
-        if (defeatPosition != null) {
-            float gain = distanceGain(player.distanceToSqr(defeatPosition));
-            if (--phraseTicks > 0 && track != null && gain > 0F) {
-                track.setGain(gain);
-                return;
-            }
-            fadeTrack(sounds, 10);
-            defeatPosition = null;
-        }
         if (bound != null) {
             float gain = distanceGain(player.distanceToSqr(bound));
-            if (gain > 0F && bound.isDeadOrDying()) {
-                fadeTrack(sounds, 10);
-                defeatPosition = bound.position();
-                bound = null;
-                phraseTicks = PHRASE_TICKS;
-                start(minecraft, AkaishiForbiddenSounds.CHIMERA_MUSIC_DEFEAT.get(), false, gain);
-                return;
-            }
             if (gain == 0F || bound.isRemoved() || !bound.isAlive()) {
-                fadeTrack(sounds, 30);
+                fadeTrack(sounds, bound.isDeadOrDying() ? 10 : 30);
                 bound = null;
             } else {
-                if (phraseTicks > 0 && --phraseTicks == 0) fadeTrack(sounds, 12);
-                if (track == null && phraseTicks == 0) {
-                    start(minecraft, AkaishiForbiddenSounds.CHIMERA_MUSIC_BATTLE.get(), true, gain);
-                }
+                if (track == null) start(minecraft, gain);
                 if (track != null) track.setGain(gain);
                 return;
             }
@@ -145,13 +121,7 @@ public final class ChimeraAudioHandler {
             }
         }
         if (bound == null) return;
-        if (recentStart(bound.audioEntranceStart())) {
-            phraseTicks = PHRASE_TICKS;
-            start(minecraft, AkaishiForbiddenSounds.CHIMERA_MUSIC_ENTRANCE.get(), false, distanceGain(nearest));
-        } else {
-            phraseTicks = 0;
-            start(minecraft, AkaishiForbiddenSounds.CHIMERA_MUSIC_BATTLE.get(), true, distanceGain(nearest));
-        }
+        start(minecraft, distanceGain(nearest));
     }
 
     private static boolean recentStart(long startedAt) {
@@ -164,8 +134,9 @@ public final class ChimeraAudioHandler {
         return (float) Math.max(0D, Math.min(1D, (MUSIC_RADIUS - distance) / (MUSIC_RADIUS - FULL_RADIUS)));
     }
 
-    private static void start(Minecraft minecraft, SoundEvent event, boolean loop, float gain) {
-        track = new AgaitolosMusicTrack(event, loop, 0.8F, loop ? 20 : 0, RandomSource.create().nextLong());
+    private static void start(Minecraft minecraft, float gain) {
+        track = new AgaitolosMusicTrack(AkaishiForbiddenSounds.CHIMERA_MUSIC_BATTLE.get(),
+                true, 0.8F, 20, RandomSource.create().nextLong());
         trackAge = 0;
         track.setGain(gain);
         minecraft.getMusicManager().stopPlaying();
@@ -186,8 +157,6 @@ public final class ChimeraAudioHandler {
         track = null;
         fading = null;
         bound = null;
-        defeatPosition = null;
-        phraseTicks = 0;
     }
 
     private static final class DragonChannel extends AbstractTickableSoundInstance {

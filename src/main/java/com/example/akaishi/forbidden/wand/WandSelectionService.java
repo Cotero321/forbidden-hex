@@ -1,6 +1,8 @@
 package com.example.akaishi.forbidden.wand;
 
 import com.example.akaishi.forbidden.magic.ancient.AncientSpellCoreItem;
+import com.example.akaishi.forbidden.magic.rework.ReworkWandCasting;
+import net.minecraft.server.level.ServerPlayer;
 import com.example.akaishi.forbidden.magic.table.MagicSource;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
@@ -36,6 +38,7 @@ public final class WandSelectionService {
         clear(player);
         InteractionHand hand = targetHand(player);
         if (com.example.akaishi.forbidden.magic.ancient.AncientStanceBlade.locked(player) || !available(player) || hand == null) return null;
+        if (player instanceof ServerPlayer server) ReworkWandCasting.cancelCharge(server);
         ItemStack wand = player.getItemInHand(hand);
         var inventory = player.getInventory();
         List<ItemStack> contents = new ArrayList<>(inventory.getContainerSize());

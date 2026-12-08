@@ -1,0 +1,36 @@
+{
+  "type": "forbidden_hex:source_crafting",
+  "center": {
+    "type": "forge:difference",
+    "base": {
+      "item": "forbidden_hex:strong_acid_soft_hide"
+    },
+    "subtracted": {
+      "type": "forge:partial_nbt",
+      "item": "forbidden_hex:strong_acid_soft_hide",
+      "nbt": {
+        "FamiliarMaterialActive": true
+      }
+    }
+  },
+  "ingredients": [
+    {
+      "item": "minecraft:stick"
+    },
+    {
+      "item": "minecraft:stick"
+    },
+    {
+      "item": "minecraft:string"
+    },
+    {
+      "item": "minecraft:string"
+    }
+  ],
+  "result": {
+    "item": "forbidden_hex:forbidden_hex_wand_handle_strong_acid_soft_hide",
+    "count": 1
+  },
+  "knowledge": "forbidden_hex:codex/wand_refined",
+  "source_cost": 180
+}

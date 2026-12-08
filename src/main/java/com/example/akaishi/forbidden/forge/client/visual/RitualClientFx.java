@@ -502,7 +502,7 @@ public final class RitualClientFx implements RitualFxHooks.Client {
         return switch (hold) {
             case NO_ENERGY -> 0x726D98;
             case STRUCTURE -> 0xC58B3A;
-            case CONDITION, WEATHER, CONVERSION_ALTAR, CONVERSION_FULL, CONVERSION_DONOR, DRAIN_FULL, DONOR_BUSY -> 0x7F95B5;
+            case CONDITION, WEATHER, CONVERSION_ALTAR, CONVERSION_FULL, CONVERSION_DONOR, DRAIN_FULL, DONOR_BUSY, DESTINATION -> 0x7F95B5;
             case NO_OFFERING -> 0xC9B37A;
         };
     }

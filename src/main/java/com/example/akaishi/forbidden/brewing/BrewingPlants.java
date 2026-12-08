@@ -6,6 +6,8 @@ import dev.architectury.registry.registries.RegistrarManager;
 import dev.architectury.registry.registries.RegistrySupplier;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.ItemLike;
@@ -17,6 +19,7 @@ import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.SaplingBlock;
 import net.minecraft.world.level.block.grower.AbstractTreeGrower;
 import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.feature.ConfiguredFeature;
 
 import java.util.LinkedHashMap;
@@ -42,6 +45,14 @@ public final class BrewingPlants {
                             ? new NetherHerbCropBlock(BlockBehaviour.Properties.copy(Blocks.WHEAT), herb, () -> seed(herb))
                             : new CropBlock(BlockBehaviour.Properties.copy(Blocks.WHEAT)) {
                         @Override protected ItemLike getBaseSeedId() { return seed(herb); }
+                        @Override public void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
+                            super.randomTick(state, level, pos, random);
+                            if (!isMaxAge(state)) com.example.akaishi.forbidden.forge.CodexExperienceNotes.plantMatured(level, pos);
+                        }
+                        @Override public void performBonemeal(ServerLevel level, RandomSource random, BlockPos pos, BlockState state) {
+                            super.performBonemeal(level, random, pos, state);
+                            if (!isMaxAge(state)) com.example.akaishi.forbidden.forge.CodexExperienceNotes.plantMatured(level, pos);
+                        }
                     }));
         }
         for (String tree : TREES) {
@@ -54,7 +65,14 @@ public final class BrewingPlants {
                         @Override protected ResourceKey<ConfiguredFeature<?, ?>> getConfiguredFeature(RandomSource random, boolean flowers) {
                             return ResourceKey.create(Registries.CONFIGURED_FEATURE, BrewingItems.id(tree + "_tree"));
                         }
-                    }, BlockBehaviour.Properties.copy(Blocks.OAK_SAPLING))));
+                    }, BlockBehaviour.Properties.copy(Blocks.OAK_SAPLING)) {
+                        @Override public void advanceTree(ServerLevel level, BlockPos pos, BlockState state, RandomSource random) {
+                            super.advanceTree(level, pos, state, random);
+                            if (level.getBlockState(pos).is(LOGS.get(tree).get())) {
+                                com.example.akaishi.forbidden.forge.CodexExperienceNotes.treeGrown(level, pos);
+                            }
+                        }
+                    }));
         }
     }
 

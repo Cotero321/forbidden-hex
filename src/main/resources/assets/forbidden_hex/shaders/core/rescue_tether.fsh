@@ -6,8 +6,6 @@
 //   1 掌印：面向相机方片；掌心圆 + 4 指 + 拇指剪影，外圈 0.82 风环与 3 道旋涡弧。
 //   2 风痕拖尾：条带，U = 沿线米数，V = 横向 0..1；渐细的流纹，断续风丝。
 // 成形、淡出与近相机淡出写在顶点 alpha 里。
-
-uniform sampler2D Sampler0;
 uniform vec4 ColorModulator;
 uniform float FogStart;
 uniform float FogEnd;

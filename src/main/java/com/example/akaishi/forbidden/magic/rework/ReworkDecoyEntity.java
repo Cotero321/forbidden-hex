@@ -17,12 +17,13 @@ import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraftforge.common.ForgeHooks;
 
 /**
  * 影 (2026-11-27, user Q3=A / Q4=A): the lightweight decoy left by 置影 / 附影.
  *
  * <p>Not a {@code Mob}: no AI, no pathing, never casts, carries no mark and deals no damage. Mobs may target it, but it
- * takes no damage and does not vanish when hit; only its lifetime ends it ({@link ReworkDecoys}). The entity type is
+ * takes no health damage. A valid hit consumes it only when its paid hit trigger is armed. The entity type is
  * {@code noSave}/{@code noSummon} and {@link #shouldBeSaved} is false, so a chunk unload or a save/reload removes it and
  * nothing restores it. The owner reference is server-only; only the owner UUID is synced (placeholder skin).
  */
@@ -54,9 +55,12 @@ public final class ReworkDecoyEntity extends LivingEntity {
         super.tick();
     }
 
-    /** Hits never cost life or end it (Q4=A); only /kill-class damage removes it, and the owner state then settles. */
     @Override public boolean hurt(DamageSource source, float amount) {
-        if (!level().isClientSide() && source.is(DamageTypeTags.BYPASSES_INVULNERABILITY) && !isRemoved()) discard();
+        if (level().isClientSide() || isRemoved()) return false;
+        if (source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+            discard();
+            return false;
+        }
         // A decoy never takes life damage. Report a real attack on the live body, not kill/expiry/environment cleanup.
         if (!level().isClientSide() && !isRemoved() && owner != null && source.getEntity() != null
                 && Float.isFinite(amount) && amount > 0) {
@@ -68,7 +72,8 @@ public final class ReworkDecoyEntity extends LivingEntity {
                         getBoundingBox().getCenter(), ReworkCastFx.Sound.DECOY_HIT);
             }
         }
-        return false;
+        return amount > 0 && Float.isFinite(amount) && !isInvulnerableTo(source)
+                && ForgeHooks.onLivingAttack(this, source, amount) && ReworkTriggers.effectiveHit(this, source, amount);
     }
     @Override public boolean isPushable() { return false; }
     @Override protected void doPush(Entity entity) {}

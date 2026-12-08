@@ -48,7 +48,7 @@ import net.minecraftforge.gametest.PrefixGameTestTemplate;
 @GameTestHolder("forbidden_hex")
 @PrefixGameTestTemplate(false)
 public final class ReworkSeverSealGameTests {
-    private static final String TIP="forbidden_hex_wand_tip_copper",HANDLE="forbidden_hex_wand_handle_wood",CORE="forbidden_hex_wand_core_rate_rough";
+    private static final String TIP="forbidden_hex_wand_tip_copper",HANDLE="forbidden_hex_wand_handle_wood",CORE="forbidden_hex_wand_core_string";
     private static final ReworkDirectCasts.Authority DIRECT=new ReworkDirectCasts.Authority(){
         public boolean admitted(ServerPlayer p,ReworkCompiledPlan plan){return true;}
         public boolean target(ServerPlayer p,String effect,LivingEntity target){return true;}

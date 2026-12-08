@@ -7,8 +7,6 @@
 //   2 碎片：竖直小方片，UV 0..1；不规则轮廓内带风纹，轮廓一道亮边。
 //   3 风丝：条带，U = 沿线米数，V 横向 0..1；细亮丝上沿 U 流动的断续光段。
 // 成形、淡出与近相机淡出写在顶点 alpha 里。
-
-uniform sampler2D Sampler0;
 uniform vec4 ColorModulator;
 uniform float FogStart;
 uniform float FogEnd;

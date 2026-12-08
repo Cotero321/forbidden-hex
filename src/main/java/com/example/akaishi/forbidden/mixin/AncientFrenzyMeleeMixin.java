@@ -1,5 +1,6 @@
 package com.example.akaishi.forbidden.mixin;
 
+import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.example.akaishi.forbidden.magic.ancient.AncientMinions;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
@@ -9,7 +10,6 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
  * 恶意收购 +50% 攻速（20 → 13 tick）。
@@ -28,10 +28,10 @@ abstract class AncientFrenzyMeleeMixin {
         if (AncientMinions.frenzied(mob)) ticksUntilNextAttack = Math.min(ticksUntilNextAttack, AncientMinions.FRENZY_ATTACK_INTERVAL);
     }
 
-    @Inject(method = "canContinueToUse", at = @At("RETURN"), cancellable = true)
-    private void forbiddenHex$frenzyKeepsSwinging(CallbackInfoReturnable<Boolean> callback) {
-        if (callback.getReturnValueZ() || !AncientMinions.frenzied(mob)) return;
+    @ModifyReturnValue(method = "canContinueToUse", at = @At("RETURN"))
+    private boolean forbiddenHex$frenzyKeepsSwinging(boolean original) {
+        if (original || !AncientMinions.frenzied(mob)) return original;
         var target = mob.getTarget();
-        if (target != null && target.isAlive()) callback.setReturnValue(true);
+        return target != null && target.isAlive();
     }
 }

@@ -104,6 +104,14 @@ final class CodexHeldInk {
             }
             cursor += wordW + cell * (0.5f + random.nextFloat() * 0.5f);
         }
+        if (written >= 2 * cell) {
+            int scratches = depth == Depth.FAINT ? 1 : 2 + random.nextInt(2);
+            for (int i = 0; i < scratches; i++) {
+                float at = (i + random.nextFloat()) / scratches * (written - cell);
+                float tilt = (random.nextFloat() - 0.5f) * 0.8f;
+                p.glyph('/', x + at, y, cell, scale, tilt, 0.64f, argb(depth.kai / 2, rgb), 0);
+            }
+        }
         return written;
     }
 

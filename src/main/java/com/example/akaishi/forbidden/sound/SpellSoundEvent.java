@@ -8,7 +8,7 @@ import net.minecraft.world.phys.Vec3;
 import java.util.Objects;
 import java.util.UUID;
 
-/** New S2C protocol; existing cast and visual packets are unchanged. */
+/** Retained legacy cast-phase transport for visuals; its synthesized sound consumer is retired. */
 public record SpellSoundEvent(ResourceLocation dimension, UUID instance, int anchor, Phase phase,
         Vec3 position, long started, long phaseEnd, SpellVisual visual) {
     public enum Phase { CHARGE, CHANNEL, VOLLEY, RELEASE, SEGMENT, END, INTERRUPT, IMPACT, SHATTER }

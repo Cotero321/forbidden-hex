@@ -1,0 +1,51 @@
+{
+  "unlock_key": "forbidden_hex:codex/white_dimension_haste",
+  "category": "overworld",
+  "center_item": "minecraft:daylight_detector",
+  "success": {
+    "base": 0.7,
+    "cap": 0.98,
+    "per_stabilizer": 0.04
+  },
+  "stages": [
+    {
+      "duration_s": 10,
+      "energy_per_s": 5,
+      "offerings": [
+        {
+          "type": "item",
+          "id": "minecraft:sugar",
+          "count": 4
+        },
+        {
+          "type": "item",
+          "id": "minecraft:amethyst_shard",
+          "count": 2
+        }
+      ]
+    },
+    {
+      "duration_s": 10,
+      "energy_per_s": 5,
+      "offerings": [
+        {
+          "type": "item",
+          "id": "minecraft:sugar",
+          "count": 4
+        },
+        {
+          "type": "item",
+          "id": "minecraft:amethyst_shard",
+          "count": 2
+        }
+      ]
+    }
+  ],
+  "hold_ticks": 1200,
+  "san_loss": 6,
+  "outcomes": [
+    {
+      "type": "white_dimension_haste"
+    }
+  ]
+}

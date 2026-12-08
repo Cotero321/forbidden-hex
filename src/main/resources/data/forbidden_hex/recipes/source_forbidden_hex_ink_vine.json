@@ -1,0 +1,26 @@
+{
+  "type": "forbidden_hex:source_crafting",
+  "center": {
+    "item": "forbidden_hex:forbidden_hex_ink_bottle"
+  },
+  "ingredients": [
+    {
+      "item": "minecraft:vine"
+    },
+    {
+      "item": "minecraft:vine"
+    },
+    {
+      "item": "forbidden_hex:forbidden_hex_crude_green_vitriol_dust"
+    },
+    {
+      "item": "forbidden_hex:forbidden_hex_parasitic_vine"
+    }
+  ],
+  "result": {
+    "item": "forbidden_hex:forbidden_hex_ink_vine",
+    "count": 1
+  },
+  "knowledge": "forbidden_hex:codex/inks",
+  "source_cost": 45
+}

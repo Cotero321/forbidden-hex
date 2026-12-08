@@ -22,7 +22,7 @@ public final class ReworkWandProfile {
     public enum Scope { MIND, HEAL, DEBUFF, DEFENSE }
     public enum PlanCapability {
         HEMISPHERE, FORWARD_CONE, TWO_TICK_FORCE, SAN_SCATTER_REDUCTION,
-        HEAL_REDISTRIBUTION, BLACK_EYE_ERODE_SPLIT, CYCLE_REFUND, OVERFLOW,
+        HEAL_REDISTRIBUTION, BLACK_EYE_ERODE_SPLIT, OVERFLOW,
         PERPETUAL_EMPTY_POOL_REGEN, TIDAL_REGEN, THIRD_COOLDOWN, THIRD_DEFENSE_POWER
     }
     /** Cooldown/windup factors here cover parts only. Plan-level ink-CD, G(N), quick and
@@ -71,17 +71,6 @@ public final class ReworkWandProfile {
         efficacy = e;
         EnumSet<PlanCapability> planned = EnumSet.noneOf(PlanCapability.class);
         for (Part part : parts) {
-            switch (part.id().substring("forbidden_hex:".length())) {
-                case "forbidden_hex_wand_tip_wide" -> planned.add(PlanCapability.HEMISPHERE);
-                case "forbidden_hex_wand_tip_sharp" -> planned.add(PlanCapability.FORWARD_CONE);
-                case "forbidden_hex_wand_handle_bone" -> planned.add(PlanCapability.TWO_TICK_FORCE);
-                case "forbidden_hex_wand_handle_cycle" -> planned.add(PlanCapability.CYCLE_REFUND);
-                case "forbidden_hex_wand_core_san" -> planned.add(PlanCapability.SAN_SCATTER_REDUCTION);
-                case "forbidden_hex_wand_core_life" -> planned.add(PlanCapability.HEAL_REDISTRIBUTION);
-                case "forbidden_hex_wand_core_dark" -> planned.add(PlanCapability.BLACK_EYE_ERODE_SPLIT);
-                case "forbidden_hex_wand_core_tidal" -> planned.add(PlanCapability.TIDAL_REGEN);
-                default -> { }
-            }
             if (part.flags().contains(Flag.OVERFLOW_TO_EXTRA)) planned.add(PlanCapability.OVERFLOW);
             if (part.flags().contains(Flag.MAIN_REGEN_DOUBLE_WHEN_EXTRA_EMPTY))
                 planned.add(PlanCapability.PERPETUAL_EMPTY_POOL_REGEN);
@@ -94,6 +83,12 @@ public final class ReworkWandProfile {
         return new ReworkWandProfile(requirePart(tipId), requirePart(handleId), requirePart(coreId));
     }
     public List<Part> parts() { return parts; }
+    /** 三段部件的法强点数之和（加算；0.05 = +5%），施法时与护甲法强相加后共用 MAX_SPELL_POWER 上限。 */
+    public ExactValue spellPower() {
+        ExactValue sum = ExactValue.ZERO;
+        for (Part part : parts) sum = sum.add(part.value(Stat.SPELL_POWER));
+        return sum;
+    }
     public ExactValue efficacy() { return efficacy; }
     public Set<PlanCapability> planCapabilities() { return capabilities; }
     public boolean connectedToWorldExecutor() { return false; }
@@ -103,7 +98,7 @@ public final class ReworkWandProfile {
         if (effect == null || !effect.effect()) throw new IllegalArgumentException("Expected known v3.2 effect ID " + effectId);
         Source source = Source.require(sourceId);
         Ink ink = requireInk(wordInkId);
-        if (ink.id().equals("xing") && source != Source.SAN)
+        if (!ink.supportsSource(source.id()))
             throw new IllegalArgumentException("Astral ink requires san source");
         String key = effect.id().substring("forbidden_hex:word_".length());
         Set<Scope> scopes = scopes(effect);

@@ -1,0 +1,33 @@
+{
+  "type": "forbidden_hex:source_crafting",
+  "center": {
+    "type": "forge:difference",
+    "base": {
+      "item": "forbidden_hex:source_energy_fiber"
+    },
+    "subtracted": {
+      "type": "forge:partial_nbt",
+      "item": "forbidden_hex:source_energy_fiber",
+      "nbt": {
+        "FamiliarMaterialActive": true
+      }
+    }
+  },
+  "ingredients": [
+    {
+      "item": "minecraft:amethyst_shard"
+    },
+    {
+      "item": "minecraft:amethyst_shard"
+    },
+    {
+      "item": "forbidden_hex:forbidden_hex_magic_stone"
+    }
+  ],
+  "result": {
+    "item": "forbidden_hex:forbidden_hex_wand_core_source_energy_fiber",
+    "count": 1
+  },
+  "knowledge": "forbidden_hex:codex/wand_refined",
+  "source_cost": 130
+}

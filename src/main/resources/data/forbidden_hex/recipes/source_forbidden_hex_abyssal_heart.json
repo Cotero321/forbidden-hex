@@ -1,0 +1,38 @@
+{
+  "type": "forbidden_hex:source_crafting",
+  "center": {
+    "item": "minecraft:heart_of_the_sea"
+  },
+  "ingredients": [
+    {
+      "item": "minecraft:echo_shard"
+    },
+    {
+      "item": "minecraft:echo_shard"
+    },
+    {
+      "item": "minecraft:echo_shard"
+    },
+    {
+      "item": "minecraft:echo_shard"
+    },
+    {
+      "item": "minecraft:crying_obsidian"
+    },
+    {
+      "item": "minecraft:crying_obsidian"
+    },
+    {
+      "item": "forbidden_hex:forbidden_hex_ink_abyss"
+    },
+    {
+      "item": "forbidden_hex:forbidden_hex_ink_abyss"
+    }
+  ],
+  "result": {
+    "item": "forbidden_hex:forbidden_hex_abyssal_heart",
+    "count": 1
+  },
+  "knowledge": "forbidden_hex:codex/altar_implements",
+  "source_cost": 240
+}

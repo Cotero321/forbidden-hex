@@ -7,7 +7,9 @@ import com.example.akaishi.forbidden.magic.MagicStates;
 import com.example.akaishi.forbidden.magic.particle.AkaishiMagicParticles;
 import com.example.akaishi.forbidden.magic.table.MagicInkDef;
 import com.example.akaishi.forbidden.magic.table.MagicInkTable;
-import com.example.akaishi.forbidden.magic.table.MagicWord;
+import com.example.akaishi.forbidden.magic.rework.ReworkInscription;
+import com.example.akaishi.forbidden.magic.rework.ReworkPartCatalog;
+import com.example.akaishi.forbidden.magic.rework.ReworkWordCatalog;
 import com.example.akaishi.forbidden.menu.AkaishiInscriptionTableMenu;
 import com.example.akaishi.forbidden.block.AkaishiForbiddenBlocks;
 import dev.architectury.registry.menu.ExtendedMenuProvider;
@@ -42,7 +44,7 @@ public final class AkaishiInscriptionTableBlockEntity extends BlockEntity
     /** 产物槽：雕刻完成后刻好的核心出现在这里，只能取出、不能放入。 */
     public static final int PRODUCT_SLOT = 6;
     public static final int SLOT_COUNT = 7;
-    public static final int MAX_WORDS = 8;
+    public static final int MAX_WORDS = MagicCoreItem.SLOTS;
 
     private final SimpleContainer inventory = new SimpleContainer(SLOT_COUNT);
     private final String[] selectedWords = new String[MAX_WORDS];
@@ -50,6 +52,7 @@ public final class AkaishiInscriptionTableBlockEntity extends BlockEntity
     private final String[] selectedInks = new String[MAX_WORDS];
     private int selectedSlot;
     private String selectedInk = "";
+    private String targetWord = "";
     /** 上一次回填用的核心签名（词序列）；用于「换核才回填」。 */
     private String lastPrefillSignature = "";
 
@@ -61,6 +64,7 @@ public final class AkaishiInscriptionTableBlockEntity extends BlockEntity
     public String selectedWord(int slot) { return slot >= 0 && slot < MAX_WORDS && selectedWords[slot] != null ? selectedWords[slot] : ""; }
     public int selectedSlot() { return selectedSlot; }
     public String selectedInk() { return selectedInk; }
+    public String targetWord() { return targetWord; }
     /** 某词位<b>冻结</b>的墨（选取该词时的墨）；空 = 该位还没有词或未记录。 */
     public String selectedWordInk(int slot) {
         return slot >= 0 && slot < MAX_WORDS && selectedInks[slot] != null ? selectedInks[slot] : "";
@@ -74,18 +78,64 @@ public final class AkaishiInscriptionTableBlockEntity extends BlockEntity
     }
 
     public boolean setDraft(String word, Player player) {
-        MagicState state = magicState(player);
-        int open = com.example.akaishi.forbidden.menu.CoreLayout.openSlotCount(
-                state == null ? MagicState.DEFAULT_LEVEL : state.level());
-        var reason = com.example.akaishi.forbidden.menu.InscriptionSelection.reason(
-                draftWords(), draftInks(), selectedSlot, word, selectedInk,
-                MagicCoreItem.source(inventory.getItem(CORE_SLOT)).id(), open,
-                unlockedWords(player), unlockedInks(player));
-        if (reason != null) return false;
+        if (draftIssue(word, player) != null) return false;
         selectedWords[selectedSlot] = word;
         selectedInks[selectedSlot] = selectedInk;
         setChanged();
         return true;
+    }
+
+    /** 把 {@code word} 写进当前目标槽前的校验（新核，2026-11-28）；null = 可以写入。 */
+    public Component draftIssue(String word, Player player) {
+        MagicState state = magicState(player);
+        int open = com.example.akaishi.forbidden.menu.CoreLayout.openSlotCount(
+                state == null ? MagicState.DEFAULT_LEVEL : state.level());
+        if (selectedSlot < 0 || selectedSlot >= open) return key("block_room");
+        if (!ReworkInscription.known(word)) return key("fail.words");
+        if (ReworkWordCatalog.isTargetWord(word)) return key("target_separate");
+        if (state == null || !state.hasWord(word)) return key("fail.words");
+        if (MagicInkTable.get(selectedInk) == null) return key("block_no_ink");
+        if (!unlockedInks(player).contains(selectedInk)) return key("fail.ink_locked", inkLabel(selectedInk));
+        ItemStack core = inventory.getItem(CORE_SLOT);
+        if (core.getItem() instanceof MagicCoreItem) {
+            Component coreIssue = coreIssue(core);
+            if (coreIssue != null) return coreIssue;
+        }
+        java.util.List<String> candidate = new java.util.ArrayList<>(draftWords());
+        candidate.set(selectedSlot, word);
+        return ReworkInscription.draftIssue(ReworkInscription.withTarget(candidate, targetWord));
+    }
+
+    public Component selectTargetWord(String word) {
+        if (!word.isEmpty()) {
+            if (!ReworkWordCatalog.isTargetWord(word)) return key("fail.words");
+            ItemStack core = inventory.getItem(CORE_SLOT);
+            if (core.getItem() instanceof MagicCoreItem) {
+                Component issue = coreIssue(core);
+                if (issue != null) return issue;
+            }
+            Component issue = ReworkInscription.draftIssue(ReworkInscription.withTarget(draftWords(), word));
+            if (issue != null) return issue;
+        }
+        if (!word.equals(targetWord)) {
+            targetWord = word;
+            setChanged();
+        }
+        return null;
+    }
+
+    /**
+     * 放进来的核能否刻新咒：空白核与新核（SemanticVersion=3）可以；已刻旧词的旧核拒绝改刻，
+     * 内容原样保留、不消耗毛笔和墨（用户 2026-11-27）。null = 可以。
+     */
+    public static Component coreIssue(ItemStack core) {
+        if (!(core.getItem() instanceof MagicCoreItem)) return key("fail.core");
+        int version = MagicCoreItem.semanticVersion(core);
+        if (version == MagicCoreItem.REWORK_VERSION)
+            return MagicCoreItem.validStoredTarget(core) ? null : key("fail.words");
+        if (version != MagicCoreItem.LEGACY_VERSION) return key("fail.core_unsupported");
+        for (int i = 0; i < MAX_WORDS; i++) if (!MagicCoreItem.rawWord(core, i).isEmpty()) return key("fail.legacy_core");
+        return null;
     }
 
     public java.util.List<String> draftWords() {
@@ -184,8 +234,8 @@ public final class AkaishiInscriptionTableBlockEntity extends BlockEntity
     //   2*INK_SLOTS                   目标词位
     //   2*INK_SLOTS+1                 当前选中的墨
     //   后接 MAX_WORDS 个词下标，再接 MAX_WORDS 个逐词墨下标（见 WORD_INK_BASE）
-    /** 词 id 的有序表：词序只存下标，便于同步。 */
-    public static final String[] WORD_IDS = MagicWord.byIdView().keySet().toArray(new String[0]);
+    /** 词 id 的有序表（新词表 66 词，目录定义顺序）：词序只存下标，便于同步。 */
+    public static final String[] WORD_IDS = ReworkInscription.wordIds().toArray(new String[0]);
 
     /** 词 id → 下标；未知名返回 -1。 */
     public static int wordIndexOf(String wordId) {
@@ -193,11 +243,11 @@ public final class AkaishiInscriptionTableBlockEntity extends BlockEntity
         return -1;
     }
 
-    private static final int DATA_COUNT = INK_SLOTS * 2 + 2 + MAX_WORDS;
     /** 逐词墨在数据槽里的起始下标（每词位一个墨下标，-1 = 未冻结）。 */
     private static final int WORD_INK_BASE = INK_SLOTS * 2 + 2 + MAX_WORDS;
+    private static final int TARGET_WORD_DATA = WORD_INK_BASE + MAX_WORDS;
     /** 本体数据槽数量（菜单在其后追加解锁掩码）。 */
-    public static final int INSCRIPTION_DATA_COUNT = DATA_COUNT + MAX_WORDS;
+    public static final int INSCRIPTION_DATA_COUNT = TARGET_WORD_DATA + 1;
 
     @Override public int getCount() { return INSCRIPTION_DATA_COUNT; }
     @Override public int get(int i) {
@@ -206,6 +256,7 @@ public final class AkaishiInscriptionTableBlockEntity extends BlockEntity
         if (i == INK_SLOTS * 2) return selectedSlot;
         if (i == INK_SLOTS * 2 + 1) return typeIndexOf(selectedInk);
         if (i < WORD_INK_BASE) return wordIndexOf(selectedWord(i - INK_SLOTS * 2 - 2));
+        if (i == TARGET_WORD_DATA) return wordIndexOf(targetWord);
         return typeIndexOf(selectedWordInk(i - WORD_INK_BASE));
     }
     @Override public void set(int i, int value) {
@@ -214,6 +265,11 @@ public final class AkaishiInscriptionTableBlockEntity extends BlockEntity
         if (i < INK_SLOTS * 2) { inkCharges[i - INK_SLOTS] = value; return; }
         if (i == INK_SLOTS * 2) { selectedSlot = value; return; }
         if (i == INK_SLOTS * 2 + 1) { selectedInk = value >= 0 && value < INK_IDS.length ? INK_IDS[value] : ""; return; }
+        if (i == TARGET_WORD_DATA) {
+            String word = value >= 0 && value < WORD_IDS.length ? WORD_IDS[value] : "";
+            targetWord = ReworkWordCatalog.isTargetWord(word) ? word : "";
+            return;
+        }
         if (i < WORD_INK_BASE) {
             int w = i - INK_SLOTS * 2 - 2;
             if (w >= 0 && w < MAX_WORDS) selectedWords[w] = value >= 0 && value < WORD_IDS.length ? WORD_IDS[value] : "";
@@ -224,8 +280,12 @@ public final class AkaishiInscriptionTableBlockEntity extends BlockEntity
     }
 
     public Set<String> unlockedWords(Player player) {
-        MagicState state = magicState(player);
-        return state == null ? Set.of() : new LinkedHashSet<>(state.words());
+        var state = magicState(player);
+        Set<String> result = new LinkedHashSet<>();
+        for (String id : ReworkInscription.wordIds()) {
+            if (ReworkWordCatalog.isTargetWord(id) || (state != null && state.hasWord(id))) result.add(id);
+        }
+        return result;
     }
 
     public Set<String> unlockedInks(Player player) {
@@ -235,13 +295,11 @@ public final class AkaishiInscriptionTableBlockEntity extends BlockEntity
         int maxTier = Math.max(1, Math.min(6, level));
         int index = 0;
         for (String id : MagicInkTable.all().keySet()) {
-            if (tier(index) <= maxTier) result.add(id);     // 墨只按等级梯度解锁，与词无关
+            if (MagicInkTable.requiredLevel(index) <= maxTier) result.add(id);
             index++;
         }
         return result;
     }
-
-    private static int tier(int index) { return index < 3 ? 1 : index < 5 ? 2 : index < 7 ? 3 : index < 8 ? 4 : index < 10 ? 5 : 6; }
 
     private static MagicState magicState(Player player) {
         return MagicStates.state(player);
@@ -261,21 +319,18 @@ public final class AkaishiInscriptionTableBlockEntity extends BlockEntity
                         com.example.akaishi.forbidden.altar.workbench.SourceCrafting.key("inscription"))) return key("fail.codex");
         ItemStack core = inventory.getItem(CORE_SLOT);
         ItemStack brush = inventory.getItem(BRUSH_SLOT);
-        if (!(core.getItem() instanceof MagicCoreItem)) return key("fail.core");
-        String editIssue = MagicCoreItem.legacyEditIssue(core);
-        if (editIssue != null) return Component.translatable("item.forbidden_hex.magic_core.plan_error." + editIssue);
+        Component coreIssue = coreIssue(core);
+        if (coreIssue != null) return coreIssue;
         if (brush.isEmpty() || brush.getItem() != AkaishiMagicItems.magicBrush.get()) return key("fail.brush");
         if (brush.getDamageValue() >= brush.getMaxDamage()) return key("fail.brush_broken");
-        if (!hasValidWords(player)) return key("fail.words");
-        if (hasDuplicateWords()) return key("fail.dup");
-        String planInk = draftInks().stream().filter(id -> !id.isEmpty()).findFirst().orElse("");
-        var compiled = com.example.akaishi.forbidden.api.magic.SpellPlans.compile(
-                new com.example.akaishi.forbidden.api.magic.SpellInput(draftWords(), draftInks(), planInk,
-                        MagicCoreItem.source(core).id(), 0f, 0));
-        if (!compiled.ok()) return compiled.diagnostics().stream()
-                .filter(d -> d.severity() == com.example.akaishi.forbidden.api.magic.CompileDiagnostic.Severity.ERROR)
-                .<Component>map(d -> Component.translatable("item.forbidden_hex.magic_core.plan_error." + d.code()))
-                .findFirst().orElse(key("fail.words"));
+        // 新核校验与法杖施法同一归一化器：未知/重复/本批不支持的词、冲突、缺效果、缺墨都在这里拒绝。
+        var wordsDraft = draftWords();
+        if (wordsDraft.stream().anyMatch(ReworkWordCatalog::isTargetWord)) return key("target_separate");
+        if (!targetWord.isEmpty() && !ReworkWordCatalog.isTargetWord(targetWord)) return key("fail.words");
+        var engraving = ReworkInscription.engraving(ReworkInscription.withTarget(wordsDraft, targetWord), draftInks());
+        if (engraving.issue() != null) return engraving.issue();
+        var known = unlockedWords(player);
+        if (wordsDraft.stream().anyMatch(word -> !word.isEmpty() && !known.contains(word))) return key("fail.words");
         int open = com.example.akaishi.forbidden.menu.CoreLayout.openSlotCount(
                 magicState(player) == null ? MagicState.DEFAULT_LEVEL : magicState(player).level());
         for (int i = open; i < MAX_WORDS; i++) if (!selectedWord(i).isEmpty()) return key("block_room");
@@ -285,15 +340,12 @@ public final class AkaishiInscriptionTableBlockEntity extends BlockEntity
         if (state != null && state.level() < need) return key("fail.level", need);
         Set<String> usedInks = new LinkedHashSet<>();
         Set<String> unlocked = unlockedInks(player);
-        for (int i = 0; i < MAX_WORDS; i++) {
-            if (selectedWord(i).isEmpty()) continue;
-            String ink = resolvedInk(i);
-            if (ink.isEmpty()) return key("fail.no_ink");
-            if (!unlocked.contains(ink)) return key("fail.ink_locked", inkLabel(ink));
-            usedInks.add(ink);
-        }
-        if (usedInks.isEmpty()) return key("fail.empty");
+        for (String ink : engraving.slotInks()) if (!ink.isEmpty()) usedInks.add(ink);
+        var source = MagicCoreItem.source(core);
         for (String ink : usedInks) {
+            if (!unlocked.contains(ink)) return key("fail.ink_locked", inkLabel(ink));
+            if (!ReworkPartCatalog.requireInk(ink).supportsSource(source.id()))
+                return Component.translatable("item.forbidden_hex.magic_core.plan_error.star_requires_san");
             if (inkChargeOf(ink) <= 0) return key("fail.ink_empty", inkLabel(ink));
         }
         // 写入产物：不动输入槽的物品本体，改完副本后把产物放到产物槽（避免复制/污染）
@@ -302,26 +354,29 @@ public final class AkaishiInscriptionTableBlockEntity extends BlockEntity
         // 核的等级 = 其词数换算出的阶位（§44.4「写入与施放同一口径」），
         // 不与「刻它的人当时几级」挂钩：Lv6 玩家只刻 1 个词，这块核仍是 Lv1 阶。
         tag.putInt(MagicCoreItem.LEVEL_TAG, requiredLevel());
+        // 只刻新核：法杖只施放 SemanticVersion=3（用户 Q2「旧的不需要了」）。
+        tag.putInt(MagicCoreItem.SEMANTIC_VERSION_TAG, MagicCoreItem.REWORK_VERSION);
         ListTag words = new ListTag();
         ListTag inks = new ListTag();
         for (int i = 0; i < MAX_WORDS; i++) {
-            String word = selectedWord(i);
-            words.add(StringTag.valueOf(word));
-            inks.add(StringTag.valueOf(word.isEmpty() ? "" : resolvedInk(i)));   // 空位不写墨，避免回填出幽灵墨
+            words.add(StringTag.valueOf(wordsDraft.get(i)));
+            inks.add(StringTag.valueOf(engraving.slotInks().get(i)));
         }
         tag.put(MagicCoreItem.WORDS_TAG, words);
         tag.put(MagicCoreItem.WORD_INKS_TAG, inks);
+        MagicCoreItem.setTargetWord(tag, targetWord);
         brush.hurtAndBreak(1, player, p -> p.broadcastBreakEvent(player.getUsedItemHand()));
         for (String ink : usedInks) consumeInk(ink);      // 每种用到的墨 −1 耐久
         inventory.setItem(CORE_SLOT, ItemStack.EMPTY);
         inventory.setItem(PRODUCT_SLOT, product);
+        com.example.akaishi.forbidden.forge.CodexExperienceNotes.inscriptionCompleted(player);
         clearDrafts();
         setChanged();
         // 成功反馈：形态取主墨、颜色取主墨，在台面上方撒一圈（服务端广播，附近玩家都看得到）。
         // 载体传 null —— 雕刻不是施法、没有交付方式，形态按"源"兜底（见 AkaishiMagicParticles.options）。
         String mainInkId = usedInks.isEmpty() ? "" : usedInks.iterator().next();
         MagicInkDef mainInk = MagicInkTable.get(mainInkId);
-        AkaishiMagicParticles.burst(level, MagicCoreItem.source(core), mainInkId, null,
+        AkaishiMagicParticles.burst(level, source, mainInkId, null,
                 mainInk == null ? 0xFFFFFF : mainInk.rgb(),
                 getBlockPos().getX() + 0.5, getBlockPos().getY() + 1.15, getBlockPos().getZ() + 0.5, 18);
         return null;
@@ -347,7 +402,8 @@ public final class AkaishiInscriptionTableBlockEntity extends BlockEntity
         ItemStack core = inventory.getItem(CORE_SLOT);
         boolean hasCore = core.getItem() instanceof MagicCoreItem;
         StringBuilder sb = new StringBuilder();
-        if (hasCore) sb.append(MagicCoreItem.semanticVersion(core)).append('|').append(MagicCoreItem.source(core).id()).append('|');
+        if (hasCore) sb.append(MagicCoreItem.semanticVersion(core)).append('|').append(MagicCoreItem.source(core).id())
+                .append('|').append(MagicCoreItem.rawTargetWord(core)).append('|');
         for (int i = 0; hasCore && i < MAX_WORDS; i++) sb.append(MagicCoreItem.rawWord(core, i)).append('|');
         if (hasCore) {
             for (int i = 0; i < MAX_WORDS; i++) sb.append('|').append(MagicCoreItem.rawInk(core, i));
@@ -357,13 +413,18 @@ public final class AkaishiInscriptionTableBlockEntity extends BlockEntity
         lastPrefillSignature = signature;
         for (int i = 0; i < MAX_WORDS; i++) selectedWords[i] = "";
         for (int i = 0; i < MAX_WORDS; i++) selectedInks[i] = "";
-        if (hasCore && MagicCoreItem.legacyEditIssue(core) == null) {
+        targetWord = "";
+        // 只回填新核；旧核拒绝改刻（内容原样保留），草稿留空。
+        if (hasCore && MagicCoreItem.semanticVersion(core) == MagicCoreItem.REWORK_VERSION) {
+            targetWord = MagicCoreItem.rawTargetWord(core);
             for (int i = 0; i < MAX_WORDS; i++) {
-                selectedWords[i] = MagicCoreItem.word(core, i);
-                selectedInks[i] = MagicCoreItem.ink(core, i);   // 逐词墨一并回填
+                String word = MagicCoreItem.rawWord(core, i);
+                selectedWords[i] = ReworkInscription.known(word) ? word : "";
+                selectedInks[i] = selectedWords[i].isEmpty() ? "" : MagicCoreItem.ink(core, i);   // 逐词墨一并回填
             }
+            moveInlineTarget();
             for (int i = 0; i < MAX_WORDS; i++) {
-                String ink = MagicCoreItem.ink(core, i);
+                String ink = selectedWordInk(i);
                 if (!ink.isEmpty()) { selectedInk = ink; break; }
             }
         }
@@ -374,35 +435,22 @@ public final class AkaishiInscriptionTableBlockEntity extends BlockEntity
     public void clearDrafts() {
         for (int i = 0; i < MAX_WORDS; i++) selectedWords[i] = "";
         for (int i = 0; i < MAX_WORDS; i++) selectedInks[i] = "";
+        targetWord = "";
         setChanged();
     }
 
     /** 消耗该种墨 1 点累计耐久。 */
     private void consumeInk(String inkId) {
         int ti = typeIndexOf(inkId);
-        if (ti >= 0 && inkTypeIndex[ti] == ti && inkCharges[ti] > 0) {
-            inkCharges[ti]--;
+        for (int i = 0; i < INK_SLOTS; i++) {
+            if (inkTypeIndex[i] == ti && inkCharges[i] > 0) {
+                inkCharges[i]--;
+                return;
+            }
         }
     }
 
-    /** 同一个词只能占一个槽位（§1 判定：同词重复属冲突）。 */
-    private boolean hasDuplicateWords() {
-        Set<String> seen = new LinkedHashSet<>();
-        for (String word : selectedWords) {
-            if (word != null && !word.isEmpty() && !seen.add(word)) return true;
-        }
-        return false;
-    }
-
-    private boolean hasValidWords(Player player) {
-        MagicState state = magicState(player);
-        for (String word : selectedWords) {
-            if (word == null || word.isEmpty()) continue;
-            if (!MagicWord.exists(word)) return false;
-            if (state != null && !state.hasWord(word)) return false;
-        }
-        return true;
-    }
+    // 同词重复、未知词与本批不支持的词统一由 ReworkInscription 校验（2026-11-28）。
     private int requiredLevel() { int count = 0; for (String word : selectedWords) if (word != null && !word.isEmpty()) count++; return count <= 1 ? 1 : count <= 2 ? 2 : count <= 3 ? 3 : count <= 5 ? 4 : count <= 7 ? 5 : 6; }
     /** 每个词位实际使用的墨：优先用该词冻结的墨，没有才回落到当前选中的墨。 */
     private String resolvedInk(int wordSlot) {
@@ -428,6 +476,8 @@ public final class AkaishiInscriptionTableBlockEntity extends BlockEntity
         for (int i = 0; i < MAX_WORDS; i++) tag.putString("WordInk" + i, selectedWordInk(i));
         tag.putInt("SelectedSlot", selectedSlot);
         tag.putString("SelectedInk", selectedInk);
+        tag.putString("PrefillSignature", lastPrefillSignature);
+        MagicCoreItem.setTargetWord(tag, targetWord);
         for (int i = 0; i < INK_SLOTS; i++) { tag.putInt("InkType" + i, inkTypeIndex[i]); tag.putInt("InkCharge" + i, inkCharges[i]); }
     }
 
@@ -478,7 +528,22 @@ public final class AkaishiInscriptionTableBlockEntity extends BlockEntity
         for (int i = 0; i < MAX_WORDS; i++) selectedInks[i] = tag.getString("WordInk" + i);
         selectedSlot = tag.getInt("SelectedSlot");
         selectedInk = tag.getString("SelectedInk");
+        lastPrefillSignature = tag.getString("PrefillSignature");
+        targetWord = tag.getString(MagicCoreItem.TARGET_WORD_TAG);
+        moveInlineTarget();
         for (int i = 0; i < INK_SLOTS; i++) { inkTypeIndex[i] = tag.contains("InkType" + i) ? tag.getInt("InkType" + i) : -1; inkCharges[i] = tag.getInt("InkCharge" + i); }
+    }
+
+    /** v3.3 originally stored the target in the ring. Preserve the other slots exactly when editing it. */
+    private void moveInlineTarget() {
+        if (!targetWord.isEmpty()) return;
+        for (int i = 0; i < MAX_WORDS; i++) {
+            if (!ReworkWordCatalog.isTargetWord(selectedWord(i))) continue;
+            targetWord = selectedWord(i);
+            selectedWords[i] = "";
+            selectedInks[i] = "";
+            return;
+        }
     }
 
     /** 第三方物流（漏斗/管道）也只能往对得上的格里放：核心位不收毛笔、毛笔位不收核心。 */

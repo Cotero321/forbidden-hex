@@ -123,6 +123,7 @@ public final class BiomassConverterBlockEntity extends BlockEntity implements Wo
             return;
         }
         addOutput(pendingOutput);
+        com.example.akaishi.forbidden.forge.CodexExperienceNotes.biomassCompleted(server, worldPosition, false);
         pendingOutput = null;
         progress = 0;
         duration = 0;

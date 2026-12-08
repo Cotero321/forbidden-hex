@@ -25,7 +25,7 @@ public final class WandRecoveryGameTests {
     @GameTest(template="brewing_empty")
     public static void rework_java_numeric_and_resource_contracts(GameTestHelper helper) {
         helper.assertTrue(ReworkFoundationSelfCheck.inspect().isEmpty(), "Rework Java numeric/clock self-check failed");
-        helper.assertTrue(WandTableValidator.inspect().isEmpty(), "68 part IDs/resource envelope failed: " + WandTableValidator.inspect());
+        helper.assertTrue(WandTableValidator.inspect().isEmpty(), "129 part IDs/resource envelope failed: " + WandTableValidator.inspect());
         helper.succeed();
     }
 
@@ -33,9 +33,9 @@ public final class WandRecoveryGameTests {
     public static void held_only_recovery_is_once_per_player_source_and_tick(GameTestHelper helper) {
         ServerPlayer player = player(helper);
         try {
-            ItemStack main = wand("copper","wood","rate_rough");
-            ItemStack off = wand("copper","wood","rate_rough");
-            ItemStack stored = wand("copper","wood","rate_rough");
+            ItemStack main = wand("copper","wood","string");
+            ItemStack off = wand("copper","wood","string");
+            ItemStack stored = wand("copper","wood","string");
             player.setItemInHand(InteractionHand.MAIN_HAND, main);
             player.setItemInHand(InteractionHand.OFF_HAND, off);
             player.getInventory().setItem(5,stored);
@@ -55,19 +55,17 @@ public final class WandRecoveryGameTests {
     }
 
     @GameTest(template="brewing_empty")
-    public static void tidal_50_tick_and_recipient_source_are_exact(GameTestHelper helper) {
+    public static void material_handle_regen_follows_catalog(GameTestHelper helper) {
         ServerPlayer player=player(helper);
         try {
-            ItemStack main=wand("copper","white_perfect","tidal");
+            ItemStack main=wand("copper","sage_hide_active","string");
             player.setItemInHand(InteractionHand.MAIN_HAND,main);
-            for(int tick=0;tick<50;tick++) WandSettlement.settleOne(player,tick);
-            helper.assertTrue(WandItem.extra(main,MagicSource.WHITE)==0,"Tidal recovered before tick50");
-            WandSettlement.settleOne(player,50);
-            helper.assertTrue(WandItem.extra(main,MagicSource.WHITE)==250,"Matching source efficiency not capped at250");
-            helper.assertTrue(Math.abs(WandItem.extra(main,MagicSource.DARK)-170)<.01,"Nonmatching handle borrowed source efficiency");
-            // 时间戳跳跃只有一次在线调用，不能追补经过的历史跳。
-            WandSettlement.settleOne(player,10000);
-            helper.assertTrue(WandItem.extra(main,MagicSource.WHITE)==250,"Jumped server tick backfilled recovery");
+            for(int tick=0;tick<100;tick++) WandSettlement.settleOne(player,tick);
+            helper.assertTrue(WandItem.extra(main,MagicSource.WHITE)==0,"Recovered before the 5 second interval");
+            WandSettlement.settleOne(player,100);
+            for (MagicSource source:MagicSource.values())
+                helper.assertTrue(Math.abs(WandItem.extra(main,source)-132f)<.01f,
+                        "Apex handle REGEN_EFF 1.32 not applied to "+source+": "+WandItem.extra(main,source));
         } finally { clean(player); }
         helper.succeed();
     }
@@ -82,24 +80,19 @@ public final class WandRecoveryGameTests {
     }
 
     @GameTest(template="brewing_empty")
-    public static void dual_wield_compares_complete_passive_bundles(GameTestHelper helper) {
+    public static void wand_spell_power_adds_to_gear_and_shares_cap(GameTestHelper helper) {
         ServerPlayer player=player(helper);
         try {
-            ItemStack perpetual=wand("copper","wood","perpetual");
-            player.setItemInHand(InteractionHand.MAIN_HAND,perpetual);
-            var hook=MagicPayHooks.get();helper.assertTrue(hook!=null,"Wand hook not installed");
-            helper.assertTrue(hook.mainRegenMultiplier(player)==1.5f,"Empty perpetual bundle should be1.5");
-            player.setItemInHand(InteractionHand.OFF_HAND,wand("copper","wood","rate_rough"));
-            helper.assertTrue(hook.mainRegenMultiplier(player)==1.5f,"Borrowed base1 and perpetual flag to get2");
-            player.setItemInHand(InteractionHand.OFF_HAND,ItemStack.EMPTY);
-            WandItem.setExtra(perpetual,MagicSource.WHITE,1);
-            helper.assertTrue(hook.mainRegenMultiplier(player)==.75f,"Nonempty perpetual lost its own penalty");
-            WandItem.setExtra(perpetual,MagicSource.WHITE,Float.NaN);
-            helper.assertTrue(WandItem.extra(perpetual,MagicSource.WHITE)==0,"Nonfinite balance survived");
-            perpetual.getOrCreateTag().putFloat(WandItem.TAG_EXTRA_PREFIX+MagicSource.WHITE.id(),Float.POSITIVE_INFINITY);
-            helper.assertTrue(WandItem.extra(perpetual,MagicSource.WHITE)==0,"Corrupt saved balance read as usable funds");
-            WandItem.setExtra(perpetual,MagicSource.WHITE,0);
-            helper.assertTrue(perpetual.getTag().getFloat(WandItem.TAG_EXTRA_PREFIX+MagicSource.WHITE.id())==0,"Corrupt raw balance not repaired");
+            var basic=com.example.akaishi.forbidden.magic.rework.ReworkWandProfile.of("forbidden_hex_wand_tip_copper",
+                    "forbidden_hex_wand_handle_wood","forbidden_hex_wand_core_string");
+            float base=com.example.akaishi.forbidden.magic.MagicAttributes.spellPower(player);
+            float total=com.example.akaishi.forbidden.magic.ancient.AncientCastRuntime.totalSpellPower(player,basic);
+            helper.assertTrue(Math.abs(total-(base+.056f))<.0001f,"Wand spell power not added to gear: "+base+" -> "+total);
+            var apex=com.example.akaishi.forbidden.magic.rework.ReworkWandProfile.of("forbidden_hex_wand_tip_sage_alloy_active",
+                    "forbidden_hex_wand_handle_star_dragon_hide_active","forbidden_hex_wand_core_sage_brocade_active");
+            float capped=com.example.akaishi.forbidden.magic.ancient.AncientCastRuntime.totalSpellPower(player,apex);
+            helper.assertTrue(capped<=(float)com.example.akaishi.forbidden.magic.MagicAttributes.MAX_SPELL_POWER
+                    && Math.abs(capped-Math.min(1f,base+.548f))<.0001f,"Spell power cap not shared: "+capped);
         } finally { clean(player); }
         helper.succeed();
     }

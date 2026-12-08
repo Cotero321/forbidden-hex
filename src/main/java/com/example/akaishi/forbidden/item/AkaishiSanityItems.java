@@ -31,8 +31,6 @@ public final class AkaishiSanityItems {
     public static final String SANITY_TONIC_ID = "forbidden_hex_sanity_tonic";
     /** 高级理智恢复剂注册 id */
     public static final String GREATER_SANITY_TONIC_ID = "forbidden_hex_greater_sanity_tonic";
-    /** 花环注册 id */
-    public static final String SANITY_GARLAND_ID = "forbidden_hex_sanity_garland";
 
     private AkaishiSanityItems() {
     }
@@ -41,8 +39,6 @@ public final class AkaishiSanityItems {
     public static RegistrySupplier<Item> sanityTonic;
     /** 高级理智恢复剂：5s 内共回 40 SAN，冷却 20 分钟（见 SanityTonicService 的"疑似写反"标注） */
     public static RegistrySupplier<Item> greaterSanityTonic;
-    /** 花环（charm 槽）：每分钟 +1 SAN，每秒 -1 耐久，720 秒后损毁 */
-    public static RegistrySupplier<Item> sanityGarland;
 
     public static void register() {
         // 理智剂：可堆叠（无瓶胆回收语义，故不像药水那样限 1），右键进入 32t 饮用动作；

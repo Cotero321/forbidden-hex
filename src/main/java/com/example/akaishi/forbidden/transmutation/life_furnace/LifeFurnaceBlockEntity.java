@@ -171,6 +171,9 @@ public final class LifeFurnaceBlockEntity extends BlockEntity implements Worldly
             setChanged();
             if (!output.isEmpty() && output.getCount() >= Math.min(64, output.getMaxStackSize())) break;
         }
+        if (emitted && level instanceof ServerLevel server) {
+            com.example.akaishi.forbidden.forge.CodexExperienceNotes.biomassCompleted(server, worldPosition, true);
+        }
         if (emitted && level instanceof ServerLevel server && lastOutputSoundTick != server.getGameTime()) {
             // Both the backlog and fresh damage can flush in one tick; merge their output feedback.
             lastOutputSoundTick = server.getGameTime();

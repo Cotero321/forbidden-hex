@@ -7,8 +7,6 @@
 //   2 墙面贴片：贴墙方片；同心声纹 3 圈 + 7 道放射震纹 + 中心压痕亮斑。
 //   3 出口气爆：面向相机方片；锥形喷口光 + 外环 0.8。
 // 成形、淡出与近相机淡出写在顶点 alpha 里。
-
-uniform sampler2D Sampler0;
 uniform vec4 ColorModulator;
 uniform float FogStart;
 uniform float FogEnd;

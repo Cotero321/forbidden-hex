@@ -19,6 +19,9 @@ final class RitualCodexEntries {
         nodes.add(node("red_bound_equal_wound", "stage1", "chapter.settlement"));
         nodes.add(node("red_withering_curse", "stage1", "chapter.entity"));
         nodes.add(node("red_life_to_source", "stage1", "chapter.conversion"));
+        for (String id : com.example.akaishi.forbidden.ritual.ManuscriptRites.ids()) {
+            nodes.add(node(id, "stage1", "chapter.practice"));
+        }
         return List.copyOf(nodes);
     }
 

@@ -36,9 +36,10 @@ public final class ReworkPlanCompiler {
             throw bad(syntax.diagnostics().stream().filter(d->d.blocksNormalization()||d.needsSemanticBinding()
                     ||d.kind()==ReworkSpellNormalizer.Kind.FIRST_VERSION_UNSUPPORTED).map(ReworkSpellNormalizer.Diagnostic::reason)
                     .findFirst().orElse("词组尚未完成绑定。"));
-        // Templates require atomic object/anchor bindings, which are not supplied by this request.
-        if(syntax.template()!=ReworkSpellNormalizer.Template.NONE)
+        if(syntax.template()==ReworkSpellNormalizer.Template.SHIFT_DECOY)
             throw bad("该模板还需要原子对象和宿主绑定计划；不能按普通两效果自动执行。");
+        boolean triggerTemplate=syntax.template()==ReworkSpellNormalizer.Template.DECOY_HIT_BLAST
+                ||syntax.template()==ReworkSpellNormalizer.Template.MARK_HIT_BLAST;
         Set<String> ids=new HashSet<>(),words=new HashSet<>(),effectIds=new HashSet<>();
         syntax.normalizedWords().forEach(w->{ids.add(w.id());words.add(w.label());});
         syntax.effects().forEach(w->effectIds.add(w.id()));
@@ -94,12 +95,14 @@ public final class ReworkPlanCompiler {
                 topology=Topology.STATE_ONCE;window=syntax.mainDelivery() == MainDelivery.ORBIT?(sustain?160:80):(sustain?80:40);
                 sustainEffective|=sustain;
             }else {topology=Topology.ONCE;window=0;}
-            if(words.contains(WordKey.TRIGGER.label()))anchor=Anchor.TRIGGER;
+            boolean triggerHost=triggerTemplate && effect.key()!=WordKey.BLAST;
+            if(words.contains(WordKey.TRIGGER.label())&&!triggerHost)anchor=Anchor.TRIGGER;
             var schedule=ReworkSchedule.freeze(new ReworkSchedule.Request(effect.id(),topology,anchor,window,
                     syntax.rampEffects().contains(effect.id()),spatial.targetCapacity(),spatial.branches()));
             if(words.contains(WordKey.DELAY.label()))schedule=ReworkSchedule.shiftedBy(schedule,20);
             var key=new ReworkCooldownLedger.Key(effect.id(),family(syntax.mainDelivery()));
-            effects.add(new ReworkCompiledPlan.Effect(effect,syntax.effectStages().getOrDefault(effect.id(),0),
+            int stage=triggerTemplate?(triggerHost?0:1):syntax.effectStages().getOrDefault(effect.id(),0);
+            effects.add(new ReworkCompiledPlan.Effect(effect,stage,
                     context,spatial,output,schedule,words.contains(WordKey.WEIGHT.label())&&Set.of(WordKey.STRIKE.label(),WordKey.BLAST.label()).contains(effect.label())?v(".15"):ExactValue.ZERO,key));
             var packageWeights=schedule.packages().stream().map(PaymentPackage::effectCostFactor).toList();
             effectCosts.add(new ReworkPriceQuote.EffectCost(effect.id(),ExactValue.of(effect.cost()),

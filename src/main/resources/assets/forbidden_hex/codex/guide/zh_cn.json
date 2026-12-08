@@ -1,0 +1,3780 @@
+{
+  "forbidden_codex": [
+    [
+      "我第一次见到那东西时，两只手都提着灯。等我把灯挂好，臂弯里却多了一本书。第一页上的墨还湿着。我伸手去抹，才发现那是我自己的指印。那晚我写下名字，给后面还没写过字的人留了一行空白。",
+      "第一次经历被记录的见闻，你会得到一本禁忌秘典。例如，第一次进入下界或第一次发现深暗之域，都能留下见闻。手持秘典翻开，从册目录选篇，上下移动选框，前后翻页。控制设置中可查看对应按键。想找原料，先翻世界册；想把它做成部件，翻源能册与炼金册；需要学词、刻写、装杖，读咒法册；植物、烤炉与仪式收在巫术册。读到结构页时，留意投影提示。",
+      "思索 · 书口的那粒黑屑，摸上去竟有一道刻纹。",
+      "@link/forbidden_hex:sanity|",
+      "@link/forbidden_hex:words|",
+      "@link/forbidden_hex:source_energy|",
+      "@link/forbidden_hex:experience_exploration|"
+    ],
+    [
+      "补书的工作台图和知识碎片来源图在本章后。地牢、废弃矿井、沙漠神殿、丛林神庙、要塞图书馆和远古城市的对应箱子，各有 20% 的额外概率出一枚。开启生物掉落时，亲手击杀符合条件的生物另有 1% 概率。使用碎片可随机学一个尚未知晓的词，抽取权重随施法等级变化。 所有词都学会后，碎片会留在手中。",
+      "@ref/recipe/forbidden_hex:forbidden_hex_forbidden_codex|",
+      "@ref/drop/forbidden_hex:knowledge_fragment|",
+      "@ref/source/forbidden_hex:knowledge_fragment/simple_dungeon|",
+      "@ref/source/forbidden_hex:knowledge_fragment/abandoned_mineshaft|",
+      "@ref/source/forbidden_hex:knowledge_fragment/desert_pyramid|",
+      "@ref/source/forbidden_hex:knowledge_fragment/jungle_temple|",
+      "@ref/source/forbidden_hex:knowledge_fragment/stronghold_library|",
+      "@ref/source/forbidden_hex:knowledge_fragment/ancient_city|"
+    ]
+  ],
+  "sanity": [
+    [
+      "我曾把每一次惊吓都用红墨记在袖口。洗衣时一盆水变得通红。我以为往后就记不得那些事情了，没想到走回洞里，双手依旧发抖，我却已能不点灯说出墙上的东西是什么。",
+      "理智（SAN）表示眼下的承受力，认知（COG）记录已经理解的见闻。首次见到异常、长期缺觉以及某些食物会改变理智。地下 Y 低于 0、方块光照不超过 7 的暗处会触发暗处周期。返回明亮处，留意吃过的东西，备好可恢复理智的物品。",
+      "思索 · 我手里的墨囊，在水底原是会发光的。",
+      "@link/forbidden_hex:white_restore_sanity|"
+    ],
+    [
+      "本章酿造图从水瓶和粗制药水开始，接着是两档理智恢复药。荧光墨囊来自发光鱿鱼，可翻看掉落图。两种浓缩回复剂另见源能工作台图。",
+      "普通回复剂在 5 秒内恢复 30 SAN，使用冷却 30 分钟；高级在 5 秒内恢复 40 SAN，使用冷却 20 分钟。",
+      "思索 · 表针还没落到底，灯旁已经多了一道人影。",
+      "@ref/process/forbidden_hex:brewing/awkward|",
+      "@ref/process/forbidden_hex:brewing/sanity_restore|",
+      "@ref/process/forbidden_hex:brewing/strong_sanity_restore|",
+      "@ref/recipe/forbidden_hex:source_forbidden_hex_sanity_tonic|",
+      "@ref/recipe/forbidden_hex:source_forbidden_hex_greater_sanity_tonic|",
+      "@ref/drop/forbidden_hex:glow_squid|"
+    ],
+    [
+      "留意 80%、60%、40%、20%、0% 各档。越过不同档位时，理智上限与身体状况可能随之变化。影子从 40% 档开始出现。低至 20% 时，连身边的声响也未必可靠。若能在出远门前留一瓶回复药，无须等到最后一档才使用。"
+    ]
+  ],
+  "shadows": [
+    [
+      "钥匙串第二次响时，我故意没回头。壁上的影子俯身去捡了什么，我的手却好端端地按在钥匙上。等我敢把灯拿高，背后石灰墙上多出了一粒焦黑的凹点。",
+      "影子从视线侧面或身后出现。它能贴近攻击，也会放出暗弹。有墙时先用墙隔开来势，再腾手恢复理智。在亮处也要照看理智，火把不能独自驱散已经缠上你的影子。",
+      "思索 · 那天我站在正午的庭院，井沿后面还是站着它。"
+    ],
+    [
+      "理智在 20% 以上、至多 40% 时，每 20 秒有一次 35% 的生成尝试，最多两只。理智降到 20% 或更低时，变为每 10 秒尝试一次、55%，最多四只。它们会在约 8 到 18 格外寻找合适落脚处。理智回升到 40% 以上，属于你的影子会自行消散，自然消散不给战利品。",
+      "本章的掉落页按生物列出战利品与取得条件。有投影的掉落页可用投影键思索。"
+    ]
+  ],
+  "unnameable": [
+    [
+      "有个傍晚，雨滴先落到井底，过了一会儿，屋檐才响。我在窗纸上画了十二道线，每听清一次就抹去一道。到天亮只剩一条。我还记得那一条指向哪里，却记不得自己当时听见了什么。",
+      "出现不安、声音或视野异样时记下自己刚离开什么、正在接近什么，以及理智还有多少。登上高处看一眼退路，先把同伴和可用的掩体记牢。",
+      "思索 · 将要熄灭的那一刻，灯焰格外长。"
+    ],
+    [
+      "理智降到 20% 或以下时，自然影响进入第一阶段。留在这一档通常在 30 秒后进一阶，再过 60 秒进下一阶。理智降到 10% 或以下时，等待缩短到 5 秒和 15 秒。尽早恢复理智，回复剂见《理智与认知》。",
+      "思索 · 我已经离了祭场，怎么还听得见那口钟？",
+      "@link/forbidden_hex:sanity|"
+    ],
+    [
+      "自然来源从三、二、一档退出，所需理智分别为高于 20%、22%、24%；每档都要持续满足 5 秒。多种来源可以同时存在。若理智已经回复而异常还在，先脱离正在进行的仪式或战斗，再观察剩余的影响。"
+    ]
+  ],
+  "ember_nether": [
+    [
+      "我的第一张下界地图把两座林子画在同一处。后来我把纸举到灯前，一面的树根正好穿进另一面的树冠。那时我才舍得把地图拆成两张，在左上角写下「上」和「下」。",
+      "地图分上下两层。可以先依植被和岩面描出所经之地，待纸上多出几个地名，再比对两层地貌。探到一处再在图上写出该地名称。地面见到的矿脉、林木与遗民聚落，各有对应篇目。先在传送门旁立下能认出的标记。",
+      "思索 · 那棵树的年轮，我似乎在两张纸上都摹过。",
+      "@link/forbidden_hex:experience_exploration|"
+    ],
+    [
+      "在幽根疏林采木，熔炉旁把原木拆成木板，余料可做门、栅栏和家具。在烬岩地带采石，先留几块原料。切石机能从一块原料直接切出对应形状。疏林中的植被也能帮你辨认返程方向。图鉴只在相应材料入手后列出下表对应行。",
+      "各材料的格位和产量见本章工艺图。",
+      "思索 · 我在第八张拓片的背面，摸到了一条凹下去的砖缝。"
+    ],
+    [
+      "八处行迹合成一幅图。上层五地为灰原草甸、幽根疏林、烬岩丘陵、魂灯洼地、黑曜台地。下层三地为灰烬洞原、硫晶裂谷、冥根洞林。",
+      "表中「／」分隔工作台的横排，数字标明每批产量；切石和烧炼直接列单次投入。从灰土、烬岩、苍魂石与黑曜碎石起步，先看拥有的石种，再查想要的构件。",
+      "本章工艺图标明工作台和切石机的摆位、烧炼条件与各自产量。"
+    ]
+  ],
+  "nether_ores": [
+    [
+      "我雇的矿工每下十级台阶就把锤柄往墙上敲一下。路上那些响亮的地方他一锤也没落，倒是在最沉闷的一处掏出一捧银。我把样石一排摆开，才发现好几块红色的都算不得铁。",
+      "矿产：朱砂\n主世界生成高度 Y：−32 至 64\n普通开采所得：朱砂碎片，每块通常 2–4 片",
+      "矿产：硫\n主世界生成高度 Y：0 至 96\n普通开采所得：硫碎片，每块通常 2–4 片；下界也可寻下界硫矿石",
+      "矿产：银\n主世界生成高度 Y：−64 至 32\n普通开采所得：粗银，每矿块基础 1 个",
+      "矿产：魔石\n主世界生成高度 Y：−64 至 −16，深板岩矿\n普通开采所得：魔石，每矿块基础 1 颗，需钻石级镐",
+      "精准采集保留矿块；时运可增加材料分支的产量。遇到石层与深板岩层的同种矿，可以合记一项。",
+      "思索 · 袋底的银屑，还能不能重新聚成一块？"
+    ],
+    [
+      "各材料的格位和产量见本章工艺图。",
+      "思索 · 同一把筛子里，有没有比银砂还细的东西？"
+    ],
+    [
+      "矿石直接烧炼只给一种成品。想要粉末或伴生材料，转到炼金册「粉碎」查该种原料的设备、产量和模式。朱砂碎片与硫碎片留作炼金进料，勿按银块的九合一配方混放。"
+    ]
+  ],
+  "withered_beasts": [
+    [
+      "一头牛盯了我整整一刻钟。我把匕首放回鞘里，它还盯着我。我把提桶往地上一搁，它这才低头去嚼桶把上挂着的那根麦穗。后来我下去看群，总带两把麦子，一把给它，一把留给小牛。",
+      "凋零牛和凋零猪在灰原草甸、幽根疏林可见，凋零羊偏在灰原草甸。成年凋零牛可用空桶挤奶，绒荚豆可用于牛繁殖，灰穗麦可用于羊繁殖。牛与羊受击会反击，采奶、牧养时将武器收起。牛和猪的采获分别沿用牛、猪的掉落。",
+      "本章的掉落页按生物列出战利品与取得条件。有投影的掉落页可用投影键思索。",
+      "思索 · 同样的蹄印，只有一行越过了黑曜石堆。",
+      "@ref/source/forbidden_hex:withered_cow_milk|",
+      "@ref/source/forbidden_hex:withered_sheep_shearing|",
+      "@ref/drop/forbidden_hex:withered_cow|",
+      "@ref/drop/forbidden_hex:withered_pig|",
+      "@ref/drop/forbidden_hex:withered_sheep|",
+      "@link/forbidden_hex:experience_withered_cow|",
+      "@link/forbidden_hex:experience_withered_sheep|",
+      "@link/forbidden_hex:experience_mountain_horse|"
+    ],
+    [
+      "凋零疣猪兽的栖地为幽根疏林；凋零僵尸疣猪怪在烬岩丘陵和黑曜台地；凋零僵尸猪灵也会进幽根疏林。僵尸猪灵可掉腐肉。养凋零猪可备胡萝卜、马铃薯或甜菜根。牛喂绒荚豆，羊喂灰穗麦。",
+      "本章的掉落页按生物列出战利品与取得条件。有投影的掉落页可用投影键思索。",
+      "思索 · 一双角的影子比马耳还高。",
+      "@ref/drop/forbidden_hex:withered_hoglin|",
+      "@ref/drop/forbidden_hex:withered_zoglin|",
+      "@ref/drop/forbidden_hex:withered_zombified_piglin|"
+    ],
+    [
+      "在灰原草甸和幽根疏林寻找成年山角马。驯服、上鞍后由控马人向前骑，落地时用「坐骑冲刺」键。一次最长 1 秒，发动后冷却 8 秒。跳跃、涉水、熔岩或前方落脚处受阻时无法起步。挑一片有回旋余地的平地练习。",
+      "本章的掉落页按生物列出战利品与取得条件。有投影的掉落页可用投影键思索。",
+      "@ref/drop/forbidden_hex:withered_mountain_horse|"
+    ]
+  ],
+  "ash_fauna": [
+    [
+      "我在岩缝边落下一粒面包屑，等了天色一轮。先来的是一双细脚，接着翅膀的影子扫过纸面。最后一小块黑石竟自己挪开了。我把那块石头的轮廓勾了三遍，才认出它先前就一直趴在那里。",
+      "灰尾岩鼠沿灰原草甸、幽根疏林和黑曜台地活动。烬羽鸦也能在这三处观察到。用草甸与林缘的交界作第一处观察点，先辨地面的足迹，再抬头看枝头。",
+      "本章的掉落页按生物列出战利品与取得条件。有投影的掉落页可用投影键思索。",
+      "思索 · 黄昏时，有两种翅膀拍灰的声响。"
+    ],
+    [
+      "余烬蛾见于草甸或疏林，灰烬甲虫的栖地是疏林与黑曜台地。取道疏林可兼顾两种。每一页在初次见到相应生灵后补上图名。",
+      "本章的掉落页按生物列出战利品与取得条件。有投影的掉落页可用投影键思索。",
+      "思索 · 台地的那块黑石，上面怎么没有积灰？"
+    ],
+    [
+      "灰鬃猎手栖于幽根疏林与灰原草甸。黑曜伏蜥栖于黑曜台地与烬岩丘陵。遇到久静不动的影子，先留退路再接近。图鉴的取得方式是野外辨识；这六个条目的研究对象均为活物。",
+      "本章的掉落页按生物列出战利品与取得条件。有投影的掉落页可用投影键思索。"
+    ]
+  ],
+  "withered_remnant": [
+    [
+      "我把一颗绿宝石推过去，摊主把它放回我掌心，用指甲敲了敲他脖子上的红石头。我在柜台上数出十六块煤，他才从抽屉里摸出一颗一样的。那天买面包的钱是我亲手从矿壁上挖下来的。",
+      "在上层寻找遗民聚落。与居民交互，认清杂货商、牧养者、工匠各自的生意。余烬宝石可以通过售料起家，无须先带来一枚。表中「换」的左侧由你交付。",
+      "思索 · 石头上的豁口，恰好够摊主的拇指抵住。"
+    ],
+    [
+      "交易图按杂货商、牧民与工匠分开，每项起初可交易八次。焚烧灵的击杀战利品见《焚化遗迹》。",
+      "@ref/drop/forbidden_hex:withered_remnant|",
+      "@ref/drop/forbidden_hex:incineration_spirit|",
+      "@link/forbidden_hex:incineration|"
+    ]
+  ],
+  "incineration": [
+    [
+      "那口炉子的烟道早已坍了。我们靠近时，火灰从下往上爬，沿着炉壁拼出一截胳膊。我把羊皮图压在一块石头下，等回来取时，纸还在，石头却烧成了两半。",
+      "沿上层烬岩丘陵或黑曜台地寻找遗迹。焚烧灵守在遗迹战区。靠得太近会遭横扫，拉开距离后还要提防它抛出的焚烧爆弹。留意起手方向，横向换位，并确认两旁仍有落脚处。站到战区外对它远射不能造成有效伤害。",
+      "思索 · 炉门大开的时候，火倒烧得更旺了。",
+      "@link/forbidden_hex:experience_exploration|"
+    ],
+    [
+      "焚烧灵在生命降至 40% 或以下时点燃并过热。玩家击杀的战利品见本章掉落图。余烬宝石可向凋零遗民换货，炉火遗烬单独收好。",
+      "@ref/drop/forbidden_hex:incineration_spirit|"
+    ]
+  ],
+  "ember_court": [
+    [
+      "我走过两道开着的门，正要在第三道上系一条返程的白线。线头忽然被身后的石缝咬断了。进王庭的人若问路，须记得先问哪扇门会自己合上。",
+      "在下界辨认通道和王庭本体。通道是进路，王座长厅在王庭中。抵达走廊时先补充食物、药品，检查武器和退路。一路保留标记，折返时会用得到。",
+      "思索 · 门后的石板磨得很亮，门槛却积着灰。",
+      "@link/forbidden_hex:experience_exploration|"
+    ],
+    [
+      "从长厅的正门接近，经门道进入厅内。这条进场路线会触发王庭遭遇。战场用哭泣的黑曜石封门。队伍进场前先集中，装备与药品带在身上。",
+      "思索 · 如果王座是空的，那盏灯在替谁照路？"
+    ],
+    [
+      "记好长厅原王座的位置。正式遭遇获胜后，等女王退场，再到原王座处领取王冠碎片。奖励落点见本章图页。",
+      "@ref/drop/forbidden_hex:throne_hall_victory|"
+    ]
+  ],
+  "agaitolos": [
+    [
+      "第一次觐见，我花了很长时间才敢抬头。地板的倒影里有一顶完整的王冠，王座上那顶却缺了一角。我写这段话时把那片碎金压在纸边，缺口正好对着我的名字。",
+      "抬头看恶咒法球、凋零头颅的来向，再看地面的幽冥王印。顾着追击时最容易把退路踩进印里。头两阶段的部分攻击会施加凋零，已带凋零时挨下一击尤其危险。王印、法球和凋零头颅是战斗现象，无法从工作台取得。",
+      "思索 · 王冠裂了第二次，她落地时竟没有脚步声。"
+    ],
+    [
+      "女王生命降至 70% 进入第二阶段，降至 35% 进入第三阶段。第三阶段转入地面攻势，普攻、踢击和凋零头颅可施加「凋亡」。它会持续损伤生命并削弱治疗。给自己留出脱离下一击的距离，再花时间喝药。",
+      "思索 · 她的武器已经沉下去了，王座旁还落了一样东西。"
+    ],
+    [
+      "正式王庭长厅遭遇结束后，等女王退场，再去原王座领取一枚王冠碎片。奖励图可查看落点并思索这场遭遇。",
+      "@ref/drop/forbidden_hex:throne_hall_victory|"
+    ]
+  ],
+  "source_energy": [
+    [
+      "我在菜圃拆掉一排豆架，祭坛里的刻度跟着落了下去。我把石头翻过来，看了半天，也没找见埋进土里的线。第二年移栽时，我头一次给那六块石头也留了位置。",
+      "源能祭坛块与源能工作台都可先用原版工作台制作。依本章图页准备方块与中间件，造好后再布置六块祭坛。",
+      "从成熟的紫水晶簇开采紫水晶碎片。深板岩与平滑石的加工见本章图页。祭坛储存源能，工作台从附近一座能够付清本次费用的祭坛取能。",
+      "思索 · 这六块石板的长边为什么留着一样的刻口？",
+      "@ref/recipe/forbidden_hex:forbidden_hex_source_altar|",
+      "@ref/recipe/forbidden_hex:source_workbench|",
+      "@ref/recipe/minecraft:polished_deepslate|",
+      "@ref/recipe/minecraft:smooth_stone|",
+      "@link/forbidden_hex:candles|",
+      "@link/forbidden_hex:altar_implements|",
+      "@link/forbidden_hex:experience_source_energy|"
+    ],
+    [
+      "在同一高度铺满三格长、两格宽的矩形。站在预备铺设的位置前，翻到源能祭坛结构页，按「切换祭坛投影」，对着地面使用。长边随放置投影时的朝向展开。逐格放下实物，六个位置都吻合后，虚影收起。右键成型的祭坛，查看容量和储量。",
+      "工作台中心放配方指定的主料，外围八个位置按表放辅料。把工作台放在祭坛水平半径 64 格、高差至多 10 格内，待祭坛完成扫描并攒够单次消耗，再取成品。两座各存一半源能的祭坛无法合付一笔。",
+      "思索 · 隔壁的石桌在下雨之前就满了。它旁边种着什么？"
+    ],
+    [
+      "空地上的基础容量为 100，基础恢复为每秒 1 点。附近的植被、耕地与部分矿物可以扩大容量。同种物件有各自计数上限。例如每块耕地加 1，前 50 块有效。每块橡木原木加 2，前 50 块有效。幼苗、作物、花和成年树各有自己的计数。收割后刻度会重新计算。想让储量长得快，翻到「烛台」。想让它装得多，翻到「祭坛器具」。"
+    ]
+  ],
+  "candles": [
+    [
+      "我曾守着一排小灯等了一夜，直到灯油见底，沙漏也只翻了寻常的次数。清晨杂货商拎来一座三枝烛台，随手放在最暗的角落。沙粒还在原处落，石桌里的刻度却终于赶过了它。",
+      "把灯放在祭坛的有效环境范围内，或陈列在祭坛上。灯笼使恢复速度变为 2 倍，灵魂灯笼为 3 倍，末地烛为 4 倍。同一座祭坛只认最强的一盏。",
+      "在源能工作台制作烛台。陈列后，基础恢复变为每秒 5 点。",
+      "各材料的格位和产量见本章工艺图。",
+      "思索 · 我数了三道灯影，却只看见一根影针在走。",
+      "@ref/recipe/forbidden_hex:source_forbidden_hex_candelabrum|"
+    ],
+    [
+      "把烛台带回源能工作台升级。大型烛台把基础恢复提高到每秒 7 点。",
+      "各材料的格位和产量见本章工艺图。",
+      "思索 · 第四个碟子还空着，灯火却已经照满了一圈。",
+      "@ref/recipe/forbidden_hex:source_forbidden_hex_large_candelabrum|"
+    ],
+    [
+      "神圣烛台把基础恢复提高到每秒 10 点。同款烛台重复摆放只计一座。",
+      "供品祭台另行摆放。以源能祭坛的主位为圆心，取水平 8 格以内、上下高差不超过 2 格的位置。最多读取最近四座，空的近台也会占位。把供物放在各自的小祭台上，再回大祭坛查看有效供奉。相同供物重复摆放只计第一件。空手取走闲置近台的供奉后，若还想换用更远的一台，要把闲置近台也挪出范围。",
+      "各材料的格位和产量见本章工艺图。",
+      "@ref/recipe/forbidden_hex:source_forbidden_hex_sacred_candelabrum|"
+    ]
+  ],
+  "altar_implements": [
+    [
+      "我从旧礼拜堂买下一个漏底的金杯，原打算熔成金粒。徒弟把它往石桌上一放，正要拿碟子去接，我先看见了石缝上多出来的几道水印。我付给她的钱，恰够她把金杯再买回去。",
+      "拿着器具潜行使用源能祭坛的一块石板，可放上一件。潜行空手使用同一块石板可取回。头颅与杯具各取本类最高倍率，两类之间相乘。骷髅头颅、僵尸头颅和苦力怕的头各为容量 ×2，猪灵的头 ×3，凋灵骷髅头颅 ×4，玩家的头 ×5。普通圣杯 ×1.5，填满圣杯 ×2，不死药圣杯 ×3，贤者之石 ×2。",
+      "各材料的格位和产量见本章工艺图。",
+      "思索 · 捧着那颗心的时候，我听见石头里也有了回音。",
+      "@ref/recipe/forbidden_hex:source_forbidden_hex_chalice|"
+    ],
+    [
+      "物品：苦力怕之心\n获取方式：玩家击杀苦力怕有 8% 几率掉落，抢夺每级再加 3 个百分点\n用法：陈列一颗加 250 容量，最多四颗",
+      "物品：高压苦力怕之心\n获取方式：玩家击杀已被闪电充能的苦力怕，每次掉一颗\n用法：供品祭台，恢复 ×2",
+      "物品：魔女核心\n获取方式：玩家击杀女巫有 5% 几率掉落，抢夺每级再加 2 个百分点；也可按下表制作\n用法：供品祭台，恢复 ×2",
+      "物品：深渊之心\n获取方式：在源能工作台按下表制作\n用法：供品祭台，恢复 ×3",
+      "物品：下界之星、海洋之心、附魔金苹果\n获取方式：分别取自凋灵、埋藏的宝藏、世界战利品箱\n用法：供奉恢复倍率依次为 ×2、×1.5、×2",
+      "母神祭坛石的制作见「黑山羊之母」。仪式匕首陈列在大祭坛后，环境与供能的上下高度从 10 格延至 14 格。供品祭台仍按自己的 8 格半径和 2 格高差限定。",
+      "各材料的格位和产量见本章工艺图。",
+      "思索 · 炉中那只满杯，还肯不肯再装一滴？",
+      "@ref/recipe/forbidden_hex:source_forbidden_hex_offering_pedestal|",
+      "@ref/recipe/forbidden_hex:source_forbidden_hex_ritual_dagger|",
+      "@ref/recipe/forbidden_hex:source_forbidden_hex_filled_chalice|",
+      "@ref/recipe/forbidden_hex:source_forbidden_hex_immortality_chalice|",
+      "@ref/recipe/forbidden_hex:source_forbidden_hex_abyssal_heart|",
+      "@ref/recipe/forbidden_hex:source_forbidden_hex_witch_core|",
+      "@ref/drop/forbidden_hex:creeper|",
+      "@ref/drop/forbidden_hex:witch|",
+      "@ref/drop/forbidden_hex:wither|"
+    ],
+    [
+      "假如树林和耕地合计提供 100 环境点，祭坛基础便是 200。陈列凋灵骷髅头颅和不死药圣杯后，容量成为 200 × 4 × 3，即 2400。此时再陈列一颗苦力怕之心，容量变为 2650。供品的恢复倍率另算。若只有大型烛台与深渊之心，恢复为每秒 7 × 3，即 21 点。"
+    ]
+  ],
+  "black_goat_mother": [
+    [
+      "四个角都流着泪，我以为自己把石块搁反了，搬了一圈，手上染的还是同一种紫色。直到我退到外圈，才看清中央那张凳子是留给谁的。我把带来的号角摆在凳脚，从那以后，再没有试着吹响它。",
+      "精华块也在源能工作台凝成。红石块用九份红石粉压成，下界石英可开采下界石英矿，魔石见世界册矿脉篇。Ⅰ级要做五批精华块，升至Ⅱ级再做两批。",
+      "任意音色的山羊角都可作主料，可从撞击特定硬方块的成年山羊取得。哭泣的黑曜石可从废弃传送门采集或与猪灵以物易物获得。上表的一批四个坛座只够中央的四格，整座祭坛还需要外圈八个坛座，共做三批。",
+      "各材料的格位和产量见本章工艺图。",
+      "思索 · 四张脸朝里，另八张朝着哪里？",
+      "@ref/recipe/forbidden_hex:source_forbidden_hex_essence_block|",
+      "@ref/recipe/forbidden_hex:source_forbidden_hex_altar_stone|",
+      "@ref/recipe/forbidden_hex:source_forbidden_hex_mother_altar|",
+      "@ref/source/forbidden_hex:goat_horn|",
+      "@link/forbidden_hex:source_energy|",
+      "@link/forbidden_hex:soul_crystal|"
+    ],
+    [
+      "场地预留 16 × 16 格。中央四坛座紧邻排成 2 × 2，用其中西北角对准投影中心。外圈的八块同材坛座也要依图摆放。手持翻开的秘典，进入母神祭坛投影选择，按提示切换等级，对着地面使用，再按缺格的虚影施工。Ⅰ级含顶层和下方第一层，Ⅱ级再往下加一层。图中的高度相对于中央，无须寻找固定的世界 Y 坐标。",
+      "思索 · 最下层被泥掩着，四角还各留着一片方形的冷光。"
+    ],
+    [
+      "Ⅲ级共四层，四角分别立信标，并各铺一座 3 × 3 基座。基座可用铁块、金块、钻石块、绿宝石块、下界合金块。逐格对照骨块、哭泣的黑曜石、浓缩赤石精华块和母神祭坛石。成型后从中央四座查看结构，不从外圈判级。",
+      "完整等级：1\n母神坛座：12\n母神祭坛石：12\n浓缩赤石精华块：20\n哭泣的黑曜石：16\n骨块：12\n信标：0\n基座块：0",
+      "完整等级：2\n母神坛座：12\n母神祭坛石：24\n浓缩赤石精华块：28\n哭泣的黑曜石：16\n骨块：20\n信标：0\n基座块：0",
+      "完整等级：3\n母神坛座：12\n母神祭坛石：60\n浓缩赤石精华块：28\n哭泣的黑曜石：100\n骨块：20\n信标：4\n基座块：36"
+    ]
+  ],
+  "soul_crystal": [
+    [
+      "我把四片残晶锁在一只布袋里，走过独木桥时袋底硌了一下掌心。拿出来只剩一枚完整的结晶。后来我在桥头又试了一次，所得颜色竟不一样。我在旧手册写下的那条「依颜色配料」的规矩上，划了整整两笔。",
+      "灵魂沙可在下界取得。灵魂火把由灵魂沙或灵魂土、木棍、煤炭或木炭纵排制成，一次四支，煤在上、木棍居中、灵魂沙或土在下。",
+      "各材料的格位和产量见本章工艺图。",
+      "思索 · 少拿一片，手上的碎棱便合不拢。",
+      "@ref/recipe/forbidden_hex:source_soul_fragment|",
+      "@ref/recipe/minecraft:soul_torch|",
+      "@link/forbidden_hex:experience_soul|"
+    ],
+    [
+      "同一只手拿着至少四枚碎片并使用。每次消耗四枚，得到一枚随机赋性的灵魂结晶。背包满时成品落在脚边。先读物品提示里的亲和与共鸣阶，再决定与哪枚配对。",
+      "每种结晶各占一格，两枚都要有亲和，且都须保留原本的活性。阶位或亲和不同、已经中和的结晶，摆进这张配方都不会产生结果。",
+      "各材料的格位和产量见本章工艺图。",
+      "思索 · 同一道纹的两枚并在一起，纹路会走得更远。",
+      "@ref/recipe/forbidden_hex:soul_crystal_tier|"
+    ],
+    [
+      "从四枚同亲和Ⅰ阶开始，先合出两枚Ⅱ阶，再合成一枚Ⅲ阶。三次升阶合计 120 源能。四枚Ⅰ阶至少需十六枚碎片，碎片随机赋性，实际凑齐同一亲和可能要更多。Ⅲ阶为升阶上限。"
+    ]
+  ],
+  "words": [
+    [
+      "我给老蒙送回刨子时，他正在教孙女念门上的姓。他把头一个字念了三遍，三遍都是一个陌生的音。小姑娘急了，用粉笔在门板上替他补。老蒙摊开手，掌心一片薄鳞，边上的纹和粉笔字最后一捺恰好合拢。",
+      "我借它夹了一夜书。清早去还刨子，老蒙隔着门问我是谁。我想答自己的姓，嘴里出来的却是他家那个字。我在这页上留了一小块空白。那天我就是在那里试了半个早上，才把自己的名字写回来。",
+      "碎片在掌心化开，留下一个字。它不像写在纸上，更像是一直刻在我舌根底下，现在才被我念出来。",
+      "魔法由词组成。一个词是一个意图：击、愈、投、环……把几个词刻在同一块魔核上，就是一道咒。",
+      "知识碎片每用一次，从未学的词中按权重教会你一个词，并消耗这枚碎片。63 个可学词全部学完以后，碎片不能再用，也不会被消耗。",
+      "指向词（我、你、他）人人都会，不必学。",
+      "你的法术等级为 1、2、3–4、5–6 时，分别以词阶 Ⅰ、Ⅱ、Ⅲ、Ⅳ 为基准。基准阶及以下每个未学词占 8 份，高一阶占 4 份，高两阶占 2 份，高三阶占 1 份。每抽走一个词，其份数也从总数里扣掉。",
+      "知识碎片的获取方式（每次成功获得一枚）",
+      "首次见闻时会得到一本禁忌秘典，每名玩家领取一次。想另备一本，可按下表制作。",
+      "补做禁忌秘典（工作台，无序）",
+      "用《禁忌秘典》的碎片来源图查可寻访的箱子和亲手击杀条件。",
+      "思索：我听过有人念一个不存在的字，念完他的嘴就合不上了。",
+      "@ref/recipe/forbidden_hex:forbidden_hex_forbidden_codex|",
+      "@ref/drop/forbidden_hex:knowledge_fragment|",
+      "六类词各有独立词典。组合限制见《组织一句法术》。",
+      "@link/forbidden_hex:forbidden_codex|",
+      "@link/forbidden_hex:word_structure|",
+      "@link/forbidden_hex:words_effect|"
+    ],
+    [
+      "字和字之间有亲疏。有些字自己就能站住，有些字只肯跟在别人身后。",
+      "思索：我把三个字排成一行，它们自己换了位置。"
+    ],
+    [
+      "灯油快尽时，我换了一根细灯芯。还能认出一个字，就再添一行。",
+      "思索：还剩几个字，我认得它的形状，却不知道它要什么。"
+    ]
+  ],
+  "word_structure": [
+    [],
+    [
+      "一道咒按六类词组织，书写顺序不代表先后，系统会自动按类归位。",
+      "一道咒归一后最多 8 个有效词；超过 4 个词时，必须带至少一个时序或修饰词。",
+      "同一个词只能选一次。显式写出的默认送法，以及“爆＋域”“散＋叉”中语义重叠的部分，会在计算有效词数时归并。",
+      "先从一个效果练起。刻印台会检查双效果组合，只有符合既有模板的组合才有机会刻成。",
+      "@link/forbidden_hex:words|"
+    ]
+  ],
+  "words_effect": [
+    [
+      "本篇的词典只显示你已经学会的词；尚未学会的部分保留为未知字迹。",
+      "@link/forbidden_hex:words|"
+    ],
+    [
+      "@category/effect|效果（23）· 每道咒选 1–2 个。决定这道咒做什么。"
+    ]
+  ],
+  "words_delivery": [
+    [
+      "本篇的词典只显示你已经学会的词；尚未学会的部分保留为未知字迹。",
+      "@link/forbidden_hex:words|"
+    ],
+    [
+      "@category/delivery|送法（6）· 至多 1 个。决定怎样到达目标。单效果咒可用其默认送法。"
+    ]
+  ],
+  "words_shape": [
+    [
+      "本篇的词典只显示你已经学会的词；尚未学会的部分保留为未知字迹。",
+      "@link/forbidden_hex:words|"
+    ],
+    [
+      "@category/shape|形态（12）· 同类形态互斥。决定作用的空间形状。"
+    ]
+  ],
+  "words_timing": [
+    [
+      "本篇的词典只显示你已经学会的词；尚未学会的部分保留为未知字迹。",
+      "@link/forbidden_hex:words|"
+    ],
+    [
+      "@category/timing|时序（7）· 决定何时生效、发动几次。"
+    ]
+  ],
+  "words_modifier": [
+    [
+      "本篇的词典只显示你已经学会的词；尚未学会的部分保留为未知字迹。",
+      "@link/forbidden_hex:words|"
+    ],
+    [
+      "@category/modifier|修饰（15）· 调整速度、距离、范围等。"
+    ]
+  ],
+  "words_target": [
+    [
+      "本篇的词典只显示你已经学会的词；尚未学会的部分保留为未知字迹。",
+      "@link/forbidden_hex:words|"
+    ],
+    [
+      "@category/target|指向（3）· 至多 1 个。决定作用对象，不占词位、不耗墨。"
+    ]
+  ],
+  "inscription": [
+    [
+      "师父病后，我替他修最后一张刻印台。右手摸过底板，有一道槽怎么也摸不到底。我拿烛火照，槽尽头堵着短短一截指甲。师父在床上听见我翻工具，说留着，明天还要用它量。",
+      "几十年后我把台子交给学徒。她找不到那把老量规。我让她闭上眼，伸手到底板下面。她笑出了声。我才知道，一截指甲也可以传两代人。",
+      "第一笔落下去，杖核微微发热。我才明白，这些字原来是要用墨喂的。",
+      "刻印台把词刻进魔核。刻上词的魔核插进法杖，就能施放。",
+      "必须先研究本节点才能使用刻印台。没研究时，刻印失败，材料也不会被扣。",
+      "需要准备：一块魔核、魔法毛笔，以及要用的墨水。",
+      "合成：铭文镶嵌台（源能工作台）",
+      "合成：魔法毛笔（源能工作台）",
+      "各材料的格位和产量见本章工艺图。",
+      "思索：那张台子的刻槽很浅，浅得像是只给指甲留的。",
+      "@ref/recipe/forbidden_hex:source_forbidden_hex_inscription_table|",
+      "@ref/recipe/forbidden_hex:source_forbidden_hex_magic_brush|",
+      "@link/forbidden_hex:magic_cores|",
+      "@link/forbidden_hex:ink_making|",
+      "@link/forbidden_hex:word_structure|",
+      "@link/forbidden_hex:experience_inscription|"
+    ],
+    [
+      "墨不是蘸的，是倒进去的。台子自己记得每种墨还剩多少。",
+      "刻印的操作步骤：",
+      "1. 核心槽放魔核，笔槽放毛笔。墨水瓶放进投料口会被立刻吸收，按墨种累计耐久。",
+      "2. 先选一种墨，再选一个词位，再点一个词：这个词就带上了当时选中的墨。每个词可以用不同的墨。",
+      "3. 指向词（我、你、他）用单独的拨条选，不占词位，也不耗墨。",
+      "4. 点\"刻写\"，刻好的魔核会出现在产物槽。",
+      "规则：",
+      "可用词位随你的法术等级开放：",
+      "法术等级：可用词位\n1：1\n2：2\n3：3\n4：5\n5：7\n6：8",
+      "魔核按刻印台实际填入的非空词位定阶，归并前占用的词位也计数，与刻它的人是几级无关：1 词为 Ⅰ 阶，2 词 Ⅱ 阶，3 词 Ⅲ 阶，4–5 词 Ⅳ 阶，6–7 词 Ⅴ 阶，8 词 Ⅵ 阶。刻写时，你的等级必须不低于这个阶位。",
+      "每刻一次：毛笔耐久 −1；用到的每一种墨各 −1 点耐久（同一种墨用在几个词上，也只扣 1 点）。",
+      "刻写前会按词的语法检查整道咒。不成立的组合、尚未开放的词，会被拒绝并说明原因。",
+      "可以用空核起笔，也可以重刻新版已刻魔核。已经刻有旧词的旧式魔核会被退回，毛笔与墨水照旧留在台上。",
+      "思索：它拒绝了我写的第三个字，墨却没有洒出来。"
+    ],
+    [
+      "给一个字接上几个旁字，比把两道命令挤在一处容易。我先在这页试短句。",
+      "先选一个已学的效果，再逐个添入已学的送法、时序或修饰词，观察台面的组合提示。任意拼入第二种效果，常会因缺少可执行的阶段组合而被退回。",
+      "超过 4 个词的咒，至少要带一个时序或修饰词，否则刻不上去。",
+      "@soul|星墨只认灰源，只能用在灰色魔核上。",
+      "思索：我试过把愈和击刻在一起。它们同时醒来，彼此抵消了。"
+    ]
+  ],
+  "inks": [
+    [
+      "墨铺关门以后，柜上的瓶子全用麻绳拴着。店主眼睛已看不清，却能在黑屋里把十一只木塞一一按回去。轮到最小的那只，他把我的手引到瓶颈上。绳子湿了，我的拇指沾了一点墨。",
+      "回去洗了三遍，指纹里还有一颗亮点。次日我去付钱，铺子已经卸了门板。账房只找到一笔赊账，写着阿克图莫斯，欠一只木塞。我把塞子留在账页里，至今也没找到该还给谁。",
+      "思索：墨在瓶外会散，可我还没有瓶子。",
+      "空瓶、调墨步骤和十一种墨水已分别成篇，按需要选择对应篇目。",
+      "@link/forbidden_hex:ink_bottle|",
+      "@link/forbidden_hex:ink_making|"
+    ],
+    [
+      "同一个字，用炽墨写是一团火，用序墨写便成了一道尺。",
+      "每瓶墨有 50 点耐久。",
+      "墨决定该词的价格系数和冷却系数；不同墨偏向不同的打法。",
+      "你能使用的墨随法术等级解锁：等级 1 解锁炽、壤、飓；等级 2 加蔓、蚀；等级 3 加序、混；等级 4 加渊；等级 5 加耀、黯；等级 6 加星。",
+      "粉末来自炼金册的\"粉碎\"，酸、盐、泉来自\"蒸馏\"，熏气来自巫术册的\"熏气\"，余烬宝石来自世界册的\"凋零遗民\"。",
+      "思索：我把烈焰粉磨得再细，它也不肯在瓶里安静下来。"
+    ]
+  ],
+  "ink_bottle": [
+    [
+      "好墨要好瓶。我在窑边捡了一整天碎玻璃。",
+      "合成：空墨水瓶（工作台，有序：G G /  G  /  C ，G 为玻璃，C 为黏土球）",
+      "@ref/recipe/forbidden_hex:forbidden_hex_ink_bottle|",
+      "@link/forbidden_hex:inks|"
+    ]
+  ],
+  "ink_making": [
+    [
+      "调出第一瓶墨　把一个空墨水瓶放在源能工作台中心。四格辅料各放一件，消耗 15 源能，取出一瓶墨。三方任选其一。",
+      "首瓶墨水可从三种入门墨里任选一种。先制空墨水瓶，再按图在源能工作台填墨。",
+      "@ink/1|墨：壤",
+      "@ink/2|墨：飓",
+      "各材料的格位和产量见《炽墨》《壤墨》《飓墨》的配方图。",
+      "@link/forbidden_hex:ink_ember|",
+      "@link/forbidden_hex:ink_earth|",
+      "@link/forbidden_hex:ink_gale|",
+      "@link/forbidden_hex:ink_bottle|",
+      "@link/forbidden_hex:inks|"
+    ],
+    [
+      "合成：墨水（源能工作台，中心一律为空墨水瓶，产出 ×1）"
+    ]
+  ],
+  "ink_ember": [
+    [
+      "@ref/recipe/forbidden_hex:source_forbidden_hex_ink_ember|",
+      "@link/forbidden_hex:inks|"
+    ],
+    [
+      "@ink/0|墨：炽\n解锁等级：1\n风格：火、爆燃；贵，出手快"
+    ]
+  ],
+  "ink_earth": [
+    [
+      "@ref/recipe/forbidden_hex:source_forbidden_hex_ink_earth|",
+      "@link/forbidden_hex:inks|"
+    ],
+    [
+      "@ink/1|墨：壤\n解锁等级：1\n风格：大地、稳固；便宜，适合自护"
+    ]
+  ],
+  "ink_gale": [
+    [
+      "@ref/recipe/forbidden_hex:source_forbidden_hex_ink_gale|",
+      "@link/forbidden_hex:inks|"
+    ],
+    [
+      "@ink/2|墨：飓\n解锁等级：1\n风格：风、动量；最便宜，冷却最快"
+    ]
+  ],
+  "ink_vine": [
+    [
+      "调制蔓墨的用料与摆位见本篇配方图；空瓶与基本操作分别见《空墨水瓶》《调制第一瓶墨》。",
+      "@link/forbidden_hex:ink_bottle|",
+      "@link/forbidden_hex:ink_making|",
+      "@link/forbidden_hex:inks|"
+    ],
+    [
+      "@ink/3|墨：蔓\n解锁等级：2\n风格：生长、缠绕；便宜，适合铺场"
+    ]
+  ],
+  "ink_blight": [
+    [
+      "调制蚀墨的用料与摆位见本篇配方图；空瓶与基本操作分别见《空墨水瓶》《调制第一瓶墨》。",
+      "@link/forbidden_hex:ink_bottle|",
+      "@link/forbidden_hex:ink_making|",
+      "@link/forbidden_hex:inks|"
+    ],
+    [
+      "@ink/4|墨：蚀\n解锁等级：2\n风格：腐蚀、衰败；适合持续削弱"
+    ]
+  ],
+  "ink_order": [
+    [
+      "调制序墨的用料与摆位见本篇配方图；空瓶与基本操作分别见《空墨水瓶》《调制第一瓶墨》。",
+      "@link/forbidden_hex:ink_bottle|",
+      "@link/forbidden_hex:ink_making|",
+      "@link/forbidden_hex:inks|"
+    ],
+    [
+      "@ink/5|墨：序\n解锁等级：3\n风格：秩序、规则；贵，精确控制"
+    ]
+  ],
+  "ink_chaos": [
+    [
+      "调制混墨的用料与摆位见本篇配方图；空瓶与基本操作分别见《空墨水瓶》《调制第一瓶墨》。",
+      "@link/forbidden_hex:ink_bottle|",
+      "@link/forbidden_hex:ink_making|",
+      "@link/forbidden_hex:inks|"
+    ],
+    [
+      "@ink/6|墨：混\n解锁等级：3\n风格：混乱"
+    ]
+  ],
+  "ink_abyss": [
+    [
+      "调制渊墨的用料与摆位见本篇配方图；空瓶与基本操作分别见《空墨水瓶》《调制第一瓶墨》。",
+      "@link/forbidden_hex:ink_bottle|",
+      "@link/forbidden_hex:ink_making|",
+      "@link/forbidden_hex:inks|"
+    ],
+    [
+      "@ink/7|墨：渊\n解锁等级：4\n风格：深渊、压制；贵且慢"
+    ]
+  ],
+  "ink_radiance": [
+    [
+      "调制耀墨的用料与摆位见本篇配方图；空瓶与基本操作分别见《空墨水瓶》《调制第一瓶墨》。",
+      "@link/forbidden_hex:ink_bottle|",
+      "@link/forbidden_hex:ink_making|",
+      "@link/forbidden_hex:inks|"
+    ],
+    [
+      "@ink/8|墨：耀\n解锁等级：5\n风格：光、净化；射得远"
+    ]
+  ],
+  "ink_gloom": [
+    [
+      "调制黯墨的用料与摆位见本篇配方图；空瓶与基本操作分别见《空墨水瓶》《调制第一瓶墨》。",
+      "@link/forbidden_hex:ink_bottle|",
+      "@link/forbidden_hex:ink_making|",
+      "@link/forbidden_hex:inks|"
+    ],
+    [
+      "@ink/9|墨：黯\n解锁等级：5\n风格：暗、贴附"
+    ]
+  ],
+  "ink_astral": [
+    [
+      "调制星墨的用料与摆位见本篇配方图；空瓶与基本操作分别见《空墨水瓶》《调制第一瓶墨》。",
+      "@link/forbidden_hex:ink_bottle|",
+      "@link/forbidden_hex:ink_making|",
+      "@link/forbidden_hex:inks|"
+    ],
+    [
+      "@ink/10|墨：星\n解锁等级：6\n风格：星辰；只能用于灰源"
+    ]
+  ],
+  "magic_cores": [
+    [
+      "我曾在行囊里挂一架小天平，每用一回魔核，就往盘里添一粒铜砂。到了渡口，船夫问我为什么一路扶着船舷。盘子明明还很轻，我的膝盖却在发抖。",
+      "他替我捡起落在船板上的核，擦干净，放回我掌心。那天的记录只有一道拖长的墨痕。后来我翻到这页，才想起在天平旁画上另一只空盘，把自己的名字填进去。",
+      "核是空的，但它有颜色。颜色决定我拿什么去付账。",
+      "合成：空白魔法核心（源能工作台）",
+      "各材料的格位和产量见本章工艺图。",
+      "思索：它在手里很轻，轻得不像能装下一个字。",
+      "@ref/recipe/forbidden_hex:source_forbidden_hex_magic_core_blank|",
+      "@link/forbidden_hex:inscription|",
+      "@link/forbidden_hex:soul_crystal|"
+    ],
+    [
+      "绿核碰着指尖，我的手先凉了一下。我把它挪远，又试了黑的和白的，各自记下一笔。",
+      "在空白魔核上加对应材料，染成一种魔源。魔源决定施法从哪里付钱，以及哪类法术更强：",
+      "@soul|魔源：灰（理智）\n付费方式：扣理智值：每 100 点消耗扣 1 点理智\n偏向：心智类法术 ×1.3；附带精神伤害；星墨的唯一驱动",
+      "魔源：绿（生命）\n付费方式：魔池付 0.9 倍，另扣生命：每 200 点消耗扣 1 点生命\n偏向：生命类法术 ×1.1",
+      "魔源：黑（暗）\n付费方式：暗魔池\n偏向：攻击类 ×1.2，防御类 ×0.8；配黯墨更省",
+      "魔源：白（白）\n付费方式：白魔池\n偏向：防御类 ×1.2，攻击类 ×0.8；配耀墨更省",
+      "合成：着色魔核（源能工作台，中心一律为空白魔核，产出 ×1，源能 35）",
+      "各材料的格位和产量见本章工艺图。",
+      "思索：我想用血付一道白色的咒，核把我的手推开了。",
+      "@ref/recipe/forbidden_hex:source_forbidden_hex_magic_core_san|",
+      "@ref/recipe/forbidden_hex:source_forbidden_hex_magic_core_life|",
+      "@ref/recipe/forbidden_hex:source_forbidden_hex_magic_core_dark|",
+      "@ref/recipe/forbidden_hex:source_forbidden_hex_magic_core_white|"
+    ],
+    [
+      "杖里另有一口小井。先从那里打水，井干了才轮到我自己。",
+      "每根法杖为每种魔源另带一个额外池，基础容量 1000，每 5 秒恢复 100；杖柄可以放大容量和恢复速度。",
+      "施法时先扣额外池，不够的部分再扣你自己的魔池（或理智、生命）。",
+      "思索：杖在夜里比白天沉。"
+    ]
+  ],
+  "wand": [
+    [
+      "我做的第一根杖，用的是母亲旧袖口里拆出的一股线。先生验收时，顺手剪掉了拖出来的线头。那一小截落进炭盆，我忽然闻到小时候下雨、全家把衣服晾在灶边的气味。",
+      "母亲来信，问那段袖口究竟能做什么。我折了一小张纸，握杖的手上还沾着铜绿，一按便留下半个指印。她把这封信收了一辈子。如今杖柄已经换过三回，那另一半指印还在木头上。",
+      "杖端选方向，杖柄存力气，杖芯定性子。缺一段，它就只是一根棍子。",
+      "一根法杖由杖端、杖柄、杖芯三段组成。",
+      "先按部件图制出三段，再到源能工作台按组装图合成。",
+      "手持法杖，使用插槽键打开选核界面，选定背包里已刻好的魔核。每杖只装一核；若杖中已有魔核，旧核会换回刚才所选的背包格。",
+      "最便宜的起步法杖（魔石从矿脉取得，合计 60 源能）",
+      "各材料的格位和产量见本章工艺图。",
+      "思索：我把三样东西捆在一起，挥了一下，什么也没有发生。",
+      "@ref/recipe/forbidden_hex:wand_parts/tip_copper|",
+      "@ref/recipe/forbidden_hex:wand_parts/handle_wood|",
+      "@ref/recipe/forbidden_hex:wand_parts/core_string|",
+      "@ref/recipe/forbidden_hex:forbidden_hex_wand|",
+      "@link/forbidden_hex:wand_tips|",
+      "@link/forbidden_hex:wand_handles|",
+      "@link/forbidden_hex:wand_cores|",
+      "@link/forbidden_hex:experience_wand|"
+    ],
+    [
+      "杖尖亮起时，我才知道那块核在里面是醒着的。",
+      "手持装好魔核的法杖右键施法。",
+      "咒按送法词分别生效：投从杖尖发射弹体，挥在身前作短暂的扇形扫击；置落在你瞄准的地面；附绑定准星对着的目标；流在按住期间持续供给；绕环绕在身边。",
+      "带\"蓄\"的咒，按住蓄力、松手释放；带\"流\"的咒，松手即停。",
+      "换手、换栏位、切换魔核都会中断正在进行的施法，中断后不再进行后续引导扣费。已支付的耗费仍然生效，包括已经预付的场域脉冲。",
+      "法强：你的护甲法强加上法杖三段的法强，就是最终法强，上限 +100%。",
+      "思索：它在我手里抖了一下，像是想先认一认我。"
+    ]
+  ],
+  "wand_parts": [
+    [
+      "夜班的匠人把每种锉屑折进单独的纸包。我帮他收过一次桌子，省事，把两堆银白的末子扫在了一起。他没骂我，只从抽屉里取出两根打好的杖端，让我轮流装在自己的旧杖上。",
+      "第一下正中门闩。换过杖端，门闩还没落，第二下已经到了。我握着两根一样凉的银，重新把桌子擦了一遍。从那晚起，我的笔记里每种料都占一行；认不出的，我宁可先空着。",
+      "每一块金属都有脾气。锻成杖端，脾气就跟着它走。",
+      "入门部件在法杖组装解锁。其余按部件实际档位归册，基础与中级在本节点解锁；高级、终极、顶点在\"精制部件\"解锁（要求本节点和炼金册\"源能机器\"）。",
+      "思索：我锉下一片下界合金，碎屑在桌上自己排成了一支箭头。",
+      "杖端、杖柄、杖芯各有独立篇目；通用材料费用和两类特质另列。",
+      "@link/forbidden_hex:wand_part_materials|",
+      "@link/forbidden_hex:wand_casting_traits|",
+      "@link/forbidden_hex:wand_pool_traits|"
+    ],
+    [
+      "思索：同一种银，活化以后再做杖端，杖尖会多出一点紫色的光。"
+    ]
+  ],
+  "wand_part_materials": [
+    [
+      "部件用材料直接做成，部位取决于材料类别：",
+      "材料档位越高，效果越强：基础 ×1.0，中级 ×1.5，高级 ×2.0，终极 ×2.6，顶点 ×3.2；活化材料再 ×1.25。",
+      "翻到《杖端》《杖柄》《杖芯》，查实际材料、格位与源能费用。",
+      "源能消耗：原版初阶材料 15，原版常规 25，基础 30，中级 45，高级 65，终极 90，顶点 120；活化版 ×1.5。",
+      "@link/forbidden_hex:wand_tips|",
+      "@link/forbidden_hex:wand_handles|",
+      "@link/forbidden_hex:wand_cores|",
+      "@link/forbidden_hex:wand_parts|"
+    ],
+    [
+      "要换件时，先查手头这块料能装在哪一段，再比两件成品对同一道咒的影响。铜杖端省耗，铁杖端给更高法强，代价是起手稍慢。部件图鉴列出每件实物的数值与工作台用料。书页只收录你经手的材料。"
+    ]
+  ],
+  "wand_casting_traits": [
+    [
+      "每种材料还带 0–3 个特质：",
+      "特质：迅捷\n效果（按档位强度缩放）：前摇缩短，冷却略降",
+      "特质：冷凝\n效果（按档位强度缩放）：冷却降低",
+      "特质：节省\n效果（按档位强度缩放）：耗费降低",
+      "特质：威能\n效果（按档位强度缩放）：法强提高",
+      "特质：沉重\n效果（按档位强度缩放）：法强提高，但前摇变长",
+      "特质：锋锐\n效果（按档位强度缩放）：攻击类的冷却与耗费降低，防御类耗费略升",
+      "特质：坚守\n效果（按档位强度缩放）：防御类的冷却与耗费降低，攻击类耗费略升",
+      "@link/forbidden_hex:wand_parts|"
+    ]
+  ],
+  "wand_pool_traits": [
+    [
+      "特质：蓄池\n效果（按档位强度缩放）：额外池扩大",
+      "特质：回涌\n效果（按档位强度缩放）：额外池恢复加快",
+      "特质：灰／绿／黑／白源\n效果（按档位强度缩放）：同源法术的耗费与冷却降低",
+      "特质：墨契\n效果（按档位强度缩放）：对应墨的耗费降低",
+      "@link/forbidden_hex:wand_parts|"
+    ]
+  ],
+  "wand_tips": [
+    [
+      "金属 → 杖端：给法强，带速度、冷却、耗费等倾向；",
+      "本篇图鉴列出你已经经手的对应部件。材料档位、特质倍率与源能费用见《部件材料与费用》。",
+      "@link/forbidden_hex:wand_part_materials|",
+      "@link/forbidden_hex:wand_parts|"
+    ]
+  ],
+  "wand_handles": [
+    [
+      "皮革 → 杖柄：放大额外池容量，带回复倾向；",
+      "本篇图鉴列出你已经经手的对应部件。材料档位、特质倍率与源能费用见《部件材料与费用》。",
+      "@link/forbidden_hex:wand_part_materials|",
+      "@link/forbidden_hex:wand_parts|"
+    ]
+  ],
+  "wand_cores": [
+    [
+      "线与丝绸 → 杖芯：给最多的法强。",
+      "本篇图鉴列出你已经经手的对应部件。材料档位、特质倍率与源能费用见《部件材料与费用》。",
+      "@link/forbidden_hex:wand_part_materials|",
+      "@link/forbidden_hex:wand_parts|",
+      "@link/forbidden_hex:experience_wand|"
+    ]
+  ],
+  "wand_refined": [
+    [
+      "我从抽屉里拿出一卷旧丝，剪成一样长的两截。一截交给徒弟送去活化，另一截留在灯下。她回来得很晚，绕丝的竹管却还在轻轻滚。我们各捏一头，把两截丝悬在同一根针上。灯芯快烧到铜座时，旧丝先垂了下去。",
+      "她问明天这卷丝该记在哪一栏。我替她在原来那行下面又画了一行，把铅笔推了过去。",
+      "高级、终极和顶点材料仍按杖端、杖柄、杖芯归类。取得普通材料后查普通部件图，活化料的图随对应见闻出现。所需能量和格位见图页，活化方法见炼金册《嬗变》。",
+      "思索：同一卷丝，为什么要备两支竹管？",
+      "@link/forbidden_hex:transmutation|",
+      "@link/forbidden_hex:wand_part_materials|",
+      "@link/forbidden_hex:source_machines|"
+    ],
+    [
+      "配古代法术时，先合计护甲与三个部位的法强。加成达到 100% 后，继续增加同一项已无收益。此时可以从表里找缩短冷却、降低相应魔源消耗或加快回复的部件。附录所列每项倍率都是该部件单独提供的值。",
+      "思索：我把杖尖换得更重，冰桥却没有再长一寸。"
+    ]
+  ],
+  "ancient_spells": [
+    [
+      "河水退下去的那年，我跟阿泰从地窖里抬出一口箱子。他分给我一块冷石头，自己取了箱底一枚铜扣。走到河边，我照旧在石上找第一笔刻痕。阿泰等烦了，把石头塞进我的杖里。",
+      "水上结出一截窄冰。他先往前走，我低头看见冰里封着半片旧芦叶，叶脉朝着对岸。很多年后我才学会那个字。可那天过河的时候，它已经认得路了。",
+      "这块核不是刻出来的。字在它里面长好了，比我认识的任何一个字都老。",
+      "古代法术核心里封着一道现成的古代法术，不用刻印，插进法杖就能施放。",
+      "古代法术共 64 个，分 4 阶。阶数越高价格越贵、冷却越长，但任何法杖都能施放任何一阶。",
+      "古代法术同样吃法杖的耗费、冷却和法强。",
+      "每枚核心已封好一道法术。按名称翻到对应的独立篇目，记录仍随经手的核心逐项显现。",
+      "思索：核在我掌心翻了个身，像是嫌我的杖太新。",
+      "核心来源见《遗迹中的古代核心》。每道法术单独成篇，记录仍随经手的核心逐项显现；数值说明见《读懂法术记录》。",
+      "@link/forbidden_hex:ancient_core_sources|",
+      "@link/forbidden_hex:ancient_spell_notation|"
+    ],
+    [
+      "部分古代法术会临时召出魔剑·艾卡兰度，或在地面凝成古代霜桥、立起古代壁垒。这些都是法术的产物，法术结束就会消失。",
+      "思索：桥在我走过之后才结冰。"
+    ]
+  ],
+  "ancient_core_sources": [
+    [
+      "它只能在遗迹中找到：地牢、废弃矿井、沉船补给箱每箱 9%；沙漠神殿、丛林神庙、雪屋、废弃传送门、掠夺者前哨站、下界要塞每箱 14%；要塞图书馆、林地府邸、堡垒遗迹藏宝箱、远古城市、末地城宝箱每箱 22%。",
+      "箱藏来源及抽取条件见本章图页。",
+      "@ref/source/forbidden_hex:ancient_core/simple_dungeon|",
+      "@ref/source/forbidden_hex:ancient_core/stronghold_library|",
+      "@link/forbidden_hex:ancient_spells|"
+    ]
+  ],
+  "ancient_spell_notation": [
+    [],
+    [
+      "冷却按秒列出。基础耗费还要计入杖身和装备的修正，持续引导按实际施法过程结算。",
+      "读表时，A 表示本次法术的输出倍率。先把护甲和法杖提供的法强相加（上限 +100%），加 1 后乘以该法术适用的杖身输出倍率。P 表示 A 减 1。例如总法强为 +25%、杖身输出倍率为 1 时，A 为 1.25，P 为 0.25。写着「命中 6A」便是命中造成 7.5 点基础伤害。「min」取括号里较小的值，「floor」向下取整。",
+      "@link/forbidden_hex:ancient_spells|"
+    ]
+  ],
+  "ancient_undead_bane": [
+    [],
+    [
+      "@ancient/undead_bane|核心：亡灵杀手\n阶：1\n魔源：白\n基础耗费：95\n冷却 / 最短冷却（秒）：20 / 14\n效果：自身攻击亡灵时追加 4A",
+      "费用、冷却和 A、P 的含义见《读懂法术记录》。",
+      "@link/forbidden_hex:ancient_spell_notation|",
+      "@link/forbidden_hex:ancient_spells|"
+    ]
+  ],
+  "ancient_arthropod_bane": [
+    [],
+    [
+      "@ancient/arthropod_bane|核心：节肢杀手\n阶：1\n魔源：绿\n基础耗费：90\n冷却 / 最短冷却（秒）：20 / 14\n效果：自身攻击节肢类时追加 4A",
+      "费用、冷却和 A、P 的含义见《读懂法术记录》。",
+      "@link/forbidden_hex:ancient_spell_notation|",
+      "@link/forbidden_hex:ancient_spells|"
+    ]
+  ],
+  "ancient_homing_missiles": [
+    [],
+    [
+      "@ancient/homing_missiles|核心：追踪飞弹\n阶：1\n魔源：黑\n基础耗费：90\n冷却 / 最短冷却（秒）：4 / 1\n效果：发射固定3枚追踪弹，每枚 2A；建议索敌16格",
+      "费用、冷却和 A、P 的含义见《读懂法术记录》。",
+      "@link/forbidden_hex:ancient_spell_notation|",
+      "@link/forbidden_hex:ancient_spells|"
+    ]
+  ],
+  "ancient_ice_arrow": [
+    [],
+    [
+      "@ancient/ice_arrow|核心：寒冰箭\n阶：1\n魔源：黑\n基础耗费：95\n冷却 / 最短冷却（秒）：6 / 2\n效果：箭命中 6A，减速20%；建议瞄准距离20格",
+      "费用、冷却和 A、P 的含义见《读懂法术记录》。",
+      "@link/forbidden_hex:ancient_spell_notation|",
+      "@link/forbidden_hex:ancient_spells|"
+    ]
+  ],
+  "ancient_antidote": [
+    [],
+    [
+      "@ancient/antidote|核心：解毒术\n阶：1\n魔源：绿\n基础耗费：65\n冷却 / 最短冷却（秒）：12 / 4\n效果：净化自身中毒；免毒 min(6,2A)秒",
+      "费用、冷却和 A、P 的含义见《读懂法术记录》。",
+      "@link/forbidden_hex:ancient_spell_notation|",
+      "@link/forbidden_hex:ancient_spells|"
+    ]
+  ],
+  "ancient_floating_light": [
+    [],
+    [
+      "@ancient/floating_light|核心：浮光术\n阶：1\n魔源：白\n基础耗费：45\n冷却 / 最短冷却（秒）：3 / 1\n效果：自身召出光团；时长 min(180,60A)秒",
+      "费用、冷却和 A、P 的含义见《读懂法术记录》。",
+      "@link/forbidden_hex:ancient_spell_notation|",
+      "@link/forbidden_hex:ancient_spells|"
+    ]
+  ],
+  "ancient_repulse": [
+    [],
+    [
+      "@ancient/repulse|核心：斥退咒\n阶：1\n魔源：黑\n基础耗费：75\n冷却 / 最短冷却（秒）：5 / 2\n效果：单体 4A；向后推最多4格；建议距离10格",
+      "费用、冷却和 A、P 的含义见《读懂法术记录》。",
+      "@link/forbidden_hex:ancient_spell_notation|",
+      "@link/forbidden_hex:ancient_spells|"
+    ]
+  ],
+  "ancient_pull": [
+    [],
+    [
+      "@ancient/pull|核心：牵引咒\n阶：1\n魔源：黑\n基础耗费：75\n冷却 / 最短冷却（秒）：6 / 2\n效果：单体 3A；拉近最多3格；建议距离10格",
+      "费用、冷却和 A、P 的含义见《读懂法术记录》。",
+      "@link/forbidden_hex:ancient_spell_notation|",
+      "@link/forbidden_hex:ancient_spells|"
+    ]
+  ],
+  "ancient_armor_splinter": [
+    [],
+    [
+      "@ancient/armor_splinter|核心：裂甲刺\n阶：1\n魔源：黑\n基础耗费：115\n冷却 / 最短冷却（秒）：8 / 3\n效果：单体 6A，削3护甲；建议距离14格",
+      "费用、冷却和 A、P 的含义见《读懂法术记录》。",
+      "@link/forbidden_hex:ancient_spell_notation|",
+      "@link/forbidden_hex:ancient_spells|"
+    ]
+  ],
+  "ancient_bind_feet": [
+    [],
+    [
+      "@ancient/bind_feet|核心：缚足咒\n阶：1\n魔源：灰\n基础耗费：85\n冷却 / 最短冷却（秒）：8 / 4\n效果：单体减速50%；距离 min(24,12×(1+0.5P))",
+      "费用、冷却和 A、P 的含义见《读懂法术记录》。",
+      "@link/forbidden_hex:ancient_spell_notation|",
+      "@link/forbidden_hex:ancient_spells|"
+    ]
+  ],
+  "ancient_mend": [
+    [],
+    [
+      "@ancient/mend|核心：短愈术\n阶：1\n魔源：绿\n基础耗费：100\n冷却 / 最短冷却（秒）：12 / 6\n效果：自疗 4A",
+      "费用、冷却和 A、P 的含义见《读懂法术记录》。",
+      "@link/forbidden_hex:ancient_spell_notation|",
+      "@link/forbidden_hex:ancient_spells|"
+    ]
+  ],
+  "ancient_echo_scout": [
+    [],
+    [
+      "@ancient/echo_scout|核心：回声探路\n阶：1\n魔源：灰\n基础耗费：85\n冷却 / 最短冷却（秒）：12 / 5\n效果：显示附近生物轮廓；半径 min(24,12×(1+0.5P))",
+      "费用、冷却和 A、P 的含义见《读懂法术记录》。",
+      "@link/forbidden_hex:ancient_spell_notation|",
+      "@link/forbidden_hex:ancient_spells|"
+    ]
+  ],
+  "ancient_kindle": [
+    [],
+    [
+      "@ancient/kindle|核心：引火咒\n阶：1\n魔源：黑\n基础耗费：60\n冷却 / 最短冷却（秒）：4 / 1\n效果：火种命中 4A；亦可点燃可点燃的营火、蜡烛；建议距离12格",
+      "费用、冷却和 A、P 的含义见《读懂法术记录》。",
+      "@link/forbidden_hex:ancient_spell_notation|",
+      "@link/forbidden_hex:ancient_spells|"
+    ]
+  ],
+  "ancient_frost_bridge": [
+    [],
+    [
+      "@ancient/frost_bridge|核心：霜桥术\n阶：1\n魔源：白\n基础耗费：90\n冷却 / 最短冷却（秒）：10 / 4\n效果：在水面形成长6、宽2的临时冰桥；寿命 min(15,8×(1+0.5P))秒",
+      "费用、冷却和 A、P 的含义见《读懂法术记录》。",
+      "@link/forbidden_hex:ancient_spell_notation|",
+      "@link/forbidden_hex:ancient_spells|"
+    ]
+  ],
+  "ancient_wall_crawl": [
+    [],
+    [
+      "@ancient/wall_crawl|核心：蛛行术\n阶：1\n魔源：绿\n基础耗费：95\n冷却 / 最短冷却（秒）：18 / 10\n效果：自身攀爬贴身墙面；寿命 min(10,6×(1+0.5P))秒",
+      "费用、冷却和 A、P 的含义见《读懂法术记录》。",
+      "@link/forbidden_hex:ancient_spell_notation|",
+      "@link/forbidden_hex:ancient_spells|"
+    ]
+  ],
+  "ancient_tracking_mark": [
+    [],
+    [
+      "@ancient/tracking_mark|核心：追迹印\n阶：1\n魔源：灰\n基础耗费：85\n冷却 / 最短冷却（秒）：8 / 3\n效果：标记24格内一个可见目标；己方共享追踪位置；时间 min(30,15×(1+0.5P))秒",
+      "费用、冷却和 A、P 的含义见《读懂法术记录》。",
+      "@link/forbidden_hex:ancient_spell_notation|",
+      "@link/forbidden_hex:ancient_spells|"
+    ]
+  ],
+  "ancient_sonic_boom": [
+    [],
+    [
+      "@ancient/sonic_boom|核心：音爆\n阶：2\n魔源：黑\n基础耗费：145\n冷却 / 最短冷却（秒）：8 / 2\n效果：前方冲击 10A；建议长16、截面1×1",
+      "费用、冷却和 A、P 的含义见《读懂法术记录》。",
+      "@link/forbidden_hex:ancient_spell_notation|",
+      "@link/forbidden_hex:ancient_spells|"
+    ]
+  ],
+  "ancient_temporary_enchant": [
+    [],
+    [
+      "@ancient/temporary_enchant|核心：临时附魔\n阶：2\n魔源：白\n基础耗费：175\n冷却 / 最短冷却（秒）：20 / 12\n效果：武器命中追加 3A；不任意选附魔",
+      "费用、冷却和 A、P 的含义见《读懂法术记录》。",
+      "@link/forbidden_hex:ancient_spell_notation|",
+      "@link/forbidden_hex:ancient_spells|"
+    ]
+  ],
+  "ancient_stupefy": [
+    [],
+    [
+      "@ancient/stupefy|核心：昏昏倒地\n阶：2\n魔源：灰\n基础耗费：190\n冷却 / 最短冷却（秒）：12 / 6\n效果：单体停AI，距离 min(24,12×(1+0.5P))；唤醒攻击按其自身类型先结算2倍伤害，再醒来",
+      "费用、冷却和 A、P 的含义见《读懂法术记录》。",
+      "@link/forbidden_hex:ancient_spell_notation|",
+      "@link/forbidden_hex:ancient_spells|"
+    ]
+  ],
+  "ancient_flame_breath": [
+    [],
+    [
+      "@ancient/flame_breath|核心：烈焰吐息\n阶：2\n魔源：黑\n基础耗费：80\n冷却 / 最短冷却（秒）：12 / 3\n效果：前方吐息，每秒 4A，每次 2A；建议长8的锥形",
+      "费用、冷却和 A、P 的含义见《读懂法术记录》。",
+      "@link/forbidden_hex:ancient_spell_notation|",
+      "@link/forbidden_hex:ancient_spells|"
+    ]
+  ],
+  "ancient_chain_lightning": [
+    [],
+    [
+      "@ancient/chain_lightning|核心：连锁闪电\n阶：2\n魔源：黑\n基础耗费：220\n冷却 / 最短冷却（秒）：10 / 3\n效果：最多4个不同目标，依次 8A/6A/4A/2A；建议首段16格、跳距5格",
+      "费用、冷却和 A、P 的含义见《读懂法术记录》。",
+      "@link/forbidden_hex:ancient_spell_notation|",
+      "@link/forbidden_hex:ancient_spells|"
+    ]
+  ],
+  "ancient_frost_trap": [
+    [],
+    [
+      "@ancient/frost_trap|核心：冰霜陷阱\n阶：2\n魔源：白\n基础耗费：150\n冷却 / 最短冷却（秒）：12 / 4\n效果：布置陷阱，触发 8A 并限制移动2秒；触发半径建议1.5格",
+      "费用、冷却和 A、P 的含义见《读懂法术记录》。",
+      "@link/forbidden_hex:ancient_spell_notation|",
+      "@link/forbidden_hex:ancient_spells|"
+    ]
+  ],
+  "ancient_blink": [
+    [],
+    [
+      "@ancient/blink|核心：闪现\n阶：2\n魔源：灰\n基础耗费：145\n冷却 / 最短冷却（秒）：10 / 3\n效果：自身位移 min(16,8×(1+0.5P))格",
+      "费用、冷却和 A、P 的含义见《读懂法术记录》。",
+      "@link/forbidden_hex:ancient_spell_notation|",
+      "@link/forbidden_hex:ancient_spells|"
+    ]
+  ],
+  "ancient_life_siphon": [
+    [],
+    [
+      "@ancient/life_siphon|核心：生命虹吸\n阶：2\n魔源：绿\n基础耗费：60\n冷却 / 最短冷却（秒）：12 / 3\n效果：单体每秒 3A；恢复实际生命伤害的50%；建议距离10格",
+      "费用、冷却和 A、P 的含义见《读懂法术记录》。",
+      "@link/forbidden_hex:ancient_spell_notation|",
+      "@link/forbidden_hex:ancient_spells|"
+    ]
+  ],
+  "ancient_swap": [
+    [],
+    [
+      "@ancient/swap|核心：换位咒\n阶：2\n魔源：灰\n基础耗费：230\n冷却 / 最短冷却（秒）：18 / 6\n效果：与可见有效目标交换位置；距离 min(20,10×(1+0.5P))",
+      "费用、冷却和 A、P 的含义见《读懂法术记录》。",
+      "@link/forbidden_hex:ancient_spell_notation|",
+      "@link/forbidden_hex:ancient_spells|"
+    ]
+  ],
+  "ancient_silence": [
+    [],
+    [
+      "@ancient/silence|核心：缄咒术\n阶：2\n魔源：灰\n基础耗费：175\n冷却 / 最短冷却（秒）：14 / 6\n效果：打断可打断施法并禁止主动施法；距离 min(24,12×(1+0.5P))",
+      "费用、冷却和 A、P 的含义见《读懂法术记录》。",
+      "@link/forbidden_hex:ancient_spell_notation|",
+      "@link/forbidden_hex:ancient_spells|"
+    ]
+  ],
+  "ancient_shield_splinter": [
+    [],
+    [
+      "@ancient/shield_splinter|核心：碎盾连刺\n阶：2\n魔源：黑\n基础耗费：235\n冷却 / 最短冷却（秒）：16 / 6\n效果：同目标3击，各 6A；同一攻击序列，逐击结算盾；建议距离8格",
+      "费用、冷却和 A、P 的含义见《读懂法术记录》。",
+      "@link/forbidden_hex:ancient_spell_notation|",
+      "@link/forbidden_hex:ancient_spells|"
+    ]
+  ],
+  "ancient_counter_sigil": [
+    [],
+    [
+      "@ancient/counter_sigil|核心：反击印\n阶：2\n魔源：白\n基础耗费：185\n冷却 / 最短冷却（秒）：18 / 8\n效果：受实际生命伤害时反击 10A；攻击者≤16格且无遮挡",
+      "费用、冷却和 A、P 的含义见《读懂法术记录》。",
+      "@link/forbidden_hex:ancient_spell_notation|",
+      "@link/forbidden_hex:ancient_spells|"
+    ]
+  ],
+  "ancient_disarm": [
+    [],
+    [
+      "@ancient/disarm|核心：除你武器\n阶：2\n魔源：灰\n基础耗费：195\n冷却 / 最短冷却（秒）：14 / 6\n效果：封锁近战、远程、主动攻击法术；距离 min(24,12×(1+0.5P))",
+      "费用、冷却和 A、P 的含义见《读懂法术记录》。",
+      "@link/forbidden_hex:ancient_spell_notation|",
+      "@link/forbidden_hex:ancient_spells|"
+    ]
+  ],
+  "ancient_wind_screen": [
+    [],
+    [
+      "@ancient/wind_screen|核心：风障\n阶：2\n魔源：白\n基础耗费：190\n冷却 / 最短冷却（秒）：20 / 10\n效果：身前3×3格；总吸收容量 12A；耗尽时余伤继续结算",
+      "费用、冷却和 A、P 的含义见《读懂法术记录》。",
+      "@link/forbidden_hex:ancient_spell_notation|",
+      "@link/forbidden_hex:ancient_spells|"
+    ]
+  ],
+  "ancient_purge_field": [
+    [],
+    [
+      "@ancient/purge_field|核心：净域术\n阶：2\n魔源：白\n基础耗费：170\n冷却 / 最短冷却（秒）：18 / 8\n效果：清除许可毒雾、龙息等残留；半径 min(5,3×(1+0.5P))；建议选点12格",
+      "费用、冷却和 A、P 的含义见《读懂法术记录》。",
+      "@link/forbidden_hex:ancient_spell_notation|",
+      "@link/forbidden_hex:ancient_spells|"
+    ]
+  ],
+  "ancient_rescue_hand": [
+    [],
+    [
+      "@ancient/rescue_hand|核心：援护之手\n阶：2\n魔源：白\n基础耗费：175\n冷却 / 最短冷却（秒）：18 / 8\n效果：拖回一名允许援护的友方／友善随从至安全空位；距离 min(24,12×(1+0.5P))",
+      "费用、冷却和 A、P 的含义见《读懂法术记录》。",
+      "@link/forbidden_hex:ancient_spell_notation|",
+      "@link/forbidden_hex:ancient_spells|"
+    ]
+  ],
+  "ancient_self_burst": [
+    [],
+    [
+      "@ancient/self_burst|核心：自爆\n阶：3\n魔源：黑\n基础耗费：285\n冷却 / 最短冷却（秒）：25 / 10\n效果：自身半径5格，24A 范围伤害",
+      "费用、冷却和 A、P 的含义见《读懂法术记录》。",
+      "@link/forbidden_hex:ancient_spell_notation|",
+      "@link/forbidden_hex:ancient_spells|"
+    ]
+  ],
+  "ancient_vex_summon": [
+    [],
+    [
+      "@ancient/vex_summon|核心：恼鬼召唤\n阶：3\n魔源：黑\n基础耗费：430\n冷却 / 最短冷却（秒）：30 / 10\n效果：固定召2只，各次攻击 3A，伤害由召出的恼鬼在命中时造成",
+      "费用、冷却和 A、P 的含义见《读懂法术记录》。",
+      "@link/forbidden_hex:ancient_spell_notation|",
+      "@link/forbidden_hex:ancient_spells|"
+    ]
+  ],
+  "ancient_dragon_bomb": [
+    [],
+    [
+      "@ancient/dragon_bomb|核心：龙息爆弹\n阶：3\n魔源：黑\n基础耗费：370\n冷却 / 最短冷却（秒）：16 / 6\n效果：撞击 12A，残留每秒 2A，单目标全吃 22A；建议投掷16格、残留半径3格",
+      "费用、冷却和 A、P 的含义见《读懂法术记录》。",
+      "@link/forbidden_hex:ancient_spell_notation|",
+      "@link/forbidden_hex:ancient_spells|"
+    ]
+  ],
+  "ancient_wither_bomb": [
+    [],
+    [
+      "@ancient/wither_bomb|核心：下界凋零爆弹\n阶：3\n魔源：黑\n基础耗费：420\n冷却 / 最短冷却（秒）：18 / 6\n效果：撞击 14A，侵蚀每秒 2A，全吃 26A；建议投掷16格",
+      "费用、冷却和 A、P 的含义见《读懂法术记录》。",
+      "@link/forbidden_hex:ancient_spell_notation|",
+      "@link/forbidden_hex:ancient_spells|"
+    ]
+  ],
+  "ancient_core_eruption": [
+    [],
+    [
+      "@ancient/core_eruption|核心：地核唤起\n阶：3\n魔源：黑\n基础耗费：370\n冷却 / 最短冷却（秒）：20 / 6\n效果：地面目标区域爆发 22A；建议选点16格、半径4格",
+      "费用、冷却和 A、P 的含义见《读懂法术记录》。",
+      "@link/forbidden_hex:ancient_spell_notation|",
+      "@link/forbidden_hex:ancient_spells|"
+    ]
+  ],
+  "ancient_treasure_sight": [
+    [],
+    [
+      "@ancient/treasure_sight|核心：宝藏视野\n阶：3\n魔源：灰\n基础耗费：250\n冷却 / 最短冷却（秒）：45 / 25\n效果：显示矿石和箱子；半径 min(40,20×(1+0.5P))；额外收获概率10%",
+      "费用、冷却和 A、P 的含义见《读懂法术记录》。",
+      "@link/forbidden_hex:ancient_spell_notation|",
+      "@link/forbidden_hex:ancient_spells|"
+    ]
+  ],
+  "ancient_orbiting_ward": [
+    [],
+    [
+      "@ancient/orbiting_ward|核心：旋转防护\n阶：3\n魔源：白\n基础耗费：430\n冷却 / 最短冷却（秒）：30 / 18\n效果：k=floor(P/0.2)；盾数 2+k，转速 90×(1+0.1k)度／秒，每盾 5+0.5k承伤",
+      "费用、冷却和 A、P 的含义见《读懂法术记录》。",
+      "@link/forbidden_hex:ancient_spell_notation|",
+      "@link/forbidden_hex:ancient_spells|"
+    ]
+  ],
+  "ancient_thundercloud": [
+    [],
+    [
+      "@ancient/thundercloud|核心：雷云召来\n阶：3\n魔源：黑\n基础耗费：395\n冷却 / 最短冷却（秒）：24 / 10\n效果：每次点名一名区域敌人，各 6A；建议选点20格、云半径5格",
+      "费用、冷却和 A、P 的含义见《读懂法术记录》。",
+      "@link/forbidden_hex:ancient_spell_notation|",
+      "@link/forbidden_hex:ancient_spells|"
+    ]
+  ],
+  "ancient_magma_rift": [
+    [],
+    [
+      "@ancient/magma_rift|核心：熔岩裂隙\n阶：3\n魔源：黑\n基础耗费：440\n冷却 / 最短冷却（秒）：22 / 8\n效果：前方地面长12宽2；每秒 5A，全吃 25A",
+      "费用、冷却和 A、P 的含义见《读懂法术记录》。",
+      "@link/forbidden_hex:ancient_spell_notation|",
+      "@link/forbidden_hex:ancient_spells|"
+    ]
+  ],
+  "ancient_soul_anchor": [
+    [],
+    [
+      "@ancient/soul_anchor|核心：灵魂锚\n阶：3\n魔源：灰\n基础耗费：270\n冷却 / 最短冷却（秒）：24 / 10\n效果：限制可适配的战斗闪现／瞬移；建议单体选取距离16格",
+      "费用、冷却和 A、P 的含义见《读懂法术记录》。",
+      "@link/forbidden_hex:ancient_spell_notation|",
+      "@link/forbidden_hex:ancient_spells|"
+    ]
+  ],
+  "ancient_soul_chain": [
+    [],
+    [
+      "@ancient/soul_chain|核心：灵魂缚链\n阶：3\n魔源：灰\n基础耗费：500\n冷却 / 最短冷却（秒）：28 / 12\n效果：连范围内敌人；半径6格，名单固定，数量 min(5,3+floor(P/0.5))；本人的实际生命伤害向其余成员各传导 min(30%,15%+10%×P)",
+      "费用、冷却和 A、P 的含义见《读懂法术记录》。",
+      "@link/forbidden_hex:ancient_spell_notation|",
+      "@link/forbidden_hex:ancient_spells|"
+    ]
+  ],
+  "ancient_healing_bane": [
+    [],
+    [
+      "@ancient/healing_bane|核心：断愈咒\n阶：3\n魔源：黑\n基础耗费：350\n冷却 / 最短冷却（秒）：24 / 10\n效果：选点半径4格，8A；目标受到治疗降低50%；建议选点16格",
+      "费用、冷却和 A、P 的含义见《读懂法术记录》。",
+      "@link/forbidden_hex:ancient_spell_notation|",
+      "@link/forbidden_hex:ancient_spells|"
+    ]
+  ],
+  "ancient_bulwark": [
+    [],
+    [
+      "@ancient/bulwark|核心：壁垒术\n阶：3\n魔源：白\n基础耗费：400\n冷却 / 最短冷却（秒）：24 / 12\n效果：宽5、高3、厚1；整面共有 30A 耐久，阻路和拦攻击",
+      "费用、冷却和 A、P 的含义见《读懂法术记录》。",
+      "@link/forbidden_hex:ancient_spell_notation|",
+      "@link/forbidden_hex:ancient_spells|"
+    ]
+  ],
+  "ancient_golden_stasis": [
+    [],
+    [
+      "@ancient/golden_stasis|核心：金身术\n阶：3\n魔源：白\n基础耗费：435\n冷却 / 最短冷却（秒）：40 / 25\n效果：自身静滞，免疫普通伤害；结束恢复 4A",
+      "费用、冷却和 A、P 的含义见《读懂法术记录》。",
+      "@link/forbidden_hex:ancient_spell_notation|",
+      "@link/forbidden_hex:ancient_spells|"
+    ]
+  ],
+  "ancient_saving_sigil": [
+    [],
+    [
+      "@ancient/saving_sigil|核心：节能铭刻\n阶：3\n魔源：灰\n基础耗费：115\n冷却 / 最短冷却（秒）：30 / 20\n效果：下次成功施法减源账单 min(35%,20%+10%×P)",
+      "费用、冷却和 A、P 的含义见《读懂法术记录》。",
+      "@link/forbidden_hex:ancient_spell_notation|",
+      "@link/forbidden_hex:ancient_spells|"
+    ]
+  ],
+  "ancient_healing_field": [
+    [],
+    [
+      "@ancient/healing_field|核心：共鸣疗阵\n阶：3\n魔源：绿\n基础耗费：390\n冷却 / 最短冷却（秒）：30 / 15\n效果：半径3格，友方每秒回复 2A，全程每人 8A；建议选点12格",
+      "费用、冷却和 A、P 的含义见《读懂法术记录》。",
+      "@link/forbidden_hex:ancient_spell_notation|",
+      "@link/forbidden_hex:ancient_spells|"
+    ]
+  ],
+  "ancient_ultimate_flash": [
+    [],
+    [
+      "@ancient/ultimate_flash|核心：终极闪光\n阶：4\n魔源：白\n基础耗费：690\n冷却 / 最短冷却（秒）：24 / 8\n效果：短暂蓄力，在射线中央显示一条红线。随后发射最长60格、截面2×2格的耀光束，有效命中造成40A伤害，会被不透明方块截断。",
+      "费用、冷却和 A、P 的含义见《读懂法术记录》。",
+      "@link/forbidden_hex:ancient_spell_notation|",
+      "@link/forbidden_hex:ancient_spells|"
+    ]
+  ],
+  "ancient_combat_stance": [
+    [],
+    [
+      "@ancient/combat_stance|核心：召唤·艾卡兰度\n阶：4\n魔源：灰\n基础耗费：580\n冷却 / 最短冷却（秒）：45 / 25\n效果：召唤魔剑，潜行右键恢复法杖。近战造成 150% 魔法伤害；每次攻击消耗 10 点灰源，放出造成 100% 魔法伤害的穿透剑气。右键架挡消耗 5 点，成功挡击再耗 20 点；在架挡开始后的 0.5 秒内成功挡击并近战反击命中，额外消耗 5 点并改为造成 200% 魔法伤害，回复 8 点生命和 100 点法杖灰源。持剑时灰源恢复提高 50%，全局减伤 30%。",
+      "费用、冷却和 A、P 的含义见《读懂法术记录》。",
+      "@link/forbidden_hex:ancient_spell_notation|",
+      "@link/forbidden_hex:ancient_spells|"
+    ]
+  ],
+  "ancient_meteor": [
+    [],
+    [
+      "@ancient/meteor|核心：流星坠落\n阶：4\n魔源：黑\n基础耗费：980\n冷却 / 最短冷却（秒）：45 / 15\n效果：冲击 40A，灼烧每秒 4A，全吃 56A；建议选点24格、半径5格",
+      "费用、冷却和 A、P 的含义见《读懂法术记录》。",
+      "@link/forbidden_hex:ancient_spell_notation|",
+      "@link/forbidden_hex:ancient_spells|"
+    ]
+  ],
+  "ancient_gravity_well": [
+    [],
+    [
+      "@ancient/gravity_well|核心：引力坍缩\n阶：4\n魔源：黑\n基础耗费：750\n冷却 / 最短冷却（秒）：40 / 12\n效果：区域牵引，结束爆发 28A；建议选点18格、半径5格",
+      "费用、冷却和 A、P 的含义见《读懂法术记录》。",
+      "@link/forbidden_hex:ancient_spell_notation|",
+      "@link/forbidden_hex:ancient_spells|"
+    ]
+  ],
+  "ancient_sanctuary": [
+    [],
+    [
+      "@ancient/sanctuary|核心：圣域庇护\n阶：4\n魔源：白\n基础耗费：630\n冷却 / 最短冷却（秒）：40 / 15\n效果：自身和范围内友方减伤 min(60%,30%+20%×P)；建议半径4格",
+      "费用、冷却和 A、P 的含义见《读懂法术记录》。",
+      "@link/forbidden_hex:ancient_spell_notation|",
+      "@link/forbidden_hex:ancient_spells|"
+    ]
+  ],
+  "ancient_greater_heal": [
+    [],
+    [
+      "@ancient/greater_heal|核心：大治愈术\n阶：4\n魔源：绿\n基础耗费：580\n冷却 / 最短冷却（秒）：30 / 10\n效果：区域治疗 12A／有效友方；建议半径4格",
+      "费用、冷却和 A、P 的含义见《读懂法术记录》。",
+      "@link/forbidden_hex:ancient_spell_notation|",
+      "@link/forbidden_hex:ancient_spells|"
+    ]
+  ],
+  "ancient_death_mark": [
+    [],
+    [
+      "@ancient/death_mark|核心：终焉刻印\n阶：4\n魔源：黑\n基础耗费：550\n冷却 / 最短冷却（秒）：40 / 16\n效果：标记一名目标；结束加算6秒内施法者直接实际生命伤害的30%，上限 40A；建议距离18格",
+      "费用、冷却和 A、P 的含义见《读懂法术记录》。",
+      "@link/forbidden_hex:ancient_spell_notation|",
+      "@link/forbidden_hex:ancient_spells|"
+    ]
+  ],
+  "ancient_mirror_ward": [
+    [],
+    [
+      "@ancient/mirror_ward|核心：镜界反咒\n阶：4\n魔源：白\n基础耗费：580\n冷却 / 最短冷却（秒）：35 / 12\n效果：正面跟随视线，最多反射3枚可反射法术弹体；单枚不超过 20A 且不超过原伤",
+      "费用、冷却和 A、P 的含义见《读懂法术记录》。",
+      "@link/forbidden_hex:ancient_spell_notation|",
+      "@link/forbidden_hex:ancient_spells|"
+    ]
+  ],
+  "ancient_killing_curse": [
+    [],
+    [
+      "@ancient/killing_curse|核心：阿瓦达索命\n阶：4\n魔源：灰\n基础耗费：950\n冷却 / 最短冷却（秒）：60 / 30\n效果：对符合资格的普通怪物直接索命；首领候选替代伤害 60A；建议射程20格",
+      "费用、冷却和 A、P 的含义见《读懂法术记录》。",
+      "@link/forbidden_hex:ancient_spell_notation|",
+      "@link/forbidden_hex:ancient_spells|"
+    ]
+  ],
+  "ancient_imperius": [
+    [],
+    [
+      "@ancient/imperius|核心：魂魄出窍\n阶：4\n魔源：灰\n基础耗费：680\n冷却 / 最短冷却（秒）：40 / 20\n效果：暂时控制单个普通敌人作战，可控目标最大生命上限 40A；建议距离16格",
+      "费用、冷却和 A、P 的含义见《读懂法术记录》。",
+      "@link/forbidden_hex:ancient_spell_notation|",
+      "@link/forbidden_hex:ancient_spells|"
+    ]
+  ],
+  "ancient_torment": [
+    [],
+    [
+      "@ancient/torment|核心：钻心剜骨\n阶：4\n魔源：灰\n基础耗费：620\n冷却 / 最短冷却（秒）：20 / 8\n效果：范围魔法，每秒 4A，减速30%；建议可见选点16格、半径4格",
+      "费用、冷却和 A、P 的含义见《读懂法术记录》。",
+      "@link/forbidden_hex:ancient_spell_notation|",
+      "@link/forbidden_hex:ancient_spells|"
+    ]
+  ],
+  "ancient_soul_prison": [
+    [],
+    [
+      "@ancient/soul_prison|核心：万魔狱\n阶：4\n魔源：黑\n基础耗费：850\n冷却 / 最短冷却（秒）：40 / 20\n效果：投掷至16格；攻击半径4格；每轮最多3个目标，每枚 4A；减速40%／1.5秒，建议15%最大生命斩杀线",
+      "费用、冷却和 A、P 的含义见《读懂法术记录》。",
+      "@link/forbidden_hex:ancient_spell_notation|",
+      "@link/forbidden_hex:ancient_spells|"
+    ]
+  ],
+  "ancient_arcane_storm": [
+    [],
+    [
+      "@ancient/arcane_storm|核心：奥术风暴\n阶：4\n魔源：黑\n基础耗费：780\n冷却 / 最短冷却（秒）：35 / 15\n效果：视线内指定敌人处生半径4格风暴；最高3格／秒追踪，每秒 6A，全吃 36A；建议选定范围20格",
+      "费用、冷却和 A、P 的含义见《读懂法术记录》。",
+      "@link/forbidden_hex:ancient_spell_notation|",
+      "@link/forbidden_hex:ancient_spells|"
+    ]
+  ],
+  "ancient_frenzy_wave": [
+    [],
+    [
+      "@ancient/frenzy_wave|核心：恶意收购\n阶：4\n魔源：灰\n基础耗费：760\n冷却 / 最短冷却（秒）：45 / 20\n效果：宽4的狂乱波，距离 min(30,18×(1+0.5P))；普通敌人攻击附近原同阵营单位，攻速+50%",
+      "费用、冷却和 A、P 的含义见《读懂法术记录》。",
+      "@link/forbidden_hex:ancient_spell_notation|",
+      "@link/forbidden_hex:ancient_spells|"
+    ]
+  ],
+  "ancient_disintegration_ray": [
+    [],
+    [
+      "@ancient/disintegration_ray|核心：生命形态瓦解射线\n阶：4\n魔源：灰\n基础耗费：200\n冷却 / 最短冷却（秒）：35 / 15\n效果：站定缓转，长30、宽1，不穿不透明方块；每次 6A，对单目标全中10次合计 60A；命中期间减速20%",
+      "费用、冷却和 A、P 的含义见《读懂法术记录》。",
+      "@link/forbidden_hex:ancient_spell_notation|",
+      "@link/forbidden_hex:ancient_spells|"
+    ]
+  ],
+  "ancient_rebirth": [
+    [],
+    [
+      "@ancient/rebirth|核心：复生誓约\n阶：4\n魔源：白\n基础耗费：1500\n冷却 / 最短冷却（秒）：600 / 300\n效果：自身待触发期间遇合格致命伤害时取消死亡、恢复满血、获得 20颗完整黄心＝40 HP吸收，随后无敌3秒",
+      "费用、冷却和 A、P 的含义见《读懂法术记录》。",
+      "@link/forbidden_hex:ancient_spell_notation|",
+      "@link/forbidden_hex:ancient_spells|"
+    ]
+  ],
+  "crushing": [
+    [
+      "我替矿工淘洗了一袋铜粉。水过了两遍，筛底还粘着一粒蓝砂。他把它挑到指甲上，问我日后要开药坊，怎么倒先把药倒进了河里。那天起，我的磨台边多了三只碟子。",
+      "先制粉碎器，再查粗制、精细两种模式的操作和产物。零散粉末的合并另列一篇。",
+      "思索 · 我在筛网边捻到了一点颜色。",
+      "@link/forbidden_hex:distilling|",
+      "@link/forbidden_hex:crusher_setup|",
+      "@link/forbidden_hex:powder_combine|",
+      "@link/forbidden_hex:experience_crushing|"
+    ],
+    [
+      "@link/forbidden_hex:crushing_coarse|"
+    ],
+    [
+      "@link/forbidden_hex:crushing_fine|"
+    ]
+  ],
+  "distilling": [
+    [
+      "我的第一座塔烧了半天。碟里的蓝砂已经热透，塔口却连一滴露也没有。傍晚拆开才看见，我亲手吹制的细瓶还留在窗台上。后来客人若问我塔出了什么毛病，我总先往窗台上看一眼。",
+      "造塔、普通蒸馏和熏气精炼分别查阅。先备好水、热源、空瓶，再按对应工艺投料。",
+      "思索 · 塔颈细得好像只容得下一滴。",
+      "@link/forbidden_hex:source_machines|",
+      "@link/forbidden_hex:fume_refining|",
+      "@link/forbidden_hex:distiller_setup|",
+      "@link/forbidden_hex:experience_distilling|"
+    ],
+    [
+      "@link/forbidden_hex:distilling_operation|",
+      "@link/forbidden_hex:distilling_first_refining|"
+    ],
+    [
+      "@link/forbidden_hex:distilling_refining|"
+    ]
+  ],
+  "source_machines": [
+    [
+      "学徒扭了手腕。我替他接过磨柄，忽然想到，若让祭坛接这一班呢？三日后他来拆绷带，我带他到房里。两架磨之间空着一张椅子，我们坐在那里，听它们替我们把一袋矿磨完。",
+      "先取下原机，到源能工作台升级。每次只放入对应的旧机一台。",
+      "各材料的格位和产量见本章工艺图。",
+      "思索 · 我想让磨柄自己走完这一圈。",
+      "@ref/recipe/forbidden_hex:alchemy/source_crusher|",
+      "@ref/recipe/forbidden_hex:alchemy/source_distiller|",
+      "@link/forbidden_hex:experience_source_machines|"
+    ],
+    [
+      "把机器放在成形祭坛的供能范围内。",
+      "@link/forbidden_hex:crushing|",
+      "@link/forbidden_hex:source_crushing|",
+      "@link/forbidden_hex:source_distilling|"
+    ],
+    [
+      "@link/forbidden_hex:source_machine_checks|"
+    ]
+  ],
+  "transmutation": [
+    [
+      "我曾在账上写过，炼一炉金得赔一块石头。后来我把坩埚里的渣都倒出来，在最底下找到了那枚石头。账上那行字已干，我只好把石头按在旁边描了一圈，以后每炼一炉，就在圈里点一点。",
+      "造机图在本章，生物质转换器和源能升维熔炉都要接入祭坛供能。材料可用工位及后续用途见对应工艺图和见闻附页。",
+      "思索 · 同一堆料在两张秤上，分量好像变了。",
+      "@ref/recipe/forbidden_hex:source_biomass_converter|",
+      "@ref/recipe/forbidden_hex:source_source_transmutation_furnace|",
+      "@link/forbidden_hex:life_fusion|",
+      "@link/forbidden_hex:source_machines|",
+      "@link/forbidden_hex:material_processing|",
+      "@link/forbidden_hex:material_metals|",
+      "@link/forbidden_hex:material_hides|",
+      "@link/forbidden_hex:material_threads|",
+      "@link/forbidden_hex:material_silks|",
+      "@link/forbidden_hex:experience_source_silk|",
+      "@link/forbidden_hex:experience_materials|"
+    ],
+    [
+      "@link/forbidden_hex:material_activation|"
+    ],
+    [
+      "@link/forbidden_hex:philosophers_stone|"
+    ],
+    [
+      "@link/forbidden_hex:stone_uses|"
+    ]
+  ],
+  "life_fusion": [
+    [
+      "我在鸡笼外扫出一小撮生物质。门栓一夜未动。我蹲下来，把手从栏条间伸过去，这才发现角落那只鸡总爱把一只脚伸到炉子这边。隔天我挪了笼，从此连那条缝也空着。",
+      "先造生命熔炉，再查作用范围、取材和生物质压缩。后续材料单列图页。",
+      "思索 · 炉子认得笼里的哪一部分？",
+      "@link/forbidden_hex:life_furnace_setup|",
+      "@link/forbidden_hex:life_materials|",
+      "@link/forbidden_hex:experience_biomass|"
+    ],
+    [
+      "@link/forbidden_hex:life_furnace_area|",
+      "@link/forbidden_hex:biomass_compression|"
+    ],
+    []
+  ],
+  "armor_forge": [
+    [
+      "替守门人量靴那天，我把每块铁都过了秤。完工后，他一脚踩进水洼，年轻的帮工笑出了声。我才发现自己记齐了甲片，漏记了那双旧靴上真正磨穿的两片鞋底。",
+      "造台、制件和装配分开查阅。先按装备清单算部件，再按每批产量备料。",
+      "思索 · 锤印的深浅和脚底的磨痕很像。",
+      "@link/forbidden_hex:forge_setup|",
+      "@link/forbidden_hex:armor_parts|",
+      "@link/forbidden_hex:experience_armor|"
+    ],
+    [
+      "@link/forbidden_hex:armor_assembly|"
+    ],
+    []
+  ],
+  "familiar": [
+    [
+      "初次给使魔记名字时，我刚写完第一笔，笔帽就不见了。那只小爪把它按在最亮的窗台上，认真守了半日。等我终于把“守卫”改成“跟随”，它带上笔帽，跟着我一路走回书房。",
+      "按外形模板、部件、契约的顺序制作。召出后，指令、改装、复活和技能书各有专篇。",
+      "思索 · 它先有了一双眼，才有属于它的名字。",
+      "@link/forbidden_hex:familiar_templates|",
+      "@link/forbidden_hex:familiar_parts|",
+      "@link/forbidden_hex:familiar_contract|",
+      "@link/forbidden_hex:familiar_materials|",
+      "@link/forbidden_hex:familiar_refit|",
+      "@link/forbidden_hex:experience_familiar|"
+    ],
+    [
+      "@link/forbidden_hex:familiar_commands|",
+      "@link/forbidden_hex:familiar_revival|"
+    ],
+    [
+      "@link/forbidden_hex:familiar_skills|"
+    ]
+  ],
+  "chimera": [
+    [
+      "我摸到那块兽皮正中的接缝，以为它早裂了，便穿了针。手指一松，两边的皮各自收紧，针反倒卡在里面。拆开我多余的那一针时，我第一次明白，这头兽活着的时候，两副肩膀究竟怎样一同使力。",
+      "思索 · 皮面上有两种相反的纹路。",
+      "按巫术册《召唤奇美拉》备料和布阵。",
+      "@link/forbidden_hex:summon_chimera|",
+      "@link/forbidden_hex:chimera_furnace|"
+    ],
+    [
+      "@link/forbidden_hex:chimera_reroll|",
+      "@link/forbidden_hex:chimera_directed|"
+    ],
+    [
+      "@link/forbidden_hex:chimera_loot|"
+    ]
+  ],
+  "crucible": [
+    [
+      "我买第一口锅时，摊主只肯让我用半桶水试漏。我蹲在炉前等了半天，水热了，石灰还躺在锅底。他过来，顺着旧水印把桶倒空。等四只瓶子排在灶沿，我才看清那圈白印有多高。",
+      "给坩埚留出能从侧面接近的位置，正下方留一格给火焰。先做锅，再备一桶水。需要装瓶时，玻璃瓶放在专用瓶格。",
+      "各材料的格位和产量见本章工艺图。",
+      "思索 · 我把锅架得太高时，站在旁边也能烤暖双手。锅为什么仍然说缺热？",
+      "@ref/recipe/forbidden_hex:forbidden_hex_crucible|",
+      "@link/forbidden_hex:experience_plants|"
+    ],
+    [
+      "在女巫坩埚的合成页按熟石灰瓶图放料。装满 1,000 mL 水，用普通火加热，出品处备好玻璃瓶。合成有 9 格，酿造有 25 格。等出料并清空投料格后再换页签。",
+      "思索 · 留下一瓶在窗边，再往架子上放三瓶。同一锅水该够几次分装？",
+      "@ref/process/forbidden_hex:brewing/slaked_lime_bottle|"
+    ]
+  ],
+  "oven": [
+    [
+      "渡河那天，我把橡树苗烤成了灰。学徒去倒灰时，塞在炉旁的玻璃瓶还温着。我拔掉软木塞，闻见雨后刚翻开的泥土。后来渡口的林子让洪水冲尽，我竟还认得那股气味。",
+      "备燃料和玻璃瓶，采一株橡树苗。炉里一次可以得到看得见的固体，也有机会收住一种气味。",
+      "各材料的格位和产量见本章工艺图。",
+      "思索 · 若把瓶子拿走，燃尽的树苗还有什么会留在手里？",
+      "@ref/recipe/forbidden_hex:forbidden_hex_witch_oven|"
+    ],
+    [
+      "材料、燃料、瓶子分格放好，取物时看主产格与熏气格。只有收得熏气才耗瓶。橡树苗出木灰，毒草一类多出草灰，石灰石粉烧成生石灰。基础烤炉的一次燃烧可同时得到主产物和概率副产物。",
+      "思索 · 两盘灰一样轻。等到瓶塞打开，我才知道是哪一株草。",
+      "@ref/recipe/forbidden_hex:alchemy/quicklime|"
+    ],
+    [
+      "每行是一份投料。烤炉优先用下表。另有一条通则：可食物品或原木若有普通熔炉烧炼配方，也可在烤炉里取得相同主产物，耗时沿用该烧炼配方，基础收获邪恶之息的概率为 30%。例如生牛肉烧出牛排，原木烧出木炭。",
+      "按工艺图查每批投入、条件及各出料位。",
+      "思索 · 两根原木和两株树苗都出自一棵树。把瓶签分别写好，再看看它们进了哪条配方。"
+    ]
+  ],
+  "herbs": [
+    [
+      "我把五块木牌插在同一畦上，心想等种子破土再写名字。第一株比我指节还短，叶尖带光。我在牌上写好它，隔一天又得到相同的苗。到了秋天，我的牌用去了十三块，采来的种子却远远多于十三颗。",
+      "先烧制树苗收一瓶熏气，再按合成图制嬗变粉尘。种子转化要换用非邪恶的熏气，选用图上可接受的植物。两种操作都在满水的坩埚合成页用普通火完成。",
+      "思索 · 我备够了下一锅的粉尘。还得专门留下几瓶树苗的气息？",
+      "@ref/process/forbidden_hex:brewing/transmutation_dust|",
+      "@link/forbidden_hex:experience_plants|"
+    ],
+    [
+      "一锅只抽出一种种子，按成熟作物收取相应药材。下面是可得种子的名录。曼德拉草种子、天仙子种子、颠茄种子、曼陀罗种子、乌头种子、毛地黄种子、泄根种子、秋水仙种子、红豆杉种子、麦角菌种子、寄生藤种子、火焰苔藓种子、闪烁草种子。用药草制作精致草药膏，可以给后续药水增加效果容量。",
+      "各材料的格位和产量见本章工艺图。",
+      "思索 · 若两张种袋都写着同一个名字，苗圃里还有哪一种形状从未见过？"
+    ],
+    [
+      "树苗转化也用满水坩埚与普通火，投料按树苗图摆放。每批随机得到山楂、花楸、桤木、接骨木或柳树树苗。可种下，也可留给女巫烤炉。",
+      "思索 · 我为每种树栽两株，头一株留根，另一株带回炉边。"
+    ]
+  ],
+  "fume": [
+    [
+      "有一回，我在山路上摔破两只瓶子。冷雾贴着左袖，右袖却像被针扎过。从那天起我改用凹进去的木牌标签，天黑时也摸得出是哪一炉、哪一道蒸馏。",
+      "思索 · 木灰只占一格。同一格瓶子又怎样记住了橡树？",
+      "普通熏气按药水效果容量3、4、6分别成篇；收瓶方法和精炼另见对应篇目。",
+      "@link/forbidden_hex:fume_collection|",
+      "@link/forbidden_hex:fume_refining|",
+      "@link/forbidden_hex:brewing|",
+      "@link/forbidden_hex:experience_fumes|"
+    ],
+    [
+      "每瓶以瓶签决定药性。普通熏气按容量分篇，精炼气息另见《精炼熏气》。邪恶之息可作嬗变粉尘原料，植物和树木转化需非邪恶熏气。邪恶之息在自配药水里没有可用药效。",
+      "思索 · 用同一炉燃料做出的牛排和木炭，收下的是哪一种气息？"
+    ],
+    [
+      "思索 · 把最贵的一瓶放回架上。要将它酿成药，我需先在锅里空出多少效果容量？"
+    ]
+  ],
+  "fume_collection": [
+    [
+      "普通熏气的来源见《烤炉与草灰》图页。先用易补种的橡树树苗练习收瓶。精炼工艺见《精炼熏气》。",
+      "@link/forbidden_hex:oven|",
+      "@link/forbidden_hex:fume_refining|",
+      "@link/forbidden_hex:fume|"
+    ]
+  ],
+  "fume_capacity_3": [
+    [],
+    [
+      "熏气：大地之息\n投入酿造时的效果：坚韧\n占用容量：3\n基础时长：60 秒",
+      "熏气：凛冬之息\n投入酿造时的效果：抗寒\n占用容量：3\n基础时长：60 秒",
+      "熏气：曙光之息\n投入酿造时的效果：醒酒\n占用容量：3\n基础时长：60 秒",
+      "熏气：生机之息\n投入酿造时的效果：治疗增幅\n占用容量：3\n基础时长：60 秒",
+      "熏气：焦阳之息\n投入酿造时的效果：感光\n占用容量：3\n基础时长：30 秒",
+      "熏气：幽暗之息\n投入酿造时的效果：隐匿\n占用容量：3\n基础时长：60 秒",
+      "熏气：泥沼之息\n投入酿造时的效果：黏滞\n占用容量：3\n基础时长：30 秒",
+      "熏气：幻梦之息\n投入酿造时的效果：昏睡\n占用容量：3\n基础时长：8 秒",
+      "@link/forbidden_hex:fume|"
+    ]
+  ],
+  "fume_capacity_4": [
+    [],
+    [
+      "熏气：白棘之息\n投入酿造时的效果：硬化\n占用容量：4\n基础时长：60 秒",
+      "熏气：红脉之息\n投入酿造时的效果：热血涌动\n占用容量：4\n基础时长：60 秒",
+      "熏气：血木之息\n投入酿造时的效果：吸血\n占用容量：4\n基础时长：45 秒",
+      "熏气：冥渡之息\n投入酿造时的效果：生命衰竭\n占用容量：4\n基础时长：30 秒",
+      "熏气：水镜之息\n投入酿造时的效果：耐药\n占用容量：4\n基础时长：60 秒",
+      "@link/forbidden_hex:fume|"
+    ]
+  ],
+  "fume_capacity_6": [
+    [],
+    [
+      "熏气：尖啸之息\n投入酿造时的效果：痉挛\n占用容量：6\n基础时长：12 秒",
+      "熏气：疯狂之息\n投入酿造时的效果：狂暴\n占用容量：6\n基础时长：30 秒",
+      "熏气：魅惑之息\n投入酿造时的效果：镇静\n占用容量：6\n基础时长：10 秒",
+      "熏气：致幻之息\n投入酿造时的效果：幻觉\n占用容量：6\n基础时长：20 秒",
+      "熏气：寒毒之息\n投入酿造时的效果：寒毒\n占用容量：6\n基础时长：20 秒",
+      "熏气：心跳之息\n投入酿造时的效果：强心\n占用容量：6\n基础时长：60 秒",
+      "熏气：诅咒之息\n投入酿造时的效果：败血\n占用容量：6\n基础时长：30 秒",
+      "熏气：炙热之息\n投入酿造时的效果：沸血\n占用容量：6\n基础时长：30 秒",
+      "熏气：明亮之息\n投入酿造时的效果：清明\n占用容量：6\n基础时长：60 秒",
+      "@link/forbidden_hex:fume|"
+    ]
+  ],
+  "fume_refining": [
+    [],
+    [
+      "先从爆燃之息的精炼图开始。其他精炼熏气随见闻继续展开。",
+      "@link/forbidden_hex:distilling|",
+      "@link/forbidden_hex:source_machines|",
+      "@link/forbidden_hex:brewing|",
+      "@link/forbidden_hex:fume|"
+    ],
+    [
+      "精炼图分别标出基础熏气、试剂、成品与退回的容器。普通蒸馏塔需要灵魂火或点燃的灵魂营火。源能蒸馏塔由祭坛供能，可直接运转。",
+      "精炼气息：爆燃之息\n药效：爆燃\n占用容量：6\n基础时长：瞬时",
+      "精炼气息：极寒之息\n药效：极寒\n占用容量：6\n基础时长：10 秒",
+      "精炼气息：繁盛之息\n药效：繁盛\n占用容量：6\n基础时长：瞬时",
+      "精炼气息：迷惘之息\n药效：迷惘\n占用容量：6\n基础时长：10 秒",
+      "精炼气息：沉沦之息\n药效：沉沦\n占用容量：6\n基础时长：10 秒",
+      "精炼气息：雷鸣之息\n药效：雷鸣\n占用容量：6\n基础时长：瞬时",
+      "精炼气息：锈蚀之息\n药效：锈蚀\n占用容量：6\n基础时长：20 秒",
+      "精炼气息：穿刺之息\n药效：穿刺\n占用容量：6\n基础时长：10 秒",
+      "精炼气息：地狱火之息\n药效：地狱火\n占用容量：6\n基础时长：10 秒",
+      "精炼气息：腐蚀之息\n药效：腐蚀\n占用容量：6\n基础时长：10 秒",
+      "精炼气息：破魔之息\n药效：破魔\n占用容量：6\n基础时长：瞬时",
+      "精炼气息：破空之息\n药效：破空\n占用容量：6\n基础时长：瞬时",
+      "精炼气息：谵妄之息\n药效：谵妄\n占用容量：6\n基础时长：10 秒",
+      "@ref/process/forbidden_hex:alchemy/refine_deflagration|"
+    ]
+  ],
+  "brewing": [
+    [
+      "我曾在渡口替掌舵人熬药。桌上只摆三只空瓶，他却说船上有四个人。药锅边还留着一只我刚倒空的水瓶。他把它轻轻推来，第四份药也装得满满的。",
+      "切到酿造，补足 1000 ml 水，下方点普通火。例：下界疣 ×1 提供 2 点容量，糖 ×1 占 2 点并赋予迅捷。各放一格，另备玻璃瓶 ×4，点击开始，5 秒后可得四瓶相同的饮用药水，每瓶 250 ml。先看成品说明中的效果与时长，再改一味材料。",
+      "思索 · 把糖换成两种都要 2 点容量的药材，这一粒下界疣还能托住它们吗？",
+      "@link/forbidden_hex:herbs|",
+      "@link/forbidden_hex:fume|",
+      "@link/forbidden_hex:experience_brewing|"
+    ],
+    [
+      "酿造栏有 25 格，每格放一件。容量材料的数值相加，上限 64。基底容量至少覆盖所有效果之和。效果最多六种，相同效果或相斥的一对无法同瓶。药瓶材料留下的玻璃瓶优先复用，空瓶格补足余量。表中时间为一级强度、未延时的一次基础效果。",
+      "按工艺图查每批投入、条件及各出料位。",
+      "思索 · 若我只想留给水手一点夜视，锅里还有多少地方留给水下呼吸？"
+    ],
+    [
+      "把发酵蛛眼放在要转性的效果材料之后，它作用于前一项已经读入的效果。每个效果最多转一次，转性的前后两种也不能并存。清醒与睡眠相斥。下表列转性结果的实际花费。",
+      "酿造界面采用同类强度、时长修饰中的最高档，每锅至多放一种改变投放方式的材料。",
+      "熏气也能作为效果材料，其用料与花费见熏气簿。例：放下界疣 ×3、糖 ×1、羽毛 ×1、河豚 ×1，六点容量可容纳迅捷、缓降与水下呼吸三种效果。",
+      "按工艺图查每批投入、条件及各出料位。",
+      "思索 · 一瓶给登桅的人，一瓶给落水的人。若药只能备一种，我愿在这六点容量里放进什么？"
+    ]
+  ],
+  "ritual": [
+    [
+      "我捧着烛台回到院子时，昨夜的阵已经熄了。十六处石座都干燥，只有靠井的那一道白痕被屋檐的水冲掉半截。我补上一笔，掌心里的蜡还没凉，核心先亮了起来。",
+      "先认识这三样：仪式核心放在正中；粉笔在地上画符文；仪式基座放要消耗的物品。仪式靠附近的源能祭坛供能，不是使用你身上的魔力。",
+      "思索 · 站在核心边上向井看，少的是哪一笔？",
+      "先读《核心、粉笔与阵图》把阵摆好，再读《供品与启动》。供能、暂停处理和印契各自成篇；具体仪式从同册目录选择。",
+      "@link/forbidden_hex:ritual_layout|",
+      "@link/forbidden_hex:ritual_offerings|",
+      "@link/forbidden_hex:experience_white_rituals|",
+      "@link/forbidden_hex:experience_red_rituals|",
+      "@link/forbidden_hex:experience_ender_rituals|"
+    ],
+    [],
+    [
+      "《祈雨》《止雨》两道天气仪式学会仪式总篇后即可使用。其他仪式需先在秘典中完成相应研究，再看该篇的材料、阶段和效果。",
+      "思索 · 金苹果和水桶都能作中心物。我愿把哪一份代价交给这片土地？",
+      "后续留案 · 满月寻踪\n末页画着一轮圆月，月下只有一枚印契。这项仪式留待后续。设想是在满月夜循印契读出生物的方向与距离。",
+      "@link/forbidden_hex:ritual_call_rain|",
+      "@link/forbidden_hex:ritual_clear_rain|"
+    ]
+  ],
+  "ritual_layout": [
+    [
+      "第一步，找一块平地放核心。用同一种粉笔画核心紧邻的8格，再向东、南、西、北各延伸1格，共12格。所有符文都在核心这一层。",
+      "白色、红色、末影粉笔分别用来画三类仪式。粉笔颜色必须一致；颜色是仪式种类，不表示只能在对应维度使用。某道仪式是否限制维度，看它自己的说明。",
+      "@ref/recipe/forbidden_hex:source_forbidden_hex_ritual_core|",
+      "@ref/recipe/forbidden_hex:source_forbidden_hex_ritual_pedestal|",
+      "@ref/recipe/forbidden_hex:source_forbidden_hex_ritual_chalk_overworld|",
+      "@ref/recipe/forbidden_hex:source_forbidden_hex_ritual_chalk_nether|",
+      "@ref/recipe/forbidden_hex:source_forbidden_hex_ritual_chalk_end|",
+      "@link/forbidden_hex:ritual_offerings|",
+      "@link/forbidden_hex:ritual_power|",
+      "@link/forbidden_hex:ritual|"
+    ],
+    [
+      "第二步，摆8座基座。从核心向东、南、西、北各数3格，各放1座；另4座放在斜角，东西方向离核心2格，南北方向也离核心2格。基座与核心同高，也可对照后面的阵图。",
+      "甲 · 丙 · 乙 · 丙 · 甲\n· · · · 座 · · · ·\n丙 · 座 · 粉 · 座 · 丙\n· · · 粉 粉 粉 · · ·\n乙 座 粉 粉 心 粉 粉 座 乙\n· · · 粉 粉 粉 · · ·\n丙 · 座 · 粉 · 座 · 丙\n· · · · 座 · · · ·\n甲 · 丙 · 乙 · 丙 · 甲",
+      "阵图中，“心”是核心，“粉”是粉笔位置，“座”是仪式基座。甲、乙、丙是外围的16个稳固物位置。稳固物用来提高成功率；先完成核心、粉笔和基座，再考虑它们。",
+      "想看摆放位置时，在《核心、粉笔与阵图》的阵图页按提示键展开投影。先显示粉笔位置，再添加基座和三组稳固物；方块仍需要你自己放置。"
+    ]
+  ],
+  "ritual_offerings": [
+    [
+      "先在秘典中研究需要的仪式。拿秘典右键已经成型、中心没有物品的核心，只会列出这一类已经解锁的仪式，不会自动学会它们。核心、基座和三种粉笔的做法见《核心、粉笔与阵图》的配方图。",
+      "@link/forbidden_hex:ritual_layout|",
+      "@link/forbidden_hex:ritual_power|",
+      "@link/forbidden_hex:ritual_interruption|",
+      "@link/forbidden_hex:ritual_pacts|",
+      "@link/forbidden_hex:ritual|"
+    ],
+    [
+      "第三步，把本次仪式的中心物品放进核心，再放第一阶段的供品。主手拿物品右键基座，每座只放1件。图上写“烈焰粉×4”，就把4份烈焰粉分放4座，不能把一整组塞进同一座。",
+      "第四步，拿秘典右键核心检查。看清仪式名称、目标、缺少的材料和费用。确认无误后，主手空着右键核心开始。需要副手选目标的仪式，副手物品要按该篇说明拿好。",
+      "每个阶段第一次成功付出源能时，会一次消耗这一阶段的普通供品。不是结束才扣，也不是每秒扣一遍。基座空出来后，就可以补后续阶段的材料；用来指定目标的印契不要拿走。",
+      "成功会消耗中心物品；作为凭证摆上的生灵印契和寻路石印记会保留。失败或取消都不会退回已经消耗的普通供品和源能。具体理智损失见各篇与核心提示。",
+      "如果几道仪式使用同一种中心物品，还要靠粉笔颜色、第一阶段供品和印契区分。开始前一定看清核心显示的名称，不要同时摆上另一道仪式的材料。",
+      "思索 · 最紧张的一次，我得在八个座之间给第二阶段留下什么？"
+    ]
+  ],
+  "ritual_power": [
+    [],
+    [
+      "各阶段的生命费用由启动仪式的人支付；2点生命等于1颗心。付费时，当前生命必须比费用多；生命不够时，后续阶段会暂停。",
+      "供能：先让源能祭坛成型并存好源能。仪式核心要在它水平64格内，高度差通常不超过10格。每秒都要能付清费用，只有总量足够、每秒供不上也会暂停。",
+      "@link/forbidden_hex:source_energy|",
+      "@link/forbidden_hex:ritual_interruption|",
+      "@link/forbidden_hex:ritual|"
+    ]
+  ],
+  "ritual_interruption": [
+    [],
+    [
+      "中途停住时，先拿秘典检查提示，再补供品、补源能或修复结构。潜行、主手空着右键核心取回中心物品，会主动取消正在进行的仪式；准备尚未完成时取消，还会扣理智。",
+      "暂停有时间限制：准备阶段缺源能最多等120秒，缺材料或其他问题通常等60或120秒，超过限制就会失败。维度门例外，开门后断供会直接关闭。",
+      "理智损失会影响核心周围水平各16格、上下各8格内的玩家。准备阶段失败扣全额，主动取消扣一半并向上取整；例如失败扣5点，取消就扣3点。成功后正在维持的效果停止时，不再额外扣这笔理智。",
+      "@link/forbidden_hex:ritual|"
+    ]
+  ],
+  "ritual_pacts": [
+    [],
+    [
+      "生灵印契怎么绑定：手持空白印契，对4格内的合适动物、水生生物或属于你的宠物右键。要绑定自己，就手持印契，潜行并对空右键。不能绑定BOSS、使魔、别人的宠物，或正在骑乘、载人、被拴住的生物。",
+      "要绑定另一位玩家：先拿印契右键对方，对方须在10秒内用空着的主手右键你表示同意。双方保持同一维度、距离不超过4格，你继续拿着刚才的印契；对方潜行会拒绝。",
+      "印契归绑定它的人使用，交给别人也不能让别人发动对应仪式。已有有效绑定的印契不能随意改绑。寻路石印记则要对自己亲手放下的寻路石右键，注意两种凭证不要混用。",
+      "@ref/recipe/forbidden_hex:forbidden_hex_life_pact|",
+      "@link/forbidden_hex:ritual_offerings|",
+      "@link/forbidden_hex:ritual|"
+    ]
+  ],
+  "ritual_call_rain": [
+    [],
+    [
+      "祈雨的中心物、供品和摆法见本篇阵图。通用摆阵方法见《核心、粉笔与阵图》。",
+      "@link/forbidden_hex:ritual_layout|",
+      "@link/forbidden_hex:ritual|"
+    ],
+    [
+      "白色仪式：祈雨",
+      "作用：让主世界下雨3分钟。只能在没有下雨时使用，天气循环要开启；血月期间不能使用。",
+      "摆阵：用白色粉笔画好通用阵图的12处符文，摆好8座仪式基座。核心里放入水桶 ×1。",
+      "第1阶段：基座放海带 ×2、青金石 ×1。持续10秒，每秒消耗2点源能。",
+      "开始：先摆第一阶段的供品，每座只放1件。拿秘典右键核心检查，确认无误后主手空着右键核心。基座空出来后，按阶段顺序补后续供品。",
+      "准备费用：以上各阶段共消耗20点源能。",
+      "成功率：不放稳固物时是85%。每件同类有效稳固物增加4个百分点，最多到98%。",
+      "准备失败会让阵旁玩家各损失4点理智，主动取消准备时各损失2点。已经消耗的普通供品和源能不退；失败时中心物品仍留在核心里。",
+      "@ref/ritual/forbidden_hex:white_call_rain|"
+    ]
+  ],
+  "ritual_clear_rain": [
+    [],
+    [
+      "止雨的中心物、供品和摆法见本篇阵图。通用摆阵方法见《核心、粉笔与阵图》。",
+      "@link/forbidden_hex:ritual_layout|",
+      "@link/forbidden_hex:ritual|"
+    ],
+    [
+      "白色仪式：止雨",
+      "作用：让主世界放晴3分钟。只能在正在下雨时使用，天气循环要开启；血月期间不能使用。",
+      "摆阵：用白色粉笔画好通用阵图的12处符文，摆好8座仪式基座。核心里放入烈焰粉 ×1。",
+      "第1阶段：基座放向日葵 ×1、荧石粉 ×2。持续10秒，每秒消耗2点源能。",
+      "开始：先摆第一阶段的供品，每座只放1件。拿秘典右键核心检查，确认无误后主手空着右键核心。基座空出来后，按阶段顺序补后续供品。",
+      "准备费用：以上各阶段共消耗20点源能。",
+      "成功率：不放稳固物时是85%。每件同类有效稳固物增加4个百分点，最多到98%。",
+      "准备失败会让阵旁玩家各损失4点理智，主动取消准备时各损失2点。已经消耗的普通供品和源能不退；失败时中心物品仍留在核心里。",
+      "@ref/ritual/forbidden_hex:white_clear_rain|"
+    ]
+  ],
+  "ritual_white_catalog": [
+    [
+      "@link/forbidden_hex:experience_white_rituals|"
+    ],
+    [],
+    [
+      "@research/forbidden_hex:white_change_moon_phase|改变月相：改变主世界的月相。副手拿1至8个紫水晶碎片来选月相，1个是满月，5个是新月。",
+      "@research/forbidden_hex:white_skip_day|跳过白昼：让主世界直接进入夜晚。白天或傍晚才能开始，世界的昼夜循环必须开启。",
+      "@research/forbidden_hex:white_call_blood_moon|召唤血月：在主世界的夜里召来血月，最多持续3分钟，天亮会提前结束。",
+      "@research/forbidden_hex:white_change_biome|改变群系：暂时改变核心附近的群系。副手拿仙人掌选沙漠，拿雪球选积雪平原，拿橡树树苗选森林。",
+      "@research/forbidden_hex:white_call_ore|召唤矿石：把祭坛下方的少量石头变成矿石。副手拿煤炭选煤矿，拿粗铁选铁矿，拿粗铜选铜矿。",
+      "@research/forbidden_hex:white_waystone_bearings|坐标指引：告诉你寻路石在核心的哪一边、离核心有多远。先用自己的空白寻路石印记，右键你亲手放下的寻路石。",
+      "@research/forbidden_hex:white_hasten_growth|加速生长：让核心6格内最多8株未成熟的作物各生长一次。具体长多少，要看作物种类和当前长到哪一步。",
+      "@research/forbidden_hex:white_hasten_breeding|加速繁殖：让核心6格内最多8只成年动物，少等1分钟就能再次繁殖。",
+      "@research/forbidden_hex:white_call_animals|召唤动物：召来一只动物。副手拿小麦选牛，拿胡萝卜选猪，拿小麦种子选鸡。",
+      "@research/forbidden_hex:white_restore_sanity|恢复理智：为核心6格内需要帮助的玩家恢复理智，每人最多恢复8点。",
+      "@research/forbidden_hex:white_restore_mana|恢复魔力：为核心6格内的玩家恢复白色魔力，每人最多100点。",
+      "@research/forbidden_hex:white_local_haste|局部时间加速：在1分钟内加快核心6格内作物的生长和成年动物的繁殖等待。",
+      "@research/forbidden_hex:white_local_slow|局部时间减速：在1分钟内减慢核心6格内作物的生长和成年动物的繁殖等待。",
+      "@research/forbidden_hex:white_dimension_haste|维度时间加速：让主世界的白天和夜晚走得快一倍，持续1分钟。世界的昼夜循环必须开启。",
+      "@research/forbidden_hex:white_dimension_slow|维度时间减速：让主世界的白天和夜晚走得慢一半，持续1分钟。世界的昼夜循环必须开启。",
+      "这里汇集你已经研究的白色仪式。还没有说明时，回到巫术册目录选择一道仪式研究；各篇列出材料和步骤。祈雨、止雨另有独立篇目。",
+      "@link/forbidden_hex:ritual_call_rain|",
+      "@link/forbidden_hex:ritual_clear_rain|",
+      "@link/forbidden_hex:ritual_layout|",
+      "@link/forbidden_hex:ritual|"
+    ]
+  ],
+  "ritual_red_catalog": [
+    [
+      "@link/forbidden_hex:experience_red_rituals|"
+    ],
+    [],
+    [
+      "@research/forbidden_hex:red_bound_equal_wound|绑定等伤：伤害生灵印契绑定的目标，同时让你承担它实际损失的同等生命。目标离启动者不能超过64格。",
+      "@research/forbidden_hex:red_drain_life|夺生命：从核心5格内的合适生物身上取生命，恢复给启动仪式的玩家。每秒最多取1点生命，合计最多恢复10点。",
+      "@research/forbidden_hex:red_infernal_empower|炼狱强化：强化核心6格内的玩家，最多持续90秒。玩家获得力量I，攻击伤害和法术强度提高，但饥饿消耗也会增加。",
+      "@research/forbidden_hex:red_life_to_source|生命转源能：从核心5格内的牛、羊、猪或鸡身上取生命，为附近的源能祭坛补能。每秒最多取1点生命，换成2点源能。",
+      "@research/forbidden_hex:red_withering_curse|衰败诅咒：让生灵印契绑定的目标获得凋零I，并使它受到的伤害增加20%，持续2分钟。目标离启动者不能超过64格。",
+      "@research/forbidden_hex:red_blood_to_mana|血偿魔力：用你自己的生命换取生命魔力。每0.5点生命换5点魔力，一次最多消耗4点生命。",
+      "@research/forbidden_hex:red_sanity_wager|理智赌约：暂时提高你的攻击力和攻击速度。开始时至少要有30点理智，启动后先扣15点理智。",
+      "@research/forbidden_hex:red_death_pact|替死魂契：在一个游戏日内替你挡下一次致命伤害。你的最大生命值必须超过4点；订契期间会少4点最大生命值。",
+      "@research/forbidden_hex:red_soul_harvest|灵魂收割：在5分钟内，让核心8格内死亡的动物和普通敌对生物额外掉落灵魂碎片。",
+      "@research/forbidden_hex:red_flame_ward|烈焰结界：攻击进入核心8格内的普通敌对生物，并让它们燃烧4秒。免疫火焰的生物不会被挡住。",
+      "@research/forbidden_hex:red_ember_rain|灼雨：在核心12格内选择普通敌对生物，用火焰攻击它们。离玩家4格以内的目标不会被选中。",
+      "@research/forbidden_hex:red_scorched_ground|禁怪焦土：在20分钟内阻止核心16格内的普通敌对生物自然生成，每秒另耗1点源能。",
+      "@research/forbidden_hex:red_summon_wraith|亡魂随从：召来两只以恼鬼形态出现的亡魂，跟随你作战，最多停留3分钟。",
+      "@research/forbidden_hex:red_soul_subjugate|降服魂缚：让一只普通敌对生物暂时跟随你，最多10分钟。先把它的生命降到最大生命的30%或以下。",
+      "@research/forbidden_hex:red_call_wither_skeleton|凋灵召引：在下界召来一只凋灵骷髅。先在核心旁留出能容纳它的空地。",
+      "@research/forbidden_hex:red_meteor_strike|陨石打击：让陨石落到你自己的寻路石附近。先用自己的印记绑定亲手放下的寻路石，再把印记放到基座上。",
+      "这里汇集你已经研究的红色仪式。还没有说明时，回到巫术册目录选择一道仪式研究；各篇列出材料、生命费用和步骤。",
+      "@link/forbidden_hex:ritual_power|",
+      "@link/forbidden_hex:ritual_interruption|",
+      "@link/forbidden_hex:ritual|"
+    ]
+  ],
+  "ritual_ender_catalog": [
+    [
+      "@link/forbidden_hex:experience_ender_rituals|"
+    ],
+    [],
+    [
+      "@research/forbidden_hex:ender_follow_bond|随契迁移仪式：把阵内的一只生物送到生灵印契绑定的目标旁边。你本人不会跟着传送。先把绑定好的印契放到基座上。",
+      "@research/forbidden_hex:ender_mutation_feather|轻羽异变仪式：让生灵印契绑定的目标获得缓降，降低下落速度，持续5分钟。",
+      "@research/forbidden_hex:ender_recall_bound|末影唤归仪式：把生灵印契绑定的生物带到核心旁。目标不能是玩家，要在同一维度且已经加载；核心旁要有安全空位。",
+      "@research/forbidden_hex:ender_swap|易位仪式：交换你和生灵印契绑定目标的位置。双方要在同一维度，都不能骑乘或载着其他生物。",
+      "@research/forbidden_hex:ender_waystone_migration|循石迁群：把阵内1至8只合适的生物，一起送到你的寻路石旁。先绑定自己的寻路石印记，并放到基座上。",
+      "@research/forbidden_hex:ender_self_warp|自身折跃：把你自己送到寻路石旁。用自己的空白印记绑定亲手放下的寻路石，再放到基座上。",
+      "@research/forbidden_hex:ender_dimension_gate|维度门：在核心和你的寻路石之间开一对可往返的门，最多保持1分钟。把绑定好的自有寻路石印记放在基座上。",
+      "@research/forbidden_hex:ender_fall_recall|失足回返：在一个游戏日内，遇到一次致命跌落或虚空伤害时，把你送回这座核心旁。",
+      "@research/forbidden_hex:ender_phase_body|相位之躯：给你2分钟的相位保护。受到普通近战或投射物攻击时，有35%的机会瞬移4至8格来躲开。",
+      "@research/forbidden_hex:ender_void_veil|虚隐：让核心6格内的玩家更难被普通敌对生物发现，最多保持2分钟，每秒另耗2点源能。",
+      "@research/forbidden_hex:ender_void_repulse|虚空斥场：每3秒尝试把核心8格内的普通敌人，移到离核心10至12格的安全位置。",
+      "@research/forbidden_hex:ender_void_excavate|虚空吞噬：挖走你指定方向的一片普通方块。检查核心时面朝开挖方向；站着选边长7格的区域，潜行选边长3格。",
+      "@research/forbidden_hex:ender_call_shulker|潜影召引：在末地召来一只潜影贝。核心旁要留出能让它附着和展开的空位。",
+      "@research/forbidden_hex:ender_levitation_field|悬浮场：让核心6格内的生物缓慢下落，并间歇向上浮起，最多持续3分钟。",
+      "这里汇集你已经研究的末影仪式。还没有说明时，回到巫术册目录选择一道仪式研究；需要绑定目标的，先读《生灵印契与寻路石印记》。",
+      "@link/forbidden_hex:ritual_pacts|",
+      "@link/forbidden_hex:ritual_layout|",
+      "@link/forbidden_hex:ritual|"
+    ]
+  ],
+  "white_skip_night": [
+    [
+      "我借来村里的钟时守夜人跟在后面。他看看核心，又看看手上的空绳，说还少一口。等第二口钟在外座上消失，天已经亮了；街口的钟架却一直空到下午。",
+      "作用：把主世界的时间推到第二天清晨。要在夜里开始。",
+      "一共要准备两口钟：一口放核心，另一口留到第二阶段放基座。钟可从村庄取得；金锭可冶炼粗金，骨粉可由骨头制成。",
+      "摆阵：用白色粉笔画好通用阵图的12处符文，摆好8座仪式基座。核心里放入钟 ×1。",
+      "第1阶段：基座放骨粉 ×4。持续10秒，每秒消耗2点源能。",
+      "第2阶段：基座放金锭 ×1、钟 ×1。持续10秒，每秒消耗3点源能。",
+      "开始：先摆第一阶段的供品，每座只放1件。拿秘典右键核心检查，确认无误后主手空着右键核心。基座空出来后，按阶段顺序补后续供品。",
+      "准备费用：以上各阶段共消耗50点源能。",
+      "成功率：不放稳固物时是70%。每件同类有效稳固物增加4个百分点，最多到98%。",
+      "准备失败会让阵旁玩家各损失5点理智，主动取消准备时各损失3点。已经消耗的普通供品和源能不退；失败时中心物品仍留在核心里。",
+      "更合适的稳固物：带“光”特性的同类稳固物额外加4个百分点；带“时间”特性的同类稳固物额外加4个百分点。同一件若同时符合种类和特性，只取较高的一项额外加成。",
+      "思索 · 哪口钟从开始就必须在场，哪口钟是在阵转了一圈后才响？",
+      "@ref/ritual/forbidden_hex:white_skip_night|",
+      "@link/forbidden_hex:ritual_layout|",
+      "@link/forbidden_hex:ritual_offerings|",
+      "@link/forbidden_hex:experience_skip_night|"
+    ]
+  ],
+  "red_summon_lightning": [
+    [
+      "我第一次召雷，把斗篷挂在阵外一棵矮树上。雷光隔了半拍又亮一次，第三道落下时树还在，铜搭扣倒熔在树皮里。后来我每次都先把阵外十来步的干草搬开。",
+      "作用：在离核心6至12格的位置尝试召下三道雷，间隔半秒。雷会点燃落点，先移走附近的易燃物。",
+      "第一阶段的4个铜锭和4份红石正好占满8座基座。避雷针可用3个铜锭竖排合成；2点生命等于1颗心。",
+      "摆阵：用红色粉笔画好通用阵图的12处符文，摆好8座仪式基座。核心里放入避雷针 ×1。",
+      "第1阶段：基座放铜锭 ×4、红石粉 ×4。持续15秒，每秒消耗3点源能。",
+      "第2阶段：基座不用补普通供品。由启动仪式的人支付2点生命，付费时生命必须多于这个数。持续10秒，每秒消耗4点源能。",
+      "开始：先摆第一阶段的供品，每座只放1件。拿秘典右键核心检查，确认无误后主手空着右键核心。基座空出来后，按阶段顺序补后续供品。",
+      "准备费用：以上各阶段共消耗85点源能。",
+      "成功率：不放稳固物时是50%。每件同类有效稳固物增加4个百分点，最多到95%。",
+      "准备失败会让阵旁玩家各损失8点理智，主动取消准备时各损失4点。已经消耗的普通供品和源能不退；失败时中心物品仍留在核心里。",
+      "更合适的稳固物：灵魂烛簇额外加6个百分点；带“火焰”特性的同类稳固物额外加4个百分点。同一件若同时符合种类和特性，只取较高的一项额外加成。",
+      "思索 · 第一次雷响时，我的材料都已经离手。第二次响时，我还留在多近的地方？",
+      "@ref/ritual/forbidden_hex:red_summon_lightning|",
+      "@link/forbidden_hex:ritual_layout|",
+      "@link/forbidden_hex:ritual_offerings|"
+    ]
+  ],
+  "ender_return_to_respawn": [
+    [
+      "搬家后我曾用两根手指夹着旧屋钥匙开阵。紫光散去时，我站在新屋床边，手里还是那把开不了这扇门的钥匙。从此我出远门以前，总要走进卧室看一眼。",
+      "作用：把启动仪式的玩家送回自己的重生点。重生点必须在同一维度，所在区块已经加载，而且有安全落脚的位置。",
+      "不要在基座上放生灵印契；这道仪式找的是你自己的重生点。从核心到安全落点的水平距离超过128格时，准备费用从65点源能变为130点，不计高度差。",
+      "摆阵：用末影粉笔画好通用阵图的12处符文，摆好8座仪式基座。核心里放入末影之眼 ×1。",
+      "第1阶段：基座放末影珍珠 ×1。持续10秒，基础每秒消耗2点源能。",
+      "第2阶段：基座放紫颂果 ×2。持续15秒，基础每秒消耗3点源能。",
+      "开始：先摆第一阶段的供品，每座只放1件。拿秘典右键核心检查，确认无误后主手空着右键核心。基座空出来后，按阶段顺序补后续供品。",
+      "准备费用：未加价时共65点源能。按本篇说明计算的水平距离超过128格时，费用翻倍。先拿秘典确认本次总价。",
+      "成功率：不放稳固物时是50%。每件同类有效稳固物增加3个百分点，最多到95%。",
+      "准备失败会让阵旁玩家各损失5点理智，主动取消准备时各损失3点。已经消耗的普通供品和源能不退；失败时中心物品仍留在核心里。",
+      "更合适的稳固物：星砂沙漏额外加5个百分点；带“眼”特性的同类稳固物额外加4个百分点。同一件若同时符合种类和特性，只取较高的一项额外加成。",
+      "思索 · 我记得旧路，印契也记得别人。此刻阵心真正认出的是谁的归处？",
+      "@ref/ritual/forbidden_hex:ender_return_to_respawn|",
+      "@link/forbidden_hex:ritual_layout|",
+      "@link/forbidden_hex:ritual_offerings|"
+    ]
+  ],
+  "summon_chimera": [
+    [
+      "那一夜，墙上先是一对角的影子，接着又掠过一只翅膀。我抬手去数地上有几双脚，才看清三道影子只连着一具身躯。我从门框上削下一小块裂木，夹在这两页之间。",
+      "作用：在主世界召来一只奇美拉。世界难度不能是和平；当前维度已有活动的奇美拉时不能再召。",
+      "核心下方要有坚实地面，上方留出长5格、宽5格、高6格的空地。下界之星可击败凋灵取得。先研究本章，启动仪式的人留在附近。",
+      "摆阵：用白色粉笔画好通用阵图的12处符文，摆好8座仪式基座。核心里放入下界之星 ×1。",
+      "第1阶段：基座放皮革 ×2、烈焰粉 ×2、羽毛 ×2。持续20秒，每秒消耗3点源能。",
+      "第2阶段：基座放幻翼膜 ×2。持续15秒，每秒消耗4点源能。",
+      "开始：先摆第一阶段的供品，每座只放1件。拿秘典右键核心检查，确认无误后主手空着右键核心。基座空出来后，按阶段顺序补后续供品。",
+      "准备费用：以上各阶段共消耗120点源能。",
+      "成功率：不放稳固物时是85%。每件同类有效稳固物增加3个百分点，最多到100%。",
+      "准备失败会让阵旁玩家各损失10点理智，主动取消准备时各损失5点。已经消耗的普通供品和源能不退；失败时中心物品仍留在核心里。",
+      "更合适的稳固物：骨铃额外加4个百分点。同一件若同时符合种类和特性，只取较高的一项额外加成。",
+      "思索 · 若把阵搭在我第一次记下影子的屋里，那根横梁会挡在哪里？",
+      "@ref/ritual/forbidden_hex:summon_chimera|",
+      "@ref/drop/forbidden_hex:wither|",
+      "@link/forbidden_hex:ritual_layout|",
+      "@link/forbidden_hex:ritual_power|"
+    ],
+    [
+      "第一次见到活着的奇美拉，就补记这一页。认清召唤发生的位置，辨出它与阵心之间的空地。阵上那颗星催生整只生物，不能当作已经取得的奇美拉核心。",
+      "思索 · 我看见过它的三道影子。能带回去放上桌的东西又在哪里？"
+    ],
+    [
+      "亲手完成最后一击可记录击杀见闻。战利品和领取条件见本章掉落图。收取后可翻到炼金册《奇美拉》查询缝合皮、造炉和使魔加工。",
+      "思索 · 战前拿来填满基座的皮革，与我如今手中的兽皮，触感还有几分相像？",
+      "@ref/drop/forbidden_hex:chimera|",
+      "@link/forbidden_hex:chimera|"
+    ]
+  ],
+  "white_change_moon_phase": [
+    [
+      "历书上少了三天。师父送我的日晷，影子还压在同一道刻线上。",
+      "作用：改变主世界的月相。副手拿1至8个紫水晶碎片来选月相，1个是满月，5个是新月。",
+      "副手的碎片用于选月相，与基座上的供品分开准备。拿秘典检查核心，可以看到要跳过几天；成功后保留当天的时刻。",
+      "摆阵：用白色粉笔画好通用阵图的12处符文，摆好8座仪式基座。核心里放入时钟 ×1。",
+      "第1阶段：基座放紫水晶碎片 ×4、下界石英 ×2。持续10秒，每秒消耗4点源能。",
+      "第2阶段：基座放紫水晶碎片 ×4、下界石英 ×2。持续10秒，每秒消耗4点源能。",
+      "开始：先摆第一阶段的供品，每座只放1件。拿秘典右键核心检查，确认无误后主手空着右键核心。基座空出来后，按阶段顺序补后续供品。",
+      "准备费用：以上各阶段共消耗80点源能。",
+      "成功率：不放稳固物时是70%。每件同类有效稳固物增加4个百分点，最多到98%。",
+      "准备失败会让阵旁玩家各损失5点理智，主动取消准备时各损失3点。已经消耗的普通供品和源能不退；失败时中心物品仍留在核心里。",
+      "@ref/ritual/forbidden_hex:white_change_moon_phase|",
+      "@link/forbidden_hex:ritual_layout|",
+      "@link/forbidden_hex:ritual_offerings|"
+    ]
+  ],
+  "white_skip_day": [
+    [
+      "卖灯的人只来得及点亮一盏。排到巷尾的顾客，各自举着一截灯芯。",
+      "作用：让主世界直接进入夜晚。白天或傍晚才能开始，世界的昼夜循环必须开启。",
+      "成功后时间前进到夜晚13000刻。血月或其他改变昼夜速度的仪式还在生效时，先等它结束。",
+      "摆阵：用白色粉笔画好通用阵图的12处符文，摆好8座仪式基座。核心里放入向日葵 ×1。",
+      "第1阶段：基座放黑色染料 ×2、荧石粉 ×2。持续10秒，每秒消耗3点源能。",
+      "开始：先摆第一阶段的供品，每座只放1件。拿秘典右键核心检查，确认无误后主手空着右键核心。基座空出来后，按阶段顺序补后续供品。",
+      "准备费用：以上各阶段共消耗30点源能。",
+      "成功率：不放稳固物时是85%。每件同类有效稳固物增加4个百分点，最多到98%。",
+      "准备失败会让阵旁玩家各损失4点理智，主动取消准备时各损失2点。已经消耗的普通供品和源能不退；失败时中心物品仍留在核心里。",
+      "@ref/ritual/forbidden_hex:white_skip_day|",
+      "@link/forbidden_hex:ritual_layout|",
+      "@link/forbidden_hex:ritual_offerings|"
+    ]
+  ],
+  "white_call_blood_moon": [
+    [
+      "守门人摸黑把木闩换成铁闩。天亮时，铁闩上多了三道弯。",
+      "作用：在主世界的夜里召来血月，最多持续3分钟，天亮会提前结束。",
+      "血月会强化玩家周围32格内的僵尸、骷髅、蜘蛛等常见敌人。血月结束前，不能使用改变时间或天气的仪式。",
+      "摆阵：用白色粉笔画好通用阵图的12处符文，摆好8座仪式基座。核心里放入红石块 ×1。",
+      "第1阶段：基座放恶魂之泪 ×1、发酵蛛眼 ×2。持续30秒，每秒消耗5点源能。",
+      "开始：先摆第一阶段的供品，每座只放1件。拿秘典右键核心检查，确认无误后主手空着右键核心。基座空出来后，按阶段顺序补后续供品。",
+      "准备费用：以上各阶段共消耗150点源能。",
+      "成功率：不放稳固物时是60%。每件同类有效稳固物增加4个百分点，最多到98%。",
+      "准备失败会让阵旁玩家各损失6点理智，主动取消准备时各损失3点。已经消耗的普通供品和源能不退；失败时中心物品仍留在核心里。",
+      "@ref/ritual/forbidden_hex:white_call_blood_moon|",
+      "@link/forbidden_hex:ritual_layout|",
+      "@link/forbidden_hex:ritual_offerings|"
+    ]
+  ],
+  "white_change_biome": [
+    [
+      "一场雪只落在菜园那扇篱门以内。园丁把门打开，雪仍旧留在原处。",
+      "作用：暂时改变核心附近的群系。副手拿仙人掌选沙漠，拿雪球选积雪平原，拿橡树树苗选森林。",
+      "改变范围是边长12格的立方体，5分钟后恢复。只改变群系记录，现有方块不会自动变成沙子或积雪。范围内的区块要已加载，并允许你修改。",
+      "摆阵：用白色粉笔画好通用阵图的12处符文，摆好8座仪式基座。核心里放入草方块 ×1。",
+      "第1阶段：基座放苔藓块 ×4、绿宝石 ×2。持续25秒，每秒消耗4点源能。",
+      "开始：先摆第一阶段的供品，每座只放1件。拿秘典右键核心检查，确认无误后主手空着右键核心。基座空出来后，按阶段顺序补后续供品。",
+      "准备费用：以上各阶段共消耗100点源能。",
+      "成功率：不放稳固物时是70%。每件同类有效稳固物增加4个百分点，最多到98%。",
+      "准备失败会让阵旁玩家各损失5点理智，主动取消准备时各损失3点。已经消耗的普通供品和源能不退；失败时中心物品仍留在核心里。",
+      "@ref/ritual/forbidden_hex:white_change_biome|",
+      "@link/forbidden_hex:ritual_layout|",
+      "@link/forbidden_hex:ritual_offerings|"
+    ]
+  ],
+  "white_call_ore": [
+    [
+      "矿工敲开石皮，把露出的第一点绿递给孙女看。她原本只见过铜锅的颜色。",
+      "作用：把祭坛下方的少量石头变成矿石。副手拿煤炭选煤矿，拿粗铁选铁矿，拿粗铜选铜矿。",
+      "每次最多改变3块石头或深板岩。深板岩会变成相应的深层矿石。先拿秘典检查矿种，再空手启动。",
+      "摆阵：用白色粉笔画好通用阵图的12处符文，摆好8座仪式基座。核心里放入铁镐 ×1。",
+      "第1阶段：基座放凝灰岩 ×4、下界石英 ×2。持续15秒，每秒消耗3点源能。",
+      "开始：先摆第一阶段的供品，每座只放1件。拿秘典右键核心检查，确认无误后主手空着右键核心。基座空出来后，按阶段顺序补后续供品。",
+      "准备费用：以上各阶段共消耗45点源能。",
+      "成功率：不放稳固物时是80%。每件同类有效稳固物增加4个百分点，最多到98%。",
+      "准备失败会让阵旁玩家各损失4点理智，主动取消准备时各损失2点。已经消耗的普通供品和源能不退；失败时中心物品仍留在核心里。",
+      "@ref/ritual/forbidden_hex:white_call_ore|",
+      "@link/forbidden_hex:ritual_layout|",
+      "@link/forbidden_hex:ritual_offerings|"
+    ]
+  ],
+  "white_waystone_bearings": [
+    [
+      "地窖里没人认得北方。母亲读完印记，只说再向东挖两格，果然碰到旧楼梯。",
+      "作用：告诉你寻路石在核心的哪一边、离核心有多远。先用自己的空白寻路石印记，右键你亲手放下的寻路石。",
+      "把绑定好的印记单独放一座基座，两份红石各放一座。寻路石必须在同一维度，所在区块已经加载。",
+      "成功后，只有启动仪式的人收到东西、南北方向的偏移和水平直线距离。距离从核心算起，不计高度差。印记会保留。",
+      "摆阵：用白色粉笔画好通用阵图的12处符文，摆好8座仪式基座。核心里放入指南针 ×1。",
+      "第1阶段：基座放红石粉 ×2。另用一座放绑定好的寻路石印记，这份凭证会保留。持续10秒，每秒消耗2点源能。",
+      "开始：先摆第一阶段的供品，每座只放1件。拿秘典右键核心检查，确认无误后主手空着右键核心。基座空出来后，按阶段顺序补后续供品。",
+      "准备费用：以上各阶段共消耗20点源能。",
+      "成功率：不放稳固物时是90%。每件同类有效稳固物增加4个百分点，最多到98%。",
+      "准备失败会让阵旁玩家各损失3点理智，主动取消准备时各损失2点。已经消耗的普通供品和源能不退；失败时中心物品仍留在核心里。",
+      "@ref/ritual/forbidden_hex:white_waystone_bearings|",
+      "@ref/composed/forbidden_hex:bearings_field_note|",
+      "@ref/recipe/forbidden_hex:forbidden_hex_waystone|",
+      "@ref/recipe/forbidden_hex:forbidden_hex_waystone_mark|",
+      "@link/forbidden_hex:ritual_layout|",
+      "@link/forbidden_hex:ritual_offerings|"
+    ]
+  ],
+  "white_hasten_growth": [
+    [
+      "孩子把昨日量麦苗的绳结凑上去。最高的一株，已经越过第三个结。",
+      "作用：让核心6格内最多8株未成熟的作物各生长一次。具体长多少，要看作物种类和当前长到哪一步。",
+      "先种好作物并保证光照充足，核心上方最好能见到天空。",
+      "摆阵：用白色粉笔画好通用阵图的12处符文，摆好8座仪式基座。核心里放入骨粉 ×1。",
+      "第1阶段：基座放小麦种子 ×4、蜜脾 ×1。持续10秒，每秒消耗2点源能。",
+      "开始：先摆第一阶段的供品，每座只放1件。拿秘典右键核心检查，确认无误后主手空着右键核心。基座空出来后，按阶段顺序补后续供品。",
+      "准备费用：以上各阶段共消耗20点源能。",
+      "成功率：不放稳固物时是85%。每件同类有效稳固物增加4个百分点，最多到98%。",
+      "准备失败会让阵旁玩家各损失3点理智，主动取消准备时各损失2点。已经消耗的普通供品和源能不退；失败时中心物品仍留在核心里。",
+      "@ref/ritual/forbidden_hex:white_hasten_growth|",
+      "@link/forbidden_hex:ritual_layout|",
+      "@link/forbidden_hex:ritual_offerings|"
+    ]
+  ],
+  "white_hasten_breeding": [
+    [
+      "牧羊人把两撮麦子分装进口袋。等羊羔睡着，他才取出第二撮。",
+      "作用：让核心6格内最多8只成年动物，少等1分钟就能再次繁殖。",
+      "把刚繁殖过的成年动物带到阵旁。仪式不会直接生出幼崽；等待时间结束后，仍要照常喂食。",
+      "摆阵：用白色粉笔画好通用阵图的12处符文，摆好8座仪式基座。核心里放入金胡萝卜 ×1。",
+      "第1阶段：基座放小麦 ×4、甜浆果 ×4。持续10秒，每秒消耗2点源能。",
+      "开始：先摆第一阶段的供品，每座只放1件。拿秘典右键核心检查，确认无误后主手空着右键核心。基座空出来后，按阶段顺序补后续供品。",
+      "准备费用：以上各阶段共消耗20点源能。",
+      "成功率：不放稳固物时是85%。每件同类有效稳固物增加4个百分点，最多到98%。",
+      "准备失败会让阵旁玩家各损失3点理智，主动取消准备时各损失2点。已经消耗的普通供品和源能不退；失败时中心物品仍留在核心里。",
+      "@ref/ritual/forbidden_hex:white_hasten_breeding|",
+      "@link/forbidden_hex:ritual_layout|",
+      "@link/forbidden_hex:ritual_offerings|"
+    ]
+  ],
+  "white_call_animals": [
+    [
+      "掌灯时院里传来咯咯声。我们数遍了鸡，才发现新来的那只已经蹲进空篮子里。",
+      "作用：召来一只动物。副手拿小麦选牛，拿胡萝卜选猪，拿小麦种子选鸡。",
+      "核心旁要有能站立的空地。附近动物已经有12只时，要先把一部分带走。",
+      "摆阵：用白色粉笔画好通用阵图的12处符文，摆好8座仪式基座。核心里放入干草捆 ×1。",
+      "第1阶段：基座放苹果 ×2、小麦 ×3。持续15秒，每秒消耗3点源能。",
+      "开始：先摆第一阶段的供品，每座只放1件。拿秘典右键核心检查，确认无误后主手空着右键核心。基座空出来后，按阶段顺序补后续供品。",
+      "准备费用：以上各阶段共消耗45点源能。",
+      "成功率：不放稳固物时是80%。每件同类有效稳固物增加4个百分点，最多到98%。",
+      "准备失败会让阵旁玩家各损失4点理智，主动取消准备时各损失2点。已经消耗的普通供品和源能不退；失败时中心物品仍留在核心里。",
+      "@ref/ritual/forbidden_hex:white_call_animals|",
+      "@link/forbidden_hex:ritual_layout|",
+      "@link/forbidden_hex:ritual_offerings|"
+    ]
+  ],
+  "white_restore_sanity": [
+    [
+      "走出阵时，我终于认出了整晚都在敲窗的东西。是屋檐松了的一根绳。",
+      "作用：为核心6格内需要帮助的玩家恢复理智，每人最多恢复8点。",
+      "玩家的理智不能超过本人当前的理智上限，已经接近上限时会少恢复一些。",
+      "摆阵：用白色粉笔画好通用阵图的12处符文，摆好8座仪式基座。核心里放入蜂蜜瓶 ×1。",
+      "第1阶段：基座放虞美人 ×2、紫水晶碎片 ×2。持续10秒，每秒消耗2点源能。",
+      "开始：先摆第一阶段的供品，每座只放1件。拿秘典右键核心检查，确认无误后主手空着右键核心。基座空出来后，按阶段顺序补后续供品。",
+      "准备费用：以上各阶段共消耗20点源能。",
+      "成功率：不放稳固物时是85%。每件同类有效稳固物增加4个百分点，最多到98%。",
+      "准备失败会让阵旁玩家各损失3点理智，主动取消准备时各损失2点。已经消耗的普通供品和源能不退；失败时中心物品仍留在核心里。",
+      "@ref/ritual/forbidden_hex:white_restore_sanity|",
+      "@link/forbidden_hex:ritual_layout|",
+      "@link/forbidden_hex:ritual_offerings|"
+    ]
+  ],
+  "white_restore_mana": [
+    [
+      "学徒盯着自己空了一半的魔力池，看了很久。眼前那张用废的练习纸，又被他翻了过来。",
+      "作用：为核心6格内的玩家恢复白色魔力，每人最多100点。",
+      "让需要魔力的玩家站到阵旁。恢复量不会超过各自魔力池的容量；先拿秘典检查本次能恢复多少。",
+      "摆阵：用白色粉笔画好通用阵图的12处符文，摆好8座仪式基座。核心里放入发光浆果 ×1。",
+      "第1阶段：基座放青金石 ×4、糖 ×2。持续12秒，每秒消耗3点源能。",
+      "开始：先摆第一阶段的供品，每座只放1件。拿秘典右键核心检查，确认无误后主手空着右键核心。基座空出来后，按阶段顺序补后续供品。",
+      "准备费用：以上各阶段共消耗36点源能。",
+      "成功率：不放稳固物时是85%。每件同类有效稳固物增加4个百分点，最多到98%。",
+      "准备失败会让阵旁玩家各损失4点理智，主动取消准备时各损失2点。已经消耗的普通供品和源能不退；失败时中心物品仍留在核心里。",
+      "@ref/ritual/forbidden_hex:white_restore_mana|",
+      "@link/forbidden_hex:ritual_layout|",
+      "@link/forbidden_hex:ritual_offerings|"
+    ]
+  ],
+  "white_local_haste": [
+    [
+      "两畦麦子同时播下。收割时，篱笆这头先传来磨镰刀的声音。",
+      "作用：在1分钟内加快核心6格内作物的生长和成年动物的繁殖等待。",
+      "作物自然生长时可多长一阶，成年动物会更快结束繁殖冷却。范围不要与另一处局部时间仪式重叠；启动者要留在同一维度并有使用权限。",
+      "摆阵：用白色粉笔画好通用阵图的12处符文，摆好8座仪式基座。核心里放入糖 ×1。",
+      "第1阶段：基座放时钟 ×1、骨粉 ×3。持续15秒，每秒消耗3点源能。",
+      "开始：先摆第一阶段的供品，每座只放1件。拿秘典右键核心检查，确认无误后主手空着右键核心。基座空出来后，按阶段顺序补后续供品。",
+      "准备费用：以上各阶段共消耗45点源能。",
+      "成功率：不放稳固物时是80%。每件同类有效稳固物增加4个百分点，最多到98%。",
+      "准备失败会让阵旁玩家各损失4点理智，主动取消准备时各损失2点。已经消耗的普通供品和源能不退；失败时中心物品仍留在核心里。",
+      "@ref/ritual/forbidden_hex:white_local_haste|",
+      "@link/forbidden_hex:ritual_layout|",
+      "@link/forbidden_hex:ritual_offerings|"
+    ]
+  ],
+  "white_local_slow": [
+    [
+      "雨毁了晒场。田主把最后一畦麦子留在青色，终于赶在它熟透前补好了屋顶。",
+      "作用：在1分钟内减慢核心6格内作物的生长和成年动物的繁殖等待。",
+      "约一半自然生长机会会被跳过，动物要等更久才能再次繁殖。范围不要与另一处局部时间仪式重叠。",
+      "摆阵：用白色粉笔画好通用阵图的12处符文，摆好8座仪式基座。核心里放入蜘蛛网 ×1。",
+      "第1阶段：基座放时钟 ×1、黏液球 ×3。持续15秒，每秒消耗3点源能。",
+      "开始：先摆第一阶段的供品，每座只放1件。拿秘典右键核心检查，确认无误后主手空着右键核心。基座空出来后，按阶段顺序补后续供品。",
+      "准备费用：以上各阶段共消耗45点源能。",
+      "成功率：不放稳固物时是80%。每件同类有效稳固物增加4个百分点，最多到98%。",
+      "准备失败会让阵旁玩家各损失4点理智，主动取消准备时各损失2点。已经消耗的普通供品和源能不退；失败时中心物品仍留在核心里。",
+      "@ref/ritual/forbidden_hex:white_local_slow|",
+      "@link/forbidden_hex:ritual_layout|",
+      "@link/forbidden_hex:ritual_offerings|"
+    ]
+  ],
+  "white_dimension_haste": [
+    [
+      "钟匠以为所有挂钟都慢了，直到他看见窗棂的影子滑过一整道砖缝。",
+      "作用：让主世界的白天和夜晚走得快一倍，持续1分钟。世界的昼夜循环必须开启。",
+      "它只改变日月移动的速度。作物、机器、仪式和每秒供能仍按平常速度运行。血月或其他昼夜仪式生效时不能叠加。",
+      "摆阵：用白色粉笔画好通用阵图的12处符文，摆好8座仪式基座。核心里放入阳光探测器 ×1。",
+      "第1阶段：基座放糖 ×4、紫水晶碎片 ×2。持续10秒，每秒消耗5点源能。",
+      "第2阶段：基座放糖 ×4、紫水晶碎片 ×2。持续10秒，每秒消耗5点源能。",
+      "开始：先摆第一阶段的供品，每座只放1件。拿秘典右键核心检查，确认无误后主手空着右键核心。基座空出来后，按阶段顺序补后续供品。",
+      "准备费用：以上各阶段共消耗100点源能。",
+      "成功率：不放稳固物时是70%。每件同类有效稳固物增加4个百分点，最多到98%。",
+      "准备失败会让阵旁玩家各损失6点理智，主动取消准备时各损失3点。已经消耗的普通供品和源能不退；失败时中心物品仍留在核心里。",
+      "@ref/ritual/forbidden_hex:white_dimension_haste|",
+      "@link/forbidden_hex:ritual_layout|",
+      "@link/forbidden_hex:ritual_offerings|"
+    ]
+  ],
+  "white_dimension_slow": [
+    [
+      "摆渡人多送了一船人过河。最后的乘客上岸时，夕阳还挂在他打结的那根缆绳上。",
+      "作用：让主世界的白天和夜晚走得慢一半，持续1分钟。世界的昼夜循环必须开启。",
+      "它不会让机器、其他仪式或每秒供能一起变慢。先等血月或其他昼夜仪式结束。",
+      "摆阵：用白色粉笔画好通用阵图的12处符文，摆好8座仪式基座。核心里放入阳光探测器 ×1。",
+      "第1阶段：基座放黏液球 ×4、下界石英 ×2。持续10秒，每秒消耗5点源能。",
+      "第2阶段：基座放黏液球 ×4、下界石英 ×2。持续10秒，每秒消耗5点源能。",
+      "开始：先摆第一阶段的供品，每座只放1件。拿秘典右键核心检查，确认无误后主手空着右键核心。基座空出来后，按阶段顺序补后续供品。",
+      "准备费用：以上各阶段共消耗100点源能。",
+      "成功率：不放稳固物时是70%。每件同类有效稳固物增加4个百分点，最多到98%。",
+      "准备失败会让阵旁玩家各损失6点理智，主动取消准备时各损失3点。已经消耗的普通供品和源能不退；失败时中心物品仍留在核心里。",
+      "@ref/ritual/forbidden_hex:white_dimension_slow|",
+      "@link/forbidden_hex:ritual_layout|",
+      "@link/forbidden_hex:ritual_offerings|"
+    ]
+  ],
+  "red_blood_to_mana": [
+    [
+      "那张收据上只有半个红点。抄经人把它摊到灯下，认真补写了换来的五点魔力。",
+      "作用：用你自己的生命换取生命魔力。每0.5点生命换5点魔力，一次最多消耗4点生命。",
+      "生命魔力池至少要空出5点，并且付费后你仍须存活。先拿秘典查看这次实际扣多少生命、恢复多少魔力。",
+      "摆阵：用红色粉笔画好通用阵图的12处符文，摆好8座仪式基座。核心里放入恶魂之泪 ×1。",
+      "第1阶段：基座放红石粉 ×4、下界疣 ×2。持续10秒，每秒消耗2点源能。",
+      "第2阶段：基座不用补普通供品。持续5秒，每秒消耗2点源能。",
+      "开始：先摆第一阶段的供品，每座只放1件。拿秘典右键核心检查，确认无误后主手空着右键核心。基座空出来后，按阶段顺序补后续供品。",
+      "准备费用：以上各阶段共消耗30点源能。",
+      "成功率：不放稳固物时是70%。每件同类有效稳固物增加4个百分点，最多到98%。",
+      "准备失败会让阵旁玩家各损失4点理智，主动取消准备时各损失2点。已经消耗的普通供品和源能不退；失败时中心物品仍留在核心里。",
+      "更合适的稳固物：灵魂烛簇额外加4个百分点。同一件若同时符合种类和特性，只取较高的一项额外加成。",
+      "@ref/ritual/forbidden_hex:red_blood_to_mana|",
+      "@link/forbidden_hex:ritual_layout|",
+      "@link/forbidden_hex:ritual_offerings|"
+    ]
+  ],
+  "red_sanity_wager": [
+    [
+      "拳手把最后一下留给木桩。等他伸手取水时，碗沿却重得举不起来。",
+      "作用：暂时提高你的攻击力和攻击速度。开始时至少要有30点理智，启动后先扣15点理智。",
+      "强化持续1分钟，之后虚弱30秒。上一份赌约还没结束时，不能再开一次。",
+      "摆阵：用红色粉笔画好通用阵图的12处符文，摆好8座仪式基座。核心里放入下界合金碎片 ×1。",
+      "第1阶段：基座放下界石英 ×4、发酵蛛眼 ×2。持续15秒，每秒消耗3点源能。",
+      "开始：先摆第一阶段的供品，每座只放1件。拿秘典右键核心检查，确认无误后主手空着右键核心。基座空出来后，按阶段顺序补后续供品。",
+      "准备费用：以上各阶段共消耗45点源能。",
+      "成功率：不放稳固物时是60%。每件同类有效稳固物增加4个百分点，最多到95%。",
+      "准备失败会让阵旁玩家各损失6点理智，主动取消准备时各损失3点。已经消耗的普通供品和源能不退；失败时中心物品仍留在核心里。",
+      "更合适的稳固物：獠牙骨笼额外加5个百分点；带“骨”特性的同类稳固物额外加3个百分点。同一件若同时符合种类和特性，只取较高的一项额外加成。",
+      "@ref/ritual/forbidden_hex:red_sanity_wager|",
+      "@link/forbidden_hex:ritual_layout|",
+      "@link/forbidden_hex:ritual_offerings|"
+    ]
+  ],
+  "red_death_pact": [
+    [
+      "我在遗嘱末尾签了两次。第一笔留给公证人，第二笔在那次塌方后自己褪了色。",
+      "作用：在一个游戏日内替你挡下一次致命伤害。你的最大生命值必须超过4点；订契期间会少4点最大生命值。",
+      "触发后保留1点生命，并击退附近的普通敌人。这次保护随即用完，不能连续挡下多次致命伤害。",
+      "摆阵：用红色粉笔画好通用阵图的12处符文，摆好8座仪式基座。核心里放入灵魂灯笼 ×1。",
+      "第1阶段：基座放灵魂沙 ×4、金块 ×1。持续15秒，每秒消耗3点源能。",
+      "第2阶段：基座不用补普通供品。由启动仪式的人支付2点生命，付费时生命必须多于这个数。持续5秒，每秒消耗4点源能。",
+      "开始：先摆第一阶段的供品，每座只放1件。拿秘典右键核心检查，确认无误后主手空着右键核心。基座空出来后，按阶段顺序补后续供品。",
+      "准备费用：以上各阶段共消耗65点源能。",
+      "成功率：不放稳固物时是55%。每件同类有效稳固物增加4个百分点，最多到92%。",
+      "准备失败会让阵旁玩家各损失8点理智，主动取消准备时各损失4点。已经消耗的普通供品和源能不退；失败时中心物品仍留在核心里。",
+      "更合适的稳固物：灵魂烛簇额外加6个百分点；带“光”特性的同类稳固物额外加3个百分点。同一件若同时符合种类和特性，只取较高的一项额外加成。",
+      "@ref/ritual/forbidden_hex:red_death_pact|",
+      "@link/forbidden_hex:ritual_layout|",
+      "@link/forbidden_hex:ritual_offerings|"
+    ]
+  ],
+  "red_soul_harvest": [
+    [
+      "猎人拿来一只空瓶，等到最后也没拔塞子。碎片要拾起来，和落在草里的牙齿一样。",
+      "作用：在5分钟内，让核心8格内死亡的动物和普通敌对生物额外掉落灵魂碎片。",
+      "动物额外掉1片，普通敌对生物额外掉2片。碎片掉在地上，要自己拾取。维持期间每秒另耗1点源能。",
+      "摆阵：用红色粉笔画好通用阵图的12处符文，摆好8座仪式基座。核心里放入灵魂灯笼 ×1。",
+      "第1阶段：基座放骨块 ×4、灵魂土 ×4。持续10秒，每秒消耗2点源能。",
+      "开始：先摆第一阶段的供品，每座只放1件。拿秘典右键核心检查，确认无误后主手空着右键核心。基座空出来后，按阶段顺序补后续供品。",
+      "准备费用：以上各阶段共消耗20点源能。",
+      "成功率：不放稳固物时是65%。每件同类有效稳固物增加4个百分点，最多到95%。",
+      "准备失败会让阵旁玩家各损失5点理智，主动取消准备时各损失3点。已经消耗的普通供品和源能不退；失败时中心物品仍留在核心里。",
+      "更合适的稳固物：熔渣坩埚额外加4个百分点；带“容器”特性的同类稳固物额外加3个百分点。同一件若同时符合种类和特性，只取较高的一项额外加成。",
+      "@ref/ritual/forbidden_hex:red_soul_harvest|",
+      "@link/forbidden_hex:ritual_layout|",
+      "@link/forbidden_hex:ritual_offerings|"
+    ]
+  ],
+  "red_flame_ward": [
+    [
+      "守夜人没带火把。每当有僵尸靠近篱笆，他就借那一瞬火光数清羊群。",
+      "作用：攻击进入核心8格内的普通敌对生物，并让它们燃烧4秒。免疫火焰的生物不会被挡住。",
+      "最多维持3分钟，每秒另耗2点源能。它不会建起实体围墙。",
+      "摆阵：用红色粉笔画好通用阵图的12处符文，摆好8座仪式基座。核心里放入烈焰棒 ×1。",
+      "第1阶段：基座放岩浆膏 ×4、营火 ×1。持续15秒，每秒消耗3点源能。",
+      "开始：先摆第一阶段的供品，每座只放1件。拿秘典右键核心检查，确认无误后主手空着右键核心。基座空出来后，按阶段顺序补后续供品。",
+      "准备费用：以上各阶段共消耗45点源能。",
+      "成功率：不放稳固物时是60%。每件同类有效稳固物增加4个百分点，最多到95%。",
+      "准备失败会让阵旁玩家各损失6点理智，主动取消准备时各损失3点。已经消耗的普通供品和源能不退；失败时中心物品仍留在核心里。",
+      "更合适的稳固物：熔渣坩埚额外加5个百分点；带“火焰”特性的同类稳固物额外加4个百分点。同一件若同时符合种类和特性，只取较高的一项额外加成。",
+      "@ref/ritual/forbidden_hex:red_flame_ward|",
+      "@link/forbidden_hex:ritual_layout|",
+      "@link/forbidden_hex:ritual_offerings|"
+    ]
+  ],
+  "red_ember_rain": [
+    [
+      "一粒余烬在雨里追上了骷髅。篱笆另一边，农夫翻开手掌，里面的干草一根也没焦。",
+      "作用：在核心12格内选择普通敌对生物，用火焰攻击它们。离玩家4格以内的目标不会被选中。",
+      "持续30秒，每秒另耗4点源能。先确认范围内有合适的敌人，再开始仪式。",
+      "摆阵：用红色粉笔画好通用阵图的12处符文，摆好8座仪式基座。核心里放入火焰弹 ×1。",
+      "第1阶段：基座放烈焰粉 ×6。持续15秒，每秒消耗4点源能。",
+      "第2阶段：基座不用补普通供品。由启动仪式的人支付2点生命，付费时生命必须多于这个数。持续5秒，每秒消耗4点源能。",
+      "开始：先摆第一阶段的供品，每座只放1件。拿秘典右键核心检查，确认无误后主手空着右键核心。基座空出来后，按阶段顺序补后续供品。",
+      "准备费用：以上各阶段共消耗80点源能。",
+      "成功率：不放稳固物时是55%。每件同类有效稳固物增加4个百分点，最多到92%。",
+      "准备失败会让阵旁玩家各损失8点理智，主动取消准备时各损失4点。已经消耗的普通供品和源能不退；失败时中心物品仍留在核心里。",
+      "更合适的稳固物：灵魂烛簇额外加5个百分点；带“火焰”特性的同类稳固物额外加4个百分点。同一件若同时符合种类和特性，只取较高的一项额外加成。",
+      "@ref/ritual/forbidden_hex:red_ember_rain|",
+      "@link/forbidden_hex:ritual_layout|",
+      "@link/forbidden_hex:ritual_offerings|"
+    ]
+  ],
+  "red_scorched_ground": [
+    [
+      "雪地里只剩一列从林边走来的脚印。第二天开始，守卫把岗亭挪到了路上。",
+      "作用：在20分钟内阻止核心16格内的普通敌对生物自然生成，每秒另耗1点源能。",
+      "已经存在的敌人仍能走进来。这道仪式不能代替围墙或清理现有怪物。",
+      "摆阵：用红色粉笔画好通用阵图的12处符文，摆好8座仪式基座。核心里放入火焰弹 ×1。",
+      "第1阶段：基座放黑曜石 ×4、熔岩桶 ×1。持续20秒，每秒消耗3点源能。",
+      "开始：先摆第一阶段的供品，每座只放1件。拿秘典右键核心检查，确认无误后主手空着右键核心。基座空出来后，按阶段顺序补后续供品。",
+      "准备费用：以上各阶段共消耗60点源能。",
+      "成功率：不放稳固物时是65%。每件同类有效稳固物增加4个百分点，最多到95%。",
+      "准备失败会让阵旁玩家各损失5点理智，主动取消准备时各损失3点。已经消耗的普通供品和源能不退；失败时中心物品仍留在核心里。",
+      "更合适的稳固物：黑曜基石额外加2个百分点。同一件若同时符合种类和特性，只取较高的一项额外加成。",
+      "@ref/ritual/forbidden_hex:red_scorched_ground|",
+      "@link/forbidden_hex:ritual_layout|",
+      "@link/forbidden_hex:ritual_offerings|"
+    ]
+  ],
+  "red_summon_wraith": [
+    [
+      "我递出两根蜡烛。来客谁也没接，只一左一右跟在我身后，穿过了还锁着的门。",
+      "作用：召来两只以恼鬼形态出现的亡魂，跟随你作战，最多停留3分钟。",
+      "核心旁要留出两处安全位置。第二阶段还要再放2块灵魂沙，并由启动者支付3点生命。",
+      "摆阵：用红色粉笔画好通用阵图的12处符文，摆好8座仪式基座。核心里放入凋灵骷髅头颅 ×1。",
+      "第1阶段：基座放骨块 ×6、灵魂沙 ×2。持续15秒，每秒消耗4点源能。",
+      "第2阶段：基座放灵魂沙 ×2。由启动仪式的人支付3点生命，付费时生命必须多于这个数。持续5秒，每秒消耗4点源能。",
+      "开始：先摆第一阶段的供品，每座只放1件。拿秘典右键核心检查，确认无误后主手空着右键核心。基座空出来后，按阶段顺序补后续供品。",
+      "准备费用：以上各阶段共消耗80点源能。",
+      "成功率：不放稳固物时是55%。每件同类有效稳固物增加4个百分点，最多到92%。",
+      "准备失败会让阵旁玩家各损失8点理智，主动取消准备时各损失4点。已经消耗的普通供品和源能不退；失败时中心物品仍留在核心里。",
+      "更合适的稳固物：獠牙骨笼额外加6个百分点。同一件若同时符合种类和特性，只取较高的一项额外加成。",
+      "@ref/ritual/forbidden_hex:red_summon_wraith|",
+      "@link/forbidden_hex:ritual_layout|",
+      "@link/forbidden_hex:ritual_offerings|"
+    ]
+  ],
+  "red_soul_subjugate": [
+    [
+      "骷髅第一次走在我身后时，我每过一道门就回头。十分钟后，它先停住了脚。",
+      "作用：让一只普通敌对生物暂时跟随你，最多10分钟。先把它的生命降到最大生命的30%或以下。",
+      "阵内只能有一只符合条件的目标。开始时会记住它，结束时它仍须在阵内；不能中途换成另一只。",
+      "摆阵：用红色粉笔画好通用阵图的12处符文，摆好8座仪式基座。核心里放入锁链 ×1。",
+      "第1阶段：基座放金粒 ×8。持续10秒，每秒消耗3点源能。",
+      "第2阶段：基座不用补普通供品。由启动仪式的人支付2点生命，付费时生命必须多于这个数。持续5秒，每秒消耗4点源能。",
+      "开始：先摆第一阶段的供品，每座只放1件。拿秘典右键核心检查，确认无误后主手空着右键核心。基座空出来后，按阶段顺序补后续供品。",
+      "准备费用：以上各阶段共消耗50点源能。",
+      "成功率：不放稳固物时是50%。每件同类有效稳固物增加4个百分点，最多到90%。",
+      "准备失败会让阵旁玩家各损失8点理智，主动取消准备时各损失4点。已经消耗的普通供品和源能不退；失败时中心物品仍留在核心里。",
+      "更合适的稳固物：悬锁灯额外加5个百分点；带“金属”特性的同类稳固物额外加4个百分点。同一件若同时符合种类和特性，只取较高的一项额外加成。",
+      "@ref/ritual/forbidden_hex:red_soul_subjugate|",
+      "@link/forbidden_hex:ritual_layout|",
+      "@link/forbidden_hex:ritual_offerings|"
+    ]
+  ],
+  "red_call_wither_skeleton": [
+    [
+      "守桥人把三道刻痕凿在桥墩上。隔天我才知道，他数的是出现在他身后的脚步。",
+      "作用：在下界召来一只凋灵骷髅。先在核心旁留出能容纳它的空地。",
+      "每座祭坛每天最多召3只；核心16格内已有4只时不能继续召唤。",
+      "摆阵：用红色粉笔画好通用阵图的12处符文，摆好8座仪式基座。核心里放入凋灵骷髅头颅 ×1。",
+      "第1阶段：基座放煤炭块 ×4、骨块 ×4。持续12秒，每秒消耗4点源能。",
+      "第2阶段：基座放灵魂沙 ×4。持续8秒，每秒消耗4点源能。",
+      "开始：先摆第一阶段的供品，每座只放1件。拿秘典右键核心检查，确认无误后主手空着右键核心。基座空出来后，按阶段顺序补后续供品。",
+      "准备费用：以上各阶段共消耗80点源能。",
+      "成功率：不放稳固物时是70%。每件同类有效稳固物增加4个百分点，最多到95%。",
+      "准备失败会让阵旁玩家各损失4点理智，主动取消准备时各损失2点。已经消耗的普通供品和源能不退；失败时中心物品仍留在核心里。",
+      "更合适的稳固物：黑曜基石额外加2个百分点。同一件若同时符合种类和特性，只取较高的一项额外加成。",
+      "@ref/ritual/forbidden_hex:red_call_wither_skeleton|",
+      "@link/forbidden_hex:ritual_layout|",
+      "@link/forbidden_hex:ritual_offerings|"
+    ]
+  ],
+  "red_meteor_strike": [
+    [
+      "勘测员在石头上刻了自己的姓。尘土散尽，四周都是碎岩，那个姓还在原地。",
+      "作用：让陨石落到你自己的寻路石附近。先用自己的印记绑定亲手放下的寻路石，再把印记放到基座上。",
+      "寻路石必须在同一维度、区块已经加载，距离核心不超过256格。先拿秘典核对落点坐标。",
+      "最后阶段会看见陨石落下。冲击会伤害附近生物并破坏允许破坏的方块；寻路石保留。",
+      "摆阵：用红色粉笔画好通用阵图的12处符文，摆好8座仪式基座。核心里放入火焰弹 ×1。",
+      "第1阶段：基座放岩浆块 ×4、黑曜石 ×2。另用一座放绑定好的寻路石印记，这份凭证会保留。持续20秒，每秒消耗4点源能。",
+      "第2阶段：基座不用补普通供品。由启动仪式的人支付2点生命，付费时生命必须多于这个数。持续5秒，每秒消耗6点源能。",
+      "第3阶段：基座不用补普通供品。持续5秒，每秒消耗6点源能。",
+      "开始：先摆第一阶段的供品，每座只放1件。拿秘典右键核心检查，确认无误后主手空着右键核心。基座空出来后，按阶段顺序补后续供品。",
+      "准备费用：以上各阶段共消耗140点源能。",
+      "成功率：不放稳固物时是45%。每件同类有效稳固物增加4个百分点，最多到90%。",
+      "准备失败会让阵旁玩家各损失10点理智，主动取消准备时各损失5点。已经消耗的普通供品和源能不退；失败时中心物品仍留在核心里。",
+      "更合适的稳固物：灵魂烛簇额外加5个百分点；带“火焰”特性的同类稳固物额外加4个百分点。同一件若同时符合种类和特性，只取较高的一项额外加成。",
+      "@ref/ritual/forbidden_hex:red_meteor_strike|",
+      "@ref/recipe/forbidden_hex:forbidden_hex_waystone|",
+      "@ref/recipe/forbidden_hex:forbidden_hex_waystone_mark|",
+      "@link/forbidden_hex:ritual_layout|",
+      "@link/forbidden_hex:ritual_offerings|"
+    ]
+  ],
+  "ender_waystone_migration": [
+    [
+      "赶羊的小姑娘在两座山头各数了一遍。第八只总拖到最后，这次它也一点没改。",
+      "作用：把阵内1至8只合适的生物，一起送到你的寻路石旁。先绑定自己的寻路石印记，并放到基座上。",
+      "把生物留在核心周围9格宽、4格高的阵内。开始时就确定名单，不能中途换一群。寻路石要在同一维度、区块已加载，附近要放得下整群生物。",
+      "传送数量会影响费用，水平距离超过512格时费用再翻倍；512格不是最远距离。先拿秘典查看这次实际总价。",
+      "摆阵：用末影粉笔画好通用阵图的12处符文，摆好8座仪式基座。核心里放入末地水晶 ×1。",
+      "第1阶段：基座放末影珍珠 ×4。另用一座放绑定好的寻路石印记，这份凭证会保留。持续15秒，基础每秒消耗3点源能。",
+      "第2阶段：基座放紫颂果 ×4。持续15秒，每秒基础3点源能，再按本次传送的每只生物增加1点；距离加价另算。",
+      "开始：先摆第一阶段的供品，每座只放1件。拿秘典右键核心检查，确认无误后主手空着右键核心。基座空出来后，按阶段顺序补后续供品。",
+      "准备费用：传送1只需105点源能，每增加1只再加15点。核心到寻路石水平距离超过512格时，总价再翻倍。",
+      "仪式图中标着“基础”的费用还没加上大小、数量或距离的影响。按上面的实际用量准备，再拿秘典检查核心显示的本次费用。",
+      "成功率：不放稳固物时是50%。每件同类有效稳固物增加3个百分点，最多到90%。",
+      "准备失败会让阵旁玩家各损失6点理智，主动取消准备时各损失3点。已经消耗的普通供品和源能不退；失败时中心物品仍留在核心里。",
+      "更合适的稳固物：星砂沙漏额外加5个百分点；带“时间”特性的同类稳固物额外加4个百分点。同一件若同时符合种类和特性，只取较高的一项额外加成。",
+      "@ref/ritual/forbidden_hex:ender_waystone_migration|",
+      "@ref/recipe/forbidden_hex:forbidden_hex_waystone|",
+      "@ref/recipe/forbidden_hex:forbidden_hex_waystone_mark|",
+      "@link/forbidden_hex:ritual_layout|",
+      "@link/forbidden_hex:ritual_offerings|"
+    ]
+  ],
+  "ender_self_warp": [
+    [
+      "鞋匠叫我出门前踩一下湿泥。再睁眼，两只泥脚印已经落在百里外的客栈门口。",
+      "作用：把你自己送到寻路石旁。用自己的空白印记绑定亲手放下的寻路石，再放到基座上。",
+      "寻路石必须在同一维度，目的地区块已经加载并有安全落脚的位置。印记和寻路石保留。核心到寻路石的水平距离超过1024格时，准备费用从45点变为90点源能。",
+      "摆阵：用末影粉笔画好通用阵图的12处符文，摆好8座仪式基座。核心里放入末影之眼 ×1。",
+      "第1阶段：基座放紫颂果 ×4。另用一座放绑定好的寻路石印记，这份凭证会保留。持续15秒，基础每秒消耗3点源能。",
+      "开始：先摆第一阶段的供品，每座只放1件。拿秘典右键核心检查，确认无误后主手空着右键核心。基座空出来后，按阶段顺序补后续供品。",
+      "准备费用：未加价时共45点源能。按本篇说明计算的水平距离超过1024格时，费用翻倍。先拿秘典确认本次总价。",
+      "仪式图中标着“基础”的费用还没加上大小、数量或距离的影响。按上面的实际用量准备，再拿秘典检查核心显示的本次费用。",
+      "成功率：不放稳固物时是65%。每件同类有效稳固物增加3个百分点，最多到95%。",
+      "准备失败会让阵旁玩家各损失4点理智，主动取消准备时各损失2点。已经消耗的普通供品和源能不退；失败时中心物品仍留在核心里。",
+      "更合适的稳固物：星砂沙漏额外加5个百分点；带“时间”特性的同类稳固物额外加3个百分点。同一件若同时符合种类和特性，只取较高的一项额外加成。",
+      "@ref/ritual/forbidden_hex:ender_self_warp|",
+      "@ref/recipe/forbidden_hex:forbidden_hex_waystone|",
+      "@ref/recipe/forbidden_hex:forbidden_hex_waystone_mark|",
+      "@link/forbidden_hex:ritual_layout|",
+      "@link/forbidden_hex:ritual_offerings|"
+    ]
+  ],
+  "ender_dimension_gate": [
+    [
+      "门开时铁匠递来一只热面包。我刚伸手接住，另一头已经催他回去看炉火了。",
+      "作用：在核心和你的寻路石之间开一对可往返的门，最多保持1分钟。把绑定好的自有寻路石印记放在基座上。",
+      "两端都要有能通过、能落脚的空地。基础准备费用160点源能，开门后每秒另耗4点。跨维度，或同维度水平距离超过1024格时，这两种源能费用都翻倍。供能中断会直接关闭门。",
+      "摆阵：用末影粉笔画好通用阵图的12处符文，摆好8座仪式基座。核心里放入末地水晶 ×1。",
+      "第1阶段：基座放龙息 ×2、黑曜石 ×4。另用一座放绑定好的寻路石印记，这份凭证会保留。持续20秒，基础每秒消耗5点源能。",
+      "第2阶段：基座不用补普通供品。由启动仪式的人支付6点生命，付费时生命必须多于这个数。持续10秒，基础每秒消耗6点源能。",
+      "开始：先摆第一阶段的供品，每座只放1件。拿秘典右键核心检查，确认无误后主手空着右键核心。基座空出来后，按阶段顺序补后续供品。",
+      "准备费用：未加价时共160点源能。按本篇说明计算的水平距离超过1024格时，费用翻倍，跨维度开门也翻倍。先拿秘典确认本次总价。",
+      "仪式图中标着“基础”的费用还没加上大小、数量或距离的影响。按上面的实际用量准备，再拿秘典检查核心显示的本次费用。",
+      "成功率：不放稳固物时是45%。每件同类有效稳固物增加3个百分点，最多到88%。",
+      "准备失败会让阵旁玩家各损失10点理智，主动取消准备时各损失5点。已经消耗的普通供品和源能不退；失败时中心物品仍留在核心里。",
+      "更合适的稳固物：虚空之眼额外加5个百分点；紫晶花簇额外加4个百分点。同一件若同时符合种类和特性，只取较高的一项额外加成。",
+      "@ref/ritual/forbidden_hex:ender_dimension_gate|",
+      "@ref/recipe/forbidden_hex:forbidden_hex_waystone|",
+      "@ref/recipe/forbidden_hex:forbidden_hex_waystone_mark|",
+      "@link/forbidden_hex:ritual_layout|",
+      "@link/forbidden_hex:ritual_offerings|"
+    ]
+  ],
+  "ender_fall_recall": [
+    [
+      "绳索落到底时，井底传来一声脆响。是我的灯。人已经坐回井口的石阶上。",
+      "作用：在一个游戏日内，遇到一次致命跌落或虚空伤害时，把你送回这座核心旁。",
+      "你必须与核心处于同一维度，核心区块保持加载，并且旁边有安全落点。只有成功传送才会用掉这次保护。",
+      "摆阵：用末影粉笔画好通用阵图的12处符文，摆好8座仪式基座。核心里放入紫颂花 ×1。",
+      "第1阶段：基座放末影珍珠 ×2、羽毛 ×4。持续10秒，每秒消耗2点源能。",
+      "开始：先摆第一阶段的供品，每座只放1件。拿秘典右键核心检查，确认无误后主手空着右键核心。基座空出来后，按阶段顺序补后续供品。",
+      "准备费用：以上各阶段共消耗20点源能。",
+      "成功率：不放稳固物时是70%。每件同类有效稳固物增加3个百分点，最多到98%。",
+      "准备失败会让阵旁玩家各损失4点理智，主动取消准备时各损失2点。已经消耗的普通供品和源能不退；失败时中心物品仍留在核心里。",
+      "更合适的稳固物：倒悬末地烛额外加4个百分点。同一件若同时符合种类和特性，只取较高的一项额外加成。",
+      "@ref/ritual/forbidden_hex:ender_fall_recall|",
+      "@link/forbidden_hex:ritual_layout|",
+      "@link/forbidden_hex:ritual_offerings|"
+    ]
+  ],
+  "ender_phase_body": [
+    [
+      "靶场上那支箭还钉在木桩里。那天回家我绕了远路，避开一条平时能蹚过的小溪。",
+      "作用：给你2分钟的相位保护。受到普通近战或投射物攻击时，有35%的机会瞬移4至8格来躲开。",
+      "成功躲开后要等3秒才能再次触发。附近要有安全空地；这段时间碰到水会每秒损失1点生命。",
+      "摆阵：用末影粉笔画好通用阵图的12处符文，摆好8座仪式基座。核心里放入末影之眼 ×1。",
+      "第1阶段：基座放末影珍珠 ×4、紫水晶碎片 ×2。持续8秒，每秒消耗3点源能。",
+      "第2阶段：基座放末影珍珠 ×4、紫水晶碎片 ×2。持续7秒，每秒消耗3点源能。",
+      "开始：先摆第一阶段的供品，每座只放1件。拿秘典右键核心检查，确认无误后主手空着右键核心。基座空出来后，按阶段顺序补后续供品。",
+      "准备费用：以上各阶段共消耗45点源能。",
+      "成功率：不放稳固物时是55%。每件同类有效稳固物增加3个百分点，最多到92%。",
+      "准备失败会让阵旁玩家各损失6点理智，主动取消准备时各损失3点。已经消耗的普通供品和源能不退；失败时中心物品仍留在核心里。",
+      "更合适的稳固物：虚空之眼额外加5个百分点；带“眼”特性的同类稳固物额外加4个百分点。同一件若同时符合种类和特性，只取较高的一项额外加成。",
+      "@ref/ritual/forbidden_hex:ender_phase_body|",
+      "@link/forbidden_hex:ritual_layout|",
+      "@link/forbidden_hex:ritual_offerings|"
+    ]
+  ],
+  "ender_void_veil": [
+    [
+      "蜘蛛从我脚边经过。我若没忍住拍它一下，那本夜间观察簿恐怕只能写到第一页。",
+      "作用：让核心6格内的玩家更难被普通敌对生物发现，最多保持2分钟，每秒另耗2点源能。",
+      "已经发现你的敌人仍会追击；你主动攻击某个敌人，也会向它暴露自己。",
+      "摆阵：用末影粉笔画好通用阵图的12处符文，摆好8座仪式基座。核心里放入末影之眼 ×1。",
+      "第1阶段：基座放黑色染料 ×4、紫水晶碎片 ×4。持续15秒，每秒消耗3点源能。",
+      "开始：先摆第一阶段的供品，每座只放1件。拿秘典右键核心检查，确认无误后主手空着右键核心。基座空出来后，按阶段顺序补后续供品。",
+      "准备费用：以上各阶段共消耗45点源能。",
+      "成功率：不放稳固物时是60%。每件同类有效稳固物增加3个百分点，最多到95%。",
+      "准备失败会让阵旁玩家各损失5点理智，主动取消准备时各损失3点。已经消耗的普通供品和源能不退；失败时中心物品仍留在核心里。",
+      "更合适的稳固物：倒悬末地烛额外加5个百分点；带“光”特性的同类稳固物额外加3个百分点。同一件若同时符合种类和特性，只取较高的一项额外加成。",
+      "@ref/ritual/forbidden_hex:ender_void_veil|",
+      "@link/forbidden_hex:ritual_layout|",
+      "@link/forbidden_hex:ritual_offerings|"
+    ]
+  ],
+  "ender_void_repulse": [
+    [
+      "僵尸在沟边留下四串朝内的脚印。我顺着一串往回走，和它一同回到了起点。",
+      "作用：每3秒尝试把核心8格内的普通敌人，移到离核心10至12格的安全位置。",
+      "最多保持90秒，每秒另耗3点源能。外围要有能站立的空地，不能把它当作必定成功的击退。",
+      "摆阵：用末影粉笔画好通用阵图的12处符文，摆好8座仪式基座。核心里放入潜影壳 ×1。",
+      "第1阶段：基座放末影珍珠 ×4、紫珀块 ×4。持续15秒，每秒消耗4点源能。",
+      "开始：先摆第一阶段的供品，每座只放1件。拿秘典右键核心检查，确认无误后主手空着右键核心。基座空出来后，按阶段顺序补后续供品。",
+      "准备费用：以上各阶段共消耗60点源能。",
+      "成功率：不放稳固物时是55%。每件同类有效稳固物增加3个百分点，最多到92%。",
+      "准备失败会让阵旁玩家各损失6点理智，主动取消准备时各损失3点。已经消耗的普通供品和源能不退；失败时中心物品仍留在核心里。",
+      "更合适的稳固物：紫珀基石额外加2个百分点；带“眼”特性的同类稳固物额外加3个百分点。同一件若同时符合种类和特性，只取较高的一项额外加成。",
+      "@ref/ritual/forbidden_hex:ender_void_repulse|",
+      "@link/forbidden_hex:ritual_layout|",
+      "@link/forbidden_hex:ritual_offerings|"
+    ]
+  ],
+  "ender_void_excavate": [
+    [
+      "开掘停下后，墙里留着一只旧木箱。箱底那封寄给下一任矿长的信，连封蜡都还完整。",
+      "作用：挖走你指定方向的一片普通方块。检查核心时面朝开挖方向；站着选边长7格的区域，潜行选边长3格。",
+      "先拿秘典核对区域的两个角。紧贴核心放一个能装下掉落物的容器。范围内区块要已加载，且允许你挖掘；容器装不下的方块会留下。",
+      "3格立方体每秒耗5点源能，共100点；7格立方体每秒耗10点，共200点。选定大小后再检查总价。",
+      "摆阵：用末影粉笔画好通用阵图的12处符文，摆好8座仪式基座。核心里放入末地水晶 ×1。",
+      "第1阶段：基座放黑曜石 ×2、末影珍珠 ×4。持续20秒，小范围每秒耗5点源能，大范围每秒耗10点。",
+      "开始：先摆第一阶段的供品，每座只放1件。拿秘典右键核心检查，确认无误后主手空着右键核心。基座空出来后，按阶段顺序补后续供品。",
+      "准备费用：3格立方体共100点源能，7格立方体共200点。",
+      "仪式图中标着“基础”的费用还没加上大小、数量或距离的影响。按上面的实际用量准备，再拿秘典检查核心显示的本次费用。",
+      "成功率：不放稳固物时是65%。每件同类有效稳固物增加3个百分点，最多到95%。",
+      "准备失败会让阵旁玩家各损失5点理智，主动取消准备时各损失3点。已经消耗的普通供品和源能不退；失败时中心物品仍留在核心里。",
+      "更合适的稳固物：星砂沙漏额外加4个百分点。同一件若同时符合种类和特性，只取较高的一项额外加成。",
+      "@ref/ritual/forbidden_hex:ender_void_excavate|",
+      "@link/forbidden_hex:ritual_layout|",
+      "@link/forbidden_hex:ritual_offerings|"
+    ]
+  ],
+  "ender_call_shulker": [
+    [
+      "我把那块紫色方石当凳子搬了三回。第三回它睁了眼，我便给它让了座。",
+      "作用：在末地召来一只潜影贝。核心旁要留出能让它附着和展开的空位。",
+      "每座祭坛每天最多召2只；核心16格内已经有6只潜影贝时不能继续。",
+      "摆阵：用末影粉笔画好通用阵图的12处符文，摆好8座仪式基座。核心里放入潜影壳 ×1。",
+      "第1阶段：基座放紫颂果 ×4、紫珀块 ×2。持续10秒，每秒消耗4点源能。",
+      "第2阶段：基座放紫颂果 ×4、紫珀块 ×2。持续10秒，每秒消耗4点源能。",
+      "开始：先摆第一阶段的供品，每座只放1件。拿秘典右键核心检查，确认无误后主手空着右键核心。基座空出来后，按阶段顺序补后续供品。",
+      "准备费用：以上各阶段共消耗80点源能。",
+      "成功率：不放稳固物时是65%。每件同类有效稳固物增加3个百分点，最多到95%。",
+      "准备失败会让阵旁玩家各损失4点理智，主动取消准备时各损失2点。已经消耗的普通供品和源能不退；失败时中心物品仍留在核心里。",
+      "更合适的稳固物：紫珀基石额外加2个百分点。同一件若同时符合种类和特性，只取较高的一项额外加成。",
+      "@ref/ritual/forbidden_hex:ender_call_shulker|",
+      "@link/forbidden_hex:ritual_layout|",
+      "@link/forbidden_hex:ritual_offerings|"
+    ]
+  ],
+  "ender_levitation_field": [
+    [
+      "屋顶漏雨那天，泥瓦匠第一次从天花板上向我借梯子，好让他先把工具箱递下来。",
+      "作用：让核心6格内的生物缓慢下落，并间歇向上浮起，最多持续3分钟。",
+      "每秒另耗2点源能。潜行可以避开向上的浮起效果；离开范围后还会短暂保留缓降。",
+      "摆阵：用末影粉笔画好通用阵图的12处符文，摆好8座仪式基座。核心里放入幻翼膜 ×1。",
+      "第1阶段：基座放羽毛 ×4、紫珀块 ×4。持续15秒，每秒消耗3点源能。",
+      "开始：先摆第一阶段的供品，每座只放1件。拿秘典右键核心检查，确认无误后主手空着右键核心。基座空出来后，按阶段顺序补后续供品。",
+      "准备费用：以上各阶段共消耗45点源能。",
+      "成功率：不放稳固物时是65%。每件同类有效稳固物增加3个百分点，最多到95%。",
+      "准备失败会让阵旁玩家各损失4点理智，主动取消准备时各损失2点。已经消耗的普通供品和源能不退；失败时中心物品仍留在核心里。",
+      "更合适的稳固物：紫晶花簇额外加4个百分点。同一件若同时符合种类和特性，只取较高的一项额外加成。",
+      "@ref/ritual/forbidden_hex:ender_levitation_field|",
+      "@link/forbidden_hex:ritual_layout|",
+      "@link/forbidden_hex:ritual_offerings|"
+    ]
+  ],
+  "ender_follow_bond": [
+    [
+      "作用：把阵内的一只生物送到生灵印契绑定的目标旁边。你本人不会跟着传送。先把绑定好的印契放到基座上。",
+      "出发的生物要留在核心周围9格见方、高4格的阵内，阵内只能有一只合适目标。印契绑定的必须是另一只非玩家生物，要在同一维度且已经加载，身旁还要有安全空位。",
+      "开始后，原来选定的生物要一直留在阵内，不能换成另一只。两只都要符合生灵印契的对象要求；不能用BOSS、使魔、别人的宠物或被拴住、骑乘、载客的生物。",
+      "先拿秘典确认两只生物；核心到印契目标的水平距离超过128格时，源能费用翻倍。",
+      "摆阵：用末影粉笔画好通用阵图的12处符文，摆好8座仪式基座。核心里放入紫颂花 ×1。",
+      "第1阶段：基座放末影珍珠 ×2。另用一座放绑定好的生灵印契，这份凭证会保留。持续10秒，基础每秒消耗2点源能。",
+      "第2阶段：基座放紫颂果 ×4。持续15秒，基础每秒消耗3点源能。",
+      "开始：先摆第一阶段的供品，每座只放1件。拿秘典右键核心检查，确认无误后主手空着右键核心。基座空出来后，按阶段顺序补后续供品。",
+      "准备费用：未加价时共65点源能。按本篇说明计算的水平距离超过128格时，费用翻倍。先拿秘典确认本次总价。",
+      "成功率：不放稳固物时是55%。每件同类有效稳固物增加3个百分点，最多到95%。",
+      "准备失败会让阵旁玩家各损失5点理智，主动取消准备时各损失3点。已经消耗的普通供品和源能不退；失败时中心物品仍留在核心里。",
+      "更合适的稳固物：紫晶花簇额外加5个百分点；带“水晶”特性的同类稳固物额外加4个百分点。同一件若同时符合种类和特性，只取较高的一项额外加成。",
+      "@ref/ritual/forbidden_hex:ender_follow_bond|",
+      "@link/forbidden_hex:ritual_layout|",
+      "@link/forbidden_hex:ritual_offerings|"
+    ]
+  ],
+  "ender_mutation_feather": [
+    [
+      "作用：让生灵印契绑定的目标获得缓降，降低下落速度，持续5分钟。",
+      "把绑定好的印契放在基座上。先拿秘典确认目标仍然存在、已经加载，而且允许这道仪式作用于它。印契保留。",
+      "摆阵：用末影粉笔画好通用阵图的12处符文，摆好8座仪式基座。核心里放入幻翼膜 ×1。",
+      "第1阶段：基座放羽毛 ×4。另用一座放绑定好的生灵印契，这份凭证会保留。持续10秒，每秒消耗2点源能。",
+      "开始：先摆第一阶段的供品，每座只放1件。拿秘典右键核心检查，确认无误后主手空着右键核心。基座空出来后，按阶段顺序补后续供品。",
+      "准备费用：以上各阶段共消耗20点源能。",
+      "成功率：不放稳固物时是75%。每件同类有效稳固物增加3个百分点，最多到98%。",
+      "准备失败会让阵旁玩家各损失3点理智，主动取消准备时各损失2点。已经消耗的普通供品和源能不退；失败时中心物品仍留在核心里。",
+      "更合适的稳固物：紫晶花簇额外加4个百分点；带“水晶”特性的同类稳固物额外加3个百分点。同一件若同时符合种类和特性，只取较高的一项额外加成。",
+      "@ref/ritual/forbidden_hex:ender_mutation_feather|",
+      "@link/forbidden_hex:ritual_layout|",
+      "@link/forbidden_hex:ritual_offerings|"
+    ]
+  ],
+  "ender_recall_bound": [
+    [
+      "作用：把生灵印契绑定的生物带到核心旁。目标不能是玩家，要在同一维度且已经加载；核心旁要有安全空位。",
+      "先把印契放基座，拿秘典核对目标。核心到目标的水平距离超过128格时，每秒供能按两倍收取，不计高度差。印契保留。",
+      "摆阵：用末影粉笔画好通用阵图的12处符文，摆好8座仪式基座。核心里放入末影之眼 ×1。",
+      "第1阶段：基座放末影珍珠 ×2。另用一座放绑定好的生灵印契，这份凭证会保留。持续10秒，基础每秒消耗2点源能。",
+      "第2阶段：基座放紫颂果 ×2。持续10秒，基础每秒消耗3点源能。",
+      "开始：先摆第一阶段的供品，每座只放1件。拿秘典右键核心检查，确认无误后主手空着右键核心。基座空出来后，按阶段顺序补后续供品。",
+      "准备费用：未加价时共50点源能。按本篇说明计算的水平距离超过128格时，费用翻倍。先拿秘典确认本次总价。",
+      "成功率：不放稳固物时是60%。每件同类有效稳固物增加3个百分点，最多到95%。",
+      "准备失败会让阵旁玩家各损失4点理智，主动取消准备时各损失2点。已经消耗的普通供品和源能不退；失败时中心物品仍留在核心里。",
+      "更合适的稳固物：虚空之眼额外加5个百分点；带“眼”特性的同类稳固物额外加4个百分点。同一件若同时符合种类和特性，只取较高的一项额外加成。",
+      "@ref/ritual/forbidden_hex:ender_recall_bound|",
+      "@link/forbidden_hex:ritual_layout|",
+      "@link/forbidden_hex:ritual_offerings|",
+      "@link/forbidden_hex:ritual_pacts|"
+    ]
+  ],
+  "ender_swap": [
+    [
+      "作用：交换你和生灵印契绑定目标的位置。双方要在同一维度，都不能骑乘或载着其他生物。",
+      "两个落点都必须安全。先拿秘典确认目标与费用；你到目标的水平距离超过128格时，每秒供能按两倍收取，不计高度差。",
+      "如果对方是玩家，必须在线且不是旁观模式。服务器和双方队伍都要允许玩家互相伤害；已经同意绑定印契也不能绕过这些限制。",
+      "摆阵：用末影粉笔画好通用阵图的12处符文，摆好8座仪式基座。核心里放入末影之眼 ×1。",
+      "第1阶段：基座放末影珍珠 ×4。另用一座放绑定好的生灵印契，这份凭证会保留。持续10秒，基础每秒消耗3点源能。",
+      "开始：先摆第一阶段的供品，每座只放1件。拿秘典右键核心检查，确认无误后主手空着右键核心。基座空出来后，按阶段顺序补后续供品。",
+      "准备费用：未加价时共30点源能。按本篇说明计算的水平距离超过128格时，费用翻倍。先拿秘典确认本次总价。",
+      "成功率：不放稳固物时是60%。每件同类有效稳固物增加3个百分点，最多到95%。",
+      "准备失败会让阵旁玩家各损失4点理智，主动取消准备时各损失2点。已经消耗的普通供品和源能不退；失败时中心物品仍留在核心里。",
+      "更合适的稳固物：虚空之眼额外加5个百分点；带“眼”特性的同类稳固物额外加4个百分点。同一件若同时符合种类和特性，只取较高的一项额外加成。",
+      "@ref/ritual/forbidden_hex:ender_swap|",
+      "@link/forbidden_hex:ritual_layout|",
+      "@link/forbidden_hex:ritual_offerings|"
+    ]
+  ],
+  "red_bound_equal_wound": [
+    [
+      "作用：伤害生灵印契绑定的目标，同时让你承担它实际损失的同等生命。目标离启动者不能超过64格。",
+      "先拿秘典确认目标和这次要承担的伤害，再按核心提示空手确认。最多尝试造成8点伤害；护甲等减伤会影响实际伤害。",
+      "成功后你还会另损失4点理智。承担的反作用伤害可能让你死亡，不会保证给你留下最后1点生命。",
+      "若目标是玩家，必须在线、同维度，不能是创造或旁观模式。服务器要开启玩家互相伤害，双方队伍规则也要允许；绑定印契时的同意不能代替这些条件。",
+      "摆阵：用红色粉笔画好通用阵图的12处符文，摆好8座仪式基座。核心里放入凋灵玫瑰 ×1。",
+      "第1阶段：基座放灵魂沙 ×2。另用一座放绑定好的生灵印契，这份凭证会保留。持续10秒，每秒消耗3点源能。",
+      "第2阶段：基座放下界石英 ×4。持续10秒，每秒消耗4点源能。",
+      "开始：先摆第一阶段的供品，每座只放1件。拿秘典右键核心检查，确认无误后主手空着右键核心。基座空出来后，按阶段顺序补后续供品。",
+      "准备费用：以上各阶段共消耗70点源能。",
+      "成功率：不放稳固物时是50%。每件同类有效稳固物增加4个百分点，最多到90%。",
+      "准备失败会让阵旁玩家各损失10点理智，主动取消准备时各损失5点。已经消耗的普通供品和源能不退；失败时中心物品仍留在核心里。",
+      "更合适的稳固物：獠牙骨笼额外加6个百分点；带“骨”特性的同类稳固物额外加4个百分点。同一件若同时符合种类和特性，只取较高的一项额外加成。",
+      "@ref/ritual/forbidden_hex:red_bound_equal_wound|",
+      "@link/forbidden_hex:ritual_layout|",
+      "@link/forbidden_hex:ritual_offerings|",
+      "@link/forbidden_hex:ritual_pacts|"
+    ]
+  ],
+  "red_drain_life": [
+    [
+      "作用：从核心5格内的合适生物身上取生命，恢复给启动仪式的玩家。每秒最多取1点生命，合计最多恢复10点。",
+      "启动者要受伤并留在阵内；附近也要有能被这道仪式吸取生命的生物。先拿秘典检查目标。",
+      "摆阵：用红色粉笔画好通用阵图的12处符文，摆好8座仪式基座。核心里放入恶魂之泪 ×1。",
+      "第1阶段：基座放下界疣 ×4、发酵蛛眼 ×1。持续10秒，每秒消耗2点源能。",
+      "开始：先摆第一阶段的供品，每座只放1件。拿秘典右键核心检查，确认无误后主手空着右键核心。基座空出来后，按阶段顺序补后续供品。",
+      "准备费用：以上各阶段共消耗20点源能。",
+      "成功率：不放稳固物时是60%。每件同类有效稳固物增加4个百分点，最多到95%。",
+      "准备失败会让阵旁玩家各损失6点理智，主动取消准备时各损失3点。已经消耗的普通供品和源能不退；失败时中心物品仍留在核心里。",
+      "更合适的稳固物：獠牙骨笼额外加5个百分点；带“骨”特性的同类稳固物额外加3个百分点。同一件若同时符合种类和特性，只取较高的一项额外加成。",
+      "@ref/ritual/forbidden_hex:red_drain_life|",
+      "@link/forbidden_hex:ritual_layout|",
+      "@link/forbidden_hex:ritual_offerings|"
+    ]
+  ],
+  "red_infernal_empower": [
+    [
+      "作用：强化核心6格内的玩家，最多持续90秒。玩家获得力量I，攻击伤害和法术强度提高，但饥饿消耗也会增加。",
+      "准备阶段共耗65点源能，之后每秒另耗2点；维持满90秒另耗180点，全程共245点。离开范围后，加成会在3秒内消失，多个同类范围不会重复加成。",
+      "摆阵：用红色粉笔画好通用阵图的12处符文，摆好8座仪式基座。核心里放入烈焰粉 ×1。",
+      "第1阶段：基座放烈焰粉 ×4、岩浆膏 ×2。持续15秒，每秒消耗3点源能。",
+      "第2阶段：基座不用补普通供品。由启动仪式的人支付1点生命，付费时生命必须多于这个数。持续5秒，每秒消耗4点源能。",
+      "开始：先摆第一阶段的供品，每座只放1件。拿秘典右键核心检查，确认无误后主手空着右键核心。基座空出来后，按阶段顺序补后续供品。",
+      "准备费用：以上各阶段共消耗65点源能。",
+      "成功率：不放稳固物时是55%。每件同类有效稳固物增加4个百分点，最多到95%。",
+      "准备失败会让阵旁玩家各损失8点理智，主动取消准备时各损失4点。已经消耗的普通供品和源能不退；失败时中心物品仍留在核心里。",
+      "更合适的稳固物：熔渣坩埚额外加5个百分点；带“火焰”特性的同类稳固物额外加4个百分点。同一件若同时符合种类和特性，只取较高的一项额外加成。",
+      "@ref/ritual/forbidden_hex:red_infernal_empower|",
+      "@link/forbidden_hex:ritual_layout|",
+      "@link/forbidden_hex:ritual_offerings|"
+    ]
+  ],
+  "red_life_to_source": [
+    [
+      "作用：从核心5格内的牛、羊、猪或鸡身上取生命，为附近的源能祭坛补能。每秒最多取1点生命，换成2点源能。",
+      "动物至少会留下1点生命。接收源能的祭坛必须在24格内、符合使用条件并有空余容量。先拿秘典检查接收的是哪座祭坛。",
+      "需要另一座源能祭坛支付本次仪式的运行费用。接收源能的那座祭坛不会同时为这道仪式供能，只建一座不够。",
+      "摆阵：用红色粉笔画好通用阵图的12处符文，摆好8座仪式基座。核心里放入金苹果 ×1。",
+      "第1阶段：基座放红石粉 ×2、发酵蛛眼 ×1。持续10秒，每秒消耗1点源能。",
+      "开始：先摆第一阶段的供品，每座只放1件。拿秘典右键核心检查，确认无误后主手空着右键核心。基座空出来后，按阶段顺序补后续供品。",
+      "准备费用：以上各阶段共消耗10点源能。",
+      "成功率：不放稳固物时是85%。每件同类有效稳固物增加4个百分点，最多到98%。",
+      "准备失败会让阵旁玩家各损失6点理智，主动取消准备时各损失3点。已经消耗的普通供品和源能不退；失败时中心物品仍留在核心里。",
+      "@ref/ritual/forbidden_hex:red_life_to_source|",
+      "@link/forbidden_hex:ritual_layout|",
+      "@link/forbidden_hex:ritual_offerings|"
+    ]
+  ],
+  "red_withering_curse": [
+    [
+      "作用：让生灵印契绑定的目标获得凋零I，并使它受到的伤害增加20%，持续2分钟。目标离启动者不能超过64格。",
+      "把绑定好的印契放在基座上，先拿秘典检查是不是你要诅咒的那一个目标。印契保留。",
+      "若目标是玩家，必须在线、同维度，不能是创造或旁观模式。服务器要开启玩家互相伤害，双方队伍规则也要允许。",
+      "摆阵：用红色粉笔画好通用阵图的12处符文，摆好8座仪式基座。核心里放入凋灵玫瑰 ×1。",
+      "第1阶段：基座放灵魂土 ×4。另用一座放绑定好的生灵印契，这份凭证会保留。持续10秒，每秒消耗3点源能。",
+      "开始：先摆第一阶段的供品，每座只放1件。拿秘典右键核心检查，确认无误后主手空着右键核心。基座空出来后，按阶段顺序补后续供品。",
+      "准备费用：以上各阶段共消耗30点源能。",
+      "成功率：不放稳固物时是55%。每件同类有效稳固物增加4个百分点，最多到92%。",
+      "准备失败会让阵旁玩家各损失8点理智，主动取消准备时各损失4点。已经消耗的普通供品和源能不退；失败时中心物品仍留在核心里。",
+      "更合适的稳固物：獠牙骨笼额外加5个百分点；带“骨”特性的同类稳固物额外加4个百分点。同一件若同时符合种类和特性，只取较高的一项额外加成。",
+      "@ref/ritual/forbidden_hex:red_withering_curse|",
+      "@link/forbidden_hex:ritual_layout|",
+      "@link/forbidden_hex:ritual_offerings|"
+    ]
+  ],
+  "crusher_setup": [
+    [
+      "在普通工作台制出手动粉碎器。把粗矿留给磨杵，在四个出料位各留空间。有些矿块可以整块投入，一块抵好几份。",
+      "各材料的格位和产量见本章工艺图。",
+      "@ref/recipe/forbidden_hex:alchemy/manual_crusher|",
+      "@link/forbidden_hex:crushing_coarse|",
+      "@link/forbidden_hex:crushing_fine|",
+      "@link/forbidden_hex:crushing|"
+    ]
+  ],
+  "powder_combine": [
+    [
+      "把同种碎屑或微量粉按图合并。每种配方的投入数量与产出见后页，不把不同粉末混在一起。",
+      "@link/forbidden_hex:crushing_fine|",
+      "@link/forbidden_hex:crushing|"
+    ]
+  ],
+  "crushing_coarse": [
+    [],
+    [
+      "选粗制模式，投料后按住研磨区。松手时工作暂停，继续按住即可接着磨。以下每行从一件输入起算。方块有多个折算份数时，每份都单独结算产物。",
+      "按工艺图查每批投入、条件及各出料位。",
+      "思索 · 最重的粉先沉，磨盘边还有些什么？",
+      "@link/forbidden_hex:crushing_fine|",
+      "@link/forbidden_hex:source_crushing|",
+      "@link/forbidden_hex:crushing|"
+    ]
+  ],
+  "crushing_fine": [
+    [],
+    [],
+    [
+      "切换至精细模式。粗粉、碎屑可再加工，原料不同，伴生物也不同。把微量副产物另装，按蒸馏篇继续处理。",
+      "按工艺图查每批投入、条件及各出料位。",
+      "思索 · 蓝粒终于有了自己的小碟。",
+      "@link/forbidden_hex:powder_combine|",
+      "@link/forbidden_hex:distilling_operation|",
+      "@link/forbidden_hex:crushing|"
+    ]
+  ],
+  "distiller_setup": [
+    [
+      "先在源能工作台制塔。就地取水，下方预留热源的位置。",
+      "各材料的格位和产量见本章工艺图。",
+      "@ref/recipe/forbidden_hex:alchemy/distiller|",
+      "@link/forbidden_hex:distilling_operation|",
+      "@link/forbidden_hex:distilling|"
+    ]
+  ],
+  "distilling_operation": [
+    [],
+    [
+      "普通蒸馏消耗 250 mL 水，每批 10 秒。可用火、灵魂火、岩浆块或点燃的营火加热。按图放材料、空瓶与试剂，并收取固体出料位的产物。",
+      "思索 · 瓶里有液体，另一只碟子里也有。",
+      "@link/forbidden_hex:distilling_first_refining|",
+      "@link/forbidden_hex:source_distilling|",
+      "@link/forbidden_hex:distilling|"
+    ]
+  ],
+  "distilling_first_refining": [
+    [],
+    [
+      "首次精炼时，用焦阳之息和精细硫磺粉，普通蒸馏塔下改用灵魂火或点燃的灵魂营火。",
+      "@ref/process/forbidden_hex:alchemy/refine_deflagration|",
+      "@link/forbidden_hex:distilling_refining|",
+      "@link/forbidden_hex:fume_refining|",
+      "@link/forbidden_hex:distilling|"
+    ]
+  ],
+  "distilling_refining": [
+    [],
+    [],
+    [
+      "在普通蒸馏塔精炼时，用灵魂火或点燃的灵魂营火并按图加试剂。更多对应工艺见巫术册《熏气》第三阶段。",
+      "思索 · 蓝火映在瓶身上时，我认出了另一层颜色。",
+      "@link/forbidden_hex:fume|",
+      "@link/forbidden_hex:fume_refining|",
+      "@link/forbidden_hex:source_distilling|",
+      "@link/forbidden_hex:distilling|"
+    ]
+  ],
+  "source_crushing": [
+    [],
+    [
+      "源能粉碎器按所选模式自动运转，产出查《粉碎》的两组图。",
+      "思索 · 它停住时，我去看了看祭坛。",
+      "@link/forbidden_hex:crushing_coarse|",
+      "@link/forbidden_hex:crushing_fine|",
+      "@link/forbidden_hex:source_machine_checks|",
+      "@link/forbidden_hex:source_machines|"
+    ]
+  ],
+  "source_distilling": [
+    [],
+    [
+      "源能蒸馏塔消耗源能运行，免水、免外置热源。按图放材料、空瓶和试剂。",
+      "@link/forbidden_hex:distilling_operation|",
+      "@link/forbidden_hex:distilling_first_refining|",
+      "@link/forbidden_hex:distilling_refining|",
+      "@link/forbidden_hex:source_machine_checks|",
+      "@link/forbidden_hex:source_machines|"
+    ],
+    []
+  ],
+  "source_machine_checks": [
+    [],
+    [],
+    [
+      "机器有料却停着时，检查源能、当前模式、试剂和空瓶。图上各产物对应实际出料位。换批前，从相应出料位取走其它产物。",
+      "思索 · 我给四个出料口各画了一个圈。",
+      "@link/forbidden_hex:source_energy|",
+      "@link/forbidden_hex:source_crushing|",
+      "@link/forbidden_hex:source_distilling|",
+      "@link/forbidden_hex:source_machines|"
+    ]
+  ],
+  "material_processing": [
+    [
+      "按图上标明的工位加工材料。盐、结晶和其他辅料在本篇；金属、皮料、丝线与绸缎分别另列。每张图分别列出投入、产物和条件。",
+      "@link/forbidden_hex:material_metals|",
+      "@link/forbidden_hex:material_hides|",
+      "@link/forbidden_hex:material_threads|",
+      "@link/forbidden_hex:material_silks|",
+      "@link/forbidden_hex:material_activation|",
+      "@link/forbidden_hex:biomass_compression|",
+      "@link/forbidden_hex:transmutation|",
+      "@link/forbidden_hex:experience_materials|"
+    ],
+    [
+      "工艺图按实际工位列出原版工作台、熔炉、源能工作台与升维熔炉的做法。"
+    ]
+  ],
+  "material_metals": [
+    [
+      "本篇按金属材料归集加工图和已见材料。按图上工位、投入数量与条件加工，活化另查《材料活化》。",
+      "@link/forbidden_hex:material_processing|",
+      "@link/forbidden_hex:material_activation|",
+      "@link/forbidden_hex:armor_parts|",
+      "@link/forbidden_hex:transmutation|"
+    ],
+    []
+  ],
+  "material_hides": [
+    [
+      "本篇按皮料归集加工图和已见材料。生物质加工另查《生命材料加工》，奇美拉缝合皮另查《奇美拉之炉与缝合皮》。",
+      "@link/forbidden_hex:material_processing|",
+      "@link/forbidden_hex:life_materials|",
+      "@link/forbidden_hex:chimera_furnace|",
+      "@link/forbidden_hex:transmutation|"
+    ],
+    []
+  ],
+  "material_threads": [
+    [
+      "本篇收录丝线类材料的加工图和已见材料。先核对普通料或活化料，再按图备料。",
+      "@link/forbidden_hex:material_processing|",
+      "@link/forbidden_hex:material_silks|",
+      "@link/forbidden_hex:material_activation|",
+      "@link/forbidden_hex:transmutation|"
+    ],
+    []
+  ],
+  "material_silks": [
+    [
+      "本篇收录绸缎类材料的加工图和已见材料。每种成品的工位与投入分别见图。",
+      "@link/forbidden_hex:material_processing|",
+      "@link/forbidden_hex:material_threads|",
+      "@link/forbidden_hex:stone_uses|",
+      "@link/forbidden_hex:transmutation|",
+      "@link/forbidden_hex:experience_source_silk|"
+    ],
+    [
+      "@ref/recipe/forbidden_hex:materials/source_silk|",
+      "@ref/recipe/forbidden_hex:materials/source_superconducting_fabric|"
+    ]
+  ],
+  "material_activation": [
+    [
+      "@link/forbidden_hex:experience_materials|"
+    ],
+    [
+      "先制活化赋予器，放入一份可活化的普通材料，再按其提示备好生物质和源能。处理完成后，普通态与活化态要分开收存。",
+      "思索 · 我记得碰过这块金属，却记不起它从前的颜色。",
+      "@ref/process/forbidden_hex:activation_infuser|",
+      "@ref/recipe/forbidden_hex:source_activation_infuser|",
+      "@link/forbidden_hex:biomass_compression|",
+      "@link/forbidden_hex:philosophers_stone|",
+      "@link/forbidden_hex:familiar_materials|",
+      "@link/forbidden_hex:transmutation|"
+    ]
+  ],
+  "philosophers_stone": [
+    [],
+    [],
+    [
+      "按升维熔炉的制石图准备九槽投入，每槽一份。先检查供能和出料空间。普通材质的形态与放法见各自图页，要求活化的投入应先在活化赋予器处理。",
+      "思索 · 我把暗料和亮料各存了一份。",
+      "@ref/process/forbidden_hex:transmutation/forbidden_hex_philosophers_stone|",
+      "@link/forbidden_hex:material_activation|",
+      "@link/forbidden_hex:stone_uses|",
+      "@link/forbidden_hex:transmutation|"
+    ]
+  ],
+  "stone_uses": [
+    [],
+    [],
+    [],
+    [
+      "把贤者之石留作触媒。转金时与一种合规原料同炉，三种贤者材料则按各自九槽图装填。每批结束取回石头，留给下一批。",
+      "思索 · 石头的那一笔，终于可以从账上勾去了。",
+      "@ref/process/forbidden_hex:transmutation/sage_alloy|",
+      "@ref/process/forbidden_hex:transmutation/sage_brocade|",
+      "@ref/process/forbidden_hex:transmutation/sage_hide|",
+      "@link/forbidden_hex:philosophers_stone|",
+      "@link/forbidden_hex:material_processing|",
+      "@link/forbidden_hex:transmutation|"
+    ]
+  ],
+  "life_furnace_setup": [
+    [
+      "先在源能工作台制生命熔炉。留一面给自己收料。",
+      "各材料的格位和产量见本章工艺图。",
+      "@ref/recipe/forbidden_hex:source_life_furnace|",
+      "@link/forbidden_hex:life_furnace_area|",
+      "@link/forbidden_hex:source_energy|",
+      "@link/forbidden_hex:life_fusion|"
+    ]
+  ],
+  "life_materials": [
+    [
+      "这里收录生物质后续加工的材料图。按各图所列的投入和工位备料。",
+      "@link/forbidden_hex:biomass_compression|",
+      "@link/forbidden_hex:material_processing|",
+      "@link/forbidden_hex:philosophers_stone|",
+      "@link/forbidden_hex:life_fusion|"
+    ],
+    [],
+    [
+      "收得生物质后，可到源能工作台继续加工。活性原生质可作皮料，红化物质则留给升维熔炉。两种材料的制作见本章图页。",
+      "思索 · 纸包变小了，秤砣却仍挂在原来的格上。",
+      "@ref/recipe/forbidden_hex:materials/active_protoplasm|",
+      "@ref/recipe/forbidden_hex:materials/red_material|"
+    ]
+  ],
+  "life_furnace_area": [
+    [],
+    [
+      "按炉块为起角，作用区沿正 X、正 Z 各 4 格，高 6 格。每 10 刻最多对选中的有效生物造成 1 点伤害，按来源物种累计，每 5 点生命量折成一份生物质。玩家、使魔和首领排除在取材范围外。",
+      "投影页　书内从侧面看高度，再在世界投出作用区线框，沿地面四角摆笼。线框内留空，无须填入结构方块。",
+      "思索 · 墙外那一步也落在炉子的秤盘上。",
+      "@ref/process/forbidden_hex:life_furnace/biomass|",
+      "@link/forbidden_hex:life_furnace_setup|",
+      "@link/forbidden_hex:biomass_compression|",
+      "@link/forbidden_hex:life_fusion|"
+    ]
+  ],
+  "biomass_compression": [
+    [],
+    [
+      "生物质转换器可以分两级压缩。同一批只用同种生物的材料，普通料先压成压缩生物质，再压成终极生物质。两级投入、产出与耗能见本章图页。",
+      "@ref/process/forbidden_hex:biomass_converter/biomass|",
+      "@ref/process/forbidden_hex:biomass_converter/compressed_biomass|",
+      "@link/forbidden_hex:life_furnace_area|",
+      "@link/forbidden_hex:life_materials|",
+      "@link/forbidden_hex:material_activation|",
+      "@link/forbidden_hex:familiar_revival|",
+      "@link/forbidden_hex:life_fusion|"
+    ]
+  ],
+  "forge_setup": [
+    [
+      "先造锻造台和锻造锤。",
+      "@ref/recipe/forbidden_hex:armor_forge|",
+      "@link/forbidden_hex:armor_parts|",
+      "@link/forbidden_hex:armor_assembly|",
+      "@link/forbidden_hex:armor_forge|"
+    ]
+  ],
+  "armor_parts": [
+    [
+      "在制件页放模板和同类原料，产出数量依制件而定。模板可留在槽里续用，制件本身免源能。加工开始后可用锤敲台推进。",
+      "各材料的格位和产量见本章工艺图。",
+      "@link/forbidden_hex:armor_assembly|",
+      "@link/forbidden_hex:material_processing|",
+      "@link/forbidden_hex:armor_forge|",
+      "@link/forbidden_hex:experience_armor|"
+    ],
+    [
+      "先按装配清单算好所需部件，再按下表整批制作。不同部位若用同一制件，可把上批余料带到下一件。材料图鉴仅展开已经取得的材料。",
+      "各材料的格位和产量见本章工艺图。",
+      "思索 · 还有两只扣件，下一双靴子用得上。"
+    ]
+  ],
+  "armor_assembly": [
+    [
+      "@link/forbidden_hex:experience_armor|"
+    ],
+    [
+      "按装备图清点制件。各槽的数量、装配产物和源能费用都在对应图页。",
+      "@link/forbidden_hex:armor_parts|",
+      "@link/forbidden_hex:armor_forge|"
+    ],
+    [
+      "在装配页按部位填入制件。每批完成一件装备。重甲胸部的两块主甲分放在两处主料槽。装备材料随部件记录，镶嵌灵魂结晶时再看源能册《灵魂结晶》的条件。",
+      "各材料的格位和产量见本章工艺图。",
+      "思索 · 这一次我给鞋底留了两行。",
+      "@link/forbidden_hex:soul_crystal|"
+    ]
+  ],
+  "familiar_templates": [
+    [
+      "先选使魔的外形模板。模板的制作见图页，五种部件的制作另查《制作使魔部件》。",
+      "@link/forbidden_hex:familiar_parts|",
+      "@link/forbidden_hex:familiar_contract|",
+      "@link/forbidden_hex:familiar|"
+    ]
+  ],
+  "familiar_parts": [
+    [
+      "先选外形模板，再到锻造台制眼、头、躯干、四肢与饰件。",
+      "@link/forbidden_hex:familiar_templates|",
+      "@link/forbidden_hex:familiar_materials|",
+      "@link/forbidden_hex:familiar_contract|",
+      "@link/forbidden_hex:familiar|",
+      "@link/forbidden_hex:experience_soul|"
+    ]
+  ],
+  "familiar_contract": [
+    [
+      "制好五种部位各一件，再以一颗有亲和且未经中和的灵魂结晶入台。准备足量生物质，数量取决于五件材料的费用之和。使魔工作台需 4,000 源能，加工 60 秒产出使魔契约。",
+      "各材料的格位和产量见本章工艺图。",
+      "@ref/recipe/forbidden_hex:source_familiar_workbench|",
+      "@link/forbidden_hex:familiar_parts|",
+      "@link/forbidden_hex:soul_crystal|",
+      "@link/forbidden_hex:biomass_compression|",
+      "@link/forbidden_hex:familiar_commands|",
+      "@link/forbidden_hex:familiar|",
+      "@link/forbidden_hex:experience_familiar|"
+    ]
+  ],
+  "familiar_materials": [
+    [
+      "活化赋予器的制作见图页。具体材料处理另查《材料活化》。",
+      "@ref/recipe/forbidden_hex:source_activation_infuser|",
+      "@link/forbidden_hex:material_activation|",
+      "@link/forbidden_hex:familiar_parts|",
+      "@link/forbidden_hex:familiar|"
+    ],
+    [
+      "材料图分别列出普通料、活化后的产物及处理费用。"
+    ]
+  ],
+  "familiar_refit": [
+    [
+      "先备好使魔改装台。得到使魔契约后，再按改装工艺更换部件。",
+      "@ref/recipe/forbidden_hex:familiar_refitter|",
+      "@link/forbidden_hex:familiar_parts|",
+      "@link/forbidden_hex:familiar_revival|",
+      "@link/forbidden_hex:familiar|",
+      "@link/forbidden_hex:experience_familiar|"
+    ],
+    [
+      "改装前将使魔收回契约。"
+    ]
+  ],
+  "familiar_commands": [
+    [],
+    [
+      "从契约唤出使魔，在信息页选择跟随、停留、守卫、主动或被动。",
+      "@link/forbidden_hex:familiar_refit|",
+      "@link/forbidden_hex:familiar_revival|",
+      "@link/forbidden_hex:familiar_skills|",
+      "@link/forbidden_hex:familiar|"
+    ]
+  ],
+  "familiar_revival": [
+    [],
+    [
+      "使魔死亡后看契约的复活报价：低阶、低级且没有活化部件的可等待自然恢复；中间档可等待或支付生物质；等级达到 8、最高材料达第五档、第四档材料至少两件或活化部件至少三件，须支付生物质与一份压缩生物质。",
+      "思索 · 回到窗台的仍是那双爪子。",
+      "@link/forbidden_hex:biomass_compression|",
+      "@link/forbidden_hex:familiar_refit|",
+      "@link/forbidden_hex:familiar|"
+    ]
+  ],
+  "familiar_skills": [
+    [],
+    [],
+    [
+      "其中 48 本在普通工作台无序合成，其余 16 本按后表寻找。配表的「书与笔」即已夹入羽毛的空白手稿。已开放的图鉴可连续翻阅，下列每行给出一种书的全部用料；实际能否习得还要看该使魔的条件。",
+      "技能书的制作、箱藏和击杀来源见本章图页。",
+      "思索 · 我把笔帽交还给它，自己另削了一支。",
+      "@ref/drop/forbidden_hex:chimera_skill_book|",
+      "@link/forbidden_hex:familiar_commands|",
+      "@link/forbidden_hex:chimera_loot|",
+      "@link/forbidden_hex:familiar|"
+    ]
+  ],
+  "chimera_furnace": [
+    [
+      "其核心、兽皮和心脏从战斗取得。奇美拉之炉在源能工作台制成，缝合皮另有配方。",
+      "各材料的格位和产量见本章工艺图。",
+      "@ref/recipe/forbidden_hex:materials/chimera_stitched_hide|",
+      "@ref/recipe/forbidden_hex:source_chimera_furnace|",
+      "@link/forbidden_hex:summon_chimera|",
+      "@link/forbidden_hex:chimera_reroll|",
+      "@link/forbidden_hex:chimera_directed|",
+      "@link/forbidden_hex:chimera|"
+    ]
+  ],
+  "chimera_reroll": [
+    [],
+    [
+      "先召回使魔，再把契约和记录了属性的核心放进奇美拉之炉。重掷与定向分别见本章图页，生物质从发起者的物品栏扣取。",
+      "@ref/process/forbidden_hex:chimera/reroll|",
+      "@link/forbidden_hex:chimera_directed|",
+      "@link/forbidden_hex:familiar_refit|",
+      "@link/forbidden_hex:chimera_loot|",
+      "@link/forbidden_hex:chimera|"
+    ]
+  ],
+  "chimera_directed": [
+    [],
+    [
+      "先召回使魔，把契约和记录了属性的核心放入奇美拉之炉。生物质从发起者物品栏扣取，用量见定向图。",
+      "定向还需核对核心形态与灵魂结晶。选定模式后再取出契约。",
+      "思索 · 若照着同一针脚，下一枚核心还会合适么？",
+      "@ref/process/forbidden_hex:chimera/directed|",
+      "@link/forbidden_hex:chimera_reroll|",
+      "@link/forbidden_hex:soul_crystal|",
+      "@link/forbidden_hex:chimera_loot|",
+      "@link/forbidden_hex:chimera|"
+    ]
+  ],
+  "chimera_loot": [
+    [],
+    [],
+    [
+      "击败奇美拉后可收取核心、皮与心脏。图页列出固定战利品，也单列玩家或有主使魔击杀时可能获得的技能书。核心保留它的模板要求与属性。皮可在源能工作台加工成缝合皮。",
+      "思索 · 后来我把那根弯针夹在了这一页。",
+      "@ref/drop/forbidden_hex:chimera|",
+      "@ref/drop/forbidden_hex:chimera_skill_book|",
+      "@link/forbidden_hex:summon_chimera|",
+      "@link/forbidden_hex:chimera_furnace|",
+      "@link/forbidden_hex:familiar_skills|",
+      "@link/forbidden_hex:chimera|"
+    ]
+  ],
+  "experience_source_silk": [
+    [
+      "接触 · 源性丝绸",
+      "得到普通或活化的源性丝绸后，书里便有了这页。先分清两种状态；拿到一件成品，还不能说明自己已经做过它。",
+      "接下来可以在源能工作台试做普通丝绸，或在活化机旁看完一次活化。手记会随实际经历补全，不用拿工具扫描。",
+      "@link/forbidden_hex:material_silks|"
+    ],
+    [
+      "加工 · 从工作台取得成品",
+      "普通月光织锦放在源能工作台中心，配上普通耀金和炼金白盐，再接入祭坛源能。摆位和费用见《绸缎材料》的正式配方。材料要保持配方要求的普通状态。",
+      "亲手成功做出源性丝绸，会补上这一层。材料不合、源能不足或结果槽未清空时，按下制作按钮不会留下成功记录。",
+      "@link/forbidden_hex:material_silks|",
+      "@link/forbidden_hex:material_processing|"
+    ],
+    [
+      "实践 · 看见活化完成",
+      "把普通源性丝绸与所需生物质放进活化机，接好源能，等活化成品进入输出槽。只把材料放进去，或只打开机器，都还不算见过完成。",
+      "完成时站在机器8格内，面向机器且不隔着墙，便会补上这一层。它记录的是目睹活化，不会把旁观者写成制作者。后发生的实践也能补齐前面的常识，无需倒回去重做。",
+      "@link/forbidden_hex:material_activation|"
+    ],
+    [
+      "理解 · 把见过的变化接回工艺",
+      "活化改变的是材料状态。它仍是源性丝绸，使用时却必须核对配方要普通态还是活化态；不能因为名称相同就互换。",
+      "原《嬗变》研究已经学会，又见过这份材料活化完成，手记才补上这段归纳。继续做部件时回查工艺图与材料附页，不另付一份研究费用。",
+      "@link/forbidden_hex:transmutation|",
+      "@link/forbidden_hex:familiar_materials|",
+      "@link/forbidden_hex:armor_parts|"
+    ]
+  ],
+  "experience_skip_night": [
+    [
+      "接触 · 黎明仪式开始转动",
+      "白色黎明仪式要在主世界的夜里开始。阵图、中心物和第一阶段供品齐备后，主手空着右键核心启动；只检查阵图或收到拒绝提示，不算已经启动。完整摆法见原仪式篇。",
+      "亲自启动，或在核心8格内面向它、无遮挡地看见启动，都会留下这一页。",
+      "@link/forbidden_hex:white_skip_night|",
+      "@link/forbidden_hex:ritual_layout|"
+    ],
+    [
+      "观察 · 供品与源能真正被取走",
+      "阵开始转动，不等于每一秒都能继续。第一阶段用完骨粉后，要补第二阶段的金锭和另一口钟；两阶段都要持续得到源能。缺供品或缺源能时，先看核心的提示再补齐。",
+      "在核心8格内面向它且无遮挡，看见一次真正完成的供能结算，才会补上这层。只在等待中恢复供能、还没实际消耗的那一秒不算。",
+      "@link/forbidden_hex:ritual_offerings|",
+      "@link/forbidden_hex:ritual_power|",
+      "@link/forbidden_hex:ritual_interruption|"
+    ],
+    [
+      "实践 · 亲自等到黎明",
+      "只有自己发起的这场仪式成功完成，才记下这一层。看别人启动或供能，只留下观察；中止、失败、被拒绝都不会写成成功。",
+      "成功后时间推到第二天清晨，核心里的钟也被消耗。核心里的一口钟从开始就要放好，另一口钟留给第二阶段的基座，不能只备一口。",
+      "@link/forbidden_hex:white_skip_night|"
+    ],
+    [
+      "理解 · 分开看启动、运行和结果",
+      "先把阵摆对，再按阶段交供品，并让祭坛持续供能，最后才是仪式结果。启动不代表已经成功，暂停也不代表立刻失败。",
+      "亲自完成仪式并学会原来的白色黎明仪式研究后，这段归纳才会出现。手记只整理见闻；原有成功率、消耗和失败后果仍见仪式篇。",
+      "@link/forbidden_hex:white_skip_night|",
+      "@link/forbidden_hex:ritual|"
+    ]
+  ],
+  "experience_withered_cow": [
+    [
+      "遭遇 · 凋零牛",
+      "在灰原草甸或幽根疏林遇到凋零牛，近处正面看清它，便会留下这一页。它可以牧养，也会在受击后反击；先收起武器，再靠近。",
+      "接下来可用绒荚豆喂食，或拿空桶给成年牛挤奶。不需要为了补手记故意攻击它。",
+      "@link/forbidden_hex:withered_beasts|",
+      "@link/forbidden_hex:herbs|"
+    ],
+    [
+      "观察 · 它肯吃什么",
+      "凋零牛吃绒荚豆。幼牛吃下后加快成长；能繁殖的成年牛吃下后进入求偶状态。凋零羊吃的是灰穗麦，不能把两种饲料混用。",
+      "亲手喂食并确实改变成长或求偶状态，才记作成功喂食。成年牛还在繁殖冷却时，继续拿着饲料点它，不会凭空增加见闻。",
+      "@link/forbidden_hex:herbs|",
+      "@link/forbidden_hex:withered_beasts|"
+    ],
+    [
+      "实践 · 取到一桶奶",
+      "对成年凋零牛使用空桶，取得奶桶后便会补上这一层。幼牛不能挤奶；手里拿着买来或捡来的奶桶，也不能证明自己给凋零牛挤过奶。",
+      "先学会挤奶也可以读到前面的牧养常识，不必按固定次序喂一遍、挤一遍。手记不会因此声称你做过尚未做的动作。",
+      "@link/forbidden_hex:withered_beasts|"
+    ],
+    [
+      "理解 · 在下界留下牛群",
+      "牧养时分清幼牛和成年牛，备好绒荚豆与空桶，给牛群留出活动地方。受击后的反击是它的防御行为，不是挤奶或繁殖的必要步骤。",
+      "亲手挤过奶，并学会原《凋零兽群》研究后，这段归纳才会出现。反复喂食或挤奶不会再发研究奖励，也不会增加理智负担。",
+      "@link/forbidden_hex:withered_beasts|",
+      "@link/forbidden_hex:herbs|"
+    ]
+  ],
+  "experience_materials": [
+    [
+      "接触 · 材料加工手记",
+      "拿到一种嬗变材料后，先看清它的种类和状态。金属、皮料、丝线、绸缎各有用途，同名材料也可能分普通与活化两种。",
+      "@link/forbidden_hex:material_metals|",
+      "@link/forbidden_hex:material_hides|",
+      "@link/forbidden_hex:material_threads|",
+      "@link/forbidden_hex:material_silks|"
+    ],
+    [
+      "观察 · 材料加工手记",
+      "在源能工作台亲手做成材料，或近处看见升维熔炉产物落槽，便有了加工见闻。工作台按中心与辅料配方摆放；熔炉按工艺图准备材料，不要混入配方以外的物品。",
+      "@link/forbidden_hex:material_processing|"
+    ],
+    [
+      "实践 · 材料加工手记",
+      "看见活化机把材料做完，才算见过这一步。放好普通材料、生物质和源能后，等成品进入输出槽；开始工作并不等于已经完成。",
+      "@link/forbidden_hex:material_activation|"
+    ],
+    [
+      "理解 · 材料加工手记",
+      "材料加工、活化和后续装配是几件不同的事。用料前回查正式配方要哪种材料、哪种状态。学会原《嬗变》研究后，这些经历便能连成一条工艺。",
+      "@link/forbidden_hex:transmutation|",
+      "@link/forbidden_hex:armor_parts|",
+      "@link/forbidden_hex:familiar_materials|"
+    ]
+  ],
+  "experience_crushing": [
+    [
+      "接触 · 粉碎工序手记",
+      "备好粉碎机，再按工艺图挑原料。粗粉和细粉不是同一件东西，后续配方要哪种，就按哪种工序处理。",
+      "@link/forbidden_hex:crusher_setup|"
+    ],
+    [
+      "观察 · 粉碎工序手记",
+      "近处看见粗粉工序完成，会留下观察。先核对原料、工序和输出空位，再等机器出料；只把原料放进去还不算完成。",
+      "@link/forbidden_hex:crushing_coarse|"
+    ],
+    [
+      "实践 · 粉碎工序手记",
+      "再看见细粉工序完成，便能对照两种处理。细粉的原料与前一步未必相同，不能只换一个按钮便认定整条工序都对了。",
+      "@link/forbidden_hex:crushing_fine|"
+    ],
+    [
+      "理解 · 粉碎工序手记",
+      "学会原《粉碎》研究后，把原料、工序和成品连起来看。下一台机器收什么，要以它自己的配方为准；粉末合并也有单独的配方。",
+      "@link/forbidden_hex:crushing|",
+      "@link/forbidden_hex:powder_combine|"
+    ]
+  ],
+  "experience_distilling": [
+    [
+      "接触 · 蒸馏与精炼手记",
+      "得到蒸馏设备后，先查它能做的工艺。蒸馏和精炼分开准备，容器、输入和输出都看对应图页。",
+      "@link/forbidden_hex:distiller_setup|"
+    ],
+    [
+      "观察 · 蒸馏与精炼手记",
+      "近处看见一次蒸馏完成，便记下出料。设备放好了却不工作时，先核对输入、所需条件和输出空位，不要盲目添料。",
+      "@link/forbidden_hex:distilling_operation|"
+    ],
+    [
+      "实践 · 蒸馏与精炼手记",
+      "再看见一次精炼完成，对照精炼前后的产物。不是所有瓶中物都能继续精炼，也不能把普通熏气与精炼熏气混作同一份原料。",
+      "@link/forbidden_hex:distilling_first_refining|",
+      "@link/forbidden_hex:distilling_refining|"
+    ],
+    [
+      "理解 · 蒸馏与精炼手记",
+      "学会原《蒸馏》研究后，按成品用途安排下一步。普通蒸馏与精炼仍各自使用原来的工艺、消耗和条件，手记只帮你把它们分清。",
+      "@link/forbidden_hex:distilling|",
+      "@link/forbidden_hex:fume_refining|"
+    ]
+  ],
+  "experience_source_machines": [
+    [
+      "接触 · 源能机器运转手记",
+      "源能粉碎机与源能蒸馏器还要依靠祭坛供能。先把设备放在有效供能范围内，再准备它自己的配方。",
+      "@link/forbidden_hex:source_machine_checks|",
+      "@link/forbidden_hex:source_energy|"
+    ],
+    [
+      "观察 · 源能机器运转手记",
+      "看见源能粉碎机真正出料，会补上粉碎观察。机器开始动以后仍要留意输出空位；缺料、缺能或堵塞都不能算完成。",
+      "@link/forbidden_hex:source_crushing|"
+    ],
+    [
+      "实践 · 源能机器运转手记",
+      "看见源能蒸馏器出料，再对照两种设备的用途。先看到蒸馏，也可以读前面的通用操作说明，不必为了手记重新跑一条固定流程。",
+      "@link/forbidden_hex:source_distilling|"
+    ],
+    [
+      "理解 · 源能机器运转手记",
+      "学会原《源能机械》研究后，检查整条加工线的供能和输出。祭坛能给机器供能，不代表原料或工序也选对了。",
+      "@link/forbidden_hex:source_machines|"
+    ]
+  ],
+  "experience_biomass": [
+    [
+      "接触 · 生物质处理手记",
+      "生命熔炉和生物质转换器各有用途。先查结构与工艺，把生物质的来源和压缩程度分开看。",
+      "@link/forbidden_hex:life_furnace_setup|",
+      "@link/forbidden_hex:life_materials|"
+    ],
+    [
+      "观察 · 生物质处理手记",
+      "看见转换器压出成品后，比较输入与输出。成品保留生物来源；输出里若已有另一来源的产物，先取走再继续。",
+      "@link/forbidden_hex:biomass_compression|"
+    ],
+    [
+      "实践 · 生物质处理手记",
+      "看见生命熔炉完成一次转化，才记下这一步。结构、作用范围、可处理目标和供能都要按原工艺核对，不能只凭机器亮起判断成功。",
+      "@link/forbidden_hex:life_furnace_area|"
+    ],
+    [
+      "理解 · 生物质处理手记",
+      "学会原《生命聚合》研究后，再决定哪些生物质要压缩、哪些留给后续配方。来源与压缩程度都会影响材料能不能用。",
+      "@link/forbidden_hex:life_fusion|",
+      "@link/forbidden_hex:material_activation|"
+    ]
+  ],
+  "experience_fumes": [
+    [
+      "接触 · 熏气采集与精炼手记",
+      "先准备女巫烤炉，按原篇检查燃料、原料和收集容器。熏气不是每次加工都会得到，没收集到时不要把它当作必定成功。",
+      "@link/forbidden_hex:oven|",
+      "@link/forbidden_hex:fume_collection|"
+    ],
+    [
+      "观察 · 熏气采集与精炼手记",
+      "真正得到一瓶熏气后，先看清瓶中种类。拾到或交换来的熏气也能让你认识它，但不代表亲眼见过烤炉产出。"
+    ],
+    [
+      "实践 · 熏气采集与精炼手记",
+      "近处看见设备做出精炼熏气，会补上精炼观察。按正式工艺选料，核对精炼后的种类；不要只凭瓶子的样子判断用途。",
+      "@link/forbidden_hex:fume_refining|"
+    ],
+    [
+      "理解 · 熏气采集与精炼手记",
+      "学会原《熏气》研究后，把收集、精炼和用途分开。加效果容量不等于增加液体容量，也不等于提高效果强度；投入坩埚前回查对应配方。",
+      "@link/forbidden_hex:fume|",
+      "@link/forbidden_hex:fume_capacity_3|",
+      "@link/forbidden_hex:fume_capacity_4|",
+      "@link/forbidden_hex:fume_capacity_6|",
+      "@link/forbidden_hex:brewing|"
+    ]
+  ],
+  "experience_brewing": [
+    [
+      "接触 · 坩埚酿造手记",
+      "先认识女巫坩埚，再分清合成与酿造。容器、水量、热源和材料要按所选工艺准备，不要把两种模式的做法混用。",
+      "@link/forbidden_hex:crucible|"
+    ],
+    [
+      "观察 · 坩埚酿造手记",
+      "得到一瓶酿造药水后，查看它的效果。效果容量、效果强度、持续时间和产量各是不同的数，不能只看颜色判断。",
+      "@link/forbidden_hex:brewing|"
+    ],
+    [
+      "实践 · 坩埚酿造手记",
+      "在坩埚旁看见一锅药水酿成，才留下完成观察。投料或开始加热还不算完成；原料不合、容量不够或其他条件未满足时，先读设备提示。",
+      "@link/forbidden_hex:fume_refining|"
+    ],
+    [
+      "理解 · 坩埚酿造手记",
+      "学会原《酿造》研究后，先确定想要的效果，再准备容量与时长等修正。成品怎么取、每次能取多少，仍按坩埚的原有规则操作。",
+      "@link/forbidden_hex:fume|"
+    ]
+  ],
+  "experience_source_energy": [
+    [
+      "接触 · 祭坛供能手记",
+      "检查源能祭坛时，先确认结构成型。祭坛的蓄能与机器用能分开看，放下一块祭坛并不代表整套结构可以工作。",
+      "@link/forbidden_hex:source_energy|"
+    ],
+    [
+      "观察 · 祭坛供能手记",
+      "检查到一个已成型且蓄满源能的祭坛，会留下蓄能观察。机器需要用能时，再看它是否处于有效供能范围。",
+      "@link/forbidden_hex:candles|",
+      "@link/forbidden_hex:altar_implements|"
+    ],
+    [
+      "实践 · 祭坛供能手记",
+      "看见源能设备实际完成加工，或看见仪式真正取走源能，会留下用能观察。这里只说明有源能被用掉，不能据此断定是哪一座祭坛独自供了全部能量。",
+      "@link/forbidden_hex:source_machines|",
+      "@link/forbidden_hex:ritual_power|"
+    ],
+    [
+      "理解 · 祭坛供能手记",
+      "学会原《源能》研究后，把结构、蓄能、范围和需求一起检查。设备缺能时先查供给；供能足够却仍不工作，再查材料和输出。",
+      "@link/forbidden_hex:source_machine_checks|"
+    ]
+  ],
+  "experience_inscription": [
+    [
+      "接触 · 刻写实作手记",
+      "准备刻写台后，再备好核、刻写工具和合适的墨水。先查自己已学会哪些词，没学会的词不能只靠看见名字就写入。",
+      "@link/forbidden_hex:inscription|",
+      "@link/forbidden_hex:words|"
+    ],
+    [
+      "观察 · 刻写实作手记",
+      "拿到墨水后，核对墨水能否用于当前源，以及自己的等级能开放多少刻写位置。先排好草稿，别把选中词当作已经刻完。",
+      "@link/forbidden_hex:inks|",
+      "@link/forbidden_hex:magic_cores|"
+    ],
+    [
+      "实践 · 刻写实作手记",
+      "亲手成功刻成一枚核，成品进入产物槽后，才留下实作。词组、墨水、等级或产物槽不合要求而被拒绝时，不会记成成功。"
+    ],
+    [
+      "理解 · 刻写实作手记",
+      "学会原《刻写》研究后，再把词、墨水和核的用途连起来。刻成核与装入法杖、真正施放仍是不同步骤，后两步回查法杖篇。",
+      "@link/forbidden_hex:wand|"
+    ]
+  ],
+  "experience_white_rituals": [
+    [
+      "接触 · 白色仪式见闻",
+      "白色粉笔对应原生仪式这一类，不代表所有仪式都必须在主世界做。先打开要用的那一篇，查维度、时间、天气、中心物和第一阶段供品。亲自启动或近处看见真正启动，才留下见闻。",
+      "@link/forbidden_hex:ritual_white_catalog|",
+      "@link/forbidden_hex:ritual_layout|"
+    ],
+    [
+      "观察 · 白色仪式见闻",
+      "近处看见仪式实际取走源能，才算看过供能。阵在等待时先读缺少什么，补齐后等它继续；模拟检查源能是否恢复的那一秒，还不算实际取能。",
+      "@link/forbidden_hex:ritual_power|",
+      "@link/forbidden_hex:ritual_offerings|"
+    ],
+    [
+      "实践 · 白色仪式见闻",
+      "自己发起的白色仪式成功后，会留下实作。旁观别人的成功不算自己主持；若仪式是持续效果，这里只记成功建立，不表示已经维持到最后。",
+      "@link/forbidden_hex:white_skip_night|",
+      "@link/forbidden_hex:ritual_clear_rain|",
+      "@link/forbidden_hex:ritual_call_rain|"
+    ],
+    [
+      "理解 · 白色仪式见闻",
+      "学会原《仪式》研究后，分开检查摆阵、阶段供品、持续供能和结果。具体成功率、消耗和失败后果仍读各仪式篇，不能用一套数值套所有仪式。",
+      "@link/forbidden_hex:ritual|"
+    ]
+  ],
+  "experience_red_rituals": [
+    [
+      "接触 · 炼狱仪式见闻",
+      "红色粉笔对应炼狱仪式。先读具体仪式的地点、目标和凭据要求，再摆中心物与第一阶段供品；名字带炼狱，也不能代替每篇自己的维度限制。真正启动后才记见闻。",
+      "@link/forbidden_hex:ritual_red_catalog|",
+      "@link/forbidden_hex:ritual_pacts|"
+    ],
+    [
+      "观察 · 炼狱仪式见闻",
+      "看见仪式实际取走源能，便有了供能观察。涉及目标或契约时，还要检查目标是否有效；能量充足不代表目标条件也成立。",
+      "@link/forbidden_hex:ritual_power|",
+      "@link/forbidden_hex:ritual_interruption|"
+    ],
+    [
+      "实践 · 炼狱仪式见闻",
+      "自己发起并成功完成结算，才记实作。被目标条件拒绝、取消或随机失败都不算；持续场只记成功建立，后续仍要维持它的条件。"
+    ],
+    [
+      "理解 · 炼狱仪式见闻",
+      "学会原《仪式》研究后，先核目标，再核供品和供能，最后看结果。手记不要求你故意失败或受伤；各仪式原有代价与风险仍见正文。",
+      "@link/forbidden_hex:ritual|"
+    ]
+  ],
+  "experience_ender_rituals": [
+    [
+      "接触 · 末影仪式见闻",
+      "末影粉笔对应末影仪式。先核对要移动的是谁、目的地在哪里、凭据是否正确，再摆供品。旁观真正启动也会留下接触，但不会取得别人的传送资格。",
+      "@link/forbidden_hex:ritual_ender_catalog|",
+      "@link/forbidden_hex:ritual_pacts|"
+    ],
+    [
+      "观察 · 末影仪式见闻",
+      "近处看见仪式真实取走源能，才记供能。长途或跨维度的要求要读具体仪式的报价与限制，不要照搬另一篇的消耗。",
+      "@link/forbidden_hex:ritual_power|"
+    ],
+    [
+      "实践 · 末影仪式见闻",
+      "自己发起的仪式成功完成，或持续入口成功建立后，才记实作。目的地被拒绝、目标失效和中断都不能写成成功；传送对象也不会仅因被传送就成为主持者。"
+    ],
+    [
+      "理解 · 末影仪式见闻",
+      "学会原《仪式》研究后，把目标、落点、费用和持续条件一起检查。成功建立入口不代表它永远有效，后续使用仍按原仪式规则。",
+      "@link/forbidden_hex:ritual|"
+    ]
+  ],
+  "experience_withered_sheep": [
+    [
+      "接触 · 凋零羊牧养手记",
+      "近处看清凋零羊，先分辨幼羊、成年羊和已剪毛的羊。它受击也会反击，牧养不需要先攻击。",
+      "@link/forbidden_hex:withered_beasts|"
+    ],
+    [
+      "观察 · 凋零羊牧养手记",
+      "用灰穗麦真正喂进一次，让幼羊成长或成年羊进入求偶状态，才记成功喂食。凋零牛吃绒荚豆，两者饲料不同。",
+      "@link/forbidden_hex:herbs|",
+      "@link/forbidden_hex:experience_withered_cow|"
+    ],
+    [
+      "实践 · 凋零羊牧养手记",
+      "亲手给一只有毛的成年凋零羊剪毛，会留下实作。幼羊、已剪毛的羊以及只拿着现成羊毛，都不能代替这次动作。"
+    ],
+    [
+      "理解 · 凋零羊牧养手记",
+      "学会原《凋零兽群》研究后，为羊群留出觅食和活动空间。剪毛后恢复羊毛要满足它原有的觅食条件，反复空剪不会让它长得更快。"
+    ]
+  ],
+  "experience_mountain_horse": [
+    [
+      "接触 · 山角马骑乘手记",
+      "近处看清山角马后，挑一片有回旋余地的地方接近它。驯服、装鞍与骑乘沿用原来的流程，不要把看见一匹马当作已经能控制它。",
+      "@link/forbidden_hex:withered_beasts|"
+    ],
+    [
+      "观察 · 山角马骑乘手记",
+      "真正骑上山角马，会留下骑乘观察。想冲刺时，要由控马人骑着已驯服、装鞍的成年马向前移动。"
+    ],
+    [
+      "实践 · 山角马骑乘手记",
+      "在允许冲刺的地面上发动冲刺，并确实向前移动，才记实作。冷却中、腾空、涉水、熔岩或前路受阻导致的拒绝都不算。"
+    ],
+    [
+      "理解 · 山角马骑乘手记",
+      "学会原《凋零兽群》研究后，把起步地面、前方路线和冷却一起看。冲刺用于通过有空间的路线，不能把按键成功当作可以穿过所有障碍。"
+    ]
+  ],
+  "experience_plants": [
+    [
+      "接触 · 药草与树木手记",
+      "拿到药草种子或树苗，先看清种类。药草收成和树木用途不同；种植位置、所需材料和后续用途，分别查原篇与工艺图。",
+      "@link/forbidden_hex:herbs|"
+    ],
+    [
+      "观察 · 药草与树木手记",
+      "药草长到成熟，或树苗真正长成树木时，近处看见变化便会留下生长见闻。只摆下种子或树苗，还不能判断它是否适合这里。自然生长和骨粉催长都要等结果。"
+    ],
+    [
+      "实践 · 药草与树木手记",
+      "近处看见坩埚制出药草种子或树苗，会补上转换见闻。先备好嬗变粉尘，再按对应合成图准备植物与熏气；这是坩埚中的合成，不是拿粉尘对着地上的植物使用。",
+      "@link/forbidden_hex:crucible|",
+      "@link/forbidden_hex:fume_collection|"
+    ],
+    [
+      "理解 · 药草与树木手记",
+      "学会原《药草变种》研究后，把获得、长成和转换分开看。先有哪段经历都可以阅读早期常识。留下一些种子和树苗续种，再按烤炉或酿造的需要安排收成。",
+      "@link/forbidden_hex:oven|",
+      "@link/forbidden_hex:brewing|"
+    ]
+  ],
+  "experience_wand": [
+    [
+      "接触 · 法杖施放手记",
+      "得到法杖后，先确认三件配件已经装好，再装入刻好词的魔核。法杖提供施放方式，魔核决定要做什么；还要检查对应资源是否够用。",
+      "@link/forbidden_hex:wand|",
+      "@link/forbidden_hex:wand_cores|",
+      "@link/forbidden_hex:magic_cores|"
+    ],
+    [
+      "实践 · 法杖施放手记",
+      "完成一次正式施放流程，会留下实践见闻。弹体离开杖尖时，目标可能还没被击中；目标也可能抵抗效果。施放完成、命中目标和效果生效，要分开判断。未开始或中途失败的流程不记作完成。",
+      "@link/forbidden_hex:word_structure|"
+    ],
+    [
+      "理解 · 法杖施放手记",
+      "学会原《法杖组装》研究后，按词条检查效果、放出的方式和距离。先选容易看清结果的位置练习，再调整朝向与目标；不要只凭抬杖动作或特效判断结果。古代法术沿用各自的施放要求。",
+      "@link/forbidden_hex:inscription|",
+      "@link/forbidden_hex:ancient_core_sources|"
+    ]
+  ],
+  "experience_familiar": [
+    [
+      "接触 · 使魔契约与改装手记",
+      "拿到使魔契约，先看清主人、模板和当前状态。持有别人的契约，不代表已经与其中的使魔建立联系；放出、收回和改装也要先核对归属。",
+      "@link/forbidden_hex:familiar_contract|"
+    ],
+    [
+      "观察 · 使魔契约与改装手记",
+      "用使魔工作台制成属于自己的契约，才记下建约经历。模板、灵魂结晶和材料按原图准备；等契约进入结果槽，不把预览、缺能等待或堵塞当作完成。",
+      "@link/forbidden_hex:familiar_templates|",
+      "@link/forbidden_hex:familiar_materials|"
+    ],
+    [
+      "实践 · 使魔契约与改装手记",
+      "把自己的使魔收存，再按部位准备替换材料与生物质。确认改装完成后，会留下实践见闻。改装沿用原契约身份；只查看报价，或没有更换任何材料，都不会记作一次改装。",
+      "@link/forbidden_hex:familiar_refit|"
+    ],
+    [
+      "理解 · 使魔契约与改装手记",
+      "学会原《使魔》研究后，把契约归属、当前状态、材料和指令一起看。技能与恢复另有专篇，可按需要查看，不必让使魔受伤或死亡来补齐这篇手记。",
+      "@link/forbidden_hex:familiar|",
+      "@link/forbidden_hex:familiar_commands|",
+      "@link/forbidden_hex:familiar_skills|",
+      "@link/forbidden_hex:familiar_revival|"
+    ]
+  ],
+  "experience_armor": [
+    [
+      "接触 · 装甲制件与装配手记",
+      "接触装甲锻炉或成甲后，先分清制件和装配。制件把原料做成部件，装配再按甲型与装备部位消耗部件；两步用的图页不同。",
+      "@link/forbidden_hex:forge_setup|"
+    ],
+    [
+      "观察 · 装甲制件与装配手记",
+      "近处看见锻炉完成制件或装甲出料，会留下观察。自动完成和敲锤加快都要等结果真正入槽。旁观机器出料能学会工序，但不把这段观察写成亲手制作。",
+      "@link/forbidden_hex:armor_parts|",
+      "@link/forbidden_hex:armor_assembly|"
+    ],
+    [
+      "理解 · 装甲制件与装配手记",
+      "学会原《装甲锻造》研究后，先算装配要多少部件，再看每批制件产多少。共用部件可以留作下一件装备，专用部件要核对甲型与部位；计算一套用料时，也要算入批次和余料。",
+      "@link/forbidden_hex:armor_forge|",
+      "@link/forbidden_hex:material_processing|"
+    ]
+  ],
+  "experience_soul": [
+    [
+      "接触 · 灵魂结晶合阶手记",
+      "得到灵魂碎片或结晶，先看清两者的区别。四枚碎片可以凝成一枚结晶；结晶还要辨认亲和、共鸣阶和是否中和，不能只凭颜色配对。",
+      "@link/forbidden_hex:soul_crystal|"
+    ],
+    [
+      "实践 · 灵魂结晶合阶手记",
+      "在源能工作台实际做出二阶或三阶结晶，会留下合阶实践。两枚输入各占一格，亲和与共鸣阶要相同，并保留原有活性；先核对配方与源能，再确认成品已经出现在结果槽。拾到高阶结晶只说明得到过它。"
+    ],
+    [
+      "理解 · 灵魂结晶合阶手记",
+      "学会原《灵魂结晶》研究后，再决定把结晶用于合阶还是制作使魔。阶位、亲和与中和状态各管不同条件。三阶已是共鸣上限；不必为了手记浪费结晶或反复尝试无效组合。",
+      "@link/forbidden_hex:familiar_parts|",
+      "@link/forbidden_hex:familiar_contract|"
+    ]
+  ],
+  "experience_exploration": [
+    [
+      "到访 · 遗迹踏查手记",
+      "真正走进一处遗迹，便能开始踏查。主世界的林间残祭坛、荒废药师小屋、荒废林间营地和荒废石井，以及下界的焚化遗迹与余烬王庭，都可留下到访记录。远远看见或只得到其中的战利品，不等于走进去。",
+      "@link/forbidden_hex:forbidden_codex|"
+    ],
+    [
+      "比较 · 遗迹踏查手记",
+      "进入至少两类不同遗迹后，比较它们留下的线索。相同类型的第二处遗迹不另算一类；可以在主世界比较，也可以把主世界与下界的经历放在一起。留意入口、房间与物品所在的位置，先记看见了什么。",
+      "@link/forbidden_hex:ember_nether|"
+    ],
+    [
+      "理解 · 遗迹踏查手记",
+      "学会原《禁忌秘典》研究后，把观察与推测分开整理。走进遗迹不等于读懂了遗留文字，找到物品也不能证明它曾被怎样使用。需要了解焚化遗迹或王庭时，再沿相关篇目往下查；这篇手记不要求击败守卫或首领。",
+      "@link/forbidden_hex:incineration|",
+      "@link/forbidden_hex:ember_court|"
+    ]
+  ]
+}

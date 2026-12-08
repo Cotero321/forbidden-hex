@@ -2,6 +2,7 @@ package com.example.akaishi.forbidden.magic.rework;
 
 import com.example.akaishi.forbidden.magic.MagicStates;
 import com.example.akaishi.forbidden.magic.exec.resolve.MagicResolvers;
+import com.example.akaishi.forbidden.magic.projectile.WandProjectileLaunch;
 import com.example.akaishi.forbidden.magic.rework.ReworkWordCatalog.MainDelivery;
 import com.example.akaishi.forbidden.magic.rework.ReworkWordCatalog.WordKey;
 import net.minecraft.core.BlockPos;
@@ -12,6 +13,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
@@ -50,7 +52,8 @@ public final class ReworkProjectiles {
             WordKey.BIND.label(), WordKey.PRESS.label(), WordKey.PULL.label(), WordKey.PUSH.label(), WordKey.WEAKEN.label(),
             WordKey.ERODE.label(), WordKey.SEAL.label(), WordKey.MARK.label(), WordKey.SEVER.label(),
             // 汲 (2026-11-27, Q1=A): 投/挥+汲; same single hurt as 击 plus the capped self-restore.
-            WordKey.SIPHON.label());
+            WordKey.SIPHON.label(), WordKey.GUIDE.label(), WordKey.CHAIN.label(), WordKey.BURST.label(),
+            WordKey.ECHO.label(), WordKey.CHARGE.label(), WordKey.BREACH.label(), WordKey.RESTRAIN.label());
     /** 挥 (2026-11-27, Q3=A): words this batch can sweep; 重 only converts 击's impact share (no gravity on 挥). */
     private static final Set<String> SWEEP_WORDS = Set.of(WordKey.SWEEP.label(), WordKey.STRIKE.label(), WordKey.WEIGHT.label(),
             WordKey.SIPHON.label());
@@ -67,16 +70,31 @@ public final class ReworkProjectiles {
     static final double ORBIT_HEIGHT_FRACTION = .55;
     private static final Map<UUID, List<Cast>> ACTIVE = new HashMap<>();
 
+    private record Guidance(UUID target, boolean requiresMark) {}
+    private record Echo(Flight flight, Vec3 center, UUID target, long tick) {}
+    private record BurstContact(ReworkCastSessions.ContactTicket ticket, LivingEntity target, Vec3 point,
+                                long tick, Runnable deliver) {}
+
     public static final class Cast {
         private final ServerPlayer caster;
         private final InteractionHand hand;
+        private final ItemStack wand;
         private final ReworkCompiledPlan[] plan;
         private ReworkCastSessions.Session session;
         private ReworkCastSessions.Released carrier;
         private final List<Flight> flights = new ArrayList<>();
+        private final List<Echo> echoes = new ArrayList<>();
+        private final List<BurstContact> pending = new ArrayList<>();
+        private final Map<UUID, Long> burstDamageTicks = new HashMap<>();
+        private int launchedPulses;
+        private ReworkWandExit.Exit launchExit;
+        private ItemStack launchWandContents;
+        ReworkWandCasting.ChargeDeflection chargeDeflection;
         private boolean done;
         private long lastStep = -1;
         private ReworkPlanCompiler.Request request;
+        private Guidance guidance;
+        private ReworkServerSessions.Checks authority;
         /** The carrier's own visual stream: the session stream closes (STOP) at launch, before any contact. */
         private ReworkCastFx.Stream fx;
         /** R04: one control permit per cast and target, shared by every branch/contact of this cast. */
@@ -87,6 +105,7 @@ public final class ReworkProjectiles {
         private float siphonHealed;
         private Cast(ServerPlayer caster, InteractionHand hand, ReworkCompiledPlan[] plan) {
             this.caster = caster; this.hand = hand; this.plan = plan;
+            this.wand = caster.getItemInHand(hand);
         }
         public ReworkCastSessions.Session session() { return session; }
         public ReworkCompiledPlan plan() { return plan[0]; }
@@ -102,8 +121,8 @@ public final class ReworkProjectiles {
         final ReworkCompiledPlan.Effect effect;
         final int branch;
         Vec3 pos, vel;
-        double traveled;
-        int bounces, hits;
+        double traveled, guidedRadians;
+        int bounces, hits, pulse;
         boolean returning, finished;
         ExactValue factor = ExactValue.ONE;
         final Set<UUID> met = new HashSet<>();
@@ -130,9 +149,14 @@ public final class ReworkProjectiles {
         requireThread(caster); Objects.requireNonNull(hand); Objects.requireNonNull(input); Objects.requireNonNull(authority);
         if (ReworkWandExit.supported(caster) != ReworkWandExit.Rejection.NONE) return null;
         ReworkCompiledPlan[] accepted = {null};
+        Guidance[] guidance = {null};
         var gated = new ReworkServerSessions.Checks() {
             public boolean admitted(ServerPlayer player, ReworkCompiledPlan plan) {
                 if (!supported(plan) || !authority.admitted(player, plan)) return false;
+                if (accepted[0] == null && plan.modifiers().homingDegreesPerTick().signum() > 0) {
+                    guidance[0] = acquireGuide(player, plan.effects().get(0), authority);
+                    if (guidance[0] == null) return false;
+                }
                 accepted[0] = plan;
                 return true;
             }
@@ -156,8 +180,53 @@ public final class ReworkProjectiles {
         Cast cast = new Cast(caster, hand, accepted);
         cast.session = session;
         cast.request = input;
+        cast.guidance = guidance[0];
+        cast.authority = authority;
         ACTIVE.computeIfAbsent(caster.getUUID(), k -> new ArrayList<>()).add(cast);
         return cast;
+    }
+
+    private static Guidance acquireGuide(ServerPlayer owner, ReworkCompiledPlan.Effect effect,
+                                         ReworkServerSessions.Checks authority) {
+        Vec3 eye = owner.getEyePosition();
+        LivingEntity aimed = ReworkWandCasting.aimed(owner, hp(effect.spatial().range()));
+        if (guideVisible(owner, effect, authority, eye, aimed)) return new Guidance(aimed.getUUID(), false);
+        var state = MagicStates.state(owner);
+        if (state == null) return null;
+        return state.reworkMarks().live(owner, ReworkServerSessions.clock(owner)).stream()
+                .filter(mark -> mark.entity() != null && mark.dimension().equals(owner.level().dimension()))
+                .map(mark -> owner.serverLevel().getEntity(mark.entity()))
+                .filter(LivingEntity.class::isInstance).map(LivingEntity.class::cast)
+                .filter(target -> guideVisible(owner, effect, authority, eye, target))
+                .min(Comparator.<LivingEntity>comparingDouble(target -> eye.distanceToSqr(target.getBoundingBox().getCenter()))
+                        .thenComparing(LivingEntity::getUUID))
+                .map(target -> new Guidance(target.getUUID(), true)).orElse(null);
+    }
+
+    private static boolean guideVisible(ServerPlayer owner, ReworkCompiledPlan.Effect effect,
+                                        ReworkServerSessions.Checks authority, Vec3 from, LivingEntity target) {
+        if (target == null || !legal(owner, effect, target)
+                || !authority.target(owner, effect.word().id(), target.getUUID()) || !legal(owner, effect, target))
+            return false;
+        Vec3 point = target.getBoundingBox().getCenter();
+        double range = hp(effect.spatial().range());
+        return from.distanceToSqr(point) <= range * range
+                && WandProjectileLaunch.clipLoadedBlocks(owner.serverLevel(),
+                        new ClipContext(from, point, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, owner)).equals(point);
+    }
+
+    private static LivingEntity guideTarget(Cast cast, ReworkCompiledPlan.Effect effect, Vec3 from, long now) {
+        var lock = cast.guidance;
+        if (!(cast.caster.serverLevel().getEntity(lock.target()) instanceof LivingEntity target)) return null;
+        if (lock.requiresMark()) {
+            var state = MagicStates.state(cast.caster);
+            if (state == null || !state.reworkMarks().marked(cast.caster, lock.target(), now)) return null;
+        }
+        return guideVisible(cast.caster, effect, cast.authority, from, target) ? target : null;
+    }
+
+    static boolean burstEffect(WordKey word) {
+        return word == WordKey.STRIKE || word == WordKey.HEAL || word == WordKey.SIPHON;
     }
 
     /** Plans this batch can execute completely; everything else must be refused before payment. */
@@ -180,8 +249,13 @@ public final class ReworkProjectiles {
         String label = effect.word().label();
         // 封首批 (2026-11-26, Q1=A): 续 is admitted only for 封; its declared 40 ticks double once to 80.
         boolean seal = label.equals(WordKey.SEAL.label()), mark = label.equals(WordKey.MARK.label());
+        if (hasWord(plan, WordKey.CHAIN) && (!(effect.word().key() == WordKey.STRIKE || effect.word().key() == WordKey.HEAL)
+                || hasWord(plan, WordKey.BURST) || hasWord(plan, WordKey.PIERCE) || hasWord(plan, WordKey.RETURN))) return false;
         for (var word : plan.syntax().normalizedWords())
-            if (!SUPPORTED.contains(word.label()) && !((seal || mark) && word.label().equals(WordKey.SUSTAIN.label()))) return false;
+            if (!SUPPORTED.contains(word.label())
+                    && !((seal || mark) && word.key() == WordKey.SUSTAIN)
+                    && !(effect.schedule().topology() == ReworkSchedule.Topology.BURST && word.key() == WordKey.RAMP)
+                    && !(hasWord(plan, WordKey.CHARGE) && word.key() == WordKey.STEADY)) return false;
         if (mark)
             // 佑隐感标 (Q4=A): one entity or one block position, no damage; 续 doubles 200 to its own 400 cap.
             return effect.spatial().footprint() == ReworkSpatialPlan.Footprint.POINT && effect.spatial().targetCapacity() == 1
@@ -206,6 +280,10 @@ public final class ReworkProjectiles {
         var footprint = effect.spatial().footprint();
         return label.equals(WordKey.BLAST.label()) ? footprint == ReworkSpatialPlan.Footprint.BLAST
                 : footprint == ReworkSpatialPlan.Footprint.POINT;
+    }
+
+    private static boolean hasWord(ReworkCompiledPlan plan, WordKey word) {
+        return plan.syntax().normalizedWords().stream().anyMatch(entry -> entry.key() == word);
     }
 
     /** Owner tick, called from {@link ReworkServerSessions#advance} before released deadlines are checked. */
@@ -244,6 +322,12 @@ public final class ReworkProjectiles {
             if (!launch(cast, engine, now)) { cast.done = true; return; }
         }
         if (cast.carrier.closed()) { cast.done = true; endFx(cast, ReworkCastSessions.Stop.COMPLETE); return; }
+        if (cast.launchExit != null) {
+            var effect = cast.plan().effects().get(0);
+            if (effect.schedule().topology() == ReworkSchedule.Topology.BURST)
+                releaseDuePulses(cast, effect, now);
+        }
+        settlePending(cast, engine, now);
         boolean active = false;
         for (Flight flight : cast.flights) {
             if (!flight.finished) {
@@ -253,7 +337,33 @@ public final class ReworkProjectiles {
             }
             active |= !flight.finished;
         }
-        if (!active) close(cast, now);
+        boolean morePulses = cast.launchExit != null
+                && cast.plan().effects().get(0).schedule().topology() == ReworkSchedule.Topology.BURST
+                && cast.launchedPulses < cast.plan().effects().get(0).schedule().pulses().size();
+        if (!active && !morePulses && cast.echoes.isEmpty() && cast.pending.isEmpty()) close(cast, now);
+    }
+
+    private static void settlePending(Cast cast, ReworkCastSessions engine, long now) {
+        for (Echo echo : List.copyOf(cast.echoes)) {
+            if (now < echo.tick()) continue;
+            cast.echoes.remove(echo);
+            var level = cast.caster.serverLevel();
+            if (now == echo.tick() && level.isLoaded(BlockPos.containing(echo.center())) && !inCollider(level, echo.center())) {
+                echo.flight().pulse = 1;
+                var target = echo.target() == null ? null : level.getEntity(echo.target());
+                if (echo.target() == null || target != null)
+                    explode(cast, engine, echo.flight(), echo.center(), target, now);
+            }
+        }
+        for (BurstContact impact : List.copyOf(cast.pending)) {
+            if (now < impact.tick()) continue;
+            cast.pending.remove(impact);
+            LivingEntity target = impact.target();
+            if (now == impact.tick() && target.isAlive() && target.level() == cast.caster.level()
+                    && clearRay(cast.caster, impact.point(), target.getBoundingBox().getCenter()))
+                impact.deliver().run(); // The ticket revalidates target identity and permission.
+            else engine.discardContact(impact.ticket(), now);
+        }
     }
 
     /** 挥 launch: same pose/exit admission as 投, then buys the single package and freezes the sight line. */
@@ -396,7 +506,7 @@ public final class ReworkProjectiles {
         if (now + 1 >= f.orbitEnd) f.finished = true;
     }
 
-    private static boolean inCollider(ServerLevel level, Vec3 at) {
+    static boolean inCollider(ServerLevel level, Vec3 at) {
         BlockPos pos = BlockPos.containing(at);
         var shape = level.getBlockState(pos).getCollisionShape(level, pos);
         if (shape.isEmpty()) return false;
@@ -437,18 +547,62 @@ public final class ReworkProjectiles {
             engine.cancel(cast.session, ReworkCastSessions.Stop.BINDING_INVALID, now); // Nothing paid yet.
             return false;
         }
+        if (cast.guidance != null && guideTarget(cast, effect, exit.outlet(), now) == null) {
+            engine.cancel(cast.session, ReworkCastSessions.Stop.BINDING_INVALID, now);
+            return false;
+        }
         var carrier = ReworkServerSessions.launch(cast.caster, cast.session);
         if (carrier == null) return false;
         cast.carrier = carrier;
         cast.fx = new ReworkCastFx.Stream(cast.caster, cast.hand, cast.request);
         cast.fx.emit(ReworkCastFx.Phase.COMMIT, exit.outlet(), -1, 0, (short) 0);
+        if (effect.schedule().topology() == ReworkSchedule.Topology.BURST) {
+            cast.launchExit = exit;
+            cast.launchWandContents = ReworkServerSessions.stableContents(cast.wand);
+        } else releasePulse(cast, effect, exit, 0);
+        return true;
+    }
+
+    private static void releaseDuePulses(Cast cast, ReworkCompiledPlan.Effect effect, long now) {
+        var pulses = effect.schedule().pulses();
+        // An observed change ends the remaining emission schedule even if the wand is restored before the next shot.
+        if (cast.launchedPulses > 0 && cast.launchedPulses < pulses.size()
+                && (cast.caster.getItemInHand(cast.hand) != cast.wand
+                || !ItemStack.isSameItemSameTags(cast.launchWandContents, ReworkServerSessions.stableContents(cast.wand)))) {
+            cast.launchedPulses = pulses.size();
+            return;
+        }
+        while (cast.launchedPulses < pulses.size()) {
+            var pulse = pulses.get(cast.launchedPulses);
+            long due = cast.carrier.start() + pulse.tickOffset();
+            if (now < due) return;
+            cast.launchedPulses++;
+            if (now != due) continue;
+            var exit = pulse.index() == 0 ? cast.launchExit
+                    : ReworkWandExit.exit(cast.caster, cast.hand, hp(effect.spatial().range()));
+            if (exit == null) {
+                cast.launchedPulses = pulses.size();
+                return;
+            }
+            if (pulse.index() != 0) cast.fx.emit(ReworkCastFx.Phase.PULSE, exit.outlet(), -1, 0, (short) 0);
+            releasePulse(cast, effect, exit, pulse.index());
+        }
+    }
+
+    private static void releasePulse(Cast cast, ReworkCompiledPlan.Effect effect, ReworkWandExit.Exit exit, int pulse) {
         int branches = effect.spatial().branches();
+        double speed = hp(effect.spatial().speed());
+        Vec3 aim = ReworkRestraint.initialDirection(cast.plan(), cast.carrier.intent(), cast.caster.getUUID(), exit.direction());
+        if (pulse == 0 && cast.chargeDeflection != null && cast.chargeDeflection.degrees > 0)
+            aim = ReworkChannels.deflect(aim, cast.chargeDeflection.degrees, cast.chargeDeflection.azimuth);
+        ReworkRestraint.castAlarm(cast.caster, cast.plan(), exit.outlet());
         for (int branch = 0; branch < branches; branch++) {
             double degrees = branches == 1 ? 0 : SCATTER_DEGREES * (branch - (branches - 1) / 2.0);
-            Vec3 direction = fan(exit.direction(), degrees);
-            cast.flights.add(new Flight(effect, branch, exit.outlet(), direction.scale(speed)));
+            Vec3 direction = fan(aim, degrees);
+            Flight flight = new Flight(effect, branch, exit.outlet(), direction.scale(speed));
+            flight.pulse = pulse;
+            cast.flights.add(flight);
         }
-        return true;
     }
 
     private static void advance(Cast cast, ReworkCastSessions engine, Flight f, long now) {
@@ -456,6 +610,8 @@ public final class ReworkProjectiles {
         ServerLevel level = cast.caster.serverLevel();
         double gravity = hp(plan.modifiers().gravityPerTickSquared());
         if (gravity > 0) f.vel = f.vel.add(0, -gravity, 0);
+        if (cast.guidance != null && !f.returning && !f.met.contains(cast.guidance.target()))
+            steer(cast, f, now);
         double range = hp(f.effect.spatial().range());
         boolean returns = plan.modifiers().returnPathLimit().signum() > 0;
         double pathLimit = returns ? hp(plan.modifiers().returnPathLimit()) : range;
@@ -496,7 +652,7 @@ public final class ReworkProjectiles {
                 f.finished = true; return;
             }
             if (f.effect.word().label().equals(WordKey.BLAST.label())) {
-                if (open(level, air)) explode(cast, engine, f, air, null, now);
+                if (open(level, air)) blastContact(cast, engine, f, air, null, now);
                 f.finished = true; return;
             }
             if (f.bounces < plan.modifiers().maximumBounces() && open(level, air)) {
@@ -514,6 +670,29 @@ public final class ReworkProjectiles {
         f.pos = end;
         if (f.traveled >= pathLimit - 1e-9) f.finished = true;
         else if (returns && !f.returning && f.traveled >= range - 1e-9) turn(cast, f);
+    }
+
+    private static void steer(Cast cast, Flight flight, long now) {
+        var limits = cast.plan().modifiers();
+        double left = Math.toRadians(hp(limits.homingTotalDegrees())) - flight.guidedRadians;
+        double speed = flight.vel.length();
+        if (left <= 1e-9 || speed < 1e-6 || !Double.isFinite(speed)) return;
+        LivingEntity target = guideTarget(cast, flight.effect, flight.pos, now);
+        if (target == null) return;
+        Vec3 toTarget = target.getBoundingBox().getCenter().subtract(flight.pos);
+        if (toTarget.lengthSqr() < 1e-12) return;
+        Vec3 forward = flight.vel.scale(1 / speed), desired = toTarget.normalize();
+        double dot = clamp(forward.dot(desired), -1, 1);
+        double turn = Math.min(Math.acos(dot), Math.min(left, Math.toRadians(hp(limits.homingDegreesPerTick()))));
+        if (turn <= 1e-9) return;
+        Vec3 tangent = desired.subtract(forward.scale(dot));
+        if (tangent.lengthSqr() < 1e-12) {
+            // Choose a stable steering plane for an exactly opposite target.
+            Vec3 axis = Math.abs(forward.y) < .9 ? new Vec3(0, 1, 0) : new Vec3(1, 0, 0);
+            tangent = axis.cross(forward);
+        }
+        flight.vel = forward.scale(Math.cos(turn)).add(tangent.normalize().scale(Math.sin(turn))).scale(speed);
+        flight.guidedRadians += turn;
     }
 
     /** 标 on a block position: same admission/reserve/deliver order as an entity contact, keyed by the position. */
@@ -546,15 +725,19 @@ public final class ReworkProjectiles {
         f.met.add(entity.getUUID());
         if (!(entity instanceof LivingEntity target)) return Outcome.STOP; // A non-living body still blocks the carrier.
         String label = f.effect.word().label();
-        if (label.equals(WordKey.BLAST.label())) { explode(cast, engine, f, at, entity, now); return Outcome.STOP; }
+        if (label.equals(WordKey.BLAST.label())) { blastContact(cast, engine, f, at, entity, now); return Outcome.STOP; }
         if (!legal(cast.caster, f.effect, target)) return Outcome.STOP; // An ally/protected body stops it, no effect.
         var plan = cast.plan[0];
+        if (hasWord(plan, WordKey.CHAIN)) {
+            chain(cast, engine, f, target, now);
+            return Outcome.STOP;
+        }
         boolean pierce = plan.syntax().normalizedWords().stream().anyMatch(w -> w.label().equals(WordKey.PIERCE.label()));
         int capacity = f.effect.spatial().targetCapacity();
         ExactValue amount = branchShare(cast, f);
         if (pierce) amount = amount.divide(capacity);
         Vec3 direction = f.vel.lengthSqr() > 1e-12 ? f.vel.normalize() : Vec3.ZERO;
-        apply(cast, engine, f, target, amount, direction, now);
+        apply(cast, engine, f, target, amount, direction, at, now);
         f.hits++;
         if (pierce && f.hits < capacity) return Outcome.CONTINUE;
         boolean returns = plan.modifiers().returnPathLimit().signum() > 0;
@@ -562,15 +745,62 @@ public final class ReworkProjectiles {
         return Outcome.STOP;
     }
 
+    private static void blastContact(Cast cast, ReworkCastSessions engine, Flight f, Vec3 at, Entity first, long now) {
+        UUID selected = explode(cast, engine, f, at, first, now);
+        if (f.effect.schedule().topology() == ReworkSchedule.Topology.ECHO
+                && (!cast.plan().syntax().single() || selected != null)) {
+            int delay = f.effect.schedule().pulses().get(1).tickOffset();
+            if (delay < cast.carrier.deadline() - now) cast.echoes.add(new Echo(f, at, selected, now + delay));
+        }
+    }
+
+    private static void chain(Cast cast, ReworkCastSessions engine, Flight flight, LivingEntity first, long now) {
+        var effect = flight.effect;
+        int capacity = effect.spatial().targetCapacity();
+        ExactValue falloff = ExactValue.decimal(".7");
+        ExactValue totalWeight = ExactValue.ZERO, weight = ExactValue.ONE;
+        for (int jump = 0; jump < capacity; jump++) {
+            totalWeight = totalWeight.add(weight);
+            weight = weight.multiply(falloff);
+        }
+        ExactValue amount = branchShare(cast, flight).divide(totalWeight);
+        LivingEntity target = first;
+        Vec3 from = flight.vel.normalize();
+        for (int jump = 0; jump < capacity && target != null; jump++) {
+            UUID id = target.getUUID();
+            if (legal(cast.caster, effect, target) && cast.authority.target(cast.caster, effect.word().id(), id)
+                    && legal(cast.caster, effect, target)) {
+                Vec3 point = target.getBoundingBox().getCenter();
+                flight.met.add(id);
+                apply(cast, engine, flight, target, amount, from, point, now);
+                if (jump + 1 == capacity) return;
+                target = cast.caster.serverLevel().getEntitiesOfClass(LivingEntity.class, new AABB(point, point).inflate(8),
+                                next -> !flight.met.contains(next.getUUID()) && legal(cast.caster, effect, next)
+                                        && next.getBoundingBox().getCenter().distanceToSqr(point) <= 64
+                                        && cast.authority.target(cast.caster, effect.word().id(), next.getUUID())
+                                        && clearRay(cast.caster, point, next.getBoundingBox().getCenter())).stream()
+                        .min(Comparator.<LivingEntity>comparingDouble(next -> next.getBoundingBox().getCenter().distanceToSqr(point))
+                                .thenComparing(LivingEntity::getUUID)).orElse(null);
+                if (target != null) from = target.getBoundingBox().getCenter().subtract(point).normalize();
+                amount = amount.multiply(falloff);
+            } else return;
+        }
+    }
+
+    private static boolean clearRay(ServerPlayer caster, Vec3 from, Vec3 to) {
+        return WandProjectileLaunch.clipLoadedBlocks(caster.serverLevel(),
+                new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, caster)).equals(to);
+    }
+
     /** 爆 (matrix section 3): nearest-box distance d, w=max(0,1-d/R), damage_i = B*w_i/max(1,sum w); walls occlude. */
-    private static void explode(Cast cast, ReworkCastSessions engine, Flight f, Vec3 center, Entity first, long now) {
+    private static UUID explode(Cast cast, ReworkCastSessions engine, Flight f, Vec3 center, Entity first, long now) {
         ServerLevel level = cast.caster.serverLevel();
         double radius = hp(f.effect.spatial().radius());
         // 你 (v3_3, 2026-11-27): no splash. Only the body the carrier met (or the nearest one at a block impact)
         // settles, under the same frozen radius, weight rule and share; range and budget never change.
         boolean single = cast.plan[0].syntax().single();
         int capacity = single ? 1 : f.effect.spatial().targetCapacity();
-        if (!(radius > 0)) return;
+        if (!(radius > 0)) return null;
         if (cast.fx != null) cast.fx.emit(ReworkCastFx.Phase.HIT, center, -1, 1f, (short) 0);
         record Candidate(LivingEntity target, double distance, ExactValue weight) {}
         List<Candidate> candidates = new ArrayList<>();
@@ -601,11 +831,17 @@ public final class ReworkProjectiles {
             Vec3 away = c.target().getBoundingBox().getCenter().subtract(center);
             apply(cast, engine, f, c.target(), amount, away.lengthSqr() > 1e-12 ? away.normalize() : Vec3.ZERO, now);
         }
+        return single && !candidates.isEmpty() ? candidates.get(0).target().getUUID() : null;
     }
 
     /** One reserved contact node: commit first, then the native hurt/heal; 重 splits the share into knockback. */
     private static void apply(Cast cast, ReworkCastSessions engine, Flight f, LivingEntity target, ExactValue amount,
                               Vec3 direction, long now) {
+        apply(cast, engine, f, target, amount, direction, target.getBoundingBox().getCenter(), now);
+    }
+
+    private static void apply(Cast cast, ReworkCastSessions engine, Flight f, LivingEntity target, ExactValue amount,
+                              Vec3 direction, Vec3 contact, long now) {
         String id = f.effect.word().id();
         boolean erode = f.effect.word().label().equals(WordKey.ERODE.label());
         ReworkErode.Origin origin = erode ? new ReworkErode.Origin(cast.carrier.intent(), cast.carrier.start()) : null;
@@ -638,10 +874,26 @@ public final class ReworkProjectiles {
             if (cast.fx != null) cast.fx.emit(ReworkCastFx.Phase.RESISTED, target.getBoundingBox().getCenter(), target.getId(), 0f, (short) 0);
             return;
         }
-        var ticket = engine.reserveContact(cast.carrier, id, f.branch, target.getUUID(),
-                seal ? sealCost : sever ? severPlan.cost() : amount, now);
+        boolean heal = f.effect.word().key() == WordKey.HEAL;
+        boolean spaced = !heal && f.effect.schedule().topology() == ReworkSchedule.Topology.BURST;
+        long due = spaced ? Math.max(now, cast.burstDamageTicks.getOrDefault(target.getUUID(), now)) : now;
+        var ticket = engine.reserveContact(cast.carrier, id, f.pulse, f.branch, target.getUUID(),
+                seal ? sealCost : sever ? severPlan.cost() : amount, now, due);
         if (ticket == null) return;
-        boolean heal = f.effect.word().label().equals(WordKey.HEAL.label());
+        if (spaced) cast.burstDamageTicks.put(target.getUUID(), due + Math.min(10, cast.carrier.deadline() - due));
+        boolean chainHop = hasWord(cast.plan(), WordKey.CHAIN) && f.met.size() > 1;
+        Runnable deliver = () -> publishContact(cast, engine, f, target, amount, direction, due, ticket,
+                origin, sealCost, severPlan, marks, markTicks, sealTicks, chainHop);
+        if (due == now) deliver.run();
+        else cast.pending.add(new BurstContact(ticket, target, contact, due, deliver));
+    }
+
+    private static void publishContact(Cast cast, ReworkCastSessions engine, Flight f, LivingEntity target,
+                                       ExactValue amount, Vec3 direction, long now, ReworkCastSessions.ContactTicket ticket,
+                                       ReworkErode.Origin origin, ExactValue sealCost, ReworkSever.Plan severPlan,
+                                       ReworkMarks marks, int markTicks, int sealTicks, boolean chainHop) {
+        boolean erode = origin != null, seal = sealCost != null, sever = severPlan != null, mark = marks != null;
+        boolean heal = f.effect.word().key() == WordKey.HEAL;
         boolean siphon = f.effect.word().label().equals(WordKey.SIPHON.label());
         boolean control = ReworkControl.supported(f.effect.word().label());
         boolean[] landed = {false};
@@ -661,7 +913,7 @@ public final class ReworkProjectiles {
             }
             if (erode) {
                 landed[0] = ReworkErode.apply(cast.caster, origin, target, amount, f.effect.context().wordInk().id(),
-                        f.effect.schedule().windowTicks(), now) == ReworkErode.Outcome.APPLIED;
+                        f.effect.schedule().windowTicks(), now, cast.plan().modifiers().armorIgnoreRatio()) == ReworkErode.Outcome.APPLIED;
                 return;
             }
             if (control) {
@@ -672,7 +924,8 @@ public final class ReworkProjectiles {
             }
             if (heal) { float before = target.getHealth(); target.heal(hp(amount)); landed[0] = target.getHealth() > before; return; }
             float damage = hp(amount.multiply(ExactValue.ONE.subtract(impact)));
-            var source = ReworkDamageTypes.source(cast.caster.serverLevel(), cast.caster, f.effect.context().wordInk().id());
+            var source = ReworkDamageTypes.source(cast.caster.serverLevel(), cast.caster,
+                    f.effect.context().wordInk().id(), cast.plan().modifiers().armorIgnoreRatio());
             float lifeBefore = target.getHealth();
             boolean hurt = damage > 0 && target.hurt(source, damage);
             landed[0] = hurt;
@@ -686,6 +939,8 @@ public final class ReworkProjectiles {
             }
         });
         if (cast.fx != null) {
+            if (chainHop && landed[0])
+                cast.fx.sound(ReworkCastFx.Sound.CHAIN_HOP, target.getBoundingBox().getCenter());
             // Same convention as the direct executor: strike/blast HIT, heal APPLIED, a refused native hurt RESISTED.
             var phase = control || erode || seal || mark || sever ? (landed[0] ? ReworkCastFx.Phase.APPLIED : ReworkCastFx.Phase.RESISTED)
                     : heal ? ReworkCastFx.Phase.APPLIED : landed[0] ? ReworkCastFx.Phase.HIT : ReworkCastFx.Phase.RESISTED;
@@ -696,6 +951,9 @@ public final class ReworkProjectiles {
     /** The branch's equal part of the paid budget, after bounce attenuation. Never more than B in total. */
     private static ExactValue branchShare(Cast cast, Flight f) {
         ExactValue initial = cast.carrier.snapshot(f.effect.word().id()).initial();
+        var schedule = f.effect.schedule();
+        if (schedule.topology() == ReworkSchedule.Topology.ECHO || schedule.topology() == ReworkSchedule.Topology.BURST)
+            initial = initial.multiply(schedule.pulses().get(f.pulse).withinPackageFactor());
         return initial.divide(f.effect.spatial().branches()).multiply(f.factor);
     }
 

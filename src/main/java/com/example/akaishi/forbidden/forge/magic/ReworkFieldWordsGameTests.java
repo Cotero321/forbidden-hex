@@ -35,7 +35,7 @@ import net.minecraftforge.gametest.PrefixGameTestTemplate;
 @GameTestHolder("forbidden_hex")
 @PrefixGameTestTemplate(false)
 public final class ReworkFieldWordsGameTests {
-    private static final String TIP="forbidden_hex_wand_tip_copper",HANDLE="forbidden_hex_wand_handle_wood",CORE="forbidden_hex_wand_core_rate_rough";
+    private static final String TIP="forbidden_hex_wand_tip_copper",HANDLE="forbidden_hex_wand_handle_wood",CORE="forbidden_hex_wand_core_string";
     private static final int ANCHOR_DZ=6;
     private static final ReworkPlacements.Authority FIXTURE=new ReworkPlacements.Authority(){
         public boolean admitted(ServerPlayer p,ReworkCompiledPlan plan){return true;}

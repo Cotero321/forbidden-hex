@@ -49,6 +49,7 @@ public final class RitualDataReloadListener extends SimpleJsonResourceReloadList
                     conflict.getKey(), conflict.getValue());
         }
         RitualRegistry.replace(next);
+        RitualDiagramSync.replace(next.keySet(), resources);
         LOGGER.info("Loaded {} rituals ({} skipped)", next.size(), skipped);
     }
 }

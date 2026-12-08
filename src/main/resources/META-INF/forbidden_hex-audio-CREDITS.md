@@ -4,6 +4,21 @@ These identified third-party recordings and their audio derivatives are exceptio
 to the project's general All Rights Reserved notice. The individual licenses below
 apply to these audio assets. They do not relicense the mod code or other assets.
 
+## User-supplied boss themes (2026-12-08)
+
+The project owner supplied `the_chimera_s_vesper.mp3` and
+`throne_of_obsidian.mp3` and directed their use in place of the previous boss
+music. The packaged derivatives are:
+
+- `assets/forbidden_hex/sounds/chimera/music/the_chimera_s_vesper.ogg`
+- `assets/forbidden_hex/sounds/agaitolos/music/throne_of_obsidian.ogg`
+
+Both retain the complete source duration, stereo channels and 44.1 kHz sample
+rate. Conversion uses Ogg Vorbis with a 2 dB gain reduction to leave decoding
+headroom. No composer name, external source URL or separate distribution license
+was supplied with the files; these tracks are not included in the CC0 or CC BY
+licenses of the recordings listed elsewhere in this notice.
+
 ## Nether biome ambience
 
 The 64 files in `assets/forbidden_hex/sounds/nether/ambient/` use field recordings, physical foley and a measured acoustic impulse response. The recordings and their edits retain their [CC0 1.0 Universal dedication](https://creativecommons.org/publicdomain/zero/1.0/). The full text is included in `forbidden_hex-audio-licenses/CC0-1.0.txt`.
@@ -77,23 +92,6 @@ into an eight-second ambience and three 0.68-second one-shots; Vorbis encoding.
 No new exclusive license is assigned to this CC0 source or these minor edits.
 No oscillator, electronic drone, voice-cloning model or additional pitch shift
 was used in the arrangement.
-
-## life_fusion_anvil_hum.ogg — CC0 source
-
-Source: "Scrapes" by AntumDeluge, archive member scrape-1.wav.
-https://opengameart.org/content/scrapes
-https://opengameart.org/node/81247
-https://opengameart.org/sites/default/files/scrapes.zip
-
-License: CC0 1.0 Universal.
-https://creativecommons.org/publicdomain/zero/1.0/
-
-The creator describes dragging an object across a cinder block and editing in
-Audacity; the dragged object's material is not specified. Changes: a 0.60-second
-selection, mono/32000Hz conversion, 40Hz high-pass/3000Hz low-pass, fades, linear
-gain and Vorbis encoding. No new exclusive license is assigned to this CC0 source
-or these minor edits. The event remains registered without introducing a new
-machine gameplay or playback path.
 
 Exact authoring input hashes, source information and recipes are supplied in
 assets/forbidden_hex/audio/altar_sources.json and altar_synth.json. The authoring

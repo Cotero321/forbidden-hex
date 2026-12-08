@@ -58,6 +58,7 @@
                    "forbidden_hex:forbidden_hex_polished_obsidian_scree_stairs",
                    "forbidden_hex:forbidden_hex_polished_obsidian_scree_slab",
                    "forbidden_hex:forbidden_hex_polished_obsidian_scree_wall",
-                   "forbidden_hex:source_workbench"
+                   "forbidden_hex:source_workbench",
+                   "forbidden_hex:forbidden_hex_waystone"
                ]
 }

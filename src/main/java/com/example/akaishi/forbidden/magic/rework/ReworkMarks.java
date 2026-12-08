@@ -11,8 +11,7 @@ import net.minecraft.world.level.Level;
  * 标 (2026-11-26, user Q4=A): owner-bound mark on one entity or one block position, from 投标 contact.
  *
  * <p>At most 8 live marks per player. A 9th is refused before payment (the 影 rule: check the cap, then charge,
- * never delete an old one first). Lifetime is the compiled one (200, 400 with 续). No damage, no consumer in this
- * batch (附+标+触+爆, 断/净 consumption come later). Transient: owned by {@code MagicState}, never serialized; an
+ * never delete an old one first). Lifetime is the compiled one (200, 400 with 续). A paid hit-trigger template binds to the exact mark intent. Transient: owned by {@code MagicState}, never serialized; an
  * entity mark ends when that entity is gone or leaves the owner's level. Re-marking the same object only lands
  * when it would end later and does not take a new slot.
  */
@@ -66,6 +65,16 @@ public final class ReworkMarks {
     public boolean marked(ServerPlayer owner, UUID entity, long now) {
         prune(owner, now);
         return marks.stream().anyMatch(m -> entity.equals(m.entity));
+    }
+
+    boolean hasIntent(ServerPlayer owner, UUID entity, long intent, long now) {
+        prune(owner, now);
+        return marks.stream().anyMatch(m -> entity.equals(m.entity) && m.intent == intent);
+    }
+
+    boolean consumeIntent(ServerPlayer owner, UUID entity, long intent, long now) {
+        prune(owner, now);
+        return marks.removeIf(m -> entity.equals(m.entity) && m.intent == intent);
     }
 
     /** 断: ends this owner's mark on {@code entity}; true when one was removed. Block marks are untouched. */

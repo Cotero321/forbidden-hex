@@ -97,6 +97,12 @@ public final class ReworkDecoys {
         state.reworkDecoys().live(owner, ReworkServerSessions.clock(owner));
     }
 
+    boolean consume(ServerPlayer owner, ReworkDecoyEntity expected, long now) {
+        if (expected == null || live(owner, now) != expected) return false;
+        end(owner);
+        return true;
+    }
+
     /** Owner invalidated (death/logout/dimension/stop): the decoy goes and its mobs lose their target. */
     public void clear() { end(null); }
 

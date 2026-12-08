@@ -187,7 +187,7 @@ public final class ReworkExactStateGameTests {
     }
     private static ItemStack wand() {
         ItemStack stack = new ItemStack(AkaishiWandItems.wand.get());
-        WandItem.setParts(stack, "forbidden_hex_wand_tip_copper", "forbidden_hex_wand_handle_wood", "forbidden_hex_wand_core_rate_rough");
+        WandItem.setParts(stack, "forbidden_hex_wand_tip_copper", "forbidden_hex_wand_handle_wood", "forbidden_hex_wand_core_string");
         return stack;
     }
     private static ExactValue v(String value) { return ExactValue.decimal(value); }

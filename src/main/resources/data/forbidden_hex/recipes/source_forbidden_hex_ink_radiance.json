@@ -1,0 +1,26 @@
+{
+  "type": "forbidden_hex:source_crafting",
+  "center": {
+    "item": "forbidden_hex:forbidden_hex_ink_bottle"
+  },
+  "ingredients": [
+    {
+      "item": "minecraft:glowstone_dust"
+    },
+    {
+      "item": "minecraft:glowstone_dust"
+    },
+    {
+      "item": "forbidden_hex:forbidden_hex_fine_gold_dust"
+    },
+    {
+      "item": "forbidden_hex:forbidden_hex_moon_salt"
+    }
+  ],
+  "result": {
+    "item": "forbidden_hex:forbidden_hex_ink_radiance",
+    "count": 1
+  },
+  "knowledge": "forbidden_hex:codex/inks",
+  "source_cost": 100
+}

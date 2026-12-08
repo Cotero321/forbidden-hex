@@ -53,7 +53,7 @@ public final class ReworkSpellNormalizerSelfCheck {
         rejected("投+击+贯+返"); rejected("投+击+返+弹");
         rejected("投+击+链+散"); rejected("置+爆+旋");
         rejected("置+蚀+旋+连"); rejected("置+击+延+回");
-        rejected("流+护"); rejected("投+屏");
+        rejected("流+护"); rejected("投+屏"); rejected("附+击+引");
         require(normal("击+愈").semanticStatus() == SemanticStatus.INCOMPLETE, "Mixed defaults cannot be guessed");
         require(normal("投+击+愈").semanticStatus() == SemanticStatus.INCOMPLETE, "Mixed phases must be explicit");
         Result mixed = normalize(new Request(List.of("投", "击", "愈"), Map.of("击", 0, "愈", 0), Set.of()));

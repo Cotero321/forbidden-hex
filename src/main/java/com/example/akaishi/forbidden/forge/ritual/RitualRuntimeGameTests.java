@@ -966,6 +966,10 @@ public final class RitualRuntimeGameTests {
         });
         helper.runAfterDelay(20, () -> {
             helper.assertTrue(level.getGameTime() - start == 20, "Expected exactly 20 elapsed world ticks");
+            // Neighbouring tests' block changes can queue an altar rescan; finish it like altar() does so the
+            // receiver is operational and this check isolates the shared-donor contract.
+            for (int i = 0; i < 8192 && !receiver.isOperational(); i++) receiver.scanStep(8192);
+            helper.assertTrue(receiver.isOperational(), "Receiver altar did not finish its rescan");
             long beforeReverse = receiver.energyUnits();
             long drainDebit = pulseWithInitiator(level, drainPos, drain, drainActor);
             float donorAfterDrain = donor.getHealth();
@@ -1035,6 +1039,36 @@ public final class RitualRuntimeGameTests {
             RitualRuntime.overrideEnergyForTest(pos, null);
             onlineById.remove(player.getUUID(), player);
         }
+    }
+
+    @GameTest(template = "source_altar_empty", batch = "ritual_manuscript")
+    public static void manuscriptFirstStagesSelectTheirOwnRites(GameTestHelper helper) {
+        var pool = com.example.akaishi.forbidden.ritual.data.RitualRegistry.all();
+        var ids = com.example.akaishi.forbidden.ritual.ManuscriptRites.ids();
+        int checked = 0;
+        for (var category : RitualCategory.values()) {
+            BlockPos at = buildAt(helper, CORE, category);
+            var altar = core(helper, at);
+            for (var def : pool) {
+                if (def.category() != category || !ids.contains(def.id().getPath())) continue;
+                altar.takeCenter();
+                altar.putCenter(new ItemStack(BuiltInRegistries.ITEM.get(def.centerItem())));
+                for (int[] offset : RitualLayout.PEDESTALS) pedestal(helper, at, offset[0], offset[1]).take();
+                int slot = 0;
+                for (var offer : def.firstStageItems().entrySet()) {
+                    for (int i = 0; i < offer.getValue(); i++) {
+                        int[] offset = RitualLayout.PEDESTALS.get(slot++);
+                        pedestal(helper, at, offset[0], offset[1]).put(new ItemStack(BuiltInRegistries.ITEM.get(offer.getKey())));
+                    }
+                }
+                var found = RitualRuntime.identify(helper.getLevel(), at, pool).match();
+                helper.assertTrue(found != null && found.id().equals(def.id()), "Wrong altar match for " + def.id());
+                checked++;
+            }
+            altar.takeCenter();
+        }
+        helper.assertTrue(checked == ids.size(), "Only " + checked + " manuscript definitions loaded");
+        helper.succeed();
     }
 
     private static BlockPos buildAt(GameTestHelper helper, BlockPos origin, RitualCategory category) {

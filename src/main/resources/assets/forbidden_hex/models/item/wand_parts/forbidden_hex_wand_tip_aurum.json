@@ -1,0 +1,6 @@
+{
+  "parent": "forbidden_hex:item/wand_parts/tip_base",
+  "textures": {
+    "layer0": "forbidden_hex:item/wand_parts/model_tip"
+  }
+}

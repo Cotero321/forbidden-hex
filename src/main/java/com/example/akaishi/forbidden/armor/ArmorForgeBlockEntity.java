@@ -163,6 +163,9 @@ public final class ArmorForgeBlockEntity extends BlockEntity implements WorldlyC
         ItemStack existing = getItem(pendingSlot);
         if (existing.isEmpty()) items.set(pendingSlot, pendingOutput);
         else existing.grow(pendingOutput.getCount());
+        if (level instanceof ServerLevel server) {
+            com.example.akaishi.forbidden.forge.CodexExperienceNotes.armorCompleted(server, worldPosition, pendingSlot);
+        }
         pageStatus[page(pendingSlot)] = STATUS_IDLE;
         pendingOutput = null;
         progress = duration = 0; status = STATUS_IDLE; setChanged();
@@ -220,7 +223,7 @@ public final class ArmorForgeBlockEntity extends BlockEntity implements WorldlyC
                 new Input(SECONDARY_METAL, secondaryCount));
     }
 
-    private static boolean isConverted(ArmorStyle style, ArmorPart part) {
+    public static boolean isConverted(ArmorStyle style, ArmorPart part) {
         return style == ArmorStyle.HEAVY && (part == ArmorPart.HELMET || part == ArmorPart.CHEST);
     }
 

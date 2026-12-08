@@ -21,7 +21,7 @@ record RitualSustain(int radius, int duration, int rate) {
         int radius = tag.getInt("Radius");
         int duration = tag.getInt("Duration");
         int rate = tag.getInt("Rate");
-        return radius >= 1 && radius <= 16 && duration >= 1 && duration <= 3600 && rate >= 1 && rate <= 64
+        return radius >= 1 && radius <= 16 && duration >= 1 && duration <= 3600 && rate >= 0 && rate <= 64
                 ? new RitualSustain(radius, duration, rate) : null;
     }
 }

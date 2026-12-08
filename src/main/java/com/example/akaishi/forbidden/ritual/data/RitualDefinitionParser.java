@@ -1,6 +1,7 @@
 package com.example.akaishi.forbidden.ritual.data;
 
 import com.example.akaishi.forbidden.ritual.RitualCategory;
+import com.example.akaishi.forbidden.ritual.ManuscriptRites;
 import com.example.akaishi.forbidden.ritual.RitualStabilizerKind;
 import com.example.akaishi.forbidden.ritual.RitualTrait;
 import com.example.akaishi.forbidden.ritual.data.RitualDefinition.Bonus;
@@ -93,6 +94,8 @@ public final class RitualDefinitionParser {
         int san = integer(o, root, "san_loss", 0, 100, 0);
         List<Outcome> outcomes = outcomes(o, root);
         Outcome primary = outcomes.get(0);
+        if (primary instanceof Outcome.Manuscript rite && ManuscriptRites.category(rite.type()) != category)
+            throw fail(at(root, "category"), "incorrect circle for " + rite.type());
         if (primary instanceof Outcome.Recall || primary instanceof Outcome.FollowBond
                 || primary instanceof Outcome.Swap || primary instanceof Outcome.MutationFeather
                 || primary instanceof Outcome.BoundWound || primary instanceof Outcome.WitheringCurse) {
@@ -409,7 +412,12 @@ public final class RitualDefinitionParser {
                     if (array.size() != 1) throw fail(p, "summon_chimera must be the sole outcome");
                     result.add(new Outcome.SummonChimera());
                 }
-                default -> throw fail(at(op, "type"), "unknown or not yet implemented outcome type '" + type + "'");
+                default -> {
+                    if (!ManuscriptRites.ids().contains(type)) throw fail(at(op, "type"), "unknown outcome '" + type + "'");
+                    only(o, op, "type");
+                    if (array.size() != 1) throw fail(p, type + " must be the sole outcome");
+                    result.add(new Outcome.Manuscript(type));
+                }
             }
         }
         return List.copyOf(result);

@@ -196,8 +196,9 @@ public final class WandRenderer extends BlockEntityWithoutLevelRenderer implemen
         if (model == null) {
             return;
         }
-        // 部件栈只作为渲染上下文（贴图与 tint 都在模型里，不读栈内容）
-        ItemStack context = new ItemStack(wand.getItem());
+        // 部件栈作为渲染上下文：tint 0 由部件物品的颜色处理器按材料取色（部件 v2）
+        var partItem = com.example.akaishi.forbidden.wand.AkaishiWandItems.part(id);
+        ItemStack context = partItem != null ? new ItemStack(partItem.get()) : new ItemStack(wand.getItem());
         ItemRenderer renderer = Minecraft.getInstance().getItemRenderer();
         for (BakedModel pass : model.getRenderPasses(context, true)) {
             for (RenderType type : pass.getRenderTypes(context, true)) {

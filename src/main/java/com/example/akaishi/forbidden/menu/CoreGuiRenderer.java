@@ -69,7 +69,7 @@ public final class CoreGuiRenderer {
                 seal(g, sx, sy);
                 continue;
             }
-            String word = hasCore ? MagicCoreItem.word(core, i) : "";
+            String word = hasCore ? MagicCoreItem.displayWord(core, i) : "";
             String ink = hasCore ? MagicCoreItem.ink(core, i) : "";
             // 草稿优先：放核时草稿已从核回填，之后草稿即唯一真源，
             // 玩家一改就立刻可见，不会再被核里的旧 NBT 压住（"看着不刷新"）

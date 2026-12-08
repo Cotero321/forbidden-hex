@@ -33,6 +33,33 @@ public final class ReworkServerSessions {
         RefundBinding(ServerPlayer payer,ItemStack carrier){this.payer=payer;this.carrier=carrier;}
     }
     private ReworkServerSessions() {}
+    private record StateMirror(ServerPlayer owner, MagicCastState state) {}
+    private static final Map<UUID, StateMirror> STATE_MIRRORS = new HashMap<>();
+
+    /** Presentation mirror of the authoritative session; never used to admit a cast. */
+    public static MagicCastState stateOf(Player player) {
+        if (player instanceof ServerPlayer server && ReworkWandCasting.isCharging(server)) return MagicCastState.CHARGING;
+        var state = player == null ? null : MagicStates.state(player);
+        if (state == null || !state.reworkSessions().busy()) return MagicCastState.IDLE;
+        var session = state.reworkSessions().current();
+        return switch (session.state()) {
+            case WINDUP, READY -> MagicCastState.CHARGING;
+            case ACTIVE -> session.plan().syntax().mainDelivery() == ReworkWordCatalog.MainDelivery.CHANNEL
+                    ? MagicCastState.CHANNELING : session.plan().price().packages().size() > 1
+                    ? MagicCastState.VOLLEYING : MagicCastState.CHARGING;
+            default -> MagicCastState.IDLE;
+        };
+    }
+
+    static void syncState(ServerPlayer player) {
+        MagicCastState next = stateOf(player);
+        StateMirror previous = STATE_MIRRORS.get(player.getUUID());
+        if (previous == null && next == MagicCastState.IDLE) return;
+        if (previous == null || previous.owner() != player || previous.state() != next)
+            MagicCastStateS2C.send(player, next);
+        if (next == MagicCastState.IDLE) STATE_MIRRORS.remove(player.getUUID());
+        else STATE_MIRRORS.put(player.getUUID(), new StateMirror(player, next));
+    }
     public static ReworkCastSessions.Session begin(ServerPlayer player, InteractionHand hand, long intent,
                                                    ReworkPlanCompiler.Request input, Checks checks) {
         return begin(player,hand,intent,input,checks,false);
@@ -51,15 +78,20 @@ public final class ReworkServerSessions {
         ItemStack original=player.getItemInHand(hand);
         if (!WandModifiers.validWand(original) || original.getCount()!=1) return null;
         var profile=ReworkWandProfile.of(WandItem.tipId(original),WandItem.handleId(original),WandItem.coreId(original));
-        if (!profile.parts().equals(input.wand().parts()) || input.thirdSubmission() || input.chargedTicks()!=0)
+        boolean chargeRelease=ReworkWandCasting.consumeChargeRelease(player,hand,intent,input);
+        if (ReworkWandCasting.isCharging(player)) return null;
+        if (!profile.parts().equals(input.wand().parts()) || input.thirdSubmission()
+                || input.chargedTicks()!=0 && !chargeRelease)
             throw new IllegalArgumentException("Part/charge/third-submission context needs server ownership");
         var sanity=SanityServiceImpl.state(player);
         ExactValue fraction=sanity==null || sanity.effectiveMax()<=0 ? ExactValue.ZERO
                 : sanity.sanExact().divide(LegacyResourceProjection.importFiniteFloat(sanity.effectiveMax())).clamp(ExactValue.ZERO,ExactValue.ONE);
         // SAN resonance is an admission snapshot, not a caller-supplied output multiplier.
         var request=new ReworkPlanCompiler.Request(input.syntax(),profile,input.sourceId(),
-                input.wordInks(),input.targetCapacities(),input.channelPackages(),0,fraction,false,input.selectedVariants());
+                input.wordInks(),input.targetCapacities(),input.channelPackages(),input.chargedTicks(),fraction,false,input.selectedVariants());
         var plan=ReworkPlanCompiler.compile(request);
+        if (ReworkWandCasting.hasCharge(plan)!=chargeRelease)
+            throw new IllegalArgumentException("Charge requires a native server-side release");
         MagicSource source=MagicSource.valueOf(plan.sourceId().toUpperCase(Locale.ROOT));
         int selected=player.getInventory().selected;
         var level=player.serverLevel();
@@ -73,7 +105,6 @@ public final class ReworkServerSessions {
             public float available(){return LegacyResourceProjection.projectForDisplay(availableExact());}
             public void setBalance(float amount){setBalanceExact(LegacyResourceProjection.importFiniteFloat(amount));}
             public void setBalanceExact(ExactValue amount){WandItem.setExtraExact(refundBinding.carrier,source,amount.clamp(ExactValue.ZERO,cap()));}
-            public float refundRatio(){return 1;}
             private ExactValue cap(){return frozenCap.min(capacity(refundBinding.payer,refundBinding.carrier,source));}
         };
         var session=open(state.reworkSessions(),detached,intent,plan,new TransferableHost() {
@@ -91,6 +122,9 @@ public final class ReworkServerSessions {
                 return stream;
             }
             public void ended(ReworkCastSessions.Stop reason) {
+                syncState(player);
+                if (reason==ReworkCastSessions.Stop.COMPLETE)
+                    com.example.akaishi.forbidden.forge.CodexExperienceNotes.wandCompleted(player);
                 if (stream==null) return;
                 if (reason!=ReworkCastSessions.Stop.COMPLETE)
                     stream.origin(ReworkCastFx.Phase.FAIL,(short)reason.ordinal());
@@ -98,6 +132,7 @@ public final class ReworkServerSessions {
             }
             private boolean bound(){
                 return refundBinding.payer==player && player.isAlive() && !player.isRemoved() && player.serverLevel()==level
+                        && (!chargeRelease || player.containerMenu==player.inventoryMenu)
                         && player.getInventory().selected==selected && player.getItemInHand(hand)==original
                         && original.getCount()==1 && same(stable,stableContents(original))
                         && MagicStates.state(player)==state && !MagicCastManager.isLegacyCasting(player)
@@ -136,6 +171,7 @@ public final class ReworkServerSessions {
             }
         },clock(player));
         if (session!=null) {
+            syncState(player);
             var stream=visuals(session);
             if (stream!=null) {
                 stream.origin(ReworkCastFx.Phase.BEGIN,(short)0);
@@ -187,32 +223,36 @@ public final class ReworkServerSessions {
     }
     public static void advance(ServerPlayer player){
         requireThread(player); var state=MagicStates.state(player);
-        if (state==null) return;
+        if (state==null) { ReworkWandCasting.cancelCharge(player); return; }
         long now=clock(player);
+        ReworkWandCasting.step(player,now); // Wand direct casts execute exactly on their ready tick.
         ReworkProjectiles.step(player,now);
         ReworkPlacements.step(player,now); // 置+延/坠 anchor carriers (batch 2), 置旋/涛/雨 fields (batch 3).
         ReworkAttachedFields.step(player,now); // 附旋 following fields (batch 3).
         ReworkChannels.step(player,now);
         state.reworkSessions().expireReleased(now);
         if (state.reworkSessions().busy()) state.reworkSessions().advance(now);
+        syncState(player);
     }
     public static void cancel(Player player,ReworkCastSessions.Stop reason){
         if (!(player instanceof ServerPlayer server) || server.getServer()==null || !server.getServer().isSameThread()) return;
+        ReworkWandCasting.cancelCharge(server);
         var state=MagicStates.state(server);
         if (state!=null && (reason==ReworkCastSessions.Stop.BINDING_INVALID || reason==ReworkCastSessions.Stop.ERROR))
-        { state.reworkSessions().clearReleased(clock(server)); ReworkProjectiles.forget(server); ReworkPlacements.forget(server); ReworkAttachedFields.forget(server); ReworkChannels.forget(server); }
+        { state.reworkSessions().clearReleased(clock(server)); ReworkProjectiles.forget(server); ReworkPlacements.forget(server); ReworkAttachedFields.forget(server); ReworkChannels.forget(server); ReworkWandCasting.forget(server); }
         if (state!=null && state.reworkSessions().busy()) state.reworkSessions().cancel(state.reworkSessions().current(),reason,clock(server));
+        syncState(server);
     }
     public static long clock(Player player){
         if (player==null || player.getServer()==null) throw new IllegalArgumentException("Missing server clock");
         return player.getServer().overworld().getGameTime();
     }
-    private static void requireThread(ServerPlayer player){
+    static void requireThread(ServerPlayer player){
         if (player==null || player.getServer()==null || !player.getServer().isSameThread())
             throw new IllegalStateException("Server session requires its authoritative server thread");
     }
     private static boolean same(ItemStack left,ItemStack right){return left.getCount()==right.getCount()&&ItemStack.isSameItemSameTags(left,right);}
-    private static ItemStack stableContents(ItemStack wand){
+    static ItemStack stableContents(ItemStack wand){
         ItemStack copy=wand.copy(); copy.removeTagKey(WandItem.TAG_EXTRA_REGEN_AT);
         copy.removeTagKey(WandItem.TAG_COOLDOWN_SECONDS); copy.removeTagKey(WandItem.TAG_EXTRA_EXACT);
         for (MagicSource source:MagicSource.values()) copy.removeTagKey(WandItem.TAG_EXTRA_PREFIX+source.id());

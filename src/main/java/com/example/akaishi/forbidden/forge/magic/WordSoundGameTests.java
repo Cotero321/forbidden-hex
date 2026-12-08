@@ -1,7 +1,6 @@
 package com.example.akaishi.forbidden.forge.magic;
 
 import com.example.akaishi.forbidden.sound.AkaishiForbiddenSounds;
-import com.example.akaishi.forbidden.sound.SpellSoundCatalog;
 import com.example.akaishi.forbidden.sound.WordSoundCatalog;
 import com.google.gson.JsonParser;
 import net.minecraft.gametest.framework.GameTest;
@@ -12,7 +11,6 @@ import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
-import java.util.HashSet;
 
 /** 词魔法音效（spell.word.*）的注册、声音表、字幕键与 OGG 资源一致性。听感与实机播放另行验收。 */
 @GameTestHolder("forbidden_hex")
@@ -23,13 +21,11 @@ public final class WordSoundGameTests {
     @GameTest(template = "brewing_empty")
     public static void word_sounds_are_registered_and_playable(GameTestHelper helper) throws Exception {
         helper.assertTrue(WordSoundCatalog.inspect().isEmpty(), WordSoundCatalog.inspect().toString());
-        helper.assertTrue(WordSoundCatalog.cues().size() == 67, "Expected 67 word sound cues");
-        var legacy = new HashSet<>(SpellSoundCatalog.events());
+        helper.assertTrue(WordSoundCatalog.cues().size() == WordSoundCatalog.TOTAL, "Unexpected word sound cue count");
         var sounds = json("/assets/forbidden_hex/sounds.json");
         var zh = json("/assets/forbidden_hex/lang/zh_cn.json");
         var en = json("/assets/forbidden_hex/lang/en_us.json");
         for (String event : WordSoundCatalog.events()) {
-            helper.assertTrue(!legacy.contains(event), "Word sound clashes with legacy event " + event);
             helper.assertTrue(AkaishiForbiddenSounds.spell(event) != null, "Unregistered sound " + event);
             helper.assertTrue(sounds.has(event), "Missing sound definition " + event);
             var definition = sounds.getAsJsonObject(event);

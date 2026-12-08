@@ -3,7 +3,6 @@ package com.example.akaishi.forbidden.forge.magic.core;
 import com.ssakuracotero.umbralib.api.client.geometry.EnergyGeometry;
 import com.example.akaishi.forbidden.item.MagicCoreItem;
 import com.example.akaishi.forbidden.magic.table.MagicSource;
-import com.example.akaishi.forbidden.magic.table.MagicWord;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
@@ -123,9 +122,10 @@ public final class MagicCoreRenderer extends BlockEntityWithoutLevelRenderer imp
             dot(out, m, x, y, 0.033f, 0.034f, SHADOW, 1);
             stroke(out, m, x - 0.025f, y - 0.025f, x + 0.025f, y + 0.025f,
                     0.004f, 0.036f, METAL, 0.62f);
-            MagicWord word = MagicWord.byId(MagicCoreItem.word(stack, i));
-            if (word != null) {
-                CoreRuneGeometry.draw(pose, buffers, x, y, word, MagicCoreItem.ink(stack, i), light);
+            // 原始槽数据：新核存的是 forbidden_hex:word_* id，word() 只认旧词会把它过滤掉。
+            String wordId = MagicCoreItem.rawWord(stack, i);
+            if (!wordId.isEmpty()) {
+                CoreRuneGeometry.draw(pose, buffers, x, y, wordId, MagicCoreItem.ink(stack, i), light);
             }
         }
     }

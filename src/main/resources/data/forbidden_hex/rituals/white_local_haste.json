@@ -1,0 +1,35 @@
+{
+  "unlock_key": "forbidden_hex:codex/white_local_haste",
+  "category": "overworld",
+  "center_item": "minecraft:sugar",
+  "success": {
+    "base": 0.8,
+    "cap": 0.98,
+    "per_stabilizer": 0.04
+  },
+  "stages": [
+    {
+      "duration_s": 15,
+      "energy_per_s": 3,
+      "offerings": [
+        {
+          "type": "item",
+          "id": "minecraft:clock",
+          "count": 1
+        },
+        {
+          "type": "item",
+          "id": "minecraft:bone_meal",
+          "count": 3
+        }
+      ]
+    }
+  ],
+  "hold_ticks": 1200,
+  "san_loss": 4,
+  "outcomes": [
+    {
+      "type": "white_local_haste"
+    }
+  ]
+}

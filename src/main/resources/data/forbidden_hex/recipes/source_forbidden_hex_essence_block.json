@@ -1,0 +1,26 @@
+{
+  "type": "forbidden_hex:source_crafting",
+  "center": {
+    "item": "minecraft:redstone_block"
+  },
+  "ingredients": [
+    {
+      "item": "forbidden_hex:forbidden_hex_magic_stone"
+    },
+    {
+      "item": "forbidden_hex:forbidden_hex_magic_stone"
+    },
+    {
+      "item": "minecraft:quartz"
+    },
+    {
+      "item": "minecraft:quartz"
+    }
+  ],
+  "result": {
+    "item": "forbidden_hex:forbidden_hex_essence_block",
+    "count": 4
+  },
+  "knowledge": "forbidden_hex:codex/black_goat_mother",
+  "source_cost": 60
+}

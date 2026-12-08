@@ -36,7 +36,10 @@ public final class ReworkSiphon {
         float before = caster.getHealth();
         caster.heal(want);
         // 蚀 suppression (LivingHealEvent) may cut the heal; only the real gain is charged against the cap.
-        return Math.max(0, Math.min(want, caster.getHealth() - before));
+        float restored = Math.max(0, Math.min(want, caster.getHealth() - before));
+        if (restored > 0)
+            ReworkCastFx.sound(caster, caster.serverLevel(), caster.getBoundingBox().getCenter(), ReworkCastFx.Sound.SIPHON_RESTORE);
+        return restored;
     }
 
     private static double number(ExactValue v) {

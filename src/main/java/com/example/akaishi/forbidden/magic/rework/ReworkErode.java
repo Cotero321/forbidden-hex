@@ -57,7 +57,12 @@ public final class ReworkErode {
 
     public static Outcome apply(ServerPlayer caster, Origin origin, LivingEntity target, ExactValue total, String ink,
                                 int window, long now) {
-        return attach(caster.getUUID(), origin, caster, target, total, ink, window, now);
+        return apply(caster, origin, target, total, ink, window, now, ExactValue.ZERO);
+    }
+
+    static Outcome apply(ServerPlayer caster, Origin origin, LivingEntity target, ExactValue total, String ink,
+                         int window, long now, ExactValue armorIgnore) {
+        return attach(caster.getUUID(), origin, caster, target, total, ink, window, now, armorIgnore);
     }
 
     /** No cast origin: a fresh state that never merges. {@code caster} may be null (only credit changes). */
@@ -69,6 +74,11 @@ public final class ReworkErode {
     /** Creates the state and runs pulse 0 now, or merges a later share of the same cast into its remaining pulses. */
     public static Outcome attach(UUID owner, Origin origin, ServerPlayer caster, LivingEntity target, ExactValue total,
                                  String ink, int window, long now) {
+        return attach(owner, origin, caster, target, total, ink, window, now, ExactValue.ZERO);
+    }
+
+    private static Outcome attach(UUID owner, Origin origin, ServerPlayer caster, LivingEntity target, ExactValue total,
+                                  String ink, int window, long now, ExactValue armorIgnore) {
         if (window <= 0 || window % PULSES != 0) throw new IllegalArgumentException("Erode window must split into four pulses");
         if (origin != null && liveSameCast(target, owner, origin, now)) {
             float share = ReworkWorldAmounts.hp(total);
@@ -89,6 +99,7 @@ public final class ReworkErode {
         inst.putFloat("Pulse", pulse);
         inst.putInt("Next", 0);
         inst.putString("Ink", ink);
+        if (armorIgnore.signum() > 0) inst.putFloat("ArmorIgnore", ReworkWorldAmounts.hp(armorIgnore));
         kept.add(inst);
         target.getPersistentData().put(KEY, kept);
         tick(target, now, caster);
@@ -139,7 +150,12 @@ public final class ReworkErode {
             UUID owner = inst.getUUID("Owner");
             ServerPlayer caster = known != null && known.getUUID().equals(owner) ? known
                     : level.getServer() == null ? null : level.getServer().getPlayerList().getPlayer(owner);
-            try { target.hurt(ReworkDamageTypes.source(level, caster, inst.getString("Ink")), inst.getFloat("Pulse")); }
+            try {
+                float saved = inst.getFloat("ArmorIgnore");
+                ExactValue armorIgnore = Float.isFinite(saved) && saved > 0
+                        ? ReworkWorldAmounts.binary(Math.min(.25f, saved)) : ExactValue.ZERO;
+                target.hurt(ReworkDamageTypes.source(level, caster, inst.getString("Ink"), armorIgnore), inst.getFloat("Pulse"));
+            }
             catch (IllegalArgumentException unknownInk) { /* A stale ink id never deals untyped damage. */ }
         }
     }

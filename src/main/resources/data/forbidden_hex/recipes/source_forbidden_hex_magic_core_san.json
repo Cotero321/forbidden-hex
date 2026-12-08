@@ -1,0 +1,26 @@
+{
+  "type": "forbidden_hex:source_crafting",
+  "center": {
+    "item": "forbidden_hex:forbidden_hex_magic_core_blank"
+  },
+  "ingredients": [
+    {
+      "item": "forbidden_hex:soul_fragment"
+    },
+    {
+      "item": "forbidden_hex:soul_fragment"
+    },
+    {
+      "item": "forbidden_hex:forbidden_hex_pale_soulstone"
+    },
+    {
+      "item": "forbidden_hex:forbidden_hex_pale_soulstone"
+    }
+  ],
+  "result": {
+    "item": "forbidden_hex:forbidden_hex_magic_core_san",
+    "count": 1
+  },
+  "knowledge": "forbidden_hex:codex/magic_cores",
+  "source_cost": 70
+}

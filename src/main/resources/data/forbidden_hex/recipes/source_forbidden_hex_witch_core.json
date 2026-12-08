@@ -1,0 +1,29 @@
+{
+  "type": "forbidden_hex:source_crafting",
+  "center": {
+    "item": "minecraft:redstone_block"
+  },
+  "ingredients": [
+    {
+      "item": "forbidden_hex:forbidden_hex_fume"
+    },
+    {
+      "item": "forbidden_hex:forbidden_hex_fume"
+    },
+    {
+      "item": "forbidden_hex:forbidden_hex_mandrake_root"
+    },
+    {
+      "item": "forbidden_hex:forbidden_hex_belladonna"
+    },
+    {
+      "item": "forbidden_hex:forbidden_hex_magic_stone"
+    }
+  ],
+  "result": {
+    "item": "forbidden_hex:forbidden_hex_witch_core",
+    "count": 1
+  },
+  "knowledge": "forbidden_hex:codex/altar_implements",
+  "source_cost": 150
+}

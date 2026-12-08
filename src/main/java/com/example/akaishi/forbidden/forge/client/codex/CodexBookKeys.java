@@ -33,6 +33,12 @@ public final class CodexBookKeys {
     static final KeyMapping STUDY = new KeyMapping("key.forbidden_hex.codex_study",
             KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_ENTER, CATEGORY);
 
+    static final KeyMapping RETURN = new KeyMapping("key.forbidden_hex.codex_link_return",
+            KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_BACKSPACE, CATEGORY);
+
+    static final KeyMapping BOOKMARK = new KeyMapping("key.forbidden_hex.codex_bookmark",
+            KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_B, CATEGORY);
+
     private CodexBookKeys() {
     }
 
@@ -45,6 +51,8 @@ public final class CodexBookKeys {
         event.register(CONTENTS);
         event.register(PROJECTION);
         event.register(STUDY);
+        event.register(RETURN);
+        event.register(BOOKMARK);
     }
 
     /** 取走本 tick 攒下的全部点击，返回次数 */

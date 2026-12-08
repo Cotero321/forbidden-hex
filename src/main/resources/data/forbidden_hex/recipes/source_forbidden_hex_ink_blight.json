@@ -1,0 +1,26 @@
+{
+  "type": "forbidden_hex:source_crafting",
+  "center": {
+    "item": "forbidden_hex:forbidden_hex_ink_bottle"
+  },
+  "ingredients": [
+    {
+      "item": "minecraft:rotten_flesh"
+    },
+    {
+      "item": "minecraft:rotten_flesh"
+    },
+    {
+      "item": "forbidden_hex:forbidden_hex_sulfurous_acid"
+    },
+    {
+      "item": "minecraft:fermented_spider_eye"
+    }
+  ],
+  "result": {
+    "item": "forbidden_hex:forbidden_hex_ink_blight",
+    "count": 1
+  },
+  "knowledge": "forbidden_hex:codex/inks",
+  "source_cost": 45
+}

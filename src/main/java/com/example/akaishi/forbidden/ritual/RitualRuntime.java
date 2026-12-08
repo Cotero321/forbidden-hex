@@ -1,5 +1,7 @@
 package com.example.akaishi.forbidden.ritual;
 
+import com.example.akaishi.forbidden.forge.CodexReadingProgress;
+import com.example.akaishi.forbidden.forge.CodexExperienceNotes;
 import com.example.akaishi.forbidden.altar.SourceAltarBlockEntity;
 import com.example.akaishi.forbidden.altar.SourceEnergyNetwork;
 import com.example.akaishi.forbidden.api.sanity.SanityChangeSource;
@@ -19,6 +21,7 @@ import com.example.akaishi.forbidden.sanity.SanityServiceImpl;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.ResourceKey;
@@ -148,6 +151,12 @@ public final class RitualRuntime {
         if (planOfferings(level, core, player, def.stages().get(0)) == null) return msg("missing_offering");
 
         Outcome primary = def.outcomes().get(0);
+        CompoundTag riteState = new CompoundTag();
+        if (primary instanceof Outcome.Manuscript rite) {
+            if (!canAct(level, core, player)) return msg("travel_actor");
+            refusal = ManuscriptRites.handler(rite.type()).prepare(level, core, player, rite.type(), riteState);
+            if (refusal != null) return refusal;
+        }
         LifePact.Identity boundPact = null;
         RitualBoundWound.Preview confirmedWound = null;
         LivingEntity donor = null;
@@ -196,13 +205,24 @@ public final class RitualRuntime {
         run.boundPact = boundPact;
         run.confirmedWound = confirmedWound;
         if (donor != null) run.drainDonor = donor.getUUID();
+        if (primary instanceof Outcome.Manuscript rite) {
+            run.manuscript = rite.type();
+            run.riteState = riteState;
+        }
         run.lockSchedule(def, travel == null ? 1 : travel.multiplier());
+        if (!run.validSchedule(def)) return msg("travel_changed");
         if (def.outcomes().get(0) instanceof Outcome.Weather) run.weatherRevision = RitualWeather.revision(level);
         if (receiver != null) {
             run.conversionTarget = new RitualLifeConversion.Target(receiver.getBlockPos(), receiver.bindRitualReceiver());
         }
         entity.setRun(run);
+        if (run.manuscript != null) {
+            run.handler().started(level, core, player, run.manuscript, run.riteState);
+            if (entity.run() != run) return msg("travel_changed");
+            entity.markRunChanged();
+        }
         entity.syncFx(true, false, run.rate(def, 0), null, matchedMask(def, entity.summary()));
+        CodexExperienceNotes.ritualStarted(level, core, player, def);
         Component started = msg("started", name(def), Math.round(chance * 100));
         List<Player> audience = playersInRange(level, core, player);
         for (Player viewer : audience) showResult(viewer, run, started);
@@ -246,6 +266,15 @@ public final class RitualRuntime {
         for (RitualPedestalBlockEntity pedestal : pedestals(level, core)) {
             ItemStack stack = pedestal.offering();
             if (!stack.isEmpty()) available.merge(BuiltInRegistries.ITEM.getKey(stack.getItem()), 1, Integer::sum);
+        }
+        // Both old and new rites can share the same centre. Only route partial legacy layouts
+        // through their special diagnostics after checking for a complete manuscript layout.
+        if (centerId.equals(ENDER_EYE) || centerId.equals(WITHER_ROSE)) {
+            var exact = candidates.stream().filter(d -> d.outcomes().get(0) instanceof Outcome.Manuscript)
+                    .filter(d -> d.firstStageItems().entrySet().stream().allMatch(e ->
+                            available.getOrDefault(e.getKey(), 0) >= e.getValue()))
+                    .max(Comparator.comparingInt(RitualDefinition::firstStageItemCount));
+            if (exact.isPresent()) return new Identification(exact.get(), null);
         }
         if (category == RitualCategory.END && centerId.equals(ENDER_EYE)) {
             int pacts = available.getOrDefault(RitualTravel.PACT_ID, 0);
@@ -305,7 +334,8 @@ public final class RitualRuntime {
     static void showRecipes(Player player, RitualCategory category) {
         List<RitualDefinition> known = RitualRegistry.all().stream()
                 .filter(def -> def.category() == category)
-                .filter(def -> def.outcomes().get(0) instanceof Outcome.Weather
+                .filter(def -> def.outcomes().get(0) instanceof Outcome.Manuscript
+                        || def.outcomes().get(0) instanceof Outcome.Weather
                         || def.outcomes().get(0) instanceof Outcome.LifeEnergy
                         || def.outcomes().get(0) instanceof Outcome.LifeDrain
                         || def.outcomes().get(0) instanceof Outcome.InfernalEmpower
@@ -332,6 +362,7 @@ public final class RitualRuntime {
             return Component.translatable("message.forbidden_hex.codex.unlock_required");
         }
         if (def.outcomes().get(0) instanceof Outcome.Weather weather) {
+            if (WhiteRitualWorld.bloodActive(level)) return msg("white_clock_busy");
             Component info = RitualWeather.preview(level, weather);
             Component refusal = RitualWeather.check(level, core, player, weather);
             return refusal == null ? info : info.copy().append(" · ").append(refusal);
@@ -381,6 +412,23 @@ public final class RitualRuntime {
             Component next = (firstRate == 0 || request(level, core, firstRate * 2L, true, null))
                     ? msg("travel_ready") : msg("travel_energy", firstRate);
             return RitualTravel.describe(def, quote, check.target().getDisplayName()).append(" \u00b7 ").append(next);
+        }
+        if (primary instanceof Outcome.Manuscript manuscript) {
+            var state = new CompoundTag();
+            var rite = ManuscriptRites.handler(manuscript.type());
+            refusal = rite.prepare(level, core, player, manuscript.type(), state);
+            if (refusal != null) return refusal;
+            int total = 0;
+            for (int i = 0; i < def.stages().size(); i++) {
+                var stage = def.stages().get(i);
+                total += rite.rate(manuscript.type(), state, i, stage.energyPerSecond())
+                        * rite.duration(manuscript.type(), state, i, stage.durationSeconds());
+            }
+            var quote = msg("preview", name(def), total);
+            int seconds = rite.sustainSeconds(manuscript.type(), state);
+            if (seconds > 0) quote.append(" · ").append(msg("field_started", seconds, rite.sustainRate(manuscript.type(), state)));
+            Component detail = rite.describe(level, core, player, manuscript.type(), state);
+            return detail == null ? quote : quote.append(" · ").append(detail);
         }
         return msg("preview", name(def), def.totalEnergy());
     }
@@ -436,11 +484,13 @@ public final class RitualRuntime {
                     String dimension = time.dimension() == null ? "minecraft:overworld" : time.dimension().toString();
                     return msg("wrong_dimension", dimension);
                 }
+                if (WhiteRitualWorld.clockBusy(level)) return msg("white_clock_busy");
             } else if (outcome instanceof Outcome.Teleport && !RitualTravel.applies(def)) {
                 if (!(player instanceof ServerPlayer server) || server.getRespawnDimension() != level.dimension()) {
                     return msg("respawn_elsewhere");
                 }
             } else if (outcome instanceof Outcome.Weather weather) {
+                if (WhiteRitualWorld.bloodActive(level)) return msg("white_clock_busy");
                 return RitualWeather.check(level, core, player, weather);
             } else if (outcome instanceof Outcome.SummonChimera) {
                 return ChimeraRitualOutcome.precheck(level, core, player);
@@ -476,6 +526,7 @@ public final class RitualRuntime {
         if (def == null) {
             com.mojang.logging.LogUtils.getLogger().warn("Discarding invalid ritual ledger {} at {} in {}",
                     run.ritualId(), core, level.dimension().location());
+            closeManuscript(level, core, run);
             entity.setRun(null);
             notify(level, core, msg("unknown"));
             return;
@@ -483,6 +534,19 @@ public final class RitualRuntime {
         if (run.travel != null && !RitualTravel.applies(def)) {
             settle(level, core, entity, def, false, msg("travel_changed"));
             return;
+        }
+        if (run.manuscript != null) {
+            Player actor = initiator(level, run);
+            boolean authorized = run.sustain != null && EnderRituals.GATE.equals(run.manuscript)
+                    ? EnderGates.canSustain(level, core, actor) : canAct(level, core, actor);
+            Component refusal = authorized
+                    ? run.handler().check(level, core, actor, run.manuscript, run.riteState) : msg("travel_actor");
+            if (entity.run() != run) return;
+            if (refusal != null || run.sustain != null && run.restored && run.manuscript.equals("ender_dimension_gate")) {
+                settle(level, core, entity, def, false, refusal);
+                return;
+            }
+            run.restored = false;
         }
         if (run.sustain != null) {
             secondSustain(level, core, entity, def, run);
@@ -557,6 +621,14 @@ public final class RitualRuntime {
         if (!blocked && !run.stageFed && !run.succeeds() && run.stage == run.failAtStage(def) - 1) {
             fail(level, core, entity, def);
             return;
+        }
+
+        if (!blocked && run.manuscript != null && run.stage == def.stages().size() - 1
+                && run.second + 1 == run.duration(def, run.stage)) {
+            boolean waiting = run.handler().awaitingDestination(level, core, initiator(level, run), run.manuscript, run.riteState);
+            if (entity.run() != run) return;
+            setHold(run, Hold.DESTINATION, waiting);
+            blocked = waiting;
         }
 
         RitualLifeConversion.Pulse pulse = null;
@@ -665,6 +737,7 @@ public final class RitualRuntime {
             // Only a committed stage whose initial transfer succeeded is audible. The persisted
             // feeding edge excludes holds, repeated seconds and restored fed stages.
             if (enteredStage) RitualSounds.stage(level, core, def.stages().get(run.stage));
+            if (paid && run.rate(def, run.stage) > 0) CodexExperienceNotes.ritualPowered(level, core, def);
             if (paid && ++run.second >= run.duration(def, run.stage)) {
                 run.stage++;
                 run.second = 0;
@@ -689,16 +762,33 @@ public final class RitualRuntime {
     private static void secondSustain(ServerLevel level, BlockPos core, RitualCoreBlockEntity entity,
                                       RitualDefinition def, RitualRun run) {
         RitualSustain field = run.sustain;
+        boolean gate = EnderRituals.GATE.equals(run.manuscript);
+        if (gate && run.second == field.duration()) {
+            closeManuscript(level, core, run);
+            entity.setRun(null);
+            notify(level, core, msg("field_ended"));
+            return;
+        }
         Set<Hold> before = run.holds.isEmpty() ? EnumSet.noneOf(Hold.class) : EnumSet.copyOf(run.holds.keySet());
         setHold(run, Hold.STRUCTURE, !formedFor(level.getBlockState(core), def));
-        boolean paid = !run.holding(Hold.STRUCTURE) && request(level, core, field.rate() * 2L, false, null);
+        boolean paid = !run.holding(Hold.STRUCTURE) && (field.rate() == 0 || request(level, core, field.rate() * 2L, false, null));
+        if (!paid && "ender_dimension_gate".equals(run.manuscript)) {
+            settle(level, core, entity, def, false, msg("field_ended"));
+            return;
+        }
         if (!run.holding(Hold.STRUCTURE)) setHold(run, Hold.NO_ENERGY, !paid);
         if (paid) {
             run.second++;
             entity.markRunChanged();
-            RitualInfernalEmpower.paidSecond(level, core, field.radius(), AkaishiForbiddenEffects.RITUAL_INFERNAL_EMPOWER.get());
+            if (run.manuscript != null) {
+                run.handler().pulse(level, core, initiator(level, run), run.manuscript, run.riteState, run.second);
+            } else {
+                RitualInfernalEmpower.paidSecond(level, core, field.radius(), AkaishiForbiddenEffects.RITUAL_INFERNAL_EMPOWER.get());
+            }
             if (entity.run() != run) return;
-            if (run.second >= field.duration()) {
+            if (field.rate() > 0) CodexExperienceNotes.ritualPowered(level, core, def);
+            if (!gate && run.second >= field.duration()) {
+                closeManuscript(level, core, run);
                 entity.setRun(null);
                 notify(level, core, msg("field_ended"));
                 return;
@@ -777,9 +867,11 @@ public final class RitualRuntime {
                     ? run.stage >= 0 && run.stage < def.stages().size() && run.second >= 0
                         && run.validSchedule(def) && run.second < run.duration(def, run.stage)
                     : run.stage == def.stages().size() && run.validSchedule(def)
-                        && def.outcomes().get(0) instanceof Outcome.InfernalEmpower
-                        && run.second >= 0 && run.second < run.sustain.duration();
-            if (!validProgress) run.definition = null;
+                        && (def.outcomes().get(0) instanceof Outcome.InfernalEmpower || run.manuscript != null)
+                        && run.second >= 0 && (run.second < run.sustain.duration()
+                            || EnderRituals.GATE.equals(run.manuscript) && run.second == run.sustain.duration());
+            String expected = def.outcomes().get(0) instanceof Outcome.Manuscript m ? m.type() : null;
+            if (!validProgress || !java.util.Objects.equals(expected, run.manuscript)) run.definition = null;
         }
         return run.definition;
     }
@@ -795,7 +887,10 @@ public final class RitualRuntime {
     public static void abort(ServerLevel level, BlockPos core, RitualCoreBlockEntity entity) {
         RitualRun run = entity.run();
         if (run == null) return;
-        if (run.sustain != null) entity.setRun(null);
+        if (run.sustain != null) {
+            closeManuscript(level, core, run);
+            entity.setRun(null);
+        }
         else fail(level, core, entity, definition(run));
     }
 
@@ -827,6 +922,7 @@ public final class RitualRuntime {
                                boolean aborted, @Nullable Component reason) {
         RitualRun run = entity.run();
         Player initiator = run == null ? null : initiator(level, run);
+        closeManuscript(level, core, run);
         entity.setRun(null);
         if (run != null) RitualSounds.backlash(level, core);
         entity.fxEnd(aborted ? RitualFxHooks.END_ABORTED : RitualFxHooks.END_FAILED); // 第 9 条反冲，与扣 SAN 同一刻
@@ -852,6 +948,12 @@ public final class RitualRuntime {
     private static void succeed(ServerLevel level, BlockPos core, RitualCoreBlockEntity entity, RitualDefinition def,
                                 RitualRun run) {
         Player initiator = initiator(level, run);
+        Outcome effect = def.outcomes().get(0);
+        if (effect instanceof Outcome.SetTime && WhiteRitualWorld.clockBusy(level)
+                || effect instanceof Outcome.Weather && WhiteRitualWorld.bloodActive(level)) {
+            settle(level, core, entity, def, false, msg("white_clock_busy"));
+            return;
+        }
         if (def.outcomes().get(0) instanceof Outcome.SummonChimera) {
             Component refusal = ChimeraRitualOutcome.spawn(level, core, initiator);
             if (refusal != null) {
@@ -883,14 +985,28 @@ public final class RitualRuntime {
                 return;
             }
         }
-        if (primary instanceof Outcome.InfernalEmpower field) {
+        if (run.manuscript != null) {
+            Component refusal = run.handler().apply(level, core, initiator, run.manuscript, run.riteState);
+            if (entity.run() != run) return;
+            if (refusal != null) {
+                settle(level, core, entity, def, false, refusal);
+                return;
+            }
+            int seconds = run.handler().sustainSeconds(run.manuscript, run.riteState);
+            if (seconds > 0) run.sustain = new RitualSustain(1, seconds, run.handler().sustainRate(run.manuscript, run.riteState));
+        } else if (primary instanceof Outcome.InfernalEmpower field) {
             run.sustain = new RitualSustain(field.radius(), field.durationSeconds(), field.energyPerSecond());
+        }
+        if (run.sustain != null) {
             run.holds.clear();
             entity.takeCenter();
             entity.fxEnd(RitualFxHooks.END_SUCCESS);
-            entity.syncFx(true, false, field.energyPerSecond(), null, matchedMask(def, entity.summary()));
+            entity.syncFx(true, false, run.sustain.rate(), null, matchedMask(def, entity.summary()));
             entity.markRunChanged();
-            notify(level, core, msg("field_started", field.durationSeconds(), field.energyPerSecond()));
+            if (initiator instanceof ServerPlayer server) CodexReadingProgress.mark(server, "ritual_success");
+            CodexExperienceNotes.ritualCompleted(initiator, def);
+            notify(level, core, msg("field_started", run.sustain.duration(), run.sustain.rate()));
+            if (EnderRituals.GATE.equals(run.manuscript)) secondSustain(level, core, entity, def, run);
             return;
         }
         if (RitualTravel.applies(def)) {
@@ -906,17 +1022,24 @@ public final class RitualRuntime {
                 return;
             }
         }
+        closeManuscript(level, core, run);
         entity.setRun(null);
         entity.takeCenter(); // 成功时消耗中心物品
         entity.fxEnd(RitualFxHooks.END_SUCCESS); // 第 10 条共鸣释放
         if (!RitualTravel.applies(def)) {
             for (Outcome outcome : def.outcomes()) runOutcome(level, core, initiator, outcome);
         }
+        if (initiator instanceof ServerPlayer server) CodexReadingProgress.mark(server, "ritual_success");
+        CodexExperienceNotes.ritualCompleted(initiator, def);
         Component result = msg("success", name(def));
         List<Player> audience = playersInRange(level, core, initiator);
         for (Player player : audience) showResult(player, run, result);
         if (initiator != null && !audience.contains(initiator)) showResult(initiator, run, result);
         notifyPactPlayer(level, run, audience, result);
+    }
+
+    private static void closeManuscript(ServerLevel level, BlockPos core, @Nullable RitualRun run) {
+        if (run != null && run.manuscript != null) run.handler().stopped(level, core, run.manuscript, run.riteState);
     }
 
     // ------------------------------------------------------------------ 祭品
@@ -1011,6 +1134,10 @@ public final class RitualRuntime {
     private static void consumePedestal(ServerLevel level, BlockPos core, RitualPedestalBlockEntity pedestal) {
         ItemStack taken = pedestal.take();
         if (taken.isEmpty() || !(level.getBlockEntity(core) instanceof RitualCoreBlockEntity entity)) return;
+        if (entity.run() != null && entity.run().manuscript != null
+                && taken.is(net.minecraft.world.item.Items.LAVA_BUCKET)) {
+            pedestal.put(new ItemStack(net.minecraft.world.item.Items.BUCKET));
+        }
         BlockPos at = pedestal.getBlockPos();
         for (int i = 0; i < RitualLayout.PEDESTALS.size(); i++) {
             int[] offset = RitualLayout.PEDESTALS.get(i);
@@ -1078,6 +1205,7 @@ public final class RitualRuntime {
             long next = now - Math.floorMod(now, 24000L) + time.timeOfDay();
             if (next <= now) next += 24000L;
             target.setDayTime(next);
+            WhiteRitualWorld.advanceRevision(target);
         } else if (outcome instanceof Outcome.Weather weather) {
             RitualWeather.apply(level, weather);
         } else if (outcome instanceof Outcome.Lightning lightning) {

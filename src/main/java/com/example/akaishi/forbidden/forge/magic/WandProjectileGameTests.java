@@ -157,9 +157,9 @@ public final class WandProjectileGameTests {
     private static void hold(ServerPlayer player, InteractionHand hand) {
         release(player);
         var wand = AkaishiWandItems.createWand("forbidden_hex_wand_tip_copper", "forbidden_hex_wand_handle_wood",
-                "forbidden_hex_wand_core_rate_rough");
+                "forbidden_hex_wand_core_string");
         player.setItemInHand(hand, wand);
-        WandSessionLinks.link(player.getUUID(), wand, MagicSource.DARK, 0f);
+        WandSessionLinks.link(player.getUUID(), wand, MagicSource.DARK);
         player.startUsingItem(hand);
     }
 

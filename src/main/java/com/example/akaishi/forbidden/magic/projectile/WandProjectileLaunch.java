@@ -83,7 +83,8 @@ public final class WandProjectileLaunch {
         return delta.dot(look) > EPSILON ? delta.normalize() : look;
     }
 
-    private static Vec3 clipLoadedBlocks(ServerLevel level, ClipContext context) {
+    /** Clip a server-side aim ray to the first collider or unloaded chunk boundary. */
+    public static Vec3 clipLoadedBlocks(ServerLevel level, ClipContext context) {
         Vec3 from = context.getFrom(), to = context.getTo();
         // Vanilla clip can fetch/generate a chunk for a distant block read. Stop at the first missing chunk.
         return BlockGetter.traverseBlocks(from, to, context, (clip, pos) -> {

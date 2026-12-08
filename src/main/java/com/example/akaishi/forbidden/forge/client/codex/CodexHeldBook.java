@@ -111,6 +111,7 @@ public final class CodexHeldBook implements GeoAnimatable {
     private int flipAge = IDLE;
     private int flipDuration = FLIP_TICKS;
     private boolean returnToContents;
+    private boolean awaitingBodyRead;
     /** 选框滑动的起点（行，可带小数）与距滑动开始的 tick 数 */
     private float selectFrom;
     private int selectAge = IDLE;
@@ -138,7 +139,10 @@ public final class CodexHeldBook implements GeoAnimatable {
         forgeBus.addListener(CodexHeldBook::onMouseButton);
         forgeBus.addListener(CodexHeldBook::onLoggingOut);
         forgeBus.addListener(CodexHeldBook::onEntityLeave);
+        forgeBus.addListener(CodexHeldIndex::recipesUpdated);
         CodexStructureProjection.register(forgeBus);
+        CodexLinks.register(forgeBus);
+        CodexGuideRituals.registerClient();
         CodexReadingSync.registerClient(CodexHeldBook::receivePose);
         CodexResearchSync.registerClient(CodexHeldIndex::accept);
     }
@@ -160,6 +164,18 @@ public final class CodexHeldBook implements GeoAnimatable {
             INSTANCE.busyTicks = OPEN_TICKS;
             sound(player, SoundEvents.BOOK_PAGE_TURN, 0.8f, 0.85f);
         }
+    }
+
+    static void followLink(LocalPlayer player, View destination, boolean returning) {
+        var book = INSTANCE;
+        if (book.phase != Phase.OPEN || book.view.equals(destination)) return;
+        book.returnToContents = false;
+        book.pending = null;
+        book.apply(player, new Step(destination, returning ? Outcome.FLIP_PREV : Outcome.FLIP_NEXT));
+    }
+
+    static void prepareLink(LocalPlayer player) {
+        if (INSTANCE.phase != Phase.OPEN) toggle(bookHand(player));
     }
 
     /** 书是否正画在手上（翻开中或正在合上） */
@@ -210,6 +226,7 @@ public final class CodexHeldBook implements GeoAnimatable {
     /** 左页（书的 pages_left）此刻该画的那一面 */
     static CodexHeldPages.Face leftFace(float partialTick) {
         CodexHeldBook b = INSTANCE;
+        b.acknowledgeSettledBody(partialTick);
         // 往后翻：左页要等翻过来的纸落下才换；往前翻：纸从左页掀起，下面立刻露出新左页
         return b.face(b.turning(partialTick) && b.lastForward ? b.previous : b.view, true, partialTick);
     }
@@ -217,7 +234,19 @@ public final class CodexHeldBook implements GeoAnimatable {
     /** 右页（书的 pages_right）此刻该画的那一面 */
     static CodexHeldPages.Face rightFace(float partialTick) {
         CodexHeldBook b = INSTANCE;
+        b.acknowledgeSettledBody(partialTick);
         return b.face(b.turning(partialTick) && !b.lastForward ? b.previous : b.view, false, partialTick);
+    }
+
+    private void acknowledgeSettledBody(float partialTick) {
+        if (!awaitingBodyRead || phase != Phase.OPEN || busyTicks != 0 || turning(partialTick)
+                || Minecraft.getInstance().screen != null) return;
+        CodexHeldIndex.Entry entry = CodexHeldIndex.entry(view.volume(), view.entry());
+        if (!entry.state().readable()) return;
+        awaitingBodyRead = false;
+        if (entry.unread()) {
+            CodexResearchSync.sendRead(entry.node(), entry.progress().visibleStages());
+        }
     }
 
     /** 翻页纸正面（静止时朝上、盖在右页上）：往后翻 = 被翻走的旧右页，往前翻 = 落下后的新右页 */
@@ -335,6 +364,7 @@ public final class CodexHeldBook implements GeoAnimatable {
     private void settle() {
         pending = null;
         returnToContents = false;
+        awaitingBodyRead = phase == Phase.OPEN && view.level() == CodexHeldNav.Level.BODY;
         previous = view;
         flipAge = IDLE;
         selectFrom = view.selection();
@@ -400,6 +430,12 @@ public final class CodexHeldBook implements GeoAnimatable {
                 boolean forward = outcome == Outcome.FLIP_NEXT;
                 previous = view;
                 view = step.view();
+                if (view.level() != CodexHeldNav.Level.BODY) {
+                    awaitingBodyRead = false;
+                } else if (previous.level() != CodexHeldNav.Level.BODY || previous.volume() != view.volume()
+                        || previous.entry() != view.entry()) {
+                    awaitingBodyRead = true;
+                }
                 lastForward = forward;
                 flipAge = 0;
                 flipDuration = returnToContents ? QUICK_FLIP_TICKS : FLIP_TICKS;
@@ -416,6 +452,7 @@ public final class CodexHeldBook implements GeoAnimatable {
                 }
                 sound(player, SoundEvents.BOOK_PAGE_TURN, 0.8f, 0.9f + player.getRandom().nextFloat() * 0.2f);
             }
+            case OPEN_READING_LIST -> Minecraft.getInstance().setScreen(new CodexReadingScreen(view.page()));
             case REFUSE -> {
                 // 书一抖、低沉的纸声；抖完之前不接新输入
                 shakeAge = 0;
@@ -440,9 +477,11 @@ public final class CodexHeldBook implements GeoAnimatable {
         int up = CodexBookKeys.drain(CodexBookKeys.UP);
         int down = CodexBookKeys.drain(CodexBookKeys.DOWN);
         boolean contents = CodexBookKeys.drain(CodexBookKeys.CONTENTS) > 0;
+        boolean bookmark = CodexBookKeys.drain(CodexBookKeys.BOOKMARK) > 0;
         boolean study = CodexBookKeys.drain(CodexBookKeys.STUDY) > 0;
         Minecraft mc = Minecraft.getInstance();
         tickRemote(mc.level);
+        CodexLinks.tick(mc);
         CodexHeldBook b = INSTANCE;
         if (!mc.options.keyAttack.isDown()) {
             b.attackLatched = false;
@@ -466,6 +505,10 @@ public final class CodexHeldBook implements GeoAnimatable {
         b.advancePose();
         b.selectAge = Math.min(IDLE, b.selectAge + 1);
         b.shakeAge = Math.min(IDLE, b.shakeAge + 1);
+        if (mc.screen instanceof CodexReadingScreen) return;
+        if (bookmark && mc.screen == null && b.phase == Phase.OPEN && b.busyTicks == 0) {
+            CodexReadingScreen.toggleBookmark(player, b.view);
+        }
         if (study && mc.screen == null && b.phase == Phase.OPEN && b.busyTicks == 0
                 && b.view.level() == CodexHeldNav.Level.BODY) {
             CodexHeldIndex.Entry entry = CodexHeldIndex.entry(b.view.volume(), b.view.entry());
@@ -572,6 +615,7 @@ public final class CodexHeldBook implements GeoAnimatable {
             return;
         }
         INSTANCE.attackLatched = true;
+        if (!player.isShiftKeyDown() && CodexLinks.openPointedLink()) return;
         INSTANCE.input(player, player.isShiftKeyDown() ? Input.BACK : Input.CONFIRM);
     }
 
@@ -579,6 +623,9 @@ public final class CodexHeldBook implements GeoAnimatable {
         INSTANCE.hide();
         CodexHeldIndex.clear();
         CodexHeldAfterWorld.clear();
+        CodexGuideRituals.clear();
+        CodexHeldReferencePages.reset();
+        CodexLinks.clear();
         CodexHeldMiniature.clearSpecimen();
         REMOTE.clear();
         remoteLevel = null;

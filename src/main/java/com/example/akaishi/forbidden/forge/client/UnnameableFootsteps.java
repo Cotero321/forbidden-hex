@@ -7,7 +7,6 @@ import net.minecraft.client.resources.sounds.Sound;
 import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.client.sounds.SoundManager;
 import net.minecraft.client.sounds.WeighedSoundEvents;
-import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
@@ -28,16 +27,17 @@ public final class UnnameableFootsteps {
 
     private UnnameableFootsteps() {}
 
-    public static void playStep(Entity entity, SoundEvent event, float volume, float pitch) {
+    public static void playStep(Entity entity, Runnable original) {
         if (UnnameableAtmosphere.LEGACY || !(entity instanceof LocalPlayer player) || player.isSilent()) {
-            entity.playSound(event, volume, pitch);
+            original.run();
             return;
         }
+        boolean previousSampling = sampling;
         sampling = true;
         try {
-            player.playSound(event, volume, pitch);
+            original.run();
         } finally {
-            sampling = false;
+            sampling = previousSampling;
         }
     }
 

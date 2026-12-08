@@ -1,5 +1,6 @@
 package com.example.akaishi.forbidden.magic.ancient;
 
+import com.example.akaishi.forbidden.forge.CodexReadingProgress;
 import com.example.akaishi.forbidden.magic.MagicAttributes;
 import com.example.akaishi.forbidden.magic.MagicState;
 import com.example.akaishi.forbidden.magic.MagicStates;
@@ -95,7 +96,7 @@ public final class AncientCastRuntime {
                 case ULTIMATE_FLASH -> FLASH_WINDUP_TICKS;
                 default -> 0;
             };
-            var output = effect.wandOutputFactor().multiply(gearValue(Math.max(.05f, 1 + MagicAttributes.spellPower(caster))));
+            var output = effect.wandOutputFactor().multiply(gearValue(Math.max(.05f, 1 + totalSpellPower(caster, parts))));
             var cost = effect.wordCostFactors().partFactor();
             if (spell.source() != MagicSource.SAN) cost = cost.multiply(gearValue(MagicAttributes.manaCostMultiplier(caster)));
             plan = new Plan(spell, LegacyResourceProjection.projectForDisplay(output),
@@ -178,6 +179,7 @@ public final class AncientCastRuntime {
                 if (!authorized) MagicPayment.refund(caster, receipt, 1);
             }
             if (!authorized) return reject(caster, hand, spell, "invalid");
+            CodexReadingProgress.mark(caster, "ancient_cast");
             consumeSigil(caster, sigil, hand);
             if (spell != AncientSpell.REBIRTH) {
                 int delayed = switch (spell) { case GOLDEN_STASIS -> AncientStatusFx.STASIS_TICKS; case SANCTUARY -> 120;
@@ -530,7 +532,6 @@ public final class AncientCastRuntime {
             public ExactValue availableExact() { return WandItem.extraExact(wand, source).min(cap); }
             public void setBalanceExact(ExactValue amount) { WandItem.setExtraExact(wand, source, amount.clamp(ExactValue.ZERO, cap)); }
             public void setBalance(float amount) { setBalanceExact(LegacyResourceProjection.importFiniteFloat(amount)); }
-            public float refundRatio() { return 1; }
         };
     }
 
@@ -564,5 +565,11 @@ public final class AncientCastRuntime {
     private static void visual(ServerPlayer caster, AncientSpell spell, AncientCastFx.Kind kind,
                                Vec3 from, Vec3 to, float size, int ticks) {
         new AncientCastFx(kind, from, to, size, MagicInkTable.get(spell.ink()).rgb(), ticks).send(caster.serverLevel());
+    }
+
+    /** 法强 = 护甲法强 + 法杖三段部件法强（2026-12-06 部件 v2），共用 MAX_SPELL_POWER 上限。 */
+    public static float totalSpellPower(net.minecraft.world.entity.LivingEntity caster, ReworkWandProfile parts) {
+        float wand = LegacyResourceProjection.projectForDisplay(parts.spellPower());
+        return Math.min((float) MagicAttributes.MAX_SPELL_POWER, MagicAttributes.spellPower(caster) + wand);
     }
 }

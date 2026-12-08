@@ -86,9 +86,7 @@ public final class AkaishiForbiddenSounds {
     public static final RegistrySupplier<SoundEvent> CHIMERA_SFX_WOLF_CLAW = reg("chimera.sfx.wolf_claw");
     public static final RegistrySupplier<SoundEvent> CHIMERA_SFX_WOLF_WARN = reg("chimera.sfx.wolf_warn");
 
-    public static final RegistrySupplier<SoundEvent> CHIMERA_MUSIC_ENTRANCE = reg("chimera.music.entrance");
     public static final RegistrySupplier<SoundEvent> CHIMERA_MUSIC_BATTLE = reg("chimera.music.battle");
-    public static final RegistrySupplier<SoundEvent> CHIMERA_MUSIC_DEFEAT = reg("chimera.music.defeat");
 
     public static final RegistrySupplier<SoundEvent> AGAITOLOS_SFX_CHOP_IMPACT = reg("agaitolos.sfx.chop_impact");
     public static final RegistrySupplier<SoundEvent> AGAITOLOS_SFX_DEFEAT_SCYTHE_DROP = reg("agaitolos.sfx.defeat_scythe_drop");
@@ -111,34 +109,8 @@ public final class AkaishiForbiddenSounds {
     public static final RegistrySupplier<SoundEvent> AGAITOLOS_SFX_SWEEP_RELEASE = reg("agaitolos.sfx.sweep_release");
     public static final RegistrySupplier<SoundEvent> AGAITOLOS_SFX_SWEEP_WARN = reg("agaitolos.sfx.sweep_warn");
 
-    /**
-     * 阿盖托洛丝战斗音乐（53s 无缝循环素材）。
-     * <p>与机器 {@code *_hum} 不同，本条不由服务端播放：位置音效且需"BOSS 一死立刻停"，
-     * 只有客户端循环 SoundInstance 能做到，实际消费方是 forge 客户端
-     * {@code AgaitolosMusicHandler} / {@code AgaitolosThemeSound}。
-     * <p>音效资源（{@code sounds/agaitolos_theme.ogg} 与 {@code sounds.json} 条目）随本类迁入本模块资源目录，
-     * 但命名空间目录仍为 {@code assets/forbidden_hex/}（见类注释）。
-     */
+    /** 阿盖托洛丝完整战斗主题，由客户端按遭遇播放，死亡或离场淡出。 */
     public static final RegistrySupplier<SoundEvent> AGAITOLOS_THEME = reg("agaitolos_theme");
-
-    /*
-     * 阿盖托洛丝「幽冥王冠」七曲战斗套曲（2026-11-23 用户采用，48 kHz 立体声 Vorbis）。
-     * 由客户端 AgaitolosMusicHandler 按出场 / 阶段 / 阵亡切换；三个阶段曲为首尾无缝循环，
-     * 出场、两次转阶段与胜利收束为一次性乐句。旧 AGAITOLOS_THEME 保留注册，不再由音乐管理器播放。
-     */
-    public static final RegistrySupplier<SoundEvent> AGAITOLOS_MUSIC_ENTRANCE = reg("agaitolos.music.entrance");
-    public static final RegistrySupplier<SoundEvent> AGAITOLOS_MUSIC_PHASE_ONE = reg("agaitolos.music.phase_one");
-    public static final RegistrySupplier<SoundEvent> AGAITOLOS_MUSIC_TRANSITION_ONE = reg("agaitolos.music.transition_one");
-    public static final RegistrySupplier<SoundEvent> AGAITOLOS_MUSIC_PHASE_TWO = reg("agaitolos.music.phase_two");
-    public static final RegistrySupplier<SoundEvent> AGAITOLOS_MUSIC_TRANSITION_TWO = reg("agaitolos.music.transition_two");
-    public static final RegistrySupplier<SoundEvent> AGAITOLOS_MUSIC_PHASE_THREE = reg("agaitolos.music.phase_three");
-    public static final RegistrySupplier<SoundEvent> AGAITOLOS_MUSIC_VICTORY = reg("agaitolos.music.victory");
-
-    /**
-     * 生命融合砧运转音（P3d 随生命融合自本体 {@code ModSounds} 迁入）。
-     * <p>保留注册与短音素材；当前无播放调用，不因此恢复旧机器玩法。
-     */
-    public static final RegistrySupplier<SoundEvent> LIFE_FUSION_ANVIL_HUM = reg("life_fusion_anvil_hum");
 
     /**
      * 母神祭坛成型后未工作的氛围音：虚空的心跳声（5s 无缝循环，P3d 随祭坛自本体 {@code ModSounds} 迁入）。
@@ -156,8 +128,7 @@ public final class AkaishiForbiddenSounds {
 
     private static java.util.Map<String, RegistrySupplier<SoundEvent>> registerSpellSounds() {
         var sounds = new java.util.LinkedHashMap<String, RegistrySupplier<SoundEvent>>();
-        for (String id : SpellSoundCatalog.events()) sounds.put(id, reg(id));
-        // 词魔法音效（spell.word.*，2026-11-25 用户试听通过）与旧合成目录同表，便于共用客户端播放预算。
+        // 已采用的词魔法与远古法术拟音共用客户端播放预算。
         for (String id : WordSoundCatalog.events()) {
             if (sounds.putIfAbsent(id, reg(id)) != null) throw new IllegalStateException("Duplicate spell sound " + id);
         }

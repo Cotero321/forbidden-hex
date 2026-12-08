@@ -262,6 +262,9 @@ public final class AkaishiForbiddenModForge {
             FMLJavaModLoadingContext.get().getModEventBus().addListener(
                     (RegisterGuiOverlaysEvent event) -> AkaishiForbiddenClientSetup.registerOverlays(event));
             FMLJavaModLoadingContext.get().getModEventBus().addListener(
+                    (net.minecraftforge.client.event.RegisterColorHandlersEvent.Item event) ->
+                            com.example.akaishi.forbidden.forge.client.WandPartColors.register(event));
+            FMLJavaModLoadingContext.get().getModEventBus().addListener(
                     (ModelEvent.RegisterAdditional event) -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
                             () -> () -> AkaishiForbiddenClientSetup.registerWandPartModels(event)));
         });

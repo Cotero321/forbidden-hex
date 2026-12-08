@@ -2,6 +2,7 @@ package com.example.akaishi.forbidden.magic.rework;
 
 import com.example.akaishi.forbidden.magic.MagicState;
 import com.example.akaishi.forbidden.magic.MagicStates;
+import com.example.akaishi.forbidden.magic.projectile.WandProjectileLaunch;
 import com.example.akaishi.forbidden.magic.rework.ReworkWordCatalog.MainDelivery;
 import com.example.akaishi.forbidden.magic.rework.ReworkWordCatalog.WordKey;
 import java.util.*;
@@ -43,19 +44,25 @@ public final class ReworkPlacements {
         private final ServerPlayer caster; private final InteractionHand hand; private final MagicState state;
         private final ReworkCastSessions.Session session; private final Vec3 anchor; private final BlockPos support;
         private final ReworkCompiledPlan plan; private final Vec3 facing; private final ReworkPlanCompiler.Request request;
+        private final Authority authority;
+        private Set<UUID> occupants = Set.of();
+        private ReworkTriggers.Host triggerHost;
         private boolean attempted;
         // 延/坠 anchor carrier (batch 2).
         private ReworkCastSessions.Released carrier; private ReworkCastFx.Stream fx;
         private long fireTick, lastStep = -1; private Vec3 drop; private boolean done; private Result outcome;
+        private long echoTick;
+        private Vec3 echoPoint;
+        private UUID echoTarget;
         // 置缚笼: each body settles at most once per cast; one R04 permit per body.
         private final Set<UUID> caged = new HashSet<>(); private final ReworkControl.Permits permits = new ReworkControl.Permits();
         private int cageLanded; private ExactValue cageSpent = ExactValue.ZERO;
         // 旋/涛/雨 (batch 3): the prepaid field running on this carrier; null for every other 置 plan.
         private ReworkFields.State field;
         private Cast(ServerPlayer caster, InteractionHand hand, MagicState state, ReworkCastSessions.Session session, Vec3 anchor,
-                     BlockPos support, ReworkCompiledPlan plan, Vec3 facing, ReworkPlanCompiler.Request request) {
+                     BlockPos support, ReworkCompiledPlan plan, Vec3 facing, ReworkPlanCompiler.Request request, Authority authority) {
             this.caster = caster; this.hand = hand; this.state = state; this.session = session; this.anchor = anchor;
-            this.support = support; this.plan = plan; this.facing = facing; this.request = request;
+            this.support = support; this.plan = plan; this.facing = facing; this.request = request; this.authority = authority;
         }
         public ReworkCastSessions.Session session() { return session; }
         public Vec3 anchor() { return anchor; }
@@ -73,7 +80,7 @@ public final class ReworkPlacements {
     }
     private static final Set<String> WORDS = Set.of(WordKey.PLACE.label(), WordKey.STRIKE.label(), WordKey.HEAL.label(),
             WordKey.BLAST.label(), WordKey.VOLUME.label(), WordKey.RING.label(), WordKey.EXPAND.label(),
-            WordKey.FOCUS.label(), WordKey.REACH.label(),
+            WordKey.FOCUS.label(), WordKey.REACH.label(), WordKey.ECHO.label(),
             // 影 (2026-11-27, Q3=A): 置影 one decoy state; 续 is admitted only for 影 (see supported()).
             WordKey.DECOY.label(), WordKey.SUSTAIN.label(),
             // 断 (2026-11-27, Q1=A): 置断 walks the priority table on every selected body that holds something removable.
@@ -103,7 +110,16 @@ public final class ReworkPlacements {
     static final double FALL_SPEED = .5, FALL_MARGIN = .1;
     private static final Vec3 UP = new Vec3(0, 1, 0);
     private static final Map<UUID, List<Cast>> ACTIVE = new HashMap<>();
+    private static final Map<UUID, Cast> WINDUP = new HashMap<>();
     private ReworkPlacements() {}
+
+    public static boolean castFromHand(ServerPlayer caster, InteractionHand hand, long intent, ReworkPlanCompiler.Request input,
+                                       Authority authority) {
+        var cast = begin(caster, hand, intent, input, authority);
+        if (cast == null) return false;
+        WINDUP.put(caster.getUUID(), cast);
+        return true;
+    }
 
     /** Null, before any payment, for unsupported plans, failed admission, unusable pose or an illegal anchor. */
     public static Cast begin(ServerPlayer caster, InteractionHand hand, long intent, ReworkPlanCompiler.Request input,
@@ -118,7 +134,8 @@ public final class ReworkPlacements {
             public boolean admitted(ServerPlayer player, ReworkCompiledPlan plan) {
                 if (!supported(plan) || !authority.admitted(player, plan)) return false;
                 if (accepted[0] == null) { // Anchor is frozen once, at first admission.
-                    var hit = resolveAnchor(player, hand, plan.effects().get(0).spatial().range());
+                    var anchorEffect = ReworkTriggers.decoyTemplate(plan) ? ReworkTriggers.hostEffect(plan) : plan.effects().get(0);
+                    var hit = resolveAnchor(player, hand, anchorEffect.spatial().range());
                     if (hit == null) return false;
                     Vec3 face = horizontalFacing(player);
                     var effect = plan.effects().get(0);
@@ -146,6 +163,11 @@ public final class ReworkPlacements {
                 var plan = accepted[0];
                 // 影: the one lifetime node is keyed on the caster (the decoy does not exist before delivery).
                 // 护/屏/屏笼: the one state node is keyed on the caster too (the state belongs to the owner).
+                if (plan != null && ReworkTriggers.decoyTemplate(plan)) {
+                    var host = ReworkTriggers.hostEffect(plan);
+                    if (effectId.equals(host.word().id())) return id.equals(player.getUUID()) && authority.target(player, effectId, player);
+                    return ReworkTriggers.blastTarget(player, plan, effectId, id, authority::target);
+                }
                 if (plan != null && selfKeyed(plan)) return id.equals(player.getUUID()) && authority.target(player, effectId, player);
                 if (plan == null || !(player.serverLevel().getEntity(id) instanceof LivingEntity target)) return false;
                 var effect = plan.effects().get(0);
@@ -159,7 +181,7 @@ public final class ReworkPlacements {
                     : ReworkServerSessions.begin(caster, hand, intent, input, checks);
         } catch (IllegalArgumentException refused) { return null; } // Unsupported or invalid plan: nothing was paid.
         if (session == null || accepted[0] == null) return null;
-        return new Cast(caster, hand, state, session, anchor[0].getLocation(), anchor[0].getBlockPos(), accepted[0], facing[0], input);
+        return new Cast(caster, hand, state, session, anchor[0].getLocation(), anchor[0].getBlockPos(), accepted[0], facing[0], input, authority);
     }
 
     /** Horizontal unit vector of the caster's yaw (never vertical, even when looking straight down). */
@@ -169,6 +191,8 @@ public final class ReworkPlacements {
 
     /** Plans this executor runs completely; everything else is refused before payment. */
     static boolean supported(ReworkCompiledPlan plan) {
+        if (ReworkTriggers.usesTrigger(plan))
+            return ReworkTriggers.decoyTemplate(plan) || ReworkTriggers.region(plan);
         if (plan.syntax().mainDelivery() != MainDelivery.PLACE || plan.effects().size() != 1
                 || plan.price().packages().size() != 1) return false;
         for (var word : plan.syntax().normalizedWords()) if (!WORDS.contains(word.label())) return false;
@@ -223,11 +247,13 @@ public final class ReworkPlacements {
         boolean control = label.equals(WordKey.BIND.label()) || label.equals(WordKey.PRESS.label());
         // 蚀 (Q1=A): pulse 0 buys the whole table at the ready tick, each body's own attached state deals it as B/4.
         // 坠: the compiler anchors the payload on the carrier's first contact.
+        boolean echo = label.equals(WordKey.BLAST.label()) && schedule.topology() == ReworkSchedule.Topology.ECHO
+                && schedule.pulses().size() == 2;
         boolean timing = schedule.anchor() == (fall ? ReworkSchedule.Anchor.FIRST_CONTACT : ReworkSchedule.Anchor.CAST_COMMIT)
                 && schedule.startOffsetTicks() == delay
-                && (erode ? schedule.topology() == ReworkSchedule.Topology.ERODE && schedule.pulses().size() == ReworkErode.PULSES
+                && (echo || (erode ? schedule.topology() == ReworkSchedule.Topology.ERODE && schedule.pulses().size() == ReworkErode.PULSES
                           : schedule.pulses().size() == 1 && (schedule.topology() == ReworkSchedule.Topology.ONCE
-                              || control && schedule.topology() == ReworkSchedule.Topology.STATE_ONCE));
+                              || control && schedule.topology() == ReworkSchedule.Topology.STATE_ONCE)));
         boolean components = control ? ReworkControl.components(effect) : effect.output().components().size() == 1;
         return shape && effect.stage() == 0 && effect.spatial().branches() == 1 && timing && components
                 && effect.impactBudgetShare().signum() == 0;
@@ -238,7 +264,9 @@ public final class ReworkPlacements {
     }
     /** 延/坠 run on a detached anchor carrier. */
     static boolean released(ReworkCompiledPlan plan) {
-        return has(plan, WordKey.DELAY) || has(plan, WordKey.FALL) || bindCage(plan) || ReworkFields.field(plan);
+        return has(plan, WordKey.DELAY) || has(plan, WordKey.FALL) || has(plan, WordKey.ECHO)
+                || bindCage(plan) || ReworkFields.field(plan)
+                || ReworkTriggers.usesTrigger(plan);
     }
     static boolean falling(ReworkCompiledPlan plan) { return has(plan, WordKey.FALL); }
     /** Session-core gate for detached 置 plans (ReworkCastSessions.detached). */
@@ -246,20 +274,23 @@ public final class ReworkPlacements {
     /** Entry choice before compilation: raw tokens only (every word is one character). The compiled plan is still
      *  gated by {@link #supported} and the session core's {@code detached()} check, so a wrong guess is refused, never paid. */
     static boolean releasedSyntax(ReworkPlanCompiler.Request input) {
-        var tokens = input.syntax().tokens();
-        boolean bindCage = tokens.stream().anyMatch(t -> t != null && t.contains(WordKey.BIND.label()))
-                && tokens.stream().anyMatch(t -> t != null && t.contains(WordKey.DOME.label()));
-        return bindCage || tokens.stream().anyMatch(t -> t != null
-                && (t.contains(WordKey.DELAY.label()) || t.contains(WordKey.FALL.label())
-                    // 旋/涛/雨 (batch 3): prepaid fields run on the released carrier.
-                    || t.contains(WordKey.VORTEX.label()) || t.contains(WordKey.WAVE.label()) || t.contains(WordKey.RAIN.label())));
+        var words = ReworkSpellNormalizer.normalize(input.syntax()).normalizedWords();
+        boolean bindCage = words.stream().anyMatch(w -> w.key() == WordKey.BIND)
+                && words.stream().anyMatch(w -> w.key() == WordKey.DOME);
+        return bindCage || words.stream().anyMatch(w -> switch (w.key()) {
+            case DELAY, FALL, VORTEX, WAVE, RAIN, TRIGGER, ECHO -> true;
+            default -> false;
+        });
     }
     /** Frozen carrier lifetime: the 延 offset, plus the longest 坠 drop, plus the settle tick. */
     static long releasedLifetime(ReworkCompiledPlan plan) {
+        if (ReworkTriggers.usesTrigger(plan)) return ReworkTriggers.lifetime(plan);
         if (bindCage(plan)) return CAGE_TICKS;
         if (ReworkFields.field(plan)) return ReworkFields.lifetime(plan);
         var effect = plan.effects().get(0);
-        long ticks = effect.schedule().startOffsetTicks() + 1L;
+        var schedule = effect.schedule();
+        long ticks = (schedule.topology() == ReworkSchedule.Topology.ECHO
+                ? schedule.endTickOffset() : schedule.startOffsetTicks()) + 1L;
         if (falling(plan)) {
             double max = ReworkWorldAmounts.hp(effect.spatial().dimensions().get("maximumDropHeight"));
             ticks += (long) Math.ceil(max / FALL_SPEED) + 2L;
@@ -300,6 +331,8 @@ public final class ReworkPlacements {
 
     /** Before payment (admission, the ready tick and a 延 fire): the owner slot would accept this state. */
     static boolean stateAdmissible(ServerPlayer player, ReworkCompiledPlan plan, Vec3 at) {
+        if (ReworkTriggers.decoyTemplate(plan) && !decoyAdmissible(player, at)) return false;
+        if (!ReworkTriggers.hasFieldRoom(player, plan)) return false;
         if (decoy(plan)) return decoyAdmissible(player, at);
         if (!selfKeyed(plan)) return true;
         if (!player.serverLevel().isLoaded(BlockPos.containing(at))) return false;
@@ -396,7 +429,7 @@ public final class ReworkPlacements {
                 public boolean deliver(Object node, Runnable effect) { return engine.deliver((ReworkCastSessions.Ticket) node, now, effect); }
             };
             return settle(cast, effect, cast.anchor, total, nodes, stream,
-                    new ReworkErode.Origin(cast.session.intent(), cast.session.readyTick()), null, now);
+                    new ReworkErode.Origin(cast.session.intent(), cast.session.readyTick()), null, now, 0);
         } catch (RuntimeException error) {
             engine.cancel(cast.session, ReworkCastSessions.Stop.ERROR, now);
             throw error;
@@ -405,7 +438,7 @@ public final class ReworkPlacements {
 
     /** Every selected body (or the one {@code struck} by a 坠 carrier) takes its share through one reserved node. */
     private static Result settle(Cast cast, ReworkCompiledPlan.Effect effect, Vec3 at, ExactValue total, Nodes nodes,
-                                 ReworkCastFx.Stream stream, ReworkErode.Origin origin, LivingEntity struck, long now) {
+                                 ReworkCastFx.Stream stream, ReworkErode.Origin origin, LivingEntity struck, long now, int pulse) {
         if (selfKeyed(cast.plan)) {
             // 影 (Q3=A/Q4=A) / 护 (Q2=A) / 屏, 屏笼 (Q3=A): one state node keyed on the caster, standing on the frozen anchor.
             var node = nodes.reserve(cast.caster.getUUID(), total);
@@ -420,8 +453,11 @@ public final class ReworkPlacements {
         boolean sever = label.equals(WordKey.SEVER.label());
         boolean erode = label.equals(WordKey.ERODE.label()), cleanse = label.equals(WordKey.CLEANSE.label());
         boolean control = label.equals(WordKey.BIND.label()) || label.equals(WordKey.PRESS.label());
+        boolean single = cast.plan.syntax().single();
         var shares = struck != null ? List.of(new Share(struck, total))
-                : select(cast.caster, at, effect, total, cast.plan.syntax().single(), cast.facing);
+                : select(cast.caster, at, effect, total, single, cast.facing, pulse == 0 ? null : cast.echoTarget);
+        if (single && pulse == 0 && effect.schedule().topology() == ReworkSchedule.Topology.ECHO && !shares.isEmpty())
+            cast.echoTarget = shares.get(0).target().getUUID();
         int landed = 0; ExactValue spent = ExactValue.ZERO;
         var permits = new ReworkControl.Permits(); // One R04 permit per body for this cast.
         // 缚/压: a body never uses more than one planned per-target allocation, so only that much is reserved.
@@ -452,6 +488,8 @@ public final class ReworkPlacements {
                 else if (control) ok[0] = ReworkControl.apply(cast.caster, effect, target, cost, null, permits, now)
                         == ReworkControl.Outcome.APPLIED;
                 else if (heal) { float before = target.getHealth(); target.heal(amount); ok[0] = target.getHealth() > before; }
+                else if (effect.schedule().anchor() == ReworkSchedule.Anchor.TRIGGER)
+                    ok[0] = ReworkTriggers.hurt(cast.caster, effect, target, amount);
                 else ok[0] = amount > 0 && target.hurt(ReworkDamageTypes.source(cast.caster.serverLevel(), cast.caster,
                         effect.context().wordInk().id()), amount);
             });
@@ -483,20 +521,35 @@ public final class ReworkPlacements {
             cast.field = ReworkFields.open(cast.caster, cast.plan, cast.anchor, cast.support, cast.facing, null, carrier, cast.fx);
         ACTIVE.computeIfAbsent(cast.caster.getUUID(), k -> new ArrayList<>()).add(cast);
         cast.lastStep = now;
-        try { step(cast, engine, now); } // 坠 without 延 starts its drop on the paid tick.
+        try {
+            if (ReworkTriggers.region(cast.plan)) {
+                cast.occupants = occupants(cast);
+                cast.fx.sound(ReworkCastFx.Sound.TRIGGER_ARM, cast.anchor);
+            }
+            else if (ReworkTriggers.decoyTemplate(cast.plan)) launchDecoyTrigger(cast, engine, now);
+            else step(cast, engine, now); // 坠 without 延 starts its drop on the paid tick.
+        }
         catch (RuntimeException error) { close(cast, engine, now, ReworkCastSessions.Stop.ERROR); throw error; }
         return new Result(Status.LAUNCHED, 0, ExactValue.ZERO);
     }
 
     /** Owner tick, called from {@link ReworkServerSessions#advance} before released deadlines are checked. */
     static void step(ServerPlayer player, long now) {
+        var windup = WINDUP.get(player.getUUID());
+        if (windup != null && (now >= windup.session.readyTick() || windup.session.state() == ReworkCastSessions.State.ENDED)) {
+            WINDUP.remove(player.getUUID());
+            if (windup.session.state() != ReworkCastSessions.State.ENDED) execute(windup);
+        }
         List<Cast> casts = ACTIVE.get(player.getUUID());
         if (casts == null) return;
         var state = MagicStates.state(player);
         for (Cast cast : List.copyOf(casts)) {
             if (cast.done || cast.lastStep == now) continue;
             cast.lastStep = now;
-            if (state == null || state != cast.state) { cast.done = true; endFx(cast, ReworkCastSessions.Stop.BINDING_INVALID); continue; }
+            if (state != cast.state) {
+                close(cast, cast.state.reworkSessions(), now, ReworkCastSessions.Stop.BINDING_INVALID);
+                continue;
+            }
             try { step(cast, state.reworkSessions(), now); }
             catch (RuntimeException error) { close(cast, state.reworkSessions(), now, ReworkCastSessions.Stop.ERROR); throw error; }
         }
@@ -506,14 +559,38 @@ public final class ReworkPlacements {
 
     /** Drops every anchor carrier of this owner (the engine has already closed their budgets). */
     static void forget(Player player) {
+        WINDUP.remove(player.getUUID());
         List<Cast> casts = ACTIVE.remove(player.getUUID());
-        if (casts != null) for (Cast cast : casts) { cast.done = true; endFx(cast, ReworkCastSessions.Stop.BINDING_INVALID); }
+        if (casts != null) for (Cast cast : casts) {
+            close(cast, cast.state.reworkSessions(), ReworkServerSessions.clock(cast.caster), ReworkCastSessions.Stop.BINDING_INVALID);
+        }
+    }
+
+    private static List<Cast> liveTraps(ServerPlayer owner, long now) {
+        var casts = ACTIVE.get(owner.getUUID());
+        if (casts == null) return List.of();
+        return casts.stream().filter(cast -> cast.caster == owner && !cast.done && !cast.carrier.closed()
+                && now < cast.carrier.deadline() && ReworkTriggers.region(cast.plan)).toList();
+    }
+
+    static boolean hasTrap(ServerPlayer owner, long now) {
+        return !liveTraps(owner, now).isEmpty();
+    }
+
+    static int severTraps(ServerPlayer owner, long now) {
+        var traps = liveTraps(owner, now);
+        for (Cast cast : traps) close(cast, cast.state.reworkSessions(), now, ReworkCastSessions.Stop.COMPLETE);
+        return traps.size();
     }
 
     private static void step(Cast cast, ReworkCastSessions engine, long now) {
-        if (cast.carrier.closed()) { // Deadline or owner validity: the unspent budget is already discarded.
-            if (cast.outcome == null) cast.outcome = carrierResult(cast);
-            cast.done = true; endFx(cast, ReworkCastSessions.Stop.COMPLETE); return;
+        if (cast.carrier.closed()) {
+            close(cast, engine, now, ReworkCastSessions.Stop.COMPLETE);
+            return;
+        }
+        if (ReworkTriggers.usesTrigger(cast.plan)) {
+            stepTrigger(cast, engine, now);
+            return;
         }
         if (now < cast.fireTick) return;
         if (cast.field != null) { // 旋/涛/雨: the field reports when it has nothing left; the rest of B is discarded.
@@ -523,6 +600,20 @@ public final class ReworkPlacements {
         if (bindCage(cast.plan)) { cageTick(cast, engine, now); return; }
         var effect = cast.plan.effects().get(0);
         ServerLevel level = cast.caster.serverLevel();
+        if (cast.echoPoint != null) {
+            if (now < cast.echoTick) return;
+            if (now == cast.echoTick && level.isLoaded(BlockPos.containing(cast.echoPoint))
+                    && !ReworkProjectiles.inCollider(level, cast.echoPoint.add(0, LIFT, 0))) {
+                var first = cast.outcome;
+                var second = fire(cast, engine, effect, cast.echoPoint, null, now, 1);
+                int targets = first.targets() + second.targets();
+                ExactValue spent = first.spent().add(second.spent());
+                cast.outcome = new Result(first.status() == Status.APPLIED || second.status() == Status.APPLIED
+                        ? Status.APPLIED : Status.EMPTY, targets, spent);
+            }
+            close(cast, engine, now, ReworkCastSessions.Stop.COMPLETE);
+            return;
+        }
         if (cast.drop == null) {
             // 延: the anchor (and the decoy's standing room) is re-validated when it fires; a lost anchor discards the
             // prepaid budget, nothing is refunded.
@@ -532,8 +623,8 @@ public final class ReworkPlacements {
                 close(cast, engine, now, ReworkCastSessions.Stop.COMPLETE); return;
             }
             if (!falling(cast.plan)) {
-                cast.outcome = fire(cast, engine, effect, cast.anchor, null, now);
-                close(cast, engine, now, ReworkCastSessions.Stop.COMPLETE); return;
+                impact(cast, engine, effect, cast.anchor, null, now);
+                return;
             }
             // 坠: start at most maximumDropHeight above the anchor, clipped below the first collider (no roof crossing).
             double max = ReworkWorldAmounts.hp(effect.spatial().dimensions().get("maximumDropHeight"));
@@ -558,27 +649,92 @@ public final class ReworkPlacements {
         }
         boolean blast = effect.word().label().equals(WordKey.BLAST.label());
         if (struck != null) {
-            cast.outcome = fire(cast, engine, effect, blast ? contact : struck.position(), blast ? null : struck, now);
-            close(cast, engine, now, ReworkCastSessions.Stop.COMPLETE); return;
+            impact(cast, engine, effect, blast ? contact : struck.position(), blast ? null : struck, now);
+            return;
         }
         if (block.getType() != HitResult.Type.MISS || end.y <= cast.anchor.y + 1e-9) {
-            cast.outcome = fire(cast, engine, effect, end, null, now); // Landed: 爆 blasts, 击/愈 settle in the column.
-            close(cast, engine, now, ReworkCastSessions.Stop.COMPLETE); return;
+            impact(cast, engine, effect, end, null, now); // Landed: 爆 blasts, 击/愈 settle in the column.
+            return;
         }
         cast.drop = end;
     }
 
+    private static Set<UUID> occupants(Cast cast) {
+        var effect = cast.plan.effects().get(0);
+        Set<UUID> inside = new HashSet<>();
+        for (var body : candidates(cast.caster, cast.anchor, effect, cast.facing, false)) inside.add(body.target().getUUID());
+        return inside;
+    }
+
+    private static void launchDecoyTrigger(Cast cast, ReworkCastSessions engine, long now) {
+        var effect = ReworkTriggers.hostEffect(cast.plan);
+        var ticket = engine.reserveContact(cast.carrier, effect.word().id(), 0, cast.caster.getUUID(),
+                cast.carrier.snapshot(effect.word().id()).initial(), now);
+        boolean[] installed = {false};
+        if (ticket != null) engine.deliverContact(ticket, now, () -> installed[0] =
+                cast.state.reworkDecoys().install(cast.caster, cast.anchor, effect.output().finalDurationTicks(), now));
+        if (installed[0]) {
+            var decoy = cast.state.reworkDecoys().live(cast.caster, now);
+            if (decoy != null) cast.triggerHost = ReworkTriggers.arm(cast.caster, decoy, cast.carrier, now, true);
+        }
+        if (cast.triggerHost == null) close(cast, engine, now, ReworkCastSessions.Stop.COMPLETE);
+    }
+
+    private static void stepTrigger(Cast cast, ReworkCastSessions engine, long now) {
+        if (cast.triggerHost != null) {
+            Vec3 impact = cast.triggerHost.poll(now);
+            if (impact != null) {
+                cast.outcome = ReworkTriggers.blast(cast.caster, cast.carrier, engine, cast.fx, impact, cast.facing, now);
+                close(cast, engine, now, ReworkCastSessions.Stop.COMPLETE);
+            } else if (!cast.triggerHost.live(now)) close(cast, engine, now, ReworkCastSessions.Stop.COMPLETE);
+            return;
+        }
+        if (now >= cast.carrier.deadline() || !anchorStillValid(cast.caster, cast.support)) {
+            close(cast, engine, now, ReworkCastSessions.Stop.COMPLETE);
+            return;
+        }
+        var effect = cast.plan.effects().get(0);
+        Set<UUID> current = occupants(cast);
+        var previous = cast.occupants;
+        cast.occupants = current;
+        if (now < cast.carrier.start() + cast.plan.modifiers().triggerArmingDelayTicks()) return;
+        var entered = candidates(cast.caster, cast.anchor, effect, cast.facing, true).stream()
+                .map(Candidate::target).filter(body -> !previous.contains(body.getUUID()))
+                .filter(body -> cast.authority.target(cast.caster, effect.word().id(), body)).findFirst().orElse(null);
+        if (entered == null) return;
+        // The first eligible entrant consumes the trigger; the payload re-selects independently.
+        cast.occupants = Set.of();
+        cast.outcome = fire(cast, engine, effect, cast.anchor, null, now, 0);
+        close(cast, engine, now, ReworkCastSessions.Stop.COMPLETE);
+    }
+
+    private static void impact(Cast cast, ReworkCastSessions engine, ReworkCompiledPlan.Effect effect, Vec3 point,
+                               LivingEntity struck, long now) {
+        cast.outcome = fire(cast, engine, effect, point, struck, now, 0);
+        if (effect.schedule().topology() == ReworkSchedule.Topology.ECHO) {
+            int delay = effect.schedule().pulses().get(1).tickOffset();
+            if (delay < cast.carrier.deadline() - now && (!cast.plan.syntax().single() || cast.echoTarget != null)) {
+                cast.echoPoint = point;
+                cast.echoTick = now + delay;
+                return;
+            }
+        }
+        close(cast, engine, now, ReworkCastSessions.Stop.COMPLETE);
+    }
+
     /** Settles the carrier's paid budget at {@code at} through its contact ledger. */
     private static Result fire(Cast cast, ReworkCastSessions engine, ReworkCompiledPlan.Effect effect, Vec3 at,
-                               LivingEntity struck, long now) {
+                               LivingEntity struck, long now, int pulse) {
         var carrier = cast.carrier; String id = effect.word().id();
         cast.fx.emit(ReworkCastFx.Phase.PULSE, at, -1, 1f, (short) 0);
         ExactValue total = carrier.snapshot(id).initial();
+        if (effect.schedule().topology() == ReworkSchedule.Topology.ECHO)
+            total = total.multiply(effect.schedule().pulses().get(pulse).withinPackageFactor());
         Nodes nodes = new Nodes() {
-            public Object reserve(UUID target, ExactValue amount) { return engine.reserveContact(carrier, id, 0, target, amount, now); }
+            public Object reserve(UUID target, ExactValue amount) { return engine.reserveContact(carrier, id, pulse, 0, target, amount, now); }
             public boolean deliver(Object node, Runnable run) { return engine.deliverContact((ReworkCastSessions.ContactTicket) node, now, run); }
         };
-        return settle(cast, effect, at, total, nodes, cast.fx, new ReworkErode.Origin(carrier.intent(), carrier.start()), struck, now);
+        return settle(cast, effect, at, total, nodes, cast.fx, new ReworkErode.Origin(carrier.intent(), carrier.start()), struck, now, pulse);
     }
 
     /** 置缚笼 (Q3=A): every legal body whose box straddles the shell gets one slow share, nearest first, up to C. */
@@ -629,6 +785,7 @@ public final class ReworkPlacements {
 
     private static void close(Cast cast, ReworkCastSessions engine, long now, ReworkCastSessions.Stop reason) {
         cast.done = true;
+        if (cast.triggerHost != null) cast.triggerHost.discard(cast.state, now);
         if (cast.outcome == null) cast.outcome = carrierResult(cast);
         if (cast.carrier != null && !cast.carrier.closed()) engine.finish(cast.carrier, now);
         endFx(cast, reason);
@@ -643,6 +800,7 @@ public final class ReworkPlacements {
     // ---------------- selection ----------------
 
     record Share(LivingEntity target, ExactValue amount) {}
+    private record Candidate(LivingEntity target, double distance, ExactValue weight) {}
 
     /** Footprint test, origin-LOS, legality, nearest-first capacity cut, then the split of the pulse amount. */
     static List<Share> select(ServerPlayer caster, Vec3 anchor, ReworkCompiledPlan.Effect effect, ExactValue total) {
@@ -655,6 +813,29 @@ public final class ReworkPlacements {
     /** {@code facing}: the caster's horizontal facing frozen at admission; orients 幕 (across it) and 线 (along it). */
     static List<Share> select(ServerPlayer caster, Vec3 anchor, ReworkCompiledPlan.Effect effect, ExactValue total, boolean single,
                               Vec3 facing) {
+        return select(caster, anchor, effect, total, single, facing, null);
+    }
+
+    private static List<Share> select(ServerPlayer caster, Vec3 anchor, ReworkCompiledPlan.Effect effect,
+                                      ExactValue total, boolean single, Vec3 facing, UUID target) {
+        var found = candidates(caster, anchor, effect, facing, true);
+        if (target != null) found.removeIf(candidate -> !target.equals(candidate.target().getUUID()));
+        int capacity = single ? 1 : effect.spatial().targetCapacity();
+        if (found.size() > capacity) found = found.subList(0, capacity);
+        if (found.isEmpty()) return List.of();
+        ExactValue sum = ExactValue.ZERO;
+        for (var c : found) sum = sum.add(c.weight());
+        ExactValue denominator = effect.spatial().footprint() == ReworkSpatialPlan.Footprint.BLAST ? sum.max(ExactValue.ONE) : sum;
+        List<Share> shares = new ArrayList<>();
+        for (var c : found) {
+            ExactValue amount = total.multiply(c.weight()).divide(denominator);
+            if (amount.signum() > 0) shares.add(new Share(c.target(), amount));
+        }
+        return List.copyOf(shares);
+    }
+
+    private static List<Candidate> candidates(ServerPlayer caster, Vec3 anchor, ReworkCompiledPlan.Effect effect,
+                                              Vec3 facing, boolean payload) {
         ServerLevel level = caster.serverLevel();
         var spatial = effect.spatial();
         var footprint = spatial.footprint();
@@ -689,7 +870,6 @@ public final class ReworkPlacements {
             behind = reach(level, caster, origin, f.scale(-1), half);
         }
         double extent = line ? Math.max(ahead, behind) + radius : curtain ? Math.max(halfWidth, halfThickness) : radius;
-        record Candidate(LivingEntity target, double distance, ExactValue weight) {}
         List<Candidate> found = new ArrayList<>();
         AABB search = new AABB(base, base).inflate(extent + 1).expandTowards(0, height, 0);
         for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, search, e -> e != caster && !e.isSpectator())) {
@@ -737,9 +917,13 @@ public final class ReworkPlacements {
                 }
                 weight = ExactValue.ONE; // 域/环: equal split among the selected legal targets.
             }
+            if (!payload) {
+                found.add(new Candidate(target, distance, weight));
+                continue;
+            }
             Vec3 sample = box.getCenter();
-            if (origin.distanceToSqr(sample) > 1e-8 && level.clip(new ClipContext(origin, sample, ClipContext.Block.COLLIDER,
-                    ClipContext.Fluid.NONE, caster)).getType() != HitResult.Type.MISS) continue;
+            if (origin.distanceToSqr(sample) > 1e-8 && !WandProjectileLaunch.clipLoadedBlocks(level,
+                    new ClipContext(origin, sample, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, caster)).equals(sample)) continue;
             if (!ReworkProjectiles.legal(caster, effect, target)) continue; // Never counted in the split.
             // 断 (Q1=A): a body with nothing removable takes no share, so the points are not split onto it.
             if (effect.word().label().equals(WordKey.SEVER.label()) && ReworkSever.present(target).isEmpty()) continue;
@@ -748,19 +932,7 @@ public final class ReworkPlacements {
             found.add(new Candidate(target, distance, weight));
         }
         found.sort(Comparator.comparingDouble(Candidate::distance).thenComparing(c -> c.target().getUUID()));
-        int capacity = single ? 1 : spatial.targetCapacity();
-        if (found.size() > capacity) found = new ArrayList<>(found.subList(0, capacity));
-        if (found.isEmpty()) return List.of();
-        ExactValue sum = ExactValue.ZERO;
-        for (var c : found) sum = sum.add(c.weight());
-        // Blast keeps the projectile rule (falloff, denominator at least 1); fields divide the whole amount.
-        ExactValue denominator = footprint == ReworkSpatialPlan.Footprint.BLAST ? sum.max(ExactValue.ONE) : sum;
-        List<Share> shares = new ArrayList<>();
-        for (var c : found) {
-            ExactValue amount = total.multiply(c.weight()).divide(denominator);
-            if (amount.signum() > 0) shares.add(new Share(c.target(), amount));
-        }
-        return List.copyOf(shares);
+        return found;
     }
 
     /** Free length from {@code from} along unit {@code dir}, at most {@code max}, stopping at the first collider. */

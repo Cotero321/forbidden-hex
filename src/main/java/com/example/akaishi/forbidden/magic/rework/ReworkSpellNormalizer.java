@@ -225,8 +225,19 @@ public final class ReworkSpellNormalizer {
             unsupported(out, List.of(WordKey.BURST.label()), "这两种多发生成方式尚未合并。", "删除连，使用形态自身的脉冲表。");
         if (effectLabels.contains(WordKey.BLAST.label()) && present.stream().anyMatch(Set.of(WordKey.VORTEX.label(), WordKey.WAVE.label(), WordKey.RISE.label(), WordKey.RAIN.label())::contains))
             unsupported(out, List.of(WordKey.BLAST.label()), "首版爆是一次爆发，不支持这种持续轰炸形态。", "删除该形态；坠落后爆炸可以使用坠。");
-        if (effectLabels.contains(WordKey.BLAST.label()) && present.contains(WordKey.ECHO.label()) && !Set.of(MainDelivery.PROJECT, MainDelivery.PLACE).contains(delivery))
-            unsupported(out, List.of(WordKey.BLAST.label(), WordKey.ECHO.label()), "回响爆炸首版只支持投或置。", "改为投或置，仍由两次分担同一份总额。");
+        if (present.contains(WordKey.ECHO.label()) && !effects.isEmpty()
+                && (!effectLabels.equals(Set.of(WordKey.BLAST.label())) || !Set.of(MainDelivery.PROJECT, MainDelivery.PLACE).contains(delivery)))
+            unsupported(out, List.of(WordKey.ECHO.label()), "回响首版只支持投爆或置爆。", "让真实落点上的两次爆发分担同一份总额。");
+        if (present.contains(WordKey.CHAIN.label()) && !effects.isEmpty()
+                && (delivery != MainDelivery.PROJECT || effects.size() != 1
+                || !Set.of(WordKey.STRIKE.label(), WordKey.HEAL.label()).contains(effects.get(0).label())))
+            unsupported(out, List.of(WordKey.CHAIN.label()), "链首版只支持投击或投愈。", "让每一跳分别重验目标并分担同一份总额。");
+        if (present.contains(WordKey.BURST.label()) && !effects.isEmpty()
+                && (delivery != MainDelivery.PROJECT || effects.size() != 1
+                || !Set.of(WordKey.STRIKE.label(), WordKey.HEAL.label(), WordKey.SIPHON.label()).contains(effects.get(0).label())))
+            unsupported(out, List.of(WordKey.BURST.label()), "连发首版只支持投击、投愈或投汲。", "将已付载荷分给三次投送。");
+        for (WordKey word : List.of(WordKey.PIERCE, WordKey.RETURN, WordKey.BURST))
+            unsupportedPair(out, present, WordKey.CHAIN.label(), word.label());
 
         checkDeliverySupport(effects, delivery, template, out);
         if (present.contains(WordKey.VORTEX.label()) && !Set.of(MainDelivery.PLACE, MainDelivery.ATTACH).contains(delivery))
@@ -244,11 +255,20 @@ public final class ReworkSpellNormalizer {
             error(out, Kind.MISSING_CONDITION, List.of(WordKey.WEIGHT.label()), "重首版只调整投或挥。", "删除重，或改用投/挥。");
         if (present.contains(WordKey.BREACH.label()) && effectLabels.stream().noneMatch(Set.of(WordKey.STRIKE.label(), WordKey.BLAST.label(), WordKey.ERODE.label(), WordKey.SIPHON.label())::contains))
             error(out, Kind.MISSING_CONDITION, List.of(WordKey.BREACH.label()), "当前没有破能够调整的伤害载荷。", "删除破；治疗、护盾和位移不会因为破而产生伤害。");
+        if (present.contains(WordKey.BREACH.label()) && !effects.isEmpty()
+                && delivery != MainDelivery.PROJECT
+                && !(delivery == MainDelivery.CHANNEL && effectLabels.equals(Set.of(WordKey.STRIKE.label()))))
+            unsupported(out, List.of(WordKey.BREACH.label()), "破首版适用于投送伤害或流击。", "改用支持的伤害载体。");
+        if (present.contains(WordKey.RESTRAIN.label()) && !effects.isEmpty()
+                && delivery != MainDelivery.PROJECT && delivery != MainDelivery.CHANNEL)
+            unsupported(out, List.of(WordKey.RESTRAIN.label()), "敛首版适用于投送和流。", "选择可以调整惊动范围的外射载体。");
         if ((present.contains(WordKey.EXPAND.label()) || present.contains(WordKey.FOCUS.label())) && present.stream().noneMatch(AREAS::contains))
             error(out, Kind.MISSING_CONDITION, List.of(WordKey.EXPAND.label(), WordKey.FOCUS.label()), "基础单点没有可以扩大或缩小的作用区域。", "加入合法区域形态，或删除范围修饰。");
-        for (String flight : List.of(WordKey.PIERCE.label(), WordKey.RETURN.label(), WordKey.BOUNCE.label()))
+        for (String flight : List.of(WordKey.PIERCE.label(), WordKey.RETURN.label(), WordKey.BOUNCE.label(), WordKey.GUIDE.label()))
             if (present.contains(flight) && delivery != MainDelivery.PROJECT)
                 unsupported(out, List.of(flight), "这个词修改飞行弹体，当前送法不是投。", "删除该词，或选择支持的投送组合。");
+        if (present.contains(WordKey.CHARGE.label()) && !effects.isEmpty() && delivery != MainDelivery.PROJECT)
+            unsupported(out, List.of(WordKey.CHARGE.label()), "额外蓄力首版使用投送弹体。", "改用投送，或删除蓄。");
         if (present.contains(WordKey.GUIDE.label()))
             info(out, Kind.MISSING_CONDITION, List.of(WordKey.GUIDE.label()), "施法时还需合法选中目标或获授权印记。", "目标失效时重新瞄准；没有目标不代表核心损坏。");
         if (present.contains(WordKey.SUSTAIN.label()) && delivery != MainDelivery.CHANNEL && effects.stream().noneMatch(effect -> effect.durationTicks() > 0)

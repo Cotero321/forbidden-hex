@@ -1,0 +1,26 @@
+{
+  "type": "forbidden_hex:source_crafting",
+  "center": {
+    "item": "forbidden_hex:forbidden_hex_ink_bottle"
+  },
+  "ingredients": [
+    {
+      "item": "minecraft:chorus_fruit"
+    },
+    {
+      "item": "forbidden_hex:forbidden_hex_mercury"
+    },
+    {
+      "item": "minecraft:gunpowder"
+    },
+    {
+      "item": "forbidden_hex:forbidden_hex_fume"
+    }
+  ],
+  "result": {
+    "item": "forbidden_hex:forbidden_hex_ink_chaos",
+    "count": 1
+  },
+  "knowledge": "forbidden_hex:codex/inks",
+  "source_cost": 60
+}

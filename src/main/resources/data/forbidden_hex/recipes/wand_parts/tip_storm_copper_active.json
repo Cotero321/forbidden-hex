@@ -1,0 +1,27 @@
+{
+  "type": "forbidden_hex:source_crafting",
+  "center": {
+    "type": "forge:partial_nbt",
+    "item": "forbidden_hex:storm_copper",
+    "nbt": {
+      "FamiliarMaterialActive": true
+    }
+  },
+  "ingredients": [
+    {
+      "item": "minecraft:stick"
+    },
+    {
+      "item": "minecraft:stick"
+    },
+    {
+      "item": "forbidden_hex:forbidden_hex_magic_stone"
+    }
+  ],
+  "result": {
+    "item": "forbidden_hex:forbidden_hex_wand_tip_storm_copper_active",
+    "count": 1
+  },
+  "knowledge": "forbidden_hex:codex/wand_parts",
+  "source_cost": 135
+}

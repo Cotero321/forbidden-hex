@@ -2,6 +2,7 @@ package com.example.akaishi.forbidden.altar.workbench;
 
 import com.example.akaishi.forbidden.altar.SourceEnergyNetwork;
 import com.example.akaishi.forbidden.codex.CodexUnlocks;
+import com.example.akaishi.forbidden.forge.CodexExperienceNotes;
 import com.example.akaishi.forbidden.gui.MachineMenu;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.SimpleContainer;
@@ -94,6 +95,7 @@ public final class SourceWorkbenchMenu extends MachineMenu {
                 else player.getInventory().placeItemBackInInventory(rest);
             }
             output.setItem(0, result);
+            CodexExperienceNotes.sourceWorkbenchCompleted(player, result);
             broadcastChanges();
             return true;
         }, false);

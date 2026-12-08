@@ -37,7 +37,7 @@ import net.minecraftforge.gametest.PrefixGameTestTemplate;
 @GameTestHolder("forbidden_hex")
 @PrefixGameTestTemplate(false)
 public final class ReworkProjectileGameTests {
-    private static final String TIP="forbidden_hex_wand_tip_copper",HANDLE="forbidden_hex_wand_handle_wood",CORE="forbidden_hex_wand_core_rate_rough";
+    private static final String TIP="forbidden_hex_wand_tip_copper",HANDLE="forbidden_hex_wand_handle_wood",CORE="forbidden_hex_wand_core_string";
     private static final String STRIKE="forbidden_hex:word_strike",HEAL="forbidden_hex:word_heal",BLAST="forbidden_hex:word_blast";
     private static final ReworkServerSessions.Checks FIXTURE=new ReworkServerSessions.Checks(){
         public boolean admitted(ServerPlayer p,ReworkCompiledPlan plan){return true;}
@@ -198,11 +198,69 @@ public final class ReworkProjectileGameTests {
             // ASCII case index in messages: the Windows console garbles CJK in the test log.
             var plans=List.of("投蚀重","投击引","附击");
             for(int i=0;i<plans.size();i++)
-                h.assertTrue(ReworkProjectiles.begin(rig.player(),InteractionHand.MAIN_HAND,intent++,request(plans.get(i)),FIXTURE)==null,"Unsupported plan admitted: U"+i+" (0=erode+weight 1=strike+guide 2=attach-strike)");
+                h.assertTrue(ReworkProjectiles.begin(rig.player(),InteractionHand.MAIN_HAND,intent++,request(plans.get(i)),FIXTURE)==null,"Unsupported plan admitted: U"+i+" (0=erode+weight 1=guide without target 2=attach-strike)");
             h.assertTrue(!MagicStates.state(rig.player()).reworkSessions().busy(),"Refused plan left a session");
             h.assertTrue(WandItem.extraExact(rig.wand(),MagicSource.SAN).equals(ExactValue.of(1000)),"Refused plan paid");
             h.succeed();
         }finally{cleanup(rig);}
+    }
+
+    @GameTest(template="brewing_empty",timeoutTicks=70)
+    public static void guide_curves_to_the_owner_mark_off_the_crosshair(GameTestHelper h){
+        Rig rig=rig(h,17);
+        Cow target=cow(rig,2.2,12);
+        aim(rig,rig.origin().add(0,center(target).y-rig.origin().y,12));
+        var marks=MagicStates.state(rig.player()).reworkMarks();
+        h.assertTrue(ReworkProjectiles.begin(rig.player(),InteractionHand.MAIN_HAND,1,request("投击引"),FIXTURE)==null,
+                "Off-axis target did not require an authorized mark");
+        h.assertTrue(marks.mark(rig.player(),target.getUUID(),null,0,200,ReworkServerSessions.clock(rig.player())),
+                "Could not set up the owner's mark");
+        var cast=start(h,rig,"投击引");
+        run(h,rig,45,null,()->{
+            var budget=cast.budget(STRIKE);
+            h.assertTrue(cast.done()&&budget!=null&&budget.conserved()&&budget.committed().equals(budget.initial()),
+                    "Guidance did not land its prepaid share on the mark");
+            near(h,100-target.getHealth(),ReworkWorldAmounts.hp(budget.committed()),"Guidance changed the paid amount");
+            h.succeed();
+        });
+    }
+
+    @GameTest(template="brewing_empty",timeoutTicks=70)
+    public static void guide_stops_steering_when_the_owner_mark_is_removed_in_flight(GameTestHelper h){
+        Rig rig=rig(h,19);
+        Cow target=cow(rig,2.2,12);
+        aim(rig,rig.origin().add(0,center(target).y-rig.origin().y,12));
+        var marks=MagicStates.state(rig.player()).reworkMarks();
+        h.assertTrue(marks.mark(rig.player(),target.getUUID(),null,0,200,ReworkServerSessions.clock(rig.player())),
+                "Could not set up the owner's mark");
+        var cast=start(h,rig,"投击引");
+        boolean[] cleared={false};
+        run(h,rig,45,()->{
+            if(!cleared[0]&&cast.carrier()!=null)cleared[0]=marks.unmark(target.getUUID());
+        },()->{
+            var budget=cast.budget(STRIKE);
+            h.assertTrue(cleared[0]&&cast.done()&&budget!=null&&budget.conserved(),
+                    "The carrier did not launch and settle after its lock was cleared");
+            h.assertTrue(target.getHealth()==100&&budget.committed().signum()==0,"The carrier kept tracking an unauthorized target");
+            h.assertTrue(WandItem.extraExact(rig.wand(),MagicSource.SAN).compareTo(ExactValue.of(1000))<0,
+                    "Losing the target in flight refunded the launch");
+            h.succeed();
+        });
+    }
+
+    @GameTest(template="brewing_empty",timeoutTicks=70)
+    public static void guide_stops_before_payment_if_its_target_becomes_occluded(GameTestHelper h){
+        Rig rig=rig(h,18);
+        Cow target=cow(rig,0,8);
+        aim(rig,center(target));
+        var cast=start(h,rig,"投击引");
+        for(int x=-1;x<=1;x++)for(int y=0;y<=2;y++)stone(rig,x,y,3);
+        run(h,rig,35,null,()->{
+            h.assertTrue(cast.done()&&cast.carrier()==null&&target.getHealth()==100,"Hidden target still opened a carrier");
+            h.assertTrue(WandItem.extraExact(rig.wand(),MagicSource.SAN).equals(ExactValue.of(1000)),
+                    "Losing the target before launch charged the wand");
+            h.succeed();
+        });
     }
 
     @GameTest(template="brewing_empty",timeoutTicks=60)
@@ -294,6 +352,139 @@ public final class ReworkProjectileGameTests {
             var b=cast.budget(STRIKE);
             h.assertTrue(cast.launchedCarriers()==3&&b.conserved()&&b.committed().compareTo(b.initial())<0,"Fork total or carrier count wrong");
             near(h,100-target.getHealth(),ReworkWorldAmounts.hp(b.initial().divide(3)),"A fork carrier did not carry one third");h.succeed();
+        });
+    }
+
+    @GameTest(template="brewing_empty",timeoutTicks=90)
+    public static void chain_heal_uses_one_weighted_budget_on_distinct_allies(GameTestHelper h){
+        Rig rig=rig(h,20);
+        Wolf first=wolf(rig,0,4), second=wolf(rig,2,6), third=wolf(rig,4,6), fourth=wolf(rig,6,6);
+        aim(rig,center(first));
+        var cast=start(h,rig,"投愈链");
+        run(h,rig,55,null,()->{
+            var budget=cast.budget(HEAL);
+            h.assertTrue(budget!=null&&budget.conserved()&&budget.committed().equals(budget.initial()),
+                    "Chain did not conserve its shared allowance");
+            float base=ReworkWorldAmounts.hp(budget.initial().divide(ExactValue.decimal("2.19")));
+            near(h,first.getHealth()-10,base,"First chain share");
+            near(h,second.getHealth()-10,base*.7f,"Second chain share");
+            near(h,third.getHealth()-10,base*.49f,"Third chain share");
+            h.assertTrue(fourth.getHealth()==10&&cast.carrier().uniqueTargets()==3,"Chain exceeded its paid capacity");
+            h.succeed();
+        });
+    }
+
+    @GameTest(template="brewing_empty",timeoutTicks=90)
+    public static void echo_blast_recurs_at_its_first_contact_not_at_the_moved_target(GameTestHelper h){
+        Rig rig=rig(h,21);
+        Cow first=cow(rig,0,5), later=cow(rig,5,5);
+        aim(rig,center(first));
+        var cast=start(h,rig,"投爆回");
+        Vec3 firstPos=first.position(), laterPos=later.position();
+        long[] hit={-1,-1};
+        run(h,rig,60,()->{
+            long now=ReworkServerSessions.clock(rig.player());
+            if(hit[0]<0&&first.getHealth()<100){
+                hit[0]=now;
+                first.setPos(laterPos);
+                later.setPos(firstPos);
+            }
+            if(hit[1]<0&&later.getHealth()<100)hit[1]=now;
+        },()->{
+            var budget=cast.budget(BLAST);
+            h.assertTrue(hit[0]>=0&&hit[1]-hit[0]==20,"Echo did not follow its initial impact after 20 ticks");
+            near(h,100-first.getHealth(),100-later.getHealth(),"Echo did not split the same impact budget");
+            h.assertTrue(budget!=null&&budget.conserved()&&budget.committed().compareTo(budget.initial())<=0,
+                    "Echo exceeded its paid allowance");
+            h.succeed();
+        });
+    }
+
+    @GameTest(template="brewing_empty",timeoutTicks=95)
+    public static void burst_releases_three_real_carriers_for_one_payment_and_hits_ten_ticks_apart(GameTestHelper h){
+        Rig rig=rig(h,22);
+        Cow target=cow(rig,0,7);
+        aim(rig,center(target));
+        var cast=start(h,rig,"投击连");
+        List<Long> release=new ArrayList<>(), hits=new ArrayList<>();
+        float[] hp={100};
+        run(h,rig,65,()->{
+            long now=ReworkServerSessions.clock(rig.player());
+            if(cast.launchedCarriers()>release.size())release.add(now);
+            if(target.getHealth()<hp[0]){ hp[0]=target.getHealth(); hits.add(now); }
+        },()->{
+            var budget=cast.budget(STRIKE);
+            h.assertTrue(release.size()==3&&release.get(1)-release.get(0)==10&&release.get(2)-release.get(1)==10,
+                    "Burst did not release at offsets 0, 10 and 20: "+release);
+            h.assertTrue(hits.size()==3&&hits.get(1)-hits.get(0)>=10&&hits.get(2)-hits.get(1)>=10,
+                    "Burst did not land three legal hits with native invulnerability: "+hits);
+            near(h,100-target.getHealth(),ReworkWorldAmounts.hp(budget.initial()),"Burst damage discarded or duplicated");
+            h.assertTrue(budget.conserved()&&budget.committed().equals(budget.initial()),"Burst duplicated its budget");
+            var paid=ExactValue.of(1000).subtract(WandItem.extraExact(rig.wand(),MagicSource.SAN));
+            h.assertTrue(paid.equals(ExactValue.decimal(cast.plan().price().totalPriceU().toString())),
+                    "Burst paid more than its single package: "+paid);
+            h.succeed();
+        });
+    }
+
+    @GameTest(template="brewing_empty",timeoutTicks=95)
+    public static void burst_ramp_changes_each_hit_but_spends_the_budget_only_once(GameTestHelper h) {
+        Rig rig=rig(h,23);
+        Cow target=cow(rig,0,7);
+        aim(rig,center(target));
+        var cast=start(h,rig,"投击连渐");
+        List<Float> hits=new ArrayList<>();
+        float[] health={100};
+        run(h,rig,65,()->{
+            if (health[0]>target.getHealth()) hits.add(health[0]-target.getHealth());
+            health[0]=target.getHealth();
+        },()->{
+            var budget=cast.budget(STRIKE);
+            h.assertTrue(hits.size()==3 && hits.get(0)<hits.get(1) && hits.get(1)<hits.get(2),
+                    "Burst ramp did not increase the three actual hits: "+hits);
+            near(h,100-target.getHealth(),ReworkWorldAmounts.hp(budget.initial()),"Burst ramp changed the total");
+            var paid=ExactValue.of(1000).subtract(WandItem.extraExact(rig.wand(),MagicSource.SAN));
+            h.assertTrue(paid.equals(ExactValue.decimal(cast.plan().price().totalPriceU().toString())),"Burst ramp paid twice");
+            h.succeed();
+        });
+    }
+
+    @GameTest(template="brewing_empty",timeoutTicks=95)
+    public static void swapping_wands_stops_unsent_burst_shots_without_refund(GameTestHelper h) {
+        Rig rig=rig(h,24);
+        Cow target=cow(rig,0,7);
+        aim(rig,center(target));
+        var cast=start(h,rig,"投击连");
+        run(h,rig,65,()->{
+            if (cast.launchedCarriers()==1 && rig.player().getMainHandItem()==rig.wand())
+                rig.player().setItemInHand(InteractionHand.MAIN_HAND,rig.wand().copy());
+        },()->{
+            h.assertTrue(cast.done() && cast.launchedCarriers()==1,"Swapped wand still fired delayed shots");
+            near(h,100-target.getHealth(),ReworkWorldAmounts.hp(cast.budget(STRIKE).initial())/3,"Already launched shot was lost");
+            var paid=ExactValue.of(1000).subtract(WandItem.extraExact(rig.wand(),MagicSource.SAN));
+            h.assertTrue(paid.equals(ExactValue.decimal(cast.plan().price().totalPriceU().toString())),"Swap refunded the prepaid cast");
+            h.succeed();
+        });
+    }
+
+    @GameTest(template="brewing_empty",timeoutTicks=90)
+    public static void single_target_echo_never_changes_recipient_at_the_old_impact(GameTestHelper h) {
+        Rig rig=rig(h,25);
+        Cow first=cow(rig,0,5), later=cow(rig,5,5);
+        aim(rig,center(first));
+        var cast=start(h,rig,"你投爆回");
+        Vec3 original=first.position(), outside=later.position();
+        boolean[] moved={false};
+        run(h,rig,60,()->{
+            if (!moved[0] && first.getHealth()<100) {
+                moved[0]=true;
+                first.setPos(outside);
+                later.setPos(original);
+            }
+        },()->{
+            h.assertTrue(moved[0] && later.getHealth()==100 && cast.carrier().uniqueTargets()==1,
+                    "Single-target echo changed recipient: moved="+moved[0]+", laterHP="+later.getHealth()+", targets="+cast.carrier().uniqueTargets()+", firstHP="+first.getHealth()+", firstPos="+first.position());
+            h.succeed();
         });
     }
 

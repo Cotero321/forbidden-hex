@@ -1,0 +1,51 @@
+{
+  "unlock_key": "forbidden_hex:codex/red_flame_ward",
+  "category": "nether",
+  "center_item": "minecraft:blaze_rod",
+  "success": {
+    "base": 0.6,
+    "cap": 0.95,
+    "per_stabilizer": 0.04,
+    "prefer_kind": [
+      {
+        "kind": "slag_crucible",
+        "bonus": 0.05
+      }
+    ],
+    "prefer_trait": [
+      {
+        "trait": "flame",
+        "bonus": 0.04
+      }
+    ]
+  },
+  "stages": [
+    {
+      "duration_s": 15,
+      "energy_per_s": 3,
+      "offerings": [
+        {
+          "type": "item",
+          "id": "minecraft:magma_cream",
+          "count": 4
+        },
+        {
+          "type": "item",
+          "id": "minecraft:campfire",
+          "count": 1
+        }
+      ],
+      "fx": {
+        "effect": "ritual_charge",
+        "sound": "ritual_charge"
+      }
+    }
+  ],
+  "hold_ticks": 2400,
+  "san_loss": 6,
+  "outcomes": [
+    {
+      "type": "red_flame_ward"
+    }
+  ]
+}

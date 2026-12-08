@@ -11,8 +11,8 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.phys.Vec3;
 
 final class AncientSpellLoopSound extends AbstractTickableSoundInstance {
-    private static final int FADE_TICKS = 6;
-    private static final long REFRESH_TIMEOUT = 24L;
+    static final int FADE_TICKS = 6;
+    static final long REFRESH_TIMEOUT = 24L;
 
     private final ClientLevel world;
     private long refreshed;

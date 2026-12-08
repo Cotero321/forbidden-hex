@@ -104,6 +104,9 @@ public final class SanityState implements ForbiddenSubState {
     private static final String TAG_CODEX_STAGES = "stages";
     private static final String TAG_CODEX_USES = "uses";
     private static final String TAG_CODEX_UNLOCKS = "unlocks";
+    private static final String TAG_CODEX_KNOWLEDGE_INITIALIZED = "knowledge_initialized";
+    private static final String TAG_CODEX_KNOWLEDGE_NOTIFIED = "knowledge_notified";
+    private static final String TAG_CODEX_KNOWLEDGE_READ = "knowledge_read";
     private static final String TAG_STAGE = "stage";
     private static final String TAG_USES = "uses";
     /** 通用条目字段：id / 累计值 / 节流计数 / 食补窗口字段 */
@@ -250,6 +253,11 @@ public final class SanityState implements ForbiddenSubState {
     private final Map<String, Integer> codexUses = new LinkedHashMap<>();
     /** 已产出的"解锁键"（供消费点查询；未知键同样原样保留） */
     private final Set<String> codexUnlocks = new LinkedHashSet<>();
+    private boolean codexKnowledgeInitialized;
+    private boolean codexKnowledgeNeedsBaseline;
+    private final Map<String, Integer> codexKnowledgeNotified = new LinkedHashMap<>();
+    private final Map<String, Integer> codexKnowledgeRead = new LinkedHashMap<>();
+    private long codexKnowledgeRevision;
 
     // ===== 同步簿记（运行期，不落盘）=====
 
@@ -598,6 +606,7 @@ public final class SanityState implements ForbiddenSubState {
     /** 记该节点已学完（幂等；只在真的变化时打脏） */
     public void markCodexNodeLearned(String nodeId) {
         if (nodeId != null && !nodeId.isEmpty() && codexLearned.add(nodeId)) {
+            codexKnowledgeRevision++;
             markDirty();
         }
     }
@@ -648,8 +657,52 @@ public final class SanityState implements ForbiddenSubState {
     /** 产出一枚解锁键（幂等） */
     public void markCodexUnlock(String key) {
         if (key != null && !key.isEmpty() && codexUnlocks.add(key)) {
+            codexKnowledgeRevision++;
             markDirty();
         }
+    }
+
+    public boolean codexKnowledgeInitialized() {
+        return codexKnowledgeInitialized;
+    }
+
+    public boolean codexKnowledgeNeedsBaseline() {
+        return codexKnowledgeNeedsBaseline;
+    }
+
+    public void initializeCodexKnowledge() {
+        codexKnowledgeInitialized = true;
+        codexKnowledgeNeedsBaseline = false;
+    }
+
+    public int codexNotifiedStage(String node) {
+        return codexKnowledgeNotified.getOrDefault(node, 0);
+    }
+
+    /** Runtime-only change counter for private item-identification snapshots. */
+    public long codexKnowledgeRevision() {
+        return codexKnowledgeRevision;
+    }
+
+    /** Revealed stages are consecutive. The two saved stages bound the unread interval. */
+    public void recordCodexKnowledge(String node, int stage) {
+        if (stage > codexNotifiedStage(node)) {
+            codexKnowledgeNotified.put(node, stage);
+            codexKnowledgeRevision++;
+        }
+    }
+
+    public boolean hasUnreadCodexKnowledge(String node, int visibleStages) {
+        return Math.min(codexNotifiedStage(node), visibleStages) > codexKnowledgeRead.getOrDefault(node, 0);
+    }
+
+    public boolean markCodexKnowledgeRead(String node, int throughStage) {
+        int through = Math.min(throughStage, codexNotifiedStage(node));
+        if (through <= codexKnowledgeRead.getOrDefault(node, 0)) {
+            return false;
+        }
+        codexKnowledgeRead.put(node, through);
+        return true;
     }
 
     // ------------------------------------------------------------------
@@ -815,7 +868,7 @@ public final class SanityState implements ForbiddenSubState {
             tag.put(TAG_UNNAMEABLE_SOURCES, unnameableSources.save());
         }
         // 禁忌秘典进度：整段只在有内容时写入（空段不落盘，与其它段同口径）。
-        // 四个子表都用"字符串原样"存 id —— 节点被移除/改名后存档不清档，装回可接续。
+        // 子表都用"字符串原样"存 id —— 节点被移除/改名后存档不清档，装回可接续。
         CompoundTag codex = new CompoundTag();
         ListTag learned = writeIdList(codexLearned);
         if (!learned.isEmpty()) {
@@ -832,6 +885,17 @@ public final class SanityState implements ForbiddenSubState {
         ListTag unlocks = writeIdList(codexUnlocks);
         if (!unlocks.isEmpty()) {
             codex.put(TAG_CODEX_UNLOCKS, unlocks);
+        }
+        if (codexKnowledgeInitialized) {
+            codex.putBoolean(TAG_CODEX_KNOWLEDGE_INITIALIZED, true);
+        }
+        ListTag notified = writeIdMap(codexKnowledgeNotified, TAG_STAGE);
+        if (!notified.isEmpty()) {
+            codex.put(TAG_CODEX_KNOWLEDGE_NOTIFIED, notified);
+        }
+        ListTag read = writeIdMap(codexKnowledgeRead, TAG_STAGE);
+        if (!read.isEmpty()) {
+            codex.put(TAG_CODEX_KNOWLEDGE_READ, read);
         }
         if (!codex.isEmpty()) {
             tag.put(TAG_CODEX, codex);
@@ -948,15 +1012,22 @@ public final class SanityState implements ForbiddenSubState {
                 ? tag.getCompound(TAG_UNNAMEABLE_SOURCES) : null);
         // 禁忌秘典进度：缺段/缺键一律按"还没读过"处理（安全默认），未知节点 id 原样保留
         codexLearned.clear();
+        codexKnowledgeRevision++;
         codexStages.clear();
         codexUses.clear();
         codexUnlocks.clear();
+        codexKnowledgeNotified.clear();
+        codexKnowledgeRead.clear();
         CompoundTag codex = tag.contains(TAG_CODEX) ? tag.getCompound(TAG_CODEX) : null;
+        codexKnowledgeInitialized = codex != null && codex.getBoolean(TAG_CODEX_KNOWLEDGE_INITIALIZED);
+        codexKnowledgeNeedsBaseline = !codexKnowledgeInitialized;
         if (codex != null) {
             readIdList(codex.getList(TAG_CODEX_LEARNED, Tag.TAG_COMPOUND), codexLearned);
             readIdMap(codex.getList(TAG_CODEX_STAGES, Tag.TAG_COMPOUND), TAG_STAGE, codexStages);
             readIdMap(codex.getList(TAG_CODEX_USES, Tag.TAG_COMPOUND), TAG_USES, codexUses);
             readIdList(codex.getList(TAG_CODEX_UNLOCKS, Tag.TAG_COMPOUND), codexUnlocks);
+            readIdMap(codex.getList(TAG_CODEX_KNOWLEDGE_NOTIFIED, Tag.TAG_COMPOUND), TAG_STAGE, codexKnowledgeNotified);
+            readIdMap(codex.getList(TAG_CODEX_KNOWLEDGE_READ, Tag.TAG_COMPOUND), TAG_STAGE, codexKnowledgeRead);
         }
         // 读档后必推一次（客户端可能刚上线，需要权威快照）
         markDirty();

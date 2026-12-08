@@ -84,7 +84,6 @@ public final class WandPartDef {
         for (int i = 0; i + 1 < modPairs.length; i += 2) {
             mods.put((WandMod) modPairs[i], (Float) modPairs[i + 1]);
         }
-        WandResourceTuning.apply(id, mods);
         return new WandPartDef(id, kind, mods, flags, inkId, sourceId, powerScope);
     }
 }

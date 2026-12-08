@@ -1,0 +1,51 @@
+{
+  "unlock_key": "forbidden_hex:codex/red_sanity_wager",
+  "category": "nether",
+  "center_item": "minecraft:netherite_scrap",
+  "success": {
+    "base": 0.6,
+    "cap": 0.95,
+    "per_stabilizer": 0.04,
+    "prefer_kind": [
+      {
+        "kind": "fang_cage",
+        "bonus": 0.05
+      }
+    ],
+    "prefer_trait": [
+      {
+        "trait": "bone",
+        "bonus": 0.03
+      }
+    ]
+  },
+  "stages": [
+    {
+      "duration_s": 15,
+      "energy_per_s": 3,
+      "offerings": [
+        {
+          "type": "item",
+          "id": "minecraft:quartz",
+          "count": 4
+        },
+        {
+          "type": "item",
+          "id": "minecraft:fermented_spider_eye",
+          "count": 2
+        }
+      ],
+      "fx": {
+        "effect": "ritual_charge",
+        "sound": "ritual_charge"
+      }
+    }
+  ],
+  "hold_ticks": 2400,
+  "san_loss": 6,
+  "outcomes": [
+    {
+      "type": "red_sanity_wager"
+    }
+  ]
+}

@@ -4,6 +4,7 @@ import com.example.akaishi.AkaishiMod;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
+import com.ssakuracotero.umbralib.api.client.geometry.EnergyGeometry;
 import com.ssakuracotero.umbralib.api.client.swing.WeaponSwingAnimation;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
@@ -235,7 +236,7 @@ final class CodexHeldBookRenderer {
         paperCorrection = null;
         inversePaperCorrection = null;
         GeoObjectRenderer<CodexHeldBook> bookRenderer = renderer();
-        RenderType bookType = bookRenderer.getGeoModel().getRenderType(book, TEXTURE);
+        RenderType bookType = bookRenderer.getGeoModel().getRenderType(book, EnergyGeometry.WHITE);
         // GeckoLib 4.4.9 switches to the level buffer when no vertex consumer is supplied.
         // Keep the book and its support hand in the same first-person depth pass.
         bookRenderer.render(pose, book, buffers, bookType, buffers.getBuffer(bookType), light);
@@ -632,7 +633,7 @@ final class CodexHeldBookRenderer {
 
                 @Override
                 public ResourceLocation getTextureResource(CodexHeldBook animatable) {
-                    return TEXTURE;
+                    return EnergyGeometry.WHITE;
                 }
 
                 @Override
@@ -640,6 +641,12 @@ final class CodexHeldBookRenderer {
                     return ANIMATION;
                 }
             }) {
+                @Override
+                public void createVerticesOfQuad(GeoQuad quad, Matrix4f pose, Vector3f normal, VertexConsumer buffer,
+                        int packedLight, int packedOverlay, float red, float green, float blue, float alpha) {
+                    CodexBookSurface.draw(quad, pose, normal, buffer, packedLight, packedOverlay, red, green, blue, alpha);
+                }
+
                 @Override
                 public void renderRecursively(PoseStack poseStack, CodexHeldBook animatable, GeoBone bone,
                         RenderType renderType, MultiBufferSource bufferSource, VertexConsumer buffer, boolean isReRender,

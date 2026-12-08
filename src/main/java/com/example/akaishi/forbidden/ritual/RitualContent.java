@@ -32,6 +32,7 @@ public final class RitualContent {
     public static void register() {
         var blocks = RegistrarManager.get(AkaishiMod.MOD_ID).get(Registries.BLOCK);
         var items = RegistrarManager.get(AkaishiMod.MOD_ID).get(Registries.ITEM);
+        WaystoneContent.register();
         LIFE_PACT = items.register(new ResourceLocation(AkaishiMod.MOD_ID, "forbidden_hex_life_pact"), LifePactItem::new);
         CORE = AkaishiBlockRegistrar.registerMachineBlock(blocks, "forbidden_hex_ritual_core", RitualCoreBlock::new);
         PEDESTAL = AkaishiBlockRegistrar.registerMachineBlock(blocks, "forbidden_hex_ritual_pedestal", RitualPedestalBlock::new);
@@ -69,6 +70,8 @@ public final class RitualContent {
         output.accept(CORE.get());
         output.accept(PEDESTAL.get());
         output.accept(LIFE_PACT.get());
+        output.accept(WaystoneContent.STONE.get());
+        output.accept(WaystoneContent.MARK.get());
         for (RitualCategory category : RitualCategory.values()) output.accept(chalkItem(category));
         for (RitualStabilizerKind kind : RitualStabilizerKind.values()) output.accept(stabilizer(kind));
     }

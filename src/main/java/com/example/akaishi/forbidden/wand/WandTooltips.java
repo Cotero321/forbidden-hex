@@ -35,6 +35,7 @@ public final class WandTooltips {
      * 行序 = {@link WandMod} 枚举序（稳定可 diff）。
      */
     public static void appendAggregated(List<Component> tooltip, List<WandPartDef> parts) {
+        parts = parts.stream().map(WandTooltips::currentDefinition).toList();
         // ① 分组乘积
         Map<String, Float> values = new LinkedHashMap<>();
         Map<String, WandPartDef> representatives = new LinkedHashMap<>();
@@ -42,11 +43,18 @@ public final class WandTooltips {
             for (WandPartDef part : parts) {
                 float value = part.mod(mod);
                 if (value == mod.defaultValue()) continue;
-                String key = mod.name() + '|' + part.inkId() + '|' + part.sourceId() + '|' + part.powerScope();
+                String key = mod.name() + '|' + switch (mod) {
+                    case INK_COST -> part.inkId();
+                    case SOURCE_COST, SOURCE_COOLDOWN, EXTRA_POOL, REGEN_EFF -> part.sourceId();
+                    case POWER -> part.sourceId() + '|' + part.powerScope();
+                    default -> "";
+                };
                 float existing = values.getOrDefault(key, mod.defaultValue());
                 float merged;
                 if (mod == WandMod.EXTRA_REGEN_INTERVAL) {
                     merged = (existing == mod.defaultValue()) ? value : Math.min(existing, value);
+                } else if (mod == WandMod.EFFICACY || mod == WandMod.POWER) {
+                    merged = existing + value - 1f;
                 } else if (mod.multiplicative()) {
                     merged = existing * value;
                 } else {
@@ -75,16 +83,17 @@ public final class WandTooltips {
 
     /** 一段模块的完整说明（灰字，逐行追加） */
     public static void appendPart(List<Component> tooltip, WandPartDef def) {
+        def = currentDefinition(def);
         for (WandMod mod : WandMod.values()) {
             float value = def.mod(mod);
             if (value == mod.defaultValue()) continue;
             appendMod(tooltip, def, mod, value);
         }
-        if (def.kind() == WandPartDef.Kind.TIP && !def.powerScope().isEmpty()) {
-            tooltip.add(line("source_tip_off_scope"));
-        }
         if (def.kind() == WandPartDef.Kind.CORE && !def.powerScope().isEmpty()) {
             tooltip.add(key("source_core_scope", sourceLabel(def.sourceId())));
+        }
+        if (def.powerScope().isEmpty() && !def.sourceId().isEmpty()) {
+            tooltip.add(key("source_bound", sourceLabel(def.sourceId())));
         }
         for (WandFlag flag : WandFlag.values()) {
             if (def.has(flag)) tooltip.add(line("flag." + flagName(flag)));
@@ -110,13 +119,13 @@ public final class WandTooltips {
             case REGEN_EFF -> tooltip.add(pct("mod.regen_eff", value));
             case MAIN_REGEN -> tooltip.add(pct("mod.main_regen", value));
             case EXTRA_REGEN_INTERVAL -> tooltip.add(key("mod.extra_regen_interval", num0(value)));
-            case POST_CAST_REFUND -> tooltip.add(key("mod.post_cast_refund", num0(value * 100f)));
             case ATTACK_COST -> tooltip.add(pct("mod.attack_cost", value));
             case DEFENSE_COST -> tooltip.add(pct("mod.defense_cost", value));
             case ATTACK_COOLDOWN -> tooltip.add(pct("mod.attack_cooldown", value));
             case DEFENSE_COOLDOWN -> tooltip.add(pct("mod.defense_cooldown", value));
             case THIRD_COOLDOWN -> tooltip.add(pct("mod.third_cooldown", value));
             case THIRD_POWER -> tooltip.add(pct("mod.third_power", value));
+            case SPELL_POWER -> tooltip.add(key("mod.spell_power", String.format(java.util.Locale.ROOT, "%.1f", value * 100f)));
         }
     }
 
@@ -138,42 +147,54 @@ public final class WandTooltips {
             }
             return;
         }
-        var summary = MagicCoreItem.summarize(spell);
-        if (summary.result() == null) {
-            tooltip.add(summary.reason().copy().withStyle(ChatFormatting.RED));
+        var preview = com.example.akaishi.forbidden.magic.rework.ReworkCorePlans.preview(wand, spell);
+        if (preview.issue() != null) {
+            tooltip.add(preview.issue().copy().withStyle(ChatFormatting.RED));
             return;
         }
-        List<String> inks = new java.util.ArrayList<>();
-        for (int i = 0; i < com.example.akaishi.forbidden.item.MagicCoreItem.SLOTS; i++) {
-            if (!com.example.akaishi.forbidden.item.MagicCoreItem.word(spell, i).isEmpty())
-                inks.add(com.example.akaishi.forbidden.item.MagicCoreItem.ink(spell, i));
-        }
-        var base = summary.result();
-        var source = com.example.akaishi.forbidden.magic.table.MagicSource.byIdOrDefault(base.input().sourceId());
-        var result = com.example.akaishi.forbidden.magic.formula.SpellPlanAdapter.adjusted(base,
-                WandModifiers.resolve(wand, source, inks, WandItem.extra(wand, source), 1));
-        if (mode == com.example.akaishi.forbidden.visual.ItemTooltipMode.TECHNICAL) {
-            tooltip.add(key("preview.combo"));
-        }
-        com.example.akaishi.forbidden.magic.formula.SpellPlanTooltips.append(tooltip, result, mode,
-                WandItem.extra(wand, source));
-        if (mode == ItemTooltipMode.USAGE && WandItem.parts(wand).size() == 3 && MagicCoreItem.legacyExecutionIssue(spell) == null) {
-            double range = result.delivery().range();
-            if (Double.isFinite(range) && range > 0 && range <= 64) {
-                switch (result.delivery().deliveryId()) {
-                    case MagicIds.Delivery.PROJECTILE -> {
-                        tooltip.add(line("aim.projectile"));
-                        tooltip.add(line("aim.projectile_obstruction"));
-                    }
-                    case MagicIds.Delivery.PLACE -> {
-                        tooltip.add(line("aim.placement"));
-                        tooltip.add(line("aim.targets"));
-                    }
-                    case MagicIds.Delivery.ECHO -> { }
-                    default -> tooltip.add(line("aim.targets"));
+        var plan = preview.plan();
+        if (mode == ItemTooltipMode.USAGE) {
+            switch (plan.syntax().mainDelivery()) {
+                case PROJECT, SWEEP, ORBIT -> {
+                    tooltip.add(line("aim.projectile"));
+                    tooltip.add(line("aim.projectile_obstruction"));
                 }
+                case PLACE -> tooltip.add(line("aim.placement"));
+                case ATTACH, CHANNEL -> tooltip.add(line("aim.targets"));
+                default -> { }
             }
+        } else {
+            if (mode == ItemTooltipMode.TECHNICAL) tooltip.add(key("preview.combo"));
+            var price = plan.price();
+            var first = price.packages().get(0).priceU();
+            var total = com.example.akaishi.forbidden.magic.rework.ExactValue.of(price.totalPriceU(), java.math.BigInteger.ONE);
+            var reserve = WandItem.extraExact(wand, MagicCoreItem.source(spell)).min(total);
+            tooltip.add(key("preview.cost", price.totalPriceU(), first, format(number(reserve)),
+                    format(number(total.subtract(reserve)))));
+            double range = plan.effects().stream().mapToDouble(e -> number(e.spatial().range())).max().orElse(0);
+            tooltip.add(key("preview.time", format(plan.windupTicks() / 20d),
+                    format(plan.cooldownTicks() / 20d), format(range)));
         }
+    }
+
+    private static double number(com.example.akaishi.forbidden.magic.rework.ExactValue value) {
+        return value.numerator().doubleValue() / value.denominator().doubleValue();
+    }
+
+    private static String format(double value) {
+        return java.math.BigDecimal.valueOf(value).setScale(2, java.math.RoundingMode.HALF_UP)
+                .stripTrailingZeros().toPlainString();
+    }
+
+    /** Display projection only: the v3 catalog remains the authority for exact casting values. */
+    private static WandPartDef currentDefinition(WandPartDef previous) {
+        var part = com.example.akaishi.forbidden.magic.rework.ReworkPartCatalog.requirePart(previous.id());
+        Map<WandMod, Float> values = new java.util.EnumMap<>(WandMod.class);
+        part.values().forEach((stat, value) -> values.put(WandMod.valueOf(stat.name()), (float) number(value)));
+        var flags = java.util.EnumSet.noneOf(WandFlag.class);
+        for (var flag : part.flags()) flags.add(WandFlag.valueOf(flag.name()));
+        return new WandPartDef(previous.id(), previous.kind(), values, flags,
+                part.inkId(), part.sourceId(), part.powerScope());
     }
 
     // ==================== 格式化 ====================

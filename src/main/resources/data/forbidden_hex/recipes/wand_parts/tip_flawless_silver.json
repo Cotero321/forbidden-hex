@@ -1,0 +1,33 @@
+{
+  "type": "forbidden_hex:source_crafting",
+  "center": {
+    "type": "forge:difference",
+    "base": {
+      "item": "forbidden_hex:flawless_silver"
+    },
+    "subtracted": {
+      "type": "forge:partial_nbt",
+      "item": "forbidden_hex:flawless_silver",
+      "nbt": {
+        "FamiliarMaterialActive": true
+      }
+    }
+  },
+  "ingredients": [
+    {
+      "item": "minecraft:stick"
+    },
+    {
+      "item": "minecraft:stick"
+    },
+    {
+      "item": "forbidden_hex:forbidden_hex_magic_stone"
+    }
+  ],
+  "result": {
+    "item": "forbidden_hex:forbidden_hex_wand_tip_flawless_silver",
+    "count": 1
+  },
+  "knowledge": "forbidden_hex:codex/wand_parts",
+  "source_cost": 60
+}

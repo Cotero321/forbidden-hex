@@ -203,7 +203,7 @@ public final class MagicPayment {
     private static boolean eligible(Player player) {
         return player != null && !player.level().isClientSide && player.getServer() != null && player.getServer().isSameThread();
     }
-    /** Shared gate for completion credit; callbacks cannot interleave another resource transaction. */
+    /** Shared resource gate; lifecycle callbacks cannot interleave another payment or refund. */
     public static void completeAtomically(Player player, Runnable action) {
         if (!eligible(player) || action == null || !enter(player)) return;
         try { action.run(); } finally { leave(player); }

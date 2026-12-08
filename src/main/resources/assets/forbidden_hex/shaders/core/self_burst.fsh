@@ -8,8 +8,6 @@
 //   3 热芯 / 核闪（加色）：面向相机方片。
 //   4 焦痕（SHADER_ALPHA 非加色）：方片，焦黑环带夹暗火星。
 // 成形、淡出与第一人称压暗写在顶点 alpha 里。
-
-uniform sampler2D Sampler0;
 uniform vec4 ColorModulator;
 uniform float FogStart;
 uniform float FogEnd;

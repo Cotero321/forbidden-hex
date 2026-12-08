@@ -134,7 +134,7 @@ public final class AncientSpellGameTests {
 
     private static ItemStack wand(ItemStack core, MagicSource source) {
         ItemStack wand = AkaishiWandItems.createWand("forbidden_hex_wand_tip_copper", "forbidden_hex_wand_handle_wood",
-                "forbidden_hex_wand_core_rate_rough");
+                "forbidden_hex_wand_core_string");
         WandItem.setSpell(wand, core);
         WandItem.setExtra(wand, source, 1000);
         return wand;

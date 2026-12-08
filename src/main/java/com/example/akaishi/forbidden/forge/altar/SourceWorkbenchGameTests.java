@@ -11,16 +11,19 @@ import com.example.akaishi.forbidden.codex.CodexTable;
 import com.example.akaishi.forbidden.familiar.item.FamiliarMaterialItems;
 import com.example.akaishi.forbidden.item.AkaishiCodexItems;
 import com.example.akaishi.forbidden.magic.MagicStates;
+import com.example.akaishi.forbidden.ore.ForbiddenOres;
 import com.example.akaishi.forbidden.sanity.SanityServiceImpl;
 import com.example.akaishi.forbidden.sanity.content.SanityBuiltinFirstEncounters;
 import com.mojang.authlib.GameProfile;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.inventory.ContainerLevelAccess;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
@@ -73,6 +76,24 @@ public final class SourceWorkbenchGameTests {
             helper.assertTrue(ItemStack.matches(moved, expected), "Shift-take returned " + moved + " instead of " + expected);
             helper.assertTrue(menu.getSlot(SourceWorkbenchMenu.RESULT).getItem().isEmpty(), "Shift-take left the result occupied");
             helper.assertTrue(player.getInventory().contains(expected), "Shift-take did not deliver the result to inventory");
+            for (int input = 0; input < SourceWorkbenchMenu.INPUTS; input++) menu.getSlot(input).set(ItemStack.EMPTY);
+            state.markCodexUnlock(SourceCrafting.key("wand_parts").toString());
+            for (boolean active : new boolean[]{false, true}) {
+                ItemStack silk = FamiliarMaterialItems.stack("antimagic_silk");
+                if (active) silk = FamiliarMaterialItems.activatedCopy(silk);
+                silk.getOrCreateTag().putString("TestMarker", "tagged");
+                menu.getSlot(0).set(silk);
+                menu.getSlot(1).set(new ItemStack(Items.AMETHYST_SHARD));
+                menu.getSlot(3).set(new ItemStack(ForbiddenOres.MAGIC_STONE.get()));
+                menu.getSlot(6).set(new ItemStack(Items.AMETHYST_SHARD));
+                String partId = "forbidden_hex:forbidden_hex_wand_core_antimagic_silk" + (active ? "_active" : "");
+                long energy = altar.energyUnits();
+                helper.assertTrue(menu.clickMenuButton(player, SourceWorkbenchMenu.CRAFT), "Could not craft " + partId);
+                ItemStack part = menu.quickMoveStack(player, SourceWorkbenchMenu.RESULT);
+                helper.assertTrue(BuiltInRegistries.ITEM.getKey(part.getItem()).toString().equals(partId),
+                        "Wrong wand core for the material's activation state: " + part);
+                helper.assertTrue(altar.energyUnits() == energy - (active ? 90 : 60), "Incorrect cost for " + partId);
+            }
             menu.removed(player);
         } finally {
             SourceEnergyNetwork.remove(level, altar.getBlockPos());

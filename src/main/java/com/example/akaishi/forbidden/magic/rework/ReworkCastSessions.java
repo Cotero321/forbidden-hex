@@ -269,13 +269,21 @@ public final class ReworkCastSessions {
      */
     public ContactTicket reserveContact(Released carrier, String effectId, int pulseIndex, int branch, UUID target,
                                         ExactValue amount, long now) {
+        return reserveContact(carrier, effectId, pulseIndex, branch, target, amount, now, now);
+    }
+
+    /** A real burst contact may reserve its due tick up to 20 ticks later. */
+    ContactTicket reserveContact(Released carrier, String effectId, int pulseIndex, int branch, UUID target,
+                                 ExactValue amount, long now, long due) {
         observe(now); own(carrier); Objects.requireNonNull(target); Objects.requireNonNull(amount);
-        if (operating || carrier.closed || now<carrier.start || now>=carrier.deadline) return null;
+        if (operating || carrier.closed || now<carrier.start || due<now || due>=carrier.deadline || due-now>20) return null;
         var effect=carrier.plan.effects().stream().filter(e->e.word().id().equals(effectId)).findFirst()
                 .orElseThrow(()->bad("Effect not in this carrier"));
         if (branch<0 || branch>=effect.spatial().branches()) throw bad("Branch outside frozen table");
         if (pulseIndex<0 || pulseIndex>=effect.schedule().pulses().size()) throw bad("Pulse outside frozen table");
-        boolean erodeTable=effect.schedule().topology()==ReworkSchedule.Topology.ERODE;
+        var topology=effect.schedule().topology();
+        if (due!=now && topology!=ReworkSchedule.Topology.BURST) return null;
+        boolean erodeTable=topology==ReworkSchedule.Topology.ERODE;
         if (erodeTable && pulseIndex!=0) return null;
         var pulse=effect.schedule().pulses().get(pulseIndex);
         // An erode contact buys the whole intrinsic table at once; its state then spends it as B/4 pulses.
@@ -300,7 +308,7 @@ public final class ReworkCastSessions {
             if (allocated.add(amount).compareTo(limit)>0) return null;
             var allocation=carrier.ledger.reserve(carrier.nodes.size(),effectId,amount);
             if (allocation==null) return null;
-            ContactTicket ticket=new ContactTicket(carrier,key,now,allocation);
+            ContactTicket ticket=new ContactTicket(carrier,key,due,allocation);
             carrier.nodes.put(key,ticket); carrier.targets.add(target); carrier.allocated.put(pulseKey,allocated.add(amount));
             return ticket;
         } finally { operating=false; }
@@ -319,6 +327,12 @@ public final class ReworkCastSessions {
             effect.run();
             return true;
         } finally { operating=false; }
+    }
+
+    void discardContact(ContactTicket ticket, long now) {
+        observe(now);
+        own(ticket.carrier);
+        if (!operating && !ticket.carrier.closed && now>=ticket.due) unreserve(ticket);
     }
 
     /** Carrier ended early (impact, path or bounce limit): discard what it did not spend. */
@@ -518,10 +532,14 @@ public final class ReworkCastSessions {
             // 佑隐感标 (2026-11-26, Q4=A): 投标 is one first-contact mark state, single component, no damage.
             boolean mark=effect.word().label().equals(WordKey.MARK.label());
             var topology=schedule.topology();
-            if (effect.stage()!=0 || !(topology==ReworkSchedule.Topology.ONCE || (control || seal || mark) && topology==ReworkSchedule.Topology.STATE_ONCE
+            boolean echo=topology==ReworkSchedule.Topology.ECHO && effect.word().key()==WordKey.BLAST;
+            boolean burst=topology==ReworkSchedule.Topology.BURST && ReworkProjectiles.burstEffect(effect.word().key());
+            var anchor=burst?ReworkSchedule.Anchor.CAST_COMMIT:ReworkSchedule.Anchor.FIRST_CONTACT;
+            if (effect.stage()!=0 || !(echo || burst || topology==ReworkSchedule.Topology.ONCE
+                    || (control || seal || mark) && topology==ReworkSchedule.Topology.STATE_ONCE
                     || erode && topology==ReworkSchedule.Topology.ERODE)
-                    || schedule.anchor()!=ReworkSchedule.Anchor.FIRST_CONTACT || schedule.startOffsetTicks()!=0
-                    || schedule.pulses().size()!=(erode?ReworkErode.PULSES:1)
+                    || schedule.anchor()!=anchor || schedule.startOffsetTicks()!=0
+                    || schedule.pulses().size()!=(erode?ReworkErode.PULSES:burst?3:echo?2:1)
                     || !(control?ReworkControl.components(effect):effect.output().components().size()==1)) return false;
         }
         return plan.price().packages().size()==1;
@@ -565,13 +583,15 @@ public final class ReworkCastSessions {
         // 置+延/坠: the 延 offset plus the longest 坠 drop plus the settle tick (ReworkPlacements).
         if (plan.syntax().mainDelivery()==MainDelivery.PLACE) {
             long lifetime=ReworkPlacements.releasedLifetime(plan);
-            if (lifetime<1 || lifetime>MAX_CARRIER_TICKS) throw bad("Carrier lifetime exceeds bound");
+            int max=ReworkTriggers.decoyTemplate(plan)?ReworkDecoys.MAX_TICKS+1:MAX_CARRIER_TICKS;
+            if (lifetime<1 || lifetime>max) throw bad("Carrier lifetime exceeds bound");
             return lifetime;
         }
         // 附旋 (batch 3): the frozen field window (ReworkFields.lifetime).
         if (plan.syntax().mainDelivery()==MainDelivery.ATTACH) {
-            long lifetime=ReworkFields.lifetime(plan);
-            if (lifetime<1 || lifetime>MAX_CARRIER_TICKS) throw bad("Carrier lifetime exceeds bound");
+            long lifetime=ReworkAttachedFields.releasedLifetime(plan);
+            int max=ReworkTriggers.markTemplate(plan)?ReworkTriggers.MAX_MARK_TICKS+1:MAX_CARRIER_TICKS;
+            if (lifetime<1 || lifetime>max) throw bad("Carrier lifetime exceeds bound");
             return lifetime;
         }
         if (plan.syntax().mainDelivery()==MainDelivery.ORBIT) {
@@ -584,7 +604,10 @@ public final class ReworkCastSessions {
             ExactValue path=plan.modifiers().returnPathLimit().signum()>0?plan.modifiers().returnPathLimit():effect.spatial().range();
             ExactValue speed=effect.spatial().speed();
             if (speed.signum()<=0 || path.signum()<=0) throw bad("Carrier path and speed must be positive");
-            longest=Math.max(longest,(long)path.divide(speed).ceilPriceIntExact()+2L);
+            var schedule=effect.schedule();
+            long extra=schedule.topology()==ReworkSchedule.Topology.BURST ? schedule.windowTicks()+20L
+                    : schedule.topology()==ReworkSchedule.Topology.ECHO ? schedule.windowTicks() : 0;
+            longest=Math.max(longest,(long)path.divide(speed).ceilPriceIntExact()+2L+extra);
         }
         if (longest>MAX_CARRIER_TICKS) throw bad("Carrier lifetime exceeds bound");
         return longest;
@@ -598,10 +621,6 @@ public final class ReworkCastSessions {
     }
     private static void validatePlan(ReworkCompiledPlan plan, boolean allowDetached) {
         Objects.requireNonNull(plan);
-        if (plan.syntax().normalizedWords().stream().anyMatch(w->w.label().equals(WordKey.CHARGE.label())))
-            throw bad("Live charge input/hold timing is not connected yet");
-        if (plan.wand().planCapabilities().contains(ReworkWandProfile.PlanCapability.CYCLE_REFUND))
-            throw bad("Completion-return consumer is not connected yet");
         if (plan.effects().isEmpty() || plan.effects().size()>2 || plan.price().packages().isEmpty() || plan.price().packages().size()>6)
             throw bad("Invalid plan size");
         if (detached(plan)) {

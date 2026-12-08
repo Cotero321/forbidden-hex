@@ -7,8 +7,6 @@
 //   2 箭纹：panel，p.y 指向施法者；V 形双划，白芯，尖端更亮。
 //   3 风线：条带，U = 沿线米数；断续的流动风纹，尾端由顶点 alpha 收淡。
 // 成形、淡出与近相机淡出写在顶点 alpha 里。
-
-uniform sampler2D Sampler0;
 uniform vec4 ColorModulator;
 uniform float FogStart;
 uniform float FogEnd;

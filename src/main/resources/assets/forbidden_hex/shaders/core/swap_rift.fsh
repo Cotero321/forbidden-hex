@@ -6,8 +6,6 @@
 //   1 裂隙：竖直方片，U 横向 0..1，V 自下 0 到上 1；锯齿竖缝，两端收尖，缝内碎光上浮。
 //   2 交换带：条带，U = 沿线米数，V = 横向 0..1；亮芯 + 沿 U 流动的人字纹。
 // 成形、淡出与近相机淡出写在顶点 alpha 里。
-
-uniform sampler2D Sampler0;
 uniform vec4 ColorModulator;
 uniform float FogStart;
 uniform float FogEnd;

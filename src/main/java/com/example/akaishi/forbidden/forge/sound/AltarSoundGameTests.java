@@ -26,7 +26,7 @@ public final class AltarSoundGameTests {
         var sounds = readJson("sounds.json");
         var chinese = readJson("lang/zh_cn.json");
         var english = readJson("lang/en_us.json");
-        for (String event : List.of("void_heartbeat", "void_whisper", "unnameable_whisper", "life_fusion_anvil_hum")) {
+        for (String event : List.of("void_heartbeat", "void_whisper", "unnameable_whisper")) {
             helper.assertTrue(BuiltInRegistries.SOUND_EVENT.containsKey(new ResourceLocation("forbidden_hex", event)),
                     "Unregistered altar sound: " + event);
             var row = sounds.getAsJsonObject(event);

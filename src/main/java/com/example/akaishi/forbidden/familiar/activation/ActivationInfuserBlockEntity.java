@@ -2,6 +2,7 @@ package com.example.akaishi.forbidden.familiar.activation;
 
 import com.example.akaishi.AkaishiMod;
 import com.example.akaishi.forbidden.altar.SourceEnergyNetwork;
+import com.example.akaishi.forbidden.forge.CodexExperienceNotes;
 import com.example.akaishi.forbidden.sound.AkaishiForbiddenSounds;
 import com.example.akaishi.forbidden.familiar.item.FamiliarMaterialItems;
 import com.example.akaishi.forbidden.transmutation.life_furnace.LifeFurnaceContent;
@@ -92,6 +93,7 @@ public final class ActivationInfuserBlockEntity extends BlockEntity implements W
         ItemStack existing = items.get(OUTPUT);
         if (existing.isEmpty()) items.set(OUTPUT, pendingOutput.copy());
         else existing.grow(pendingOutput.getCount());
+        CodexExperienceNotes.activationCompleted(server, worldPosition, pendingOutput);
         pendingOutput = ItemStack.EMPTY;
         progress = duration = 0;
         status = IDLE;

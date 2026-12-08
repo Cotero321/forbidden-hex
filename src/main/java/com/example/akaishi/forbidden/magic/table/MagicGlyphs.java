@@ -22,10 +22,18 @@ public final class MagicGlyphs {
     /** 符文字体 id（位图字形图集；定义见 assets/forbidden_hex/font/rune.json）。 */
     public static final ResourceLocation FONT = new ResourceLocation("forbidden_hex", "rune");
 
-    /** 该词的符文符号；未知 id 返回空串（调用方决定回退，禁止静默造词）。 */
+    /** 该词的符文符号；未知 id 返回空串（调用方决定回退，禁止静默造词）。
+     *  新词表 id（{@code forbidden_hex:word_*}）取 {@link ReworkGlyphs} 的私用区码点，旧词取词表符号。 */
     public static String of(String wordId) {
+        int rework = ReworkGlyphs.codePoint(wordId);
+        if (rework != 0) return new String(Character.toChars(rework));
         MagicWord word = MagicWord.byId(wordId);
         return word == null ? "" : word.glyph();
+    }
+
+    /** 该词符文所用字体：新词为 {@link ReworkGlyphs#FONT}，其余为 {@link #FONT}。 */
+    public static ResourceLocation fontFor(String wordId) {
+        return ReworkGlyphs.has(wordId) ? ReworkGlyphs.FONT : FONT;
     }
 
     /** 该词的符文符号；{@code null} 返回空串。 */
@@ -43,7 +51,7 @@ public final class MagicGlyphs {
     public static Component component(String wordId) {
         String glyph = of(wordId);
         return glyph.isEmpty() ? Component.empty()
-                : Component.literal(glyph).withStyle(Style.EMPTY.withFont(FONT));
+                : Component.literal(glyph).withStyle(Style.EMPTY.withFont(fontFor(wordId)));
     }
 
     /** 把符文拼在文字前面（中间一个空格）；未知词只返回文字。 */

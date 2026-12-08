@@ -8,8 +8,6 @@
 //   3 浮光：暖白光核、金晕与旋转的椭圆弧。按投影后的像素宽度淡出细弧。
 //   4 墨色实体光核；5 恶咒的紫晕、金身、暖白核；6 悬浮供物外围的空心弧。
 // 成形、淡出与近相机淡出写在顶点 alpha 里。
-
-uniform sampler2D Sampler0;
 uniform vec4 ColorModulator;
 uniform float FogStart;
 uniform float FogEnd;

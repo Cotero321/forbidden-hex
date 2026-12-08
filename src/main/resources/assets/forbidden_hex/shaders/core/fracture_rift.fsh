@@ -7,8 +7,6 @@
 //   2 裂甲纹（暗主体）：面向相机方片；圆形甲片上的放射裂纹，裂纹处压暗、甲片边缘碎裂。
 //   3 裂缝亮光：同一方片与裂纹走向，只画裂纹内的热亮线与微弱外晕（加色）。
 // 成形、淡出与近相机淡出写在顶点 alpha 里。
-
-uniform sampler2D Sampler0;
 uniform vec4 ColorModulator;
 uniform float FogStart;
 uniform float FogEnd;

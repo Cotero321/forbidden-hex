@@ -148,6 +148,7 @@ public final class SourceTransmutationFurnaceBlockEntity extends BlockEntity imp
             return;
         }
         addOutput(pendingOutput);
+        com.example.akaishi.forbidden.forge.CodexExperienceNotes.materialTransmuted(server, worldPosition);
         pendingOutput = null;
         progress = 0;
         duration = 0;

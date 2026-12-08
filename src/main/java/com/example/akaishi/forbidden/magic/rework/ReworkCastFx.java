@@ -31,7 +31,9 @@ public record ReworkCastFx(UUID session, int revision, Phase phase, long worldTi
         CONCEAL_EXPOSED("conceal_exposed"), DECOY_HIT("decoy_hit"), BOUNCE_WALL("bounce_wall"),
         RETURN_TURN("return_turn"), EMPOWER_SPENT("empower_spent"), RECOIL_REDUCE("recoil_reduce"),
         RECOIL_RETALIATE("recoil_retaliate"), SHIFT_DEPART("shift_depart"), SHIFT_BLOCKED("shift_blocked"),
-        SENSE_FOUND("sense_found");
+        SENSE_FOUND("sense_found"), HOLD_CHARGE("hold_charge"), CHANNEL_STOP("channel_stop"),
+        TRIGGER_ARM("trigger_arm"), SIPHON_RESTORE("siphon_restore"), CHARGE_READY("charge_ready"),
+        MARK_TRIGGER("mark_trigger"), CHAIN_HOP("chain_hop");
 
         private final String cue;
         Sound(String cue) { this.cue = cue; }
@@ -157,6 +159,8 @@ public record ReworkCastFx(UUID session, int revision, Phase phase, long worldTi
         private int revision;
         private boolean closed;
         private final boolean resultsOnly;
+        private final boolean channel;
+        private boolean channelCommitted;
         private final Set<UUID> observers = new HashSet<>();
 
         Stream(ServerPlayer caster, InteractionHand hand, ReworkPlanCompiler.Request request) {
@@ -170,10 +174,18 @@ public record ReworkCastFx(UUID session, int revision, Phase phase, long worldTi
             this.core = ReworkFxCore.snapshot(request);
             this.digest = ReworkFxCore.digest(core);
             this.resultsOnly = resultsOnly;
+            this.channel = ReworkSpellNormalizer.normalize(request.syntax()).mainDelivery()
+                    == ReworkWordCatalog.MainDelivery.CHANNEL;
         }
 
         void emit(Phase phase, Vec3 end, int target, float ratio, short reason) {
             if (closed) return;
+            if (phase == Phase.COMMIT && channel) channelCommitted = true;
+            if (phase == Phase.STOP && channelCommitted) {
+                channelCommitted = false;
+                if (caster.level() == level && caster.isAlive() && !caster.isRemoved())
+                    sound(Sound.CHANNEL_STOP, caster.getEyePosition());
+            }
             if (resultsOnly && phase != Phase.STOP && phase != Phase.SOUND) {
                 if (phase != Phase.HIT && phase != Phase.APPLIED) return;
                 phase = Phase.SOUND;

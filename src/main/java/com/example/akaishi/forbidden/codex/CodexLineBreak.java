@@ -1,6 +1,7 @@
 package com.example.akaishi.forbidden.codex;
 
 import java.util.function.IntPredicate;
+import java.util.regex.Pattern;
 
 /**
  * 秘典书页折行的避头尾（纯文本逻辑，不依赖客户端，GameTest 可直接验）。
@@ -16,11 +17,15 @@ public final class CodexLineBreak {
     public static final String NO_TAIL = "（［｛〔〈《「『【〖〘‘“([{";
     /** 行首标点最多悬挂到上一行的个数 */
     public static final int MAX_HANG = 2;
+    private static final Pattern TOKEN = Pattern.compile(
+            "[\\p{IsLatin}\\p{M}]+(?:[’'_-][\\p{IsLatin}\\p{M}]+)*"
+                    + "|[+-]?\\d+(?:\\.\\d+)?(?:[ \\t]*[×xX/][ \\t]*\\d+(?:\\.\\d+)?)*"
+                    + "(?:[ \\t]*(?:[\\p{IsLatin}\\p{M}]+|生命值|百分点|理智|源能|分钟|小时|[%％°格秒块点件个级层座页本次刻种]))?");
 
     private CodexLineBreak() {
     }
 
-    /** 保留原版拉丁文排版，只在包含东亚文字的段落中执行避头尾。 */
+    /** 东亚段落按字宽取断点，拉丁文段落仍先按单词取断点。 */
     public static boolean appliesTo(String text) {
         return text.codePoints().mapToObj(Character.UnicodeScript::of).anyMatch(script ->
                 script == Character.UnicodeScript.HAN || script == Character.UnicodeScript.HIRAGANA
@@ -33,6 +38,7 @@ public final class CodexLineBreak {
             return cut;
         }
 
+        cut = tokenBoundary(text, cut);
         int next = skipSpaces(text, cut);
         int afterMarks = next;
         while (afterMarks < text.length() && NO_HEAD.indexOf(text.charAt(afterMarks)) >= 0) {
@@ -48,10 +54,19 @@ public final class CodexLineBreak {
                 before--;
             }
             next = skipSpaces(text, boundary);
-            if (before > 0 && NO_TAIL.indexOf(text.codePointBefore(before)) < 0
+            if (before > 0 && tokenBoundary(text, before) == before
+                    && NO_TAIL.indexOf(text.codePointBefore(before)) < 0
                     && (next == text.length() || NO_HEAD.indexOf(text.codePointAt(next)) < 0)) {
                 return before;
             }
+        }
+        return cut;
+    }
+
+    private static int tokenBoundary(String text, int cut) {
+        var matcher = TOKEN.matcher(text);
+        while (matcher.find() && matcher.start() < cut) {
+            if (cut < matcher.end() && matcher.start() > 0) return matcher.start();
         }
         return cut;
     }
