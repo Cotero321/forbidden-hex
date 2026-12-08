@@ -1,0 +1,7 @@
+{
+  "type": "forbidden_hex:ruined_wayside_well",
+  "biomes": "#forbidden_hex:has_ruined_wayside_well",
+  "step": "surface_structures",
+  "spawn_overrides": {},
+  "terrain_adaptation": "none"
+}
