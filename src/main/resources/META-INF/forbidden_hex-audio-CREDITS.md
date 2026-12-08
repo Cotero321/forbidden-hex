@@ -4,6 +4,21 @@ These identified third-party recordings and their audio derivatives are exceptio
 to the project's general All Rights Reserved notice. The individual licenses below
 apply to these audio assets. They do not relicense the mod code or other assets.
 
+## User-supplied boss themes (2026-12-08)
+
+The project owner supplied `the_chimera_s_vesper.mp3` and
+`throne_of_obsidian.mp3` and directed their use in place of the previous boss
+music. The packaged derivatives are:
+
+- `assets/forbidden_hex/sounds/chimera/music/the_chimera_s_vesper.ogg`
+- `assets/forbidden_hex/sounds/agaitolos/music/throne_of_obsidian.ogg`
+
+Both retain the complete source duration, stereo channels and 44.1 kHz sample
+rate. Conversion uses Ogg Vorbis with a 2 dB gain reduction to leave decoding
+headroom. No composer name, external source URL or separate distribution license
+was supplied with the files; these tracks are not included in the CC0 or CC BY
+licenses of the recordings listed elsewhere in this notice.
+
 ## Nether biome ambience
 
 The 64 files in `assets/forbidden_hex/sounds/nether/ambient/` use field recordings, physical foley and a measured acoustic impulse response. The recordings and their edits retain their [CC0 1.0 Universal dedication](https://creativecommons.org/publicdomain/zero/1.0/). The full text is included in `forbidden_hex-audio-licenses/CC0-1.0.txt`.

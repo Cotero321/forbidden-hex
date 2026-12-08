@@ -852,63 +852,7 @@
   "agaitolos_theme": {
     "sounds": [
       {
-        "name": "forbidden_hex:agaitolos_theme",
-        "stream": true
-      }
-    ]
-  },
-  "agaitolos.music.entrance": {
-    "sounds": [
-      {
-        "name": "forbidden_hex:agaitolos/music/01_entrance",
-        "stream": true
-      }
-    ]
-  },
-  "agaitolos.music.phase_one": {
-    "sounds": [
-      {
-        "name": "forbidden_hex:agaitolos/music/02_phase_one",
-        "stream": true
-      }
-    ]
-  },
-  "agaitolos.music.transition_one": {
-    "sounds": [
-      {
-        "name": "forbidden_hex:agaitolos/music/03_transition_one",
-        "stream": true
-      }
-    ]
-  },
-  "agaitolos.music.phase_two": {
-    "sounds": [
-      {
-        "name": "forbidden_hex:agaitolos/music/04_phase_two",
-        "stream": true
-      }
-    ]
-  },
-  "agaitolos.music.transition_two": {
-    "sounds": [
-      {
-        "name": "forbidden_hex:agaitolos/music/05_transition_two",
-        "stream": true
-      }
-    ]
-  },
-  "agaitolos.music.phase_three": {
-    "sounds": [
-      {
-        "name": "forbidden_hex:agaitolos/music/06_phase_three",
-        "stream": true
-      }
-    ]
-  },
-  "agaitolos.music.victory": {
-    "sounds": [
-      {
-        "name": "forbidden_hex:agaitolos/music/07_victory",
+        "name": "forbidden_hex:agaitolos/music/throne_of_obsidian",
         "stream": true
       }
     ]
@@ -1942,26 +1886,10 @@
       "forbidden_hex:agaitolos/sfx/defeat_scythe_drop"
     ]
   },
-  "chimera.music.entrance": {
-    "sounds": [
-      {
-        "name": "forbidden_hex:chimera/music/entrance",
-        "stream": true
-      }
-    ]
-  },
   "chimera.music.battle": {
     "sounds": [
       {
-        "name": "forbidden_hex:chimera/music/battle",
-        "stream": true
-      }
-    ]
-  },
-  "chimera.music.defeat": {
-    "sounds": [
-      {
-        "name": "forbidden_hex:chimera/music/defeat",
+        "name": "forbidden_hex:chimera/music/the_chimera_s_vesper",
         "stream": true
       }
     ]
