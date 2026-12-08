@@ -348,11 +348,6 @@ public final class WandModifiers implements CastAdjustments {
         return false;
     }
 
-    /** 施法后返还比例（循杖柄 0.20；0 = 无） */
-    public float postCastRefund() {
-        return Math.max(0f, sum(WandMod.POST_CAST_REFUND));
-    }
-
     /** 自然散热乘子（寂杖端） */
     public float heatDissipationMul() {
         return product(WandMod.HEAT_DISSIPATION);

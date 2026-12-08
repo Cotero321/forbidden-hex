@@ -19,7 +19,7 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 public final class WandSessionLinks {
 
-    private record Link(ItemStack wand, MagicSource source, float refundRatio) {
+    private record Link(ItemStack wand, MagicSource source) {
     }
 
     private static final Map<UUID, Link> LINKS = new ConcurrentHashMap<>();
@@ -29,12 +29,7 @@ public final class WandSessionLinks {
 
     /** 施法受理成功时建立（覆盖旧链接 —— 单施法槽下同一玩家至多一次在施） */
     public static void link(UUID playerId, ItemStack wand, MagicSource source) {
-        link(playerId, wand, source,
-                WandModifiers.resolve(wand, source, java.util.List.of(), 0f, 1).postCastRefund());
-    }
-
-    public static void link(UUID playerId, ItemStack wand, MagicSource source, float refundRatio) {
-        LINKS.put(playerId, new Link(wand, source, refundRatio));
+        LINKS.put(playerId, new Link(wand, source));
     }
 
     public static ItemStack original(UUID playerId) {
@@ -42,16 +37,11 @@ public final class WandSessionLinks {
         return link == null ? ItemStack.EMPTY : link.wand();
     }
 
-    public static float refundRatio(UUID playerId) {
-        Link link = LINKS.get(playerId);
-        return link == null ? 0f : link.refundRatio();
-    }
-
     public static void unlink(UUID playerId) {
         LINKS.remove(playerId);
     }
 
-    /** 施法源（循柄返还进对应源的额外池用） */
+    /** 施法源，额外池扣费只认建立链接时的来源。 */
     public static MagicSource source(UUID playerId) {
         Link link = LINKS.get(playerId);
         return link == null ? MagicSource.DEFAULT : link.source;

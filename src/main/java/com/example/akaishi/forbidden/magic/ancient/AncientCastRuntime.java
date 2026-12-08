@@ -532,7 +532,6 @@ public final class AncientCastRuntime {
             public ExactValue availableExact() { return WandItem.extraExact(wand, source).min(cap); }
             public void setBalanceExact(ExactValue amount) { WandItem.setExtraExact(wand, source, amount.clamp(ExactValue.ZERO, cap)); }
             public void setBalance(float amount) { setBalanceExact(LegacyResourceProjection.importFiniteFloat(amount)); }
-            public float refundRatio() { return 1; }
         };
     }
 

@@ -16,11 +16,11 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.common.util.FakePlayerFactory;
 import net.minecraftforge.gametest.*;
 
-/** 旧循环握柄已随 WP4 退役；现行木握柄自然完成时不返还已付池点，也不折算 HP/SAN。 */
+/** 现行木握柄自然完成后保持实付余额，不额外入账，也不折算 HP/SAN。 */
 @GameTestHolder("forbidden_hex")
 @PrefixGameTestTemplate(false)
-public final class ReworkCycleReturnGameTests {
-    private ReworkCycleReturnGameTests() {}
+public final class ReworkWandSettlementGameTests {
+    private ReworkWandSettlementGameTests() {}
     private record Rig(ServerPlayer player,ItemStack wand,InteractionHand hand,String handle) {}
     private static final String TIP="forbidden_hex_wand_tip_copper", CORE="forbidden_hex_wand_core_string";
     private static final String WOOD="forbidden_hex_wand_handle_wood";
@@ -72,8 +72,8 @@ public final class ReworkCycleReturnGameTests {
         if (session.purchasedPackages()!=packages || spent.signum()<=0) return "Fixture did not buy every package from the wand pool"+facts;
         var paidBalance=ExactValue.of(EXTRA).subtract(spent);
         var expected=paidBalance;
-        if (!settled.equals(expected)) return "Completion return gave "+settled+", expected "+expected+facts;
-        if (!WandItem.extraExact(rig.wand(),MagicSource.SAN).equals(settled)) return "Return was credited again after completion"+facts;
+        if (!settled.equals(expected)) return "Completion balance was "+settled+", expected "+expected+facts;
+        if (!WandItem.extraExact(rig.wand(),MagicSource.SAN).equals(settled)) return "Balance changed again after completion"+facts;
         var san=SanityServiceImpl.state(rig.player());
         if (san==null || !san.sanExact().equals(ExactValue.of(100))) return "SAN was spent or converted: "+(san==null?"no state":san.sanExact())+facts;
         return "";
@@ -91,7 +91,7 @@ public final class ReworkCycleReturnGameTests {
         return ReworkPlanCompilerSelfCheck.request(text,ReworkWandProfile.of(TIP,rig.handle(),CORE),source,Map.of(),0,0,ExactValue.ONE,Set.of());
     }
     private static Rig rig(GameTestHelper h,String handle){
-        var p=FakePlayerFactory.get(h.getLevel(),new GameProfile(UUID.randomUUID(),"rework-cycle"));
+        var p=FakePlayerFactory.get(h.getLevel(),new GameProfile(UUID.randomUUID(),"rework-settlement"));
         p.getInventory().clearContent();p.setHealth(20);MagicStates.state(p).load(new CompoundTag());SanityServiceImpl.state(p).load(new CompoundTag());
         SanityServices.get().setSan(p,100);
         ItemStack wand=AkaishiWandItems.createWand(TIP,handle,CORE);p.setItemInHand(InteractionHand.MAIN_HAND,wand);WandItem.setExtra(wand,MagicSource.SAN,EXTRA);

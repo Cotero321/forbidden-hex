@@ -110,7 +110,6 @@ public final class ReworkWandCasting {
         if (state == null || state.reworkSessions().busy() || player.isUsingItem() || player.containerMenu != player.inventoryMenu
                 || !admit(player, plan) || !wandBinding(player, hand, wand)
                 || plan.syntax().mainDelivery() != MainDelivery.PROJECT || !ReworkProjectiles.supported(plan)
-                || plan.wand().planCapabilities().contains(ReworkWandProfile.PlanCapability.CYCLE_REFUND)
                 || ReworkWandExit.supported(player) != ReworkWandExit.Rejection.NONE
                 || !state.reworkCooldowns().readiness(now, plan.cooldownKeys()).ready()) return false;
         var hold = new ChargeHold(player, player.serverLevel(), state, hand, player.getInventory().selected, wand,

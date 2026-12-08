@@ -16,8 +16,8 @@ import java.util.List;
 /**
  * 载体钩子的法杖实现（装到 {@link com.example.akaishi.forbidden.magic.cast.MagicPayHooks} 上）。
  *
- * <p>四个职责，全部只认「那根真杖」：
- * <b>额外池先扣</b>（持续段逐段）、<b>循柄施法后返还</b>（只认自然完成）、
+ * <p>三个职责，全部只认「那根真杖」：
+ * <b>额外池先扣</b>（持续段逐段）、
  * <b>主池恢复修正</b>（永动翻倍 / MAIN_REGEN 词条 / 蓄的溢流改道）、<b>寂的散热乘子</b>。
  * 每个入口都判空兜底 —— 载体缺席 / 链接丢失时回原版语义，绝不吞钱也不刷钱。
  */
@@ -43,7 +43,6 @@ public final class WandMagicHook implements MagicCarrierHook {
             Player player, MagicSource source) {
         ItemStack wand = WandSessionLinks.original(player.getUUID());
         if (wand.isEmpty() || WandSessionLinks.source(player.getUUID()) != source) return null;
-        float ratio = WandSessionLinks.refundRatio(player.getUUID());
         float capacity = extraCapacity(player, wand, source);
         return new com.example.akaishi.forbidden.magic.cast.PaymentReceipt.CarrierAccount() {
             public ItemStack carrier() { return wand; }
@@ -57,13 +56,12 @@ public final class WandMagicHook implements MagicCarrierHook {
             public void setBalanceExact(ExactValue amount) { WandItem.setExtraExact(wand, source, amount.clamp(ExactValue.ZERO, cap())); }
             public boolean supportsExactBalance() { return true; }
             private ExactValue cap() { return LegacyResourceProjection.importFiniteFloat(Math.min(capacity, extraCapacity(player, wand, source))); }
-            public float refundRatio() { return ratio; }
         };
     }
 
     @Override
     public void onCastEnded(Player player, float totalPaid, boolean completed, float cooldownSeconds) {
-        // 旧回调没有实付凭据，不据推算金额返还。
+        // 冷却与解绑统一经过带凭据的入口。
         onCastEnded(player, List.of(), null, completed, cooldownSeconds);
     }
 
@@ -73,27 +71,9 @@ public final class WandMagicHook implements MagicCarrierHook {
             com.example.akaishi.forbidden.magic.cast.PaymentReceipt firstPayment,
             boolean completed, float cooldownSeconds) {
         try {
-            com.example.akaishi.forbidden.magic.cast.MagicPayment.completeAtomically(player, () -> {
-            if (completed && firstPayment != null && firstPayment.account() != null) {
-                var account = firstPayment.account();
-                float ratio = account.refundRatio();
-                if (Float.isFinite(ratio) && ratio > 0f) {
-                    ExactValue total = successfulPayments.stream()
-                            .filter(receipt -> receipt != null && receipt.account() == account
-                                    && (receipt.payerId() == null || receipt.payerId().equals(player.getUUID()))
-                                    && receipt.source() == firstPayment.source())
-                            .map(com.example.akaishi.forbidden.magic.cast.PaymentReceipt::claimCompletionPrincipalExact)
-                            .reduce(ExactValue.ZERO, ExactValue::add);
-                    // HP/SAN 不是池点本金；循柄最多返还25%，只回原账户。
-                    if (total.signum() > 0)
-                        account.setBalanceExact(account.availableExact().add(total.multiply(
-                                LegacyResourceProjection.importFiniteFloat(Math.min(.25f, ratio)))));
-                }
-            }
-            });
             ItemStack wand = firstPayment == null ? WandSessionLinks.original(player.getUUID())
                     : firstPayment.originalCarrier();
-            // 冷却显示可回退当前手持杖，资金结算始终使用原账户。
+            // 原载体缺席时，冷却显示回退当前手持杖。
             if (wand.isEmpty() && !heldStaffs(player).isEmpty()) wand = heldStaffs(player).get(0);
             if (!wand.isEmpty() && cooldownSeconds > 0f) {
                 WandItem.setCooldownSeconds(wand, cooldownSeconds);

@@ -13,7 +13,6 @@ public final class PaymentReceipt {
         ItemStack carrier();
         float available();
         void setBalance(float amount);
-        float refundRatio();
         default ExactValue availableExact() { return LegacyResourceProjection.importFiniteFloat(available()); }
         default void setBalanceExact(ExactValue amount) { setBalance(LegacyResourceProjection.projectForDisplay(amount)); }
         default boolean supportsExactBalance() { return false; }
@@ -27,7 +26,6 @@ public final class PaymentReceipt {
     private final ExactValue healthPaid;
     private final UUID payerId;
     private boolean refunded;
-    private boolean completionReturned;
     enum RefundChannel { EXTRA, MAIN, SANITY, HEALTH }
     private final EnumSet<RefundChannel> pending = EnumSet.noneOf(RefundChannel.class);
     private final EnumSet<RefundChannel> uncertain = EnumSet.noneOf(RefundChannel.class);
@@ -65,26 +63,7 @@ public final class PaymentReceipt {
     public float healthPaid() { return LegacyResourceProjection.projectForDisplay(healthPaid); }
     public float totalPaid() { return LegacyResourceProjection.projectForDisplay(extraPaid.add(mainPaid)); }
 
-    /** 实际扣过的池点；SAN 的 mainPaid 只是理智换算基数，并没有第四主池。 */
-    public ExactValue poolPrincipalExact() { return extraPaid.add(source == MagicSource.SAN ? ExactValue.ZERO : mainPaid); }
-    public float poolPrincipal() { return LegacyResourceProjection.projectForDisplay(poolPrincipalExact()); }
-
-    /**
-     * 自然完成返还与失败退款互斥，且各凭据至多消费一次。
-     * 先占用再调用载体，防止载体写入回调重入或重复列表刷返还。
-     */
-    public synchronized float claimCompletionPrincipal() {
-        return LegacyResourceProjection.projectForDisplay(claimCompletionPrincipalExact());
-    }
-
-    public synchronized ExactValue claimCompletionPrincipalExact() {
-        if (refunded || completionReturned) return ExactValue.ZERO;
-        completionReturned = true;
-        return poolPrincipalExact();
-    }
-
     synchronized boolean beginRefund(ExactValue fraction) {
-        if (completionReturned) return false;
         if (refunded) return refundFraction != null && !pending.isEmpty();
         refunded = true;
         refundFraction = fraction.clamp(ExactValue.ZERO, ExactValue.ONE);
@@ -110,9 +89,4 @@ public final class PaymentReceipt {
     /** A caller retaining an unsubmitted receipt can distinguish a retry from a settled refund. */
     public synchronized boolean refundSettled() { return refunded && pending.isEmpty() && uncertain.isEmpty(); }
 
-    synchronized boolean claimRefund() {
-        if (refunded || completionReturned) return false;
-        refunded = true;
-        return true;
-    }
 }

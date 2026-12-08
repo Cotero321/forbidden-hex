@@ -828,7 +828,6 @@
   "gui.forbidden_hex.wand.mod.regen_eff": "Extra pool regen %s",
   "gui.forbidden_hex.wand.mod.main_regen": "Main pool regen %s",
   "gui.forbidden_hex.wand.mod.extra_regen_interval": "Extra pool regen every %s s",
-  "gui.forbidden_hex.wand.mod.post_cast_refund": "On natural completion, return %s%% of spent pool points to this wand; excludes HP and sanity",
   "gui.forbidden_hex.wand.mod.attack_cost": "Attack spell cost %s",
   "gui.forbidden_hex.wand.mod.defense_cost": "Defense spell cost %s",
   "gui.forbidden_hex.wand.mod.attack_cooldown": "Attack spell cooldown %s",

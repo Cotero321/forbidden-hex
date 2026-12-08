@@ -119,7 +119,6 @@ public final class WandTooltips {
             case REGEN_EFF -> tooltip.add(pct("mod.regen_eff", value));
             case MAIN_REGEN -> tooltip.add(pct("mod.main_regen", value));
             case EXTRA_REGEN_INTERVAL -> tooltip.add(key("mod.extra_regen_interval", num0(value)));
-            case POST_CAST_REFUND -> tooltip.add(key("mod.post_cast_refund", num0(value * 100f)));
             case ATTACK_COST -> tooltip.add(pct("mod.attack_cost", value));
             case DEFENSE_COST -> tooltip.add(pct("mod.defense_cost", value));
             case ATTACK_COOLDOWN -> tooltip.add(pct("mod.attack_cooldown", value));

@@ -7,7 +7,7 @@ import net.minecraft.world.entity.player.Player;
  * 载体（法杖）挂在施法链与结算节拍上的<b>常驻钩子</b>。
  *
  * <p><b>与 {@link CastAdjustments} 的分工</b>：那是"一次施法"的临时参数；这是
- * "只要载体在场就持续生效"的行为 —— 额外池先扣、循柄返还、主池恢复修正（永动 / 蓄）与散热修正（寂）。
+ * "只要载体在场就持续生效"的行为 —— 额外池先扣、主池恢复修正与散热修正。
  *
  * <p><b>注入</b>：载体模块启动时 {@link MagicPayHooks#install}；未安装时 {@code get()} 为 null，
  * 所有调用点走原版语义（魔法侧单装照常工作）。
@@ -34,7 +34,7 @@ public interface MagicCarrierHook {
      * 一次施法结束（正常完成或被打断）。
      *
      * @param totalPaid       本次施法已实付总量（首段 + 已结算的持续段）
-     * @param completed       true = 自然完成（循柄的"施法后返还"只认它）
+     * @param completed       true = 自然完成；false = 被打断
      * @param cooldownSeconds 本次冷却总时长（自然完成时 &gt; 0；打断为 0）——
      *                        载体据此打<b>原版物品冷却</b>（客户端据此在 HUD 环内算"实际剩余秒数"）
      */

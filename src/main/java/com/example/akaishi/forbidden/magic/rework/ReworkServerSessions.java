@@ -105,15 +105,10 @@ public final class ReworkServerSessions {
             public float available(){return LegacyResourceProjection.projectForDisplay(availableExact());}
             public void setBalance(float amount){setBalanceExact(LegacyResourceProjection.importFiniteFloat(amount));}
             public void setBalanceExact(ExactValue amount){WandItem.setExtraExact(refundBinding.carrier,source,amount.clamp(ExactValue.ZERO,cap()));}
-            public float refundRatio(){return 1;}
             private ExactValue cap(){return frozenCap.min(capacity(refundBinding.payer,refundBinding.carrier,source));}
         };
-        ExactValue cycleRatio=cycleRefundRatio(plan);
         var session=open(state.reworkSessions(),detached,intent,plan,new TransferableHost() {
             private ReworkCastFx.Stream stream;
-            /** Every receipt this host actually paid, in order; consumed at most once by completion or refund. */
-            private final List<PaymentReceipt> paid=new ArrayList<>();
-            private boolean completionSettled;
             public InteractionHand hand() { return hand; }
             public ReworkCastFx.Stream visuals() {
                 if (plan.effects().size()!=1) return null;
@@ -128,27 +123,10 @@ public final class ReworkServerSessions {
             }
             public void ended(ReworkCastSessions.Stop reason) {
                 syncState(player);
-                if (reason==ReworkCastSessions.Stop.COMPLETE) settleCycleReturn();
                 if (stream==null) return;
                 if (reason!=ReworkCastSessions.Stop.COMPLETE)
                     stream.origin(ReworkCastFx.Phase.FAIL,(short)reason.ordinal());
                 stream.origin(ReworkCastFx.Phase.STOP,(short)reason.ordinal());
-            }
-            /** 循环握柄：仅自然完成后，把本会话实际提交的池点本金按比例返还原杖；HP/SAN 不折算。
-             * 每张凭据经互斥占用至多消费一次，已失败退款的凭据占用得零。 */
-            private void settleCycleReturn(){
-                if (completionSettled || cycleRatio.signum()<=0) return;
-                completionSettled=true;
-                ServerPlayer payer=refundBinding.payer;
-                MagicPayment.completeAtomically(payer,()->{
-                    ExactValue total=ExactValue.ZERO;
-                    for (PaymentReceipt receipt:paid) {
-                        if (receipt==null || receipt.account()!=account || receipt.source()!=source) continue;
-                        if (receipt.payerId()!=null && !receipt.payerId().equals(payer.getUUID())) continue;
-                        total=total.add(receipt.claimCompletionPrincipalExact());
-                    }
-                    if (total.signum()>0) account.setBalanceExact(account.availableExact().add(total.multiply(cycleRatio)));
-                });
             }
             private boolean bound(){
                 return refundBinding.payer==player && player.isAlive() && !player.isRemoved() && player.serverLevel()==level
@@ -163,7 +141,6 @@ public final class ReworkServerSessions {
                 var quote=index==0?AncientCastRuntime.applySigil(price,AncientCastRuntime.activeSigil(player)):price;
                 PaymentReceipt receipt=MagicPayment.payQuoted(player,source,quote,account);
                 if (receipt==null) return null;
-                paid.add(receipt);
                 return ()->{
                     MagicPayment.refund(refundBinding.payer,receipt,1);
                     if (receipt.hasUncertainRefund()) return ReworkCastSessions.Refund.UNCERTAIN;
@@ -205,14 +182,6 @@ public final class ReworkServerSessions {
     private static ReworkCastSessions.Session open(ReworkCastSessions engine,boolean detached,long intent,
                                                    ReworkCompiledPlan plan,ReworkCastSessions.Host host,long now){
         return detached?engine.beginDetached(intent,plan,host,now):engine.begin(intent,plan,host,now);
-    }
-
-    /** 循环握柄返还比例：无 CYCLE_REFUND 能力为零；同类被动取较强者而非相乘/相加，封顶 25%。 */
-    public static ExactValue cycleRefundRatio(ReworkCompiledPlan plan){
-        if (!plan.wand().planCapabilities().contains(ReworkWandProfile.PlanCapability.CYCLE_REFUND)) return ExactValue.ZERO;
-        ExactValue best=ExactValue.ZERO;
-        for (ReworkPartCatalog.Part part:plan.wand().parts()) best=best.max(part.value(ReworkPartCatalog.Stat.POST_CAST_REFUND));
-        return best.clamp(ExactValue.ZERO,ExactValue.of(1,4));
     }
 
     static ReworkCastFx.Stream visuals(ReworkCastSessions.Session session) {

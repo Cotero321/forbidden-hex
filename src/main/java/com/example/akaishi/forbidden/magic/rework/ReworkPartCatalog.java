@@ -9,7 +9,7 @@ public final class ReworkPartCatalog {
     public enum Kind { TIP, HANDLE, CORE }
     public enum Stat { ATTACK_COOLDOWN, ATTACK_COST, CAST_TIME, COOLDOWN, COST, DEFENSE_COOLDOWN,
         DEFENSE_COST, EFFICACY, EXTRA_POOL, EXTRA_POOL_FLAT, EXTRA_REGEN_INTERVAL, HEAT_DISSIPATION,
-        HEAT_THRESHOLD, INK_COST, MAIN_REGEN, POST_CAST_REFUND, POWER, RADIUS, RANGE, REGEN_EFF,
+        HEAT_THRESHOLD, INK_COST, MAIN_REGEN, POWER, RADIUS, RANGE, REGEN_EFF,
         SOURCE_COOLDOWN, SOURCE_COST, THIRD_COOLDOWN, THIRD_POWER, SPELL_POWER }
     public enum Flag { OVERFLOW_TO_EXTRA, MAIN_REGEN_DOUBLE_WHEN_EXTRA_EMPTY }
     public record Part(String id, Kind kind, String sourceId, String inkId, String powerScope,
@@ -19,7 +19,7 @@ public final class ReworkPartCatalog {
         /** Additive-only properties default to zero; multipliers to one; interval to 5 seconds. */
         public ExactValue value(Stat stat) {
             if (stat == Stat.EXTRA_REGEN_INTERVAL) return values.getOrDefault(stat, ExactValue.of(5));
-            return values.getOrDefault(stat, stat == Stat.EXTRA_POOL_FLAT || stat == Stat.POST_CAST_REFUND || stat == Stat.SPELL_POWER
+            return values.getOrDefault(stat, stat == Stat.EXTRA_POOL_FLAT || stat == Stat.SPELL_POWER
                     ? ExactValue.ZERO : ExactValue.ONE);
         }
     }

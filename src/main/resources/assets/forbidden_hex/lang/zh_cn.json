@@ -711,7 +711,6 @@
   "gui.forbidden_hex.wand.mod.regen_eff": "额外池恢复效率 %s",
   "gui.forbidden_hex.wand.mod.main_regen": "主池自然恢复 %s",
   "gui.forbidden_hex.wand.mod.extra_regen_interval": "额外池恢复间隔 %s 秒",
-  "gui.forbidden_hex.wand.mod.post_cast_refund": "自然完成后，将已提交池点的 %s%% 返还原杖；不折算生命或理智",
   "gui.forbidden_hex.wand.mod.attack_cost": "攻击类法术消耗 %s",
   "gui.forbidden_hex.wand.mod.defense_cost": "防御类法术消耗 %s",
   "gui.forbidden_hex.wand.mod.attack_cooldown": "攻击类法术冷却 %s",

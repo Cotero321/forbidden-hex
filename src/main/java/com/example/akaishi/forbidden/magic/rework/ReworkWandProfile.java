@@ -22,7 +22,7 @@ public final class ReworkWandProfile {
     public enum Scope { MIND, HEAL, DEBUFF, DEFENSE }
     public enum PlanCapability {
         HEMISPHERE, FORWARD_CONE, TWO_TICK_FORCE, SAN_SCATTER_REDUCTION,
-        HEAL_REDISTRIBUTION, BLACK_EYE_ERODE_SPLIT, CYCLE_REFUND, OVERFLOW,
+        HEAL_REDISTRIBUTION, BLACK_EYE_ERODE_SPLIT, OVERFLOW,
         PERPETUAL_EMPTY_POOL_REGEN, TIDAL_REGEN, THIRD_COOLDOWN, THIRD_DEFENSE_POWER
     }
     /** Cooldown/windup factors here cover parts only. Plan-level ink-CD, G(N), quick and

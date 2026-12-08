@@ -164,19 +164,6 @@ public final class ReworkPaymentGameTests {
     }
 
     @GameTest(template="brewing_empty")
-    public static void completion_credit_blocks_callback_payment_before_account_write(GameTestHelper h) {
-        var p=player(h); var a=new Account(200); PaymentReceipt[] nested={null}; boolean[] called={false};
-        try {
-            var paid=pay(p,MagicSource.WHITE,100,a); h.assertTrue(paid!=null,"Setup payment failed");
-            a.beforeWrite=()-> {called[0]=true; nested[0]=pay(p,MagicSource.WHITE,50,a);};
-            MagicPayHooks.get().onCastEnded(p,List.of(paid),paid,true,0);
-            h.assertTrue(called[0] && nested[0]==null && a.balance.equals(ExactValue.of(125)),
-                    "Completion overwrote nested payment");
-        } finally { p.discard(); }
-        h.succeed();
-    }
-
-    @GameTest(template="brewing_empty")
     public static void quoted_price_does_not_apply_equipment_or_life_discount_again(GameTestHelper h) {
         var p=player(h);
         try {
@@ -214,7 +201,6 @@ public final class ReworkPaymentGameTests {
                 public ItemStack carrier(){return ItemStack.EMPTY;}
                 public float available(){return 40;}
                 public void setBalance(float value){writes.add(value);} // Explicit rejection, with no debit.
-                public float refundRatio(){return 0;}
             };
             h.assertTrue(MagicPayment.pay(p,MagicSource.LIFE,100,account)==null,"Rejected write authorized cast");
             h.assertTrue(writes.equals(List.of(0f)) && account.available()==40 && MagicStates.state(p).poolExact(0).equals(ExactValue.of(1000))
@@ -307,7 +293,6 @@ public final class ReworkPaymentGameTests {
         public float available(){return LegacyResourceProjection.projectForDisplay(balance);}
         public ExactValue availableExact(){return balance;}
         public boolean supportsExactBalance(){return true;}
-        public float refundRatio(){return .25f;}
         public void setBalance(float value){setBalanceExact(LegacyResourceProjection.importFiniteFloat(value));}
         public void setBalanceExact(ExactValue value){
             if(failBefore){failBefore=false;throw new IllegalStateException("Expected fail before write");}

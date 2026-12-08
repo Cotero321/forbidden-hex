@@ -621,10 +621,6 @@ public final class ReworkCastSessions {
     }
     private static void validatePlan(ReworkCompiledPlan plan, boolean allowDetached) {
         Objects.requireNonNull(plan);
-        // 循环握柄 (2026-11-27): attached sessions settle the return at natural COMPLETE in the server host.
-        // Released carriers end COMPLETE at launch, before the carrier finishes, so they stay refused pre-payment.
-        if (plan.wand().planCapabilities().contains(ReworkWandProfile.PlanCapability.CYCLE_REFUND) && detached(plan))
-            throw bad("Cycle return for released carriers is not connected yet");
         if (plan.effects().isEmpty() || plan.effects().size()>2 || plan.price().packages().isEmpty() || plan.price().packages().size()>6)
             throw bad("Invalid plan size");
         if (detached(plan)) {
