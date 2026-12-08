@@ -59,6 +59,7 @@ public final class AkaishiForbiddenMod {
         }
         initialized = true;
         com.example.akaishi.forbidden.nether.worldgen.NetherWorldgen.register();
+        com.example.akaishi.forbidden.overworld.worldgen.OverworldWorldgen.register();
         com.example.akaishi.forbidden.nether.NetherTerrainBlocks.register();
         com.example.akaishi.forbidden.nether.survival.UpperFluidContent.register();
         com.example.akaishi.forbidden.nether.survival.UpperWeatherContent.register();

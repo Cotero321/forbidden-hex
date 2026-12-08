@@ -1,0 +1,7 @@
+{
+  "type": "forbidden_hex:woodland_altar",
+  "biomes": "#forbidden_hex:has_woodland_altar",
+  "step": "surface_structures",
+  "spawn_overrides": {},
+  "terrain_adaptation": "none"
+}
