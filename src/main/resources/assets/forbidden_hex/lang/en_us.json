@@ -4211,5 +4211,9 @@
   "item.forbidden_hex.quarry_note": "Unsettled Bill for Labor and Materials",
   "lore.forbidden_hex.quarry_note.1": "“The western rock face is already loose. Don't dig any deeper.”",
   "lore.forbidden_hex.quarry_note.2": "The back lists where several cartloads of rubble were sent; the wages column at the end is still blank.",
-  "structure.forbidden_hex.abandoned_quarry": "Abandoned Quarry"
+  "structure.forbidden_hex.abandoned_quarry": "Abandoned Quarry",
+  "item.forbidden_hex.charcoal_kiln_note": "Kiln Notes Before the Shutdown",
+  "lore.forbidden_hex.charcoal_kiln_note.1": "“There's still charcoal in the kiln. Seal the opening for now.”",
+  "lore.forbidden_hex.charcoal_kiln_note.2": "Charcoal dust stains the edges of the paper; the final entry mentions only a rainy night.",
+  "structure.forbidden_hex.abandoned_charcoal_kiln": "Abandoned Charcoal Kiln"
 }

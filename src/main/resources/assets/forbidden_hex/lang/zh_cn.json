@@ -4145,5 +4145,9 @@
   "item.forbidden_hex.quarry_note": "未结清的工料单",
   "lore.forbidden_hex.quarry_note.1": "“西面的石层已经松动，别再往下凿了。”",
   "lore.forbidden_hex.quarry_note.2": "背面记着几车碎石的去向，末尾的工钱一栏仍空着。",
-  "structure.forbidden_hex.abandoned_quarry": "荒废采石点"
+  "structure.forbidden_hex.abandoned_quarry": "荒废采石点",
+  "item.forbidden_hex.charcoal_kiln_note": "停烧前的窑记",
+  "lore.forbidden_hex.charcoal_kiln_note.1": "“这炉炭还没出完，先把窑口封住。”",
+  "lore.forbidden_hex.charcoal_kiln_note.2": "纸边沾着炭灰，最后一笔只记了一个雨夜。",
+  "structure.forbidden_hex.abandoned_charcoal_kiln": "荒废炭窑"
 }
