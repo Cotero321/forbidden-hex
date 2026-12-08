@@ -26,7 +26,7 @@ public final class WoodlandAltarPiece extends TemplateStructurePiece {
         this(manager, origin, rotation, WoodlandAltarStructure.TEMPLATE);
     }
 
-    // Both templates share the existing piece id and vanilla Template/TPX/TPY/TPZ plus Rot NBT.
+    // Supported templates share the existing piece id and vanilla Template/TPX/TPY/TPZ plus Rot NBT.
     WoodlandAltarPiece(StructureTemplateManager manager, BlockPos origin, Rotation rotation,
                        ResourceLocation templateId) {
         super(OverworldWorldgen.WOODLAND_ALTAR_PIECE.get(), 0, manager,
