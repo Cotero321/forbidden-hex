@@ -13,6 +13,7 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureProc
 /** Registers data-driven structures; never replaces a dimension's generator. */
 public final class OverworldWorldgen {
     public static RegistrySupplier<StructureType<WoodlandAltarStructure>> WOODLAND_ALTAR;
+    public static RegistrySupplier<StructureType<WoodlandAltarStructure>> RUINED_HERBALIST_HUT;
     public static RegistrySupplier<StructurePieceType> WOODLAND_ALTAR_PIECE;
     static RegistrySupplier<StructureProcessorType<WoodlandAltarProcessor>> WOODLAND_ALTAR_PROTECTION;
 
@@ -23,6 +24,8 @@ public final class OverworldWorldgen {
         Registrar<StructureType<?>> structures = manager.get(Registries.STRUCTURE_TYPE);
         WOODLAND_ALTAR = structures.register(id("woodland_altar"),
                 () -> () -> WoodlandAltarStructure.CODEC);
+        RUINED_HERBALIST_HUT = structures.register(id("ruined_herbalist_hut"),
+                () -> () -> WoodlandAltarStructure.RUINED_HERBALIST_HUT_CODEC);
         Registrar<StructurePieceType> pieces = manager.get(Registries.STRUCTURE_PIECE);
         WOODLAND_ALTAR_PIECE = pieces.register(id("woodland_altar"),
                 () -> (StructurePieceType.StructureTemplateType) WoodlandAltarPiece::new);

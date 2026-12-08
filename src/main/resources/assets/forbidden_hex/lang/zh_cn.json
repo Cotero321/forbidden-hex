@@ -4147,5 +4147,9 @@
   "gui.forbidden_hex.codex.section.alchemy_distilling": "蒸馏精炼",
   "gui.forbidden_hex.codex.section.alchemy_biomass": "生物质与生命材料",
   "gui.forbidden_hex.codex.section.alchemy_familiars": "使魔制作与培养",
-  "gui.forbidden_hex.codex.section.alchemy_chimeras": "奇美拉与改造"
+  "gui.forbidden_hex.codex.section.alchemy_chimeras": "奇美拉与改造",
+  "item.forbidden_hex.herbalist_hut_note": "受潮的药师手记",
+  "lore.forbidden_hex.herbalist_hut_note.1": "“雨季未过，先晒干根叶，再收进桶里。”",
+  "lore.forbidden_hex.herbalist_hut_note.2": "屋顶修补的草图旁，记着几种药草的播种时节。",
+  "structure.forbidden_hex.ruined_herbalist_hut": "荒废药师小屋"
 }
