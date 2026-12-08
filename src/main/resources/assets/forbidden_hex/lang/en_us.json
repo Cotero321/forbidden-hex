@@ -3087,5 +3087,9 @@
   "item.forbidden_hex.woodland_camp_note": "Rain-stained Packing List",
   "lore.forbidden_hex.woodland_camp_note.1": "“The rain still hasn't stopped. Keep the dry firewood under the shelter; we leave at dawn.”",
   "lore.forbidden_hex.woodland_camp_note.2": "The last page holds only mundane notes on firewood and mending.",
-  "structure.forbidden_hex.abandoned_woodland_camp": "Abandoned Woodland Camp"
+  "structure.forbidden_hex.abandoned_woodland_camp": "Abandoned Woodland Camp",
+  "item.forbidden_hex.wayside_well_note": "Faded Well Notice",
+  "lore.forbidden_hex.wayside_well_note.1": "“The well has run dry. Follow the old road to find a stream.”",
+  "lore.forbidden_hex.wayside_well_note.2": "The corner of the paper still bears notes on replacing the well rope and clearing rubble.",
+  "structure.forbidden_hex.ruined_wayside_well": "Ruined Wayside Well"
 }

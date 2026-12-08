@@ -3087,5 +3087,9 @@
   "item.forbidden_hex.woodland_camp_note": "雨渍斑驳的行囊清单",
   "lore.forbidden_hex.woodland_camp_note.1": "“雨还没停，干柴留在棚下；天亮就走。”",
   "lore.forbidden_hex.woodland_camp_note.2": "最后一页只剩添柴与补缝的琐碎记账。",
-  "structure.forbidden_hex.abandoned_woodland_camp": "荒废林间营地"
+  "structure.forbidden_hex.abandoned_woodland_camp": "荒废林间营地",
+  "item.forbidden_hex.wayside_well_note": "褪色的井边告示",
+  "lore.forbidden_hex.wayside_well_note.1": "“井水已涸，请沿旧路寻找溪流。”",
+  "lore.forbidden_hex.wayside_well_note.2": "纸角还留着更换井绳与清理碎石的记号。",
+  "structure.forbidden_hex.ruined_wayside_well": "荒废石井"
 }
