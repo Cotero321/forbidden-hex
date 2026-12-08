@@ -82,12 +82,13 @@ final class CodexGuideReferences {
     private CodexGuideReferences() {}
 
     static List<Reference> collect(ClientLevel level, CodexHeldIndex.Entry entry) {
-        String chapter = entry.node().id().getPath();
+        String chapter = com.example.akaishi.forbidden.codex.CodexTopics.source(entry.node().id().getPath());
         int stage = entry.progress().visibleStages();
         if (!entry.state().readable() || stage == 0) return List.of();
 
         List<Reference> references = new ArrayList<>();
-        Set<ResourceLocation> chapterRecipes = new LinkedHashSet<>(entry.node().recipes());
+        var sourceNode = com.example.akaishi.forbidden.codex.CodexTable.get(id(chapter));
+        Set<ResourceLocation> chapterRecipes = new LinkedHashSet<>(sourceNode.recipes());
         var manager = level.getRecipeManager();
         manager.getRecipes().stream().map(Recipe::getId).filter(id -> extraRecipe(chapter, id))
                 .sorted().forEach(chapterRecipes::add);
@@ -108,9 +109,10 @@ final class CodexGuideReferences {
         CodexGuideSources.add(references, chapter);
         CodexGuideProcesses.addDynamic(references, chapter);
         CodexGuideRituals.add(references, chapter);
-        references.addAll(CodexComposedPages.forChapter(entry.node().id()));
+        references.addAll(CodexComposedPages.forChapter(sourceNode.id()));
         var markers = markers(entry);
         return references.stream().filter(ref -> entry.canReadStage(ref.stage))
+                .filter(ref -> CodexTopicReferences.owner(sourceNode.id(), ref.key()).equals(entry.node().id()))
                 .sorted(Comparator.comparingInt(Reference::stage).thenComparingInt(ref -> {
                     Key marker = ref.key;
                     if (marker.kind() == Kind.PROCESS && marker.id().getPath().startsWith("activation_infuser/")) {

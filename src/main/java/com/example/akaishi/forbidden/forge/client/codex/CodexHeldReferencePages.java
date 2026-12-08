@@ -54,9 +54,9 @@ public final class CodexHeldReferencePages {
     static void draw(CodexHeldPages.Page page, CodexHeldIndex.Entry entry, int index, int reference) {
         int face = reference - CodexWordPages.count(entry);
         if (face < 0) {
-            CodexWordPages.draw(page, reference);
+            CodexWordPages.draw(page, entry, reference);
         } else if (hasStructure(entry) && face-- == 0) {
-            if ("ritual".equals(entry.node().id().getPath())) {
+            if ("ritual_layout".equals(entry.node().id().getPath())) {
                 drawRitual(page);
             } else {
                 page.center(text("plan.mother"), 8, 0.85f, INK);
@@ -122,7 +122,8 @@ public final class CodexHeldReferencePages {
                     if (wandPart || node.recipes().contains(id) || CodexGuideReferences.extraRecipe(node.id().getPath(), id)) {
                         var output = recipe.getResultItem(level.registryAccess());
                         if (!output.isEmpty()) byItem.computeIfAbsent(output.getItem(), ignored -> new ArrayList<>())
-                                .add(new RecipeLink(node.id(), id));
+                                .add(new RecipeLink(CodexTopicReferences.owner(node.id(),
+                                        new CodexGuideReferences.Key(CodexGuideReferences.Kind.RECIPE, id)), id));
                     }
                 }
             }
@@ -137,7 +138,7 @@ public final class CodexHeldReferencePages {
         if (material.isEmpty() || !CodexIdentification.identified(material)) return null;
         var target = CodexLinkCatalog.item(material);
         if (target == null || target.reference() == null) return null;
-        var view = CodexHeldIndex.locate(target.node());
+        var view = CodexHeldIndex.locate(CodexTopicReferences.owner(target.node(), target.reference()));
         if (view == null) return null;
         var entry = CodexHeldIndex.entry(view.volume(), view.entry());
         // The diagram may be readable before the prose marker in the item catalog.
@@ -211,7 +212,7 @@ public final class CodexHeldReferencePages {
 
     private static boolean hasStructure(CodexHeldIndex.Entry entry) {
         return entry.state() == CodexHeldIndex.State.KNOWN && switch (entry.node().id().getPath()) {
-            case "black_goat_mother", "ritual" -> true;
+            case "black_goat_mother", "ritual_layout" -> true;
             default -> false;
         };
     }

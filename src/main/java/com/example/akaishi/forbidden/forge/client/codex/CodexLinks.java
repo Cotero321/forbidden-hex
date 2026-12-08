@@ -220,7 +220,8 @@ final class CodexLinks {
     }
 
     private static void jump(LocalPlayer player, Request request) {
-        View prose = request.prose() == null ? null : CodexHeldIndex.locate(request.prose().node());
+        View prose = request.prose() == null ? null : CodexHeldIndex.locate(
+                CodexTopicReferences.owner(request.prose().node(), request.prose().reference()));
         var article = CodexIdentification.article(request.source());
         if (article != null || !request.source().isEmpty() && !CodexIdentification.identified(request.source())) {
             View anchor = CodexHeldBook.view();

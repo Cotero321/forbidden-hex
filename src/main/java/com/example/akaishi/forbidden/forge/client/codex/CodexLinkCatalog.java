@@ -33,7 +33,6 @@ import java.util.Map;
 @Mod.EventBusSubscriber(modid = AkaishiMod.MOD_ID, value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.MOD)
 public final class CodexLinkCatalog {
     private static final ResourceLocation RESOURCE = new ResourceLocation(AkaishiMod.MOD_ID, "codex/links.json");
-    private static final ResourceLocation ANCIENT = new ResourceLocation(AkaishiMod.MOD_ID, "ancient_spells");
     private static final Map<String, Map<ResourceLocation, Target>> EMPTY = Map.of();
     private static Map<String, Map<ResourceLocation, Target>> links = EMPTY;
 
@@ -53,13 +52,14 @@ public final class CodexLinkCatalog {
         }
         var spell = AncientSpellCoreItem.spell(stack);
         if (spell != null) {
-            var stages = CodexGuideText.stages(ANCIENT);
+            var chapter = CodexGuideReferences.id("ancient_" + spell.id());
+            var stages = CodexGuideText.stages(chapter);
             for (int stage = 0; stage < stages.size(); stage++) {
                 var paragraphs = stages.get(stage);
                 for (int i = 0; i < paragraphs.size(); i++) {
                     var paragraph = paragraphs.get(i);
                     if (paragraph.condition().equals("ancient") && paragraph.value().equals(spell.id())) {
-                        return new Target(ANCIENT, stage + 1, i, null);
+                        return new Target(chapter, stage + 1, i, null);
                     }
                 }
             }

@@ -203,7 +203,7 @@ final class CodexHeldDirectoryPages {
     }
 
     private static void drawIcon(Page page, Entry entry, float y, Predicate<ItemStack> iconVisible) {
-        ResourceLocation id = ICONS.get(entry.node().id().getPath());
+        ResourceLocation id = ICONS.get(com.example.akaishi.forbidden.codex.CodexTopics.source(entry.node().id().getPath()));
         if (id == null) {
             return;
         }

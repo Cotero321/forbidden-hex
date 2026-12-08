@@ -27,7 +27,7 @@ import java.util.function.Consumer;
 
 /** Private research snapshots, sent only to the player holding an open codex. */
 public final class CodexResearchSync {
-    private static final ResourceLocation CHANNEL = new ResourceLocation(AkaishiMod.MOD_ID, "codex_research_v3");
+    private static final ResourceLocation CHANNEL = new ResourceLocation(AkaishiMod.MOD_ID, "codex_research_v4");
     private static final Map<ServerPlayer, Snapshot> LAST = new WeakHashMap<>();
     private static final List<String> WORDS = ReworkWordCatalog.all().stream().map(ReworkWordCatalog.Word::id).toList();
 
@@ -138,6 +138,7 @@ public final class CodexResearchSync {
     }
 
     static void requestStudy(ServerPlayer player, CodexNode node, int expectedStage) {
+        if (com.example.akaishi.forbidden.codex.CodexTopics.get(node.id()) != null) return;
         if (!CodexReadingSync.canStudy(player)) {
             return;
         }
@@ -173,6 +174,11 @@ public final class CodexResearchSync {
             return new Progress(availability, 0, 0, false);
         }
         int visible = CodexReadingProgress.visibleStages(player, state, node);
+        if (com.example.akaishi.forbidden.codex.CodexTopics.get(node.id()) != null) {
+            if (visible == 0) return new Progress(CodexNodeState.LOCKED, 0, 0, false);
+            return new Progress(availability, availability == CodexNodeState.LEARNED ? node.stageCount() : 0,
+                    1, false, visible, state.hasUnreadCodexKnowledge(node.id().toString(), visible));
+        }
         boolean unread = state.hasUnreadCodexKnowledge(node.id().toString(), visible);
         if (availability == CodexNodeState.LEARNED) {
             return new Progress(availability, node.stageCount(), 1, false, visible, unread);

@@ -124,6 +124,19 @@ final class CodexReadingCatalog {
     static View resolve(Target target) {
         if (!CodexHeldIndex.ready() || target == null || target.chapter() == null
                 || target.anchor() == null || target.spread() < 0) return null;
+        if (target.anchor().equals(PREFIX)) {
+            if (target.chapter().equals(CodexGuideReferences.id("words"))) {
+                target = CodexWordPages.legacyTarget(target.spread());
+                if (target == null) return null;
+            } else if (target.chapter().equals(CodexGuideReferences.id("ritual"))) {
+                target = new Target(CodexGuideReferences.id("ritual_layout"), PREFIX, target.spread());
+            }
+        }
+        if (target.anchor().startsWith(REFERENCE)) {
+            var key = CodexGuideReferences.Key.parse(target.anchor().substring(REFERENCE.length()));
+            var owner = CodexTopicReferences.owner(target.chapter(), key);
+            if (!owner.equals(target.chapter())) target = new Target(owner, target.anchor(), target.spread());
+        }
         View base = CodexHeldIndex.locate(target.chapter());
         if (base == null) return null;
         String anchor = target.anchor();
@@ -175,7 +188,7 @@ final class CodexReadingCatalog {
         if (spread >= (prefixFaces + 1) / 2) return false;
         int words = CodexWordPages.count(entry);
         for (int face = spread * 2; face < Math.min(prefixFaces, spread * 2 + 2); face++) {
-            if (face >= words || CodexWordPages.readable(face)) return true;
+            if (face >= words || CodexWordPages.readable(entry, face)) return true;
         }
         return false;
     }

@@ -32,15 +32,33 @@ final class CodexWordPages {
 
     static int count(CodexHeldIndex.Entry entry) {
         return entry.state().readable() && entry.progress().visibleStages() >= 1
-                && entry.node().id().getPath().equals("words") ? FACES.size() : 0;
+                ? faces(entry).size() : 0;
     }
 
-    static boolean readable(int face) {
-        return FACES.get(face).words().stream().anyMatch(word -> CodexHeldIndex.knowsWord(word.id()));
+    private static List<Face> faces(CodexHeldIndex.Entry entry) {
+        var topic = com.example.akaishi.forbidden.codex.CodexTopics.get(entry.node().id());
+        if (topic == null || !topic.fact().startsWith("category/")) return List.of();
+        return FACES.stream().filter(face -> face.category().name().equalsIgnoreCase(topic.fact().substring(9))).toList();
     }
 
-    static void draw(CodexHeldPages.Page page, int face) {
-        Face group = FACES.get(face);
+    static boolean readable(CodexHeldIndex.Entry entry, int face) {
+        return faces(entry).get(face).words().stream().anyMatch(word -> CodexHeldIndex.knowsWord(word.id()));
+    }
+
+    static CodexReadingCatalog.Target legacyTarget(int spread) {
+        for (int i = spread * 2; i < Math.min(spread * 2 + 2, FACES.size()); i++) {
+            Face face = FACES.get(i);
+            if (face.words().stream().noneMatch(word -> CodexHeldIndex.knowsWord(word.id()))) continue;
+            int first = i;
+            while (first > 0 && FACES.get(first - 1).category() == face.category()) first--;
+            return new CodexReadingCatalog.Target(CodexGuideReferences.id("words_"
+                    + face.category().name().toLowerCase(Locale.ROOT)), "front_matter", (i - first) / 2);
+        }
+        return null;
+    }
+
+    static void draw(CodexHeldPages.Page page, CodexHeldIndex.Entry entry, int face) {
+        Face group = faces(entry).get(face);
         boolean recognized = ReworkWordCatalog.all().stream().anyMatch(word ->
                 word.category() == group.category && CodexHeldIndex.knowsWord(word.id()));
         if (recognized) {

@@ -116,6 +116,13 @@ public final class CodexReadingProgress {
             int visible = visibleStages(player, state, node);
             if (visible <= previous) continue;
             state.recordCodexKnowledge(id, visible);
+            var topic = com.example.akaishi.forbidden.codex.CodexTopics.get(node.id());
+            if (topic != null) {
+                if (baseline || previous == 0 && !state.hasUnreadCodexKnowledge(topic.parentId().toString(), visible)) {
+                    state.markCodexKnowledgeRead(id, visible);
+                }
+                continue;
+            }
             if (baseline) {
                 state.markCodexKnowledgeRead(id, visible);
             } else {
@@ -132,6 +139,20 @@ public final class CodexReadingProgress {
     }
 
     static int visibleStages(ServerPlayer player, SanityState state, CodexNode node) {
+        var topic = com.example.akaishi.forbidden.codex.CodexTopics.get(node.id());
+        if (topic != null) {
+            int inherited = visibleStages(player, state, CodexTable.get(topic.parentId()));
+            if (inherited < topic.firstStage()) return 0;
+            String fact = topic.fact();
+            if (fact.startsWith("ancient/") && !state.hasCodexUnlock(CodexMaterials.savedKey(fact))) return 0;
+            var magic = MagicStates.state(player);
+            if (fact.startsWith("ink/") && (magic == null || magic.level()
+                    < com.example.akaishi.forbidden.magic.table.MagicInkTable.requiredLevel(Integer.parseInt(fact.substring(4))))) return 0;
+            if (fact.startsWith("category/") && ReworkWordCatalog.all().stream().noneMatch(word ->
+                    word.category().name().equalsIgnoreCase(fact.substring(9))
+                            && (ReworkWordCatalog.isTargetWord(word.id()) || magic != null && magic.hasWord(word.id())))) return 0;
+            return Math.min(inherited, topic.lastStage());
+        }
         if (CodexGates.nodeState(state, node) == CodexNodeState.LOCKED) return 0;
         String path = node.id().getPath();
         boolean known = state.hasCodexNode(node.id().toString());

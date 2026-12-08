@@ -61,7 +61,7 @@ final class CodexProjectionPlans {
             case "black_goat_mother" -> Plan.MOTHER;
             case "candles" -> Plan.LIGHTS;
             case "life_fusion" -> stage >= 2 ? Plan.FURNACE : Plan.NONE;
-            case "ritual" -> stage >= 2 ? Plan.RITUAL : Plan.NONE;
+            case "ritual_layout" -> stage >= 2 ? Plan.RITUAL : Plan.NONE;
             case "white_skip_night" -> Plan.SKIP_NIGHT;
             case "red_summon_lightning" -> Plan.SUMMON_LIGHTNING;
             case "ender_return_to_respawn" -> Plan.RETURN;
