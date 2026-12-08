@@ -1,0 +1,7 @@
+{
+  "type": "forbidden_hex:abandoned_woodland_camp",
+  "biomes": "#forbidden_hex:has_abandoned_woodland_camp",
+  "step": "surface_structures",
+  "spawn_overrides": {},
+  "terrain_adaptation": "none"
+}

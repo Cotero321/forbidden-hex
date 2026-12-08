@@ -26,6 +26,10 @@ public final class WoodlandAltarStructure extends Structure {
             new ResourceLocation("forbidden_hex", "overworld/ruined_herbalist_hut");
     public static final Codec<WoodlandAltarStructure> RUINED_HERBALIST_HUT_CODEC =
             simpleCodec(settings -> new WoodlandAltarStructure(settings, RUINED_HERBALIST_HUT_TEMPLATE));
+    static final ResourceLocation ABANDONED_WOODLAND_CAMP_TEMPLATE =
+            new ResourceLocation("forbidden_hex", "overworld/abandoned_woodland_camp");
+    public static final Codec<WoodlandAltarStructure> ABANDONED_WOODLAND_CAMP_CODEC =
+            simpleCodec(settings -> new WoodlandAltarStructure(settings, ABANDONED_WOODLAND_CAMP_TEMPLATE));
     static final int WIDTH = 13;
     static final int MAX_HEIGHT = 6;
     static final int MAX_SUPPORT = 2;
@@ -43,6 +47,9 @@ public final class WoodlandAltarStructure extends Structure {
 
     @Override
     public StructureType<?> type() {
+        if (templateId.equals(ABANDONED_WOODLAND_CAMP_TEMPLATE)) {
+            return OverworldWorldgen.ABANDONED_WOODLAND_CAMP.get();
+        }
         return templateId.equals(TEMPLATE) ? OverworldWorldgen.WOODLAND_ALTAR.get()
                 : OverworldWorldgen.RUINED_HERBALIST_HUT.get();
     }
@@ -75,13 +82,15 @@ public final class WoodlandAltarStructure extends Structure {
         }
         int lowest = Integer.MAX_VALUE;
         int highest = Integer.MIN_VALUE;
+        // The open camp must sit on a flatter site; keep the altar and hut's two-block limit.
+        int maxTerrainDifference = templateId.equals(ABANDONED_WOODLAND_CAMP_TEMPLATE) ? 1 : MAX_SUPPORT;
         NoiseColumn[] columns = new NoiseColumn[WIDTH * WIDTH];
         for (int z = 0; z < WIDTH; z++) {
             for (int x = 0; x < WIDTH; x++) {
                 int surface = baseHeight(context, x0 + x, z0 + z) - 1;
                 lowest = Math.min(lowest, surface);
                 highest = Math.max(highest, surface);
-                if (highest - lowest > MAX_SUPPORT
+                if (highest - lowest > maxTerrainDifference
                         || surface - MAX_SUPPORT - 1 < context.heightAccessor().getMinBuildHeight()
                         || surface + MAX_HEIGHT > context.heightAccessor().getMaxBuildHeight()
                         || !validBiome(context, x0 + x, surface, z0 + z)) {
@@ -128,7 +137,8 @@ public final class WoodlandAltarStructure extends Structure {
 
     static boolean isSupportedTemplate(String templateName) {
         return TEMPLATE.toString().equals(templateName)
-                || RUINED_HERBALIST_HUT_TEMPLATE.toString().equals(templateName);
+                || RUINED_HERBALIST_HUT_TEMPLATE.toString().equals(templateName)
+                || ABANDONED_WOODLAND_CAMP_TEMPLATE.toString().equals(templateName);
     }
 
     static boolean fitsTemplateContract(StructureTemplate template) {

@@ -1,0 +1,15 @@
+{
+  "structures": [
+    {
+      "structure": "forbidden_hex:abandoned_woodland_camp",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 32,
+    "separation": 14,
+    "salt": 86421359,
+    "spread_type": "linear"
+  }
+}
