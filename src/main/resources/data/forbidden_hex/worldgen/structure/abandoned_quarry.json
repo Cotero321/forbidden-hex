@@ -1,0 +1,7 @@
+{
+  "type": "forbidden_hex:abandoned_quarry",
+  "biomes": "#forbidden_hex:has_abandoned_quarry",
+  "step": "surface_structures",
+  "spawn_overrides": {},
+  "terrain_adaptation": "none"
+}
