@@ -36,6 +36,7 @@ public final class NetherHerbCropBlock extends CropBlock {
     @Override public void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
         if (!netherBed(level, pos)) {
             super.randomTick(state, level, pos, random);
+            if (!isMaxAge(state)) com.example.akaishi.forbidden.forge.CodexExperienceNotes.plantMatured(level, pos);
             return;
         }
         if (!level.isAreaLoaded(pos, 1) || isMaxAge(state)) return;
@@ -43,8 +44,14 @@ public final class NetherHerbCropBlock extends CropBlock {
         if (net.minecraftforge.common.ForgeHooks.onCropsGrowPre(level, pos, state, random.nextInt(8) == 0)) {
             level.setBlock(pos, getStateForAge(getAge(state) + 1), 2);
             net.minecraftforge.common.ForgeHooks.onCropsGrowPost(level, pos, state);
+            com.example.akaishi.forbidden.forge.CodexExperienceNotes.plantMatured(level, pos);
         }
     }
 
     @Override protected ItemLike getBaseSeedId() { return seed.get(); }
+
+    @Override public void performBonemeal(ServerLevel level, RandomSource random, BlockPos pos, BlockState state) {
+        super.performBonemeal(level, random, pos, state);
+        if (!isMaxAge(state)) com.example.akaishi.forbidden.forge.CodexExperienceNotes.plantMatured(level, pos);
+    }
 }

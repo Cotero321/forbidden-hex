@@ -62,6 +62,7 @@ public final class FamiliarRefit {
         }
         slots.setChanged();
         player.getInventory().setChanged();
+        com.example.akaishi.forbidden.forge.CodexExperienceNotes.familiarRefitted(player);
         return new Quote(Status.DONE, plan.quote().biomass());
     }
 

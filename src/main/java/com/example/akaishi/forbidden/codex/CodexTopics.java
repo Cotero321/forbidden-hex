@@ -14,7 +14,10 @@ public final class CodexTopics {
         public ResourceLocation parentId() { return key(parent); }
         public boolean experience() { return fact.startsWith("experience/"); }
         public int lastStage() {
-            if (experience()) return 4;
+            if (experience()) return switch (fact) {
+                case "experience/wand", "experience/armor", "experience/soul", "experience/exploration" -> 3;
+                default -> 4;
+            };
             return switch (parent) {
                 case "words", "inks" -> path.equals("ink_bottle") ? 1 : 2;
                 case "wand_parts" -> path.equals("wand_part_materials") ? 2 : 1;
@@ -102,6 +105,12 @@ public final class CodexTopics {
         experience(topics, "ender_rituals", "ritual");
         experience(topics, "withered_sheep", "withered_beasts");
         experience(topics, "mountain_horse", "withered_beasts");
+        experience(topics, "plants", "herbs");
+        experience(topics, "wand", "wand");
+        experience(topics, "familiar", "familiar");
+        experience(topics, "armor", "armor_forge");
+        experience(topics, "soul", "soul_crystal");
+        experience(topics, "exploration", "forbidden_codex");
         return List.copyOf(topics);
     }
 

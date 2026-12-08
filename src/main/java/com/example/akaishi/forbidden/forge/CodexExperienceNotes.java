@@ -5,9 +5,14 @@ import com.example.akaishi.forbidden.codex.CodexTopics;
 import com.example.akaishi.forbidden.familiar.item.FamiliarMaterialItems;
 import com.example.akaishi.forbidden.brewing.BrewingFumeItem;
 import com.example.akaishi.forbidden.brewing.BrewingFumes;
+import com.example.akaishi.forbidden.brewing.BrewingPlants;
+import com.example.akaishi.forbidden.armor.ArmorForgeSlotLayout;
+import com.example.akaishi.forbidden.familiar.core.FamiliarData;
 import com.example.akaishi.forbidden.ritual.data.RitualDefinition;
 import com.example.akaishi.forbidden.sanity.SanityServiceImpl;
 import com.example.akaishi.forbidden.sanity.SanityState;
+import com.example.akaishi.forbidden.soul.SoulContent;
+import com.example.akaishi.forbidden.soul.SoulCrystalData;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
@@ -16,6 +21,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.block.CropBlock;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.common.util.FakePlayer;
@@ -67,9 +73,26 @@ public final class CodexExperienceNotes {
                     seen(state, "experience/withered_sheep/fed"), seen(state, "experience/withered_sheep/sheared"));
             case "experience/mountain_horse" -> rank(seen(state, "entity/withered_mountain_horse"),
                     seen(state, "ride_mountain_horse"), seen(state, "experience/mountain_horse/dashed"));
+            case "experience/plants" -> rank(seen(state, "herb_seeds") || BrewingPlants.TREES.stream()
+                    .anyMatch(tree -> seen(state, "tree/" + tree)), seen(state, "experience/plants/grown"),
+                    seen(state, "experience/plants/converted"));
+            case "experience/familiar" -> rank(seen(state, "familiar_contract"),
+                    seen(state, "experience/familiar/established"), seen(state, "experience/familiar/refitted"));
+            case "experience/wand" -> practicalStages(state, topic, seen(state, "wand"),
+                    seen(state, "experience/wand/completed") || seen(state, "ancient_cast"));
+            case "experience/armor" -> practicalStages(state, topic, seen(state, "armor_forge") || seen(state, "forged_armor"),
+                    seen(state, "experience/armor/parts") || seen(state, "experience/armor/assembled"));
+            case "experience/soul" -> practicalStages(state, topic, seen(state, "soul_fragment") || seen(state, "soul_crystal"),
+                    seen(state, "experience/soul/upgraded"));
+            case "experience/exploration" -> practicalStages(state, topic,
+                    CodexReadingProgress.exploredStructures(state) >= 1, CodexReadingProgress.exploredStructures(state) >= 2);
             default -> 0;
         };
-        return visible == 3 && state.hasCodexNode(topic.parentId().toString()) ? 4 : visible;
+        return visible == 3 && topic.lastStage() == 4 && state.hasCodexNode(topic.parentId().toString()) ? 4 : visible;
+    }
+
+    private static int practicalStages(SanityState state, CodexTopics.Topic topic, boolean contact, boolean practice) {
+        return practice ? state.hasCodexNode(topic.parentId().toString()) ? 3 : 2 : contact ? 1 : 0;
     }
 
     private static int rank(boolean contact, boolean observation, boolean practice) {
@@ -79,6 +102,40 @@ public final class CodexExperienceNotes {
     public static void sourceWorkbenchCompleted(Player operator, ItemStack output) {
         if (isSourceSilk(output) && !FamiliarMaterialItems.isActivated(output)) record(operator, SILK + "crafted");
         if (CodexMaterials.isTransmutationMaterial(output)) record(operator, "experience/materials/processed");
+        if (output.is(SoulContent.SOUL_CRYSTAL.get()) && output.hasTag()
+                && SoulCrystalData.read(output.getTag()).resonanceTier() >= 2) record(operator, "experience/soul/upgraded");
+    }
+
+    /** Called after growth has changed the world, including bonemeal growth. */
+    public static void plantMatured(ServerLevel level, BlockPos pos) {
+        var state = level.getBlockState(pos);
+        if (state.getBlock() instanceof CropBlock crop && crop.isMaxAge(state)
+                && BrewingPlants.HERBS.stream().anyMatch(herb -> state.is(BrewingPlants.crop(herb)))) {
+            witness(level, pos, "experience/plants/grown");
+        }
+    }
+
+    public static void treeGrown(ServerLevel level, BlockPos pos) { witness(level, pos, "experience/plants/grown"); }
+
+    public static void plantConverted(ServerLevel level, BlockPos pos, java.util.List<ItemStack> outputs) {
+        boolean plants = outputs.stream().filter(stack -> !stack.isEmpty()).anyMatch(stack ->
+                BrewingPlants.HERBS.stream().anyMatch(herb -> stack.is(BrewingPlants.seed(herb)))
+                || BrewingPlants.TREES.stream().anyMatch(tree -> stack.is(BrewingPlants.sapling(tree).asItem())));
+        if (plants) witness(level, pos, "experience/plants/converted");
+    }
+
+    /** A completed session may have released a projectile or met resistance; it proves no hit. */
+    public static void wandCompleted(Player caster) { record(caster, "experience/wand/completed"); }
+
+    public static void familiarEstablished(ServerLevel level, FamiliarData result) {
+        if (result.owner() != null) record(level.getServer().getPlayerList().getPlayer(result.owner()), "experience/familiar/established");
+    }
+
+    public static void familiarRefitted(Player operator) { record(operator, "experience/familiar/refitted"); }
+
+    public static void armorCompleted(ServerLevel level, BlockPos pos, int finishedSlot) {
+        witness(level, pos, finishedSlot == ArmorForgeSlotLayout.PART_RESULT
+                ? "experience/armor/parts" : "experience/armor/assembled");
     }
 
     public static void activationCompleted(ServerLevel level, BlockPos pos, ItemStack output) {

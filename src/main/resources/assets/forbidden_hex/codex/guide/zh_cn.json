@@ -6,7 +6,8 @@
       "思索 · 书口的那粒黑屑，摸上去竟有一道刻纹。",
       "@link/forbidden_hex:sanity|",
       "@link/forbidden_hex:words|",
-      "@link/forbidden_hex:source_energy|"
+      "@link/forbidden_hex:source_energy|",
+      "@link/forbidden_hex:experience_exploration|"
     ],
     [
       "补书的工作台图和知识碎片来源图在本章后。地牢、废弃矿井、沙漠神殿、丛林神庙、要塞图书馆和远古城市的对应箱子，各有 20% 的额外概率出一枚。开启生物掉落时，亲手击杀符合条件的生物另有 1% 概率。使用碎片可随机学一个尚未知晓的词，抽取权重随施法等级变化。 所有词都学会后，碎片会留在手中。",
@@ -72,7 +73,8 @@
     [
       "我的第一张下界地图把两座林子画在同一处。后来我把纸举到灯前，一面的树根正好穿进另一面的树冠。那时我才舍得把地图拆成两张，在左上角写下「上」和「下」。",
       "地图分上下两层。可以先依植被和岩面描出所经之地，待纸上多出几个地名，再比对两层地貌。探到一处再在图上写出该地名称。地面见到的矿脉、林木与遗民聚落，各有对应篇目。先在传送门旁立下能认出的标记。",
-      "思索 · 那棵树的年轮，我似乎在两张纸上都摹过。"
+      "思索 · 那棵树的年轮，我似乎在两张纸上都摹过。",
+      "@link/forbidden_hex:experience_exploration|"
     ],
     [
       "在幽根疏林采木，熔炉旁把原木拆成木板，余料可做门、栅栏和家具。在烬岩地带采石，先留几块原料。切石机能从一块原料直接切出对应形状。疏林中的植被也能帮你辨认返程方向。图鉴只在相应材料入手后列出下表对应行。",
@@ -166,7 +168,8 @@
     [
       "那口炉子的烟道早已坍了。我们靠近时，火灰从下往上爬，沿着炉壁拼出一截胳膊。我把羊皮图压在一块石头下，等回来取时，纸还在，石头却烧成了两半。",
       "沿上层烬岩丘陵或黑曜台地寻找遗迹。焚烧灵守在遗迹战区。靠得太近会遭横扫，拉开距离后还要提防它抛出的焚烧爆弹。留意起手方向，横向换位，并确认两旁仍有落脚处。站到战区外对它远射不能造成有效伤害。",
-      "思索 · 炉门大开的时候，火倒烧得更旺了。"
+      "思索 · 炉门大开的时候，火倒烧得更旺了。",
+      "@link/forbidden_hex:experience_exploration|"
     ],
     [
       "焚烧灵在生命降至 40% 或以下时点燃并过热。玩家击杀的战利品见本章掉落图。余烬宝石可向凋零遗民换货，炉火遗烬单独收好。",
@@ -177,7 +180,8 @@
     [
       "我走过两道开着的门，正要在第三道上系一条返程的白线。线头忽然被身后的石缝咬断了。进王庭的人若问路，须记得先问哪扇门会自己合上。",
       "在下界辨认通道和王庭本体。通道是进路，王座长厅在王庭中。抵达走廊时先补充食物、药品，检查武器和退路。一路保留标记，折返时会用得到。",
-      "思索 · 门后的石板磨得很亮，门槛却积着灰。"
+      "思索 · 门后的石板磨得很亮，门槛却积着灰。",
+      "@link/forbidden_hex:experience_exploration|"
     ],
     [
       "从长厅的正门接近，经门道进入厅内。这条进场路线会触发王庭遭遇。战场用哭泣的黑曜石封门。队伍进场前先集中，装备与药品带在身上。",
@@ -311,7 +315,8 @@
       "各材料的格位和产量见本章工艺图。",
       "思索 · 少拿一片，手上的碎棱便合不拢。",
       "@ref/recipe/forbidden_hex:source_soul_fragment|",
-      "@ref/recipe/minecraft:soul_torch|"
+      "@ref/recipe/minecraft:soul_torch|",
+      "@link/forbidden_hex:experience_soul|"
     ],
     [
       "同一只手拿着至少四枚碎片并使用。每次消耗四枚，得到一枚随机赋性的灵魂结晶。背包满时成品落在脚边。先读物品提示里的亲和与共鸣阶，再决定与哪枚配对。",
@@ -670,7 +675,8 @@
       "@ref/recipe/forbidden_hex:forbidden_hex_wand|",
       "@link/forbidden_hex:wand_tips|",
       "@link/forbidden_hex:wand_handles|",
-      "@link/forbidden_hex:wand_cores|"
+      "@link/forbidden_hex:wand_cores|",
+      "@link/forbidden_hex:experience_wand|"
     ],
     [
       "杖尖亮起时，我才知道那块核在里面是醒着的。",
@@ -756,7 +762,8 @@
       "线与丝绸 → 杖芯：给最多的法强。",
       "本篇图鉴列出你已经经手的对应部件。材料档位、特质倍率与源能费用见《部件材料与费用》。",
       "@link/forbidden_hex:wand_part_materials|",
-      "@link/forbidden_hex:wand_parts|"
+      "@link/forbidden_hex:wand_parts|",
+      "@link/forbidden_hex:experience_wand|"
     ]
   ],
   "wand_refined": [
@@ -1489,7 +1496,8 @@
       "造台、制件和装配分开查阅。先按装备清单算部件，再按每批产量备料。",
       "思索 · 锤印的深浅和脚底的磨痕很像。",
       "@link/forbidden_hex:forge_setup|",
-      "@link/forbidden_hex:armor_parts|"
+      "@link/forbidden_hex:armor_parts|",
+      "@link/forbidden_hex:experience_armor|"
     ],
     [
       "@link/forbidden_hex:armor_assembly|"
@@ -1505,7 +1513,8 @@
       "@link/forbidden_hex:familiar_parts|",
       "@link/forbidden_hex:familiar_contract|",
       "@link/forbidden_hex:familiar_materials|",
-      "@link/forbidden_hex:familiar_refit|"
+      "@link/forbidden_hex:familiar_refit|",
+      "@link/forbidden_hex:experience_familiar|"
     ],
     [
       "@link/forbidden_hex:familiar_commands|",
@@ -1537,7 +1546,8 @@
       "给坩埚留出能从侧面接近的位置，正下方留一格给火焰。先做锅，再备一桶水。需要装瓶时，玻璃瓶放在专用瓶格。",
       "各材料的格位和产量见本章工艺图。",
       "思索 · 我把锅架得太高时，站在旁边也能烤暖双手。锅为什么仍然说缺热？",
-      "@ref/recipe/forbidden_hex:forbidden_hex_crucible|"
+      "@ref/recipe/forbidden_hex:forbidden_hex_crucible|",
+      "@link/forbidden_hex:experience_plants|"
     ],
     [
       "在女巫坩埚的合成页按熟石灰瓶图放料。装满 1,000 mL 水，用普通火加热，出品处备好玻璃瓶。合成有 9 格，酿造有 25 格。等出料并清空投料格后再换页签。",
@@ -1569,7 +1579,8 @@
       "我把五块木牌插在同一畦上，心想等种子破土再写名字。第一株比我指节还短，叶尖带光。我在牌上写好它，隔一天又得到相同的苗。到了秋天，我的牌用去了十三块，采来的种子却远远多于十三颗。",
       "先烧制树苗收一瓶熏气，再按合成图制嬗变粉尘。种子转化要换用非邪恶的熏气，选用图上可接受的植物。两种操作都在满水的坩埚合成页用普通火完成。",
       "思索 · 我备够了下一锅的粉尘。还得专门留下几瓶树苗的气息？",
-      "@ref/process/forbidden_hex:brewing/transmutation_dust|"
+      "@ref/process/forbidden_hex:brewing/transmutation_dust|",
+      "@link/forbidden_hex:experience_plants|"
     ],
     [
       "一锅只抽出一种种子，按成熟作物收取相应药材。下面是可得种子的名录。曼德拉草种子、天仙子种子、颠茄种子、曼陀罗种子、乌头种子、毛地黄种子、泄根种子、秋水仙种子、红豆杉种子、麦角菌种子、寄生藤种子、火焰苔藓种子、闪烁草种子。用药草制作精致草药膏，可以给后续药水增加效果容量。",
@@ -3064,7 +3075,8 @@
       "各材料的格位和产量见本章工艺图。",
       "@link/forbidden_hex:armor_assembly|",
       "@link/forbidden_hex:material_processing|",
-      "@link/forbidden_hex:armor_forge|"
+      "@link/forbidden_hex:armor_forge|",
+      "@link/forbidden_hex:experience_armor|"
     ],
     [
       "先按装配清单算好所需部件，再按下表整批制作。不同部位若用同一制件，可把上批余料带到下一件。材料图鉴仅展开已经取得的材料。",
@@ -3073,7 +3085,9 @@
     ]
   ],
   "armor_assembly": [
-    [],
+    [
+      "@link/forbidden_hex:experience_armor|"
+    ],
     [
       "按装备图清点制件。各槽的数量、装配产物和源能费用都在对应图页。",
       "@link/forbidden_hex:armor_parts|",
@@ -3100,7 +3114,8 @@
       "@link/forbidden_hex:familiar_templates|",
       "@link/forbidden_hex:familiar_materials|",
       "@link/forbidden_hex:familiar_contract|",
-      "@link/forbidden_hex:familiar|"
+      "@link/forbidden_hex:familiar|",
+      "@link/forbidden_hex:experience_soul|"
     ]
   ],
   "familiar_contract": [
@@ -3112,7 +3127,8 @@
       "@link/forbidden_hex:soul_crystal|",
       "@link/forbidden_hex:biomass_compression|",
       "@link/forbidden_hex:familiar_commands|",
-      "@link/forbidden_hex:familiar|"
+      "@link/forbidden_hex:familiar|",
+      "@link/forbidden_hex:experience_familiar|"
     ]
   ],
   "familiar_materials": [
@@ -3133,7 +3149,8 @@
       "@ref/recipe/forbidden_hex:familiar_refitter|",
       "@link/forbidden_hex:familiar_parts|",
       "@link/forbidden_hex:familiar_revival|",
-      "@link/forbidden_hex:familiar|"
+      "@link/forbidden_hex:familiar|",
+      "@link/forbidden_hex:experience_familiar|"
     ],
     [
       "改装前将使魔收回契约。"
@@ -3635,6 +3652,129 @@
     [
       "理解 · 山角马骑乘手记",
       "学会原《凋零兽群》研究后，把起步地面、前方路线和冷却一起看。冲刺用于通过有空间的路线，不能把按键成功当作可以穿过所有障碍。"
+    ]
+  ],
+  "experience_plants": [
+    [
+      "接触 · 药草与树木手记",
+      "拿到药草种子或树苗，先看清种类。药草收成和树木用途不同；种植位置、所需材料和后续用途，分别查原篇与工艺图。",
+      "@link/forbidden_hex:herbs|"
+    ],
+    [
+      "观察 · 药草与树木手记",
+      "药草长到成熟，或树苗真正长成树木时，近处看见变化便会留下生长见闻。只摆下种子或树苗，还不能判断它是否适合这里。自然生长和骨粉催长都要等结果。"
+    ],
+    [
+      "实践 · 药草与树木手记",
+      "近处看见坩埚制出药草种子或树苗，会补上转换见闻。先备好嬗变粉尘，再按对应合成图准备植物与熏气；这是坩埚中的合成，不是拿粉尘对着地上的植物使用。",
+      "@link/forbidden_hex:crucible|",
+      "@link/forbidden_hex:fume_collection|"
+    ],
+    [
+      "理解 · 药草与树木手记",
+      "学会原《药草变种》研究后，把获得、长成和转换分开看。先有哪段经历都可以阅读早期常识。留下一些种子和树苗续种，再按烤炉或酿造的需要安排收成。",
+      "@link/forbidden_hex:oven|",
+      "@link/forbidden_hex:brewing|"
+    ]
+  ],
+  "experience_wand": [
+    [
+      "接触 · 法杖施放手记",
+      "得到法杖后，先确认三件配件已经装好，再装入刻好词的魔核。法杖提供施放方式，魔核决定要做什么；还要检查对应资源是否够用。",
+      "@link/forbidden_hex:wand|",
+      "@link/forbidden_hex:wand_cores|",
+      "@link/forbidden_hex:magic_cores|"
+    ],
+    [
+      "实践 · 法杖施放手记",
+      "完成一次正式施放流程，会留下实践见闻。弹体离开杖尖时，目标可能还没被击中；目标也可能抵抗效果。施放完成、命中目标和效果生效，要分开判断。未开始或中途失败的流程不记作完成。",
+      "@link/forbidden_hex:word_structure|"
+    ],
+    [
+      "理解 · 法杖施放手记",
+      "学会原《法杖组装》研究后，按词条检查效果、放出的方式和距离。先选容易看清结果的位置练习，再调整朝向与目标；不要只凭抬杖动作或特效判断结果。古代法术沿用各自的施放要求。",
+      "@link/forbidden_hex:inscription|",
+      "@link/forbidden_hex:ancient_core_sources|"
+    ]
+  ],
+  "experience_familiar": [
+    [
+      "接触 · 使魔契约与改装手记",
+      "拿到使魔契约，先看清主人、模板和当前状态。持有别人的契约，不代表已经与其中的使魔建立联系；放出、收回和改装也要先核对归属。",
+      "@link/forbidden_hex:familiar_contract|"
+    ],
+    [
+      "观察 · 使魔契约与改装手记",
+      "用使魔工作台制成属于自己的契约，才记下建约经历。模板、灵魂结晶和材料按原图准备；等契约进入结果槽，不把预览、缺能等待或堵塞当作完成。",
+      "@link/forbidden_hex:familiar_templates|",
+      "@link/forbidden_hex:familiar_materials|"
+    ],
+    [
+      "实践 · 使魔契约与改装手记",
+      "把自己的使魔收存，再按部位准备替换材料与生物质。确认改装完成后，会留下实践见闻。改装沿用原契约身份；只查看报价，或没有更换任何材料，都不会记作一次改装。",
+      "@link/forbidden_hex:familiar_refit|"
+    ],
+    [
+      "理解 · 使魔契约与改装手记",
+      "学会原《使魔》研究后，把契约归属、当前状态、材料和指令一起看。技能与恢复另有专篇，可按需要查看，不必让使魔受伤或死亡来补齐这篇手记。",
+      "@link/forbidden_hex:familiar|",
+      "@link/forbidden_hex:familiar_commands|",
+      "@link/forbidden_hex:familiar_skills|",
+      "@link/forbidden_hex:familiar_revival|"
+    ]
+  ],
+  "experience_armor": [
+    [
+      "接触 · 装甲制件与装配手记",
+      "接触装甲锻炉或成甲后，先分清制件和装配。制件把原料做成部件，装配再按甲型与装备部位消耗部件；两步用的图页不同。",
+      "@link/forbidden_hex:forge_setup|"
+    ],
+    [
+      "观察 · 装甲制件与装配手记",
+      "近处看见锻炉完成制件或装甲出料，会留下观察。自动完成和敲锤加快都要等结果真正入槽。旁观机器出料能学会工序，但不把这段观察写成亲手制作。",
+      "@link/forbidden_hex:armor_parts|",
+      "@link/forbidden_hex:armor_assembly|"
+    ],
+    [
+      "理解 · 装甲制件与装配手记",
+      "学会原《装甲锻造》研究后，先算装配要多少部件，再看每批制件产多少。共用部件可以留作下一件装备，专用部件要核对甲型与部位；计算一套用料时，也要算入批次和余料。",
+      "@link/forbidden_hex:armor_forge|",
+      "@link/forbidden_hex:material_processing|"
+    ]
+  ],
+  "experience_soul": [
+    [
+      "接触 · 灵魂结晶合阶手记",
+      "得到灵魂碎片或结晶，先看清两者的区别。四枚碎片可以凝成一枚结晶；结晶还要辨认亲和、共鸣阶和是否中和，不能只凭颜色配对。",
+      "@link/forbidden_hex:soul_crystal|"
+    ],
+    [
+      "实践 · 灵魂结晶合阶手记",
+      "在源能工作台实际做出二阶或三阶结晶，会留下合阶实践。两枚输入各占一格，亲和与共鸣阶要相同，并保留原有活性；先核对配方与源能，再确认成品已经出现在结果槽。拾到高阶结晶只说明得到过它。"
+    ],
+    [
+      "理解 · 灵魂结晶合阶手记",
+      "学会原《灵魂结晶》研究后，再决定把结晶用于合阶还是制作使魔。阶位、亲和与中和状态各管不同条件。三阶已是共鸣上限；不必为了手记浪费结晶或反复尝试无效组合。",
+      "@link/forbidden_hex:familiar_parts|",
+      "@link/forbidden_hex:familiar_contract|"
+    ]
+  ],
+  "experience_exploration": [
+    [
+      "到访 · 遗迹踏查手记",
+      "真正走进一处遗迹，便能开始踏查。主世界的林间残祭坛、荒废药师小屋、荒废林间营地和荒废石井，以及下界的焚化遗迹与余烬王庭，都可留下到访记录。远远看见或只得到其中的战利品，不等于走进去。",
+      "@link/forbidden_hex:forbidden_codex|"
+    ],
+    [
+      "比较 · 遗迹踏查手记",
+      "进入至少两类不同遗迹后，比较它们留下的线索。相同类型的第二处遗迹不另算一类；可以在主世界比较，也可以把主世界与下界的经历放在一起。留意入口、房间与物品所在的位置，先记看见了什么。",
+      "@link/forbidden_hex:ember_nether|"
+    ],
+    [
+      "理解 · 遗迹踏查手记",
+      "学会原《禁忌秘典》研究后，把观察与推测分开整理。走进遗迹不等于读懂了遗留文字，找到物品也不能证明它曾被怎样使用。需要了解焚化遗迹或王庭时，再沿相关篇目往下查；这篇手记不要求击败守卫或首领。",
+      "@link/forbidden_hex:incineration|",
+      "@link/forbidden_hex:ember_court|"
     ]
   ]
 }

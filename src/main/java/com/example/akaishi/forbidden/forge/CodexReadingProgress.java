@@ -32,6 +32,7 @@ import com.example.akaishi.forbidden.wand.WandPartCatalog;
 import com.example.akaishi.forbidden.wand.WandPartItem;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
@@ -43,6 +44,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.PotionItem;
 import net.minecraft.world.item.alchemy.PotionUtils;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraftforge.common.util.FakePlayer;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.living.LivingDamageEvent;
@@ -69,6 +71,8 @@ public final class CodexReadingProgress {
             "cinder_feather_crow", "gray_mane_hunter", "obsidian_ambush_lizard");
     private static final List<String> TREES = List.of("hawthorn", "rowan", "alder", "elder", "willow");
     private static final Set<String> LOST_WITNESSES = Set.of("withered_remnant", "agaitolos", "chimera");
+    private static final List<String> OVERWORLD_RUINS = List.of("woodland_altar", "ruined_herbalist_hut",
+            "abandoned_woodland_camp", "ruined_wayside_well");
 
     private CodexReadingProgress() {}
 
@@ -259,6 +263,7 @@ public final class CodexReadingProgress {
                         "crucible", "witch_oven", "ritual_core" -> mark(state, name);
                 case "moon_spring", "sulfuric_acid" -> mark(state, "refining_product");
                 case "soul_crystal" -> {
+                    mark(state, "soul_crystal");
                     if (stack.hasTag() && SoulCrystalData.read(stack.getTag()).resonanceTier() >= 3) {
                         mark(state, "soul_crystal_three");
                     }
@@ -387,6 +392,7 @@ public final class CodexReadingProgress {
                     });
             observeNetherStructures(player, state, pos);
         }
+        if (level.dimension() == Level.OVERWORLD) observeOverworldStructures(player, state);
         boolean scanNether = level.dimension() == Level.NETHER && (witnessed(state, BEASTS) < 4
                 || !seen(state, "entity/withered_cow")
                 || !seen(state, "entity/withered_sheep") || !seen(state, "entity/withered_mountain_horse")
@@ -410,6 +416,37 @@ public final class CodexReadingProgress {
     private static boolean inSight(ServerPlayer player, LivingEntity entity) {
         var direction = entity.getEyePosition().subtract(player.getEyePosition()).normalize();
         return player.getLookAngle().dot(direction) >= 0.65 && player.hasLineOfSight(entity);
+    }
+
+    static long exploredStructures(SanityState state) {
+        return OVERWORLD_RUINS.stream().filter(path -> seen(state, "experience/exploration/" + path)).count()
+                + (seen(state, "incineration") ? 1 : 0) + (seen(state, "ember_court") ? 1 : 0);
+    }
+
+    /** Inspect only already loaded chunks. Never locate, generate or load a distant structure start. */
+    private static void observeOverworldStructures(ServerPlayer player, SanityState state) {
+        if (!player.isAlive() || exploredStructures(state) >= 2) return;
+        var level = player.serverLevel();
+        var pos = player.blockPosition();
+        var chunk = level.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4);
+        if (chunk == null) return;
+        var registry = level.registryAccess().registryOrThrow(Registries.STRUCTURE);
+        for (var entry : chunk.getAllReferences().entrySet()) {
+            var id = registry.getKey(entry.getKey());
+            if (id == null || !id.getNamespace().equals(AkaishiMod.MOD_ID) || !OVERWORLD_RUINS.contains(id.getPath())) continue;
+            String fact = "experience/exploration/" + id.getPath();
+            if (seen(state, fact)) continue;
+            for (long reference : entry.getValue()) {
+                var origin = level.getChunkSource().getChunkNow(ChunkPos.getX(reference), ChunkPos.getZ(reference));
+                if (origin == null) continue;
+                var start = origin.getStartForStructure(entry.getKey());
+                if (start != null && start.isValid() && start.getPieces().stream()
+                        .anyMatch(piece -> piece.getBoundingBox().isInside(pos))) {
+                    mark(state, fact);
+                    break;
+                }
+            }
+        }
     }
 
     private static void observeNetherStructures(ServerPlayer player, SanityState state, BlockPos pos) {

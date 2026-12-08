@@ -176,6 +176,9 @@ public final class CrucibleInventory implements Container {
         if (mode == 0 && owner.getLevel() instanceof net.minecraft.server.level.ServerLevel server) {
             com.example.akaishi.forbidden.forge.CodexExperienceNotes.brewingCompleted(server, owner.getBlockPos());
         }
+        if (mode == 1 && owner.getLevel() instanceof net.minecraft.server.level.ServerLevel server) {
+            com.example.akaishi.forbidden.forge.CodexExperienceNotes.plantConverted(server, owner.getBlockPos(), plan.outputs);
+        }
         cancel();
         owner.getLevel().playSound(null, owner.getBlockPos(), SoundEvents.BREWING_STAND_BREW,
                 SoundSource.BLOCKS, 0.7F, 1.0F);

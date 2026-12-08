@@ -123,6 +123,8 @@ public final class ReworkServerSessions {
             }
             public void ended(ReworkCastSessions.Stop reason) {
                 syncState(player);
+                if (reason==ReworkCastSessions.Stop.COMPLETE)
+                    com.example.akaishi.forbidden.forge.CodexExperienceNotes.wandCompleted(player);
                 if (stream==null) return;
                 if (reason!=ReworkCastSessions.Stop.COMPLETE)
                     stream.origin(ReworkCastFx.Phase.FAIL,(short)reason.ordinal());

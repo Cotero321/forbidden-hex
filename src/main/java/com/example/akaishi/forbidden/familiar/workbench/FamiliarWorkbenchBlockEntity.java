@@ -211,6 +211,7 @@ public final class FamiliarWorkbenchBlockEntity extends BlockEntity implements W
         result.setDeathPending(false);
         FamiliarContractItem.writeData(output, result);
         items.set(FamiliarWorkbenchSlotLayout.RESULT_SLOT, output);
+        com.example.akaishi.forbidden.forge.CodexExperienceNotes.familiarEstablished(level, result);
         pendingData = null;
         progress = 0;
         duration = 0;

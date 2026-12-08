@@ -163,6 +163,9 @@ public final class ArmorForgeBlockEntity extends BlockEntity implements WorldlyC
         ItemStack existing = getItem(pendingSlot);
         if (existing.isEmpty()) items.set(pendingSlot, pendingOutput);
         else existing.grow(pendingOutput.getCount());
+        if (level instanceof ServerLevel server) {
+            com.example.akaishi.forbidden.forge.CodexExperienceNotes.armorCompleted(server, worldPosition, pendingSlot);
+        }
         pageStatus[page(pendingSlot)] = STATUS_IDLE;
         pendingOutput = null;
         progress = duration = 0; status = STATUS_IDLE; setChanged();

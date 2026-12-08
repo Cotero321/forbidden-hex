@@ -4192,5 +4192,17 @@
   "item.forbidden_hex.wayside_well_note": "褪色的井边告示",
   "lore.forbidden_hex.wayside_well_note.1": "“井水已涸，请沿旧路寻找溪流。”",
   "lore.forbidden_hex.wayside_well_note.2": "纸角还留着更换井绳与清理碎石的记号。",
-  "structure.forbidden_hex.ruined_wayside_well": "荒废石井"
+  "structure.forbidden_hex.ruined_wayside_well": "荒废石井",
+  "codex.forbidden_hex.node.experience_plants.name": "药草与树木手记",
+  "codex.forbidden_hex.node.experience_plants.hint": "留意种子与树苗，观察长成和坩埚转换。",
+  "codex.forbidden_hex.node.experience_wand.name": "法杖施放手记",
+  "codex.forbidden_hex.node.experience_wand.hint": "准备法杖，完成一次正式施放。",
+  "codex.forbidden_hex.node.experience_familiar.name": "使魔契约与改装手记",
+  "codex.forbidden_hex.node.experience_familiar.hint": "从契约开始，再完成一次自己的使魔改装。",
+  "codex.forbidden_hex.node.experience_armor.name": "装甲制件与装配手记",
+  "codex.forbidden_hex.node.experience_armor.hint": "查看锻炉与装甲，近处观察一次实际出料。",
+  "codex.forbidden_hex.node.experience_soul.name": "灵魂结晶合阶手记",
+  "codex.forbidden_hex.node.experience_soul.hint": "辨认碎片与结晶，再在源能工作台完成合阶。",
+  "codex.forbidden_hex.node.experience_exploration.name": "遗迹踏查手记",
+  "codex.forbidden_hex.node.experience_exploration.hint": "走进一处遗迹，再比较另一类遗迹。"
 }

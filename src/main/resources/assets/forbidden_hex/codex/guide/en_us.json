@@ -6,7 +6,8 @@
       "A thought · The black fleck on the edge of the book had a notch I could feel with my thumb.",
       "@link/forbidden_hex:sanity|",
       "@link/forbidden_hex:words|",
-      "@link/forbidden_hex:source_energy|"
+      "@link/forbidden_hex:source_energy|",
+      "@link/forbidden_hex:experience_exploration|"
     ],
     [
       "Turn to this chapter's diagrams for replacing the Codex and finding Knowledge Fragments. Each eligible dungeon, abandoned mineshaft, desert pyramid, jungle temple, stronghold library or Ancient City chest has a separate 20% chance to yield one. With mob loot enabled, a qualifying personal kill independently has a 1% chance. Use a fragment to learn a random unknown word, weighted by spellcasting level. Once you know every word, the fragment stays in your hand.",
@@ -72,7 +73,8 @@
     [
       "My first map of the Nether drew two woods in one place. Held to a lamp, roots on one face ran straight into the crowns on the other. Only then did I cut the map in two and label the pieces Upper and Lower.",
       "The map has an upper and a lower layer. Sketch the plants and rock you pass, then compare the terrain as you learn new place names. Name each place as you find it. There are separate chapters for ore veins, woods and remnant settlements. Put a recognizable marker near the portal before setting out.",
-      "A thought · I seem to have traced the rings of that tree on both sheets."
+      "A thought · I seem to have traced the rings of that tree on both sheets.",
+      "@link/forbidden_hex:experience_exploration|"
     ],
     [
       "Gather wood in the Duskroot Woodland and make planks near a furnace. Turn the offcuts into doors, fences and furniture. Collect stone from Cinderstone terrain and save a few full blocks. A Stonecutter works a single block into the shape you need. Use the woodland vegetation to find your way back. The catalog reveals an entry once you have held its material.",
@@ -166,7 +168,8 @@
     [
       "The furnace chimney had long since collapsed. As we approached, ash climbed against the wall and formed an arm. I weighed down my parchment map with a stone. When I returned for it, the paper was intact and the stone had burnt in two.",
       "Look for the ruin in the upper Cinder Hills or Obsidian Tables. The Incineration Spirit guards the arena. It sweeps at close range and throws incendiary shells after you back away. Read its windup, step sideways and keep both sides clear. Shots fired into the arena from outside deal no effective damage.",
-      "A thought · The wider the furnace door swung, the brighter the fire burned."
+      "A thought · The wider the furnace door swung, the brighter the fire burned.",
+      "@link/forbidden_hex:experience_exploration|"
     ],
     [
       "At 40% health or less, the Incineration Spirit ignites and then overheats. See the drops page for a player kill. Trade Ember Gems with the remnants and keep the Furnace Cinder separately.",
@@ -177,7 +180,8 @@
     [
       "Two doors stood open. I was tying a white thread to the third for the walk back when a seam in the stone snapped the end behind me. Whoever asks the way into the court should first ask which door closes on its own.",
       "Find the passage and the court itself in the Nether. The passage leads to the throne hall. At the corridor, check your supplies, equipment and way back. Leave trail markers you can follow on the return trip.",
-      "A thought · The floor behind the door shone from wear. The threshold lay under ash."
+      "A thought · The floor behind the door shone from wear. The threshold lay under ash.",
+      "@link/forbidden_hex:experience_exploration|"
     ],
     [
       "Approach the front of the throne hall and walk through its doorway to start the encounter. Crying Obsidian seals the doors. Gather your team and carry your supplies inside with you.",
@@ -311,7 +315,8 @@
       "See the chapter's diagrams for the slots and yields.",
       "A thought · Leave one shard out and the pieces never quite meet.",
       "@ref/recipe/forbidden_hex:source_soul_fragment|",
-      "@ref/recipe/minecraft:soul_torch|"
+      "@ref/recipe/minecraft:soul_torch|",
+      "@link/forbidden_hex:experience_soul|"
     ],
     [
       "Use at least four shards held in one hand. Each use consumes four and gives a Soul Crystal of random affinity. The crystal lands at your feet if your inventory is full. Read its affinity and resonance tier before choosing a partner.",
@@ -670,7 +675,8 @@
       "@ref/recipe/forbidden_hex:forbidden_hex_wand|",
       "@link/forbidden_hex:wand_tips|",
       "@link/forbidden_hex:wand_handles|",
-      "@link/forbidden_hex:wand_cores|"
+      "@link/forbidden_hex:wand_cores|",
+      "@link/forbidden_hex:experience_wand|"
     ],
     [
       "I knew the core was awake when the tip lit up.",
@@ -756,7 +762,8 @@
       "Thread and silk make wand cores, with the largest spell-power bonuses.",
       "The diagrams list the corresponding parts whose materials you have handled. See Part materials and costs for tiers, trait multipliers and Source Energy costs.",
       "@link/forbidden_hex:wand_part_materials|",
-      "@link/forbidden_hex:wand_parts|"
+      "@link/forbidden_hex:wand_parts|",
+      "@link/forbidden_hex:experience_wand|"
     ]
   ],
   "wand_refined": [
@@ -1489,7 +1496,8 @@
       "Forge construction, part making and assembly have separate entries. Count the parts required by the equipment, then allow for each batch’s yield.",
       "A thought · The hammer marks were as deep as the wear on his soles.",
       "@link/forbidden_hex:forge_setup|",
-      "@link/forbidden_hex:armor_parts|"
+      "@link/forbidden_hex:armor_parts|",
+      "@link/forbidden_hex:experience_armor|"
     ],
     [
       "@link/forbidden_hex:armor_assembly|"
@@ -1505,7 +1513,8 @@
       "@link/forbidden_hex:familiar_parts|",
       "@link/forbidden_hex:familiar_contract|",
       "@link/forbidden_hex:familiar_materials|",
-      "@link/forbidden_hex:familiar_refit|"
+      "@link/forbidden_hex:familiar_refit|",
+      "@link/forbidden_hex:experience_familiar|"
     ],
     [
       "@link/forbidden_hex:familiar_commands|",
@@ -1537,7 +1546,8 @@
       "Leave room to approach the crucible from the side and one block directly beneath it for fire. Make the crucible, then bring a bucket of water. Glass Bottles go in their own slot when needed.",
       "See the chapter's diagrams for the slots and yields.",
       "A thought · I hung the pot high enough to warm my hands from beside it. Why did the pot still want heat?",
-      "@ref/recipe/forbidden_hex:forbidden_hex_crucible|"
+      "@ref/recipe/forbidden_hex:forbidden_hex_crucible|",
+      "@link/forbidden_hex:experience_plants|"
     ],
     [
       "Load the Witch Crucible in Crafting mode as shown in the Slaked Lime Bottle diagram. Fill it with 1,000 mL of water, use ordinary fire and supply Glass Bottles for the output. Crafting has 9 slots and Brewing has 25. Collect the output and clear the inputs before switching tabs.",
@@ -1569,7 +1579,8 @@
       "I put five markers in the same bed and meant to label them after the seeds broke ground. The first shoot was shorter than a knuckle, with a glow at the tip. I labeled it and had another of the same seedling the next day. By autumn I had used thirteen labels and brought home far more than thirteen seeds.",
       "Fire a sapling to collect a fume, then use the Crafting diagram for Transmutation Dust. For seed conversion, choose a fume other than Evil Breath and a compatible plant from the diagram. Both processes use Crafting mode in a full crucible over ordinary fire.",
       "A thought · I have enough dust for the next pot. How many sapling fumes should I put aside?",
-      "@ref/process/forbidden_hex:brewing/transmutation_dust|"
+      "@ref/process/forbidden_hex:brewing/transmutation_dust|",
+      "@link/forbidden_hex:experience_plants|"
     ],
     [
       "Each batch rolls one seed type. Harvest the mature crop to get its herb. The seed list is Mandrake, Henbane, Belladonna, Datura, Aconite, Foxglove, Hellroot, Autumn Crocus, Yew, Ergot, Parasitic Ivy, Fire Moss and Flickergrass. Herbs can make Refined Herb Paste, which adds effect capacity to later potions.",
@@ -3064,7 +3075,8 @@
       "See the chapter's diagrams for the slots and yields.",
       "@link/forbidden_hex:armor_assembly|",
       "@link/forbidden_hex:material_processing|",
-      "@link/forbidden_hex:armor_forge|"
+      "@link/forbidden_hex:armor_forge|",
+      "@link/forbidden_hex:experience_armor|"
     ],
     [
       "Total the parts in the assembly list and then make full batches from this table. Carry left-over parts to the next piece of armor if it uses the same kind. Material catalog entries appear as you obtain them.",
@@ -3073,7 +3085,9 @@
     ]
   ],
   "armor_assembly": [
-    [],
+    [
+      "@link/forbidden_hex:experience_armor|"
+    ],
     [
       "Count the parts in the equipment diagram. Its slots, output and Source cost are shown together.",
       "@link/forbidden_hex:armor_parts|",
@@ -3100,7 +3114,8 @@
       "@link/forbidden_hex:familiar_templates|",
       "@link/forbidden_hex:familiar_materials|",
       "@link/forbidden_hex:familiar_contract|",
-      "@link/forbidden_hex:familiar|"
+      "@link/forbidden_hex:familiar|",
+      "@link/forbidden_hex:experience_soul|"
     ]
   ],
   "familiar_contract": [
@@ -3112,7 +3127,8 @@
       "@link/forbidden_hex:soul_crystal|",
       "@link/forbidden_hex:biomass_compression|",
       "@link/forbidden_hex:familiar_commands|",
-      "@link/forbidden_hex:familiar|"
+      "@link/forbidden_hex:familiar|",
+      "@link/forbidden_hex:experience_familiar|"
     ]
   ],
   "familiar_materials": [
@@ -3133,7 +3149,8 @@
       "@ref/recipe/forbidden_hex:familiar_refitter|",
       "@link/forbidden_hex:familiar_parts|",
       "@link/forbidden_hex:familiar_revival|",
-      "@link/forbidden_hex:familiar|"
+      "@link/forbidden_hex:familiar|",
+      "@link/forbidden_hex:experience_familiar|"
     ],
     [
       "Recall it before refitting."
@@ -3635,6 +3652,129 @@
     [
       "Understanding · Mountain Horse Riding Notes",
       "Learn the original Withered Beasts research and check starting ground, route and cooldown together. A successful dash input does not imply that every obstacle can be crossed."
+    ]
+  ],
+  "experience_plants": [
+    [
+      "Contact · Herb and Tree Notes",
+      "Identify the herb seeds or sapling you obtained. Herb harvests and timber have different uses. Check the original chapter and process diagrams for planting conditions, ingredients and later uses.",
+      "@link/forbidden_hex:herbs|"
+    ],
+    [
+      "Observation · Herb and Tree Notes",
+      "Watching an herb reach maturity or a sapling become a tree nearby records growth. Placing a seed or sapling alone does not show that its site is suitable. Wait for the result of natural or bonemeal growth."
+    ],
+    [
+      "Practice · Herb and Tree Notes",
+      "Watch a crucible finish producing herb seeds or saplings to observe conversion. Prepare Transmutation Dust, then follow the crafting diagram for plants and fumes. This is crucible crafting; the dust is not applied to a plant in the world.",
+      "@link/forbidden_hex:crucible|",
+      "@link/forbidden_hex:fume_collection|"
+    ],
+    [
+      "Understanding · Herb and Tree Notes",
+      "Learning the original Herbs and Trees research connects obtaining, growing and converting plants. Later observations can reveal the earlier general advice. Keep seeds and saplings for replanting, then plan harvests for the oven or brewing.",
+      "@link/forbidden_hex:oven|",
+      "@link/forbidden_hex:brewing|"
+    ]
+  ],
+  "experience_wand": [
+    [
+      "Contact · Wand Casting Notes",
+      "After obtaining a wand, check its three assembled parts and install an inscribed magic core. The wand delivers the spell; the core describes what it does. Check the required resource as well.",
+      "@link/forbidden_hex:wand|",
+      "@link/forbidden_hex:wand_cores|",
+      "@link/forbidden_hex:magic_cores|"
+    ],
+    [
+      "Practice · Wand Casting Notes",
+      "Completing a casting session records practice. A projectile released from the tip may not have hit yet, and a target may resist an effect. Distinguish completing the cast, hitting a target and applying the effect. Rejected or failed sessions do not count as completed.",
+      "@link/forbidden_hex:word_structure|"
+    ],
+    [
+      "Understanding · Wand Casting Notes",
+      "Learn the original Wand research, then check the words for effect, delivery and range. Practise where the result is easy to see before adjusting aim and target. An arm movement or visual effect alone does not establish the result. Ancient spells retain their own requirements.",
+      "@link/forbidden_hex:inscription|",
+      "@link/forbidden_hex:ancient_core_sources|"
+    ]
+  ],
+  "experience_familiar": [
+    [
+      "Contact · Familiar Contract and Refit Notes",
+      "Check a familiar contract for its owner, template and current state. Holding another person's contract does not establish your own bond. Check ownership before summoning, storing or refitting.",
+      "@link/forbidden_hex:familiar_contract|"
+    ],
+    [
+      "Observation · Familiar Contract and Refit Notes",
+      "Finish making your own contract at a Familiar Workbench to record establishment. Follow the original diagram for the template, soul crystal and materials. Wait for the contract to reach the result slot; a preview, energy wait or blocked output is not completion.",
+      "@link/forbidden_hex:familiar_templates|",
+      "@link/forbidden_hex:familiar_materials|"
+    ],
+    [
+      "Practice · Familiar Contract and Refit Notes",
+      "Store your own familiar, then prepare replacement materials by part and supply Biomass. A completed refit records practice and keeps the contract's identity. Viewing a quote or making no changes does not count as a refit.",
+      "@link/forbidden_hex:familiar_refit|"
+    ],
+    [
+      "Understanding · Familiar Contract and Refit Notes",
+      "Learn the original Familiar research and consider ownership, state, materials and commands together. Skills and recovery have separate chapters. Consult them when needed; this note never requires injuring or losing a familiar.",
+      "@link/forbidden_hex:familiar|",
+      "@link/forbidden_hex:familiar_commands|",
+      "@link/forbidden_hex:familiar_skills|",
+      "@link/forbidden_hex:familiar_revival|"
+    ]
+  ],
+  "experience_armor": [
+    [
+      "Contact · Armor Part and Assembly Notes",
+      "After encountering an Armor Forge or finished armor, distinguish fabrication from assembly. Fabrication turns raw materials into parts; assembly consumes parts for a particular armor type and equipment slot. Use the diagram for each step.",
+      "@link/forbidden_hex:forge_setup|"
+    ],
+    [
+      "Observation · Armor Part and Assembly Notes",
+      "Watch the forge deliver parts or armor nearby to record an observation. Automatic progress and hammer assistance both require the output to arrive. Watching production teaches the process without claiming that you personally crafted the batch.",
+      "@link/forbidden_hex:armor_parts|",
+      "@link/forbidden_hex:armor_assembly|"
+    ],
+    [
+      "Understanding · Armor Part and Assembly Notes",
+      "Learn the original Armor Forging research. Count the assembly parts first, then check each fabrication batch's yield. Save shared parts for other equipment and check the armor type and slot for dedicated parts. Include batch sizes and reusable leftovers when costing a full set.",
+      "@link/forbidden_hex:armor_forge|",
+      "@link/forbidden_hex:material_processing|"
+    ]
+  ],
+  "experience_soul": [
+    [
+      "Contact · Soul Crystal Tiering Notes",
+      "After obtaining a soul fragment or crystal, distinguish the two. Four fragments can form one crystal. Check a crystal's affinity, resonance tier and neutralized state rather than pairing by color alone.",
+      "@link/forbidden_hex:soul_crystal|"
+    ],
+    [
+      "Practice · Soul Crystal Tiering Notes",
+      "Actually produce a tier II or III crystal at a Source Workbench to record tiering practice. Put the two inputs in separate slots, with matching affinity and tier and their original active state. Check the recipe and energy, then wait for the result. Finding a high-tier crystal only proves possession."
+    ],
+    [
+      "Understanding · Soul Crystal Tiering Notes",
+      "Learn the original Soul Crystal research before choosing between further tiering and familiar creation. Tier, affinity and neutralization are separate conditions. Tier III is the resonance limit. This note requires neither wasting crystals nor repeating invalid combinations.",
+      "@link/forbidden_hex:familiar_parts|",
+      "@link/forbidden_hex:familiar_contract|"
+    ]
+  ],
+  "experience_exploration": [
+    [
+      "Visit · Ruin Survey Notes",
+      "Enter a ruin to begin a survey. Woodland altars, ruined herbalist huts, abandoned woodland camps and ruined wayside wells in the Overworld, plus Incineration Ruins and the Ember Court in the Nether, can record a visit. A distant view or possession of loot alone is not entry.",
+      "@link/forbidden_hex:forbidden_codex|"
+    ],
+    [
+      "Comparison · Ruin Survey Notes",
+      "After entering at least two different kinds of ruin, compare their clues. Another ruin of the same kind does not count as a new kind. Compare Overworld sites or combine visits from both dimensions. Note entrances, rooms and item locations before drawing conclusions.",
+      "@link/forbidden_hex:ember_nether|"
+    ],
+    [
+      "Understanding · Ruin Survey Notes",
+      "Learn the original Forbidden Codex research and keep observations separate from guesses. Entering a ruin does not prove that you read its inscriptions; finding an object does not establish its past use. Follow the Incineration and Court chapters for more detail. This note requires no guard or boss kill.",
+      "@link/forbidden_hex:incineration|",
+      "@link/forbidden_hex:ember_court|"
     ]
   ]
 }

@@ -242,7 +242,12 @@ public class CrucibleBlockEntity extends BlockEntity implements dev.architectury
             if (level instanceof net.minecraft.server.level.ServerLevel server) {
                 com.example.akaishi.forbidden.forge.CodexExperienceNotes.brewingCompleted(server, worldPosition);
             }
-        } else outputs.add(result);
+        } else {
+            outputs.add(result);
+            if (level instanceof net.minecraft.server.level.ServerLevel server) {
+                com.example.akaishi.forbidden.forge.CodexExperienceNotes.plantConverted(server, worldPosition, List.of(result));
+            }
+        }
         resetBatch();
         changed();
     }

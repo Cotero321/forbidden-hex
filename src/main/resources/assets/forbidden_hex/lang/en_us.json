@@ -4258,5 +4258,17 @@
   "item.forbidden_hex.wayside_well_note": "Faded Well Notice",
   "lore.forbidden_hex.wayside_well_note.1": "“The well has run dry. Follow the old road to find a stream.”",
   "lore.forbidden_hex.wayside_well_note.2": "The corner of the paper still bears notes on replacing the well rope and clearing rubble.",
-  "structure.forbidden_hex.ruined_wayside_well": "Ruined Wayside Well"
+  "structure.forbidden_hex.ruined_wayside_well": "Ruined Wayside Well",
+  "codex.forbidden_hex.node.experience_plants.name": "Herb and Tree Notes",
+  "codex.forbidden_hex.node.experience_plants.hint": "Find seeds or saplings, then watch growth and crucible conversion.",
+  "codex.forbidden_hex.node.experience_wand.name": "Wand Casting Notes",
+  "codex.forbidden_hex.node.experience_wand.hint": "Prepare a wand and complete a casting session.",
+  "codex.forbidden_hex.node.experience_familiar.name": "Familiar Contract and Refit Notes",
+  "codex.forbidden_hex.node.experience_familiar.hint": "Begin with a contract, then refit your own familiar.",
+  "codex.forbidden_hex.node.experience_armor.name": "Armor Part and Assembly Notes",
+  "codex.forbidden_hex.node.experience_armor.hint": "Inspect the forge or armor and watch a batch finish nearby.",
+  "codex.forbidden_hex.node.experience_soul.name": "Soul Crystal Tiering Notes",
+  "codex.forbidden_hex.node.experience_soul.hint": "Identify fragments and crystals, then finish tiering at a Source Workbench.",
+  "codex.forbidden_hex.node.experience_exploration.name": "Ruin Survey Notes",
+  "codex.forbidden_hex.node.experience_exploration.hint": "Enter one ruin, then compare a different kind."
 }
