@@ -61,6 +61,7 @@ import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ItemLike;
 
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
@@ -181,11 +182,25 @@ public final class AkaishiForbiddenCreativeTabs {
         var familyOrder = Comparator.comparing(MaterialCatalog.Entry::category)
                 .thenComparing(MaterialCatalog.Entry::tier)
                 .thenComparing(MaterialCatalog.Entry::dossierId);
-        FamiliarMaterialItems.definitions().values().stream()
+        var sortedMaterials = FamiliarMaterialItems.definitions().values().stream()
                 .sorted(Comparator.comparing((FamiliarMaterialItems.Definition material) ->
                                 MaterialCatalog.familyForItem(material.item().getId()), Comparator.nullsLast(familyOrder))
                         .thenComparing(FamiliarMaterialItems.Definition::id))
-                .forEach(material -> accept(output, material.item()));
+                .toList();
+        var activated = new ArrayList<ItemStack>();
+        for (var material : sortedMaterials) {
+            var base = new ItemStack(material.item().get());
+            var family = MaterialCatalog.familyForItem(material.item().getId());
+            if (family != null && family.activated()) {
+                // Living vine thread is already active in its original, untagged form.
+                activated.add(base);
+                continue;
+            }
+            output.accept(base);
+            ItemStack result = FamiliarMaterialItems.activatedCopy(base);
+            if (!result.isEmpty()) activated.add(result);
+        }
+        activated.forEach(output::accept);
     }
 
     private static void addEquipmentToolsItems(CreativeModeTab.Output output) {

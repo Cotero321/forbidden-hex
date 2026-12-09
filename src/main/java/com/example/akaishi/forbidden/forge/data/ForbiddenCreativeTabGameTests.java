@@ -3,6 +3,7 @@ package com.example.akaishi.forbidden.forge.data;
 import com.example.akaishi.AkaishiMod;
 import com.example.akaishi.forbidden.alchemy.AlchemyContent;
 import com.example.akaishi.forbidden.altar.SourceAltarContent;
+import com.example.akaishi.forbidden.altar.workbench.SourceCrafting;
 import com.example.akaishi.forbidden.altar.workbench.SourceWorkbenchContent;
 import com.example.akaishi.forbidden.armor.ArmorForgeContent;
 import com.example.akaishi.forbidden.armor.ArmorForgePart;
@@ -229,19 +230,50 @@ public final class ForbiddenCreativeTabGameTests {
     }
 
     private static void checkMaterialOrder(GameTestHelper helper, Collection<ItemStack> items) {
-        List<String> expected = new ArrayList<>();
-        for (var category : MaterialCatalog.Category.values()) {
-            for (var tier : MaterialCatalog.Tier.values()) {
-                MaterialCatalog.families().stream().filter(family -> family.category() == category && family.tier() == tier)
-                        .sorted(java.util.Comparator.comparing(MaterialCatalog.Entry::dossierId))
-                        .map(family -> family.itemId().getPath()).forEach(expected::add);
+        List<String> ordinary = new ArrayList<>();
+        List<String> activated = new ArrayList<>();
+        var families = MaterialCatalog.families().stream()
+                .sorted(java.util.Comparator.comparing(MaterialCatalog.Entry::category)
+                        .thenComparing(MaterialCatalog.Entry::tier).thenComparing(MaterialCatalog.Entry::dossierId))
+                .toList();
+        for (var family : families) {
+            String id = family.itemId().getPath();
+            if (family.activated()) {
+                activated.add(id);
+            } else {
+                ordinary.add(id);
+                if (family.activationTarget() != null) activated.add(id);
             }
         }
-        expected.addAll(List.of("alchemical_white_salt", "antimagic_crystal", "dream_crystal",
+        ordinary.addAll(List.of("alchemical_white_salt", "antimagic_crystal", "dream_crystal",
                 "resilient_vine_core", "soul_bone_block", "void_obsidian"));
-        var actual = items.stream().map(stack -> BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath())
-                .filter(FAMILIAR_MATERIALS::contains).toList();
-        helper.assertTrue(actual.equals(expected), "Incorrect assembly material order");
+        List<ItemStack> slots = List.copyOf(items);
+        int split = slots.size() - activated.size();
+        helper.assertTrue(activated.size() == 56 && split >= ordinary.size(), "Missing activated material group");
+        List<String> actualOrdinary = slots.subList(split - ordinary.size(), split).stream().map(stack -> {
+            helper.assertTrue(!stack.hasTag(), "Unexpected NBT on an ordinary creative material");
+            return BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath();
+        }).toList();
+        helper.assertTrue(actualOrdinary.equals(ordinary), "Incorrect ordinary material order");
+        List<String> actualActivated = slots.subList(split, slots.size()).stream().map(stack -> {
+            String id = BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath();
+            if (id.equals("active_vine_silk")) {
+                helper.assertTrue(!stack.hasTag(), "Living vine thread must retain its intrinsic activation");
+            } else {
+                helper.assertTrue(FamiliarMaterialItems.isActivated(stack) && !FamiliarMaterialItems.isActivatable(stack),
+                        "Invalid activated material: " + id);
+            }
+            return id;
+        }).toList();
+        helper.assertTrue(actualActivated.equals(activated), "Incorrect activated material order");
+
+        var copperTip = (SourceCrafting) helper.getLevel().getRecipeManager().byKey(
+                new ResourceLocation(AkaishiMod.MOD_ID, "wand_parts/tip_storm_copper_active")).orElseThrow();
+        var copper = FamiliarMaterialItems.item("storm_copper").get();
+        for (var stack : slots) {
+            if (stack.is(copper)) helper.assertTrue(copperTip.acceptsCenter(stack) == FamiliarMaterialItems.isActivated(stack),
+                    "Wand tip recipe must accept only the activated creative copper");
+        }
     }
 
     private static void rebuild(GameTestHelper helper, boolean permissions) {
@@ -347,6 +379,12 @@ public final class ForbiddenCreativeTabGameTests {
         AkaishiWandItems.parts().values().forEach(part -> output.accept(part.get()));
         output.accept(ChimeraDropItems.HIDE.get());
         for (String material : FAMILIAR_MATERIALS) output.accept(FamiliarMaterialItems.item(material).get());
+        for (var entry : MaterialCatalog.entries()) {
+            if (entry.parentId() != null) {
+                var raw = new ItemStack(FamiliarMaterialItems.item(entry.itemId().getPath()).get());
+                output.accept(FamiliarMaterialItems.activatedCopy(raw));
+            }
+        }
         familiarItems().forEach(output::accept);
         transmutationItems().forEach(output::accept);
         return expected;
