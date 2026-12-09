@@ -1,6 +1,6 @@
 package com.example.akaishi.forbidden.mixin;
 
-import com.example.akaishi.forbidden.magic.MagicAttributes;
+import com.example.akaishi.forbidden.armor.ArmorTraitEffects;
 import java.util.ArrayList;
 import java.util.Optional;
 import java.util.stream.Collectors;
@@ -28,13 +28,19 @@ public abstract class ArmorEffectDurationMixin {
                 || incoming.getEffect().isInstantenous()
                 || incoming.getEffect().getCategory() != MobEffectCategory.HARMFUL) return incoming;
 
-        double reduction = MagicAttributes.negativeDurationShortening(target);
-        int duration = Math.max(1, (int) Math.round(incoming.getDuration() * (1 - reduction)));
-        return duration == incoming.getDuration() ? incoming : forbiddenHex$copyEffect(incoming, duration);
+        int original = incoming.getDuration();
+        int duration = ArmorTraitEffects.shortened(target, incoming);
+        if (!ArmorTraitEffects.eligible(incoming.getEffect()) && duration == original) return incoming;
+        MobEffectInstance copy = forbiddenHex$copyEffect(incoming, duration);
+        if (ArmorTraitEffects.eligible(incoming.getEffect())) {
+            ((ArmorTraitEffects.Budget)copy).forbiddenHex$budget(ArmorTraitEffects.limit(original) - (original - duration));
+        }
+        return copy;
     }
 
     private static MobEffectInstance forbiddenHex$copyEffect(MobEffectInstance incoming, int duration) {
-        MobEffectInstance hidden = ((MobEffectInstanceAccess) incoming).forbiddenHex$getHiddenEffect();
+        ArmorTraitEffects.Budget budget = (ArmorTraitEffects.Budget)incoming;
+        MobEffectInstance hidden = budget.forbiddenHex$hidden();
         MobEffectInstance hiddenCopy = hidden == null ? null : forbiddenHex$copyEffect(hidden, hidden.getDuration());
         Optional<MobEffectInstance.FactorData> factors = incoming.getFactorData().flatMap(data ->
                 MobEffectInstance.FactorData.CODEC.encodeStart(NbtOps.INSTANCE, data)
@@ -45,6 +51,7 @@ public abstract class ArmorEffectDurationMixin {
                 incoming.isAmbient(), incoming.isVisible(), incoming.showIcon(), hiddenCopy, factors);
         copy.setCurativeItems(incoming.getCurativeItems().stream().map(ItemStack::copy)
                 .collect(Collectors.toCollection(ArrayList::new)));
+        ((ArmorTraitEffects.Budget)copy).forbiddenHex$budget(budget.forbiddenHex$budget());
         return copy;
     }
 }

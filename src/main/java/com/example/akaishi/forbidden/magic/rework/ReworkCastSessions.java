@@ -4,6 +4,8 @@ import com.example.akaishi.forbidden.magic.rework.ReworkWordCatalog.MainDelivery
 import com.example.akaishi.forbidden.magic.rework.ReworkWordCatalog.WordKey;
 import java.math.BigInteger;
 import java.util.*;
+import java.util.function.BooleanSupplier;
+import java.util.function.LongSupplier;
 
 /** One player's transient server-thread coordinator. No client input or world effect is executed.
  * Package commit is an opaque paid-budget handoff to a separately authorized world consumer.
@@ -23,9 +25,13 @@ public final class ReworkCastSessions {
         default boolean releasedValid() { return valid(); }
         default boolean permitsReleasedTarget(String effectId, UUID target) { return permitsTarget(effectId, target); }
     }
+    record StandingWindup(ExactValue boosted, ExactValue normal, LongSupplier clock, BooleanSupplier retained) {}
+
     public static final class Session {
         private final ReworkCastSessions owner;
-        private final long intent, readyTick, naturalEnd;
+        private final long intent, started;
+        private long readyTick, naturalEnd;
+        private StandingWindup standing;
         private final ReworkCompiledPlan plan;
         private final Host host;
         private final boolean channel, charged;
@@ -45,11 +51,34 @@ public final class ReworkCastSessions {
                         ReworkCompiledPlan plan, Host host, boolean channel, boolean charged) {
             this.owner=owner; this.intent=intent; this.readyTick=readyTick; this.naturalEnd=naturalEnd;
             this.plan=plan; this.host=host; this.channel=channel; this.charged=charged;
+            this.started=readyTick-plan.windupTicks();
         }
         public State state() { return state; }
         public Stop stopReason() { return stop; }
         public long intent() { return intent; }
-        public long readyTick() { return readyTick; }
+        public long readyTick() {
+            // Direct executors can query or commit before the owner's end-of-tick advance.
+            if (standing != null) refreshWindup(standing.clock().getAsLong());
+            return readyTick;
+        }
+
+        private void refreshWindup(long now) {
+            if (standing == null) return;
+            if (now > readyTick || state != State.WINDUP && state != State.READY) {
+                standing = null;
+                return;
+            }
+            if (standing.retained().getAsBoolean()) return;
+            // The first interrupted tick earns normal speed. Only earlier ticks earned the boost.
+            long completedTicks = Math.max(0, now - started - 1);
+            ExactValue remaining = standing.boosted().subtract(ExactValue.of(completedTicks));
+            long normalTicks = remaining.multiply(standing.normal()).divide(standing.boosted()).ceilPriceIntExact();
+            long revised = add(add(started, completedTicks), normalTicks);
+            naturalEnd = add(naturalEnd, revised - readyTick);
+            readyTick = revised;
+            if (now < revised) state = State.WINDUP;
+            standing = null;
+        }
         Host host() { return host; }
         /** The frozen plan this session was admitted with (package-private: executors in this package only). */
         ReworkCompiledPlan plan() { return plan; }
@@ -151,28 +180,30 @@ public final class ReworkCastSessions {
 
     /** Intent is a strictly increasing connection-local nonce, never a deserialized session ID. */
     public Session begin(long intent, ReworkCompiledPlan plan, Host host, long now) {
-        return begin(intent,plan,host,now,false);
+        return begin(intent,plan,host,now,false,null);
     }
     /** Only the detached-carrier world consumer may open these; a plain begin still rejects them. */
     public Session beginDetached(long intent, ReworkCompiledPlan plan, Host host, long now) {
-        if (!detached(plan)) throw bad("Plan is not a detached carrier plan");
-        return begin(intent,plan,host,now,true);
+        return begin(intent,plan,host,now,true,null);
     }
-    private Session begin(long intent, ReworkCompiledPlan plan, Host host, long now, boolean allowDetached) {
+    Session begin(long intent, ReworkCompiledPlan plan, Host host, long now, boolean allowDetached, StandingWindup standing) {
+        if (allowDetached && !detached(plan)) throw bad("Plan is not a detached carrier plan");
         observe(now); tick(intent); Objects.requireNonNull(host); validatePlan(plan,allowDetached);
         if (operating || busy() || hasIntent && intent<=lastIntent) return null;
         long ready=add(now,plan.windupTicks());
         boolean channel=plan.effects().get(0).schedule().topology()==ReworkSchedule.Topology.CHANNEL;
         long end=add(ready,channel?plan.price().packages().size()*20L:1);
+        long maxDelay = standing == null ? 0 : standing.normal().ceilPriceIntExact() - plan.windupTicks();
         if (plan.effects().get(0).schedule().topology()==ReworkSchedule.Topology.STATE_ONCE)
-            add(ready,plan.effects().get(0).output().finalDurationTicks());
-        add(end,Math.max(plan.cooldownTicks(),6)); // Every possible end deadline is representable before payment.
+            add(add(ready,maxDelay),plan.effects().get(0).output().finalDurationTicks());
+        add(add(end,maxDelay),Math.max(plan.cooldownTicks(),6)); // Includes losing the opening standing bonus.
         operating=true;
         try {
             if (!host.valid() || !cooldowns.readiness(now,plan.cooldownKeys()).ready()) return null;
             current=new Session(this,intent,ready,end,plan,host,channel,
                     plan.syntax().normalizedWords().stream().anyMatch(w->w.label().equals(WordKey.CHARGE.label())));
             current.detached=allowDetached;
+            if (maxDelay > 0) current.standing=standing;
             hasIntent=true; lastIntent=intent;
             return current;
         } finally { operating=false; }
@@ -192,7 +223,7 @@ public final class ReworkCastSessions {
                 || session.state==State.ROLLBACK_PENDING || session.state==State.QUARANTINED) return null;
         int index=session.grants.size();
         if (index>=session.plan.price().packages().size()) return null;
-        long due=add(session.readyTick,index*20L);
+        long due=add(session.readyTick(),index*20L);
         if (now<due) return null;
         if (now>due) { cancel(session,Stop.MISSED_TICK,now); return null; }
         operating=true;
@@ -475,6 +506,7 @@ public final class ReworkCastSessions {
         observe(now); Session session=current;
         if (operating || session==null || session.state==State.ENDED || session.state==State.QUARANTINED || session.lastAdvance==now) return;
         if (now<session.lastAdvance) throw bad("Session clock moved backwards");
+        session.refreshWindup(now);
         session.lastAdvance=now; operating=true;
         try {
             if (session.rollback!=null) { failUnsubmitted(session,session.stop==null?Stop.ERROR:session.stop,now); return; }

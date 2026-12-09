@@ -98,7 +98,7 @@ public final class AncientCastRuntime {
             };
             var output = effect.wandOutputFactor().multiply(gearValue(Math.max(.05f, 1 + totalSpellPower(caster, parts))));
             var cost = effect.wordCostFactors().partFactor();
-            if (spell.source() != MagicSource.SAN) cost = cost.multiply(gearValue(MagicAttributes.manaCostMultiplier(caster)));
+            if (spell.source().isMana()) cost = cost.multiply(gearValue(MagicAttributes.manaCostMultiplier(caster)));
             plan = new Plan(spell, LegacyResourceProjection.projectForDisplay(output),
                     ExactValue.of(spell.price()).multiply(cost).ceilNonNegativePrice().max(BigInteger.ONE),
                     cooldown, windup, LegacyResourceProjection.projectForDisplay(cdFactor));
@@ -524,7 +524,7 @@ public final class AncientCastRuntime {
     }
 
     static PaymentReceipt.CarrierAccount account(ItemStack wand, MagicState state, MagicSource source) {
-        var cap = LegacyResourceProjection.importFiniteFloat(WandModifiers.extraPoolCapacity(WandItem.parts(wand), state.poolCapacity(), source));
+        var cap = LegacyResourceProjection.importFiniteFloat(WandModifiers.extraPoolCapacity(WandItem.parts(wand), state.poolCapacity(source), source));
         return new PaymentReceipt.CarrierAccount() {
             public ItemStack carrier() { return wand; }
             public boolean supportsExactBalance() { return true; }

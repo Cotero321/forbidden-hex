@@ -64,10 +64,12 @@ public final class BrewingStatusEffectEvents {
     }
     @SubscribeEvent(priority = EventPriority.LOWEST) public static void damage(LivingDamageEvent event) {
         LivingEntity victim = event.getEntity();
-        if (victim.level().isClientSide || SECONDARY.get() || event.getAmount() <= 0) return;
+        if (victim.level().isClientSide || SECONDARY.get() || event.getAmount() <= 0
+                || com.example.akaishi.forbidden.armor.ArmorTraitCombat.counter(event.getSource())) return;
+        float originalAttack = com.example.akaishi.forbidden.armor.ArmorTraitCombat.primaryDamage(victim, event.getSource(), event.getAmount());
         Entity attackerEntity = event.getSource().getEntity();
         if (attackerEntity instanceof LivingEntity attacker && allowed(victim, attacker) && has(victim, REFLECTION))
-            secondary(() -> attacker.hurt(victim.damageSources().thorns(victim), event.getAmount() * (.15F + .05F * s(victim, REFLECTION))));
+            secondary(() -> attacker.hurt(victim.damageSources().thorns(victim), originalAttack * (.15F + .05F * s(victim, REFLECTION))));
         if (has(victim, EXPLOSIVE) && !has(victim, INERT)) {
             long now = victim.level().getGameTime();
             long last = victim.getPersistentData().getLong("forbidden_hex_brewing_explosion");

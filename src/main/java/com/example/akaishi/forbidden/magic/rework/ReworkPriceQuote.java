@@ -138,6 +138,10 @@ public final class ReworkPriceQuote {
     }
 
     public static Quote quote(List<EffectCost> effects, List<StructureCost> structures) {
+        return quote(effects, structures, ExactValue.ONE);
+    }
+
+    static Quote quote(List<EffectCost> effects, List<StructureCost> structures, ExactValue equipmentCost) {
         Objects.requireNonNull(effects, "effects"); Objects.requireNonNull(structures, "structures");
         if (effects.isEmpty() || effects.size() > MAX_EFFECTS) throw invalid("Quote needs 1..2 effects");
         if (structures.size() > MAX_STRUCTURES) throw invalid("Too many structure items");
@@ -162,7 +166,7 @@ public final class ReworkPriceQuote {
             List<Contribution> lines = new ArrayList<>(effects.size() * (structures.size() + 1));
             for (EffectCost effect : effects) {
                 lines.add(contribution(ContributionKind.EFFECT, effect, effect.effectId(),
-                        effect.rawEffectPrice(j), effect.ownWordFactors(), ExactValue.ONE));
+                        effect.rawEffectPrice(j), effect.ownWordFactors(), ExactValue.ONE, equipmentCost));
             }
             if (j == 0) {
                 for (StructureCost structure : structures) {
@@ -174,7 +178,7 @@ public final class ReworkPriceQuote {
                         if (ownership == null) continue;
                         ExactValue share = structure.baseCostU().multiply(effect.baseCostU()).divide(ownerK);
                         lines.add(contribution(ContributionKind.STRUCTURE, effect, structure.structureId(), share,
-                                ownership.ownWordFactors(), ownership.structureOnlyFactor()));
+                                ownership.ownWordFactors(), ownership.structureOnlyFactor(), equipmentCost));
                     }
                 }
             }
@@ -189,12 +193,12 @@ public final class ReworkPriceQuote {
     }
 
     private static Contribution contribution(ContributionKind kind, EffectCost owner, String word,
-                                               ExactValue unmodified, WordFactors factors, ExactValue structureOnly) {
+                                               ExactValue unmodified, WordFactors factors, ExactValue structureOnly, ExactValue equipmentCost) {
         ExactValue rawPart = factors.rawPartProduct();
         ExactValue clampedPart = SpellReworkMath.clampPartCost(rawPart);
         ExactValue price = unmodified.multiply(clampedPart).multiply(factors.sourceFactor())
                 .multiply(factors.inkFactor()).multiply(structureOnly)
-                .multiply(owner.coverageFactor()).multiply(owner.durationFactor());
+                .multiply(owner.coverageFactor()).multiply(owner.durationFactor()).multiply(equipmentCost);
         return new Contribution(kind, owner.effectId(), word, unmodified, rawPart, clampedPart,
                 factors.sourceFactor(), factors.inkFactor(), structureOnly,
                 owner.coverageFactor(), owner.durationFactor(), price);

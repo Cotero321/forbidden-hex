@@ -86,7 +86,7 @@ public final class InfernalRituals implements ManuscriptRite {
         MagicState magic = MagicStates.state(actor);
         if (magic == null) return message("mana_full");
         int pool = MagicStates.POOL_LIFE;
-        var room = LegacyResourceProjection.importFiniteFloat(magic.poolCapacity()).subtract(magic.poolExact(pool))
+        var room = LegacyResourceProjection.importFiniteFloat(magic.poolCapacity(MagicStates.sourceOfPool(pool))).subtract(magic.poolExact(pool))
                 .clamp(ExactValue.ZERO, ExactValue.of(40)).divide(5);
         int units = room.numerator().divide(room.denominator()).intValueExact();
         if (apply) units = Math.min(units, state.getInt("HalfHealth"));

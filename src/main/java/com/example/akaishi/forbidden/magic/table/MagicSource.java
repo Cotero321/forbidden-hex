@@ -39,6 +39,10 @@ public enum MagicSource {
     /** 缺键默认源（§16.2：存档缺 `source` 时回退到此） */
     public static final MagicSource DEFAULT = LIFE;
 
+    public boolean isMana() {
+        return this == WHITE || this == DARK;
+    }
+
     private final String id;
     private final String label;
     private final int rgb;

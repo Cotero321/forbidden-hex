@@ -216,10 +216,12 @@ public final class ReworkDirectCasts {
                     // 断 (Q1=A): only the planned items; one that ended meanwhile is simply not counted.
                     applied[0]=ReworkSever.apply(cast.target,severPlan)>0;
                 } else if (effect.word().label().equals(WordKey.STRIKE.label()) || siphon) {
-                    applied[0]=cast.target.hurt(ReworkDamageTypes.source(cast.caster.serverLevel(),cast.caster,effect.context().wordInk().id()),nativeAmount);
+                    var hit = com.example.akaishi.forbidden.armor.ArmorTraitCombat.directSpell(cast.target,
+                            ReworkDamageTypes.source(cast.caster.serverLevel(),cast.caster,effect.context().wordInk().id()),nativeAmount);
+                    applied[0] = hit.accepted();
                     observed[0]=Math.max(0,before-cast.target.getHealth());
                     // 汲 (Q2=A): one direct pulse per session, so the whole 2HP cap is still free here.
-                    if (siphon && applied[0]) ReworkSiphon.restore(cast.caster,effect,cast.target,observed[0],0);
+                    if (siphon && applied[0]) ReworkSiphon.restore(cast.caster,effect,cast.target,hit.primaryLoss(),0);
                 } else if (effect.word().label().equals(WordKey.WARD.label())) {
                     applied[0]=cast.state.reworkWard().install(cast.session.intent(),payload.amount(),effect.output().finalDurationTicks(),now);
                     com.example.akaishi.forbidden.magic.visual.WardVisualEvents.flush(cast.caster,cast.state.reworkWard(),net.minecraft.world.phys.Vec3.ZERO);

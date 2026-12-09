@@ -78,12 +78,18 @@ public final class WandHudPainter {
 
     public static PoolRead read(ItemStack wand, MagicSource source) {
         return readSource(source, WandItem.extra(wand, source),
-                WandModifiers.extraPoolCapacity(WandItem.parts(wand), ClientMagicData.snapshot().poolCapacity(), source));
+                WandModifiers.extraPoolCapacity(WandItem.parts(wand), capacity(source), source));
+    }
+
+    private static float capacity(MagicSource source) {
+        float base = ClientMagicData.snapshot().poolCapacity();
+        return source.isMana() ? base * com.example.akaishi.forbidden.magic.MagicAttributes.manaCapacityMultiplier(
+                net.minecraft.client.Minecraft.getInstance().player) : base;
     }
 
     static PoolRead readSource(MagicSource source, float extra, float extraCap) {
         ClientMagicData.Snapshot snap = ClientMagicData.snapshot();
-        float base = snap.poolCapacity();
+        float base = capacity(source);
         float main;
         float mainCap;
         switch (source) {

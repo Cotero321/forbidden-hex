@@ -7,7 +7,6 @@ import dev.architectury.registry.registries.RegistrarManager;
 import dev.architectury.registry.registries.RegistrySupplier;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.util.valueproviders.UniformInt;
-import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.DropExperienceBlock;
 import net.minecraft.world.level.block.FallingBlock;
@@ -80,9 +79,4 @@ public final class NetherTerrainBlocks {
 
     public static List<RegistrySupplier<Block>> all() { return List.copyOf(ALL); }
     public static List<RegistrySupplier<Block>> ores() { return List.copyOf(ORES); }
-
-    public static void addCreativeItems(CreativeModeTab.Output output) {
-        ALL.forEach(block -> output.accept(block.get()));
-        ORES.forEach(block -> output.accept(block.get()));
-    }
 }

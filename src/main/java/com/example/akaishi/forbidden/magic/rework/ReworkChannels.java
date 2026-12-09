@@ -230,7 +230,8 @@ public final class ReworkChannels {
         boolean[] landed = {false};
         var source = ReworkDamageTypes.source(cast.caster.serverLevel(), cast.caster, effect.context().wordInk().id(),
                 cast.plan[0].modifiers().armorIgnoreRatio());
-        boolean committed = engine.deliver(ticket, now, () -> landed[0] = target.hurt(source, damage));
+        boolean committed = engine.deliver(ticket, now, () -> landed[0] =
+                com.example.akaishi.forbidden.armor.ArmorTraitCombat.directSpell(target, source, damage).accepted());
         if (!committed) return;
         if (landed[0]) cast.hits++;
         if (stream != null) stream.emit(landed[0] ? ReworkCastFx.Phase.HIT : ReworkCastFx.Phase.RESISTED,

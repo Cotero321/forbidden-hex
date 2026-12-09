@@ -35,7 +35,7 @@ public final class MagicPayment {
 
     public static PaymentReceipt pay(Player player, MagicSource source, float cost, PaymentReceipt.CarrierAccount account) {
         if (!eligible(player) || source == null || !Float.isFinite(cost) || cost < 0) return null;
-        if (source != MagicSource.SAN) cost *= com.example.akaishi.forbidden.magic.MagicAttributes.manaCostMultiplier(player);
+        if (source.isMana()) cost *= com.example.akaishi.forbidden.magic.MagicAttributes.manaCostMultiplier(player);
         if (!Float.isFinite(cost)) return null;
         return payExact(player, source, LegacyResourceProjection.importFiniteFloat(cost), account, false);
     }

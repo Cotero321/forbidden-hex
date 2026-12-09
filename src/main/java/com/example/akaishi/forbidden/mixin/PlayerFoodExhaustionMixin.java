@@ -37,7 +37,9 @@ public class PlayerFoodExhaustionMixin {
             @Local(argsOnly = true) DamageSource source) {
         float previousHealth = victim.getHealth();
         setHealth.call(victim, health);
+        float loss = previousHealth - victim.getHealth();
         ChimeraEntity.settleGreedHealthDamage(victim, source, previousHealth);
+        com.example.akaishi.forbidden.armor.ArmorTraitCombat.afterHealthLoss(victim, source, loss);
     }
 
     @ModifyVariable(method = "causeFoodExhaustion", at = @At("HEAD"), argsOnly = true, ordinal = 0)

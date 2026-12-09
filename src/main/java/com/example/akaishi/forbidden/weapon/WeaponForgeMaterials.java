@@ -16,7 +16,6 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import org.jetbrains.annotations.Nullable;
 
 /** Resolve actual registry identities, never a stack's claimed material or stat budget. */
 final class WeaponForgeMaterials {
@@ -113,15 +112,6 @@ final class WeaponForgeMaterials {
     static boolean validBoolean(CompoundTag tag, String key, boolean required) {
         if (!tag.contains(key)) return !required;
         return tag.contains(key, Tag.TAG_BYTE) && (tag.getByte(key) == 0 || tag.getByte(key) == 1);
-    }
-
-    @Nullable
-    static MaterialCatalog.Tier metalTier(ItemStack material) {
-        if (material.isEmpty()) return null;
-        ResourceLocation key = BuiltInRegistries.ITEM.getKey(material.getItem());
-        if (key.equals(EMBER_IRON)) return FamiliarMaterialItems.isActivated(material) ? null : MaterialCatalog.Tier.BASIC;
-        MaterialCatalog.Entry entry = MaterialCatalog.identityForItem(key, FamiliarMaterialItems.isActivated(material));
-        return entry != null && entry.category() == MaterialCatalog.Category.METALS ? entry.tier() : null;
     }
 
     static Component materialName(ItemStack material) {
