@@ -48,7 +48,7 @@ public final class SourceAltarDataProvider implements DataProvider {
                 if (!name.equals("source_altar")) { item(name); icon(name); }
                 loot(name);
             }
-            for (String name : ITEMS) { item(name); icon(name); }
+            for (String name : ITEMS) { item(name); if (!name.equals("philosophers_stone")) icon(name); }
             JsonArray values = new JsonArray();
             BLOCKS.forEach(name -> values.add(id(name)));
             JsonObject tag = json("{\"replace\":false}"); tag.add("values", values);

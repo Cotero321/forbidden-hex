@@ -53,8 +53,13 @@ public final class AlchemyDataProvider implements DataProvider {
         return CompletableFuture.allOf(writes.toArray(CompletableFuture[]::new));
     }
     private static boolean hasAuthoredItemTexture(String name) {
-        return name.equals("stone_fragment") || name.endsWith("_dust")
-                && (name.startsWith("crude_") || name.startsWith("fine_") || name.startsWith("tiny_"));
+        return switch (name) {
+            case "stone_fragment", "moon_salt", "potash", "quicklime",
+                    "iron_oxide", "copper_oxide", "lead_oxide",
+                    "stone_dust", "limestone_dust", "pure_iron_dust" -> true;
+            default -> name.endsWith("_dust")
+                    && (name.startsWith("crude_") || name.startsWith("fine_") || name.startsWith("tiny_"));
+        };
     }
     private static JsonObject json(String text) { return JsonParser.parseString(text).getAsJsonObject(); }
     private static String id(String name) { return "forbidden_hex:forbidden_hex_" + name; }
