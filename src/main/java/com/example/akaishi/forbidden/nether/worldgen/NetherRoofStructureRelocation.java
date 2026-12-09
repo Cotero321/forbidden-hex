@@ -14,9 +14,7 @@ import net.minecraft.world.level.levelgen.structure.pieces.StructurePiecesBuilde
 
 /** Relocates newly generated foreign roof structures before their starts and references are created. */
 public final class NetherRoofStructureRelocation {
-    public static final TagKey<Structure> WHOLE_STRUCTURE = tag("nether_roof_structures");
     public static final TagKey<Structure> EXCLUDED = tag("nether_roof_relocation_excluded");
-    private static final int ROOF_MIN_Y = 123;
     private static final int ROOF_FIRST_AIR_Y = 128;
 
     private NetherRoofStructureRelocation() { }
@@ -26,7 +24,7 @@ public final class NetherRoofStructureRelocation {
                                             Structure.GenerationStub stub) {
         if (!eligible(structure, context, stub.position())) return false;
         BlockPos pos = stub.position();
-        Holder<Biome> lower = context.biomeSource().getNoiseBiome(pos.getX() >> 2, (ROOF_MIN_Y - 4) >> 2,
+        Holder<Biome> lower = context.biomeSource().getNoiseBiome(pos.getX() >> 2, 119 >> 2,
                 pos.getZ() >> 2, context.randomState().sampler());
         return context.validBiome().test(lower);
     }
@@ -34,7 +32,7 @@ public final class NetherRoofStructureRelocation {
     /** The original builder is created exactly once, and every piece receives the same vertical offset. */
     public static void relocate(Structure structure, Structure.GenerationContext context,
                                 Structure.GenerationStub stub, StructurePiecesBuilder pieces) {
-        if (pieces.isEmpty() || !eligible(structure, context, stub.position())) return;
+        if (!entirelyAboveRoof(pieces) || !eligible(structure, context, stub.position())) return;
         var generator = (NoiseBasedChunkGenerator) context.chunkGenerator();
         var box = pieces.getBoundingBox();
         BlockPos pos = stub.position();
@@ -47,8 +45,7 @@ public final class NetherRoofStructureRelocation {
                         context.heightAccessor(), context.randomState()));
             }
         }
-        int referenceY = tagged(structure, context, WHOLE_STRUCTURE) ? box.minY() : pos.getY();
-        int delta = surface - referenceY;
+        int delta = surface - pos.getY();
         // Keep the whole building inside the upper habitat; never clip its roof or cut the divider.
         if (surface <= ROOF_FIRST_AIR_Y || (long) box.minY() + delta < ROOF_FIRST_AIR_Y
                 || (long) box.maxY() + delta >= context.heightAccessor().getMaxBuildHeight()
@@ -67,8 +64,12 @@ public final class NetherRoofStructureRelocation {
         ResourceLocation id = registry.getKey(structure);
         if (id == null || id.getNamespace().equals("minecraft") || id.getNamespace().equals(AkaishiForbiddenMod.MOD_ID)
                 || tagged(structure, context, EXCLUDED)) return false;
-        return tagged(structure, context, WHOLE_STRUCTURE)
-                || anchor.getY() >= ROOF_MIN_Y && anchor.getY() <= ROOF_FIRST_AIR_Y;
+        return anchor.getY() == ROOF_FIRST_AIR_Y;
+    }
+
+    /** Underground or divider-crossing pieces retain their original generation behavior. */
+    public static boolean entirelyAboveRoof(StructurePiecesBuilder pieces) {
+        return !pieces.isEmpty() && pieces.getBoundingBox().minY() >= ROOF_FIRST_AIR_Y;
     }
 
     private static boolean tagged(Structure structure, Structure.GenerationContext context, TagKey<Structure> tag) {

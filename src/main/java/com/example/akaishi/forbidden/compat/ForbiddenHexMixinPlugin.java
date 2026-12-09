@@ -2,7 +2,6 @@ package com.example.akaishi.forbidden.compat;
 
 import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.tree.ClassNode;
-import org.objectweb.asm.tree.IntInsnNode;
 import org.spongepowered.asm.mixin.extensibility.IMixinConfigPlugin;
 import org.spongepowered.asm.mixin.extensibility.IMixinInfo;
 import org.spongepowered.asm.service.MixinService;
@@ -21,10 +20,6 @@ public final class ForbiddenHexMixinPlugin implements IMixinConfigPlugin {
             "special_isDeadOrDying(ZLjava/lang/Object;)Z",
             "getHealthDelta(Lnet/minecraft/world/entity/LivingEntity;)F",
             "setHealthDelta(Lnet/minecraft/world/entity/LivingEntity;F)V");
-    private static final String CHURCH_LOOT_MIXIN =
-            "com.example.akaishi.forbidden.mixin.GoetyRevelationChurchLootHeightMixin";
-    private static final String CHURCH_PROTECTION_MIXIN =
-            "com.example.akaishi.forbidden.mixin.GoetyRevelationChurchProtectionHeightMixin";
     private static final String BLUEPRINT_SOURCE_MIXIN =
             "com.example.akaishi.forbidden.mixin.BlueprintBiomeSourceAccessor";
 
@@ -32,9 +27,6 @@ public final class ForbiddenHexMixinPlugin implements IMixinConfigPlugin {
     public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
         if (BLUEPRINT_SOURCE_MIXIN.equals(mixinClassName)) {
             return supportsBlueprintSource(targetClassName);
-        }
-        if (CHURCH_LOOT_MIXIN.equals(mixinClassName) || CHURCH_PROTECTION_MIXIN.equals(mixinClassName)) {
-            return supportsChurchHook(targetClassName, CHURCH_LOOT_MIXIN.equals(mixinClassName));
         }
         if (!HEALTH_MIXIN.equals(mixinClassName)) {
             return true;
@@ -68,33 +60,6 @@ public final class ForbiddenHexMixinPlugin implements IMixinConfigPlugin {
         } catch (IOException unreadable) {
             MixinService.getService().getLogger("forbidden_hex").warn(
                     "Skipping optional Blueprint biome source bridge for {}: {}", target, unreadable);
-        }
-        return false;
-    }
-
-    private static boolean supportsChurchHook(String target, boolean loot) {
-        String descriptor = loot
-                ? "(Lnet/minecraft/world/level/WorldGenLevel;Lnet/minecraft/world/level/StructureManager;Lnet/minecraft/world/level/chunk/ChunkGenerator;Lnet/minecraft/util/RandomSource;Lnet/minecraft/world/level/levelgen/structure/BoundingBox;Lnet/minecraft/world/level/ChunkPos;Lnet/minecraft/core/BlockPos;)V"
-                : "(Lnet/minecraft/world/level/levelgen/structure/BoundingBox;Lnet/minecraft/world/level/chunk/ChunkGeneratorStructureState;Lnet/minecraft/core/RegistryAccess;Lnet/minecraft/world/level/chunk/ChunkGenerator;Lnet/minecraft/world/level/biome/BiomeSource;Lnet/minecraft/world/level/levelgen/RandomState;Lnet/minecraft/world/level/levelgen/structure/templatesystem/StructureTemplateManager;JLnet/minecraft/world/level/LevelHeightAccessor;Ljava/util/function/Function;)Ljava/util/List;";
-        try {
-            ClassNode node = MixinService.getService().getBytecodeProvider().getClassNode(target);
-            for (var method : node.methods) {
-                if (!method.name.equals(loot ? "placeChurch" : "boxesNear") || !method.desc.equals(descriptor)
-                        || (method.access & (Opcodes.ACC_ABSTRACT | Opcodes.ACC_NATIVE)) != 0
-                        || ((method.access & Opcodes.ACC_STATIC) != 0) == loot) continue;
-                int constants = 0;
-                for (var instruction : method.instructions) {
-                    if (instruction instanceof IntInsnNode push && push.operand == (loot ? 128 : 201)) constants++;
-                }
-                if (constants == (loot ? 3 : 1)) return true;
-            }
-            MixinService.getService().getLogger("forbidden_hex").warn(
-                    "Skipping optional church height bridge for {}: unsupported method layout", target);
-        } catch (ClassNotFoundException absent) {
-            return false;
-        } catch (IOException unreadable) {
-            MixinService.getService().getLogger("forbidden_hex").warn(
-                    "Skipping optional church height bridge for {}: {}", target, unreadable);
         }
         return false;
     }

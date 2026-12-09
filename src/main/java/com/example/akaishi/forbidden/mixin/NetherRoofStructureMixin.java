@@ -4,6 +4,7 @@ import com.example.akaishi.forbidden.nether.worldgen.NetherRoofStructureRelocati
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
+import com.mojang.datafixers.util.Either;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.pieces.StructurePiecesBuilder;
 import org.spongepowered.asm.mixin.Mixin;
@@ -19,8 +20,18 @@ abstract class NetherRoofStructureMixin {
     private Optional<Structure.GenerationStub> forbiddenHex$roofBiome(Optional<Structure.GenerationStub> candidate,
             Predicate<Structure.GenerationStub> predicate, Operation<Optional<Structure.GenerationStub>> original,
             Structure.GenerationContext context) {
-        return original.call(candidate, (Predicate<Structure.GenerationStub>) stub -> predicate.test(stub)
-                || NetherRoofStructureRelocation.acceptsLowerBiome((Structure) (Object) this, context, stub));
+        StructurePiecesBuilder[] prepared = new StructurePiecesBuilder[1];
+        var accepted = original.call(candidate, (Predicate<Structure.GenerationStub>) stub -> {
+            if (predicate.test(stub)) return true;
+            if (!NetherRoofStructureRelocation.acceptsLowerBiome((Structure) (Object) this, context, stub)) return false;
+            var pieces = stub.getPiecesBuilder();
+            if (!NetherRoofStructureRelocation.entirelyAboveRoof(pieces)) return false;
+            prepared[0] = pieces;
+            return true;
+        });
+        // Reuse the fallback builder so random layout is generated exactly once.
+        return prepared[0] == null ? accepted
+                : accepted.map(stub -> new Structure.GenerationStub(stub.position(), Either.right(prepared[0])));
     }
 
     @WrapOperation(method = "generate", at = @At(value = "INVOKE",

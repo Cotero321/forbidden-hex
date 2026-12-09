@@ -15,8 +15,6 @@
     "LayeredNetherCarvingMixin",
     "BlueprintBiomeSourceAccessor",
     "NetherRoofStructureMixin",
-    "GoetyRevelationChurchLootHeightMixin",
-    "GoetyRevelationChurchProtectionHeightMixin",
     "LowerNetherPlacementMixin",
     "LowerNetherFungusMixin",
     "LowerNetherWriteCeilingMixin",
