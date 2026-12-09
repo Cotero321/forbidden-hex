@@ -20,6 +20,7 @@ import com.example.akaishi.forbidden.familiar.FamiliarRuntimeService;
 import com.example.akaishi.forbidden.familiar.item.FamiliarContractItem;
 import com.example.akaishi.forbidden.familiar.item.FamiliarBoundGearItem;
 import com.example.akaishi.forbidden.familiar.info.FamiliarInfoMenu;
+import com.example.akaishi.forbidden.material.SageMaterialIdentity;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -271,6 +272,14 @@ public class FamiliarEntity extends PathfinderMob implements GeoEntity {
 
     public FamiliarMaterialColors materialColors() {
         return materialColors;
+    }
+
+    /** Client presentation only; old entity data without this optional field retains its ordinary skin. */
+    public int sageMaterialProfile(int slot) {
+        byte[] profiles = entityData.get(MATERIAL_COLORS).getByteArray("SageProfiles");
+        if (profiles.length != 5 || slot < 0 || slot >= profiles.length) return -1;
+        int profile = profiles[slot];
+        return profile >= 1 && profile <= 3 ? profile : -1;
     }
 
     @Override
@@ -601,6 +610,15 @@ public class FamiliarEntity extends PathfinderMob implements GeoEntity {
         dataMaterials = new ArrayList<>(data.materials());
         CompoundTag colors = new CompoundTag();
         colors.putIntArray("Parts", FamiliarMaterialColors.fromMaterials(dataMaterials));
+        byte[] sageProfiles = new byte[5];
+        java.util.Arrays.fill(sageProfiles, (byte) -1);
+        for (int slot = 0; slot < sageProfiles.length && slot < dataMaterials.size(); slot++) {
+            String material = dataMaterials.get(slot);
+            // Legacy contracts store unqualified material paths; preserve that existing representation.
+            int profile = SageMaterialIdentity.profile(material.indexOf(':') < 0 ? "forbidden_hex:" + material : material);
+            if (profile >= 1) sageProfiles[slot] = (byte) profile;
+        }
+        colors.putByteArray("SageProfiles", sageProfiles);
         entityData.set(MATERIAL_COLORS, colors);
         dataActivatedMaterialSlots = data.activatedMaterialSlots();
         setBookLoadout(data.bookLoadout());

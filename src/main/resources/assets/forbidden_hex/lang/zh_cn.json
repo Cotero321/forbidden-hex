@@ -4277,5 +4277,11 @@
   "tooltip.forbidden_hex.forged_armor.pool.equipment_cooldown_reduction_pp": "冷却词条合计上限 %1$s 个百分点，整套上限 %2$s 个百分点",
   "tooltip.forbidden_hex.forged_armor.pool.equipment_cast_speed_pp": "整套施法速度加成上限 %s 个百分点",
   "tooltip.forbidden_hex.forged_armor.pool.situational_magic_resistance_pp": "条件魔抗合计上限 %1$s 个百分点，总魔抗上限 %2$s%%",
-  "tooltip.forbidden_hex.forged_armor.pool.equipment_fall_reduction_pct": "整套跌落减伤上限 %s%%"
+  "tooltip.forbidden_hex.forged_armor.pool.equipment_fall_reduction_pct": "整套跌落减伤上限 %s%%",
+  "tooltip.forbidden_hex.sage.circulation": "贤者炼成：力量沿金纹循环",
+  "tooltip.forbidden_hex.sage.wand_part": "部件：%s（用于组装法杖）",
+  "tooltip.forbidden_hex.sage.wand_tip": "杖端",
+  "tooltip.forbidden_hex.sage.wand_handle": "杖柄",
+  "tooltip.forbidden_hex.sage.wand_core": "杖芯",
+  "tooltip.forbidden_hex.sage.familiar_part": "部件：%s（用于使魔塑形与改装）"
 }

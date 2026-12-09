@@ -1,0 +1,17 @@
+{
+  "blend": {"func":"add","srcrgb":"srcalpha","dstrgb":"1-srcalpha"},
+  "vertex":"forbidden_hex:sage_surface",
+  "fragment":"forbidden_hex:sage_surface",
+  "attributes":["Position","Color","UV0","UV1","UV2","Normal"],
+  "samplers":[{"name":"Sampler0"}],
+  "uniforms":[
+    {"name":"ModelViewMat","type":"matrix4x4","count":16,"values":[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]},
+    {"name":"ProjMat","type":"matrix4x4","count":16,"values":[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]},
+    {"name":"ColorModulator","type":"float","count":4,"values":[1,1,1,1]},
+    {"name":"VisualTime","type":"float","count":1,"values":[0]},
+    {"name":"forbidden_hex_Surface","type":"float","count":1,"values":[0]},
+    {"name":"forbidden_hex_Derived","type":"float","count":1,"values":[0]},
+    {"name":"forbidden_hex_Tiles","type":"float","count":1,"values":[1]},
+    {"name":"forbidden_hex_TilesY","type":"float","count":1,"values":[1]}
+  ]
+}

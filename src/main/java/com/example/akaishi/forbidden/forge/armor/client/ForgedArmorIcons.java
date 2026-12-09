@@ -157,7 +157,7 @@ public final class ForgedArmorIcons {
                 float left = (i % COLUMNS) * 16f / COLUMNS;
                 float top = (i / COLUMNS) * 16f / ROWS;
                 var uv = new BlockFaceUV(new float[]{left, top, left + 16f / COLUMNS, top + 16f / ROWS}, 0);
-                var face = new BlockElementFace(null, -1, "", uv);
+                var face = new BlockElementFace(null, 100 + layer, "", uv);
                 quads[i] = bakery.bakeQuad(from, to, face, sprite, Direction.SOUTH,
                         BlockModelRotation.X0_Y0, null, false, modelId);
             }

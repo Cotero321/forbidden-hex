@@ -4343,5 +4343,11 @@
   "tooltip.forbidden_hex.forged_armor.pool.equipment_cooldown_reduction_pp": "Cooldown traits cap at %1$s percentage points, total equipment cap %2$s",
   "tooltip.forbidden_hex.forged_armor.pool.equipment_cast_speed_pp": "Combined cast speed cap %s percentage points",
   "tooltip.forbidden_hex.forged_armor.pool.situational_magic_resistance_pp": "Situational resistance cap %1$s percentage points, total resistance cap %2$s%%",
-  "tooltip.forbidden_hex.forged_armor.pool.equipment_fall_reduction_pct": "Combined fall damage reduction cap %s%%"
+  "tooltip.forbidden_hex.forged_armor.pool.equipment_fall_reduction_pct": "Combined fall damage reduction cap %s%%",
+  "tooltip.forbidden_hex.sage.circulation": "Sage transmutation: power flows through golden veins",
+  "tooltip.forbidden_hex.sage.wand_part": "Component: %s (for wand assembly)",
+  "tooltip.forbidden_hex.sage.wand_tip": "Wand tip",
+  "tooltip.forbidden_hex.sage.wand_handle": "Wand handle",
+  "tooltip.forbidden_hex.sage.wand_core": "Wand core",
+  "tooltip.forbidden_hex.sage.familiar_part": "Component: %s (for familiar shaping and refitting)"
 }
