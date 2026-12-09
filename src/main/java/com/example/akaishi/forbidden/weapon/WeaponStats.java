@@ -40,10 +40,9 @@ public record WeaponStats(double damage, double speed, int durability, Map<Strin
                 default -> throw new IllegalStateException("Unknown weapon component");
             };
             if (position == 0) tier = material.get("tier").getAsString();
-            JsonObject mods = material.getAsJsonObject("weapon");
-            damage += weighted(mods, weights, "damage", position);
-            speed += weighted(mods, weights, "speed", position);
-            life += weighted(mods, weights, "life", position);
+            damage += weighted(material, weights, "damage", position);
+            speed += weighted(material, weights, "speed", position);
+            life += weighted(material, weights, "life", position);
             if (!material.get("weaponTrait").isJsonNull()) {
                 String name = material.get("weaponTrait").getAsString();
                 String group = material.get("weaponTraitFamily").getAsString();
@@ -76,7 +75,8 @@ public record WeaponStats(double damage, double speed, int durability, Map<Strin
         return new WeaponStats(
                 panel(headDamage * recipe.damageMultiplier(), damage, limits.getAsJsonArray("damageFactor")),
                 panel(recipe.attackSpeed(), speed, limits.getAsJsonArray("speedFactor")),
-                (int) Math.round(panel(headLife * recipe.durabilityMultiplier(), life, limits.getAsJsonArray("lifeFactor"))),
+                (int) Math.round(EquipmentBalance.durability(
+                        panel(headLife * recipe.durabilityMultiplier(), life, limits.getAsJsonArray("lifeFactor")))),
                 Collections.unmodifiableMap(sources));
     }
 
@@ -85,7 +85,8 @@ public record WeaponStats(double damage, double speed, int durability, Map<Strin
     }
 
     private static double weighted(JsonObject material, JsonObject weights, String key, int position) {
-        return material.get(key).getAsDouble() * weights.getAsJsonArray(key).get(position).getAsDouble() / 100;
+        double value = material.getAsJsonObject("weapon").get(key).getAsDouble();
+        return EquipmentBalance.materialContribution(material, value) * weights.getAsJsonArray(key).get(position).getAsDouble() / 100;
     }
 
     private static double panel(double base, double percent, JsonArray range) {

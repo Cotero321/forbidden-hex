@@ -60,7 +60,7 @@ record WeightedArmorPiece(Map<String, Double> base, Map<String, Double> penaltie
             for (var stat : row.getAsJsonObject("armor").entrySet()) {
                 String group = groups.get(stat.getKey()).getAsString();
                 double weight = weights.getAsJsonArray(group).get(i).getAsDouble();
-                double value = stat.getValue().getAsDouble() * count * weight / 100;
+                double value = EquipmentBalance.materialContribution(row, stat.getValue().getAsDouble()) * count * weight / 100;
                 totals.merge(stat.getKey(), value, Double::sum);
                 if (value < 0) penalties.merge(stat.getKey(), value * scale, Double::sum);
             }
@@ -68,8 +68,8 @@ record WeightedArmorPiece(Map<String, Double> base, Map<String, Double> penaltie
                 sources.merge(row.get("armorTrait").getAsString(), parts.get(i).getAsJsonArray().get(1).getAsInt() * scale, Double::sum);
             }
         }
-        double durability = EquipmentBalance.boost(EquipmentBalance.table("baseDurability").get(slot).getAsDouble()
-                * (1 + totals.getOrDefault("item_durability_pct", 0D) / 100));
+        double durability = EquipmentBalance.durability(EquipmentBalance.boost(EquipmentBalance.table("baseDurability").get(slot).getAsDouble()
+                * (1 + totals.getOrDefault("item_durability_pct", 0D) / 100)));
         totals.remove("item_durability_pct");
         EquipmentBalance.table("styleBase").getAsJsonObject(formula.get("style").getAsString()).entrySet()
                 .forEach(stat -> {

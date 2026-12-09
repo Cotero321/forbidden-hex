@@ -16,6 +16,8 @@ import java.nio.charset.StandardCharsets;
 public final class EquipmentBalance {
     private static final JsonObject DATA = load();
     private static final double MULTIPLIER = DATA.get("equipmentOutputMultiplier").getAsDouble();
+    private static final double BASIC_MATERIAL_SCALE = DATA.get("basicMaterialOutputMultiplier").getAsDouble() / MULTIPLIER;
+    private static final double DURABILITY_SCALE = DATA.get("durabilityMultiplier").getAsDouble();
 
     private EquipmentBalance() { }
 
@@ -51,6 +53,15 @@ public final class EquipmentBalance {
 
     public static double boost(double value) {
         return value > 0 ? value * MULTIPLIER : value;
+    }
+
+    /** Normalize the basic-tier bonus before the common output multiplier and final caps. */
+    public static double materialContribution(JsonObject material, double value) {
+        return value > 0 && "basic".equals(material.get("tier").getAsString()) ? value * BASIC_MATERIAL_SCALE : value;
+    }
+
+    public static double durability(double output) {
+        return output * DURABILITY_SCALE;
     }
 
     private static JsonObject load() {
