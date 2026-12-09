@@ -1,0 +1,15 @@
+{
+  "structures": [
+    {
+      "structure": "forbidden_hex:abandoned_charcoal_kiln",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 32,
+    "separation": 14,
+    "salt": 86421397,
+    "spread_type": "linear"
+  }
+}

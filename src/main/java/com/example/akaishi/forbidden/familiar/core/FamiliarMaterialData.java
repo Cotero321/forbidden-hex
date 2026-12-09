@@ -1,107 +1,157 @@
 package com.example.akaishi.forbidden.familiar.core;
 
 import com.example.akaishi.forbidden.familiar.item.FamiliarMaterialItems;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 
-import java.util.ArrayList;
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
+import java.util.EnumMap;
+import java.util.HashMap;
 import java.util.List;
-import java.util.Locale;
+import java.util.Map;
+import java.util.Objects;
 
-/**
- * Material modifiers used by the familiar runtime.  The workbench stores stable material ids in
- * NBT; this table is the common-side interpretation of those ids.  Percentages are represented as
- * decimal fractions (0.15 = +15%).
- */
+/** Resolves the bundled material stats against the positions recorded in a contract. */
 public final class FamiliarMaterialData {
-    private FamiliarMaterialData() {
-    }
+    private static final String RESOURCE = "/data/forbidden_hex/familiar/material_stats.json";
+    private static final int SLOT_COUNT = FamiliarPartSlot.ORDER.size();
+    private static final Data DATA = load();
+
+    private FamiliarMaterialData() {}
 
     public record Modifiers(
             double attackMultiplier,
             double spellPowerMultiplier,
-            double armorMultiplier,
-            double attackSpeedMultiplier,
-            double moveSpeedMultiplier,
             double maxHealthMultiplier,
+            double armorPoints,
+            double armorMultiplier,
+            double moveSpeedMultiplier,
+            double attackSpeedMultiplier,
             double sourceCapacityMultiplier,
             double hungerConsumptionMultiplier,
-            double statusResistance,
-            double dodgeChance,
+            double regenerationMultiplier,
+            double magicDamageReduction,
             double knockbackResistance,
             double criticalChance,
-            double lifesteal,
-            double regenerationMultiplier,
-            double spellPenetration,
-            double magicDamageReduction
+            double dodgeChance,
+            double lifesteal
     ) {
         public static Modifiers none() {
-            return new Modifiers(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+            return new Modifiers(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
         }
 
-        public Modifiers plus(Modifiers other) {
-            return new Modifiers(
-                    attackMultiplier + other.attackMultiplier,
-                    spellPowerMultiplier + other.spellPowerMultiplier,
-                    armorMultiplier + other.armorMultiplier,
-                    attackSpeedMultiplier + other.attackSpeedMultiplier,
-                    moveSpeedMultiplier + other.moveSpeedMultiplier,
-                    maxHealthMultiplier + other.maxHealthMultiplier,
-                    sourceCapacityMultiplier + other.sourceCapacityMultiplier,
-                    hungerConsumptionMultiplier + other.hungerConsumptionMultiplier,
-                    statusResistance + other.statusResistance,
-                    dodgeChance + other.dodgeChance,
-                    knockbackResistance + other.knockbackResistance,
-                    criticalChance + other.criticalChance,
-                    lifesteal + other.lifesteal,
-                    regenerationMultiplier + other.regenerationMultiplier,
-                    spellPenetration + other.spellPenetration,
-                    magicDamageReduction + other.magicDamageReduction
-            );
+        public double maxHealth(FamiliarStats stats, double chimeraBonus) {
+            return Math.max(1.0D, stats.maxHealth() * (1.0D + maxHealthMultiplier) * (1.0D + chimeraBonus));
         }
 
-        public double scale(double base) {
-            return Math.max(0.0D, base * (1.0D + attackMultiplier));
+        public int sourceCapacity(FamiliarStats stats) {
+            return Math.max(0, (int) Math.floor(stats.sourceEnergyCapacity() * (1.0D + sourceCapacityMultiplier)));
         }
     }
 
-    public static Modifiers forId(String rawId) {
-        if (rawId == null || rawId.isBlank()) return Modifiers.none();
-        String canonicalId = FamiliarMaterialItems.canonicalId(rawId);
-        return switch (canonicalId) {
-            case "starfallen_iron", "starfall_iron" -> new Modifiers(
-                    0.15, 0, 0, 0, 0, -0.10, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
-            case "flawless_silver" -> new Modifiers(
-                    0, 0.15, -0.10, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
-            case "aurum", "gilded_gold" -> new Modifiers(
-                    0, 0, 0, 0, 0, 0, 0.20, 0.15, 0, 0, 0, 0, 0, 0, 0, 0);
-            case "moonlight_brocade" -> new Modifiers(
-                    0, 0, -0.15, 0.15, 0, 0, 0, 0, 0, 0.05, 0, 0, 0, 0, 0, 0);
-            case "windwhisper_thread", "wind_silk" -> new Modifiers(
-                    0, 0, 0, 0, 0.15, -0.10, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
-            case "hardened_leather" -> new Modifiers(
-                    0, 0, 0, 0, -0.05, 0.15, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
-            case "abyssal_soft_hide", "abyssal_soft_leather" -> new Modifiers(
-                    0, 0, 0, -0.10, 0, 0, 0, 0, 0, 0, 0.50, 0, 0, 0, 0, 0);
-            case "carbonized_flesh" -> new Modifiers(
-                    0.20, 0, 0, 0, -0.10, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
-            case "active_protoplasm" -> new Modifiers(
-                    0, 0, -0.10, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.10, 0, 0, 0);
-            default -> Modifiers.none();
-        };
-    }
+    private enum Stat {
+        ATTACK("attack"), SPELL("spell"), HEALTH("hp"), ARMOR("armor"), ARMOR_PERCENT("armor_pct"),
+        MOVEMENT("speed"), HASTE("haste"), CAPACITY("capacity"), HUNGER("hunger"), REGENERATION("regen"),
+        GUARD("guard"), STABILITY("stability"), CRITICAL("crit"), DODGE("dodge"), DRAIN("drain");
 
-    public static Modifiers combined(List<String> materialIds) {
-        Modifiers result = Modifiers.none();
-        if (materialIds == null) return result;
-        for (String materialId : materialIds) result = result.plus(forId(materialId));
-        return result;
-    }
+        private final String key;
 
-    public static List<String> normalize(List<String> materialIds) {
-        List<String> result = new ArrayList<>();
-        if (materialIds == null) return result;
-        for (String value : materialIds) {
-            if (value != null && !value.isBlank()) result.add(value.toLowerCase(Locale.ROOT));
+        Stat(String key) {
+            this.key = key;
         }
-        return result;
+    }
+
+    private record Rule(double min, double max, double[] weights) {}
+    private record Material(double[] base, double[] active) {
+        double[] values(boolean activated) {
+            return activated && active != null ? active : base;
+        }
+    }
+    private record Data(Map<Stat, Rule> rules, Map<FamiliarTemplateId, Map<Stat, double[]>> overrides,
+                        Map<String, Material> materials) {}
+
+    public static Modifiers combined(FamiliarTemplateId template, List<String> materialIds, int activatedSlots) {
+        double[] totals = new double[Stat.values().length];
+        Map<Stat, double[]> overrides = DATA.overrides().getOrDefault(template, Map.of());
+        for (int slot = 0; slot < Math.min(SLOT_COUNT, materialIds.size()); slot++) {
+            String id = FamiliarMaterialItems.canonicalId(materialIds.get(slot));
+            if (id == null) continue;
+            Material material = DATA.materials().get(id);
+            if (material == null) continue;
+            double[] values = material.values((activatedSlots & (1 << slot)) != 0);
+            for (Stat stat : Stat.values()) {
+                double[] weights = overrides.getOrDefault(stat, DATA.rules().get(stat).weights());
+                totals[stat.ordinal()] += values[stat.ordinal()] * weights[slot];
+            }
+        }
+        for (Stat stat : Stat.values()) {
+            int index = stat.ordinal();
+            Rule rule = DATA.rules().get(stat);
+            totals[index] = Math.max(rule.min(), Math.min(rule.max(), totals[index]));
+            if (stat != Stat.ARMOR) totals[index] /= 100.0D;
+        }
+        return new Modifiers(
+                totals[Stat.ATTACK.ordinal()], totals[Stat.SPELL.ordinal()], totals[Stat.HEALTH.ordinal()],
+                totals[Stat.ARMOR.ordinal()], totals[Stat.ARMOR_PERCENT.ordinal()], totals[Stat.MOVEMENT.ordinal()],
+                totals[Stat.HASTE.ordinal()], totals[Stat.CAPACITY.ordinal()], totals[Stat.HUNGER.ordinal()],
+                totals[Stat.REGENERATION.ordinal()], totals[Stat.GUARD.ordinal()], totals[Stat.STABILITY.ordinal()],
+                totals[Stat.CRITICAL.ordinal()], totals[Stat.DODGE.ordinal()], totals[Stat.DRAIN.ordinal()]);
+    }
+
+    private static Data load() {
+        var stream = Objects.requireNonNull(FamiliarMaterialData.class.getResourceAsStream(RESOURCE), RESOURCE);
+        try (var reader = new InputStreamReader(stream, StandardCharsets.UTF_8)) {
+            JsonObject data = JsonParser.parseReader(reader).getAsJsonObject();
+            JsonObject stats = data.getAsJsonObject("stats");
+            Map<Stat, Rule> rules = new EnumMap<>(Stat.class);
+            for (Stat stat : Stat.values()) {
+                JsonObject row = stats.getAsJsonObject(stat.key);
+                rules.put(stat, new Rule(row.get("min").getAsDouble(), row.get("max").getAsDouble(),
+                        weights(row, stat.key)));
+            }
+            Map<FamiliarTemplateId, Map<Stat, double[]>> overrides = new EnumMap<>(FamiliarTemplateId.class);
+            JsonObject templates = data.getAsJsonObject("templates");
+            for (FamiliarTemplateId template : FamiliarTemplateId.values()) {
+                if (!template.isConfigured()) continue;
+                JsonObject row = templates.getAsJsonObject(template.id());
+                Map<Stat, double[]> byStat = new EnumMap<>(Stat.class);
+                for (Stat stat : Stat.values()) {
+                    if (row.has(stat.key)) byStat.put(stat, weights(row, stat.key, stat.key));
+                }
+                overrides.put(template, byStat);
+            }
+            Map<String, Material> materials = new HashMap<>();
+            data.getAsJsonObject("materials").entrySet().forEach(entry -> {
+                JsonObject row = entry.getValue().getAsJsonObject();
+                materials.put(entry.getKey(), new Material(values(row.getAsJsonObject("base")),
+                        row.has("active") ? values(row.getAsJsonObject("active")) : null));
+            });
+            return new Data(rules, overrides, materials);
+        } catch (IOException exception) {
+            throw new UncheckedIOException("Reading " + RESOURCE, exception);
+        }
+    }
+
+    private static double[] weights(JsonObject row, String stat) {
+        return weights(row, "weights", stat);
+    }
+
+    private static double[] weights(JsonObject row, String field, String stat) {
+        var array = row.getAsJsonArray(field);
+        if (array.size() != SLOT_COUNT) throw new IllegalArgumentException("Invalid familiar slot weights for " + stat);
+        double[] weights = new double[SLOT_COUNT];
+        for (int i = 0; i < weights.length; i++) weights[i] = array.get(i).getAsDouble();
+        return weights;
+    }
+
+    private static double[] values(JsonObject row) {
+        double[] values = new double[Stat.values().length];
+        for (Stat stat : Stat.values()) {
+            if (row.has(stat.key)) values[stat.ordinal()] = row.get(stat.key).getAsDouble();
+        }
+        return values;
     }
 }

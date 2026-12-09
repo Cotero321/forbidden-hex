@@ -1,0 +1,7 @@
+{
+  "type": "forbidden_hex:abandoned_charcoal_kiln",
+  "biomes": "#forbidden_hex:has_abandoned_charcoal_kiln",
+  "step": "surface_structures",
+  "spawn_overrides": {},
+  "terrain_adaptation": "none"
+}

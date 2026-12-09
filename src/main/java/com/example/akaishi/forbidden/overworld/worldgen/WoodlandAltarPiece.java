@@ -88,7 +88,8 @@ public final class WoodlandAltarPiece extends TemplateStructurePiece {
             return;
         }
         BoundingBox bounds = new BoundingBox(minX, minY, minZ, maxX, maxY, maxZ);
-        WoodlandAltarProcessor protection = new WoodlandAltarProcessor();
+        WoodlandAltarProcessor protection = new WoodlandAltarProcessor(
+                templateName.equals(WoodlandAltarStructure.ABANDONED_CHARCOAL_KILN_TEMPLATE.toString()));
         var placement = placeSettings.copy().setBoundingBox(bounds).clearProcessors().addProcessor(protection);
         // Do not call super: it discards the support bounds and processes marker/jigsaw blocks.
         if (template.placeInWorld(level, templatePosition, templatePosition, placement, random, PLACE_FLAGS)) {

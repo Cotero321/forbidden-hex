@@ -17,11 +17,11 @@ public final class SageMaterialIdentity {
         return profile(id) >= 0;
     }
 
-    /** Stone = 0, alloy = 1, brocade = 2, hide = 3; all other fully qualified ids return -1. */
+    /** Stone / red material = 0, alloy = 1, brocade = 2, hide = 3; all other fully qualified ids return -1. */
     public static int profile(String id) {
         if (id == null) return -1;
         return switch (id) {
-            case "forbidden_hex:forbidden_hex_philosophers_stone" -> 0;
+            case "forbidden_hex:forbidden_hex_philosophers_stone", "forbidden_hex:red_material" -> 0;
             case "forbidden_hex:sage_alloy" -> 1;
             case "forbidden_hex:sage_brocade" -> 2;
             case "forbidden_hex:sage_hide" -> 3;

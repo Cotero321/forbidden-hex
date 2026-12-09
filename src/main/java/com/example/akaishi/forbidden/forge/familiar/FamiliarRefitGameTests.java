@@ -88,6 +88,7 @@ public final class FamiliarRefitGameTests {
         for (var tag : List.of(old, edited)) {
             var data = tag.getCompound(FamiliarContractItem.DATA_KEY);
             data.remove("Materials"); data.remove("MaterialBiomassCost"); data.remove("ActivatedMaterialSlots");
+            data.remove("SourceEnergyCapacity"); data.remove("SourceEnergy");
         }
         helper.assertTrue(edited.equals(old) && staged.getItem(1).getCount() == 1 && staged.getItem(4).isEmpty(), "Refit rewrote unrelated NBT or consumed the wrong item");
         helper.assertTrue(owner.getInventory().getItem(0).isEmpty() && owner.getInventory().getItem(2).getCount() == 4

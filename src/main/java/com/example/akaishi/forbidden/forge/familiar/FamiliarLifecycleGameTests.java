@@ -130,10 +130,12 @@ public final class FamiliarLifecycleGameTests {
         helper.assertTrue(data.level() == FamiliarData.MAX_LEVEL, "Familiar level exceeded the configured cap");
         helper.assertTrue(data.materials().equals(List.of("void_obsidian", "gilded_gold")),
                 "Legacy material ids were not preserved");
-        helper.assertTrue(com.example.akaishi.forbidden.familiar.core.FamiliarMaterialData
-                        .forId("gilded_gold").sourceCapacityMultiplier() == 0.20D
-                        && com.example.akaishi.forbidden.familiar.core.FamiliarMaterialData
-                        .forId("void_obsidian").armorMultiplier() == 0.0D,
+        var modifiers = com.example.akaishi.forbidden.familiar.core.FamiliarMaterialData
+                .combined(data.template(), data.materials(), 0);
+        var canonical = com.example.akaishi.forbidden.familiar.core.FamiliarMaterialData
+                .combined(data.template(), List.of("", "aurum"), 0);
+        helper.assertTrue(modifiers.equals(canonical) && modifiers.sourceCapacityMultiplier() > 0
+                        && modifiers.armorPoints() == 0.5D,
                 "Legacy aliases were not normalized for stats or auxiliary stats were not disabled");
         helper.assertTrue(data.hasLegacyAuxiliaryMaterials(), "Legacy auxiliary material marker was not detected");
         helper.assertTrue(data.contractState() == FamiliarContractState.STORED_LEGACY_MATERIALS

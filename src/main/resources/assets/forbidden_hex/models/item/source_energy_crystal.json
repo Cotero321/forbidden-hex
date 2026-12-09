@@ -1,4 +1,6 @@
 {
-  "parent": "minecraft:item/generated",
-  "textures": {"layer0": "forbidden_hex:item/soul_crystal"}
+  "parent": "item/generated",
+  "textures": {
+    "layer0": "forbidden_hex:item/source_energy_crystal"
+  }
 }

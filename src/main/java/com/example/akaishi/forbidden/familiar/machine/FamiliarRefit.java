@@ -2,8 +2,11 @@ package com.example.akaishi.forbidden.familiar.machine;
 
 import com.example.akaishi.forbidden.familiar.core.FamiliarPartSlot;
 import com.example.akaishi.forbidden.familiar.FamiliarContent;
+import com.example.akaishi.forbidden.familiar.core.FamiliarBookLoadout;
 import com.example.akaishi.forbidden.familiar.core.FamiliarContractState;
 import com.example.akaishi.forbidden.familiar.core.FamiliarData;
+import com.example.akaishi.forbidden.familiar.core.FamiliarMaterialData;
+import com.example.akaishi.forbidden.familiar.core.FamiliarTemplateData;
 import com.example.akaishi.forbidden.familiar.item.FamiliarContractItem;
 import com.example.akaishi.forbidden.familiar.item.FamiliarMaterialItems;
 import com.example.akaishi.forbidden.transmutation.life_furnace.LifeFurnaceContent;
@@ -37,7 +40,8 @@ public final class FamiliarRefit {
         // and exactly the same contract identity, even in old saves.
         ItemStack contract = slots.getItem(CONTRACT);
         CompoundTag data = contract.getTag().getCompound(FamiliarContractItem.DATA_KEY);
-        var original = FamiliarContractItem.readData(contract).materials();
+        FamiliarData snapshot = FamiliarContractItem.readData(contract);
+        var original = snapshot.materials();
         CompoundTag history = data.getCompound("ReplacedLegacyMaterials");
         for (int i = 0; i < MATERIALS; i++) {
             if ((plan.changed() & (1 << i)) != 0 && !isCurrentMaterial(original.get(i))) {
@@ -49,6 +53,7 @@ public final class FamiliarRefit {
         data.putInt("MaterialBiomassCost", plan.revivalCost());
         if (plan.activated() == 0) data.remove("ActivatedMaterialSlots");
         else data.putInt("ActivatedMaterialSlots", plan.activated());
+        updateMaterialStats(data, snapshot, plan);
         int remaining = plan.quote().biomass();
         for (int i = 0; remaining > 0 && i < player.getInventory().getContainerSize(); i++) {
             ItemStack stack = player.getInventory().getItem(i);
@@ -64,6 +69,32 @@ public final class FamiliarRefit {
         player.getInventory().setChanged();
         com.example.akaishi.forbidden.forge.CodexExperienceNotes.familiarRefitted(player);
         return new Quote(Status.DONE, plan.quote().biomass());
+    }
+
+    private static void updateMaterialStats(CompoundTag data, FamiliarData before, Plan plan) {
+        var template = before.template();
+        var stats = FamiliarTemplateData.statsAtLevel(template, before.level());
+        var current = FamiliarMaterialData.combined(template, before.materials(), before.activatedMaterialSlots());
+        var replacement = FamiliarMaterialData.combined(template, plan.materials(), plan.activated());
+        double chimeraHealth = before.chimeraStatModifiers()[0];
+        if (before.health() > 0.0F) {
+            double healthRatio = Math.min(1.0D, before.health() / current.maxHealth(stats, chimeraHealth));
+            data.putFloat("Health", (float) (healthRatio * replacement.maxHealth(stats, chimeraHealth)));
+        }
+        int capacity = replacement.sourceCapacity(stats);
+        data.putInt("SourceEnergyCapacity", capacity);
+        data.putInt("SourceEnergy", Math.min(before.sourceEnergy(), capacity));
+
+        var previousBooks = before.bookLoadout();
+        before.setMaterials(plan.materials());
+        before.setActivatedMaterialSlots(plan.activated());
+        before.setBookLoadout(previousBooks);
+        CompoundTag assignments = data.getCompound("BookLoadout");
+        for (int slot = 0; slot < FamiliarBookLoadout.SLOT_COUNT; slot++) {
+            var skill = previousBooks.equipped(slot);
+            if (skill != null && before.bookLoadout().equipped(slot) == null) assignments.putInt(skill.id(), -1);
+        }
+        if (!assignments.isEmpty()) data.put("BookLoadout", assignments);
     }
 
     private static Plan plan(Container slots, ServerPlayer player) {

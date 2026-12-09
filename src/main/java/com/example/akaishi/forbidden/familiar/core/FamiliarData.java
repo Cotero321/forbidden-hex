@@ -185,11 +185,7 @@ public final class FamiliarData {
         if (tag.contains("Materials", Tag.TAG_STRING)) {
             String raw = tag.getString("Materials");
             if (!raw.isBlank()) {
-                List<String> savedMaterials = new ArrayList<>();
-                for (String material : raw.split("\\u0000", -1)) {
-                    if (!material.isBlank()) savedMaterials.add(material);
-                }
-                data.setMaterials(savedMaterials);
+                data.setMaterials(List.of(raw.split("\\u0000", -1)));
             }
         }
         data.setActivatedMaterialSlots(tag.getInt("ActivatedMaterialSlots"));
@@ -322,7 +318,7 @@ public final class FamiliarData {
         activatedMaterialSlots = 0;
         if (materials == null) return;
         for (String material : materials) {
-            if (material != null && !material.isBlank()) this.materials.add(material);
+            this.materials.add(material == null || material.isBlank() ? "" : material);
         }
     }
     public int activatedMaterialSlots() { return activatedMaterialSlots; }

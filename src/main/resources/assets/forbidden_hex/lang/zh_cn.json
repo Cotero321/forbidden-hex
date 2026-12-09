@@ -4283,5 +4283,9 @@
   "tooltip.forbidden_hex.sage.wand_tip": "杖端",
   "tooltip.forbidden_hex.sage.wand_handle": "杖柄",
   "tooltip.forbidden_hex.sage.wand_core": "杖芯",
-  "tooltip.forbidden_hex.sage.familiar_part": "部件：%s（用于使魔塑形与改装）"
+  "tooltip.forbidden_hex.sage.familiar_part": "部件：%s（用于使魔塑形与改装）",
+  "item.forbidden_hex.charcoal_kiln_note": "停烧前的窑记",
+  "lore.forbidden_hex.charcoal_kiln_note.1": "“这炉炭还没出完，先把窑口封住。”",
+  "lore.forbidden_hex.charcoal_kiln_note.2": "纸边沾着炭灰，最后一笔只记了一个雨夜。",
+  "structure.forbidden_hex.abandoned_charcoal_kiln": "荒废炭窑"
 }

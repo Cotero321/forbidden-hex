@@ -83,6 +83,7 @@ public final class AkaishiForbiddenModForge {
 
     public AkaishiForbiddenModForge() {
         IEventBus modBus = FMLJavaModLoadingContext.get().getModEventBus();
+        MagicStoneChestLoot.register(modBus);
         EventBuses.registerModEventBus(AkaishiForbiddenMod.MOD_ID, modBus);
         ModLoadingContext.get().registerConfig(net.minecraftforge.fml.config.ModConfig.Type.SERVER, ModConfig.SPEC);
         ModConfig.bake(modBus);

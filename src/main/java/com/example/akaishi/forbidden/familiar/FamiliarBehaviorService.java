@@ -218,10 +218,10 @@ public final class FamiliarBehaviorService {
     }
 
     public static double attackPeriod(FamiliarEntity familiar) {
-        double materialBonus = Math.min(.5, Math.max(0, familiar.materialModifiers().attackSpeedMultiplier()));
+        double materialBonus = familiar.materialModifiers().attackSpeedMultiplier();
         double speed = (1 + materialBonus) * (1 + familiar.chimeraAttackSpeedModifier()) - 1;
         speed = Math.min(.5, speed) + FamiliarSoulAbilityService.attackSpeedBonus(familiar);
-        return Math.max(1, baseAttackTicks(familiar.template()) / (1 + speed));
+        return Math.max(1, baseAttackTicks(familiar.template()) / Math.max(0.1D, 1 + speed));
     }
 
     public static int baseAttackTicks(FamiliarTemplateId template) {

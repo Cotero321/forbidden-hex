@@ -495,7 +495,7 @@ public class FamiliarEntity extends PathfinderMob implements GeoEntity {
     }
 
     public double spellPenetration() {
-        return Math.max(0.0D, materialModifiers.spellPenetration());
+        return 0.0D;
     }
 
     public double magicDamageReduction() {
@@ -506,17 +506,18 @@ public class FamiliarEntity extends PathfinderMob implements GeoEntity {
         return FamiliarSoulAbilityService.attackDamageMultiplier(this);
     }
 
-    /** Apply only template and level values; material, soul and equipment modifiers remain separate. */
+    /** Apply the level, material and Chimera contributions to the base attributes. */
     private void applyTemplateStats() {
         FamiliarTemplateId template = template();
         if (!template.isConfigured()) return;
         FamiliarStats stats = FamiliarTemplateData.statsAtLevel(template, levelValue());
         double[] chimera = chimeraStatModifiers;
-        materialModifiers = FamiliarMaterialData.combined(dataMaterials);
+        materialModifiers = FamiliarMaterialData.combined(template, dataMaterials, dataActivatedMaterialSlots);
         applyBaseAttribute(Attributes.ATTACK_DAMAGE,
                 stats.attack() * (1.0D + materialModifiers.attackMultiplier()) * (1.0D + chimera[1]));
         applyBaseAttribute(Attributes.ARMOR,
-                Math.max(0.0D, stats.armor() * (1.0D + materialModifiers.armorMultiplier()) * (1.0D + chimera[3])));
+                Math.max(0.0D, (stats.armor() * (1.0D + materialModifiers.armorMultiplier())
+                        + materialModifiers.armorPoints()) * (1.0D + chimera[3])));
         applyBaseAttribute(Attributes.MOVEMENT_SPEED,
                 Math.max(0.0D, stats.moveSpeed() * (1.0D + materialModifiers.moveSpeedMultiplier()) * (1.0D + chimera[5])));
         applyBaseAttribute(Attributes.ATTACK_SPEED,
@@ -525,14 +526,11 @@ public class FamiliarEntity extends PathfinderMob implements GeoEntity {
         if (maxHealth != null) {
             double oldMax = Math.max(1.0D, maxHealth.getValue());
             float ratio = oldMax > 0.0D ? Math.min(1.0F, getHealth() / (float) oldMax) : 1.0F;
-            double effectiveMaxHealth = Math.max(1.0D,
-                    stats.maxHealth() * (1.0D + materialModifiers.maxHealthMultiplier()) * (1.0D + chimera[0]));
+            double effectiveMaxHealth = materialModifiers.maxHealth(stats, chimera[0]);
             maxHealth.setBaseValue(effectiveMaxHealth);
             setHealth(Math.max(0.0F, Math.min((float) effectiveMaxHealth, (float) effectiveMaxHealth * ratio)));
         }
-        sourceEnergyCapacity = Math.max(0,
-                (int) Math.floor(stats.sourceEnergyCapacity()
-                        * (1.0D + materialModifiers.sourceCapacityMultiplier())));
+        sourceEnergyCapacity = materialModifiers.sourceCapacity(stats);
         sourceEnergy = Math.min(sourceEnergy, sourceEnergyCapacity);
         applyBaseAttribute(Attributes.KNOCKBACK_RESISTANCE,
                 Math.max(0.0D, Math.min(1.0D, materialModifiers.knockbackResistance())));
