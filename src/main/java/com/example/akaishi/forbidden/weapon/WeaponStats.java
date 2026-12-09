@@ -42,7 +42,8 @@ public record WeaponStats(double damage, double speed, int durability, Map<Strin
             if (position == 0) tier = material.get("tier").getAsString();
             damage += weighted(material, weights, "damage", position);
             speed += weighted(material, weights, "speed", position);
-            life += weighted(material, weights, "life", position);
+            life += material.getAsJsonObject("weapon").get("life").getAsDouble()
+                    * weights.getAsJsonArray("life").get(position).getAsDouble() / 100;
             if (!material.get("weaponTrait").isJsonNull()) {
                 String name = material.get("weaponTrait").getAsString();
                 String group = material.get("weaponTraitFamily").getAsString();
@@ -73,10 +74,9 @@ public record WeaponStats(double damage, double speed, int durability, Map<Strin
         });
         double headLife = EquipmentBalance.table("headDurability").get(tier).getAsDouble();
         return new WeaponStats(
-                panel(headDamage * recipe.damageMultiplier(), damage, limits.getAsJsonArray("damageFactor")),
-                panel(recipe.attackSpeed(), speed, limits.getAsJsonArray("speedFactor")),
-                (int) Math.round(EquipmentBalance.durability(
-                        panel(headLife * recipe.durabilityMultiplier(), life, limits.getAsJsonArray("lifeFactor")))),
+                EquipmentBalance.boost(adjustedBase(headDamage * recipe.damageMultiplier(), damage, limits.getAsJsonArray("damageFactor"))),
+                EquipmentBalance.boost(adjustedBase(recipe.attackSpeed(), speed, limits.getAsJsonArray("speedFactor"))),
+                EquipmentBalance.maxDurability(adjustedBase(headLife * recipe.durabilityMultiplier(), life, limits.getAsJsonArray("lifeFactor"))),
                 Collections.unmodifiableMap(sources));
     }
 
@@ -89,9 +89,8 @@ public record WeaponStats(double damage, double speed, int durability, Map<Strin
         return EquipmentBalance.materialContribution(material, value) * weights.getAsJsonArray(key).get(position).getAsDouble() / 100;
     }
 
-    private static double panel(double base, double percent, JsonArray range) {
-        return EquipmentBalance.boost(base * Mth.clamp(1 + percent / 100,
-                range.get(0).getAsDouble(), range.get(1).getAsDouble()));
+    private static double adjustedBase(double base, double percent, JsonArray range) {
+        return base * Mth.clamp(1 + percent / 100, range.get(0).getAsDouble(), range.get(1).getAsDouble());
     }
 
     public double trait(String name) { return traits.getOrDefault(name, 0D); }

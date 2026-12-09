@@ -14,7 +14,7 @@ import java.util.WeakHashMap;
 
 /** One version-six assembly in the master table's display units, before wearer-wide scaling. */
 record WeightedArmorPiece(Map<String, Double> base, Map<String, Double> penalties,
-                          Map<String, Double> sources, double durability) {
+                          Map<String, Double> sources, int durability) {
     private static final WeightedArmorPiece EMPTY = new WeightedArmorPiece(Map.of(), Map.of(), Map.of(), 0);
     private record Cached(ListTag components, WeightedArmorPiece piece) { }
     private static final Map<ItemStack, Cached> CACHE = Collections.synchronizedMap(new WeakHashMap<>());
@@ -55,12 +55,18 @@ record WeightedArmorPiece(Map<String, Double> base, Map<String, Double> penaltie
         Map<String, Double> totals = new HashMap<>();
         Map<String, Double> penalties = new HashMap<>();
         Map<String, Double> sources = new LinkedHashMap<>();
+        double durabilityPercent = 0;
         for (int i = 0; i < rows.size(); i++) {
             JsonObject row = rows.get(i);
             for (var stat : row.getAsJsonObject("armor").entrySet()) {
                 String group = groups.get(stat.getKey()).getAsString();
                 double weight = weights.getAsJsonArray(group).get(i).getAsDouble();
-                double value = EquipmentBalance.materialContribution(row, stat.getValue().getAsDouble()) * count * weight / 100;
+                double raw = stat.getValue().getAsDouble();
+                if (stat.getKey().equals("item_durability_pct")) {
+                    durabilityPercent += raw * count * weight / 100;
+                    continue;
+                }
+                double value = EquipmentBalance.materialContribution(row, raw) * count * weight / 100;
                 totals.merge(stat.getKey(), value, Double::sum);
                 if (value < 0) penalties.merge(stat.getKey(), value * scale, Double::sum);
             }
@@ -68,9 +74,8 @@ record WeightedArmorPiece(Map<String, Double> base, Map<String, Double> penaltie
                 sources.merge(row.get("armorTrait").getAsString(), parts.get(i).getAsJsonArray().get(1).getAsInt() * scale, Double::sum);
             }
         }
-        double durability = EquipmentBalance.durability(EquipmentBalance.boost(EquipmentBalance.table("baseDurability").get(slot).getAsDouble()
-                * (1 + totals.getOrDefault("item_durability_pct", 0D) / 100)));
-        totals.remove("item_durability_pct");
+        int durability = EquipmentBalance.maxDurability(EquipmentBalance.table("baseDurability").get(slot).getAsDouble()
+                * (1 + durabilityPercent / 100));
         EquipmentBalance.table("styleBase").getAsJsonObject(formula.get("style").getAsString()).entrySet()
                 .forEach(stat -> {
                     double value = stat.getValue().getAsDouble();
@@ -82,6 +87,6 @@ record WeightedArmorPiece(Map<String, Double> base, Map<String, Double> penaltie
     }
 
     int maxDamage(int fallback) {
-        return durability > 0 ? (int) Math.round(durability) : fallback;
+        return durability > 0 ? durability : fallback;
     }
 }

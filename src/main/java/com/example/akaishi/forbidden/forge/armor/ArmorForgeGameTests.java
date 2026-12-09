@@ -311,9 +311,9 @@ public final class ArmorForgeGameTests {
             ArmorMaterialStats.Computed stats = ArmorMaterialStats.compute(ArmorStyle.HEAVY, ArmorPart.CHEST, output);
             helper.assertTrue(Math.abs(stats.armor() - 11.5875D) < 0.00001D
                             && Math.abs(stats.toughness() - 1.005D) < 0.00001D
-                            && Math.abs(stats.durabilityMultiplier() - 2.835125D) < 0.00001D,
+                            && Math.abs(stats.durabilityMultiplier() - 2.8375D) < 0.00001D,
                     "Mixed chest stats did not count each plate and its activation exactly once");
-            helper.assertTrue(output.getMaxDamage() == 920
+            helper.assertTrue(output.getMaxDamage() == 307 * 3
                             && output.getItem().isValidRepairItem(output, iron)
                             && !output.getItem().isValidRepairItem(output, Items.LEATHER.getDefaultInstance()),
                     "Forged item ignored material durability or main plate repair material");

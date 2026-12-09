@@ -89,7 +89,7 @@ public final class ArmorMaterialStats {
             var piece = WeightedArmorPiece.read(armor, stack);
             var panel = new ArmorPanel();
             panel.add(piece);
-            double durability = piece.durability() > 0 ? piece.durability() / armor.getMaxDamage() - 1 : 0;
+            double durability = piece.durability() > 0 ? piece.durability() / (double) armor.getMaxDamage() - 1 : 0;
             return panel.standingPreview(durability);
         }
         CompoundTag tag = stack.getTag();

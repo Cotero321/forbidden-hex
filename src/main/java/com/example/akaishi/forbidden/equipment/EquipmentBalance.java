@@ -17,7 +17,8 @@ public final class EquipmentBalance {
     private static final JsonObject DATA = load();
     private static final double MULTIPLIER = DATA.get("equipmentOutputMultiplier").getAsDouble();
     private static final double BASIC_MATERIAL_SCALE = DATA.get("basicMaterialOutputMultiplier").getAsDouble() / MULTIPLIER;
-    private static final double DURABILITY_SCALE = DATA.get("durabilityMultiplier").getAsDouble();
+    private static final double DURABILITY_BASE_OUTPUT = DATA.get("durabilityBaseOutputMultiplier").getAsDouble();
+    private static final int DURABILITY_SCALE = DATA.get("durabilityMultiplier").getAsInt();
 
     private EquipmentBalance() { }
 
@@ -60,8 +61,9 @@ public final class EquipmentBalance {
         return value > 0 && "basic".equals(material.get("tier").getAsString()) ? value * BASIC_MATERIAL_SCALE : value;
     }
 
-    public static double durability(double output) {
-        return output * DURABILITY_SCALE;
+    /** The previous panel rounded the maximum before the new durability multiplier applies. */
+    public static int maxDurability(double baseOutput) {
+        return Math.toIntExact(Math.round(baseOutput * DURABILITY_BASE_OUTPUT) * DURABILITY_SCALE);
     }
 
     private static JsonObject load() {
