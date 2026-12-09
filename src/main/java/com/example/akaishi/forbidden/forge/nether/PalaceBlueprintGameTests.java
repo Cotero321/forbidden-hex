@@ -42,28 +42,31 @@ public final class PalaceBlueprintGameTests {
                 coreZ = com.example.akaishi.forbidden.nether.worldgen.NetherLandmarkPlanner.SINGLE_PALACE_CORE_Z, checked = 0;
         for (int turns = 0; turns < 4; turns++) {
             var rotation = PalaceBlueprint.rotation(turns);
-            // 取源区块柱 (16,5)，含王座台附近；换算到当前旋转下的世界区块
-            int u0 = 256, v0 = 80;
+            // 区块同时跨越分区边界和同一分区内的源区块柱，验证非区块对齐定位后的接缝。
+            int u0 = 256, v0 = 272;
             var probe = new PalacePrototypeLayout.Plan(coreX, coreZ, turns, 0, 0);
             var corner = probe.world(u0, 0, v0);
-            int gridX = Math.floorDiv(corner.getX() - coreX, 128), gridZ = Math.floorDiv(corner.getZ() - coreZ, 128);
-            var plan = new PalacePrototypeLayout.Plan(coreX, coreZ, turns, gridX, gridZ);
             int cx = corner.getX() >> 4, cz = corner.getZ() >> 4;
             var clip = new BoundingBox(cx << 4, 0, cz << 4, (cx << 4) + 15, 255, (cz << 4) + 15);
             Map<BlockPos, BlockState> writes = new HashMap<>();
-            bp.visit(plan, clip, (pos, state) -> {
-                h.assertTrue(clip.isInside(pos) && pos.getY() >= 128 && pos.getY() <= 255, "Write outside clip");
-                h.assertTrue(writes.put(pos, state) == null, "Duplicate write");
-            });
+            for (int gridZ = 0; gridZ < 4; gridZ++) for (int gridX = 0; gridX < 4; gridX++) {
+                var plan = new PalacePrototypeLayout.Plan(coreX, coreZ, turns, gridX, gridZ);
+                bp.visit(plan, clip, (pos, state) -> {
+                    h.assertTrue(clip.isInside(pos) && plan.box().isInside(pos)
+                            && pos.getY() >= 128 && pos.getY() <= 255, "Write outside clip or owner");
+                    h.assertTrue(writes.put(pos, state) == null, "Duplicate write");
+                });
+            }
             h.assertTrue(writes.size() == 16 * 16 * 128, "Wrong write count " + writes.size() + " turns=" + turns);
             for (int dv = 0; dv < 16; dv++) for (int du = 0; du < 16; du++) for (int ly = 0; ly < 128; ly += 7) {
-                var pos = plan.world(u0 + du, ly + 128, v0 + dv);
-                var expected = bp.sourceState(u0 + du, ly, v0 + dv).rotate(rotation);
+                var pos = new BlockPos(clip.minX() + du, ly + 128, clip.minZ() + dv);
+                int[] source = probe.source(pos.getX(), pos.getZ());
+                var expected = bp.sourceState(source[0], ly, source[1]).rotate(rotation);
                 h.assertTrue(expected.equals(writes.get(pos)), "Rotated state mismatch at " + pos + " turns=" + turns);
                 checked++;
             }
             // 不重叠的分块范围不写入
-            var other = new PalacePrototypeLayout.Plan(coreX, coreZ, turns, (gridX + 1) % 4, gridZ);
+            var other = new PalacePrototypeLayout.Plan(coreX, coreZ, turns, 0, 0);
             int[] count = {0};
             bp.visit(other, clip, (pos, state) -> count[0]++);
             h.assertTrue(count[0] == 0, "Foreign partition wrote into clip");

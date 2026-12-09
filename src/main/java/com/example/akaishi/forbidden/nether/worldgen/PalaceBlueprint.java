@@ -19,11 +19,11 @@ import java.util.zip.Inflater;
  * 精修版烬源王庭蓝图（分段精修_10 {@code 01_烬源王庭_完整512.schem}）的运行时读取。
  * <p>
  * 资源由 {@code tools/pack_palace_schem.py} 离线生成：512×128×512 切成 32×32 个区块柱，各自 zlib 压缩，
- * 世界生成时只解压正在生成的那一个区块柱（32 KB），常驻内存只有约 316 KB 的压缩数据和调色板。
+ * 世界生成时按当前世界区块所需解压源区块柱（每柱 32 KB，最多四柱），常驻只保留压缩数据和调色板。
  * <p>
  * 坐标：蓝图局部 (u, localY, v) 与 {@link PalacePrototypeLayout.Plan#world} 同一约定，世界 y = localY + 128。
  * 整座宫城共用一个 {@code quarterTurns}；一次旋转把源 +u（东）映射到世界 +z（南），即 {@link Rotation#CLOCKWISE_90}，
- * 方块朝向随之 {@link BlockState#rotate} 旋转。由于宫城核心按 128 对齐、旋转以 511 为轴，每个世界区块正好对应一个源区块柱。
+ * 方块朝向随之 {@link BlockState#rotate} 旋转。核心支持任意方块坐标；未对齐时一个世界区块可跨越四个源区块柱。
  * <p>
  * 写入包含空气：宫城 512×512 范围内 y128–255 的原有地形被蓝图整体替换（与原型在道路列写空气到 y255 的做法一致）。
  * 只调用 {@code write}，不读取世界，保证与 {@code g10PostProcessRefusesEmptyClips} 的只写桩兼容。
@@ -165,16 +165,15 @@ public final class PalaceBlueprint {
             for (int chunkX = minX >> 4; chunkX <= maxX >> 4; chunkX++) {
                 int x0 = Math.max(minX, chunkX << 4), x1 = Math.min(maxX, (chunkX << 4) + 15);
                 int z0 = Math.max(minZ, chunkZ << 4), z1 = Math.min(maxZ, (chunkZ << 4) + 15);
-                int[] corner = plan.source(x0, z0);
-                byte[] col = column(corner[0] >> 4, corner[1] >> 4);
-                int cu = corner[0] & ~15, cv = corner[1] & ~15;
+                var columns = new java.util.HashMap<Integer, byte[]>(4);
                 var cursor = new BlockPos.MutableBlockPos();
                 for (int z = z0; z <= z1; z++) {
                     for (int x = x0; x <= x1; x++) {
                         int[] uv = plan.source(x, z);
-                        int du = uv[0] - cu, dv = uv[1] - cv;
-                        if (du < 0 || du > 15 || dv < 0 || dv > 15)
-                            throw new IllegalStateException("Palace chunk not aligned to one source column");
+                        int columnIndex = (uv[1] >> 4) * COLUMNS_PER_SIDE + (uv[0] >> 4);
+                        byte[] col = columns.computeIfAbsent(columnIndex,
+                                k -> column(k % COLUMNS_PER_SIDE, k / COLUMNS_PER_SIDE));
+                        int du = uv[0] & 15, dv = uv[1] & 15;
                         for (int y = minY; y <= maxY; y++) {
                             int ly = y - PalacePrototypeLayout.ORIGIN_Y;
                             write.accept(cursor.set(x, y, z).immutable(), rotated[col[ly * 256 + dv * 16 + du] & 0xFF]);

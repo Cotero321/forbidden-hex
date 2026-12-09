@@ -18,10 +18,10 @@ public final class NetherLandmarkPlanner {
     /** Only this palace region generates a palace (user 2026-11-24: one per world). */
     public static final int SINGLE_PALACE_REGION = 0;
     /**
-     * Fixed core corner (user 2026-11-25): the 16-aligned corner nearest the requested (999,999) centre; centre is (992,992).
+     * Fixed core corner (user 2026-12-09): exact centre (4444,4444), without rounding to chunk boundaries.
      * Each 128-wide partition then holds exactly one 128-block lattice slot, its {@link PalacePartition#startX()} start.
      */
-    public static final int SINGLE_PALACE_CORE_X = 736, SINGLE_PALACE_CORE_Z = 736;
+    public static final int SINGLE_PALACE_CORE_X = 4188, SINGLE_PALACE_CORE_Z = 4188;
     public static final int PASSAGE_REGION = 96 * 16;
     public static final int WORLD_LIMIT = 29_999_984;
     private static final long ROTATION_SALT = 0x4bbd7a253c9086e1L;

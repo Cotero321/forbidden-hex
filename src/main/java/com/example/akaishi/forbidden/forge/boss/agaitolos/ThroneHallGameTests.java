@@ -89,16 +89,16 @@ public final class ThroneHallGameTests {
 
     @GameTest(template = "brewing_empty")
     public static void palaceProtectionEnvelopeMatchesFixedCore(GameTestHelper h) {
-        h.assertTrue(PalaceProtection.CORE_MIN_X == 736 && PalaceProtection.CORE_MIN_Z == 736, "Palace core moved");
-        h.assertTrue(PalaceProtection.inCoreEnvelope(736, 128, 736) && PalaceProtection.inCoreEnvelope(1247, 255, 1247),
+        h.assertTrue(PalaceProtection.CORE_MIN_X == 4188 && PalaceProtection.CORE_MIN_Z == 4188, "Palace centre must be (4444,4444)");
+        h.assertTrue(PalaceProtection.inCoreEnvelope(4188, 128, 4188) && PalaceProtection.inCoreEnvelope(4699, 255, 4699),
                 "Core corners rejected");
-        h.assertTrue(!PalaceProtection.inCoreEnvelope(735, 150, 1000) && !PalaceProtection.inCoreEnvelope(1248, 150, 1000)
-                && !PalaceProtection.inCoreEnvelope(1000, 150, 735) && !PalaceProtection.inCoreEnvelope(1000, 150, 1248),
+        h.assertTrue(!PalaceProtection.inCoreEnvelope(4187, 150, 4444) && !PalaceProtection.inCoreEnvelope(4700, 150, 4444)
+                && !PalaceProtection.inCoreEnvelope(4444, 150, 4187) && !PalaceProtection.inCoreEnvelope(4444, 150, 4700),
                 "Envelope leaks horizontally");
-        h.assertTrue(!PalaceProtection.inCoreEnvelope(1000, 127, 1000) && !PalaceProtection.inCoreEnvelope(1000, 256, 1000),
+        h.assertTrue(!PalaceProtection.inCoreEnvelope(4444, 127, 4444) && !PalaceProtection.inCoreEnvelope(4444, 256, 4444),
                 "Envelope covers the bedrock divider or above build height");
         // GameTest 主世界没有宫城结构：同一坐标必须放行，证明判据依赖实际结构而非仅凭矩形
-        h.assertTrue(!PalaceProtection.isProtected(h.getLevel(), new BlockPos(1000, 150, 1000)),
+        h.assertTrue(!PalaceProtection.isProtected(h.getLevel(), new BlockPos(4444, 150, 4444)),
                 "Overworld coordinates protected without a palace");
         h.succeed();
     }

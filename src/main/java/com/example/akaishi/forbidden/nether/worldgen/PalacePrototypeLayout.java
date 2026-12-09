@@ -9,10 +9,10 @@ import java.util.function.BiConsumer;
 /** G10 partition transport prototype, not an export or replacement of the user's palace. */
 public final class PalacePrototypeLayout {
     public static final int VERSION=1, ORIGIN_Y=128, FEET_Y=152;
-    /** Core corner must be chunk-aligned (16): every world chunk then maps to one source chunk column under all four turns. */
+    /** Block-exact core corner; a world chunk may intersect several source columns or partition owners. */
     public record Plan(int coreX,int coreZ,int quarterTurns,int gridX,int gridZ) {
         public Plan {
-            if(Math.floorMod(coreX,16)!=0||Math.floorMod(coreZ,16)!=0||quarterTurns<0||quarterTurns>3
+            if(quarterTurns<0||quarterTurns>3
                     ||gridX<0||gridX>3||gridZ<0||gridZ>3||coreX<-NetherLandmarkPlanner.WORLD_LIMIT+128
                     ||coreZ<-NetherLandmarkPlanner.WORLD_LIMIT+128||(long)coreX+640>NetherLandmarkPlanner.WORLD_LIMIT
                     ||(long)coreZ+640>NetherLandmarkPlanner.WORLD_LIMIT)throw new IllegalArgumentException("G10 partition bounds");

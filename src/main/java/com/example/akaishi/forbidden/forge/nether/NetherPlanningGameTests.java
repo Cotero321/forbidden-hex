@@ -73,7 +73,7 @@ public final class NetherPlanningGameTests {
             helper.assertTrue(plan.status() == Status.PENDING_TERRAIN, "Synthetic valid palace unexpectedly rejected");
             helper.assertTrue(plan.core().minX() == NetherLandmarkPlanner.SINGLE_PALACE_CORE_X
                     && plan.core().minZ() == NetherLandmarkPlanner.SINGLE_PALACE_CORE_Z, "Single palace left its fixed position");
-            helper.assertTrue(plan.core().minX() + 256 == 992 && plan.core().minZ() + 256 == 992, "Palace centre is not (992,992)");
+            helper.assertTrue(plan.core().minX() + 256 == 4444 && plan.core().minZ() + 256 == 4444, "Palace centre is not (4444,4444)");
             var parts = plan.partitions();
             helper.assertTrue(parts.size() == 16 && plan.quarterTurns() >= 0 && plan.quarterTurns() < 4, "Invalid palace partition/rotation");
             long area = 0;
@@ -125,7 +125,7 @@ public final class NetherPlanningGameTests {
             }
         }
         helper.assertTrue(blocked > 0 && pending > 0, "Reservation test never exercised both decisions");
-        // 2026-11-24: the only palace sits at a fixed core (736,736), centre (992,992); its reservation must still block
+        // 2026-12-09: the only palace sits at a fixed core (4188,4188), centre (4444,4444); its reservation must still block
         // passage candidates in the region that contains it. (The former diagonal-corner fixture relied on
         // per-region jitter, which no longer exists.)
         boolean singleBlocked = false;
@@ -135,7 +135,8 @@ public final class NetherPlanningGameTests {
                     (a, b) -> passageField, (a, b) -> 150);
             helper.assertTrue(fixed.palace(0, 0).core().minX() == NetherLandmarkPlanner.SINGLE_PALACE_CORE_X,
                     "Single palace fixture moved");
-            singleBlocked = fixed.passages(0, 0).stream().anyMatch(c -> c.status() == Status.REJECTED_PALACE_RESERVATION
+            int passageRegion = NetherLandmarkPlanner.passageRegionAt(NetherLandmarkPlanner.SINGLE_PALACE_CORE_X + 256);
+            singleBlocked = fixed.passages(passageRegion, passageRegion).stream().anyMatch(c -> c.status() == Status.REJECTED_PALACE_RESERVATION
                     && c.blockingPlanId().equals("g07_v1/palace/0/0"));
         }
         helper.assertTrue(singleBlocked, "Single palace reservation was never honored");

@@ -13,7 +13,8 @@ import java.util.Optional;
  * 判据分两级，均只读、不加载区块：
  * <ol>
  *   <li><b>矩形预筛</b>：每个世界只有区域 (0,0) 的一座宫城，核心固定为
- *       x/z ∈ [736, 1248)，中心 (992,992)、y ∈ [128, 255]（与 {@link PalacePrototypeLayout.Plan#box()} 一致）。
+ *       x/z ∈ [4188, 4700)，中心 (4444,4444)、y ∈ [128, 255]（与 {@link PalacePrototypeLayout.Plan#box()} 一致）。
+ *       已落盘的旧中心 (992,992) 继续进入实际结构检查，保留其保护；
  *       预筛外的坐标直接放行，破坏/放置事件的常态开销只有几次整数比较；</li>
  *   <li><b>实际结构</b>：命中预筛后，再确认该位置确有 {@link PalacePartitionStructure} 的分块。
  *       规划为 PENDING 但因群系、生成器配置等原因未生成的世界，不会把一片空地锁死。</li>
@@ -29,6 +30,7 @@ public final class PalaceProtection {
             + NetherLandmarkPlanner.SINGLE_PALACE_CORE_Z;
     public static final int MIN_Y = PalacePrototypeLayout.ORIGIN_Y;
     public static final int MAX_Y = 255;
+    private static final int LEGACY_CORE_MIN = 736;
 
     private PalaceProtection() {
     }
@@ -55,7 +57,10 @@ public final class PalaceProtection {
 
     /** 同 {@link #partitionAt}，但返回分块本身（可读 {@link PalacePartitionPiece#layout()}：原型或精修蓝图）。 */
     public static Optional<PalacePartitionPiece> pieceAt(ServerLevel level, BlockPos pos) {
-        if (level.dimension() != Level.NETHER || !inCoreEnvelope(pos.getX(), pos.getY(), pos.getZ())
+        boolean legacyCore = pos.getX() >= LEGACY_CORE_MIN && pos.getX() < LEGACY_CORE_MIN + NetherLandmarkPlanner.PALACE_SIZE
+                && pos.getZ() >= LEGACY_CORE_MIN && pos.getZ() < LEGACY_CORE_MIN + NetherLandmarkPlanner.PALACE_SIZE
+                && pos.getY() >= MIN_Y && pos.getY() <= MAX_Y;
+        if (level.dimension() != Level.NETHER || !(inCoreEnvelope(pos.getX(), pos.getY(), pos.getZ()) || legacyCore)
                 || !level.hasChunkAt(pos)) {
             return Optional.empty();
         }
