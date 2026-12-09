@@ -162,7 +162,7 @@ public final class WandMagicHook implements MagicCarrierHook {
     /** 该源额外池容量（主池上限取玩家当前等级；无状态时按 Lv1 基准兜底） */
     private static float extraCapacity(Player player, ItemStack wand, MagicSource source) {
         MagicState state = MagicStates.state(player);
-        float mainCap = state == null ? MagicState.BASE_POOL_CAPACITY : state.poolCapacity();
+        float mainCap = state == null ? MagicState.BASE_POOL_CAPACITY : state.poolCapacity(source);
         WandModifiers mods = WandModifiers.resolve(wand, MagicSource.DEFAULT, List.of(), 0f, 1);
         return WandModifiers.extraPoolCapacity(mods.parts(), mainCap, source);
     }

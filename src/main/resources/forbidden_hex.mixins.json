@@ -34,6 +34,7 @@
     "BrewingFluidWalkingMixin",
     "BrewingDrugResponseMixin",
     "ArmorEffectDurationMixin",
+    "ArmorTraitWearMixin",
     "MobEffectInstanceAccess",
     "BrewingPerceptionMixin",
     "BrewingJumpControlMixin",

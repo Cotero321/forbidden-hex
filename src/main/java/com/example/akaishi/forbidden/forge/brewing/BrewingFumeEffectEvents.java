@@ -74,7 +74,8 @@ public final class BrewingFumeEffectEvents {
             BrewingFumePharmacology.revealFromAttack(attacker);
         }
         if (BrewingFumePharmacology.directMelee(event.getSource())) {
-            BrewingFumePharmacology.dealtMelee((LivingEntity) event.getSource().getEntity(), entity, event.getAmount());
+            BrewingFumePharmacology.dealtMelee((LivingEntity) event.getSource().getEntity(), entity,
+                    com.example.akaishi.forbidden.armor.ArmorTraitCombat.primaryDamage(entity, event.getSource(), event.getAmount()));
         }
     }
 

@@ -3,6 +3,8 @@ package com.example.akaishi.forbidden.weapon;
 import com.example.akaishi.forbidden.armor.ArmorForgePart;
 import com.example.akaishi.forbidden.armor.ForgeAssembly;
 import com.example.akaishi.forbidden.armor.ForgeAssemblyPart;
+import com.example.akaishi.forbidden.equipment.EquipmentBalance;
+import com.google.gson.JsonObject;
 import net.minecraft.world.Container;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
@@ -14,25 +16,19 @@ import static com.example.akaishi.forbidden.armor.ArmorForgeSlotLayout.*;
 
 /** Five existing wells, with the armor forge's shared fasteners, lining and stitches. */
 public enum WeaponForgeAssembly implements ForgeAssembly {
-    SWORD("sword", WeaponForgePart.STRAIGHT_BLADE, WeaponForgePart.SHORT_GRIP, 1, 1, 1, 1.0D, 1.6D, 1.0D),
-    SPEAR("spear", WeaponForgePart.SPEARHEAD, WeaponForgePart.LONG_HAFT, 1, 1, 2, 1.15D, 1.2D, 1.0D),
-    WARHAMMER("warhammer", WeaponForgePart.HAMMER_HEAD, WeaponForgePart.LONG_HAFT, 2, 2, 2, 1.6D, 0.8D, 1.5D);
+    SWORD("sword", WeaponForgePart.STRAIGHT_BLADE, WeaponForgePart.SHORT_GRIP, 1, 1, 1),
+    SPEAR("spear", WeaponForgePart.SPEARHEAD, WeaponForgePart.LONG_HAFT, 1, 1, 2),
+    WARHAMMER("warhammer", WeaponForgePart.HAMMER_HEAD, WeaponForgePart.LONG_HAFT, 2, 2, 2);
 
     public record Requirement(int slot, ForgeAssemblyPart part, int count, String role)
             implements ForgeAssembly.Requirement { }
 
     private final String id;
     private final List<Requirement> requirements;
-    private final double damageMultiplier;
-    private final double attackSpeed;
-    private final double durabilityMultiplier;
 
     WeaponForgeAssembly(String id, WeaponForgePart head, WeaponForgePart handle, int fasteners,
-                        int lining, int thread, double damageMultiplier, double attackSpeed, double durabilityMultiplier) {
+                        int lining, int thread) {
         this.id = id;
-        this.damageMultiplier = damageMultiplier;
-        this.attackSpeed = attackSpeed;
-        this.durabilityMultiplier = durabilityMultiplier;
         this.requirements = List.of(
                 new Requirement(ASSEMBLY_MAIN, head, 1, "head"),
                 new Requirement(ASSEMBLY_MAIN_TWO, ArmorForgePart.METAL_FASTENER, fasteners, "fastener"),
@@ -42,9 +38,10 @@ public enum WeaponForgeAssembly implements ForgeAssembly {
     }
 
     public String id() { return id; }
-    public double damageMultiplier() { return damageMultiplier; }
-    public double attackSpeed() { return attackSpeed; }
-    public double durabilityMultiplier() { return durabilityMultiplier; }
+    JsonObject template() { return EquipmentBalance.table("weapons").getAsJsonObject(id); }
+    public double damageMultiplier() { return template().get("baseDamage").getAsDouble() / 6; }
+    public double attackSpeed() { return template().get("baseSpeed").getAsDouble(); }
+    public double durabilityMultiplier() { return template().get("lifeScale").getAsDouble(); }
     @Override public long sourceCost() { return 0L; }
     @Override public List<Requirement> requirements() { return requirements; }
     @Override public ItemStack preview() { return new ItemStack(WeaponForgeContent.weapon(this).get()); }

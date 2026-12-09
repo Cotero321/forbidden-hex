@@ -126,9 +126,9 @@ public final class MagicServiceImpl implements IMagicService {
             return;
         }
         float clampedRatio = Float.isFinite(ratio) ? Math.max(0f, Math.min(1f, ratio)) : 0f;
-        float target = state.poolCapacity() * clampedRatio;
         for (int i = 0; i < MagicValues.POOL_COUNT; i++) {
             // 只补不削：ratio 是"至少补到这个比例"，不是"设为这个比例"
+            float target = state.poolCapacity(MagicStates.sourceOfPool(i)) * clampedRatio;
             state.ensurePoolAtLeastExact(i, com.example.akaishi.forbidden.magic.rework.LegacyResourceProjection.importFiniteFloat(target));
         }
     }

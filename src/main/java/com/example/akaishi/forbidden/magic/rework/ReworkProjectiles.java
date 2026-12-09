@@ -926,12 +926,13 @@ public final class ReworkProjectiles {
             float damage = hp(amount.multiply(ExactValue.ONE.subtract(impact)));
             var source = ReworkDamageTypes.source(cast.caster.serverLevel(), cast.caster,
                     f.effect.context().wordInk().id(), cast.plan().modifiers().armorIgnoreRatio());
-            float lifeBefore = target.getHealth();
-            boolean hurt = damage > 0 && target.hurt(source, damage);
+            if (damage <= 0) return;
+            var hit = com.example.akaishi.forbidden.armor.ArmorTraitCombat.directSpell(target, source, damage);
+            boolean hurt = hit.accepted();
             landed[0] = hurt;
             if (hurt && siphon)
                 cast.siphonHealed += ReworkSiphon.restore(cast.caster, f.effect, target,
-                        Math.max(0, lifeBefore - target.getHealth()), cast.siphonHealed);
+                        hit.primaryLoss(), cast.siphonHealed);
             if (hurt && impact.signum() > 0 && direction.horizontalDistanceSqr() > 1e-12) {
                 double strength = Math.min(1, hp(amount.multiply(impact)) * KNOCKBACK_PER_HP);
                 Vec3 flat = new Vec3(direction.x, 0, direction.z).normalize();

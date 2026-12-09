@@ -1,5 +1,6 @@
 package com.example.akaishi.forbidden.armor;
 
+import com.example.akaishi.forbidden.equipment.EquipmentTraitText;
 import com.example.akaishi.forbidden.familiar.item.FamiliarMaterialItems;
 import com.example.akaishi.forbidden.soul.SoulContent;
 import com.example.akaishi.forbidden.soul.SoulCrystalData;
@@ -57,6 +58,7 @@ public class ForgedArmorItem extends ArmorItem {
     static final int SPLIT_METAL_VERSION = 3;
     private static final int BACK_PLATE_VERSION = 4;
     static final int ASSEMBLY_VERSION = 5;
+    static final int WEIGHTED_VERSION = 6;
 
     private final ArmorStyle style;
     private final ArmorPart part;
@@ -98,6 +100,7 @@ public class ForgedArmorItem extends ArmorItem {
 
     @Override
     public int getMaxDamage(ItemStack stack) {
+        if (usesWeightedComponents(stack)) return WeightedArmorPiece.read(this, stack).maxDamage(getMaxDamage());
         return (int) Math.round(getMaxDamage() * (1 + ArmorMaterialStats.compute(style, part, stack).durabilityMultiplier()));
     }
 
@@ -112,6 +115,10 @@ public class ForgedArmorItem extends ArmorItem {
         if (!mainPart.id().equals(main.getString(COMPONENT_ID))) return false;
         ItemStack base = mainPart.rawMaterial(main.getString(COMPONENT_MATERIAL));
         return !base.isEmpty() && repair.is(base.getItem());
+    }
+
+    static boolean usesWeightedComponents(ItemStack stack) {
+        return stack.hasTag() && stack.getTag().getInt(DATA_VERSION) == WEIGHTED_VERSION;
     }
 
     public static boolean usesAssemblyComponents(ItemStack stack) {
@@ -170,6 +177,13 @@ public class ForgedArmorItem extends ArmorItem {
         } else if (isEmptySoulSlot(stack.getTag())) {
             tooltip.add(Component.translatable("tooltip.forbidden_hex.forged_armor.soul_empty").withStyle(ChatFormatting.GRAY));
         }
+        if (usesWeightedComponents(stack)) {
+            WeightedArmorPiece.read(this, stack).sources().forEach((name, source) -> {
+                tooltip.add(Component.translatable("tooltip.forbidden_hex.equipment.source", EquipmentTraitText.name(name),
+                        java.math.BigDecimal.valueOf(source).stripTrailingZeros().toPlainString()));
+                if (flag.isAdvanced()) EquipmentTraitText.armorDetails(name, tooltip);
+            });
+        }
         if (!usesAssemblyComponents(stack)) return;
         ArmorForgeAssembly recipe = ArmorForgeAssembly.forEquipment(style, part);
         if (recipe == null) return;
@@ -212,7 +226,7 @@ public class ForgedArmorItem extends ArmorItem {
 
     static void writeAssemblyData(ItemStack stack, ArmorForgeAssembly recipe, ItemStack[] materials) {
         CompoundTag tag = stack.getOrCreateTag();
-        tag.putInt(DATA_VERSION, ASSEMBLY_VERSION);
+        tag.putInt(DATA_VERSION, WEIGHTED_VERSION);
         tag.putString(STYLE, recipe.style().id());
         tag.putString(PART, recipe.equipment().id());
         if (!tag.contains(SOUL)) tag.putString(SOUL, "empty");

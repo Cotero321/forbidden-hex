@@ -251,33 +251,35 @@ public final class ReworkPaymentGameTests {
     public static void equipped_capacity_snapshot_preserves_full_and_partial_saved_balances(GameTestHelper h) {
         for(var balance:List.of(ExactValue.of(1400),ExactValue.decimal("1300.000000001"))) {
             var source=new MagicState(); source.setEquipmentCapacityMultiplier(1.4f);
-            for(int i=0;i<3;i++) source.setPoolExact(i,balance.subtract(ExactValue.of(i)));
+            source.setPoolExact(0, balance);
+            for(int i=1;i<3;i++) source.setPoolExact(i,balance.subtract(ExactValue.of(i-1)));
             var saved=source.save(); var restored=new MagicState();restored.load(saved);
             restored.load(restored.save());
-            for(int i=0;i<3;i++) h.assertTrue(restored.poolExact(i).equals(balance.subtract(ExactValue.of(i))),
+            h.assertTrue(restored.poolExact(0).equals(ExactValue.of(1000)), "Mana equipment expanded the life pool");
+            for(int i=1;i<3;i++) h.assertTrue(restored.poolExact(i).equals(balance.subtract(ExactValue.of(i-1))),
                     "Equipment capacity was lost before actual equipment refresh");
             restored.setEquipmentCapacityMultiplier(1.4f);
-            h.assertTrue(restored.poolExact(0).equals(balance),"Same equipment refresh erased saved balance");
+            h.assertTrue(restored.poolExact(1).equals(balance),"Same equipment refresh erased saved balance");
             restored.setEquipmentCapacityMultiplier(1f);
-            h.assertTrue(restored.poolExact(0).equals(ExactValue.of(1000)),"Saved snapshot granted capacity after equipment removed");
+            h.assertTrue(restored.poolExact(1).equals(ExactValue.of(1000)),"Saved snapshot granted capacity after equipment removed");
             restored.setEquipmentCapacityMultiplier(1.4f);
-            h.assertTrue(restored.poolExact(0).equals(ExactValue.of(1000)),"Reequip restored clamped funds");
+            h.assertTrue(restored.poolExact(1).equals(ExactValue.of(1000)),"Reequip restored clamped funds");
         }
         var original=player(h);var target=player(h);
         try {
             original.getAttribute(MagicAttributes.MANA_CAPACITY.get()).setBaseValue(.4);
             target.getAttribute(MagicAttributes.MANA_CAPACITY.get()).setBaseValue(.4);
-            MagicStates.state(original).setPoolExact(0,ExactValue.of(1400));
+            MagicStates.state(original).setPoolExact(1,ExactValue.of(1400));
             original.invalidateCaps();
             ForbiddenPlayerState.clonePlayer(new PlayerEvent.Clone(target,original,false));
-            h.assertTrue(MagicStates.state(target).poolExact(0).equals(ExactValue.of(1400)),"Real capability clone lost equipment balance");
+            h.assertTrue(MagicStates.state(target).poolExact(1).equals(ExactValue.of(1400)),"Real capability clone lost equipment balance");
         } finally {original.discard();target.discard();}
         var corrupt=new CompoundTag(); corrupt.putFloat("saved_capacity_multiplier_v3",Float.NaN);
         var recovered=new MagicState();recovered.load(corrupt);
         h.assertTrue(recovered.poolCapacity()==1000,"Invalid capacity snapshot accepted");
         corrupt.putFloat("saved_capacity_multiplier_v3",200);
         recovered.load(corrupt);recovered.setEquipmentCapacityMultiplier(1f);
-        h.assertTrue(recovered.poolExact(0).equals(ExactValue.of(1000)),"Forged snapshot bypassed equipment refresh");
+        h.assertTrue(recovered.poolExact(1).equals(ExactValue.of(1000)),"Forged snapshot bypassed equipment refresh");
         h.succeed();
     }
     private static ServerPlayer player(GameTestHelper h) {

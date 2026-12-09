@@ -1,7 +1,9 @@
 package com.example.akaishi.forbidden.weapon;
 
 import com.example.akaishi.forbidden.familiar.item.FamiliarMaterialItems;
-import com.example.akaishi.forbidden.material.MaterialCatalog;
+import com.example.akaishi.forbidden.equipment.EquipmentBalance;
+import com.example.akaishi.forbidden.equipment.EquipmentTraitText;
+import com.example.akaishi.forbidden.forge.weapon.ForgedWeaponCombat;
 import com.google.common.collect.ImmutableMultimap;
 import com.google.common.collect.Multimap;
 import net.minecraft.ChatFormatting;
@@ -31,8 +33,9 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
-/** Physical melee only. All weapon statistics are derived from validated main-head identity. */
+/** Physical melee equipment. The sealed components are shared by repair, tint and combat. */
 public final class ForgedWeaponItem extends Item {
     public static final String DATA = "ForgedWeapon";
     public static final String DATA_VERSION = "Version";
@@ -140,33 +143,15 @@ public final class ForgedWeaponItem extends Item {
         return materials;
     }
 
-    private Stats stats(ItemStack stack) {
-        if (stack == null || !stack.is(this)) return Stats.PREVIEW;
-        ItemStack primary = primaryMaterial(stack);
-        MaterialCatalog.Tier tier = WeaponForgeMaterials.metalTier(primary);
-        if (tier == null) return Stats.PREVIEW;
-        double baseDamage = switch (tier) {
-            case BASIC -> 6D;
-            case INTERMEDIATE -> 7D;
-            case ADVANCED -> 8D;
-            case ULTIMATE -> 9D;
-            case APEX -> 10D;
-        };
-        int baseDurability = switch (tier) {
-            case BASIC -> 300;
-            case INTERMEDIATE -> 500;
-            case ADVANCED -> 800;
-            case ULTIMATE -> 1200;
-            case APEX -> 1600;
-        };
-        double activation = FamiliarMaterialItems.isActivated(primary) ? 1.25D : 1D;
-        return new Stats(baseDamage * recipe.damageMultiplier(),
-                (int) Math.round(baseDurability * recipe.durabilityMultiplier() * activation));
+    public WeaponStats stats(ItemStack stack) {
+        if (stack == null || !stack.is(this)) return WeaponStats.preview(recipe);
+        return WeaponStats.compute(recipe, readMaterials(stack));
     }
 
     /** Total unenchanted player damage, including the player's ordinary base point. */
     public double attackDamage(ItemStack stack) { return stats(stack).damage(); }
     public double attackSpeed() { return recipe.attackSpeed(); }
+    public double attackSpeed(ItemStack stack) { return stats(stack).speed(); }
 
     @Override public int getMaxDamage(ItemStack stack) { return stats(stack).durability(); }
     @Override public int getEnchantmentValue() { return 14; }
@@ -186,11 +171,12 @@ public final class ForgedWeaponItem extends Item {
     @Override
     public Multimap<Attribute, AttributeModifier> getAttributeModifiers(EquipmentSlot slot, ItemStack stack) {
         if (slot != EquipmentSlot.MAINHAND) return ImmutableMultimap.of();
+        WeaponStats stats = stats(stack);
         return ImmutableMultimap.<Attribute, AttributeModifier>builder()
                 .put(Attributes.ATTACK_DAMAGE, new AttributeModifier(BASE_ATTACK_DAMAGE_UUID, "Weapon modifier",
-                        stats(stack).damage() - 1D, AttributeModifier.Operation.ADDITION))
+                        stats.damage() - 1D, AttributeModifier.Operation.ADDITION))
                 .put(Attributes.ATTACK_SPEED, new AttributeModifier(BASE_ATTACK_SPEED_UUID, "Weapon modifier",
-                        recipe.attackSpeed() - 4D, AttributeModifier.Operation.ADDITION))
+                        stats.speed() - 4D, AttributeModifier.Operation.ADDITION))
                 .build();
     }
 
@@ -208,7 +194,7 @@ public final class ForgedWeaponItem extends Item {
 
     @Override
     public boolean hurtEnemy(ItemStack stack, LivingEntity target, LivingEntity attacker) {
-        stack.hurtAndBreak(1, attacker, entity -> entity.broadcastBreakEvent(EquipmentSlot.MAINHAND));
+        ForgedWeaponCombat.applyWear(stack, target, attacker);
         return true;
     }
 
@@ -246,13 +232,36 @@ public final class ForgedWeaponItem extends Item {
                         new ItemStack(required.part().item()).getHoverName(), required.count(),
                         WeaponForgeMaterials.materialName(materials.get(index))).withStyle(ChatFormatting.GRAY));
             }
+            WeaponStats stats = WeaponStats.compute(recipe, materials);
+            tooltip.add(Component.translatable("item.durability", Math.max(0, stats.durability() - stack.getDamageValue()),
+                    stats.durability()).withStyle(ChatFormatting.GRAY));
+            stats.traits().forEach((name, value) -> {
+                boolean impact = name.equals("重压") || name.equals("破势");
+                Component unit = impact ? Component.literal(" ").append(Component.translatable("attribute.name.generic.attack_knockback"))
+                        : Component.literal("%");
+                String amount = value > 0 && value < .05 ? "<0.1" : String.format(Locale.ROOT, "%.1f", value);
+                tooltip.add(Component.translatable("tooltip.forbidden_hex.equipment.trait", EquipmentTraitText.name(name),
+                        amount, unit).withStyle(ChatFormatting.DARK_AQUA));
+                if (flag.isAdvanced()) {
+                    String key = EquipmentBalance.table("traitKeys").get(name).getAsString();
+                    tooltip.add(Component.translatable("tooltip.forbidden_hex.forged_weapon.when." + key)
+                            .withStyle(ChatFormatting.GRAY));
+                }
+            });
+            if (flag.isAdvanced()) {
+                var limits = EquipmentBalance.table("weaponLimits");
+                tooltip.add(Component.translatable("tooltip.forbidden_hex.forged_weapon.trait_limits",
+                        limits.get("conditionalDamagePct").getAsInt(), limits.get("maintenancePct").getAsInt())
+                        .withStyle(ChatFormatting.GRAY));
+                if (recipe == WeaponForgeAssembly.WARHAMMER) {
+                    tooltip.add(Component.translatable("tooltip.forbidden_hex.forged_weapon.impact_limit",
+                            limits.get("hammerImpact").getAsDouble()).withStyle(ChatFormatting.GRAY));
+                }
+            }
         }
         String technique = recipe == WeaponForgeAssembly.WARHAMMER
                 ? "tooltip.forbidden_hex.forged_weapon.heavy_strike" : "tooltip.forbidden_hex.forged_weapon.no_technique";
         tooltip.add(Component.translatable(technique).withStyle(ChatFormatting.DARK_GRAY));
     }
 
-    private record Stats(double damage, int durability) {
-        private static final Stats PREVIEW = new Stats(1D, 1);
-    }
 }

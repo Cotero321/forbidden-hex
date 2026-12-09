@@ -44,8 +44,13 @@ public final class SpellDamageEvents {
         float mentalMultiplier = event.getEntity() instanceof Player player
                 ? SanityDamageGuard.applyPsychicReduction(player, 1f) : 1f;
         mentalMultiplier *= 1f - BrewingStatusEffects.damageReduction(event.getEntity(), event.getSource());
-        float multiplier = (1f - psychic) * (1f - MagicAttributes.resistance(event.getEntity()))
+        float resistance = psychic >= 1 ? 0 : com.example.akaishi.forbidden.armor.ArmorTraitCombat.resistance(event.getEntity(), event.getSource());
+        float multiplier = (1f - psychic) * (1f - resistance)
                 + psychic * mentalMultiplier;
-        event.setAmount(event.getAmount() * multiplier);
+        float amount = event.getAmount();
+        if (com.example.akaishi.forbidden.armor.ArmorTraitCombat.isDirectSpell(event.getSource())) {
+            amount = com.example.akaishi.forbidden.armor.ArmorTraitCombat.includeCharge(event.getEntity(), event.getSource(), amount);
+        }
+        event.setAmount(amount * multiplier);
     }
 }

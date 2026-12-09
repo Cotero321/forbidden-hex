@@ -105,22 +105,28 @@ public enum ArmorForgeAssembly implements ForgeAssembly {
             ItemStack stack = storage.getItem(required.slot());
             if (stack.getCount() < required.count()) return ItemStack.EMPTY;
             materials[index] = required.part().material(stack);
-            if (materials[index].isEmpty()) return ItemStack.EMPTY;
+            if (materials[index].isEmpty() || com.example.akaishi.forbidden.equipment.EquipmentBalance.material(
+                    net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(materials[index].getItem()).toString(),
+                    com.example.akaishi.forbidden.familiar.item.FamiliarMaterialItems.isActivated(materials[index])) == null) {
+                return ItemStack.EMPTY;
+            }
         }
         ItemStack result = preview();
         ForgedArmorItem.writeAssemblyData(result, this, materials);
         return result;
     }
 
-    ArmorMaterialStats.Budget contribution(ListTag components) {
-        ArmorMaterialStats.Budget total = ArmorMaterialStats.Budget.ZERO;
+    record SealedMaterial(String id, boolean activated) { }
+
+    List<SealedMaterial> materials(ListTag components) {
+        List<SealedMaterial> materials = new java.util.ArrayList<>(requirements.size());
         int index = 0;
         for (Requirement required : requirements) {
-            if (index + required.count() > components.size()) return ArmorMaterialStats.Budget.ZERO;
+            if (index + required.count() > components.size()) return List.of();
             CompoundTag first = components.getCompound(index);
             String material = first.getString(ForgedArmorItem.COMPONENT_MATERIAL);
             boolean active = first.getBoolean(ForgedArmorItem.COMPONENT_ACTIVATED);
-            if (required.part().rawMaterial(material).isEmpty()) return ArmorMaterialStats.Budget.ZERO;
+            if (required.part().rawMaterial(material).isEmpty()) return List.of();
             for (int i = 0; i < required.count(); i++) {
                 CompoundTag component = components.getCompound(index++);
                 if (!required.role().equals(component.getString(ForgedArmorItem.COMPONENT_TYPE))
@@ -128,11 +134,21 @@ public enum ArmorForgeAssembly implements ForgeAssembly {
                         || !required.part().id().equals(component.getString(ForgedArmorItem.COMPONENT_ID))
                         || !material.equals(component.getString(ForgedArmorItem.COMPONENT_MATERIAL))
                         || active != component.getBoolean(ForgedArmorItem.COMPONENT_ACTIVATED)) {
-                    return ArmorMaterialStats.Budget.ZERO;
+                    return List.of();
                 }
             }
-            total = total.plus(ArmorMaterialStats.forId(material, active).scale(required.count()));
+            materials.add(new SealedMaterial(material, active));
         }
-        return index == components.size() ? total : ArmorMaterialStats.Budget.ZERO;
+        return index == components.size() ? materials : List.of();
+    }
+
+    ArmorMaterialStats.Budget contribution(ListTag components) {
+        ArmorMaterialStats.Budget total = ArmorMaterialStats.Budget.ZERO;
+        List<SealedMaterial> materials = materials(components);
+        for (int i = 0; i < materials.size(); i++) {
+            SealedMaterial material = materials.get(i);
+            total = total.plus(ArmorMaterialStats.forId(material.id(), material.activated()).scale(requirements.get(i).count()));
+        }
+        return total;
     }
 }

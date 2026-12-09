@@ -1,6 +1,9 @@
 package com.example.akaishi.forbidden.forge.armor;
 
 import com.example.akaishi.forbidden.magic.MagicAttributes;
+import com.example.akaishi.forbidden.armor.ArmorForgeAssembly;
+import com.example.akaishi.forbidden.armor.ArmorForgeSlotLayout;
+import com.example.akaishi.forbidden.familiar.item.FamiliarMaterialItems;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
@@ -33,6 +36,9 @@ public final class ArmorEffectDurationGameTests {
         helper.assertTrue(resistant.addEffect(shared) && unprotected.addEffect(shared), "Poison must be applied to both cows");
 
         MobEffectInstance shortened = resistant.getEffect(MobEffects.POISON);
+        helper.assertTrue(shortened.save(new CompoundTag()).getInt("ForbiddenHexPulseTicks") == 1
+                        && unprotected.getEffect(MobEffects.POISON).save(new CompoundTag()).getInt("ForbiddenHexPulseTicks") == 21,
+                "Instant shortening and later pulses must share one original-duration budget per recipient");
         helper.assertTrue(shortened.getDuration() == 80 && shortened.getAmplifier() == 1
                         && shortened.isAmbient() && !shortened.isVisible() && !shortened.showIcon(),
                 "Only the resistant cow's poison duration should change");
@@ -42,7 +48,28 @@ public final class ArmorEffectDurationGameTests {
         helper.assertTrue(shared.getDuration() == 100 && shared.getCurativeItems().size() == 1
                         && unprotected.getEffect(MobEffects.POISON).getDuration() == 100,
                 "Applying poison to the resistant cow must leave the shared instance intact");
-        helper.succeed();
+        var recipe = ArmorForgeAssembly.CHEST;
+        var wells = new net.minecraft.world.SimpleContainer(ArmorForgeSlotLayout.MACHINE_SLOTS);
+        for (var required : recipe.requirements()) {
+            ItemStack raw = switch (required.role()) {
+                case "thread" -> FamiliarMaterialItems.stack("windwhisper_thread");
+                case "leather" -> FamiliarMaterialItems.stack("hardened_leather");
+                default -> FamiliarMaterialItems.activatedCopy(FamiliarMaterialItems.stack("corroded_copper"));
+            };
+            wells.setItem(required.slot(), required.part().craft(raw.copyWithCount(required.part().inputCount()))
+                    .copyWithCount(required.count()));
+        }
+        ItemStack armor = recipe.assemble(wells);
+        helper.assertTrue(!armor.isEmpty(), "A real activated copper chestplate is required");
+        resistant.setItemSlot(net.minecraft.world.entity.EquipmentSlot.CHEST, armor);
+        helper.runAfterDelay(12, () -> {
+            var current = resistant.getEffect(MobEffects.POISON);
+            var control = unprotected.getEffect(MobEffects.POISON);
+            helper.assertTrue(current != null && control != null && control.getDuration() - current.getDuration() == 21
+                            && current.save(new CompoundTag()).getInt("ForbiddenHexPulseTicks") == 0,
+                    "A worn pulse must consume exactly the one remaining tick from this poison application");
+            helper.succeed();
+        });
     }
 
     @GameTest(template = "brewing_empty")
@@ -79,6 +106,10 @@ public final class ArmorEffectDurationGameTests {
         cow.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 300));
         helper.assertTrue(active.getDuration() == 80 && active.getAmplifier() == 1,
                 "A longer, weaker effect must leave the stronger effect active");
+        CompoundTag saved = active.save(new CompoundTag());
+        helper.assertTrue(saved.getInt("ForbiddenHexPulseTicks") == 1
+                        && saved.getCompound("HiddenEffect").getInt("ForbiddenHexPulseTicks") == 4,
+                "A queued weaker refresh must replace only the hidden effect's shortening budget");
         helper.assertTrue(active.save(new CompoundTag()).getCompound("HiddenEffect").getInt("Duration") == 240,
                 "The longer, weaker effect must enter the vanilla queue with its adjusted duration");
         helper.succeed();

@@ -1,5 +1,6 @@
 package com.example.akaishi.forbidden.magic;
 
+import com.example.akaishi.forbidden.armor.ArmorTraitRuntime;
 import com.example.akaishi.forbidden.magic.cast.MagicCarrierHook;
 import com.example.akaishi.forbidden.magic.cast.MagicPayHooks;
 import com.example.akaishi.forbidden.magic.table.MagicSource;
@@ -64,16 +65,19 @@ public final class MagicPoolRegen {
 
     /** 推进一名玩家的三池；返回是否真的有变化（便于自检/调试断言） */
     public static boolean regenOne(MagicState state, Player player, boolean sleeping) {
-        float amount = REGEN_PER_INTERVAL * (sleeping ? SLEEP_MULTIPLIER : 1f)
-                * MagicAttributes.naturalManaRegenMultiplier(player);
+        float baseAmount = REGEN_PER_INTERVAL * (sleeping ? SLEEP_MULTIPLIER : 1f);
         // 载体修正：永动（额外池空则翻倍）与 MAIN_REGEN 词条（经钩子，未装载体时为 1）
         MagicCarrierHook hook = MagicPayHooks.get();
         if (hook != null) {
-            amount *= Math.max(0.1f, hook.mainRegenMultiplier(player));
+            baseAmount *= Math.max(0.1f, hook.mainRegenMultiplier(player));
         }
-        float capacity = state.poolCapacity();
+        double bonus = MagicAttributes.naturalManaRegen(player) + ArmorTraitRuntime.naturalRegenPct(player) / 100;
+        float manaAmount = baseAmount * (float) (1 + Math.min(bonus, MagicAttributes.MAX_NATURAL_REGEN));
         boolean changed = false;
         for (int i = 0; i < com.example.akaishi.forbidden.api.magic.MagicValues.POOL_COUNT; i++) {
+            var source = MagicStates.sourceOfPool(i);
+            float capacity = state.poolCapacity(source);
+            float amount = source.isMana() ? manaAmount : baseAmount;
             var current = state.poolExact(i);
             if (current.compareTo(com.example.akaishi.forbidden.magic.rework.LegacyResourceProjection.importFiniteFloat(capacity)) >= 0) {
                 // 主池已满：蓄杖柄把"本该恢复的量"改道存进额外池（定案 §10.4）

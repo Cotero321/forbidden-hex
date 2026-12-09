@@ -309,11 +309,11 @@ public final class ArmorForgeGameTests {
             var components = tag.getList(ForgedArmorItem.COMPONENTS, CompoundTag.TAG_COMPOUND);
             helper.assertTrue(components.size() == 5, "Chest assembly did not seal exactly five parts");
             ArmorMaterialStats.Computed stats = ArmorMaterialStats.compute(ArmorStyle.HEAVY, ArmorPart.CHEST, output);
-            helper.assertTrue(Math.abs(stats.armor() - 6.3D) < 0.00001D
-                            && Math.abs(stats.toughness() - 0.6D) < 0.00001D
-                            && Math.abs(stats.durabilityMultiplier() - 0.065D) < 0.00001D,
+            helper.assertTrue(Math.abs(stats.armor() - 9.75D) < 0.00001D
+                            && Math.abs(stats.toughness() - 0.9D) < 0.00001D
+                            && Math.abs(stats.durabilityMultiplier() - 0.278D) < 0.00001D,
                     "Mixed chest stats did not count each plate and its activation exactly once");
-            helper.assertTrue(output.getMaxDamage() == 256
+            helper.assertTrue(output.getMaxDamage() == 307
                             && output.getItem().isValidRepairItem(output, iron)
                             && !output.getItem().isValidRepairItem(output, Items.LEATHER.getDefaultInstance()),
                     "Forged item ignored material durability or main plate repair material");

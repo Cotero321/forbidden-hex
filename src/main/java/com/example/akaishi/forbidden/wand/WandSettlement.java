@@ -55,14 +55,14 @@ public final class WandSettlement {
             for (ItemStack wand : candidates) {
                 if (!WandModifiers.validWand(wand)) continue;
                 WandModifiers mods = WandModifiers.resolve(wand, source, List.of(), 0f, 1);
-                float cap = WandModifiers.extraPoolCapacity(mods.parts(), state.poolCapacity(), source);
+                float cap = WandModifiers.extraPoolCapacity(mods.parts(), state.poolCapacity(source), source);
                 var exactCap = com.example.akaishi.forbidden.magic.rework.LegacyResourceProjection.importFiniteFloat(cap);
                 WandItem.clampExtraExact(wand, source, exactCap);
                 if (receiver.isEmpty() && WandItem.extraExact(wand, source).compareTo(exactCap) < 0) { receiver = wand; selected = mods; }
             }
             int interval = selected == null ? 100 : Math.round(selected.extraRegenInterval() * 20);
             if (state.extraRecoveryClock(source).advance(interval, selected != null)) {
-                float cap = WandModifiers.extraPoolCapacity(selected.parts(), state.poolCapacity(), source);
+                float cap = WandModifiers.extraPoolCapacity(selected.parts(), state.poolCapacity(source), source);
                 float amount = WandModifiers.extraRegenAmount(selected.parts(), source);
                 if (receiver == sheathed) amount *= AncientStanceBlade.RECOVERY_MULTIPLIER;
                 WandItem.addExtraExact(receiver, source, com.example.akaishi.forbidden.magic.rework.LegacyResourceProjection.importFiniteFloat(amount));

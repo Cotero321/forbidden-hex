@@ -66,6 +66,8 @@ public abstract class BrewingEffectLifecycleMixin {
         } else {
             setHealth.call(victim, health);
         }
+        float loss = previousHealth - victim.getHealth();
         ChimeraEntity.settleGreedHealthDamage(victim, source, previousHealth);
+        com.example.akaishi.forbidden.armor.ArmorTraitCombat.afterHealthLoss(victim, source, loss);
     }
 }

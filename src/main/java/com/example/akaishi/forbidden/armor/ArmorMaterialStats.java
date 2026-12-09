@@ -85,6 +85,13 @@ public final class ArmorMaterialStats {
     /** Returns a computed contribution in actual game units. */
     public static Computed compute(ArmorStyle style, ArmorPart part, ItemStack stack) {
         if (style == null || part == null || stack == null || !stack.hasTag()) return Computed.forStyle(style, part);
+        if (ForgedArmorItem.usesWeightedComponents(stack) && stack.getItem() instanceof ForgedArmorItem armor) {
+            var piece = WeightedArmorPiece.read(armor, stack);
+            var panel = new ArmorPanel();
+            panel.add(piece);
+            double durability = piece.durability() > 0 ? piece.durability() / armor.getMaxDamage() - 1 : 0;
+            return panel.standingPreview(durability);
+        }
         CompoundTag tag = stack.getTag();
         Budget total = Budget.ZERO;
         ListTag components = tag.getList(ForgedArmorItem.COMPONENTS, CompoundTag.TAG_COMPOUND);
@@ -209,7 +216,7 @@ public final class ArmorMaterialStats {
                            double maxHealth, double manaCapacity, double knockbackResistance,
                            double movementMultiplier, double naturalManaRegen, double manaCostReduction,
                            double negativeDurationShortening) {
-        private static Computed forStyle(ArmorStyle style, ArmorPart part) {
+        static Computed forStyle(ArmorStyle style, ArmorPart part) {
             return from(style == null ? ArmorStyle.LIGHT : style, part == null ? ArmorPart.CHEST : part, Budget.ZERO);
         }
 

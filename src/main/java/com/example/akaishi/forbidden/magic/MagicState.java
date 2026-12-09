@@ -1,5 +1,6 @@
 package com.example.akaishi.forbidden.magic;
 
+import com.example.akaishi.forbidden.api.magic.MagicValues;
 import com.example.akaishi.forbidden.state.ForbiddenSubState;
 import com.example.akaishi.forbidden.magic.table.MagicSource;
 import com.example.akaishi.forbidden.magic.rework.ReworkCooldownLedger;
@@ -47,9 +48,9 @@ public final class MagicState implements ForbiddenSubState {
     public static final int DEFAULT_LEVEL = LEVEL_MIN;
 
     /** Lv1 池容量（§2：池容量 = 1000 + 200 ×（等级 − 1）） */
-    public static final float BASE_POOL_CAPACITY = 1000f;
+    public static final float BASE_POOL_CAPACITY = MagicValues.BASE_POOL_CAPACITY;
     /** 每级增加的池容量 */
-    public static final float POOL_CAPACITY_PER_LEVEL = 200f;
+    public static final float POOL_CAPACITY_PER_LEVEL = MagicValues.POOL_CAPACITY_PER_LEVEL;
 
     /** 过载热值区间（§24.1） */
     public static final float HEAT_MIN = 0f;
@@ -281,7 +282,12 @@ public final class MagicState implements ForbiddenSubState {
 
     /** 当前等级的池容量上限（§2：1000 + 200 ×（等级 − 1）⇒ Lv1 1000 / Lv6 2000） */
     public float poolCapacity() {
-        return (BASE_POOL_CAPACITY + POOL_CAPACITY_PER_LEVEL * (level - LEVEL_MIN)) * equipmentCapacityMultiplier;
+        return poolCapacity(MagicSource.WHITE);
+    }
+
+    public float poolCapacity(MagicSource source) {
+        float base = BASE_POOL_CAPACITY + POOL_CAPACITY_PER_LEVEL * (level - LEVEL_MIN);
+        return source.isMana() ? base * equipmentCapacityMultiplier : base;
     }
 
     public void setEquipmentCapacityMultiplier(float value) {
@@ -326,7 +332,7 @@ public final class MagicState implements ForbiddenSubState {
 
     public void setPoolExact(int index, ExactValue value) {
         ExactValue old = poolExact(index);
-        ExactValue safe = value.clamp(ExactValue.ZERO, LegacyResourceProjection.importFiniteFloat(poolCapacity()));
+        ExactValue safe = value.clamp(ExactValue.ZERO, LegacyResourceProjection.importFiniteFloat(poolCapacity(MagicStates.sourceOfPool(index))));
         if (!ExactResourceNbt.canPersist(safe)) throw new IllegalArgumentException("Pool exceeds exact persistence bit limit");
         if (!old.equals(safe)) markDirty();
         exactPools[index] = safe;
@@ -599,7 +605,7 @@ public final class MagicState implements ForbiddenSubState {
         // 三池的缺键默认 = 当前等级满值，故"0（被抽干）"与"满值"必须区分 —— 两者都写
         float capacity = poolCapacity();
         if (equipmentCapacityMultiplier != 1f) tag.putFloat(TAG_SAVED_CAPACITY_MULTIPLIER, equipmentCapacityMultiplier);
-        if (poolLife != capacity) {
+        if (poolLife != poolCapacity(MagicSource.LIFE)) {
             tag.putFloat(TAG_POOL_LIFE, poolLife);
         }
         if (poolDark != capacity) {
@@ -657,7 +663,7 @@ public final class MagicState implements ForbiddenSubState {
         float capacity = poolCapacity();
 
         // ② 三池：缺键 = 满值；越界/非法一律夹取
-        poolLife = tag.contains(TAG_POOL_LIFE) ? clampPool(tag.getFloat(TAG_POOL_LIFE)) : capacity;
+        poolLife = tag.contains(TAG_POOL_LIFE) ? clampPool(tag.getFloat(TAG_POOL_LIFE)) : poolCapacity(MagicSource.LIFE);
         poolDark = tag.contains(TAG_POOL_DARK) ? clampPool(tag.getFloat(TAG_POOL_DARK)) : capacity;
         poolWhite = tag.contains(TAG_POOL_WHITE) ? clampPool(tag.getFloat(TAG_POOL_WHITE)) : capacity;
         CompoundTag exact = tag.getCompound("pools_exact_v3");

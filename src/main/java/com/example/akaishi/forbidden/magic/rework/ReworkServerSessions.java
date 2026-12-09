@@ -1,5 +1,6 @@
 package com.example.akaishi.forbidden.magic.rework;
 
+import com.example.akaishi.forbidden.armor.ArmorTraitRuntime;
 import com.example.akaishi.forbidden.magic.rework.ReworkWordCatalog.WordKey;
 import com.example.akaishi.forbidden.magic.ancient.AncientCastRuntime;
 import com.example.akaishi.forbidden.magic.ancient.AncientStatuses;
@@ -25,6 +26,7 @@ public final class ReworkServerSessions {
     }
     private interface TransferableHost extends ReworkCastSessions.Host {
         void refundTo(ServerPlayer original,ServerPlayer target);
+        void commitArmorCast();
         InteractionHand hand();
         ReworkCastFx.Stream visuals();
     }
@@ -89,10 +91,32 @@ public final class ReworkServerSessions {
         // SAN resonance is an admission snapshot, not a caller-supplied output multiplier.
         var request=new ReworkPlanCompiler.Request(input.syntax(),profile,input.sourceId(),
                 input.wordInks(),input.targetCapacities(),input.channelPackages(),input.chargedTicks(),fraction,false,input.selectedVariants());
-        var plan=ReworkPlanCompiler.compile(request);
+        var source = MagicSource.valueOf(request.sourceId().toUpperCase(Locale.ROOT));
+        boolean mana = source.isMana();
+        boolean offensive = request.wordInks().keySet().stream().map(ReworkWordCatalog::byId)
+                .anyMatch(word -> word != null && word.effect() && word.axis() == ReworkWordCatalog.Axis.ATTACK);
+        var armorCast = ArmorTraitRuntime.beginCast(player, offensive);
+        double power = MagicAttributes.spellPower(player);
+        double baseSpeed = MagicAttributes.castSpeed(player);
+        ExactValue windupFactor = windupFactor(baseSpeed, armorCast.speedPp());
+        var quotedCostFactor = mana ? manaCostFactor(player, state, source, armorCast, true) : ExactValue.ONE;
+        var equipment = new ReworkPlanCompiler.Equipment(
+                gearFactor(1 + power),
+                gearFactor(1 + Math.min(MagicAttributes.MAX_SPELL_POWER, power + armorCast.powerPp() / 100)),
+                windupFactor, gearFactor(MagicAttributes.cooldownMultiplier(player)),
+                quotedCostFactor);
+        var plan = ReworkPlanCompiler.compile(request, equipment);
+        var normalFactor = windupFactor(baseSpeed, armorCast.speedWithoutStandingPp());
+        ReworkCastSessions.StandingWindup standing = null;
+        if (!normalFactor.equals(windupFactor)) {
+            boolean quick = plan.gcdMode() == ReworkCooldownLedger.GcdMode.QUICK;
+            standing = new ReworkCastSessions.StandingWindup(
+                    ReworkPlanCompiler.windup(plan.effects(), quick, windupFactor),
+                    ReworkPlanCompiler.windup(plan.effects(), quick, normalFactor),
+                    () -> clock(player), () -> armorCast.retainsStandingSpeed(player));
+        }
         if (ReworkWandCasting.hasCharge(plan)!=chargeRelease)
             throw new IllegalArgumentException("Charge requires a native server-side release");
-        MagicSource source=MagicSource.valueOf(plan.sourceId().toUpperCase(Locale.ROOT));
         int selected=player.getInventory().selected;
         var level=player.serverLevel();
         ItemStack stable=stableContents(original);
@@ -107,7 +131,7 @@ public final class ReworkServerSessions {
             public void setBalanceExact(ExactValue amount){WandItem.setExtraExact(refundBinding.carrier,source,amount.clamp(ExactValue.ZERO,cap()));}
             private ExactValue cap(){return frozenCap.min(capacity(refundBinding.payer,refundBinding.carrier,source));}
         };
-        var session=open(state.reworkSessions(),detached,intent,plan,new TransferableHost() {
+        var session=state.reworkSessions().begin(intent,plan,new TransferableHost() {
             private ReworkCastFx.Stream stream;
             public InteractionHand hand() { return hand; }
             public ReworkCastFx.Stream visuals() {
@@ -120,6 +144,10 @@ public final class ReworkServerSessions {
                 if (!visual && !audio) return null;
                 if (stream==null) stream=new ReworkCastFx.Stream(player,hand,request,!visual);
                 return stream;
+            }
+            private boolean paidMana;
+            public void commitArmorCast() {
+                ArmorTraitRuntime.commitCast(player, armorCast, paidMana);
             }
             public void ended(ReworkCastSessions.Stop reason) {
                 syncState(player);
@@ -140,9 +168,17 @@ public final class ReworkServerSessions {
             }
             public boolean valid(){return bound() && checks.admitted(player,plan) && bound();}
             public ReworkCastSessions.Payment pay(int index,java.math.BigInteger price){
+                if (mana) {
+                    var currentFactor = manaCostFactor(player, state, source, armorCast, index == 0);
+                    if (!currentFactor.equals(quotedCostFactor)) {
+                        var exactPrice = plan.price().packages().get(index).exactCostU();
+                        price = exactPrice.divide(quotedCostFactor).multiply(currentFactor).ceilNonNegativePrice();
+                    }
+                }
                 var quote=index==0?AncientCastRuntime.applySigil(price,AncientCastRuntime.activeSigil(player)):price;
                 PaymentReceipt receipt=MagicPayment.payQuoted(player,source,quote,account);
                 if (receipt==null) return null;
+                if (index == 0) paidMana = mana && (receipt.mainPaidExact().signum() > 0 || receipt.extraPaidExact().signum() > 0);
                 return ()->{
                     MagicPayment.refund(refundBinding.payer,receipt,1);
                     if (receipt.hasUncertainRefund()) return ReworkCastSessions.Refund.UNCERTAIN;
@@ -169,7 +205,7 @@ public final class ReworkServerSessions {
                     refundBinding.carrier=candidate;
                 refundBinding.payer=target;
             }
-        },clock(player));
+        },clock(player),detached,standing);
         if (session!=null) {
             syncState(player);
             var stream=visuals(session);
@@ -181,9 +217,9 @@ public final class ReworkServerSessions {
         return session;
     }
 
-    private static ReworkCastSessions.Session open(ReworkCastSessions engine,boolean detached,long intent,
-                                                   ReworkCompiledPlan plan,ReworkCastSessions.Host host,long now){
-        return detached?engine.beginDetached(intent,plan,host,now):engine.begin(intent,plan,host,now);
+    private static ExactValue windupFactor(double baseSpeed, double armorSpeedPp) {
+        double speed = Math.min(MagicAttributes.MAX_CAST_SPEED, baseSpeed + armorSpeedPp / 100);
+        return gearFactor(1 / Math.max(.5, 1 + speed));
     }
 
     static ReworkCastFx.Stream visuals(ReworkCastSessions.Session session) {
@@ -206,6 +242,7 @@ public final class ReworkServerSessions {
             var stream=visuals(session);
             if (grant.packageIndex()==0) {
                 InteractionHand hand=session.host() instanceof TransferableHost host ? host.hand() : InteractionHand.MAIN_HAND;
+                if (session.host() instanceof TransferableHost host) host.commitArmorCast();
                 AncientCastRuntime.consumeSigil(player,sigil,hand);
             }
             if (stream!=null) stream.origin(ReworkCastFx.Phase.COMMIT,(short)0);
@@ -218,7 +255,10 @@ public final class ReworkServerSessions {
         var sigil=AncientCastRuntime.activeSigil(player);
         InteractionHand hand=session.host() instanceof TransferableHost host ? host.hand() : InteractionHand.MAIN_HAND;
         var carrier=Objects.requireNonNull(MagicStates.state(player)).reworkSessions().launch(session,clock(player));
-        if (carrier!=null) AncientCastRuntime.consumeSigil(player,sigil,hand);
+        if (carrier != null) {
+            if (session.host() instanceof TransferableHost host) host.commitArmorCast();
+            AncientCastRuntime.consumeSigil(player,sigil,hand);
+        }
         return carrier;
     }
     public static void advance(ServerPlayer player){
@@ -251,6 +291,17 @@ public final class ReworkServerSessions {
         if (player==null || player.getServer()==null || !player.getServer().isSameThread())
             throw new IllegalStateException("Server session requires its authoritative server thread");
     }
+    private static ExactValue manaCostFactor(ServerPlayer player, MagicState state, MagicSource source,
+                                             ArmorTraitRuntime.Cast armor, boolean firstPackage) {
+        ExactValue capacity = LegacyResourceProjection.importFiniteFloat(state.poolCapacity(source));
+        boolean lowMana = state.poolExact(MagicStates.poolIndexOf(source)).multiply(4).compareTo(capacity) < 0;
+        double discount = MagicAttributes.manaCostReduction(player) + armor.costPct(player, lowMana, firstPackage) / 100;
+        return gearFactor(1 - Math.min(MagicAttributes.MAX_MANA_COST_REDUCTION, discount));
+    }
+
+    private static ExactValue gearFactor(double value) {
+        return LegacyResourceProjection.importFiniteFloat((float) Math.max(.05, value));
+    }
     private static boolean same(ItemStack left,ItemStack right){return left.getCount()==right.getCount()&&ItemStack.isSameItemSameTags(left,right);}
     static ItemStack stableContents(ItemStack wand){
         ItemStack copy=wand.copy(); copy.removeTagKey(WandItem.TAG_EXTRA_REGEN_AT);
@@ -262,6 +313,6 @@ public final class ReworkServerSessions {
         var state=MagicStates.state(player);
         var mods=WandModifiers.resolve(wand,MagicSource.DEFAULT,List.of(),0,1);
         return LegacyResourceProjection.importFiniteFloat(WandModifiers.extraPoolCapacity(mods.parts(),
-                state==null?MagicState.BASE_POOL_CAPACITY:state.poolCapacity(),source));
+                state==null?MagicState.BASE_POOL_CAPACITY:state.poolCapacity(source),source));
     }
 }

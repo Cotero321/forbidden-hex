@@ -17,7 +17,7 @@ package com.example.akaishi.forbidden.api.magic;
  * @param poolLife     生命池（绿源）
  * @param poolDark     暗魔池（黑源）
  * @param poolWhite    白魔池（白源）
- * @param poolCapacity 当前等级的池容量上限（1000 + 200 × (level − 1)）
+ * @param poolCapacity 当前白魔、暗魔的容量上限，含装备加成
  * @param heat         过载热值（0~100）
  * @param overloaded   是否正处于过载罚站（权威值；<b>不要用 {@code heat >= 100} 代替</b>，
  *                     罚站期间热值会被降到 100 以下）
@@ -33,6 +33,9 @@ public record MagicValues(
         float heat,
         boolean overloaded,
         String sourceId) {
+
+    public static final float BASE_POOL_CAPACITY = 1000f;
+    public static final float POOL_CAPACITY_PER_LEVEL = 200f;
 
     /** 三池索引总数（与 {@link #pool(int)} 的取值范围一致） */
     public static final int POOL_COUNT = 3;
@@ -61,6 +64,15 @@ public record MagicValues(
      */
     public static final MagicValues ABSENT = new MagicValues(
             1, 1, 0f, 0f, 0f, 0f, 0f, false, "forbidden_hex:life");
+
+    /** 各池当前容量，与 pool(index) 使用相同索引。 */
+    public float poolCapacity(int index) {
+        return switch (index) {
+            case 0 -> poolCapacity == 0 ? 0 : BASE_POOL_CAPACITY + POOL_CAPACITY_PER_LEVEL * (level - 1);
+            case 1, 2 -> poolCapacity;
+            default -> 0;
+        };
+    }
 
     /** 按索引读三池（0 = 生命 / 1 = 黑暗 / 2 = 白色）；越界返回 0 */
     public float pool(int index) {

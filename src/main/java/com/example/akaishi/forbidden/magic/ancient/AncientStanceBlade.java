@@ -176,7 +176,7 @@ public final class AncientStanceBlade extends Item {
     private static boolean publishBalance(ServerPlayer player, ItemStack blade, ItemStack wand) {
         var state = MagicStates.state(player);
         if (state == null || wand.isEmpty()) return false;
-        float cap = com.example.akaishi.forbidden.wand.WandModifiers.extraPoolCapacity(WandItem.parts(wand), state.poolCapacity(), SOURCE);
+        float cap = com.example.akaishi.forbidden.wand.WandModifiers.extraPoolCapacity(WandItem.parts(wand), state.poolCapacity(SOURCE), SOURCE);
         float value = LegacyResourceProjection.projectForDisplay(AncientCastRuntime.account(wand, state, SOURCE).availableExact());
         if (blade.getTag().contains("StanceCapacity") && cap == extraCapacity(blade) && value == extraBalance(blade)) return false;
         blade.getTag().putFloat("StanceCapacity", cap);
