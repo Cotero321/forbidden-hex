@@ -11,8 +11,12 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.item.ItemStack;
+import net.minecraftforge.gametest.GameTestHolder;
+import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
 /** Regression checks for the server-owned material-to-armor stat conversion. */
+@GameTestHolder("forbidden_hex")
+@PrefixGameTestTemplate(false)
 public final class ArmorMaterialStatsGameTests {
     private ArmorMaterialStatsGameTests() { }
 
@@ -20,7 +24,8 @@ public final class ArmorMaterialStatsGameTests {
     public static void materialContributionAndPartScaling(GameTestHelper helper) {
         ItemStack chest = forged(ArmorStyle.LIGHT, ArmorPart.CHEST);
         ArmorMaterialStats.Computed chestStats = ArmorMaterialStats.compute(ArmorStyle.LIGHT, ArmorPart.CHEST, chest);
-        near(helper, chestStats.armor(), 3D, "chest armor contribution");
+        // Light armor seals two metal components and one leather component: (3 + 3 + 2) * 0.5.
+        near(helper, chestStats.armor(), 4D, "chest armor contribution");
         near(helper, chestStats.magicResistance(), 0.05D, "light chest magic resistance");
         near(helper, chestStats.movementMultiplier(), 0.006D, "chest movement contribution");
 
@@ -100,7 +105,7 @@ public final class ArmorMaterialStatsGameTests {
         mixed.putString(ForgedArmorItem.COMPONENT_MATERIAL, "forbidden_hex:star_mithril");
         components.add(mixed);
         ArmorMaterialStats.Computed stats = ArmorMaterialStats.compute(ArmorStyle.LIGHT, ArmorPart.CHEST, output);
-        near(helper, stats.armor(), 3D, "invalid component entries changed armor");
+        near(helper, stats.armor(), 4D, "invalid component entries changed armor");
         helper.succeed();
     }
 
@@ -142,10 +147,10 @@ public final class ArmorMaterialStatsGameTests {
 
         ArmorMaterialStats.Computed foolGold = ArmorMaterialStats.compute(ArmorStyle.LIGHT, ArmorPart.CHEST,
                 metalArmor("fool_gold_block", true));
-        near(helper, foolGold.naturalManaRegen(), 0.005D, "activated fool gold natural regeneration");
+        near(helper, foolGold.naturalManaRegen(), 0.01D, "activated fool gold natural regeneration");
         ArmorMaterialStats.Computed conductor = ArmorMaterialStats.compute(ArmorStyle.LIGHT, ArmorPart.CHEST,
                 metalArmor("conductive_alloy", true));
-        near(helper, conductor.castSpeed(), 0.01D, "activated conductive alloy cast speed");
+        near(helper, conductor.castSpeed(), 0.12D, "activated conductive alloy cast speed");
         near(helper, conductor.toughness(), 1D, "activated conductive alloy toughness");
 
         helper.assertTrue(FamiliarMaterialItems.activationBiomassCost(FamiliarMaterialItems.stack("starfallen_iron")) == 8

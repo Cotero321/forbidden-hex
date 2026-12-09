@@ -838,10 +838,14 @@ public final class RitualRuntimeGameTests {
         SourceAltarBlockEntity receiver = altar(helper, 0);
         long capacity = receiver.receiveCapacity();
         helper.assertTrue(capacity >= 4, "A functional altar must have room for the test");
+        // The ritual selects the nearest eligible animal, including leftovers from other fixtures.
+        level.getEntitiesOfClass(net.minecraft.world.entity.animal.Animal.class, new AABB(pos).inflate(5))
+                .forEach(Entity::discard);
         var donor = net.minecraft.world.entity.EntityType.COW.create(level);
         helper.assertTrue(donor != null, "Cow creation failed");
+        donor.setNoAi(true);
         donor.moveTo(pos.getX() + 1.5, pos.getY() + 1, pos.getZ() + 0.5);
-        level.addFreshEntity(donor);
+        helper.assertTrue(level.addFreshEntity(donor), "Conversion donor was not loaded");
         float health = donor.getHealth();
         for (int[] at : List.of(RitualLayout.PEDESTALS.get(0), RitualLayout.PEDESTALS.get(1))) {
             helper.assertTrue(pedestal(helper, pos, at[0], at[1]).put(new ItemStack(Items.REDSTONE)), "Missing redstone");
@@ -869,9 +873,12 @@ public final class RitualRuntimeGameTests {
 
         energy(pos, true);
         try {
+            settle(helper, receiver);
             second(helper, pos, 2);
             helper.assertTrue(donor.getHealth() == health - 1 && receiver.energyUnits() == 8 && core.run().second() == 1,
-                    "A paid pulse must debit 1 HP and credit exactly four half-units");
+                    "A paid pulse must debit 1 HP and credit exactly four half-units: health=" + donor.getHealth()
+                            + "/" + health + ", energy=" + receiver.energyUnits() + ", operational=" + receiver.isOperational()
+                            + ", run=" + core.saveWithoutMetadata().getCompound("Run"));
             CompoundTag saved = core.saveWithoutMetadata();
             CompoundTag conversion = saved.getCompound("Run").getCompound("Conversion");
             helper.assertTrue(conversion.getDouble("Hp") == 1 && conversion.getLong("Units") == 4

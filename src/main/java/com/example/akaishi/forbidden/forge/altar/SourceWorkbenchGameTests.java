@@ -7,6 +7,7 @@ import com.example.akaishi.forbidden.altar.SourceEnergyNetwork;
 import com.example.akaishi.forbidden.altar.workbench.SourceCrafting;
 import com.example.akaishi.forbidden.altar.workbench.SourceWorkbenchContent;
 import com.example.akaishi.forbidden.altar.workbench.SourceWorkbenchMenu;
+import com.example.akaishi.forbidden.codex.CodexReward;
 import com.example.akaishi.forbidden.codex.CodexTable;
 import com.example.akaishi.forbidden.familiar.item.FamiliarMaterialItems;
 import com.example.akaishi.forbidden.item.AkaishiCodexItems;
@@ -137,7 +138,10 @@ public final class SourceWorkbenchGameTests {
         }
         var nodes = CodexTable.all();
         var keys = nodes.stream()
-                .map(node -> node.reward().unlockKey()).collect(java.util.stream.Collectors.toSet());
+                .filter(node -> node.reward() != null && node.reward().type() == CodexReward.Type.UNLOCK)
+                .map(node -> node.reward().unlockKey())
+                .filter(java.util.Objects::nonNull)
+                .collect(java.util.stream.Collectors.toSet());
         helper.assertTrue(ring.stream().allMatch(recipe -> recipe.knowledge() == null || keys.contains(recipe.knowledge())),
                 "A source workbench recipe has no learnable key");
         for (var node : nodes) {

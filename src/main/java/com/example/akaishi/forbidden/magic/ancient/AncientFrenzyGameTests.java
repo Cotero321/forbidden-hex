@@ -112,6 +112,8 @@ public final class AncientFrenzyGameTests {
         actor.setPos(position.x, position.y - .5, position.z);
         target.setPos(position.x + 1.1, position.y - .5, position.z);
         original.setPos(position.x - 1.1, position.y - .5, position.z);
+        // Measure normal goal scheduling rather than Mob's tickCount <= 1 startup override.
+        actor.tickCount = 2;
         test.assertTrue(level.addFreshEntity(target) && level.addFreshEntity(original) && level.addFreshEntity(actor),
                 "Melee actors failed to spawn");
         ServerPlayer owner = FakePlayerFactory.get(level, new GameProfile(UUID.randomUUID(), "frenzy-qa"));

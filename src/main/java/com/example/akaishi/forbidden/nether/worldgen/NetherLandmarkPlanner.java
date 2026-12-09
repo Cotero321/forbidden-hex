@@ -24,8 +24,6 @@ public final class NetherLandmarkPlanner {
     public static final int SINGLE_PALACE_CORE_X = 736, SINGLE_PALACE_CORE_Z = 736;
     public static final int PASSAGE_REGION = 96 * 16;
     public static final int WORLD_LIMIT = 29_999_984;
-    private static final long PALACE_X_SALT = 0x42e6355a87c1d901L;
-    private static final long PALACE_Z_SALT = 0x166fa94c23d887b5L;
     private static final long ROTATION_SALT = 0x4bbd7a253c9086e1L;
     private static final long PASSAGE_ORDER_SALT = 0x682712dc957b40a3L;
     private static final long PASSAGE_X_SALT = 0x741fed689c300a25L;
@@ -132,7 +130,7 @@ public final class NetherLandmarkPlanner {
         if (!Double.isFinite(nx) || !Double.isFinite(nz) || !Double.isFinite(nr)) {
             return rejectedPalace(regionX, regionZ, cellCorner, Status.REJECTED_PLANNING_NOISE);
         }
-        // Fixed position replaces the former per-region jitter (PALACE_X/Z_SALT kept for history only).
+        // The palace core uses a fixed position within its region.
         long x = originX + SINGLE_PALACE_CORE_X;
         long z = originZ + SINGLE_PALACE_CORE_Z;
         Area core = new Area(x, z, x + PALACE_SIZE, z + PALACE_SIZE);

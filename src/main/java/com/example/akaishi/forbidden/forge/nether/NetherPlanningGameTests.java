@@ -208,16 +208,6 @@ public final class NetherPlanningGameTests {
         return new NetherLandmarkPlanner((x, z) -> field, (x, z) -> field, (x, z) -> field, (x, z) -> field, (x, z) -> height);
     }
 
-    private static double cornerField(boolean xAxis) {
-        for (int i = 0; i < 2048; i++) {
-            double field = i / 17.0;
-            var plan = new NetherLandmarkPlanner((x, z) -> xAxis ? field : .2,
-                    (x, z) -> xAxis ? .2 : field, (x, z) -> .2, (x, z) -> .2, (x, z) -> 150).palace(0, 0);
-            if ((xAxis ? plan.core().minX() : plan.core().minZ()) == 0) return field;
-        }
-        throw new AssertionError("Could not construct deterministic palace-corner fixture");
-    }
-
     private static List<Long> densitySignature(net.minecraft.world.level.levelgen.RandomState state) {
         List<Long> result = new ArrayList<>();
         for (int i = 0; i < 64; i++) {
