@@ -20,7 +20,7 @@ public final class IncinerationRuinStructure extends Structure {
     @Override protected Optional<GenerationStub> findGenerationPoint(GenerationContext c) {
         if (!(c.chunkGenerator() instanceof NoiseBasedChunkGenerator gen)
                 || !(NetherWorldgen.isG11F(gen) || NetherWorldgen.isG14(gen))
-                || !(gen.getBiomeSource() instanceof PlannedNetherBiomeSource)
+                || !(NetherWorldgen.originalBiomeSource(gen.getBiomeSource()) instanceof PlannedNetherBiomeSource)
                 || c.heightAccessor().getMinBuildHeight() != 0 || c.heightAccessor().getHeight() != 256) return Optional.empty();
         var placement = PerChunkLandmarkPlacement.find(c.registryAccess(), RUIN_SET);
         if (placement != null && !placement.rolls(c.seed(), c.chunkPos().x, c.chunkPos().z)) return Optional.empty();

@@ -20,7 +20,7 @@ public final class NetherPlanningContext {
     /** Caller supplies the RandomState paired with this generator; no world seed is recreated here. */
     public static NetherLandmarkPlanner forG06(NoiseBasedChunkGenerator generator, RandomState state) {
         if (!generator.stable(NetherWorldgen.G06_SETTINGS)
-                || !(generator.getBiomeSource() instanceof EcologicalNetherBiomeSource)) {
+                || !(NetherWorldgen.originalBiomeSource(generator.getBiomeSource()) instanceof EcologicalNetherBiomeSource)) {
             throw new IllegalArgumentException("G07 raw-terrain binding requires the frozen G06 source/settings pair");
         }
         return bind(state);
@@ -28,7 +28,7 @@ public final class NetherPlanningContext {
 
     public static NetherLandmarkPlanner forG08(NoiseBasedChunkGenerator generator, RandomState state) {
         if (!generator.stable(NetherWorldgen.G08_SETTINGS)
-                || !(generator.getBiomeSource() instanceof PlannedNetherBiomeSource)) {
+                || !(NetherWorldgen.originalBiomeSource(generator.getBiomeSource()) instanceof PlannedNetherBiomeSource)) {
             throw new IllegalArgumentException("G08 planning requires its own source/settings pair");
         }
         // G08 keeps router.depth as frozen raw H, not the basin output, preventing a planning cycle.
@@ -36,7 +36,7 @@ public final class NetherPlanningContext {
     }
 
     public static NetherLandmarkPlanner forG09(NoiseBasedChunkGenerator generator, RandomState state) {
-        if (!generator.stable(NetherWorldgen.G09_SETTINGS) || !(generator.getBiomeSource() instanceof PlannedNetherBiomeSource))
+        if (!generator.stable(NetherWorldgen.G09_SETTINGS) || !(NetherWorldgen.originalBiomeSource(generator.getBiomeSource()) instanceof PlannedNetherBiomeSource))
             throw new IllegalArgumentException("G09 planning requires the G09 settings/planned source pair");
         return bind(state);
     }
@@ -44,7 +44,7 @@ public final class NetherPlanningContext {
     static NetherLandmarkPlanner forPlacement(RandomState state) { return bind(state); }
 
     public static NetherLandmarkPlanner forG10(NoiseBasedChunkGenerator generator, RandomState state) {
-        if (!generator.stable(NetherWorldgen.G10_SETTINGS) || !(generator.getBiomeSource() instanceof PlannedNetherBiomeSource))
+        if (!generator.stable(NetherWorldgen.G10_SETTINGS) || !(NetherWorldgen.originalBiomeSource(generator.getBiomeSource()) instanceof PlannedNetherBiomeSource))
             throw new IllegalArgumentException("G10 planning requires its own settings/planned source pair");
         return bind(state);
     }

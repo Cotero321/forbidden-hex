@@ -41,7 +41,7 @@ public final class UpperWildSiteFeature extends Feature<NoneFeatureConfiguration
         if (!world.getLevel().dimension().equals(Level.NETHER)
                 || !(context.chunkGenerator() instanceof NoiseBasedChunkGenerator generator)
                 || !(NetherWorldgen.isG11F(generator) || NetherWorldgen.isG14(generator))
-                || !(generator.getBiomeSource() instanceof PlannedNetherBiomeSource)
+                || !(NetherWorldgen.originalBiomeSource(generator.getBiomeSource()) instanceof PlannedNetherBiomeSource)
                 || world.getMinBuildHeight() != 0 || world.getHeight() != 256) return false;
         var random = context.random();
         if (random.nextInt(10) != 0) return false;

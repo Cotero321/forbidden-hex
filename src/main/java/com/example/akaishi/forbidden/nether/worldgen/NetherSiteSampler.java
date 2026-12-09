@@ -21,7 +21,7 @@ public final class NetherSiteSampler {
     public NetherSiteSampler(Columns source) { this.source = java.util.Objects.requireNonNull(source); }
 
     public static NetherSiteSampler forG08(NoiseBasedChunkGenerator generator, RandomState state, LevelHeightAccessor height) {
-        if (!generator.stable(NetherWorldgen.G08_SETTINGS) || !(generator.getBiomeSource() instanceof PlannedNetherBiomeSource)
+        if (!generator.stable(NetherWorldgen.G08_SETTINGS) || !(NetherWorldgen.originalBiomeSource(generator.getBiomeSource()) instanceof PlannedNetherBiomeSource)
                 || height.getMinBuildHeight() != 0 || height.getHeight() != 256) {
             throw new IllegalArgumentException("G08 site sampler requires its own 0..256 generation profile");
         }

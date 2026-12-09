@@ -40,7 +40,7 @@ public final class T1PassageStructure extends Structure {
     @Override public StructureType<?> type(){return NetherWorldgen.T1_STRUCTURE.get();}
     @Override protected Optional<GenerationStub> findGenerationPoint(GenerationContext context){
         if(!(context.chunkGenerator() instanceof NoiseBasedChunkGenerator gen)||!supports(gen)
-                ||!(gen.getBiomeSource() instanceof PlannedNetherBiomeSource)||context.heightAccessor().getMinBuildHeight()!=0
+                ||!(NetherWorldgen.originalBiomeSource(gen.getBiomeSource()) instanceof PlannedNetherBiomeSource)||context.heightAccessor().getMinBuildHeight()!=0
                 ||context.heightAccessor().getHeight()!=256)return Optional.empty();
         var chosen=selection(context);
         var p=chosen.plan();
@@ -57,7 +57,7 @@ public final class T1PassageStructure extends Structure {
     }
     public Selection selection(GenerationContext context){
         if(!(context.chunkGenerator() instanceof NoiseBasedChunkGenerator gen)||!supports(gen)
-                ||!(gen.getBiomeSource() instanceof PlannedNetherBiomeSource)||context.heightAccessor().getMinBuildHeight()!=0
+                ||!(NetherWorldgen.originalBiomeSource(gen.getBiomeSource()) instanceof PlannedNetherBiomeSource)||context.heightAccessor().getMinBuildHeight()!=0
                 ||context.heightAccessor().getHeight()!=256)throw new IllegalArgumentException("G09 selection profile/height");
         if (generationVersion == 15 || generationVersion == 16) {
             var id = generationVersion == 16 ? PerChunkLandmarkPlacement.PASSAGE_SET : PerChunkLandmarkPlacement.PASSAGE_F_SET;

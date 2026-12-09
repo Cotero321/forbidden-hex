@@ -19,7 +19,7 @@ public final class LowerNetherDecoration {
 
     public static boolean enabled(ChunkGenerator generator) {
         return generator instanceof NoiseBasedChunkGenerator noise && (noise.stable(NetherWorldgen.G11_SETTINGS)||noise.stable(NetherWorldgen.G11C_SETTINGS)||noise.stable(NetherWorldgen.G11D_SETTINGS)||noise.stable(NetherWorldgen.G11E_SETTINGS)||NetherWorldgen.isG11F(noise)||NetherWorldgen.isG14(noise))
-                && noise.getBiomeSource() instanceof PlannedNetherBiomeSource source && source.lowerFeatureHeight128();
+                && NetherWorldgen.originalBiomeSource(noise.getBiomeSource()) instanceof PlannedNetherBiomeSource source && source.lowerFeatureHeight128();
     }
 
     /** Only registered vanilla top-level features actually present in the five lower biomes. */
@@ -31,7 +31,7 @@ public final class LowerNetherDecoration {
     /** Separate opt-in (G10..G14 layered profiles); independent of the anchor clamp flag. */
     public static boolean writeCeilingEnabled(ChunkGenerator generator) {
         return generator instanceof NoiseBasedChunkGenerator noise && NetherWorldgen.isLayered(noise)
-                && noise.getBiomeSource() instanceof PlannedNetherBiomeSource source && source.lowerWriteCeiling128();
+                && NetherWorldgen.originalBiomeSource(noise.getBiomeSource()) instanceof PlannedNetherBiomeSource source && source.lowerWriteCeiling128();
     }
 
     public static boolean usesWriteCeiling(WorldGenLevel world, ChunkGenerator generator,

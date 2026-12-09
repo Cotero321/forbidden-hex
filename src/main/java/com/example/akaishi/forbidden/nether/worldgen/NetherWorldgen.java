@@ -99,10 +99,21 @@ public final class NetherWorldgen {
 
     /** Explicit version allowlist; merely using our biome source cannot change another generator. */
     public static boolean isLayered(NoiseBasedChunkGenerator generator) {
+        BiomeSource source = originalBiomeSource(generator.getBiomeSource());
         return (generator.stable(P0_SETTINGS) || generator.stable(G05_SETTINGS))
-                && generator.getBiomeSource() instanceof LayeredNetherBiomeSource
-                || generator.stable(G06_SETTINGS) && generator.getBiomeSource() instanceof EcologicalNetherBiomeSource
-                || (generator.stable(G08_SETTINGS)||generator.stable(G09_SETTINGS)||generator.stable(G10_SETTINGS)||generator.stable(G11_SETTINGS)||generator.stable(G11C_SETTINGS)||generator.stable(G11D_SETTINGS)||generator.stable(G11E_SETTINGS)||isG11F(generator)||isG14(generator)) && generator.getBiomeSource() instanceof PlannedNetherBiomeSource;
+                && source instanceof LayeredNetherBiomeSource
+                || generator.stable(G06_SETTINGS) && source instanceof EcologicalNetherBiomeSource
+                || (generator.stable(G08_SETTINGS)||generator.stable(G09_SETTINGS)||generator.stable(G10_SETTINGS)||generator.stable(G11_SETTINGS)||generator.stable(G11C_SETTINGS)||generator.stable(G11D_SETTINGS)||generator.stable(G11E_SETTINGS)||isG11F(generator)||isG14(generator)) && source instanceof PlannedNetherBiomeSource;
+    }
+
+    /** Only unwrap known adapters for source/settings guards; callers still sample the live wrapper. */
+    public static BiomeSource originalBiomeSource(BiomeSource source) {
+        for (int depth = 0; depth < 8 && source instanceof DelegatingBiomeSource wrapper; depth++) {
+            BiomeSource original = wrapper.forbiddenHex$originalSource();
+            if (original == null || original == source) break;
+            source = original;
+        }
+        return source;
     }
 
     public static boolean isG11F(NoiseBasedChunkGenerator generator) {

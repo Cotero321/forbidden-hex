@@ -44,7 +44,7 @@ public final class LayeredNetherPatchFeature extends Feature<LayeredNetherPatchF
         return placeInChunk(world, chunk, context.random(), NetherEcologyReservations.forDecoration(world, planner, chunk, generator), context.config(), netherOres) > 0;
     }
     public static boolean supports(NoiseBasedChunkGenerator generator) {
-        return (generator.stable(NetherWorldgen.G11_SETTINGS)||generator.stable(NetherWorldgen.G11C_SETTINGS)||generator.stable(NetherWorldgen.G11D_SETTINGS)||generator.stable(NetherWorldgen.G11E_SETTINGS)||NetherWorldgen.isG11F(generator)||NetherWorldgen.isG14(generator)) && generator.getBiomeSource() instanceof PlannedNetherBiomeSource;
+        return (generator.stable(NetherWorldgen.G11_SETTINGS)||generator.stable(NetherWorldgen.G11C_SETTINGS)||generator.stable(NetherWorldgen.G11D_SETTINGS)||generator.stable(NetherWorldgen.G11E_SETTINGS)||NetherWorldgen.isG11F(generator)||NetherWorldgen.isG14(generator)) && NetherWorldgen.originalBiomeSource(generator.getBiomeSource()) instanceof PlannedNetherBiomeSource;
     }
 
     /** Same production entry for bounded WorldGenLevel fixtures; no neighboring writes or chunk requests. */
