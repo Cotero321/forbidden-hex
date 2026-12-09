@@ -251,6 +251,15 @@
             15
           ],
           "texture": "#ritual_top"
+        },
+        "down": {
+          "uv": [
+            1,
+            1,
+            15,
+            15
+          ],
+          "texture": "#collar_side"
         }
       }
     },
