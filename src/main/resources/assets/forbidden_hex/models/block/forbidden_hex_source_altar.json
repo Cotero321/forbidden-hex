@@ -1,0 +1,317 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "forbidden_hex:block/forbidden_hex_source_altar_stone_side",
+    "stone_side": "forbidden_hex:block/forbidden_hex_source_altar_stone_side",
+    "plinth_top": "forbidden_hex:block/forbidden_hex_source_altar_plinth_top",
+    "band": "forbidden_hex:block/forbidden_hex_source_altar_band",
+    "altar_side": "forbidden_hex:block/forbidden_hex_source_altar_side",
+    "collar_side": "forbidden_hex:block/forbidden_hex_source_altar_collar_side",
+    "ritual_top": "forbidden_hex:block/forbidden_hex_source_altar_ritual_top",
+    "focus_side": "forbidden_hex:block/forbidden_hex_source_altar_focus_side",
+    "focus_top": "forbidden_hex:block/forbidden_hex_source_altar_focus_top",
+    "bottom": "forbidden_hex:block/forbidden_hex_source_altar_bottom"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        2,
+        16
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            14,
+            16,
+            16
+          ],
+          "texture": "#stone_side",
+          "cullface": "north"
+        },
+        "south": {
+          "uv": [
+            0,
+            14,
+            16,
+            16
+          ],
+          "texture": "#stone_side",
+          "cullface": "south"
+        },
+        "east": {
+          "uv": [
+            0,
+            14,
+            16,
+            16
+          ],
+          "texture": "#stone_side",
+          "cullface": "east"
+        },
+        "west": {
+          "uv": [
+            0,
+            14,
+            16,
+            16
+          ],
+          "texture": "#stone_side",
+          "cullface": "west"
+        },
+        "up": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#plinth_top"
+        },
+        "down": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#bottom",
+          "cullface": "down"
+        }
+      }
+    },
+    {
+      "from": [
+        1,
+        2,
+        1
+      ],
+      "to": [
+        15,
+        3,
+        15
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            1,
+            13,
+            15,
+            14
+          ],
+          "texture": "#band"
+        },
+        "south": {
+          "uv": [
+            1,
+            13,
+            15,
+            14
+          ],
+          "texture": "#band"
+        },
+        "east": {
+          "uv": [
+            1,
+            13,
+            15,
+            14
+          ],
+          "texture": "#band"
+        },
+        "west": {
+          "uv": [
+            1,
+            13,
+            15,
+            14
+          ],
+          "texture": "#band"
+        },
+        "up": {
+          "uv": [
+            1,
+            1,
+            15,
+            15
+          ],
+          "texture": "#plinth_top"
+        }
+      }
+    },
+    {
+      "from": [
+        2,
+        3,
+        2
+      ],
+      "to": [
+        14,
+        9,
+        14
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            2,
+            7,
+            14,
+            13
+          ],
+          "texture": "#altar_side"
+        },
+        "south": {
+          "uv": [
+            2,
+            7,
+            14,
+            13
+          ],
+          "texture": "#altar_side"
+        },
+        "east": {
+          "uv": [
+            2,
+            7,
+            14,
+            13
+          ],
+          "texture": "#altar_side"
+        },
+        "west": {
+          "uv": [
+            2,
+            7,
+            14,
+            13
+          ],
+          "texture": "#altar_side"
+        }
+      }
+    },
+    {
+      "from": [
+        1,
+        9,
+        1
+      ],
+      "to": [
+        15,
+        11,
+        15
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            1,
+            5,
+            15,
+            7
+          ],
+          "texture": "#collar_side"
+        },
+        "south": {
+          "uv": [
+            1,
+            5,
+            15,
+            7
+          ],
+          "texture": "#collar_side"
+        },
+        "east": {
+          "uv": [
+            1,
+            5,
+            15,
+            7
+          ],
+          "texture": "#collar_side"
+        },
+        "west": {
+          "uv": [
+            1,
+            5,
+            15,
+            7
+          ],
+          "texture": "#collar_side"
+        },
+        "up": {
+          "uv": [
+            1,
+            1,
+            15,
+            15
+          ],
+          "texture": "#ritual_top"
+        }
+      }
+    },
+    {
+      "from": [
+        6,
+        11,
+        6
+      ],
+      "to": [
+        10,
+        12,
+        10
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            4,
+            1
+          ],
+          "texture": "#focus_side"
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            4,
+            1
+          ],
+          "texture": "#focus_side"
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            4,
+            1
+          ],
+          "texture": "#focus_side"
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            4,
+            1
+          ],
+          "texture": "#focus_side"
+        },
+        "up": {
+          "uv": [
+            0,
+            0,
+            4,
+            4
+          ],
+          "texture": "#focus_top"
+        }
+      }
+    }
+  ]
+}

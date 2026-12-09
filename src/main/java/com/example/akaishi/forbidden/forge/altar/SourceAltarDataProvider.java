@@ -42,10 +42,12 @@ public final class SourceAltarDataProvider implements DataProvider {
         this.output = output;
         writes.clear();
         try {
-            altar();
             pedestal();
             for (int i = 2; i < BLOCKS.size(); i++) candelabrum(BLOCKS.get(i), i - 2);
-            for (String name : BLOCKS) { item(name); loot(name); icon(name); }
+            for (String name : BLOCKS) {
+                if (!name.equals("source_altar")) { item(name); icon(name); }
+                loot(name);
+            }
             for (String name : ITEMS) { item(name); icon(name); }
             JsonArray values = new JsonArray();
             BLOCKS.forEach(name -> values.add(id(name)));
@@ -103,37 +105,6 @@ public final class SourceAltarDataProvider implements DataProvider {
     private static void uv(JsonObject element, double left, double top, double right, double bottom, String... faces) {
         JsonObject entries = element.getAsJsonObject("faces");
         for (String face : faces) entries.getAsJsonObject(face).add("uv", vector(left, top, right, bottom));
-    }
-    private void altar() throws IOException {
-        JsonArray elements = new JsonArray();
-        JsonObject body = element(0, 0, 0, 16, 12, 16, "all"); elements.add(body);
-        JsonObject base = blockModel("source_altar_side", elements);
-        base.getAsJsonObject("textures").addProperty("top", texture("source_altar_top"));
-        base.getAsJsonObject("textures").addProperty("bottom", texture("source_altar_bottom"));
-        body.getAsJsonObject("faces").getAsJsonObject("up").addProperty("texture", "#top");
-        body.getAsJsonObject("faces").getAsJsonObject("down").addProperty("texture", "#bottom");
-        uv(body, 0, 2, 16, 14, "north", "south", "east", "west");
-        model("source_altar", base);
-        JsonObject variants = new JsonObject();
-        for (int rotation = 0; rotation < 4; rotation++) {
-            String facing = List.of("north", "east", "south", "west").get(rotation);
-            for (boolean formed : new boolean[]{false, true}) for (int part = 0; part < 6; part++) {
-                JsonObject variant = new JsonObject();
-                variant.addProperty("model", model(formed ? "source_altar_imported_formed_" + part : "source_altar"));
-                variant.addProperty("y", rotation * 90);
-                variants.add("facing=" + facing + ",formed=" + formed + ",part=" + part, variant);
-            }
-        }
-        JsonObject state = new JsonObject(); state.add("variants", variants); states("source_altar", state);
-        png("block/forbidden_hex_source_altar_side", StandaloneRitualTextures.create("source_altar_side"));
-        png("block/forbidden_hex_source_altar_bottom", StandaloneRitualTextures.create("source_altar_bottom"));
-        png("block/forbidden_hex_source_altar_top", StandaloneRitualTextures.create("source_altar_top"));
-        BufferedImage active = stone(48, 32, false);
-        Graphics2D g = active.createGraphics(); g.setColor(COPPER); g.drawRect(1, 1, 45, 29);
-        g.setColor(new Color(0x317562)); g.drawOval(6, 3, 35, 25); g.drawOval(8, 5, 31, 21);
-        g.setColor(GREEN); g.drawOval(13, 6, 21, 19); g.drawLine(23, 6, 33, 21); g.drawLine(33, 21, 14, 21); g.drawLine(14, 21, 23, 6);
-        for (int x = 5; x < 45; x += 6) { g.drawLine(x, 3, x, 5); g.drawLine(x, 26, x + 2, 28); }
-        g.fillRect(22, 14, 3, 3); g.dispose(); png("block/forbidden_hex_source_altar_active_top", active);
     }
     private void pedestal() throws IOException {
         JsonArray elements = new JsonArray();
