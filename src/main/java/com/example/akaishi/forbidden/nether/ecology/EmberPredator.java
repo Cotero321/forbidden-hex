@@ -26,6 +26,7 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.*;
 import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
+import net.minecraft.world.entity.ai.util.DefaultRandomPos;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
@@ -167,7 +168,7 @@ public final class EmberPredator extends Monster implements GeoEntity {
     @Override protected void registerGoals() {
         goalSelector.addGoal(0, new FloatGoal(this));
         goalSelector.addGoal(1, new Hunt());
-        goalSelector.addGoal(2, new MoveTowardsRestrictionGoal(this, 1));
+        goalSelector.addGoal(2, new ReturnToPass());
         goalSelector.addGoal(3, new WaterAvoidingRandomStrollGoal(this, .8) {
             @Override protected Vec3 getPosition() {
                 if (worm() || den == null || !(level() instanceof ServerLevel server)) return super.getPosition();
@@ -187,7 +188,9 @@ public final class EmberPredator extends Monster implements GeoEntity {
         });
         goalSelector.addGoal(4, new RandomLookAroundGoal(this));
         targetSelector.addGoal(1, new HurtByTargetGoal(this));
-        targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, true));
+        targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, true,
+                target -> worm() || den == null || (den.closerToCenterThan(position(), 32)
+                        && den.closerToCenterThan(target.position(), 32))));
     }
 
     @Override protected void customServerAiStep() {
@@ -198,8 +201,34 @@ public final class EmberPredator extends Monster implements GeoEntity {
         if (!worm()) {
             if (getTarget() != null && (!den.closerToCenterThan(position(), 32)
                     || !den.closerToCenterThan(getTarget().position(), 32))) setTarget(null);
-            restrictTo(den, getTarget() == null ? 7 : 32);
+            // TargetGoal also consults this radius before a chase starts.
+            restrictTo(den, 32);
         }
+    }
+
+    private final class ReturnToPass extends Goal {
+        private int retryAt;
+
+        ReturnToPass() { setFlags(java.util.EnumSet.of(Flag.MOVE)); }
+
+        @Override public boolean canUse() {
+            return !worm() && den != null && getTarget() == null && tickCount >= retryAt
+                    && !den.closerToCenterThan(position(), 7);
+        }
+
+        @Override public boolean canContinueToUse() {
+            return getTarget() == null && !getNavigation().isDone() && !den.closerToCenterThan(position(), 4);
+        }
+
+        @Override public void start() {
+            retryAt = tickCount + 30;
+            var home = Vec3.atBottomCenterOf(den);
+            if (level().hasChunkAt(den) && getNavigation().moveTo(home.x, home.y, home.z, 1)) return;
+            var step = DefaultRandomPos.getPosTowards(EmberPredator.this, 10, 6, home, Math.PI / 2);
+            if (step != null) getNavigation().moveTo(step.x, step.y, step.z, 1);
+        }
+
+        @Override public void stop() { getNavigation().stop(); }
     }
 
     @Override public void addAdditionalSaveData(CompoundTag tag) {
@@ -227,7 +256,10 @@ public final class EmberPredator extends Monster implements GeoEntity {
 
     // The entire width must stay inside a continuous, dry, single layer of diggable rock.
     private boolean tunnel(Vec3 surface) {
-        return clearExit(surface) && softLayer(surface);
+        // Keep escape checks independent so building above a moving worm cannot trap it.
+        return level() instanceof ServerLevel server
+                && !EmberConstruction.nearby(server, BlockPos.containing(surface).below())
+                && clearExit(surface) && softLayer(surface);
     }
 
     private boolean softLayer(Vec3 surface) {
@@ -281,6 +313,8 @@ public final class EmberPredator extends Monster implements GeoEntity {
         private int windup;
         private int flank;
         private int bite;
+        private int tunnelSteps;
+        private int sidewaysSteps;
         private LivingEntity prey;
 
         Hunt() { setFlags(java.util.EnumSet.of(Flag.MOVE, Flag.LOOK)); }
@@ -289,7 +323,7 @@ public final class EmberPredator extends Monster implements GeoEntity {
         @Override public boolean canUse() {
             LivingEntity target = getTarget();
             return target != null && canAttack(target) && (worm() || den == null
-                    || den.closerToCenterThan(target.position(), 32));
+                    || (den.closerToCenterThan(position(), 32) && den.closerToCenterThan(target.position(), 32)));
         }
         @Override public boolean canContinueToUse() { return getTarget() == prey && canUse(); }
 
@@ -298,6 +332,7 @@ public final class EmberPredator extends Monster implements GeoEntity {
             windup = worm() ? 0 : 16;
             flank = random.nextBoolean() ? 1 : -1;
             bite = 0;
+            tunnelSteps = sidewaysSteps = 0;
             if (!worm()) triggerAnim("motion", "alert");
         }
 
@@ -308,11 +343,16 @@ public final class EmberPredator extends Monster implements GeoEntity {
         }
 
         private boolean advance(Vec3 origin) {
+            if (tunnelSteps >= 80) return false;
             Vec3 forward = prey.position().subtract(origin).multiply(1, 0, 1).normalize();
             if (forward.lengthSqr() < .9) return false;
             for (int angle : new int[]{0, 45, -45, 90, -90}) {
+                boolean sideways = Math.abs(angle) == 90;
+                if (sideways && sidewaysSteps >= 12) break;
                 Vec3 next = origin.add(forward.yRot((float) Math.toRadians(angle * flank)).scale(.26));
                 if (!tunnel(next)) continue;
+                tunnelSteps++;
+                sidewaysSteps = sideways ? sidewaysSteps + 1 : 0;
                 getNavigation().stop();
                 entityData.set(BURROWED, true);
                 setPos(next.add(0, -.95, 0));
@@ -346,7 +386,10 @@ public final class EmberPredator extends Monster implements GeoEntity {
                 if (ready && origin.distanceToSqr(prey.position()) > 16 && tunnel(origin)
                         && advance(origin)) return;
                 if (burrowed()) {
-                    if (emerge()) windup = 24;
+                    if (emerge()) {
+                        windup = 24;
+                        tunnelSteps = sidewaysSteps = 0;
+                    }
                     return;
                 }
             }
