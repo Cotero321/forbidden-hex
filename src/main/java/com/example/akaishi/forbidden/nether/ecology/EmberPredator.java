@@ -43,6 +43,9 @@ import software.bernie.geckolib.core.animation.RawAnimation;
 import software.bernie.geckolib.util.GeckoLibUtil;
 
 public final class EmberPredator extends Monster implements GeoEntity {
+    private static final int MOTION_BLEND_TICKS = 2;
+    // Both bite clips close at 0.45 s, after the controller has blended into the clip.
+    private static final int BITE_CONTACT_TICKS = MOTION_BLEND_TICKS + 9;
     private static final TagKey<Block> SOFT = ground("moltspine_burrow");
     private static final TagKey<Block> SLOPE = ground("ember_hound_ground");
     private static final EntityDataAccessor<Boolean> BURROWED =
@@ -418,7 +421,7 @@ public final class EmberPredator extends Monster implements GeoEntity {
                 if (recovery == 0) {
                     triggerAnim("motion", "bite");
                     // At jaw closure, recheck the same target, reach and line of sight.
-                    bite = 9;
+                    bite = BITE_CONTACT_TICKS;
                     recovery = 28;
                 }
             } else if (tickCount % 6 == 0) {
@@ -432,7 +435,7 @@ public final class EmberPredator extends Monster implements GeoEntity {
         var idle = RawAnimation.begin().thenLoop(prefix + "idle");
         var moving = RawAnimation.begin().thenLoop(prefix + (worm() ? "crawl" : "walk"));
         String warning = worm() ? "emerge" : "alert";
-        controllers.add(new AnimationController<EmberPredator>(this, "motion", 2,
+        controllers.add(new AnimationController<EmberPredator>(this, "motion", MOTION_BLEND_TICKS,
                 state -> state.setAndContinue(state.isMoving() ? moving : idle))
                 .triggerableAnim(warning, RawAnimation.begin().thenPlay(prefix + warning))
                 .triggerableAnim("bite", RawAnimation.begin().thenPlay(prefix + "bite")));
