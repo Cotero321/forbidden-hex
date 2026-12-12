@@ -41,6 +41,7 @@ import com.example.akaishi.forbidden.nether.ecology.WitheredZoglinEntity;
 import com.example.akaishi.forbidden.nether.ecology.WitheredZombifiedPiglinEntity;
 import com.example.akaishi.forbidden.nether.ecology.WitheredMountainHorseEntity;
 import com.example.akaishi.forbidden.nether.ecology.EmberPredator;
+import com.example.akaishi.forbidden.nether.ecology.ScorchLizard;
 import com.example.akaishi.forbidden.nether.ecology.ObsidianAmbushLizardEntity;
 import com.example.akaishi.forbidden.nether.ecology.IncinerationBombEntity;
 import com.example.akaishi.forbidden.nether.ecology.IncinerationSpiritEntity;
@@ -93,6 +94,7 @@ public final class AkaishiForbiddenEntities {
     public static RegistrySupplier<EntityType<WitheredZombifiedPiglinEntity>> WITHERED_ZOMBIFIED_PIGLIN;
     public static RegistrySupplier<EntityType<WitheredMountainHorseEntity>> WITHERED_MOUNTAIN_HORSE;
     public static RegistrySupplier<EntityType<EmberPredator>> MOLTSPINE, EMBER_HOUND;
+    public static RegistrySupplier<EntityType<ScorchLizard>> SCORCH_LIZARD;
     public static RegistrySupplier<EntityType<ObsidianAmbushLizardEntity>> OBSIDIAN_AMBUSH_LIZARD;
     public static RegistrySupplier<EntityType<WitheredRemnantEntity>> WITHERED_REMNANT;
     public static RegistrySupplier<EntityType<IncinerationSpiritEntity>> INCINERATION_SPIRIT;
@@ -254,6 +256,8 @@ public final class AkaishiForbiddenEntities {
                 .sized(1.55F, 1.25F).clientTrackingRange(8).updateInterval(2).build("moltspine"));
         EMBER_HOUND = entity("ember_hound", () -> EntityType.Builder.of(EmberPredator::new, MobCategory.MONSTER)
                 .sized(1.2F, 1.8F).clientTrackingRange(8).updateInterval(2).build("ember_hound"));
+        SCORCH_LIZARD = entity("scorch_lizard", () -> EntityType.Builder.of(ScorchLizard::new, MobCategory.CREATURE)
+                .sized(.85F,.68F).fireImmune().clientTrackingRange(8).build("scorch_lizard"));
         OBSIDIAN_AMBUSH_LIZARD = entity("obsidian_ambush_lizard", () -> EntityType.Builder
                 .of(ObsidianAmbushLizardEntity::new, MobCategory.CREATURE)
                 .sized(ObsidianAmbushLizardEntity.WIDTH, ObsidianAmbushLizardEntity.HEIGHT)

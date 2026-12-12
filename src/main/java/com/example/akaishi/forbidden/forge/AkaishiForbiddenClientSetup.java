@@ -139,6 +139,8 @@ public final class AkaishiForbiddenClientSetup {
         EntityRenderers.register(AkaishiForbiddenEntities.WITHERED_ZOMBIFIED_PIGLIN.get(), WitheredZombifiedPiglinRenderer::new);
         EntityRenderers.register(AkaishiForbiddenEntities.MOLTSPINE.get(), ctx -> new EmberPredatorRenderer(ctx, "moltspine"));
         EntityRenderers.register(AkaishiForbiddenEntities.EMBER_HOUND.get(), ctx -> new EmberPredatorRenderer(ctx, "ember_hound"));
+        EntityRenderers.register(AkaishiForbiddenEntities.SCORCH_LIZARD.get(),
+                com.example.akaishi.forbidden.forge.nether.ScorchLizardRenderer::new);
         EntityRenderers.register(AkaishiForbiddenEntities.OBSIDIAN_AMBUSH_LIZARD.get(), ObsidianAmbushLizardRenderer::new);
         com.example.akaishi.forbidden.forge.nether.UpperHostileRenderers.register();
         EntityRenderers.register(AkaishiForbiddenEntities.WITHERED_MOUNTAIN_HORSE.get(), WitheredMountainHorseRenderer::new);

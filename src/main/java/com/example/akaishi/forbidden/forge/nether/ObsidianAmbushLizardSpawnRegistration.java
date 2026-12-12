@@ -11,6 +11,9 @@ public final class ObsidianAmbushLizardSpawnRegistration {
     private ObsidianAmbushLizardSpawnRegistration() { }
 
     public static void register(SpawnPlacementRegisterEvent event) {
+        event.register(AkaishiForbiddenEntities.SCORCH_LIZARD.get(), SpawnPlacements.Type.ON_GROUND,
+                Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, com.example.akaishi.forbidden.nether.ecology.ScorchLizard::spawn,
+                SpawnPlacementRegisterEvent.Operation.REPLACE);
         event.register(AkaishiForbiddenEntities.OBSIDIAN_AMBUSH_LIZARD.get(), SpawnPlacements.Type.ON_GROUND,
                 Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, ObsidianAmbushLizardSpawns::canSpawn,
                 SpawnPlacementRegisterEvent.Operation.REPLACE);

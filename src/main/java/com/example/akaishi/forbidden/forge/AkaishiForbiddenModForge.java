@@ -176,6 +176,7 @@ public final class AkaishiForbiddenModForge {
             event.put(AkaishiForbiddenEntities.WITHERED_ZOMBIFIED_PIGLIN.get(), WitheredZombifiedPiglinEntity.createAttributes().build());
             event.put(AkaishiForbiddenEntities.MOLTSPINE.get(), EmberPredator.attributes(true));
             event.put(AkaishiForbiddenEntities.EMBER_HOUND.get(), EmberPredator.attributes(false));
+            event.put(AkaishiForbiddenEntities.SCORCH_LIZARD.get(), com.example.akaishi.forbidden.nether.ecology.ScorchLizard.attributes());
             event.put(AkaishiForbiddenEntities.OBSIDIAN_AMBUSH_LIZARD.get(), ObsidianAmbushLizardEntity.createAttributes().build());
             event.put(AkaishiForbiddenEntities.REMNANT_WALKER.get(), UpperHostileEntity.attributes(22, 0.23, 4, 24).build());
             event.put(AkaishiForbiddenEntities.REMNANT_SKELETON.get(), UpperHostileEntity.attributes(18, 0.24, 3, 24).build());
