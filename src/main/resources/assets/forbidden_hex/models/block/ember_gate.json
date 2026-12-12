@@ -3,10 +3,10 @@
   "render_type": "minecraft:translucent",
   "ambientocclusion": false,
   "textures": {
-    "particle": "#veil",
-    "veil": "minecraft:block/nether_portal"
+    "particle": "forbidden_hex:block/ember_gate",
+    "art": "forbidden_hex:block/ember_gate"
   },
   "elements": [
-    {"from":[0,0,8],"to":[16,16,8],"shade":false,"faces":{"north":{"uv":[0,0,16,16],"texture":"#veil","tintindex":0},"south":{"uv":[0,0,16,16],"texture":"#veil","tintindex":0}}}
+    {"from":[0,0,8],"to":[16,16,8],"shade":false,"faces":{"north":{"uv":[0,0,16,16],"texture":"#art"},"south":{"uv":[0,0,16,16],"texture":"#art"}}}
   ]
 }

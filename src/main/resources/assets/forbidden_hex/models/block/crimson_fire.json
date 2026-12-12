@@ -3,12 +3,12 @@
   "render_type": "minecraft:cutout",
   "ambientocclusion": false,
   "textures": {
-    "particle": "#fire",
-    "fire": "minecraft:block/fire_0",
-    "back": "minecraft:block/fire_1"
+    "particle": "forbidden_hex:block/crimson_fire",
+    "art": "forbidden_hex:block/crimson_fire",
+    "back": "forbidden_hex:block/crimson_fire_back"
   },
   "elements": [
-    {"from":[0,0,8],"to":[16,16,8],"shade":false,"rotation":{"origin":[8,8,8],"angle":45,"axis":"y","rescale":true},"faces":{"north":{"uv":[0,0,16,16],"texture":"#fire","tintindex":0},"south":{"uv":[0,0,16,16],"texture":"#fire","tintindex":0}}},
-    {"from":[0,0,8],"to":[16,16,8],"shade":false,"rotation":{"origin":[8,8,8],"angle":-45,"axis":"y","rescale":true},"faces":{"north":{"uv":[0,0,16,16],"texture":"#back","tintindex":0},"south":{"uv":[0,0,16,16],"texture":"#back","tintindex":0}}}
+    {"from":[0,0,8],"to":[16,16,8],"shade":false,"rotation":{"origin":[8,8,8],"angle":45,"axis":"y","rescale":true},"faces":{"north":{"uv":[0,0,16,16],"texture":"#art"},"south":{"uv":[0,0,16,16],"texture":"#art"}}},
+    {"from":[0,0,8],"to":[16,16,8],"shade":false,"rotation":{"origin":[8,8,8],"angle":-45,"axis":"y","rescale":true},"faces":{"north":{"uv":[0,0,16,16],"texture":"#back"},"south":{"uv":[0,0,16,16],"texture":"#back"}}}
   ]
 }
