@@ -37,7 +37,26 @@ public final class ReworkFxDirector {
         }
     }
     private record LegacyCast(InteractionHand hand, Style style, long seen) {}
-    record Cue(ReworkCastFx event, Style style, int ticks, com.example.akaishi.forbidden.magic.visual.SpellVisual impact) {}
+    record Cue(ReworkCastFx event, Style style, int ticks, com.example.akaishi.forbidden.magic.visual.SpellVisual impact, int delay) {}
+
+    static final int LINK_TRAVEL = 2;
+
+    private static int visualDelay(ReworkCastFx event) {
+        return switch (event.phase()) {
+            case LINK -> Math.min(4, Math.max(0, event.reason()-1)*LINK_TRAVEL);
+            case HIT, APPLIED, RESISTED -> {
+                for (var cue : CUES) {
+                    var link = cue.event();
+                    if (link.phase()==ReworkCastFx.Phase.LINK && link.session().equals(event.session())
+                            && link.targetId()==event.targetId() && link.worldTick()==event.worldTick()
+                            && link.effectIndex()==event.effectIndex())
+                        yield cue.delay()+LINK_TRAVEL;
+                }
+                yield 0;
+            }
+            default -> 0;
+        };
+    }
 
     private static final LinkedHashMap<Integer,Cached> CACHE = new LinkedHashMap<>(32,.75f,true);
     private static final LinkedHashMap<UUID,Session> SESSIONS = new LinkedHashMap<>(64,.75f,true);
@@ -91,7 +110,7 @@ public final class ReworkFxDirector {
         if (!(wand.getItem() instanceof WandItem) || !cast.style().tip().equals(WandItem.tipId(wand))) return;
         var event=new ReworkCastFx(packet.instance(),1,phase,now,packet.anchor(),cast.hand(),packet.position(),packet.position(),
                 -1,0,0,0,(short)com.example.akaishi.forbidden.magic.rework.ReworkCastSessions.Stop.RELEASED.ordinal());
-        add(new Cue(event,cast.style(),ticks,null));
+        add(new Cue(event,cast.style(),ticks,null,0));
     }
 
     public static void register() {
@@ -189,7 +208,7 @@ public final class ReworkFxDirector {
             case ARM -> Math.max(1,Math.min(100,event.reason()));
             case ECHO -> Math.max(1,Math.min(60,event.reason()));
             case EROSION -> 10;
-            case LINK -> 8;
+            case LINK -> LINK_TRAVEL + 3;
             case TRACE -> 4;
             case PULSE -> style.delivery().equals(com.example.akaishi.forbidden.magic.rework.ReworkWordCatalog.WordKey.CHANNEL.label()) ? 10 : 4;
             case APPLIED -> 12;
@@ -203,7 +222,7 @@ public final class ReworkFxDirector {
             if (index < 0 || index >= pulses.size()) return;
             ticks = index + 1 < pulses.size() ? pulses.get(index + 1).tickOffset() - pulses.get(index).tickOffset() : 4;
         }
-        add(new Cue(event,style,ticks,ReworkDirectVisuals.impact(style,event)));
+        add(new Cue(event,style,ticks,ReworkDirectVisuals.impact(style,event),visualDelay(event)));
     }
 
     private static Style erosionStyle(int index) {
@@ -228,7 +247,7 @@ public final class ReworkFxDirector {
     private static void tick(TickEvent.ClientTickEvent event) {
         if (event.phase!=TickEvent.Phase.END || sync()==null) return;
         long now=world.getGameTime();
-        CUES.removeIf(cue -> now-cue.event().worldTick()>=cue.ticks());
+        CUES.removeIf(cue -> now-cue.event().worldTick()>=cue.ticks()+cue.delay());
         ClientVisualBudget.reportActive(CHANNEL, CUES.size());
         SESSIONS.values().removeIf(session -> now-session.seen()>600);
         LEGACY.values().removeIf(cast -> now-cast.seen()>600);
@@ -243,7 +262,7 @@ public final class ReworkFxDirector {
         if (sync()!=frame.level() || CUES.isEmpty()) return;
         try {
             for (var cue:CUES) {
-                float age=world.getGameTime()-cue.event().worldTick()+frame.partialTick();
+                float age=world.getGameTime()-cue.event().worldTick()-cue.delay()+frame.partialTick();
                 if (age>=0 && age<cue.ticks()) ReworkDirectVisuals.paint(world,frame,BUFFERS,cue,age);
             }
         } finally {

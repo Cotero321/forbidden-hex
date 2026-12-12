@@ -28,10 +28,20 @@ final class InkStates {
         var d = style.descriptor();
         switch (e.phase()) {
             case LINK -> {
-                var span=e.a().subtract(e.b());
-                ribbon(buffers,matrix,span,frame.camera().getPosition().subtract(e.b()),rgb,alpha*(1-p),.018f,dark);
-                if (detail>.5f)
-                    body(buffers,new Matrix4f(matrix).rotate(frame.camera().rotation()),style.inkId(),.08f*(1-p),alpha,rgb);
+                // The server resolves the chain in one tick. Only stagger confirmed segments.
+                float travel = Math.min(1, age/ReworkFxDirector.LINK_TRAVEL);
+                float drain = Math.max(0, (age-ReworkFxDirector.LINK_TRAVEL)/3);
+                var path = e.b().subtract(e.a());
+                var head = path.scale(travel-1);
+                var tip = new Matrix4f(matrix).translate((float)head.x,(float)head.y,(float)head.z);
+                String ink = d == null ? style.inkId()
+                        : d.inks().getOrDefault(WordKey.CHAIN.word().id(), style.inkId());
+                var entry = MagicInkTable.get(ink);
+                int edge = entry == null ? rgb : entry.rgb();
+                ribbon(buffers,tip,path.scale(drain-travel),frame.camera().getPosition().subtract(e.b()).subtract(head),
+                        edge,alpha*(1-drain),.024f,ReworkFxDescriptor.darkBody(ink));
+                if (detail>.5f && drain<1)
+                    body(buffers,tip.rotate(frame.camera().rotation()),ink,.085f*(1-drain),alpha,edge);
             }
             case ORBIT -> {
                 if (d==null || !(frame.level().getEntity(e.casterId()) instanceof LivingEntity)) return;
