@@ -140,6 +140,70 @@ final class EmberDeepLayout {
         junction(61, -100, 29);
         // Keep both ends of the existing observation deck accessible.
         fill(-4, landing+1, 4, 1, landing+5, 8, AIR);
+        if (overlaps(-10, 41, 10, 59)) wayside();
+        if (overlaps(-69, 150, -43, 178)) foundry();
+        if (overlaps(43, 154, 67, 174)) surveyShaft();
+    }
+
+    private void wayside() {
+        fill(-10,-102,41,10,-100,59,TILE);
+        fill(-10,-99,41,10,-91,59,AIR);
+        for (int x : new int[]{-9,9}) {
+            fill(x,-129,43,x,-92,44,BASE);
+            fill(x,-129,56,x,-92,57,BASE);
+            fill(x,-99,45,x,-98,55,TRIM);
+        }
+        fill(-10,-92,43,10,-92,58,TILE);
+        fill(-9,-99,57,9,-95,57,BASE);
+        fill(-6,-97,57,6,-96,57,GLASS);
+        fill(-7,-99,49,-4,-99,49,WOOD);
+        fill(4,-99,49,7,-99,49,WOOD);
+        set(0,-99,51,Blocks.CAMPFIRE.defaultBlockState());
+        for (int x : new int[]{-6,6}) set(x,-93,50,LIGHT);
+        loot(-7,-99,55,"waystation");
+    }
+
+    private void foundry() {
+        fill(-69,-149,150,-45,-147,178,TILE);
+        fill(-46,-147,162,-43,-147,166,TILE);
+        fill(-46,-146,162,-43,-142,166,AIR);
+        for (int x : new int[]{-67,-48}) for (int d : new int[]{152,165,176}) {
+            fill(x-1,-172,d-1,x+1,-136,d+1,BASE);
+            set(x,-141,d,LIGHT);
+        }
+        fill(-69,-136,150,-46,-135,178,TRIM);
+        for (int d : new int[]{150,178}) fill(-69,-146,d,-46,-146,d,RAIL);
+        fill(-69,-146,150,-69,-146,178,RAIL);
+        fill(-64,-147,154,-64,-147,174,Blocks.LAVA.defaultBlockState());
+        fill(-63,-146,154,-63,-146,174,RAIL);
+        for (int d : new int[]{155,159,169,173}) {
+            set(-60,-146,d,Blocks.BLAST_FURNACE.defaultBlockState());
+            set(-58,-146,d,Blocks.CAULDRON.defaultBlockState());
+            fill(-54,-146,d,-52,-146,d,TRIM);
+            set(-53,-145,d,Blocks.ANVIL.defaultBlockState());
+        }
+        loot(-57,-146,152,"excavation");
+        loot(-57,-146,176,"excavation");
+    }
+
+    private void surveyShaft() {
+        fill(43,-147,162,50,-147,166,TILE);
+        fill(43,-146,162,50,-142,166,AIR);
+        for (int y : new int[]{-180,-147}) {
+            fill(49,y-1,154,67,y,174,TILE);
+            for (int x : new int[]{49,67}) fill(x,y+1,154,x,y+1,174,RAIL);
+            for (int d : new int[]{154,174}) fill(49,y+1,d,67,y+1,d,RAIL);
+        }
+        fill(49,-146,162,49,-146,166,AIR);
+        for (int x : new int[]{51,65}) for (int d : new int[]{156,172}) {
+            fill(x,-186,d,x,-140,d,TRIM);
+            for (int y=-177;y<-140;y+=6) set(x,y,d,LIGHT);
+        }
+        fill(57,-179,163,57,-146,163,BASE);
+        fill(57,-179,162,57,-147,162,Blocks.LADDER.defaultBlockState()
+                .setValue(net.minecraft.world.level.block.LadderBlock.FACING,net.minecraft.core.Direction.SOUTH));
+        fill(61,-179,159,61,-179,169,Blocks.AMETHYST_BLOCK.defaultBlockState());
+        loot(63,-179,164,"excavation");
     }
 
     private void chamber(int x, int y, int d, int x2, int y2, int d2) {
