@@ -296,8 +296,13 @@ final class ReworkDirectVisuals {
     }
 
     static void ring(MultiBufferSource.BufferSource buffers,Matrix4f matrix,float outer,float inner,float alpha,int rgb,boolean dark) {
+        arc(buffers,matrix,outer,inner,alpha,rgb,dark,0,360);
+    }
+
+    static void arc(MultiBufferSource.BufferSource buffers, Matrix4f matrix, float outer, float inner,
+                    float alpha, int rgb, boolean dark, float start, float span) {
         EnergyGeometry.ringBand(buffers.getBuffer(dark?EnergyRenderTypes.material(com.ssakuracotero.umbralib.api.client.render.VisualMaterials.EMISSIVE,EnergyGeometry.WHITE):EnergyGeometry.energyType()),matrix,
-                inner,outer,24,0,360,alpha,alpha*.7f,red(rgb),green(rgb),blue(rgb));
+                inner,outer,24,start,span,alpha,alpha*.7f,red(rgb),green(rgb),blue(rgb));
     }
 
     private static float red(int rgb) { return ((rgb>>16)&255)/255f; }

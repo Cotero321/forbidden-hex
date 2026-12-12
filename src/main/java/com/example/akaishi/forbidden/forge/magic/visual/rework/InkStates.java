@@ -1,6 +1,9 @@
 package com.example.akaishi.forbidden.forge.magic.visual.rework;
 
 import com.example.akaishi.forbidden.magic.rework.ReworkProjectiles;
+import com.example.akaishi.forbidden.magic.rework.ReworkWordCatalog.WordKey;
+import com.example.akaishi.forbidden.magic.rework.ReworkFxDescriptor;
+import com.example.akaishi.forbidden.magic.table.MagicInkTable;
 import com.example.akaishi.forbidden.magic.rework.ReworkWorldAmounts;
 import com.ssakuracotero.umbralib.api.client.render.PostCompositeLayer.Frame;
 import net.minecraft.core.BlockPos;
@@ -60,14 +63,29 @@ final class InkStates {
                 float radius=Math.max(.18f,ReworkWorldAmounts.hp(d.effects().get(0).space().radius()));
                 var ground=new Matrix4f(matrix).translate(0,.025f,0).rotateX((float)-Math.PI/2);
                 boolean echo=e.phase()==com.example.akaishi.forbidden.magic.rework.ReworkCastFx.Phase.ECHO;
-                float pulse=echo?.85f+.15f*(float)Math.sin(age*.4f):.4f;
-                ring(buffers,ground,radius,radius-.022f,alpha*pulse,rgb,dark);
+                WordKey timing = echo ? WordKey.ECHO : WordKey.TRIGGER;
+                String ink = d.inks().getOrDefault(timing.word().id(), style.inkId());
+                var entry = MagicInkTable.get(ink);
+                int accent = entry == null ? rgb : entry.rgb();
+                boolean shade = ReworkFxDescriptor.darkBody(ink);
+                float gap = echo ? 180 : 90 * Math.max(0, 1 - age);
+                arc(buffers,ground,radius,radius-.032f,alpha*(echo?.72f:.45f),rgb,dark,gap/2,360-gap);
+                // Keep the original footprint still while the opposite stroke curls back.
+                float curl = echo ? p*p : 0;
+                float reach = radius * (1 - curl);
+                if (echo && reach > .035f)
+                    arc(buffers,ground,reach,reach-.035f,alpha*(.25f+.65f*p),accent,shade,
+                            -90+135*curl,180-120*curl);
                 int count=detail>.5f?8:4;
                 for(int i=0;i<count;i++) {
-                    float a=(float)(i*Math.PI*2/count);
-                    float inward=echo?1-p*.35f:1;
-                    var mark=new Matrix4f(ground).translate((float)Math.cos(a)*radius*inward,(float)Math.sin(a)*radius*inward,0).rotateZ(a);
-                    body(buffers,mark,"xu",.045f,alpha*pulse,rgb);
+                    if (!echo && i==0 && gap>0) continue;
+                    float t = i/(float)(count-1);
+                    float a = echo ? (float)Math.toRadians(-90+135*curl+t*(180-120*curl))
+                            : (float)(i*Math.PI*2/count);
+                    var mark = new Matrix4f(ground).translate((float)Math.cos(a)*reach,
+                            (float)Math.sin(a)*reach,0).rotateZ(a);
+                    float size = echo ? Math.min(.032f + .045f*t, reach * .12f) : .05f;
+                    body(buffers,mark,ink,size,alpha*(echo ? .8f : .55f),accent);
                 }
             }
             case EROSION -> {
