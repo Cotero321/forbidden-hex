@@ -83,7 +83,9 @@ public final class EmberPredator extends Monster implements GeoEntity {
         boolean worm = type == AkaishiForbiddenEntities.MOLTSPINE.get();
         if (worm ? !WitheredPigSpawns.isSafeBurrow(type, level, pos, SOFT)
                 : !WitheredPigSpawns.isSafeSurface(type, level, pos, SLOPE) || !slope(level, pos)) return false;
-        return !NetherEcologySites.isNearBuiltArea(level, pos)
+        return !EmberConstruction.nearby(level, pos.below())
+                && !EmberConstruction.nearby(level, pos)
+                && !NetherEcologySites.isNearBuiltArea(level, pos)
                 && level.getEntitiesOfClass(EmberPredator.class, type.getDimensions().makeBoundingBox(
                 pos.getX(), pos.getY(), pos.getZ()).inflate(32, 10, 32), e -> e.getType() == type).isEmpty();
     }
@@ -98,7 +100,6 @@ public final class EmberPredator extends Monster implements GeoEntity {
             var pos = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, column);
             if (!level.getWorldBorder().isWithinBounds(pos) || Math.abs(center.getY() - pos.getY()) > 8
                     || level.hasNearbyAlivePlayer(pos.getX()+.5, pos.getY(), pos.getZ()+.5, 24)
-                    || EmberConstruction.nearby(level, pos)
                     || !spawn(type, level, MobSpawnType.EVENT, pos, level.random)) continue;
             var hound = type.create(level);
             if (hound == null) return false;
@@ -182,7 +183,7 @@ public final class EmberPredator extends Monster implements GeoEntity {
                     BlockPos p = server.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, sample);
                     if (Math.abs(p.getY() - getBlockY()) > 2 || p.distSqr(den) > 49
                             || p.distSqr(blockPosition()) < 9 || !server.getBlockState(p.below()).is(SLOPE)
-                            || !slope(server, p)) continue;
+                            || !slope(server, p) || EmberConstruction.nearby(server, p.below())) continue;
                     Vec3 at = Vec3.atBottomCenterOf(p);
                     if (clearExit(at)) return at;
                 }
