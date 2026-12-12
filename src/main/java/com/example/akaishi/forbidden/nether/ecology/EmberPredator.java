@@ -52,6 +52,8 @@ public final class EmberPredator extends Monster implements GeoEntity {
     private int recovery;
     private int digCooldown;
     private int nextExitCheck;
+    // The emerge clip lasts 1.2 seconds even when the target changes or Hunt stops.
+    private int emergingUntil;
 
     private static TagKey<Block> ground(String id) {
         return TagKey.create(Registries.BLOCK, new ResourceLocation("forbidden_hex", id));
@@ -171,6 +173,7 @@ public final class EmberPredator extends Monster implements GeoEntity {
         goalSelector.addGoal(2, new ReturnToPass());
         goalSelector.addGoal(3, new WaterAvoidingRandomStrollGoal(this, .8) {
             @Override protected Vec3 getPosition() {
+                if (burrowed() || tickCount < emergingUntil) return null;
                 if (worm() || den == null || !(level() instanceof ServerLevel server)) return super.getPosition();
                 // Follow a contour near the pass instead of wandering onto a flat or over a cliff.
                 for (int i = 0; i < 8; i++) {
@@ -188,9 +191,12 @@ public final class EmberPredator extends Monster implements GeoEntity {
         });
         goalSelector.addGoal(4, new RandomLookAroundGoal(this));
         targetSelector.addGoal(1, new HurtByTargetGoal(this));
-        targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, true,
+        var huntPlayer = new NearestAttackableTargetGoal<>(this, Player.class, true,
                 target -> worm() || den == null || (den.closerToCenterThan(position(), 32)
-                        && den.closerToCenterThan(target.position(), 32))));
+                        && den.closerToCenterThan(target.position(), 32)));
+        // Entering solid ground breaks sight. Allow the full 80-step tunnel and emergence.
+        if (worm()) huntPlayer.setUnseenMemoryTicks(106);
+        targetSelector.addGoal(2, huntPlayer);
     }
 
     @Override protected void customServerAiStep() {
@@ -305,7 +311,10 @@ public final class EmberPredator extends Monster implements GeoEntity {
         entityData.set(BURROWED, false);
         getNavigation().stop();
         digCooldown = 65;
-        if (isAlive()) triggerAnim("motion", "emerge");
+        if (isAlive()) {
+            emergingUntil = tickCount + 24;
+            triggerAnim("motion", "emerge");
+        }
         return true;
     }
 
@@ -367,6 +376,10 @@ public final class EmberPredator extends Monster implements GeoEntity {
 
         @Override public void tick() {
             getLookControl().setLookAt(prey, 30, 30);
+            if (tickCount < emergingUntil) {
+                getNavigation().stop();
+                return;
+            }
             double distance = distanceToSqr(prey);
             boolean inReach = distance <= (worm() ? 8 : 5);
             if (bite > 0) {
@@ -387,7 +400,6 @@ public final class EmberPredator extends Monster implements GeoEntity {
                         && advance(origin)) return;
                 if (burrowed()) {
                     if (emerge()) {
-                        windup = 24;
                         tunnelSteps = sidewaysSteps = 0;
                     }
                     return;

@@ -2,6 +2,7 @@ package com.example.akaishi.forbidden.forge.nether;
 
 import com.example.akaishi.forbidden.nether.ecology.EmberPredator;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.resources.ResourceLocation;
 import software.bernie.geckolib.model.GeoModel;
 import software.bernie.geckolib.renderer.GeoEntityRenderer;
@@ -10,6 +11,11 @@ public final class EmberPredatorRenderer extends GeoEntityRenderer<EmberPredator
     public EmberPredatorRenderer(EntityRendererProvider.Context context, String id) {
         super(context, new Model(id));
         shadowRadius = .65F;
+    }
+
+    @Override public boolean shouldRender(EmberPredator mob, Frustum frustum, double x, double y, double z) {
+        // A long tail would otherwise remain above the seam, especially at ledges.
+        return !mob.burrowed() && super.shouldRender(mob, frustum, x, y, z);
     }
 
     private static final class Model extends GeoModel<EmberPredator> {
