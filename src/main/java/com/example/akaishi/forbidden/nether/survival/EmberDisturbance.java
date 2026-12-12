@@ -1,0 +1,106 @@
+package com.example.akaishi.forbidden.nether.survival;
+
+import com.example.akaishi.forbidden.ember.EmberMasonry;
+import com.example.akaishi.forbidden.nether.NetherTerrainBlocks;
+import com.example.akaishi.forbidden.nether.groundcover.NetherGroundcover;
+import com.example.akaishi.forbidden.nether.scrub.NetherScrub;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.monster.Monster;
+import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.phys.AABB;
+
+import java.util.HashSet;
+import java.util.Locale;
+
+/** One regional event per clear interval, with a 20 second warning and 70 seconds of activity. */
+enum EmberDisturbance {
+    ASHFALL, ERUPTION, TREMOR, STILLNESS;
+
+    private static final ResourceLocation PEAKS = new ResourceLocation("forbidden_hex", "ember/peaks");
+    private final String key = "event.forbidden_hex.ember." + name().toLowerCase(Locale.ROOT);
+
+    static EmberDisturbance choose(ServerLevel level) {
+        var events = values();
+        return events[level.random.nextInt(events.length)];
+    }
+
+    void finish(ServerLevel level) {
+        for (var player : level.players()) player.displayClientMessage(Component.translatable(key + ".end"), true);
+    }
+
+    void tick(ServerLevel level, int seconds) {
+        var visited = new HashSet<Long>();
+        for (var player : level.players()) {
+            if (player.isSpectator() || !player.isAlive()) continue;
+            var pos = player.blockPosition();
+            boolean outside = UpperWeather.exposed(level, pos);
+            if (this == TREMOR ? outside || pos.getY() >= 0 : !outside) continue;
+            if (this == ERUPTION && !level.getBiome(pos).is(PEAKS)) continue;
+            if (seconds == 90 || seconds == 80 || seconds <= 70 && seconds % 10 == 0)
+                player.displayClientMessage(Component.translatable(key + (seconds > 70 ? ".warn" : ".active")), true);
+            if (seconds > 70) continue;
+            if (this == ASHFALL && !player.isCreative() && !player.isShiftKeyDown())
+                player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 35, 0, false, false));
+            if (seconds % (this == ASHFALL ? 2 : 10) != 0) continue;
+            // Overlapping player views share a single pulse per occupied chunk.
+            if (this == TREMOR && (player.isCreative() || player.isShiftKeyDown())) continue;
+            if (!visited.add(player.chunkPosition().toLong())) continue;
+            if (this == TREMOR) {
+                disturb(level, player);
+            } else if (level.getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING)) {
+                deposit(level, pos);
+            }
+        }
+    }
+
+    private static void disturb(ServerLevel level, ServerPlayer player) {
+        int remaining = 3;
+        for (var mob : level.getEntitiesOfClass(Monster.class, player.getBoundingBox().inflate(20, 6, 20))) {
+            if (!mob.isAlive() || mob.isNoAi() || mob.getTarget() != null || !mob.getNavigation().isDone()
+                    || !mob.canAttack(player) || mob.isPassenger()) continue;
+            if (mob.getNavigation().moveTo(player.getX(), player.getY(), player.getZ(), 1.0) && --remaining == 0) break;
+        }
+    }
+
+    private void deposit(ServerLevel level, BlockPos center) {
+        for (int attempt = 0; attempt < 8; attempt++) {
+            var column = center.offset(level.random.nextInt(41)-20, 0, level.random.nextInt(41)-20);
+            if (!level.hasChunkAt(column)) continue;
+            var air = level.getHeightmapPos(Heightmap.Types.WORLD_SURFACE, column);
+            if (air.getY() > 248 || air.getY() < 1 || !level.getWorldBorder().isWithinBounds(air)
+                    || !level.isEmptyBlock(air) || !level.getEntities(null, new AABB(air)).isEmpty()) continue;
+            var floor = level.getBlockState(air.below());
+            boolean soil = floor.is(NetherTerrainBlocks.ASHEN_TURF.get()) || floor.is(NetherTerrainBlocks.ASH_SOIL.get());
+            var block = switch (this) {
+                case ASHFALL -> soil || floor.is(NetherTerrainBlocks.PACKED_ASH.get())
+                        ? NetherGroundcover.THIN_ASH_LAYER.get() : null;
+                case STILLNESS -> soil ? NetherScrub.ASH_STAR_FLOWER.get() : null;
+                case ERUPTION -> floor.is(EmberMasonry.CRUST.get()) && level.getBiome(air).is(PEAKS)
+                        && nearVent(level, air) ? EmberMasonry.SULFUR.get() : null;
+                default -> null;
+            };
+            if (block == null || !block.defaultBlockState().canSurvive(level, air)) continue;
+            if (level.setBlockAndUpdate(air, block.defaultBlockState())) return;
+        }
+    }
+
+    private static boolean nearVent(ServerLevel level, BlockPos air) {
+        for (int x = -6; x <= 6; x++) for (int z = -6; z <= 6; z++) {
+            var column = air.offset(x, 0, z);
+            if (!level.hasChunkAt(column)) continue;
+            var top = level.getHeightmapPos(Heightmap.Types.WORLD_SURFACE, column).below();
+            if (Math.abs(top.getY() - air.getY()) > 8) continue;
+            var state = level.getBlockState(top);
+            if (state.is(Blocks.LAVA) || state.is(Blocks.MAGMA_BLOCK)) return true;
+        }
+        return false;
+    }
+}

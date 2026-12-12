@@ -31,21 +31,27 @@ public final class UpperWeather {
     public static final class Forecast extends SavedData {
         private Phase phase = Phase.CLEAR;
         private int remaining = 7200;
+        private EmberDisturbance disturbance;
 
         private static Forecast load(CompoundTag tag) {
             var result = new Forecast();
             result.phase = Phase.values()[Math.floorMod(tag.getInt("Phase"), Phase.values().length)];
             result.remaining = Math.max(1, tag.getInt("Remaining"));
+            for (var candidate : EmberDisturbance.values())
+                if (candidate.name().equals(tag.getString("Disturbance"))) result.disturbance = candidate;
             return result;
         }
 
         @Override public CompoundTag save(CompoundTag tag) {
             tag.putInt("Phase", phase.ordinal());
             tag.putInt("Remaining", remaining);
+            if (disturbance != null) tag.putString("Disturbance", disturbance.name());
             return tag;
         }
 
         private void set(Phase next, ServerLevel level) {
+            if (disturbance != null) disturbance.finish(level);
+            disturbance = null;
             phase = next;
             remaining = switch (next) {
                 case CLEAR -> 9000 + level.random.nextInt(18001);
@@ -110,8 +116,26 @@ public final class UpperWeather {
         if (!supported(level)) return;
         var forecast = data(level);
         long now = level.getGameTime();
-        if (now % 20 == 0 && level.getGameRules().getBoolean(GameRules.RULE_WEATHER_CYCLE)) {
+        boolean cycling = level.getGameRules().getBoolean(GameRules.RULE_WEATHER_CYCLE);
+        if (!cycling && forecast.disturbance != null) {
+            forecast.disturbance.finish(level);
+            forecast.disturbance = null;
+            forecast.setDirty();
+        }
+        if (now % 20 == 0 && cycling) {
             forecast.remaining -= 20;
+            if (level.dimension() == EmberGate.EMBER && forecast.phase == Phase.CLEAR) {
+                if (forecast.remaining / 20 == 120)
+                    forecast.disturbance = EmberDisturbance.choose(level);
+                if (forecast.disturbance != null) {
+                    int seconds = forecast.remaining / 20 - 30;
+                    if (seconds > 0) forecast.disturbance.tick(level, seconds);
+                    else {
+                        forecast.disturbance.finish(level);
+                        forecast.disturbance = null;
+                    }
+                }
+            }
             forecast.setDirty();
             if (forecast.remaining <= 0) forecast.set(switch (forecast.phase) {
                 case CLEAR -> Phase.WIND;
