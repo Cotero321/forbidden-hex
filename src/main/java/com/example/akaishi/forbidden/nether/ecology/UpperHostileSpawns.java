@@ -1,6 +1,7 @@
 package com.example.akaishi.forbidden.nether.ecology;
 
 import com.example.akaishi.forbidden.entity.AkaishiForbiddenEntities;
+import com.example.akaishi.forbidden.ember.EmberGate;
 import com.example.akaishi.forbidden.nether.survival.UpperSettlementClock;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
@@ -55,7 +56,9 @@ public final class UpperHostileSpawns {
         boolean colossus = type == AkaishiForbiddenEntities.OBSIDIAN_COLOSSUS.get();
         boolean fiend = type == AkaishiForbiddenEntities.WARPED_FIEND.get();
         Vec3 feet = Vec3.atBottomCenterOf(pos);
-        return level.getBiome(pos).is(colossus ? TABLES : fiend ? WOODS : HABITAT)
+        // Ember biome JSON already carries both undead. Do not enable the settlement spawn modifier twice.
+        boolean nativeUndead = !colossus && !fiend && level.dimension() == EmberGate.EMBER;
+        return (nativeUndead || level.getBiome(pos).is(colossus ? TABLES : fiend ? WOODS : HABITAT))
                 && level.getBlockState(pos.below()).is(FLOOR)
                 && GrayManeHunterSpawns.safeStep(level, type, feet)
                 && level.noCollision(type.getDimensions().makeBoundingBox(feet))

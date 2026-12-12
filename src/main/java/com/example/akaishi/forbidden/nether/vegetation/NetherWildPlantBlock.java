@@ -23,7 +23,7 @@ public class NetherWildPlantBlock extends BushBlock implements BonemealableBlock
     @Override public void performBonemeal(ServerLevel level,RandomSource random,BlockPos pos,BlockState state){
         for(int i=0;i<4;i++){
             var p=pos.offset(random.nextInt(5)-2,random.nextInt(3)-1,random.nextInt(5)-2);
-            if(DuskrootGrowth.inLayer(p)&&level.hasChunkAt(p)&&level.isEmptyBlock(p)
+            if(DuskrootGrowth.inLayer(level,p)&&level.hasChunkAt(p)&&level.isEmptyBlock(p)
                     &&level.getFluidState(p).isEmpty()&&state.canSurvive(level,p))level.setBlock(p,state,3);
         }
     }

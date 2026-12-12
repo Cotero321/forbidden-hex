@@ -1,5 +1,6 @@
 package com.example.akaishi.forbidden.nether.survival;
 
+import com.example.akaishi.forbidden.ember.EmberGate;
 import com.example.akaishi.forbidden.nether.NetherSurvivalRules;
 import dev.architectury.event.events.common.TickEvent;
 import dev.architectury.networking.NetworkManager;
@@ -85,7 +86,8 @@ public final class UpperWeather {
     }
 
     public static boolean exposed(Level level, BlockPos air) {
-        return air.getY() >= 128 && level.dimension() == Level.NETHER && level.hasChunkAt(air)
+        return (level.dimension() == EmberGate.EMBER || air.getY() >= 128 && level.dimension() == Level.NETHER)
+                && !level.isOutsideBuildHeight(air) && level.hasChunkAt(air)
                 && level.getHeight(Heightmap.Types.MOTION_BLOCKING, air.getX(), air.getZ()) <= air.getY();
     }
 
@@ -129,12 +131,14 @@ public final class UpperWeather {
         for (var player : level.players()) {
             var buf = new FriendlyByteBuf(Unpooled.buffer());
             buf.writeEnum(phase);
+            buf.writeResourceLocation(level.dimension().location());
             NetworkManager.sendToPlayer(player, CHANNEL, buf);
         }
     }
 
     private static void strikeNearPlayer(ServerLevel level) {
-        var players = level.players().stream().filter(p -> !p.isSpectator() && p.getY() >= 128).toList();
+        var players = level.players().stream().filter(p -> !p.isSpectator()
+                && (level.dimension() == EmberGate.EMBER ? exposed(level, p.blockPosition()) : p.getY() >= 128)).toList();
         if (players.isEmpty()) return;
         var center = players.get(level.random.nextInt(players.size())).blockPosition();
         var column = center.offset(level.random.nextInt(97) - 48, 0, level.random.nextInt(97) - 48);

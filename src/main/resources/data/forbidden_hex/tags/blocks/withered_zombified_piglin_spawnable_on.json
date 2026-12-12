@@ -7,6 +7,7 @@
     "forbidden_hex:forbidden_hex_packed_ash",
     "forbidden_hex:forbidden_hex_obsidian_scree",
     "forbidden_hex:forbidden_hex_ash_soil",
-    "forbidden_hex:forbidden_hex_ashen_turf"
+    "forbidden_hex:forbidden_hex_ashen_turf",
+    "minecraft:basalt"
   ]
 }

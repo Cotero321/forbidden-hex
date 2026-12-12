@@ -35,6 +35,7 @@ public final class EmberRuins extends Feature<NoneFeatureConfiguration> {
         boolean nether = dimension == Level.NETHER;
         if (!nether && !dimension.location().equals(EMBER)) return false;
         var chunk = new ChunkPos(ctx.origin());
+        if (!nether && EmberSettlement.reserved(world, chunk)) return false;
         var random = RandomSource.create(Mth.getSeed(chunk.x, nether ? 409 : 911, chunk.z) ^ world.getSeed());
         if (random.nextInt(nether ? 1000 : 100) != 0) return false;
 

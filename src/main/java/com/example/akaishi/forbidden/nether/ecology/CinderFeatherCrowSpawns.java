@@ -1,6 +1,7 @@
 package com.example.akaishi.forbidden.nether.ecology;
 
 import com.example.akaishi.forbidden.nether.NetherSurvivalRules;
+import com.example.akaishi.forbidden.ember.EmberGate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
@@ -60,7 +61,8 @@ public final class CinderFeatherCrowSpawns {
     static boolean clearFlightCell(ServerLevel level, EntityType<?> type, Vec3 feet) {
         AABB box = type.getDimensions().makeBoundingBox(feet);
         WorldBorder border = level.getWorldBorder();
-        if (box.minY < 128 || box.maxY >= level.getMaxBuildHeight() || !border.isWithinBounds(box)) return false;
+        int floor = level.dimension() == EmberGate.EMBER ? level.getMinBuildHeight() : 128;
+        if (box.minY < floor || box.maxY >= level.getMaxBuildHeight() || !border.isWithinBounds(box)) return false;
         for (BlockPos pos : BlockPos.betweenClosed(BlockPos.containing(box.minX, box.minY - 0.03, box.minZ),
                 BlockPos.containing(box.maxX, box.maxY, box.maxZ))) {
             if (!level.hasChunkAt(pos) || hazardous(level.getBlockState(pos))) return false;

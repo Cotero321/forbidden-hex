@@ -18,11 +18,11 @@ public final class DuskrootSaplingBlock extends BushBlock implements Bonemealabl
         if((level.dimensionType().ultraWarm()||level.getMaxLocalRawBrightness(pos.above())>=9)&&random.nextInt(7)==0)advance(state,level,pos,random);
     }
     private void advance(BlockState state,ServerLevel level,BlockPos pos,RandomSource random){
-        if(!state.canSurvive(level,pos)||!DuskrootGrowth.inLayer(pos))return;
+        if(!state.canSurvive(level,pos)||!DuskrootGrowth.inLayer(level,pos))return;
         if(state.getValue(STAGE)==0)level.setBlock(pos,state.setValue(STAGE,1),2);
         else DuskrootGrowth.grow(level,pos,random);
     }
-    @Override public boolean isValidBonemealTarget(LevelReader level,BlockPos pos,BlockState state,boolean client){return state.canSurvive(level,pos)&&DuskrootGrowth.inLayer(pos);}
+    @Override public boolean isValidBonemealTarget(LevelReader level,BlockPos pos,BlockState state,boolean client){return state.canSurvive(level,pos)&&DuskrootGrowth.inLayer(level,pos);}
     @Override public boolean isBonemealSuccess(Level level,RandomSource random,BlockPos pos,BlockState state){return true;}
     @Override public void performBonemeal(ServerLevel level,RandomSource random,BlockPos pos,BlockState state){advance(state,level,pos,random);}
 }

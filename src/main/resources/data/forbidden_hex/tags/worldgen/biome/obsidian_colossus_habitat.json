@@ -2,6 +2,9 @@
   "replace": false,
   "values": [
     "forbidden_hex:nether/obsidian_tables",
-    "forbidden_hex:nether/g11f_v1/obsidian_tables"
+    "forbidden_hex:nether/g11f_v1/obsidian_tables",
+    "forbidden_hex:ember/peaks",
+    "forbidden_hex:ember/black_hollows",
+    "forbidden_hex:ember/pillars"
   ]
 }

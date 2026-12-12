@@ -6,6 +6,8 @@
   "compatibilityLevel": "JAVA_17",
   "refmap": "forbidden_hex.refmap.json",
   "mixins": [
+    "EmberLevelMixin",
+    "EmberTravelMixin",
     "LightningVisualOnlyAccessor",
     "AgaitolosHealthDataAccess",
     "AgaitolosRemovalMixin",

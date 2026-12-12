@@ -5,6 +5,15 @@
     "#forbidden_hex:obsidian_ambush_lizard_spawnable_on",
     "forbidden_hex:forbidden_hex_pale_soulstone",
     "forbidden_hex:forbidden_hex_sulfur_crust",
-    "forbidden_hex:forbidden_hex_soul_silt"
+    "forbidden_hex:forbidden_hex_soul_silt",
+    "minecraft:blackstone",
+    "minecraft:warped_nylium",
+    "minecraft:red_terracotta",
+    "minecraft:tuff",
+    "minecraft:polished_blackstone",
+    "minecraft:deepslate",
+    "minecraft:calcite",
+    "forbidden_hex:forbidden_hex_fossil_cinderstone",
+    "forbidden_hex:forbidden_hex_cinder_sand"
   ]
 }

@@ -4,6 +4,7 @@
     "forbidden_hex:forbidden_hex_obsidian_scree",
     "forbidden_hex:forbidden_hex_cinderstone",
     "forbidden_hex:forbidden_hex_banded_cinderstone",
-    "forbidden_hex:forbidden_hex_porous_cinderstone"
+    "forbidden_hex:forbidden_hex_porous_cinderstone",
+    "minecraft:basalt"
   ]
 }

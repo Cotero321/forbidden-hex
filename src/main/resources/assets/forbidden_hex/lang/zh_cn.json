@@ -1,4 +1,8 @@
 {
+  "item.forbidden_hex.ember_ward": "守烬坠",
+  "item.forbidden_hex.red_fire_essence": "赤火精",
+  "block.forbidden_hex.red_fire_essence_ore": "赤火精矿石",
+  "message.forbidden_hex.ember.ward": "守烬坠还能保护你 %s 分钟",
   "block.forbidden_hex.crimson_obsidian": "猩红黑曜石",
   "block.forbidden_hex.ember_gate_core": "余烬传送门核心",
   "block.forbidden_hex.ember_gate": "余烬之门",

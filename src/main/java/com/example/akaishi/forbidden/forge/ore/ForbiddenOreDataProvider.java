@@ -79,8 +79,9 @@ public final class ForbiddenOreDataProvider implements DataProvider {
         block("magic_stone_block");
         dropSelf("magic_stone_block");
         item("magic_stone");
-        tag(NS, "blocks", "diamond_mineral_blocks", List.of(id("deepslate_magic_stone_ore"), id("magic_stone_block")));
-        tag("minecraft", "blocks", "needs_diamond_tool", List.of("#forbidden_hex:diamond_mineral_blocks"));
+        tag(NS, "blocks", "diamond_mineral_blocks", List.of(id("deepslate_magic_stone_ore"), id("magic_stone_block"),
+                "forbidden_hex:red_fire_essence_ore"));
+        tag("minecraft", "blocks", "needs_diamond_tool", List.of("forbidden_hex:crimson_obsidian", "#forbidden_hex:diamond_mineral_blocks"));
         tag("forge", "items", "gems/magic_stone", List.of(id("magic_stone")));
         tag("forge", "items", "gems", List.of("#forge:gems/magic_stone"));
         compact("magic_stone", "magic_stone_block");

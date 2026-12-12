@@ -66,21 +66,10 @@ public final class LayeredNetherPatchFeature extends Feature<LayeredNetherPatchF
             int x = chunk.getMinBlockX() + random.nextInt(16), z = chunk.getMinBlockZ() + random.nextInt(16);
             if (config.mode() == Mode.MINERAL) {
                 placed += vein(world, chunk, random, reservations, new BlockPos(x, 8 + random.nextInt(115), z), netherOres);
-                placed += vein(world, chunk, random, reservations, new BlockPos(x, 129 + random.nextInt(62), z), netherOres);
             } else if (config.mode() == Mode.CEILING) {
                 var target = lowerAnchor(world, random, x, z, true);
                 if (target != null) placed += plant(world, target, Blocks.HANGING_ROOTS.defaultBlockState(), reservations);
             } else {
-                // Upper surface only: stop at the first non-air block, never descend into an upper cave.
-                for (int y = 255; y >= 128; y--) {
-                    var ground = new BlockPos(x, y, z);
-                    if (world.getBlockState(ground).isAir()) continue;
-                    if (y < 255) {
-                        var target = ground.above(); var state = floorState(world, target, random);
-                        if (state != null) placed += plant(world, target, state, reservations);
-                    }
-                    break;
-                }
                 var target = lowerAnchor(world, random, x, z, false);
                 if (target != null) {
                     var state = floorState(world, target, random);

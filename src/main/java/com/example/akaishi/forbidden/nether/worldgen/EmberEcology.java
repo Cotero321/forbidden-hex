@@ -30,6 +30,7 @@ public final class EmberEcology extends Feature<NoneFeatureConfiguration> {
         RandomSource random = ctx.random();
         BlockPos center = chunk.getMiddleBlockPosition(0);
         EmberBasins.place(world, chunk);
+        EmberMinerals.place(world, chunk);
         int x = center.getX() + random.nextInt(3) - 1;
         int z = center.getZ() + random.nextInt(3) - 1;
         int top = world.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x, z);
@@ -49,6 +50,8 @@ public final class EmberEcology extends Feature<NoneFeatureConfiguration> {
         for (int i = 0; i < 3; i++) {
             cavern(world, center.offset(random.nextInt(7) - 3, 0, random.nextInt(7) - 3), random);
         }
+        com.example.akaishi.forbidden.ember.EmberHabitat.plants(world, chunk, random);
+        EmberSettlement.place(world, chunk);
         return true;
     }
 
@@ -116,7 +119,7 @@ public final class EmberEcology extends Feature<NoneFeatureConfiguration> {
     private static void cavern(WorldGenLevel world, BlockPos column, RandomSource random) {
         int ceiling = Integer.MIN_VALUE;
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
-        for (int y = ceiling; y >= -234; y--) {
+        for (int y = 32; y >= -234; y--) {
             p.set(column.getX(), y, column.getZ());
             if (world.isEmptyBlock(p)) continue;
             int height = ceiling == Integer.MIN_VALUE ? 0 : ceiling - y - 1;

@@ -1,6 +1,7 @@
 package com.example.akaishi.forbidden.nether.survival;
 
 import com.example.akaishi.forbidden.AkaishiForbiddenMod;
+import com.example.akaishi.forbidden.ember.EmberGate;
 import com.example.akaishi.forbidden.nether.NetherSurvivalRules;
 import dev.architectury.networking.NetworkManager;
 import io.netty.buffer.Unpooled;
@@ -42,6 +43,8 @@ public final class UpperSettlementClock extends SavedData {
     @Override public CompoundTag save(CompoundTag tag) { tag.putInt("Offset", offset); return tag; }
 
     public static long time(Level level) {
+        // Ember has a real sky. Match its native day/night cycle and bed vote.
+        if (level.dimension() == EmberGate.EMBER) return level.getDayTime();
         int shift = level instanceof ServerLevel server ? data(server).offset : CLIENT_OFFSETS.getOrDefault(level, 0);
         return level.getDayTime() + shift;
     }

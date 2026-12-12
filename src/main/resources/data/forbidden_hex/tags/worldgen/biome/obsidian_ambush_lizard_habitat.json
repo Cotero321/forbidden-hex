@@ -12,6 +12,8 @@
     "forbidden_hex:nether/g11e_v1/obsidian_tables",
     "forbidden_hex:nether/g11e_v1/cinder_hills",
     "forbidden_hex:nether/g11f_v1/obsidian_tables",
-    "forbidden_hex:nether/g11f_v1/cinder_hills"
+    "forbidden_hex:nether/g11f_v1/cinder_hills",
+    "forbidden_hex:ember/peaks",
+    "forbidden_hex:ember/rift"
   ]
 }

@@ -1,0 +1,23 @@
+{
+  "replace": false,
+  "values": [
+    "forbidden_hex:remnant_walker",
+    "forbidden_hex:remnant_skeleton",
+    "forbidden_hex:ash_beetle",
+    "forbidden_hex:withered_pig",
+    "forbidden_hex:withered_cow",
+    "forbidden_hex:withered_sheep",
+    "forbidden_hex:withered_hoglin",
+    "forbidden_hex:withered_zoglin",
+    "forbidden_hex:withered_zombified_piglin",
+    "forbidden_hex:withered_mountain_horse",
+    "forbidden_hex:withered_remnant",
+    "forbidden_hex:cinder_feather_crow",
+    "forbidden_hex:ember_moth",
+    "forbidden_hex:graytail_rock_rat",
+    "forbidden_hex:gray_mane_hunter",
+    "forbidden_hex:obsidian_ambush_lizard",
+    "forbidden_hex:obsidian_colossus",
+    "forbidden_hex:warped_fiend"
+  ]
+}

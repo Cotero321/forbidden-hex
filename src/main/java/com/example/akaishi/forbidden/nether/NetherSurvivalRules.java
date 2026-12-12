@@ -1,6 +1,7 @@
 package com.example.akaishi.forbidden.nether;
 
 import com.example.akaishi.forbidden.api.sanity.SanityCallbacks;
+import com.example.akaishi.forbidden.ember.EmberGate;
 import com.example.akaishi.forbidden.nether.worldgen.NetherWorldgen;
 import com.example.akaishi.forbidden.sanity.content.SanityBuiltinRules;
 import net.minecraft.resources.ResourceKey;
@@ -23,7 +24,7 @@ public final class NetherSurvivalRules {
 
     /** No block/biome scan or world mutation; a player-built roof cannot grant this exemption. */
     public static boolean isUpperHabitat(ResourceKey<Level> dimension, ChunkGenerator generator, int feetY) {
-        return Level.NETHER.equals(dimension) && feetY >= 128
+        return EmberGate.EMBER.equals(dimension) || Level.NETHER.equals(dimension) && feetY >= 128
                 && generator instanceof NoiseBasedChunkGenerator noise && NetherWorldgen.isLayered(noise);
     }
 }

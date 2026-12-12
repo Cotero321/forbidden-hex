@@ -1,0 +1,353 @@
+package com.example.akaishi.forbidden.nether.worldgen;
+
+import com.example.akaishi.forbidden.nether.survival.UpperFluidContent;
+import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.StringTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.WorldGenLevel;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LecternBlock;
+import net.minecraft.world.level.block.entity.LecternBlockEntity;
+import net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+
+/**
+ * Shared by all chunks in one village cell. Coordinates are east, absolute Y, and
+ * distance north from the descent landing. No neighbouring chunk reads or writes.
+ */
+final class EmberDeepLayout {
+    private static final BlockState AIR = Blocks.AIR.defaultBlockState();
+    private static final BlockState BASE = Blocks.DEEPSLATE_BRICKS.defaultBlockState();
+    private static final BlockState TILE = Blocks.DEEPSLATE_TILES.defaultBlockState();
+    private static final BlockState TRIM = Blocks.CHISELED_POLISHED_BLACKSTONE.defaultBlockState();
+    private static final BlockState GLASS = Blocks.GLASS.defaultBlockState();
+    private static final BlockState LIGHT = Blocks.SHROOMLIGHT.defaultBlockState();
+    private static final BlockState COPPER = Blocks.OXIDIZED_COPPER.defaultBlockState();
+    private static final BlockState WOOD = Blocks.DARK_OAK_PLANKS.defaultBlockState();
+    private static final BlockState RAIL = Blocks.POLISHED_BLACKSTONE_BRICK_WALL.defaultBlockState();
+    private final BlockState water = UpperFluidContent.SINKING_WATER.get().defaultFluidState().createLegacyBlock();
+    private final WorldGenLevel level;
+    private final BlockPos site;
+    private final int x0, x1, d0, d1;
+
+    EmberDeepLayout(WorldGenLevel level, BlockPos site, ChunkPos chunk) {
+        this.level = level;
+        this.site = site;
+        x0 = chunk.getMinBlockX() - site.getX();
+        d0 = site.getZ() + 132 - chunk.getMaxBlockZ();
+        x1 = x0 + 15;
+        d1 = d0 + 15;
+    }
+
+    private boolean overlaps(int left, int near, int right, int far) {
+        return x1 >= left && x0 <= right && d1 >= near && d0 <= far;
+    }
+
+    private BlockPos at(int x, int y, int d) {
+        return new BlockPos(site.getX() + x, y, site.getZ() + 132 - d);
+    }
+
+    private void set(int x, int y, int d, BlockState state) {
+        if (overlaps(x, d, x, d)) level.setBlock(at(x, y, d), state, 2);
+    }
+
+    private void fill(int xa, int ya, int da, int xb, int yb, int db, BlockState state) {
+        if (!overlaps(xa, da, xb, db)) return;
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        for (int x = Math.max(xa, x0); x <= Math.min(xb, x1); x++) {
+            for (int d = Math.max(da, d0); d <= Math.min(db, d1); d++) {
+                for (int y = ya; y <= yb; y++) {
+                    p.set(site.getX() + x, y, site.getZ() + 132 - d);
+                    if (state != AIR || !level.isEmptyBlock(p)) level.setBlock(p, state, 2);
+                }
+            }
+        }
+    }
+
+    private void loot(int x, int y, int d, String name) {
+        if (!overlaps(x, d, x, d)) return;
+        BlockPos p = at(x, y, d);
+        level.setBlock(p, Blocks.CHEST.defaultBlockState(), 2);
+        if (level.getBlockEntity(p) instanceof RandomizableContainerBlockEntity chest) {
+            chest.setLootTable(new ResourceLocation("forbidden_hex", "chests/ember_" + name),
+                    Mth.getSeed(p) ^ level.getSeed());
+        }
+    }
+
+    void build() {
+        if (d1 >= 86) city();
+        if (d0 <= 208) roads();
+        if (overlaps(-36, 8, 36, 89)) tomb();
+    }
+
+    private void roads() {
+        // Open two connected galleries under the village. The west basin is sealed on all sides.
+        fill(-46, -128, 30, 46, -91, 109, AIR);
+        for (int x : new int[]{-24, 0, 24}) {
+            fill(x-3, -140, 65, x+3, -85, 74, BASE);
+            fill(x-5, -121, 63, x+5, -119, 76, TRIM);
+            fill(x-5, -104, 63, x+5, -102, 76, TRIM);
+        }
+        chamber(-88, -172, 126, -22, -126, 206);
+        fill(-87, -171, 127, -23, -158, 205, Blocks.LAVA.defaultBlockState());
+        chamber(22, -187, 126, 88, -126, 206);
+        for (int d = 134; d < 200; d += 24) {
+            fill(-42, -171, d-1, -38, -150, d+1, BASE);
+            fill(36, -186, d-3, 44, -151, d+3, Blocks.AMETHYST_BLOCK.defaultBlockState());
+            for (int i = 0; i < 9; i++) {
+                fill(-42, -151 + i / 3, d-i, -38, -149, d+i, TILE);
+            }
+        }
+
+        int landing = site.getY() - 47;
+        route(0, landing, 6, -62, -88, 6, true);
+        route(-62, -88, 6, -62, -100, 38, true);
+        route(-62, -100, 38, 40, -100, 38, false);
+        route(-40, -122, 102, 40, -122, 102, false);
+        for (int s : new int[]{-1, 1}) {
+            int a = s * 40, b = s * 76;
+            route(a, -100, 38, a, -122, 102, false);
+            route(a, -122, 102, a, -147, 164, false);
+            route(a, -147, 164, a, -147, 196, false);
+            route(a, -147, 196, b, -147, 196, false);
+            route(b, -147, 196, b, -184, 36, true);
+            route(b, -184, 36, 0, -184, 36, true);
+            for (int d : new int[]{38, 102, 164, 196})
+                junction(a, d == 38 ? -100 : d == 102 ? -122 : -147, d);
+            junction(b, -147, 196);
+            junction(b, -184, 36);
+            // Covered bridge refuge, open down its axis.
+            fill(a-5, -148, 159, a+5, -147, 169, BASE);
+            for (int side : new int[]{-4,4}) for (int end : new int[]{159,169}) {
+                fill(a+side, -146, end, a+side, -140, end, TRIM);
+            }
+            fill(a-5, -140, 158, a+5, -140, 170, TILE);
+            set(a, -141, 164, LIGHT);
+            loot(a+4, -146, 164, s < 0 ? "tomb" : "excavation");
+        }
+        junction(-62, -88, 6);
+        junction(-62, -100, 38);
+        route(40, -100, 38, 40, -100, 29, false);
+        route(40, -100, 29, 64, -100, 29, true);
+        junction(40, -100, 38);
+        junction(40, -100, 29);
+        junction(61, -100, 29);
+        // Keep both ends of the existing observation deck accessible.
+        fill(-4, landing+1, 4, 1, landing+5, 8, AIR);
+    }
+
+    private void chamber(int x, int y, int d, int x2, int y2, int d2) {
+        fill(x, y, d, x2, y, d2, BASE);
+        fill(x, y2, d, x2, y2, d2, BASE);
+        fill(x, y, d, x, y2, d2, BASE);
+        fill(x2, y, d, x2, y2, d2, BASE);
+        fill(x, y, d, x2, y2, d, BASE);
+        fill(x, y, d2, x2, y2, d2, BASE);
+        fill(x+1, y+1, d+1, x2-1, y2-1, d2-1, AIR);
+    }
+
+    private void junction(int x, int y, int d) {
+        fill(x-3, y-1, d-3, x+3, y, d+3, TILE);
+        fill(x-3, y+1, d-3, x+3, y+5, d+3, AIR);
+        set(x, y, d, LIGHT);
+    }
+
+    private void route(int x, int y, int d, int tx, int ty, int td, boolean sealed) {
+        int dx = Integer.signum(tx - x), dd = Integer.signum(td - d);
+        int span = Math.abs(tx - x) + Math.abs(td - d);
+        if (!overlaps(Math.min(x, tx)-3, Math.min(d, td)-3, Math.max(x, tx)+3, Math.max(d, td)+3)) return;
+        for (int i = 0; i <= span; i++) {
+            int h = y + (ty-y) * Mth.clamp(i-3, 0, span-6) / (span-6);
+            int u = x + i*dx, v = d + i*dd;
+            int a = Math.abs(dd)*3, b = Math.abs(dx)*3;
+            fill(u-a, h-1, v-b, u+a, h, v+b, TILE);
+            fill(u-a, h+1, v-b, u+a, h+5, v+b, AIR);
+            for (int sign : new int[]{-1,1}) {
+                int edge = u+sign*a, side = v+sign*b;
+                if (sealed) fill(edge, h+1, side, edge, h+5, side, i % 7 == 0 ? TRIM : GLASS);
+                else set(edge, h+1, side, RAIL);
+            }
+            if (sealed) fill(u-a, h+6, v-b, u+a, h+6, v+b, BASE);
+            if (i % 7 == 0) set(u, h, v, LIGHT);
+        }
+    }
+
+    private void tomb() {
+        chamber(-36, -185, 9, 35, -172, 62);
+        fill(-36, -184, 33, 35, -184, 39, TILE);
+        fill(-36, -183, 34, 35, -179, 38, AIR);
+        for (int s : new int[]{-1, 1}) {
+            for (int x : new int[]{12, 20, 28}) {
+                int c = x * s;
+                chamber(c-4, -184, 19, c+4, -177, 29);
+                fill(c-1, -183, 29, c+1, -181, 29, AIR);
+                fill(c, -183, 21, c, -182, 24, TRIM);
+                set(c, -178, 25, LIGHT);
+                if (x == 20) loot(c+2, -183, 22, "tomb");
+            }
+            for (int d = 30; d < 51; d += 5) {
+                if (d == 35) continue;
+                fill(s*8, -184, d, s*8, -173, d, TRIM);
+                set(s*8, -180, d, LIGHT);
+            }
+            fill(s*6, -183, 45, s*6, -176, 49, Blocks.CHISELED_DEEPSLATE.defaultBlockState());
+        }
+        fill(-35, -184, 30, 34, -184, 60, TILE);
+        for (int i = -30; i <= 30; i += 6) set(i, -184, 36, LIGHT);
+        route(0, -184, 36, 0, -198, 60, true);
+        route(0, -198, 60, 0, -214, 86, true);
+        junction(0, -184, 36);
+        junction(0, -198, 60);
+        junction(0, -214, 86);
+    }
+
+    private void city() {
+        chamber(-96, -244, 86, 95, -197, 245);
+        // Flood the southern docks only. Keep the city approach and archive above a solid terrace.
+        fill(-95, -243, 87, 94, -222, 156, BASE);
+        fill(-95, -243, 157, 94, -222, 244, water);
+        fill(-95, -222, 87, 94, -222, 156, TILE);
+        fill(-4, -222, 86, 4, -214, 153, BASE);
+        fill(-72, -215, 146, 72, -214, 154, BASE);
+        for (int d = 93; d <= 146; d += 9) {
+            set(0, -214, d, LIGHT);
+            for (int s : new int[]{-1,1}) {
+                fill(s*4, -213, d, s*4, -208, d, TRIM);
+                set(s*4, -207, d, LIGHT);
+            }
+        }
+        for (int x = -72; x <= 72; x += 8) {
+            fill(x, -221, 146, x, -215, 146, TRIM);
+            fill(x, -221, 154, x, -215, 154, TRIM);
+            set(x, -214, 150, LIGHT);
+        }
+        // Arcaded city gate.
+        for (int x : new int[]{-6, 6}) fill(x-1, -221, 90, x+1, -201, 95, TRIM);
+        fill(-8, -203, 89, 8, -201, 96, COPPER);
+        for (int x : new int[]{-72,-46,-22,22,46,72}) {
+            for (int d : new int[]{104,128}) {
+                int h = 5 + Math.floorMod(x*3 + d/2, 8);
+                chamber(x-7, -222, d-7, x+7, -222+h, d+7);
+                fill(x-1, -221, d+7, x+1, -219, d+7, AIR);
+                fill(x-4, -220, d-7, x+4, -219, d-7, GLASS);
+                if (h > 8) fill(x-8, -222+h, d-8, x+8, -222+h, d+8, COPPER);
+                else fill(x-3, -222+h, d-3, x+2, -222+h, d+2, AIR);
+                set(x, -223+h, d, LIGHT);
+                if (d == 128) loot(x+4, -221, d-4, "city");
+            }
+        }
+        // Terrace ramps from both ends of the upper street.
+        for (int s : new int[]{-1,1}) {
+            for (int i = 0; i < 16; i++) {
+                int x = 60*s, y = -214-(i+1)/2;
+                fill(x-2, -222, 145-i, x+2, y, 145-i, BASE);
+                set(x, y, 145-i, i%5 == 0 ? LIGHT : TILE);
+            }
+        }
+        archive();
+        tower();
+        market();
+        dock();
+    }
+
+    private void archive() {
+        chamber(-56, -214, 141, -32, -199, 159);
+        fill(-32, -213, 148, -32, -208, 152, AIR);
+        fill(-56, -213, 148, -56, -208, 152, AIR);
+        for (int d : new int[]{143,144,156,157}) {
+            fill(-54, -213, d, -34, -210, d, Blocks.BOOKSHELF.defaultBlockState());
+            fill(-54, -207, d, -34, -206, d, GLASS);
+        }
+        for (int x : new int[]{-50,-44,-38}) {
+            set(x, -214, 150, LIGHT);
+            set(x, -213, 153, Blocks.LECTERN.defaultBlockState());
+        }
+        if (overlaps(-44, 153, -44, 153)) {
+            BlockPos lastPage = at(-44, -213, 153);
+            level.setBlock(lastPage, Blocks.LECTERN.defaultBlockState().setValue(LecternBlock.HAS_BOOK, true), 2);
+            if (level.getBlockEntity(lastPage) instanceof LecternBlockEntity lectern) {
+                var book = new ItemStack(Items.WRITTEN_BOOK);
+                var tag = book.getOrCreateTag();
+                tag.putString("title", "最后一次报时");
+                tag.putString("author", "旧港守钟人");
+                var pages = new ListTag();
+                pages.add(StringTag.valueOf(Component.Serializer.toJson(Component.literal(
+                        "钟响三次，先送孩子上井。\n\n记住，井绳不要收。"))));
+                tag.put("pages", pages);
+                lectern.setBook(book);
+            }
+        }
+        loot(-53, -213, 146, "city");
+    }
+
+    private void tower() {
+        chamber(37, -231, 143, 51, -198, 157);
+        fill(37, -214, 143, 51, -214, 157, TILE);
+        fill(37, -213, 148, 51, -209, 152, AIR);
+        fill(38, -202, 144, 50, -202, 156, TILE);
+        // Switchback stairs rise six blocks on each flight, with a connecting platform.
+        for (int i = 0; i <= 6; i++) {
+            fill(40+i, -214+i, 144, 40+i, -214+i, 146, WOOD);
+            fill(46-i, -208+i, 154, 46-i, -208+i, 156, WOOD);
+        }
+        fill(47, -208, 144, 49, -208, 156, WOOD);
+        fill(41, -202, 154, 49, -202, 156, AIR);
+        fill(39, -202, 154, 40, -202, 156, WOOD);
+        for (int x : new int[]{37,51}) fill(x, -201, 145, x, -199, 155, GLASS);
+        fill(39, -201, 143, 49, -199, 143, GLASS);
+        fill(39, -201, 157, 49, -199, 157, GLASS);
+        set(44, -202, 150, LIGHT);
+        set(44, -201, 150, Blocks.BELL.defaultBlockState());
+        loot(42, -213, 148, "city");
+    }
+
+    private void market() {
+        for (int i = 0; i < 16; i++) {
+            int y = -214 - (i+1)/2;
+            fill(-3, y-1, 155+i, 3, y, 155+i, TILE);
+        }
+        fill(-21, -224, 171, 20, -222, 202, TILE);
+        for (int x : new int[]{-16,-7,7,16}) {
+            for (int d : new int[]{176,188,198}) {
+                for (int a : new int[]{-2,2}) fill(x+a, -221, d, x+a, -218, d, WOOD);
+                fill(x-1, -221, d, x+1, -221, d, WOOD);
+                fill(x-3, -217, d-2, x+3, -217, d+2, d == 188 ? COPPER : TRIM);
+                set(x, -218, d, LIGHT);
+            }
+        }
+        fill(20, -223, 184, 42, -222, 188, TILE);
+        loot(-11, -221, 180, "city");
+        loot(12, -221, 192, "city");
+    }
+
+    private void dock() {
+        fill(24, -223, 189, 59, -222, 212, WOOD);
+        for (int x : new int[]{25,58}) for (int d : new int[]{190,210}) {
+            fill(x, -243, d, x, -209, d, TRIM);
+            set(x, -208, d, LIGHT);
+        }
+        fill(25, -209, 190, 58, -209, 192, COPPER);
+        fill(25, -209, 208, 58, -209, 210, COPPER);
+        fill(30, -223, 208, 34, -222, 212, water);
+        // A continuous flooded hold. Each inverted cup is sealed on all faces except the bottom.
+        fill(25, -241, 204, 60, -240, 232, TILE);
+        for (int x : new int[]{32,42,52}) {
+            for (int d : new int[]{217,227}) {
+                fill(x-3, -236, d-3, x+3, -231, d+3, COPPER);
+                fill(x-2, -236, d-2, x+2, -232, d+2, AIR);
+                set(x, -231, d, LIGHT);
+                set(x, -240, d, LIGHT);
+            }
+        }
+        for (int x : new int[]{28,56}) {
+            fill(x-1, -239, 209, x+1, -238, 211, WOOD);
+            loot(x, -237, 210, "cargo");
+        }
+    }
+}

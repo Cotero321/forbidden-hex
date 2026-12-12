@@ -1,6 +1,14 @@
 {
   "type": "forge:add_features",
-  "biomes": "#forbidden_hex:remnant_settlement_habitat",
+  "biomes": [
+    "forbidden_hex:ember/grove",
+    "forbidden_hex:ember/wastes",
+    "forbidden_hex:ember/bones",
+    "forbidden_hex:ember/marsh",
+    "forbidden_hex:ember/peaks",
+    "forbidden_hex:ember/sulfur",
+    "forbidden_hex:ember/rift"
+  ],
   "features": "forbidden_hex:upper_wild_site",
-  "step": "surface_structures"
+  "step": "top_layer_modification"
 }

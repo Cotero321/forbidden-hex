@@ -1,6 +1,7 @@
 package com.example.akaishi.forbidden.forge.nether;
 
 import com.example.akaishi.forbidden.AkaishiForbiddenMod;
+import com.example.akaishi.forbidden.ember.EmberGate;
 import com.example.akaishi.forbidden.nether.survival.UpperWeather;
 import com.example.akaishi.forbidden.nether.survival.UpperWeather.Phase;
 import com.mojang.blaze3d.vertex.BufferBuilder;
@@ -22,7 +23,6 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
-import net.minecraft.world.level.Level;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.client.event.RenderLevelStageEvent;
@@ -40,9 +40,10 @@ public final class UpperWeatherClient {
     public static void register() {
         NetworkManager.registerReceiver(NetworkManager.Side.S2C, UpperWeather.CHANNEL, (buf, context) -> {
             Phase next = buf.readEnum(Phase.class);
+            var dimension = buf.readResourceLocation();
             context.queue(() -> {
                 var level = Minecraft.getInstance().level;
-                if (level != null && level.dimension() == Level.NETHER) {
+                if (level != null && level.dimension().location().equals(dimension)) {
                     received = new WeakReference<>(level);
                     phase = next;
                 }
@@ -68,7 +69,10 @@ public final class UpperWeatherClient {
     }
 
     private static void draw(ClientLevel level, PoseStack pose, Vec3 eye, float partial) {
-        if (!wet(level) || eye.y < 128 || NetherAtmosphere.sample(level, eye).upperStrength() < 0.01f) return;
+        if (!wet(level)) return;
+        boolean ember = level.dimension() == EmberGate.EMBER;
+        if (!ember && (eye.y < 128 || NetherAtmosphere.sample(level, eye).upperStrength() < 0.01f)) return;
+        if (ember && eye.y + 12 < level.getHeight(Heightmap.Types.MOTION_BLOCKING, Mth.floor(eye.x), Mth.floor(eye.z))) return;
         var type = VisualRenderTypes.material(VisualMaterials.EMISSIVE, EnergyGeometry.WHITE);
         var vertices = BUFFERS.getBuffer(type);
         var matrix = pose.last().pose();
@@ -83,7 +87,8 @@ public final class UpperWeatherClient {
             double dz = z + ((seed >>> 12) & 255) / 256.0 - eye.z;
             double distance = Math.sqrt(dx * dx + dz * dz);
             if (distance >= radius || distance < 1.35 || !level.hasChunk(x >> 4, z >> 4)) continue;
-            int floor = Math.max(128, level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z));
+            int floor = level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z);
+            if (!ember) floor = Math.max(128, floor);
             int base = Math.floorDiv(cy - radius, 5) * 5;
             double t = ((seed >>> 20) / 4096.0 - time * 0.13125);
             double offset = (t - Math.floor(t)) * 5;
@@ -142,10 +147,12 @@ public final class UpperWeatherClient {
         var mc = Minecraft.getInstance();
         var level = mc.level;
         if (event.phase != TickEvent.Phase.END || mc.isPaused() || level == null || received.get() != level
-                || mc.player == null || mc.player.getY() < 128 || phase == Phase.CLEAR) return;
+                || mc.player == null || phase == Phase.CLEAR) return;
         var eye = mc.player.getEyePosition();
         var pos = BlockPos.containing(eye);
-        if (region(level, pos) == null) return;
+        boolean ember = level.dimension() == EmberGate.EMBER;
+        if (ember ? pos.getY() + 12 < level.getHeight(Heightmap.Types.MOTION_BLOCKING, pos.getX(), pos.getZ())
+                : mc.player.getY() < 128 || region(level, pos) == null) return;
         long tick = level.getGameTime();
         if (phase == Phase.STORM && tick % 223 == 0) {
             var storm = flash(level, eye);
@@ -157,11 +164,11 @@ public final class UpperWeatherClient {
             int z = pos.getZ() + level.random.nextInt(19) - 9;
             if (!level.hasChunk(x >> 4, z >> 4)) continue;
             var hit = new BlockPos(x, level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z) - 1, z);
-            if (hit.getY() < 128 || Math.abs(hit.getY() - pos.getY()) > 12) continue;
+            if ((!ember && hit.getY() < 128) || Math.abs(hit.getY() - pos.getY()) > 12) continue;
             var state = level.getBlockState(hit);
             double px = x + level.random.nextDouble(), pz = z + level.random.nextDouble();
             if (phase == Phase.WIND) {
-                if (region(level, hit) == NetherAtmosphere.Region.ASHEN_MEADOW)
+                if (ember || region(level, hit) == NetherAtmosphere.Region.ASHEN_MEADOW)
                     level.addParticle(ParticleTypes.ASH, px, hit.getY() + 1.25, pz, .16, .01, .02);
             } else if (phase == Phase.DRIPPING) {
                 if (state.is(BlockTags.LEAVES)) {

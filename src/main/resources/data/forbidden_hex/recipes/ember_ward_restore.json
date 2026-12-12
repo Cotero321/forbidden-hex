@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "forbidden_hex:ember_ward"
+    },
+    {
+      "item": "forbidden_hex:red_fire_essence"
+    }
+  ],
+  "result": {
+    "item": "forbidden_hex:ember_ward"
+  }
+}

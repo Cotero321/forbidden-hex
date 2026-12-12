@@ -40,58 +40,23 @@ public final class NetherVegetationFeature extends Feature<NoneFeatureConfigurat
     public static int placeInChunk(WorldGenLevel world, ChunkPos chunk, RandomSource random,
                                    List<NetherEcologyReservations.Mask> masks, boolean trees) {
         int placed = 0;
-        int[] treeNeighborBudget = {NetherHabitatTransitions.TREE_NEIGHBOR_READS};
-        for (int attempt = 0; attempt < (trees ? 2 : DECORATIVE_ATTEMPTS); attempt++) {
-            int x = chunk.getMinBlockX() + (trees ? 2 + random.nextInt(12) : random.nextInt(16));
-            int z = chunk.getMinBlockZ() + (trees ? 2 + random.nextInt(12) : random.nextInt(16));
-            var top = upperSurface(world, x, z);
-            if (trees) {
-                if (top != null && biome(world, top).equals("duskroot_woodland")
-                        && NetherHabitatTransitions.isF(world, top)) {
-                    var site = NetherHabitatTransitions.sample(world, chunk, top, world.getBlockState(top),
-                            world.getBlockState(top.below()), treeNeighborBudget);
-                    if (site.field() < .15 || site.meadowNeighbors() > 0 && site.field() < .55) continue;
-                }
-                if (top != null && biome(world, top).equals("duskroot_woodland")
-                        && DuskrootGrowth.place(world, top, random, p -> owned(p, chunk)
-                            && p.getY() >= 128 && LayeredNetherPatchFeature.writable(p, masks)
-                            && (p.getY() <= 254 || !NetherHabitatTransitions.isF(world, top))
-                            && biome(world, p).equals("duskroot_woodland"))) placed++;
-            } else {
-                if (top != null && (biome(world, top).equals("ashen_meadow") || biome(world, top).equals("duskroot_woodland")))
-                    placed += plant(world, top, NetherVegetation.ASH_GRASS.get().defaultBlockState(), chunk, masks);
-            }
-        }
         if (!trees) {
-            // Two independent rare, local patches: useful flowers never share the grass coverage budget.
-            if (random.nextInt(FLOWER_PATCH_CHANCE) == 0) placed += flowerPatch(world, chunk, random, masks, false);
-            if (random.nextInt(FLOWER_PATCH_CHANCE) == 0) placed += flowerPatch(world, chunk, random, masks, true);
-        }
-        if (!trees && random.nextInt(4) == 0) {
-            int x = chunk.getMinBlockX() + 2 + random.nextInt(12);
-            int z = chunk.getMinBlockZ() + 2 + random.nextInt(12);
-            for (int i = 0; i < 4; i++) {
-                var pos = upperSurface(world, x + random.nextInt(5) - 2, z + random.nextInt(5) - 2);
-                if (pos == null) continue;
-                var kind = CropKind.forHabitat(biome(world, pos));
-                if (kind != null) placed += plant(world, pos, kind.wild().defaultBlockState(), chunk, masks);
-            }
+            if (random.nextInt(FLOWER_PATCH_CHANCE) == 0) placed += flowerPatch(world, chunk, random, masks);
         }
         return placed;
     }
 
     private static int flowerPatch(WorldGenLevel world, ChunkPos chunk, RandomSource random,
-                                    List<NetherEcologyReservations.Mask> masks, boolean lower) {
+                                    List<NetherEcologyReservations.Mask> masks) {
         int x = chunk.getMinBlockX() + 2 + random.nextInt(12), z = chunk.getMinBlockZ() + 2 + random.nextInt(12);
-        BlockPos anchor = lower ? lowerSurface(world, x, z, random) : upperSurface(world, x, z);
+        BlockPos anchor = lowerSurface(world, x, z, random);
         if (anchor == null) return 0;
         int placed = 0;
         for (int i = 0; i < FLOWER_PATCH_ATTEMPTS; i++) {
             int px = x + random.nextInt(3) - 1, pz = z + random.nextInt(3) - 1;
-            BlockPos pos = lower ? nearbyLowerSurface(world, px, anchor.getY(), pz) : upperSurface(world, px, pz);
+            BlockPos pos = nearbyLowerSurface(world, px, anchor.getY(), pz);
             if (pos == null || Math.abs(pos.getY() - anchor.getY()) > 1) continue;
             BlockState state = switch (biome(world, pos)) {
-                case "duskroot_woodland", "soullight_hollows" -> lower ? null : NetherVegetation.SOUL_BELL.get().defaultBlockState();
                 case "sulfur_rifts", "cinder_hills" -> NetherVegetation.SULFUR_BLOOM.get().defaultBlockState();
                 default -> null;
             };
@@ -119,13 +84,6 @@ public final class NetherVegetationFeature extends Feature<NoneFeatureConfigurat
                 && NetherVegetation.SULFUR_BLOOM.get().defaultBlockState().canSurvive(world, p);
     }
 
-    private static BlockPos upperSurface(WorldGenLevel world, int x, int z) {
-        for (int y = 255; y >= 128; y--) {
-            var p = new BlockPos(x, y, z);
-            if (!world.getBlockState(p).isAir()) return y < 255 ? p.above() : null;
-        }
-        return null;
-    }
     private static int plant(WorldGenLevel world, BlockPos pos, BlockState state, ChunkPos chunk,
                              List<NetherEcologyReservations.Mask> masks) {
         if (!owned(pos, chunk) || !LayeredNetherPatchFeature.writable(pos, masks) || !empty(world, pos)) return 0;

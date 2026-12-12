@@ -1,4 +1,8 @@
 {
+  "item.forbidden_hex.ember_ward": "Ember Ward",
+  "item.forbidden_hex.red_fire_essence": "Red Fire Essence",
+  "block.forbidden_hex.red_fire_essence_ore": "Red Fire Essence Ore",
+  "message.forbidden_hex.ember.ward": "Ember Ward protection remaining: %s min",
   "block.forbidden_hex.crimson_obsidian": "Crimson Obsidian",
   "block.forbidden_hex.ember_gate_core": "Ember Gate Core",
   "block.forbidden_hex.ember_gate": "Ember Gate",

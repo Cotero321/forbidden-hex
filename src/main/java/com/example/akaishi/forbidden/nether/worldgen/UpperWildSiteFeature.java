@@ -38,11 +38,7 @@ public final class UpperWildSiteFeature extends Feature<NoneFeatureConfiguration
     @Override
     public boolean place(FeaturePlaceContext<NoneFeatureConfiguration> context) {
         var world = context.level();
-        if (!world.getLevel().dimension().equals(Level.NETHER)
-                || !(context.chunkGenerator() instanceof NoiseBasedChunkGenerator generator)
-                || !(NetherWorldgen.isG11F(generator) || NetherWorldgen.isG14(generator))
-                || !(NetherWorldgen.originalBiomeSource(generator.getBiomeSource()) instanceof PlannedNetherBiomeSource)
-                || world.getMinBuildHeight() != 0 || world.getHeight() != 256) return false;
+        if (world.getLevel().dimension() != com.example.akaishi.forbidden.ember.EmberGate.EMBER) return false;
         var random = context.random();
         if (random.nextInt(10) != 0) return false;
         var owner = new ChunkPos(context.origin());
@@ -53,8 +49,8 @@ public final class UpperWildSiteFeature extends Feature<NoneFeatureConfiguration
         String habitat = habitat(world, ground);
         if (!HABITATS.contains(habitat)) return false;
         var kind = choose(habitat, random);
-        var planner = NetherPlanningContext.forG11(generator, world.getLevel().getChunkSource().randomState());
-        var masks = NetherEcologyReservations.forDecoration(world, planner, owner, generator);
+        if (EmberSettlement.reserved(world, owner)) return false;
+        List<NetherEcologyReservations.Mask> masks = List.of();
         return placeAt(world, owner, ground.above(), kind, random.nextInt(3),
                 Rotation.values()[random.nextInt(4)], masks, random) > 0;
     }
@@ -81,7 +77,7 @@ public final class UpperWildSiteFeature extends Feature<NoneFeatureConfiguration
     public static int placeAt(WorldGenLevel world, ChunkPos owner, BlockPos origin,
                               UpperWildSiteLayout.Kind kind, int variant, Rotation rotation,
                               List<NetherEcologyReservations.Mask> masks, RandomSource random) {
-        if (!owned(origin, owner) || origin.getY() < 136 || origin.getY() > 240) return 0;
+        if (!owned(origin, owner) || origin.getY() < 16 || origin.getY() > 235) return 0;
         String habitat = habitat(world, origin.below());
         if (!HABITATS.contains(habitat)) return 0;
         var local = UpperWildSiteLayout.blocks(kind, habitat, variant);
@@ -122,7 +118,7 @@ public final class UpperWildSiteFeature extends Feature<NoneFeatureConfiguration
         var occupiedColumns = new java.util.HashSet<BlockPos>();
         for (var entry : rotated.entrySet()) {
             var position = anchor.offset(entry.getKey());
-            if (position.getY() < 132 || position.getY() > 253) return 0;
+            if (position.getY() < 12 || position.getY() > 248) return 0;
             program.put(position, entry.getValue());
             occupiedColumns.add(new BlockPos(entry.getKey().getX(), 0, entry.getKey().getZ()));
         }
@@ -152,7 +148,7 @@ public final class UpperWildSiteFeature extends Feature<NoneFeatureConfiguration
         var previous = new LinkedHashMap<BlockPos, BlockState>();
         for (var entry : program.entrySet()) {
             var position = entry.getKey();
-            if (!owned(position, owner) || !LayeredNetherPatchFeature.writable(position, masks)
+            if (!owned(position, owner) || masks.stream().anyMatch(mask -> mask.contains(position))
                     || world.getBlockEntity(position) != null) return 0;
             var existing = world.getBlockState(position);
             if (!existing.getFluidState().isEmpty()
@@ -233,7 +229,7 @@ public final class UpperWildSiteFeature extends Feature<NoneFeatureConfiguration
     }
 
     private static BlockPos ground(WorldGenLevel world, int x, int z) {
-        for (int height = 248; height >= 131; height--) {
+        for (int height = 248; height >= 15; height--) {
             var position = new BlockPos(x, height, z);
             var state = world.getBlockState(position);
             if (state.isAir() || state.canBeReplaced() && state.getFluidState().isEmpty()) continue;
@@ -256,7 +252,13 @@ public final class UpperWildSiteFeature extends Feature<NoneFeatureConfiguration
             var id = key.location();
             if (!id.getNamespace().equals("forbidden_hex")) return "";
             String path = id.getPath();
-            return path.substring(path.lastIndexOf('/') + 1);
+            return switch (path) {
+                case "ember/grove" -> "duskroot_woodland";
+                case "ember/wastes", "ember/bones" -> "ashen_meadow";
+                case "ember/marsh" -> "soullight_hollows";
+                case "ember/peaks", "ember/sulfur", "ember/rift" -> "obsidian_tables";
+                default -> path.substring(path.lastIndexOf('/') + 1);
+            };
         }).orElse("");
     }
 }

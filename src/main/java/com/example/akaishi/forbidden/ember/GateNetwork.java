@@ -126,8 +126,9 @@ public final class GateNetwork extends SavedData {
     }
 
     private static BlockPos buildStation(ServerLevel level, BlockPos origin) {
-        for (int[] offset : new int[][]{{0,0},{12,0},{-12,0},{0,12},{0,-12},{24,0},{0,24}}) {
-            int x = origin.getX()+offset[0], z = origin.getZ()+offset[1];
+        for (int radius : new int[]{0,12,24,48,72,96}) for (int i=0; i<(radius==0 ? 1 : 4); i++) {
+            int x = origin.getX() + (i==0 ? radius : i==1 ? -radius : 0);
+            int z = origin.getZ() + (i==2 ? radius : i==3 ? -radius : 0);
             if (!level.getWorldBorder().isWithinBounds(new BlockPos(x-4,0,z-4))
                     || !level.getWorldBorder().isWithinBounds(new BlockPos(x+4,0,z+4))) continue;
             // Level.getHeight returns the build floor for an unloaded column.
@@ -167,12 +168,27 @@ public final class GateNetwork extends SavedData {
 
     private static BlockPos landing(ServerLevel level, BlockPos core) {
         if (!level.getWorldBorder().isWithinBounds(core) || !level.getBlockState(core).is(EmberGate.CORE.get())) return null;
-        for (int z : new int[]{-2,-1,1,2}) for (int x : new int[]{0,-1,1}) {
+        for (int z : new int[]{-2,2,-3,3}) for (int x : new int[]{0,-1,1,-2,2}) {
             BlockPos p = core.offset(x,1,z);
-            if (level.getBlockState(p.below()).isCollisionShapeFullBlock(level,p.below())
-                    && level.isEmptyBlock(p) && level.isEmptyBlock(p.above()) && level.isEmptyBlock(p.above(2))) return p;
+            if (safePlatform(level, p)) return p;
         }
         return null;
+    }
+
+    private static boolean safePlatform(ServerLevel level, BlockPos feet) {
+        for (BlockPos p : BlockPos.betweenClosed(feet.offset(-1,0,-1), feet.offset(1,0,1))) {
+            var floor = p.below();
+            var state = level.getBlockState(floor);
+            if (!level.getWorldBorder().isWithinBounds(p) || state.is(Blocks.MAGMA_BLOCK)
+                    || !state.getFluidState().isEmpty() || !state.isCollisionShapeFullBlock(level, floor)
+                    || !level.isEmptyBlock(p) || !level.isEmptyBlock(p.above()) || !level.isEmptyBlock(p.above(2))) return false;
+        }
+        return true;
+    }
+
+    public static boolean locked(ServerPlayer player, ServerLevel destination) {
+        return player.level().dimension() == EmberGate.EMBER && player.level() != destination
+                && player.isAlive() && crossing.get() != player;
     }
 
     @SubscribeEvent

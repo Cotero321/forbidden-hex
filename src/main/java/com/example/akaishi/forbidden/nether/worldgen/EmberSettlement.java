@@ -1,0 +1,303 @@
+package com.example.akaishi.forbidden.nether.worldgen;
+
+import com.example.akaishi.forbidden.entity.AkaishiForbiddenEntities;
+import com.example.akaishi.forbidden.nether.ecology.RemnantRoutine;
+import com.example.akaishi.forbidden.nether.vegetation.NetherVegetation;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.Mth;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.WorldGenLevel;
+import net.minecraft.world.level.block.BedBlock;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BedPart;
+import net.minecraft.world.level.levelgen.DensityFunction;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.phys.Vec3;
+
+import java.nio.charset.StandardCharsets;
+import java.util.UUID;
+
+/** One seed-derived footprint, independently clipped to each decorating chunk. */
+public final class EmberSettlement {
+    private static final ResourceLocation EMBER = new ResourceLocation("forbidden_hex", "ember");
+    private static final ResourceLocation MINE = new ResourceLocation("forbidden_hex", "chests/ember_excavation");
+    private static final ResourceLocation SUPPLIES = new ResourceLocation("forbidden_hex", "chests/ember_waystation");
+    private static final BlockState AIR = Blocks.AIR.defaultBlockState();
+    private static final BlockState BRICK = Blocks.DEEPSLATE_BRICKS.defaultBlockState();
+    private static final BlockState PAVING = Blocks.POLISHED_BLACKSTONE_BRICKS.defaultBlockState();
+    private static final BlockState LIGHT = Blocks.SHROOMLIGHT.defaultBlockState();
+    private static final BlockState FENCE = Blocks.NETHER_BRICK_FENCE.defaultBlockState();
+    private static final int CELL = 36;
+    private final WorldGenLevel level;
+    private final BlockPos origin;
+    private final BlockState wood = NetherVegetation.DUSKROOT_PLANKS.get().defaultBlockState();
+    private final BlockState beam = NetherVegetation.DUSKROOT_LOG.get().defaultBlockState();
+    private final int x0, z0, x1, z1;
+
+    private EmberSettlement(WorldGenLevel level, BlockPos origin, ChunkPos chunk) {
+        this.level = level;
+        this.origin = origin;
+        x0 = chunk.getMinBlockX() - origin.getX();
+        z0 = chunk.getMinBlockZ() - origin.getZ();
+        x1 = x0 + 15;
+        z1 = z0 + 15;
+    }
+
+    private static BlockPos villageSite(ServerLevel level, int rx, int rz) {
+        if (!EMBER.equals(level.dimension().location())) return null;
+        var random = RandomSource.create(level.getSeed() ^ Mth.getSeed(rx, 5843, rz));
+        if (random.nextInt(100) >= 65) return null;
+        int cx = rx * CELL + 7 + random.nextInt(21);
+        int cz = rz * CELL + 7 + random.nextInt(20);
+        var site = new ChunkPos(cx, cz).getBlockAt(8, -9 - random.nextInt(12), 8);
+        var sampler = level.getChunkSource().randomState().sampler();
+        var at = new DensityFunction.SinglePointContext(site.getX(), 0, site.getZ() - 32);
+        // Avoid the wettest marshes and major volcanic ridges at the head frame.
+        if (sampler.temperature().compute(at) > .35 || sampler.humidity().compute(at) > .46) return null;
+        return site;
+    }
+
+    private static boolean hasCity(long seed, int rx, int rz) {
+        // 65% village chance * 15% city chance gives about 0.69 candidates per 96x96 chunks.
+        return RandomSource.create(seed ^ Mth.getSeed(rx, 9325, rz)).nextInt(100) < 15;
+    }
+
+    public static BlockPos deepSite(ServerLevel level, int regionX, int regionZ) {
+        return hasCity(level.getSeed(), regionX, regionZ) ? villageSite(level, regionX, regionZ) : null;
+    }
+
+    private static BlockPos plan(WorldGenLevel level, ChunkPos chunk) {
+        int rx = Math.floorDiv(chunk.x, CELL), rz = Math.floorDiv(chunk.z, CELL);
+        var site = villageSite(level.getLevel(), rx, rz);
+        if (site == null) return null;
+        int dx = chunk.x - (site.getX() >> 4), dz = chunk.z - (site.getZ() >> 4);
+        if (Math.abs(dx) <= 3 && Math.abs(dz) <= 2
+                || dx >= 3 && dx <= 5 && Math.abs(dz) <= 1
+                || dx == 0 && dz >= 2 && dz <= 8) return site;
+        if (Math.abs(dx) <= 6 && dz >= -7 && dz <= 8 && hasCity(level.getSeed(), rx, rz)) return site;
+        return null;
+    }
+
+    public static boolean reserved(WorldGenLevel level, ChunkPos chunk) {
+        return plan(level, chunk) != null;
+    }
+
+    public static void place(WorldGenLevel level, ChunkPos chunk) {
+        BlockPos site = plan(level, chunk);
+        if (site == null) return;
+        new EmberSettlement(level, site, chunk).build();
+        if (hasCity(level.getSeed(), Math.floorDiv(chunk.x, CELL), Math.floorDiv(chunk.z, CELL))) {
+            new EmberDeepLayout(level, site, chunk).build();
+            BlockPos east = site.offset(64, 0, 128).atY(-100);
+            if (chunk.equals(new ChunkPos(east.north(32)))) {
+                new EmberSettlement(level, east, chunk).well();
+            }
+        }
+    }
+
+    private boolean owns(int x, int z) {
+        return x >= x0 && x <= x1 && z >= z0 && z <= z1;
+    }
+
+    private void set(int x, int y, int z, BlockState state) {
+        if (owns(x, z)) level.setBlock(origin.offset(x, y, z), state, 2);
+    }
+
+    private void box(int xa, int ya, int za, int xb, int yb, int zb, BlockState state) {
+        for (int x = Math.max(xa, x0); x <= Math.min(xb, x1); x++) {
+            for (int z = Math.max(za, z0); z <= Math.min(zb, z1); z++) {
+                var pos = new BlockPos.MutableBlockPos();
+                for (int y = ya; y <= yb; y++) {
+                    pos.setWithOffset(origin, x, y, z);
+                    if (state != AIR || !level.isEmptyBlock(pos)) level.setBlock(pos, state, 2);
+                }
+            }
+        }
+    }
+
+    private void build() {
+        if (x0 <= 39 && x1 >= -39 && z0 <= 35 && z1 >= -39) village();
+        if (owns(0, -32)) well();
+        if (x1 >= 36 && z0 <= 12 && z1 >= -12) mine();
+        if (x0 <= 3 && x1 >= -3 && z1 >= 27) descent();
+    }
+
+    private void village() {
+        for (int x = Math.max(x0, -39); x <= Math.min(x1, 39); x++) {
+            for (int z = Math.max(z0, -39); z <= Math.min(z1, 35); z++) {
+                int edge = Math.max(0, Math.abs(x) - 30) + Math.max(0, Math.abs(z) - 21);
+                if (edge > 14) continue;
+                int height = Math.max(9, 17 - edge / 2 - Math.abs(x) / 8);
+                box(x, -2, z, x, -1, z, BRICK);
+                boolean street = Math.abs(x) <= 3 || Math.abs(z) <= 3 || Math.abs(z) == 20;
+                boolean lit = Math.floorMod(x, 6) == 0 && Math.floorMod(z, 6) == 0;
+                set(x, 0, z, lit ? LIGHT : street ? PAVING : Blocks.TUFF.defaultBlockState());
+                box(x, 1, z, x, height, z, AIR);
+                if (edge >= 13 && Math.abs(x) > 3 && Math.abs(z) > 3) set(x, 1, z, FENCE);
+            }
+        }
+        for (int x : new int[]{-34,34}) for (int z : new int[]{-16,16})
+            box(x-1, -8, z-1, x+1, 20, z+1, BRICK);
+        box(-3, 0, -30, 3, 0, -22, PAVING);
+        for (int side : new int[]{-1, 1}) {
+            for (int x : new int[]{-24, -11, 11, 24}) house(x, side);
+            for (int x : new int[]{-16, -7, 7, 16}) stall(x, side);
+        }
+        chest(3, 1, -23, SUPPLIES);
+    }
+
+    private void house(int x, int s) {
+        int z = s * 13;
+        if (x0 > x + 5 || x1 < x - 5 || z0 > z + 5 || z1 < z - 5) return;
+        box(x-4, 0, z-4, x+4, 0, z+4, wood);
+        for (int side : new int[]{-1, 1}) {
+            box(x-4, 1, z+side*4, x+4, 4, z+side*4, BRICK);
+            box(x+side*4, 1, z-4, x+side*4, 4, z+4, BRICK);
+            for (int end : new int[]{-1, 1}) {
+                box(x+side*4, 1, z+end*4, x+side*4, 5, z+end*4, beam);
+                box(x+side*2, 2, z+end*4, x+side*2, 3, z+end*4, Blocks.GLASS.defaultBlockState());
+            }
+        }
+        box(x-1, 1, z-s*4, x+1, 3, z-s*4, AIR);
+        for (int h = 0; h < 3; h++) box(x-5+h*2, 5+h, z-5, x+5-h*2, 5+h, z+5, wood);
+        set(x, 4, z, LIGHT);
+        set(x+3, 1, z+s*2, Blocks.CRAFTING_TABLE.defaultBlockState());
+        set(x+3, 1, z+s*3, Blocks.FURNACE.defaultBlockState());
+        var bed = Blocks.RED_BED.defaultBlockState().setValue(BedBlock.FACING, s > 0 ? Direction.SOUTH : Direction.NORTH);
+        set(x-3, 1, z+s*2, bed.setValue(BedBlock.PART, BedPart.FOOT));
+        set(x-3, 1, z+s*3, bed.setValue(BedBlock.PART, BedPart.HEAD));
+        if (!owns(x, z)) return;
+        var villager = AkaishiForbiddenEntities.WITHERED_REMNANT.get().create(level.getLevel());
+        if (villager == null) return;
+        var home = origin.offset(x, 1, z);
+        int shop = Integer.signum(x) * (Math.abs(x) > 15 ? 16 : 7);
+        var job = x < -15 ? RemnantRoutine.Profession.ARTISAN
+                : x > 15 ? RemnantRoutine.Profession.HERDER : RemnantRoutine.Profession.GROCER;
+        villager.setPos(Vec3.atBottomCenterOf(home));
+        villager.setUUID(UUID.nameUUIDFromBytes(("forbidden_hex:ember:" + level.getSeed() + ":" + home.asLong())
+                .getBytes(StandardCharsets.UTF_8)));
+        villager.bindSettlement(home, origin.offset(shop, 1, 6*s), origin.offset(shop, 1, 2*s), home, job);
+        villager.assignBed(home.offset(-3, 0, s*3), home.offset(2, 0, s*5));
+        villager.finalizeSpawn(level, level.getCurrentDifficultyAt(home), MobSpawnType.STRUCTURE, null, null);
+        villager.setAge(0);
+        level.addFreshEntity(villager);
+    }
+
+    private void stall(int x, int s) {
+        int z = s*5;
+        for (int i : new int[]{-2,2}) box(x+i, 1, z, x+i, 3, z, beam);
+        box(x-1, 1, z, x+1, 1, z, wood);
+        box(x-2, 4, z-1, x+2, 4, z+1, s > 0 ? Blocks.CYAN_WOOL.defaultBlockState() : Blocks.RED_WOOL.defaultBlockState());
+        set(x, 3, z, LIGHT);
+    }
+
+    private void well() {
+        int z = -32;
+        int top = level.getHeight(Heightmap.Types.OCEAN_FLOOR_WG, origin.getX(), origin.getZ() + z)
+                - origin.getY() - 1;
+        int height = Mth.clamp(top, 16, 232 - origin.getY());
+        // The well is entirely inside the shaft chunk. Opposite runs meet on flat landings.
+        box(-6, 0, z-6, 6, height, z+6, BRICK);
+        box(-5, 1, z-5, 5, height+5, z+5, AIR);
+        box(-5, 1, z+6, -2, 4, z+6, AIR);
+        box(-1, 1, z-3, 1, height, z+3, BRICK);
+        for (int i = 0; i < height; i += 8) {
+            int side = (i / 8) % 2 == 0 ? -1 : 1;
+            for (int step = 1; step <= 8 && i + step <= height; step++) {
+                int row = z + side * (step - 4);
+                box(side < 0 ? -5 : 2, i + step, row, side < 0 ? -2 : 5, i + step, row, wood);
+            }
+            int row = z + side * 5;
+            box(-5, Math.min(height, i + 8), row, 5, Math.min(height, i + 8), row, PAVING);
+            box(-5, Math.min(height, i + 8), row-side, 5, Math.min(height, i + 8), row-side, PAVING);
+            set(0, i + 4, z + side * 3, LIGHT);
+        }
+        // Finish the last partial run at its exact height and keep the return flight clear.
+        int last = (height - 1) / 8;
+        int side = last % 2 == 0 ? -1 : 1;
+        int end = height - last * 8 - 4;
+        for (int row = end; row <= 4; row++) {
+            box(side < 0 ? -5 : 2, height, z+side*row, side < 0 ? -2 : 5, height, z+side*row, wood);
+        }
+        box(-7, height+1, z-7, 7, height+9, z+7, AIR);
+        for (int x : new int[]{-7,7}) box(x, height-3, z-7, x, height, z+7, PAVING);
+        for (int dz : new int[]{-7,7}) box(-7, height-3, z+dz, 7, height, z+dz, PAVING);
+        for (int x : new int[]{-5, 5}) for (int dz : new int[]{-5, 5}) {
+            box(x, height+1, z+dz, x, height+7, z+dz, beam);
+            set(x, height+8, z+dz, LIGHT);
+        }
+        box(-6, height+7, z-1, 6, height+7, z+1, wood);
+        for (int x : new int[]{-5,5}) box(x, height+7, z-5, x, height+7, z+5, beam);
+    }
+
+    private void mine() {
+        box(36, -1, -3, 52, 6, 3, BRICK);
+        box(36, 1, -2, 52, 5, 2, AIR);
+        for (int x = 37; x < 53; x += 5) {
+            for (int side : new int[]{-2,2}) box(x, 1, side, x, 5, side, beam);
+            box(x, 5, -2, x, 5, 2, beam);
+            set(x, 5, 0, LIGHT);
+        }
+        box(53, -1, -11, 80, 0, 11, PAVING);
+        box(53, 1, -11, 80, 9, 11, AIR);
+        for (int x = 54; x <= 78; x += 6) {
+            for (int side : new int[]{-7,7}) {
+                boolean broken = side > 0 && x == 66;
+                box(x, 1, side, x, broken ? 3 : 9, side, beam);
+                if (!broken) set(x, 4, side, LIGHT);
+            }
+            if (x != 66) box(x, 9, -7, x, 9, 7, beam);
+            set(x, 0, 0, LIGHT);
+        }
+        for (int side : new int[]{-2,2}) for (int x = 54; x <= 74; x++) {
+            if ((x+side) % 7 != 0) set(x, 1, side, Blocks.RAIL.defaultBlockState()
+                    .setValue(net.minecraft.world.level.block.RailBlock.SHAPE,
+                            net.minecraft.world.level.block.state.properties.RailShape.EAST_WEST));
+        }
+        box(64, 1, 6, 68, 1, 9, Blocks.COBBLED_DEEPSLATE.defaultBlockState());
+        box(69, 1, -10, 78, 3, -10, BRICK);
+        box(70, 1, -9, 72, 1, -9, wood);
+        chest(71, 2, -9, MINE);
+        chest(77, 1, 6, MINE);
+    }
+
+    private void descent() {
+        // Two blocks per rise. End on an open observation deck in the lower cavern band.
+        for (int z = Math.max(27, z0); z <= Math.min(121, z1); z++) {
+            int y = -((z - 27) / 2);
+            box(-3, y-1, z, 3, y, z, PAVING);
+            box(-3, y+1, z, 3, y+5, z, AIR);
+            for (int x : new int[]{-3,3}) {
+                set(x, y+1, z, FENCE);
+                if (z % 6 == 0) {
+                    box(x, y+1, z, x, y+5, z, beam);
+                    set(x, y+3, z, LIGHT);
+                }
+            }
+            if (z % 6 == 0) box(-3, y+5, z, 3, y+5, z, beam);
+        }
+        box(-6, -48, 122, 6, -47, 132, BRICK);
+        box(-6, -46, 122, 6, -39, 132, AIR);
+        for (int x : new int[]{-5,5}) {
+            box(x, -46, 130, x, -43, 130, beam);
+            set(x, -42, 130, LIGHT);
+        }
+        chest(4, -46, 129, SUPPLIES);
+    }
+
+    private void chest(int x, int y, int z, ResourceLocation table) {
+        if (!owns(x, z)) return;
+        BlockPos pos = origin.offset(x, y, z);
+        level.setBlock(pos, Blocks.CHEST.defaultBlockState(), 2);
+        if (level.getBlockEntity(pos) instanceof RandomizableContainerBlockEntity chest) {
+            chest.setLootTable(table, level.getSeed() ^ Mth.getSeed(pos));
+        }
+    }
+}
