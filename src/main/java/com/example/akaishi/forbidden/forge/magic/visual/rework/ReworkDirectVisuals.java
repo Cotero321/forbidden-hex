@@ -84,6 +84,8 @@ final class ReworkDirectVisuals {
             }
             if (event.phase()==ReworkCastFx.Phase.PULSE) {
                 if (style.delivery().equals(WordKey.ATTACH.label())) ribbon(buffers,pose.last().pose(),outlet.subtract(origin),camera.subtract(origin),ink,alpha);
+                if (style.delivery().equals(WordKey.CHANNEL.label()))
+                    channel(buffers,pose.last().pose(),event.a().subtract(origin),camera.subtract(origin),ink,dark,age,alpha,detail);
                 return;
             }
             if (cue.impact()!=null) {
@@ -223,6 +225,29 @@ final class ReworkDirectVisuals {
     }
 
     static void ribbon(MultiBufferSource.BufferSource buffers,Matrix4f matrix,Vec3 span,Vec3 view,int rgb,float alpha,float width) {
+        ribbon(buffers,matrix,span,view,rgb,alpha,width,false);
+    }
+
+    /** One paid pulse. Both endpoints stay on the server-confirmed, collision-clipped segment. */
+    private static void channel(MultiBufferSource.BufferSource buffers, Matrix4f matrix, Vec3 span,
+                                Vec3 view, int rgb, boolean dark, float age, float alpha, float detail) {
+        double length = span.length();
+        if (length < .001) return;
+        ribbon(buffers,matrix,span,view,rgb,alpha*.38f,.022f,dark);
+        int count = detail > .5f ? Math.min(12,Math.max(2,(int)Math.ceil(length/1.5))) : 2;
+        for (int index = 0; index < count; index++) {
+            // span points back towards the outlet, so decreasing fractions travel towards the endpoint.
+            double fraction = 1 - (index + age*.12)/count;
+            if (fraction <= 0) continue;
+            double tail = Math.min(1,fraction + .35/length);
+            Vec3 position = span.scale(fraction);
+            var nib = new Matrix4f(matrix).translate((float)position.x,(float)position.y,(float)position.z);
+            ribbon(buffers,nib,span.scale(tail-fraction),view.subtract(position),rgb,alpha*.8f,.038f,dark);
+        }
+    }
+
+    private static void ribbon(MultiBufferSource.BufferSource buffers,Matrix4f matrix,Vec3 span,Vec3 view,
+                               int rgb,float alpha,float width,boolean dark) {
         double length=span.length();
         if (length<.001) return;
         var axis=span.scale(1/length);
@@ -230,7 +255,9 @@ final class ReworkDirectVisuals {
         if (normal.lengthSqr()<1e-8) normal=axis.cross(Math.abs(axis.y)<.9?new Vec3(0,1,0):new Vec3(1,0,0));
         var side=normal.normalize();
         var midpoint=new Matrix4f(matrix).translate((float)span.x*.5f,(float)span.y*.5f,(float)span.z*.5f);
-        EnergyGeometry.texturedRibbon(buffers.getBuffer(EnergyRenderTypes.glow(SpellVfx.STREAK)),midpoint,
+        var surface = dark ? EnergyRenderTypes.material(com.ssakuracotero.umbralib.api.client.render.VisualMaterials.EMISSIVE,SpellVfx.STREAK)
+                : EnergyRenderTypes.glow(SpellVfx.STREAK);
+        EnergyGeometry.texturedRibbon(buffers.getBuffer(surface),midpoint,
                 (float)axis.x,(float)axis.y,(float)axis.z,(float)side.x,(float)side.y,(float)side.z,(float)length*.5f,width,alpha,
                 red(rgb),green(rgb),blue(rgb));
     }

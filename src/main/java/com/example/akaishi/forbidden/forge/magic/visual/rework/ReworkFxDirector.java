@@ -190,6 +190,7 @@ public final class ReworkFxDirector {
             case EROSION -> 10;
             case LINK -> 8;
             case TRACE -> 4;
+            case PULSE -> style.delivery().equals(com.example.akaishi.forbidden.magic.rework.ReworkWordCatalog.WordKey.CHANNEL.label()) ? 10 : 4;
             case APPLIED -> 12;
             case RESISTED -> 8;
             case FAIL -> ReworkDirectVisuals.failureTicks(event.reason());
