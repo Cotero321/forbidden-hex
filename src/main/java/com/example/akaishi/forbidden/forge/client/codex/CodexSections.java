@@ -38,7 +38,7 @@ final class CodexSections {
         String parent = CodexTopics.source(id);
         return switch (node.family()) {
             case "world" -> Set.of("forbidden_codex", "sanity", "shadows", "unnameable").contains(parent) ? "world_beginning"
-                    : Set.of("ember_nether", "nether_ores").contains(parent) ? "world_nether"
+                    : Set.of("ember_nether", "ember_gate", "nether_ores").contains(parent) ? "world_nether"
                     : Set.of("withered_beasts", "ash_fauna").contains(parent) ? "world_creatures" : "world_court";
             case "spellcraft" -> {
                 if (parent.equals("ancient_spells")) {

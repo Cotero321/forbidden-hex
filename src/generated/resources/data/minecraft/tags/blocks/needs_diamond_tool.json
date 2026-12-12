@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
+    "forbidden_hex:crimson_obsidian",
     "#forbidden_hex:diamond_mineral_blocks"
   ]
 }

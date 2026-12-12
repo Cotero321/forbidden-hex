@@ -1,6 +1,7 @@
 package com.example.akaishi.forbidden.codex;
 
 import com.example.akaishi.AkaishiMod;
+import com.example.akaishi.forbidden.ember.EmberKnowledge;
 
 import net.minecraft.resources.ResourceLocation;
 
@@ -124,12 +125,18 @@ public final class CodexTable {
                 node("ender_swap", CodexFamily.WITCHCRAFT, 32, false,
                         List.of(id("ritual")), List.of()),
                 node("ender_mutation_feather", CodexFamily.WITCHCRAFT, 32, false,
-                        List.of(id("ritual")), List.of()));
+                        List.of(id("ritual")), List.of()),
+                node("ember_gate", CodexFamily.WORLD, 0, false, List.of(), List.of()));
     }
 
     private static CodexNode node(String name, String family, float cog, boolean forbidden,
                                   List<ResourceLocation> prerequisites, List<ResourceLocation> recipes) {
-        return new CodexNode(id(name), family, forbidden, cog, name.equals("words") ? List.of(CodexDiscovery.FIRST_WORD) : List.of(),
+        List<ResourceLocation> discoveries = switch (name) {
+            case "words" -> List.of(CodexDiscovery.FIRST_WORD);
+            case "ember_gate" -> List.of(new ResourceLocation(EmberKnowledge.CORE), new ResourceLocation(EmberKnowledge.SAMPLE));
+            default -> List.of();
+        };
+        return new CodexNode(id(name), family, forbidden, cog, discoveries,
                 prerequisites, List.of(CodexStage.of()),
                 pages(name),
                 recipes, CodexReward.unlock(id("codex/" + name)));

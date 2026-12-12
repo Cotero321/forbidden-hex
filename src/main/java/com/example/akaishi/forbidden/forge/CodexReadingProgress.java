@@ -14,6 +14,7 @@ import com.example.akaishi.forbidden.codex.CodexGates;
 import com.example.akaishi.forbidden.codex.CodexNode;
 import com.example.akaishi.forbidden.codex.CodexNodeState;
 import com.example.akaishi.forbidden.codex.CodexTable;
+import com.example.akaishi.forbidden.ember.EmberKnowledge;
 import com.example.akaishi.forbidden.familiar.item.FamiliarMaterialItems;
 import com.example.akaishi.forbidden.item.MagicCoreItem;
 import com.example.akaishi.forbidden.magic.MagicStates;
@@ -172,6 +173,8 @@ public final class CodexReadingProgress {
             case "unnameable" -> stages(seen(state, "unnameable"), cog >= 50, seen(state, "unnameable_ritual"));
             case "ember_nether" -> stages(state.hasFirstSeen(SanityBuiltinFirstEncounters.THE_NETHER.toString()),
                     biomeCount(state) >= 4, biomeCount(state) >= 8);
+            case "ember_gate" -> stages(known || state.hasFirstSeen(EmberKnowledge.CORE),
+                    known || state.hasFirstSeen(EmberKnowledge.SAMPLE));
             case "nether_ores" -> stages(seen(state, "mined_ore"), seen(state, "metal_dust"), seen(state, "fine_dust"));
             case "withered_beasts" -> {
                 long count = witnessed(state, BEASTS);
@@ -250,6 +253,7 @@ public final class CodexReadingProgress {
     static void observe(ServerPlayer player, ItemStack stack, String itemId) {
         SanityState state = SanityServiceImpl.state(player);
         if (state == null) return;
+        if (EmberKnowledge.SAMPLE.equals(itemId)) state.markFirstSeen(EmberKnowledge.SAMPLE);
         if (itemId.startsWith("forbidden_hex:")) {
             String path = itemId.substring("forbidden_hex:".length());
             String name = path.startsWith("forbidden_hex_") ? path.substring("forbidden_hex_".length()) : path;

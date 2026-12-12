@@ -1,4 +1,13 @@
 {
+  "block.forbidden_hex.crimson_obsidian": "猩红黑曜石",
+  "block.forbidden_hex.ember_gate_core": "余烬传送门核心",
+  "block.forbidden_hex.ember_gate": "余烬之门",
+  "block.forbidden_hex.crimson_fire": "猩红之火",
+  "message.forbidden_hex.ember.progress": "已浸染 %s/80",
+  "message.forbidden_hex.ember.missing": "门框缺少 %s 块猩红黑曜石",
+  "message.forbidden_hex.ember.active": "门已开启，站入门中两秒即可穿越",
+  "message.forbidden_hex.ember.study": "尚未解锁知识【余烬之门】",
+  "message.forbidden_hex.ember.blocked": "门洞或落脚点受阻",
   "dimension.forbidden_hex.ember": "余烬",
   "biome.forbidden_hex.ember.wastes": "灰烬荒原",
   "biome.forbidden_hex.ember.grove": "幽根巨林",
@@ -4435,5 +4444,9 @@
   "item.forbidden_hex.charcoal_kiln_note": "停烧前的窑记",
   "lore.forbidden_hex.charcoal_kiln_note.1": "“这炉炭还没出完，先把窑口封住。”",
   "lore.forbidden_hex.charcoal_kiln_note.2": "纸边沾着炭灰，最后一笔只记了一个雨夜。",
-  "structure.forbidden_hex.abandoned_charcoal_kiln": "荒废炭窑"
+  "structure.forbidden_hex.abandoned_charcoal_kiln": "荒废炭窑",
+  "codex.forbidden_hex.node.ember_gate.name": "余烬之门",
+  "codex.forbidden_hex.node.ember_gate.hint": "空手调查门核心，取得过一块猩红黑曜石，再在秘典中研读。",
+  "codex.forbidden_hex.first_seen.ember_gate_core": "调查过缺损的门",
+  "codex.forbidden_hex.first_seen.crimson_obsidian": "取得过猩红黑曜石"
 }

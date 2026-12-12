@@ -82,6 +82,7 @@ public final class NetherWorldgen {
         features.register(id("layered_patch_g11"), LayeredNetherPatchFeature::new);
         features.register(id("sinking_spring"), SinkingSpringFeature::new);
         features.register(id("ember_ecology"), EmberEcology::new);
+        features.register(id("ember_ruins"), EmberRuins::new);
         features.register(id("upper_wild_site"), UpperWildSiteFeature::new);
         features.register(id("duskroot_trees_g11c"), () -> new NetherVegetationFeature(true));
         features.register(id("nether_flora_g11c"), () -> new NetherVegetationFeature(false));

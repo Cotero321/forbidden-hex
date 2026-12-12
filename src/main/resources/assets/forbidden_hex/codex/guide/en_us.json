@@ -176,6 +176,17 @@
       "@ref/drop/forbidden_hex:incineration_spirit|"
     ]
   ],
+  "ember_gate": [
+    [
+      "The Broken Gate · Soul fire below, a living breath above. Eighty points of harm for a stone that weeps no more.",
+      "Light soul fire on soul soil or soul sand. Place crying obsidian directly above the flame and keep a creature standing on the stone. Neither kind of campfire will work.",
+      "The stone deals 4 damage each second. Once the total health lost reaches 80, it turns into Crimson Obsidian. Obtain one sample to study this chapter. You keep the sample."
+    ],
+    [
+      "The frame is five blocks wide and six high. Its core sits in the middle of the bottom row. Patch the gaps with Crimson Obsidian, leaving an opening three blocks wide and four high.",
+      "After studying this chapter, use a Nether Star on the core. The gate consumes the star only when it opens. Mark your way back to the gate before setting out."
+    ]
+  ],
   "ember_court": [
     [
       "Two doors stood open. I was tying a white thread to the third for the walk back when a seam in the stone snapped the end behind me. Whoever asks the way into the court should first ask which door closes on its own.",

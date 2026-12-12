@@ -1,0 +1,24 @@
+{
+  "replace": false,
+  "values": [
+    "#minecraft:is_nether",
+    "forbidden_hex:ember/wastes",
+    "forbidden_hex:ember/grove",
+    "forbidden_hex:ember/marsh",
+    "forbidden_hex:ember/bones",
+    "forbidden_hex:ember/sulfur",
+    "forbidden_hex:ember/peaks",
+    "forbidden_hex:ember/rift",
+    "forbidden_hex:ember/ash_caves",
+    "forbidden_hex:ember/black_hollows",
+    "forbidden_hex:ember/fungi",
+    "forbidden_hex:ember/cinnabar",
+    "forbidden_hex:ember/ravine",
+    "forbidden_hex:ember/pillars",
+    "forbidden_hex:ember/dark",
+    "forbidden_hex:ember/lava",
+    "forbidden_hex:ember/sea",
+    "forbidden_hex:ember/abyss",
+    "forbidden_hex:ember/crystals"
+  ]
+}

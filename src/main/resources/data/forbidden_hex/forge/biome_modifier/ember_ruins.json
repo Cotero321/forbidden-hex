@@ -1,0 +1,6 @@
+{
+  "type": "forge:add_features",
+  "biomes": "#forbidden_hex:has_ember_ruins",
+  "features": "forbidden_hex:ember_ruins",
+  "step": "top_layer_modification"
+}

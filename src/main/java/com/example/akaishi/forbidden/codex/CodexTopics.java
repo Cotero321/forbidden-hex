@@ -144,7 +144,7 @@ public final class CodexTopics {
                         List.of(parent.id()), List.of(CodexStage.of()), List.of(), List.of(), null));
             }
         }
-        if (nodes.size() > 256 || nodes.stream().map(CodexNode::id).distinct().count() != nodes.size()) {
+        if (nodes.size() > 65536 || nodes.stream().map(CodexNode::id).distinct().count() != nodes.size()) {
             throw new IllegalStateException("Invalid codex topic table");
         }
         return List.copyOf(nodes);

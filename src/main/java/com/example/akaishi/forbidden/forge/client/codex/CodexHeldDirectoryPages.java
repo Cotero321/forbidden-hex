@@ -53,6 +53,7 @@ final class CodexHeldDirectoryPages {
             icon("shadows", "minecraft:torch"),
             icon("unnameable", "forbidden_hex_sanity_tonic"),
             icon("ember_nether", "forbidden_hex_duskroot_log"),
+            icon("ember_gate", "crimson_obsidian"),
             icon("nether_ores", "forbidden_hex_cinnabar_ore"),
             icon("withered_beasts", "minecraft:milk_bucket"),
             icon("ash_fauna", "forbidden_hex_ashen_turf"),

@@ -50,6 +50,12 @@ public final class CodexResearchSync {
             boolean read = buffer.readBoolean();
             int index = buffer.readUnsignedByte();
             int stage = buffer.readUnsignedByte();
+            // Preserve the original packet for the first 256 entries, including index 255.
+            if (buffer.isReadable()) {
+                if (index != 255 || buffer.readableBytes() != 2) return;
+                index = buffer.readUnsignedShort();
+                if (index <= 255) return;
+            }
             if (index >= CodexTable.all().size()) {
                 return;
             }
@@ -113,11 +119,12 @@ public final class CodexResearchSync {
 
     private static void sendRequest(CodexNode node, int stage, boolean read) {
         int index = CodexTable.all().indexOf(node);
-        if (index >= 0 && index <= 255 && stage >= 0 && stage <= 255 && NetworkManager.canServerReceive(CHANNEL)) {
+        if (index >= 0 && index <= 65535 && stage >= 0 && stage <= 255 && NetworkManager.canServerReceive(CHANNEL)) {
             var buffer = new FriendlyByteBuf(Unpooled.buffer(3));
             buffer.writeBoolean(read);
-            buffer.writeByte(index);
+            buffer.writeByte(Math.min(index, 255));
             buffer.writeByte(stage);
+            if (index > 255) buffer.writeShort(index);
             NetworkManager.sendToServer(CHANNEL, buffer);
         }
     }
