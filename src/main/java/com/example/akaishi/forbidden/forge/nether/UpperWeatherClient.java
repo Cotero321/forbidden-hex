@@ -69,6 +69,7 @@ public final class UpperWeatherClient {
     }
 
     private static void draw(ClientLevel level, PoseStack pose, Vec3 eye, float partial) {
+        EmberMirages.draw(level, pose, eye, partial, BUFFERS);
         if (!wet(level)) return;
         boolean ember = level.dimension() == EmberGate.EMBER;
         if (!ember && (eye.y < 128 || NetherAtmosphere.sample(level, eye).upperStrength() < 0.01f)) return;
@@ -145,6 +146,7 @@ public final class UpperWeatherClient {
 
     private static void tick(TickEvent.ClientTickEvent event) {
         var mc = Minecraft.getInstance();
+        if (event.phase == TickEvent.Phase.END) EmberMirages.tick(mc);
         var level = mc.level;
         if (event.phase != TickEvent.Phase.END || mc.isPaused() || level == null || received.get() != level
                 || mc.player == null || phase == Phase.CLEAR) return;
