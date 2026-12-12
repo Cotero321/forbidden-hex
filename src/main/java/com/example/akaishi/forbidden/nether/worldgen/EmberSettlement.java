@@ -127,6 +127,8 @@ public final class EmberSettlement {
         if (site == null) return false;
         int x = feet.getX() - site.getX(), z = feet.getZ() - site.getZ(), y = feet.getY();
         if (Math.abs(x) <= 8 && Math.abs(z + 32) <= 8 && y >= site.getY()) return true;
+        if (x >= 48 && x <= 86 && z >= -39 && z <= -11 && y >= site.getY() && y <= site.getY()+10)
+            return true;
         if (Math.abs(x) <= 39 && z >= -39 && z <= 35 && y >= site.getY() && y <= site.getY() + 17)
             return Math.max(0, Math.abs(x) - 30) + Math.max(0, Math.abs(z) - 21) <= 14;
         if (!hasCity(level.getSeed(), rx, rz)) return false;
@@ -145,7 +147,7 @@ public final class EmberSettlement {
         if (site == null) return null;
         int dx = chunk.x - (site.getX() >> 4), dz = chunk.z - (site.getZ() >> 4);
         if (Math.abs(dx) <= 3 && dz >= -5 && dz <= 2
-                || dx >= 3 && dx <= 5 && Math.abs(dz) <= 1
+                || dx >= 3 && dx <= 5 && dz >= -4 && dz <= 1
                 || dx == 0 && dz >= 2 && dz <= 8
                 || EmberDeepLayout.campChunk(dx, dz)) return site;
         if (Math.abs(dx) <= 6 && dz >= -7 && dz <= 8 && hasCity(seed, rx, rz)) return site;
@@ -198,6 +200,7 @@ public final class EmberSettlement {
         if (x0 <= 39 && x1 >= -39 && z0 <= 35 && z1 >= -39) village();
         if (owns(0, -32)) well(surface, false);
         if (x1 >= 36 && z0 <= 12 && z1 >= -12) mine();
+        if (x1 >= 48 && x0 <= 86 && z0 <= -11 && z1 >= -70) mineQuarter();
         if (x0 <= 3 && x1 >= -3 && z1 >= 27) descent();
     }
 
@@ -343,20 +346,26 @@ public final class EmberSettlement {
         var bed = Blocks.RED_BED.defaultBlockState().setValue(BedBlock.FACING, s > 0 ? Direction.SOUTH : Direction.NORTH);
         set(x-3, 1, z+s*2, bed.setValue(BedBlock.PART, BedPart.FOOT));
         set(x-3, 1, z+s*3, bed.setValue(BedBlock.PART, BedPart.HEAD));
-        if (!owns(x, z)) return;
-        var villager = AkaishiForbiddenEntities.WITHERED_REMNANT.get().create(level.getLevel());
-        if (villager == null) return;
         var home = origin.offset(x, 1, z);
         int shop = Integer.signum(x) * (Math.abs(x) > 15 ? 16 : 7);
         boolean farmer = s < 0 && Math.abs(x) == 11;
         var job = farmer ? RemnantRoutine.Profession.FARMER : x < -15 ? RemnantRoutine.Profession.ARTISAN
                 : x > 15 ? RemnantRoutine.Profession.HERDER : RemnantRoutine.Profession.GROCER;
+        BlockPos work = farmer ? origin.offset(Integer.signum(x)*17, 1, -22) : origin.offset(shop, 1, 6*s);
+        resident(x, z, work, origin.offset(shop, 1, 2*s), home.offset(-3, 0, s*3), home.offset(2, 0, s*5), job);
+    }
+
+    private void resident(int x, int z, BlockPos work, BlockPos meeting, BlockPos bed, BlockPos outside,
+                          RemnantRoutine.Profession job) {
+        if (!owns(x, z)) return;
+        var villager = AkaishiForbiddenEntities.WITHERED_REMNANT.get().create(level.getLevel());
+        if (villager == null) return;
+        var home = origin.offset(x, 1, z);
         villager.setPos(Vec3.atBottomCenterOf(home));
         villager.setUUID(UUID.nameUUIDFromBytes(("forbidden_hex:ember:" + level.getSeed() + ":" + home.asLong())
                 .getBytes(StandardCharsets.UTF_8)));
-        BlockPos work = farmer ? origin.offset(Integer.signum(x)*17, 1, -22) : origin.offset(shop, 1, 6*s);
-        villager.bindSettlement(home, work, origin.offset(shop, 1, 2*s), home, job);
-        villager.assignBed(home.offset(-3, 0, s*3), home.offset(2, 0, s*5));
+        villager.bindSettlement(home, work, meeting, home, job);
+        villager.assignBed(bed, outside);
         villager.finalizeSpawn(level, level.getCurrentDifficultyAt(home), MobSpawnType.STRUCTURE, null, null);
         villager.setAge(0);
         level.addFreshEntity(villager);
@@ -440,6 +449,83 @@ public final class EmberSettlement {
         chest(71, 2, -9, MINE);
         chest(77, 1, 6, MINE);
         set(54, 0, 1, EmberMasonry.waystone(Direction.WEST, true));
+    }
+
+    private void mineQuarter() {
+        if (z1 >= -39) {
+            box(48,-2,-39,86,10,-12,BRICK);
+            box(49,1,-38,85,9,-13,AIR);
+            box(61,1,-13,65,5,-11,AIR);
+            box(61,0,-38,65,0,-11,PAVING);
+            box(50,0,-26,84,0,-24,PAVING);
+            for (int z : new int[]{-36,-30,-24,-18,-13}) {
+                box(60,1,z,60,9,z,beam);
+                box(66,1,z,66,9,z,beam);
+                box(60,8,z,66,8,z,beam.setValue(RotatedPillarBlock.AXIS, Direction.Axis.X));
+                set(63,7,z,LIGHT);
+            }
+            for (int z : new int[]{-32,-19}) {
+                minersLodge(54,z,1);
+                minersLodge(72,z,-1);
+                box(80,1,z-3,83,1,z+3,wood);
+                set(80,2,z,Blocks.STONECUTTER.defaultBlockState());
+                set(80,2,z+2,LIGHT);
+                set(80,2,z-2,Blocks.BLAST_FURNACE.defaultBlockState());
+            }
+            set(63,0,-14,EmberMasonry.waystone(Direction.NORTH,false));
+            set(63,0,-37,EmberMasonry.waystone(Direction.SOUTH,true));
+            chest(82,1,-25,MINE);
+        }
+        if (z0 <= -39) quarry();
+    }
+
+    private void minersLodge(int x, int z, int facing) {
+        box(x-4,1,z-4,x+4,5,z+4,wood);
+        box(x-3,1,z-3,x+3,4,z+3,AIR);
+        box(x+4*facing,1,z-1,x+4*facing,3,z+1,AIR);
+        for (int a : new int[]{-4,4}) {
+            box(x+a,1,z-4,x+a,6,z-4,beam);
+            box(x+a,1,z+4,x+a,6,z+4,beam);
+            box(x-1,2,z+a,x+1,3,z+a,Blocks.GLASS.defaultBlockState());
+        }
+        box(x-3,6,z-4,x+3,6,z+4,BRICK);
+        set(x,4,z,LIGHT);
+        set(x,1,z+3,Blocks.CRAFTING_TABLE.defaultBlockState());
+        set(x+facing,1,z+3,Blocks.FURNACE.defaultBlockState());
+        var bed = Blocks.GRAY_BED.defaultBlockState().setValue(BedBlock.FACING, Direction.NORTH);
+        set(x-2*facing,1,z-1,bed.setValue(BedBlock.PART,BedPart.FOOT));
+        set(x-2*facing,1,z-2,bed.setValue(BedBlock.PART,BedPart.HEAD));
+        resident(x,z,origin.offset(facing > 0 ? 62 : 64,1,z),origin.offset(63,1,-25),
+                origin.offset(x-2*facing,1,z-2),origin.offset(x+5*facing,1,z),
+                x == 54 && z == -19 ? RemnantRoutine.Profession.COOK : RemnantRoutine.Profession.ARTISAN);
+    }
+
+    private void quarry() {
+        // Three benches with a continuous central haul ramp. The shell seals natural caves and fluids.
+        for (int x = Math.max(48,x0); x <= Math.min(84,x1); x++) {
+            for (int z = Math.max(-70,z0); z <= Math.min(-39,z1); z++) {
+                int edge = Math.min(Math.min(x-48,84-x), Math.min(z+70,-39-z));
+                int floor = -4 * Math.min(3,edge / 4);
+                boolean ramp = Math.abs(x-63) <= 2 && z >= -55;
+                if (ramp) floor = -Math.min(12,Math.max(0,-z-41));
+                box(x,-14,z,x,floor,z,foundation);
+                if (edge == 0 && !ramp) box(x,1,z,x,10,z,BRICK);
+                else box(x,floor+1,z,x,9,z,AIR);
+                set(x,10,z,BRICK);
+                if (ramp) set(x,floor,z,x == 63 && z % 4 == 0 ? LIGHT : PAVING);
+                else if (edge > 0 && edge % 4 == 3)
+                    set(x,floor,z,EmberMasonry.BRECCIA.get().defaultBlockState());
+            }
+        }
+        for (int x : new int[]{56,76}) {
+            box(x,-7,-55,x,9,-55,beam);
+            set(x,4,-55,LIGHT);
+        }
+        box(56,7,-55,76,7,-55,beam.setValue(RotatedPillarBlock.AXIS, Direction.Axis.X));
+        box(68,-8,-55,68,6,-55,Blocks.CHAIN.defaultBlockState());
+        box(67,-10,-56,69,-9,-54,wood);
+        chest(66,-11,-55,MINE);
+        set(63,0,-40,EmberMasonry.waystone(Direction.SOUTH,true));
     }
 
     private void mineLink() {

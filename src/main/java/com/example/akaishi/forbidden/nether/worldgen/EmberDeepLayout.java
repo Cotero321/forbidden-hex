@@ -218,6 +218,7 @@ final class EmberDeepLayout {
         if (overlaps(-10, 41, 10, 59)) wayside();
         if (overlaps(-69, 150, -43, 178)) foundry();
         if (overlaps(43, 154, 67, 174)) surveyShaft();
+        if (overlaps(-20,102,20,146)) bastion();
         // Lay the signs after all junctions have resurfaced their floors.
         returnMarker(-60, -88, 6, Direction.EAST);
         returnMarker(-62, -100, 36, Direction.SOUTH);
@@ -236,6 +237,53 @@ final class EmberDeepLayout {
             marker(b - 2*s, -184, 36, outward.getOpposite());
             returnMarker(b, -184, 38, Direction.NORTH);
         }
+    }
+
+    private void bastion() {
+        // The two great basins start at |x|=22. Leave their outer walls intact.
+        chamber(-20,-123,109,20,-101,146);
+        fill(-19,-122,110,19,-122,145,TILE);
+        route(0,-122,102,0,-122,112,true);
+        junction(0,-122,102);
+        fill(-2,-121,102,2,-117,112,AIR);
+        marker(0,-122,104,Direction.NORTH);
+        returnMarker(0,-122,113,Direction.SOUTH);
+        for (int s : new int[]{-1,1}) {
+            int x = s*15;
+            fill(x-1,-122,113,x+1,-113,142,BASE);
+            fill(x-2,-113,113,x+2,-113,142,WORN);
+            for (int d = 114; d <= 142; d += 2) set(x+s*2,-112,d,TRIM);
+            for (int d : new int[]{115,140}) {
+                chamber(x-3,-122,d-3,x+3,-107,d+3);
+                fill(x-3*s,-121,d-1,x-3*s,-118,d+1,AIR);
+                fill(x-2,-113,d-2,x+2,-113,d+2,TILE);
+                for (int end : new int[]{-3,3}) fill(x-1,-112,d+end,x+1,-109,d+end,AIR);
+                fill(x-3*s,-112,d-1,x-3*s,-109,d+1,AIR);
+                fill(x+2*s,-121,d,x+2*s,-111,d,Blocks.LADDER.defaultBlockState()
+                        .setValue(BlockStateProperties.HORIZONTAL_FACING, s > 0 ? Direction.WEST : Direction.EAST));
+                set(x,-108,d,LIGHT);
+                set(x,-114,d,LIGHT);
+            }
+            for (int d : new int[]{121,127,133}) {
+                fill(s*10,-121,d,s*10,-116,d,BEAM);
+                set(s*10,-117,d,LIGHT);
+                fill(Math.min(6*s,10*s),-116,d,Math.max(6*s,10*s),-116,d,WOOD);
+                fill(s*8,-121,d,s*8,-121,d+2,Blocks.DARK_OAK_SLAB.defaultBlockState());
+            }
+            loot(x,-121,140,"waystation");
+        }
+        for (int d : new int[]{115,140}) {
+            fill(-11,-113,d-1,11,-113,d+1,WORN);
+            for (int side : new int[]{-1,1}) fill(-11,-112,d+2*side,11,-112,d+2*side,RAIL);
+            for (int x : new int[]{-5,5}) {
+                fill(x-1,-121,d-1,x+1,-114,d+1,TRIM);
+                set(x,-117,d-1,LIGHT);
+            }
+        }
+        fill(-3,-121,141,3,-120,143,BASE);
+        fill(-3,-121,140,3,-121,140,WORN);
+        set(0,-119,142,Blocks.CARTOGRAPHY_TABLE.defaultBlockState());
+        loot(2,-119,142,"foundry");
     }
 
     private void wayside() {
@@ -456,6 +504,56 @@ final class EmberDeepLayout {
         tower();
         market();
         dock();
+        if (overlaps(-80,163,-20,223)) waterworks();
+    }
+
+    private void waterworks() {
+        // Side channel west of the market. Its submerged intakes face the open harbour.
+        fill(-40,-223,184,-20,-222,188,TILE);
+        for (int x : new int[]{-76,-58,-40}) {
+            fill(x-2,-224,165,x+2,-222,221,WORN);
+            for (int d = 166; d <= 220; d += 9) {
+                fill(x,-243,d,x,-223,d,BASE);
+                set(x,-222,d,LIGHT);
+            }
+            for (int s : new int[]{-3,3}) {
+                fill(x+s,-235,166,x+s,-222,221,BASE);
+                fill(x+s,-231,175,x+s,-227,179,GLASS);
+            }
+        }
+        for (int x : new int[]{-67,-49}) {
+            fill(x-5,-235,166,x+5,-235,221,WORN);
+            for (int d : new int[]{169,205,218}) {
+                fill(x-5,-234,d,x+5,-222,d,COPPER);
+                // Stagger the two sluice openings; the walkways above remain continuous.
+                int low = d == 205 ? -230 : -234;
+                fill(x-2,low,d,x+2,low+3,d,water);
+                fill(x-5,-221,d,x-5,-216,d,BEAM);
+                fill(x+5,-221,d,x+5,-216,d,BEAM);
+                fill(x-5,-216,d,x+5,-216,d,COPPER);
+                for (int a : new int[]{-3,3})
+                    fill(x+a,-221,d,x+a,-217,d,Blocks.CHAIN.defaultBlockState());
+                set(x,-217,d,LIGHT);
+            }
+        }
+        for (int d : new int[]{169,205,218}) {
+            fill(-78,-222,d-1,-38,-222,d+1,WORN);
+            for (int x : new int[]{-76,-58,-40}) set(x,-222,d,LIGHT);
+        }
+        // Dry service room with submerged viewing windows and a ladder beside the access hatch.
+        chamber(-61,-233,182,-55,-216,194);
+        for (int x : new int[]{-61,-55}) {
+            fill(x,-231,184,x,-227,192,GLASS);
+            fill(x,-221,185,x,-218,187,AIR);
+        }
+        fill(-60,-222,183,-56,-222,193,TILE);
+        for (int d : new int[]{182,194}) fill(-59,-221,d,-57,-218,d,AIR);
+        fill(-76,-222,185,-40,-222,187,TILE);
+        fill(-60,-232,193,-60,-221,193,Blocks.LADDER.defaultBlockState()
+                .setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.SOUTH));
+        set(-58,-217,188,LIGHT);
+        set(-58,-223,188,LIGHT);
+        loot(-57,-232,185,"cargo");
     }
 
     // The gate causeway divides the lower terrace. Each half has its own route up to the high street.
