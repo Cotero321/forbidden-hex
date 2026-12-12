@@ -143,13 +143,15 @@ public final class EmberSettlement {
         BlockPos site = plan(level, chunk);
         if (site == null) return;
         int surface = EmberWellVillage.place(level, site.north(32), chunk);
-        new EmberSettlement(level, site, chunk).build(surface);
+        var settlement = new EmberSettlement(level, site, chunk);
+        settlement.build(surface);
         if (hasCity(level.getSeed(), Math.floorDiv(chunk.x, CELL), Math.floorDiv(chunk.z, CELL))) {
             new EmberDeepLayout(level, site, chunk).build();
             BlockPos east = site.offset(64, 0, 128).atY(-100);
             if (chunk.equals(new ChunkPos(east.north(32)))) {
-                new EmberSettlement(level, east, chunk).well(0);
+                new EmberSettlement(level, east, chunk).well(0, true);
             }
+            settlement.mineLink();
         } else if (EmberDeepLayout.campChunk(chunk.x - (site.getX() >> 4), chunk.z - (site.getZ() >> 4))) {
             new EmberDeepLayout(level, site, chunk).camp();
         }
@@ -177,7 +179,7 @@ public final class EmberSettlement {
 
     private void build(int surface) {
         if (x0 <= 39 && x1 >= -39 && z0 <= 35 && z1 >= -39) village();
-        if (owns(0, -32)) well(surface);
+        if (owns(0, -32)) well(surface, false);
         if (x1 >= 36 && z0 <= 12 && z1 >= -12) mine();
         if (x0 <= 3 && x1 >= -3 && z1 >= 27) descent();
     }
@@ -351,11 +353,11 @@ public final class EmberSettlement {
         set(x, 3, z, LIGHT);
     }
 
-    private void well(int surface) {
+    private void well(int surface, boolean east) {
         int z = -32;
         int top = (surface > 0 ? surface : level.getHeight(Heightmap.Types.OCEAN_FLOOR_WG, origin.getX(), origin.getZ() + z))
                 - origin.getY() - 1;
-        int height = Mth.clamp(top, 16, 232 - origin.getY());
+        int height = Mth.clamp(top, east ? 64 : 16, 232 - origin.getY());
         // The well is entirely inside the shaft chunk. Opposite runs meet on flat landings.
         box(-6, 0, z-6, 6, height, z+6, BRICK);
         box(-5, 1, z-5, 5, height+5, z+5, AIR);
@@ -388,6 +390,7 @@ public final class EmberSettlement {
         }
         box(-6, height+7, z-1, 6, height+7, z+1, wood);
         for (int x : new int[]{-5,5}) box(x, height+7, z-5, x, height+7, z+5, crossbeam);
+        set(-3, 0, z+5, EmberMasonry.waystone(Direction.NORTH, true));
     }
 
     private void mine() {
@@ -414,11 +417,33 @@ public final class EmberSettlement {
                     .setValue(net.minecraft.world.level.block.RailBlock.SHAPE,
                             net.minecraft.world.level.block.state.properties.RailShape.EAST_WEST));
         }
-        box(64, 1, 6, 68, 1, 9, Blocks.COBBLED_DEEPSLATE.defaultBlockState());
+        box(68, 1, 6, 72, 1, 9, Blocks.COBBLED_DEEPSLATE.defaultBlockState());
         box(69, 1, -10, 78, 3, -10, BRICK);
         box(70, 1, -9, 72, 1, -9, wood);
         chest(71, 2, -9, MINE);
         chest(77, 1, 6, MINE);
+        set(54, 0, 1, EmberMasonry.waystone(Direction.WEST, true));
+    }
+
+    private void mineLink() {
+        if (x1 < 61 || x0 > 67 || z1 < 10 || z0 > 90) return;
+        // The seventh flight of the east well ends on the north landing, 56 blocks above its base.
+        int drop = origin.getY() + 44;
+        for (int z = Math.max(10, z0); z <= Math.min(90, z1); z++) {
+            int y = -drop * Mth.clamp(z-14, 0, 72) / 72;
+            box(61, y-1, z, 67, y, z, PAVING);
+            box(62, y+1, z, 66, y+5, z, AIR);
+            box(61, y+6, z, 67, y+6, z, BRICK);
+            boolean post = (z-10) % 8 == 0;
+            for (int x : new int[]{61, 67})
+                box(x, y+1, z, x, y+5, z, post ? beam : Blocks.GLASS.defaultBlockState());
+            if (post) {
+                box(62, y+5, z, 66, y+5, z, beam.setValue(RotatedPillarBlock.AXIS, Direction.Axis.X));
+                set(64, y+5, z, LIGHT);
+                set(63, y, z, EmberMasonry.waystone(Direction.SOUTH, false));
+                set(65, y, z, EmberMasonry.waystone(Direction.NORTH, true));
+            }
+        }
     }
 
     private void descent() {

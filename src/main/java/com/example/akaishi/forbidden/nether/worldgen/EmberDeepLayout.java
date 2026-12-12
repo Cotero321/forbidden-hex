@@ -103,12 +103,12 @@ final class EmberDeepLayout {
         approach(landing, -48, turn);
         route(-48, turn, 6, -48, y, 48, true);
         coveredBend(-48, turn);
-        marker(-46, turn, 6, Direction.EAST);
+        returnMarker(-46, turn, 6, Direction.EAST);
         if (!overlaps(-60, 48, -10, 68)) return;
 
         chamber(-60, y, 48, -36, y+10, 68);
         fill(-50, y+1, 48, -46, y+5, 48, AIR);
-        marker(-48, y, 50, Direction.SOUTH);
+        returnMarker(-48, y, 50, Direction.SOUTH);
         for (int x : new int[]{-56, -40}) {
             for (int d : new int[]{51, 64}) {
                 fill(x, y+1, d, x, y+9, d, BEAM);
@@ -153,6 +153,7 @@ final class EmberDeepLayout {
         route(0, landing, 6, x, y, 6, true);
         fill(-3, landing+1, 4, 0, landing+5, 9, AIR);
         marker(-2, landing, 6, Direction.WEST);
+        returnMarker(0, landing, 8, Direction.NORTH);
     }
 
     private void coveredBend(int x, int y) {
@@ -198,11 +199,6 @@ final class EmberDeepLayout {
                 junction(a, d == 38 ? -100 : d == 102 ? -122 : -147, d);
             junction(b, -147, 196);
             junction(b, -184, 36);
-            marker(a, -100, 40, Direction.NORTH);
-            marker(a, -122, 104, Direction.NORTH);
-            marker(a + 2*s, -147, 196, s < 0 ? Direction.WEST : Direction.EAST);
-            marker(b, -147, 194, Direction.SOUTH);
-            marker(b - 2*s, -184, 36, s < 0 ? Direction.EAST : Direction.WEST);
             // Covered bridge refuge, open down its axis.
             fill(a-5, -148, 159, a+5, -147, 169, BASE);
             for (int side : new int[]{-4,4}) for (int end : new int[]{159,169}) {
@@ -222,6 +218,24 @@ final class EmberDeepLayout {
         if (overlaps(-10, 41, 10, 59)) wayside();
         if (overlaps(-69, 150, -43, 178)) foundry();
         if (overlaps(43, 154, 67, 174)) surveyShaft();
+        // Lay the signs after all junctions have resurfaced their floors.
+        returnMarker(-60, -88, 6, Direction.EAST);
+        returnMarker(-62, -100, 36, Direction.SOUTH);
+        returnMarker(42, -100, 29, Direction.EAST);
+        for (int s : new int[]{-1, 1}) {
+            int a = s * 40, b = s * 76;
+            Direction outward = s < 0 ? Direction.WEST : Direction.EAST;
+            marker(a, -100, 40, Direction.NORTH);
+            returnMarker(a-2, -100, 38, Direction.WEST);
+            marker(a, -122, 104, Direction.NORTH);
+            returnMarker(a, -122, 100, Direction.SOUTH);
+            marker(a + 2*s, -147, 196, outward);
+            returnMarker(a, -147, 194, Direction.SOUTH);
+            marker(b, -147, 194, Direction.SOUTH);
+            returnMarker(b - 2*s, -147, 196, outward.getOpposite());
+            marker(b - 2*s, -184, 36, outward.getOpposite());
+            returnMarker(b, -184, 38, Direction.NORTH);
+        }
     }
 
     private void wayside() {
@@ -296,8 +310,11 @@ final class EmberDeepLayout {
     }
 
     private void marker(int x, int y, int d, Direction heading) {
-        set(x, y, d, EmberMasonry.MARKER.get().defaultBlockState()
-                .setValue(BlockStateProperties.HORIZONTAL_FACING, heading));
+        set(x, y, d, EmberMasonry.waystone(heading, false));
+    }
+
+    private void returnMarker(int x, int y, int d, Direction heading) {
+        set(x, y, d, EmberMasonry.waystone(heading, true));
     }
 
     private void junction(int x, int y, int d) {
@@ -355,6 +372,9 @@ final class EmberDeepLayout {
         junction(0, -214, 86);
         marker(0, -184, 38, Direction.NORTH);
         marker(0, -214, 88, Direction.NORTH);
+        returnMarker(-2, -184, 36, Direction.WEST);
+        returnMarker(2, -184, 36, Direction.EAST);
+        returnMarker(0, -214, 84, Direction.SOUTH);
         drain();
     }
 

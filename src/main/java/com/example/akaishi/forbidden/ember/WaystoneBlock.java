@@ -16,7 +16,7 @@ import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.phys.BlockHitResult;
 
 final class WaystoneBlock extends HorizontalDirectionalBlock {
-    private static final BooleanProperty RETURN = BooleanProperty.create("returning");
+    static final BooleanProperty RETURN = BooleanProperty.create("returning");
 
     WaystoneBlock() {
         super(Properties.copy(Blocks.CHISELED_DEEPSLATE).requiresCorrectToolForDrops());

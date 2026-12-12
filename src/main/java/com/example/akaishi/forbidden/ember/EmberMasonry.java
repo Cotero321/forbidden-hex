@@ -8,6 +8,7 @@ import dev.architectury.registry.registries.RegistrarManager;
 import dev.architectury.registry.registries.RegistrySupplier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
@@ -58,6 +59,11 @@ public final class EmberMasonry {
         MARKER = add(blocks, "waystone", WaystoneBlock::new);
         pattern = manager.get(Registries.ITEM).register(new ResourceLocation(AkaishiForbiddenMod.MOD_ID, "harbor_pattern"),
                 () -> new Item(new Item.Properties().stacksTo(1)));
+    }
+
+    public static BlockState waystone(Direction heading, boolean returning) {
+        return MARKER.get().defaultBlockState().setValue(HorizontalDirectionalBlock.FACING, heading)
+                .setValue(WaystoneBlock.RETURN, returning);
     }
 
     public static void addCreativeItems(CreativeModeTab.Output output) {
