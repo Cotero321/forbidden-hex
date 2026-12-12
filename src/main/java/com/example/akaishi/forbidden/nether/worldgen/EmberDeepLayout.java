@@ -1,6 +1,12 @@
 package com.example.akaishi.forbidden.nether.worldgen;
 
 import com.example.akaishi.forbidden.nether.survival.UpperFluidContent;
+import com.example.akaishi.forbidden.entity.AkaishiForbiddenEntities;
+import com.example.akaishi.forbidden.nether.ecology.LostTowner;
+import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.phys.Vec3;
+import java.nio.charset.StandardCharsets;
+import java.util.UUID;
 import com.example.akaishi.forbidden.ember.EmberMasonry;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
@@ -505,6 +511,19 @@ final class EmberDeepLayout {
         market();
         dock();
         if (overlaps(-80,163,-20,223)) waterworks();
+        BlockPos origin = at(0, 0, 0);
+        for (LostTowner.Route route : LostTowner.Route.values()) {
+            BlockPos home = route.start(origin);
+            if (!new ChunkPos(home).equals(new ChunkPos(at(x0, 0, d0)))) continue;
+            var resident = AkaishiForbiddenEntities.LOST_TOWNER.get().create(level.getLevel());
+            if (resident == null) continue;
+            resident.setPos(Vec3.atBottomCenterOf(home));
+            resident.setUUID(UUID.nameUUIDFromBytes(("forbidden_hex:lost:" + level.getSeed() + ":" + home.asLong())
+                    .getBytes(StandardCharsets.UTF_8)));
+            resident.bind(route, origin);
+            resident.finalizeSpawn(level, level.getCurrentDifficultyAt(home), MobSpawnType.STRUCTURE, null, null);
+            level.addFreshEntity(resident);
+        }
     }
 
     private void waterworks() {
