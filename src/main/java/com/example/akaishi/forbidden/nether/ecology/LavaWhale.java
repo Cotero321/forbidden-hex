@@ -26,7 +26,9 @@ public final class LavaWhale extends PathfinderMob implements GeoEntity {
     private static final ResourceLocation SEA = new ResourceLocation("forbidden_hex", "ember/lava");
     private static final RawAnimation SWIM = RawAnimation.begin().thenLoop("animation.lava_whale.swim");
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
-    private int turn, breach, bite, cooldown, anger;
+    private static final int BLEND_TICKS = 2;
+    private static final int SNAP_CONTACT = BLEND_TICKS + 9; // jaw closes at 0.45 s
+    private int turn, breach, bite, breachCooldown, biteCooldown, anger;
     private float heading;
 
     public LavaWhale(EntityType<? extends LavaWhale> type, Level level) {
@@ -63,9 +65,9 @@ public final class LavaWhale extends PathfinderMob implements GeoEntity {
     @Override public boolean hurt(DamageSource source, float amount) {
         if (!super.hurt(source, amount)) return false;
         if (!level().isClientSide && source.getEntity() instanceof LivingEntity attacker && canAttack(attacker)) {
+            if (attacker != getTarget()) bite = 0;
             setTarget(attacker);
             anger = 200;
-            bite = 0;
         }
         return true;
     }
@@ -87,7 +89,8 @@ public final class LavaWhale extends PathfinderMob implements GeoEntity {
             super.travel(input);
             return;
         }
-        if (cooldown > 0) cooldown--;
+        if (breachCooldown > 0) breachCooldown--;
+        if (biteCooldown > 0) biteCooldown--;
         if (breach > 0) {
             // Discrete parabola returns to the starting height on tick 32.
             Vec3 step = Vec3.directionFromRotation(0, getYRot()).scale(.16)
@@ -100,6 +103,7 @@ public final class LavaWhale extends PathfinderMob implements GeoEntity {
             breach = 0;
         }
         if (!isInLava()) {
+            bite = 0;
             super.travel(input);
             return;
         }
@@ -124,18 +128,23 @@ public final class LavaWhale extends PathfinderMob implements GeoEntity {
                     && forward.dot(foe.position().subtract(position()).normalize()) > .45;
             if (bite > 0) {
                 if (--bite == 0 && close) doHurtTarget(foe);
-            } else if (close && cooldown == 0) {
+            } else if (close && biteCooldown == 0) {
                 triggerAnim("body", "snap");
-                bite = 9;
-                cooldown = 40;
+                bite = SNAP_CONTACT;
+                biteCooldown = 40;
             }
         }
         boolean submerged = level().getFluidState(blockPosition().above()).is(FluidTags.LAVA);
-        Vec3 step = forward.scale(foe == null ? .09 : .16);
-        if (!submerged && foe == null && cooldown == 0 && random.nextInt(1200) == 0 && canBreach(forward.scale(.16))) {
+        // Hold position through the windup so the whale cannot swim through its target.
+        Vec3 step = bite > 0 ? Vec3.ZERO : forward.scale(foe == null ? .09 : .16);
+        if (!submerged && foe == null && breachCooldown == 0 && biteCooldown == 0
+                && random.nextInt(1200) == 0 && canBreach(forward.scale(.16))) {
             triggerAnim("body", "breach");
             breach = 32;
-            cooldown = 400;
+            breachCooldown = 400;
+            // Start the checked arc here, without an extra swim step changing its landing.
+            swimStep(Vec3.ZERO);
+            return;
         }
         AABB route = getBoundingBox().expandTowards(forward.scale(1.5));
         if (!clear(route) || !pool(level(), BlockPos.containing(position().add(forward.scale(1.5))))) {
@@ -157,7 +166,7 @@ public final class LavaWhale extends PathfinderMob implements GeoEntity {
     }
 
     @Override public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new AnimationController<>(this, "body", 2, state -> state.setAndContinue(SWIM))
+        controllers.add(new AnimationController<>(this, "body", BLEND_TICKS, state -> state.setAndContinue(SWIM))
                 .triggerableAnim("breach", RawAnimation.begin().thenPlay("animation.lava_whale.breach"))
                 .triggerableAnim("snap", RawAnimation.begin().thenPlay("animation.lava_whale.snap")));
     }

@@ -111,7 +111,13 @@ public final class SinkingRay extends PathfinderMob implements GeoEntity {
     private boolean fits(Entity rider, Vec3 step) {
         AABB seat = rider.getDimensions(Pose.STANDING).makeBoundingBox(getX(),
                 getY() + getPassengersRidingOffset() + rider.getMyRidingOffset(), getZ());
-        return level().noCollision(rider, seat.expandTowards(step));
+        return clear(rider, seat.expandTowards(step));
+    }
+
+    private boolean clear(Entity entity, AABB path) {
+        return level().hasChunksAt(BlockPos.containing(path.minX, path.minY, path.minZ),
+                BlockPos.containing(path.maxX, path.maxY, path.maxZ))
+                && level().getWorldBorder().isWithinBounds(path) && level().noCollision(entity, path);
     }
 
     @Override public InteractionResult mobInteract(Player player, InteractionHand hand) {
@@ -169,8 +175,7 @@ public final class SinkingRay extends PathfinderMob implements GeoEntity {
             step = Vec3.directionFromRotation(0, getYRot()).scale(.09).add(0, rise, 0);
         }
         AABB path = getBoundingBox().expandTowards(step);
-        if (!submerged(center().add(step)) || !level().getWorldBorder().isWithinBounds(path)
-                || !level().noCollision(this, path)) {
+        if (!submerged(center().add(step)) || !clear(this, path)) {
             if (turn > 30) {
                 turn = 30;
                 heading = getYRot() + 120;
