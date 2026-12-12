@@ -5,6 +5,7 @@ import com.example.akaishi.forbidden.magic.rework.ReworkWordCatalog.WordKey;
 import java.math.BigInteger;
 import java.util.*;
 import java.util.function.BooleanSupplier;
+import java.util.function.Function;
 import java.util.function.LongSupplier;
 
 /** One player's transient server-thread coordinator. No client input or world effect is executed.
@@ -12,6 +13,23 @@ import java.util.function.LongSupplier;
  * Direct instant/channel clocks and one personal ward creation are admitted.
  */
 public final class ReworkCastSessions {
+    private static final int MAX_TARGETS = 8;
+
+    /** Filter sorted, distinct candidates before splitting a pulse. Only reserve() records actual targets. */
+    private static <T> List<T> eligible(Set<UUID> previous, List<T> sorted, int cap, Function<T, UUID> id) {
+        int remaining = MAX_TARGETS - previous.size();
+        if (remaining >= cap) return sorted.subList(0, Math.min(cap, sorted.size()));
+        List<T> selected = new ArrayList<>(cap);
+        for (T candidate : sorted) {
+            if (!previous.contains(id.apply(candidate))) {
+                if (remaining == 0) continue;
+                remaining--;
+            }
+            selected.add(candidate);
+            if (selected.size() == cap) break;
+        }
+        return selected;
+    }
     public enum State { WINDUP, READY, ACTIVE, ROLLBACK_PENDING, QUARANTINED, ENDED }
     public enum Stop { COMPLETE, RELEASED, BINDING_INVALID, NO_RESOURCES, COOLDOWN_CHANGED, MISSED_TICK, ERROR }
     public enum Refund { DONE, PENDING, UNCERTAIN }
@@ -84,6 +102,9 @@ public final class ReworkCastSessions {
         ReworkCompiledPlan plan() { return plan; }
         public int purchasedPackages() { return grants.size(); }
         public int uniqueTargets() { return targets.size(); }
+        <T> List<T> eligibleTargets(List<T> sorted, int cap, Function<T, UUID> id) {
+            return eligible(targets, sorted, cap, id);
+        }
     }
     public static final class Grant {
         private final Session session;
@@ -140,6 +161,9 @@ public final class ReworkCastSessions {
         public ReworkCompiledPlan plan() { return plan; }
         public boolean closed() { return closed; }
         public int uniqueTargets() { return targets.size(); }
+        <T> List<T> eligibleTargets(List<T> sorted, int cap, Function<T, UUID> id) {
+            return eligible(targets, sorted, cap, id);
+        }
         public ReworkBudgetLedger.Snapshot snapshot(String effectId) { return ledger.snapshot(effectId); }
     }
     /** One contact node of a released carrier; reserve and deliver happen on the contact tick. */
@@ -330,7 +354,7 @@ public final class ReworkCastSessions {
         try {
             if (!carrier.host.releasedValid()) { closeReleased(carrier); return null; }
             if (!carrier.host.permitsReleasedTarget(effectId,target)) return null;
-            if (!carrier.targets.contains(target) && carrier.targets.size()>=8) return null;
+            if (!carrier.targets.contains(target) && carrier.targets.size()>=MAX_TARGETS) return null;
             long inBranch=carrier.nodes.keySet().stream().filter(k->k.effect.equals(effectId)&&k.pulse==pulseIndex&&k.branch==branch).count();
             if (inBranch>=effect.spatial().targetCapacity() || carrier.nodes.size()>=carrier.plan.worstCaseNodes()) return null;
             String pulseKey=effectId+":"+pulseIndex;
@@ -436,7 +460,7 @@ public final class ReworkCastSessions {
                 if (session.cancelRequested!=null || !bound) end(session,reason(session,Stop.BINDING_INVALID),now);
                 return null;
             }
-            if (!session.targets.contains(target) && session.targets.size()>=8) return null;
+            if (!session.targets.contains(target) && session.targets.size()>=MAX_TARGETS) return null;
             long inBranch=session.nodes.keySet().stream().filter(k->k.effect.equals(effectId)&&k.pulse==pulseIndex&&k.branch==branch).count();
             if (inBranch>=effect.spatial().targetCapacity() || session.nodes.size()>=session.plan.worstCaseNodes()) return null;
             String pulseKey=effectId+":"+pulseIndex;

@@ -3,6 +3,8 @@ package com.example.akaishi.forbidden.magic.rework;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mojang.authlib.properties.Property;
+import com.example.akaishi.forbidden.magic.projectile.WandProjectileLaunch;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.HumanoidArm;
@@ -153,8 +155,9 @@ public final class ReworkWandExit {
         }
         Vec3 look = player.getViewVector(1f);
         Vec3 far = eye.add(look.scale(range));
-        var block = level.clip(new ClipContext(eye, far, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
-        Vec3 aim = block.getType() == HitResult.Type.MISS ? far : block.getLocation();
+        var ray = new ClipContext(eye, far, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player);
+        Vec3 aim = level instanceof ServerLevel server ? WandProjectileLaunch.clipLoadedBlocks(server, ray)
+                : level.clip(ray).getLocation();
         AABB sweep = player.getBoundingBox().expandTowards(aim.subtract(eye)).inflate(1);
         var entity = ProjectileUtil.getEntityHitResult(player, eye, aim, sweep,
                 e -> !e.isSpectator() && e.isPickable() && e != player, eye.distanceToSqr(aim));

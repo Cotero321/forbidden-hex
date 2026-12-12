@@ -99,7 +99,7 @@ public final class ReworkWandCasting {
     /** Server right-click entry. Starts a cast or starts holding a charge; holding never pays. */
     public static boolean castFromHand(ServerPlayer player, InteractionHand hand, ItemStack wand) {
         ReworkServerSessions.requireThread(player);
-        if (isCharging(player)) { reject(player, "not_admitted"); return false; }
+        if (isCharging(player)) { reject(player, "busy"); return false; }
         ItemStack spell = WandItem.spell(wand);
         if (spell.isEmpty()) { reject(player, "no_spell"); return false; }
         int version = MagicCoreItem.semanticVersion(spell);
@@ -113,14 +113,33 @@ public final class ReworkWandCasting {
         try {
             // Routing only: the session recompiles from the same input with its own server snapshot.
             var plan = ReworkPlanCompiler.compile(request);
-            boolean started = hasCharge(plan) ? beginCharge(player, hand, wand, now, request, plan)
-                    : dispatch(player, hand, now, request, plan);
-            if (!started) reject(player, "not_admitted");
-            return started;
+            var state = MagicStates.state(player);
+            if (state == null) return reject(player, "service_unavailable");
+            if (state.reworkSessions().busy() || MagicCastManager.isLegacyCasting(player))
+                return reject(player, "busy");
+            if (!ReworkCorePlans.supported(plan)) return reject(player, "unsupported_words");
+            var readiness = state.reworkCooldowns().readiness(now, plan.cooldownKeys());
+            if (!readiness.ready()) {
+                long core = readiness.effectRemainingTicks().values().stream().mapToLong(Long::longValue).max().orElse(0);
+                long shared = readiness.sharedLockRemainingTicks();
+                if (core == 0 && shared == 0) return reject(player, "busy");
+                player.displayClientMessage(Component.translatable("gui.forbidden_hex.wand.cast.remaining",
+                        seconds(core), seconds(shared)).withStyle(ChatFormatting.RED), true);
+                return false;
+            }
+            if (hasCharge(plan)) {
+                if (!beginCharge(player, hand, wand, now, request, plan)) return reject(player, "not_admitted");
+                return true;
+            }
+            return dispatch(player, hand, now, request, plan);
         } catch (IllegalArgumentException refused) {
             refuse(player, refused.getMessage());
             return false;
         }
+    }
+
+    private static String seconds(long ticks) {
+        return String.format(java.util.Locale.ROOT, "%.2f", ticks / 20.0);
     }
 
     static boolean hasCharge(ReworkCompiledPlan plan) {
@@ -261,26 +280,28 @@ public final class ReworkWandCasting {
     private static boolean dispatch(ServerPlayer player, InteractionHand hand, long intent,
                                     ReworkPlanCompiler.Request request, ReworkCompiledPlan plan) {
         MainDelivery delivery = plan.syntax().mainDelivery();
-        switch (delivery) {
-            case PROJECT, SWEEP -> { return ReworkProjectiles.begin(player, hand, intent, request, CHECKS) != null; }
+        LivingEntity target = player;
+        if (delivery == MainDelivery.ATTACH && !(plan.effects().size() == 1
+                && plan.effects().get(0).word().key() == WordKey.DECOY)) {
+            target = aimed(player, ReworkWorldAmounts.hp(plan.effects().get(0).spatial().range()));
+            if (target == null) return reject(player, "no_target");
+        }
+        boolean started = switch (delivery) {
+            case PROJECT, SWEEP -> ReworkProjectiles.begin(player, hand, intent, request, CHECKS) != null;
             case ORBIT -> {
                 // 绕+屏 is a caster-anchored direct screen; 绕+击(/叉) are orbit carriers.
-                if (ReworkProjectiles.supported(plan)) return ReworkProjectiles.begin(player, hand, intent, request, CHECKS) != null;
-                return direct(player, hand, intent, request, player);
+                if (ReworkProjectiles.supported(plan)) yield ReworkProjectiles.begin(player, hand, intent, request, CHECKS) != null;
+                yield direct(player, hand, intent, request, player);
             }
-            case PLACE -> { return ReworkPlacements.castFromHand(player, hand, intent, request, PLACE_AUTHORITY); }
-            case CHANNEL -> { return ReworkChannels.begin(player, hand, intent, request, CHECKS) != null; }
-            case ATTACH -> {
-                // 附影 leaves the decoy at the caster's feet; every other 附 needs the body under the crosshair (待确认).
-                boolean decoy = plan.effects().size() == 1 && plan.effects().get(0).word().label().equals(WordKey.DECOY.label());
-                LivingEntity target = decoy ? player : aimed(player, ReworkWorldAmounts.hp(plan.effects().get(0).spatial().range()));
-                if (target == null) { reject(player, "no_target"); return false; }
-                if (ReworkAttachedFields.fieldSyntax(request))
-                    return ReworkAttachedFields.castFromHand(player, hand, intent, request, target, DIRECT_AUTHORITY);
-                return direct(player, hand, intent, request, target);
-            }
-            default -> { return direct(player, hand, intent, request, player); } // 自身 / 自身脉冲 / 前方定向
-        }
+            case PLACE -> ReworkPlacements.castFromHand(player, hand, intent, request, PLACE_AUTHORITY);
+            case CHANNEL -> ReworkChannels.begin(player, hand, intent, request, CHECKS) != null;
+            case ATTACH -> ReworkAttachedFields.fieldSyntax(plan.syntax())
+                    ? ReworkAttachedFields.castFromHand(player, hand, intent, request, target, DIRECT_AUTHORITY)
+                    : direct(player, hand, intent, request, target);
+            default -> direct(player, hand, intent, request, player);
+        };
+        if (!started) reject(player, "not_admitted");
+        return started;
     }
 
     private static boolean direct(ServerPlayer player, InteractionHand hand, long intent,
@@ -305,7 +326,10 @@ public final class ReworkWandCasting {
             if (cast.session().state() == ReworkCastSessions.State.ENDED) { casts.remove(cast); continue; }
             if (now < cast.session().readyTick()) continue;
             casts.remove(cast); // Before execute: native callbacks may reenter advance().
-            report(player, ReworkDirectCasts.execute(cast).status());
+            var result = ReworkDirectCasts.execute(cast);
+            var reason = cast.session().stopReason();
+            if (reason != ReworkCastSessions.Stop.NO_RESOURCES && reason != ReworkCastSessions.Stop.COOLDOWN_CHANGED)
+                report(player, result.status());
         }
         if (casts.isEmpty()) DIRECT.remove(player.getUUID());
     }
@@ -326,8 +350,9 @@ public final class ReworkWandCasting {
         if (status == ReworkDirectCasts.Status.RESISTED) reject(player, "rework_resisted");
         else if (status == ReworkDirectCasts.Status.NOT_PUBLISHED) reject(player, "rework_not_published");
     }
-    private static void reject(ServerPlayer player, String key) {
+    static boolean reject(ServerPlayer player, String key) {
         player.displayClientMessage(Component.translatable("gui.forbidden_hex.wand.cast." + key).withStyle(ChatFormatting.RED), true);
+        return false;
     }
     private static void refuse(ServerPlayer player, String reason) {
         player.displayClientMessage(Component.translatable("gui.forbidden_hex.wand.cast.rework_refused",

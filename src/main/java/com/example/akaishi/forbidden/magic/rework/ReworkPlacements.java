@@ -195,7 +195,8 @@ public final class ReworkPlacements {
             return ReworkTriggers.decoyTemplate(plan) || ReworkTriggers.region(plan);
         if (plan.syntax().mainDelivery() != MainDelivery.PLACE || plan.effects().size() != 1
                 || plan.price().packages().size() != 1) return false;
-        for (var word : plan.syntax().normalizedWords()) if (!WORDS.contains(word.label())) return false;
+        for (var word : plan.syntax().normalizedWords())
+            if (!WORDS.contains(word.label()) && !(word.key() == WordKey.RAMP && ReworkFields.rampedField(plan))) return false;
         // 旋/涛/雨 (batch 3): the field executor owns its whole admission table (including 续 and 疾/滞).
         if (ReworkFields.field(plan)) return ReworkFields.supported(plan);
         // 汲/疾/滞 are admitted for fields only; any other 置 plan with them is refused before payment.
@@ -455,7 +456,7 @@ public final class ReworkPlacements {
         boolean control = label.equals(WordKey.BIND.label()) || label.equals(WordKey.PRESS.label());
         boolean single = cast.plan.syntax().single();
         var shares = struck != null ? List.of(new Share(struck, total))
-                : select(cast.caster, at, effect, total, single, cast.facing, pulse == 0 ? null : cast.echoTarget);
+                : select(cast.caster, at, effect, total, single, cast.facing, pulse == 0 ? null : cast.echoTarget, cast.carrier);
         if (single && pulse == 0 && effect.schedule().topology() == ReworkSchedule.Topology.ECHO && !shares.isEmpty())
             cast.echoTarget = shares.get(0).target().getUUID();
         int landed = 0; ExactValue spent = ExactValue.ZERO;
@@ -813,15 +814,16 @@ public final class ReworkPlacements {
     /** {@code facing}: the caster's horizontal facing frozen at admission; orients 幕 (across it) and 线 (along it). */
     static List<Share> select(ServerPlayer caster, Vec3 anchor, ReworkCompiledPlan.Effect effect, ExactValue total, boolean single,
                               Vec3 facing) {
-        return select(caster, anchor, effect, total, single, facing, null);
+        return select(caster, anchor, effect, total, single, facing, null, null);
     }
 
-    private static List<Share> select(ServerPlayer caster, Vec3 anchor, ReworkCompiledPlan.Effect effect,
-                                      ExactValue total, boolean single, Vec3 facing, UUID target) {
+    static List<Share> select(ServerPlayer caster, Vec3 anchor, ReworkCompiledPlan.Effect effect,
+                              ExactValue total, boolean single, Vec3 facing, UUID target, ReworkCastSessions.Released carrier) {
         var found = candidates(caster, anchor, effect, facing, true);
         if (target != null) found.removeIf(candidate -> !target.equals(candidate.target().getUUID()));
         int capacity = single ? 1 : effect.spatial().targetCapacity();
-        if (found.size() > capacity) found = found.subList(0, capacity);
+        if (carrier != null) found = carrier.eligibleTargets(found, capacity, c -> c.target().getUUID());
+        else if (found.size() > capacity) found = found.subList(0, capacity);
         if (found.isEmpty()) return List.of();
         ExactValue sum = ExactValue.ZERO;
         for (var c : found) sum = sum.add(c.weight());
@@ -938,8 +940,10 @@ public final class ReworkPlacements {
     /** Free length from {@code from} along unit {@code dir}, at most {@code max}, stopping at the first collider. */
     static double reach(ServerLevel level, ServerPlayer caster, Vec3 from, Vec3 dir, double max) {
         if (!(max > 0)) return 0;
-        var hit = level.clip(new ClipContext(from, from.add(dir.scale(max)), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, caster));
-        return hit.getType() == HitResult.Type.MISS ? max : Math.min(max, hit.getLocation().distanceTo(from));
+        Vec3 to = from.add(dir.scale(max));
+        Vec3 hit = WandProjectileLaunch.clipLoadedBlocks(level,
+                new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, caster));
+        return hit.equals(to) ? max : Math.min(max, hit.distanceTo(from));
     }
 
     private static double clamp(double v, double min, double max) { return v < min ? min : v > max ? max : v; }

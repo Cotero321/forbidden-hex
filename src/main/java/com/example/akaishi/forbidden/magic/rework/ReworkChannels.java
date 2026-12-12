@@ -1,6 +1,7 @@
 package com.example.akaishi.forbidden.magic.rework;
 
 import com.example.akaishi.forbidden.magic.MagicStates;
+import com.example.akaishi.forbidden.magic.projectile.WandProjectileLaunch;
 import com.example.akaishi.forbidden.magic.rework.ReworkWordCatalog.MainDelivery;
 import com.example.akaishi.forbidden.magic.rework.ReworkWordCatalog.WordKey;
 import net.minecraft.server.level.ServerLevel;
@@ -10,7 +11,6 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.AABB;
-import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.*;
@@ -192,8 +192,8 @@ public final class ReworkChannels {
             ReworkRestraint.castAlarm(cast.caster, cast.plan[0], start);
         }
         Vec3 far = start.add(direction.scale(length));
-        var wall = level.clip(new ClipContext(start, far, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, cast.caster));
-        Vec3 end = wall.getType() == HitResult.Type.MISS ? far : wall.getLocation();
+        Vec3 end = WandProjectileLaunch.clipLoadedBlocks(level,
+                new ClipContext(start, far, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, cast.caster));
         double radius = hp(spatial.radius());
         record Candidate(LivingEntity target, double along) {}
         List<Candidate> candidates = new ArrayList<>();
@@ -213,7 +213,7 @@ public final class ReworkChannels {
         candidates.sort(Comparator.comparingDouble(Candidate::along).thenComparing(c -> c.target().getUUID()));
         // 你 (v3_3, 2026-11-27): only the first body along the beam; the pulse amount is unchanged.
         int capacity = cast.plan[0].syntax().single() ? 1 : spatial.targetCapacity();
-        if (candidates.size() > capacity) candidates = new ArrayList<>(candidates.subList(0, capacity));
+        candidates = cast.session.eligibleTargets(candidates, capacity, c -> c.target().getUUID());
         if (stream != null) stream.emit(ReworkCastFx.Phase.PULSE, end, -1, candidates.isEmpty() ? 0 : 1, (short) 0);
         if (candidates.isEmpty()) return;
         ExactValue share = due.amount().divide(candidates.size());

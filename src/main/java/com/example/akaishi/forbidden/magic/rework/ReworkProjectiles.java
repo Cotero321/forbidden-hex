@@ -64,7 +64,8 @@ public final class ReworkProjectiles {
     /** Chest/shoulder pivot below the eye; the wall test runs pivot -> tip before any entity test. */
     static final double SWEEP_PIVOT_DROP = .35;
     /** 绕 (2026-11-27, Q4=A): 绕+击 with optional 叉 only; any other 绕 effect is refused before payment. */
-    private static final Set<String> ORBIT_WORDS = Set.of(WordKey.ORBIT.label(), WordKey.STRIKE.label(), WordKey.FORK.label());
+    private static final Set<String> ORBIT_WORDS = Set.of(WordKey.ORBIT.label(), WordKey.STRIKE.label(),
+            WordKey.FORK.label(), WordKey.SUSTAIN.label());
     /** One revolution every ORBIT_PERIOD ticks around the caster's current feet, at this fraction of body height. */
     static final int ORBIT_PERIOD = 40;
     static final double ORBIT_HEIGHT_FRACTION = .55;
@@ -247,13 +248,16 @@ public final class ReworkProjectiles {
                 || !ReworkCastSessions.detached(plan)) return false;
         var effect = plan.effects().get(0);
         String label = effect.word().label();
-        // 封首批 (2026-11-26, Q1=A): 续 is admitted only for 封; its declared 40 ticks double once to 80.
+        // 爆 and 标 resolve immediately on a wall. 爆 also stops at the first body, before piercing.
+        if ((effect.word().key() == WordKey.BLAST || effect.word().key() == WordKey.MARK)
+                && hasWord(plan, WordKey.BOUNCE)) return false;
+        if (effect.word().key() == WordKey.BLAST && hasWord(plan, WordKey.PIERCE)) return false;
         boolean seal = label.equals(WordKey.SEAL.label()), mark = label.equals(WordKey.MARK.label());
         if (hasWord(plan, WordKey.CHAIN) && (!(effect.word().key() == WordKey.STRIKE || effect.word().key() == WordKey.HEAL)
                 || hasWord(plan, WordKey.BURST) || hasWord(plan, WordKey.PIERCE) || hasWord(plan, WordKey.RETURN))) return false;
         for (var word : plan.syntax().normalizedWords())
             if (!SUPPORTED.contains(word.label())
-                    && !((seal || mark) && word.key() == WordKey.SUSTAIN)
+                    && !((seal || mark || effect.word().key() == WordKey.ERODE) && word.key() == WordKey.SUSTAIN)
                     && !(effect.schedule().topology() == ReworkSchedule.Topology.BURST && word.key() == WordKey.RAMP)
                     && !(hasWord(plan, WordKey.CHARGE) && word.key() == WordKey.STEADY)) return false;
         if (mark)
@@ -811,15 +815,14 @@ public final class ReworkProjectiles {
             double distance = center.distanceTo(nearest);
             if (distance > radius) continue;
             Vec3 sample = box.getCenter();
-            if (center.distanceToSqr(sample) > 1e-8 && level.clip(new ClipContext(center, sample, ClipContext.Block.COLLIDER,
-                    ClipContext.Fluid.NONE, cast.caster)).getType() != HitResult.Type.MISS) continue;
+            if (center.distanceToSqr(sample) > 1e-8 && !clearRay(cast.caster, center, sample)) continue;
             if (!legal(cast.caster, f.effect, target)) continue; // Excluded entirely, never counted in the split.
             double w = Math.max(0, 1 - distance / radius);
             if (w <= 0) continue;
             candidates.add(new Candidate(target, distance, ReworkWorldAmounts.binary((float) w)));
         }
         candidates.sort(Comparator.comparingDouble(Candidate::distance).thenComparing(c -> c.target().getUUID()));
-        if (candidates.size() > capacity) candidates = new ArrayList<>(candidates.subList(0, capacity));
+        candidates = cast.carrier.eligibleTargets(candidates, capacity, c -> c.target().getUUID());
         ExactValue sum = ExactValue.ZERO;
         for (var c : candidates) sum = sum.add(c.weight());
         ExactValue denominator = sum.max(ExactValue.ONE);

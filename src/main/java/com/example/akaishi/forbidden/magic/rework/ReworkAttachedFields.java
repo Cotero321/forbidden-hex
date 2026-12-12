@@ -59,7 +59,8 @@ public final class ReworkAttachedFields {
                 || plan.syntax().target() != ReworkSpellNormalizer.TargetMode.DEFAULT) return false;
         if (ReworkTriggers.usesTrigger(plan)) return ReworkTriggers.markTemplate(plan);
         if (plan.effects().size() != 1) return false;
-        for (var word : plan.syntax().normalizedWords()) if (!WORDS.contains(word.label())) return false;
+        for (var word : plan.syntax().normalizedWords())
+            if (!WORDS.contains(word.label()) && !(word.key() == WordKey.RAMP && ReworkFields.rampedField(plan))) return false;
         return plan.effects().get(0).spatial().footprint() == ReworkSpatialPlan.Footprint.VORTEX && ReworkFields.supported(plan);
     }
 
@@ -69,7 +70,10 @@ public final class ReworkAttachedFields {
 
     /** Routing hint. Admission still requires a complete executable plan. */
     static boolean fieldSyntax(ReworkPlanCompiler.Request input) {
-        var syntax = ReworkSpellNormalizer.normalize(input.syntax());
+        return fieldSyntax(ReworkSpellNormalizer.normalize(input.syntax()));
+    }
+
+    static boolean fieldSyntax(ReworkSpellNormalizer.Result syntax) {
         return syntax.template() == ReworkSpellNormalizer.Template.MARK_HIT_BLAST
                 || syntax.normalizedWords().stream().anyMatch(word -> word.key() == WordKey.VORTEX);
     }

@@ -27,6 +27,9 @@ public final class ReworkServerSessions {
     private interface TransferableHost extends ReworkCastSessions.Host {
         void refundTo(ServerPlayer original,ServerPlayer target);
         void commitArmorCast();
+        boolean bindUse(ItemStack stack);
+        boolean unbindUse(ItemStack stack);
+        boolean matchesWand(ItemStack stack);
         InteractionHand hand();
         ReworkCastFx.Stream visuals();
     }
@@ -62,6 +65,45 @@ public final class ReworkServerSessions {
         if (next == MagicCastState.IDLE) STATE_MIRRORS.remove(player.getUUID());
         else STATE_MIRRORS.put(player.getUUID(), new StateMirror(player, next));
     }
+    /** Only ordinary right-click casts own a vanilla use. Charge holds start separately and release into flight. */
+    public static boolean startWandUse(ServerPlayer player, InteractionHand hand, ItemStack wand) {
+        requireThread(player);
+        var state = MagicStates.state(player);
+        if (state == null) return false;
+        if (ReworkWandCasting.isCharging(player)) return using(player, hand, wand);
+        var engine = state.reworkSessions();
+        // A zero-windup direct spell can complete inside dispatch, before vanilla use starts.
+        if (!engine.busy()) {
+            MagicCastManager.syncState(player);
+            return true;
+        }
+        if (!(engine.lifecycleHost() instanceof TransferableHost host)
+                || host.hand() != hand || !host.bindUse(wand)) return false;
+        player.startUsingItem(hand);
+        // Forge may veto the native use. Never keep a paid channel running without its hand.
+        if (using(player, hand, wand)) return true;
+        stopWandUse(player, wand);
+        return false;
+    }
+
+    private static boolean using(ServerPlayer player, InteractionHand hand, ItemStack wand) {
+        return player.isUsingItem() && player.getUsedItemHand() == hand && player.getUseItem() == wand;
+    }
+
+    public static void stopWandUse(ServerPlayer player, ItemStack wand) {
+        stopWandUse(player, wand, false);
+    }
+
+    public static void stopWandUse(ServerPlayer player, ItemStack wand, boolean released) {
+        requireThread(player);
+        var state = MagicStates.state(player);
+        if (state == null) return;
+        var engine = state.reworkSessions();
+        if (engine.busy() && engine.lifecycleHost() instanceof TransferableHost host
+                && (host.unbindUse(wand) || released && host.matchesWand(wand)))
+            engine.cancel(engine.current(), ReworkCastSessions.Stop.RELEASED, clock(player));
+    }
+
     public static ReworkCastSessions.Session begin(ServerPlayer player, InteractionHand hand, long intent,
                                                    ReworkPlanCompiler.Request input, Checks checks) {
         return begin(player,hand,intent,input,checks,false);
@@ -145,12 +187,29 @@ public final class ReworkServerSessions {
                 if (stream==null) stream=new ReworkCastFx.Stream(player,hand,request,!visual);
                 return stream;
             }
-            private boolean paidMana;
+            private boolean paidMana, paymentFailed;
+            private boolean ownsUse;
+            public boolean matchesWand(ItemStack stack) { return stack == original && !chargeRelease; }
+            public boolean bindUse(ItemStack stack) {
+                if (!matchesWand(stack) || ownsUse) return false;
+                ownsUse = true;
+                return true;
+            }
+            public boolean unbindUse(ItemStack stack) {
+                if (!ownsUse || stack != original) return false;
+                ownsUse = false;
+                return true;
+            }
             public void commitArmorCast() {
                 ArmorTraitRuntime.commitCast(player, armorCast, paidMana);
             }
             public void ended(ReworkCastSessions.Stop reason) {
+                if (unbindUse(original) && using(player, hand, original)) player.stopUsingItem();
                 syncState(player);
+                if (reason == ReworkCastSessions.Stop.NO_RESOURCES)
+                    ReworkWandCasting.reject(player, paymentFailed ? "payment_failed" : "busy");
+                else if (reason == ReworkCastSessions.Stop.COOLDOWN_CHANGED)
+                    ReworkWandCasting.reject(player, "cooldown");
                 if (reason==ReworkCastSessions.Stop.COMPLETE)
                     com.example.akaishi.forbidden.forge.CodexExperienceNotes.wandCompleted(player);
                 if (stream==null) return;
@@ -160,6 +219,7 @@ public final class ReworkServerSessions {
             }
             private boolean bound(){
                 return refundBinding.payer==player && player.isAlive() && !player.isRemoved() && player.serverLevel()==level
+                        && (!ownsUse || using(player, hand, original))
                         && (!chargeRelease || player.containerMenu==player.inventoryMenu)
                         && player.getInventory().selected==selected && player.getItemInHand(hand)==original
                         && original.getCount()==1 && same(stable,stableContents(original))
@@ -177,7 +237,7 @@ public final class ReworkServerSessions {
                 }
                 var quote=index==0?AncientCastRuntime.applySigil(price,AncientCastRuntime.activeSigil(player)):price;
                 PaymentReceipt receipt=MagicPayment.payQuoted(player,source,quote,account);
-                if (receipt==null) return null;
+                if (receipt==null) { paymentFailed=true; return null; }
                 if (index == 0) paidMana = mana && (receipt.mainPaidExact().signum() > 0 || receipt.extraPaidExact().signum() > 0);
                 return ()->{
                     MagicPayment.refund(refundBinding.payer,receipt,1);

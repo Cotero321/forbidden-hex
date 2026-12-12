@@ -54,6 +54,12 @@ final class ReworkFields {
         return footprint == Footprint.VORTEX || footprint == Footprint.WAVE || footprint == Footprint.RAIN;
     }
 
+    static boolean rampedField(ReworkCompiledPlan plan) {
+        if (!field(plan)) return false;
+        var schedule = plan.effects().get(0).schedule();
+        return schedule.rampBound() && (schedule.topology() == Topology.VORTEX || schedule.topology() == Topology.RAIN);
+    }
+
     /** Field plans this executor runs completely; everything else is refused before payment. */
     static boolean supported(ReworkCompiledPlan plan) {
         if (!field(plan) || plan.price().packages().size() != 1) return false;
@@ -175,7 +181,7 @@ final class ReworkFields {
             f.fx.emit(ReworkCastFx.Phase.PULSE, anchor, -1, 1f, (short) k);
             var pulse = f.effect.schedule().pulses().get(k);
             int slice = (int) Math.max(1, Math.min(pulse.localWindowTicks(), f.end - now));
-            var shares = ReworkPlacements.select(f.caster, anchor, f.effect, pulseShare(f, k), f.single, f.facing);
+            var shares = ReworkPlacements.select(f.caster, anchor, f.effect, pulseShare(f, k), f.single, f.facing, null, f.carrier);
             for (var share : shares) settle(f, engine, k, share.target(), share.amount(), slice, now);
         }
         return now + 1 < f.end;
@@ -251,25 +257,32 @@ final class ReworkFields {
         if (i == 0) return anchor;
         double angle = 2 * Math.PI * (i - 1) / 5;
         Vec3 l = new Vec3(-f.facing.z, 0, f.facing.x);
-        Vec3 offset = f.facing.scale(Math.cos(angle) * RAIN_RING).add(l.scale(Math.sin(angle) * RAIN_RING));
+        double ring = RAIN_RING * rainScale(f);
+        Vec3 offset = f.facing.scale(Math.cos(angle) * ring).add(l.scale(Math.sin(angle) * ring));
         return anchor.add(offset);
+    }
+
+    // Preserve the six-point pattern at radius 2 and scale the complete footprint with the bought radius.
+    private static double rainScale(State f) {
+        return ReworkWorldAmounts.hp(f.effect.spatial().radius()) / 2.0;
     }
 
     private static void land(State f, ReworkCastSessions engine, int k, Vec3 at, long now) {
         f.fx.emit(ReworkCastFx.Phase.PULSE, at, -1, 1f, (short) k);
         record Near(LivingEntity body, double distance) {}
         List<Near> near = new ArrayList<>();
-        for (LivingEntity e : f.caster.serverLevel().getEntitiesOfClass(LivingEntity.class, new AABB(at, at).inflate(RAIN_REACH),
+        double reach = RAIN_REACH * rainScale(f);
+        for (LivingEntity e : f.caster.serverLevel().getEntitiesOfClass(LivingEntity.class, new AABB(at, at).inflate(reach),
                 x -> x != f.caster && !x.isSpectator())) {
             AABB box = e.getBoundingBox();
             double dx = clamp(at.x, box.minX, box.maxX) - at.x, dy = clamp(at.y, box.minY, box.maxY) - at.y,
                     dz = clamp(at.z, box.minZ, box.maxZ) - at.z;
             double d = Math.sqrt(dx * dx + dy * dy + dz * dz);
-            if (d <= RAIN_REACH && ReworkProjectiles.legal(f.caster, f.effect, e)) near.add(new Near(e, d));
+            if (d <= reach && ReworkProjectiles.legal(f.caster, f.effect, e)) near.add(new Near(e, d));
         }
         near.sort(Comparator.comparingDouble(Near::distance).thenComparing(n -> n.body().getUUID()));
         int cap = f.single ? 1 : f.effect.spatial().targetCapacity();
-        if (near.size() > cap) near = new ArrayList<>(near.subList(0, cap));
+        near = f.carrier.eligibleTargets(near, cap, n -> n.body().getUUID());
         if (near.isEmpty()) { f.fx.emit(ReworkCastFx.Phase.RESISTED, at, -1, 0f, (short) k); return; } // Share discarded.
         ExactValue each = pulseShare(f, k).divide(near.size());
         int slice = (int) Math.max(1, Math.min(SpellReworkMath.CONTROL_SLICE_TICKS, f.end - now));

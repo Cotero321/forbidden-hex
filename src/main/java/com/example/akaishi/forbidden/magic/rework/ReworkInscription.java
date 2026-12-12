@@ -15,6 +15,10 @@ import java.util.*;
 public final class ReworkInscription {
     private ReworkInscription() {}
 
+    // Neutral parts have no optional variants. Use them only to resolve the execution shape before spending ink.
+    private static final ReworkWandProfile BASIC = ReworkWandProfile.of("forbidden_hex_wand_tip_copper",
+            "forbidden_hex_wand_handle_wood", "forbidden_hex_wand_core_string");
+
     /** 新词表 id（按目录定义顺序）。 */
     public static List<String> wordIds() {
         List<String> ids = new ArrayList<>();
@@ -71,17 +75,27 @@ public final class ReworkInscription {
         for (var d : result.diagnostics())
             if (d.kind() == ReworkSpellNormalizer.Kind.FIRST_VERSION_UNSUPPORTED)
                 return new Engraving(refused(d), List.of());
-        Set<String> effectiveWords = new HashSet<>();
-        for (var word : result.normalizedWords()) effectiveWords.add(word.id());
+        Map<String, String> bindings = new LinkedHashMap<>();
+        for (var word : result.normalizedWords()) bindings.put(word.id(), "");
         List<String> slotInks = new ArrayList<>(words.size());
         for (int i = 0; i < words.size(); i++) {
             String ink = "";
-            if (effectiveWords.contains(words.get(i))) {
+            if (bindings.containsKey(words.get(i))) {
                 ink = i < inks.size() ? inks.get(i) : "";
                 if (ink == null || MagicInkTable.get(ink) == null)
                     return new Engraving(key("fail.no_ink"), List.of());
+                bindings.put(words.get(i), ink);
             }
             slotInks.add(ink);
+        }
+        // SAN accepts every ink. The table separately checks the real core source and inventory.
+        try {
+            var request = new ReworkPlanCompiler.Request(new ReworkSpellNormalizer.Request(tokens),
+                    BASIC, "san", bindings, Map.of(), 0, 0, ExactValue.ZERO, false, Set.of());
+            if (!ReworkCorePlans.supported(ReworkPlanCompiler.compile(request)))
+                return new Engraving(ReworkCorePlans.unsupported(), List.of());
+        } catch (IllegalArgumentException invalid) {
+            return new Engraving(key("fail.rework_refused", invalid.getMessage()), List.of());
         }
         return new Engraving(null, slotInks);
     }

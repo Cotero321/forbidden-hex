@@ -147,7 +147,7 @@ public final class ReworkTriggers {
         if (!caster.serverLevel().hasChunkAt(BlockPos.containing(at))) return new Result(Status.EMPTY, 0, ExactValue.ZERO);
         var effect = blastEffect(carrier.plan());
         String id = effect.word().id();
-        var shares = ReworkPlacements.select(caster, at, effect, carrier.snapshot(id).initial(), false, facing);
+        var shares = ReworkPlacements.select(caster, at, effect, carrier.snapshot(id).initial(), false, facing, null, carrier);
         if (stream != null) stream.emit(ReworkCastFx.Phase.PULSE, at, -1, 1f, (short) 0);
         int applied = 0;
         ExactValue spent = ExactValue.ZERO;

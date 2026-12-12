@@ -44,6 +44,7 @@ public final class AkaishiInscriptionTableScreen extends AbstractContainerScreen
     private List<String> inks = List.of(), words = List.of(), categoryWords = List.of();
     private List<String> draftWords = List.of(), draftInks = List.of();
     private ReworkInscription.Engraving engraving;
+    private List<String> checkedTokens, checkedInks;
     private Component issue;
     private List<Component> hoverLines = List.of();
     private Viewport viewport = new Viewport(0, 0, 1);
@@ -76,7 +77,12 @@ public final class AkaishiInscriptionTableScreen extends AbstractContainerScreen
         draftWords = java.util.stream.IntStream.range(0, 8).mapToObj(menu::selectedWord).toList();
         draftInks = java.util.stream.IntStream.range(0, 8).mapToObj(i -> draftWords.get(i).isEmpty() ? ""
                 : menu.selectedWordInk(i).isEmpty() ? menu.selectedInk() : menu.selectedWordInk(i)).toList();
-        engraving = ReworkInscription.engraving(ReworkInscription.withTarget(draftWords, menu.targetWord()), draftInks);
+        var tokens = ReworkInscription.withTarget(draftWords, menu.targetWord());
+        if (!tokens.equals(checkedTokens) || !draftInks.equals(checkedInks)) {
+            engraving = ReworkInscription.engraving(tokens, draftInks);
+            checkedTokens = tokens;
+            checkedInks = draftInks;
+        }
         issue = engravingIssue();
         boolean product = !menu.productCore().isEmpty();
         if (product && !hadProduct) productFlashUntil = net.minecraft.Util.getMillis() + 900;

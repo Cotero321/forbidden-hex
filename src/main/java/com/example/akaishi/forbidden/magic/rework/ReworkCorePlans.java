@@ -57,10 +57,29 @@ public final class ReworkCorePlans {
         Input input = input(wand, core);
         if (input.issue() != null) return new Preview(null, input.issue());
         try {
-            return new Preview(ReworkPlanCompiler.compile(input.request()), null);
+            var plan = ReworkPlanCompiler.compile(input.request());
+            return supported(plan) ? new Preview(plan, null) : new Preview(null, unsupported());
         } catch (IllegalArgumentException invalid) {
             return new Preview(null, refused(invalid.getMessage()));
         }
+    }
+
+    /** Same structural gates as the hand dispatch. No world, target, resource or cooldown checks. */
+    static boolean supported(ReworkCompiledPlan plan) {
+        return switch (plan.syntax().mainDelivery()) {
+            case PROJECT, SWEEP -> ReworkProjectiles.supported(plan);
+            case ORBIT -> ReworkProjectiles.supported(plan) || ReworkDirectCasts.supported(plan);
+            case PLACE -> ReworkPlacements.supported(plan);
+            case CHANNEL -> ReworkChannels.supported(plan);
+            case ATTACH -> ReworkAttachedFields.fieldSyntax(plan.syntax())
+                    ? ReworkAttachedFields.supported(plan) : ReworkDirectCasts.supported(plan);
+            case SELF, SELF_PULSE, FRONT -> ReworkDirectCasts.supported(plan);
+            default -> false;
+        };
+    }
+
+    static Component unsupported() {
+        return Component.translatable("gui.forbidden_hex.wand.cast.unsupported_words");
     }
 
     private static Input failed(String key) {

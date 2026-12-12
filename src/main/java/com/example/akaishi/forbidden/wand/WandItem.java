@@ -64,8 +64,11 @@ public class WandItem extends Item {
             net.minecraft.world.level.Level level, net.minecraft.world.entity.player.Player player,
             net.minecraft.world.InteractionHand hand) {
         ItemStack wand = player.getItemInHand(hand);
-        if (!level.isClientSide() && com.example.akaishi.forbidden.magic.ancient.AncientStatuses.castBlocked(player))
+        if (player instanceof net.minecraft.server.level.ServerPlayer server
+                && com.example.akaishi.forbidden.magic.ancient.AncientStatuses.castBlocked(player)) {
+            com.example.akaishi.forbidden.magic.cast.MagicCastManager.syncState(server);
             return net.minecraft.world.InteractionResultHolder.fail(wand);
+        }
         if (player instanceof net.minecraft.server.level.ServerPlayer server && ReworkWandCasting.isCharging(server))
             return net.minecraft.world.InteractionResultHolder.fail(wand);
         ItemStack carriedSpell = spell(wand);
@@ -86,12 +89,14 @@ public class WandItem extends Item {
             return net.minecraft.world.InteractionResultHolder.consume(wand);
         }
         if (player instanceof net.minecraft.server.level.ServerPlayer server) {
-            if (com.example.akaishi.forbidden.magic.ancient.AncientCastRuntime.busy(server))
+            if (com.example.akaishi.forbidden.magic.ancient.AncientCastRuntime.busy(server)) {
+                com.example.akaishi.forbidden.magic.cast.MagicCastManager.syncState(server);
                 return net.minecraft.world.InteractionResultHolder.fail(wand);
+            }
             // 2026-11-27: the wand casts only SemanticVersion=3 cores through the rework executors (old chain kept, unused).
             if (ReworkWandCasting.castFromHand(server, hand, wand)) {
-                player.startUsingItem(hand);
-                return net.minecraft.world.InteractionResultHolder.consume(wand);
+                if (com.example.akaishi.forbidden.magic.rework.ReworkServerSessions.startWandUse(server, hand, wand))
+                    return net.minecraft.world.InteractionResultHolder.consume(wand);
             }
             com.example.akaishi.forbidden.magic.cast.MagicCastManager.syncState(server);
         }
@@ -107,17 +112,18 @@ public class WandItem extends Item {
             if (player instanceof net.minecraft.server.level.ServerPlayer server) {
                 if (ReworkWandCasting.releaseCharge(server, stack)) return;
                 com.example.akaishi.forbidden.magic.ancient.AncientCastRuntime.releaseChannel(server);
+                com.example.akaishi.forbidden.magic.rework.ReworkServerSessions.stopWandUse(server, stack, true);
             }
-            com.example.akaishi.forbidden.magic.rework.ReworkServerSessions.cancel(player,
-                    com.example.akaishi.forbidden.magic.rework.ReworkCastSessions.Stop.RELEASED);
             com.example.akaishi.forbidden.magic.cast.MagicCastManager.stop(player);
         }
     }
 
     @Override
     public void onStopUsing(ItemStack stack, net.minecraft.world.entity.LivingEntity user, int remaining) {
-        if (user instanceof net.minecraft.server.level.ServerPlayer server)
+        if (user instanceof net.minecraft.server.level.ServerPlayer server) {
             ReworkWandCasting.stopHoldingCharge(server, stack);
+            com.example.akaishi.forbidden.magic.rework.ReworkServerSessions.stopWandUse(server, stack);
+        }
     }
 
     // ==================== 三段 ====================

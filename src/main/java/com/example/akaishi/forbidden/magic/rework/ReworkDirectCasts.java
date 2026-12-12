@@ -247,9 +247,12 @@ public final class ReworkDirectCasts {
             throw error; // A spent native event is never retried/refunded or silently labelled success.
         }
     }
-    private static boolean supported(ReworkCompiledPlan plan) {
-        if (plan.effects().size()!=1 || !plan.syntax().normalizedWords().stream().allMatch(w->WORDS.contains(w.label()))) return false;
+    static boolean supported(ReworkCompiledPlan plan) {
+        if (plan.effects().size()!=1) return false;
         var effect=plan.effects().get(0);MainDelivery delivery=plan.syntax().mainDelivery();
+        boolean orbitScreen = delivery == MainDelivery.ORBIT && effect.word().key() == WordKey.SCREEN;
+        if (!plan.syntax().normalizedWords().stream().allMatch(w -> WORDS.contains(w.label())
+                || orbitScreen && w.key() == WordKey.FORK)) return false;
         // 绕 (2026-11-27, Q4=A): only 绕+屏 runs here (绕+击/叉 are carriers); any other 绕 effect is refused before payment.
         if (delivery == MainDelivery.ORBIT && !effect.word().label().equals(WordKey.SCREEN.label())) return false;
         boolean ward=effect.word().label().equals(WordKey.WARD.label());

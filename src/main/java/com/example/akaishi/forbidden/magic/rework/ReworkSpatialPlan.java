@@ -59,6 +59,14 @@ public final class ReworkSpatialPlan {
         if(words.contains(WordKey.REACH.label())) range=range.multiply(v("1.5")).min(rangeCap);
         if(words.contains(WordKey.REACH.label())&&range.equals(before)) throw bad("距离已达上限，远没有实际作用，请删除。");
         ExactValue speed=footprint==Footprint.WAVE?v(".2"):ExactValue.ONE;
+        // Only the payload ink controls flight. Structural inks affect price and shared plan CD.
+        if (delivery == MainDelivery.PROJECT) {
+            speed = speed.multiply(switch (context.wordInk().id()) {
+                case "rang" -> v(".92");
+                case "ju" -> v("1.10");
+                default -> ExactValue.ONE;
+            });
+        }
         if(words.contains(WordKey.HASTE.label()))speed=speed.multiply(v("1.4"));
         if(words.contains(WordKey.LINGER.label()))speed=speed.multiply(v(".55"));
         ExactValue coverage=ExactValue.ONE.add(v(".12").multiply(radius.multiply(radius).divide(4).subtract(ExactValue.ONE).max(ExactValue.ZERO)))
