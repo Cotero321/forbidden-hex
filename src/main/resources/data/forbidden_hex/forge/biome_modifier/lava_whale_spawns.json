@@ -1,0 +1,7 @@
+{
+  "type": "forge:add_spawns",
+  "biomes": ["forbidden_hex:ember/lava"],
+  "spawners": [
+    {"type": "forbidden_hex:lava_whale", "weight": 7, "minCount": 1, "maxCount": 1}
+  ]
+}
