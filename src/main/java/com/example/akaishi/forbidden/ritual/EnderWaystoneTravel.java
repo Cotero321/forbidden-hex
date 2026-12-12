@@ -1,6 +1,7 @@
 package com.example.akaishi.forbidden.ritual;
 
 import com.example.akaishi.forbidden.ritual.pact.LifePact;
+import com.example.akaishi.forbidden.ember.EmberGate;
 import com.mojang.logging.LogUtils;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.*;
@@ -21,9 +22,15 @@ import static com.example.akaishi.forbidden.ritual.EnderRituals.*;
 final class EnderWaystoneTravel {
     private EnderWaystoneTravel() {}
 
+    // Waystone gates are bidirectional. A gate opened from outside would also provide an exit.
+    static boolean crossesEmber(ServerLevel level, WaystoneTarget target) {
+        return (level.dimension() == EmberGate.EMBER) != (target.dimension() == EmberGate.EMBER);
+    }
+
     static @Nullable Component prepare(ServerLevel level, BlockPos core, Player actor, String type, CompoundTag state) {
         WaystoneTarget target = WaystoneTarget.find(level, core, actor);
         if (target == null) return message("mark");
+        if (crossesEmber(level, target)) return message("dimension");
         state.put("Target", target.save());
         boolean same = level.dimension().equals(target.dimension());
         if (!same && !GATE.equals(type)) return message("dimension");
@@ -52,6 +59,7 @@ final class EnderWaystoneTravel {
     static @Nullable Component check(ServerLevel level, BlockPos core, Player actor, String type, CompoundTag state) {
         var target = WaystoneTarget.read(state.getCompound("Target"));
         if (target == null || !target.equals(WaystoneTarget.find(level, core, actor))) return message("mark");
+        if (crossesEmber(level, target)) return message("dimension");
         if (state.getBoolean("TicketFailed")) return message("ticket");
         ServerLevel dest = level.getServer().getLevel(target.dimension());
         if (dest == null || (!GATE.equals(type) && dest != level)) return message("dimension");
@@ -112,6 +120,7 @@ final class EnderWaystoneTravel {
     static @Nullable Component apply(ServerLevel level, BlockPos core, Player actor, String type, CompoundTag state) {
         var target = WaystoneTarget.read(state.getCompound("Target"));
         if (target == null) return message("mark");
+        if (crossesEmber(level, target)) return message("dimension");
         ServerLevel dest = level.getServer().getLevel(target.dimension());
         if (dest == null || !target.valid(dest)) return message("unloaded");
         var members = members(level, core, actor, type, state);
@@ -144,6 +153,7 @@ final class EnderWaystoneTravel {
         return !MinecraftForge.EVENT_BUS.post(event) && event.getTargetX() == to.x && event.getTargetY() == to.y && event.getTargetZ() == to.z;
     }
     static boolean move(ServerLevel dest, LivingEntity entity, Vec3 to) {
+        if (entity.level() != dest && entity.level().dimension() == EmberGate.EMBER) return false;
         entity.stopRiding();
         entity.ejectPassengers();
         if (entity instanceof net.minecraft.world.entity.Mob mob && mob.isLeashed()) mob.dropLeash(true, true);

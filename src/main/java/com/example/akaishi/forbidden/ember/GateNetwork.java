@@ -205,7 +205,8 @@ public final class GateNetwork extends SavedData {
 
     @SubscribeEvent
     public static void blockOtherTravel(EntityTravelToDimensionEvent event) {
-        if (event.getEntity().level().dimension() == EmberGate.EMBER && crossing.get() != event.getEntity()
+        if (event.getEntity().level().dimension() == EmberGate.EMBER && event.getDimension() != EmberGate.EMBER
+                && crossing.get() != event.getEntity()
                 && event.getEntity().isAlive()) event.setCanceled(true);
     }
 

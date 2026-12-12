@@ -48,7 +48,12 @@ public final class EmberSurvival {
 
     @SubscribeEvent
     public static void spawn(PlayerSetSpawnEvent event) {
-        if (event.getSpawnLevel() == EmberGate.EMBER && event.getNewSpawn() != null) event.setCanceled(true);
+        // The vanilla player save already holds the original dimension, position, angle and forced flag.
+        // A null spawn is also a write: Forge reports the Overworld when clearing the old location.
+        var player = event.getEntity();
+        if ((player.level().dimension() == EmberGate.EMBER && player.isAlive())
+                || (event.getSpawnLevel() == EmberGate.EMBER && event.getNewSpawn() != null))
+            event.setCanceled(true);
     }
 
     private static ItemStack protection(ServerPlayer player) {

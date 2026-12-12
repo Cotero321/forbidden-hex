@@ -66,6 +66,10 @@ public final class EnderGates {
     static boolean await(ServerLevel origin, BlockPos core, CompoundTag state) {
         var target = WaystoneTarget.read(state.getCompound("Target"));
         if (target == null || state.getBoolean("TicketFailed")) return false;
+        if (EnderWaystoneTravel.crossesEmber(origin, target)) {
+            release(origin, state);
+            return false;
+        }
         ServerLevel dest = origin.getServer().getLevel(target.dimension());
         if (dest == null) return false;
         var chunk = new ChunkPos(target.pos());
@@ -109,6 +113,7 @@ public final class EnderGates {
         return new Mouth(world, anchor.immutable(), cloud);
     }
     static @Nullable Component open(ServerLevel level, BlockPos core, Player actor, ServerLevel dest, WaystoneTarget target, CompoundTag state) {
+        if (EnderWaystoneTravel.crossesEmber(level, target)) return message("dimension");
         if (!available(level, target, state)) return message("gate_busy");
         if (id(state) == null) state.putUUID("GateId", UUID.randomUUID());
         UUID key = id(state);
@@ -155,7 +160,8 @@ public final class EnderGates {
             Gate gate = GATES.get(key);
             if (gate.first.world.getServer() != server) continue;
             var actor = server.getPlayerList().getPlayer(gate.owner);
-            if (actor == null || !valid(gate.first) || !valid(gate.second) || !gate.target.valid(gate.second.world)
+            if (actor == null || EnderWaystoneTravel.crossesEmber(gate.first.world, gate.target)
+                    || !valid(gate.first) || !valid(gate.second) || !gate.target.valid(gate.second.world)
                     || !(gate.first.world.getBlockEntity(gate.first.anchor) instanceof RitualCoreBlockEntity core)
                     || core.run() == null) {
                 close(key);
