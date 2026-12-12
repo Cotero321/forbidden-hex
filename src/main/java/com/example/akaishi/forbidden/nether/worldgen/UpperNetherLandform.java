@@ -23,6 +23,14 @@ public record UpperNetherLandform(DensityFunction rawHeight, DensityFunction hum
     public double compute(FunctionContext context) {
         int x = context.blockX();
         int z = context.blockZ();
+        // Keep the royal basin, its transition and the nearby shaft approaches intact.
+        // Elsewhere T1 still needs solid ground at Y=138 (feet at 139).
+        int dx = x - NetherLandmarkPlanner.SINGLE_PALACE_CORE_X;
+        int dz = z - NetherLandmarkPlanner.SINGLE_PALACE_CORE_Z;
+        int distance = Math.max(Math.max(-dx, -dz), Math.max(dx, dz) - NetherLandmarkPlanner.PALACE_SIZE);
+        int margin = NetherLandmarkPlanner.PALACE_TRANSITION + 128;
+        double retain = 1 - smooth(margin, margin + 192, distance);
+        if (retain == 0) return 139;
         double broad = broadNoise.getValue(x, 0, z);
         // Stretch and rotate the valley axis. The same winding contours run through adjacent biomes.
         double ridge = ridgeNoise.getValue(.85 * x + .35 * z, 0, .42 * z - .18 * x);
@@ -53,7 +61,8 @@ public record UpperNetherLandform(DensityFunction rawHeight, DensityFunction hum
         double terrace = 157 + 12 * smooth(-.31 - edgeWidth, -.31 + edgeWidth, broad)
                 + 12 * smooth(.03 - edgeWidth, .03 + edgeWidth, broad)
                 + 11 * smooth(.39 - edgeWidth, .39 + edgeWidth, broad);
-        return Mth.lerp(smooth(.40, .70, tableRegion.compute(context)), height, terrace);
+        double original = Mth.lerp(smooth(.40, .70, tableRegion.compute(context)), height, terrace);
+        return retain == 1 ? original : Mth.lerp(retain, 139, original);
     }
 
     private static double smooth(double start, double end, double value) {

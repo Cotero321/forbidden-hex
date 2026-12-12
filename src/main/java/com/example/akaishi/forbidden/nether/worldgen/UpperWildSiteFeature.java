@@ -49,7 +49,7 @@ public final class UpperWildSiteFeature extends Feature<NoneFeatureConfiguration
         String habitat = habitat(world, ground);
         if (!HABITATS.contains(habitat)) return false;
         var kind = choose(habitat, random);
-        if (EmberSettlement.reserved(world, owner)) return false;
+        if (EmberSettlement.reserved(world, owner) || IncinerationRuinStructure.present(world, owner)) return false;
         List<NetherEcologyReservations.Mask> masks = List.of();
         return placeAt(world, owner, ground.above(), kind, random.nextInt(3),
                 Rotation.values()[random.nextInt(4)], masks, random) > 0;

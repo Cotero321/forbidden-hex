@@ -15,6 +15,7 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.WorldGenLevel;
+import net.minecraft.world.level.biome.Climate;
 import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity;
@@ -57,12 +58,15 @@ public final class EmberSettlement {
 
     private static BlockPos villageSite(ServerLevel level, int rx, int rz) {
         if (!EMBER.equals(level.dimension().location())) return null;
-        var random = RandomSource.create(level.getSeed() ^ Mth.getSeed(rx, 5843, rz));
+        return villageSite(level.getSeed(), level.getChunkSource().randomState().sampler(), rx, rz);
+    }
+
+    private static BlockPos villageSite(long seed, Climate.Sampler sampler, int rx, int rz) {
+        var random = RandomSource.create(seed ^ Mth.getSeed(rx, 5843, rz));
         if (random.nextInt(100) >= 65) return null;
         int cx = rx * CELL + 7 + random.nextInt(21);
         int cz = rz * CELL + 7 + random.nextInt(20);
         var site = new ChunkPos(cx, cz).getBlockAt(8, -9 - random.nextInt(12), 8);
-        var sampler = level.getChunkSource().randomState().sampler();
         var at = new DensityFunction.SinglePointContext(site.getX(), 0, site.getZ() - 32);
         // Avoid the wettest marshes and major volcanic ridges at the head frame.
         if (sampler.temperature().compute(at) > .35 || sampler.humidity().compute(at) > .46) return null;
@@ -92,14 +96,20 @@ public final class EmberSettlement {
     }
 
     private static BlockPos plan(WorldGenLevel level, ChunkPos chunk) {
+        if (!EMBER.equals(level.getLevel().dimension().location())) return null;
+        return plan(level.getSeed(), level.getLevel().getChunkSource().randomState().sampler(), chunk);
+    }
+
+    static BlockPos plan(long seed, Climate.Sampler sampler, ChunkPos chunk) {
         int rx = Math.floorDiv(chunk.x, CELL), rz = Math.floorDiv(chunk.z, CELL);
-        var site = villageSite(level.getLevel(), rx, rz);
+        var site = villageSite(seed, sampler, rx, rz);
         if (site == null) return null;
         int dx = chunk.x - (site.getX() >> 4), dz = chunk.z - (site.getZ() >> 4);
         if (Math.abs(dx) <= 3 && dz >= -5 && dz <= 2
                 || dx >= 3 && dx <= 5 && Math.abs(dz) <= 1
-                || dx == 0 && dz >= 2 && dz <= 8) return site;
-        if (Math.abs(dx) <= 6 && dz >= -7 && dz <= 8 && hasCity(level.getSeed(), rx, rz)) return site;
+                || dx == 0 && dz >= 2 && dz <= 8
+                || EmberDeepLayout.campChunk(dx, dz)) return site;
+        if (Math.abs(dx) <= 6 && dz >= -7 && dz <= 8 && hasCity(seed, rx, rz)) return site;
         return null;
     }
 
@@ -118,6 +128,8 @@ public final class EmberSettlement {
             if (chunk.equals(new ChunkPos(east.north(32)))) {
                 new EmberSettlement(level, east, chunk).well(0);
             }
+        } else if (EmberDeepLayout.campChunk(chunk.x - (site.getX() >> 4), chunk.z - (site.getZ() >> 4))) {
+            new EmberDeepLayout(level, site, chunk).camp();
         }
     }
 
@@ -288,22 +300,28 @@ public final class EmberSettlement {
     }
 
     private void descent() {
-        // Two blocks per rise. End on an open observation deck in the lower cavern band.
+        // Both branches leave through the west window of the landing.
         for (int z = Math.max(27, z0); z <= Math.min(121, z1); z++) {
             int y = -((z - 27) / 2);
             box(-3, y-1, z, 3, y, z, PAVING);
             box(-3, y+1, z, 3, y+5, z, AIR);
             for (int x : new int[]{-3,3}) {
-                set(x, y+1, z, FENCE);
+                if (z >= 35) box(x, y+1, z, x, y+5, z, Blocks.GLASS.defaultBlockState());
+                else set(x, y+1, z, FENCE);
                 if (z % 6 == 0) {
                     box(x, y+1, z, x, y+5, z, beam);
                     set(x, y+3, z, LIGHT);
                 }
             }
+            if (z >= 35) box(-3, y+6, z, 3, y+6, z, BRICK);
             if (z % 6 == 0) box(-3, y+5, z, 3, y+5, z, beam);
         }
         box(-6, -48, 122, 6, -47, 132, BRICK);
         box(-6, -46, 122, 6, -39, 132, AIR);
+        box(-6, -41, 122, 6, -41, 132, BRICK);
+        for (int x : new int[]{-6,6}) box(x, -46, 122, x, -42, 132, Blocks.GLASS.defaultBlockState());
+        for (int z : new int[]{122,132}) box(-6, -46, z, 6, -42, z, BRICK);
+        box(-2, -46, 122, 2, -42, 122, AIR);
         for (int x : new int[]{-5,5}) {
             box(x, -46, 130, x, -43, 130, beam);
             set(x, -42, 130, LIGHT);

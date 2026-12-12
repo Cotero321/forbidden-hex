@@ -91,6 +91,77 @@ final class EmberDeepLayout {
         if (overlaps(-36, 8, 36, 89)) tomb();
     }
 
+    // Site is at (8,8) within its chunk. Include the optional crypt in the same reservation.
+    static boolean campChunk(int dx, int dz) {
+        return dz == 8 && dx >= -3 && dx <= 0
+                || dx == -3 && dz >= 4 && dz <= 7
+                || dz >= 4 && dz <= 5 && dx >= -4 && dx <= -1;
+    }
+
+    void camp() {
+        int landing = site.getY() - 47, turn = landing - 20, y = turn - 18;
+        approach(landing, -48, turn);
+        route(-48, turn, 6, -48, y, 48, true);
+        coveredBend(-48, turn);
+        marker(-46, turn, 6, Direction.EAST);
+        if (!overlaps(-60, 48, -10, 68)) return;
+
+        chamber(-60, y, 48, -36, y+10, 68);
+        fill(-50, y+1, 48, -46, y+5, 48, AIR);
+        marker(-48, y, 50, Direction.SOUTH);
+        for (int x : new int[]{-56, -40}) {
+            for (int d : new int[]{51, 64}) {
+                fill(x, y+1, d, x, y+9, d, BEAM);
+                set(x, y+4, d, LIGHT);
+            }
+            fill(x-2, y+5, 51, x+2, y+5, 64, WOOD);
+            fill(x-1, y+1, 53, x+1, y+1, 53, WOOD);
+        }
+        fill(-59, y+1, 62, -56, y+2, 66, WORN);
+        fill(-55, y+1, 63, -54, y+1, 65, WORN);
+        fill(-52, y+1, 56, -52, y+1, 60, WOOD);
+        fill(-46, y+1, 56, -46, y+1, 60, WOOD);
+        set(-49, y+1, 58, Blocks.CAMPFIRE.defaultBlockState().setValue(BlockStateProperties.LIT, false));
+        set(-41, y+1, 63, Blocks.CRAFTING_TABLE.defaultBlockState());
+        loot(-39, y+1, 63, "waystation");
+        // The failed excavation is the end of the road. Only a side entrance can open.
+        for (int i = 0; i < 3; i++)
+            fill(-52+i, y+1, 64+i, -44-i, y+1+i, 67, Blocks.COBBLED_DEEPSLATE.defaultBlockState());
+        if (net.minecraft.util.RandomSource.create(level.getSeed() ^ Mth.getSeed(site)).nextInt(3) == 0)
+            sideCrypt(y);
+    }
+
+    private void sideCrypt(int y) {
+        route(-36, y, 58, -24, y-3, 58, true);
+        y -= 3;
+        chamber(-24, y, 49, -10, y+8, 67);
+        fill(-24, y+1, 56, -24, y+4, 60, AIR);
+        for (int d : new int[]{52, 64}) {
+            for (int x : new int[]{-21, -17}) {
+                fill(x-1, y+1, d-1, x+1, y+1, d+1, WORN);
+                fill(x, y+2, d-1, x, y+2, d+1, TRIM);
+            }
+            set(-19, y+7, d, LIGHT);
+        }
+        fill(-15, y+1, 50, -15, y+7, 66, TILE);
+        fill(-15, y+1, 57, -15, y+3, 59, AIR);
+        set(-11, y+4, 58, LIGHT);
+        loot(-12, y+1, 58, "tomb");
+    }
+
+    private void approach(int landing, int x, int y) {
+        route(0, landing, 6, x, y, 6, true);
+        fill(-3, landing+1, 4, 0, landing+5, 9, AIR);
+        marker(-2, landing, 6, Direction.WEST);
+    }
+
+    private void coveredBend(int x, int y) {
+        chamber(x-3, y, 3, x+3, y+6, 9);
+        fill(x+3, y+1, 4, x+3, y+5, 8, AIR);
+        fill(x-2, y+1, 9, x+2, y+5, 9, AIR);
+        set(x, y, 6, LIGHT);
+    }
+
     private void roads() {
         // Open two connected galleries under the village. The west basin is sealed on all sides.
         fill(-46, -128, 30, 46, -91, 109, AIR);
@@ -111,7 +182,7 @@ final class EmberDeepLayout {
         }
 
         int landing = site.getY() - 47;
-        route(0, landing, 6, -62, -88, 6, true);
+        approach(landing, -62, -88);
         route(-62, -88, 6, -62, -100, 38, true);
         route(-62, -100, 38, 40, -100, 38, false);
         route(-40, -122, 102, 40, -122, 102, false);
@@ -141,15 +212,13 @@ final class EmberDeepLayout {
             set(a, -141, 164, LIGHT);
             loot(a+4, -146, 164, s < 0 ? "tomb" : "excavation");
         }
-        junction(-62, -88, 6);
+        coveredBend(-62, -88);
         junction(-62, -100, 38);
         route(40, -100, 38, 40, -100, 29, false);
         route(40, -100, 29, 64, -100, 29, true);
         junction(40, -100, 38);
         junction(40, -100, 29);
         junction(61, -100, 29);
-        // Keep both ends of the existing observation deck accessible.
-        fill(-4, landing+1, 4, 1, landing+5, 8, AIR);
         if (overlaps(-10, 41, 10, 59)) wayside();
         if (overlaps(-69, 150, -43, 178)) foundry();
         if (overlaps(43, 154, 67, 174)) surveyShaft();
@@ -286,6 +355,21 @@ final class EmberDeepLayout {
         junction(0, -214, 86);
         marker(0, -184, 38, Direction.NORTH);
         marker(0, -214, 88, Direction.NORTH);
+        drain();
+    }
+
+    private void drain() {
+        // A stepped channel follows the east wall of the covered approach. Cap each
+        // step so flowing sinking water cannot enter the stairs or the city gate.
+        for (int d = 63; d <= 85; d++) {
+            int y = -198 - 16 * Mth.clamp(d - 63, 0, 20) / 20;
+            fill(3, y-4, d, 7, y+3, d, WORN);
+            if (d == 63 || d == 85) continue;
+            fill(4, y-2, d, 6, y, d, water);
+            fill(4, y+1, d, 6, y+2, d, AIR);
+            fill(3, y, d, 3, y+3, d, d % 5 == 0 ? TRIM : GLASS);
+            set(5, y+3, d, d % 5 == 0 ? LIGHT : COPPER);
+        }
     }
 
     private void city() {

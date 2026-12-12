@@ -30,6 +30,10 @@ public final class EmberEcology extends Feature<NoneFeatureConfiguration> {
         RandomSource random = ctx.random();
         BlockPos center = chunk.getMiddleBlockPosition(0);
         EmberBasins.place(world, chunk);
+        if (IncinerationRuinStructure.present(world, chunk)) {
+            EmberMinerals.place(world, chunk);
+            return true;
+        }
         boolean landmark = EmberLandmarks.place(world, chunk);
         EmberMinerals.place(world, chunk);
         int x = center.getX() + random.nextInt(3) - 1;

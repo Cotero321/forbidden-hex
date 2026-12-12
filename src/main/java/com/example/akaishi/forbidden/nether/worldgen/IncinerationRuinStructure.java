@@ -4,7 +4,13 @@ import com.mojang.serialization.Codec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.QuartPos;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.level.block.Blocks;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.WorldGenLevel;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.server.level.WorldGenRegion;
 import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructureType;
@@ -17,48 +23,32 @@ public final class IncinerationRuinStructure extends Structure {
     public IncinerationRuinStructure(StructureSettings settings) { super(settings); }
     @Override public StructureType<?> type() { return NetherWorldgen.INCINERATION_RUIN.get(); }
 
+    private static final ResourceKey<NoiseGeneratorSettings> EMBER =
+            ResourceKey.create(Registries.NOISE_SETTINGS,
+                    new ResourceLocation("forbidden_hex", "ember"));
+
     @Override protected Optional<GenerationStub> findGenerationPoint(GenerationContext c) {
-        if (!(c.chunkGenerator() instanceof NoiseBasedChunkGenerator gen)
-                || !(NetherWorldgen.isG11F(gen) || NetherWorldgen.isG14(gen))
-                || !(NetherWorldgen.originalBiomeSource(gen.getBiomeSource()) instanceof PlannedNetherBiomeSource)
-                || c.heightAccessor().getMinBuildHeight() != 0 || c.heightAccessor().getHeight() != 256) return Optional.empty();
+        if (!(c.chunkGenerator() instanceof NoiseBasedChunkGenerator gen) || !gen.stable(EMBER)) return Optional.empty();
+        var chunk = c.chunkPos();
         var placement = PerChunkLandmarkPlacement.find(c.registryAccess(), RUIN_SET);
-        if (placement != null && !placement.rolls(c.seed(), c.chunkPos().x, c.chunkPos().z)) return Optional.empty();
-        var passageSet = NetherWorldgen.isG14(gen)
-                ? PerChunkLandmarkPlacement.PASSAGE_SET : PerChunkLandmarkPlacement.PASSAGE_F_SET;
-        var passagePlacement = PerChunkLandmarkPlacement.find(c.registryAccess(), passageSet);
-        if (passagePlacement != null) {
-            // Keep the entire ruin outside the shaft/settlement reservation, even across chunk borders.
-            for (int dz = -3; dz <= 3; dz++) for (int dx = -3; dx <= 3; dx++)
-                if (passagePlacement.rolls(c.seed(), c.chunkPos().x + dx, c.chunkPos().z + dz)) return Optional.empty();
-        }
-        int x = c.chunkPos().getMiddleBlockX(), z = c.chunkPos().getMiddleBlockZ();
-        var center = gen.getBaseColumn(x, z, c.heightAccessor(), c.randomState());
-        int feet = 0;
-        for (int y = 252; y >= 131; y--) {
-            var state = center.getBlock(y);
-            if (!state.isAir()) {
-                if (state.getFluidState().isEmpty() && state.canOcclude() && !state.is(Blocks.BEDROCK)) feet = y + 1;
-                break;
-            }
-        }
-        if (feet < 132 || feet > 238 || !c.validBiome().test(c.biomeSource().getNoiseBiome(
-                QuartPos.fromBlock(x), QuartPos.fromBlock(feet), QuartPos.fromBlock(z), c.randomState().sampler()))) return Optional.empty();
-        var site = new NetherLandmarkPlanner.Area(x-7L, z-7L, x+8L, z+8L);
-        var planning = NetherPlanningContext.forG11(gen, c.randomState());
-        for (var palace : planning.nearbyPalaces(x, z)) {
-            if (palace.status() == NetherLandmarkPlanner.Status.PENDING_TERRAIN
-                    && palace.reservation().overlaps(site.expand(24))) return Optional.empty();
-        }
-        if (passagePlacement == null) {
-            for (int rz = NetherLandmarkPlanner.passageRegionAt(z-70); rz <= NetherLandmarkPlanner.passageRegionAt(z+70); rz++)
-                for (int rx = NetherLandmarkPlanner.passageRegionAt(x-70); rx <= NetherLandmarkPlanner.passageRegionAt(x+70); rx++)
-                    for (var passage : planning.passages(rx, rz))
-                        if (Math.abs(passage.x()-x) < 60 && Math.abs(passage.z()-z) < 60) return Optional.empty();
-        }
-        if (T1PassageStructure.protectedStartNearby(c, x, z, 8)) return Optional.empty();
+        if (placement != null && !placement.rolls(c.seed(), chunk.x, chunk.z)) return Optional.empty();
+        int x = chunk.getMiddleBlockX(), z = chunk.getMiddleBlockZ();
+        var sampler = c.randomState().sampler();
+        if (EmberSettlement.plan(c.seed(), sampler, chunk) != null) return Optional.empty();
+        var vent = EmberBasins.vent(sampler, chunk);
+        if (vent != null && Math.hypot(x - vent.x(), z - vent.z()) < 90) return Optional.empty();
+        int feet = gen.getBaseHeight(x, z, Heightmap.Types.WORLD_SURFACE_WG,
+                c.heightAccessor(), c.randomState());
+        if (feet < 60 || feet > 244 || !c.validBiome().test(c.biomeSource().getNoiseBiome(
+                QuartPos.fromBlock(x), QuartPos.fromBlock(feet), QuartPos.fromBlock(z), sampler))) return Optional.empty();
         if (!RuinFootprintSurvey.fits(gen, c, x, feet, z)) return Optional.empty();
         BlockPos home = new BlockPos(x, feet, z);
         return Optional.of(new GenerationStub(home, builder -> builder.addPiece(new IncinerationRuinPiece(home))));
+    }
+
+    static boolean present(WorldGenLevel world, ChunkPos chunk) {
+        var manager = world.getLevel().structureManager();
+        if (world instanceof WorldGenRegion region) manager = manager.forWorldGenRegion(region);
+        return !manager.startsForStructure(chunk, s -> s instanceof IncinerationRuinStructure).isEmpty();
     }
 }

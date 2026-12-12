@@ -20,7 +20,8 @@ public final class SinkingSpringFeature extends Feature<NoneFeatureConfiguration
         int x = chunk.getMinBlockX() + 4 + ctx.random().nextInt(8);
         int z = chunk.getMinBlockZ() + 4 + ctx.random().nextInt(8);
         var bank = new BlockPos(x, world.getHeight(Heightmap.Types.OCEAN_FLOOR_WG, x, z) - 1, z);
-        if (bank.getY() < 12 || bank.getY() > 239 || EmberSettlement.reserved(world, chunk) || !natural(world, bank)
+        if (bank.getY() < 12 || bank.getY() > 239 || EmberSettlement.reserved(world, chunk)
+                || IncinerationRuinStructure.present(world, chunk) || !natural(world, bank)
                 || !world.getBiome(bank).is(net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.BIOME,
                         new net.minecraft.resources.ResourceLocation("forbidden_hex", "sinking_springs")))) return false;
         for (BlockPos p : BlockPos.betweenClosed(bank.offset(-2,-2,-2), bank.offset(2,0,2))) {
