@@ -1,4 +1,6 @@
 {
+  "block.forbidden_hex.heartcap": "Heartcap",
+  "message.forbidden_hex.heartcap_parasite": "This cap is infested. Clean it with ember salt before harvesting.",
   "block.forbidden_hex.lava_ebb": "Lava Ebb",
   "block.forbidden_hex.harbor_ebb": "Harbor Ebb",
   "event.forbidden_hex.ember.lava_tide.warn": "The lava sea is starting to recede.",

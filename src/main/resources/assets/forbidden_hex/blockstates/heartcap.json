@@ -1,0 +1,28 @@
+{
+  "variants": {
+    "age=0,infested=false": {
+      "model": "forbidden_hex:block/heartcap_0"
+    },
+    "age=0,infested=true": {
+      "model": "forbidden_hex:block/heartcap_0_infested"
+    },
+    "age=1,infested=false": {
+      "model": "forbidden_hex:block/heartcap_1"
+    },
+    "age=1,infested=true": {
+      "model": "forbidden_hex:block/heartcap_1_infested"
+    },
+    "age=2,infested=false": {
+      "model": "forbidden_hex:block/heartcap_2"
+    },
+    "age=2,infested=true": {
+      "model": "forbidden_hex:block/heartcap_2_infested"
+    },
+    "age=3,infested=false": {
+      "model": "forbidden_hex:block/heartcap_3"
+    },
+    "age=3,infested=true": {
+      "model": "forbidden_hex:block/heartcap_3_infested"
+    }
+  }
+}

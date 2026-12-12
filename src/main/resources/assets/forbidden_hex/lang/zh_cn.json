@@ -1,4 +1,6 @@
 {
+  "block.forbidden_hex.heartcap": "地心灯菌",
+  "message.forbidden_hex.heartcap_parasite": "菌盖已被寄生，用烬盐清除后再采收。",
   "block.forbidden_hex.lava_ebb": "熔岩退潮区",
   "block.forbidden_hex.harbor_ebb": "港湾退潮区",
   "event.forbidden_hex.ember.lava_tide.warn": "熔岩海面开始回落。",

@@ -22,6 +22,7 @@ import java.util.List;
 import java.util.function.Supplier;
 
 public final class UpperFarmContent {
+    public static RegistrySupplier<HeartcapBlock> HEARTCAP;
     public static RegistrySupplier<Block> FARMLAND, EMBER_WOOL;
     public static RegistrySupplier<Item> ASH_WHEAT, COPPERHEART_POTATO, VELVET_BEAN, LANTERN_FRUIT, RUST_PEPPER;
     public static RegistrySupplier<Item> FLATBREAD, BAKED_POTATO, BEAN_STEW, LANTERN_PIE, PEPPER_ROAST;
@@ -74,6 +75,8 @@ public final class UpperFarmContent {
         var blocks = manager.get(Registries.BLOCK);
         var items = manager.get(Registries.ITEM);
         FARMLAND = blocks.register(id("ash_farmland"), AshFarmlandBlock::new);
+        HEARTCAP = blocks.register(id("heartcap"), HeartcapBlock::new);
+        item(items, "heartcap", () -> new BlockItem(HEARTCAP.get(), food(3, .4F)));
         EMBER_WOOL = blocks.register(id("ember_wool"), () -> new Block(BlockBehaviour.Properties.copy(Blocks.BROWN_WOOL)));
         item(items, "ash_farmland", () -> new BlockItem(FARMLAND.get(), new Item.Properties()));
         item(items, "ember_wool", () -> new BlockItem(EMBER_WOOL.get(), new Item.Properties()));

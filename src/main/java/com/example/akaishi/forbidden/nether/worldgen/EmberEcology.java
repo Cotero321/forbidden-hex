@@ -1,5 +1,6 @@
 package com.example.akaishi.forbidden.nether.worldgen;
 
+import com.example.akaishi.forbidden.nether.survival.UpperFarmContent;
 import com.example.akaishi.forbidden.nether.NetherTerrainBlocks;
 import com.example.akaishi.forbidden.nether.vegetation.NetherVegetation;
 import net.minecraft.core.BlockPos;
@@ -151,7 +152,7 @@ public final class EmberEcology extends Feature<NoneFeatureConfiguration> {
                     if (large && height >= 23 && world.getBlockState(base).isSolidRender(world, base))
                         heartFungus(world, base, Math.min(height - 3, 20 + random.nextInt(41)), random);
                     else if (world.getBlockState(base).is(Blocks.WARPED_NYLIUM))
-                        air(world, base.above(), Blocks.WARPED_FUNGUS.defaultBlockState());
+                        air(world, base.above(), UpperFarmContent.HEARTCAP.get().wild(random.nextInt(6)==0));
                 }
                 case "pillars" -> {
                     if (height < 110 && world.getFluidState(base.above(height + 1)).isEmpty()) for (int i = 1; i <= height; i++) {
@@ -203,7 +204,9 @@ public final class EmberEcology extends Feature<NoneFeatureConfiguration> {
                 if (!world.getBlockState(p).is(Blocks.RED_MUSHROOM_BLOCK)) continue;
                 air(world, p.below(), d >= r*r ? cap : (Math.abs(x) == r-1 && z == 0
                         ? Blocks.SHROOMLIGHT.defaultBlockState() : gills));
-                if (d < r*r/2 && random.nextInt(6) == 0 && Blocks.BROWN_MUSHROOM.defaultBlockState()
+                if (d > 1 && d < r*r && random.nextInt(9) == 0)
+                    air(world, p.above(), UpperFarmContent.HEARTCAP.get().wild(random.nextInt(6)==0));
+                else if (d < r*r/2 && random.nextInt(6) == 0 && Blocks.BROWN_MUSHROOM.defaultBlockState()
                         .canSurvive(world, p.above())) air(world, p.above(), Blocks.BROWN_MUSHROOM.defaultBlockState());
             }
         }
