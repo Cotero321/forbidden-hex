@@ -42,6 +42,7 @@ import com.example.akaishi.forbidden.forge.nether.WitheredZombifiedPiglinSpawnRe
 import com.example.akaishi.forbidden.forge.nether.WitheredMountainHorseSpawnRegistration;
 import com.example.akaishi.forbidden.nether.ecology.GraytailRockRatEntity;
 import com.example.akaishi.forbidden.nether.ecology.LostTowner;
+import com.example.akaishi.forbidden.nether.ecology.Lightless;
 import com.example.akaishi.forbidden.nether.ecology.SinkingRay;
 import com.example.akaishi.forbidden.nether.ecology.LavaWhale;
 import com.example.akaishi.forbidden.nether.ecology.CrystalCrab;
@@ -147,6 +148,7 @@ public final class AkaishiForbiddenModForge {
 
         modBus.addListener(com.example.akaishi.forbidden.forge.magic.SpellDamageEvents::attributes);
         modBus.addListener(GraytailRockRatSpawnRegistration::register);
+        modBus.addListener(Lightless::placements);
         modBus.addListener(SinkingRay::placements);
         modBus.addListener(LavaWhale::placements);
         modBus.addListener(CrystalCrab::placements);
@@ -178,6 +180,7 @@ public final class AkaishiForbiddenModForge {
             event.put(AkaishiForbiddenEntities.CINDER_FEATHER_CROW.get(), CinderFeatherCrowEntity.createAttributes().build());
             event.put(AkaishiForbiddenEntities.GRAY_CROW.get(), CinderFeatherCrowEntity.createAttributes().build());
             event.put(AkaishiForbiddenEntities.LOST_TOWNER.get(), LostTowner.attributes().build());
+            event.put(AkaishiForbiddenEntities.LIGHTLESS.get(), Lightless.attributes().build());
             event.put(AkaishiForbiddenEntities.SINKING_RAY.get(), SinkingRay.attributes().build());
             event.put(AkaishiForbiddenEntities.LAVA_WHALE.get(), LavaWhale.attributes().build());
             event.put(AkaishiForbiddenEntities.CRYSTAL_CRAB.get(), CrystalCrab.attributes().build());
