@@ -32,13 +32,15 @@ final class EmberLandmarks {
         RandomSource r = RandomSource.create(world.getSeed() ^ Mth.getSeed(rx, 6971, rz));
         if (r.nextInt(5) >= 3) return null;
         int x = rx * 192 + 88 + r.nextInt(17), z = rz * 192 + 88 + r.nextInt(17);
-        Kind kind = switch (biome(world, x, 70, z)) {
-            case "ember/bones" -> Kind.SKELETON;
+        String surface = biome(world, x, 70, z);
+        boolean ossuary = surface.equals("ember/ossuary");
+        Kind kind = switch (surface) {
+            case "ember/bones", "ember/ossuary" -> Kind.SKELETON;
             case "ember/rift" -> Kind.ARCH;
             case "ember/grove" -> Kind.ROOT;
             default -> null;
         };
-        if (kind == null || r.nextInt(3) == 0) {
+        if (kind == null || !ossuary && r.nextInt(3) == 0) {
             if (biome(world, x, -152, z).equals("ember/lava")) kind = Kind.FALLS;
             else kind = switch (biome(world, x, -92, z)) {
                 case "ember/ravine" -> Kind.CLIFF;
@@ -48,7 +50,8 @@ final class EmberLandmarks {
         }
         if (kind == null) return null;
         int span = switch (kind) {
-            case SKELETON, ARCH, ROOT -> 45 + r.nextInt(21);
+            case SKELETON -> ossuary ? 50 + r.nextInt(22) : 45 + r.nextInt(21);
+            case ARCH, ROOT -> 45 + r.nextInt(21);
             case FALLS -> 20;
             case ISLAND -> 24;
             case CLIFF -> 48;

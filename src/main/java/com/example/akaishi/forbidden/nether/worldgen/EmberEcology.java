@@ -41,8 +41,14 @@ public final class EmberEcology extends Feature<NoneFeatureConfiguration> {
         int top = world.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x, z);
         BlockPos ground = new BlockPos(x, top - 1, z);
         boolean outpost = EmberOutpost.place(world, chunk, ground);
+        boolean free = !outpost && !landmark && !EmberSettlement.reserved(world, chunk)
+                && EmberRuins.candidate(world.getSeed(), chunk, false) == null;
         if (!landmark && !outpost && top > 12 && world.getFluidState(ground).isEmpty()) {
             switch (region(world, ground)) {
+                case "salt_flats" -> {
+                    if (free && top < 232 && world.getBlockState(ground).is(Blocks.CALCITE))
+                        EmberSaltFlats.place(world, ground, random);
+                }
                 case "grove" -> tree(world, ground, 40 + random.nextInt(26), random);
                 case "wastes" -> {
                     if (random.nextInt(7) == 0) tree(world, ground, 18 + random.nextInt(11), random);
@@ -54,10 +60,9 @@ public final class EmberEcology extends Feature<NoneFeatureConfiguration> {
             }
         }
         for (int i = 0; i < 3; i++) {
-            cavern(world, center.offset(random.nextInt(7) - 3, 0, random.nextInt(7) - 3), random);
+            cavern(world, center.offset(random.nextInt(7) - 3, 0, random.nextInt(7) - 3), random, free && i == 0);
         }
-        if (!outpost && !landmark && !EmberSettlement.reserved(world, chunk)
-                && EmberRuins.candidate(world.getSeed(), chunk, false) == null)
+        if (free)
             com.example.akaishi.forbidden.ember.EmberHabitat.plants(world, chunk, random);
         EmberSettlement.place(world, chunk);
         return true;
@@ -124,7 +129,7 @@ public final class EmberEcology extends Feature<NoneFeatureConfiguration> {
         }
     }
 
-    private static void cavern(WorldGenLevel world, BlockPos column, RandomSource random) {
+    private static void cavern(WorldGenLevel world, BlockPos column, RandomSource random, boolean large) {
         int ceiling = Integer.MIN_VALUE;
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
         for (int y = 32; y >= -234; y--) {
@@ -135,6 +140,12 @@ public final class EmberEcology extends Feature<NoneFeatureConfiguration> {
             if (height < 9 || !world.getFluidState(p).isEmpty()) continue;
             BlockPos base = p.immutable();
             switch (region(world, base.above(height / 2))) {
+                case "heart_fungi" -> {
+                    if (large && height >= 23 && world.getBlockState(base).isSolidRender(world, base))
+                        heartFungus(world, base, Math.min(height - 3, 20 + random.nextInt(41)), random);
+                    else if (world.getBlockState(base).is(Blocks.WARPED_NYLIUM))
+                        air(world, base.above(), Blocks.WARPED_FUNGUS.defaultBlockState());
+                }
                 case "pillars" -> {
                     if (height < 110 && world.getFluidState(base.above(height + 1)).isEmpty()) for (int i = 1; i <= height; i++) {
                         int radius = Math.min(i, height + 1 - i) <= 3 ? 3 : 1;
@@ -157,6 +168,35 @@ public final class EmberEcology extends Feature<NoneFeatureConfiguration> {
                                 Blocks.AMETHYST_BLOCK.defaultBlockState());
                     }
                 }
+            }
+        }
+    }
+
+    private static void heartFungus(WorldGenLevel world, BlockPos base, int height, RandomSource random) {
+        // Stay in the owner's chunk even when the sampled column is three blocks off centre.
+        int radius = Math.min(6, Math.min(Math.min(base.getX() & 15, 15 - (base.getX() & 15)),
+                Math.min(base.getZ() & 15, 15 - (base.getZ() & 15))));
+        var stem = Blocks.MUSHROOM_STEM.defaultBlockState();
+        var cap = Blocks.RED_MUSHROOM_BLOCK.defaultBlockState();
+        var gills = Blocks.NETHER_WART_BLOCK.defaultBlockState();
+        for (int i = 1; i <= height; i++)
+            disk(world, base.above(i), i <= 3 ? 2 : 1, stem);
+        int side = random.nextBoolean() ? 1 : -1;
+        for (int i = height; i >= 8; i -= 8 + random.nextInt(5)) {
+            int r = i == height ? radius : radius - 2;
+            var top = base.offset(i == height ? 0 : side * 2, i, 0);
+            side = -side;
+            for (int x = -r; x <= r; x++) for (int z = -r; z <= r; z++) {
+                int d = x*x + z*z;
+                if (d > r*r + 1) continue;
+                int y = d <= r*r/3 ? 1 : d < r*r*3/4 ? 0 : -1;
+                var p = top.offset(x, y, z);
+                air(world, p, cap);
+                if (!world.getBlockState(p).is(Blocks.RED_MUSHROOM_BLOCK)) continue;
+                air(world, p.below(), d >= r*r ? cap : (Math.abs(x) == r-1 && z == 0
+                        ? Blocks.SHROOMLIGHT.defaultBlockState() : gills));
+                if (d < r*r/2 && random.nextInt(6) == 0 && Blocks.BROWN_MUSHROOM.defaultBlockState()
+                        .canSurvive(world, p.above())) air(world, p.above(), Blocks.BROWN_MUSHROOM.defaultBlockState());
             }
         }
     }

@@ -1,0 +1,44 @@
+{
+  "has_precipitation": false,
+  "temperature": 0.9,
+  "downfall": 0,
+  "effects": {
+    "sky_color": 12417109,
+    "fog_color": 13944503,
+    "water_color": 2577243,
+    "water_fog_color": 1122859
+  },
+  "spawners": {
+    "monster": [
+      {
+        "type": "forbidden_hex:remnant_walker",
+        "weight": 55,
+        "minCount": 1,
+        "maxCount": 3
+      },
+      {
+        "type": "forbidden_hex:remnant_skeleton",
+        "weight": 30,
+        "minCount": 1,
+        "maxCount": 2
+      }
+    ]
+  },
+  "spawn_costs": {},
+  "carvers": {},
+  "features": [
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [
+      "forbidden_hex:ember/ecology"
+    ],
+    []
+  ]
+}

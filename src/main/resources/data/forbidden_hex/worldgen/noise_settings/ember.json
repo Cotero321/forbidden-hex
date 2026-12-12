@@ -188,7 +188,19 @@
               "type": "minecraft:condition",
               "if_true": {
                 "type": "minecraft:biome",
+                "biome_is": ["forbidden_hex:ember/salt_flats"]
+              },
+              "then_run": {
+                "type": "minecraft:block",
+                "result_state": {"Name": "minecraft:calcite"}
+              }
+            },
+            {
+              "type": "minecraft:condition",
+              "if_true": {
+                "type": "minecraft:biome",
                 "biome_is": [
+                  "forbidden_hex:ember/ossuary",
                   "forbidden_hex:ember/bones"
                 ]
               },
@@ -279,6 +291,7 @@
               "if_true": {
                 "type": "minecraft:biome",
                 "biome_is": [
+                  "forbidden_hex:ember/heart_fungi",
                   "forbidden_hex:ember/fungi"
                 ]
               },
