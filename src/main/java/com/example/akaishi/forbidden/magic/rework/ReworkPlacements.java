@@ -653,13 +653,16 @@ public final class ReworkPlacements {
         }
         boolean blast = effect.word().label().equals(WordKey.BLAST.label());
         if (struck != null) {
+            cast.fx.trace(from, contact, 0);
             impact(cast, engine, effect, blast ? contact : struck.position(), blast ? null : struck, now);
             return;
         }
         if (block.getType() != HitResult.Type.MISS || end.y <= cast.anchor.y + 1e-9) {
+            cast.fx.trace(from, end, 0);
             impact(cast, engine, effect, end, null, now); // Landed: 爆 blasts, 击/愈 settle in the column.
             return;
         }
+        cast.fx.trace(from, end, 0);
         cast.drop = end;
     }
 
