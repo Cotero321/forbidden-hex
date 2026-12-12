@@ -70,6 +70,13 @@ final class EmberLandmarks {
     static Footprint place(WorldGenLevel world, ChunkPos chunk) {
         Site site = site(world, chunk);
         if (site == null) return Footprint.NONE;
+        BlockPos lodge = null;
+        BlockPos nest = null;
+        if (site.kind == Kind.SKELETON && chunk.equals(new ChunkPos(new BlockPos(site.x, 0, site.z)))) {
+            int x = Mth.clamp(site.x, chunk.getMinBlockX()+6, chunk.getMaxBlockX()-6);
+            int z = Mth.clamp(site.z, chunk.getMinBlockZ()+6, chunk.getMaxBlockZ()-6);
+            lodge = EmberBoneLodge.anchor(world, x, z, site.rotate);
+        }
         var p = new BlockPos.MutableBlockPos();
         for (int x=chunk.getMinBlockX(); x<=chunk.getMaxBlockX(); x++) {
             for (int z=chunk.getMinBlockZ(); z<=chunk.getMaxBlockZ(); z++) {
@@ -87,6 +94,7 @@ final class EmberLandmarks {
                         int y = world.getHeight(Heightmap.Types.OCEAN_FLOOR_WG,x,z);
                         if (y<15 || y>217 || !world.getFluidState(p.setY(y)).isEmpty()) continue;
                         int radius = 3 + (int)(8*(1-t*t));
+                        EmberBoneLodge.fossils(world, new BlockPos(x,y,z), u, side);
                         if (side<=1) fill(world,p,y-1,y+2,Blocks.BONE_BLOCK);
                         if (u < -length+10 && side<=6 && side+Math.abs(u+length-5)<10) {
                             if (side<5 || Math.abs(u+length-4)>1) fill(world,p,y-1,y+6-side/3,Blocks.BONE_BLOCK);
@@ -94,6 +102,10 @@ final class EmberLandmarks {
                             int rise = Mth.floor(radius-Math.sqrt(radius*radius-side*side));
                             fill(world,p,y+rise-1,y+rise+1,Blocks.BONE_BLOCK);
                             if (side==radius) fill(world,p,y+rise-5,y+rise+4,Blocks.BONE_BLOCK);
+                            if (side == radius && Math.floorMod(u, 28) == 0 && Math.abs(u) > 10
+                                    && (v > curve) == (u > 0) && (x&15) >= 2 && (x&15) <= 13
+                                    && (z&15) >= 2 && (z&15) <= 13)
+                                nest = new BlockPos(x,y+rise+5,z);
                         }
                     }
                     case ARCH -> {
@@ -158,6 +170,8 @@ final class EmberLandmarks {
                 }
             }
         }
+        if (lodge != null) EmberBoneLodge.build(world, lodge, site.rotate);
+        if (nest != null) EmberBoneLodge.nest(world, nest);
         return switch (site.kind) {
             case ARCH, SKELETON, ROOT -> Footprint.SURFACE;
             default -> Footprint.UNDERGROUND;

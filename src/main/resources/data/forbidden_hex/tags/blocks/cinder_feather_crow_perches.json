@@ -1,6 +1,8 @@
 {
   "replace": false,
   "values": [
+    "minecraft:bone_block",
+    "minecraft:hay_block",
     "#forbidden_hex:duskroot_logs",
     "forbidden_hex:forbidden_hex_duskroot_foliage",
     "forbidden_hex:forbidden_hex_duskroot_planks",

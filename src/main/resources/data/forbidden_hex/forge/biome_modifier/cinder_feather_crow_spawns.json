@@ -1,6 +1,6 @@
 {
   "type": "forge:add_spawns",
-  "biomes": ["forbidden_hex:ember/grove", "forbidden_hex:ember/wastes"],
+  "biomes": ["forbidden_hex:ember/grove", "forbidden_hex:ember/wastes", "forbidden_hex:ember/bones", "forbidden_hex:ember/ossuary"],
   "spawners": [
     {
       "type": "forbidden_hex:cinder_feather_crow",
