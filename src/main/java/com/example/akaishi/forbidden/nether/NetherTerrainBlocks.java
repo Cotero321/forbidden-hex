@@ -2,11 +2,20 @@ package com.example.akaishi.forbidden.nether;
 
 import com.example.akaishi.block.AkaishiBlockRegistrar;
 import com.example.akaishi.forbidden.AkaishiForbiddenMod;
+import com.example.akaishi.forbidden.ember.EmberConstruction;
+import com.example.akaishi.forbidden.ember.EmberGate;
+import com.example.akaishi.forbidden.nether.vegetation.NetherVegetation;
 import dev.architectury.registry.registries.Registrar;
 import dev.architectury.registry.registries.RegistrarManager;
 import dev.architectury.registry.registries.RegistrySupplier;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.RandomSource;
 import net.minecraft.util.valueproviders.UniformInt;
+import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.DropExperienceBlock;
 import net.minecraft.world.level.block.FallingBlock;
@@ -32,8 +41,8 @@ public final class NetherTerrainBlocks {
 
     public static void register() {
         Registrar<Block> blocks = RegistrarManager.get(AkaishiForbiddenMod.MOD_ID).get(Registries.BLOCK);
-        ASH_SOIL = earth(blocks, "ash_soil", MapColor.TERRACOTTA_BROWN);
-        ASHEN_TURF = earth(blocks, "ashen_turf", MapColor.COLOR_GRAY);
+        ASH_SOIL = add(blocks, "ash_soil", () -> new Pasture(MapColor.TERRACOTTA_BROWN));
+        ASHEN_TURF = add(blocks, "ashen_turf", () -> new Pasture(MapColor.COLOR_GRAY));
         PACKED_ASH = earth(blocks, "packed_ash", MapColor.COLOR_GRAY);
         CINDER_SAND = add(blocks, "cinder_sand", () -> new FallingBlock(BlockBehaviour.Properties.of()
                 .mapColor(MapColor.TERRACOTTA_ORANGE).strength(.5F).sound(SoundType.SAND)));
@@ -51,8 +60,27 @@ public final class NetherTerrainBlocks {
     }
 
     private static RegistrySupplier<Block> earth(Registrar<Block> blocks, String name, MapColor color) {
-        return add(blocks, name, () -> new Block(BlockBehaviour.Properties.of()
-                .mapColor(color).strength(.6F, .6F).sound(SoundType.GRAVEL)));
+        return add(blocks, name, () -> new Block(earthProperties(color)));
+    }
+
+    private static BlockBehaviour.Properties earthProperties(MapColor color) {
+        return BlockBehaviour.Properties.of().mapColor(color).strength(.6F, .6F).sound(SoundType.GRAVEL);
+    }
+
+    /** Only grazed cells receive a scheduled tick. No random ticking across the entire biome. */
+    public static final class Pasture extends Block {
+        private Pasture(MapColor color) { super(earthProperties(color)); }
+
+        @Override public void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
+            if (level.dimension() != EmberGate.EMBER || !level.getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING))
+                return;
+            BlockPos plant = pos.above();
+            if (!level.isEmptyBlock(plant) || !level.getWorldBorder().isWithinBounds(plant)
+                    || level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, pos.getX(), pos.getZ()) != plant.getY()
+                    || EmberConstruction.nearby(level, plant)) return;
+            BlockState grass = NetherVegetation.ASH_GRASS.get().defaultBlockState();
+            if (grass.canSurvive(level, plant)) level.setBlockAndUpdate(plant, grass);
+        }
     }
 
     private static RegistrySupplier<Block> stone(Registrar<Block> blocks, String name, float hardness, MapColor color) {

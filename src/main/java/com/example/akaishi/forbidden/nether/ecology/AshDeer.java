@@ -3,6 +3,7 @@ package com.example.akaishi.forbidden.nether.ecology;
 import com.example.akaishi.forbidden.ember.EmberConstruction;
 import com.example.akaishi.forbidden.ember.EmberGate;
 import com.example.akaishi.forbidden.entity.AkaishiForbiddenEntities;
+import com.example.akaishi.forbidden.nether.NetherTerrainBlocks;
 import com.example.akaishi.forbidden.nether.survival.UpperFarmContent.CropKind;
 import com.example.akaishi.forbidden.nether.vegetation.NetherVegetation;
 import net.minecraft.core.BlockPos;
@@ -74,12 +75,13 @@ public final class AshDeer extends UpperWildAnimal implements GeoEntity {
     private final class Herd extends Goal {
         private AshDeer leader;
         private BlockPos pasture;
-        private int nextSearch, deadline, nextPath, chewing;
+        private int nextSearch, deadline, nextPath, chewing, nextGraze;
 
         Herd() { setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK)); }
 
         @Override public boolean canUse() {
-            if (tickCount < nextSearch || occupiedWithBreeding() || !(level() instanceof ServerLevel server)
+            if (tickCount < nextSearch || occupiedWithBreeding() || isLeashed() || isPassenger()
+                    || !(level() instanceof ServerLevel server)
                     || server.dimension() != EmberGate.EMBER) return false;
             nextSearch = tickCount + 40 + random.nextInt(41);
             // Stable ordering prevents pairs from choosing each other as leaders.
@@ -90,7 +92,7 @@ public final class AshDeer extends UpperWildAnimal implements GeoEntity {
             boolean leads = leader == AshDeer.this;
             leader = null;
             var origin = blockPosition();
-            for (int i = 0; i < (leads ? 37 : 25); i++) {
+            for (int i = tickCount < nextGraze ? 25 : 0; i < (leads ? 37 : 25); i++) {
                 var column = i < 25 ? origin.offset(i%5-2, 0, i/5-2)
                         : origin.offset(random.nextInt(31)-15, 0, random.nextInt(31)-15);
                 if (!server.hasChunkAt(column)) continue;
@@ -99,7 +101,7 @@ public final class AshDeer extends UpperWildAnimal implements GeoEntity {
                 if (Math.abs(p.getY()-origin.getY()) > 4 || !isWithinRestriction(p)
                         || !WitheredPigSpawns.isSafeSurface(getType(), server, p)
                         || EmberConstruction.nearby(server, p)) continue;
-                if (grass(p)) {
+                if (tickCount >= nextGraze && grass(p)) {
                     pasture = p;
                     break;
                 }
@@ -121,8 +123,9 @@ public final class AshDeer extends UpperWildAnimal implements GeoEntity {
         }
 
         @Override public boolean canContinueToUse() {
-            if (tickCount >= deadline || occupiedWithBreeding()) return false;
-            if (leader != null) return leader.isAlive() && leader.level() == level() && distanceToSqr(leader) > 12;
+            if (tickCount >= deadline || occupiedWithBreeding() || isLeashed() || isPassenger()) return false;
+            if (leader != null) return leader.isAlive() && !leader.isLeashed() && !leader.isPassenger()
+                    && leader.level() == level() && distanceToSqr(leader) > 12;
             return pasture != null && level().hasChunkAt(pasture);
         }
 
@@ -137,10 +140,14 @@ public final class AshDeer extends UpperWildAnimal implements GeoEntity {
             Vec3 at = Vec3.atBottomCenterOf(pasture);
             if (chewing > 0) {
                 if (distanceToSqr(at) > 3 || !onGround()) { deadline = tickCount; return; }
-                if (++chewing == 28 && grass(pasture) && level() instanceof ServerLevel server
+                if (++chewing == 28) nextGraze = tickCount + 200;
+                if (chewing == 28 && grass(pasture) && level() instanceof ServerLevel server
                         && !EmberConstruction.nearby(server, pasture)
                         && ForgeEventFactory.getMobGriefingEvent(server, AshDeer.this)
                         && server.destroyBlock(pasture, false, AshDeer.this)) {
+                    BlockPos soil = pasture.below();
+                    if (server.getBlockState(soil).getBlock() instanceof NetherTerrainBlocks.Pasture ground)
+                        server.scheduleTick(soil, ground, 6000 + random.nextInt(6001));
                     heal(2);
                     ate();
                 }
@@ -149,7 +156,7 @@ public final class AshDeer extends UpperWildAnimal implements GeoEntity {
             }
             if (distanceToSqr(at) <= 2.25 && onGround()) {
                 getNavigation().stop();
-                if (!grass(pasture)) { deadline = tickCount; return; }
+                if (tickCount < nextGraze || !grass(pasture)) { deadline = tickCount; return; }
                 chewing = 1;
                 deadline = tickCount + 48;
                 entityData.set(GRAZING, true);
