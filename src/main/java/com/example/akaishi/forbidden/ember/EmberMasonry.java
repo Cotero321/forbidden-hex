@@ -75,6 +75,10 @@ public final class EmberMasonry {
     public static void addCreativeItems(CreativeModeTab.Output output) {
         ALL.forEach(entry -> output.accept(entry.get()));
         output.accept(pattern.get());
+        output.accept(EmberMineralContent.RESIN.get());
+        output.accept(EmberMineralContent.ALLOY_SCRAP.get());
+        output.accept(EmberMineralContent.CRYSTAL_CLUSTER.get());
+        output.accept(EmberMineralContent.MOLTEN_NODULE.get());
     }
 
     private static BlockBehaviour.Properties stone() {

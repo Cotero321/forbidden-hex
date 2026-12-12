@@ -43,12 +43,14 @@ final class MineHoistBlock extends Block {
                 || !peer.is(this)) return notice(rider, "missing");
         if (!state.getValue(READY) || !peer.getValue(READY)) {
             var stack = rider.getMainHandItem();
+            boolean salvage = stack.is(EmberMineralContent.ALLOY_SCRAP.get());
+            int cost = salvage ? 1 : COST;
             if (!rider.mayBuild() || !level.mayInteract(rider, pos) || !level.mayInteract(rider, other)
-                    || !stack.is(UpperMiningContent.EMBER_IRON_INGOT.get()) || stack.getCount() < COST)
+                    || (!salvage && !stack.is(UpperMiningContent.EMBER_IRON_INGOT.get())) || stack.getCount() < cost)
                 return notice(rider, "repair", COST);
             level.setBlockAndUpdate(pos, state.setValue(READY, true));
             level.setBlockAndUpdate(other, peer.setValue(READY, true));
-            if (!rider.getAbilities().instabuild) stack.shrink(COST);
+            if (!rider.getAbilities().instabuild) stack.shrink(cost);
             return notice(rider, "ready");
         }
         if (!rider.getMainHandItem().isEmpty() || !rider.blockPosition().equals(pos.above())

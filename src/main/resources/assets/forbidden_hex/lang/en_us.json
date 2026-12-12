@@ -1,4 +1,8 @@
 {
+  "item.forbidden_hex.duskroot_resin": "Duskroot Resin",
+  "item.forbidden_hex.ancient_alloy_scrap": "Ancient Alloy Scrap",
+  "item.forbidden_hex.magic_stone_cluster": "Magic Stone Cluster",
+  "item.forbidden_hex.molten_nodule": "Molten Nodule",
   "block.forbidden_hex.heartcap": "Heartcap",
   "message.forbidden_hex.heartcap_parasite": "This cap is infested. Clean it with ember salt before harvesting.",
   "block.forbidden_hex.lava_ebb": "Lava Ebb",
@@ -46,7 +50,7 @@
   "block.forbidden_hex.hoist_beam": "Hoist Beam",
   "block.forbidden_hex.mine_hoist": "Survey Shaft Lift",
   "message.forbidden_hex.hoist.missing": "No matching survey lift found.",
-  "message.forbidden_hex.hoist.repair": "Hold %s Ember Iron Ingots to repair both platforms.",
+  "message.forbidden_hex.hoist.repair": "Hold 1 Ancient Alloy Scrap or %s Ember Iron Ingots to repair both platforms.",
   "message.forbidden_hex.hoist.ready": "Lift repaired. Stand on the lamp and right-click with an empty hand.",
   "message.forbidden_hex.hoist.stand": "Stand on the lift and right-click the lamp with an empty hand.",
   "message.forbidden_hex.hoist.blocked": "The shaft or landing is obstructed.",

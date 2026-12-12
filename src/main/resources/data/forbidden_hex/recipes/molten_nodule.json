@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "forbidden_hex:core_sulfur"
+    },
+    {
+      "item": "forbidden_hex:red_fire_essence"
+    },
+    {
+      "item": "minecraft:magma_block"
+    }
+  ],
+  "result": {
+    "item": "forbidden_hex:molten_nodule",
+    "count": 1
+  }
+}

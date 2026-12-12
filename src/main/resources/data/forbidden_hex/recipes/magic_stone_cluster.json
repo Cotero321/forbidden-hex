@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "forbidden_hex:forbidden_hex_magic_stone"
+    },
+    {
+      "item": "forbidden_hex:forbidden_hex_magic_stone"
+    },
+    {
+      "item": "minecraft:amethyst_cluster"
+    },
+    {
+      "item": "forbidden_hex:ember_crystal_dust"
+    }
+  ],
+  "result": {
+    "item": "forbidden_hex:magic_stone_cluster",
+    "count": 1
+  }
+}

@@ -1,4 +1,8 @@
 {
+  "item.forbidden_hex.duskroot_resin": "幽根树脂",
+  "item.forbidden_hex.ancient_alloy_scrap": "古代合金残片",
+  "item.forbidden_hex.magic_stone_cluster": "魔石结晶簇",
+  "item.forbidden_hex.molten_nodule": "熔心结核",
   "block.forbidden_hex.heartcap": "地心灯菌",
   "message.forbidden_hex.heartcap_parasite": "菌盖已被寄生，用烬盐清除后再采收。",
   "block.forbidden_hex.lava_ebb": "熔岩退潮区",
@@ -46,7 +50,7 @@
   "block.forbidden_hex.hoist_beam": "井架梁",
   "block.forbidden_hex.mine_hoist": "勘探井升降台",
   "message.forbidden_hex.hoist.missing": "未找到配对的勘探井升降台。",
-  "message.forbidden_hex.hoist.repair": "手持 %s 枚余烬铁锭修复两端升降台。",
+  "message.forbidden_hex.hoist.repair": "手持 1 枚古代合金残片或 %s 枚余烬铁锭修复两端升降台。",
   "message.forbidden_hex.hoist.ready": "升降台已修复。站在灯面上，空手右击。",
   "message.forbidden_hex.hoist.stand": "请站在升降台上，空手右击灯面。",
   "message.forbidden_hex.hoist.blocked": "井道或出口被阻挡。",

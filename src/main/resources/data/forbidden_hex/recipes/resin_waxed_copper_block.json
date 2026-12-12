@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "minecraft:copper_block"
+    },
+    {
+      "item": "forbidden_hex:duskroot_resin"
+    }
+  ],
+  "result": {
+    "item": "minecraft:waxed_copper_block",
+    "count": 1
+  }
+}
