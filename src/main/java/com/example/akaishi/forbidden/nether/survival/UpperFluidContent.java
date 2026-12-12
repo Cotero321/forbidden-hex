@@ -57,6 +57,7 @@ public final class UpperFluidContent {
         SINKING_WATER = fluids.register(id("sinking_water"), () -> new ForgeFlowingFluid.Source(properties()));
         FLOWING = fluids.register(id("flowing_sinking_water"), () -> new ForgeFlowingFluid.Flowing(properties()));
         BLOCK = registries.get(Registries.BLOCK).register(id("sinking_water"), HeavyWaterBlock::new);
+        EmberTide.register(registries.get(Registries.BLOCK));
         BUCKET = registries.get(Registries.ITEM).register(id("sinking_water_bucket"),
                 () -> new BucketItem(SINKING_WATER, new Item.Properties().craftRemainder(Items.BUCKET).stacksTo(1)));
         MinecraftForge.EVENT_BUS.addListener(UpperFluidContent::breathe);

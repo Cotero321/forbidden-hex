@@ -112,6 +112,13 @@ public final class UpperWeather {
                 && data(server).phase == Phase.STORM;
     }
 
+    static boolean receding(ServerLevel level, boolean molten) {
+        if (level.dimension() != EmberGate.EMBER || !level.getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING)) return false;
+        var forecast = data(level);
+        return forecast.disturbance == (molten ? EmberDisturbance.LAVA_TIDE : EmberDisturbance.HARBOR_TIDE)
+                && forecast.remaining / 20 > 40;
+    }
+
     private static void tick(ServerLevel level) {
         if (!supported(level)) return;
         var forecast = data(level);

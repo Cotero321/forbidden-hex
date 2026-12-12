@@ -24,12 +24,19 @@ import java.util.Locale;
 
 /** One regional event per clear interval, with a 20 second warning and 70 seconds of activity. */
 enum EmberDisturbance {
-    ASHFALL, ERUPTION, TREMOR, STILLNESS, RED_MOON;
+    ASHFALL, ERUPTION, TREMOR, STILLNESS, RED_MOON, LAVA_TIDE, HARBOR_TIDE;
 
     private static final ResourceLocation PEAKS = new ResourceLocation("forbidden_hex", "ember/peaks");
     private final String key = "event.forbidden_hex.ember." + name().toLowerCase(Locale.ROOT);
 
     static EmberDisturbance choose(ServerLevel level) {
+        if (level.getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING) && level.random.nextBoolean()) {
+            for (var player : level.players()) {
+                if (player.isSpectator() || !player.isAlive()) continue;
+                if (EmberTide.canStart(level, player.blockPosition(), false)) return HARBOR_TIDE;
+                if (EmberTide.canStart(level, player.blockPosition(), true)) return LAVA_TIDE;
+            }
+        }
         if (RED_MOON.available(level) && level.random.nextInt(3) == 0) return RED_MOON;
         return switch (level.random.nextInt(4)) {
             case 0 -> ASHFALL;
@@ -40,6 +47,8 @@ enum EmberDisturbance {
     }
 
     boolean available(ServerLevel level) {
+        if (this == LAVA_TIDE || this == HARBOR_TIDE)
+            return level.getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING);
         if (this != RED_MOON) return true;
         long time = Math.floorMod(level.getDayTime(), 24000L);
         return time >= 13000 && time < 23000
@@ -54,9 +63,20 @@ enum EmberDisturbance {
     void tick(ServerLevel level, int seconds) {
         var visited = new HashSet<Long>();
         int moonBudget = 2;
+        int tideBudget = 96;
         for (var player : level.players()) {
             if (player.isSpectator() || !player.isAlive()) continue;
             var pos = player.blockPosition();
+            if (this == LAVA_TIDE || this == HARBOR_TIDE) {
+                boolean molten = this == LAVA_TIDE;
+                if (!EmberTide.inRange(level, pos, molten)) continue;
+                if (seconds % 10 == 0) player.displayClientMessage(Component.translatable(key
+                        + (seconds > 70 ? ".warn" : seconds <= 20 ? ".return" : ".active")), true);
+                if (seconds <= 70 && seconds > 10 && seconds % 5 == 0 && tideBudget > 0
+                        && visited.add(player.chunkPosition().toLong()))
+                    tideBudget -= EmberTide.ebb(level, pos, molten, Math.min(tideBudget, 48));
+                continue;
+            }
             boolean outside = UpperWeather.exposed(level, pos);
             if (this == TREMOR ? outside || pos.getY() >= 0 : !outside) continue;
             if (this == ERUPTION && !level.getBiome(pos).is(PEAKS)) continue;
