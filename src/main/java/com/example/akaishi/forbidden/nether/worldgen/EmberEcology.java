@@ -1,0 +1,163 @@
+package com.example.akaishi.forbidden.nether.worldgen;
+
+import com.example.akaishi.forbidden.nether.NetherTerrainBlocks;
+import com.example.akaishi.forbidden.nether.vegetation.NetherVegetation;
+import net.minecraft.core.BlockPos;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.WorldGenLevel;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LeavesBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.levelgen.feature.Feature;
+import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
+import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
+
+public final class EmberEcology extends Feature<NoneFeatureConfiguration> {
+    private static final ResourceLocation EMBER = new ResourceLocation("forbidden_hex", "ember");
+
+    public EmberEcology() {
+        super(NoneFeatureConfiguration.CODEC);
+    }
+
+    @Override
+    public boolean place(FeaturePlaceContext<NoneFeatureConfiguration> ctx) {
+        WorldGenLevel world = ctx.level();
+        if (!EMBER.equals(world.getLevel().dimension().location())) return false;
+        ChunkPos chunk = new ChunkPos(ctx.origin());
+        RandomSource random = ctx.random();
+        BlockPos center = chunk.getMiddleBlockPosition(0);
+        EmberBasins.place(world, chunk);
+        int x = center.getX() + random.nextInt(3) - 1;
+        int z = center.getZ() + random.nextInt(3) - 1;
+        int top = world.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x, z);
+        BlockPos ground = new BlockPos(x, top - 1, z);
+        if (top > 12 && world.getFluidState(ground).isEmpty()) {
+            switch (region(world, ground)) {
+                case "grove" -> tree(world, ground, 40 + random.nextInt(26), random);
+                case "wastes" -> {
+                    if (random.nextInt(7) == 0) tree(world, ground, 18 + random.nextInt(11), random);
+                }
+                case "bones" -> {
+                    if (random.nextInt(5) == 0) ribs(world, ground);
+                }
+                case "sulfur" -> mound(world, ground, NetherTerrainBlocks.SULFUR_CRUST.get().defaultBlockState());
+            }
+        }
+        for (int i = 0; i < 3; i++) {
+            cavern(world, center.offset(random.nextInt(7) - 3, 0, random.nextInt(7) - 3), random);
+        }
+        return true;
+    }
+
+    private static String region(WorldGenLevel world, BlockPos pos) {
+        return world.getBiome(pos).unwrapKey().map(key -> key.location().getPath())
+                .orElse("").replaceFirst("^ember/", "");
+    }
+
+    private static void tree(WorldGenLevel world, BlockPos base, int height, RandomSource random) {
+        if (base.getY() + height > 246) return;
+        BlockState trunk = NetherVegetation.DUSKROOT_LOG.get().defaultBlockState();
+        BlockState leaf = NetherVegetation.DUSKROOT_FOLIAGE.get().defaultBlockState()
+                .setValue(LeavesBlock.PERSISTENT, true).setValue(LeavesBlock.DISTANCE, 1);
+        int radius = height >= 54 ? 2 : 1;
+        for (int y = 1; y <= height; y++) {
+            int width = y > height * 4 / 5 ? radius - 1 : radius;
+            disk(world, base.above(y), width, trunk);
+        }
+        for (int i = 0; i < 6; i++) {
+            double angle = i * Math.PI / 3 + random.nextDouble() * .3;
+            int branch = height - 3 - random.nextInt(height / 4);
+            for (int r = 1; r <= 5; r++) {
+                int dx = (int) Math.round(r * Math.cos(angle));
+                int dz = (int) Math.round(r * Math.sin(angle));
+                BlockPos tip = base.offset(dx, branch + r / 2, dz);
+                disk(world, tip, 1, trunk);
+                air(world, tip.above(), trunk);
+                if (r == 5) {
+                    disk(world, tip.above(2), 2, leaf);
+                    disk(world, tip.above(3), 1, leaf);
+                }
+                BlockPos root = base.offset(dx, 5 - r, dz);
+                for (int d = 0; d < 10 && world.isEmptyBlock(root.below(d)); d++)
+                    world.setBlock(root.below(d), trunk, 2);
+            }
+        }
+        disk(world, base.above(height + 1), 2, leaf);
+    }
+
+    private static void mound(WorldGenLevel world, BlockPos ground, BlockState state) {
+        for (int x = -3; x <= 3; x++) for (int z = -3; z <= 3; z++) {
+            if (x*x + z*z > 10) continue;
+            BlockPos p = ground.offset(x, 0, z);
+            int y = world.getHeight(Heightmap.Types.WORLD_SURFACE_WG, p.getX(), p.getZ());
+            if (Math.abs(y - ground.getY()) <= 3 && world.getBlockState(p.atY(y-1)).is(NetherTerrainBlocks.CINDER_SAND.get()))
+                world.setBlock(p.atY(y-1), state, 2);
+        }
+    }
+
+    private static void ribs(WorldGenLevel world, BlockPos ground) {
+        BlockState bone = Blocks.BONE_BLOCK.defaultBlockState();
+        for (int z = -5; z <= 5; z++) {
+            air(world, ground.offset(0, 1, z), bone);
+            if (z % 3 != 0) continue;
+            for (int side : new int[]{-1, 1}) {
+                for (int y = 0; y <= 6; y++) {
+                    int x = side * (y < 3 ? y + 1 : y < 5 ? 4 : 9 - y);
+                    air(world, ground.offset(x, y+1, z), bone);
+                    air(world, ground.offset(x, y+2, z), bone);
+                }
+            }
+        }
+    }
+
+    private static void cavern(WorldGenLevel world, BlockPos column, RandomSource random) {
+        int ceiling = Integer.MIN_VALUE;
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        for (int y = ceiling; y >= -234; y--) {
+            p.set(column.getX(), y, column.getZ());
+            if (world.isEmptyBlock(p)) continue;
+            int height = ceiling == Integer.MIN_VALUE ? 0 : ceiling - y - 1;
+            ceiling = y;
+            if (height < 9 || !world.getFluidState(p).isEmpty()) continue;
+            BlockPos base = p.immutable();
+            switch (region(world, base.above(height / 2))) {
+                case "pillars" -> {
+                    if (height < 110 && world.getFluidState(base.above(height + 1)).isEmpty()) for (int i = 1; i <= height; i++) {
+                        int radius = Math.min(i, height + 1 - i) <= 3 ? 3 : 1;
+                        disk(world, base.above(i), radius, Blocks.OBSIDIAN.defaultBlockState());
+                    }
+                }
+                case "fungi" -> {
+                    if (height < 17) continue;
+                    int h = Math.min(height - 2, 15 + random.nextInt(21));
+                    for (int i = 1; i <= h; i++)
+                        air(world, base.above(i), Blocks.WARPED_STEM.defaultBlockState());
+                    disk(world, base.above(h), 4, Blocks.WARPED_WART_BLOCK.defaultBlockState());
+                    disk(world, base.above(h + 1), 3, Blocks.WARPED_WART_BLOCK.defaultBlockState());
+                    air(world, base.above(h - 1).east(), Blocks.SHROOMLIGHT.defaultBlockState());
+                }
+                case "crystals" -> {
+                    int h = Math.min(height - 1, 8 + random.nextInt(12));
+                    for (int i = 1; i <= h; i++) {
+                        disk(world, base.above(i).east(i / 6), (h - i) * 3 / h,
+                                Blocks.AMETHYST_BLOCK.defaultBlockState());
+                    }
+                }
+            }
+        }
+    }
+
+    private static void disk(WorldGenLevel world, BlockPos center, int radius, BlockState state) {
+        for (int dx = -radius; dx <= radius; dx++) for (int dz = -radius; dz <= radius; dz++) {
+            if (dx * dx + dz * dz <= radius * radius + radius / 2)
+                air(world, center.offset(dx, 0, dz), state);
+        }
+    }
+
+    private static void air(WorldGenLevel world, BlockPos pos, BlockState state) {
+        if (world.isEmptyBlock(pos)) world.setBlock(pos, state, 2);
+    }
+}

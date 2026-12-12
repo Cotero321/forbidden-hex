@@ -1,0 +1,390 @@
+{
+  "type": "forbidden_hex:ember",
+  "generator": {
+    "type": "minecraft:noise",
+    "settings": "forbidden_hex:ember",
+    "biome_source": {
+      "type": "minecraft:multi_noise",
+      "biomes": [
+        {
+          "biome": "forbidden_hex:ember/rift",
+          "parameters": {
+            "temperature": [
+              -2,
+              -0.34
+            ],
+            "humidity": [
+              -2,
+              2
+            ],
+            "continentalness": 0,
+            "erosion": 0,
+            "weirdness": 0,
+            "depth": [
+              0.14,
+              2
+            ],
+            "offset": 0
+          }
+        },
+        {
+          "biome": "forbidden_hex:ember/peaks",
+          "parameters": {
+            "temperature": [
+              0.38,
+              2
+            ],
+            "humidity": [
+              -2,
+              2
+            ],
+            "continentalness": 0,
+            "erosion": 0,
+            "weirdness": 0,
+            "depth": [
+              0.14,
+              2
+            ],
+            "offset": 0
+          }
+        },
+        {
+          "biome": "forbidden_hex:ember/sulfur",
+          "parameters": {
+            "temperature": [
+              0.21,
+              0.38
+            ],
+            "humidity": [
+              -2,
+              2
+            ],
+            "continentalness": 0,
+            "erosion": 0,
+            "weirdness": 0,
+            "depth": [
+              0.14,
+              2
+            ],
+            "offset": 0
+          }
+        },
+        {
+          "biome": "forbidden_hex:ember/marsh",
+          "parameters": {
+            "temperature": [
+              -0.34,
+              0.21
+            ],
+            "humidity": [
+              0.49,
+              2
+            ],
+            "continentalness": 0,
+            "erosion": 0,
+            "weirdness": 0,
+            "depth": [
+              0.14,
+              2
+            ],
+            "offset": 0
+          }
+        },
+        {
+          "biome": "forbidden_hex:ember/grove",
+          "parameters": {
+            "temperature": [
+              -0.34,
+              0.21
+            ],
+            "humidity": [
+              0.13,
+              0.49
+            ],
+            "continentalness": 0,
+            "erosion": 0,
+            "weirdness": 0,
+            "depth": [
+              0.14,
+              2
+            ],
+            "offset": 0
+          }
+        },
+        {
+          "biome": "forbidden_hex:ember/wastes",
+          "parameters": {
+            "temperature": [
+              -0.34,
+              0.21
+            ],
+            "humidity": [
+              -0.25,
+              0.13
+            ],
+            "continentalness": 0,
+            "erosion": 0,
+            "weirdness": 0,
+            "depth": [
+              0.14,
+              2
+            ],
+            "offset": 0
+          }
+        },
+        {
+          "biome": "forbidden_hex:ember/bones",
+          "parameters": {
+            "temperature": [
+              -0.34,
+              0.21
+            ],
+            "humidity": [
+              -2,
+              -0.25
+            ],
+            "continentalness": 0,
+            "erosion": 0,
+            "weirdness": 0,
+            "depth": [
+              0.14,
+              2
+            ],
+            "offset": 0
+          }
+        },
+        {
+          "biome": "forbidden_hex:ember/ash_caves",
+          "parameters": {
+            "temperature": [
+              -2,
+              2
+            ],
+            "humidity": [
+              0,
+              2
+            ],
+            "continentalness": 0,
+            "erosion": 0,
+            "weirdness": 0,
+            "depth": [
+              -0.31,
+              0.14
+            ],
+            "offset": 0
+          }
+        },
+        {
+          "biome": "forbidden_hex:ember/black_hollows",
+          "parameters": {
+            "temperature": [
+              -2,
+              2
+            ],
+            "humidity": [
+              -2,
+              0
+            ],
+            "continentalness": 0,
+            "erosion": 0,
+            "weirdness": 0,
+            "depth": [
+              -0.31,
+              0.14
+            ],
+            "offset": 0
+          }
+        },
+        {
+          "biome": "forbidden_hex:ember/fungi",
+          "parameters": {
+            "temperature": [
+              -2,
+              2
+            ],
+            "humidity": [
+              0.23,
+              2
+            ],
+            "continentalness": 0,
+            "erosion": 0,
+            "weirdness": 0,
+            "depth": [
+              -1,
+              -0.31
+            ],
+            "offset": 0
+          }
+        },
+        {
+          "biome": "forbidden_hex:ember/cinnabar",
+          "parameters": {
+            "temperature": [
+              -2,
+              2
+            ],
+            "humidity": [
+              -0.11,
+              0.23
+            ],
+            "continentalness": 0,
+            "erosion": 0,
+            "weirdness": 0,
+            "depth": [
+              -1,
+              -0.31
+            ],
+            "offset": 0
+          }
+        },
+        {
+          "biome": "forbidden_hex:ember/ravine",
+          "parameters": {
+            "temperature": [
+              -2,
+              2
+            ],
+            "humidity": [
+              -0.6,
+              -0.11
+            ],
+            "continentalness": 0,
+            "erosion": 0,
+            "weirdness": 0,
+            "depth": [
+              -1,
+              -0.31
+            ],
+            "offset": 0
+          }
+        },
+        {
+          "biome": "forbidden_hex:ember/pillars",
+          "parameters": {
+            "temperature": [
+              -2,
+              2
+            ],
+            "humidity": [
+              -2,
+              -0.6
+            ],
+            "continentalness": 0,
+            "erosion": 0,
+            "weirdness": 0,
+            "depth": [
+              -1,
+              -0.31
+            ],
+            "offset": 0
+          }
+        },
+        {
+          "biome": "forbidden_hex:ember/dark",
+          "parameters": {
+            "temperature": [
+              -2,
+              2
+            ],
+            "humidity": [
+              -2,
+              2
+            ],
+            "continentalness": 0,
+            "erosion": 0,
+            "weirdness": 0,
+            "depth": [
+              -1.16,
+              -1
+            ],
+            "offset": 0
+          }
+        },
+        {
+          "biome": "forbidden_hex:ember/lava",
+          "parameters": {
+            "temperature": [
+              -2,
+              2
+            ],
+            "humidity": [
+              -2,
+              -0.14
+            ],
+            "continentalness": 0,
+            "erosion": 0,
+            "weirdness": 0,
+            "depth": [
+              -2,
+              -1.16
+            ],
+            "offset": 0
+          }
+        },
+        {
+          "biome": "forbidden_hex:ember/abyss",
+          "parameters": {
+            "temperature": [
+              -2,
+              0.58
+            ],
+            "humidity": [
+              -0.14,
+              0.44
+            ],
+            "continentalness": 0,
+            "erosion": 0,
+            "weirdness": 0,
+            "depth": [
+              -2,
+              -1.16
+            ],
+            "offset": 0
+          }
+        },
+        {
+          "biome": "forbidden_hex:ember/sea",
+          "parameters": {
+            "temperature": [
+              -2,
+              2
+            ],
+            "humidity": [
+              0.44,
+              2
+            ],
+            "continentalness": 0,
+            "erosion": 0,
+            "weirdness": 0,
+            "depth": [
+              -2,
+              -1.16
+            ],
+            "offset": 0
+          }
+        },
+        {
+          "biome": "forbidden_hex:ember/crystals",
+          "parameters": {
+            "temperature": [
+              0.58,
+              2
+            ],
+            "humidity": [
+              -0.14,
+              0.44
+            ],
+            "continentalness": 0,
+            "erosion": 0,
+            "weirdness": 0,
+            "depth": [
+              -1.84,
+              -1.25
+            ],
+            "offset": 0
+          }
+        }
+      ]
+    }
+  }
+}

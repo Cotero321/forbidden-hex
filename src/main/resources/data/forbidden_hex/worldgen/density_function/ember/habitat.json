@@ -1,0 +1,9 @@
+{
+  "type": "minecraft:cache_2d",
+  "argument": {
+    "type": "minecraft:noise",
+    "noise": "forbidden_hex:ember/habitat",
+    "xz_scale": 1,
+    "y_scale": 0
+  }
+}

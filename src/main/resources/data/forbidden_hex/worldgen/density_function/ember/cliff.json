@@ -1,0 +1,6 @@
+{
+  "type": "minecraft:noise",
+  "noise": "forbidden_hex:ember/cliff",
+  "xz_scale": 1,
+  "y_scale": 0.6
+}
