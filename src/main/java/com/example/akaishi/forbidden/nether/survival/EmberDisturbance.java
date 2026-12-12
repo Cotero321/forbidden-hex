@@ -20,6 +20,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
 
+import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.Locale;
 
@@ -30,21 +31,45 @@ enum EmberDisturbance {
     private static final ResourceLocation PEAKS = new ResourceLocation("forbidden_hex", "ember/peaks");
     private final String key = "event.forbidden_hex.ember." + name().toLowerCase(Locale.ROOT);
 
+    @javax.annotation.Nullable
     static EmberDisturbance choose(ServerLevel level) {
-        if (level.getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING) && level.random.nextBoolean()) {
-            for (var player : level.players()) {
-                if (player.isSpectator() || !player.isAlive()) continue;
-                if (EmberTide.canStart(level, player.blockPosition(), false)) return HARBOR_TIDE;
-                if (EmberTide.canStart(level, player.blockPosition(), true)) return LAVA_TIDE;
+        var candidates = EnumSet.noneOf(EmberDisturbance.class);
+        var tides = EnumSet.noneOf(EmberDisturbance.class);
+        boolean checkTides = level.getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING)
+                && level.random.nextBoolean();
+        for (var player : level.players()) {
+            if (player.isSpectator() || !player.isAlive()) continue;
+            var pos = player.blockPosition();
+            if (checkTides) {
+                if (!tides.contains(HARBOR_TIDE) && EmberTide.canStart(level, pos, false)) tides.add(HARBOR_TIDE);
+                if (!tides.contains(LAVA_TIDE) && EmberTide.canStart(level, pos, true)) tides.add(LAVA_TIDE);
             }
+            if (ASHFALL.reaches(level, pos)) {
+                candidates.add(ASHFALL);
+                candidates.add(STILLNESS);
+                if (level.getBiome(pos).is(PEAKS)) candidates.add(ERUPTION);
+            } else if (pos.getY() < 0) candidates.add(TREMOR);
         }
-        if (RED_MOON.available(level) && level.random.nextInt(3) == 0) return RED_MOON;
-        return switch (level.random.nextInt(4)) {
-            case 0 -> ASHFALL;
-            case 1 -> ERUPTION;
-            case 2 -> TREMOR;
-            default -> STILLNESS;
-        };
+        // Count each eligible event once, regardless of player order or group size.
+        if (!tides.isEmpty()) return pick(level, tides);
+        if (candidates.isEmpty()) return null;
+        // Reserve both the warning and the active interval before sunrise.
+        if (candidates.contains(ASHFALL) && RED_MOON.available(level)
+                && (!level.getGameRules().getBoolean(GameRules.RULE_DAYLIGHT)
+                    || Math.floorMod(level.getDayTime(), 24000L) <= 23000 - 90 * 20)
+                && level.random.nextInt(3) == 0) return RED_MOON;
+        return pick(level, candidates);
+    }
+
+    private static EmberDisturbance pick(ServerLevel level, EnumSet<EmberDisturbance> choices) {
+        return choices.toArray(EmberDisturbance[]::new)[level.random.nextInt(choices.size())];
+    }
+
+    private boolean reaches(ServerLevel level, BlockPos pos) {
+        if (this == LAVA_TIDE || this == HARBOR_TIDE) return EmberTide.inRange(level, pos, this == LAVA_TIDE);
+        boolean outside = UpperWeather.exposed(level, pos);
+        if (this == TREMOR) return !outside && pos.getY() < 0;
+        return outside && (this != ERUPTION || level.getBiome(pos).is(PEAKS));
     }
 
     boolean available(ServerLevel level) {
@@ -58,7 +83,9 @@ enum EmberDisturbance {
     }
 
     void finish(ServerLevel level) {
-        for (var player : level.players()) player.displayClientMessage(Component.translatable(key + ".end"), true);
+        for (var player : level.players())
+            if (!player.isSpectator() && player.isAlive() && reaches(level, player.blockPosition()))
+                player.displayClientMessage(Component.translatable(key + ".end"), true);
     }
 
     void tick(ServerLevel level, int seconds) {
@@ -69,9 +96,9 @@ enum EmberDisturbance {
         for (var player : level.players()) {
             if (player.isSpectator() || !player.isAlive()) continue;
             var pos = player.blockPosition();
+            if (!reaches(level, pos)) continue;
             if (this == LAVA_TIDE || this == HARBOR_TIDE) {
                 boolean molten = this == LAVA_TIDE;
-                if (!EmberTide.inRange(level, pos, molten)) continue;
                 if (seconds % 10 == 0) player.displayClientMessage(Component.translatable(key
                         + (seconds > 70 ? ".warn" : seconds <= 20 ? ".return" : ".active")), true);
                 if (seconds <= 70 && seconds > 10 && seconds % 5 == 0 && tideBudget > 0
@@ -79,9 +106,6 @@ enum EmberDisturbance {
                     tideBudget -= EmberTide.ebb(level, pos, molten, Math.min(tideBudget, 48));
                 continue;
             }
-            boolean outside = UpperWeather.exposed(level, pos);
-            if (this == TREMOR ? outside || pos.getY() >= 0 : !outside) continue;
-            if (this == ERUPTION && !level.getBiome(pos).is(PEAKS)) continue;
             if (seconds == 90 || seconds == 80 || seconds <= 70 && seconds % 10 == 0)
                 player.displayClientMessage(Component.translatable(key + (seconds > 70 ? ".warn" : ".active")), true);
             if (seconds > 70) continue;
