@@ -1,6 +1,7 @@
 package com.example.akaishi.forbidden.nether.worldgen;
 
 import com.example.akaishi.forbidden.ember.EmberMineralContent;
+import com.example.akaishi.forbidden.ember.EmberMasonry;
 import com.example.akaishi.forbidden.nether.NetherTerrainBlocks;
 import com.example.akaishi.forbidden.nether.survival.UpperMiningContent;
 import com.example.akaishi.forbidden.ore.ForbiddenOres;
@@ -116,6 +117,9 @@ final class EmberMinerals {
     private static boolean host(BlockState state) {
         return state.is(NetherTerrainBlocks.CINDERSTONE.get()) || state.is(NetherTerrainBlocks.BANDED_CINDERSTONE.get())
                 || state.is(Blocks.DEEPSLATE) || state.is(Blocks.BLACKSTONE) || state.is(Blocks.BASALT)
-                || state.is(Blocks.TUFF) || state.is(Blocks.RED_TERRACOTTA);
+                || state.is(Blocks.TUFF) || state.is(Blocks.RED_TERRACOTTA)
+                || state.is(EmberMasonry.DEEP.get()) || state.is(EmberMasonry.SINTER.get())
+                || state.is(EmberMasonry.CRUST.get()) || state.is(EmberMasonry.BRECCIA.get())
+                || state.is(EmberMasonry.VEIN.get()) || state.is(EmberMasonry.TUFF.get());
     }
 }

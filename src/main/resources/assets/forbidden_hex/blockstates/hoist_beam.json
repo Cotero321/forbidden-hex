@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "axis=y": {
+      "model": "forbidden_hex:block/hoist_beam",
+      "x": 0,
+      "y": 0
+    },
+    "axis=x": {
+      "model": "forbidden_hex:block/hoist_beam",
+      "x": 90,
+      "y": 90
+    },
+    "axis=z": {
+      "model": "forbidden_hex:block/hoist_beam",
+      "x": 90,
+      "y": 0
+    }
+  }
+}

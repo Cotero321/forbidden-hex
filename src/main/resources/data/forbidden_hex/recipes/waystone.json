@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": {
+    "item": "forbidden_hex:forbidden_hex_chiseled_cinderstone"
+  },
+  "result": "forbidden_hex:waystone",
+  "count": 1
+}

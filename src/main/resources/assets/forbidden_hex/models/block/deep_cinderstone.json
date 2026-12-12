@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "end": "forbidden_hex:block/banded_cinderstone_bottom",
+    "side": "minecraft:block/deepslate"
+  }
+}

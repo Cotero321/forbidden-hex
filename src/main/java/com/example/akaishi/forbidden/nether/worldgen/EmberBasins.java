@@ -1,6 +1,7 @@
 package com.example.akaishi.forbidden.nether.worldgen;
 
 import com.example.akaishi.forbidden.nether.survival.UpperFluidContent;
+import com.example.akaishi.forbidden.ember.EmberMasonry;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.ChunkPos;
@@ -60,7 +61,7 @@ final class EmberBasins {
                               int depth, double strength, BlockState fluid) {
         int floor = level + 3 - (int) ((depth + 3) * Math.min(1, strength));
         int roof = level + (int) (Math.min(1, strength) * depth * 1.5);
-        BlockState rock = Blocks.BLACKSTONE.defaultBlockState();
+        BlockState rock = (fluid.is(Blocks.LAVA) ? EmberMasonry.SINTER.get() : Blocks.BLACKSTONE).defaultBlockState();
         for (int y = floor - 3; y <= floor; y++) world.setBlock(p.setY(y), rock, 2);
         for (int y = floor + 1; y <= level; y++) world.setBlock(p.setY(y), fluid, 2);
         for (int y = Math.max(level, floor) + 1; y <= roof; y++)
@@ -71,7 +72,10 @@ final class EmberBasins {
         int top = world.getHeight(Heightmap.Types.WORLD_SURFACE_WG, p.getX(), p.getZ());
         int floor = radius < 26 ? 166 + Mth.floor(radius * radius / 15)
                 : Mth.floor(Mth.lerp((radius - 26) / 54, 211, top - 1));
-        for (int y = floor - 5; y <= floor; y++) world.setBlock(p.setY(y), Blocks.BASALT.defaultBlockState(), 2);
+        BlockState crust = (floor <= 190 && radius < 26 && fluid.is(Blocks.LAVA)
+                ? EmberMasonry.SINTER : EmberMasonry.CRUST).get().defaultBlockState();
+        for (int y = floor - 5; y <= floor; y++)
+            world.setBlock(p.setY(y), y < floor - 2 ? Blocks.BASALT.defaultBlockState() : crust, 2);
         for (int y = top; y < floor - 5; y++) world.setBlock(p.setY(y), Blocks.BLACKSTONE.defaultBlockState(), 2);
         int limit = radius < 26 ? Math.max(top, 191) : top;
         for (int y = floor + 1; y < limit; y++)

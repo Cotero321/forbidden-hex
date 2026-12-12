@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "end": "forbidden_hex:block/chiseled_cinderstone_top",
+    "side": "forbidden_hex:block/cinder_bricks_inscribed"
+  }
+}

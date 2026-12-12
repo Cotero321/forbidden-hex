@@ -1,0 +1,36 @@
+{
+  "variants": {
+    "facing=north,returning=false": {
+      "model": "forbidden_hex:block/waystone",
+      "y": 0
+    },
+    "facing=east,returning=false": {
+      "model": "forbidden_hex:block/waystone",
+      "y": 90
+    },
+    "facing=south,returning=false": {
+      "model": "forbidden_hex:block/waystone",
+      "y": 180
+    },
+    "facing=west,returning=false": {
+      "model": "forbidden_hex:block/waystone",
+      "y": 270
+    },
+    "facing=north,returning=true": {
+      "model": "forbidden_hex:block/waystone_return",
+      "y": 0
+    },
+    "facing=east,returning=true": {
+      "model": "forbidden_hex:block/waystone_return",
+      "y": 90
+    },
+    "facing=south,returning=true": {
+      "model": "forbidden_hex:block/waystone_return",
+      "y": 180
+    },
+    "facing=west,returning=true": {
+      "model": "forbidden_hex:block/waystone_return",
+      "y": 270
+    }
+  }
+}

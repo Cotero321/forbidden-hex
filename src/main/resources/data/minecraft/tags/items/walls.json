@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
+    "forbidden_hex:deep_cinder_bricks_wall",
     "forbidden_hex:forbidden_hex_cinderstone_wall",
     "forbidden_hex:forbidden_hex_banded_cinderstone_wall",
     "forbidden_hex:forbidden_hex_cinder_bricks_wall",

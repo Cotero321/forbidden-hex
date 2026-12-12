@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "##",
+    "##"
+  ],
+  "key": {
+    "#": {
+      "item": "forbidden_hex:forbidden_hex_packed_ash"
+    }
+  },
+  "result": {
+    "item": "forbidden_hex:ash_tuff",
+    "count": 4
+  }
+}

@@ -6,7 +6,7 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "minecraft:deepslate_bricks",
+          "name": "forbidden_hex:deep_cinder_bricks",
           "weight": 1,
           "functions": [
             {
@@ -61,7 +61,7 @@
         },
         {
           "type": "minecraft:item",
-          "name": "minecraft:oxidized_copper",
+          "name": "forbidden_hex:harbor_bricks",
           "weight": 10
         }
       ]
@@ -81,7 +81,7 @@
         },
         {
           "type": "minecraft:item",
-          "name": "minecraft:prismarine_bricks",
+          "name": "forbidden_hex:waterworn_bricks",
           "weight": 30,
           "functions": [
             {

@@ -2,6 +2,7 @@ package com.example.akaishi.forbidden.nether.ecology;
 
 import com.example.akaishi.forbidden.entity.AkaishiForbiddenEntities;
 import com.example.akaishi.forbidden.ember.EmberGate;
+import com.example.akaishi.forbidden.nether.worldgen.EmberSettlement;
 import com.example.akaishi.forbidden.nether.survival.UpperSettlementClock;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
@@ -60,6 +61,7 @@ public final class UpperHostileSpawns {
         boolean nativeUndead = !colossus && !fiend && level.dimension() == EmberGate.EMBER;
         return (nativeUndead || level.getBiome(pos).is(colossus ? TABLES : fiend ? WOODS : HABITAT))
                 && level.getBlockState(pos.below()).is(FLOOR)
+                && (level.dimension() != EmberGate.EMBER || !EmberSettlement.sheltered(level, pos))
                 && GrayManeHunterSpawns.safeStep(level, type, feet)
                 && level.noCollision(type.getDimensions().makeBoundingBox(feet))
                 && !NetherEcologySites.isNearBuiltArea(level, pos);

@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "end": "forbidden_hex:block/obsidian_scree_alt",
+    "side": "minecraft:block/basalt_side"
+  }
+}

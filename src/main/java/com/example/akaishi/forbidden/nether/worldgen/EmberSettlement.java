@@ -1,5 +1,8 @@
 package com.example.akaishi.forbidden.nether.worldgen;
 
+import com.example.akaishi.forbidden.ember.EmberMasonry;
+import net.minecraft.world.level.block.RotatedPillarBlock;
+
 import com.example.akaishi.forbidden.entity.AkaishiForbiddenEntities;
 import com.example.akaishi.forbidden.nether.ecology.RemnantRoutine;
 import com.example.akaishi.forbidden.nether.vegetation.NetherVegetation;
@@ -30,7 +33,8 @@ public final class EmberSettlement {
     private static final ResourceLocation MINE = new ResourceLocation("forbidden_hex", "chests/ember_excavation");
     private static final ResourceLocation SUPPLIES = new ResourceLocation("forbidden_hex", "chests/ember_waystation");
     private static final BlockState AIR = Blocks.AIR.defaultBlockState();
-    private static final BlockState BRICK = Blocks.DEEPSLATE_BRICKS.defaultBlockState();
+    private final BlockState BRICK = EmberMasonry.BRICKS.get().defaultBlockState();
+    private final BlockState foundation = EmberMasonry.TUFF.get().defaultBlockState();
     private static final BlockState PAVING = Blocks.POLISHED_BLACKSTONE_BRICKS.defaultBlockState();
     private static final BlockState LIGHT = Blocks.SHROOMLIGHT.defaultBlockState();
     private static final BlockState FENCE = Blocks.NETHER_BRICK_FENCE.defaultBlockState();
@@ -38,7 +42,8 @@ public final class EmberSettlement {
     private final WorldGenLevel level;
     private final BlockPos origin;
     private final BlockState wood = NetherVegetation.DUSKROOT_PLANKS.get().defaultBlockState();
-    private final BlockState beam = NetherVegetation.DUSKROOT_LOG.get().defaultBlockState();
+    private final BlockState beam = EmberMasonry.BEAM.get().defaultBlockState();
+    private final BlockState crossbeam = beam.setValue(RotatedPillarBlock.AXIS, net.minecraft.core.Direction.Axis.Z);
     private final int x0, z0, x1, z1;
 
     private EmberSettlement(WorldGenLevel level, BlockPos origin, ChunkPos chunk) {
@@ -71,6 +76,19 @@ public final class EmberSettlement {
 
     public static BlockPos deepSite(ServerLevel level, int regionX, int regionZ) {
         return hasCity(level.getSeed(), regionX, regionZ) ? villageSite(level, regionX, regionZ) : null;
+    }
+
+    public static boolean sheltered(ServerLevel level, BlockPos feet) {
+        int rx = Math.floorDiv(feet.getX(), CELL * 16), rz = Math.floorDiv(feet.getZ(), CELL * 16);
+        BlockPos site = villageSite(level, rx, rz);
+        if (site == null) return false;
+        int x = feet.getX() - site.getX(), z = feet.getZ() - site.getZ(), y = feet.getY();
+        if (Math.abs(x) <= 8 && Math.abs(z + 32) <= 8 && y >= site.getY()) return true;
+        if (Math.abs(x) <= 39 && z >= -39 && z <= 35 && y >= site.getY() && y <= site.getY() + 17)
+            return Math.max(0, Math.abs(x) - 30) + Math.max(0, Math.abs(z) - 21) <= 14;
+        if (!hasCity(level.getSeed(), rx, rz)) return false;
+        if (Math.abs(x - 64) <= 8 && Math.abs(z - 96) <= 8 && y >= -100) return true;
+        return Math.abs(x - 57) <= 3 && Math.abs(z + 30) <= 3 && y >= -180 && y <= -143;
     }
 
     private static BlockPos plan(WorldGenLevel level, ChunkPos chunk) {
@@ -136,7 +154,7 @@ public final class EmberSettlement {
                 int edge = Math.max(0, Math.abs(x) - 30) + Math.max(0, Math.abs(z) - 21);
                 if (edge > 14) continue;
                 int height = Math.max(9, 17 - edge / 2 - Math.abs(x) / 8);
-                box(x, -2, z, x, -1, z, BRICK);
+                box(x, -2, z, x, -1, z, foundation);
                 boolean street = Math.abs(x) <= 3 || Math.abs(z) <= 3 || Math.abs(z) == 20;
                 boolean lit = Math.floorMod(x, 6) == 0 && Math.floorMod(z, 6) == 0;
                 set(x, 0, z, lit ? LIGHT : street ? PAVING : Blocks.TUFF.defaultBlockState());
@@ -235,7 +253,7 @@ public final class EmberSettlement {
             set(x, height+8, z+dz, LIGHT);
         }
         box(-6, height+7, z-1, 6, height+7, z+1, wood);
-        for (int x : new int[]{-5,5}) box(x, height+7, z-5, x, height+7, z+5, beam);
+        for (int x : new int[]{-5,5}) box(x, height+7, z-5, x, height+7, z+5, crossbeam);
     }
 
     private void mine() {
@@ -243,7 +261,7 @@ public final class EmberSettlement {
         box(36, 1, -2, 52, 5, 2, AIR);
         for (int x = 37; x < 53; x += 5) {
             for (int side : new int[]{-2,2}) box(x, 1, side, x, 5, side, beam);
-            box(x, 5, -2, x, 5, 2, beam);
+            box(x, 5, -2, x, 5, 2, crossbeam);
             set(x, 5, 0, LIGHT);
         }
         box(53, -1, -11, 80, 0, 11, PAVING);
@@ -254,7 +272,7 @@ public final class EmberSettlement {
                 box(x, 1, side, x, broken ? 3 : 9, side, beam);
                 if (!broken) set(x, 4, side, LIGHT);
             }
-            if (x != 66) box(x, 9, -7, x, 9, 7, beam);
+            if (x != 66) box(x, 9, -7, x, 9, 7, crossbeam);
             set(x, 0, 0, LIGHT);
         }
         for (int side : new int[]{-2,2}) for (int x = 54; x <= 74; x++) {

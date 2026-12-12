@@ -61,6 +61,7 @@ public final class AkaishiForbiddenMod {
         com.example.akaishi.forbidden.nether.worldgen.NetherWorldgen.register();
         com.example.akaishi.forbidden.ember.EmberGate.register();
         com.example.akaishi.forbidden.ember.EmberMineralContent.register();
+        com.example.akaishi.forbidden.ember.EmberMasonry.register();
         com.example.akaishi.forbidden.ember.EmberSurvival.register();
         com.example.akaishi.forbidden.overworld.worldgen.OverworldWorldgen.register();
         com.example.akaishi.forbidden.nether.NetherTerrainBlocks.register();

@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
+    "forbidden_hex:scorched_crust",
     "forbidden_hex:forbidden_hex_witch_oven",
     "forbidden_hex:forbidden_hex_crucible",
     "forbidden_hex:forbidden_hex_pale_soulstone",

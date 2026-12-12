@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "LIL"
+  ],
+  "key": {
+    "L": {
+      "item": "forbidden_hex:forbidden_hex_duskroot_log"
+    },
+    "I": {
+      "tag": "forge:nuggets/iron"
+    }
+  },
+  "result": {
+    "item": "forbidden_hex:hoist_beam",
+    "count": 4
+  }
+}

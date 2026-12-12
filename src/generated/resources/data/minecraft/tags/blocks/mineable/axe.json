@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
+    "forbidden_hex:hoist_beam",
     "forbidden_hex:forbidden_hex_hawthorn_log",
     "forbidden_hex:forbidden_hex_rowan_log",
     "forbidden_hex:forbidden_hex_alder_log",

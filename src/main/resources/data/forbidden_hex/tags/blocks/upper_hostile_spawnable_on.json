@@ -1,6 +1,12 @@
 {
   "replace": false,
   "values": [
+    "forbidden_hex:scorched_crust",
+    "forbidden_hex:fault_breccia",
+    "forbidden_hex:ash_tuff",
+    "forbidden_hex:red_veinstone",
+    "forbidden_hex:ember_sinter",
+    "forbidden_hex:deep_cinderstone",
     "#forbidden_hex:withered_pig_spawnable_on",
     "#forbidden_hex:obsidian_ambush_lizard_spawnable_on",
     "forbidden_hex:forbidden_hex_pale_soulstone",

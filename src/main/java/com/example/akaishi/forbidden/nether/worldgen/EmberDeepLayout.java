@@ -1,6 +1,9 @@
 package com.example.akaishi.forbidden.nether.worldgen;
 
 import com.example.akaishi.forbidden.nether.survival.UpperFluidContent;
+import com.example.akaishi.forbidden.ember.EmberMasonry;
+import net.minecraft.core.Direction;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.StringTag;
@@ -23,14 +26,16 @@ import net.minecraft.world.level.block.state.BlockState;
  */
 final class EmberDeepLayout {
     private static final BlockState AIR = Blocks.AIR.defaultBlockState();
-    private static final BlockState BASE = Blocks.DEEPSLATE_BRICKS.defaultBlockState();
+    private final BlockState BASE = EmberMasonry.BRICKS.get().defaultBlockState();
+    private final BlockState BEAM = EmberMasonry.BEAM.get().defaultBlockState();
+    private final BlockState WORN = EmberMasonry.ERODED.get().defaultBlockState();
     private static final BlockState TILE = Blocks.DEEPSLATE_TILES.defaultBlockState();
     private static final BlockState TRIM = Blocks.CHISELED_POLISHED_BLACKSTONE.defaultBlockState();
     private static final BlockState GLASS = Blocks.GLASS.defaultBlockState();
     private static final BlockState LIGHT = Blocks.SHROOMLIGHT.defaultBlockState();
     private static final BlockState COPPER = Blocks.OXIDIZED_COPPER.defaultBlockState();
     private static final BlockState WOOD = Blocks.DARK_OAK_PLANKS.defaultBlockState();
-    private static final BlockState RAIL = Blocks.POLISHED_BLACKSTONE_BRICK_WALL.defaultBlockState();
+    private final BlockState RAIL = EmberMasonry.WALL.get().defaultBlockState();
     private final BlockState water = UpperFluidContent.SINKING_WATER.get().defaultFluidState().createLegacyBlock();
     private final WorldGenLevel level;
     private final BlockPos site;
@@ -122,6 +127,11 @@ final class EmberDeepLayout {
                 junction(a, d == 38 ? -100 : d == 102 ? -122 : -147, d);
             junction(b, -147, 196);
             junction(b, -184, 36);
+            marker(a, -100, 40, Direction.NORTH);
+            marker(a, -122, 104, Direction.NORTH);
+            marker(a + 2*s, -147, 196, s < 0 ? Direction.WEST : Direction.EAST);
+            marker(b, -147, 194, Direction.SOUTH);
+            marker(b - 2*s, -184, 36, s < 0 ? Direction.EAST : Direction.WEST);
             // Covered bridge refuge, open down its axis.
             fill(a-5, -148, 159, a+5, -147, 169, BASE);
             for (int side : new int[]{-4,4}) for (int end : new int[]{159,169}) {
@@ -164,7 +174,7 @@ final class EmberDeepLayout {
     }
 
     private void foundry() {
-        fill(-69,-149,150,-45,-147,178,TILE);
+        fill(-69,-149,150,-45,-147,178,EmberMasonry.SINTER.get().defaultBlockState());
         fill(-46,-147,162,-43,-147,166,TILE);
         fill(-46,-146,162,-43,-142,166,AIR);
         for (int x : new int[]{-67,-48}) for (int d : new int[]{152,165,176}) {
@@ -182,8 +192,8 @@ final class EmberDeepLayout {
             fill(-54,-146,d,-52,-146,d,TRIM);
             set(-53,-145,d,Blocks.ANVIL.defaultBlockState());
         }
-        loot(-57,-146,152,"excavation");
-        loot(-57,-146,176,"excavation");
+        loot(-57,-146,152,"foundry");
+        loot(-57,-146,176,"foundry");
     }
 
     private void surveyShaft() {
@@ -196,7 +206,7 @@ final class EmberDeepLayout {
         }
         fill(49,-146,162,49,-146,166,AIR);
         for (int x : new int[]{51,65}) for (int d : new int[]{156,172}) {
-            fill(x,-186,d,x,-140,d,TRIM);
+            fill(x,-186,d,x,-140,d,BEAM);
             for (int y=-177;y<-140;y+=6) set(x,y,d,LIGHT);
         }
         fill(57,-179,163,57,-146,163,BASE);
@@ -214,6 +224,11 @@ final class EmberDeepLayout {
         fill(x, y, d, x2, y2, d, BASE);
         fill(x, y, d2, x2, y2, d2, BASE);
         fill(x+1, y+1, d+1, x2-1, y2-1, d2-1, AIR);
+    }
+
+    private void marker(int x, int y, int d, Direction heading) {
+        set(x, y, d, EmberMasonry.MARKER.get().defaultBlockState()
+                .setValue(BlockStateProperties.HORIZONTAL_FACING, heading));
     }
 
     private void junction(int x, int y, int d) {
@@ -269,6 +284,8 @@ final class EmberDeepLayout {
         junction(0, -184, 36);
         junction(0, -198, 60);
         junction(0, -214, 86);
+        marker(0, -184, 38, Direction.NORTH);
+        marker(0, -214, 88, Direction.NORTH);
     }
 
     private void city() {
@@ -276,6 +293,8 @@ final class EmberDeepLayout {
         // Flood the southern docks only. Keep the city approach and archive above a solid terrace.
         fill(-95, -243, 87, 94, -222, 156, BASE);
         fill(-95, -243, 157, 94, -222, 244, water);
+        fill(-95, -224, 156, 94, -222, 156, WORN);
+        for (int x : new int[]{-96,95}) fill(x, -224, 157, x, -222, 244, WORN);
         fill(-95, -222, 87, 94, -222, 156, TILE);
         fill(-4, -222, 86, 4, -214, 153, BASE);
         fill(-72, -215, 146, 72, -214, 154, BASE);
@@ -294,6 +313,12 @@ final class EmberDeepLayout {
         // Arcaded city gate.
         for (int x : new int[]{-6, 6}) fill(x-1, -221, 90, x+1, -201, 95, TRIM);
         fill(-8, -203, 89, 8, -201, 96, COPPER);
+        fill(-8, -200, 89, 8, -200, 96, EmberMasonry.SLAB.get().defaultBlockState());
+        for (int x : new int[]{-4,4}) {
+            fill(x, -204, 90, x, -204, 95, EmberMasonry.STAIRS.get().defaultBlockState()
+                    .setValue(BlockStateProperties.HORIZONTAL_FACING, x < 0 ? Direction.WEST : Direction.EAST)
+                    .setValue(BlockStateProperties.HALF, net.minecraft.world.level.block.state.properties.Half.TOP));
+        }
         for (int x : new int[]{-72,-46,-22,22,46,72}) {
             for (int d : new int[]{104,128}) {
                 int h = 5 + Math.floorMod(x*3 + d/2, 8);
@@ -352,6 +377,8 @@ final class EmberDeepLayout {
 
     private void tower() {
         chamber(37, -231, 143, 51, -198, 157);
+        fill(37, -223, 157, 51, -222, 157, WORN);
+        fill(37, -203, 157, 51, -203, 157, EmberMasonry.CARVED.get().defaultBlockState());
         fill(37, -214, 143, 51, -214, 157, TILE);
         fill(37, -213, 148, 51, -209, 152, AIR);
         fill(38, -202, 144, 50, -202, 156, TILE);
@@ -393,7 +420,7 @@ final class EmberDeepLayout {
     private void dock() {
         fill(24, -223, 189, 59, -222, 212, WOOD);
         for (int x : new int[]{25,58}) for (int d : new int[]{190,210}) {
-            fill(x, -243, d, x, -209, d, TRIM);
+            fill(x, -243, d, x, -209, d, BEAM);
             set(x, -208, d, LIGHT);
         }
         fill(25, -209, 190, 58, -209, 192, COPPER);
@@ -411,7 +438,7 @@ final class EmberDeepLayout {
         }
         for (int x : new int[]{28,56}) {
             fill(x-1, -239, 209, x+1, -238, 211, WOOD);
-            loot(x, -237, 210, "cargo");
+            loot(x, -237, 210, x == 56 ? "cargo_pattern" : "cargo");
         }
     }
 }

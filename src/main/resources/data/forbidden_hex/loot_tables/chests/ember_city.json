@@ -6,7 +6,7 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "minecraft:deepslate_bricks",
+          "name": "forbidden_hex:deep_cinder_bricks",
           "weight": 1,
           "functions": [
             {
@@ -26,7 +26,7 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "minecraft:cracked_deepslate_bricks",
+          "name": "forbidden_hex:waterworn_bricks",
           "weight": 35,
           "functions": [
             {
@@ -61,8 +61,14 @@
         },
         {
           "type": "minecraft:item",
-          "name": "minecraft:scute",
-          "weight": 15
+          "name": "minecraft:potion",
+          "weight": 15,
+          "functions": [
+            {
+              "function": "minecraft:set_potion",
+              "id": "minecraft:water_breathing"
+            }
+          ]
         }
       ]
     }

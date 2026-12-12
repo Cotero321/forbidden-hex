@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "##",
+    "##"
+  ],
+  "key": {
+    "#": {
+      "item": "forbidden_hex:deep_cinderstone"
+    }
+  },
+  "result": {
+    "item": "forbidden_hex:deep_cinder_bricks",
+    "count": 4
+  }
+}

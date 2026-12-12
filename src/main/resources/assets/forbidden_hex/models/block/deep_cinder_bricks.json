@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "end": "forbidden_hex:block/polished_obsidian_scree",
+    "side": "minecraft:block/deepslate_bricks"
+  }
+}
