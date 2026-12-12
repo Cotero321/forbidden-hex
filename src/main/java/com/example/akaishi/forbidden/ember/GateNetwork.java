@@ -186,6 +186,18 @@ public final class GateNetwork extends SavedData {
         return true;
     }
 
+    private static BlockPos nearbyLanding(ServerLevel level, BlockPos core) {
+        if (!level.getWorldBorder().isWithinBounds(core) || !level.getBlockState(core).is(EmberGate.CORE.get())) return null;
+        // Only search the station vicinity. Never excavate a player's construction.
+        for (int r=4; r<=9; r++) for (int h : new int[]{1,2,0,3,-1,4}) {
+            for (int i=-r; i<r; i++) for (var direction : net.minecraft.core.Direction.Plane.HORIZONTAL) {
+                var p = core.above(h).relative(direction, r).relative(direction.getClockWise(), i);
+                if (safePlatform(level, p)) return p;
+            }
+        }
+        return null;
+    }
+
     public static boolean locked(ServerPlayer player, ServerLevel destination) {
         return player.level().dimension() == EmberGate.EMBER && player.level() != destination
                 && player.isAlive() && crossing.get() != player;
@@ -238,6 +250,7 @@ public final class GateNetwork extends SavedData {
             ServerLevel target = level.getServer().getLevel(entering ? EmberGate.EMBER : Level.NETHER);
             if (target == null) return;
             BlockPos dest = landing(target, exit);
+            if (dest == null) dest = nearbyLanding(target, exit);
             if (dest == null && !entering) {
                 BlockPos alternate = network.nearestNether(target, exit);
                 if (alternate != null) dest = landing(target, alternate);
