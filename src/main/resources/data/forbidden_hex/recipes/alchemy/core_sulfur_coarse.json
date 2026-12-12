@@ -1,0 +1,24 @@
+{
+  "type": "forbidden_hex:forbidden_hex_alchemy",
+  "process": "crushing",
+  "mode": 0,
+  "equivalents": 1,
+  "bottles": 0,
+  "ingredient": {
+    "item": "forbidden_hex:core_sulfur"
+  },
+  "outputs": [
+    {
+      "item": "forbidden_hex:forbidden_hex_crude_sulfur_dust",
+      "min": 1,
+      "max": 1,
+      "chance": 1
+    },
+    {
+      "item": "forbidden_hex:forbidden_hex_tiny_sulfur_dust",
+      "min": 1,
+      "max": 1,
+      "chance": 1
+    }
+  ]
+}
