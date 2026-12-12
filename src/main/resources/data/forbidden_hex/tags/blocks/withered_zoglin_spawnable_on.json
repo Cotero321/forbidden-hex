@@ -6,6 +6,8 @@
     "forbidden_hex:forbidden_hex_porous_cinderstone",
     "forbidden_hex:forbidden_hex_packed_ash",
     "forbidden_hex:forbidden_hex_obsidian_scree",
+    "forbidden_hex:scorched_crust",
+    "forbidden_hex:fault_breccia",
     "minecraft:basalt"
   ]
 }

@@ -1,6 +1,6 @@
 {
   "type": "forge:add_spawns",
-  "biomes": "#forbidden_hex:ember_moth_habitat",
+  "biomes": ["forbidden_hex:ember/wastes", "forbidden_hex:ember/grove"],
   "spawners": [
     {
       "type": "forbidden_hex:ember_moth",

@@ -1,6 +1,6 @@
 {
   "type": "forge:add_spawns",
-  "biomes": "#forbidden_hex:ash_beetle_habitat",
+  "biomes": ["forbidden_hex:ember/grove", "forbidden_hex:ember/ash_caves"],
   "spawners": [
     {
       "type": "forbidden_hex:ash_beetle",

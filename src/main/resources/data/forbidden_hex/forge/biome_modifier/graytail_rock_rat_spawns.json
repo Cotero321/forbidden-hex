@@ -1,6 +1,6 @@
 {
     "type":  "forge:add_spawns",
-    "biomes":  "#forbidden_hex:graytail_rock_rat_habitat",
+  "biomes": ["forbidden_hex:ember/wastes", "forbidden_hex:ember/grove", "forbidden_hex:ember/ash_caves"],
     "spawners":  [
                      {
                          "type":  "forbidden_hex:graytail_rock_rat",

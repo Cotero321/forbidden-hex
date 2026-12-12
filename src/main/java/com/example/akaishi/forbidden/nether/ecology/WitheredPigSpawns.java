@@ -1,6 +1,9 @@
 package com.example.akaishi.forbidden.nether.ecology;
 
 import com.example.akaishi.forbidden.nether.NetherSurvivalRules;
+import com.example.akaishi.forbidden.ember.EmberGate;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
@@ -19,6 +22,8 @@ import net.minecraft.world.level.levelgen.Heightmap;
 
 /** Bounded placement checks shared by chunk-generation and later natural spawning. */
 public final class WitheredPigSpawns {
+    private static final ResourceKey<Biome> ASH_CAVES = ResourceKey.create(Registries.BIOME,
+            new ResourceLocation("forbidden_hex", "ember/ash_caves"));
     public static final TagKey<Biome> HABITAT = TagKey.create(Registries.BIOME,
             new ResourceLocation("forbidden_hex", "withered_pig_habitat"));
     public static final TagKey<Block> GROUND = TagKey.create(Registries.BLOCK,
@@ -39,6 +44,16 @@ public final class WitheredPigSpawns {
     }
 
     static boolean isSafeSurface(EntityType<?> type, LevelReader world, BlockPos pos, TagKey<Block> ground) {
+        return safeFloor(type, world, pos, ground, true);
+    }
+
+    static boolean isSafeBurrow(EntityType<?> type, ServerLevel world, BlockPos pos, TagKey<Block> ground) {
+        boolean cave = world.dimension() == EmberGate.EMBER && world.getBiome(pos).is(ASH_CAVES);
+        return safeFloor(type, world, pos, ground, !cave);
+    }
+
+    private static boolean safeFloor(EntityType<?> type, LevelReader world, BlockPos pos,
+                                     TagKey<Block> ground, boolean surfaceOnly) {
         if (world.isOutsideBuildHeight(pos) || world.isOutsideBuildHeight(pos.above())) return false;
         // Never cause a new chunk load while examining the immediate surroundings.
         for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) {
@@ -46,7 +61,7 @@ public final class WitheredPigSpawns {
         }
         BlockState floor = world.getBlockState(pos.below());
         if (!floor.is(ground) || !floor.isFaceSturdy(world, pos.below(), Direction.UP)
-                || world.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, pos.getX(), pos.getZ()) != pos.getY())
+                || surfaceOnly && world.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, pos.getX(), pos.getZ()) != pos.getY())
             return false;
         var box = type.getDimensions().makeBoundingBox(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
         if (world.containsAnyLiquid(box) || world.getBlockCollisions(null, box).iterator().hasNext()) return false;

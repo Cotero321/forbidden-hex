@@ -23,12 +23,11 @@ public final class GraytailRockRatSpawns {
 
     public static boolean canSpawn(EntityType<GraytailRockRatEntity> type, ServerLevelAccessor world,
                                    MobSpawnType reason, BlockPos pos, RandomSource random) {
-        var level = world.getLevel();
+        if (!(world instanceof ServerLevel level) || reason == MobSpawnType.CHUNK_GENERATION) return false;
         if (!NetherSurvivalRules.isUpperHabitat(level.dimension(), level.getChunkSource().getGenerator(), pos.getY())
-                || !world.getBiome(pos).is(HABITAT) || !WitheredPigSpawns.isSafeSurface(type, world, pos, GROUND)) return false;
+                || !level.getBiome(pos).is(HABITAT) || !WitheredPigSpawns.isSafeBurrow(type, level, pos, GROUND)) return false;
         // WorldGenRegion can run on a generation worker and has no safe live entity index.
         // Seed each new terrain patch only through the server-thread natural spawning pool.
-        return world instanceof ServerLevel live && reason != MobSpawnType.CHUNK_GENERATION
-                && live.getEntitiesOfClass(GraytailRockRatEntity.class, new AABB(pos).inflate(24, 8, 24), e -> e.isAlive()).size() < LOCAL_LIMIT;
+        return level.getEntitiesOfClass(GraytailRockRatEntity.class, new AABB(pos).inflate(24, 8, 24), e -> e.isAlive()).size() < LOCAL_LIMIT;
     }
 }

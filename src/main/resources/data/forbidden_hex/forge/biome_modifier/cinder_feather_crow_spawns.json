@@ -1,6 +1,6 @@
 {
   "type": "forge:add_spawns",
-  "biomes": "#forbidden_hex:cinder_feather_crow_habitat",
+  "biomes": ["forbidden_hex:ember/grove", "forbidden_hex:ember/wastes"],
   "spawners": [
     {
       "type": "forbidden_hex:cinder_feather_crow",

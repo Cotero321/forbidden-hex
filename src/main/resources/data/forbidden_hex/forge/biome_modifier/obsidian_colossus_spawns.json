@@ -1,6 +1,6 @@
 {
   "type": "forge:add_spawns",
-  "biomes": "#forbidden_hex:obsidian_colossus_habitat",
+  "biomes": ["forbidden_hex:ember/peaks", "forbidden_hex:ember/black_hollows", "forbidden_hex:ember/pillars"],
   "spawners": [
     {
       "type": "forbidden_hex:obsidian_colossus",

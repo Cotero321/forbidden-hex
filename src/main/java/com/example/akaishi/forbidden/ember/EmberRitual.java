@@ -15,14 +15,14 @@ import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.phys.AABB;
 import net.minecraftforge.event.entity.living.LivingEvent;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
-import net.minecraftforge.event.level.BlockEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 @Mod.EventBusSubscriber(modid = "forbidden_hex")
 public final class EmberRitual extends SavedData {
     private final Map<BlockPos, Float> damage = new HashMap<>();
-    private final Map<BlockPos, Long> lastHit = new HashMap<>();
+    private final java.util.Set<BlockPos> processed = new java.util.HashSet<>();
+    private long tick = Long.MIN_VALUE;
     private static final String FIRE_TIME = "forbidden_hex:crimson_hit";
 
     private static EmberRitual data(ServerLevel level) {
@@ -54,35 +54,44 @@ public final class EmberRitual extends SavedData {
 
     @SubscribeEvent
     public static void living(LivingEvent.LivingTickEvent event) {
-        LivingEntity mob = event.getEntity();
-        if (!(mob.level() instanceof ServerLevel level) || level.getGameTime() % 20 != 0
-                || mob instanceof Player || mob instanceof ArmorStand || !mob.isAlive() || mob.isInvulnerable()) return;
-        BlockPos pos = BlockPos.containing(mob.getX(), mob.getY() - .01, mob.getZ());
-        if (Math.abs(mob.getY() - pos.getY() - 1) > .02 || !level.getBlockState(pos).is(Blocks.CRYING_OBSIDIAN)
+        LivingEntity trigger = event.getEntity();
+        if (!(trigger.level() instanceof ServerLevel level) || level.getGameTime() % 20 != 0
+                || !eligible(trigger)) return;
+        BlockPos pos = BlockPos.containing(trigger.getX(), trigger.getY() - .01, trigger.getZ());
+        if (Math.abs(trigger.getY() - pos.getY() - 1) > .02 || !level.getBlockState(pos).is(Blocks.CRYING_OBSIDIAN)
                 || !level.getBlockState(pos.below()).is(Blocks.SOUL_FIRE)) return;
         EmberRitual ritual = data(level);
         long now = level.getGameTime();
-        if (ritual.lastHit.getOrDefault(pos, -1L) == now) return;
-        ritual.lastHit.put(pos, now);
+        if (ritual.tick != now) {
+            ritual.tick = now;
+            ritual.processed.clear();
+        }
+        if (!ritual.processed.add(pos)) return;
+        double x = pos.getX(), y = pos.getY() + 1, z = pos.getZ();
+        LivingEntity mob = trigger;
+        for (var other : level.getEntitiesOfClass(LivingEntity.class, new AABB(x, y-.02, z, x+1, y+.02, z+1))) {
+            if (!eligible(other) || Math.abs(other.getY()-y) > .02
+                    || !pos.equals(BlockPos.containing(other.getX(), other.getY()-.01, other.getZ()))) continue;
+            if (other.distanceToSqr(x+.5, y, z+.5) < mob.distanceToSqr(x+.5, y, z+.5)) mob = other;
+        }
         float before = mob.getHealth();
         if (!mob.hurt(level.damageSources().magic(), 4)) return;
         float lost = Math.min(4, before - mob.getHealth());
         if (!(lost > 0) || !level.getBlockState(pos).is(Blocks.CRYING_OBSIDIAN)) return;
         if (ritual.damage.merge(pos, lost, Float::sum) >= 80) {
-            level.setBlockAndUpdate(pos, EmberGate.STONE.get().defaultBlockState());
-            ritual.damage.remove(pos);
-            ritual.lastHit.remove(pos);
+            if (level.setBlockAndUpdate(pos, EmberGate.STONE.get().defaultBlockState())) ritual.damage.remove(pos);
         }
         ritual.setDirty();
     }
 
-    @SubscribeEvent
-    public static void broke(BlockEvent.BreakEvent event) {
-        if (event.getLevel() instanceof ServerLevel server && event.getState().is(Blocks.CRYING_OBSIDIAN)) {
-            EmberRitual ritual = data(server);
-            ritual.lastHit.remove(event.getPos());
-            if (ritual.damage.remove(event.getPos()) != null) ritual.setDirty();
-        }
+    private static boolean eligible(LivingEntity entity) {
+        return !(entity instanceof Player || entity instanceof ArmorStand)
+                && entity.isAlive() && !entity.isInvulnerable();
+    }
+
+    public static void removed(ServerLevel level, BlockPos pos) {
+        EmberRitual ritual = data(level);
+        if (ritual.damage.remove(pos) != null) ritual.setDirty();
     }
 
     @SubscribeEvent

@@ -1,6 +1,6 @@
 {
   "type": "forge:add_spawns",
-  "biomes": "#forbidden_hex:warped_fiend_habitat",
+  "biomes": ["forbidden_hex:ember/grove", "forbidden_hex:ember/fungi"],
   "spawners": [
     {
       "type": "forbidden_hex:warped_fiend",

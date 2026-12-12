@@ -29,7 +29,7 @@ public final class AshBeetleSpawns {
                                    MobSpawnType reason, BlockPos pos, RandomSource random) {
         if (!(world instanceof ServerLevel level) || reason == MobSpawnType.CHUNK_GENERATION) return false;
         if (!NetherSurvivalRules.isUpperHabitat(level.dimension(), level.getChunkSource().getGenerator(), pos.getY())
-                || !level.getBiome(pos).is(HABITAT) || !WitheredPigSpawns.isSafeSurface(type, level, pos, GROUND)) return false;
+                || !level.getBiome(pos).is(HABITAT) || !WitheredPigSpawns.isSafeBurrow(type, level, pos, GROUND)) return false;
         if (!nearShelter(level, pos)) return false;
         return level.getEntitiesOfClass(AshBeetleEntity.class, new AABB(pos).inflate(20, 6, 20), AshBeetleEntity::isAlive).size() < LOCAL_LIMIT;
     }
