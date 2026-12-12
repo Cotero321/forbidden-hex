@@ -410,6 +410,13 @@ public final class EmberSettlement {
         for (int row = end; row <= 4; row++) {
             box(side < 0 ? -5 : 2, height, z+side*row, side < 0 ? -2 : 5, height, z+side*row, wood);
         }
+        // Cut the stair treads after the landings, including the final partial flight.
+        for (int rise = 1; rise <= height; rise++) {
+            boolean north = ((rise - 1) / 8) % 2 == 0;
+            int row = z + (north ? -1 : 1) * ((rise - 1) % 8 - 3);
+            box(north ? -5 : 2, rise, row, north ? -2 : 5, rise, row,
+                    EmberDeepLayout.stair(north ? Direction.NORTH : Direction.SOUTH));
+        }
         box(-7, height+1, z-7, 7, height+9, z+7, AIR);
         for (int x : new int[]{-7,7}) box(x, height-3, z-7, x, height, z+7, PAVING);
         for (int dz : new int[]{-7,7}) box(-7, height-3, z+dz, 7, height, z+dz, PAVING);
@@ -538,6 +545,8 @@ public final class EmberSettlement {
         for (int z = Math.max(10, z0); z <= Math.min(90, z1); z++) {
             int y = -drop * Mth.clamp(z-14, 0, 72) / 72;
             box(61, y-1, z, 67, y, z, PAVING);
+            if (-drop * Mth.clamp(z-13, 0, 72) / 72 < y)
+                set(64, y, z, EmberDeepLayout.stair(Direction.NORTH));
             box(62, y+1, z, 66, y+5, z, AIR);
             box(61, y+6, z, 67, y+6, z, BRICK);
             boolean post = (z-10) % 8 == 0;
@@ -576,6 +585,7 @@ public final class EmberSettlement {
         for (int z = Math.max(27, z0); z <= Math.min(121, z1); z++) {
             int y = -((z - 27) / 2);
             box(-3, y-1, z, 3, y, z, PAVING);
+            if (z % 2 == 0) box(-1, y, z, 1, y, z, EmberDeepLayout.stair(Direction.NORTH));
             box(-3, y+1, z, 3, y+5, z, AIR);
             for (int x : new int[]{-3,3}) {
                 if (z >= 35) box(x, y+1, z, x, y+5, z, Blocks.GLASS.defaultBlockState());

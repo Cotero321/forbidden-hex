@@ -383,6 +383,11 @@ final class EmberDeepLayout {
         set(x, y, d, LIGHT);
     }
 
+    static BlockState stair(Direction uphill) {
+        return EmberMasonry.STAIRS.get().defaultBlockState()
+                .setValue(BlockStateProperties.HORIZONTAL_FACING, uphill);
+    }
+
     private void route(int x, int y, int d, int tx, int ty, int td, boolean sealed) {
         int dx = Integer.signum(tx - x), dd = Integer.signum(td - d);
         int span = Math.abs(tx - x) + Math.abs(td - d);
@@ -399,7 +404,14 @@ final class EmberDeepLayout {
                 else set(edge, h+1, side, RAIL);
             }
             if (sealed) fill(u-a, h+6, v-b, u+a, h+6, v+b, BASE);
-            if (i % 7 == 0) set(u, h, v, LIGHT);
+            // Replace the high edge of each drop. Keep both shoulders and the flat junctions.
+            int next = y + (ty-y) * Mth.clamp(i-2, 0, span-6) / (span-6);
+            if (next < h) {
+                Direction uphill = dx == 0 ? (dd > 0 ? Direction.SOUTH : Direction.NORTH)
+                        : (dx > 0 ? Direction.WEST : Direction.EAST);
+                fill(u-a/3, h, v-b/3, u+a/3, h, v+b/3, stair(uphill));
+                if (i % 7 == 0) set(u+2*a/3, h, v+2*b/3, LIGHT);
+            } else if (i % 7 == 0) set(u, h, v, LIGHT);
         }
     }
 
@@ -690,12 +702,12 @@ final class EmberDeepLayout {
         fill(38, -202, 144, 50, -202, 156, TILE);
         // Switchback stairs rise six blocks on each flight, with a connecting platform.
         for (int i = 0; i <= 6; i++) {
-            fill(40+i, -214+i, 144, 40+i, -214+i, 146, WOOD);
-            fill(46-i, -208+i, 154, 46-i, -208+i, 156, WOOD);
+            fill(40+i, -214+i, 144, 40+i, -214+i, 146, i == 0 ? WOOD : stair(Direction.EAST));
+            fill(46-i, -208+i, 154, 46-i, -208+i, 156, i == 0 ? WOOD : stair(Direction.WEST));
         }
         fill(47, -208, 144, 49, -208, 156, WOOD);
         fill(41, -202, 154, 49, -202, 156, AIR);
-        fill(39, -202, 154, 40, -202, 156, WOOD);
+        fill(39, -202, 154, 39, -202, 156, WOOD);
         for (int x : new int[]{37,51}) fill(x, -201, 145, x, -199, 155, GLASS);
         fill(39, -201, 143, 49, -199, 143, GLASS);
         fill(39, -201, 157, 49, -199, 157, GLASS);
