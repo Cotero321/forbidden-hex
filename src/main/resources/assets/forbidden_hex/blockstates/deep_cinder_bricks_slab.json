@@ -4,7 +4,7 @@
       "model": "forbidden_hex:block/deep_cinder_bricks_slab"
     },
     "type=double": {
-      "model": "forbidden_hex:block/deep_cinder_bricks"
+      "model": "forbidden_hex:block/deep_cinder_bricks_slab_double"
     },
     "type=top": {
       "model": "forbidden_hex:block/deep_cinder_bricks_slab_top"

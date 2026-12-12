@@ -10,8 +10,7 @@
     },
     {
       "apply": {
-        "model": "forbidden_hex:block/deep_cinder_bricks_wall_side",
-        "uvlock": true
+        "model": "forbidden_hex:block/deep_cinder_bricks_wall_side"
       },
       "when": {
         "north": "low"
@@ -20,7 +19,6 @@
     {
       "apply": {
         "model": "forbidden_hex:block/deep_cinder_bricks_wall_side",
-        "uvlock": true,
         "y": 90
       },
       "when": {
@@ -30,7 +28,6 @@
     {
       "apply": {
         "model": "forbidden_hex:block/deep_cinder_bricks_wall_side",
-        "uvlock": true,
         "y": 180
       },
       "when": {
@@ -40,7 +37,6 @@
     {
       "apply": {
         "model": "forbidden_hex:block/deep_cinder_bricks_wall_side",
-        "uvlock": true,
         "y": 270
       },
       "when": {
@@ -49,8 +45,7 @@
     },
     {
       "apply": {
-        "model": "forbidden_hex:block/deep_cinder_bricks_wall_side_tall",
-        "uvlock": true
+        "model": "forbidden_hex:block/deep_cinder_bricks_wall_side_tall"
       },
       "when": {
         "north": "tall"
@@ -59,7 +54,6 @@
     {
       "apply": {
         "model": "forbidden_hex:block/deep_cinder_bricks_wall_side_tall",
-        "uvlock": true,
         "y": 90
       },
       "when": {
@@ -69,7 +63,6 @@
     {
       "apply": {
         "model": "forbidden_hex:block/deep_cinder_bricks_wall_side_tall",
-        "uvlock": true,
         "y": 180
       },
       "when": {
@@ -79,7 +72,6 @@
     {
       "apply": {
         "model": "forbidden_hex:block/deep_cinder_bricks_wall_side_tall",
-        "uvlock": true,
         "y": 270
       },
       "when": {

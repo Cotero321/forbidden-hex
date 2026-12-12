@@ -1,6 +1,80 @@
 {
-  "parent": "minecraft:block/template_wall_post",
+  "parent": "minecraft:block/block",
   "textures": {
-    "wall": "forbidden_hex:block/deep_cinder_bricks"
-  }
+    "particle": "forbidden_hex:block/deep_cinder_bricks_riser",
+    "coping": "forbidden_hex:block/deep_cinder_bricks_coping",
+    "pier": "forbidden_hex:block/deep_cinder_bricks_pier"
+  },
+  "elements": [
+    {
+      "from": [
+        4,
+        0,
+        4
+      ],
+      "to": [
+        12,
+        16,
+        12
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            8,
+            16
+          ],
+          "texture": "#pier"
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            8,
+            16
+          ],
+          "texture": "#pier"
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            8,
+            16
+          ],
+          "texture": "#pier"
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            8,
+            16
+          ],
+          "texture": "#pier"
+        },
+        "up": {
+          "uv": [
+            4,
+            4,
+            12,
+            12
+          ],
+          "texture": "#coping",
+          "cullface": "up"
+        },
+        "down": {
+          "uv": [
+            4,
+            4,
+            12,
+            12
+          ],
+          "texture": "#coping",
+          "cullface": "down"
+        }
+      }
+    }
+  ]
 }

@@ -1,6 +1,204 @@
 {
-  "parent": "minecraft:block/wall_inventory",
+  "parent": "minecraft:block/block",
   "textures": {
-    "wall": "forbidden_hex:block/deep_cinder_bricks"
-  }
+    "particle": "forbidden_hex:block/deep_cinder_bricks_riser",
+    "coping": "forbidden_hex:block/deep_cinder_bricks_coping",
+    "pier": "forbidden_hex:block/deep_cinder_bricks_pier",
+    "rail": "forbidden_hex:block/deep_cinder_bricks_rail",
+    "riser": "forbidden_hex:block/deep_cinder_bricks_riser"
+  },
+  "elements": [
+    {
+      "from": [
+        4,
+        0,
+        4
+      ],
+      "to": [
+        12,
+        16,
+        12
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            8,
+            16
+          ],
+          "texture": "#pier"
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            8,
+            16
+          ],
+          "texture": "#pier"
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            8,
+            16
+          ],
+          "texture": "#pier"
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            8,
+            16
+          ],
+          "texture": "#pier"
+        },
+        "up": {
+          "uv": [
+            4,
+            4,
+            12,
+            12
+          ],
+          "texture": "#coping",
+          "cullface": "up"
+        },
+        "down": {
+          "uv": [
+            4,
+            4,
+            12,
+            12
+          ],
+          "texture": "#coping",
+          "cullface": "down"
+        }
+      }
+    },
+    {
+      "from": [
+        5,
+        0,
+        0
+      ],
+      "to": [
+        11,
+        14,
+        4
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            5,
+            0,
+            11,
+            14
+          ],
+          "texture": "#riser",
+          "cullface": "north"
+        },
+        "east": {
+          "uv": [
+            12,
+            0,
+            16,
+            14
+          ],
+          "texture": "#riser"
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            4,
+            14
+          ],
+          "texture": "#riser"
+        },
+        "up": {
+          "uv": [
+            4,
+            0,
+            10,
+            4
+          ],
+          "texture": "#rail"
+        },
+        "down": {
+          "uv": [
+            4,
+            0,
+            10,
+            4
+          ],
+          "texture": "#rail",
+          "cullface": "down"
+        }
+      }
+    },
+    {
+      "from": [
+        5,
+        0,
+        12
+      ],
+      "to": [
+        11,
+        14,
+        16
+      ],
+      "faces": {
+        "south": {
+          "uv": [
+            5,
+            0,
+            11,
+            14
+          ],
+          "texture": "#riser",
+          "cullface": "south"
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            4,
+            14
+          ],
+          "texture": "#riser"
+        },
+        "west": {
+          "uv": [
+            12,
+            0,
+            16,
+            14
+          ],
+          "texture": "#riser"
+        },
+        "up": {
+          "uv": [
+            4,
+            12,
+            10,
+            16
+          ],
+          "texture": "#rail"
+        },
+        "down": {
+          "uv": [
+            4,
+            12,
+            10,
+            16
+          ],
+          "texture": "#rail",
+          "cullface": "down"
+        }
+      }
+    }
+  ]
 }
