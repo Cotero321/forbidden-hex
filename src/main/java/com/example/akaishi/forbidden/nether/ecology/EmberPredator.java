@@ -30,6 +30,7 @@ import net.minecraft.world.entity.ai.util.DefaultRandomPos;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -73,6 +74,12 @@ public final class EmberPredator extends Monster implements GeoEntity {
         return Monster.createMonsterAttributes().add(Attributes.MAX_HEALTH, worm ? 46 : 32)
                 .add(Attributes.ATTACK_DAMAGE, worm ? 8 : 6).add(Attributes.ARMOR, worm ? 5 : 3)
                 .add(Attributes.MOVEMENT_SPEED, worm ? .245 : .32).add(Attributes.FOLLOW_RANGE, 24).build();
+    }
+
+    @Override
+    public float getWalkTargetValue(BlockPos pos, LevelReader world) {
+        // PathfinderMob also uses this score for spawning. Both species hunt on sunlit terrain.
+        return level().dimension() == EmberGate.EMBER ? 0.0F : super.getWalkTargetValue(pos, world);
     }
 
     public static boolean spawn(EntityType<EmberPredator> type, ServerLevelAccessor world,
