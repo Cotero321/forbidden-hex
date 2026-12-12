@@ -76,6 +76,19 @@ public final class EmberSettlement {
         return site;
     }
 
+    static boolean nearSurfaceWell(long seed, Climate.Sampler sampler, int x, int z) {
+        // 56 blocks of village, up to 60 of lava and 48 of clear ground.
+        int margin = 164;
+        for (int rx = Math.floorDiv(x-margin, CELL*16); rx <= Math.floorDiv(x+margin, CELL*16); rx++) {
+            for (int rz = Math.floorDiv(z+32-margin, CELL*16); rz <= Math.floorDiv(z+32+margin, CELL*16); rz++) {
+                BlockPos site = villageSite(seed, sampler, rx, rz);
+                if (site != null && Math.abs(site.getX()-x) <= margin && Math.abs(site.getZ()-32-z) <= margin)
+                    return true;
+            }
+        }
+        return false;
+    }
+
     private static boolean hasCity(long seed, int rx, int rz) {
         // 65% village chance * 15% city chance gives about 0.69 candidates per 96x96 chunks.
         return RandomSource.create(seed ^ Mth.getSeed(rx, 9325, rz)).nextInt(100) < 15;

@@ -35,7 +35,7 @@ public final class IncinerationRuinStructure extends Structure {
         int x = chunk.getMiddleBlockX(), z = chunk.getMiddleBlockZ();
         var sampler = c.randomState().sampler();
         if (EmberSettlement.plan(c.seed(), sampler, chunk) != null) return Optional.empty();
-        var vent = EmberBasins.vent(sampler, chunk);
+        var vent = EmberBasins.vent(c.seed(), sampler, chunk);
         if (vent != null && Math.hypot(x - vent.x(), z - vent.z()) < 90) return Optional.empty();
         int feet = gen.getBaseHeight(x, z, Heightmap.Types.WORLD_SURFACE_WG,
                 c.heightAccessor(), c.randomState());

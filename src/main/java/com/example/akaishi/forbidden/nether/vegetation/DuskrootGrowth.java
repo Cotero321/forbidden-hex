@@ -1,6 +1,7 @@
 package com.example.akaishi.forbidden.nether.vegetation;
 
 import com.example.akaishi.forbidden.ember.EmberGate;
+import com.example.akaishi.forbidden.ember.EmberMasonry;
 import java.util.*;
 import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
@@ -15,6 +16,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.state.BlockState;
@@ -50,16 +52,79 @@ public final class DuskrootGrowth {
         return result;
     }
     public static boolean grow(ServerLevel level,BlockPos origin,RandomSource random){
+        if (ember(level)) {
+            // Never grow a small tree just because a fourth sapling is across an unloaded border.
+            if (!level.hasChunksAt(origin.offset(-1,0,-1), origin.offset(1,0,1))) return false;
+            for (int x = -1; x <= 0; x++) for (int z = -1; z <= 0; z++) {
+                BlockPos corner = origin.offset(x, 0, z);
+                var roots = Set.of(corner, corner.east(), corner.south(), corner.east().south());
+                if (!roots.stream().allMatch(p -> level.getBlockState(p).is(NetherVegetation.DUSKROOT_SAPLING.get())))
+                    continue;
+                if (!roots.stream().allMatch(p -> level.getBlockState(p.below()).is(SUBSTRATES))) return false;
+                return placePlan(level, corner, largeTree(corner, random), roots,
+                        p -> level.hasChunkAt(p) && level.getWorldBorder().isWithinBounds(p)
+                                && (p.getY() != corner.getY() || clearRoot(level, p)));
+            }
+        }
         return place(level,origin,random,p->level.hasChunkAt(p));
     }
+
+    private static boolean clearRoot(ServerLevel level, BlockPos p) {
+        var floor = level.getBlockState(p.below());
+        return !floor.is(EmberGate.CORE.get()) && !floor.is(EmberGate.STONE.get())
+                && !floor.is(Blocks.POLISHED_BLACKSTONE_BRICKS) && !floor.is(EmberMasonry.BRICKS.get())
+                && !floor.is(Blocks.DEEPSLATE_TILES) && !floor.is(NetherVegetation.DUSKROOT_PLANKS.get());
+    }
+
+    private static Map<BlockPos,BlockState> largeTree(BlockPos origin, RandomSource random) {
+        var result = new LinkedHashMap<BlockPos,BlockState>();
+        var log = NetherVegetation.DUSKROOT_LOG.get().defaultBlockState();
+        int height = 30 + random.nextInt(13);
+        for (int x = 0; x <= 1; x++) for (int z = 0; z <= 1; z++)
+            for (int y = 0; y < height; y++) result.put(origin.offset(x, y, z), log);
+        int turn = random.nextInt(4);
+        for (int i = 0; i < 4; i++) {
+            var side = Direction.from2DDataValue((turn + i) & 3);
+            var base = origin.offset(side == Direction.EAST || side == Direction.SOUTH ? 1 : 0, 0,
+                    side == Direction.SOUTH || side == Direction.WEST ? 1 : 0);
+            var branch = log.setValue(RotatedPillarBlock.AXIS, side.getAxis());
+            int length = 4 + random.nextInt(3);
+            int y = height - 4 - 2*i;
+            for (int r = 1; r <= length; r++) {
+                var column = base.relative(side, r);
+                if (r <= 3) for (int h = 0; h <= 3-r; h++) result.put(column.above(h), log);
+                result.put(column.above(y), branch);
+                if ((r & 1) == 0) result.put(column.above(++y), log);
+            }
+            crown(result, base.relative(side, length).above(y));
+        }
+        crown(result, origin.above(height-1));
+        return result;
+    }
+
+    private static void crown(Map<BlockPos,BlockState> result, BlockPos tip) {
+        var leaves = NetherVegetation.DUSKROOT_FOLIAGE.get().defaultBlockState()
+                .setValue(LeavesBlock.PERSISTENT, false);
+        for (int dy = 0; dy <= 1; dy++) for (int x = -2; x <= 2; x++) for (int z = -2; z <= 2; z++) {
+            if (x*x + z*z > (dy == 0 ? 5 : 2)) continue;
+            int distance = Math.abs(x) + Math.abs(z) + dy;
+            if (distance > 0) result.putIfAbsent(tip.offset(x,dy,z), leaves.setValue(LeavesBlock.DISTANCE, distance));
+        }
+    }
+
     public static boolean place(LevelAccessor level,BlockPos origin,RandomSource random,Predicate<BlockPos> allowed){
         if(!inLayer(level,origin)||!level.getBlockState(origin.below()).is(SUBSTRATES))return false;
+        return placePlan(level, origin, plan(origin,random), Set.of(origin), allowed);
+    }
+
+    private static boolean placePlan(LevelAccessor level, BlockPos origin, Map<BlockPos,BlockState> plan,
+                                     Set<BlockPos> roots, Predicate<BlockPos> allowed) {
         boolean divided = !ember(level);
-        var plan=plan(origin,random);var previous=new LinkedHashMap<BlockPos,BlockState>();
+        var previous=new LinkedHashMap<BlockPos,BlockState>();
         for(var p:plan.keySet()){
             if(!inLayer(level,p)||(divided && (p.getY()<128)!=(origin.getY()<128))||!allowed.test(p))return false;
             var state=level.getBlockState(p);
-            if(!state.getFluidState().isEmpty()||!state.isAir()&&!(p.equals(origin)&&state.is(NetherVegetation.DUSKROOT_SAPLING.get())))return false;
+            if(!state.getFluidState().isEmpty()||!state.isAir()&&!(roots.contains(p)&&state.is(NetherVegetation.DUSKROOT_SAPLING.get())))return false;
             previous.put(p,state);
         }
         for(var entry:plan.entrySet())if(!level.setBlock(entry.getKey(),entry.getValue(),2)){
