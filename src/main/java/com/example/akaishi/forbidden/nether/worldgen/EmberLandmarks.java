@@ -1,0 +1,145 @@
+package com.example.akaishi.forbidden.nether.worldgen;
+
+import com.example.akaishi.forbidden.nether.vegetation.NetherVegetation;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.QuartPos;
+import net.minecraft.util.Mth;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.WorldGenLevel;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.levelgen.Heightmap;
+
+/** Independent 192-block cells, with a full chunk of margin around each footprint. */
+final class EmberLandmarks {
+    private enum Kind { ARCH, ROOT, SKELETON, ISLAND, FALLS, CLIFF }
+    private record Site(int x, int z, Kind kind, boolean rotate, int span) {}
+
+    private static String biome(WorldGenLevel world, int x, int y, int z) {
+        var source = world.getLevel().getChunkSource();
+        return source.getGenerator().getBiomeSource().getNoiseBiome(QuartPos.fromBlock(x),
+                QuartPos.fromBlock(y), QuartPos.fromBlock(z), source.randomState().sampler())
+                .unwrapKey().map(k -> k.location().getPath()).orElse("");
+    }
+
+    private static Site site(WorldGenLevel world, ChunkPos chunk) {
+        int rx = Math.floorDiv(chunk.x, 12), rz = Math.floorDiv(chunk.z, 12);
+        RandomSource r = RandomSource.create(world.getSeed() ^ Mth.getSeed(rx, 6971, rz));
+        if (r.nextInt(5) >= 3) return null;
+        int x = rx * 192 + 88 + r.nextInt(17), z = rz * 192 + 88 + r.nextInt(17);
+        Kind kind = switch (biome(world, x, 70, z)) {
+            case "ember/bones" -> Kind.SKELETON;
+            case "ember/rift" -> Kind.ARCH;
+            case "ember/grove" -> Kind.ROOT;
+            default -> null;
+        };
+        if (kind == null || r.nextInt(3) == 0) {
+            if (biome(world, x, -152, z).equals("ember/lava")) kind = Kind.FALLS;
+            else kind = switch (biome(world, x, -92, z)) {
+                case "ember/ravine" -> Kind.CLIFF;
+                case "ember/dark", "ember/pillars", "ember/crystals", "ember/fungi" -> Kind.ISLAND;
+                default -> null;
+            };
+        }
+        if (kind == null) return null;
+        int span = switch (kind) {
+            case SKELETON, ARCH, ROOT -> 45 + r.nextInt(21);
+            case FALLS -> 20;
+            case ISLAND -> 24;
+            case CLIFF -> 48;
+        };
+        if (Math.abs(chunk.getMiddleBlockX()-x) > span+8 || Math.abs(chunk.getMiddleBlockZ()-z) > span+8) return null;
+        // All fragments must make the same decision, including fragments outside a town's own chunk.
+        for (int cx=(x-span)>>4; cx<=(x+span)>>4; cx++)
+            for (int cz=(z-span)>>4; cz<=(z+span)>>4; cz++)
+                if (EmberSettlement.reserved(world, new ChunkPos(cx,cz))) return null;
+        return new Site(x,z,kind,r.nextBoolean(),span);
+    }
+
+    static boolean place(WorldGenLevel world, ChunkPos chunk) {
+        Site site = site(world, chunk);
+        if (site == null) return false;
+        var p = new BlockPos.MutableBlockPos();
+        for (int x=chunk.getMinBlockX(); x<=chunk.getMaxBlockX(); x++) {
+            for (int z=chunk.getMinBlockZ(); z<=chunk.getMaxBlockZ(); z++) {
+                int u = site.rotate ? z-site.z : x-site.x;
+                int v = site.rotate ? x-site.x : z-site.z;
+                int length = site.span;
+                if (Math.abs(u)>length || Math.abs(v)>length) continue;
+                p.set(x,0,z);
+                double t = (double)u / length;
+                int curve = Mth.floor(4 * Math.sin(t*4));
+                int side = Math.abs(v-curve);
+                switch (site.kind) {
+                    case SKELETON -> {
+                        if (side > 12) continue;
+                        int y = world.getHeight(Heightmap.Types.OCEAN_FLOOR_WG,x,z);
+                        if (y<15 || y>217 || !world.getFluidState(p.setY(y)).isEmpty()) continue;
+                        int radius = 3 + (int)(8*(1-t*t));
+                        if (side<=1) fill(world,p,y-1,y+2,Blocks.BONE_BLOCK);
+                        if (u < -length+10 && side<=6 && side+Math.abs(u+length-5)<10) {
+                            if (side<5 || Math.abs(u+length-4)>1) fill(world,p,y-1,y+6-side/3,Blocks.BONE_BLOCK);
+                        } else if (Math.floorMod(u,7)<2 && side<=radius) {
+                            int rise = Mth.floor(radius-Math.sqrt(radius*radius-side*side));
+                            fill(world,p,y+rise-1,y+rise+1,Blocks.BONE_BLOCK);
+                            if (side==radius) fill(world,p,y+rise-5,y+rise+4,Blocks.BONE_BLOCK);
+                        }
+                    }
+                    case ARCH -> {
+                        if (side>4+Mth.floor(t*t*5)) continue;
+                        int high = 106-Mth.floor(66*t*t);
+                        int low = Math.abs(t)>.90 ? -14 : high-6-Mth.floor(17*t*t*t*t);
+                        fill(world,p,low,high,Blocks.BASALT);
+                        fill(world,p,high,high+1,Blocks.BLACKSTONE);
+                    }
+                    case ROOT -> {
+                        int y = -63+Mth.floor(91*t*t);
+                        int r = 3 + Mth.floor(3*Math.abs(t));
+                        if (side>r) continue;
+                        int h = Mth.floor(Math.sqrt(r*r-side*side));
+                        fill(world,p,y-h,Math.abs(t)>.92 ? 52 : y+h,NetherVegetation.DUSKROOT_LOG.get());
+                    }
+                    case ISLAND -> {
+                        double d = Math.hypot(u,v*1.3);
+                        if (d>23) continue;
+                        int rim = Mth.floor(Math.sqrt(23*23-d*d));
+                        fill(world,p,-88-rim,-88+rim,Blocks.AIR);
+                        if (d<15) {
+                            fill(world,p,-107+Mth.floor(d*1.25),-86,Blocks.BASALT);
+                            fill(world,p,-86,-84-Mth.floor(d/5),Blocks.BLACKSTONE);
+                        }
+                    }
+                    case FALLS -> {
+                        double d = Math.hypot(u,v);
+                        if (d>19) continue;
+                        int floor = -164+Mth.floor(d*d/42);
+                        fill(world,p,floor-2,floor,Blocks.BLACKSTONE);
+                        fill(world,p,floor+1,-158,Blocks.LAVA);
+                        int roof = -40-Mth.floor(d*d/5);
+                        fill(world,p,Math.max(-157,floor+1),roof,d<2.5 ? Blocks.LAVA : Blocks.AIR);
+                        fill(world,p,roof+1,roof+3,Blocks.BASALT);
+                    }
+                    case CLIFF -> {
+                        double d = Math.hypot(u,(v-curve)*1.8);
+                        if (d>47) continue;
+                        int bottom = -191+Mth.floor(d*.35);
+                        int ceiling = -8-Mth.floor(d*.24);
+                        fill(world,p,bottom,ceiling,Blocks.AIR);
+                        fill(world,p,bottom-3,bottom-1,Blocks.BLACKSTONE);
+                        if (d>44) fill(world,p,bottom,ceiling,Blocks.BASALT);
+                    }
+                }
+            }
+        }
+        return site.kind == Kind.ARCH || site.kind == Kind.SKELETON;
+    }
+
+    private static void fill(WorldGenLevel world, BlockPos.MutableBlockPos p, int low, int high, Block block) {
+        var state = block.defaultBlockState();
+        for (int y=low; y<=high; y++) {
+            p.setY(y);
+            if (world.getBlockState(p) != state) world.setBlock(p,state,2);
+        }
+    }
+}

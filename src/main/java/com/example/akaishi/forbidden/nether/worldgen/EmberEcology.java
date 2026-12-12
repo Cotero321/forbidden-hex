@@ -30,12 +30,13 @@ public final class EmberEcology extends Feature<NoneFeatureConfiguration> {
         RandomSource random = ctx.random();
         BlockPos center = chunk.getMiddleBlockPosition(0);
         EmberBasins.place(world, chunk);
+        boolean landmark = EmberLandmarks.place(world, chunk);
         EmberMinerals.place(world, chunk);
         int x = center.getX() + random.nextInt(3) - 1;
         int z = center.getZ() + random.nextInt(3) - 1;
         int top = world.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x, z);
         BlockPos ground = new BlockPos(x, top - 1, z);
-        if (top > 12 && world.getFluidState(ground).isEmpty()) {
+        if (!landmark && top > 12 && world.getFluidState(ground).isEmpty()) {
             switch (region(world, ground)) {
                 case "grove" -> tree(world, ground, 40 + random.nextInt(26), random);
                 case "wastes" -> {
