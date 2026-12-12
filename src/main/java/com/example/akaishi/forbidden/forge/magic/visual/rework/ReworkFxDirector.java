@@ -37,6 +37,7 @@ public final class ReworkFxDirector {
         }
     }
     private record LegacyCast(InteractionHand hand, Style style, long seen) {}
+    private record PendingSound(ReworkCastFx event, ReworkFxDescriptor descriptor, int delay) {}
     record Cue(ReworkCastFx event, Style style, int ticks, com.example.akaishi.forbidden.magic.visual.SpellVisual impact, int delay) {}
 
     static final int LINK_TRAVEL = 2;
@@ -54,6 +55,17 @@ public final class ReworkFxDirector {
                 }
                 yield 0;
             }
+            case SOUND -> {
+                if (ReworkCastFx.Sound.fromReason(event.reason()) != ReworkCastFx.Sound.CHAIN_HOP)
+                    yield 0;
+                for (var cue : CUES) {
+                    var link = cue.event();
+                    if (link.phase()==ReworkCastFx.Phase.LINK && link.session().equals(event.session())
+                            && link.worldTick()==event.worldTick() && link.b().distanceToSqr(event.b())<1e-8)
+                        yield cue.delay()+LINK_TRAVEL;
+                }
+                yield 0;
+            }
             default -> 0;
         };
     }
@@ -62,6 +74,7 @@ public final class ReworkFxDirector {
     private static final LinkedHashMap<UUID,Session> SESSIONS = new LinkedHashMap<>(64,.75f,true);
     private static final LinkedHashMap<UUID,ReworkCastFx.Seed> SEEDS = new LinkedHashMap<>();
     private static final ArrayDeque<Cue> CUES = new ArrayDeque<>();
+    private static final ArrayDeque<PendingSound> PENDING_SOUNDS = new ArrayDeque<>();
     private static final String CHANNEL = "rework_cue";
     private static final LinkedHashMap<UUID,LegacyCast> LEGACY = new LinkedHashMap<>();
     private static final MultiBufferSource.BufferSource BUFFERS = MultiBufferSource.immediate(new BufferBuilder(4096));
@@ -176,6 +189,8 @@ public final class ReworkFxDirector {
         boolean stop=event.phase()==ReworkCastFx.Phase.STOP;
         if (stop) {
             SEEDS.remove(event.session());
+            if (!event.retainsAfterStop(ReworkCastFx.Phase.LINK))
+                PENDING_SOUNDS.removeIf(sound -> sound.event().session().equals(event.session()));
             CUES.removeIf(cue -> cue.event().session().equals(event.session()) && !event.retainsAfterStop(cue.event().phase()));
             SESSIONS.put(event.session(),new Session(event.revision(),event.planDigest(),level.getGameTime(),true,null));
             trim(SESSIONS,256);
@@ -188,8 +203,15 @@ public final class ReworkFxDirector {
                 && event.planDigest()==0 && event.revision()==1?new Style(null,0x9E9E9E,"",""):resolve(level,event);
         SESSIONS.put(event.session(),new Session(event.revision(),event.planDigest(),level.getGameTime(),false,style));
         trim(SESSIONS,256);
-        if (!event.phase().visualOnly())
-            com.example.akaishi.forbidden.forge.magic.sound.WordSoundPlayer.cast(event,style.descriptor(),level.getGameTime());
+        int delay = visualDelay(event);
+        if (!event.phase().visualOnly()) {
+            if (delay == 0)
+                com.example.akaishi.forbidden.forge.magic.sound.WordSoundPlayer.cast(event,style.descriptor(),level.getGameTime());
+            else {
+                if (PENDING_SOUNDS.size()>=128) PENDING_SOUNDS.removeFirst();
+                PENDING_SOUNDS.addLast(new PendingSound(event,style.descriptor(),delay));
+            }
+        }
         if (event.phase()==ReworkCastFx.Phase.SOUND) return;
         if (event.phase()==ReworkCastFx.Phase.HOLD || event.phase()==ReworkCastFx.Phase.ORBIT || event.phase()==ReworkCastFx.Phase.ARM
                 || event.phase()==ReworkCastFx.Phase.PULSE && InkFlight.burst(style.descriptor()))
@@ -222,7 +244,7 @@ public final class ReworkFxDirector {
             if (index < 0 || index >= pulses.size()) return;
             ticks = index + 1 < pulses.size() ? pulses.get(index + 1).tickOffset() - pulses.get(index).tickOffset() : 4;
         }
-        add(new Cue(event,style,ticks,ReworkDirectVisuals.impact(style,event),visualDelay(event)));
+        add(new Cue(event,style,ticks,ReworkDirectVisuals.impact(style,event),delay));
     }
 
     private static Style erosionStyle(int index) {
@@ -247,6 +269,12 @@ public final class ReworkFxDirector {
     private static void tick(TickEvent.ClientTickEvent event) {
         if (event.phase!=TickEvent.Phase.END || sync()==null) return;
         long now=world.getGameTime();
+        PENDING_SOUNDS.removeIf(sound -> {
+            if (now-sound.event().worldTick()<sound.delay()) return false;
+            // Measure lateness from the scheduled arrival, excluding intentional travel.
+            com.example.akaishi.forbidden.forge.magic.sound.WordSoundPlayer.cast(sound.event(),sound.descriptor(),now-sound.delay());
+            return true;
+        });
         CUES.removeIf(cue -> now-cue.event().worldTick()>=cue.ticks()+cue.delay());
         ClientVisualBudget.reportActive(CHANNEL, CUES.size());
         SESSIONS.values().removeIf(session -> now-session.seen()>600);
@@ -283,6 +311,7 @@ public final class ReworkFxDirector {
         SESSIONS.clear();
         SEEDS.clear();
         CUES.clear();
+        PENDING_SOUNDS.clear();
         LEGACY.clear();
         ClientVisualBudget.reportActive(CHANNEL, 0);
         world=level;
