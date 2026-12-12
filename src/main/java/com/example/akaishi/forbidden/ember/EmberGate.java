@@ -108,7 +108,7 @@ public final class EmberGate {
             if (player instanceof ServerPlayer sp && level instanceof ServerLevel server) {
                 if (held.isEmpty()) {
                     EmberKnowledge.inspect(sp);
-                    tell(sp, "missing", GateNetwork.missing(server, pos));
+                    GateNetwork.inspect(server, pos, sp);
                 } else if (!EmberKnowledge.unlocked(sp)) {
                     tell(sp, "study");
                 } else if (GateNetwork.activate(server, pos, sp) && !sp.getAbilities().instabuild) {

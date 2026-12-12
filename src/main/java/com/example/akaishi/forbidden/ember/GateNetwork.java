@@ -10,6 +10,7 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.saveddata.SavedData;
@@ -62,22 +63,76 @@ public final class GateNetwork extends SavedData {
         return Math.abs(x) == 2 || y == 5 || (y == 0 && x != 0);
     }
 
-    static int missing(ServerLevel level, BlockPos pos) {
-        int missing = 0;
+    private static boolean frameComplete(ServerLevel level, BlockPos pos, ServerPlayer player) {
+        int left = 0, right = 0, top = 0, base = 0;
         for (int x = -2; x <= 2; x++) for (int y = 0; y <= 5; y++)
-            if (frame(x,y) && !level.getBlockState(pos.offset(x,y,0)).is(EmberGate.STONE.get())) missing++;
-        return missing;
+            if (frame(x,y) && !level.getBlockState(pos.offset(x,y,0)).is(EmberGate.STONE.get())) {
+                if (y == 5) top++;
+                else if (y == 0) base++;
+                else if (x < 0) left++;
+                else right++;
+            }
+        int count = left + right + top + base;
+        if (count == 0) return true;
+        if (player != null) {
+            // A player on the north side faces south, with east on their left.
+            boolean north = player.getZ() < pos.getZ() + .5;
+            EmberGate.tell(player, "missing", count, north ? right : left, north ? left : right, top, base);
+        }
+        return false;
     }
 
-    private static boolean clear(ServerLevel level, BlockPos pos) {
+    private static boolean clear(ServerLevel level, BlockPos pos, boolean repair) {
         for (BlockPos p : BlockPos.betweenClosed(pos.offset(-1,1,0), pos.offset(1,4,0)))
-            if (!level.isEmptyBlock(p)) return false;
+            if (!level.isEmptyBlock(p) && !(repair && level.getBlockState(p).is(EmberGate.PORTAL.get()))) return false;
         return true;
     }
 
-    private static void open(ServerLevel level, BlockPos pos) {
-        for (BlockPos p : BlockPos.betweenClosed(pos.offset(-1,1,0), pos.offset(1,4,0)))
-            level.setBlockAndUpdate(p, EmberGate.PORTAL.get().defaultBlockState());
+    private static final class GateBuild implements AutoCloseable {
+        private record Placement(ServerLevel level, BlockPos pos, Block block) {}
+        private final java.util.ArrayList<Placement> placed = new java.util.ArrayList<>();
+
+        boolean place(ServerLevel level, BlockPos pos, Block block) {
+            if (!level.isEmptyBlock(pos) || !level.setBlockAndUpdate(pos, block.defaultBlockState())) return false;
+            placed.add(new Placement(level, pos.immutable(), block));
+            return level.getBlockState(pos).is(block);
+        }
+
+        boolean open(ServerLevel level, BlockPos pos) {
+            for (BlockPos p : BlockPos.betweenClosed(pos.offset(-1,1,0), pos.offset(1,4,0))) {
+                if (!level.getBlockState(p).is(EmberGate.PORTAL.get()) && !place(level, p, EmberGate.PORTAL.get()))
+                    return false;
+            }
+            return true;
+        }
+
+        void commit() { placed.clear(); }
+
+        @Override public void close() {
+            for (int i = placed.size()-1; i >= 0; i--) {
+                var p = placed.get(i);
+                if (p.level.getBlockState(p.pos).is(p.block)) p.level.removeBlock(p.pos, false);
+            }
+        }
+    }
+
+    private static boolean restore(ServerLevel level, BlockPos core) {
+        if (!level.getWorldBorder().isWithinBounds(core) || !level.getBlockState(core).is(EmberGate.CORE.get())
+                || !frameComplete(level, core, null) || !clear(level, core, true)) return false;
+        try (var build = new GateBuild()) {
+            if (!build.open(level, core)) return false;
+            build.commit();
+            return true;
+        }
+    }
+
+    static void inspect(ServerLevel level, BlockPos pos, ServerPlayer player) {
+        if (!frameComplete(level, pos, player)) return;
+        GateNetwork network = data(level);
+        boolean active = level.dimension() == Level.NETHER ? network.entrances.containsKey(pos)
+                : level.dimension() == EmberGate.EMBER && network.returns.containsKey(pos);
+        if (active) EmberGate.tell(player, restore(level, pos) ? "active" : "blocked");
+        else EmberGate.tell(player, clear(level, pos, false) ? "ready" : "blocked");
     }
 
     static boolean activate(ServerLevel level, BlockPos pos, ServerPlayer player) {
@@ -85,47 +140,47 @@ public final class GateNetwork extends SavedData {
         if (!entering && level.dimension() != EmberGate.EMBER) return false;
         GateNetwork network = data(level);
         if ((entering ? network.entrances : network.returns).containsKey(pos)) {
-            EmberGate.tell(player, "active");
+            inspect(level, pos, player);
             return false;
         }
-        int missing = missing(level, pos);
-        if (missing != 0) {
-            EmberGate.tell(player, "missing", missing);
-            return false;
-        }
+        if (!level.getBlockState(pos).is(EmberGate.CORE.get()) || !frameComplete(level, pos, player)) return false;
         ServerLevel target = level.getServer().getLevel(entering ? EmberGate.EMBER : Level.NETHER);
-        if (target == null || !clear(level, pos) || landing(level, pos) == null) {
+        if (target == null || !clear(level, pos, false) || landing(level, pos) == null) {
             EmberGate.tell(player, "blocked");
             return false;
         }
-        if (entering) {
-            BlockPos exit = buildStation(target, pos);
-            if (exit == null) {
+        try (var build = new GateBuild()) {
+            BlockPos exit = entering ? buildStation(target, pos, build) : network.nearestNether(target, pos, null);
+            if (exit == null || !build.open(level, pos)) {
                 EmberGate.tell(player, "blocked");
                 return false;
             }
-            network.entrances.put(pos.immutable(), exit);
-            network.returns.put(exit, pos.immutable());
-        } else {
-            BlockPos exit = network.nearestNether(target, pos);
-            if (exit == null) {
-                EmberGate.tell(player, "blocked");
-                return false;
+            if (entering) {
+                network.entrances.put(pos.immutable(), exit);
+                network.returns.put(exit, pos.immutable());
+            } else {
+                network.returns.put(pos.immutable(), exit);
             }
-            network.returns.put(pos.immutable(), exit);
+            build.commit();
         }
-        open(level, pos);
         network.setDirty();
         EmberGate.tell(player, "active");
         return true;
     }
 
-    private BlockPos nearestNether(ServerLevel level, BlockPos pos) {
-        return entrances.keySet().stream().sorted(java.util.Comparator.comparingDouble(pos::distSqr))
-                .limit(4).filter(p -> landing(level,p) != null).findFirst().orElse(null);
+    private BlockPos nearestNether(ServerLevel level, BlockPos pos, BlockPos exclude) {
+        // Keep remote chunk loads bounded even on long-running multiplayer worlds.
+        int remote = 0;
+        var sorted = entrances.keySet().stream().filter(p -> !p.equals(exclude))
+                .sorted(java.util.Comparator.comparingDouble(pos::distSqr)).toList();
+        for (BlockPos candidate : sorted) {
+            if (!level.hasChunkAt(candidate) && ++remote > 4) continue;
+            if (restore(level, candidate) && landing(level, candidate) != null) return candidate;
+        }
+        return null;
     }
 
-    private static BlockPos buildStation(ServerLevel level, BlockPos origin) {
+    private static BlockPos buildStation(ServerLevel level, BlockPos origin, GateBuild build) {
         for (int radius : new int[]{0,12,24,48,72,96}) for (int i=0; i<(radius==0 ? 1 : 4); i++) {
             int x = origin.getX() + (i==0 ? radius : i==1 ? -radius : 0);
             int z = origin.getZ() + (i==2 ? radius : i==3 ? -radius : 0);
@@ -153,15 +208,16 @@ public final class GateNetwork extends SavedData {
             for (int dx=-3; dx<=3; dx++) for (int dz=-4; dz<=2; dz++) {
                 for (int dy=0; dy>=low-high; dy--) {
                     BlockPos p = core.offset(dx,dy,dz);
-                    if (!level.isEmptyBlock(p)) break;
-                    level.setBlockAndUpdate(p, Blocks.POLISHED_BLACKSTONE_BRICKS.defaultBlockState());
+                    if (dy < 0 && !level.isEmptyBlock(p)) break;
+                    Block block = dy == 0 && dz == 0 && Math.abs(dx) <= 2
+                            ? (dx == 0 ? EmberGate.CORE.get() : EmberGate.STONE.get())
+                            : Blocks.POLISHED_BLACKSTONE_BRICKS;
+                    if (!build.place(level, p, block)) return null;
                 }
             }
-            level.setBlockAndUpdate(core, EmberGate.CORE.get().defaultBlockState());
-            for (int dx=-2; dx<=2; dx++) for (int dy=0; dy<=5; dy++)
-                if (frame(dx,dy)) level.setBlockAndUpdate(core.offset(dx,dy,0), EmberGate.STONE.get().defaultBlockState());
-            open(level, core);
-            return core;
+            for (int dx=-2; dx<=2; dx++) for (int dy=1; dy<=5; dy++)
+                if (frame(dx,dy) && !build.place(level, core.offset(dx,dy,0), EmberGate.STONE.get())) return null;
+            return build.open(level, core) && landing(level, core) != null ? core : null;
         }
         return null;
     }
@@ -176,14 +232,39 @@ public final class GateNetwork extends SavedData {
     }
 
     private static boolean safePlatform(ServerLevel level, BlockPos feet) {
+        return safePlatform(level, feet, false);
+    }
+
+    private static boolean safePlatform(ServerLevel level, BlockPos feet, boolean repairFloor) {
+        if (level.isOutsideBuildHeight(feet.below()) || level.isOutsideBuildHeight(feet.above(2))) return false;
         for (BlockPos p : BlockPos.betweenClosed(feet.offset(-1,0,-1), feet.offset(1,0,1))) {
             var floor = p.below();
             var state = level.getBlockState(floor);
             if (!level.getWorldBorder().isWithinBounds(p) || state.is(Blocks.MAGMA_BLOCK)
-                    || !state.getFluidState().isEmpty() || !state.isCollisionShapeFullBlock(level, floor)
+                    || !state.getFluidState().isEmpty()
+                    || (!(repairFloor && state.isAir()) && !state.isCollisionShapeFullBlock(level, floor))
                     || !level.isEmptyBlock(p) || !level.isEmptyBlock(p.above()) || !level.isEmptyBlock(p.above(2))) return false;
         }
         return true;
+    }
+
+    private static BlockPos repairLanding(ServerLevel level, BlockPos core) {
+        if (!level.getWorldBorder().isWithinBounds(core) || !level.getBlockState(core).is(EmberGate.CORE.get())) return null;
+        // North apron only. The south side of the Nether platform contains the access shaft.
+        for (int x : new int[]{0, -1, 1, -2, 2}) {
+            BlockPos feet = core.offset(x, 1, -2);
+            if (!safePlatform(level, feet, true)) continue;
+            try (var build = new GateBuild()) {
+                for (BlockPos floor : BlockPos.betweenClosed(feet.offset(-1,-1,-1), feet.offset(1,-1,1))) {
+                    if (level.isEmptyBlock(floor) && !build.place(level, floor, Blocks.POLISHED_BLACKSTONE_BRICKS)) break;
+                }
+                if (safePlatform(level, feet)) {
+                    build.commit();
+                    return feet;
+                }
+            }
+        }
+        return null;
     }
 
     private static BlockPos nearbyLanding(ServerLevel level, BlockPos core) {
@@ -249,13 +330,23 @@ public final class GateNetwork extends SavedData {
             if (now-start < 39) return;
             waiting.remove(player);
             ServerLevel target = level.getServer().getLevel(entering ? EmberGate.EMBER : Level.NETHER);
-            if (target == null) return;
-            BlockPos dest = landing(target, exit);
-            if (dest == null) dest = nearbyLanding(target, exit);
-            if (dest == null && !entering) {
-                BlockPos alternate = network.nearestNether(target, exit);
-                if (alternate != null) dest = landing(target, alternate);
+            if (target == null || !restore(level, core)) {
+                EmberGate.tell(player, "blocked");
+                return;
             }
+            // Never send someone into Ember through a station that cannot take them back.
+            boolean intact = restore(target, exit);
+            BlockPos dest = intact ? landing(target, exit) : null;
+            if (dest == null && intact) dest = nearbyLanding(target, exit);
+            if (dest == null && !entering) {
+                BlockPos alternate = network.nearestNether(target, exit, exit);
+                if (alternate != null) dest = landing(target, alternate);
+                else if (!intact) {
+                    dest = landing(target, exit);
+                    if (dest == null) dest = nearbyLanding(target, exit);
+                }
+            }
+            if (dest == null && (intact || !entering)) dest = repairLanding(target, exit);
             if (dest == null) {
                 EmberGate.tell(player, "blocked");
                 return;
