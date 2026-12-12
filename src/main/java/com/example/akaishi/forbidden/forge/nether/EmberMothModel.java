@@ -8,6 +8,7 @@ import software.bernie.geckolib.model.GeoModel;
 public final class EmberMothModel extends GeoModel<EmberMothEntity> {
     private static final ResourceLocation MODEL = resource("geo/entity/ember_moth.geo.json");
     private static final ResourceLocation TEXTURE = resource("textures/entity/ember_moth.png");
+    private static final ResourceLocation STAR = resource("textures/entity/ash_star_moth.png");
     private static final ResourceLocation ANIMATIONS = resource("animations/entity/ember_moth.animation.json");
 
     private static ResourceLocation resource(String path) {
@@ -21,7 +22,7 @@ public final class EmberMothModel extends GeoModel<EmberMothEntity> {
 
     @Override
     public ResourceLocation getTextureResource(EmberMothEntity moth) {
-        return TEXTURE;
+        return moth.isStarMoth() ? STAR : TEXTURE;
     }
 
     @Override

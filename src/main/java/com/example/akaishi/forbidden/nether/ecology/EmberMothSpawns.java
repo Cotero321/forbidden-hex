@@ -1,6 +1,9 @@
 package com.example.akaishi.forbidden.nether.ecology;
 
 import com.example.akaishi.forbidden.nether.NetherSurvivalRules;
+import com.example.akaishi.forbidden.ember.EmberConstruction;
+import com.example.akaishi.forbidden.entity.AkaishiForbiddenEntities;
+import com.example.akaishi.forbidden.nether.scrub.NetherScrub;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
@@ -27,6 +30,28 @@ public final class EmberMothSpawns {
     public static final int LOCAL_LIMIT = 4;
 
     private EmberMothSpawns() { }
+
+    public static boolean visitStarFlower(ServerLevel level, BlockPos flower) {
+        if (!level.hasChunkAt(flower) || !level.getBlockState(flower).is(NetherScrub.ASH_STAR_FLOWER.get())
+                || !level.getEntitiesOfClass(EmberMothEntity.class, new AABB(flower).inflate(32, 12, 32),
+                        moth -> moth.isAlive() && moth.isStarMoth()).isEmpty()) return false;
+        var type = AkaishiForbiddenEntities.EMBER_MOTH.get();
+        int first = level.random.nextInt(4);
+        for (int i = 0; i < 4; i++) {
+            var feet = flower.relative(Direction.from2DDataValue((first + i) % 4));
+            if (!level.hasChunkAt(feet) || !level.getWorldBorder().isWithinBounds(feet)
+                    || level.hasNearbyAlivePlayer(feet.getX()+.5, feet.getY(), feet.getZ()+.5, 4)
+                    || EmberConstruction.nearby(level, feet)
+                    || !canSpawn(type, level, MobSpawnType.EVENT, feet, level.random)) continue;
+            var moth = type.create(level);
+            if (moth == null) return false;
+            moth.moveTo(feet, level.random.nextFloat() * 360, 0);
+            if (!level.noCollision(moth) || !level.getEntities(null, moth.getBoundingBox()).isEmpty()) continue;
+            moth.markStarMoth();
+            return level.addFreshEntity(moth);
+        }
+        return false;
+    }
 
     public static boolean canSpawn(EntityType<EmberMothEntity> type, ServerLevelAccessor world,
                                    MobSpawnType reason, BlockPos pos, RandomSource random) {

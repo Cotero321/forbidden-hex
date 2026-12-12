@@ -3,6 +3,7 @@ package com.example.akaishi.forbidden.nether.survival;
 import com.example.akaishi.forbidden.ember.EmberConstruction;
 import com.example.akaishi.forbidden.ember.EmberMasonry;
 import com.example.akaishi.forbidden.nether.ecology.EmberPredator;
+import com.example.akaishi.forbidden.nether.ecology.EmberMothSpawns;
 import com.example.akaishi.forbidden.nether.NetherTerrainBlocks;
 import com.example.akaishi.forbidden.nether.groundcover.NetherGroundcover;
 import com.example.akaishi.forbidden.nether.scrub.NetherScrub;
@@ -63,6 +64,7 @@ enum EmberDisturbance {
     void tick(ServerLevel level, int seconds) {
         var visited = new HashSet<Long>();
         int moonBudget = 2;
+        int mothBudget = 2;
         int tideBudget = 96;
         for (var player : level.players()) {
             if (player.isSpectator() || !player.isAlive()) continue;
@@ -96,8 +98,12 @@ enum EmberDisturbance {
                         && EmberPredator.spawnMoonHound(level, pos)) moonBudget--;
             } else if (this == TREMOR) {
                 disturb(level, player);
-            } else if (level.getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING)) {
-                deposit(level, pos);
+            } else {
+                boolean grow = level.getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING);
+                boolean visit = this == STILLNESS && mothBudget > 0
+                        && level.getGameRules().getBoolean(GameRules.RULE_DOMOBSPAWNING)
+                        && level.random.nextInt(6) == 0;
+                if ((grow || visit) && deposit(level, pos, grow, visit)) mothBudget--;
             }
         }
     }
@@ -111,11 +117,14 @@ enum EmberDisturbance {
         }
     }
 
-    private void deposit(ServerLevel level, BlockPos center) {
+    // Return true only when a moth was added. Existing flowers also work with griefing disabled.
+    private boolean deposit(ServerLevel level, BlockPos center, boolean grow, boolean visit) {
         for (int attempt = 0; attempt < 8; attempt++) {
             var column = center.offset(level.random.nextInt(41)-20, 0, level.random.nextInt(41)-20);
             if (!level.hasChunkAt(column)) continue;
             var air = level.getHeightmapPos(Heightmap.Types.WORLD_SURFACE, column);
+            if (visit && EmberMothSpawns.visitStarFlower(level, air.below())) return true;
+            if (!grow) continue;
             if (air.getY() > 248 || air.getY() < 1 || !level.getWorldBorder().isWithinBounds(air)
                     || !level.isEmptyBlock(air) || !level.getEntities(null, new AABB(air)).isEmpty()) continue;
             if (EmberConstruction.nearby(level, air)) continue;
@@ -130,8 +139,10 @@ enum EmberDisturbance {
                 default -> null;
             };
             if (block == null || !block.defaultBlockState().canSurvive(level, air)) continue;
-            if (level.setBlockAndUpdate(air, block.defaultBlockState())) return;
+            if (level.setBlockAndUpdate(air, block.defaultBlockState()))
+                return visit && EmberMothSpawns.visitStarFlower(level, air);
         }
+        return false;
     }
 
     private static boolean nearVent(ServerLevel level, BlockPos air) {

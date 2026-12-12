@@ -1,6 +1,9 @@
 package com.example.akaishi.forbidden.nether.ecology;
 
 import net.minecraft.core.BlockPos;
+import com.example.akaishi.forbidden.nether.scrub.NetherScrub;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
 import com.example.akaishi.forbidden.nether.survival.UpperFarmContent.CropKind;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -29,6 +32,7 @@ import java.util.Comparator;
 public final class EmberMothEntity extends UpperWildAnimal implements GeoEntity {
     public static final byte PERCH = 0, FLIGHT = 1, STARTLE = 2, LAND = 3;
     private static final EntityDataAccessor<Byte> POSTURE = SynchedEntityData.defineId(EmberMothEntity.class, EntityDataSerializers.BYTE);
+    private static final EntityDataAccessor<Boolean> STAR = SynchedEntityData.defineId(EmberMothEntity.class, EntityDataSerializers.BOOLEAN);
     private static final RawAnimation[] CLIPS = {
             RawAnimation.begin().thenLoop("animation.ember_moth.perch"),
             RawAnimation.begin().thenLoop("animation.ember_moth.flight"),
@@ -51,6 +55,24 @@ public final class EmberMothEntity extends UpperWildAnimal implements GeoEntity 
     @Override protected void defineSynchedData() {
         super.defineSynchedData();
         entityData.define(POSTURE, PERCH);
+        entityData.define(STAR, false);
+    }
+
+    void markStarMoth() { entityData.set(STAR, true); }
+    public boolean isStarMoth() { return entityData.get(STAR); }
+
+    @Override protected Component getTypeName() {
+        return isStarMoth() ? Component.translatable("entity.forbidden_hex.ash_star_moth") : super.getTypeName();
+    }
+
+    @Override public void addAdditionalSaveData(CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        if (isStarMoth()) tag.putBoolean("AshStarMoth", true);
+    }
+
+    @Override public void readAdditionalSaveData(CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        entityData.set(STAR, tag.getBoolean("AshStarMoth"));
     }
 
     public byte posture() { return entityData.get(POSTURE); }
@@ -76,7 +98,8 @@ public final class EmberMothEntity extends UpperWildAnimal implements GeoEntity 
             wakeOnHurt = false;
             nextSense = tickCount + 12 + random.nextInt(7);
             Player player = level().getNearestPlayer(getX(), getY(), getZ(), 2.8,
-                    entity -> entity instanceof Player p && p.isAlive() && !p.isCreative() && !p.isSpectator() && hasLineOfSight(p));
+                    entity -> entity instanceof Player p && p.isAlive() && !p.isCreative() && !p.isSpectator()
+                            && !(isStarMoth() && p.isShiftKeyDown()) && hasLineOfSight(p));
             if (startled || player != null) {
                 startleCooldown = tickCount + 82;
                 if (escape(player)) return;
@@ -106,13 +129,19 @@ public final class EmberMothEntity extends UpperWildAnimal implements GeoEntity 
         return tryFlight(origin, 0.68, true);
     }
 
+    private int preference(BlockPos pos) {
+        var state = level().getBlockState(pos);
+        if (isStarMoth() && state.is(NetherScrub.ASH_STAR_FLOWER.get())) return 3;
+        return EmberMothSpawns.interest(state);
+    }
+
     private void forage() {
         var interests = new ArrayList<BlockPos>();
         BlockPos origin = blockPosition();
         for (BlockPos pos : BlockPos.betweenClosed(origin.offset(-4, -1, -4), origin.offset(4, 2, 4))) {
-            if (level().hasChunkAt(pos) && EmberMothSpawns.interest(level().getBlockState(pos)) > 0) interests.add(pos.immutable());
+            if (level().hasChunkAt(pos) && preference(pos) > 0) interests.add(pos.immutable());
         }
-        interests.sort(Comparator.comparingInt((BlockPos pos) -> EmberMothSpawns.interest(level().getBlockState(pos))).reversed()
+        interests.sort(Comparator.comparingInt(this::preference).reversed()
                 .thenComparingDouble(pos -> distanceToSqr(Vec3.atBottomCenterOf(pos))));
         int routeBudget = 8;
         for (BlockPos interest : interests) {
