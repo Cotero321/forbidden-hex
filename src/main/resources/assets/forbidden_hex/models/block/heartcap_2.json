@@ -1,137 +1,127 @@
 {
   "render_type": "minecraft:solid",
   "textures": {
-    "particle": "#cap",
-    "stem": "minecraft:block/mushroom_stem",
-    "rim": "minecraft:block/warped_wart_block",
-    "cap": "minecraft:block/shroomlight"
+    "atlas": "forbidden_hex:block/heartcap",
+    "particle": "#atlas"
   },
   "elements": [
     {
-      "from": [
-        6,
-        0,
-        6
-      ],
-      "to": [
-        10,
-        6,
-        10
-      ],
+      "from": [6,0,6],
+      "to": [10,6,10],
       "faces": {
         "up": {
-          "texture": "#stem"
+          "texture": "#atlas",
+          "uv": [11,3,13,5]
         },
         "down": {
-          "texture": "#stem"
+          "texture": "#atlas",
+          "uv": [11,3,13,5]
         },
         "north": {
-          "texture": "#stem"
+          "texture": "#atlas",
+          "uv": [11,2.5,13,5.5]
         },
         "south": {
-          "texture": "#stem"
+          "texture": "#atlas",
+          "uv": [11,2.5,13,5.5]
         },
         "east": {
-          "texture": "#stem"
+          "texture": "#atlas",
+          "uv": [11,2.5,13,5.5]
         },
         "west": {
-          "texture": "#stem"
+          "texture": "#atlas",
+          "uv": [11,2.5,13,5.5]
         }
       }
     },
     {
-      "from": [
-        3,
-        5,
-        3
-      ],
-      "to": [
-        13,
-        7,
-        13
-      ],
+      "from": [3,5,3],
+      "to": [13,7,13],
       "faces": {
         "up": {
-          "texture": "#rim"
+          "texture": "#atlas",
+          "uv": [1.5,9.5,6.5,14.5]
         },
         "down": {
-          "texture": "#rim"
+          "texture": "#atlas",
+          "uv": [1.5,9.5,6.5,14.5]
         },
         "north": {
-          "texture": "#rim"
+          "texture": "#atlas",
+          "uv": [1.5,11.5,6.5,12.5]
         },
         "south": {
-          "texture": "#rim"
+          "texture": "#atlas",
+          "uv": [1.5,11.5,6.5,12.5]
         },
         "east": {
-          "texture": "#rim"
+          "texture": "#atlas",
+          "uv": [1.5,11.5,6.5,12.5]
         },
         "west": {
-          "texture": "#rim"
+          "texture": "#atlas",
+          "uv": [1.5,11.5,6.5,12.5]
         }
       }
     },
     {
-      "from": [
-        4,
-        7,
-        4
-      ],
-      "to": [
-        12,
-        8,
-        12
-      ],
+      "from": [4,7,4],
+      "to": [12,8,12],
       "faces": {
         "up": {
-          "texture": "#cap"
+          "texture": "#atlas",
+          "uv": [2,2,6,6]
         },
         "down": {
-          "texture": "#cap"
+          "texture": "#atlas",
+          "uv": [10,10,14,14]
         },
         "north": {
-          "texture": "#cap"
+          "texture": "#atlas",
+          "uv": [10,11.5,14,12]
         },
         "south": {
-          "texture": "#cap"
+          "texture": "#atlas",
+          "uv": [10,11.5,14,12]
         },
         "east": {
-          "texture": "#cap"
+          "texture": "#atlas",
+          "uv": [10,11.5,14,12]
         },
         "west": {
-          "texture": "#cap"
+          "texture": "#atlas",
+          "uv": [10,11.5,14,12]
         }
       }
     },
     {
-      "from": [
-        3,
-        4,
-        7
-      ],
-      "to": [
-        13,
-        5,
-        9
-      ],
+      "from": [3,4,7],
+      "to": [13,5,9],
       "faces": {
         "up": {
-          "texture": "#cap"
+          "texture": "#atlas",
+          "uv": [1.5,3.5,6.5,4.5]
         },
         "down": {
-          "texture": "#cap"
+          "texture": "#atlas",
+          "uv": [9.5,11.5,14.5,12.5]
         },
         "north": {
-          "texture": "#cap"
+          "texture": "#atlas",
+          "uv": [9.5,11.5,14.5,12]
         },
         "south": {
-          "texture": "#cap"
+          "texture": "#atlas",
+          "uv": [9.5,11.5,14.5,12]
         },
         "east": {
-          "texture": "#cap"
+          "texture": "#atlas",
+          "uv": [11.5,11.5,12.5,12]
         },
         "west": {
-          "texture": "#cap"
+          "texture": "#atlas",
+          "uv": [11.5,11.5,12.5,12]
         }
       }
     }

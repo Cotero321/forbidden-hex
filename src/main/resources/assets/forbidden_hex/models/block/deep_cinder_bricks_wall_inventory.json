@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:block/wall_inventory",
   "textures": {
-    "wall": "minecraft:block/deepslate_bricks"
+    "wall": "forbidden_hex:block/deep_cinder_bricks"
   }
 }

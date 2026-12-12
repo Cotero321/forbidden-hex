@@ -1,8 +1,6 @@
 {
   "parent": "forbidden_hex:block/heartcap_1",
   "textures": {
-    "cap": "minecraft:block/nether_wart_block",
-    "rim": "minecraft:block/crying_obsidian",
-    "stem": "minecraft:block/crimson_stem"
+    "atlas": "forbidden_hex:block/heartcap_infested"
   }
 }

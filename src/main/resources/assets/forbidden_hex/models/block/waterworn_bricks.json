@@ -1,7 +1,45 @@
 {
-  "parent": "minecraft:block/cube_column",
+  "parent": "minecraft:block/block",
   "textures": {
-    "end": "forbidden_hex:block/cracked_cinder_bricks",
-    "side": "minecraft:block/dark_prismarine"
-  }
+    "brick": "forbidden_hex:block/waterworn_bricks",
+    "particle": "#brick"
+  },
+  "elements": [
+    {
+      "from": [0,0,0],
+      "to": [16,16,16],
+      "faces": {
+        "north": {
+          "texture": "#brick",
+          "uv": [0,0,16,16],
+          "cullface": "north"
+        },
+        "south": {
+          "texture": "#brick",
+          "uv": [0,0,16,16],
+          "cullface": "south"
+        },
+        "east": {
+          "texture": "#brick",
+          "uv": [0,0,16,16],
+          "cullface": "east"
+        },
+        "west": {
+          "texture": "#brick",
+          "uv": [0,0,16,16],
+          "cullface": "west"
+        },
+        "up": {
+          "texture": "#brick",
+          "uv": [0,0,16,16],
+          "cullface": "up"
+        },
+        "down": {
+          "texture": "#brick",
+          "uv": [0,0,16,16],
+          "cullface": "down"
+        }
+      }
+    }
+  ]
 }
