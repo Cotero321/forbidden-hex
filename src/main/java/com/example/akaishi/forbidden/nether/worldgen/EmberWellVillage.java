@@ -1,0 +1,64 @@
+package com.example.akaishi.forbidden.nether.worldgen;
+
+import com.example.akaishi.forbidden.nether.ecology.RemnantSettlementPopulation;
+import net.minecraft.core.BlockPos;
+import net.minecraft.util.Mth;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.WorldGenLevel;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
+
+/** Translate the authored upper village around a real well, leaving the old shaft codec unchanged. */
+final class EmberWellVillage {
+    private static final int TEMPLATE_Y = 150;
+    private EmberWellVillage() {}
+
+    static int place(WorldGenLevel world, BlockPos well, ChunkPos chunk) {
+        int x = well.getX(), z = well.getZ();
+        if (Math.abs(chunk.getMiddleBlockX()-x)>48 || Math.abs(chunk.getMiddleBlockZ()-z)>48
+                || Math.abs(x)>NetherLandmarkPlanner.WORLD_LIMIT-64 || Math.abs(z)>NetherLandmarkPlanner.WORLD_LIMIT-64)
+            return 0;
+        var source = world.getLevel().getChunkSource();
+        var generator = source.getGenerator();
+        var random = source.randomState();
+        var biome = generator.getBiomeSource().getNoiseBiome(x>>2, 16, z>>2, random.sampler());
+        String region = biome.unwrapKey().map(k->k.location().getPath()).orElse("");
+        if (!region.equals("ember/wastes") && !region.equals("ember/grove")) return 0;
+        int y = generator.getBaseHeight(x,z,Heightmap.Types.OCEAN_FLOOR_WG,world,random);
+        if (y<32 || y>155) return 0;
+        for (int dx : new int[]{-24,0,24}) for (int dz : new int[]{-24,0,24}) {
+            int h = generator.getBaseHeight(x+dx,z+dz,Heightmap.Types.OCEAN_FLOOR_WG,world,random);
+            if (Math.abs(h-y)>9) return 0;
+        }
+        int dy = y-TEMPLATE_Y;
+        var passage = new T1PassageLayout.Plan(x,z,94,TEMPLATE_Y,1,0);
+        var kind = (Mth.getSeed(well)&1)==0 ? NetherSettlementLayout.Kind.FARM_VILLAGE : NetherSettlementLayout.Kind.HAMLET;
+        var plan = new NetherSettlementLayout.Plan(passage,kind,region.equals("ember/grove") ? "duskroot_woodland" : "ashen_meadow");
+        var layout = new NetherSettlementLayout(plan);
+        var clip = new BoundingBox(chunk.getMinBlockX(),-248,chunk.getMinBlockZ(),chunk.getMaxBlockX(),248,chunk.getMaxBlockZ());
+        var floors = new int[256];
+        java.util.Arrays.fill(floors,Integer.MAX_VALUE);
+        layout.visit(clip,chunk,(p,state)->{
+            if (Math.abs(p.getX()-x)<=7 && Math.abs(p.getZ()-z)<=7) return;
+            int index = (p.getX()&15)+16*(p.getZ()&15);
+            floors[index] = Math.min(floors[index],p.getY()+dy);
+        });
+        for (int i=0;i<256;i++) {
+            int bottom = floors[i];
+            if (bottom==Integer.MAX_VALUE) continue;
+            var p = chunk.getBlockAt(i&15,bottom,i>>4);
+            for (int h=1;h<=14;h++) {
+                var below = p.below(h);
+                if (world.getBlockState(below).isCollisionShapeFullBlock(world,below)) break;
+                world.setBlock(below,Blocks.BLACKSTONE.defaultBlockState(),2);
+            }
+            for (int h=0;h<=12;h++) world.setBlock(p.above(h),Blocks.AIR.defaultBlockState(),2);
+        }
+        layout.visit(clip,chunk,(p,state)->{
+            if (Math.abs(p.getX()-x)>7 || Math.abs(p.getZ()-z)>7) world.setBlock(p.above(dy),state,2);
+        });
+        RemnantSettlementPopulation.populateVillage(world,generator,plan,clip,0,dy);
+        return y;
+    }
+}

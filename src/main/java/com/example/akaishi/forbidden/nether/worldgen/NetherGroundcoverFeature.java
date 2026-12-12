@@ -43,19 +43,6 @@ public final class NetherGroundcoverFeature extends Feature<NoneFeatureConfigura
                                    List<NetherEcologyReservations.Mask> masks) {
         int placed = 0;
         int[] neighborBudget = {NetherHabitatTransitions.GROUNDCOVER_NEIGHBOR_READS};
-        // The second candidate is a bounded retry for obstructed terrain, not a second successful upper patch.
-        for (int attempt = 0; attempt < 2; attempt++) {
-            int x = chunk.getMinBlockX() + 4 + random.nextInt(8);
-            int z = chunk.getMinBlockZ() + 4 + random.nextInt(8);
-            var at = upperSurface(world, x, z);
-            if (at == null || !(upperBiome(biome(world, at)) || NetherHabitatTransitions.isF(world, at)
-                    && biome(world, at).equals("duskroot_woodland"))) continue;
-            String habitat = biome(world, at);
-            int chance = habitat.equals("obsidian_tables") ? 2 : habitat.equals("ashen_meadow") ? 4 : 6;
-            if (random.nextInt(chance) != 0) continue;
-            int count = placePatch(world, chunk, at, random, masks, neighborBudget);
-            if (count > 0) { placed += count; break; }
-        }
         if (random.nextInt(3) == 0) {
             int x = chunk.getMinBlockX() + 4 + random.nextInt(8);
             int z = chunk.getMinBlockZ() + 4 + random.nextInt(8);

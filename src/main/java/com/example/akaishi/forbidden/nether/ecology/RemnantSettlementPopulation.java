@@ -58,9 +58,17 @@ public final class RemnantSettlementPopulation {
 
     public static int populateVillage(WorldGenLevel level, ChunkGenerator generator, NetherSettlementLayout.Plan plan,
                                       BoundingBox clip, int mask) {
+        return populateVillage(level, generator, plan, clip, mask, 0);
+    }
+
+    public static int populateVillage(WorldGenLevel level, ChunkGenerator generator, NetherSettlementLayout.Plan plan,
+                                      BoundingBox clip, int mask, int dy) {
         if (!NetherSurvivalRules.isUpperHabitat(level.getLevel().dimension(),generator,plan.feet())) return mask;
         int index = 0;
-        for (var r : UpperVillagePlan.residents(plan)) {
+        for (var resident : UpperVillagePlan.residents(plan)) {
+            var r = dy == 0 ? resident : new UpperVillagePlan.Resident(resident.home().above(dy),
+                    resident.work().above(dy), resident.meeting().above(dy), resident.refuge().above(dy),
+                    resident.bed().above(dy), resident.sheepShelter().above(dy), resident.trade());
             int bit = 1 << index++;
             if ((bit & mask) == 0 && clip.isInside(r.home()) && spawn(level, generator,
                     new Slot(r.home(),r.work(),r.meeting(),r.refuge(),r.trade()),r)) mask |= bit;
@@ -87,7 +95,8 @@ public final class RemnantSettlementPopulation {
     private static boolean spawn(WorldGenLevel level, ChunkGenerator generator, Slot slot,
                                  @Nullable UpperVillagePlan.Resident village) {
         if (!NetherSurvivalRules.isUpperHabitat(level.getLevel().dimension(), generator, slot.home().getY())
-                || !level.getBiome(slot.home()).is(UPPER)) return true;
+                || (level.getLevel().dimension() != com.example.akaishi.forbidden.ember.EmberGate.EMBER
+                && !level.getBiome(slot.home()).is(UPPER))) return true;
         var resident = AkaishiForbiddenEntities.WITHERED_REMNANT.get().create(level.getLevel());
         if (resident == null) return true;
         resident.setPos(Vec3.atBottomCenterOf(slot.home()));

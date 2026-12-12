@@ -35,22 +35,19 @@ public final class NetherScrubFeature extends Feature<NoneFeatureConfiguration> 
         return placeInChunk(world,owner,context.random(),NetherEcologyReservations.forDecoration(world,planner,owner,generator))>0;
     }
     public static int placeInChunk(WorldGenLevel world, ChunkPos owner, RandomSource random, List<NetherEcologyReservations.Mask> masks) {
-        int total=0; int[] neighbors={MAX_NEIGHBOR_CHECKS};
-        for (boolean lower:new boolean[]{false,true}) {
-            if (random.nextInt(lower?3:2)!=0) continue;
-            int placed=0;
-            for(int cluster=0;cluster<3 && placed<MAX_PER_LAYER;cluster++) {
-                int x=owner.getMinBlockX()+3+random.nextInt(10), z=owner.getMinBlockZ()+3+random.nextInt(10);
-                var center=surface(world,x,z,lower,random);
-                if(center==null) continue;
-                for(int attempt=0;attempt<8 && placed<MAX_PER_LAYER;attempt++) {
-                    var at=nearby(world,center.offset(random.nextInt(5)-2,0,random.nextInt(5)-2),lower);
-                    if(at!=null) placed+=placeAt(world,owner,at,random,masks,neighbors);
-                }
+        if (random.nextInt(3) != 0) return 0;
+        int[] neighbors = {MAX_NEIGHBOR_CHECKS};
+        int placed = 0;
+        for (int cluster=0; cluster<3 && placed<MAX_PER_LAYER; cluster++) {
+            int x=owner.getMinBlockX()+3+random.nextInt(10), z=owner.getMinBlockZ()+3+random.nextInt(10);
+            var center=surface(world,x,z,true,random);
+            if (center==null) continue;
+            for (int attempt=0; attempt<8 && placed<MAX_PER_LAYER; attempt++) {
+                var at=nearby(world,center.offset(random.nextInt(5)-2,0,random.nextInt(5)-2),true);
+                if (at!=null) placed+=placeAt(world,owner,at,random,masks,neighbors);
             }
-            total+=placed;
         }
-        return total;
+        return placed;
     }
     public static int placeAt(WorldGenLevel world, ChunkPos owner, BlockPos pos, RandomSource random,
             List<NetherEcologyReservations.Mask> masks, int[] neighborBudget) {

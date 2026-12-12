@@ -1,10 +1,7 @@
 {
   "replace": false,
   "values": [
-    "forbidden_hex:nether/g11_v1/soullight_hollows",
-    "forbidden_hex:nether/g11c_v1/soullight_hollows",
-    "forbidden_hex:nether/g11d_v1/soullight_hollows",
-    "forbidden_hex:nether/g11e_v1/soullight_hollows",
-    "forbidden_hex:nether/g11f_v1/soullight_hollows"
+    "forbidden_hex:ember/marsh",
+    "forbidden_hex:ember/grove"
   ]
 }

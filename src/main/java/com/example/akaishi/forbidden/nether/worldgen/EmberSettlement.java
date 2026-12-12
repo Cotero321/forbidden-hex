@@ -78,7 +78,7 @@ public final class EmberSettlement {
         var site = villageSite(level.getLevel(), rx, rz);
         if (site == null) return null;
         int dx = chunk.x - (site.getX() >> 4), dz = chunk.z - (site.getZ() >> 4);
-        if (Math.abs(dx) <= 3 && Math.abs(dz) <= 2
+        if (Math.abs(dx) <= 3 && dz >= -5 && dz <= 2
                 || dx >= 3 && dx <= 5 && Math.abs(dz) <= 1
                 || dx == 0 && dz >= 2 && dz <= 8) return site;
         if (Math.abs(dx) <= 6 && dz >= -7 && dz <= 8 && hasCity(level.getSeed(), rx, rz)) return site;
@@ -92,12 +92,13 @@ public final class EmberSettlement {
     public static void place(WorldGenLevel level, ChunkPos chunk) {
         BlockPos site = plan(level, chunk);
         if (site == null) return;
-        new EmberSettlement(level, site, chunk).build();
+        int surface = EmberWellVillage.place(level, site.north(32), chunk);
+        new EmberSettlement(level, site, chunk).build(surface);
         if (hasCity(level.getSeed(), Math.floorDiv(chunk.x, CELL), Math.floorDiv(chunk.z, CELL))) {
             new EmberDeepLayout(level, site, chunk).build();
             BlockPos east = site.offset(64, 0, 128).atY(-100);
             if (chunk.equals(new ChunkPos(east.north(32)))) {
-                new EmberSettlement(level, east, chunk).well();
+                new EmberSettlement(level, east, chunk).well(0);
             }
         }
     }
@@ -122,9 +123,9 @@ public final class EmberSettlement {
         }
     }
 
-    private void build() {
+    private void build(int surface) {
         if (x0 <= 39 && x1 >= -39 && z0 <= 35 && z1 >= -39) village();
-        if (owns(0, -32)) well();
+        if (owns(0, -32)) well(surface);
         if (x1 >= 36 && z0 <= 12 && z1 >= -12) mine();
         if (x0 <= 3 && x1 >= -3 && z1 >= 27) descent();
     }
@@ -198,9 +199,9 @@ public final class EmberSettlement {
         set(x, 3, z, LIGHT);
     }
 
-    private void well() {
+    private void well(int surface) {
         int z = -32;
-        int top = level.getHeight(Heightmap.Types.OCEAN_FLOOR_WG, origin.getX(), origin.getZ() + z)
+        int top = (surface > 0 ? surface : level.getHeight(Heightmap.Types.OCEAN_FLOOR_WG, origin.getX(), origin.getZ() + z))
                 - origin.getY() - 1;
         int height = Mth.clamp(top, 16, 232 - origin.getY());
         // The well is entirely inside the shaft chunk. Opposite runs meet on flat landings.

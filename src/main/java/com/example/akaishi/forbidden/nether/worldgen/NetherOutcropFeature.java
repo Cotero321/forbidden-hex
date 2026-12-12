@@ -62,23 +62,13 @@ public final class NetherOutcropFeature extends Feature<NoneFeatureConfiguration
         return placeInChunk(world, owner, context.random(), NetherEcologyReservations.forDecoration(world, planner, owner, generator)) > 0;
     }
 
-    /** One candidate per layer; the supplied random source determines all sampling and orientation. */
+    /** Only the lower ridge remains in the Nether. */
     public static int placeInChunk(WorldGenLevel world, ChunkPos owner, RandomSource random,
                                    List<NetherEcologyReservations.Mask> masks) {
         int placed = 0;
-        int x = owner.getMinBlockX() + 4 + random.nextInt(8);
-        int z = owner.getMinBlockZ() + 4 + random.nextInt(8);
-        var upper = upperSurface(world, x, z);
-        if (upper != null) {
-            String habitat = biome(world, upper);
-            Kind kind = habitat.equals("obsidian_tables") ? Kind.OBSIDIAN_KNOLL : Kind.CINDER_RIDGE;
-            if ((habitat.equals("obsidian_tables") || habitat.equals("cinder_hills"))
-                    && random.nextInt(kind == Kind.OBSIDIAN_KNOLL ? 10 : 16) == 0)
-                placed += placeOutcrop(world, owner, upper, kind, random, masks);
-        }
         if (random.nextInt(20) == 0) {
-            x = owner.getMinBlockX() + 4 + random.nextInt(8);
-            z = owner.getMinBlockZ() + 4 + random.nextInt(8);
+            int x = owner.getMinBlockX() + 4 + random.nextInt(8);
+            int z = owner.getMinBlockZ() + 4 + random.nextInt(8);
             BlockPos selected = null;
             int found = 0;
             for (int y = 8; y <= 122; y++) {

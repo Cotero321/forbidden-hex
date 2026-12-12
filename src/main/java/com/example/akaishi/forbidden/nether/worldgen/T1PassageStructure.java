@@ -47,7 +47,8 @@ public final class T1PassageStructure extends Structure {
         if(p==null||(p.x()>>4)!=context.chunkPos().x||(p.z()>>4)!=context.chunkPos().z)return Optional.empty();
         // Selection is frozen before querying the additional, bounded settlement footprint.
         var settlements = generationVersion >= 15
-                ? settlements(context, gen, p, generationVersion == 16)
+                ? settlements(context, gen, p, generationVersion == 16).stream()
+                        .filter(NetherSettlementLayout.Plan::lower).toList()
                 : List.<NetherSettlementLayout.Plan>of();
         return Optional.of(new GenerationStub(new BlockPos(p.x(),p.upper(),p.z()), builder -> {
             builder.addPiece(new T1PassagePiece(p));

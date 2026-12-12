@@ -4,10 +4,8 @@ import com.example.akaishi.forbidden.nether.NetherTerrainBlocks;
 import com.example.akaishi.forbidden.nether.survival.UpperFluidContent;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.ChunkPos;
-import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.levelgen.Heightmap;
-import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
 import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
 import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
@@ -17,20 +15,16 @@ public final class SinkingSpringFeature extends Feature<NoneFeatureConfiguration
 
     @Override public boolean place(FeaturePlaceContext<NoneFeatureConfiguration> ctx) {
         var world = ctx.level();
-        if (world.getLevel().dimension() != Level.NETHER
-                || !(ctx.chunkGenerator() instanceof NoiseBasedChunkGenerator generator)
-                || !LayeredNetherPatchFeature.supports(generator)) return false;
+        if (world.getLevel().dimension() != com.example.akaishi.forbidden.ember.EmberGate.EMBER) return false;
         var chunk = new ChunkPos(ctx.origin());
         int x = chunk.getMinBlockX() + 4 + ctx.random().nextInt(8);
         int z = chunk.getMinBlockZ() + 4 + ctx.random().nextInt(8);
         var bank = new BlockPos(x, world.getHeight(Heightmap.Types.OCEAN_FLOOR_WG, x, z) - 1, z);
-        if (bank.getY() < 132 || bank.getY() > 249 || !natural(world, bank)
+        if (bank.getY() < 12 || bank.getY() > 239 || EmberSettlement.reserved(world, chunk) || !natural(world, bank)
                 || !world.getBiome(bank).is(net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.BIOME,
                         new net.minecraft.resources.ResourceLocation("forbidden_hex", "sinking_springs")))) return false;
-        var planner = NetherPlanningContext.forG11(generator, world.getLevel().getChunkSource().randomState());
-        var masks = NetherEcologyReservations.forDecoration(world, planner, chunk, generator);
         for (BlockPos p : BlockPos.betweenClosed(bank.offset(-2,-2,-2), bank.offset(2,0,2))) {
-            if (!natural(world, p) || !LayeredNetherPatchFeature.writable(p, masks)) return false;
+            if (!natural(world, p) || !world.getFluidState(p).isEmpty()) return false;
         }
         var source = UpperFluidContent.SINKING_WATER.get().defaultFluidState().createLegacyBlock();
         // A shallow shelf around one deeper pocket, everything inside the generating chunk.
