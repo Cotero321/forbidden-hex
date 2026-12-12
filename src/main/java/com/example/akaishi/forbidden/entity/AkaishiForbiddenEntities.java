@@ -32,6 +32,7 @@ import com.example.akaishi.forbidden.nether.ecology.GraytailRockRatEntity;
 import com.example.akaishi.forbidden.nether.ecology.AshBeetleEntity;
 import com.example.akaishi.forbidden.nether.ecology.EmberMothEntity;
 import com.example.akaishi.forbidden.nether.ecology.CinderFeatherCrowEntity;
+import com.example.akaishi.forbidden.nether.ecology.SinkingRay;
 import com.example.akaishi.forbidden.nether.ecology.LavaWhale;
 import com.example.akaishi.forbidden.nether.ecology.CrystalCrab;
 import com.example.akaishi.forbidden.nether.ecology.AshDeer;
@@ -89,6 +90,7 @@ public final class AkaishiForbiddenEntities {
     public static RegistrySupplier<EntityType<EmberMothEntity>> EMBER_MOTH;
     public static RegistrySupplier<EntityType<CinderFeatherCrowEntity>> CINDER_FEATHER_CROW;
     public static RegistrySupplier<EntityType<CinderFeatherCrowEntity>> GRAY_CROW;
+    public static RegistrySupplier<EntityType<SinkingRay>> SINKING_RAY;
     public static RegistrySupplier<EntityType<LavaWhale>> LAVA_WHALE;
     public static RegistrySupplier<EntityType<CrystalCrab>> CRYSTAL_CRAB;
     public static RegistrySupplier<EntityType<AshDeer>> ASH_DEER;
@@ -218,6 +220,9 @@ public final class AkaishiForbiddenEntities {
         ASH_DEER = entity("ash_deer", () -> EntityType.Builder
                 .<AshDeer>of(AshDeer::new, MobCategory.CREATURE)
                 .sized(.9F, 1.85F).clientTrackingRange(10).updateInterval(2).build("ash_deer"));
+        SINKING_RAY = entity("sinking_ray", () -> EntityType.Builder
+                .<SinkingRay>of(SinkingRay::new, MobCategory.WATER_CREATURE).fireImmune()
+                .sized(1.85F, .63F).clientTrackingRange(10).updateInterval(2).build("sinking_ray"));
         LAVA_WHALE = entity("lava_whale", () -> EntityType.Builder
                 .<LavaWhale>of(LavaWhale::new, MobCategory.WATER_CREATURE).fireImmune()
                 .sized(2.7F, 1.6F).clientTrackingRange(10).updateInterval(2).build("lava_whale"));

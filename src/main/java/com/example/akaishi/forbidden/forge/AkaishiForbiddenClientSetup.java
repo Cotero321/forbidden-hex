@@ -37,6 +37,7 @@ import net.minecraft.client.renderer.entity.EntityRenderers;
 import net.minecraft.client.renderer.entity.WitherSkullRenderer;
 import net.minecraftforge.client.event.RegisterGuiOverlaysEvent;
 import com.example.akaishi.forbidden.forge.nether.GraytailRockRatRenderer;
+import com.example.akaishi.forbidden.forge.nether.SinkingRayRenderer;
 import com.example.akaishi.forbidden.forge.nether.LavaWhaleRenderer;
 import com.example.akaishi.forbidden.forge.nether.CrystalCrabRenderer;
 import com.example.akaishi.forbidden.forge.nether.AshDeerRenderer;
@@ -134,6 +135,7 @@ public final class AkaishiForbiddenClientSetup {
         EntityRenderers.register(AkaishiForbiddenEntities.EMBER_MOTH.get(), EmberMothRenderer::new);
         EntityRenderers.register(AkaishiForbiddenEntities.CINDER_FEATHER_CROW.get(), CinderFeatherCrowRenderer::new);
         EntityRenderers.register(AkaishiForbiddenEntities.GRAY_CROW.get(), CinderFeatherCrowRenderer::new);
+        EntityRenderers.register(AkaishiForbiddenEntities.SINKING_RAY.get(), SinkingRayRenderer::new);
         EntityRenderers.register(AkaishiForbiddenEntities.LAVA_WHALE.get(), LavaWhaleRenderer::new);
         EntityRenderers.register(AkaishiForbiddenEntities.CRYSTAL_CRAB.get(), CrystalCrabRenderer::new);
         EntityRenderers.register(AkaishiForbiddenEntities.ASH_DEER.get(), AshDeerRenderer::new);
