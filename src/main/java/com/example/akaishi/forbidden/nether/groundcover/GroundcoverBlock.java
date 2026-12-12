@@ -1,6 +1,7 @@
 package com.example.akaishi.forbidden.nether.groundcover;
 
 import com.example.akaishi.forbidden.nether.NetherTerrainBlocks;
+import com.example.akaishi.forbidden.ember.EmberMasonry;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.BlockGetter;
@@ -50,7 +51,8 @@ public class GroundcoverBlock extends Block {
         return state.is(NetherTerrainBlocks.OBSIDIAN_SCREE.get()) || state.is(NetherTerrainBlocks.CINDERSTONE.get())
                 || state.is(NetherTerrainBlocks.BANDED_CINDERSTONE.get()) || state.is(NetherTerrainBlocks.POROUS_CINDERSTONE.get())
                 || state.is(NetherTerrainBlocks.PALE_SOULSTONE.get()) || state.is(NetherTerrainBlocks.SULFUR_CRUST.get())
-                || state.is(Blocks.NETHERRACK) || state.is(Blocks.BASALT) || state.is(Blocks.BLACKSTONE);
+                || state.is(Blocks.NETHERRACK) || state.is(Blocks.BASALT) || state.is(Blocks.BLACKSTONE)
+                || state.is(EmberMasonry.BRECCIA.get()) || state.is(EmberMasonry.CRUST.get());
     }
 
     public static boolean naturalHost(BlockState state) {

@@ -56,7 +56,8 @@ public final class EmberEcology extends Feature<NoneFeatureConfiguration> {
         for (int i = 0; i < 3; i++) {
             cavern(world, center.offset(random.nextInt(7) - 3, 0, random.nextInt(7) - 3), random);
         }
-        if (!outpost && !landmark)
+        if (!outpost && !landmark && !EmberSettlement.reserved(world, chunk)
+                && EmberRuins.candidate(world.getSeed(), chunk, false) == null)
             com.example.akaishi.forbidden.ember.EmberHabitat.plants(world, chunk, random);
         EmberSettlement.place(world, chunk);
         return true;
