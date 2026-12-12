@@ -16,6 +16,10 @@ final class EmberLandmarks {
     private enum Kind { ARCH, ROOT, SKELETON, ISLAND, FALLS, CLIFF }
     private record Site(int x, int z, Kind kind, boolean rotate, int span) {}
 
+    static boolean reserved(WorldGenLevel world, ChunkPos chunk) {
+        return site(world, chunk) != null;
+    }
+
     private static String biome(WorldGenLevel world, int x, int y, int z) {
         var source = world.getLevel().getChunkSource();
         return source.getGenerator().getBiomeSource().getNoiseBiome(QuartPos.fromBlock(x),

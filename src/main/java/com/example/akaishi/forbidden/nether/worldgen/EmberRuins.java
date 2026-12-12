@@ -28,6 +28,11 @@ public final class EmberRuins extends Feature<NoneFeatureConfiguration> {
         super(NoneFeatureConfiguration.CODEC);
     }
 
+    public static RandomSource candidate(long seed, ChunkPos chunk, boolean nether) {
+        var random = RandomSource.create(Mth.getSeed(chunk.x, nether ? 409 : 911, chunk.z) ^ seed);
+        return random.nextInt(nether ? 1000 : 100) == 0 ? random : null;
+    }
+
     @Override
     public boolean place(FeaturePlaceContext<NoneFeatureConfiguration> ctx) {
         WorldGenLevel world = ctx.level();
@@ -36,8 +41,8 @@ public final class EmberRuins extends Feature<NoneFeatureConfiguration> {
         if (!nether && !dimension.location().equals(EMBER)) return false;
         var chunk = new ChunkPos(ctx.origin());
         if (!nether && EmberSettlement.reserved(world, chunk)) return false;
-        var random = RandomSource.create(Mth.getSeed(chunk.x, nether ? 409 : 911, chunk.z) ^ world.getSeed());
-        if (random.nextInt(nether ? 1000 : 100) != 0) return false;
+        var random = candidate(world.getSeed(),chunk,nether);
+        if (random == null) return false;
 
         var manager = world.getLevel().structureManager();
         if (world instanceof WorldGenRegion region) manager = manager.forWorldGenRegion(region);

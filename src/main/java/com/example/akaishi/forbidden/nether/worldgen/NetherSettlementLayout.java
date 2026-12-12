@@ -259,6 +259,7 @@ public final class NetherSettlementLayout {
             put(cx - side * 2, 0, cz - 2, log());
             put(cx - side * 2, 1, cz - 2, Blocks.LANTERN.defaultBlockState());
             put(cx - side * 2, 0, cz + 2, log());
+            put(cx - side * 2, 1, cz + 2, Blocks.CHISELED_POLISHED_BLACKSTONE.defaultBlockState());
             // Furniture stays outside this three-wide approach and its turning space.
             path(0, cz, cx, cz);
         }

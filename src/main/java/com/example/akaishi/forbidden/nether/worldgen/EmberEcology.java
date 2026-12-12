@@ -36,7 +36,8 @@ public final class EmberEcology extends Feature<NoneFeatureConfiguration> {
         int z = center.getZ() + random.nextInt(3) - 1;
         int top = world.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x, z);
         BlockPos ground = new BlockPos(x, top - 1, z);
-        if (!landmark && top > 12 && world.getFluidState(ground).isEmpty()) {
+        boolean outpost = EmberOutpost.place(world, chunk, ground);
+        if (!landmark && !outpost && top > 12 && world.getFluidState(ground).isEmpty()) {
             switch (region(world, ground)) {
                 case "grove" -> tree(world, ground, 40 + random.nextInt(26), random);
                 case "wastes" -> {
@@ -51,7 +52,8 @@ public final class EmberEcology extends Feature<NoneFeatureConfiguration> {
         for (int i = 0; i < 3; i++) {
             cavern(world, center.offset(random.nextInt(7) - 3, 0, random.nextInt(7) - 3), random);
         }
-        com.example.akaishi.forbidden.ember.EmberHabitat.plants(world, chunk, random);
+        if (!outpost && !landmark)
+            com.example.akaishi.forbidden.ember.EmberHabitat.plants(world, chunk, random);
         EmberSettlement.place(world, chunk);
         return true;
     }
