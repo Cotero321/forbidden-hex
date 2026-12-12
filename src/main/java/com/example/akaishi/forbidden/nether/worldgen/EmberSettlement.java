@@ -104,6 +104,18 @@ public final class EmberSettlement {
         return hasCity(level.getSeed(), regionX, regionZ) ? villageSite(level, regionX, regionZ) : null;
     }
 
+    /** Additional SAN cost above the dimension baseline. DeepLayout measures d north from z+132. */
+    public static int deepExposure(ServerLevel level, BlockPos feet) {
+        int y = feet.getY();
+        if (y > -172 || y < -244) return 0;
+        BlockPos site = deepSite(level, Math.floorDiv(feet.getX(), CELL * 16),
+                Math.floorDiv(feet.getZ(), CELL * 16));
+        if (site == null) return 0;
+        int x = feet.getX() - site.getX(), d = site.getZ() + 132 - feet.getZ();
+        if (y <= -197 && x >= -96 && x <= 95 && d >= 86 && d <= 245) return 2;
+        return y >= -185 && x >= -36 && x <= 35 && d >= 9 && d <= 62 ? 1 : 0;
+    }
+
     public static boolean sheltered(ServerLevel level, BlockPos feet) {
         int rx = Math.floorDiv(feet.getX(), CELL * 16), rz = Math.floorDiv(feet.getZ(), CELL * 16);
         BlockPos site = villageSite(level, rx, rz);

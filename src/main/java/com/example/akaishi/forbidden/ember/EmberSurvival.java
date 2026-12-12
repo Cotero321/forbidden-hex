@@ -1,6 +1,10 @@
 package com.example.akaishi.forbidden.ember;
 
 import com.example.akaishi.forbidden.sanity.SanityServiceImpl;
+import com.example.akaishi.forbidden.nether.ecology.WitheredRemnantEntity;
+import com.example.akaishi.forbidden.nether.scrub.NetherScrub;
+import com.example.akaishi.forbidden.nether.worldgen.EmberSettlement;
+import net.minecraft.core.BlockPos;
 import dev.architectury.registry.registries.RegistrarManager;
 import dev.architectury.registry.registries.RegistrySupplier;
 import net.minecraft.core.registries.Registries;
@@ -26,6 +30,12 @@ public final class EmberSurvival {
             new ResourceLocation("forbidden_hex", "ember_natives"));
     private static final String EXPOSED = "forbidden_hex:ember_exposure";
     private static final String PROTECTED = "forbidden_hex:ember_ward_time";
+    private static final String DEPTH = "forbidden_hex:ember_depth";
+    private static final String REST = "forbidden_hex:ember_rest";
+    private static final String SAMPLE = "forbidden_hex:ember_sample";
+    private static final String RATE = "forbidden_hex:ember_rate";
+    private static final String FLOWER = "forbidden_hex:ember_flower";
+    private static final ResourceLocation DARK = new ResourceLocation("forbidden_hex", "ember/dark");
     private static RegistrySupplier<Item> ward;
 
     private EmberSurvival() {}
@@ -57,10 +67,39 @@ public final class EmberSurvival {
     }
 
     private static ItemStack protection(ServerPlayer player) {
+        ItemStack offhand = player.getOffhandItem();
+        if (offhand.is(ward.get()) && offhand.getDamageValue() < offhand.getMaxDamage()) return offhand;
         for (ItemStack stack : player.getInventory().items) {
             if (stack.is(ward.get()) && stack.getDamageValue() < stack.getMaxDamage()) return stack;
         }
         return ItemStack.EMPTY;
+    }
+
+    private static boolean accumulate(CompoundTag progress, String key, int amount, int period) {
+        int next = Math.max(0, Math.min(period - 1, progress.getInt(key))) + amount;
+        progress.putInt(key, next % period);
+        return next >= period;
+    }
+
+    private static boolean nearFlower(ServerPlayer player) {
+        var level = player.serverLevel();
+        var feet = player.blockPosition();
+        for (var pos : BlockPos.betweenClosed(feet.offset(-3,-1,-3), feet.offset(3,1,3))) {
+            if (pos.distSqr(feet) <= 9 && level.hasChunkAt(pos)
+                    && level.getBlockState(pos).is(NetherScrub.ASH_STAR_FLOWER.get())) return true;
+        }
+        return false;
+    }
+
+    private static int exposureRate(ServerPlayer player) {
+        var level = player.serverLevel();
+        var feet = player.blockPosition();
+        if (!level.getEntitiesOfClass(WitheredRemnantEntity.class, player.getBoundingBox().inflate(24, 8, 24),
+                resident -> resident.isAlive() && !resident.isNoAi() && resident.home() != null
+                        && resident.home().distSqr(feet) <= 32 * 32).isEmpty()) return 0;
+        int extra = EmberSettlement.deepExposure(level, feet);
+        if (extra == 0 && level.getBiome(feet).is(DARK)) extra = 1;
+        return 1 + extra;
     }
 
     @SubscribeEvent
@@ -72,11 +111,20 @@ public final class EmberSurvival {
         if (!root.contains(Player.PERSISTED_NBT_TAG, CompoundTag.TAG_COMPOUND))
             root.put(Player.PERSISTED_NBT_TAG, new CompoundTag());
         CompoundTag progress = root.getCompound(Player.PERSISTED_NBT_TAG);
+        // Sample once per second spent in Ember. Persist partial minutes across travel and relog.
+        if (progress.getInt(SAMPLE) == 0) {
+            progress.putInt(RATE, exposureRate(player));
+            progress.putBoolean(FLOWER, nearFlower(player));
+        }
+        accumulate(progress, SAMPLE, 1, 20);
+        var sanity = SanityServiceImpl.instance();
+        if (progress.getBoolean(FLOWER) && accumulate(progress, REST, 1, 2400)) sanity.addSan(player, 1);
+        int rate = Math.max(0, Math.min(3, progress.getInt(RATE)));
+        if (rate == 0) return;
+        if (rate > 1 && accumulate(progress, DEPTH, rate - 1, 1200)) sanity.addSan(player, -1);
         ItemStack item = protection(player);
         String key = item.isEmpty() ? EXPOSED : PROTECTED;
-        int next = Math.max(0, Math.min(1199, progress.getInt(key))) + 1;
-        progress.putInt(key, next % 1200);
-        if (next < 1200) return;
+        if (!accumulate(progress, key, 1, 1200)) return;
         if (item.isEmpty()) {
             SanityServiceImpl.instance().addSan(player, -1);
         } else {
