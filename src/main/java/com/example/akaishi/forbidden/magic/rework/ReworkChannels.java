@@ -180,7 +180,9 @@ public final class ReworkChannels {
         cast.pendingDegrees = 0;
         cast.lastDeflection = 0;
         if (exit == null || !(length > 0)) {
-            if (stream != null) stream.emit(ReworkCastFx.Phase.PULSE, cast.caster.getEyePosition(), -1, 0, (short) 0);
+            // No usable segment exists. Keep the paid pulse cue without inventing a beam from a fallback origin.
+            Vec3 at = cast.caster.getEyePosition();
+            if (stream != null) stream.emitFrom(at, ReworkCastFx.Phase.PULSE, at, -1, 0, (short) 0);
             return;
         }
         Vec3 direction = exit.direction();

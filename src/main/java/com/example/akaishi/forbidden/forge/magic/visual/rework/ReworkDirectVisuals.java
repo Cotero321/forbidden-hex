@@ -51,7 +51,8 @@ final class ReworkDirectVisuals {
         float detail = ClientVisualBudget.detailScale(level, atOutlet ? event.a() : event.b());
         if (detail <= 0) return;
         var outlet = event.a();
-        if ((atOutlet || event.phase()==ReworkCastFx.Phase.PULSE) && level.getEntity(event.casterId()) instanceof LivingEntity caster)
+        boolean attachedPulse = event.phase()==ReworkCastFx.Phase.PULSE && style.delivery().equals(WordKey.ATTACH.label());
+        if ((atOutlet || attachedPulse) && level.getEntity(event.casterId()) instanceof LivingEntity caster)
             outlet = FxAnchor.outlet(level,caster,event.hand(),pose,frame.projection(),camera,frame.partialTick());
         else if (atOutlet) return;
         var origin = event.phase()==ReworkCastFx.Phase.ORBIT && level.getEntity(event.casterId()) instanceof LivingEntity owner
