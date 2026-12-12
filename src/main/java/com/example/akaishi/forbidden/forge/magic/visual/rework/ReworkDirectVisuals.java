@@ -247,7 +247,7 @@ final class ReworkDirectVisuals {
         }
     }
 
-    private static void ribbon(MultiBufferSource.BufferSource buffers,Matrix4f matrix,Vec3 span,Vec3 view,
+    static void ribbon(MultiBufferSource.BufferSource buffers,Matrix4f matrix,Vec3 span,Vec3 view,
                                int rgb,float alpha,float width,boolean dark) {
         double length=span.length();
         if (length<.001) return;

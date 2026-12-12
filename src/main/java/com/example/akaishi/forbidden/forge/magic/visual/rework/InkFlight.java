@@ -50,6 +50,7 @@ final class InkFlight {
         var d = style.descriptor();
         int rgb = style.ink();
         String ink = style.inkId();
+        boolean dark = ReworkFxDescriptor.darkBody(ink);
         float size = burst(d) && d.inks().containsKey(WordKey.RAMP.word().id()) ? .74f + .26f * e.reason() : 1;
         float fade = 1 - age / cue.ticks();
         float width = .058f * size * fade;
@@ -60,7 +61,7 @@ final class InkFlight {
         var drawMatrix = move(frame.poseStack().last().pose(),tipOffset);
         var eye = frame.camera().getPosition().subtract(e.b());
         var matrix = drawMatrix;
-        ribbon(buffers,matrix,span,eye,rgb,.74f * fade,width);
+        ribbon(buffers,matrix,span,eye,rgb,.74f * fade,width,dark);
         if (detail > .5f) {
             var normal = fullSpan.cross(eye);
             if (normal.lengthSqr() < 1e-8) {
@@ -68,7 +69,7 @@ final class InkFlight {
             }
             normal = normal.normalize();
             var offset = normal.scale(width * 1.18);
-            ribbon(buffers,move(matrix,offset),span.scale(.68),eye,rgb,.45f * fade,width * .23f);
+            ribbon(buffers,move(matrix,offset),span.scale(.68),eye,rgb,.45f * fade,width * .23f,dark);
             ribbon(buffers,matrix,span,eye,0xfff4db,.56f * fade,width * .18f);
         }
         // Segments are historical strokes. Bright heads would duplicate at turns and penetrations.
