@@ -45,6 +45,7 @@ public final class AkaishiInscriptionTableScreen extends AbstractContainerScreen
     private List<String> draftWords = List.of(), draftInks = List.of();
     private ReworkInscription.Engraving engraving;
     private List<String> checkedTokens, checkedInks;
+    private final java.util.Map<List<String>, Component> draftIssues = new java.util.HashMap<>();
     private Component issue;
     private List<Component> hoverLines = List.of();
     private Viewport viewport = new Viewport(0, 0, 1);
@@ -79,6 +80,7 @@ public final class AkaishiInscriptionTableScreen extends AbstractContainerScreen
                 : menu.selectedWordInk(i).isEmpty() ? menu.selectedInk() : menu.selectedWordInk(i)).toList();
         var tokens = ReworkInscription.withTarget(draftWords, menu.targetWord());
         if (!tokens.equals(checkedTokens) || !draftInks.equals(checkedInks)) {
+            draftIssues.clear();
             engraving = ReworkInscription.engraving(tokens, draftInks);
             checkedTokens = tokens;
             checkedInks = draftInks;
@@ -319,7 +321,13 @@ public final class AkaishiInscriptionTableScreen extends AbstractContainerScreen
         }
         List<String> candidate = new ArrayList<>(draftWords);
         candidate.set(slot, id);
-        return ReworkInscription.draftIssue(ReworkInscription.withTarget(candidate, menu.targetWord()));
+        return draftIssue(ReworkInscription.withTarget(candidate, menu.targetWord()));
+    }
+
+    private Component draftIssue(List<String> tokens) {
+        // A null result is a valid, cacheable draft. Inventory and player checks stay live.
+        if (!draftIssues.containsKey(tokens)) draftIssues.put(List.copyOf(tokens), ReworkInscription.draftIssue(tokens));
+        return draftIssues.get(tokens);
     }
 
     private Component targetIssue(String id) {
@@ -330,7 +338,7 @@ public final class AkaishiInscriptionTableScreen extends AbstractContainerScreen
             Component coreIssue = AkaishiInscriptionTableBlockEntity.coreIssue(menu.inputCore());
             if (coreIssue != null) return coreIssue;
         }
-        return ReworkInscription.draftIssue(ReworkInscription.withTarget(draftWords, id));
+        return draftIssue(ReworkInscription.withTarget(draftWords, id));
     }
 
     private Component engravingIssue() {

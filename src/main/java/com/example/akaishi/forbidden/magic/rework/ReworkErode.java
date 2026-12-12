@@ -12,14 +12,14 @@ import net.minecraft.world.entity.LivingEntity;
 
 /**
  * 蚀 on 投 and 附 (2026-11-26). Matrix row "单体投+蚀": the contact (投) or pulse 0 (附) commits the frozen share once and
- * attaches ONE erode state; it deals share/4 at t=0/20/40/60 (window/4 steps, 续 doubles the window) and lives for the
+ * attaches ONE erode state; it deals four shares at t=0/20/40/60 (equal unless 渐, 续 doubles the window) and lives for the
  * window. While live it suppresses healing by 20%, never multiplied by further layers. Instances (组合边界 §143): one per
  * caster per target, replaced only by a larger remaining amount (consumed parts are never refunded, a weaker one does
  * not refresh a stronger one); different casters may each keep one, at most 3 per target, the 4th is resisted.
  *
  * <p>Same cast (蚀补全 Q1=A): a later share of the SAME cast ({@link Origin}: session intent + frozen start tick) on the
  * same target merges into that cast's state. The pulse due on this tick is settled at its old amount first, then the
- * share is spread evenly over the pulses still to come; the window is never reset. With no pulse left it is resisted
+ * share is spread over the remaining pulse weights; the window is never reset. With no pulse left it is resisted
  * before the node is reserved, so nothing is spent. A different cast of the same caster keeps the replacement rule.
  *
  * <p>Persistence (matrix 144): absolute start/end ticks, owner, cast origin, ink, per-pulse amount and next pulse index
@@ -36,6 +36,16 @@ public final class ReworkErode {
     public record Origin(long intent, long start) {}
     private ReworkErode() {}
 
+    static boolean ramped(ReworkCompiledPlan.Effect effect) {
+        return effect.schedule().topology() == ReworkSchedule.Topology.ERODE && effect.schedule().rampBound();
+    }
+
+    static Outcome apply(ServerPlayer caster, Origin origin, LivingEntity target, ExactValue total,
+                         ReworkCompiledPlan.Effect effect, long now, ExactValue armorIgnore) {
+        return attach(caster.getUUID(), origin, caster, target, total, effect.context().wordInk().id(),
+                effect.schedule().windowTicks(), now, armorIgnore, ramped(effect) ? effect.schedule() : null);
+    }
+
     /** Side-effect free admission, evaluated before the contact node is reserved. No origin: never merges. */
     public static Outcome preview(UUID owner, LivingEntity target, float total, long now) {
         return preview(owner, null, target, total, now);
@@ -48,7 +58,7 @@ public final class ReworkErode {
             if (inst.getLong("End") <= now) continue;
             if (inst.getUUID("Owner").equals(owner)) {
                 if (sameCast(inst, origin)) return futurePulses(inst, now) > 0 ? Outcome.APPLIED : Outcome.RESISTED;
-                return total > remaining(inst) ? Outcome.APPLIED : Outcome.RESISTED;
+                return total > remaining(inst, now) ? Outcome.APPLIED : Outcome.RESISTED;
             }
             live++;
         }
@@ -62,7 +72,7 @@ public final class ReworkErode {
 
     static Outcome apply(ServerPlayer caster, Origin origin, LivingEntity target, ExactValue total, String ink,
                          int window, long now, ExactValue armorIgnore) {
-        return attach(caster.getUUID(), origin, caster, target, total, ink, window, now, armorIgnore);
+        return attach(caster.getUUID(), origin, caster, target, total, ink, window, now, armorIgnore, null);
     }
 
     /** No cast origin: a fresh state that never merges. {@code caster} may be null (only credit changes). */
@@ -74,16 +84,16 @@ public final class ReworkErode {
     /** Creates the state and runs pulse 0 now, or merges a later share of the same cast into its remaining pulses. */
     public static Outcome attach(UUID owner, Origin origin, ServerPlayer caster, LivingEntity target, ExactValue total,
                                  String ink, int window, long now) {
-        return attach(owner, origin, caster, target, total, ink, window, now, ExactValue.ZERO);
+        return attach(owner, origin, caster, target, total, ink, window, now, ExactValue.ZERO, null);
     }
 
     private static Outcome attach(UUID owner, Origin origin, ServerPlayer caster, LivingEntity target, ExactValue total,
-                                  String ink, int window, long now, ExactValue armorIgnore) {
+                                  String ink, int window, long now, ExactValue armorIgnore, ReworkSchedule.Schedule ramp) {
         if (window <= 0 || window % PULSES != 0) throw new IllegalArgumentException("Erode window must split into four pulses");
         if (origin != null && liveSameCast(target, owner, origin, now)) {
             float share = ReworkWorldAmounts.hp(total);
             if (preview(owner, origin, target, share, now) != Outcome.APPLIED) return Outcome.RESISTED;
-            return merge(owner, origin, caster, target, share, now);
+            return merge(owner, origin, caster, target, total, now);
         }
         float pulse = ReworkWorldAmounts.hp(total.divide(PULSES));
         if (preview(owner, origin, target, pulse * PULSES, now) != Outcome.APPLIED || !(pulse > 0)) return Outcome.RESISTED;
@@ -97,6 +107,11 @@ public final class ReworkErode {
         inst.putInt("Interval", window / PULSES);
         inst.putLong("End", now + window);
         inst.putFloat("Pulse", pulse);
+        // Preserve the legacy equal-pulse representation. Only a ramp needs a frozen per-index table.
+        if (ramp != null) {
+            for (var part : ramp.pulses())
+                inst.putFloat("Pulse" + part.index(), ReworkWorldAmounts.hp(total.multiply(part.withinPackageFactor())));
+        }
         inst.putInt("Next", 0);
         inst.putString("Ink", ink);
         if (armorIgnore.signum() > 0) inst.putFloat("ArmorIgnore", ReworkWorldAmounts.hp(armorIgnore));
@@ -107,7 +122,7 @@ public final class ReworkErode {
     }
 
     /** Settle this tick's due pulse at its old amount, then spread the share over the pulses still to come. */
-    private static Outcome merge(UUID owner, Origin origin, ServerPlayer caster, LivingEntity target, float share, long now) {
+    private static Outcome merge(UUID owner, Origin origin, ServerPlayer caster, LivingEntity target, ExactValue share, long now) {
         tick(target, now, caster);
         ListTag list = target.getPersistentData().getList(KEY, Tag.TAG_COMPOUND);
         for (int i = 0; i < list.size(); i++) {
@@ -116,7 +131,20 @@ public final class ReworkErode {
                     || inst.getLong("End") <= now) continue;
             int left = PULSES - inst.getInt("Next");
             if (left <= 0) return Outcome.RESISTED;
-            inst.putFloat("Pulse", inst.getFloat("Pulse") + share / left);
+            if (inst.contains("Pulse0", Tag.TAG_FLOAT)) {
+                ExactValue rest = ExactValue.ZERO;
+                for (int k = inst.getInt("Next"); k < PULSES; k++)
+                    rest = rest.add(ReworkWorldAmounts.binary(pulseAmount(inst, k)));
+                if (rest.signum() <= 0) return Outcome.RESISTED;
+                ExactValue scale = ExactValue.ONE.add(share.divide(rest));
+                for (int k = inst.getInt("Next"); k < PULSES; k++) {
+                    var amount = ReworkWorldAmounts.binary(pulseAmount(inst, k));
+                    inst.putFloat("Pulse" + k, ReworkWorldAmounts.hp(amount.multiply(scale)));
+                }
+            } else {
+                var amount = ReworkWorldAmounts.binary(inst.getFloat("Pulse")).add(share.divide(left));
+                inst.putFloat("Pulse", ReworkWorldAmounts.hp(amount));
+            }
             return Outcome.APPLIED;
         }
         return Outcome.RESISTED; // The state ended while its due pulse was settled (e.g. the target died).
@@ -130,14 +158,15 @@ public final class ReworkErode {
 
     private static void tick(LivingEntity target, long now, ServerPlayer known) {
         if (!(target.level() instanceof ServerLevel level)) return;
-        List<CompoundTag> due = new ArrayList<>();
+        record Due(CompoundTag state, float amount) {}
+        List<Due> due = new ArrayList<>();
         ListTag kept = new ListTag();
         for (CompoundTag inst : instances(target)) {
             int next = inst.getInt("Next");
             while (next < PULSES) {
                 long at = inst.getLong("Start") + (long) next * inst.getInt("Interval");
                 if (at > now) break;
-                if (now - at <= LATE_TOLERANCE_TICKS) due.add(inst);
+                if (now - at <= LATE_TOLERANCE_TICKS) due.add(new Due(inst, pulseAmount(inst, next)));
                 next++; // Run or missed: either way this pulse's share is consumed.
             }
             inst.putInt("Next", next);
@@ -145,7 +174,8 @@ public final class ReworkErode {
         }
         if (kept.isEmpty()) target.getPersistentData().remove(KEY);
         else target.getPersistentData().put(KEY, kept);
-        for (CompoundTag inst : due) {
+        for (Due pulse : due) {
+            CompoundTag inst = pulse.state();
             if (!target.isAlive() || target.isRemoved()) return;
             UUID owner = inst.getUUID("Owner");
             ServerPlayer caster = known != null && known.getUUID().equals(owner) ? known
@@ -154,7 +184,7 @@ public final class ReworkErode {
                 float saved = inst.getFloat("ArmorIgnore");
                 ExactValue armorIgnore = Float.isFinite(saved) && saved > 0
                         ? ReworkWorldAmounts.binary(Math.min(.25f, saved)) : ExactValue.ZERO;
-                target.hurt(ReworkDamageTypes.source(level, caster, inst.getString("Ink"), armorIgnore), inst.getFloat("Pulse"));
+                target.hurt(ReworkDamageTypes.source(level, caster, inst.getString("Ink"), armorIgnore), pulse.amount());
             }
             catch (IllegalArgumentException unknownInk) { /* A stale ink id never deals untyped damage. */ }
         }
@@ -177,7 +207,20 @@ public final class ReworkErode {
         return n;
     }
 
-    static float remaining(CompoundTag inst) { return inst.getFloat("Pulse") * Math.max(0, PULSES - inst.getInt("Next")); }
+    private static float pulseAmount(CompoundTag inst, int index) {
+        String key = "Pulse" + index;
+        return inst.getFloat(inst.contains(key, Tag.TAG_FLOAT) ? key : "Pulse");
+    }
+
+    // A target may have just loaded, before tick() gets to discard missed pulses.
+    private static float remaining(CompoundTag inst, long now) {
+        float total = 0;
+        for (int k = inst.getInt("Next"); k < PULSES; k++) {
+            long due = inst.getLong("Start") + (long) k * inst.getInt("Interval");
+            if (due >= now - LATE_TOLERANCE_TICKS) total += pulseAmount(inst, k);
+        }
+        return total;
+    }
 
     /** Pulses strictly after {@code now}: the one due on this tick is settled at its old amount before a merge. */
     static int futurePulses(CompoundTag inst, long now) {
@@ -203,7 +246,14 @@ public final class ReworkErode {
         ListTag list = target.getPersistentData().getList(KEY, Tag.TAG_COMPOUND);
         for (int i = 0; i < list.size(); i++) {
             CompoundTag inst = list.getCompound(i);
-            if (inst.hasUUID("Owner")) out.add(inst.copy());
+            int next = inst.getInt("Next");
+            if (!inst.hasUUID("Owner") || next < 0 || next > PULSES || inst.getInt("Interval") <= 0) continue;
+            boolean valid = true;
+            for (int k = 0; k < PULSES; k++) {
+                float amount = pulseAmount(inst, k);
+                if (!Float.isFinite(amount) || amount < 0) { valid = false; break; }
+            }
+            if (valid) out.add(inst.copy());
         }
         return out;
     }

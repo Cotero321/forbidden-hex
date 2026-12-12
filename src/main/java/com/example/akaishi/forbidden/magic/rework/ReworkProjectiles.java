@@ -258,7 +258,8 @@ public final class ReworkProjectiles {
         for (var word : plan.syntax().normalizedWords())
             if (!SUPPORTED.contains(word.label())
                     && !((seal || mark || effect.word().key() == WordKey.ERODE) && word.key() == WordKey.SUSTAIN)
-                    && !(effect.schedule().topology() == ReworkSchedule.Topology.BURST && word.key() == WordKey.RAMP)
+                    && !(word.key() == WordKey.RAMP && (effect.schedule().topology() == ReworkSchedule.Topology.BURST
+                    || ReworkErode.ramped(effect)))
                     && !(hasWord(plan, WordKey.CHARGE) && word.key() == WordKey.STEADY)) return false;
         if (mark)
             // 佑隐感标 (Q4=A): one entity or one block position, no damage; 续 doubles 200 to its own 400 cap.
@@ -915,8 +916,8 @@ public final class ReworkProjectiles {
                 return;
             }
             if (erode) {
-                landed[0] = ReworkErode.apply(cast.caster, origin, target, amount, f.effect.context().wordInk().id(),
-                        f.effect.schedule().windowTicks(), now, cast.plan().modifiers().armorIgnoreRatio()) == ReworkErode.Outcome.APPLIED;
+                landed[0] = ReworkErode.apply(cast.caster, origin, target, amount, f.effect, now,
+                        cast.plan().modifiers().armorIgnoreRatio()) == ReworkErode.Outcome.APPLIED;
                 return;
             }
             if (control) {

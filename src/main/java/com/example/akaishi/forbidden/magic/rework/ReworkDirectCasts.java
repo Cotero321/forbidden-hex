@@ -97,7 +97,7 @@ public final class ReworkDirectCasts {
             var due=engine.duePulses(cast.grant,now);
             if (due.size()!=1) throw new IllegalStateException("Direct consumer expected one frozen due pulse");
             var payload=due.get(0);var effect=payload.effect();
-            // 附蚀 (2026-11-26): pulse 0 carries the whole bought B; the attached state deals it as B/4 at 0/20/40/60.
+            // 附蚀: pulse 0 transfers the whole bought B to the attached four-pulse state.
             boolean erode=effect.word().label().equals(WordKey.ERODE.label());
             ExactValue amount=erode?cast.grant.snapshot(effect.word().id()).initial():payload.amount();
             float nativeAmount=ReworkWorldAmounts.hp(amount);
@@ -178,8 +178,8 @@ public final class ReworkDirectCasts {
                 var contact=cast.target.getBoundingBox().getCenter();
                 float before=cast.target.getHealth();
                 if (erode) {
-                    applied[0]=ReworkErode.attach(cast.caster.getUUID(),origin,cast.caster,cast.target,amount,
-                            effect.context().wordInk().id(),effect.schedule().windowTicks(),now)==ReworkErode.Outcome.APPLIED;
+                    applied[0]=ReworkErode.apply(cast.caster,origin,cast.target,amount,effect,now,ExactValue.ZERO)
+                            ==ReworkErode.Outcome.APPLIED;
                     observed[0]=Math.max(0,before-cast.target.getHealth());
                 } else if (control) {
                     // 附: no carrier flight, so 斥 pushes away from the caster. A fresh permit set per cast.
@@ -252,12 +252,13 @@ public final class ReworkDirectCasts {
         var effect=plan.effects().get(0);MainDelivery delivery=plan.syntax().mainDelivery();
         boolean orbitScreen = delivery == MainDelivery.ORBIT && effect.word().key() == WordKey.SCREEN;
         if (!plan.syntax().normalizedWords().stream().allMatch(w -> WORDS.contains(w.label())
-                || orbitScreen && w.key() == WordKey.FORK)) return false;
+                || orbitScreen && w.key() == WordKey.FORK
+                || w.key() == WordKey.RAMP && ReworkErode.ramped(effect))) return false;
         // 绕 (2026-11-27, Q4=A): only 绕+屏 runs here (绕+击/叉 are carriers); any other 绕 effect is refused before payment.
         if (delivery == MainDelivery.ORBIT && !effect.word().label().equals(WordKey.SCREEN.label())) return false;
         boolean ward=effect.word().label().equals(WordKey.WARD.label());
         if (effect.word().label().equals(WordKey.ERODE.label()))
-            // 蚀补全 (2026-11-26): 附 single target; pulse 0 commits B once, the attached state runs B/4 at 0/20/40/60.
+            // 附 single target; the attached state owns all four pulses after pulse 0 commits B once.
             return delivery == MainDelivery.ATTACH && effect.stage()==0
                     && effect.spatial().footprint()==ReworkSpatialPlan.Footprint.POINT
                     && effect.spatial().branches()==1 && effect.spatial().targetCapacity()==1

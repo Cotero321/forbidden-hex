@@ -196,7 +196,8 @@ public final class ReworkPlacements {
         if (plan.syntax().mainDelivery() != MainDelivery.PLACE || plan.effects().size() != 1
                 || plan.price().packages().size() != 1) return false;
         for (var word : plan.syntax().normalizedWords())
-            if (!WORDS.contains(word.label()) && !(word.key() == WordKey.RAMP && ReworkFields.rampedField(plan))) return false;
+            if (!WORDS.contains(word.label()) && !(word.key() == WordKey.RAMP
+                    && (ReworkFields.rampedField(plan) || ReworkErode.ramped(plan.effects().get(0))))) return false;
         // 旋/涛/雨 (batch 3): the field executor owns its whole admission table (including 续 and 疾/滞).
         if (ReworkFields.field(plan)) return ReworkFields.supported(plan);
         // 汲/疾/滞 are admitted for fields only; any other 置 plan with them is refused before payment.
@@ -484,7 +485,7 @@ public final class ReworkPlacements {
                 if (sever) ok[0] = ReworkSever.apply(target, severPlan) > 0;
                 else if (cleanse) ok[0] = ReworkCleanse.apply(target, cleansePlan) > 0;
                 else if (erode) ok[0] = ReworkErode.apply(cast.caster, origin, target, share.amount(),
-                        effect.context().wordInk().id(), effect.schedule().windowTicks(), now) == ReworkErode.Outcome.APPLIED;
+                        effect, now, ExactValue.ZERO) == ReworkErode.Outcome.APPLIED;
                 // 置: no carrier flight; 缚/压 do not use a direction.
                 else if (control) ok[0] = ReworkControl.apply(cast.caster, effect, target, cost, null, permits, now)
                         == ReworkControl.Outcome.APPLIED;

@@ -175,14 +175,22 @@ public final class AkaishiInscriptionTableBlockEntity extends BlockEntity
     public int inkChargeOf(String inkId) {
         int ti = typeIndexOf(inkId);
         if (ti < 0) return 0;
-        int total = 0;
+        long total = 0;
         for (int i = 0; i < INK_SLOTS; i++) if (inkTypeIndex[i] == ti) total += inkCharges[i];
-        return total;
+        return (int) Math.min(Integer.MAX_VALUE, total);
     }
 
-    /** 是否还能接收该种墨：只要是合法墨就永远能收（每种墨有独立累计位）。 */
+    /** Reuse a saved slot of the same type before assigning an empty slot in an older table. */
+    private int inkStorageSlot(int type) {
+        if (type < 0) return -1;
+        for (int i = 0; i < INK_SLOTS; i++) if (inkTypeIndex[i] == type) return i;
+        if (inkCharges[type] == 0) return type;
+        for (int i = 0; i < INK_SLOTS; i++) if (inkCharges[i] == 0) return i;
+        return -1;
+    }
+
     public boolean canAccept(String inkId) {
-        return typeIndexOf(inkId) >= 0;
+        return inkStorageSlot(typeIndexOf(inkId)) >= 0 && inkChargeOf(inkId) < Integer.MAX_VALUE;
     }
 
     /**
@@ -203,16 +211,18 @@ public final class AkaishiInscriptionTableBlockEntity extends BlockEntity
 
     /**
      * 输入槽行为：墨瓶投入即被消耗，耐久并入「该种墨」的累计（上方总面板显示）。
-     * 每种墨固定占自己的累计位（下标 = 墨种下标），因此同类天然合并、容量永远够。
+     * 旧存档可能没有按墨种下标排列，不能覆盖其他墨的余额。
      */
     public boolean absorbInk(int slot, ItemStack incoming) {
         if (incoming.isEmpty()) return false;
         String incomingType = inkTypeId(incoming);
         int ti = typeIndexOf(incomingType);
-        if (ti < 0) return false;
-        int add = Math.max(0, incoming.getMaxDamage() - incoming.getDamageValue());
-        inkTypeIndex[ti] = ti;
-        inkCharges[ti] += add;                 // 相加不封顶
+        int storage = inkStorageSlot(ti);
+        if (storage < 0) return false;
+        long add = (long) Math.max(0, incoming.getMaxDamage() - incoming.getDamageValue()) * incoming.getCount();
+        if (add <= 0 || add > Integer.MAX_VALUE - inkChargeOf(incomingType)) return false;
+        inkTypeIndex[storage] = ti;
+        inkCharges[storage] += (int) add;
         // 不自动切换当前选中的墨：投料只累计耐久，选墨由玩家点选，避免投一瓶就顶掉手上的选择
         setChanged();
         return true;
@@ -531,7 +541,10 @@ public final class AkaishiInscriptionTableBlockEntity extends BlockEntity
         lastPrefillSignature = tag.getString("PrefillSignature");
         targetWord = tag.getString(MagicCoreItem.TARGET_WORD_TAG);
         moveInlineTarget();
-        for (int i = 0; i < INK_SLOTS; i++) { inkTypeIndex[i] = tag.contains("InkType" + i) ? tag.getInt("InkType" + i) : -1; inkCharges[i] = tag.getInt("InkCharge" + i); }
+        for (int i = 0; i < INK_SLOTS; i++) {
+            inkTypeIndex[i] = tag.contains("InkType" + i) ? tag.getInt("InkType" + i) : -1;
+            inkCharges[i] = Math.max(0, tag.getInt("InkCharge" + i));
+        }
     }
 
     /** v3.3 originally stored the target in the ring. Preserve the other slots exactly when editing it. */

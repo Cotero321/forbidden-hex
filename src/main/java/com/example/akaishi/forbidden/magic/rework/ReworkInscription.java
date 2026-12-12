@@ -1,5 +1,6 @@
 package com.example.akaishi.forbidden.magic.rework;
 
+import com.example.akaishi.forbidden.item.MagicCoreItem;
 import com.example.akaishi.forbidden.magic.table.MagicInkTable;
 import net.minecraft.network.chat.Component;
 
@@ -35,17 +36,33 @@ public final class ReworkInscription {
         return result;
     }
 
-    /** 选词时：候选草稿（已把本次选择写进对应槽）是否可以继续。null = 可以。缺效果词允许，其余阻断立即拒绝。 */
+    /** A draft can supply its delivery later. Never insert the trial word into the saved slots or ink map. */
     public static Component draftIssue(List<String> words) {
         Component basic = wordIssue(words);
         if (basic != null) return basic;
         List<String> tokens = tokens(words);
         if (tokens.isEmpty()) return null;
+        var issue = draftConflict(tokens);
+        if (issue == null || issue.kind() != ReworkSpellNormalizer.Kind.FIRST_VERSION_UNSUPPORTED
+                || tokens.stream().anyMatch(id -> ReworkWordCatalog.byId(id).category() == ReworkWordCatalog.Category.DELIVERY)
+                || tokens.stream().filter(id -> !ReworkWordCatalog.isTargetWord(id)).count() >= MagicCoreItem.SLOTS)
+            return issue == null ? null : refused(issue);
+        List<String> trial = new ArrayList<>(tokens);
+        for (var word : ReworkWordCatalog.all()) {
+            if (word.category() != ReworkWordCatalog.Category.DELIVERY) continue;
+            trial.add(word.id());
+            if (draftConflict(trial) == null) return null;
+            trial.remove(trial.size() - 1);
+        }
+        return refused(issue);
+    }
+
+    private static ReworkSpellNormalizer.Diagnostic draftConflict(List<String> tokens) {
         var result = ReworkSpellNormalizer.normalize(new ReworkSpellNormalizer.Request(tokens));
         for (var d : result.diagnostics()) {
             if (d.kind() == ReworkSpellNormalizer.Kind.MISSING_CONDITION) continue;
             if (d.blocksNormalization() || d.kind() == ReworkSpellNormalizer.Kind.FIRST_VERSION_UNSUPPORTED)
-                return refused(d);
+                return d;
         }
         return null;
     }

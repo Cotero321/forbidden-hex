@@ -51,19 +51,28 @@ public final class AkaishiInscriptionTableMenu extends AbstractContainerMenu {
     private static final int INK_MASK = WORD_MASKS, SYNC_MASKS = WORD_MASKS + 1;
     private final int[] syncMasks = new int[SYNC_MASKS];
 
-    /** 方块实体数据之后传输各段词掩码及墨掩码。 */
+    private static final int INK_COUNT = AkaishiInscriptionTableBlockEntity.INK_SLOTS;
+    private static final int HIGH_CHARGES = AkaishiInscriptionTableBlockEntity.INSCRIPTION_DATA_COUNT + SYNC_MASKS;
+    /** Keep the original slot and mask indexes. Each balance needs a second short above 32767. */
     private final ContainerData data = new ContainerData() {
         @Override public int getCount() {
-            return AkaishiInscriptionTableBlockEntity.INSCRIPTION_DATA_COUNT + SYNC_MASKS;
+            return HIGH_CHARGES + INK_COUNT;
         }
         @Override public int get(int i) {
             int base = AkaishiInscriptionTableBlockEntity.INSCRIPTION_DATA_COUNT;
+            if (i >= HIGH_CHARGES) return table == null ? 0 : table.get(INK_COUNT + i - HIGH_CHARGES) >>> 16;
+            if (i >= INK_COUNT && i < 2 * INK_COUNT) return table == null ? 0 : table.get(i) & 0xffff;
             if (i < base) return table == null ? 0 : table.get(i);
             return syncMasks[i - base];
         }
         @Override public void set(int i, int value) {
             int base = AkaishiInscriptionTableBlockEntity.INSCRIPTION_DATA_COUNT;
-            if (i < base) {
+            if (i >= HIGH_CHARGES) {
+                int index = INK_COUNT + i - HIGH_CHARGES;
+                if (table != null) table.set(index, (table.get(index) & 0xffff) | ((value & 0x7fff) << 16));
+            } else if (i >= INK_COUNT && i < 2 * INK_COUNT) {
+                if (table != null) table.set(i, (table.get(i) & 0xffff0000) | (value & 0xffff));
+            } else if (i < base) {
                 if (table != null) table.set(i, value);
             } else {
                 syncMasks[i - base] = value;
