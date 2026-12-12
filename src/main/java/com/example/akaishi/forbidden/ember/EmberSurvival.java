@@ -18,6 +18,10 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.level.Level;
+import net.minecraft.ChatFormatting;
+import java.util.List;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.living.LivingAttackEvent;
 import net.minecraftforge.event.entity.player.PlayerSetSpawnEvent;
@@ -43,7 +47,23 @@ public final class EmberSurvival {
     public static void register() {
         ward = RegistrarManager.get("forbidden_hex").get(Registries.ITEM)
                 .register(new ResourceLocation("forbidden_hex", "ember_ward"),
-                        () -> new Item(new Item.Properties().durability(30)));
+                        () -> new Item(new Item.Properties().durability(30)) {
+                            @Override public void appendHoverText(ItemStack stack, Level level,
+                                                                   List<Component> lines, TooltipFlag flag) {
+                                int remaining = Math.max(0, stack.getMaxDamage() - stack.getDamageValue());
+                                lines.add(Component.translatable("tooltip.forbidden_hex.ember_ward.charge",
+                                        remaining, stack.getMaxDamage()).withStyle(remaining == 0
+                                        ? ChatFormatting.RED : ChatFormatting.GOLD));
+                                lines.add(Component.translatable("tooltip.forbidden_hex.ember_ward.carry")
+                                        .withStyle(ChatFormatting.GRAY));
+                                lines.add(Component.translatable("tooltip.forbidden_hex.ember_ward.depth")
+                                        .withStyle(ChatFormatting.GRAY));
+                                if (stack.isDamaged()) lines.add(Component.translatable(
+                                        "tooltip.forbidden_hex.ember_ward.restore",
+                                        EmberMineralContent.RED_FIRE_ESSENCE.get().getDescription())
+                                        .withStyle(ChatFormatting.AQUA));
+                            }
+                        });
     }
 
     @SubscribeEvent
@@ -84,7 +104,7 @@ public final class EmberSurvival {
     private static boolean nearFlower(ServerPlayer player) {
         var level = player.serverLevel();
         var feet = player.blockPosition();
-        for (var pos : BlockPos.betweenClosed(feet.offset(-3,-1,-3), feet.offset(3,1,3))) {
+        for (var pos : BlockPos.betweenClosed(feet.offset(-3,-3,-3), feet.offset(3,3,3))) {
             if (pos.distSqr(feet) <= 9 && level.hasChunkAt(pos)
                     && level.getBlockState(pos).is(NetherScrub.ASH_STAR_FLOWER.get())) return true;
         }
