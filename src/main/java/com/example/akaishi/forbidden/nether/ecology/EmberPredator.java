@@ -28,6 +28,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.phys.Vec3;
 import software.bernie.geckolib.animatable.GeoEntity;
 import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
 import software.bernie.geckolib.core.animation.AnimatableManager;
@@ -44,6 +45,7 @@ public final class EmberPredator extends Monster implements GeoEntity {
     private BlockPos den;
     private int recovery;
     private int digCooldown;
+    private int nextExitCheck;
 
     private static TagKey<Block> ground(String id) {
         return TagKey.create(Registries.BLOCK, new ResourceLocation("forbidden_hex", id));
@@ -97,11 +99,54 @@ public final class EmberPredator extends Monster implements GeoEntity {
 
     public boolean burrowed() { return entityData.get(BURROWED); }
 
+    @Override public EntityDimensions getDimensions(Pose pose) {
+        EntityDimensions normal = super.getDimensions(pose);
+        return burrowed() ? EntityDimensions.scalable(normal.width, .86F) : normal;
+    }
+
+    @Override public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
+        super.onSyncedDataUpdated(key);
+        if (BURROWED.equals(key)) refreshDimensions();
+    }
+
+    @Override public boolean isInWall() {
+        return !burrowed() && super.isInWall();
+    }
+
+    @Override public void travel(Vec3 input) {
+        // Underground steps are validated and applied by Hunt, never by free flight.
+        if (burrowed()) setDeltaMovement(Vec3.ZERO);
+        else super.travel(input);
+    }
+
+    @Override public void tick() {
+        super.tick();
+        if (!level().isClientSide && burrowed() && (getTarget() == null || isNoAi() || !isAlive())) {
+            emerge();
+        }
+    }
+
     @Override protected void registerGoals() {
         goalSelector.addGoal(0, new FloatGoal(this));
         goalSelector.addGoal(1, new Hunt());
         goalSelector.addGoal(2, new MoveTowardsRestrictionGoal(this, 1));
-        goalSelector.addGoal(3, new WaterAvoidingRandomStrollGoal(this, .8));
+        goalSelector.addGoal(3, new WaterAvoidingRandomStrollGoal(this, .8) {
+            @Override protected Vec3 getPosition() {
+                if (worm() || den == null || !(level() instanceof ServerLevel server)) return super.getPosition();
+                // Follow a contour near the pass instead of wandering onto a flat or over a cliff.
+                for (int i = 0; i < 8; i++) {
+                    BlockPos sample = den.offset(random.nextInt(13) - 6, 0, random.nextInt(13) - 6);
+                    if (!server.hasChunkAt(sample)) continue;
+                    BlockPos p = server.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, sample);
+                    if (Math.abs(p.getY() - getBlockY()) > 2 || p.distSqr(den) > 49
+                            || p.distSqr(blockPosition()) < 9 || !server.getBlockState(p.below()).is(SLOPE)
+                            || !slope(server, p)) continue;
+                    Vec3 at = Vec3.atBottomCenterOf(p);
+                    if (clearExit(at)) return at;
+                }
+                return null;
+            }
+        });
         goalSelector.addGoal(4, new RandomLookAroundGoal(this));
         targetSelector.addGoal(1, new HurtByTargetGoal(this));
         targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, true));
@@ -113,7 +158,8 @@ public final class EmberPredator extends Monster implements GeoEntity {
         if (recovery > 0) recovery--;
         if (digCooldown > 0) digCooldown--;
         if (!worm()) {
-            if (getTarget() != null && !den.closerToCenterThan(position(), 32)) setTarget(null);
+            if (getTarget() != null && (!den.closerToCenterThan(position(), 32)
+                    || !den.closerToCenterThan(getTarget().position(), 32))) setTarget(null);
             restrictTo(den, getTarget() == null ? 7 : 32);
         }
     }
@@ -121,21 +167,79 @@ public final class EmberPredator extends Monster implements GeoEntity {
     @Override public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         if (den != null) tag.putLong("EmberDen", den.asLong());
+        if (burrowed()) tag.putBoolean("EmberBurrowed", true);
     }
 
     @Override public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         if (tag.contains("EmberDen")) den = BlockPos.of(tag.getLong("EmberDen"));
+        if (worm()) entityData.set(BURROWED, tag.getBoolean("EmberBurrowed"));
     }
 
-    private boolean soft(BlockPos floor) {
-        return level().hasChunkAt(floor) && level().getBlockState(floor).is(SOFT)
-                && level().getFluidState(floor.above()).isEmpty();
+    private boolean clearExit(Vec3 surface) {
+        var box = getType().getDimensions().makeBoundingBox(surface);
+        return level().hasChunksAt(BlockPos.containing(box.minX, box.minY, box.minZ),
+                BlockPos.containing(box.maxX, box.maxY, box.maxZ))
+                && level().getWorldBorder().isWithinBounds(box)
+                && !level().containsAnyLiquid(box)
+                && !level().getBlockCollisions(this, box).iterator().hasNext();
+    }
+
+    // The entire width must stay inside a continuous, dry, single layer of diggable rock.
+    private boolean tunnel(Vec3 surface) {
+        return clearExit(surface) && softLayer(surface);
+    }
+
+    private boolean softLayer(Vec3 surface) {
+        var box = getType().getDimensions().makeBoundingBox(surface).deflate(.001);
+        int y = (int) surface.y - 1;
+        for (BlockPos p : BlockPos.betweenClosed(BlockPos.containing(box.minX, y, box.minZ),
+                BlockPos.containing(box.maxX, y, box.maxZ))) {
+            if (!level().hasChunkAt(p)) return false;
+            var state = level().getBlockState(p);
+            if (!state.is(SOFT) || state.hasBlockEntity() || !state.getFluidState().isEmpty()) return false;
+        }
+        return true;
+    }
+
+    private Vec3 surface() {
+        return new Vec3(getX(), getBlockY() + (burrowed() ? 1 : 0), getZ());
+    }
+
+    private boolean emerge() {
+        if (!burrowed()) return true;
+        if (tickCount < nextExitCheck) return false;
+        Vec3 exit = surface();
+        if (!clearExit(exit)) {
+            // A player can close the opening between ticks. Search along the same seam only.
+            boolean found = false;
+            search: for (Direction dir : Direction.Plane.HORIZONTAL) {
+                for (int distance = 1; distance <= 4; distance++) {
+                    Vec3 side = exit.relative(dir, distance);
+                    if (!softLayer(side)) break;
+                    if (clearExit(side)) {
+                        exit = side;
+                        found = true;
+                        break search;
+                    }
+                }
+            }
+            if (!found) {
+                nextExitCheck = tickCount + 10;
+                return false;
+            }
+        }
+        setPos(exit);
+        entityData.set(BURROWED, false);
+        getNavigation().stop();
+        digCooldown = 65;
+        if (isAlive()) triggerAnim("motion", "emerge");
+        return true;
     }
 
     private final class Hunt extends Goal {
         private int windup;
-        private int turn;
+        private int flank;
         private int bite;
         private LivingEntity prey;
 
@@ -152,15 +256,33 @@ public final class EmberPredator extends Monster implements GeoEntity {
         @Override public void start() {
             prey = getTarget();
             windup = worm() ? 0 : 16;
-            turn = 0;
+            flank = random.nextBoolean() ? 1 : -1;
             bite = 0;
             if (!worm()) triggerAnim("motion", "alert");
         }
 
         @Override public void stop() {
             getNavigation().stop();
-            entityData.set(BURROWED, false);
+            emerge();
             prey = null;
+        }
+
+        private boolean advance(Vec3 origin) {
+            Vec3 forward = prey.position().subtract(origin).multiply(1, 0, 1).normalize();
+            if (forward.lengthSqr() < .9) return false;
+            for (int angle : new int[]{0, 45, -45, 90, -90}) {
+                Vec3 next = origin.add(forward.yRot((float) Math.toRadians(angle * flank)).scale(.26));
+                if (!tunnel(next)) continue;
+                getNavigation().stop();
+                entityData.set(BURROWED, true);
+                setPos(next.add(0, -.95, 0));
+                fallDistance = 0;
+                if (tickCount % 5 == 0) ((ServerLevel) level()).sendParticles(
+                        new BlockParticleOption(ParticleTypes.BLOCK, level().getBlockState(blockPosition())),
+                        getX(), next.y + .08, getZ(), 4, .28, .08, .28, .06);
+                return true;
+            }
+            return false;
         }
 
         @Override public void tick() {
@@ -176,42 +298,16 @@ public final class EmberPredator extends Monster implements GeoEntity {
                 windup--;
                 return;
             }
-            if (turn > 0 && soft(blockPosition().below()) && distance > 16) {
-                turn--;
-                return;
-            }
-            turn = 0;
             if (worm()) {
-                BlockPos floor = blockPosition().below();
-                boolean dig = distance > 16 && digCooldown == 0 && recovery == 0 && onGround() && soft(floor);
-                if (burrowed() && !dig) {
-                    entityData.set(BURROWED, false);
-                    triggerAnim("motion", "emerge");
-                    windup = 24;
-                    digCooldown = 65;
-                    getNavigation().stop();
+                if (burrowed() && tickCount < nextExitCheck) return;
+                Vec3 origin = surface();
+                boolean ready = burrowed() || (onGround() && Math.abs(getY() - origin.y) < .01
+                        && digCooldown == 0 && recovery == 0);
+                if (ready && origin.distanceToSqr(prey.position()) > 16 && tunnel(origin)
+                        && advance(origin)) return;
+                if (burrowed()) {
+                    if (emerge()) windup = 24;
                     return;
-                }
-                if (dig) {
-                    var direction = prey.position().subtract(position()).multiply(1, 0, 1).normalize();
-                    BlockPos next = BlockPos.containing(position().add(direction.scale(1.4))).below();
-                    if (!soft(next) || !level().getBlockState(next.above()).getCollisionShape(level(), next.above()).isEmpty()) {
-                        getNavigation().stop();
-                        for (int side : new int[]{1, -1}) {
-                            var offset = position().add(-direction.z * side * 3, 0, direction.x * side * 3);
-                            if (soft(BlockPos.containing(offset).below())
-                                    && getNavigation().moveTo(offset.x, offset.y, offset.z, 1)) {
-                                turn = 12;
-                                return;
-                            }
-                        }
-                        digCooldown = 45;
-                        return;
-                    }
-                    entityData.set(BURROWED, true);
-                    if (tickCount % 5 == 0) ((ServerLevel) level()).sendParticles(
-                            new BlockParticleOption(ParticleTypes.BLOCK, level().getBlockState(floor)),
-                            getX(), getY() + .08, getZ(), 4, .28, .08, .28, .06);
                 }
             }
             if (inReach && hasLineOfSight(prey)) {
