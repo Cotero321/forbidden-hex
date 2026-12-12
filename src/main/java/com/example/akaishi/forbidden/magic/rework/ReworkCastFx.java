@@ -138,11 +138,17 @@ public record ReworkCastFx(UUID session, int revision, Phase phase, long worldTi
         sendLocal(level, contact, event);
     }
 
+    // Integrated clients share our registrations without a remote channel handshake.
+    private static boolean canReceive(ServerPlayer player, ResourceLocation channel) {
+        return player.connection != null && player.connection.connection.isConnected()
+                && (player.connection.connection.isMemoryConnection() || NetworkManager.canPlayerReceive(player, channel));
+    }
+
     private static void sendLocal(ServerLevel level, Vec3 contact, ReworkCastFx event) {
         for (var viewer : level.players()) {
             if (viewer.connection == null || viewer.distanceToSqr(contact) > 96d * 96d) continue;
             try {
-                if (!NetworkManager.canPlayerReceive(viewer, EVENT)) continue;
+                if (!canReceive(viewer, EVENT)) continue;
                 var buffer = new FriendlyByteBuf(Unpooled.buffer(97));
                 event.encode(buffer);
                 NetworkManager.sendToPlayer(viewer, EVENT, buffer);
@@ -160,7 +166,7 @@ public record ReworkCastFx(UUID session, int revision, Phase phase, long worldTi
         for (var viewer : level.players()) {
             if (viewer.connection == null || viewer.distanceToSqr(at) > 96d * 96d) continue;
             try {
-                if (!NetworkManager.canPlayerReceive(viewer, EVENT)) continue;
+                if (!canReceive(viewer, EVENT)) continue;
                 var buffer = new FriendlyByteBuf(Unpooled.buffer(97));
                 event.encode(buffer);
                 NetworkManager.sendToPlayer(viewer, EVENT, buffer);
@@ -240,8 +246,8 @@ public record ReworkCastFx(UUID session, int revision, Phase phase, long worldTi
                 if (terminal && !observers.contains(player.getUUID())) continue;
                 if (!terminal && (caster.level() != level || player.distanceToSqr(origin) > 96d * 96d && player.distanceToSqr(end) > 96d * 96d)) continue;
                 try {
-                    if (!NetworkManager.canPlayerReceive(player, EVENT)) continue;
-                    if (!terminal && !observers.contains(player.getUUID()) && NetworkManager.canPlayerReceive(player, CORE)) {
+                    if (!canReceive(player, EVENT)) continue;
+                    if (!terminal && !observers.contains(player.getUUID()) && canReceive(player, CORE)) {
                         var seed = new FriendlyByteBuf(Unpooled.buffer());
                         seed.writeUUID(session);
                         seed.writeInt(digest);

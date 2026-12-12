@@ -73,16 +73,55 @@ final class InkStates {
             case EROSION -> {
                 var at=frame.level().getEntity(e.targetId());
                 if (!(at instanceof LivingEntity target)) return;
-                var plane = new Matrix4f(matrix).rotate(frame.camera().rotation());
-                float radius=(.15f+e.reason()*.035f)*(1-.5f*p);
-                for(int i=0;i<(detail>.5f?5:3);i++) {
-                    float a=i*2.39996f;
-                    var bit=new Matrix4f(plane).translate((float)Math.cos(a)*radius,(float)Math.sin(a)*radius-p*.08f,0).rotateZ(a);
-                    body(buffers,bit,style.inkId(),.045f*(1-p),alpha,rgb);
+                if (!target.isAlive() || target.isRemoved()) return;
+                float width=target.getBbWidth(), height=target.getBbHeight();
+                float fade=1-p*p;
+                float ease=1-(1-p)*(1-p);
+                float strength=Math.min(1,age/1.2f)*fade;
+                float size=Math.max(.11f,Math.min(.26f,Math.min(width*.24f,height*.18f)));
+                var rotation=frame.camera().rotation();
+                // Project the box onto the billboard normal, including oblique views.
+                var n=rotation.transform(new org.joml.Vector3f(0,0,1));
+                float depth=(width*(Math.abs(n.x)+Math.abs(n.z))+height*Math.abs(n.y))*.5f+.04f;
+                // Muzzles and animated limbs can extend beyond the collision box.
+                float distance=(float)frame.camera().getPosition().distanceTo(origin);
+                depth=Math.min(depth+Math.min(.62f,width*.68f),distance*.48f);
+                float perspective=1-depth/Math.max(.01f,distance);
+                var towards=frame.camera().getPosition().subtract(origin).scale(1-perspective);
+                var plane=new Matrix4f(matrix).translate((float)towards.x,(float)towards.y,(float)towards.z)
+                        .rotate(rotation).scale(size*perspective);
+                var foot=new Matrix4f(matrix).translate(0,.025f-height*.5f,0).rotateX((float)-Math.PI/2);
+                float radius=Math.max(.36f,width*.78f)*(1.15f-.3f*ease);
+                ring(buffers,foot,radius,radius-.032f,.58f*fade,rgb,true);
+
+                // Each confirmed hit cuts a new gap into the contracting ink seal.
+                float start=e.reason()*83f+ease*25;
+                var inkSurface=buffers.getBuffer(com.ssakuracotero.umbralib.api.client.render.EnergyRenderTypes.material(
+                        com.ssakuracotero.umbralib.api.client.render.VisualMaterials.EMISSIVE,
+                        com.ssakuracotero.umbralib.api.client.geometry.EnergyGeometry.WHITE));
+                float rim=1.16f-.42f*ease;
+                for(int i=0;i<3;i++)
+                    com.ssakuracotero.umbralib.api.client.geometry.EnergyGeometry.ringBand(inkSurface,plane,
+                            rim-.14f,rim,12,start+120*i,106-32*ease,strength,.64f*strength,
+                            (rgb>>16&255)/255f,(rgb>>8&255)/255f,(rgb&255)/255f);
+                var view=new Vec3(0,0,1);
+                int edge=com.example.akaishi.forbidden.magic.particle.AkaishiMagicParticles.photonRgb(rgb);
+                var glyph=new Matrix4f(plane).scale(rim);
+                var split=new Matrix4f(glyph).translate(-.23f,.77f,0);
+                ribbon(buffers,split,new Vec3(.26,-.71,0),view,edge,strength,.17f,false);
+                var fork=new Matrix4f(glyph).translate(.03f,.06f,0);
+                ribbon(buffers,fork,new Vec3(-.58,-.35,0),view,rgb,strength,.16f,dark);
+                ribbon(buffers,fork,new Vec3(.26,-.82,0),view,edge,strength,.135f,false);
+                for(int i=0;i<(detail>.5f?3:1);i++) {
+                    float a=(float)Math.toRadians(start+i*120);
+                    float fall=Math.max(0,p-i*.055f);
+                    float r=(rim+.27f)*(1-.65f*fall);
+                    var bit=new Matrix4f(plane).translate((float)Math.cos(a)*r,
+                            (float)Math.sin(a)*r-1.55f*fall*fall,0).rotateZ(a).scale(.78f,1.35f,1);
+                    body(buffers,bit,style.inkId(),.32f-.14f*p,strength,rgb);
                 }
             }
             default -> { }
         }
     }
-
 }

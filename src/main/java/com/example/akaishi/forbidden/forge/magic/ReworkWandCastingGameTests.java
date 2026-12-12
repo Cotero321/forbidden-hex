@@ -176,9 +176,39 @@ public final class ReworkWandCastingGameTests {
         h.assertTrue(use(h,rig),"Right-click refused the engraved core");
         var session=Objects.requireNonNull(state.reworkSessions().current());
         boolean[] checked={false};
+        boolean[] checkedFamilyCooldown={false};
         h.onEachTick(()->{
             if (player.isRemoved()) return;
             ReworkServerSessions.advance(player);
+            if (hits.size()==3 && checked[0] && !checkedFamilyCooldown[0] && !state.reworkSessions().busy()) {
+                long now=ReworkServerSessions.clock(player);
+                var readiness=state.reworkCooldowns().readiness(now,expected.cooldownKeys());
+                if (readiness.sharedLockRemainingTicks()==0
+                        && readiness.effectRemainingTicks().values().stream().anyMatch(ticks->ticks>0)) {
+                    var original=WandItem.spell(rig.wand()).copy();
+                    var replacement=original.copy();
+                    var tag=replacement.getOrCreateTag();
+                    for (String key:List.of(MagicCoreItem.WORDS_TAG,MagicCoreItem.WORD_INKS_TAG)) {
+                        var slots=tag.getList(key,net.minecraft.nbt.Tag.TAG_STRING);
+                        slots.set(2,StringTag.valueOf(""));
+                        slots.set(3,StringTag.valueOf(""));
+                    }
+                    var alternate=ReworkCorePlans.preview(rig.wand(),replacement).plan();
+                    h.assertTrue(alternate!=null&&alternate.cooldownKeys().equals(expected.cooldownKeys()),
+                            "Replacement must be a valid strike core in the same delivery family");
+                    WandItem.setSpell(rig.wand(),replacement);
+                    var paid=WandItem.extraExact(rig.wand(),MagicSource.SAN);
+                    var cooldown=state.reworkCooldowns().snapshot();
+                    try {
+                        h.assertTrue(!use(h,rig)&&paid.equals(WandItem.extraExact(rig.wand(),MagicSource.SAN))
+                                &&cooldown.equals(state.reworkCooldowns().snapshot())&&!state.reworkSessions().busy(),
+                                "Same-family replacement bypassed cooldown or spent resources after shared recovery");
+                        checkedFamilyCooldown[0]=true;
+                    } finally {
+                        WandItem.setSpell(rig.wand(),original);
+                    }
+                }
+            }
             if (checked[0]||session.purchasedPackages()==0) return;
             var cooldown=state.reworkCooldowns().snapshot();
             h.assertTrue(cooldown.entries().equals(List.of(new ReworkCooldownLedger.Entry(expected.cooldownKeys().get(0),
@@ -191,6 +221,7 @@ public final class ReworkWandCastingGameTests {
         h.runAfterDelay(60,()->{
             try {
                 h.assertTrue(checked[0]&&session.purchasedPackages()==1,"Mixed cast did not buy one package");
+                h.assertTrue(checkedFamilyCooldown[0],"No family-only cooldown check after the final hit");
                 var expectedPrice=ExactValue.of(expected.price().totalPriceU(),BigInteger.ONE);
                 h.assertTrue(ExactValue.of(EXTRA).subtract(WandItem.extraExact(rig.wand(),MagicSource.SAN)).equals(expectedPrice)
                         &&SanityServiceImpl.state(player).sanExact().equals(ExactValue.of(100)),"Mixed cast paid the wrong amount");

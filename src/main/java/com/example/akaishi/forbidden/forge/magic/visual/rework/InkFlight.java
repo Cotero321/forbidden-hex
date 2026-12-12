@@ -53,7 +53,8 @@ final class InkFlight {
         boolean dark = ReworkFxDescriptor.darkBody(ink);
         float size = burst(d) && d.inks().containsKey(WordKey.RAMP.word().id()) ? .74f + .26f * e.reason() : 1;
         float fade = 1 - age / cue.ticks();
-        float width = .058f * size * fade;
+        // A head-on stroke is strongly foreshortened. Keep its silhouette until the tail fades.
+        float width = .086f * size * (.45f + .55f * fade);
         var fullSpan = e.a().subtract(e.b());
         float tipProgress = Math.min(1, age / 2);
         var span = fullSpan.scale(tipProgress);
@@ -61,7 +62,7 @@ final class InkFlight {
         var drawMatrix = move(frame.poseStack().last().pose(),tipOffset);
         var eye = frame.camera().getPosition().subtract(e.b());
         var matrix = drawMatrix;
-        ribbon(buffers,matrix,span,eye,rgb,.74f * fade,width,dark);
+        ribbon(buffers,matrix,span,eye,rgb,.92f * fade,width,dark);
         if (detail > .5f) {
             var normal = fullSpan.cross(eye);
             if (normal.lengthSqr() < 1e-8) {
@@ -70,7 +71,7 @@ final class InkFlight {
             normal = normal.normalize();
             var offset = normal.scale(width * 1.18);
             ribbon(buffers,move(matrix,offset),span.scale(.68),eye,rgb,.45f * fade,width * .23f,dark);
-            ribbon(buffers,matrix,span,eye,0xfff4db,.56f * fade,width * .18f);
+            ribbon(buffers,matrix,span,eye,0xfff4db,.78f * fade,width * .27f);
         }
         // Segments are historical strokes. Bright heads would duplicate at turns and penetrations.
         if (detail <= .5f) return;
@@ -98,7 +99,8 @@ final class InkFlight {
             var fleck = move(matrix,span.scale(u)).rotate(frame.camera().rotation()).translate(x,y,0).rotateZ(roll);
             float radius = size * (.024f + .016f * (1 - (float)u));
             if (ink.equals("xing")) {
-                dot(buffers,fleck,radius * .29f,fade,0xfff7e7,false);
+                radius *= 1.55f;
+                dot(buffers,fleck,radius * .54f,fade,0xfff7e7,false);
                 body(buffers,fleck,"ju",radius,fade,rgb);
                 body(buffers,fleck.rotateZ(1.5708f),"ju",radius,fade,rgb);
             } else body(buffers,fleck,ink,radius,fade * .8f,rgb);
