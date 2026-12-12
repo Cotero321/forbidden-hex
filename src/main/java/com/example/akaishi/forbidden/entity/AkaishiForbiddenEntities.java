@@ -85,6 +85,7 @@ public final class AkaishiForbiddenEntities {
     public static RegistrySupplier<EntityType<AshBeetleEntity>> ASH_BEETLE;
     public static RegistrySupplier<EntityType<EmberMothEntity>> EMBER_MOTH;
     public static RegistrySupplier<EntityType<CinderFeatherCrowEntity>> CINDER_FEATHER_CROW;
+    public static RegistrySupplier<EntityType<CinderFeatherCrowEntity>> GRAY_CROW;
     public static RegistrySupplier<EntityType<GrayManeHunterEntity>> GRAY_MANE_HUNTER;
     public static RegistrySupplier<EntityType<WitheredPigEntity>> WITHERED_PIG;
     public static RegistrySupplier<EntityType<WitheredCowEntity>> WITHERED_COW;
@@ -208,6 +209,9 @@ public final class AkaishiForbiddenEntities {
         CINDER_FEATHER_CROW = entity("cinder_feather_crow", () -> EntityType.Builder
                 .<CinderFeatherCrowEntity>of(CinderFeatherCrowEntity::new, MobCategory.AMBIENT)
                 .sized(0.43F, 0.52F).clientTrackingRange(8).updateInterval(2).build("cinder_feather_crow"));
+        GRAY_CROW = entity("gray_crow", () -> EntityType.Builder
+                .<CinderFeatherCrowEntity>of(CinderFeatherCrowEntity::new, MobCategory.AMBIENT)
+                .sized(0.43F, 0.52F).clientTrackingRange(8).updateInterval(2).build("gray_crow"));
         GRAY_MANE_HUNTER = entity("gray_mane_hunter", () -> EntityType.Builder
                 .of(GrayManeHunterEntity::new, MobCategory.CREATURE)
                 .sized(1.4F, 1.35F).clientTrackingRange(8).updateInterval(2).build("gray_mane_hunter"));

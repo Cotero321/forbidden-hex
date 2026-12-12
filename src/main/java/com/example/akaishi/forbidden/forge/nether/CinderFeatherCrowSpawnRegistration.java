@@ -16,6 +16,9 @@ public final class CinderFeatherCrowSpawnRegistration {
     private CinderFeatherCrowSpawnRegistration() { }
 
     public static void register(SpawnPlacementRegisterEvent event) {
+        event.register(AkaishiForbiddenEntities.GRAY_CROW.get(), SpawnPlacements.Type.ON_GROUND,
+                Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, CinderFeatherCrowSpawns::canSpawn,
+                SpawnPlacementRegisterEvent.Operation.REPLACE);
         event.register(AkaishiForbiddenEntities.CINDER_FEATHER_CROW.get(), SpawnPlacements.Type.ON_GROUND,
                 Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, CinderFeatherCrowSpawns::canSpawn,
                 SpawnPlacementRegisterEvent.Operation.REPLACE);

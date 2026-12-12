@@ -130,6 +130,7 @@ public final class AkaishiForbiddenClientSetup {
         EntityRenderers.register(AkaishiForbiddenEntities.ASH_BEETLE.get(), AshBeetleRenderer::new);
         EntityRenderers.register(AkaishiForbiddenEntities.EMBER_MOTH.get(), EmberMothRenderer::new);
         EntityRenderers.register(AkaishiForbiddenEntities.CINDER_FEATHER_CROW.get(), CinderFeatherCrowRenderer::new);
+        EntityRenderers.register(AkaishiForbiddenEntities.GRAY_CROW.get(), CinderFeatherCrowRenderer::new);
         EntityRenderers.register(AkaishiForbiddenEntities.GRAY_MANE_HUNTER.get(), GrayManeHunterRenderer::new);
         EntityRenderers.register(AkaishiForbiddenEntities.WITHERED_PIG.get(), WitheredPigRenderer::new);
         EntityRenderers.register(AkaishiForbiddenEntities.WITHERED_COW.get(), WitheredCowRenderer::new);

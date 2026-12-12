@@ -8,6 +8,7 @@ import software.bernie.geckolib.model.GeoModel;
 public final class CinderFeatherCrowModel extends GeoModel<CinderFeatherCrowEntity> {
     private static final ResourceLocation MODEL = resource("geo/entity/cinder_feather_crow.geo.json");
     private static final ResourceLocation TEXTURE = resource("textures/entity/cinder_feather_crow.png");
+    private static final ResourceLocation GRAY = resource("textures/entity/gray_crow.png");
     private static final ResourceLocation ANIMATIONS = resource("animations/entity/cinder_feather_crow.animation.json");
 
     private static ResourceLocation resource(String path) {
@@ -21,7 +22,7 @@ public final class CinderFeatherCrowModel extends GeoModel<CinderFeatherCrowEnti
 
     @Override
     public ResourceLocation getTextureResource(CinderFeatherCrowEntity crow) {
-        return TEXTURE;
+        return crow.gray() ? GRAY : TEXTURE;
     }
 
     @Override

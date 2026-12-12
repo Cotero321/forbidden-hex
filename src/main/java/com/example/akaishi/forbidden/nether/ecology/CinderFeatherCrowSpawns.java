@@ -1,5 +1,8 @@
 package com.example.akaishi.forbidden.nether.ecology;
 
+import com.example.akaishi.forbidden.entity.AkaishiForbiddenEntities;
+import com.example.akaishi.forbidden.nether.NetherTerrainBlocks;
+
 import com.example.akaishi.forbidden.nether.NetherSurvivalRules;
 import com.example.akaishi.forbidden.ember.EmberGate;
 import net.minecraft.core.BlockPos;
@@ -31,6 +34,12 @@ public final class CinderFeatherCrowSpawns {
     public static boolean canSpawn(EntityType<CinderFeatherCrowEntity> type, ServerLevelAccessor world,
                                    MobSpawnType reason, BlockPos feet, RandomSource random) {
         if (!(world instanceof ServerLevel level) || reason != MobSpawnType.NATURAL) return false;
+        if (type == AkaishiForbiddenEntities.GRAY_CROW.get()) {
+            if (level.dimension() != EmberGate.EMBER || !inHabitat(level, feet) || !remains(level, feet)
+                    || !safePerch(level, type, feet)) return false;
+            return level.getEntitiesOfClass(CinderFeatherCrowEntity.class,
+                    new AABB(feet).inflate(20, 12, 20), CinderFeatherCrowEntity::isAlive).size() < LOCAL_LIMIT;
+        }
         return inHabitat(level, feet) && level.getBlockState(feet.below()).is(SPAWN_SURFACES) && safePerch(level, type, feet)
                 && level.getEntitiesOfClass(CinderFeatherCrowEntity.class,
                         new AABB(feet).inflate(20, 12, 20), CinderFeatherCrowEntity::isAlive).size() < LOCAL_LIMIT;
@@ -40,6 +49,12 @@ public final class CinderFeatherCrowSpawns {
         return !level.isOutsideBuildHeight(feet) && level.hasChunkAt(feet)
                 && NetherSurvivalRules.isUpperHabitat(level.dimension(), level.getChunkSource().getGenerator(), feet.getY())
                 && level.getBiome(feet).is(HABITAT);
+    }
+
+    static boolean remains(ServerLevel level, BlockPos feet) {
+        if (!level.hasChunkAt(feet)) return false;
+        var floor = level.getBlockState(feet.below());
+        return floor.is(Blocks.BONE_BLOCK) || floor.is(NetherTerrainBlocks.FOSSIL_CINDERSTONE.get());
     }
 
     static boolean preferredPerch(ServerLevel level, BlockPos feet) {

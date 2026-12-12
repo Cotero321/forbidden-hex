@@ -1,5 +1,7 @@
 package com.example.akaishi.forbidden.nether.ecology;
 
+import com.example.akaishi.forbidden.entity.AkaishiForbiddenEntities;
+
 import net.minecraft.core.BlockPos;
 import com.example.akaishi.forbidden.nether.survival.UpperFarmContent.CropKind;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -57,6 +59,7 @@ public final class CinderFeatherCrowEntity extends UpperWildAnimal implements Ge
     }
 
     public byte posture() { return entityData.get(POSTURE); }
+    public boolean gray() { return getType() == AkaishiForbiddenEntities.GRAY_CROW.get(); }
     private void posture(byte pose) { entityData.set(POSTURE, pose); }
     @Override public int getMaxSpawnClusterSize() { return 1; }
     @Override public boolean causeFallDamage(float distance, float multiplier, DamageSource source) { return false; }
@@ -95,7 +98,36 @@ public final class CinderFeatherCrowEntity extends UpperWildAnimal implements Ge
         nextActivity = tickCount + 95 + random.nextInt(90);
         BlockPos point = CinderFeatherCrowFood.nearest(level, blockPosition());
         if (point != null && tryForage(level, point)) return;
-        patrol(level);
+        if (!gray() || !circleRemains(level)) patrol(level);
+    }
+
+    private boolean circleRemains(ServerLevel level) {
+        var origin = blockPosition();
+        int start = random.nextInt(8);
+        int attempts = 2;
+        for (int turn = 0; turn < 8; turn++) {
+            int[] dir = DIRECTIONS[(start + turn) % 8];
+            for (int distance = 5; distance >= 2; distance--) {
+                var column = origin.offset(dir[0] * distance, 0, dir[1] * distance);
+                for (int dy : HEIGHTS) {
+                    var feet = column.above(dy);
+                    if (!CinderFeatherCrowSpawns.remains(level, feet)
+                            || !CinderFeatherCrowSpawns.safePerch(level, getType(), feet)) continue;
+                    if (orbit(level, feet)) return true;
+                    if (--attempts == 0) return false;
+                }
+            }
+        }
+        return CinderFeatherCrowSpawns.remains(level, origin)
+                && CinderFeatherCrowSpawns.safePerch(level, getType(), origin) && orbit(level, origin);
+    }
+
+    private boolean orbit(ServerLevel level, BlockPos feet) {
+        var dest = Vec3.atBottomCenterOf(feet);
+        double angle = position().distanceToSqr(dest) < 1 ? random.nextDouble() * 2 * Math.PI
+                : Math.atan2(getZ() - dest.z, getX() - dest.x);
+        return launchChecked(level, new Flight(position(), dest, 3.5, 128, false, null,
+                angle, random.nextBoolean() ? 1 : -1), 128);
     }
 
     private boolean tryForage(ServerLevel level, BlockPos point) {
@@ -165,16 +197,19 @@ public final class CinderFeatherCrowEntity extends UpperWildAnimal implements Ge
         double distance = position().distanceTo(dest);
         if (distance > 12) return false;
         int duration = Mth.clamp(19 + (int)(distance * (scared ? 2.1 : 3.3)), 24, 54);
-        Flight proposed = new Flight(position(), dest, lift, duration, scared, food);
-        int samples = 9 + (int)Math.ceil(distance * 5);
+        Flight proposed = new Flight(position(), dest, lift, duration, scared, food, 0, 0);
+        return launchChecked(level, proposed, 9 + (int)Math.ceil(distance * 5));
+    }
+
+    private boolean launchChecked(ServerLevel level, Flight proposed, int samples) {
         for (int sample = 1; sample <= samples; sample++) {
             if (!CinderFeatherCrowSpawns.clearFlightCell(level, getType(), proposed.position((double)sample / samples))) return false;
         }
         flight = proposed;
         elapsed = 0;
         setNoGravity(true);
-        turnToward(dest.subtract(position()), 1f);
-        posture(scared ? STARTLE : FLIGHT);
+        turnToward(proposed.position(.1).subtract(position()), 1f);
+        posture(proposed.scared() ? STARTLE : FLIGHT);
         return true;
     }
 
@@ -223,8 +258,24 @@ public final class CinderFeatherCrowEntity extends UpperWildAnimal implements Ge
     }
     @Override public AnimatableInstanceCache getAnimatableInstanceCache() { return animationCache; }
 
-    private record Flight(Vec3 start, Vec3 destination, double lift, int duration, boolean scared, BlockPos food) {
+    private record Flight(Vec3 start, Vec3 destination, double lift, int duration, boolean scared, BlockPos food,
+                          double bearing, int spin) {
         Vec3 position(double time) {
+            if (spin != 0) {
+                // Rise first, make one full turn around the rib, then fold in towards its crest.
+                double phase = Mth.clamp((time - .25) / .55, 0, 1);
+                double angle = bearing + spin * Math.PI * 2 * phase;
+                double height = Math.max(start.y, destination.y) + lift;
+                Vec3 ring = new Vec3(destination.x + 2.6 * Math.cos(angle), height,
+                        destination.z + 2.6 * Math.sin(angle));
+                if (time < .25) {
+                    double t = time / .25;
+                    return start.lerp(ring, t*t).add(0, (height - start.y) * 2*t*(1-t), 0);
+                }
+                if (time <= .8) return ring;
+                double t = (time - .8) / .2;
+                return ring.lerp(destination, t*(2-t)).add(0, (height - destination.y) * 2*t*(1-t), 0);
+            }
             double eased = time * time * (3.0 - 2.0 * time);
             return start.lerp(destination, eased).add(0, lift * Math.sin(Math.PI * time), 0);
         }

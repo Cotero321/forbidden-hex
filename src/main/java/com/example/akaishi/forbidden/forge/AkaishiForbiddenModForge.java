@@ -167,6 +167,7 @@ public final class AkaishiForbiddenModForge {
             event.put(AkaishiForbiddenEntities.ASH_BEETLE.get(), AshBeetleEntity.createAttributes().build());
             event.put(AkaishiForbiddenEntities.EMBER_MOTH.get(), EmberMothEntity.createAttributes().build());
             event.put(AkaishiForbiddenEntities.CINDER_FEATHER_CROW.get(), CinderFeatherCrowEntity.createAttributes().build());
+            event.put(AkaishiForbiddenEntities.GRAY_CROW.get(), CinderFeatherCrowEntity.createAttributes().build());
             event.put(AkaishiForbiddenEntities.GRAY_MANE_HUNTER.get(), GrayManeHunterEntity.createAttributes().build());
             event.put(AkaishiForbiddenEntities.WITHERED_PIG.get(), WitheredPigEntity.createAttributes().build());
             event.put(AkaishiForbiddenEntities.WITHERED_COW.get(), WitheredCowEntity.createAttributes().build());

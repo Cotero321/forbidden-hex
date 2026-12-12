@@ -1,0 +1,7 @@
+{
+  "type": "forge:add_spawns",
+  "biomes": ["forbidden_hex:ember/bones", "forbidden_hex:ember/ossuary"],
+  "spawners": [
+    {"type": "forbidden_hex:gray_crow", "weight": 5, "minCount": 1, "maxCount": 1}
+  ]
+}
