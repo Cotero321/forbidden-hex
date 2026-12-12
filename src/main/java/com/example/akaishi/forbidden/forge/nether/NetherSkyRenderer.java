@@ -298,14 +298,18 @@ public final class NetherSkyRenderer extends DimensionSpecialEffects.NetherEffec
             ringedSun(poses, sample, daylight, sun, seconds, alpha, ember);
             fracturedMoon(poses, sample, moon, alpha, ember ? UpperWeatherClient.redMoon(level) : 0);
 
-            VertexConsumer front = BUFFERS.getBuffer(plain);
-            plumes(front, pose, sample, daylight, seconds, alpha);
-            BUFFERS.endBatch();
+            if (!ember) {
+                VertexConsumer front = BUFFERS.getBuffer(plain);
+                plumes(front, pose, sample, daylight, seconds, alpha);
+                BUFFERS.endBatch();
+            }
 
             VertexConsumer near = BUFFERS.getBuffer(plain);
             haze(near, pose, sample, daylight, alpha);
             fallingEmbers(near, pose, sample, daylight, seconds, alpha);
-            ash(near, pose, sample, daylight, seconds, alpha);
+            float still = ember ? UpperWeatherClient.remaining(level, "STILLNESS") : 0;
+            float hush = Math.min(1, Math.min(still / 80f, (1800 - still) / 400f));
+            if (hush < 1) ash(near, pose, sample, daylight, seconds, alpha * (1 - hush));
             BUFFERS.endBatch();
         } finally {
             RenderSystem.setShaderFogStart(fogStart);

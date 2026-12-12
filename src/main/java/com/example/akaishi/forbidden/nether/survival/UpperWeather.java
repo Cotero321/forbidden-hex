@@ -1,6 +1,12 @@
 package com.example.akaishi.forbidden.nether.survival;
 
 import com.example.akaishi.forbidden.ember.EmberGate;
+import com.example.akaishi.forbidden.ember.EmberConstruction;
+import com.example.akaishi.forbidden.nether.worldgen.EmberBasins;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.tags.FluidTags;
+import java.util.LinkedHashMap;
+import java.util.Optional;
 import com.example.akaishi.forbidden.nether.NetherSurvivalRules;
 import dev.architectury.event.events.common.TickEvent;
 import dev.architectury.networking.NetworkManager;
@@ -29,6 +35,31 @@ public final class UpperWeather {
     private UpperWeather() {}
 
     public static final class Forecast extends SavedData {
+        // Per-level, bounded and deliberately absent from saved weather data.
+        private final LinkedHashMap<ChunkPos, Optional<BlockPos>> vents = new LinkedHashMap<>(128, .75f, true);
+
+        private void writeVents(ServerLevel level, BlockPos viewer, FriendlyByteBuf buf) {
+            int countIndex = buf.writerIndex();
+            buf.writeByte(0);
+            if (level.dimension() != EmberGate.EMBER || viewer.getY() < 0) return;
+            int count = 0;
+            // At most two 320-block cells per axis. Never load a chunk for the skyline.
+            for (int x = Math.floorDiv(viewer.getX()-160,320); x <= Math.floorDiv(viewer.getX()+160,320); x++) {
+                for (int z = Math.floorDiv(viewer.getZ()-160,320); z <= Math.floorDiv(viewer.getZ()+160,320); z++) {
+                    var key = new ChunkPos(x*20,z*20);
+                    var candidate = vents.computeIfAbsent(key, cell -> EmberBasins.ventSurface(level, cell));
+                    if (vents.size() > 128) vents.remove(vents.keySet().iterator().next());
+                    if (candidate.isEmpty()) continue;
+                    BlockPos p = candidate.get();
+                    if (Math.hypot(p.getX()-viewer.getX(), p.getZ()-viewer.getZ()) > 160
+                            || !level.hasChunkAt(p) || !level.getFluidState(p).is(FluidTags.LAVA)
+                            || !exposed(level, p.above()) || EmberConstruction.nearby(level, p)) continue;
+                    buf.writeBlockPos(p);
+                    count++;
+                }
+            }
+            buf.setByte(countIndex, count);
+        }
         private Phase phase = Phase.CLEAR;
         private int remaining = 7200;
         private EmberDisturbance disturbance;
@@ -169,6 +200,7 @@ public final class UpperWeather {
             buf.writeResourceLocation(level.dimension().location());
             buf.writeUtf(forecast.disturbance == null ? "" : forecast.disturbance.name(), 32);
             buf.writeByte(forecast.disturbance == null ? 0 : Math.max(0, forecast.remaining / 20 - 30));
+            forecast.writeVents(level, player.blockPosition(), buf);
             NetworkManager.sendToPlayer(player, CHANNEL, buf);
         }
     }

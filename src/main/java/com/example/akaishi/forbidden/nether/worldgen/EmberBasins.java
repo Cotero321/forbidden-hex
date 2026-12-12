@@ -19,6 +19,15 @@ public final class EmberBasins {
 
     record Vent(int x, int z, boolean dormant, int rim, int turn) {}
 
+    /** Predicted lava surface only. The caller still checks the loaded terrain. */
+    public static java.util.Optional<BlockPos> ventSurface(net.minecraft.server.level.ServerLevel level, ChunkPos cell) {
+        Vent v = vent(level.getSeed(), level.getChunkSource().randomState().sampler(), cell);
+        return v == null || v.dormant ? java.util.Optional.empty()
+                : java.util.Optional.of(new BlockPos(v.x, lakeHeight(v), v.z));
+    }
+
+    private static int lakeHeight(Vent vent) { return vent.rim - (vent.dormant ? 24 : 17); }
+
     static Vent vent(long seed, Climate.Sampler sampler, ChunkPos chunk) {
         // Each 320-block cell nominates its highest sampled ridge. The 80-block
         // margin contains the whole cone, so every chunk agrees on the vent.
@@ -141,7 +150,7 @@ public final class EmberBasins {
         double angle = Math.atan2(v, u);
         double lip = (vent.dormant ? 39 : 26) + 2 * Math.sin(3*angle) + 2 * Math.cos(5*angle);
         int peak = vent.rim + Mth.floor(3 * Math.sin(4*angle) + 2 * Math.cos(7*angle));
-        int lake = vent.rim - (vent.dormant ? 24 : 17);
+        int lake = lakeHeight(vent);
         int fill = Integer.MIN_VALUE;
         int floor;
         boolean bed = false;

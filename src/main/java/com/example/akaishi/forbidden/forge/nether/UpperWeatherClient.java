@@ -36,6 +36,7 @@ public final class UpperWeatherClient {
     private static String disturbance = "";
     private static int seconds;
     private static long synchronizedAt;
+    private static BlockPos[] vents = new BlockPos[0];
     private static final MultiBufferSource.BufferSource BUFFERS = MultiBufferSource.immediate(new BufferBuilder(65536));
 
     private UpperWeatherClient() {}
@@ -46,6 +47,10 @@ public final class UpperWeatherClient {
             var dimension = buf.readResourceLocation();
             String event = buf.isReadable() ? buf.readUtf(32) : "";
             int remaining = buf.isReadable() ? buf.readUnsignedByte() : 0;
+            int count = buf.isReadable() ? buf.readUnsignedByte() : 0;
+            if (count > 4 || buf.readableBytes() < count * Long.BYTES) return;
+            BlockPos[] locations = new BlockPos[count];
+            for (int i = 0; i < count; i++) locations[i] = buf.readBlockPos();
             context.queue(() -> {
                 var level = Minecraft.getInstance().level;
                 if (level != null && level.dimension().location().equals(dimension)) {
@@ -54,6 +59,7 @@ public final class UpperWeatherClient {
                     disturbance = event;
                     seconds = remaining;
                     synchronizedAt = level.getGameTime();
+                    vents = locations;
                 }
             });
         });
@@ -89,6 +95,9 @@ public final class UpperWeatherClient {
 
     private static void draw(ClientLevel level, PoseStack pose, Vec3 eye, float partial) {
         EmberMirages.draw(level, pose, eye, partial, BUFFERS);
+        if (level.dimension() == EmberGate.EMBER && received.get() == level
+                && level.getGameTime() - synchronizedAt < 100)
+            EmberCalderaEffects.draw(level, pose, eye, partial, BUFFERS, vents);
         if (!wet(level)) return;
         boolean ember = level.dimension() == EmberGate.EMBER;
         if (!ember && (eye.y < 128 || NetherAtmosphere.sample(level, eye).upperStrength() < 0.01f)) return;
@@ -166,6 +175,10 @@ public final class UpperWeatherClient {
     private static void tick(TickEvent.ClientTickEvent event) {
         var mc = Minecraft.getInstance();
         if (event.phase == TickEvent.Phase.END) EmberMirages.tick(mc);
+        if (event.phase == TickEvent.Phase.END && !mc.isPaused()) {
+            EmberCalderaEffects.tick(mc);
+            EmberAmbience.tick(mc);
+        }
         var level = mc.level;
         if (event.phase != TickEvent.Phase.END || mc.isPaused() || level == null || received.get() != level
                 || mc.player == null || phase == Phase.CLEAR) return;
