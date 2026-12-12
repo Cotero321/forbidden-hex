@@ -6,6 +6,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -48,8 +50,7 @@ final class MineHoistBlock extends Block {
             if (!rider.mayBuild() || !level.mayInteract(rider, pos) || !level.mayInteract(rider, other)
                     || (!salvage && !stack.is(UpperMiningContent.EMBER_IRON_INGOT.get())) || stack.getCount() < cost)
                 return notice(rider, "repair", COST);
-            level.setBlockAndUpdate(pos, state.setValue(READY, true));
-            level.setBlockAndUpdate(other, peer.setValue(READY, true));
+            if (!repair(level, pos, state, other, peer)) return notice(rider, "missing");
             if (!rider.getAbilities().instabuild) stack.shrink(cost);
             return notice(rider, "ready");
         }
@@ -60,13 +61,46 @@ final class MineHoistBlock extends Block {
             if (!level.isEmptyBlock(shaft)) return notice(rider, "blocked");
         }
         Vec3 end = Vec3.atBottomCenterOf(other.above());
-        var clearance = rider.getBoundingBox().move(end.subtract(rider.position()));
-        if (!level.getWorldBorder().isWithinBounds(clearance) || !level.noCollision(rider, clearance)
-                || level.containsAnyLiquid(clearance) || !level.isEmptyBlock(other.above(2)))
+        // A crouching rider must still be able to stand up at the destination.
+        var clearance = rider.getDimensions(Pose.STANDING).makeBoundingBox(end);
+        if (!rider.serverLevel().areEntitiesLoaded(net.minecraft.world.level.ChunkPos.asLong(other))
+                || !level.getWorldBorder().isWithinBounds(clearance) || !level.noCollision(rider, clearance)
+                || level.containsAnyLiquid(clearance) || !level.isEmptyBlock(other.above())
+                || !level.isEmptyBlock(other.above(2))
+                || !level.getEntitiesOfClass(LivingEntity.class, clearance,
+                        e -> e != rider && e.isAlive() && !e.isSpectator()).isEmpty())
             return notice(rider, "blocked");
         rider.teleportTo(end.x, end.y, end.z);
+        rider.setDeltaMovement(Vec3.ZERO);
+        rider.hurtMarked = true;
         rider.fallDistance = 0;
         return InteractionResult.CONSUME;
+    }
+
+    private static boolean repair(Level level, BlockPos pos, BlockState state, BlockPos other, BlockState peer) {
+        BlockState local = state.setValue(READY, true);
+        BlockState remote = peer.setValue(READY, true);
+        if (level.getBlockState(pos) != state || level.getBlockState(other) != peer) return false;
+        boolean wroteLocal = false, wroteRemote = false, complete = false;
+        try {
+            if (state != local) {
+                wroteLocal = level.setBlockAndUpdate(pos, local);
+                if (!wroteLocal) return false;
+            }
+            // Neighbor callbacks may have changed either endpoint.
+            if (level.getBlockState(other) != peer) return false;
+            if (peer != remote) {
+                wroteRemote = level.setBlockAndUpdate(other, remote);
+                if (!wroteRemote) return false;
+            }
+            complete = level.getBlockState(pos) == local && level.getBlockState(other) == remote;
+            return complete;
+        } finally {
+            if (!complete) {
+                if (wroteRemote && level.getBlockState(other) == remote) level.setBlockAndUpdate(other, peer);
+                if (wroteLocal && level.getBlockState(pos) == local) level.setBlockAndUpdate(pos, state);
+            }
+        }
     }
 
     private static InteractionResult notice(ServerPlayer player, String key, Object... args) {
