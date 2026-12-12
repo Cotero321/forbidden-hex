@@ -104,11 +104,23 @@ final class ReworkDirectVisuals {
             var matrix=pose.last().pose();
             switch (event.phase()) {
                 case HOLD -> {
-                    float held = Math.min(30, event.reason() + age);
+                    float elapsed = event.reason() + age;
+                    float held = Math.min(30, elapsed);
                     float fill = held / 30;
                     float radius = .15f - .07f * fill;
                     float opacity = Math.min(1, cue.ticks() - age) * (.35f + .4f * fill);
-                    ring(buffers,matrix,radius,radius*.88f,opacity,ink,dark);
+                    var chargeBuffer = buffers.getBuffer(dark
+                            ? EnergyRenderTypes.material(com.ssakuracotero.umbralib.api.client.render.VisualMaterials.EMISSIVE, EnergyGeometry.WHITE)
+                            : EnergyGeometry.energyType());
+                    EnergyGeometry.ringBand(chargeBuffer, matrix, radius*.88f, radius, 24,
+                            -90, 60+300*fill, opacity, opacity*.7f, red(ink), green(ink), blue(ink));
+                    if (elapsed >= 30 && elapsed < 34) {
+                        // Use total held time so refreshed HOLD cues cannot restart the completion pulse.
+                        float completion = (elapsed-30)/4;
+                        float accentRadius = radius+.035f*completion;
+                        ring(buffers,matrix,accentRadius,accentRadius*.94f,
+                                opacity*.55f*(1-completion),ink,dark);
+                    }
                     body(buffers,matrix,style.inkId(),.025f+.035f*fill,opacity,ink);
                     if (detail>.5f) {
                         for (int index=0; index<3; index++) {
