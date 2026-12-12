@@ -18,13 +18,14 @@ final class InkStates {
         var e = cue.event();
         var style = cue.style();
         int rgb = style.ink();
+        boolean dark = com.example.akaishi.forbidden.magic.rework.ReworkFxDescriptor.darkBody(style.inkId());
         float p = age / cue.ticks(), alpha = Math.min(1,(cue.ticks()-age)/2);
         var matrix = frame.poseStack().last().pose();
         var d = style.descriptor();
         switch (e.phase()) {
             case LINK -> {
                 var span=e.a().subtract(e.b());
-                ribbon(buffers,matrix,span,frame.camera().getPosition().subtract(e.b()),rgb,alpha*(1-p),.018f);
+                ribbon(buffers,matrix,span,frame.camera().getPosition().subtract(e.b()),rgb,alpha*(1-p),.018f,dark);
                 if (detail>.5f)
                     body(buffers,new Matrix4f(matrix).rotate(frame.camera().rotation()),style.inkId(),.08f*(1-p),alpha,rgb);
             }
@@ -46,7 +47,7 @@ final class InkStates {
                     if (detail>.5f) {
                         var tail=new Vec3(-Math.sin(a)*.2,0,Math.cos(a)*.2);
                         ribbon(buffers,new Matrix4f(matrix).translate((float)(at.x-origin.x),(float)(at.y-origin.y),(float)(at.z-origin.z)),
-                                tail,frame.camera().getPosition().subtract(at),rgb,alpha*.5f,.025f);
+                                tail,frame.camera().getPosition().subtract(at),rgb,alpha*.5f,.025f,dark);
                     }
                 }
             }
@@ -56,7 +57,7 @@ final class InkStates {
                 var ground=new Matrix4f(matrix).translate(0,.025f,0).rotateX((float)-Math.PI/2);
                 boolean echo=e.phase()==com.example.akaishi.forbidden.magic.rework.ReworkCastFx.Phase.ECHO;
                 float pulse=echo?.85f+.15f*(float)Math.sin(age*.4f):.4f;
-                ring(buffers,ground,radius,radius-.022f,alpha*pulse,rgb,com.example.akaishi.forbidden.magic.rework.ReworkFxDescriptor.darkBody(style.inkId()));
+                ring(buffers,ground,radius,radius-.022f,alpha*pulse,rgb,dark);
                 int count=detail>.5f?8:4;
                 for(int i=0;i<count;i++) {
                     float a=(float)(i*Math.PI*2/count);
