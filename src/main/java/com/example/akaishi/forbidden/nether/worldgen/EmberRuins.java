@@ -42,7 +42,11 @@ public final class EmberRuins extends Feature<NoneFeatureConfiguration> {
         var chunk = new ChunkPos(ctx.origin());
         if (!nether && EmberSettlement.reserved(world, chunk)) return false;
         var random = candidate(world.getSeed(),chunk,nether);
-        if (random == null) return false;
+        if (random == null) {
+            return nether && world instanceof WorldGenRegion region
+                    && ctx.chunkGenerator() instanceof NoiseBasedChunkGenerator generator
+                    && NetherRoofBanks.place(region, generator, chunk);
+        }
 
         var manager = world.getLevel().structureManager();
         if (world instanceof WorldGenRegion region) manager = manager.forWorldGenRegion(region);
