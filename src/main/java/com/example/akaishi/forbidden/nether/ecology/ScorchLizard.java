@@ -33,8 +33,12 @@ import software.bernie.geckolib.util.GeckoLibUtil;
 public final class ScorchLizard extends UpperWildAnimal implements GeoEntity {
     private static final EntityDataAccessor<Boolean> CLIMBING =
             SynchedEntityData.defineId(ScorchLizard.class, EntityDataSerializers.BOOLEAN);
-    private static final RawAnimation WALK = RawAnimation.begin().thenLoop("animation.obsidian_ambush_lizard.walk");
-    private static final RawAnimation IDLE = RawAnimation.begin().thenLoop("animation.obsidian_ambush_lizard.idle");
+    private static final EntityDataAccessor<Boolean> BASKING =
+            SynchedEntityData.defineId(ScorchLizard.class, EntityDataSerializers.BOOLEAN);
+    private static final RawAnimation WALK = RawAnimation.begin().thenLoop("animation.scorch_lizard.walk");
+    private static final RawAnimation IDLE = RawAnimation.begin().thenLoop("animation.scorch_lizard.idle");
+    private static final RawAnimation CLIMB = RawAnimation.begin().thenLoop("animation.scorch_lizard.climb");
+    private static final RawAnimation BASK = RawAnimation.begin().thenLoop("animation.scorch_lizard.bask");
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
     private BlockPos ledge;
     private Direction wall;
@@ -76,16 +80,22 @@ public final class ScorchLizard extends UpperWildAnimal implements GeoEntity {
     @Override protected void defineSynchedData() {
         super.defineSynchedData();
         entityData.define(CLIMBING,false);
+        entityData.define(BASKING,false);
     }
 
     public boolean climbing() { return entityData.get(CLIMBING); }
+
+    private void rest(int ticks) {
+        restTicks = ticks;
+        entityData.set(BASKING, ticks > 0);
+    }
 
     @Override protected void customServerAiStep() {
         super.customServerAiStep();
         if (!(level() instanceof ServerLevel level)) return;
         if (baskCooldown>0) baskCooldown--;
         if (occupiedWithBreeding() || level.containsAnyLiquid(getBoundingBox()) || hurtTime>0) {
-            restTicks=0;
+            rest(0);
             if (ledge!=null) release();
             return;
         }
@@ -94,8 +104,10 @@ public final class ScorchLizard extends UpperWildAnimal implements GeoEntity {
             return;
         }
         if (restTicks>0) {
-            if (--restTicks%40==0 && !warm(level,blockPosition())) restTicks=0;
-            if (restTicks==0) baskCooldown=180;
+            if (!onGround() || --restTicks == 0 || (restTicks % 40 == 0 && !warm(level, blockPosition()))) {
+                rest(0);
+                baskCooldown=180;
+            }
             return;
         }
         if (retry>0) retry--;
@@ -103,7 +115,7 @@ public final class ScorchLizard extends UpperWildAnimal implements GeoEntity {
         var feet = blockPosition();
         if (baskCooldown==0 && warm(level,feet)) {
             getNavigation().stop();
-            restTicks=100+random.nextInt(101);
+            rest(100+random.nextInt(101));
             return;
         }
         if (retry==0) for (Direction dir : Direction.Plane.HORIZONTAL) {
@@ -162,6 +174,7 @@ public final class ScorchLizard extends UpperWildAnimal implements GeoEntity {
         getNavigation().stop();
         setYRot(wall.toYRot());
         setYBodyRot(getYRot());
+        setYHeadRot(getYRot());
         entityData.set(CLIMBING,!over);
         fallDistance=0;
         Vec3 motion = over ? target.subtract(position()).multiply(.32,0,.32)
@@ -176,8 +189,9 @@ public final class ScorchLizard extends UpperWildAnimal implements GeoEntity {
     }
 
     @Override public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new AnimationController<>(this,"movement",2,state ->
-                state.setAndContinue(climbing() || state.isMoving() ? WALK : IDLE)));
+        controllers.add(new AnimationController<>(this,"movement",2,
+                state -> state.setAndContinue(climbing() ? CLIMB : entityData.get(BASKING) ? BASK
+                        : state.isMoving() ? WALK : IDLE)));
     }
 
     @Override public AnimatableInstanceCache getAnimatableInstanceCache() { return cache; }

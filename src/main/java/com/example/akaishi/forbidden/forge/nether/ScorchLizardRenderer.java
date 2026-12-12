@@ -21,9 +21,9 @@ public final class ScorchLizardRenderer extends UpperWildlifeRenderer<ScorchLiza
     }
 
     private static final class Model extends GeoModel<ScorchLizard> {
-        private static final ResourceLocation GEO = new ResourceLocation("forbidden_hex","geo/entity/obsidian_ambush_lizard.geo.json");
-        private static final ResourceLocation SKIN = new ResourceLocation("forbidden_hex","textures/entity/obsidian_ambush_lizard.png");
-        private static final ResourceLocation CLIPS = new ResourceLocation("forbidden_hex","animations/entity/obsidian_ambush_lizard.animation.json");
+        private static final ResourceLocation GEO = new ResourceLocation("forbidden_hex","geo/entity/scorch_lizard.geo.json");
+        private static final ResourceLocation SKIN = new ResourceLocation("forbidden_hex","textures/entity/scorch_lizard.png");
+        private static final ResourceLocation CLIPS = new ResourceLocation("forbidden_hex","animations/entity/scorch_lizard.animation.json");
 
         @Override public ResourceLocation getModelResource(ScorchLizard animal) { return GEO; }
         @Override public ResourceLocation getTextureResource(ScorchLizard animal) { return SKIN; }
