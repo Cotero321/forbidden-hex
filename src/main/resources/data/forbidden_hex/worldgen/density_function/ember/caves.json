@@ -1,16 +1,20 @@
 {
-  "type": "minecraft:add",
-  "argument1": -0.26,
+  "type": "minecraft:min",
+  "argument1": "forbidden_hex:ember/throat",
   "argument2": {
     "type": "minecraft:add",
-    "argument1": {
-      "type": "minecraft:abs",
-      "argument": "forbidden_hex:ember/chamber"
-    },
+    "argument1": -0.26,
     "argument2": {
-      "type": "minecraft:mul",
-      "argument1": 0.13,
-      "argument2": "forbidden_hex:ember/cliff"
+      "type": "minecraft:add",
+      "argument1": {
+        "type": "minecraft:abs",
+        "argument": "forbidden_hex:ember/chamber"
+      },
+      "argument2": {
+        "type": "minecraft:mul",
+        "argument1": 0.13,
+        "argument2": "forbidden_hex:ember/cliff"
+      }
     }
   }
 }
