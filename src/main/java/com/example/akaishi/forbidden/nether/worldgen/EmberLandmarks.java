@@ -1,5 +1,6 @@
 package com.example.akaishi.forbidden.nether.worldgen;
 
+import com.example.akaishi.forbidden.ember.EmberMasonry;
 import com.example.akaishi.forbidden.nether.vegetation.NetherVegetation;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.QuartPos;
@@ -64,9 +65,11 @@ final class EmberLandmarks {
         return new Site(x,z,kind,r.nextBoolean(),span);
     }
 
-    static boolean place(WorldGenLevel world, ChunkPos chunk) {
+    enum Footprint { NONE, SURFACE, UNDERGROUND }
+
+    static Footprint place(WorldGenLevel world, ChunkPos chunk) {
         Site site = site(world, chunk);
-        if (site == null) return false;
+        if (site == null) return Footprint.NONE;
         var p = new BlockPos.MutableBlockPos();
         for (int x=chunk.getMinBlockX(); x<=chunk.getMaxBlockX(); x++) {
             for (int z=chunk.getMinBlockZ(); z<=chunk.getMaxBlockZ(); z++) {
@@ -124,22 +127,41 @@ final class EmberLandmarks {
                         fill(world,p,floor-2,floor,Blocks.BLACKSTONE);
                         fill(world,p,floor+1,-158,Blocks.LAVA);
                         int roof = -40-Mth.floor(d*d/5);
-                        fill(world,p,Math.max(-157,floor+1),roof,d<2.5 ? Blocks.LAVA : Blocks.AIR);
+                        boolean stream = d < 2.5 || Math.hypot(u+8,v-3) < 1.6
+                                || Math.hypot(u-6,v+7) < 1.3 || Math.hypot(u-4,v-10) < 1.1;
+                        fill(world,p,Math.max(-157,floor+1),roof,stream ? Blocks.LAVA : Blocks.AIR);
                         fill(world,p,roof+1,roof+3,Blocks.BASALT);
                     }
                     case CLIFF -> {
                         double d = Math.hypot(u,(v-curve)*1.8);
-                        if (d>47) continue;
-                        int bottom = -191+Mth.floor(d*.35);
-                        int ceiling = -8-Mth.floor(d*.24);
-                        fill(world,p,bottom,ceiling,Blocks.AIR);
-                        fill(world,p,bottom-3,bottom-1,Blocks.BLACKSTONE);
-                        if (d>44) fill(world,p,bottom,ceiling,Blocks.BASALT);
+                        if (d<=47) {
+                            int bottom = -191+Mth.floor(d*.35);
+                            int ceiling = -8-Mth.floor(d*.24);
+                            fill(world,p,bottom,ceiling,Blocks.AIR);
+                            fill(world,p,bottom-3,bottom-1,Blocks.BLACKSTONE);
+                            if (d>44) fill(world,p,bottom,ceiling,Blocks.BASALT);
+                        }
+                        // The crown and approaches use the same local coordinates across chunk edges.
+                        int offset = Math.abs(u - Mth.floor(3*Math.sin(v*.13)));
+                        int bank = Math.abs(v);
+                        if (offset > 2 + Math.min(3, bank / 8) || bank > 39) continue;
+                        int deck = -91 - Math.min(7, v*v / 84);
+                        if (d <= 44) {
+                            int thickness = 3 + bank*bank/36 - offset/2;
+                            fill(world,p,deck-thickness,deck-1,Blocks.BASALT);
+                            fill(world,p,deck,deck,EmberMasonry.BRECCIA.get());
+                        } else {
+                            fill(world,p,deck-2,deck,Blocks.BLACKSTONE);
+                            fill(world,p,deck+1,deck+6-offset/2,Blocks.AIR);
+                        }
                     }
                 }
             }
         }
-        return site.kind == Kind.ARCH || site.kind == Kind.SKELETON;
+        return switch (site.kind) {
+            case ARCH, SKELETON, ROOT -> Footprint.SURFACE;
+            default -> Footprint.UNDERGROUND;
+        };
     }
 
     private static void fill(WorldGenLevel world, BlockPos.MutableBlockPos p, int low, int high, Block block) {

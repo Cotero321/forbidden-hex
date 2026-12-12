@@ -2,6 +2,7 @@ package com.example.akaishi.forbidden.nether.worldgen;
 
 import com.example.akaishi.forbidden.nether.survival.UpperFluidContent;
 import com.example.akaishi.forbidden.ember.EmberMasonry;
+import com.example.akaishi.forbidden.nether.NetherTerrainBlocks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.ChunkPos;
@@ -66,13 +67,29 @@ public final class EmberBasins {
         BlockState lava = Blocks.LAVA.defaultBlockState();
         BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
         Vent vent = vent(world.getSeed(), sampler, chunk);
+        int phase = Math.floorMod(world.getSeed(), 256);
+        boolean river = Math.abs(Math.IEEEremainder(chunk.getMiddleBlockZ() - phase, 256)) <= 50
+                && !EmberSettlement.reserved(world, chunk);
+        boolean west = river && EmberSettlement.reserved(world, new ChunkPos(chunk.x-1, chunk.z));
+        boolean east = river && EmberSettlement.reserved(world, new ChunkPos(chunk.x+1, chunk.z));
+        boolean north = river && EmberSettlement.reserved(world, new ChunkPos(chunk.x, chunk.z-1));
+        boolean south = river && EmberSettlement.reserved(world, new ChunkPos(chunk.x, chunk.z+1));
         for (int x = chunk.getMinBlockX(); x <= chunk.getMaxBlockX(); x++) {
+            double line = phase + 24*Math.sin((x + phase)*.019) + 6*Math.cos(x*.061);
             for (int z = chunk.getMinBlockZ(); z <= chunk.getMaxBlockZ(); z++) {
                 var at = new DensityFunction.SinglePointContext(x, 0, z);
                 double ridge = sampler.temperature().compute(at);
                 double moisture = sampler.humidity().compute(at);
                 cursor.set(x, 0, z);
                 if (moisture > .46) basin(world, cursor, -194, 19, (moisture - .46) * 4, water);
+                if (river && moisture < .59) {
+                    double side = Math.abs(Math.IEEEremainder(z - line, 256));
+                    if (side < 12) {
+                        int margin = Math.min(Math.min(west ? x & 15 : 16, east ? 15 - (x & 15) : 16),
+                                Math.min(north ? z & 15 : 16, south ? 15 - (z & 15) : 16));
+                        riverBed(world, cursor, side, moisture, water, margin);
+                    }
+                }
                 if (moisture < -.19) basin(world, cursor, -158, 15, (-.19 - moisture) * 3, lava);
                 double radius = vent == null ? 80 : Math.hypot(x - vent.x, z - vent.z);
                 if (radius < 80) {
@@ -83,6 +100,24 @@ public final class EmberBasins {
                 }
             }
         }
+    }
+
+    // Water and dry fossil channels share one meander. The estuary joins the sea at Y=-194.
+    private static void riverBed(WorldGenLevel world, BlockPos.MutableBlockPos p, double side,
+                                 double moisture, BlockState water, int margin) {
+        int depth = Mth.clamp(Mth.floor((moisture - .05)*22), 0, Math.min(5, margin));
+        int bed = -193 - Mth.floor(Math.max(0, 1 - side*side/49) * depth);
+        if (moisture > .46) {
+            int seaBed = -191 - Mth.floor(22*(moisture - .46)*4);
+            bed = Math.min(bed, seaBed);
+        }
+        int ceiling = -194 + Mth.floor(Math.sqrt(144 - side*side)*.86);
+        BlockState lining = (side >= 5 || depth == 0 ? Blocks.CALCITE : EmberMasonry.SINTER.get()).defaultBlockState();
+        for (int y = bed-3; y <= bed; y++)
+            world.setBlock(p.setY(y), y == bed ? lining : Blocks.BLACKSTONE.defaultBlockState(), 2);
+        for (int y = bed+1; y <= -194; y++) world.setBlock(p.setY(y), water, 2);
+        for (int y = Math.max(-194, bed)+1; y <= ceiling; y++)
+            world.setBlock(p.setY(y), Blocks.AIR.defaultBlockState(), 2);
     }
 
     private static void basin(WorldGenLevel world, BlockPos.MutableBlockPos p, int level,
@@ -144,6 +179,11 @@ public final class EmberBasins {
         BlockState crust = bed && !vent.dormant ? EmberMasonry.SINTER.get().defaultBlockState()
                 : vent.dormant && radius < lip ? Blocks.BASALT.defaultBlockState()
                 : EmberMasonry.CRUST.get().defaultBlockState();
+        if (!bed && !vent.dormant && radius > lip + 6 && radius < 75
+                && Math.sin(11*angle + .09*radius) + .45*Math.cos(19*angle) > .64) {
+            crust = (radius < 52 ? NetherTerrainBlocks.OBSIDIAN_SCREE.get()
+                    : NetherTerrainBlocks.PACKED_ASH.get()).defaultBlockState();
+        }
         for (int y = floor - 5; y <= floor; y++)
             world.setBlock(p.setY(y), y < floor - 2 ? Blocks.BASALT.defaultBlockState() : crust, 2);
         for (int y = top; y < floor - 5; y++) world.setBlock(p.setY(y), Blocks.BLACKSTONE.defaultBlockState(), 2);

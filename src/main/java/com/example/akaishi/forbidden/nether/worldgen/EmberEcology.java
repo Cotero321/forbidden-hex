@@ -34,7 +34,8 @@ public final class EmberEcology extends Feature<NoneFeatureConfiguration> {
             EmberMinerals.place(world, chunk);
             return true;
         }
-        boolean landmark = EmberLandmarks.place(world, chunk);
+        var footprint = EmberLandmarks.place(world, chunk);
+        boolean landmark = footprint == EmberLandmarks.Footprint.SURFACE;
         EmberMinerals.place(world, chunk);
         int x = center.getX() + random.nextInt(3) - 1;
         int z = center.getZ() + random.nextInt(3) - 1;
@@ -43,7 +44,9 @@ public final class EmberEcology extends Feature<NoneFeatureConfiguration> {
         boolean outpost = EmberOutpost.place(world, chunk, ground);
         boolean free = !outpost && !landmark && !EmberSettlement.reserved(world, chunk)
                 && EmberRuins.candidate(world.getSeed(), chunk, false) == null;
-        if (!landmark && !outpost && top > 12 && world.getFluidState(ground).isEmpty()) {
+        boolean relief = free && footprint == EmberLandmarks.Footprint.NONE;
+        boolean shaped = relief && top > 12 && top < 214 && EmberRelief.surface(world, center, region(world, ground));
+        if (!shaped && !landmark && !outpost && top > 12 && world.getFluidState(ground).isEmpty()) {
             switch (region(world, ground)) {
                 case "salt_flats" -> {
                     if (free && top < 232 && world.getBlockState(ground).is(Blocks.CALCITE))
@@ -59,8 +62,9 @@ public final class EmberEcology extends Feature<NoneFeatureConfiguration> {
                 case "sulfur" -> mound(world, ground, NetherTerrainBlocks.SULFUR_CRUST.get().defaultBlockState());
             }
         }
-        for (int i = 0; i < 3; i++) {
-            cavern(world, center.offset(random.nextInt(7) - 3, 0, random.nextInt(7) - 3), random, free && i == 0);
+        for (int i = 0; i < 3 && footprint != EmberLandmarks.Footprint.UNDERGROUND; i++) {
+            cavern(world, center.offset(random.nextInt(7) - 3, 0, random.nextInt(7) - 3), random,
+                    free && i == 0, relief && i == 0);
         }
         if (free)
             com.example.akaishi.forbidden.ember.EmberHabitat.plants(world, chunk, random);
@@ -129,7 +133,7 @@ public final class EmberEcology extends Feature<NoneFeatureConfiguration> {
         }
     }
 
-    private static void cavern(WorldGenLevel world, BlockPos column, RandomSource random, boolean large) {
+    private static void cavern(WorldGenLevel world, BlockPos column, RandomSource random, boolean large, boolean relief) {
         int ceiling = Integer.MIN_VALUE;
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
         for (int y = 32; y >= -234; y--) {
@@ -140,6 +144,9 @@ public final class EmberEcology extends Feature<NoneFeatureConfiguration> {
             if (height < 9 || !world.getFluidState(p).isEmpty()) continue;
             BlockPos base = p.immutable();
             switch (region(world, base.above(height / 2))) {
+                case "black_hollows", "dark", "ash_caves", "ravine" -> {
+                    if (relief && height >= 16) EmberRelief.spikes(world, base, height);
+                }
                 case "heart_fungi" -> {
                     if (large && height >= 23 && world.getBlockState(base).isSolidRender(world, base))
                         heartFungus(world, base, Math.min(height - 3, 20 + random.nextInt(41)), random);
@@ -162,6 +169,7 @@ public final class EmberEcology extends Feature<NoneFeatureConfiguration> {
                     air(world, base.above(h - 1).east(), Blocks.SHROOMLIGHT.defaultBlockState());
                 }
                 case "crystals" -> {
+                    if (relief && height >= 14 && EmberRelief.geode(world, base)) continue;
                     int h = Math.min(height - 1, 8 + random.nextInt(12));
                     for (int i = 1; i <= h; i++) {
                         disk(world, base.above(i).east(i / 6), (h - i) * 3 / h,
