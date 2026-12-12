@@ -32,6 +32,7 @@ import com.example.akaishi.forbidden.nether.ecology.GraytailRockRatEntity;
 import com.example.akaishi.forbidden.nether.ecology.AshBeetleEntity;
 import com.example.akaishi.forbidden.nether.ecology.EmberMothEntity;
 import com.example.akaishi.forbidden.nether.ecology.CinderFeatherCrowEntity;
+import com.example.akaishi.forbidden.nether.ecology.CrystalCrab;
 import com.example.akaishi.forbidden.nether.ecology.GrayManeHunterEntity;
 import com.example.akaishi.forbidden.nether.ecology.WitheredPigEntity;
 import com.example.akaishi.forbidden.nether.ecology.WitheredCowEntity;
@@ -86,6 +87,7 @@ public final class AkaishiForbiddenEntities {
     public static RegistrySupplier<EntityType<EmberMothEntity>> EMBER_MOTH;
     public static RegistrySupplier<EntityType<CinderFeatherCrowEntity>> CINDER_FEATHER_CROW;
     public static RegistrySupplier<EntityType<CinderFeatherCrowEntity>> GRAY_CROW;
+    public static RegistrySupplier<EntityType<CrystalCrab>> CRYSTAL_CRAB;
     public static RegistrySupplier<EntityType<GrayManeHunterEntity>> GRAY_MANE_HUNTER;
     public static RegistrySupplier<EntityType<WitheredPigEntity>> WITHERED_PIG;
     public static RegistrySupplier<EntityType<WitheredCowEntity>> WITHERED_COW;
@@ -209,6 +211,9 @@ public final class AkaishiForbiddenEntities {
         CINDER_FEATHER_CROW = entity("cinder_feather_crow", () -> EntityType.Builder
                 .<CinderFeatherCrowEntity>of(CinderFeatherCrowEntity::new, MobCategory.AMBIENT)
                 .sized(0.43F, 0.52F).clientTrackingRange(8).updateInterval(2).build("cinder_feather_crow"));
+        CRYSTAL_CRAB = entity("crystal_crab", () -> EntityType.Builder
+                .<CrystalCrab>of(CrystalCrab::new, MobCategory.AMBIENT)
+                .sized(1.35F, .95F).clientTrackingRange(8).updateInterval(2).build("crystal_crab"));
         GRAY_CROW = entity("gray_crow", () -> EntityType.Builder
                 .<CinderFeatherCrowEntity>of(CinderFeatherCrowEntity::new, MobCategory.AMBIENT)
                 .sized(0.43F, 0.52F).clientTrackingRange(8).updateInterval(2).build("gray_crow"));
