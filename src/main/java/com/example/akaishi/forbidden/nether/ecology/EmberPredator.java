@@ -1,6 +1,10 @@
 package com.example.akaishi.forbidden.nether.ecology;
 
+import com.example.akaishi.forbidden.ember.EmberConstruction;
 import com.example.akaishi.forbidden.ember.EmberGate;
+import com.example.akaishi.forbidden.ore.ForbiddenOres;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.damagesource.DamageSource;
 import com.example.akaishi.forbidden.entity.AkaishiForbiddenEntities;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -43,6 +47,7 @@ public final class EmberPredator extends Monster implements GeoEntity {
             SynchedEntityData.defineId(EmberPredator.class, EntityDataSerializers.BOOLEAN);
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
     private BlockPos den;
+    private boolean moonHound;
     private int recovery;
     private int digCooldown;
     private int nextExitCheck;
@@ -78,6 +83,39 @@ public final class EmberPredator extends Monster implements GeoEntity {
         return !NetherEcologySites.isNearBuiltArea(level, pos)
                 && level.getEntitiesOfClass(EmberPredator.class, type.getDimensions().makeBoundingBox(
                 pos.getX(), pos.getY(), pos.getZ()).inflate(32, 10, 32), e -> e.getType() == type).isEmpty();
+    }
+
+    public static boolean spawnMoonHound(ServerLevel level, BlockPos center) {
+        var type = AkaishiForbiddenEntities.EMBER_HOUND.get();
+        for (int i = 0; i < 12; i++) {
+            double angle = level.random.nextDouble() * Math.PI * 2;
+            int radius = 26 + level.random.nextInt(5);
+            var column = center.offset((int)(Math.cos(angle)*radius), 0, (int)(Math.sin(angle)*radius));
+            if (!level.hasChunkAt(column)) continue;
+            var pos = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, column);
+            if (!level.getWorldBorder().isWithinBounds(pos) || Math.abs(center.getY() - pos.getY()) > 8
+                    || level.hasNearbyAlivePlayer(pos.getX()+.5, pos.getY(), pos.getZ()+.5, 24)
+                    || EmberConstruction.nearby(level, pos)
+                    || !spawn(type, level, MobSpawnType.EVENT, pos, level.random)) continue;
+            var hound = type.create(level);
+            if (hound == null) return false;
+            hound.moveTo(pos, level.random.nextFloat()*360F, 0);
+            if (!level.noCollision(hound)) continue;
+            hound.moonHound = true;
+            hound.setCustomName(Component.translatable("entity.forbidden_hex.moon_hound"));
+            hound.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(.36);
+            hound.getAttribute(Attributes.FOLLOW_RANGE).setBaseValue(32);
+            hound.getAttribute(Attributes.MAX_HEALTH).setBaseValue(40);
+            hound.setHealth(40);
+            return level.addFreshEntity(hound);
+        }
+        return false;
+    }
+
+    @Override protected void dropCustomDeathLoot(DamageSource source, int looting, boolean recentlyHit) {
+        super.dropCustomDeathLoot(source, looting, recentlyHit);
+        if (moonHound && !worm() && source.getEntity() instanceof Player)
+            spawnAtLocation(ForbiddenOres.MAGIC_STONE.get());
     }
 
     private static boolean slope(ServerLevel level, BlockPos pos) {
@@ -166,12 +204,14 @@ public final class EmberPredator extends Monster implements GeoEntity {
 
     @Override public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
+        if (moonHound) tag.putBoolean("EmberMoonHound", true);
         if (den != null) tag.putLong("EmberDen", den.asLong());
         if (burrowed()) tag.putBoolean("EmberBurrowed", true);
     }
 
     @Override public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
+        moonHound = !worm() && tag.getBoolean("EmberMoonHound");
         if (tag.contains("EmberDen")) den = BlockPos.of(tag.getLong("EmberDen"));
         if (worm()) entityData.set(BURROWED, tag.getBoolean("EmberBurrowed"));
     }

@@ -1,4 +1,8 @@
 {
+  "entity.forbidden_hex.moon_hound": "赤月烬魇猎犬",
+  "event.forbidden_hex.ember.red_moon.warn": "月色泛红，山坡上传来猎犬的低吼。",
+  "event.forbidden_hex.ember.red_moon.active": "赤月当空。击杀赤月烬魇猎犬可获得魔石。",
+  "event.forbidden_hex.ember.red_moon.end": "赤月消退，猎犬不再聚集。",
   "event.forbidden_hex.ember.ashfall.warn": "风里有灰。寻找屋檐，或潜行抵住逆风。",
   "event.forbidden_hex.ember.ashfall.active": "灰烬暴正在积灰，潜行可稳住脚步。",
   "event.forbidden_hex.ember.ashfall.end": "灰烬暴平息了。",

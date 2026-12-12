@@ -1,4 +1,8 @@
 {
+  "entity.forbidden_hex.moon_hound": "Red Moon Embermane Hound",
+  "event.forbidden_hex.ember.red_moon.warn": "The moon reddens. Hounds growl on the slopes.",
+  "event.forbidden_hex.ember.red_moon.active": "Red Moon. Slay a Red Moon Embermane Hound for a magic stone.",
+  "event.forbidden_hex.ember.red_moon.end": "The red moon fades. The hounds stop gathering.",
   "event.forbidden_hex.ember.ashfall.warn": "Ash rides the wind. Find cover or sneak to brace yourself.",
   "event.forbidden_hex.ember.ashfall.active": "Ash is settling. Sneak to keep your footing.",
   "event.forbidden_hex.ember.ashfall.end": "The ash storm has passed.",

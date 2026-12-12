@@ -1,6 +1,8 @@
 package com.example.akaishi.forbidden.nether.survival;
 
+import com.example.akaishi.forbidden.ember.EmberConstruction;
 import com.example.akaishi.forbidden.ember.EmberMasonry;
+import com.example.akaishi.forbidden.nether.ecology.EmberPredator;
 import com.example.akaishi.forbidden.nether.NetherTerrainBlocks;
 import com.example.akaishi.forbidden.nether.groundcover.NetherGroundcover;
 import com.example.akaishi.forbidden.nether.scrub.NetherScrub;
@@ -22,14 +24,27 @@ import java.util.Locale;
 
 /** One regional event per clear interval, with a 20 second warning and 70 seconds of activity. */
 enum EmberDisturbance {
-    ASHFALL, ERUPTION, TREMOR, STILLNESS;
+    ASHFALL, ERUPTION, TREMOR, STILLNESS, RED_MOON;
 
     private static final ResourceLocation PEAKS = new ResourceLocation("forbidden_hex", "ember/peaks");
     private final String key = "event.forbidden_hex.ember." + name().toLowerCase(Locale.ROOT);
 
     static EmberDisturbance choose(ServerLevel level) {
-        var events = values();
-        return events[level.random.nextInt(events.length)];
+        if (RED_MOON.available(level) && level.random.nextInt(3) == 0) return RED_MOON;
+        return switch (level.random.nextInt(4)) {
+            case 0 -> ASHFALL;
+            case 1 -> ERUPTION;
+            case 2 -> TREMOR;
+            default -> STILLNESS;
+        };
+    }
+
+    boolean available(ServerLevel level) {
+        if (this != RED_MOON) return true;
+        long time = Math.floorMod(level.getDayTime(), 24000L);
+        return time >= 13000 && time < 23000
+                && level.getDifficulty() != net.minecraft.world.Difficulty.PEACEFUL
+                && level.getGameRules().getBoolean(GameRules.RULE_DOMOBSPAWNING);
     }
 
     void finish(ServerLevel level) {
@@ -38,6 +53,7 @@ enum EmberDisturbance {
 
     void tick(ServerLevel level, int seconds) {
         var visited = new HashSet<Long>();
+        int moonBudget = 2;
         for (var player : level.players()) {
             if (player.isSpectator() || !player.isAlive()) continue;
             var pos = player.blockPosition();
@@ -51,9 +67,14 @@ enum EmberDisturbance {
                 player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 35, 0, false, false));
             if (seconds % (this == ASHFALL ? 2 : 10) != 0) continue;
             // Overlapping player views share a single pulse per occupied chunk.
-            if (this == TREMOR && (player.isCreative() || player.isShiftKeyDown())) continue;
+            if (this == TREMOR && (player.isCreative() || player.isShiftKeyDown()
+                    || EmberConstruction.nearby(level, pos))) continue;
+            if (this == RED_MOON && player.isCreative()) continue;
             if (!visited.add(player.chunkPosition().toLong())) continue;
-            if (this == TREMOR) {
+            if (this == RED_MOON) {
+                if (moonBudget > 0 && seconds % 30 == 0
+                        && EmberPredator.spawnMoonHound(level, pos)) moonBudget--;
+            } else if (this == TREMOR) {
                 disturb(level, player);
             } else if (level.getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING)) {
                 deposit(level, pos);
@@ -77,6 +98,7 @@ enum EmberDisturbance {
             var air = level.getHeightmapPos(Heightmap.Types.WORLD_SURFACE, column);
             if (air.getY() > 248 || air.getY() < 1 || !level.getWorldBorder().isWithinBounds(air)
                     || !level.isEmptyBlock(air) || !level.getEntities(null, new AABB(air)).isEmpty()) continue;
+            if (EmberConstruction.nearby(level, air)) continue;
             var floor = level.getBlockState(air.below());
             boolean soil = floor.is(NetherTerrainBlocks.ASHEN_TURF.get()) || floor.is(NetherTerrainBlocks.ASH_SOIL.get());
             var block = switch (this) {

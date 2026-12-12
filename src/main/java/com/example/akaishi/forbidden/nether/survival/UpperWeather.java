@@ -129,7 +129,7 @@ public final class UpperWeather {
                     forecast.disturbance = EmberDisturbance.choose(level);
                 if (forecast.disturbance != null) {
                     int seconds = forecast.remaining / 20 - 30;
-                    if (seconds > 0) forecast.disturbance.tick(level, seconds);
+                    if (seconds > 0 && forecast.disturbance.available(level)) forecast.disturbance.tick(level, seconds);
                     else {
                         forecast.disturbance.finish(level);
                         forecast.disturbance = null;
