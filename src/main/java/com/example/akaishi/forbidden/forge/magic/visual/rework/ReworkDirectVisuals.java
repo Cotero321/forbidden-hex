@@ -84,7 +84,8 @@ final class ReworkDirectVisuals {
                 return;
             }
             if (event.phase()==ReworkCastFx.Phase.PULSE) {
-                if (style.delivery().equals(WordKey.ATTACH.label())) ribbon(buffers,pose.last().pose(),outlet.subtract(origin),camera.subtract(origin),ink,alpha);
+                if (style.delivery().equals(WordKey.ATTACH.label()))
+                    ribbon(buffers,pose.last().pose(),outlet.subtract(origin),camera.subtract(origin),ink,alpha,.015f,dark);
                 if (style.delivery().equals(WordKey.CHANNEL.label()))
                     channel(buffers,pose.last().pose(),event.a().subtract(origin),camera.subtract(origin),ink,dark,age,alpha,detail);
                 return;
@@ -246,10 +247,6 @@ final class ReworkDirectVisuals {
             var matrix=new Matrix4f(pose.last().pose()).translate((float)offset.x,(float)offset.y,(float)offset.z).rotate(frame.camera().rotation());
             dot(buffers,matrix,.023f,1-age/4,ink,false);
         }
-    }
-
-    private static void ribbon(MultiBufferSource.BufferSource buffers,Matrix4f matrix,Vec3 span,Vec3 view,int rgb,float alpha) {
-        ribbon(buffers,matrix,span,view,rgb,alpha,.015f);
     }
 
     static void ribbon(MultiBufferSource.BufferSource buffers,Matrix4f matrix,Vec3 span,Vec3 view,int rgb,float alpha,float width) {
