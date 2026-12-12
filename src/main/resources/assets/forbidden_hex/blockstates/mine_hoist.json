@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "lit=false": {
+      "model": "forbidden_hex:block/mine_hoist"
+    },
+    "lit=true": {
+      "model": "forbidden_hex:block/mine_hoist_ready"
+    }
+  }
+}

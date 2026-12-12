@@ -36,6 +36,7 @@ public final class EmberMasonry {
     public static RegistrySupplier<Block> CRUST, BRECCIA, TUFF, VEIN, SINTER, DEEP;
     public static RegistrySupplier<Block> BRICKS, STAIRS, SLAB, WALL, ERODED, CARVED, BEAM, MARKER;
     private static RegistrySupplier<Item> pattern;
+    public static RegistrySupplier<Block> HOIST;
 
     private EmberMasonry() {}
 
@@ -56,6 +57,7 @@ public final class EmberMasonry {
         ERODED = rock(blocks, "waterworn_bricks", Blocks.DEEPSLATE_BRICKS);
         CARVED = rock(blocks, "harbor_bricks", Blocks.DEEPSLATE_BRICKS);
         BEAM = add(blocks, "hoist_beam", () -> new RotatedPillarBlock(BlockBehaviour.Properties.copy(Blocks.WARPED_STEM)));
+        HOIST = add(blocks, "mine_hoist", MineHoistBlock::new);
         MARKER = add(blocks, "waystone", WaystoneBlock::new);
         pattern = manager.get(Registries.ITEM).register(new ResourceLocation(AkaishiForbiddenMod.MOD_ID, "harbor_pattern"),
                 () -> new Item(new Item.Properties().stacksTo(1)));

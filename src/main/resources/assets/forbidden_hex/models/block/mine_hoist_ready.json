@@ -1,0 +1,6 @@
+{
+  "parent": "forbidden_hex:block/mine_hoist",
+  "textures": {
+    "top": "minecraft:block/redstone_lamp_on"
+  }
+}

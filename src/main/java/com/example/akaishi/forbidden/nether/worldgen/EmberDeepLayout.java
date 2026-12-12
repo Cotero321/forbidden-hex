@@ -288,6 +288,12 @@ final class EmberDeepLayout {
             for (int d : new int[]{154,174}) fill(49,y+1,d,67,y+1,d,RAIL);
         }
         fill(49,-146,162,49,-146,166,AIR);
+        fill(54,-179,164,54,-148,164,AIR);
+        for (int y : new int[]{-180,-147}) {
+            fill(53,y,163,55,y,165,COPPER);
+            set(54,y,164,EmberMasonry.HOIST.get().defaultBlockState());
+            set(53,y,164,LIGHT);
+        }
         for (int x : new int[]{51,65}) for (int d : new int[]{156,172}) {
             fill(x,-186,d,x,-140,d,BEAM);
             for (int y=-177;y<-140;y+=6) set(x,y,d,LIGHT);
@@ -432,9 +438,10 @@ final class EmberDeepLayout {
                 if (h > 8) fill(x-8, -222+h, d-8, x+8, -222+h, d+8, COPPER);
                 else fill(x-3, -222+h, d-3, x+2, -222+h, d+2, AIR);
                 set(x, -223+h, d, LIGHT);
-                if (d == 128) loot(x+4, -221, d-4, "city");
+                furnish(x, d, h);
             }
         }
+        lowerStreets();
         // Terrace ramps from both ends of the upper street.
         for (int s : new int[]{-1,1}) {
             for (int i = 0; i < 16; i++) {
@@ -442,11 +449,89 @@ final class EmberDeepLayout {
                 fill(x-2, -222, 145-i, x+2, y, 145-i, BASE);
                 set(x, y, 145-i, i%5 == 0 ? LIGHT : TILE);
             }
+            // Keep the lower warehouse street open under the elevated ramp.
+            fill(60*s-2, -221, 137, 60*s+2, -219, 139, AIR);
         }
         archive();
         tower();
         market();
         dock();
+    }
+
+    // The gate causeway divides the lower terrace. Each half has its own route up to the high street.
+    private void lowerStreets() {
+        for (int sign : new int[]{-1, 1}) {
+            int spine = 60 * sign;
+            for (int d : new int[]{115, 138}) {
+                for (int n = 8; n <= 83; n++) {
+                    int x = n * sign;
+                    fill(x, -222, d-1, x, -222, d+1, WORN);
+                    if (n % 10 == 0) set(x, -222, d, LIGHT);
+                }
+            }
+            for (int d = 114; d <= 139; d++) {
+                fill(spine-2, -222, d, spine+2, -222, d, WORN);
+                if (d % 6 == 0) set(spine, -222, d, LIGHT);
+            }
+            for (int n : new int[]{22, 46, 72}) {
+                int x = n * sign;
+                for (int d : new int[]{104, 128}) {
+                    fill(x-1, -222, d+7, x+1, -222, d+10, WORN);
+                    set(x, -222, d+8, LIGHT);
+                    for (int side : new int[]{-2, 2}) fill(x+side, -221, d+7, x+side, -218, d+7, BEAM);
+                    fill(x-2, -218, d+7, x+2, -218, d+7, COPPER);
+                }
+            }
+        }
+    }
+
+    private void furnish(int x, int d, int h) {
+        if (!overlaps(x-7, d-7, x+7, d+7)) return;
+        int y = -221;
+        for (int a : new int[]{-5,5}) for (int b : new int[]{-5,5}) {
+            fill(x+a, y, d+b, x+a, y+h-2, d+b, BEAM);
+            set(x+a, y+2, d+b, LIGHT);
+        }
+        if (d == 104 && x == -22) {
+            // School: central aisle, writing desks, slate board and a wall of books.
+            fill(x-4, y+1, d-6, x+4, y+3, d-6, Blocks.POLISHED_DEEPSLATE.defaultBlockState());
+            fill(x-6, y, d-4, x-6, y+2, d+3, Blocks.BOOKSHELF.defaultBlockState());
+            set(x, y, d-4, Blocks.LECTERN.defaultBlockState());
+            for (int a : new int[]{-3,3}) for (int b : new int[]{-2,1,4}) {
+                fill(x+a-1, y, d+b, x+a+1, y, d+b, WOOD);
+                fill(x+a-1, y, d+b+1, x+a+1, y, d+b+1, Blocks.DARK_OAK_SLAB.defaultBlockState());
+            }
+        } else if (d == 104 && x == 22) {
+            // The bath is recessed into solid terrace fill. The rim remains level with the door.
+            fill(x-5, y-2, d-5, x+5, y-1, d+3, WORN);
+            for (int a : new int[]{-3,3}) {
+                fill(x+a-1, y-1, d-4, x+a+1, y-1, d+2, water);
+                fill(x+a-1, y, d+5, x+a+1, y, d+5, EmberMasonry.SLAB.get().defaultBlockState());
+                set(x+a, y, d-5, Blocks.CAULDRON.defaultBlockState());
+                set(x+a, y-2, d-1, LIGHT);
+            }
+        } else if (d == 128 && Math.abs(x) == 72) {
+            for (int a : new int[]{-4,4}) for (int b : new int[]{-2,2}) {
+                fill(x+a-1, y, d+b, x+a+1, y, d+b, WOOD);
+                set(x+a, y+1, d+b, Blocks.BARREL.defaultBlockState());
+                set(x+a+1, y+1, d+b, Blocks.BARREL.defaultBlockState());
+                fill(x+a-1, y+2, d+b, x+a+1, y+2, d+b, Blocks.DARK_OAK_SLAB.defaultBlockState());
+            }
+            set(x-4, y, d-4, Blocks.CARTOGRAPHY_TABLE.defaultBlockState());
+        } else {
+            int side = x < 0 ? -1 : 1;
+            int kitchen = x + side*4, bunk = x - side*4;
+            fill(kitchen, y, d-3, kitchen, y, d+2, WOOD);
+            set(kitchen, y, d, Blocks.SMOKER.defaultBlockState()
+                    .setValue(BlockStateProperties.HORIZONTAL_FACING, side == 1 ? Direction.WEST : Direction.EAST));
+            set(kitchen, y+1, d+2, Blocks.FLOWER_POT.defaultBlockState());
+            fill(bunk-1, y, d-3, bunk+1, y, d, Blocks.DARK_OAK_SLAB.defaultBlockState());
+            fill(bunk-1, y, d-4, bunk+1, y, d-4, WOOD);
+            fill(x-1, y, d+1, x+1, y, d+1, WOOD);
+            for (int a : new int[]{-1,1}) set(x+a, y, d+2, Blocks.DARK_OAK_SLAB.defaultBlockState());
+            set(x, y+1, d+1, Blocks.FLOWER_POT.defaultBlockState());
+        }
+        if (d == 128) loot(x+4, y, d-4, "city");
     }
 
     private void archive() {

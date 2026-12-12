@@ -24,6 +24,10 @@ import net.minecraft.world.level.block.FarmBlock;
 import net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BedPart;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.RailShape;
+import net.minecraft.world.level.block.PoweredRailBlock;
+import net.minecraft.world.level.block.RailBlock;
 import net.minecraft.world.level.levelgen.DensityFunction;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
@@ -36,6 +40,7 @@ public final class EmberSettlement {
     private static final ResourceLocation EMBER = new ResourceLocation("forbidden_hex", "ember");
     private static final ResourceLocation MINE = new ResourceLocation("forbidden_hex", "chests/ember_excavation");
     private static final ResourceLocation SUPPLIES = new ResourceLocation("forbidden_hex", "chests/ember_waystation");
+    private static final ResourceLocation FREIGHT = new ResourceLocation("forbidden_hex", "chests/ember_freight");
     private static final BlockState AIR = Blocks.AIR.defaultBlockState();
     private final BlockState BRICK = EmberMasonry.BRICKS.get().defaultBlockState();
     private final BlockState foundation = EmberMasonry.TUFF.get().defaultBlockState();
@@ -454,6 +459,25 @@ public final class EmberSettlement {
                 set(64, y+5, z, LIGHT);
                 set(63, y, z, EmberMasonry.waystone(Direction.SOUTH, false));
                 set(65, y, z, EmberMasonry.waystone(Direction.NORTH, true));
+            }
+            // A cart starts against a solid buffer. The button powers the buffer and launch rail.
+            if (z == 10 || z == 90) {
+                set(66, y+1, z, BRICK);
+                set(65, y+1, z, Blocks.STONE_BUTTON.defaultBlockState()
+                        .setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.WEST));
+                set(62, y+1, z, beam);
+                set(62, y+2, z, LIGHT);
+            } else {
+                int northY = -drop * Mth.clamp(z-15, 0, 72) / 72;
+                RailShape shape = northY > y ? RailShape.ASCENDING_NORTH : RailShape.NORTH_SOUTH;
+                boolean launch = z == 11 || z == 89;
+                boolean boost = z >= 14 && z <= 86 && (z-14) % 4 == 0;
+                if (boost) set(65, y+1, z, Blocks.REDSTONE_TORCH.defaultBlockState());
+                set(66, y+1, z, launch || boost
+                        ? Blocks.POWERED_RAIL.defaultBlockState().setValue(PoweredRailBlock.SHAPE, shape)
+                                .setValue(BlockStateProperties.POWERED, boost)
+                        : Blocks.RAIL.defaultBlockState().setValue(RailBlock.SHAPE, shape));
+                if (z == 12 || z == 88) chest(62, y+1, z, FREIGHT);
             }
         }
     }
