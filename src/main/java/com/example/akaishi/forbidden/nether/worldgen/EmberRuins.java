@@ -49,10 +49,11 @@ public final class EmberRuins extends Feature<NoneFeatureConfiguration> {
             if (!NetherEcologyReservations.forDecoration(world, planner, chunk, generator).isEmpty()) return false;
         }
 
+        if (nether) return roofRuin(world, chunk, random);
         BlockPos center = chunk.getBlockAt(8, 0, 7);
         int surface = world.getHeight(Heightmap.Types.OCEAN_FLOOR_WG, center.getX(), center.getZ()) - 1;
         int y = surface;
-        if (!nether && random.nextInt(100) < 45) {
+        if (random.nextInt(100) < 45) {
             int start = random.nextInt(3) == 0 ? -148 : -16;
             for (int h = start; h >= -220; h--) {
                 if (solid(world, center.atY(h)) && world.isEmptyBlock(center.atY(h + 1))
@@ -62,20 +63,33 @@ public final class EmberRuins extends Feature<NoneFeatureConfiguration> {
                 }
             }
         }
-        if ((nether && y < 128) || y > 240 || y < -232) return false;
+        if (y > 240 || y < -232) return false;
         BlockPos core = center.atY(y);
         if (!fits(world, core)) return false;
-        if (nether) {
-            BlockPos shaft = core.south(4);
-            Landing landing = landing(world, shaft);
-            if (landing == null) return false;
-            platform(world, core);
-            climb(world, shaft, landing);
-        } else {
-            platform(world, core);
-        }
+        platform(world, core);
         frame(world, core, random);
         return true;
+    }
+
+    private static boolean roofRuin(WorldGenLevel world, ChunkPos chunk, RandomSource random) {
+        // Keep the 11-wide platform, lined shaft and four-block cave exits in this chunk.
+        for (int z : new int[]{7, 4, 6, 5}) for (int x : new int[]{8, 5, 10, 7, 9, 6}) {
+            BlockPos column = chunk.getBlockAt(x, 0, z);
+            int surface = world.getHeight(Heightmap.Types.OCEAN_FLOOR_WG, column.getX(), column.getZ()) - 1;
+            if (surface < 128 || surface > 240) continue;
+            for (int shift : new int[]{0, 1, -1}) {
+                BlockPos core = column.atY(surface + shift);
+                if (core.getY()<128 || !fits(world, core)) continue;
+                BlockPos shaft = core.south(4);
+                Landing base = landing(world, shaft);
+                if (base == null) break;
+                platform(world, core);
+                climb(world, shaft, base);
+                frame(world, core, random);
+                return true;
+            }
+        }
+        return false;
     }
 
     private static boolean solid(WorldGenLevel world, BlockPos p) {
