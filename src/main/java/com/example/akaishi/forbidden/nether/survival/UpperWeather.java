@@ -123,6 +123,7 @@ public final class UpperWeather {
         if (!supported(level)) return;
         var forecast = data(level);
         long now = level.getGameTime();
+        var previous = forecast.disturbance;
         boolean cycling = level.getGameRules().getBoolean(GameRules.RULE_WEATHER_CYCLE);
         if (!cycling && forecast.disturbance != null) {
             forecast.disturbance.finish(level);
@@ -153,16 +154,21 @@ public final class UpperWeather {
             }, level);
         }
         // Also catches joining, dimension changes and client world replacement.
-        if (now % 40 == 0) sync(level, forecast.phase);
+        if (now % 40 == 0 || previous != forecast.disturbance
+                || (forecast.disturbance != null && forecast.remaining / 20 == 100 && now % 20 == 0))
+            sync(level, forecast.phase);
         if (forecast.phase == Phase.STORM && now % 20 == 0 && level.random.nextInt(35) == 0)
             strikeNearPlayer(level);
     }
 
     private static void sync(ServerLevel level, Phase phase) {
+        var forecast = data(level);
         for (var player : level.players()) {
             var buf = new FriendlyByteBuf(Unpooled.buffer());
             buf.writeEnum(phase);
             buf.writeResourceLocation(level.dimension().location());
+            buf.writeUtf(forecast.disturbance == null ? "" : forecast.disturbance.name(), 32);
+            buf.writeByte(forecast.disturbance == null ? 0 : Math.max(0, forecast.remaining / 20 - 30));
             NetworkManager.sendToPlayer(player, CHANNEL, buf);
         }
     }

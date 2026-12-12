@@ -33,6 +33,9 @@ import java.lang.ref.WeakReference;
 public final class UpperWeatherClient {
     private static WeakReference<ClientLevel> received = new WeakReference<>(null);
     private static Phase phase = Phase.CLEAR;
+    private static String disturbance = "";
+    private static int seconds;
+    private static long synchronizedAt;
     private static final MultiBufferSource.BufferSource BUFFERS = MultiBufferSource.immediate(new BufferBuilder(65536));
 
     private UpperWeatherClient() {}
@@ -41,11 +44,16 @@ public final class UpperWeatherClient {
         NetworkManager.registerReceiver(NetworkManager.Side.S2C, UpperWeather.CHANNEL, (buf, context) -> {
             Phase next = buf.readEnum(Phase.class);
             var dimension = buf.readResourceLocation();
+            String event = buf.isReadable() ? buf.readUtf(32) : "";
+            int remaining = buf.isReadable() ? buf.readUnsignedByte() : 0;
             context.queue(() -> {
                 var level = Minecraft.getInstance().level;
                 if (level != null && level.dimension().location().equals(dimension)) {
                     received = new WeakReference<>(level);
                     phase = next;
+                    disturbance = event;
+                    seconds = remaining;
+                    synchronizedAt = level.getGameTime();
                 }
             });
         });
@@ -56,6 +64,17 @@ public final class UpperWeatherClient {
                 draw(frame.level(), frame.poseStack(), frame.camera().getPosition(), frame.partialTick());
             }
         });
+    }
+
+    static int remaining(ClientLevel level, String event) {
+        if (received.get() != level || !event.equals(disturbance)) return 0;
+        long elapsed = Math.max(0, level.getGameTime() - synchronizedAt);
+        return (int)Math.max(0, seconds * 20L - elapsed);
+    }
+
+    static float redMoon(ClientLevel level) {
+        int ticks = remaining(level, "RED_MOON");
+        return Mth.clamp((1800 - ticks) / 400f, 0, 1) * Math.min(1, ticks / 80f);
     }
 
     static boolean wet(ClientLevel level) {

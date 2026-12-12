@@ -1,6 +1,7 @@
 package com.example.akaishi.forbidden.forge.nether;
 
 import com.example.akaishi.forbidden.AkaishiForbiddenMod;
+import com.example.akaishi.forbidden.ember.EmberGate;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
@@ -28,6 +29,10 @@ final class NetherAtmosphere {
      * and crisp atmospheric starlight nights with subtle regional aurora veils.
      */
     enum Region {
+        EMBER_WASTES(0x403449, 0xD58A57, 0x361B35, 0xEE5525, 0x120F24, 0x4B293D, 0xFF9333, 0xAFBDE7, 1.08f),
+        EMBER_PEAKS(0x322533, 0xAC4932, 0x270F25, 0xF33B16, 0x160D1C, 0x54201D, 0xFF6022, 0xF2AD8B, 1.32f),
+        EMBER_SALT(0x57495D, 0xE9B491, 0x592B45, 0xF57649, 0x161630, 0x463B58, 0xFFA963, 0xC7CEFB, .91f),
+        EMBER_GROVE(0x29354A, 0x967177, 0x342039, 0xC05552, 0x0D1423, 0x23334C, 0xF27748, 0x7DE0CF, .86f),
         ASHEN_MEADOW(
                 0x3E4A5C, 0xA87E5E,  // Day: cool ash-slate zenith -> sunlit warm sand-apricot horizon
                 0x362C42, 0xD47644,  // Twilight: dusky slate-violet -> glowing ember-peach horizon
@@ -120,6 +125,12 @@ final class NetherAtmosphere {
 
     static Region region(ResourceLocation id) {
         if (!AkaishiForbiddenMod.MOD_ID.equals(id.getNamespace())) return null;
+        if (id.getPath().startsWith("ember/")) return switch (id.getPath()) {
+            case "ember/peaks", "ember/sulfur", "ember/ravine" -> Region.EMBER_PEAKS;
+            case "ember/salt_flats", "ember/bones" -> Region.EMBER_SALT;
+            case "ember/grove", "ember/marsh" -> Region.EMBER_GROVE;
+            default -> Region.EMBER_WASTES;
+        };
         String[] parts = id.getPath().split("/");
         if (parts.length < 2 || !parts[0].equals("nether")) return null;
         if (parts.length != 2 && (parts.length != 3 || !VERSIONS.contains(parts[1]))) return null;
@@ -135,13 +146,21 @@ final class NetherAtmosphere {
 
     /** Spatial interpolation avoids retaining colors across world changes or resource reloads. */
     static Sample sample(ClientLevel level, Vec3 camera) {
-        if (!Level.NETHER.equals(level.dimension()) || camera.y <= UPPER_FLOOR) return Sample.NONE;
-        if (cachedLevel.get() == level && cachedCamera.equals(camera)) return cachedSample;
-        Sample sample = interpolate(level, camera);
-        cachedLevel = new WeakReference<>(level);
-        cachedCamera = camera;
-        cachedSample = sample;
-        return sample;
+        boolean ember = level.dimension() == EmberGate.EMBER;
+        if (!ember && (!Level.NETHER.equals(level.dimension()) || camera.y <= UPPER_FLOOR)) return Sample.NONE;
+        if (cachedLevel.get() != level || !cachedCamera.equals(camera)) {
+            cachedSample = interpolate(level, camera);
+            cachedLevel = new WeakReference<>(level);
+            cachedCamera = camera;
+        }
+        // The event changes even while the camera is stationary.
+        float red = ember ? UpperWeatherClient.redMoon(level) : 0;
+        if (red <= 0) return cachedSample;
+        var base = cachedSample;
+        return new Sample(base.dayZenith, base.dayHorizon, base.duskZenith, base.duskHorizon,
+                base.nightZenith.lerp(Vec3.fromRGB24(0x380B20), red),
+                base.nightHorizon.lerp(Vec3.fromRGB24(0x961E21), red), base.ember,
+                base.moonVeil.lerp(Vec3.fromRGB24(0xFF2110), red), base.glow, base.upperStrength);
     }
 
     private static Sample interpolate(ClientLevel level, Vec3 camera) {
@@ -165,6 +184,7 @@ final class NetherAtmosphere {
             for (int z = 0; z < 2; z++) {
                 var biome = level.getBiome(BlockPos.containing((cellX + x) * 16, camera.y, (cellZ + z) * 16));
                 Region region = biome.unwrapKey().map(key -> region(key.location())).orElse(null);
+                if (level.dimension() == EmberGate.EMBER && region == null) region = Region.EMBER_WASTES;
                 if (region == null) continue;
                 float weight = (float) ((x == 0 ? 1 - blendX : blendX) * (z == 0 ? 1 - blendZ : blendZ));
                 dayZ = dayZ.add(region.dayZenith.scale(weight));
@@ -180,7 +200,8 @@ final class NetherAtmosphere {
             }
         }
         if (upper <= 0) return Sample.NONE;
-        float heightFade = (float) Mth.smoothstep(Mth.clamp((camera.y - UPPER_FLOOR) / 16, 0, 1));
+        float heightFade = level.dimension() == EmberGate.EMBER ? 1f
+                : (float) Mth.smoothstep(Mth.clamp((camera.y - UPPER_FLOOR) / 16, 0, 1));
         double inverse = 1.0 / upper;
         return new Sample(
                 dayZ.scale(inverse), dayH.scale(inverse),
