@@ -133,6 +133,8 @@ final class ReworkDirectVisuals {
                 }
                 case CHARGE, COMMIT -> {
                     boolean charge=event.phase()==ReworkCastFx.Phase.CHARGE;
+                    if (charge && InkFlight.burst(descriptor))
+                        InkFlight.prepare(buffers,matrix,cue,progress);
                     float radius=charge?.05f+.05f*progress:.10f+.12f*progress;
                     float opacity=charge?.2f+.35f*progress:FxEnvelope.pop(age*4/cue.ticks(),1,3);
                     if (!style.source().isEmpty()) {

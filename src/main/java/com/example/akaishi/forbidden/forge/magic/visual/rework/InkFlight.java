@@ -25,18 +25,26 @@ final class InkFlight {
         return entry == null ? fallback : entry.rgb();
     }
 
+    static void prepare(BufferSource buffers, Matrix4f matrix, ReworkFxDirector.Cue cue, float progress) {
+        notches(buffers,matrix,cue,0,0,.35f+.4f*progress);
+    }
+
     // Each angled notch peels away only on a confirmed release.
     static void release(BufferSource buffers, Matrix4f matrix, ReworkFxDirector.Cue cue, float age) {
+        notches(buffers,matrix,cue,cue.event().reason(),Math.min(1,age/3),Math.min(1,cue.ticks()-age));
+    }
+
+    private static void notches(BufferSource buffers, Matrix4f matrix, ReworkFxDirector.Cue cue,
+                                int shot, float peel, float opacity) {
         var d = cue.style().descriptor();
-        int shot = cue.event().reason();
         int count = d.effects().get(0).clock().pulses().size();
         boolean ramp = d.inks().containsKey(WordKey.RAMP.word().id());
         int edge = accent(d, WordKey.BURST, cue.style().ink());
         int hook = accent(d, WordKey.RAMP, edge);
         for (int i = shot; i < count; i++) {
-            float t = i == shot ? Math.min(1, age / 3) : 0;
+            float t = i == shot ? peel : 0;
             float length = ramp ? .036f + i * .018f : .052f;
-            float fade = (1 - t) * Math.min(1, cue.ticks() - age);
+            float fade = (1 - t) * opacity;
             var nib = new Matrix4f(matrix).rotateZ(-.58f + i * .44f)
                     .translate(.105f + t * t * .095f, 0, 0).rotateZ(.55f - t);
             body(buffers,nib,"ju",length,fade,edge);
