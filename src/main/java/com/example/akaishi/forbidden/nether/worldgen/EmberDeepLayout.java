@@ -584,7 +584,7 @@ final class EmberDeepLayout {
                 .setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.SOUTH));
         set(-58,-217,188,LIGHT);
         set(-58,-223,188,LIGHT);
-        loot(-57,-232,185,"cargo");
+        loot(-57,-232,185,"waterworks");
     }
 
     // The gate causeway divides the lower terrace. Each half has its own route up to the high street.
