@@ -79,6 +79,10 @@ final class EmberRelief {
                     Block block = throat ? Blocks.MAGMA_BLOCK : canyon
                             ? (dy == h ? EmberMasonry.BRECCIA.get() : EmberMasonry.TUFF.get())
                             : fumarole ? EmberMasonry.SINTER.get() : Blocks.BASALT;
+                    if (fumarole && !throat && dy == h) {
+                        if (a == 0 && b == 0) block = EmberMasonry.SULFUR.get();
+                        else if (x == 0 && z == 0) block = EmberMasonry.GLASS.get();
+                    }
                     if (!put(world, p.above(dy), block)) break;
                     placed = true;
                 }

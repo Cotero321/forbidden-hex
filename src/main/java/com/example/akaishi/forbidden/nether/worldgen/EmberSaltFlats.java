@@ -1,5 +1,6 @@
 package com.example.akaishi.forbidden.nether.worldgen;
 
+import com.example.akaishi.forbidden.ember.EmberMasonry;
 import com.example.akaishi.forbidden.nether.survival.UpperFluidContent;
 import com.example.akaishi.forbidden.nether.vegetation.NetherVegetation;
 import net.minecraft.core.BlockPos;
@@ -38,7 +39,7 @@ final class EmberSaltFlats {
                 int length = d == 0 ? h : Math.max(1, h - d*2 - random.nextInt(3));
                 for (int y = 1; y <= length; y++) {
                     if (!world.isEmptyBlock(root.above(y))) break;
-                    put(world, root.above(y), y == length ? Blocks.DIORITE : Blocks.CALCITE);
+                    put(world, root.above(y), y == length ? EmberMasonry.SALT.get() : Blocks.CALCITE);
                 }
             }
         } else {

@@ -1,4 +1,8 @@
 {
+  "block.forbidden_hex.ember_salt": "Ember Salt",
+  "block.forbidden_hex.ash_clay": "Ash Clay",
+  "block.forbidden_hex.volcanic_glass": "Volcanic Glass",
+  "block.forbidden_hex.core_sulfur": "Deep Sulfur Crystal",
   "block.forbidden_hex.scorched_crust": "Scorched Crust",
   "block.forbidden_hex.fault_breccia": "Fault Breccia",
   "block.forbidden_hex.ash_tuff": "Ash Tuff",

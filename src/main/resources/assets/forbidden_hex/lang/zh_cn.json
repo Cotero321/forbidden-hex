@@ -1,4 +1,8 @@
 {
+  "block.forbidden_hex.ember_salt": "烬盐",
+  "block.forbidden_hex.ash_clay": "灰烬黏土",
+  "block.forbidden_hex.volcanic_glass": "火山玻璃",
+  "block.forbidden_hex.core_sulfur": "地心硫晶",
   "block.forbidden_hex.scorched_crust": "焦壳岩",
   "block.forbidden_hex.fault_breccia": "断层角砾岩",
   "block.forbidden_hex.ash_tuff": "灰凝岩",

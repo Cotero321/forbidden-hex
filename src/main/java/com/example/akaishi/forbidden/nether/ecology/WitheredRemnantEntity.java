@@ -410,7 +410,10 @@ public final class WitheredRemnantEntity extends AbstractVillager implements Geo
     }
 
     @Override protected void updateTrades() {
-        RemnantTrades.currency().ifPresent(currency -> getOffers().addAll(RemnantTrades.create(profession, currency)));
+        RemnantTrades.currency().ifPresent(currency -> {
+            getOffers().addAll(RemnantTrades.create(profession, currency));
+            RemnantTrades.addLocalOffers(this, getOffers(), currency);
+        });
     }
     @Override protected void rewardTradeXp(MerchantOffer offer) { }
     @Override public boolean showProgressBar() { return false; }
@@ -450,8 +453,10 @@ public final class WitheredRemnantEntity extends AbstractVillager implements Geo
         if (getOffers().isEmpty()) updateTrades();
         else {
             int revision = tag.getInt("RemnantTradeRevision");
-            if (revision < 2 || (revision < RemnantTrades.REVISION && profession == RemnantRoutine.Profession.GROCER))
+            if (revision < 2 || (revision < 3 && profession == RemnantRoutine.Profession.GROCER))
                 RemnantTrades.currency().ifPresent(currency -> RemnantTrades.extend(this, getOffers(), currency));
+            if (revision < 4)
+                RemnantTrades.currency().ifPresent(currency -> RemnantTrades.addLocalOffers(this, getOffers(), currency));
         }
         assignedBed = sheepShelter = null;
         routine.load(tag.getCompound("RemnantRoutine"));

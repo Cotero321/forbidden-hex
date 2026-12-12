@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "end": "minecraft:block/clay",
+    "side": "minecraft:block/packed_mud"
+  }
+}

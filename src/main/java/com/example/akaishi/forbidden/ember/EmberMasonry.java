@@ -8,7 +8,6 @@ import dev.architectury.registry.registries.RegistrarManager;
 import dev.architectury.registry.registries.RegistrySupplier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
@@ -37,12 +36,17 @@ public final class EmberMasonry {
     public static RegistrySupplier<Block> BRICKS, STAIRS, SLAB, WALL, ERODED, CARVED, BEAM, MARKER;
     private static RegistrySupplier<Item> pattern;
     public static RegistrySupplier<Block> HOIST;
+    public static RegistrySupplier<Block> GLASS, SALT, CLAY, SULFUR;
 
     private EmberMasonry() {}
 
     public static void register() {
         var manager = RegistrarManager.get(AkaishiForbiddenMod.MOD_ID);
         var blocks = manager.get(Registries.BLOCK);
+        GLASS = add(blocks, "volcanic_glass", () -> new GlassBlock(BlockBehaviour.Properties.copy(Blocks.GLASS).strength(1.2F)));
+        SALT = rock(blocks, "ember_salt", Blocks.CALCITE);
+        CLAY = add(blocks, "ash_clay", () -> new Block(BlockBehaviour.Properties.copy(Blocks.CLAY)));
+        SULFUR = rock(blocks, "core_sulfur", Blocks.AMETHYST_BLOCK);
         CRUST = rock(blocks, "scorched_crust", Blocks.BASALT);
         BRECCIA = rock(blocks, "fault_breccia", Blocks.ANDESITE);
         TUFF = rock(blocks, "ash_tuff", Blocks.TUFF);

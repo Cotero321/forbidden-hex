@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "end": "minecraft:block/raw_gold_block",
+    "side": "minecraft:block/yellow_glazed_terracotta"
+  }
+}

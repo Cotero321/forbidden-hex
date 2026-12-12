@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "render_type": "minecraft:translucent",
+  "textures": {
+    "end": "minecraft:block/orange_stained_glass",
+    "side": "minecraft:block/gray_stained_glass"
+  }
+}

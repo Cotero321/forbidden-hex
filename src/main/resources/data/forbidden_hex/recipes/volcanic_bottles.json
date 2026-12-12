@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "forbidden_hex:volcanic_glass"
+    },
+    {
+      "item": "forbidden_hex:volcanic_glass"
+    },
+    {
+      "item": "forbidden_hex:volcanic_glass"
+    }
+  ],
+  "result": {
+    "item": "minecraft:glass_bottle",
+    "count": 6
+  }
+}

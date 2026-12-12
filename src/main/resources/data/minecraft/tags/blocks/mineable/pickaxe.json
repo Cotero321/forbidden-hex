@@ -1,6 +1,9 @@
 {
     "replace":  false,
     "values":  [
+                   "forbidden_hex:ember_salt",
+                   "forbidden_hex:volcanic_glass",
+                   "forbidden_hex:core_sulfur",
                    "forbidden_hex:scorched_crust",
                    "forbidden_hex:fault_breccia",
                    "forbidden_hex:ash_tuff",

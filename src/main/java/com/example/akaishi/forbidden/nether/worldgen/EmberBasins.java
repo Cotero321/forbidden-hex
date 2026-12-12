@@ -112,7 +112,8 @@ public final class EmberBasins {
             bed = Math.min(bed, seaBed);
         }
         int ceiling = -194 + Mth.floor(Math.sqrt(144 - side*side)*.86);
-        BlockState lining = (side >= 5 || depth == 0 ? Blocks.CALCITE : EmberMasonry.SINTER.get()).defaultBlockState();
+        BlockState lining = (side >= 5 || depth == 0 ? Blocks.CALCITE
+                : side >= 3 && bed < -194 ? EmberMasonry.CLAY.get() : EmberMasonry.SINTER.get()).defaultBlockState();
         for (int y = bed-3; y <= bed; y++)
             world.setBlock(p.setY(y), y == bed ? lining : Blocks.BLACKSTONE.defaultBlockState(), 2);
         for (int y = bed+1; y <= -194; y++) world.setBlock(p.setY(y), water, 2);

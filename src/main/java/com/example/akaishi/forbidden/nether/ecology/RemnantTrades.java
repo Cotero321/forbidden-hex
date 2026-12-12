@@ -1,5 +1,7 @@
 package com.example.akaishi.forbidden.nether.ecology;
 
+import com.example.akaishi.forbidden.ember.EmberGate;
+import com.example.akaishi.forbidden.ember.EmberMasonry;
 import com.example.akaishi.forbidden.nether.vegetation.NetherVegetation;
 import com.example.akaishi.forbidden.item.ForbiddenMaterialItems;
 import com.example.akaishi.forbidden.nether.survival.UpperFarmContent;
@@ -17,7 +19,7 @@ import java.util.Optional;
 /** Asset-backed currency only: no emerald/fire-charge substitution while the icon is pending. */
 public final class RemnantTrades {
     public static final ResourceLocation CURRENCY = new ResourceLocation("forbidden_hex", "forbidden_hex_ember_gem");
-    static final int REVISION = 3;
+    static final int REVISION = 4;
     private RemnantTrades() { }
 
     public static Optional<Item> currency() { return BuiltInRegistries.ITEM.getOptional(CURRENCY); }
@@ -73,10 +75,31 @@ public final class RemnantTrades {
 
     /** Append extensions to legacy merchant NBT without resetting trades already used by the player. */
     static void extend(WitheredRemnantEntity resident, MerchantOffers saved, Item currency) {
-        for (var offer : create(resident.profession(), currency)) {
+        appendMissing(saved, create(resident.profession(), currency));
+    }
+
+    private static void appendMissing(MerchantOffers saved, MerchantOffers additions) {
+        for (var offer : additions) {
             if (saved.stream().noneMatch(existing -> existing.getBaseCostA().is(offer.getBaseCostA().getItem())
                     && existing.getResult().is(offer.getResult().getItem()))) saved.add(offer);
         }
+    }
+
+    static void addLocalOffers(WitheredRemnantEntity resident, MerchantOffers saved, Item currency) {
+        if (!resident.level().dimension().equals(EmberGate.EMBER)) return;
+        MerchantOffers offers = new MerchantOffers();
+        switch (resident.profession()) {
+            case GROCER -> offers.add(offer(currency, 1, EmberMasonry.SALT.get().asItem(), 3));
+            case COOK -> offers.add(offer(EmberMasonry.SALT.get().asItem(), 8, currency, 1));
+            case HERDER -> offers.add(offer(currency, 1, UpperFarmContent.WITHERED_MUTTON.get(), 3));
+            case FARMER -> offers.add(offer(EmberMasonry.CLAY.get().asItem(), 32, currency, 1));
+            case WEAVER -> offers.add(offer(currency, 1, UpperFarmContent.EMBER_WOOL.get().asItem(), 4));
+            case ARTISAN -> {
+                offers.add(offer(EmberMasonry.SULFUR.get().asItem(), 4, currency, 1));
+                offers.add(offer(currency, 2, EmberMasonry.GLASS.get().asItem(), 6));
+            }
+        }
+        appendMissing(saved, offers);
     }
 
     static void rotateSeed(MerchantOffers offers) {

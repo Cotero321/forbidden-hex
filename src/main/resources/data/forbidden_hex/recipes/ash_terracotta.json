@@ -1,0 +1,9 @@
+{
+  "type": "minecraft:smelting",
+  "ingredient": {
+    "item": "forbidden_hex:ash_clay"
+  },
+  "result": "minecraft:terracotta",
+  "experience": 0.35,
+  "cookingtime": 200
+}

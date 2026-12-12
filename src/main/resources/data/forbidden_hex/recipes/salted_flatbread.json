@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "forbidden_hex:ember_salt"
+    },
+    {
+      "item": "forbidden_hex:ash_wheat"
+    },
+    {
+      "item": "forbidden_hex:ash_wheat"
+    },
+    {
+      "item": "forbidden_hex:ash_wheat"
+    },
+    {
+      "item": "forbidden_hex:ash_wheat"
+    }
+  ],
+  "result": {
+    "item": "forbidden_hex:ash_flatbread",
+    "count": 3
+  }
+}
