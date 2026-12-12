@@ -3,6 +3,7 @@ package com.example.akaishi.forbidden.forge.magic.visual.rework;
 import com.example.akaishi.forbidden.magic.rework.ReworkProjectiles;
 import com.example.akaishi.forbidden.magic.rework.ReworkWorldAmounts;
 import com.ssakuracotero.umbralib.api.client.render.PostCompositeLayer.Frame;
+import net.minecraft.core.BlockPos;
 import net.minecraft.client.renderer.MultiBufferSource.BufferSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
@@ -39,13 +40,16 @@ final class InkStates {
                     if ((e.reason() & 1<<i)==0) continue;
                     double a=phase+Math.PI*2*i/branches;
                     Vec3 at=origin.add(Math.cos(a)*radius,0,Math.sin(a)*radius);
-                    if (!frame.level().hasChunkAt(net.minecraft.core.BlockPos.containing(at))
-                            || !frame.level().getBlockState(net.minecraft.core.BlockPos.containing(at)).getCollisionShape(frame.level(),net.minecraft.core.BlockPos.containing(at)).isEmpty()) continue;
+                    BlockPos block = BlockPos.containing(at);
+                    if (!frame.level().hasChunkAt(block)) continue;
+                    var shape = frame.level().getBlockState(block).getCollisionShape(frame.level(),block);
+                    Vec3 local = at.subtract(block.getX(),block.getY(),block.getZ());
+                    if (shape.toAabbs().stream().anyMatch(box -> box.inflate(1e-7).contains(local))) continue;
                     var nib=new Matrix4f(matrix).translate((float)(at.x-origin.x),(float)(at.y-origin.y),(float)(at.z-origin.z))
                             .rotate(frame.camera().rotation()).rotateZ((float)a);
                     body(buffers,nib,style.inkId(),.13f,alpha,rgb);
                     if (detail>.5f) {
-                        var tail=new Vec3(-Math.sin(a)*.2,0,Math.cos(a)*.2);
+                        var tail=new Vec3(Math.sin(a)*.2,0,-Math.cos(a)*.2);
                         ribbon(buffers,new Matrix4f(matrix).translate((float)(at.x-origin.x),(float)(at.y-origin.y),(float)(at.z-origin.z)),
                                 tail,frame.camera().getPosition().subtract(at),rgb,alpha*.5f,.025f,dark);
                     }
