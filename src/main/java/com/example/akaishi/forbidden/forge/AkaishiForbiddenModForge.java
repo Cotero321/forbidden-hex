@@ -42,6 +42,7 @@ import com.example.akaishi.forbidden.forge.nether.WitheredZombifiedPiglinSpawnRe
 import com.example.akaishi.forbidden.forge.nether.WitheredMountainHorseSpawnRegistration;
 import com.example.akaishi.forbidden.nether.ecology.GraytailRockRatEntity;
 import com.example.akaishi.forbidden.nether.ecology.CrystalCrab;
+import com.example.akaishi.forbidden.nether.ecology.AshDeer;
 import com.example.akaishi.forbidden.nether.ecology.AshBeetleEntity;
 import com.example.akaishi.forbidden.nether.ecology.EmberMothEntity;
 import com.example.akaishi.forbidden.nether.ecology.CinderFeatherCrowEntity;
@@ -144,6 +145,7 @@ public final class AkaishiForbiddenModForge {
         modBus.addListener(com.example.akaishi.forbidden.forge.magic.SpellDamageEvents::attributes);
         modBus.addListener(GraytailRockRatSpawnRegistration::register);
         modBus.addListener(CrystalCrab::placements);
+        modBus.addListener(AshDeer::placements);
         modBus.addListener(AshBeetleSpawnRegistration::register);
         modBus.addListener(EmberMothSpawnRegistration::register);
         modBus.addListener(CinderFeatherCrowSpawnRegistration::register);
@@ -171,6 +173,7 @@ public final class AkaishiForbiddenModForge {
             event.put(AkaishiForbiddenEntities.CINDER_FEATHER_CROW.get(), CinderFeatherCrowEntity.createAttributes().build());
             event.put(AkaishiForbiddenEntities.GRAY_CROW.get(), CinderFeatherCrowEntity.createAttributes().build());
             event.put(AkaishiForbiddenEntities.CRYSTAL_CRAB.get(), CrystalCrab.attributes().build());
+            event.put(AkaishiForbiddenEntities.ASH_DEER.get(), AshDeer.attributes().build());
             event.put(AkaishiForbiddenEntities.GRAY_MANE_HUNTER.get(), GrayManeHunterEntity.createAttributes().build());
             event.put(AkaishiForbiddenEntities.WITHERED_PIG.get(), WitheredPigEntity.createAttributes().build());
             event.put(AkaishiForbiddenEntities.WITHERED_COW.get(), WitheredCowEntity.createAttributes().build());

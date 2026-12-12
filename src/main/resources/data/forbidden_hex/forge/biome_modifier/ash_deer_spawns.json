@@ -1,0 +1,7 @@
+{
+  "type": "forge:add_spawns",
+  "biomes": ["forbidden_hex:ember/wastes", "forbidden_hex:ember/grove"],
+  "spawners": [
+    {"type": "forbidden_hex:ash_deer", "weight": 6, "minCount": 2, "maxCount": 4}
+  ]
+}

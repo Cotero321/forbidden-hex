@@ -38,6 +38,7 @@ import net.minecraft.client.renderer.entity.WitherSkullRenderer;
 import net.minecraftforge.client.event.RegisterGuiOverlaysEvent;
 import com.example.akaishi.forbidden.forge.nether.GraytailRockRatRenderer;
 import com.example.akaishi.forbidden.forge.nether.CrystalCrabRenderer;
+import com.example.akaishi.forbidden.forge.nether.AshDeerRenderer;
 import com.example.akaishi.forbidden.forge.nether.AshBeetleRenderer;
 import com.example.akaishi.forbidden.forge.nether.EmberMothRenderer;
 import com.example.akaishi.forbidden.forge.nether.CinderFeatherCrowRenderer;
@@ -133,6 +134,7 @@ public final class AkaishiForbiddenClientSetup {
         EntityRenderers.register(AkaishiForbiddenEntities.CINDER_FEATHER_CROW.get(), CinderFeatherCrowRenderer::new);
         EntityRenderers.register(AkaishiForbiddenEntities.GRAY_CROW.get(), CinderFeatherCrowRenderer::new);
         EntityRenderers.register(AkaishiForbiddenEntities.CRYSTAL_CRAB.get(), CrystalCrabRenderer::new);
+        EntityRenderers.register(AkaishiForbiddenEntities.ASH_DEER.get(), AshDeerRenderer::new);
         EntityRenderers.register(AkaishiForbiddenEntities.GRAY_MANE_HUNTER.get(), GrayManeHunterRenderer::new);
         EntityRenderers.register(AkaishiForbiddenEntities.WITHERED_PIG.get(), WitheredPigRenderer::new);
         EntityRenderers.register(AkaishiForbiddenEntities.WITHERED_COW.get(), WitheredCowRenderer::new);
