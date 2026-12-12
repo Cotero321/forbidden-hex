@@ -79,10 +79,16 @@ public final class EmberSettlement {
     static boolean nearSurfaceWell(long seed, Climate.Sampler sampler, int x, int z) {
         // 56 blocks of village, up to 60 of lava and 48 of clear ground.
         int margin = 164;
-        for (int rx = Math.floorDiv(x-margin, CELL*16); rx <= Math.floorDiv(x+margin, CELL*16); rx++) {
-            for (int rz = Math.floorDiv(z+32-margin, CELL*16); rz <= Math.floorDiv(z+32+margin, CELL*16); rz++) {
+        // The second exit at (+64,+96) can lie across the vent's cell boundary.
+        int eastMargin = 116;
+        for (int rx = Math.floorDiv(x-64-eastMargin, CELL*16); rx <= Math.floorDiv(x+margin, CELL*16); rx++) {
+            for (int rz = Math.floorDiv(z-96-eastMargin, CELL*16); rz <= Math.floorDiv(z+32+margin, CELL*16); rz++) {
                 BlockPos site = villageSite(seed, sampler, rx, rz);
-                if (site != null && Math.abs(site.getX()-x) <= margin && Math.abs(site.getZ()-32-z) <= margin)
+                if (site == null) continue;
+                if (Math.abs(site.getX()-x) <= margin && Math.abs(site.getZ()-32-z) <= margin)
+                    return true;
+                if (Math.abs(site.getX()+64-x) <= eastMargin && Math.abs(site.getZ()+96-z) <= eastMargin
+                        && hasCity(seed, rx, rz))
                     return true;
             }
         }

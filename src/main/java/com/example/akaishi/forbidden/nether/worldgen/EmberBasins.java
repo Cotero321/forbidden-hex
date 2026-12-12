@@ -13,7 +13,7 @@ import net.minecraft.world.level.levelgen.DensityFunction;
 import net.minecraft.world.level.levelgen.Heightmap;
 
 /** The same continuous fields drive the biome source and the shores on both sides of a chunk edge. */
-final class EmberBasins {
+public final class EmberBasins {
     private EmberBasins() {}
 
     record Vent(int x, int z, boolean dormant, int rim, int turn) {}
@@ -41,11 +41,19 @@ final class EmberBasins {
     }
 
     static boolean nearVent(WorldGenLevel world, ChunkPos chunk, int radius) {
-        var sampler = world.getLevel().getChunkSource().randomState().sampler();
-        int x = chunk.getMiddleBlockX(), z = chunk.getMiddleBlockZ();
+        return nearVent(world.getLevel(), chunk.getMiddleBlockX(), chunk.getMiddleBlockZ(), radius);
+    }
+
+    public static boolean unsafeGateSite(net.minecraft.server.level.ServerLevel level, int x, int z) {
+        // 60 blocks to the last lava source, 48 clear blocks and the gate apron.
+        return nearVent(level, x, z, 120);
+    }
+
+    private static boolean nearVent(net.minecraft.server.level.ServerLevel level, int x, int z, int radius) {
+        var sampler = level.getChunkSource().randomState().sampler();
         for (int i = Math.floorDiv(x-radius,320); i <= Math.floorDiv(x+radius,320); i++) {
             for (int j = Math.floorDiv(z-radius,320); j <= Math.floorDiv(z+radius,320); j++) {
-                var vent = vent(world.getSeed(), sampler, new ChunkPos(i*20,j*20));
+                var vent = vent(level.getSeed(), sampler, new ChunkPos(i*20,j*20));
                 if (vent != null && Math.hypot(x-vent.x,z-vent.z) < radius) return true;
             }
         }

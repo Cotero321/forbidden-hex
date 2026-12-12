@@ -1,5 +1,6 @@
 package com.example.akaishi.forbidden.ember;
 
+import com.example.akaishi.forbidden.nether.worldgen.EmberBasins;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.WeakHashMap;
@@ -181,11 +182,14 @@ public final class GateNetwork extends SavedData {
     }
 
     private static BlockPos buildStation(ServerLevel level, BlockPos origin, GateBuild build) {
-        for (int radius : new int[]{0,12,24,48,72,96}) for (int i=0; i<(radius==0 ? 1 : 4); i++) {
+        int attempts = 0;
+        for (int radius : new int[]{0,12,24,48,72,96,128,160,192}) for (int i=0; i<(radius==0 ? 1 : 4); i++) {
             int x = origin.getX() + (i==0 ? radius : i==1 ? -radius : 0);
             int z = origin.getZ() + (i==2 ? radius : i==3 ? -radius : 0);
             if (!level.getWorldBorder().isWithinBounds(new BlockPos(x-4,0,z-4))
                     || !level.getWorldBorder().isWithinBounds(new BlockPos(x+4,0,z+4))) continue;
+            if (EmberBasins.unsafeGateSite(level, x, z)) continue;
+            if (++attempts > 21) return null; // Keep the original worst-case chunk loading budget.
             // Level.getHeight returns the build floor for an unloaded column.
             for (int cx = (x-3) >> 4; cx <= (x+3) >> 4; cx++)
                 for (int cz = (z-4) >> 4; cz <= (z+2) >> 4; cz++) level.getChunk(cx, cz);

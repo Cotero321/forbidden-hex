@@ -69,7 +69,7 @@ public final class EmberRuins extends Feature<NoneFeatureConfiguration> {
             }
         }
         if (y > 240 || y < -232) return false;
-        if (y == surface && EmberBasins.nearVent(world, chunk, 120)) return false;
+        if (y == surface && EmberBasins.unsafeGateSite(world.getLevel(), center.getX(), center.getZ())) return false;
         BlockPos core = center.atY(y);
         if (!fits(world, core)) return false;
         platform(world, core);
