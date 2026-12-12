@@ -47,7 +47,7 @@ final class ReworkDirectVisuals {
         var pose = frame.poseStack();
         boolean burst = InkFlight.burst(descriptor) && (event.phase()==ReworkCastFx.Phase.COMMIT
                 || event.phase()==ReworkCastFx.Phase.PULSE);
-        boolean atOutlet = burst || switch (event.phase()) { case CHARGE, COMMIT, FAIL -> true; default -> false; };
+        boolean atOutlet = burst || switch (event.phase()) { case CHARGE, HOLD, COMMIT, FAIL -> true; default -> false; };
         float detail = ClientVisualBudget.detailScale(level, atOutlet ? event.a() : event.b());
         if (detail <= 0) return;
         var outlet = event.a();
@@ -69,7 +69,7 @@ final class ReworkDirectVisuals {
         pose.pushPose();
         try {
             pose.translate(relative.x,relative.y,relative.z);
-            if (event.phase().visualOnly() && event.phase()!=ReworkCastFx.Phase.TRACE) {
+            if (event.phase().visualOnly() && event.phase()!=ReworkCastFx.Phase.TRACE && event.phase()!=ReworkCastFx.Phase.HOLD) {
                 InkStates.paint(frame,buffers,cue,age,detail,origin);
                 return;
             }
@@ -103,6 +103,21 @@ final class ReworkDirectVisuals {
             pose.mulPose(frame.camera().rotation());
             var matrix=pose.last().pose();
             switch (event.phase()) {
+                case HOLD -> {
+                    float held = Math.min(30, event.reason() + age);
+                    float fill = held / 30;
+                    float radius = .15f - .07f * fill;
+                    float opacity = Math.min(1, cue.ticks() - age) * (.35f + .4f * fill);
+                    ring(buffers,matrix,radius,radius*.88f,opacity,ink,dark);
+                    body(buffers,matrix,style.inkId(),.025f+.035f*fill,opacity,ink);
+                    if (detail>.5f) {
+                        for (int index=0; index<3; index++) {
+                            float angle=index*2.0944f+held*.065f;
+                            var nib=new Matrix4f(matrix).translate((float)Math.cos(angle)*radius,(float)Math.sin(angle)*radius,0).rotateZ(angle);
+                            body(buffers,nib,style.inkId(),.022f,opacity*.7f,ink);
+                        }
+                    }
+                }
                 case CHARGE, COMMIT -> {
                     boolean charge=event.phase()==ReworkCastFx.Phase.CHARGE;
                     float radius=charge?.05f+.05f*progress:.10f+.12f*progress;

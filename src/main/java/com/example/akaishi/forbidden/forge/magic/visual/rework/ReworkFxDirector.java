@@ -172,7 +172,7 @@ public final class ReworkFxDirector {
         if (!event.phase().visualOnly())
             com.example.akaishi.forbidden.forge.magic.sound.WordSoundPlayer.cast(event,style.descriptor(),level.getGameTime());
         if (event.phase()==ReworkCastFx.Phase.SOUND) return;
-        if (event.phase()==ReworkCastFx.Phase.ORBIT || event.phase()==ReworkCastFx.Phase.ARM
+        if (event.phase()==ReworkCastFx.Phase.HOLD || event.phase()==ReworkCastFx.Phase.ORBIT || event.phase()==ReworkCastFx.Phase.ARM
                 || event.phase()==ReworkCastFx.Phase.PULSE && InkFlight.burst(style.descriptor()))
             CUES.removeIf(cue -> cue.event().session().equals(event.session()) && cue.event().phase()==event.phase());
         if (event.phase()==ReworkCastFx.Phase.COMMIT || event.phase()==ReworkCastFx.Phase.FAIL)
@@ -183,6 +183,7 @@ public final class ReworkFxDirector {
                 || event.phase()==ReworkCastFx.Phase.APPLIED && descriptor.effects().get(event.effectIndex()).motif().primitive().equals("existing_ward"))) return;
         int ticks=switch(event.phase()) {
             case CHARGE -> descriptor==null?4:descriptor.windupTicks();
+            case HOLD -> 6;
             case COMMIT -> descriptor!=null && descriptor.timing().stream().anyMatch(layer -> layer.primitive().equals("quick_flash"))?2:4;
             case ORBIT -> 22;
             case ARM -> Math.max(1,Math.min(100,event.reason()));

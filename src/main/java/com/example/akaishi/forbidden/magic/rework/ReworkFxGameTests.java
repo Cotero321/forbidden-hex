@@ -29,7 +29,7 @@ public final class ReworkFxGameTests {
                 for (var phase : new ReworkCastFx.Phase[] {ReworkCastFx.Phase.TRACE, ReworkCastFx.Phase.LINK})
                     helper.assertTrue(event.retainsAfterStop(phase) == (stop == ReworkCastSessions.Stop.COMPLETE),
                             "Historical stroke retention after " + stop);
-                for (var phase : new ReworkCastFx.Phase[] {ReworkCastFx.Phase.ORBIT, ReworkCastFx.Phase.ARM, ReworkCastFx.Phase.ECHO})
+                for (var phase : new ReworkCastFx.Phase[] {ReworkCastFx.Phase.ORBIT, ReworkCastFx.Phase.ARM, ReworkCastFx.Phase.ECHO, ReworkCastFx.Phase.HOLD})
                     helper.assertTrue(!event.retainsAfterStop(phase), "Live state survived STOP " + phase);
                 buffer.clear();
                 event.encode(buffer);

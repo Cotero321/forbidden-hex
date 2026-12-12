@@ -20,10 +20,10 @@ import java.util.function.Consumer;
 public record ReworkCastFx(UUID session, int revision, Phase phase, long worldTick, int casterId,
                            InteractionHand hand, Vec3 a, Vec3 b, int targetId, int effectIndex,
                            float amountRatio, int planDigest, short reason) {
-    public enum Phase { BEGIN, CHARGE, COMMIT, PULSE, HIT, APPLIED, RESISTED, FAIL, STOP, SOUND, TRACE, LINK, ORBIT, ARM, ECHO, EROSION;
+    public enum Phase { BEGIN, CHARGE, COMMIT, PULSE, HIT, APPLIED, RESISTED, FAIL, STOP, SOUND, TRACE, LINK, ORBIT, ARM, ECHO, EROSION, HOLD;
         public boolean visualOnly() {
             return switch (this) {
-                case TRACE, LINK, ORBIT, ARM, ECHO, EROSION -> true;
+                case TRACE, LINK, ORBIT, ARM, ECHO, EROSION, HOLD -> true;
                 default -> false;
             };
         }
@@ -102,6 +102,7 @@ public record ReworkCastFx(UUID session, int revision, Phase phase, long worldTi
         if (revision < 1 || phase >= PHASES.length || hand > 1 || index > 1 || !(amount >= 0 && amount <= 1)
                 || !(start.distanceToSqr(end) <= 128d * 128d)
                 || PHASES[phase] == Phase.ORBIT && (reason < 1 || reason > 7)
+                || PHASES[phase] == Phase.HOLD && (reason < 0 || reason >= 60 || target != -1 || amount != 0)
                 || PHASES[phase] == Phase.EROSION && (target < 0 || reason < 0 || reason >= 4
                     || digest < 0 || digest >= com.example.akaishi.forbidden.magic.table.MagicInkTable.order().size())
                 || PHASES[phase] == Phase.TRACE && (reason < 0 || reason >= ReworkSchedule.MAX_PULSES
@@ -222,7 +223,7 @@ public record ReworkCastFx(UUID session, int revision, Phase phase, long worldTi
                 if (caster.level() == level && caster.isAlive() && !caster.isRemoved())
                     sound(Sound.CHANNEL_STOP, caster.getEyePosition());
             }
-            if (resultsOnly && phase != Phase.STOP && phase != Phase.SOUND) {
+            if (resultsOnly && phase != Phase.STOP && phase != Phase.SOUND && phase != Phase.HOLD) {
                 if (phase != Phase.HIT && phase != Phase.APPLIED) return;
                 phase = Phase.SOUND;
                 reason = (short) Sound.RESULT.ordinal();

@@ -63,6 +63,7 @@ public final class ReworkWandCasting {
         private void refresh(ServerPlayer owner, long now, long elapsed) {
             if (refreshed == Long.MIN_VALUE || now - refreshed >= 5) {
                 refreshed = now;
+                stream.origin(ReworkCastFx.Phase.HOLD, (short) Math.min(59, elapsed));
                 stream.sound(ReworkCastFx.Sound.HOLD_CHARGE, owner.getEyePosition());
             }
             if (!ready && elapsed >= CHARGE_TICKS) {
