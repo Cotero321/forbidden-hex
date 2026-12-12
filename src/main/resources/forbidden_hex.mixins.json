@@ -7,6 +7,7 @@
   "refmap": "forbidden_hex.refmap.json",
   "mixins": [
     "EmberLevelMixin",
+    "EmberIceMixin",
     "EmberRitualMixin",
     "EmberTravelMixin",
     "LightningVisualOnlyAccessor",

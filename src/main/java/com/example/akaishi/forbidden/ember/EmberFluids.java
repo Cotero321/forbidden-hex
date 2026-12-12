@@ -23,11 +23,14 @@ public final class EmberFluids {
     private EmberFluids() {}
 
     public static boolean forbidden(BlockState state) {
+        // Open cauldrons encode their contents in the block ID, not the fluid state.
+        if (state.is(Blocks.WATER_CAULDRON)) return true;
         var fluid = state.getFluidState();
         return !fluid.isEmpty() && !Fluids.LAVA.isSame(fluid.getType()) && !UpperFluidContent.isSinkingWater(fluid);
     }
 
     public static BlockState dry(BlockState state) {
+        if (state.is(Blocks.WATER_CAULDRON)) return Blocks.CAULDRON.defaultBlockState();
         if (state.hasProperty(BlockStateProperties.WATERLOGGED)) {
             var dry = state.setValue(BlockStateProperties.WATERLOGGED, false);
             if (dry.getFluidState().isEmpty()) return dry;
