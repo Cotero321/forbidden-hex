@@ -1,0 +1,15 @@
+{
+  "type": "forge:add_spawns",
+  "biomes": [
+    "forbidden_hex:ember/peaks",
+    "forbidden_hex:ember/wastes"
+  ],
+  "spawners": [
+    {
+      "type": "forbidden_hex:ember_hound",
+      "weight": 5,
+      "minCount": 1,
+      "maxCount": 1
+    }
+  ]
+}

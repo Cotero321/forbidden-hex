@@ -56,6 +56,7 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import com.example.akaishi.forbidden.nether.ecology.WitheredZombifiedPiglinEntity;
 import com.example.akaishi.forbidden.nether.ecology.WitheredMountainHorseEntity;
 import com.example.akaishi.forbidden.nether.ecology.MountainHorseDashInput;
+import com.example.akaishi.forbidden.nether.ecology.EmberPredator;
 import com.example.akaishi.forbidden.nether.ecology.ObsidianAmbushLizardEntity;
 import com.example.akaishi.forbidden.forge.nether.ObsidianAmbushLizardSpawnRegistration;
 import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
@@ -152,6 +153,13 @@ public final class AkaishiForbiddenModForge {
         modBus.addListener(WitheredZoglinSpawnRegistration::register);
         modBus.addListener(UpperHostileSpawns::register);
         modBus.addListener(WitheredZombifiedPiglinSpawnRegistration::register);
+        modBus.addListener((net.minecraftforge.event.entity.SpawnPlacementRegisterEvent event) -> {
+            for (var entry : java.util.List.of(AkaishiForbiddenEntities.MOLTSPINE, AkaishiForbiddenEntities.EMBER_HOUND)) {
+                event.register(entry.get(), net.minecraft.world.entity.SpawnPlacements.Type.ON_GROUND,
+                        net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                        EmberPredator::spawn, net.minecraftforge.event.entity.SpawnPlacementRegisterEvent.Operation.REPLACE);
+            }
+        });
         modBus.addListener(ObsidianAmbushLizardSpawnRegistration::register);
         modBus.addListener(WitheredMountainHorseSpawnRegistration::register);
         modBus.addListener((EntityAttributeCreationEvent event) -> {
@@ -166,6 +174,8 @@ public final class AkaishiForbiddenModForge {
             event.put(AkaishiForbiddenEntities.WITHERED_HOGLIN.get(), WitheredHoglinEntity.createAttributes().build());
             event.put(AkaishiForbiddenEntities.WITHERED_ZOGLIN.get(), WitheredZoglinEntity.createAttributes().build());
             event.put(AkaishiForbiddenEntities.WITHERED_ZOMBIFIED_PIGLIN.get(), WitheredZombifiedPiglinEntity.createAttributes().build());
+            event.put(AkaishiForbiddenEntities.MOLTSPINE.get(), EmberPredator.attributes(true));
+            event.put(AkaishiForbiddenEntities.EMBER_HOUND.get(), EmberPredator.attributes(false));
             event.put(AkaishiForbiddenEntities.OBSIDIAN_AMBUSH_LIZARD.get(), ObsidianAmbushLizardEntity.createAttributes().build());
             event.put(AkaishiForbiddenEntities.REMNANT_WALKER.get(), UpperHostileEntity.attributes(22, 0.23, 4, 24).build());
             event.put(AkaishiForbiddenEntities.REMNANT_SKELETON.get(), UpperHostileEntity.attributes(18, 0.24, 3, 24).build());

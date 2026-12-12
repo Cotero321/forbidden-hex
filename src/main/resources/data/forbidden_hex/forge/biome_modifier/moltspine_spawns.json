@@ -1,0 +1,15 @@
+{
+  "type": "forge:add_spawns",
+  "biomes": [
+    "forbidden_hex:ember/ash_caves",
+    "forbidden_hex:ember/ossuary"
+  ],
+  "spawners": [
+    {
+      "type": "forbidden_hex:moltspine",
+      "weight": 5,
+      "minCount": 1,
+      "maxCount": 1
+    }
+  ]
+}

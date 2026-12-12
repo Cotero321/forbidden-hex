@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    "forbidden_hex:scorched_crust",
+    "forbidden_hex:forbidden_hex_ash_soil",
+    "forbidden_hex:forbidden_hex_ashen_turf",
+    "forbidden_hex:forbidden_hex_packed_ash"
+  ]
+}

@@ -40,6 +40,7 @@ import com.example.akaishi.forbidden.nether.ecology.WitheredHoglinEntity;
 import com.example.akaishi.forbidden.nether.ecology.WitheredZoglinEntity;
 import com.example.akaishi.forbidden.nether.ecology.WitheredZombifiedPiglinEntity;
 import com.example.akaishi.forbidden.nether.ecology.WitheredMountainHorseEntity;
+import com.example.akaishi.forbidden.nether.ecology.EmberPredator;
 import com.example.akaishi.forbidden.nether.ecology.ObsidianAmbushLizardEntity;
 import com.example.akaishi.forbidden.nether.ecology.IncinerationBombEntity;
 import com.example.akaishi.forbidden.nether.ecology.IncinerationSpiritEntity;
@@ -91,6 +92,7 @@ public final class AkaishiForbiddenEntities {
     public static RegistrySupplier<EntityType<WitheredZoglinEntity>> WITHERED_ZOGLIN;
     public static RegistrySupplier<EntityType<WitheredZombifiedPiglinEntity>> WITHERED_ZOMBIFIED_PIGLIN;
     public static RegistrySupplier<EntityType<WitheredMountainHorseEntity>> WITHERED_MOUNTAIN_HORSE;
+    public static RegistrySupplier<EntityType<EmberPredator>> MOLTSPINE, EMBER_HOUND;
     public static RegistrySupplier<EntityType<ObsidianAmbushLizardEntity>> OBSIDIAN_AMBUSH_LIZARD;
     public static RegistrySupplier<EntityType<WitheredRemnantEntity>> WITHERED_REMNANT;
     public static RegistrySupplier<EntityType<IncinerationSpiritEntity>> INCINERATION_SPIRIT;
@@ -248,6 +250,10 @@ public final class AkaishiForbiddenEntities {
                         .sized(WitheredMountainHorseEntity.WIDTH, WitheredMountainHorseEntity.HEIGHT).updateInterval(1)
                         .clientTrackingRange(10)
                         .build("withered_mountain_horse"));
+        MOLTSPINE = entity("moltspine", () -> EntityType.Builder.of(EmberPredator::new, MobCategory.MONSTER)
+                .sized(1.55F, 1.25F).clientTrackingRange(8).updateInterval(2).build("moltspine"));
+        EMBER_HOUND = entity("ember_hound", () -> EntityType.Builder.of(EmberPredator::new, MobCategory.MONSTER)
+                .sized(1.2F, 1.8F).clientTrackingRange(8).updateInterval(2).build("ember_hound"));
         OBSIDIAN_AMBUSH_LIZARD = entity("obsidian_ambush_lizard", () -> EntityType.Builder
                 .of(ObsidianAmbushLizardEntity::new, MobCategory.CREATURE)
                 .sized(ObsidianAmbushLizardEntity.WIDTH, ObsidianAmbushLizardEntity.HEIGHT)

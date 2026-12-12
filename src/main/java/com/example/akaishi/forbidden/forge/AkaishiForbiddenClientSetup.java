@@ -49,6 +49,7 @@ import com.example.akaishi.forbidden.forge.nether.WitheredZoglinRenderer;
 import com.example.akaishi.forbidden.forge.nether.WitheredZombifiedPiglinRenderer;
 import com.example.akaishi.forbidden.forge.nether.WitheredMountainHorseRenderer;
 import com.example.akaishi.forbidden.forge.client.MountainHorseKeybind;
+import com.example.akaishi.forbidden.forge.nether.EmberPredatorRenderer;
 import com.example.akaishi.forbidden.forge.nether.ObsidianAmbushLizardRenderer;
 import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
 import net.minecraftforge.client.event.ModelEvent;
@@ -136,6 +137,8 @@ public final class AkaishiForbiddenClientSetup {
         EntityRenderers.register(AkaishiForbiddenEntities.WITHERED_HOGLIN.get(), WitheredHoglinRenderer::new);
         EntityRenderers.register(AkaishiForbiddenEntities.WITHERED_ZOGLIN.get(), WitheredZoglinRenderer::new);
         EntityRenderers.register(AkaishiForbiddenEntities.WITHERED_ZOMBIFIED_PIGLIN.get(), WitheredZombifiedPiglinRenderer::new);
+        EntityRenderers.register(AkaishiForbiddenEntities.MOLTSPINE.get(), ctx -> new EmberPredatorRenderer(ctx, "moltspine"));
+        EntityRenderers.register(AkaishiForbiddenEntities.EMBER_HOUND.get(), ctx -> new EmberPredatorRenderer(ctx, "ember_hound"));
         EntityRenderers.register(AkaishiForbiddenEntities.OBSIDIAN_AMBUSH_LIZARD.get(), ObsidianAmbushLizardRenderer::new);
         com.example.akaishi.forbidden.forge.nether.UpperHostileRenderers.register();
         EntityRenderers.register(AkaishiForbiddenEntities.WITHERED_MOUNTAIN_HORSE.get(), WitheredMountainHorseRenderer::new);
