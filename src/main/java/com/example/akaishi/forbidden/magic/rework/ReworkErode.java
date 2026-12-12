@@ -158,7 +158,7 @@ public final class ReworkErode {
 
     private static void tick(LivingEntity target, long now, ServerPlayer known) {
         if (!(target.level() instanceof ServerLevel level)) return;
-        record Due(CompoundTag state, float amount) {}
+        record Due(CompoundTag state, float amount, int index) {}
         List<Due> due = new ArrayList<>();
         ListTag kept = new ListTag();
         for (CompoundTag inst : instances(target)) {
@@ -166,7 +166,7 @@ public final class ReworkErode {
             while (next < PULSES) {
                 long at = inst.getLong("Start") + (long) next * inst.getInt("Interval");
                 if (at > now) break;
-                if (now - at <= LATE_TOLERANCE_TICKS) due.add(new Due(inst, pulseAmount(inst, next)));
+                if (now - at <= LATE_TOLERANCE_TICKS) due.add(new Due(inst, pulseAmount(inst, next), next));
                 next++; // Run or missed: either way this pulse's share is consumed.
             }
             inst.putInt("Next", next);
@@ -184,7 +184,9 @@ public final class ReworkErode {
                 float saved = inst.getFloat("ArmorIgnore");
                 ExactValue armorIgnore = Float.isFinite(saved) && saved > 0
                         ? ReworkWorldAmounts.binary(Math.min(.25f, saved)) : ExactValue.ZERO;
-                target.hurt(ReworkDamageTypes.source(level, caster, inst.getString("Ink"), armorIgnore), pulse.amount());
+                String ink = inst.getString("Ink");
+                if (target.hurt(ReworkDamageTypes.source(level, caster, ink, armorIgnore), pulse.amount()))
+                    ReworkCastFx.erosion(level, target, ink, pulse.index());
             }
             catch (IllegalArgumentException unknownInk) { /* A stale ink id never deals untyped damage. */ }
         }

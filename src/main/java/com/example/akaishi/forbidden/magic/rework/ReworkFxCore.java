@@ -63,7 +63,7 @@ public final class ReworkFxCore {
                 tag.getString("source"), inks.getAllKeys().stream().collect(Collectors.toMap(key -> key, inks::getString)),
                 integers(tag.getCompound("capacities")), tag.getInt("packages"), tag.getInt("charged"), sanity(tag),
                 tag.getBoolean("third"), variants);
-        return ReworkFxDescriptor.compile(ReworkPlanCompiler.compile(request));
+        return ReworkFxDescriptor.compile(ReworkPlanCompiler.compile(request), request.wordInks());
     }
 
     private static ExactValue sanity(CompoundTag tag) {

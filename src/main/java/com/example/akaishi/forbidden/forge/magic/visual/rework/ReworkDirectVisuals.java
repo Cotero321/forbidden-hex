@@ -22,7 +22,7 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.client.event.RenderLevelStageEvent;
+import com.ssakuracotero.umbralib.api.client.render.PostCompositeLayer.Frame;
 import org.joml.Matrix4f;
 
 import java.util.List;
@@ -38,21 +38,27 @@ final class ReworkDirectVisuals {
         return SpellVisual.assemble(effect.word(), "instant", effect.ink(), descriptor.source(), 1, 1, 1, List.of(effect.word()));
     }
 
-    static void paint(ClientLevel level, RenderLevelStageEvent frame, MultiBufferSource.BufferSource buffers,
+    static void paint(ClientLevel level, Frame frame, MultiBufferSource.BufferSource buffers,
                       ReworkFxDirector.Cue cue, float age) {
         var event = cue.event();
         var style = cue.style();
         var descriptor = style.descriptor();
-        var camera = frame.getCamera().getPosition();
-        var pose = frame.getPoseStack();
-        boolean atOutlet = switch (event.phase()) { case CHARGE, COMMIT, FAIL -> true; default -> false; };
+        var camera = frame.camera().getPosition();
+        var pose = frame.poseStack();
+        boolean burst = InkFlight.burst(descriptor) && (event.phase()==ReworkCastFx.Phase.COMMIT
+                || event.phase()==ReworkCastFx.Phase.PULSE);
+        boolean atOutlet = burst || switch (event.phase()) { case CHARGE, COMMIT, FAIL -> true; default -> false; };
         float detail = ClientVisualBudget.detailScale(level, atOutlet ? event.a() : event.b());
         if (detail <= 0) return;
         var outlet = event.a();
         if ((atOutlet || event.phase()==ReworkCastFx.Phase.PULSE) && level.getEntity(event.casterId()) instanceof LivingEntity caster)
-            outlet = FxAnchor.outlet(level,caster,event.hand(),pose,frame.getProjectionMatrix(),camera,frame.getPartialTick());
+            outlet = FxAnchor.outlet(level,caster,event.hand(),pose,frame.projection(),camera,frame.partialTick());
         else if (atOutlet) return;
-        var origin = atOutlet ? outlet : event.b();
+        var origin = event.phase()==ReworkCastFx.Phase.ORBIT && level.getEntity(event.casterId()) instanceof LivingEntity owner
+                ? owner.getPosition(frame.partialTick()).add(0,owner.getBbHeight()*.55,0) : atOutlet ? outlet : event.b();
+        if (event.phase() == ReworkCastFx.Phase.EROSION
+                && level.getEntity(event.targetId()) instanceof LivingEntity target)
+            origin = target.getPosition(frame.partialTick()).add(0, target.getBbHeight() * .5, 0);
         var relative = origin.subtract(camera);
         float progress = FxEnvelope.smooth(age / cue.ticks());
         float alpha = 1 - progress;
@@ -62,6 +68,20 @@ final class ReworkDirectVisuals {
         pose.pushPose();
         try {
             pose.translate(relative.x,relative.y,relative.z);
+            if (event.phase().visualOnly() && event.phase()!=ReworkCastFx.Phase.TRACE) {
+                InkStates.paint(frame,buffers,cue,age,detail,origin);
+                return;
+            }
+            if (event.phase()==ReworkCastFx.Phase.TRACE) {
+                InkFlight.paint(frame,buffers,cue,age,detail);
+                return;
+            }
+            if (burst) {
+                var nib = new Matrix4f(pose.last().pose()).rotate(frame.camera().rotation());
+                InkFlight.release(buffers,nib,cue,age);
+                if (age < 3) body(buffers,nib,style.inkId(),.12f,1-age/3,ink);
+                return;
+            }
             if (event.phase()==ReworkCastFx.Phase.PULSE) {
                 if (style.delivery().equals(WordKey.ATTACH.label())) ribbon(buffers,pose.last().pose(),outlet.subtract(origin),camera.subtract(origin),ink,alpha);
                 return;
@@ -70,14 +90,14 @@ final class ReworkDirectVisuals {
                 pose.pushPose();
                 try {
                     pose.scale(.18f,.18f,.18f);
-                    SpellImpactVfx.paint(pose,buffers,cue.impact(),age/20f,frame.getCamera().rotation(),detail);
+                    SpellImpactVfx.paint(pose,buffers,cue.impact(),age/20f,frame.camera().rotation(),detail);
                 } finally {
                     pose.popPose();
                 }
                 if (detail>.5f) sparks(frame,buffers,event,age,detail,ink);
                 return;
             }
-            pose.mulPose(frame.getCamera().rotation());
+            pose.mulPose(frame.camera().rotation());
             var matrix=pose.last().pose();
             switch (event.phase()) {
                 case CHARGE, COMMIT -> {
@@ -100,7 +120,7 @@ final class ReworkDirectVisuals {
                     body(buffers,matrix,style.inkId(),radius*.65f,opacity,ink);
                 }
                 case RESISTED -> {
-                    var surface=buffers.getBuffer(EnergyRenderTypes.volume(false));
+                    var surface=buffers.getBuffer(EnergyRenderTypes.material(com.ssakuracotero.umbralib.api.client.render.VisualMaterials.EMISSIVE, EnergyGeometry.WHITE));
                     for(int segment=0;segment<3;segment++) EnergyGeometry.ringBand(surface,matrix,.30f,.36f,8,
                             segment*120,70,.5f*alpha,.5f*alpha,158/255f,158/255f,158/255f);
                 }
@@ -157,7 +177,7 @@ final class ReworkDirectVisuals {
         }
     }
 
-    private static void body(MultiBufferSource.BufferSource buffers,Matrix4f matrix,String inkId,float radius,float alpha,int rgb) {
+    static void body(MultiBufferSource.BufferSource buffers,Matrix4f matrix,String inkId,float radius,float alpha,int rgb) {
         if (inkId.isEmpty()) {
             dot(buffers,matrix,radius,alpha,rgb,false);
             return;
@@ -174,18 +194,18 @@ final class ReworkDirectVisuals {
             default -> SpellVfx.GLOW;
         };
         boolean dark=ReworkFxDescriptor.darkBody(inkId);
-        var surface=dark?RenderType.entityTranslucent(texture):EnergyRenderTypes.glow(texture);
+        var surface=dark?EnergyRenderTypes.material(com.ssakuracotero.umbralib.api.client.render.VisualMaterials.EMISSIVE,texture):EnergyRenderTypes.glow(texture);
         EnergyGeometry.texturedQuad(buffers.getBuffer(surface),matrix,radius,alpha,red(rgb),green(rgb),blue(rgb));
         if (dark) ring(buffers,matrix,radius,radius*.94f,alpha*.7f,
                 com.example.akaishi.forbidden.magic.particle.AkaishiMagicParticles.photonRgb(rgb),false);
     }
 
-    private static void sparks(RenderLevelStageEvent frame, MultiBufferSource.BufferSource buffers, ReworkCastFx event,
+    private static void sparks(Frame frame, MultiBufferSource.BufferSource buffers, ReworkCastFx event,
                                float age, float detail, int ink) {
         var axis=event.b().subtract(event.a()).normalize();
         var side=axis.cross(Math.abs(axis.y)<.9?new Vec3(0,1,0):new Vec3(1,0,0)).normalize();
         var up=side.cross(axis);
-        var pose=frame.getPoseStack();
+        var pose=frame.poseStack();
         int count=detail<1?2:5;
         for (int index=0; index<count; index++) {
             float local=age-index/(detail<1?1:2);
@@ -193,12 +213,16 @@ final class ReworkDirectVisuals {
             double angle=(event.session().getLeastSignificantBits()&255)*.025+index*2.4;
             var direction=axis.add(side.scale(Math.cos(angle)*.5)).add(up.scale(Math.sin(angle)*.5)).normalize();
             var offset=direction.scale(.06+.1*local);
-            var matrix=new Matrix4f(pose.last().pose()).translate((float)offset.x,(float)offset.y,(float)offset.z).rotate(frame.getCamera().rotation());
+            var matrix=new Matrix4f(pose.last().pose()).translate((float)offset.x,(float)offset.y,(float)offset.z).rotate(frame.camera().rotation());
             dot(buffers,matrix,.023f,1-age/4,ink,false);
         }
     }
 
     private static void ribbon(MultiBufferSource.BufferSource buffers,Matrix4f matrix,Vec3 span,Vec3 view,int rgb,float alpha) {
+        ribbon(buffers,matrix,span,view,rgb,alpha,.015f);
+    }
+
+    static void ribbon(MultiBufferSource.BufferSource buffers,Matrix4f matrix,Vec3 span,Vec3 view,int rgb,float alpha,float width) {
         double length=span.length();
         if (length<.001) return;
         var axis=span.scale(1/length);
@@ -207,18 +231,18 @@ final class ReworkDirectVisuals {
         var side=normal.normalize();
         var midpoint=new Matrix4f(matrix).translate((float)span.x*.5f,(float)span.y*.5f,(float)span.z*.5f);
         EnergyGeometry.texturedRibbon(buffers.getBuffer(EnergyRenderTypes.glow(SpellVfx.STREAK)),midpoint,
-                (float)axis.x,(float)axis.y,(float)axis.z,(float)side.x,(float)side.y,(float)side.z,(float)length*.5f,.015f,alpha,
+                (float)axis.x,(float)axis.y,(float)axis.z,(float)side.x,(float)side.y,(float)side.z,(float)length*.5f,width,alpha,
                 red(rgb),green(rgb),blue(rgb));
     }
 
-    private static void dot(MultiBufferSource.BufferSource buffers,Matrix4f matrix,float radius,float alpha,int rgb,boolean dark) {
-        EnergyGeometry.disc(buffers.getBuffer(dark?EnergyRenderTypes.volume(false):EnergyGeometry.energyType()),matrix,radius,8,alpha,0,red(rgb),green(rgb),blue(rgb));
+    static void dot(MultiBufferSource.BufferSource buffers,Matrix4f matrix,float radius,float alpha,int rgb,boolean dark) {
+        EnergyGeometry.disc(buffers.getBuffer(dark?EnergyRenderTypes.material(com.ssakuracotero.umbralib.api.client.render.VisualMaterials.EMISSIVE,EnergyGeometry.WHITE):EnergyGeometry.energyType()),matrix,radius,8,alpha,0,red(rgb),green(rgb),blue(rgb));
         if (dark) ring(buffers,matrix,radius,radius*.9f,alpha*.7f,
                 com.example.akaishi.forbidden.magic.particle.AkaishiMagicParticles.photonRgb(rgb),false);
     }
 
-    private static void ring(MultiBufferSource.BufferSource buffers,Matrix4f matrix,float outer,float inner,float alpha,int rgb,boolean dark) {
-        EnergyGeometry.ringBand(buffers.getBuffer(dark?EnergyRenderTypes.volume(false):EnergyGeometry.energyType()),matrix,
+    static void ring(MultiBufferSource.BufferSource buffers,Matrix4f matrix,float outer,float inner,float alpha,int rgb,boolean dark) {
+        EnergyGeometry.ringBand(buffers.getBuffer(dark?EnergyRenderTypes.material(com.ssakuracotero.umbralib.api.client.render.VisualMaterials.EMISSIVE,EnergyGeometry.WHITE):EnergyGeometry.energyType()),matrix,
                 inner,outer,24,0,360,alpha,alpha*.7f,red(rgb),green(rgb),blue(rgb));
     }
 

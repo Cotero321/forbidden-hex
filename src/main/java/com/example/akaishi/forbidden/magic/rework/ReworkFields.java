@@ -242,11 +242,16 @@ final class ReworkFields {
             if (struck != null || block.getType() != HitResult.Type.MISS) {
                 it.remove();
                 Vec3 contact = struck != null ? new Vec3(from.x, clamp(struck.getBoundingBox().maxY, end.y, from.y), from.z) : end;
+                f.fx.trace(from, contact, d.pulse);
                 land(f, engine, d.pulse, contact, now);
             } else if (to.y <= d.floor + 1e-9) { // Fell the whole margin below the anchor without landing: missed.
                 it.remove();
+                f.fx.trace(from, end, d.pulse);
                 f.fx.emit(ReworkCastFx.Phase.RESISTED, end, -1, 0f, (short) d.pulse);
-            } else d.at = end;
+            } else {
+                f.fx.trace(from, end, d.pulse);
+                d.at = end;
+            }
         }
         return f.nextPulse < f.effect.schedule().pulses().size() || !f.drops.isEmpty();
     }

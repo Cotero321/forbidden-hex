@@ -6,7 +6,7 @@ import java.util.Map;
 
 public record ReworkFxDescriptor(String source, String tip, String handle, String core, String delivery,
                                  List<Layer> shapes, List<Layer> timing, List<Layer> modifiers,
-                                 List<Effect> effects, int windupTicks, List<WordCue> words) {
+                                 List<Effect> effects, int windupTicks, List<WordCue> words, Map<String,String> inks) {
     public enum Anchor { OUTLET, CARRIER, CONTACT, TARGET, FIELD, LINK, OWNER }
     public enum Trigger { COMMIT, CHARGING, DELIVERY, PAID_PULSE, CONTACT, APPLIED, STATE, ARM, TURN, BOUNCE }
     public enum Audience { NEARBY, OWNER, AUTHORIZED }
@@ -34,6 +34,10 @@ public record ReworkFxDescriptor(String source, String tip, String handle, Strin
     }
 
     public static ReworkFxDescriptor compile(ReworkCompiledPlan plan) {
+        return compile(plan, Map.of());
+    }
+
+    static ReworkFxDescriptor compile(ReworkCompiledPlan plan, Map<String,String> inks) {
         var syntax = plan.syntax();
         var parts = plan.wand().parts();
         var effects = plan.effects().stream().map(effect -> {
@@ -44,7 +48,7 @@ public record ReworkFxDescriptor(String source, String tip, String handle, Strin
         }).toList();
         return new ReworkFxDescriptor(plan.sourceId(), parts.get(0).id(), parts.get(1).id(), parts.get(2).id(),
                 syntax.mainDelivery().label(), layers(syntax.shapes()), layers(syntax.timing()), layers(syntax.modifiers()), effects, plan.windupTicks(),
-                syntax.normalizedWords().stream().map(ReworkFxDescriptor::wordCue).toList());
+                syntax.normalizedWords().stream().map(ReworkFxDescriptor::wordCue).toList(), Map.copyOf(inks));
     }
 
     public Layer carrier() { return layer(delivery); }

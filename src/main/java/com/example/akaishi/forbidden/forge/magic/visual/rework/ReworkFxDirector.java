@@ -10,6 +10,9 @@ import com.example.akaishi.forbidden.sound.SpellSoundEvents;
 import net.minecraft.world.InteractionHand;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import net.minecraft.client.Minecraft;
+import net.minecraft.resources.ResourceLocation;
+import com.ssakuracotero.umbralib.api.client.render.PostComposite;
+import com.ssakuracotero.umbralib.api.client.render.PostCompositeLayer;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.nbt.CompoundTag;
@@ -92,6 +95,9 @@ public final class ReworkFxDirector {
     }
 
     public static void register() {
+        PostComposite.register(new ResourceLocation("forbidden_hex","word_magic"), new PostCompositeLayer() {
+            @Override public void render(Frame frame) { draw(frame); }
+        });
         ReworkCastFx.listen(ReworkFxDirector::accept, ReworkFxDirector::seed);
         MinecraftForge.EVENT_BUS.addListener(ReworkFxDirector::tick);
         MinecraftForge.EVENT_BUS.addListener(ReworkFxDirector::render);
@@ -158,12 +164,17 @@ public final class ReworkFxDirector {
                     old==null || old.style()==null?null:old.style().descriptor(),level.getGameTime());
             return;
         }
-        var style=old!=null?old.style():(event.phase()==ReworkCastFx.Phase.RESISTED || event.phase()==ReworkCastFx.Phase.SOUND)
+        var style=event.phase()==ReworkCastFx.Phase.EROSION
+                ? erosionStyle(event.planDigest()) : old!=null?old.style():(event.phase()==ReworkCastFx.Phase.RESISTED || event.phase()==ReworkCastFx.Phase.SOUND)
                 && event.planDigest()==0 && event.revision()==1?new Style(null,0x9E9E9E,"",""):resolve(level,event);
         SESSIONS.put(event.session(),new Session(event.revision(),event.planDigest(),level.getGameTime(),false,style));
         trim(SESSIONS,256);
-        com.example.akaishi.forbidden.forge.magic.sound.WordSoundPlayer.cast(event,style.descriptor(),level.getGameTime());
+        if (!event.phase().visualOnly())
+            com.example.akaishi.forbidden.forge.magic.sound.WordSoundPlayer.cast(event,style.descriptor(),level.getGameTime());
         if (event.phase()==ReworkCastFx.Phase.SOUND) return;
+        if (event.phase()==ReworkCastFx.Phase.ORBIT || event.phase()==ReworkCastFx.Phase.ARM
+                || event.phase()==ReworkCastFx.Phase.PULSE && InkFlight.burst(style.descriptor()))
+            CUES.removeIf(cue -> cue.event().session().equals(event.session()) && cue.event().phase()==event.phase());
         if (event.phase()==ReworkCastFx.Phase.COMMIT || event.phase()==ReworkCastFx.Phase.FAIL)
             CUES.removeIf(cue -> cue.event().session().equals(event.session()) && cue.event().phase()==ReworkCastFx.Phase.CHARGE);
         if (event.phase()==ReworkCastFx.Phase.BEGIN) return;
@@ -173,12 +184,30 @@ public final class ReworkFxDirector {
         int ticks=switch(event.phase()) {
             case CHARGE -> descriptor==null?4:descriptor.windupTicks();
             case COMMIT -> descriptor!=null && descriptor.timing().stream().anyMatch(layer -> layer.primitive().equals("quick_flash"))?2:4;
+            case ORBIT -> 22;
+            case ARM -> Math.max(1,Math.min(100,event.reason()));
+            case ECHO -> Math.max(1,Math.min(60,event.reason()));
+            case EROSION -> 10;
+            case LINK -> 8;
+            case TRACE -> 4;
             case APPLIED -> 12;
             case RESISTED -> 8;
             case FAIL -> ReworkDirectVisuals.failureTicks(event.reason());
             default -> 4;
         };
+        if (InkFlight.burst(descriptor) && (event.phase()==ReworkCastFx.Phase.COMMIT || event.phase()==ReworkCastFx.Phase.PULSE)) {
+            var pulses = descriptor.effects().get(0).clock().pulses();
+            int index = event.reason();
+            if (index < 0 || index >= pulses.size()) return;
+            ticks = index + 1 < pulses.size() ? pulses.get(index + 1).tickOffset() - pulses.get(index).tickOffset() : 4;
+        }
         add(new Cue(event,style,ticks,ReworkDirectVisuals.impact(style,event)));
+    }
+
+    private static Style erosionStyle(int index) {
+        String id = com.example.akaishi.forbidden.magic.table.MagicInkTable.order().get(index);
+        var ink = com.example.akaishi.forbidden.magic.table.MagicInkTable.get(id);
+        return new Style(null,ink.rgb(),"","","",id);
     }
 
     private static void add(Cue cue) {
@@ -204,10 +233,15 @@ public final class ReworkFxDirector {
     }
 
     private static void render(RenderLevelStageEvent frame) {
-        if (frame.getStage()!=RenderLevelStageEvent.Stage.AFTER_PARTICLES || sync()==null || CUES.isEmpty()) return;
+        if (frame.getStage()!=RenderLevelStageEvent.Stage.AFTER_PARTICLES || PostComposite.deferred() || sync()==null || CUES.isEmpty()) return;
+        draw(new PostCompositeLayer.Frame(world,frame.getCamera(),frame.getPoseStack(),frame.getProjectionMatrix(),frame.getPartialTick()));
+    }
+
+    private static void draw(PostCompositeLayer.Frame frame) {
+        if (sync()!=frame.level() || CUES.isEmpty()) return;
         try {
             for (var cue:CUES) {
-                float age=world.getGameTime()-cue.event().worldTick()+frame.getPartialTick();
+                float age=world.getGameTime()-cue.event().worldTick()+frame.partialTick();
                 if (age>=0 && age<cue.ticks()) ReworkDirectVisuals.paint(world,frame,BUFFERS,cue,age);
             }
         } finally {

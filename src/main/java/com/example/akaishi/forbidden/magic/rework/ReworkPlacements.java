@@ -499,8 +499,8 @@ public final class ReworkPlacements {
             spent = spent.add(cost);
             if (ok[0]) landed++;
             if (stream != null) {
-                var phase = sever || cleanse || erode || control ? (ok[0] ? ReworkCastFx.Phase.APPLIED : ReworkCastFx.Phase.RESISTED) : heal
-                        ? ReworkCastFx.Phase.APPLIED : ok[0] ? ReworkCastFx.Phase.HIT : ReworkCastFx.Phase.RESISTED;
+                var phase = !ok[0] ? ReworkCastFx.Phase.RESISTED : sever || cleanse || erode || control || heal
+                        ? ReworkCastFx.Phase.APPLIED : ReworkCastFx.Phase.HIT;
                 stream.emit(phase, target.getBoundingBox().getCenter(), target.getId(), ok[0] ? 1f : 0f, (short) 0);
             }
         }
@@ -526,6 +526,8 @@ public final class ReworkPlacements {
         try {
             if (ReworkTriggers.region(cast.plan)) {
                 cast.occupants = occupants(cast);
+                cast.fx.emit(ReworkCastFx.Phase.ARM, cast.anchor, -1, 0,
+                        (short)cast.plan.modifiers().triggerWindowTicks());
                 cast.fx.sound(ReworkCastFx.Sound.TRIGGER_ARM, cast.anchor);
             }
             else if (ReworkTriggers.decoyTemplate(cast.plan)) launchDecoyTrigger(cast, engine, now);
@@ -716,6 +718,7 @@ public final class ReworkPlacements {
         if (effect.schedule().topology() == ReworkSchedule.Topology.ECHO) {
             int delay = effect.schedule().pulses().get(1).tickOffset();
             if (delay < cast.carrier.deadline() - now && (!cast.plan.syntax().single() || cast.echoTarget != null)) {
+                cast.fx.emit(ReworkCastFx.Phase.ECHO, point, -1, 0, (short)delay);
                 cast.echoPoint = point;
                 cast.echoTick = now + delay;
                 return;

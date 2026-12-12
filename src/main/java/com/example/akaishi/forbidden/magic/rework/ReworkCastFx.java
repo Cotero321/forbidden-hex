@@ -20,7 +20,14 @@ import java.util.function.Consumer;
 public record ReworkCastFx(UUID session, int revision, Phase phase, long worldTick, int casterId,
                            InteractionHand hand, Vec3 a, Vec3 b, int targetId, int effectIndex,
                            float amountRatio, int planDigest, short reason) {
-    public enum Phase { BEGIN, CHARGE, COMMIT, PULSE, HIT, APPLIED, RESISTED, FAIL, STOP, SOUND }
+    public enum Phase { BEGIN, CHARGE, COMMIT, PULSE, HIT, APPLIED, RESISTED, FAIL, STOP, SOUND, TRACE, LINK, ORBIT, ARM, ECHO, EROSION;
+        public boolean visualOnly() {
+            return switch (this) {
+                case TRACE, LINK, ORBIT, ARM, ECHO, EROSION -> true;
+                default -> false;
+            };
+        }
+    }
     /** RESISTED reason for a confirmed physical wave obstruction, distinct from target refusal or chunk unload. */
     public static final short WAVE_OCCLUDED_REASON = -1;
     /** SOUND alone uses these reason codes; existing phase/reason meanings and packet layout stay unchanged. */
@@ -46,7 +53,7 @@ public record ReworkCastFx(UUID session, int revision, Phase phase, long worldTi
         if (phase != Phase.STOP) throw new IllegalStateException("Expected a terminal receipt");
         return switch (cue) {
             case FAIL -> true;
-            case APPLIED, HIT, RESISTED, COMMIT, PULSE -> reason == ReworkCastSessions.Stop.COMPLETE.ordinal();
+            case APPLIED, HIT, RESISTED, COMMIT, PULSE, TRACE, LINK -> reason == ReworkCastSessions.Stop.COMPLETE.ordinal();
             default -> false;
         };
     }
@@ -94,6 +101,11 @@ public record ReworkCastFx(UUID session, int revision, Phase phase, long worldTi
         short reason = buffer.readShort();
         if (revision < 1 || phase >= PHASES.length || hand > 1 || index > 1 || !(amount >= 0 && amount <= 1)
                 || !(start.distanceToSqr(end) <= 128d * 128d)
+                || PHASES[phase] == Phase.ORBIT && (reason < 1 || reason > 7)
+                || PHASES[phase] == Phase.EROSION && (target < 0 || reason < 0 || reason >= 4
+                    || digest < 0 || digest >= com.example.akaishi.forbidden.magic.table.MagicInkTable.order().size())
+                || PHASES[phase] == Phase.TRACE && (reason < 0 || reason >= ReworkSchedule.MAX_PULSES
+                    || start.distanceToSqr(end) <= 1e-8 || target != -1 || amount != 0)
                 || PHASES[phase] == Phase.SOUND && Sound.fromReason(reason) == null) return null;
         return new ReworkCastFx(session, revision, PHASES[phase], tick, caster,
                 hand == 0 ? InteractionHand.MAIN_HAND : InteractionHand.OFF_HAND, start, end, target, index, amount, digest, reason);
@@ -107,20 +119,34 @@ public record ReworkCastFx(UUID session, int revision, Phase phase, long worldTi
         buffer.writeInt(targetId).writeByte(effectIndex).writeFloat(amountRatio).writeInt(planDigest).writeShort(reason);
     }
 
+    static void erosion(ServerLevel level, LivingEntity target, String ink, int pulse) {
+        var order = com.example.akaishi.forbidden.magic.table.MagicInkTable.order();
+        int index = order.indexOf(ink);
+        if (index < 0 || pulse < 0 || pulse >= 4) return;
+        var at = target.getBoundingBox().getCenter();
+        var event = new ReworkCastFx(UUID.randomUUID(), 1, Phase.EROSION, level.getGameTime(), -1,
+                InteractionHand.MAIN_HAND, at, at, target.getId(), 0, 1, index, (short)pulse);
+        sendLocal(level, at, event);
+    }
+
     static void resisted(ServerPlayer caster, LivingEntity target) {
         var level = caster.serverLevel();
         var contact = target.getBoundingBox().getCenter();
         var event = new ReworkCastFx(UUID.randomUUID(), 1, Phase.RESISTED, level.getGameTime(), caster.getId(),
                 InteractionHand.MAIN_HAND, contact, contact, target.getId(), 0, 0, 0, (short)0);
+        sendLocal(level, contact, event);
+    }
+
+    private static void sendLocal(ServerLevel level, Vec3 contact, ReworkCastFx event) {
         for (var viewer : level.players()) {
-            if (viewer.distanceToSqr(contact) > 96d * 96d) continue;
+            if (viewer.connection == null || viewer.distanceToSqr(contact) > 96d * 96d) continue;
             try {
                 if (!NetworkManager.canPlayerReceive(viewer, EVENT)) continue;
                 var buffer = new FriendlyByteBuf(Unpooled.buffer(97));
                 event.encode(buffer);
                 NetworkManager.sendToPlayer(viewer, EVENT, buffer);
             } catch (RuntimeException failure) {
-                LogUtils.getLogger().warn("Could not send spell resistance feedback", failure);
+                LogUtils.getLogger().warn("Could not send spell contact feedback", failure);
             }
         }
     }
@@ -179,6 +205,16 @@ public record ReworkCastFx(UUID session, int revision, Phase phase, long worldTi
         }
 
         void emit(Phase phase, Vec3 end, int target, float ratio, short reason) {
+            emitFrom(null, phase, end, target, ratio, reason);
+        }
+
+        // Confirmed path only. A trace is never an impact or an audio cue.
+        void trace(Vec3 start, Vec3 end, int pulse) {
+            if (start.distanceToSqr(end) > 1e-8)
+                emitFrom(start, Phase.TRACE, end, -1, 0, (short)pulse);
+        }
+
+        void emitFrom(Vec3 start, Phase phase, Vec3 end, int target, float ratio, short reason) {
             if (closed) return;
             if (phase == Phase.COMMIT && channel) channelCommitted = true;
             if (phase == Phase.STOP && channelCommitted) {
@@ -192,12 +228,13 @@ public record ReworkCastFx(UUID session, int revision, Phase phase, long worldTi
                 reason = (short) Sound.RESULT.ordinal();
             }
             if (phase == Phase.STOP) closed = true;
-            Vec3 origin = caster.level() == level ? caster.getEyePosition() : Vec3.ZERO;
+            Vec3 origin = start != null ? start : caster.level() == level ? caster.getEyePosition() : Vec3.ZERO;
             if (phase == Phase.STOP || phase == Phase.FAIL && caster.level() != level) end = origin;
             var event = new ReworkCastFx(session, ++revision, phase, level.getGameTime(), caster.getId(), hand,
                     origin, end, target, 0, ratio, digest, reason);
             for (var player : level.players()) {
                 if (player.connection == null || !player.connection.connection.isConnected()) continue;
+                if (phase == Phase.ARM && player != caster) continue;
                 boolean terminal = phase == Phase.STOP;
                 if (terminal && !observers.contains(player.getUUID())) continue;
                 if (!terminal && (caster.level() != level || player.distanceToSqr(origin) > 96d * 96d && player.distanceToSqr(end) > 96d * 96d)) continue;

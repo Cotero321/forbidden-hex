@@ -67,8 +67,8 @@ public final class ReworkProjectiles {
     private static final Set<String> ORBIT_WORDS = Set.of(WordKey.ORBIT.label(), WordKey.STRIKE.label(),
             WordKey.FORK.label(), WordKey.SUSTAIN.label());
     /** One revolution every ORBIT_PERIOD ticks around the caster's current feet, at this fraction of body height. */
-    static final int ORBIT_PERIOD = 40;
-    static final double ORBIT_HEIGHT_FRACTION = .55;
+    public static final int ORBIT_PERIOD = 40;
+    public static final double ORBIT_HEIGHT_FRACTION = .55;
     private static final Map<UUID, List<Cast>> ACTIVE = new HashMap<>();
 
     private record Guidance(UUID target, boolean requiresMark) {}
@@ -87,7 +87,7 @@ public final class ReworkProjectiles {
         private final List<Echo> echoes = new ArrayList<>();
         private final List<BurstContact> pending = new ArrayList<>();
         private final Map<UUID, Long> burstDamageTicks = new HashMap<>();
-        private int launchedPulses;
+        private int launchedPulses, orbitMask;
         private ReworkWandExit.Exit launchExit;
         private ItemStack launchWandContents;
         ReworkWandCasting.ChargeDeflection chargeDeflection;
@@ -121,7 +121,8 @@ public final class ReworkProjectiles {
     private static final class Flight {
         final ReworkCompiledPlan.Effect effect;
         final int branch;
-        Vec3 pos, vel;
+        Vec3 pos, vel, traceStart;
+        int traceTicks;
         double traveled, guidedRadians;
         int bounces, hits, pulse;
         boolean returning, finished;
@@ -135,7 +136,7 @@ public final class ReworkProjectiles {
         double orbitYaw;
         long orbitStart, orbitEnd;
         Flight(ReworkCompiledPlan.Effect effect, int branch, Vec3 pos, Vec3 vel) {
-            this.effect = effect; this.branch = branch; this.pos = pos; this.vel = vel;
+            this.effect = effect; this.branch = branch; this.pos = pos; this.vel = vel; this.traceStart = pos;
         }
     }
 
@@ -342,6 +343,16 @@ public final class ReworkProjectiles {
             }
             active |= !flight.finished;
         }
+        if (active && cast.plan().syntax().mainDelivery() == MainDelivery.ORBIT) {
+            int mask = 0;
+            for (Flight f : cast.flights) if (!f.finished) mask |= 1 << f.branch;
+            var first = cast.flights.get(0);
+            if (mask != cast.orbitMask || (now - first.orbitStart) % 20 == 0) {
+                cast.orbitMask = mask;
+                var center = cast.caster.position().add(0, cast.caster.getBbHeight() * ORBIT_HEIGHT_FRACTION, 0);
+                cast.fx.emitFrom(center, ReworkCastFx.Phase.ORBIT, orbitPoint(cast, first, now), -1, 0, (short)mask);
+            }
+        }
         boolean morePulses = cast.launchExit != null
                 && cast.plan().effects().get(0).schedule().topology() == ReworkSchedule.Topology.BURST
                 && cast.launchedPulses < cast.plan().effects().get(0).schedule().pulses().size();
@@ -413,6 +424,7 @@ public final class ReworkProjectiles {
             f.pos = limit;
             f.vel = fan(f.look, degrees + 1).subtract(fan(f.look, degrees - 1)); // Sweep tangent, for 重's knockback.
             sweepContact(cast, engine, f, pivot, limit, now);
+            if (f.finished || i == last) cast.fx.trace(pivot, f.pos, 0);
         }
         if (++f.sweepTick >= SWEEP_TICKS) f.finished = true;
     }
@@ -432,6 +444,8 @@ public final class ReworkProjectiles {
             f.met.add(entity.getUUID());
             // Q3=A: only the first legal target settles; an illegal or non-living body does not stop the blade.
             if (!(entity instanceof LivingEntity target) || !legal(cast.caster, f.effect, target)) continue;
+            AABB contactBox = target.getBoundingBox().inflate(.3);
+            f.pos = contactBox.contains(pivot) ? pivot : contactBox.clip(pivot, limit).orElse(limit);
             Vec3 direction = f.vel.lengthSqr() > 1e-12 ? f.vel.normalize() : Vec3.ZERO;
             apply(cast, engine, f, target, branchShare(cast, f), direction, now);
             f.hits++;
@@ -589,7 +603,7 @@ public final class ReworkProjectiles {
                 cast.launchedPulses = pulses.size();
                 return;
             }
-            if (pulse.index() != 0) cast.fx.emit(ReworkCastFx.Phase.PULSE, exit.outlet(), -1, 0, (short) 0);
+            if (pulse.index() != 0) cast.fx.emit(ReworkCastFx.Phase.PULSE, exit.outlet(), -1, 0, (short) pulse.index());
             releasePulse(cast, effect, exit, pulse.index());
         }
     }
@@ -643,11 +657,16 @@ public final class ReworkProjectiles {
             Vec3 at = contact.getEntity().getBoundingBox().inflate(.3).clip(start, limit).orElse(start);
             f.traveled += start.distanceTo(at);
             from = at;
+            flushTrace(cast, f, from);
             Outcome outcome = contact(cast, engine, f, contact.getEntity(), from, now);
             if (outcome == Outcome.STOP) { f.finished = true; return; }
             if (outcome == Outcome.TURN) { f.pos = from; turn(cast, f); return; }
         }
         f.traveled += from.distanceTo(limit);
+        // Batch straight travel only. Never bridge a bounce, turn, collision or curved step.
+        if (wall || ++f.traceTicks >= 2 || gravity > 0 || cast.guidance != null
+                || f.traveled >= pathLimit - 1e-9 || returns && !f.returning && f.traveled >= range - 1e-9)
+            flushTrace(cast, f, limit);
         if (wall) {
             Vec3 normal = Vec3.atLowerCornerOf(block.getDirection().getNormal());
             Vec3 air = block.getLocation().add(normal.scale(FACE_OFFSET));
@@ -675,6 +694,12 @@ public final class ReworkProjectiles {
         f.pos = end;
         if (f.traveled >= pathLimit - 1e-9) f.finished = true;
         else if (returns && !f.returning && f.traveled >= range - 1e-9) turn(cast, f);
+    }
+
+    private static void flushTrace(Cast cast, Flight flight, Vec3 end) {
+        if (cast.fx != null) cast.fx.trace(flight.traceStart, end, flight.pulse);
+        flight.traceStart = end;
+        flight.traceTicks = 0;
     }
 
     private static void steer(Cast cast, Flight flight, long now) {
@@ -755,7 +780,10 @@ public final class ReworkProjectiles {
         if (f.effect.schedule().topology() == ReworkSchedule.Topology.ECHO
                 && (!cast.plan().syntax().single() || selected != null)) {
             int delay = f.effect.schedule().pulses().get(1).tickOffset();
-            if (delay < cast.carrier.deadline() - now) cast.echoes.add(new Echo(f, at, selected, now + delay));
+            if (delay < cast.carrier.deadline() - now) {
+                cast.echoes.add(new Echo(f, at, selected, now + delay));
+                cast.fx.emit(ReworkCastFx.Phase.ECHO, at, -1, 0, (short)delay);
+            }
         }
     }
 
@@ -770,12 +798,16 @@ public final class ReworkProjectiles {
         }
         ExactValue amount = branchShare(cast, flight).divide(totalWeight);
         LivingEntity target = first;
+        Vec3 previous = null;
         Vec3 from = flight.vel.normalize();
         for (int jump = 0; jump < capacity && target != null; jump++) {
             UUID id = target.getUUID();
             if (legal(cast.caster, effect, target) && cast.authority.target(cast.caster, effect.word().id(), id)
                     && legal(cast.caster, effect, target)) {
                 Vec3 point = target.getBoundingBox().getCenter();
+                if (previous != null)
+                    cast.fx.emitFrom(previous, ReworkCastFx.Phase.LINK, point, target.getId(), 0, (short)jump);
+                previous = point;
                 flight.met.add(id);
                 apply(cast, engine, flight, target, amount, from, point, now);
                 if (jump + 1 == capacity) return;
@@ -948,7 +980,7 @@ public final class ReworkProjectiles {
                 cast.fx.sound(ReworkCastFx.Sound.CHAIN_HOP, target.getBoundingBox().getCenter());
             // Same convention as the direct executor: strike/blast HIT, heal APPLIED, a refused native hurt RESISTED.
             var phase = control || erode || seal || mark || sever ? (landed[0] ? ReworkCastFx.Phase.APPLIED : ReworkCastFx.Phase.RESISTED)
-                    : heal ? ReworkCastFx.Phase.APPLIED : landed[0] ? ReworkCastFx.Phase.HIT : ReworkCastFx.Phase.RESISTED;
+                    : !landed[0] ? ReworkCastFx.Phase.RESISTED : heal ? ReworkCastFx.Phase.APPLIED : ReworkCastFx.Phase.HIT;
             cast.fx.emit(phase, target.getBoundingBox().getCenter(), target.getId(), landed[0] ? 1f : 0f, (short) 0);
         }
     }

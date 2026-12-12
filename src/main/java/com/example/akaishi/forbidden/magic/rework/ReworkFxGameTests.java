@@ -26,10 +26,40 @@ public final class ReworkFxGameTests {
                 helper.assertTrue(!event.retainsAfterStop(ReworkCastFx.Phase.CHARGE),"Charge survived STOP");
                 helper.assertTrue(event.retainsAfterStop(ReworkCastFx.Phase.FAIL),"Lost failure tail");
                 helper.assertTrue(event.retainsAfterStop(ReworkCastFx.Phase.PULSE)==(stop==ReworkCastSessions.Stop.COMPLETE),"Late pulse after cancellation");
+                for (var phase : new ReworkCastFx.Phase[] {ReworkCastFx.Phase.TRACE, ReworkCastFx.Phase.LINK})
+                    helper.assertTrue(event.retainsAfterStop(phase) == (stop == ReworkCastSessions.Stop.COMPLETE),
+                            "Historical stroke retention after " + stop);
+                for (var phase : new ReworkCastFx.Phase[] {ReworkCastFx.Phase.ORBIT, ReworkCastFx.Phase.ARM, ReworkCastFx.Phase.ECHO})
+                    helper.assertTrue(!event.retainsAfterStop(phase), "Live state survived STOP " + phase);
                 buffer.clear();
                 event.encode(buffer);
                 buffer.writeByte(0);
                 helper.assertTrue(ReworkCastFx.decode(buffer)==null,"Accepted trailing bytes");
+            } finally {
+                buffer.release();
+            }
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template="brewing_empty")
+    public static void visual_receipts_validate_and_round_trip(GameTestHelper helper) {
+        for (var phase : ReworkCastFx.Phase.values()) {
+            if (!phase.visualOnly()) continue;
+            short reason = (short) (phase == ReworkCastFx.Phase.ORBIT ? 7 : 0);
+            int target = phase == ReworkCastFx.Phase.EROSION ? 12 : -1;
+            var event = new ReworkCastFx(UUID.randomUUID(), 1, phase, 23, 7,
+                    InteractionHand.MAIN_HAND, Vec3.ZERO, new Vec3(1, 0, 0), target, 0, 0, 0, reason);
+            var buffer = new FriendlyByteBuf(Unpooled.buffer());
+            try {
+                event.encode(buffer);
+                helper.assertTrue(buffer.readableBytes() == 97 && event.equals(ReworkCastFx.decode(buffer)),
+                        "Visual packet round trip " + phase);
+                buffer.clear();
+                var invalid = new ReworkCastFx(event.session(), 1, phase, 23, 7, event.hand(),
+                        Vec3.ZERO, new Vec3(Double.NaN, 0, 0), target, 0, 0, 0, reason);
+                invalid.encode(buffer);
+                helper.assertTrue(ReworkCastFx.decode(buffer) == null, "Accepted nonfinite " + phase);
             } finally {
                 buffer.release();
             }
