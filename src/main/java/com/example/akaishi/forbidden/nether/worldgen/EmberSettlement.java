@@ -5,6 +5,8 @@ import net.minecraft.world.level.block.RotatedPillarBlock;
 
 import com.example.akaishi.forbidden.entity.AkaishiForbiddenEntities;
 import com.example.akaishi.forbidden.nether.ecology.RemnantRoutine;
+import com.example.akaishi.forbidden.nether.survival.UpperFarmContent;
+import com.example.akaishi.forbidden.nether.survival.UpperFluidContent;
 import com.example.akaishi.forbidden.nether.vegetation.NetherVegetation;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -18,6 +20,7 @@ import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.biome.Climate;
 import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.FarmBlock;
 import net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BedPart;
@@ -177,11 +180,109 @@ public final class EmberSettlement {
         for (int x : new int[]{-34,34}) for (int z : new int[]{-16,16})
             box(x-1, -8, z-1, x+1, 20, z+1, BRICK);
         box(-3, 0, -30, 3, 0, -22, PAVING);
+        marketBridge();
+        commonHall(-19, 7, 0);
+        commonHall(19, 5, 2);
         for (int side : new int[]{-1, 1}) {
+            field(side * 17);
             for (int x : new int[]{-24, -11, 11, 24}) house(x, side);
             for (int x : new int[]{-16, -7, 7, 16}) stall(x, side);
         }
         chest(3, 1, -23, SUPPLIES);
+    }
+
+    private void field(int x) {
+        if (x0 > x+5 || x1 < x-5 || z1 < -32 || z0 > -22) return;
+        var soil = UpperFarmContent.FARMLAND.get().defaultBlockState().setValue(FarmBlock.MOISTURE, 7);
+        var water = UpperFluidContent.SINKING_WATER.get().defaultFluidState().createLegacyBlock();
+        var crops = UpperFarmContent.CropKind.values();
+        box(x-5, 0, -32, x+5, 0, -22, PAVING);
+        for (int dx = -4; dx <= 4; dx++) {
+            if (Math.abs(dx) == 2) {
+                box(x+dx, 0, -31, x+dx, 0, -23, water);
+                continue;
+            }
+            var crop = crops[Math.floorMod(x + dx, crops.length)].crop();
+            for (int z = -31; z <= -23; z++) {
+                set(x+dx, 0, z, soil);
+                set(x+dx, 1, z, crop.getStateForAge(3 + Math.floorMod(dx + z, 5)));
+            }
+        }
+        for (int edge : new int[]{x-5, x+5}) {
+            for (int z : new int[]{-31, -27, -23}) {
+                box(edge, 1, z, edge, 3, z, beam);
+                set(edge, 4, z, LIGHT);
+            }
+            box(edge, 5, -31, edge, 5, -23, crossbeam);
+        }
+        set(x+3, 1, -22, Blocks.COMPOSTER.defaultBlockState());
+    }
+
+    private void marketBridge() {
+        if (x0 > 30 || x1 < -30 || z0 > 7 || z1 < -7) return;
+        // The market spans the cleft. Leave the central five tiles clear all the way to the wells.
+        box(-30, -9, -7, 30, -1, 7, AIR);
+        box(-30, -10, -7, 30, -10, 7, foundation);
+        for (int x : new int[]{-27,-19,-10,0,10,19,27}) {
+            for (int z : new int[]{-4,4}) {
+                box(x-1, -10, z-1, x+1, -3, z+1, BRICK);
+                box(x-2, -3, z-1, x+2, -2, z+1, PAVING);
+                set(x, -4, z, LIGHT);
+            }
+            box(x, -1, -6, x, -1, 6, crossbeam);
+        }
+        for (int side : new int[]{-1, 1}) {
+            int z = side * 7;
+            box(-30, 0, z, 30, 0, z, wood);
+            for (int x : new int[]{-29,-20,-10,10,20,29}) set(x, 0, z, LIGHT);
+            for (int x : new int[]{-26,22}) {
+                int near = side*5;
+                box(x, 0, near-1, x+4, 0, near+1, Blocks.GLASS.defaultBlockState());
+                box(x, 1, near+side, x+4, 1, near+side, FENCE);
+            }
+        }
+    }
+
+    private void commonHall(int x, int halfWidth, int floor) {
+        int left = x - halfWidth, right = x + halfWidth;
+        if (x0 > right+1 || x1 < left-1 || z1 < 21 || z0 > 33) return;
+        box(left, 0, 22, right, floor, 32, BRICK);
+        box(left+1, floor, 23, right-1, floor, 31, wood);
+        for (int wall : new int[]{left,right}) {
+            box(wall, floor+1, 22, wall, floor+5, 32, BRICK);
+            box(wall, floor+2, 24, wall, floor+3, 30, Blocks.GLASS.defaultBlockState());
+            for (int z : new int[]{22,27,32}) box(wall, floor+1, z, wall, floor+6, z, beam);
+        }
+        for (int z : new int[]{22,32}) {
+            box(left+1, floor+1, z, right-1, floor+5, z, BRICK);
+            for (int dx : new int[]{-3,3}) {
+                box(x+dx, floor+2, z, x+dx, floor+3, z, Blocks.GLASS.defaultBlockState());
+                set(x+dx, floor+4, z, LIGHT);
+            }
+        }
+        box(x-1, floor+1, 22, x+1, floor+3, 22, AIR);
+        for (int i = 0; i < 3; i++)
+            box(left-1, floor+6+i, 21+2*i, right+1, floor+6+i, 33-2*i, wood);
+        for (int dx : new int[]{-3,3}) set(x+dx, floor+5, 27, LIGHT);
+        if (floor > 0) {
+            box(x-2, 1, 21, x+2, 1, 21, PAVING);
+            for (int dx : new int[]{-4,2}) {
+                box(x+dx, floor+1, 25, x+dx+2, floor+1, 30, Blocks.HAY_BLOCK.defaultBlockState());
+                box(x+dx, floor+2, 28, x+dx+2, floor+2, 30, Blocks.HAY_BLOCK.defaultBlockState());
+            }
+            chest(x, floor+1, 30, SUPPLIES);
+        } else {
+            for (int dx : new int[]{-4,4}) {
+                box(x+dx, 1, 25, x+dx, 1, 29, wood);
+                for (int seat : new int[]{-1,1}) for (int z : new int[]{25,27,29})
+                    set(x+dx+seat, 1, z, Blocks.DARK_OAK_SLAB.defaultBlockState());
+            }
+            box(x-2, 1, 31, x+2, 1, 31, BRICK);
+            for (int dx : new int[]{-1,1}) set(x+dx, 1, 31, Blocks.SMOKER.defaultBlockState());
+            set(x, 1, 31, Blocks.CAULDRON.defaultBlockState());
+            box(x-1, 4, 30, x+1, 5, 31, BRICK);
+            box(x, 6, 31, x, 9, 31, BRICK);
+        }
     }
 
     private void house(int x, int s) {
@@ -209,12 +310,14 @@ public final class EmberSettlement {
         if (villager == null) return;
         var home = origin.offset(x, 1, z);
         int shop = Integer.signum(x) * (Math.abs(x) > 15 ? 16 : 7);
-        var job = x < -15 ? RemnantRoutine.Profession.ARTISAN
+        boolean farmer = s < 0 && Math.abs(x) == 11;
+        var job = farmer ? RemnantRoutine.Profession.FARMER : x < -15 ? RemnantRoutine.Profession.ARTISAN
                 : x > 15 ? RemnantRoutine.Profession.HERDER : RemnantRoutine.Profession.GROCER;
         villager.setPos(Vec3.atBottomCenterOf(home));
         villager.setUUID(UUID.nameUUIDFromBytes(("forbidden_hex:ember:" + level.getSeed() + ":" + home.asLong())
                 .getBytes(StandardCharsets.UTF_8)));
-        villager.bindSettlement(home, origin.offset(shop, 1, 6*s), origin.offset(shop, 1, 2*s), home, job);
+        BlockPos work = farmer ? origin.offset(Integer.signum(x)*17, 1, -22) : origin.offset(shop, 1, 6*s);
+        villager.bindSettlement(home, work, origin.offset(shop, 1, 2*s), home, job);
         villager.assignBed(home.offset(-3, 0, s*3), home.offset(2, 0, s*5));
         villager.finalizeSpawn(level, level.getCurrentDifficultyAt(home), MobSpawnType.STRUCTURE, null, null);
         villager.setAge(0);
