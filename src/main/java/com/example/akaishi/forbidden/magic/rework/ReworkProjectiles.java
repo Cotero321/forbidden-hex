@@ -126,6 +126,7 @@ public final class ReworkProjectiles {
         double traveled, guidedRadians;
         int bounces, hits, pulse;
         boolean returning, finished;
+        boolean fromOutlet;
         ExactValue factor = ExactValue.ONE;
         final Set<UUID> met = new HashSet<>();
         /** 挥 only: the sight line frozen at launch (null for 投 flights) and the next sweep tick 0..SWEEP_TICKS-1. */
@@ -620,6 +621,7 @@ public final class ReworkProjectiles {
             Vec3 direction = fan(aim, degrees);
             Flight flight = new Flight(effect, branch, exit.outlet(), direction.scale(speed));
             flight.pulse = pulse;
+            flight.fromOutlet = !exit.shortened();
             cast.flights.add(flight);
         }
     }
@@ -697,7 +699,9 @@ public final class ReworkProjectiles {
     }
 
     private static void flushTrace(Cast cast, Flight flight, Vec3 end) {
-        if (cast.fx != null) cast.fx.trace(flight.traceStart, end, flight.pulse);
+        if (cast.fx != null) cast.fx.trace(flight.traceStart, end, flight.pulse, flight.fromOutlet);
+        // The first contact may force a zero-length flush. Never mark the following reflection as a launch.
+        flight.fromOutlet = false;
         flight.traceStart = end;
         flight.traceTicks = 0;
     }

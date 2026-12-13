@@ -1,6 +1,8 @@
 package com.example.akaishi.forbidden.wand;
 
 import com.example.akaishi.AkaishiMod;
+import com.example.akaishi.forbidden.magic.rework.ReworkCooldownLedger;
+import com.example.akaishi.forbidden.magic.rework.ReworkWordCatalog;
 import dev.architectury.networking.NetworkManager;
 import io.netty.buffer.Unpooled;
 import net.minecraft.network.FriendlyByteBuf;
@@ -22,9 +24,11 @@ public final class WandSelectionNetwork {
     private static final ResourceLocation CANCEL = channel("wand_selection_cancel");
     private static final ResourceLocation OPTIONS = channel("wand_selection_options");
     private static final ResourceLocation RESULT = channel("wand_selection_result");
+    private static final ResourceLocation TIMING = channel("wand_selection_timing");
     private static final int MAX_CANDIDATES = 41;
     private static Consumer<Snapshot> snapshotHandler = ignored -> { };
     private static Consumer<Result> resultHandler = ignored -> { };
+    private static Consumer<Timing> timingHandler = ignored -> { };
     private static boolean clientRegistered;
 
     public record Candidate(int slot, ItemStack stack) {
@@ -40,6 +44,12 @@ public final class WandSelectionNetwork {
 
     public record Result(long requestId, long token, boolean success, Component message) { }
 
+    /** Owner-only presentation, in server game ticks. No account data travels in a selectable stack. */
+    public record Timing(long requestId, long token, long tick, long sharedUntil, boolean channeling,
+                         long nextQuote, List<ReworkCooldownLedger.Entry> entries) {
+        public Timing { entries = List.copyOf(entries); }
+    }
+
     private WandSelectionNetwork() { }
 
     public static void register() {
@@ -50,7 +60,10 @@ public final class WandSelectionNetwork {
                     Snapshot snapshot = WandSelectionService.open(player, requestId);
                     if (snapshot == null) sendResult(player,
                             WandSelectionService.result(requestId, 0, false, "no_wand"));
-                    else sendOptions(player, snapshot);
+                    else {
+                        sendOptions(player, snapshot);
+                        WandSelectionService.watchTiming(player, snapshot.token());
+                    }
                 }
             });
         });
@@ -72,9 +85,11 @@ public final class WandSelectionNetwork {
     }
 
     /** Called from client setup only; handlers execute on Architectury's client main-thread queue. */
-    public static void installClientHandlers(Consumer<Snapshot> snapshots, Consumer<Result> results) {
+    public static void installClientHandlers(Consumer<Snapshot> snapshots, Consumer<Result> results,
+                                             Consumer<Timing> timings) {
         snapshotHandler = Objects.requireNonNull(snapshots);
         resultHandler = Objects.requireNonNull(results);
+        timingHandler = Objects.requireNonNull(timings);
         if (clientRegistered) return;
         clientRegistered = true;
         NetworkManager.registerReceiver(NetworkManager.Side.S2C, OPTIONS, (buffer, context) -> {
@@ -93,6 +108,40 @@ public final class WandSelectionNetwork {
             Result result = new Result(buffer.readLong(), buffer.readLong(), buffer.readBoolean(), buffer.readComponent());
             context.queue(() -> resultHandler.accept(result));
         });
+        NetworkManager.registerReceiver(NetworkManager.Side.S2C, TIMING, (buffer, context) -> {
+            long requestId = buffer.readLong(), token = buffer.readLong(), tick = buffer.readLong();
+            long shared = buffer.readLong();
+            boolean channel = buffer.readBoolean();
+            long price = buffer.readVarLong();
+            int count = buffer.readVarInt();
+            if (token == 0 || tick < 0 || shared < 0 || price < 0 || count < 0 || count > ReworkCooldownLedger.MAX_KEYS) return;
+            List<ReworkCooldownLedger.Entry> entries = new ArrayList<>(count);
+            var families = ReworkCooldownLedger.DeliveryFamily.values();
+            for (int i=0; i<count; i++) {
+                var word = ReworkWordCatalog.byId(buffer.readUtf(128));
+                int family = buffer.readUnsignedByte();
+                long deadline = buffer.readLong();
+                if (word == null || !word.effect() || family >= families.length || deadline <= tick) return;
+                entries.add(new ReworkCooldownLedger.Entry(new ReworkCooldownLedger.Key(word.id(),families[family]),deadline));
+            }
+            if (buffer.isReadable()) return;
+            Timing timing = new Timing(requestId,token,tick,shared,channel,price,entries);
+            context.queue(() -> timingHandler.accept(timing));
+        });
+    }
+
+    static void sendTiming(ServerPlayer player, Timing timing) {
+        var buffer = buffer();
+        buffer.writeLong(timing.requestId()).writeLong(timing.token()).writeLong(timing.tick()).writeLong(timing.sharedUntil());
+        buffer.writeBoolean(timing.channeling());
+        buffer.writeVarLong(timing.nextQuote());
+        buffer.writeVarInt(timing.entries().size());
+        for (var entry : timing.entries()) {
+            buffer.writeUtf(entry.key().effectId(),128);
+            buffer.writeByte(entry.key().deliveryFamily().ordinal());
+            buffer.writeLong(entry.deadlineTick());
+        }
+        NetworkManager.sendToPlayer(player,TIMING,buffer);
     }
 
     public static void requestOptions() {

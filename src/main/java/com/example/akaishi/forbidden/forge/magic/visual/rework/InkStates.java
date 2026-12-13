@@ -38,10 +38,14 @@ final class InkStates {
                         : d.inks().getOrDefault(WordKey.CHAIN.word().id(), style.inkId());
                 var entry = MagicInkTable.get(ink);
                 int edge = entry == null ? rgb : entry.rgb();
-                ribbon(buffers,tip,path.scale(drain-travel),frame.camera().getPosition().subtract(e.b()).subtract(head),
-                        edge,alpha*(1-drain),.024f,ReworkFxDescriptor.darkBody(ink));
-                if (detail>.5f && drain<1)
-                    body(buffers,tip.rotate(frame.camera().rotation()),ink,.085f*(1-drain),alpha,edge);
+                boolean darkEdge = ReworkFxDescriptor.darkBody(ink);
+                inkStroke(buffers,tip,path.scale(drain-travel),frame.camera().getPosition().subtract(e.b()).subtract(head),
+                        edge,alpha*(1-drain),.061f,darkEdge);
+                if (drain < 1) {
+                    tip.rotate(frame.camera().rotation());
+                    dot(buffers,tip,.035f*(1-drain),alpha,edge,darkEdge);
+                    if (detail>.5f) body(buffers,tip,ink,.095f*(1-drain),alpha,edge);
+                }
             }
             case ORBIT -> {
                 if (d==null || !(frame.level().getEntity(e.casterId()) instanceof LivingEntity)) return;
@@ -60,18 +64,20 @@ final class InkStates {
                     if (shape.toAabbs().stream().anyMatch(box -> box.inflate(1e-7).contains(local))) continue;
                     var nib=new Matrix4f(matrix).translate((float)(at.x-origin.x),(float)(at.y-origin.y),(float)(at.z-origin.z))
                             .rotate(frame.camera().rotation()).rotateZ((float)a);
-                    body(buffers,nib,style.inkId(),.13f,alpha,rgb);
+                    body(buffers,nib,style.inkId(),.145f,alpha,rgb);
+                    dot(buffers,nib,.041f,alpha*.87f,rgb,dark);
                     if (detail>.5f) {
                         var tail=new Vec3(Math.sin(a)*.2,0,-Math.cos(a)*.2);
-                        ribbon(buffers,new Matrix4f(matrix).translate((float)(at.x-origin.x),(float)(at.y-origin.y),(float)(at.z-origin.z)),
-                                tail,frame.camera().getPosition().subtract(at),rgb,alpha*.5f,.025f,dark);
+                        inkStroke(buffers,new Matrix4f(matrix).translate((float)(at.x-origin.x),(float)(at.y-origin.y),(float)(at.z-origin.z)),
+                                tail,frame.camera().getPosition().subtract(at),rgb,alpha*.72f,.058f,dark);
                     }
                 }
             }
             case ARM, ECHO -> {
                 if (d==null) return;
+                if (InkFields.linearBoundary(frame,buffers,cue,age,alpha)) return;
                 float radius=Math.max(.18f,ReworkWorldAmounts.hp(d.effects().get(0).space().radius()));
-                var ground=new Matrix4f(matrix).translate(0,.025f,0).rotateX((float)-Math.PI/2);
+                var ground=new Matrix4f(matrix).translate(0,InkFields.groundLift(frame,origin),0).rotateX((float)-Math.PI/2);
                 boolean echo=e.phase()==com.example.akaishi.forbidden.magic.rework.ReworkCastFx.Phase.ECHO;
                 WordKey timing = echo ? WordKey.ECHO : WordKey.TRIGGER;
                 String ink = d.inks().getOrDefault(timing.word().id(), style.inkId());
@@ -79,13 +85,19 @@ final class InkStates {
                 int accent = entry == null ? rgb : entry.rgb();
                 boolean shade = ReworkFxDescriptor.darkBody(ink);
                 float gap = echo ? 180 : 90 * Math.max(0, 1 - age);
-                arc(buffers,ground,radius,radius-.032f,alpha*(echo?.72f:.45f),rgb,dark,gap/2,360-gap);
+                InkFields.groundArc(frame,buffers,matrix,origin,radius,.082f,alpha*(echo?.96f:.87f),
+                        rgb,dark,gap/2,360-gap,detail);
+                if (!echo && d.effects().get(0).space().dimensions().containsKey("innerRadius")) {
+                    float inner = ReworkWorldAmounts.hp(d.effects().get(0).space().dimensions().get("innerRadius"));
+                    InkFields.groundArc(frame,buffers,matrix,origin,inner+.055f,.055f,alpha*.73f,
+                            accent,shade,gap/2,360-gap,detail);
+                }
                 // Keep the original footprint still while the opposite stroke curls back.
                 float curl = echo ? p*p : 0;
                 float reach = radius * (1 - curl);
                 if (echo && reach > .035f)
-                    arc(buffers,ground,reach,reach-.035f,alpha*(.25f+.65f*p),accent,shade,
-                            -90+135*curl,180-120*curl);
+                    InkFields.groundArc(frame,buffers,matrix,origin,reach,.053f,alpha*(.56f+.4f*p),
+                            accent,shade,-90+135*curl,180-120*curl,detail);
                 int count=detail>.5f?8:4;
                 for(int i=0;i<count;i++) {
                     if (!echo && i==0 && gap>0) continue;

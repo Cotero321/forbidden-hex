@@ -5,6 +5,8 @@ import com.example.akaishi.forbidden.magic.table.*;
 import com.example.akaishi.forbidden.menu.CoreLayout;
 import com.example.akaishi.forbidden.magic.formula.SpellPlanTooltips;
 import com.example.akaishi.forbidden.magic.rework.ReworkWordCatalog;
+import com.example.akaishi.forbidden.magic.rework.ReworkSpellNormalizer;
+import com.example.akaishi.forbidden.magic.rework.ReworkInscription;
 import com.example.akaishi.forbidden.visual.ItemTooltipMode;
 import dev.architectury.platform.Platform;
 import dev.architectury.utils.Env;
@@ -42,18 +44,24 @@ public final class MagicCoreItem extends Item {
     }
 
     public record Summary(SpellPlan result, Component reason) {}
+
+    private static ReworkSpellNormalizer.Result syntax(ItemStack stack) {
+        var tokens = new java.util.ArrayList<String>();
+        for (int slot = 0; slot < SLOTS; slot++) {
+            String word = rawWord(stack,slot);
+            if (!word.isEmpty()) tokens.add(word);
+        }
+        return ReworkSpellNormalizer.normalize(new ReworkSpellNormalizer.Request(
+                ReworkInscription.withTarget(tokens,rawTargetWord(stack))));
+    }
+
     public static String mainInkId(ItemStack stack) {
         if (semanticVersion(stack) == REWORK_VERSION) {
-            var tokens = new java.util.ArrayList<String>();
-            for (int slot = 0; slot < SLOTS; slot++) if (!rawWord(stack, slot).isEmpty()) tokens.add(rawWord(stack, slot));
-            var syntax = com.example.akaishi.forbidden.magic.rework.ReworkSpellNormalizer.normalize(
-                    new com.example.akaishi.forbidden.magic.rework.ReworkSpellNormalizer.Request(
-                            com.example.akaishi.forbidden.magic.rework.ReworkInscription.withTarget(tokens, rawTargetWord(stack))));
-            var effective = syntax.normalizedWords().stream().map(ReworkWordCatalog.Word::id).collect(java.util.stream.Collectors.toSet());
-            for (int slot = 0; slot < SLOTS; slot++) {
-                if (!effective.contains(rawWord(stack, slot)) || ReworkWordCatalog.isTargetWord(rawWord(stack, slot))) continue;
-                if (!ink(stack, slot).isEmpty()) return ink(stack, slot);
-            }
+            var effects = syntax(stack).effects();
+            if (effects.isEmpty()) return "";
+            String primary = effects.get(0).id();
+            for (int slot = 0; slot < SLOTS; slot++)
+                if (primary.equals(rawWord(stack,slot))) return ink(stack,slot);
             return "";
         }
         for (int slot = 0; slot < SLOTS; slot++) {
@@ -133,17 +141,23 @@ public final class MagicCoreItem extends Item {
     }
 
     public static void appendSlots(ItemStack stack, List<Component> tooltip) {
-        MagicInkDef mainInk = MagicInkTable.get(mainInkId(stack));
+        var syntax = semanticVersion(stack) == REWORK_VERSION ? syntax(stack) : null;
+        MagicInkDef mainInk = syntax == null ? MagicInkTable.get(mainInkId(stack)) : null;
         for (int slot = 0; slot < SLOTS; slot++) {
             String wordId = entry(stack, WORDS_TAG, slot);
-            if (wordId.isEmpty() || semanticVersion(stack) == REWORK_VERSION && ReworkWordCatalog.isTargetWord(wordId)) continue;
+            if (wordId.isEmpty() || syntax != null && ReworkWordCatalog.isTargetWord(wordId)) continue;
             String label = wordLabel(wordId);
             String inkId = entry(stack, WORD_INKS_TAG, slot);
             MagicInkDef ink = MagicInkTable.get(inkId);
             Component wordLabel = label == null ? Component.literal(wordId).withStyle(ChatFormatting.RED)
                     : MagicGlyphs.leading(wordId, Component.literal(label));
             Component inkLabel;
-            if (inkId.isEmpty()) {
+            if (syntax != null && syntax.semanticStatus()==ReworkSpellNormalizer.SemanticStatus.NORMALIZED
+                    && syntax.normalizedWords().stream().noneMatch(word -> word.id().equals(wordId))) {
+                inkLabel = Component.translatable("item.forbidden_hex.magic_core.tip.merged").withStyle(ChatFormatting.DARK_GRAY);
+            } else if (inkId.isEmpty() && syntax != null) {
+                inkLabel = Component.translatable("item.forbidden_hex.magic_core.tip.missing_slot_ink").withStyle(ChatFormatting.RED);
+            } else if (inkId.isEmpty()) {
                 inkLabel = mainInk == null
                         ? Component.translatable("item.forbidden_hex.magic_core.tip.missing_ink").withStyle(ChatFormatting.RED)
                         : Component.translatable("item.forbidden_hex.magic_core.tip.inherit_ink", mainInk.label());

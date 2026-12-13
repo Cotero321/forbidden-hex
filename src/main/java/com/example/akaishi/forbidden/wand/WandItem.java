@@ -204,11 +204,7 @@ public class WandItem extends Item {
         return spell.getItem() instanceof MagicCoreItem core ? core.source() : null;
     }
 
-    /**
-     * 杖内咒核的<b>主墨 id</b>（槽位序第一个有墨的）；无墨返回空串。
-     *
-     * <p>与施法链取主墨的口径一致（首个非空）—— 表现层要靠它选粒子的"形"。
-     */
+    /** 词魔法取首个效果词的墨。旧咒核保留原主墨，古代咒核沿用固定配色。 */
     public static String mainInkId(ItemStack spell) {
         var ancient = com.example.akaishi.forbidden.magic.ancient.AncientSpellCoreItem.spell(spell);
         if (ancient != null) return ancient.ink();

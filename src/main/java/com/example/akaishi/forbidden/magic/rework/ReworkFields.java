@@ -223,7 +223,12 @@ final class ReworkFields {
             if (clear >= RAIN_MIN_CLEARANCE) {
                 Vec3 top = point.add(0, Math.min(max, clear - ReworkPlacements.FALL_MARGIN), 0);
                 f.drops.add(new Drop(k, top, anchor.y - max));
-                f.fx.emit(ReworkCastFx.Phase.PULSE, top, -1, 0f, (short) k);
+                // The warning marks support in this one clear column, never an assumed hit.
+                // An intervening body or a changed block can still stop the actual fall sooner.
+                Vec3 bottom = new Vec3(top.x, anchor.y - max, top.z);
+                var support = level.clip(new ClipContext(top, bottom, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, f.caster));
+                Vec3 warning = support.getType() == HitResult.Type.BLOCK ? support.getLocation() : top;
+                f.fx.emitFrom(warning, ReworkCastFx.Phase.PULSE, top, ReworkCastFx.FIELD_GEOMETRY, 0f, (short) k);
             } else f.fx.emit(ReworkCastFx.Phase.RESISTED, point, -1, 0f, (short) k); // Ceiling/wall: the drop misses.
         }
         for (var it = f.drops.iterator(); it.hasNext();) {

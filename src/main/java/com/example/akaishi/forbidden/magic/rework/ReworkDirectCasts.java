@@ -231,6 +231,7 @@ public final class ReworkDirectCasts {
                 }
                 var stream=ReworkServerSessions.visuals(cast.session);
                 if (stream!=null) {
+                    if (screen && applied[0]) screenState.show(stream, now);
                     stream.emit(ReworkCastFx.Phase.PULSE,contact,cast.target.getId(),0,(short)0);
                     if (observed[0]<=0 && (effect.word().label().equals(WordKey.HEAL.label()) || applied[0] && (effect.word().label().equals(WordKey.STRIKE.label()) || siphon))) return;
                     var phase=!applied[0]?ReworkCastFx.Phase.RESISTED:effect.word().label().equals(WordKey.STRIKE.label()) || siphon

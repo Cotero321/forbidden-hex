@@ -1,6 +1,10 @@
 package com.example.akaishi.forbidden.wand;
 
 import com.example.akaishi.forbidden.magic.ancient.AncientSpellCoreItem;
+import com.example.akaishi.forbidden.state.ForbiddenPlayerState;
+import com.example.akaishi.forbidden.magic.rework.ReworkCooldownLedger;
+import com.example.akaishi.forbidden.magic.rework.ReworkPresentationProtocol;
+import com.example.akaishi.forbidden.magic.rework.ReworkServerSessions;
 import com.example.akaishi.forbidden.magic.rework.ReworkWandCasting;
 import net.minecraft.server.level.ServerPlayer;
 import com.example.akaishi.forbidden.magic.table.MagicSource;
@@ -25,7 +29,46 @@ public final class WandSelectionService {
 
     private record Session(long requestId, long token, Player owner, ResourceKey<Level> dimension, long expiresAt,
                            InteractionHand hand, int selectedSlot, ItemStack wand,
-                           ItemStack wandContents, List<ItemStack> inventory) { }
+                           ItemStack wandContents, List<ItemStack> inventory, TimingWatch timing) { }
+
+    /** Lives and expires with this one wheel. Send only on open or when a deadline/package changes. */
+    private static final class TimingWatch {
+        boolean enabled;
+        ReworkCooldownLedger ledger;
+        long revision, quote;
+        void update(Session session) {
+            if (!enabled || !(session.owner instanceof ServerPlayer server) || server.connection==null
+                    || !server.connection.connection.isConnected()) return;
+            if (server.getInventory().selected != session.selectedSlot || targetHand(server) != session.hand
+                    || server.getItemInHand(session.hand) != session.wand) {
+                enabled = false;
+                return;
+            }
+            // MagicStates.state refreshes equipment capacity; opening a wheel must not touch pools.
+            var ownerState = ForbiddenPlayerState.of(server);
+            if (ownerState == null) return;
+            var state = ownerState.magic();
+            var current = state.reworkCooldowns();
+            long next = state.reworkSessions().nextChannelQuote();
+            if (ledger==current && revision==current.presentationRevision() && quote==next) return;
+            long now = ReworkServerSessions.clock(server);
+            var cd = current.snapshot();
+            var active = cd.entries().stream().filter(entry -> entry.deadlineTick()>now).toList();
+            WandSelectionNetwork.sendTiming(server,new WandSelectionNetwork.Timing(session.requestId,session.token,now,
+                    cd.hasSharedLock() ? cd.sharedLockDeadlineTick() : 0,next>=0,Math.max(0,next),active));
+            ledger = current;
+            revision = current.presentationRevision();
+            quote = next;
+        }
+    }
+
+    static void watchTiming(ServerPlayer player, long token) {
+        Session session = SESSIONS.get(player.getUUID());
+        if (session == null || session.owner != player || session.token != token
+                || !ReworkPresentationProtocol.supported(player)) return;
+        session.timing.enabled = true;
+        session.timing.update(session);
+    }
 
     private WandSelectionService() { }
 
@@ -55,7 +98,7 @@ public final class WandSelectionService {
         if (token == 0) token = ++nextToken;
         SESSIONS.put(player.getUUID(), new Session(requestId, token, player, player.level().dimension(),
                 player.level().getGameTime() + SESSION_TICKS, hand, inventory.selected, wand,
-                stableWandContents(wand), List.copyOf(contents)));
+                stableWandContents(wand), List.copyOf(contents), new TimingWatch()));
         return new WandSelectionNetwork.Snapshot(requestId, token, hand, WandItem.spell(wand), candidates);
     }
 
@@ -109,6 +152,7 @@ public final class WandSelectionService {
         SESSIONS.values().removeIf(session -> !available(session.owner)
                 || !session.dimension.equals(session.owner.level().dimension())
                 || session.owner.level().getGameTime() >= session.expiresAt);
+        for (var session : SESSIONS.values()) session.timing.update(session);
     }
 
     public static void clearAll() {

@@ -30,6 +30,7 @@ public final class ReworkPlacedScreens {
         private int intercepted;
         private ServerPlayer soundOwner;
         private ServerLevel soundLevel;
+        private ReworkCastFx.Stream visuals;
         public boolean live(long now) {
             if (live && (now >= until || remaining.signum() <= 0)) {
                 if (now >= until && remaining.signum() > 0)
@@ -38,7 +39,14 @@ public final class ReworkPlacedScreens {
             }
             return live;
         }
-        public void clear() { live = false; remaining = ExactValue.ZERO; soundOwner = null; soundLevel = null; }
+        void show(ReworkCastFx.Stream cast, long now) {
+            if (cast != null && live && visuals == null) visuals = cast.screen(center, new Vec3(0,1,0), (int)(until - now));
+        }
+        public void clear() {
+            if (visuals != null) visuals.closeScreen();
+            visuals = null;
+            live = false; remaining = ExactValue.ZERO; soundOwner = null; soundLevel = null;
+        }
         public ExactValue remaining() { return remaining; }
         public Vec3 center() { return center; }
         public double radius() { return radius; }
@@ -52,6 +60,7 @@ public final class ReworkPlacedScreens {
         }
         boolean install(ServerLevel level, long intent, ExactValue capacity, Vec3 center, double radius, int ticks, long now) {
             if (!canInstall(capacity, ticks, now) || !(radius > 0) || !level.isLoaded(BlockPos.containing(center))) return false;
+            clear();
             dimension = level.dimension(); this.center = center; this.radius = radius; this.intent = intent;
             remaining = capacity; until = now + ticks; live = true; intercepted = 0;
             soundOwner = null; soundLevel = level;
@@ -80,6 +89,7 @@ public final class ReworkPlacedScreens {
             remaining = remaining.subtract(price); intercepted++;
             Vec3 at = a.add(b.subtract(a).scale(t));
             ReworkScreen.stop(projectile, at);
+            if (visuals != null) visuals.ripple(at, at.subtract(center).normalize(), remaining.signum() <= 0);
             ReworkCastFx.sound(owner, (ServerLevel) projectile.level(), at, remaining.signum() <= 0
                     ? ReworkCastFx.Sound.SCREEN_EXHAUSTED : ReworkCastFx.Sound.SCREEN_INTERCEPT);
             if (remaining.signum() <= 0) clear();
@@ -148,7 +158,8 @@ public final class ReworkPlacedScreens {
         for (var e : List.copyOf(PLANES.entrySet())) {
             ServerPlayer owner = owner(e.getKey());
             var s = e.getValue();
-            if (owner == null) { PLANES.remove(e.getKey()); continue; }
+            if (owner == null) { s.clear(); PLANES.remove(e.getKey()); continue; }
+            if (owner.serverLevel() != level) continue;
             long now = ReworkServerSessions.clock(owner);
             if (!s.live(now) || !level.isLoaded(BlockPos.containing(s.center()))) continue;
             double r = s.halfWidth() + SWEEP_MARGIN;
@@ -162,7 +173,8 @@ public final class ReworkPlacedScreens {
         for (var e : List.copyOf(CAGES.entrySet())) {
             ServerPlayer owner = owner(e.getKey());
             var cage = e.getValue();
-            if (owner == null) { CAGES.remove(e.getKey()); continue; }
+            if (owner == null) { cage.clear(); CAGES.remove(e.getKey()); continue; }
+            if (owner.serverLevel() != level) continue;
             long now = ReworkServerSessions.clock(owner);
             if (!cage.live(now) || cage.dimension != level.dimension() || !level.isLoaded(BlockPos.containing(cage.center))) continue;
             var box = new AABB(cage.center, cage.center).inflate(cage.radius + SWEEP_MARGIN);
@@ -173,5 +185,11 @@ public final class ReworkPlacedScreens {
         }
     }
 
-    public static void clear(UUID owner) { PLANES.remove(owner); CAGES.remove(owner); OWNERS.remove(owner); }
+    public static void clear(UUID owner) {
+        var plane = PLANES.remove(owner);
+        var cage = CAGES.remove(owner);
+        if (plane != null) plane.clear();
+        if (cage != null) cage.clear();
+        OWNERS.remove(owner);
+    }
 }

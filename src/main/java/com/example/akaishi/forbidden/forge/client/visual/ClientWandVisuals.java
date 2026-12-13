@@ -108,14 +108,12 @@ public final class ClientWandVisuals {
             if (valid && ancient == null) {
                 List<String> wordsBySlot = new ArrayList<>();
                 List<String> inksBySlot = new ArrayList<>();
-                inkId = "";
+                inkId = previewPlan.effects().get(0).context().wordInk().id();
                 for (int wordSlot = 0; wordSlot < MagicCoreItem.SLOTS; wordSlot++) {
                     String word = MagicCoreItem.rawWord(core, wordSlot);
                     String wordInk = MagicCoreItem.rawInk(core, wordSlot);
                     wordsBySlot.add(word);
                     inksBySlot.add(wordInk);
-                    if (inkId.isEmpty() && !wordInk.isEmpty()
-                            && previewPlan.syntax().normalizedWords().stream().anyMatch(w -> w.id().equals(word))) inkId = wordInk;
                 }
                 slotWords = List.copyOf(wordsBySlot);
                 slotInks = List.copyOf(inksBySlot);

@@ -38,7 +38,14 @@ public final class ReworkFxDirector {
     }
     private record LegacyCast(InteractionHand hand, Style style, long seen) {}
     private record PendingSound(ReworkCastFx event, ReworkFxDescriptor descriptor, int delay) {}
-    record Cue(ReworkCastFx event, Style style, int ticks, com.example.akaishi.forbidden.magic.visual.SpellVisual impact, int delay) {}
+    record Cue(ReworkCastFx event, Style style, int ticks, com.example.akaishi.forbidden.magic.visual.SpellVisual impact,
+               int delay, InkFlight.LaunchTrace launchTrace) {
+        Cue(ReworkCastFx event, Style style, int ticks, com.example.akaishi.forbidden.magic.visual.SpellVisual impact, int delay) {
+            this(event, style, ticks, impact, delay,
+                    event.phase() == ReworkCastFx.Phase.TRACE && event.targetId() == ReworkCastFx.PROJECT_OUTLET_TRACE
+                            ? new InkFlight.LaunchTrace() : null);
+        }
+    }
 
     static final int LINK_TRAVEL = 2;
 
@@ -191,7 +198,8 @@ public final class ReworkFxDirector {
             SEEDS.remove(event.session());
             if (!event.retainsAfterStop(ReworkCastFx.Phase.LINK))
                 PENDING_SOUNDS.removeIf(sound -> sound.event().session().equals(event.session()));
-            CUES.removeIf(cue -> cue.event().session().equals(event.session()) && !event.retainsAfterStop(cue.event().phase()));
+            CUES.removeIf(cue -> cue.event().session().equals(event.session())
+                    && (InkFields.warning(cue) || !event.retainsAfterStop(cue.event().phase())));
             SESSIONS.put(event.session(),new Session(event.revision(),event.planDigest(),level.getGameTime(),true,null));
             trim(SESSIONS,256);
             com.example.akaishi.forbidden.forge.magic.sound.WordSoundPlayer.cast(event,
@@ -220,19 +228,30 @@ public final class ReworkFxDirector {
             CUES.removeIf(cue -> cue.event().session().equals(event.session()) && cue.event().phase()==ReworkCastFx.Phase.CHARGE);
         if (event.phase()==ReworkCastFx.Phase.BEGIN) return;
         var descriptor=style.descriptor();
+        if ((event.phase() == ReworkCastFx.Phase.SCREEN || event.phase() == ReworkCastFx.Phase.SCREEN_RIPPLE)
+                && (descriptor == null || descriptor.effects().size() != 1
+                || !descriptor.effects().get(0).motif().primitive().equals("barrier_plane"))) return;
         if (descriptor!=null && (event.effectIndex()>=descriptor.effects().size()
                 || event.phase()==ReworkCastFx.Phase.APPLIED && descriptor.effects().get(event.effectIndex()).motif().primitive().equals("existing_ward"))) return;
+        if (InkFlight.rain(descriptor) && (event.phase()==ReworkCastFx.Phase.PULSE
+                || event.phase()==ReworkCastFx.Phase.RESISTED)) {
+            if (event.reason() < 0 || event.reason() >= descriptor.effects().get(0).clock().pulses().size()) return;
+            CUES.removeIf(cue -> cue.event().session().equals(event.session())
+                    && cue.event().reason()==event.reason() && InkFields.warning(cue));
+        }
         int ticks=switch(event.phase()) {
             case CHARGE -> descriptor==null?4:descriptor.windupTicks();
             case HOLD -> 6;
             case COMMIT -> descriptor!=null && descriptor.timing().stream().anyMatch(layer -> layer.primitive().equals("quick_flash"))?2:4;
             case ORBIT -> 22;
             case ARM -> Math.max(1,Math.min(100,event.reason()));
+            case SCREEN -> event.reason();
+            case SCREEN_RIPPLE -> event.reason() == 1 ? 11 : 8;
             case ECHO -> Math.max(1,Math.min(60,event.reason()));
             case EROSION -> 10;
             case LINK -> LINK_TRAVEL + 3;
             case TRACE -> 4;
-            case PULSE -> style.delivery().equals(com.example.akaishi.forbidden.magic.rework.ReworkWordCatalog.WordKey.CHANNEL.label()) ? 10 : 4;
+            case PULSE -> InkFields.pulseTicks(style,event);
             case APPLIED -> 12;
             case RESISTED -> 8;
             case FAIL -> ReworkDirectVisuals.failureTicks(event.reason());
@@ -244,7 +263,9 @@ public final class ReworkFxDirector {
             if (index < 0 || index >= pulses.size()) return;
             ticks = index + 1 < pulses.size() ? pulses.get(index + 1).tickOffset() - pulses.get(index).tickOffset() : 4;
         }
-        add(new Cue(event,style,ticks,ReworkDirectVisuals.impact(style,event),delay));
+        if (ticks <= 0) return;
+        var cue = new Cue(event,style,ticks,ReworkDirectVisuals.impact(style,event),delay);
+        if (!InkFields.warning(cue) || !InkFields.supportLost(level,event)) add(cue);
     }
 
     private static Style erosionStyle(int index) {
@@ -275,7 +296,8 @@ public final class ReworkFxDirector {
             com.example.akaishi.forbidden.forge.magic.sound.WordSoundPlayer.cast(sound.event(),sound.descriptor(),now-sound.delay());
             return true;
         });
-        CUES.removeIf(cue -> now-cue.event().worldTick()>=cue.ticks()+cue.delay());
+        CUES.removeIf(cue -> now-cue.event().worldTick()>=cue.ticks()+cue.delay()
+                || InkFields.warning(cue) && InkFields.supportLost(world,cue.event()));
         ClientVisualBudget.reportActive(CHANNEL, CUES.size());
         SESSIONS.values().removeIf(session -> now-session.seen()>600);
         LEGACY.values().removeIf(cast -> now-cast.seen()>600);

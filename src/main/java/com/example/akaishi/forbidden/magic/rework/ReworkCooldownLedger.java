@@ -70,7 +70,15 @@ public final class ReworkCooldownLedger {
     private long sharedLockDeadlineTick;
     /** Identity, not an incrementing revision: it cannot wrap and accidentally validate an old ticket. */
     private Object mutationEpoch = new Object();
+    private long presentationRevision;
     private Reservation pending;
+
+    /** Change detection for the open wheel only. Never used as a reservation or persisted. */
+    public synchronized long presentationRevision() { return presentationRevision; }
+    private void changed() {
+        mutationEpoch = new Object();
+        presentationRevision++;
+    }
 
     public synchronized Readiness readiness(long nowTick, List<Key> effectKeys) {
         tick(nowTick, "nowTick");
@@ -111,7 +119,7 @@ public final class ReworkCooldownLedger {
         if (reservation.mutationEpoch != mutationEpoch) return false;
         if (!reservation.channel) extendEffectsChecked(reservation.keys, reservation.effectDeadlineTick);
         extendSharedChecked(reservation.gcdDeadlineTick);
-        mutationEpoch = new Object();
+        changed();
         return true;
     }
     /** Release only this ledger's currently pending ticket, without changing any deadline/epoch. */
@@ -146,7 +154,7 @@ public final class ReworkCooldownLedger {
         tick(nowTick, "nowTick"); tick(uniformEffectDurationTicks, "uniformEffectDurationTicks");
         List<Key> keys = selection(effectKeys);
         extendEffectsChecked(keys, deadline(nowTick, uniformEffectDurationTicks));
-        mutationEpoch = new Object();
+        changed();
     }
     /** Preferred replay-safe end write: freeze one absolute deadline in the owning session.
      * Repeating the same keys/deadline is idempotent even when delivered at a later real tick.
@@ -156,14 +164,14 @@ public final class ReworkCooldownLedger {
         tick(frozenDeadlineTick, "frozenDeadlineTick");
         List<Key> keys = selection(effectKeys);
         extendEffectsChecked(keys, frozenDeadlineTick);
-        mutationEpoch = new Object();
+        changed();
     }
     /** Paid charge/channel cancellation: at least six ticks; shares the GCD blocking deadline. */
     public synchronized void extendRecoveryLock(long nowTick, long durationTicks) {
         tick(nowTick, "nowTick");
         if (durationTicks < 6) throw invalid("Paid cancellation recovery must be at least six ticks");
         extendSharedChecked(deadline(nowTick, durationTicks));
-        mutationEpoch = new Object();
+        changed();
     }
     public synchronized Snapshot snapshot() {
         List<Entry> entries = deadlines.entrySet().stream().map(e -> new Entry(e.getKey(), e.getValue()))
@@ -186,7 +194,7 @@ public final class ReworkCooldownLedger {
         }
         deadlines.clear(); deadlines.putAll(restored);
         hasSharedLock = snapshot.hasSharedLock(); sharedLockDeadlineTick = snapshot.sharedLockDeadlineTick();
-        mutationEpoch = new Object();
+        changed();
     }
     public static ReworkCooldownLedger fromSnapshot(Snapshot snapshot) {
         ReworkCooldownLedger ledger = new ReworkCooldownLedger();

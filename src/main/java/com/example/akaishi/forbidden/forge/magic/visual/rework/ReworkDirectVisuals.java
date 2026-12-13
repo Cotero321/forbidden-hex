@@ -4,6 +4,7 @@ import com.example.akaishi.forbidden.magic.rework.ReworkWordCatalog.WordKey;
 import com.ssakuracotero.umbralib.api.client.ClientVisualBudget;
 import com.ssakuracotero.umbralib.api.client.geometry.EnergyGeometry;
 import com.example.akaishi.forbidden.forge.magic.visual.SpellImpactVfx;
+import com.example.akaishi.forbidden.forge.magic.visual.WandTipEffects;
 import com.ssakuracotero.umbralib.api.client.render.EnergyRenderTypes;
 import com.example.akaishi.forbidden.forge.magic.visual.SpellVfx;
 import com.ssakuracotero.umbralib.api.client.FxAnchor;
@@ -45,6 +46,10 @@ final class ReworkDirectVisuals {
         var descriptor = style.descriptor();
         var camera = frame.camera().getPosition();
         var pose = frame.poseStack();
+        if (event.phase() == ReworkCastFx.Phase.SCREEN || event.phase() == ReworkCastFx.Phase.SCREEN_RIPPLE) {
+            InkScreens.paint(frame, buffers, cue, age);
+            return;
+        }
         boolean burst = InkFlight.burst(descriptor) && (event.phase()==ReworkCastFx.Phase.COMMIT
                 || event.phase()==ReworkCastFx.Phase.PULSE);
         boolean atOutlet = burst || switch (event.phase()) { case CHARGE, HOLD, COMMIT, FAIL -> true; default -> false; };
@@ -52,9 +57,10 @@ final class ReworkDirectVisuals {
         if (detail <= 0) return;
         var outlet = event.a();
         boolean attachedPulse = event.phase()==ReworkCastFx.Phase.PULSE && style.delivery().equals(WordKey.ATTACH.label());
-        if ((atOutlet || attachedPulse) && level.getEntity(event.casterId()) instanceof LivingEntity caster)
-            outlet = FxAnchor.outlet(level,caster,event.hand(),pose,frame.projection(),camera,frame.partialTick());
-        else if (atOutlet) return;
+        if ((atOutlet || attachedPulse) && level.getEntity(event.casterId()) instanceof LivingEntity caster) {
+            Vec3 hand = WandTipEffects.shaderWordOutlet(level, caster.getUUID(), event.hand(), pose, frame.projection(), camera);
+            outlet = hand != null ? hand : FxAnchor.outlet(level,caster,event.hand(),pose,frame.projection(),camera,frame.partialTick());
+        } else if (atOutlet) return;
         var origin = event.phase()==ReworkCastFx.Phase.ORBIT && level.getEntity(event.casterId()) instanceof LivingEntity owner
                 ? owner.getPosition(frame.partialTick()).add(0,owner.getBbHeight()*.55,0) : atOutlet ? outlet : event.b();
         if (event.phase() == ReworkCastFx.Phase.EROSION
@@ -66,6 +72,7 @@ final class ReworkDirectVisuals {
         int ink = style.ink();
         var effect = descriptor == null ? null : descriptor.effects().get(event.effectIndex());
         boolean dark = effect != null && effect.darkBody();
+        Vec3 visualOutlet = cue.launchTrace() == null ? null : cue.launchTrace().sample(frame,cue,age);
         pose.pushPose();
         try {
             pose.translate(relative.x,relative.y,relative.z);
@@ -74,7 +81,7 @@ final class ReworkDirectVisuals {
                 return;
             }
             if (event.phase()==ReworkCastFx.Phase.TRACE) {
-                InkFlight.paint(frame,buffers,cue,age,detail);
+                InkFlight.paint(frame,buffers,cue,visualOutlet,age,detail);
                 return;
             }
             if (burst) {
@@ -84,21 +91,23 @@ final class ReworkDirectVisuals {
                 return;
             }
             if (event.phase()==ReworkCastFx.Phase.PULSE) {
+                if (InkFields.pulse(frame,buffers,cue,age,detail)) return;
                 if (style.delivery().equals(WordKey.ATTACH.label()))
                     ribbon(buffers,pose.last().pose(),outlet.subtract(origin),camera.subtract(origin),ink,alpha,.015f,dark);
                 if (style.delivery().equals(WordKey.CHANNEL.label()))
-                    channel(buffers,pose.last().pose(),event.a().subtract(origin),camera.subtract(origin),ink,dark,age,alpha,detail);
+                    channel(buffers,pose.last().pose(),event.a().subtract(origin),camera.subtract(origin),ink,dark,age,detail);
                 return;
             }
             if (cue.impact()!=null) {
                 pose.pushPose();
                 try {
-                    pose.scale(.18f,.18f,.18f);
+                    float scale=InkFlight.rain(descriptor) ? .105f*InkFlight.rainWeight(descriptor,event.reason()) : .18f;
+                    pose.scale(scale,scale,scale);
                     SpellImpactVfx.paint(pose,buffers,cue.impact(),age/20f,frame.camera().rotation(),detail);
                 } finally {
                     pose.popPose();
                 }
-                if (detail>.5f) sparks(frame,buffers,event,age,detail,ink);
+                if (detail>.5f && !InkFlight.rain(descriptor)) sparks(frame,buffers,event,age,detail,ink);
                 return;
             }
             pose.mulPose(frame.camera().rotation());
@@ -163,7 +172,12 @@ final class ReworkDirectVisuals {
                     if (effect!=null && effect.motif().primitive().equals("inward_motes") && event.amountRatio()>0) {
                         float radius=(float)effect.motif().size()*(1-progress);
                         var rising=new Matrix4f(matrix).translate(0,.32f*progress-.16f,0);
-                        ring(buffers,rising,.04f+radius,.02f+radius,alpha*.40f,ink,dark);
+                        for (int i = 0; i < 3; i++) {
+                            float angle = 120*i + progress*64;
+                            arc(buffers,rising,.05f+radius,.018f+radius,alpha*.74f,ink,dark,angle,96);
+                            var leaf = new Matrix4f(rising).rotateZ((float)Math.toRadians(angle)).translate(radius+.032f,0,0);
+                            dot(buffers,leaf,.025f+.013f*progress,alpha*.83f,ink,dark);
+                        }
                         if (detail>.5f) {
                             int count=Math.max(1,Math.round((detail<1?3:6)*event.amountRatio()));
                             for (int index=0;index<count;index++) {
@@ -257,10 +271,11 @@ final class ReworkDirectVisuals {
 
     /** One paid pulse. Both endpoints stay on the server-confirmed, collision-clipped segment. */
     private static void channel(MultiBufferSource.BufferSource buffers, Matrix4f matrix, Vec3 span,
-                                Vec3 view, int rgb, boolean dark, float age, float alpha, float detail) {
+                                Vec3 view, int rgb, boolean dark, float age, float detail) {
         double length = span.length();
         if (length < .001) return;
-        ribbon(buffers,matrix,span,view,rgb,alpha*.38f,.022f,dark);
+        float strength = Math.min(1, (10-age)/2);
+        inkStroke(buffers,matrix,span,view,rgb,strength*.68f,.058f,dark);
         int count = detail > .5f ? Math.min(12,Math.max(2,(int)Math.ceil(length/1.5))) : 2;
         for (int index = 0; index < count; index++) {
             // span points back towards the outlet, so decreasing fractions travel towards the endpoint.
@@ -269,12 +284,24 @@ final class ReworkDirectVisuals {
             double tail = Math.min(1,fraction + .35/length);
             Vec3 position = span.scale(fraction);
             var nib = new Matrix4f(matrix).translate((float)position.x,(float)position.y,(float)position.z);
-            ribbon(buffers,nib,span.scale(tail-fraction),view.subtract(position),rgb,alpha*.8f,.038f,dark);
+            inkStroke(buffers,nib,span.scale(tail-fraction),view.subtract(position),rgb,strength*.83f,.085f,dark);
         }
+    }
+
+    /** The solid centre keeps short or foreshortened strokes connected through the dry-brush texture. */
+    static void inkStroke(MultiBufferSource.BufferSource buffers, Matrix4f matrix, Vec3 span, Vec3 view,
+                          int rgb, float alpha, float width, boolean dark) {
+        ribbon(buffers, matrix, span, view, rgb, alpha * .68f, width * .24f, dark, EnergyGeometry.WHITE);
+        ribbon(buffers, matrix, span, view, rgb, alpha, width, dark);
     }
 
     static void ribbon(MultiBufferSource.BufferSource buffers,Matrix4f matrix,Vec3 span,Vec3 view,
                                int rgb,float alpha,float width,boolean dark) {
+        ribbon(buffers, matrix, span, view, rgb, alpha, width, dark, SpellVfx.STREAK);
+    }
+
+    static void ribbon(MultiBufferSource.BufferSource buffers, Matrix4f matrix, Vec3 span, Vec3 view,
+                       int rgb, float alpha, float width, boolean dark, ResourceLocation texture) {
         double length=span.length();
         if (length<.001) return;
         var axis=span.scale(1/length);
@@ -282,8 +309,8 @@ final class ReworkDirectVisuals {
         if (normal.lengthSqr()<1e-8) normal=axis.cross(Math.abs(axis.y)<.9?new Vec3(0,1,0):new Vec3(1,0,0));
         var side=normal.normalize();
         var midpoint=new Matrix4f(matrix).translate((float)span.x*.5f,(float)span.y*.5f,(float)span.z*.5f);
-        var surface = dark ? EnergyRenderTypes.material(com.ssakuracotero.umbralib.api.client.render.VisualMaterials.EMISSIVE,SpellVfx.STREAK)
-                : EnergyRenderTypes.glow(SpellVfx.STREAK);
+        var surface = dark ? EnergyRenderTypes.material(com.ssakuracotero.umbralib.api.client.render.VisualMaterials.EMISSIVE,texture)
+                : EnergyRenderTypes.glow(texture);
         EnergyGeometry.texturedRibbon(buffers.getBuffer(surface),midpoint,
                 (float)axis.x,(float)axis.y,(float)axis.z,(float)side.x,(float)side.y,(float)side.z,(float)length*.5f,width,alpha,
                 red(rgb),green(rgb),blue(rgb));

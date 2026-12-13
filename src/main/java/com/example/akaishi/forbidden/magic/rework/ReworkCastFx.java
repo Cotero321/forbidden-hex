@@ -20,16 +20,21 @@ import java.util.function.Consumer;
 public record ReworkCastFx(UUID session, int revision, Phase phase, long worldTick, int casterId,
                            InteractionHand hand, Vec3 a, Vec3 b, int targetId, int effectIndex,
                            float amountRatio, int planDigest, short reason) {
-    public enum Phase { BEGIN, CHARGE, COMMIT, PULSE, HIT, APPLIED, RESISTED, FAIL, STOP, SOUND, TRACE, LINK, ORBIT, ARM, ECHO, EROSION, HOLD;
+    public enum Phase { BEGIN, CHARGE, COMMIT, PULSE, HIT, APPLIED, RESISTED, FAIL, STOP, SOUND, TRACE, LINK, ORBIT, ARM, ECHO, EROSION, HOLD,
+        SCREEN, SCREEN_RIPPLE;
         public boolean visualOnly() {
             return switch (this) {
-                case TRACE, LINK, ORBIT, ARM, ECHO, EROSION, HOLD -> true;
+                case TRACE, LINK, ORBIT, ARM, ECHO, EROSION, HOLD, SCREEN, SCREEN_RIPPLE -> true;
                 default -> false;
             };
         }
     }
     /** RESISTED reason for a confirmed physical wave obstruction, distinct from target refusal or chunk unload. */
     public static final short WAVE_OCCLUDED_REASON = -1;
+    /** Negative, non-entity target: A is confirmed field geometry, never a legacy caster eye position. */
+    public static final int FIELD_GEOMETRY = -2;
+    /** A confirmed first segment from an unobstructed projectile outlet. */
+    public static final int PROJECT_OUTLET_TRACE = -3;
     /** SOUND alone uses these reason codes; existing phase/reason meanings and packet layout stay unchanged. */
     public enum Sound {
         RESULT(null), SCREEN_INTERCEPT("screen_intercept"), SCREEN_EXHAUSTED("screen_exhausted"),
@@ -53,7 +58,8 @@ public record ReworkCastFx(UUID session, int revision, Phase phase, long worldTi
         if (phase != Phase.STOP) throw new IllegalStateException("Expected a terminal receipt");
         return switch (cue) {
             case FAIL -> true;
-            case APPLIED, HIT, RESISTED, COMMIT, PULSE, TRACE, LINK -> reason == ReworkCastSessions.Stop.COMPLETE.ordinal();
+            case APPLIED, HIT, RESISTED, COMMIT, PULSE, TRACE, LINK, SCREEN_RIPPLE ->
+                    reason == ReworkCastSessions.Stop.COMPLETE.ordinal();
             default -> false;
         };
     }
@@ -103,10 +109,13 @@ public record ReworkCastFx(UUID session, int revision, Phase phase, long worldTi
                 || !(start.distanceToSqr(end) <= 128d * 128d)
                 || PHASES[phase] == Phase.ORBIT && (reason < 1 || reason > 7)
                 || PHASES[phase] == Phase.HOLD && (reason < 0 || reason >= 60 || target != -1 || amount != 0)
+                || (PHASES[phase] == Phase.SCREEN || PHASES[phase] == Phase.SCREEN_RIPPLE)
+                    && (target != -1 || index != 0 || amount != 0 || Math.abs(start.distanceToSqr(end) - 1) > 1e-5
+                    || (PHASES[phase] == Phase.SCREEN ? reason < 1 || reason > 200 : reason < 0 || reason > 1))
                 || PHASES[phase] == Phase.EROSION && (target < 0 || reason < 0 || reason >= 4
                     || digest < 0 || digest >= com.example.akaishi.forbidden.magic.table.MagicInkTable.order().size())
                 || PHASES[phase] == Phase.TRACE && (reason < 0 || reason >= ReworkSchedule.MAX_PULSES
-                    || start.distanceToSqr(end) <= 1e-8 || target != -1 || amount != 0)
+                    || start.distanceToSqr(end) <= 1e-8 || target != -1 && target != PROJECT_OUTLET_TRACE || amount != 0)
                 || PHASES[phase] == Phase.SOUND && Sound.fromReason(reason) == null) return null;
         return new ReworkCastFx(session, revision, PHASES[phase], tick, caster,
                 hand == 0 ? InteractionHand.MAIN_HAND : InteractionHand.OFF_HAND, start, end, target, index, amount, digest, reason);
@@ -138,17 +147,11 @@ public record ReworkCastFx(UUID session, int revision, Phase phase, long worldTi
         sendLocal(level, contact, event);
     }
 
-    // Integrated clients share our registrations without a remote channel handshake.
-    private static boolean canReceive(ServerPlayer player, ResourceLocation channel) {
-        return player.connection != null && player.connection.connection.isConnected()
-                && (player.connection.connection.isMemoryConnection() || NetworkManager.canPlayerReceive(player, channel));
-    }
-
     private static void sendLocal(ServerLevel level, Vec3 contact, ReworkCastFx event) {
         for (var viewer : level.players()) {
             if (viewer.connection == null || viewer.distanceToSqr(contact) > 96d * 96d) continue;
             try {
-                if (!canReceive(viewer, EVENT)) continue;
+                if (!ReworkPresentationProtocol.supported(viewer)) continue;
                 var buffer = new FriendlyByteBuf(Unpooled.buffer(97));
                 event.encode(buffer);
                 NetworkManager.sendToPlayer(viewer, EVENT, buffer);
@@ -166,7 +169,7 @@ public record ReworkCastFx(UUID session, int revision, Phase phase, long worldTi
         for (var viewer : level.players()) {
             if (viewer.connection == null || viewer.distanceToSqr(at) > 96d * 96d) continue;
             try {
-                if (!canReceive(viewer, EVENT)) continue;
+                if (!ReworkPresentationProtocol.supported(viewer)) continue;
                 var buffer = new FriendlyByteBuf(Unpooled.buffer(97));
                 event.encode(buffer);
                 NetworkManager.sendToPlayer(viewer, EVENT, buffer);
@@ -211,14 +214,43 @@ public record ReworkCastFx(UUID session, int revision, Phase phase, long worldTi
                     == ReworkWordCatalog.MainDelivery.CHANNEL;
         }
 
+        // A purchased screen lives beyond its casting session, even if the owner swaps the wand.
+        private Stream(Stream cast) {
+            caster = cast.caster;
+            level = cast.level;
+            hand = cast.hand;
+            core = cast.core;
+            digest = cast.digest;
+            resultsOnly = false;
+            channel = false;
+        }
+
+        Stream screen(Vec3 at, Vec3 normal, int ticks) {
+            var screen = new Stream(this);
+            screen.emitFrom(at.add(normal), Phase.SCREEN, at, -1, 0, (short) ticks);
+            return screen;
+        }
+
+        void ripple(Vec3 at, Vec3 normal, boolean exhausted) {
+            emitFrom(at.add(normal), Phase.SCREEN_RIPPLE, at, -1, 0, (short)(exhausted ? 1 : 0));
+        }
+
+        void closeScreen() {
+            origin(Phase.STOP, (short) ReworkCastSessions.Stop.COMPLETE.ordinal());
+        }
+
         void emit(Phase phase, Vec3 end, int target, float ratio, short reason) {
             emitFrom(null, phase, end, target, ratio, reason);
         }
 
         // Confirmed path only. A trace is never an impact or an audio cue.
         void trace(Vec3 start, Vec3 end, int pulse) {
+            trace(start, end, pulse, false);
+        }
+
+        void trace(Vec3 start, Vec3 end, int pulse, boolean fromOutlet) {
             if (start.distanceToSqr(end) > 1e-8)
-                emitFrom(start, Phase.TRACE, end, -1, 0, (short)pulse);
+                emitFrom(start, Phase.TRACE, end, fromOutlet ? PROJECT_OUTLET_TRACE : -1, 0, (short)pulse);
         }
 
         void emitFrom(Vec3 start, Phase phase, Vec3 end, int target, float ratio, short reason) {
@@ -241,13 +273,14 @@ public record ReworkCastFx(UUID session, int revision, Phase phase, long worldTi
                     origin, end, target, 0, ratio, digest, reason);
             for (var player : level.players()) {
                 if (player.connection == null || !player.connection.connection.isConnected()) continue;
-                if (phase == Phase.ARM && player != caster) continue;
+                if (player != caster && (phase == Phase.ARM
+                        || phase == Phase.SOUND && reason == Sound.TRIGGER_ARM.ordinal())) continue;
                 boolean terminal = phase == Phase.STOP;
                 if (terminal && !observers.contains(player.getUUID())) continue;
                 if (!terminal && (caster.level() != level || player.distanceToSqr(origin) > 96d * 96d && player.distanceToSqr(end) > 96d * 96d)) continue;
                 try {
-                    if (!canReceive(player, EVENT)) continue;
-                    if (!terminal && !observers.contains(player.getUUID()) && canReceive(player, CORE)) {
+                    if (!ReworkPresentationProtocol.supported(player)) continue;
+                    if (!terminal && !observers.contains(player.getUUID())) {
                         var seed = new FriendlyByteBuf(Unpooled.buffer());
                         seed.writeUUID(session);
                         seed.writeInt(digest);

@@ -26,10 +26,12 @@ public final class ReworkFxGameTests {
                 helper.assertTrue(!event.retainsAfterStop(ReworkCastFx.Phase.CHARGE),"Charge survived STOP");
                 helper.assertTrue(event.retainsAfterStop(ReworkCastFx.Phase.FAIL),"Lost failure tail");
                 helper.assertTrue(event.retainsAfterStop(ReworkCastFx.Phase.PULSE)==(stop==ReworkCastSessions.Stop.COMPLETE),"Late pulse after cancellation");
-                for (var phase : new ReworkCastFx.Phase[] {ReworkCastFx.Phase.TRACE, ReworkCastFx.Phase.LINK})
+                for (var phase : new ReworkCastFx.Phase[] {ReworkCastFx.Phase.TRACE, ReworkCastFx.Phase.LINK,
+                        ReworkCastFx.Phase.SCREEN_RIPPLE})
                     helper.assertTrue(event.retainsAfterStop(phase) == (stop == ReworkCastSessions.Stop.COMPLETE),
                             "Historical stroke retention after " + stop);
-                for (var phase : new ReworkCastFx.Phase[] {ReworkCastFx.Phase.ORBIT, ReworkCastFx.Phase.ARM, ReworkCastFx.Phase.ECHO, ReworkCastFx.Phase.HOLD})
+                for (var phase : new ReworkCastFx.Phase[] {ReworkCastFx.Phase.ORBIT, ReworkCastFx.Phase.ARM,
+                        ReworkCastFx.Phase.ECHO, ReworkCastFx.Phase.HOLD, ReworkCastFx.Phase.SCREEN})
                     helper.assertTrue(!event.retainsAfterStop(phase), "Live state survived STOP " + phase);
                 buffer.clear();
                 event.encode(buffer);
@@ -46,8 +48,12 @@ public final class ReworkFxGameTests {
     public static void visual_receipts_validate_and_round_trip(GameTestHelper helper) {
         for (var phase : ReworkCastFx.Phase.values()) {
             if (!phase.visualOnly()) continue;
-            short reason = (short) (phase == ReworkCastFx.Phase.ORBIT ? 7 : 0);
-            int target = phase == ReworkCastFx.Phase.EROSION ? 12 : -1;
+            short reason = (short) (phase == ReworkCastFx.Phase.ORBIT ? 7 : phase == ReworkCastFx.Phase.SCREEN ? 80 : 0);
+            int target = switch (phase) {
+                case EROSION -> 12;
+                case TRACE -> ReworkCastFx.PROJECT_OUTLET_TRACE;
+                default -> -1;
+            };
             var event = new ReworkCastFx(UUID.randomUUID(), 1, phase, 23, 7,
                     InteractionHand.MAIN_HAND, Vec3.ZERO, new Vec3(1, 0, 0), target, 0, 0, 0, reason);
             var buffer = new FriendlyByteBuf(Unpooled.buffer());

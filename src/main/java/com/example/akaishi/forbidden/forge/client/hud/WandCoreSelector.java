@@ -6,6 +6,7 @@ import com.ssakuracotero.umbralib.api.client.gui.GuiPrimitives;
 import com.example.akaishi.forbidden.wand.WandItem;
 import com.example.akaishi.forbidden.wand.WandSelectionNetwork;
 import com.example.akaishi.forbidden.magic.table.MagicSource;
+import com.example.akaishi.forbidden.visual.ItemTooltipMode;
 import com.mojang.logging.LogUtils;
 import org.slf4j.Logger;
 import net.minecraft.client.Minecraft;
@@ -32,6 +33,7 @@ public final class WandCoreSelector {
     private static final Logger LOGGER = LogUtils.getLogger();
     private static final Minecraft MC = Minecraft.getInstance();
     private static WandSelectionNetwork.Snapshot snapshot;
+    private static WandWheelTiming timing;
     private static ItemStack wand = ItemStack.EMPTY;
     private static InteractionHand hand;
     private static int selectedSlot;
@@ -42,6 +44,7 @@ public final class WandCoreSelector {
     private static int lastWidth, lastHeight;
     private static double mouseX, mouseY, pageMouseX, pageMouseY;
     private static List<Component> tooltip = List.of();
+    private static ItemTooltipMode tooltipMode = ItemTooltipMode.SUMMARY;
 
     private WandCoreSelector() { }
 
@@ -53,6 +56,8 @@ public final class WandCoreSelector {
                 MC.player.displayClientMessage(result.message(), true);
                 if (result.token() == 0) close(false);
             }
+        }, update -> {
+            if (open && timing != null && valid()) timing.receive(update, MC.player.tickCount);
         });
     }
 
@@ -113,6 +118,7 @@ public final class WandCoreSelector {
             return;
         }
         snapshot = options;
+        timing = new WandWheelTiming(options,wand);
         hovered = -99;
         if (options.hand() != hand) { close(false); return; }
         updateHover();
@@ -130,6 +136,8 @@ public final class WandCoreSelector {
         }
         open = false;
         snapshot = null;
+        timing = null;
+        level = null;
         tooltip = List.of();
         wand = ItemStack.EMPTY;
         if (restoreGrab && MC.screen == null && MC.player != null && MC.isWindowActive()) MC.mouseHandler.grabMouse();
@@ -169,9 +177,11 @@ public final class WandCoreSelector {
             int sector = Math.floorMod((int) Math.floor(angle / (Math.PI * 2) * visibleCount() + .5), visibleCount());
             next = page * perPage() + sector;
         }
-        if (next != hovered) {
+        var mode = ItemTooltipMode.select(Screen.hasShiftDown(), Screen.hasControlDown());
+        if (next != hovered || mode != tooltipMode) {
+            if (next != hovered) hoverSince = System.nanoTime();
             hovered = next;
-            hoverSince = System.nanoTime();
+            tooltipMode = mode;
             ItemStack stack = next == -2 && snapshot != null ? snapshot.equipped()
                     : next >= 0 ? snapshot.candidates().get(next).stack() : ItemStack.EMPTY;
             tooltip = stack.isEmpty() ? next == -2 ? List.of(Component.translatable("gui.forbidden_hex.wand.selection.no_core")) : List.of() : Screen.getTooltipFromItem(MC, stack).stream().map(line -> {
@@ -218,10 +228,22 @@ public final class WandCoreSelector {
             int iconX = centerX + (int) Math.round(Math.cos(angle) * radius * .74);
             int iconY = centerY + (int) Math.round(Math.sin(angle) * radius * .74);
             drawIcon(graphics, snapshot.candidates().get(page * perPage() + index).stack(), iconX, iconY, tileRadius);
+            if (timing != null) timing.badge(graphics, MC.font, page * perPage() + index, iconX, iconY,
+                    tileRadius, MC.player.tickCount);
         }
         drawIcon(graphics, snapshot == null ? WandItem.spell(wand) : snapshot.equipped(), centerX, centerY, tileRadius);
-        graphics.drawCenteredString(MC.font, Component.translatable("gui.forbidden_hex.wand.selection.title"),
-                centerX, centerY - radius - 14, 0xFFEEE7D7);
+        if (timing != null) {
+            timing.badge(graphics, MC.font, -2, centerX, centerY, tileRadius, MC.player.tickCount);
+            timing.center(graphics, centerX, centerY, tileRadius, MC.player.tickCount);
+        }
+        Component channel = timing == null ? null : timing.channelStatus();
+        Component title = channel == null ? Component.translatable("gui.forbidden_hex.wand.selection.title") : channel;
+        var lines = MC.font.split(title, Math.max(1, lastWidth - 12));
+        int titleY = centerY - radius - 14 - (lines.size()-1) * MC.font.lineHeight;
+        for (var line : lines) {
+            graphics.drawCenteredString(MC.font, line, centerX, titleY, channel == null ? 0xFFEEE7D7 : 0xFFB2F6F0);
+            titleY += MC.font.lineHeight;
+        }
         if (pages() > 1) {
             graphics.drawCenteredString(MC.font, Component.translatable("gui.forbidden_hex.wand.selection.pages", page + 1, pages()),
                     centerX, centerY + radius + 5, 0xFFFFDF88);
@@ -298,7 +320,10 @@ public final class WandCoreSelector {
             graphics.flush();
             if (tooltip.isEmpty() || System.nanoTime() - hoverSince < ForbiddenVisualConfig.WAND_WHEEL_TOOLTIP_DELAY.get() * 1_000_000L) return;
             tooltipDrawing = true;
-            try { event.getGuiGraphics().renderComponentTooltip(MC.font, tooltip, (int) mouseX, (int) mouseY); }
+            try {
+                var lines = timing == null ? tooltip : timing.tooltip(tooltip, hovered, MC.player.tickCount);
+                graphics.renderComponentTooltip(MC.font,lines,(int)mouseX,(int)mouseY);
+            }
             finally { tooltipDrawing = false; }
         } finally {
             graphics.flush();

@@ -46,6 +46,7 @@ public final class ReworkPlacements {
         private final ReworkCompiledPlan plan; private final Vec3 facing; private final ReworkPlanCompiler.Request request;
         private final Authority authority;
         private Set<UUID> occupants = Set.of();
+        private LineSpan triggerLine;
         private ReworkTriggers.Host triggerHost;
         private boolean attempted;
         // 延/坠 anchor carrier (batch 2).
@@ -352,9 +353,16 @@ public final class ReworkPlacements {
         double radius = ReworkWorldAmounts.hp(spatial.radius());
         if (ward(cast.plan)) return ReworkWardZones.install(cast.caster, intent, total, at, radius,
                 ReworkWorldAmounts.hp(spatial.dimensions().get("height")), ticks, now);
-        if (screenPlane(cast.plan)) return ReworkPlacedScreens.installPlane(cast.caster, intent, total, at, cast.facing, radius,
-                ReworkWorldAmounts.hp(spatial.dimensions().get("height")), ticks, now);
-        return ReworkPlacedScreens.installCage(cast.caster, intent, total, at, radius, ticks, now);
+        var stream = ReworkServerSessions.visuals(cast.session);
+        if (screenPlane(cast.plan)) {
+            boolean installed = ReworkPlacedScreens.installPlane(cast.caster, intent, total, at, cast.facing, radius,
+                    ReworkWorldAmounts.hp(spatial.dimensions().get("height")), ticks, now);
+            if (installed) ReworkPlacedScreens.plane(cast.caster.getUUID()).show(stream, now);
+            return installed;
+        }
+        boolean installed = ReworkPlacedScreens.installCage(cast.caster, intent, total, at, radius, ticks, now);
+        if (installed) ReworkPlacedScreens.cage(cast.caster.getUUID()).show(stream, now);
+        return installed;
     }
 
     /** 影 (Q3=A): one decoy per owner across every cast and 0.6x1.8 standing room on the anchor; before payment. */
@@ -472,7 +480,7 @@ public final class ReworkPlacements {
             ReworkCleanse.Plan cleansePlan = cleanse ? ReworkCleanse.plan(target, share.amount()) : null;
             if (sever && severPlan == null || cleanse && cleansePlan == null || erode && ReworkErode.preview(cast.caster.getUUID(),
                     origin, target, ReworkWorldAmounts.hp(share.amount()), now) != ReworkErode.Outcome.APPLIED) {
-                if (stream != null) stream.emit(ReworkCastFx.Phase.RESISTED, target.getBoundingBox().getCenter(), target.getId(), 0f, (short) 0);
+                if (stream != null) placementResult(stream, effect, ReworkCastFx.Phase.RESISTED, target, 0f);
                 continue;
             }
             ExactValue cost = sever ? severPlan.cost() : cleanse ? cleansePlan.cost()
@@ -501,10 +509,18 @@ public final class ReworkPlacements {
             if (stream != null) {
                 var phase = !ok[0] ? ReworkCastFx.Phase.RESISTED : sever || cleanse || erode || control || heal
                         ? ReworkCastFx.Phase.APPLIED : ReworkCastFx.Phase.HIT;
-                stream.emit(phase, target.getBoundingBox().getCenter(), target.getId(), ok[0] ? 1f : 0f, (short) 0);
+                placementResult(stream, effect, phase, target, ok[0] ? 1f : 0f);
             }
         }
         return new Result(shares.isEmpty() ? Status.EMPTY : Status.APPLIED, landed, spent);
+    }
+
+    private static void placementResult(ReworkCastFx.Stream stream, ReworkCompiledPlan.Effect effect,
+                                        ReworkCastFx.Phase phase, LivingEntity target, float amount) {
+        // The anchor pulse is public once triggered. A still-hidden body must not be located by its receipt.
+        if (effect.schedule().anchor() == ReworkSchedule.Anchor.TRIGGER
+                && ReworkStealth.hiddenBySupportedConcealment(target)) return;
+        stream.emit(phase, target.getBoundingBox().getCenter(), target.getId(), amount, (short) 0);
     }
 
     // ---------------- 延/坠 anchor carrier (batch 2, Q4=A) ----------------
@@ -518,16 +534,16 @@ public final class ReworkPlacements {
         // The session stream stops at launch; the carrier keeps its own stream (as 投 does).
         cast.fx = new ReworkCastFx.Stream(cast.caster, cast.hand, cast.request);
         // 延预警 (T04): the anchor shows the paid, pending cast from this tick until it fires.
-        cast.fx.emit(ReworkCastFx.Phase.COMMIT, cast.anchor, -1, 0f, (short) 0);
+        boolean region = ReworkTriggers.region(cast.plan);
+        cast.fx.emit(ReworkCastFx.Phase.COMMIT, region ? cast.caster.getEyePosition() : cast.anchor, -1, 0f, (short) 0);
         if (ReworkFields.field(cast.plan)) // 置旋/置涛/置雨: frozen anchor + facing; 置 fields never follow a body.
             cast.field = ReworkFields.open(cast.caster, cast.plan, cast.anchor, cast.support, cast.facing, null, carrier, cast.fx);
         ACTIVE.computeIfAbsent(cast.caster.getUUID(), k -> new ArrayList<>()).add(cast);
         cast.lastStep = now;
         try {
-            if (ReworkTriggers.region(cast.plan)) {
+            if (region) {
                 cast.occupants = occupants(cast);
-                cast.fx.emit(ReworkCastFx.Phase.ARM, cast.anchor, -1, 0,
-                        (short)cast.plan.modifiers().triggerWindowTicks());
+                armPreview(cast, false);
                 cast.fx.sound(ReworkCastFx.Sound.TRIGGER_ARM, cast.anchor);
             }
             else if (ReworkTriggers.decoyTemplate(cast.plan)) launchDecoyTrigger(cast, engine, now);
@@ -609,7 +625,7 @@ public final class ReworkPlacements {
             if (now == cast.echoTick && level.isLoaded(BlockPos.containing(cast.echoPoint))
                     && !ReworkProjectiles.inCollider(level, cast.echoPoint.add(0, LIFT, 0))) {
                 var first = cast.outcome;
-                var second = fire(cast, engine, effect, cast.echoPoint, null, now, 1);
+                var second = fire(cast, engine, effect, cast.echoPoint, null, now, 1, null);
                 int targets = first.targets() + second.targets();
                 ExactValue spent = first.spent().add(second.spent());
                 cast.outcome = new Result(first.status() == Status.APPLIED || second.status() == Status.APPLIED
@@ -669,7 +685,9 @@ public final class ReworkPlacements {
     private static Set<UUID> occupants(Cast cast) {
         var effect = cast.plan.effects().get(0);
         Set<UUID> inside = new HashSet<>();
-        for (var body : candidates(cast.caster, cast.anchor, effect, cast.facing, false)) inside.add(body.target().getUUID());
+        cast.triggerLine = lineSpan(cast.caster, cast.anchor, effect.spatial(), cast.facing);
+        for (var body : candidates(cast.caster, cast.anchor, effect, cast.facing, false, cast.triggerLine))
+            inside.add(body.target().getUUID());
         return inside;
     }
 
@@ -687,6 +705,33 @@ public final class ReworkPlacements {
         if (cast.triggerHost == null) close(cast, engine, now, ReworkCastSessions.Stop.COMPLETE);
     }
 
+    private record LineSpan(double behind, double ahead) {}
+
+    private static LineSpan lineSpan(ServerPlayer caster, Vec3 anchor, ReworkSpatialPlan.Spatial space, Vec3 facing) {
+        if (space.footprint() != ReworkSpatialPlan.Footprint.LINE) return null;
+        Vec3 origin = anchor.add(0, Math.min(.5, LINE_ELEVATION), 0);
+        double half = ReworkWorldAmounts.hp(space.dimensions().get("lineLength")) * .5;
+        return new LineSpan(reach(caster.serverLevel(), caster, origin, facing.scale(-1), half),
+                reach(caster.serverLevel(), caster, origin, facing, half));
+    }
+
+    // Facing stays frozen. A changing wall updates the visible ends without replaying the initial arming cue.
+    private static void armPreview(Cast cast, boolean refresh) {
+        var space = cast.plan.effects().get(0).spatial();
+        Vec3 a = cast.anchor, b = cast.anchor;
+        if (space.footprint() == ReworkSpatialPlan.Footprint.CURTAIN) {
+            Vec3 half = new Vec3(-cast.facing.z, 0, cast.facing.x)
+                    .scale(ReworkWorldAmounts.hp(space.dimensions().get("width")) * .5);
+            a = a.subtract(half);
+            b = b.add(half);
+        } else if (cast.triggerLine != null) {
+            a = a.subtract(cast.facing.scale(cast.triggerLine.behind()));
+            b = b.add(cast.facing.scale(cast.triggerLine.ahead()));
+        }
+        cast.fx.emitFrom(a, ReworkCastFx.Phase.ARM, b, ReworkCastFx.FIELD_GEOMETRY, refresh ? 1 : 0,
+                (short)(cast.carrier.deadline() - cast.lastStep));
+    }
+
     private static void stepTrigger(Cast cast, ReworkCastSessions engine, long now) {
         if (cast.triggerHost != null) {
             Vec3 impact = cast.triggerHost.poll(now);
@@ -701,23 +746,27 @@ public final class ReworkPlacements {
             return;
         }
         var effect = cast.plan.effects().get(0);
+        var previousLine = cast.triggerLine;
         Set<UUID> current = occupants(cast);
+        if (previousLine != null && !previousLine.equals(cast.triggerLine)) armPreview(cast, true);
         var previous = cast.occupants;
         cast.occupants = current;
         if (now < cast.carrier.start() + cast.plan.modifiers().triggerArmingDelayTicks()) return;
-        var entered = candidates(cast.caster, cast.anchor, effect, cast.facing, true).stream()
+        var entered = candidates(cast.caster, cast.anchor, effect, cast.facing, true, cast.triggerLine).stream()
                 .map(Candidate::target).filter(body -> !previous.contains(body.getUUID()))
                 .filter(body -> cast.authority.target(cast.caster, effect.word().id(), body)).findFirst().orElse(null);
         if (entered == null) return;
         // The first eligible entrant consumes the trigger; the payload re-selects independently.
         cast.occupants = Set.of();
-        cast.outcome = fire(cast, engine, effect, cast.anchor, null, now, 0);
+        Vec3 entry = ReworkStealth.hiddenBySupportedConcealment(entered) ? cast.anchor
+                : new Vec3(entered.getX(), cast.anchor.y, entered.getZ());
+        cast.outcome = fire(cast, engine, effect, cast.anchor, null, now, 0, entry);
         close(cast, engine, now, ReworkCastSessions.Stop.COMPLETE);
     }
 
     private static void impact(Cast cast, ReworkCastSessions engine, ReworkCompiledPlan.Effect effect, Vec3 point,
                                LivingEntity struck, long now) {
-        cast.outcome = fire(cast, engine, effect, point, struck, now, 0);
+        cast.outcome = fire(cast, engine, effect, point, struck, now, 0, null);
         if (effect.schedule().topology() == ReworkSchedule.Topology.ECHO) {
             int delay = effect.schedule().pulses().get(1).tickOffset();
             if (delay < cast.carrier.deadline() - now && (!cast.plan.syntax().single() || cast.echoTarget != null)) {
@@ -732,9 +781,10 @@ public final class ReworkPlacements {
 
     /** Settles the carrier's paid budget at {@code at} through its contact ledger. */
     private static Result fire(Cast cast, ReworkCastSessions engine, ReworkCompiledPlan.Effect effect, Vec3 at,
-                               LivingEntity struck, long now, int pulse) {
+                               LivingEntity struck, long now, int pulse, Vec3 entry) {
         var carrier = cast.carrier; String id = effect.word().id();
-        cast.fx.emit(ReworkCastFx.Phase.PULSE, at, -1, 1f, (short) 0);
+        cast.fx.emitFrom(entry, ReworkCastFx.Phase.PULSE, at,
+                entry == null ? -1 : ReworkCastFx.FIELD_GEOMETRY, 1f, (short) pulse);
         ExactValue total = carrier.snapshot(id).initial();
         if (effect.schedule().topology() == ReworkSchedule.Topology.ECHO)
             total = total.multiply(effect.schedule().pulses().get(pulse).withinPackageFactor());
@@ -826,7 +876,7 @@ public final class ReworkPlacements {
 
     static List<Share> select(ServerPlayer caster, Vec3 anchor, ReworkCompiledPlan.Effect effect,
                               ExactValue total, boolean single, Vec3 facing, UUID target, ReworkCastSessions.Released carrier) {
-        var found = candidates(caster, anchor, effect, facing, true);
+        var found = candidates(caster, anchor, effect, facing, true, null);
         if (target != null) found.removeIf(candidate -> !target.equals(candidate.target().getUUID()));
         int capacity = single ? 1 : effect.spatial().targetCapacity();
         if (carrier != null) found = carrier.eligibleTargets(found, capacity, c -> c.target().getUUID());
@@ -844,7 +894,7 @@ public final class ReworkPlacements {
     }
 
     private static List<Candidate> candidates(ServerPlayer caster, Vec3 anchor, ReworkCompiledPlan.Effect effect,
-                                              Vec3 facing, boolean payload) {
+                                              Vec3 facing, boolean payload, LineSpan triggerLine) {
         ServerLevel level = caster.serverLevel();
         var spatial = effect.spatial();
         var footprint = spatial.footprint();
@@ -874,9 +924,9 @@ public final class ReworkPlacements {
         // 线 (Q4=A): centred on the anchor along f; each half is cut at the first collider (墙体截断).
         double ahead = 0, behind = 0;
         if (line) {
-            double half = ReworkWorldAmounts.hp(spatial.dimensions().get("lineLength")) / 2;
-            ahead = reach(level, caster, origin, f, half);
-            behind = reach(level, caster, origin, f.scale(-1), half);
+            var span = triggerLine != null ? triggerLine : lineSpan(caster, anchor, spatial, f);
+            ahead = span.ahead();
+            behind = span.behind();
         }
         double extent = line ? Math.max(ahead, behind) + radius : curtain ? Math.max(halfWidth, halfThickness) : radius;
         List<Candidate> found = new ArrayList<>();

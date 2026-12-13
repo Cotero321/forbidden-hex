@@ -278,13 +278,12 @@ public final class AkaishiInscriptionTableScreen extends AbstractContainerScreen
                 lines.add(inkName(id));
                 lines.add(key("ui.stock_exact", stock));
                 lines.add(key("ui.ink_selection_hint").withStyle(ChatFormatting.GRAY));
-                MagicInkDef d = MagicInkTable.get(id);
-                if (d != null) {
-                    lines.add(key("ink_cost", decimal(d.costMul())));
-                    lines.add(key("ink_cooldown", decimal(d.cooldown())));
-                    lines.add(key("ink_cast", decimal(d.castTime())));
-                    lines.add(key("ink_range", d.range()));
-                }
+                var ink = ReworkPartCatalog.requireInk(id);
+                lines.add(key("ink_word_cost", decimal(ink.cost())));
+                lines.add(key("ink_word_cooldown", decimal(ink.cooldown())));
+                if ("xing".equals(ink.id()))
+                    lines.add(Component.translatable("item.forbidden_hex.magic_core.plan_error.star_requires_san")
+                            .withStyle(ChatFormatting.GOLD));
                 hoverLines = lines;
             }
         }
@@ -349,6 +348,7 @@ public final class AkaishiInscriptionTableScreen extends AbstractContainerScreen
         if (!brush.is(AkaishiMagicItems.magicBrush.get())) return key("fail.brush");
         if (brush.getDamageValue() >= brush.getMaxDamage()) return key("fail.brush_broken");
         if (engraving.issue() != null) return engraving.issue();
+        if (draftWords.stream().anyMatch(word -> !word.isEmpty() && !words.contains(word))) return key("fail.words");
         for (int i = menu.openSlotCount(); i < 8; i++) if (!draftWords.get(i).isEmpty()) return key("fail.level", draftLevel());
         for (String id : effectiveInks()) {
             if (!menu.unlockedInks().contains(id)) return key("fail.ink_locked", inkName(id));
@@ -507,7 +507,9 @@ public final class AkaishiInscriptionTableScreen extends AbstractContainerScreen
         if (amount >= 1_000) return key("ui.stock_k", String.format(Locale.ROOT, "%.1f", amount / 1_000d));
         return Component.literal(Integer.toString(amount));
     }
-    private static String decimal(float value) { return String.format(Locale.ROOT, "%.2f", value); }
+    private static String decimal(com.example.akaishi.forbidden.magic.rework.ExactValue value) {
+        return String.format(Locale.ROOT, "%.2f", value.numerator().doubleValue()/value.denominator().doubleValue());
+    }
 
     /** Screen-local graphics: geometry fits the window, glyphs stay at the native GUI font size.
      * Vanilla's String/Component/int-coordinate overloads delegate to these two float overloads;

@@ -191,6 +191,13 @@ public final class ReworkCastSessions {
     private boolean hasClock;
     public ReworkCastSessions(ReworkCooldownLedger cooldowns) { this.cooldowns=Objects.requireNonNull(cooldowns); }
     public boolean busy() { return current!=null && current.state!=State.ENDED; }
+    /** Frozen estimate, before live payment modifiers. Negative outside an active channel, zero for its last paid package. */
+    public long nextChannelQuote() {
+        if (!busy() || !current.channel || current.state!=State.ACTIVE) return -1;
+        var packages = current.plan.price().packages();
+        int next = current.purchasedPackages();
+        return next < packages.size() ? packages.get(next).priceU().longValueExact() : 0;
+    }
     public Session current() { return current; }
     Host lifecycleHost() { return current==null?null:current.host; }
     /** Clone may transfer settlement ownership only after execution has been cancelled. */

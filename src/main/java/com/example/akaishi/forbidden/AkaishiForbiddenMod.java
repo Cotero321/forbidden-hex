@@ -111,6 +111,7 @@ public final class AkaishiForbiddenMod {
         AkaishiWandRecipes.register();
         WandMagicHook.install();
         WandSettlement.register();
+        com.example.akaishi.forbidden.magic.rework.ReworkPresentationProtocol.register();
         com.example.akaishi.forbidden.wand.WandSocketC2S.register();
         SanityRestorePotions.register();
         AkaishiForbiddenCreativeTabs.register();

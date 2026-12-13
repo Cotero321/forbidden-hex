@@ -60,6 +60,7 @@ public final class ReworkScreen {
     private long orbitStart;
     private ServerPlayer soundOwner;
     private ServerLevel soundLevel;
+    private ReworkCastFx.Stream visuals;
 
     /** Fixed IP price of one registered projectile; 0 means "not supported, never intercepted". */
     public static int cost(Entity projectile) {
@@ -105,6 +106,7 @@ public final class ReworkScreen {
         Vec3 n = facing(caster);
         Vec3 c = caster.position().add(n.scale(OFFSET));
         if (!caster.serverLevel().isLoaded(BlockPos.containing(c))) return false;
+        closeVisuals();
         this.intent = intent; dimension = caster.level().dimension(); center = c; normal = n;
         this.halfWidth = halfWidth; this.height = height;
         remaining = capacity; until = now + ticks; live = true; intercepted = 0; carriers = 0;
@@ -121,6 +123,7 @@ public final class ReworkScreen {
         if (!canInstall(capacity, ticks, now) || carriers < 1 || carriers > 3 || !(radius > 0) || !(height > 0)) return false;
         if (!caster.serverLevel().isLoaded(caster.blockPosition())) return false;
         Vec3 n = facing(caster);
+        closeVisuals();
         this.intent = intent; dimension = caster.level().dimension(); center = caster.position(); normal = n;
         halfWidth = ORBIT_HALF_WIDTH; this.height = height;
         this.carriers = carriers; orbitRadius = radius; orbitYaw = Math.atan2(n.z, n.x); orbitStart = now;
@@ -134,6 +137,7 @@ public final class ReworkScreen {
                              double halfWidth, double height, int ticks, long now) {
         if (!canInstall(capacity, ticks, now) || !(halfWidth > 0) || !(height > 0) || normal == null
                 || normal.horizontalDistanceSqr() < 1e-12 || !level.isLoaded(BlockPos.containing(center))) return false;
+        closeVisuals();
         this.intent = intent; dimension = level.dimension(); this.center = center; this.normal = new Vec3(normal.x, 0, normal.z).normalize();
         this.halfWidth = halfWidth; this.height = height;
         remaining = capacity; until = now + ticks; live = true; intercepted = 0; carriers = 0;
@@ -152,7 +156,19 @@ public final class ReworkScreen {
 
     void soundOwner(ServerPlayer owner) { soundOwner = owner; soundLevel = owner.serverLevel(); }
 
-    public void clear() { live = false; remaining = ExactValue.ZERO; carriers = 0; soundOwner = null; soundLevel = null; }
+    void show(ReworkCastFx.Stream cast, long now) {
+        if (cast != null && live && visuals == null) visuals = cast.screen(center, normal, (int)(until - now));
+    }
+
+    private void closeVisuals() {
+        if (visuals != null) visuals.closeScreen();
+        visuals = null;
+    }
+
+    public void clear() {
+        closeVisuals();
+        live = false; remaining = ExactValue.ZERO; carriers = 0; soundOwner = null; soundLevel = null;
+    }
 
     /** Fraction along a->b where the path enters the face from the front side, or -1. */
     double crossing(Vec3 a, Vec3 b) { return crossing(a, b, center, normal); }
@@ -168,8 +184,11 @@ public final class ReworkScreen {
     }
 
     /** Earliest crossing over every orbit carrier around the owner's current feet; a carrier inside a wall is skipped. */
-    private double orbitCrossing(ServerPlayer owner, Vec3 a, Vec3 b, long now) {
+    private record Crossing(double fraction, Vec3 normal) {}
+
+    private Crossing orbitCrossing(ServerPlayer owner, Vec3 a, Vec3 b, long now) {
         double best = -1;
+        Vec3 face = normal;
         Vec3 feet = owner.position();
         for (int i = 0; i < carriers; i++) {
             Vec3 n = orbitDirection(i, now);
@@ -178,9 +197,12 @@ public final class ReworkScreen {
             var level = owner.serverLevel();
             if (!level.isLoaded(mid) || !level.getBlockState(mid).getCollisionShape(level, mid).isEmpty()) continue;
             double t = crossing(a, b, c, n);
-            if (t >= 0 && (best < 0 || t < best)) best = t;
+            if (t >= 0 && (best < 0 || t < best)) {
+                best = t;
+                face = n;
+            }
         }
-        return best;
+        return best < 0 ? null : new Crossing(best, face);
     }
 
     /** Owner, allies and pets of allies pass. A projectile with no loaded shooter (dispenser) is not friendly evidence. */
@@ -197,13 +219,15 @@ public final class ReworkScreen {
         if (!live(now) || projectile.isRemoved() || projectile.level().dimension() != dimension) return false;
         int c = cost(projectile);
         if (c <= 0 || !hostile(owner, projectile)) return false;
-        double t = carriers > 0 ? orbitCrossing(owner, a, b, now) : crossing(a, b);
+        var hit = carriers > 0 ? orbitCrossing(owner, a, b, now) : null;
+        double t = carriers == 0 ? crossing(a, b) : hit != null ? hit.fraction() : -1;
         if (t < 0) return false;
         ExactValue price = ExactValue.of(c);
         if (remaining.compareTo(price) < 0) return false; // Not enough IP: it flies on, IP unchanged.
         remaining = remaining.subtract(price); intercepted++;
         Vec3 at = a.add(b.subtract(a).scale(t));
         stop(projectile, at);
+        if (visuals != null) visuals.ripple(at, hit == null ? normal : hit.normal(), remaining.signum() <= 0);
         ReworkCastFx.sound(owner, (ServerLevel) projectile.level(), at, remaining.signum() <= 0
                 ? ReworkCastFx.Sound.SCREEN_EXHAUSTED : ReworkCastFx.Sound.SCREEN_INTERCEPT);
         if (remaining.signum() <= 0) clear();
