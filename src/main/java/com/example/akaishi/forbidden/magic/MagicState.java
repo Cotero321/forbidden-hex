@@ -5,6 +5,7 @@ import com.example.akaishi.forbidden.state.ForbiddenSubState;
 import com.example.akaishi.forbidden.magic.table.MagicSource;
 import com.example.akaishi.forbidden.magic.rework.ReworkCooldownLedger;
 import com.example.akaishi.forbidden.magic.rework.ReworkCooldownNbt;
+import com.example.akaishi.forbidden.magic.rework.ReworkWordCatalog;
 import com.example.akaishi.forbidden.magic.rework.ExactValue;
 import com.example.akaishi.forbidden.magic.rework.ExactResourceNbt;
 import com.example.akaishi.forbidden.magic.rework.LegacyResourceProjection;
@@ -257,6 +258,20 @@ public final class MagicState implements ForbiddenSubState {
     /** 该词是否已解锁（未知 id 返回 false —— 词表是闭集，未知即未解锁） */
     public boolean hasWord(String wordId) {
         return wordId != null && words.contains(wordId);
+    }
+
+    public record WordGrant(int learned, int total, int added) {}
+
+    /** 调试入口共用铭刻词表。指向词默认可用，旧存档的其他 ID 保留但不计入进度。 */
+    public WordGrant unlockAllLearnableWords() {
+        int learned = 0, total = 0, added = 0;
+        for (var word : ReworkWordCatalog.all()) {
+            if (word.category() == ReworkWordCatalog.Category.TARGET) continue;
+            total++;
+            if (unlockWord(word.id())) added++;
+            if (hasWord(word.id())) learned++;
+        }
+        return new WordGrant(learned, total, added);
     }
 
     /** 调试用：清空已解锁词（回到未解锁态）。 */

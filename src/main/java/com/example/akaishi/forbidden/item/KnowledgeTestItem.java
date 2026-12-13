@@ -5,7 +5,6 @@ import com.example.akaishi.forbidden.codex.CodexReward;
 import com.example.akaishi.forbidden.codex.CodexTable;
 import com.example.akaishi.forbidden.magic.MagicState;
 import com.example.akaishi.forbidden.magic.MagicStates;
-import com.example.akaishi.forbidden.magic.table.MagicWord;
 import com.example.akaishi.forbidden.sanity.SanityServiceImpl;
 import com.example.akaishi.forbidden.sanity.SanityState;
 
@@ -88,15 +87,13 @@ public final class KnowledgeTestItem extends Item {
         }
 
         magic.setLevel(MagicState.LEVEL_MAX);
-        for (MagicWord word : MagicWord.values()) {
-            magic.unlockWord(word.id());
-        }
+        var grant = magic.unlockAllLearnableWords();
 
         return new GrantResult(
                 learnedNodes,
                 CodexTable.all().size(),
-                magic.wordCount(),
-                MagicWord.values().length,
+                grant.learned(),
+                grant.total(),
                 magic.level());
     }
 

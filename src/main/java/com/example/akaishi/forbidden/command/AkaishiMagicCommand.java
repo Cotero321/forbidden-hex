@@ -2,7 +2,6 @@ package com.example.akaishi.forbidden.command;
 
 import com.example.akaishi.forbidden.magic.MagicState;
 import com.example.akaishi.forbidden.magic.MagicStates;
-import com.example.akaishi.forbidden.magic.table.MagicWord;
 import com.mojang.brigadier.Command;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.context.CommandContext;
@@ -45,16 +44,9 @@ public final class AkaishiMagicCommand {
             return 0;
         }
         state.setLevel(MagicState.LEVEL_MAX);
-        int added = 0;
-        for (MagicWord word : MagicWord.values()) {
-            if (state.unlockWord(word.id())) {
-                added++;
-            }
-        }
-        int total = MagicWord.values().length;
-        int addedFinal = added;
+        var grant = state.unlockAllLearnableWords();
         ctx.getSource().sendSuccess(() -> Component.translatable(
-                "commands.forbidden_hex.magic.unlockall.ok", MagicState.LEVEL_MAX, total, addedFinal), true);
+                "commands.forbidden_hex.magic.unlockall.ok", MagicState.LEVEL_MAX, grant.learned(), grant.added()), true);
         return Command.SINGLE_SUCCESS;
     }
 
