@@ -7,7 +7,6 @@ import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.shaders.FogShape;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
-import com.mojang.blaze3d.vertex.BufferUploader;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexFormat;
@@ -181,20 +180,22 @@ final class NetherAshClouds {
             flashCellZ = (flash.z - camera.z) / cell + fz;
         }
 
-        // Two-pass depth pre-fill prevents translucent cloud cubes from revealing their own back faces.
+        BUILDER.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR_NORMAL);
+        build(ix + offsetU, iy * thickness, iz + offsetV, thickness, top, sideX, sideZ, under, alpha);
+        var mesh = DefaultVertexFormat.POSITION_TEX_COLOR_NORMAL.getImmediateDrawVertexBuffer();
+        mesh.bind();
+        mesh.upload(BUILDER.end());
+        var modelView = RenderSystem.getModelViewMatrix();
+        var projection = RenderSystem.getProjectionMatrix();
+        var shader = RenderSystem.getShader();
+
+        // The depth and color passes use the same vertices. Keep the depth pre-fill for translucent clouds.
         RenderSystem.depthMask(true);
         RenderSystem.colorMask(false, false, false, false);
-        draw(ix + offsetU, iy * thickness, iz + offsetV, thickness, top, sideX, sideZ, under, alpha);
+        mesh.drawWithShader(modelView, projection, shader);
         RenderSystem.colorMask(true, true, true, true);
         RenderSystem.depthMask(false);
-        draw(ix + offsetU, iy * thickness, iz + offsetV, thickness, top, sideX, sideZ, under, alpha);
-    }
-
-    private static void draw(int cellX, float baseY, int cellZ, float thickness,
-                             Vec3 top, Vec3 sideX, Vec3 sideZ, Vec3 under, float alpha) {
-        BUILDER.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR_NORMAL);
-        build(cellX, baseY, cellZ, thickness, top, sideX, sideZ, under, alpha);
-        BufferUploader.drawWithShader(BUILDER.end());
+        mesh.drawWithShader(modelView, projection, shader);
     }
 
     private static void build(int cellX, float baseY, int cellZ, float thickness,

@@ -32,6 +32,8 @@ public record EmberTerrainDensity(DensityFunction surface, DensityFunction cliff
     }
 
     @Override public double compute(FunctionContext p) {
+        if (p.blockY() <= -248) return 1;
+        if (p.blockY() >= 222) return -1;
         return density(p, column(p));
     }
 
@@ -40,15 +42,22 @@ public record EmberTerrainDensity(DensityFunction surface, DensityFunction cliff
         Column c = null;
         for (int i = 0; i < values.length; i++) {
             var p = provider.forIndex(i);
+            // Preserve the first sample of each column for data pack inputs.
             if (c == null || c.x != p.blockX() || c.z != p.blockZ()) c = column(p);
+            if (p.blockY() <= -248) {
+                values[i] = 1;
+                continue;
+            }
+            if (p.blockY() >= 222) {
+                values[i] = -1;
+                continue;
+            }
             values[i] = density(p, c);
         }
     }
 
     private double density(FunctionContext p, Column c) {
         int y = p.blockY();
-        if (y <= -248) return 1;
-        if (y >= 222) return -1;
         double cover = surface.compute(p);
         double rock = Math.min(.04 * cover, Mth.clampedMap(y, 214, 222, 1, -1));
         double floor = Mth.clampedMap(y, -248, -224, 1, -1);

@@ -3,6 +3,7 @@ package com.example.akaishi.forbidden.nether.worldgen;
 import com.example.akaishi.forbidden.mixin.EmberSurfaceContextAccessor;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.util.KeyDispatchDataCodec;
@@ -11,6 +12,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.SurfaceRules;
 
 import java.util.Map;
+import java.util.function.Supplier;
 
 /** Selects floor materials with one biome lookup, and applies the two rock strata. */
 public final class EmberStrataRule extends SurfaceRules implements SurfaceRules.RuleSource {
@@ -44,18 +46,21 @@ public final class EmberStrataRule extends SurfaceRules implements SurfaceRules.
     @Override
     public SurfaceRule apply(Context context) {
         var column = (EmberSurfaceContextAccessor) (Object) context;
-        return (x, y, z) -> {
-            if (y < bottomY) return bottom;
-            // Equivalent to the floor stone-depth condition with offset 1 and no surface-depth addition.
-            if (column.forbiddenHex$stoneDepthAbove() <= 2) {
-                var biome = column.forbiddenHex$biome().get().unwrapKey();
-                if (biome.isPresent()) {
-                    var paint = floors.get(biome.get());
-                    if (paint != null) return paint;
-                }
+        return (x, y, z) -> material(y, column.forbiddenHex$stoneDepthAbove(),
+                column.forbiddenHex$biome());
+    }
+
+    BlockState material(int y, int stoneDepthAbove, Supplier<Holder<Biome>> biomeGetter) {
+        if (y < bottomY) return bottom;
+        // Equivalent to the floor stone-depth condition with offset 1 and no surface-depth addition.
+        if (stoneDepthAbove <= 2) {
+            var biome = biomeGetter.get().unwrapKey();
+            if (biome.isPresent()) {
+                var paint = floors.get(biome.get());
+                if (paint != null) return paint;
             }
-            return y < deepY ? deep : null;
-        };
+        }
+        return y < deepY ? deep : null;
     }
 
     @Override

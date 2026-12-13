@@ -8,6 +8,7 @@
   "mixins": [
     "EmberLevelMixin",
     "EmberSurfaceContextAccessor",
+    "EmberSurfaceMixin",
     "EmberIceMixin",
     "EmberRitualMixin",
     "EmberTravelMixin",
