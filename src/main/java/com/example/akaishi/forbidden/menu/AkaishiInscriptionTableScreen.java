@@ -150,8 +150,13 @@ public final class AkaishiInscriptionTableScreen extends AbstractContainerScreen
                         cy - 4f / viewport.scale(), inkColor(draftInks.get(i)), false);
             }
             if (r.contains(mouseX, mouseY)) {
-                if (!open) hoverLines = List.of(key("ui.slot_locked", requiredSlotLevel(i)));
-                else if (!draftWords.get(i).isEmpty()) hoverLines = wordTooltip(draftWords.get(i), draftInks.get(i), null);
+                if (!draftWords.get(i).isEmpty()) {
+                    List<Component> lines = new ArrayList<>(wordTooltip(draftWords.get(i), draftInks.get(i),
+                            open ? null : key("ui.slot_locked", requiredSlotLevel(i))));
+                    lines.add(key("ui.remove_hint").withStyle(ChatFormatting.GRAY));
+                    hoverLines = lines;
+                }
+                else if (!open) hoverLines = List.of(key("ui.slot_locked", requiredSlotLevel(i)));
                 else hoverLines = List.of(key("ui.slot_empty", i + 1));
             }
         }
@@ -173,6 +178,9 @@ public final class AkaishiInscriptionTableScreen extends AbstractContainerScreen
                 178, 63, 43, PALE);
         for (int i = 0; i < 8; i++) g.fill(158 + i * 5, 78, 162 + i * 5, 80,
                 i < draftWords.stream().filter(s -> !s.isEmpty()).count() ? 0xFFA97B5A : 0xFF473947);
+        panel(g, CLEAR, 0xFF312731, 0xFF66536D);
+        centered(g, key("ui.clear"), CLEAR.centerX(), CLEAR.y() + 4, CLEAR.width() - 4, PALE);
+        if (CLEAR.contains(mouseX, mouseY)) hoverLines = List.of(key("ui.clear_hint"));
         drawTargets(g, mouseX, mouseY);
         drawBook(g, mouseX, mouseY);
         text(g, key("inventory"), 17, 151, 162, PALE);
@@ -292,10 +300,16 @@ public final class AkaishiInscriptionTableScreen extends AbstractContainerScreen
 
     private void drawOutput(GuiGraphics g, int mx, int my) {
         text(g, key("ui.output"), 302, 153, 62, PALE);
-        text(g, key("ui.cost"), COST.x(), COST.y() + 2, COST.width(), PALE);
-        panel(g, ENGRAVE, issue == null ? GOLD : 0xFF866B50, 0xFFF6D38F);
-        centered(g, key("engrave"), ENGRAVE.centerX(), ENGRAVE.y() + 6, ENGRAVE.width() - 6, PAPER_TEXT);
+        boolean editing = canContinueEditing();
+        text(g, key(editing ? "ui.no_payment" : effectiveInks().isEmpty() ? "ui.cost_blank" : "ui.cost"),
+                COST.x(), COST.y() + 2, COST.width(), PALE);
+        panel(g, ENGRAVE, editing || issue == null ? GOLD : 0xFF866B50, 0xFFF6D38F);
+        centered(g, key(editing ? "ui.continue" : "engrave"), ENGRAVE.centerX(), ENGRAVE.y() + 6, ENGRAVE.width() - 6, PAPER_TEXT);
         if (COST.contains(mx, my) || ENGRAVE.contains(mx, my)) {
+            if (editing) {
+                hoverLines = List.of(key("ui.continue_hint"));
+                return;
+            }
             List<Component> lines = new ArrayList<>();
             if (issue != null) lines.add(issue.copy().withStyle(ChatFormatting.RED));
             else lines.add(key("rework_ready"));
@@ -306,6 +320,11 @@ public final class AkaishiInscriptionTableScreen extends AbstractContainerScreen
             lines.add(key("ui.target_free").withStyle(ChatFormatting.GRAY));
             hoverLines = lines;
         }
+    }
+
+    private boolean canContinueEditing() {
+        return menu.inputCore().isEmpty() && !menu.productCore().isEmpty()
+                && AkaishiInscriptionTableBlockEntity.coreIssue(menu.productCore()) == null;
     }
 
     private Component blockReason(String id) {
@@ -395,7 +414,17 @@ public final class AkaishiInscriptionTableScreen extends AbstractContainerScreen
     @Override public boolean mouseClicked(double x, double y, int button) {
         refresh();
         double lx = viewport.localX(x), ly = viewport.localY(y);
+        if (button == 1 && menu.getCarried().isEmpty()) {
+            for (int i = 0; i < 8; i++) if (ring(i).contains(lx, ly)) {
+                if (!draftWords.get(i).isEmpty()) click(AkaishiInscriptionTableMenu.BUTTON_REMOVE_BASE + i);
+                return true;
+            }
+        }
         if (button == 0 && menu.getCarried().isEmpty()) {
+            if (CLEAR.contains(lx, ly)) {
+                click(AkaishiInscriptionTableMenu.BUTTON_CLEAR);
+                return true;
+            }
             for (int i = 0; i < 8; i++) if (ring(i).contains(lx, ly)) {
                 if (i < menu.openSlotCount() && i != menu.tableSlot()) click(AkaishiInscriptionTableMenu.BUTTON_SLOT_BASE + i);
                 return true;
@@ -430,7 +459,8 @@ public final class AkaishiInscriptionTableScreen extends AbstractContainerScreen
             }
             if (ENGRAVE.contains(lx, ly)) {
                 // Service revalidates research, inventory and costs, and reports the authoritative refusal.
-                if (menu.productCore().isEmpty()) click(AkaishiInscriptionTableMenu.BUTTON_ENGRAVE);
+                if (canContinueEditing()) click(AkaishiInscriptionTableMenu.BUTTON_CONTINUE);
+                else if (menu.productCore().isEmpty()) click(AkaishiInscriptionTableMenu.BUTTON_ENGRAVE);
                 return true;
             }
         }

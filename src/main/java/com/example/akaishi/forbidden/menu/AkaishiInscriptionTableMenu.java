@@ -35,11 +35,14 @@ public final class AkaishiInscriptionTableMenu extends AbstractContainerMenu {
     public static final int PLAYER_X = InscriptionTableLayout.PLAYER_X, PLAYER_INV_Y = InscriptionTableLayout.PLAYER_Y,
             HOTBAR_Y = InscriptionTableLayout.HOTBAR_Y;
     public static final int BUTTON_ENGRAVE = 100;
+    public static final int BUTTON_REMOVE_BASE = 90;
+    public static final int BUTTON_CLEAR = 101;
+    public static final int BUTTON_CONTINUE = 102;
     public static final int BUTTON_SLOT_BASE = 110;
     public static final int BUTTON_TARGET_BASE = 120;
     public static final List<String> TARGET_WORDS = List.of("", WordKey.SELF.word().id(),
             WordKey.YOU.word().id(), WordKey.OTHER.word().id());
-    /** 原版按钮包以有符号 byte 传输。词占 0..65，墨占 70..80，操作按钮从 100 起。 */
+    /** 原版按钮包以有符号 byte 传输。词占 0..65，墨占 70..85，删除占 90..97。 */
     public static final int BUTTON_WORD_BASE = 0;
     public static final int BUTTON_INK_BASE = 70;
     public static final int PAGE_SIZE = 4;
@@ -212,6 +215,17 @@ public final class AkaishiInscriptionTableMenu extends AbstractContainerMenu {
 
     @Override public boolean clickMenuButton(Player player, int id) {
         if (table == null || player.level().isClientSide || !stillValid(player)) return false;
+        table.prefillDraftsFromCore();
+        if (id >= BUTTON_REMOVE_BASE && id < BUTTON_REMOVE_BASE + 8) {
+            table.removeDraft(id - BUTTON_REMOVE_BASE);
+            return true;
+        }
+        if (id == BUTTON_CLEAR) { table.clearDrafts(); return true; }
+        if (id == BUTTON_CONTINUE) {
+            Component fail = table.continueEditing();
+            if (fail != null) player.displayClientMessage(fail.copy().withStyle(ChatFormatting.RED), true);
+            return true;
+        }
         if (id == BUTTON_ENGRAVE) {
             Component fail = table.tryEngrave(player);
             if (fail != null) player.displayClientMessage(fail.copy().withStyle(ChatFormatting.RED), true);

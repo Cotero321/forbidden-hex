@@ -26,6 +26,7 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import org.lwjgl.glfw.GLFW;
 
 import java.util.List;
+import java.util.ArrayList;
 
 /** A non-focusing HUD overlay. Keyboard mappings continue to belong to the game. */
 public final class WandCoreSelector {
@@ -134,6 +135,11 @@ public final class WandCoreSelector {
                 WandSelectionNetwork.select(snapshot.token(), snapshot.candidates().get(hovered).slot());
             } else WandSelectionNetwork.cancel(snapshot.token());
         }
+        finishClose();
+    }
+
+    /** Local cleanup after either a confirmation or a cancellation has already been sent. */
+    private static void finishClose() {
         open = false;
         snapshot = null;
         timing = null;
@@ -190,6 +196,11 @@ public final class WandCoreSelector {
                 if (color != null && color.getValue() == 0x555555) copy.withStyle(style -> style.withColor(0xb7bcc8));
                 return (Component) copy;
             }).toList();
+            if (next == -2 && !stack.isEmpty()) {
+                List<Component> lines = new ArrayList<>(tooltip);
+                lines.add(Component.translatable("gui.forbidden_hex.wand.selection.remove_hint"));
+                tooltip = List.copyOf(lines);
+            }
         }
     }
 
@@ -257,6 +268,13 @@ public final class WandCoreSelector {
             graphics.drawCenteredString(MC.font, line, centerX, hintY, 0xFFC4C6D0);
             hintY += MC.font.lineHeight;
         }
+        if (snapshot != null && !snapshot.equipped().isEmpty()) {
+            Component removeHint = Component.translatable("gui.forbidden_hex.wand.selection.remove_hint");
+            for (var line : MC.font.split(removeHint, Math.max(1, Math.min(280, lastWidth - 12)))) {
+                graphics.drawCenteredString(MC.font, line, centerX, hintY, 0xFFC4C6D0);
+                hintY += MC.font.lineHeight;
+            }
+        }
     }
 
     private static void drawIcon(GuiGraphics graphics, ItemStack stack, int centerX, int centerY, int tileRadius) {
@@ -280,6 +298,15 @@ public final class WandCoreSelector {
         // The wheel key can itself be rebound to a mouse button; let that mapping see both edges.
         if (WandSocketKeybind.mapping().matchesMouse(event.getButton())) return;
         updateHover();
+        if (event.getAction() == GLFW.GLFW_PRESS && event.getButton() == GLFW.GLFW_MOUSE_BUTTON_RIGHT
+                && valid() && snapshot != null && hovered == -2 && !snapshot.equipped().isEmpty()
+                && MC.getConnection() != null) {
+            submittedToken = snapshot.token();
+            WandSelectionNetwork.select(snapshot.token(), WandSelectionNetwork.REMOVE_SLOT);
+            finishClose();
+            event.setCanceled(true);
+            return;
+        }
         if (event.getAction() == GLFW.GLFW_PRESS && event.getButton() == GLFW.GLFW_MOUSE_BUTTON_LEFT && pages() > 1
                 && mouseY >= cy() + diameter() / 2 && mouseY <= cy() + diameter() / 2 + 20
                 && Math.abs(mouseX - cx()) <= 60) turnPage(mouseX < cx() ? -1 : 1);

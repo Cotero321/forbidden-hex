@@ -85,6 +85,29 @@ public final class AkaishiInscriptionTableBlockEntity extends BlockEntity
         return true;
     }
 
+    /** 删除只改变草稿，允许暂时不完整的组合，提交时再校验。 */
+    public void removeDraft(int slot) {
+        if (slot < 0 || slot >= MAX_WORDS) return;
+        selectedWords[slot] = "";
+        selectedInks[slot] = "";
+        if (draftWords().stream().allMatch(String::isEmpty)) targetWord = "";
+        setChanged();
+    }
+
+    /** 把成品移回空输入槽，不消耗材料，也不覆盖任何物品。 */
+    public Component continueEditing() {
+        if (!inventory.getItem(CORE_SLOT).isEmpty()) return key("fail.input_occupied");
+        ItemStack product = inventory.getItem(PRODUCT_SLOT);
+        Component issue = coreIssue(product);
+        if (issue != null) return issue;
+        inventory.setItem(PRODUCT_SLOT, ItemStack.EMPTY);
+        inventory.setItem(CORE_SLOT, product);
+        lastPrefillSignature = "";
+        prefillDraftsFromCore();
+        setChanged();
+        return null;
+    }
+
     /** 把 {@code word} 写进当前目标槽前的校验（新核，2026-11-28）；null = 可以写入。 */
     public Component draftIssue(String word, Player player) {
         MagicState state = magicState(player);
@@ -381,6 +404,7 @@ public final class AkaishiInscriptionTableBlockEntity extends BlockEntity
         inventory.setItem(PRODUCT_SLOT, product);
         com.example.akaishi.forbidden.forge.CodexExperienceNotes.inscriptionCompleted(player);
         clearDrafts();
+        lastPrefillSignature = "";
         setChanged();
         // 成功反馈：形态取主墨、颜色取主墨，在台面上方撒一圈（服务端广播，附近玩家都看得到）。
         // 载体传 null —— 雕刻不是施法、没有交付方式，形态按"源"兜底（见 AkaishiMagicParticles.options）。
@@ -461,7 +485,7 @@ public final class AkaishiInscriptionTableBlockEntity extends BlockEntity
     }
 
     // 同词重复、未知词与本批不支持的词统一由 ReworkInscription 校验（2026-11-28）。
-    private int requiredLevel() { int count = 0; for (String word : selectedWords) if (word != null && !word.isEmpty()) count++; return count <= 1 ? 1 : count <= 2 ? 2 : count <= 3 ? 3 : count <= 5 ? 4 : count <= 7 ? 5 : 6; }
+    private int requiredLevel() { int count = 0; for (String word : selectedWords) if (word != null && !word.isEmpty()) count++; return count == 0 ? 0 : count <= 1 ? 1 : count <= 2 ? 2 : count <= 3 ? 3 : count <= 5 ? 4 : count <= 7 ? 5 : 6; }
     /** 每个词位实际使用的墨：优先用该词冻结的墨，没有才回落到当前选中的墨。 */
     private String resolvedInk(int wordSlot) {
         String frozen = selectedWordInk(wordSlot);

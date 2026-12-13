@@ -81,7 +81,7 @@ public final class ReworkInscription {
         Component basic = wordIssue(words);
         if (basic != null) return new Engraving(basic, List.of());
         List<String> tokens = tokens(words);
-        if (tokens.isEmpty()) return new Engraving(key("fail.empty"), List.of());
+        if (tokens.isEmpty()) return new Engraving(null, Collections.nCopies(words.size(), ""));
         var result = ReworkSpellNormalizer.normalize(new ReworkSpellNormalizer.Request(tokens));
         if (result.semanticStatus() != ReworkSpellNormalizer.SemanticStatus.NORMALIZED
                 || result.firstVersionStatus() == ReworkSpellNormalizer.FirstVersionStatus.REJECTED_BY_DESIGN) {

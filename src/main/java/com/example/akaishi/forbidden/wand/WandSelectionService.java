@@ -123,6 +123,18 @@ public final class WandSelectionService {
                 return result(session.requestId, token, false, "stale");
             }
         }
+        if (inventorySlot == WandSelectionNetwork.REMOVE_SLOT) {
+            ItemStack previous = WandItem.spell(session.wand);
+            if (previous.isEmpty()) return result(session.requestId, token, false, "no_core");
+            // Reserve a main-inventory slot before changing Spell. Never drop or overwrite the core.
+            int free = inventory.getFreeSlot();
+            if (free < 0) return result(session.requestId, token, false, "inventory_full");
+            WandItem.setSpell(session.wand, ItemStack.EMPTY);
+            inventory.setItem(free, previous);
+            inventory.setChanged();
+            player.inventoryMenu.broadcastChanges();
+            return result(session.requestId, token, true, "removed");
+        }
         if (inventorySlot < 0 || inventorySlot >= session.inventory.size()
                 || !AncientSpellCoreItem.canSocket(session.inventory.get(inventorySlot))) {
             return result(session.requestId, token, false, "stale");

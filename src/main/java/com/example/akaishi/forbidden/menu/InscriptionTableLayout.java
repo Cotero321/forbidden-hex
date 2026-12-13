@@ -19,6 +19,7 @@ public final class InscriptionTableLayout {
     public static final Rect INK_NEXT = new Rect(273, 152, 11, 11);
     public static final Rect ENGRAVE = new Rect(302, 209, 62, 20);
     public static final Rect COST = new Rect(302, 195, 62, 12);
+    public static final Rect CLEAR = new Rect(158, 92, 40, 16);
     public static final Rect DESCRIPTION = new Rect(227, 115, 103, 25);
 
     private InscriptionTableLayout() {}

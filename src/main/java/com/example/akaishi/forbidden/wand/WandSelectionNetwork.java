@@ -19,6 +19,8 @@ import java.util.function.Consumer;
 
 /** Explicit selection protocol; the legacy zero-payload wand_socket packet is unchanged. */
 public final class WandSelectionNetwork {
+    /** Special selection intent for returning the equipped core to inventory. */
+    public static final int REMOVE_SLOT = -1;
     private static final ResourceLocation OPEN = channel("wand_selection_open");
     private static final ResourceLocation SELECT = channel("wand_selection_select");
     private static final ResourceLocation CANCEL = channel("wand_selection_cancel");
