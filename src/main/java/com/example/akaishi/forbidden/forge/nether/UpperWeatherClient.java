@@ -12,6 +12,7 @@ import com.ssakuracotero.umbralib.api.client.render.PostCompositeLayer;
 import com.ssakuracotero.umbralib.api.client.render.VisualMaterials;
 import com.ssakuracotero.umbralib.api.client.render.VisualRenderTypes;
 import dev.architectury.networking.NetworkManager;
+import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -36,6 +37,8 @@ public final class UpperWeatherClient {
     private static String disturbance = "";
     private static int seconds;
     private static long synchronizedAt;
+    private static float previousWetness;
+    private static long wetnessChangedAt;
     private static BlockPos[] vents = new BlockPos[0];
     private static final MultiBufferSource.BufferSource BUFFERS = MultiBufferSource.immediate(new BufferBuilder(65536));
 
@@ -54,6 +57,10 @@ public final class UpperWeatherClient {
             context.queue(() -> {
                 var level = Minecraft.getInstance().level;
                 if (level != null && level.dimension().location().equals(dimension)) {
+                    if (level.dimension() == EmberGate.EMBER && (received.get() != level || next != phase)) {
+                        previousWetness = emberWetness(level);
+                        wetnessChangedAt = level.getGameTime();
+                    }
                     received = new WeakReference<>(level);
                     phase = next;
                     disturbance = event;
@@ -67,7 +74,7 @@ public final class UpperWeatherClient {
         MinecraftForge.EVENT_BUS.addListener(UpperWeatherClient::tick);
         PostComposite.register(new ResourceLocation(AkaishiForbiddenMod.MOD_ID, "upper_weather"), new PostCompositeLayer() {
             @Override public void render(Frame frame) {
-                draw(frame.level(), frame.poseStack(), frame.camera().getPosition(), frame.partialTick());
+                draw(frame.level(), frame.poseStack(), frame.camera(), frame.partialTick());
             }
         });
     }
@@ -83,56 +90,95 @@ public final class UpperWeatherClient {
         return Mth.clamp((1800 - ticks) / 400f, 0, 1) * Math.min(1, ticks / 80f);
     }
 
-    static boolean wet(ClientLevel level) {
-        return received.get() == level && (phase == Phase.RAIN || phase == Phase.STORM);
+    static float emberAshfall(ClientLevel level) {
+        int ticks = remaining(level, "ASHFALL");
+        float rise = Mth.clamp((1800 - ticks) / 400f, 0, 1);
+        return rise * Mth.clamp(ticks / 100f, 0, 1);
+    }
+
+    static boolean emberSkyExposed(ClientLevel level, Vec3 eye) {
+        var column = BlockPos.containing(eye);
+        if (column.getY() >= level.getMaxBuildHeight()) return level.hasChunkAt(column);
+        return UpperWeather.exposed(level, column);
+    }
+
+    static boolean wet(ClientLevel level, Vec3 eye) {
+        return received.get() == level && (phase == Phase.RAIN || phase == Phase.STORM)
+                && (level.dimension() != EmberGate.EMBER || emberSkyExposed(level, eye));
+    }
+
+    /** Visual blend for the exposed Ember sky. Repeated forecast packets do not restart the transition. */
+    static float emberWetness(ClientLevel level) {
+        if (received.get() != level) return 0;
+        float target = switch (phase) {
+            case STORM -> 1f;
+            case RAIN -> .55f;
+            default -> 0f;
+        };
+        float elapsed = Mth.clamp((level.getGameTime() - wetnessChangedAt) / 36f, 0, 1);
+        return Mth.lerp(elapsed, previousWetness, target);
     }
 
     private static void stage(RenderLevelStageEvent event) {
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_WEATHER || PostComposite.deferred()) return;
         var level = Minecraft.getInstance().level;
-        if (level != null) draw(level, event.getPoseStack(), event.getCamera().getPosition(), event.getPartialTick());
+        if (level != null) draw(level, event.getPoseStack(), event.getCamera(), event.getPartialTick());
     }
 
-    private static void draw(ClientLevel level, PoseStack pose, Vec3 eye, float partial) {
+    private static void draw(ClientLevel level, PoseStack pose, Camera camera, float partial) {
+        var eye = camera.getPosition();
         EmberMirages.draw(level, pose, eye, partial, BUFFERS);
         if (level.dimension() == EmberGate.EMBER && received.get() == level
                 && level.getGameTime() - synchronizedAt < 100)
-            EmberCalderaEffects.draw(level, pose, eye, partial, BUFFERS, vents);
-        if (!wet(level)) return;
+            EmberCalderaEffects.draw(level, pose, camera, partial, BUFFERS, vents);
+        if (!wet(level, eye)) return;
         boolean ember = level.dimension() == EmberGate.EMBER;
         if (!ember && (eye.y < 128 || NetherAtmosphere.sample(level, eye).upperStrength() < 0.01f)) return;
-        if (ember && eye.y + 12 < level.getHeight(Heightmap.Types.MOTION_BLOCKING, Mth.floor(eye.x), Mth.floor(eye.z))) return;
+        if (ember && NetherSkyRenderer.obscured(camera)) return;
+        rain(level, pose, eye, partial, ember);
+    }
+
+    private static void rain(ClientLevel level, PoseStack pose, Vec3 eye, float partial, boolean ember) {
         var type = VisualRenderTypes.material(VisualMaterials.EMISSIVE, EnergyGeometry.WHITE);
         var vertices = BUFFERS.getBuffer(type);
         var matrix = pose.last().pose();
         int cx = Mth.floor(eye.x), cz = Mth.floor(eye.z), cy = Mth.floor(eye.y);
-        boolean hollows = region(level, BlockPos.containing(eye)) == NetherAtmosphere.Region.SOULLIGHT_HOLLOWS;
+        boolean hollows = !ember && region(level, BlockPos.containing(eye)) == NetherAtmosphere.Region.SOULLIGHT_HOLLOWS;
         int radius = Minecraft.getInstance().options.getEffectiveRenderDistance() < 6 ? 7 : 11;
         double time = (level.getGameTime() % 64000L) + partial;
+        boolean storm = phase == Phase.STORM;
+        int spacing = ember && !storm ? 6 : 5;
+        int base = Math.floorDiv(cy - radius, spacing) * spacing;
         for (int x = cx - radius; x <= cx + radius; x++) for (int z = cz - radius; z <= cz + radius; z++) {
             int seed = (int) Mth.getSeed(x, 0, z);
-            if (!hollows && (seed & 3) == 0) continue;
-            double dx = x + ((seed >>> 4) & 255) / 256.0 - eye.x;
-            double dz = z + ((seed >>> 12) & 255) / 256.0 - eye.z;
+            if (ember ? (seed & 7) >= (storm ? 5 : 3) : !hollows && (seed & 3) == 0) continue;
+            double jitterX = ((seed >>> 4) & 255) / 256.0;
+            double jitterZ = ((seed >>> 12) & 255) / 256.0;
+            // Keep the slanted rain inside the column whose heightmap clips the streak.
+            double dx = x + (ember ? .18 + jitterX * .64 : jitterX) - eye.x;
+            double dz = z + (ember ? .18 + jitterZ * .64 : jitterZ) - eye.z;
             double distance = Math.sqrt(dx * dx + dz * dz);
             if (distance >= radius || distance < 1.35 || !level.hasChunk(x >> 4, z >> 4)) continue;
             int floor = level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z);
             if (!ember) floor = Math.max(128, floor);
-            int base = Math.floorDiv(cy - radius, 5) * 5;
-            double t = ((seed >>> 20) / 4096.0 - time * 0.13125);
-            double offset = (t - Math.floor(t)) * 5;
-            for (double y = base + offset; y <= cy + radius; y += 5) {
+            double fall = ember ? (storm ? .92 : .68) / spacing : .13125;
+            double t = (seed >>> 20) / 4096.0 - time * fall;
+            double offset = (t - Math.floor(t)) * spacing;
+            for (double y = base + offset; y <= cy + radius; y += spacing) {
                 if (y < floor || y < cy - radius) continue;
-                float halfLength = (float) Math.min(0.32, (y - floor) / 2);
+                float halfLength = (float) Math.min(ember ? (storm ? .36 : .25) : .32, (y - floor) / 2);
                 float near = (float) Mth.clamp((distance - 1.35) / 2.4, 0, 1);
-                float width = 0.013f * near;
-                float alpha = (float)(near * (1 - distance / radius) * (phase == Phase.STORM ? 0.72 : 0.52));
+                float width = (ember ? .012f : .013f) * near;
+                float alpha = (float)(near * (1 - distance / radius)
+                        * (ember ? (storm ? .48 : .33) : (storm ? .72 : .52)));
+                if (ember) alpha *= (float) Mth.clamp((radius - Math.abs(y - eye.y)) / 3, 0, 1);
                 streak(vertices, matrix, (float)dx, (float)(y - eye.y - halfLength), (float)dz,
-                        0.015f, halfLength, 0, (float)(dz / distance * width), 0,
-                        (float)(-dx / distance * width), alpha, 0.53f, 0.70f, 0.72f);
+                        ember ? -halfLength * (storm ? .28f : .13f) : .015f, halfLength, 0,
+                        (float)(dz / distance * width), 0, (float)(-dx / distance * width), alpha,
+                        ember ? .64f : .53f, ember ? .67f : .70f, ember ? .70f : .72f);
             }
         }
-        if (phase == Phase.STORM) {
+        if (storm && !ember) {
             var flash = flash(level, eye);
             int age = (int)Math.floorMod(level.getGameTime(), 223L);
             if (age <= 4 && flash.distanceTo(eye) < 240) {
@@ -157,7 +203,7 @@ public final class UpperWeatherClient {
     }
 
     static Vec3 litCloud(ClientLevel level, Vec3 eye) {
-        return received.get() == level && phase == Phase.STORM && level.getGameTime() % 223 < 5
+        return level.dimension() != EmberGate.EMBER && phase == Phase.STORM && wet(level, eye) && level.getGameTime() % 223 < 5
                 ? flash(level, eye) : null;
     }
 
@@ -182,13 +228,14 @@ public final class UpperWeatherClient {
         var level = mc.level;
         if (event.phase != TickEvent.Phase.END || mc.isPaused() || level == null || received.get() != level
                 || mc.player == null || phase == Phase.CLEAR) return;
-        var eye = mc.player.getEyePosition();
-        var pos = BlockPos.containing(eye);
         boolean ember = level.dimension() == EmberGate.EMBER;
-        if (ember ? pos.getY() + 12 < level.getHeight(Heightmap.Types.MOTION_BLOCKING, pos.getX(), pos.getZ())
-                : mc.player.getY() < 128 || region(level, pos) == null) return;
+        var camera = mc.gameRenderer.getMainCamera();
+        if (ember && (!camera.isInitialized() || NetherSkyRenderer.obscured(camera))) return;
+        var eye = ember ? camera.getPosition() : mc.player.getEyePosition();
+        var pos = BlockPos.containing(eye);
+        if (ember ? !emberSkyExposed(level, eye) : mc.player.getY() < 128 || region(level, pos) == null) return;
         long tick = level.getGameTime();
-        if (phase == Phase.STORM && tick % 223 == 0) {
+        if (!ember && phase == Phase.STORM && tick % 223 == 0) {
             var storm = flash(level, eye);
             level.playLocalSound(storm.x, storm.y, storm.z, SoundEvents.LIGHTNING_BOLT_THUNDER,
                     SoundSource.WEATHER, 9, 0.68f, true);

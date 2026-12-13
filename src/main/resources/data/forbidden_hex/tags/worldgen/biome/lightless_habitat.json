@@ -1,0 +1,10 @@
+{
+  "replace": false,
+  "values": [
+    "forbidden_hex:ember/dark",
+    "forbidden_hex:ember/black_hollows",
+    "forbidden_hex:ember/pillars",
+    "forbidden_hex:ember/ravine",
+    "forbidden_hex:ember/cinnabar"
+  ]
+}

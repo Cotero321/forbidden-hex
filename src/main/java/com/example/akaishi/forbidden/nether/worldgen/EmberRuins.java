@@ -14,13 +14,18 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
+import net.minecraft.world.level.levelgen.RandomSupport;
 import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
 import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
 
-/** One deterministic draw per chunk. Only write inside this chunk, after all reservations pass. */
+/** Selects one candidate chunk per 40-by-25 region, then fits a ruin inside that chunk. */
 public final class EmberRuins extends Feature<NoneFeatureConfiguration> {
     private static final ResourceLocation EMBER = new ResourceLocation("forbidden_hex", "ember");
+    private static final int REGION_WIDTH = 40, REGION_DEPTH = 25;
+    private static final long NETHER_SALT = 0x9f39d56df6479a93L, EMBER_SALT = 0x3a26ac34f0a5def1L;
+    private static final int[] SITE_X = {8, 5, 10, 7, 9, 6};
+    private static final int[] SITE_Z = {7, 4, 6, 5};
     private static final BlockState BRICK = Blocks.POLISHED_BLACKSTONE_BRICKS.defaultBlockState();
     private static final BlockState LIGHT = Blocks.SHROOMLIGHT.defaultBlockState();
 
@@ -28,9 +33,13 @@ public final class EmberRuins extends Feature<NoneFeatureConfiguration> {
         super(NoneFeatureConfiguration.CODEC);
     }
 
-    public static RandomSource candidate(long seed, ChunkPos chunk, boolean nether) {
-        var random = RandomSource.create(Mth.getSeed(chunk.x, nether ? 409 : 911, chunk.z) ^ seed);
-        return random.nextInt(nether ? 1000 : 100) == 0 ? random : null;
+    public static boolean candidate(long seed, ChunkPos chunk, boolean nether) {
+        int regionX = Math.floorDiv(chunk.x, REGION_WIDTH);
+        int regionZ = Math.floorDiv(chunk.z, REGION_DEPTH);
+        int slot = Math.floorMod(RandomSupport.mixStafford13(seed ^ ChunkPos.asLong(regionX, regionZ)
+                ^ (nether ? NETHER_SALT : EMBER_SALT)), REGION_WIDTH * REGION_DEPTH);
+        return Math.floorMod(chunk.x, REGION_WIDTH) == slot % REGION_WIDTH
+                && Math.floorMod(chunk.z, REGION_DEPTH) == slot / REGION_WIDTH;
     }
 
     @Override
@@ -40,14 +49,13 @@ public final class EmberRuins extends Feature<NoneFeatureConfiguration> {
         boolean nether = dimension == Level.NETHER;
         if (!nether && !dimension.location().equals(EMBER)) return false;
         var chunk = new ChunkPos(ctx.origin());
-        if (!nether && EmberSettlement.reserved(world, chunk)) return false;
-        var random = candidate(world.getSeed(),chunk,nether);
-        if (random == null) {
+        if (!candidate(world.getSeed(), chunk, nether)) {
             return nether && world instanceof WorldGenRegion region
                     && ctx.chunkGenerator() instanceof NoiseBasedChunkGenerator generator
                     && NetherRoofBanks.place(region, generator, chunk);
         }
 
+        if (!nether && EmberSettlement.reserved(world, chunk)) return false;
         var manager = world.getLevel().structureManager();
         if (world instanceof WorldGenRegion region) manager = manager.forWorldGenRegion(region);
         if (!manager.startsForStructure(chunk, structure -> true).isEmpty()) return false;
@@ -58,32 +66,39 @@ public final class EmberRuins extends Feature<NoneFeatureConfiguration> {
             if (!NetherEcologyReservations.forDecoration(world, planner, chunk, generator).isEmpty()) return false;
         }
 
+        var random = RandomSource.create(Mth.getSeed(chunk.x, nether ? 409 : 911, chunk.z) ^ world.getSeed());
         if (nether) return roofRuin(world, chunk, random);
-        BlockPos center = chunk.getBlockAt(8, 0, 7);
-        int surface = world.getHeight(Heightmap.Types.OCEAN_FLOOR_WG, center.getX(), center.getZ()) - 1;
-        int y = surface;
-        if (random.nextInt(100) < 45) {
-            int start = random.nextInt(3) == 0 ? -148 : -16;
-            for (int h = start; h >= -220; h--) {
-                if (solid(world, center.atY(h)) && world.isEmptyBlock(center.atY(h + 1))
-                        && world.isEmptyBlock(center.atY(h + 7)) && fits(world, center.atY(h))) {
-                    y = h;
-                    break;
-                }
-            }
-        }
-        if (y > 240 || y < -232) return false;
-        if (y == surface && EmberBasins.unsafeGateSite(world.getLevel(), center.getX(), center.getZ())) return false;
-        BlockPos core = center.atY(y);
-        if (!fits(world, core)) return false;
+        BlockPos core = emberSite(world, chunk, random);
+        if (core == null) return false;
         platform(world, core);
         frame(world, core, random);
         return true;
     }
 
+    private static BlockPos emberSite(WorldGenLevel world, ChunkPos chunk, RandomSource random) {
+        if (random.nextInt(100) < 45) {
+            int start = random.nextInt(3) == 0 ? -148 : -16;
+            var column = chunk.getBlockAt(SITE_X[0], 0, SITE_Z[0]);
+            for (int y = start; y >= -220; y--) {
+                BlockPos floor = column.atY(y);
+                if (solid(world, floor) && world.isEmptyBlock(floor.above())
+                        && world.isEmptyBlock(floor.above(7)) && fits(world, floor)) return floor;
+            }
+        }
+        // A single candidate chunk can try different anchors without placing multiple gates.
+        for (int z : SITE_Z) for (int x : SITE_X) {
+            var column = chunk.getBlockAt(x, 0, z);
+            int y = world.getHeight(Heightmap.Types.OCEAN_FLOOR_WG, column.getX(), column.getZ()) - 1;
+            if (y > 240 || y < -232 || EmberBasins.unsafeGateSite(world.getLevel(), column.getX(), column.getZ())) continue;
+            BlockPos floor = column.atY(y);
+            if (fits(world, floor)) return floor;
+        }
+        return null;
+    }
+
     private static boolean roofRuin(WorldGenLevel world, ChunkPos chunk, RandomSource random) {
         // Keep the 11-wide platform, lined shaft and four-block cave exits in this chunk.
-        for (int z : new int[]{7, 4, 6, 5}) for (int x : new int[]{8, 5, 10, 7, 9, 6}) {
+        for (int z : SITE_Z) for (int x : SITE_X) {
             BlockPos column = chunk.getBlockAt(x, 0, z);
             int surface = world.getHeight(Heightmap.Types.OCEAN_FLOOR_WG, column.getX(), column.getZ()) - 1;
             if (surface < 128 || surface > 240) continue;

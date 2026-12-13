@@ -2,6 +2,7 @@ package com.example.akaishi.forbidden.nether.ecology;
 
 import com.example.akaishi.forbidden.ember.EmberGate;
 import com.example.akaishi.forbidden.ember.EmberMasonry;
+import com.example.akaishi.forbidden.nether.NetherTerrainBlocks;
 import com.example.akaishi.forbidden.nether.survival.UpperFarmContent.CropKind;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -57,7 +58,10 @@ public final class ScorchLizard extends UpperWildAnimal implements GeoEntity {
     public static boolean spawn(EntityType<ScorchLizard> type, ServerLevelAccessor world,
                                 MobSpawnType reason, BlockPos pos, RandomSource random) {
         if (!(world instanceof ServerLevel level) || level.dimension()!=EmberGate.EMBER
-                || !rock(level,pos.below()) || !level.getFluidState(pos).isEmpty()) return false;
+                || !level.hasChunkAt(pos) || !level.getFluidState(pos).isEmpty()) return false;
+        var floor = level.getBlockState(pos.below());
+        if (!rock(level, pos.below()) && !(reason == MobSpawnType.NATURAL
+                && (floor.is(Blocks.CALCITE) || floor.is(NetherTerrainBlocks.CINDER_SAND.get())))) return false;
         return level.getEntitiesOfClass(ScorchLizard.class,new AABB(pos).inflate(18,8,18)).size()<3
                 && !NetherEcologySites.isNearBuiltArea(level,pos);
     }

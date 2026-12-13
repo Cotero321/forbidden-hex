@@ -1,20 +1,12 @@
 {
-  "type": "minecraft:min",
-  "argument1": "forbidden_hex:ember/throat",
-  "argument2": {
-    "type": "minecraft:add",
-    "argument1": -0.26,
-    "argument2": {
-      "type": "minecraft:add",
-      "argument1": {
-        "type": "minecraft:abs",
-        "argument": "forbidden_hex:ember/chamber"
-      },
-      "argument2": {
-        "type": "minecraft:mul",
-        "argument1": 0.13,
-        "argument2": "forbidden_hex:ember/cliff"
-      }
-    }
-  }
+  "type": "forbidden_hex:ember_terrain",
+  "surface": "forbidden_hex:ember/surface",
+  "cliff": "forbidden_hex:ember/cliff",
+  "chamber": "forbidden_hex:ember/chamber",
+  "fold": "forbidden_hex:ember/fold",
+  "fault": "forbidden_hex:ember/fault",
+  "habitat": "forbidden_hex:ember/habitat",
+  "shaft": "forbidden_hex:ember/shaft",
+  "sinkhole": "forbidden_hex:ember/sinkhole",
+  "channel": "forbidden_hex:ember/throat"
 }

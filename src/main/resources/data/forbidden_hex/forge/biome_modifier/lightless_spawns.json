@@ -1,7 +1,12 @@
 {
   "type": "forge:add_spawns",
-  "biomes": ["forbidden_hex:ember/dark"],
+  "biomes": "#forbidden_hex:lightless_habitat",
   "spawners": [
-    {"type": "forbidden_hex:lightless", "weight": 18, "minCount": 1, "maxCount": 1}
+    {
+      "type": "forbidden_hex:lightless",
+      "weight": 18,
+      "minCount": 1,
+      "maxCount": 1
+    }
   ]
 }

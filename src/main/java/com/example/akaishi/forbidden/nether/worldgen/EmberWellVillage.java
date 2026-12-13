@@ -12,7 +12,26 @@ import net.minecraft.world.level.levelgen.structure.BoundingBox;
 /** Translate the authored upper village around a real well, leaving the old shaft codec unchanged. */
 final class EmberWellVillage {
     private static final int TEMPLATE_Y = 150;
+    private record Terrain(int height, boolean grove) {}
+    private static final EmberSiteCache<Terrain> TERRAIN = new EmberSiteCache<>();
     private EmberWellVillage() {}
+
+    private static Terrain terrain(WorldGenLevel world, int x, int z) {
+        var source = world.getLevel().getChunkSource();
+        var generator = source.getGenerator();
+        var random = source.randomState();
+        var biome = generator.getBiomeSource().getNoiseBiome(x>>2, 16, z>>2, random.sampler());
+        String region = biome.unwrapKey().map(k->k.location().getPath()).orElse("");
+        if (!region.equals("ember/wastes") && !region.equals("ember/grove")) return null;
+        int y = generator.getBaseHeight(x,z,Heightmap.Types.OCEAN_FLOOR_WG,world,random);
+        if (y<32 || y>155) return null;
+        for (int dx : new int[]{-24,0,24}) for (int dz : new int[]{-24,0,24}) {
+            if (dx == 0 && dz == 0) continue;
+            int h = generator.getBaseHeight(x+dx,z+dz,Heightmap.Types.OCEAN_FLOOR_WG,world,random);
+            if (Math.abs(h-y)>9) return null;
+        }
+        return new Terrain(y, region.equals("ember/grove"));
+    }
 
     static int place(WorldGenLevel world, BlockPos well, ChunkPos chunk) {
         int x = well.getX(), z = well.getZ();
@@ -21,20 +40,14 @@ final class EmberWellVillage {
             return 0;
         var source = world.getLevel().getChunkSource();
         var generator = source.getGenerator();
-        var random = source.randomState();
-        var biome = generator.getBiomeSource().getNoiseBiome(x>>2, 16, z>>2, random.sampler());
-        String region = biome.unwrapKey().map(k->k.location().getPath()).orElse("");
-        if (!region.equals("ember/wastes") && !region.equals("ember/grove")) return 0;
-        int y = generator.getBaseHeight(x,z,Heightmap.Types.OCEAN_FLOOR_WG,world,random);
-        if (y<32 || y>155) return 0;
-        for (int dx : new int[]{-24,0,24}) for (int dz : new int[]{-24,0,24}) {
-            int h = generator.getBaseHeight(x+dx,z+dz,Heightmap.Types.OCEAN_FLOOR_WG,world,random);
-            if (Math.abs(h-y)>9) return 0;
-        }
+        Terrain site = TERRAIN.get(world.getSeed(), source.randomState().sampler(), generator,
+                x, z, () -> terrain(world, x, z));
+        if (site == null) return 0;
+        int y = site.height;
         int dy = y-TEMPLATE_Y;
         var passage = new T1PassageLayout.Plan(x,z,94,TEMPLATE_Y,1,0);
         var kind = (Mth.getSeed(well)&1)==0 ? NetherSettlementLayout.Kind.FARM_VILLAGE : NetherSettlementLayout.Kind.HAMLET;
-        var plan = new NetherSettlementLayout.Plan(passage,kind,region.equals("ember/grove") ? "duskroot_woodland" : "ashen_meadow");
+        var plan = new NetherSettlementLayout.Plan(passage,kind,site.grove ? "duskroot_woodland" : "ashen_meadow");
         var layout = new NetherSettlementLayout(plan);
         var clip = new BoundingBox(chunk.getMinBlockX(),-248,chunk.getMinBlockZ(),chunk.getMaxBlockX(),248,chunk.getMaxBlockZ());
         var floors = new int[256];

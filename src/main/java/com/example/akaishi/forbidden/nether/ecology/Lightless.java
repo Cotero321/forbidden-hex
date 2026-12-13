@@ -3,12 +3,14 @@ package com.example.akaishi.forbidden.nether.ecology;
 import com.example.akaishi.forbidden.ember.EmberGate;
 import com.example.akaishi.forbidden.entity.AkaishiForbiddenEntities;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
@@ -20,6 +22,7 @@ import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.gameevent.*;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
@@ -34,7 +37,8 @@ import java.util.UUID;
 import java.util.function.BiConsumer;
 
 public final class Lightless extends Monster implements GeoEntity {
-    private static final ResourceLocation DARK = new ResourceLocation("forbidden_hex", "ember/dark");
+    private static final TagKey<Biome> DARK = TagKey.create(Registries.BIOME,
+            new ResourceLocation("forbidden_hex", "lightless_habitat"));
     private static final EntityDataAccessor<Boolean> ALERT =
             SynchedEntityData.defineId(Lightless.class, EntityDataSerializers.BOOLEAN);
     private static final RawAnimation IDLE = RawAnimation.begin().thenLoop("animation.lightless.idle");
@@ -61,7 +65,12 @@ public final class Lightless extends Monster implements GeoEntity {
         event.register(AkaishiForbiddenEntities.LIGHTLESS.get(), SpawnPlacements.Type.ON_GROUND,
                 Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (type, world, reason, pos, random) ->
                         world.getLevel().dimension() == EmberGate.EMBER && world.getBiome(pos).is(DARK)
-                                && Monster.checkMonsterSpawnRules(type, world, reason, pos, random),
+                                && Monster.checkMonsterSpawnRules(type, world, reason, pos, random)
+                                && (reason != MobSpawnType.NATURAL || world instanceof ServerLevel level
+                                && !NetherEcologySites.isNearBuiltArea(level, pos)
+                                && level.getEntitiesOfClass(Lightless.class, type.getDimensions()
+                                        .makeBoundingBox(Vec3.atBottomCenterOf(pos)).inflate(32, 14, 32),
+                                        Lightless::isAlive).size() < 2),
                 SpawnPlacementRegisterEvent.Operation.REPLACE);
     }
 

@@ -114,7 +114,7 @@ final class EmberMinerals {
         }
     }
 
-    private static boolean host(BlockState state) {
+    static boolean host(BlockState state) {
         return state.is(NetherTerrainBlocks.CINDERSTONE.get()) || state.is(NetherTerrainBlocks.BANDED_CINDERSTONE.get())
                 || state.is(Blocks.DEEPSLATE) || state.is(Blocks.BLACKSTONE) || state.is(Blocks.BASALT)
                 || state.is(Blocks.TUFF) || state.is(Blocks.RED_TERRACOTTA)

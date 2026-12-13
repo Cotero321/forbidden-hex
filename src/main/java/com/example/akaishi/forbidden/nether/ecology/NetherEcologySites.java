@@ -1,5 +1,7 @@
 package com.example.akaishi.forbidden.nether.ecology;
 
+import com.example.akaishi.forbidden.ember.EmberGate;
+import com.example.akaishi.forbidden.nether.worldgen.EmberSettlement;
 import com.example.akaishi.forbidden.nether.worldgen.NetherSettlementPiece;
 import com.example.akaishi.forbidden.nether.worldgen.PalacePartitionPiece;
 import com.example.akaishi.forbidden.nether.worldgen.T1PassagePiece;
@@ -13,6 +15,8 @@ final class NetherEcologySites {
     }
 
     static boolean isNearBuiltArea(ServerLevel level, BlockPos pos) {
+        // Ember's wells and villages are clipped features, not Nether structure starts.
+        if (level.dimension() == EmberGate.EMBER) return EmberSettlement.sheltered(level, pos);
         // Inspect only existing loaded structure starts. Avoid planner sampling and forced chunks.
         for (int x = (pos.getX() - SETTLEMENT_BUFFER) >> 4; x <= (pos.getX() + SETTLEMENT_BUFFER) >> 4; x++) {
             for (int z = (pos.getZ() - SETTLEMENT_BUFFER) >> 4; z <= (pos.getZ() + SETTLEMENT_BUFFER) >> 4; z++) {

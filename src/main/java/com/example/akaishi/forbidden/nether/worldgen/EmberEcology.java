@@ -5,6 +5,7 @@ import com.example.akaishi.forbidden.nether.NetherTerrainBlocks;
 import com.example.akaishi.forbidden.nether.vegetation.NetherVegetation;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.WorldGenLevel;
@@ -44,7 +45,7 @@ public final class EmberEcology extends Feature<NoneFeatureConfiguration> {
         BlockPos ground = new BlockPos(x, top - 1, z);
         boolean outpost = EmberOutpost.place(world, chunk, ground);
         boolean free = !outpost && !landmark && !EmberSettlement.reserved(world, chunk)
-                && EmberRuins.candidate(world.getSeed(), chunk, false) == null;
+                && !EmberRuins.candidate(world.getSeed(), chunk, false);
         boolean relief = free && footprint == EmberLandmarks.Footprint.NONE;
         boolean shaped = relief && top > 12 && top < 214 && EmberRelief.surface(world, center, region(world, ground));
         if (!shaped && !landmark && !outpost && top > 12 && world.getFluidState(ground).isEmpty()) {
@@ -63,9 +64,12 @@ public final class EmberEcology extends Feature<NoneFeatureConfiguration> {
                 case "sulfur" -> mound(world, ground, NetherTerrainBlocks.SULFUR_CRUST.get().defaultBlockState());
             }
         }
+        // Reuse one of the three cave probes. Keep the vegetation RNG and ore quotas independent.
+        var glow = relief ? RandomSource.create(world.getSeed() ^ Mth.getSeed(chunk.x, 2137, chunk.z)) : null;
+        int probe = glow == null ? -1 : glow.nextInt(5);
         for (int i = 0; i < 3 && footprint != EmberLandmarks.Footprint.UNDERGROUND; i++) {
             cavern(world, center.offset(random.nextInt(7) - 3, 0, random.nextInt(7) - 3), random,
-                    free && i == 0, relief && i == 0);
+                    free && i == 0, relief && i == 0, probe == i ? glow : null);
         }
         if (free)
             com.example.akaishi.forbidden.ember.EmberHabitat.plants(world, chunk, random);
@@ -73,9 +77,9 @@ public final class EmberEcology extends Feature<NoneFeatureConfiguration> {
         return true;
     }
 
-    private static String region(WorldGenLevel world, BlockPos pos) {
-        return world.getBiome(pos).unwrapKey().map(key -> key.location().getPath())
-                .orElse("").replaceFirst("^ember/", "");
+    static String region(WorldGenLevel world, BlockPos pos) {
+        String path = world.getBiome(pos).unwrapKey().map(key -> key.location().getPath()).orElse("");
+        return path.startsWith("ember/") ? path.substring(6) : path;
     }
 
     private static void tree(WorldGenLevel world, BlockPos base, int height, RandomSource random) {
@@ -134,8 +138,12 @@ public final class EmberEcology extends Feature<NoneFeatureConfiguration> {
         }
     }
 
-    private static void cavern(WorldGenLevel world, BlockPos column, RandomSource random, boolean large, boolean relief) {
+    private static void cavern(WorldGenLevel world, BlockPos column, RandomSource random, boolean large,
+                               boolean relief, RandomSource glow) {
         int ceiling = Integer.MIN_VALUE;
+        int candidates = 0;
+        BlockPos seam = null;
+        boolean hanging = false;
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
         for (int y = 32; y >= -234; y--) {
             p.set(column.getX(), y, column.getZ());
@@ -144,7 +152,13 @@ public final class EmberEcology extends Feature<NoneFeatureConfiguration> {
             ceiling = y;
             if (height < 9 || !world.getFluidState(p).isEmpty()) continue;
             BlockPos base = p.immutable();
-            switch (region(world, base.above(height / 2))) {
+            String biome = region(world, base.above(height / 2));
+            if (glow != null && !biome.equals("dark") && glow.nextInt(++candidates) == 0) {
+                // Reservoir sampling avoids biasing every deposit towards the uppermost chamber.
+                hanging = glow.nextBoolean();
+                seam = hanging ? base.above(height + 1) : base;
+            }
+            switch (biome) {
                 case "black_hollows", "dark", "ash_caves", "ravine" -> {
                     if (relief && height >= 16) EmberRelief.spikes(world, base, height);
                 }
@@ -179,6 +193,7 @@ public final class EmberEcology extends Feature<NoneFeatureConfiguration> {
                 }
             }
         }
+        if (seam != null) EmberRelief.glow(world, seam, hanging, glow);
     }
 
     private static void heartFungus(WorldGenLevel world, BlockPos base, int height, RandomSource random) {

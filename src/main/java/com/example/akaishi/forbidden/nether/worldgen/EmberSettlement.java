@@ -48,6 +48,7 @@ public final class EmberSettlement {
     private static final BlockState LIGHT = Blocks.SHROOMLIGHT.defaultBlockState();
     private static final BlockState FENCE = Blocks.NETHER_BRICK_FENCE.defaultBlockState();
     private static final int CELL = 36;
+    private static final EmberSiteCache<BlockPos> VILLAGES = new EmberSiteCache<>();
     private final WorldGenLevel level;
     private final BlockPos origin;
     private final BlockState wood = NetherVegetation.DUSKROOT_PLANKS.get().defaultBlockState();
@@ -70,6 +71,10 @@ public final class EmberSettlement {
     }
 
     private static BlockPos villageSite(long seed, Climate.Sampler sampler, int rx, int rz) {
+        return VILLAGES.get(seed, sampler, null, rx, rz, () -> selectVillage(seed, sampler, rx, rz));
+    }
+
+    private static BlockPos selectVillage(long seed, Climate.Sampler sampler, int rx, int rz) {
         var random = RandomSource.create(seed ^ Mth.getSeed(rx, 5843, rz));
         if (random.nextInt(100) >= 65) return null;
         int cx = rx * CELL + 7 + random.nextInt(21);

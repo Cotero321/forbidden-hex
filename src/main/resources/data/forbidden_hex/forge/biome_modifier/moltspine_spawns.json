@@ -2,7 +2,8 @@
   "type": "forge:add_spawns",
   "biomes": [
     "forbidden_hex:ember/ash_caves",
-    "forbidden_hex:ember/ossuary"
+    "forbidden_hex:ember/ossuary",
+    "forbidden_hex:ember/bones"
   ],
   "spawners": [
     {

@@ -20,6 +20,12 @@ import java.util.Set;
  */
 final class NetherAtmosphere {
     private static final Set<String> VERSIONS = Set.of("g11_v1", "g11c_v1", "g11d_v1", "g11e_v1", "g11f_v1");
+    private static final Vec3 WET_ZENITH = Vec3.fromRGB24(0x303944);
+    private static final Vec3 WET_HORIZON = Vec3.fromRGB24(0x584E54);
+    private static final Vec3 ASH_ZENITH = Vec3.fromRGB24(0x626166);
+    private static final Vec3 ASH_HORIZON = Vec3.fromRGB24(0x9A8876);
+    private static final Vec3 ASH_DUSK = Vec3.fromRGB24(0x796357);
+    private static final Vec3 ASH_NIGHT = Vec3.fromRGB24(0x36323A);
     static final double UPPER_FLOOR = 128;
     static final long DAY_TICKS = 24000;
 
@@ -153,14 +159,29 @@ final class NetherAtmosphere {
             cachedLevel = new WeakReference<>(level);
             cachedCamera = camera;
         }
-        // The event changes even while the camera is stationary.
-        float red = ember ? UpperWeatherClient.redMoon(level) : 0;
-        if (red <= 0) return cachedSample;
+        if (!ember || !UpperWeatherClient.emberSkyExposed(level, camera)) return cachedSample;
+        // The forecast and red moon can change with a stationary camera.
         var base = cachedSample;
-        return new Sample(base.dayZenith, base.dayHorizon, base.duskZenith, base.duskHorizon,
-                base.nightZenith.lerp(Vec3.fromRGB24(0x380B20), red),
-                base.nightHorizon.lerp(Vec3.fromRGB24(0x961E21), red), base.ember,
-                base.moonVeil.lerp(Vec3.fromRGB24(0xFF2110), red), base.glow, base.upperStrength);
+        float red = UpperWeatherClient.redMoon(level);
+        float wet = UpperWeatherClient.emberWetness(level);
+        float ash = UpperWeatherClient.emberAshfall(level);
+        if (red <= 0 && wet <= 0 && ash <= 0) return base;
+        Vec3 nightZenith = base.nightZenith;
+        Vec3 nightHorizon = base.nightHorizon;
+        Vec3 moon = base.moonVeil;
+        if (red > 0) {
+            nightZenith = nightZenith.lerp(Vec3.fromRGB24(0x380B20), red);
+            nightHorizon = nightHorizon.lerp(Vec3.fromRGB24(0x961E21), red);
+            moon = moon.lerp(Vec3.fromRGB24(0xFF2110), red);
+        }
+        return new Sample(
+                base.dayZenith.lerp(WET_ZENITH, wet * .62).lerp(ASH_ZENITH, ash * .63),
+                base.dayHorizon.lerp(WET_HORIZON, wet * .64).lerp(ASH_HORIZON, ash * .76),
+                base.duskZenith.lerp(WET_ZENITH, wet * .55).lerp(ASH_ZENITH, ash * .43),
+                base.duskHorizon.lerp(WET_HORIZON, wet * .68).lerp(ASH_DUSK, ash * .69),
+                nightZenith.scale(1 - wet * .22).lerp(ASH_NIGHT, ash * .26),
+                nightHorizon.scale(1 - wet * .30).lerp(ASH_NIGHT, ash * .50),
+                base.ember.scale((1 - wet * .60) * (1 - ash * .56)), moon, base.glow, base.upperStrength);
     }
 
     private static Sample interpolate(ClientLevel level, Vec3 camera) {

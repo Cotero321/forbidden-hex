@@ -43,14 +43,20 @@ public final class EmberDiscovery extends SavedData {
         if (!(event.getLevel() instanceof ServerLevel level) || level.dimension()!=Level.NETHER
                 || !(event.getChunk() instanceof LevelChunk chunk)) return;
         var c = chunk.getPos();
-        if (com.example.akaishi.forbidden.nether.worldgen.EmberRuins.candidate(level.getSeed(),c,true)==null) return;
-        // Inspect the supplied chunk only. A successful roll alone is not a discovered ruin.
-        for (int x=5;x<=10;x++) for (int z=4;z<=7;z++) for (int y=128;y<=241;y++) {
-            BlockPos p=c.getBlockAt(x,y,z);
-            if (chunk.getBlockState(p).is(EmberGate.CORE.get())) {
-                var sites = data(level);
-                if (sites.ruins.add(p)) sites.setDirty();
-                return;
+        var core = EmberGate.CORE.get();
+        // The section palette filters ordinary chunks and also discovers gates generated before the spacing change.
+        for (int bottom = 128; bottom <= 241; bottom += 16) {
+            int section = chunk.getSectionIndex(bottom);
+            if (section >= chunk.getSectionsCount()) break;
+            if (section < 0 || !chunk.getSection(section).maybeHas(state -> state.is(core))) continue;
+            for (int x = 5; x <= 10; x++) for (int z = 4; z <= 7; z++) {
+                for (int y = bottom; y <= Math.min(bottom + 15, 241); y++) {
+                    BlockPos p = c.getBlockAt(x, y, z);
+                    if (!chunk.getBlockState(p).is(core)) continue;
+                    var sites = data(level);
+                    if (sites.ruins.add(p)) sites.setDirty();
+                    return;
+                }
             }
         }
     }

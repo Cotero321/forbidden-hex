@@ -1,5 +1,6 @@
 package com.example.akaishi.forbidden.forge.nether;
 
+import com.example.akaishi.forbidden.ember.EmberGate;
 import com.example.akaishi.forbidden.nether.survival.UpperSettlementClock;
 
 import com.mojang.blaze3d.platform.GlStateManager;
@@ -70,7 +71,7 @@ final class NetherAshClouds {
         Vec3 horizon = sample.horizon(daylight);
         Vec3 ember = sample.ember();
         Vec3 moon = sample.moonVeil();
-        if (UpperWeatherClient.wet(level)) {
+        if (level.dimension() != EmberGate.EMBER && UpperWeatherClient.wet(level, camera)) {
             horizon = horizon.lerp(new Vec3(0.22, 0.29, 0.32), 0.62);
             zenith = zenith.scale(0.72);
             ember = ember.scale(0.6);

@@ -31,6 +31,7 @@ import software.bernie.geckolib.util.GeckoLibUtil;
 
 public final class CrystalCrab extends PathfinderMob implements GeoEntity {
     private static final ResourceLocation ABYSS = new ResourceLocation("forbidden_hex", "ember/abyss");
+    private static final ResourceLocation CRYSTALS = new ResourceLocation("forbidden_hex", "ember/crystals");
     private static final EntityDataAccessor<Integer> STAGE = SynchedEntityData.defineId(CrystalCrab.class, EntityDataSerializers.INT);
     private static final int PHASE = 6000;
     private static final RawAnimation IDLE = RawAnimation.begin().thenLoop("animation.crystal_crab.idle");
@@ -50,7 +51,7 @@ public final class CrystalCrab extends PathfinderMob implements GeoEntity {
     public static void placements(SpawnPlacementRegisterEvent event) {
         event.register(AkaishiForbiddenEntities.CRYSTAL_CRAB.get(), SpawnPlacements.Type.ON_GROUND,
                 Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (type, world, reason, pos, random) -> {
-                    if (!(world instanceof ServerLevel level) || !habitat(level, pos)) return false;
+                    if (!(world instanceof ServerLevel level) || !habitat(level, pos, true)) return false;
                     AABB box = type.getDimensions().makeBoundingBox(pos.getX()+.5, pos.getY(), pos.getZ()+.5);
                     return level.hasChunksAt(pos.offset(-1,0,-1), pos.offset(1,1,1))
                             && level.getWorldBorder().isWithinBounds(box) && !level.containsAnyLiquid(box)
@@ -59,8 +60,10 @@ public final class CrystalCrab extends PathfinderMob implements GeoEntity {
                 }, SpawnPlacementRegisterEvent.Operation.REPLACE);
     }
 
-    private static boolean habitat(ServerLevel level, BlockPos pos) {
-        return level.dimension() == EmberGate.EMBER && level.hasChunkAt(pos) && level.getBiome(pos).is(ABYSS)
+    private static boolean habitat(ServerLevel level, BlockPos pos, boolean spawning) {
+        if (level.dimension() != EmberGate.EMBER || !level.hasChunkAt(pos)) return false;
+        var biome = level.getBiome(pos);
+        return (biome.is(ABYSS) || spawning && biome.is(CRYSTALS))
                 && level.getBlockState(pos.below()).isFaceSturdy(level, pos.below(), Direction.UP);
     }
 
@@ -86,7 +89,7 @@ public final class CrystalCrab extends PathfinderMob implements GeoEntity {
     @Override protected void customServerAiStep() {
         super.customServerAiStep();
         if (growth < PHASE * 2 && tickCount % 20 == 0 && onGround() && !isInWater() && !isInLava()
-                && level() instanceof ServerLevel server && habitat(server, blockPosition())) setGrowth(growth + 20);
+                && level() instanceof ServerLevel server && habitat(server, blockPosition(), false)) setGrowth(growth + 20);
     }
 
     @Override protected InteractionResult mobInteract(Player player, InteractionHand hand) {

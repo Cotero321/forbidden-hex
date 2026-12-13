@@ -18,6 +18,7 @@ public final class EmberBasins {
     private EmberBasins() {}
 
     record Vent(int x, int z, boolean dormant, int rim, int turn) {}
+    private static final EmberSiteCache<Vent> VENTS = new EmberSiteCache<>();
 
     /** Predicted lava surface only. The caller still checks the loaded terrain. */
     public static java.util.Optional<BlockPos> ventSurface(net.minecraft.server.level.ServerLevel level, ChunkPos cell) {
@@ -33,6 +34,10 @@ public final class EmberBasins {
         // margin contains the whole cone, so every chunk agrees on the vent.
         int west = Math.floorDiv(chunk.getMinBlockX(), 320) * 320;
         int north = Math.floorDiv(chunk.getMinBlockZ(), 320) * 320;
+        return VENTS.get(seed, sampler, null, west, north, () -> selectVent(seed, sampler, west, north));
+    }
+
+    private static Vent selectVent(long seed, Climate.Sampler sampler, int west, int north) {
         double peak = .42;
         Vent vent = null;
         for (int x = west + 80; x <= west + 240; x += 40) {
@@ -87,7 +92,6 @@ public final class EmberBasins {
             double line = phase + 24*Math.sin((x + phase)*.019) + 6*Math.cos(x*.061);
             for (int z = chunk.getMinBlockZ(); z <= chunk.getMaxBlockZ(); z++) {
                 var at = new DensityFunction.SinglePointContext(x, 0, z);
-                double ridge = sampler.temperature().compute(at);
                 double moisture = sampler.humidity().compute(at);
                 cursor.set(x, 0, z);
                 if (moisture > .46) basin(world, cursor, -194, 19, (moisture - .46) * 4, water);
@@ -103,9 +107,12 @@ public final class EmberBasins {
                 double radius = vent == null ? 80 : Math.hypot(x - vent.x, z - vent.z);
                 if (radius < 80) {
                     caldera(world, cursor, radius, vent, vent.dormant ? water : lava);
-                } else if (moisture > .51 && ridge > -.32 && ridge < .21) {
+                } else if (moisture > .51) {
                     int y = world.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x, z);
-                    if (y > 47 && y < 59) basin(world, cursor, 53, 3, Math.min((59-y) * .2, Math.min((y-47)*.2, (moisture-.51)*10)), water);
+                    if (y <= 47 || y >= 59) continue;
+                    double ridge = sampler.temperature().compute(at);
+                    if (ridge > -.32 && ridge < .21)
+                        basin(world, cursor, 53, 3, Math.min((59-y) * .2, Math.min((y-47)*.2, (moisture-.51)*10)), water);
                 }
             }
         }

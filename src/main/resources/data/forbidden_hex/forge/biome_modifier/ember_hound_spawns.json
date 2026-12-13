@@ -2,7 +2,8 @@
   "type": "forge:add_spawns",
   "biomes": [
     "forbidden_hex:ember/peaks",
-    "forbidden_hex:ember/wastes"
+    "forbidden_hex:ember/wastes",
+    "forbidden_hex:ember/rift"
   ],
   "spawners": [
     {

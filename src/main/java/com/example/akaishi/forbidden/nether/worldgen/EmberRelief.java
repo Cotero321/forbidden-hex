@@ -91,6 +91,51 @@ final class EmberRelief {
         return placed;
     }
 
+    static void glow(WorldGenLevel world, BlockPos anchor, boolean hanging, RandomSource random) {
+        if (anchor.getY() < -218) return;
+        Direction face = hanging ? Direction.DOWN : Direction.UP;
+        // Pillars and trees can cover the original seam. Try their flank at the same elevation.
+        int start = random.nextInt(4);
+        for (int i = -1; i < 4; i++) {
+            var pos = i < 0 ? anchor : anchor.relative(Direction.from2DDataValue((start + i) & 3), 4);
+            int x = pos.getX() & 15, z = pos.getZ() & 15;
+            if (x < 2 || x > 13 || z < 2 || z > 13 || !exposedRock(world, pos, face)) continue;
+            if (cluster(world, pos, face, EmberEcology.region(world, pos), random)) return;
+        }
+    }
+
+    private static boolean cluster(WorldGenLevel world, BlockPos anchor, Direction face, String biome,
+                                   RandomSource random) {
+        var mineral = switch (biome) {
+            case "crystals", "abyss", "pillars" -> EmberMasonry.VIOLET_GLOWSTONE;
+            case "fungi", "heart_fungi", "sea", "ash_caves" -> EmberMasonry.JADE_GLOWSTONE;
+            default -> EmberMasonry.AMBER_GLOWSTONE;
+        };
+        var state = mineral.get().defaultBlockState();
+        // The second block must fit before writing either end of a connected seam.
+        int first = random.nextInt(4), target = 2 + random.nextInt(3);
+        int count = 1;
+        for (int i = 0; i < 4 && count < target; i++) {
+            var side = Direction.from2DDataValue((first + i) & 3);
+            var pos = anchor.relative(side);
+            if (!exposedRock(world, pos, face)) continue;
+            if (count == 1) world.setBlock(anchor, state, 2);
+            world.setBlock(pos, state, 2);
+            count++;
+            var end = pos.relative(side);
+            if (count < target && random.nextBoolean() && exposedRock(world, end, face)) {
+                world.setBlock(end, state, 2);
+                count++;
+            }
+        }
+        return count > 1;
+    }
+
+    private static boolean exposedRock(WorldGenLevel world, BlockPos pos, Direction face) {
+        return EmberMinerals.host(world.getBlockState(pos)) && world.isEmptyBlock(pos.relative(face))
+                && !EmberEcology.region(world, pos).equals("dark");
+    }
+
     static void spikes(WorldGenLevel world, BlockPos base, int height) {
         RandomSource r = roll(world, base);
         if (r.nextInt(3) != 0) return;

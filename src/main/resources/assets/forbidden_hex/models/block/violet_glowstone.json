@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "end": "forbidden_hex:block/violet_glowstone_top",
+    "side": "forbidden_hex:block/violet_glowstone_side"
+  }
+}

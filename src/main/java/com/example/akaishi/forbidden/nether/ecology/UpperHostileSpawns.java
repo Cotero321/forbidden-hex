@@ -2,7 +2,6 @@ package com.example.akaishi.forbidden.nether.ecology;
 
 import com.example.akaishi.forbidden.entity.AkaishiForbiddenEntities;
 import com.example.akaishi.forbidden.ember.EmberGate;
-import com.example.akaishi.forbidden.nether.worldgen.EmberSettlement;
 import com.example.akaishi.forbidden.nether.survival.UpperSettlementClock;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
@@ -52,18 +51,23 @@ public final class UpperHostileSpawns {
         if (!(world instanceof ServerLevel level) || !GrayManeHunterSpawns.upper(level, pos)
                 || level.getDifficulty() == Difficulty.PEACEFUL || type == AkaishiForbiddenEntities.INCINERATION_THRALL.get()
                 || level.getBrightness(LightLayer.BLOCK, pos) > 3) return false;
-        int odds = UpperSettlementClock.isNight(level) ? NIGHT_SPAWN_ONE_IN : DAY_SPAWN_ONE_IN;
-        if (random.nextInt(odds) != 0) return false;
         boolean colossus = type == AkaishiForbiddenEntities.OBSIDIAN_COLOSSUS.get();
         boolean fiend = type == AkaishiForbiddenEntities.WARPED_FIEND.get();
+        boolean ember = level.dimension() == EmberGate.EMBER;
+        boolean remnant = !colossus && !fiend;
+        boolean night = UpperSettlementClock.isNight(level);
+        if (ember && remnant && !night) return false;
+        int odds = night ? NIGHT_SPAWN_ONE_IN : DAY_SPAWN_ONE_IN;
+        if (random.nextInt(odds) != 0) return false;
         Vec3 feet = Vec3.atBottomCenterOf(pos);
-        // Ember biome JSON already carries both undead. Do not enable the settlement spawn modifier twice.
-        boolean nativeUndead = !colossus && !fiend && level.dimension() == EmberGate.EMBER;
-        return (nativeUndead || level.getBiome(pos).is(colossus ? TABLES : fiend ? WOODS : HABITAT))
+        // Remnants have sparse, single-mob entries directly in the Ember biome tables.
+        return (ember && remnant || level.getBiome(pos).is(colossus ? TABLES : fiend ? WOODS : HABITAT))
                 && level.getBlockState(pos.below()).is(FLOOR)
-                && (level.dimension() != EmberGate.EMBER || !EmberSettlement.sheltered(level, pos))
                 && GrayManeHunterSpawns.safeStep(level, type, feet)
                 && level.noCollision(type.getDimensions().makeBoundingBox(feet))
-                && !NetherEcologySites.isNearBuiltArea(level, pos);
+                && !NetherEcologySites.isNearBuiltArea(level, pos)
+                && (!ember || !colossus || level.getEntitiesOfClass(UpperHostileEntity.class,
+                        type.getDimensions().makeBoundingBox(feet).inflate(64, 32, 64),
+                        e -> e.isAlive() && e.getType() == type).isEmpty());
     }
 }

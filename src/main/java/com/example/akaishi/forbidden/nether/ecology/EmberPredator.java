@@ -48,6 +48,7 @@ public final class EmberPredator extends Monster implements GeoEntity {
     private static final int BITE_CONTACT_TICKS = MOTION_BLEND_TICKS + 9;
     private static final TagKey<Block> SOFT = ground("moltspine_burrow");
     private static final TagKey<Block> SLOPE = ground("ember_hound_ground");
+    private static final TagKey<Block> NATURAL_SLOPE = ground("ember_hound_spawnable_on");
     private static final EntityDataAccessor<Boolean> BURROWED =
             SynchedEntityData.defineId(EmberPredator.class, EntityDataSerializers.BOOLEAN);
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
@@ -92,7 +93,8 @@ public final class EmberPredator extends Monster implements GeoEntity {
                 || level.getDifficulty() == Difficulty.PEACEFUL) return false;
         boolean worm = type == AkaishiForbiddenEntities.MOLTSPINE.get();
         if (worm ? !WitheredPigSpawns.isSafeBurrow(type, level, pos, SOFT)
-                : !WitheredPigSpawns.isSafeSurface(type, level, pos, SLOPE) || !slope(level, pos)) return false;
+                : !WitheredPigSpawns.isSafeSurface(type, level, pos,
+                        reason == MobSpawnType.NATURAL ? NATURAL_SLOPE : SLOPE) || !slope(level, pos)) return false;
         return !EmberConstruction.nearby(level, pos.below())
                 && !EmberConstruction.nearby(level, pos)
                 && !NetherEcologySites.isNearBuiltArea(level, pos)

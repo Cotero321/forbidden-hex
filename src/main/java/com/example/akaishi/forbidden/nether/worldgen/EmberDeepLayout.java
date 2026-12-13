@@ -360,13 +360,17 @@ final class EmberDeepLayout {
     }
 
     private void chamber(int x, int y, int d, int x2, int y2, int d2) {
+        chamber(x, y, d, x2, y2, d2, y+1);
+    }
+
+    private void chamber(int x, int y, int d, int x2, int y2, int d2, int clearFrom) {
         fill(x, y, d, x2, y, d2, BASE);
         fill(x, y2, d, x2, y2, d2, BASE);
         fill(x, y, d, x, y2, d2, BASE);
         fill(x2, y, d, x2, y2, d2, BASE);
         fill(x, y, d, x2, y2, d, BASE);
         fill(x, y, d2, x2, y2, d2, BASE);
-        fill(x+1, y+1, d+1, x2-1, y2-1, d2-1, AIR);
+        fill(x+1, clearFrom, d+1, x2-1, y2-1, d2-1, AIR);
     }
 
     private void marker(int x, int y, int d, Direction heading) {
@@ -465,7 +469,8 @@ final class EmberDeepLayout {
     }
 
     private void city() {
-        chamber(-96, -244, 86, 95, -197, 245);
+        // The terrace and water below -221 replace every interior block in their first pass.
+        chamber(-96, -244, 86, 95, -197, 245, -221);
         // Flood the southern docks only. Keep the city approach and archive above a solid terrace.
         fill(-95, -243, 87, 94, -222, 156, BASE);
         fill(-95, -243, 157, 94, -222, 244, water);

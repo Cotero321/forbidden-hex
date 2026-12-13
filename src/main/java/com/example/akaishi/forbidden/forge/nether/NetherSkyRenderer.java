@@ -203,7 +203,8 @@ public final class NetherSkyRenderer extends DimensionSpecialEffects.NetherEffec
                                 double camX, double camY, double camZ, Matrix4f projection) {
         if (!PostComposite.deferred()) {
             var camera = Minecraft.getInstance().gameRenderer.getMainCamera();
-            if (!obscured(camera)) NetherAshClouds.render(level, poses, projection, new Vec3(camX, camY, camZ), partialTick);
+            if (surfaceEffectsVisible(level, camera))
+                NetherAshClouds.render(level, poses, projection, new Vec3(camX, camY, camZ), partialTick);
         }
         return true;
     }
@@ -211,9 +212,9 @@ public final class NetherSkyRenderer extends DimensionSpecialEffects.NetherEffec
     /** With a shader pack active, the whole sky and then the two-layer clouds draw here, after the composite. */
     @Override
     public void render(PostCompositeLayer.Frame frame) {
-        if (!supports(frame.level())) return;
+        if (!supports(frame.level()) || !surfaceEffectsVisible(frame.level(), frame.camera())) return;
         PostComposite.atFarPlane(() -> drawSky(frame.level(), frame.partialTick(), frame.poseStack(), frame.camera()));
-        if (!obscured(frame.camera()) && Minecraft.getInstance().options.cloudStatus().get() != CloudStatus.OFF) {
+        if (Minecraft.getInstance().options.cloudStatus().get() != CloudStatus.OFF) {
             NetherAshClouds.render(frame.level(), frame.poseStack(), frame.projection(),
                     frame.camera().getPosition(), frame.partialTick());
         }
@@ -234,21 +235,14 @@ public final class NetherSkyRenderer extends DimensionSpecialEffects.NetherEffec
         if (event.getMode() != FogRenderer.FogMode.FOG_TERRAIN) return;
         var level = Minecraft.getInstance().level;
         Camera camera = event.getCamera();
-        if (!supports(level) || obscured(camera)) return;
+        if (!supports(level) || !surfaceEffectsVisible(level, camera)) return;
         float strength = NetherAtmosphere.sample(level, camera.getPosition()).upperStrength();
         if (strength <= 0.001f) return;
         float far = Minecraft.getInstance().gameRenderer.getRenderDistance();
-        float depth = depth(level, camera);
-        float end = Mth.lerp(depth, far * .94f, Math.min(far * .76f, 54f));
-        event.setNearPlaneDistance(Mth.lerp(strength, event.getNearPlaneDistance(),
-                Mth.lerp(depth, far * .30f, end * .12f)));
-        event.setFarPlaneDistance(Mth.lerp(strength, event.getFarPlaneDistance(), end));
+        float ash = level.dimension() == EmberGate.EMBER ? UpperWeatherClient.emberAshfall(level) : 0;
+        event.setNearPlaneDistance(Mth.lerp(strength, event.getNearPlaneDistance(), far * Mth.lerp(ash, .30f, .16f)));
+        event.setFarPlaneDistance(Mth.lerp(strength, event.getFarPlaneDistance(), far * Mth.lerp(ash, .94f, .68f)));
         event.setCanceled(true);
-    }
-
-    private static float depth(ClientLevel level, Camera camera) {
-        if (level.dimension() != EmberGate.EMBER) return 0;
-        return (float) Mth.smoothstep(Mth.clamp((40 - camera.getPosition().y) / 196, 0, 1));
     }
 
     /** Terrain fog blends seamlessly into the regional horizon tone. */
@@ -256,23 +250,27 @@ public final class NetherSkyRenderer extends DimensionSpecialEffects.NetherEffec
         var level = Minecraft.getInstance().level;
         Camera camera = event.getCamera();
         if (!supports(level) || obscured(camera)) return;
-        var sample = NetherAtmosphere.sample(level, camera.getPosition());
+        var eye = camera.getPosition();
+        if (level.dimension() == EmberGate.EMBER && !UpperWeatherClient.emberSkyExposed(level, eye)) {
+            // Ground-level shelters retain the normal biome fog. Deep chambers fade into rock-colored haze.
+            float depth = (float) Mth.smoothstep(Mth.clamp((24 - eye.y) / 52, 0, 1));
+            event.setRed(event.getRed() * (1 - .71f * depth));
+            event.setGreen(event.getGreen() * (1 - .65f * depth));
+            event.setBlue(event.getBlue() * (1 - .58f * depth));
+            return;
+        }
+        var sample = NetherAtmosphere.sample(level, eye);
         float strength = sample.upperStrength();
         if (strength <= 0.001f) return;
         var daylight = NetherAtmosphere.daylight(UpperSettlementClock.time(level), (float) event.getPartialTick());
         Vec3 horizon = NetherAtmosphere.horizonColor(sample, daylight);
-        float depth = depth(level, camera);
-        if (depth > 0) {
-            Vec3 local = Vec3.fromRGB24(level.getBiome(camera.getBlockPosition()).value().getFogColor());
-            horizon = horizon.lerp(local.scale(.34), depth);
-        }
         event.setRed(Mth.lerp(strength, event.getRed(), (float) horizon.x));
         event.setGreen(Mth.lerp(strength, event.getGreen(), (float) horizon.y));
         event.setBlue(Mth.lerp(strength, event.getBlue(), (float) horizon.z));
     }
 
     private static boolean drawSky(ClientLevel level, float partialTick, PoseStack poses, Camera camera) {
-        if (obscured(camera)) return false;
+        if (!surfaceEffectsVisible(level, camera)) return false;
         var sample = NetherAtmosphere.sample(level, camera.getPosition());
         float alpha = sample.upperStrength();
         if (alpha <= 0.001f) return false;
@@ -287,16 +285,18 @@ public final class NetherSkyRenderer extends DimensionSpecialEffects.NetherEffec
             RenderSystem.setShaderFogEnd(1000001);
             RenderType plain = VisualRenderTypes.material(VisualMaterials.EMISSIVE, EnergyGeometry.WHITE);
             Matrix4f pose = poses.last().pose();
+            boolean ember = level.dimension() == EmberGate.EMBER;
+            float ash = ember ? UpperWeatherClient.emberAshfall(level) : 0;
+            float celestialAlpha = alpha * (1 - ash * .37f);
 
             VertexConsumer back = BUFFERS.getBuffer(plain);
             dome(back, pose, sample, daylight, sun, moon, seconds, alpha);
-            auroraVeil(back, pose, sample, daylight, seconds, alpha);
-            stars(back, new Matrix4f(pose).rotate((float) daylight.orbit(), ORBIT_AXIS), sample, daylight, seconds, alpha);
+            auroraVeil(back, pose, sample, daylight, seconds, celestialAlpha);
+            stars(back, new Matrix4f(pose).rotate((float) daylight.orbit(), ORBIT_AXIS), sample, daylight, seconds, celestialAlpha);
             BUFFERS.endBatch();
 
-            boolean ember = level.dimension() == EmberGate.EMBER;
-            ringedSun(poses, sample, daylight, sun, seconds, alpha, ember);
-            fracturedMoon(poses, sample, moon, alpha, ember ? UpperWeatherClient.redMoon(level) : 0);
+            ringedSun(poses, sample, daylight, sun, seconds, celestialAlpha, ember);
+            fracturedMoon(poses, sample, moon, celestialAlpha, ember ? UpperWeatherClient.redMoon(level) : 0);
 
             if (!ember) {
                 VertexConsumer front = BUFFERS.getBuffer(plain);
@@ -307,15 +307,18 @@ public final class NetherSkyRenderer extends DimensionSpecialEffects.NetherEffec
             VertexConsumer near = BUFFERS.getBuffer(plain);
             haze(near, pose, sample, daylight, alpha);
             fallingEmbers(near, pose, sample, daylight, seconds, alpha);
-            float still = ember ? UpperWeatherClient.remaining(level, "STILLNESS") : 0;
-            float hush = Math.min(1, Math.min(still / 80f, (1800 - still) / 400f));
-            if (hush < 1) ash(near, pose, sample, daylight, seconds, alpha * (1 - hush));
+            if (!ember) ash(near, pose, sample, daylight, seconds, alpha);
             BUFFERS.endBatch();
         } finally {
             RenderSystem.setShaderFogStart(fogStart);
             RenderSystem.setShaderFogEnd(fogEnd);
         }
         return true;
+    }
+
+    private static boolean surfaceEffectsVisible(ClientLevel level, Camera camera) {
+        return !obscured(camera) && (level.dimension() != EmberGate.EMBER
+                || UpperWeatherClient.emberSkyExposed(level, camera.getPosition()));
     }
 
     static boolean obscured(Camera camera) {

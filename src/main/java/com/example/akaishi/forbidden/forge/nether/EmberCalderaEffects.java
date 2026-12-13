@@ -2,23 +2,24 @@ package com.example.akaishi.forbidden.forge.nether;
 
 import com.example.akaishi.forbidden.ember.EmberGate;
 import com.example.akaishi.forbidden.nether.survival.UpperFluidContent;
-import com.example.akaishi.forbidden.ore.ForbiddenOres;
-import net.minecraft.core.Direction;
-import net.minecraft.world.level.block.Blocks;
 import com.example.akaishi.forbidden.nether.survival.UpperWeather;
+import com.example.akaishi.forbidden.ore.ForbiddenOres;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.ssakuracotero.umbralib.api.client.ClientVisualBudget;
 import com.ssakuracotero.umbralib.api.client.geometry.EnergyGeometry;
 import com.ssakuracotero.umbralib.api.client.render.VisualMaterials;
 import com.ssakuracotero.umbralib.api.client.render.VisualRenderTypes;
+import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 
@@ -35,7 +36,8 @@ final class EmberCalderaEffects {
     private record Fleck(Vec3 start, Vec3 velocity, long born, float size, Kind kind, BlockPos anchor) {
         Vec3 position(double age) {
             double sway = kind == Kind.HEAT ? Math.sin(age*.23+start.z)*.13 : 0;
-            return start.add(velocity.scale(age)).add(sway, kind == Kind.DUST ? -.004*age*age : 0, 0);
+            double flutter = kind == Kind.ASH ? .13 * Math.sin(age * .19 + start.x) : 0;
+            return start.add(velocity.scale(age)).add(sway, kind == Kind.DUST ? -.004*age*age : 0, flutter);
         }
     }
 
@@ -54,16 +56,20 @@ final class EmberCalderaEffects {
         }
         if (level == null || level.dimension() != EmberGate.EMBER || mc.player == null) return;
         long now = level.getGameTime();
-        Vec3 eye = mc.player.getEyePosition();
-        int ash = UpperWeatherClient.remaining(level, "ASHFALL");
+        var camera = mc.gameRenderer.getMainCamera();
+        Vec3 eye = camera.isInitialized() ? camera.getPosition() : mc.player.getEyePosition();
+        float ash = UpperWeatherClient.emberAshfall(level);
         int quake = UpperWeatherClient.remaining(level, "TREMOR");
         float hush = intensity(UpperWeatherClient.remaining(level, "STILLNESS"));
+        boolean outside = camera.isInitialized() && !NetherSkyRenderer.obscured(camera)
+                && UpperWeatherClient.emberSkyExposed(level, eye);
         FALLING.removeIf(f -> {
             long age = now-f.born;
-            if (age < 0 || age >= 55 || (f.kind == Kind.ASH && ash == 0)) return true;
+            if (age < 0 || age >= 55 || (f.kind == Kind.ASH && (ash == 0 || !outside))) return true;
             Vec3 at = f.position(age);
             BlockPos p = BlockPos.containing(at);
             if (eye.distanceToSqr(at) > 24*24 || !level.hasChunkAt(p)) return true;
+            if (f.kind == Kind.ASH && !UpperWeather.exposed(level, p)) return true;
             if (f.kind == Kind.SILT) return !UpperFluidContent.isSinkingWater(level.getFluidState(p));
             if (f.anchor != null && (!level.hasChunkAt(f.anchor) || (f.kind == Kind.HEAT
                     ? !level.getFluidState(f.anchor).is(FluidTags.LAVA) : !crystal(level, f.anchor)))) return true;
@@ -75,15 +81,16 @@ final class EmberCalderaEffects {
         if (detail <= 0) return;
         sampleSurfaces(level, eye, now, detail);
         if (hush >= 1) return;
-        boolean outside = UpperWeather.exposed(level, BlockPos.containing(eye));
-        if (outside && ash == 0 || !outside && eye.y >= 0) return;
-        int attempts = outside ? 4 : quake > 0 ? 2 : 1;
-        float chance = outside ? .17f + .62f*intensity(ash) :
-                quake > 0 ? .15f + .6f*intensity(quake) : .045f;
+        if (outside ? ash <= 0 : quake == 0 || eye.y >= 0) return;
+        int attempts = outside ? 6 : 2;
+        float chance = outside ? .85f * ash : .15f + .6f*intensity(quake);
         for (int i = 0; i < attempts && FALLING.size() < 96; i++) {
             if (RNG.nextFloat() > chance*detail*(1-hush)) continue;
-            double x = eye.x + RNG.nextDouble()*18-9, z = eye.z + RNG.nextDouble()*18-9;
-            BlockPos p = BlockPos.containing(x, eye.y + (outside ? 4 + RNG.nextInt(5) : 1), z);
+            // Feed the upwind edge, including air at eye level, so the ash reads against the terrain.
+            double x = eye.x + RNG.nextDouble()*20 - (outside ? 12 : 10);
+            double z = eye.z + RNG.nextDouble()*20 - 10;
+            double y = eye.y + (outside ? RNG.nextDouble()*8 - 2 : 1);
+            BlockPos p = BlockPos.containing(x, y, z);
             if (!level.hasChunkAt(p) || !level.isEmptyBlock(p)) continue;
             if (outside) {
                 if (!UpperWeather.exposed(level, p)) continue;
@@ -94,9 +101,10 @@ final class EmberCalderaEffects {
                 if (!level.getBlockState(p.above()).isSolidRender(level, p.above())) continue;
             }
             if (!ClientVisualBudget.admitEffect(CHANNEL)) break;
-            var velocity = outside ? new Vec3(.11 + RNG.nextDouble()*.1, -.15 - RNG.nextDouble()*.09, .035)
+            var velocity = outside ? new Vec3(.15 + RNG.nextDouble()*.1, -.065 - RNG.nextDouble()*.065, .045)
                     : new Vec3((RNG.nextDouble()-.5)*.04, -.04, (RNG.nextDouble()-.5)*.04);
-            FALLING.add(new Fleck(new Vec3(x,p.getY()+.9,z), velocity, now, .025f + RNG.nextFloat()*.045f,
+            float size = outside ? .029f + RNG.nextFloat()*.052f : .025f + RNG.nextFloat()*.045f;
+            FALLING.add(new Fleck(new Vec3(x,outside ? y : p.getY()+.9,z), velocity, now, size,
                     outside ? Kind.ASH : Kind.DUST, null));
         }
     }
@@ -107,7 +115,8 @@ final class EmberCalderaEffects {
     }
 
     private static void sampleSurfaces(ClientLevel level, Vec3 eye, long now, float detail) {
-        boolean submerged = UpperFluidContent.isSinkingWater(level.getFluidState(BlockPos.containing(eye)));
+        BlockPos view = BlockPos.containing(eye);
+        boolean submerged = UpperFluidContent.isSinkingWater(level.getFluidState(view));
         int emitted = 0;
         for (int i = 0; i < (int)(detail*16) && FALLING.size() < 96 && emitted < 2; i++) {
             Vec3 point = eye.add(RNG.nextDouble()*10-5, RNG.nextDouble()*8-5, RNG.nextDouble()*10-5);
@@ -132,23 +141,24 @@ final class EmberCalderaEffects {
         }
     }
 
-    static void draw(ClientLevel level, PoseStack pose, Vec3 eye, float partial,
+    static void draw(ClientLevel level, PoseStack pose, Camera camera, float partial,
                      MultiBufferSource.BufferSource buffers, BlockPos[] vents) {
-        var camera = Minecraft.getInstance().gameRenderer.getMainCamera();
         if (world.get() != level || (vents.length == 0 && FALLING.isEmpty())) return;
+        var eye = camera.getPosition();
         boolean submerged = UpperFluidContent.isSinkingWater(level.getFluidState(BlockPos.containing(eye)));
         if (camera.getEntity() instanceof net.minecraft.world.entity.LivingEntity living
                 && (living.hasEffect(net.minecraft.world.effect.MobEffects.BLINDNESS)
                 || living.hasEffect(net.minecraft.world.effect.MobEffects.DARKNESS))) return;
         if (!submerged && NetherSkyRenderer.obscured(camera)) return;
+        boolean outside = !submerged && UpperWeatherClient.emberSkyExposed(level, eye);
+        float ash = outside ? UpperWeatherClient.emberAshfall(level) : 0;
         var type = VisualRenderTypes.material(VisualMaterials.EMISSIVE, EnergyGeometry.WHITE);
         var out = buffers.getBuffer(type);
         try {
             int ticks = UpperWeatherClient.remaining(level, "ERUPTION");
             float pressure = intensity(ticks);
             float burst = pressure * Mth.clamp((1400-ticks)/40f, 0, 1);
-            for (var vent : vents) {
-                if (submerged) break;
+            if (outside) for (var vent : vents) {
                 if (!level.hasChunkAt(vent) || !level.getFluidState(vent).is(FluidTags.LAVA)
                         || !UpperWeather.exposed(level, vent.above())) continue;
                 Vec3 center = Vec3.atCenterOf(vent);
@@ -160,7 +170,10 @@ final class EmberCalderaEffects {
             for (var f : FALLING) {
                 if (submerged && f.kind != Kind.SILT) continue;
                 double age = level.getGameTime()-f.born+partial;
-                Vec3 p = f.position(age).subtract(eye);
+                Vec3 at = f.position(age);
+                if (f.kind == Kind.ASH && (ash <= 0 || !UpperWeather.exposed(level, BlockPos.containing(at)))) continue;
+                if (f.kind == Kind.DUST && outside) continue;
+                Vec3 p = at.subtract(eye);
                 float fade = (float)Mth.clamp(Math.min(age/5, (55-age)/10), 0, 1);
                 var m = new Matrix4f(pose.last().pose()).translate((float)p.x,(float)p.y,(float)p.z)
                         .rotate(camera.rotation()).rotateZ((float)age*.12f);
@@ -169,11 +182,20 @@ final class EmberCalderaEffects {
                             f.size, 8, fade*.15f, 0, 1,.65f,.32f);
                     case SILT -> EnergyGeometry.texturedQuad(out,m,f.size,fade*.52f,.52f,.87f,.79f);
                     case CRYSTAL -> {
-                        float moon = UpperWeatherClient.redMoon(level);
+                        float moon = outside ? UpperWeatherClient.redMoon(level) : 0;
                         float glow = fade*(.5f+.5f*Mth.sin((float)age*.17f));
                         EnergyGeometry.disc(out,m,f.size*(1+moon),6,glow,0,.65f+.35f*moon,.72f-.53f*moon,1-.73f*moon);
                     }
-                    default -> EnergyGeometry.texturedQuad(out, m, f.size, fade*.75f, f.kind == Kind.ASH ? .61f : .49f, .435f, .39f);
+                    case ASH -> {
+                        double distance = p.length();
+                        float near = (float)Mth.clamp((distance - 1.9) / 2.1, 0, 1);
+                        float far = (float)Mth.clamp((18 - distance) / 5, 0, 1);
+                        float shade = f.size < .055f ? .77f : .59f;
+                        m.scale(1.2f, .57f + .35f * Math.abs(Mth.sin((float)(age*.18 + f.start.x))), 1);
+                        EnergyGeometry.texturedQuad(out, m, f.size, fade*ash*near*far*.83f,
+                                shade, shade*.96f, shade*.89f);
+                    }
+                    case DUST -> EnergyGeometry.texturedQuad(out, m, f.size, fade*.75f, .49f, .435f, .39f);
                 }
             }
         } finally {

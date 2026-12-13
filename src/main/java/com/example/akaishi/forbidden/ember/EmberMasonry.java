@@ -33,6 +33,7 @@ import java.util.function.Supplier;
 public final class EmberMasonry {
     private static final List<RegistrySupplier<Block>> ALL = new ArrayList<>();
     public static RegistrySupplier<Block> CRUST, BRECCIA, TUFF, VEIN, SINTER, DEEP;
+    public static RegistrySupplier<Block> AMBER_GLOWSTONE, JADE_GLOWSTONE, VIOLET_GLOWSTONE;
     public static RegistrySupplier<Block> BRICKS, STAIRS, SLAB, WALL, ERODED, CARVED, BEAM, MARKER;
     private static RegistrySupplier<Item> pattern;
     public static RegistrySupplier<Block> HOIST;
@@ -53,6 +54,9 @@ public final class EmberMasonry {
         VEIN = rock(blocks, "red_veinstone", Blocks.RED_TERRACOTTA);
         SINTER = rock(blocks, "ember_sinter", Blocks.BLACKSTONE);
         DEEP = rock(blocks, "deep_cinderstone", Blocks.DEEPSLATE);
+        AMBER_GLOWSTONE = luminousRock(blocks, "amber_glowstone", 10);
+        JADE_GLOWSTONE = luminousRock(blocks, "jade_glowstone", 9);
+        VIOLET_GLOWSTONE = luminousRock(blocks, "violet_glowstone", 11);
         BRICKS = add(blocks, "deep_cinder_bricks", Bricks::new);
         STAIRS = add(blocks, "deep_cinder_bricks_stairs", () ->
                 new StairBlock(() -> BRICKS.get().defaultBlockState(), stone()));
@@ -87,6 +91,11 @@ public final class EmberMasonry {
 
     private static RegistrySupplier<Block> rock(Registrar<Block> blocks, String id, Block base) {
         return add(blocks, id, () -> new Block(BlockBehaviour.Properties.copy(base).requiresCorrectToolForDrops()));
+    }
+
+    private static RegistrySupplier<Block> luminousRock(Registrar<Block> blocks, String id, int light) {
+        return add(blocks, id, () -> new Block(BlockBehaviour.Properties.copy(Blocks.TUFF)
+                .requiresCorrectToolForDrops().lightLevel(state -> light)));
     }
 
     private static RegistrySupplier<Block> add(Registrar<Block> blocks, String id, Supplier<Block> factory) {

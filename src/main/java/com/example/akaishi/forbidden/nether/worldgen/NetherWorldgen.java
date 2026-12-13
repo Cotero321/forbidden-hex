@@ -66,6 +66,10 @@ public final class NetherWorldgen {
                 .get(Registries.DENSITY_FUNCTION_TYPE);
         densities.register(id("palace_basin_height_g08"), () -> PalaceBasinHeight.CODEC.codec());
         densities.register(id("upper_nether_landform"), () -> UpperNetherLandform.CODEC.codec());
+        densities.register(id("ember_terrain"), () -> EmberTerrainDensity.CODEC.codec());
+        Registrar<Codec<? extends net.minecraft.world.level.levelgen.SurfaceRules.RuleSource>> materials =
+                RegistrarManager.get(AkaishiForbiddenMod.MOD_ID).get(Registries.MATERIAL_RULE);
+        materials.register(id("ember_strata"), () -> EmberStrataRule.CODEC.codec());
         Registrar<StructureType<?>> structures = RegistrarManager.get(AkaishiForbiddenMod.MOD_ID).get(Registries.STRUCTURE_TYPE);
         T1_STRUCTURE=structures.register(id("t1_passage_g09"),()->(StructureType<T1PassageStructure>)()->T1PassageStructure.CODEC);
         PALACE_STRUCTURE=structures.register(id("palace_partition_g10"),()->(StructureType<PalacePartitionStructure>)()->PalacePartitionStructure.CODEC);

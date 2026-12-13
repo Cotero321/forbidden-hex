@@ -15,7 +15,7 @@
     "height": 512,
     "min_y": -256,
     "size_horizontal": 1,
-    "size_vertical": 1
+    "size_vertical": 2
   },
   "noise_router": {
     "barrier": 0,
@@ -30,61 +30,7 @@
     "erosion": 0,
     "final_density": {
       "type": "minecraft:interpolated",
-      "argument": {
-        "type": "minecraft:max",
-        "argument1": {
-          "type": "minecraft:y_clamped_gradient",
-          "from_y": -248,
-          "to_y": -224,
-          "from_value": 1,
-          "to_value": -1
-        },
-        "argument2": {
-          "type": "minecraft:min",
-          "argument1": {
-            "type": "minecraft:y_clamped_gradient",
-            "from_y": 214,
-            "to_y": 222,
-            "from_value": 1,
-            "to_value": -1
-          },
-          "argument2": {
-            "type": "minecraft:min",
-            "argument1": {
-              "type": "minecraft:mul",
-              "argument1": 0.04,
-              "argument2": "forbidden_hex:ember/surface"
-            },
-            "argument2": {
-              "type": "minecraft:min",
-              "argument1": {
-                "type": "minecraft:max",
-                "argument1": "forbidden_hex:ember/sinkhole",
-                "argument2": {
-                  "type": "minecraft:y_clamped_gradient",
-                  "from_y": -144,
-                  "to_y": -80,
-                  "from_value": 1,
-                  "to_value": -1
-                }
-              },
-              "argument2": {
-                "type": "minecraft:max",
-                "argument1": "forbidden_hex:ember/caves",
-                "argument2": {
-                  "type": "minecraft:add",
-                  "argument1": 0.36,
-                  "argument2": {
-                    "type": "minecraft:mul",
-                    "argument1": -0.025,
-                    "argument2": "forbidden_hex:ember/surface"
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
+      "argument": "forbidden_hex:ember/caves"
     },
     "fluid_level_floodedness": 0,
     "fluid_level_spread": 0,
@@ -105,346 +51,79 @@
   "sea_level": -248,
   "spawn_target": [],
   "surface_rule": {
-    "type": "minecraft:sequence",
-    "sequence": [
-      {
-        "type": "minecraft:condition",
-        "if_true": {
-          "type": "minecraft:not",
-          "invert": {
-            "type": "minecraft:y_above",
-            "anchor": {
-              "absolute": -248
-            },
-            "surface_depth_multiplier": 0,
-            "add_stone_depth": false
-          }
-        },
-        "then_run": {
-          "type": "minecraft:block",
-          "result_state": {
-            "Name": "minecraft:bedrock"
-          }
-        }
+    "type": "forbidden_hex:ember_strata",
+    "bottom_y": -248,
+    "bottom": {
+      "Name": "minecraft:bedrock"
+    },
+    "deep_y": -160,
+    "deep": {
+      "Name": "forbidden_hex:deep_cinderstone"
+    },
+    "floors": {
+      "forbidden_hex:ember/wastes": {
+        "Name": "forbidden_hex:forbidden_hex_ashen_turf"
       },
-      {
-        "type": "minecraft:condition",
-        "if_true": {
-          "type": "minecraft:stone_depth",
-          "offset": 1,
-          "add_surface_depth": false,
-          "secondary_depth_range": 0,
-          "surface_type": "floor"
-        },
-        "then_run": {
-          "type": "minecraft:sequence",
-          "sequence": [
-            {
-              "type": "minecraft:condition",
-              "if_true": {
-                "type": "minecraft:biome",
-                "biome_is": [
-                  "forbidden_hex:ember/wastes"
-                ]
-              },
-              "then_run": {
-                "type": "minecraft:block",
-                "result_state": {
-                  "Name": "forbidden_hex:forbidden_hex_ashen_turf"
-                }
-              }
-            },
-            {
-              "type": "minecraft:condition",
-              "if_true": {
-                "type": "minecraft:biome",
-                "biome_is": [
-                  "forbidden_hex:ember/grove"
-                ]
-              },
-              "then_run": {
-                "type": "minecraft:block",
-                "result_state": {
-                  "Name": "forbidden_hex:forbidden_hex_ashen_turf"
-                }
-              }
-            },
-            {
-              "type": "minecraft:condition",
-              "if_true": {
-                "type": "minecraft:biome",
-                "biome_is": [
-                  "forbidden_hex:ember/marsh"
-                ]
-              },
-              "then_run": {
-                "type": "minecraft:block",
-                "result_state": {
-                  "Name": "forbidden_hex:forbidden_hex_soul_silt"
-                }
-              }
-            },
-            {
-              "type": "minecraft:condition",
-              "if_true": {
-                "type": "minecraft:biome",
-                "biome_is": ["forbidden_hex:ember/salt_flats"]
-              },
-              "then_run": {
-                "type": "minecraft:block",
-                "result_state": {"Name": "minecraft:calcite"}
-              }
-            },
-            {
-              "type": "minecraft:condition",
-              "if_true": {
-                "type": "minecraft:biome",
-                "biome_is": [
-                  "forbidden_hex:ember/ossuary",
-                  "forbidden_hex:ember/bones"
-                ]
-              },
-              "then_run": {
-                "type": "minecraft:block",
-                "result_state": {
-                  "Name": "forbidden_hex:forbidden_hex_fossil_cinderstone"
-                }
-              }
-            },
-            {
-              "type": "minecraft:condition",
-              "if_true": {
-                "type": "minecraft:biome",
-                "biome_is": [
-                  "forbidden_hex:ember/sulfur"
-                ]
-              },
-              "then_run": {
-                "type": "minecraft:block",
-                "result_state": {
-                  "Name": "forbidden_hex:forbidden_hex_cinder_sand"
-                }
-              }
-            },
-            {
-              "type": "minecraft:condition",
-              "if_true": {
-                "type": "minecraft:biome",
-                "biome_is": [
-                  "forbidden_hex:ember/peaks"
-                ]
-              },
-              "then_run": {
-                "type": "minecraft:block",
-                "result_state": {
-                  "Name": "forbidden_hex:scorched_crust"
-                }
-              }
-            },
-            {
-              "type": "minecraft:condition",
-              "if_true": {
-                "type": "minecraft:biome",
-                "biome_is": [
-                  "forbidden_hex:ember/rift"
-                ]
-              },
-              "then_run": {
-                "type": "minecraft:block",
-                "result_state": {
-                  "Name": "forbidden_hex:fault_breccia"
-                }
-              }
-            },
-            {
-              "type": "minecraft:condition",
-              "if_true": {
-                "type": "minecraft:biome",
-                "biome_is": [
-                  "forbidden_hex:ember/ash_caves"
-                ]
-              },
-              "then_run": {
-                "type": "minecraft:block",
-                "result_state": {
-                  "Name": "forbidden_hex:ash_tuff"
-                }
-              }
-            },
-            {
-              "type": "minecraft:condition",
-              "if_true": {
-                "type": "minecraft:biome",
-                "biome_is": [
-                  "forbidden_hex:ember/black_hollows"
-                ]
-              },
-              "then_run": {
-                "type": "minecraft:block",
-                "result_state": {
-                  "Name": "minecraft:blackstone"
-                }
-              }
-            },
-            {
-              "type": "minecraft:condition",
-              "if_true": {
-                "type": "minecraft:biome",
-                "biome_is": [
-                  "forbidden_hex:ember/heart_fungi",
-                  "forbidden_hex:ember/fungi"
-                ]
-              },
-              "then_run": {
-                "type": "minecraft:block",
-                "result_state": {
-                  "Name": "minecraft:warped_nylium"
-                }
-              }
-            },
-            {
-              "type": "minecraft:condition",
-              "if_true": {
-                "type": "minecraft:biome",
-                "biome_is": [
-                  "forbidden_hex:ember/cinnabar"
-                ]
-              },
-              "then_run": {
-                "type": "minecraft:block",
-                "result_state": {
-                  "Name": "forbidden_hex:red_veinstone"
-                }
-              }
-            },
-            {
-              "type": "minecraft:condition",
-              "if_true": {
-                "type": "minecraft:biome",
-                "biome_is": [
-                  "forbidden_hex:ember/ravine"
-                ]
-              },
-              "then_run": {
-                "type": "minecraft:block",
-                "result_state": {
-                  "Name": "forbidden_hex:fault_breccia"
-                }
-              }
-            },
-            {
-              "type": "minecraft:condition",
-              "if_true": {
-                "type": "minecraft:biome",
-                "biome_is": [
-                  "forbidden_hex:ember/pillars"
-                ]
-              },
-              "then_run": {
-                "type": "minecraft:block",
-                "result_state": {
-                  "Name": "minecraft:polished_blackstone"
-                }
-              }
-            },
-            {
-              "type": "minecraft:condition",
-              "if_true": {
-                "type": "minecraft:biome",
-                "biome_is": [
-                  "forbidden_hex:ember/dark"
-                ]
-              },
-              "then_run": {
-                "type": "minecraft:block",
-                "result_state": {
-                  "Name": "minecraft:deepslate"
-                }
-              }
-            },
-            {
-              "type": "minecraft:condition",
-              "if_true": {
-                "type": "minecraft:biome",
-                "biome_is": [
-                  "forbidden_hex:ember/lava"
-                ]
-              },
-              "then_run": {
-                "type": "minecraft:block",
-                "result_state": {
-                  "Name": "forbidden_hex:ember_sinter"
-                }
-              }
-            },
-            {
-              "type": "minecraft:condition",
-              "if_true": {
-                "type": "minecraft:biome",
-                "biome_is": [
-                  "forbidden_hex:ember/sea"
-                ]
-              },
-              "then_run": {
-                "type": "minecraft:block",
-                "result_state": {
-                  "Name": "forbidden_hex:forbidden_hex_soul_silt"
-                }
-              }
-            },
-            {
-              "type": "minecraft:condition",
-              "if_true": {
-                "type": "minecraft:biome",
-                "biome_is": [
-                  "forbidden_hex:ember/abyss"
-                ]
-              },
-              "then_run": {
-                "type": "minecraft:block",
-                "result_state": {
-                  "Name": "forbidden_hex:deep_cinderstone"
-                }
-              }
-            },
-            {
-              "type": "minecraft:condition",
-              "if_true": {
-                "type": "minecraft:biome",
-                "biome_is": [
-                  "forbidden_hex:ember/crystals"
-                ]
-              },
-              "then_run": {
-                "type": "minecraft:block",
-                "result_state": {
-                  "Name": "minecraft:calcite"
-                }
-              }
-            }
-          ]
-        }
+      "forbidden_hex:ember/grove": {
+        "Name": "forbidden_hex:forbidden_hex_ashen_turf"
       },
-      {
-        "type": "minecraft:condition",
-        "if_true": {
-          "type": "minecraft:not",
-          "invert": {
-            "type": "minecraft:y_above",
-            "anchor": {
-              "absolute": -160
-            },
-            "surface_depth_multiplier": 0,
-            "add_stone_depth": false
-          }
-        },
-        "then_run": {
-          "type": "minecraft:block",
-          "result_state": {
-            "Name": "forbidden_hex:deep_cinderstone"
-          }
-        }
+      "forbidden_hex:ember/marsh": {
+        "Name": "forbidden_hex:forbidden_hex_soul_silt"
+      },
+      "forbidden_hex:ember/sea": {
+        "Name": "forbidden_hex:forbidden_hex_soul_silt"
+      },
+      "forbidden_hex:ember/salt_flats": {
+        "Name": "minecraft:calcite"
+      },
+      "forbidden_hex:ember/crystals": {
+        "Name": "minecraft:calcite"
+      },
+      "forbidden_hex:ember/ossuary": {
+        "Name": "forbidden_hex:forbidden_hex_fossil_cinderstone"
+      },
+      "forbidden_hex:ember/bones": {
+        "Name": "forbidden_hex:forbidden_hex_fossil_cinderstone"
+      },
+      "forbidden_hex:ember/sulfur": {
+        "Name": "forbidden_hex:forbidden_hex_cinder_sand"
+      },
+      "forbidden_hex:ember/peaks": {
+        "Name": "forbidden_hex:scorched_crust"
+      },
+      "forbidden_hex:ember/rift": {
+        "Name": "forbidden_hex:fault_breccia"
+      },
+      "forbidden_hex:ember/ravine": {
+        "Name": "forbidden_hex:fault_breccia"
+      },
+      "forbidden_hex:ember/ash_caves": {
+        "Name": "forbidden_hex:ash_tuff"
+      },
+      "forbidden_hex:ember/black_hollows": {
+        "Name": "minecraft:blackstone"
+      },
+      "forbidden_hex:ember/heart_fungi": {
+        "Name": "minecraft:warped_nylium"
+      },
+      "forbidden_hex:ember/fungi": {
+        "Name": "minecraft:warped_nylium"
+      },
+      "forbidden_hex:ember/cinnabar": {
+        "Name": "forbidden_hex:red_veinstone"
+      },
+      "forbidden_hex:ember/pillars": {
+        "Name": "minecraft:polished_blackstone"
+      },
+      "forbidden_hex:ember/dark": {
+        "Name": "minecraft:deepslate"
+      },
+      "forbidden_hex:ember/lava": {
+        "Name": "forbidden_hex:ember_sinter"
+      },
+      "forbidden_hex:ember/abyss": {
+        "Name": "forbidden_hex:deep_cinderstone"
       }
-    ]
+    }
   }
 }

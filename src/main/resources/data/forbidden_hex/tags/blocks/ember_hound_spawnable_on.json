@@ -1,0 +1,7 @@
+{
+  "replace": false,
+  "values": [
+    "#forbidden_hex:ember_hound_ground",
+    "forbidden_hex:fault_breccia"
+  ]
+}

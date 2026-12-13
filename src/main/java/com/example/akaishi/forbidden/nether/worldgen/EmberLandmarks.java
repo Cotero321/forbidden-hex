@@ -16,6 +16,7 @@ import net.minecraft.world.level.levelgen.Heightmap;
 final class EmberLandmarks {
     private enum Kind { ARCH, ROOT, SKELETON, ISLAND, FALLS, CLIFF }
     private record Site(int x, int z, Kind kind, boolean rotate, int span) {}
+    private static final EmberSiteCache<Site> SITES = new EmberSiteCache<>();
 
     static boolean reserved(WorldGenLevel world, ChunkPos chunk) {
         return site(world, chunk) != null;
@@ -30,6 +31,15 @@ final class EmberLandmarks {
 
     private static Site site(WorldGenLevel world, ChunkPos chunk) {
         int rx = Math.floorDiv(chunk.x, 12), rz = Math.floorDiv(chunk.z, 12);
+        var source = world.getLevel().getChunkSource();
+        Site site = SITES.get(world.getSeed(), source.randomState().sampler(), source.getGenerator(),
+                rx, rz, () -> selectSite(world, rx, rz));
+        if (site == null || Math.abs(chunk.getMiddleBlockX()-site.x) > site.span+8
+                || Math.abs(chunk.getMiddleBlockZ()-site.z) > site.span+8) return null;
+        return site;
+    }
+
+    private static Site selectSite(WorldGenLevel world, int rx, int rz) {
         RandomSource r = RandomSource.create(world.getSeed() ^ Mth.getSeed(rx, 6971, rz));
         if (r.nextInt(5) >= 3) return null;
         int x = rx * 192 + 88 + r.nextInt(17), z = rz * 192 + 88 + r.nextInt(17);
@@ -57,7 +67,6 @@ final class EmberLandmarks {
             case ISLAND -> 24;
             case CLIFF -> 48;
         };
-        if (Math.abs(chunk.getMiddleBlockX()-x) > span+8 || Math.abs(chunk.getMiddleBlockZ()-z) > span+8) return null;
         // All fragments must make the same decision, including fragments outside a town's own chunk.
         for (int cx=(x-span)>>4; cx<=(x+span)>>4; cx++)
             for (int cz=(z-span)>>4; cz<=(z+span)>>4; cz++)
