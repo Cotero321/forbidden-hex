@@ -14,6 +14,31 @@ import java.util.UUID;
 @GameTestHolder("forbidden_hex")
 @PrefixGameTestTemplate(false)
 public final class ReworkFxGameTests {
+    private static void assertProjectileResults(GameTestHelper helper) {
+        var wand = ReworkWandProfile.of("forbidden_hex_wand_tip_copper", "forbidden_hex_wand_handle_wood",
+                "forbidden_hex_wand_core_string");
+        for (String text : new String[]{"投爆", "你投爆"}) {
+            var request = ReworkPlanCompilerSelfCheck.request(text, wand, "san", java.util.Map.of(), 0, 0,
+                    ExactValue.ONE, java.util.Set.of());
+            var fx = ReworkFxCore.compile(ReworkFxCore.snapshot(request));
+            helper.assertTrue(fx.singleTarget() == text.startsWith("你"), "Lost target mode in visual core");
+            helper.assertTrue(fx.effects().get(0).motif().primitive().equals("collapse_then_shell")
+                    && fx.effects().get(0).motif().ticks() == 9, "Lost blast timing");
+        }
+        for (short receipt : new short[]{0, ReworkCastFx.SIPHON_RESTORED}) {
+            var event = new ReworkCastFx(UUID.randomUUID(), 1, ReworkCastFx.Phase.HIT, 23, 7,
+                    InteractionHand.MAIN_HAND, Vec3.ZERO, new Vec3(1, 0, 0), 3, 0, 1, 0, receipt);
+            var buffer = new FriendlyByteBuf(Unpooled.buffer());
+            try {
+                event.encode(buffer);
+                helper.assertTrue(buffer.readableBytes() == 97 && event.equals(ReworkCastFx.decode(buffer)),
+                        "Lost siphon result");
+            } finally {
+                buffer.release();
+            }
+        }
+    }
+
     @GameTest(template="brewing_empty")
     public static void terminal_receipt_keeps_only_finished_feedback(GameTestHelper helper) {
         for (var stop : ReworkCastSessions.Stop.values()) {
@@ -46,6 +71,7 @@ public final class ReworkFxGameTests {
 
     @GameTest(template="brewing_empty")
     public static void visual_receipts_validate_and_round_trip(GameTestHelper helper) {
+        assertProjectileResults(helper);
         for (var phase : ReworkCastFx.Phase.values()) {
             if (!phase.visualOnly()) continue;
             short reason = (short) (phase == ReworkCastFx.Phase.ORBIT ? 7 : phase == ReworkCastFx.Phase.SCREEN ? 80 : 0);
@@ -70,6 +96,50 @@ public final class ReworkFxGameTests {
                 buffer.release();
             }
         }
+        for (var face : net.minecraft.core.Direction.values())
+            helper.assertTrue(ReworkCastFx.TraceEnd.bounce(face).reflection()==face,"Lost reflection normal");
+        for (var kind : ReworkCastFx.TraceEnd.values()) {
+            for (int branch=0;branch<3;branch++) for (int leg=0;leg<3;leg++)
+                assertProjectileTrace(helper,branch,leg==1,leg==2,kind);
+        }
+        for (int invalidTarget : new int[] {-2, 9 * ReworkCastFx.TraceEnd.values().length}) {
+            var invalid=new ReworkCastFx(UUID.randomUUID(),1,ReworkCastFx.Phase.TRACE,23,7,
+                    InteractionHand.MAIN_HAND,Vec3.ZERO,new Vec3(1,0,0),invalidTarget,0,0,0,(short)0);
+            var buffer=new FriendlyByteBuf(Unpooled.buffer());
+            try {
+                invalid.encode(buffer);
+                helper.assertTrue(ReworkCastFx.decode(buffer)==null,"Accepted invalid carrier trace flag");
+            } finally {
+                buffer.release();
+            }
+        }
         helper.succeed();
+    }
+
+    private static void assertProjectileTrace(GameTestHelper helper, int branch, boolean outlet,
+                                              boolean returning, ReworkCastFx.TraceEnd kind) {
+        int target=ReworkCastFx.traceTarget(branch,outlet,returning,kind);
+        var event=new ReworkCastFx(UUID.randomUUID(),1,ReworkCastFx.Phase.TRACE,23,7,
+                InteractionHand.MAIN_HAND,Vec3.ZERO,new Vec3(1,0,0),target,0,0,0,(short)0);
+        var buffer=new FriendlyByteBuf(Unpooled.buffer());
+        try {
+            event.encode(buffer);
+            helper.assertTrue(buffer.readableBytes()==97,"Carrier trace packet length changed");
+            var decoded=ReworkCastFx.decode(buffer);
+            helper.assertTrue(decoded!=null && decoded.equals(event),"Carrier trace wire round trip");
+            helper.assertTrue(decoded.traceCarrier()==branch && decoded.traceFromOutlet()==outlet
+                    && decoded.traceReturning()==returning && decoded.traceEnd()==kind,"Carrier trace branch/leg/end decode");
+            helper.assertTrue(buffer.readableBytes()==0,"Trailing trace bytes");
+            buffer.clear();
+            event.legacyTrace().encode(buffer);
+            var oldClient=ReworkCastFx.decode(buffer);
+            helper.assertTrue(oldClient!=null && oldClient.traceCarrier()==-1
+                            && oldClient.traceFromOutlet()==outlet && !oldClient.traceReturning()
+                            && oldClient.traceEnd()==ReworkCastFx.TraceEnd.FLIGHT
+                            && oldClient.targetId()==(outlet?ReworkCastFx.PROJECT_OUTLET_TRACE:-1),
+                    "Legacy client TRACE compatibility");
+        } finally {
+            buffer.release();
+        }
     }
 }

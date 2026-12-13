@@ -3,6 +3,7 @@ package com.example.akaishi.forbidden.magic.rework;
 import com.example.akaishi.forbidden.magic.MagicStates;
 import com.example.akaishi.forbidden.magic.exec.resolve.MagicResolvers;
 import com.example.akaishi.forbidden.magic.projectile.WandProjectileLaunch;
+import com.example.akaishi.forbidden.magic.rework.ReworkCastFx.TraceEnd;
 import com.example.akaishi.forbidden.magic.rework.ReworkWordCatalog.MainDelivery;
 import com.example.akaishi.forbidden.magic.rework.ReworkWordCatalog.WordKey;
 import net.minecraft.core.BlockPos;
@@ -415,17 +416,23 @@ public final class ReworkProjectiles {
         int first = f.sweepTick == 0 ? 0 : f.sweepTick * SWEEP_SAMPLES_PER_TICK + 1;
         int last = (f.sweepTick + 1) * SWEEP_SAMPLES_PER_TICK;
         Vec3 pivot = cast.caster.getEyePosition().subtract(0, SWEEP_PIVOT_DROP, 0);
+        boolean clearArc = true;
         for (int i = first; i <= last && !f.finished; i++) {
             // fan() turns toward the caster's left for positive degrees: start at -60 (right), end at +60 (left).
             double degrees = -SWEEP_HALF_DEGREES + i * stepDegrees;
             Vec3 tip = pivot.add(fan(f.look, degrees).scale(radius));
-            if (!level.isLoaded(BlockPos.containing(pivot)) || !level.isLoaded(BlockPos.containing(tip))) continue;
+            if (!level.isLoaded(BlockPos.containing(pivot)) || !level.isLoaded(BlockPos.containing(tip))) {
+                clearArc = false;
+                continue;
+            }
             BlockHitResult block = level.clip(new ClipContext(pivot, tip, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, cast.caster));
             Vec3 limit = block.getType() == HitResult.Type.MISS ? tip : block.getLocation();
             f.pos = limit;
             f.vel = fan(f.look, degrees + 1).subtract(fan(f.look, degrees - 1)); // Sweep tangent, for 重's knockback.
             sweepContact(cast, engine, f, pivot, limit, now);
-            if (f.finished || i == last) cast.fx.trace(pivot, f.pos, 0);
+            // One extra start ray for the whole sweep. Only join fully sampled, unobstructed spans.
+            clearArc &= block.getType() == HitResult.Type.MISS && !f.finished;
+            if (i == 0 || f.finished || i == last) cast.fx.sweepTrace(pivot, f.pos, i > 0 && clearArc);
         }
         if (++f.sweepTick >= SWEEP_TICKS) f.finished = true;
     }
@@ -448,7 +455,7 @@ public final class ReworkProjectiles {
             AABB contactBox = target.getBoundingBox().inflate(.3);
             f.pos = contactBox.contains(pivot) ? pivot : contactBox.clip(pivot, limit).orElse(limit);
             Vec3 direction = f.vel.lengthSqr() > 1e-12 ? f.vel.normalize() : Vec3.ZERO;
-            apply(cast, engine, f, target, branchShare(cast, f), direction, now);
+            apply(cast, engine, f, target, branchShare(cast, f), direction, f.pos, now);
             f.hits++;
             f.finished = true; // Capacity 1: the sweep ends at its first legal contact.
             return;
@@ -549,7 +556,9 @@ public final class ReworkProjectiles {
             if (!(candidate.getValue() instanceof LivingEntity target) || !legal(cast.caster, f.effect, target)) continue;
             Vec3 direction = f.vel.lengthSqr() > 1e-12 ? f.vel.normalize() : Vec3.ZERO;
             cast.orbitSettled.add(target.getUUID());
-            apply(cast, engine, f, target, branchShare(cast, f), direction, now);
+            var box = target.getBoundingBox().inflate(.3);
+            apply(cast, engine, f, target, branchShare(cast, f), direction,
+                    box.contains(from) ? from : box.clip(from,limit).orElse(limit), now);
             f.hits++;
             f.finished = true; // Q4=A: each carrier settles its own share on first legal contact, then disappears.
             return;
@@ -640,11 +649,15 @@ public final class ReworkProjectiles {
         double length = f.vel.length();
         if (segmentLimit <= 1e-9 || !Double.isFinite(length) || length < 1e-6) {
             if (returns && !f.returning && f.traveled < pathLimit && Double.isFinite(length) && length >= 1e-6) { turn(cast, f); return; }
+            flushPendingTrace(cast, f);
             f.finished = true; return;
         }
         Vec3 step = length > segmentLimit ? f.vel.scale(segmentLimit / length) : f.vel;
         Vec3 end = f.pos.add(step);
-        if (!level.isLoaded(BlockPos.containing(end)) || !level.isLoaded(BlockPos.containing(f.pos))) { f.finished = true; return; }
+        if (!level.isLoaded(BlockPos.containing(end)) || !level.isLoaded(BlockPos.containing(f.pos))) {
+            flushPendingTrace(cast, f);
+            f.finished = true; return;
+        }
         BlockHitResult block = level.clip(new ClipContext(f.pos, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, cast.caster));
         boolean wall = block.getType() != HitResult.Type.MISS;
         Vec3 limit = wall ? block.getLocation() : end;
@@ -659,51 +672,71 @@ public final class ReworkProjectiles {
             Vec3 at = contact.getEntity().getBoundingBox().inflate(.3).clip(start, limit).orElse(start);
             f.traveled += start.distanceTo(at);
             from = at;
-            flushTrace(cast, f, from);
             Outcome outcome = contact(cast, engine, f, contact.getEntity(), from, now);
+            flushTrace(cast, f, from, switch (outcome) {
+                case STOP -> TraceEnd.CONTACT;
+                case TURN -> TraceEnd.TURN;
+                case CONTINUE -> TraceEnd.PIERCE;
+            });
             if (outcome == Outcome.STOP) { f.finished = true; return; }
             if (outcome == Outcome.TURN) { f.pos = from; turn(cast, f); return; }
         }
         f.traveled += from.distanceTo(limit);
-        // Batch straight travel only. Never bridge a bounce, turn, collision or curved step.
-        if (wall || ++f.traceTicks >= 2 || gravity > 0 || cast.guidance != null
-                || f.traveled >= pathLimit - 1e-9 || returns && !f.returning && f.traveled >= range - 1e-9)
-            flushTrace(cast, f, limit);
         if (wall) {
             Vec3 normal = Vec3.atLowerCornerOf(block.getDirection().getNormal());
             Vec3 air = block.getLocation().add(normal.scale(FACE_OFFSET));
             if (f.effect.word().label().equals(WordKey.MARK.label())) {
+                flushTrace(cast, f, limit, TraceEnd.CONTACT);
                 // 投标 that meets a block before any entity marks that block position and stops.
-                markBlock(cast, engine, f, block.getBlockPos(), now);
+                markBlock(cast, engine, f, block.getBlockPos(), air, now);
                 f.finished = true; return;
             }
             if (f.effect.word().label().equals(WordKey.BLAST.label())) {
+                flushTrace(cast, f, limit, TraceEnd.CONTACT);
                 if (open(level, air)) blastContact(cast, engine, f, air, null, now);
                 f.finished = true; return;
             }
             if (f.bounces < plan.modifiers().maximumBounces() && open(level, air)) {
                 // R05: v' = v - 2(v.n)n at speed factor 1; remaining shares x0.85; path and deadline continue.
                 Vec3 reflected = f.vel.subtract(normal.scale(2 * f.vel.dot(normal)));
-                if (!finite(reflected) || reflected.lengthSqr() < 1e-12) { f.finished = true; return; }
+                if (!finite(reflected) || reflected.lengthSqr() < 1e-12) {
+                    flushTrace(cast, f, limit, TraceEnd.CONTACT);
+                    f.finished = true; return;
+                }
+                flushTrace(cast, f, limit, TraceEnd.bounce(block.getDirection()));
                 f.vel = reflected; f.pos = air; f.bounces++;
                 f.factor = f.factor.multiply(plan.modifiers().bounceRemainingFactor());
                 if (cast.fx != null) cast.fx.sound(ReworkCastFx.Sound.BOUNCE_WALL, block.getLocation());
                 return;
             }
-            if (returns && !f.returning && open(level, air)) { f.pos = air; turn(cast, f); return; }
+            if (returns && !f.returning && open(level, air)) {
+                flushTrace(cast, f, limit, TraceEnd.TURN);
+                f.pos = air; turn(cast, f); return;
+            }
+            flushTrace(cast, f, limit, TraceEnd.CONTACT);
             f.finished = true; return;
         }
+        // Batch straight travel only. Never bridge a bounce, turn, collision or curved step.
+        boolean turning = returns && !f.returning && f.traveled < pathLimit - 1e-9 && f.traveled >= range - 1e-9;
+        if (++f.traceTicks >= 2 || gravity > 0 || cast.guidance != null || f.traveled >= pathLimit - 1e-9 || turning)
+            flushTrace(cast, f, limit, turning ? TraceEnd.TURN : TraceEnd.FLIGHT);
         f.pos = end;
         if (f.traveled >= pathLimit - 1e-9) f.finished = true;
-        else if (returns && !f.returning && f.traveled >= range - 1e-9) turn(cast, f);
+        else if (turning) turn(cast, f);
     }
 
-    private static void flushTrace(Cast cast, Flight flight, Vec3 end) {
-        if (cast.fx != null) cast.fx.trace(flight.traceStart, end, flight.pulse, flight.fromOutlet);
+    private static void flushTrace(Cast cast, Flight flight, Vec3 end, TraceEnd kind) {
+        if (cast.fx != null) cast.fx.projectileTrace(flight.traceStart, end, flight.pulse, flight.branch,
+                flight.fromOutlet, flight.returning, kind);
         // The first contact may force a zero-length flush. Never mark the following reflection as a launch.
         flight.fromOutlet = false;
         flight.traceStart = end;
         flight.traceTicks = 0;
+    }
+
+    private static void flushPendingTrace(Cast cast, Flight flight) {
+        if (flight.traceTicks > 0 && flight.traceStart.distanceToSqr(flight.pos) > 1e-8)
+            flushTrace(cast, flight, flight.pos, TraceEnd.FLIGHT);
     }
 
     private static void steer(Cast cast, Flight flight, long now) {
@@ -730,12 +763,12 @@ public final class ReworkProjectiles {
     }
 
     /** 标 on a block position: same admission/reserve/deliver order as an entity contact, keyed by the position. */
-    private static void markBlock(Cast cast, ReworkCastSessions engine, Flight f, BlockPos pos, long now) {
+    private static void markBlock(Cast cast, ReworkCastSessions engine, Flight f, BlockPos pos, Vec3 at, long now) {
         var state = MagicStates.state(cast.caster);
         if (state == null) return;
         var marks = state.reworkMarks();
         int ticks = f.effect.output().finalDurationTicks();
-        Vec3 at = Vec3.atCenterOf(pos);
+        // Keep the mark keyed to the block, but paint its receipt just outside the struck face.
         if (!marks.canMark(cast.caster, null, pos, ticks, now)) {
             if (cast.fx != null) cast.fx.emit(ReworkCastFx.Phase.RESISTED, at, -1, 0f, (short) 0);
             return;
@@ -887,7 +920,7 @@ public final class ReworkProjectiles {
         ReworkErode.Origin origin = erode ? new ReworkErode.Origin(cast.carrier.intent(), cast.carrier.start()) : null;
         if (erode && ReworkErode.preview(cast.caster.getUUID(), origin, target, hp(amount), now) != ReworkErode.Outcome.APPLIED) {
             // Instance limit / weaker replacement: resisted before the node is reserved, so nothing is spent.
-            if (cast.fx != null) cast.fx.emit(ReworkCastFx.Phase.RESISTED, target.getBoundingBox().getCenter(), target.getId(), 0f, (short) 0);
+            if (cast.fx != null) cast.fx.emit(ReworkCastFx.Phase.RESISTED, contact, target.getId(), 0f, (short) 0);
             return;
         }
         boolean seal = f.effect.word().label().equals(WordKey.SEAL.label());
@@ -896,7 +929,7 @@ public final class ReworkProjectiles {
         // Outside the table, Boss, too few points or a no-later re-seal: resisted before reservation, nothing spent.
         ExactValue sealCost = seal ? ReworkSeal.preview(cast.caster, target, amount, sealTicks, now) : null;
         if (seal && sealCost == null) {
-            if (cast.fx != null) cast.fx.emit(ReworkCastFx.Phase.RESISTED, target.getBoundingBox().getCenter(), target.getId(), 0f, (short) 0);
+            if (cast.fx != null) cast.fx.emit(ReworkCastFx.Phase.RESISTED, contact, target.getId(), 0f, (short) 0);
             return;
         }
         // 标 (Q4=A): a 9th live mark, or a re-mark that would not end later, resists before reservation.
@@ -904,14 +937,14 @@ public final class ReworkProjectiles {
         int markTicks = f.effect.output().finalDurationTicks();
         var marks = mark ? MagicStates.state(cast.caster).reworkMarks() : null;
         if (mark && !marks.canMark(cast.caster, target.getUUID(), null, markTicks, now)) {
-            if (cast.fx != null) cast.fx.emit(ReworkCastFx.Phase.RESISTED, target.getBoundingBox().getCenter(), target.getId(), 0f, (short) 0);
+            if (cast.fx != null) cast.fx.emit(ReworkCastFx.Phase.RESISTED, contact, target.getId(), 0f, (short) 0);
             return;
         }
         // 断 (Q1=A): the priority table at contact; only the used points are reserved, nothing removable spends nothing.
         boolean sever = f.effect.word().label().equals(WordKey.SEVER.label());
         ReworkSever.Plan severPlan = sever ? ReworkSever.plan(target, amount) : null;
         if (sever && severPlan == null) {
-            if (cast.fx != null) cast.fx.emit(ReworkCastFx.Phase.RESISTED, target.getBoundingBox().getCenter(), target.getId(), 0f, (short) 0);
+            if (cast.fx != null) cast.fx.emit(ReworkCastFx.Phase.RESISTED, contact, target.getId(), 0f, (short) 0);
             return;
         }
         boolean heal = f.effect.word().key() == WordKey.HEAL;
@@ -922,19 +955,20 @@ public final class ReworkProjectiles {
         if (ticket == null) return;
         if (spaced) cast.burstDamageTicks.put(target.getUUID(), due + Math.min(10, cast.carrier.deadline() - due));
         boolean chainHop = hasWord(cast.plan(), WordKey.CHAIN) && f.met.size() > 1;
-        Runnable deliver = () -> publishContact(cast, engine, f, target, amount, direction, due, ticket,
+        Runnable deliver = () -> publishContact(cast, engine, f, target, amount, direction, due == now ? contact : null, due, ticket,
                 origin, sealCost, severPlan, marks, markTicks, sealTicks, chainHop);
         if (due == now) deliver.run();
         else cast.pending.add(new BurstContact(ticket, target, contact, due, deliver));
     }
 
     private static void publishContact(Cast cast, ReworkCastSessions engine, Flight f, LivingEntity target,
-                                       ExactValue amount, Vec3 direction, long now, ReworkCastSessions.ContactTicket ticket,
+                                       ExactValue amount, Vec3 direction, Vec3 contact, long now, ReworkCastSessions.ContactTicket ticket,
                                        ReworkErode.Origin origin, ExactValue sealCost, ReworkSever.Plan severPlan,
                                        ReworkMarks marks, int markTicks, int sealTicks, boolean chainHop) {
         boolean erode = origin != null, seal = sealCost != null, sever = severPlan != null, mark = marks != null;
         boolean heal = f.effect.word().key() == WordKey.HEAL;
         boolean siphon = f.effect.word().label().equals(WordKey.SIPHON.label());
+        float restoredBefore = cast.siphonHealed;
         boolean control = ReworkControl.supported(f.effect.word().label());
         boolean[] landed = {false};
         ExactValue impact = heal || control || erode || seal || mark || sever ? ExactValue.ZERO : f.effect.impactBudgetShare();
@@ -985,7 +1019,17 @@ public final class ReworkProjectiles {
             // Same convention as the direct executor: strike/blast HIT, heal APPLIED, a refused native hurt RESISTED.
             var phase = control || erode || seal || mark || sever ? (landed[0] ? ReworkCastFx.Phase.APPLIED : ReworkCastFx.Phase.RESISTED)
                     : !landed[0] ? ReworkCastFx.Phase.RESISTED : heal ? ReworkCastFx.Phase.APPLIED : ReworkCastFx.Phase.HIT;
-            cast.fx.emit(phase, target.getBoundingBox().getCenter(), target.getId(), landed[0] ? 1f : 0f, (short) 0);
+            // Immediate blows flare where the carrier actually stopped. A delayed hit belongs
+            // to the revalidated target, which may have moved since the original contact.
+            boolean strike = f.effect.word().key() == WordKey.STRIKE;
+            boolean direct = strike || siphon || sever || !landed[0];
+            Vec3 anchor = direct && contact != null ? contact : target.getBoundingBox().getCenter();
+            short receipt = siphon && cast.siphonHealed > restoredBefore ? ReworkCastFx.SIPHON_RESTORED : 0;
+            // A bounced strike and a sweeping blow both need the incoming tangent. 汲 still
+            // needs the owner's position for its return stroke.
+            if (strike && landed[0] && direction.lengthSqr() > 1e-8)
+                cast.fx.emitFrom(anchor.subtract(direction), phase, anchor, target.getId(), 1f, receipt);
+            else cast.fx.emit(phase, anchor, target.getId(), landed[0] ? 1f : 0f, receipt);
         }
     }
 

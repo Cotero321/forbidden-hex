@@ -48,7 +48,7 @@ final class InkStates {
                 }
             }
             case ORBIT -> {
-                if (d==null || !(frame.level().getEntity(e.casterId()) instanceof LivingEntity)) return;
+                if (d==null || !(frame.level().getEntity(e.casterId()) instanceof LivingEntity owner)) return;
                 double radius=ReworkWorldAmounts.hp(d.effects().get(0).space().range());
                 var offset=e.b().subtract(e.a());
                 double phase=Math.atan2(offset.z,offset.x)+age*Math.PI*2/ReworkProjectiles.ORBIT_PERIOD;
@@ -66,16 +66,22 @@ final class InkStates {
                             .rotate(frame.camera().rotation()).rotateZ((float)a);
                     body(buffers,nib,style.inkId(),.145f,alpha,rgb);
                     dot(buffers,nib,.041f,alpha*.87f,rgb,dark);
-                    if (detail>.5f) {
-                        var tail=new Vec3(Math.sin(a)*.2,0,-Math.cos(a)*.2);
-                        inkStroke(buffers,new Matrix4f(matrix).translate((float)(at.x-origin.x),(float)(at.y-origin.y),(float)(at.z-origin.z)),
-                                tail,frame.camera().getPosition().subtract(at),rgb,alpha*.72f,.058f,dark);
-                    }
+                    var tangent = new Vec3(-Math.sin(a), 0, Math.cos(a));
+                    InkFlight.crystal(frame,buffers,at.subtract(origin),tangent,.94f,1.17f,alpha,rgb);
+                    if (detail>.5f) InkFlight.orbitTail(frame,buffers,owner,at,origin,rgb,alpha);
                 }
             }
             case ARM, ECHO -> {
                 if (d==null) return;
                 if (InkFields.linearBoundary(frame,buffers,cue,age,alpha)) return;
+                if (e.phase()==com.example.akaishi.forbidden.magic.rework.ReworkCastFx.Phase.ECHO
+                        && d.singleTarget() && d.delivery().equals(WordKey.PROJECT.label())) {
+                    // 你投爆回 has no splash. Only the original contact can echo.
+                    var seal = new Matrix4f(matrix).rotate(frame.camera().rotation()).rotateZ(p*2.1f);
+                    float r = InkBlast.SINGLE_RADIUS * (1 - .7f*p*p);
+                    for (int i=0; i<3; i++) arc(buffers,seal,r,r*.83f,alpha*.8f,rgb,true,i*120,84-48*p);
+                    return;
+                }
                 float radius=Math.max(.18f,ReworkWorldAmounts.hp(d.effects().get(0).space().radius()));
                 var ground=new Matrix4f(matrix).translate(0,InkFields.groundLift(frame,origin),0).rotateX((float)-Math.PI/2);
                 boolean echo=e.phase()==com.example.akaishi.forbidden.magic.rework.ReworkCastFx.Phase.ECHO;

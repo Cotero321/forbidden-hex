@@ -2,6 +2,7 @@ package com.example.akaishi.forbidden.forge.magic.visual.rework;
 
 import com.ssakuracotero.umbralib.api.client.ClientVisualBudget;
 import com.example.akaishi.forbidden.magic.rework.ReworkCastFx;
+import com.example.akaishi.forbidden.magic.rework.ReworkWordCatalog.WordKey;
 import com.example.akaishi.forbidden.magic.rework.ReworkFxCore;
 import com.example.akaishi.forbidden.magic.rework.ReworkFxDescriptor;
 import com.example.akaishi.forbidden.wand.WandItem;
@@ -38,12 +39,15 @@ public final class ReworkFxDirector {
     }
     private record LegacyCast(InteractionHand hand, Style style, long seen) {}
     private record PendingSound(ReworkCastFx event, ReworkFxDescriptor descriptor, int delay) {}
+    private record FlightKey(UUID session, int pulse, int branch) {}
     record Cue(ReworkCastFx event, Style style, int ticks, com.example.akaishi.forbidden.magic.visual.SpellVisual impact,
-               int delay, InkFlight.LaunchTrace launchTrace) {
+               int delay, InkFlight.LaunchTrace launchTrace, ReworkCastFx sweepStart, InkBlast blast) {
         Cue(ReworkCastFx event, Style style, int ticks, com.example.akaishi.forbidden.magic.visual.SpellVisual impact, int delay) {
             this(event, style, ticks, impact, delay,
-                    event.phase() == ReworkCastFx.Phase.TRACE && event.targetId() == ReworkCastFx.PROJECT_OUTLET_TRACE
-                            ? new InkFlight.LaunchTrace() : null);
+                    event.traceFromOutlet() ? new InkFlight.LaunchTrace() : null,
+                    event.phase()==ReworkCastFx.Phase.TRACE && event.reason()==ReworkCastFx.SWEEP_CLEAR
+                            && style.delivery().equals(WordKey.SWEEP.label()) ? previousSweep(event) : null,
+                    InkBlast.center(style, event) ? new InkBlast(style, event) : null);
         }
     }
 
@@ -81,13 +85,32 @@ public final class ReworkFxDirector {
     private static final LinkedHashMap<UUID,Session> SESSIONS = new LinkedHashMap<>(64,.75f,true);
     private static final LinkedHashMap<UUID,ReworkCastFx.Seed> SEEDS = new LinkedHashMap<>();
     private static final ArrayDeque<Cue> CUES = new ArrayDeque<>();
+    private static final LinkedHashMap<FlightKey,InkProjectile> FLIGHTS = new LinkedHashMap<>();
     private static final ArrayDeque<PendingSound> PENDING_SOUNDS = new ArrayDeque<>();
     private static final String CHANNEL = "rework_cue";
+    private static final String FLIGHT_CHANNEL = "rework_projectile";
     private static final LinkedHashMap<UUID,LegacyCast> LEGACY = new LinkedHashMap<>();
     private static final MultiBufferSource.BufferSource BUFFERS = MultiBufferSource.immediate(new BufferBuilder(4096));
     private static ClientLevel world;
 
     private ReworkFxDirector() {}
+
+    private static ReworkCastFx previousSweep(ReworkCastFx event) {
+        var iterator = CUES.descendingIterator();
+        while (iterator.hasNext()) {
+            var prior = iterator.next().event();
+            if (!prior.session().equals(event.session())) continue;
+            if (prior.phase()!=ReworkCastFx.Phase.TRACE || prior.revision()+1!=event.revision()
+                    || event.worldTick()<prior.worldTick() || event.worldTick()-prior.worldTick()>1
+                    || prior.a().distanceToSqr(event.a())>.25) return null;
+            var from = prior.b().subtract(prior.a());
+            var to = event.b().subtract(event.a());
+            // A previous ray shortened by a wall must not be bridged to the next free ray.
+            if (Math.abs(from.lengthSqr()-to.lengthSqr())>1e-5 || from.dot(to)<.86*to.lengthSqr()) return null;
+            return prior;
+        }
+        return null;
+    }
 
     public static void registerLegacyPhases() {
         // The retained legacy phase transport supplies visuals only; synthesized audio is retired.
@@ -200,6 +223,10 @@ public final class ReworkFxDirector {
                 PENDING_SOUNDS.removeIf(sound -> sound.event().session().equals(event.session()));
             CUES.removeIf(cue -> cue.event().session().equals(event.session())
                     && (InkFields.warning(cue) || !event.retainsAfterStop(cue.event().phase())));
+            if (!event.retainsAfterStop(ReworkCastFx.Phase.TRACE))
+                FLIGHTS.keySet().removeIf(key -> key.session().equals(event.session()));
+            ClientVisualBudget.reportActive(CHANNEL, CUES.size());
+            ClientVisualBudget.reportActive(FLIGHT_CHANNEL, FLIGHTS.size());
             SESSIONS.put(event.session(),new Session(event.revision(),event.planDigest(),level.getGameTime(),true,null));
             trim(SESSIONS,256);
             com.example.akaishi.forbidden.forge.magic.sound.WordSoundPlayer.cast(event,
@@ -221,6 +248,14 @@ public final class ReworkFxDirector {
             }
         }
         if (event.phase()==ReworkCastFx.Phase.SOUND) return;
+        if (event.traceCarrier() >= 0 && style.descriptor() != null && style.delivery().equals(WordKey.PROJECT.label())) {
+            var effect = style.descriptor().effects().get(0);
+            if (event.effectIndex() != 0 || event.traceCarrier() >= effect.space().branches()
+                    || (InkFlight.burst(style.descriptor()) ? event.reason() >= effect.clock().pulses().size()
+                                                          : event.reason() != 0)) return;
+            updateFlight(event,style);
+            return;
+        }
         if (event.phase()==ReworkCastFx.Phase.HOLD || event.phase()==ReworkCastFx.Phase.ORBIT || event.phase()==ReworkCastFx.Phase.ARM
                 || event.phase()==ReworkCastFx.Phase.PULSE && InkFlight.burst(style.descriptor()))
             CUES.removeIf(cue -> cue.event().session().equals(event.session()) && cue.event().phase()==event.phase());
@@ -252,7 +287,7 @@ public final class ReworkFxDirector {
             case LINK -> LINK_TRAVEL + 3;
             case TRACE -> 4;
             case PULSE -> InkFields.pulseTicks(style,event);
-            case APPLIED -> 12;
+            case APPLIED, HIT -> InkContact.ticks(style, event);
             case RESISTED -> 8;
             case FAIL -> ReworkDirectVisuals.failureTicks(event.reason());
             default -> 4;
@@ -298,19 +333,23 @@ public final class ReworkFxDirector {
         });
         CUES.removeIf(cue -> now-cue.event().worldTick()>=cue.ticks()+cue.delay()
                 || InkFields.warning(cue) && InkFields.supportLost(world,cue.event()));
+        FLIGHTS.values().removeIf(track -> track.expired(now));
         ClientVisualBudget.reportActive(CHANNEL, CUES.size());
+        ClientVisualBudget.reportActive(FLIGHT_CHANNEL, FLIGHTS.size());
         SESSIONS.values().removeIf(session -> now-session.seen()>600);
         LEGACY.values().removeIf(cast -> now-cast.seen()>600);
     }
 
     private static void render(RenderLevelStageEvent frame) {
-        if (frame.getStage()!=RenderLevelStageEvent.Stage.AFTER_PARTICLES || PostComposite.deferred() || sync()==null || CUES.isEmpty()) return;
+        if (frame.getStage()!=RenderLevelStageEvent.Stage.AFTER_PARTICLES || PostComposite.deferred() || sync()==null || CUES.isEmpty() && FLIGHTS.isEmpty()) return;
         draw(new PostCompositeLayer.Frame(world,frame.getCamera(),frame.getPoseStack(),frame.getProjectionMatrix(),frame.getPartialTick()));
     }
 
     private static void draw(PostCompositeLayer.Frame frame) {
-        if (sync()!=frame.level() || CUES.isEmpty()) return;
+        if (sync()!=frame.level() || CUES.isEmpty() && FLIGHTS.isEmpty()) return;
         try {
+            double gameTime=world.getGameTime()+frame.partialTick();
+            for (var track:FLIGHTS.values()) track.paint(frame,BUFFERS,gameTime);
             for (var cue:CUES) {
                 float age=world.getGameTime()-cue.event().worldTick()-cue.delay()+frame.partialTick();
                 if (age>=0 && age<cue.ticks()) ReworkDirectVisuals.paint(world,frame,BUFFERS,cue,age);
@@ -333,9 +372,24 @@ public final class ReworkFxDirector {
         SESSIONS.clear();
         SEEDS.clear();
         CUES.clear();
+        FLIGHTS.clear();
         PENDING_SOUNDS.clear();
         LEGACY.clear();
         ClientVisualBudget.reportActive(CHANNEL, 0);
+        ClientVisualBudget.reportActive(FLIGHT_CHANNEL, 0);
         world=level;
+    }
+
+    private static void updateFlight(ReworkCastFx event, Style style) {
+        if (world.getGameTime() - event.worldTick() >= InkProjectile.MAX_LIFETIME) return;
+        var key=new FlightKey(event.session(),event.reason(),event.traceCarrier());
+        var track=FLIGHTS.get(key);
+        if (track==null) {
+            if (!ClientVisualBudget.admitEffect(FLIGHT_CHANNEL)) return;
+            if (FLIGHTS.size()>=128) FLIGHTS.remove(FLIGHTS.keySet().iterator().next());
+            track=new InkProjectile(style,event);
+            FLIGHTS.put(key,track);
+        } else track.update(event);
+        ClientVisualBudget.reportActive(FLIGHT_CHANNEL,FLIGHTS.size());
     }
 }

@@ -3,6 +3,7 @@ package com.example.akaishi.forbidden.magic.rework;
 import com.mojang.logging.LogUtils;
 import dev.architectury.networking.NetworkManager;
 import io.netty.buffer.Unpooled;
+import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
@@ -35,6 +36,36 @@ public record ReworkCastFx(UUID session, int revision, Phase phase, long worldTi
     public static final int FIELD_GEOMETRY = -2;
     /** A confirmed first segment from an unobstructed projectile outlet. */
     public static final int PROJECT_OUTLET_TRACE = -3;
+    /** For 挥 only, reason 1 permits joining two full-length rays across a clear fan of samples. */
+    public static final short SWEEP_CLEAR = 1;
+    /** On a 汲 HIT only. Damage can land without restoring any life. */
+    public static final short SIPHON_RESTORED = 1;
+    // Only negotiated projectile TRACE packets use a non-negative target. No entity ID is involved.
+    // A turn, a reflection and a physical contact say nothing about the success of a spell effect.
+    public enum TraceEnd {
+        FLIGHT, CONTACT, PIERCE, TURN,
+        DOWN(Direction.DOWN), UP(Direction.UP), NORTH(Direction.NORTH), SOUTH(Direction.SOUTH),
+        WEST(Direction.WEST), EAST(Direction.EAST);
+
+        private final Direction reflection;
+        TraceEnd() { this(null); }
+        TraceEnd(Direction reflection) { this.reflection = reflection; }
+        public Direction reflection() { return reflection; }
+
+        static TraceEnd bounce(Direction face) {
+            return switch (face) {
+                case DOWN -> DOWN;
+                case UP -> UP;
+                case NORTH -> NORTH;
+                case SOUTH -> SOUTH;
+                case WEST -> WEST;
+                case EAST -> EAST;
+            };
+        }
+    }
+    private static final TraceEnd[] TRACE_ENDS = TraceEnd.values();
+    private static final int LEGS = 3, FROM_OUTLET = 1, RETURNING = 2;
+    private static final int TRACE_TARGETS = 3 * LEGS * TRACE_ENDS.length;
     /** SOUND alone uses these reason codes; existing phase/reason meanings and packet layout stay unchanged. */
     public enum Sound {
         RESULT(null), SCREEN_INTERCEPT("screen_intercept"), SCREEN_EXHAUSTED("screen_exhausted"),
@@ -115,10 +146,40 @@ public record ReworkCastFx(UUID session, int revision, Phase phase, long worldTi
                 || PHASES[phase] == Phase.EROSION && (target < 0 || reason < 0 || reason >= 4
                     || digest < 0 || digest >= com.example.akaishi.forbidden.magic.table.MagicInkTable.order().size())
                 || PHASES[phase] == Phase.TRACE && (reason < 0 || reason >= ReworkSchedule.MAX_PULSES
-                    || start.distanceToSqr(end) <= 1e-8 || target != -1 && target != PROJECT_OUTLET_TRACE || amount != 0)
+                    || start.distanceToSqr(end) <= 1e-8 || target != -1 && target != PROJECT_OUTLET_TRACE
+                    && (target < 0 || target >= TRACE_TARGETS) || amount != 0)
                 || PHASES[phase] == Phase.SOUND && Sound.fromReason(reason) == null) return null;
         return new ReworkCastFx(session, revision, PHASES[phase], tick, caster,
                 hand == 0 ? InteractionHand.MAIN_HAND : InteractionHand.OFF_HAND, start, end, target, index, amount, digest, reason);
+    }
+
+    static int traceTarget(int branch, boolean outlet, boolean returning, TraceEnd end) {
+        if (branch < 0 || branch > 2) throw new IllegalArgumentException("Invalid projectile branch");
+        int leg = returning ? RETURNING : outlet ? FROM_OUTLET : 0;
+        return (branch * TRACE_ENDS.length + end.ordinal()) * LEGS + leg;
+    }
+
+    public int traceCarrier() {
+        if (phase != Phase.TRACE || targetId < 0) return -1;
+        return targetId / TRACE_ENDS.length / LEGS;
+    }
+
+    public boolean traceFromOutlet() {
+        return phase == Phase.TRACE && (targetId == PROJECT_OUTLET_TRACE || targetId >= 0 && targetId % LEGS == FROM_OUTLET);
+    }
+
+    public boolean traceReturning() {
+        return traceCarrier() >= 0 && targetId % LEGS == RETURNING;
+    }
+
+    public TraceEnd traceEnd() {
+        return traceCarrier() < 0 ? TraceEnd.FLIGHT : TRACE_ENDS[targetId / LEGS % TRACE_ENDS.length];
+    }
+
+    ReworkCastFx legacyTrace() {
+        if (phase != Phase.TRACE || targetId < 0) return this;
+        return new ReworkCastFx(session, revision, phase, worldTick, casterId, hand, a, b,
+                traceFromOutlet() ? PROJECT_OUTLET_TRACE : -1, effectIndex, amountRatio, planDigest, reason);
     }
 
     void encode(FriendlyByteBuf buffer) {
@@ -245,12 +306,17 @@ public record ReworkCastFx(UUID session, int revision, Phase phase, long worldTi
 
         // Confirmed path only. A trace is never an impact or an audio cue.
         void trace(Vec3 start, Vec3 end, int pulse) {
-            trace(start, end, pulse, false);
+            if (start.distanceToSqr(end) > 1e-8)
+                emitFrom(start, Phase.TRACE, end, -1, 0, (short)pulse);
         }
 
-        void trace(Vec3 start, Vec3 end, int pulse, boolean fromOutlet) {
+        void sweepTrace(Vec3 pivot, Vec3 tip, boolean clear) {
+            trace(pivot, tip, clear ? SWEEP_CLEAR : 0);
+        }
+
+        void projectileTrace(Vec3 start, Vec3 end, int pulse, int branch, boolean outlet, boolean returning, TraceEnd kind) {
             if (start.distanceToSqr(end) > 1e-8)
-                emitFrom(start, Phase.TRACE, end, fromOutlet ? PROJECT_OUTLET_TRACE : -1, 0, (short)pulse);
+                emitFrom(start, Phase.TRACE, end, traceTarget(branch, outlet, returning, kind), 0, (short)pulse);
         }
 
         void emitFrom(Vec3 start, Phase phase, Vec3 end, int target, float ratio, short reason) {
@@ -288,7 +354,10 @@ public record ReworkCastFx(UUID session, int revision, Phase phase, long worldTi
                         NetworkManager.sendToPlayer(player, CORE, seed);
                     }
                     var buffer = new FriendlyByteBuf(Unpooled.buffer(97));
-                    event.encode(buffer);
+                    var outbound = phase == Phase.TRACE && event.traceCarrier() >= 0
+                            && !ReworkPresentationProtocol.supportsProjectileTraceTracks(player)
+                            ? event.legacyTrace() : event;
+                    outbound.encode(buffer);
                     NetworkManager.sendToPlayer(player, EVENT, buffer);
                     if (!terminal) observers.add(player.getUUID());
                 } catch (RuntimeException failure) {

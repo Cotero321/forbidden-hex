@@ -66,6 +66,12 @@ final class ReworkDirectVisuals {
         if (event.phase() == ReworkCastFx.Phase.EROSION
                 && level.getEntity(event.targetId()) instanceof LivingEntity target)
             origin = target.getPosition(frame.partialTick()).add(0, target.getBbHeight() * .5, 0);
+        if (InkContact.followsTarget(style, event)) {
+            if (!(level.getEntity(event.targetId()) instanceof LivingEntity target)
+                    || !target.isAlive() || target.isRemoved() || target.isInvisible()
+                    || target.position().distanceToSqr(event.b()) > 100) return;
+            origin = target.getPosition(frame.partialTick()).add(0, target.getBbHeight() * .5, 0);
+        }
         var relative = origin.subtract(camera);
         float progress = FxEnvelope.smooth(age / cue.ticks());
         float alpha = 1 - progress;
@@ -84,6 +90,11 @@ final class ReworkDirectVisuals {
                 InkFlight.paint(frame,buffers,cue,visualOutlet,age,detail);
                 return;
             }
+            if (cue.blast()!=null) {
+                cue.blast().paint(frame,buffers,cue,age,detail);
+                return;
+            }
+            if (InkContact.paint(frame,buffers,cue,age,detail)) return;
             if (burst) {
                 var nib = new Matrix4f(pose.last().pose()).rotate(frame.camera().rotation());
                 InkFlight.release(buffers,nib,cue,age);
@@ -107,7 +118,10 @@ final class ReworkDirectVisuals {
                 } finally {
                     pose.popPose();
                 }
-                if (detail>.5f && !InkFlight.rain(descriptor)) sparks(frame,buffers,event,age,detail,ink);
+                if (style.delivery().equals(WordKey.PROJECT.label()) || style.delivery().equals(WordKey.SWEEP.label())
+                        || style.delivery().equals(WordKey.ORBIT.label()))
+                    InkContact.strike(frame,buffers,cue,age,detail);
+                else if (detail>.5f && !InkFlight.rain(descriptor)) sparks(frame,buffers,event,age,detail,ink);
                 return;
             }
             pose.mulPose(frame.camera().rotation());
