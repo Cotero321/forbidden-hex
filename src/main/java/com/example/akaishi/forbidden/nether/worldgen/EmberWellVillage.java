@@ -1,6 +1,9 @@
 package com.example.akaishi.forbidden.nether.worldgen;
 
 import com.example.akaishi.forbidden.nether.ecology.RemnantSettlementPopulation;
+import com.google.common.cache.CacheBuilder;
+import com.google.common.cache.CacheLoader;
+import com.google.common.cache.LoadingCache;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.ChunkPos;
@@ -14,6 +17,10 @@ final class EmberWellVillage {
     private static final int TEMPLATE_Y = 150;
     private record Terrain(int height, boolean grove) {}
     private static final EmberSiteCache<Terrain> TERRAIN = new EmberSiteCache<>();
+    // Chunks of one village share its layout. The full plan captures absolute positions and building choices.
+    private static final LoadingCache<NetherSettlementLayout.Plan, NetherSettlementLayout> LAYOUTS =
+            CacheBuilder.newBuilder().maximumSize(8).build(CacheLoader.from(NetherSettlementLayout::new));
+
     private EmberWellVillage() {}
 
     private static Terrain terrain(WorldGenLevel world, int x, int z) {
@@ -48,7 +55,7 @@ final class EmberWellVillage {
         var passage = new T1PassageLayout.Plan(x,z,94,TEMPLATE_Y,1,0);
         var kind = (Mth.getSeed(well)&1)==0 ? NetherSettlementLayout.Kind.FARM_VILLAGE : NetherSettlementLayout.Kind.HAMLET;
         var plan = new NetherSettlementLayout.Plan(passage,kind,site.grove ? "duskroot_woodland" : "ashen_meadow");
-        var layout = new NetherSettlementLayout(plan);
+        var layout = LAYOUTS.getUnchecked(plan);
         var clip = new BoundingBox(chunk.getMinBlockX(),-248,chunk.getMinBlockZ(),chunk.getMaxBlockX(),248,chunk.getMaxBlockZ());
         var floors = new int[256];
         java.util.Arrays.fill(floors,Integer.MAX_VALUE);

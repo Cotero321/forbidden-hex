@@ -7,6 +7,8 @@
   "refmap": "forbidden_hex.refmap.json",
   "mixins": [
     "EmberLevelMixin",
+    "EmberBeardifierAccessor",
+    "EmberNoiseChunkMixin",
     "EmberSurfaceContextAccessor",
     "EmberSurfaceMixin",
     "EmberIceMixin",

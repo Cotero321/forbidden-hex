@@ -6,6 +6,7 @@ import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.BiomeManager;
 import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.ChunkStatus;
 import net.minecraft.world.level.chunk.ProtoChunk;
 import net.minecraft.world.level.levelgen.Heightmap;
 
@@ -39,6 +40,8 @@ public final class EmberSurfaceBuilder {
         var generationHeight = chunk.getHeightAccessorForGeneration();
         int writeMinY = generationHeight.getMinBuildHeight();
         int writeMaxY = generationHeight.getMaxBuildHeight();
+        boolean useSectionWrites = chunk.getStatus() == ChunkStatus.NOISE
+                && chunk.hasPrimedHeightmap(Heightmap.Types.OCEAN_FLOOR_WG);
         // One supplier per chunk, with the same block-level BiomeManager lookup as SurfaceRules.Context.
         Supplier<Holder<Biome>> biomeGetter = () -> biomes.getBiome(pos);
         for (int x = 0; x < 16; x++) {
@@ -46,6 +49,9 @@ public final class EmberSurfaceBuilder {
                 pos.setX(startX + x).setZ(startZ + z);
                 int above = 0;
                 int y = Math.min(heights[x * 16 + z], chunkMaxY);
+                int heightmapFloor = useSectionWrites
+                        ? Math.min(heights[x * 16 + z] - 1, chunk.getHeight(Heightmap.Types.OCEAN_FLOOR_WG, x, z))
+                        : Integer.MIN_VALUE;
                 for (int index = chunk.getSectionIndex(y); index >= 0; index--) {
                     var section = sections[index];
                     int bottomY = Math.max(chunkMinY, y & ~15);
@@ -68,7 +74,17 @@ public final class EmberSurfaceBuilder {
                         pos.setY(y);
                         var paint = rule.material(y, above, biomeGetter);
                         if (paint == null) continue;
-                        chunk.setBlockState(pos, paint, false);
+                        if (y < heightmapFloor) {
+                            // At NOISE, lighting is not initialized and both heightmaps ignore writes below their top block.
+                            section.setBlockState(x, y & 15, z, paint);
+                        } else {
+                            chunk.setBlockState(pos, paint, false);
+                            if (useSectionWrites) {
+                                // Data pack paint can remove a top block, so read the heights again after the write.
+                                heightmapFloor = Math.min(chunk.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x, z),
+                                        chunk.getHeight(Heightmap.Types.OCEAN_FLOOR_WG, x, z));
+                            }
+                        }
                         if (!paint.getFluidState().isEmpty()) chunk.markPosForPostprocessing(pos);
                     }
                 }
