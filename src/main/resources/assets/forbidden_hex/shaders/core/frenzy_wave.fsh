@@ -1,6 +1,6 @@
 #version 150
 
-// IV14 恶意收购：炼金药剂波。顶点复用 umbralib:energy。
+// IV14 恶意收购：炼金药剂波。顶点复用 forbidden_hex:energy。
 // 模式（材质 forbidden_hex_WaveMode）：
 //   0 浪体（SHADER_ALPHA 非加色）：U = 横向米数，V = 浪底 0 到浪尖 1。
 //   1 残液（SHADER_ALPHA 非加色）：U = 横向米数，V = 距残液前沿的米数。

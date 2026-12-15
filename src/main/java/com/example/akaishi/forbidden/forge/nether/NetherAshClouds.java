@@ -1,5 +1,6 @@
 package com.example.akaishi.forbidden.forge.nether;
 
+import com.example.akaishi.forbidden.visual.api.client.render.PostComposite;
 import com.example.akaishi.forbidden.ember.EmberGate;
 import com.example.akaishi.forbidden.nether.survival.UpperSettlementClock;
 
@@ -190,10 +191,13 @@ final class NetherAshClouds {
         var shader = RenderSystem.getShader();
 
         // The depth and color passes use the same vertices. Keep the depth pre-fill for translucent clouds.
-        RenderSystem.depthMask(true);
-        RenderSystem.colorMask(false, false, false, false);
-        mesh.drawWithShader(modelView, projection, shader);
-        RenderSystem.colorMask(true, true, true, true);
+        // After shader composition the depth attachment belongs to the scene, not the cloud deck.
+        if (!PostComposite.inScope()) {
+            RenderSystem.depthMask(true);
+            RenderSystem.colorMask(false, false, false, false);
+            mesh.drawWithShader(modelView, projection, shader);
+            RenderSystem.colorMask(true, true, true, true);
+        }
         RenderSystem.depthMask(false);
         mesh.drawWithShader(modelView, projection, shader);
     }

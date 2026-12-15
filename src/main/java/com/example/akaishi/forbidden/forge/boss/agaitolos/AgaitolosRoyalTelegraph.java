@@ -1,11 +1,12 @@
 package com.example.akaishi.forbidden.forge.boss.agaitolos;
 
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.core.BlockPos;
 import com.example.akaishi.forbidden.boss.agaitolos.AgaitolosEntity;
 import com.example.akaishi.forbidden.boss.agaitolos.AgaitolosRoyalDuel;
 import com.example.akaishi.forbidden.boss.agaitolos.AgaitolosRoyalDuelShape;
-import com.ssakuracotero.umbralib.api.client.geometry.EnergyGeometry;
+import com.example.akaishi.forbidden.visual.api.client.render.SurfaceLayers;
 import com.mojang.blaze3d.vertex.PoseStack;
-import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.ClipContext;
@@ -33,7 +34,7 @@ final class AgaitolosRoyalTelegraph {
                 origin.x + reach, origin.y + .60, origin.z + reach));
     }
 
-    void paint(AgaitolosEntity boss,PoseStack pose,MultiBufferSource buffers,Vec3 interpolated,String action,double age) {
+    void paint(AgaitolosEntity boss,PoseStack pose,SurfaceLayers.Layers buffers,Vec3 interpolated,String action,double age) {
         int impact = AgaitolosRoyalDuel.strikeTick(action);
         if (impact < 0 || age > impact) { cache.remove(boss); return; }
         Vec3 origin=boss.royalTelegraphOrigin(), forward=boss.royalTelegraphFacing();
@@ -67,21 +68,21 @@ final class AgaitolosRoyalTelegraph {
             }
             mark=new Outline(boss.getVisualActionStart(),action,origin,forward,List.copyOf(strokes)); cache.put(boss,mark);
         }
-        var ink=buffers.getBuffer(EnergyGeometry.energyType());
-        float alpha = (float)(.54 + .40 * Math.max(0, Math.min(1, age / impact)));
+        var ink=buffers.energy();
+        // Ease just the last six ticks of a confirmed sweep or hook. No second warning between actions.
+        double remaining = impact - Math.max(0, age);
+        if (remaining < 6 && (action.equals("q_sweep") || action.equals("q_hook"))) {
+            remaining *= remaining / 6;
+        }
+        float alpha = (float) (.94 - .40 * remaining / impact);
         int tint = switch (action) {
             case "q_chop" -> AgaitolosRoyalVfx.SILVER;
             case "q_hook" -> 0xca9bf3;
             case "q_thrust" -> 0xe3badd;
             default -> 0xc3a0f0;
         };
-        for (Stroke stroke:mark.strokes) {
-            Vec3 delta=stroke.to.subtract(stroke.from),dir=delta.normalize();
-            Vec3 mid=stroke.from.lerp(stroke.to,.5).subtract(interpolated);
-            pose.pushPose(); pose.translate(mid.x,mid.y,mid.z);
-            EnergyGeometry.texturedRibbon(ink,pose.last().pose(),(float)dir.x,(float)dir.y,(float)dir.z,(float)-dir.z,0,(float)dir.x,
-                    (float) delta.length() / 2, .024f, alpha, AgaitolosRoyalVfx.red(tint),
-                    AgaitolosRoyalVfx.green(tint), AgaitolosRoyalVfx.blue(tint)); pose.popPose();
+        for (Stroke stroke : mark.strokes) {
+            AgaitolosRoyalVfx.boundary(pose, ink, stroke.from, stroke.to, interpolated, .024f, tint, alpha);
         }
     }
 
@@ -92,13 +93,27 @@ final class AgaitolosRoyalTelegraph {
 
     private static void project(AgaitolosEntity boss,List<Stroke> strokes,Vec3 start,Vec3 end) {
         int count=Math.max(1,(int)Math.ceil(start.distanceTo(end)/.40));
-        Vec3 previous=null;
+        Vec3 previous = null;
+        double previousY = 0;
         for (int i=0;i<=count;i++) {
             Vec3 point=start.lerp(end,(double)i/count);
             var ray=boss.level().clip(new ClipContext(point.add(0,.55,0),point.add(0,-2.1,0),ClipContext.Block.COLLIDER,ClipContext.Fluid.NONE,boss));
-            Vec3 floor=ray.getType()==HitResult.Type.BLOCK && ray.getDirection()==Direction.UP ? ray.getLocation().add(0,.045,0):null;
-            if (floor!=null && previous!=null && Math.abs(floor.y-previous.y)<.35) strokes.add(new Stroke(previous,floor));
-            previous=floor;
+            if (ray.getType() != HitResult.Type.BLOCK || ray.getDirection() != Direction.UP) {
+                previous = null;
+                continue;
+            }
+            double collisionY = ray.getLocation().y;
+            Vec3 floor = ray.getLocation().add(0, .045, 0);
+            // A snow layer renders 1/8 above its collision surface, even for a single layer.
+            // Keep the gap test on the original collision hits, independently of that lift.
+            if (boss.level().getBlockState(BlockPos.containing(floor)).is(Blocks.SNOW)) {
+                floor = floor.add(0, .125, 0);
+            }
+            if (previous != null && Math.abs(collisionY - previousY) < .35) {
+                strokes.add(new Stroke(previous, floor));
+            }
+            previous = floor;
+            previousY = collisionY;
         }
     }
 }

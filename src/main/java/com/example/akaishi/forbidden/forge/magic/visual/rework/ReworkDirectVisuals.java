@@ -1,14 +1,14 @@
 package com.example.akaishi.forbidden.forge.magic.visual.rework;
 
 import com.example.akaishi.forbidden.magic.rework.ReworkWordCatalog.WordKey;
-import com.ssakuracotero.umbralib.api.client.ClientVisualBudget;
-import com.ssakuracotero.umbralib.api.client.geometry.EnergyGeometry;
+import com.example.akaishi.forbidden.visual.api.client.ClientVisualBudget;
+import com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry;
 import com.example.akaishi.forbidden.forge.magic.visual.SpellImpactVfx;
 import com.example.akaishi.forbidden.forge.magic.visual.WandTipEffects;
-import com.ssakuracotero.umbralib.api.client.render.EnergyRenderTypes;
+import com.example.akaishi.forbidden.visual.api.client.render.EnergyRenderTypes;
 import com.example.akaishi.forbidden.forge.magic.visual.SpellVfx;
-import com.ssakuracotero.umbralib.api.client.FxAnchor;
-import com.ssakuracotero.umbralib.api.math.FxEnvelope;
+import com.example.akaishi.forbidden.visual.api.client.FxAnchor;
+import com.example.akaishi.forbidden.visual.api.math.FxEnvelope;
 import com.example.akaishi.forbidden.forge.magic.visual.ancient.FxFeedback;
 import com.example.akaishi.forbidden.magic.rework.ReworkCastFx;
 import com.example.akaishi.forbidden.magic.rework.ReworkCastSessions;
@@ -23,7 +23,7 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
-import com.ssakuracotero.umbralib.api.client.render.PostCompositeLayer.Frame;
+import com.example.akaishi.forbidden.visual.api.client.render.PostCompositeLayer.Frame;
 import org.joml.Matrix4f;
 
 import java.util.List;
@@ -134,7 +134,7 @@ final class ReworkDirectVisuals {
                     float radius = .15f - .07f * fill;
                     float opacity = Math.min(1, cue.ticks() - age) * (.35f + .4f * fill);
                     var chargeBuffer = buffers.getBuffer(dark
-                            ? EnergyRenderTypes.material(com.ssakuracotero.umbralib.api.client.render.VisualMaterials.EMISSIVE, EnergyGeometry.WHITE)
+                            ? EnergyRenderTypes.material(com.example.akaishi.forbidden.visual.api.client.render.VisualMaterials.EMISSIVE, EnergyGeometry.WHITE)
                             : EnergyGeometry.energyType());
                     EnergyGeometry.ringBand(chargeBuffer, matrix, radius*.88f, radius, 24,
                             -90, 60+300*fill, opacity, opacity*.7f, red(ink), green(ink), blue(ink));
@@ -176,7 +176,7 @@ final class ReworkDirectVisuals {
                     body(buffers,matrix,style.inkId(),radius*.65f,opacity,ink);
                 }
                 case RESISTED -> {
-                    var surface=buffers.getBuffer(EnergyRenderTypes.material(com.ssakuracotero.umbralib.api.client.render.VisualMaterials.EMISSIVE, EnergyGeometry.WHITE));
+                    var surface=buffers.getBuffer(EnergyRenderTypes.material(com.example.akaishi.forbidden.visual.api.client.render.VisualMaterials.EMISSIVE, EnergyGeometry.WHITE));
                     for(int segment=0;segment<3;segment++) EnergyGeometry.ringBand(surface,matrix,.30f,.36f,8,
                             segment*120,70,.5f*alpha,.5f*alpha,158/255f,158/255f,158/255f);
                 }
@@ -255,7 +255,7 @@ final class ReworkDirectVisuals {
             default -> SpellVfx.GLOW;
         };
         boolean dark=ReworkFxDescriptor.darkBody(inkId);
-        var surface=dark?EnergyRenderTypes.material(com.ssakuracotero.umbralib.api.client.render.VisualMaterials.EMISSIVE,texture):EnergyRenderTypes.glow(texture);
+        var surface=dark?EnergyRenderTypes.material(com.example.akaishi.forbidden.visual.api.client.render.VisualMaterials.EMISSIVE,texture):EnergyRenderTypes.glow(texture);
         EnergyGeometry.texturedQuad(buffers.getBuffer(surface),matrix,radius,alpha,red(rgb),green(rgb),blue(rgb));
         if (dark) ring(buffers,matrix,radius,radius*.94f,alpha*.7f,
                 com.example.akaishi.forbidden.magic.particle.AkaishiMagicParticles.photonRgb(rgb),false);
@@ -323,7 +323,7 @@ final class ReworkDirectVisuals {
         if (normal.lengthSqr()<1e-8) normal=axis.cross(Math.abs(axis.y)<.9?new Vec3(0,1,0):new Vec3(1,0,0));
         var side=normal.normalize();
         var midpoint=new Matrix4f(matrix).translate((float)span.x*.5f,(float)span.y*.5f,(float)span.z*.5f);
-        var surface = dark ? EnergyRenderTypes.material(com.ssakuracotero.umbralib.api.client.render.VisualMaterials.EMISSIVE,texture)
+        var surface = dark ? EnergyRenderTypes.material(com.example.akaishi.forbidden.visual.api.client.render.VisualMaterials.EMISSIVE,texture)
                 : EnergyRenderTypes.glow(texture);
         EnergyGeometry.texturedRibbon(buffers.getBuffer(surface),midpoint,
                 (float)axis.x,(float)axis.y,(float)axis.z,(float)side.x,(float)side.y,(float)side.z,(float)length*.5f,width,alpha,
@@ -331,7 +331,7 @@ final class ReworkDirectVisuals {
     }
 
     static void dot(MultiBufferSource.BufferSource buffers,Matrix4f matrix,float radius,float alpha,int rgb,boolean dark) {
-        EnergyGeometry.disc(buffers.getBuffer(dark?EnergyRenderTypes.material(com.ssakuracotero.umbralib.api.client.render.VisualMaterials.EMISSIVE,EnergyGeometry.WHITE):EnergyGeometry.energyType()),matrix,radius,8,alpha,0,red(rgb),green(rgb),blue(rgb));
+        EnergyGeometry.disc(buffers.getBuffer(dark?EnergyRenderTypes.material(com.example.akaishi.forbidden.visual.api.client.render.VisualMaterials.EMISSIVE,EnergyGeometry.WHITE):EnergyGeometry.energyType()),matrix,radius,8,alpha,0,red(rgb),green(rgb),blue(rgb));
         if (dark) ring(buffers,matrix,radius,radius*.9f,alpha*.7f,
                 com.example.akaishi.forbidden.magic.particle.AkaishiMagicParticles.photonRgb(rgb),false);
     }
@@ -342,7 +342,7 @@ final class ReworkDirectVisuals {
 
     static void arc(MultiBufferSource.BufferSource buffers, Matrix4f matrix, float outer, float inner,
                     float alpha, int rgb, boolean dark, float start, float span) {
-        EnergyGeometry.ringBand(buffers.getBuffer(dark?EnergyRenderTypes.material(com.ssakuracotero.umbralib.api.client.render.VisualMaterials.EMISSIVE,EnergyGeometry.WHITE):EnergyGeometry.energyType()),matrix,
+        EnergyGeometry.ringBand(buffers.getBuffer(dark?EnergyRenderTypes.material(com.example.akaishi.forbidden.visual.api.client.render.VisualMaterials.EMISSIVE,EnergyGeometry.WHITE):EnergyGeometry.energyType()),matrix,
                 inner,outer,24,start,span,alpha,alpha*.7f,red(rgb),green(rgb),blue(rgb));
     }
 

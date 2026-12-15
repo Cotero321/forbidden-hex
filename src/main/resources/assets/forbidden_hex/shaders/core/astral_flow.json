@@ -1,0 +1,34 @@
+{
+  "blend": {"func": "add", "srcrgb": "srcalpha", "dstrgb": "1-srcalpha", "srcalpha": "one", "dstalpha": "zero"},
+  "vertex": "forbidden_hex:astral_flow",
+  "fragment": "forbidden_hex:astral_flow",
+  "attributes": ["Position", "Color", "UV0", "UV1", "UV2", "Normal"],
+  "samplers": [
+    {"name": "Sampler0"}, {"name": "Sampler1"}, {"name": "forbidden_hex_Noise"},
+    {"name": "forbidden_hex_Ramp"}, {"name": "forbidden_hex_Flipbook"}
+  ],
+  "uniforms": [
+    {"name": "ModelViewMat", "type": "matrix4x4", "count": 16, "values": [1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]},
+    {"name": "ProjMat", "type": "matrix4x4", "count": 16, "values": [1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]},
+    {"name": "ColorModulator", "type": "float", "count": 4, "values": [1,1,1,1]},
+    {"name": "FogStart", "type": "float", "count": 1, "values": [0]},
+    {"name": "FogEnd", "type": "float", "count": 1, "values": [1]},
+    {"name": "FogShape", "type": "int", "count": 1, "values": [0]},
+    {"name": "VisualTime", "type": "float", "count": 1, "values": [0]},
+    {"name": "forbidden_hex_LightPosition", "type": "matrix4x4", "count": 16, "values": [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]},
+    {"name": "forbidden_hex_LightColor", "type": "matrix4x4", "count": 16, "values": [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]},
+    {"name": "forbidden_hex_FadeDistance", "type": "float", "count": 1, "values": [0]},
+    {"name": "forbidden_hex_Strength", "type": "float", "count": 1, "values": [1]},
+    {"name": "forbidden_hex_Phase", "type": "float", "count": 1, "values": [-1]},
+    {"name": "forbidden_hex_FlowSpeed", "type": "float", "count": 1, "values": [0.32]},
+    {"name": "forbidden_hex_Dissolve", "type": "float", "count": 1, "values": [0]},
+    {"name": "forbidden_hex_Border", "type": "float", "count": 1, "values": [0.065]},
+    {"name": "forbidden_hex_NoiseStrength", "type": "float", "count": 1, "values": [0.6]},
+    {"name": "forbidden_hex_Polar", "type": "float", "count": 1, "values": [1]},
+    {"name": "forbidden_hex_Fresnel", "type": "float", "count": 1, "values": [0]},
+    {"name": "forbidden_hex_RampStrength", "type": "float", "count": 1, "values": [0.85]},
+    {"name": "forbidden_hex_FrameRate", "type": "float", "count": 1, "values": [10]},
+    {"name": "forbidden_hex_FlipStrength", "type": "float", "count": 1, "values": [0.8]},
+    {"name": "forbidden_hex_Displace", "type": "float", "count": 1, "values": [0]}
+  ]
+}

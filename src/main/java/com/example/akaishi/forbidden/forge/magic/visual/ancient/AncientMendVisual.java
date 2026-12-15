@@ -5,15 +5,15 @@ import com.example.akaishi.forbidden.forge.client.visual.ForbiddenVisualShaders;
 import com.example.akaishi.forbidden.magic.ancient.AncientSpellFx;
 import com.example.akaishi.forbidden.magic.table.MagicInkTable;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.ssakuracotero.umbralib.api.client.ClientVisualBudget;
-import com.ssakuracotero.umbralib.api.client.render.ClientVisualShaders;
+import com.example.akaishi.forbidden.visual.api.client.ClientVisualBudget;
+import com.example.akaishi.forbidden.visual.api.client.render.ClientVisualShaders;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.client.event.RenderLevelStageEvent;
+import com.example.akaishi.forbidden.visual.api.client.render.PostCompositeLayer;
 import org.joml.Matrix4f;
 
 import static com.example.akaishi.forbidden.forge.magic.visual.ancient.AncientStrokes.*;
@@ -54,24 +54,24 @@ final class AncientMendVisual implements AncientFxDirector.Effect {
     private float life() { return Math.max(1, event.p0()); }
 
     @Override
-    public void render(ClientLevel level, RenderLevelStageEvent frame, MultiBufferSource.BufferSource buffers) {
+    public void render(ClientLevel level, PostCompositeLayer.Frame frame, MultiBufferSource.BufferSource buffers) {
         if (event == null) return;
         if (!ClientVisualShaders.available(ForbiddenVisualShaders.VERDANT_WEAVE)) {
             fallback.render(level, frame, buffers);
             return;
         }
         if (event.phase() != AncientSpellFx.Phase.HIT) return;
-        float partial = frame.getPartialTick();
+        float partial = frame.partialTick();
         float age = (float) (level.getGameTime() - event.worldTick()) + partial;
         float life = life();
         if (age < 0 || age >= life) return;
         LivingEntity target = level.getEntity(event.targetId()) instanceof LivingEntity living ? living : null;
         if (target == null) return;
-        Vec3 camera = frame.getCamera().getPosition();
+        Vec3 camera = frame.camera().getPosition();
         Vec3 feet = target.getPosition(partial);
         float detail = ClientVisualBudget.detailScale(level, feet);
         if (detail <= 0) return;
-        Matrix4f view = new Matrix4f(frame.getPoseStack().last().pose());
+        Matrix4f view = new Matrix4f(frame.poseStack().last().pose());
         var minecraft = Minecraft.getInstance();
         boolean self = target == minecraft.player && minecraft.options.getCameraType().isFirstPerson();
         float near = self ? .4f : 1f;

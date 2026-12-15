@@ -8,8 +8,8 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import net.minecraft.client.renderer.MultiBufferSource;
 import org.joml.Matrix4f;
-import com.ssakuracotero.umbralib.api.client.geometry.EnergyGeometry;
-import com.ssakuracotero.umbralib.api.client.render.EnergyRenderTypes;
+import com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry;
+import com.example.akaishi.forbidden.visual.api.client.render.EnergyRenderTypes;
 
 /** Draws the four fixed physical-slot layers as an animated 3D spell circle. */
 public final class SpellCircleLayerPainter {

@@ -4,12 +4,12 @@ import com.example.akaishi.forbidden.forge.client.visual.ForbiddenVisualMaterial
 import com.example.akaishi.forbidden.forge.client.visual.ForbiddenVisualShaders;
 import com.example.akaishi.forbidden.magic.ancient.AncientSpellFx;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.ssakuracotero.umbralib.api.client.render.ClientVisualShaders;
+import com.example.akaishi.forbidden.visual.api.client.render.ClientVisualShaders;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.client.event.RenderLevelStageEvent;
+import com.example.akaishi.forbidden.visual.api.client.render.PostCompositeLayer;
 import org.joml.Matrix4f;
 
 import static com.example.akaishi.forbidden.forge.magic.visual.ancient.AncientStrokes.*;
@@ -30,12 +30,12 @@ final class AncientArmorSplinterVisual {
     private AncientArmorSplinterVisual() { }
 
     /** outlet、impact 为世界坐标；outlet 可为 null（施法者不可见）。 */
-    static boolean strike(RenderLevelStageEvent frame, MultiBufferSource buffers, AncientSpellFx event, Vec3 outlet,
+    static boolean strike(PostCompositeLayer.Frame frame, MultiBufferSource buffers, AncientSpellFx event, Vec3 outlet,
                           Vec3 impact, float age, float detail, int ink) {
         if (!ClientVisualShaders.available(ForbiddenVisualShaders.FRACTURE_RIFT)) return false;
         if (age < 0 || age >= STRIKE_LIFE) return true;
-        Vec3 camera = frame.getCamera().getPosition();
-        Matrix4f view = new Matrix4f(frame.getPoseStack().last().pose());
+        Vec3 camera = frame.camera().getPosition();
+        Matrix4f view = new Matrix4f(frame.poseStack().last().pose());
         if (outlet != null && age < 6 && outlet.distanceToSqr(impact) > 1e-6) {
             float reach = smooth(age / 3);
             float retract = smooth((age - 4) / 2);
@@ -69,15 +69,15 @@ final class AncientArmorSplinterVisual {
         return true;
     }
 
-    static boolean plate(RenderLevelStageEvent frame, MultiBufferSource buffers, AncientSpellFx event,
+    static boolean plate(PostCompositeLayer.Frame frame, MultiBufferSource buffers, AncientSpellFx event,
                          LivingEntity target, Vec3 chest, double now, float age, float alpha, float detail, int ink) {
         if (!ClientVisualShaders.available(ForbiddenVisualShaders.FRACTURE_RIFT)) return false;
         if (alpha <= .005f) return true;
         var minecraft = Minecraft.getInstance();
         if (target != null && target == minecraft.player && minecraft.options.getCameraType().isFirstPerson()) return true;
-        Vec3 camera = frame.getCamera().getPosition();
+        Vec3 camera = frame.camera().getPosition();
         if (chest.distanceToSqr(camera) > 24 * 24) return true;
-        Matrix4f view = new Matrix4f(frame.getPoseStack().last().pose());
+        Matrix4f view = new Matrix4f(frame.poseStack().last().pose());
         Vec3 toward = new Vec3(camera.x - chest.x, 0, camera.z - chest.z);
         toward = toward.lengthSqr() < 1e-6 ? new Vec3(0, 0, 1) : toward.normalize();
         float width = target == null ? .6f : target.getBbWidth();

@@ -4,12 +4,12 @@ import com.example.akaishi.forbidden.forge.client.visual.ForbiddenVisualMaterial
 import com.example.akaishi.forbidden.forge.client.visual.ForbiddenVisualShaders;
 import com.example.akaishi.forbidden.magic.ancient.AncientSpellFx;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.ssakuracotero.umbralib.api.client.render.ClientVisualShaders;
+import com.example.akaishi.forbidden.visual.api.client.render.ClientVisualShaders;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.client.event.RenderLevelStageEvent;
+import com.example.akaishi.forbidden.visual.api.client.render.PostCompositeLayer;
 import org.joml.Matrix4f;
 
 import static com.example.akaishi.forbidden.forge.magic.visual.ancient.AncientStrokes.*;
@@ -37,12 +37,12 @@ final class AncientBindVineVisual {
     }
 
     /** outlet、impact 为世界坐标；outlet 可为 null（施法者不可见）。 */
-    static boolean strike(RenderLevelStageEvent frame, MultiBufferSource buffers, AncientSpellFx event, Vec3 outlet,
+    static boolean strike(PostCompositeLayer.Frame frame, MultiBufferSource buffers, AncientSpellFx event, Vec3 outlet,
                           Vec3 impact, float age, int ink) {
         if (!available()) return false;
         if (outlet == null || age < 0 || age >= STRIKE_LIFE || outlet.distanceToSqr(impact) < 1e-6) return true;
-        Vec3 camera = frame.getCamera().getPosition();
-        Matrix4f view = new Matrix4f(frame.getPoseStack().last().pose());
+        Vec3 camera = frame.camera().getPosition();
+        Matrix4f view = new Matrix4f(frame.poseStack().last().pose());
         Vec3 span = impact.subtract(outlet);
         double length = span.length();
         Vec3 dir = span.scale(1 / length);
@@ -68,12 +68,12 @@ final class AncientBindVineVisual {
         return true;
     }
 
-    static boolean hold(RenderLevelStageEvent frame, MultiBufferSource buffers, AncientSpellFx event, LivingEntity target,
+    static boolean hold(PostCompositeLayer.Frame frame, MultiBufferSource buffers, AncientSpellFx event, LivingEntity target,
                         Vec3 feet, double now, float age, float alpha, float detail, int ink) {
         if (!available()) return false;
         float grow = smooth((age - GROW_DELAY) / GROW);
         if (alpha <= .005f || grow <= 0) return true;
-        Vec3 camera = frame.getCamera().getPosition();
+        Vec3 camera = frame.camera().getPosition();
         if (feet.distanceToSqr(camera) > 32 * 32) return true;
         float near = self(target) ? .5f : 1f;
         float width = target == null ? .6f : target.getBbWidth();
@@ -81,7 +81,7 @@ final class AncientBindVineVisual {
         double radius = width * .5 + .12, rise = .7 * height;
         double spin = event.instance() * 37 + now;
         int n = detail <= .5f ? 10 : 18;
-        Matrix4f view = new Matrix4f(frame.getPoseStack().last().pose());
+        Matrix4f view = new Matrix4f(frame.poseStack().last().pose());
         VertexConsumer vine = buffer(buffers, ForbiddenVisualMaterials.VERDANT_VINE);
         Vec3[][] strands = new Vec3[2][];
         for (int strand = 0; strand < 2; strand++) {
@@ -114,14 +114,14 @@ final class AncientBindVineVisual {
         return true;
     }
 
-    static boolean loosen(RenderLevelStageEvent frame, MultiBufferSource buffers, AncientSpellFx event,
+    static boolean loosen(PostCompositeLayer.Frame frame, MultiBufferSource buffers, AncientSpellFx event,
                           LivingEntity target, float partial, float age, float detail, int ink) {
         if (!available()) return false;
         if (age < 0 || age >= LOOSEN_LIFE) return true;
-        Vec3 camera = frame.getCamera().getPosition();
+        Vec3 camera = frame.camera().getPosition();
         Vec3 feet = target.getPosition(partial);
         if (feet.distanceToSqr(camera) > 32 * 32) return true;
-        Matrix4f view = new Matrix4f(frame.getPoseStack().last().pose());
+        Matrix4f view = new Matrix4f(frame.poseStack().last().pose());
         float near = self(target) ? .5f : 1f;
         float s = smooth(age / LOOSEN_LIFE);
         float fade = 1 - s;

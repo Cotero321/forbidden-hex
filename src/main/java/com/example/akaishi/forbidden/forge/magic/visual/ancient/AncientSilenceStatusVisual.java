@@ -3,12 +3,12 @@ package com.example.akaishi.forbidden.forge.magic.visual.ancient;
 import com.example.akaishi.forbidden.forge.client.visual.ForbiddenVisualMaterials;
 import com.example.akaishi.forbidden.forge.client.visual.ForbiddenVisualShaders;
 import com.example.akaishi.forbidden.magic.ancient.AncientSpellFx;
-import com.ssakuracotero.umbralib.api.client.render.ClientVisualShaders;
+import com.example.akaishi.forbidden.visual.api.client.render.ClientVisualShaders;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.client.event.RenderLevelStageEvent;
+import com.example.akaishi.forbidden.visual.api.client.render.PostCompositeLayer;
 import org.joml.Matrix4f;
 
 import static com.example.akaishi.forbidden.forge.magic.visual.ancient.AncientStrokes.*;
@@ -31,13 +31,13 @@ final class AncientSilenceStatusVisual {
 
     private AncientSilenceStatusVisual() { }
 
-    static boolean render(RenderLevelStageEvent frame, MultiBufferSource buffers, AncientSpellFx event,
+    static boolean render(PostCompositeLayer.Frame frame, MultiBufferSource buffers, AncientSpellFx event,
                           LivingEntity target, Vec3 feet, Vec3 head, Vec3 look, double now, float age, float alpha,
                           float detail, int ink) {
         if (!ClientVisualShaders.available(ForbiddenVisualShaders.SILENCE_LOCK)) return false;
         if (alpha <= .005f) return true;
-        Vec3 camera = frame.getCamera().getPosition();
-        Matrix4f view = new Matrix4f(frame.getPoseStack().last().pose());
+        Vec3 camera = frame.camera().getPosition();
+        Matrix4f view = new Matrix4f(frame.poseStack().last().pose());
         float close = smooth(age / 4);
         float spin = (float) (event.instance() * .41) + (float) Math.toRadians(45 * close) + (float) (now * .01);
 

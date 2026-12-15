@@ -33,7 +33,7 @@ import org.joml.Vector3f;
 
 import java.util.Map;
 import java.util.WeakHashMap;
-import com.ssakuracotero.umbralib.api.math.FxEnvelope;
+import com.example.akaishi.forbidden.visual.api.math.FxEnvelope;
 
 /** The hands and the blade use the same grip coordinates in each render pass. */
 @Mod.EventBusSubscriber(modid = "forbidden_hex", value = Dist.CLIENT)
@@ -462,7 +462,7 @@ public final class AncientCombatPose {
     public static boolean holdsBladeForFlash(LivingEntity entity) { return holdsBlade(entity); }
 
     /**
-     * UmbralLib only consults the blade while one is held, so a swing with something else and no blade in either
+     * The local visual library only consults the blade while one is held, so a swing with something else and no blade in either
      * hand no longer reaches {@link #onSwing}. Drop that player's stroke cycle here, as onSwing would have.
      */
     @SubscribeEvent
@@ -472,7 +472,7 @@ public final class AncientCombatPose {
         CONFIRMED.keySet().removeIf(player -> player.swinging && !holdsBlade(player));
     }
 
-    /** One first-person hand of the local player, called by UmbralLib; {@code true} skips vanilla for this hand. */
+    /** One first-person hand of the local player, called by the local visual library; {@code true} skips vanilla for this hand. */
     static boolean firstPerson(InteractionHand hand, ItemStack stack, float partial, PoseStack pose,
                                MultiBufferSource buffers, int light) {
         var client = Minecraft.getInstance();

@@ -1,9 +1,9 @@
 package com.example.akaishi.forbidden.forge.client.cinematic;
 
-import com.ssakuracotero.umbralib.api.client.geometry.EnergyGeometry;
-import com.ssakuracotero.umbralib.api.client.render.ClientVisualShaders;
-import com.ssakuracotero.umbralib.api.client.render.VisualMaterials;
-import com.ssakuracotero.umbralib.api.material.VisualMaterial;
+import com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry;
+import com.example.akaishi.forbidden.visual.api.client.render.ClientVisualShaders;
+import com.example.akaishi.forbidden.visual.api.client.render.VisualMaterials;
+import com.example.akaishi.forbidden.visual.api.material.VisualMaterial;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;

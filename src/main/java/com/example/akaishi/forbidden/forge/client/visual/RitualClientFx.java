@@ -13,27 +13,22 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.Tesselator;
-import com.mojang.math.Axis;
-import com.ssakuracotero.umbralib.api.client.ClientVisualBudget;
-import com.ssakuracotero.umbralib.api.client.particle.GlowMoteParticle;
-import com.ssakuracotero.umbralib.api.client.render.PostComposite;
-import com.ssakuracotero.umbralib.api.client.render.PostCompositeLayer;
-import com.ssakuracotero.umbralib.api.client.render.VisualSigilRenderer;
-import com.ssakuracotero.umbralib.api.math.VisualColor;
-import com.ssakuracotero.umbralib.api.particle.GlowMoteOptions;
+import com.example.akaishi.forbidden.visual.api.client.ClientVisualBudget;
+import com.example.akaishi.forbidden.visual.api.client.particle.GlowMoteParticle;
+import com.example.akaishi.forbidden.visual.api.client.render.PostComposite;
+import com.example.akaishi.forbidden.visual.api.client.render.VisualSigilRenderer;
+import com.example.akaishi.forbidden.visual.api.math.VisualColor;
+import com.example.akaishi.forbidden.visual.api.particle.GlowMoteOptions;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.Particle;
 import net.minecraft.client.renderer.GameRenderer;
-import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.RandomSource;
-import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
@@ -43,7 +38,6 @@ import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import org.jetbrains.annotations.Nullable;
-import org.joml.Matrix4f;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL14;
 
@@ -78,27 +72,6 @@ public final class RitualClientFx implements RitualFxHooks.Client {
     private static final List<Particle> GLOW = new ArrayList<>();
     private static GlowMoteParticle.Provider glowProvider;
     private static ClientLevel glowLevel;
-    private static final PostCompositeLayer COMPOSITE = new PostCompositeLayer() {
-        @Override
-        public void render(Frame frame) {
-            Matrix4f projection = new Matrix4f(RenderSystem.getProjectionMatrix());
-            var sorting = RenderSystem.getVertexSorting();
-            PoseStack modelView = RenderSystem.getModelViewStack();
-            modelView.pushPose();
-            try {
-                RenderSystem.setProjectionMatrix(frame.projection(), sorting);
-                modelView.setIdentity();
-                RenderSystem.applyModelViewMatrix();
-                renderScene(frame.level(), frame.poseStack(), frame.camera(), frame.partialTick());
-                ChalkSheen.flush(frame.level());
-            } finally {
-                modelView.popPose();
-                RenderSystem.applyModelViewMatrix();
-                RenderSystem.setProjectionMatrix(projection, sorting);
-            }
-        }
-    };
-
     private static final RandomSource RANDOM = RandomSource.create();
     private static final RitualStabilizerKind[] KINDS = RitualStabilizerKind.values();
 
@@ -115,7 +88,7 @@ public final class RitualClientFx implements RitualFxHooks.Client {
     private static final int CHANNEL_FLIGHT_TICKS = 18;
     private static final double CHANNEL_MAX_PER_TICK = 4d;
     /** 第 6 条。 */
-    private static final int ABSORB_FLIGHT_TICKS = 20;
+    private static final int ABSORB_FLIGHT_TICKS = RitualOfferingFlight.TICKS;
     private static final int ABSORB_SETTLE_TICKS = 6;
     private static final int ABSORB_STAGGER_TICKS = 5;
     /** 第 9 条。 */
@@ -206,12 +179,21 @@ public final class RitualClientFx implements RitualFxHooks.Client {
         TRACKS.remove(core);
         if (!(core.getLevel() instanceof ClientLevel level)) return;
         boolean success = outcome == RitualFxHooks.END_SUCCESS;
+        if (!success) {
+            RitualReplay.cancel(level, core.getBlockPos());
+            JOBS.removeIf(job -> job.kind() == Kind.ABSORB && job.level() == level
+                    && job.core().equals(core.getBlockPos()));
+        }
         queue(new Job(level, core.getBlockPos().immutable(), level.getGameTime(), success ? 1 : BACKLASH_TICKS,
                 success ? Kind.RELEASE : Kind.BACKLASH, -1, ItemStack.EMPTY, core.fxCategory()));
     }
 
     private static void queue(Job job) {
-        if (JOBS.size() < MAX_JOBS) JOBS.add(job);
+        if (JOBS.size() >= MAX_JOBS) return;
+        JOBS.add(job);
+        if (job.kind() == Kind.ABSORB && !net.minecraftforge.fml.loading.FMLEnvironment.production)
+            RitualReplay.record(job.level(), job.core(), job.start(), pedestalPoint(job),
+                    corePoint(base(job.core())), job.item());
     }
 
     @Override
@@ -239,7 +221,15 @@ public final class RitualClientFx implements RitualFxHooks.Client {
 
     public static void bindGlowProvider(GlowMoteParticle.Provider provider) {
         glowProvider = provider;
-        PostComposite.register(new ResourceLocation(AkaishiMod.MOD_ID, "ritual_fx"), COMPOSITE);
+    }
+
+    public static void registerWorld() {
+        PostComposite.registerWorld(new ResourceLocation(AkaishiMod.MOD_ID, "ritual_fx"),
+                () -> !TRACKS.isEmpty() || !JOBS.isEmpty() || !GLOW.isEmpty()
+                        || !RitualFeatherAfterimage.isEmpty() || ChalkSheen.hasPending(), frame -> {
+            renderScene(frame.level(), frame.poseStack(), frame.camera(), frame.partialTick());
+            if (PostComposite.inScope()) ChalkSheen.flush(frame.level());
+        });
     }
 
     private static void clear() {
@@ -289,7 +279,13 @@ public final class RitualClientFx implements RitualFxHooks.Client {
             }
             running(level, core, entry.getValue(), now);
         }
-        JOBS.removeIf(job -> job.level() != level || now - job.start() >= job.duration());
+        JOBS.removeIf(job -> {
+            if (job.level() != level || now - job.start() >= job.duration()) return true;
+            if (job.kind() != Kind.ABSORB || level.hasChunkAt(job.core())
+                    && level.getBlockEntity(job.core()) instanceof RitualCoreBlockEntity) return false;
+            if (!net.minecraftforge.fml.loading.FMLEnvironment.production) RitualReplay.cancel(level, job.core());
+            return true;
+        });
         for (Job job : JOBS) {
             long age = now - job.start();
             if (age < 0) continue;
@@ -619,13 +615,7 @@ public final class RitualClientFx implements RitualFxHooks.Client {
 
     /** 二次贝塞尔，中点抬高 0.6 格；进度二次缓入（同预览）。 */
     private static Vec3 absorbPoint(Job job, float age) {
-        double s = Math.max(0d, Math.min(1d, age / ABSORB_FLIGHT_TICKS));
-        double t = s * s;
-        Vec3 a = pedestalPoint(job);
-        Vec3 b = corePoint(base(job.core()));
-        Vec3 m = a.add(b).scale(0.5d).add(0d, 0.6d, 0d);
-        double u = 1d - t;
-        return a.scale(u * u).add(m.scale(2d * u * t)).add(b.scale(t * t));
+        return RitualOfferingFlight.point(pedestalPoint(job), corePoint(base(job.core())), age);
     }
 
     // ------------------------------------------------------------------ 第 9 条 失败反冲
@@ -690,8 +680,6 @@ public final class RitualClientFx implements RitualFxHooks.Client {
     @SubscribeEvent
     public static void render(RenderLevelStageEvent event) {
         if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_SOLID_BLOCKS) ChalkSheen.beginFrame();
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES || PostComposite.deferred()) return;
-        renderScene(Minecraft.getInstance().level, event.getPoseStack(), event.getCamera(), event.getPartialTick());
     }
 
     private static void renderScene(@Nullable ClientLevel level, PoseStack pose, Camera view, float partialTick) {
@@ -724,7 +712,8 @@ public final class RitualClientFx implements RitualFxHooks.Client {
             if (job.kind() != Kind.ABSORB || job.level() != level) continue;
             float age = (float) (now - job.start());
             if (age < 0f || age >= ABSORB_FLIGHT_TICKS) continue;
-            absorbItem(level, job, pose, camera, age);
+            RitualOfferingFlight.draw(level, BUFFER, pose, camera, job.item(), pedestalPoint(job),
+                    corePoint(base(job.core())), age, true);
         }
     }
 
@@ -780,28 +769,9 @@ public final class RitualClientFx implements RitualFxHooks.Client {
         pose.pushPose();
         try {
             pose.translate(offset.x, offset.y, offset.z);
-            VisualSigilRenderer.paintRing(pose, BUFFER.getBuffer(VisualSigilRenderer.ringType()), 1.66f, 0.19f,
+            int vertices = VisualSigilRenderer.paintRing(pose, BUFFER.getBuffer(VisualSigilRenderer.ringType()), 1.66f, 0.19f,
                     detail >= 0.7f ? 8 : 4, 1f, 0.35f + 0.10f * (float) Math.sin(Math.PI * 2d * age / 20d), rgb, 0f);
-        } finally {
-            pose.popPose();
-            BUFFER.endBatch();
-        }
-    }
-
-    /** 飞行中的祭品：原版物品渲染，边飞边缩小（同预览 absorbItem）。 */
-    private static void absorbItem(ClientLevel level, Job job, PoseStack pose, Vec3 camera, float age) {
-        double s = Math.max(0d, Math.min(1d, age / ABSORB_FLIGHT_TICKS));
-        float scale = (float) (0.45d + (0.12d - 0.45d) * s * s);
-        Vec3 at = absorbPoint(job, age);
-        Vec3 offset = at.subtract(camera);
-        int light = LevelRenderer.getLightColor(level, BlockPos.containing(at));
-        pose.pushPose();
-        try {
-            pose.translate(offset.x, offset.y, offset.z);
-            pose.mulPose(Axis.YP.rotationDegrees(age * 18f));
-            pose.scale(scale, scale, scale);
-            Minecraft.getInstance().getItemRenderer().renderStatic(job.item(), ItemDisplayContext.FIXED, light,
-                    OverlayTexture.NO_OVERLAY, pose, BUFFER, level, 0);
+            PostComposite.sample("ritual-hold", vertices);
         } finally {
             pose.popPose();
             BUFFER.endBatch();

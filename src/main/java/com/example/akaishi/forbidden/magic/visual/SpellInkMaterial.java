@@ -29,6 +29,6 @@ public record SpellInkMaterial(float flowSpeed, float turbulence, float elongati
 
     /** Delegates to the visual library's identical blend so ink colours stay unchanged. */
     public static int mix(int a, int b, float factor) {
-        return com.ssakuracotero.umbralib.api.math.VisualMath.mixRgb(a, b, factor);
+        return com.example.akaishi.forbidden.visual.api.math.VisualMath.mixRgb(a, b, factor);
     }
 }

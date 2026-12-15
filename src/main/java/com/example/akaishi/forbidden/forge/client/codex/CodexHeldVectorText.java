@@ -2,9 +2,9 @@ package com.example.akaishi.forbidden.forge.client.codex;
 
 import com.example.akaishi.AkaishiMod;
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.ssakuracotero.umbralib.api.client.text.VectorFont;
-import com.ssakuracotero.umbralib.api.client.text.VectorFonts;
-import com.ssakuracotero.umbralib.api.client.text.VectorText;
+import com.example.akaishi.forbidden.visual.api.client.text.VectorFont;
+import com.example.akaishi.forbidden.visual.api.client.text.VectorFonts;
+import com.example.akaishi.forbidden.visual.api.client.text.VectorText;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.screens.ChatScreen;

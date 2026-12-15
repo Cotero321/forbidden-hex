@@ -1,5 +1,7 @@
 package com.example.akaishi.forbidden.forge.magic.visual;
 
+import com.example.akaishi.forbidden.visual.api.client.render.PostComposite;
+import com.example.akaishi.forbidden.visual.api.client.render.VisualRenderTypes;
 import com.example.akaishi.forbidden.magic.table.MagicGlyphs;
 import com.example.akaishi.forbidden.magic.table.MagicIds;
 import com.example.akaishi.forbidden.magic.visual.SpellCircleAnimation;
@@ -14,8 +16,8 @@ import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.network.chat.Component;
 import org.joml.Matrix4f;
-import com.ssakuracotero.umbralib.api.client.geometry.EnergyGeometry;
-import com.ssakuracotero.umbralib.api.client.render.EnergyRenderTypes;
+import com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry;
+import com.example.akaishi.forbidden.visual.api.client.render.EnergyRenderTypes;
 
 /** Fine-line seals and real word glyphs, shared by standing and placed circles. */
 public final class SpellCircleArt {
@@ -448,6 +450,9 @@ public final class SpellCircleArt {
         if (!Float.isFinite(height) || height <= 0f || !Float.isFinite(alpha) || alpha <= 0.01f) return;
         Component glyph = MagicGlyphs.component(word);
         if (glyph.getString().isEmpty()) return;
+        // Font batches have their own vertex format. Keep it, but never write scene depth on replay.
+        MultiBufferSource target = PostComposite.inScope()
+                ? type -> buffers.getBuffer(VisualRenderTypes.compositedEntity(type)) : buffers;
         float scale = height / 12f;
         int argb = Math.max(4, Math.min(255, Math.round(alpha * 255f))) << 24 | (color & 0xFFFFFF);
         for (int side = 0; side < 2; side++) {
@@ -456,7 +461,7 @@ public final class SpellCircleArt {
             poses.translate(0f, 0f, 0.001f);
             poses.scale(scale, -scale, scale);
             font.drawInBatch(glyph, -font.width(glyph) * 0.5f, -3f, argb,
-                    false, poses.last().pose(), buffers, Font.DisplayMode.NORMAL, 0, LightTexture.FULL_BRIGHT);
+                    false, poses.last().pose(), target, Font.DisplayMode.NORMAL, 0, LightTexture.FULL_BRIGHT);
             poses.popPose();
         }
     }

@@ -6,8 +6,8 @@ import com.example.akaishi.forbidden.magic.visual.SpellVisual;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.world.phys.Vec3;
-import com.ssakuracotero.umbralib.api.client.render.EnergyRenderTypes;
-import com.ssakuracotero.umbralib.api.client.geometry.VolumeGeometry;
+import com.example.akaishi.forbidden.visual.api.client.render.EnergyRenderTypes;
+import com.example.akaishi.forbidden.visual.api.client.geometry.VolumeGeometry;
 
 /** 束流和连接共享源结构，端点始终使用实际施法位置。 */
 public final class SpellStreamPainter {

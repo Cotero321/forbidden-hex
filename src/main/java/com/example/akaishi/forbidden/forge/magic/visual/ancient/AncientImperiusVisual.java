@@ -7,11 +7,11 @@ import com.example.akaishi.forbidden.magic.particle.AkaishiMagicParticles;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
-import com.ssakuracotero.umbralib.api.client.ClientVisualBudget;
-import com.ssakuracotero.umbralib.api.client.FxAnchor;
-import com.ssakuracotero.umbralib.api.client.geometry.EnergyGeometry;
-import com.ssakuracotero.umbralib.api.client.render.ClientVisualShaders;
-import com.ssakuracotero.umbralib.api.client.render.EnergyRenderTypes;
+import com.example.akaishi.forbidden.visual.api.client.ClientVisualBudget;
+import com.example.akaishi.forbidden.visual.api.client.FxAnchor;
+import com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry;
+import com.example.akaishi.forbidden.visual.api.client.render.ClientVisualShaders;
+import com.example.akaishi.forbidden.visual.api.client.render.EnergyRenderTypes;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -21,7 +21,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.client.event.RenderLevelStageEvent;
+import com.example.akaishi.forbidden.visual.api.client.render.PostCompositeLayer;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
@@ -70,7 +70,7 @@ final class AncientImperiusVisual {
         }
     }
 
-    private record Ctx(RenderLevelStageEvent frame, MultiBufferSource.BufferSource buffers, Vec3 camera, double now,
+    private record Ctx(PostCompositeLayer.Frame frame, MultiBufferSource.BufferSource buffers, Vec3 camera, double now,
                        float age, float alpha, float stop, float detail, float remaining, boolean custom) {
         boolean warning() { return remaining <= WARNING; }
         float beat() { return (float) (((now % BEAT) + BEAT) % BEAT / BEAT); }
@@ -78,20 +78,20 @@ final class AncientImperiusVisual {
         VertexConsumer material(ResourceLocation id) {
             return custom ? buffers.getBuffer(EnergyRenderTypes.material(id, EnergyGeometry.WHITE)) : energy();
         }
-        Matrix4f view() { return frame.getPoseStack().last().pose(); }
+        Matrix4f view() { return frame.poseStack().last().pose(); }
     }
 
-    static void render(ClientLevel level, RenderLevelStageEvent frame, MultiBufferSource.BufferSource buffers,
+    static void render(ClientLevel level, PostCompositeLayer.Frame frame, MultiBufferSource.BufferSource buffers,
                        AncientSpellFx event, LivingEntity target, double now, float age, float alpha, boolean stopping,
                        float detail) {
         if (target == null || !target.isAlive() || detail <= 0 || alpha <= 0) return;
-        float partial = frame.getPartialTick();
-        Vec3 camera = frame.getCamera().getPosition();
+        float partial = frame.partialTick();
+        Vec3 camera = frame.camera().getPosition();
         Vec3 outlet = null;
         if (event.p1() != 0) {
             var owner = Minecraft.getInstance().player;
             if (owner == null || owner.getId() != event.casterId()) return;
-            outlet = FxAnchor.outlet(level, owner, event.hand(), frame.getPoseStack(), frame.getProjectionMatrix(), camera, partial);
+            outlet = FxAnchor.outlet(level, owner, event.hand(), frame.poseStack(), frame.projection(), camera, partial);
         }
         float remaining = event.p0() > 0 ? event.p0() - (float) (now - event.worldTick()) : Float.MAX_VALUE;
         var ctx = new Ctx(frame, buffers, camera, now, age, alpha, stopping ? Mth.clamp(1 - alpha, 0, 1) : 0, detail,
@@ -172,7 +172,7 @@ final class AncientImperiusVisual {
         float alpha = appear * c.alpha();
         float spin = (float) (c.now() / 20 * 12);
         int lit = c.warning() ? Mth.clamp(Mth.ceil(c.remaining() / WARNING * 6), 0, 6) : 6;
-        PoseStack pose = c.frame().getPoseStack();
+        PoseStack pose = c.frame().poseStack();
         pose.pushPose();
         Vec3 at = body.feet().add(0, .045, 0).subtract(c.camera());
         pose.translate(at.x, at.y, at.z);
@@ -235,7 +235,7 @@ final class AncientImperiusVisual {
         Vec3 base = chest.lerp(crown, rise);
         float flare = gauss(c.beat(), .95, .06);
         float width = .34f * size, height = .52f * size;
-        Camera camera = c.frame().getCamera();
+        Camera camera = c.frame().camera();
         Vec3 left = vec(camera.getLeftVector()), up = vec(camera.getUpVector());
         int tint = mix(INK, SOUL_WHITE, .25f + .3f * flare);
         if (c.custom()) {
@@ -248,7 +248,7 @@ final class AncientImperiusVisual {
             emit(out, view, c.camera(), bottom.add(half).add(top), 0, 1, tint, alpha);
             return;
         }
-        PoseStack pose = c.frame().getPoseStack();
+        PoseStack pose = c.frame().poseStack();
         pose.pushPose();
         Vec3 at = base.add(up.scale(height * .25)).subtract(c.camera());
         pose.translate(at.x, at.y, at.z);
@@ -298,7 +298,7 @@ final class AncientImperiusVisual {
             }
         }
 
-        Camera camera = c.frame().getCamera();
+        Camera camera = c.frame().camera();
         Vec3 left = vec(camera.getLeftVector()), up = vec(camera.getUpVector());
         VertexConsumer tips = c.energy();
         float tipSize = (float) Math.max(.09 * scale, MIN_BAR * 1.6 * center.distanceTo(c.camera()));

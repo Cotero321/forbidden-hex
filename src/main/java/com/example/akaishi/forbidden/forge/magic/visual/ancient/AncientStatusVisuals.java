@@ -1,8 +1,8 @@
 package com.example.akaishi.forbidden.forge.magic.visual.ancient;
 
-import com.ssakuracotero.umbralib.api.client.ClientVisualBudget;
-import com.ssakuracotero.umbralib.api.client.geometry.EnergyGeometry;
-import com.ssakuracotero.umbralib.api.client.render.EnergyRenderTypes;
+import com.example.akaishi.forbidden.visual.api.client.ClientVisualBudget;
+import com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry;
+import com.example.akaishi.forbidden.visual.api.client.render.EnergyRenderTypes;
 import com.example.akaishi.forbidden.magic.ancient.AncientSpell;
 import com.example.akaishi.forbidden.magic.ancient.AncientSpellFx;
 import com.example.akaishi.forbidden.magic.ancient.AncientStatusFx;
@@ -17,11 +17,11 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.client.event.RenderLevelStageEvent;
+import com.example.akaishi.forbidden.visual.api.client.render.PostCompositeLayer;
 import org.joml.Quaternionf;
 
 import static com.example.akaishi.forbidden.magic.ancient.AncientSpellFx.Phase;
-import com.ssakuracotero.umbralib.api.client.FxAnchor;
+import com.example.akaishi.forbidden.visual.api.client.FxAnchor;
 
 public final class AncientStatusVisuals implements AncientFxDirector.Effect {
     private static final Vec3 UP = new Vec3(0, 1, 0);
@@ -143,18 +143,18 @@ public final class AncientStatusVisuals implements AncientFxDirector.Effect {
         return true;
     }
 
-    @Override public void render(ClientLevel level, RenderLevelStageEvent frame, MultiBufferSource.BufferSource buffers) {
+    @Override public void render(ClientLevel level, PostCompositeLayer.Frame frame, MultiBufferSource.BufferSource buffers) {
         if (event == null) return;
-        float partial = frame.getPartialTick();
+        float partial = frame.partialTick();
         double now = level.getGameTime() + (double)partial;
         if (now >= expiry || now < birth) return;
         var target = level.getEntity(event.targetId()) instanceof LivingEntity living ? living : null;
-        Vec3 camera = frame.getCamera().getPosition();
+        Vec3 camera = frame.camera().getPosition();
         Vec3 feet = target == null ? event.b() : target.getPosition(partial);
         float height = target == null ? 1.8f : target.getBbHeight();
         float detail = ClientVisualBudget.detailScale(level, event.nearest(camera));
         if (detail <= 0) return;
-        var paint = new Paint(frame.getPoseStack(), buffers.getBuffer(EnergyGeometry.energyType()), camera, frame.getCamera().rotation(), color);
+        var paint = new Paint(frame.poseStack(), buffers.getBuffer(EnergyGeometry.energyType()), camera, frame.camera().rotation(), color);
         float age = (float)(now - birth);
         float alpha = stop == Long.MAX_VALUE ? 1 : Mth.clamp((float)(expiry - now) / fadeTicks(), 0, 1);
         float remaining = payload() - (float)(now - event.worldTick());
@@ -398,7 +398,7 @@ public final class AncientStatusVisuals implements AncientFxDirector.Effect {
                 100 - 5 * age, .8f * Math.max(0, 1 - age / duration), false);
     }
 
-    private void counterSigil(Paint ink, RenderLevelStageEvent frame, LivingEntity wearer, Vec3 chest, Vec3 look,
+    private void counterSigil(Paint ink, PostCompositeLayer.Frame frame, LivingEntity wearer, Vec3 chest, Vec3 look,
                               float age, float remaining, float detail) {
         Paint dusk = new Paint(ink.pose, ink.surface, ink.camera, ink.cameraRotation, 0x1c3f53);
         Paint blue = new Paint(ink.pose, ink.surface, ink.camera, ink.cameraRotation, 0x64b3cf);
@@ -410,16 +410,16 @@ public final class AncientStatusVisuals implements AncientFxDirector.Effect {
         if (stop != Long.MAX_VALUE || wearer == null || !wearer.isAlive()) return;
         boolean spent = event.phase() == Phase.PULSE;
         var client = Minecraft.getInstance();
-        boolean firstPerson = wearer == client.player && frame.getCamera().getEntity() == wearer
+        boolean firstPerson = wearer == client.player && frame.camera().getEntity() == wearer
                 && client.options.getCameraType().isFirstPerson();
         int offHand = wearer.getMainArm() == net.minecraft.world.entity.HumanoidArm.RIGHT ? 1 : -1;
         float size = firstPerson ? .145f : .26f;
         float hover = spent ? 0 : Mth.sin(age * .19f);
         Vec3 point;
         if (firstPerson) {
-            Vec3 forward = new Vec3(frame.getCamera().getLookVector());
-            Vec3 left = new Vec3(frame.getCamera().getLeftVector());
-            Vec3 up = new Vec3(frame.getCamera().getUpVector());
+            Vec3 forward = new Vec3(frame.camera().getLookVector());
+            Vec3 left = new Vec3(frame.camera().getLeftVector());
+            Vec3 up = new Vec3(frame.camera().getUpVector());
             point = ink.camera.add(forward.scale(1.08)).add(left.scale(offHand * .60)).add(up.scale(-.325 + hover * .016));
         } else {
             Vec3 forward = look.multiply(1, 0, 1).normalize();

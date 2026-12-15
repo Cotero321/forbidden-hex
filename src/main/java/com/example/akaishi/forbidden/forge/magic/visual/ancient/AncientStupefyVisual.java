@@ -5,14 +5,14 @@ import com.example.akaishi.forbidden.forge.client.visual.ForbiddenVisualShaders;
 import com.example.akaishi.forbidden.magic.ancient.AncientFields.Cue;
 import com.example.akaishi.forbidden.magic.ancient.AncientSpellFx;
 import com.example.akaishi.forbidden.magic.table.MagicInkTable;
-import com.ssakuracotero.umbralib.api.client.ClientVisualBudget;
-import com.ssakuracotero.umbralib.api.client.FxAnchor;
-import com.ssakuracotero.umbralib.api.client.render.ClientVisualShaders;
+import com.example.akaishi.forbidden.visual.api.client.ClientVisualBudget;
+import com.example.akaishi.forbidden.visual.api.client.FxAnchor;
+import com.example.akaishi.forbidden.visual.api.client.render.ClientVisualShaders;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.client.event.RenderLevelStageEvent;
+import com.example.akaishi.forbidden.visual.api.client.render.PostCompositeLayer;
 import org.joml.Matrix4f;
 
 import static com.example.akaishi.forbidden.forge.magic.visual.ancient.AncientStrokes.*;
@@ -53,28 +53,28 @@ final class AncientStupefyVisual implements AncientFxDirector.Effect {
     }
 
     @Override
-    public void render(ClientLevel level, RenderLevelStageEvent frame, MultiBufferSource.BufferSource buffers) {
+    public void render(ClientLevel level, PostCompositeLayer.Frame frame, MultiBufferSource.BufferSource buffers) {
         if (event == null) return;
         if (!ClientVisualShaders.available(ForbiddenVisualShaders.STUPEFY_STAR)) {
             fallback.render(level, frame, buffers);
             return;
         }
-        float partial = frame.getPartialTick();
+        float partial = frame.partialTick();
         float age = (float) (level.getGameTime() - event.worldTick()) + partial;
         if (age < 0 || age >= LIFE) return;
-        Vec3 camera = frame.getCamera().getPosition();
+        Vec3 camera = frame.camera().getPosition();
         float detail = ClientVisualBudget.detailScale(level, event.nearest(camera));
         if (detail <= 0) return;
 
         Vec3 start = event.a(), end = event.b();
         if (level.getEntity(event.casterId()) instanceof LivingEntity caster) {
-            Vec3 tip = FxAnchor.outlet(level, caster, event.hand(), frame.getPoseStack(), frame.getProjectionMatrix(),
+            Vec3 tip = FxAnchor.outlet(level, caster, event.hand(), frame.poseStack(), frame.projection(),
                     camera, partial);
             if (tip != null) start = tip;
         }
         double length = start.distanceTo(end);
         if (length < .05) return;
-        Matrix4f view = new Matrix4f(frame.getPoseStack().last().pose());
+        Matrix4f view = new Matrix4f(frame.poseStack().last().pose());
 
         if (age < 4) {
             float reach = smooth(age);

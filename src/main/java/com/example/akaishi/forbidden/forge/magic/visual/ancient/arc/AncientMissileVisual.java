@@ -1,16 +1,16 @@
 package com.example.akaishi.forbidden.forge.magic.visual.ancient.arc;
 
-import com.ssakuracotero.umbralib.api.client.ClientVisualBudget;
-import com.ssakuracotero.umbralib.api.client.geometry.EnergyGeometry;
+import com.example.akaishi.forbidden.visual.api.client.ClientVisualBudget;
+import com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry;
 import com.example.akaishi.forbidden.forge.magic.visual.SpellImpactVfx;
-import com.ssakuracotero.umbralib.api.client.render.EnergyRenderTypes;
+import com.example.akaishi.forbidden.visual.api.client.render.EnergyRenderTypes;
 import com.example.akaishi.forbidden.forge.magic.visual.SpellVfx;
 import com.example.akaishi.forbidden.forge.magic.visual.SpellVisualPainter;
-import com.ssakuracotero.umbralib.api.client.geometry.VolumeGeometry;
-import com.ssakuracotero.umbralib.api.trail.VisualTrail;
+import com.example.akaishi.forbidden.visual.api.client.geometry.VolumeGeometry;
+import com.example.akaishi.forbidden.visual.api.trail.VisualTrail;
 import com.example.akaishi.forbidden.forge.magic.visual.ancient.AncientFxDirector;
-import com.ssakuracotero.umbralib.api.client.FxAnchor;
-import com.ssakuracotero.umbralib.api.math.FxEnvelope;
+import com.example.akaishi.forbidden.visual.api.client.FxAnchor;
+import com.example.akaishi.forbidden.visual.api.math.FxEnvelope;
 import com.example.akaishi.forbidden.magic.ancient.AncientSpell;
 import com.example.akaishi.forbidden.magic.ancient.AncientSpellFx;
 import com.example.akaishi.forbidden.magic.particle.AkaishiMagicParticles;
@@ -24,7 +24,7 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.client.event.RenderLevelStageEvent;
+import com.example.akaishi.forbidden.visual.api.client.render.PostCompositeLayer;
 import org.joml.Quaternionf;
 
 import java.util.List;
@@ -99,18 +99,18 @@ public final class AncientMissileVisual implements AncientFxDirector.Effect {
         return outlet != null && age < 3 ? FxAnchor.bridge(outlet, point, age) : point;
     }
 
-    @Override public void render(ClientLevel level, RenderLevelStageEvent frame, MultiBufferSource.BufferSource buffers) {
+    @Override public void render(ClientLevel level, PostCompositeLayer.Frame frame, MultiBufferSource.BufferSource buffers) {
         if (event == null) return;
         long now = level.getGameTime();
-        float partial = frame.getPartialTick();
+        float partial = frame.partialTick();
         float elapsed = (now - event.worldTick()) + partial, age = (now - born) + partial;
         if (elapsed < 0 || elapsed >= lifeAfterEvent()) return;
         float detail = ClientVisualBudget.detailScale(level, end);
         if (detail <= 0) return;
-        var pose = frame.getPoseStack();
-        Vec3 camera = frame.getCamera().getPosition();
+        var pose = frame.poseStack();
+        Vec3 camera = frame.camera().getPosition();
         if (age < 3 && outlet == null && (event.flags() & 1) == 0 && level.getEntity(event.casterId()) instanceof LivingEntity caster)
-            outlet = FxAnchor.outlet(level, caster, event.hand(), pose, frame.getProjectionMatrix(), camera, partial);
+            outlet = FxAnchor.outlet(level, caster, event.hand(), pose, frame.projection(), camera, partial);
         float progress = elapsed >= 2 ? 1 : Mth.clamp((now - received) + partial, 0, 1);
         Vec3 head = contact() ? FxAnchor.hit(end, normal) : bridged(start.lerp(end, progress), age);
         paintTrail(pose, buffers, camera, now, partial, head, detail);

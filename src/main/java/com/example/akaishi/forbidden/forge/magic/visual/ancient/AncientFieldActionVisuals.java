@@ -1,9 +1,9 @@
 package com.example.akaishi.forbidden.forge.magic.visual.ancient;
 
-import com.ssakuracotero.umbralib.api.client.ClientVisualBudget;
-import com.ssakuracotero.umbralib.api.client.ClientShaderCompatibility;
-import com.ssakuracotero.umbralib.api.client.post.GravitySceneLensRenderer;
-import com.ssakuracotero.umbralib.api.trail.VisualTrail;
+import com.example.akaishi.forbidden.visual.api.client.ClientVisualBudget;
+import com.example.akaishi.forbidden.visual.api.client.ClientShaderCompatibility;
+import com.example.akaishi.forbidden.visual.api.client.post.GravitySceneLensRenderer;
+import com.example.akaishi.forbidden.visual.api.trail.VisualTrail;
 import com.example.akaishi.forbidden.forge.magic.visual.WandTipEffects;
 import com.example.akaishi.forbidden.magic.ancient.AncientFields.Cue;
 import com.example.akaishi.forbidden.magic.ancient.AncientSpell;
@@ -11,14 +11,14 @@ import com.example.akaishi.forbidden.magic.ancient.AncientSpellFx;
 import com.example.akaishi.forbidden.magic.particle.AkaishiMagicParticles;
 import com.example.akaishi.forbidden.magic.table.MagicInkTable;
 import com.example.akaishi.forbidden.magic.visual.SpellCarrierForm;
-import com.ssakuracotero.umbralib.api.compat.ShaderCompatibility;
+import com.example.akaishi.forbidden.visual.api.compat.ShaderCompatibility;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.client.event.RenderLevelStageEvent;
+import com.example.akaishi.forbidden.visual.api.client.render.PostCompositeLayer;
 import org.joml.Matrix4f;
 
 import java.util.EnumSet;
@@ -26,7 +26,7 @@ import java.util.Random;
 
 import static com.example.akaishi.forbidden.magic.ancient.AncientSpell.*;
 import static com.example.akaishi.forbidden.forge.magic.visual.ancient.AncientFieldBrush.*;
-import com.ssakuracotero.umbralib.api.client.FxAnchor;
+import com.example.akaishi.forbidden.visual.api.client.FxAnchor;
 
 public final class AncientFieldActionVisuals implements AncientFxDirector.Effect {
     private static final EnumSet<AncientSpell> RECIPES = EnumSet.of(ICE_ARROW, DRAGON_BOMB, WITHER_BOMB,
@@ -203,9 +203,9 @@ public final class AncientFieldActionVisuals implements AncientFxDirector.Effect
         return AncientGravityVisual.lens(event.a(), (event.flags() & 65535) + elapsed);
     }
 
-    @Override public void render(ClientLevel level, RenderLevelStageEvent frame, MultiBufferSource.BufferSource buffers) {
+    @Override public void render(ClientLevel level, PostCompositeLayer.Frame frame, MultiBufferSource.BufferSource buffers) {
         if (cue == null) return;
-        float elapsed = level.getGameTime() - event.worldTick() + frame.getPartialTick();
+        float elapsed = level.getGameTime() - event.worldTick() + frame.partialTick();
         // A field refresh or its final pulse can arrive one tick ahead of the local render clock.
         // The anchor is fixed, so keep the geometry visible across that handoff.
         boolean fixedFieldRefresh = fixedFieldUpdate(event);
@@ -218,12 +218,12 @@ public final class AncientFieldActionVisuals implements AncientFxDirector.Effect
             elapsed = 0;
         }
         if (elapsed < 0 || elapsed >= lifetime()) return;
-        Vec3 camera = frame.getCamera().getPosition();
+        Vec3 camera = frame.camera().getPosition();
         Vec3 origin = event.a();
         if (cue == Cue.FIELD && event.spell() == ARCANE_STORM) origin = previous.lerp(origin, Mth.clamp(elapsed / 3, 0, 1));
         float detail = ClientVisualBudget.detailScale(level, event.nearest(camera));
         if (detail <= 0) return;
-        var brush = new AncientFieldBrush(frame.getPoseStack(), buffers, ink, detail, frame.getCamera().rotation());
+        var brush = new AncientFieldBrush(frame.poseStack(), buffers, ink, detail, frame.camera().rotation());
         Vec3 outlet = origin;
         boolean shaderHandBridge = false;
         boolean longBridge = event.spell() == DRAGON_BOMB || event.spell() == WITHER_BOMB;
@@ -243,13 +243,13 @@ public final class AncientFieldActionVisuals implements AncientFxDirector.Effect
                     && ClientShaderCompatibility.state() == ShaderCompatibility.State.ACTIVE;
             if (shaderHandBridge) {
                 Vec3 ray = WandTipEffects.shaderCrystalRay(level, caster.getUUID(), event.hand(),
-                        frame.getPoseStack(), frame.getProjectionMatrix());
+                        frame.poseStack(), frame.projection());
                 outlet = ray == null ? null : camera.add(ray.scale(1.38));
             } else {
                 Vec3 crystal = witherBolt ? WandTipEffects.worldCrystalTip(level, caster.getUUID(), event.hand(),
-                        frame.getPoseStack(), frame.getProjectionMatrix(), camera, frame.getPartialTick()) : null;
+                        frame.poseStack(), frame.projection(), camera, frame.partialTick()) : null;
                 outlet = crystal != null ? crystal : FxAnchor.outlet(level, caster, event.hand(),
-                        frame.getPoseStack(), frame.getProjectionMatrix(), camera, frame.getPartialTick());
+                        frame.poseStack(), frame.projection(), camera, frame.partialTick());
             }
         }
         // Ⅰ-C：I04 寒冰箭 / I13 引火咒着色器可用时走专用写法（世界坐标、未平移的视图矩阵），否则回到原写法。
@@ -274,8 +274,8 @@ public final class AncientFieldActionVisuals implements AncientFxDirector.Effect
                     AncientFractureVisual.bolt(brush, level, event, end, outlet == null ? null : outlet.subtract(origin),
                             camera.subtract(origin), elapsed, shaderHandBridge);
                 } else if (!(iceShader && AncientIceArrowVisual.bolt(level, buffers, view, camera, event, trail,
-                        outlet.subtract(origin), elapsed, frame.getPartialTick(), detail)))
-                    bolt(brush, level, end, outlet.subtract(origin), elapsed, frame.getPartialTick());
+                        outlet.subtract(origin), elapsed, frame.partialTick(), detail)))
+                    bolt(brush, level, end, outlet.subtract(origin), elapsed, frame.partialTick());
             }
             default -> {
                 if (thunderStrike != null) thunderStrike.render(brush, elapsed);
@@ -287,7 +287,7 @@ public final class AncientFieldActionVisuals implements AncientFxDirector.Effect
         if (cue == Cue.RESCUE || cue == Cue.FIELD && event.spell() == ARCANE_STORM || cue == Cue.BOLT && !iceShader && event.spell() != DRAGON_BOMB && event.spell() != WITHER_BOMB && event.phase() == AncientSpellFx.Phase.UPDATE) {
             Vec3 last = null;
             for (var sample : trail.samples()) {
-                float fade = 1 - (level.getGameTime() - sample.tick() + frame.getPartialTick()) / (event.spell() == ARCANE_STORM ? 20f : event.spell() == ICE_ARROW ? 6f : 10f);
+                float fade = 1 - (level.getGameTime() - sample.tick() + frame.partialTick()) / (event.spell() == ARCANE_STORM ? 20f : event.spell() == ICE_ARROW ? 6f : 10f);
                 Vec3 next = sample.position().subtract(origin);
                 if (last != null && fade > 0) brush.tube(last, next, .012f, (event.spell() == ARCANE_STORM ? .2f : .055f) * fade, brush.rim, .52f * fade);
                 last = next;

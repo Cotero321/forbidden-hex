@@ -1,6 +1,6 @@
 package com.example.akaishi.forbidden.forge.magic.visual.rework;
 
-import com.ssakuracotero.umbralib.api.client.ClientVisualBudget;
+import com.example.akaishi.forbidden.visual.api.client.ClientVisualBudget;
 import com.example.akaishi.forbidden.magic.rework.ReworkCastFx;
 import com.example.akaishi.forbidden.magic.rework.ReworkWordCatalog.WordKey;
 import com.example.akaishi.forbidden.magic.rework.ReworkFxCore;
@@ -12,15 +12,14 @@ import net.minecraft.world.InteractionHand;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.ResourceLocation;
-import com.ssakuracotero.umbralib.api.client.render.PostComposite;
-import com.ssakuracotero.umbralib.api.client.render.PostCompositeLayer;
+import com.example.akaishi.forbidden.visual.api.client.render.PostComposite;
+import com.example.akaishi.forbidden.visual.api.client.render.PostCompositeLayer;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
-import net.minecraftforge.client.event.RenderLevelStageEvent;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.TickEvent;
 
@@ -157,12 +156,10 @@ public final class ReworkFxDirector {
     }
 
     public static void register() {
-        PostComposite.register(new ResourceLocation("forbidden_hex","word_magic"), new PostCompositeLayer() {
-            @Override public void render(Frame frame) { draw(frame); }
-        });
+        PostComposite.registerWorld(new ResourceLocation("forbidden_hex", "word_magic"),
+                () -> sync() != null && (!CUES.isEmpty() || !FLIGHTS.isEmpty()), ReworkFxDirector::draw);
         ReworkCastFx.listen(ReworkFxDirector::accept, ReworkFxDirector::seed);
         MinecraftForge.EVENT_BUS.addListener(ReworkFxDirector::tick);
-        MinecraftForge.EVENT_BUS.addListener(ReworkFxDirector::render);
         MinecraftForge.EVENT_BUS.addListener(ReworkFxDirector::logout);
     }
 
@@ -338,11 +335,6 @@ public final class ReworkFxDirector {
         ClientVisualBudget.reportActive(FLIGHT_CHANNEL, FLIGHTS.size());
         SESSIONS.values().removeIf(session -> now-session.seen()>600);
         LEGACY.values().removeIf(cast -> now-cast.seen()>600);
-    }
-
-    private static void render(RenderLevelStageEvent frame) {
-        if (frame.getStage()!=RenderLevelStageEvent.Stage.AFTER_PARTICLES || PostComposite.deferred() || sync()==null || CUES.isEmpty() && FLIGHTS.isEmpty()) return;
-        draw(new PostCompositeLayer.Frame(world,frame.getCamera(),frame.getPoseStack(),frame.getProjectionMatrix(),frame.getPartialTick()));
     }
 
     private static void draw(PostCompositeLayer.Frame frame) {

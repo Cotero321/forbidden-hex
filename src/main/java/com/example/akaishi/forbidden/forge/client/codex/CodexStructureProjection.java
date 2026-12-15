@@ -18,9 +18,8 @@ import com.example.akaishi.forbidden.transmutation.life_furnace.LifeFurnaceConte
 import com.example.akaishi.forbidden.multiblock.AkaishiGoatAltarTiersStructure;
 import com.example.akaishi.forbidden.multiblock.AkaishiGoatAltarTiersStructure.GuideCell;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.ssakuracotero.umbralib.api.client.render.PostComposite;
-import com.ssakuracotero.umbralib.api.client.render.PostCompositeLayer;
-import com.ssakuracotero.umbralib.api.client.render.StructureProjectionRenderer;
+import com.example.akaishi.forbidden.visual.api.client.render.PostComposite;
+import com.example.akaishi.forbidden.visual.api.client.render.StructureProjectionRenderer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
@@ -34,7 +33,6 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.client.event.InputEvent;
-import net.minecraftforge.client.event.RenderLevelStageEvent;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.level.LevelEvent;
 import net.minecraftforge.eventbus.api.IEventBus;
@@ -69,17 +67,11 @@ final class CodexStructureProjection {
     static void register(IEventBus forgeBus) {
         forgeBus.addListener(CodexStructureProjection::tick);
         forgeBus.addListener(CodexStructureProjection::place);
-        forgeBus.addListener(CodexStructureProjection::render);
         forgeBus.addListener(CodexStructureProjection::unload);
-        PostComposite.register(new ResourceLocation(AkaishiMod.MOD_ID, "codex_structure_projection"),
-                new PostCompositeLayer() {
-                    @Override
-                    public void render(Frame frame) {
-                        if (world == frame.level()) {
-                            draw(frame.poseStack(), frame.camera().getPosition(), null, frame.partialTick());
-                        }
-                    }
-                });
+        PostComposite.registerWorld(new ResourceLocation(AkaishiMod.MOD_ID, "codex_structure_projection"),
+                () -> world == Minecraft.getInstance().level
+                        && (mobDrops != null || !visible.isEmpty() || !highlighted.isEmpty()),
+                frame -> draw(frame.poseStack(), frame.camera().getPosition(), frame.frustum(), frame.partialTick()));
     }
 
     private static void unload(LevelEvent.Unload event) {
@@ -416,13 +408,6 @@ final class CodexStructureProjection {
         if (allLoaded && missing.isEmpty() && !active.plan().ritual()) {
             clear();
             message(player, "complete");
-        }
-    }
-
-    private static void render(RenderLevelStageEvent event) {
-        if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_PARTICLES
-                && !PostComposite.deferred() && world == Minecraft.getInstance().level) {
-            draw(event.getPoseStack(), event.getCamera().getPosition(), event.getFrustum(), event.getPartialTick());
         }
     }
 

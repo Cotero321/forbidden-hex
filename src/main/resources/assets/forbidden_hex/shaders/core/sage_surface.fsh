@@ -2,6 +2,7 @@
 uniform sampler2D Sampler0;
 uniform vec4 ColorModulator;
 uniform float VisualTime;
+uniform float forbidden_hex_GoldSheen;
 uniform float forbidden_hex_Surface;
 uniform float forbidden_hex_Derived;
 uniform float forbidden_hex_Tiles;
@@ -50,8 +51,8 @@ void main() {
             + forbidden_hex_Uv.y * 3.0 - forbidden_hex_Time * 1.65), 3.0);
     float forbidden_hex_Sheen = pow(max(0.0, dot(forbidden_hex_N, normalize(vec3(-0.35,0.55,1.0)))), 8.0);
     vec3 forbidden_hex_LitGold = forbidden_hex_Base * (0.86 + forbidden_hex_Circulation * 0.16)
-            + vec3(0.34,0.23,0.08) * forbidden_hex_Circulation
-            + vec3(0.08,0.065,0.035) * forbidden_hex_Sheen;
+            + (1.0 + forbidden_hex_GoldSheen) * (vec3(0.34,0.23,0.08) * forbidden_hex_Circulation
+            + vec3(0.08,0.065,0.035) * forbidden_hex_Sheen);
     vec3 forbidden_hex_Color = mix(forbidden_hex_Red, forbidden_hex_LitGold, forbidden_hex_Gold);
     fragColor = vec4(clamp(forbidden_hex_Color, 0.0, 1.0), forbidden_hex_Source.a * 0.88)
             * vertexColor * ColorModulator;

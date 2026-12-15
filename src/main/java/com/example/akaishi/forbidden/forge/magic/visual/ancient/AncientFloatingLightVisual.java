@@ -3,7 +3,7 @@ package com.example.akaishi.forbidden.forge.magic.visual.ancient;
 import com.example.akaishi.forbidden.forge.client.visual.ForbiddenVisualMaterials;
 import com.example.akaishi.forbidden.forge.client.visual.ForbiddenVisualShaders;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.ssakuracotero.umbralib.api.client.render.ClientVisualShaders;
+import com.example.akaishi.forbidden.visual.api.client.render.ClientVisualShaders;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;

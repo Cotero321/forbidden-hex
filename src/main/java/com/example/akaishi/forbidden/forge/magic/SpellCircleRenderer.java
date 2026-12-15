@@ -1,6 +1,8 @@
 package com.example.akaishi.forbidden.forge.magic;
 
-import com.ssakuracotero.umbralib.api.client.geometry.EnergyGeometry;
+import com.example.akaishi.AkaishiMod;
+import com.example.akaishi.forbidden.visual.api.client.render.SurfaceLayers;
+import com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry;
 import com.example.akaishi.forbidden.forge.magic.visual.SpellSourceVfx;
 import com.example.akaishi.forbidden.magic.table.MagicSource;
 import com.example.akaishi.forbidden.magic.particle.AkaishiMagicParticles;
@@ -19,7 +21,7 @@ import net.minecraft.resources.ResourceLocation;
 import org.joml.Matrix4f;
 
 import java.util.Objects;
-import com.ssakuracotero.umbralib.api.client.render.EnergyRenderTypes;
+import com.example.akaishi.forbidden.visual.api.client.render.EnergyRenderTypes;
 
 /**
  * 法阵渲染器（设计记忆 §36.2 / §7）。
@@ -32,6 +34,8 @@ import com.ssakuracotero.umbralib.api.client.render.EnergyRenderTypes;
  * 全部几何共享距离细节预算、连续动画时钟与淡出收束。
  */
 public class SpellCircleRenderer extends EntityRenderer<SpellCircleEntity> {
+
+    private static final ResourceLocation HOST = new ResourceLocation(AkaishiMod.MOD_ID, "spell_circle");
 
     /** 覆盖圈的环段数（比主体更圆 —— 它是玩家判断范围的依据） */
     private static final int BOUNDARY_SEGMENTS = 56;
@@ -46,7 +50,7 @@ public class SpellCircleRenderer extends EntityRenderer<SpellCircleEntity> {
     @Override
     public boolean shouldRender(SpellCircleEntity entity, Frustum frustum,
             double camX, double camY, double camZ) {
-        if (com.ssakuracotero.umbralib.api.client.ClientVisualBudget.detailScale(
+        if (com.example.akaishi.forbidden.visual.api.client.ClientVisualBudget.detailScale(
                 entity.distanceToSqr(camX, camY, camZ)) <= 0f) return false;
         SpellVisual visual = entity.visual();
         float bodyRadius = visual.baseSize() * visual.carrierSpec().sizeMul()
@@ -62,10 +66,16 @@ public class SpellCircleRenderer extends EntityRenderer<SpellCircleEntity> {
         if (visual == null) {
             return;
         }
-        float detail = com.ssakuracotero.umbralib.api.client.ClientVisualBudget.detailScale(
+        float detail = com.example.akaishi.forbidden.visual.api.client.ClientVisualBudget.detailScale(
                 entity.distanceToSqr(net.minecraft.client.Minecraft.getInstance()
                         .gameRenderer.getMainCamera().getPosition()));
         if (detail <= 0f) return;
+        SurfaceLayers.posed(HOST, poseStack, buffers, (pose, target) ->
+                paint(entity, visual, partialTick, detail, pose, target));
+    }
+
+    private static void paint(SpellCircleEntity entity, SpellVisual visual, float partialTick, float detail,
+                              PoseStack poseStack, MultiBufferSource buffers) {
         float time = entity.animationTime(partialTick);
         float fade = entity.fadeAlpha(partialTick);
         boolean upright = entity.followsCaster();
@@ -131,7 +141,8 @@ public class SpellCircleRenderer extends EntityRenderer<SpellCircleEntity> {
         if (detail > 0.5f) {
             float phase = time * 0.55f - (float) Math.floor(time * 0.55f);
             float pulseRadius = radius * (0.30f + 0.65f * phase);
-            EnergyGeometry.ringBand(consumer, poseStack.last().pose(), pulseRadius * 0.99f, pulseRadius,
+            EnergyGeometry.ringBand(buffers.getBuffer(EnergyGeometry.energyType()), poseStack.last().pose(),
+                    pulseRadius * 0.99f, pulseRadius,
                     Math.max(16, Math.round(32 * detail)), -time * 22f, 360f,
                     alpha * (1f - phase) * 0.25f, alpha * (1f - phase) * 0.07f, r, g, b);
         }

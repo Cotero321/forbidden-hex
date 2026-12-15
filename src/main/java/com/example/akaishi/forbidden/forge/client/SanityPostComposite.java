@@ -6,11 +6,11 @@ import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferUploader;
 import com.mojang.logging.LogUtils;
-import com.ssakuracotero.umbralib.api.client.ClientVisualClock;
-import com.ssakuracotero.umbralib.api.client.VisualLibrary;
-import com.ssakuracotero.umbralib.api.client.post.ClientPostEffects;
-import com.ssakuracotero.umbralib.api.client.render.PostComposite;
-import com.ssakuracotero.umbralib.api.client.render.PostCompositeLayer;
+import com.example.akaishi.forbidden.visual.api.client.ClientVisualClock;
+import com.example.akaishi.forbidden.visual.api.client.VisualLibrary;
+import com.example.akaishi.forbidden.visual.api.client.post.ClientPostEffects;
+import com.example.akaishi.forbidden.visual.api.client.render.PostComposite;
+import com.example.akaishi.forbidden.visual.api.client.render.PostCompositeLayer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.PostPass;
 import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
@@ -68,8 +68,13 @@ public final class SanityPostComposite implements PostCompositeLayer {
     }
 
     @Override
+    public boolean ready(Frame frame) {
+        return !rendered && !failed && !reloadPending && canDraw();
+    }
+
+    @Override
     public void render(Frame frame) {
-        if (rendered || failed || reloadPending || !canDraw()) {
+        if (!ready(frame)) {
             return;
         }
         Minecraft minecraft = Minecraft.getInstance();

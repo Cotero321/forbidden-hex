@@ -3,19 +3,19 @@ package com.example.akaishi.forbidden.magic.particle;
 import com.example.akaishi.forbidden.magic.table.MagicInkTable;
 import com.example.akaishi.forbidden.magic.table.MagicSource;
 import com.example.akaishi.forbidden.magic.visual.SpellCarrierForm;
-import com.ssakuracotero.umbralib.api.particle.MoteMotion;
-import com.ssakuracotero.umbralib.api.particle.MoteVariants;
+import com.example.akaishi.forbidden.visual.api.particle.MoteMotion;
+import com.example.akaishi.forbidden.visual.api.particle.MoteVariants;
 import dev.architectury.registry.registries.RegistrySupplier;
 import net.minecraft.core.particles.ParticleType;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
-import com.ssakuracotero.umbralib.api.particle.GlowMoteOptions;
-import com.ssakuracotero.umbralib.api.particle.GlowMoteType;
-import com.ssakuracotero.umbralib.api.particle.MoteOptions;
-import com.ssakuracotero.umbralib.api.particle.MoteType;
-import com.ssakuracotero.umbralib.api.particle.PhotonOptions;
-import com.ssakuracotero.umbralib.api.particle.PhotonType;
-import com.ssakuracotero.umbralib.api.particle.VisualParticles;
+import com.example.akaishi.forbidden.visual.api.particle.GlowMoteOptions;
+import com.example.akaishi.forbidden.visual.api.particle.GlowMoteType;
+import com.example.akaishi.forbidden.visual.api.particle.MoteOptions;
+import com.example.akaishi.forbidden.visual.api.particle.MoteType;
+import com.example.akaishi.forbidden.visual.api.particle.PhotonOptions;
+import com.example.akaishi.forbidden.visual.api.particle.PhotonType;
+import com.example.akaishi.forbidden.visual.api.particle.VisualParticles;
 
 /**
  * 魔法侧粒子：<b>一个类型 {@code forbidden_hex:spell_mote}，形态按「墨 × 载体」，颜色按墨</b>。
@@ -94,7 +94,7 @@ public final class AkaishiMagicParticles {
     private AkaishiMagicParticles() {
     }
 
-    /** 本模组自己的粒子类型实例（UmbralLib 类型类）；形态表与本地配额闸门挂在实例上。 */
+    /** 本模组自己的粒子类型实例（本体视觉库 类型类）；形态表与本地配额闸门挂在实例上。 */
     private static final MoteType MOTE = new MoteType();
     private static final PhotonType PHOTON = new PhotonType();
     /** 加色光尘（仪式演出 v4）：只提亮背后画面，白天天空上也读作发光颗粒。贴图见 {@code particles/glow_mote.json}。 */
@@ -113,7 +113,7 @@ public final class AkaishiMagicParticles {
 
     /** 由 {@code AkaishiForbiddenMod.init()} 调用（须早于任何施法/雕刻入口） */
     public static void register() {
-        // 粒子 ID 由本模组注册（forbidden_hex:spell_mote / photon）；类型类来自 UmbralLib，形态表与闸门挂在本模组的类型实例上。
+        // 粒子 ID 由本模组注册（forbidden_hex:spell_mote / photon）；类型类来自 本体视觉库，形态表与闸门挂在本模组的类型实例上。
         if (moteType == null) {
             var particles = dev.architectury.registry.registries.RegistrarManager.get(com.example.akaishi.AkaishiMod.MOD_ID)
                     .get(net.minecraft.core.registries.Registries.PARTICLE_TYPE);

@@ -7,7 +7,7 @@ import com.example.akaishi.forbidden.forge.client.codex.CodexHeldIndex.Entry;
 import com.example.akaishi.forbidden.forge.client.codex.CodexHeldIndex.State;
 import com.example.akaishi.forbidden.forge.client.codex.CodexHeldNav.Level;
 import com.example.akaishi.forbidden.forge.client.codex.CodexHeldNav.View;
-import com.ssakuracotero.umbralib.api.client.text.VectorFont;
+import com.example.akaishi.forbidden.visual.api.client.text.VectorFont;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.StringSplitter;
 import net.minecraft.client.Minecraft;

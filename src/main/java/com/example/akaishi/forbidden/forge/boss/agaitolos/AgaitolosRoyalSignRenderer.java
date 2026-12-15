@@ -1,9 +1,10 @@
 package com.example.akaishi.forbidden.forge.boss.agaitolos;
 
 import com.example.akaishi.forbidden.boss.agaitolos.AgaitolosRoyalSign;
-import com.ssakuracotero.umbralib.api.client.ClientVisualBudget;
-import com.ssakuracotero.umbralib.api.client.geometry.EnergyGeometry;
+import com.example.akaishi.forbidden.visual.api.client.ClientVisualBudget;
+import com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry;
 import com.example.akaishi.forbidden.forge.magic.visual.SpellVfx;
+import com.example.akaishi.forbidden.visual.api.client.render.SurfaceLayers;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -21,15 +22,17 @@ public final class AgaitolosRoyalSignRenderer extends EntityRenderer<AgaitolosRo
         if (remaining <= 0) return;
         float time = sign.tickCount + partial;
         float detail = ClientVisualBudget.detailScale(sign.distanceToSqr(entityRenderDispatcher.camera.getPosition()));
-        switch (sign.kind()) {
-            case AgaitolosRoyalSign.ORB -> orb(sign, pose, buffers, time, detail);
-            case AgaitolosRoyalSign.SEAL -> seal(sign, pose, buffers, remaining, time, detail);
-            case AgaitolosRoyalSign.CROWN -> crown(pose, buffers, remaining, time, detail);
-            default -> { }
-        }
+        SurfaceLayers.layers("royal_sign", buffers, layers -> {
+            switch (sign.kind()) {
+                case AgaitolosRoyalSign.ORB -> orb(sign, pose, layers, time, detail);
+                case AgaitolosRoyalSign.SEAL -> seal(sign, pose, layers, remaining, time, detail);
+                case AgaitolosRoyalSign.CROWN -> crown(pose, layers, remaining, time, detail);
+                default -> { }
+            }
+        });
     }
 
-    private void orb(AgaitolosRoyalSign sign, PoseStack pose, MultiBufferSource buffers, float time, float detail) {
+    private void orb(AgaitolosRoyalSign sign, PoseStack pose, SurfaceLayers.Layers buffers, float time, float detail) {
         boolean reflected = sign.isReflected();
         int color = reflected ? AgaitolosRoyalVfx.RETURN : AgaitolosRoyalVfx.VIOLET;
         var ink = AgaitolosRoyalVfx.regalia(buffers, detail);
@@ -38,7 +41,7 @@ public final class AgaitolosRoyalSignRenderer extends EntityRenderer<AgaitolosRo
         pose.mulPose(Axis.ZP.rotationDegrees(reflected ? 12f : -8f));
         crystal(ink, pose, .205f, .335f, color, .97f);
         pose.popPose();
-        ink = buffers.getBuffer(EnergyGeometry.energyType());
+        ink = buffers.energy();
         // A twin halo is reserved for the server-confirmed return; silhouette and hue both change.
         pose.pushPose();
         pose.mulPose(entityRenderDispatcher.cameraOrientation());
@@ -55,7 +58,7 @@ public final class AgaitolosRoyalSignRenderer extends EntityRenderer<AgaitolosRo
         pose.popPose();
     }
 
-    private static void seal(AgaitolosRoyalSign sign, PoseStack pose, MultiBufferSource buffers, double remaining, float time, float detail) {
+    private static void seal(AgaitolosRoyalSign sign, PoseStack pose, SurfaceLayers.Layers buffers, double remaining, float time, float detail) {
         float alert = AgaitolosRoyalChoreography.sealCharge(remaining);
         Vec3 up = new Vec3(0, .055, 0);
         Vec3 from = up, to = sign.line().add(up);
@@ -66,8 +69,8 @@ public final class AgaitolosRoyalSignRenderer extends EntityRenderer<AgaitolosRo
             Vec3 left = side.scale(width);
             for (int direction : new int[]{-1, 1}) {
                 Vec3 offset = left.scale(direction);
-                AgaitolosRoyalVfx.ribbon(pose, buffers, from.add(offset), to.add(offset),
-                        .018f, AgaitolosRoyalVfx.VIOLET, .60f + alert * .32f, false);
+                AgaitolosRoyalVfx.boundary(pose, buffers.energy(), from.add(offset), to.add(offset), Vec3.ZERO,
+                        .018f, AgaitolosRoyalVfx.VIOLET, .60f + alert * .32f);
                 endCap(pose, buffers, direction < 0 ? from : to, flat.scale(direction), left, alert);
             }
             AgaitolosRoyalVfx.ribbon(pose, buffers, from.add(0, .013, 0), to.add(0, .013, 0),
@@ -90,7 +93,7 @@ public final class AgaitolosRoyalSignRenderer extends EntityRenderer<AgaitolosRo
                 .146f, AgaitolosRoyalVfx.VIOLET, .25f + alert * .32f, true);
     }
 
-    private static void engrave(PoseStack pose, MultiBufferSource buffers, Vec3 from, Vec3 to,
+    private static void engrave(PoseStack pose, SurfaceLayers.Layers buffers, Vec3 from, Vec3 to,
                                 Vec3 forward, Vec3 side, float alert) {
         // Three paired interior inlays; their shape and reach remain fixed as the seal charges.
         for (int i = 0; i < 3; i++) {
@@ -104,17 +107,18 @@ public final class AgaitolosRoyalSignRenderer extends EntityRenderer<AgaitolosRo
         }
     }
 
-    private static void endCap(PoseStack pose, MultiBufferSource buffers, Vec3 center, Vec3 axis, Vec3 side, float alert) {
+    private static void endCap(PoseStack pose, SurfaceLayers.Layers buffers, Vec3 center, Vec3 axis, Vec3 side, float alert) {
         Vec3 last = center.add(side);
         for (int i = 1; i <= 6; i++) {
             double angle = i * Math.PI / 6;
             Vec3 next = center.add(side.scale(Math.cos(angle))).add(axis.scale(Math.sin(angle) * side.length()));
-            AgaitolosRoyalVfx.ribbon(pose, buffers, last, next, .018f, AgaitolosRoyalVfx.VIOLET, .60f + alert * .32f, false);
+            AgaitolosRoyalVfx.boundary(pose, buffers.energy(), last, next, Vec3.ZERO,
+                    .018f, AgaitolosRoyalVfx.VIOLET, .60f + alert * .32f);
             last = next;
         }
     }
 
-    private static void crown(PoseStack pose, MultiBufferSource buffers, double remaining, float time, float detail) {
+    private static void crown(PoseStack pose, SurfaceLayers.Layers buffers, double remaining, float time, float detail) {
         float age = (float) (1 - Math.max(0, Math.min(1, remaining / 16)));
         // Four detached inward brackets with a center hole: never the closed outline of a hurt area.
         float radius = .42f + .055f * (1 - age);
@@ -130,7 +134,7 @@ public final class AgaitolosRoyalSignRenderer extends EntityRenderer<AgaitolosRo
                     AgaitolosRoyalVfx.SILVER, .55f + .35f * age, false);
             pose.pushPose();
             pose.translate(axis.x * radius, .16 + .05 * age, axis.z * radius);
-            crystal(buffers.getBuffer(EnergyGeometry.energyType()), pose, .050f, .128f, AgaitolosRoyalVfx.SILVER, .8f);
+            crystal(buffers.energy(), pose, .050f, .128f, AgaitolosRoyalVfx.SILVER, .8f);
             pose.popPose();
         }
     }

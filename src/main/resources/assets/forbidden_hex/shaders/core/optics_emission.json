@@ -1,0 +1,15 @@
+{
+  "vertex": "forbidden_hex:gravity_lens",
+  "fragment": "forbidden_hex:optics_emission",
+  "attributes": ["Position", "UV0"],
+  "samplers": [
+    {"name": "Sampler0"}
+  ],
+  "uniforms": [
+    {"name": "forbidden_hex_InvProjection", "type": "matrix4x4", "count": 16, "values": [1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1]},
+    {"name": "forbidden_hex_LightPosition", "type": "matrix4x4", "count": 16, "values": [0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0]},
+    {"name": "forbidden_hex_LightColor", "type": "matrix4x4", "count": 16, "values": [0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0]},
+    {"name": "forbidden_hex_Screen", "type": "matrix4x4", "count": 16, "values": [0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0]},
+    {"name": "forbidden_hex_Optics", "type": "matrix4x4", "count": 16, "values": [0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0]}
+  ]
+}

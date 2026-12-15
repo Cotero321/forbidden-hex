@@ -1,12 +1,10 @@
 package com.example.akaishi.forbidden.forge.boss.agaitolos;
 
-import com.ssakuracotero.umbralib.api.client.render.VisualFxRenderer;
-import com.ssakuracotero.umbralib.api.client.render.VisualMaterials;
-import com.ssakuracotero.umbralib.api.client.geometry.EnergyGeometry;
+import com.example.akaishi.forbidden.visual.api.client.render.SurfaceLayers;
+import com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry;
 import com.example.akaishi.forbidden.forge.magic.visual.SpellVisualPainter;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 
@@ -80,7 +78,7 @@ final class AgaitolosBladeTrail {
                 || now - frames.get(frames.size() - 1).time() > LIFE;
     }
 
-    void paint(PoseStack pose, MultiBufferSource buffers, Vec3 origin, double now, float detail) {
+    void paint(PoseStack pose, SurfaceLayers.Layers buffers, Vec3 origin, double now, float detail) {
         if (frames.size() < 2) return;
         Profile style = switch (action) {
             case "q_chop", "boss_execution_cleave", "boss_stomp_cleave" -> CLEAVE;
@@ -90,9 +88,8 @@ final class AgaitolosBladeTrail {
         };
         Matrix4f matrix = pose.last().pose();
         // Submitting the same swept mesh through the library gives a vertex-color fallback.
-        var wakeType = detail > .55f ? VisualFxRenderer.material(ForbiddenVisualMaterials.ROYAL_BLADE, EnergyGeometry.WHITE)
-                : EnergyGeometry.energyType();
-        VertexConsumer wake = buffers.getBuffer(wakeType);
+        VertexConsumer wake = detail > .55f ? buffers.getBuffer(ForbiddenVisualMaterials.ROYAL_BLADE, EnergyGeometry.WHITE)
+                : buffers.energy();
         Frame head = frames.get(frames.size() - 1);
         Frame before = frames.get(frames.size() - 2);
         for (int i = 1; i < frames.size(); i++) {
@@ -130,7 +127,7 @@ final class AgaitolosBladeTrail {
             cutBand(wake, matrix, a, b, 0, .31, style.face(), style.face(), .78f, .86f);
             cutBand(wake, matrix, a, b, .31, 1, style.face(), style.shadow(), .86f, 0);
         }
-        VertexConsumer core = buffers.getBuffer(EnergyGeometry.energyType());
+        VertexConsumer core = buffers.energy();
         for (int j = 1; j < count; j++) {
             if (j == splitAt) continue;
             Cut a = cuts[j - 1], b = cuts[j];

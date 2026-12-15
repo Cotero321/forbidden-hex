@@ -5,7 +5,7 @@ import com.example.akaishi.forbidden.altar.SourceAltarBlockEntity;
 import com.example.akaishi.forbidden.altar.SourceAltarRules;
 import com.example.akaishi.forbidden.altar.SourceAltarStructure;
 import com.example.akaishi.forbidden.transmutation.LifeFurnaceRules;
-import com.ssakuracotero.umbralib.api.client.render.StructureProjectionRenderer.Cell;
+import com.example.akaishi.forbidden.visual.api.client.render.StructureProjectionRenderer.Cell;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.Blocks;

@@ -1,6 +1,6 @@
 #version 150
 
-// IV13 奥术风暴。顶点复用 umbralib:energy，加色混合。
+// IV13 奥术风暴。顶点复用 forbidden_hex:energy，加色混合。
 // 模式（材质 forbidden_hex_StormMode）：
 //   0 地面涡旋盘：UV 0..1 方片，主环在半径 0.92 处；3 条旋臂自内向外绕一圈。
 //   1 折线闪光：U = 沿线米数，V = 横向 0..1。

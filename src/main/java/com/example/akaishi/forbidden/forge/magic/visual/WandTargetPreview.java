@@ -1,5 +1,6 @@
 package com.example.akaishi.forbidden.forge.magic.visual;
 
+import com.example.akaishi.forbidden.visual.api.client.render.StructureProjectionRenderer;
 import com.example.akaishi.forbidden.forge.client.ForbiddenVisualConfig;
 import com.example.akaishi.forbidden.forge.client.hud.WandCoreSelector;
 import com.example.akaishi.forbidden.forge.client.visual.ClientWandVisuals;
@@ -14,7 +15,6 @@ import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.entity.LivingEntity;
@@ -160,11 +160,15 @@ final class WandTargetPreview {
         }, ctx -> miss);
     }
 
+    boolean hasTarget() {
+        return owner != null && (marker != null || !entities.isEmpty());
+    }
+
     void paint(PoseStack pose, MultiBufferSource buffers, Vec3 camera, Matrix4f projection, float partial) {
-        if (owner == null || marker == null && entities.isEmpty()) return;
+        if (!hasTarget()) return;
         var mc = Minecraft.getInstance();
         if (mc.player != owner || !visible(mc) || owner.getMainHandItem() != wand && owner.getOffhandItem() != wand) return;
-        var lines = buffers.getBuffer(RenderType.lines());
+        var lines = buffers.getBuffer(StructureProjectionRenderer.outlineLines());
         for (var target : entities) {
             if (target.isAlive() && target.level() == owner.level() && !MagicResolvers.hidden(target)
                     && (!neutralTarget || !target.isInvisibleTo(owner)) && owner.hasLineOfSight(target)) {

@@ -1,7 +1,7 @@
 package com.example.akaishi.forbidden.forge.magic.visual.ancient;
 
 import com.example.akaishi.forbidden.forge.magic.visual.ancient.arc.AncientFlashActor;
-import com.ssakuracotero.umbralib.api.client.swing.WeaponSwingAnimation;
+import com.example.akaishi.forbidden.visual.api.client.swing.WeaponSwingAnimation;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.world.InteractionHand;
@@ -9,7 +9,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * The ancient stance blade's client presentation, bound to UmbralLib's swing stages. UmbralLib only supplies the
+ * The ancient stance blade's client presentation, bound to the local visual library's swing stages. The local visual library only supplies the
  * timing; strokes, grips, trails, stance cues and execution all stay in {@link AncientCombatPose} and
  * {@link AncientBladeTrail}. The world pass of the trail is still drawn by {@link AncientFxDirector}, which batches it
  * with the other spell effects.

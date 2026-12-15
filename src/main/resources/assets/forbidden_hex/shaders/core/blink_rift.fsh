@@ -1,6 +1,6 @@
 #version 150
 
-// II07 闪现：飓墨风隙。顶点复用 umbralib:energy。全部加色。
+// II07 闪现：飓墨风隙。顶点复用 forbidden_hex:energy。全部加色。
 // 模式（材质 forbidden_hex_RiftMode）：
 //   0 风隙：竖直方片，U 横向 0..1，V 自下 0 到上 1；两端收尖，中间亮芯。
 //   1 风环：方片 UV 0..1，环在半径 0.88，带风切缺口与淡旋纹。

@@ -5,36 +5,21 @@ import com.example.akaishi.forbidden.boss.agaitolos.AgaitolosIntroMachine;
 import com.example.akaishi.forbidden.cinematic.AgaitolosIntroStage;
 import com.example.akaishi.forbidden.forge.client.ForbiddenVisualConfig;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.ssakuracotero.umbralib.api.client.post.GravitySceneLensRenderer;
-import com.ssakuracotero.umbralib.api.client.render.PostComposite;
-import com.ssakuracotero.umbralib.api.client.render.PostCompositeLayer;
+import com.example.akaishi.forbidden.visual.api.client.post.GravitySceneLensRenderer;
+import com.example.akaishi.forbidden.visual.api.client.render.PostComposite;
 import net.minecraft.client.Camera;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
-import net.minecraftforge.client.event.RenderLevelStageEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
 import software.bernie.geckolib.core.animation.Animation;
 
 public final class CinematicCueDispatcher {
     private CinematicCueDispatcher() {}
 
     static void register() {
-        PostComposite.register(new ResourceLocation("forbidden_hex", "cinematic_cues"), new PostCompositeLayer() {
-            @Override
-            public void render(Frame frame) {
-                CinematicCueDispatcher.render(frame.level(), frame.camera(),
-                        CinematicScreenSpace.withCapturedWorldView(frame.poseStack()), frame.partialTick());
-            }
-        });
-    }
-
-    @SubscribeEvent
-    public static void onRenderLevel(RenderLevelStageEvent event) {
-        if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_PARTICLES && !PostComposite.deferred()) {
-            render(Minecraft.getInstance().level, event.getCamera(), event.getPoseStack(), event.getPartialTick());
-        }
+        PostComposite.registerWorld(new ResourceLocation("forbidden_hex", "cinematic_cues"),
+                () -> AgaitolosPrelude.active() || CinematicClient.hasPlayback(),
+                frame -> render(frame.level(), frame.camera(), frame.poseStack(), frame.partialTick()));
     }
 
     private static void render(ClientLevel level, Camera camera, PoseStack pose, float partialTick) {
@@ -45,6 +30,10 @@ public final class CinematicCueDispatcher {
         if (playingIntro(frame) && frame.clipTick() < AgaitolosIntroStage.RETURN_CUT_TICK) {
             AgaitolosIntroLayers.render(level, camera, pose, frame, partialTick);
         }
+    }
+
+    public static boolean hasPlayback() {
+        return CinematicClient.hasPlayback();
     }
 
     public static GravitySceneLensRenderer.Field summonLens(Camera camera, float partialTick) {

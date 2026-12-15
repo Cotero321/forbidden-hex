@@ -3,7 +3,7 @@ package com.example.akaishi.forbidden.forge.nether;
 import com.example.akaishi.forbidden.nether.survival.UpperSettlementClock;
 
 import com.mojang.blaze3d.platform.NativeImage;
-import com.ssakuracotero.umbralib.api.client.ClientShaderCompatibility;
+import com.example.akaishi.forbidden.visual.api.client.ClientShaderCompatibility;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.util.Mth;

@@ -1,0 +1,111 @@
+package com.example.akaishi.forbidden.visual.api.client.render;
+
+import com.example.akaishi.forbidden.visual.api.material.VisualMaterial;
+import com.example.akaishi.forbidden.visual.internal.client.RenderTrace;
+
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.VertexFormat;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.resources.ResourceLocation;
+import org.lwjgl.opengl.GL11;
+
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Objects;
+
+/** Material plus texture is the complete cache key; tint and opacity belong to vertices. */
+public final class VisualRenderTypes extends RenderType {
+    private record Key(VisualMaterial material, ResourceLocation texture, boolean viewOffset) { }
+
+    private static final Map<Key, RenderType> CACHE = new HashMap<>();
+    private static final Map<RenderType, RenderType> COLOR_LAYERS = new java.util.IdentityHashMap<>();
+    private static final TransparencyStateShard ADDITIVE = new TransparencyStateShard("forbidden_hex_additive", () -> {
+        RenderSystem.enableBlend();
+        RenderSystem.blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE, GL11.GL_ONE);
+    }, () -> {
+        RenderSystem.disableBlend();
+        RenderSystem.defaultBlendFunc();
+    });
+
+    private VisualRenderTypes() {
+        super("forbidden_hex_visual", DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS,
+                256, false, true, () -> { }, () -> { });
+    }
+
+    public static RenderType material(ResourceLocation materialId, ResourceLocation texture) {
+        return material(materialId, texture, false);
+    }
+
+    /** View-offset matches vanilla armor's layering; ordinary surfaces leave it false. */
+    public static RenderType material(ResourceLocation materialId, ResourceLocation texture, boolean viewOffset) {
+        return resolve(materialId, texture, viewOffset, Map.of());
+    }
+
+    /** Per-instance batch. Retain the returned type for endBatch, never cache an animated control tuple. */
+    public static RenderType material(ResourceLocation materialId, ResourceLocation texture, Map<String, Float> overrides) {
+        return resolve(materialId, texture, false, Objects.requireNonNull(overrides));
+    }
+
+    private static RenderType resolve(ResourceLocation materialId, ResourceLocation texture, boolean viewOffset,
+                                      Map<String, Float> overrides) {
+        Objects.requireNonNull(texture, "texture");
+        VisualMaterial material = VisualMaterials.get(materialId);
+        if (RenderTrace.active()) RenderTrace.material(materialId, material.shader(), ClientVisualShaders.reason(material));
+        if (material.pipeline() == VisualMaterial.Pipeline.EMISSIVE_ALPHA || !ClientVisualShaders.available(material.shader())) {
+            return RenderType.entityTranslucentEmissive(texture);
+        }
+        if (!overrides.isEmpty()) {
+            // A pack can switch to a different program. Ignore an incompatible instance as a whole.
+            if (ClientVisualShaders.controls(material.shader()).keySet().containsAll(overrides.keySet())) {
+                return build(new Key(material.withUniforms(overrides), texture, viewOffset), "instance");
+            }
+        }
+        return CACHE.computeIfAbsent(new Key(material, texture, viewOffset), key -> build(key, String.valueOf(CACHE.size())));
+    }
+
+    private static RenderType build(Key key, String suffix) {
+        return create("forbidden_hex_visual_" + suffix, DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS,
+                1024, false, true, CompositeState.builder()
+                        .setShaderState(new ShaderStateShard(() -> ClientVisualShaders.bind(key.material())))
+                        .setTextureState(new TextureStateShard(key.texture(), false, false))
+                        .setTransparencyState(transparency(key.material().pipeline()))
+                        .setCullState(NO_CULL)
+                        .setDepthTestState(LEQUAL_DEPTH_TEST)
+                        .setLayeringState(key.viewOffset() ? VIEW_OFFSET_Z_LAYERING : NO_LAYERING)
+                        .setWriteMaskState(COLOR_WRITE)
+                        .setOutputState(MAIN_TARGET)
+                        .createCompositeState(false));
+    }
+
+    private static TransparencyStateShard transparency(VisualMaterial.Pipeline pipeline) {
+        return pipeline == VisualMaterial.Pipeline.ENERGY_ADDITIVE ? ADDITIVE : TRANSLUCENT_TRANSPARENCY;
+    }
+
+    static void applyMaterialTransparency(VisualMaterial.Pipeline pipeline) {
+        transparency(pipeline).setupRenderState();
+    }
+
+    /** For fixed entity layers targeting the main framebuffer. Preserve the shader, test scene depth, never write it. */
+    public static RenderType compositedEntity(RenderType layer) {
+        return PostComposite.inScope() ? COLOR_LAYERS.computeIfAbsent(layer, ColorLayer::new) : layer;
+    }
+
+    private static final class ColorLayer extends RenderType {
+        private ColorLayer(RenderType layer) {
+            super("forbidden_hex_composited_entity", layer.format(), layer.mode(), layer.bufferSize(), false,
+                    layer.mode() == VertexFormat.Mode.QUADS, () -> {
+                        layer.setupRenderState();
+                        COLOR_WRITE.setupRenderState();
+                    }, () -> {
+                        COLOR_WRITE.clearRenderState();
+                        layer.clearRenderState();
+                    });
+        }
+    }
+
+    static void clearCache() {
+        COLOR_LAYERS.clear();
+        CACHE.clear();
+    }
+}

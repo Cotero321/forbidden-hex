@@ -6,15 +6,15 @@ import com.example.akaishi.forbidden.magic.ancient.AncientFields.Cue;
 import com.example.akaishi.forbidden.magic.ancient.AncientSpellFx;
 import com.example.akaishi.forbidden.magic.table.MagicInkTable;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.ssakuracotero.umbralib.api.client.ClientVisualBudget;
-import com.ssakuracotero.umbralib.api.client.render.ClientVisualShaders;
+import com.example.akaishi.forbidden.visual.api.client.ClientVisualBudget;
+import com.example.akaishi.forbidden.visual.api.client.render.ClientVisualShaders;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.client.event.RenderLevelStageEvent;
+import com.example.akaishi.forbidden.visual.api.client.render.PostCompositeLayer;
 import org.joml.Matrix4f;
 
 import java.util.ArrayDeque;
@@ -77,18 +77,18 @@ final class AncientRescueHandVisual implements AncientFxDirector.Effect {
     }
 
     @Override
-    public void render(ClientLevel level, RenderLevelStageEvent frame, MultiBufferSource.BufferSource buffers) {
+    public void render(ClientLevel level, PostCompositeLayer.Frame frame, MultiBufferSource.BufferSource buffers) {
         if (state == null) return;
         if (!ClientVisualShaders.available(ForbiddenVisualShaders.RESCUE_TETHER)) {
             if (!stopped) fallback.render(level, frame, buffers);
             return;
         }
-        float partial = frame.getPartialTick();
+        float partial = frame.partialTick();
         double now = level.getGameTime() + partial;
         float age = (float) (now - born);
         float fade = 1 - smooth((float) (now - end) / FADE);
         if (age < 0 || fade <= 0) return;
-        Vec3 camera = frame.getCamera().getPosition();
+        Vec3 camera = frame.camera().getPosition();
         float detail = ClientVisualBudget.detailScale(level, state.nearest(camera));
         if (detail <= 0) return;
 
@@ -99,7 +99,7 @@ final class AncientRescueHandVisual implements AncientFxDirector.Effect {
         Vec3 to = ally != null && ally.isAlive() ? chest(ally.getEyePosition(partial)) : chest(state.b());
         var minecraft = Minecraft.getInstance();
         boolean allySelf = ally != null && ally == minecraft.player && minecraft.options.getCameraType().isFirstPerson();
-        Matrix4f view = new Matrix4f(frame.getPoseStack().last().pose());
+        Matrix4f view = new Matrix4f(frame.poseStack().last().pose());
 
         // 1) 拉索。
         float reach = smooth(age / 2);

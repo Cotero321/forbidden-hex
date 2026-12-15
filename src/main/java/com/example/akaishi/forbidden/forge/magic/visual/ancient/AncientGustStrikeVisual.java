@@ -5,10 +5,10 @@ import com.example.akaishi.forbidden.forge.client.visual.ForbiddenVisualShaders;
 import com.example.akaishi.forbidden.magic.ancient.AncientSpell;
 import com.example.akaishi.forbidden.magic.ancient.AncientSpellFx;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.ssakuracotero.umbralib.api.client.render.ClientVisualShaders;
+import com.example.akaishi.forbidden.visual.api.client.render.ClientVisualShaders;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.client.event.RenderLevelStageEvent;
+import com.example.akaishi.forbidden.visual.api.client.render.PostCompositeLayer;
 import org.joml.Matrix4f;
 
 import java.util.List;
@@ -37,12 +37,12 @@ final class AncientGustStrikeVisual {
      * outlet 为世界坐标，可为 null（施法者不可见）；path 为目标胸口的世界坐标轨迹（旧 → 新，已去重并接上当前胸口）；
      * moving = 目标确有位移且未脱离。
      */
-    static boolean render(RenderLevelStageEvent frame, MultiBufferSource buffers, AncientSpellFx event, Vec3 outlet,
+    static boolean render(PostCompositeLayer.Frame frame, MultiBufferSource buffers, AncientSpellFx event, Vec3 outlet,
                           List<Vec3> path, boolean moving, float targetWidth, float age, float detail, int ink) {
         if (!ClientVisualShaders.available(ForbiddenVisualShaders.GUST_LANCE)) return false;
         if (age < 0) return true;
-        Vec3 camera = frame.getCamera().getPosition();
-        Matrix4f view = new Matrix4f(frame.getPoseStack().last().pose());
+        Vec3 camera = frame.camera().getPosition();
+        Matrix4f view = new Matrix4f(frame.poseStack().last().pose());
         Vec3 impact = event.a();
         if (outlet != null && age < BEAM_LIFE && outlet.distanceToSqr(impact) > 1e-6)
             beam(buffers, view, camera, outlet, impact, age, ink);

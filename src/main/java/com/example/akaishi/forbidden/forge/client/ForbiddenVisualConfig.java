@@ -1,5 +1,6 @@
 package com.example.akaishi.forbidden.forge.client;
 
+import com.example.akaishi.forbidden.visual.api.client.VisualSettings;
 import net.minecraftforge.common.ForgeConfigSpec;
 
 public final class ForbiddenVisualConfig {
@@ -27,9 +28,51 @@ public final class ForbiddenVisualConfig {
     public static final ForgeConfigSpec.DoubleValue SPELL_SOUND_VOLUME;
     public static final ForgeConfigSpec.IntValue SPELL_SOUND_VOICES;
 
+    public static final ForgeConfigSpec.BooleanValue FORCE_VANILLA_RENDERING;
+    public static final ForgeConfigSpec.BooleanValue ENERGY_SHADERS;
+    public static final ForgeConfigSpec.BooleanValue SOFT_SOUL_RIBBONS;
+    public static final ForgeConfigSpec.BooleanValue GRAVITY_SCENE_LENS;
+    public static final ForgeConfigSpec.BooleanValue POST_EFFECTS;
+    public static final ForgeConfigSpec.DoubleValue POST_STRENGTH;
+    public static final ForgeConfigSpec.DoubleValue GLOW_STRENGTH;
+    public static final ForgeConfigSpec.DoubleValue FLOW_SPEED;
+    public static final ForgeConfigSpec.IntValue EFFECT_DISTANCE;
+    public static final ForgeConfigSpec.IntValue DETAIL_DISTANCE;
+    public static final ForgeConfigSpec.IntValue MAX_ACTIVE_EFFECTS;
+    public static final ForgeConfigSpec.IntValue DETAIL_TIER;
+    public static final ForgeConfigSpec.BooleanValue ADAPTIVE_DETAIL;
+    public static final ForgeConfigSpec.DoubleValue WORLD_BUDGET_MS;
+
     static {
         ForgeConfigSpec.Builder builder = new ForgeConfigSpec.Builder();
         builder.push("visuals");
+        FORCE_VANILLA_RENDERING = builder.comment("Force vanilla visual render types and disable local post effects for unsupported shader loaders.")
+                .define("forceVanillaRendering", false);
+        ENERGY_SHADERS = builder.comment("Enable energy shaders, including post-composite rendering with shader packs.")
+                .define("energyShaders", true);
+        SOFT_SOUL_RIBBONS = builder.comment("Fade nearby familiar soul ribbons at solid intersections using a private depth copy.")
+                .define("softSoulRibbons", false);
+        GRAVITY_SCENE_LENS = builder.comment("Refract opaque world scenery around lens fields when custom client shaders are allowed.")
+                .define("gravitySceneLens", true);
+        POST_EFFECTS = builder.comment("Enable post effects registered by mods; post chains installed by other renderers always take priority.")
+                .define("postEffects", true);
+        POST_STRENGTH = builder.comment("Post-effect intensity multiplier; zero disables local post effects.")
+                .defineInRange("postStrength", 1d, 0d, 1d);
+        GLOW_STRENGTH = builder.defineInRange("glowStrength", 1.15d, 0.25d, 2d);
+        FLOW_SPEED = builder.comment("Multiplier applied to material flow speeds; zero freezes UV movement.")
+                .defineInRange("flowSpeed", 1d, 0d, 2d);
+        EFFECT_DISTANCE = builder.comment("Blocks beyond which optional effects are not drawn.")
+                .defineInRange("effectDistance", 64, 16, 128);
+        DETAIL_DISTANCE = builder.comment("Distance at which optional rings and glyph details begin to reduce.")
+                .defineInRange("detailDistance", 48, 16, 128);
+        DETAIL_TIER = builder.comment("Decoration ceiling: 0 minimal, 1 reduced, 2 balanced, 3 full.")
+                .defineInRange("detailTier", 3, 0, 3);
+        ADAPTIVE_DETAIL = builder.comment("Adapt decoration to measured world layer cost below this ceiling.")
+                .define("adaptiveDetail", false);
+        WORLD_BUDGET_MS = builder.comment("Target milliseconds for this mod's world layers and scene optics combined.")
+                .defineInRange("worldBudgetMillis", 2.5, 0.25, 16.0);
+        MAX_ACTIVE_EFFECTS = builder.comment("Global cap on simultaneously active dispatcher-managed effects; 0 means unlimited (default).")
+                .defineInRange("maxActiveEffects", 0, 0, 512);
         SPELL_CAMERA_FEEDBACK = builder.comment("Allow subtle nearby strong-spell camera impulses (maximum 0.3 degrees, five ticks, no screen flash).")
                 .define("spellCameraFeedback", true);
         BLADE_EXECUTION_CAMERA = builder.comment("Show a short third-person cutaway on your successful Eikalandu execution.",
@@ -76,6 +119,22 @@ public final class ForbiddenVisualConfig {
         builder.pop();
         SPEC = builder.build();
     }
+
+    public static final VisualSettings SETTINGS = new VisualSettings() {
+        @Override public boolean forceVanillaRendering() { return FORCE_VANILLA_RENDERING.get(); }
+        @Override public boolean energyShaders() { return ENERGY_SHADERS.get(); }
+        @Override public boolean gravitySceneLens() { return GRAVITY_SCENE_LENS.get(); }
+        @Override public boolean postEffects() { return POST_EFFECTS.get(); }
+        @Override public double postStrength() { return POST_STRENGTH.get(); }
+        @Override public double glowStrength() { return GLOW_STRENGTH.get(); }
+        @Override public double flowSpeed() { return FLOW_SPEED.get(); }
+        @Override public int effectDistance() { return EFFECT_DISTANCE.get(); }
+        @Override public int detailDistance() { return DETAIL_DISTANCE.get(); }
+        @Override public int detailTier() { return DETAIL_TIER.get(); }
+        @Override public boolean adaptiveDetail() { return ADAPTIVE_DETAIL.get(); }
+        @Override public double worldBudgetMillis() { return WORLD_BUDGET_MS.get(); }
+        @Override public int maxActiveEffects() { return MAX_ACTIVE_EFFECTS.get(); }
+    };
 
     private ForbiddenVisualConfig() { }
 }

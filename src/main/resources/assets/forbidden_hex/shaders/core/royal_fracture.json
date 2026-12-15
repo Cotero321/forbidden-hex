@@ -6,7 +6,7 @@
     "srcalpha": "one",
     "dstalpha": "one"
   },
-  "vertex": "umbralib:energy",
+  "vertex": "forbidden_hex:energy",
   "fragment": "forbidden_hex:royal_fracture",
   "attributes": [
     "Position",

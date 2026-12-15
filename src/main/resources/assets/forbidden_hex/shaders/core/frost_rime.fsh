@@ -1,6 +1,6 @@
 #version 150
 
-// II06 冰霜陷阱：渊墨霜阵与冰刺。顶点复用 umbralib:energy。
+// II06 冰霜陷阱：渊墨霜阵与冰刺。顶点复用 forbidden_hex:energy。
 // 渊墨 0x1B2740 为暗墨：主体走 SHADER_ALPHA（非加色）写深色冰体，高光与脉冲才加色。
 // 模式（材质 forbidden_hex_FrostMode）：
 //   0 霜地（SHADER_ALPHA）：水平方片，UV 0..1；六重对称霜花 + 半径 0.9 处主环。

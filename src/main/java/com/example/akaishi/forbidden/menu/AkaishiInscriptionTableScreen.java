@@ -9,7 +9,7 @@ import com.example.akaishi.forbidden.magic.rework.ReworkWordCatalog;
 import com.example.akaishi.forbidden.magic.table.MagicGlyphs;
 import com.example.akaishi.forbidden.magic.table.MagicInkDef;
 import com.example.akaishi.forbidden.magic.table.MagicInkTable;
-import com.ssakuracotero.umbralib.api.client.gui.GuiPrimitives;
+import com.example.akaishi.forbidden.visual.api.client.gui.GuiPrimitives;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;

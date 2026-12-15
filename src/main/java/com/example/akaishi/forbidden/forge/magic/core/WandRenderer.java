@@ -159,7 +159,7 @@ public final class WandRenderer extends BlockEntityWithoutLevelRenderer implemen
         pose.pushPose();
         try {
             pose.translate(-.5f, -FLASH_PIVOT_Y, -.5f);
-            com.ssakuracotero.umbralib.api.client.render.ItemSurfaces.withContext(ItemDisplayContext.GROUND, buffers,
+            com.example.akaishi.forbidden.visual.api.client.render.ItemSurfaces.withContext(ItemDisplayContext.GROUND, buffers,
                     () -> renderAssembly(stack, pose, buffers, light, OverlayTexture.NO_OVERLAY));
         } finally {
             pose.popPose();
@@ -204,7 +204,7 @@ public final class WandRenderer extends BlockEntityWithoutLevelRenderer implemen
         for (BakedModel pass : model.getRenderPasses(context, true)) {
             for (RenderType type : pass.getRenderTypes(context, true)) {
                 renderer.renderModelLists(pass, context, light, overlay, pose, buffers.getBuffer(type));
-                com.ssakuracotero.umbralib.api.client.render.ItemSurfaces.afterModel(context, pass, pose, light, overlay);
+                com.example.akaishi.forbidden.visual.api.client.render.ItemSurfaces.afterModel(context, pass, pose, light, overlay);
             }
         }
     }

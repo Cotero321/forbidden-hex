@@ -6,7 +6,7 @@
     "srcalpha": "one",
     "dstalpha": "one"
   },
-  "vertex": "umbralib:energy",
+  "vertex": "forbidden_hex:energy",
   "fragment": "forbidden_hex:rebirth_oath",
   "attributes": ["Position", "Color", "UV0", "UV1", "UV2", "Normal"],
   "samplers": [{"name": "Sampler0"}],

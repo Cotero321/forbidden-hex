@@ -3,13 +3,14 @@ package com.example.akaishi.forbidden.forge.client.visual;
 import com.example.akaishi.AkaishiMod;
 import com.example.akaishi.forbidden.forge.client.cinematic.AgaitolosIntroLayers;
 import com.example.akaishi.forbidden.forge.client.cinematic.AgaitolosSummonMaterials;
-import com.ssakuracotero.umbralib.api.client.render.ClientVisualShaders;
+import com.example.akaishi.forbidden.visual.api.client.render.ClientVisualShaders;
 import net.minecraft.resources.ResourceLocation;
 
 import java.util.Map;
 
-/** Forbidden Hex content shaders, registered into UmbralLib; program files stay under {@code forbidden_hex}. */
+/** Forbidden Hex content shaders, registered into the local visual library; program files stay under {@code forbidden_hex}. */
 public final class ForbiddenVisualShaders {
+    public static final ResourceLocation ENTITY_GLOW = id("entity_glow");
     public static final ResourceLocation NETHER_EMBER_SUN = id("nether_ember_sun");
     public static final ResourceLocation HEALING_VEIN = id("healing_vein");
     public static final ResourceLocation STASIS_GOLD = id("stasis_gold");
@@ -55,6 +56,7 @@ public final class ForbiddenVisualShaders {
         }
         registered = true;
         SageItemSurfaces.registerMaterials();
+        ClientVisualShaders.register(ENTITY_GLOW, Map.of("forbidden_hex_Emission", 1f));
         ClientVisualShaders.register(NETHER_EMBER_SUN, Map.of("forbidden_hex_CelestialMode", 0f));
         ClientVisualShaders.register(HEALING_VEIN, Map.of());
         ClientVisualShaders.register(STASIS_GOLD, Map.of("FlowSpeed", .68f, "GlowStrength", .88f));

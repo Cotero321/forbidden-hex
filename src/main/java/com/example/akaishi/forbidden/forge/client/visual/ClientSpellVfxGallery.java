@@ -10,8 +10,7 @@ import com.example.akaishi.forbidden.magic.table.MagicSource;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.logging.LogUtils;
-import com.ssakuracotero.umbralib.api.client.render.PostComposite;
-import com.ssakuracotero.umbralib.api.client.render.PostCompositeLayer;
+import com.example.akaishi.forbidden.visual.api.client.render.PostComposite;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.ParticleStatus;
@@ -20,7 +19,6 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.client.event.RenderLevelStageEvent;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -31,6 +29,7 @@ import java.nio.file.Path;
 @Mod.EventBusSubscriber(modid = AkaishiMod.MOD_ID, value = Dist.CLIENT)
 public final class ClientSpellVfxGallery {
     private static final MultiBufferSource.BufferSource BUFFERS = MultiBufferSource.immediate(new BufferBuilder(32768));
+    private static boolean registered;
     private static Path output;
     private static int sample;
     private static int frames;
@@ -55,11 +54,11 @@ public final class ClientSpellVfxGallery {
         forward = player.getLookAngle().normalize();
         side = forward.cross(new Vec3(0, 1, 0)).normalize();
         if (side.lengthSqr() < 0.5d) side = new Vec3(1, 0, 0);
-        PostComposite.register(new ResourceLocation(AkaishiMod.MOD_ID, "spell_vfx_gallery"), new PostCompositeLayer() {
-            @Override public void render(Frame frame) {
-                draw(frame.poseStack(), frame.camera(), frame.partialTick());
-            }
-        });
+        if (!registered) {
+            PostComposite.registerWorld(new ResourceLocation(AkaishiMod.MOD_ID, "spell_vfx_gallery"),
+                    ClientSpellVfxGallery::active, frame -> draw(frame.poseStack(), frame.camera(), frame.partialTick()));
+            registered = true;
+        }
     }
 
     public static boolean active() {
@@ -79,13 +78,6 @@ public final class ClientSpellVfxGallery {
                     }
                 }
             }
-        }
-    }
-
-    @SubscribeEvent
-    public static void render(RenderLevelStageEvent event) {
-        if (output != null && event.getStage() == RenderLevelStageEvent.Stage.AFTER_PARTICLES && !PostComposite.deferred()) {
-            draw(event.getPoseStack(), event.getCamera(), event.getPartialTick());
         }
     }
 

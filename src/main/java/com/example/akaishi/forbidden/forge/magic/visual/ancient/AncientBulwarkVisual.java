@@ -1,9 +1,9 @@
 package com.example.akaishi.forbidden.forge.magic.visual.ancient;
 
 import com.example.akaishi.forbidden.block.AkaishiForbiddenBlocks;
-import com.ssakuracotero.umbralib.api.client.ClientVisualBudget;
-import com.ssakuracotero.umbralib.api.client.geometry.EnergyGeometry;
-import com.ssakuracotero.umbralib.api.client.render.EnergyRenderTypes;
+import com.example.akaishi.forbidden.visual.api.client.ClientVisualBudget;
+import com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry;
+import com.example.akaishi.forbidden.visual.api.client.render.EnergyRenderTypes;
 import com.example.akaishi.forbidden.magic.ancient.AncientSpellFx;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -12,12 +12,12 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.client.event.RenderLevelStageEvent;
+import com.example.akaishi.forbidden.visual.api.client.render.PostCompositeLayer;
 import org.joml.Matrix4f;
 
 import java.util.ArrayDeque;
 import java.util.Deque;
-import com.ssakuracotero.umbralib.api.math.FxEnvelope;
+import com.example.akaishi.forbidden.visual.api.math.FxEnvelope;
 
 /** Paints both faces of the existing temporary blocks and reacts to authoritative blocked hits. */
 final class AncientBulwarkVisual implements AncientFxDirector.Effect {
@@ -101,19 +101,19 @@ final class AncientBulwarkVisual implements AncientFxDirector.Effect {
         }
     }
 
-    @Override public void render(ClientLevel level, RenderLevelStageEvent frame, MultiBufferSource.BufferSource buffers) {
+    @Override public void render(ClientLevel level, PostCompositeLayer.Frame frame, MultiBufferSource.BufferSource buffers) {
         if (origin == null) return;
-        float age = level.getGameTime() - born + frame.getPartialTick();
-        float remaining = expiry - level.getGameTime() - frame.getPartialTick();
+        float age = level.getGameTime() - born + frame.partialTick();
+        float remaining = expiry - level.getGameTime() - frame.partialTick();
         if (age < 0 || shatter == null && (visible == 0 || remaining <= 0)) return;
         float detail = ClientVisualBudget.detailScale(level, origin);
         if (detail <= 0) return;
-        var pose = frame.getPoseStack();
-        Vec3 relative = origin.subtract(frame.getCamera().getPosition());
+        var pose = frame.poseStack();
+        Vec3 relative = origin.subtract(frame.camera().getPosition());
         pose.translate(relative.x, relative.y, relative.z);
-        var brush = new AncientFieldBrush(pose, buffers, CRYSTAL, detail, frame.getCamera().rotation());
+        var brush = new AncientFieldBrush(pose, buffers, CRYSTAL, detail, frame.camera().rotation());
         if (shatter != null) {
-            shatter(brush, level.getGameTime() - shatter.tick() + frame.getPartialTick());
+            shatter(brush, level.getGameTime() - shatter.tick() + frame.partialTick());
             return;
         }
         Matrix4f matrix = pose.last().pose();
@@ -130,7 +130,7 @@ final class AncientBulwarkVisual implements AncientFxDirector.Effect {
         }
         for (Contact hit : hits) {
             if (!level.hasChunkAt(hit.cell()) || !level.getBlockState(hit.cell()).is(AkaishiForbiddenBlocks.ANCIENT_BARRIER.get())) continue;
-            impact(lines, matrix, hit, level.getGameTime() - hit.tick() + frame.getPartialTick(), brush.segments);
+            impact(lines, matrix, hit, level.getGameTime() - hit.tick() + frame.partialTick(), brush.segments);
         }
         if (detail > .5f && age < 11 && EnergyRenderTypes.flowEnabled()) {
             VertexConsumer flow = buffers.getBuffer(EnergyRenderTypes.flow(EnergyGeometry.WHITE));

@@ -1,8 +1,8 @@
 package com.example.akaishi.forbidden.forge.magic.visual.ancient;
 
-import com.ssakuracotero.umbralib.api.client.ClientVisualBudget;
-import com.ssakuracotero.umbralib.api.client.geometry.EnergyGeometry;
-import com.ssakuracotero.umbralib.api.trail.VisualTrail;
+import com.example.akaishi.forbidden.visual.api.client.ClientVisualBudget;
+import com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry;
+import com.example.akaishi.forbidden.visual.api.trail.VisualTrail;
 import com.example.akaishi.forbidden.magic.ancient.AncientSpell;
 import com.example.akaishi.forbidden.magic.ancient.AncientSpellFx;
 import com.example.akaishi.forbidden.magic.ancient.AncientStrikeFx;
@@ -14,9 +14,9 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.client.event.RenderLevelStageEvent;
-import com.ssakuracotero.umbralib.api.client.FxAnchor;
-import com.ssakuracotero.umbralib.api.math.FxEnvelope;
+import com.example.akaishi.forbidden.visual.api.client.render.PostCompositeLayer;
+import com.example.akaishi.forbidden.visual.api.client.FxAnchor;
+import com.example.akaishi.forbidden.visual.api.math.FxEnvelope;
 
 public final class AncientStrikeVisual implements AncientFxDirector.Effect {
     private final VisualTrail trail = new VisualTrail();
@@ -69,14 +69,14 @@ public final class AncientStrikeVisual implements AncientFxDirector.Effect {
         return target.getPosition(partial).add(0, target.getBbHeight() * .57, 0);
     }
 
-    @Override public void render(ClientLevel level, RenderLevelStageEvent frame, MultiBufferSource.BufferSource buffers) {
-        float partial = frame.getPartialTick();
+    @Override public void render(ClientLevel level, PostCompositeLayer.Frame frame, MultiBufferSource.BufferSource buffers) {
+        float partial = frame.partialTick();
         float age = level.getGameTime() - event.worldTick() + partial;
         if (age < 0 || age >= lifetime()) return;
-        Vec3 camera = frame.getCamera().getPosition();
+        Vec3 camera = frame.camera().getPosition();
         float detail = ClientVisualBudget.detailScale(level, event.nearest(camera));
         if (detail <= 0) return;
-        var brush = new AncientFieldBrush(frame.getPoseStack(), buffers, ink, detail, frame.getCamera().rotation());
+        var brush = new AncientFieldBrush(frame.poseStack(), buffers, ink, detail, frame.camera().rotation());
         Vec3 impact = event.a().subtract(camera);
         LivingEntity target = level.getEntity(event.targetId()) instanceof LivingEntity living ? living : null;
         if (event.phase() == AncientSpellFx.Phase.PULSE && event.spell() == AncientSpell.BIND_FEET) {
@@ -87,8 +87,8 @@ public final class AncientStrikeVisual implements AncientFxDirector.Effect {
             return;
         }
         var caster = level.getEntity(event.casterId());
-        Vec3 outlet = caster instanceof LivingEntity living ? FxAnchor.outlet(level, living, event.hand(), frame.getPoseStack(),
-                frame.getProjectionMatrix(), camera, partial).subtract(camera) : null;
+        Vec3 outlet = caster instanceof LivingEntity living ? FxAnchor.outlet(level, living, event.hand(), frame.poseStack(),
+                frame.projection(), camera, partial).subtract(camera) : null;
         if (event.spell() == AncientSpell.ARMOR_SPLINTER) {
             // I09：着色器可用时走专用写法（世界坐标），否则回到原 splinter。
             if (!AncientArmorSplinterVisual.strike(frame, buffers, event, outlet == null ? null : outlet.add(camera),

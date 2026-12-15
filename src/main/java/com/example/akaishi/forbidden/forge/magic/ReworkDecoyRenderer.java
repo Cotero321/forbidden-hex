@@ -11,7 +11,7 @@ import net.minecraft.resources.ResourceLocation;
 
 /**
  * 影 placeholder look (2026-11-27, Q3=A): the vanilla player model wearing the caster's skin; no new texture or
- * particles. The real afterimage visual belongs to the visual batch, which checks UmbralLib first.
+ * particles. The real afterimage visual belongs to the visual batch, which checks the local visual library first.
  */
 public final class ReworkDecoyRenderer extends LivingEntityRenderer<ReworkDecoyEntity, PlayerModel<ReworkDecoyEntity>> {
     public ReworkDecoyRenderer(EntityRendererProvider.Context context) {

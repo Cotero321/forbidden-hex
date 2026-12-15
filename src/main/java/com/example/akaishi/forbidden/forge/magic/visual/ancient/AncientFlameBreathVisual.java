@@ -1,9 +1,9 @@
 package com.example.akaishi.forbidden.forge.magic.visual.ancient;
 
-import com.ssakuracotero.umbralib.api.client.ClientVisualBudget;
-import com.ssakuracotero.umbralib.api.client.render.VisualMaterials;
-import com.ssakuracotero.umbralib.api.client.render.VisualRenderTypes;
-import com.ssakuracotero.umbralib.api.client.geometry.EnergyGeometry;
+import com.example.akaishi.forbidden.visual.api.client.ClientVisualBudget;
+import com.example.akaishi.forbidden.visual.api.client.render.VisualMaterials;
+import com.example.akaishi.forbidden.visual.api.client.render.VisualRenderTypes;
+import com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry;
 import com.example.akaishi.forbidden.forge.magic.visual.WandTipEffects;
 import com.example.akaishi.forbidden.magic.ancient.AncientSpellFx;
 import com.example.akaishi.forbidden.magic.particle.AkaishiMagicParticles;
@@ -19,11 +19,11 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.client.event.RenderLevelStageEvent;
+import com.example.akaishi.forbidden.visual.api.client.render.PostCompositeLayer;
 import org.joml.Matrix4f;
 import com.example.akaishi.forbidden.forge.client.visual.ForbiddenVisualMaterials;
-import com.ssakuracotero.umbralib.api.client.FxAnchor;
-import com.ssakuracotero.umbralib.api.math.FxEnvelope;
+import com.example.akaishi.forbidden.visual.api.client.FxAnchor;
+import com.example.akaishi.forbidden.visual.api.math.FxEnvelope;
 
 /** World-space fire tongues. Collision here only clips decorative geometry. */
 final class AncientFlameBreathVisual implements AncientFxDirector.Effect {
@@ -83,9 +83,9 @@ final class AncientFlameBreathVisual implements AncientFxDirector.Effect {
         return age < HIT_TICKS;
     }
 
-    @Override public void render(ClientLevel level, RenderLevelStageEvent frame, MultiBufferSource.BufferSource buffers) {
-        float partial = frame.getPartialTick();
-        Vec3 camera = frame.getCamera().getPosition();
+    @Override public void render(ClientLevel level, PostCompositeLayer.Frame frame, MultiBufferSource.BufferSource buffers) {
+        float partial = frame.partialTick();
+        Vec3 camera = frame.camera().getPosition();
         if (hit != null) {
             renderHit(level, frame, buffers, camera, level.getGameTime() - hit.worldTick() - hit.p0() + partial);
             return;
@@ -96,14 +96,14 @@ final class AncientFlameBreathVisual implements AncientFxDirector.Effect {
         float detail = ClientVisualBudget.detailScale(level, pulse.nearest(camera));
         if (age < 0 || closing >= 1 || detail <= 0) return;
 
-        var pose = frame.getPoseStack();
+        var pose = frame.poseStack();
         if (closing <= 0) {
             Vec3 tip = WandTipEffects.worldCrystalTip(level, caster.getUUID(), pulse.hand(),
-                    pose, frame.getProjectionMatrix(), camera, partial);
+                    pose, frame.projection(), camera, partial);
             var mc = Minecraft.getInstance();
             if (tip == null && mc.getCameraEntity() == caster && mc.options.getCameraType().isFirstPerson()) return;
             mouth = tip == null ? FxAnchor.outlet(level, caster, pulse.hand(), pose,
-                    frame.getProjectionMatrix(), camera, partial) : tip;
+                    frame.projection(), camera, partial) : tip;
         }
         if (mouth == null) return;
         Vec3 serverAxis = pulse.b().subtract(pulse.a());
@@ -195,12 +195,12 @@ final class AncientFlameBreathVisual implements AncientFxDirector.Effect {
         return shortReach * clipFraction(level, caster, mouth, mouth.add(axis.scale(shortReach)));
     }
 
-    private void renderHit(ClientLevel level, RenderLevelStageEvent frame, MultiBufferSource.BufferSource buffers, Vec3 camera, float age) {
+    private void renderHit(ClientLevel level, PostCompositeLayer.Frame frame, MultiBufferSource.BufferSource buffers, Vec3 camera, float age) {
         if (age < 0 || age >= HIT_TICKS || ClientVisualBudget.detailScale(level, hit.b()) <= 0) return;
         Vec3 p = hit.b().add(hit.a().subtract(hit.b()).normalize().scale(.25 + .023 * age)).subtract(camera);
-        var pose = frame.getPoseStack();
+        var pose = frame.poseStack();
         pose.translate(p.x, p.y + .03 * age, p.z);
-        pose.mulPose(frame.getCamera().rotation());
+        pose.mulPose(frame.camera().rotation());
         var atlas = Minecraft.getInstance().getTextureAtlas(TextureAtlas.LOCATION_BLOCKS);
         VertexConsumer out = fireBuffer(buffers);
         float glow = FxEnvelope.env(age + .5f, 1, 0, HIT_TICKS - 1);

@@ -1,6 +1,6 @@
 #version 150
 
-// IV11 钻心剜骨。顶点复用 umbralib:energy，加色混合。
+// IV11 钻心剜骨。顶点复用 forbidden_hex:energy，加色混合。
 // 模式（材质 forbidden_hex_TormentMode）：
 //   0 法环层：方片，U = 2·层号 + 0..1，V = 0..1；外环 0.92、内环 0.78、刻度与 4 枚印在两环之间。
 //   1 锥刺：U = 刺根 0 到刺尖 1，V = 横向 0..1；宽度在着色器里收尖。

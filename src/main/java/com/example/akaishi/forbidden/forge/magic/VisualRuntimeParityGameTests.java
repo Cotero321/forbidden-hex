@@ -1,9 +1,9 @@
 package com.example.akaishi.forbidden.forge.magic;
 
-import com.ssakuracotero.umbralib.api.trail.TrailPath;
-import com.ssakuracotero.umbralib.api.trail.VisualTrail;
-import com.ssakuracotero.umbralib.api.emission.EmissionSchedule;
-import com.ssakuracotero.umbralib.api.math.VisualMath;
+import com.example.akaishi.forbidden.visual.api.trail.TrailPath;
+import com.example.akaishi.forbidden.visual.api.trail.VisualTrail;
+import com.example.akaishi.forbidden.visual.api.emission.EmissionSchedule;
+import com.example.akaishi.forbidden.visual.api.math.VisualMath;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.phys.Vec3;
@@ -143,6 +143,53 @@ public final class VisualRuntimeParityGameTests {
         helper.assertTrue(VisualMath.mixRgb(0x000000, 0xFFFFFF, 0.5f) == 0x808080, "mixRgb rounding changed");
         helper.assertTrue(VisualMath.smoothstep(0.5f) == 0.5f && VisualMath.smoothstep(2f) == 1f,
                 "smoothstep changed");
+        helper.succeed();
+    }
+
+    /**
+     * History retention, teleport breaks and expiry all exercise the same
+     * VisualTrail lifecycle. Keeping them in one GameTest avoids starting the
+     * same empty template three times while preserving every boundary check.
+     */
+    @GameTest(template = "brewing_empty")
+    public static void trailHistoryLifecycle(GameTestHelper helper) {
+        VisualTrail bounded = new VisualTrail();
+        for (int tick = 0; tick < 100; tick++) {
+            bounded.add(new Vec3(tick * 0.1d, Math.sin(tick * 0.2d), 0d), tick, 10);
+        }
+        var points = bounded.samples();
+        helper.assertTrue(points.size() == 11, "Trail grew beyond its lifetime budget");
+        helper.assertTrue(points.get(0).tick() == 89 && points.get(10).tick() == 99,
+                "Trail did not retain the most recent positions");
+        helper.assertTrue(points.get(10).position().equals(new Vec3(9.9d, Math.sin(19.8d), 0d)),
+                "Trail lost the curved path head");
+
+        VisualTrail broken = new VisualTrail();
+        broken.add(Vec3.ZERO, 0, 10);
+        broken.add(new Vec3(1, 0, 0), 1, 10);
+        broken.add(new Vec3(100, 0, 0), 2, 10);
+        helper.assertTrue(broken.samples().size() == 1,
+                "Teleport left a ribbon spanning unloaded space");
+        broken.add(new Vec3(Double.NaN, 0, 0), 3, 10);
+        helper.assertTrue(broken.isEmpty(), "Non-finite position reached the renderer");
+        broken.add(new Vec3(Double.POSITIVE_INFINITY, 0, 0), 4, 10);
+        helper.assertTrue(broken.isEmpty(), "Infinite position reached the renderer");
+        broken.add(new Vec3(2, 0, 0), 5, 10);
+        helper.assertTrue(broken.samples().size() == 1, "Valid trail did not recover after invalid data");
+
+        VisualTrail expiring = new VisualTrail();
+        expiring.add(Vec3.ZERO, 100, 10);
+        expiring.add(new Vec3(1, 0, 0), 101, 10);
+        expiring.add(new Vec3(1, 0, 0), 102, 10);
+        helper.assertTrue(expiring.samples().size() == 2,
+                "Stationary projectile accumulated redundant segments");
+        expiring.prune(112, 10);
+        helper.assertTrue(expiring.isEmpty(), "Discarded projectile trail did not expire");
+        expiring.add(Vec3.ZERO, 200, 10);
+        expiring.add(new Vec3(1, 0, 0), 201, 10);
+        expiring.add(new Vec3(2, 0, 0), 20, 10);
+        helper.assertTrue(expiring.samples().size() == 1 && expiring.samples().get(0).tick() == 20,
+                "World time reset retained stale samples");
         helper.succeed();
     }
 

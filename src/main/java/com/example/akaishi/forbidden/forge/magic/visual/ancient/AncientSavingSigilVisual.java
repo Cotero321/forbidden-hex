@@ -1,10 +1,10 @@
 package com.example.akaishi.forbidden.forge.magic.visual.ancient;
 
-import com.ssakuracotero.umbralib.api.client.ClientVisualBudget;
-import com.ssakuracotero.umbralib.api.client.render.VisualMaterials;
-import com.ssakuracotero.umbralib.api.client.geometry.EnergyGeometry;
-import com.ssakuracotero.umbralib.api.client.render.EnergyRenderTypes;
-import com.ssakuracotero.umbralib.api.client.geometry.VolumeGeometry;
+import com.example.akaishi.forbidden.visual.api.client.ClientVisualBudget;
+import com.example.akaishi.forbidden.visual.api.client.render.VisualMaterials;
+import com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry;
+import com.example.akaishi.forbidden.visual.api.client.render.SurfaceLayers;
+import com.example.akaishi.forbidden.visual.api.client.geometry.VolumeGeometry;
 import com.example.akaishi.forbidden.magic.ancient.AncientFields.Cue;
 import com.example.akaishi.forbidden.magic.ancient.AncientSpellFx;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -15,9 +15,9 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
-import net.minecraftforge.client.event.RenderLevelStageEvent;
+import com.example.akaishi.forbidden.visual.api.client.render.PostCompositeLayer;
 import org.joml.Matrix4f;
-import com.ssakuracotero.umbralib.api.math.FxEnvelope;
+import com.example.akaishi.forbidden.visual.api.math.FxEnvelope;
 
 /** Ink clasp around the actual rendered wand tip. Only a paid cast can start the inward flash. */
 final class AncientSavingSigilVisual implements AncientFxDirector.Effect {
@@ -78,7 +78,7 @@ final class AncientSavingSigilVisual implements AncientFxDirector.Effect {
         };
     }
 
-    @Override public void render(ClientLevel level, RenderLevelStageEvent frame, MultiBufferSource.BufferSource buffers) {
+    @Override public void render(ClientLevel level, PostCompositeLayer.Frame frame, MultiBufferSource.BufferSource buffers) {
         // The item renderer owns the pose in both hand passes.
     }
 
@@ -92,6 +92,12 @@ final class AncientSavingSigilVisual implements AncientFxDirector.Effect {
         boolean spent = stage == Stage.SPENT;
         float finish = spent ? now - terminal + partial : stage == Stage.EXPIRED ? now - terminal + partial : now - deadline + partial;
         if (spent && finish >= SPEND || !spent && finish >= FADE) return;
+        SurfaceLayers.layers("saving_sigil", buffers, layers ->
+                draw(pose, layers, tipY, age, spent, finish, detail, firstPerson));
+    }
+
+    private static void draw(PoseStack pose, SurfaceLayers.Layers layers, float tipY, float age,
+                             boolean spent, float finish, float detail, boolean firstPerson) {
         float closing = spent ? FxEnvelope.smooth(finish / 4.5f) : 0;
         float fade = finish <= 0 ? 1 : 1 - FxEnvelope.smooth(finish / (spent ? SPEND : FADE));
         float seal = spent ? 1 : FxEnvelope.smooth(age / SEAL);
@@ -108,14 +114,14 @@ final class AncientSavingSigilVisual implements AncientFxDirector.Effect {
                 float flash = 1 - Math.abs(finish - 4.5f) / 3.5f;
                 pose.pushPose();
                 pose.translate(0, .034 + finish * .012, 0);
-                VolumeGeometry.crystal(buffers.getBuffer(EnergyGeometry.energyType()), pose, .045f * flash,
+                VolumeGeometry.crystal(layers.energy(), pose, .045f * flash,
                         .088f * flash, .93f * flash, LIGHT, SILVER, false);
                 pose.popPose();
             }
             pose.translate(0, height, 0);
             pose.mulPose(Axis.YP.rotationDegrees(turn));
             Matrix4f matrix = pose.last().pose();
-            VertexConsumer solid = buffers.getBuffer(EnergyGeometry.energyType());
+            VertexConsumer solid = layers.energy();
             float beat = .75f + .25f * Mth.cos(age * .16f);
             float plate = spent ? Mth.lerp(closing, 1, .26f) : 1;
             for (int i = 0; i < 4; i++) clasp(solid, matrix, radius, i, alpha, beat, plate, firstPerson);
@@ -129,7 +135,7 @@ final class AncientSavingSigilVisual implements AncientFxDirector.Effect {
             pose.popPose();
 
             if (detail > .5f && closing < .72f) {
-                VertexConsumer sheen = buffers.getBuffer(EnergyRenderTypes.material(VisualMaterials.FLOW_ACCENT, EnergyGeometry.WHITE));
+                VertexConsumer sheen = layers.getBuffer(VisualMaterials.FLOW_ACCENT, EnergyGeometry.WHITE);
                 for (int i = 0; i < 4; i++) {
                     float a = i * Mth.HALF_PI + age * .033f;
                     float x = radius * Mth.cos(a), z = radius * Mth.sin(a);

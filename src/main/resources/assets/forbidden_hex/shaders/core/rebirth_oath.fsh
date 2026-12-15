@@ -1,6 +1,6 @@
 #version 150
 
-// IV16 复生誓约：头顶誓约光环 / 触发法环 / 无敌腰带与光柱。顶点复用 umbralib:energy，加色混合。
+// IV16 复生誓约：头顶誓约光环 / 触发法环 / 无敌腰带与光柱。顶点复用 forbidden_hex:energy，加色混合。
 // UV 约定（由 AncientRebirthVisual 写入）：
 //   模式0 光环：UV 0..1 方片，主环在半径 .72 处。
 //   模式1 法环：UV 0..1 方片，主环在半径 .80 处。

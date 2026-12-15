@@ -54,6 +54,10 @@ public final class AgaitolosPrelude {
         along = null;
     }
 
+    static boolean active() {
+        return entry != null && level == Minecraft.getInstance().level;
+    }
+
     static Sample sample(ClientLevel renderLevel, float partialTick) {
         if (entry == null || level != renderLevel || !ForbiddenVisualConfig.CINEMATICS_ENABLED.get()
                 || CinematicClient.frame(0).isPresent()) return null;

@@ -1,14 +1,21 @@
 package com.example.akaishi.forbidden.forge.client.visual;
 
 import com.example.akaishi.AkaishiMod;
-import com.ssakuracotero.umbralib.api.client.render.VisualMaterials;
-import com.ssakuracotero.umbralib.api.material.VisualMaterial;
+import com.example.akaishi.forbidden.visual.api.client.render.VisualMaterials;
+import com.example.akaishi.forbidden.visual.api.client.render.ClientVisualShaders;
+import com.example.akaishi.forbidden.visual.api.material.VisualMaterial;
 import net.minecraft.resources.ResourceLocation;
 
 import java.util.Map;
 
 /** Forbidden Hex content materials; resource-pack overrides stay at assets/forbidden_hex/visual/materials. */
 public final class ForbiddenVisualMaterials {
+    public static final ResourceLocation SHADOW_EYES = id("shadow_eyes");
+    public static final ResourceLocation INCINERATION_SPIRIT = id("incineration_spirit");
+    public static final ResourceLocation INCINERATION_BOMB = id("incineration_bomb");
+    public static final ResourceLocation INCINERATION_FLAME = id("incineration_flame");
+    public static final ResourceLocation INK_TRACE = id("ink_trace");
+    public static final ResourceLocation OFFERING_TRACE = id("offering_trace");
     public static final ResourceLocation NETHER_EMBER_SUN = id("nether_ember_sun");
     public static final ResourceLocation NETHER_SOUL_MOON = id("nether_soul_moon");
     public static final ResourceLocation HEALING_VEIN = id("healing_vein");
@@ -128,6 +135,15 @@ public final class ForbiddenVisualMaterials {
 
     /** Called by {@link ForbiddenVisualShaders#register()} after the shaders are registered. */
     static void registerDefaults() {
+        for (var id : java.util.List.of(SHADOW_EYES, INCINERATION_SPIRIT, INCINERATION_BOMB, INCINERATION_FLAME)) {
+            VisualMaterials.register(id, new VisualMaterial(VisualMaterial.Pipeline.SHADER_ALPHA,
+                    ForbiddenVisualShaders.ENTITY_GLOW, Map.of()));
+        }
+        // No scrolling UVs: each confirmed segment starts its own arc length at zero.
+        VisualMaterials.register(INK_TRACE, new VisualMaterial(VisualMaterial.Pipeline.SHADER_ALPHA,
+                ClientVisualShaders.ENERGY, Map.of("GlowStrength", .94f, "EdgeSoftness", .12f)));
+        VisualMaterials.register(OFFERING_TRACE, new VisualMaterial(VisualMaterial.Pipeline.SHADER_ALPHA,
+                ClientVisualShaders.ENERGY, Map.of("GlowStrength", 1.04f, "EdgeSoftness", .55f)));
         VisualMaterials.register(NETHER_EMBER_SUN, new VisualMaterial(VisualMaterial.Pipeline.SHADER_ALPHA,
                 ForbiddenVisualShaders.NETHER_EMBER_SUN, Map.of("forbidden_hex_CelestialMode", 0f)));
         VisualMaterials.register(NETHER_SOUL_MOON, new VisualMaterial(VisualMaterial.Pipeline.SHADER_ALPHA,

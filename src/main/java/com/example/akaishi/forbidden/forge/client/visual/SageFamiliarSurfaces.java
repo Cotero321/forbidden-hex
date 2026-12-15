@@ -4,9 +4,8 @@ import com.example.akaishi.AkaishiMod;
 import com.example.akaishi.forbidden.familiar.core.FamiliarTemplateId;
 import com.example.akaishi.forbidden.familiar.entity.FamiliarEntity;
 import com.mojang.blaze3d.platform.NativeImage;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.logging.LogUtils;
-import com.ssakuracotero.umbralib.api.client.render.SurfaceLayers;
+import com.example.akaishi.forbidden.visual.api.client.render.SurfaceLayers;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.texture.DynamicTexture;
@@ -23,10 +22,8 @@ import software.bernie.geckolib.cache.object.GeoQuad;
 
 import javax.annotation.Nullable;
 import java.io.IOException;
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
-import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
@@ -34,12 +31,6 @@ import java.util.Set;
 @Mod.EventBusSubscriber(modid = AkaishiMod.MOD_ID, value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.MOD)
 public final class SageFamiliarSurfaces {
     private record Mask(String template, int slot) { }
-    private record Vertex(float x, float y, float z, float red, float green, float blue, float alpha,
-                          float u, float v, int overlay, int light, float nx, float ny, float nz) {
-        void emit(VertexConsumer out) {
-            out.vertex(x, y, z, red, green, blue, alpha, u, v, overlay, light, nx, ny, nz);
-        }
-    }
 
     // The six configured templates have five fixed masks each: the cache has at most thirty textures.
     private static final Map<Mask, ResourceLocation> TEXTURES = new HashMap<>();
@@ -76,7 +67,7 @@ public final class SageFamiliarSurfaces {
     public static final class Mesh {
         private final String template;
         private final int[] profiles;
-        private final List<Vertex> vertices = new ArrayList<>();
+        private final SurfaceLayers.Geometry vertices = new SurfaceLayers.Geometry();
 
         private Mesh(String template, int[] profiles) {
             this.template = template;
@@ -89,20 +80,20 @@ public final class SageFamiliarSurfaces {
             if (alpha <= 0.001f) return;
             for (var vertex : quad.vertices()) {
                 Vector4f position = pose.transform(new Vector4f(vertex.position(), 1f));
-                vertices.add(new Vertex(position.x(), position.y(), position.z(), red, green, blue, alpha,
-                        vertex.texU(), vertex.texV(), overlay, light, normal.x(), normal.y(), normal.z()));
+                vertices.vertex(position.x(), position.y(), position.z(), red, green, blue, alpha,
+                        vertex.texU(), vertex.texV(), overlay, light, normal.x(), normal.y(), normal.z());
             }
         }
 
         /** Call once after the complete base mesh, so obtaining another buffer cannot invalidate its consumer. */
         public void draw(MultiBufferSource base, boolean gui) {
-            if (vertices.isEmpty()) return;
+            if (vertices.size() == 0) return;
             for (int slot = 0; slot < profiles.length; slot++) {
                 if (profiles[slot] < 1) continue;
                 ResourceLocation texture = texture(new Mask(template, slot));
                 if (texture == null) continue;
-                SurfaceLayers.draw(SageItemSurfaces.material(profiles[slot], true, 1), texture, base, gui,
-                        out -> vertices.forEach(vertex -> vertex.emit(out)));
+                vertices.draw("familiar", SageItemSurfaces.material(profiles[slot], true, 1),
+                        texture, base, gui, false);
             }
         }
     }

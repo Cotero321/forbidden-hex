@@ -9,10 +9,10 @@ import com.example.akaishi.forbidden.magic.table.MagicInkTable;
 import com.example.akaishi.forbidden.magic.visual.SpellCarrierForm;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.ssakuracotero.umbralib.api.client.ClientVisualBudget;
-import com.ssakuracotero.umbralib.api.client.geometry.EnergyGeometry;
-import com.ssakuracotero.umbralib.api.client.render.ClientVisualShaders;
-import com.ssakuracotero.umbralib.api.client.render.EnergyRenderTypes;
+import com.example.akaishi.forbidden.visual.api.client.ClientVisualBudget;
+import com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry;
+import com.example.akaishi.forbidden.visual.api.client.render.ClientVisualShaders;
+import com.example.akaishi.forbidden.visual.api.client.render.EnergyRenderTypes;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -21,7 +21,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.client.event.RenderLevelStageEvent;
+import com.example.akaishi.forbidden.visual.api.client.render.PostCompositeLayer;
 import org.joml.Matrix4f;
 
 import java.util.Random;
@@ -88,23 +88,23 @@ final class AncientSelfBurstVisual implements AncientFxDirector.Effect {
     }
 
     @Override
-    public void render(ClientLevel level, RenderLevelStageEvent frame, MultiBufferSource.BufferSource buffers) {
+    public void render(ClientLevel level, PostCompositeLayer.Frame frame, MultiBufferSource.BufferSource buffers) {
         if (event == null) return;
-        float partial = frame.getPartialTick();
+        float partial = frame.partialTick();
         float age = (float) (level.getGameTime() - event.worldTick()) + partial;
         if (age < 0 || age >= LIFE) return;
-        Vec3 camera = frame.getCamera().getPosition();
+        Vec3 camera = frame.camera().getPosition();
         float detail = ClientVisualBudget.detailScale(level, event.nearest(camera));
         if (detail <= 0) return;
         boolean custom = ClientVisualShaders.available(ForbiddenVisualShaders.SELF_BURST);
-        PoseStack pose = frame.getPoseStack();
+        PoseStack pose = frame.poseStack();
         Vec3 feet = event.a();
         if (!custom) {
             if (age >= FALLBACK_LIFE) return;
             pose.pushPose();
             try {
                 pose.translate(feet.x - camera.x, feet.y - camera.y, feet.z - camera.z);
-                var brush = new AncientFieldBrush(pose, buffers, ink, detail, frame.getCamera().rotation());
+                var brush = new AncientFieldBrush(pose, buffers, ink, detail, frame.camera().rotation());
                 AncientActionRecipes.paint(brush, event, Cue.ACTION, age, Vec3.ZERO, event.b().subtract(feet));
             } finally {
                 pose.popPose();
@@ -150,7 +150,7 @@ final class AncientSelfBurstVisual implements AncientFxDirector.Effect {
 
     // ==================== 收缩 ====================
 
-    private void converge(RenderLevelStageEvent frame, MultiBufferSource buffers, Matrix4f view, Vec3 camera,
+    private void converge(PostCompositeLayer.Frame frame, MultiBufferSource buffers, Matrix4f view, Vec3 camera,
                           Vec3 feet, Vec3 center, float age, float self, float detail) {
         float s = smooth(age / CHARGE);
         float a = .85f * smooth(age / .6f);
@@ -165,7 +165,7 @@ final class AncientSelfBurstVisual implements AncientFxDirector.Effect {
             Vec3[] points = {base.add(dir.scale(tail)), base.add(dir.scale((tail + head) / 2)), base.add(dir.scale(head))};
             ribbon(out, view, camera, points, new float[]{0, .5f * a, a}, .06f, ink);
         }
-        billboard(frame.getPoseStack(), frame, buffers, ForbiddenVisualMaterials.BURST_CORE, center, .15f + .3f * s,
+        billboard(frame.poseStack(), frame, buffers, ForbiddenVisualMaterials.BURST_CORE, center, .15f + .3f * s,
                 (.4f + .4f * s) * near(center, camera) * self, ink);
     }
 
@@ -214,13 +214,13 @@ final class AncientSelfBurstVisual implements AncientFxDirector.Effect {
         emit(out, view, camera, center.subtract(ex).add(ez), 0, 1, rgb, alpha);
     }
 
-    private static void billboard(PoseStack pose, RenderLevelStageEvent frame, MultiBufferSource buffers,
+    private static void billboard(PoseStack pose, PostCompositeLayer.Frame frame, MultiBufferSource buffers,
                                   ResourceLocation id, Vec3 at, float size, float alpha, int rgb) {
         if (size <= .01f || alpha <= .005f) return;
-        Vec3 camera = frame.getCamera().getPosition();
+        Vec3 camera = frame.camera().getPosition();
         pose.pushPose();
         pose.translate(at.x - camera.x, at.y - camera.y, at.z - camera.z);
-        pose.mulPose(frame.getCamera().rotation());
+        pose.mulPose(frame.camera().rotation());
         EnergyGeometry.texturedQuad(buffers.getBuffer(material(id)), pose.last().pose(), size, Mth.clamp(alpha, 0, 1),
                 red(rgb), green(rgb), blue(rgb));
         pose.popPose();

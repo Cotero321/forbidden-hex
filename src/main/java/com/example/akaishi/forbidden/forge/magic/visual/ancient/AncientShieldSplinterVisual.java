@@ -6,11 +6,11 @@ import com.example.akaishi.forbidden.magic.ancient.AncientFields.Cue;
 import com.example.akaishi.forbidden.magic.ancient.AncientSpellFx;
 import com.example.akaishi.forbidden.magic.table.MagicInkTable;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.ssakuracotero.umbralib.api.client.ClientVisualBudget;
-import com.ssakuracotero.umbralib.api.client.FxAnchor;
-import com.ssakuracotero.umbralib.api.client.geometry.EnergyGeometry;
-import com.ssakuracotero.umbralib.api.client.render.ClientVisualShaders;
-import com.ssakuracotero.umbralib.api.client.render.EnergyRenderTypes;
+import com.example.akaishi.forbidden.visual.api.client.ClientVisualBudget;
+import com.example.akaishi.forbidden.visual.api.client.FxAnchor;
+import com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry;
+import com.example.akaishi.forbidden.visual.api.client.render.ClientVisualShaders;
+import com.example.akaishi.forbidden.visual.api.client.render.EnergyRenderTypes;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
@@ -18,7 +18,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.client.event.RenderLevelStageEvent;
+import com.example.akaishi.forbidden.visual.api.client.render.PostCompositeLayer;
 import org.joml.Matrix4f;
 
 /**
@@ -63,16 +63,16 @@ final class AncientShieldSplinterVisual implements AncientFxDirector.Effect {
     }
 
     @Override
-    public void render(ClientLevel level, RenderLevelStageEvent frame, MultiBufferSource.BufferSource buffers) {
+    public void render(ClientLevel level, PostCompositeLayer.Frame frame, MultiBufferSource.BufferSource buffers) {
         if (event == null) return;
         if (!ClientVisualShaders.available(ForbiddenVisualShaders.SHIELD_SPLINTER)) {
             fallback.render(level, frame, buffers);
             return;
         }
-        float partial = frame.getPartialTick();
+        float partial = frame.partialTick();
         float age = (float) (level.getGameTime() - event.worldTick()) + partial;
         if (age < 0 || age >= LIFE) return;
-        Vec3 camera = frame.getCamera().getPosition();
+        Vec3 camera = frame.camera().getPosition();
         float detail = ClientVisualBudget.detailScale(level, event.nearest(camera));
         if (detail <= 0) return;
         int stab = Math.round(event.p0());
@@ -87,7 +87,7 @@ final class AncientShieldSplinterVisual implements AncientFxDirector.Effect {
         }
         Vec3 outlet = event.a();
         if (level.getEntity(event.casterId()) instanceof LivingEntity caster) {
-            Vec3 tip = FxAnchor.outlet(level, caster, event.hand(), frame.getPoseStack(), frame.getProjectionMatrix(),
+            Vec3 tip = FxAnchor.outlet(level, caster, event.hand(), frame.poseStack(), frame.projection(),
                     camera, partial);
             if (tip != null) outlet = tip;
         }
@@ -103,7 +103,7 @@ final class AncientShieldSplinterVisual implements AncientFxDirector.Effect {
         Vec3 plane = root.add(dir.scale(Math.max(.2, surface - .2)));
         double stop = Math.max(.2, shielded ? surface - .22 : surface + reach * .35);
 
-        Matrix4f view = new Matrix4f(frame.getPoseStack().last().pose());
+        Matrix4f view = new Matrix4f(frame.poseStack().last().pose());
         float spin = (float) (event.instance() * .53);
         float out = smooth((age + .5f) / (EXTEND + .5f));
         Vec3 tip = root.add(dir.scale(stop * out));

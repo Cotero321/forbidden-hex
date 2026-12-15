@@ -1,8 +1,10 @@
 package com.example.akaishi.forbidden.forge.nether;
 
 import com.example.akaishi.AkaishiMod;
-import com.ssakuracotero.umbralib.api.client.ClientVisualBudget;
-import com.ssakuracotero.umbralib.api.client.geometry.EnergyGeometry;
+import com.example.akaishi.forbidden.forge.client.visual.ForbiddenVisualMaterials;
+import com.example.akaishi.forbidden.visual.api.client.render.SurfaceLayers;
+import com.example.akaishi.forbidden.visual.api.client.ClientVisualBudget;
+import com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry;
 import com.example.akaishi.forbidden.nether.ecology.IncinerationBombEntity;
 import com.example.akaishi.forbidden.nether.ecology.IncinerationSkillGeometry;
 import com.example.akaishi.forbidden.nether.ecology.IncinerationSpiritEntity;
@@ -24,7 +26,7 @@ import software.bernie.geckolib.model.GeoModel;
 import software.bernie.geckolib.renderer.GeoEntityRenderer;
 import software.bernie.geckolib.renderer.layer.GeoRenderLayer;
 
-/** Vanilla emissive geometry, with one function per visual event and no persistent effect registry. */
+/** Animated masks and transient fire geometry share a single surface submission path. */
 public final class IncinerationRenderers {
     private IncinerationRenderers() { }
 
@@ -32,7 +34,7 @@ public final class IncinerationRenderers {
         public Spirit(EntityRendererProvider.Context context) {
             super(context, new Model<>("incineration_spirit"));
             shadowRadius = 0.68F;
-            addRenderLayer(new Glow<>(this, "incineration_spirit"));
+            addRenderLayer(new Glow<>(this, ForbiddenVisualMaterials.INCINERATION_SPIRIT));
         }
 
         @Override protected int getBlockLightLevel(IncinerationSpiritEntity mob, net.minecraft.core.BlockPos pos) {
@@ -45,9 +47,9 @@ public final class IncinerationRenderers {
             super.render(mob, yaw, partial, pose, buffers, light);
             float age = mob.attackAge() + partial;
             if (mob.attack() == IncinerationSpiritEntity.SWEEP && age >= 12.7F && age < 26.8F) {
-                drawSwipe(mob, age, pose.last().pose(), buffers.getBuffer(EnergyGeometry.energyType()));
+                flame("swipe", buffers, out -> drawSwipe(mob, age, pose.last().pose(), out));
             } else if (mob.attack() == IncinerationSpiritEntity.BOMB && age >= 5 && age < IncinerationSpiritEntity.BOMB_RELEASE) {
-                drawCharge(mob, age, pose, buffers.getBuffer(EnergyGeometry.energyType()));
+                flame("charge", buffers, out -> drawCharge(mob, age, pose, out));
             }
         }
     }
@@ -55,20 +57,23 @@ public final class IncinerationRenderers {
     public static final class Bomb extends GeoEntityRenderer<IncinerationBombEntity> {
         public Bomb(EntityRendererProvider.Context context) {
             super(context, new Model<>("incineration_bomb"));
-            addRenderLayer(new Glow<>(this, "incineration_bomb"));
+            addRenderLayer(new Glow<>(this, ForbiddenVisualMaterials.INCINERATION_BOMB));
             shadowRadius = 0F;
         }
 
         @Override public void render(IncinerationBombEntity bomb, float yaw, float partial,
                                     PoseStack pose, MultiBufferSource buffers, int light) {
-            VertexConsumer out = buffers.getBuffer(EnergyGeometry.energyType());
             if (bomb.impacting()) {
-                drawBurst(bomb.impactAge() + partial, pose, out);
+                flame("burst", buffers, out -> drawBurst(bomb.impactAge() + partial, pose, out));
                 return;
             }
             super.render(bomb, yaw, partial, pose, buffers, light);
-            drawWake(bomb, pose, buffers.getBuffer(EnergyGeometry.energyType()));
+            flame("wake", buffers, out -> drawWake(bomb, pose, out));
         }
+    }
+
+    private static void flame(String host, MultiBufferSource buffers, java.util.function.Consumer<VertexConsumer> draw) {
+        SurfaceLayers.emissive(host, ForbiddenVisualMaterials.INCINERATION_FLAME, EnergyGeometry.WHITE, buffers, draw);
     }
 
     private static void drawSwipe(IncinerationSpiritEntity mob, float age, Matrix4f pose, VertexConsumer out) {
@@ -190,15 +195,19 @@ public final class IncinerationRenderers {
     }
 
     private static final class Glow<T extends Entity & GeoEntity> extends GeoRenderLayer<T> {
+        private final ResourceLocation material, mask;
         private final RenderType layer;
-        private Glow(GeoEntityRenderer<T> renderer, String name) {
+        private Glow(GeoEntityRenderer<T> renderer, ResourceLocation material) {
             super(renderer);
-            layer = RenderType.entityTranslucentEmissive(texture(name + "_glow"));
+            this.material = material;
+            mask = texture(material.getPath() + "_glow");
+            layer = RenderType.entityTranslucentEmissive(mask);
         }
         @Override public void render(PoseStack pose, T entity, BakedGeoModel model, RenderType type,
                                      MultiBufferSource buffers, VertexConsumer consumer, float partial, int light, int overlay) {
-            getRenderer().reRender(model, pose, buffers, entity, layer, buffers.getBuffer(layer), partial,
-                    LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 1, 1, 1, 1);
+            SurfaceLayers.emissive(material.getPath(), material, mask, buffers,
+                    out -> getRenderer().reRender(model, pose, buffers, entity, layer, out, partial,
+                            LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 1, 1, 1, 1));
         }
     }
 }

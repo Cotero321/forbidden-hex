@@ -1,7 +1,7 @@
 package com.example.akaishi.forbidden.forge.magic.visual.ancient;
 
 import com.example.akaishi.forbidden.block.AkaishiForbiddenBlocks;
-import com.ssakuracotero.umbralib.api.client.ClientVisualBudget;
+import com.example.akaishi.forbidden.visual.api.client.ClientVisualBudget;
 import com.example.akaishi.forbidden.magic.ancient.AncientSpell;
 import com.example.akaishi.forbidden.magic.ancient.AncientSpellFx;
 import com.example.akaishi.forbidden.magic.particle.AkaishiMagicParticles;
@@ -18,7 +18,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.client.event.RenderLevelStageEvent;
+import com.example.akaishi.forbidden.visual.api.client.render.PostCompositeLayer;
 import org.joml.Matrix4f;
 
 import java.util.ArrayList;
@@ -142,11 +142,10 @@ public final class AncientTerrainVisual implements AncientFxDirector.Effect {
         }
     }
 
-    @Override public void render(ClientLevel level, RenderLevelStageEvent frame, MultiBufferSource.BufferSource buffers) {
-        render(level, frame.getPoseStack(), frame.getCamera(), frame.getPartialTick(), buffers);
-    }
-
-    void render(ClientLevel level, PoseStack pose, Camera eye, float partial, MultiBufferSource.BufferSource buffers) {
+    @Override public void render(ClientLevel level, PostCompositeLayer.Frame frame, MultiBufferSource.BufferSource buffers) {
+        PoseStack pose = frame.poseStack();
+        Camera eye = frame.camera();
+        float partial = frame.partialTick();
         if (state == null || level.getGameTime() < born) return;
         long now = level.getGameTime();
         float age = now - born + partial;

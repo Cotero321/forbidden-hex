@@ -12,7 +12,7 @@ import com.example.akaishi.forbidden.familiar.entity.FamiliarEntity;
 import com.example.akaishi.forbidden.familiar.info.FamiliarInfoMenu;
 import com.example.akaishi.forbidden.familiar.info.FamiliarNameNetwork;
 import com.example.akaishi.forbidden.familiar.info.FamiliarProfileStat;
-import com.ssakuracotero.umbralib.api.client.gui.GuiPrimitives;
+import com.example.akaishi.forbidden.visual.api.client.gui.GuiPrimitives;
 import com.example.akaishi.forbidden.soul.SoulAffinity;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;

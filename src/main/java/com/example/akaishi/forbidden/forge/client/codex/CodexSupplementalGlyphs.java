@@ -2,7 +2,7 @@ package com.example.akaishi.forbidden.forge.client.codex;
 
 import com.example.akaishi.AkaishiMod;
 import com.mojang.logging.LogUtils;
-import com.ssakuracotero.umbralib.api.client.text.VectorText;
+import com.example.akaishi.forbidden.visual.api.client.text.VectorText;
 import it.unimi.dsi.fastutil.ints.Int2IntOpenHashMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.shorts.ShortArrayList;

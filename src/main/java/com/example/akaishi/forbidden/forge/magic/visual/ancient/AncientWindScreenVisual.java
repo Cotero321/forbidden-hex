@@ -5,12 +5,12 @@ import com.example.akaishi.forbidden.forge.client.visual.ForbiddenVisualShaders;
 import com.example.akaishi.forbidden.magic.ancient.AncientSpellFx;
 import com.example.akaishi.forbidden.magic.table.MagicInkTable;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.ssakuracotero.umbralib.api.client.ClientVisualBudget;
-import com.ssakuracotero.umbralib.api.client.render.ClientVisualShaders;
+import com.example.akaishi.forbidden.visual.api.client.ClientVisualBudget;
+import com.example.akaishi.forbidden.visual.api.client.render.ClientVisualShaders;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.client.event.RenderLevelStageEvent;
+import com.example.akaishi.forbidden.visual.api.client.render.PostCompositeLayer;
 import org.joml.Matrix4f;
 
 import static com.example.akaishi.forbidden.forge.magic.visual.ancient.AncientStrokes.*;
@@ -65,22 +65,22 @@ final class AncientWindScreenVisual implements AncientFxDirector.Effect {
     }
 
     @Override
-    public void render(ClientLevel level, RenderLevelStageEvent frame, MultiBufferSource.BufferSource buffers) {
+    public void render(ClientLevel level, PostCompositeLayer.Frame frame, MultiBufferSource.BufferSource buffers) {
         if (state == null) return;
         if (!ClientVisualShaders.available(ForbiddenVisualShaders.GALE_SCREEN)) {
             fallback.render(level, frame, buffers);
             return;
         }
-        float partial = frame.getPartialTick();
+        float partial = frame.partialTick();
         long now = level.getGameTime();
         float age = now - born + partial;
         float elapsed = now - state.worldTick() + partial;
         float exit = Math.max(0, (now - end + partial) / 6f);
         if (age < 0 || exit >= 1) return;
-        Vec3 camera = frame.getCamera().getPosition();
+        Vec3 camera = frame.camera().getPosition();
         float detail = ClientVisualBudget.detailScale(level, state.nearest(camera));
         if (detail <= 0) return;
-        Matrix4f view = new Matrix4f(frame.getPoseStack().last().pose());
+        Matrix4f view = new Matrix4f(frame.poseStack().last().pose());
 
         if (state.phase() == AncientSpellFx.Phase.HIT) {
             gust(buffers, view, camera, age, detail);

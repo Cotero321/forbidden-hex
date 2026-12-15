@@ -10,20 +10,20 @@ import com.example.akaishi.forbidden.magic.table.MagicInkTable;
 import com.example.akaishi.forbidden.magic.visual.SpellCarrierForm;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.ssakuracotero.umbralib.api.client.ClientVisualBudget;
-import com.ssakuracotero.umbralib.api.client.FxAnchor;
-import com.ssakuracotero.umbralib.api.client.geometry.EnergyGeometry;
-import com.ssakuracotero.umbralib.api.client.geometry.VolumeGeometry;
-import com.ssakuracotero.umbralib.api.client.render.ClientVisualShaders;
-import com.ssakuracotero.umbralib.api.client.render.EnergyRenderTypes;
-import com.ssakuracotero.umbralib.api.math.FxEnvelope;
+import com.example.akaishi.forbidden.visual.api.client.ClientVisualBudget;
+import com.example.akaishi.forbidden.visual.api.client.FxAnchor;
+import com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry;
+import com.example.akaishi.forbidden.visual.api.client.geometry.VolumeGeometry;
+import com.example.akaishi.forbidden.visual.api.client.render.ClientVisualShaders;
+import com.example.akaishi.forbidden.visual.api.client.render.EnergyRenderTypes;
+import com.example.akaishi.forbidden.visual.api.math.FxEnvelope;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.client.event.RenderLevelStageEvent;
+import com.example.akaishi.forbidden.visual.api.client.render.PostCompositeLayer;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 
@@ -113,21 +113,21 @@ final class AncientDisintegrationVisual implements AncientFxDirector.Effect {
     private long expiry() { return Math.min(stop, pulse.worldTick() + (int) pulse.p0() + 2); }
 
     @Override
-    public void render(ClientLevel level, RenderLevelStageEvent frame, MultiBufferSource.BufferSource buffers) {
+    public void render(ClientLevel level, PostCompositeLayer.Frame frame, MultiBufferSource.BufferSource buffers) {
         if (pulse == null) return;
-        float partial = frame.getPartialTick();
+        float partial = frame.partialTick();
         double now = level.getGameTime() + partial;
         float age = (float) (now - pulse.worldTick());
         float closing = Mth.clamp((float) (now - expiry()) / CLOSE_TICKS, 0, 1);
-        Vec3 camera = frame.getCamera().getPosition();
+        Vec3 camera = frame.camera().getPosition();
         float detail = ClientVisualBudget.detailScale(level, pulse.nearest(camera));
         if (age < 0 || closing >= 1 || detail <= 0) return;
 
-        PoseStack pose = frame.getPoseStack();
+        PoseStack pose = frame.poseStack();
         Vec3 source = pulse.a();
         boolean firstPerson = false;
         if (level.getEntity(pulse.casterId()) instanceof LivingEntity caster) {
-            source = FxAnchor.outlet(level, caster, pulse.hand(), pose, frame.getProjectionMatrix(), camera, partial);
+            source = FxAnchor.outlet(level, caster, pulse.hand(), pose, frame.projection(), camera, partial);
             var minecraft = Minecraft.getInstance();
             firstPerson = caster == minecraft.player && minecraft.options.getCameraType().isFirstPerson();
         }
@@ -279,19 +279,19 @@ final class AncientDisintegrationVisual implements AncientFxDirector.Effect {
 
     // ==================== 命中瓦解点 ====================
 
-    private void impact(MultiBufferSource buffers, PoseStack pose, RenderLevelStageEvent frame, Vec3 camera, Vec3 at,
+    private void impact(MultiBufferSource buffers, PoseStack pose, PostCompositeLayer.Frame frame, Vec3 camera, Vec3 at,
                         float size, float alpha, boolean custom) {
         if (size <= .01f || alpha <= .01f) return;
         pose.pushPose();
         Vec3 offset = at.subtract(camera);
         pose.translate(offset.x, offset.y, offset.z);
         if (custom) {
-            pose.mulPose(frame.getCamera().rotation());
+            pose.mulPose(frame.camera().rotation());
             EnergyGeometry.texturedQuad(buffers.getBuffer(
                     EnergyRenderTypes.material(ForbiddenVisualMaterials.DISINTEGRATION_IMPACT, EnergyGeometry.WHITE)),
                     pose.last().pose(), size, alpha, red(ink), green(ink), blue(ink));
         } else {
-            SpellVisualPainter.flatQuad(buffers, pose, SpellVfx.RING_PULSE, frame.getCamera().rotation(),
+            SpellVisualPainter.flatQuad(buffers, pose, SpellVfx.RING_PULSE, frame.camera().rotation(),
                     size * .8f, alpha * .75f, ink);
         }
         pose.popPose();

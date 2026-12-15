@@ -1,5 +1,6 @@
 package com.example.akaishi.forbidden.forge.magic.visual;
 
+import com.example.akaishi.forbidden.visual.api.client.render.VisualRenderTypes;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.model.SkullModel;
 import net.minecraft.client.renderer.LightTexture;
@@ -25,7 +26,7 @@ public final class WitherBombSkullVisual {
             pose.scale(scale, -scale, -scale);
             // The vanilla head is half a block tall and has its pivot at the bottom.
             pose.translate(0, .25, 0);
-            MODEL.renderToBuffer(pose, buffers.getBuffer(MATERIAL), LightTexture.FULL_BRIGHT,
+            MODEL.renderToBuffer(pose, buffers.getBuffer(VisualRenderTypes.compositedEntity(MATERIAL)), LightTexture.FULL_BRIGHT,
                     OverlayTexture.NO_OVERLAY, 1, 1, 1, 1);
         } finally {
             pose.popPose();

@@ -1,6 +1,6 @@
 #version 150
 
-// I10 缚足咒 / I11 短愈术：蔓墨藤缠与生机。顶点复用 umbralib:energy。
+// I10 缚足咒 / I11 短愈术：蔓墨藤缠与生机。顶点复用 forbidden_hex:energy。
 // 模式（材质 forbidden_hex_VerdantMode）：
 //   0 藤条：条带，U = 沿线米数，V = 横向 0..1；双股扭纹树皮、一侧受光、两侧交替小刺。SHADER_ALPHA（非加色）。
 //   1 叶片：方片；尖叶形，主脉与侧脉，背光侧压暗。SHADER_ALPHA。

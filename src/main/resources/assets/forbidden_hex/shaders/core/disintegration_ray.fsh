@@ -1,6 +1,6 @@
 #version 150
 
-// IV15 瓦解射线：束体 / 命中瓦解点 / 杖端法印。顶点复用 umbralib:energy，加色混合。
+// IV15 瓦解射线：束体 / 命中瓦解点 / 杖端法印。顶点复用 forbidden_hex:energy，加色混合。
 // UV 约定（由 AncientDisintegrationVisual 写入）：
 //   模式0 束体：U = 沿束的米数，V = 横向 0..1（面向相机的条带）。
 //   模式1 命中：UV 0..1 的面向相机方片，中心是命中点。

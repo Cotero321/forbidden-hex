@@ -1,21 +1,21 @@
 package com.example.akaishi.forbidden.forge.magic.visual.ancient;
 
-import com.ssakuracotero.umbralib.api.client.ClientVisualBudget;
-import com.ssakuracotero.umbralib.api.client.render.ClientVisualShaders;
-import com.ssakuracotero.umbralib.api.client.geometry.CrescentGeometry;
-import com.ssakuracotero.umbralib.api.client.geometry.PathRibbon;
-import com.ssakuracotero.umbralib.api.client.render.VisualFxRenderer;
-import com.ssakuracotero.umbralib.api.client.geometry.EnergyGeometry;
+import com.example.akaishi.forbidden.visual.api.client.ClientVisualBudget;
+import com.example.akaishi.forbidden.visual.api.client.render.ClientVisualShaders;
+import com.example.akaishi.forbidden.visual.api.client.geometry.CrescentGeometry;
+import com.example.akaishi.forbidden.visual.api.client.geometry.PathRibbon;
+import com.example.akaishi.forbidden.visual.api.client.render.VisualFxRenderer;
+import com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry;
 import com.example.akaishi.forbidden.magic.ancient.AncientBladeWave;
 import com.example.akaishi.forbidden.magic.ancient.AncientSpellFx;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.client.event.RenderLevelStageEvent;
+import com.example.akaishi.forbidden.visual.api.client.render.PostCompositeLayer;
 import com.example.akaishi.forbidden.forge.client.visual.ForbiddenVisualMaterials;
 import com.example.akaishi.forbidden.forge.client.visual.ForbiddenVisualShaders;
-import com.ssakuracotero.umbralib.api.math.FxEnvelope;
+import com.example.akaishi.forbidden.visual.api.math.FxEnvelope;
 
 import static com.example.akaishi.forbidden.forge.magic.visual.ancient.AncientBladeTrail.CUT_EDGE;
 import static com.example.akaishi.forbidden.forge.magic.visual.ancient.AncientBladeTrail.FALLBACK_EDGE;
@@ -80,9 +80,9 @@ final class AncientBladeWaveVisual implements AncientFxDirector.Effect {
                 && (endedAt == Long.MAX_VALUE || now - endedAt < FADE_TICKS + 1);
     }
 
-    @Override public void render(ClientLevel level, RenderLevelStageEvent frame, MultiBufferSource.BufferSource buffers) {
+    @Override public void render(ClientLevel level, PostCompositeLayer.Frame frame, MultiBufferSource.BufferSource buffers) {
         if (cancelled || from == null || forward == null) return;
-        double time = level.getGameTime() + (double) frame.getPartialTick();
+        double time = level.getGameTime() + (double) frame.partialTick();
         Vec3 center = from.lerp(to, Mth.clamp(time - received, 0, 1));
         float detail = ClientVisualBudget.detailScale(level, center);
         if (detail <= 0f) return;
@@ -94,11 +94,11 @@ final class AncientBladeWaveVisual implements AncientFxDirector.Effect {
         boolean ownEye = mc.options.getCameraType().isFirstPerson() && mc.getCameraEntity() != null
                 && mc.getCameraEntity().getId() == caster;
         if (!ownEye) remaining *= FxEnvelope.smooth((float)Mth.clamp(
-                (center.distanceTo(frame.getCamera().getPosition()) - NEAR_GONE) / (NEAR_FULL - NEAR_GONE), 0, 1));
+                (center.distanceTo(frame.camera().getPosition()) - NEAR_GONE) / (NEAR_FULL - NEAR_GONE), 0, 1));
         if (remaining <= 0d) return;
 
-        var matrix = frame.getPoseStack().last().pose();
-        var viewCenter = center.subtract(frame.getCamera().getPosition());
+        var matrix = frame.poseStack().last().pose();
+        var viewCenter = center.subtract(frame.camera().getPosition());
         Vec3 across = forward.cross(new Vec3(0, 1, 0)).normalize();
         if (across.lengthSqr() < .5) across = new Vec3(1, 0, 0);
         boolean thrust = stroke == AncientBladeWave.Stroke.THRUST;

@@ -1,12 +1,13 @@
 package com.example.akaishi.forbidden.forge.magic.visual.ancient;
 
-import com.ssakuracotero.umbralib.api.client.ClientVisualBudget;
-import com.ssakuracotero.umbralib.api.client.render.ClientVisualShaders;
-import com.ssakuracotero.umbralib.api.client.geometry.PathRibbon;
-import com.ssakuracotero.umbralib.api.client.render.VisualMaterials;
-import com.ssakuracotero.umbralib.api.client.geometry.VisualPulseRenderer;
-import com.ssakuracotero.umbralib.api.client.geometry.EnergyGeometry;
-import com.ssakuracotero.umbralib.api.client.render.EnergyRenderTypes;
+import com.example.akaishi.forbidden.visual.api.client.render.PostComposite;
+import com.example.akaishi.forbidden.visual.api.client.ClientVisualBudget;
+import com.example.akaishi.forbidden.visual.api.client.render.ClientVisualShaders;
+import com.example.akaishi.forbidden.visual.api.client.geometry.PathRibbon;
+import com.example.akaishi.forbidden.visual.api.client.render.VisualMaterials;
+import com.example.akaishi.forbidden.visual.api.client.geometry.VisualPulseRenderer;
+import com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry;
+import com.example.akaishi.forbidden.visual.api.client.render.EnergyRenderTypes;
 import com.example.akaishi.forbidden.magic.ancient.AncientFields.Cue;
 import com.example.akaishi.forbidden.magic.ancient.AncientSpellFx;
 import com.example.akaishi.forbidden.magic.particle.AkaishiMagicParticles;
@@ -17,11 +18,11 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.client.event.RenderLevelStageEvent;
+import com.example.akaishi.forbidden.visual.api.client.render.PostCompositeLayer;
 import org.joml.Matrix4f;
 import com.example.akaishi.forbidden.forge.client.visual.ForbiddenVisualMaterials;
 import com.example.akaishi.forbidden.forge.client.visual.ForbiddenVisualShaders;
-import com.ssakuracotero.umbralib.api.math.FxEnvelope;
+import com.example.akaishi.forbidden.visual.api.math.FxEnvelope;
 
 final class AncientHealingFieldVisual implements AncientFxDirector.Effect {
     private static final int FIELD_TICKS = 80, HEAL_TICKS = 15;
@@ -77,9 +78,9 @@ final class AncientHealingFieldVisual implements AncientFxDirector.Effect {
         return entity != null && entity.isAlive() ? entity : null;
     }
 
-    @Override public void render(ClientLevel level, RenderLevelStageEvent frame, MultiBufferSource.BufferSource buffers) {
+    @Override public void render(ClientLevel level, PostCompositeLayer.Frame frame, MultiBufferSource.BufferSource buffers) {
         if (stopped || packet == null) return;
-        float partial = frame.getPartialTick();
+        float partial = frame.partialTick();
         float age = level.getGameTime() - start + partial;
         if (wave == null) {
             if (age >= 0 && age < HEAL_TICKS && target(level) instanceof LivingEntity living)
@@ -90,8 +91,8 @@ final class AncientHealingFieldVisual implements AncientFxDirector.Effect {
         float detail = ClientVisualBudget.detailScale(level, center);
         float alpha = FxEnvelope.env(age, 3, 70, 7);
         if (detail <= 0 || alpha <= 0) return;
-        var pose = frame.getPoseStack();
-        Vec3 p = center.subtract(frame.getCamera().getPosition());
+        var pose = frame.poseStack();
+        Vec3 p = center.subtract(frame.camera().getPosition());
         pose.translate(p.x, p.y + .025, p.z);
         float pulseAge = pulse == Long.MIN_VALUE ? -1 : level.getGameTime() - pulse + partial;
         if (pulseAge >= 0 && pulseAge < wave.durationTicks()) {
@@ -107,7 +108,10 @@ final class AncientHealingFieldVisual implements AncientFxDirector.Effect {
         float opening = FxEnvelope.smooth(age / 9f);
         float heartbeat = FxEnvelope.env(pulseAge, 1.5f, 1, 6);
         float outerBeat = FxEnvelope.env(pulseAge - 8, 2, 1, 6);
-        ring(vertices, matrix, radius - .05f, radius, segments, 0, 360, MOSS, alpha * .61f);
+        // The composited grass is already tone-mapped. Keep a pale edge without adding another ring.
+        boolean composited = PostComposite.inScope();
+        ring(vertices, matrix, radius - (composited ? .07f : .05f), radius, segments, 0, 360,
+                composited ? PALE : MOSS, alpha * (composited ? .78f : .61f));
         ring(vertices, matrix, .15f, .31f + .13f * heartbeat, 28, 0, 360, GOLD,
                 alpha * (.22f + .60f * heartbeat));
 
@@ -116,7 +120,7 @@ final class AncientHealingFieldVisual implements AncientFxDirector.Effect {
         for (int i = 0; i < branches; i++) {
             double angle = i * 2 * Math.PI / branches;
             ring(vertices, matrix, radius - .22f, radius - .14f, segments,
-                    (float) Math.toDegrees(angle) - 16, 32, FERN, alpha * (.49f + .47f * outerBeat));
+                    (float) Math.toDegrees(angle) - 16, 32, composited ? PALE : FERN, alpha * (.49f + .47f * outerBeat));
             double curl = .30;
             float front = pulseAge / 10f;
             PathRibbon.emit(vertices, matrix, stemSteps, 1, 0, t -> {
@@ -126,7 +130,7 @@ final class AncientHealingFieldVisual implements AncientFxDirector.Effect {
                 double width = .033 + .022 * (1 - t);
                 float glow = pulseAge >= 0 ? frontLight((float) t, front) : 0;
                 return new PathRibbon.Section(
-                        new PathRibbon.Edge(point.add(side.scale(width)), FERN, alpha * (.53f + .38f * glow)),
+                        new PathRibbon.Edge(point.add(side.scale(width)), composited ? PALE : FERN, alpha * (.53f + .38f * glow)),
                         new PathRibbon.Edge(point.subtract(side.scale(width)), MOSS, alpha * (.31f + .44f * glow)));
             });
             if (pulseAge >= 0 && front < 1) {
@@ -167,13 +171,13 @@ final class AncientHealingFieldVisual implements AncientFxDirector.Effect {
         return FxEnvelope.smooth(1f - Math.abs(distance - front) / .27f);
     }
 
-    private static void paintHeal(ClientLevel level, RenderLevelStageEvent frame, MultiBufferSource.BufferSource buffers,
+    private static void paintHeal(ClientLevel level, PostCompositeLayer.Frame frame, MultiBufferSource.BufferSource buffers,
                                   LivingEntity living, float age) {
-        Vec3 feet = living.getPosition(frame.getPartialTick());
+        Vec3 feet = living.getPosition(frame.partialTick());
         float detail = ClientVisualBudget.detailScale(level, feet);
         if (detail <= 0) return;
-        Vec3 relative = feet.subtract(frame.getCamera().getPosition());
-        var pose = frame.getPoseStack();
+        Vec3 relative = feet.subtract(frame.camera().getPosition());
+        var pose = frame.poseStack();
         pose.translate(relative.x, relative.y, relative.z);
         var vertices = buffers.getBuffer(EnergyGeometry.energyType());
         float size = Math.max(living.getBbWidth() * .76f + .17f, .52f);
@@ -194,9 +198,9 @@ final class AncientHealingFieldVisual implements AncientFxDirector.Effect {
             });
         }
         float crest = FxEnvelope.env(age - 1, 3, 3, 8);
-        if (crest <= 0 || living == frame.getCamera().getEntity() && !frame.getCamera().isDetached()) return;
+        if (crest <= 0 || living == frame.camera().getEntity() && !frame.camera().isDetached()) return;
         pose.translate(0, height + .19f + rise * .28f, 0);
-        pose.mulPose(frame.getCamera().rotation());
+        pose.mulPose(frame.camera().rotation());
         boolean custom = ClientVisualShaders.available(ForbiddenVisualShaders.HEALING_VEIN);
         var foliage = custom
                 ? buffers.getBuffer(EnergyRenderTypes.material(ForbiddenVisualMaterials.HEALING_VEIN, EnergyGeometry.WHITE)) : vertices;

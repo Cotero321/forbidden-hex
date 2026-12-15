@@ -1,9 +1,9 @@
 package com.example.akaishi.forbidden.forge.magic.visual.ancient;
 
-import com.ssakuracotero.umbralib.api.client.render.VisualFxRenderer;
-import com.ssakuracotero.umbralib.api.client.render.VisualMaterials;
-import com.ssakuracotero.umbralib.api.client.geometry.VisualPulseRenderer;
-import com.ssakuracotero.umbralib.api.client.geometry.EnergyGeometry;
+import com.example.akaishi.forbidden.visual.api.client.render.VisualFxRenderer;
+import com.example.akaishi.forbidden.visual.api.client.render.VisualMaterials;
+import com.example.akaishi.forbidden.visual.api.client.geometry.VisualPulseRenderer;
+import com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry;
 import com.example.akaishi.forbidden.magic.ancient.AncientSpellFx;
 import com.example.akaishi.forbidden.magic.ancient.AncientStatusFx;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -12,7 +12,7 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.client.event.RenderLevelStageEvent;
+import com.example.akaishi.forbidden.visual.api.client.render.PostCompositeLayer;
 
 import static com.example.akaishi.forbidden.magic.ancient.AncientSpellFx.Phase;
 
@@ -84,19 +84,19 @@ final class AncientWardVisual implements AncientFxDirector.Effect {
         return event != null && level.getGameTime() < expiry;
     }
 
-    @Override public void render(ClientLevel level, RenderLevelStageEvent frame, MultiBufferSource.BufferSource buffers) {
+    @Override public void render(ClientLevel level, PostCompositeLayer.Frame frame, MultiBufferSource.BufferSource buffers) {
         if (event == null) return;
-        double now = level.getGameTime() + (double) frame.getPartialTick();
+        double now = level.getGameTime() + (double) frame.partialTick();
         if (now < birth || now >= expiry) return;
         boolean contact = isContact(event);
         var wearer = level.getEntity(event.targetId());
         // Keep detached contact fragments where the shield intercepted the damage.
         if (!contact && wearer == null) return;
-        Vec3 center = (contact ? event.b() : wearer.getPosition(frame.getPartialTick())).add(0, HEIGHT, 0);
+        Vec3 center = (contact ? event.b() : wearer.getPosition(frame.partialTick())).add(0, HEIGHT, 0);
         float detail = VisualFxRenderer.detailScale(level, center);
         if (detail <= 0) return;
-        var pose = frame.getPoseStack();
-        Vec3 camera = frame.getCamera().getPosition();
+        var pose = frame.poseStack();
+        Vec3 camera = frame.camera().getPosition();
         float age = (float) (now - birth);
         if (contact) {
             double angle = AncientStatusFx.orbitPhase(birth, event.p1()) + (Double.isFinite(contactOffset)

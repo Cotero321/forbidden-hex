@@ -8,8 +8,8 @@ import com.mojang.math.Axis;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
-import com.ssakuracotero.umbralib.api.client.render.EnergyRenderTypes;
-import com.ssakuracotero.umbralib.api.client.geometry.VolumeGeometry;
+import com.example.akaishi.forbidden.visual.api.client.render.EnergyRenderTypes;
+import com.example.akaishi.forbidden.visual.api.client.geometry.VolumeGeometry;
 
 /** 法术独占的立体主体：源定骨架，墨定材质与局部流动。局部 +Z 为飞行轴。 */
 public final class SpellBodyPainter {

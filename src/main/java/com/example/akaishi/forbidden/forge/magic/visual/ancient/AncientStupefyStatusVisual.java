@@ -3,10 +3,10 @@ package com.example.akaishi.forbidden.forge.magic.visual.ancient;
 import com.example.akaishi.forbidden.forge.client.visual.ForbiddenVisualMaterials;
 import com.example.akaishi.forbidden.forge.client.visual.ForbiddenVisualShaders;
 import com.example.akaishi.forbidden.magic.ancient.AncientSpellFx;
-import com.ssakuracotero.umbralib.api.client.render.ClientVisualShaders;
+import com.example.akaishi.forbidden.visual.api.client.render.ClientVisualShaders;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.client.event.RenderLevelStageEvent;
+import com.example.akaishi.forbidden.visual.api.client.render.PostCompositeLayer;
 import org.joml.Matrix4f;
 
 import static com.example.akaishi.forbidden.forge.magic.visual.ancient.AncientStrokes.*;
@@ -30,12 +30,12 @@ final class AncientStupefyStatusVisual {
 
     private AncientStupefyStatusVisual() { }
 
-    static boolean render(RenderLevelStageEvent frame, MultiBufferSource buffers, AncientSpellFx event, Vec3 head,
+    static boolean render(PostCompositeLayer.Frame frame, MultiBufferSource buffers, AncientSpellFx event, Vec3 head,
                           double now, float age, float alpha, float detail, int ink) {
         if (!ClientVisualShaders.available(ForbiddenVisualShaders.STUPEFY_STAR)) return false;
         if (alpha <= .005f) return true;
-        Vec3 camera = frame.getCamera().getPosition();
-        Matrix4f view = new Matrix4f(frame.getPoseStack().last().pose());
+        Vec3 camera = frame.camera().getPosition();
+        Matrix4f view = new Matrix4f(frame.poseStack().last().pose());
         Vec3 center = head.add(0, -.2, 0);
         float pop = smooth(age / 3);
 

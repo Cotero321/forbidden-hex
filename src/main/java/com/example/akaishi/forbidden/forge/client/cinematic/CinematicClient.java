@@ -391,11 +391,12 @@ public final class CinematicClient {
         }
     }
 
-    @SubscribeEvent
+    @SubscribeEvent(priority = EventPriority.HIGH)
     public static void captureWorldView(RenderLevelStageEvent event) {
         if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_PARTICLES) {
-            CinematicScreenSpace.capture(event);
             Playback playback = active();
+            if (playback == null) CinematicScreenSpace.clear();
+            else CinematicScreenSpace.capture(event);
             if (playback != null && !playback.ending && !Minecraft.getInstance().isPaused()) {
                 playDueSounds(playback, event.getPartialTick());
             }
@@ -412,6 +413,10 @@ public final class CinematicClient {
     public static void disconnect(ClientPlayerNetworkEvent.LoggingOut event) {
         AgaitolosPrelude.clear();
         clearWorld();
+    }
+
+    static boolean hasPlayback() {
+        return active() != null;
     }
 
     private static Playback active() {

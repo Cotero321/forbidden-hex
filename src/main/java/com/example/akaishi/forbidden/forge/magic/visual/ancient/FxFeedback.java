@@ -1,8 +1,8 @@
 package com.example.akaishi.forbidden.forge.magic.visual.ancient;
 
-import com.ssakuracotero.umbralib.api.client.ClientVisualBudget;
-import com.ssakuracotero.umbralib.api.client.geometry.EnergyGeometry;
-import com.ssakuracotero.umbralib.api.client.render.EnergyRenderTypes;
+import com.example.akaishi.forbidden.visual.api.client.ClientVisualBudget;
+import com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry;
+import com.example.akaishi.forbidden.visual.api.client.render.EnergyRenderTypes;
 import com.example.akaishi.forbidden.magic.ancient.AncientSpellFx;
 import com.example.akaishi.forbidden.magic.table.MagicInkTable;
 import com.example.akaishi.forbidden.magic.table.MagicSource;
@@ -10,9 +10,9 @@ import com.example.akaishi.forbidden.wand.WandItem;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraftforge.client.event.RenderLevelStageEvent;
-import com.ssakuracotero.umbralib.api.client.FxAnchor;
-import com.ssakuracotero.umbralib.api.math.FxEnvelope;
+import com.example.akaishi.forbidden.visual.api.client.render.PostCompositeLayer;
+import com.example.akaishi.forbidden.visual.api.client.FxAnchor;
+import com.example.akaishi.forbidden.visual.api.math.FxEnvelope;
 
 public final class FxFeedback implements AncientFxDirector.Effect {
     private AncientSpellFx commit;
@@ -53,14 +53,14 @@ public final class FxFeedback implements AncientFxDirector.Effect {
         return level.getGameTime() - commit.worldTick() < 8;
     }
 
-    public void render(ClientLevel level, RenderLevelStageEvent frame, MultiBufferSource.BufferSource buffers) {
-        float age = level.getGameTime() - commit.worldTick() + frame.getPartialTick();
+    public void render(ClientLevel level, PostCompositeLayer.Frame frame, MultiBufferSource.BufferSource buffers) {
+        float age = level.getGameTime() - commit.worldTick() + frame.partialTick();
         if (age < 0 || age >= 8 || !(level.getEntity(commit.casterId()) instanceof LivingEntity caster)) return;
         float detail = ClientVisualBudget.detailScale(level, caster.position());
         if (detail <= 0) return;
-        var camera = frame.getCamera();
-        var pose = frame.getPoseStack();
-        var position = FxAnchor.outlet(level, caster, commit.hand(), pose, frame.getProjectionMatrix(), camera.getPosition(), frame.getPartialTick()).subtract(camera.getPosition());
+        var camera = frame.camera();
+        var pose = frame.poseStack();
+        var position = FxAnchor.outlet(level, caster, commit.hand(), pose, frame.projection(), camera.getPosition(), frame.partialTick()).subtract(camera.getPosition());
         pose.translate(position.x, position.y, position.z);
         pose.mulPose(camera.rotation());
         var matrix = pose.last().pose();

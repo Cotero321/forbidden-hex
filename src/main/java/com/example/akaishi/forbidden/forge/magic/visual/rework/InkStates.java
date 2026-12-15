@@ -5,7 +5,7 @@ import com.example.akaishi.forbidden.magic.rework.ReworkWordCatalog.WordKey;
 import com.example.akaishi.forbidden.magic.rework.ReworkFxDescriptor;
 import com.example.akaishi.forbidden.magic.table.MagicInkTable;
 import com.example.akaishi.forbidden.magic.rework.ReworkWorldAmounts;
-import com.ssakuracotero.umbralib.api.client.render.PostCompositeLayer.Frame;
+import com.example.akaishi.forbidden.visual.api.client.render.PostCompositeLayer.Frame;
 import net.minecraft.core.BlockPos;
 import net.minecraft.client.renderer.MultiBufferSource.BufferSource;
 import net.minecraft.world.entity.LivingEntity;
@@ -142,12 +142,12 @@ final class InkStates {
 
                 // Each confirmed hit cuts a new gap into the contracting ink seal.
                 float start=e.reason()*83f+ease*25;
-                var inkSurface=buffers.getBuffer(com.ssakuracotero.umbralib.api.client.render.EnergyRenderTypes.material(
-                        com.ssakuracotero.umbralib.api.client.render.VisualMaterials.EMISSIVE,
-                        com.ssakuracotero.umbralib.api.client.geometry.EnergyGeometry.WHITE));
+                var inkSurface=buffers.getBuffer(com.example.akaishi.forbidden.visual.api.client.render.EnergyRenderTypes.material(
+                        com.example.akaishi.forbidden.visual.api.client.render.VisualMaterials.EMISSIVE,
+                        com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry.WHITE));
                 float rim=1.16f-.42f*ease;
                 for(int i=0;i<3;i++)
-                    com.ssakuracotero.umbralib.api.client.geometry.EnergyGeometry.ringBand(inkSurface,plane,
+                    com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry.ringBand(inkSurface,plane,
                             rim-.14f,rim,12,start+120*i,106-32*ease,strength,.64f*strength,
                             (rgb>>16&255)/255f,(rgb>>8&255)/255f,(rgb&255)/255f);
                 var view=new Vec3(0,0,1);

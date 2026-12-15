@@ -38,13 +38,6 @@ ordering="AFTER"
 side="BOTH"
 
 [[dependencies.${mod_id}]]
-modId="umbralib"
-mandatory=true
-versionRange="[0.5.0,0.6)"
-ordering="AFTER"
-side="BOTH"
-
-[[dependencies.${mod_id}]]
 modId="jei"
 mandatory=false
 versionRange="[15.20,16)"

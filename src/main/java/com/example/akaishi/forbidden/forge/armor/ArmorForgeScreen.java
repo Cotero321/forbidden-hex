@@ -7,7 +7,7 @@ import com.example.akaishi.forbidden.armor.ForgeFabrication;
 import com.example.akaishi.forbidden.armor.ForgeAssembly;
 import com.example.akaishi.forbidden.weapon.WeaponForgeAssembly;
 import com.example.akaishi.forbidden.weapon.WeaponForgePart;
-import com.ssakuracotero.umbralib.api.client.gui.GuiPrimitives;
+import com.example.akaishi.forbidden.visual.api.client.gui.GuiPrimitives;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;

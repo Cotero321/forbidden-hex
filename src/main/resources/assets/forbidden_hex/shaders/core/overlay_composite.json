@@ -1,0 +1,16 @@
+{
+  "blend": {
+    "func": "add",
+    "srcrgb": "1",
+    "dstrgb": "1-srcalpha",
+    "srcalpha": "1",
+    "dstalpha": "1-srcalpha"
+  },
+  "vertex": "forbidden_hex:overlay_composite",
+  "fragment": "forbidden_hex:overlay_composite",
+  "attributes": ["Position", "UV0"],
+  "samplers": [{"name": "Sampler0"}],
+  "uniforms": [
+    {"name": "forbidden_hex_Tint", "type": "float", "count": 3, "values": [1.0, 1.0, 1.0]}
+  ]
+}

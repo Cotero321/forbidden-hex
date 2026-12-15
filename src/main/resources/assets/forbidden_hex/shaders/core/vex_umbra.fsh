@@ -1,6 +1,6 @@
 #version 150
 
-// III02 恼鬼召唤：黯墨暗影。顶点复用 umbralib:energy。
+// III02 恼鬼召唤：黯墨暗影。顶点复用 forbidden_hex:energy。
 // 模式（材质 forbidden_hex_UmbraMode）；0/1/2/4/5 走 SHADER_ALPHA 非加色，3/6 走加色亮边：
 //   0 出生法圈：方片 UV 0..1，外环带 0.80–0.92、内环 0.52、五辐、烟纹填充。
 //   1 暗柱：U = 绕圈 0..4（整数周期），V = 高度 0..1。

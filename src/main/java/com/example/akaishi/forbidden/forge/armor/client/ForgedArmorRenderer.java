@@ -5,7 +5,7 @@ import com.example.akaishi.forbidden.armor.ArmorStyle;
 import com.example.akaishi.forbidden.armor.ForgedArmorItem;
 import com.example.akaishi.forbidden.armor.ForgedGeoArmorItem;
 import com.example.akaishi.forbidden.forge.client.visual.SageItemSurfaces;
-import com.ssakuracotero.umbralib.api.client.render.SurfaceLayers;
+import com.example.akaishi.forbidden.visual.api.client.render.SurfaceLayers;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.model.HumanoidModel;
@@ -26,8 +26,6 @@ import software.bernie.geckolib.renderer.GeoArmorRenderer;
 
 import java.util.HashMap;
 import java.util.Map;
-import java.util.List;
-import java.util.ArrayList;
 
 public final class ForgedArmorRenderer extends GeoArmorRenderer<ForgedGeoArmorItem> {
     private static final int HEAVY_TILES_PER_AXIS = 16;
@@ -66,14 +64,9 @@ public final class ForgedArmorRenderer extends GeoArmorRenderer<ForgedGeoArmorIt
     private int leatherTile;
     private int threadTile;
     private int silkTile;
-    private final Map<Integer, List<SurfaceVertex>> surfaceVertices = new HashMap<>();
+    private final Map<Integer, SurfaceLayers.Geometry> surfaceVertices = new HashMap<>();
     private final ResourceLocation surfaceTexture;
     private boolean collectingSurface;
-
-    private record SurfaceVertex(float x, float y, float z, float r, float g, float b, float a,
-                                  float u, float v, int overlay, int light, float nx, float ny, float nz) {
-        void emit(VertexConsumer out) { out.vertex(x,y,z,r,g,b,a,u,v,overlay,light,nx,ny,nz); }
-    }
 
     private ForgedArmorRenderer(ArmorStyle style) {
         super(new ArmorModel(style));
@@ -93,8 +86,8 @@ public final class ForgedArmorRenderer extends GeoArmorRenderer<ForgedGeoArmorIt
             // Inventory portraits use the GUI's orthographic projection, independently of world composition.
             boolean gui = Math.abs(com.mojang.blaze3d.systems.RenderSystem.getProjectionMatrix().m33()) > .5f;
             for (var entry : surfaceVertices.entrySet()) {
-                SurfaceLayers.draw(SageItemSurfaces.material(entry.getKey(), true, tilesPerAxis), surfaceTexture,
-                        buffers, gui, true, vertices -> entry.getValue().forEach(vertex -> vertex.emit(vertices)));
+                entry.getValue().draw("armor", SageItemSurfaces.material(entry.getKey(), true, tilesPerAxis),
+                        surfaceTexture, buffers, gui, true);
             }
         } finally {
             collectingSurface = false;
@@ -271,9 +264,9 @@ public final class ForgedArmorRenderer extends GeoArmorRenderer<ForgedGeoArmorIt
                     (v + row) / tilesPerAxis, overlay, light, nx, ny, nz);
             int profile = tile == 17 ? 1 : tile == 34 ? 3 : tile == 50 && !owner.heavy ? 2 : -1;
             if (owner.collectingSurface && profile >= 0) {
-                owner.surfaceVertices.computeIfAbsent(profile, ignored -> new ArrayList<>()).add(new SurfaceVertex(
+                owner.surfaceVertices.computeIfAbsent(profile, ignored -> new SurfaceLayers.Geometry()).vertex(
                         x,y,z,red,green,blue,alpha,(u + column) / tilesPerAxis,(v + row) / tilesPerAxis,
-                        overlay,light,nx,ny,nz));
+                        overlay,light,nx,ny,nz);
             }
         }
     }

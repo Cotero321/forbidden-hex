@@ -5,7 +5,7 @@ import com.example.akaishi.forbidden.forge.magic.SpellProjectileRenderer;
 import com.example.akaishi.forbidden.magic.projectile.SpellProjectile;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
-import com.ssakuracotero.umbralib.api.client.ClientVisualBudget;
+import com.example.akaishi.forbidden.visual.api.client.ClientVisualBudget;
 import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
 import com.example.akaishi.forbidden.magic.table.MagicIds;
 import com.example.akaishi.forbidden.magic.particle.AkaishiMagicParticles;
@@ -19,7 +19,9 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.client.event.RenderLevelStageEvent;
+import com.example.akaishi.forbidden.visual.api.client.render.PostComposite;
+import com.example.akaishi.forbidden.visual.api.client.render.PostCompositeLayer;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.EntityJoinLevelEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -27,7 +29,7 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-import com.ssakuracotero.umbralib.api.client.geometry.EnergyGeometry;
+import com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry;
 import com.example.akaishi.forbidden.forge.client.visual.ForbiddenVisualBudgets;
 
 /**
@@ -68,6 +70,10 @@ public final class SpellVisualEventHandler {
     private SpellVisualEventHandler() { }
 
     public void register() {
+        PostComposite.registerWorld(new ResourceLocation("forbidden_hex", CHANNEL_SPELL),
+                () -> world == Minecraft.getInstance().level && (!wandBolts.isEmpty() || !active.isEmpty() || !links.isEmpty() || !impacts.isEmpty()
+                        || wandPreview.hasTarget() || wards.hasWorldEffects()),
+                this::render);
         com.example.akaishi.forbidden.magic.visual.WardVisualEvents.registerClient(value -> {
             ClientLevel level=Minecraft.getInstance().level;
             if(level==null) return;
@@ -201,17 +207,22 @@ public final class SpellVisualEventHandler {
         wards.paintGui(event.getGuiGraphics(),event.getPartialTick());
     }
 
-    @SubscribeEvent
-    public void render(RenderLevelStageEvent event) {
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES || world == null
-                || world != Minecraft.getInstance().level) return;
-        var pose = event.getPoseStack();
+    private void render(PostCompositeLayer.Frame event) {
+        try {
+            draw(event);
+        } finally {
+            visualBuffers.endBatch();
+        }
+    }
+
+    private void draw(PostCompositeLayer.Frame event) {
+        var pose = event.poseStack();
         var buffers = visualBuffers;
-        Vec3 camera = event.getCamera().getPosition();
-        var rotation = event.getCamera().rotation();
+        Vec3 camera = event.camera().getPosition();
+        var rotation = event.camera().rotation();
 
         // Paint the same entity once, using only a bounded visual offset from the actual wand opening.
-        float partial = event.getPartialTick();
+        float partial = event.partialTick();
         for (SpellProjectile bolt : wandBolts) {
             if (bolt.isRemoved()) continue;
             var hand = bolt.wandVisualHand();
@@ -224,7 +235,7 @@ public final class SpellVisualEventHandler {
                         && mc.options.getCameraType().isFirstPerson();
                 if (firstPerson && firstPersonBolt(hand) == bolt && bolt.tickCount == 0) continue;
                 Vec3 tip = firstPerson ? null : WandTipEffects.worldTip(world, player.getUUID(), hand, pose,
-                        event.getProjectionMatrix(), camera, partial);
+                        event.projection(), camera, partial);
                 if (tip != null && tip.distanceToSqr(path) <= 9d) {
                     float blend = bolt.tickCount == 0 ? 0f : progress * progress * (3f - 2f * progress);
                     shown = tip.lerp(path, blend);
@@ -241,26 +252,26 @@ public final class SpellVisualEventHandler {
         wandBolts.clear();
 
         // ① 起手：本地目标预览先于命中层，使用原版深度线框
-        wandPreview.paint(pose, buffers, camera, event.getProjectionMatrix(), event.getPartialTick());
-        wards.paint(pose, buffers, world, camera, event.getPartialTick());
+        wandPreview.paint(pose, buffers, camera, event.projection(), event.partialTick());
+        wards.paint(pose, buffers, world, camera, event.partialTick());
 
         // ② 载体主体
         for (Active value : active) {
             SpellVisualEvent spell = value.event();
-            Vec3 to = anchor(world, spell, event.getPartialTick());
+            Vec3 to = anchor(world, spell, event.partialTick());
             var carrier = spell.visual().carrier();
             boolean beam = carrier == com.example.akaishi.forbidden.magic.visual.SpellCarrierForm.BEAM
                     || carrier == com.example.akaishi.forbidden.magic.visual.SpellCarrierForm.SALVO;
             Vec3 from = spell.from();
             if (beam && spell.wandOwner() != null) {
                 Vec3 tip = WandTipEffects.worldTip(world, spell.wandOwner(), spell.wandHand(), pose,
-                        event.getProjectionMatrix(), camera, event.getPartialTick());
+                        event.projection(), camera, event.partialTick());
                 from = tip != null ? tip : to;
             }
             Vec3 nearest = beam ? nearestPoint(camera, from, to) : to;
             float detail = ClientVisualBudget.detailScale(world, nearest);
             if (detail <= 0f) continue;
-            float age = world.getGameTime() - value.started() + event.getPartialTick();
+            float age = world.getGameTime() - value.started() + event.partialTick();
             float alpha = spell.alphaAt(age);
             pose.pushPose();
             pose.translate(to.x - camera.x, to.y - camera.y, to.z - camera.z);
@@ -270,26 +281,23 @@ public final class SpellVisualEventHandler {
         }
 
         for (LinkPulse link : links) {
-            float age = world.getGameTime() - link.started() + event.getPartialTick();
+            float age = world.getGameTime() - link.started() + event.partialTick();
             if (age >= LinkVisualEvent.LIFE_TICKS) continue;
-            paintLink(pose, buffers, world, camera, link.event(), event.getPartialTick(), age);
+            paintLink(pose, buffers, world, camera, link.event(), event.partialTick(), age);
         }
 
         // ③ 命中冲击 + 余韵（自有寿命，比事件活得久）
         for (Impact value : impacts) {
             SpellVisualEvent spell = value.event();
-            Vec3 to = anchor(world, spell, event.getPartialTick());
+            Vec3 to = anchor(world, spell, event.partialTick());
             float detail = ClientVisualBudget.detailScale(world, to);
             if (detail <= 0f) continue;
-            float age = world.getGameTime() - value.started() + event.getPartialTick();
+            float age = world.getGameTime() - value.started() + event.partialTick();
             pose.pushPose();
             pose.translate(to.x - camera.x, to.y - camera.y, to.z - camera.z);
             SpellImpactVfx.paint(pose, buffers, spell.visual(), age / 20f, rotation, detail);
             pose.popPose();
         }
-
-        // 专用 buffer 只含本阶段法术绘制，提交几何和最后一批纹理，不触碰原版队列。
-        buffers.endBatch();
     }
 
     private static void paintLink(com.mojang.blaze3d.vertex.PoseStack pose, MultiBufferSource buffers,

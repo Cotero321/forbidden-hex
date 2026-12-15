@@ -1,12 +1,12 @@
 package com.example.akaishi.forbidden.forge.client.visual;
 
 import com.example.akaishi.forbidden.forge.magic.visual.SpellBodyPainter;
-import com.ssakuracotero.umbralib.api.client.geometry.EnergyGeometry;
+import com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry;
 import com.example.akaishi.forbidden.forge.magic.visual.SpellImpactVfx;
 import com.example.akaishi.forbidden.forge.magic.visual.SpellStreamPainter;
-import com.ssakuracotero.umbralib.api.client.render.EnergyRenderTypes;
-import com.ssakuracotero.umbralib.api.client.geometry.SigilRingGeometry;
-import com.ssakuracotero.umbralib.api.client.geometry.VolumeGeometry;
+import com.example.akaishi.forbidden.visual.api.client.render.EnergyRenderTypes;
+import com.example.akaishi.forbidden.visual.api.client.geometry.SigilRingGeometry;
+import com.example.akaishi.forbidden.visual.api.client.geometry.VolumeGeometry;
 import com.example.akaishi.forbidden.magic.table.MagicInkTable;
 import com.example.akaishi.forbidden.magic.table.MagicSource;
 import com.example.akaishi.forbidden.magic.visual.SpellInkMaterial;
@@ -22,12 +22,12 @@ import java.nio.ByteOrder;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.function.BiConsumer;
-import com.ssakuracotero.umbralib.api.client.render.ClientVisualShaders;
-import com.ssakuracotero.umbralib.api.emission.FxEmission;
-import com.ssakuracotero.umbralib.api.client.geometry.PathRibbon;
-import com.ssakuracotero.umbralib.api.client.render.VisualMaterials;
-import com.ssakuracotero.umbralib.api.client.geometry.VisualPulseRenderer;
-import com.ssakuracotero.umbralib.api.client.render.VisualSigilRenderer;
+import com.example.akaishi.forbidden.visual.api.client.render.ClientVisualShaders;
+import com.example.akaishi.forbidden.visual.api.emission.FxEmission;
+import com.example.akaishi.forbidden.visual.api.client.geometry.PathRibbon;
+import com.example.akaishi.forbidden.visual.api.client.render.VisualMaterials;
+import com.example.akaishi.forbidden.visual.api.client.geometry.VisualPulseRenderer;
+import com.example.akaishi.forbidden.visual.api.client.render.VisualSigilRenderer;
 
 /** 显式客户端烟测的真实顶点合约；不把几何断言等同于观感验收。 */
 public final class SpellGeometryCheck {
@@ -156,7 +156,7 @@ public final class SpellGeometryCheck {
             require(shader.depth() > 0f, "Shader sigil lost its bounded quad");
 
             boolean procedural = VisualMaterials.get(VisualMaterials.SIGIL_WEAVE).pipeline()
-                    == com.ssakuracotero.umbralib.api.material.VisualMaterial.Pipeline.ENERGY_ADDITIVE
+                    == com.example.akaishi.forbidden.visual.api.material.VisualMaterial.Pipeline.ENERGY_ADDITIVE
                     && VisualMaterials.get(VisualMaterials.SIGIL_WEAVE).shader().equals(ClientVisualShaders.SIGIL_WEAVE)
                     && ClientVisualShaders.available(ClientVisualShaders.SIGIL_WEAVE);
             Result automatic = capture((pose, buffers) -> VisualSigilRenderer.paintRing(pose,

@@ -60,6 +60,12 @@
     "AncientStanceOffhandMixin"
   ],
   "client": [
+    "visual.SurfaceFrameMixin",
+    "visual.LivingEntitySwingMixin",
+    "visual.HumanoidModelSwingMixin",
+    "visual.ItemInHandLayerSwingMixin",
+    "visual.PostChainAccess",
+    "visual.PostPassMixin",
     "SageItemSurfaceMixin",
     "StartupMainMixin",
     "StartupForgeOverlayMixin",

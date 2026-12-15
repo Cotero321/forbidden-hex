@@ -1,7 +1,6 @@
 package com.example.akaishi.forbidden.forge.client.cinematic;
 
 import net.minecraft.client.Camera;
-import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -23,18 +22,11 @@ final class CinematicScreenSpace {
 
     static void capture(RenderLevelStageEvent event) {
         var worldView = new Matrix4f(event.getPoseStack().last().pose());
-        view = new View(event.getCamera().getPosition(), worldView, new Matrix4f(event.getProjectionMatrix()).mul(worldView));
+        view = new View(event.getCamera().getPosition(), new Matrix4f(event.getProjectionMatrix()).mul(worldView));
     }
 
     static void clear() {
         view = null;
-    }
-
-    static PoseStack withCapturedWorldView(PoseStack fallback) {
-        if (view == null) return fallback;
-        var pose = new PoseStack();
-        pose.mulPoseMatrix(view.rotation());
-        return pose;
     }
 
     static boolean visible(AABB bounds) {
@@ -88,7 +80,7 @@ final class CinematicScreenSpace {
         }
     }
 
-    private record View(Vec3 position, Matrix4f rotation, Matrix4f clipFromCamera) {
+    private record View(Vec3 position, Matrix4f clipFromCamera) {
         Rect project(Vec3 point, double radius, int width, int height) {
             Vec3 delta = point.subtract(position);
             var center = clip(delta.x, delta.y, delta.z);

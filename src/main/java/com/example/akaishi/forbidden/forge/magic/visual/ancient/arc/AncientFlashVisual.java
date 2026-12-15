@@ -1,10 +1,10 @@
 package com.example.akaishi.forbidden.forge.magic.visual.ancient.arc;
 
-import com.ssakuracotero.umbralib.api.client.ClientVisualBudget;
-import com.ssakuracotero.umbralib.api.client.geometry.EnergyGeometry;
+import com.example.akaishi.forbidden.visual.api.client.ClientVisualBudget;
+import com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry;
 import com.example.akaishi.forbidden.forge.magic.visual.ancient.AncientFxDirector;
-import com.ssakuracotero.umbralib.api.client.FxAnchor;
-import com.ssakuracotero.umbralib.api.math.FxEnvelope;
+import com.example.akaishi.forbidden.visual.api.client.FxAnchor;
+import com.example.akaishi.forbidden.visual.api.math.FxEnvelope;
 import com.example.akaishi.forbidden.magic.ancient.AncientCastRuntime;
 import com.example.akaishi.forbidden.magic.ancient.AncientSpell;
 import com.example.akaishi.forbidden.magic.ancient.AncientSpellCoreItem;
@@ -20,7 +20,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.client.event.RenderLevelStageEvent;
+import com.example.akaishi.forbidden.visual.api.client.render.PostCompositeLayer;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 
@@ -199,16 +199,16 @@ public final class AncientFlashVisual implements AncientFxDirector.Effect {
                 || wall != null && now < wall.worldTick() + WALL_TICKS;
     }
 
-    @Override public void render(ClientLevel level, RenderLevelStageEvent frame, MultiBufferSource.BufferSource buffers) {
-        float partial = frame.getPartialTick();
-        Vec3 camera = frame.getCamera().getPosition();
-        Matrix4f view = frame.getPoseStack().last().pose();
+    @Override public void render(ClientLevel level, PostCompositeLayer.Frame frame, MultiBufferSource.BufferSource buffers) {
+        float partial = frame.partialTick();
+        Vec3 camera = frame.camera().getPosition();
+        Matrix4f view = frame.poseStack().last().pose();
         VertexConsumer surface = buffers.getBuffer(EnergyGeometry.energyType());
         if (charge != null) {
             float remaining = charge.p0() - (level.getGameTime() - charge.worldTick()) - partial;
             if (remaining > 0 && ClientVisualBudget.detailScale(level, charge.nearest(camera)) > 0)
-                telegraph(surface, view, camera, remaining, !frame.getCamera().isDetached()
-                        && frame.getCamera().getEntity().getId() == charge.casterId());
+                telegraph(surface, view, camera, remaining, !frame.camera().isDetached()
+                        && frame.camera().getEntity().getId() == charge.casterId());
         }
         if (beam != null) {
             float age = (level.getGameTime() - beam.worldTick()) + partial;
@@ -267,7 +267,7 @@ public final class AncientFlashVisual implements AncientFxDirector.Effect {
         if (fadeOut) tube(surface, view, high, axis.scale(end), side, up, width, width, opacity, 0, RED);
     }
 
-    private void flash(RenderLevelStageEvent frame, VertexConsumer surface, Matrix4f view, Vec3 camera, float age, float detail) {
+    private void flash(PostCompositeLayer.Frame frame, VertexConsumer surface, Matrix4f view, Vec3 camera, float age, float detail) {
         Vec3 origin = beam.a();
         Vec3 localEnd = beam.b().subtract(origin);
         double length = localEnd.length();
@@ -275,7 +275,7 @@ public final class AncientFlashVisual implements AncientFxDirector.Effect {
         Vec3 axis = localEnd.scale(1 / length);
         Vec3 wing = transverse(axis);
         Vec3 up = axis.cross(wing);
-        boolean firstPerson = !frame.getCamera().isDetached() && frame.getCamera().getEntity().getId() == beam.casterId();
+        boolean firstPerson = !frame.camera().isDetached() && frame.camera().getEntity().getId() == beam.casterId();
         float bloom = FxEnvelope.smooth(age / BEAM_PEAK_TICK);
         float expansion = .32f + .68f * bloom;
         float closing = FxEnvelope.smooth((age - BEAM_PEAK_TICK) / (BEAM_TICKS - BEAM_PEAK_TICK));
@@ -307,10 +307,10 @@ public final class AncientFlashVisual implements AncientFxDirector.Effect {
                     endWidth, age, brightness);
         }
 
-        Vec3 cameraUp = new Vec3(frame.getCamera().getUpVector());
+        Vec3 cameraUp = new Vec3(frame.camera().getUpVector());
         Vec3 ribbonUp = cameraUp.subtract(axis.scale(cameraUp.dot(axis)));
         if (ribbonUp.lengthSqr() < 1e-6) {
-            Vec3 cameraRight = new Vec3(frame.getCamera().getLeftVector()).scale(-1);
+            Vec3 cameraRight = new Vec3(frame.camera().getLeftVector()).scale(-1);
             ribbonUp = cameraRight.subtract(axis.scale(cameraRight.dot(axis)));
         }
         if (ribbonUp.lengthSqr() > 1e-6) {

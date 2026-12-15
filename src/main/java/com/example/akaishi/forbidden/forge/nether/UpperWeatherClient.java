@@ -6,11 +6,11 @@ import com.example.akaishi.forbidden.nether.survival.UpperWeather;
 import com.example.akaishi.forbidden.nether.survival.UpperWeather.Phase;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.ssakuracotero.umbralib.api.client.geometry.EnergyGeometry;
-import com.ssakuracotero.umbralib.api.client.render.PostComposite;
-import com.ssakuracotero.umbralib.api.client.render.PostCompositeLayer;
-import com.ssakuracotero.umbralib.api.client.render.VisualMaterials;
-import com.ssakuracotero.umbralib.api.client.render.VisualRenderTypes;
+import com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry;
+import com.example.akaishi.forbidden.visual.api.client.render.PostComposite;
+import com.example.akaishi.forbidden.visual.api.client.render.PostCompositeLayer;
+import com.example.akaishi.forbidden.visual.api.client.render.VisualMaterials;
+import com.example.akaishi.forbidden.visual.api.client.render.VisualRenderTypes;
 import dev.architectury.networking.NetworkManager;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
@@ -73,6 +73,9 @@ public final class UpperWeatherClient {
         MinecraftForge.EVENT_BUS.addListener(UpperWeatherClient::stage);
         MinecraftForge.EVENT_BUS.addListener(UpperWeatherClient::tick);
         PostComposite.register(new ResourceLocation(AkaishiForbiddenMod.MOD_ID, "upper_weather"), new PostCompositeLayer() {
+            @Override public boolean ready(Frame frame) {
+                return frame.level().dimension() == EmberGate.EMBER || wet(frame.level(), frame.camera().getPosition());
+            }
             @Override public void render(Frame frame) {
                 draw(frame.level(), frame.poseStack(), frame.camera(), frame.partialTick());
             }

@@ -4,20 +4,17 @@ import com.example.akaishi.AkaishiMod;
 import com.example.akaishi.forbidden.boss.agaitolos.AgaitolosEntity;
 import com.example.akaishi.forbidden.boss.agaitolos.AgaitolosRoyalSign;
 import com.example.akaishi.forbidden.boss.agaitolos.AgaitolosRoyalDuel;
-import com.ssakuracotero.umbralib.api.client.ClientVisualBudget;
-import com.ssakuracotero.umbralib.api.client.render.ClientVisualShaders;
-import com.ssakuracotero.umbralib.api.client.render.VisualMaterials;
-import com.ssakuracotero.umbralib.api.client.render.VisualFxRenderer;
-import com.ssakuracotero.umbralib.api.client.geometry.VisualPulseRenderer;
-import com.ssakuracotero.umbralib.api.client.geometry.EnergyGeometry;
-import com.ssakuracotero.umbralib.api.client.render.EnergyRenderTypes;
+import com.example.akaishi.forbidden.visual.api.client.ClientVisualBudget;
+import com.example.akaishi.forbidden.visual.api.client.render.SurfaceLayers;
+import com.example.akaishi.forbidden.visual.api.client.render.VisualMaterials;
+import com.example.akaishi.forbidden.visual.api.client.geometry.VisualPulseRenderer;
+import com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry;
 import com.example.akaishi.forbidden.magic.particle.AkaishiMagicParticles;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
@@ -30,7 +27,6 @@ import java.util.Map;
 import java.util.Random;
 import java.util.WeakHashMap;
 import com.example.akaishi.forbidden.forge.client.visual.ForbiddenVisualMaterials;
-import com.example.akaishi.forbidden.forge.client.visual.ForbiddenVisualShaders;
 
 /** Decorative layers only: all cues read the encounter's existing synchronized state. */
 @Mod.EventBusSubscriber(modid = AkaishiMod.MOD_ID, value = Dist.CLIENT)
@@ -53,13 +49,13 @@ public final class AgaitolosRoyalVfx {
     static float green(int rgb) { return (rgb >> 8 & 255) / 255f; }
     static float blue(int rgb) { return (rgb & 255) / 255f; }
 
-    static void ring(PoseStack pose, MultiBufferSource buffers, double y, float radius, float width,
+    static void ring(PoseStack pose, SurfaceLayers.Layers buffers, double y, float radius, float width,
                      int steps, float angle, float sweep, int rgb, float opacity) {
         if (!(radius > width && width > 0 && opacity > 0)) return;
         pose.pushPose();
         pose.translate(0, y, 0);
         pose.mulPose(Axis.XP.rotationDegrees(90));
-        band(buffers.getBuffer(EnergyGeometry.energyType()), pose, radius, width, steps, angle, sweep, rgb, opacity);
+        band(buffers.energy(), pose, radius, width, steps, angle, sweep, rgb, opacity);
         pose.popPose();
     }
 
@@ -70,31 +66,68 @@ public final class AgaitolosRoyalVfx {
                 start, span, alpha, alpha * .74f, red(rgb), green(rgb), blue(rgb));
     }
 
-    static void ribbon(PoseStack pose, MultiBufferSource buffers, Vec3 from, Vec3 to,
+    /**
+     * A dim keyline on each side keeps the warning legible against sunlit ground. Keep the
+     * original colored strip centered on the projected boundary. All three strips are adjacent
+     * in the same material, so translucent sorting cannot put a dark underlay over the mark.
+     */
+    static void boundary(PoseStack pose, VertexConsumer ink, Vec3 from, Vec3 to, Vec3 origin,
+                         float width, int tint, float alpha) {
+        Vec3 delta = to.subtract(from);
+        double length = delta.length();
+        if (length < .001 || alpha <= 0) return;
+        Vec3 dir = delta.scale(1 / length);
+        // A short projected segment can still climb a snow layer or slab.
+        double horizontalSqr = dir.horizontalDistanceSqr();
+        if (horizontalSqr < 1.0e-8) return;
+        // Only the tangent follows the slope. All three strips share a unit lateral axis.
+        double inverse = 1 / Math.sqrt(horizontalSqr);
+        float sx = (float) (-dir.z * inverse), sz = (float) (dir.x * inverse);
+        Vec3 center = from.lerp(to, .5).subtract(origin);
+        float x = (float) dir.x, y = (float) dir.y, z = (float) dir.z;
+        float halfLength = (float) length * .5f;
+        float edge = .006f;
+        float offset = width + edge;
+        pose.pushPose();
+        pose.translate(center.x, center.y, center.z);
+        var matrix = pose.last().pose();
+        EnergyGeometry.texturedRibbon(ink, matrix, x, y, z, sx, 0, sz,
+                halfLength, width, alpha, red(tint), green(tint), blue(tint));
+        matrix.translate(sx * offset, 0, sz * offset);
+        for (int i = 0; i < 2; i++) {
+            if (i == 1) matrix.translate(-2 * sx * offset, 0, -2 * sz * offset);
+            EnergyGeometry.texturedRibbon(ink, matrix, x, y, z, sx, 0, sz,
+                    halfLength, edge, alpha * .82f, .15f, .08f, .25f);
+        }
+        pose.popPose();
+    }
+
+    static void ribbon(PoseStack pose, SurfaceLayers.Layers buffers, Vec3 from, Vec3 to,
                        float width, int rgb, float opacity, boolean fracture) {
         Vec3 delta = to.subtract(from);
         double length = delta.length();
-        if (length < .001 || opacity <= 0 || (fracture && !ClientVisualShaders.available(ForbiddenVisualShaders.ROYAL_FRACTURE))) return;
+        if (length < .001 || opacity <= 0) return;
         Vec3 dir = delta.scale(1 / length);
         Vec3 side = new Vec3(-dir.z, 0, dir.x).normalize();
         if (side.lengthSqr() < .1) return;
+        var ink = fracture ? buffers.optional(ForbiddenVisualMaterials.ROYAL_FRACTURE, EnergyGeometry.WHITE)
+                : buffers.energy();
+        if (ink == null) return;
         Vec3 center = from.lerp(to, .5);
         pose.pushPose();
         pose.translate(center.x, center.y, center.z);
-        var type = fracture ? EnergyRenderTypes.material(ForbiddenVisualMaterials.ROYAL_FRACTURE, EnergyGeometry.WHITE) : EnergyGeometry.energyType();
-        EnergyGeometry.texturedRibbon(buffers.getBuffer(type), pose.last().pose(),
+        EnergyGeometry.texturedRibbon(ink, pose.last().pose(),
                 (float) dir.x, (float) dir.y, (float) dir.z, (float) side.x, 0, (float) side.z,
                 (float) length / 2, width, opacity, red(rgb), green(rgb), blue(rgb));
         pose.popPose();
     }
 
-    static VertexConsumer regalia(MultiBufferSource buffers, float detail) {
-        var type = detail > .55f ? VisualFxRenderer.material(ForbiddenVisualMaterials.ROYAL_REGALIA, EnergyGeometry.WHITE)
-                : EnergyGeometry.energyType();
-        return buffers.getBuffer(type);
+    static VertexConsumer regalia(SurfaceLayers.Layers buffers, float detail) {
+        return detail > .55f ? buffers.getBuffer(ForbiddenVisualMaterials.ROYAL_REGALIA, EnergyGeometry.WHITE)
+                : buffers.energy();
     }
 
-    static void gesture(PoseStack pose, MultiBufferSource buffers, String action, double age, float detail) {
+    static void gesture(PoseStack pose, SurfaceLayers.Layers buffers, String action, double age, float detail) {
         float tick = (float) age;
         switch (action) {
             case "q_phase2", "q_phase3" -> phaseCrown(pose, buffers, action.equals("q_phase3"), tick, detail);
@@ -147,7 +180,7 @@ public final class AgaitolosRoyalVfx {
     }
 
     /** The cut carries energy outward along the same locked facing as its pre-strike mark. */
-    static void release(AgaitolosEntity boss, Vec3 origin, PoseStack pose, MultiBufferSource buffers,
+    static void release(AgaitolosEntity boss, Vec3 origin, PoseStack pose, SurfaceLayers.Layers buffers,
                         String action, double age, Vec3 facing, float detail) {
         int strike = AgaitolosRoyalDuel.strikeTick(action);
         if (strike < 0 || facing.horizontalDistanceSqr() < .5) return;
@@ -157,8 +190,8 @@ public final class AgaitolosRoyalVfx {
         if (alpha < .012f) return;
         Vec3 forward = new Vec3(facing.x, 0, facing.z).normalize();
         Vec3 side = new Vec3(-forward.z, 0, forward.x);
-        var ink = buffers.getBuffer(detail > .55f ? VisualFxRenderer.material(ForbiddenVisualMaterials.ROYAL_BLADE, EnergyGeometry.WHITE)
-                : EnergyGeometry.energyType());
+        var ink = detail > .55f ? buffers.getBuffer(ForbiddenVisualMaterials.ROYAL_BLADE, EnergyGeometry.WHITE)
+                : buffers.energy();
         if (action.equals("q_thrust")) {
             Vec3 anchor = new Vec3(0, 1.15, 0);
             Vec3 start = anchor.add(forward.scale(.58)).add(side.scale(.30));
@@ -242,18 +275,18 @@ public final class AgaitolosRoyalVfx {
         return new SlashSection(outer, outer.lerp(inner, .17), inner, alpha * (float) Math.sqrt(belly));
     }
 
-    private static void pulse(PoseStack pose, MultiBufferSource buffers, Vec3 at, Vec3 direction,
+    private static void pulse(PoseStack pose, SurfaceLayers.Layers buffers, Vec3 at, Vec3 direction,
                               VisualPulseRenderer.Profile profile, float age, float detail) {
         if (age <= 0 || age >= profile.durationTicks()) return;
-        var type = VisualFxRenderer.material(VisualMaterials.PULSE_FRONT, EnergyGeometry.WHITE);
+        var ink = buffers.getBuffer(VisualMaterials.PULSE_FRONT, EnergyGeometry.WHITE);
         pose.pushPose();
         pose.translate(at.x, at.y, at.z);
-        VisualPulseRenderer.paint(buffers.getBuffer(type), pose.last().pose(), direction, profile, age, detail);
+        VisualPulseRenderer.paint(ink, pose.last().pose(), direction, profile, age, detail);
         pose.popPose();
     }
 
     // A ring of detached, raised facets, with open space around the boss and no ground hazard outline.
-    static void coronet(PoseStack pose, MultiBufferSource buffers, float angle, float radius, float y,
+    static void coronet(PoseStack pose, SurfaceLayers.Layers buffers, float angle, float radius, float y,
                         float rise, float alpha, float detail, int color) {
         if (alpha <= .01f) return;
         VertexConsumer ink = regalia(buffers, detail);
@@ -310,7 +343,7 @@ public final class AgaitolosRoyalVfx {
         return t * t * (3 - 2 * t);
     }
 
-    private static void phaseCrown(PoseStack pose, MultiBufferSource buffers, boolean shatter, float age, float detail) {
+    private static void phaseCrown(PoseStack pose, SurfaceLayers.Layers buffers, boolean shatter, float age, float detail) {
         if (age <= 1 || age >= (shatter ? 32 : 30)) return;
         float energy = progress(age, 1, 8) * (1 - progress(age, 22, shatter ? 32 : 30));
         float breakOut = shatter ? progress(age, 14, 27) : 0;

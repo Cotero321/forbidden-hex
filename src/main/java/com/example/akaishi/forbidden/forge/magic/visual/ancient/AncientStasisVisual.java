@@ -1,9 +1,9 @@
 package com.example.akaishi.forbidden.forge.magic.visual.ancient;
 
-import com.ssakuracotero.umbralib.api.client.ClientVisualBudget;
-import com.ssakuracotero.umbralib.api.client.render.VisualMaterials;
-import com.ssakuracotero.umbralib.api.client.geometry.EnergyGeometry;
-import com.ssakuracotero.umbralib.api.client.render.EnergyRenderTypes;
+import com.example.akaishi.forbidden.visual.api.client.ClientVisualBudget;
+import com.example.akaishi.forbidden.visual.api.client.render.VisualMaterials;
+import com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry;
+import com.example.akaishi.forbidden.visual.api.client.render.EnergyRenderTypes;
 import com.example.akaishi.forbidden.magic.ancient.AncientSpellFx;
 import com.example.akaishi.forbidden.magic.ancient.AncientStatusFx;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -14,10 +14,10 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.client.event.RenderLevelStageEvent;
+import com.example.akaishi.forbidden.visual.api.client.render.PostCompositeLayer;
 import org.joml.Matrix4f;
 import com.example.akaishi.forbidden.forge.client.visual.ForbiddenVisualMaterials;
-import com.ssakuracotero.umbralib.api.math.FxEnvelope;
+import com.example.akaishi.forbidden.visual.api.math.FxEnvelope;
 
 /** The server owns protection and recovery. This effect reads the aura and its confirmed events. */
 final class AncientStasisVisual implements AncientFxDirector.Effect {
@@ -78,20 +78,20 @@ final class AncientStasisVisual implements AncientFxDirector.Effect {
         return level.getGameTime() < expires + 8;
     }
 
-    @Override public void render(ClientLevel level, RenderLevelStageEvent frame, MultiBufferSource.BufferSource buffers) {
+    @Override public void render(ClientLevel level, PostCompositeLayer.Frame frame, MultiBufferSource.BufferSource buffers) {
         if (stopped || !(level.getEntity(subject) instanceof LivingEntity entity) || !entity.isAlive()) return;
         Minecraft client = Minecraft.getInstance();
         boolean inside = client.getCameraEntity() == entity && client.options.getCameraType().isFirstPerson();
         int tick = (int) (level.getGameTime() - born);
-        float partial = frame.getPartialTick();
+        float partial = frame.partialTick();
         float age = tick + partial;
         Vec3 feet = released == Long.MIN_VALUE ? entity.getPosition(partial) : releaseFeet;
         float detail = ClientVisualBudget.detailScale(level, feet);
         if (detail <= 0 || age < 0) return;
-        var pose = frame.getPoseStack();
-        Vec3 viewOffset = feet.subtract(frame.getCamera().getPosition());
+        var pose = frame.poseStack();
+        Vec3 viewOffset = feet.subtract(frame.camera().getPosition());
         pose.translate(viewOffset.x, viewOffset.y, viewOffset.z);
-        var brush = new AncientFieldBrush(pose, buffers, GOLD, detail, frame.getCamera().rotation());
+        var brush = new AncientFieldBrush(pose, buffers, GOLD, detail, frame.camera().rotation());
         float radius = Math.max(.56f, entity.getBbWidth() * .72f + .15f);
         float height = Math.max(1.25f, entity.getBbHeight() + .22f);
         if (released != Long.MIN_VALUE) {

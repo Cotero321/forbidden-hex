@@ -1,6 +1,6 @@
 #version 150
 
-// II11 碎盾连刺：壤墨石刺。顶点复用 umbralib:energy。
+// II11 碎盾连刺：壤墨石刺。顶点复用 forbidden_hex:energy。
 // 模式（材质 forbidden_hex_SplinterMode）；0/2 走 SHADER_ALPHA 非加色，1/3/4 走加色：
 //   0 刺体：U = 根 0 到尖 1，V = 横向 0..1；两面明暗、石纹、暗裂。
 //   1 刺亮边：同 0 的条带略宽，只亮两侧边与刺尖。

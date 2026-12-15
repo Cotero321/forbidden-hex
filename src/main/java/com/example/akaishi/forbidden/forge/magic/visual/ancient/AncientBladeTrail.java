@@ -1,11 +1,11 @@
 package com.example.akaishi.forbidden.forge.magic.visual.ancient;
 
-import com.ssakuracotero.umbralib.api.client.ClientVisualBudget;
-import com.ssakuracotero.umbralib.api.client.render.ClientVisualShaders;
-import com.ssakuracotero.umbralib.api.client.geometry.PathRibbon;
-import com.ssakuracotero.umbralib.api.client.render.VisualFxRenderer;
-import com.ssakuracotero.umbralib.api.client.render.VisualMaterials;
-import com.ssakuracotero.umbralib.api.client.geometry.EnergyGeometry;
+import com.example.akaishi.forbidden.visual.api.client.ClientVisualBudget;
+import com.example.akaishi.forbidden.visual.api.client.render.ClientVisualShaders;
+import com.example.akaishi.forbidden.visual.api.client.geometry.PathRibbon;
+import com.example.akaishi.forbidden.visual.api.client.render.VisualFxRenderer;
+import com.example.akaishi.forbidden.visual.api.client.render.VisualMaterials;
+import com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry;
 import com.example.akaishi.forbidden.magic.ancient.AncientStanceBlade;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -18,7 +18,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.client.event.RenderLevelStageEvent;
+import com.example.akaishi.forbidden.visual.api.client.render.PostCompositeLayer;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
@@ -97,15 +97,19 @@ final class AncientBladeTrail {
                 motion, detail, replay);
     }
 
-    static void renderWorld(ClientLevel level, RenderLevelStageEvent frame, MultiBufferSource.BufferSource buffers) {
+    static boolean hasTraces() {
+        return first != null || !WORLD.isEmpty();
+    }
+
+    static void renderWorld(ClientLevel level, PostCompositeLayer.Frame frame, MultiBufferSource.BufferSource buffers) {
         syncView(level);
         if (first != null && !first.matches(first.holder, first.hand)) first = null;
         if (WORLD.isEmpty()) return;
-        float partial = frame.getPartialTick();
+        float partial = frame.partialTick();
         double now = clock(level, partial);
-        Matrix4f view = frame.getPoseStack().last().pose();
+        Matrix4f view = frame.poseStack().last().pose();
         Matrix4f inverse = new Matrix4f(view).invert();
-        Vec3 camera = frame.getCamera().getPosition();
+        Vec3 camera = frame.camera().getPosition();
         WORLD.values().removeIf(trace -> {
             if (level.getEntity(trace.holder.getId()) != trace.holder || !trace.matches(trace.holder, trace.hand)) return true;
             Pending pending = trace.pending;

@@ -4,7 +4,6 @@
 /*
 !/.gitignore
 !/.gitattributes
-!/.gitmodules
 !/build.gradle
 !/settings.gradle
 !/gradle.properties
@@ -15,9 +14,6 @@
 !/gradle/
 /gradle/*
 !/gradle/wrapper/
-!/libs/
-/libs/*
-!/libs/UmbralLib
 
 # eclipse
 bin

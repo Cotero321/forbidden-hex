@@ -4,10 +4,10 @@ import com.example.akaishi.forbidden.forge.client.visual.ForbiddenVisualMaterial
 import com.example.akaishi.forbidden.forge.client.visual.ForbiddenVisualShaders;
 import com.example.akaishi.forbidden.magic.ancient.AncientSpellFx;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.ssakuracotero.umbralib.api.client.render.ClientVisualShaders;
+import com.example.akaishi.forbidden.visual.api.client.render.ClientVisualShaders;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.client.event.RenderLevelStageEvent;
+import com.example.akaishi.forbidden.visual.api.client.render.PostCompositeLayer;
 import org.joml.Matrix4f;
 
 import static com.example.akaishi.forbidden.forge.magic.visual.ancient.AncientStrokes.*;
@@ -27,13 +27,13 @@ final class AncientWallCrawlVisual {
 
     private AncientWallCrawlVisual() { }
 
-    static boolean render(RenderLevelStageEvent frame, MultiBufferSource buffers, AncientSpellFx event, float age,
+    static boolean render(PostCompositeLayer.Frame frame, MultiBufferSource buffers, AncientSpellFx event, float age,
                           float alpha, float detail, int ink) {
         if (!ClientVisualShaders.available(ForbiddenVisualShaders.VERDANT_WEAVE)) return false;
         if (event.phase() != AncientSpellFx.Phase.BEGIN) return false;
         if (alpha <= .005f || age < 0 || age >= LIFE) return true;
-        Vec3 camera = frame.getCamera().getPosition();
-        Matrix4f view = new Matrix4f(frame.getPoseStack().last().pose());
+        Vec3 camera = frame.camera().getPosition();
+        Matrix4f view = new Matrix4f(frame.poseStack().last().pose());
         Vec3 center = event.a().add(0, .05, 0);
         float open = smooth(age / 5);
         float radius = Math.max(.5f, event.p0()) * (.45f + .55f * open);

@@ -13,7 +13,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
- * Blade swing posing moved to UmbralLib's swing stages ({@code AncientBladeSwingAnimation}). What stays here is not
+ * Blade swing posing moved to the local visual library's swing stages ({@code AncientBladeSwingAnimation}). What stays here is not
  * part of a swing: restoring the shared model's torso before vanilla poses it, and the flash gesture while no blade is
  * held (with a blade, the animation poses the flash first so the order is unchanged).
  */

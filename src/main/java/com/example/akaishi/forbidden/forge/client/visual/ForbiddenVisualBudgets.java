@@ -2,10 +2,10 @@ package com.example.akaishi.forbidden.forge.client.visual;
 
 import com.example.akaishi.AkaishiMod;
 import com.example.akaishi.forbidden.forge.client.ForbiddenVisualConfig;
-import com.ssakuracotero.umbralib.api.client.ClientVisualBudget;
+import com.example.akaishi.forbidden.visual.api.client.ClientVisualBudget;
 import net.minecraft.resources.ResourceLocation;
 
-/** Forbidden Hex particle budget channels in UmbralLib; limits stay in {@code forbidden_hex-client.toml}. */
+/** Forbidden Hex particle budget channels in the local visual library; limits stay in {@code forbidden_hex-client.toml}. */
 public final class ForbiddenVisualBudgets {
     /** Spell decoration particles per client tick. */
     public static final ClientVisualBudget.Channel SPELL = ClientVisualBudget.registerChannel(

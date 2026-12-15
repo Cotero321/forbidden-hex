@@ -1,5 +1,6 @@
 package com.example.akaishi.forbidden.brewing.client;
 
+import com.example.akaishi.forbidden.visual.api.client.render.SurfaceLayers;
 import com.example.akaishi.forbidden.brewing.BrewingPotionData;
 import com.example.akaishi.forbidden.brewing.BrewingPotionProjectile;
 import com.example.akaishi.forbidden.forge.client.ForbiddenVisualConfig;
@@ -23,8 +24,9 @@ public final class BrewingPotionRenderer extends ThrownItemRenderer<BrewingPotio
         BrewingPotionData.read(entity.getItem()).filter(data -> !data.hideParticles()).ifPresent(data -> {
             int rgb = data.color();
             float breath = 0.8f + 0.2f * (float) Math.sin((entity.tickCount + partialTick) * 0.35f);
-            SpellVisualPainter.flatQuad(buffers, pose, SpellVfx.HALO, entityRenderDispatcher.cameraOrientation(),
-                    0.2f, 0.16f * breath, rgb);
+            SurfaceLayers.layers("brewing_potion", buffers, layers ->
+                    SpellVisualPainter.flatQuad(layers, pose, SpellVfx.HALO, entityRenderDispatcher.cameraOrientation(),
+                            0.2f, 0.16f * breath, rgb));
         });
     }
 }

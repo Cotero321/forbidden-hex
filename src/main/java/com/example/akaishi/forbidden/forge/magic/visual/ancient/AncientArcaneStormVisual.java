@@ -9,18 +9,18 @@ import com.example.akaishi.forbidden.magic.table.MagicInkTable;
 import com.example.akaishi.forbidden.magic.visual.SpellCarrierForm;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.ssakuracotero.umbralib.api.client.ClientVisualBudget;
-import com.ssakuracotero.umbralib.api.client.geometry.EnergyGeometry;
-import com.ssakuracotero.umbralib.api.client.render.ClientVisualShaders;
-import com.ssakuracotero.umbralib.api.client.render.EnergyRenderTypes;
-import com.ssakuracotero.umbralib.api.trail.VisualTrail;
+import com.example.akaishi.forbidden.visual.api.client.ClientVisualBudget;
+import com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry;
+import com.example.akaishi.forbidden.visual.api.client.render.ClientVisualShaders;
+import com.example.akaishi.forbidden.visual.api.client.render.EnergyRenderTypes;
+import com.example.akaishi.forbidden.visual.api.trail.VisualTrail;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.client.event.RenderLevelStageEvent;
+import com.example.akaishi.forbidden.visual.api.client.render.PostCompositeLayer;
 import org.joml.Matrix4f;
 
 import java.util.ArrayList;
@@ -117,17 +117,17 @@ final class AncientArcaneStormVisual implements AncientFxDirector.Effect {
     }
 
     @Override
-    public void render(ClientLevel level, RenderLevelStageEvent frame, MultiBufferSource.BufferSource buffers) {
+    public void render(ClientLevel level, PostCompositeLayer.Frame frame, MultiBufferSource.BufferSource buffers) {
         if (event == null || cue == null) return;
-        float partial = frame.getPartialTick();
+        float partial = frame.partialTick();
         double now = level.getGameTime() + partial;
         float elapsed = (float) (now - event.worldTick());
         if (elapsed < 0) return;
-        Vec3 camera = frame.getCamera().getPosition();
+        Vec3 camera = frame.camera().getPosition();
         float detail = ClientVisualBudget.detailScale(level, event.nearest(camera));
         if (detail <= 0) return;
         boolean custom = ClientVisualShaders.available(ForbiddenVisualShaders.ARCANE_STORM);
-        Matrix4f view = new Matrix4f(frame.getPoseStack().last().pose());
+        Matrix4f view = new Matrix4f(frame.poseStack().last().pose());
         if (cue == Cue.FIELD_PULSE) {
             if (elapsed >= PULSE_TICKS) return;
             if (custom) pulse(buffers, view, camera, elapsed);
@@ -149,13 +149,13 @@ final class AncientArcaneStormVisual implements AncientFxDirector.Effect {
 
     // ==================== 原版回退 ====================
 
-    private void fallback(ClientLevel level, RenderLevelStageEvent frame, MultiBufferSource buffers, Vec3 origin,
+    private void fallback(ClientLevel level, PostCompositeLayer.Frame frame, MultiBufferSource buffers, Vec3 origin,
                           float elapsed, float detail, Vec3 camera, float partial) {
-        PoseStack pose = frame.getPoseStack();
+        PoseStack pose = frame.poseStack();
         pose.pushPose();
         try {
             pose.translate(origin.x - camera.x, origin.y - camera.y, origin.z - camera.z);
-            var brush = new AncientFieldBrush(pose, buffers, ink, detail, frame.getCamera().rotation());
+            var brush = new AncientFieldBrush(pose, buffers, ink, detail, frame.camera().rotation());
             float age = (event.flags() & 65535) + elapsed;
             AncientGroundRecipes.paint(brush, event, cue, age, elapsed, event.b().subtract(origin), camera.distanceTo(origin));
             if (cue == Cue.FIELD) {

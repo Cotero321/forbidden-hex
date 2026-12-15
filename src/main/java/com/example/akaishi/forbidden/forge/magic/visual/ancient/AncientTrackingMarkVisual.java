@@ -4,11 +4,11 @@ import com.example.akaishi.forbidden.forge.client.visual.ForbiddenVisualMaterial
 import com.example.akaishi.forbidden.forge.client.visual.ForbiddenVisualShaders;
 import com.example.akaishi.forbidden.magic.ancient.AncientSpellFx;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.ssakuracotero.umbralib.api.client.render.ClientVisualShaders;
+import com.example.akaishi.forbidden.visual.api.client.render.ClientVisualShaders;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.client.event.RenderLevelStageEvent;
+import com.example.akaishi.forbidden.visual.api.client.render.PostCompositeLayer;
 import org.joml.Matrix4f;
 
 import static com.example.akaishi.forbidden.forge.magic.visual.ancient.AncientStrokes.*;
@@ -27,13 +27,13 @@ import static com.example.akaishi.forbidden.forge.magic.visual.ancient.AncientSt
 final class AncientTrackingMarkVisual {
     private AncientTrackingMarkVisual() { }
 
-    static boolean render(RenderLevelStageEvent frame, MultiBufferSource buffers, AncientSpellFx event, LivingEntity target,
+    static boolean render(PostCompositeLayer.Frame frame, MultiBufferSource buffers, AncientSpellFx event, LivingEntity target,
                           Vec3 feet, Vec3 head, double now, float age, float alpha, float detail, int ink) {
         if (!ClientVisualShaders.available(ForbiddenVisualShaders.SELF_BURST)) return false;
         if (event.phase() == AncientSpellFx.Phase.HIT) return false;
         if (alpha <= .005f || target == null || !target.isAlive()) return true;
-        Vec3 camera = frame.getCamera().getPosition();
-        Matrix4f view = new Matrix4f(frame.getPoseStack().last().pose());
+        Vec3 camera = frame.camera().getPosition();
+        Matrix4f view = new Matrix4f(frame.poseStack().last().pose());
         Vec3 n = camera.subtract(head);
         if (n.lengthSqr() < 1e-6) return true;
         n = n.normalize();

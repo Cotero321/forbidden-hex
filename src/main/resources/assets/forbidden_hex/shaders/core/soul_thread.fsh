@@ -1,6 +1,6 @@
 #version 150
 
-// IV11 魂魄出窍：星色魂丝 / 魂焰 / 星环。顶点复用 umbralib:energy。
+// IV11 魂魄出窍：星色魂丝 / 魂焰 / 星环。顶点复用 forbidden_hex:energy。
 // UV 约定（由 AncientImperiusVisual 写入）：
 //   模式0 丝线：U = 沿长度的米数，V = 横向 0..1。
 //   模式1 魂焰：U = 横向 0..1，V = 自下而上 0..1。
@@ -8,6 +8,9 @@
 // 8 tick 大脉冲与淡入淡出写在顶点色里，这里只做连续的细节。
 
 uniform sampler2D Sampler0;
+uniform sampler2D Sampler1;
+uniform mat4 ProjMat;
+uniform float forbidden_hex_FadeDistance;
 uniform vec4 ColorModulator;
 uniform float FogStart;
 uniform float FogEnd;
@@ -79,6 +82,20 @@ void main() {
     vec3 color = mix(base.rgb, SOUL_WHITE, clamp(light * glow, 0.0, 0.88));
     float fog = 1.0 - smoothstep(FogStart, max(FogEnd, FogStart + 0.001), vertexDistance);
     float alpha = base.a * coverage * fog;
+    if (forbidden_hex_FadeDistance > 0.0) {
+        ivec2 pixel = ivec2(gl_FragCoord.xy);
+        float scene = texelFetch(Sampler1, pixel, 0).r;
+        if (scene < 1.0) {
+            vec2 xy = gl_FragCoord.xy * 2.0 / vec2(textureSize(Sampler1, 0)) - 1.0;
+            mat4 fromClip = inverse(ProjMat);
+            vec4 surface = fromClip * vec4(xy, scene * 2.0 - 1.0, 1.0);
+            vec4 ribbon = fromClip * vec4(xy, gl_FragCoord.z * 2.0 - 1.0, 1.0);
+            if (surface.w > 0.0 && ribbon.w > 0.0) {
+                float gap = ribbon.z / ribbon.w - surface.z / surface.w;
+                alpha *= smoothstep(0.0, forbidden_hex_FadeDistance, gap);
+            }
+        }
+    }
     if (alpha < 0.003) discard;
     fragColor = vec4(color, alpha);
 }

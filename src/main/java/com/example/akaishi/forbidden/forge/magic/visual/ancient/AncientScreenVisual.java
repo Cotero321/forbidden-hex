@@ -1,7 +1,7 @@
 package com.example.akaishi.forbidden.forge.magic.visual.ancient;
 
-import com.ssakuracotero.umbralib.api.client.ClientVisualBudget;
-import com.ssakuracotero.umbralib.api.client.geometry.EnergyGeometry;
+import com.example.akaishi.forbidden.visual.api.client.ClientVisualBudget;
+import com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry;
 import com.example.akaishi.forbidden.forge.magic.visual.SpellVfx;
 import com.example.akaishi.forbidden.forge.magic.visual.SpellVisualPainter;
 import com.example.akaishi.forbidden.magic.ancient.AncientSpell;
@@ -11,11 +11,11 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.client.event.RenderLevelStageEvent;
+import com.example.akaishi.forbidden.visual.api.client.render.PostCompositeLayer;
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
-import com.ssakuracotero.umbralib.api.math.FxEnvelope;
+import com.example.akaishi.forbidden.visual.api.math.FxEnvelope;
 
 final class AncientScreenVisual implements AncientFxDirector.Effect {
     private AncientSpellFx state;
@@ -60,16 +60,16 @@ final class AncientScreenVisual implements AncientFxDirector.Effect {
 
     @Override public boolean tick(ClientLevel level) { return state != null && level.getGameTime() < end + 6; }
 
-    @Override public void render(ClientLevel level, RenderLevelStageEvent frame, MultiBufferSource.BufferSource buffers) {
+    @Override public void render(ClientLevel level, PostCompositeLayer.Frame frame, MultiBufferSource.BufferSource buffers) {
         if (state == null) return;
-        float age = level.getGameTime() - born + frame.getPartialTick();
-        float elapsed = level.getGameTime() - state.worldTick() + frame.getPartialTick();
-        float exit = FxEnvelope.smooth((level.getGameTime() - end + frame.getPartialTick()) / 6);
-        Vec3 camera = frame.getCamera().getPosition();
+        float age = level.getGameTime() - born + frame.partialTick();
+        float elapsed = level.getGameTime() - state.worldTick() + frame.partialTick();
+        float exit = FxEnvelope.smooth((level.getGameTime() - end + frame.partialTick()) / 6);
+        Vec3 camera = frame.camera().getPosition();
         float detail = ClientVisualBudget.detailScale(level, state.nearest(camera));
         if (detail <= 0 || age < 0 || exit >= 1) return;
         int ink = MagicInkTable.get(state.spell().ink()).rgb();
-        var pose = frame.getPoseStack();
+        var pose = frame.poseStack();
         var brush = new AncientFieldBrush(pose, buffers, ink, detail);
         boolean mirror = state.spell() == AncientSpell.MIRROR_WARD;
         if (state.phase() == AncientSpellFx.Phase.HIT) {
@@ -98,7 +98,7 @@ final class AncientScreenVisual implements AncientFxDirector.Effect {
                     (float) right.x, (float) right.y, (float) right.z,
                     (float) up.x, (float) up.y, (float) up.z,
                     (float) normal.x, (float) normal.y, (float) normal.z)));
-            mirrorSurface(brush, age, fade, level.getGameTime(), frame.getPartialTick());
+            mirrorSurface(brush, age, fade, level.getGameTime(), frame.partialTick());
             return;
         }
         pose.mulPose(new Quaternionf().rotationTo(0, 0, 1, (float)normal.x, (float)normal.y, (float)normal.z));

@@ -1,11 +1,11 @@
 package com.example.akaishi.forbidden.forge.magic.visual.ancient;
 
-import com.ssakuracotero.umbralib.api.client.geometry.PathRibbon;
-import com.ssakuracotero.umbralib.api.client.render.VisualFxRenderer;
-import com.ssakuracotero.umbralib.api.client.render.VisualMaterials;
-import com.ssakuracotero.umbralib.api.client.geometry.EnergyGeometry;
+import com.example.akaishi.forbidden.visual.api.client.geometry.PathRibbon;
+import com.example.akaishi.forbidden.visual.api.client.render.VisualFxRenderer;
+import com.example.akaishi.forbidden.visual.api.client.render.VisualMaterials;
+import com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry;
 import com.example.akaishi.forbidden.forge.magic.visual.SpellVfx;
-import com.ssakuracotero.umbralib.api.trail.VisualTrail;
+import com.example.akaishi.forbidden.visual.api.trail.VisualTrail;
 import com.example.akaishi.forbidden.magic.ancient.AncientSpellFx;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -24,7 +24,7 @@ import static com.example.akaishi.forbidden.forge.magic.visual.ancient.AncientFi
 import static com.example.akaishi.forbidden.forge.magic.visual.ancient.AncientFieldBrush.radial;
 import static com.example.akaishi.forbidden.forge.magic.visual.ancient.AncientFieldBrush.side;
 import com.example.akaishi.forbidden.forge.client.visual.ForbiddenVisualMaterials;
-import com.ssakuracotero.umbralib.api.client.FxAnchor;
+import com.example.akaishi.forbidden.visual.api.client.FxAnchor;
 
 final class AncientDragonBombVisual {
     private static final int DARK = 0x301744;

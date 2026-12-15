@@ -6,8 +6,10 @@ import com.example.akaishi.forbidden.boss.agaitolos.AgaitolosRoyalDuel;
 import com.example.akaishi.forbidden.boss.agaitolos.AgaitolosEntity;
 import com.example.akaishi.forbidden.entity.AkaishiForbiddenEntities;
 import com.example.akaishi.forbidden.forge.client.ForbiddenVisualConfig;
-import com.ssakuracotero.umbralib.api.client.render.EnergyRenderTypes;
-import com.example.akaishi.forbidden.forge.magic.visual.SpellVfx;
+import com.example.akaishi.forbidden.forge.client.visual.ForbiddenVisualMaterials;
+import com.example.akaishi.forbidden.forge.client.visual.ForbiddenVisualShaders;
+import com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry;
+import com.example.akaishi.forbidden.visual.api.client.render.VisualFxRenderer;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.logging.LogUtils;
@@ -24,7 +26,6 @@ import software.bernie.geckolib.cache.object.GeoBone;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import com.ssakuracotero.umbralib.api.client.VisualConfig;
 
 /** 显式隔离世界测试：真实 queen 控制器、骨骼矩阵和 Boss 渲染器；不向世界添加实体。 */
 @Mod.EventBusSubscriber(modid = AkaishiMod.MOD_ID, value = Dist.CLIENT)
@@ -60,10 +61,11 @@ public final class AgaitolosActionPlaybackCheck {
                         "Playback check must not run in the normal client directory");
                 require(ForbiddenVisualConfig.PROJECTILE_TRAILS.get() && ForbiddenVisualConfig.MAX_TRAILS.get() > 0,
                         "Playback check requires Boss blade trails enabled");
-                originalFallback = VisualConfig.FORCE_VANILLA_RENDERING.get();
+                originalFallback = ForbiddenVisualConfig.FORCE_VANILLA_RENDERING.get();
                 fixture = new Fixture(mc.level);
-                VisualConfig.FORCE_VANILLA_RENDERING.set(false);
-                require(EnergyRenderTypes.flowEnabled(), "Playback custom pass requires the active custom blade-flow shader");
+                ForbiddenVisualConfig.FORCE_VANILLA_RENDERING.set(false);
+                require(VisualFxRenderer.shaderEnabled(ForbiddenVisualShaders.ROYAL_BLADE),
+                        "Playback custom pass requires the royal blade shader with shader packs off");
                 fixture.setPos(mc.player.position().add(0, 0, 3));
                 fixture.xo = fixture.getX();
                 fixture.yo = fixture.getY();
@@ -89,8 +91,11 @@ public final class AgaitolosActionPlaybackCheck {
             var previousAnimation = controller == null ? null : controller.getCurrentAnimation();
             if (samples == 50) renderer.getGeoModel().getAnimationProcessor().reloadAnimations = true;
             probe.reset();
+            // The fixture has no telegraph facing. Strike clips emit only the trail on this material.
+            var bladeType = VisualFxRenderer.material(ForbiddenVisualMaterials.ROYAL_BLADE, EnergyGeometry.WHITE);
+            require((bladeType == EnergyGeometry.energyType()) == fallback, "Unexpected blade rendering path");
             MultiBufferSource buffers = type -> {
-                probe.collect = type == EnergyRenderTypes.flow(SpellVfx.FILAMENT);
+                probe.collect = type == bladeType;
                 return probe;
             };
             renderer.render(fixture, 0, 0, new PoseStack(), buffers, 0xF000F0);
@@ -127,17 +132,18 @@ public final class AgaitolosActionPlaybackCheck {
             if (++clipIndex < CLIPS.size()) return;
             if (!fallback) {
                 fallback = true;
-                VisualConfig.FORCE_VANILLA_RENDERING.set(true);
-                require(!EnergyRenderTypes.flowEnabled(), "Forced vanilla pass kept the custom blade-flow shader active");
+                ForbiddenVisualConfig.FORCE_VANILLA_RENDERING.set(true);
+                require(!VisualFxRenderer.shaderEnabled(ForbiddenVisualShaders.ROYAL_BLADE),
+                        "Forced vanilla pass kept the royal blade shader active");
                 clipIndex = 0;
                 return;
             }
-            VisualConfig.FORCE_VANILLA_RENDERING.set(originalFallback);
+            ForbiddenVisualConfig.FORCE_VANILLA_RENDERING.set(originalFallback);
             finished = true;
             LogUtils.getLogger().info("BOSS_ACTION_PLAYBACK_CHECK PASSED: {} body clip passes, including consecutive sweep; controller, weapon mount and blade ribbons, custom and forced vanilla", CLIPS.size());
             mc.stop();
         } catch (RuntimeException exception) {
-            if (fixture != null) VisualConfig.FORCE_VANILLA_RENDERING.set(originalFallback);
+            if (fixture != null) ForbiddenVisualConfig.FORCE_VANILLA_RENDERING.set(originalFallback);
             finished = true;
             LogUtils.getLogger().error("BOSS_ACTION_PLAYBACK_CHECK FAILED", exception);
             throw exception;

@@ -1,9 +1,10 @@
 package com.example.akaishi.forbidden.forge.magic.visual.ancient;
 
-import com.ssakuracotero.umbralib.api.client.ClientVisualBudget;
-import com.ssakuracotero.umbralib.api.client.geometry.EnergyGeometry;
-import com.ssakuracotero.umbralib.api.client.ClientShaderCompatibility;
-import com.ssakuracotero.umbralib.api.compat.ShaderCompatibility;
+import com.example.akaishi.forbidden.visual.api.client.render.PostComposite;
+import com.example.akaishi.forbidden.visual.api.client.ClientVisualBudget;
+import com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry;
+import com.example.akaishi.forbidden.visual.api.client.ClientShaderCompatibility;
+import com.example.akaishi.forbidden.visual.api.compat.ShaderCompatibility;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import com.example.akaishi.forbidden.magic.ancient.AncientSpellFx;
@@ -13,9 +14,9 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.client.event.RenderLevelStageEvent;
+import com.example.akaishi.forbidden.visual.api.client.render.PostCompositeLayer;
 import org.joml.Matrix4f;
-import com.ssakuracotero.umbralib.api.math.FxEnvelope;
+import com.example.akaishi.forbidden.visual.api.math.FxEnvelope;
 
 /**
  * IV06 大治愈术的读条视觉：读条蓄光 → 完成时升光与外推波前 / 打断时散去。
@@ -111,13 +112,13 @@ final class AncientGreaterHealVisual implements AncientFxDirector.Effect {
         }
     }
 
-    @Override public void render(ClientLevel level, RenderLevelStageEvent frame, MultiBufferSource.BufferSource buffers) {
+    @Override public void render(ClientLevel level, PostCompositeLayer.Frame frame, MultiBufferSource.BufferSource buffers) {
         if (anchor == null) return;
-        float time = level.getGameTime() + frame.getPartialTick();
-        Vec3 camera = frame.getCamera().getPosition();
+        float time = level.getGameTime() + frame.partialTick();
+        Vec3 camera = frame.camera().getPosition();
         float detail = ClientVisualBudget.detailScale(level, anchor);
         if (detail <= 0) return;
-        var brush = new AncientFieldBrush(frame.getPoseStack(), buffers, ink, detail, frame.getCamera().rotation());
+        var brush = new AncientFieldBrush(frame.poseStack(), buffers, ink, detail, frame.camera().rotation());
         Vec3 center = anchor.subtract(camera).add(0, .04, 0);
         switch (stage) {
             case WINDUP -> windup(brush, center, progress(time), 1f, 0f, brush.ink, brush.rim, true);
@@ -245,7 +246,7 @@ final class AncientGreaterHealVisual implements AncientFxDirector.Effect {
         if (Math.sqrt(center.x * center.x + center.z * center.z) < radius + .4) return;
         float r = red(rgb), g = green(rgb), b = blue(rgb);
         // 光影包下半透明发光侧壁呈去饱和灰膜（03c 实拍），只在 ACTIVE 时压暗头部以上；判定复用统一兼容入口。
-        boolean shaded = ClientShaderCompatibility.state() == ShaderCompatibility.State.ACTIVE;
+        boolean shaded = !PostComposite.inScope() && ClientShaderCompatibility.state() == ShaderCompatibility.State.ACTIVE;
         float[] levels = new float[CHARGE_STOPS.length + 2];
         int count = 0;
         levels[count++] = 0;

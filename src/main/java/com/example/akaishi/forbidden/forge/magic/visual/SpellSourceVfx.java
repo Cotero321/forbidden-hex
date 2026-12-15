@@ -10,7 +10,7 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.util.Mth;
 
 import java.util.Objects;
-import com.ssakuracotero.umbralib.api.client.geometry.EnergyGeometry;
+import com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry;
 
 /** 客户端源纹饰；无额外实体、粒子或跨世界状态，所有纹饰收在给定半径内。 */
 public final class SpellSourceVfx {

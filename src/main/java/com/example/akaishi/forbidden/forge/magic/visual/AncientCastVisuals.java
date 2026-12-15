@@ -1,8 +1,8 @@
 package com.example.akaishi.forbidden.forge.magic.visual;
 
-import com.ssakuracotero.umbralib.api.client.ClientShaderCompatibility;
-import com.ssakuracotero.umbralib.api.client.ClientVisualBudget;
-import com.ssakuracotero.umbralib.api.client.ClientVisualClock;
+import com.example.akaishi.forbidden.visual.api.client.ClientShaderCompatibility;
+import com.example.akaishi.forbidden.visual.api.client.ClientVisualBudget;
+import com.example.akaishi.forbidden.visual.api.client.ClientVisualClock;
 import com.example.akaishi.forbidden.magic.ancient.AncientCastFx;
 import com.example.akaishi.forbidden.magic.particle.AkaishiMagicParticles;
 import com.mojang.blaze3d.vertex.BufferBuilder;
@@ -12,15 +12,17 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
-import net.minecraftforge.client.event.RenderLevelStageEvent;
+import com.example.akaishi.forbidden.visual.api.client.render.PostComposite;
+import com.example.akaishi.forbidden.visual.api.client.render.PostCompositeLayer;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.api.distmarker.Dist;
 
 import java.util.ArrayDeque;
-import com.ssakuracotero.umbralib.api.client.geometry.EnergyGeometry;
-import com.ssakuracotero.umbralib.api.client.render.EnergyRenderTypes;
+import com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry;
+import com.example.akaishi.forbidden.visual.api.client.render.EnergyRenderTypes;
 
 @Mod.EventBusSubscriber(modid = "forbidden_hex", value = Dist.CLIENT)
 public final class AncientCastVisuals {
@@ -35,7 +37,11 @@ public final class AncientCastVisuals {
 
     private AncientCastVisuals() { }
 
-    public static void register() { AncientCastFx.listen(AncientCastVisuals::accept); }
+    public static void register() {
+        AncientCastFx.listen(AncientCastVisuals::accept);
+        PostComposite.registerWorld(new ResourceLocation("forbidden_hex", CHANNEL),
+                () -> !ACTIVE.isEmpty() && world == Minecraft.getInstance().level, AncientCastVisuals::render);
+    }
 
     private static void accept(AncientCastFx effect) {
         ClientLevel level = Minecraft.getInstance().level;
@@ -95,18 +101,15 @@ public final class AncientCastVisuals {
         world = level;
     }
 
-    @SubscribeEvent
-    public static void render(RenderLevelStageEvent event) {
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES || world == null
-                || world != Minecraft.getInstance().level || ACTIVE.isEmpty()) return;
-        Vec3 camera = event.getCamera().getPosition();
-        var pose = event.getPoseStack();
+    private static void render(PostCompositeLayer.Frame event) {
+        Vec3 camera = event.camera().getPosition();
+        var pose = event.poseStack();
         try {
             for (Active value : ACTIVE) {
                 var effect = value.effect();
                 float detail = ClientVisualBudget.detailScale(world, effect.nearest(camera));
                 if (detail <= 0) continue;
-                float progress = (world.getGameTime() - value.start() + event.getPartialTick()) / effect.ticks();
+                float progress = (world.getGameTime() - value.start() + event.partialTick()) / effect.ticks();
                 if (progress < 0 || progress >= 1) continue;
                 float red = (effect.rgb() >> 16 & 255) / 255f;
                 float green = (effect.rgb() >> 8 & 255) / 255f;
@@ -170,14 +173,13 @@ public final class AncientCastVisuals {
         if (relative.lengthSqr() > 55 * 55 || relative.lengthSqr() < .3) return;
         // Ore packets use an inset radius. Put the outline outside the block so the ore itself does not entirely occlude it.
         float half = Math.max(.52f, effect.size());
-        // The inverse-depth see-through pass is a custom depth contract. It runs only when the shader-compatibility
-        // entry allows custom programs; with a shader pack active, unknown, or vanilla forced, only the visible edges draw.
-        if (ClientShaderCompatibility.allowsCustomPrograms()) {
+        // Use the original two-pass survey after composition, with the main scene depth still intact.
+        if (ClientShaderCompatibility.allowsCustomPrograms()
+                || PostComposite.inScope() && !com.example.akaishi.forbidden.visual.api.client.VisualLibrary.settings().forceVanillaRendering()) {
             treasureEdges(pose, relative, half, TreasureLines.OCCLUDED, true, r, g, b);
             treasureEdges(pose, relative, half, TreasureLines.VISIBLE, false, r, g, b);
         } else {
-            // Shader packs restyle DEBUG_LINES (thin, washed out). Fall back to camera-facing emissive bands on the
-            // shared vanilla energy type: normal depth test, so still no see-through.
+            // Forced vanilla or unavailable compatibility state: visible bands only.
             treasureBands(pose, relative, half, r, g, b);
         }
     }

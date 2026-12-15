@@ -1,6 +1,6 @@
 package com.example.akaishi.forbidden.forge.client.hud;
 
-import com.ssakuracotero.umbralib.api.client.gui.GuiPrimitives;
+import com.example.akaishi.forbidden.visual.api.client.gui.GuiPrimitives;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.util.Mth;

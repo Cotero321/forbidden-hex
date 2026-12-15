@@ -1,11 +1,11 @@
 package com.example.akaishi.forbidden.forge.magic.visual.ancient;
 
-import com.ssakuracotero.umbralib.api.client.ClientShaderCompatibility;
-import com.ssakuracotero.umbralib.api.client.geometry.EnergyGeometry;
-import com.ssakuracotero.umbralib.api.compat.ShaderCompatibility;
-import com.ssakuracotero.umbralib.api.client.render.EnergyRenderTypes;
-import com.ssakuracotero.umbralib.api.client.render.PostComposite;
-import com.ssakuracotero.umbralib.api.client.geometry.VolumeGeometry;
+import com.example.akaishi.forbidden.visual.api.client.ClientShaderCompatibility;
+import com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry;
+import com.example.akaishi.forbidden.visual.api.compat.ShaderCompatibility;
+import com.example.akaishi.forbidden.visual.api.client.render.EnergyRenderTypes;
+import com.example.akaishi.forbidden.visual.api.client.render.PostComposite;
+import com.example.akaishi.forbidden.visual.api.client.geometry.VolumeGeometry;
 import com.example.akaishi.forbidden.forge.magic.visual.SpellVfx;
 import com.example.akaishi.forbidden.forge.magic.visual.SpellVisualPainter;
 import com.example.akaishi.forbidden.magic.particle.AkaishiMagicParticles;
@@ -39,7 +39,7 @@ final class AncientFieldBrush {
         shade = ((int) ((ink >> 16 & 255) * .55) << 16) | ((int) ((ink >> 8 & 255) * .55) << 8) | (int) ((ink & 255) * .55);
         this.detail = detail;
         this.facing = facing;
-        shaded = ClientShaderCompatibility.state() == ShaderCompatibility.State.ACTIVE;
+        shaded = !PostComposite.inScope() && ClientShaderCompatibility.state() == ShaderCompatibility.State.ACTIVE;
         segments = detail <= .5f ? 12 : detail <= .72f ? 20 : 32;
     }
 
@@ -92,7 +92,7 @@ final class AncientFieldBrush {
         pose.translate(center.x, center.y, center.z);
         int sides = detail > .72f ? 10 : 6;
         // The vanilla emissive type tests the world depth but writes only color after composite.
-        VolumeGeometry.ellipsoid(buffers.getBuffer(EnergyRenderTypes.volume(PostComposite.inScope())), pose, radius, height, alpha, rgb, rim, sides, 4, angle, false);
+        VolumeGeometry.ellipsoid(buffers.getBuffer(EnergyRenderTypes.volume(false)), pose, radius, height, alpha, rgb, rim, sides, 4, angle, false);
         VolumeGeometry.ellipsoid(buffers.getBuffer(EnergyRenderTypes.volume(true)), pose, radius, height, alpha * .8f, rgb, rim, sides, 4, angle, true);
         pose.popPose();
     }

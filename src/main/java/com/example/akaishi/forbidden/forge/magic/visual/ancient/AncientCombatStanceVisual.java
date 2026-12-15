@@ -1,11 +1,11 @@
 package com.example.akaishi.forbidden.forge.magic.visual.ancient;
 
-import com.ssakuracotero.umbralib.api.client.ClientVisualBudget;
-import com.ssakuracotero.umbralib.api.client.render.ClientVisualShaders;
-import com.ssakuracotero.umbralib.api.client.geometry.PathRibbon;
-import com.ssakuracotero.umbralib.api.client.render.VisualFxRenderer;
-import com.ssakuracotero.umbralib.api.client.render.VisualMaterials;
-import com.ssakuracotero.umbralib.api.client.geometry.EnergyGeometry;
+import com.example.akaishi.forbidden.visual.api.client.ClientVisualBudget;
+import com.example.akaishi.forbidden.visual.api.client.render.ClientVisualShaders;
+import com.example.akaishi.forbidden.visual.api.client.geometry.PathRibbon;
+import com.example.akaishi.forbidden.visual.api.client.render.VisualFxRenderer;
+import com.example.akaishi.forbidden.visual.api.client.render.VisualMaterials;
+import com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry;
 import com.example.akaishi.forbidden.magic.ancient.AncientSpellFx;
 import com.example.akaishi.forbidden.magic.ancient.AncientStanceBlade;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -17,11 +17,11 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.client.event.RenderLevelStageEvent;
+import com.example.akaishi.forbidden.visual.api.client.render.PostCompositeLayer;
 import org.joml.Matrix4f;
 
 import static com.example.akaishi.forbidden.magic.ancient.AncientSpellFx.Phase.*;
-import com.ssakuracotero.umbralib.api.math.FxEnvelope;
+import com.example.akaishi.forbidden.visual.api.math.FxEnvelope;
 
 final class AncientCombatStanceVisual implements AncientFxDirector.Effect {
     private static final int STEEL = 0x9567cf, ICE = 0xe1b8ff;
@@ -75,17 +75,17 @@ final class AncientCombatStanceVisual implements AncientFxDirector.Effect {
                 && packet.worldTick() <= contact.worldTick();
     }
 
-    @Override public void render(ClientLevel level, RenderLevelStageEvent frame, MultiBufferSource.BufferSource buffers) {
+    @Override public void render(ClientLevel level, PostCompositeLayer.Frame frame, MultiBufferSource.BufferSource buffers) {
         LivingEntity holder = holder(level);
         if (holder == null || !armed(holder)) return;
-        float partial = frame.getPartialTick();
+        float partial = frame.partialTick();
         float age = (float)(level.getGameTime() + (double)partial - birth);
         Vec3 feet = holder.getPosition(partial);
         float detail = ClientVisualBudget.detailScale(level, feet);
         if (detail <= 0 || age < 0 || level.getGameTime() + partial >= deadline) return;
-        var pose = frame.getPoseStack();
+        var pose = frame.poseStack();
         var out = buffers.getBuffer(EnergyGeometry.energyType());
-        Vec3 camera = frame.getCamera().getPosition();
+        Vec3 camera = frame.camera().getPosition();
         if (packet.phase() == BEGIN || packet.phase() == UPDATE) {
             Vec3 p = feet.subtract(camera);
             pose.translate(p.x, p.y + .035, p.z);

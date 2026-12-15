@@ -1,13 +1,13 @@
 package com.example.akaishi.forbidden.forge.boss.agaitolos;
 
-import com.ssakuracotero.umbralib.api.client.geometry.EnergyGeometry;
-import com.ssakuracotero.umbralib.api.client.render.EnergyRenderTypes;
+import com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry;
+import com.example.akaishi.forbidden.visual.api.client.render.SurfaceLayers;
+import com.example.akaishi.forbidden.visual.api.client.render.VisualMaterials;
 import com.example.akaishi.forbidden.forge.magic.visual.SpellVfx;
 import com.example.akaishi.forbidden.forge.magic.visual.SpellVisualPainter;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
-import net.minecraft.client.renderer.MultiBufferSource;
 import org.joml.Quaternionf;
 
 /** 黑金镰刃与怨咒法球共用的视觉库组装，不持有渲染目标或独立着色器。 */
@@ -18,7 +18,7 @@ public final class AgaitolosEnergyVisuals {
 
     private AgaitolosEnergyVisuals() { }
 
-    public static void orb(PoseStack pose, MultiBufferSource buffers, Quaternionf camera,
+    public static void orb(PoseStack pose, SurfaceLayers.Layers buffers, Quaternionf camera,
                            float radius, float time, float alpha, float detail) {
         if (radius <= 0f || alpha <= 0f) return;
         float pulse = 1f + 0.035f * (float) Math.sin(time * 3.2f);
@@ -31,12 +31,12 @@ public final class AgaitolosEnergyVisuals {
         orbBands(pose, buffers, radius, time, alpha, detail);
     }
 
-    static void orbBands(PoseStack pose, MultiBufferSource buffers, float radius, float time, float alpha, float detail) {
+    static void orbBands(PoseStack pose, SurfaceLayers.Layers buffers, float radius, float time, float alpha, float detail) {
         if (detail <= 0.5f) return;
         pose.pushPose();
         pose.mulPose(Axis.YP.rotation(time * 1.05f));
         pose.mulPose(Axis.XP.rotationDegrees(37f));
-        VertexConsumer energy = buffers.getBuffer(EnergyGeometry.energyType());
+        VertexConsumer energy = buffers.energy();
         EnergyGeometry.ringBand(energy, pose.last().pose(), radius * 0.92f, radius,
                 24, time * 19f, 275f, alpha * 0.58f, alpha * 0.18f,
                 SpellVisualPainter.red(GOLD), SpellVisualPainter.green(GOLD), SpellVisualPainter.blue(GOLD));
@@ -46,7 +46,7 @@ public final class AgaitolosEnergyVisuals {
                 SpellVisualPainter.red(AURA), SpellVisualPainter.green(AURA), SpellVisualPainter.blue(AURA));
         if (detail > 0.75f) {
             pose.mulPose(Axis.ZP.rotation(-time * 0.8f));
-            EnergyGeometry.texturedQuad(buffers.getBuffer(EnergyRenderTypes.glow(SpellVfx.RUNE)),
+            EnergyGeometry.texturedQuad(buffers.getBuffer(VisualMaterials.GLOW, SpellVfx.RUNE),
                     pose.last().pose(), radius * 1.17f, alpha * 0.22f,
                     SpellVisualPainter.red(GOLD), SpellVisualPainter.green(GOLD), SpellVisualPainter.blue(GOLD));
         }

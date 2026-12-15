@@ -1,6 +1,6 @@
 #version 150
 
-// III01 自爆。顶点复用 umbralib:energy。
+// III01 自爆。顶点复用 forbidden_hex:energy。
 // 模式（材质 forbidden_hex_BurstMode）：
 //   0 地面冲击环（加色）：方片 UV 0..1，环在半径 0.92 处，边缘参差。
 //   1 半球热浪壳（加色）：U = 绕圈 0..8（整数周期），V = 地面 0 到顶 1；边缘亮度由顶点 alpha 给出。

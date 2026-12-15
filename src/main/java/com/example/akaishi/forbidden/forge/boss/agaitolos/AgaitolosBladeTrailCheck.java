@@ -1,8 +1,11 @@
 package com.example.akaishi.forbidden.forge.boss.agaitolos;
 
-import com.ssakuracotero.umbralib.api.client.geometry.EnergyGeometry;
+import com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry;
+import com.example.akaishi.forbidden.visual.api.client.render.SurfaceLayers;
+import com.example.akaishi.forbidden.visual.api.client.render.VisualMaterials;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
@@ -76,7 +79,7 @@ public final class AgaitolosBladeTrailCheck {
         twin.observe("q_chop", 0, 19, 19, Vec3.ZERO,
                 List.of(new Vec3(0, 0, .5), new Vec3(1, 0, .5), new Vec3(4, 0, .5), new Vec3(5, 0, .5)), 2, true);
         var separate = new Probe();
-        twin.paint(new PoseStack(), type -> separate, Vec3.ZERO, 19, .5f);
+        twin.paint(new PoseStack(), new ProbeLayers(separate, separate), Vec3.ZERO, 19, .5f);
         require(separate.vertices == 40 && !separate.joinedGap, "Two blade wakes were connected across their gap");
         Probe slash = paintCore("q_sweep", 0.5f);
         Probe heavy = paintCore("q_chop", 0.5f);
@@ -89,8 +92,19 @@ public final class AgaitolosBladeTrailCheck {
         trail.observe(clip, 0, 10, 10, Vec3.ZERO, List.of(Vec3.ZERO, new Vec3(1, 0, 0)), true);
         trail.observe(clip, 0, 11, 11, Vec3.ZERO, List.of(new Vec3(0, 0, 0.5), new Vec3(1, 0, 0.5)), true);
         Probe core = new Probe(), flow = new Probe();
-        trail.paint(new PoseStack(), type -> type == EnergyGeometry.energyType() ? core : flow, Vec3.ZERO, 11, detail);
+        trail.paint(new PoseStack(), new ProbeLayers(core, flow), Vec3.ZERO, 11, detail);
         return core;
+    }
+
+    // This check runs on a client tick, outside the render pass even when a shader pack is active.
+    private record ProbeLayers(Probe core, Probe detail) implements SurfaceLayers.Layers {
+        @Override public VertexConsumer getBuffer(ResourceLocation material, ResourceLocation texture) {
+            return VisualMaterials.EMISSIVE.equals(material) && EnergyGeometry.WHITE.equals(texture) ? core : detail;
+        }
+
+        @Override public VertexConsumer optional(ResourceLocation material, ResourceLocation texture) {
+            return detail;
+        }
     }
 
     private static final class Probe implements VertexConsumer {

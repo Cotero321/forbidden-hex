@@ -3,7 +3,7 @@ package com.example.akaishi.forbidden.forge.transmutation;
 import com.example.akaishi.forbidden.forge.gui.MachineScreen;
 import com.example.akaishi.forbidden.forge.gui.RitualGlyphs;
 import com.example.akaishi.forbidden.transmutation.source_furnace.SourceTransmutationFurnaceMenu;
-import com.ssakuracotero.umbralib.api.client.gui.GuiPrimitives;
+import com.example.akaishi.forbidden.visual.api.client.gui.GuiPrimitives;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;

@@ -5,8 +5,8 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.BufferUploader;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.ssakuracotero.umbralib.api.client.ClientVisualBudget;
-import com.ssakuracotero.umbralib.api.client.render.PostComposite;
+import com.example.akaishi.forbidden.visual.api.client.ClientVisualBudget;
+import com.example.akaishi.forbidden.visual.api.client.render.PostComposite;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -108,6 +108,8 @@ public final class ChalkSheen {
         clear();
         if (PostComposite.deferred()) collecting = Minecraft.getInstance().level;
     }
+
+    static boolean hasPending() { return !pending.isEmpty(); }
 
     static void flush(ClientLevel level) {
         if (level != collecting || pending.isEmpty()) return;

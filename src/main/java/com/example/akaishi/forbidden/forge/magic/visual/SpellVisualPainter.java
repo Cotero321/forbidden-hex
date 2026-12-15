@@ -19,8 +19,10 @@ import org.joml.Quaternionf;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.Objects;
-import com.ssakuracotero.umbralib.api.client.geometry.EnergyGeometry;
-import com.ssakuracotero.umbralib.api.client.render.EnergyRenderTypes;
+import com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry;
+import com.example.akaishi.forbidden.visual.api.client.render.EnergyRenderTypes;
+import com.example.akaishi.forbidden.visual.api.client.render.SurfaceLayers;
+import com.example.akaishi.forbidden.visual.api.client.render.VisualMaterials;
 
 /**
  * 把一份 {@link SpellVisual} <b>组装</b>成实际的几何（设计记忆 §7 / §19.5 / §19.3）。
@@ -70,7 +72,7 @@ public final class SpellVisualPainter {
         var matrix = poseStack.last().pose();
         double distanceSquared = matrix.m30() * matrix.m30() + matrix.m31() * matrix.m31()
                 + matrix.m32() * matrix.m32();
-        return com.ssakuracotero.umbralib.api.client.ClientVisualBudget.detailScale(distanceSquared);
+        return com.example.akaishi.forbidden.visual.api.client.ClientVisualBudget.detailScale(distanceSquared);
     }
 
     private static int detailCount(int count, float detail, int minimum) {
@@ -302,14 +304,22 @@ public final class SpellVisualPainter {
      */
     public static void flatQuad(MultiBufferSource buffers, PoseStack poseStack, ResourceLocation texture,
             Quaternionf billboard, float halfSize, float alpha, int rgb) {
-        if (halfSize <= 0f || alpha <= 0.01f) {
-            return;
-        }
+        if (halfSize <= 0f || alpha <= 0.01f) return;
+        flatQuad(buffers.getBuffer(EnergyRenderTypes.glow(texture)), poseStack, billboard, halfSize, alpha, rgb);
+    }
+
+    public static void flatQuad(SurfaceLayers.Layers layers, PoseStack poseStack, ResourceLocation texture,
+                                Quaternionf billboard, float halfSize, float alpha, int rgb) {
+        if (halfSize <= 0f || alpha <= 0.01f) return;
+        flatQuad(layers.getBuffer(VisualMaterials.GLOW, texture), poseStack, billboard, halfSize, alpha, rgb);
+    }
+
+    private static void flatQuad(VertexConsumer consumer, PoseStack poseStack, Quaternionf billboard,
+                                 float halfSize, float alpha, int rgb) {
         poseStack.pushPose();
         if (billboard != null) {
             poseStack.mulPose(billboard);
         }
-        VertexConsumer consumer = buffers.getBuffer(EnergyRenderTypes.glow(texture));
         EnergyGeometry.texturedQuad(consumer, poseStack.last().pose(), halfSize, alpha,
                 red(rgb), green(rgb), blue(rgb));
         poseStack.popPose();
@@ -583,17 +593,17 @@ public final class SpellVisualPainter {
 
     /** 取 0xRRGGBB 的红分量（0~1）—— 供渲染器画覆盖圈等附属几何时复用 */
     public static float red(int rgb) {
-        return com.ssakuracotero.umbralib.api.math.VisualColor.red(rgb);
+        return com.example.akaishi.forbidden.visual.api.math.VisualColor.red(rgb);
     }
 
     /** 取 0xRRGGBB 的绿分量（0~1） */
     public static float green(int rgb) {
-        return com.ssakuracotero.umbralib.api.math.VisualColor.green(rgb);
+        return com.example.akaishi.forbidden.visual.api.math.VisualColor.green(rgb);
     }
 
     /** 取 0xRRGGBB 的蓝分量（0~1） */
     public static float blue(int rgb) {
-        return com.ssakuracotero.umbralib.api.math.VisualColor.blue(rgb);
+        return com.example.akaishi.forbidden.visual.api.math.VisualColor.blue(rgb);
     }
 
     private static float clamp(float value, float min, float max) {

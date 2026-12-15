@@ -7,10 +7,10 @@ import com.example.akaishi.forbidden.magic.ancient.AncientSpellFx;
 import com.example.akaishi.forbidden.magic.table.MagicInkTable;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.ssakuracotero.umbralib.api.client.ClientVisualBudget;
-import com.ssakuracotero.umbralib.api.client.geometry.EnergyGeometry;
-import com.ssakuracotero.umbralib.api.client.render.ClientVisualShaders;
-import com.ssakuracotero.umbralib.api.client.render.EnergyRenderTypes;
+import com.example.akaishi.forbidden.visual.api.client.ClientVisualBudget;
+import com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry;
+import com.example.akaishi.forbidden.visual.api.client.render.ClientVisualShaders;
+import com.example.akaishi.forbidden.visual.api.client.render.EnergyRenderTypes;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
@@ -18,7 +18,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.client.event.RenderLevelStageEvent;
+import com.example.akaishi.forbidden.visual.api.client.render.PostCompositeLayer;
 import org.joml.Matrix4f;
 
 /**
@@ -76,17 +76,17 @@ final class AncientTormentVisual implements AncientFxDirector.Effect {
     }
 
     @Override
-    public void render(ClientLevel level, RenderLevelStageEvent frame, MultiBufferSource.BufferSource buffers) {
+    public void render(ClientLevel level, PostCompositeLayer.Frame frame, MultiBufferSource.BufferSource buffers) {
         if (event == null || cue == null) return;
-        float partial = frame.getPartialTick();
+        float partial = frame.partialTick();
         double now = level.getGameTime() + partial;
         float elapsed = (float) (now - event.worldTick());
         if (elapsed < 0) return;
-        Vec3 camera = frame.getCamera().getPosition();
+        Vec3 camera = frame.camera().getPosition();
         float detail = ClientVisualBudget.detailScale(level, event.nearest(camera));
         if (detail <= 0) return;
         boolean custom = ClientVisualShaders.available(ForbiddenVisualShaders.TORMENT);
-        Matrix4f view = new Matrix4f(frame.getPoseStack().last().pose());
+        Matrix4f view = new Matrix4f(frame.poseStack().last().pose());
         if (cue == Cue.THORNS) {
             if (elapsed >= THORN_TICKS) return;
             if (!custom) {
@@ -110,14 +110,14 @@ final class AncientTormentVisual implements AncientFxDirector.Effect {
 
     // ==================== 原版回退 ====================
 
-    private void fallback(RenderLevelStageEvent frame, MultiBufferSource buffers, Vec3 camera, float elapsed,
+    private void fallback(PostCompositeLayer.Frame frame, MultiBufferSource buffers, Vec3 camera, float elapsed,
                           float detail) {
-        PoseStack pose = frame.getPoseStack();
+        PoseStack pose = frame.poseStack();
         Vec3 origin = event.a();
         pose.pushPose();
         try {
             pose.translate(origin.x - camera.x, origin.y - camera.y, origin.z - camera.z);
-            var brush = new AncientFieldBrush(pose, buffers, ink, detail, frame.getCamera().rotation());
+            var brush = new AncientFieldBrush(pose, buffers, ink, detail, frame.camera().rotation());
             Vec3 end = event.b().subtract(origin);
             if (cue == Cue.THORNS) AncientActionRecipes.paint(brush, event, cue, elapsed, Vec3.ZERO, end);
             else AncientGroundRecipes.paint(brush, event, cue, (event.flags() & 65535) + elapsed, elapsed, end,
@@ -176,7 +176,7 @@ final class AncientTormentVisual implements AncientFxDirector.Effect {
     // ==================== 内刺 ====================
 
     /** 胸口 3 根锥刺：刺根在外，刺尖 2.5t 内由 .46 刺入到 .06；长 .4；末 2t 淡出。外加痛点闪光。 */
-    private void thorns(RenderLevelStageEvent frame, MultiBufferSource buffers, Matrix4f view, Vec3 camera, Vec3 chest,
+    private void thorns(PostCompositeLayer.Frame frame, MultiBufferSource buffers, Matrix4f view, Vec3 camera, Vec3 chest,
                         float elapsed) {
         float drive = smooth(elapsed / 2.5f);
         float fade = 1 - smooth((elapsed - 2) / 2f);
@@ -189,14 +189,14 @@ final class AncientTormentVisual implements AncientFxDirector.Effect {
             Vec3 root = tip.add(dir.scale(.4)).add(0, .11, 0);
             spike(spikes, view, camera, root, tip, .1f, ink, PALE, .9f * fade);
         }
-        PoseStack pose = frame.getPoseStack();
+        PoseStack pose = frame.poseStack();
         float size = .35f * (.6f + .4f * drive);
         float alpha = .7f * (1 - elapsed / THORN_TICKS);
         if (alpha <= .01f) return;
         int rgb = mix(ink, PALE, .3f);
         pose.pushPose();
         pose.translate(chest.x - camera.x, chest.y - camera.y, chest.z - camera.z);
-        pose.mulPose(frame.getCamera().rotation());
+        pose.mulPose(frame.camera().rotation());
         EnergyGeometry.texturedQuad(buffers.getBuffer(material(ForbiddenVisualMaterials.TORMENT_FLASH)),
                 pose.last().pose(), size, alpha, red(rgb), green(rgb), blue(rgb));
         pose.popPose();

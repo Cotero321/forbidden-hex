@@ -1,14 +1,14 @@
 package com.example.akaishi.forbidden.forge.magic.particle;
 
 import com.example.akaishi.forbidden.forge.client.visual.RitualClientFx;
-import com.ssakuracotero.umbralib.api.particle.VisualParticles;
+import com.example.akaishi.forbidden.visual.api.particle.VisualParticles;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.RegisterParticleProvidersEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
-import com.ssakuracotero.umbralib.api.client.particle.GlowMoteParticle;
-import com.ssakuracotero.umbralib.api.client.particle.MoteParticle;
-import com.ssakuracotero.umbralib.api.client.particle.PhotonParticle;
+import com.example.akaishi.forbidden.visual.api.client.particle.GlowMoteParticle;
+import com.example.akaishi.forbidden.visual.api.client.particle.MoteParticle;
+import com.example.akaishi.forbidden.visual.api.client.particle.PhotonParticle;
 
 /**
  * 粒子 provider 注册（<b>仅客户端</b>，视觉库所有）。

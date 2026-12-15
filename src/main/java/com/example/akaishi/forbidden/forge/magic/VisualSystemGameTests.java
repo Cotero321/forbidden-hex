@@ -11,11 +11,11 @@ import com.example.akaishi.forbidden.wand.WandHandleTable;
 import com.example.akaishi.forbidden.wand.WandCoreTable;
 import com.example.akaishi.forbidden.visual.CastVisualTimeline;
 import com.example.akaishi.forbidden.visual.ItemTooltipMode;
-import com.ssakuracotero.umbralib.api.compat.PostEffectPolicy;
-import com.ssakuracotero.umbralib.api.compat.ShaderCompatibility;
-import com.ssakuracotero.umbralib.api.math.VisualColor;
+import com.example.akaishi.forbidden.visual.api.compat.PostEffectPolicy;
+import com.example.akaishi.forbidden.visual.api.compat.ShaderCompatibility;
+import com.example.akaishi.forbidden.visual.api.math.VisualColor;
 import com.example.akaishi.forbidden.magic.cast.MagicCastState;
-import com.ssakuracotero.umbralib.api.material.VisualMaterial;
+import com.example.akaishi.forbidden.visual.api.material.VisualMaterial;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import net.minecraft.gametest.framework.GameTest;
@@ -42,7 +42,7 @@ import java.util.Set;
 @GameTestHolder("forbidden_hex")
 @PrefixGameTestTemplate(false)
 public final class VisualSystemGameTests {
-    private static final ResourceLocation ENERGY = new ResourceLocation("umbralib", "energy");
+    private static final ResourceLocation ENERGY = new ResourceLocation("forbidden_hex", "energy");
     private static final ResourceLocation SANITY = new ResourceLocation("forbidden_hex", "sanity_vision");
     private static final ResourceLocation UNNAMEABLE = new ResourceLocation("forbidden_hex", "unnameable");
 
@@ -402,14 +402,14 @@ public final class VisualSystemGameTests {
 
     @GameTest(template = "brewing_empty")
     public static void shaderResourceContracts(GameTestHelper helper) throws IOException {
-        // The shared energy program is owned by UmbralLib; its generic material scalars must exist in JSON and GLSL.
-        JsonObject shader = JsonParser.parseString(resource("umbralib", "shaders/core/energy.json")).getAsJsonObject();
+        // The shared energy program is owned by the local visual library; its generic material scalars must exist in JSON and GLSL.
+        JsonObject shader = JsonParser.parseString(resource("forbidden_hex", "shaders/core/energy.json")).getAsJsonObject();
         Set<String> names = new HashSet<>();
         shader.getAsJsonArray("uniforms").forEach(element -> names.add(element.getAsJsonObject().get("name").getAsString()));
         helper.assertTrue(names.contains("VisualTime"), "Core shader has no shared animation clock");
-        String source = resource("umbralib", "shaders/core/energy.fsh");
+        String source = resource("forbidden_hex", "shaders/core/energy.fsh");
         for (String parameter : List.of("FlowSpeed", "GlowStrength", "PulseStrength", "PulseSpeed", "EdgeSoftness",
-                "AlphaCutoff", "umbralib_FlowHighlight", "umbralib_FlowHighlightScale", "umbralib_FlowHighlightWidth")) {
+                "AlphaCutoff", "forbidden_hex_FlowHighlight", "forbidden_hex_FlowHighlightScale", "forbidden_hex_FlowHighlightWidth")) {
             helper.assertTrue(names.contains(parameter) && source.contains("uniform float " + parameter + ";"),
                     "Material scalar is not declared by JSON and GLSL: " + parameter);
         }

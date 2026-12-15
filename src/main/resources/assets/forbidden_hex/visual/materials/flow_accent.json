@@ -1,0 +1,20 @@
+{
+  "schema": 2,
+  "pipeline": "energy_additive",
+  "shader": "forbidden_hex:energy",
+  "textures": {
+    "noise": "forbidden_hex:textures/visual/energy_noise.png",
+    "ramp": "forbidden_hex:textures/visual/energy_ramp.png",
+    "flipbook": "forbidden_hex:textures/visual/energy_flipbook.png"
+  },
+  "uniforms": {
+    "FlowSpeed": 0.85,
+    "PulseStrength": 0.22,
+    "PulseSpeed": 1.5,
+    "EdgeSoftness": 0.24,
+    "forbidden_hex_FlowHighlight": 0.55,
+    "forbidden_hex_FlowHighlightScale": 5,
+    "forbidden_hex_FlowHighlightWidth": 0.08,
+    "forbidden_hex_EnergyTextureMix": 0
+  }
+}

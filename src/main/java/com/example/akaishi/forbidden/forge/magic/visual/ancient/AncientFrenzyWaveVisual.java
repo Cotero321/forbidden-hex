@@ -8,12 +8,12 @@ import com.example.akaishi.forbidden.magic.table.MagicInkTable;
 import com.example.akaishi.forbidden.magic.visual.SpellCarrierForm;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.ssakuracotero.umbralib.api.client.ClientVisualBudget;
-import com.ssakuracotero.umbralib.api.client.ClientVisualClock;
-import com.ssakuracotero.umbralib.api.client.FxAnchor;
-import com.ssakuracotero.umbralib.api.client.geometry.EnergyGeometry;
-import com.ssakuracotero.umbralib.api.client.render.ClientVisualShaders;
-import com.ssakuracotero.umbralib.api.client.render.EnergyRenderTypes;
+import com.example.akaishi.forbidden.visual.api.client.ClientVisualBudget;
+import com.example.akaishi.forbidden.visual.api.client.ClientVisualClock;
+import com.example.akaishi.forbidden.visual.api.client.FxAnchor;
+import com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry;
+import com.example.akaishi.forbidden.visual.api.client.render.ClientVisualShaders;
+import com.example.akaishi.forbidden.visual.api.client.render.EnergyRenderTypes;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -22,7 +22,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.client.event.RenderLevelStageEvent;
+import com.example.akaishi.forbidden.visual.api.client.render.PostCompositeLayer;
 import org.joml.Matrix4f;
 
 import java.util.Random;
@@ -108,27 +108,27 @@ final class AncientFrenzyWaveVisual implements AncientFxDirector.Effect {
     }
 
     @Override
-    public void render(ClientLevel level, RenderLevelStageEvent frame, MultiBufferSource.BufferSource buffers) {
+    public void render(ClientLevel level, PostCompositeLayer.Frame frame, MultiBufferSource.BufferSource buffers) {
         if (event == null) return;
-        float partial = frame.getPartialTick();
+        float partial = frame.partialTick();
         float age = (float) (level.getGameTime() - event.worldTick()) + partial;
         if (age < 0) return;
-        Vec3 camera = frame.getCamera().getPosition();
+        Vec3 camera = frame.camera().getPosition();
         float detail = ClientVisualBudget.detailScale(level, event.nearest(camera));
         if (detail <= 0) return;
         boolean custom = ClientVisualShaders.available(ForbiddenVisualShaders.FRENZY_WAVE);
         double length = length();
         if (age >= (custom ? CHARGE + length + RESIDUE : 10 + Math.ceil(length))) return;
-        PoseStack pose = frame.getPoseStack();
+        PoseStack pose = frame.poseStack();
         Vec3 origin = event.a();
         Vec3 outlet = origin;
         if (level.getEntity(event.casterId()) instanceof LivingEntity caster)
-            outlet = FxAnchor.outlet(level, caster, event.hand(), pose, frame.getProjectionMatrix(), camera, partial);
+            outlet = FxAnchor.outlet(level, caster, event.hand(), pose, frame.projection(), camera, partial);
         Matrix4f view = new Matrix4f(pose.last().pose());
         pose.pushPose();
         try {
             pose.translate(origin.x - camera.x, origin.y - camera.y, origin.z - camera.z);
-            var brush = new AncientFieldBrush(pose, buffers, ink, detail, frame.getCamera().rotation());
+            var brush = new AncientFieldBrush(pose, buffers, ink, detail, frame.camera().rotation());
             if (!custom) {
                 AncientActionRecipes.wave(brush, age, outlet.subtract(origin), event.b().subtract(origin));
                 return;

@@ -4,11 +4,11 @@ import com.example.akaishi.AkaishiMod;
 import com.example.akaishi.forbidden.forge.magic.visual.SpellVfx;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.ssakuracotero.umbralib.api.client.geometry.EnergyGeometry;
-import com.ssakuracotero.umbralib.api.client.render.PostComposite;
-import com.ssakuracotero.umbralib.api.client.render.PostCompositeLayer;
-import com.ssakuracotero.umbralib.api.client.render.VisualMaterials;
-import com.ssakuracotero.umbralib.api.client.render.VisualRenderTypes;
+import com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry;
+import com.example.akaishi.forbidden.visual.api.client.render.PostComposite;
+import com.example.akaishi.forbidden.visual.api.client.render.PostCompositeLayer;
+import com.example.akaishi.forbidden.visual.api.client.render.VisualMaterials;
+import com.example.akaishi.forbidden.visual.api.client.render.VisualRenderTypes;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -59,6 +59,7 @@ public final class SpellLightNodes {
     public static void register() {
         MinecraftForge.EVENT_BUS.addListener(SpellLightNodes::beginWorld);
         PostComposite.register(new ResourceLocation(AkaishiMod.MOD_ID, "spell_light_nodes"), new PostCompositeLayer() {
+            @Override public boolean ready(Frame frame) { return !pending.isEmpty(); }
             @Override public void render(Frame frame) {
                 try {
                     if (frame.level() == collecting) {
@@ -77,6 +78,7 @@ public final class SpellLightNodes {
         // The solid terrain stage precedes entities even in dimensions that omit the sky.
         if (frame.getStage() == RenderLevelStageEvent.Stage.AFTER_SKY
                 || frame.getStage() == RenderLevelStageEvent.Stage.AFTER_SOLID_BLOCKS) {
+            if (PostComposite.deferred() && com.example.akaishi.forbidden.visual.api.client.ClientShaderCompatibility.shadowPass()) return;
             pending.clear();
             collecting = PostComposite.deferred() ? Minecraft.getInstance().level : null;
         }
@@ -86,7 +88,7 @@ public final class SpellLightNodes {
                              Vec3 offset, Quaternionf facing, float size, float aspect, float alpha, int rgb) {
         if (alpha <= .003f || size <= 0) return;
         boolean defer = PostComposite.deferred() && !PostComposite.inScope();
-        if (defer && (collecting == null || collecting != Minecraft.getInstance().level)) return;
+        if (defer && (com.example.akaishi.forbidden.visual.api.client.ClientShaderCompatibility.shadowPass() || collecting == null || collecting != Minecraft.getInstance().level)) return;
         // Snapshot the actual world transform, including camera roll and the wand-to-flight interpolation.
         var matrix = new Matrix4f(pose.last().pose())
                 .translate((float) offset.x, (float) offset.y, (float) offset.z).rotate(facing).scale(1f, aspect, 1f);

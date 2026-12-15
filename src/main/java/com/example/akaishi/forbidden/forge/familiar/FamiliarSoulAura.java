@@ -6,20 +6,22 @@ import com.example.akaishi.forbidden.familiar.entity.FamiliarEntity;
 import com.example.akaishi.forbidden.forge.client.visual.ForbiddenVisualMaterials;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.ssakuracotero.umbralib.api.client.ClientVisualBudget;
-import com.ssakuracotero.umbralib.api.client.geometry.EnergyGeometry;
-import com.ssakuracotero.umbralib.api.client.geometry.PathRibbon;
-import com.ssakuracotero.umbralib.api.client.render.PostComposite;
-import com.ssakuracotero.umbralib.api.client.render.PostCompositeLayer;
-import com.ssakuracotero.umbralib.api.client.render.VisualFxRenderer;
+import com.example.akaishi.forbidden.visual.api.client.ClientVisualBudget;
+import com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry;
+import com.example.akaishi.forbidden.visual.api.client.geometry.PathRibbon;
+import com.example.akaishi.forbidden.visual.api.client.render.PostComposite;
+import com.example.akaishi.forbidden.visual.api.client.post.SoftIntersection;
+import com.example.akaishi.forbidden.forge.client.ForbiddenVisualConfig;
+import com.example.akaishi.forbidden.forge.client.visual.ForbiddenVisualShaders;
+import com.example.akaishi.forbidden.visual.api.client.render.VisualFxRenderer;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.client.event.RenderLevelStageEvent;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.living.LivingEvent;
@@ -32,12 +34,11 @@ import java.util.Map;
 import java.util.Set;
 
 /** The primary soul traces a tapered, flowing ribbon around its familiar. */
-public final class FamiliarSoulAura implements PostCompositeLayer {
+public final class FamiliarSoulAura {
     private static final ResourceLocation LAYER = new ResourceLocation(AkaishiMod.MOD_ID, "familiar_soul_aura");
     private static final String CHANNEL = LAYER.toString();
     private static final Set<FamiliarEntity> HOSTS = new HashSet<>();
     private static final MultiBufferSource.BufferSource BUFFERS = MultiBufferSource.immediate(new BufferBuilder(8192));
-    private static PendingView pending;
 
     // The fourteen DYES values from the familiar art palette. A missing soul has no identity colour.
     private static final Map<String, Integer> COLORS = Map.ofEntries(
@@ -73,22 +74,21 @@ public final class FamiliarSoulAura implements PostCompositeLayer {
         }
     }
 
-    private record PendingView(ClientLevel level, Matrix4f view, Frustum frustum) { }
-
     private FamiliarSoulAura() { }
 
     public static void register() {
         MinecraftForge.EVENT_BUS.addListener(FamiliarSoulAura::track);
         MinecraftForge.EVENT_BUS.addListener(FamiliarSoulAura::prune);
-        MinecraftForge.EVENT_BUS.addListener(FamiliarSoulAura::worldStage);
         MinecraftForge.EVENT_BUS.addListener((LevelEvent.Unload event) -> {
             if (event.getLevel() instanceof ClientLevel) clear();
         });
-        PostComposite.register(LAYER, new FamiliarSoulAura());
+        PostComposite.registerWorld(LAYER, () -> !HOSTS.isEmpty(), frame -> {
+            if (frame.frustum() != null) draw(frame.level(), frame.poseStack().last().pose(),
+                    frame.camera(), frame.frustum(), frame.partialTick(), frame.projection());
+        });
     }
 
     public static void clear() {
-        pending = null;
         HOSTS.clear();
         ClientVisualBudget.reportActive(CHANNEL, 0);
     }
@@ -122,31 +122,10 @@ public final class FamiliarSoulAura implements PostCompositeLayer {
         ClientVisualBudget.reportActive(CHANNEL, HOSTS.size());
     }
 
-    private static void worldStage(RenderLevelStageEvent event) {
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES) return;
-        pending = null;
-        ClientLevel level = Minecraft.getInstance().level;
-        if (level == null || HOSTS.isEmpty()) return;
-        Matrix4f view = event.getPoseStack().last().pose();
-        if (PostComposite.deferred()) {
-            // Keep the real world view, including camera roll, until the pack has composited this frame.
-            pending = new PendingView(level, new Matrix4f(view), event.getFrustum());
-        } else {
-            draw(level, view, event.getCamera(), event.getFrustum(), event.getPartialTick());
-        }
-    }
-
-    @Override
-    public void render(Frame frame) {
-        PendingView captured = pending;
-        pending = null;
-        if (captured != null && captured.level == frame.level()) {
-            draw(frame.level(), captured.view, frame.camera(), captured.frustum, frame.partialTick());
-        }
-    }
-
-    private static void draw(ClientLevel level, Matrix4f view, Camera camera, Frustum frustum, float partial) {
-        var type = VisualFxRenderer.material(ForbiddenVisualMaterials.FAMILIAR_SOUL, EnergyGeometry.WHITE);
+    private static void draw(ClientLevel level, Matrix4f view, Camera camera, Frustum frustum, float partial,
+                             Matrix4f projection) {
+        RenderType type = null;
+        boolean close = false;
         try {
             for (FamiliarEntity host : HOSTS) {
                 if (!visible(host, level) || !frustum.isVisible(host.getBoundingBox().inflate(.65))) continue;
@@ -160,10 +139,17 @@ public final class FamiliarSoulAura implements PostCompositeLayer {
                 double phase = (host.tickCount + (double) partial) * .044
                         + (host.getUUID().hashCode() & 255) * (Math.PI / 128);
                 Matrix4f model = new Matrix4f(view).translate((float) anchor.x, (float) anchor.y, (float) anchor.z);
-                ribbon(BUFFERS.getBuffer(type), model, orbit, phase, rgb, Math.round(32 * detail));
+                if (type == null) type = VisualFxRenderer.material(ForbiddenVisualMaterials.FAMILIAR_SOUL, EnergyGeometry.WHITE);
+                close |= detail >= .85f && anchor.lengthSqr() <= 16 * 16;
+                int segments = Math.round(32 * detail);
+                ribbon(BUFFERS.getBuffer(type), model, orbit, phase, rgb, segments);
+                PostComposite.sample("soul-ribbon", segments * 4);
             }
         } finally {
-            BUFFERS.endBatch();
+            if (close && ForbiddenVisualConfig.SOFT_SOUL_RIBBONS.get()) {
+                SoftIntersection.flush(ForbiddenVisualMaterials.FAMILIAR_SOUL, ForbiddenVisualShaders.SOUL_THREAD,
+                        projection, .18f, BUFFERS::endBatch);
+            } else if (type != null) BUFFERS.endBatch();
         }
     }
 

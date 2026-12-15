@@ -9,11 +9,11 @@ import com.example.akaishi.forbidden.wand.WandPartCatalog;
 import com.example.akaishi.forbidden.weapon.ForgedWeaponItem;
 import com.example.akaishi.forbidden.weapon.WeaponForgePart;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.ssakuracotero.umbralib.api.client.render.ClientVisualShaders;
-import com.ssakuracotero.umbralib.api.client.render.ItemSurfaces;
-import com.ssakuracotero.umbralib.api.client.render.SurfaceLayers;
-import com.ssakuracotero.umbralib.api.client.render.VisualMaterials;
-import com.ssakuracotero.umbralib.api.material.VisualMaterial;
+import com.example.akaishi.forbidden.visual.api.client.render.ClientVisualShaders;
+import com.example.akaishi.forbidden.visual.api.client.render.ItemSurfaces;
+import com.example.akaishi.forbidden.visual.api.client.render.SurfaceLayers;
+import com.example.akaishi.forbidden.visual.api.client.render.VisualMaterials;
+import com.example.akaishi.forbidden.visual.api.material.VisualMaterial;
 import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -36,7 +36,8 @@ public final class SageItemSurfaces {
 
     public static void registerMaterials() {
         ClientVisualShaders.register(SHADER, Map.of("forbidden_hex_Surface", 0f,
-                "forbidden_hex_Derived", 0f, "forbidden_hex_Tiles", 1f, "forbidden_hex_TilesY", 1f));
+                "forbidden_hex_Derived", 0f, "forbidden_hex_Tiles", 1f, "forbidden_hex_TilesY", 1f,
+                "forbidden_hex_GoldSheen", 0f), java.util.Set.of("forbidden_hex_GoldSheen"));
         for (int surface = 0; surface < 4; surface++) {
             for (int derived = 0; derived < 2; derived++) {
                 VisualMaterials.register(material(surface, derived != 0, 1),
@@ -48,7 +49,8 @@ public final class SageItemSurfaces {
                         new VisualMaterial(VisualMaterial.Pipeline.SHADER_ALPHA, SHADER,
                                 Map.of("forbidden_hex_Surface", (float) surface, "forbidden_hex_Derived", 1f,
                                         "forbidden_hex_Tiles", (float) tiles,
-                                        "forbidden_hex_TilesY", tiles == 24 ? 23f : (float) tiles)));
+                                        "forbidden_hex_TilesY", tiles == 24 ? 23f : (float) tiles,
+                                        "forbidden_hex_GoldSheen", surface == 1 ? .18f : 0f)));
             }
         }
     }

@@ -6,16 +6,16 @@ import com.example.akaishi.forbidden.magic.ancient.AncientSpellFx;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
-import com.ssakuracotero.umbralib.api.client.geometry.EnergyGeometry;
-import com.ssakuracotero.umbralib.api.client.render.ClientVisualShaders;
-import com.ssakuracotero.umbralib.api.client.render.EnergyRenderTypes;
+import com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry;
+import com.example.akaishi.forbidden.visual.api.client.render.ClientVisualShaders;
+import com.example.akaishi.forbidden.visual.api.client.render.EnergyRenderTypes;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.client.event.RenderLevelStageEvent;
+import com.example.akaishi.forbidden.visual.api.client.render.PostCompositeLayer;
 import org.joml.Matrix4f;
 
 /**
@@ -35,11 +35,11 @@ final class AncientVexSummonVisual {
 
     private AncientVexSummonVisual() { }
 
-    static boolean render(RenderLevelStageEvent frame, MultiBufferSource buffers, AncientSpellFx event,
+    static boolean render(PostCompositeLayer.Frame frame, MultiBufferSource buffers, AncientSpellFx event,
                           LivingEntity target, Vec3 feet, double now, float age, float alpha, float detail, int ink) {
         if (!ClientVisualShaders.available(ForbiddenVisualShaders.VEX_UMBRA)) return false;
-        Vec3 camera = frame.getCamera().getPosition();
-        Matrix4f view = new Matrix4f(frame.getPoseStack().last().pose());
+        Vec3 camera = frame.camera().getPosition();
+        Matrix4f view = new Matrix4f(frame.poseStack().last().pose());
         switch (event.phase()) {
             case COMMIT -> birth(frame, buffers, view, camera, event, age, alpha, detail, ink);
             case HIT -> strike(frame, buffers, view, camera, event, age, alpha, ink);
@@ -59,7 +59,7 @@ final class AncientVexSummonVisual {
     }
 
     /** 出生：r .7 暗色法圈（双环 + 五辐）+ 加色亮缘，4t 展开、10–16t 淡出；暗柱 r .3 高 1.5，5t 升起、3t 散去。 */
-    private static void birth(RenderLevelStageEvent frame, MultiBufferSource buffers, Matrix4f view, Vec3 camera,
+    private static void birth(PostCompositeLayer.Frame frame, MultiBufferSource buffers, Matrix4f view, Vec3 camera,
                               AncientSpellFx event, float age, float alpha, float detail, int ink) {
         Vec3 at = event.b();
         Vec3 ground = at.add(0, .025, 0);
@@ -80,7 +80,7 @@ final class AncientVexSummonVisual {
     }
 
     /** 攻击：宽 .04 的非加色暗线 + 宽 .012 的加色亮芯，7t；命中点加色小环 4t。 */
-    private static void strike(RenderLevelStageEvent frame, MultiBufferSource buffers, Matrix4f view, Vec3 camera,
+    private static void strike(PostCompositeLayer.Frame frame, MultiBufferSource buffers, Matrix4f view, Vec3 camera,
                                AncientSpellFx event, float age, float alpha, int ink) {
         float k = (1 - age / 7f) * alpha;
         if (k <= .005f) return;
@@ -94,9 +94,9 @@ final class AncientVexSummonVisual {
     }
 
     /** 消失：两团扩散的暗烟（非加色），8t。 */
-    private static void vanish(RenderLevelStageEvent frame, MultiBufferSource buffers, AncientSpellFx event, float age,
+    private static void vanish(PostCompositeLayer.Frame frame, MultiBufferSource buffers, AncientSpellFx event, float age,
                                float alpha, int ink) {
-        Vec3 camera = frame.getCamera().getPosition();
+        Vec3 camera = frame.camera().getPosition();
         Vec3 at = event.b();
         float grow = smooth(age / 8f);
         float fade = .75f * (1 - grow) * alpha;
@@ -138,14 +138,14 @@ final class AncientVexSummonVisual {
         emit(out, view, camera, center.subtract(ex).add(ez), 0, 1, rgb, alpha);
     }
 
-    private static void billboard(RenderLevelStageEvent frame, MultiBufferSource buffers, ResourceLocation id, Vec3 at,
+    private static void billboard(PostCompositeLayer.Frame frame, MultiBufferSource buffers, ResourceLocation id, Vec3 at,
                                   float size, float spin, float alpha, int rgb) {
         if (size <= .01f || alpha <= .005f) return;
-        Vec3 camera = frame.getCamera().getPosition();
-        PoseStack pose = frame.getPoseStack();
+        Vec3 camera = frame.camera().getPosition();
+        PoseStack pose = frame.poseStack();
         pose.pushPose();
         pose.translate(at.x - camera.x, at.y - camera.y, at.z - camera.z);
-        pose.mulPose(frame.getCamera().rotation());
+        pose.mulPose(frame.camera().rotation());
         pose.mulPose(Axis.ZP.rotation(spin));
         EnergyGeometry.texturedQuad(buffers.getBuffer(material(id)), pose.last().pose(), size, Mth.clamp(alpha, 0, 1),
                 red(rgb), green(rgb), blue(rgb));

@@ -4,8 +4,8 @@ import com.example.akaishi.AkaishiMod;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
-import com.ssakuracotero.umbralib.api.client.geometry.EnergyGeometry;
-import com.ssakuracotero.umbralib.api.client.swing.WeaponSwingAnimation;
+import com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry;
+import com.example.akaishi.forbidden.visual.api.client.swing.WeaponSwingAnimation;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.LightTexture;
@@ -123,7 +123,7 @@ final class CodexHeldBookRenderer {
     private CodexHeldBookRenderer() {
     }
 
-    /** UmbralLib 第一人称阶段：{@code true} = 这只手已由本类处理（或刻意隐藏），跳过原版 */
+    /** 本体视觉库 第一人称阶段：{@code true} = 这只手已由本类处理（或刻意隐藏），跳过原版 */
     static boolean firstPerson(WeaponSwingAnimation.FirstPerson view) {
         Minecraft client = Minecraft.getInstance();
         LocalPlayer player = client.player;

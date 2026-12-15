@@ -1,12 +1,13 @@
 package com.example.akaishi.forbidden.forge.magic.visual.ancient;
 
-import com.ssakuracotero.umbralib.api.client.render.VisualFxRenderer;
-import com.ssakuracotero.umbralib.api.client.render.VisualMaterials;
-import com.ssakuracotero.umbralib.api.client.geometry.EnergyGeometry;
-import com.ssakuracotero.umbralib.api.client.render.EnergyRenderTypes;
+import com.example.akaishi.forbidden.visual.api.client.render.VisualRenderTypes;
+import com.example.akaishi.forbidden.visual.api.client.render.VisualFxRenderer;
+import com.example.akaishi.forbidden.visual.api.client.render.VisualMaterials;
+import com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry;
+import com.example.akaishi.forbidden.visual.api.client.render.EnergyRenderTypes;
 import com.example.akaishi.forbidden.forge.magic.visual.WitherBombSkullVisual;
 import com.example.akaishi.forbidden.magic.ancient.AncientSpellFx;
-import com.ssakuracotero.umbralib.api.client.ClientVisualBudget;
+import com.example.akaishi.forbidden.visual.api.client.ClientVisualBudget;
 import com.example.akaishi.forbidden.magic.particle.AkaishiMagicParticles;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
@@ -31,7 +32,7 @@ import java.util.Random;
 
 import static com.example.akaishi.forbidden.forge.magic.visual.ancient.AncientFieldBrush.*;
 import static com.example.akaishi.forbidden.magic.ancient.AncientSpell.CORE_ERUPTION;
-import com.ssakuracotero.umbralib.api.client.FxAnchor;
+import com.example.akaishi.forbidden.visual.api.client.FxAnchor;
 
 /** Client geometry for wither erosion and the core warning/pulse. Coordinates are relative to the event. */
 final class AncientFractureVisual {
@@ -263,7 +264,7 @@ final class AncientFractureVisual {
 
     private static void stratum(AncientFieldBrush brush, Vec3 at, double strike, float width, float height, int seed) {
         var matrix = brush.pose.last().pose();
-        var out = brush.buffers.getBuffer(RenderType.entityCutoutNoCull(EnergyGeometry.WHITE));
+        var out = brush.buffers.getBuffer(VisualRenderTypes.compositedEntity(RenderType.entityCutoutNoCull(EnergyGeometry.WHITE)));
         Vec3[] base = new Vec3[5], ledge = new Vec3[5], crest = new Vec3[5];
         Vec3 lean = radial(strike - .45, height * .23, 0);
         for (int i = 0; i < base.length; i++) {

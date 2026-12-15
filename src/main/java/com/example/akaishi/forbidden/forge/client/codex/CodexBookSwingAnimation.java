@@ -1,12 +1,12 @@
 package com.example.akaishi.forbidden.forge.client.codex;
 
-import com.ssakuracotero.umbralib.api.client.swing.WeaponSwingAnimation;
+import com.example.akaishi.forbidden.visual.api.client.swing.WeaponSwingAnimation;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.player.AbstractClientPlayer;
 
 /**
- * 秘典挂到 UmbralLib 的第一人称、玩家手臂与手持模型阶段。
+ * 秘典挂到 本体视觉库 的第一人称、玩家手臂与手持模型阶段。
  */
 public final class CodexBookSwingAnimation implements WeaponSwingAnimation {
     @Override

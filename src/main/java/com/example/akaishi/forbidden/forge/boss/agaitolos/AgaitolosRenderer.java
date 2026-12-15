@@ -1,12 +1,16 @@
 package com.example.akaishi.forbidden.forge.boss.agaitolos;
 
+import com.example.akaishi.forbidden.visual.api.client.render.VisualRenderTypes;
+import com.example.akaishi.forbidden.visual.api.client.render.SurfaceLayers;
+import com.example.akaishi.forbidden.visual.api.client.render.PostComposite;
+import com.example.akaishi.forbidden.visual.api.client.ClientShaderCompatibility;
 import com.example.akaishi.forbidden.boss.agaitolos.AgaitolosAnimations;
 import com.example.akaishi.forbidden.boss.agaitolos.AgaitolosEntity;
 import com.example.akaishi.forbidden.boss.agaitolos.AgaitolosLifecycle;
 import com.example.akaishi.forbidden.cinematic.AgaitolosIntroStage;
 import com.example.akaishi.forbidden.forge.client.ForbiddenVisualConfig;
 import com.example.akaishi.forbidden.forge.client.cinematic.AgaitolosIntroLayers;
-import com.ssakuracotero.umbralib.api.client.ClientVisualBudget;
+import com.example.akaishi.forbidden.visual.api.client.ClientVisualBudget;
 import com.example.akaishi.forbidden.forge.magic.visual.SpellVfx;
 import com.example.akaishi.forbidden.forge.magic.visual.SpellVisualPainter;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -239,13 +243,15 @@ public class AgaitolosRenderer extends GeoEntityRenderer<AgaitolosEntity> {
         double age = boss.getVisualActionAge(partialTick);
         if (!boss.isDeadOrDying() && intro == null) {
             releasedScythes.remove(boss);
-            royalTelegraph.paint(boss, pose, buffers, origin, action, age);
-            float detail = ClientVisualBudget.detailScale(level, origin);
-            if (detail > 0f) {
-                double visualTime = action.startsWith("q_hover_") ? level.getGameTime() + partialTick : age;
-                AgaitolosRoyalVfx.gesture(pose, buffers, action, visualTime, detail);
-                AgaitolosRoyalVfx.release(boss, origin, pose, buffers, action, age, boss.royalTelegraphFacing(), detail);
-            }
+            SurfaceLayers.layers("royal_action", buffers, layers -> {
+                royalTelegraph.paint(boss, pose, layers, origin, action, age);
+                float detail = ClientVisualBudget.detailScale(level, origin);
+                if (detail > 0f) {
+                    double visualTime = action.startsWith("q_hover_") ? level.getGameTime() + partialTick : age;
+                    AgaitolosRoyalVfx.gesture(pose, layers, action, visualTime, detail);
+                    AgaitolosRoyalVfx.release(boss, origin, pose, layers, action, age, boss.royalTelegraphFacing(), detail);
+                }
+            });
         }
         BakedGeoModel weapon = software.bernie.geckolib.cache.GeckoLibCache.getBakedModels().get(REGALIA);
         GeoBone grip = model.getBone("RoyalGrip").orElse(null);
@@ -277,6 +283,8 @@ public class AgaitolosRenderer extends GeoEntityRenderer<AgaitolosEntity> {
             var tex = buffers.getBuffer(type);
             for (GeoBone root : weapon.topLevelBones()) renderRecursively(pose,boss,root,type,buffers,tex,true,partialTick,light,overlay,r,g,b,alpha);
         } finally { pose.popPose(); }
+        // The solid model casts shadows. Only the visible view may advance the trail history.
+        if (PostComposite.deferred() && ClientShaderCompatibility.shadowPass()) return;
         if (!boss.isDeadOrDying() && intro != null) {
             AgaitolosIntroLayers.captureHeldScythe(level, intro, boss.getId(), mount, origin);
         }
@@ -292,11 +300,8 @@ public class AgaitolosRenderer extends GeoEntityRenderer<AgaitolosEntity> {
                     || entry.getValue().expired(now));
             boolean active = bladeWindow(action, age);
             int limit = Math.min(16, ForbiddenVisualConfig.MAX_TRAILS.get());
-            AgaitolosBladeTrail trail = trails.get(boss);
-            if (trail == null && active && trails.size() < limit) {
-                trail = new AgaitolosBladeTrail();
-                trails.put(boss, trail);
-            }
+            AgaitolosBladeTrail trail = active && trails.size() < limit
+                    ? trails.computeIfAbsent(boss, ignored -> new AgaitolosBladeTrail()) : trails.get(boss);
             if (trail != null) {
                 boolean hook = action.equals("q_hook");
                 boolean bothEdges = (action.equals("q_sweep") || action.equals("q_chop"))
@@ -306,13 +311,17 @@ public class AgaitolosRenderer extends GeoEntityRenderer<AgaitolosEntity> {
                 int split = bothEdges ? edge.size() : 0;
                 if (bothEdges) appendBladePoints(edge, talon, mount, origin);
                 trail.observe(action, boss.getVisualActionStart(), age, now, origin, edge, split, active);
-                trail.paint(pose, buffers, origin, now, detail);
+                SurfaceLayers.layers("royal_trail", buffers, layers -> trail.paint(pose, layers, origin, now, detail));
             }
         } else {
             trails.clear();
         }
-        paintCasting(pose, buffers, boss, origin, partialTick, action, age, now, detail);
-        paintActionReadability(pose, buffers, boss, origin, partialTick, action, age, now, detail);
+        if (action.startsWith("boss_")) {
+            SurfaceLayers.layers("royal_cast", buffers, layers -> {
+                paintCasting(pose, layers, boss, origin, partialTick, action, age, now, detail);
+                paintActionReadability(pose, layers, boss, origin, partialTick, action, age, now, detail);
+            });
+        }
     }
 
     /** Mount for the intro's original scythe, shared by the mesh and its blade effects. */
@@ -329,9 +338,10 @@ public class AgaitolosRenderer extends GeoEntityRenderer<AgaitolosEntity> {
         try {
             pose.last().pose().mul(mount);
             pose.last().normal().mul(new Matrix3f(mount).invert().transpose());
-            var vertices = buffers.getBuffer(REGALIA_TYPE);
+            var layer = VisualRenderTypes.compositedEntity(REGALIA_TYPE);
+            var vertices = buffers.getBuffer(layer);
             for (GeoBone root : weapon.topLevelBones()) {
-                renderRecursively(pose, boss, root, REGALIA_TYPE, buffers, vertices, true, partialTick,
+                renderRecursively(pose, boss, root, layer, buffers, vertices, true, partialTick,
                         net.minecraft.client.renderer.LightTexture.FULL_BRIGHT,
                         net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY, 1, 1, 1, 1);
             }
@@ -342,7 +352,7 @@ public class AgaitolosRenderer extends GeoEntityRenderer<AgaitolosEntity> {
     }
 
     /** 用低成本、低 detail 仍保留核心的局部信号强化快踢和瞬击。 */
-    private void paintActionReadability(PoseStack pose, MultiBufferSource buffers, AgaitolosEntity boss,
+    private void paintActionReadability(PoseStack pose, SurfaceLayers.Layers buffers, AgaitolosEntity boss,
                                         Vec3 origin, float partialTick, String action, double age,
                                         double now, float detail) {
         if (action.equals("boss_rapid_kick")) {
@@ -384,7 +394,7 @@ public class AgaitolosRenderer extends GeoEntityRenderer<AgaitolosEntity> {
         }
     }
 
-    private void paintCasting(PoseStack pose, MultiBufferSource buffers, AgaitolosEntity boss, Vec3 origin,
+    private void paintCasting(PoseStack pose, SurfaceLayers.Layers buffers, AgaitolosEntity boss, Vec3 origin,
                               float partialTick, String action, double age, double now, float detail) {
         float radius = 0f;
         float releaseGlow = 0f;

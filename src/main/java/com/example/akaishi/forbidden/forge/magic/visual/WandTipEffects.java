@@ -1,11 +1,13 @@
 package com.example.akaishi.forbidden.forge.magic.visual;
 
+import com.example.akaishi.forbidden.visual.api.client.render.PostComposite;
+import com.example.akaishi.forbidden.visual.api.client.render.SurfaceLayers;
 import com.example.akaishi.forbidden.forge.client.visual.ClientWandVisuals;
 import com.example.akaishi.forbidden.item.MagicCoreItem;
-import com.ssakuracotero.umbralib.api.client.ClientShaderCompatibility;
+import com.example.akaishi.forbidden.visual.api.client.ClientShaderCompatibility;
 import com.example.akaishi.forbidden.magic.ancient.AncientSpell;
 import com.example.akaishi.forbidden.magic.ancient.AncientSpellCoreItem;
-import com.ssakuracotero.umbralib.api.compat.ShaderCompatibility;
+import com.example.akaishi.forbidden.visual.api.compat.ShaderCompatibility;
 import com.example.akaishi.forbidden.forge.magic.visual.ancient.arc.AncientFlashVisual;
 import com.example.akaishi.forbidden.forge.magic.visual.ancient.AncientFxDirector;
 import com.example.akaishi.forbidden.magic.visual.WandReleaseVisual;
@@ -31,8 +33,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
-import com.ssakuracotero.umbralib.api.client.geometry.EnergyGeometry;
-import com.ssakuracotero.umbralib.api.client.geometry.VolumeGeometry;
+import com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry;
+import com.example.akaishi.forbidden.visual.api.client.geometry.VolumeGeometry;
 
 /** Anchors drawn directly in the baked item's space, after the real hand pose and item transform. */
 public final class WandTipEffects {
@@ -245,6 +247,7 @@ public final class WandTipEffects {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || player.level() != mc.level || !player.isAlive()) return;
         if (!assembled(stack)) return;
+        if (PostComposite.deferred() && ClientShaderCompatibility.shadowPass()) return;
         float partial = mc.getFrameTime();
         AncientFxDirector.paintSavingSigil(player, hand, pose, buffers, CRYSTAL_Y, partial, firstPerson);
         if (player == mc.player && player instanceof LocalPlayer local
@@ -330,16 +333,18 @@ public final class WandTipEffects {
             float opacity = Math.max(charging ? .48f + .38f * gather : 0f, .92f * flash);
             int lightInk = ((int)(((ink >> 16 & 255) * .72f + 71)) << 16)
                     | ((int)(((ink >> 8 & 255) * .72f + 71)) << 8) | (int)((ink & 255) * .72f + 71);
-            var glow = buffers.getBuffer(EnergyGeometry.energyType());
-            pose.mulPose(Axis.YP.rotationDegrees(age * 8f));
-            VolumeGeometry.crystal(glow, pose, radius, radius * (1.5f + .9f * flash),
-                    opacity, lightInk, aura, false);
-            pose.mulPose(Axis.XP.rotationDegrees(90f));
-            var matrix = pose.last().pose();
-            EnergyGeometry.ringBand(glow, matrix, radius * 1.45f, radius * 1.68f, 20, age * 6f, 124f,
-                    opacity * .66f, 0f, SpellVisualPainter.red(aura), SpellVisualPainter.green(aura), SpellVisualPainter.blue(aura));
-            EnergyGeometry.ringBand(glow, matrix, radius * 1.45f, radius * 1.68f, 20, age * 6f + 180f, 124f,
-                    opacity * .66f, 0f, SpellVisualPainter.red(aura), SpellVisualPainter.green(aura), SpellVisualPainter.blue(aura));
+            SurfaceLayers.layers("wand_tip", buffers, layers -> {
+                var glow = layers.energy();
+                pose.mulPose(Axis.YP.rotationDegrees(age * 8f));
+                VolumeGeometry.crystal(glow, pose, radius, radius * (1.5f + .9f * flash),
+                        opacity, lightInk, aura, false);
+                pose.mulPose(Axis.XP.rotationDegrees(90f));
+                var matrix = pose.last().pose();
+                EnergyGeometry.ringBand(glow, matrix, radius * 1.45f, radius * 1.68f, 20, age * 6f, 124f,
+                        opacity * .66f, 0f, SpellVisualPainter.red(aura), SpellVisualPainter.green(aura), SpellVisualPainter.blue(aura));
+                EnergyGeometry.ringBand(glow, matrix, radius * 1.45f, radius * 1.68f, 20, age * 6f + 180f, 124f,
+                        opacity * .66f, 0f, SpellVisualPainter.red(aura), SpellVisualPainter.green(aura), SpellVisualPainter.blue(aura));
+            });
         } finally {
             pose.popPose();
         }

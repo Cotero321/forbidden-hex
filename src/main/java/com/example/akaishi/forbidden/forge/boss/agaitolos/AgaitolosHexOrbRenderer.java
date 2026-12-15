@@ -2,8 +2,9 @@ package com.example.akaishi.forbidden.forge.boss.agaitolos;
 
 import com.example.akaishi.forbidden.boss.agaitolos.entity.AgaitolosHexOrb;
 import com.example.akaishi.forbidden.forge.client.visual.SpellLightNodes;
-import com.ssakuracotero.umbralib.api.client.ClientVisualBudget;
+import com.example.akaishi.forbidden.visual.api.client.ClientVisualBudget;
 import com.example.akaishi.forbidden.forge.magic.visual.SpellVfx;
+import com.example.akaishi.forbidden.visual.api.client.render.SurfaceLayers;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.culling.Frustum;
@@ -26,7 +27,8 @@ public final class AgaitolosHexOrbRenderer extends EntityRenderer<AgaitolosHexOr
         float pulse = 1f + .035f * (float) Math.sin(time * 3.2f);
         SpellLightNodes.paint(orb, SpellLightNodes.Style.HEX_ORB, pose, buffers, Vec3.ZERO,
                 entityRenderDispatcher.cameraOrientation(), .27f * 1.8f * pulse, 1f, 1f, AgaitolosEnergyVisuals.AURA);
-        AgaitolosEnergyVisuals.orbBands(pose, buffers, .27f, time, 1f, detail);
+        if (detail > .5f) SurfaceLayers.layers("hex_orb_bands", buffers,
+                layers -> AgaitolosEnergyVisuals.orbBands(pose, layers, .27f, time, 1f, detail));
         super.render(orb, yaw, partialTick, pose, buffers, packedLight);
     }
 

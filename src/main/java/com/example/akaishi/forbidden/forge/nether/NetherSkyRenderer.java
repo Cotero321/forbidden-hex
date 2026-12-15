@@ -11,13 +11,13 @@ import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
-import com.ssakuracotero.umbralib.api.client.ClientVisualClock;
-import com.ssakuracotero.umbralib.api.client.geometry.EnergyGeometry;
-import com.ssakuracotero.umbralib.api.client.render.ClientVisualShaders;
-import com.ssakuracotero.umbralib.api.client.render.PostComposite;
-import com.ssakuracotero.umbralib.api.client.render.PostCompositeLayer;
-import com.ssakuracotero.umbralib.api.client.render.VisualMaterials;
-import com.ssakuracotero.umbralib.api.client.render.VisualRenderTypes;
+import com.example.akaishi.forbidden.visual.api.client.ClientVisualClock;
+import com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry;
+import com.example.akaishi.forbidden.visual.api.client.render.ClientVisualShaders;
+import com.example.akaishi.forbidden.visual.api.client.render.PostComposite;
+import com.example.akaishi.forbidden.visual.api.client.render.PostCompositeLayer;
+import com.example.akaishi.forbidden.visual.api.client.render.VisualMaterials;
+import com.example.akaishi.forbidden.visual.api.client.render.VisualRenderTypes;
 import net.minecraft.client.Camera;
 import net.minecraft.client.CloudStatus;
 import net.minecraft.client.Minecraft;
@@ -210,6 +210,9 @@ public final class NetherSkyRenderer extends DimensionSpecialEffects.NetherEffec
     }
 
     /** With a shader pack active, the whole sky and then the two-layer clouds draw here, after the composite. */
+    @Override
+    public boolean ready(PostCompositeLayer.Frame frame) { return supports(frame.level()); }
+
     @Override
     public void render(PostCompositeLayer.Frame frame) {
         if (!supports(frame.level()) || !surfaceEffectsVisible(frame.level(), frame.camera())) return;

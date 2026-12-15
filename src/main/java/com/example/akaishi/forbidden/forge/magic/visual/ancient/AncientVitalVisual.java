@@ -1,9 +1,9 @@
 package com.example.akaishi.forbidden.forge.magic.visual.ancient;
 
-import com.ssakuracotero.umbralib.api.client.ClientVisualBudget;
-import com.ssakuracotero.umbralib.api.client.ClientVisualClock;
+import com.example.akaishi.forbidden.visual.api.client.ClientVisualBudget;
+import com.example.akaishi.forbidden.visual.api.client.ClientVisualClock;
 import com.example.akaishi.forbidden.forge.magic.visual.SpellCircleLayerPainter;
-import com.ssakuracotero.umbralib.api.client.geometry.EnergyGeometry;
+import com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry;
 import com.example.akaishi.forbidden.magic.ancient.AncientSpell;
 import com.example.akaishi.forbidden.magic.ancient.AncientSpellFx;
 import com.example.akaishi.forbidden.magic.particle.AkaishiMagicParticles;
@@ -16,10 +16,10 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.client.event.RenderLevelStageEvent;
+import com.example.akaishi.forbidden.visual.api.client.render.PostCompositeLayer;
 
 import java.util.Collections;
-import com.ssakuracotero.umbralib.api.math.FxEnvelope;
+import com.example.akaishi.forbidden.visual.api.math.FxEnvelope;
 
 final class AncientVitalVisual implements AncientFxDirector.Effect {
     private static final AncientSpell OATH = AncientSpell.REBIRTH;
@@ -61,16 +61,16 @@ final class AncientVitalVisual implements AncientFxDirector.Effect {
         return true;
     }
 
-    @Override public void render(ClientLevel level, RenderLevelStageEvent frame, MultiBufferSource.BufferSource buffers) {
-        float age = level.getGameTime() - packet.worldTick() + frame.getPartialTick();
+    @Override public void render(ClientLevel level, PostCompositeLayer.Frame frame, MultiBufferSource.BufferSource buffers) {
+        float age = level.getGameTime() - packet.worldTick() + frame.partialTick();
         if (age < 0 || age >= packet.p0()) return;
         LivingEntity target = level.getEntity(packet.targetId()) instanceof LivingEntity living ? living : null;
         if (target == null) return;
-        Vec3 feet = target.getPosition(frame.getPartialTick());
+        Vec3 feet = target.getPosition(frame.partialTick());
         float detail = ClientVisualBudget.detailScale(level, feet);
         if (detail <= 0) return;
-        Vec3 relative = feet.subtract(frame.getCamera().getPosition());
-        var pose = frame.getPoseStack();
+        Vec3 relative = feet.subtract(frame.camera().getPosition());
+        var pose = frame.poseStack();
         pose.translate(relative.x, relative.y + .06, relative.z);
         if (packet.spell() == AncientSpell.GREATER_HEAL && packet.phase() == AncientSpellFx.Phase.HIT) {
             haloFall(pose, buffers, target, relative, age, detail);

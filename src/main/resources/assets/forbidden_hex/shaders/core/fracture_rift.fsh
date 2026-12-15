@@ -1,6 +1,6 @@
 #version 150
 
-// I09 裂甲刺：壤墨土刺与裂甲。顶点复用 umbralib:energy。壤 0x8C6239 偏暗：模式 0–2 走 SHADER_ALPHA（非加色），模式 3 加色。
+// I09 裂甲刺：壤墨土刺与裂甲。顶点复用 forbidden_hex:energy。壤 0x8C6239 偏暗：模式 0–2 走 SHADER_ALPHA（非加色），模式 3 加色。
 // 模式（材质 forbidden_hex_FractureMode）：
 //   0 土刺：条带，U = 沿线米数，V = 横向 0..1；粗糙土色主体 + 一侧亮边 + 沿 U 的层理。
 //   1 石片：面向相机方片；不规则多边形碎石，顶面受光、底面压暗。

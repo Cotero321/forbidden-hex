@@ -1,6 +1,6 @@
 package com.example.akaishi.forbidden.forge.magic.visual;
 
-import com.ssakuracotero.umbralib.api.client.ClientVisualBudget;
+import com.example.akaishi.forbidden.visual.api.client.ClientVisualBudget;
 import com.example.akaishi.forbidden.magic.particle.AkaishiMagicParticles;
 import com.example.akaishi.forbidden.magic.visual.WardVisualEvent;
 import com.example.akaishi.forbidden.magic.visual.WardVisualEvents;
@@ -16,8 +16,8 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Quaternionf;
-import com.ssakuracotero.umbralib.api.client.geometry.EnergyGeometry;
-import com.ssakuracotero.umbralib.api.client.render.EnergyRenderTypes;
+import com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry;
+import com.example.akaishi.forbidden.visual.api.client.render.EnergyRenderTypes;
 
 /** Owned by SpellVisualEventHandler: same world lifetime, render pass and shared particle gate.
  * Silhouette is sparse world geometry. PixelFX only supplies the small hit-plane detail.
@@ -97,6 +97,10 @@ public final class ReworkWardVisuals {
         Entity entity=level.getEntity(e.entityId());
         return entity==null || entity.isRemoved() || !entity.getUUID().equals(e.owner()) || !entity.isAlive();
     }
+    boolean hasWorldEffects() {
+        return !states.isEmpty() || !hits.isEmpty();
+    }
+
     public void paint(PoseStack pose,MultiBufferSource buffers,ClientLevel level,Vec3 camera,float partial) {
         long now=level.getGameTime();
         for(State s:states.values()) {

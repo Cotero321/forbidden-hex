@@ -54,7 +54,7 @@ public final class SpellCircleAnimation {
     }
 
     public static float smooth(float value) {
-        return com.ssakuracotero.umbralib.api.math.VisualMath.smoothstep(value);
+        return com.example.akaishi.forbidden.visual.api.math.VisualMath.smoothstep(value);
     }
 
     private static float groundTilt(float radius) {

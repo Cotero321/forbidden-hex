@@ -1,17 +1,17 @@
 package com.example.akaishi.forbidden.forge.client.codex;
 
+import com.example.akaishi.forbidden.visual.api.client.render.SurfaceLayers;
 import com.example.akaishi.forbidden.codex.CodexFamily;
 import com.example.akaishi.forbidden.multiblock.AkaishiGoatAltarTiersStructure;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
-import com.ssakuracotero.umbralib.api.client.geometry.EnergyGeometry;
-import com.ssakuracotero.umbralib.api.client.render.EntityPreviewRenderer;
-import com.ssakuracotero.umbralib.api.client.render.StructureProjectionRenderer;
-import com.ssakuracotero.umbralib.api.client.swing.WeaponSwingAnimation;
+import com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry;
+import com.example.akaishi.forbidden.visual.api.client.render.EntityPreviewRenderer;
+import com.example.akaishi.forbidden.visual.api.client.render.StructureProjectionRenderer;
+import com.example.akaishi.forbidden.visual.api.client.swing.WeaponSwingAnimation;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.LightTexture;
-import net.minecraft.client.renderer.RenderType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import com.example.akaishi.forbidden.altar.SourceAltarStructure.Layout;
@@ -81,10 +81,9 @@ final class CodexHeldMiniature {
         poses.pushPose();
         try {
             poses.mulPose(Axis.XN.rotationDegrees(90));
-            var vertices = frame.buffers().getBuffer(RenderType.entityTranslucentEmissive(EnergyGeometry.WHITE));
-            var matrix = poses.last().pose();
-            EnergyGeometry.ringBand(vertices, matrix, radius - 0.010f, radius, 48, 0, 360,
-                    alpha * 0.8f, alpha * 0.9f, 0.18f, 0.79f, 1.0f);
+            SurfaceLayers.layers("codex_miniature", frame.buffers(), layers ->
+                    EnergyGeometry.ringBand(layers.energy(), poses.last().pose(), radius - 0.010f, radius,
+                            48, 0, 360, alpha * 0.8f, alpha * 0.9f, 0.18f, 0.79f, 1.0f));
         } finally {
             poses.popPose();
         }

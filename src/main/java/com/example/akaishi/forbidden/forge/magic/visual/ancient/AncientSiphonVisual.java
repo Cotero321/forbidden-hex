@@ -1,10 +1,10 @@
 package com.example.akaishi.forbidden.forge.magic.visual.ancient;
 
 import com.example.akaishi.forbidden.forge.client.visual.SpellLightNodes;
-import com.ssakuracotero.umbralib.api.client.ClientVisualBudget;
-import com.ssakuracotero.umbralib.api.client.geometry.EnergyGeometry;
+import com.example.akaishi.forbidden.visual.api.client.ClientVisualBudget;
+import com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry;
 import com.example.akaishi.forbidden.forge.magic.visual.SpellVisualPainter;
-import com.ssakuracotero.umbralib.api.client.geometry.VolumeGeometry;
+import com.example.akaishi.forbidden.visual.api.client.geometry.VolumeGeometry;
 import com.example.akaishi.forbidden.forge.magic.visual.WandTipEffects;
 import com.example.akaishi.forbidden.magic.ancient.AncientSpellFx;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -18,10 +18,10 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.client.event.RenderLevelStageEvent;
+import com.example.akaishi.forbidden.visual.api.client.render.PostCompositeLayer;
 import org.joml.Quaternionf;
-import com.ssakuracotero.umbralib.api.client.FxAnchor;
-import com.ssakuracotero.umbralib.api.math.FxEnvelope;
+import com.example.akaishi.forbidden.visual.api.client.FxAnchor;
+import com.example.akaishi.forbidden.visual.api.math.FxEnvelope;
 
 /** A low, flexible tether and short packets that travel only from a confirmed drain to the wand. */
 final class AncientSiphonVisual implements AncientFxDirector.Effect {
@@ -52,16 +52,16 @@ final class AncientSiphonVisual implements AncientFxDirector.Effect {
         return pulse != null && level.getGameTime() < expiry() + FADE;
     }
 
-    @Override public void render(ClientLevel level, RenderLevelStageEvent frame, MultiBufferSource.BufferSource buffers) {
+    @Override public void render(ClientLevel level, PostCompositeLayer.Frame frame, MultiBufferSource.BufferSource buffers) {
         if (pulse == null || !(level.getEntity(pulse.casterId()) instanceof LivingEntity caster)
                 || !(level.getEntity(pulse.targetId()) instanceof LivingEntity victim)) return;
-        float partial = frame.getPartialTick();
+        float partial = frame.partialTick();
         long now = level.getGameTime();
         float clock = now - start + partial;
         float age = now - pulse.worldTick() + partial;
         float closing = FxEnvelope.smooth((now - expiry() + partial) / FADE);
         float alpha = FxEnvelope.smooth((clock + .75f) / 3) * (1 - closing);
-        Vec3 camera = frame.getCamera().getPosition();
+        Vec3 camera = frame.camera().getPosition();
         float detail = ClientVisualBudget.detailScale(level, pulse.nearest(camera));
         if (age < 0 || alpha < .02f || detail <= 0 || !caster.isAlive() || victim.isRemoved()) return;
 
@@ -69,13 +69,13 @@ final class AncientSiphonVisual implements AncientFxDirector.Effect {
         Vec3 eye = caster.getEyePosition(partial);
         if (!level.hasChunkAt(BlockPos.containing(center)) || caster.position().distanceToSqr(victim.position()) > 10.25 * 10.25
                 || !clear(level, caster, eye, center)) return;
-        PoseStack pose = frame.getPoseStack();
+        PoseStack pose = frame.poseStack();
         Vec3 tip = WandTipEffects.worldCrystalTip(level, caster.getUUID(), pulse.hand(),
-                pose, frame.getProjectionMatrix(), camera, partial);
+                pose, frame.projection(), camera, partial);
         if (tip == null) {
             var mc = Minecraft.getInstance();
             if (mc.getCameraEntity() == caster && mc.options.getCameraType().isFirstPerson()) return;
-            tip = FxAnchor.outlet(level, caster, pulse.hand(), pose, frame.getProjectionMatrix(), camera, partial);
+            tip = FxAnchor.outlet(level, caster, pulse.hand(), pose, frame.projection(), camera, partial);
         }
         // Move the extract point out to the near face; a center hidden inside the mob swallowed the contact cue.
         Vec3 toward = tip.subtract(center).normalize();
@@ -142,7 +142,7 @@ final class AncientSiphonVisual implements AncientFxDirector.Effect {
                     Mth.lerp(FxEnvelope.smooth(received / 4), .065f, .14f), received * 14, RETURN, recover * .8f);
         }
         if (head != null) SpellLightNodes.paint(this, SpellLightNodes.Style.NODE, pose, buffers,
-                head, frame.getCamera().rotation(), .14f, 1f, packetAlpha, SIPHON);
+                head, frame.camera().rotation(), .14f, 1f, packetAlpha, SIPHON);
     }
 
     private static boolean clear(ClientLevel level, LivingEntity caster, Vec3 from, Vec3 to) {

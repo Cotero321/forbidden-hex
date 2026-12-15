@@ -1,7 +1,7 @@
 package com.example.akaishi.forbidden.forge.magic.particle;
 
 import com.example.akaishi.forbidden.magic.particle.AkaishiMagicParticles;
-import com.ssakuracotero.umbralib.api.particle.MoteOptions;
+import com.example.akaishi.forbidden.visual.api.particle.MoteOptions;
 import com.example.akaishi.forbidden.magic.table.MagicIds;
 import com.example.akaishi.forbidden.magic.table.MagicSource;
 import com.example.akaishi.forbidden.magic.visual.SpellVisual;

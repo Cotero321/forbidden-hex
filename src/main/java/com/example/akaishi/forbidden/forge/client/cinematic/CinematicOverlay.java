@@ -8,10 +8,10 @@ import com.example.akaishi.forbidden.forge.client.cinematic.CinematicScreenSpace
 import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.logging.LogUtils;
-import com.ssakuracotero.umbralib.api.client.gui.GuiPrimitives;
-import com.ssakuracotero.umbralib.api.client.text.VectorFont;
-import com.ssakuracotero.umbralib.api.client.text.VectorFonts;
-import com.ssakuracotero.umbralib.api.client.text.VectorText;
+import com.example.akaishi.forbidden.visual.api.client.gui.GuiPrimitives;
+import com.example.akaishi.forbidden.visual.api.client.text.VectorFont;
+import com.example.akaishi.forbidden.visual.api.client.text.VectorFonts;
+import com.example.akaishi.forbidden.visual.api.client.text.VectorText;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -78,7 +78,6 @@ public final class CinematicOverlay implements CinematicClient.PresentationCallb
     public static void register() {
         CinematicClient.setPresentationCallbacks(INSTANCE);
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(CinematicOverlay.class);
-        net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(CinematicCueDispatcher.class);
         CinematicCueDispatcher.register();
     }
 
@@ -452,7 +451,7 @@ public final class CinematicOverlay implements CinematicClient.PresentationCallb
     }
 
     private static TextBlock layout(String text, int size, int width) {
-        VectorFont vector = !com.ssakuracotero.umbralib.api.client.VisualLibrary.settings().forceVanillaRendering()
+        VectorFont vector = !com.example.akaishi.forbidden.visual.api.client.VisualLibrary.settings().forceVanillaRendering()
                 && VectorText.availableAfterWorld() ? VectorFonts.get(FONT) : null;
         if (vector != null && (vector.textureId() < 0 || !vector.has(0x2026)
                 || !covers(vector, text))) vector = null;

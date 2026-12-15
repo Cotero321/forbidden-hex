@@ -1,9 +1,12 @@
 package com.example.akaishi.forbidden.forge.magic;
 
+import com.example.akaishi.forbidden.visual.api.client.render.PostComposite;
+import com.example.akaishi.forbidden.visual.api.client.ClientShaderCompatibility;
+import com.example.akaishi.forbidden.visual.api.client.render.SurfaceLayers;
 import com.example.akaishi.AkaishiMod;
 import com.example.akaishi.forbidden.forge.client.visual.SpellLightNodes;
-import com.ssakuracotero.umbralib.api.client.ClientVisualBudget;
-import com.ssakuracotero.umbralib.api.client.geometry.EnergyGeometry;
+import com.example.akaishi.forbidden.visual.api.client.ClientVisualBudget;
+import com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry;
 import com.example.akaishi.forbidden.forge.magic.visual.SpellVfx;
 import com.example.akaishi.forbidden.forge.magic.visual.SpellVisualEventHandler;
 import com.example.akaishi.forbidden.forge.magic.visual.SpellVisualPainter;
@@ -35,6 +38,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * 形态由核心 E 决定、配色由源与墨决定、体积由威力决定。
  */
 public class SpellProjectileRenderer extends EntityRenderer<SpellProjectile> {
+    private static final ResourceLocation HOST = new ResourceLocation(AkaishiMod.MOD_ID, "spell_projectile");
 
     /** 环绕微光的颗数（绕弹体旋转的小光点） */
     private static final int ORBIT_MOTES = 3;
@@ -111,9 +115,13 @@ public class SpellProjectileRenderer extends EntityRenderer<SpellProjectile> {
     @Override
     public void render(SpellProjectile entity, float entityYaw, float partialTick, PoseStack poseStack,
             MultiBufferSource buffers, int packedLight) {
-        if (entity.wandVisualHand() != null && entity.tickCount < WAND_LAUNCH_TICKS
-                && SpellVisualEventHandler.INSTANCE.deferWandBolt(entity)) return;
-        paintAt(entity, partialTick, poseStack, buffers, 1f, 1f);
+        if (entity.wandVisualHand() != null && entity.tickCount < WAND_LAUNCH_TICKS) {
+            // The launch already has a world pass. Never enqueue it from a shadow view as well.
+            if (PostComposite.deferred() && ClientShaderCompatibility.shadowPass()) return;
+            if (SpellVisualEventHandler.INSTANCE.deferWandBolt(entity)) return;
+        }
+        SurfaceLayers.posed(HOST, poseStack, buffers, (pose, target) ->
+                paintAt(entity, partialTick, pose, target, 1f, 1f));
     }
 
     public void paintAt(SpellProjectile entity, float partialTick, PoseStack poseStack,

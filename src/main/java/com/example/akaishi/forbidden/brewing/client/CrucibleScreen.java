@@ -5,7 +5,7 @@ import com.example.akaishi.forbidden.brewing.CrucibleInventory;
 import com.example.akaishi.forbidden.brewing.CrucibleMenu;
 import com.example.akaishi.forbidden.forge.gui.MachineScreen;
 import com.example.akaishi.forbidden.forge.gui.RitualGlyphs;
-import com.ssakuracotero.umbralib.api.client.gui.GuiPrimitives;
+import com.example.akaishi.forbidden.visual.api.client.gui.GuiPrimitives;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;

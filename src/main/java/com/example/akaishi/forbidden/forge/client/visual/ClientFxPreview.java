@@ -1,7 +1,7 @@
 package com.example.akaishi.forbidden.forge.client.visual;
 
 import com.example.akaishi.AkaishiMod;
-import com.ssakuracotero.umbralib.api.client.geometry.EnergyGeometry;
+import com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry;
 import com.example.akaishi.forbidden.magic.visual.SpellCircleAnimation;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -19,10 +19,6 @@ import net.minecraft.world.phys.Vec3;
 import com.example.akaishi.forbidden.magic.particle.AkaishiMagicParticles;
 import com.example.akaishi.forbidden.magic.table.MagicSource;
 import com.example.akaishi.forbidden.magic.visual.SpellCarrierForm;
-import net.minecraft.client.renderer.LevelRenderer;
-import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.core.BlockPos;
-import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import com.example.akaishi.forbidden.ritual.RitualLayout;
@@ -32,22 +28,25 @@ import java.util.List;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
 import net.minecraftforge.client.event.RegisterClientCommandsEvent;
-import net.minecraftforge.client.event.RenderLevelStageEvent;
+import com.example.akaishi.forbidden.visual.api.client.render.PostComposite;
+import com.example.akaishi.forbidden.visual.api.client.render.PostCompositeLayer;
+import net.minecraft.resources.ResourceLocation;
+import com.mojang.brigadier.arguments.FloatArgumentType;
+import com.mojang.brigadier.arguments.IntegerArgumentType;
+import com.mojang.brigadier.arguments.StringArgumentType;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.loading.FMLEnvironment;
-import com.ssakuracotero.umbralib.api.client.ClientVisualBudget;
-import com.ssakuracotero.umbralib.api.emission.FxEmission;
-import com.ssakuracotero.umbralib.api.client.geometry.PathRibbon;
-import com.ssakuracotero.umbralib.api.client.render.VisualFxRenderer;
-import com.ssakuracotero.umbralib.api.client.render.VisualMaterials;
-import com.ssakuracotero.umbralib.api.client.geometry.VisualPulseRenderer;
-import com.ssakuracotero.umbralib.api.client.render.VisualSigilRenderer;
-import com.ssakuracotero.umbralib.api.math.FxEnvelope;
-import com.ssakuracotero.umbralib.api.math.VisualColor;
-import com.ssakuracotero.umbralib.api.particle.GlowMoteOptions;
-import org.joml.Quaternionf;
+import com.example.akaishi.forbidden.visual.api.client.ClientVisualBudget;
+import com.example.akaishi.forbidden.visual.api.emission.FxEmission;
+import com.example.akaishi.forbidden.visual.api.client.geometry.PathRibbon;
+import com.example.akaishi.forbidden.visual.api.client.render.VisualFxRenderer;
+import com.example.akaishi.forbidden.visual.api.client.render.VisualMaterials;
+import com.example.akaishi.forbidden.visual.api.client.geometry.VisualPulseRenderer;
+import com.example.akaishi.forbidden.visual.api.client.render.VisualSigilRenderer;
+import com.example.akaishi.forbidden.visual.api.math.VisualColor;
+import com.example.akaishi.forbidden.visual.api.particle.GlowMoteOptions;
 
 @Mod.EventBusSubscriber(modid = AkaishiMod.MOD_ID, value = Dist.CLIENT)
 public final class ClientFxPreview {
@@ -62,7 +61,7 @@ public final class ClientFxPreview {
     private static final VisualPulseRenderer.Profile RITUAL_BACKLASH_PULSE =
             new VisualPulseRenderer.Profile(6f, 1.4f, 28, 0x9B7CEB, 0xC1798E);
     /** 祭品吸入代表稿（视觉规格.md 第 6 条）：20 tick 飞行 + 6 tick 落点汇聚。只在本地客户端演示。 */
-    private static final int ABSORB_FLIGHT_TICKS = 20;
+    private static final int ABSORB_FLIGHT_TICKS = RitualOfferingFlight.TICKS;
     private static final int ABSORB_SETTLE_TICKS = 6;
     private static final int SOURCE_VIOLET = 0x9B7CEB;
     /** 稳固物连线代表稿（视觉规格.md 第 10 条）：红色召雷仪式，16 槽交替摆对口/不对口的非底座稳固物。 */
@@ -149,13 +148,7 @@ public final class ClientFxPreview {
 
         /** 二次贝塞尔，中点抬高 0.6 格；进度二次缓入：起步慢、后段加速。 */
         Vec3 absorbPoint(float age) {
-            double s = Math.max(0d, Math.min(1d, age / ABSORB_FLIGHT_TICKS));
-            double t = s * s;
-            Vec3 a = pedestalPoint();
-            Vec3 b = corePoint();
-            Vec3 m = a.add(b).scale(0.5d).add(0d, 0.6d, 0d);
-            double u = 1d - t;
-            return a.scale(u * u).add(m.scale(2d * u * t)).add(b.scale(t * t));
+            return RitualOfferingFlight.point(pedestalPoint(), corePoint(), age);
         }
     }
 
@@ -165,6 +158,33 @@ public final class ClientFxPreview {
     public static void register(RegisterClientCommandsEvent event) {
         if (FMLEnvironment.production) return;
         event.getDispatcher().register(Commands.literal("fh_vfx_preview")
+                .then(Commands.literal("studio").executes(ctx -> studio(false, true)))
+                .then(Commands.literal("timeline")
+                        .executes(ctx -> display(FxStudio.status()))
+                        .then(Commands.literal("start").executes(ctx -> studio(false, false)))
+                        .then(Commands.literal("record").executes(ctx -> {
+                            var level = Minecraft.getInstance().level;
+                            if (level == null) return 0;
+                            active = null;
+                            FxStudio.stop();
+                            RitualReplay.arm(level);
+                            return display(List.of(RitualReplay.status()));
+                        }))
+                        .then(Commands.literal("discard").executes(ctx -> {
+                            FxStudio.stop();
+                            RitualReplay.reset();
+                            return 1;
+                        }))
+                        .then(Commands.literal("replay").executes(ctx -> studio(true, true)))
+                        .then(Commands.literal("play").executes(ctx -> control(() -> FxStudio.play(true))))
+                        .then(Commands.literal("pause").executes(ctx -> control(() -> FxStudio.play(false))))
+                        .then(Commands.literal("step").executes(ctx -> control(() -> FxStudio.seek(FxStudio.time() + 1))))
+                        .then(Commands.literal("loop").executes(ctx -> control(() -> FxStudio.loop = !FxStudio.loop)))
+                        .then(Commands.literal("edit").executes(ctx -> control(FxStudio::show)))
+                        .then(Commands.literal("speed").then(Commands.argument("rate", FloatArgumentType.floatArg(.1f, 2))
+                                .executes(ctx -> control(() -> FxStudio.speed = FloatArgumentType.getFloat(ctx, "rate")))))
+                        .then(Commands.literal("seek").then(Commands.argument("tick", IntegerArgumentType.integer(0, 1200))
+                                .executes(ctx -> control(() -> FxStudio.seek(IntegerArgumentType.getInteger(ctx, "tick")))))))
                 .then(Commands.literal("slash").executes(context -> start(Style.SLASH)))
                 .then(Commands.literal("flow").executes(context -> start(Style.FLOW)))
                 .then(Commands.literal("pulse")
@@ -189,20 +209,93 @@ public final class ClientFxPreview {
                                 .then(Commands.literal("structure").executes(context -> hold(0xC58B3A)))
                                 .then(Commands.literal("condition").executes(context -> hold(0x7F95B5)))
                                 .then(Commands.literal("no_offering").executes(context -> hold(0xC9B37A)))))
+                .then(Commands.literal("trace").executes(ctx -> trace("", 1))
+                        .then(Commands.argument("filter", StringArgumentType.word())
+                                .executes(ctx -> trace(StringArgumentType.getString(ctx, "filter"), 1))
+                                .then(Commands.argument("page", IntegerArgumentType.integer(1, 100))
+                                        .executes(ctx -> trace(StringArgumentType.getString(ctx, "filter"),
+                                                IntegerArgumentType.getInteger(ctx, "page")))))
+                        .then(Commands.literal("start").executes(ctx -> display(PostComposite.diagnostics(true)))))
+                .then(Commands.literal("material")
+                        .then(Commands.literal("export").executes(ctx -> exportMaterial()))
+                        .then(Commands.literal("reset").executes(ctx -> {
+                            VisualMaterials.clearPreview();
+                            return display(List.of(VisualMaterials.status()));
+                        }))
+                        .then(Commands.argument("id", StringArgumentType.word())
+                                .executes(ctx -> material(StringArgumentType.getString(ctx, "id"), null, 0f))
+                                .then(Commands.argument("control", StringArgumentType.word())
+                                        .then(Commands.argument("value", FloatArgumentType.floatArg(-64, 64))
+                                                .executes(ctx -> material(StringArgumentType.getString(ctx, "id"),
+                                                        StringArgumentType.getString(ctx, "control"),
+                                                        FloatArgumentType.getFloat(ctx, "value")))))))
                 .then(Commands.literal("budget").executes(context -> budget()))
                 .then(Commands.literal("stop").executes(context -> {
                     active = null;
+                    FxStudio.stop();
+                    RitualReplay.finish();
                     return 1;
                 })));
     }
 
     /** Read-only budget/compatibility snapshot; prints to local chat and never changes budgets or effects. */
     private static int budget() {
+        return display(ClientVisualBudget.diagnostics());
+    }
+
+    private static int trace(String filter, int page) {
+        var lines = PostComposite.diagnostics(false);
+        if (lines.isEmpty()) return 0;
+        var rows = java.util.stream.Stream.concat(lines.stream().skip(1), VisualMaterials.errors().stream())
+                .filter(line -> filter.equals("all") || line.contains(filter)).toList();
+        int pages = Math.max(1, (rows.size() + 6) / 7);
+        if (page > pages) return display(List.of("Pages: 1.." + pages));
+        display(List.of(lines.get(0), "trace " + page + "/" + pages + " rows=" + rows.size()));
+        return display(rows.subList((page - 1) * 7, Math.min(rows.size(), page * 7)));
+    }
+
+    private static int exportMaterial() {
+        try {
+            return display(List.of("resourcepacks/" + VisualMaterials.exportPreview().getFileName()));
+        } catch (java.io.IOException | IllegalStateException | IllegalArgumentException error) {
+            display(List.of("Export failed: " + error.getMessage()));
+            return 0;
+        }
+    }
+
+    private static int material(String id, String name, float value) {
+        try {
+            ResourceLocation key = ResourceLocation.tryBuild(AkaishiMod.MOD_ID, id);
+            if (key == null) throw new IllegalArgumentException("Invalid material name");
+            if (name != null) VisualMaterials.preview(key, name, value);
+            return display(VisualMaterials.inspect(key));
+        } catch (IllegalArgumentException error) {
+            display(List.of(error.getMessage()));
+            return 0;
+        }
+    }
+
+    private static int display(List<String> lines) {
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft.player == null) return 0;
-        for (String line : ClientVisualBudget.diagnostics()) {
+        for (String line : lines) {
             minecraft.player.displayClientMessage(Component.literal("[fh vfx] " + line), false);
         }
+        return 1;
+    }
+
+    private static int studio(boolean replay, boolean screen) {
+        if (!FxStudio.start(replay, screen)) {
+            display(List.of(RitualReplay.status()));
+            return 0;
+        }
+        active = null;
+        return 1;
+    }
+
+    private static int control(Runnable action) {
+        if (!FxStudio.active()) return 0;
+        action.run();
         return 1;
     }
 
@@ -221,6 +314,7 @@ public final class ClientFxPreview {
     private static int start(Style style, double distance) {
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft.level == null || minecraft.player == null) return 0;
+        FxStudio.stop();
         Vec3 look = minecraft.player.getLookAngle();
         Vec3 forward = new Vec3(look.x, 0d, look.z).normalize();
         if (forward.lengthSqr() < 0.5d) forward = Vec3.directionFromRotation(0f, minecraft.player.getYRot());
@@ -239,13 +333,16 @@ public final class ClientFxPreview {
 
     @SubscribeEvent
     public static void logout(ClientPlayerNetworkEvent.LoggingOut event) {
+        if (!FMLEnvironment.production) FxStudio.logout();
         active = null;
     }
 
     @SubscribeEvent
     public static void tick(TickEvent.ClientTickEvent event) {
+        if (event.phase != TickEvent.Phase.END) return;
+        if (!FMLEnvironment.production) FxStudio.tick();
         Preview preview = active;
-        if (event.phase != TickEvent.Phase.END || preview == null) return;
+        if (preview == null) return;
         long elapsed = preview.level().getGameTime() - preview.start();
         if (preview.level() != Minecraft.getInstance().level || elapsed < 0 || elapsed >= preview.duration()) {
             active = null;
@@ -311,17 +408,26 @@ public final class ClientFxPreview {
         }
     }
 
-    @SubscribeEvent
-    public static void render(RenderLevelStageEvent event) {
+    public static void registerWorld() {
+        if (!FMLEnvironment.production) {
+            PostComposite.registerWorld(new ResourceLocation(AkaishiMod.MOD_ID, "fx_preview"),
+                    () -> active != null || FxStudio.active(), ClientFxPreview::render);
+        }
+    }
+
+    private static void render(PostCompositeLayer.Frame event) {
+        if (FxStudio.active()) {
+            FxStudio.draw(event);
+            return;
+        }
         Preview preview = active;
-        if (preview == null || event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES
-                || Minecraft.getInstance().level != preview.level()) return;
-        float age = preview.level().getGameTime() - preview.start() + event.getPartialTick();
+        if (preview == null || event.level() != preview.level()) return;
+        float age = preview.level().getGameTime() - preview.start() + event.partialTick();
         if (age < 0f || age >= preview.duration()) return;
         float detail = VisualFxRenderer.detailScale(preview.level(), preview.center());
         if (detail <= 0f) return;
-        PoseStack pose = event.getPoseStack();
-        Vec3 offset = preview.center().subtract(event.getCamera().getPosition());
+        PoseStack pose = event.poseStack();
+        Vec3 offset = preview.center().subtract(event.camera().getPosition());
         if (preview.style() == Style.STABILIZERS) return; // v3：全部是粒子，在 tick 里生成
         if (preview.style() == Style.HOLD) {
             holdRing(pose, offset, age, detail);
@@ -330,7 +436,7 @@ public final class ClientFxPreview {
         if (preview.style() == Style.CHANNEL) return; // 供能只有粒子，在 tick 里生成
         if (preview.style() == Style.PULSE_BACKLASH && !legacyV3) return; // v4：反冲全部是光尘，在 tick 里生成
         if (preview.style() == Style.ABSORB) {
-            if (age < ABSORB_FLIGHT_TICKS) absorbItem(preview, pose, event.getCamera().getPosition(), age);
+            if (age < ABSORB_FLIGHT_TICKS) absorbItem(preview, pose, event.camera().getPosition(), age);
             return;
         }
         if (preview.style() == Style.PULSE_GROUND || preview.style() == Style.PULSE_IMPACT
@@ -467,24 +573,9 @@ public final class ClientFxPreview {
         }
     }
 
-    /** 吸入主形：物品本身，原版 FIXED 渲染；缩放 0.45 → 0.12，与位置同一条缓入曲线。 */
     private static void absorbItem(Preview preview, PoseStack pose, Vec3 camera, float age) {
-        double s = Math.max(0d, Math.min(1d, age / ABSORB_FLIGHT_TICKS));
-        float scale = (float) (0.45d + (0.12d - 0.45d) * s * s);
-        Vec3 at = preview.absorbPoint(age);
-        Vec3 offset = at.subtract(camera);
-        int light = LevelRenderer.getLightColor(preview.level(), BlockPos.containing(at));
-        pose.pushPose();
-        try {
-            pose.translate(offset.x, offset.y, offset.z);
-            pose.mulPose(Axis.YP.rotationDegrees(age * 18f));
-            pose.scale(scale, scale, scale);
-            Minecraft.getInstance().getItemRenderer().renderStatic(preview.item(), ItemDisplayContext.FIXED, light,
-                    OverlayTexture.NO_OVERLAY, pose, BUFFER, preview.level(), 0);
-        } finally {
-            pose.popPose();
-            BUFFER.endBatch();
-        }
+        RitualOfferingFlight.draw(preview.level(), BUFFER, pose, camera, preview.item(),
+                preview.pedestalPoint(), preview.corePoint(), age, !legacyV3);
     }
 
     private static boolean matchedDemo(RitualStabilizerKind kind) {

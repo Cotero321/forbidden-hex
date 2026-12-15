@@ -8,7 +8,7 @@ import com.example.akaishi.forbidden.forge.boss.agaitolos.AgaitolosRenderer;
 import com.example.akaishi.forbidden.forge.boss.chimera.ChimeraRenderer;
 import com.example.akaishi.forbidden.forge.boss.chimera.ChimeraHeadRenderer;
 import com.example.akaishi.forbidden.forge.client.AkaishiDeepSeaFogHandler;
-import com.ssakuracotero.umbralib.api.client.post.ClientPostEffects;
+import com.example.akaishi.forbidden.visual.api.client.post.ClientPostEffects;
 import com.example.akaishi.forbidden.forge.client.AkaishiUnnameableHandler;
 import com.example.akaishi.forbidden.forge.client.AkaishiUnnameableOverlay;
 import com.example.akaishi.forbidden.forge.client.UnnameableAtmosphere;
@@ -78,19 +78,19 @@ public final class AkaishiForbiddenClientSetup {
     public static void register() {
         com.example.akaishi.forbidden.forge.client.visual.SageItemSurfaces.registerItems();
         com.example.akaishi.forbidden.forge.client.cinematic.CinematicOverlay.register();
-        // 远古剑的挥砍表现挂到 UmbralLib 的通用挥砍阶段；动作、拖尾、判定仍全部在本体。
-        com.ssakuracotero.umbralib.api.client.swing.WeaponSwingRenderer.register(
+        // 远古剑的挥砍表现挂到 本体视觉库 的通用挥砍阶段；动作、拖尾、判定仍全部在本体。
+        com.example.akaishi.forbidden.visual.api.client.swing.WeaponSwingRenderer.register(
                 com.example.akaishi.forbidden.wand.AkaishiWandItems.ancientStanceBlade.get(),
                 new com.example.akaishi.forbidden.forge.magic.visual.ancient.AncientBladeSwingAnimation());
-        // 禁忌秘典手持翻书：同样借 UmbralLib 的第一人称阶段（只取调用时机），托书姿势、书模型与动画全部在本体。
-        com.ssakuracotero.umbralib.api.client.swing.WeaponSwingRenderer.register(
+        // 禁忌秘典手持翻书：同样借 本体视觉库 的第一人称阶段（只取调用时机），托书姿势、书模型与动画全部在本体。
+        com.example.akaishi.forbidden.visual.api.client.swing.WeaponSwingRenderer.register(
                 com.example.akaishi.forbidden.item.AkaishiCodexItems.forbiddenCodex.get(),
                 new com.example.akaishi.forbidden.forge.client.codex.CodexBookSwingAnimation());
         com.example.akaishi.forbidden.item.AkaishiCodexItem.installHeldToggle(
                 com.example.akaishi.forbidden.forge.client.codex.CodexHeldBook::toggle);
         com.example.akaishi.forbidden.forge.client.codex.CodexHeldBook.register(MinecraftForge.EVENT_BUS);
         // 视觉库锚点的法杖出口采样由法杖内容提供（世界渲染前装入；未装入时走身体相对回退）。
-        com.ssakuracotero.umbralib.api.client.FxAnchor.setOutletSampler(
+        com.example.akaishi.forbidden.visual.api.client.FxAnchor.setOutletSampler(
                 com.example.akaishi.forbidden.forge.magic.visual.WandTipEffects::worldTip);
         com.example.akaishi.forbidden.block.entity.AkaishiMotherAltarBlockEntity.installClientAmbience(
                 com.example.akaishi.forbidden.forge.sound.AltarAmbienceSounds.INSTANCE::refresh);
@@ -101,6 +101,7 @@ public final class AkaishiForbiddenClientSetup {
         com.example.akaishi.forbidden.magic.particle.AkaishiMagicParticles.setLocalParticleGate(
                 com.example.akaishi.forbidden.forge.client.visual.ForbiddenVisualBudgets.SPELL::reserveLocal);
         MinecraftForge.EVENT_BUS.register(com.example.akaishi.forbidden.forge.magic.visual.ProjectileTrailEffects.INSTANCE);
+        com.example.akaishi.forbidden.forge.magic.visual.ProjectileTrailEffects.INSTANCE.registerWorld();
         com.example.akaishi.forbidden.boss.agaitolos.entity.AgaitolosHexOrb.setClientImpactHandler(
                 com.example.akaishi.forbidden.forge.magic.visual.ProjectileTrailEffects.INSTANCE::hexOrbBurst);
         // 咒核镶嵌按键的运行期部分：forge 总线消费点击 + 把真实键名注入 tooltip 提示。
@@ -180,6 +181,8 @@ public final class AkaishiForbiddenClientSetup {
         com.example.akaishi.forbidden.forge.client.visual.SpellLightNodes.register();
         com.example.akaishi.forbidden.forge.magic.visual.ancient.AncientFxDirector.register();
         com.example.akaishi.forbidden.forge.magic.visual.rework.ReworkFxDirector.register();
+        com.example.akaishi.forbidden.forge.client.visual.RitualClientFx.registerWorld();
+        com.example.akaishi.forbidden.forge.client.visual.ClientFxPreview.registerWorld();
         com.example.akaishi.forbidden.forge.magic.visual.ancient.AncientFxDirector.registerRecipe(
                 com.example.akaishi.forbidden.magic.ancient.AncientSpell.HOMING_MISSILES,
                 com.example.akaishi.forbidden.forge.magic.visual.ancient.arc.AncientMissileVisual::new);
@@ -209,7 +212,7 @@ public final class AkaishiForbiddenClientSetup {
                 com.example.akaishi.forbidden.forge.client.visual.RitualClientFx.INSTANCE);
         // 深海视野锁定：主世界海洋群系 Y<0 时大幅收拢雾距并染深水色
         MinecraftForge.EVENT_BUS.register(AkaishiDeepSeaFogHandler.INSTANCE);
-        // 低理智和不可名状后处理由同一调度器管理所有权与优先级；内容定义注册到 UmbralLib 调度器（事件由库自行挂接）。
+        // 低理智和不可名状后处理由同一调度器管理所有权与优先级；内容定义注册到 本体视觉库 调度器（事件由库自行挂接）。
         com.example.akaishi.forbidden.forge.client.ForbiddenPostEffects.register();
         // 相机滚转/抖动与 FOV 脉动继续复用同一个只读强度源。
         if (UnnameableAtmosphere.LEGACY) {

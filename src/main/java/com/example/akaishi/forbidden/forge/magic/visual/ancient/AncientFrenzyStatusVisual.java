@@ -5,16 +5,16 @@ import com.example.akaishi.forbidden.forge.client.visual.ForbiddenVisualShaders;
 import com.example.akaishi.forbidden.magic.ancient.AncientSpellFx;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.ssakuracotero.umbralib.api.client.geometry.EnergyGeometry;
-import com.ssakuracotero.umbralib.api.client.render.ClientVisualShaders;
-import com.ssakuracotero.umbralib.api.client.render.EnergyRenderTypes;
+import com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry;
+import com.example.akaishi.forbidden.visual.api.client.render.ClientVisualShaders;
+import com.example.akaishi.forbidden.visual.api.client.render.EnergyRenderTypes;
 import com.mojang.math.Axis;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.client.event.RenderLevelStageEvent;
+import com.example.akaishi.forbidden.visual.api.client.render.PostCompositeLayer;
 import org.joml.Matrix4f;
 
 /**
@@ -34,12 +34,12 @@ final class AncientFrenzyStatusVisual {
 
     private AncientFrenzyStatusVisual() { }
 
-    static boolean render(RenderLevelStageEvent frame, MultiBufferSource buffers, AncientSpellFx event,
+    static boolean render(PostCompositeLayer.Frame frame, MultiBufferSource buffers, AncientSpellFx event,
                           LivingEntity target, Vec3 head, Vec3 chest, double now, float age, float alpha,
                           float detail, int ink) {
         if (!ClientVisualShaders.available(ForbiddenVisualShaders.FRENZY_WAVE)) return false;
-        Vec3 camera = frame.getCamera().getPosition();
-        PoseStack pose = frame.getPoseStack();
+        Vec3 camera = frame.camera().getPosition();
+        PoseStack pose = frame.poseStack();
         if (event.phase() == AncientSpellFx.Phase.HIT) {
             if (age < 4) swing(buffers, pose.last().pose(), camera, event, chest, age);
             return true;
@@ -58,13 +58,13 @@ final class AncientFrenzyStatusVisual {
         return true;
     }
 
-    private static void facing(PoseStack pose, RenderLevelStageEvent frame, MultiBufferSource buffers,
+    private static void facing(PoseStack pose, PostCompositeLayer.Frame frame, MultiBufferSource buffers,
                                ResourceLocation material, Vec3 at, float size, float spin, float alpha, int rgb) {
         if (size <= .01f || alpha <= .01f) return;
-        Vec3 camera = frame.getCamera().getPosition();
+        Vec3 camera = frame.camera().getPosition();
         pose.pushPose();
         pose.translate(at.x - camera.x, at.y - camera.y, at.z - camera.z);
-        pose.mulPose(frame.getCamera().rotation());
+        pose.mulPose(frame.camera().rotation());
         pose.mulPose(Axis.ZP.rotation(spin));
         EnergyGeometry.texturedQuad(buffers.getBuffer(EnergyRenderTypes.material(material, EnergyGeometry.WHITE)),
                 pose.last().pose(), size, Mth.clamp(alpha, 0, 1), red(rgb), green(rgb), blue(rgb));
