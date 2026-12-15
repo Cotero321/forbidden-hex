@@ -109,7 +109,6 @@ public final class ReworkDirectCasts {
                     cleanse=label.equals(WordKey.CLEANSE.label()),shift=label.equals(WordKey.SHIFT.label());
             boolean guard=label.equals(WordKey.GUARD_LINK.label()),conceal=label.equals(WordKey.CONCEAL.label()),
                     sense=label.equals(WordKey.SENSE.label()),screen=label.equals(WordKey.SCREEN.label());
-            boolean selfWord=empower||recoil||cleanse||shift||guard||conceal||sense||screen;
             boolean siphon=label.equals(WordKey.SIPHON.label());
             boolean decoy=label.equals(WordKey.DECOY.label());
             // 断 (Q1=A/Q2=B): 附断 walks the priority table; 我断 ends only the caster's own 屏/影 and spends no point.
@@ -176,6 +175,7 @@ public final class ReworkDirectCasts {
             boolean control=ReworkControl.supported(effect.word().label());
             boolean committed=engine.deliver(ticket,now,()->{
                 var contact=cast.target.getBoundingBox().getCenter();
+                boolean restored=false;
                 float before=cast.target.getHealth();
                 if (erode) {
                     applied[0]=ReworkErode.apply(cast.caster,origin,cast.target,amount,effect,now,ExactValue.ZERO)
@@ -221,7 +221,7 @@ public final class ReworkDirectCasts {
                     applied[0] = hit.accepted();
                     observed[0]=Math.max(0,before-cast.target.getHealth());
                     // 汲 (Q2=A): one direct pulse per session, so the whole 2HP cap is still free here.
-                    if (siphon && applied[0]) ReworkSiphon.restore(cast.caster,effect,cast.target,hit.primaryLoss(),0);
+                    if (siphon && applied[0]) restored=ReworkSiphon.restore(cast.caster,effect,cast.target,hit.primaryLoss(),0)>0;
                 } else if (effect.word().label().equals(WordKey.WARD.label())) {
                     applied[0]=cast.state.reworkWard().install(cast.session.intent(),payload.amount(),effect.output().finalDurationTicks(),now);
                     com.example.akaishi.forbidden.magic.visual.WardVisualEvents.flush(cast.caster,cast.state.reworkWard(),net.minecraft.world.phys.Vec3.ZERO);
@@ -236,7 +236,14 @@ public final class ReworkDirectCasts {
                     if (observed[0]<=0 && (effect.word().label().equals(WordKey.HEAL.label()) || applied[0] && (effect.word().label().equals(WordKey.STRIKE.label()) || siphon))) return;
                     var phase=!applied[0]?ReworkCastFx.Phase.RESISTED:effect.word().label().equals(WordKey.STRIKE.label()) || siphon
                             ?ReworkCastFx.Phase.HIT:ReworkCastFx.Phase.APPLIED;
-                    stream.emit(phase,shift && applied[0]?cast.caster.getBoundingBox().getCenter():contact,cast.target.getId(),control||erode||selfWord||sever?(applied[0]?1:0):Math.min(1,observed[0]/nativeAmount),(short)0);
+                    if (shift && applied[0]) {
+                        stream.emitFrom(contact,phase,cast.caster.getBoundingBox().getCenter(),cast.target.getId(),1,(short)0);
+                    } else {
+                        // A successful state installation (including 影) need not change any HP.
+                        boolean measured = label.equals(WordKey.HEAL.label()) || label.equals(WordKey.STRIKE.label()) || siphon;
+                        float ratio = !applied[0] ? 0 : measured ? Math.min(1,observed[0]/nativeAmount) : 1;
+                        stream.emit(phase,contact,cast.target.getId(),ratio,restored ? ReworkCastFx.SIPHON_RESTORED : (short)0);
+                    }
                     if (applied[0] && shift) stream.sound(ReworkCastFx.Sound.SHIFT_DEPART,contact);
                     if (applied[0] && sense) stream.sound(ReworkCastFx.Sound.SENSE_FOUND,senseTargets.get(0).getBoundingBox().getCenter());
                 }

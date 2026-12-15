@@ -178,7 +178,8 @@ final class ReworkFields {
         if (bind(f)) leave(f, anchor, now);
         int k = due(f, now);
         if (k >= 0) {
-            f.fx.emit(ReworkCastFx.Phase.PULSE, anchor, -1, 1f, (short) k);
+            if (f.follow == null || !f.follow.isInvisible() && !ReworkStealth.hiddenBySupportedConcealment(f.follow))
+                f.fx.emit(ReworkCastFx.Phase.PULSE, anchor, f.follow == null ? -1 : f.follow.getId(), 1f, (short) k);
             var pulse = f.effect.schedule().pulses().get(k);
             int slice = (int) Math.max(1, Math.min(pulse.localWindowTicks(), f.end - now));
             var shares = ReworkPlacements.select(f.caster, anchor, f.effect, pulseShare(f, k), f.single, f.facing, null, f.carrier);
@@ -306,7 +307,8 @@ final class ReworkFields {
         int cap = f.single ? 1 : f.effect.spatial().targetCapacity();
         if (f.front == null) { // Paid tick: the band starts on the anchor.
             f.front = f.anchor;
-            f.fx.emit(ReworkCastFx.Phase.PULSE, f.front, -1, 1f, (short) 0);
+            f.fx.emitFrom(f.front.subtract(f.facing), ReworkCastFx.Phase.PULSE, f.front,
+                    ReworkCastFx.FIELD_GEOMETRY, 1f, (short) 0);
             sweep(f, engine, f.front, f.front, cap, now);
             return f.waveHits < cap && f.travelMax > 1e-9;
         }
@@ -324,6 +326,7 @@ final class ReworkFields {
             return false;
         } // Wall/cliff/unload: stop.
         Vec3 to = new Vec3(next.x, y, next.z);
+        f.fx.trace(f.front, to, 0);
         sweep(f, engine, f.front, to, cap, now);
         f.front = to; f.travelled += step;
         return f.waveHits < cap && f.travelled + 1e-9 < f.travelMax;
@@ -421,6 +424,7 @@ final class ReworkFields {
         var ticket = engine.reserveContact(f.carrier, f.effect.word().id(), k, 0, target.getUUID(), cost, now);
         if (ticket == null) return false;
         boolean[] ok = {false};
+        float previousHealing = f.healed;
         final ExactValue paid = cost;
         boolean committed = engine.deliverContact(ticket, now, () -> {
             float amount = ReworkWorldAmounts.hp(paid);
@@ -448,7 +452,8 @@ final class ReworkFields {
         f.spent = f.spent.add(cost);
         if (ok[0]) f.landed++;
         var phase = !ok[0] ? ReworkCastFx.Phase.RESISTED : bind || heal || erode ? ReworkCastFx.Phase.APPLIED : ReworkCastFx.Phase.HIT;
-        f.fx.emit(phase, target.getBoundingBox().getCenter(), target.getId(), ok[0] ? 1f : 0f, (short) k);
+        short reason = siphon ? (f.healed > previousHealing ? ReworkCastFx.SIPHON_RESTORED : (short) 0) : (short) k;
+        f.fx.emit(phase, target.getBoundingBox().getCenter(), target.getId(), ok[0] ? 1f : 0f, reason);
         return true;
     }
 

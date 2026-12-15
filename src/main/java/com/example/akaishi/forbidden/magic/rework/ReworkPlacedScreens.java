@@ -162,6 +162,7 @@ public final class ReworkPlacedScreens {
             if (owner.serverLevel() != level) continue;
             long now = ReworkServerSessions.clock(owner);
             if (!s.live(now) || !level.isLoaded(BlockPos.containing(s.center()))) continue;
+            s.syncViewers(s.center());
             double r = s.halfWidth() + SWEEP_MARGIN;
             Vec3 c = s.center();
             var box = new AABB(c.x - r, c.y - SWEEP_MARGIN, c.z - r, c.x + r, c.y + s.height() + SWEEP_MARGIN, c.z + r);
@@ -177,6 +178,7 @@ public final class ReworkPlacedScreens {
             if (owner.serverLevel() != level) continue;
             long now = ReworkServerSessions.clock(owner);
             if (!cage.live(now) || cage.dimension != level.dimension() || !level.isLoaded(BlockPos.containing(cage.center))) continue;
+            if (cage.visuals != null) cage.visuals.syncScreen(cage.center);
             var box = new AABB(cage.center, cage.center).inflate(cage.radius + SWEEP_MARGIN);
             for (Projectile p : level.getEntitiesOfClass(Projectile.class, box)) {
                 if (!cage.live(now)) break;

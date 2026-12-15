@@ -13,9 +13,10 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 
-import java.util.UUID;
-import java.util.HashSet;
+import java.util.Collections;
+import java.util.IdentityHashMap;
 import java.util.Set;
+import java.util.UUID;
 import java.util.function.Consumer;
 
 public record ReworkCastFx(UUID session, int revision, Phase phase, long worldTick, int casterId,
@@ -209,7 +210,9 @@ public record ReworkCastFx(UUID session, int revision, Phase phase, long worldTi
     }
 
     private static void sendLocal(ServerLevel level, Vec3 contact, ReworkCastFx event) {
+        var hidden = hiddenRecipient(level, event);
         for (var viewer : level.players()) {
+            if (!maySee(viewer, event.casterId(), hidden)) continue;
             if (viewer.connection == null || viewer.distanceToSqr(contact) > 96d * 96d) continue;
             try {
                 if (!ReworkPresentationProtocol.supported(viewer)) continue;
@@ -220,6 +223,23 @@ public record ReworkCastFx(UUID session, int revision, Phase phase, long worldTi
                 LogUtils.getLogger().warn("Could not send spell contact feedback", failure);
             }
         }
+    }
+
+    private static boolean maySee(ServerPlayer viewer, int casterId, LivingEntity hidden) {
+        return hidden == null || viewer == hidden
+                || viewer.getId() == casterId && ReworkStealth.revealedTo(viewer, hidden);
+    }
+
+    // TRACE encodes a branch in targetId, not an entity. Only personal receipts
+    // can locate a hidden body. Field boundaries and other recipients remain public.
+    private static LivingEntity hiddenRecipient(ServerLevel level, ReworkCastFx event) {
+        if (event.targetId() < 0 || event.targetId() == event.casterId()) return null;
+        return switch (event.phase()) {
+            case PULSE, HIT, APPLIED, RESISTED, EROSION, LINK, SOUND ->
+                    level.getEntity(event.targetId()) instanceof LivingEntity target
+                            && ReworkStealth.hiddenBySupportedConcealment(target) ? target : null;
+            default -> null;
+        };
     }
 
     /** One settled world event, with no core snapshot or visual cue. Never called by generic state cleanup. */
@@ -258,7 +278,11 @@ public record ReworkCastFx(UUID session, int revision, Phase phase, long worldTi
         private final boolean resultsOnly;
         private final boolean channel;
         private boolean channelCommitted;
-        private final Set<UUID> observers = new HashSet<>();
+        private boolean settledOnce;
+        private boolean failed;
+        private ReworkCastFx screenState;
+        // A reconnect or respawn can have the same UUID, but no client-side session.
+        private final Set<ServerPlayer> observers = Collections.newSetFromMap(new IdentityHashMap<>());
 
         Stream(ServerPlayer caster, InteractionHand hand, ReworkPlanCompiler.Request request) {
             this(caster, hand, request, false);
@@ -292,6 +316,18 @@ public record ReworkCastFx(UUID session, int revision, Phase phase, long worldTi
             return screen;
         }
 
+        /** Send the original clock only to newcomers, without replaying a cast or refilling a pool. */
+        void syncScreen(Vec3 center) {
+            if (closed || screenState == null || caster.level() != level) return;
+            long elapsed = level.getGameTime() - screenState.worldTick();
+            if (elapsed <= 0 || elapsed >= screenState.reason() || elapsed % 5 != 0) return;
+            observers.removeIf(viewer -> viewer.isRemoved() || viewer.level() != level);
+            for (var player : level.players()) {
+                if (!observers.contains(player) && player.distanceToSqr(center) <= 96d * 96d)
+                    send(player, screenState);
+            }
+        }
+
         void ripple(Vec3 at, Vec3 normal, boolean exhausted) {
             emitFrom(at.add(normal), Phase.SCREEN_RIPPLE, at, -1, 0, (short)(exhausted ? 1 : 0));
         }
@@ -303,6 +339,8 @@ public record ReworkCastFx(UUID session, int revision, Phase phase, long worldTi
         void emit(Phase phase, Vec3 end, int target, float ratio, short reason) {
             emitFrom(null, phase, end, target, ratio, reason);
         }
+
+        boolean settledOnce() { return settledOnce; }
 
         // Confirmed path only. A trace is never an impact or an audio cue.
         void trace(Vec3 start, Vec3 end, int pulse) {
@@ -319,8 +357,24 @@ public record ReworkCastFx(UUID session, int revision, Phase phase, long worldTi
                 emitFrom(start, Phase.TRACE, end, traceTarget(branch, outlet, returning, kind), 0, (short)pulse);
         }
 
+        void link(Vec3 from, LivingEntity previous, Vec3 to, LivingEntity next, int jump) {
+            // A link reveals two positions. Its destination's receipt alone cannot authorize both.
+            emitFrom(from, Phase.LINK, to, next.getId(), 0, (short)jump,
+                    ReworkStealth.hiddenBySupportedConcealment(previous) ? previous : null);
+        }
+
         void emitFrom(Vec3 start, Phase phase, Vec3 end, int target, float ratio, short reason) {
+            emitFrom(start, phase, end, target, ratio, reason, null);
+        }
+
+        private void emitFrom(Vec3 start, Phase phase, Vec3 end, int target, float ratio, short reason,
+                              LivingEntity hiddenStart) {
             if (closed) return;
+            if (phase == Phase.FAIL) {
+                if (failed) return;
+                failed = true;
+            }
+            if (!channel && ratio > 0 && (phase == Phase.APPLIED || phase == Phase.HIT)) settledOnce = true;
             if (phase == Phase.COMMIT && channel) channelCommitted = true;
             if (phase == Phase.STOP && channelCommitted) {
                 channelCommitted = false;
@@ -334,37 +388,56 @@ public record ReworkCastFx(UUID session, int revision, Phase phase, long worldTi
             }
             if (phase == Phase.STOP) closed = true;
             Vec3 origin = start != null ? start : caster.level() == level ? caster.getEyePosition() : Vec3.ZERO;
+            // An attached carrier's release is at the wand. Its host may already be hidden.
+            if (phase == Phase.COMMIT && target >= 0) {
+                end = origin;
+                target = -1;
+            }
             if (phase == Phase.STOP || phase == Phase.FAIL && caster.level() != level) end = origin;
             var event = new ReworkCastFx(session, ++revision, phase, level.getGameTime(), caster.getId(), hand,
                     origin, end, target, 0, ratio, digest, reason);
+            if (phase == Phase.SCREEN) screenState = event;
+            var hidden = hiddenRecipient(level, event);
             for (var player : level.players()) {
                 if (player.connection == null || !player.connection.connection.isConnected()) continue;
+                if (!maySee(player, event.casterId(), hidden) || !maySee(player, event.casterId(), hiddenStart)) continue;
                 if (player != caster && (phase == Phase.ARM
-                        || phase == Phase.SOUND && reason == Sound.TRIGGER_ARM.ordinal())) continue;
+                        || phase == Phase.SOUND && (reason == Sound.TRIGGER_ARM.ordinal() || reason == Sound.SENSE_FOUND.ordinal()))) continue;
                 boolean terminal = phase == Phase.STOP;
-                if (terminal && !observers.contains(player.getUUID())) continue;
+                if (terminal && !observers.contains(player)) continue;
                 if (!terminal && (caster.level() != level || player.distanceToSqr(origin) > 96d * 96d && player.distanceToSqr(end) > 96d * 96d)) continue;
-                try {
-                    if (!ReworkPresentationProtocol.supported(player)) continue;
-                    if (!terminal && !observers.contains(player.getUUID())) {
-                        var seed = new FriendlyByteBuf(Unpooled.buffer());
-                        seed.writeUUID(session);
-                        seed.writeInt(digest);
-                        seed.writeNbt(core);
-                        NetworkManager.sendToPlayer(player, CORE, seed);
-                    }
-                    var buffer = new FriendlyByteBuf(Unpooled.buffer(97));
-                    var outbound = phase == Phase.TRACE && event.traceCarrier() >= 0
-                            && !ReworkPresentationProtocol.supportsProjectileTraceTracks(player)
-                            ? event.legacyTrace() : event;
-                    outbound.encode(buffer);
-                    NetworkManager.sendToPlayer(player, EVENT, buffer);
-                    if (!terminal) observers.add(player.getUUID());
-                } catch (RuntimeException failure) {
-                    LogUtils.getLogger().warn("Could not send rework visual {} for {}", phase, session, failure);
-                }
+                send(player, event);
             }
             if (closed) observers.clear();
+        }
+
+        private void send(ServerPlayer player, ReworkCastFx event) {
+            try {
+                if (!ReworkPresentationProtocol.supported(player)) return;
+                if (!observers.contains(player)) {
+                    var seed = new FriendlyByteBuf(Unpooled.buffer());
+                    seed.writeUUID(session);
+                    seed.writeInt(digest);
+                    seed.writeNbt(core);
+                    NetworkManager.sendToPlayer(player, CORE, seed);
+                    // A first interception can arrive before the next observer check.
+                    if (screenState != null && event.phase() == Phase.SCREEN_RIPPLE)
+                        sendEvent(player, screenState);
+                }
+                sendEvent(player, event);
+                if (!closed) observers.add(player);
+            } catch (RuntimeException failure) {
+                LogUtils.getLogger().warn("Could not send rework visual {} for {}", event.phase(), session, failure);
+            }
+        }
+
+        private static void sendEvent(ServerPlayer player, ReworkCastFx event) {
+            var buffer = new FriendlyByteBuf(Unpooled.buffer(97));
+            var outbound = event.phase() == Phase.TRACE && event.traceCarrier() >= 0
+                    && !ReworkPresentationProtocol.supportsProjectileTraceTracks(player)
+                    ? event.legacyTrace() : event;
+            outbound.encode(buffer);
+            NetworkManager.sendToPlayer(player, EVENT, buffer);
         }
 
         void origin(Phase phase, short reason) { emit(phase, caster.getEyePosition(), -1, 0, reason); }

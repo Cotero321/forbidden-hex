@@ -835,6 +835,7 @@ public final class ReworkProjectiles {
         }
         ExactValue amount = branchShare(cast, flight).divide(totalWeight);
         LivingEntity target = first;
+        LivingEntity previousBody = null;
         Vec3 previous = null;
         Vec3 from = flight.vel.normalize();
         for (int jump = 0; jump < capacity && target != null; jump++) {
@@ -842,8 +843,9 @@ public final class ReworkProjectiles {
             if (legal(cast.caster, effect, target) && cast.authority.target(cast.caster, effect.word().id(), id)
                     && legal(cast.caster, effect, target)) {
                 Vec3 point = target.getBoundingBox().getCenter();
-                if (previous != null)
-                    cast.fx.emitFrom(previous, ReworkCastFx.Phase.LINK, point, target.getId(), 0, (short)jump);
+                if (previous != null && cast.fx != null)
+                    cast.fx.link(previous, previousBody, point, target, jump);
+                previousBody = target;
                 previous = point;
                 flight.met.add(id);
                 apply(cast, engine, flight, target, amount, from, point, now);
@@ -1015,7 +1017,8 @@ public final class ReworkProjectiles {
         });
         if (cast.fx != null) {
             if (chainHop && landed[0])
-                cast.fx.sound(ReworkCastFx.Sound.CHAIN_HOP, target.getBoundingBox().getCenter());
+                cast.fx.emit(ReworkCastFx.Phase.SOUND, target.getBoundingBox().getCenter(), target.getId(),
+                        1, (short) ReworkCastFx.Sound.CHAIN_HOP.ordinal());
             // Same convention as the direct executor: strike/blast HIT, heal APPLIED, a refused native hurt RESISTED.
             var phase = control || erode || seal || mark || sever ? (landed[0] ? ReworkCastFx.Phase.APPLIED : ReworkCastFx.Phase.RESISTED)
                     : !landed[0] ? ReworkCastFx.Phase.RESISTED : heal ? ReworkCastFx.Phase.APPLIED : ReworkCastFx.Phase.HIT;

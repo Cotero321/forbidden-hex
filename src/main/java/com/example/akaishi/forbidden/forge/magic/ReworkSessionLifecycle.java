@@ -24,6 +24,7 @@ public final class ReworkSessionLifecycle {
     }
     @SubscribeEvent public static void tick(TickEvent.PlayerTickEvent event){
         if (event.phase==TickEvent.Phase.END && event.player instanceof ServerPlayer player) {
+            com.example.akaishi.forbidden.magic.rework.ReworkWardZones.tick(player.getUUID(), player.serverLevel().getServer().overworld().getGameTime());
             var state=MagicStates.state(player);
             if (state!=null) {
                 state.reworkWard().expire(ReworkServerSessions.clock(player));

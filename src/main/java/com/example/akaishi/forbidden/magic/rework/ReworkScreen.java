@@ -160,6 +160,10 @@ public final class ReworkScreen {
         if (cast != null && live && visuals == null) visuals = cast.screen(center, normal, (int)(until - now));
     }
 
+    void syncViewers(Vec3 at) {
+        if (visuals != null) visuals.syncScreen(at);
+    }
+
     private void closeVisuals() {
         if (visuals != null) visuals.closeScreen();
         visuals = null;
@@ -273,6 +277,7 @@ public final class ReworkScreen {
             // An orbit follows its owner: it is centred on the owner's current feet, a fixed screen on its frozen centre.
             Vec3 at = screen.carriers > 0 ? player.position() : screen.center;
             if (screen.dimension != level.dimension() || !level.isLoaded(BlockPos.containing(at))) { screen.clear(); continue; }
+            screen.syncViewers(at);
             double r = (screen.carriers > 0 ? screen.orbitRadius : 0) + screen.halfWidth + SWEEP_MARGIN;
             var box = new AABB(at.x - r, at.y - SWEEP_MARGIN, at.z - r,
                     at.x + r, at.y + screen.height + SWEEP_MARGIN, at.z + r);

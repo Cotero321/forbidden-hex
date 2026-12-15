@@ -47,6 +47,10 @@ final class InkScreens {
         Vec3 n = event.a().subtract(event.b()).normalize();
         int rgb = cue.style().ink();
         boolean dark = effect.darkBody();
+        if (InkFieldShapes.ward(cue.style().descriptor())) {
+            InkFieldShapes.ward(frame,buffers,matrix,cue,age,detail);
+            return;
+        }
         if (ripple) {
             var rotation = new Quaternionf().rotationTo(0, 0, 1, (float)n.x, (float)n.y, (float)n.z);
             ripple(buffers, matrix.rotate(rotation), age / cue.ticks(), rgb, dark, event.reason() == 1, detail);
@@ -110,7 +114,24 @@ final class InkScreens {
                     .007f, alpha * .4f, rgb, dark);
             jewel(buffers, new Matrix4f(face).translate(rail, y, 0), .039f, alpha * sheen, rgb, dark);
         }
-        float seal = Math.min(.102f, half * .15f);
+        if (detail > .5f && open > .3f) {
+            // The eyes curl into the corners. The sight line through the centre stays clear.
+            var front = buffers.getBuffer(EnergyRenderTypes.material(VisualMaterials.PULSE_FRONT, EnergyGeometry.WHITE));
+            var paint = InkBrush.Paint.from(rgb);
+            float scale = Math.min(half*.62f, .55f) * open;
+            for (int i = 0; i < 4; i++) {
+                boolean topSide = (i & 2) != 0;
+                float sign = (i & 1) == 0 ? -1 : 1;
+                var curl = new Matrix4f(face).translate(sign*(half-.018f),topSide ? rise-.023f : .045f,0)
+                        .scale(-sign*scale,topSide ? -scale : scale,scale);
+                InkBrush.curve(front,curl,11,paint.bank(),paint.silk(),alpha,.057,
+                        .03,1.57,.28,.53,1.08,.71,.23,.16);
+                InkBrush.curve(front,curl,10,paint.body(),paint.light(),alpha*sheen,.039,
+                        .24,.26,.31,.94,.83,.07,1.36,.08);
+                InkBrush.gem(front,curl,.27f,.32f,.071f,.246f,paint.bank(),paint.light(),alpha);
+            }
+        }
+        float seal = Math.min(.141f, half * .19f);
         jewel(buffers, new Matrix4f(face).translate(0, rise - seal, 0), seal, alpha * open, rgb, dark);
         if (detail > .5f && age < 7) {
             float t = age / 7;
@@ -147,7 +168,8 @@ final class InkScreens {
             stroke(buffers, matrix, -r, r, r, r, size * .14f, alpha, rgb, dark);
             matrix.rotateZ(HALF_PI);
         }
-        dot(buffers, matrix, size * .32f, alpha, dark ? rgb : 0xFFF4D9, dark);
+        var out = buffers.getBuffer(EnergyRenderTypes.material(VisualMaterials.PULSE_FRONT, EnergyGeometry.WHITE));
+        InkBrush.glint(out,matrix,0,0,size*.61f,alpha,InkBrush.Paint.from(rgb));
     }
 
     private static int highlight(int rgb) {
@@ -176,6 +198,19 @@ final class InkScreens {
             });
         }
         if (detail > .5f) {
+            var paint = InkBrush.Paint.from(rgb);
+            for (int i = 0; i < meridians*2; i++) {
+                var rib = new Matrix4f(matrix).rotateY(i*(float)Math.PI/meridians);
+                float pulse = (.5f+.5f*(float)Math.cos(age*.13-i*1.047));
+                for (int s = -1; s <= 1; s += 2) {
+                    var rune = new Matrix4f(rib).rotateZ(s*.47f).translate(radius-.065f,0,0)
+                            .rotateY(1.5708f).scale(Math.min(.39f,radius*.19f));
+                    InkBrush.gem(front,rune,0,0,.32f,.79f,paint.bank(),paint.silk(),alpha*.87f);
+                    InkBrush.glint(front,rune,0,0,.28f+.24f*pulse,alpha,paint);
+                    InkBrush.curve(front,rune,7,paint.body(),paint.light(),alpha,.063,
+                            -.22,-.52,-.83,.11,-.45,.49,.08,.96);
+                }
+            }
             // A short catchlight climbs each rib, alternating across the crown.
             var gleam = buffers.getBuffer(EnergyRenderTypes.glow(EnergyGeometry.WHITE));
             for (int i = 0; i < meridians; i++) {
@@ -194,24 +229,23 @@ final class InkScreens {
         float radius = .065f + p * (2 - p) * (spent ? .66f : .43f);
         float width = Math.min(.078f, radius * .48f) * (1 - .56f * p);
         int count = spent ? 6 : 4;
-        int rim = VisualMath.mixRgb(rgb, 0x10142D, dark ? .2f : .63f);
-        int lit = highlight(rgb);
+        var paint = InkBrush.Paint.from(rgb);
+        var out = InkBrush.paper(buffers);
         for (int i = 0; i < count; i++) {
-            float angle = 360f * i / count + 32 * p;
-            float sweep = 360f / count * (spent ? .74f - .45f * p : .91f);
-            arc(buffers, face, radius, radius - width, alpha, rim, true, angle, sweep);
-            arc(buffers, face, radius, radius - width * .52f, alpha, lit, false, angle, sweep);
+            var arm = new Matrix4f(face).rotateZ(i * 6.2831853f / count + .56f*p);
+            double sweep = 6.2831853/count*(spent ? .74-.45*p : .91);
+            InkBrush.crescent(out,arm,9,radius,width,0,sweep,paint.bank(),paint.body(),alpha);
+            InkBrush.crescent(out,arm,8,radius+.71f*width,width*.32f,0,sweep,paint.silk(),paint.light(),alpha);
             if (detail > .5f && spent) {
-                var shard = new Matrix4f(face).rotateZ((float)Math.toRadians(angle)).translate(radius, 0, 0);
-                jewel(buffers, shard, .045f, alpha, rgb, dark);
+                var chip = new Matrix4f(arm).translate(radius,.26f*p,0).rotateZ(2.71f*p);
+                InkBrush.gem(out,chip,0,0,.045f,.13f,paint.bank(),paint.light(),alpha);
+            } else if (detail > .5f) {
+                InkBrush.curve(out,arm,8,paint.silk(),paint.light(),alpha,.018,
+                        0,0,radius*.22,.23,radius*.64,-.19,radius,0);
             }
         }
-        if (detail > .5f && p > .12f)
-            ring(buffers, face, radius * .63f, radius * .54f, .82f * alpha, rgb, dark);
-        if (p < .5f) {
-            float flash = 1 - 2 * p;
-            dot(buffers, face, .096f * alpha, flash, lit, false);
-            if (detail > .5f) jewel(buffers, face, .118f * flash, flash, rgb, dark);
-        }
+        float flash = Math.max(0,1-2*p);
+        InkBrush.glint(out,face,0,0,.37f*flash,flash,paint);
+        if (detail > .5f) InkBrush.light(buffers,face,.61f,.87f*flash,paint.body());
     }
 }

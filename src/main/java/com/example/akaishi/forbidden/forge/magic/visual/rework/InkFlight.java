@@ -25,7 +25,6 @@ import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
-import org.joml.Quaternionf;
 
 import static com.example.akaishi.forbidden.forge.magic.visual.rework.ReworkDirectVisuals.*;
 
@@ -33,38 +32,39 @@ import static com.example.akaishi.forbidden.forge.magic.visual.rework.ReworkDire
 final class InkFlight {
     private InkFlight() {}
 
-    /** Local to the caller's current world or orbit pose. */
-    static void crystal(Frame frame, BufferSource buffers, Vec3 at, Vec3 direction,
-                        float scale, float stretch, float opacity, int rgb) {
-        if (direction.lengthSqr() < 1e-8) return;
-        var pose = frame.poseStack();
-        pose.pushPose();
-        try {
-            pose.translate(at.x, at.y, at.z);
-            pose.mulPose(new Quaternionf().rotationTo(0, 1, 0, (float)direction.x, (float)direction.y, (float)direction.z));
-            var surface = buffers.getBuffer(EnergyRenderTypes.material(VisualMaterials.EMISSIVE, EnergyGeometry.WHITE));
-            EnergyGeometry.crystal(surface, pose, .073f * scale, .13f * scale * stretch, .92f * opacity,
-                    ((rgb >> 16) & 255) / 255f, ((rgb >> 8) & 255) / 255f, (rgb & 255) / 255f);
-        } finally {
-            pose.popPose();
-        }
-    }
-
-    /** A short curved feather attached to a live orbit crystal. It disappears with its branch. */
-    static void orbitTail(Frame frame, BufferSource buffers, LivingEntity owner, Vec3 point, Vec3 center,
-                          int ink, float alpha) {
+    /** The crescent is part of a live branch. Leave no trail on its previous owner position. */
+    static void orbit(Frame frame, BufferSource buffers, LivingEntity owner, Vec3 point, Vec3 center,
+                      int ink, float angle, float alpha, float detail) {
         var radial = point.subtract(center);
-        var end = center.add(radial.yRot(.41f));
-        if (!frame.level().hasChunkAt(BlockPos.containing(end)) || blocked(frame, owner, point, end)) return;
-        var surface = buffers.getBuffer(EnergyRenderTypes.material(VisualMaterials.EMISSIVE, EnergyGeometry.WHITE));
-        int rim = VisualMath.mixRgb(ink, 0xFFE6BA, .65f);
-        PathRibbon.emit(surface, frame.poseStack().last().pose(), 5, 1, 1, u -> {
-            var at = radial.yRot((float)u * .41f);
-            var half = at.normalize().scale(.45).add(0, 1, 0).scale(.052 * (1 - u));
-            float fade = (1 - (float)u) * alpha;
-            return new PathRibbon.Section(new PathRibbon.Edge(at.subtract(half), ink, fade),
-                    new PathRibbon.Edge(at.add(half), rim, .82f * fade));
-        });
+        var paint = InkBrush.Paint.from(ink);
+        var base = frame.poseStack().last().pose();
+        var at = move(base, radial);
+        var face = new Matrix4f(at).rotate(frame.camera().rotation());
+        var view = point.subtract(frame.camera().getPosition());
+        float size = .75f * (float)Math.min(1, view.length());
+        if (size < .02f) return;
+        var rear = center.add(radial.yRot(.67f));
+        if (!frame.level().hasChunkAt(BlockPos.containing(rear)) || blocked(frame, owner, point, rear)) {
+            InkBrush.glint(InkBrush.paper(buffers), face, 0, 0, .137f * size, alpha, paint);
+            return;
+        }
+        var tangent = new Vec3(-radial.z, 0, radial.x).normalize();
+        var out = InkBrush.paper(buffers);
+        for (int i = 0; i < (detail > .5f ? 3 : 1); i++) {
+            int band = i;
+            PathRibbon.emit(out, base, 8, 1, 0, u -> {
+                var pos = radial.yRot((float)(.16 + u * .51));
+                var cross = pos.normalize().scale(.62).add(0, 1, 0);
+                double wave = Math.sin(u * Math.PI);
+                double bank = band == 0 ? 0 : band == 1 ? .108 : -.068;
+                var line = pos.add(cross.scale(size * wave * bank));
+                return InkBrush.stroke(line, cross.scale(size * (1-u) * (band == 0 ? .052 : .021)),
+                        band == 0 ? paint.bank() : ink, band == 1 ? paint.light() : paint.silk(),
+                        alpha * (1 - (float)u));
+            });
+        }
+        InkNib.head(buffers, at, face, tangent, view, paint, "contact_cone", size, .54f,
+                3 * angle, alpha, detail);
     }
 
     static float projectileSize(ReworkFxDirector.Cue cue) {
@@ -145,9 +145,65 @@ final class InkFlight {
             sweep(frame, buffers, cue, age, detail);
             return;
         }
-        float tip = Math.min(1, rain(cue.style().descriptor()) || visualOutlet != null ? age : age / 2);
+        var d = cue.style().descriptor();
+        if (d != null && (rain(d) || d.inks().containsKey(WordKey.FALL.word().id()))) {
+            descend(frame, buffers, cue, age, detail);
+            return;
+        }
+        float tip = Math.min(1, visualOutlet != null ? age : age / 2);
         float retreat = visualOutlet == null ? 0 : FxEnvelope.smooth((age - .7f) / (cue.ticks() - .7f));
         stroke(frame, buffers, cue, visualOutlet == null ? cue.event().a() : visualOutlet, age, detail, tip, retreat);
+    }
+
+    /** The column is clipped every tick. Use one falling point with two windswept banks above it. */
+    private static void descend(Frame frame, BufferSource buffers, ReworkFxDirector.Cue cue, float age, float detail) {
+        var e = cue.event();
+        Vec3 along = e.b().subtract(e.a());
+        if (along.lengthSqr() < 1e-8) return;
+        var style = cue.style();
+        boolean rain = rain(style.descriptor());
+        var paint = InkBrush.Paint.from(style.ink());
+        int accent = accent(style.descriptor(), rain ? WordKey.RAIN : WordKey.FALL, paint.silk());
+        float tip = Math.min(1, age);
+        var offset = along.scale(tip - 1);
+        var view = e.b().add(offset).subtract(frame.camera().getPosition());
+        float size = (rain ? projectileSize(cue) : 1.21f) * (float)Math.min(1, view.length());
+        var matrix = move(frame.poseStack().last().pose(), offset);
+        var side = InkBrush.across(along, view);
+        var out = InkBrush.paper(buffers);
+        double spin = (e.worldTick() % 36 + age) * Math.PI / 6;
+        for (int i = 0; i < (detail > .5f ? 4 : 2) && tip > 0; i++) {
+            int band = i;
+            PathRibbon.emit(out, matrix, 6, 1, 1, u -> {
+                float t = age - tip + (float)u * tip;
+                float fade = 1 - FxEnvelope.smooth(t / (cue.ticks() - 1));
+                double width = size * fade * (.034 + .018 * Math.sin(t * 2.27));
+                double bank = band < 2 ? band * .28 : Math.sin(spin - t * 2.5 + band * Math.PI) * 2.72;
+                var line = along.scale(-u * tip).add(side.scale(width * bank));
+                return InkBrush.stroke(line, side.scale(width * (band == 0 ? 1 : band == 1 ? .26 : .19)),
+                        band == 0 ? paint.bank() : band == 1 ? paint.silk() : accent,
+                        band == 0 ? paint.body() : paint.light(), fade);
+            });
+        }
+        if (age >= 1) return;
+        var axial = InkBrush.plane(matrix, along.normalize(), side).scale(size);
+        var face = new Matrix4f(matrix).rotate(frame.camera().rotation()).scale(size);
+        if (rain) {
+            InkBrush.leaf(out, new Matrix4f(axial).translate(-.49f,0,0), .49f, .113f, 1, paint);
+            InkBrush.glint(out, face, 0, 0, .123f, .94f, paint);
+        } else {
+            // Two shoulders curl into the falling point. No shell or impact until a paid receipt.
+            for (int i = 0; i < 2; i++) {
+                var wing = new Matrix4f(axial).scale(1, i == 0 ? 1 : -1, 1);
+                InkBrush.curve(out,wing,9,paint.bank(),paint.body(),1,.058,
+                        -.66,.19,-.36,.028,-.26,.28,0,0);
+                InkBrush.curve(out,wing,9,accent,paint.light(),1,.021,
+                        -.79,.08,-.31,.15,-.22,.26,0,0);
+            }
+            InkBrush.gem(out, axial, -.19f,0,.19f,.059f,paint.silk(),paint.light(),1);
+            InkBrush.glint(out, face, 0, 0, .178f, 1, paint);
+        }
+        if (detail > .5f) InkBrush.light(buffers,face,rain ? .29f : .43f,.67f,paint.body());
     }
 
     /** A short, banked brush edge follows only the clear portions of the shoulder arc. */
@@ -181,10 +237,11 @@ final class InkFlight {
         for (int layer = 0; layer < 2; layer++) {
             boolean edge = layer == 1;
             PathRibbon.emit(surface, matrix, slices, extent, 1, u -> {
-                float fade = 1 - FxEnvelope.smooth((float)((age + 1 - u) / cue.ticks()));
+                float elapsed = (float)(age + 1 - u);
+                float fade = 1 - FxEnvelope.smooth(elapsed / cue.ticks());
                 var radial = start.lerp(end, u).normalize();
                 var outer = radial.scale(radius).subtract(end).add(drift.scale(1 - u));
-                double width = (.06 + .52 * fade);
+                double width = (.06 + .52 * fade) * (.09 + .91 * FxEnvelope.smooth(elapsed * 1.72f));
                 // A slightly banked lip keeps the blade readable when viewed nearly edge-on.
                 // Tilt the inside down, away from the eye just above the sweep pivot.
                 var inner = outer.subtract(radial.scale(width)).subtract(normal.scale(.16 * width));
@@ -196,11 +253,28 @@ final class InkFlight {
                                 new PathRibbon.Edge(line, shade, .92f * fade));
             });
         }
-        if (age < 1 && detail > .5f) {
+        if (detail <= .5f) return;
+        var paint = InkBrush.Paint.from(ink);
+        // The separated inner stroke and the fine outer lip have the same passage clock across joints.
+        for (int i=0; i<2; i++) {
+            boolean lip = i == 0;
+            PathRibbon.emit(surface, matrix, slices, extent, 1, u -> {
+                float elapsed = (float)(age + 1 - u);
+                float fade = 1 - FxEnvelope.smooth(elapsed / cue.ticks());
+                var radial = start.lerp(end, u).normalize();
+                double inset = lip ? .021 : (.24 + .38 * fade + .062 * Math.sin(elapsed * 3.3))
+                        * FxEnvelope.smooth(elapsed * 1.61f);
+                var at = radial.scale(radius - inset).subtract(end).add(drift.scale(1 - u))
+                        .subtract(normal.scale(lip ? .006 : .13 * fade));
+                var half = radial.add(normal.scale(.3)).scale(fade * (lip ? .014 : .027));
+                return InkBrush.stroke(at, half, lip ? paint.silk() : paint.body(), paint.light(), fade);
+            });
+        }
+        if (age < 1) {
             var tip = start.lerp(end, extent).normalize().scale(radius - .045).subtract(end).add(drift.scale(1 - extent));
-            var nib = move(matrix, tip).rotate(frame.camera().rotation());
-            body(buffers, nib, cue.style().inkId(), .091f, .82f, ink);
-            dot(buffers, nib, .031f, .86f, rim, false);
+            var nib = move(matrix, tip).rotate(frame.camera().rotation()).rotateZ(-.49f);
+            InkBrush.glint(surface, nib, 0, 0, .166f, .97f, paint);
+            InkBrush.light(buffers, nib, .29f, .71f, ink);
         }
     }
 
@@ -208,11 +282,9 @@ final class InkFlight {
                                float age, float detail, float tipProgress, float withdraw) {
         var e = cue.event();
         var style = cue.style();
-        var d = style.descriptor();
         int rgb = style.ink();
         String ink = style.inkId();
         boolean dark = ReworkFxDescriptor.darkBody(ink);
-        boolean rain = rain(d);
         boolean star = ink.equals("xing");
         float size = projectileSize(cue);
         float fade = 1 - age / cue.ticks();
@@ -230,12 +302,6 @@ final class InkFlight {
             ribbon(buffers,matrix,span,eye,rgb,.71f*fade,width,true);
             ribbon(buffers,matrix,span,eye,0xFFEDCB,.66f*fade,width*.13f,false,EnergyGeometry.WHITE);
         } else inkStroke(buffers,matrix,span,eye,rgb,.92f * fade,width,dark);
-        if (rain && age < 1) {
-            // One leading drop per column. Older segments are tails, even at reduced detail.
-            var head = new Matrix4f(matrix).rotate(frame.camera().rotation());
-            dot(buffers,head,.048f * size,fade,rgb,dark);
-            if (detail > .5f) body(buffers,head.scale(.7f,1.45f,1),ink,.12f * size,fade*.74f,rgb);
-        }
         if (detail > .5f) {
             var normal = fullSpan.cross(eye);
             if (normal.lengthSqr() < 1e-8) {
@@ -256,8 +322,9 @@ final class InkFlight {
         int rgb = cue.style().ink();
         String ink = cue.style().inkId();
         boolean star = ink.equals("xing");
-        boolean rain = rain(cue.style().descriptor());
-        int marks = rain ? 1 : detail < 1 ? 2 : 4;
+        int marks = detail < 1 ? 2 : 4;
+        var p = InkBrush.Paint.from(rgb);
+        var out = InkBrush.paper(buffers);
         for (int i = 0; i < marks; i++) {
             double u = (i + .5) / marks;
             float sign = (i & 1) == 0 ? 1 : -1;
@@ -280,12 +347,8 @@ final class InkFlight {
             }
             var fleck = move(matrix,span.scale(u)).rotate(frame.camera().rotation()).translate(x,y,0).rotateZ(roll);
             float radius = size * (.024f + .016f * (1 - (float)u));
-            if (star) {
-                radius *= 1.55f;
-                dot(buffers,fleck,radius * .54f,fade,0xfff7e7,false);
-                body(buffers,fleck,"ju",radius,fade,rgb);
-                body(buffers,fleck.rotateZ(1.5708f),"ju",radius,fade,rgb);
-            } else body(buffers,fleck,ink,radius,fade * .8f,rgb);
+            if (star) InkBrush.glint(out, fleck, 0, 0, radius * 1.74f, fade, p);
+            else InkBrush.gem(out, fleck, 0, 0, radius, radius * .32f, p.body(), p.silk(), fade * .88f);
         }
     }
 
@@ -299,10 +362,8 @@ final class InkFlight {
         Vec3 sample(Frame frame, ReworkFxDirector.Cue cue, float age) {
             if (!sampled) {
                 sampled = true;
-                if (age < 2) {
-                    var mc = Minecraft.getInstance();
-                    firstPerson = mc.player != null && mc.player.getId() == cue.event().casterId()
-                            && mc.getCameraEntity() == mc.player && mc.options.getCameraType().isFirstPerson();
+                if (age < 2 && cue.style().delivery().equals(WordKey.PROJECT.label())) {
+                    firstPerson = localHand(cue);
                     outlet = captureOutlet(frame, cue, firstPerson);
                 }
             }
@@ -310,11 +371,24 @@ final class InkFlight {
         }
     }
 
+    private static boolean localHand(ReworkFxDirector.Cue cue) {
+        var mc = Minecraft.getInstance();
+        return mc.player != null && mc.player.getId() == cue.event().casterId()
+                && mc.getCameraEntity() == mc.player && mc.options.getCameraType().isFirstPerson();
+    }
+
+    /** An active beam follows the displayed hand, but its paid endpoint stays frozen. */
+    static Vec3 streamOutlet(Frame frame, ReworkFxDirector.Cue cue) {
+        var event = cue.event();
+        if (event.a().distanceToSqr(event.b()) < 1e-6) return event.a();
+        Vec3 visible = captureOutlet(frame, cue, localHand(cue));
+        return visible == null ? event.a() : visible;
+    }
+
     private static Vec3 captureOutlet(Frame frame, ReworkFxDirector.Cue cue, boolean localHand) {
         var event = cue.event();
         var d = cue.style().descriptor();
-        if (d == null || !d.delivery().equals(WordKey.PROJECT.label())
-                || !(frame.level().getEntity(event.casterId()) instanceof LivingEntity caster)) return null;
+        if (d == null || !(frame.level().getEntity(event.casterId()) instanceof LivingEntity caster)) return null;
         var wand = caster.getItemInHand(event.hand());
         if (!(wand.getItem() instanceof WandItem) || !samePart(d.tip(), WandItem.tipId(wand))
                 || !samePart(d.handle(), WandItem.handleId(wand)) || !samePart(d.core(), WandItem.coreId(wand))) return null;

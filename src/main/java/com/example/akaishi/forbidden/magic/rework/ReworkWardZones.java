@@ -27,6 +27,27 @@ public final class ReworkWardZones {
             this.owner = player.getUUID(); this.player = player; this.dimension = dimension; this.center = center;
             this.radius = radius; this.height = height; this.started = started;
         }
+        private ReworkCastFx.Stream visual;
+        private long lastRipple = Long.MIN_VALUE;
+        private static final Vec3 UP = new Vec3(0, 1, 0);
+
+        void show(ReworkCastFx.Stream source, int ticks) {
+            visual = source.screen(center, UP, ticks);
+        }
+
+        private void absorbed(long now) {
+            if (visual == null) return;
+            boolean exhausted = !live(now);
+            if (lastRipple != now || exhausted) visual.ripple(center, UP, exhausted);
+            lastRipple = now;
+            if (exhausted) close();
+        }
+
+        private void close() {
+            if (visual != null) visual.closeScreen();
+            visual = null;
+        }
+
         public UUID owner() { return owner; }
         public Vec3 center() { return center; }
         public double radius() { return radius; }
@@ -62,7 +83,8 @@ public final class ReworkWardZones {
         Zone z = new Zone(owner, owner.level().dimension(), center, radius, height, now);
         if (!z.pool.install(intent, capacity, ticks, now)) return false;
         z.pool.drainVisualTransitions();
-        ZONES.put(owner.getUUID(), z);
+        Zone previous = ZONES.put(owner.getUUID(), z);
+        if (previous != null) previous.close();
         return true;
     }
 
@@ -79,14 +101,26 @@ public final class ReworkWardZones {
             ServerPlayer owner = z.player;
             if (owner.isRemoved() || !owner.isAlive() || owner.level() != level) continue;
             if (victim != owner && !ReworkDirectCasts.allied(owner, victim)) continue;
+            float before = damage;
             damage = z.pool.absorb(damage, now);
+            if (damage < before) z.absorbed(now);
             z.pool.drainVisualTransitions();
         }
-        ZONES.values().removeIf(z -> !z.live(now));
+
         return damage;
     }
 
-    public static void clear(UUID owner) { ZONES.remove(owner); }
+    public static void tick(UUID owner, long now) {
+        Zone zone = ZONES.get(owner);
+        if (zone == null) return;
+        if (!zone.live(now)) clear(owner);
+        else if (zone.visual != null) zone.visual.syncScreen(zone.center);
+    }
+
+    public static void clear(UUID owner) {
+        Zone previous = ZONES.remove(owner);
+        if (previous != null) previous.close();
+    }
 
     private static double clamp(double v, double min, double max) { return v < min ? min : v > max ? max : v; }
 }

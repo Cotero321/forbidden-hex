@@ -1,7 +1,6 @@
 package com.example.akaishi.forbidden.magic.rework;
 
 import com.example.akaishi.forbidden.armor.ArmorTraitRuntime;
-import com.example.akaishi.forbidden.magic.rework.ReworkWordCatalog.WordKey;
 import com.example.akaishi.forbidden.magic.ancient.AncientCastRuntime;
 import com.example.akaishi.forbidden.magic.ancient.AncientStatuses;
 import com.example.akaishi.forbidden.magic.*;
@@ -178,13 +177,7 @@ public final class ReworkServerSessions {
             public InteractionHand hand() { return hand; }
             public ReworkCastFx.Stream visuals() {
                 if (plan.effects().size()!=1) return null;
-                String label=plan.effects().get(0).word().label();
-                boolean visual=Set.of(WordKey.STRIKE.label(),WordKey.HEAL.label(),WordKey.WARD.label()).contains(label);
-                boolean audio=Set.of(WordKey.EMPOWER.label(),WordKey.RECOIL.label(),WordKey.SHIFT.label(),
-                        WordKey.GUARD_LINK.label(),WordKey.CONCEAL.label(),WordKey.SENSE.label(),
-                        WordKey.SCREEN.label(),WordKey.DECOY.label()).contains(label);
-                if (!visual && !audio) return null;
-                if (stream==null) stream=new ReworkCastFx.Stream(player,hand,request,!visual);
+                if (stream==null) stream=new ReworkCastFx.Stream(player,hand,request);
                 return stream;
             }
             private boolean paidMana, paymentFailed;
@@ -204,6 +197,11 @@ public final class ReworkServerSessions {
                 ArmorTraitRuntime.commitCast(player, armorCast, paidMana);
             }
             public void ended(ReworkCastSessions.Stop reason) {
+                // A settled one-shot can invalidate its own admission check (e.g. installing
+                // the only decoy, or removing the last state). Keep the actual engine stop
+                // and progression intact. Only its completed visual receipt should linger.
+                boolean settled = reason == ReworkCastSessions.Stop.BINDING_INVALID
+                        && stream != null && stream.settledOnce() && bound();
                 if (unbindUse(original) && using(player, hand, original)) player.stopUsingItem();
                 syncState(player);
                 if (reason == ReworkCastSessions.Stop.NO_RESOURCES)
@@ -213,9 +211,9 @@ public final class ReworkServerSessions {
                 if (reason==ReworkCastSessions.Stop.COMPLETE)
                     com.example.akaishi.forbidden.forge.CodexExperienceNotes.wandCompleted(player);
                 if (stream==null) return;
-                if (reason!=ReworkCastSessions.Stop.COMPLETE)
+                if (!settled && reason!=ReworkCastSessions.Stop.COMPLETE)
                     stream.origin(ReworkCastFx.Phase.FAIL,(short)reason.ordinal());
-                stream.origin(ReworkCastFx.Phase.STOP,(short)reason.ordinal());
+                stream.origin(ReworkCastFx.Phase.STOP,(short)(settled ? ReworkCastSessions.Stop.COMPLETE : reason).ordinal());
             }
             private boolean bound(){
                 return refundBinding.payer==player && player.isAlive() && !player.isRemoved() && player.serverLevel()==level

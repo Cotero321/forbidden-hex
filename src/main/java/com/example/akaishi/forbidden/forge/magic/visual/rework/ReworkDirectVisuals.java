@@ -3,7 +3,6 @@ package com.example.akaishi.forbidden.forge.magic.visual.rework;
 import com.example.akaishi.forbidden.magic.rework.ReworkWordCatalog.WordKey;
 import com.example.akaishi.forbidden.visual.api.client.ClientVisualBudget;
 import com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry;
-import com.example.akaishi.forbidden.forge.magic.visual.SpellImpactVfx;
 import com.example.akaishi.forbidden.forge.magic.visual.WandTipEffects;
 import com.example.akaishi.forbidden.visual.api.client.render.EnergyRenderTypes;
 import com.example.akaishi.forbidden.forge.magic.visual.SpellVfx;
@@ -16,7 +15,7 @@ import com.example.akaishi.forbidden.magic.rework.ReworkFxDescriptor;
 import com.example.akaishi.forbidden.magic.rework.ReworkPartCatalog;
 import com.example.akaishi.forbidden.magic.table.MagicInkTable;
 import com.example.akaishi.forbidden.magic.table.MagicSource;
-import com.example.akaishi.forbidden.magic.visual.SpellVisual;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
@@ -26,18 +25,8 @@ import net.minecraft.world.phys.Vec3;
 import com.example.akaishi.forbidden.visual.api.client.render.PostCompositeLayer.Frame;
 import org.joml.Matrix4f;
 
-import java.util.List;
-
 final class ReworkDirectVisuals {
     private ReworkDirectVisuals() {}
-
-    static SpellVisual impact(ReworkFxDirector.Style style, ReworkCastFx event) {
-        var descriptor = style.descriptor();
-        if (descriptor == null || event.phase() != ReworkCastFx.Phase.HIT) return null;
-        var effect = descriptor.effects().get(event.effectIndex());
-        if (!effect.motif().primitive().equals("contact_cone")) return null;
-        return SpellVisual.assemble(effect.word(), "instant", effect.ink(), descriptor.source(), 1, 1, 1, List.of(effect.word()));
-    }
 
     static void paint(ClientLevel level, Frame frame, MultiBufferSource.BufferSource buffers,
                       ReworkFxDirector.Cue cue, float age) {
@@ -52,25 +41,44 @@ final class ReworkDirectVisuals {
         }
         boolean burst = InkFlight.burst(descriptor) && (event.phase()==ReworkCastFx.Phase.COMMIT
                 || event.phase()==ReworkCastFx.Phase.PULSE);
-        boolean atOutlet = burst || switch (event.phase()) { case CHARGE, HOLD, COMMIT, FAIL -> true; default -> false; };
+        boolean satellites = event.phase() == ReworkCastFx.Phase.APPLIED && descriptor != null
+                && descriptor.effects().get(event.effectIndex()).motif().primitive().equals("outlet_satellites");
+        boolean atOutlet = satellites || burst || switch (event.phase()) { case CHARGE, HOLD, COMMIT, FAIL -> true; default -> false; };
         float detail = ClientVisualBudget.detailScale(level, atOutlet ? event.a() : event.b());
         if (detail <= 0) return;
         var outlet = event.a();
-        boolean attachedPulse = event.phase()==ReworkCastFx.Phase.PULSE && style.delivery().equals(WordKey.ATTACH.label());
-        if ((atOutlet || attachedPulse) && level.getEntity(event.casterId()) instanceof LivingEntity caster) {
+        if (atOutlet && level.getEntity(event.casterId()) instanceof LivingEntity caster) {
             Vec3 hand = WandTipEffects.shaderWordOutlet(level, caster.getUUID(), event.hand(), pose, frame.projection(), camera);
             outlet = hand != null ? hand : FxAnchor.outlet(level,caster,event.hand(),pose,frame.projection(),camera,frame.partialTick());
         } else if (atOutlet) return;
         var origin = event.phase()==ReworkCastFx.Phase.ORBIT && level.getEntity(event.casterId()) instanceof LivingEntity owner
                 ? owner.getPosition(frame.partialTick()).add(0,owner.getBbHeight()*.55,0) : atOutlet ? outlet : event.b();
+        // A server-authorized receipt can still show the contact point. Never track a hidden body.
+        boolean hiddenTarget = event.targetId() >= 0 && event.targetId() != event.casterId()
+                && switch (event.phase()) {
+                    case PULSE, HIT, APPLIED, RESISTED, EROSION, LINK -> true;
+                    default -> false;
+                } && level.getEntity(event.targetId()) instanceof LivingEntity subject
+                && (subject.isInvisible() || subject.isCrouching());
+        if (hiddenTarget) {
+            var player = Minecraft.getInstance().player;
+            if (player == null || player.getId() != event.casterId() && player.getId() != event.targetId()) return;
+        }
         if (event.phase() == ReworkCastFx.Phase.EROSION
+                && !hiddenTarget
                 && level.getEntity(event.targetId()) instanceof LivingEntity target)
             origin = target.getPosition(frame.partialTick()).add(0, target.getBbHeight() * .5, 0);
+        if (InkFieldShapes.vortex(descriptor,event) && event.targetId() >= 0) {
+            if (!(level.getEntity(event.targetId()) instanceof LivingEntity target)
+                    || target.isInvisible() || target.isCrouching() || !target.isAlive() || target.isRemoved()
+                    || target.position().distanceToSqr(event.b()) > 100) return;
+            origin = target.getPosition(frame.partialTick());
+        }
         if (InkContact.followsTarget(style, event)) {
             if (!(level.getEntity(event.targetId()) instanceof LivingEntity target)
-                    || !target.isAlive() || target.isRemoved() || target.isInvisible()
+                    || !target.isAlive() || target.isRemoved()
                     || target.position().distanceToSqr(event.b()) > 100) return;
-            origin = target.getPosition(frame.partialTick()).add(0, target.getBbHeight() * .5, 0);
+            if (!hiddenTarget) origin = target.getPosition(frame.partialTick()).add(0, target.getBbHeight() * .5, 0);
         }
         var relative = origin.subtract(camera);
         float progress = FxEnvelope.smooth(age / cue.ticks());
@@ -79,9 +87,21 @@ final class ReworkDirectVisuals {
         var effect = descriptor == null ? null : descriptor.effects().get(event.effectIndex());
         boolean dark = effect != null && effect.darkBody();
         Vec3 visualOutlet = cue.launchTrace() == null ? null : cue.launchTrace().sample(frame,cue,age);
+        // Hand projection needs the unmodified world view, before translating to the paid endpoint.
+        WordKey stream = event.phase() == ReworkCastFx.Phase.PULSE && !burst && cue.blast() == null
+                && !InkFieldShapes.vortex(descriptor, event)
+                ? WordKey.of(style.delivery()) : null;
+        Vec3 streamStart = stream == WordKey.ATTACH || stream == WordKey.CHANNEL
+                ? InkFlight.streamOutlet(frame, cue) : null;
         pose.pushPose();
         try {
             pose.translate(relative.x,relative.y,relative.z);
+            if (event.phase()==ReworkCastFx.Phase.APPLIED && descriptor!=null
+                    && InkBlessings.paint(frame,buffers,cue,age,detail)) return;
+            if (InkFieldShapes.paint(frame,buffers,cue,origin,age,detail)) return;
+            if (event.phase()==ReworkCastFx.Phase.HIT && event.targetId()>=0 && event.amountRatio()>0
+                    && descriptor!=null && descriptor.inks().containsKey(WordKey.BREACH.word().id()))
+                InkContact.breach(frame,buffers,cue,age);
             if (event.phase().visualOnly() && event.phase()!=ReworkCastFx.Phase.TRACE && event.phase()!=ReworkCastFx.Phase.HOLD) {
                 InkStates.paint(frame,buffers,cue,age,detail,origin);
                 return;
@@ -91,6 +111,7 @@ final class ReworkDirectVisuals {
                 return;
             }
             if (cue.blast()!=null) {
+                if (event.phase()==ReworkCastFx.Phase.PULSE) InkFields.pulse(frame,buffers,cue,age,detail);
                 cue.blast().paint(frame,buffers,cue,age,detail);
                 return;
             }
@@ -98,82 +119,61 @@ final class ReworkDirectVisuals {
             if (burst) {
                 var nib = new Matrix4f(pose.last().pose()).rotate(frame.camera().rotation());
                 InkFlight.release(buffers,nib,cue,age);
-                if (age < 3) body(buffers,nib,style.inkId(),.12f,1-age/3,ink);
+                if (age < 3) {
+                    int ramp = InkFlight.accent(descriptor, WordKey.RAMP, ink);
+                    int release = InkFlight.accent(descriptor, WordKey.BURST, ink);
+                    InkNib.outlet(buffers, nib, InkBrush.Paint.from(ink), ramp, release, age / 3,
+                            1 - FxEnvelope.smooth(age / 3), true, detail);
+                }
                 return;
             }
             if (event.phase()==ReworkCastFx.Phase.PULSE) {
                 if (InkFields.pulse(frame,buffers,cue,age,detail)) return;
-                if (style.delivery().equals(WordKey.ATTACH.label()))
-                    ribbon(buffers,pose.last().pose(),outlet.subtract(origin),camera.subtract(origin),ink,alpha,.015f,dark);
-                if (style.delivery().equals(WordKey.CHANNEL.label()))
-                    channel(buffers,pose.last().pose(),event.a().subtract(origin),camera.subtract(origin),ink,dark,age,detail);
-                return;
-            }
-            if (cue.impact()!=null) {
-                pose.pushPose();
-                try {
-                    float scale=InkFlight.rain(descriptor) ? .105f*InkFlight.rainWeight(descriptor,event.reason()) : .18f;
-                    pose.scale(scale,scale,scale);
-                    SpellImpactVfx.paint(pose,buffers,cue.impact(),age/20f,frame.camera().rotation(),detail);
-                } finally {
-                    pose.popPose();
-                }
-                if (style.delivery().equals(WordKey.PROJECT.label()) || style.delivery().equals(WordKey.SWEEP.label())
-                        || style.delivery().equals(WordKey.ORBIT.label()))
-                    InkContact.strike(frame,buffers,cue,age,detail);
-                else if (detail>.5f && !InkFlight.rain(descriptor)) sparks(frame,buffers,event,age,detail,ink);
+                if (streamStart != null) InkStream.pulse(frame, buffers, cue, streamStart, age, detail, stream);
                 return;
             }
             pose.mulPose(frame.camera().rotation());
             var matrix=pose.last().pose();
+            if (descriptor!=null && descriptor.inks().containsKey(WordKey.STEADY.word().id())
+                    && (event.phase()==ReworkCastFx.Phase.HOLD || event.phase()==ReworkCastFx.Phase.CHARGE
+                    || event.phase()==ReworkCastFx.Phase.COMMIT)) {
+                int steady = InkFieldShapes.tint(style,WordKey.STEADY);
+                float weight = .74f * Math.min(1,cue.ticks()-age);
+                for (int i=0; i<4; i++) arc(buffers,matrix,.068f,.054f,weight,steady,true,90*i-32,64);
+            }
             switch (event.phase()) {
                 case HOLD -> {
                     float elapsed = event.reason() + age;
                     float held = Math.min(30, elapsed);
                     float fill = held / 30;
-                    float radius = .15f - .07f * fill;
-                    float opacity = Math.min(1, cue.ticks() - age) * (.35f + .4f * fill);
-                    var chargeBuffer = buffers.getBuffer(dark
-                            ? EnergyRenderTypes.material(com.example.akaishi.forbidden.visual.api.client.render.VisualMaterials.EMISSIVE, EnergyGeometry.WHITE)
-                            : EnergyGeometry.energyType());
-                    EnergyGeometry.ringBand(chargeBuffer, matrix, radius*.88f, radius, 24,
-                            -90, 60+300*fill, opacity, opacity*.7f, red(ink), green(ink), blue(ink));
+                    float opacity = Math.min(1, cue.ticks() - age) * (.48f + .39f * fill);
+                    int accent = InkFlight.accent(descriptor, WordKey.CHARGE, ink);
+                    InkNib.outlet(buffers, matrix, InkBrush.Paint.from(ink), accent, accent,
+                            fill, opacity, false, detail);
+                    // Each refresh carries the elapsed time. This closing stroke only fires once.
                     if (elapsed >= 30 && elapsed < 34) {
-                        // Use total held time so refreshed HOLD cues cannot restart the completion pulse.
-                        float completion = (elapsed-30)/4;
-                        float accentRadius = radius+.035f*completion;
-                        ring(buffers,matrix,accentRadius,accentRadius*.94f,
-                                opacity*.55f*(1-completion),ink,dark);
-                    }
-                    body(buffers,matrix,style.inkId(),.025f+.035f*fill,opacity,ink);
-                    if (detail>.5f) {
-                        for (int index=0; index<3; index++) {
-                            float angle=index*2.0944f+held*.065f;
-                            var nib=new Matrix4f(matrix).translate((float)Math.cos(angle)*radius,(float)Math.sin(angle)*radius,0).rotateZ(angle);
-                            body(buffers,nib,style.inkId(),.022f,opacity*.7f,ink);
-                        }
+                        float completion = (elapsed - 30) / 4;
+                        var flash = new Matrix4f(matrix).rotateZ(-.56f);
+                        InkBrush.glint(InkBrush.paper(buffers), flash, 0, 0, .17f + .13f * completion,
+                                1 - completion, InkBrush.Paint.from(accent));
                     }
                 }
                 case CHARGE, COMMIT -> {
                     boolean charge=event.phase()==ReworkCastFx.Phase.CHARGE;
                     if (charge && InkFlight.burst(descriptor))
                         InkFlight.prepare(buffers,matrix,cue,progress);
-                    float radius=charge?.05f+.05f*progress:.10f+.12f*progress;
-                    float opacity=charge?.2f+.35f*progress:FxEnvelope.pop(age*4/cue.ticks(),1,3);
-                    if (!style.source().isEmpty()) {
-                        var source=MagicSource.byIdOrDefault(style.source());
-                        float halo=radius*2.4f;
-                        if (source==MagicSource.SAN) halo*=1+.08f*(float)Math.sin(age*.31f);
-                        ring(buffers,matrix,halo,halo*(source==MagicSource.WHITE?.96f:.82f),opacity*.25f,source.rgb(),source==MagicSource.DARK);
+                    float opacity = charge ? .42f + .52f * progress : 1 - FxEnvelope.smooth(progress);
+                    int source = style.source().isEmpty() ? ink : MagicSource.byIdOrDefault(style.source()).rgb();
+                    String tip = style.tip();
+                    var tipInk = MagicInkTable.get(ReworkPartCatalog.tipInk(tip));
+                    int material = tipInk != null ? tipInk.rgb() : FxFeedback.tipColor(tip.substring(tip.indexOf(':')+1), ink);
+                    if (descriptor == null) {
+                        legacyOutlet(buffers, matrix, style, material, age, cue.ticks(), charge, progress);
+                        return;
                     }
-                    String tip=style.tip();
-                    var tipInk=MagicInkTable.get(ReworkPartCatalog.tipInk(tip));
-                    int material=tipInk!=null?tipInk.rgb():FxFeedback.tipColor(tip.substring(tip.indexOf(':')+1),ink);
-                    boolean darkTip=style.tip().endsWith("_netherite") || style.tip().endsWith("_echo");
-                    ring(buffers,matrix,radius,radius*(style.tip().endsWith("_nether_star")?.96f:.82f),
-                            opacity*(style.tip().endsWith("_iron")?.8f:1f),material,darkTip);
-                    if (darkTip) ring(buffers,matrix,radius*1.04f,radius,opacity*.7f,style.tip().endsWith("_echo")?0x52D6DC:0xC9B8A6,false);
-                    body(buffers,matrix,style.inkId(),radius*.65f,opacity,ink);
+                    InkNib.outlet(buffers, matrix, InkBrush.Paint.from(ink), source, material,
+                            progress, opacity, !charge, detail);
+                    body(buffers, matrix, style.inkId(), charge ? .04f + .046f*progress : .13f, opacity, ink);
                 }
                 case RESISTED -> {
                     var surface=buffers.getBuffer(EnergyRenderTypes.material(com.example.akaishi.forbidden.visual.api.client.render.VisualMaterials.EMISSIVE, EnergyGeometry.WHITE));
@@ -183,24 +183,7 @@ final class ReworkDirectVisuals {
                 case FAIL -> failure(buffers,matrix,event.reason(),age,alpha,detail,
                         style.source().isEmpty()?ink:MagicSource.byIdOrDefault(style.source()).rgb());
                 case APPLIED -> {
-                    if (effect!=null && effect.motif().primitive().equals("inward_motes") && event.amountRatio()>0) {
-                        float radius=(float)effect.motif().size()*(1-progress);
-                        var rising=new Matrix4f(matrix).translate(0,.32f*progress-.16f,0);
-                        for (int i = 0; i < 3; i++) {
-                            float angle = 120*i + progress*64;
-                            arc(buffers,rising,.05f+radius,.018f+radius,alpha*.74f,ink,dark,angle,96);
-                            var leaf = new Matrix4f(rising).rotateZ((float)Math.toRadians(angle)).translate(radius+.032f,0,0);
-                            dot(buffers,leaf,.025f+.013f*progress,alpha*.83f,ink,dark);
-                        }
-                        if (detail>.5f) {
-                            int count=Math.max(1,Math.round((detail<1?3:6)*event.amountRatio()));
-                            for (int index=0;index<count;index++) {
-                                float angle=(float)(Math.PI*2*index/count+progress);
-                                var mote=new Matrix4f(matrix).translate((float)Math.cos(angle)*radius,(float)Math.sin(angle)*radius,0);
-                                body(buffers,mote,effect.ink(),.025f+.018f*progress,alpha,ink);
-                            }
-                        }
-                    } else dot(buffers,matrix,.06f,alpha,ink,dark);
+                    if (event.amountRatio() > 0) dot(buffers,matrix,.06f,alpha,ink,dark);
                 }
                 case HIT -> dot(buffers,matrix,.08f,alpha,ink,dark);
                 default -> { }
@@ -208,6 +191,27 @@ final class ReworkDirectVisuals {
         } finally {
             pose.popPose();
         }
+    }
+
+    // The same director also receives non-word spell sounds with no compiled descriptor.
+    private static void legacyOutlet(MultiBufferSource.BufferSource buffers, Matrix4f matrix,
+                                     ReworkFxDirector.Style style, int material, float age, int ticks,
+                                     boolean charge, float progress) {
+        float radius = charge ? .05f + .05f*progress : .10f + .12f*progress;
+        float opacity = charge ? .2f + .35f*progress : FxEnvelope.pop(age*4/ticks,1,3);
+        if (!style.source().isEmpty()) {
+            var source = MagicSource.byIdOrDefault(style.source());
+            float halo = radius * 2.4f;
+            if (source == MagicSource.SAN) halo *= 1 + .08f*(float)Math.sin(age*.31f);
+            ring(buffers,matrix,halo,halo*(source==MagicSource.WHITE?.96f:.82f),
+                    opacity*.25f,source.rgb(),source==MagicSource.DARK);
+        }
+        boolean darkTip = style.tip().endsWith("_netherite") || style.tip().endsWith("_echo");
+        ring(buffers,matrix,radius,radius*(style.tip().endsWith("_nether_star")?.96f:.82f),
+                opacity*(style.tip().endsWith("_iron")?.8f:1f),material,darkTip);
+        if (darkTip) ring(buffers,matrix,radius*1.04f,radius,opacity*.7f,
+                style.tip().endsWith("_echo")?0x52D6DC:0xC9B8A6,false);
+        body(buffers,matrix,style.inkId(),radius*.65f,opacity,style.ink());
     }
 
     static int failureTicks(short reason) {
@@ -261,45 +265,8 @@ final class ReworkDirectVisuals {
                 com.example.akaishi.forbidden.magic.particle.AkaishiMagicParticles.photonRgb(rgb),false);
     }
 
-    private static void sparks(Frame frame, MultiBufferSource.BufferSource buffers, ReworkCastFx event,
-                               float age, float detail, int ink) {
-        var axis=event.b().subtract(event.a()).normalize();
-        var side=axis.cross(Math.abs(axis.y)<.9?new Vec3(0,1,0):new Vec3(1,0,0)).normalize();
-        var up=side.cross(axis);
-        var pose=frame.poseStack();
-        int count=detail<1?2:5;
-        for (int index=0; index<count; index++) {
-            float local=age-index/(detail<1?1:2);
-            if (local<0) continue;
-            double angle=(event.session().getLeastSignificantBits()&255)*.025+index*2.4;
-            var direction=axis.add(side.scale(Math.cos(angle)*.5)).add(up.scale(Math.sin(angle)*.5)).normalize();
-            var offset=direction.scale(.06+.1*local);
-            var matrix=new Matrix4f(pose.last().pose()).translate((float)offset.x,(float)offset.y,(float)offset.z).rotate(frame.camera().rotation());
-            dot(buffers,matrix,.023f,1-age/4,ink,false);
-        }
-    }
-
     static void ribbon(MultiBufferSource.BufferSource buffers,Matrix4f matrix,Vec3 span,Vec3 view,int rgb,float alpha,float width) {
         ribbon(buffers,matrix,span,view,rgb,alpha,width,false);
-    }
-
-    /** One paid pulse. Both endpoints stay on the server-confirmed, collision-clipped segment. */
-    private static void channel(MultiBufferSource.BufferSource buffers, Matrix4f matrix, Vec3 span,
-                                Vec3 view, int rgb, boolean dark, float age, float detail) {
-        double length = span.length();
-        if (length < .001) return;
-        float strength = Math.min(1, (10-age)/2);
-        inkStroke(buffers,matrix,span,view,rgb,strength*.68f,.058f,dark);
-        int count = detail > .5f ? Math.min(12,Math.max(2,(int)Math.ceil(length/1.5))) : 2;
-        for (int index = 0; index < count; index++) {
-            // span points back towards the outlet, so decreasing fractions travel towards the endpoint.
-            double fraction = 1 - (index + age*.12)/count;
-            if (fraction <= 0) continue;
-            double tail = Math.min(1,fraction + .35/length);
-            Vec3 position = span.scale(fraction);
-            var nib = new Matrix4f(matrix).translate((float)position.x,(float)position.y,(float)position.z);
-            inkStroke(buffers,nib,span.scale(tail-fraction),view.subtract(position),rgb,strength*.83f,.085f,dark);
-        }
     }
 
     /** The solid centre keeps short or foreshortened strokes connected through the dry-brush texture. */

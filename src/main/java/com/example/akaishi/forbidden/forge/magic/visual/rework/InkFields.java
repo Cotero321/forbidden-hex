@@ -106,7 +106,15 @@ final class InkFields {
         }
         if (style.delivery().equals(WordKey.CHANNEL.label())) return 10;
         if (d == null) return 4;
-        var clock = d.effects().get(event.effectIndex()).clock();
+        var effect = d.effects().get(event.effectIndex());
+        var clock = effect.clock();
+        if (effect.space().footprint() == Footprint.VORTEX) {
+            int k = event.reason();
+            if (k < 0 || k >= clock.pulses().size()) return 0;
+            return Math.max(1, clock.pulses().get(k).localWindowTicks());
+        }
+        if (effect.space().footprint() == Footprint.RISE) return 10;
+        if (effect.space().footprint() == Footprint.WAVE) return 2;
         boolean echo = clock.topology() == ReworkSchedule.Topology.ECHO;
         // A falling echo also emits a launch pulse. Only the contacts leave ink.
         if (event.amountRatio() == 0 && (echo || clock.anchor() == ReworkSchedule.Anchor.TRIGGER)) return 0;
@@ -152,7 +160,19 @@ final class InkFields {
                 groundArc(frame,buffers,contact,at,radius,.078f,.84f+.16f*p,accent,dark,angle,78,detail);
                 if (detail > .5f) {
                     var mark = new Matrix4f(ground).rotateZ((float)Math.toRadians(angle)).translate(radius,0,.02f);
-                    dot(buffers,mark,.05f,.9f,accent,dark);
+                    var paint = InkBrush.Paint.from(accent);
+                    var brush = InkBrush.paper(buffers);
+                    InkBrush.gem(brush, mark, -.07f,0,.106f,.057f,paint.bank(),paint.body(),1);
+                    InkBrush.glint(brush,mark,-.05f,0,.074f,.9f,paint);
+                }
+            }
+            if (detail > .5f) {
+                var brush = InkBrush.paper(buffers);
+                var paint = InkBrush.Paint.from(accent);
+                for (int i=0; i<3; i++) {
+                    var claw = new Matrix4f(ground).rotateZ(i*2.0944f+.7f*ease).scale(radius);
+                    InkBrush.curve(brush, claw, 8,paint.bank(),paint.silk(),1,.096,
+                            .1,0,.77,-.34,.37,.5,.96,.49);
                 }
             }
             return true;
@@ -222,6 +242,8 @@ final class InkFields {
                         angle+sign*90,180,.5f);
             }
         }
+        float height = curtain ? ReworkWorldAmounts.hp(space.dimensions().get("height")) : 0;
+        InkSigil.ends(frame,buffers,matrix,e.b(),drawn,half,height,age,alpha,rgb);
         return true;
     }
 

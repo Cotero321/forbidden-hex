@@ -351,9 +351,13 @@ public final class ReworkPlacements {
         var spatial = effect.spatial();
         if (decoy(cast.plan)) return cast.state.reworkDecoys().install(cast.caster, at, ticks, now);
         double radius = ReworkWorldAmounts.hp(spatial.radius());
-        if (ward(cast.plan)) return ReworkWardZones.install(cast.caster, intent, total, at, radius,
-                ReworkWorldAmounts.hp(spatial.dimensions().get("height")), ticks, now);
         var stream = ReworkServerSessions.visuals(cast.session);
+        if (ward(cast.plan)) {
+            boolean installed = ReworkWardZones.install(cast.caster, intent, total, at, radius,
+                    ReworkWorldAmounts.hp(spatial.dimensions().get("height")), ticks, now);
+            if (installed && stream != null) ReworkWardZones.zone(cast.caster.getUUID()).show(stream, ticks);
+            return installed;
+        }
         if (screenPlane(cast.plan)) {
             boolean installed = ReworkPlacedScreens.installPlane(cast.caster, intent, total, at, cast.facing, radius,
                     ReworkWorldAmounts.hp(spatial.dimensions().get("height")), ticks, now);
@@ -430,7 +434,7 @@ public final class ReworkPlacements {
             if (due.size() != 1) throw new IllegalStateException("Place consumer expected one frozen due pulse");
             var payload = due.get(0); var effect = payload.effect();
             var stream = ReworkServerSessions.visuals(cast.session);
-            if (stream != null) stream.emit(ReworkCastFx.Phase.PULSE, cast.anchor, -1, 1f, (short) 0);
+            if (stream != null) showPulse(cast, stream, effect, cast.anchor, null, 0);
             String id = effect.word().id(); int pulse = payload.pulse().index();
             // 蚀 (Q1=A, as 附蚀): pulse 0 carries the whole bought B; each body's state deals its share as B/4 pulses.
             ExactValue total = effect.word().label().equals(WordKey.ERODE.label()) ? grant.snapshot(id).initial() : payload.amount();
@@ -536,6 +540,8 @@ public final class ReworkPlacements {
         // 延预警 (T04): the anchor shows the paid, pending cast from this tick until it fires.
         boolean region = ReworkTriggers.region(cast.plan);
         cast.fx.emit(ReworkCastFx.Phase.COMMIT, region ? cast.caster.getEyePosition() : cast.anchor, -1, 0f, (short) 0);
+        if (!region && cast.fireTick > now && has(cast.plan, WordKey.DELAY))
+            cast.fx.emit(ReworkCastFx.Phase.ECHO, cast.anchor, ReworkCastFx.FIELD_GEOMETRY, 0, (short)(cast.fireTick - now));
         if (ReworkFields.field(cast.plan)) // 置旋/置涛/置雨: frozen anchor + facing; 置 fields never follow a body.
             cast.field = ReworkFields.open(cast.caster, cast.plan, cast.anchor, cast.support, cast.facing, null, carrier, cast.fx);
         ACTIVE.computeIfAbsent(cast.caster.getUUID(), k -> new ArrayList<>()).add(cast);
@@ -779,12 +785,24 @@ public final class ReworkPlacements {
         close(cast, engine, now, ReworkCastSessions.Stop.COMPLETE);
     }
 
+    private static double riseHeight(ServerPlayer caster, Vec3 base, ReworkSpatialPlan.Spatial spatial) {
+        double full = ReworkWorldAmounts.hp(spatial.dimensions().get("height"));
+        return Math.min(full, LIFT + reach(caster.serverLevel(), caster, base.add(0, LIFT, 0), UP, full - LIFT));
+    }
+
+    private static void showPulse(Cast cast, ReworkCastFx.Stream stream, ReworkCompiledPlan.Effect effect,
+                                  Vec3 at, Vec3 entry, int pulse) {
+        if (effect.spatial().footprint() == ReworkSpatialPlan.Footprint.RISE)
+            entry = at.add(0, riseHeight(cast.caster, at, effect.spatial()), 0);
+        stream.emitFrom(entry, ReworkCastFx.Phase.PULSE, at,
+                entry == null ? -1 : ReworkCastFx.FIELD_GEOMETRY, 1f, (short) pulse);
+    }
+
     /** Settles the carrier's paid budget at {@code at} through its contact ledger. */
     private static Result fire(Cast cast, ReworkCastSessions engine, ReworkCompiledPlan.Effect effect, Vec3 at,
                                LivingEntity struck, long now, int pulse, Vec3 entry) {
         var carrier = cast.carrier; String id = effect.word().id();
-        cast.fx.emitFrom(entry, ReworkCastFx.Phase.PULSE, at,
-                entry == null ? -1 : ReworkCastFx.FIELD_GEOMETRY, 1f, (short) pulse);
+        showPulse(cast, cast.fx, effect, at, entry, pulse);
         ExactValue total = carrier.snapshot(id).initial();
         if (effect.schedule().topology() == ReworkSchedule.Topology.ECHO)
             total = total.multiply(effect.schedule().pulses().get(pulse).withinPackageFactor());
@@ -909,11 +927,8 @@ public final class ReworkPlacements {
         if (footprint == ReworkSpatialPlan.Footprint.BLAST) height = 0;
         else if (point) height = POINT_HEIGHT;
         else if (line) height = 2 * LINE_ELEVATION;
-        else if (rise) {
-            // 升 (Q4=A): a column up to its frozen height above the support face, cut by a low ceiling; no launch.
-            double full = ReworkWorldAmounts.hp(spatial.dimensions().get("height"));
-            height = Math.min(full, LIFT + reach(level, caster, base.add(0, LIFT, 0), UP, full - LIFT));
-        } else height = ReworkWorldAmounts.hp(spatial.dimensions().get("height"));
+        else if (rise) height = riseHeight(caster, base, spatial);
+        else height = ReworkWorldAmounts.hp(spatial.dimensions().get("height"));
         double inner = footprint == ReworkSpatialPlan.Footprint.RING ? ReworkWorldAmounts.hp(spatial.dimensions().get("innerRadius")) : 0;
         Vec3 origin = footprint == ReworkSpatialPlan.Footprint.BLAST ? base.add(0, LIFT, 0) : base.add(0, Math.min(.5, height / 2), 0);
         // 幕/线 frame: f along the caster's horizontal facing, l across it.

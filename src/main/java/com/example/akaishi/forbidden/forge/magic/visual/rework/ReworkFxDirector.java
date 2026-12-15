@@ -39,10 +39,9 @@ public final class ReworkFxDirector {
     private record LegacyCast(InteractionHand hand, Style style, long seen) {}
     private record PendingSound(ReworkCastFx event, ReworkFxDescriptor descriptor, int delay) {}
     private record FlightKey(UUID session, int pulse, int branch) {}
-    record Cue(ReworkCastFx event, Style style, int ticks, com.example.akaishi.forbidden.magic.visual.SpellVisual impact,
-               int delay, InkFlight.LaunchTrace launchTrace, ReworkCastFx sweepStart, InkBlast blast) {
-        Cue(ReworkCastFx event, Style style, int ticks, com.example.akaishi.forbidden.magic.visual.SpellVisual impact, int delay) {
-            this(event, style, ticks, impact, delay,
+    record Cue(ReworkCastFx event, Style style, int ticks, int delay, InkFlight.LaunchTrace launchTrace, ReworkCastFx sweepStart, InkBlast blast) {
+        Cue(ReworkCastFx event, Style style, int ticks, int delay) {
+            this(event, style, ticks, delay,
                     event.traceFromOutlet() ? new InkFlight.LaunchTrace() : null,
                     event.phase()==ReworkCastFx.Phase.TRACE && event.reason()==ReworkCastFx.SWEEP_CLEAR
                             && style.delivery().equals(WordKey.SWEEP.label()) ? previousSweep(event) : null,
@@ -152,7 +151,7 @@ public final class ReworkFxDirector {
         if (!(wand.getItem() instanceof WandItem) || !cast.style().tip().equals(WandItem.tipId(wand))) return;
         var event=new ReworkCastFx(packet.instance(),1,phase,now,packet.anchor(),cast.hand(),packet.position(),packet.position(),
                 -1,0,0,0,(short)com.example.akaishi.forbidden.magic.rework.ReworkCastSessions.Stop.RELEASED.ordinal());
-        add(new Cue(event,cast.style(),ticks,null,0));
+        add(new Cue(event,cast.style(),ticks,0));
     }
 
     public static void register() {
@@ -219,7 +218,8 @@ public final class ReworkFxDirector {
             if (!event.retainsAfterStop(ReworkCastFx.Phase.LINK))
                 PENDING_SOUNDS.removeIf(sound -> sound.event().session().equals(event.session()));
             CUES.removeIf(cue -> cue.event().session().equals(event.session())
-                    && (InkFields.warning(cue) || !event.retainsAfterStop(cue.event().phase())));
+                    && (InkFields.warning(cue) || InkFieldShapes.vortex(cue.style().descriptor(), cue.event())
+                        || !event.retainsAfterStop(cue.event().phase())));
             if (!event.retainsAfterStop(ReworkCastFx.Phase.TRACE))
                 FLIGHTS.keySet().removeIf(key -> key.session().equals(event.session()));
             ClientVisualBudget.reportActive(CHANNEL, CUES.size());
@@ -262,9 +262,15 @@ public final class ReworkFxDirector {
         var descriptor=style.descriptor();
         if ((event.phase() == ReworkCastFx.Phase.SCREEN || event.phase() == ReworkCastFx.Phase.SCREEN_RIPPLE)
                 && (descriptor == null || descriptor.effects().size() != 1
-                || !descriptor.effects().get(0).motif().primitive().equals("barrier_plane"))) return;
+                || !descriptor.effects().get(0).motif().primitive().equals("barrier_plane")
+                    && !InkFieldShapes.ward(descriptor))) return;
         if (descriptor!=null && (event.effectIndex()>=descriptor.effects().size()
                 || event.phase()==ReworkCastFx.Phase.APPLIED && descriptor.effects().get(event.effectIndex()).motif().primitive().equals("existing_ward"))) return;
+        // The last paid attached slice may still be visible when its owner enters concealment.
+        if (event.phase()==ReworkCastFx.Phase.APPLIED && event.amountRatio()>0 && descriptor!=null
+                && descriptor.effects().get(event.effectIndex()).word().equals(WordKey.CONCEAL.word().id()))
+            CUES.removeIf(cue -> cue.event().targetId()==event.casterId()
+                    && InkFieldShapes.vortex(cue.style().descriptor(),cue.event()));
         if (InkFlight.rain(descriptor) && (event.phase()==ReworkCastFx.Phase.PULSE
                 || event.phase()==ReworkCastFx.Phase.RESISTED)) {
             if (event.reason() < 0 || event.reason() >= descriptor.effects().get(0).clock().pulses().size()) return;
@@ -282,8 +288,8 @@ public final class ReworkFxDirector {
             case ECHO -> Math.max(1,Math.min(60,event.reason()));
             case EROSION -> 10;
             case LINK -> LINK_TRAVEL + 3;
-            case TRACE -> 4;
-            case PULSE -> InkFields.pulseTicks(style,event);
+            case TRACE -> InkFieldShapes.wave(descriptor) ? 3 : 4;
+            case PULSE -> InkBlast.center(style,event) ? InkContact.ticks(style,event) : InkFields.pulseTicks(style,event);
             case APPLIED, HIT -> InkContact.ticks(style, event);
             case RESISTED -> 8;
             case FAIL -> ReworkDirectVisuals.failureTicks(event.reason());
@@ -296,7 +302,7 @@ public final class ReworkFxDirector {
             ticks = index + 1 < pulses.size() ? pulses.get(index + 1).tickOffset() - pulses.get(index).tickOffset() : 4;
         }
         if (ticks <= 0) return;
-        var cue = new Cue(event,style,ticks,ReworkDirectVisuals.impact(style,event),delay);
+        var cue = new Cue(event,style,ticks,delay);
         if (!InkFields.warning(cue) || !InkFields.supportLost(level,event)) add(cue);
     }
 

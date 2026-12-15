@@ -13,6 +13,7 @@ import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 
 import static com.example.akaishi.forbidden.forge.magic.visual.rework.ReworkDirectVisuals.*;
+import static com.example.akaishi.forbidden.visual.api.math.FxEnvelope.smooth;
 
 final class InkStates {
     private InkStates() {}
@@ -28,27 +29,12 @@ final class InkStates {
         var d = style.descriptor();
         switch (e.phase()) {
             case LINK -> {
-                // The server resolves the chain in one tick. Only stagger confirmed segments.
-                float travel = Math.min(1, age/ReworkFxDirector.LINK_TRAVEL);
-                float drain = Math.max(0, (age-ReworkFxDirector.LINK_TRAVEL)/3);
-                var path = e.b().subtract(e.a());
-                var head = path.scale(travel-1);
-                var tip = new Matrix4f(matrix).translate((float)head.x,(float)head.y,(float)head.z);
-                String ink = d == null ? style.inkId()
-                        : d.inks().getOrDefault(WordKey.CHAIN.word().id(), style.inkId());
-                var entry = MagicInkTable.get(ink);
-                int edge = entry == null ? rgb : entry.rgb();
-                boolean darkEdge = ReworkFxDescriptor.darkBody(ink);
-                inkStroke(buffers,tip,path.scale(drain-travel),frame.camera().getPosition().subtract(e.b()).subtract(head),
-                        edge,alpha*(1-drain),.061f,darkEdge);
-                if (drain < 1) {
-                    tip.rotate(frame.camera().rotation());
-                    dot(buffers,tip,.035f*(1-drain),alpha,edge,darkEdge);
-                    if (detail>.5f) body(buffers,tip,ink,.095f*(1-drain),alpha,edge);
-                }
+                // The delay belongs to the authorized hop, not to a search for the next target.
+                InkStream.pulse(frame, buffers, cue, e.a(), age, detail, WordKey.CHAIN);
             }
             case ORBIT -> {
-                if (d==null || !(frame.level().getEntity(e.casterId()) instanceof LivingEntity owner)) return;
+                if (d==null || !(frame.level().getEntity(e.casterId()) instanceof LivingEntity owner)
+                        || !owner.isAlive() || owner.isRemoved()) return;
                 double radius=ReworkWorldAmounts.hp(d.effects().get(0).space().range());
                 var offset=e.b().subtract(e.a());
                 double phase=Math.atan2(offset.z,offset.x)+age*Math.PI*2/ReworkProjectiles.ORBIT_PERIOD;
@@ -62,13 +48,7 @@ final class InkStates {
                     var shape = frame.level().getBlockState(block).getCollisionShape(frame.level(),block);
                     Vec3 local = at.subtract(block.getX(),block.getY(),block.getZ());
                     if (shape.toAabbs().stream().anyMatch(box -> box.inflate(1e-7).contains(local))) continue;
-                    var nib=new Matrix4f(matrix).translate((float)(at.x-origin.x),(float)(at.y-origin.y),(float)(at.z-origin.z))
-                            .rotate(frame.camera().rotation()).rotateZ((float)a);
-                    body(buffers,nib,style.inkId(),.145f,alpha,rgb);
-                    dot(buffers,nib,.041f,alpha*.87f,rgb,dark);
-                    var tangent = new Vec3(-Math.sin(a), 0, Math.cos(a));
-                    InkFlight.crystal(frame,buffers,at.subtract(origin),tangent,.94f,1.17f,alpha,rgb);
-                    if (detail>.5f) InkFlight.orbitTail(frame,buffers,owner,at,origin,rgb,alpha);
+                    InkFlight.orbit(frame,buffers,owner,at,origin,rgb,(float)a,alpha,detail);
                 }
             }
             case ARM, ECHO -> {
@@ -90,6 +70,7 @@ final class InkStates {
                 var entry = MagicInkTable.get(ink);
                 int accent = entry == null ? rgb : entry.rgb();
                 boolean shade = ReworkFxDescriptor.darkBody(ink);
+                InkSigil.anchors(frame,buffers,matrix,origin,radius,age,alpha,detail,accent);
                 float gap = echo ? 180 : 90 * Math.max(0, 1 - age);
                 InkFields.groundArc(frame,buffers,matrix,origin,radius,.082f,alpha*(echo?.96f:.87f),
                         rgb,dark,gap/2,360-gap,detail);
@@ -113,61 +94,58 @@ final class InkStates {
                     var mark = new Matrix4f(ground).translate((float)Math.cos(a)*reach,
                             (float)Math.sin(a)*reach,0).rotateZ(a);
                     float size = echo ? Math.min(.032f + .045f*t, reach * .12f) : .05f;
-                    body(buffers,mark,ink,size,alpha*(echo ? .8f : .55f),accent);
+                    var paint = InkBrush.Paint.from(accent);
+                    InkBrush.gem(InkBrush.paper(buffers),mark,-size,0,size*1.58f,size*.64f,
+                            paint.body(),paint.light(),alpha*(echo ? .91f : .62f));
                 }
             }
-            case EROSION -> {
-                var at=frame.level().getEntity(e.targetId());
-                if (!(at instanceof LivingEntity target)) return;
-                if (!target.isAlive() || target.isRemoved()) return;
-                float width=target.getBbWidth(), height=target.getBbHeight();
-                float fade=1-p*p;
-                float ease=1-(1-p)*(1-p);
-                float strength=Math.min(1,age/1.2f)*fade;
-                float size=Math.max(.11f,Math.min(.26f,Math.min(width*.24f,height*.18f)));
-                var rotation=frame.camera().rotation();
-                // Project the box onto the billboard normal, including oblique views.
-                var n=rotation.transform(new org.joml.Vector3f(0,0,1));
-                float depth=(width*(Math.abs(n.x)+Math.abs(n.z))+height*Math.abs(n.y))*.5f+.04f;
-                // Muzzles and animated limbs can extend beyond the collision box.
-                float distance=(float)frame.camera().getPosition().distanceTo(origin);
-                depth=Math.min(depth+Math.min(.62f,width*.68f),distance*.48f);
-                float perspective=1-depth/Math.max(.01f,distance);
-                var towards=frame.camera().getPosition().subtract(origin).scale(1-perspective);
-                var plane=new Matrix4f(matrix).translate((float)towards.x,(float)towards.y,(float)towards.z)
-                        .rotate(rotation).scale(size*perspective);
-                var foot=new Matrix4f(matrix).translate(0,.025f-height*.5f,0).rotateX((float)-Math.PI/2);
-                float radius=Math.max(.36f,width*.78f)*(1.15f-.3f*ease);
-                ring(buffers,foot,radius,radius-.032f,.58f*fade,rgb,true);
-
-                // Each confirmed hit cuts a new gap into the contracting ink seal.
-                float start=e.reason()*83f+ease*25;
-                var inkSurface=buffers.getBuffer(com.example.akaishi.forbidden.visual.api.client.render.EnergyRenderTypes.material(
-                        com.example.akaishi.forbidden.visual.api.client.render.VisualMaterials.EMISSIVE,
-                        com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry.WHITE));
-                float rim=1.16f-.42f*ease;
-                for(int i=0;i<3;i++)
-                    com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry.ringBand(inkSurface,plane,
-                            rim-.14f,rim,12,start+120*i,106-32*ease,strength,.64f*strength,
-                            (rgb>>16&255)/255f,(rgb>>8&255)/255f,(rgb&255)/255f);
-                var view=new Vec3(0,0,1);
-                int edge=com.example.akaishi.forbidden.magic.particle.AkaishiMagicParticles.photonRgb(rgb);
-                var glyph=new Matrix4f(plane).scale(rim);
-                var split=new Matrix4f(glyph).translate(-.23f,.77f,0);
-                ribbon(buffers,split,new Vec3(.26,-.71,0),view,edge,strength,.17f,false);
-                var fork=new Matrix4f(glyph).translate(.03f,.06f,0);
-                ribbon(buffers,fork,new Vec3(-.58,-.35,0),view,rgb,strength,.16f,dark);
-                ribbon(buffers,fork,new Vec3(.26,-.82,0),view,edge,strength,.135f,false);
-                for(int i=0;i<(detail>.5f?3:1);i++) {
-                    float a=(float)Math.toRadians(start+i*120);
-                    float fall=Math.max(0,p-i*.055f);
-                    float r=(rim+.27f)*(1-.65f*fall);
-                    var bit=new Matrix4f(plane).translate((float)Math.cos(a)*r,
-                            (float)Math.sin(a)*r-1.55f*fall*fall,0).rotateZ(a).scale(.78f,1.35f,1);
-                    body(buffers,bit,style.inkId(),.32f-.14f*p,strength,rgb);
-                }
-            }
+            case EROSION -> erosion(frame, buffers, cue, age, detail, true);
             default -> { }
         }
+    }
+
+    /** The initial stain only sticks. A separate server receipt tears a strip away on each paid pulse. */
+    static void erosion(Frame frame, BufferSource buffers, ReworkFxDirector.Cue cue,
+                        float age, float detail, boolean peel) {
+        var event = cue.event();
+        if (!(frame.level().getEntity(event.targetId()) instanceof LivingEntity target)
+                || !target.isAlive() || target.isRemoved() || peel && (target.isInvisible() || target.isCrouching())
+                || target.position().distanceToSqr(event.b()) > 100) return;
+        float p = age / cue.ticks();
+        float width = target.getBbWidth(), height = target.getBbHeight();
+        float size = Math.max(.13f,Math.min(.49f,Math.min(width*.51f,height*.31f)));
+        float fade = (1 - smooth((p-.42f)/.58f)) * (.45f + .55f*smooth(p*5));
+        float split = peel ? smooth(p*1.87f) : 0;
+        float shrink = peel ? .82f+.18f*split : 1.64f-.64f*smooth(p*2.45f);
+        var paint = InkBrush.Paint.from(cue.style().ink());
+        var out = InkBrush.paper(buffers);
+        var center = peel ? target.getPosition(frame.partialTick()).add(0, height*.5, 0) : event.b();
+        var face = InkContact.contactFace(frame, event, center).scale(size);
+        int pulse = peel ? event.reason() : 0;
+        int count = detail > .5f ? 4 : 2;
+        for (int i = 0; i < count; i++) {
+            float turn = i * 6.2831853f/count + .72f*pulse + .43f*shrink;
+            var arm = new Matrix4f(face).rotateZ(turn).scale(shrink);
+            InkBrush.crescent(out, arm, 9, .83f, .19f*(1-.81f*split), -.63, 1.39,
+                    paint.bank(),paint.body(),fade);
+            InkBrush.curve(out,arm,8,paint.body(),paint.silk(),fade,.064,
+                    .75,-.44,1.13,-.08,.74,.36,.29,.51);
+            if (!peel) continue;
+            float t = Math.max(0,p-.054f*i);
+            float x = (float)Math.cos(turn)*(.75f+.34f*split);
+            float y = (float)Math.sin(turn)*.67f - t*t*2.87f;
+            var strip = new Matrix4f(face).translate(x,y,0).rotateZ(turn*.28f + (i%2==0?1:-1)*t*3.45f);
+            InkBrush.gem(out,strip,0,0,.177f*split,.47f*split,paint.bank(),paint.silk(),fade);
+            if (detail > .5f)
+                InkBrush.gem(out,strip,.28f,-.44f,.082f*split,.14f*split,paint.body(),paint.light(),fade);
+        }
+        // A broken seam, never a full target outline.
+        for (int i = 0; i < 2; i++) {
+            var seam = new Matrix4f(face).rotateZ(i*3.14159f).translate(-.25f*split,0,0);
+            InkBrush.curve(out,seam,6,paint.bank(),paint.silk(),fade,.113,
+                    -.42,.96,.24,.49,-.47,.34,.27,-.07);
+            InkBrush.gem(out,seam,.12f,.1f,.14f,.051f,paint.silk(),paint.light(),fade);
+        }
+        if (detail > .5f && peel) InkBrush.light(buffers,face,1.4f,.43f*fade*(1-split),paint.body());
     }
 }
