@@ -11,6 +11,7 @@ import com.example.akaishi.forbidden.visual.api.client.geometry.PathRibbon;
 import com.example.akaishi.forbidden.visual.api.client.render.EnergyRenderTypes;
 import com.example.akaishi.forbidden.visual.api.client.render.PostCompositeLayer.Frame;
 import com.example.akaishi.forbidden.visual.api.client.render.VisualMaterials;
+import com.example.akaishi.forbidden.visual.api.math.FxEnvelope;
 import com.example.akaishi.forbidden.visual.api.math.VisualMath;
 import net.minecraft.client.renderer.MultiBufferSource.BufferSource;
 import net.minecraft.core.BlockPos;
@@ -90,53 +91,45 @@ final class InkScreens {
         // The centre stays clear. Each side is written upwards, then the two top strokes meet at the seal.
         float top = height - .018f;
         float rise = .025f + (top - .025f) * (1 - (1 - open) * (1 - open));
-        float arm = Math.min(half * .32f, .24f);
-        float sheen = .72f + .16f * (float)Math.sin(age * .14);
         for (int s = -1; s <= 1; s += 2) {
             float x = s * half;
-            stroke(buffers, face, 0, .025f, x, .025f, .014f, alpha * .80f, rgb, dark);
+            stroke(buffers, face, 0, .025f, x, .025f, .021f, alpha * .80f, rgb, dark);
             // Keep the edge on the paid plane while its small cross-section turns towards the eye.
             var edge = new Matrix4f(face).translate(x, .025f, 0);
             var span = new Vec3(0, rise - .025f, 0);
             var sight = eye.subtract(x, .025f, 0);
             var across = span.cross(sight).normalize();
             if (across.lengthSqr() < 1e-8) across = new Vec3(1, 0, 0);
-            border(buffers, edge, span, across.scale(.018), alpha, rgb, dark);
-            stroke(buffers, face, x, rise, x * (1 - open), rise, .015f, alpha * .94f, rgb, dark);
-            float corner = x - s * arm;
-            stroke(buffers, face, x, Math.max(.025f, rise - arm), corner, rise, .016f, alpha * sheen, rgb, dark);
-            if (detail <= .5f) continue;
-            stroke(buffers, face, x, .025f + arm, corner, .025f, .014f, alpha * .72f, rgb, dark);
-            // Broken parallel strands and travelling lozenges distinguish this surface from a solid wall.
-            float y = .025f + (rise - .025f) * (.5f + .32f * (float)Math.sin(age * .09 + s));
-            float rail = x - s * .065f;
-            stroke(buffers, face, rail, Math.max(.025f, y - .25f), rail, Math.min(rise, y + .25f),
-                    .007f, alpha * .4f, rgb, dark);
-            jewel(buffers, new Matrix4f(face).translate(rail, y, 0), .039f, alpha * sheen, rgb, dark);
+            border(buffers, edge, span, across.scale(.024), alpha, rgb, dark);
+            stroke(buffers, face, x, rise, x * (1 - open), rise, .022f, alpha * .94f, rgb, dark);
         }
-        if (detail > .5f && open > .3f) {
-            // The eyes curl into the corners. The sight line through the centre stays clear.
-            var front = buffers.getBuffer(EnergyRenderTypes.material(VisualMaterials.PULSE_FRONT, EnergyGeometry.WHITE));
-            var paint = InkBrush.Paint.from(rgb);
-            float scale = Math.min(half*.62f, .55f) * open;
-            for (int i = 0; i < 4; i++) {
-                boolean topSide = (i & 2) != 0;
-                float sign = (i & 1) == 0 ? -1 : 1;
-                var curl = new Matrix4f(face).translate(sign*(half-.018f),topSide ? rise-.023f : .045f,0)
-                        .scale(-sign*scale,topSide ? -scale : scale,scale);
-                InkBrush.curve(front,curl,11,paint.bank(),paint.silk(),alpha,.057,
-                        .03,1.57,.28,.53,1.08,.71,.23,.16);
-                InkBrush.curve(front,curl,10,paint.body(),paint.light(),alpha*sheen,.039,
-                        .24,.26,.31,.94,.83,.07,1.36,.08);
-                InkBrush.gem(front,curl,.27f,.32f,.071f,.246f,paint.bank(),paint.light(),alpha);
-            }
+        var front = buffers.getBuffer(EnergyRenderTypes.material(VisualMaterials.PULSE_FRONT, EnergyGeometry.WHITE));
+        var paint = InkBrush.Paint.from(rgb);
+        // A recessed panel on each post. It does not close the window, even on a narrow orbiting screen.
+        for (int s=-1; s<=1; s+=2) {
+            float k = Math.min(.29f,half*.36f);
+            var post = new Matrix4f(face).translate(s*(half-k*.55f),rise*.5f,0).scale(-s*k,rise*.5f,1);
+            float beat = (float)Math.sin(.23*age+s*.83);
+            InkBrush.gem(front,post,0,beat*.19f,.43f,.57f,paint.bank(),paint.silk(),alpha*.76f);
+            InkBrush.gem(front,post,0,beat*.19f,.22f,.39f,paint.body(),paint.light(),alpha);
         }
         float seal = Math.min(.141f, half * .19f);
-        jewel(buffers, new Matrix4f(face).translate(0, rise - seal, 0), seal, alpha * open, rgb, dark);
+        InkBrush.gem(front,face,0,rise-seal,seal*.62f,seal,paint.bank(),paint.light(),alpha*open);
         if (detail > .5f && age < 7) {
             float t = age / 7;
             float y = .025f + t * (top - .025f);
             stroke(buffers, face, -half, y, half, y, .035f, .21f * alpha * (1-t), rgb, dark);
+        }
+        var plates = InkLeaf.surface(buffers);
+        for (int side=-1;side<=1;side+=2) {
+            float wide = Math.min(.68f,half*.86f) * (.48f+.52f*open);
+            for (int sign=-1;sign<=1;sign+=2) {
+                float hinge = FxEnvelope.smooth((age+.72f+(sign<0 ? .69f : 0))*.26f);
+                float size = Math.min(rise*.39f,.73f)*hinge;
+                var corner = new Matrix4f(face).translate(side*(half-wide*.50f),
+                        sign>0 ? rise-size*.5f : .025f+size*.5f,0).scale(-side,sign,1);
+                InkLeaf.VAULT.stamp(plates,corner,wide,size,paint.silk(),paint.body(),alpha*.90f);
+            }
         }
     }
 
@@ -161,17 +154,6 @@ final class InkScreens {
         });
     }
 
-    private static void jewel(BufferSource buffers, Matrix4f matrix, float size, float alpha, int rgb, boolean dark) {
-        matrix.scale(.75f, 1, 1).rotateZ(HALF_PI * .5f);
-        float r = size * .71f;
-        for (int i = 0; i < 4; i++) {
-            stroke(buffers, matrix, -r, r, r, r, size * .14f, alpha, rgb, dark);
-            matrix.rotateZ(HALF_PI);
-        }
-        var out = buffers.getBuffer(EnergyRenderTypes.material(VisualMaterials.PULSE_FRONT, EnergyGeometry.WHITE));
-        InkBrush.glint(out,matrix,0,0,size*.61f,alpha,InkBrush.Paint.from(rgb));
-    }
-
     private static int highlight(int rgb) {
         return VisualMath.mixRgb(rgb, 0xFFF2DA, .56f);
     }
@@ -187,38 +169,54 @@ final class InkScreens {
         for (int i = 0; i < meridians; i++) {
             var rib = new Matrix4f(matrix).rotateY(i * (float)Math.PI / meridians);
             double phase = i * Math.PI / meridians - age * .046;
-            PathRibbon.emit(front, rib, detail > .5f ? 48 : 32, 1, 1, u -> {
-                double a = u * 2 * Math.PI;
-                var radial = new Vec3(Math.cos(a), Math.sin(a), 0);
-                float crest = (float)Math.pow(Math.cos(a + phase), 12);
-                float width = .057f + .029f * crest;
-                return new PathRibbon.Section(
-                        new PathRibbon.Edge(radial.scale(radius - width), shade, alpha * .77f),
-                        new PathRibbon.Edge(radial.scale(radius), lit, alpha * (.84f + .16f * crest)));
-            });
-        }
-        if (detail > .5f) {
-            var paint = InkBrush.Paint.from(rgb);
-            for (int i = 0; i < meridians*2; i++) {
-                var rib = new Matrix4f(matrix).rotateY(i*(float)Math.PI/meridians);
-                float pulse = (.5f+.5f*(float)Math.cos(age*.13-i*1.047));
-                for (int s = -1; s <= 1; s += 2) {
-                    var rune = new Matrix4f(rib).rotateZ(s*.47f).translate(radius-.065f,0,0)
-                            .rotateY(1.5708f).scale(Math.min(.39f,radius*.19f));
-                    InkBrush.gem(front,rune,0,0,.32f,.79f,paint.bank(),paint.silk(),alpha*.87f);
-                    InkBrush.glint(front,rune,0,0,.28f+.24f*pulse,alpha,paint);
-                    InkBrush.curve(front,rune,7,paint.body(),paint.light(),alpha,.063,
-                            -.22,-.52,-.83,.11,-.45,.49,.08,.96);
-                }
+            // Fold a single ridge along the arc. A flat radial strip vanishes when the
+            // meridian points straight at the viewer. The two slopes share the outer edge.
+            for (int sign = -1; sign <= 1; sign += 2) {
+                int face = sign;
+                PathRibbon.emit(front, rib, detail > .5f ? 36 : 24, 1, 1, u -> {
+                    double a = u * 2 * Math.PI;
+                    var radial = new Vec3(Math.cos(a), Math.sin(a), 0);
+                    float crest = (float)Math.pow(Math.cos(a + phase), 12);
+                    float width = .045f + .019f * crest;
+                    var bank = radial.scale(radius - width).add(0, 0, face * width * .56);
+                    return new PathRibbon.Section(
+                            new PathRibbon.Edge(bank, face > 0 ? rgb : shade, alpha * .82f),
+                            new PathRibbon.Edge(radial.scale(radius), lit, alpha * (.84f + .16f * crest)));
+                });
             }
-            // A short catchlight climbs each rib, alternating across the crown.
-            var gleam = buffers.getBuffer(EnergyRenderTypes.glow(EnergyGeometry.WHITE));
-            for (int i = 0; i < meridians; i++) {
-                var rib = new Matrix4f(matrix).rotateY(i * (float)Math.PI / meridians);
-                float angle = (float)Math.toDegrees(age * .046 - i * Math.PI / meridians);
-                for (int side = 0; side < 2; side++)
-                    EnergyGeometry.ringBand(gleam, rib, radius - .036f, radius, 48, angle + side * 180 - 10, 20,
-                            alpha * .14f, alpha * .7f, (lit >> 16 & 255)/255f, (lit >> 8 & 255)/255f, (lit & 255)/255f);
+        }
+        var paint = InkBrush.Paint.from(rgb);
+        for (int i = 0; i < meridians*2; i++) {
+            var rim = new Matrix4f(matrix).rotateY(i*(float)Math.PI/meridians)
+                    .translate(radius,0,0).rotateY(1.5708f);
+            float pulse = .5f+.5f*(float)Math.cos(age*.19-i*Math.PI/meridians);
+            float size = Math.min(.29f,radius*.12f);
+            InkBrush.gem(front,rim,0,0,size*.57f,size,paint.bank(),paint.silk(),alpha);
+            InkBrush.glint(front,rim,0,0,size*(.43f+.45f*pulse),alpha,paint);
+        }
+        // Both poles close along the sphere. Lower cusps arrive later than the crown.
+        // The broad opening around the equator preserves vision from either side.
+        var surface = InkLeaf.surface(buffers);
+        int cuts = detail > .5f ? 4 : 3;
+        for (int i=0; i<meridians*2; i++) {
+            double axis = Math.PI*i/meridians;
+            float beat = (float)Math.pow(.5+.5*Math.cos(age*.17-axis),3);
+            for (int s=-1;s<=1;s+=2) {
+                float close = FxEnvelope.smooth((age+.56f-(s<0 ? 1 : 0)-.49f*(i%2))*.22f);
+                if (close <= 0) continue;
+                int pole = s;
+                float reach = close*alpha;
+                InkLeaf.VAULT.mesh(surface,matrix,cuts,cuts,(u,v) -> {
+                    double azimuth = axis + (u-.5)*Math.PI/meridians*(.82+.16*reach);
+                    double edge = pole>0 ? .54 : .17;
+                    double pitch = edge + (1-v)*((1.566-edge)*reach+.17*(1-reach));
+                    double r = Math.cos(pitch)*radius;
+                    var point = new Vec3(Math.cos(azimuth)*r,pole*radius*Math.sin(pitch),-Math.sin(azimuth)*r);
+                    float shine = (float)(.5+.5*Math.cos(8*v+age*.29-axis));
+                    int color = VisualMath.mixRgb(paint.body(),paint.light(),(pole < 0 ? .37f : .17f)+.31f*beat+.28f*shine);
+                    float opacity = pole < 0 ? .91f-.12f*v : (.57f+.23f*shine)*(1-.33f*v);
+                    return new PathRibbon.Edge(point,color,reach*opacity);
+                });
             }
         }
     }
@@ -234,8 +232,7 @@ final class InkScreens {
         for (int i = 0; i < count; i++) {
             var arm = new Matrix4f(face).rotateZ(i * 6.2831853f / count + .56f*p);
             double sweep = 6.2831853/count*(spent ? .74-.45*p : .91);
-            InkBrush.crescent(out,arm,9,radius,width,0,sweep,paint.bank(),paint.body(),alpha);
-            InkBrush.crescent(out,arm,8,radius+.71f*width,width*.32f,0,sweep,paint.silk(),paint.light(),alpha);
+            InkBrush.crescent(out,arm,9,radius,width*1.13f,0,sweep,paint.bank(),paint.silk(),alpha);
             if (detail > .5f && spent) {
                 var chip = new Matrix4f(arm).translate(radius,.26f*p,0).rotateZ(2.71f*p);
                 InkBrush.gem(out,chip,0,0,.045f,.13f,paint.bank(),paint.light(),alpha);

@@ -38,8 +38,8 @@ import java.util.Base64;
  * riptide poses use different vanilla chains and are rejected rather than guessed.
  */
 public final class ReworkWandExit {
-    /** Mirrors WandTipEffects: crystal surface and the clearance point detached release particles use. */
-    public static final float CRYSTAL_Y = 15.85f / 16f, OUTLET_Y = CRYSTAL_Y + .052f;
+    /** Top of the assembled crystal. The casting model and the client hand projection use the same height. */
+    public static final float CRYSTAL_Y = 15.85f / 16f;
     private static final float DEG = (float) (Math.PI / 180);
     // forbidden_hex_wand.json display.thirdperson_{right,left}hand; the deserializer multiplies translation by 1/16.
     private static final float DISPLAY_RX = 4f, DISPLAY_RY = 0f, DISPLAY_RZ = -12f, DISPLAY_SCALE = .85f;
@@ -72,7 +72,8 @@ public final class ReworkWandExit {
         Matrix4f m = new Matrix4f();
         Vec3 base = player.position();
         // PlayerRenderer.getRenderOffset: crouching lowers the whole render by 0.125.
-        m.translate((float) base.x, (float) base.y + (crouching ? -.125f : 0f), (float) base.z);
+        // Keep the hand transform local so large world coordinates do not round off the tip.
+        if (crouching) m.translate(0f, -.125f, 0f);
 
         // LivingEntityRenderer.render: body/head yaw as passed to setupRotations and setupAnim (vehicle clamp).
         float headYaw = player.yHeadRot, bodyYaw = player.yBodyRot;
@@ -131,7 +132,31 @@ public final class ReworkWandExit {
         m.translate(-.5f, -.5f, -.5f);
 
         Vector3f point = m.transformPosition(.5f, y, .5f, new Vector3f());
-        return new Vec3(point.x, point.y, point.z);
+        return base.add(point.x, point.y, point.z);
+    }
+
+    private record Outlet(Vec3 point, boolean shortened) {}
+
+    /** Sample before a detached launch stops item use. An unsupported pose must not cancel a paid cue. */
+    static Vec3 castPoint(Player player, InteractionHand hand) {
+        Outlet outlet = origin(player, hand);
+        return outlet != null ? outlet.point() : player.getEyePosition();
+    }
+
+    private static Outlet origin(Player player, InteractionHand hand) {
+        if (supported(player) != Rejection.NONE) return null;
+        var level = player.level();
+        Vec3 eye = player.getEyePosition();
+        Vec3 tip = tip(player, hand, CRYSTAL_Y);
+        if (!finite(tip) || tip.distanceToSqr(eye) > 9) return null;
+        var wall = level.clip(new ClipContext(eye, tip, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
+        if (wall.getType() != HitResult.Type.MISS) {
+            Vec3 back = eye.subtract(wall.getLocation());
+            double length = back.length();
+            Vec3 outlet = length < 1e-6 ? eye : wall.getLocation().add(back.scale(Math.min(length, WALL_CLEARANCE) / length));
+            return new Outlet(outlet, true);
+        }
+        return new Outlet(tip, false);
     }
 
     /**
@@ -139,20 +164,12 @@ public final class ReworkWandExit {
      * {@code range}. Returns null when the pose is unsupported or the result is not finite.
      */
     public static Exit exit(Player player, InteractionHand hand, double range) {
-        if (supported(player) != Rejection.NONE || !(range > 0) || !Double.isFinite(range)) return null;
+        if (!(range > 0) || !Double.isFinite(range)) return null;
+        var mouth = origin(player, hand);
+        if (mouth == null) return null;
+        Vec3 outlet = mouth.point();
         var level = player.level();
         Vec3 eye = player.getEyePosition();
-        Vec3 tip = tip(player, hand, OUTLET_Y);
-        if (!finite(tip) || tip.distanceToSqr(eye) > 9) return null;
-        Vec3 outlet = tip;
-        boolean shortened = false;
-        var wall = level.clip(new ClipContext(eye, tip, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
-        if (wall.getType() != HitResult.Type.MISS) {
-            Vec3 back = eye.subtract(wall.getLocation());
-            double length = back.length();
-            outlet = length < 1e-6 ? eye : wall.getLocation().add(back.scale(Math.min(length, WALL_CLEARANCE) / length));
-            shortened = true;
-        }
         Vec3 look = player.getViewVector(1f);
         Vec3 far = eye.add(look.scale(range));
         var ray = new ClipContext(eye, far, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player);
@@ -165,7 +182,7 @@ public final class ReworkWandExit {
         Vec3 delta = aim.subtract(outlet);
         Vec3 direction = delta.lengthSqr() < .25 ? look : delta.normalize();
         if (!finite(outlet) || !finite(direction)) return null;
-        return new Exit(outlet, direction, aim, shortened);
+        return new Exit(outlet, direction, aim, mouth.shortened());
     }
 
     /**

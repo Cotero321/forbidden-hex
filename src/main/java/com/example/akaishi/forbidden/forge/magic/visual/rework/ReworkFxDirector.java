@@ -25,15 +25,16 @@ import net.minecraftforge.event.TickEvent;
 
 import java.util.ArrayDeque;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.UUID;
 
 public final class ReworkFxDirector {
     private record Cached(CompoundTag key, ReworkFxDescriptor value) {}
     private record Session(int revision, int digest, long seen, boolean closed, Style style, long orbitStop) {}
-    record Style(ReworkFxDescriptor descriptor, int ink, String tip, String delivery, String source, String inkId) {
+    record Style(ReworkFxDescriptor descriptor, int ink, String tip, String delivery, String source, String inkId,
+                 List<String> tokens) {
         Style(ReworkFxDescriptor descriptor,int ink,String tip,String delivery) {
-            this(descriptor,ink,tip,delivery,descriptor==null?"":descriptor.source(),
-                    descriptor==null?"":descriptor.effects().get(0).ink());
+            this(descriptor, ink, tip, delivery, "", "", List.of());
         }
 
         boolean sustained() {
@@ -142,7 +143,7 @@ public final class ReworkFxDirector {
         boolean paid=packet.phase()==SpellSoundEvent.Phase.RELEASE || packet.phase()==SpellSoundEvent.Phase.SEGMENT;
         if (cast==null && (charging || paid) && caster.isUsingItem() && caster.getUseItem().getItem() instanceof WandItem) {
             var visual=packet.visual();
-            var style=new Style(null,visual.inkRgb(),WandItem.tipId(caster.getUseItem()),visual.deliveryId(),visual.sourceId(),visual.inkId());
+            var style=new Style(null,visual.inkRgb(),WandItem.tipId(caster.getUseItem()),visual.deliveryId(),visual.sourceId(),visual.inkId(),List.of());
             cast=new LegacyCast(caster.getUsedItemHand(),style,now);
             LEGACY.put(id,cast);
             trim(LEGACY,128);
@@ -192,10 +193,10 @@ public final class ReworkFxDirector {
         String delivery = "";
         if (input!=null) {
             var cached = CACHE.get(event.planDigest());
-            if (cached!=null && cached.key().equals(input)) return style(cached.value(),fallback);
+            if (cached!=null && cached.key().equals(input)) return style(cached.value(),fallback,input);
             try {
                 var descriptor = ReworkFxCore.compile(input);
-                var generic = style(descriptor,fallback);
+                var generic = style(descriptor,fallback,input);
                 fallback=generic.ink();
                 delivery=generic.delivery();
                 if (ReworkFxCore.digest(input)==event.planDigest()) {
@@ -210,9 +211,12 @@ public final class ReworkFxDirector {
         return new Style(null,fallback,"",delivery);
     }
 
-    private static Style style(ReworkFxDescriptor descriptor,int fallback) {
+    private static Style style(ReworkFxDescriptor descriptor, int fallback, CompoundTag input) {
         var ink=com.example.akaishi.forbidden.magic.table.MagicInkTable.get(descriptor.effects().get(0).ink());
-        return new Style(descriptor,ink==null?fallback:ink.rgb(),descriptor.tip(),descriptor.delivery());
+        // Preserve the actual socket order and target word. Normalization merges some explicit defaults.
+        var tokens = input.getList("words", Tag.TAG_STRING).stream().map(Tag::getAsString).toList();
+        return new Style(descriptor, ink == null ? fallback : ink.rgb(), descriptor.tip(), descriptor.delivery(),
+                descriptor.source(), descriptor.effects().get(0).ink(), tokens);
     }
 
     private static void accept(ReworkCastFx event) {
@@ -324,7 +328,7 @@ public final class ReworkFxDirector {
     private static Style erosionStyle(int index) {
         String id = com.example.akaishi.forbidden.magic.table.MagicInkTable.order().get(index);
         var ink = com.example.akaishi.forbidden.magic.table.MagicInkTable.get(id);
-        return new Style(null,ink.rgb(),"","","",id);
+        return new Style(null,ink.rgb(),"","","",id,List.of());
     }
 
     private static void add(Cue cue) {

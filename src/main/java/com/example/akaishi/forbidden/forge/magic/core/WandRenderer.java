@@ -2,6 +2,7 @@ package com.example.akaishi.forbidden.forge.magic.core;
 
 import com.example.akaishi.AkaishiMod;
 import com.example.akaishi.forbidden.forge.client.visual.ClientWandVisuals;
+import com.example.akaishi.forbidden.forge.magic.visual.WandTipEffects;
 import com.example.akaishi.forbidden.forge.magic.visual.ancient.arc.AncientFlashActor;
 import com.example.akaishi.forbidden.forge.magic.visual.ancient.arc.AncientFlashVisual;
 import com.mojang.math.Axis;
@@ -10,6 +11,7 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import com.example.akaishi.forbidden.wand.WandCoreTable;
 import com.example.akaishi.forbidden.wand.WandHandleTable;
 import com.example.akaishi.forbidden.wand.WandItem;
@@ -113,11 +115,15 @@ public final class WandRenderer extends BlockEntityWithoutLevelRenderer implemen
         if (amount <= 0.0001f) return false;
         float sign = arm == HumanoidArm.RIGHT ? 1f : -1f;
         float pulse = (float) Math.sin(ClientWandVisuals.age(partialTick) * 0.45f) * 0.008f * amount;
+        // Holding use can reset vanilla's equip height again just as a paid bolt leaves the tip.
+        // Keep the visible crystal steady while this exact word wand owns the casting gesture.
+        boolean word = ClientWandVisuals.previewPlan() != null;
+        float lowering = word ? 0f : equip;
         pose.translate(sign * 0.56f - sign * 0.12f * amount,
-                -0.52f - equip * 0.6f + 0.10f * amount + pulse, -0.72f - 0.10f * amount);
+                -0.52f - lowering * 0.6f + 0.10f * amount + pulse, -0.72f - 0.10f * amount);
         // Vanilla's +45 and -45 resting attack yaws cancel. Keep that identity baseline.
         // The item display maps the lower handle grip (8,5,8) to this pivot.
-        pose.mulPose(Axis.XP.rotationDegrees(-55f * amount));
+        pose.mulPose(Axis.XP.rotationDegrees((word ? -34f : -55f) * amount));
         return true;
     }
 
@@ -134,7 +140,7 @@ public final class WandRenderer extends BlockEntityWithoutLevelRenderer implemen
         boolean left = context == ItemDisplayContext.FIRST_PERSON_LEFT_HAND
                 || context == ItemDisplayContext.THIRD_PERSON_LEFT_HAND;
         boolean firstPerson = context == ItemDisplayContext.FIRST_PERSON_RIGHT_HAND || context == ItemDisplayContext.FIRST_PERSON_LEFT_HAND;
-        var player = holder instanceof net.minecraft.world.entity.player.Player casting ? casting : null;
+        var player = holder instanceof Player casting ? casting : null;
         InteractionHand hand = player != null && (right || left)
                 ? (right ? HumanoidArm.RIGHT : HumanoidArm.LEFT) == player.getMainArm() ? InteractionHand.MAIN_HAND : InteractionHand.OFF_HAND
                 : null;
@@ -146,19 +152,21 @@ public final class WandRenderer extends BlockEntityWithoutLevelRenderer implemen
         pose.pushPose();
         try {
             if (flashPose.amount() > 0.0001f) applyFlashFocus(pose, flashPose);
-            if (com.example.akaishi.forbidden.forge.magic.visual.WandTipEffects.capturePose(pose)) return;
+            if (WandTipEffects.capturePose(pose)) return;
             renderAssembly(stack, pose, buffers, light, overlay);
             if (hand != null)
-                com.example.akaishi.forbidden.forge.magic.visual.WandTipEffects.paint(player, hand, stack, pose, buffers, firstPerson);
+                WandTipEffects.paint(player, hand, stack, pose, buffers, firstPerson);
         } finally {
             pose.popPose();
         }
     }
 
-    public void renderFloating(ItemStack stack, PoseStack pose, MultiBufferSource buffers, int light) {
+    public void renderFloating(Player player, InteractionHand hand, ItemStack stack, PoseStack pose,
+                               MultiBufferSource buffers, int light) {
         pose.pushPose();
         try {
             pose.translate(-.5f, -FLASH_PIVOT_Y, -.5f);
+            WandTipEffects.captureWorldTip(player, hand, stack, pose);
             com.example.akaishi.forbidden.visual.api.client.render.ItemSurfaces.withContext(ItemDisplayContext.GROUND, buffers,
                     () -> renderAssembly(stack, pose, buffers, light, OverlayTexture.NO_OVERLAY));
         } finally {

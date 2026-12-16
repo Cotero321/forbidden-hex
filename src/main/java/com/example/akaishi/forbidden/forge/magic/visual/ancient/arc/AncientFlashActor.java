@@ -70,7 +70,8 @@ public final class AncientFlashActor {
             poses.mulPose(Axis.ZP.rotationDegrees(cast.pose().rotationDegrees()));
             float scale = Mth.lerp(cast.pose().amount(), .62f, .91f);
             poses.scale(scale, scale, scale);
-            WandRenderer.INSTANCE.renderFloating(cast.wand(), poses, event.getMultiBufferSource(), event.getPackedLight());
+            WandRenderer.INSTANCE.renderFloating(player, cast.hand(), cast.wand(), poses,
+                    event.getMultiBufferSource(), event.getPackedLight());
         } finally {
             poses.popPose();
         }

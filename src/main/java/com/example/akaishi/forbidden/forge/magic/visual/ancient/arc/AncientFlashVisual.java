@@ -3,6 +3,7 @@ package com.example.akaishi.forbidden.forge.magic.visual.ancient.arc;
 import com.example.akaishi.forbidden.visual.api.client.ClientVisualBudget;
 import com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry;
 import com.example.akaishi.forbidden.forge.magic.visual.ancient.AncientFxDirector;
+import com.example.akaishi.forbidden.forge.magic.visual.WandTipEffects;
 import com.example.akaishi.forbidden.visual.api.client.FxAnchor;
 import com.example.akaishi.forbidden.visual.api.math.FxEnvelope;
 import com.example.akaishi.forbidden.magic.ancient.AncientCastRuntime;
@@ -51,6 +52,7 @@ public final class AncientFlashVisual implements AncientFxDirector.Effect {
 
     private AncientSpellFx charge;
     private AncientSpellFx beam;
+    private Vec3 releaseTip;
     private AncientSpellFx wall;
     private List<AncientFlashLight.Face> floorLight = List.of();
     private List<AncientFlashLight.Face> wallLight = List.of();
@@ -70,6 +72,7 @@ public final class AncientFlashVisual implements AncientFxDirector.Effect {
             case CHARGE, UPDATE -> charge = packet;
             case BEGIN -> {
                 beam = packet;
+                releaseTip = null;
                 floorLight = AncientFlashLight.floor(level, packet);
             }
             case HIT -> {
@@ -284,6 +287,19 @@ public final class AncientFlashVisual implements AncientFxDirector.Effect {
         float brightness = (1 - closing) * (.74f + .26f * Math.max(strike, bloom));
         Vec3 junction = axis.scale(Math.min(firstPerson ? 4.4 : 1.35, length * .48));
         Vec3 shoulder = axis.scale(length - Math.min(1.6, length * .28));
+        // The rotating crystal owns ignition. The warning, main shaft, floor and impact stay on the locked ray.
+        // Sample once so returning the wand to the player's hand cannot turn the released beam.
+        if (releaseTip == null && age < 1.5f && frame.level().getEntity(beam.casterId()) instanceof Player caster) {
+            WandFocus active = focus(caster);
+            if (active != null && active.event().instance() == beam.instance() && active.event().hand() == beam.hand()) {
+                Vec3 tip = WandTipEffects.worldTip(frame.level(), caster.getUUID(), beam.hand(), frame.poseStack(),
+                        frame.projection(), camera, frame.partialTick());
+                if (tip != null && tip.distanceToSqr(origin) < 4 && tip.subtract(origin).dot(axis) < junction.length())
+                    releaseTip = tip;
+            }
+        }
+        // A missing pose may arrive on the next render frame. Never light the caster's eye in its place.
+        Vec3 root = releaseTip == null ? null : releaseTip.subtract(origin);
         Matrix4f atOrigin = shifted(view, origin.subtract(camera));
         boolean hitsWall = wall != null && wall.instance() == beam.instance()
                 && wall.a().distanceToSqr(beam.b()) < beam.p0() * beam.p0();
@@ -293,13 +309,13 @@ public final class AncientFlashVisual implements AncientFxDirector.Effect {
         float endWidth = hitsWall ? .90f : .12f;
         float endAlpha = hitsWall ? .82f : 0;
         float neck = firstPerson ? .12f : .23f;
-        layer(surface, atOrigin, junction, shoulder, localEnd, wing, up, halfWidth, neck, endWidth,
+        layer(surface, atOrigin, root, junction, shoulder, localEnd, wing, up, halfWidth, neck, endWidth,
                 brightness * (firstPerson ? .014f : .06f), brightness * (.11f + .10f * strike), endAlpha, AMBER);
-        layer(surface, atOrigin, junction, shoulder, localEnd, wing, up, halfWidth * .83f, neck, endWidth,
+        layer(surface, atOrigin, root, junction, shoulder, localEnd, wing, up, halfWidth * .83f, neck, endWidth,
                 brightness * .055f, brightness * (.18f + .13f * strike), endAlpha, GOLD);
-        layer(surface, atOrigin, junction, shoulder, localEnd, wing, up, halfWidth * .65f, neck, endWidth,
+        layer(surface, atOrigin, root, junction, shoulder, localEnd, wing, up, halfWidth * .65f, neck, endWidth,
                 brightness * (firstPerson ? .09f : .27f), brightness * .48f, endAlpha, IVORY);
-        layer(surface, atOrigin, junction, shoulder, localEnd, wing, up, halfWidth * .37f, neck, endWidth,
+        layer(surface, atOrigin, root, junction, shoulder, localEnd, wing, up, halfWidth * .37f, neck, endWidth,
                 brightness * (firstPerson ? .28f : .74f), brightness * .99f, endAlpha, WHITE);
 
         if (detail > .5f && length > 2.0 && brightness > .08f) {
@@ -317,21 +333,21 @@ public final class AncientFlashVisual implements AncientFxDirector.Effect {
             ribbonUp = ribbonUp.normalize();
             float ribbonWidth = halfWidth * (firstPerson ? .18f : .10f);
             float ribbonEnd = hitsWall ? .78f : 0;
-            panel(surface, atOrigin, Vec3.ZERO, localEnd, ribbonUp, ribbonUp.reverse(),
+            coreRibbon(surface, atOrigin, root, junction, localEnd, ribbonUp,
                     ribbonWidth, ribbonWidth * .07f, brightness * (firstPerson ? .40f : .24f),
                     brightness * ribbonEnd, GOLD);
-            panel(surface, atOrigin, Vec3.ZERO, localEnd, ribbonUp, ribbonUp.reverse(),
+            coreRibbon(surface, atOrigin, root, junction, localEnd, ribbonUp,
                     ribbonWidth * .42f, ribbonWidth * .025f, brightness * (firstPerson ? .96f : .72f),
                     brightness * (hitsWall ? .92f : 0), WHITE);
         }
 
         float ignition = 1 - FxEnvelope.smooth(age / 2.8f);
-        if (ignition > .01f) {
-            Matrix4f cap = new Matrix4f(atOrigin).rotate(face(axis));
+        if (root != null && ignition > .01f) {
+            Matrix4f cap = shifted(atOrigin, root).rotate(face(axis));
             EnergyGeometry.disc(surface, cap, halfWidth * (firstPerson ? .15f : .29f), BEAM_FACES,
                     ignition, 0, 1, .98f, .86f);
             double spread = Math.min(firstPerson ? 1.15 : .12, length * .34);
-            Matrix4f flash = shifted(atOrigin, axis.scale(spread)).rotate(face(axis));
+            Matrix4f flash = shifted(atOrigin, root.lerp(junction, spread / junction.length())).rotate(face(axis));
             float reach = (firstPerson ? .64f : .92f) * halfWidth;
             rays(surface, flash, reach, ignition, 0);
         }
@@ -406,9 +422,10 @@ public final class AncientFlashVisual implements AncientFxDirector.Effect {
         }
     }
 
-    private static void layer(VertexConsumer surface, Matrix4f view, Vec3 junction, Vec3 shoulder, Vec3 end, Vec3 side, Vec3 up,
+    private static void layer(VertexConsumer surface, Matrix4f view, Vec3 root, Vec3 junction, Vec3 shoulder,
+                              Vec3 end, Vec3 side, Vec3 up,
                               float width, float neck, float tip, float nearAlpha, float alpha, float endAlpha, int color) {
-        tube(surface, view, Vec3.ZERO, junction, side, up, width * neck, width, nearAlpha, alpha, color);
+        if (root != null) tube(surface, view, root, junction, side, up, width * neck, width, nearAlpha, alpha, color);
         tube(surface, view, junction, shoulder, side, up, width, width * .88f, alpha, alpha * .90f, color);
         tube(surface, view, shoulder, end, side, up, width * .88f, width * tip, alpha * .90f, alpha * endAlpha, color);
     }
@@ -423,6 +440,18 @@ public final class AncientFlashVisual implements AncientFxDirector.Effect {
             panel(surface, view, start, end, left, right, startWidth, endWidth, startAlpha, endAlpha, color);
             left = right;
         }
+    }
+
+    /** Meet the four shells on the locked axis. A straight chord would leave the core outside a narrowing beam. */
+    private static void coreRibbon(VertexConsumer surface, Matrix4f view, Vec3 root, Vec3 junction, Vec3 end, Vec3 up,
+                                   float startWidth, float endWidth, float startAlpha, float endAlpha, int rgb) {
+        float fraction = (float) (junction.length() / end.length());
+        float width = Mth.lerp(fraction, startWidth, endWidth);
+        float alpha = Mth.lerp(fraction, startAlpha, endAlpha);
+        Vec3 down = up.reverse();
+        if (root != null)
+            panel(surface, view, root, junction, up, down, startWidth, width, startAlpha, alpha, rgb);
+        panel(surface, view, junction, end, up, down, width, endWidth, alpha, endAlpha, rgb);
     }
 
     private static void panel(VertexConsumer surface, Matrix4f view, Vec3 start, Vec3 end, Vec3 left, Vec3 right,

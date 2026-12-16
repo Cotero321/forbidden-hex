@@ -14,7 +14,7 @@ import static com.example.akaishi.forbidden.forge.magic.visual.rework.InkBrush.*
 final class InkNib {
     private InkNib() {}
 
-    /** Two counter-written borders. They close on the current cue, never on a predicted expiry. */
+    /** Two opposing solid cuts. They close on the current cue, never on a predicted expiry. */
     static void sustain(BufferSource buffers, Matrix4f face, ReworkFxDirector.Style style,
                         float radius, float t, float opacity, float detail) {
         var d = style.descriptor();
@@ -24,24 +24,15 @@ final class InkNib {
         float fade = opacity * (1 - FxEnvelope.smooth((t - .56f) / .44f));
         boolean fine = detail > .5f;
         for (int i = 0; i < 2; i++) {
-            float dir = i == 0 ? 1 : -1;
-            float close = FxEnvelope.smooth((t + .08f - i * .19f) / .47f);
+            float close = FxEnvelope.smooth((t + .08f - i * .13f) / .47f);
             if (close <= 0) continue;
-            float r = radius * (1 - .22f * i + .23f * (1 - close));
-            var ring = new Matrix4f(face).rotateZ(dir * (.53f * close - .28f));
-            for (int j = 0; j < 2; j++) {
-                ring.rotateZ((float)Math.PI);
-                float span = dir * (1.04f + close * 2.03f);
-                crescent(out, ring, fine ? 15 : 9, r, radius * .063f, 0, span,
-                        paint.bank(), i == 0 ? paint.silk() : paint.light(), fade);
-                var tip = new Matrix4f(ring).rotateZ(span);
-                gem(out, tip, r, 0, radius * .095f, radius * .066f, paint.body(), paint.light(), fade);
-                if (fine) {
-                    crescent(out, ring, 9, r + .053f * radius, radius * .022f, span * .35, span * .64,
-                            paint.silk(), paint.light(), fade);
-                    glint(out, tip, r, 0, radius * .21f, fade * close, paint);
-                }
-            }
+            float r = radius * (.89f + .18f * (1 - close));
+            var ring = new Matrix4f(face).rotateZ(i * (float)Math.PI + .49f * close - .28f);
+            float span = .86f + 1.68f * close;
+            crescent(out, ring, fine ? 14 : 8, r, radius * .152f, 0, span,
+                    paint.bank(), i == 0 ? paint.silk() : paint.light(), fade);
+            var tip = new Matrix4f(ring).rotateZ(span);
+            gem(out, tip, r, 0, radius * .14f, radius * .096f, paint.body(), paint.light(), fade);
         }
     }
 
@@ -76,8 +67,9 @@ final class InkNib {
 
     static void outlet(BufferSource buffers, Matrix4f facing, Paint paint, int source, int tip,
                        float progress, float alpha, boolean release, float detail) {
+        if (alpha <= .005f) return;
         float open = release ? FxEnvelope.smooth(progress * 1.55f) : 1 - progress;
-        float radius = release ? .089f + .145f * open : .089f + .083f * open;
+        float radius = release ? .112f + .118f * open : .112f + .064f * open;
         float tilt = release ? -.56f - open * .44f : -.56f + open * 1.62f;
         Matrix4f local = new Matrix4f(facing).rotateZ(tilt).scale(radius);
         int edge = VisualMath.mixRgb(tip, paint.light(), .45f);
@@ -86,20 +78,11 @@ final class InkNib {
         for (int i = 0; i < 2; i++) {
             Matrix4f wing = new Matrix4f(local).rotateZ(i * (float)Math.PI)
                     .translate(0, open * .42f, 0).rotateZ(.24f * open);
-            curve(out, wing, fine ? 13 : 7, paint.bank(), paint.body(), alpha, .154,
-                    -1.42, -.42, -.86, .67, .57, 1.06, 1.13, -.11);
-            curve(out, wing, fine ? 12 : 6, paint.silk(), edge, alpha, .044,
-                    -1.18, -.07, -.55, .82, .72, .77, 1.13, -.11);
-            gem(out, wing, .86f, .43f, .23f, .09f, tip, paint.light(), alpha);
+            cut(out, wing, alpha, paint.bank(), paint.body(), edge, paint.light(),
+                    -1.36, -.38, -.22, .49, 1.13, -.11, .245);
             if (fine) {
-                curve(out, wing, 11, source, paint.silk(), alpha*.82f, .038,
-                        -.98, .52, -.54, 1.25, .98, .98, 1.59, -.29);
-                for (int mark = 0; mark < 3; mark++) {
-                    float offset = mark * .105f;
-                    var hand = new Matrix4f(wing).rotateZ(.85f + mark*.25f);
-                    gem(out, hand, 1.11f + offset + open*.31f, 0, mark == 1 ? .21f : .10f,
-                            .047f, source, edge, alpha * (1 - .5f * open));
-                }
+                var mark = new Matrix4f(wing).rotateZ(-.49f);
+                gem(out, mark, .69f, .83f + .12f * open, .28f, .112f, source, edge, alpha);
             }
         }
         float pressure = release ? 1 - progress : 1 - .8f * open;
@@ -127,29 +110,22 @@ final class InkNib {
             float s = i == 0 ? 1 : -1;
             float flap = .84f + (float)Math.sin(phase + i * 1.9f) * .16f;
             var nib = new Matrix4f(spine).scale(1, s, 1);
-            curve(out, nib, fine ? 12 : 6, p.bank(), p.body(), alpha, .058,
-                    -.74, -.079, -.39, .20, -.26, .166, 0, 0);
-            curve(out, nib, fine ? 10 : 6, p.silk(), p.light(), alpha, .019,
-                    -.6, .028, -.35, .205, -.22, .147, 0, 0);
-            if (fine) {
-                curve(out, nib, 12, p.body(), p.silk(), .92f * alpha, .018,
-                        -.92, -.09 * flap, -.66, .03, -.44, .38 * flap, -.14, .11);
-                gem(out, nib, -.42f, .213f * flap, .064f, .018f, p.silk(), p.light(), alpha);
-                if (inward) glint(out, nib, -.55f + flap * .34f, .27f * flap, .053f, alpha, p);
-            }
+            // The outside of each shoulder is one continuous facet, even at low detail.
+            cut(out, nib, alpha, p.bank(), p.body(), p.silk(), p.light(),
+                    -.79, .044 * flap, -.37, .111 * flap, 0, 0, .115);
+            if (fine && inward) glint(out, nib, -.55f + flap * .34f, .23f * flap, .061f, alpha, p);
         }
-        gem(out, spine, -.092f, 0, .092f, .032f, p.silk(), p.light(), alpha);
-        glint(out, spine, -.137f, 0, .18f, alpha, p);
-        if (impact) gem(out, spine, -.365f, 0, .284f, .022f, p.body(), p.light(), alpha);
+        gem(out, spine, -.18f, 0, .18f, .054f, p.silk(), p.light(), alpha);
+        glint(out, spine, -.11f, 0, .151f, alpha, p);
+        if (impact) gem(out, spine, -.365f, 0, .284f, .042f, p.body(), p.light(), alpha);
         // When looking down the path the local XY plane collapses. Show the open throat in section.
         if (endOn > 0 || shell) {
             float weight = shell ? alpha : alpha * endOn;
             var throat = new Matrix4f(face).rotateZ(phase * .54f).scale(scale * depth);
             for (int i = 0; i < (shell ? 3 : 2); i++) {
                 throat.rotateZ(shell ? 2.0944f : 3.14159f);
-                curve(out, throat, 9, p.bank(), p.silk(), weight, .033,
-                        -.196, -.067, -.118, .203, .104, .16, .158, .008);
-                gem(out, throat, .093f, .126f, .049f, .013f, p.body(), p.light(), weight);
+                cut(out, throat, weight, p.bank(), p.body(), p.silk(), p.light(),
+                        -.196, -.067, -.048, .115, .158, .008, .067);
             }
             glint(out, throat, 0, 0, .11f, weight, p);
         }

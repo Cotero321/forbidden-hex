@@ -60,14 +60,38 @@ final class InkBrush {
         });
     }
 
-    /** A paired, pointed leaf. Receives the same matrix as the ribbon or seal it belongs to. */
+    /** The two faces meet on the same ridge. The highlight is part of the stroke, never a floating outline. */
+    static PathRibbon.Section facet(boolean light, Vec3 at, Vec3 half, double ridge,
+                                    int bank, int body, int silk, int gleam, float fade) {
+        var seam = at.add(half.scale(ridge));
+        return light
+                ? new PathRibbon.Section(new PathRibbon.Edge(seam, gleam, fade),
+                        new PathRibbon.Edge(at.add(half), silk, fade))
+                : new PathRibbon.Section(new PathRibbon.Edge(at.subtract(half), bank, fade),
+                        new PathRibbon.Edge(seam, body, fade));
+    }
+
+    /** A folded stroke between two tips. The shoulder and the bevel share the silhouette. */
+    static void cut(VertexConsumer out, Matrix4f pose, float fade, int bank, int body, int silk, int gleam,
+                    double ax, double ay, double bx, double by, double cx, double cy, double width) {
+        if (fade <= 0 || width <= 0) return;
+        var tail = new Vec3(ax, ay, 0);
+        var fold = new Vec3(bx, by, 0);
+        var tip = new Vec3(cx, cy, 0);
+        var cross = new Vec3(ay-cy, cx-ax, 0).normalize().scale(width);
+        for (int i = 0; i < 2; i++) {
+            boolean light = i == 1;
+            PathRibbon.emit(out, pose, 3, 1, 0, u -> {
+                var point = u == 0 ? tail : u == 1 ? tip : u < .5 ? fold : fold.lerp(tip, .46);
+                var half = u == 0 || u == 1 ? Vec3.ZERO : u < .5 ? cross : cross.scale(.72);
+                return facet(light, point, half, .24, bank, body, silk, gleam, fade);
+            });
+        }
+    }
+
     static void leaf(VertexConsumer out, Matrix4f pose, float length, float width, float fade, Paint p) {
-        if (fade <= 0 || length <= 0 || width <= 0) return;
-        curve(out, pose, 6, p.bank(), p.body(), fade, width * .59,
-                0, 0, length*.31, -width, length*.52, width*.25, length, 0);
-        curve(out, pose, 5, p.body(), p.silk(), fade, width * .31,
-                0, 0, length*.23, width*.66, length*.61, width, length, 0);
-        gem(out, pose, length*.37f, 0, length*.36f, width*.12f, p.silk(), p.light(), fade);
+        cut(out, pose, fade, p.bank(), p.body(), p.silk(), p.light(),
+                0, 0, length * .42, width * .14, length, 0, width);
     }
 
     /** One faceted lozenge, two quads. No camera transform is applied here. */

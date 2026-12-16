@@ -398,9 +398,10 @@ public final class ReworkProjectiles {
         if (carrier == null) return false;
         cast.carrier = carrier;
         cast.fx = new ReworkCastFx.Stream(cast.caster, cast.hand, cast.request);
-        cast.fx.emit(ReworkCastFx.Phase.COMMIT, exit.outlet(), -1, 0, (short) 0);
+        cast.fx.emitFrom(exit.outlet(), ReworkCastFx.Phase.COMMIT, exit.outlet(), -1, 0, (short) 0);
         Flight f = new Flight(effect, 0, exit.outlet(), Vec3.ZERO);
         f.look = look.normalize();
+        f.fromOutlet = !exit.shortened();
         cast.flights.add(f);
         return true;
     }
@@ -432,7 +433,10 @@ public final class ReworkProjectiles {
             sweepContact(cast, engine, f, pivot, limit, now);
             // One extra start ray for the whole sweep. Only join fully sampled, unobstructed spans.
             clearArc &= block.getType() == HitResult.Type.MISS && !f.finished;
-            if (i == 0 || f.finished || i == last) cast.fx.sweepTrace(pivot, f.pos, i > 0 && clearArc);
+            if (i == 0 || f.finished || i == last) {
+                boolean fromTip = i == 0 && f.fromOutlet && block.getType() == HitResult.Type.MISS;
+                cast.fx.sweepTrace(pivot, f.pos, fromTip, i > 0 && clearArc);
+            }
         }
         if (++f.sweepTick >= SWEEP_TICKS) f.finished = true;
     }
@@ -479,6 +483,7 @@ public final class ReworkProjectiles {
             engine.cancel(cast.session, ReworkCastSessions.Stop.BINDING_INVALID, now); // Nothing paid yet.
             return false;
         }
+        Vec3 origin = ReworkWandExit.castPoint(cast.caster, cast.hand);
         var carrier = ReworkServerSessions.launch(cast.caster, cast.session);
         if (carrier == null) return false;
         cast.carrier = carrier;
@@ -491,7 +496,8 @@ public final class ReworkProjectiles {
             f.pos = orbitPoint(cast, f, now);
             cast.flights.add(f);
         }
-        cast.fx.emit(ReworkCastFx.Phase.COMMIT, cast.flights.get(0).pos, -1, 0, (short) 0);
+        // Keep the launch at the hand. The orbit mask still uses the caster-centred collision positions.
+        cast.fx.emitFrom(origin, ReworkCastFx.Phase.COMMIT, cast.flights.get(0).pos, -1, 0, (short) 0);
         return true;
     }
 
@@ -584,7 +590,7 @@ public final class ReworkProjectiles {
         if (carrier == null) return false;
         cast.carrier = carrier;
         cast.fx = new ReworkCastFx.Stream(cast.caster, cast.hand, cast.request);
-        cast.fx.emit(ReworkCastFx.Phase.COMMIT, exit.outlet(), -1, 0, (short) 0);
+        cast.fx.emitFrom(exit.outlet(), ReworkCastFx.Phase.COMMIT, exit.outlet(), -1, 0, (short) 0);
         if (effect.schedule().topology() == ReworkSchedule.Topology.BURST) {
             cast.launchExit = exit;
             cast.launchWandContents = ReworkServerSessions.stableContents(cast.wand);
@@ -613,7 +619,8 @@ public final class ReworkProjectiles {
                 cast.launchedPulses = pulses.size();
                 return;
             }
-            if (pulse.index() != 0) cast.fx.emit(ReworkCastFx.Phase.PULSE, exit.outlet(), -1, 0, (short) pulse.index());
+            if (pulse.index() != 0)
+                cast.fx.emitFrom(exit.outlet(), ReworkCastFx.Phase.PULSE, exit.outlet(), -1, 0, (short) pulse.index());
             releasePulse(cast, effect, exit, pulse.index());
         }
     }

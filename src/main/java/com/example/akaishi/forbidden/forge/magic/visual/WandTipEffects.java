@@ -10,6 +10,7 @@ import com.example.akaishi.forbidden.magic.ancient.AncientSpellCoreItem;
 import com.example.akaishi.forbidden.visual.api.compat.ShaderCompatibility;
 import com.example.akaishi.forbidden.forge.magic.visual.ancient.arc.AncientFlashVisual;
 import com.example.akaishi.forbidden.forge.magic.visual.ancient.AncientFxDirector;
+import com.example.akaishi.forbidden.magic.rework.ReworkWandExit;
 import com.example.akaishi.forbidden.magic.visual.WandReleaseVisual;
 import com.example.akaishi.forbidden.wand.WandItem;
 import com.example.akaishi.forbidden.mixin.WandHandCameraAccess;
@@ -39,22 +40,21 @@ import com.example.akaishi.forbidden.visual.api.client.geometry.VolumeGeometry;
 /** Anchors drawn directly in the baked item's space, after the real hand pose and item transform. */
 public final class WandTipEffects {
     private static final int RELEASE_TICKS = 7;
-    private static final float CRYSTAL_Y = 15.85f / 16f;
-    private static final float OUTLET_Y = CRYSTAL_Y + .052f;
+    private static final float CRYSTAL_Y = ReworkWandExit.CRYSTAL_Y;
     private static final int MAX_PULSES = 64;
     private record Key(UUID caster, InteractionHand hand) { }
     private record Pulse(long receipt, long serverTick, int ink, int source, ItemStack core, String assembly) { }
     private static final Map<Key, Pulse> PULSES = new LinkedHashMap<>();
-    private record Tip(long frame, Vector3f point, Vector3f crystal) { }
+    private record Tip(long frame, Vector3f crystal) { }
     private static long frame;
     private static final Map<Key, Tip> TIPS = new LinkedHashMap<>();
     private static ClientLevel world;
     private static ClientLevel tipWorld;
-    private record HandProjection(ClientLevel level, Key key, String assembly, long frame, Vector3f crown, boolean word) { }
+    private record HandProjection(ClientLevel level, Key key, String assembly, long frame,
+                                  Vector3f crystal, ItemStack core) { }
     private static final HandProjection[] HAND_PROJECTIONS = new HandProjection[2];
     private static boolean samplingHand;
     private static Vector3f sampledPoint;
-    private static float sampleHeight;
     private static final VertexConsumer NO_VERTICES = new VertexConsumer() {
         @Override public VertexConsumer vertex(double x, double y, double z) { return this; }
         @Override public VertexConsumer color(int r, int g, int b, int a) { return this; }
@@ -98,80 +98,83 @@ public final class WandTipEffects {
         PULSES.put(key, new Pulse(now, event.tick(), event.ink(), event.source(), WandItem.spell(stack), assembly(stack)));
     }
 
-    public static Vec3 worldTip(ClientLevel level, UUID owner, InteractionHand hand,
-            PoseStack view, Matrix4f projection, Vec3 camera, float partial) {
-        return worldPoint(level, owner, hand, view, projection, camera, partial, false);
-    }
-
-    /** The model surface, without the clearance used for detached release particles. */
-    public static Vec3 worldCrystalTip(ClientLevel level, UUID owner, InteractionHand hand,
-            PoseStack view, Matrix4f projection, Vec3 camera, float partial) {
-        return worldPoint(level, owner, hand, view, projection, camera, partial, true);
-    }
-
-    /** Transfer the actual shader hand pass's crystal pixel into a safe world-space direction. */
-    public static Vec3 shaderCrystalRay(ClientLevel level, UUID owner, InteractionHand hand,
-            PoseStack view, Matrix4f projection) {
-        return shaderRay(level, owner, hand, view, projection, false);
-    }
-
-    /** Keep first-person ink in the shader hand pass's screen position, at a stable drawing distance. */
-    public static Vec3 shaderWordOutlet(ClientLevel level, UUID owner, InteractionHand hand,
-            PoseStack view, Matrix4f projection, Vec3 camera) {
-        Minecraft mc = Minecraft.getInstance();
-        if (mc.player == null || mc.getCameraEntity() != mc.player || !mc.player.getUUID().equals(owner)
-                || !mc.options.getCameraType().isFirstPerson()
-                || ClientShaderCompatibility.state() != ShaderCompatibility.State.ACTIVE) return null;
-        Vec3 ray = shaderRay(level, owner, hand, view, projection, true);
-        return ray == null ? null : camera.add(ray.scale(1.08));
-    }
-
-    /** The visible local outlet, if the rendered hand can be matched this frame. */
-    public static Vec3 firstPersonWordOutlet(ClientLevel level, UUID owner, InteractionHand hand,
-            PoseStack view, Matrix4f projection, Vec3 camera, float partial) {
-        var mc = Minecraft.getInstance();
-        if (mc.getCameraEntity() != mc.player || mc.player == null || !mc.player.getUUID().equals(owner)
-                || !mc.options.getCameraType().isFirstPerson()
-                || !canDrawFirstPerson(mc, hand) || !wordCore(WandItem.spell(mc.player.getItemInHand(hand)))) return null;
-        if (ClientShaderCompatibility.state() == ShaderCompatibility.State.ACTIVE)
-            return shaderWordOutlet(level, owner, hand, view, projection, camera);
-        return worldTip(level, owner, hand, view, projection, camera, partial);
-    }
-
-    private static Vec3 shaderRay(ClientLevel level, UUID owner, InteractionHand hand,
-            PoseStack view, Matrix4f projection, boolean word) {
+    private static Vec3 shaderTip(ClientLevel level, UUID owner, InteractionHand hand,
+            PoseStack view, Matrix4f projection, float distance) {
         Minecraft mc = Minecraft.getInstance();
         var sample = HAND_PROJECTIONS[hand.ordinal()];
-        if (mc.player == null || mc.options.hideGui || sample == null || sample.level() != level || sample.word() != word
-                || frame - sample.frame() > 1 || !sample.key().caster().equals(owner)
-                || !assembled(mc.player.getItemInHand(hand))
-                || !sample.assembly().equals(assembly(mc.player.getItemInHand(hand)))
-                || word && !wordCore(WandItem.spell(mc.player.getItemInHand(hand)))) return null;
-        Vector3f crown = new Vector3f(sample.crown().x, sample.crown().y, 0);
-        new Matrix4f(projection).invert().transformProject(crown);
-        new Matrix4f(view.last().pose()).invert().transformPosition(crown);
-        return crown.isFinite() && crown.lengthSquared() > 1e-8
-                ? new Vec3(crown.x, crown.y, crown.z).normalize() : null;
+        if (mc.player == null || mc.options.hideGui || sample == null || sample.level() != level
+                || sample.frame() != frame || !sample.key().caster().equals(owner)) return null;
+        ItemStack held = mc.player.getItemInHand(hand);
+        if (!assembled(held) || !sample.assembly().equals(assembly(held))) return null;
+        if (!ItemStack.matches(sample.core(), WandItem.spell(held))) return null;
+        Vector3f point = sample.crystal();
+        if (point == null || !point.isFinite() || Math.abs(point.x) >= 1.7f || Math.abs(point.y) >= 1.7f) return null;
+        Vector3f tip = projectedTip(point, view.last().pose(), projection, distance);
+        return tip == null ? null : new Vec3(tip);
     }
 
-    private static Vec3 worldPoint(ClientLevel level, UUID owner, InteractionHand hand,
-            PoseStack view, Matrix4f projection, Vec3 camera, float partial, boolean crystal) {
+    /** Keep the hand pixel fixed even when view bob translates the camera.
+     * Two points on its world ray suffice. Intersect that ray with the requested depth sphere. */
+    private static Vector3f projectedTip(Vector3f point, Matrix4f view, Matrix4f projection, float distance) {
+        var inverse = new Matrix4f(projection).mul(view).invert();
+        var near = inverse.transformProject(new Vector3f(point.x, point.y, 0));
+        var ray = inverse.transformProject(new Vector3f(point.x, point.y, .75f)).sub(near);
+        if (!near.isFinite() || !ray.isFinite() || ray.lengthSquared() < 1e-10f) return null;
+        ray.normalize();
+        float along = near.dot(ray);
+        float discriminant = distance * distance - near.lengthSquared() + along * along;
+        if (!(discriminant >= 0)) return null;
+        float t = (float) Math.sqrt(discriminant) - along;
+        return t >= 0 && Float.isFinite(t) ? near.fma(t, ray) : null;
+    }
+
+    /** Project the actual crystal surface into this frame's world view before translating the pose. */
+    public static Vec3 worldTip(ClientLevel level, UUID owner, InteractionHand hand,
+            PoseStack view, Matrix4f projection, Vec3 camera, float partial) {
         var mc = Minecraft.getInstance();
         Vector3f point;
         if (mc.player != null && mc.getCameraEntity() == mc.player && mc.player.getUUID().equals(owner)
                 && mc.options.getCameraType().isFirstPerson()) {
-            point = sampleFirstPerson(mc, hand, partial, crystal ? CRYSTAL_Y : OUTLET_Y);
+            // Shader packs can move the actual hand independently of the vanilla arm replay.
+            if (ClientShaderCompatibility.state() == ShaderCompatibility.State.ACTIVE) {
+                if (!canDrawFirstPerson(mc, hand)) return null;
+                var core = WandItem.spell(mc.player.getItemInHand(hand));
+                var ancient = AncientSpellCoreItem.spell(core);
+                if (ancient != null || wordCore(core)) {
+                    float depth = ancient == AncientSpell.WITHER_BOMB ? 1.38f : 1.08f;
+                    Vec3 tip = shaderTip(level, owner, hand, view, projection, depth);
+                    return tip == null ? null : camera.add(tip);
+                }
+            }
+            point = sampleFirstPerson(mc, hand, partial);
             if (point == null) return null;
             new Matrix4f(projection).invert().transformProject(point);
         } else {
             if (tipWorld != level) return null;
             var tip = TIPS.get(new Key(owner, hand));
             if (tip == null || tip.frame() != frame) return null;
-            point = new Vector3f(crystal ? tip.crystal() : tip.point());
+            point = new Vector3f(tip.crystal());
         }
         new Matrix4f(view.last().pose()).invert().transformPosition(point);
         return point.isFinite() && point.lengthSquared() < 96f * 96f
                 ? camera.add(point.x, point.y, point.z) : null;
+    }
+
+    /** Existing spell renderers use this name for the same surface point. */
+    public static Vec3 worldCrystalTip(ClientLevel level, UUID owner, InteractionHand hand,
+            PoseStack view, Matrix4f projection, Vec3 camera, float partial) {
+        return worldTip(level, owner, hand, view, projection, camera, partial);
+    }
+
+    /** The legacy wither bolt renderer scales this offset by 1.38 before adding the camera. */
+    public static Vec3 shaderCrystalRay(ClientLevel level, UUID owner, InteractionHand hand,
+            PoseStack view, Matrix4f projection) {
+        var mc = Minecraft.getInstance();
+        if (mc.player == null || !canDrawFirstPerson(mc, hand)
+                || AncientSpellCoreItem.spell(WandItem.spell(mc.player.getItemInHand(hand))) != AncientSpell.WITHER_BOMB)
+            return null;
+        Vec3 offset = shaderTip(level, owner, hand, view, projection, 1.38f);
+        return offset == null ? null : offset.scale(1.0 / 1.38);
     }
 
     static boolean canDrawFirstPerson(Minecraft mc, InteractionHand hand) {
@@ -181,11 +184,11 @@ public final class WandTipEffects {
         var hands = (WandHandPoseAccess) mc.gameRenderer.itemInHandRenderer;
         var equipped = hand == InteractionHand.MAIN_HAND ? hands.forbiddenHex$mainHandItem() : hands.forbiddenHex$offHandItem();
         var held = player.getItemInHand(hand);
-        return assembled(equipped) && assembled(held) && assembly(equipped).equals(assembly(held));
+        return sameModel(equipped, held);
     }
 
     /** Sample just the familiar item transform before the world beam draws; no hand meshes, buffers or GL changes. */
-    private static Vector3f sampleFirstPerson(Minecraft mc, InteractionHand hand, float partial, float height) {
+    private static Vector3f sampleFirstPerson(Minecraft mc, InteractionHand hand, float partial) {
         var player = mc.player;
         var renderer = mc.gameRenderer;
         var cameraAccess = (WandHandCameraAccess) renderer;
@@ -197,7 +200,7 @@ public final class WandTipEffects {
         ItemStack stack = main ? hands.forbiddenHex$mainHandItem() : hands.forbiddenHex$offHandItem();
         // Magic pool, heat and other live NBT can change while this assembly is still drawn.
         ItemStack held = player.getItemInHand(hand);
-        if (!assembled(stack) || !assembled(held) || !assembly(stack).equals(assembly(held))) return null;
+        if (!sameModel(stack, held)) return null;
         float equip = 1f - (main
                 ? Mth.lerp(partial, hands.forbiddenHex$previousMainHeight(), hands.forbiddenHex$mainHeight())
                 : Mth.lerp(partial, hands.forbiddenHex$previousOffHeight(), hands.forbiddenHex$offHeight()));
@@ -208,7 +211,6 @@ public final class WandTipEffects {
         if (mc.options.bobView().get()) cameraAccess.forbiddenHex$bobView(pose, partial);
         pose.mulPose(Axis.XP.rotationDegrees(.1f * (player.getViewXRot(partial) - Mth.lerp(partial, player.xBobO, player.xBob))));
         pose.mulPose(Axis.YP.rotationDegrees(.1f * (player.getViewYRot(partial) - Mth.lerp(partial, player.yBobO, player.yBob))));
-        sampleHeight = height;
         samplingHand = true;
         try {
             hands.forbiddenHex$sampleArm(player, partial, Mth.lerp(partial, player.xRotO, player.getXRot()),
@@ -226,12 +228,19 @@ public final class WandTipEffects {
 
     public static boolean capturePose(PoseStack pose) {
         if (!samplingHand) return false;
-        sampledPoint = pose.last().pose().transformPosition(.5f, sampleHeight, .5f, new Vector3f());
+        sampledPoint = pose.last().pose().transformPosition(.5f, CRYSTAL_Y, .5f, new Vector3f());
         return true;
     }
 
     private static boolean assembled(ItemStack stack) {
         return stack.getItem() instanceof WandItem && WandItem.parts(stack).size() == 3;
+    }
+
+    private static boolean sameModel(ItemStack equipped, ItemStack held) {
+        if (!assembled(equipped) || !assembled(held)) return false;
+        if (equipped == held) return true;
+        return assembly(equipped).equals(assembly(held))
+                && java.util.Objects.equals(equipped.getTagElement(WandItem.TAG_SPELL), held.getTagElement(WandItem.TAG_SPELL));
     }
 
     private static boolean wordCore(ItemStack core) {
@@ -242,6 +251,21 @@ public final class WandTipEffects {
         return WandItem.tipId(stack) + '/' + WandItem.handleId(stack) + '/' + WandItem.coreId(stack);
     }
 
+    /** Both the held model and the floating focus call this after applying their own transforms. */
+    public static void captureWorldTip(Player player, InteractionHand hand, ItemStack stack, PoseStack pose) {
+        var level = Minecraft.getInstance().level;
+        if (level == null || player.level() != level || !player.isAlive() || !sameModel(stack, player.getItemInHand(hand))
+                || PostComposite.deferred() && ClientShaderCompatibility.shadowPass()) return;
+        if (tipWorld != level) {
+            TIPS.clear();
+            tipWorld = level;
+        }
+        var key = new Key(player.getUUID(), hand);
+        if (TIPS.size() >= MAX_PULSES && !TIPS.containsKey(key)) TIPS.remove(TIPS.keySet().iterator().next());
+        var crystal = pose.last().pose().transformPosition(.5f, CRYSTAL_Y, .5f, new Vector3f());
+        if (crystal.isFinite()) TIPS.put(key, new Tip(frame, crystal));
+    }
+
     public static void paint(Player player, InteractionHand hand, ItemStack stack, PoseStack pose,
             MultiBufferSource buffers, boolean firstPerson) {
         Minecraft mc = Minecraft.getInstance();
@@ -250,37 +274,26 @@ public final class WandTipEffects {
         if (PostComposite.deferred() && ClientShaderCompatibility.shadowPass()) return;
         float partial = mc.getFrameTime();
         AncientFxDirector.paintSavingSigil(player, hand, pose, buffers, CRYSTAL_Y, partial, firstPerson);
+        if (firstPerson && player == mc.player && ClientShaderCompatibility.state() == ShaderCompatibility.State.ACTIVE) {
+            var core = WandItem.spell(stack);
+            AncientSpell ancient = AncientSpellCoreItem.spell(core);
+            HAND_PROJECTIONS[hand.ordinal()] = null;
+            if (ancient != null || wordCore(core)) {
+                var transform = pose.last().pose();
+                var projection = RenderSystem.getProjectionMatrix();
+                var crystal = projection.transformProject(transform.transformPosition(.5f, CRYSTAL_Y, .5f, new Vector3f()));
+                HAND_PROJECTIONS[hand.ordinal()] = new HandProjection(mc.level, new Key(player.getUUID(), hand),
+                        assembly(stack), frame, crystal, core);
+            }
+        }
+        if (!firstPerson) captureWorldTip(player, hand, stack, pose);
         if (player == mc.player && player instanceof LocalPlayer local
                 && AncientFlashVisual.releaseFlash(local, stack) > 0) return;
         var pulse = world == mc.level ? PULSES.get(new Key(player.getUUID(), hand)) : null;
-        if (firstPerson && player == mc.player && ClientShaderCompatibility.state() == ShaderCompatibility.State.ACTIVE) {
-            var core = WandItem.spell(stack);
-            boolean word = wordCore(core);
-            HAND_PROJECTIONS[hand.ordinal()] = null;
-            if (word || AncientSpellCoreItem.spell(core) == AncientSpell.WITHER_BOMB) {
-                var point = pose.last().pose().transformPosition(.5f, word ? OUTLET_Y : CRYSTAL_Y, .5f, new Vector3f());
-                RenderSystem.getProjectionMatrix().transformProject(point);
-                if (point.isFinite() && Math.abs(point.x) < 1.7f && Math.abs(point.y) < 1.7f) {
-                    HAND_PROJECTIONS[hand.ordinal()] = new HandProjection(mc.level, new Key(player.getUUID(), hand),
-                            assembly(stack), frame, point, word);
-                }
-            }
-        }
         boolean charging = player.isUsingItem() && player.getUsedItemHand() == hand && (player != mc.player
                 || ClientWandVisuals.valid() && ClientWandVisuals.state().isActive());
         if (pulse != null && (mc.level.getGameTime() - pulse.receipt() >= RELEASE_TICKS
                 || !pulse.assembly().equals(assembly(stack)) || !ItemStack.matches(pulse.core(), WandItem.spell(stack)))) pulse = null;
-        if (!firstPerson) {
-            if (tipWorld != mc.level) {
-                TIPS.clear();
-                tipWorld = mc.level;
-            }
-            var key = new Key(player.getUUID(), hand);
-            if (TIPS.size() >= MAX_PULSES && !TIPS.containsKey(key)) TIPS.remove(TIPS.keySet().iterator().next());
-            var tip = pose.last().pose().transformPosition(.5f, OUTLET_Y, .5f, new Vector3f());
-            var crystal = pose.last().pose().transformPosition(.5f, CRYSTAL_Y, .5f, new Vector3f());
-            if (tip.isFinite() && crystal.isFinite()) TIPS.put(key, new Tip(frame, tip, crystal));
-        }
         if (firstPerson && player == mc.player && pulse != null
                 && AncientSpellCoreItem.spell(pulse.core()) == AncientSpell.WITHER_BOMB
                 && ClientShaderCompatibility.state() == ShaderCompatibility.State.ACTIVE) {
@@ -289,7 +302,7 @@ public final class WandTipEffects {
                 float size = .059f * (1 - releaseAge / 2.8f);
                 pose.pushPose();
                 try {
-                    pose.translate(.5, CRYSTAL_Y + .026 + releaseAge * .069, .5);
+                    pose.translate(.5, CRYSTAL_Y + releaseAge * .069, .5);
                     pose.mulPose(Axis.XP.rotationDegrees(-90));
                     WitherBombSkullVisual.render(pose, buffers, size * 2);
                 } finally {
@@ -304,7 +317,7 @@ public final class WandTipEffects {
                 var visual = launch.visual();
                 pose.pushPose();
                 try {
-                    pose.translate(.5, OUTLET_Y, .5);
+                    pose.translate(.5, CRYSTAL_Y, .5);
                     pose.mulPose(Axis.YP.rotationDegrees((launch.tickCount + partial) * 42f));
                     // The opaque hand pass must be able to write this even when a shader pack owns translucency.
                     VolumeGeometry.crystal(buffers.getBuffer(RenderType.entityCutoutNoCull(EnergyGeometry.WHITE)), pose,
@@ -328,7 +341,7 @@ public final class WandTipEffects {
         // core_base reaches y=15.85. Model pivot/hand/camera transforms are already applied.
         pose.pushPose();
         try {
-            pose.translate(.5, OUTLET_Y + .07 * flash, .5);
+            pose.translate(.5, CRYSTAL_Y, .5);
             float radius = .030f + .026f * gather + .040f * flash;
             float opacity = Math.max(charging ? .48f + .38f * gather : 0f, .92f * flash);
             int lightInk = ((int)(((ink >> 16 & 255) * .72f + 71)) << 16)

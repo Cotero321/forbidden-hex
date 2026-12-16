@@ -3,10 +3,8 @@ package com.example.akaishi.forbidden.forge.magic.visual.rework;
 import com.example.akaishi.forbidden.magic.rework.ReworkWordCatalog.WordKey;
 import com.example.akaishi.forbidden.visual.api.client.ClientVisualBudget;
 import com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry;
-import com.example.akaishi.forbidden.forge.magic.visual.WandTipEffects;
 import com.example.akaishi.forbidden.visual.api.client.render.EnergyRenderTypes;
 import com.example.akaishi.forbidden.forge.magic.visual.SpellVfx;
-import com.example.akaishi.forbidden.visual.api.client.FxAnchor;
 import com.example.akaishi.forbidden.visual.api.math.FxEnvelope;
 import com.example.akaishi.forbidden.forge.magic.visual.ancient.FxFeedback;
 import com.example.akaishi.forbidden.magic.rework.ReworkCastFx;
@@ -46,11 +44,9 @@ final class ReworkDirectVisuals {
         boolean atOutlet = satellites || burst || switch (event.phase()) { case CHARGE, HOLD, COMMIT, FAIL -> true; default -> false; };
         float detail = ClientVisualBudget.detailScale(level, atOutlet ? event.a() : event.b());
         if (detail <= 0) return;
-        var outlet = event.a();
-        if (atOutlet && level.getEntity(event.casterId()) instanceof LivingEntity caster) {
-            Vec3 hand = WandTipEffects.shaderWordOutlet(level, caster.getUUID(), event.hand(), pose, frame.projection(), camera);
-            outlet = hand != null ? hand : FxAnchor.outlet(level,caster,event.hand(),pose,frame.projection(),camera,frame.partialTick());
-        } else if (atOutlet) return;
+        // Sample before translating the world view. A missing or changed hand has no release point.
+        Vec3 outlet = atOutlet ? InkFlight.wandTip(frame, cue) : null;
+        if (atOutlet && outlet == null) return;
         var origin = event.phase()==ReworkCastFx.Phase.ORBIT && level.getEntity(event.casterId()) instanceof LivingEntity owner
                 ? owner.getPosition(frame.partialTick()).add(0,owner.getBbHeight()*.55,0) : atOutlet ? outlet : event.b();
         // A server-authorized receipt can still show the contact point. Never track a hidden body.
@@ -93,6 +89,9 @@ final class ReworkDirectVisuals {
                 ? WordKey.of(style.delivery()) : null;
         Vec3 streamStart = stream == WordKey.ATTACH || stream == WordKey.CHANNEL
                 ? InkFlight.streamOutlet(frame, cue) : null;
+        Vec3 returnTip = event.phase() == ReworkCastFx.Phase.HIT && event.reason() == ReworkCastFx.SIPHON_RESTORED
+                && effect != null && effect.motif().primitive().equals("return_motes")
+                ? InkFlight.visibleTip(frame, cue) : null;
         pose.pushPose();
         try {
             pose.translate(relative.x,relative.y,relative.z);
@@ -101,7 +100,7 @@ final class ReworkDirectVisuals {
             if (InkFieldShapes.paint(frame,buffers,cue,origin,age,detail)) return;
             if (event.phase()==ReworkCastFx.Phase.HIT && event.targetId()>=0 && event.amountRatio()>0
                     && descriptor!=null && descriptor.inks().containsKey(WordKey.BREACH.word().id()))
-                InkContact.breach(frame,buffers,cue,age);
+                InkContact.breach(frame,buffers,cue,age,detail);
             if (event.phase().visualOnly() && event.phase()!=ReworkCastFx.Phase.TRACE && event.phase()!=ReworkCastFx.Phase.HOLD) {
                 InkStates.paint(frame,buffers,cue,age,detail,origin);
                 return;
@@ -115,15 +114,16 @@ final class ReworkDirectVisuals {
                 cue.blast().paint(frame,buffers,cue,age,detail);
                 return;
             }
-            if (InkContact.paint(frame,buffers,cue,age,detail)) return;
+            if (InkContact.paint(frame,buffers,cue,age,detail,returnTip)) return;
             boolean releasing = event.phase() == ReworkCastFx.Phase.COMMIT || burst;
             // The projected hand can be much closer than the physical tip in the world view.
             // Scale only its decoration, keeping the shared launch anchor and flight intact.
+            if (atOutlet && descriptor != null) {
+                // Keep the same angular limit on a close hand as on the ancient spell seals.
+                float scale = Math.min(1, .53f * (float) relative.length());
+                pose.scale(scale, scale, scale);
+            }
             if (releasing && descriptor != null) {
-                var mc = Minecraft.getInstance();
-                boolean closeHand = mc.player != null && event.casterId() == mc.player.getId()
-                        && frame.camera().getEntity() == mc.player && mc.options.getCameraType().isFirstPerson();
-                if (closeHand) pose.scale(.59f, .59f, .59f);
                 float t = age / Math.min(4, cue.ticks());
                 if (t < 1) {
                     var seal = new Matrix4f(pose.last().pose()).rotate(frame.camera().rotation());

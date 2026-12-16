@@ -62,7 +62,7 @@ final class InkStates {
             }
             case ARM, ECHO -> {
                 if (d==null) return;
-                if (InkFields.linearBoundary(frame,buffers,cue,age,alpha)) return;
+                if (InkFields.linearBoundary(frame,buffers,cue,age,alpha,detail)) return;
                 if (e.phase()==com.example.akaishi.forbidden.magic.rework.ReworkCastFx.Phase.ECHO
                         && d.singleTarget() && d.delivery().equals(WordKey.PROJECT.label())) {
                     // 你投爆回 has no splash. Only the original contact can echo.
@@ -79,7 +79,7 @@ final class InkStates {
                 var entry = MagicInkTable.get(ink);
                 int accent = entry == null ? rgb : entry.rgb();
                 boolean shade = ReworkFxDescriptor.darkBody(ink);
-                InkSigil.anchors(frame,buffers,matrix,origin,radius,age,alpha,detail,accent);
+                InkSigil.anchors(frame,buffers,matrix,origin,d.effects().get(0).space(),radius,age,alpha,detail,accent);
                 float gap = echo ? 180 : 90 * Math.max(0, 1 - age);
                 InkFields.groundArc(frame,buffers,matrix,origin,radius,.082f,alpha*(echo?.96f:.87f),
                         rgb,dark,gap/2,360-gap,detail);

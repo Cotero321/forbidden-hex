@@ -231,14 +231,13 @@ final class InkProjectile {
         if (span.lengthSqr() < 1e-6) return;
         Vec3 at = end.add(full.scale(1 - tip));
         Vec3 side = InkBrush.across(span, at);
-        Vec3 depth = span.normalize().cross(side);
         Vec3 tipOffset = head.subtract(at);
         var matrix = matrix(frame, at);
         var p = InkBrush.Paint.from(tint(segment.event()));
         boolean star = style.inkId().equals("xing");
         boolean fine = detail > .5f && opacity > .6f;
         int slices = fine ? (cadence == 1 ? 7 : 11) : 5;
-        int layers = fine ? 4 : 2;
+        int layers = fine && far ? 4 : 2;
         float width = (star ? .078f : .091f) * size * (quiet ? .71f : fast ? .83f : 1);
         // Phase follows time of passage, not the segment index. A new packet doesn't restart the curl.
         double phase = (segment.event().worldTick() % 48 + age) * (Math.PI / 12)
@@ -252,7 +251,7 @@ final class InkProjectile {
                 float fresh = Math.max(0, Math.min(1, (lifetime - time) / (lifetime - cadence)));
                 float taper = tailOffset >= 1 ? 1 : FxEnvelope.smooth((tailOffset + (float)(1 - u) * tailLength) * 1.65f);
                 float fade = opacity * fresh * taper;
-                // Cut the same throat out of both strokes when the nib straddles a packet join.
+                // Keep the same opening for the nib on both sides of a packet join.
                 float eye = FxEnvelope.smooth(((float)point.distanceTo(tipOffset) - .24f * size) / (.40f * size));
                 fade *= eye;
                 float radius = width * nearScale(at.add(point)) * (.1f + .9f * taper) * eye;
@@ -261,59 +260,29 @@ final class InkProjectile {
                 double swell = quiet || fork ? .89 : .7 + .3 * Math.cos(theta - 1);
                 double pressure = radius * (.08 + .92 * fresh) * swell;
                 double curl = quiet || fast || fork ? .15 : slow ? 1.38 : .95 - .62 * live;
-                Vec3 center = point.add(side.scale(Math.sin(theta) * radius * curl));
-                if (band == 0)
-                    return InkBrush.stroke(center, side.scale(pressure), p.body(), p.bank(), fade * .92f);
-                if (band == 1)
-                    return InkBrush.stroke(center.add(side.scale(pressure * .31)), side.scale(pressure * .23),
-                            p.silk(), star ? 0xFFEDCB : p.light(), fade * .97f);
-                // Reuse the two outer threads for a single long, two-edged pen stroke.
-                // Keep its dark bank readable after the short, bright core has tapered.
-                if (far) {
-                    float open = FxEnvelope.smooth((time - cadence) / 1.9f);
-                    double bow = Math.sin(.76 * (time - cadence) - .5 * phase);
-                    double reach = radius * bow * (.58 + open * (2.84 + .87 * (1 - fresh)));
-                    Vec3 arc = point.add(side.scale(reach));
-                    double half = radius * (.14 + .38 * open) * (.7 + .3 * fresh);
-                    float strength = opacity * taper * eye * FxEnvelope.smooth(fresh * 2.4f);
-                    if (band == 2)
-                        return InkBrush.stroke(arc, side.scale(half), reachInk.bank(), reachInk.body(), strength);
-                    return InkBrush.stroke(arc.add(side.scale(.42 * half)), side.scale(.25 * half),
-                            reachInk.silk(), reachInk.light(), strength * .96f);
+                double drop = heavy ? side.y * (1 - fresh) * 2.32 : 0;
+                Vec3 center = point.add(side.scale(radius * (Math.sin(theta) * curl + drop)));
+                if (band < 2) {
+                    double flare = fan ? 1.46 : slow ? 1.35 : fast ? .92 : 1.15;
+                    return InkBrush.facet(band == 1, center, side.scale(pressure * flare),
+                            .32 + .19 * Math.cos(theta), p.bank(), p.body(), p.silk(),
+                            star ? 0xFFEDCB : p.light(), fade);
                 }
-                if (fork || fast) {
-                    double lateral = (band == 2 ? 1 : -1) * radius * (fork ? 1.51 : 1.92);
-                    double slice = fast ? .63 + .37 * Math.cos(time * 3.3 + band) : 1;
-                    return InkBrush.stroke(center.add(side.scale(lateral)), side.scale(pressure * .205 * slice),
-                            p.bank(), p.light(), fade * (float)slice);
-                }
-                double winding = band == 2 ? theta : theta + 3.39;
-                double offset = radius * ((fan ? 2.27 : slow ? 2.04 : 1.52) + .74 * (1 - fresh));
-                double lift = heavy ? side.y * radius * (1 - fresh) * 2.32 : 0;
-                Vec3 thread = center.add(side.scale(Math.sin(winding) * offset + lift))
-                        .add(depth.scale(Math.cos(winding) * offset * .77));
-                float catchLight = (float)(.65 + .35 * Math.cos(winding - .84));
-                return InkBrush.stroke(thread, side.scale(pressure * (band == 2 ? .214 : .142)),
-                        band == 2 ? p.bank() : p.body(), band == 2 ? p.silk() : p.light(),
-                        fade * (.46f + .54f * catchLight));
+                // 远 has one long backswing. Start it inside the main ribbon and unfold only after passage.
+                float open = FxEnvelope.smooth((time - cadence) / 1.9f);
+                double bow = Math.sin(.76 * (time - cadence) - .5 * phase);
+                double reach = radius * bow * open * (2.84 + .87 * (1 - fresh));
+                Vec3 arc = center.add(side.scale(reach));
+                double half = radius * .73 * open * (.7 + .3 * fresh);
+                float strength = opacity * taper * eye * FxEnvelope.smooth(fresh * 2.4f);
+                return InkBrush.facet(band == 3, arc, side.scale(half), .3,
+                        reachInk.bank(), reachInk.body(), reachInk.silk(), reachInk.light(), strength);
             });
         }
         PostComposite.sample(segment.event().traceEnd().name(), slices * layers * 4);
         if (fine) {
             float safe = Math.min(nearScale(at), nearScale(at.add(span)));
             float weight = (1 - age / lifetime) * safe * Math.min(1, (float)span.length() * 1.4f);
-            if (weight > .1f) {
-                var out = InkBrush.paper(buffers);
-                for (int i = 0; i < (far ? 1 : 3); i++) {
-                    double u = .24 + i * .29;
-                    float sign = i % 2 == 0 ? 1 : -1;
-                    Vec3 arc = span.scale(u).add(side.scale(sign * width * (1.43 + age * .26)
-                            * Math.sin(phase + 2.04 * i + age * .43)));
-                    Matrix4f glint = new Matrix4f(matrix).translate((float)arc.x, (float)arc.y, (float)arc.z)
-                            .rotate(frame.camera().rotation()).rotateZ(.4f + sign * age * .13f);
-                    InkBrush.glint(out, glint, 0, 0, (.073f - i * .013f) * size * weight, weight, p);
-                }
-            }
             InkFlight.flecks(frame, buffers, segment.cue(), matrix, span, age, detail,
                     size * safe, weight);
         }
@@ -326,46 +295,45 @@ final class InkProjectile {
         boolean turn = kind == TraceEnd.TURN;
         var key = bounce ? WordKey.BOUNCE : turn ? WordKey.RETURN : WordKey.PIERCE;
         var normal = bounce ? Vec3.atLowerCornerOf(kind.reflection().getNormal()) : event.a().subtract(event.b()).normalize();
-        var plane = matrix(frame, bounce ? end.add(normal.scale(.014)) : end)
-                .rotate(new Quaternionf().rotationTo(0, 0, 1, (float)normal.x, (float)normal.y, (float)normal.z));
+        if (normal.lengthSqr() < .5) return;
         int accent = InkFlight.accent(style.descriptor(), key, style.ink());
         int ink = turn ? VisualMath.mixRgb(accent, 0xFFDB94, .52f) : accent;
-        int edge = VisualMath.mixRgb(ink, 0xFFF2D8, .65f);
         float p = age / 4;
-        float fade = opacity * (1 - FxEnvelope.smooth(p));
-        float radius = (.105f + .195f * (1 - (1 - p) * (1 - p))) * nearScale(end);
-        // Keep the seam readable edge-on while the next confirmed segment is still in transit.
-        // This mark rests on the previous tip and carries no result colour or hit flare.
+        float fade = opacity * (1 - FxEnvelope.smooth((p - .36f) / .64f));
+        float open = 1 - (1 - p) * (1 - p);
+        float radius = (.142f + .158f * open) * nearScale(end);
+        if (radius < .002f || fade < .005f) return;
         var paint = InkBrush.Paint.from(ink);
         var out = InkBrush.paper(buffers);
         var join = matrix(frame, bounce ? end.add(normal.scale(.014)) : end);
+        var plane = new Matrix4f(join).rotate(new Quaternionf().rotationTo(0, 0, 1,
+                (float)normal.x, (float)normal.y, (float)normal.z)).scale(radius);
         var axis = InkBrush.plane(join, normal, InkBrush.across(normal, end)).scale(radius);
-        float weight = fade * (1 - FxEnvelope.smooth(age / 2.8f));
-        InkBrush.gem(out,axis,.21f,0,.21f,.22f,paint.bank(),paint.silk(),weight);
-        if (detail > .5f) {
-            for (int i=0;i<2;i++) {
-                var wing = new Matrix4f(axis).scale(1,i==0 ? 1 : -1,1);
-                InkBrush.curve(out,wing,7,ink,edge,fade,.103,
-                        .04,.11,.04,.67, .12,1.12,turn ? 1.38 : .49,turn ? .73 : 1.47);
-            }
-        }
-        if (turn) {
-            plane.rotateZ(p * 2.7f);
-            for (int i = 0; i < 2; i++) {
-                plane.rotateZ((float)Math.PI);
-                arc(buffers, plane, radius, radius * .77f, fade, ink, true, 0, 127);
-                if (detail > .5f) dot(buffers, new Matrix4f(plane).translate(radius * .9f, 0, 0),
-                        radius * .15f, fade, edge, false);
-            }
-        } else {
-            ring(buffers, plane, radius, radius * (bounce ? .7f : .88f), fade, ink, true);
-            if (detail <= .5f) return;
-            if (bounce) {
-                dot(buffers, plane, radius * .78f, .36f * fade, ink, false);
-                for (int i = 0; i < 4; i++)
-                    arc(buffers, plane, radius * 1.02f, radius * .91f, fade, edge, false, i * 90 + 16, 50);
+        // The face turns edge-on in a side view. Use the same anchor for its shallow relief.
+        // No segment is emitted beyond the receipt, even when the next one never comes.
+        boolean fine = detail > .5f && !quiet;
+        for (int i = 0; i < 2; i++) {
+            float sign = i == 0 ? 1 : -1;
+            var wing = new Matrix4f(axis).scale(1, sign, 1);
+            var fold = new Matrix4f(plane).rotateZ((float)(i * Math.PI) + (turn ? 2.7f * p : .18f));
+            if (turn) {
+                float reach = .75f + 1.12f * open;
+                InkBrush.cut(out, wing, fade, paint.bank(), ink, paint.silk(), paint.light(),
+                        .02, .08, .49, 1.13, reach, .49, .31);
+                InkBrush.cut(out, fold, fade, paint.bank(), ink, paint.silk(), paint.light(),
+                        1.07, -.21, .32, .93, -.81, .42, .22);
+            } else if (bounce) {
+                // The contact ridge and every corner stay on the reported outside of the wall.
+                InkBrush.cut(out, wing, fade, paint.bank(), ink, paint.silk(), paint.light(),
+                        .12, .01, .41, .72, .08, 1.54, .244);
+                InkBrush.cut(out, fold, fade, paint.bank(), ink, paint.silk(), paint.light(),
+                        -.89, .11, .04, .81, .99, .11, .29);
+                if (fine) InkBrush.gem(out, fold, 1.08f, 0, .53f, .163f, ink, paint.light(), fade);
             } else {
-                ring(buffers, plane, radius * .72f, radius * .63f, .68f * fade, edge, false);
+                InkBrush.cut(out, wing, fade, paint.bank(), ink, paint.silk(), paint.light(),
+                        .04, .04, .26, 1.08, 1.21, 1.42, .23);
+                InkBrush.crescent(out, fold, fine ? 12 : 7, .9f, .217f, 0, 2.99,
+                        paint.bank(), paint.silk(), fade);
             }
         }
     }

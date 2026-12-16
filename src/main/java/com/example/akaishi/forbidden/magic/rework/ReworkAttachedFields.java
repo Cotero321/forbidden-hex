@@ -155,6 +155,7 @@ public final class ReworkAttachedFields {
             engine.cancel(cast.session, ReworkCastSessions.Stop.BINDING_INVALID, now);
             return new Result(Status.ANCHOR_LOST, 0, ExactValue.ZERO);
         }
+        Vec3 origin = ReworkWandExit.castPoint(cast.caster, cast.hand);
         var carrier = ReworkServerSessions.launch(cast.caster, cast.session);
         if (carrier == null) return new Result(Status.NOT_PUBLISHED, 0, ExactValue.ZERO);
         cast.carrier = carrier;
@@ -162,7 +163,8 @@ public final class ReworkAttachedFields {
         cast.lastStep = now;
         try {
             cast.fx = new ReworkCastFx.Stream(cast.caster, cast.hand, cast.request);
-            cast.fx.emit(ReworkCastFx.Phase.COMMIT, cast.target.position(), cast.target.getId(), 0f, (short) 0);
+            // The host can already be hidden. Only the release, never its private anchor, is public.
+            cast.fx.emitFrom(origin, ReworkCastFx.Phase.COMMIT, origin, -1, 0f, (short) 0);
             if (ReworkTriggers.markTemplate(cast.plan)) {
                 armMark(cast, engine, now);
             } else {

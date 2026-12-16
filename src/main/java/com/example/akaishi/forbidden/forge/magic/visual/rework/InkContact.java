@@ -55,7 +55,8 @@ final class InkContact {
         };
     }
 
-    static boolean paint(Frame frame, BufferSource buffers, ReworkFxDirector.Cue cue, float age, float detail) {
+    static boolean paint(Frame frame, BufferSource buffers, ReworkFxDirector.Cue cue, float age, float detail,
+                         Vec3 returnTip) {
         var event = cue.event();
         if (event.phase() == Phase.RESISTED && (cue.style().delivery().equals(WordKey.PROJECT.label())
                 || cue.style().delivery().equals(WordKey.SWEEP.label()))) {
@@ -76,7 +77,7 @@ final class InkContact {
             return true;
         }
         if (name.equals("return_motes") && event.phase() == Phase.HIT) {
-            siphon(frame, buffers, event, p, alpha, rgb, edge);
+            siphon(frame, buffers, event, p, alpha, rgb, edge, returnTip);
             return true;
         }
         if (event.phase() != Phase.APPLIED) return false;
@@ -349,21 +350,39 @@ final class InkContact {
     }
 
     /** Paid impact accent only. The hit receipt carries no information about the target's equipment. */
-    static void breach(Frame frame, BufferSource buffers, ReworkFxDirector.Cue cue, float age) {
-        float p = age / Math.min(5,cue.ticks());
+    static void breach(Frame frame, BufferSource buffers, ReworkFxDirector.Cue cue, float age, float detail) {
+        float p = age / Math.min(5, cue.ticks());
         if (p >= 1) return;
-        int ink = InkFieldShapes.tint(cue.style(),WordKey.BREACH);
-        int rim = VisualMath.mixRgb(ink,0xFFF2CF,.74f);
-        var plane = new Matrix4f(frame.poseStack().last().pose()).rotate(frame.camera().rotation());
-        for (int i=0; i<3; i++) {
-            var shard = new Matrix4f(plane).rotateZ(.38f + i*2.0944f);
-            float start = .08f + .36f*p;
-            blade(buffers,shard,start,start+.19f*(1-p),.061f*(1-p),1-p,ink,rim);
+        var d = cue.style().descriptor();
+        boolean quiet = d.inks().containsKey(WordKey.RESTRAIN.word().id());
+        boolean rain = InkFlight.rain(d);
+        var event = cue.event();
+        float size = Math.min(1, (float)frame.camera().getPosition().distanceTo(event.b()) * .8f);
+        if (rain) size *= .64f * InkFlight.rainWeight(d, event.reason());
+        if (size < .01f) return;
+        // Start outside the hot core and let the three bevels separate as the hit flash subsides.
+        // Use the same near-skin correction as the main cut, including its occlusion check.
+        var plane = contactFace(frame, event).rotateZ(.38f + .34f*p).scale(size);
+        var paint = InkBrush.Paint.from(InkFieldShapes.tint(cue.style(), WordKey.BREACH));
+        var out = InkBrush.paper(buffers);
+        float open = FxEnvelope.smooth(p * 1.64f);
+        float fade = (quiet ? .5f : 1) * (1 - FxEnvelope.smooth((p - .51f) / .49f));
+        for (int i = 0; i < 3; i++) {
+            var shard = new Matrix4f(plane).rotateZ(i * 2.0944f)
+                    .translate(.24f + .34f*open, 0, 0).rotateZ(-.44f + .87f*open);
+            float length = (.15f + .061f*open) * (1 - p*p);
+            InkBrush.gem(out, shard, 0, 0, length, .076f*(1-p*p), paint.bank(), paint.silk(), fade);
+            InkBrush.gem(out, shard, length*.25f, .016f, length*.81f, .023f, paint.silk(), paint.light(), fade);
+            if (detail > .5f && !quiet && !rain) {
+                InkBrush.curve(out, shard, 7, paint.body(), paint.silk(), fade, .028*(1-p),
+                        -.29, .07, -.24, .21, -.08, .14, .12, .095);
+                InkBrush.gem(out, shard, .058f, -.16f*open, length*.37f, .033f, paint.body(), paint.light(), fade);
+            }
         }
     }
 
     private static void siphon(Frame frame, BufferSource buffers, ReworkCastFx event,
-                               float p, float alpha, int rgb, int edge) {
+                               float p, float alpha, int rgb, int edge, Vec3 returnTip) {
         var base = frame.poseStack().last().pose();
         var seal = contactFace(frame, event).rotateZ(p * 2.5f);
         float radius = .33f * (1 - p * p);
@@ -381,19 +400,20 @@ final class InkContact {
         if (event.reason() != ReworkCastFx.SIPHON_RESTORED
                 || !(frame.level().getEntity(event.casterId()) instanceof LivingEntity owner)) return;
         // Return only what was actually restored, and never draw a shortcut through a wall after a bounce.
-        Vec3 path = event.a().subtract(event.b());
+        Vec3 destination = returnTip != null ? returnTip : event.a();
+        Vec3 path = destination.subtract(event.b());
         if (path.lengthSqr() < .25) return;
-        // A straight line to the eye collapses to one pixel. Bend towards the casting hand.
+        // Bend toward the casting hand, then close onto the same tip used on release.
         Vec3 side = path.cross(Math.abs(path.normalize().y) < .98 ? new Vec3(0, 1, 0) : new Vec3(1, 0, 0)).normalize();
         boolean right = (owner.getMainArm() == net.minecraft.world.entity.HumanoidArm.RIGHT)
                 == (event.hand() == net.minecraft.world.InteractionHand.MAIN_HAND);
         Vec3 bow = side.scale((right ? -.57 : .57) * Math.min(1, path.length() * .3)).add(0, -.24, 0);
-        float t = p * .90f;
+        float t = Math.min(1, p * 1.34f);
         Vec3 head = path.scale(t).add(bow.scale(4 * t * (1 - t)));
         Vec3 at = event.b().add(head);
         if (frame.level().clip(new ClipContext(event.b(), at, ClipContext.Block.COLLIDER,
                 ClipContext.Fluid.NONE, owner)).getType() != HitResult.Type.MISS
-                || frame.level().clip(new ClipContext(at, event.a(), ClipContext.Block.COLLIDER,
+                || frame.level().clip(new ClipContext(at, destination, ClipContext.Block.COLLIDER,
                 ClipContext.Fluid.NONE, owner)).getType() != HitResult.Type.MISS) return;
         Vec3 view = frame.camera().getPosition().subtract(event.b()).subtract(head);
         float scale = Math.min(1, (float)view.length() * .68f);

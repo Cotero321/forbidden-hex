@@ -13,6 +13,7 @@ import com.example.akaishi.forbidden.visual.api.client.render.PostCompositeLayer
 import com.example.akaishi.forbidden.visual.api.client.render.VisualMaterials;
 import com.example.akaishi.forbidden.visual.api.math.FxEnvelope;
 import com.example.akaishi.forbidden.visual.api.math.VisualMath;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.renderer.MultiBufferSource.BufferSource;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
@@ -55,7 +56,7 @@ final class InkFieldShapes {
             int rgb = tint(cue.style(), WordKey.DELAY);
             // Only the countdown runs out. The paid boundary stays legible until the switch.
             InkFields.groundArc(frame,buffers,matrix,origin,r,.034f,.45f,rgb,false,0,360,detail);
-            InkSigil.anchors(frame,buffers,matrix,origin,r,age,1-.22f*p*p,detail,rgb);
+            InkSigil.anchors(frame,buffers,matrix,origin,space,r,age,1-.22f*p*p,detail,rgb);
             // The four dashes count down in place. The tip reaches twelve o'clock at the scheduled release.
             for (int i = 0; i < 4; i++) {
                 float remaining = Math.min(1, 1 + i - 4*p);
@@ -71,7 +72,7 @@ final class InkFieldShapes {
         }
         if (wave(d) && (e.phase() == Phase.TRACE || e.phase() == Phase.PULSE)) {
             if (e.phase() == Phase.TRACE || e.targetId() == ReworkCastFx.FIELD_GEOMETRY)
-                crest(buffers, matrix, cue, age, detail);
+                crest(frame, buffers, matrix, cue, age, detail);
             return true;
         }
         if (e.phase() != Phase.PULSE || e.amountRatio() <= 0) return false;
@@ -83,8 +84,8 @@ final class InkFieldShapes {
             float radius = ReworkWorldAmounts.hp(space.radius());
             int rgb = tint(cue.style(),WordKey.VORTEX);
             InkFields.groundArc(frame,buffers,matrix,origin,radius,.068f,alpha*.8f,rgb,false,elapsed*7,310,detail);
-            InkSigil.anchors(frame,buffers,matrix,origin,radius,elapsed,alpha,detail,rgb);
-            spiral(buffers,matrix,elapsed,radius,ReworkWorldAmounts.hp(space.dimensions().get("height")),
+            InkSigil.anchors(frame,buffers,matrix,origin,space,radius,elapsed,alpha,detail,rgb);
+            spiral(buffers,matrix,frame.camera().getPosition().subtract(origin),elapsed,radius,ReworkWorldAmounts.hp(space.dimensions().get("height")),
                     rgb,alpha,detail,false);
             return true;
         }
@@ -94,16 +95,15 @@ final class InkFieldShapes {
             float reach = .04f + (height-.04f)*FxEnvelope.smooth(Math.min(1,p*1.65f));
             float alpha = 1 - FxEnvelope.smooth((p-.54f)/.46f);
             int rgb = tint(cue.style(),WordKey.RISE);
-            spiral(buffers,matrix,age,.5f,reach,rgb,alpha,detail,true);
+            spiral(buffers,matrix,frame.camera().getPosition().subtract(origin),age,.5f,reach,rgb,alpha,detail,true);
             if (reach > .16f) risingLeaves(buffers,matrix,reach,p,alpha,rgb,detail);
             var cap = new Matrix4f(matrix).translate(0,reach-.022f,0).rotateX(-1.5707964f);
             var out = InkBrush.paper(buffers);
             var edge = InkBrush.Paint.from(rgb);
             for (int i=0;i<3;i++) {
                 var petal = new Matrix4f(cap).rotateZ(age*.1745f+i*2.0944f);
-                InkBrush.crescent(out,petal,11,.434f,.063f,.15,1.78,edge.bank(),edge.silk(),alpha);
-                InkBrush.curve(out,petal,9,edge.body(),edge.light(),alpha,.037,
-                        .07,0,.36,.05,.22,.27,.12,.39);
+                InkBrush.crescent(out,petal,11,.407f,.09f,.15,1.78,edge.bank(),edge.silk(),alpha);
+                InkBrush.gem(out,petal,.28f,.065f,.159f,.051f,edge.body(),edge.light(),alpha);
                 if (detail>.5f) InkBrush.glint(out,petal,.38f,.055f,.096f,alpha,edge);
             }
             return true;
@@ -111,9 +111,9 @@ final class InkFieldShapes {
         if (d.delivery().equals(WordKey.PLACE.label()) && !ward(d) && !d.singleTarget()
                 && (space.footprint()==Footprint.RING || space.footprint()==Footprint.VOLUME)) {
             float radius = ReworkWorldAmounts.hp(space.radius());
-            float alpha = .68f * (1-p*p);
+            float alpha = .94f * (1-p*p);
             InkFields.groundArc(frame,buffers,matrix,origin,radius,.054f,alpha,cue.style().ink(),true,35*p,360,detail);
-            InkSigil.anchors(frame,buffers,matrix,origin,radius,age,alpha,detail,cue.style().ink());
+            InkSigil.anchors(frame,buffers,matrix,origin,space,radius,age,alpha,detail,cue.style().ink());
             if (space.footprint()==Footprint.RING) {
                 float inner = ReworkWorldAmounts.hp(space.dimensions().get("innerRadius"));
                 InkFields.groundArc(frame,buffers,matrix,origin,inner+.046f,.046f,alpha,cue.style().ink(),true,-35*p,360,detail);
@@ -127,7 +127,7 @@ final class InkFieldShapes {
                                      int rgb, float detail) {
         var buffer = buffers.getBuffer(EnergyRenderTypes.material(VisualMaterials.EMISSIVE,EnergyGeometry.WHITE));
         int edge = VisualMath.mixRgb(rgb,0xFFF1C4,.72f);
-        int count = detail>.5f ? 9 : 4;
+        int count = detail>.5f ? 5 : 3;
         for (int i=0;i<count;i++) {
             float seed = (i*7 % 11)/11f;
             float t = (p - .27f*seed)/(.58f+.12f*seed);
@@ -141,114 +141,176 @@ final class InkFieldShapes {
             PathRibbon.emit(buffer,matrix,3,1,0,u -> {
                 var pos = tip.add(0,-length*u,0).add(axis.scale(-u*.08));
                 float k = alpha*(float)Math.sin(Math.PI*t);
-                var width = side.scale(.069*Math.sin(Math.PI*u));
+                var width = side.scale(.087*Math.sin(Math.PI*u));
                 return new PathRibbon.Section(new PathRibbon.Edge(pos.add(width),edge,k*(float)(1-u)),
                         new PathRibbon.Edge(pos.subtract(width),rgb,.71f*k));
             });
         }
     }
 
-    private static void spiral(BufferSource buffers, Matrix4f matrix, float elapsed, float radius, float height,
-                               int rgb, float alpha, float detail, boolean rise) {
+    private static void spiral(BufferSource buffers, Matrix4f matrix, Vec3 eye, float elapsed, float radius,
+                               float height, int rgb, float alpha, float detail, boolean rise) {
+        // Preserve the central view as each lobe passes in front of the subject.
+        Vec3 sight = new Vec3(eye.x, 0, eye.z).normalize();
         int count = detail > .5f ? 3 : 2;
-        int edge = VisualMath.mixRgb(rgb,0xFFF3D7,.65f);
-        int bank = VisualMath.mixRgb(rgb,0x101834,.62f);
-        var buffer = buffers.getBuffer(EnergyRenderTypes.material(VisualMaterials.EMISSIVE, EnergyGeometry.WHITE));
-        for (int i=0; i<count; i++) {
-            double angle = Math.PI*2*i/count + elapsed*(rise ? .15 : .12);
-            PathRibbon.emit(buffer,matrix,detail > .5f ? 24 : 12,1,1,t -> {
-                double a = angle - t*(rise ? 2.25 : 5.4);
-                double r = radius*(rise ? .87 : .96-.56*t+.033*Math.sin(angle+12*t));
-                double y = .015 + Math.max(0,height-.04)*t;
-                var radial = new Vec3(Math.cos(a),0,Math.sin(a));
-                var point = radial.scale(r).add(0,y,0);
-                float taper = (float)Math.sin(Math.PI*t);
-                // Give the column a tangential face. A purely radial strip vanishes when seen head-on.
-                Vec3 across = rise ? new Vec3(-radial.z,0,radial.x).scale(.205)
-                        : radial.scale(-.088).add(0,-.174,0);
-                float glint = (float)Math.pow(.5+.5*Math.cos(11*t-elapsed*.52),4);
-                float weight = alpha*(float)Math.sqrt(Math.max(0,taper));
-                return new PathRibbon.Section(new PathRibbon.Edge(point,VisualMath.mixRgb(rgb,edge,.35f+.65f*glint),weight),
-                        new PathRibbon.Edge(point.add(across.scale(taper)),bank,weight*(.73f+.22f*glint)));
+        var paint = InkBrush.Paint.from(rgb);
+        var body = InkBrush.paper(buffers);
+        double twist = rise ? 2.25 : 5.4;
+        double rotation = elapsed * (rise ? .15 : .12);
+        // A single solid fold carries the silhouette at every detail level. Its ridge and
+        // the ink surface below follow the same pitch; no parallel highlight thread.
+        for (int i = 0; i < count; i++) {
+            double start = Math.PI * 2 * i / count + rotation;
+            PathRibbon.emit(body, matrix, detail > .5f ? 24 : 12, 1, 1, t -> {
+                double a = start - t * twist;
+                double r = helixRadius(radius, rise, start, t);
+                double y = .015 + Math.max(0, height - .04) * t;
+                var radial = new Vec3(Math.cos(a), 0, Math.sin(a));
+                var point = radial.scale(r).add(0, y, 0);
+                double taper = Math.sin(Math.PI * t);
+                // Tangent to the column for RISE, banked down and in for VORTEX.
+                Vec3 across = rise ? new Vec3(-radial.z, 0, radial.x).scale(.17)
+                        : radial.scale(-.109).add(0, -.203, 0);
+                float flash = helixFlash(t, elapsed);
+                float weight = alpha * (float)Math.sqrt(Math.max(0, taper)) * frontOpacity(sight, a);
+                int edge = VisualMath.mixRgb(paint.silk(), paint.light(), flash);
+                return new PathRibbon.Section(new PathRibbon.Edge(point, edge, weight),
+                        new PathRibbon.Edge(point.add(across.scale(taper)), paint.bank(), weight));
             });
-            if (detail <= .5f) continue;
-            // A glancing thread runs beside each dark ribbon. Staggered fragments climb with it.
-            var paint = InkBrush.Paint.from(rgb);
-            PathRibbon.emit(buffer, matrix, 21, 1, 1, t -> {
-                double a = angle - t*(rise ? 2.25 : 5.4);
-                double r = radius*(rise ? .87 : .96-.56*t+.033*Math.sin(angle+12*t));
-                double y = .015 + Math.max(0,height-.04)*t;
-                var radial = new Vec3(Math.cos(a),0,Math.sin(a));
-                var side = rise ? new Vec3(-radial.z,0,radial.x) : radial.scale(-.51).add(0,-1,0);
-                var point = radial.scale(r).add(0,y,0);
-                double taper = Math.sin(t*Math.PI);
-                double pulse = .6+.4*Math.cos(t*11-elapsed*.52);
-                return InkBrush.stroke(point.add(side.scale((.061+.045*pulse)*taper)),
-                        side.scale(.031*taper),paint.silk(),paint.light(),alpha*(float)(.6+.4*pulse));
-            });
-            if (!rise) for (int j = 0; j < 4; j++) {
-                float t = (elapsed*.032f+j*.25f+i*.062f)%1;
-                float a = (float)angle - t*5.4f;
-                float r = radius*(.88f-.61f*t);
-                var leaf = new Matrix4f(matrix).rotateY(-a).translate(r,.15f+(height-.38f)*t,0)
-                        .rotateY(1.5708f).rotateZ(1.27f+.9f*t);
-                float life = alpha*(float)Math.sin(Math.PI*t);
-                InkBrush.gem(buffer,leaf,0,0,.163f,.039f,paint.body(),paint.light(),life);
-                InkBrush.gem(buffer,leaf,-.17f,-.04f,.072f,.016f,paint.body(),paint.silk(),life);
+            if (!rise && detail > .5f) {
+                for (int j = 0; j < 3; j++) {
+                    float t = (elapsed * .032f + j / 3f + i * .062f) % 1;
+                    float a = (float)(start - t * twist);
+                    float r = radius * (.88f - .61f * t);
+                    var leaf = new Matrix4f(matrix).rotateY(-a).translate(r, .15f + (height - .38f) * t, 0)
+                            .rotateY(1.5708f).rotateZ(1.27f + .9f * t);
+                    float life = alpha * (float)Math.sin(Math.PI * t);
+                    InkBrush.gem(body, leaf, 0, 0, .184f, .054f, paint.body(), paint.light(), life);
+                }
+            }
+        }
+        var surface = InkLeaf.surface(buffers);
+        var motif = rise ? InkLeaf.RISE : InkLeaf.EDDY;
+        int lobes = rise ? 1 : 2;
+        for (int i = 0; i < count; i++) {
+            double start = Math.PI * 2 * i / count + rotation;
+            for (int k = 0; k < lobes; k++) {
+                int lobe = k;
+                motif.mesh(surface, matrix, detail > .5f ? 10 : 6, 2, (u, v) -> {
+                    double t = (lobe + u) / lobes;
+                    double a = start - t * twist;
+                    double r = helixRadius(radius, rise, start, t);
+                    double y = .015 + Math.max(0, height - .04) * t;
+                    double fill = Math.sin(t * Math.PI);
+                    float light = helixFlash(t, elapsed);
+                    if (rise) {
+                        // Vary only the horizontal spread. Every tip remains below the reported ceiling.
+                        a += (.12 - .95 * v) * fill;
+                        r += .047 * Math.sin(v * Math.PI) * fill;
+                    } else {
+                        double fold = fill * (.24 - v) * (.67 + .15 * light);
+                        r += fold * .33;
+                        y += fold;
+                    }
+                    int tone = VisualMath.mixRgb(paint.body(), paint.silk(), .46f * (1 - v) + .48f * light);
+                    float weight = alpha * (float)Math.sqrt(Math.max(0, fill)) * frontOpacity(sight, a);
+                    return new PathRibbon.Edge(new Vec3(r * Math.cos(a), y, r * Math.sin(a)), tone,
+                            weight * ((rise ? .82f : .70f) + .17f * light));
+                });
             }
         }
     }
 
-    /** Travel along one confirmed step. Old steps shrink to low foam, without extrapolating through a wall. */
-    private static void crest(BufferSource buffers, Matrix4f matrix, ReworkFxDirector.Cue cue, float age, float detail) {
+    private static float frontOpacity(Vec3 sight, double angle) {
+        double towardEye = sight.x*Math.cos(angle) + sight.z*Math.sin(angle);
+        return 1 - .68f * FxEnvelope.smooth((float)((towardEye - .48) / .48));
+    }
+
+    private static double helixRadius(float radius, boolean rise, double start, double t) {
+        return radius * (rise ? .87 : .96 - .56 * t + .033 * Math.sin(start + 12 * t));
+    }
+
+    private static float helixFlash(double t, float elapsed) {
+        return (float)Math.pow(.5 + .5 * Math.cos(11 * t - elapsed * .52), 4);
+    }
+
+    /** A is an orientation witness on the initial pulse. Only TRACE advances the leading edge. */
+    private static void crest(Frame frame, BufferSource buffers, Matrix4f matrix, ReworkFxDirector.Cue cue, float age, float detail) {
         var e = cue.event();
         var delta = e.b().subtract(e.a());
         if (delta.horizontalDistanceSqr() < 1e-8) return;
-        var side = new Vec3(-delta.z,0,delta.x).normalize();
-        var center = e.phase() == Phase.TRACE ? delta.scale(Math.min(1,age)-1) : Vec3.ZERO;
-        double half = ReworkWorldAmounts.hp(cue.style().descriptor().effects().get(0).space().radius());
-        int rgb = tint(cue.style(),WordKey.WAVE);
-        int edge = VisualMath.mixRgb(rgb,0xE1FBFF,.72f);
-        float alpha = 1 - FxEnvelope.smooth((age-1)/(cue.ticks()-1));
+        boolean moving = e.phase() == Phase.TRACE;
+        var center = moving ? delta.scale(Math.min(1,age)-1) : Vec3.ZERO;
+        var forward = new Vec3(delta.x,0,delta.z).normalize();
+        // Local +X is forward, +Z spans the front. The rolled side stays in the rear half of WAVE_DEPTH.
+        var face = InkBrush.plane(new Matrix4f(matrix).translate((float)center.x,(float)center.y+.028f,
+                (float)center.z),forward,new Vec3(0,1,0));
+        float half = ReworkWorldAmounts.hp(cue.style().descriptor().effects().get(0).space().radius());
+        if (half <= 0) return;
+        var ink = InkBrush.Paint.from(tint(cue.style(),WordKey.WAVE));
         double time = (e.worldTick()%3600 + age)*Math.PI/9;
-        double curl = Math.min(.14,delta.horizontalDistance());
-        var back = new Vec3(delta.x,0,delta.z).normalize().scale(-curl);
-        int bank = VisualMath.mixRgb(rgb,0x111630,.48f);
-        var buffer = buffers.getBuffer(EnergyRenderTypes.material(VisualMaterials.EMISSIVE,EnergyGeometry.WHITE));
-        int layers = detail>.5f ? 2 : 1;
-        for (int i=0;i<layers;i++) {
-            boolean lip = i==1;
-            PathRibbon.emit(buffer,matrix,detail>.5f?24:12,1,1,t -> {
-                double x = 2*t-1;
-                double h = (.28 + .15*Math.sin(time + x*5) + .49*(1-x*x))*alpha;
-                var base = center.add(side.scale(half*x)).add(0,.045,0);
-                float fade = Math.min(1,(float)(1-Math.abs(x))*6)*alpha;
-                var crest = base.add(back.scale(.72)).add(0,h,0);
-                if (lip) {
-                    var roll = base.add(0,h*.86,0);
-                    return new PathRibbon.Section(new PathRibbon.Edge(crest,edge,fade),
-                            new PathRibbon.Edge(roll,rgb,fade*.6f));
-                }
-                return new PathRibbon.Section(new PathRibbon.Edge(base,bank,fade*.22f),
-                        new PathRibbon.Edge(crest,layers==1 ? edge : rgb,fade*.84f));
+        float wash = FxEnvelope.smooth(age-1);
+        float handoff = FxEnvelope.smooth((age-1)*3);
+        float alpha = 1 - FxEnvelope.smooth((age-1)/(cue.ticks()-1));
+        float rise = (1-.72f*wash) * (.26f+.74f*alpha);
+        // The previous step is still at full height as the next one starts.
+        if (moving) alpha *= FxEnvelope.smooth(age*3);
+        alpha *= 1-.54f*handoff;
+        if (alpha < .012f) return;
+        float density = alpha;
+        boolean fine = detail > .5f;
+        int steps = fine && age < 2 ? 20 : 10;
+        var body = InkBrush.paper(buffers);
+        // Compute each profile only once. The three bands meet at exactly the same crest and shoulder.
+        var sections = new PathRibbon.Section[3][steps+1];
+        for (int i=0; i<=steps; i++) {
+            double x = 2d*i/steps-1;
+            double h = waveHeight(time,x)*rise;
+            double z = x*half;
+            float light = (float)(.5+.5*Math.cos(time+x*12));
+            float a = density*(float)Math.min(1,(1-Math.abs(x))*5);
+            var heel = new PathRibbon.Edge(new Vec3(-.485,0,z),ink.bank(),.22f*a);
+            var slope = new PathRibbon.Edge(new Vec3(-.36,.61*h,z),ink.body(),.73f*a);
+            var curl = new PathRibbon.Edge(new Vec3(-.129,.955*h,z),
+                    VisualMath.mixRgb(ink.body(),ink.silk(),.32f+.54f*light),.91f*a);
+            var rim = new PathRibbon.Edge(new Vec3(-.012,.76*h,z),ink.bank(),.47f*a);
+            sections[0][i] = new PathRibbon.Section(heel,slope);
+            sections[1][i] = new PathRibbon.Section(slope,curl);
+            sections[2][i] = new PathRibbon.Section(curl,rim);
+        }
+        for (var band : sections)
+            PathRibbon.emit(body,face,steps,1,0,u -> band[(int)Math.round(steps*u)]);
+        var out = InkLeaf.surface(buffers);
+        var eye = frame.camera().getPosition().subtract(e.b().add(center));
+        var side = new Vec3(-forward.z,0,forward.x);
+        double facing = side.dot(eye.normalize());
+        float lip = density*(1-wash)*FxEnvelope.smooth((float)(Math.abs(facing)-.72)/.24f);
+        if (lip > .002f) {
+            // Roll the near end around the shoulder. A second flat cross section cuts through the midstream.
+            double end = Math.copySign(.76,facing);
+            InkLeaf.BREAKER.mesh(out,face,4,3,(u,v) -> {
+                double x = end*(.96+.12*v-.18*(u-.5)*(u-.5));
+                double h = waveHeight(time,x)*rise;
+                var point = new Vec3(-.499+.498*u,h*1.2*(1-v),x*half);
+                return new PathRibbon.Edge(point,VisualMath.mixRgb(ink.silk(),ink.body(),v),lip*(1-.7f*v*v));
             });
         }
-        if (detail <= .5f || age >= 1.55f) return;
-        // Droplets fold backward, entirely behind the last reported front.
-        var paint = InkBrush.Paint.from(rgb);
-        var along = delta.normalize();
-        for (int i = 0; i < 9; i++) {
-            double x = -.86+i*.215;
-            double h = (.28 + .15*Math.sin(time+x*5) + .49*(1-x*x))*alpha;
-            var at = center.add(side.scale(half*x)).add(back.scale(.79)).add(0,h+.042,0);
-            var lip = new Matrix4f(matrix).translate((float)at.x,(float)at.y,(float)at.z);
-            var sprig = InkBrush.plane(lip,along.scale(-1),new Vec3(0,1,0));
-            float size = Math.min((float)delta.horizontalDistance(),.37f)*(.56f+.37f*(float)Math.sin(time+i*2.17));
-            sprig.scale(size);
-            InkBrush.curve(buffer,sprig,8,paint.body(),paint.light(),alpha,.116,
-                    0,0,.11,.96,.68,.93,.79,.28);
-            InkBrush.gem(buffer,sprig,.64f,1.13f,.09f,.153f,paint.body(),paint.silk(),alpha);
+        // Stretch foam across the actual curved crown, not across the camera.
+        int sheets = fine ? 3 : 1;
+        for (int j=0;j<sheets;j++) {
+            int sheet = j;
+            InkLeaf.FOAM.mesh(out,face,fine ? 6 : 8,1,(u,v) -> {
+                double x = 2*(sheet+((sheet&1)==0 ? u : 1-u))/sheets-1;
+                double h = waveHeight(time,x)*rise;
+                var point = new Vec3(-.048-.243*v,h*(1.16-.68*v),x*half);
+                float weight = density*(float)Math.min(1,(1-Math.abs(x))*6);
+                return new PathRibbon.Edge(point,v == 0 ? 0xF1FDFF : ink.silk(),weight);
+            });
         }
+    }
+
+    private static double waveHeight(double time, double x) {
+        return .34 + .125*Math.sin(time + x*5) + .093*Math.cos(2*time - x*13) + .79*(1-x*x);
     }
 
     static void ward(Frame frame, BufferSource buffers, Matrix4f matrix, ReworkFxDirector.Cue cue, float age, float detail) {
@@ -259,21 +321,29 @@ final class InkFieldShapes {
         int ink = cue.style().ink();
         int rim = VisualMath.mixRgb(ink,0xFFE9B7,.58f);
         if (event.phase() == Phase.SCREEN_RIPPLE) {
+            // The pool reports absorption at its centre. A spent pool folds its last four plates inward.
+            boolean spent = event.reason()==1;
             float p = age/cue.ticks();
-            float r = radius*(event.reason()==1 ? 1-p*p : FxEnvelope.smooth(p));
-            var wave = new Matrix4f(matrix).translate(0,.06f+height*p,0).rotateX(-1.5707964f);
+            float sweep = spent ? 1-p*p : FxEnvelope.smooth(p*1.35f);
+            float r = radius*sweep;
+            float high = .06f + (height-.06f)*sweep;
+            var wave = new Matrix4f(matrix).translate(0,high,0).rotateX(-1.5707964f);
             ring(buffers,wave,r,Math.max(0,r-.088f),1-p,rim,true);
+            var surface = InkLeaf.surface(buffers);
+            for (int i=0;i<4;i++) {
+                var plate = new Matrix4f(wave).rotateZ(i*1.5707964f).translate(r*.75f,0,0).rotateZ(-1.5707964f)
+                        .rotateX(spent ? p*1.56f : -.52f*(1-p));
+                InkLeaf.VAULT.stamp(surface,plate,r*.47f,r*.42f,0xFFEDB3,rim,1-p);
+            }
             return;
         }
         float alpha = Math.min(1,(cue.ticks()-age)/6);
         int bank = VisualMath.mixRgb(ink,0x151335,.5f);
         InkFields.groundArc(frame,buffers,matrix,event.b(),radius,.082f,.91f*alpha,ink,false,0,360,detail);
-        InkSigil.anchors(frame,buffers,matrix,event.b(),radius,age,alpha,detail,ink);
-        double lift = .42 + .045*Math.sin(age*.15);
+        InkSigil.anchors(frame,buffers,matrix,event.b(),space,radius,age,alpha,detail,ink);
+        float open = FxEnvelope.smooth((age+.5f)*.19f);
         var surface = InkBrush.paper(buffers);
-        // A short vertical return under the rim remains readable against sky at grazing angles.
-        // The two faces meet at the server's radius and height.
-        var top = new Matrix4f(matrix).translate(0,height,0).rotateX(-1.5707964f);
+        // One bevel carries the upper edge at both grazing and elevated angles.
         for (int i=0; i<4; i++) {
             double a = i * Math.PI / 2;
             int slices = detail > .5f ? 14 : 7;
@@ -282,29 +352,30 @@ final class InkFieldShapes {
                 var corner = new Vec3(Math.cos(azimuth)*radius,height,-Math.sin(azimuth)*radius);
                 float taper = (float)(4*u*(1-u));
                 return new PathRibbon.Section(
-                        new PathRibbon.Edge(corner.add(0,-.078*taper,0),bank,alpha*taper),
+                        new PathRibbon.Edge(corner.add(-.048*taper*Math.cos(azimuth),-.083*taper,
+                                .048*taper*Math.sin(azimuth)),bank,alpha*taper),
                         new PathRibbon.Edge(corner,rim,alpha*.94f*taper));
             });
-            InkBrush.crescent(surface,top,slices,radius-.034f,.033f,a-.58,1.16,bank,ink,alpha);
-            if (detail <= .5f) continue;
-            // Four shield crests touch only the perimeter, leaving targets in the centre readable.
-            PathRibbon.emit(surface,matrix,12,1,0,u -> {
-                double x = u*2-1;
-                double azimuth = a + x*.28;
-                var anchor = new Vec3(Math.cos(azimuth)*radius,0,-Math.sin(azimuth)*radius);
-                double point = 1-Math.abs(x);
-                float opacity = alpha*(float)Math.min(1,point*4);
-                return new PathRibbon.Section(
-                        new PathRibbon.Edge(anchor.add(0,lift-.31*point,0),bank,opacity*.92f),
-                        new PathRibbon.Edge(anchor.add(0,lift+.15*point,0),rim,opacity*.5f));
-            });
         }
-        if (detail <= .5f) return;
-        for (int i=0; i<4; i++) {
-            double a = i * Math.PI / 2;
-            var pillar = new Matrix4f(matrix).translate((float)Math.cos(a)*radius,.05f,-(float)Math.sin(a)*radius);
-            ribbon(buffers,pillar,new Vec3(0,height-.05,0),frame.camera().getPosition().subtract(event.b())
-                    .add(-Math.cos(a)*radius,-.05,Math.sin(a)*radius),ink,alpha*.72f,.046f,true);
+        var panes = InkLeaf.surface(buffers);
+        var paint = InkBrush.Paint.from(ink);
+        for (int i=0;i<4;i++) {
+            double axis = i*Math.PI/2;
+            float shine = (float)Math.pow(.5+.5*Math.cos(age*.18-axis),3);
+            float lift = open*alpha;
+            // A wing at the top and a shield at the foot wrap the actual cylinder, with a free band between.
+            for (int j=0;j<2;j++) {
+                boolean high = j==1;
+                float span = high ? 1.10f : .76f;
+                float extent = (high ? .26f : .39f)*height*(.95f+.05f*shine)*lift;
+                InkLeaf.VAULT.mesh(panes,matrix,detail>.5f ? 7 : 4,2,(u,v) -> {
+                    double a = axis + (high ? 0 : Math.PI/4) + (u-.5)*span;
+                    double y = high ? height-extent*v : .02+extent*v;
+                    var point = new Vec3(Math.cos(a)*radius,y,-Math.sin(a)*radius);
+                    int color = VisualMath.mixRgb(paint.body(),rim,.21f+.46f*shine+.28f*v);
+                    return new PathRibbon.Edge(point,color,lift*(high ? .74f : .80f));
+                });
+            }
         }
     }
 }

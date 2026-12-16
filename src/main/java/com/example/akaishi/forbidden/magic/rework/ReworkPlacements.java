@@ -531,6 +531,7 @@ public final class ReworkPlacements {
 
     /** Buys package 0 at the ready tick and hands the paid ledger to the anchor carrier. */
     private static Result launch(Cast cast, ReworkCastSessions engine, long now) {
+        Vec3 origin = ReworkWandExit.castPoint(cast.caster, cast.hand);
         var carrier = ReworkServerSessions.launch(cast.caster, cast.session);
         if (carrier == null) return new Result(Status.NOT_PUBLISHED, 0, ExactValue.ZERO);
         cast.carrier = carrier;
@@ -539,7 +540,7 @@ public final class ReworkPlacements {
         cast.fx = new ReworkCastFx.Stream(cast.caster, cast.hand, cast.request);
         // 延预警 (T04): the anchor shows the paid, pending cast from this tick until it fires.
         boolean region = ReworkTriggers.region(cast.plan);
-        cast.fx.emit(ReworkCastFx.Phase.COMMIT, region ? cast.caster.getEyePosition() : cast.anchor, -1, 0f, (short) 0);
+        cast.fx.emitFrom(origin, ReworkCastFx.Phase.COMMIT, region ? origin : cast.anchor, -1, 0f, (short) 0);
         if (!region && cast.fireTick > now && has(cast.plan, WordKey.DELAY))
             cast.fx.emit(ReworkCastFx.Phase.ECHO, cast.anchor, ReworkCastFx.FIELD_GEOMETRY, 0, (short)(cast.fireTick - now));
         if (ReworkFields.field(cast.plan)) // 置旋/置涛/置雨: frozen anchor + facing; 置 fields never follow a body.

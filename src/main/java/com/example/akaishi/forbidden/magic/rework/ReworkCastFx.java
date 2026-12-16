@@ -35,7 +35,7 @@ public record ReworkCastFx(UUID session, int revision, Phase phase, long worldTi
     public static final short WAVE_OCCLUDED_REASON = -1;
     /** Negative, non-entity target: A is confirmed field geometry, never a legacy caster eye position. */
     public static final int FIELD_GEOMETRY = -2;
-    /** A confirmed first segment from an unobstructed projectile outlet. */
+    /** First unobstructed launch segment. For 挥, A remains the sweep pivot. */
     public static final int PROJECT_OUTLET_TRACE = -3;
     /** For 挥 only, reason 1 permits joining two full-length rays across a clear fan of samples. */
     public static final short SWEEP_CLEAR = 1;
@@ -277,6 +277,8 @@ public record ReworkCastFx(UUID session, int revision, Phase phase, long worldTi
         private boolean closed;
         private final boolean resultsOnly;
         private final boolean channel;
+        private final boolean attached;
+        private final boolean siphon;
         private boolean channelCommitted;
         private boolean settledOnce;
         private boolean failed;
@@ -295,8 +297,10 @@ public record ReworkCastFx(UUID session, int revision, Phase phase, long worldTi
             this.core = ReworkFxCore.snapshot(request);
             this.digest = ReworkFxCore.digest(core);
             this.resultsOnly = resultsOnly;
-            this.channel = ReworkSpellNormalizer.normalize(request.syntax()).mainDelivery()
-                    == ReworkWordCatalog.MainDelivery.CHANNEL;
+            var delivery = ReworkSpellNormalizer.normalize(request.syntax()).mainDelivery();
+            this.channel = delivery == ReworkWordCatalog.MainDelivery.CHANNEL;
+            this.attached = delivery == ReworkWordCatalog.MainDelivery.ATTACH;
+            this.siphon = request.wordInks().containsKey(ReworkWordCatalog.WordKey.SIPHON.word().id());
         }
 
         // A purchased screen lives beyond its casting session, even if the owner swaps the wand.
@@ -308,6 +312,8 @@ public record ReworkCastFx(UUID session, int revision, Phase phase, long worldTi
             digest = cast.digest;
             resultsOnly = false;
             channel = false;
+            attached = false;
+            siphon = false;
         }
 
         Stream screen(Vec3 at, Vec3 normal, int ticks) {
@@ -348,8 +354,10 @@ public record ReworkCastFx(UUID session, int revision, Phase phase, long worldTi
                 emitFrom(start, Phase.TRACE, end, -1, 0, (short)pulse);
         }
 
-        void sweepTrace(Vec3 pivot, Vec3 tip, boolean clear) {
-            trace(pivot, tip, clear ? SWEEP_CLEAR : 0);
+        void sweepTrace(Vec3 pivot, Vec3 tip, boolean first, boolean clear) {
+            // Mark the actual first ray, even when it immediately hits and a result precedes this trace.
+            if (pivot.distanceToSqr(tip) > 1e-8)
+                emitFrom(pivot, Phase.TRACE, tip, first ? PROJECT_OUTLET_TRACE : -1, 0, clear ? SWEEP_CLEAR : 0);
         }
 
         void projectileTrace(Vec3 start, Vec3 end, int pulse, int branch, boolean outlet, boolean returning, TraceEnd kind) {
@@ -387,7 +395,9 @@ public record ReworkCastFx(UUID session, int revision, Phase phase, long worldTi
                 reason = (short) Sound.RESULT.ordinal();
             }
             if (phase == Phase.STOP) closed = true;
-            Vec3 origin = start != null ? start : caster.level() == level ? caster.getEyePosition() : Vec3.ZERO;
+            // A supplied start is already a confirmed segment, field, or surface normal.
+            // Only hand-originated cues need a model-space fallback for an unseen hand.
+            Vec3 origin = start != null ? start : castOrigin(phase, reason);
             // An attached carrier's release is at the wand. Its host may already be hidden.
             if (phase == Phase.COMMIT && target >= 0) {
                 end = origin;
@@ -440,7 +450,20 @@ public record ReworkCastFx(UUID session, int revision, Phase phase, long worldTi
             NetworkManager.sendToPlayer(player, EVENT, buffer);
         }
 
-        void origin(Phase phase, short reason) { emit(phase, caster.getEyePosition(), -1, 0, reason); }
+        private Vec3 castOrigin(Phase phase, short reason) {
+            if (caster.level() != level) return Vec3.ZERO;
+            if (phase == Phase.COMMIT || phase == Phase.HOLD || phase == Phase.CHARGE
+                    || phase == Phase.PULSE && attached
+                    || phase == Phase.FAIL || phase == Phase.HIT && siphon && reason == SIPHON_RESTORED) {
+                return ReworkWandExit.castPoint(caster, hand);
+            }
+            return caster.getEyePosition();
+        }
+
+        void origin(Phase phase, short reason) {
+            Vec3 point = castOrigin(phase, reason);
+            emitFrom(point, phase, point, -1, 0, reason);
+        }
         void sound(Sound sound, Vec3 at) { emit(Phase.SOUND, at, -1, 1, (short) sound.ordinal()); }
     }
 }

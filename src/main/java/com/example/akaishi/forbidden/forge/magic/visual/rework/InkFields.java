@@ -209,7 +209,8 @@ final class InkFields {
     }
 
     /** A and B are the ends of the visible centreline. Both long edges share its clipped extent. */
-    static boolean linearBoundary(Frame frame, BufferSource buffers, ReworkFxDirector.Cue cue, float age, float alpha) {
+    static boolean linearBoundary(Frame frame, BufferSource buffers, ReworkFxDirector.Cue cue, float age, float alpha,
+                                  float detail) {
         var e = cue.event();
         if (e.phase()!=ReworkCastFx.Phase.ARM) return false;
         var effect = cue.style().descriptor().effects().get(0);
@@ -229,21 +230,24 @@ final class InkFields {
         float progress = e.amountRatio() > 0 ? 1 : Math.min(age, 1);
         var drawn = line.scale(.65 + .35 * progress);
         float angle = (float)Math.toDegrees(Math.atan2(-line.z, line.x));
+        float boundary = alpha * (curtain ? 1 : .62f);
         for (int sign = -1; sign <= 1; sign += 2) {
             var offset = side.scale(sign);
-            straightEdge(frame,buffers,matrix,e.b(),offset,drawn,rgb,alpha,effect.darkBody());
+            straightEdge(frame,buffers,matrix,e.b(),offset,drawn,rgb,boundary,effect.darkBody());
             var cap = sign < 0 ? drawn : Vec3.ZERO;
             if (curtain) {
                 straightEdge(frame,buffers,matrix,e.b(),cap.add(offset),offset.scale(-2),rgb,alpha,effect.darkBody());
             } else {
                 // The line test uses a distance to a clamped axis: each end has a semicircular cap.
                 var end = new Matrix4f(matrix).translate((float)cap.x,0,(float)cap.z);
-                groundArc(frame,buffers,end,e.b().add(cap),half+.018f,.036f,alpha*.88f,rgb,effect.darkBody(),
+                groundArc(frame,buffers,end,e.b().add(cap),half+.018f,.036f,boundary*.88f,rgb,effect.darkBody(),
                         angle+sign*90,180,.5f);
             }
         }
         float height = curtain ? ReworkWorldAmounts.hp(space.dimensions().get("height")) : 0;
-        InkSigil.ends(frame,buffers,matrix,e.b(),drawn,half,height,age,alpha,rgb);
+        // ARM refresh replaces the receipt when the span is clipped. Don't unfold again.
+        float elapsed = e.amountRatio() > 0 ? age + Math.max(6,100-e.reason()) : age;
+        InkSigil.ends(frame,buffers,matrix,e.b(),drawn,half,height,elapsed,alpha,detail,rgb);
         return true;
     }
 
