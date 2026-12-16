@@ -2,7 +2,9 @@ package com.example.akaishi.forbidden.forge.magic.visual.rework;
 
 import com.example.akaishi.forbidden.magic.visual.WardVisualEvent;
 import com.example.akaishi.forbidden.visual.api.math.FxEnvelope;
-import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.example.akaishi.forbidden.visual.api.client.geometry.PathRibbon;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 
 import static com.example.akaishi.forbidden.forge.magic.visual.rework.InkBrush.*;
@@ -15,7 +17,7 @@ public final class InkWard {
     private InkWard() {}
 
     /** The caller has already applied the interpolated body anchor and the world view. */
-    public static void guard(VertexConsumer out, Matrix4f base, float width, float height, float age,
+    public static void guard(MultiBufferSource buffers, Matrix4f base, float width, float height, float age,
                              float remaining, float capacity, float detail) {
         float enter = FxEnvelope.smooth(age / 5);
         float leave = FxEnvelope.smooth(remaining / 8);
@@ -29,69 +31,81 @@ public final class InkWard {
         float w = Math.min(.36f, radius * .49f);
         // Slow drift leaves the face, shoulders and the spaces between the shields open.
         var axis = new Matrix4f(base).rotateY(.43f + age * .013f - (1 - enter) * .67f);
+        var crests = InkLeaf.relief(buffers);
         for (int i = 0; i < 4; i++) {
-            float sway = (i % 2 == 0 ? 1 : -1) * beat;
-            var shield = new Matrix4f(axis).rotateY(i * QUARTER)
-                    .translate(0, h * (sway * .12f - .57f * (1 - enter) - .45f * (1 - leave)), radius)
-                    .rotateX(-.19f + open * .31f).scale(w, h, w);
-            for (int side = -1; side <= 1; side += 2) {
-                var half = new Matrix4f(shield).scale(side, 1, 1);
-                curve(out, half, fine ? 9 : 5, JADE.bank(), JADE.body(), alpha * .90f, .116,
-                        0, -1, .81, -.47, .67, -.16, .96, .55);
-                curve(out, half, fine ? 7 : 4, JADE.silk(), JADE.light(), alpha, .047,
-                        0, -.96, .82, -.32, .62, .03, .96, .55);
-                curve(out, half, fine ? 6 : 3, JADE.bank(), JADE.silk(), alpha, .067,
-                        .94, .56, .38, .24, .34, .55, 0, .83);
-                if (fine) {
-                    curve(out, half, 5, JADE.body(), JADE.silk(), alpha * .77f, .043,
-                            0, -.54, .19, -.24, .33, -.06, .39, .16);
-                }
-            }
-            gem(out, shield, 0, .43f, .103f, .278f, JADE.body(), JADE.light(), alpha);
-            if (fine) {
-                float flash = Math.max(0, (float)Math.cos(.22f * age - i * QUARTER));
-                glint(out, shield, 0, .49f, .32f, alpha * (open + (1 - open) * flash * flash), JADE);
-            }
+            var shield = face(axis,i,beat,h,radius,enter,leave,open).scale(w,h,w);
+            // A spine and two receding wings keep the plate visible in profile.
+            InkLeaf.GUARD.mesh(crests,shield,4,fine ? 4 : 2,(u,v) -> {
+                double x = (u-.5)*2.26, y = (1-2*v)*1.13;
+                double z = .43 - Math.abs(x)*.54 - .24*y*y;
+                int color = v < .45f ? JADE.silk() : JADE.body();
+                return new PathRibbon.Edge(new Vec3(x,y,z),color,alpha);
+            });
         }
-        var seam = new Matrix4f(axis).rotateZ(.16f + .08f * beat).rotateX(-QUARTER);
+        var out = paper(buffers);
         for (int i = 0; i < 4; i++) {
-            double start = i * QUARTER + .24;
-            crescent(out, seam, fine ? 10 : 5, radius, .019f, start, 1.09, JADE.bank(), JADE.silk(), alpha * .79f);
-            if (fine)
-                crescent(out, seam, 8, radius - .036f, .008f, start + .08, .82, JADE.body(), JADE.light(), alpha * .74f);
+            var shield = face(axis,i,beat,h,radius,enter,leave,open).scale(w,h,w);
+            var spine = shield.translate(0,.085f,.44f);
+            float flash = Math.max(0,(float)Math.cos(.22f*age-i*QUARTER));
+            gem(out,spine,0,0,.137f,.29f,JADE.body(),JADE.light(),alpha);
+            if (fine) glint(out,spine,0,.04f,.43f,alpha*(open+(1-open)*flash*flash),JADE);
+        }
+        var seam = new Matrix4f(axis).rotateZ(.13f + .051f*beat).rotateX(-QUARTER);
+        for (int i = 0; i < 4; i++) {
+            double start = i*QUARTER+.38;
+            arc(out,seam,fine ? 6 : 4,radius,.061f,start,.81,JADE,alpha*.72f);
         }
     }
 
+    private static Matrix4f face(Matrix4f axis, int i, float beat, float h, float radius,
+                                 float enter, float leave, float open) {
+        float sway = (i%2 == 0 ? 1 : -1) * beat;
+        return new Matrix4f(axis).rotateY(i*QUARTER)
+                .translate(0,h*(sway*.12f-.57f*(1-enter)-.45f*(1-leave)),radius)
+                .rotateX(-.19f + open*.31f);
+    }
+
     /** Tangent to the reported surface. The shallow folds stay legible when viewed edge-on. */
-    public static void absorb(VertexConsumer out, Matrix4f face, float age, float absorbed, float detail) {
+    public static void absorb(MultiBufferSource buffers, Matrix4f face, float age, float absorbed, float detail) {
         float release = FxEnvelope.smooth(age / 4);
         float fade = 1 - FxEnvelope.smooth((age - 2) / (WardVisualEvent.HIT_TICKS - 2));
         float radius = (.17f + release * .25f + age * .009f) * (.8f + .35f * absorbed);
         var plane = new Matrix4f(face).translate(0, 0, .018f).rotateZ(.15f + release * .39f).scale(radius);
         boolean fine = detail > .5f;
+        var shields = InkLeaf.relief(buffers);
+        var center = new Matrix4f(plane).rotateZ(-.35f);
+        InkLeaf.GUARD.stamp(shields,center,1.46f,1.87f,JADE.light(),JADE.body(),fade*(1-.81f*release));
         for (int i = 0; i < 6; i++) {
-            var petal = new Matrix4f(plane).rotateZ(i * (float)(Math.PI / 3));
-            crescent(out, petal, fine ? 8 : 4, 1, .066f, -.47, .94, JADE.bank(), JADE.silk(), fade);
-            if (fine) {
-                crescent(out, petal, 6, .86f, .028f, -.33, .71, JADE.body(), JADE.light(), fade * (1 - .7f * release));
-                gem(out, petal, .96f, 0, .144f, .058f, JADE.body(), JADE.light(), fade);
-            }
-            var ridge = petal.rotateY(-.64f + .55f * release);
-            curve(out, ridge, fine ? 7 : 4, JADE.body(), JADE.light(), fade * (1 - .76f * release), .063,
-                    .16, 0, .64, -.21, .8, .27, 1.3, 0);
+            var side = new Matrix4f(plane).rotateZ(i*(float)(Math.PI/3));
+            InkLeaf.CREST.mesh(shields,side,fine ? 5 : 3,2,(u,v) -> {
+                double a = u*1.08;
+                double r = 1.31 - .62*v;
+                double height = (.14+.36*(1-release))*(1-v);
+                return new PathRibbon.Edge(new Vec3(r*Math.cos(a),r*Math.sin(a),height),
+                        v < .5f ? JADE.light() : JADE.body(),fade);
+            });
         }
-        glint(out, plane, 0, 0, .81f * (1 - release), fade, JADE);
+        if (fine) {
+            var spray = InkLeaf.motion(buffers);
+            InkLeaf.RUPTURE.stamp(spray,plane,3.16f,3.16f,JADE.silk(),JADE.body(),fade*.76f*(1-release));
+            InkLeaf.SPRAY.stamp(spray,plane,3.68f,3.68f,JADE.light(),JADE.silk(),fade*release);
+        }
     }
 
     /** No incoming direction was supplied. Do not fabricate a point of contact. */
-    public static void ripple(VertexConsumer out, Matrix4f horizontal, float width, float age) {
+    public static void ripple(MultiBufferSource buffers, Matrix4f horizontal, float width, float age) {
         float t = age / WardVisualEvent.HIT_TICKS;
         float fade = 1 - FxEnvelope.smooth(t);
         float radius = width * .5f + .21f + .39f * (1 - (1 - t) * (1 - t));
+        var inlay = InkLeaf.relief(buffers);
         for (int i = 0; i < 4; i++) {
-            double a = i * QUARTER + t;
-            crescent(out, horizontal, 9, radius, .024f, a, 1.52, JADE.bank(), JADE.silk(), fade);
-            crescent(out, horizontal, 8, radius - .06f, .013f, a - .43, 1.34, JADE.body(), JADE.light(), fade * .72f);
+            var bend = new Matrix4f(horizontal).rotateZ(i*QUARTER+t);
+            InkLeaf.WISP.mesh(inlay,bend,2,6,(u,v) -> {
+                double a = (1-v)*1.65;
+                double d = radius - .26*u;
+                return new PathRibbon.Edge(new Vec3(d*Math.cos(a),d*Math.sin(a),.31*(.5-u)),
+                        u < .5f ? JADE.silk() : JADE.body(),fade);
+            });
         }
     }
 }

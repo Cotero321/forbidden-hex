@@ -87,8 +87,15 @@ final class InkProjectile {
 
     void paint(Frame frame, BufferSource buffers, double gameTime) {
         Segment front = null;
+        double approach = 0;
         for (var segment : segments) {
             if (segment.event().worldTick() > gameTime) break;
+            if (front != null) {
+                var prior = front.event();
+                if (prior.traceEnd() == TraceEnd.FLIGHT || prior.traceEnd() == TraceEnd.PIERCE)
+                    approach += prior.a().distanceTo(prior.b());
+                else approach = 0;
+            }
             front = segment;
         }
         if (front == null) return;
@@ -142,11 +149,15 @@ final class InkProjectile {
                 }
             }
             Vec3 end = path.b().subtract(camera);
+            // A return or bounce has two independent tapers meeting at the contact crease.
+            // Keep the full width only across a straight packet join or a piercing passage.
+            boolean fold = path.traceEnd() == TraceEnd.TURN || path.traceEnd().reflection() != null;
             if (tip > withdraw) {
                 trail(frame, buffers, segment, hand == null ? path.a() : hand, end, tip, withdraw,
-                        elapsed, detail, tailOffset, tailLength, at);
+                        elapsed, detail, tailOffset, tailLength, fold ? end : at);
                 tailOffset += tailLength;
             }
+            if (fold) tailOffset = 0;
             if (elapsed < 4 && path.traceEnd() != TraceEnd.FLIGHT && path.traceEnd() != TraceEnd.CONTACT)
                 junction(frame, buffers, path, end, elapsed, detail);
         }
@@ -165,6 +176,18 @@ final class InkProjectile {
         float emerge = front == segments.getFirst() ? FxEnvelope.smooth((float)start.distanceTo(head) * 1.6f) : 1;
         float width = scale * (.48f + .52f * emerge);
         float length = stretch * (.32f + .68f * emerge) * (1 - .36f * nearHand);
+        // Newly launched heads and reflected heads have no earlier leg behind them.
+        // Cap their leading facets and exhaust together until a full head fits.
+        // Keep a shared origin while the three carriers separate in projection.
+        if (fan || fork) {
+            boolean flank = event.traceCarrier() != 1;
+            width *= flank ? .72f : .83f;
+            length *= flank ? .85f : 1;
+        }
+        float room = (float)(approach + head.distanceTo(start));
+        float cap = Math.min(1, room / Math.max(.001f, width * length * 1.94f));
+        length *= cap;
+        width *= .42f + .58f * cap;
         if (!settled && direction.lengthSqr() > 1e-8 && width > .005f)
             fins(frame, buffers, event, local, face, direction.normalize(), at, ink, width, length,
                     phase, alpha * emerge, detail, age < cadence);
@@ -242,6 +265,36 @@ final class InkProjectile {
         // Phase follows time of passage, not the segment index. A new packet doesn't restart the curl.
         double phase = (segment.event().worldTick() % 48 + age) * (Math.PI / 12)
                 + segment.event().traceCarrier() * 2.0944;
+        // A wind-torn surface under the solid core. Its two ends cannot leave this confirmed leg.
+        var sheet = InkLeaf.motion(buffers);
+        int rows = fine ? 2 : 1;
+        var shell = slow ? InkLeaf.SURGE : fast || fork ? InkLeaf.LANCE : InkLeaf.PLUME;
+        shell.mesh(sheet,matrix,slices,rows,(u,v) -> {
+            Vec3 point = span.scale(1 - u);
+            float time = age + (1 - tip + (tip - withdraw) * (1 - u)) * segment.duration();
+            float fresh = Math.max(0, Math.min(1, (lifetime - time) / (lifetime - cadence)));
+            float taper = tailOffset >= 1 ? 1 : FxEnvelope.smooth((tailOffset + u * tailLength) * 1.65f);
+            float air = FxEnvelope.smooth(((float)point.distanceTo(tipOffset) - .13f * size) / (.41f * size));
+            double wave = (time - cadence) * (fast ? .91 : slow ? 2.44 : 2.08) - phase;
+            double tilt = quiet || fork ? .1 : slow ? 1.48 : .87;
+            double arc = heavy ? side.y * (1 - fresh) * 2.32 : tilt * Math.sin(wave + .41 * v);
+            double half = (fast ? 1.65 : slow ? 3.49 : 2.91) * (.89 + .21 * Math.cos(wave - .25));
+            double r = width * nearScale(at.add(point)) * (.24 + .76 * taper) * air * (.36 + .64 * fresh);
+            var spot = point.add(side.scale(r * (arc + half * (1 - 2*v))));
+            int hue = VisualMath.mixRgb(p.body(),p.silk(),.32f + .55f * (1 - v));
+            return new PathRibbon.Edge(spot,hue,.83f * opacity * fresh * taper * air);
+        });
+        if (fine) {
+            InkLeaf.DUST.mesh(sheet,matrix,slices,1,(u,v) -> {
+                Vec3 point = span.scale(1 - u);
+                float time = age + (1 - tip + (tip - withdraw) * (1 - u)) * segment.duration();
+                float fresh = 1 - FxEnvelope.smooth((time - cadence) / (lifetime - cadence));
+                double t = phase - time * 1.86;
+                double r = width * nearScale(at.add(point)) * (fan || fork ? 2.62 : fast ? 2.8 : 4.53);
+                var spot = point.add(side.scale(r * ((1 - 2*v) + .34 * Math.sin(t))));
+                return new PathRibbon.Edge(spot,v > .5f ? p.body() : p.silk(),.68f * opacity * fresh);
+            });
+        }
         var surface = buffers.getBuffer(EnergyRenderTypes.material(ForbiddenVisualMaterials.INK_TRACE, EnergyGeometry.WHITE));
         for (int layer = 0; layer < layers; layer++) {
             int band = layer;
@@ -258,7 +311,7 @@ final class InkProjectile {
                 float live = 1 - FxEnvelope.smooth((time - cadence) / 1.85f);
                 double theta = (time - cadence) * (fast ? .91 : slow ? 2.44 : 2.08) - phase;
                 double swell = quiet || fork ? .89 : .7 + .3 * Math.cos(theta - 1);
-                double pressure = radius * (.08 + .92 * fresh) * swell;
+                double pressure = radius * (.08 + .92 * fresh) * swell * (.78 + .21 * Math.sin(theta * 1.7));
                 double curl = quiet || fast || fork ? .15 : slow ? 1.38 : .95 - .62 * live;
                 double drop = heavy ? side.y * (1 - fresh) * 2.32 : 0;
                 Vec3 center = point.add(side.scale(radius * (Math.sin(theta) * curl + drop)));
@@ -279,7 +332,7 @@ final class InkProjectile {
                         reachInk.bank(), reachInk.body(), reachInk.silk(), reachInk.light(), strength);
             });
         }
-        PostComposite.sample(segment.event().traceEnd().name(), slices * layers * 4);
+        PostComposite.sample(segment.event().traceEnd().name(), slices * (layers + rows + (fine ? 1 : 0)) * 4);
         if (fine) {
             float safe = Math.min(nearScale(at), nearScale(at.add(span)));
             float weight = (1 - age / lifetime) * safe * Math.min(1, (float)span.length() * 1.4f);

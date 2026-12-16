@@ -153,28 +153,8 @@ final class InkFields {
         var entry = MagicInkTable.get(ink);
         int accent = entry == null ? style.ink() : entry.rgb();
         boolean dark = ReworkFxDescriptor.darkBody(ink);
-        if (preview) {
-            float radius = .4f-.18f*ease;
-            for (int i=0; i<3; i++) {
-                float angle = 120*i+40*ease;
-                groundArc(frame,buffers,contact,at,radius,.078f,.84f+.16f*p,accent,dark,angle,78,detail);
-                if (detail > .5f) {
-                    var mark = new Matrix4f(ground).rotateZ((float)Math.toRadians(angle)).translate(radius,0,.02f);
-                    var paint = InkBrush.Paint.from(accent);
-                    var brush = InkBrush.paper(buffers);
-                    InkBrush.gem(brush, mark, -.07f,0,.106f,.057f,paint.bank(),paint.body(),1);
-                    InkBrush.glint(brush,mark,-.05f,0,.074f,.9f,paint);
-                }
-            }
-            if (detail > .5f) {
-                var brush = InkBrush.paper(buffers);
-                var paint = InkBrush.Paint.from(accent);
-                for (int i=0; i<3; i++) {
-                    var claw = new Matrix4f(ground).rotateZ(i*2.0944f+.7f*ease).scale(radius);
-                    InkBrush.curve(brush, claw, 8,paint.bank(),paint.silk(),1,.096,
-                            .1,0,.77,-.34,.37,.5,.96,.49);
-                }
-            }
+        if (rain) {
+            rain(frame,buffers,cue,ground,preview,p,ease,detail,accent);
             return true;
         }
         if (trigger && e.targetId() == ReworkCastFx.FIELD_GEOMETRY && Math.abs(e.a().y-e.b().y) < 1e-5
@@ -191,9 +171,8 @@ final class InkFields {
             dot(buffers,nib,.051f*(1-p*p),1-p,accent,dark);
             body(buffers,nib,ink,.13f*(1-p),1-p,accent);
         }
-        float weight = rain ? InkFlight.rainWeight(d,e.reason()) : 1;
-        float radius = .07f + ease * (rain ? .34f*weight : echo ? .68f : .48f);
-        float width = Math.min(radius*.6f,(.058f-.022f*p)*weight);
+        float radius = .07f + ease * (echo ? .68f : .48f);
+        float width = Math.min(radius*.6f,.058f-.022f*p);
         float turn = echo && e.reason()==1 ? -32 : 32;
         for (int i=0; i<3; i++) {
             float angle = 120*i+turn*ease+e.reason()*47;
@@ -202,10 +181,68 @@ final class InkFields {
             if (detail>.5f) {
                 var flick = new Matrix4f(ground).rotateZ((float)Math.toRadians(angle))
                         .translate(radius+.075f*ease,0,.24f*p*(1-p)).scale(1.45f,.55f,1);
-                body(buffers,flick,ink,.063f*weight,1-p,accent);
+                body(buffers,flick,ink,.063f,1-p,accent);
             }
         }
         return true;
+    }
+
+    /** The open calyx marks the verified column only. Splash at a real landing, never a predicted target. */
+    private static void rain(Frame frame, BufferSource buffers, ReworkFxDirector.Cue cue, Matrix4f ground,
+                             boolean warning, float t, float ease, float detail, int accent) {
+        int k = cue.event().reason();
+        var d = cue.style().descriptor();
+        float weight = InkFlight.rainWeight(d,k);
+        float reach = .375f * ReworkWorldAmounts.hp(d.effects().get(0).space().radius());
+        float size = Math.min(reach,.43f+.19f*weight);
+        var p = InkBrush.Paint.from(accent);
+        var sheet = InkLeaf.surface(buffers);
+        if (warning) {
+            float r = size * (.79f-.41f*ease);
+            // Three inward folds at the support close around an empty centre.
+            for (int i=0; i<3; i++) {
+                var cup = new Matrix4f(ground).rotateZ(i*2.0944f+k*.48f+.66f*ease);
+                InkLeaf.LUNE.mesh(sheet,cup,4,2,(u,v) -> {
+                    double angle = (u-.5)*1.83;
+                    double x = r*(1-.66*v);
+                    double z = r*(1-v)*(.21+.16*t);
+                    return new PathRibbon.Edge(new Vec3(x*Math.cos(angle),x*Math.sin(angle),z),
+                            v>.5f ? p.silk() : p.body(),.86f+.14f*t);
+                });
+            }
+            if (detail > .5f) {
+                var out = InkBrush.paper(buffers);
+                for (int i=0; i<3; i++) {
+                    var key = new Matrix4f(ground).rotateZ(i*2.0944f+k*.48f+.66f*ease+1.0472f)
+                            .translate(.75f*r,0,.092f*r);
+                    InkBrush.gem(out,key,0,0,.24f*r,.123f*r,p.silk(),p.light(),.83f+.17f*t);
+                }
+            }
+            return;
+        }
+        float rise = 4*t*(1-t);
+        float r = size*(.18f+.79f*ease);
+        float fade = 1-t*t;
+        // Leave the middle open once the head passes. Pitch unequal fans back into the air.
+        for (int i=0; i<3; i++) {
+            var cup = new Matrix4f(ground).rotateZ(i*2.0944f+k*.48f);
+            float lift = size * (i == 0 ? .97f : i == 1 ? .63f : .74f);
+            InkLeaf.SPLASH.mesh(sheet,cup,detail > .5f ? 5 : 3,2,(u,v) -> {
+                double a = (u-.5)*2.23+.32*v;
+                double x = r*(1-v*(.79-.47*ease));
+                double z = lift*(1-v)*(.17+.83*rise);
+                int dye = v == 0 ? p.light() : v == 1 ? p.body() : p.silk();
+                return new PathRibbon.Edge(new Vec3(x*Math.cos(a),x*Math.sin(a),z),dye,fade);
+            });
+        }
+        if (detail > .5f) {
+            var mist = InkLeaf.motion(buffers);
+            float w = 2*r;
+            InkLeaf.SPRAY.stamp(mist,new Matrix4f(ground).translate(0,0,.38f*size*rise),
+                    w,w,p.silk(),accent,fade);
+            var flash = new Matrix4f(frame.poseStack().last().pose()).rotate(frame.camera().rotation());
+            InkLeaf.FLARE.stamp(mist,flash,size*1.48f,size,p.light(),p.body(),fade*(1-ease));
+        }
     }
 
     /** A and B are the ends of the visible centreline. Both long edges share its clipped extent. */

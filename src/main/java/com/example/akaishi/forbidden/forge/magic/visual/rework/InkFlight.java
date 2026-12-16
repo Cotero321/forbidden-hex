@@ -153,7 +153,7 @@ final class InkFlight {
 
     static void paint(Frame frame, BufferSource buffers, ReworkFxDirector.Cue cue, Vec3 visualOutlet, float age, float detail) {
         if (cue.style().delivery().equals(WordKey.SWEEP.label())) {
-            sweep(frame, buffers, cue, visualOutlet, age, detail);
+            InkSweep.paint(frame, buffers, cue, visualOutlet, age, detail);
             return;
         }
         var d = cue.style().descriptor();
@@ -166,113 +166,61 @@ final class InkFlight {
         stroke(frame, buffers, cue, visualOutlet == null ? cue.event().a() : visualOutlet, age, detail, tip, retreat);
     }
 
-    /** A single compressed droplet on each confirmed segment. The tip only belongs to the leading segment. */
+    /** One moving crown. Earlier segments carry only their clipped portion of the torn wake. */
     private static void descend(Frame frame, BufferSource buffers, ReworkFxDirector.Cue cue, float age, float detail) {
         var e = cue.event();
         Vec3 along = e.b().subtract(e.a());
         if (along.lengthSqr() < 1e-8) return;
         var style = cue.style();
-        boolean rain = rain(style.descriptor());
-        var paint = InkBrush.Paint.from(style.ink());
-        int accent = accent(style.descriptor(), rain ? WordKey.RAIN : WordKey.FALL, paint.silk());
-        float tip = Math.min(1, age);
+        boolean shower = rain(style.descriptor());
+        var p = InkBrush.Paint.from(style.ink());
+        int tint = accent(style.descriptor(), shower ? WordKey.RAIN : WordKey.FALL, p.silk());
+        float tip = Math.min(1,age);
         var offset = along.scale(tip - 1);
         var view = e.b().add(offset).subtract(frame.camera().getPosition());
-        float size = (rain ? projectileSize(cue) : 1.21f) * (float)Math.min(1, view.length());
-        var matrix = move(frame.poseStack().last().pose(), offset);
-        var side = InkBrush.across(along, view);
-        var out = InkBrush.paper(buffers);
-        // At a tick boundary the last and first cross-sections use the same passage time.
-        for (int i = 0; i < 2 && tip > 0; i++) {
-            boolean light = i == 1;
-            PathRibbon.emit(out, matrix, detail > .5f ? 5 : 3, 1, 0, u -> {
-                float t = age - tip + (float)u * tip;
-                float fade = 1 - FxEnvelope.smooth(t / (cue.ticks() - 1));
-                double width = size * fade * (rain ? .063 : .09) * (.72 + .28 * Math.cos(t * 2.6));
-                return InkBrush.facet(light, along.scale(-u * tip), side.scale(width), .23,
-                        paint.bank(), paint.body(), accent, paint.light(), fade);
+        float size = (shower ? .34f + .68f * projectileSize(cue) : 1.23f) * (float)Math.min(1,view.length());
+        var matrix = move(frame.poseStack().last().pose(),offset);
+        var side = InkBrush.across(along,view);
+        float life = cue.ticks()-1;
+        if (tip > 0 && age-tip < life) {
+            float start = (age-tip)/life;
+            float length = Math.min(tip,life-(age-tip));
+            // U measures elapsed time since passage. A shared sample keeps the tail intact
+            // even when the last step was clipped by a body or a block.
+            InkLeaf.JET.strip(InkLeaf.motion(buffers),matrix,detail > .5f ? 4 : 2,2,start,start+length/life,(u,v) -> {
+                float t = start + u*length/life;
+                float fade = 1-FxEnvelope.smooth(t);
+                double bend = (shower ? .072 : -.05) * Math.sin(7*t);
+                double w = (shower ? .57 : .83) * (.56 + .44*fade);
+                var pos = along.scale(-u*length).add(side.scale(((v-.5)*w+bend)*size));
+                int dye = VisualMath.mixRgb(v == .5f ? p.silk() : p.body(),tint,t);
+                return new PathRibbon.Edge(pos,dye,fade*.87f);
             });
         }
         if (age >= 1) return;
-        var axial = InkBrush.plane(matrix, along.normalize(), side).scale(size);
-        var face = new Matrix4f(matrix).rotate(frame.camera().rotation()).scale(size);
-        if (rain) {
-            InkBrush.cut(out, axial, 1, paint.bank(), paint.body(), paint.silk(), paint.light(),
-                    -.64, 0, -.175, .012, 0, 0, .151);
-            InkBrush.glint(out, face, 0, 0, .091f, .9f, paint);
-        } else {
-            // The broad shoulders of a falling mass meet at one point. No shell before impact.
-            for (int i = 0; i < 2; i++) {
-                var wing = new Matrix4f(axial).scale(1, i == 0 ? 1 : -1, 1);
-                InkBrush.cut(out, wing, 1, paint.bank(), paint.body(), accent, paint.light(),
-                        -.69, .21, -.28, .145, 0, 0, .126);
-            }
-            InkBrush.gem(out, axial, -.19f, 0, .19f, .071f, paint.silk(), paint.light(), 1);
-            InkBrush.glint(out, face, 0, 0, .148f, 1, paint);
-        }
-        if (detail > .5f) InkBrush.light(buffers,face,rain ? .29f : .43f,.67f,paint.body());
-    }
-
-    /** The first stroke starts at the crystal. The fan then follows only verified, unobstructed spans. */
-    private static void sweep(Frame frame, BufferSource buffers, ReworkFxDirector.Cue cue, Vec3 outlet,
-                              float age, float detail) {
-        var event = cue.event();
-        Vec3 end = event.b().subtract(event.a());
-        var matrix = frame.poseStack().last().pose();
-        int ink = cue.style().ink();
-        int shade = VisualMath.mixRgb(ink, 0x181437, .47f);
-        int rim = VisualMath.mixRgb(ink, 0xFFF5DB, .72f);
-        if (cue.sweepStart() == null) {
-            // Start, obstruction, missing samples, or first contact. Stay on this clipped ray.
-            float fade = 1 - FxEnvelope.smooth(age / 1.7f);
-            if (fade > 0) {
-                var view = frame.camera().getPosition().subtract(event.b());
-                // Keep the release attached while the first span opens, then lift the brush.
-                float reach = 1 - FxEnvelope.smooth((age - .82f) / .88f);
-                Vec3 tail = outlet == null ? end.scale(-.32 * fade) : outlet.subtract(event.b()).scale(reach);
-                var across = InkBrush.across(tail, view);
-                PathRibbon.emit(InkBrush.paper(buffers), matrix, 6, 1, 0, u -> {
-                    double width = .112 * (1-u) * (.55 + 2.8*u) * fade;
-                    return InkBrush.stroke(tail.scale(u), across.scale(width), shade, rim, fade);
-                });
-            }
-            return;
-        }
-        var start = cue.sweepStart().b().subtract(cue.sweepStart().a());
-        var drift = cue.sweepStart().a().subtract(event.a());
-        double radius = end.length();
-        int slices = detail > .5f ? 9 : 4;
-        float extent = Math.min(1, .1f + age);
-        Vec3 normal = start.cross(end).normalize();
-        var surface = buffers.getBuffer(EnergyRenderTypes.material(VisualMaterials.EMISSIVE, EnergyGeometry.WHITE));
-        // Both edges lie inside the swept radius. Fade each cross-section from its own passage
-        // time so adjoining spans share the same width and opacity at the seam.
-        for (int layer = 0; layer < 2; layer++) {
-            boolean edge = layer == 1;
-            PathRibbon.emit(surface, matrix, slices, extent, 1, u -> {
-                float elapsed = (float)(age + 1 - u);
-                float fade = 1 - FxEnvelope.smooth(elapsed / cue.ticks());
-                var radial = start.lerp(end, u).normalize();
-                var outer = radial.scale(radius).subtract(end).add(drift.scale(1 - u));
-                double width = (.06 + .52 * fade) * (.09 + .91 * FxEnvelope.smooth(elapsed * 1.72f));
-                // A slightly banked lip keeps the blade readable when viewed nearly edge-on.
-                // Tilt the inside down, away from the eye just above the sweep pivot.
-                var inner = outer.subtract(radial.scale(width)).subtract(normal.scale(.16 * width));
-                var line = outer.subtract(radial.scale(width * .32)).subtract(normal.scale(.17 * width));
-                return edge
-                        ? new PathRibbon.Section(new PathRibbon.Edge(line, rim, .95f * fade),
-                                new PathRibbon.Edge(outer, ink, fade))
-                        : new PathRibbon.Section(new PathRibbon.Edge(inner, shade, .68f * fade),
-                                new PathRibbon.Edge(line, ink, fade));
-            });
-        }
-        if (detail <= .5f) return;
-        var paint = InkBrush.Paint.from(ink);
-        if (age < 1) {
-            var tip = start.lerp(end, extent).normalize().scale(radius - .045).subtract(end).add(drift.scale(1 - extent));
-            var nib = move(matrix, tip).rotate(frame.camera().rotation()).rotateZ(-.49f);
-            InkBrush.glint(surface, nib, 0, 0, .166f, .97f, paint);
-            InkBrush.light(buffers, nib, .29f, .71f, ink);
+        // The crown folds around the downward axis. Only its back is allowed to rise away
+        // from the confirmed leading point. The two silhouettes remain distinct at low detail.
+        var axial = InkBrush.plane(matrix,side,along.normalize().scale(-1)).scale(size);
+        float w = shower ? .52f : .74f;
+        float h = shower ? .72f : .89f;
+        var motif = shower ? InkLeaf.DROP : InkLeaf.PLUNGE;
+        motif.mesh(InkLeaf.surface(buffers),axial,4,detail > .5f ? 4 : 2,(u,v) -> {
+            double flank = u-.5;
+            double lean = shower ? .081*(1-v)*(1-v) : 0;
+            double z = (.5-Math.abs(flank)) * w * (.18+.55*v);
+            var pos = new Vec3(flank*w+lean,(1-v)*h,z);
+            int edge = u > .5f ? p.light() : p.silk();
+            int color = VisualMath.mixRgb(v > .5f ? p.body() : tint,edge,.19f+.7f*v);
+            return new PathRibbon.Edge(pos,color,1);
+        });
+        var nib = new Matrix4f(axial).translate(0,.19f*h,w*.31f).rotateZ(1.47f);
+        var brush = InkBrush.paper(buffers);
+        InkBrush.cut(brush,nib,1,p.bank(),p.body(),p.silk(),p.light(),
+                -.19*h,0,.06*h,0,.51*h,.014,w*.157);
+        if (detail > .5f) {
+            var face = new Matrix4f(matrix).rotate(frame.camera().rotation()).scale(size);
+            InkBrush.glint(brush,face,0,.024f,shower ? .084f : .14f,.86f,p);
+            InkBrush.light(buffers,face,shower ? .31f : .41f,.7f,p.body());
         }
     }
 

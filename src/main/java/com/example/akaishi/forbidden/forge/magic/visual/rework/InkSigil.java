@@ -86,6 +86,71 @@ final class InkSigil {
         }
     }
 
+    /** Two broad, inverted chips curl back to the last paid position. They do not track a target. */
+    static void recall(Frame frame, BufferSource buffers, Matrix4f matrix, Vec3 origin, float radius, float t,
+                       float alpha, float detail, int ink, int source) {
+        var leaf = InkLeaf.surface(buffers);
+        var paint = Paint.from(ink);
+        float open = FxEnvelope.smooth((t-.12f)*4.6f);
+        float fade = alpha*(.14f+.86f*open);
+        float pull = FxEnvelope.smooth((t-.28f)/.72f);
+        float scale = Math.min(1,radius*.6f);
+        for (int i = 0; i < 2; i++) {
+            double angle = i*Math.PI+.33-4.9*pull;
+            InkLeaf.SHEAR.mesh(leaf,matrix,detail > .5f ? 14 : 8,3,(u,v) -> {
+                double a = angle+(1-u)*(2.06-.38*pull);
+                double fold = Math.sin(Math.PI*u);
+                double tip = FxEnvelope.smooth((t-.18f-.34f*(1-u))/.54f);
+                double reach = radius*(.96-.19*tip-.49*pull);
+                double w = reach*(.31+.17*open)*fold;
+                double r = reach-w*v;
+                double x = r*Math.cos(a), z = -r*Math.sin(a);
+                double y = InkFields.groundLift(frame,origin.add(x,0,z))
+                        +scale*open*(.047+.51*fold*(1-.62*pull)*(.41+v)+.09*u);
+                int color = VisualMath.mixRgb(v < .5f ? paint.light() : source,ink,v*.77f);
+                return new PathRibbon.Edge(new Vec3(x,y,z),color,fade);
+            });
+        }
+    }
+
+    /** Empty the four raised segments clockwise. The clock hand runs along the paid radius. */
+    static void countdown(Frame frame, BufferSource buffers, Matrix4f matrix, Vec3 origin, float radius,
+                          float inner, float t, float detail, int ink) {
+        var paint = Paint.from(ink);
+        var out = paper(buffers);
+        float depth = Math.min(.25f*radius,Math.max(0,(radius-inner)*.82f));
+        for (int i=0; i<4; i++) {
+            float remaining = Math.min(1,1+i-4*t);
+            if (remaining <= 0 || depth <= 0) continue;
+            double start = Math.toRadians(6-i*90);
+            int steps = Math.max(3,Math.round((detail > .5f ? 11 : 7)*remaining));
+            for (int j=0;j<2;j++) {
+                boolean top = j==0;
+                PathRibbon.emit(out,matrix,steps,1,0,u -> {
+                    double a = start+u*remaining*1.414;
+                    var radial = new Vec3(Math.cos(a),0,-Math.sin(a));
+                    double fold = Math.min(1,Math.min(3.8*u,2.7*(1-u)));
+                    double w = depth*fold*Math.min(1,remaining*3);
+                    var outer = radial.scale(radius-.015);
+                    double y = InkFields.groundLift(frame,origin.add(outer))+.018;
+                    var ridge = outer.subtract(radial.scale(.37*w)).add(0,y+.51*w,0);
+                    var edge = outer.subtract(radial.scale(top ? 0 : w)).add(0,y,0);
+                    float light = (float)(u*u)*(remaining < 1 ? 1 : .41f);
+                    int face = top ? VisualMath.mixRgb(paint.silk(),paint.light(),light) : ink;
+                    return new PathRibbon.Section(new PathRibbon.Edge(ridge,face,.96f),
+                            new PathRibbon.Edge(edge,top ? ink : paint.bank(),.86f));
+                });
+            }
+        }
+        double a = 2*Math.PI*t;
+        Vec3 offset = new Vec3(radius*Math.sin(a),0,-radius*Math.cos(a));
+        var tip = new Matrix4f(matrix).translate((float)offset.x,InkFields.groundLift(frame,origin.add(offset))+.075f,
+                (float)offset.z).rotate(frame.camera().rotation()).rotateZ((float)-a);
+        float size = Math.min(radius*.2f,.16f+.06f*t);
+        gem(out,tip,0,0,size*.5f,size*.72f,paint.body(),paint.light(),1);
+        glint(out,tip,0,0,size,1,paint);
+    }
+
     /** Span the clipped ends with a raised cord or a full-height curtain. */
     static void ends(Frame frame, BufferSource buffers, Matrix4f base, Vec3 origin, Vec3 line, float half,
                      float height, float age, float alpha, float detail, int ink) {

@@ -1,6 +1,7 @@
 package com.example.akaishi.forbidden.forge.magic.visual.rework;
 
 import com.example.akaishi.forbidden.magic.rework.ReworkCastFx;
+import com.example.akaishi.forbidden.magic.rework.ReworkFxDescriptor;
 import com.example.akaishi.forbidden.magic.rework.ReworkScreen;
 import com.example.akaishi.forbidden.magic.rework.ReworkSpatialPlan;
 import com.example.akaishi.forbidden.magic.rework.ReworkWordCatalog.WordKey;
@@ -28,6 +29,13 @@ final class InkScreens {
     private static final float HALF_PI = (float)(Math.PI / 2);
 
     private InkScreens() {}
+
+    static boolean bindCage(ReworkFxDescriptor descriptor) {
+        return descriptor != null && descriptor.effects().size() == 1
+                && descriptor.delivery().equals(WordKey.PLACE.label())
+                && descriptor.effects().get(0).word().equals(WordKey.BIND.word().id())
+                && descriptor.effects().get(0).space().footprint() == ReworkSpatialPlan.Footprint.DOME;
+    }
 
     static void paint(Frame frame, BufferSource buffers, ReworkFxDirector.Cue cue, float age) {
         var event = cue.event();
@@ -60,7 +68,10 @@ final class InkScreens {
         float alpha = Math.min(1, (cue.ticks() - age) / 5);
         float open = Math.min(1, (age + .5f) / 4);
         if (space.footprint() == ReworkSpatialPlan.Footprint.DOME) {
-            shell(frame, buffers, matrix, at, ReworkWorldAmounts.hp(space.radius()), age, alpha * open, rgb, dark, detail);
+            float radius = ReworkWorldAmounts.hp(space.radius());
+            if (bindCage(cue.style().descriptor()))
+                snares(frame, buffers, matrix, at, radius, age, alpha * open, rgb, dark, detail);
+            else shell(frame, buffers, matrix, at, radius, age, alpha * open, rgb, dark, detail);
             return;
         }
         float height = ReworkWorldAmounts.hp(space.dimensions().get("height"));
@@ -158,6 +169,91 @@ final class InkScreens {
         return VisualMath.mixRgb(rgb, 0xFFF2DA, .56f);
     }
 
+    /** Interrupted twists on the contact sphere distinguish 缚 from the continuous ribs of 屏. */
+    private static void snares(Frame frame, BufferSource buffers, Matrix4f matrix, Vec3 at, float radius, float age,
+                               float alpha, int rgb, boolean dark, float detail) {
+        InkFields.groundArc(frame, buffers, matrix, at, radius, .109f, alpha, rgb, dark, 0, 360, detail);
+        var paint = InkBrush.Paint.from(rgb);
+        boolean fine = detail > .5f;
+        float rise = FxEnvelope.smooth((age + .4f) / 5.5f);
+        float lock = FxEnvelope.smooth((age - 2.5f) / 4);
+        var surface = InkLeaf.motion(buffers);
+        int corners = 4;
+        int steel = VisualMath.mixRgb(paint.silk(),0xECFFF2,.41f);
+        for (int i = 0; i < corners; i++) {
+            float angle = i * HALF_PI;
+            float beat = .5f + .5f * (float)Math.cos(age * .21f - angle);
+            var axis = new Matrix4f(matrix).rotateY(angle);
+            float height = .31f + .14f * rise + .034f * beat;
+            var foot = new Matrix4f(axis).translate(0,radius * height * .42f,radius * .969f)
+                    .rotateX(-.23f * rise);
+            InkLeaf.TALON.stamp(surface,foot,.28f * radius,height * radius,
+                    paint.light(),paint.body(),alpha);
+            if (fine) {
+                var spray = new Matrix4f(foot).translate(0,.072f * radius,0).rotateZ(.14f * beat);
+                InkLeaf.SPRAY.stamp(surface,spray,radius * .6f,radius * .87f,paint.light(),rgb,
+                        alpha * (.41f + .42f * beat));
+            }
+            // The curved chain follows the sphere and leaves the centre open from above.
+            for (int j = 0; j < 3; j++) {
+                float arc = (j + .5f) * HALF_PI / 3;
+                float slope = (.05f + .03f * beat) * (float)Math.cos(arc * 4);
+                var link = new Matrix4f(axis).rotateY(arc)
+                        .translate(0,radius * (.094f + .05f * beat),radius * .975f).rotateZ(slope);
+                InkLeaf.LINK.stamp(surface, link, radius * .68f, radius * .152f,steel,rgb,alpha * rise);
+            }
+            // Point collections can hover over an edge. Keep both hemispheres on the real boundary.
+            for (int sign = -1; sign <= 1; sign += 2) {
+                int pole = sign;
+                var arc = new Matrix4f(axis).rotateY(.031f);
+                InkLeaf.PLUME.mesh(surface,arc,fine ? 14 : 9,2,(u,v) -> {
+                    double span = u * (.21 + .97 * rise);
+                    double h = .027 + span;
+                    double angleOnShell = .79 * u * u + .22 * u + .042 * beat * Math.sin(u * 6.1)
+                            + (.5 - v) * (.41 + .31 * u);
+                    double depth = radius * Math.cos(h);
+                    var point = new Vec3(depth * Math.sin(angleOnShell),pole * radius * Math.sin(h),
+                            depth * Math.cos(angleOnShell));
+                    int color = VisualMath.mixRgb(paint.body(),steel,u * (.54f + .36f * beat));
+                    return new PathRibbon.Edge(point, color, alpha * (.65f + .19f * beat));
+                });
+                float latitude = 1.18f * rise;
+                float turn = 1.02f + .09f * (1 - lock);
+                var joint = new Matrix4f(axis).rotateY(turn).rotateX(-pole * latitude).translate(0,0,radius);
+                InkLeaf.PETAL.stamp(surface,joint,.28f * radius,.43f * radius,
+                        steel,paint.body(),alpha * rise);
+                var cap = new Matrix4f(axis).translate(0,pole * radius * .998f,0).rotateX(pole * -HALF_PI);
+                if (i == 0) InkLeaf.NOTCH.stamp(surface,cap,radius * .62f,radius * .62f,
+                        paint.light(),paint.body(),alpha * lock);
+            }
+        }
+        // A hard face at the load-bearing edge remains legible over snow and at reduced detail.
+        var out = InkBrush.paper(buffers);
+        for (int i = 0; i < corners; i++) {
+            var axis = new Matrix4f(matrix).rotateY(i * HALF_PI);
+            for (int sign = -1; sign <= 1; sign += 2) {
+                int pole = sign;
+                // A folded section with a shared high edge. At grazing incidence the flank is visible.
+                for (int face = 0; face < 2; face++) {
+                    boolean lit = face == 1;
+                    PathRibbon.emit(out,axis,fine ? 14 : 9,1,0,u -> {
+                        double latitude = .012 + u * (1.35 * rise + .061);
+                        double spin = .79 * u * u + .22 * u;
+                        double x = Math.sin(spin), z = Math.cos(spin);
+                        var normal = new Vec3(Math.cos(latitude) * x, pole * Math.sin(latitude), Math.cos(latitude) * z);
+                        double w = radius * (.048 - .019 * u + .012 * Math.sin(u * 9));
+                        var edge = normal.scale(radius);
+                        var bank = normal.scale(radius - 1.2 * w).add(new Vec3(z,0,-x).scale(lit ? w : -w));
+                        int glint = VisualMath.mixRgb(paint.silk(),paint.light(),
+                                (float)Math.pow(.5 + .5 * Math.cos(age * .26 - u * 7.2),4));
+                        return new PathRibbon.Section(new PathRibbon.Edge(bank,lit ? paint.body() : paint.bank(),alpha),
+                                new PathRibbon.Edge(edge,lit ? glint : paint.silk(),alpha));
+                    });
+                }
+            }
+        }
+    }
+
     private static void shell(Frame frame, BufferSource buffers, Matrix4f matrix, Vec3 at, float radius, float age, float alpha,
                               int rgb, boolean dark, float detail) {
         InkFields.groundArc(frame, buffers, matrix, at, radius, .085f, alpha, rgb, dark, 0, 360, detail);
@@ -232,13 +328,12 @@ final class InkScreens {
         for (int i = 0; i < count; i++) {
             var arm = new Matrix4f(face).rotateZ(i * 6.2831853f / count + .56f*p);
             double sweep = 6.2831853/count*(spent ? .74-.45*p : .91);
-            InkBrush.crescent(out,arm,9,radius,width*1.13f,0,sweep,paint.bank(),paint.silk(),alpha);
+            InkBrush.arc(out,arm,6,radius,width*1.13f,0,sweep,paint,alpha);
             if (detail > .5f && spent) {
                 var chip = new Matrix4f(arm).translate(radius,.26f*p,0).rotateZ(2.71f*p);
                 InkBrush.gem(out,chip,0,0,.045f,.13f,paint.bank(),paint.light(),alpha);
             } else if (detail > .5f) {
-                InkBrush.curve(out,arm,8,paint.silk(),paint.light(),alpha,.018,
-                        0,0,radius*.22,.23,radius*.64,-.19,radius,0);
+                InkBrush.leaf(out,arm,radius,.042f*(1-p),alpha,paint);
             }
         }
         float flash = Math.max(0,1-2*p);

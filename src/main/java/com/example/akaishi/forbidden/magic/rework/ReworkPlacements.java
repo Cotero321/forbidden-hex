@@ -58,6 +58,7 @@ public final class ReworkPlacements {
         // 置缚笼: each body settles at most once per cast; one R04 permit per body.
         private final Set<UUID> caged = new HashSet<>(); private final ReworkControl.Permits permits = new ReworkControl.Permits();
         private int cageLanded; private ExactValue cageSpent = ExactValue.ZERO;
+        private ReworkCastFx.Stream cageFx;
         // 旋/涛/雨 (batch 3): the prepaid field running on this carrier; null for every other 置 plan.
         private ReworkFields.State field;
         private Cast(ServerPlayer caster, InteractionHand hand, MagicState state, ReworkCastSessions.Session session, Vec3 anchor,
@@ -707,7 +708,10 @@ public final class ReworkPlacements {
                 cast.state.reworkDecoys().install(cast.caster, cast.anchor, effect.output().finalDurationTicks(), now));
         if (installed[0]) {
             var decoy = cast.state.reworkDecoys().live(cast.caster, now);
-            if (decoy != null) cast.triggerHost = ReworkTriggers.arm(cast.caster, decoy, cast.carrier, now, true);
+            if (decoy != null) {
+                cast.triggerHost = ReworkTriggers.arm(cast.caster, decoy, cast.carrier, now, true);
+                cast.fx.hostApplied(cast.plan, decoy);
+            }
         }
         if (cast.triggerHost == null) close(cast, engine, now, ReworkCastSessions.Stop.COMPLETE);
     }
@@ -822,6 +826,10 @@ public final class ReworkPlacements {
         if (cast.caged.size() >= capacity) return;
         double r = ReworkWorldAmounts.hp(effect.spatial().radius());
         Vec3 c = cast.anchor;
+        // Draw the contact surface for as long as it still has shares. It never intercepts projectiles.
+        if (cast.cageFx == null && now < cast.carrier.deadline())
+            cast.cageFx = cast.fx.screen(c, new Vec3(0,1,0), (int)(cast.carrier.deadline() - now));
+        else if (cast.cageFx != null) cast.cageFx.syncScreen(c);
         ExactValue share = effect.output().ledgerBudget().divide(capacity);
         record Touch(LivingEntity body, double distance) {}
         List<Touch> touching = new ArrayList<>();
@@ -852,6 +860,7 @@ public final class ReworkPlacements {
             cast.fx.emit(ok[0] ? ReworkCastFx.Phase.APPLIED : ReworkCastFx.Phase.RESISTED, target.getBoundingBox().getCenter(),
                     target.getId(), ok[0] ? 1f : 0f, (short) 0);
         }
+        if (cast.caged.size() >= capacity && cast.cageFx != null) cast.cageFx.closeScreen();
     }
 
     private static Result carrierResult(Cast cast) {
@@ -869,6 +878,7 @@ public final class ReworkPlacements {
     }
 
     private static void endFx(Cast cast, ReworkCastSessions.Stop reason) {
+        if (cast.cageFx != null) cast.cageFx.closeScreen();
         if (cast.fx == null) return;
         if (reason != ReworkCastSessions.Stop.COMPLETE) cast.fx.origin(ReworkCastFx.Phase.FAIL, (short) reason.ordinal());
         cast.fx.origin(ReworkCastFx.Phase.STOP, (short) reason.ordinal());

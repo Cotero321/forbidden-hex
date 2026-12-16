@@ -176,7 +176,10 @@ public final class ReworkServerSessions {
             private ReworkCastFx.Stream stream;
             public InteractionHand hand() { return hand; }
             public ReworkCastFx.Stream visuals() {
-                if (plan.effects().size()!=1) return null;
+                // Both hit triggers detach at launch. This session owns only their windup and
+                // cancellation at the wand. The prepaid carrier owns the release and hit.
+                if (plan.effects().size()!=1 && !(detached && (ReworkTriggers.decoyTemplate(plan)
+                        || ReworkTriggers.markTemplate(plan)))) return null;
                 if (stream==null) stream=new ReworkCastFx.Stream(player,hand,request);
                 return stream;
             }

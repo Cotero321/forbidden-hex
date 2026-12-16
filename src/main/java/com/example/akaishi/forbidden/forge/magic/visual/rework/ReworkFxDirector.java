@@ -48,7 +48,7 @@ public final class ReworkFxDirector {
     private record LegacyCast(InteractionHand hand, Style style, long seen) {}
     private record PendingSound(ReworkCastFx event, ReworkFxDescriptor descriptor, int delay) {}
     private record FlightKey(UUID session, int pulse, int branch) {}
-    record Cue(ReworkCastFx event, Style style, int ticks, int delay, InkFlight.LaunchTrace launchTrace, ReworkCastFx sweepStart, InkBlast blast) {
+    record Cue(ReworkCastFx event, Style style, int ticks, int delay, InkFlight.LaunchTrace launchTrace, InkSweep.Span sweep, InkBlast blast) {
         Cue(ReworkCastFx event, Style style, int ticks, int delay) {
             this(event, style, ticks, delay,
                     event.traceFromOutlet() ? new InkFlight.LaunchTrace() : null,
@@ -102,10 +102,11 @@ public final class ReworkFxDirector {
 
     private ReworkFxDirector() {}
 
-    private static ReworkCastFx previousSweep(ReworkCastFx event) {
+    private static InkSweep.Span previousSweep(ReworkCastFx event) {
         var iterator = CUES.descendingIterator();
         while (iterator.hasNext()) {
-            var prior = iterator.next().event();
+            var cue = iterator.next();
+            var prior = cue.event();
             if (!prior.session().equals(event.session())) continue;
             if (prior.phase()!=ReworkCastFx.Phase.TRACE || prior.revision()+1!=event.revision()
                     || event.worldTick()<prior.worldTick() || event.worldTick()-prior.worldTick()>1
@@ -114,7 +115,7 @@ public final class ReworkFxDirector {
             var to = event.b().subtract(event.a());
             // A previous ray shortened by a wall must not be bridged to the next free ray.
             if (Math.abs(from.lengthSqr()-to.lengthSqr())>1e-5 || from.dot(to)<.86*to.lengthSqr()) return null;
-            return prior;
+            return new InkSweep.Span(prior, cue.sweep());
         }
         return null;
     }
@@ -282,7 +283,8 @@ public final class ReworkFxDirector {
         if ((event.phase() == ReworkCastFx.Phase.SCREEN || event.phase() == ReworkCastFx.Phase.SCREEN_RIPPLE)
                 && (descriptor == null || descriptor.effects().size() != 1
                 || !descriptor.effects().get(0).motif().primitive().equals("barrier_plane")
-                    && !InkFieldShapes.ward(descriptor))) return;
+                    && !InkFieldShapes.ward(descriptor)
+                    && !(event.phase()==ReworkCastFx.Phase.SCREEN && InkScreens.bindCage(descriptor)))) return;
         if (descriptor!=null && (event.effectIndex()>=descriptor.effects().size()
                 || event.phase()==ReworkCastFx.Phase.APPLIED && descriptor.effects().get(event.effectIndex()).motif().primitive().equals("existing_ward"))) return;
         // The last paid attached slice may still be visible when its owner enters concealment.
@@ -336,6 +338,7 @@ public final class ReworkFxDirector {
         ClientVisualBudget.reportActive(CHANNEL, CUES.size());
         if (!ClientVisualBudget.admitEffect(CHANNEL)) return;
         if (CUES.size()>=128) CUES.removeFirst();
+        if (cue.sweep()!=null) cue.sweep().admit();
         CUES.addLast(cue);
         ClientVisualBudget.reportActive(CHANNEL, CUES.size());
     }
@@ -369,6 +372,11 @@ public final class ReworkFxDirector {
             for (var track:FLIGHTS.values()) track.paint(frame,BUFFERS,gameTime);
             for (var cue:CUES) {
                 float age=world.getGameTime()-cue.event().worldTick()-cue.delay()+frame.partialTick();
+                // A confirmed clip replaces an already armed line immediately. A one-tick client
+                // clock lag must not blank the entire span between the two receipts.
+                if (age < 0 && cue.event().phase() == ReworkCastFx.Phase.ARM
+                        && cue.event().targetId() == ReworkCastFx.FIELD_GEOMETRY && cue.event().amountRatio() > 0)
+                    age = 0;
                 if (age>=0 && age<cue.ticks()) ReworkDirectVisuals.paint(world,frame,BUFFERS,cue,age);
             }
         } finally {

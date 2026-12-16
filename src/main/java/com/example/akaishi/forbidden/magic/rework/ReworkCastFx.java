@@ -279,6 +279,7 @@ public record ReworkCastFx(UUID session, int revision, Phase phase, long worldTi
         private final boolean channel;
         private final boolean attached;
         private final boolean siphon;
+        private final boolean singleMark;
         private boolean channelCommitted;
         private boolean settledOnce;
         private boolean failed;
@@ -297,7 +298,10 @@ public record ReworkCastFx(UUID session, int revision, Phase phase, long worldTi
             this.core = ReworkFxCore.snapshot(request);
             this.digest = ReworkFxCore.digest(core);
             this.resultsOnly = resultsOnly;
-            var delivery = ReworkSpellNormalizer.normalize(request.syntax()).mainDelivery();
+            var spell = ReworkSpellNormalizer.normalize(request.syntax());
+            var delivery = spell.mainDelivery();
+            this.singleMark = spell.effects().size() == 1
+                    && spell.effects().get(0).key() == ReworkWordCatalog.WordKey.MARK;
             this.channel = delivery == ReworkWordCatalog.MainDelivery.CHANNEL;
             this.attached = delivery == ReworkWordCatalog.MainDelivery.ATTACH;
             this.siphon = request.wordInks().containsKey(ReworkWordCatalog.WordKey.SIPHON.word().id());
@@ -314,6 +318,7 @@ public record ReworkCastFx(UUID session, int revision, Phase phase, long worldTi
             channel = false;
             attached = false;
             siphon = false;
+            singleMark = false;
         }
 
         Stream screen(Vec3 at, Vec3 normal, int ticks) {
@@ -348,6 +353,20 @@ public record ReworkCastFx(UUID session, int revision, Phase phase, long worldTi
 
         boolean settledOnce() { return settledOnce; }
 
+        /** Only a successfully installed trigger has a host receipt. A mark stays private. */
+        void hostApplied(ReworkCompiledPlan plan, LivingEntity host) {
+            if (closed || caster.level() != level || host.level() != level || !host.isAlive() || host.isRemoved()) return;
+            var effect = ReworkTriggers.hostEffect(plan);
+            boolean mark = effect.word().key() == ReworkWordCatalog.WordKey.MARK;
+            // The arming cue is private even when concealment suppresses the visible mark.
+            sound(Sound.TRIGGER_ARM, mark ? ReworkWandExit.castPoint(caster, hand) : host.getBoundingBox().getCenter());
+            if (mark && (ReworkStealth.hiddenBySupportedConcealment(host) || host.isInvisible()
+                    || host.isCrouching() || !caster.hasLineOfSight(host))) return;
+            Vec3 at = mark ? host.getBoundingBox().getCenter() : host.position();
+            emitFrom(at, Phase.APPLIED, at, mark ? host.getId() : -1, 1, (short)0, null,
+                    plan.effects().indexOf(effect), mark);
+        }
+
         // Confirmed path only. A trace is never an impact or an audio cue.
         void trace(Vec3 start, Vec3 end, int pulse) {
             if (start.distanceToSqr(end) > 1e-8)
@@ -377,6 +396,11 @@ public record ReworkCastFx(UUID session, int revision, Phase phase, long worldTi
 
         private void emitFrom(Vec3 start, Phase phase, Vec3 end, int target, float ratio, short reason,
                               LivingEntity hiddenStart) {
+            emitFrom(start, phase, end, target, ratio, reason, hiddenStart, 0, false);
+        }
+
+        private void emitFrom(Vec3 start, Phase phase, Vec3 end, int target, float ratio, short reason,
+                              LivingEntity hiddenStart, int effectIndex, boolean casterOnly) {
             if (closed) return;
             if (phase == Phase.FAIL) {
                 if (failed) return;
@@ -389,6 +413,9 @@ public record ReworkCastFx(UUID session, int revision, Phase phase, long worldTi
                 if (caster.level() == level && caster.isAlive() && !caster.isRemoved())
                     sound(Sound.CHANNEL_STOP, caster.getEyePosition());
             }
+            // Both entity and block marks use the common receipt path. Keep the flight public,
+            // but never announce a private result (including its sound) to other viewers.
+            if (singleMark && (phase == Phase.APPLIED || phase == Phase.RESISTED)) casterOnly = true;
             if (resultsOnly && phase != Phase.STOP && phase != Phase.SOUND && phase != Phase.HOLD) {
                 if (phase != Phase.HIT && phase != Phase.APPLIED) return;
                 phase = Phase.SOUND;
@@ -405,10 +432,11 @@ public record ReworkCastFx(UUID session, int revision, Phase phase, long worldTi
             }
             if (phase == Phase.STOP || phase == Phase.FAIL && caster.level() != level) end = origin;
             var event = new ReworkCastFx(session, ++revision, phase, level.getGameTime(), caster.getId(), hand,
-                    origin, end, target, 0, ratio, digest, reason);
+                    origin, end, target, effectIndex, ratio, digest, reason);
             if (phase == Phase.SCREEN) screenState = event;
             var hidden = hiddenRecipient(level, event);
             for (var player : level.players()) {
+                if (casterOnly && player != caster) continue;
                 if (player.connection == null || !player.connection.connection.isConnected()) continue;
                 if (!maySee(player, event.casterId(), hidden) || !maySee(player, event.casterId(), hiddenStart)) continue;
                 if (player != caster && (phase == Phase.ARM

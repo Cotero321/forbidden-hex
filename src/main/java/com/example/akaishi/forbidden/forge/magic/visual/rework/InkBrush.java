@@ -7,6 +7,7 @@ import com.example.akaishi.forbidden.visual.api.client.render.EnergyRenderTypes;
 import com.example.akaishi.forbidden.visual.api.client.render.VisualMaterials;
 import com.example.akaishi.forbidden.visual.api.math.VisualMath;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.MultiBufferSource.BufferSource;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
@@ -24,7 +25,7 @@ final class InkBrush {
         }
     }
 
-    static VertexConsumer paper(BufferSource buffers) {
+    static VertexConsumer paper(MultiBufferSource buffers) {
         return buffers.getBuffer(EnergyRenderTypes.material(VisualMaterials.EMISSIVE, EnergyGeometry.WHITE));
     }
 
@@ -69,6 +70,22 @@ final class InkBrush {
                         new PathRibbon.Edge(at.add(half), silk, fade))
                 : new PathRibbon.Section(new PathRibbon.Edge(at.subtract(half), bank, fade),
                         new PathRibbon.Edge(seam, body, fade));
+    }
+
+    /** A single arc with a hard shoulder. Both faces use exactly the same angular samples. */
+    static void arc(VertexConsumer out, Matrix4f pose, int slices, float radius, float width,
+                    double start, double span, Paint paint, float fade) {
+        if (radius <= 0 || width <= 0 || fade <= 0) return;
+        for (int side = 0; side < 2; side++) {
+            boolean bright = side == 1;
+            PathRibbon.emit(out, pose, slices, 1, 0, u -> {
+                double a = start + u * span;
+                var radial = new Vec3(Math.cos(a), Math.sin(a), 0);
+                double taper = Math.min(1, Math.min(u * 3.2, (1 - u) * 4.5));
+                return facet(bright, radial.scale(radius), radial.scale(width * taper), .24,
+                        paint.bank(), paint.body(), paint.silk(), paint.light(), fade);
+            });
+        }
     }
 
     /** A folded stroke between two tips. The shoulder and the bevel share the silhouette. */

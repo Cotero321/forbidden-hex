@@ -73,8 +73,23 @@ final class InkNib {
         float tilt = release ? -.56f - open * .44f : -.56f + open * 1.62f;
         Matrix4f local = new Matrix4f(facing).rotateZ(tilt).scale(radius);
         int edge = VisualMath.mixRgb(tip, paint.light(), .45f);
-        var out = paper(buffers);
+        var petals = InkLeaf.motion(buffers);
         boolean fine = detail > .5f;
+        float charge = release ? 1 - progress : 1 - open;
+        var mouth = new Matrix4f(local).rotateZ(-2.14f * open);
+        if (release) {
+            float w = 2.2f + 2.67f * open;
+            InkLeaf.RUPTURE.stamp(petals, mouth, w, w, paint.silk(), paint.body(), alpha * .85f);
+            InkLeaf.FLARE.stamp(petals, mouth, 3.73f, 3.73f, paint.light(), tip, alpha * charge);
+            if (fine) InkLeaf.SPRAY.stamp(petals, mouth, w * 1.73f, w * 1.73f, tip, edge, alpha * open);
+        }
+        for (int i = 0; i < 3; i++) {
+            var lobe = new Matrix4f(local).rotateZ(i * 2.0944f + .26f).translate(0,.74f + .59f * open,0)
+                    .rotateZ(open * .72f);
+            var petal = release ? InkLeaf.PETAL : InkLeaf.TALON;
+            petal.stamp(petals,lobe,.97f + .22f * open,.84f + .72f * charge,edge,source,alpha);
+        }
+        var out = paper(buffers);
         for (int i = 0; i < 2; i++) {
             Matrix4f wing = new Matrix4f(local).rotateZ(i * (float)Math.PI)
                     .translate(0, open * .42f, 0).rotateZ(.24f * open);
@@ -104,30 +119,59 @@ final class InkNib {
         float depth = shell ? 1.27f : impact ? .78f : 1;
         float extent = stretch * (shell ? .78f : impact ? 1.18f : 1);
         var spine = plane(at, axis, side).scale(scale * extent, scale * depth, scale);
-        var out = paper(buffers);
         boolean fine = detail > .5f;
+        var surface = InkLeaf.motion(buffers);
+        float beat = (float)Math.cos(phase * 1.5f);
+        var lance = new Matrix4f(spine).translate(-.61f, .04f * beat, 0);
+        // The point is always the confirmed tip. Shoulders and exhaust trail behind it.
+        if (fine) {
+            var exhaust = new Matrix4f(spine).translate(-.91f,.06f * beat,0).rotateZ(.083f * beat);
+            InkLeaf.DUST.stamp(surface,exhaust,1.62f, .74f + .13f * beat, p.silk(),p.body(),.8f * alpha);
+        }
+        if (inward) {
+            var returnFlow = new Matrix4f(lance).scale(-1,1,1);
+            InkLeaf.SURGE.stamp(surface,returnFlow,1.21f,.82f,p.light(),p.body(),alpha);
+        } else {
+            InkLeaf.LANCE.stamp(surface,lance,1.22f,.79f,p.silk(),p.body(),alpha);
+        }
+        // Cross the two shoulders behind the actual tip. A contact at the centre of a
+        // body may already be hidden. This section stays inside the travelled stroke.
+        Matrix4f cross = null;
+        if (shell || endOn > .01f) {
+            var center = axis.scale(-.405 * scale * extent);
+            var joint = new Matrix4f(at).translate((float)center.x, (float)center.y, (float)center.z);
+            cross = plane(joint, side, axis.cross(side)).scale(scale * depth);
+            var rim = new Matrix4f(cross).rotateZ(phase * .42f);
+            InkLeaf.RUPTURE.stamp(surface,rim,.82f,.82f,p.silk(),p.body(),alpha * (shell ? 1 : endOn));
+            if (fine) InkLeaf.SPRAY.stamp(surface,rim,1.19f,1.19f,p.light(),p.body(),alpha * endOn);
+        }
+        // One large folded shoulder, with a shorter counterweight on its dark side.
+        var keel = new Matrix4f(spine).translate(-.41f, .04f * beat, 0);
+        InkLeaf.PINION.stamp(surface,keel,.82f,.49f,p.light(),p.body(),alpha);
+        var out = paper(buffers);
         for (int i = 0; i < 2; i++) {
             float s = i == 0 ? 1 : -1;
-            float flap = .84f + (float)Math.sin(phase + i * 1.9f) * .16f;
+            float flap = (i == 0 ? 1.29f : .69f) + (float)Math.sin(phase + i * 1.9f) * .16f;
             var nib = new Matrix4f(spine).scale(1, s, 1);
             // The outside of each shoulder is one continuous facet, even at low detail.
             cut(out, nib, alpha, p.bank(), p.body(), p.silk(), p.light(),
-                    -.79, .044 * flap, -.37, .111 * flap, 0, 0, .115);
+                    -.69, .041 * flap, -.31, .096 * flap, 0, 0, .088);
             if (fine && inward) glint(out, nib, -.55f + flap * .34f, .23f * flap, .061f, alpha, p);
         }
         gem(out, spine, -.18f, 0, .18f, .054f, p.silk(), p.light(), alpha);
         glint(out, spine, -.11f, 0, .151f, alpha, p);
         if (impact) gem(out, spine, -.365f, 0, .284f, .042f, p.body(), p.light(), alpha);
         // When looking down the path the local XY plane collapses. Show the open throat in section.
-        if (endOn > 0 || shell) {
+        if (cross != null) {
             float weight = shell ? alpha : alpha * endOn;
-            var throat = new Matrix4f(face).rotateZ(phase * .54f).scale(scale * depth);
+            var throat = cross.rotateZ(phase * .54f);
             for (int i = 0; i < (shell ? 3 : 2); i++) {
                 throat.rotateZ(shell ? 2.0944f : 3.14159f);
                 cut(out, throat, weight, p.bank(), p.body(), p.silk(), p.light(),
-                        -.196, -.067, -.048, .115, .158, .008, .067);
+                        -.296, -.084, -.068, .155, .21, .008, .095);
             }
-            glint(out, throat, 0, 0, .11f, weight, p);
+            gem(out, throat, 0, 0, .175f, .101f, p.body(), p.light(), weight);
+            glint(out, throat, 0, 0, .139f, weight, p);
         }
         if (fine) {
             light(buffers, new Matrix4f(spine).translate(-.31f, 0, 0).scale(1.55f, 1, 1),

@@ -187,8 +187,10 @@ public final class ReworkAttachedFields {
         boolean[] marked = {false};
         if (ticket != null) engine.deliverContact(ticket, now, () -> marked[0] = cast.state.reworkMarks().mark(
                 cast.caster, target, null, cast.carrier.intent(), effect.output().finalDurationTicks(), now));
-        if (marked[0]) cast.triggerHost = ReworkTriggers.arm(cast.caster, cast.target, cast.carrier, now, false);
-        else close(cast, engine, now, ReworkCastSessions.Stop.COMPLETE);
+        if (marked[0]) {
+            cast.triggerHost = ReworkTriggers.arm(cast.caster, cast.target, cast.carrier, now, false);
+            cast.fx.hostApplied(cast.plan, cast.target);
+        } else close(cast, engine, now, ReworkCastSessions.Stop.COMPLETE);
     }
 
     /** Owner tick, called from {@link ReworkServerSessions#advance} before released deadlines are checked. */

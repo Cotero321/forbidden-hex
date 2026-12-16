@@ -3,11 +3,8 @@ package com.example.akaishi.forbidden.forge.magic.visual.rework;
 import com.example.akaishi.forbidden.magic.rework.ReworkCastFx;
 import com.example.akaishi.forbidden.magic.rework.ReworkCastFx.Phase;
 import com.example.akaishi.forbidden.magic.rework.ReworkWordCatalog.WordKey;
-import com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry;
 import com.example.akaishi.forbidden.visual.api.client.geometry.PathRibbon;
-import com.example.akaishi.forbidden.visual.api.client.render.EnergyRenderTypes;
 import com.example.akaishi.forbidden.visual.api.client.render.PostCompositeLayer.Frame;
-import com.example.akaishi.forbidden.visual.api.client.render.VisualMaterials;
 import com.example.akaishi.forbidden.visual.api.math.FxEnvelope;
 import com.example.akaishi.forbidden.visual.api.math.VisualMath;
 import net.minecraft.client.Minecraft;
@@ -17,8 +14,6 @@ import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
-
-import static com.example.akaishi.forbidden.forge.magic.visual.rework.ReworkDirectVisuals.*;
 
 /** Brief receipts for detached words. No status is inferred from flight, and no effect outlives its cue. */
 final class InkContact {
@@ -60,7 +55,7 @@ final class InkContact {
         var event = cue.event();
         if (event.phase() == Phase.RESISTED && (cue.style().delivery().equals(WordKey.PROJECT.label())
                 || cue.style().delivery().equals(WordKey.SWEEP.label()))) {
-            deflect(frame, buffers, age / cue.ticks());
+            deflect(frame, buffers, event, age / cue.ticks());
             return true;
         }
         String name = motif(cue.style(), event);
@@ -69,7 +64,8 @@ final class InkContact {
         float ease = 1 - (1 - p) * (1 - p);
         float alpha = 1 - FxEnvelope.smooth((p - .45f) / .55f);
         if (cue.style().descriptor().inks().containsKey(WordKey.RESTRAIN.word().id())) alpha *= .5f;
-        int rgb = cue.style().ink();
+        int rgb = name.equals("private_mark")
+                ? InkFlight.accent(cue.style().descriptor(), WordKey.MARK, cue.style().ink()) : cue.style().ink();
         int edge = VisualMath.mixRgb(rgb, 0xFFF2CF, .69f);
         var base = frame.poseStack().last().pose();
         if (name.equals("contact_cone") && event.phase() == Phase.HIT) {
@@ -77,7 +73,7 @@ final class InkContact {
             return true;
         }
         if (name.equals("return_motes") && event.phase() == Phase.HIT) {
-            siphon(frame, buffers, event, p, alpha, rgb, edge, returnTip);
+            siphon(frame, buffers, event, p, alpha, rgb, edge, returnTip, detail);
             return true;
         }
         if (event.phase() != Phase.APPLIED) return false;
@@ -86,25 +82,7 @@ final class InkContact {
             return true;
         }
         if (name.equals("sever_cross")) {
-            // On contact, cross two solid-edged strokes and then split both away from the cut.
-            // Using the contact plane keeps the X clear of the body without disabling depth.
-            float gap = .22f * FxEnvelope.smooth((p - .38f) / .62f);
-            var cut = contactFace(frame, event);
-            for (int i = 0; i < 2; i++) {
-                float length = .26f + .31f * FxEnvelope.smooth((p + .16f - .11f * i) * 3);
-                var line = new Matrix4f(cut).rotateZ(i == 0 ? .84f : -.84f);
-                for (int arm = 0; arm < 2; arm++) {
-                    line.rotateZ((float)Math.PI);
-                    blade(buffers, line, gap, length, .068f * (1 - .58f * p), alpha, rgb, edge);
-                    var out = InkBrush.paper(buffers);
-                    InkBrush.curve(out, line, 7, edge, 0xFFF8D4, alpha, .013,
-                            gap,0, length*.48,.076, length*.91,.023, length*1.26,-.081);
-                    if (detail > .5f)
-                        InkBrush.gem(out, line, length + gap*.48f, .095f*p,
-                                .062f*(1-p),.014f, rgb,edge,alpha);
-                }
-            }
-            InkBrush.light(buffers, cut, .53f, alpha*(1-p), rgb);
+            sever(buffers,contactFace(frame,event),p,alpha,rgb,detail);
             return true;
         }
         if (name.equals("private_mark")) {
@@ -112,6 +90,8 @@ final class InkContact {
             var player = Minecraft.getInstance().player;
             if (player != null && event.casterId() == player.getId()) {
                 var subject = event.targetId() < 0 ? null : frame.level().getEntity(event.targetId());
+                if (cue.style().descriptor().effects().size() > 1
+                        && (subject == null || subject.isInvisible() || subject.isCrouching())) return true;
                 boolean rim = cue.style().sustained() && (event.targetId() < 0
                         || subject != null && !subject.isInvisible() && !subject.isCrouching());
                 // Leave room for the opening crescents, then lower the whole seal as they close.
@@ -127,7 +107,7 @@ final class InkContact {
                 }
                 var face = new Matrix4f(base).translate(0, lift, 0).rotate(frame.camera().rotation()).rotateZ(.7854f);
                 if (rim) InkNib.sustain(buffers, face, cue.style(), r * 1.63f, p, alpha, detail);
-                InkForces.mark(InkBrush.paper(buffers), face, r, alpha, rgb);
+                InkForces.mark(buffers, face, r, alpha, rgb);
                 if (detail > .5f) InkBrush.light(buffers, face, r*1.65f, alpha*.55f, rgb);
             }
             return true;
@@ -160,17 +140,33 @@ final class InkContact {
         return true;
     }
 
-    /** One dark bank and one light edge. Keep both visible against a dark mob or a snowfield. */
-    private static void blade(BufferSource buffers, Matrix4f pose, float start, float end, float width,
-                              float alpha, int ink, int edge) {
-        var surface = buffers.getBuffer(EnergyRenderTypes.material(VisualMaterials.EMISSIVE, EnergyGeometry.WHITE));
-        int bank = VisualMath.mixRgb(ink, 0x191229, .56f);
-        PathRibbon.emit(surface, pose, 4, 1, 0, u -> {
-            double x = start + u * (end - start);
-            double half = width * (1 - u) * (.6 + 2.7 * u);
-            return new PathRibbon.Section(new PathRibbon.Edge(new Vec3(x, -half, 0), bank, alpha),
-                    new PathRibbon.Edge(new Vec3(x, half, 0), edge, alpha));
-        });
+    /** The fastening opens along a diagonal. Only an accepted break releases the two ends. */
+    private static void sever(BufferSource buffers, Matrix4f face, float p, float alpha, int rgb, float detail) {
+        var paint = InkBrush.Paint.from(rgb);
+        float draw = FxEnvelope.smooth(p * 3.73f);
+        float snap = FxEnvelope.smooth((p - .26f)*2.03f);
+        var fold = new Matrix4f(face).rotateZ(.76f);
+        var leaves = InkLeaf.relief(buffers);
+        for (int i = 0; i < 2; i++) {
+            float advance = FxEnvelope.smooth(p*3.57f+.32f-i*.61f);
+            var part = new Matrix4f(fold).rotateZ(i * 1.5708f);
+            for (int j = 0; j < 2; j++) {
+                var tip = new Matrix4f(part).rotateZ(j*3.14159f)
+                        .translate(.23f*advance+.39f*snap,0,0).rotateZ(.26f*snap);
+                InkLeaf.CLEAVE.stamp(leaves,tip,.93f*advance,.37f*(1-.56f*snap),
+                        paint.light(),paint.body(),alpha*advance);
+            }
+            var brace = new Matrix4f(face).rotateZ(3.14159f*i).translate(0,.27f+.32f*snap,0)
+                    .rotateZ(.72f*snap);
+            InkLeaf.PLATE.stamp(leaves,brace,.39f,.28f,paint.silk(),paint.body(),alpha*snap);
+        }
+        var breakage = InkLeaf.motion(buffers);
+        InkLeaf.FLARE.stamp(breakage,fold,.97f,.86f,paint.light(),paint.silk(),alpha*(1-snap)*draw);
+        if (detail > .5f) {
+            float size = .93f+1.19f*snap;
+            InkLeaf.SPRAY.stamp(breakage,fold,size,size*.71f,paint.light(),paint.body(),alpha*draw);
+            InkBrush.light(buffers,face,.72f,alpha*(1-snap),rgb);
+        }
     }
 
     /** A direct receipt can be inside the body. Lift only its flat mark onto the near skin. */
@@ -183,7 +179,7 @@ final class InkContact {
         if (frame.level().getEntity(event.targetId()) instanceof LivingEntity target
                 && !target.isInvisible() && !target.isCrouching() && !target.isRemoved()) {
             // Held arms can extend slightly beyond a humanoid's collision box.
-            var bounds = target.getBoundingBox().inflate(Math.min(.23f, target.getBbWidth() * .34f));
+            var bounds = target.getBoundingBox().inflate(Math.min(.32f, target.getBbWidth() * .51f));
             var eye = frame.camera().getPosition();
             if (bounds.contains(at) && !bounds.contains(eye)) {
                 var near = bounds.clip(eye, at).orElse(at);
@@ -222,131 +218,149 @@ final class InkContact {
         float opacity = d.inks().containsKey(WordKey.RESTRAIN.word().id()) ? .5f : 1;
         float alpha = opacity * (1 - FxEnvelope.smooth((p - .38f) / .62f));
         var base = frame.poseStack().last().pose();
-        var out = InkBrush.paper(buffers);
         float spin = (event.session().getLeastSignificantBits() & 255) * .025f;
+        boolean fine = detail > .5f && !rain;
+        var surface = InkLeaf.motion(buffers);
+        float flash = opacity * (1 - FxEnvelope.smooth(p * 1.76f));
+        float reach = size * (float)shape.size() * (1.64f + 4.55f * burst);
+        var face = contactFace(frame, event);
+        var plane = new Matrix4f(face).rotateZ(.32f + spin);
+        int warm = VisualMath.mixRgb(paint.body(), 0xFFAD51, .74f);
+        int hot = VisualMath.mixRgb(paint.light(), 0xFFFFEC, .76f);
+
+        // The incoming ink is folded back. Only an actual directed impact has a wake.
+        if (directed) {
+            var back = InkBrush.plane(base, axis.scale(-1), side);
+            float width = reach * (float)(.62 + spread) * (.74f + .51f * p);
+            var splash = new Matrix4f(back).translate(reach * (.48f + .38f * p),0,0);
+            InkLeaf.JET.stamp(surface, splash, reach * 1.19f, width, paint.silk(), paint.body(), alpha);
+            if (fine) {
+                var ashes = new Matrix4f(back).translate(reach * (.53f + .42f * p),.08f * reach,0).rotateZ(.18f * burst);
+                InkLeaf.DUST.stamp(surface, ashes, reach * 1.26f, width * .94f, warm, paint.body(), .56f * alpha * burst);
+            }
+        }
+        float disk = size * (.51f + .83f * burst);
+        float delay = FxEnvelope.smooth(p * 3.5f);
+        if (fine) {
+            InkLeaf.HAZE.stamp(surface, face, disk * 1.37f, disk * 1.18f, paint.bank(), paint.body(), .49f * alpha);
+            var bloom = new Matrix4f(plane).rotateZ(.29f * burst);
+            InkLeaf.RUPTURE.stamp(surface, bloom, disk, disk * .81f, warm, paint.body(), .67f * alpha * delay);
+        }
+        var spark = new Matrix4f(plane).rotateZ(-.35f * burst);
+        InkLeaf.FLARE.stamp(surface, spark, disk * 1.27f, disk, hot, warm, flash);
+        float width = size * (.38f + 1.79f * burst);
+        InkLeaf.SPRAY.stamp(surface,plane,width,width * .9f,paint.silk(),warm,alpha * (.39f + .61f * burst));
+
+        // Alternate the opening angle, size and lift so the tips peel off at different times.
+        var out = InkBrush.paper(buffers);
         for (int i = 0; directed && i < count; i++) {
-            double angle = spin + i * 2 * Math.PI / count;
+            double angle = spin + i * 2 * Math.PI / count + .26 * Math.sin(i * 7.2);
             Vec3 radial = side.scale(Math.cos(angle)).add(up.scale(Math.sin(angle)));
-            Vec3 ray = radial.scale(.48 + spread).add(axis.scale(.75)).normalize();
+            Vec3 ray = radial.scale(.54 + spread).subtract(axis.scale(.32 + .84 * (i % 3))).normalize();
             Vec3 cross = InkBrush.across(ray, view);
-            float reach = (float)shape.size() * (1.4f + 3.15f * burst) * size * ((i & 1) == 0 ? 1 : .72f);
-            Vec3 root = axis.scale(-.14 * size).add(ray.scale(reach * p));
+            float tip = reach * ((i & 1) == 0 ? 1.21f : .78f);
+            Vec3 root = ray.scale(tip * (.13 + .75 * p * p));
             var line = new Matrix4f(base).translate((float)root.x, (float)root.y, (float)root.z);
             var shard = InkBrush.plane(line, ray, cross);
-            InkBrush.leaf(out, shard, reach * (1 - p), size * .089f * (1 - p), alpha, paint);
-            if (detail > .5f && !rain)
-                InkBrush.gem(out, shard, reach * (1.16f-p), .03f, size*.088f, size*.014f,
-                        paint.body(), paint.light(), alpha);
+            float len = tip * (1 - p);
+            float w = size * (.044f + .023f * (i % 3)) * (1 - p);
+            InkBrush.cut(out,shard,alpha,paint.bank(),i % 2 == 0 ? paint.body() : warm,paint.silk(),hot,
+                    0,0,len * .27f,w * .46f,len,w * .12f,w);
+            if (fine)
+                InkBrush.gem(out, shard, len + .16f * tip, .065f * size, size * .087f, size * .025f,
+                        warm, hot, alpha);
         }
-        var plane = contactFace(frame, event).rotateZ(.32f + spin);
-        float flash = opacity * (1 - FxEnvelope.smooth(p * 1.7f));
-        float r = size * (.14f + .44f * burst);
-        // Split the flat contact into an opening cut and two dry, curved wake lines.
-        for (int i = 0; i < 2; i++) {
-            plane.rotateZ((float)Math.PI);
-            var hook = new Matrix4f(plane).rotateZ(.38f*burst).scale(r);
-            InkBrush.curve(out, hook, 10, paint.bank(), paint.silk(), alpha, .119 * (1-p),
-                    -.3, -.66, .41, -.9, .72, -.47, 1.28, .32);
-            InkBrush.curve(out, hook, 8, paint.silk(), paint.light(), alpha, .039 * (1-p),
-                    -.14, -.74, .7, -.91, .91, -.07, 1.52, .41);
-        }
-        InkBrush.glint(out, plane, 0, 0, size * (.42f + .39f * burst), flash, paint);
+        InkBrush.glint(out, plane, 0, 0, size * (.28f + .23f * burst), flash, paint);
         if (detail > .5f) {
-            InkBrush.light(buffers, plane, size * .72f, flash * .91f, paint.body());
-            InkBrush.light(buffers, plane, size * .31f, flash, paint.light());
+            InkBrush.light(buffers, face, size * .88f, flash * .78f, warm);
+            InkBrush.light(buffers, face, size * .36f, flash, hot);
         }
     }
 
-    private static void deflect(Frame frame, BufferSource buffers, float p) {
-        float ease = 1 - (1 - p) * (1 - p);
-        float alpha = 1 - FxEnvelope.smooth((p - .32f) / .68f);
-        var face = new Matrix4f(frame.poseStack().last().pose()).rotate(frame.camera().rotation());
-        // Two dull, broken edges skid apart. Never draw the applied seal or a hit flash here.
+    private static void deflect(Frame frame, BufferSource buffers, ReworkCastFx event, float t) {
+        float skid = 1 - (1 - t) * (1 - t);
+        float alpha = 1 - FxEnvelope.smooth((t - .32f) / .68f);
+        var face = contactFace(frame,event);
+        // Deflection skates along two shoulders of the contact. No central flash, lock or target tracking.
+        var flat = InkLeaf.relief(buffers);
         for (int i = 0; i < 2; i++) {
-            var half = new Matrix4f(face).rotateZ(.42f + i * (float)Math.PI)
-                    .translate(.24f * ease, .085f * ease, 0).rotateZ(-.55f * ease);
-            float r = .245f + .06f * ease;
-            arc(buffers, half, r, r - .084f, alpha, 0x514F61, true, -59, 98);
-            arc(buffers, half, r, r - .028f, alpha, 0xDFDEE4, true, -59, 98);
-            arc(buffers, half, r + .055f, r + .018f, alpha, 0x827F8F, true, 49, 36);
+            var wing = new Matrix4f(face).rotateZ(.61f+i*3.14159f)
+                    .translate(.31f+.37f*skid,.12f*skid,0).rotateZ(.12f-.73f*skid);
+            InkLeaf.CREST.stamp(flat,wing,.51f,.48f,0xE3E7F2,0x635E74,alpha);
         }
     }
 
-    /** The mouth opens at waist level, crosses at the ankles and unthreads. It is not a cage. */
+    /** A short fastening gesture, attached to the moving body. It never assumes a floor or an expiry. */
     private static void bind(BufferSource buffers, Matrix4f base, float radius, float half, float p,
                              float alpha, float detail, int rgb) {
         var paint = InkBrush.Paint.from(rgb);
-        var out = InkBrush.paper(buffers);
-        float spread = FxEnvelope.smooth(p * 5);
-        float fall = FxEnvelope.smooth((p - .07f) / .40f);
-        float loose = FxEnvelope.smooth((p - .51f) / .47f);
-        float clasp = fall * (1 - FxEnvelope.smooth((p - .53f) / .23f));
-        float scale = Math.min(1.32f, Math.min(radius * 2, half * 1.6f));
-        float r = radius * (1.17f + .16f * spread - .37f * fall + .35f * loose);
-        float y = half * (-.04f - .63f * fall - .16f * loose);
+        var sheet = InkLeaf.motion(buffers);
         boolean fine = detail > .5f;
-        // Two incomplete, counter-wound strokes. Their open ends pass at two different heights.
+        float scale = Math.min(1.32f, Math.min(radius * 2, half * 1.6f));
+        float open = FxEnvelope.smooth(p * 5);
+        float fall = FxEnvelope.smooth((p - .08f) / .39f);
+        float lock = FxEnvelope.smooth((p - .23f) * 4.75f);
+        float slip = FxEnvelope.smooth((p - .62f) / .38f);
+        float hook = FxEnvelope.smooth((p - .32f) * 6);
+        float cinch = .18f * (float)Math.sin(hook * 3.14159);
+        float y = half * (.13f - .72f * fall - .05f * slip);
+        float r = radius * (1.12f + .31f * open - .33f * lock - cinch + .22f * slip);
+        float bright = 1 - FxEnvelope.smooth((p - .05f) * 3.6f);
+        int steel = VisualMath.mixRgb(paint.silk(), 0xD9EAFF, .43f);
+
+        // Directional folds straddle the chest first. The same shoulders then travel to the ankles.
+        for (int i = 0; i < 4; i++) {
+            float a = i * (float)Math.PI / 2;
+            var plane = new Matrix4f(base).rotateY(a);
+            var chest = new Matrix4f(plane).translate(0, half * .12f, radius * 1.11f);
+            if (bright > 0) {
+                var flare = new Matrix4f(chest).rotateZ(.36f * open);
+                InkLeaf.FLARE.stamp(sheet, flare, scale * (.49f + .69f * open), scale * (.63f + .25f * open),
+                        steel, paint.light(), bright * alpha);
+                InkLeaf.MANTLE.stamp(sheet, chest, scale * .78f, scale * .58f, paint.silk(), paint.body(), bright * alpha);
+            }
+            var spot = new Matrix4f(plane).translate(0, y, r * 1.17f);
+            float close = lock * (1 - slip);
+            if (fine) {
+                var gust = new Matrix4f(spot).rotateZ(-1.46f).translate(-.22f * scale,0,0);
+                InkLeaf.DUST.stamp(sheet, gust, scale * (.61f + .46f * fall), scale * .72f, paint.silk(),
+                        paint.body(), alpha * open * (1 - hook) * .52f);
+            }
+            var latch = new Matrix4f(spot).translate(0, half * (.23f * (1 - hook) + .09f * slip),0);
+            float clasp = scale * (.34f + .15f * hook);
+            InkLeaf.CLASP.stamp(sheet, latch, clasp, clasp, paint.light(), paint.body(), alpha * close);
+            var jaw = new Matrix4f(plane).rotateY(.7854f).translate(0, y + half * .04f, r * 1.1f)
+                    .rotateX(.34f * (1 - hook)).scale(scale);
+            InkLeaf.TALON.stamp(sheet, jaw, .28f, .19f + .23f * hook, steel, paint.body(), alpha * lock);
+            if (fine) InkLeaf.SPRAY.stamp(sheet, jaw, .53f + .63f * hook, .82f, paint.light(), steel, alpha * hook);
+        }
+
+        // The fast twist settles into a level chain behind each clasp.
         for (int wing = 0; wing < 2; wing++) {
             float sign = wing == 0 ? 1 : -1;
             var pose = new Matrix4f(base).translate(0, y, 0).rotateY(wing * (float)Math.PI);
-            float slip = FxEnvelope.smooth((p - .47f - wing*.087f) / .4f);
-            for (int row = 0; row < (fine ? 3 : 1); row++) {
-                int band = row;
-                float lift = band == 2 ? loose*.56f : slip;
-                float fade = band == 2 ? (1 - FxEnvelope.smooth((p - .77f) / .23f)) * Math.min(1, alpha*2.5f) : alpha;
-                PathRibbon.emit(out, pose, fine ? 24 : 13, 1, 1, u -> {
-                    double t = lift * .89 + (1 - lift * .89) * u;
-                    double theta = -.66 + t * (1.84 + spread * 1.69 + .67 * fall)
-                            - sign * (1 - fall) * .72 + .95 * lift;
-                    double flex = Math.sin(3.8 * t - .34);
-                    double height = (t - .5) * (.27 + .33 * (1 - fall)) + .077 * Math.sin(t * 8) - .11 * lift;
-                    double distance = r * (.94 + .17 * flex + .18 * Math.pow(t, 5));
-                    double x = Math.cos(theta), z = Math.sin(theta);
-                    Vec3 normal = new Vec3(.38 * x, 1, .38 * z);
-                    Vec3 at = new Vec3(x * distance, height * half, z * distance);
-                    double w = scale * .061 * Math.sin(Math.PI * u) * (1 - lift);
-                    if (band == 0) return InkBrush.stroke(at, normal.scale(w), paint.bank(),
-                            fine ? paint.body() : paint.silk(), alpha);
-                    if (band == 1) return InkBrush.stroke(at.add(normal.scale(w*.44)), normal.scale(w*.28),
-                            paint.silk(), paint.light(), alpha);
-                    return InkBrush.stroke(at.add(normal.scale(-w * (1.8 + .98 * lift) - .02*scale)),
-                            normal.scale(w * (.15 + .29 * lift)), paint.body(), paint.silk(), .92f * fade);
-                });
-            }
-            float mouth = 1 - FxEnvelope.smooth((p - .05f) / .24f);
-            if (mouth > 0) {
-                var start = new Matrix4f(pose).translate(r, 0, 0).rotateZ(.8f*spread + .25f).scale(scale);
-                InkBrush.curve(out, start, 9, paint.bank(), paint.silk(), mouth * alpha, .056,
-                        -.33, -.22, .31, -.08, .29, .19, -.18, .37);
-                InkBrush.glint(out, start, 0, 0, .23f * mouth, alpha, paint);
-            }
-            var knot = new Matrix4f(pose).translate(0, 0, r * 1.16f).rotateZ(.76f + slip*.47f).scale(scale);
-            if (clasp > 0) {
-                if (fine) for (int i = 0; i < 2; i++) {
-                    var hook = new Matrix4f(knot).rotateZ(i * 3.14159f);
-                    InkBrush.curve(out, hook, 10, paint.bank(), paint.silk(), alpha * clasp, .027,
-                            -.28, -.106, -.14, .296, .163, .18, .237, -.07);
-                    InkBrush.curve(out, hook, 7, paint.body(), paint.light(), alpha * clasp, .012,
-                            -.18, .124, -.02, .26, .259, .096, .153, -.143);
-                }
-                InkBrush.gem(out, knot, 0, 0, .15f, .076f, paint.bank(), paint.body(), alpha * clasp);
-                InkBrush.glint(out, knot, 0, 0, .121f, alpha * clasp, paint);
-            }
-            if (fine) {
-                for (int i = 0; i < 5; i++) {
-                    float t = p + i * .13f;
-                    float angle = i * 1.257f + fall * .85f + t;
-                    var flake = new Matrix4f(pose).rotateY(angle).translate(0,
-                            half * (.04f + .19f * (float)Math.sin(i * 4.3 + p * 5.2) + loose * .23f),
-                            r * (1.17f + .22f * t)).rotateZ(.74f + t);
-                    float length = scale * (i % 2 == 0 ? .079f : .041f) * (1 - loose);
-                    InkBrush.gem(out, flake, 0, 0, length, .29f * length, paint.body(), paint.light(), alpha * spread);
-                }
+            float roll = .66f * (1 - fall) + .55f * slip;
+            InkLeaf.PLUME.mesh(sheet,pose,fine ? 18 : 11,2,(u,v) -> {
+                double a = roll + u * (1.47 + open * 2.31);
+                double height = half * ((u - .5) * (.61 - lock * .39) + (.5 - v) * .47 + .095 * Math.sin(a * 2));
+                var dir = new Vec3(Math.sin(a),0,Math.cos(a));
+                Vec3 at = dir.scale(r * (1.11 - .15 * v)).add(0,height,0);
+                return new PathRibbon.Edge(at, v < .5f ? paint.silk() : paint.body(), alpha * (.73f - .59f * hook));
+            });
+            int links = 4;
+            for (int i = 0; i < links; i++) {
+                float center = (i + .5f) / links;
+                float theta = center * (float)Math.PI - sign * roll;
+                float height = (float)Math.sin(2 * theta) * .12f * (1 - hook) * half;
+                float angle = .19f * (float)Math.cos(2 * theta) * (1 - hook) + (i % 2 == 0 ? -.056f : .056f);
+                var link = new Matrix4f(pose).rotateY(theta).translate(0,height,r * .96f).rotateZ(angle);
+                InkLeaf.LINK.stamp(sheet, link, 1.08f * r, .21f * scale, steel, paint.body(), alpha * open);
             }
         }
-        if (fine) for (int s = -1; s <= 1; s += 2)
-            InkBrush.light(buffers, new Matrix4f(base).translate(0, y, s * r * 1.16f), scale * .38f,
-                    alpha * (.24f + .56f * clasp), rgb);
+        if (fine) for (int i = 0; i < 4; i++) {
+            var glow = new Matrix4f(base).rotateY(i * 1.5708f).translate(0,y,r * 1.09f);
+            InkBrush.light(buffers, glow, scale * .43f, alpha * (.33f + .57f * cinch + .39f * bright), rgb);
+        }
     }
 
     /** Paid impact accent only. The hit receipt carries no information about the target's equipment. */
@@ -364,39 +378,38 @@ final class InkContact {
         // Use the same near-skin correction as the main cut, including its occlusion check.
         var plane = contactFace(frame, event).rotateZ(.38f + .34f*p).scale(size);
         var paint = InkBrush.Paint.from(InkFieldShapes.tint(cue.style(), WordKey.BREACH));
-        var out = InkBrush.paper(buffers);
-        float open = FxEnvelope.smooth(p * 1.64f);
-        float fade = (quiet ? .5f : 1) * (1 - FxEnvelope.smooth((p - .51f) / .49f));
+        var inlay = InkLeaf.relief(buffers);
+        float open = FxEnvelope.smooth(p*1.72f);
+        float fade = (quiet ? .5f : 1)*(1-FxEnvelope.smooth((p-.49f)/.51f));
         for (int i = 0; i < 3; i++) {
-            var shard = new Matrix4f(plane).rotateZ(i * 2.0944f)
-                    .translate(.24f + .34f*open, 0, 0).rotateZ(-.44f + .87f*open);
-            float length = (.15f + .061f*open) * (1 - p*p);
-            InkBrush.gem(out, shard, 0, 0, length, .076f*(1-p*p), paint.bank(), paint.silk(), fade);
-            InkBrush.gem(out, shard, length*.25f, .016f, length*.81f, .023f, paint.silk(), paint.light(), fade);
-            if (detail > .5f && !quiet && !rain) {
-                InkBrush.curve(out, shard, 7, paint.body(), paint.silk(), fade, .028*(1-p),
-                        -.29, .07, -.24, .21, -.08, .14, .12, .095);
-                InkBrush.gem(out, shard, .058f, -.16f*open, length*.37f, .033f, paint.body(), paint.light(), fade);
-            }
+            var shard = new Matrix4f(plane).rotateZ(i*2.0944f)
+                    .translate(.29f+.41f*open,0,0).rotateZ(1.13f+1.51f*open);
+            float span = (.31f+.08f*open)*(1-p*p);
+            InkLeaf.PLATE.stamp(inlay,shard,span,span*1.17f,paint.silk(),paint.body(),fade);
+        }
+        if (detail > .5f && !quiet && !rain) {
+            var fragments = InkLeaf.motion(buffers);
+            float r = .93f+1.23f*open;
+            InkLeaf.SPRAY.stamp(fragments,plane,r,r,paint.light(),paint.silk(),fade*open);
         }
     }
 
     private static void siphon(Frame frame, BufferSource buffers, ReworkCastFx event,
-                               float p, float alpha, int rgb, int edge, Vec3 returnTip) {
+                               float p, float alpha, int rgb, int edge, Vec3 returnTip, float detail) {
         var base = frame.poseStack().last().pose();
-        var seal = contactFace(frame, event).rotateZ(p * 2.5f);
-        float radius = .33f * (1 - p * p);
+        var seal = contactFace(frame,event).rotateZ(.53f*(1-p));
+        float pull = FxEnvelope.smooth(p*2.21f);
+        float radius = .92f - .67f*pull;
         var paint = InkBrush.Paint.from(rgb);
-        var out = InkBrush.paper(buffers);
-        for (int i = 0; i < 3; i++) {
-            seal.rotateZ(2.0944f);
-            var hook = new Matrix4f(seal).scale(radius);
-            InkBrush.curve(out, hook, 10, paint.bank(), paint.body(), alpha, .194,
-                    1.64, .11, .32, 1.18, -.79, .56, 0, 0);
-            InkBrush.curve(out, hook, 9, paint.body(), paint.silk(), alpha, .055,
-                    1.4, .33, .21, 1.1, -.49, .36, 0, 0);
+        var sheets = InkLeaf.relief(buffers);
+        for (int i = 0; i < 2; i++) {
+            var cup = new Matrix4f(seal).rotateZ(3.14159f*i).translate(0,-radius*.23f,0);
+            InkLeaf.SIPHON.stamp(sheets,cup,radius,radius*.79f,paint.light(),paint.body(),alpha);
         }
-        InkBrush.glint(out, seal, 0, 0, radius*.56f, alpha, paint);
+        var film = InkLeaf.motion(buffers);
+        InkLeaf.HAZE.stamp(film,seal,radius*1.57f,radius*1.57f,paint.body(),paint.bank(),alpha);
+        if (detail > .5f) InkLeaf.SPRAY.stamp(film,seal,radius*1.81f,radius*1.81f,
+                paint.silk(),paint.body(),alpha*(1-pull));
         if (event.reason() != ReworkCastFx.SIPHON_RESTORED
                 || !(frame.level().getEntity(event.casterId()) instanceof LivingEntity owner)) return;
         // Return only what was actually restored, and never draw a shortcut through a wall after a bounce.
@@ -420,28 +433,36 @@ final class InkContact {
         var mote = new Matrix4f(base).translate((float)head.x, (float)head.y, (float)head.z);
         float back = Math.max(0, t - .28f);
         int life = VisualMath.mixRgb(rgb, 0x94FFE4, .74f);
-        int bank = VisualMath.mixRgb(rgb, 0x18112E, .52f);
-        // Follow the same arc as the returning light. Both edges taper to the last
-        // sample instead of leaving a full-width cut across the target's skin.
         if (t > back) {
-            Vec3 normal = InkBrush.across(path.add(bow.scale(4 * (1 - t - back))), view);
-            for (int band = 0; band < 2; band++) {
-                boolean core = band == 1;
-                PathRibbon.emit(out, base, 12, 1, 0, u -> {
-                    double s = back + (t - back) * u;
-                    Vec3 center = path.scale(s).add(bow.scale(4 * s * (1 - s)));
-                    // Narrow before fading below the material's alpha cutoff, even on bright ground.
-                    double width = scale * u * u * (2.7 - 1.7 * u) * (core ? .022 : .059);
-                    return InkBrush.stroke(center, normal.scale(width), core ? life : bank,
-                            core ? 0xE0FFF8 : rgb, alpha * (.46f + .54f * (float)u));
+            Vec3 normal = InkBrush.across(path.add(bow.scale(4*(1-t-back))),view);
+            float length = (float)path.length()*(t-back);
+            float width = scale*Math.min(.59f,length*.73f);
+            float taper = 1-FxEnvelope.smooth((p-.69f)*3.21f);
+            InkLeaf.PLUME.mesh(film,base,detail > .5f ? 12 : 6,2,(u,v) -> {
+                double s = back+(t-back)*u;
+                var center = path.scale(s).add(bow.scale(4*s*(1-s)));
+                double spread = width*(.21+.79*u)*(1.28-u*.48);
+                return new PathRibbon.Edge(center.add(normal.scale((v-.5)*spread)),
+                        v > .5f ? rgb : life,alpha*taper);
+            });
+            if (detail > .5f) {
+                InkLeaf.DUST.mesh(film,base,7,2,(u,v) -> {
+                    double s = back+(t-back)*u;
+                    var center = path.scale(s).add(bow.scale(4*s*(1-s)));
+                    return new PathRibbon.Edge(center.add(normal.scale((v-.5)*width*1.31)),life,alpha*taper);
                 });
             }
+            var out = InkBrush.paper(buffers);
+            PathRibbon.emit(out,base,detail > .5f ? 11 : 6,1,0,u -> {
+                double s = back + (t-back)*u;
+                var center = path.scale(s).add(bow.scale(4*s*(1-s)));
+                return InkBrush.stroke(center,normal.scale(width*.11*u),life,0xEAFFEF,alpha*taper);
+            });
         }
-        mote.rotate(frame.camera().rotation());
-        body(buffers, mote, "man", .15f * scale, alpha, life);
-        dot(buffers, mote, .077f * scale, alpha, edge, false);
-        mote.rotateZ(-3.4f * p);
-        InkBrush.glint(InkBrush.paper(buffers), mote, 0, 0, .182f * scale, alpha, InkBrush.Paint.from(life));
-        InkBrush.light(buffers, mote, .33f * scale, alpha * .77f, life);
+        mote.rotate(frame.camera().rotation()).rotateZ(-3.4f*p);
+        float size = (.43f-.16f*pull)*scale;
+        InkLeaf.BLOOM.stamp(InkLeaf.relief(buffers),mote,size,size*1.24f,edge,life,alpha);
+        InkBrush.glint(InkBrush.paper(buffers),mote,0,0,.21f*scale,alpha,InkBrush.Paint.from(life));
+        if (detail > .5f) InkBrush.light(buffers,mote,.39f*scale,alpha*.77f,life);
     }
 }

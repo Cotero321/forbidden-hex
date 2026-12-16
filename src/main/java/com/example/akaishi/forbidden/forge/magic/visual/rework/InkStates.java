@@ -12,7 +12,6 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 
-import static com.example.akaishi.forbidden.forge.magic.visual.rework.ReworkDirectVisuals.*;
 import static com.example.akaishi.forbidden.visual.api.math.FxEnvelope.smooth;
 
 final class InkStates {
@@ -64,11 +63,13 @@ final class InkStates {
                 if (d==null) return;
                 if (InkFields.linearBoundary(frame,buffers,cue,age,alpha,detail)) return;
                 if (e.phase()==com.example.akaishi.forbidden.magic.rework.ReworkCastFx.Phase.ECHO
-                        && d.singleTarget() && d.delivery().equals(WordKey.PROJECT.label())) {
-                    // 你投爆回 has no splash. Only the original contact can echo.
+                        && d.singleTarget()) {
+                    // A single-target echo cannot splash onto a neighbour.
                     var seal = new Matrix4f(matrix).rotate(frame.camera().rotation()).rotateZ(p*2.1f);
                     float r = InkBlast.SINGLE_RADIUS * (1 - .7f*p*p);
-                    for (int i=0; i<3; i++) arc(buffers,seal,r,r*.83f,alpha*.8f,rgb,true,i*120,84-48*p);
+                    InkLeaf.CINDER.stamp(InkLeaf.relief(buffers),seal,r*1.64f,r*1.81f,0xFFF3DA,rgb,alpha);
+                    var spray = InkLeaf.motion(buffers);
+                    InkLeaf.RUPTURE.stamp(spray,seal,r*2,r*2,0xD9E2FD,rgb,alpha*.84f);
                     return;
                 }
                 float radius=Math.max(.18f,ReworkWorldAmounts.hp(d.effects().get(0).space().radius()));
@@ -79,33 +80,30 @@ final class InkStates {
                 var entry = MagicInkTable.get(ink);
                 int accent = entry == null ? rgb : entry.rgb();
                 boolean shade = ReworkFxDescriptor.darkBody(ink);
+                if (echo) {
+                    // The footprint never shrinks. Only the two broken pieces turn back in.
+                    InkFields.groundArc(frame,buffers,matrix,origin,radius,.046f,.59f*alpha,rgb,dark,0,360,detail);
+                    InkSigil.recall(frame,buffers,matrix,origin,radius,p,alpha,detail,accent,rgb);
+                    return;
+                }
                 InkSigil.anchors(frame,buffers,matrix,origin,d.effects().get(0).space(),radius,age,alpha,detail,accent);
-                float gap = echo ? 180 : 90 * Math.max(0, 1 - age);
-                InkFields.groundArc(frame,buffers,matrix,origin,radius,.082f,alpha*(echo?.96f:.87f),
+                float gap = 90 * Math.max(0, 1 - age);
+                InkFields.groundArc(frame,buffers,matrix,origin,radius,.082f,alpha*.87f,
                         rgb,dark,gap/2,360-gap,detail);
-                if (!echo && d.effects().get(0).space().dimensions().containsKey("innerRadius")) {
+                if (d.effects().get(0).space().dimensions().containsKey("innerRadius")) {
                     float inner = ReworkWorldAmounts.hp(d.effects().get(0).space().dimensions().get("innerRadius"));
                     InkFields.groundArc(frame,buffers,matrix,origin,inner+.055f,.055f,alpha*.73f,
                             accent,shade,gap/2,360-gap,detail);
                 }
-                // Keep the original footprint still while the opposite stroke curls back.
-                float curl = echo ? p*p : 0;
-                float reach = radius * (1 - curl);
-                if (echo && reach > .035f)
-                    InkFields.groundArc(frame,buffers,matrix,origin,reach,.053f,alpha*(.56f+.4f*p),
-                            accent,shade,-90+135*curl,180-120*curl,detail);
+                var paint = InkBrush.Paint.from(accent);
                 int count=detail>.5f?8:4;
                 for(int i=0;i<count;i++) {
-                    if (!echo && i==0 && gap>0) continue;
-                    float t = i/(float)(count-1);
-                    float a = echo ? (float)Math.toRadians(-90+135*curl+t*(180-120*curl))
-                            : (float)(i*Math.PI*2/count);
-                    var mark = new Matrix4f(ground).translate((float)Math.cos(a)*reach,
-                            (float)Math.sin(a)*reach,0).rotateZ(a);
-                    float size = echo ? Math.min(.032f + .045f*t, reach * .12f) : .05f;
-                    var paint = InkBrush.Paint.from(accent);
-                    InkBrush.gem(InkBrush.paper(buffers),mark,-size,0,size*1.58f,size*.64f,
-                            paint.body(),paint.light(),alpha*(echo ? .91f : .62f));
+                    if (i==0 && gap>0) continue;
+                    float a = (float)(i*Math.PI*2/count);
+                    var mark = new Matrix4f(ground).translate((float)Math.cos(a)*radius,
+                            (float)Math.sin(a)*radius,0).rotateZ(a);
+                    InkBrush.gem(InkBrush.paper(buffers),mark,-.05f,0,.079f,.032f,
+                            paint.body(),paint.light(),alpha*.62f);
                 }
             }
             case EROSION -> erosion(frame, buffers, cue, age, detail, true);
@@ -127,7 +125,6 @@ final class InkStates {
         float split = peel ? smooth(p*1.87f) : 0;
         float shrink = peel ? .82f+.18f*split : 1.64f-.64f*smooth(p*2.45f);
         var paint = InkBrush.Paint.from(cue.style().ink());
-        var out = InkBrush.paper(buffers);
         var center = peel ? target.getPosition(frame.partialTick()).add(0, height*.5, 0) : event.b();
         var face = InkContact.contactFace(frame, event, center).scale(size);
         // Bind once to the initial stain. Periodic paid tears do not renew its lifetime.
@@ -135,29 +132,27 @@ final class InkStates {
             InkNib.sustain(buffers, face, cue.style(), 1.42f, p, fade, detail);
         int pulse = peel ? event.reason() : 0;
         int count = detail > .5f ? 4 : 2;
+        var body = new Matrix4f(face).rotateZ(.42f+.57f*pulse).scale(shrink);
+        var ink = InkLeaf.motion(buffers);
+        float blot = 3.21f - 1.15f*split;
+        InkLeaf.HAZE.stamp(ink,body,blot,blot,paint.body(),paint.bank(),fade);
+        if (detail > .5f) {
+            var dust = new Matrix4f(face).translate(0,-1.46f*split*split,0);
+            InkLeaf.DUST.stamp(ink,dust,2.93f,2.51f+1.34f*split,paint.silk(),paint.body(),fade*(.47f+.53f*split));
+        }
+        var crust = InkLeaf.relief(buffers);
+        InkLeaf.SCAR.stamp(crust,body,1.93f,2.16f,paint.silk(),paint.body(),fade*(1-split));
+        if (!peel) return;
+        // Detach only for a paid tick. Broken chips retain their original azimuth before gravity takes over.
         for (int i = 0; i < count; i++) {
-            float turn = i * 6.2831853f/count + .72f*pulse + .43f*shrink;
-            var arm = new Matrix4f(face).rotateZ(turn).scale(shrink);
-            InkBrush.crescent(out, arm, 9, .83f, .19f*(1-.81f*split), -.63, 1.39,
-                    paint.bank(),paint.body(),fade);
-            InkBrush.curve(out,arm,8,paint.body(),paint.silk(),fade,.064,
-                    .75,-.44,1.13,-.08,.74,.36,.29,.51);
-            if (!peel) continue;
+            float angle = i*6.2831853f/count + .72f*pulse;
             float t = Math.max(0,p-.054f*i);
-            float x = (float)Math.cos(turn)*(.75f+.34f*split);
-            float y = (float)Math.sin(turn)*.67f - t*t*2.87f;
-            var strip = new Matrix4f(face).translate(x,y,0).rotateZ(turn*.28f + (i%2==0?1:-1)*t*3.45f);
-            InkBrush.gem(out,strip,0,0,.177f*split,.47f*split,paint.bank(),paint.silk(),fade);
-            if (detail > .5f)
-                InkBrush.gem(out,strip,.28f,-.44f,.082f*split,.14f*split,paint.body(),paint.light(),fade);
+            float x = (float)Math.cos(angle)*(.49f+.61f*split);
+            float y = (float)Math.sin(angle)*.64f + t*.38f - t*t*3.91f;
+            var strip = new Matrix4f(face).translate(x,y,0)
+                    .rotateZ(angle*.28f + (i%2 == 0 ? 1 : -1)*t*2.51f).rotateY(1.41f*t);
+            InkLeaf.PLATE.stamp(crust,strip,.71f,1.34f,paint.silk(),paint.body(),fade*split);
         }
-        // A broken seam, never a full target outline.
-        for (int i = 0; i < 2; i++) {
-            var seam = new Matrix4f(face).rotateZ(i*3.14159f).translate(-.25f*split,0,0);
-            InkBrush.curve(out,seam,6,paint.bank(),paint.silk(),fade,.113,
-                    -.42,.96,.24,.49,-.47,.34,.27,-.07);
-            InkBrush.gem(out,seam,.12f,.1f,.14f,.051f,paint.silk(),paint.light(),fade);
-        }
-        if (detail > .5f && peel) InkBrush.light(buffers,face,1.4f,.43f*fade*(1-split),paint.body());
+        if (detail > .5f) InkBrush.light(buffers,face,1.47f,.41f*fade*(1-split),paint.body());
     }
 }
