@@ -7,6 +7,7 @@ import com.example.akaishi.forbidden.magic.ancient.AncientCastFx;
 import com.example.akaishi.forbidden.magic.particle.AkaishiMagicParticles;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -19,6 +20,7 @@ import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.api.distmarker.Dist;
+import org.joml.Matrix4f;
 
 import java.util.ArrayDeque;
 import com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry;
@@ -33,7 +35,7 @@ public final class AncientCastVisuals {
     private static ClientLevel world;
     private static final java.util.Map<Integer, Long> REVEALED = new java.util.HashMap<>();
 
-    private record Active(AncientCastFx effect, long start) { }
+    private record Active(AncientCastFx effect, long start, AncientPrisonVisual prison) { }
 
     private AncientCastVisuals() { }
 
@@ -51,13 +53,26 @@ public final class AncientCastVisuals {
             reveal(level, effect.instance(), level.getGameTime() + effect.ticks());
             return;
         }
-        if (effect.instance() != 0) ACTIVE.removeIf(old -> old.effect().instance() == effect.instance());
-        if (effect.kind() == AncientCastFx.Kind.STOP) return;
+        AncientPrisonVisual prison = null;
+        if (effect.instance() != 0) {
+            var entries = ACTIVE.iterator();
+            while (entries.hasNext()) {
+                Active previous = entries.next();
+                if (previous.effect().instance() != effect.instance()) continue;
+                if (effect.kind() == AncientCastFx.Kind.PRISON) prison = previous.prison();
+                entries.remove();
+                break;
+            }
+        }
         // Report after replacing the same instance so a refresh is not refused by its own stale count.
         ClientVisualBudget.reportActive(CHANNEL, ACTIVE.size());
-        if (!ClientVisualBudget.admitEffect(CHANNEL)) return;
+        if (effect.kind() == AncientCastFx.Kind.STOP || !ClientVisualBudget.admitEffect(CHANNEL)) return;
+        if (effect.kind() == AncientCastFx.Kind.PRISON) {
+            if (prison == null) prison = new AncientPrisonVisual(level.getGameTime());
+            prison.refresh(level, effect);
+        }
         if (ACTIVE.size() >= CAPACITY) ACTIVE.removeFirst();
-        ACTIVE.addLast(new Active(effect, level.getGameTime()));
+        ACTIVE.addLast(new Active(effect, level.getGameTime(), prison));
         ClientVisualBudget.reportActive(CHANNEL, ACTIVE.size());
         int count = effect.kind() == AncientCastFx.Kind.REBIRTH ? 10 : 4;
         if (effect.instance() != 0 || effect.kind() == AncientCastFx.Kind.WARNING || effect.kind() == AncientCastFx.Kind.REVEAL) return;
@@ -76,6 +91,9 @@ public final class AncientCastVisuals {
         sync(level);
         if (level != null) {
             ACTIVE.removeIf(value -> level.getGameTime() - value.start() >= value.effect().ticks());
+            for (Active value : ACTIVE) {
+                if (value.prison() != null) value.prison().ensureSampled(level, value.effect());
+            }
             REVEALED.values().removeIf(expiry -> expiry <= level.getGameTime());
             ClientVisualBudget.reportActive(CHANNEL, ACTIVE.size());
         }
@@ -111,6 +129,10 @@ public final class AncientCastVisuals {
                 if (detail <= 0) continue;
                 float progress = (world.getGameTime() - value.start() + event.partialTick()) / effect.ticks();
                 if (progress < 0 || progress >= 1) continue;
+                if (value.prison() != null) {
+                    value.prison().render(event, BUFFERS, effect, detail);
+                    continue;
+                }
                 float red = (effect.rgb() >> 16 & 255) / 255f;
                 float green = (effect.rgb() >> 8 & 255) / 255f;
                 float blue = (effect.rgb() & 255) / 255f;
@@ -131,19 +153,38 @@ public final class AncientCastVisuals {
         Vec3 to = effect.to();
         Vec3 view = camera.subtract(to).multiply(1, 0, 1).normalize();
         if (view.lengthSqr() == 0) view = new Vec3(0, 0, 1);
-        var side = view.cross(new Vec3(0, 1, 0));
+        var side = new Vec3(0, 1, 0).cross(view);
         var relative = to.subtract(camera);
         var consumer = BUFFERS.getBuffer(EnergyGeometry.energyType());
         pose.pushPose();
         pose.translate(relative.x, relative.y, relative.z);
         var matrix = pose.last().pose();
-        EnergyGeometry.texturedRibbon(consumer, matrix, (float)side.x, 0, (float)side.z, 0, 1, 0, .56f, .049f, .85f, .10f, .07f, .12f);
-        float portion = effect.size();
-        var fill = new org.joml.Matrix4f(matrix).translate((float)side.x * .54f * (portion - 1), 0, (float)side.z * .54f * (portion - 1));
-        EnergyGeometry.texturedRibbon(consumer, fill, (float)side.x, 0, (float)side.z, 0, 1, 0, .54f * portion, .028f, .93f, r, g, b);
-        var threshold = new org.joml.Matrix4f(matrix).translate((float)side.x * -.378f, 0, (float)side.z * -.378f);
-        EnergyGeometry.texturedRibbon(consumer, threshold, 0, 1, 0, (float)side.x, 0, (float)side.z, .081f, .019f, 1, 1, .64f, .42f);
+        // Tile the face. Sorting overlapping translucent quads can put the dark backing over the fill.
+        float fill = .54f * (2 * effect.size() - 1);
+        // Only the server decides an execution. This notch shows its 15% threshold.
+        float marker = .54f * (2 * .15f - 1);
+        float notch = .021f;
+        for (int i = 0; i < 2; i++) {
+            float left = i == 0 ? -.54f : marker + notch;
+            float right = i == 0 ? marker - notch : .54f;
+            float split = Math.max(left, Math.min(right, fill));
+            markSegment(consumer, matrix, side, left, split, -.039f, .039f, rTrim(r), rTrim(g), rTrim(b));
+            markSegment(consumer, matrix, side, split, right, -.039f, .039f, .14f, .09f, .19f);
+            markSegment(consumer, matrix, side, left, right, -.055f, -.039f, .08f, .05f, .12f);
+            markSegment(consumer, matrix, side, left, right, .039f, .055f, .08f, .05f, .12f);
+        }
+        markSegment(consumer, matrix, side, marker - notch, marker + notch, -.087f, .087f, 1, .64f, .32f);
         pose.popPose();
+    }
+
+    private static void markSegment(VertexConsumer out, Matrix4f matrix, Vec3 side, float left, float right,
+                                    float bottom, float top, float r, float g, float b) {
+        if (right <= left) return;
+        float x = (float) side.x, z = (float) side.z;
+        EnergyGeometry.vertex(out, matrix, x * left, bottom, z * left, 0, 1, r, g, b, 1);
+        EnergyGeometry.vertex(out, matrix, x * right, bottom, z * right, 1, 1, r, g, b, 1);
+        EnergyGeometry.vertex(out, matrix, x * right, top, z * right, 1, 0, r, g, b, 1);
+        EnergyGeometry.vertex(out, matrix, x * left, top, z * left, 0, 0, r, g, b, 1);
     }
 
     private static void plane(PoseStack pose, Vec3 camera, AncientCastFx effect, float age, float r, float g, float b) {
@@ -351,7 +392,7 @@ public final class AncientCastVisuals {
             EnergyGeometry.ringBand(vertices, ground, radius, radius * 1.018f, segments, 0, 360,
                     alpha * .75f, alpha * .6f, (rim >> 16 & 255) / 255f, (rim >> 8 & 255) / 255f, (rim & 255) / 255f);
         }
-        boolean ritual = switch (effect.kind()) { case METEOR, PRISON, CURSE, STORM, CIRCLE -> true; default -> false; };
+        boolean ritual = switch (effect.kind()) { case METEOR, CURSE, STORM, CIRCLE -> true; default -> false; };
         if (ritual && detail > .5f) {
             float phase = (float)((ClientVisualClock.worldSeconds() * 20d * (effect.kind() == AncientCastFx.Kind.STORM ? 4.5d : 1.7d)) % 360d);
             int seals = effect.kind() == AncientCastFx.Kind.CURSE ? 4 : 6;
@@ -361,7 +402,7 @@ public final class AncientCastVisuals {
                 float edge = radius * .73f;
                 EnergyGeometry.ringBand(vertices, ground, edge - .07f, edge, samples,
                         start, 22f, alpha, alpha * .6f, rTrim(red), rTrim(green), rTrim(blue));
-                if (effect.kind() == AncientCastFx.Kind.PRISON || effect.kind() == AncientCastFx.Kind.STORM) {
+                if (effect.kind() == AncientCastFx.Kind.STORM) {
                     double angle = Math.toRadians(start);
                     var pillar = new org.joml.Matrix4f(pose.last().pose()).translate((float)Math.cos(angle) * edge, .52f, (float)Math.sin(angle) * edge);
                     EnergyGeometry.texturedRibbon(vertices, pillar, 0, 1, 0, (float)Math.sin(angle), 0, -(float)Math.cos(angle),

@@ -29,6 +29,7 @@ public final class AncientStatusVisuals implements AncientFxDirector.Effect {
     private AncientSpellFx event;
     private long birth, expiry, stop = Long.MAX_VALUE;
     private int color;
+    private FxFeedback.Assembly controlWand;
 
     public static void register() {
         if (!registered) {
@@ -63,7 +64,12 @@ public final class AncientStatusVisuals implements AncientFxDirector.Effect {
         // The server reuses visual slots when the leader or membership changes.
         boolean fresh = event == null || stop != Long.MAX_VALUE || packet.spell() == AncientSpell.SOUL_CHAIN
                 && (event.casterId() != packet.casterId() || event.targetId() != packet.targetId());
-        if (fresh) birth = now;
+        if (fresh) {
+            birth = now;
+            if (packet.spell() == AncientSpell.IMPERIUS && packet.p1() != 0
+                    && level.getEntity(packet.casterId()) instanceof LivingEntity caster)
+                controlWand = FxFeedback.Assembly.capture(caster.getItemInHand(packet.hand()), packet);
+        }
         stop = Long.MAX_VALUE;
         event = packet;
         color = MagicInkTable.get(packet.spell().ink()).rgb();
@@ -124,6 +130,8 @@ public final class AncientStatusVisuals implements AncientFxDirector.Effect {
 
     @Override public boolean tick(ClientLevel level) {
         if (event == null || level.getGameTime() >= expiry) return false;
+        if (controlWand != null && (!(level.getEntity(event.casterId()) instanceof LivingEntity owner)
+                || !owner.isAlive() || !controlWand.matches(owner.getItemInHand(event.hand()), event))) controlWand = null;
         if (stop == Long.MAX_VALUE && (event.phase() == Phase.BEGIN || event.phase() == Phase.UPDATE)
                 && level.getEntity(event.targetId()) instanceof LivingEntity target) {
             long beat = level.getGameTime() + event.instance();
@@ -197,8 +205,12 @@ public final class AncientStatusVisuals implements AncientFxDirector.Effect {
             }
             case DEATH_MARK -> deathMark(buffers, paint, feet, head, age, remaining, alpha, now, detail);
             // IV11：抽魂 → 系线 → 操偶，规格见协作资料 visual/魂魄出窍_02/特效规格.md。
-            case IMPERIUS -> AncientImperiusVisual.render(level, frame, buffers, event, target, now, age, alpha,
-                    stop != Long.MAX_VALUE, detail);
+            case IMPERIUS -> {
+                // The crown follows the controlled actor even after the owner has put the wand away.
+                if (event.p1() == 0 || controlWand != null)
+                    AncientImperiusVisual.render(level, frame, buffers, event, target, now, age, alpha,
+                            stop != Long.MAX_VALUE, detail);
+            }
             case VEX_SUMMON -> {
                 // III02：着色器可用时走专用写法（非加色主体 + 加色亮缘），否则回到原写法。
                 if (AncientVexSummonVisual.render(frame, buffers, event, target, feet, now, age, alpha, detail, color)) break;
@@ -253,48 +265,61 @@ public final class AncientStatusVisuals implements AncientFxDirector.Effect {
 
     private void chain(ClientLevel level, Paint paint, float partial, float age, float alpha, float detail) {
         boolean pulse = event.phase() == Phase.PULSE;
-        Vec3 start = event.a(), end = event.b();
-        if (!pulse) {
-            var from = level.getEntity(event.casterId());
-            var to = level.getEntity(event.targetId());
-            if (from instanceof LivingEntity source) {
-                if (!source.isAlive()) return;
-                start = source.getEyePosition(partial);
-            }
-            if (to instanceof LivingEntity target) {
-                if (!target.isAlive()) return;
-                end = target.getEyePosition(partial);
-            }
-        }
-        start = start.add(0, -.23, 0);
-        end = end.add(0, -.23, 0);
+        LivingEntity source = level.getEntity(event.casterId()) instanceof LivingEntity living ? living : null;
+        LivingEntity target = level.getEntity(event.targetId()) instanceof LivingEntity living ? living : null;
+        // Ordinary links require both live members. A five-tick transfer belongs to the two reported
+        // positions, even if one of them is no longer the leader or has already moved out of range.
+        if (!pulse && (source == null || target == null || !source.isAlive() || !target.isAlive()
+                || source.position().distanceToSqr(target.position()) > 144)) return;
+        Vec3 start = shoulder(source, event.a(), partial, pulse);
+        Vec3 end = shoulder(target, event.b(), partial, pulse);
+        double span = start.distanceTo(end);
+        if (span < .04 || span > 16) return;
+        Vec3 along = end.subtract(start).scale(1 / span);
+        start = start.add(along.scale(inset(source, span)));
+        end = end.subtract(along.scale(inset(target, span)));
         double length = start.distanceTo(end);
-        if (length < .04 || length > 16) return;
-        double droop = Math.min(.42, length * .073);
+        double droop = Math.min(.38, length * .064);
         Paint rim = new Paint(paint.pose, paint.surface, paint.camera, paint.cameraRotation, 0x93eee3);
         if (pulse) {
             chainRelay(paint, rim, start, end, droop, age, alpha);
             return;
         }
         Paint links = new Paint(paint.pose, paint.surface, paint.camera, paint.cameraRotation, 0x43aaa7);
-        int count = Mth.clamp((int)Math.round(length / .46), 1, 28);
+        int count = Mth.clamp((int) Math.round(length / .47), 1, 28);
         double step = 1d / count;
+        // A single rigid link spans both shoulders. Sagging its centre would detach both ends.
+        double slack = count == 1 ? 0 : droop * (1 + .64 * (1 - Mth.clamp(age / 6, 0, 1)));
         Vec3 first = start;
         for (int index = 0; index < count; index++) {
             double t = (index + .5) * step;
-            Vec3 next = chainPath(start, end, droop, (index + 1) * step);
-            float settle = Mth.clamp(age / 6 - (float)t * .48f, 0, 1);
-            paint.line(first, next, .021f, (.23f + .16f * settle) * alpha);
+            Vec3 next = chainPath(start, end, slack, (index + 1) * step);
+            float settle = Mth.clamp((age - (float) t * 3.6f) / 2.3f, 0, 1);
+            float lock = 4 * settle * (1 - settle);
+            if (settle < 1) paint.line(first, next, .028f, .51f * (1 - settle) * alpha);
             Vec3 axis = next.subtract(first).normalize();
             Vec3 side = axis.cross(Math.abs(axis.y) > .94 ? new Vec3(1, 0, 0) : UP).normalize();
             Vec3 other = axis.cross(side);
-            double roll = (index % 2 == 0 ? .58 : -.72) + .15 * Math.sin(age * .13 - index * .37) * (1 - settle);
+            double roll = (index % 2 == 0 ? .56 : -.94) + .52 * (1 - settle);
             Vec3 plane = side.scale(Math.cos(roll)).add(other.scale(Math.sin(roll)));
-            double half = Math.min(first.distanceTo(next) * .63, .36);
-            chainLink(links, rim, chainPath(start, end, droop, t), axis.scale(half),
-                    plane.scale(Math.min(.125, half * .76)), (.68f + .18f * settle) * alpha, detail > .5f);
+            double half = count == 1 ? length * .5 + Math.min(.16, span * .18)
+                    : Math.min(first.distanceTo(next) * .63, .36);
+            Vec3 center = chainPath(start, end, slack, t);
+            chainLink(links, rim, center, axis.scale(half * (.65 + .35 * settle)),
+                    plane.scale(Math.min(.128, half * .76) * (.58 + .42 * settle + .21 * lock)),
+                    (.26f + .60f * settle + .27f * lock) * alpha, detail > .5f);
             first = next;
         }
+    }
+
+    private static Vec3 shoulder(LivingEntity actor, Vec3 eye, float partial, boolean pulse) {
+        if (actor == null) return eye.add(0, -.23, 0);
+        return pulse ? eye.add(0, -actor.getBbHeight() * .20, 0)
+                : actor.getPosition(partial).add(0, actor.getBbHeight() * .69, 0);
+    }
+
+    private static double inset(LivingEntity actor, double span) {
+        return Math.min(span * .30, actor == null ? .3 : actor.getBbWidth() * .5 + .023);
     }
 
     private static Vec3 chainPath(Vec3 from, Vec3 to, double droop, double t) {
@@ -334,7 +359,9 @@ public final class AncientStatusVisuals implements AncientFxDirector.Effect {
         }
         if (age >= 2.8f) {
             float echo = Mth.clamp((age - 2.8f) / 2.2f, 0, 1);
-            light.ring(end, .11f + echo * .25f, .034f, 15, 325, .86f * (1 - echo) * alpha, false);
+            float radius = .11f + echo * .18f;
+            for (int i = 0; i < 3; i++)
+                light.ring(end, radius, .044f, 15 + i * 120 + echo * 36, 62, .86f * (1 - echo) * alpha, false);
         }
     }
 

@@ -13,6 +13,7 @@ import com.example.akaishi.forbidden.magic.ancient.AncientBladeWave;
 import com.example.akaishi.forbidden.magic.ancient.AncientSpell;
 import com.example.akaishi.forbidden.magic.ancient.AncientSpellFx;
 import com.example.akaishi.forbidden.magic.ancient.AncientStatusFx;
+import com.example.akaishi.forbidden.magic.ancient.AncientStrikeFx;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
@@ -71,6 +72,7 @@ public final class AncientFxDirector {
         registerRecipe(AncientSpell.REBIRTH, AncientRebirthVisual::new);
         registerRecipe(AncientSpell.FRENZY_WAVE, AncientFrenzyWaveVisual::new);
         registerRecipe(AncientSpell.ARCANE_STORM, AncientArcaneStormVisual::new);
+        registerRecipe(AncientSpell.METEOR, AncientMeteorVisual::new);
         registerRecipe(AncientSpell.TORMENT, AncientTormentVisual::new);
         registerRecipe(AncientSpell.SELF_BURST, AncientSelfBurstVisual::new);
         registerRecipe(AncientSpell.BLINK, AncientBlinkVisual::new);
@@ -111,14 +113,21 @@ public final class AncientFxDirector {
         ClientLevel level = Minecraft.getInstance().level;
         sync(level);
         if (level == null) return;
-        com.example.akaishi.forbidden.forge.magic.sound.AncientSpellSoundPlayer.accept(packet, level);
+        // Prison delivery packets only replace the old flight picture. COMMIT owns the launch
+        // sound and the server already plays the lock, darts and execution at the field.
+        if (packet.spell() != AncientSpell.SOUL_PRISON || packet.flags() != 0)
+            com.example.akaishi.forbidden.forge.magic.sound.AncientSpellSoundPlayer.accept(packet, level);
+        // Only a confirmed resistance has a world contact. Payment and targeting failures stay local.
+        int signature = packet.flags() & 0xff000000;
+        if (signature == AncientStrikeFx.FEEDBACK && (packet.phase() != AncientSpellFx.Phase.RESIST
+                || packet.flags() != (AncientStrikeFx.FEEDBACK | AncientStrikeFx.RESIST))) return;
         if (packet.phase() == AncientSpellFx.Phase.BEGIN && packet.spell() == AncientSpell.COMBAT_STANCE
                 && (packet.flags() & 0xff000000) == AncientBladeWave.SIGNATURE)
             AncientCombatPose.confirmStroke(level, packet.casterId(), packet.flags());
         if (AncientStatusVisuals.reveal(level, packet)) return;
         AncientCastGesture.accept(level, packet);
-        if (packet.spell() == AncientSpell.ULTIMATE_FLASH && packet.phase() == AncientSpellFx.Phase.COMMIT
-                && packet.flags() == AncientSpellFx.OUTLET_SIGNATURE) return;
+        boolean outlet = packet.phase() == AncientSpellFx.Phase.COMMIT && packet.flags() == AncientSpellFx.OUTLET_SIGNATURE;
+        if (outlet && AncientOutlet.of(packet.spell()) == AncientOutlet.DEDICATED) return;
         Active active = ACTIVE.get(packet.instance());
         if (active != null && (active.spell() != packet.spell() || active.lastEventTick() > packet.worldTick())) return;
         if (packet.spell() == AncientSpell.ULTIMATE_FLASH) AncientFlashVisual.trackWandPose(level, packet);
@@ -140,9 +149,7 @@ public final class AncientFxDirector {
         }
         Effect effect;
         if (active == null) {
-            Supplier<? extends Effect> factory = packet.phase() == AncientSpellFx.Phase.COMMIT
-                    && packet.flags() == AncientSpellFx.OUTLET_SIGNATURE ? FxFeedback::new : RECIPES.get(packet.spell());
-            int signature = packet.flags() & 0xff000000;
+            Supplier<? extends Effect> factory = outlet ? FxFeedback::new : RECIPES.get(packet.spell());
             factory = SIGNED_RECIPES.getOrDefault(signature, factory);
             if (signature == AncientStatusFx.SIGNATURE && packet.spell() == AncientSpell.ORBITING_WARD)
                 factory = AncientWardVisual::new;
@@ -152,7 +159,7 @@ public final class AncientFxDirector {
                 factory = AncientCombatStanceVisual::new;
             if (signature == AncientBladeWave.SIGNATURE && packet.spell() == AncientSpell.COMBAT_STANCE)
                 factory = AncientBladeWaveVisual::new;
-            if (signature == com.example.akaishi.forbidden.magic.ancient.AncientStrikeFx.STRIKE
+            if (signature == AncientStrikeFx.STRIKE
                     && packet.spell() == AncientSpell.GREATER_HEAL)
                 factory = AncientGreaterHealVisual::new;
             if (factory == null) return;

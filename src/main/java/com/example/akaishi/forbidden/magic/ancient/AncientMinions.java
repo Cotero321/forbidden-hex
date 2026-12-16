@@ -3,6 +3,7 @@ package com.example.akaishi.forbidden.magic.ancient;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
@@ -47,18 +48,16 @@ public final class AncientMinions {
         final float power;
         final int visual;
         final int tether;
-        final net.minecraft.world.InteractionHand hand;
+        final InteractionHand hand;
         final LivingEntity original;
         long ready;
         LivingEntity forced;
-        Order(ServerPlayer owner, AncientSpell spell, Mob actor, long expiry, float power) {
+        Order(ServerPlayer owner, AncientSpell spell, Mob actor, long expiry, float power, InteractionHand hand) {
             this.owner = owner; this.spell = spell; this.expiry = expiry; this.power = power;
             this.original = actor.getTarget();
             this.visual = AncientSpellFx.nextInstance();
             this.tether = spell == AncientSpell.IMPERIUS ? AncientSpellFx.nextInstance() : 0;
-            this.hand = owner.getOffhandItem().getItem() instanceof com.example.akaishi.forbidden.wand.WandItem
-                    && !(owner.getMainHandItem().getItem() instanceof com.example.akaishi.forbidden.wand.WandItem)
-                    ? net.minecraft.world.InteractionHand.OFF_HAND : net.minecraft.world.InteractionHand.MAIN_HAND;
+            this.hand = hand;
         }
     }
 
@@ -70,12 +69,16 @@ public final class AncientMinions {
     }
 
     static void control(ServerPlayer owner, AncientSpell spell, Mob actor, float power, int ticks) {
+        control(owner, spell, actor, power, ticks, InteractionHand.MAIN_HAND);
+    }
+
+    static void control(ServerPlayer owner, AncientSpell spell, Mob actor, float power, int ticks, InteractionHand hand) {
         var previous = ORDERS.remove(actor);
         if (previous != null) {
             stopVisual(actor, previous);
             if (previous.spell == AncientSpell.IMPERIUS) AncientCastRuntime.endCooldown(previous.owner, previous.spell);
         }
-        var order = new Order(owner, spell, actor, owner.level().getGameTime() + ticks, power);
+        var order = new Order(owner, spell, actor, owner.level().getGameTime() + ticks, power, hand);
         ORDERS.put(actor, order);
         assign(actor, order);
         orderVisual(actor, order, AncientSpellFx.Phase.BEGIN);

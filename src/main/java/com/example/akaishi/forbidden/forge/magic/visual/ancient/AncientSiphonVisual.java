@@ -9,18 +9,17 @@ import com.example.akaishi.forbidden.forge.magic.visual.WandTipEffects;
 import com.example.akaishi.forbidden.magic.ancient.AncientSpellFx;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import com.example.akaishi.forbidden.visual.api.client.render.PostCompositeLayer;
 import org.joml.Quaternionf;
-import com.example.akaishi.forbidden.visual.api.client.FxAnchor;
 import com.example.akaishi.forbidden.visual.api.math.FxEnvelope;
 
 /** A low, flexible tether and short packets that travel only from a confirmed drain to the wand. */
@@ -30,6 +29,8 @@ final class AncientSiphonVisual implements AncientFxDirector.Effect {
     private static final int TETHER = 0x78BE68, SEAM = 0x91D468, SIPHON = 0xC3F56F, RETURN = 0xB1F4B5;
     private static final int FADE = 4;
     private AncientSpellFx pulse;
+    private ItemStack held;
+    private FxFeedback.Assembly assembly;
     private long start;
     private long stop = Long.MAX_VALUE;
 
@@ -37,10 +38,15 @@ final class AncientSiphonVisual implements AncientFxDirector.Effect {
 
     @Override public void onEvent(ClientLevel level, AncientSpellFx event) {
         if (event.phase() == AncientSpellFx.Phase.STOP || event.phase() == AncientSpellFx.Phase.END) {
-            stop = Math.min(stop, event.worldTick());
+            stop = Math.min(stop, Math.min(event.worldTick(), level.getGameTime()));
         } else if (stop == Long.MAX_VALUE && event.phase() == AncientSpellFx.Phase.PULSE) {
-            if (pulse == null) start = event.worldTick();
+            if (pulse == null) {
+                start = event.worldTick();
+                if (level.getEntity(event.casterId()) instanceof LivingEntity caster)
+                    assembly = FxFeedback.Assembly.capture(caster.getItemInHand(event.hand()), event);
+            }
             pulse = event;
+            bindHand(level);
         }
     }
 
@@ -48,12 +54,21 @@ final class AncientSiphonVisual implements AncientFxDirector.Effect {
         return Math.min(stop, pulse.worldTick() + Mth.clamp((int) pulse.p0(), 1, 20) + 2);
     }
 
+    private void bindHand(ClientLevel level) {
+        held = level.getEntity(pulse.casterId()) instanceof LivingEntity caster && caster.isAlive()
+                ? caster.getItemInHand(pulse.hand()) : null;
+        if (assembly == null || held != null && !assembly.matches(held, pulse)) held = null;
+    }
+
     @Override public boolean tick(ClientLevel level) {
-        return pulse != null && level.getGameTime() < expiry() + FADE;
+        if (pulse == null || level.getGameTime() >= expiry() + FADE) return false;
+        bindHand(level);
+        return held != null;
     }
 
     @Override public void render(ClientLevel level, PostCompositeLayer.Frame frame, MultiBufferSource.BufferSource buffers) {
-        if (pulse == null || !(level.getEntity(pulse.casterId()) instanceof LivingEntity caster)
+        if (pulse == null || held == null || !(level.getEntity(pulse.casterId()) instanceof LivingEntity caster)
+                || caster.getItemInHand(pulse.hand()) != held
                 || !(level.getEntity(pulse.targetId()) instanceof LivingEntity victim)) return;
         float partial = frame.partialTick();
         long now = level.getGameTime();
@@ -63,7 +78,7 @@ final class AncientSiphonVisual implements AncientFxDirector.Effect {
         float alpha = FxEnvelope.smooth((clock + .75f) / 3) * (1 - closing);
         Vec3 camera = frame.camera().getPosition();
         float detail = ClientVisualBudget.detailScale(level, pulse.nearest(camera));
-        if (age < 0 || alpha < .02f || detail <= 0 || !caster.isAlive() || victim.isRemoved()) return;
+        if (clock < 0 || alpha < .02f || detail <= 0 || !caster.isAlive() || victim.isRemoved()) return;
 
         Vec3 center = victim.getPosition(partial).add(0, victim.getBbHeight() * .5, 0);
         Vec3 eye = caster.getEyePosition(partial);
@@ -72,11 +87,7 @@ final class AncientSiphonVisual implements AncientFxDirector.Effect {
         PoseStack pose = frame.poseStack();
         Vec3 tip = WandTipEffects.worldCrystalTip(level, caster.getUUID(), pulse.hand(),
                 pose, frame.projection(), camera, partial);
-        if (tip == null) {
-            var mc = Minecraft.getInstance();
-            if (mc.getCameraEntity() == caster && mc.options.getCameraType().isFirstPerson()) return;
-            tip = FxAnchor.outlet(level, caster, pulse.hand(), pose, frame.projection(), camera, partial);
-        }
+        if (tip == null) return;
         // Move the extract point out to the near face; a center hidden inside the mob swallowed the contact cue.
         Vec3 toward = tip.subtract(center).normalize();
         double inside = Math.max(Math.max(Math.abs(toward.x), Math.abs(toward.z)) / Math.max(.1, victim.getBbWidth() * .5),
@@ -89,60 +100,107 @@ final class AncientSiphonVisual implements AncientFxDirector.Effect {
         Vec3 side = axis.cross(Math.abs(axis.y) < .93 ? UP : EAST).normalize();
         Vec3 normal = side.cross(axis);
         double sag = Math.min(.22, length * .048);
+        double bend = Math.min(1, length * .52);
         Vec3 offset = extract.subtract(camera);
         pose.translate(offset.x, offset.y, offset.z);
         VertexConsumer geometry = buffers.getBuffer(EnergyGeometry.energyType());
-        int slices = Math.min(detail <= .5f ? 12 : 24, Math.max(6, Mth.ceil(length / .43)));
+        int slices = Math.min(detail <= .5f ? 12 : 24, Math.max(detail <= .5f ? 6 : 12, Mth.ceil(length / .43)));
         Vec3 prev = Vec3.ZERO;
         for (int i = 1; i <= slices; i++) {
             double u0 = (i - 1d) / slices, u = (double) i / slices;
-            Vec3 position = path(span, side, normal, sag, clock, u);
+            Vec3 position = path(span, side, normal, sag, bend, clock, u);
             band(geometry, pose, prev, position, side, normal,
                     width(u0), width(u), alpha * .58f, TETHER);
-            if (detail > .5f) {
-                Vec3 p0 = prev.add(helix(side, normal, clock, u0));
-                Vec3 p1 = position.add(helix(side, normal, clock, u));
+            if (detail > .5f && bend > .24) {
+                Vec3 p0 = prev.add(helix(side, normal, clock, u0, bend));
+                Vec3 p1 = position.add(helix(side, normal, clock, u, bend));
                 band(geometry, pose, p0, p1, side, normal, .013f, .013f, alpha * .40f, SEAM);
             }
             prev = position;
         }
-        if ((pulse.flags() & 1) == 0) return;
+        // Only the tether can survive a stop, an early renewal, or a pulse absorbed in full.
+        if (stop != Long.MAX_VALUE || age < 0 || now >= expiry() || (pulse.flags() & 1) == 0) return;
+        float reach = Mth.clamp((float) length / 1.35f, .28f, 1);
         float trip = Mth.clamp((float) (pulse.a().distanceTo(pulse.b()) / .76), 4.6f, 12f);
         float travel = age - 1;
         float gathering = FxEnvelope.env(age, .8f, .35f, 3f) * alpha;
         if (gathering > .02f) {
-            float radius = Mth.lerp(FxEnvelope.smooth(age / 4), .28f, .09f);
+            float radius = Mth.lerp(FxEnvelope.smooth(age / 4), .28f, .09f) * reach;
             arcs(geometry, pose, axis, Vec3.ZERO, radius, 18 + age * 8, SIPHON, gathering * .85f);
         }
         Vec3 head = null;
-        float packetAlpha = alpha * (.65f + .35f * FxEnvelope.smooth(travel / 1.6f));
+        Vec3 heading = axis;
+        float headScale = 0;
+        // Extinguish the travelling light before the tip, leaving the receipt to the heal event.
+        float arrival = FxEnvelope.smooth((trip - travel) / 1.45f);
+        float packetAlpha = alpha * (.65f + .35f * FxEnvelope.smooth(travel / 1.6f)) * arrival;
         if (travel >= 0 && travel < trip) {
             double u = .025 + .975 * travel / trip;
             int samples = detail <= .5f ? 2 : 3;
             for (int i = 0; i < samples; i++) {
-                double at = u - i * .18 / length;
+                double at = u - i * .21 * reach / length;
                 if (at <= 0) break;
                 float tail = 1 - i * .25f;
-                Vec3 p = path(span, side, normal, sag, clock, at);
+                Vec3 p = path(span, side, normal, sag, bend, clock, at);
+                Vec3 direction = path(span, side, normal, sag, bend, clock, Math.min(1, at + .02))
+                        .subtract(path(span, side, normal, sag, bend, clock, Math.max(0, at - .02))).normalize();
                 if (i == 0) {
                     head = p;
+                    heading = direction;
+                    headScale = reach * (.56f + .44f * FxEnvelope.smooth(travel / 1.4f))
+                            * (.26f + .74f * arrival);
                     continue;
                 }
-                Vec3 direction = path(span, side, normal, sag, clock, Math.min(1, at + .03)).subtract(p).normalize();
-                gem(geometry, pose, p, direction, (.071f - i * .017f) * tail,
-                        (.185f - i * .045f) * Mth.clamp((float) length / 2, .58f, 1),
+                gem(geometry, pose, p, direction, (.079f - i * .017f) * tail * reach,
+                        (.185f - i * .045f) * reach,
                         packetAlpha * tail);
             }
         }
         // A receiving glint means health actually increased; full health and cancelled healing get the drain alone.
         float received = travel - trip;
-        if (pulse.p1() > 0 && received >= 0 && now < expiry()) {
+        if (pulse.p1() > 0 && received >= 0) {
             float recover = FxEnvelope.env(received, .5f, .85f, 3.1f) * alpha;
-            if (recover > .02f) arcs(geometry, pose, axis, span.subtract(axis.scale(.07)),
-                    Mth.lerp(FxEnvelope.smooth(received / 4), .065f, .14f), received * 14, RETURN, recover * .8f);
+            if (recover > .02f) {
+                float close = FxEnvelope.smooth(received / 3.5f);
+                Vec3 clasp = span.subtract(axis.scale((.16 - .13 * close) * reach));
+                float distance = (float) offset.add(clasp).length();
+                float size = Math.min(.28f * reach, distance * .117f);
+                var sprout = AncientPrism.glass(buffers);
+                pose.pushPose();
+                pose.translate(clasp.x, clasp.y, clasp.z);
+                pose.mulPose(frame.camera().rotation());
+                float unfold = FxEnvelope.smooth(received / 1.6f);
+                for (int sign = -1; sign <= 1; sign += 2) {
+                    pose.pushPose();
+                    pose.translate(sign * size * (.18 + .48 * unfold), size * (.11 + .47 * close), 0);
+                    pose.mulPose(new Quaternionf().rotateZ(1.5708f - sign * (.38f + 1.02f * unfold)));
+                    pose.scale(1, sign * (.45f + .46f * unfold), 1);
+                    AncientPrism.SPRIG.stamp(sprout, pose.last().pose(), size, recover, RETURN);
+                    pose.popPose();
+                }
+                AncientPrism.STAR.stamp(sprout, pose.last().pose(), size * (1 - .71f * close), recover, 0xFFF299);
+                pose.popPose();
+            }
         }
-        if (head != null) SpellLightNodes.paint(this, SpellLightNodes.Style.NODE, pose, buffers,
-                head, frame.camera().rotation(), .14f, 1f, packetAlpha, SIPHON);
+        if (head != null && packetAlpha > .02f) {
+            float size = Math.min(.214f * headScale, (float) offset.add(head).length() * .092f);
+            // Project the actual path tangent for the drop. End-on it becomes a compact seed.
+            pose.pushPose();
+            pose.translate(head.x, head.y, head.z);
+            var at = pose.last().pose();
+            float dx = (float) (heading.x * at.m00() + heading.y * at.m10() + heading.z * at.m20());
+            float dy = (float) (heading.x * at.m01() + heading.y * at.m11() + heading.z * at.m21());
+            float sideOn = FxEnvelope.smooth((dx * dx + dy * dy) * 3);
+            pose.mulPose(frame.camera().rotation());
+            pose.mulPose(new Quaternionf().rotateZ((float) Math.atan2(dy, dx)));
+            pose.scale(.62f + .63f * sideOn, 1, 1);
+            var drop = AncientPrism.glass(buffers);
+            AncientPrism.PETAL.stamp(drop, pose.last().pose(), size, packetAlpha, SIPHON);
+            AncientPrism.STAR.stamp(drop, pose.last().pose(), size * (.74f - .39f * sideOn), packetAlpha, 0xFFFFB4);
+            pose.popPose();
+            SpellLightNodes.paint(this, SpellLightNodes.Style.NODE, pose, buffers,
+                    head, frame.camera().rotation(), size * .62f, .72f, packetAlpha, SIPHON);
+        }
     }
 
     private static boolean clear(ClientLevel level, LivingEntity caster, Vec3 from, Vec3 to) {
@@ -150,20 +208,20 @@ final class AncientSiphonVisual implements AncientFxDirector.Effect {
                 == HitResult.Type.MISS;
     }
 
-    private static Vec3 path(Vec3 span, Vec3 side, Vec3 normal, double sag, float clock, double u) {
+    private static Vec3 path(Vec3 span, Vec3 side, Vec3 normal, double sag, double bend, float clock, double u) {
         double envelope = Math.sin(Math.PI * u);
         return span.scale(u).add(0, -sag * envelope, 0)
-                .add(side.scale(.06 * envelope * Math.sin(u * 7 - clock * .20)))
-                .add(normal.scale(.035 * envelope * Math.cos(u * 7 - clock * .20)));
+                .add(side.scale(.06 * bend * envelope * Math.sin(u * 7 - clock * .20)))
+                .add(normal.scale(.035 * bend * envelope * Math.cos(u * 7 - clock * .20)));
     }
 
     private static float width(double u) {
         return (float) (.015 + .029 * Math.sin(Math.PI * u)) * (float) (1 - u * .32);
     }
 
-    private static Vec3 helix(Vec3 side, Vec3 normal, float clock, double u) {
-        double radius = .077 * Math.sin(Math.PI * u);
-        double angle = u * 17 - clock * .28;
+    private static Vec3 helix(Vec3 side, Vec3 normal, float clock, double u, double bend) {
+        double radius = .077 * bend * Math.sin(Math.PI * u);
+        double angle = u * (5 + 10 * bend) - clock * .28;
         return side.scale(radius * Math.cos(angle)).add(normal.scale(radius * Math.sin(angle)));
     }
 

@@ -8,7 +8,6 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import com.example.akaishi.forbidden.visual.api.client.ClientVisualBudget;
-import com.example.akaishi.forbidden.visual.api.client.FxAnchor;
 import com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry;
 import com.example.akaishi.forbidden.visual.api.client.render.ClientVisualShaders;
 import com.example.akaishi.forbidden.visual.api.client.render.EnergyRenderTypes;
@@ -91,7 +90,8 @@ final class AncientImperiusVisual {
         if (event.p1() != 0) {
             var owner = Minecraft.getInstance().player;
             if (owner == null || owner.getId() != event.casterId()) return;
-            outlet = FxAnchor.outlet(level, owner, event.hand(), frame.poseStack(), frame.projection(), camera, partial);
+            outlet = FxFeedback.launchOutlet(level, event, frame);
+            if (outlet == null) return;
         }
         float remaining = event.p0() > 0 ? event.p0() - (float) (now - event.worldTick()) : Float.MAX_VALUE;
         var ctx = new Ctx(frame, buffers, camera, now, age, alpha, stopping ? Mth.clamp(1 - alpha, 0, 1) : 0, detail,

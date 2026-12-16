@@ -10,7 +10,6 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.example.akaishi.forbidden.visual.api.client.ClientVisualBudget;
 import com.example.akaishi.forbidden.visual.api.client.ClientVisualClock;
-import com.example.akaishi.forbidden.visual.api.client.FxAnchor;
 import com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry;
 import com.example.akaishi.forbidden.visual.api.client.render.ClientVisualShaders;
 import com.example.akaishi.forbidden.visual.api.client.render.EnergyRenderTypes;
@@ -24,19 +23,20 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 import com.example.akaishi.forbidden.visual.api.client.render.PostCompositeLayer;
 import org.joml.Matrix4f;
+import org.joml.Vector3f;
 
 import java.util.Random;
 
 /**
  * IV14 恶意收购（第01轮重做）：炼金药剂波，视觉语言取自烈娜塔 R「恶意收购」的炼金波纹。
  *
- * <p>服务端只发一次 ACTION/PULSE：a = 施法者眼位，b = 裁剪后的终点，宽 4。本类只读这两点，不推算命中。
+ * <p>服务端只发一次 ACTION/PULSE：a = 施法者眼位，b = 裁剪后的终点，宽 4。杖端只校正起步的画面，不推算命中。
  * 时序：0–4t 杖端压缩药剂球 → 每 tick 前进 1 格的三层前倾浪头 → 到终点 6t 内前倒拍地 → 终点残液 16t 淡出。
  *
  * <p>材质：浪体与残液走 SHADER_ALPHA（非加色，暗墨可读）；浪尖亮线与灰源光晕走加色。
  * 半透明三层按相机所在一侧从远到近绘制；离相机 2 格内淡出，第一人称不糊视线。
  *
- * <p>回退：着色器不可用（光影、开关、加载失败）时调用原 {@link AncientActionRecipes#wave}，画面同第01轮前。
+ * <p>回退：仅强制原版或材质故障时使用 {@link AncientActionRecipes#wave}，两条路径共用离杖点。
  * 预算：细节 ≤ .5 只画前两层浪、不画残液与光晕、不放气泡；&lt; .72 网格与气泡减半。
  */
 final class AncientFrenzyWaveVisual implements AncientFxDirector.Effect {
@@ -45,7 +45,7 @@ final class AncientFrenzyWaveVisual implements AncientFxDirector.Effect {
     /** 灰源光晕 */
     private static final int HALO = 0xC9C2D2;
     private static final Vec3 UP = new Vec3(0, 1, 0);
-    private static final float CHARGE = 4f;
+    static final float CHARGE = 4f;
     private static final float COLLAPSE = 6f;
     private static final float RESIDUE = 16f;
     /** 浪底相对服务端起点（眼位）的高度；浪高 1.6 */
@@ -61,17 +61,48 @@ final class AncientFrenzyWaveVisual implements AncientFxDirector.Effect {
     private static final float MIN_ANGLE = .0045f;
 
     private AncientSpellFx event;
+    private FxFeedback.Assembly wand;
+    private Vec3 launch;
     private long lastTick = Long.MIN_VALUE;
     private int ink = 0xC64BC6;
 
     @Override
     public void onEvent(ClientLevel level, AncientSpellFx next) {
-        if (next.phase() != AncientSpellFx.Phase.PULSE) return;
+        if (event != null || next.phase() != AncientSpellFx.Phase.PULSE) return;
         event = next;
+        wand = FxFeedback.Assembly.capture(level, event);
         ink = MagicInkTable.get(next.spell().ink()).rgb();
     }
 
     private double length() { return event.a().distanceTo(event.b()); }
+
+    // Follow the original assembly only during compression. Both paths and the bubbles use
+    // the last visible tip, even when the caster turns or equips another wand after release.
+    private void validateWand(ClientLevel level) {
+        if (wand != null && (!(level.getEntity(event.casterId()) instanceof LivingEntity owner)
+                || !owner.isAlive() || !wand.matches(owner.getItemInHand(event.hand()), event))) {
+            wand = null;
+            launch = null;
+        }
+    }
+
+    static float opening(double travel, double length) {
+        return smooth((float) (travel / Math.max(.001, Math.min(3, length))));
+    }
+
+    static Vec3 front(Vec3 origin, Vec3 axis, double travel, Vec3 tip, double length) {
+        Vec3 center = origin.add(axis.scale(travel));
+        if (tip == null || travel >= length) return center;
+        Vec3 offset = tip.subtract(origin);
+        // Smoothstep's maximum slope is 1.5. Extend only the center blend after a sprint,
+        // so the front cannot double back while the width still opens over three blocks.
+        double needed = 1.5 * offset.dot(axis);
+        double join = Math.min(length, Math.max(3, needed));
+        if (travel >= join) return center;
+        float blend = smooth((float) (travel / join));
+        if (needed > length) return tip.lerp(origin.add(axis.scale(length)), blend);
+        return center.add(offset.scale(1 - blend));
+    }
 
     /** 浪头抵达终点的 tick（与第01轮前的气泡时序一致）。 */
     private int arrival() { return (int) CHARGE + (int) Math.ceil(length()); }
@@ -82,13 +113,17 @@ final class AncientFrenzyWaveVisual implements AncientFxDirector.Effect {
         long now = level.getGameTime();
         int elapsed = (int) (now - event.worldTick());
         if (elapsed >= arrival() + (int) RESIDUE) return false;
+        if (elapsed < CHARGE) validateWand(level);
         if (elapsed < CHARGE || elapsed > arrival() || now == lastTick) return true;
         lastTick = now;
         Vec3 path = event.b().subtract(event.a());
         double length = path.length();
         if (length < 1e-3) return true;
         Vec3 axis = path.scale(1 / length);
-        Vec3 at = event.a().add(axis.scale(Math.min(elapsed - CHARGE, length)));
+        double travel = Math.min(elapsed - CHARGE, length);
+        float open = opening(travel, length);
+        if (launch == null && open < 1) return true;
+        Vec3 at = front(event.a(), axis, travel, launch, length);
         float detail = ClientVisualBudget.detailScale(level, at);
         if (detail <= .5f) return true;
         // 浪头每 tick 2 颗气泡，抵达终点溅 8 颗；位置按实例与 tick 确定。
@@ -97,7 +132,8 @@ final class AncientFrenzyWaveVisual implements AncientFxDirector.Effect {
         Random random = new Random(now ^ event.instance());
         Vec3 side = AncientFieldBrush.side(axis);
         for (int index = 0; index < bubbles; index++) {
-            Vec3 point = at.add(side.scale(random.nextDouble() * 4 - 2)).add(0, -.35 + .5 * random.nextDouble(), 0);
+            Vec3 point = at.add(side.scale((random.nextDouble() * 4 - 2) * open))
+                    .add(0, (-.35 + .5 * random.nextDouble()) * open, 0);
             if (!AkaishiMagicParticles.allowLocal(level, point.x, point.y, point.z)) break;
             var mote = Minecraft.getInstance().particleEngine.createParticle(
                     AkaishiMagicParticles.options(event.spell().source(), event.spell().ink(), SpellCarrierForm.ORB, ink),
@@ -121,9 +157,15 @@ final class AncientFrenzyWaveVisual implements AncientFxDirector.Effect {
         if (age >= (custom ? CHARGE + length + RESIDUE : 10 + Math.ceil(length))) return;
         PoseStack pose = frame.poseStack();
         Vec3 origin = event.a();
-        Vec3 outlet = origin;
-        if (level.getEntity(event.casterId()) instanceof LivingEntity caster)
-            outlet = FxAnchor.outlet(level, caster, event.hand(), pose, frame.projection(), camera, partial);
+        if (age < CHARGE) {
+            validateWand(level);
+            if (wand == null) return;
+            Vec3 tip = wand.sample(level, event, frame);
+            if (tip == null) return;
+            launch = tip;
+        }
+        if (launch == null && age - CHARGE < Math.min(3, length)) return;
+        Vec3 outlet = launch == null ? origin : launch;
         Matrix4f view = new Matrix4f(pose.last().pose());
         pose.pushPose();
         try {
@@ -133,8 +175,8 @@ final class AncientFrenzyWaveVisual implements AncientFxDirector.Effect {
                 AncientActionRecipes.wave(brush, age, outlet.subtract(origin), event.b().subtract(origin));
                 return;
             }
-            if (age < CHARGE) charge(brush, age, outlet.subtract(origin));
-            else wave(buffers, view, camera, age, detail, length);
+            float reveal = charge(brush, age, outlet.subtract(origin));
+            if (reveal > 0) wave(buffers, view, camera, age, detail, length, reveal);
         } finally {
             pose.popPose();
         }
@@ -142,31 +184,45 @@ final class AncientFrenzyWaveVisual implements AncientFxDirector.Effect {
 
     // ==================== 起手药剂球 ====================
 
-    /** 0–4t：杖端药剂球 r .25（品红，非加色体积）内含 3 颗暗紫气泡，第 3–4t 压扁准备展开。 */
-    private void charge(AncientFieldBrush brush, float age, Vec3 outlet) {
-        float grow = smooth(age / 3f);
-        float squash = age > 3 ? 1 - .35f * (age - 3) : 1;
-        brush.orb(outlet, (.1f + .15f * grow) * (2 - squash), (.06f + .19f * grow) * squash, age * .1f, .8f, ink);
-        for (int index = 0; index < 3; index++)
-            brush.crystal(outlet.add(AncientFieldBrush.radial(index * 2.094 + age * .25, .12 + .04 * grow, .03)),
-                    .05f, .05f, 0, brush.shade, .7f);
+    /** Both material paths dissolve the vial into the actual stationary crest before it starts moving. */
+    static float charge(AncientFieldBrush brush, float age, Vec3 outlet) {
+        if (age >= CHARGE) return 1;
+        if (outlet == null) return 0;
+        float distance = brush.pose.last().pose()
+                .transformPosition((float) outlet.x, (float) outlet.y, (float) outlet.z, new Vector3f()).length();
+        float scale = .46f + .54f * smooth((distance - 1.1f) / 1.6f);
+        float grow = smooth(age / 2.6f);
+        float reveal = smooth((age - 2.4f) / (CHARGE - 2.4f));
+        float radius = (.115f + .135f * grow) * scale;
+        float height = radius * (1 - .72f * reveal);
+        float opacity = (.40f + .20f * scale) * (1 - reveal);
+        if (opacity > .005f) {
+            brush.orb(outlet, radius * (1 + .32f * reveal), height, age * .1f, opacity, brush.ink);
+            for (int i = 0; i < 3; i++) {
+                double angle = i * (Math.PI * 2 / 3) + age * .42;
+                Vec3 glint = outlet.add(AncientFieldBrush.radial(angle, .8 * radius, .52 * height));
+                brush.crystal(glint, radius * .18f, height * .26f, 0, i == 0 ? LIGHT : brush.rim, opacity);
+            }
+        }
+        return reveal;
     }
 
     // ==================== 浪头 ====================
 
-    private void wave(MultiBufferSource buffers, Matrix4f view, Vec3 camera, float age, float detail, double length) {
+    private void wave(MultiBufferSource buffers, Matrix4f view, Vec3 camera, float age, float detail,
+                      double length, float reveal) {
         if (length < .05) return;
         Vec3 a = event.a();
         Vec3 axis = event.b().subtract(a).scale(1 / length);
         Vec3 side = AncientFieldBrush.side(axis);
         Vec3 fwd = UP.cross(side).normalize();
-        float run = age - CHARGE;
+        float run = Math.max(0, age - CHARGE);
         double travel = Math.min(length, run);
-        float open = smooth(run / 3f);
+        float open = opening(travel, length);
         float collapse = Mth.clamp((float) (run - length) / COLLAPSE, 0, 1);
         float settle = Mth.clamp((float) (run - length) / RESIDUE, 0, 1);
         double seconds = ClientVisualClock.worldSeconds();
-        Vec3 center = a.add(axis.scale(travel));
+        Vec3 center = front(a, axis, travel, launch, length);
 
         // 1) 贴地残液（非加色）：紧随浪后 1.5 格；抵达后终点残液 16t 淡出。
         if (detail > .5f) {
@@ -179,7 +235,7 @@ final class AncientFrenzyWaveVisual implements AncientFxDirector.Effect {
         if (collapse >= 1) return;
 
         // 2) 三层浪体（非加色），按相机一侧从远到近。
-        float fade = 1 - smooth((collapse - .5f) * 2);
+        float fade = reveal * (1 - smooth((collapse - .5f) * 2));
         VertexConsumer body = buffers.getBuffer(material(ForbiddenVisualMaterials.FRENZY_BODY));
         int rows = detail <= .5f ? 2 : 3;
         boolean cameraAhead = camera.subtract(center).dot(fwd) > 0;
@@ -212,19 +268,20 @@ final class AncientFrenzyWaveVisual implements AncientFxDirector.Effect {
     private Vec3[] row(VertexConsumer out, Matrix4f view, Vec3 camera, Vec3 center, Vec3 side, Vec3 fwd, int row,
                        float open, float collapse, double seconds, float detail, float fade) {
         int across = detail < .72f ? 10 : 16, rise = detail < .72f ? 3 : 5;
-        float half = ROW_WIDTH[row] * .5f * (.3f + .7f * open);
+        float half = ROW_WIDTH[row] * .5f * (.135f + .865f * open);
         float alpha = ROW_ALPHA[row] * fade;
-        Vec3 base = center.add(fwd.scale(-ROW_GAP * row));
+        Vec3 base = center.add(fwd.scale(-ROW_GAP * row * open));
         Vec3[][] grid = new Vec3[across + 1][rise + 1];
         for (int i = 0; i <= across; i++) {
             double x = (double) i / across * 2 - 1, meters = x * half;
             double crest = HEIGHT * ROW_HEIGHT[row] * open * (1 - .28 * x * x) * (1 - .8 * collapse)
-                    + .12 * Math.sin(meters * 1.6 + seconds * 4) * (1 - collapse);
-            crest = Math.max(.08, crest);
+                    + .12 * Math.sin(meters * 1.6 + seconds * 4) * (1 - collapse) * open;
+            crest = Math.max(.08, crest + .16 * (1 - open));
             for (int j = 0; j <= rise; j++) {
                 double v = (double) j / rise;
                 double curl = (CURL + .9 * collapse) * Math.pow(v, 2.2) * (1 - .4 * x * x) + .12 * v;
-                grid[i][j] = base.add(side.scale(meters)).add(UP.scale(BOTTOM + crest * v)).add(fwd.scale(curl));
+                grid[i][j] = base.add(side.scale(meters))
+                        .add(UP.scale(BOTTOM * open - .08 * (1 - open) + crest * v)).add(fwd.scale(curl * open));
             }
         }
         for (int i = 0; i < across; i++) {

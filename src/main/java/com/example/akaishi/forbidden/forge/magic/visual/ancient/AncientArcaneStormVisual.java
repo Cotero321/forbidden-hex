@@ -157,7 +157,7 @@ final class AncientArcaneStormVisual implements AncientFxDirector.Effect {
             pose.translate(origin.x - camera.x, origin.y - camera.y, origin.z - camera.z);
             var brush = new AncientFieldBrush(pose, buffers, ink, detail, frame.camera().rotation());
             float age = (event.flags() & 65535) + elapsed;
-            AncientGroundRecipes.paint(brush, event, cue, age, elapsed, event.b().subtract(origin), camera.distanceTo(origin));
+            AncientGroundRecipes.paint(brush, event, cue, age, elapsed);
             if (cue == Cue.FIELD) {
                 Vec3 last = null;
                 for (var sample : trail.samples()) {

@@ -11,7 +11,6 @@ import com.example.akaishi.forbidden.magic.visual.SpellCarrierForm;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.example.akaishi.forbidden.visual.api.client.ClientVisualBudget;
-import com.example.akaishi.forbidden.visual.api.client.FxAnchor;
 import com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry;
 import com.example.akaishi.forbidden.visual.api.client.geometry.VolumeGeometry;
 import com.example.akaishi.forbidden.visual.api.client.render.ClientVisualShaders;
@@ -21,7 +20,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.util.Mth;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 import com.example.akaishi.forbidden.visual.api.client.render.PostCompositeLayer;
 import org.joml.Matrix4f;
@@ -53,9 +51,11 @@ final class AncientDisintegrationVisual implements AncientFxDirector.Effect {
     private static final int MAX_PULSES = 10;
 
     private AncientSpellFx pulse;
+    private FxFeedback.Assembly assembly;
     private Vec3 previousAxis;
     private long stop = Long.MAX_VALUE;
     private long emitted = Long.MIN_VALUE;
+    private Vec3 source;
     private long firstPulse = Long.MIN_VALUE;
     private int pulses;
     private int ink = 0x7A6FE8;
@@ -69,12 +69,15 @@ final class AncientDisintegrationVisual implements AncientFxDirector.Effect {
     @Override
     public void onEvent(ClientLevel level, AncientSpellFx event) {
         if (event.phase() == AncientSpellFx.Phase.STOP || event.phase() == AncientSpellFx.Phase.END) {
-            stop = Math.min(stop, event.worldTick());
+            stop = Math.min(stop, Math.min(event.worldTick(), level.getGameTime()));
         } else if (event.phase() == AncientSpellFx.Phase.PULSE && stop == Long.MAX_VALUE) {
             previousAxis = pulse == null ? null : pulse.b().subtract(pulse.a()).normalize();
             pulse = event;
             pulses = Math.min(pulses + 1, MAX_PULSES);
-            if (firstPulse == Long.MIN_VALUE) firstPulse = event.worldTick();
+            if (firstPulse == Long.MIN_VALUE) {
+                firstPulse = event.worldTick();
+                assembly = FxFeedback.Assembly.capture(level, event);
+            }
             ink = MagicInkTable.get(event.spell().ink()).rgb();
         }
     }
@@ -84,7 +87,7 @@ final class AncientDisintegrationVisual implements AncientFxDirector.Effect {
         if (pulse == null) return false;
         long now = level.getGameTime();
         if (now >= expiry() + (long) CLOSE_TICKS) return false;
-        if (now >= expiry() || now < pulse.worldTick() || emitted == now) return true;
+        if (stop != Long.MAX_VALUE || now >= expiry() || now < pulse.worldTick() || emitted == now) return true;
         emitted = now;
         if (now != pulse.worldTick()) return true;
         Vec3 point = pulse.b();
@@ -124,13 +127,12 @@ final class AncientDisintegrationVisual implements AncientFxDirector.Effect {
         if (age < 0 || closing >= 1 || detail <= 0) return;
 
         PoseStack pose = frame.poseStack();
-        Vec3 source = pulse.a();
-        boolean firstPerson = false;
-        if (level.getEntity(pulse.casterId()) instanceof LivingEntity caster) {
-            source = FxAnchor.outlet(level, caster, pulse.hand(), pose, frame.projection(), camera, partial);
-            var minecraft = Minecraft.getInstance();
-            firstPerson = caster == minecraft.player && minecraft.options.getCameraType().isFirstPerson();
-        }
+        boolean feeding = stop == Long.MAX_VALUE && now < expiry();
+        if (feeding) source = assembly == null ? null : assembly.sample(level, pulse, frame);
+        if (source == null) return;
+        var minecraft = Minecraft.getInstance();
+        boolean firstPerson = minecraft.player != null && minecraft.player.getId() == pulse.casterId()
+                && minecraft.getCameraEntity() == minecraft.player && minecraft.options.getCameraType().isFirstPerson();
         Vec3 delta = steered(age).subtract(source).scale(1 - FxEnvelope.smooth((closing - .5f) * 2));
         double length = delta.length();
         if (length < .05) return;
@@ -160,7 +162,7 @@ final class AncientDisintegrationVisual implements AncientFxDirector.Effect {
             }
             float sigilSize = (firstPerson ? .2f : .34f) * open * fade * (1 + .08f * (float) Math.sin(now * .6));
             sigil(buffers, pose, camera, source, axis, sigilSize, .85f * fade * open, now, custom);
-            if (closing <= 0 && contact) {
+            if (feeding && contact) {
                 Vec3 toCamera = camera.subtract(tip);
                 Vec3 at = toCamera.lengthSqr() > 1e-4 ? tip.add(toCamera.normalize().scale(.12)) : tip;
                 float size = (.5f + .18f * charge) * fade;

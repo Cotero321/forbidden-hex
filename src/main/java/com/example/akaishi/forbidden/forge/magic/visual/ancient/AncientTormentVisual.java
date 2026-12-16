@@ -120,8 +120,7 @@ final class AncientTormentVisual implements AncientFxDirector.Effect {
             var brush = new AncientFieldBrush(pose, buffers, ink, detail, frame.camera().rotation());
             Vec3 end = event.b().subtract(origin);
             if (cue == Cue.THORNS) AncientActionRecipes.paint(brush, event, cue, elapsed, Vec3.ZERO, end);
-            else AncientGroundRecipes.paint(brush, event, cue, (event.flags() & 65535) + elapsed, elapsed, end,
-                    camera.distanceTo(origin));
+            else AncientGroundRecipes.paint(brush, event, cue, (event.flags() & 65535) + elapsed, elapsed);
         } finally {
             pose.popPose();
         }

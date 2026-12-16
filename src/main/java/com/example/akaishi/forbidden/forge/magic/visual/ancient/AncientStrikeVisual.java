@@ -6,16 +6,13 @@ import com.example.akaishi.forbidden.visual.api.trail.VisualTrail;
 import com.example.akaishi.forbidden.magic.ancient.AncientSpell;
 import com.example.akaishi.forbidden.magic.ancient.AncientSpellFx;
 import com.example.akaishi.forbidden.magic.ancient.AncientStrikeFx;
-import com.example.akaishi.forbidden.magic.particle.AkaishiMagicParticles;
 import com.example.akaishi.forbidden.magic.table.MagicInkTable;
-import com.mojang.math.Axis;
+import org.joml.Matrix4f;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 import com.example.akaishi.forbidden.visual.api.client.render.PostCompositeLayer;
-import com.example.akaishi.forbidden.visual.api.client.FxAnchor;
 import com.example.akaishi.forbidden.visual.api.math.FxEnvelope;
 
 public final class AncientStrikeVisual implements AncientFxDirector.Effect {
@@ -27,7 +24,39 @@ public final class AncientStrikeVisual implements AncientFxDirector.Effect {
 
     public static void register() {
         AncientFxDirector.registerSignature(AncientStrikeFx.STRIKE, AncientStrikeVisual::new);
-        AncientFxDirector.registerSignature(AncientStrikeFx.FEEDBACK, FxFeedback::new);
+        AncientFxDirector.registerSignature(AncientStrikeFx.FEEDBACK, Resistance::new);
+    }
+
+    /** A rejected action has a point but no hit normal, movement, or successful spell effect. */
+    private static final class Resistance implements AncientFxDirector.Effect {
+        private AncientSpellFx event;
+
+        @Override public void onEvent(ClientLevel level, AncientSpellFx packet) { event = packet; }
+
+        @Override public boolean tick(ClientLevel level) {
+            return level.getGameTime() - event.worldTick() < 4;
+        }
+
+        @Override public void render(ClientLevel level, PostCompositeLayer.Frame frame, MultiBufferSource.BufferSource buffers) {
+            float age = level.getGameTime() - event.worldTick() + frame.partialTick();
+            if (age < 0 || age >= 4 || ClientVisualBudget.detailScale(level, event.a()) <= 0) return;
+            Vec3 eye = frame.camera().getPosition();
+            // The server sends the chest, inside the target. Stay on that ray and keep scene depth.
+            Vec3 point = event.a();
+            if (level.getEntity(event.targetId()) instanceof LivingEntity target && target.getBoundingBox().contains(point)) {
+                point = target.getBoundingBox().inflate(Math.min(.19, target.getBbWidth() * .32))
+                        .clip(eye, point).orElse(point);
+            }
+            float size = Math.min(.26f, (float) point.distanceTo(eye) * .08f);
+            float split = FxEnvelope.smooth(age / 3.5f);
+            var center = AncientPrism.face(frame.poseStack().last().pose(), eye, point);
+            var out = AncientPrism.glass(buffers);
+            for (int s = -1; s <= 1; s += 2) {
+                var at = new Matrix4f(center).translate(s * size * (.64f + .74f * split), 0, 0)
+                        .rotateZ(s * (.19f + .44f * split)).scale(s * .52f, 1, 1);
+                AncientPrism.GALE.stamp(out, at, size, .86f * (1 - split), 0xF4E2BA);
+            }
+        }
     }
 
     @Override public void onEvent(ClientLevel level, AncientSpellFx packet) {
@@ -86,23 +115,22 @@ public final class AncientStrikeVisual implements AncientFxDirector.Effect {
                 loosen(brush, target, camera, partial, age, event.worldTick());
             return;
         }
-        var caster = level.getEntity(event.casterId());
-        Vec3 outlet = caster instanceof LivingEntity living ? FxAnchor.outlet(level, living, event.hand(), frame.poseStack(),
-                frame.projection(), camera, partial).subtract(camera) : null;
+        Vec3 outletWorld = FxFeedback.launchOutlet(level, event, frame);
+        Vec3 outlet = outletWorld == null ? null : outletWorld.subtract(camera);
         if (event.spell() == AncientSpell.ARMOR_SPLINTER) {
             // I09：着色器可用时走专用写法（世界坐标），否则回到原 splinter。
-            if (!AncientArmorSplinterVisual.strike(frame, buffers, event, outlet == null ? null : outlet.add(camera),
+            if (!AncientArmorSplinterVisual.strike(frame, buffers, event, outletWorld,
                     event.a(), age, detail, ink))
                 splinter(brush, outlet, impact, age);
             return;
         }
-        Vec3 outletWorld = outlet == null ? null : outlet.add(camera);
         if (event.spell() == AncientSpell.BIND_FEET) {
             // I10 藤线：着色器可用时走专用写法，否则回到原细线。
             if (AncientBindVineVisual.strike(frame, buffers, event, outletWorld, event.a(), age, ink)) return;
         } else if (event.spell() == AncientSpell.REPULSE || event.spell() == AncientSpell.PULL) {
             // I07/I08：着色器可用时走专用写法，否则回到原细线、推波/箭纹与风线。
-            if (AncientGustStrikeVisual.render(frame, buffers, event, outletWorld, gustPath(target, partial),
+            if (AncientGustStrikeVisual.render(frame, buffers, event, outletWorld,
+                    moving() && !detached ? gustPath(target, partial) : java.util.List.of(),
                     moving() && !detached, target == null ? .6f : target.getBbWidth(), age, detail, ink))
                 return;
         }
@@ -207,7 +235,7 @@ public final class AncientStrikeVisual implements AncientFxDirector.Effect {
         Vec3 across = axis.cross(from);
         across = across.lengthSqr() < 1e-8 ? AncientFieldBrush.side(axis) : across.normalize();
         Vec3 middle = from.lerp(to, .5);
-        var matrix = new org.joml.Matrix4f(brush.pose.last().pose()).translate((float) middle.x, (float) middle.y, (float) middle.z);
+        var matrix = new Matrix4f(brush.pose.last().pose()).translate((float) middle.x, (float) middle.y, (float) middle.z);
         EnergyGeometry.texturedRibbon(brush.buffers.getBuffer(EnergyGeometry.energyType()), matrix, (float)axis.x, (float)axis.y, (float)axis.z,
                 (float)across.x, (float)across.y, (float)across.z, (float)length / 2, width / 2, alpha,
                 (rgb >> 16 & 255) / 255f, (rgb >> 8 & 255) / 255f, (rgb & 255) / 255f);

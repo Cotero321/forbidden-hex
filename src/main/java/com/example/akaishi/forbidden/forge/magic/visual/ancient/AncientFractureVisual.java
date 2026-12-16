@@ -55,7 +55,7 @@ final class AncientFractureVisual {
         float radius = event.p0();
         core = event.spell() == CORE_ERUPTION;
         Vec3 origin = event.a();
-        // The warning and its separate pulse have different packet IDs, but use the same ground layout.
+        // Keep the layout stable across terrain refreshes and the separate core warning and eruption.
         var shape = new Random(origin.hashCode() * 31L + event.casterId());
         double rotation = shape.nextDouble() * Math.PI * 2;
         Vec3 center = floor(level, origin, Vec3.ZERO, 0);
@@ -127,6 +127,7 @@ final class AncientFractureVisual {
 
     private static Vec3 floor(ClientLevel level, Vec3 origin, Vec3 flat, double previousY) {
         Vec3 at = origin.add(flat.x, previousY, flat.z);
+        if (!level.hasChunkAt(BlockPos.containing(at))) return null;
         BlockHitResult hit = clip(level, at.add(0, .52, 0), at.add(0, -1.1, 0));
         if (hit.getType() != HitResult.Type.BLOCK || hit.getDirection() != net.minecraft.core.Direction.UP) return null;
         return hit.getLocation().subtract(origin).add(0, FLOOR_OFFSET, 0);
@@ -147,51 +148,64 @@ final class AncientFractureVisual {
             }
             return;
         }
-        if (pulse) return; // The projectile hit supplies the burst. Damage pulses only feed the persistent field.
-        float strength = smooth(age / 7f) * smooth((WITHER_DURATION - age) / 15f);
+        // The bolt owns the only explosion. The same scars persist through every field refresh.
+        float strength = smooth(age / 5f) * smooth((WITHER_DURATION - age) / 13f);
         if (strength <= 0) return;
-        corrosion(brush, age, strength);
+        corrosion(brush, age, strength, pulse ? elapsed : -1);
         for (int i = 0; i < scars.size(); i += brush.detail > .72f ? 3 : 6) {
             Scar scar = scars.get(i);
             float phase = ((age + i * 7) % 28) / 28;
-            float scale = .074f * (1 - .45f * phase);
+            float scale = .084f * (1 - .45f * phase);
             float alpha = strength * smooth(phase * 7) * smooth((1 - phase) * 5);
-            double height = .06 + .69 * (1 - phase * phase);
+            double height = .06 + .54 * (1 - phase * phase);
             rock(brush, scar.root.add(radial(i + phase, .13 * (1 - phase), height)), UP,
                     scale, .13f, age * .12 + i, ASH, alpha, LICHEN);
         }
     }
 
-    private void corrosion(AncientFieldBrush brush, float age, float strength) {
+    private void corrosion(AncientFieldBrush brush, float age, float strength, float pulseAge) {
         var matrix = brush.pose.last().pose();
+        float ash = smooth((age - 101) / 17);
         for (int pass = 0; pass < 2; pass++) {
             boolean luminous = pass == 1;
             var out = brush.buffers.getBuffer(luminous
                     ? VisualFxRenderer.material(VisualMaterials.FLOW_ACCENT, EnergyGeometry.WHITE)
                     : EnergyRenderTypes.volume(true));
             for (Scar scar : scars) {
-                float open = smooth((age - scar.delay) / 12);
+                float open = smooth((age - scar.delay) / 8) * (1 - .55f * ash);
                 if (open <= .01f) continue;
+                // The front moves once, from root to lip, only on the actual field beat.
+                float front = smooth((pulseAge - scar.delay * .39f) / 7);
+                float lift = 4 * front * (1 - front) * (1 - ash);
                 Vec3 end = scar.root.lerp(scar.tip, open);
+                Vec3 shoulder = scar.root.lerp(scar.shoulder, open);
+                Vec3 lip = scar.root.lerp(scar.lip, open);
+                float alpha = strength * open;
                 if (!luminous) {
-                    face(out, matrix, scar.root, end, scar.root.lerp(scar.shoulder, open), CHAR, strength * open * .87f);
-                    face(out, matrix, scar.root, scar.root.lerp(scar.lip, open), end, MOSS, strength * open * .56f);
+                    face(out, matrix, scar.root, end, shoulder, CHAR, alpha * .94f);
+                    face(out, matrix, scar.root, lip, end, ash > .66f ? ASH : MOSS, alpha * .86f);
+                    Vec3 curl = lip.lerp(shoulder, .29).add(0, (.045 + .17 * lift) * alpha, 0);
+                    face(out, matrix, lip, curl, end, LICHEN, alpha * (.58f + .35f * lift));
+                    face(out, matrix, lip, scar.root, curl, ASH, alpha * .85f);
                     continue;
                 }
-                float shimmer = .46f + .29f * (float) Math.cos(age * .22 - scar.delay * .53);
-                Vec3 start = scar.root.lerp(end, .18).add(0, .006, 0);
-                Vec3 edge = scar.root.lerp(scar.shoulder, open * .37).lerp(end, .36).add(0, .006, 0);
-                line(out, matrix, start, edge, .031f, LICHEN, strength * open * shimmer, scar.delay * .18f);
-                if (scar.group % 2 == 0) {
-                    line(out, matrix, edge, end.lerp(edge, .29), .019f, ACID,
-                            strength * open * shimmer * .75f, scar.delay * .18f + .48f);
+                float shimmer = .70f + .13f * (float) Math.cos(age * .22 - scar.delay * .53);
+                float edgeAlpha = alpha * (1 - ash) * shimmer;
+                Vec3 root = scar.root.add(0, .009, 0);
+                Vec3 edge = shoulder.lerp(end, .15).add(0, .009, 0);
+                Vec3 point = end.add(0, .009, 0);
+                line(out, matrix, root, edge, .047f, LICHEN, edgeAlpha, scar.delay * .18f);
+                line(out, matrix, edge, point, .031f, LICHEN, edgeAlpha, scar.delay * .18f + .48f);
+                if (lift > .01f && brush.detail > .5f) {
+                    Vec3 at = edge.lerp(point, front);
+                    line(out, matrix, edge.lerp(at, .43), at, .068f, ACID, alpha * lift, front);
                 }
             }
         }
     }
 
     void particles(ClientLevel level, Vec3 origin, int age, int elapsed, boolean pulse) {
-        if (core ? !pulse || elapsed < 2 || elapsed > 5 : pulse || age < 8 || age > 108 || age % 5 != 0) return;
+        if (core ? !pulse || elapsed < 2 || elapsed > 5 : age < 8 || age > 108 || age % 5 != 0) return;
         float detail = ClientVisualBudget.detailScale(level, origin);
         if (detail <= .5f) return;
         int count = core && detail > .72f ? 2 : 1;

@@ -4,6 +4,7 @@ import com.example.akaishi.forbidden.forge.client.visual.ForbiddenVisualMaterial
 import com.example.akaishi.forbidden.forge.client.visual.ForbiddenVisualShaders;
 import com.example.akaishi.forbidden.magic.ancient.AncientSpell;
 import com.example.akaishi.forbidden.magic.ancient.AncientSpellFx;
+import com.example.akaishi.forbidden.visual.api.math.VisualMath;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.example.akaishi.forbidden.visual.api.client.render.ClientVisualShaders;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -16,20 +17,11 @@ import java.util.List;
 import static com.example.akaishi.forbidden.forge.magic.visual.ancient.AncientStrokes.*;
 
 /**
- * I07 斥退咒 / I08 牵引咒（第01轮重做）。服务端伤害成功后发 STRIKE：a = 目标原胸口，b = a + 目标实际位移；
- * 位移为零（击退抗性满、撞墙）时只画细束。飓墨全加色（gust_lance）。
- * <ul>
- *   <li>细束（模式 0，4t）：出手点 → 目标胸口，1.5t 伸到，全宽 .07，白芯沿线向目标流动；1.5t 起淡出。</li>
- *   <li>斥退推波（模式 1，6t）：原胸口处朝推出方向的前半圆，半径 .3 → 1.2，alpha .75 → 0；
- *       细节 &gt; .5 再加一片竖直半圆，成十字截面，从正后方看也不会压成一条线。</li>
- *   <li>牵引箭纹（模式 2，8t）：3 枚 V 形箭纹，间距 .8，从目标沿连线推向施法者，始终正对相机；离出手点 .5 格内淡出。</li>
- *   <li>风线（模式 3，10t）：沿目标胸口实际轨迹画两条断续风纹（细节 ≤ .5 一条），旧端淡、新端粗。</li>
- * </ul>
- * 目标脱离（超出 8 格或死亡）后与原写法一样只留细束。
- * 着色器不可用时返回 false，{@link AncientStrikeVisual} 回到原 ribbon / arc / chevrons / windLines。
+ * The strike packet carries the pre-move chest and its actual displacement. Only a real move
+ * opens a pressure front or pulls the two strands back towards the wand.
  */
 final class AncientGustStrikeVisual {
-    private static final float BEAM_LIFE = 4, WAVE_LIFE = 6, CHEVRON_LIFE = 8, TRAIL_LIFE = 10;
+    private static final float BEAM_LIFE = 4, WAVE_LIFE = 6, PULL_LIFE = 8, TRAIL_LIFE = 10;
 
     private AncientGustStrikeVisual() { }
 
@@ -42,19 +34,22 @@ final class AncientGustStrikeVisual {
         if (!ClientVisualShaders.available(ForbiddenVisualShaders.GUST_LANCE)) return false;
         if (age < 0) return true;
         Vec3 camera = frame.camera().getPosition();
-        Matrix4f view = new Matrix4f(frame.poseStack().last().pose());
+        Matrix4f view = frame.poseStack().last().pose();
         Vec3 impact = event.a();
         if (outlet != null && age < BEAM_LIFE && outlet.distanceToSqr(impact) > 1e-6)
             beam(buffers, view, camera, outlet, impact, age, ink);
-        if (!moving) return true;
         Vec3 shift = event.b().subtract(impact);
-        Vec3 axis = new Vec3(shift.x, 0, shift.z);
-        if (axis.lengthSqr() < 1e-8) return true;
-        axis = axis.normalize();
+        float half = Math.max(.33f, Math.min(.92f, targetWidth * .57f));
+        if (!moving) {
+            if (shift.lengthSqr() <= 1e-8 && outlet != null && age < BEAM_LIFE)
+                recoil(buffers, view, camera, impact, outlet, half, age, ink);
+            return true;
+        }
+        Vec3 axis = shift.normalize();
         if (event.spell() == AncientSpell.REPULSE && age < WAVE_LIFE)
-            wave(buffers, view, camera, impact, axis, age, detail, ink);
-        else if (event.spell() == AncientSpell.PULL && age < CHEVRON_LIFE && outlet != null)
-            chevrons(buffers, view, camera, impact, outlet, age, ink);
+            wave(buffers, view, camera, impact, event.b(), axis, half, age, ink);
+        else if (event.spell() == AncientSpell.PULL && age < PULL_LIFE && outlet != null)
+            pull(buffers, view, camera, impact, outlet, half, age, detail, ink);
         if (age < TRAIL_LIFE) streaks(buffers, view, camera, path, side(axis), targetWidth, age, detail, ink);
         return true;
     }
@@ -76,33 +71,87 @@ final class AncientGustStrikeVisual {
         ribbon(buffer(buffers, ForbiddenVisualMaterials.GUST_BEAM), view, camera, points, alphas, widths, ink);
     }
 
-    private static void wave(MultiBufferSource buffers, Matrix4f view, Vec3 camera, Vec3 impact, Vec3 axis, float age,
-                             float detail, int ink) {
-        float s = smooth(age / WAVE_LIFE);
-        float r = .3f + .9f * s;
-        float a = .75f * (1 - s) * smooth(age);
-        VertexConsumer out = buffer(buffers, ForbiddenVisualMaterials.GUST_WAVE);
-        Vec3 center = impact.add(axis.scale(.1));
-        panel(out, view, camera, center, side(axis).scale(r), axis.scale(r), a, ink);
-        if (detail > .5f) panel(out, view, camera, center, UP.scale(r * .75), axis.scale(r), a * .7f, ink);
+    private static void recoil(MultiBufferSource buffers, Matrix4f view, Vec3 camera, Vec3 impact, Vec3 outlet,
+                               float half, float age, int ink) {
+        Vec3 axis = impact.subtract(outlet).normalize();
+        if (axis.lengthSqr() < .5) return;
+        float close = smooth((age - 1) / 3);
+        Vec3 at = impact.subtract(axis.scale(half + .06 + .12 * close));
+        Vec3 upright = side(axis).cross(axis);
+        Vec3 across = axis.cross(camera.subtract(impact)).normalize();
+        if (across.lengthSqr() < .1) across = upright;
+        panel(buffer(buffers, ForbiddenVisualMaterials.GUST_WAVE), view, camera, at,
+                across.scale(half * (1.55 - close)), axis.scale(-.27 * (1 - close)),
+                .87f * smooth(age) * (1 - close), ink);
     }
 
-    private static void chevrons(MultiBufferSource buffers, Matrix4f view, Vec3 camera, Vec3 impact, Vec3 outlet,
-                                 float age, int ink) {
+    private static void wave(MultiBufferSource buffers, Matrix4f view, Vec3 camera, Vec3 impact, Vec3 end, Vec3 axis,
+                             float half, float age, int ink) {
+        float travel = smooth((age - .35f) / 4.1f);
+        float alpha = smooth(age / .85f) * (1 - smooth((age - 2.2f) / (WAVE_LIFE - 2.2f)));
+        if (alpha <= .01f) return;
+        Vec3 front = impact.lerp(end, travel);
+        Vec3 across = side(axis), up = across.cross(axis);
+        float radius = half * 1.24f + .7f * smooth(age / 5);
+        double bend = Math.min(.56, impact.distanceTo(end) * .44);
+        panel(buffer(buffers, ForbiddenVisualMaterials.GUST_WAVE), view, camera, front.subtract(axis.scale(bend)),
+                up.scale(radius), axis.scale(bend), .56f * alpha, ink);
+        // Swing three crescents out from the moving pressure front, keeping its axis open.
+        VertexConsumer out = AncientPrism.glass(buffers);
+        float peel = smooth((age - 1.1f) / 4.9f);
+        float lift = .4f + .6f * smooth(age / 1.75f);
+        int color = VisualMath.mixRgb(ink, 0xD2F9FF, .48f);
+        for (int wing = 0; wing < 3; wing++) {
+            double angle = wing * (2 * Math.PI / 3) + .65 * peel;
+            Vec3 radial = across.scale(Math.cos(angle)).add(up.scale(Math.sin(angle)));
+            Vec3 tangent = radial.cross(axis);
+            Vec3 pos = front.add(radial.scale(radius * (.62 + .26 * peel)))
+                    .subtract(axis.scale(bend * (.46 - .27 * peel)));
+            Vec3 edge = radial.scale(.86 - .26 * peel).add(axis.scale(.39 + .51 * peel)).normalize();
+            AncientPrism.GALE.plane(out, view, camera, pos, edge.scale(.69 * radius * lift),
+                    tangent.scale(.88 * radius * lift), alpha, color);
+        }
+    }
+
+    private static void pull(MultiBufferSource buffers, Matrix4f view, Vec3 camera, Vec3 impact, Vec3 outlet,
+                             float half, float age, float detail, int ink) {
         Vec3 toward = outlet.subtract(impact);
-        double distance = toward.length();
-        if (distance < .2) return;
-        toward = toward.scale(1 / distance);
-        VertexConsumer out = buffer(buffers, ForbiddenVisualMaterials.GUST_CHEVRON);
-        for (int index = 0; index < 3; index++) {
-            double along = (distance + 1.6) * age / CHEVRON_LIFE - .8 * index;
-            if (along < 0 || along > distance) continue;
-            Vec3 at = impact.add(toward.scale(along));
-            Vec3 across = toward.cross(camera.subtract(at));
-            across = across.lengthSqr() < 1e-8 ? side(toward) : across.normalize();
-            float edge = smooth((float) along / .3f) * (1 - smooth((float) (along - (distance - .5)) / .5f));
-            panel(out, view, camera, at, across.scale(.2), toward.scale(.16), .9f * edge * (1 - .4f * age / CHEVRON_LIFE),
-                    ink);
+        double length = toward.length();
+        if (length < .2) return;
+        float front = smooth(age / PULL_LIFE);
+        float back = smooth((age - 2.4f) / (PULL_LIFE - 2.4f));
+        if (front <= back) return;
+        Vec3 axis = toward.scale(1 / length);
+        Vec3 side = side(axis), up = side.cross(axis);
+        VertexConsumer out = buffer(buffers, ForbiddenVisualMaterials.GUST_BEAM);
+        int n = detail > .5f ? 9 : 5;
+        Vec3[] points = new Vec3[n + 1];
+        float[] alphas = new float[n + 1], widths = new float[n + 1];
+        for (int sign = -1; sign <= 1; sign += 2) {
+            for (int i = 0; i <= n; i++) {
+                float t = (float) i / n, u = back + (front - back) * t;
+                double angle = .57 + u * 3.8 + age * .14;
+                double spread = sign * half * (1 - u) * (1.45 - .76 * t * t);
+                points[i] = impact.lerp(outlet, u).add(side.scale(Math.cos(angle) * spread))
+                        .add(up.scale(Math.sin(angle) * spread));
+                alphas[i] = smooth(age) * smooth(t * 3) * (1 - smooth((u - .84f) / .16f));
+                widths[i] = .025f + .071f * t;
+            }
+            ribbon(out, view, camera, points, alphas, widths, ink);
+        }
+        // Hook the leading ends of both ribbons. The last span rolls shut at the real tip.
+        float alpha = smooth(age / 1.25f) * (1 - smooth((front - .73f) / .26f));
+        if (alpha <= .01f) return;
+        var hooks = AncientPrism.glass(buffers);
+        float radius = Math.min(.56f, half * 1.23f) * (1 - .59f * front);
+        double turn = .57 + front * 3.8 + age * .14;
+        Vec3 radial = side.scale(Math.cos(turn)).add(up.scale(Math.sin(turn)));
+        Vec3 head = impact.lerp(outlet, front);
+        for (int sign = -1; sign <= 1; sign += 2) {
+            Vec3 at = head.add(radial.scale(sign * half * (1 - front) * .69));
+            Matrix4f hook = AncientPrism.face(view, camera, at).rotateZ((float) turn + (sign < 0 ? 3.14159f : 0f));
+            AncientPrism.CROOK.stamp(hooks, hook, radius, alpha * near(at, camera),
+                    VisualMath.mixRgb(ink, 0xBAEFFF, sign < 0 ? .72f : .39f));
         }
     }
 
@@ -112,7 +161,7 @@ final class AncientGustStrikeVisual {
         if (n < 1) return;
         float alpha = .7f * (1 - age / TRAIL_LIFE);
         double spread = Math.max(.18, targetWidth * .4);
-        int pale = mix(ink, 0xFFFFFF, .45f);
+        int pale = VisualMath.mixRgb(ink, 0xFFFFFF, .45f);
         int lines = detail <= .5f ? 1 : 2;
         VertexConsumer out = buffer(buffers, ForbiddenVisualMaterials.GUST_STREAK);
         for (int line = 0; line < lines; line++) {
@@ -128,12 +177,5 @@ final class AncientGustStrikeVisual {
             }
             ribbon(out, view, camera, points, alphas, widths, line == 0 ? ink : pale);
         }
-    }
-
-    private static int mix(int a, int b, float t) {
-        int r = Math.round((a >> 16 & 255) + ((b >> 16 & 255) - (a >> 16 & 255)) * t);
-        int g = Math.round((a >> 8 & 255) + ((b >> 8 & 255) - (a >> 8 & 255)) * t);
-        int bl = Math.round((a & 255) + ((b & 255) - (a & 255)) * t);
-        return r << 16 | g << 8 | bl;
     }
 }

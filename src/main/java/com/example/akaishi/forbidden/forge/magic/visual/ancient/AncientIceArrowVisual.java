@@ -6,7 +6,6 @@ import com.example.akaishi.forbidden.magic.ancient.AncientSpellFx;
 import com.example.akaishi.forbidden.magic.particle.AkaishiMagicParticles;
 import com.example.akaishi.forbidden.magic.table.MagicInkTable;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.example.akaishi.forbidden.visual.api.client.FxAnchor;
 import com.example.akaishi.forbidden.visual.api.client.render.ClientVisualShaders;
 import com.example.akaishi.forbidden.visual.api.trail.VisualTrail;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -44,7 +43,7 @@ final class AncientIceArrowVisual {
                 && ClientVisualShaders.available(ForbiddenVisualShaders.SELF_BURST);
     }
 
-    /** outlet 为相对 event.a() 的出手点，与原 bolt 一致。 */
+    /** Both launch and history are in world coordinates, sampled before the pose is translated. */
     static boolean bolt(ClientLevel level, MultiBufferSource buffers, Matrix4f view, Vec3 camera, AncientSpellFx event,
                         VisualTrail trail, Vec3 outlet, float elapsed, float partial, float detail) {
         if (!ready() || event.phase() == AncientSpellFx.Phase.RESIST) return false;
@@ -56,11 +55,9 @@ final class AncientIceArrowVisual {
         if (event.phase() != AncientSpellFx.Phase.BEGIN && event.phase() != AncientSpellFx.Phase.UPDATE) return true;
         Vec3 origin = event.a();
         Vec3 end = event.b().subtract(origin);
-        Vec3 point = event.phase() == AncientSpellFx.Phase.BEGIN ? Vec3.ZERO : end.scale(Mth.clamp(elapsed, 0, 1));
-        if ((event.flags() & 1) == 0) point = FxAnchor.bridge(outlet, point, event.p0() + elapsed);
-        Vec3 head = origin.add(point);
+        Vec3 head = AncientBoltClock.head(event, outlet, elapsed);
         Vec3 axis = end.lengthSqr() < 1e-8 ? new Vec3(0, 0, 1) : end.normalize();
-        if (event.phase() == AncientSpellFx.Phase.UPDATE) trail(level, buffers, view, camera, trail, head, ink, partial, detail);
+        if (event.phase() == AncientSpellFx.Phase.UPDATE) trail(level, buffers, view, camera, trail, event, outlet, head, ink, partial, detail);
         shard(buffer(buffers, ForbiddenVisualMaterials.FROST_SPIKE), view, camera, head, axis, .30, .25, .06, .95f,
                 blend(ink, WHITE, .25f));
         facing(buffer(buffers, ForbiddenVisualMaterials.FROST_GLINT), view, camera, head.add(axis.scale(.27)), .12f,
@@ -69,20 +66,27 @@ final class AncientIceArrowVisual {
     }
 
     private static void trail(ClientLevel level, MultiBufferSource buffers, Matrix4f view, Vec3 camera, VisualTrail trail,
-                              Vec3 head, int ink, float partial, float detail) {
+                              AncientSpellFx event, Vec3 launch, Vec3 head, int ink, float partial, float detail) {
         long now = level.getGameTime();
         List<Vec3> points = new ArrayList<>();
         List<Float> fades = new ArrayList<>(), ages = new ArrayList<>();
+        float root = AncientBoltClock.rootFade(event, launch, now - event.worldTick() + partial);
+        if (root > 0) {
+            points.add(launch);
+            fades.add(root);
+        }
         for (var sample : trail.samples()) {
+            if (sample.tick() >= event.worldTick()) continue; // the head has not reached this segment's end
             float age = now - sample.tick() + partial;
             float fade = 1 - age / 6f;
             if (fade <= 0) continue;
-            points.add(sample.position());
+            points.add(AncientBoltClock.history(event, sample, launch));
             fades.add(fade);
             ages.add(age);
         }
         if (points.isEmpty()) return;
         int samples = points.size();
+        if (samples == 1 && points.get(0).distanceToSqr(head) < 1e-8) return;
         points.add(head);
         fades.add(1f);
         int n = points.size();
@@ -97,9 +101,10 @@ final class AncientIceArrowVisual {
                 widths, AkaishiMagicParticles.photonRgb(ink));
         if (detail <= .5f) return;
         VertexConsumer motes = buffer(buffers, ForbiddenVisualMaterials.FROST_GLINT);
-        for (int i = 0; i < samples; i++) {
-            float age = ages.get(i), fade = fades.get(i);
-            facing(motes, view, camera, points.get(i).add(0, -.025 * age, 0), .045f, age * .3f + i, .45f * fade, WHITE);
+        int firstMote = root > 0 ? 1 : 0;
+        for (int i = firstMote; i < samples; i++) {
+            float age = ages.get(i - firstMote), fade = fades.get(i);
+            facing(motes, view, camera, points.get(i).add(0, -.025 * age, 0), .045f, age * .3f + i - firstMote, .45f * fade, WHITE);
         }
     }
 

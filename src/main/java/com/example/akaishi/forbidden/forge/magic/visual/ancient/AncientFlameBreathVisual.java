@@ -4,7 +4,6 @@ import com.example.akaishi.forbidden.visual.api.client.ClientVisualBudget;
 import com.example.akaishi.forbidden.visual.api.client.render.VisualMaterials;
 import com.example.akaishi.forbidden.visual.api.client.render.VisualRenderTypes;
 import com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry;
-import com.example.akaishi.forbidden.forge.magic.visual.WandTipEffects;
 import com.example.akaishi.forbidden.magic.ancient.AncientSpellFx;
 import com.example.akaishi.forbidden.magic.particle.AkaishiMagicParticles;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -22,7 +21,6 @@ import net.minecraft.world.phys.Vec3;
 import com.example.akaishi.forbidden.visual.api.client.render.PostCompositeLayer;
 import org.joml.Matrix4f;
 import com.example.akaishi.forbidden.forge.client.visual.ForbiddenVisualMaterials;
-import com.example.akaishi.forbidden.visual.api.client.FxAnchor;
 import com.example.akaishi.forbidden.visual.api.math.FxEnvelope;
 
 /** World-space fire tongues. Collision here only clips decorative geometry. */
@@ -38,6 +36,7 @@ final class AncientFlameBreathVisual implements AncientFxDirector.Effect {
     private static final float FIRE_LIFETIME = 11.5f;
 
     private AncientSpellFx pulse;
+    private FxFeedback.Assembly assembly;
     private AncientSpellFx hit;
     private long start;
     private long stop = Long.MAX_VALUE;
@@ -53,10 +52,11 @@ final class AncientFlameBreathVisual implements AncientFxDirector.Effect {
                 if (pulse == null || event.worldTick() >= expiry() + FADE_TICKS || pulse.a().distanceToSqr(event.a()) > 16) {
                     start = event.worldTick();
                     mouth = null;
+                    assembly = FxFeedback.Assembly.capture(level, event);
                 }
                 pulse = event;
             }
-            case STOP, END -> stop = Math.min(stop, event.worldTick());
+            case STOP, END -> stop = Math.min(stop, Math.min(event.worldTick(), level.getGameTime()));
             case HIT -> hit = event;
             default -> { }
         }
@@ -97,14 +97,8 @@ final class AncientFlameBreathVisual implements AncientFxDirector.Effect {
         if (age < 0 || closing >= 1 || detail <= 0) return;
 
         var pose = frame.poseStack();
-        if (closing <= 0) {
-            Vec3 tip = WandTipEffects.worldCrystalTip(level, caster.getUUID(), pulse.hand(),
-                    pose, frame.projection(), camera, partial);
-            var mc = Minecraft.getInstance();
-            if (tip == null && mc.getCameraEntity() == caster && mc.options.getCameraType().isFirstPerson()) return;
-            mouth = tip == null ? FxAnchor.outlet(level, caster, pulse.hand(), pose,
-                    frame.projection(), camera, partial) : tip;
-        }
+        boolean feeding = stop == Long.MAX_VALUE && closing < 0;
+        if (feeding) mouth = assembly == null ? null : assembly.sample(level, pulse, frame);
         if (mouth == null) return;
         Vec3 serverAxis = pulse.b().subtract(pulse.a());
         Vec3 span = pulse.b().subtract(mouth);
@@ -121,8 +115,9 @@ final class AncientFlameBreathVisual implements AncientFxDirector.Effect {
         var atlas = Minecraft.getInstance().getTextureAtlas(TextureAtlas.LOCATION_BLOCKS);
         var first = atlas.apply(FIRE_A);
         var second = atlas.apply(FIRE_B);
-        float releaseAge = closing * FADE_TICKS;
-        float lastEmission = age - Math.max(0, releaseAge);
+        // Freeze the last eligible birth at shutdown. Partial ticks must not admit
+        // a new ember on the boundary, even when STOP arrived ahead of the local clock.
+        float lastEmission = feeding ? age : Math.nextDown((float) (expiry() - start));
         boolean detailed = detail > .5f;
         int count = detailed ? BEARINGS.length : 3;
         float surge = 1f - FxEnvelope.smooth((level.getGameTime() - pulse.worldTick() + partial) / 4);
@@ -177,7 +172,7 @@ final class AncientFlameBreathVisual implements AncientFxDirector.Effect {
             }
         }
         // A short physical flame attached to the crown while the stream is fed.
-        if (closing <= 0) {
+        if (feeding) {
             double height = laneTip(level, caster, axis, distance);
             if (height > .06) {
                 float root = FxEnvelope.smooth((age + .6f) / 1.8f);

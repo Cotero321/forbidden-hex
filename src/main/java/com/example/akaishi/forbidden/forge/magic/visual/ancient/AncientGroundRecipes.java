@@ -3,7 +3,6 @@ package com.example.akaishi.forbidden.forge.magic.visual.ancient;
 import com.example.akaishi.forbidden.magic.ancient.AncientFields.Cue;
 import com.example.akaishi.forbidden.magic.ancient.AncientSpellFx;
 import com.example.akaishi.forbidden.magic.visual.SpellCircleAnimation;
-import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 
 import static com.example.akaishi.forbidden.forge.magic.visual.ancient.AncientFieldBrush.*;
@@ -14,10 +13,10 @@ final class AncientGroundRecipes {
 
     private AncientGroundRecipes() { }
 
-    static void paint(AncientFieldBrush brush, AncientSpellFx event, Cue cue, float age, float elapsed, Vec3 end, double distance) {
+    static void paint(AncientFieldBrush brush, AncientSpellFx event, Cue cue, float age, float elapsed) {
         float radius = event.p0();
         if (cue == Cue.FIELD_PULSE) {
-            pulse(brush, event, elapsed, end);
+            pulse(brush, event, elapsed);
             return;
         }
         if (cue == Cue.FINISH) {
@@ -26,26 +25,6 @@ final class AncientGroundRecipes {
             return;
         }
         switch (event.spell()) {
-            case METEOR -> {
-                if (age < event.p1()) {
-                    if (distance <= 48) {
-                        ritual(brush, 4, radius, age, .75f);
-                        brush.ring(GROUND.add(0, 2.7, 0), radius * .25f, .08f, .55f, brush.rim);
-                    } else if (age < event.p1() - 20) brush.ring(GROUND, radius, .16f, .7f, brush.rim);
-                    float fraction = (age - event.p1() + 20) / 20;
-                    if (fraction >= 0) {
-                        Vec3 center = end.scale(1 - fraction * fraction);
-                        Vec3 tail = center.add(end.normalize().scale(6));
-                        brush.tube(center, tail, .6f, .012f, brush.ink, .50f);
-                        brush.tube(center, tail, .15f, .005f, CORE, .70f);
-                        brush.crystal(center, .75f, .82f, age * 9, brush.ink, .48f);
-                        brush.crystal(center, .60f, .70f, age * 9, brush.shade, .85f);
-                    }
-                } else {
-                    brush.ring(GROUND, radius, radius, .16f, brush.shade);
-                    cracks(brush, radius, event.instance(), .6f);
-                }
-            }
             case FROST_TRAP -> {
                 float rime = .45f + .15f * (float) Math.cos(age * Math.PI / 20);
                 brush.ring(GROUND, radius, .075f, brush.shaded ? Math.max(.8f, rime) : rime, brush.rim);
@@ -72,7 +51,7 @@ final class AncientGroundRecipes {
         }
     }
 
-    private static void pulse(AncientFieldBrush brush, AncientSpellFx event, float elapsed, Vec3 end) {
+    private static void pulse(AncientFieldBrush brush, AncientSpellFx event, float elapsed) {
         float radius = event.p0();
         float fade = Math.max(0, 1 - elapsed / 10);
         switch (event.spell()) {
@@ -102,14 +81,6 @@ final class AncientGroundRecipes {
         }
     }
 
-    private static void cracks(AncientFieldBrush brush, float radius, int seed, float alpha) {
-        for (int arm = 0; arm < 6; arm++) {
-            double angle = arm * Math.PI / 3 + seed * .63;
-            Vec3 middle = radial(angle + .24 * (arm % 2 == 0 ? 1 : -1), radius * .52, .06);
-            brush.tube(GROUND, middle, .065f, .04f, brush.ink, alpha);
-            brush.tube(middle, radial(angle, radius, .06), .04f, .008f, brush.rim, alpha);
-        }
-    }
 
     private static void spikes(AncientFieldBrush brush, int count, float radius, float height, double angle) {
         for (int index = 0; index < count; index++)

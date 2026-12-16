@@ -37,7 +37,12 @@ final class AncientActions {
                 Vec3 where = AncientFields.ground(caster, 16);
                 yield where == null || !AncientFields.room(caster, 1) ? null : () -> AncientFields.launch(caster, spell, power, where, hand);
             }
-            case FROST_TRAP, CORE_ERUPTION, THUNDERCLOUD, MAGMA_RIFT, HEALING_FIELD, METEOR, GRAVITY_WELL,
+            case METEOR -> {
+                var hit = AncientFields.groundHit(caster, spell.aimedFieldRange());
+                yield hit == null || !AncientFields.room(caster, 1) ? null
+                        : () -> AncientFields.placeMeteor(caster, hit, power, hand);
+            }
+            case FROST_TRAP, CORE_ERUPTION, THUNDERCLOUD, MAGMA_RIFT, HEALING_FIELD, GRAVITY_WELL,
                     SANCTUARY, TORMENT, ARCANE_STORM -> {
                 var aim = spell == AncientSpell.ARCANE_STORM ? AncientTargeting.aimed(caster, spell.aimedTargetRange()) : null;
                 Vec3 where = switch (spell) {
@@ -127,7 +132,6 @@ final class AncientActions {
                     else for (var enemy : enemies) if (AncientFields.hit(caster, enemy, spell, 8 * power))
                         AncientStatuses.apply(caster, spell, enemy, power);
                     if (spell == AncientSpell.HEALING_BANE) action(caster, spell, hand, point, point, (float) radius, 0);
-                    else burst(caster, spell, point, point, (float) radius, AncientCastFx.Kind.WARD);
                 };
             }
             case FLOATING_LIGHT -> () -> AncientTerrain.floatingLight(caster, power);
@@ -137,7 +141,7 @@ final class AncientActions {
             case IMPERIUS -> {
                 var victim = AncientTargeting.aimed(caster, 16);
                 yield victim instanceof Mob mob && AncientMinions.controllable(mob) && mob.getMaxHealth() <= 40 * power
-                        ? () -> AncientMinions.control(caster, spell, mob, power, 160) : null;
+                        ? () -> AncientMinions.control(caster, spell, mob, power, 160, hand) : null;
             }
             case FRENZY_WAVE -> {
                 double length = Math.min(30, 18 * (1 + .5 * p));
@@ -201,7 +205,8 @@ final class AncientActions {
             BlockSnapshot snapshot = BlockSnapshot.create(level.dimension(), level, pos);
             if (level.setBlockAndUpdate(pos, current.setValue(BlockStateProperties.LIT, true))) {
                 if (ForgeEventFactory.onBlockPlace(caster, snapshot, at.getDirection())) snapshot.restore(true, false);
-                else action(caster, AncientSpell.KINDLE, hand, caster.getEyePosition(), at.getLocation(), .04f, 0);
+                // ACTION variant 1 is a confirmed block ignition. Variant 0 is just creature contact.
+                else action(caster, AncientSpell.KINDLE, hand, caster.getEyePosition(), at.getLocation(), .04f, 1);
             }
         };
     }

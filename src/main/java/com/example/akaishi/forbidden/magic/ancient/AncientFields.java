@@ -44,9 +44,11 @@ public final class AncientFields {
         }
     }
 
-    private static boolean paintedBolt(AncientSpell spell) {
+    private static boolean paintedBolt(AncientSpell spell, Vec3 destination, Field prison) {
         return switch (spell) {
             case HOMING_MISSILES, ICE_ARROW, DRAGON_BOMB, WITHER_BOMB -> true;
+            // Only the delivery starts in the hand. Subsequent darts originate inside the prison.
+            case SOUL_PRISON -> destination != null && prison == null;
             default -> false;
         };
     }
@@ -83,11 +85,19 @@ public final class AncientFields {
                 && list.stream().filter(entry -> entry.owner == owner).count() + count <= OWNER_LIMIT;
     }
 
-    static Vec3 ground(ServerPlayer caster, double range) {
+    record GroundHit(Vec3 point, Direction face) { }
+
+    static GroundHit groundHit(ServerPlayer caster, double range) {
         Vec3 eye = caster.getEyePosition();
         BlockHitResult hit = clip(caster.serverLevel(), caster, eye, eye.add(caster.getLookAngle().scale(range)));
         if (hit.getType() != HitResult.Type.BLOCK || !caster.serverLevel().hasChunkAt(hit.getBlockPos())) return null;
-        return hit.getLocation().add(Vec3.atLowerCornerOf(hit.getDirection().getNormal()).scale(.08));
+        return new GroundHit(hit.getLocation().add(Vec3.atLowerCornerOf(hit.getDirection().getNormal()).scale(.08)),
+                hit.getDirection());
+    }
+
+    static Vec3 ground(ServerPlayer caster, double range) {
+        GroundHit hit = groundHit(caster, range);
+        return hit == null ? null : hit.point();
     }
 
     static BlockHitResult clip(ServerLevel level, ServerPlayer caster, Vec3 from, Vec3 to) {
@@ -216,6 +226,12 @@ public final class AncientFields {
         field.show(caster);
     }
 
+    static void placeMeteor(ServerPlayer caster, GroundHit hit, float power, InteractionHand hand) {
+        var meteor = new Field(caster, AncientSpell.METEOR, hit.point(), null, power, hand, hit.face());
+        add(caster, meteor);
+        meteor.show(caster);
+    }
+
     static void launch(ServerPlayer caster, AncientSpell spell, float power, Vec3 ground) {
         launch(caster, spell, power, ground, InteractionHand.MAIN_HAND);
     }
@@ -226,7 +242,7 @@ public final class AncientFields {
             var bolt = new Bolt(caster, spell, eye, ground.subtract(eye).normalize(), null, ground, power);
             bolt.hand = hand;
             add(caster, bolt);
-            if (paintedBolt(spell)) bolt.signal(caster.serverLevel(), AncientSpellFx.Phase.BEGIN, eye, eye.add(bolt.direction), -1);
+            if (bolt.missileId != 0) bolt.signal(caster.serverLevel(), AncientSpellFx.Phase.BEGIN, eye, eye.add(bolt.direction), -1);
         } else if (spell == AncientSpell.HOMING_MISSILES) {
             Vec3 side = look.cross(new Vec3(0, 1, 0)).normalize();
             var aim = AncientTargeting.aimed(caster, 16);
@@ -241,7 +257,7 @@ public final class AncientFields {
             var bolt = new Bolt(caster, spell, eye, look, null, null, power);
             bolt.hand = hand;
             add(caster, bolt);
-            if (paintedBolt(spell)) bolt.signal(caster.serverLevel(), AncientSpellFx.Phase.BEGIN, eye, eye.add(look), -1);
+            if (bolt.missileId != 0) bolt.signal(caster.serverLevel(), AncientSpellFx.Phase.BEGIN, eye, eye.add(look), -1);
         }
     }
 
@@ -250,7 +266,7 @@ public final class AncientFields {
         bolt.reflected = true;
         bolt.damage = amount;
         add(caster, bolt);
-        if (paintedBolt(spell))
+        if (bolt.missileId != 0)
             bolt.signal(caster.serverLevel(), AncientSpellFx.Phase.BEGIN, bolt.position, bolt.position.add(direction), -1);
     }
 
@@ -351,7 +367,7 @@ public final class AncientFields {
             if (!list.contains(entry)) continue;
             var caster = entry.owner;
             if (caster.level() != level || !caster.isAlive() || caster.hasDisconnected() || !entry.step(caster)) {
-                if (entry instanceof Bolt bolt && paintedBolt(bolt.spell)) {
+                if (entry instanceof Bolt bolt && bolt.missileId != 0) {
                     if (!bolt.terminal) bolt.signal(level, bolt.age > 40 ? AncientSpellFx.Phase.FAIL : AncientSpellFx.Phase.STOP,
                             bolt.position, bolt.position, -1);
                 } else entry.finish(level);
@@ -449,7 +465,7 @@ public final class AncientFields {
              float power, Field prison) {
             super(caster, spell, at, power);
             this.direction = direction;
-            this.missileId = paintedBolt(spell) ? AncientSpellFx.nextInstance() : 0;
+            this.missileId = paintedBolt(spell, destination, prison) ? AncientSpellFx.nextInstance() : 0;
             this.target = target == null ? null : target.getUUID();
             this.destination = destination;
             this.prison = prison;
@@ -488,14 +504,14 @@ public final class AncientFields {
                 if (damage <= 0) return false;
                 if (first != null) {
                     LivingEntity struck = first.target();
-                    Vec3 normal = paintedBolt(spell) ? entryNormal(struck.getBoundingBox().inflate(.14), first.position()) : null;
+                    Vec3 normal = missileId != 0 ? entryNormal(struck.getBoundingBox().inflate(.14), first.position()) : null;
                     boolean hurt = spell == AncientSpell.HOMING_MISSILES ? sequencedHit(caster, struck, spell, damage) : hit(caster, struck, spell, damage);
                     if (hurt && !reflected && spell == AncientSpell.ICE_ARROW) AncientStatuses.slow(struck, .20, 60);
                     if (prison != null && hurt) {
                         AncientStatuses.slow(struck, .40, 30);
                         if (!boss(struck) && struck instanceof net.minecraft.world.entity.monster.Enemy) prison.marked.computeIfAbsent(struck.getUUID(), unused -> visualId());
                     }
-                    if (paintedBolt(spell)) {
+                    if (missileId != 0) {
                         impact(level, hurt ? AncientSpellFx.Phase.HIT : AncientSpellFx.Phase.RESIST,
                                 first.position(), normal, struck.getId());
                     } else burst(caster, spell, start, struck.getBoundingBox().getCenter(), .4f, 8, AncientCastFx.Kind.TRACE);
@@ -504,7 +520,7 @@ public final class AncientFields {
             }
             position = end;
             if (destination != null && (collision.getType() == HitResult.Type.BLOCK || position.distanceToSqr(destination) < .0001)) {
-                if (paintedBolt(spell)) impact(level, AncientSpellFx.Phase.HIT, position,
+                if (missileId != 0) impact(level, AncientSpellFx.Phase.HIT, position,
                         collision.getType() == HitResult.Type.BLOCK ? Vec3.atLowerCornerOf(collision.getDirection().getNormal()) : direction.scale(-1), -1);
                 if (collision.getType() == HitResult.Type.BLOCK) position = position.subtract(direction.scale(.08));
                 place(caster, spell, position, null, power);
@@ -512,11 +528,11 @@ public final class AncientFields {
             }
             if (collision.getType() == HitResult.Type.BLOCK) {
                 AncientTerrain.hitWall(level, collision.getBlockPos(), collision.getLocation(), collision.getDirection(), damage);
-                if (paintedBolt(spell))
+                if (missileId != 0)
                     impact(level, AncientSpellFx.Phase.HIT, position, Vec3.atLowerCornerOf(collision.getDirection().getNormal()), -1);
                 return false;
             }
-            if (paintedBolt(spell)) signal(level, AncientSpellFx.Phase.UPDATE, start, end, -1);
+            if (missileId != 0) signal(level, AncientSpellFx.Phase.UPDATE, start, end, -1);
             else if ((age & 1) == 1) track(level, spell, id, start, end.add(direction.scale(.7)), .25f, 5, AncientCastFx.Kind.PROJECTILE);
             return true;
         }
@@ -526,19 +542,30 @@ public final class AncientFields {
         final UUID target;
         final Vec3 heading;
         final Vec3 meteorStart;
+        final Direction meteorFace;
         final double radius;
         final int warning;
         final int duration;
         final Map<UUID, Integer> marked = new LinkedHashMap<>();
-        
-
         Field(ServerPlayer caster, AncientSpell spell, Vec3 at, LivingEntity target, float power) {
-            super(caster, spell, at, power);
+            this(caster, spell, at, target, power, InteractionHand.MAIN_HAND, Direction.UP);
+        }
+
+        Field(ServerPlayer caster, AncientSpell spell, Vec3 at, LivingEntity target, float power,
+              InteractionHand hand, Direction meteorFace) {
+            super(caster, spell, at, power, hand);
             this.target = target == null ? null : target.getUUID();
+            this.meteorFace = meteorFace;
             Vec3 look = caster.getLookAngle();
             heading = new Vec3(look.x, 0, look.z).normalize();
             Vec3 away = at.subtract(caster.position()).multiply(1, 0, 1).normalize();
-            meteorStart = at.add((away.lengthSqr() > 0 ? away : heading).scale(6)).add(0, 24, 0);
+            Vec3 run = (away.lengthSqr() > 0 ? away : heading).scale(6);
+            // Keep the approach on the open side of the confirmed plane.
+            meteorStart = switch (meteorFace) {
+                case UP -> at.add(run).add(0, 24, 0);
+                case DOWN -> at.add(run).add(0, -7, 0);
+                default -> at.add(Vec3.atLowerCornerOf(meteorFace.getNormal()).scale(6)).add(0, 20, 0);
+            };
             radius = switch (spell) {
                 case FROST_TRAP -> 1.5;
                 case DRAGON_BOMB, WITHER_BOMB, HEALING_FIELD -> 3;
@@ -571,17 +598,25 @@ public final class AncientFields {
                 default -> position;
             };
             emit(caster.serverLevel(), Cue.FIELD, false, age == 0 ? AncientSpellFx.Phase.BEGIN : AncientSpellFx.Phase.UPDATE,
-                    position, end, -1, (float) radius, warning);
+                    position, end, visualSurface(), (float) radius, warning);
         }
 
         void pulseFx(ServerPlayer caster) {
-            emit(caster.serverLevel(), Cue.FIELD_PULSE, true, AncientSpellFx.Phase.PULSE, position,
+            // A returning meteor shock or advancing wither seam changes the existing field in place.
+            boolean separate = spell != AncientSpell.METEOR && spell != AncientSpell.WITHER_BOMB;
+            emit(caster.serverLevel(), Cue.FIELD_PULSE, separate, AncientSpellFx.Phase.PULSE, position,
                     spell == AncientSpell.MAGMA_RIFT ? position.add(heading.scale(12)) : position,
-                    -1, (float) radius, warning);
+                    visualSurface(), (float) radius, warning);
+        }
+
+        private int visualSurface() {
+            return spell == AncientSpell.METEOR ? AncientSpellFx.meteorSurface(meteorFace) : -1;
         }
 
         @Override void finish(ServerLevel level) {
-            super.finish(level);
+            if (spell == AncientSpell.METEOR && age >= duration)
+                emit(level, Cue.FIELD, false, AncientSpellFx.Phase.END, position, position, -1, 0, 0);
+            else super.finish(level);
             if (spell == AncientSpell.SANCTUARY || spell == AncientSpell.FROST_TRAP && !triggered)
                 emit(level, Cue.FINISH, true, AncientSpellFx.Phase.PULSE, position, position, -1, (float) radius, 0);
         }
@@ -600,7 +635,8 @@ public final class AncientFields {
                 Vec3 next = position.add(vector.normalize().scale(Math.min(.15, vector.length())));
                 if (visible(caster, position, next)) position = next;
             }
-            if (age % (spell == AncientSpell.ARCANE_STORM ? 3 : 20) == 0 && age < duration) show(caster);
+            if (age % (spell == AncientSpell.ARCANE_STORM ? 3 : 20) == 0
+                    && age < (spell == AncientSpell.METEOR ? warning : duration)) show(caster);
             if (spell == AncientSpell.SOUL_PRISON) {
                 var world = caster.serverLevel();
                 var entries = marked.entrySet().iterator();

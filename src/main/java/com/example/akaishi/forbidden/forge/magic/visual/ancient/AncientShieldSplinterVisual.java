@@ -7,7 +7,6 @@ import com.example.akaishi.forbidden.magic.ancient.AncientSpellFx;
 import com.example.akaishi.forbidden.magic.table.MagicInkTable;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.example.akaishi.forbidden.visual.api.client.ClientVisualBudget;
-import com.example.akaishi.forbidden.visual.api.client.FxAnchor;
 import com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry;
 import com.example.akaishi.forbidden.visual.api.client.render.ClientVisualShaders;
 import com.example.akaishi.forbidden.visual.api.client.render.EnergyRenderTypes;
@@ -85,15 +84,9 @@ final class AncientShieldSplinterVisual implements AncientFxDirector.Effect {
             end = target.getPosition(partial).add(0, target.getBbHeight() / 2, 0);
             reach = target.getBbWidth() / 2;
         }
-        Vec3 outlet = event.a();
-        if (level.getEntity(event.casterId()) instanceof LivingEntity caster) {
-            Vec3 tip = FxAnchor.outlet(level, caster, event.hand(), frame.poseStack(), frame.projection(),
-                    camera, partial);
-            if (tip != null) outlet = tip;
-        }
-        Vec3 path = end.subtract(outlet);
-        if (path.lengthSqr() < 1e-4) return;
-        Vec3 root = outlet.add(AncientFieldBrush.side(path.normalize()).scale(stab == 1 ? -.15 : .15));
+        Vec3 outlet = FxFeedback.launchOutlet(level, event, frame);
+        // The target flash is valid even if the casting hand is no longer visible.
+        Vec3 root = outlet == null ? event.a() : outlet;
         Vec3 toTarget = end.subtract(root);
         double distance = toTarget.length();
         if (distance < .05) return;
@@ -113,13 +106,13 @@ final class AncientShieldSplinterVisual implements AncientFxDirector.Effect {
         int glint = mix(ink, GLINT, .45f);
 
         // 1) 非加色：石质刺体、命中裂纹（举盾时不画裂纹）。
-        spike(buffers.getBuffer(material(ForbiddenVisualMaterials.SPLINTER_BODY)), view, camera, root, tip, width,
+        if (outlet != null) spike(buffers.getBuffer(material(ForbiddenVisualMaterials.SPLINTER_BODY)), view, camera, root, tip, width,
                 body, ink);
         if (t >= 0 && !shielded) facing(buffers.getBuffer(material(ForbiddenVisualMaterials.SPLINTER_CRACK)), view,
                 camera, hit, third ? .45f : .32f, spin, .85f * smooth(t / .5f) * (1 - smooth((t - 4) / 5)), ink);
 
         // 2) 加色：暖色亮边、冲击环、盾面贴片。
-        if (detail > .5f) spike(buffers.getBuffer(material(ForbiddenVisualMaterials.SPLINTER_RIM)), view, camera,
+        if (outlet != null && detail > .5f) spike(buffers.getBuffer(material(ForbiddenVisualMaterials.SPLINTER_RIM)), view, camera,
                 root, tip, width * 1.35f, .7f * body, glint);
         if (t < 0) return;
         Vec3 impact = shielded ? plane : hit;

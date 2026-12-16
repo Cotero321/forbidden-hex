@@ -32,7 +32,7 @@ import static com.example.akaishi.forbidden.forge.magic.visual.ancient.AncientSt
  *   <li>掌印（模式 1）：友方胸口朝施法者偏 .35 处，面向相机，半径 .25（同特效单），拉索到达后 2t 弹出。</li>
  *   <li>风痕（模式 2）：友方胸口近 8t 的位置历史；细节 &gt; .5 才画。</li>
  * </ul>
- * 友方是本地玩家且第一人称时不画掌印，拉索友方端压到 30%。端点优先取实体插值位置，缺失时用包内坐标。
+ * 友方是本地玩家且第一人称时不画掌印，拉索友方端压到 30%。施法端只取原持杖手的水晶顶端。友方端优先取实体插值位置，缺失时用包内坐标。
  * 回退：着色器不可用时交给原 {@link AncientFieldActionVisuals}（3t），STOP 后不再画。飓墨为亮墨，全部加色。
  */
 final class AncientRescueHandVisual implements AncientFxDirector.Effect {
@@ -46,6 +46,7 @@ final class AncientRescueHandVisual implements AncientFxDirector.Effect {
     private AncientSpellFx state;
     private long born, end;
     private boolean stopped;
+    private Vec3 from;
     private int ink = 0x6FD3E8;
 
     @Override public boolean fadeOnStop() { return true; }
@@ -53,11 +54,11 @@ final class AncientRescueHandVisual implements AncientFxDirector.Effect {
     @Override
     public void onEvent(ClientLevel level, AncientSpellFx next) {
         if (next.phase() == AncientSpellFx.Phase.STOP || next.phase() == AncientSpellFx.Phase.END) {
-            if (state != null) end = Math.min(end, next.worldTick());
+            if (state != null) end = Math.min(end, Math.min(next.worldTick(), level.getGameTime()));
             stopped = true;
             return;
         }
-        if (Cue.from(next.flags()) != Cue.RESCUE) return;
+        if (stopped || Cue.from(next.flags()) != Cue.RESCUE) return;
         fallback.onEvent(level, next);
         if (state == null) born = next.worldTick();
         state = next;
@@ -92,10 +93,10 @@ final class AncientRescueHandVisual implements AncientFxDirector.Effect {
         float detail = ClientVisualBudget.detailScale(level, state.nearest(camera));
         if (detail <= 0) return;
 
-        Entity caster = level.getEntity(state.casterId()), ally = level.getEntity(state.targetId());
-        Vec3 from = caster != null && caster.isAlive()
-                ? caster.getEyePosition(partial).add(caster.getViewVector(partial).scale(.4)).add(0, -.3, 0)
-                : state.a().add(0, -.3, 0);
+        Entity ally = level.getEntity(state.targetId());
+        // Both material paths use the same original assembly. Keep only the last visible
+        // crystal while fading. An absent hand can never become an eye-anchored tether.
+        if (!stopped && now < end) from = fallback.rescueOutlet(level, frame);
         Vec3 to = ally != null && ally.isAlive() ? chest(ally.getEyePosition(partial)) : chest(state.b());
         var minecraft = Minecraft.getInstance();
         boolean allySelf = ally != null && ally == minecraft.player && minecraft.options.getCameraType().isFirstPerson();
@@ -103,11 +104,11 @@ final class AncientRescueHandVisual implements AncientFxDirector.Effect {
 
         // 1) 拉索。
         float reach = smooth(age / 2);
-        rope(buffer(buffers, ForbiddenVisualMaterials.RESCUE_ROPE), view, camera, from, to, age, now, reach,
+        if (from != null) rope(buffer(buffers, ForbiddenVisualMaterials.RESCUE_ROPE), view, camera, from, to, age, now, reach,
                 .85f * fade, allySelf ? .3f : 1f);
 
         // 2) 掌印：拉索到达后弹出。
-        Vec3 path = from.subtract(to);
+        Vec3 path = (from != null ? from : state.a()).subtract(to);
         if (!allySelf && path.lengthSqr() > .04) {
             float pop = smooth((age - 1) / 2);
             Vec3 palm = to.add(path.normalize().scale(.35));

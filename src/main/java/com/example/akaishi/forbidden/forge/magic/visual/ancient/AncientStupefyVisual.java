@@ -6,11 +6,9 @@ import com.example.akaishi.forbidden.magic.ancient.AncientFields.Cue;
 import com.example.akaishi.forbidden.magic.ancient.AncientSpellFx;
 import com.example.akaishi.forbidden.magic.table.MagicInkTable;
 import com.example.akaishi.forbidden.visual.api.client.ClientVisualBudget;
-import com.example.akaishi.forbidden.visual.api.client.FxAnchor;
 import com.example.akaishi.forbidden.visual.api.client.render.ClientVisualShaders;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 import com.example.akaishi.forbidden.visual.api.client.render.PostCompositeLayer;
 import org.joml.Matrix4f;
@@ -66,17 +64,12 @@ final class AncientStupefyVisual implements AncientFxDirector.Effect {
         float detail = ClientVisualBudget.detailScale(level, event.nearest(camera));
         if (detail <= 0) return;
 
-        Vec3 start = event.a(), end = event.b();
-        if (level.getEntity(event.casterId()) instanceof LivingEntity caster) {
-            Vec3 tip = FxAnchor.outlet(level, caster, event.hand(), frame.poseStack(), frame.projection(),
-                    camera, partial);
-            if (tip != null) start = tip;
-        }
-        double length = start.distanceTo(end);
-        if (length < .05) return;
+        Vec3 end = event.b();
+        Vec3 start = age < 4 ? FxFeedback.launchOutlet(level, event, frame) : null;
         Matrix4f view = new Matrix4f(frame.poseStack().last().pose());
 
-        if (age < 4) {
+        if (start != null && start.distanceToSqr(end) >= .0025) {
+            double length = start.distanceTo(end);
             float reach = smooth(age);
             float fade = 1 - smooth((age - 1) / 3);
             int segments = (int) Math.max(3, Math.min(12, Math.ceil(length / 1.5)));

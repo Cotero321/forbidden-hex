@@ -6,11 +6,9 @@ import com.example.akaishi.forbidden.magic.ancient.AncientFields.Cue;
 import com.example.akaishi.forbidden.magic.ancient.AncientSpellFx;
 import com.example.akaishi.forbidden.magic.table.MagicInkTable;
 import com.example.akaishi.forbidden.visual.api.client.ClientVisualBudget;
-import com.example.akaishi.forbidden.visual.api.client.FxAnchor;
 import com.example.akaishi.forbidden.visual.api.client.render.ClientVisualShaders;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 import com.example.akaishi.forbidden.visual.api.client.render.PostCompositeLayer;
 import org.joml.Matrix4f;
@@ -72,20 +70,29 @@ final class AncientChainLightningVisual implements AncientFxDirector.Effect {
         float detail = ClientVisualBudget.detailScale(level, event.nearest(camera));
         if (detail <= 0) return;
 
-        Vec3 start = event.a(), end = event.b();
-        if (hop == 0 && level.getEntity(event.casterId()) instanceof LivingEntity caster) {
-            Vec3 tip = FxAnchor.outlet(level, caster, event.hand(), frame.poseStack(), frame.projection(),
-                    camera, partial);
-            if (tip != null) start = tip;
-        }
-        if (start.distanceToSqr(end) < 1e-4) return;
+        Vec3 end = event.b();
+        Vec3 start = hop == 0 ? FxFeedback.launchOutlet(level, event, frame) : event.a();
         Matrix4f view = new Matrix4f(frame.poseStack().last().pose());
+        if (start != null && start.distanceToSqr(end) >= 1e-4)
+            arc(buffers, view, camera, start, end, age, detail, level.getGameTime());
+
+        // 落点闪：电弧打到后出现，5t。
+        if (age >= 1) {
+            float t = age - 1;
+            facing(buffer(buffers, ForbiddenVisualMaterials.CHAIN_FLASH), view, camera, end,
+                    (.45f + .25f * smooth(t / 4)) / FLASH_UV, (float) (event.instance() * .61),
+                    .95f * smooth(t / .4f) * (1 - smooth((t - 1) / 4)), ink);
+        }
+    }
+
+    private void arc(MultiBufferSource buffers, Matrix4f view, Vec3 camera, Vec3 start, Vec3 end,
+                     float age, float detail, long tick) {
         var out = buffer(buffers, ForbiddenVisualMaterials.CHAIN_BOLT);
 
         float strike = smooth(age / 1.5f);
         float fade = 1 - smooth((age - 3) / 6);
         // 每 2t 重新随机：用整数游戏刻，避免 long + float 在大刻数时丢精度。
-        int seed = event.instance() ^ (int) (level.getGameTime() / 2);
+        int seed = event.instance() ^ (int) (tick / 2);
         int segments = detail > .72f ? 8 : 6;
         Vec3[] bolt = bolt(start, end, segments, seed, .25);
         int shown = Math.max(1, (int) Math.ceil(segments * strike));
@@ -106,13 +113,6 @@ final class AncientChainLightningVisual implements AncientFxDirector.Effect {
             }
         }
 
-        // 落点闪：电弧打到后出现，5t。
-        if (age >= 1) {
-            float t = age - 1;
-            facing(buffer(buffers, ForbiddenVisualMaterials.CHAIN_FLASH), view, camera, end,
-                    (.45f + .25f * smooth(t / 4)) / FLASH_UV, (float) (event.instance() * .61),
-                    .95f * smooth(t / .4f) * (1 - smooth((t - 1) / 4)), ink);
-        }
         if (hop == 0 && age < 4)
             facing(buffer(buffers, ForbiddenVisualMaterials.CHAIN_HALO), view, camera, start, .28f, age * .4f,
                     .8f * smooth(age / .5f) * (1 - smooth((age - 1) / 3)), ink);

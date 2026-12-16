@@ -4,6 +4,7 @@ import com.example.akaishi.forbidden.ForbiddenIds;
 import com.example.akaishi.forbidden.item.MagicCoreItem;
 import net.minecraft.resources.ResourceLocation;
 import com.example.akaishi.forbidden.magic.MagicState;
+import com.example.akaishi.forbidden.magic.ancient.AncientSpellCoreItem;
 import com.example.akaishi.forbidden.magic.table.MagicSource;
 import com.example.akaishi.forbidden.magic.rework.ExactValue;
 import com.example.akaishi.forbidden.magic.rework.ExactResourceNbt;
@@ -24,7 +25,10 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * 法杖本体（法杖记忆 §1）：杖端 + 杖柄 + 杖核 <b>合成时定型</b>（定案 12，不可拆卸），
@@ -50,9 +54,38 @@ public class WandItem extends Item {
     public static final String TAG_EXTRA_REGEN_AT = "ExtraRegenAt";
     /** 本次冷却<b>总时长</b>（秒）—— HUD 拿它乘原版冷却剩余比例，得到"实际剩余秒数" */
     public static final String TAG_COOLDOWN_SECONDS = "CooldownSeconds";
+    private static final Set<String> EXTRA_KEYS = Arrays.stream(MagicSource.values())
+            .map(source -> TAG_EXTRA_PREFIX + source.id()).collect(Collectors.toUnmodifiableSet());
 
     public WandItem(Properties properties) {
         super(properties);
+    }
+
+    /** Keep the casting pose when only the exact wand balance is synchronized. */
+    @Override
+    public boolean shouldCauseReequipAnimation(ItemStack oldStack, ItemStack newStack, boolean slotChanged) {
+        if (oldStack == newStack) return false;
+        if (slotChanged || oldStack.getItem() != newStack.getItem() || oldStack.getCount() != newStack.getCount()
+                || !oldStack.areCapsCompatible(newStack))
+            return super.shouldCauseReequipAnimation(oldStack, newStack, slotChanged);
+        ItemStack socket = spell(oldStack);
+        if (AncientSpellCoreItem.spell(socket) == null && !(socket.getItem() instanceof MagicCoreItem
+                && MagicCoreItem.semanticVersion(socket) == MagicCoreItem.REWORK_VERSION))
+            return super.shouldCauseReequipAnimation(oldStack, newStack, slotChanged);
+        CompoundTag before = oldStack.getTag(), after = newStack.getTag();
+        if (before == null || after == null) return true;
+        // Keep the entire socket, parts, name and any other item data in the comparison.
+        for (String key : before.getAllKeys()) {
+            if (!balanceKey(key) && !before.get(key).equals(after.get(key))) return true;
+        }
+        for (String key : after.getAllKeys()) {
+            if (!before.contains(key) && !balanceKey(key)) return true;
+        }
+        return false;
+    }
+
+    private static boolean balanceKey(String key) {
+        return TAG_EXTRA_EXACT.equals(key) || EXTRA_KEYS.contains(key);
     }
 
     /**
@@ -72,9 +105,9 @@ public class WandItem extends Item {
         if (player instanceof net.minecraft.server.level.ServerPlayer server && ReworkWandCasting.isCharging(server))
             return net.minecraft.world.InteractionResultHolder.fail(wand);
         ItemStack carriedSpell = spell(wand);
-        if (carriedSpell.getItem() instanceof com.example.akaishi.forbidden.magic.ancient.AncientSpellCoreItem) {
+        if (carriedSpell.getItem() instanceof AncientSpellCoreItem) {
             if (level.isClientSide()) {
-                var fixed = com.example.akaishi.forbidden.magic.ancient.AncientSpellCoreItem.spell(carriedSpell);
+                var fixed = AncientSpellCoreItem.spell(carriedSpell);
                 if (fixed != null && fixed.channel()) player.startUsingItem(hand);
                 return net.minecraft.world.InteractionResultHolder.consume(wand);
             }
@@ -199,14 +232,14 @@ public class WandItem extends Item {
     /** 杖内咒核的源；未装核 / 不是咒核返回 {@code null}（表现层据此整体不显示） */
     public static MagicSource socketedSource(ItemStack wand) {
         ItemStack spell = spell(wand);
-        var ancient = com.example.akaishi.forbidden.magic.ancient.AncientSpellCoreItem.spell(spell);
+        var ancient = AncientSpellCoreItem.spell(spell);
         if (ancient != null) return ancient.source();
         return spell.getItem() instanceof MagicCoreItem core ? core.source() : null;
     }
 
     /** 词魔法取首个效果词的墨。旧咒核保留原主墨，古代咒核沿用固定配色。 */
     public static String mainInkId(ItemStack spell) {
-        var ancient = com.example.akaishi.forbidden.magic.ancient.AncientSpellCoreItem.spell(spell);
+        var ancient = AncientSpellCoreItem.spell(spell);
         if (ancient != null) return ancient.ink();
         return MagicCoreItem.mainInkId(spell);
     }

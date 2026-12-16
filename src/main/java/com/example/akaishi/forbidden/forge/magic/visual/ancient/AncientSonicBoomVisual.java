@@ -6,11 +6,9 @@ import com.example.akaishi.forbidden.magic.ancient.AncientFields.Cue;
 import com.example.akaishi.forbidden.magic.ancient.AncientSpellFx;
 import com.example.akaishi.forbidden.magic.table.MagicInkTable;
 import com.example.akaishi.forbidden.visual.api.client.ClientVisualBudget;
-import com.example.akaishi.forbidden.visual.api.client.FxAnchor;
 import com.example.akaishi.forbidden.visual.api.client.render.ClientVisualShaders;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 import com.example.akaishi.forbidden.visual.api.client.render.PostCompositeLayer;
 import org.joml.Matrix4f;
@@ -78,17 +76,13 @@ final class AncientSonicBoomVisual implements AncientFxDirector.Effect {
         if (detail <= 0) return;
         Matrix4f view = new Matrix4f(frame.poseStack().last().pose());
         if (cue == Cue.WALL_HIT) wall(buffers, view, camera, age, detail);
-        else beam(level, frame, buffers, view, camera, partial, age, detail);
+        else beam(level, frame, buffers, view, camera, age, detail);
     }
 
     private void beam(ClientLevel level, PostCompositeLayer.Frame frame, MultiBufferSource buffers, Matrix4f view,
-                      Vec3 camera, float partial, float age, float detail) {
-        Vec3 start = event.a(), end = event.b();
-        if (level.getEntity(event.casterId()) instanceof LivingEntity caster) {
-            Vec3 tip = FxAnchor.outlet(level, caster, event.hand(), frame.poseStack(), frame.projection(),
-                    camera, partial);
-            if (tip != null) start = tip;
-        }
+                      Vec3 camera, float age, float detail) {
+        Vec3 start = FxFeedback.launchOutlet(level, event, frame), end = event.b();
+        if (start == null) return;
         double length = start.distanceTo(end);
         if (length < .05) return;
         Vec3 axis = end.subtract(start).scale(1 / length);

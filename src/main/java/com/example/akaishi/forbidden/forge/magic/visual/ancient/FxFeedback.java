@@ -1,8 +1,8 @@
 package com.example.akaishi.forbidden.forge.magic.visual.ancient;
 
 import com.example.akaishi.forbidden.visual.api.client.ClientVisualBudget;
-import com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry;
-import com.example.akaishi.forbidden.visual.api.client.render.EnergyRenderTypes;
+import com.example.akaishi.forbidden.forge.magic.visual.WandTipEffects;
+import com.example.akaishi.forbidden.magic.ancient.AncientSpellCoreItem;
 import com.example.akaishi.forbidden.magic.ancient.AncientSpellFx;
 import com.example.akaishi.forbidden.magic.table.MagicInkTable;
 import com.example.akaishi.forbidden.magic.table.MagicSource;
@@ -11,12 +11,15 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.world.entity.LivingEntity;
 import com.example.akaishi.forbidden.visual.api.client.render.PostCompositeLayer;
-import com.example.akaishi.forbidden.visual.api.client.FxAnchor;
-import com.example.akaishi.forbidden.visual.api.math.FxEnvelope;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.Vec3;
+import org.joml.Quaternionf;
 
 public final class FxFeedback implements AncientFxDirector.Effect {
     private AncientSpellFx commit;
-    private String tip;
+    private LivingEntity caster;
+    private ItemStack held;
+    private Assembly assembly;
     private int ink;
     private int material;
 
@@ -42,47 +45,93 @@ public final class FxFeedback implements AncientFxDirector.Effect {
         };
     }
 
-    public void onEvent(ClientLevel level, AncientSpellFx event) {
-        commit = event;
-        ink = MagicInkTable.get(event.spell().ink()).rgb();
-        tip = level.getEntity(event.casterId()) instanceof LivingEntity caster ? WandItem.tipId(caster.getItemInHand(event.hand())) : "";
-        material = tipColor(tip, ink);
-    }
+    /** Inventory sync may replace the stack, but a different socket or wand part breaks a cast. */
+    record Assembly(String tip, String handle, String core) {
+        static Assembly capture(ClientLevel level, AncientSpellFx event) {
+            return level.getEntity(event.casterId()) instanceof LivingEntity owner && owner.isAlive()
+                    ? capture(owner.getItemInHand(event.hand()), event) : null;
+        }
 
-    public boolean tick(ClientLevel level) {
-        return level.getGameTime() - commit.worldTick() < 8;
-    }
+        Vec3 sample(ClientLevel level, AncientSpellFx event, PostCompositeLayer.Frame frame) {
+            if (!(level.getEntity(event.casterId()) instanceof LivingEntity owner) || !owner.isAlive()
+                    || !matches(owner.getItemInHand(event.hand()), event)) return null;
+            return outlet(level, owner, event, frame);
+        }
 
-    public void render(ClientLevel level, PostCompositeLayer.Frame frame, MultiBufferSource.BufferSource buffers) {
-        float age = level.getGameTime() - commit.worldTick() + frame.partialTick();
-        if (age < 0 || age >= 8 || !(level.getEntity(commit.casterId()) instanceof LivingEntity caster)) return;
-        float detail = ClientVisualBudget.detailScale(level, caster.position());
-        if (detail <= 0) return;
-        var camera = frame.camera();
-        var pose = frame.poseStack();
-        var position = FxAnchor.outlet(level, caster, commit.hand(), pose, frame.projection(), camera.getPosition(), frame.partialTick()).subtract(camera.getPosition());
-        pose.translate(position.x, position.y, position.z);
-        pose.mulPose(camera.rotation());
-        var matrix = pose.last().pose();
-        float flash = FxEnvelope.pop(age, 1, 3);
-        float radius = .10f + .12f * FxEnvelope.smooth(age / 4f);
-        if (flash > 0) EnergyGeometry.disc(buffers.getBuffer(EnergyGeometry.energyType()), matrix, radius * .65f, 12,
-                flash * .78f, 0, red(ink), green(ink), blue(ink));
-        boolean dark = tip.endsWith("_netherite") || tip.endsWith("_echo");
-        var surface = buffers.getBuffer(dark ? EnergyRenderTypes.volume(false) : EnergyGeometry.energyType());
-        float strength = FxEnvelope.env(age, 2, 2, 4) * (tip.endsWith("_iron") ? .56f : .7f);
-        if (detail > .5f) EnergyGeometry.runeRing(surface, matrix, "*+<>^#".substring(0, commit.spell().tier() + 2),
-                .22f, .05f, age * 8, strength, red(material), green(material), blue(material));
-        EnergyGeometry.ringBand(surface, matrix, .205f, .22f, detail <= .5f ? 12 : detail < 1f ? 20 : 32,
-                0, 360, strength, strength * .85f, red(material), green(material), blue(material));
-        if (dark) {
-            int rim = tip.endsWith("_echo") ? 0x52D6DC : 0xC9B8A6;
-            EnergyGeometry.ringBand(buffers.getBuffer(EnergyGeometry.energyType()), matrix, .22f, .226f, 20,
-                    0, 360, strength * .8f, strength * .5f, red(rim), green(rim), blue(rim));
+        static Assembly capture(ItemStack wand, AncientSpellFx event) {
+            if (!(wand.getItem() instanceof WandItem) || WandItem.parts(wand).size() != 3
+                    || AncientSpellCoreItem.spell(WandItem.spell(wand)) != event.spell()) return null;
+            return new Assembly(WandItem.tipId(wand), WandItem.handleId(wand), WandItem.coreId(wand));
+        }
+
+        boolean matches(ItemStack wand, AncientSpellFx event) {
+            return wand.getItem() instanceof WandItem && tip.equals(WandItem.tipId(wand))
+                    && handle.equals(WandItem.handleId(wand)) && core.equals(WandItem.coreId(wand))
+                    && AncientSpellCoreItem.spell(WandItem.spell(wand)) == event.spell();
         }
     }
 
-    private static float red(int rgb) { return (rgb >> 16 & 255) / 255f; }
-    private static float green(int rgb) { return (rgb >> 8 & 255) / 255f; }
-    private static float blue(int rgb) { return (rgb & 255) / 255f; }
+    /** A projectile can outlive its owner or wand. Only take off from a matching hand. */
+    public static Vec3 launchOutlet(ClientLevel level, AncientSpellFx event, PostCompositeLayer.Frame frame) {
+        if (!(level.getEntity(event.casterId()) instanceof LivingEntity owner) || !owner.isAlive()
+                || Assembly.capture(owner.getItemInHand(event.hand()), event) == null) return null;
+        return outlet(level, owner, event, frame);
+    }
+
+    private static Vec3 outlet(ClientLevel level, LivingEntity caster, AncientSpellFx commit,
+                               PostCompositeLayer.Frame frame) {
+        return WandTipEffects.worldCrystalTip(level, caster.getUUID(), commit.hand(), frame.poseStack(),
+                frame.projection(), frame.camera().getPosition(), frame.partialTick());
+    }
+
+    @Override public void onEvent(ClientLevel level, AncientSpellFx event) {
+        commit = event;
+        caster = null;
+        if (!(level.getEntity(event.casterId()) instanceof LivingEntity owner) || !owner.isAlive()) return;
+        held = owner.getItemInHand(event.hand());
+        assembly = Assembly.capture(held, event);
+        if (assembly == null) return;
+        caster = owner;
+        ink = MagicInkTable.get(event.spell().ink()).rgb();
+        material = tipColor(assembly.tip(), ink);
+    }
+
+    @Override public boolean tick(ClientLevel level) {
+        if (caster == null || !caster.isAlive() || level.getEntity(commit.casterId()) != caster
+                || level.getGameTime() - commit.worldTick() >= 8) return false;
+        held = caster.getItemInHand(commit.hand());
+        return assembly.matches(held, commit);
+    }
+
+    @Override public void render(ClientLevel level, PostCompositeLayer.Frame frame, MultiBufferSource.BufferSource buffers) {
+        float age = level.getGameTime() - commit.worldTick() + frame.partialTick();
+        if (age < 0 || age >= 7.5f || caster == null || !caster.isAlive()) return;
+        ItemStack current = caster.getItemInHand(commit.hand());
+        if (current != held && !assembly.matches(current, commit)) return;
+        float detail = ClientVisualBudget.detailScale(level, caster.position());
+        if (detail <= 0) return;
+        var pose = frame.poseStack();
+        var eye = frame.camera().getPosition();
+        Vec3 anchor = outlet(level, caster, commit, frame);
+        if (anchor == null) return;
+        var relative = anchor.subtract(eye);
+        float distance = (float) relative.length();
+        if (distance < .08f) return;
+        var look = caster.getViewVector(frame.partialTick());
+        var up = caster.getUpVector(frame.partialTick());
+        pose.translate(relative.x, relative.y, relative.z);
+        pose.mulPose(new Quaternionf().lookAlong((float) look.x, (float) look.y, (float) look.z,
+                (float) up.x, (float) up.y, (float) up.z).conjugate());
+        AncientOutlet outlet = AncientOutlet.of(commit.spell());
+        if (outlet == AncientOutlet.FORK) {
+            float radius = Math.min(.45f, .161f * distance);
+            pose.scale(radius, radius, radius);
+            AncientOutlet.release(buffers, pose, age, detail, material);
+            return;
+        }
+        float scale = Math.min(.255f + commit.spell().tier() * .032f,
+                (.122f + .009f * commit.spell().tier()) * distance);
+        pose.scale(scale, scale, scale);
+        outlet.paint(buffers, pose.last().pose(), commit.spell(), age, detail, ink, material);
+    }
 }

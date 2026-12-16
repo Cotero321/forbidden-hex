@@ -4,7 +4,6 @@ import com.example.akaishi.forbidden.visual.api.client.ClientVisualBudget;
 import com.example.akaishi.forbidden.visual.api.client.ClientShaderCompatibility;
 import com.example.akaishi.forbidden.visual.api.client.post.GravitySceneLensRenderer;
 import com.example.akaishi.forbidden.visual.api.trail.VisualTrail;
-import com.example.akaishi.forbidden.forge.magic.visual.WandTipEffects;
 import com.example.akaishi.forbidden.magic.ancient.AncientFields.Cue;
 import com.example.akaishi.forbidden.magic.ancient.AncientSpell;
 import com.example.akaishi.forbidden.magic.ancient.AncientSpellFx;
@@ -26,17 +25,21 @@ import java.util.Random;
 
 import static com.example.akaishi.forbidden.magic.ancient.AncientSpell.*;
 import static com.example.akaishi.forbidden.forge.magic.visual.ancient.AncientFieldBrush.*;
-import com.example.akaishi.forbidden.visual.api.client.FxAnchor;
 
 public final class AncientFieldActionVisuals implements AncientFxDirector.Effect {
-    private static final EnumSet<AncientSpell> RECIPES = EnumSet.of(ICE_ARROW, DRAGON_BOMB, WITHER_BOMB,
-            CORE_ERUPTION, METEOR, GRAVITY_WELL, THUNDERCLOUD, MAGMA_RIFT,
+    private static final EnumSet<AncientSpell> RECIPES = EnumSet.of(ICE_ARROW, DRAGON_BOMB, WITHER_BOMB, SOUL_PRISON,
+            CORE_ERUPTION, GRAVITY_WELL, THUNDERCLOUD, MAGMA_RIFT,
             SANCTUARY, KINDLE,
             HEALING_BANE, KILLING_CURSE);
-    private final VisualTrail trail = new VisualTrail();
+    private VisualTrail trail = new VisualTrail();
+    private AncientBoltClock clock;
+    private FxFeedback.Assembly rescueWand;
     private AncientSpellFx event;
     private Cue cue;
     private Vec3 previous;
+    private boolean sampledLaunch;
+    private boolean shaderHandBridge;
+    private Vec3 launch;
     private long lastTick = Long.MIN_VALUE;
     private int ink;
     private AncientThundercloudVisual.Strike thunderStrike;
@@ -49,8 +52,28 @@ public final class AncientFieldActionVisuals implements AncientFxDirector.Effect
     }
 
     @Override public void onEvent(ClientLevel level, AncientSpellFx next) {
-        previous = event == null ? next.a() : event.a();
+        if (Cue.from(next.flags()) == Cue.BOLT) {
+            if (clock == null) clock = new AncientBoltClock(this::apply);
+            clock.accept(level, next);
+        } else apply(level, next);
+    }
+
+    Vec3 rescueOutlet(ClientLevel level, PostCompositeLayer.Frame frame) {
+        return rescueWand == null ? null : rescueWand.sample(level, event, frame);
+    }
+
+    private void apply(ClientLevel level, AncientSpellFx next) {
         cue = Cue.from(next.flags());
+        if (event == null && cue == Cue.RESCUE) rescueWand = FxFeedback.Assembly.capture(level, next);
+        if (cue == Cue.BOLT && event != null && next.phase() == AncientSpellFx.Phase.UPDATE
+                && !AncientBoltClock.continues(event, next)) {
+            // A reflection, teleport or missing segment must not bridge a gap back to the hand.
+            trail = new VisualTrail();
+            launch = null;
+            sampledLaunch = true;
+            shaderHandBridge = false;
+        }
+        previous = event == null ? next.a() : event.a();
         event = next;
         thunderStrike = cue == Cue.LIGHTNING && next.spell() == THUNDERCLOUD
                 ? new AncientThundercloudVisual.Strike(level, next) : null;
@@ -63,8 +86,8 @@ public final class AncientFieldActionVisuals implements AncientFxDirector.Effect
                 && next.phase() != AncientSpellFx.Phase.STOP && next.phase() != AncientSpellFx.Phase.END) {
             dragonBreath = new AncientDragonBombVisual(level, next);
         } else dragonBreath = null;
-        if ((next.spell() == WITHER_BOMB && cue == Cue.FIELD
-                || next.spell() == CORE_ERUPTION && (cue == Cue.FIELD || cue == Cue.FIELD_PULSE))
+        if ((next.spell() == WITHER_BOMB || next.spell() == CORE_ERUPTION)
+                && (cue == Cue.FIELD || cue == Cue.FIELD_PULSE)
                 && next.phase() != AncientSpellFx.Phase.STOP && next.phase() != AncientSpellFx.Phase.END) {
             if (fracture == null || fixedFieldUpdate(next)) fracture = new AncientFractureVisual(level, next);
         } else fracture = null;
@@ -96,7 +119,11 @@ public final class AncientFieldActionVisuals implements AncientFxDirector.Effect
                 case PURGE_FIELD, HEALING_BANE -> 14;
                 default -> 12;
             };
-            case FIELD_PULSE -> event.spell() == CORE_ERUPTION ? 19 : 10;
+            case FIELD_PULSE -> switch (event.spell()) {
+                case WITHER_BOMB -> 24;
+                case CORE_ERUPTION -> 19;
+                default -> 10;
+            };
             case SOUL_RISE -> 20;
             case SIGIL, SIGIL_SPENT -> 0;
             case WALL_HIT -> 12;
@@ -109,10 +136,11 @@ public final class AncientFieldActionVisuals implements AncientFxDirector.Effect
     }
 
     @Override public boolean tick(ClientLevel level) {
-        if (event == null) return false;
+        if (clock != null) clock.promote(level);
+        if (event == null) return clock != null && clock.waiting();
         long now = level.getGameTime();
         int elapsed = (int) (now - event.worldTick());
-        if (elapsed >= lifetime()) return false;
+        if (elapsed >= lifetime()) return clock != null && clock.waiting();
         if (elapsed < 0 || now == lastTick) return true;
         lastTick = now;
         if (event.spell() == DRAGON_BOMB || event.spell() == WITHER_BOMB || event.spell() == CORE_ERUPTION) {
@@ -129,16 +157,11 @@ public final class AncientFieldActionVisuals implements AncientFxDirector.Effect
             switch (event.spell()) {
                 case MAGMA_RIFT -> count = age >= 8 && age < 92 && (age & 1) == 0 ? 2 : 0;
                 case GRAVITY_WELL -> count = age % 2 == 0 ? 1 : 0;
-                case METEOR -> {
-                    if (age >= event.p1() - 20) count = 2;
-                    if (age < event.p1()) at = meteor(age);
-                }
                 default -> { }
             }
-            spread = event.spell() == METEOR && age < event.p1() ? .6 : event.p0();
+            spread = event.p0();
         } else if (cue == Cue.FIELD_PULSE && elapsed == 0) {
             count = switch (event.spell()) {
-                case METEOR -> age == (int) event.p1() ? 32 : 4;
                 case FROST_TRAP -> 10;
                 default -> 4;
             };
@@ -190,11 +213,6 @@ public final class AncientFieldActionVisuals implements AncientFxDirector.Effect
         return true;
     }
 
-    private Vec3 meteor(float age) {
-        float fraction = Mth.clamp((age - event.p1() + 20) / 20f, 0, 1);
-        return event.b().lerp(event.a(), fraction * fraction);
-    }
-
     @Override public GravitySceneLensRenderer.Field gravityLens(ClientLevel level, float partialTick) {
         if (cue != Cue.FIELD || event.spell() != GRAVITY_WELL) return null;
         float elapsed = level.getGameTime() - event.worldTick() + partialTick;
@@ -224,34 +242,34 @@ public final class AncientFieldActionVisuals implements AncientFxDirector.Effect
         float detail = ClientVisualBudget.detailScale(level, event.nearest(camera));
         if (detail <= 0) return;
         var brush = new AncientFieldBrush(frame.poseStack(), buffers, ink, detail, frame.camera().rotation());
-        Vec3 outlet = origin;
-        boolean shaderHandBridge = false;
-        boolean longBridge = event.spell() == DRAGON_BOMB || event.spell() == WITHER_BOMB;
-        boolean boltBridge = cue == Cue.BOLT && event.p0() < (longBridge ? 4 : 3)
-                && (event.flags() & 1) == 0;
-        boolean bridge = boltBridge
-                || cue == Cue.SPLINTER || cue == Cue.RESCUE || cue == Cue.ACTION && switch (event.spell()) {
-                    case STUPEFY, KINDLE, KILLING_CURSE, SONIC_BOOM, FRENZY_WAVE -> true;
-                    case CHAIN_LIGHTNING -> (event.flags() & 3) == 0;
-                    default -> false;
-                };
-        if (bridge && level.getEntity(event.casterId()) instanceof LivingEntity caster) {
-            boolean witherBolt = cue == Cue.BOLT && event.spell() == WITHER_BOMB;
-            var mc = Minecraft.getInstance();
-            shaderHandBridge = witherBolt && mc.getCameraEntity() == caster && caster == mc.player
-                    && mc.options.getCameraType().isFirstPerson()
-                    && ClientShaderCompatibility.state() == ShaderCompatibility.State.ACTIVE;
-            if (shaderHandBridge) {
-                Vec3 ray = WandTipEffects.shaderCrystalRay(level, caster.getUUID(), event.hand(),
-                        frame.poseStack(), frame.projection());
-                outlet = ray == null ? null : camera.add(ray.scale(1.38));
-            } else {
-                Vec3 crystal = witherBolt ? WandTipEffects.worldCrystalTip(level, caster.getUUID(), event.hand(),
-                        frame.poseStack(), frame.projection(), camera, frame.partialTick()) : null;
-                outlet = crystal != null ? crystal : FxAnchor.outlet(level, caster, event.hand(),
-                        frame.poseStack(), frame.projection(), camera, frame.partialTick());
+        // Freeze a projectile's launch in world space. A later camera turn or a late hand
+        // sample must not bend a projectile back to its caster. Pulses still follow the hand.
+        Vec3 outlet = null;
+        if (cue == Cue.BOLT) {
+            if (!sampledLaunch) {
+                sampledLaunch = true;
+                if ((event.flags() & 1) == 0 && (event.phase() == AncientSpellFx.Phase.BEGIN
+                        || event.phase() == AncientSpellFx.Phase.UPDATE && event.p0() == 1 && elapsed < 1)) {
+                    launch = FxFeedback.launchOutlet(level, event, frame);
+                    var mc = Minecraft.getInstance();
+                    shaderHandBridge = launch != null && event.spell() == WITHER_BOMB && mc.player != null
+                            && event.casterId() == mc.player.getId() && mc.getCameraEntity() == mc.player
+                            && mc.options.getCameraType().isFirstPerson()
+                            && ClientShaderCompatibility.state() == ShaderCompatibility.State.ACTIVE;
+                }
             }
+            if ((event.flags() & 1) == 0) outlet = launch;
+            if ((event.flags() & 1) == 0 && event.phase() == AncientSpellFx.Phase.BEGIN && outlet == null) return;
+        } else if (cue == Cue.RESCUE) {
+            outlet = rescueOutlet(level, frame);
+        } else if (cue == Cue.SPLINTER || cue == Cue.ACTION && switch (event.spell()) {
+            case STUPEFY, KINDLE, KILLING_CURSE, SONIC_BOOM, FRENZY_WAVE -> true;
+            case CHAIN_LIGHTNING -> (event.flags() & 3) == 0;
+            default -> false;
+        }) {
+            outlet = FxFeedback.launchOutlet(level, event, frame);
         }
+        Vec3 relativeOutlet = outlet == null ? null : outlet.subtract(origin);
         // Ⅰ-C：I04 寒冰箭 / I13 引火咒着色器可用时走专用写法（世界坐标、未平移的视图矩阵），否则回到原写法。
         Matrix4f view = new Matrix4f(brush.pose.last().pose());
         boolean iceShader = cue == Cue.BOLT && event.spell() == ICE_ARROW && AncientIceArrowVisual.ready();
@@ -264,33 +282,48 @@ public final class AncientFieldActionVisuals implements AncientFxDirector.Effect
                 else if (magmaRift != null) magmaRift.render(brush, age, elapsed, cue == Cue.FIELD_PULSE);
                 else if (fracture != null) fracture.render(brush, age, elapsed, event.p1(), cue == Cue.FIELD_PULSE);
                 else if (event.spell() != WITHER_BOMB && event.spell() != CORE_ERUPTION)
-                    AncientGroundRecipes.paint(brush, event, cue, age, elapsed, end, camera.distanceTo(origin));
+                    AncientGroundRecipes.paint(brush, event, cue, age, elapsed);
             }
             case BOLT -> {
                 if (event.spell() == DRAGON_BOMB) {
-                    AncientDragonBombVisual.bolt(brush, level, event, trail, end, outlet.subtract(origin),
+                    AncientDragonBombVisual.bolt(brush, level, event, trail, end, relativeOutlet == null ? Vec3.ZERO : relativeOutlet,
                             camera.subtract(origin), elapsed);
                 } else if (event.spell() == WITHER_BOMB) {
-                    AncientFractureVisual.bolt(brush, level, event, end, outlet == null ? null : outlet.subtract(origin),
+                    AncientFractureVisual.bolt(brush, level, event, end, relativeOutlet,
                             camera.subtract(origin), elapsed, shaderHandBridge);
+                } else if (event.spell() == SOUL_PRISON) {
+                    AncientPrisonDelivery.draw(brush, event, trail, outlet, camera, elapsed);
                 } else if (!(iceShader && AncientIceArrowVisual.bolt(level, buffers, view, camera, event, trail,
-                        outlet.subtract(origin), elapsed, frame.partialTick(), detail)))
-                    bolt(brush, level, end, outlet.subtract(origin), elapsed, frame.partialTick());
+                        outlet, elapsed, frame.partialTick(), detail)))
+                    bolt(brush, level, end, outlet, elapsed, frame.partialTick());
             }
             default -> {
                 if (thunderStrike != null) thunderStrike.render(brush, elapsed);
-                else if (!(cue == Cue.ACTION && event.spell() == KINDLE
-                        && AncientKindleVisual.paint(level, buffers, view, camera, event, outlet, elapsed, detail)))
-                    AncientActionRecipes.paint(brush, event, cue, elapsed, outlet.subtract(origin), end);
+                else if (cue == Cue.ACTION && event.spell() == KINDLE) {
+                    if (!AncientKindleVisual.paint(level, buffers, view, camera, event, outlet, elapsed, detail)
+                            && outlet != null) AncientActionRecipes.paint(brush, event, cue, elapsed, relativeOutlet, end);
+                } else AncientActionRecipes.paint(brush, event, cue, elapsed, relativeOutlet, end);
             }
         }
-        if (cue == Cue.RESCUE || cue == Cue.FIELD && event.spell() == ARCANE_STORM || cue == Cue.BOLT && !iceShader && event.spell() != DRAGON_BOMB && event.spell() != WITHER_BOMB && event.phase() == AncientSpellFx.Phase.UPDATE) {
-            Vec3 last = null;
+        boolean iceTail = cue == Cue.BOLT && !iceShader && event.spell() == ICE_ARROW
+                && event.phase() == AncientSpellFx.Phase.UPDATE;
+        if (cue == Cue.RESCUE || cue == Cue.FIELD && event.spell() == ARCANE_STORM || iceTail) {
+            float root = iceTail ? AncientBoltClock.rootFade(event, outlet, elapsed) : 0;
+            Vec3 last = root > 0 ? relativeOutlet : null;
             for (var sample : trail.samples()) {
                 float fade = 1 - (level.getGameTime() - sample.tick() + frame.partialTick()) / (event.spell() == ARCANE_STORM ? 20f : event.spell() == ICE_ARROW ? 6f : 10f);
-                Vec3 next = sample.position().subtract(origin);
-                if (last != null && fade > 0) brush.tube(last, next, .012f, (event.spell() == ARCANE_STORM ? .2f : .055f) * fade, brush.rim, .52f * fade);
+                if (cue == Cue.BOLT && (fade <= 0 || sample.tick() >= event.worldTick())) continue;
+                Vec3 next = cue == Cue.BOLT
+                        ? AncientBoltClock.history(event, sample, outlet).subtract(origin)
+                        : sample.position().subtract(origin);
+                if (last != null && fade > 0) brush.tube(last, next, .012f, (event.spell() == ARCANE_STORM ? .2f : .055f) * fade,
+                        brush.rim, .52f * (root > 0 ? root : fade));
+                root = 0;
                 last = next;
+            }
+            if (cue == Cue.BOLT && last != null) {
+                Vec3 head = AncientBoltClock.head(event, outlet, elapsed).subtract(origin);
+                if (last.distanceToSqr(head) > 1e-8) brush.tube(last, head, .012f, .055f, brush.rim, .52f * (root > 0 ? root : 1));
             }
         }
     }
@@ -316,8 +349,7 @@ public final class AncientFieldActionVisuals implements AncientFxDirector.Effect
             return;
         }
         if (event.phase() != AncientSpellFx.Phase.BEGIN && event.phase() != AncientSpellFx.Phase.UPDATE) return;
-        Vec3 point = event.phase() == AncientSpellFx.Phase.BEGIN ? Vec3.ZERO : end.scale(Mth.clamp(elapsed, 0, 1));
-        if ((event.flags() & 1) == 0) point = FxAnchor.bridge(outlet, point, event.p0() + elapsed);
+        Vec3 point = AncientBoltClock.head(event, outlet, elapsed).subtract(event.a());
         if (ice) {
             Vec3 axis = end.normalize();
             brush.tube(point.subtract(axis.scale(.28)), point, .002f, .065f, brush.rim, .8f);

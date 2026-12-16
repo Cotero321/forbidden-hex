@@ -2,6 +2,7 @@ package com.example.akaishi.forbidden.magic.ancient;
 
 import dev.architectury.networking.NetworkManager;
 import io.netty.buffer.Unpooled;
+import net.minecraft.core.Direction;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
@@ -34,6 +35,17 @@ public record AncientSpellFx(AncientSpell spell, Phase phase, int instance, long
 
     public static int nextInstance() {
         return IDS.updateAndGet(previous -> previous == Integer.MAX_VALUE ? 1 : previous + 1);
+    }
+
+    // Meteor FIELD and FIELD_PULSE use a negative target slot for the cast ray's block face.
+    // Keep -1 for an absent face and non-negative values for entity ids.
+    static int meteorSurface(Direction face) {
+        return -2 - face.get3DDataValue();
+    }
+
+    public Direction meteorSurface() {
+        return spell == AncientSpell.METEOR && targetId <= -2 && targetId >= -7
+                ? Direction.from3DDataValue(-2 - targetId) : Direction.UP;
     }
 
     public static void registerClientReceiver() {

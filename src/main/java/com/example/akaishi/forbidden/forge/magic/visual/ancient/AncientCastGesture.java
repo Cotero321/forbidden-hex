@@ -19,14 +19,14 @@ import java.util.Map;
 /**
  * 瞬发古代法术的短施法动作（IV11 起，目前只接魂魄出窍）：前刺抬杖 → 手腕回勾 → 回拉复位，共 12 tick。
  * 由施法出口事件（COMMIT + OUTLET_SIGNATURE）触发，所有观察者可见第三人称动作。
- * 出口事件在服务端拒绝时也会发送，所以“尝试施法”同样有动作。
+ * 仅服务端结算后的出口事件驱动动作。拒绝、抵抗和取消不作成功施法。
  */
 public final class AncientCastGesture {
     private static final int TICKS = 12;
     private static final int MAX_CASTS = 128;
     private static final Map<Integer, Cast> CASTS = new LinkedHashMap<>();
 
-    private record Cast(Player player, long tick, InteractionHand hand) { }
+    private record Cast(Player player, AncientSpellFx commit, FxFeedback.Assembly assembly) { }
 
     private record Motion(float amount, float hook) { }
 
@@ -35,15 +35,18 @@ public final class AncientCastGesture {
     static void accept(ClientLevel level, AncientSpellFx packet) {
         if (packet.spell() != AncientSpell.IMPERIUS || packet.phase() != AncientSpellFx.Phase.COMMIT
                 || packet.flags() != AncientSpellFx.OUTLET_SIGNATURE) return;
-        if (!(level.getEntity(packet.casterId()) instanceof Player player)) return;
+        if (!(level.getEntity(packet.casterId()) instanceof Player player) || !player.isAlive()) return;
+        var assembly = FxFeedback.Assembly.capture(player.getItemInHand(packet.hand()), packet);
+        if (assembly == null) return;
         if (!CASTS.containsKey(player.getId()) && CASTS.size() >= MAX_CASTS)
             CASTS.remove(CASTS.keySet().iterator().next());
-        CASTS.put(player.getId(), new Cast(player, packet.worldTick(), packet.hand()));
+        CASTS.put(player.getId(), new Cast(player, packet, assembly));
     }
 
     static void prune(ClientLevel level) {
         CASTS.values().removeIf(cast -> cast.player().level() != level || !cast.player().isAlive()
-                || level.getGameTime() > cast.tick() + TICKS + 2);
+                || level.getGameTime() >= cast.commit().worldTick() + TICKS
+                || !cast.assembly().matches(cast.player().getItemInHand(cast.commit().hand()), cast.commit()));
     }
 
     static void clear() {
@@ -52,8 +55,8 @@ public final class AncientCastGesture {
 
     private static Motion motion(Player player, InteractionHand hand, float partialTick) {
         Cast cast = CASTS.get(player.getId());
-        if (cast == null || cast.player() != player || cast.hand() != hand) return null;
-        float age = player.level().getGameTime() - cast.tick() + partialTick;
+        if (cast == null || cast.player() != player || cast.commit().hand() != hand) return null;
+        float age = player.level().getGameTime() - cast.commit().worldTick() + partialTick;
         if (age < 0 || age >= TICKS) return null;
         float amount = age < 3 ? smooth(age / 3) : age < 6 ? 1 : 1 - smooth((age - 6) / 6);
         float hook = smooth((age - 3) / 3) * (age < 6 ? 1 : amount);
