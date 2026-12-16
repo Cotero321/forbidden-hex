@@ -269,15 +269,25 @@ final class InkFieldShapes {
         int bank = VisualMath.mixRgb(ink,0x151335,.5f);
         InkFields.groundArc(frame,buffers,matrix,event.b(),radius,.082f,.91f*alpha,ink,false,0,360,detail);
         InkSigil.anchors(frame,buffers,matrix,event.b(),radius,age,alpha,detail,ink);
-        var top = new Matrix4f(matrix).translate(0,height,0).rotateX(-1.5707964f);
         double lift = .42 + .045*Math.sin(age*.15);
+        var surface = InkBrush.paper(buffers);
+        // A short vertical return under the rim remains readable against sky at grazing angles.
+        // The two faces meet at the server's radius and height.
+        var top = new Matrix4f(matrix).translate(0,height,0).rotateX(-1.5707964f);
         for (int i=0; i<4; i++) {
-            float angle = 90*i;
-            arc(buffers,top,radius,radius-.065f,.75f*alpha,ink,true,angle,42);
+            double a = i * Math.PI / 2;
+            int slices = detail > .5f ? 14 : 7;
+            PathRibbon.emit(surface,matrix,slices,1,0,u -> {
+                double azimuth = a + (u - .5) * 1.16;
+                var corner = new Vec3(Math.cos(azimuth)*radius,height,-Math.sin(azimuth)*radius);
+                float taper = (float)(4*u*(1-u));
+                return new PathRibbon.Section(
+                        new PathRibbon.Edge(corner.add(0,-.078*taper,0),bank,alpha*taper),
+                        new PathRibbon.Edge(corner,rim,alpha*.94f*taper));
+            });
+            InkBrush.crescent(surface,top,slices,radius-.034f,.033f,a-.58,1.16,bank,ink,alpha);
             if (detail <= .5f) continue;
-            double a = Math.toRadians(angle);
             // Four shield crests touch only the perimeter, leaving targets in the centre readable.
-            var surface = buffers.getBuffer(EnergyRenderTypes.material(VisualMaterials.EMISSIVE, EnergyGeometry.WHITE));
             PathRibbon.emit(surface,matrix,12,1,0,u -> {
                 double x = u*2-1;
                 double azimuth = a + x*.28;
@@ -288,6 +298,10 @@ final class InkFieldShapes {
                         new PathRibbon.Edge(anchor.add(0,lift-.31*point,0),bank,opacity*.92f),
                         new PathRibbon.Edge(anchor.add(0,lift+.15*point,0),rim,opacity*.5f));
             });
+        }
+        if (detail <= .5f) return;
+        for (int i=0; i<4; i++) {
+            double a = i * Math.PI / 2;
             var pillar = new Matrix4f(matrix).translate((float)Math.cos(a)*radius,.05f,-(float)Math.sin(a)*radius);
             ribbon(buffers,pillar,new Vec3(0,height-.05,0),frame.camera().getPosition().subtract(event.b())
                     .add(-Math.cos(a)*radius,-.05,Math.sin(a)*radius),ink,alpha*.72f,.046f,true);

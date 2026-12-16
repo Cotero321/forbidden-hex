@@ -18,6 +18,14 @@ import static com.example.akaishi.forbidden.visual.api.math.FxEnvelope.smooth;
 final class InkStates {
     private InkStates() {}
 
+    // Two ticks of grace over the server's 20-tick refresh. A late observer without
+    // the original COMMIT can only rely on the mask's normal lifetime.
+    private static final int ORBIT_TTL = 22;
+
+    static int orbitTicks(long stop, long now) {
+        return stop == 0 ? ORBIT_TTL : (int)Math.max(0, Math.min(ORBIT_TTL, stop - now));
+    }
+
     static void paint(Frame frame, BufferSource buffers, ReworkFxDirector.Cue cue,
                       float age, float detail, Vec3 origin) {
         var e = cue.event();
@@ -39,6 +47,7 @@ final class InkStates {
                 var offset=e.b().subtract(e.a());
                 double phase=Math.atan2(offset.z,offset.x)+age*Math.PI*2/ReworkProjectiles.ORBIT_PERIOD;
                 int branches=d.effects().get(0).space().branches();
+                float plume = cue.ticks() < ORBIT_TTL ? smooth((cue.ticks() - age) / 6) : 1;
                 for(int i=0;i<branches;i++) {
                     if ((e.reason() & 1<<i)==0) continue;
                     double a=phase+Math.PI*2*i/branches;
@@ -48,7 +57,7 @@ final class InkStates {
                     var shape = frame.level().getBlockState(block).getCollisionShape(frame.level(),block);
                     Vec3 local = at.subtract(block.getX(),block.getY(),block.getZ());
                     if (shape.toAabbs().stream().anyMatch(box -> box.inflate(1e-7).contains(local))) continue;
-                    InkFlight.orbit(frame,buffers,owner,at,origin,rgb,(float)a,alpha,detail);
+                    InkFlight.orbit(frame,buffers,owner,at,origin,style,(float)a,alpha,plume,detail);
                 }
             }
             case ARM, ECHO -> {
@@ -121,6 +130,9 @@ final class InkStates {
         var out = InkBrush.paper(buffers);
         var center = peel ? target.getPosition(frame.partialTick()).add(0, height*.5, 0) : event.b();
         var face = InkContact.contactFace(frame, event, center).scale(size);
+        // Bind once to the initial stain. Periodic paid tears do not renew its lifetime.
+        if (!peel && !target.isInvisible() && !target.isCrouching())
+            InkNib.sustain(buffers, face, cue.style(), 1.42f, p, fade, detail);
         int pulse = peel ? event.reason() : 0;
         int count = detail > .5f ? 4 : 2;
         for (int i = 0; i < count; i++) {

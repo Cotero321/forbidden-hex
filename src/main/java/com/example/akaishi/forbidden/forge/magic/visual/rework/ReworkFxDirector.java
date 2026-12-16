@@ -29,11 +29,19 @@ import java.util.UUID;
 
 public final class ReworkFxDirector {
     private record Cached(CompoundTag key, ReworkFxDescriptor value) {}
-    private record Session(int revision, int digest, long seen, boolean closed, Style style) {}
+    private record Session(int revision, int digest, long seen, boolean closed, Style style, long orbitStop) {}
     record Style(ReworkFxDescriptor descriptor, int ink, String tip, String delivery, String source, String inkId) {
         Style(ReworkFxDescriptor descriptor,int ink,String tip,String delivery) {
             this(descriptor,ink,tip,delivery,descriptor==null?"":descriptor.source(),
                     descriptor==null?"":descriptor.effects().get(0).ink());
+        }
+
+        boolean sustained() {
+            if (descriptor != null) {
+                for (var layer : descriptor.timing())
+                    if (layer.primitive().equals("double_rim")) return true;
+            }
+            return false;
         }
     }
     private record LegacyCast(InteractionHand hand, Style style, long seen) {}
@@ -224,7 +232,7 @@ public final class ReworkFxDirector {
                 FLIGHTS.keySet().removeIf(key -> key.session().equals(event.session()));
             ClientVisualBudget.reportActive(CHANNEL, CUES.size());
             ClientVisualBudget.reportActive(FLIGHT_CHANNEL, FLIGHTS.size());
-            SESSIONS.put(event.session(),new Session(event.revision(),event.planDigest(),level.getGameTime(),true,null));
+            SESSIONS.put(event.session(),new Session(event.revision(),event.planDigest(),level.getGameTime(),true,null,0));
             trim(SESSIONS,256);
             com.example.akaishi.forbidden.forge.magic.sound.WordSoundPlayer.cast(event,
                     old==null || old.style()==null?null:old.style().descriptor(),level.getGameTime());
@@ -233,7 +241,14 @@ public final class ReworkFxDirector {
         var style=event.phase()==ReworkCastFx.Phase.EROSION
                 ? erosionStyle(event.planDigest()) : old!=null?old.style():(event.phase()==ReworkCastFx.Phase.RESISTED || event.phase()==ReworkCastFx.Phase.SOUND)
                 && event.planDigest()==0 && event.revision()==1?new Style(null,0x9E9E9E,"",""):resolve(level,event);
-        SESSIONS.put(event.session(),new Session(event.revision(),event.planDigest(),level.getGameTime(),false,style));
+        long orbitStop = old == null ? 0 : old.orbitStop();
+        if (event.phase() == ReworkCastFx.Phase.COMMIT && style.descriptor() != null
+                && style.delivery().equals(WordKey.ORBIT.label())) {
+            // The launch is tick zero. ReworkProjectiles retires the last carriers before
+            // advertising a mask on tick window-1. A later mask must never restart this clock.
+            orbitStop = event.worldTick() + style.descriptor().effects().get(0).clock().windowTicks() - 1;
+        }
+        SESSIONS.put(event.session(),new Session(event.revision(),event.planDigest(),level.getGameTime(),false,style,orbitStop));
         trim(SESSIONS,256);
         int delay = visualDelay(event);
         if (!event.phase().visualOnly()) {
@@ -281,7 +296,7 @@ public final class ReworkFxDirector {
             case CHARGE -> descriptor==null?4:descriptor.windupTicks();
             case HOLD -> 6;
             case COMMIT -> descriptor!=null && descriptor.timing().stream().anyMatch(layer -> layer.primitive().equals("quick_flash"))?2:4;
-            case ORBIT -> 22;
+            case ORBIT -> InkStates.orbitTicks(orbitStop, event.worldTick());
             case ARM -> Math.max(1,Math.min(100,event.reason()));
             case SCREEN -> event.reason();
             case SCREEN_RIPPLE -> event.reason() == 1 ? 11 : 8;
@@ -346,7 +361,7 @@ public final class ReworkFxDirector {
     private static void draw(PostCompositeLayer.Frame frame) {
         if (sync()!=frame.level() || CUES.isEmpty() && FLIGHTS.isEmpty()) return;
         try {
-            double gameTime=world.getGameTime()+frame.partialTick();
+            double gameTime=world.getGameTime()+(double)frame.partialTick();
             for (var track:FLIGHTS.values()) track.paint(frame,BUFFERS,gameTime);
             for (var cue:CUES) {
                 float age=world.getGameTime()-cue.event().worldTick()-cue.delay()+frame.partialTick();

@@ -2,6 +2,7 @@ package com.example.akaishi.forbidden.forge.magic.visual.rework;
 
 import com.example.akaishi.forbidden.magic.rework.ReworkCastFx;
 import com.example.akaishi.forbidden.magic.rework.ReworkCastFx.TraceEnd;
+import com.example.akaishi.forbidden.magic.rework.ReworkFxDescriptor.Audience;
 import com.example.akaishi.forbidden.magic.rework.ReworkWordCatalog.WordKey;
 import com.example.akaishi.forbidden.visual.api.client.ClientVisualBudget;
 import com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry;
@@ -12,6 +13,7 @@ import com.example.akaishi.forbidden.forge.client.visual.ForbiddenVisualMaterial
 import com.example.akaishi.forbidden.visual.api.client.render.PostComposite;
 import com.example.akaishi.forbidden.visual.api.math.FxEnvelope;
 import com.example.akaishi.forbidden.visual.api.math.VisualMath;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource.BufferSource;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
@@ -34,19 +36,31 @@ final class InkProjectile {
 
     private final ArrayDeque<Segment> segments = new ArrayDeque<>();
     private final ReworkFxDirector.Style style;
+    private final InkBrush.Paint reachInk;
     private final int lifetime, cadence;
     private final float size, stretch, opacity;
-    private final boolean slow;
+    private final boolean slow, fast, heavy, far, quiet, fan, fork, guided, sustained;
 
     InkProjectile(ReworkFxDirector.Style style, ReworkCastFx event) {
         this.style = style;
-        lifetime = has(WordKey.REACH) ? MAX_LIFETIME : 6;
-        cadence = has(WordKey.WEIGHT) || has(WordKey.GUIDE) ? 1 : 2;
+        far = has(WordKey.REACH);
+        reachInk = far ? InkBrush.Paint.from(InkFlight.accent(style.descriptor(), WordKey.REACH, style.ink())) : null;
+        heavy = has(WordKey.WEIGHT);
+        fast = has(WordKey.HASTE);
         slow = has(WordKey.LINGER);
-        stretch = has(WordKey.HASTE) ? 1.3f : 1;
-        opacity = has(WordKey.RESTRAIN) ? .52f : 1;
+        quiet = has(WordKey.RESTRAIN);
+        sustained = style.sustained();
+        boolean split = style.descriptor().effects().get(0).space().branches() == 3;
+        fan = split && has(WordKey.SCATTER);
+        fork = split && !fan && has(WordKey.FORK);
+        guided = has(WordKey.GUIDE) && style.descriptor().words().stream().anyMatch(word ->
+                word.audience() == Audience.OWNER && word.layer().primitive().equals("private_guides"));
+        lifetime = far ? MAX_LIFETIME : 6;
+        cadence = heavy || has(WordKey.GUIDE) ? 1 : 2;
+        stretch = fast ? 1.3f : slow ? .85f : 1;
+        opacity = quiet ? .52f : 1;
         update(event);
-        size = InkFlight.projectileSize(segments.getFirst().cue()) * (has(WordKey.WEIGHT) ? 1.24f : 1);
+        size = InkFlight.projectileSize(segments.getFirst().cue()) * (heavy ? 1.24f : 1) * (quiet ? .82f : 1);
     }
 
     private boolean has(WordKey key) {
@@ -93,7 +107,9 @@ final class InkProjectile {
 
         var camera = frame.camera().getPosition();
         float tailOffset = 0;
+        float nearHand = 0;
         Vec3 at = head.subtract(camera);
+        Vec3 direction = event.b().subtract(start);
         for (var segment : segments) {
             var path = segment.event();
             float elapsed = (float)(gameTime - path.worldTick());
@@ -110,6 +126,20 @@ final class InkProjectile {
                         : FxEnvelope.smooth((elapsed - .55f * cadence) / (lifetime - 1.1f * cadence)));
                 // Ease the taper across the join as the last half of the launch stroke retracts.
                 if (!local) tailLength = Math.min(1, (1 - withdraw) * 2);
+                else if (!settled && elapsed < 3) {
+                    // A steep first-person launch can project the back of a full-length nib
+                    // over the hotbar. Shorten only its shoulders, never move the confirmed tip.
+                    nearHand = (1 - FxEnvelope.smooth(((float)at.length() - 1.35f) / 1.95f))
+                            * (1 - FxEnvelope.smooth((elapsed - 1.5f) / 1.5f));
+                    // Ease the shoulder angle for one tick at the join of the two known
+                    // segments. A bounce or return must still change direction immediately.
+                    if (segment != front && age < 1 && path.traceEnd() == TraceEnd.FLIGHT
+                            && path.b().distanceToSqr(event.a()) < 1e-8) {
+                        var launch = path.b().subtract(hand);
+                        if (launch.dot(direction) > 0)
+                            direction = launch.normalize().lerp(direction.normalize(), FxEnvelope.smooth(age));
+                    }
+                }
             }
             Vec3 end = path.b().subtract(camera);
             if (tip > withdraw) {
@@ -125,7 +155,7 @@ final class InkProjectile {
         // in place instead of projecting a new position past a wall or an unloaded chunk.
         float alpha = opacity * (1 - FxEnvelope.smooth(settled ? age / 1.6f : (age - cadence) / 3f));
         if (alpha <= 0) return;
-        float scale = size * (.65f + .35f * alpha) * nearScale(at);
+        float scale = size * (.65f + .35f * alpha) * nearScale(at) * (1 - .21f * nearHand);
         if (slow) scale *= 1 + .12f * (float)Math.sin((gameTime % 20) * Math.PI / 10);
         float phase = (float)((gameTime % 24) * Math.PI / 6 + event.traceCarrier() * 2.0944);
         var local = matrix(frame, at);
@@ -133,11 +163,50 @@ final class InkProjectile {
         var ink = InkBrush.Paint.from(tint(event));
         // The head is built backwards from the confirmed tip. Grow into the first stroke.
         float emerge = front == segments.getFirst() ? FxEnvelope.smooth((float)start.distanceTo(head) * 1.6f) : 1;
-        InkNib.head(buffers, local, face, event.b().subtract(start), at, ink,
-                style.descriptor().effects().get(0).motif().primitive(), scale * (.48f + .52f * emerge),
-                stretch * (.32f + .68f * emerge), phase, alpha, detail);
-        if (detail > .5f && !settled)
+        float width = scale * (.48f + .52f * emerge);
+        float length = stretch * (.32f + .68f * emerge) * (1 - .36f * nearHand);
+        if (!settled && direction.lengthSqr() > 1e-8 && width > .005f)
+            fins(frame, buffers, event, local, face, direction.normalize(), at, ink, width, length,
+                    phase, alpha * emerge, detail, age < cadence);
+        InkNib.head(buffers, local, face, direction, at, ink,
+                style.descriptor().effects().get(0).motif().primitive(), width, length, phase, alpha,
+                quiet ? Math.min(.5f, detail) : detail);
+        if (detail > .5f && !settled && !quiet)
             body(buffers, face, style.inkId(), .116f * scale, .79f * alpha, ink.body());
+    }
+
+    private void fins(Frame frame, BufferSource buffers, ReworkCastFx event, Matrix4f local, Matrix4f face,
+                      Vec3 axis, Vec3 view, InkBrush.Paint ink, float width, float length,
+                      float phase, float alpha, float detail, boolean current) {
+        if (alpha <= .01f) return;
+        var player = Minecraft.getInstance().player;
+        boolean owner = guided && current && !event.traceReturning() && player != null && player.isAlive()
+                && !player.isSpectator() && player.getId() == event.casterId() && frame.camera().getEntity() == player;
+        boolean fine = detail > .5f && !quiet;
+        if (!owner && !(fine && (slow || fast || heavy || fan || fork || sustained))) return;
+        var cross = InkBrush.across(axis, view);
+        var spine = InkBrush.plane(local, axis, cross).scale(width * length, width, width);
+        var out = InkBrush.paper(buffers);
+        if (owner) {
+            int accent = InkFlight.accent(style.descriptor(), WordKey.GUIDE, ink.body());
+            float endOn = FxEnvelope.smooth((Math.abs((float)axis.dot(view.normalize())) - .78f) / .19f);
+            InkFins.guide(out, spine, new Matrix4f(face).scale(width), InkBrush.Paint.from(accent),
+                    phase, endOn, alpha);
+        }
+        if (!fine) return;
+        if (fan || fork) {
+            int accent = InkFlight.accent(style.descriptor(), fan ? WordKey.SCATTER : WordKey.FORK, ink.body());
+            InkFins.branch(out, spine, fan, InkBrush.Paint.from(accent), phase, alpha);
+        }
+        // Keep a clear centre when several words share the same tip. Speed still sets
+        // the nib length and the helix pitch under the branch or the paired rim.
+        if (fast && !fan && !fork) InkFins.rush(out, spine, ink, alpha);
+        if (slow && !sustained) InkFins.eddy(out, spine, ink, phase, alpha);
+        if (heavy) InkFins.keel(out, spine, ink, -(float)cross.y, alpha);
+        if (sustained) {
+            var collar = new Matrix4f(spine).translate(-.62f, 0, 0).scale(.49f, 1, 1);
+            InkNib.sustain(buffers, collar, style, .284f, .49f, alpha, detail);
+        }
     }
 
     private int tint(ReworkCastFx event) {
@@ -170,7 +239,7 @@ final class InkProjectile {
         boolean fine = detail > .5f && opacity > .6f;
         int slices = fine ? (cadence == 1 ? 7 : 11) : 5;
         int layers = fine ? 4 : 2;
-        float width = (star ? .078f : .091f) * size;
+        float width = (star ? .078f : .091f) * size * (quiet ? .71f : fast ? .83f : 1);
         // Phase follows time of passage, not the segment index. A new packet doesn't restart the curl.
         double phase = (segment.event().worldTick() % 48 + age) * (Math.PI / 12)
                 + segment.event().traceCarrier() * 2.0944;
@@ -180,7 +249,7 @@ final class InkProjectile {
             PathRibbon.emit(surface, matrix, slices, 1, 1, u -> {
                 Vec3 point = span.scale(u);
                 float time = age + (float)(1 - tip + (tip - withdraw) * u) * segment.duration();
-                float fresh = Math.min(1, (lifetime - time) / (lifetime - cadence));
+                float fresh = Math.max(0, Math.min(1, (lifetime - time) / (lifetime - cadence)));
                 float taper = tailOffset >= 1 ? 1 : FxEnvelope.smooth((tailOffset + (float)(1 - u) * tailLength) * 1.65f);
                 float fade = opacity * fresh * taper;
                 // Cut the same throat out of both strokes when the nib straddles a packet join.
@@ -188,19 +257,40 @@ final class InkProjectile {
                 fade *= eye;
                 float radius = width * nearScale(at.add(point)) * (.1f + .9f * taper) * eye;
                 float live = 1 - FxEnvelope.smooth((time - cadence) / 1.85f);
-                double theta = (time - cadence) * 2.08 - phase;
-                double swell = .7 + .3 * Math.cos(theta - 1);
+                double theta = (time - cadence) * (fast ? .91 : slow ? 2.44 : 2.08) - phase;
+                double swell = quiet || fork ? .89 : .7 + .3 * Math.cos(theta - 1);
                 double pressure = radius * (.08 + .92 * fresh) * swell;
-                Vec3 center = point.add(side.scale(Math.sin(theta) * radius * (.95 - .62 * live)));
+                double curl = quiet || fast || fork ? .15 : slow ? 1.38 : .95 - .62 * live;
+                Vec3 center = point.add(side.scale(Math.sin(theta) * radius * curl));
                 if (band == 0)
                     return InkBrush.stroke(center, side.scale(pressure), p.body(), p.bank(), fade * .92f);
                 if (band == 1)
                     return InkBrush.stroke(center.add(side.scale(pressure * .31)), side.scale(pressure * .23),
                             p.silk(), star ? 0xFFEDCB : p.light(), fade * .97f);
-                // A loose pair twists around the spent stroke. Opposite offsets leave two windows.
+                // Reuse the two outer threads for a single long, two-edged pen stroke.
+                // Keep its dark bank readable after the short, bright core has tapered.
+                if (far) {
+                    float open = FxEnvelope.smooth((time - cadence) / 1.9f);
+                    double bow = Math.sin(.76 * (time - cadence) - .5 * phase);
+                    double reach = radius * bow * (.58 + open * (2.84 + .87 * (1 - fresh)));
+                    Vec3 arc = point.add(side.scale(reach));
+                    double half = radius * (.14 + .38 * open) * (.7 + .3 * fresh);
+                    float strength = opacity * taper * eye * FxEnvelope.smooth(fresh * 2.4f);
+                    if (band == 2)
+                        return InkBrush.stroke(arc, side.scale(half), reachInk.bank(), reachInk.body(), strength);
+                    return InkBrush.stroke(arc.add(side.scale(.42 * half)), side.scale(.25 * half),
+                            reachInk.silk(), reachInk.light(), strength * .96f);
+                }
+                if (fork || fast) {
+                    double lateral = (band == 2 ? 1 : -1) * radius * (fork ? 1.51 : 1.92);
+                    double slice = fast ? .63 + .37 * Math.cos(time * 3.3 + band) : 1;
+                    return InkBrush.stroke(center.add(side.scale(lateral)), side.scale(pressure * .205 * slice),
+                            p.bank(), p.light(), fade * (float)slice);
+                }
                 double winding = band == 2 ? theta : theta + 3.39;
-                double offset = radius * (1.52 + .74 * (1 - fresh));
-                Vec3 thread = center.add(side.scale(Math.sin(winding) * offset))
+                double offset = radius * ((fan ? 2.27 : slow ? 2.04 : 1.52) + .74 * (1 - fresh));
+                double lift = heavy ? side.y * radius * (1 - fresh) * 2.32 : 0;
+                Vec3 thread = center.add(side.scale(Math.sin(winding) * offset + lift))
                         .add(depth.scale(Math.cos(winding) * offset * .77));
                 float catchLight = (float)(.65 + .35 * Math.cos(winding - .84));
                 return InkBrush.stroke(thread, side.scale(pressure * (band == 2 ? .214 : .142)),
@@ -214,7 +304,7 @@ final class InkProjectile {
             float weight = (1 - age / lifetime) * safe * Math.min(1, (float)span.length() * 1.4f);
             if (weight > .1f) {
                 var out = InkBrush.paper(buffers);
-                for (int i = 0; i < 3; i++) {
+                for (int i = 0; i < (far ? 1 : 3); i++) {
                     double u = .24 + i * .29;
                     float sign = i % 2 == 0 ? 1 : -1;
                     Vec3 arc = span.scale(u).add(side.scale(sign * width * (1.43 + age * .26)

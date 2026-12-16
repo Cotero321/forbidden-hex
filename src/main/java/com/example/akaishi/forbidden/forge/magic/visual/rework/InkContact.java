@@ -110,10 +110,22 @@ final class InkContact {
             // A mark is a private reference, not a public outline or a persistent tracking aid.
             var player = Minecraft.getInstance().player;
             if (player != null && event.casterId() == player.getId()) {
-                float lift = frame.level().getEntity(event.targetId()) instanceof LivingEntity marked
-                        ? marked.getBbHeight() * .5f + .24f : 0;
+                var subject = event.targetId() < 0 ? null : frame.level().getEntity(event.targetId());
+                boolean rim = cue.style().sustained() && (event.targetId() < 0
+                        || subject != null && !subject.isInvisible() && !subject.isCrouching());
+                // Leave room for the opening crescents, then lower the whole seal as they close.
+                float r = .14f + (rim ? .06f : .18f) * (1 - ease);
+                float clearance = rim ? .31f + .15f * (1 - ease) : .24f;
+                float lift = 0;
+                if (subject instanceof LivingEntity marked) {
+                    float height = marked.getBbHeight();
+                    // Broad heads and horns can rise above the collision box. Keep the paired
+                    // border clear of them without floating it farther above a narrow figure.
+                    if (rim) clearance += .18f * FxEnvelope.smooth((marked.getBbWidth() / Math.max(.1f, height) - .36f) / .28f);
+                    lift = height * .5f + clearance;
+                }
                 var face = new Matrix4f(base).translate(0, lift, 0).rotate(frame.camera().rotation()).rotateZ(.7854f);
-                float r = .14f + .18f * (1 - ease);
+                if (rim) InkNib.sustain(buffers, face, cue.style(), r * 1.63f, p, alpha, detail);
                 InkForces.mark(InkBrush.paper(buffers), face, r, alpha, rgb);
                 if (detail > .5f) InkBrush.light(buffers, face, r*1.65f, alpha*.55f, rgb);
             }
@@ -124,6 +136,17 @@ final class InkContact {
         float half = Math.min(1.8f, target.getBbHeight() * .5f);
         float radius = Math.max(.27f, Math.min(1.45f, target.getBbWidth() * .72f + .055f));
         var face = new Matrix4f(base).rotate(frame.camera().rotation());
+        // Only a successful, visible state onset can echo the outlet borders on the recipient.
+        if (switch (name) {
+            case "closing_cage" -> true;
+            case "leg_helix", "armor_shards", "descending_chevrons" ->
+                    cue.style().delivery().equals(WordKey.ATTACH.label());
+            default -> false;
+        } && !target.isInvisible() && !target.isCrouching()) {
+            float drop = name.equals("leg_helix") ? .16f : .54f;
+            var hem = new Matrix4f(base).translate(0, -half * drop, 0).rotateX(-1.31f);
+            InkNib.sustain(buffers, hem, cue.style(), radius * 1.26f, p, alpha, detail);
+        }
         switch (name) {
             case "leg_helix" -> bind(buffers, base, radius, half, p, alpha, detail, rgb);
             case "descending_chevrons", "inward_arrows" ->

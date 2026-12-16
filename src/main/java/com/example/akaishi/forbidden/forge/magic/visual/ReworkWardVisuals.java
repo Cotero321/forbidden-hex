@@ -1,5 +1,7 @@
 package com.example.akaishi.forbidden.forge.magic.visual;
 
+import com.example.akaishi.forbidden.forge.magic.visual.rework.InkWard;
+import com.example.akaishi.forbidden.visual.api.client.render.VisualMaterials;
 import com.example.akaishi.forbidden.visual.api.client.ClientVisualBudget;
 import com.example.akaishi.forbidden.magic.particle.AkaishiMagicParticles;
 import com.example.akaishi.forbidden.magic.visual.WardVisualEvent;
@@ -72,9 +74,11 @@ public final class ReworkWardVisuals {
             if (hits.size()>=MAX_HITS) hits.remove(0);
             hits.add(new Hit(event,now-lag-event.hitAgeTicks()));
             // Do not create a fresh full-life particle burst for an old, almost-finished hit.
-            if(lag+event.hitAgeTicks()>2 || entity==null)return;
+            if(lag+event.hitAgeTicks()>2 || entity==null || skipWorld(entity) || event.normal().lengthSqr()<.5)return;
             Vec3 center=surface(entity,1,event.normal());
-            int count=Math.max(2,Math.round(5*ClientVisualBudget.detailScale(level,center)));
+            float detail=ClientVisualBudget.detailScale(level,center);
+            if(detail<=0)return;
+            int count=Math.max(2,Math.round(5*detail));
             Random random=new Random(event.identity().getLeastSignificantBits()^event.revision());
             for (int i=0;i<count;i++) {
                 Vec3 d=new Vec3(random.nextDouble()-.5,random.nextDouble()*.6,random.nextDouble()-.5)
@@ -104,27 +108,18 @@ public final class ReworkWardVisuals {
     public void paint(PoseStack pose,MultiBufferSource buffers,ClientLevel level,Vec3 camera,float partial) {
         long now=level.getGameTime();
         for(State s:states.values()) {
-            if(!s.event.active() || now+partial>=s.expires || missing(level,s.event)) continue;
+            if(!s.event.active() || s.expires-now<=partial || missing(level,s.event)) continue;
             Entity entity=level.getEntity(s.event.entityId());
             // Do not wrap the first-person camera in a shield shell.
-            if(localFirstPerson(entity)) continue;
+            if(skipWorld(entity)) continue;
             Vec3 center=anchor(entity,partial);
             float detail=ClientVisualBudget.detailScale(level,center);
             if(detail<=0) continue;
             float age=now-s.received+partial+s.ageAtReceipt;
-            float fade=Math.min(1,age/5f)*Math.min(1,(s.expires-now-partial)/8f);
-            float capacity=.35f+.65f*s.event.remainingRatio();
             pose.pushPose();pose.translate(center.x-camera.x,center.y-camera.y,center.z-camera.z);
-            var consumer=buffers.getBuffer(EnergyRenderTypes.volume(true));
-            // Three open, differently tilted crescents describe depth without a solid sphere.
-            for(int i=0;i<(detail<.6?2:3);i++) {
-                pose.pushPose();
-                pose.mulPose(com.mojang.math.Axis.YP.rotationDegrees(i*67+age*.35f));
-                pose.mulPose(com.mojang.math.Axis.XP.rotationDegrees(14-i*13));
-                EnergyGeometry.ringBand(consumer,pose.last().pose(),.60f,.642f,36,
-                        i*93+age*.23f,58,fade*.32f*capacity,fade*.15f*capacity,.60f,.78f,.76f);
-                pose.popPose();
-            }
+            InkWard.guard(buffers.getBuffer(EnergyRenderTypes.material(VisualMaterials.EMISSIVE,EnergyGeometry.WHITE)),
+                    pose.last().pose(),entity.getBbWidth(),entity.getBbHeight(),age,s.expires-now-partial,
+                    s.event.remainingRatio(),detail);
             pose.popPose();
         }
         for(Hit hit:hits) {
@@ -132,7 +127,7 @@ public final class ReworkWardVisuals {
             if(missing(level,e)) continue;
             Entity entity=level.getEntity(e.entityId());
             // The owner sees a short HUD cue; a world quad can project over the health bar.
-            if(localFirstPerson(entity)) continue;
+            if(skipWorld(entity)) continue;
             float age=now-hit.started()+partial;
             if(age<0 || age>=WardVisualEvent.HIT_TICKS) continue;
             Vec3 center=anchor(entity,partial), normal=e.normal();
@@ -142,17 +137,18 @@ public final class ReworkWardVisuals {
                 // Environmental/no-direction damage: a restrained horizontal ripple, no fake hit point.
                 pose.pushPose();pose.translate(center.x-camera.x,center.y-camera.y,center.z-camera.z);
                 pose.mulPose(com.mojang.math.Axis.XP.rotationDegrees(90));
-                float k=1-age/WardVisualEvent.HIT_TICKS;
-                EnergyGeometry.ringBand(buffers.getBuffer(EnergyRenderTypes.volume(true)),pose.last().pose(),
-                        .36f+age*.018f,.375f+age*.018f,32,0,360,k*.35f,k*.15f,.62f,.76f,.74f);
+                InkWard.ripple(buffers.getBuffer(EnergyRenderTypes.material(VisualMaterials.EMISSIVE,EnergyGeometry.WHITE)),
+                        pose.last().pose(),entity.getBbWidth(),age);
                 pose.popPose();continue;
             }
             Vec3 point=surface(entity,partial,normal);
             pose.pushPose();pose.translate(point.x-camera.x,point.y-camera.y,point.z-camera.z);
             pose.mulPose(new Quaternionf().rotationTo(0,0,1,(float)normal.x,(float)normal.y,(float)normal.z));
+            InkWard.absorb(buffers.getBuffer(EnergyRenderTypes.material(VisualMaterials.EMISSIVE,EnergyGeometry.WHITE)),
+                    pose.last().pose(),age,e.absorbedRatio(),detail);
             int frame=Math.min(14,(int)Math.floor(age));
             var vc=buffers.getBuffer(RenderType.entityTranslucentEmissive(HIT));
-            float v0=frame/15f,v1=(frame+1)/15f,half=.52f;
+            float v0=frame/15f,v1=(frame+1)/15f,half=.35f+.12f*e.absorbedRatio();
             var matrix=pose.last().pose();
             // Raw strip texture, explicitly indexed per instance: never shared mcmeta phase.
             EnergyGeometry.vertex(vc,matrix,-half,-half,0,0,v1,1,1,1,.95f);
@@ -162,9 +158,10 @@ public final class ReworkWardVisuals {
             pose.popPose();
         }
     }
-    private static boolean localFirstPerson(Entity entity) {
+    private static boolean skipWorld(Entity entity) {
         Minecraft mc=Minecraft.getInstance();
-        return entity==mc.player && mc.options.getCameraType().isFirstPerson();
+        if(entity==mc.getCameraEntity() && mc.options.getCameraType().isFirstPerson()) return true;
+        return entity!=mc.player && (entity.isInvisible() || entity.isCrouching());
     }
     private static Vec3 anchor(Entity entity,float partial) {
         return entity.getPosition(partial).add(0,entity.getBbHeight()*.52,0);

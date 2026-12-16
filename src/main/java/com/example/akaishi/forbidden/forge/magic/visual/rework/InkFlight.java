@@ -34,16 +34,19 @@ final class InkFlight {
 
     /** The crescent is part of a live branch. Leave no trail on its previous owner position. */
     static void orbit(Frame frame, BufferSource buffers, LivingEntity owner, Vec3 point, Vec3 center,
-                      int ink, float angle, float alpha, float detail) {
+                      ReworkFxDirector.Style style, float angle, float alpha, float plume, float detail) {
+        int ink = style.ink();
         var radial = point.subtract(center);
         var paint = InkBrush.Paint.from(ink);
         var base = frame.poseStack().last().pose();
         var at = move(base, radial);
         var face = new Matrix4f(at).rotate(frame.camera().rotation());
         var view = point.subtract(frame.camera().getPosition());
-        float size = .75f * (float)Math.min(1, view.length());
+        // Fold the streamers and paired rim first. The point stays on the actual orbit.
+        float reach = .46f + .54f * plume;
+        float size = .75f * reach * (float)Math.min(1, view.length());
         if (size < .02f) return;
-        var rear = center.add(radial.yRot(.67f));
+        var rear = center.add(radial.yRot(.67f * reach));
         if (!frame.level().hasChunkAt(BlockPos.containing(rear)) || blocked(frame, owner, point, rear)) {
             InkBrush.glint(InkBrush.paper(buffers), face, 0, 0, .137f * size, alpha, paint);
             return;
@@ -53,15 +56,26 @@ final class InkFlight {
         for (int i = 0; i < (detail > .5f ? 3 : 1); i++) {
             int band = i;
             PathRibbon.emit(out, base, 8, 1, 0, u -> {
-                var pos = radial.yRot((float)(.16 + u * .51));
+                var pos = radial.yRot((float)(.16 + u * .51) * reach);
                 var cross = pos.normalize().scale(.62).add(0, 1, 0);
                 double wave = Math.sin(u * Math.PI);
                 double bank = band == 0 ? 0 : band == 1 ? .108 : -.068;
                 var line = pos.add(cross.scale(size * wave * bank));
                 return InkBrush.stroke(line, cross.scale(size * (1-u) * (band == 0 ? .052 : .021)),
                         band == 0 ? paint.bank() : ink, band == 1 ? paint.light() : paint.silk(),
-                        alpha * (1 - (float)u));
+                        alpha * plume * (1 - (float)u));
             });
+        }
+        // The caller has already discarded spent and obstructed branches.
+        var d = style.descriptor();
+        if (detail > .5f && d.effects().get(0).space().branches() == 3) {
+            var spine = InkBrush.plane(at, tangent, InkBrush.across(tangent, view)).scale(.54f * size, size, size);
+            var edge = InkBrush.Paint.from(accent(d, WordKey.FORK, ink));
+            InkFins.branch(out, spine, false, edge, 3 * angle, alpha * plume);
+        }
+        if (style.sustained()) {
+            var collar = move(at, tangent.scale(-.25f * size)).rotate(frame.camera().rotation()).rotateZ(-angle);
+            InkNib.sustain(buffers, collar, style, .31f * size, .52f, alpha * plume, Math.min(.5f, detail));
         }
         InkNib.head(buffers, at, face, tangent, view, paint, "contact_cone", size, .54f,
                 3 * angle, alpha, detail);

@@ -98,7 +98,22 @@ final class InkStream {
         }
         // Only a travelling hop or an attachment has a head. The channel's endpoint
         // is accented separately by the receipt, never by a second star in midair.
-        if (flow) return;
+        if (flow) {
+            if (cue.style().sustained()) {
+                // The moving pair stays between the clipped endpoints of this paid pulse.
+                double t = Math.min(lead, .23 + .46 * p);
+                Vec3 at = span.scale(1 - t);
+                var collar = new Matrix4f(pose).translate((float)at.x, (float)at.y, (float)at.z);
+                Vec3 eye = view.subtract(at);
+                float r = (float)Math.min(size * 3.45 * Math.min(1, eye.length()),
+                        .68 * length * Math.max(0, Math.min(t - breakOff, 1 - t)));
+                // Keep a narrow ellipse when looking across the stream instead of a single pixel.
+                Vec3 normal = eye.normalize();
+                Vec3 minor = normal.cross(side).scale(.5 + .5 * Math.abs(normal.dot(axis)));
+                if (r > .005f) InkNib.sustain(buffers, plane(collar, side, minor), cue.style(), r, p, alpha, detail);
+            }
+            return;
+        }
         Vec3 offset = span.scale(1 - lead);
         float headSize = size * (float)Math.min(1, view.distanceTo(offset));
         var head = new Matrix4f(pose).translate((float)offset.x, (float)offset.y, (float)offset.z);

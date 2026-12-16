@@ -116,6 +116,22 @@ final class ReworkDirectVisuals {
                 return;
             }
             if (InkContact.paint(frame,buffers,cue,age,detail)) return;
+            boolean releasing = event.phase() == ReworkCastFx.Phase.COMMIT || burst;
+            // The projected hand can be much closer than the physical tip in the world view.
+            // Scale only its decoration, keeping the shared launch anchor and flight intact.
+            if (releasing && descriptor != null) {
+                var mc = Minecraft.getInstance();
+                boolean closeHand = mc.player != null && event.casterId() == mc.player.getId()
+                        && frame.camera().getEntity() == mc.player && mc.options.getCameraType().isFirstPerson();
+                if (closeHand) pose.scale(.59f, .59f, .59f);
+                float t = age / Math.min(4, cue.ticks());
+                if (t < 1) {
+                    var seal = new Matrix4f(pose.last().pose()).rotate(frame.camera().rotation());
+                    float opacity = descriptor.inks().containsKey(WordKey.RESTRAIN.word().id()) ? .52f : 1;
+                    InkNib.sustain(buffers, seal, style, .315f, t, opacity, detail);
+                    InkNib.split(buffers, seal, style, t, opacity * (1 - FxEnvelope.smooth(t)), detail);
+                }
+            }
             if (burst) {
                 var nib = new Matrix4f(pose.last().pose()).rotate(frame.camera().rotation());
                 InkFlight.release(buffers,nib,cue,age);
@@ -171,6 +187,7 @@ final class ReworkDirectVisuals {
                         legacyOutlet(buffers, matrix, style, material, age, cue.ticks(), charge, progress);
                         return;
                     }
+                    if (descriptor.inks().containsKey(WordKey.RESTRAIN.word().id())) opacity *= .52f;
                     InkNib.outlet(buffers, matrix, InkBrush.Paint.from(ink), source, material,
                             progress, opacity, !charge, detail);
                     body(buffers, matrix, style.inkId(), charge ? .04f + .046f*progress : .13f, opacity, ink);
