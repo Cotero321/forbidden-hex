@@ -37,6 +37,7 @@ import com.example.akaishi.forbidden.visual.api.client.render.ClientVisualShader
 import com.example.akaishi.forbidden.visual.api.client.render.VisualFxRenderer;
 import com.example.akaishi.forbidden.visual.api.client.render.VisualMaterials;
 import com.example.akaishi.forbidden.visual.api.client.render.VisualRenderTypes;
+import com.example.akaishi.forbidden.visual.internal.client.VisualPipelineShaders;
 
 /** Explicit development check: runClient -PvisualSmokeTest, without opening or modifying a world. */
 @Mod.EventBusSubscriber(modid = AkaishiMod.MOD_ID, value = Dist.CLIENT)
@@ -249,6 +250,11 @@ public final class ClientVisualSmokeTest {
             require(!ForbiddenVisualConfig.FORCE_VANILLA_RENDERING.get(),
                     "Custom smoke requires visuals.forceVanillaRendering=false");
             require(ClientShaderCompatibility.allowsCustomPrograms(), "Custom smoke requires confirmed inactive or absent shader packs");
+            var geometry = VisualPipelineShaders.geometry();
+            require(geometry != null && VisualPipelineShaders.streamLayout(geometry, false),
+                    "Pipeline geometry shader was not registered with the expected stream layout");
+            require(ClientVisualShaders.energyStreamAvailable(),
+                    "Energy shader does not satisfy the native textured stream contract");
         }
         if (shaderCompatTest || ClientVisualSceneTest.enabled() || Boolean.getBoolean("forbidden_hex.circleSceneTest")
                 || Boolean.getBoolean("forbidden_hex.sanitySceneTest")) {
