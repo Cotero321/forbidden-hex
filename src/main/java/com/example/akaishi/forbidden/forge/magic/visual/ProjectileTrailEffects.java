@@ -18,6 +18,9 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
 import com.example.akaishi.forbidden.visual.api.client.render.PostComposite;
 import com.example.akaishi.forbidden.visual.api.client.render.PostCompositeLayer;
+import com.example.akaishi.forbidden.visual.api.client.pipeline.VisualPipeline;
+import com.example.akaishi.forbidden.visual.api.client.pipeline.VisualPipelineFrame;
+import com.example.akaishi.forbidden.visual.api.client.pipeline.VisualRenderGraph;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -35,6 +38,12 @@ import com.example.akaishi.forbidden.visual.api.trail.VisualTrail;
 public final class ProjectileTrailEffects {
     public static final ProjectileTrailEffects INSTANCE = new ProjectileTrailEffects();
     private static final int BURST_TICKS = 16;
+    private static final ResourceLocation LAYER_ID = ResourceLocation.tryBuild("forbidden_hex", "projectile_trails");
+    private static final VisualRenderGraph<VisualPipelineFrame> GRAPH = VisualRenderGraph.<VisualPipelineFrame>builder()
+            .resource(VisualRenderGraph.HOST_OUTPUT, VisualRenderGraph.ResourceKind.EXTERNAL)
+            .pass("projectile_trails", pass -> INSTANCE.render(pass.frame().legacyFrame()),
+                    VisualRenderGraph.ResourceUse.write(VisualRenderGraph.HOST_OUTPUT))
+            .compile();
 
     private static final class Trail {
         private final Entity entity;
@@ -61,9 +70,14 @@ public final class ProjectileTrailEffects {
     private ProjectileTrailEffects() { }
 
     public void registerWorld() {
-        PostComposite.registerWorld(new ResourceLocation("forbidden_hex", "projectile_trails"),
-                () -> world == Minecraft.getInstance().level && (!trails.isEmpty() || !bursts.isEmpty() || !hexBursts.isEmpty()),
-                this::render);
+        var ready = (java.util.function.BooleanSupplier) () -> world == Minecraft.getInstance().level
+                && (!trails.isEmpty() || !bursts.isEmpty() || !hexBursts.isEmpty());
+        if (Boolean.getBoolean("forbidden_hex.legacyProjectileTrails")) {
+            PostComposite.registerWorld(LAYER_ID, ready, this::render);
+        } else {
+            VisualPipeline.registerWorld(LAYER_ID, ready, frame -> GRAPH,
+                    frame -> render(frame.legacyFrame()));
+        }
     }
 
     @SubscribeEvent
