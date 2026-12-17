@@ -1,0 +1,70 @@
+package com.example.akaishi.forbidden.visual.internal.client;
+
+import com.example.akaishi.forbidden.visual.api.client.ClientShaderCompatibility;
+import com.example.akaishi.forbidden.visual.api.client.VisualLibrary;
+import com.example.akaishi.forbidden.visual.api.compat.ShaderCompatibility;
+import org.lwjgl.opengl.GL20;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.logging.LogUtils;
+import net.minecraft.client.renderer.ShaderInstance;
+import net.minecraftforge.client.event.RegisterShadersEvent;
+import org.slf4j.Logger;
+
+import java.io.IOException;
+
+/** Shader programs owned by the graph backend rather than by a material RenderType. */
+public final class VisualPipelineShaders {
+    private static final Logger LOGGER = LogUtils.getLogger();
+    private static ShaderInstance geometry;
+
+    private VisualPipelineShaders() { }
+
+    /** Command preflight runs outside the world callback, including on active packs. */
+    public static boolean canPreview() {
+        return geometry != null && !VisualLibrary.settings().forceVanillaRendering()
+                && ClientShaderCompatibility.state() != ShaderCompatibility.State.UNKNOWN;
+    }
+
+    public static void geometry(ShaderInstance shader) { geometry = shader; }
+
+    public static ShaderInstance geometry() {
+        return geometry != null && (ClientShaderCompatibility.allowsCustomPrograms()
+                || PostCompositeDispatcher.customProgramsInScope()) ? geometry : null;
+    }
+
+    /** Validate once per program load. Packs may redefine even the built-in energy shader. */
+    public static boolean streamLayout(ShaderInstance shader, boolean textured) {
+        int program = shader.getId();
+        if (GL20.glGetProgrami(program, GL20.GL_LINK_STATUS) == 0
+                || GL20.glGetProgrami(program, GL20.GL_ACTIVE_ATTRIBUTES) != (textured ? 3 : 2)
+                || GL20.glGetAttribLocation(program, "Position") != 0
+                || GL20.glGetAttribLocation(program, "Color") != 1
+                || shader.PROJECTION_MATRIX == null) return false;
+        if (!textured) return true;
+        return GL20.glGetAttribLocation(program, "UV0") == 2
+                && GL20.glGetUniformLocation(program, "Sampler0") >= 0
+                && shader.MODEL_VIEW_MATRIX != null && shader.COLOR_MODULATOR != null
+                && shader.FOG_START != null && shader.FOG_END != null && shader.FOG_SHAPE != null
+                && GL20.glGetUniformLocation(program, "FogShape") >= 0
+                && GL20.glGetUniformLocation(program, "FogStart") >= 0
+                && GL20.glGetUniformLocation(program, "FogEnd") >= 0
+                && GL20.glGetUniformLocation(program, "ColorModulator") >= 0
+                && GL20.glGetUniformLocation(program, "GlowStrength") >= 0
+                && GL20.glGetUniformLocation(program, "AlphaCutoff") >= 0;
+    }
+
+    public static void register(RegisterShadersEvent event) {
+        geometry = null;
+        try {
+            ShaderInstance shader = new ShaderInstance(event.getResourceProvider(),
+                    VisualLibrary.id("pipeline_geometry"), DefaultVertexFormat.POSITION_COLOR);
+            if (!streamLayout(shader, false)) {
+                shader.close();
+                throw new IllegalStateException("Incompatible pipeline geometry layout");
+            }
+            event.registerShader(shader, loaded -> geometry = loaded);
+        } catch (IOException | RuntimeException | LinkageError failure) {
+            LOGGER.warn("Forbidden Hex pipeline geometry shader is unavailable", failure);
+        }
+    }
+}

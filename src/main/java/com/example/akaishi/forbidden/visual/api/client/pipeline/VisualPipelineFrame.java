@@ -72,11 +72,6 @@ public final class VisualPipelineFrame {
     public RenderMoment renderMoment() { return renderMoment; }
     public HostOutput output() { return output; }
 
-    /** Transitional adapter for existing Forbidden Hex draw functions during staged migration. */
-    public PostCompositeLayer.Frame legacyFrame() {
-        return new PostCompositeLayer.Frame(level, camera, copyPose(poseStack), new Matrix4f(projection), partialTick, frustum);
-    }
-
     private static PoseStack copyPose(PoseStack source) {
         PoseStack copy = new PoseStack();
         copy.last().pose().set(source.last().pose());

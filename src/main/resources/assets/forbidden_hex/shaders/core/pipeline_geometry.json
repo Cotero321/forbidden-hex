@@ -1,0 +1,14 @@
+{
+  "vertex": "forbidden_hex:pipeline_geometry",
+  "fragment": "forbidden_hex:pipeline_geometry",
+  "attributes": ["Position", "Color"],
+  "samplers": [],
+  "uniforms": [
+    {
+      "name": "ProjMat",
+      "type": "matrix4x4",
+      "count": 16,
+      "values": [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]
+    }
+  ]
+}

@@ -16,11 +16,12 @@ import net.minecraft.client.ParticleStatus;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
-import com.example.akaishi.forbidden.visual.api.client.render.PostComposite;
-import com.example.akaishi.forbidden.visual.api.client.render.PostCompositeLayer;
 import com.example.akaishi.forbidden.visual.api.client.pipeline.VisualPipeline;
 import com.example.akaishi.forbidden.visual.api.client.pipeline.VisualPipelineFrame;
 import com.example.akaishi.forbidden.visual.api.client.pipeline.VisualRenderGraph;
+import com.example.akaishi.forbidden.visual.api.client.pipeline.GeometryPass;
+import com.example.akaishi.forbidden.visual.api.client.render.VisualMaterials;
+import org.joml.Quaternionf;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -39,12 +40,6 @@ public final class ProjectileTrailEffects {
     public static final ProjectileTrailEffects INSTANCE = new ProjectileTrailEffects();
     private static final int BURST_TICKS = 16;
     private static final ResourceLocation LAYER_ID = ResourceLocation.tryBuild("forbidden_hex", "projectile_trails");
-    private static final VisualRenderGraph<VisualPipelineFrame> GRAPH = VisualRenderGraph.<VisualPipelineFrame>builder()
-            .resource(VisualRenderGraph.HOST_OUTPUT, VisualRenderGraph.ResourceKind.EXTERNAL)
-            .pass("projectile_trails", pass -> INSTANCE.render(pass.frame().legacyFrame()),
-                    VisualRenderGraph.ResourceUse.write(VisualRenderGraph.HOST_OUTPUT))
-            .compile();
-
     private static final class Trail {
         private final Entity entity;
         private final VisualTrail path = new VisualTrail();
@@ -72,12 +67,17 @@ public final class ProjectileTrailEffects {
     public void registerWorld() {
         var ready = (java.util.function.BooleanSupplier) () -> world == Minecraft.getInstance().level
                 && (!trails.isEmpty() || !bursts.isEmpty() || !hexBursts.isEmpty());
-        if (Boolean.getBoolean("forbidden_hex.legacyProjectileTrails")) {
-            PostComposite.registerWorld(LAYER_ID, ready, this::render);
-        } else {
-            VisualPipeline.registerWorld(LAYER_ID, ready, frame -> GRAPH,
-                    frame -> render(frame.legacyFrame()));
+        if (Boolean.getBoolean("forbidden_hex.legacyProjectileTrails")
+                || Boolean.getBoolean("forbidden_hex.legacyWorldRenderLayers")) {
+            VisualPipeline.registerLegacyWorld(LAYER_ID, ready, this::renderLegacy);
+            return;
         }
+        var graph = VisualRenderGraph.<VisualPipelineFrame>builder()
+                .resource(VisualRenderGraph.HOST_OUTPUT, VisualRenderGraph.ResourceKind.EXTERNAL)
+                .pass("projectile_trails", pass -> render(pass.frame(), pass),
+                        VisualRenderGraph.ResourceUse.write(VisualRenderGraph.HOST_OUTPUT))
+                .compile();
+        VisualPipeline.registerWorld(LAYER_ID, ready, frame -> graph, this::renderLegacy);
     }
 
     @SubscribeEvent
@@ -172,15 +172,44 @@ public final class ProjectileTrailEffects {
         });
     }
 
-    private void render(PostCompositeLayer.Frame event) {
+    private void renderLegacy(VisualPipelineFrame event) {
+        render(event, null);
+    }
+
+    private void render(VisualPipelineFrame event, VisualRenderGraph.PassContext<VisualPipelineFrame> pass) {
+        boolean nativeBursts = pass != null && (!bursts.isEmpty() || !hexBursts.isEmpty())
+                && GeometryPass.supportsEnergy(VisualMaterials.GLOW);
+        Map<ResourceLocation, List<Sprite>> groups = nativeBursts ? new LinkedHashMap<>() : null;
         try {
-            draw(event);
+            draw(event, groups);
+            // Preserve trail and core ordering. Only additive, depth-read-only sprites regroup by texture.
+            if (groups != null) {
+                groups.forEach((texture, sprites) ->
+                        GeometryPass.drawEnergy(pass, VisualMaterials.GLOW, texture, writer -> {
+                            for (Sprite sprite : sprites) writer.quad(sprite.pose(), sprite.halfSize(), sprite.argb());
+                        }));
+            }
         } finally {
             buffers.endBatch();
         }
     }
 
-    private void draw(PostCompositeLayer.Frame event) {
+    private record Sprite(Matrix4f pose, float halfSize, int argb) { }
+
+    private void sprite(Map<ResourceLocation, List<Sprite>> groups, PoseStack pose, ResourceLocation texture,
+                        Quaternionf billboard, float halfSize, float alpha, int rgb) {
+        if (groups == null) {
+            SpellVisualPainter.flatQuad(buffers, pose, texture, billboard, halfSize, alpha, rgb);
+            return;
+        }
+        if (halfSize <= 0f || alpha <= .01f) return;
+        Matrix4f transform = new Matrix4f(pose.last().pose());
+        if (billboard != null) transform.rotate(billboard);
+        int color = ((int) (alpha * 255f) << 24) | (rgb & 0xFFFFFF);
+        groups.computeIfAbsent(texture, ignored -> new ArrayList<>()).add(new Sprite(transform, halfSize, color));
+    }
+
+    private void draw(VisualPipelineFrame event, Map<ResourceLocation, List<Sprite>> groups) {
         PoseStack pose = event.poseStack();
         Vec3 camera = event.camera().getPosition();
         double now = world.getGameTime() + event.partialTick();
@@ -200,10 +229,10 @@ public final class ProjectileTrailEffects {
                 pose.pushPose();
                 pose.translate(burst.position().x - camera.x, burst.position().y - camera.y + 0.035d,
                         burst.position().z - camera.z);
-                SpellVisualPainter.flatQuad(buffers, pose, SpellVfx.BREWING_MIST, event.camera().rotation(),
+                sprite(groups, pose, SpellVfx.BREWING_MIST, event.camera().rotation(),
                         0.2f + age * 0.65f, (1f - age) * (1f - age) * 0.35f, burst.rgb());
                 pose.mulPose(Axis.XP.rotationDegrees(-90f));
-                SpellVisualPainter.flatQuad(buffers, pose, SpellVfx.BREWING_RIPPLE, null,
+                sprite(groups, pose, SpellVfx.BREWING_RIPPLE, null,
                         0.15f + age * 1.7f, (1f - age) * (1f - age) * 0.6f, burst.rgb());
                 pose.popPose();
             }
@@ -217,11 +246,11 @@ public final class ProjectileTrailEffects {
             pose.pushPose();
             pose.translate(burst.position().x - camera.x, burst.position().y - camera.y,
                     burst.position().z - camera.z);
-            SpellVisualPainter.flatQuad(buffers, pose, SpellVfx.NOVA, event.camera().rotation(),
+            sprite(groups, pose, SpellVfx.NOVA, event.camera().rotation(),
                     0.12f + age * 0.7f, fade * 0.8f, 0xFFF1C7);
-            SpellVisualPainter.flatQuad(buffers, pose, SpellVfx.RING_PULSE, event.camera().rotation(),
+            sprite(groups, pose, SpellVfx.RING_PULSE, event.camera().rotation(),
                     0.15f + age * 1.05f, fade * 0.65f, burst.rgb());
-            if (detail > 0.5f) SpellVisualPainter.flatQuad(buffers, pose, SpellVfx.WISP,
+            if (detail > 0.5f) sprite(groups, pose, SpellVfx.WISP,
                     event.camera().rotation(), 0.2f + age * 0.8f, fade * 0.18f, 0x8963B8);
             pose.popPose();
         }

@@ -4,8 +4,8 @@ import com.mojang.logging.LogUtils;
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.example.akaishi.forbidden.forge.client.visual.MinecraftTransientTarget;
 import com.example.akaishi.forbidden.visual.api.client.render.PostComposite;
-import com.example.akaishi.forbidden.visual.api.client.render.PostCompositeLayer;
 import com.example.akaishi.forbidden.visual.internal.client.RenderGraphPassExecutor;
+import com.example.akaishi.forbidden.visual.internal.client.VisualPipelineShaders;
 import net.minecraft.resources.ResourceLocation;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL13;
@@ -49,6 +49,32 @@ public final class VisualPipeline {
         registerWorld(id, ready, frame -> graph, null);
     }
 
+    /** Registers a world pass against the pipeline frame without adapting through the legacy layer frame. */
+    public static void registerWorldPass(ResourceLocation id, BooleanSupplier ready,
+                                         Consumer<VisualPipelineFrame> draw) {
+        Objects.requireNonNull(draw, "draw");
+        if (Boolean.getBoolean("forbidden_hex.legacyWorldRenderLayers")) {
+            registerLegacyWorld(id, ready, draw);
+            return;
+        }
+        var graph = VisualRenderGraph.<VisualPipelineFrame>builder()
+                .resource(VisualRenderGraph.HOST_OUTPUT, VisualRenderGraph.ResourceKind.EXTERNAL)
+                .pass("world_pass", pass -> draw.accept(pass.frame()),
+                        VisualRenderGraph.ResourceUse.write(VisualRenderGraph.HOST_OUTPUT))
+                .compile();
+        registerWorld(id, ready, frame -> graph, draw);
+    }
+
+    /** Explicit compatibility switch. Use the same view and shader-pack timing as graph submissions. */
+    public static void registerLegacyWorld(ResourceLocation id, BooleanSupplier ready,
+                                           Consumer<VisualPipelineFrame> draw) {
+        Objects.requireNonNull(draw, "draw");
+        PostComposite.registerWorld(id, ready, hostFrame -> draw.accept(VisualPipelineFrame.fromHost(
+                hostFrame, PostComposite.deferred()
+                        ? VisualPipelineFrame.RenderMoment.AFTER_SHADER_COMPOSITE
+                        : VisualPipelineFrame.RenderMoment.AFTER_WORLD)));
+    }
+
     /** Select a precompiled graph per view. The fallback is only safe before the first host draw. */
     public static void registerWorld(ResourceLocation id, BooleanSupplier ready,
                                      Function<VisualPipelineFrame, VisualRenderGraph<VisualPipelineFrame>> select,
@@ -69,6 +95,7 @@ public final class VisualPipeline {
                     ignored -> new TransientTexturePool<>(MinecraftTransientTarget::new,
                             RenderSystem::assertOnRenderThread));
             if (RELOAD_PENDING.getAndSet(false)) {
+                GeometryPass.release();
                 POOLS.values().forEach(TransientTexturePool::requestReload);
             }
             boolean[] enteredOutput = {false};
@@ -117,6 +144,7 @@ public final class VisualPipeline {
     /** Releases only this pipeline's transient resources. Safe to request from the client thread. */
     public static void releaseTargets() {
         Runnable release = () -> {
+            GeometryPass.release();
             var pools = java.util.List.copyOf(POOLS.values());
             POOLS.clear();
             for (TransientTexturePool<MinecraftTransientTarget> pool : pools) {
@@ -204,8 +232,4 @@ public final class VisualPipeline {
         }
     }
 
-    /** Transitional context for effect implementations that have not yet migrated to pipeline-native draws. */
-    public static PostCompositeLayer.Frame legacyFrame(VisualPipelineFrame frame) {
-        return Objects.requireNonNull(frame, "frame").legacyFrame();
-    }
 }

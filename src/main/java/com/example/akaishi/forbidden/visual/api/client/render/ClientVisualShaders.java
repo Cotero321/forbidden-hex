@@ -72,6 +72,7 @@ public final class ClientVisualShaders {
         private final Uniform softDistance;
         private final boolean softSampler;
         private final boolean energySamplers;
+        private final boolean streamCompatible;
         private final int[] savedTextures;
         private Map<String, ResourceLocation> textures = Map.of();
         private boolean captured;
@@ -80,6 +81,8 @@ public final class ClientVisualShaders {
         private MaterialShader(ResourceProvider resources, ResourceLocation id) throws IOException {
             super(resources, id, DefaultVertexFormat.NEW_ENTITY);
             this.program = id;
+            streamCompatible = id.equals(ENERGY)
+                    && com.example.akaishi.forbidden.visual.internal.client.VisualPipelineShaders.streamLayout(this, true);
             Uniform stage = getUniform("forbidden_hex_AfterComposite");
             afterComposite = stage != null && stage.getCount() == 1
                     && stage.getType() == Uniform.getTypeFromString("float") ? stage : null;
@@ -209,6 +212,11 @@ public final class ClientVisualShaders {
     }
 
     /** Also {@code true} inside a {@link PostCompositeLayer} call, unless vanilla rendering is forced. */
+    public static boolean energyStreamAvailable() {
+        MaterialShader energy = LOADED.get(ENERGY);
+        return energy != null && energy.streamCompatible && available(ENERGY);
+    }
+
     public static boolean available(ResourceLocation id) {
         return VisualLibrary.settings().energyShaders() && LOADED.containsKey(id)
                 && (ClientShaderCompatibility.allowsCustomPrograms() || PostCompositeDispatcher.customProgramsInScope());

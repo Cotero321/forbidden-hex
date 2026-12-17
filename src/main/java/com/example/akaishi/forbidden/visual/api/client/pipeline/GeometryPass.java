@@ -1,0 +1,191 @@
+package com.example.akaishi.forbidden.visual.api.client.pipeline;
+
+import com.example.akaishi.forbidden.visual.api.client.VisualLibrary;
+import com.example.akaishi.forbidden.visual.api.client.render.ClientVisualShaders;
+import com.example.akaishi.forbidden.visual.api.client.render.VisualMaterials;
+import com.example.akaishi.forbidden.visual.api.material.VisualMaterial;
+import com.example.akaishi.forbidden.visual.internal.client.RenderTrace;
+import com.example.akaishi.forbidden.visual.internal.client.VisualPipelineShaders;
+import net.minecraft.client.renderer.texture.AbstractTexture;
+import com.mojang.blaze3d.platform.GlStateManager;
+import com.mojang.blaze3d.systems.RenderSystem;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.ShaderInstance;
+import net.minecraft.resources.ResourceLocation;
+import org.joml.Matrix4f;
+import org.joml.Vector3f;
+import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL13;
+import org.lwjgl.opengl.GL14;
+
+import java.nio.ByteBuffer;
+import java.util.Objects;
+import java.util.function.Consumer;
+
+/** World geometry on a pipeline-owned stream. Only call inside the graph executor's state scope. */
+public final class GeometryPass {
+    public enum Primitive {
+        LINES(2), TRIANGLES(3), QUADS(4);
+
+        private final int groupSize;
+
+        Primitive(int groupSize) {
+            this.groupSize = groupSize;
+        }
+    }
+
+    public enum BlendMode { OPAQUE, ALPHA, ADDITIVE }
+
+    private static GeometryStream stream;
+
+    private GeometryPass() { }
+
+    static void release() {
+        if (stream != null) {
+            stream.close();
+            stream = null;
+        }
+    }
+
+    /** Emits camera-relative positions. The captured camera rotation is applied once. */
+    public static void draw(ShaderInstance shader, VisualRenderGraph.PassContext<VisualPipelineFrame> pass,
+                            Primitive primitive, BlendMode blendMode, Consumer<Writer> emit) {
+        if (shader == null || shader != VisualPipelineShaders.geometry()) {
+            throw new IllegalStateException("Pipeline geometry program unavailable for this view");
+        }
+        submit(shader, pass, primitive, blendMode, null, emit);
+    }
+
+    /** Only the additive energy program has the position, color, UV and ordering contract used here. */
+    public static boolean supportsEnergy(ResourceLocation id) {
+        var material = VisualMaterials.get(id);
+        return !VisualLibrary.settings().forceVanillaRendering()
+                && material.pipeline() == VisualMaterial.Pipeline.ENERGY_ADDITIVE
+                && material.shader().equals(ClientVisualShaders.ENERGY)
+                && ClientVisualShaders.energyStreamAvailable();
+    }
+
+    public static void drawEnergy(VisualRenderGraph.PassContext<VisualPipelineFrame> pass,
+                                  ResourceLocation id, ResourceLocation texture, Consumer<Writer> emit) {
+        RenderSystem.assertOnRenderThread();
+        if (!supportsEnergy(id)) throw new IllegalStateException("Incompatible energy material " + id);
+        var material = VisualMaterials.get(id);
+        if (RenderTrace.active()) RenderTrace.material(id, material.shader(), ClientVisualShaders.reason(material));
+        var image = Minecraft.getInstance().getTextureManager().getTexture(Objects.requireNonNull(texture));
+        if (pass.resource(VisualRenderGraph.HOST_OUTPUT).textureId() == image.getId()) {
+            throw new IllegalStateException("Geometry feedback loop");
+        }
+        image.setBlurMipmap(false, false);
+        try {
+            submit(ClientVisualShaders.bind(material), pass, Primitive.QUADS, BlendMode.ADDITIVE,
+                    image, emit);
+        } finally {
+            GlStateManager._activeTexture(GL13.GL_TEXTURE0);
+            image.restoreLastBlurMipmap();
+        }
+    }
+
+    private static void submit(ShaderInstance shader, VisualRenderGraph.PassContext<VisualPipelineFrame> pass,
+                               Primitive primitive, BlendMode blendMode, AbstractTexture texture, Consumer<Writer> emit) {
+        RenderSystem.assertOnRenderThread();
+        Objects.requireNonNull(shader, "shader");
+        Objects.requireNonNull(primitive, "primitive");
+        Objects.requireNonNull(blendMode, "blend mode");
+        if (!pass.writes(VisualRenderGraph.HOST_OUTPUT)) {
+            throw new IllegalArgumentException("World geometry requires the depth-tested host output");
+        }
+        var output = pass.resource(VisualRenderGraph.HOST_OUTPUT);
+        var frame = pass.frame();
+        if (stream == null) stream = new GeometryStream();
+        var batch = stream;
+        var writer = new Writer(frame.poseStack().last().pose(), batch.begin());
+        try {
+            emit.accept(writer);
+            if (writer.vertices == 0) return;
+            if (writer.vertices % primitive.groupSize != 0) {
+                throw new IllegalStateException("Incomplete " + primitive + " geometry");
+            }
+            shader.PROJECTION_MATRIX.set(frame.projection());
+            if (texture != null) {
+                GlStateManager._activeTexture(GL13.GL_TEXTURE0);
+                shader.setSampler("Sampler0", texture);
+                shader.MODEL_VIEW_MATRIX.set(RenderSystem.getModelViewMatrix());
+                shader.COLOR_MODULATOR.set(RenderSystem.getShaderColor());
+                shader.FOG_START.set(RenderSystem.getShaderFogStart());
+                shader.FOG_END.set(RenderSystem.getShaderFogEnd());
+                shader.FOG_SHAPE.set(RenderSystem.getShaderFogShape().getIndex());
+            }
+            RenderSystem.enableDepthTest();
+            RenderSystem.depthFunc(GL11.GL_LEQUAL);
+            RenderSystem.depthMask(false);
+            RenderSystem.disableCull();
+            RenderSystem.disableScissor();
+            RenderSystem.colorMask(true, true, true, true);
+            try {
+                shader.apply();
+                RenderSystem.blendEquation(GL14.GL_FUNC_ADD);
+                configureBlend(blendMode);
+                batch.draw(primitive);
+            } finally {
+                shader.clear();
+            }
+        } finally {
+            writer.finished = true;
+            batch.end();
+        }
+    }
+
+    private static void configureBlend(BlendMode blendMode) {
+        switch (blendMode) {
+            case OPAQUE -> RenderSystem.disableBlend();
+            case ALPHA -> {
+                RenderSystem.enableBlend();
+                RenderSystem.blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA,
+                        GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
+            }
+            case ADDITIVE -> {
+                RenderSystem.enableBlend();
+                RenderSystem.blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE,
+                        GL11.GL_ONE, GL11.GL_ONE);
+            }
+        }
+    }
+
+    /** Colors are ARGB. Explicit poses already include the frame view. */
+    public static final class Writer {
+        private final Matrix4f defaultPose;
+        private final ByteBuffer data;
+        private final Vector3f point = new Vector3f();
+        private int vertices;
+        private boolean finished;
+
+        Writer(Matrix4f defaultPose, ByteBuffer data) {
+            this.defaultPose = defaultPose;
+            this.data = data;
+        }
+
+        public void vertex(float x, float y, float z, int argb) {
+            vertex(defaultPose, x, y, z, 0, 0, argb);
+        }
+
+        public void vertex(Matrix4f pose, float x, float y, float z, float u, float v, int argb) {
+            if (finished) throw new IllegalStateException("Geometry writer is already finished");
+            if (vertices >= GeometryStream.MAX_VERTICES) throw new IllegalStateException("Geometry vertex limit exceeded");
+            pose.transformPosition(x, y, z, point);
+            if (!point.isFinite() || !Float.isFinite(u) || !Float.isFinite(v)) {
+                throw new IllegalArgumentException("Geometry vertex must be finite");
+            }
+            data.putFloat(point.x).putFloat(point.y).putFloat(point.z);
+            data.put((byte) (argb >>> 16)).put((byte) (argb >>> 8)).put((byte) argb).put((byte) (argb >>> 24));
+            data.putFloat(u).putFloat(v);
+            vertices++;
+        }
+
+        public void quad(Matrix4f pose, float halfSize, int argb) {
+            vertex(pose, -halfSize, -halfSize, 0, 0, 1, argb);
+            vertex(pose, halfSize, -halfSize, 0, 1, 1, argb);
+            vertex(pose, halfSize, halfSize, 0, 1, 0, argb);
+            vertex(pose, -halfSize, halfSize, 0, 0, 0, argb);
+        }
+    }
+}

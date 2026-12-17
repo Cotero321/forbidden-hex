@@ -29,12 +29,13 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
 import net.minecraftforge.client.event.RegisterClientCommandsEvent;
 import com.example.akaishi.forbidden.visual.api.client.render.PostComposite;
-import com.example.akaishi.forbidden.visual.api.client.render.PostCompositeLayer;
 import com.example.akaishi.forbidden.visual.api.client.pipeline.VisualPipeline;
 import com.example.akaishi.forbidden.visual.api.client.pipeline.VisualPipelineFrame;
 import com.example.akaishi.forbidden.visual.api.client.pipeline.VisualRenderGraph;
+import com.example.akaishi.forbidden.visual.api.client.pipeline.GeometryPass;
 import com.example.akaishi.forbidden.visual.api.client.effect.VisualEffectPlayer;
 import com.example.akaishi.forbidden.visual.internal.client.VisualBloomProbe;
+import com.example.akaishi.forbidden.visual.internal.client.VisualPipelineShaders;
 import net.minecraft.resources.ResourceLocation;
 import com.mojang.brigadier.arguments.FloatArgumentType;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
@@ -58,9 +59,20 @@ public final class ClientFxPreview {
     private static final MultiBufferSource.BufferSource BUFFER = MultiBufferSource.immediate(new BufferBuilder(8192));
     private static final VisualRenderGraph<VisualPipelineFrame> PREVIEW_GRAPH = VisualRenderGraph.<VisualPipelineFrame>builder()
             .resource(VisualRenderGraph.HOST_OUTPUT, VisualRenderGraph.ResourceKind.EXTERNAL)
-            .pass("preview_scene", pass -> render(pass.frame().legacyFrame()),
+            .pass("preview_scene", pass -> render(pass.frame()),
                     VisualRenderGraph.ResourceUse.write(VisualRenderGraph.HOST_OUTPUT))
             .compile();
+    private static final ResourceLocation GEOMETRY_PREVIEW_ID = ResourceLocation.tryBuild(AkaishiMod.MOD_ID,
+            "pipeline_geometry_preview");
+    private static final VisualRenderGraph<VisualPipelineFrame> GEOMETRY_PREVIEW_GRAPH = VisualRenderGraph.<VisualPipelineFrame>builder()
+            .resource(VisualRenderGraph.HOST_OUTPUT, VisualRenderGraph.ResourceKind.EXTERNAL)
+            .pass("geometry_preview", ClientFxPreview::drawPipelineGeometry,
+                    VisualRenderGraph.ResourceUse.write(VisualRenderGraph.HOST_OUTPUT))
+            .compile();
+    private static ClientLevel geometryLevel;
+    private static Vec3 geometryCenter;
+    private static long geometryStartTick;
+    private static long geometryEndTick;
     private static final int CHARGE_TICKS = 60;
     private static final int INTERRUPT_TICK = 34;
     private static final VisualPulseRenderer.Profile GROUND_PULSE =
@@ -255,9 +267,11 @@ public final class ClientFxPreview {
                                 VisualBloomProbe.activate(80)
                                         ? "Enabled bloom on data-driven effects for 80 client ticks"
                                         : "Pipeline bloom shaders are unavailable"))))
+                        .then(Commands.literal("geometry").executes(ctx -> startPipelineGeometry()))
                         .then(Commands.literal("stop").executes(ctx -> {
                             VisualEffectPlayer.stopAll();
                             VisualBloomProbe.stop();
+                            stopPipelineGeometry();
                             return display(List.of("Stopped data-driven pipeline instances"));
                         })))
                 .then(Commands.literal("budget").executes(context -> budget()))
@@ -267,6 +281,7 @@ public final class ClientFxPreview {
                     RitualReplay.finish();
                     VisualEffectPlayer.stopAll();
                     VisualBloomProbe.stop();
+                    stopPipelineGeometry();
                     return 1;
                 })));
     }
@@ -368,12 +383,15 @@ public final class ClientFxPreview {
     public static void logout(ClientPlayerNetworkEvent.LoggingOut event) {
         if (!FMLEnvironment.production) FxStudio.logout();
         active = null;
+        stopPipelineGeometry();
     }
 
     @SubscribeEvent
     public static void tick(TickEvent.ClientTickEvent event) {
         if (event.phase != TickEvent.Phase.END) return;
         if (!FMLEnvironment.production) FxStudio.tick();
+        if (geometryLevel != null && (geometryLevel != Minecraft.getInstance().level
+                || geometryLevel.getGameTime() >= geometryEndTick)) stopPipelineGeometry();
         Preview preview = active;
         if (preview == null) return;
         long elapsed = preview.level().getGameTime() - preview.start();
@@ -445,10 +463,67 @@ public final class ClientFxPreview {
         if (!FMLEnvironment.production) {
             VisualPipeline.registerWorld(ResourceLocation.tryBuild(AkaishiMod.MOD_ID, "fx_preview"),
                     () -> active != null || FxStudio.active(), PREVIEW_GRAPH);
+            VisualPipeline.registerWorld(GEOMETRY_PREVIEW_ID,
+                    () -> geometryLevel != null && VisualPipelineShaders.canPreview()
+                            && geometryLevel == Minecraft.getInstance().level
+                            && geometryLevel.getGameTime() < geometryEndTick,
+                    GEOMETRY_PREVIEW_GRAPH);
         }
     }
 
-    private static void render(PostCompositeLayer.Frame event) {
+    private static int startPipelineGeometry() {
+        Minecraft minecraft = Minecraft.getInstance();
+        if (FMLEnvironment.production || minecraft.player == null || minecraft.level == null) return 0;
+        if (!VisualPipelineShaders.canPreview()) {
+            return display(List.of("Pipeline geometry shader is unavailable"));
+        }
+        geometryLevel = minecraft.level;
+        geometryStartTick = geometryLevel.getGameTime();
+        geometryEndTick = geometryStartTick + 80;
+        geometryCenter = minecraft.player.position().add(minecraft.player.getLookAngle().scale(3.5d))
+                .add(0, 0.8d, 0);
+        return display(List.of("Started an 80-tick native geometry pass preview"));
+    }
+
+    private static void stopPipelineGeometry() {
+        geometryLevel = null;
+        geometryCenter = null;
+        geometryStartTick = 0;
+        geometryEndTick = 0;
+    }
+
+    private static void drawPipelineGeometry(VisualRenderGraph.PassContext<VisualPipelineFrame> pass) {
+        VisualPipelineFrame frame = pass.frame();
+        if (frame.level() != geometryLevel || geometryCenter == null) return;
+        var shader = VisualPipelineShaders.geometry();
+        if (shader == null) return;
+        Vec3 center = geometryCenter.subtract(frame.camera().getPosition());
+        double age = frame.level().getGameTime() - geometryStartTick + frame.partialTick();
+        double fade = Math.min(1d, Math.min(age / 5d, (80d - age) / 8d));
+        if (fade <= 0d) return;
+        float radius = (float) (0.72d + 0.08d * Math.sin(age * 0.11d));
+        float inner = radius - 0.055f;
+        int segments = 48;
+        int alpha = (int) Math.round(190d * fade);
+        int color = (alpha << 24) | 0x8C72E8;
+        GeometryPass.draw(shader, pass, GeometryPass.Primitive.QUADS, GeometryPass.BlendMode.ADDITIVE,
+                writer -> {
+                    for (int i = 0; i < segments; i++) {
+                        double a0 = Math.PI * 2d * i / segments + age * 0.018d;
+                        double a1 = Math.PI * 2d * (i + 1) / segments + age * 0.018d;
+                        writer.vertex((float) (center.x + Math.cos(a0) * inner), (float) center.y,
+                                (float) (center.z + Math.sin(a0) * inner), color);
+                        writer.vertex((float) (center.x + Math.cos(a0) * radius), (float) center.y,
+                                (float) (center.z + Math.sin(a0) * radius), color);
+                        writer.vertex((float) (center.x + Math.cos(a1) * radius), (float) center.y,
+                                (float) (center.z + Math.sin(a1) * radius), color);
+                        writer.vertex((float) (center.x + Math.cos(a1) * inner), (float) center.y,
+                                (float) (center.z + Math.sin(a1) * inner), color);
+                    }
+                });
+    }
+
+    private static void render(VisualPipelineFrame event) {
         if (FxStudio.active()) {
             FxStudio.draw(event);
             return;
