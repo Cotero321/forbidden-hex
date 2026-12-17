@@ -37,6 +37,7 @@ public final class GeometryPass {
     public enum BlendMode { OPAQUE, ALPHA, ADDITIVE }
 
     private static GeometryStream stream;
+    private static final Matrix4f IDENTITY = new Matrix4f();
 
     private GeometryPass() { }
 
@@ -166,6 +167,11 @@ public final class GeometryPass {
 
         public void vertex(float x, float y, float z, int argb) {
             vertex(defaultPose, x, y, z, 0, 0, argb);
+        }
+
+        /** Adds already camera-transformed, unprojected pass coordinates with UVs. */
+        public void vertex(float x, float y, float z, float u, float v, int argb) {
+            vertex(IDENTITY, x, y, z, u, v, argb);
         }
 
         public void vertex(Matrix4f pose, float x, float y, float z, float u, float v, int argb) {
