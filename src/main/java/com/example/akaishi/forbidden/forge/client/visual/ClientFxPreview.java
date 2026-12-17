@@ -30,6 +30,11 @@ import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
 import net.minecraftforge.client.event.RegisterClientCommandsEvent;
 import com.example.akaishi.forbidden.visual.api.client.render.PostComposite;
 import com.example.akaishi.forbidden.visual.api.client.render.PostCompositeLayer;
+import com.example.akaishi.forbidden.visual.api.client.pipeline.VisualPipeline;
+import com.example.akaishi.forbidden.visual.api.client.pipeline.VisualPipelineFrame;
+import com.example.akaishi.forbidden.visual.api.client.pipeline.VisualRenderGraph;
+import com.example.akaishi.forbidden.visual.api.client.effect.VisualEffectPlayer;
+import com.example.akaishi.forbidden.visual.internal.client.VisualBloomProbe;
 import net.minecraft.resources.ResourceLocation;
 import com.mojang.brigadier.arguments.FloatArgumentType;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
@@ -51,6 +56,11 @@ import com.example.akaishi.forbidden.visual.api.particle.GlowMoteOptions;
 @Mod.EventBusSubscriber(modid = AkaishiMod.MOD_ID, value = Dist.CLIENT)
 public final class ClientFxPreview {
     private static final MultiBufferSource.BufferSource BUFFER = MultiBufferSource.immediate(new BufferBuilder(8192));
+    private static final VisualRenderGraph<VisualPipelineFrame> PREVIEW_GRAPH = VisualRenderGraph.<VisualPipelineFrame>builder()
+            .resource(VisualRenderGraph.HOST_OUTPUT, VisualRenderGraph.ResourceKind.EXTERNAL)
+            .pass("preview_scene", pass -> render(pass.frame().legacyFrame()),
+                    VisualRenderGraph.ResourceUse.write(VisualRenderGraph.HOST_OUTPUT))
+            .compile();
     private static final int CHARGE_TICKS = 60;
     private static final int INTERRUPT_TICK = 34;
     private static final VisualPulseRenderer.Profile GROUND_PULSE =
@@ -229,11 +239,34 @@ public final class ClientFxPreview {
                                                 .executes(ctx -> material(StringArgumentType.getString(ctx, "id"),
                                                         StringArgumentType.getString(ctx, "control"),
                                                         FloatArgumentType.getFloat(ctx, "value")))))))
+                .then(Commands.literal("pipeline")
+                        .then(Commands.literal("probe").executes(ctx -> {
+                            var player = Minecraft.getInstance().player;
+                            if (player == null) return 0;
+                            long handle = VisualEffectPlayer.play(
+                                    ResourceLocation.tryBuild(AkaishiMod.MOD_ID, "engine_probe"),
+                                    player.getEyePosition().add(player.getLookAngle().scale(4d)).add(0, -.8d, 0));
+                            boolean bloom = handle >= 0 && VisualBloomProbe.activate(80);
+                            return display(List.of(handle >= 0
+                                    ? "Started data-driven pipeline probe " + handle + (bloom ? " with graph bloom" : " without bloom shader")
+                                    : "Pipeline probe asset is not loaded or instance budget is full"));
+                        }))
+                        .then(Commands.literal("bloom").executes(ctx -> display(List.of(
+                                VisualBloomProbe.activate(80)
+                                        ? "Enabled bloom on data-driven effects for 80 client ticks"
+                                        : "Pipeline bloom shaders are unavailable"))))
+                        .then(Commands.literal("stop").executes(ctx -> {
+                            VisualEffectPlayer.stopAll();
+                            VisualBloomProbe.stop();
+                            return display(List.of("Stopped data-driven pipeline instances"));
+                        })))
                 .then(Commands.literal("budget").executes(context -> budget()))
                 .then(Commands.literal("stop").executes(context -> {
                     active = null;
                     FxStudio.stop();
                     RitualReplay.finish();
+                    VisualEffectPlayer.stopAll();
+                    VisualBloomProbe.stop();
                     return 1;
                 })));
     }
@@ -410,8 +443,8 @@ public final class ClientFxPreview {
 
     public static void registerWorld() {
         if (!FMLEnvironment.production) {
-            PostComposite.registerWorld(new ResourceLocation(AkaishiMod.MOD_ID, "fx_preview"),
-                    () -> active != null || FxStudio.active(), ClientFxPreview::render);
+            VisualPipeline.registerWorld(ResourceLocation.tryBuild(AkaishiMod.MOD_ID, "fx_preview"),
+                    () -> active != null || FxStudio.active(), PREVIEW_GRAPH);
         }
     }
 

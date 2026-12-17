@@ -1,0 +1,40 @@
+{
+  "schema": "forbidden_hex.visual_effect",
+  "version": 1,
+  "id": "forbidden_hex:engine_probe",
+  "name": "Render Pipeline Probe",
+  "duration_ticks": 42,
+  "seed": 7319,
+  "brief": "Development-only check for the client-owned data effect runtime and post-composite world pass. One expanding ring makes frame timing, opacity, orientation, and cleanup visible.",
+  "beats": [
+    {"tick": 0, "label": "Ignite", "note": "The ring appears four blocks forward and 0.8 blocks below the line of sight."},
+    {"tick": 18, "label": "Peak", "note": "The ring reaches its widest radius."},
+    {"tick": 34, "label": "Fade", "note": "The ring fades without leaving an instance behind."}
+  ],
+  "layers": [
+    {
+      "id": "probe_ring",
+      "name": "Expanding ring",
+      "kind": "ring",
+      "visible": true,
+      "start_tick": 0,
+      "duration_ticks": 40,
+      "color": "#A78BFA",
+      "accent": "#F0ABFC",
+      "glow": 0.8,
+      "keys": [
+        {"at": 0.0, "scale": 0.25, "alpha": 0.0, "offset": [0, 0, 0], "spin": 0, "ease": "out"},
+        {"at": 0.2, "scale": 0.8, "alpha": 0.9, "offset": [0, 0, 0], "spin": 20, "ease": "smooth"},
+        {"at": 1.0, "scale": 1.35, "alpha": 0.0, "offset": [0, 0, 0], "spin": 90, "ease": "linear"}
+      ],
+      "position": [0, 0, 0],
+      "follow": "",
+      "radius": 1.25,
+      "width": 0.09,
+      "rotation": [90, 0, 0],
+      "segments": 72,
+      "fixed": true,
+      "energy": null
+    }
+  ]
+}

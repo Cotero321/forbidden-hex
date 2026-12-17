@@ -8,6 +8,7 @@ import com.mojang.blaze3d.vertex.VertexSorting;
 import net.minecraft.client.renderer.ShaderInstance;
 import org.joml.Matrix4f;
 import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL13;
 import org.lwjgl.opengl.GL14;
 import org.lwjgl.opengl.GL30;
 import org.lwjgl.system.MemoryStack;
@@ -23,7 +24,9 @@ final class LayerRenderState {
     private final int overlay = RenderSystem.getShaderTexture(1);
     private final int drawTarget = GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
     private final int readTarget = GL11.glGetInteger(GL30.GL_READ_FRAMEBUFFER_BINDING);
+    private final int activeTexture = GL11.glGetInteger(GL13.GL_ACTIVE_TEXTURE);
     private final int[] viewport = new int[4];
+    private final int[] scissorBox = new int[4];
     private final boolean red, green, blue, alpha;
     private final float fogStart = RenderSystem.getShaderFogStart();
     private final float fogEnd = RenderSystem.getShaderFogEnd();
@@ -31,6 +34,7 @@ final class LayerRenderState {
     private final int texture = RenderSystem.getShaderTexture(0);
     private final int light = RenderSystem.getShaderTexture(2);
     private final boolean blend = GL11.glIsEnabled(GL11.GL_BLEND);
+    private final boolean scissor = GL11.glIsEnabled(GL11.GL_SCISSOR_TEST);
     private final boolean depth = GL11.glIsEnabled(GL11.GL_DEPTH_TEST);
     private final boolean cull = GL11.glIsEnabled(GL11.GL_CULL_FACE);
     private final boolean depthMask = GL11.glGetBoolean(GL11.GL_DEPTH_WRITEMASK);
@@ -40,6 +44,7 @@ final class LayerRenderState {
 
     LayerRenderState() {
         GL11.glGetIntegerv(GL11.GL_VIEWPORT, viewport);
+        GL11.glGetIntegerv(GL11.GL_SCISSOR_BOX, scissorBox);
         try (var stack = MemoryStack.stackPush()) {
             var mask = stack.malloc(4);
             GL11.glGetBooleanv(GL11.GL_COLOR_WRITEMASK, mask);
@@ -65,6 +70,8 @@ final class LayerRenderState {
             GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, readTarget);
         }
         RenderSystem.viewport(viewport[0], viewport[1], viewport[2], viewport[3]);
+        if (scissor) RenderSystem.enableScissor(scissorBox[0], scissorBox[1], scissorBox[2], scissorBox[3]);
+        else RenderSystem.disableScissor();
         RenderSystem.colorMask(red, green, blue, alpha);
         RenderSystem.setShaderTexture(1, overlay);
         RenderSystem.setShaderFogShape(fogShape);
@@ -76,6 +83,9 @@ final class LayerRenderState {
         RenderSystem.setShaderColor(color[0], color[1], color[2], color[3]);
         RenderSystem.setShaderTexture(0, texture);
         RenderSystem.setShaderTexture(2, light);
+        // Fullscreen passes bind graph inputs to texture units 0..2. Preserve the caller's
+        // active unit as well, since a shader-pack or later Forge stage may have selected another.
+        GlStateManager._activeTexture(activeTexture);
         RenderSystem.depthMask(depthMask);
         RenderSystem.depthFunc(depthFunc);
         if (depth) RenderSystem.enableDepthTest(); else RenderSystem.disableDepthTest();

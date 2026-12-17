@@ -1,6 +1,8 @@
 package com.example.akaishi.forbidden.visual.api.client.post;
 
 import com.example.akaishi.forbidden.visual.api.client.VisualLibrary;
+import com.example.akaishi.forbidden.visual.api.client.pipeline.VisualRenderGraph;
+import org.lwjgl.opengl.GL14;
 import com.example.akaishi.forbidden.visual.api.client.render.ClientVisualShaders;
 import com.example.akaishi.forbidden.visual.api.client.render.PostComposite;
 import com.example.akaishi.forbidden.visual.api.client.render.VisualMaterials;
@@ -121,6 +123,58 @@ public final class SoftIntersection {
             GlStateManager._activeTexture(GL13.GL_TEXTURE1);
             GlStateManager._bindTexture(binding);
             GlStateManager._activeTexture(active);
+        }
+    }
+
+    /** Query actual storage before selecting a compatible graph target for a depth blit. */
+    public static VisualRenderGraph.PixelFormat graphDepthFormat() {
+        RenderSystem.assertOnRenderThread();
+        var main = Minecraft.getInstance().getMainRenderTarget();
+        if (!SceneDepthAttachment.canCopy(main, GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING))) return null;
+        int active = GlStateManager._getActiveTexture();
+        GlStateManager._activeTexture(GL13.GL_TEXTURE0);
+        int previous = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
+        try {
+            GlStateManager._bindTexture(main.getDepthTextureId());
+            if (GL11.glGetTexLevelParameteri(GL11.GL_TEXTURE_2D, 0, GL11.GL_TEXTURE_WIDTH) != main.width
+                    || GL11.glGetTexLevelParameteri(GL11.GL_TEXTURE_2D, 0, GL11.GL_TEXTURE_HEIGHT) != main.height) return null;
+            return switch (SceneDepthAttachment.boundFormat()) {
+                case GL14.GL_DEPTH_COMPONENT16 -> VisualRenderGraph.PixelFormat.DEPTH16;
+                case GL14.GL_DEPTH_COMPONENT24 -> VisualRenderGraph.PixelFormat.DEPTH24;
+                case GL30.GL_DEPTH_COMPONENT32F -> VisualRenderGraph.PixelFormat.DEPTH32F;
+                default -> null;
+            };
+        } finally {
+            GlStateManager._bindTexture(previous);
+            GlStateManager._activeTexture(active);
+        }
+    }
+
+    public static boolean graphSupported(ResourceLocation material, ResourceLocation shader, Matrix4f projection) {
+        var settings = VisualLibrary.settings();
+        return program == null && !release && settings.postEffects() && settings.postStrength() > 0
+                && !settings.forceVanillaRendering() && supports(java.util.List.of(material), shader)
+                && ClientVisualShaders.available(shader) && ClientVisualShaders.supportsSoftIntersection(shader)
+                && projection.isFinite() && Math.abs(projection.determinant()) >= 1e-7f
+                && projection.equals(RenderSystem.getProjectionMatrix(), 1e-5f);
+    }
+
+    /** Bind the graph's private depth snapshot for this draw only. Never take ownership or copy again. */
+    public static void withGraphDepth(VisualRenderGraph.PassContext<?> pass, String input,
+                                      ResourceLocation shader, float range, Runnable draw) {
+        var depth = pass.resource(input);
+        if (program != null || !pass.reads(input) || depth.external() || !depth.format().depth()
+                || !(range > 0) || !Float.isFinite(range)) throw new IllegalArgumentException("Invalid graph depth scope");
+        int previous = RenderSystem.getShaderTexture(1);
+        try {
+            distance = (float) (range * VisualLibrary.settings().postStrength());
+            program = shader;
+            RenderSystem.setShaderTexture(1, depth.textureId());
+            draw.run();
+        } finally {
+            program = null;
+            distance = 0;
+            RenderSystem.setShaderTexture(1, previous);
         }
     }
 

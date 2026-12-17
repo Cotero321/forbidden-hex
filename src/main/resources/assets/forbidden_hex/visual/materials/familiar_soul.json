@@ -1,0 +1,9 @@
+{
+  "schema": 1,
+  "pipeline": "shader_alpha",
+  "shader": "forbidden_hex:soul_thread",
+  "uniforms": {
+    "FlowSpeed": 0.45,
+    "GlowStrength": 0.32
+  }
+}

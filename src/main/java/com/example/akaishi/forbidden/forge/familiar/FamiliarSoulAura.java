@@ -7,6 +7,8 @@ import com.example.akaishi.forbidden.forge.client.visual.ForbiddenVisualMaterial
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.example.akaishi.forbidden.visual.api.client.ClientVisualBudget;
+import com.example.akaishi.forbidden.visual.api.client.pipeline.DepthTestedLayer;
+import com.example.akaishi.forbidden.visual.api.client.pipeline.VisualPipelineFrame;
 import com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry;
 import com.example.akaishi.forbidden.visual.api.client.geometry.PathRibbon;
 import com.example.akaishi.forbidden.visual.api.client.render.PostComposite;
@@ -35,7 +37,7 @@ import java.util.Set;
 
 /** The primary soul traces a tapered, flowing ribbon around its familiar. */
 public final class FamiliarSoulAura {
-    private static final ResourceLocation LAYER = new ResourceLocation(AkaishiMod.MOD_ID, "familiar_soul_aura");
+    private static final ResourceLocation LAYER = ResourceLocation.tryBuild(AkaishiMod.MOD_ID, "familiar_soul_aura");
     private static final String CHANNEL = LAYER.toString();
     private static final Set<FamiliarEntity> HOSTS = new HashSet<>();
     private static final MultiBufferSource.BufferSource BUFFERS = MultiBufferSource.immediate(new BufferBuilder(8192));
@@ -82,10 +84,33 @@ public final class FamiliarSoulAura {
         MinecraftForge.EVENT_BUS.addListener((LevelEvent.Unload event) -> {
             if (event.getLevel() instanceof ClientLevel) clear();
         });
-        PostComposite.registerWorld(LAYER, () -> !HOSTS.isEmpty(), frame -> {
-            if (frame.frustum() != null) draw(frame.level(), frame.poseStack().last().pose(),
-                    frame.camera(), frame.frustum(), frame.partialTick(), frame.projection());
-        });
+        if (Boolean.getBoolean("forbidden_hex.legacySoulAura")) {
+            PostComposite.registerWorld(LAYER, () -> !HOSTS.isEmpty(), frame -> {
+                if (frame.frustum() != null) draw(frame.level(), frame.poseStack().last().pose(),
+                        frame.camera(), frame.frustum(), frame.partialTick(), frame.projection(), true);
+            });
+        } else {
+            DepthTestedLayer.register(LAYER, () -> !HOSTS.isEmpty(), ForbiddenVisualMaterials.FAMILIAR_SOUL,
+                    ForbiddenVisualShaders.SOUL_THREAD, .18f, FamiliarSoulAura::needsDepth,
+                    frame -> draw(frame, false), frame -> draw(frame, true));
+        }
+    }
+
+    private static boolean needsDepth(VisualPipelineFrame frame) {
+        if (!ForbiddenVisualConfig.SOFT_SOUL_RIBBONS.get() || frame.frustum() == null) return false;
+        for (FamiliarEntity host : HOSTS) {
+            if (!visible(host, frame.level()) || !frame.frustum().isVisible(host.getBoundingBox().inflate(.65))) continue;
+            double distance = host.getPosition(frame.partialTick()).distanceToSqr(frame.camera().getPosition());
+            if (distance <= 16 * 16 && ClientVisualBudget.detailScale(distance) >= .85f
+                    && host.shouldRenderAtSqrDistance(distance) && Orbit.forTemplate(host.template()) != null
+                    && color(host) >= 0) return true;
+        }
+        return false;
+    }
+
+    private static void draw(VisualPipelineFrame frame, boolean legacy) {
+        if (frame.frustum() != null) draw(frame.level(), frame.poseStack().last().pose(),
+                frame.camera(), frame.frustum(), frame.partialTick(), frame.projection(), legacy);
     }
 
     public static void clear() {
@@ -123,7 +148,7 @@ public final class FamiliarSoulAura {
     }
 
     private static void draw(ClientLevel level, Matrix4f view, Camera camera, Frustum frustum, float partial,
-                             Matrix4f projection) {
+                             Matrix4f projection, boolean legacy) {
         RenderType type = null;
         boolean close = false;
         try {
@@ -146,7 +171,7 @@ public final class FamiliarSoulAura {
                 PostComposite.sample("soul-ribbon", segments * 4);
             }
         } finally {
-            if (close && ForbiddenVisualConfig.SOFT_SOUL_RIBBONS.get()) {
+            if (legacy && close && ForbiddenVisualConfig.SOFT_SOUL_RIBBONS.get()) {
                 SoftIntersection.flush(ForbiddenVisualMaterials.FAMILIAR_SOUL, ForbiddenVisualShaders.SOUL_THREAD,
                         projection, .18f, BUFFERS::endBatch);
             } else if (type != null) BUFFERS.endBatch();

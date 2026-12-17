@@ -1,0 +1,23 @@
+{
+  "vertex": "forbidden_hex:pipeline_bloom_composite",
+  "fragment": "forbidden_hex:pipeline_bloom_composite",
+  "attributes": [
+    "Position",
+    "UV0"
+  ],
+  "samplers": [
+    {
+      "name": "Sampler0"
+    }
+  ],
+  "uniforms": [
+    {
+      "name": "forbidden_hex_Intensity",
+      "type": "float",
+      "count": 1,
+      "values": [
+        0.72
+      ]
+    }
+  ]
+}

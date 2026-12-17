@@ -64,11 +64,32 @@ public final class VisualRenderTypes extends RenderType {
         return CACHE.computeIfAbsent(new Key(material, texture, viewOffset), key -> build(key, String.valueOf(CACHE.size())));
     }
 
+    /** Per-layer state is bound when this batch is flushed. No global preview or material edits. */
+    public static RenderType effect(ResourceLocation materialId, ResourceLocation texture,
+                                    Map<String, Float> overrides, boolean smooth) {
+        VisualMaterial base = VisualMaterials.get(materialId);
+        if (base.pipeline() == VisualMaterial.Pipeline.EMISSIVE_ALPHA || !ClientVisualShaders.available(base.shader())) {
+            return new ColorLayer(RenderType.entityTranslucentEmissive(texture), texture, smooth);
+        }
+        if (ClientVisualShaders.controls(base.shader()).keySet().containsAll(overrides.keySet())) {
+            base = base.withUniforms(overrides);
+        }
+        if (base.shader().equals(VisualMaterial.ENERGY) && base.textures().isEmpty()
+                && base.uniforms().getOrDefault("forbidden_hex_EnergyTextureMix", 0f) > 0f) {
+            base = new VisualMaterial(base.pipeline(), base.shader(), base.uniforms(), 2, VisualMaterial.ENERGY_TEXTURES);
+        }
+        return build(new Key(base, texture, false), "effect", smooth);
+    }
+
     private static RenderType build(Key key, String suffix) {
+        return build(key, suffix, false);
+    }
+
+    private static RenderType build(Key key, String suffix, boolean smooth) {
         return create("forbidden_hex_visual_" + suffix, DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS,
                 1024, false, true, CompositeState.builder()
                         .setShaderState(new ShaderStateShard(() -> ClientVisualShaders.bind(key.material())))
-                        .setTextureState(new TextureStateShard(key.texture(), false, false))
+                        .setTextureState(new TextureStateShard(key.texture(), smooth, false))
                         .setTransparencyState(transparency(key.material().pipeline()))
                         .setCullState(NO_CULL)
                         .setDepthTestState(LEQUAL_DEPTH_TEST)
@@ -93,9 +114,14 @@ public final class VisualRenderTypes extends RenderType {
 
     private static final class ColorLayer extends RenderType {
         private ColorLayer(RenderType layer) {
+            this(layer, null, false);
+        }
+
+        private ColorLayer(RenderType layer, ResourceLocation texture, boolean smooth) {
             super("forbidden_hex_composited_entity", layer.format(), layer.mode(), layer.bufferSize(), false,
                     layer.mode() == VertexFormat.Mode.QUADS, () -> {
                         layer.setupRenderState();
+                        if (smooth) new TextureStateShard(texture, true, false).setupRenderState();
                         COLOR_WRITE.setupRenderState();
                     }, () -> {
                         COLOR_WRITE.clearRenderState();

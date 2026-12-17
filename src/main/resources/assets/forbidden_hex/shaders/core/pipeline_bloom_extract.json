@@ -1,0 +1,34 @@
+{
+  "vertex": "forbidden_hex:pipeline_bloom_extract",
+  "fragment": "forbidden_hex:pipeline_bloom_extract",
+  "attributes": [
+    "Position",
+    "UV0"
+  ],
+  "samplers": [
+    {
+      "name": "Sampler0"
+    },
+    {
+      "name": "Sampler1"
+    }
+  ],
+  "uniforms": [
+    {
+      "name": "forbidden_hex_Threshold",
+      "type": "float",
+      "count": 1,
+      "values": [
+        0.08
+      ]
+    },
+    {
+      "name": "forbidden_hex_Knee",
+      "type": "float",
+      "count": 1,
+      "values": [
+        0.04
+      ]
+    }
+  ]
+}

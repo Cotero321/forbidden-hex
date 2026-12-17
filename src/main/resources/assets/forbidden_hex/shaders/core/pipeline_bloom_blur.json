@@ -1,0 +1,1 @@
+{"vertex":"forbidden_hex:pipeline_bloom_blur","fragment":"forbidden_hex:pipeline_bloom_blur","attributes":["Position","UV0"],"samplers":[{"name":"Sampler0"}],"uniforms":[{"name":"forbidden_hex_Texel","type":"float","count":2,"values":[0.002,0.002]},{"name":"forbidden_hex_Direction","type":"float","count":2,"values":[1,0]}]}
