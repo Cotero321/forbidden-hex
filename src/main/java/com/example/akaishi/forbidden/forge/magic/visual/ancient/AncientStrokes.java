@@ -106,6 +106,11 @@ final class AncientStrokes {
 
     static void emit(VertexConsumer out, Matrix4f view, Vec3 camera, Vec3 point, float u, float v, int rgb,
                      float alpha) {
+        emit(EnergyGeometry.host(out), view, camera, point, u, v, rgb, alpha);
+    }
+
+    static void emit(EnergyGeometry.Sink out, Matrix4f view, Vec3 camera, Vec3 point, float u, float v, int rgb,
+                     float alpha) {
         EnergyGeometry.vertex(out, view, (float) (point.x - camera.x), (float) (point.y - camera.y),
                 (float) (point.z - camera.z), u, v, (rgb >> 16 & 255) / 255f, (rgb >> 8 & 255) / 255f,
                 (rgb & 255) / 255f, Mth.clamp(alpha, 0, 1));

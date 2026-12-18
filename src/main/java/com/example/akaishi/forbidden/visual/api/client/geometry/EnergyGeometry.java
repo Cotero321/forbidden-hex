@@ -120,6 +120,12 @@ public final class EnergyGeometry {
                 .endVertex();
     }
 
+    /** Same vertex contract for the pipeline-owned geometry stream. */
+    public static void vertex(Sink consumer, Matrix4f matrix,
+            float x, float y, float z, float u, float v, float r, float g, float b, float a) {
+        consumer.vertex(matrix, x, y, z, u, v, r, g, b, a);
+    }
+
     // ==================== 零件 ====================
 
     /**

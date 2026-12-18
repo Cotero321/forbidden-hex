@@ -53,6 +53,10 @@ public enum AncientPrism {
     }
 
     public void stamp(VertexConsumer out, Matrix4f pose, float radius, float alpha, int tint) {
+        stamp(EnergyGeometry.host(out), pose, radius, alpha, tint);
+    }
+
+    public void stamp(EnergyGeometry.Sink out, Matrix4f pose, float radius, float alpha, int tint) {
         if (alpha <= .005f || radius <= .0001f) return;
         float r = VisualColor.red(tint), g = VisualColor.green(tint), b = VisualColor.blue(tint);
         EnergyGeometry.vertex(out, pose, -radius, -radius, 0, u0, v1, r, g, b, alpha);

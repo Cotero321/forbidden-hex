@@ -1,15 +1,13 @@
 package com.example.akaishi.forbidden.forge.magic.visual;
 
 import com.example.akaishi.forbidden.magic.ancient.AncientCastFx;
+import com.example.akaishi.forbidden.forge.magic.visual.ancient.AncientPrism;
 import com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry;
 import com.example.akaishi.forbidden.visual.api.client.ClientVisualBudget;
-import com.example.akaishi.forbidden.visual.api.client.render.EnergyRenderTypes;
-import com.example.akaishi.forbidden.visual.api.client.render.PostCompositeLayer;
+import com.example.akaishi.forbidden.visual.api.client.pipeline.VisualPipelineFrame;
 import com.example.akaishi.forbidden.visual.api.math.FxEnvelope;
 import com.example.akaishi.forbidden.visual.api.math.VisualMath;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.ClipContext;
@@ -80,7 +78,7 @@ final class AncientPrisonVisual {
         return new Vec3(-at.x, 0, -at.z).normalize();
     }
 
-    void render(PostCompositeLayer.Frame frame, MultiBufferSource buffers, AncientCastFx effect, float detail) {
+    void render(VisualPipelineFrame frame, EnergyGeometry.Sink out, AncientCastFx effect, float detail) {
         float age = frame.level().getGameTime() - birth + frame.partialTick();
         if (!sampled || age < 0) return;
         Vec3 relative = effect.to().subtract(frame.camera().getPosition());
@@ -88,7 +86,6 @@ final class AncientPrisonVisual {
                 .translate((float) relative.x, (float) relative.y, (float) relative.z);
         for (int pass = 0; pass < 2; pass++) {
             boolean light = pass == 1;
-            VertexConsumer out = buffers.getBuffer(EnergyRenderTypes.volume(light));
             for (int i = 0; i < SECTORS; i++) {
                 Vec3[] strip = foot[i];
                 float rise = FxEnvelope.smooth((age - i % 3 * 1.15f) / 6);
@@ -114,9 +111,41 @@ final class AncientPrisonVisual {
             // The dart emitter remains above the real field origin, including a mid-air impact.
             if (light) seal(out, matrix, age, detail);
         }
+        // A clasp follows each sampled knee. Preserve the gaps and all missing-floor checks.
+        if (detail > .5f) {
+            EnergyGeometry.Sink foil = out;
+            float unfold = FxEnvelope.smooth(age / 6);
+            float clear = FxEnvelope.smooth(((float) relative.add(0, .45, 0).length() - .5f) / 1.5f);
+            Matrix4f hub = new Matrix4f(matrix).translate(0, .45f, 0);
+            // The hub is suspended at the dart emitter. It can exist even if the spell landed in air.
+            float size = (.83f + .05f * (float) Math.cos(age * .18)) * unfold;
+            Matrix4f iris = new Matrix4f(hub).rotateX((float) Math.PI * .5f).rotateZ(age * -.055f);
+            AncientPrism.WHEEL.stamp(foil, iris, size, .77f * unfold * clear, 0xCC99FF);
+            AncientPrism.LATCH.stamp(foil, new Matrix4f(hub).rotate(frame.camera().rotation()).rotateZ(age * .08f),
+                    .39f * unfold, .92f * unfold * clear, 0xFFDF83);
+            for (int i = 0; i < SECTORS; i++) {
+                float angle = i * (float) Math.PI / 3 - age * .055f;
+                Matrix4f barb = new Matrix4f(hub).rotateY(angle).translate(size * .89f, 0, 0)
+                        .rotateX(.46f).rotateZ(-.95f);
+                AncientPrism.CROOK.stamp(foil, barb, .30f * unfold, .86f * unfold * clear,
+                        (i & 1) == 0 ? EDGE : 0xFFDE94);
+            }
+            for (int i = 0; i < SECTORS; i++) {
+                if (!open[i]) continue;
+                float rise = FxEnvelope.smooth((age - i % 3 * 1.15f) / 6);
+                if (rise <= .01f) continue;
+                Vec3 root = foot[i][STEPS / 2];
+                Vec3 p = root.add(inward(root).scale(.074)).add(0, .78 * rise, 0);
+                float near = FxEnvelope.smooth(((float) frame.camera().getPosition()
+                        .distanceTo(effect.to().add(p)) - .5f) / 1.5f);
+                Matrix4f clasp = new Matrix4f(matrix).translate((float) p.x, (float) p.y, (float) p.z)
+                        .rotateY((float) (-i * Math.PI / 3 + Math.PI / 2));
+                AncientPrism.LATCH.stamp(foil, clasp, .28f * rise, .95f * near * rise, 0xFFDF83);
+            }
+        }
     }
 
-    private static void claw(VertexConsumer out, Matrix4f matrix, Vec3 root, float rise, float glow,
+    private static void claw(EnergyGeometry.Sink out, Matrix4f matrix, Vec3 root, float rise, float glow,
                              int ink, boolean light) {
         Vec3 forward = inward(root);
         Vec3 side = new Vec3(-forward.z, 0, forward.x);
@@ -128,9 +157,17 @@ final class AncientPrisonVisual {
         edge(out, matrix, base, knee, side, forward, forward, .22, .145, ink, light, rise, glow);
         edge(out, matrix, knee, joint, side, forward, hook, .145, .15, ink, light, rise, glow);
         edge(out, matrix, joint, tip, side, hook, DOWN, .15, 0, ink, light, rise, glow);
+        for (int sign = -1; sign <= 1; sign += 2) {
+            Vec3 spur = knee.add(side.scale(.34 * sign * rise)).add(0, .19 * rise, 0);
+            Vec3 fang = spur.add(forward.scale(.35 * rise)).add(0, .19 * rise, 0);
+            edge(out, matrix, knee, spur, DOWN, forward, forward, .11, .096,
+                    ink, light, rise, glow);
+            edge(out, matrix, spur, fang, side, forward, hook, .095, 0,
+                    ink, light, rise, glow);
+        }
     }
 
-    private static void edge(VertexConsumer out, Matrix4f matrix, Vec3 a, Vec3 b, Vec3 side,
+    private static void edge(EnergyGeometry.Sink out, Matrix4f matrix, Vec3 a, Vec3 b, Vec3 side,
                              Vec3 normalA, Vec3 normalB, double wa, double wb, int ink, boolean light, float alpha, float glow) {
         Vec3 ridgeA = a.add(normalA.scale(wa * .84)), ridgeB = b.add(normalB.scale(wb * .84));
         for (int sign = -1; sign <= 1; sign += 2) {
@@ -146,7 +183,7 @@ final class AncientPrisonVisual {
         }
     }
 
-    private static void seal(VertexConsumer out, Matrix4f matrix, float age, float detail) {
+    private static void seal(EnergyGeometry.Sink out, Matrix4f matrix, float age, float detail) {
         float alpha = FxEnvelope.smooth((age + .5f) / 3);
         Vec3 top = new Vec3(0, .72, 0), bottom = new Vec3(0, .18, 0);
         int teeth = detail <= .5f ? 2 : 4;
@@ -161,14 +198,14 @@ final class AncientPrisonVisual {
         }
     }
 
-    private static void quad(VertexConsumer out, Matrix4f matrix, Vec3 a, Vec3 b, Vec3 c, Vec3 d, int rgb, float alpha) {
+    private static void quad(EnergyGeometry.Sink out, Matrix4f matrix, Vec3 a, Vec3 b, Vec3 c, Vec3 d, int rgb, float alpha) {
         vertex(out, matrix, a, 0, 0, rgb, alpha);
         vertex(out, matrix, b, 1, 0, rgb, alpha);
         vertex(out, matrix, c, 1, 1, rgb, alpha);
         vertex(out, matrix, d, 0, 1, rgb, alpha);
     }
 
-    private static void vertex(VertexConsumer out, Matrix4f matrix, Vec3 p, float u, float v, int rgb, float alpha) {
+    private static void vertex(EnergyGeometry.Sink out, Matrix4f matrix, Vec3 p, float u, float v, int rgb, float alpha) {
         EnergyGeometry.vertex(out, matrix, (float) p.x, (float) p.y, (float) p.z, u, v,
                 (rgb >> 16 & 255) / 255f, (rgb >> 8 & 255) / 255f, (rgb & 255) / 255f, alpha);
     }

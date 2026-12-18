@@ -1,20 +1,16 @@
 package com.example.akaishi.forbidden.forge.magic.visual;
+import com.example.akaishi.forbidden.visual.api.client.pipeline.VisualPipelineFrame;
 
-import com.example.akaishi.forbidden.visual.api.client.ClientShaderCompatibility;
+import com.example.akaishi.forbidden.forge.magic.visual.ancient.AncientSurvey;
 import com.example.akaishi.forbidden.visual.api.client.ClientVisualBudget;
 import com.example.akaishi.forbidden.visual.api.client.ClientVisualClock;
 import com.example.akaishi.forbidden.magic.ancient.AncientCastFx;
 import com.example.akaishi.forbidden.magic.particle.AkaishiMagicParticles;
-import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
-import com.example.akaishi.forbidden.visual.api.client.render.PostComposite;
-import com.example.akaishi.forbidden.visual.api.client.render.PostCompositeLayer;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -23,26 +19,35 @@ import net.minecraftforge.api.distmarker.Dist;
 import org.joml.Matrix4f;
 
 import java.util.ArrayDeque;
+import java.util.ArrayList;
 import com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry;
-import com.example.akaishi.forbidden.visual.api.client.render.EnergyRenderTypes;
+import com.example.akaishi.forbidden.visual.api.client.render.VisualMaterials;
+import com.example.akaishi.forbidden.visual.api.client.pipeline.GeometryPass;
+import com.example.akaishi.forbidden.visual.api.client.pipeline.VisualRenderGraph;
 
 @Mod.EventBusSubscriber(modid = "forbidden_hex", value = Dist.CLIENT)
 public final class AncientCastVisuals {
     private static final int CAPACITY = 96;
     private static final String CHANNEL = "ancient_cast";
     private static final ArrayDeque<Active> ACTIVE = new ArrayDeque<>();
-    private static final MultiBufferSource.BufferSource BUFFERS = MultiBufferSource.immediate(new BufferBuilder(4096));
     private static ClientLevel world;
     private static final java.util.Map<Integer, Long> REVEALED = new java.util.HashMap<>();
 
-    private record Active(AncientCastFx effect, long start, AncientPrisonVisual prison) { }
+    private record Active(AncientCastFx effect, long start, long firstSeen, AncientPrisonVisual prison) { }
 
     private AncientCastVisuals() { }
 
     public static void register() {
         AncientCastFx.listen(AncientCastVisuals::accept);
-        PostComposite.registerWorld(new ResourceLocation("forbidden_hex", CHANNEL),
-                () -> !ACTIVE.isEmpty() && world == Minecraft.getInstance().level, AncientCastVisuals::render);
+        var graph = VisualRenderGraph.<VisualPipelineFrame>builder()
+                .resource(VisualRenderGraph.HOST_OUTPUT, VisualRenderGraph.ResourceKind.EXTERNAL)
+                .pass("ancient_cast", pass -> render(pass.frame(), pass),
+                        VisualRenderGraph.ResourceUse.write(VisualRenderGraph.HOST_OUTPUT))
+                .compile();
+        com.example.akaishi.forbidden.visual.api.client.pipeline.VisualPipeline.registerWorld(
+                new ResourceLocation("forbidden_hex", CHANNEL),
+                () -> !ACTIVE.isEmpty() && world == Minecraft.getInstance().level,
+                frame -> graph);
     }
 
     private static void accept(AncientCastFx effect) {
@@ -54,12 +59,16 @@ public final class AncientCastVisuals {
             return;
         }
         AncientPrisonVisual prison = null;
+        long firstSeen = level.getGameTime();
         if (effect.instance() != 0) {
             var entries = ACTIVE.iterator();
             while (entries.hasNext()) {
                 Active previous = entries.next();
                 if (previous.effect().instance() != effect.instance()) continue;
                 if (effect.kind() == AncientCastFx.Kind.PRISON) prison = previous.prison();
+                // Survey refreshes extend the lease every 12 ticks. Do not replay the opening on each packet.
+                if (effect.kind() == AncientCastFx.Kind.TREASURE && previous.effect().kind() == effect.kind()
+                        && previous.effect().to().equals(effect.to())) firstSeen = previous.firstSeen();
                 entries.remove();
                 break;
             }
@@ -72,7 +81,7 @@ public final class AncientCastVisuals {
             prison.refresh(level, effect);
         }
         if (ACTIVE.size() >= CAPACITY) ACTIVE.removeFirst();
-        ACTIVE.addLast(new Active(effect, level.getGameTime(), prison));
+        ACTIVE.addLast(new Active(effect, level.getGameTime(), firstSeen, prison));
         ClientVisualBudget.reportActive(CHANNEL, ACTIVE.size());
         int count = effect.kind() == AncientCastFx.Kind.REBIRTH ? 10 : 4;
         if (effect.instance() != 0 || effect.kind() == AncientCastFx.Kind.WARNING || effect.kind() == AncientCastFx.Kind.REVEAL) return;
@@ -119,10 +128,12 @@ public final class AncientCastVisuals {
         world = level;
     }
 
-    private static void render(PostCompositeLayer.Frame event) {
+    private static void render(VisualPipelineFrame event, VisualRenderGraph.PassContext<VisualPipelineFrame> pass) {
+        if (!GeometryPass.supportsEnergy(VisualMaterials.GLOW)) return;
         Vec3 camera = event.camera().getPosition();
         var pose = event.poseStack();
-        try {
+        ArrayList<AncientSurvey> markers = new ArrayList<>();
+        GeometryPass.drawEnergy(pass, VisualMaterials.GLOW, EnergyGeometry.WHITE, out -> {
             for (Active value : ACTIVE) {
                 var effect = value.effect();
                 float detail = ClientVisualBudget.detailScale(world, effect.nearest(camera));
@@ -130,32 +141,40 @@ public final class AncientCastVisuals {
                 float progress = (world.getGameTime() - value.start() + event.partialTick()) / effect.ticks();
                 if (progress < 0 || progress >= 1) continue;
                 if (value.prison() != null) {
-                    value.prison().render(event, BUFFERS, effect, detail);
+                    value.prison().render(event, out, effect, detail);
+                    continue;
+                }
+                if (effect.kind() == AncientCastFx.Kind.TREASURE) {
+                    Vec3 relative = effect.to().subtract(camera);
+                    if (relative.lengthSqr() > 55 * 55 || relative.lengthSqr() < .85 * .85) continue;
+                    markers.add(new AncientSurvey(effect, relative, pose.last().pose(),
+                            world.getGameTime() - value.firstSeen() + event.partialTick(),
+                            (1 - progress) * effect.ticks(), detail));
                     continue;
                 }
                 float red = (effect.rgb() >> 16 & 255) / 255f;
                 float green = (effect.rgb() >> 8 & 255) / 255f;
                 float blue = (effect.rgb() & 255) / 255f;
-                if (effect.kind() == AncientCastFx.Kind.TREASURE) treasure(pose, camera, effect, red, green, blue);
-                else if (effect.kind() == AncientCastFx.Kind.EXECUTION_MARK) executionMark(pose, camera, effect, red, green, blue);
-                else if (effect.kind() == AncientCastFx.Kind.PLANE) plane(pose, camera, effect, progress, red, green, blue);
+                if (effect.kind() == AncientCastFx.Kind.EXECUTION_MARK) executionMark(pose, camera, effect, out, red, green, blue);
+                else if (effect.kind() == AncientCastFx.Kind.PLANE) plane(pose, camera, effect, out, progress, red, green, blue);
                 else if (effect.kind() == AncientCastFx.Kind.FLASH || effect.kind() == AncientCastFx.Kind.TRACE
                         || effect.kind() == AncientCastFx.Kind.LINK || effect.kind() == AncientCastFx.Kind.PROJECTILE)
-                    beam(pose, camera, effect, progress, red, green, blue);
-                else ring(pose, camera, effect, progress, detail, red, green, blue);
+                    beam(pose, camera, effect, progress, out, red, green, blue);
+                else ring(pose, camera, effect, progress, detail, out, red, green, blue);
             }
-        } finally {
-            BUFFERS.endBatch();
-        }
+            if (!markers.isEmpty()) {
+                var view = pose.last().pose();
+                for (var marker : markers) marker.draw(out, view, false);
+            }
+        });
     }
 
-    private static void executionMark(PoseStack pose, Vec3 camera, AncientCastFx effect, float r, float g, float b) {
+    private static void executionMark(PoseStack pose, Vec3 camera, AncientCastFx effect, EnergyGeometry.Sink consumer, float r, float g, float b) {
         Vec3 to = effect.to();
         Vec3 view = camera.subtract(to).multiply(1, 0, 1).normalize();
         if (view.lengthSqr() == 0) view = new Vec3(0, 0, 1);
         var side = new Vec3(0, 1, 0).cross(view);
         var relative = to.subtract(camera);
-        var consumer = BUFFERS.getBuffer(EnergyGeometry.energyType());
         pose.pushPose();
         pose.translate(relative.x, relative.y, relative.z);
         var matrix = pose.last().pose();
@@ -177,7 +196,7 @@ public final class AncientCastVisuals {
         pose.popPose();
     }
 
-    private static void markSegment(VertexConsumer out, Matrix4f matrix, Vec3 side, float left, float right,
+    private static void markSegment(EnergyGeometry.Sink out, Matrix4f matrix, Vec3 side, float left, float right,
                                     float bottom, float top, float r, float g, float b) {
         if (right <= left) return;
         float x = (float) side.x, z = (float) side.z;
@@ -187,13 +206,13 @@ public final class AncientCastVisuals {
         EnergyGeometry.vertex(out, matrix, x * left, top, z * left, 0, 0, r, g, b, 1);
     }
 
-    private static void plane(PoseStack pose, Vec3 camera, AncientCastFx effect, float age, float r, float g, float b) {
+    private static void plane(PoseStack pose, Vec3 camera, AncientCastFx effect, EnergyGeometry.Sink buf,
+                              float age, float r, float g, float b) {
         var target = effect.to().subtract(camera);
         Vec3 normal = effect.from().subtract(effect.to()).normalize();
         Vec3 side = normal.cross(Math.abs(normal.y) > .97 ? new Vec3(1, 0, 0) : new Vec3(0, 1, 0)).normalize();
         Vec3 up = side.cross(normal);
         if (normal.lengthSqr() <= 0) return;
-        var buf = BUFFERS.getBuffer(EnergyGeometry.energyType());
         float width = effect.size() * .5f;
         pose.pushPose();
         pose.translate(target.x, target.y, target.z);
@@ -209,88 +228,8 @@ public final class AncientCastVisuals {
         pose.popPose();
     }
 
-    private static void treasure(PoseStack pose, Vec3 camera, AncientCastFx effect, float r, float g, float b) {
-        Vec3 relative = effect.to().subtract(camera);
-        if (relative.lengthSqr() > 55 * 55 || relative.lengthSqr() < .3) return;
-        // Ore packets use an inset radius. Put the outline outside the block so the ore itself does not entirely occlude it.
-        float half = Math.max(.52f, effect.size());
-        // Use the original two-pass survey after composition, with the main scene depth still intact.
-        if (ClientShaderCompatibility.allowsCustomPrograms()
-                || PostComposite.inScope() && !com.example.akaishi.forbidden.visual.api.client.VisualLibrary.settings().forceVanillaRendering()) {
-            treasureEdges(pose, relative, half, TreasureLines.OCCLUDED, true, r, g, b);
-            treasureEdges(pose, relative, half, TreasureLines.VISIBLE, false, r, g, b);
-        } else {
-            // Forced vanilla or unavailable compatibility state: visible bands only.
-            treasureBands(pose, relative, half, r, g, b);
-        }
-    }
-
-    private static void treasureBands(PoseStack pose, Vec3 relative, float half, float r, float g, float b) {
-        var buffer = BUFFERS.getBuffer(EnergyGeometry.energyType());
-        var matrix = pose.last().pose();
-        float width = Math.max(.022f, (float) relative.length() * .0026f);
-        for (int a = -1; a <= 1; a += 2) for (int c = -1; c <= 1; c += 2) {
-            for (int axis = 0; axis < 3; axis++) {
-                double cx = relative.x + half * (axis == 0 ? 0 : a);
-                double cy = relative.y + half * (axis == 1 ? 0 : axis == 0 ? a : c);
-                double cz = relative.z + half * (axis == 2 ? 0 : c);
-                Vec3 along = new Vec3(axis == 0 ? 1 : 0, axis == 1 ? 1 : 0, axis == 2 ? 1 : 0);
-                Vec3 side = along.cross(new Vec3(cx, cy, cz));
-                if (side.lengthSqr() < 1e-6) continue;
-                side = side.normalize();
-                var at = new org.joml.Matrix4f(matrix).translate((float) cx, (float) cy, (float) cz);
-                EnergyGeometry.texturedRibbon(buffer, at, (float) along.x, (float) along.y, (float) along.z,
-                        (float) side.x, (float) side.y, (float) side.z, half + width, width, .92f, r, g, b);
-            }
-        }
-    }
-
-    private static void treasureEdges(PoseStack pose, Vec3 relative, float half, net.minecraft.client.renderer.RenderType layer,
-                                      boolean occluded, float r, float g, float b) {
-        var buffer = BUFFERS.getBuffer(layer);
-        var matrix = pose.last().pose();
-        for (int a = -1; a <= 1; a += 2) for (int c = -1; c <= 1; c += 2) {
-            for (int axis = 0; axis < 3; axis++) {
-                if (occluded) {
-                    treasureVertex(buffer, matrix, relative, half, axis, a, c, -1, r, g, b, .76f);
-                    treasureVertex(buffer, matrix, relative, half, axis, a, c, -.43f, r, g, b, .56f);
-                    treasureVertex(buffer, matrix, relative, half, axis, a, c, .43f, r, g, b, .56f);
-                    treasureVertex(buffer, matrix, relative, half, axis, a, c, 1, r, g, b, .76f);
-                } else {
-                    treasureVertex(buffer, matrix, relative, half, axis, a, c, -1, r, g, b, .88f);
-                    treasureVertex(buffer, matrix, relative, half, axis, a, c, 1, r, g, b, .88f);
-                }
-            }
-        }
-    }
-
-    private static void treasureVertex(com.mojang.blaze3d.vertex.VertexConsumer buffer, org.joml.Matrix4f matrix,
-                                       Vec3 relative, float half, int axis, int a, int c, float along,
-                                       float r, float g, float b, float alpha) {
-        float x = (float) relative.x + half * (axis == 0 ? along : a);
-        float y = (float) relative.y + half * (axis == 1 ? along : axis == 0 ? a : c);
-        float z = (float) relative.z + half * (axis == 2 ? along : c);
-        buffer.vertex(matrix, x, y, z).color(r, g, b, alpha).endVertex();
-    }
-
-    /** Only the private survey markers use the inverse depth test; neither pass writes depth. */
-    private static final class TreasureLines extends net.minecraft.client.renderer.RenderType {
-        private static final net.minecraft.client.renderer.RenderType OCCLUDED = lines("occluded", GREATER_DEPTH_TEST);
-        private static final net.minecraft.client.renderer.RenderType VISIBLE = lines("visible", LEQUAL_DEPTH_TEST);
-        private static net.minecraft.client.renderer.RenderType lines(String name, DepthTestStateShard depth) {
-            return create("forbidden_hex_ancient_treasure_" + name,
-                com.mojang.blaze3d.vertex.DefaultVertexFormat.POSITION_COLOR,
-                com.mojang.blaze3d.vertex.VertexFormat.Mode.DEBUG_LINES, 4096, false, false,
-                CompositeState.builder().setShaderState(POSITION_COLOR_SHADER).setTransparencyState(TRANSLUCENT_TRANSPARENCY)
-                        .setDepthTestState(depth).setWriteMaskState(COLOR_WRITE).createCompositeState(false));
-        }
-        private TreasureLines() {
-            super("unused", com.mojang.blaze3d.vertex.DefaultVertexFormat.POSITION_COLOR,
-                    com.mojang.blaze3d.vertex.VertexFormat.Mode.DEBUG_LINES, 256, false, false, () -> {}, () -> {});
-        }
-    }
-
-    private static void beam(PoseStack pose, Vec3 camera, AncientCastFx effect, float age, float red, float green, float blue) {
+    private static void beam(PoseStack pose, Vec3 camera, AncientCastFx effect, float age,
+                             EnergyGeometry.Sink out, float red, float green, float blue) {
         Vec3 line = effect.to().subtract(effect.from());
         double length = line.length();
         if (length < .002) return;
@@ -301,7 +240,7 @@ public final class AncientCastVisuals {
         float remaining = effect.instance() != 0 ? .88f : 1 - age;
         float width = effect.size() * .5f;
         boolean dark = darkInk(effect.rgb());
-        var vertices = BUFFERS.getBuffer(dark ? EnergyRenderTypes.volume(false) : EnergyGeometry.energyType());
+        EnergyGeometry.Sink vertices = out;
         pose.pushPose();
         pose.translate(position.x, position.y, position.z);
         for (Vec3 axis : new Vec3[]{wing, up}) {
@@ -310,7 +249,6 @@ public final class AncientCastVisuals {
                     (float) axis.x, (float) axis.y, (float) axis.z, (float) length * .5f,
                     width, (dark ? .72f : .54f) * remaining, red, green, blue);
         }
-        vertices = BUFFERS.getBuffer(EnergyGeometry.energyType());
         for (Vec3 axis : new Vec3[]{wing, up}) {
             var matrix = pose.last().pose();
             if (dark) {
@@ -354,9 +292,9 @@ public final class AncientCastVisuals {
     }
 
     private static void ring(PoseStack pose, Vec3 camera, AncientCastFx effect, float age, float detail,
-                             float red, float green, float blue) {
+                             EnergyGeometry.Sink out, float red, float green, float blue) {
         boolean dark = darkInk(effect.rgb());
-        var vertices = BUFFERS.getBuffer(dark ? EnergyRenderTypes.volume(false) : EnergyGeometry.energyType());
+        EnergyGeometry.Sink vertices = out;
         Vec3 position = effect.to().subtract(camera);
         pose.pushPose();
         pose.translate(position.x, position.y + .055, position.z);
@@ -387,7 +325,6 @@ public final class AncientCastVisuals {
         EnergyGeometry.ringBand(vertices, ground, radius * .87f, radius, segments,
                 0f, 360f, bodyAlpha, bodyAlpha * .8f, red, green, blue);
         if (dark) {
-            vertices = BUFFERS.getBuffer(EnergyGeometry.energyType());
             int rim = AkaishiMagicParticles.photonRgb(effect.rgb());
             EnergyGeometry.ringBand(vertices, ground, radius, radius * 1.018f, segments, 0, 360,
                     alpha * .75f, alpha * .6f, (rim >> 16 & 255) / 255f, (rim >> 8 & 255) / 255f, (rim & 255) / 255f);
