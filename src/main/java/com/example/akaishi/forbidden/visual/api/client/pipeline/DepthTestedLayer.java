@@ -10,6 +10,7 @@ import org.lwjgl.opengl.GL30;
 import java.util.EnumMap;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
+import java.util.function.BiConsumer;
 import java.util.function.Predicate;
 
 import static com.example.akaishi.forbidden.visual.api.client.pipeline.VisualRenderGraph.*;
@@ -24,9 +25,26 @@ public final class DepthTestedLayer {
                                 ResourceLocation material, ResourceLocation shader, float distance,
                                 Predicate<VisualPipelineFrame> wantsSoftDepth,
                                 Consumer<VisualPipelineFrame> draw, Consumer<VisualPipelineFrame> legacy) {
+        registerInternal(id, ready, material, shader, distance, wantsSoftDepth,
+                (pass, frame) -> draw.accept(frame), legacy);
+    }
+
+    public static void registerGeometry(ResourceLocation id, BooleanSupplier ready,
+                                        ResourceLocation material, ResourceLocation shader, float distance,
+                                        Predicate<VisualPipelineFrame> wantsSoftDepth,
+                                        BiConsumer<PassContext<VisualPipelineFrame>, VisualPipelineFrame> draw,
+                                        Consumer<VisualPipelineFrame> legacy) {
+        registerInternal(id, ready, material, shader, distance, wantsSoftDepth, draw, legacy);
+    }
+
+    private static void registerInternal(ResourceLocation id, BooleanSupplier ready,
+                                         ResourceLocation material, ResourceLocation shader, float distance,
+                                         Predicate<VisualPipelineFrame> wantsSoftDepth,
+                                         BiConsumer<PassContext<VisualPipelineFrame>, VisualPipelineFrame> draw,
+                                         Consumer<VisualPipelineFrame> legacy) {
         var ordinary = VisualRenderGraph.<VisualPipelineFrame>builder()
                 .resource(HOST_OUTPUT, ResourceKind.EXTERNAL)
-                .pass("depth_tested", pass -> draw.accept(pass.frame()), ResourceUse.write(HOST_OUTPUT))
+                .pass("depth_tested", pass -> draw.accept(pass, pass.frame()), ResourceUse.write(HOST_OUTPUT))
                 .compile();
         var compatible = VisualRenderGraph.<VisualPipelineFrame>builder()
                 .resource(HOST_OUTPUT, ResourceKind.EXTERNAL)
@@ -41,7 +59,7 @@ public final class DepthTestedLayer {
                     .texture(SNAPSHOT, ResourceKind.TRANSIENT, TextureDescriptor.fullResolution(format, Filter.NEAREST))
                     .pass("copy_depth", DepthTestedLayer::snapshot, ResourceUse.read(HOST_DEPTH), ResourceUse.write(SNAPSHOT))
                     .pass("depth_fade", pass -> SoftIntersection.withGraphDepth(pass, SNAPSHOT, shader,
-                                    distance, () -> draw.accept(pass.frame())),
+                                    distance, () -> draw.accept(pass, pass.frame())),
                             ResourceUse.read(SNAPSHOT), ResourceUse.write(HOST_OUTPUT))
                     .compile());
         }

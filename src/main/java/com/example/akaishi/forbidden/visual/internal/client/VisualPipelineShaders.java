@@ -41,6 +41,12 @@ public final class VisualPipelineShaders {
         return streamLayout(shader, true, true);
     }
 
+    public static boolean soulLayout(ShaderInstance shader) {
+        return commonTexturedLayout(shader, false) && GL20.glGetUniformLocation(shader.getId(), "forbidden_hex_SoulMode") >= 0
+                && GL20.glGetUniformLocation(shader.getId(), "forbidden_hex_FadeDistance") >= 0
+                && GL20.glGetUniformLocation(shader.getId(), "Sampler1") >= 0;
+    }
+
     private static boolean streamLayout(ShaderInstance shader, boolean textured, boolean flow) {
         int program = shader.getId();
         if (GL20.glGetProgrami(program, GL20.GL_LINK_STATUS) == 0
@@ -49,18 +55,29 @@ public final class VisualPipelineShaders {
                 || GL20.glGetAttribLocation(program, "Color") != 1
                 || shader.PROJECTION_MATRIX == null) return false;
         if (!textured) return true;
-        return GL20.glGetAttribLocation(program, "UV0") == 2
+        return commonTexturedLayout(shader, flow) && (flow
+                ? GL20.glGetAttribLocation(program, "Normal") == 5
+                        && GL20.glGetUniformLocation(program, "forbidden_hex_Phase") >= 0
+                : GL20.glGetUniformLocation(program, "GlowStrength") >= 0
+                        && GL20.glGetUniformLocation(program, "AlphaCutoff") >= 0);
+    }
+
+    private static boolean commonTexturedLayout(ShaderInstance shader, boolean flow) {
+        int program = shader.getId();
+        return GL20.glGetProgrami(program, GL20.GL_LINK_STATUS) != 0
+                && GL20.glGetProgrami(program, GL20.GL_ACTIVE_ATTRIBUTES) == (flow ? 4 : 3)
+                && GL20.glGetAttribLocation(program, "Position") == 0
+                && GL20.glGetAttribLocation(program, "Color") == 1
+                && GL20.glGetAttribLocation(program, "UV0") == 2
+                && (!flow || GL20.glGetAttribLocation(program, "Normal") == 5)
                 && GL20.glGetUniformLocation(program, "Sampler0") >= 0
-                && shader.MODEL_VIEW_MATRIX != null && shader.COLOR_MODULATOR != null
-                && shader.FOG_START != null && shader.FOG_END != null && shader.FOG_SHAPE != null
+                && shader.PROJECTION_MATRIX != null && shader.MODEL_VIEW_MATRIX != null
+                && shader.COLOR_MODULATOR != null && shader.FOG_START != null && shader.FOG_END != null
+                && shader.FOG_SHAPE != null
                 && GL20.glGetUniformLocation(program, "FogShape") >= 0
                 && GL20.glGetUniformLocation(program, "FogStart") >= 0
                 && GL20.glGetUniformLocation(program, "FogEnd") >= 0
-                && GL20.glGetUniformLocation(program, "ColorModulator") >= 0
-                && (flow ? GL20.glGetAttribLocation(program, "Normal") == 5
-                        && GL20.glGetUniformLocation(program, "forbidden_hex_Phase") >= 0
-                        : GL20.glGetUniformLocation(program, "GlowStrength") >= 0
-                        && GL20.glGetUniformLocation(program, "AlphaCutoff") >= 0);
+                && GL20.glGetUniformLocation(program, "ColorModulator") >= 0;
     }
 
     public static void register(RegisterShadersEvent event) {

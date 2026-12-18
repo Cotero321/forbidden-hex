@@ -1,6 +1,7 @@
 package com.example.akaishi.forbidden.visual.api.client.pipeline;
 
 import com.example.akaishi.forbidden.visual.api.client.VisualLibrary;
+import com.example.akaishi.forbidden.visual.api.client.post.SoftIntersection;
 import com.example.akaishi.forbidden.visual.api.client.render.ClientVisualShaders;
 import com.example.akaishi.forbidden.visual.api.client.render.VisualMaterials;
 import com.example.akaishi.forbidden.visual.api.material.VisualMaterial;
@@ -62,10 +63,15 @@ public final class GeometryPass {
     /** Only the additive energy program has the position, color, UV and ordering contract used here. */
     public static boolean supportsEnergy(ResourceLocation id) {
         var material = VisualMaterials.get(id);
+        return material.pipeline() == VisualMaterial.Pipeline.ENERGY_ADDITIVE
+                && material.shader().equals(ClientVisualShaders.ENERGY) && supportsMaterial(id);
+    }
+
+    public static boolean supportsMaterial(ResourceLocation id) {
+        var material = VisualMaterials.get(id);
         return !VisualLibrary.settings().forceVanillaRendering()
-                && material.pipeline() == VisualMaterial.Pipeline.ENERGY_ADDITIVE
-                && material.shader().equals(ClientVisualShaders.ENERGY)
-                && ClientVisualShaders.energyStreamAvailable();
+                && material.pipeline() != VisualMaterial.Pipeline.EMISSIVE_ALPHA
+                && ClientVisualShaders.streamAvailable(material.shader());
     }
 
     public static void drawEnergy(VisualRenderGraph.PassContext<VisualPipelineFrame> pass,
@@ -101,7 +107,8 @@ public final class GeometryPass {
         image.setBlurMipmap(smooth, false);
         try {
             var shader = ClientVisualShaders.bind(material);
-            if (material.shader().equals(ClientVisualShaders.ASTRAL_FLOW)) {
+            if (material.shader().equals(ClientVisualShaders.ASTRAL_FLOW)
+                    || ClientVisualShaders.supportsSoftIntersection(material.shader())) {
                 shader.setSampler("Sampler1", RenderSystem.getShaderTexture(1));
             }
             var blend = material.pipeline() == VisualMaterial.Pipeline.ENERGY_ADDITIVE

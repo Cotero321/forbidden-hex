@@ -83,7 +83,9 @@ public final class ClientVisualShaders {
             super(resources, id, DefaultVertexFormat.NEW_ENTITY);
             this.program = id;
             streamCompatible = id.equals(ENERGY) ? VisualPipelineShaders.streamLayout(this, true)
-                    : id.equals(ASTRAL_FLOW) && VisualPipelineShaders.flowLayout(this);
+                    : id.equals(ASTRAL_FLOW) ? VisualPipelineShaders.flowLayout(this)
+                    : id.equals(new ResourceLocation("forbidden_hex", "soul_thread"))
+                            && VisualPipelineShaders.soulLayout(this);
             Uniform stage = getUniform("forbidden_hex_AfterComposite");
             afterComposite = stage != null && stage.getCount() == 1
                     && stage.getType() == Uniform.getTypeFromString("float") ? stage : null;

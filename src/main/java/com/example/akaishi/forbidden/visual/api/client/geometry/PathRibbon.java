@@ -18,6 +18,13 @@ public final class PathRibbon {
 
     public static void emit(VertexConsumer buffer, Matrix4f pose, int segments, double extent,
                             double uvPerBlock, DoubleFunction<Section> path) {
+        emit((matrix, x, y, z, u, v, r, g, b, a) ->
+                EnergyGeometry.vertex(buffer, matrix, x, y, z, u, v, r, g, b, a),
+                pose, segments, extent, uvPerBlock, path);
+    }
+
+    public static void emit(EnergyGeometry.Sink buffer, Matrix4f pose, int segments, double extent,
+                            double uvPerBlock, DoubleFunction<Section> path) {
         if (segments < 1 || segments > 64 || !Double.isFinite(extent) || extent <= 0d || extent > 1d
                 || !Double.isFinite(uvPerBlock) || uvPerBlock < 0d) return;
         Section previous = path.apply(0d);
@@ -52,10 +59,10 @@ public final class PathRibbon {
                 && Float.isFinite((float) edge.point().z);
     }
 
-    private static void vertex(VertexConsumer buffer, Matrix4f pose, Edge edge, float u, float v) {
+    private static void vertex(EnergyGeometry.Sink buffer, Matrix4f pose, Edge edge, float u, float v) {
         Vec3 point = edge.point();
         int rgb = edge.rgb();
-        EnergyGeometry.vertex(buffer, pose, (float) point.x, (float) point.y, (float) point.z, u, v,
+        buffer.vertex(pose, (float) point.x, (float) point.y, (float) point.z, u, v,
                 (rgb >> 16 & 255) / 255f, (rgb >> 8 & 255) / 255f, (rgb & 255) / 255f,
                 Math.max(0f, Math.min(1f, edge.alpha())));
     }

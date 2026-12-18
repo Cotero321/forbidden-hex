@@ -8,6 +8,8 @@ import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.example.akaishi.forbidden.visual.api.client.ClientVisualBudget;
 import com.example.akaishi.forbidden.visual.api.client.pipeline.DepthTestedLayer;
+import com.example.akaishi.forbidden.visual.api.client.pipeline.GeometryPass;
+import com.example.akaishi.forbidden.visual.api.client.render.VisualMaterials;
 import com.example.akaishi.forbidden.visual.api.client.pipeline.VisualPipelineFrame;
 import com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry;
 import com.example.akaishi.forbidden.visual.api.client.geometry.PathRibbon;
@@ -90,9 +92,9 @@ public final class FamiliarSoulAura {
                         frame.camera(), frame.frustum(), frame.partialTick(), frame.projection(), true);
             });
         } else {
-            DepthTestedLayer.register(LAYER, () -> !HOSTS.isEmpty(), ForbiddenVisualMaterials.FAMILIAR_SOUL,
+            DepthTestedLayer.registerGeometry(LAYER, () -> !HOSTS.isEmpty(), ForbiddenVisualMaterials.FAMILIAR_SOUL,
                     ForbiddenVisualShaders.SOUL_THREAD, .18f, FamiliarSoulAura::needsDepth,
-                    frame -> draw(frame, false), frame -> draw(frame, true));
+                    FamiliarSoulAura::drawNativeOrFallback, frame -> draw(frame, true));
         }
     }
 
@@ -111,6 +113,18 @@ public final class FamiliarSoulAura {
     private static void draw(VisualPipelineFrame frame, boolean legacy) {
         if (frame.frustum() != null) draw(frame.level(), frame.poseStack().last().pose(),
                 frame.camera(), frame.frustum(), frame.partialTick(), frame.projection(), legacy);
+    }
+
+    private static void drawNativeOrFallback(
+            com.example.akaishi.forbidden.visual.api.client.pipeline.VisualRenderGraph.PassContext<VisualPipelineFrame> pass,
+            VisualPipelineFrame frame) {
+        if (frame.frustum() == null) return;
+        if (GeometryPass.supportsMaterial(ForbiddenVisualMaterials.FAMILIAR_SOUL)) {
+            boolean drawn = GeometryPass.tryEffect(pass, ForbiddenVisualMaterials.FAMILIAR_SOUL,
+                    EnergyGeometry.WHITE, Map.of(), false, out -> emit(frame, out));
+            if (drawn) return;
+        }
+        draw(frame, false);
     }
 
     public static void clear() {
@@ -160,15 +174,13 @@ public final class FamiliarSoulAura {
                 Orbit orbit = Orbit.forTemplate(host.template());
                 int rgb = color(host);
                 if (orbit == null || rgb < 0) continue;
-
                 double phase = (host.tickCount + (double) partial) * .044
                         + (host.getUUID().hashCode() & 255) * (Math.PI / 128);
                 Matrix4f model = new Matrix4f(view).translate((float) anchor.x, (float) anchor.y, (float) anchor.z);
                 if (type == null) type = VisualFxRenderer.material(ForbiddenVisualMaterials.FAMILIAR_SOUL, EnergyGeometry.WHITE);
                 close |= detail >= .85f && anchor.lengthSqr() <= 16 * 16;
-                int segments = Math.round(32 * detail);
-                ribbon(BUFFERS.getBuffer(type), model, orbit, phase, rgb, segments);
-                PostComposite.sample("soul-ribbon", segments * 4);
+                ribbon(BUFFERS.getBuffer(type), model, orbit, phase, rgb, Math.round(32 * detail));
+                PostComposite.sample("soul-ribbon", Math.round(32 * detail) * 4);
             }
         } finally {
             if (legacy && close && ForbiddenVisualConfig.SOFT_SOUL_RIBBONS.get()) {
@@ -178,8 +190,32 @@ public final class FamiliarSoulAura {
         }
     }
 
+    private static void emit(VisualPipelineFrame frame, EnergyGeometry.Sink out) {
+        for (FamiliarEntity host : HOSTS) {
+            if (!visible(host, frame.level()) || !frame.frustum().isVisible(host.getBoundingBox().inflate(.65))) continue;
+            Vec3 anchor = host.getPosition(frame.partialTick()).subtract(frame.camera().getPosition());
+            float detail = ClientVisualBudget.detailScale(anchor.lengthSqr());
+            if (detail <= 0 || !host.shouldRenderAtSqrDistance(anchor.lengthSqr())) continue;
+            Orbit orbit = Orbit.forTemplate(host.template());
+            int rgb = color(host);
+            if (orbit == null || rgb < 0) continue;
+            double phase = (host.tickCount + (double) frame.partialTick()) * .044
+                    + (host.getUUID().hashCode() & 255) * (Math.PI / 128);
+            Matrix4f model = new Matrix4f(frame.poseStack().last().pose()).translate((float) anchor.x, (float) anchor.y, (float) anchor.z);
+            ribbon(out, model, orbit, phase, rgb, Math.round(32 * detail));
+            PostComposite.sample("soul-ribbon", Math.round(32 * detail) * 4);
+        }
+    }
+
+    private static void ribbon(EnergyGeometry.Sink out, Matrix4f model, Orbit orbit, double phase, int rgb, int segments) {
+        PathRibbon.emit(out, model, segments, 1, 1, t -> section(orbit, phase, rgb, t));
+    }
+
     private static void ribbon(VertexConsumer out, Matrix4f model, Orbit orbit, double phase, int rgb, int segments) {
-        PathRibbon.emit(out, model, segments, 1, 1, t -> {
+        PathRibbon.emit(out, model, segments, 1, 1, t -> section(orbit, phase, rgb, t));
+    }
+
+    private static PathRibbon.Section section(Orbit orbit, double phase, int rgb, double t) {
             // Leave a gap between the two tips. The back half rises while the front half dips.
             double angle = phase + t * Math.PI * 1.78;
             double cos = Math.cos(angle);
@@ -195,6 +231,6 @@ public final class FamiliarSoulAura {
             float alpha = (float) Math.min(1, taper * 3) * .92f;
             return new PathRibbon.Section(new PathRibbon.Edge(center.subtract(side), rgb, alpha),
                     new PathRibbon.Edge(center.add(side), rgb, alpha));
-        });
     }
+
 }

@@ -39,6 +39,7 @@ import com.example.akaishi.forbidden.visual.api.client.render.VisualMaterials;
 import com.example.akaishi.forbidden.visual.api.client.render.VisualRenderTypes;
 import com.example.akaishi.forbidden.visual.internal.client.VisualPipelineShaders;
 import com.example.akaishi.forbidden.visual.api.client.pipeline.GeometryPass;
+import com.example.akaishi.forbidden.forge.client.visual.ForbiddenVisualMaterials;
 import com.example.akaishi.forbidden.visual.api.client.pipeline.VisualPipelineFrame;
 import com.example.akaishi.forbidden.visual.api.client.pipeline.VisualRenderGraph;
 import com.example.akaishi.forbidden.visual.internal.client.RenderGraphPassExecutor;
@@ -261,6 +262,8 @@ public final class ClientVisualSmokeTest {
                     "Pipeline geometry shader was not registered with the expected stream layout");
             require(ClientVisualShaders.energyStreamAvailable(),
                     "Energy shader does not satisfy the native textured stream contract");
+            require(ClientVisualShaders.streamAvailable(ForbiddenVisualShaders.SOUL_THREAD),
+                    "Soul thread shader does not satisfy the native material stream contract");
         }
         if (shaderCompatTest || ClientVisualSceneTest.enabled() || Boolean.getBoolean("forbidden_hex.circleSceneTest")
                 || Boolean.getBoolean("forbidden_hex.sanitySceneTest")) {
@@ -433,6 +436,9 @@ public final class ClientVisualSmokeTest {
                 require(GeometryPass.tryEffect(pass, VisualMaterials.ASTRAL_FLOW, white, Map.of("Phase", .5f),
                         false, w -> w.quad(new org.joml.Matrix4f().translation(.75f, 0, 0), .1f, -1)),
                         "Astral layer missed the stream");
+                require(GeometryPass.tryEffect(pass, ForbiddenVisualMaterials.FAMILIAR_SOUL, white, Map.of(),
+                        false, w -> w.quad(new org.joml.Matrix4f().translation(0, .75f, 0), .2f, 0xffffffff)),
+                        "Familiar soul layer missed the stream");
                 var energyPixel = org.lwjgl.BufferUtils.createByteBuffer(4);
                 com.mojang.blaze3d.platform.GlStateManager._glBindFramebuffer(
                         org.lwjgl.opengl.GL30.GL_READ_FRAMEBUFFER, target.frameBufferId);
@@ -450,15 +456,20 @@ public final class ClientVisualSmokeTest {
                 int flowRed = flowPixel.get(0) & 255, flowGreen = flowPixel.get(1) & 255;
                 int flowBlue = flowPixel.get(2) & 255;
                 require(flowRed + flowGreen + flowBlue > 0, "FLOW shader emitted no sampled color");
+                var soulPixel = org.lwjgl.BufferUtils.createByteBuffer(4);
+                GL11.glReadPixels(16, 28, 1, 1, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, soulPixel);
+                int soulRed = soulPixel.get(0) & 255, soulGreen = soulPixel.get(1) & 255;
+                int soulBlue = soulPixel.get(2) & 255;
+                require(soulRed + soulGreen + soulBlue > 0, "Soul thread shader emitted no sampled color");
                 int signature = java.util.Objects.hash(red, green, energyPixel.get(2) & 255, energyPixel.get(1) & 255,
-                        energyPixel.get(0) & 255, flowRed, flowGreen, flowBlue);
+                        energyPixel.get(0) & 255, flowRed, flowGreen, flowBlue, soulRed, soulGreen, soulBlue);
                 if (effectStreamSignature < 0) effectStreamSignature = signature;
                 else require(effectStreamSignature == signature,
                         "Effect shader pixel output changed after resource reload");
                 require(GL11.glGetError() == GL11.GL_NO_ERROR, "GL error in effect stream");
                 LogUtils.getLogger().info("EFFECT_STREAM_CHECK PASSED alpha={}/{} additive={}/{}/{} flow={}/{}/{}",
                         red, green, energyPixel.get(2) & 255, energyPixel.get(1) & 255,
-                        energyPixel.get(0) & 255, flowRed, flowGreen, flowBlue);
+                        energyPixel.get(0) & 255, flowRed, flowGreen, flowBlue, soulRed, soulGreen, soulBlue);
             });
         } catch (Exception error) {
             throw new IllegalStateException("Native effect submission failed", error);
