@@ -1,8 +1,6 @@
 package com.example.akaishi.forbidden.visual.internal.client;
 
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.BufferBuilder;
-import net.minecraft.client.renderer.MultiBufferSource;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry.Sink;
 import com.example.akaishi.forbidden.visual.api.client.pipeline.GeometryPass;
@@ -15,7 +13,6 @@ import com.example.akaishi.forbidden.visual.api.client.pipeline.VisualPipeline;
 import com.example.akaishi.forbidden.visual.api.client.pipeline.VisualPipelineFrame;
 import com.example.akaishi.forbidden.visual.api.client.pipeline.VisualRenderGraph;
 import com.example.akaishi.forbidden.visual.api.client.render.VisualMaterials;
-import com.example.akaishi.forbidden.visual.api.client.render.VisualRenderTypes;
 import com.example.akaishi.forbidden.visual.api.client.ClientVisualBudget;
 import com.example.akaishi.forbidden.visual.api.client.post.SoftIntersection;
 import com.example.akaishi.forbidden.visual.api.client.render.ClientVisualShaders;
@@ -47,10 +44,8 @@ public final class VisualEffectRuntime {
     static final ResourceLocation ID = ResourceLocation.tryBuild("forbidden_hex", CHANNEL);
     private static final int MAX_TRACKED_EMITTER_PARTICLES = 64;
     private static final int MAX_VERTICES_PER_FRAME = 65_536;
-    private static final int MAX_BUFFER_BYTES = 1 << 20;
     private static final AtomicLong NEXT_HANDLE = new AtomicLong(1L);
     private static final List<Instance> ACTIVE = new ArrayList<>();
-    private static MultiBufferSource.BufferSource frameBuffers;
     private static boolean registered;
 
     private record Instance(long handle, VisualEffectAsset asset, Vec3 origin, ClientLevel level,
@@ -118,7 +113,7 @@ public final class VisualEffectRuntime {
         if (registered) return;
         registered = true;
         VisualPipeline.registerWorld(ID, () -> !ACTIVE.isEmpty(),
-                frame -> VisualBloomProbe.select(GRAPH), VisualEffectRuntime::render);
+                frame -> VisualBloomProbe.select(GRAPH));
     }
 
     public static long play(ResourceLocation effectId, Vec3 worldOrigin) {
@@ -169,16 +164,7 @@ public final class VisualEffectRuntime {
     }
 
     static void renderPass(PassContext<VisualPipelineFrame> pass) {
-        boolean legacy = Boolean.getBoolean("forbidden_hex.legacyEffectInstances")
-                || Boolean.getBoolean("forbidden_hex.legacyWorldRenderLayers");
-        render(pass.frame(), legacy ? null : pass);
-    }
-
-    static void render(VisualPipelineFrame frame) {
-        render(frame, null);
-    }
-
-    private static void render(VisualPipelineFrame frame, PassContext<VisualPipelineFrame> pass) {
+        VisualPipelineFrame frame = pass.frame();
         if (frame.level() != Minecraft.getInstance().level || ACTIVE.isEmpty()) return;
         var batches = new Batches(pass);
         for (var instance : ACTIVE) {
@@ -230,8 +216,6 @@ public final class VisualEffectRuntime {
                 }
             }
         } catch (RuntimeException failure) {
-            // Never replay a partial quad on the next view.
-            frameBuffers = null;
             throw failure;
         }
     }
@@ -332,11 +316,9 @@ public final class VisualEffectRuntime {
 
         void draw(ResourceLocation id, ResourceLocation texture, Map<String, Float> overrides,
                   boolean smooth, Consumer<Sink> emit) {
-            if (pass != null && GeometryPass.tryEffect(pass, id, texture, overrides, smooth, emit::accept)) return;
-            if (frameBuffers == null) frameBuffers = MultiBufferSource.immediate(new BufferBuilder(MAX_BUFFER_BYTES));
-            var type = VisualRenderTypes.effect(id, texture, overrides, smooth);
-            emit.accept(EnergyGeometry.host(frameBuffers.getBuffer(type)));
-            frameBuffers.endBatch();
+            if (!GeometryPass.tryEffect(pass, id, texture, overrides, smooth, emit::accept)) {
+                throw new IllegalStateException("Visual effect material is unavailable: " + id);
+            }
         }
     }
 

@@ -24,31 +24,25 @@ public final class DepthTestedLayer {
     public static void register(ResourceLocation id, BooleanSupplier ready,
                                 ResourceLocation material, ResourceLocation shader, float distance,
                                 Predicate<VisualPipelineFrame> wantsSoftDepth,
-                                Consumer<VisualPipelineFrame> draw, Consumer<VisualPipelineFrame> legacy) {
+                                Consumer<VisualPipelineFrame> draw) {
         registerInternal(id, ready, material, shader, distance, wantsSoftDepth,
-                (pass, frame) -> draw.accept(frame), legacy);
+                (pass, frame) -> draw.accept(frame));
     }
 
     public static void registerGeometry(ResourceLocation id, BooleanSupplier ready,
                                         ResourceLocation material, ResourceLocation shader, float distance,
                                         Predicate<VisualPipelineFrame> wantsSoftDepth,
-                                        BiConsumer<PassContext<VisualPipelineFrame>, VisualPipelineFrame> draw,
-                                        Consumer<VisualPipelineFrame> legacy) {
-        registerInternal(id, ready, material, shader, distance, wantsSoftDepth, draw, legacy);
+                                        BiConsumer<PassContext<VisualPipelineFrame>, VisualPipelineFrame> draw) {
+        registerInternal(id, ready, material, shader, distance, wantsSoftDepth, draw);
     }
 
     private static void registerInternal(ResourceLocation id, BooleanSupplier ready,
                                          ResourceLocation material, ResourceLocation shader, float distance,
                                          Predicate<VisualPipelineFrame> wantsSoftDepth,
-                                         BiConsumer<PassContext<VisualPipelineFrame>, VisualPipelineFrame> draw,
-                                         Consumer<VisualPipelineFrame> legacy) {
+                                         BiConsumer<PassContext<VisualPipelineFrame>, VisualPipelineFrame> draw) {
         var ordinary = VisualRenderGraph.<VisualPipelineFrame>builder()
                 .resource(HOST_OUTPUT, ResourceKind.EXTERNAL)
                 .pass("depth_tested", pass -> draw.accept(pass, pass.frame()), ResourceUse.write(HOST_OUTPUT))
-                .compile();
-        var compatible = VisualRenderGraph.<VisualPipelineFrame>builder()
-                .resource(HOST_OUTPUT, ResourceKind.EXTERNAL)
-                .pass("legacy_depth", pass -> legacy.accept(pass.frame()), ResourceUse.write(HOST_OUTPUT))
                 .compile();
         var graphs = new EnumMap<PixelFormat, VisualRenderGraph<VisualPipelineFrame>>(PixelFormat.class);
         for (PixelFormat format : PixelFormat.values()) {
@@ -67,11 +61,9 @@ public final class DepthTestedLayer {
             if (wantsSoftDepth.test(frame) && SoftIntersection.graphSupported(material, shader, frame.projection())) {
                 var format = SoftIntersection.graphDepthFormat();
                 if (format != null) return graphs.get(format);
-                // Packed depth/stencil is handled by the compatible legacy copy path.
-                return compatible;
             }
             return ordinary;
-        }, legacy);
+        });
     }
 
     private static void snapshot(PassContext<VisualPipelineFrame> pass) {

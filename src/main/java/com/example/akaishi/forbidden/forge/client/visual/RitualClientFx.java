@@ -17,6 +17,11 @@ import com.example.akaishi.forbidden.visual.api.client.ClientVisualBudget;
 import com.example.akaishi.forbidden.visual.api.client.particle.GlowMoteParticle;
 import com.example.akaishi.forbidden.visual.api.client.render.PostComposite;
 import com.example.akaishi.forbidden.visual.api.client.render.VisualSigilRenderer;
+import com.example.akaishi.forbidden.visual.api.client.render.VisualMaterials;
+import com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry;
+import com.example.akaishi.forbidden.visual.api.client.pipeline.GeometryPass;
+import com.example.akaishi.forbidden.visual.api.client.pipeline.VisualPipelineFrame;
+import com.example.akaishi.forbidden.visual.api.client.pipeline.VisualRenderGraph;
 import com.example.akaishi.forbidden.visual.api.math.VisualColor;
 import com.example.akaishi.forbidden.visual.api.particle.GlowMoteOptions;
 import net.minecraft.client.Camera;
@@ -224,12 +229,19 @@ public final class RitualClientFx implements RitualFxHooks.Client {
     }
 
     public static void registerWorld() {
-        PostComposite.registerWorld(new ResourceLocation(AkaishiMod.MOD_ID, "ritual_fx"),
+        var graph = VisualRenderGraph.<VisualPipelineFrame>builder()
+                .resource(VisualRenderGraph.HOST_OUTPUT, VisualRenderGraph.ResourceKind.EXTERNAL)
+                .pass("ritual_fx", pass -> {
+                    renderScene(pass.frame(), pass);
+                    if (PostComposite.inScope()) ChalkSheen.flush(pass.frame().level());
+                },
+                        VisualRenderGraph.ResourceUse.write(VisualRenderGraph.HOST_OUTPUT))
+                .compile();
+        com.example.akaishi.forbidden.visual.api.client.pipeline.VisualPipeline.registerWorld(
+                new ResourceLocation(AkaishiMod.MOD_ID, "ritual_fx"),
                 () -> !TRACKS.isEmpty() || !JOBS.isEmpty() || !GLOW.isEmpty()
-                        || !RitualFeatherAfterimage.isEmpty() || ChalkSheen.hasPending(), frame -> {
-            renderScene(frame.level(), frame.poseStack(), frame.camera(), frame.partialTick());
-            if (PostComposite.inScope()) ChalkSheen.flush(frame.level());
-        });
+                        || !RitualFeatherAfterimage.isEmpty() || ChalkSheen.hasPending(),
+                frame -> graph);
     }
 
     private static void clear() {
@@ -682,7 +694,12 @@ public final class RitualClientFx implements RitualFxHooks.Client {
         if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_SOLID_BLOCKS) ChalkSheen.beginFrame();
     }
 
-    private static void renderScene(@Nullable ClientLevel level, PoseStack pose, Camera view, float partialTick) {
+    private static void renderScene(VisualPipelineFrame frame,
+                                    VisualRenderGraph.PassContext<VisualPipelineFrame> pass) {
+        ClientLevel level = frame.level();
+        PoseStack pose = frame.poseStack();
+        Camera view = frame.camera();
+        float partialTick = frame.partialTick();
         if (level == null || (TRACKS.isEmpty() && JOBS.isEmpty() && GLOW.isEmpty()
                 && RitualFeatherAfterimage.isEmpty())) return;
         Vec3 camera = view.getPosition();
@@ -690,7 +707,7 @@ public final class RitualClientFx implements RitualFxHooks.Client {
         boolean depthWrite = GL11.glGetBoolean(GL11.GL_DEPTH_WRITEMASK);
         if (PostComposite.inScope()) RenderSystem.depthMask(false);
         try {
-            renderGeometry(level, pose, camera, now);
+            renderGeometry(level, pose, camera, now, pass);
             if (!RitualFeatherAfterimage.isEmpty()) RitualFeatherAfterimage.render(level, pose, view, partialTick, BUFFER);
             if (level == glowLevel && !GLOW.isEmpty()) renderGlow(pose, view, partialTick);
         } finally {
@@ -698,7 +715,8 @@ public final class RitualClientFx implements RitualFxHooks.Client {
         }
     }
 
-    private static void renderGeometry(ClientLevel level, PoseStack pose, Vec3 camera, double now) {
+    private static void renderGeometry(ClientLevel level, PoseStack pose, Vec3 camera, double now,
+                                       VisualRenderGraph.PassContext<VisualPipelineFrame> pass) {
         for (Map.Entry<RitualCoreBlockEntity, Track> entry : TRACKS.entrySet()) {
             Track track = entry.getValue();
             RitualCoreBlockEntity core = entry.getKey();
@@ -706,7 +724,8 @@ public final class RitualClientFx implements RitualFxHooks.Client {
             Vec3 center = base(core.getBlockPos()).add(0d, 0.09d, 0d);
             float detail = ClientVisualBudget.detailScale(level, center);
             if (detail <= 0f) continue;
-            holdRing(pose, center.subtract(camera), (float) (now - track.start - track.holdAt), detail, holdRgb(track.hold));
+            holdRing(pass, pose, center.subtract(camera), (float) (now - track.start - track.holdAt), detail,
+                    holdRgb(track.hold));
         }
         for (Job job : JOBS) {
             if (job.kind() != Kind.ABSORB || job.level() != level) continue;
@@ -765,16 +784,21 @@ public final class RitualClientFx implements RitualFxHooks.Client {
     }
 
     /** 卡住：法阵环停转，alpha 1 Hz 在 0.25–0.45 间闪烁，颜色按原因（同预览 holdRing）。 */
-    private static void holdRing(PoseStack pose, Vec3 offset, float age, float detail, int rgb) {
+    private static void holdRing(VisualRenderGraph.PassContext<VisualPipelineFrame> pass, PoseStack pose,
+                                 Vec3 offset, float age, float detail, int rgb) {
         pose.pushPose();
         try {
             pose.translate(offset.x, offset.y, offset.z);
-            int vertices = VisualSigilRenderer.paintRing(pose, BUFFER.getBuffer(VisualSigilRenderer.ringType()), 1.66f, 0.19f,
-                    detail >= 0.7f ? 8 : 4, 1f, 0.35f + 0.10f * (float) Math.sin(Math.PI * 2d * age / 20d), rgb, 0f);
-            PostComposite.sample("ritual-hold", vertices);
+            if (!GeometryPass.supportsMaterial(VisualMaterials.SIGIL_WEAVE)) return;
+            GeometryPass.tryEffect(pass, VisualMaterials.SIGIL_WEAVE, EnergyGeometry.WHITE,
+                    Map.of(), false, out -> {
+                        int vertices = VisualSigilRenderer.paintRing(pose, out, 1.66f, 0.19f,
+                                detail >= 0.7f ? 8 : 4, 1f,
+                                0.35f + 0.10f * (float) Math.sin(Math.PI * 2d * age / 20d), rgb, 0f);
+                        PostComposite.sample("ritual-hold", vertices);
+                    });
         } finally {
             pose.popPose();
-            BUFFER.endBatch();
         }
     }
 

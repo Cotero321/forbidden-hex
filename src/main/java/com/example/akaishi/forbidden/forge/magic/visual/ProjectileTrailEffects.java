@@ -5,13 +5,10 @@ import com.example.akaishi.forbidden.brewing.BrewingPotionProjectile;
 import com.example.akaishi.forbidden.forge.client.ForbiddenVisualConfig;
 import com.example.akaishi.forbidden.visual.api.particle.MoteOptions;
 import com.example.akaishi.forbidden.magic.projectile.SpellProjectile;
-import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.ParticleStatus;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
@@ -34,7 +31,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry;
-import com.example.akaishi.forbidden.visual.api.client.render.EnergyRenderTypes;
 import com.example.akaishi.forbidden.visual.api.trail.VisualTrail;
 
 public final class ProjectileTrailEffects {
@@ -61,7 +57,6 @@ public final class ProjectileTrailEffects {
     private final NativeTrailGeometry nativeTrailGeometry = new NativeTrailGeometry();
     private final List<Burst> bursts = new ArrayList<>();
     private final List<Burst> hexBursts = new ArrayList<>();
-    private final MultiBufferSource.BufferSource buffers = MultiBufferSource.immediate(new BufferBuilder(8192));
     private ClientLevel world;
 
     private ProjectileTrailEffects() { }
@@ -69,17 +64,12 @@ public final class ProjectileTrailEffects {
     public void registerWorld() {
         var ready = (java.util.function.BooleanSupplier) () -> world == Minecraft.getInstance().level
                 && (!trails.isEmpty() || !bursts.isEmpty() || !hexBursts.isEmpty());
-        if (Boolean.getBoolean("forbidden_hex.legacyProjectileTrails")
-                || Boolean.getBoolean("forbidden_hex.legacyWorldRenderLayers")) {
-            VisualPipeline.registerLegacyWorld(LAYER_ID, ready, this::renderLegacy);
-            return;
-        }
         var graph = VisualRenderGraph.<VisualPipelineFrame>builder()
                 .resource(VisualRenderGraph.HOST_OUTPUT, VisualRenderGraph.ResourceKind.EXTERNAL)
                 .pass("projectile_trails", pass -> render(pass.frame(), pass),
                         VisualRenderGraph.ResourceUse.write(VisualRenderGraph.HOST_OUTPUT))
                 .compile();
-        VisualPipeline.registerWorld(LAYER_ID, ready, frame -> graph, this::renderLegacy);
+        VisualPipeline.registerWorld(LAYER_ID, ready, frame -> graph);
     }
 
     @SubscribeEvent
@@ -174,36 +164,25 @@ public final class ProjectileTrailEffects {
         });
     }
 
-    private void renderLegacy(VisualPipelineFrame event) {
-        render(event, null);
-    }
-
     private void render(VisualPipelineFrame event, VisualRenderGraph.PassContext<VisualPipelineFrame> pass) {
-        boolean nativeEnergy = pass != null && GeometryPass.supportsEnergy(VisualMaterials.GLOW);
-        Map<ResourceLocation, List<Sprite>> groups = nativeEnergy && (!bursts.isEmpty() || !hexBursts.isEmpty())
-                ? new LinkedHashMap<>() : null;
-        NativeTrailGeometry nativeTrails = nativeEnergy
-                && GeometryPass.supportsEnergy(VisualMaterials.FLOW) ? nativeTrailGeometry : null;
-        if (nativeTrails != null) nativeTrails.clear();
-        boolean legacyBatchEnded = false;
-        try {
-            draw(event, groups, nativeTrails);
-            // Preserve the old material order: animated strips, photon core, then burst decals.
-            if (nativeTrails != null && !nativeTrails.isEmpty()) {
-                GeometryPass.drawEnergy(pass, VisualMaterials.FLOW, SpellVfx.FILAMENT,
-                        writer -> nativeTrails.submit(writer));
-            }
-            buffers.endBatch();
-            legacyBatchEnded = true;
-            if (groups != null) {
-                groups.forEach((texture, sprites) ->
-                        GeometryPass.drawEnergy(pass, VisualMaterials.GLOW, texture, writer -> {
-                            for (Sprite sprite : sprites) writer.quad(sprite.pose(), sprite.halfSize(), sprite.argb());
-                        }));
-            }
-        } finally {
-            if (!legacyBatchEnded) buffers.endBatch();
+        if (!GeometryPass.supportsEnergy(VisualMaterials.FLOW)
+                || !GeometryPass.supportsEnergy(VisualMaterials.GLOW)) return;
+        Map<ResourceLocation, List<Sprite>> groups = new LinkedHashMap<>();
+        NativeTrailGeometry trails = nativeTrailGeometry;
+        NativeTrailGeometry photons = new NativeTrailGeometry();
+        trails.clear();
+        draw(event, groups, trails, photons);
+        if (!trails.isEmpty()) {
+            GeometryPass.drawEnergy(pass, VisualMaterials.FLOW, SpellVfx.FILAMENT,
+                    writer -> trails.submit(writer));
         }
+        if (!photons.isEmpty()) {
+            GeometryPass.drawEnergy(pass, VisualMaterials.GLOW, EnergyGeometry.WHITE,
+                    writer -> photons.submit(writer));
+        }
+        groups.forEach((texture, sprites) -> GeometryPass.drawEnergy(pass, VisualMaterials.GLOW, texture, writer -> {
+            for (Sprite sprite : sprites) writer.quad(sprite.pose(), sprite.halfSize(), sprite.argb());
+        }));
     }
 
     private record Sprite(Matrix4f pose, float halfSize, int argb) { }
@@ -255,10 +234,6 @@ public final class ProjectileTrailEffects {
 
     private void sprite(Map<ResourceLocation, List<Sprite>> groups, PoseStack pose, ResourceLocation texture,
                         Quaternionf billboard, float halfSize, float alpha, int rgb) {
-        if (groups == null) {
-            SpellVisualPainter.flatQuad(buffers, pose, texture, billboard, halfSize, alpha, rgb);
-            return;
-        }
         if (halfSize <= 0f || alpha <= .01f) return;
         Matrix4f transform = new Matrix4f(pose.last().pose());
         if (billboard != null) transform.rotate(billboard);
@@ -266,14 +241,15 @@ public final class ProjectileTrailEffects {
         groups.computeIfAbsent(texture, ignored -> new ArrayList<>()).add(new Sprite(transform, halfSize, color));
     }
 
-    private void draw(VisualPipelineFrame event, Map<ResourceLocation, List<Sprite>> groups, NativeTrailGeometry nativeTrails) {
+    private void draw(VisualPipelineFrame event, Map<ResourceLocation, List<Sprite>> groups,
+                      NativeTrailGeometry nativeTrails, NativeTrailGeometry photons) {
         PoseStack pose = event.poseStack();
         Vec3 camera = event.camera().getPosition();
         double now = world.getGameTime() + event.partialTick();
         if (ForbiddenVisualConfig.PROJECTILE_TRAILS.get()) {
             for (Trail trail : trails.values()) {
                 if (!trail.brewing || ForbiddenVisualConfig.BREWING_EFFECTS.get()) {
-                    paintTrail(pose, camera, trail, now, event.partialTick(), nativeTrails);
+                    paintTrail(pose, camera, trail, now, event.partialTick(), nativeTrails, photons);
                 }
             }
         }
@@ -313,7 +289,8 @@ public final class ProjectileTrailEffects {
         }
     }
 
-    private void paintTrail(PoseStack pose, Vec3 camera, Trail trail, double now, float partialTick, NativeTrailGeometry nativeTrails) {
+    private void paintTrail(PoseStack pose, Vec3 camera, Trail trail, double now, float partialTick,
+                            NativeTrailGeometry nativeTrails, NativeTrailGeometry photons) {
         List<VisualTrail.Sample> history = trail.path.samples();
         if (history.size() < 2) return;
         List<Vec3> points = new ArrayList<>(history.size());
@@ -354,8 +331,6 @@ public final class ProjectileTrailEffects {
         pose.pushPose();
         pose.translate(first.x - camera.x, first.y - camera.y, first.z - camera.z);
         Matrix4f matrix = pose.last().pose();
-        VertexConsumer consumer = nativeTrails == null
-                ? buffers.getBuffer(EnergyRenderTypes.flow(SpellVfx.FILAMENT)) : null;
         for (int i = 1; i < points.size(); i++) {
             Vec3 from = points.get(i - 1);
             Vec3 to = points.get(i);
@@ -363,36 +338,25 @@ public final class ProjectileTrailEffects {
             if (length < 1.0e-4f) continue;
             float u0 = 0f;
             float u1 = 1f;
-            if (EnergyRenderTypes.flowEnabled()) {
-                u0 = (float) ((history.get(i - 1).tick() % 80L) / 4d);
-                u1 = u0 + (history.get(i).tick() - history.get(i - 1).tick()) / 4f;
-            }
-            if (nativeTrails != null) {
-                nativeTrails.strip(matrix, from.subtract(first), to.subtract(first), sides.get(i - 1), sides.get(i),
-                        width * 2.4f, fades.get(i - 1), fades.get(i), trail.alpha * 0.2f,
-                        trail.auraRgb, u0, u1);
-                nativeTrails.strip(matrix, from.subtract(first), to.subtract(first), sides.get(i - 1), sides.get(i),
-                        width, fades.get(i - 1), fades.get(i), trail.alpha, trail.coreRgb, u0, u1);
-            } else {
-                strip(consumer, matrix, from.subtract(first), to.subtract(first), sides.get(i - 1), sides.get(i),
-                        width * 2.4f, fades.get(i - 1), fades.get(i), trail.alpha * 0.2f,
-                        trail.auraRgb, u0, u1);
-                strip(consumer, matrix, from.subtract(first), to.subtract(first), sides.get(i - 1), sides.get(i),
-                        width, fades.get(i - 1), fades.get(i), trail.alpha, trail.coreRgb, u0, u1);
-            }
+            u0 = (float) ((history.get(i - 1).tick() % 80L) / 4d);
+            u1 = u0 + (history.get(i).tick() - history.get(i - 1).tick()) / 4f;
+            nativeTrails.strip(matrix, from.subtract(first), to.subtract(first), sides.get(i - 1), sides.get(i),
+                    width * 2.4f, fades.get(i - 1), fades.get(i), trail.alpha * 0.2f,
+                    trail.auraRgb, u0, u1);
+            nativeTrails.strip(matrix, from.subtract(first), to.subtract(first), sides.get(i - 1), sides.get(i),
+                    width, fades.get(i - 1), fades.get(i), trail.alpha, trail.coreRgb, u0, u1);
         }
         double closest = Double.POSITIVE_INFINITY;
         for (Vec3 point : points) closest = Math.min(closest, point.distanceToSqr(camera));
         float detail = com.example.akaishi.forbidden.visual.api.client.ClientVisualBudget.detailScale(closest);
         detail = Math.min(detail, closest > 1024d ? 0.5f : closest > 256d ? 0.72f : 1f);
         if (!trail.brewing && detail > 0.5f) {
-            VertexConsumer core = buffers.getBuffer(java.util.Objects.requireNonNull(EnergyGeometry.energyType()));
             int photon = com.example.akaishi.forbidden.magic.particle.AkaishiMagicParticles.photonRgb(trail.coreRgb);
             for (int i = 1; i < points.size(); i++) {
                 Vec3 from = points.get(i - 1).subtract(first);
                 Vec3 to = java.util.Objects.requireNonNull(points.get(i).subtract(first));
                 if (from.distanceToSqr(to) < 1.0e-8d) continue;
-                strip(core, matrix, from, to, sides.get(i - 1), sides.get(i), width * 0.18f,
+                photons.strip(matrix, from, to, sides.get(i - 1), sides.get(i), width * 0.18f,
                         fades.get(i - 1), fades.get(i), trail.alpha * 0.65f, photon, 0f, 1f);
                 if (detail > 0.72f) {
                     for (int sign = -1; sign <= 1; sign += 2) {
@@ -402,7 +366,7 @@ public final class ProjectileTrailEffects {
                                 * (0.62d + material.turbulence() * Math.sin(phase0));
                         double offset1 = sign * width * Math.sqrt(fades.get(i))
                                 * (0.62d + material.turbulence() * Math.sin(phase1));
-                        strip(core, matrix, from.add(java.util.Objects.requireNonNull(sides.get(i - 1).scale(offset0))),
+                        photons.strip(matrix, from.add(sides.get(i - 1).scale(offset0)),
                                 to.add(java.util.Objects.requireNonNull(sides.get(i).scale(offset1))),
                                 sides.get(i - 1), sides.get(i), width * 0.08f,
                                 fades.get(i - 1), fades.get(i), trail.alpha * 0.32f, trail.auraRgb, 0f, 1f);
@@ -411,23 +375,6 @@ public final class ProjectileTrailEffects {
             }
         }
         pose.popPose();
-    }
-
-    private static void strip(VertexConsumer consumer, Matrix4f matrix, Vec3 from, Vec3 to,
-            Vec3 sideFrom, Vec3 sideTo, float width, float fadeFrom, float fadeTo,
-            float alpha, int rgb, float u0, float u1) {
-        Vec3 a = sideFrom.scale(width * Math.sqrt(fadeFrom));
-        Vec3 b = sideTo.scale(width * Math.sqrt(fadeTo));
-        point(consumer, matrix, from.subtract(a), u0, 0f, rgb, alpha * fadeFrom);
-        point(consumer, matrix, from.add(a), u0, 1f, rgb, alpha * fadeFrom);
-        point(consumer, matrix, to.add(b), u1, 1f, rgb, alpha * fadeTo);
-        point(consumer, matrix, to.subtract(b), u1, 0f, rgb, alpha * fadeTo);
-    }
-
-    private static void point(VertexConsumer consumer, Matrix4f matrix, Vec3 point,
-            float u, float v, int rgb, float alpha) {
-        EnergyGeometry.vertex(consumer, matrix, (float) point.x, (float) point.y, (float) point.z, u, v,
-                SpellVisualPainter.red(rgb), SpellVisualPainter.green(rgb), SpellVisualPainter.blue(rgb), alpha);
     }
 
     private static int trailLifetime() {

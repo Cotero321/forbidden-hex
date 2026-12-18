@@ -17,6 +17,14 @@ public final class SigilRingGeometry {
     public static int paintRing(PoseStack pose, VertexConsumer vertices, float radius, float halfSize,
                                 int count, float progress, float alpha, int rgb, float phase,
                                 boolean proceduralMaterial) {
+        return paintRing(pose, EnergyGeometry.host(vertices), radius, halfSize, count,
+                progress, alpha, rgb, phase, proceduralMaterial);
+    }
+
+    /** Emits the same rune ring into the pipeline-owned geometry stream. */
+    public static int paintRing(PoseStack pose, EnergyGeometry.Sink vertices, float radius, float halfSize,
+                                int count, float progress, float alpha, int rgb, float phase,
+                                boolean proceduralMaterial) {
         if (vertices == null || !Float.isFinite(radius) || radius <= 0f || !Float.isFinite(halfSize)
                 || halfSize <= 0f || count < 1 || count > 16 || !Float.isFinite(progress)
                 || !Float.isFinite(alpha) || !Float.isFinite(phase)) return 0;
@@ -60,7 +68,7 @@ public final class SigilRingGeometry {
         return count * (proceduralMaterial ? 4 : 24);
     }
 
-    private static void drawLine(VertexConsumer vertices, Matrix4f pose, float startX, float startY,
+    private static void drawLine(EnergyGeometry.Sink vertices, Matrix4f pose, float startX, float startY,
                                  float endX, float endY, float halfWidth, float alpha,
                                  float red, float green, float blue) {
         float dx = endX - startX;
@@ -69,10 +77,10 @@ public final class SigilRingGeometry {
         if (length < 1.0e-5f) return;
         float offsetX = -dy / length * halfWidth;
         float offsetY = dx / length * halfWidth;
-        EnergyGeometry.vertex(vertices, pose, startX + offsetX, startY + offsetY, 0f, 0f, 0f, red, green, blue, alpha);
-        EnergyGeometry.vertex(vertices, pose, endX + offsetX, endY + offsetY, 0f, 1f, 0f, red, green, blue, alpha);
-        EnergyGeometry.vertex(vertices, pose, endX - offsetX, endY - offsetY, 0f, 1f, 1f, red, green, blue, alpha);
-        EnergyGeometry.vertex(vertices, pose, startX - offsetX, startY - offsetY, 0f, 0f, 1f, red, green, blue, alpha);
+        vertices.vertex(pose, startX + offsetX, startY + offsetY, 0f, 0f, 0f, red, green, blue, alpha);
+        vertices.vertex(pose, endX + offsetX, endY + offsetY, 0f, 1f, 0f, red, green, blue, alpha);
+        vertices.vertex(pose, endX - offsetX, endY - offsetY, 0f, 1f, 1f, red, green, blue, alpha);
+        vertices.vertex(pose, startX - offsetX, startY - offsetY, 0f, 0f, 1f, red, green, blue, alpha);
     }
 
     private static float clamp(float value, float min, float max) {

@@ -46,39 +46,24 @@ public final class VisualPipeline {
     public static void registerWorld(ResourceLocation id, BooleanSupplier ready,
                                      VisualRenderGraph<VisualPipelineFrame> graph) {
         Objects.requireNonNull(graph, "graph");
-        registerWorld(id, ready, frame -> graph, null);
+        registerWorld(id, ready, frame -> graph);
     }
 
-    /** Registers a world pass against the pipeline frame without adapting through the legacy layer frame. */
+    /** Registers a world pass directly against the pipeline frame. */
     public static void registerWorldPass(ResourceLocation id, BooleanSupplier ready,
                                          Consumer<VisualPipelineFrame> draw) {
         Objects.requireNonNull(draw, "draw");
-        if (Boolean.getBoolean("forbidden_hex.legacyWorldRenderLayers")) {
-            registerLegacyWorld(id, ready, draw);
-            return;
-        }
         var graph = VisualRenderGraph.<VisualPipelineFrame>builder()
                 .resource(VisualRenderGraph.HOST_OUTPUT, VisualRenderGraph.ResourceKind.EXTERNAL)
                 .pass("world_pass", pass -> draw.accept(pass.frame()),
                         VisualRenderGraph.ResourceUse.write(VisualRenderGraph.HOST_OUTPUT))
                 .compile();
-        registerWorld(id, ready, frame -> graph, draw);
+        registerWorld(id, ready, frame -> graph);
     }
 
-    /** Explicit compatibility switch. Use the same view and shader-pack timing as graph submissions. */
-    public static void registerLegacyWorld(ResourceLocation id, BooleanSupplier ready,
-                                           Consumer<VisualPipelineFrame> draw) {
-        Objects.requireNonNull(draw, "draw");
-        PostComposite.registerWorld(id, ready, hostFrame -> draw.accept(VisualPipelineFrame.fromHost(
-                hostFrame, PostComposite.deferred()
-                        ? VisualPipelineFrame.RenderMoment.AFTER_SHADER_COMPOSITE
-                        : VisualPipelineFrame.RenderMoment.AFTER_WORLD)));
-    }
-
-    /** Select a precompiled graph per view. The fallback is only safe before the first host draw. */
+    /** Selects a precompiled graph per view. Pass failures are isolated and retried on the next frame. */
     public static void registerWorld(ResourceLocation id, BooleanSupplier ready,
-                                     Function<VisualPipelineFrame, VisualRenderGraph<VisualPipelineFrame>> select,
-                                     Consumer<VisualPipelineFrame> fallback) {
+                                     Function<VisualPipelineFrame, VisualRenderGraph<VisualPipelineFrame>> select) {
         Objects.requireNonNull(id, "id");
         Objects.requireNonNull(ready, "ready");
         Objects.requireNonNull(select, "select");
@@ -98,7 +83,6 @@ public final class VisualPipeline {
                 GeometryPass.release();
                 POOLS.values().forEach(TransientTexturePool::requestReload);
             }
-            boolean[] enteredOutput = {false};
             try {
                 var graph = Objects.requireNonNull(select.apply(frame), "selected graph");
                 Map<String, VisualRenderGraph.ResourceBinding> bindings = new LinkedHashMap<>(
@@ -106,9 +90,6 @@ public final class VisualPipeline {
                 bindHostResources(graph, frame.output(), bindings);
                 var executor = RenderGraphPassExecutor.<VisualPipelineFrame>using(pool);
                 var report = graph.execute(frame, bindings, (pass, action) -> executor.execute(pass, bound -> {
-                    if (bound.writes(VisualRenderGraph.HOST_OUTPUT) || bound.writes(VisualRenderGraph.HOST_SURFACE)) {
-                        enteredOutput[0] = true;
-                    }
                     action.execute(bound);
                 }), (passId, failure, context) -> {
                     String failureKey = id + "/" + passId;
@@ -124,7 +105,6 @@ public final class VisualPipeline {
                     LogUtils.getLogger().error("Forbidden Hex render graph {} could not prepare resources", id, failure);
                 }
             }
-            if (!enteredOutput[0] && fallback != null) fallback.accept(frame);
         });
     }
 

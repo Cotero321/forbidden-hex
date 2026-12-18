@@ -24,4 +24,14 @@ public final class VisualSigilRenderer {
         return SigilRingGeometry.paintRing(pose, vertices, radius, halfSize, count,
                 progress, alpha, rgb, phase, procedural);
     }
+
+    public static int paintRing(PoseStack pose, EnergyGeometry.Sink vertices, float radius, float halfSize,
+                                int count, float progress, float alpha, int rgb, float phase) {
+        VisualMaterial material = VisualMaterials.get(VisualMaterials.SIGIL_WEAVE);
+        boolean procedural = material.pipeline() == VisualMaterial.Pipeline.ENERGY_ADDITIVE
+                && material.shader().equals(ClientVisualShaders.SIGIL_WEAVE)
+                && ClientVisualShaders.available(ClientVisualShaders.SIGIL_WEAVE);
+        return SigilRingGeometry.paintRing(pose, vertices, radius, halfSize, count,
+                progress, alpha, rgb, phase, procedural);
+    }
 }

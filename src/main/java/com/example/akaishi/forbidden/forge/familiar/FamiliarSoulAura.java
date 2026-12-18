@@ -4,8 +4,6 @@ import com.example.akaishi.AkaishiMod;
 import com.example.akaishi.forbidden.familiar.core.FamiliarTemplateId;
 import com.example.akaishi.forbidden.familiar.entity.FamiliarEntity;
 import com.example.akaishi.forbidden.forge.client.visual.ForbiddenVisualMaterials;
-import com.mojang.blaze3d.vertex.BufferBuilder;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.example.akaishi.forbidden.visual.api.client.ClientVisualBudget;
 import com.example.akaishi.forbidden.visual.api.client.pipeline.DepthTestedLayer;
 import com.example.akaishi.forbidden.visual.api.client.pipeline.GeometryPass;
@@ -14,15 +12,10 @@ import com.example.akaishi.forbidden.visual.api.client.pipeline.VisualPipelineFr
 import com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry;
 import com.example.akaishi.forbidden.visual.api.client.geometry.PathRibbon;
 import com.example.akaishi.forbidden.visual.api.client.render.PostComposite;
-import com.example.akaishi.forbidden.visual.api.client.post.SoftIntersection;
 import com.example.akaishi.forbidden.forge.client.ForbiddenVisualConfig;
 import com.example.akaishi.forbidden.forge.client.visual.ForbiddenVisualShaders;
-import com.example.akaishi.forbidden.visual.api.client.render.VisualFxRenderer;
-import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.Vec3;
@@ -42,7 +35,6 @@ public final class FamiliarSoulAura {
     private static final ResourceLocation LAYER = ResourceLocation.tryBuild(AkaishiMod.MOD_ID, "familiar_soul_aura");
     private static final String CHANNEL = LAYER.toString();
     private static final Set<FamiliarEntity> HOSTS = new HashSet<>();
-    private static final MultiBufferSource.BufferSource BUFFERS = MultiBufferSource.immediate(new BufferBuilder(8192));
 
     // The fourteen DYES values from the familiar art palette. A missing soul has no identity colour.
     private static final Map<String, Integer> COLORS = Map.ofEntries(
@@ -86,16 +78,9 @@ public final class FamiliarSoulAura {
         MinecraftForge.EVENT_BUS.addListener((LevelEvent.Unload event) -> {
             if (event.getLevel() instanceof ClientLevel) clear();
         });
-        if (Boolean.getBoolean("forbidden_hex.legacySoulAura")) {
-            PostComposite.registerWorld(LAYER, () -> !HOSTS.isEmpty(), frame -> {
-                if (frame.frustum() != null) draw(frame.level(), frame.poseStack().last().pose(),
-                        frame.camera(), frame.frustum(), frame.partialTick(), frame.projection(), true);
-            });
-        } else {
-            DepthTestedLayer.registerGeometry(LAYER, () -> !HOSTS.isEmpty(), ForbiddenVisualMaterials.FAMILIAR_SOUL,
-                    ForbiddenVisualShaders.SOUL_THREAD, .18f, FamiliarSoulAura::needsDepth,
-                    FamiliarSoulAura::drawNativeOrFallback, frame -> draw(frame, true));
-        }
+        DepthTestedLayer.registerGeometry(LAYER, () -> !HOSTS.isEmpty(), ForbiddenVisualMaterials.FAMILIAR_SOUL,
+                ForbiddenVisualShaders.SOUL_THREAD, .18f, FamiliarSoulAura::needsDepth,
+                FamiliarSoulAura::drawNative);
     }
 
     private static boolean needsDepth(VisualPipelineFrame frame) {
@@ -110,21 +95,13 @@ public final class FamiliarSoulAura {
         return false;
     }
 
-    private static void draw(VisualPipelineFrame frame, boolean legacy) {
-        if (frame.frustum() != null) draw(frame.level(), frame.poseStack().last().pose(),
-                frame.camera(), frame.frustum(), frame.partialTick(), frame.projection(), legacy);
-    }
-
-    private static void drawNativeOrFallback(
+    private static void drawNative(
             com.example.akaishi.forbidden.visual.api.client.pipeline.VisualRenderGraph.PassContext<VisualPipelineFrame> pass,
             VisualPipelineFrame frame) {
         if (frame.frustum() == null) return;
-        if (GeometryPass.supportsMaterial(ForbiddenVisualMaterials.FAMILIAR_SOUL)) {
-            boolean drawn = GeometryPass.tryEffect(pass, ForbiddenVisualMaterials.FAMILIAR_SOUL,
-                    EnergyGeometry.WHITE, Map.of(), false, out -> emit(frame, out));
-            if (drawn) return;
-        }
-        draw(frame, false);
+        if (!GeometryPass.supportsMaterial(ForbiddenVisualMaterials.FAMILIAR_SOUL)) return;
+        GeometryPass.tryEffect(pass, ForbiddenVisualMaterials.FAMILIAR_SOUL,
+                EnergyGeometry.WHITE, Map.of(), false, out -> emit(frame, out));
     }
 
     public static void clear() {
@@ -161,35 +138,6 @@ public final class FamiliarSoulAura {
         ClientVisualBudget.reportActive(CHANNEL, HOSTS.size());
     }
 
-    private static void draw(ClientLevel level, Matrix4f view, Camera camera, Frustum frustum, float partial,
-                             Matrix4f projection, boolean legacy) {
-        RenderType type = null;
-        boolean close = false;
-        try {
-            for (FamiliarEntity host : HOSTS) {
-                if (!visible(host, level) || !frustum.isVisible(host.getBoundingBox().inflate(.65))) continue;
-                Vec3 anchor = host.getPosition(partial).subtract(camera.getPosition());
-                float detail = ClientVisualBudget.detailScale(anchor.lengthSqr());
-                if (detail <= 0 || !host.shouldRenderAtSqrDistance(anchor.lengthSqr())) continue;
-                Orbit orbit = Orbit.forTemplate(host.template());
-                int rgb = color(host);
-                if (orbit == null || rgb < 0) continue;
-                double phase = (host.tickCount + (double) partial) * .044
-                        + (host.getUUID().hashCode() & 255) * (Math.PI / 128);
-                Matrix4f model = new Matrix4f(view).translate((float) anchor.x, (float) anchor.y, (float) anchor.z);
-                if (type == null) type = VisualFxRenderer.material(ForbiddenVisualMaterials.FAMILIAR_SOUL, EnergyGeometry.WHITE);
-                close |= detail >= .85f && anchor.lengthSqr() <= 16 * 16;
-                ribbon(BUFFERS.getBuffer(type), model, orbit, phase, rgb, Math.round(32 * detail));
-                PostComposite.sample("soul-ribbon", Math.round(32 * detail) * 4);
-            }
-        } finally {
-            if (legacy && close && ForbiddenVisualConfig.SOFT_SOUL_RIBBONS.get()) {
-                SoftIntersection.flush(ForbiddenVisualMaterials.FAMILIAR_SOUL, ForbiddenVisualShaders.SOUL_THREAD,
-                        projection, .18f, BUFFERS::endBatch);
-            } else if (type != null) BUFFERS.endBatch();
-        }
-    }
-
     private static void emit(VisualPipelineFrame frame, EnergyGeometry.Sink out) {
         for (FamiliarEntity host : HOSTS) {
             if (!visible(host, frame.level()) || !frame.frustum().isVisible(host.getBoundingBox().inflate(.65))) continue;
@@ -208,10 +156,6 @@ public final class FamiliarSoulAura {
     }
 
     private static void ribbon(EnergyGeometry.Sink out, Matrix4f model, Orbit orbit, double phase, int rgb, int segments) {
-        PathRibbon.emit(out, model, segments, 1, 1, t -> section(orbit, phase, rgb, t));
-    }
-
-    private static void ribbon(VertexConsumer out, Matrix4f model, Orbit orbit, double phase, int rgb, int segments) {
         PathRibbon.emit(out, model, segments, 1, 1, t -> section(orbit, phase, rgb, t));
     }
 
