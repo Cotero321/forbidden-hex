@@ -1,6 +1,7 @@
 package com.example.akaishi.forbidden.visual;
 
 import com.example.akaishi.forbidden.visual.api.effect.VisualEffectAsset;
+import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import net.minecraft.resources.ResourceLocation;
@@ -25,7 +26,86 @@ public final class VisualEffectAssetProbeSelfTest {
             throw new AssertionError("The development probe does not match its runtime contract");
         }
         checkBurstLimit(id, document);
-        System.out.println("VisualEffectAssetProbeSelfTest: schema, ring layer, and burst budget passed");
+        checkEveryLayerKind(id, document);
+        System.out.println("VisualEffectAssetProbeSelfTest: schema, seven layer kinds, timing, emitter schedule, and burst budget passed");
+    }
+
+    private static void checkEveryLayerKind(ResourceLocation id, JsonObject source) {
+        JsonObject scene = source.deepCopy();
+        JsonArray layers = new JsonArray();
+        scene.add("layers", layers);
+        layers.add(layer("travel", "projectile", source));
+        layers.add(layer("beam", "beam", source));
+        layers.add(layer("ring", "ring", source));
+        layers.add(layer("burst", "burst", source));
+        layers.add(layer("sheet", "sheet", source));
+        layers.add(layer("flow", "flow", source));
+        layers.add(layer("emitter", "emitter", source));
+
+        JsonObject travel = layers.get(0).getAsJsonObject();
+        vec(travel, "from"); vec(travel, "to"); travel.addProperty("radius", .12f);
+        travel.addProperty("tail_ticks", 6); travel.addProperty("lift", 0);
+
+        JsonObject beam = layers.get(1).getAsJsonObject();
+        vec(beam, "from"); vec(beam, "to"); beam.addProperty("width", .04f);
+        beam.addProperty("fixed", false); beam.add("energy", com.google.gson.JsonNull.INSTANCE);
+
+        JsonObject ring = layers.get(2).getAsJsonObject();
+        vec(ring, "position"); ring.addProperty("follow", ""); ring.addProperty("radius", 1f);
+        ring.addProperty("width", .08f); vec(ring, "rotation"); ring.addProperty("segments", 32);
+        ring.addProperty("fixed", true); ring.add("energy", com.google.gson.JsonNull.INSTANCE);
+
+        JsonObject burst = layers.get(3).getAsJsonObject();
+        vec(burst, "position"); burst.addProperty("follow", ""); burst.addProperty("count", 8);
+        burst.addProperty("reach", 2f); burst.addProperty("width", .04f);
+
+        JsonObject sheet = layers.get(4).getAsJsonObject();
+        vec(sheet, "position"); sheet.addProperty("follow", ""); sheet.addProperty("width", .5f);
+        sheet.addProperty("columns", 2); sheet.addProperty("rows", 1); sheet.addProperty("frames", 2);
+        sheet.addProperty("fps", 20f); sheet.addProperty("repeat", true); sheet.addProperty("blend", "normal");
+        sheet.addProperty("opacity", 1f); sheet.addProperty("image", "minecraft:textures/misc/white.png");
+        sheet.addProperty("source", "pipeline contract fixture"); sheet.add("timing", JsonParser.parseString("[[0,50],[1,50]]").getAsJsonArray());
+        sheet.addProperty("facing", "camera"); vec(sheet, "rotation"); sheet.addProperty("sampling", "pixel");
+        sheet.addProperty("pivot_x", .5f); sheet.addProperty("pivot_y", .5f);
+        sheet.addProperty("clock", "instance"); sheet.addProperty("stop", false);
+
+        JsonObject flow = layers.get(5).getAsJsonObject();
+        vec(flow, "position"); flow.addProperty("follow", ""); flow.addProperty("radius", .6f);
+        vec(flow, "rotation"); flow.addProperty("facing", "camera"); flow.addProperty("flow_speed", .2f);
+        flow.addProperty("dissolve_at", .5f); flow.addProperty("noise", .4f);
+
+        JsonObject emitter = layers.get(6).getAsJsonObject();
+        vec(emitter, "position"); emitter.addProperty("follow", ""); emitter.addProperty("rate", 1f);
+        emitter.addProperty("lifetime", 10); vec(emitter, "velocity"); emitter.addProperty("spread", .2f);
+        emitter.addProperty("gravity", 0f); emitter.addProperty("swirl", 0f); emitter.addProperty("radius", .05f);
+        emitter.addProperty("sprite", "sheet"); emitter.addProperty("stretch", .2f);
+        emitter.add("emission", JsonParser.parseString("{\"emission_mode\":\"exact\",\"initial_remainder\":0,\"seed\":7,\"emitters\":1,\"bursts\":[],\"quota_per_tick\":null}").getAsJsonObject()); emitter.addProperty("shape", "point");
+        emitter.addProperty("extent", 0f); emitter.addProperty("cone", 0f); emitter.addProperty("drag", .05f);
+        emitter.addProperty("end_size", 1f); emitter.addProperty("fade", .4f); emitter.addProperty("tint_end", .5f);
+
+        VisualEffectAsset all = VisualEffectAsset.parse(id, scene);
+        if (all.layers().size() != VisualEffectAsset.Kind.values().length
+                || all.layers().stream().map(VisualEffectAsset.Layer::kind).distinct().count()
+                != VisualEffectAsset.Kind.values().length
+                || all.layers().get(4).frameCell(0, 0) != 0 || all.layers().get(4).frameCell(1, 1) != 1
+                || all.layers().get(6).emissionTicks() != 31 || all.layers().get(6).birthOffset(1) == 0
+                || all.scheduleWork() != 40) {
+            throw new AssertionError("The seven effect layer kinds failed their asset/runtime boundary contract: layers=" + all.layers().size() + ", kinds=" + all.layers().stream().map(VisualEffectAsset.Layer::kind).distinct().count() + ", cells=" + all.layers().get(4).frameCell(0, 0) + "/" + all.layers().get(4).frameCell(1, 1) + ", ticks=" + all.layers().get(6).emissionTicks() + ", births=" + all.layers().get(6).birthOffset(1) + ", work=" + all.scheduleWork());
+        }
+    }
+
+    private static JsonObject layer(String id, String kind, JsonObject source) {
+        JsonObject base = source.getAsJsonArray("layers").get(0).getAsJsonObject();
+        JsonObject value = new JsonObject();
+        value.addProperty("id", id); value.addProperty("name", id); value.addProperty("kind", kind);
+        value.addProperty("visible", true); value.addProperty("start_tick", 0); value.addProperty("duration_ticks", 40);
+        value.addProperty("color", "#A78BFA"); value.addProperty("accent", "#F0ABFC");
+        value.addProperty("glow", .5f); value.add("keys", base.get("keys").deepCopy());
+        return value;
+    }
+
+    private static void vec(JsonObject object, String field) {
+        object.add(field, JsonParser.parseString("[0,0,0]").getAsJsonArray());
     }
 
     private static void checkBurstLimit(ResourceLocation id, JsonObject source) {

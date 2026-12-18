@@ -6,6 +6,7 @@ import com.example.akaishi.forbidden.visual.api.client.post.SceneOptics;
 import com.example.akaishi.forbidden.visual.api.client.ClientVisualClock;
 import com.example.akaishi.forbidden.visual.api.client.VisualLibrary;
 import com.example.akaishi.forbidden.visual.api.material.VisualMaterial;
+import com.example.akaishi.forbidden.visual.internal.client.VisualPipelineShaders;
 import com.example.akaishi.forbidden.visual.internal.client.PostCompositeDispatcher;
 import com.example.akaishi.forbidden.visual.internal.client.RenderTrace;
 
@@ -81,8 +82,8 @@ public final class ClientVisualShaders {
         private MaterialShader(ResourceProvider resources, ResourceLocation id) throws IOException {
             super(resources, id, DefaultVertexFormat.NEW_ENTITY);
             this.program = id;
-            streamCompatible = id.equals(ENERGY)
-                    && com.example.akaishi.forbidden.visual.internal.client.VisualPipelineShaders.streamLayout(this, true);
+            streamCompatible = id.equals(ENERGY) ? VisualPipelineShaders.streamLayout(this, true)
+                    : id.equals(ASTRAL_FLOW) && VisualPipelineShaders.flowLayout(this);
             Uniform stage = getUniform("forbidden_hex_AfterComposite");
             afterComposite = stage != null && stage.getCount() == 1
                     && stage.getType() == Uniform.getTypeFromString("float") ? stage : null;
@@ -213,8 +214,12 @@ public final class ClientVisualShaders {
 
     /** Also {@code true} inside a {@link PostCompositeLayer} call, unless vanilla rendering is forced. */
     public static boolean energyStreamAvailable() {
-        MaterialShader energy = LOADED.get(ENERGY);
-        return energy != null && energy.streamCompatible && available(ENERGY);
+        return streamAvailable(ENERGY);
+    }
+
+    public static boolean streamAvailable(ResourceLocation id) {
+        MaterialShader shader = LOADED.get(id);
+        return shader != null && shader.streamCompatible && available(id);
     }
 
     public static boolean available(ResourceLocation id) {

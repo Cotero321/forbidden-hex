@@ -49,10 +49,15 @@ public final class EnergyGeometry {
      */
     public static void texturedQuad(VertexConsumer consumer, Matrix4f matrix,
             float halfSize, float alpha, float r, float g, float b) {
-        vertex(consumer, matrix, -halfSize, -halfSize, 0f, 0f, 1f, r, g, b, alpha);
-        vertex(consumer, matrix, halfSize, -halfSize, 0f, 1f, 1f, r, g, b, alpha);
-        vertex(consumer, matrix, halfSize, halfSize, 0f, 1f, 0f, r, g, b, alpha);
-        vertex(consumer, matrix, -halfSize, halfSize, 0f, 0f, 0f, r, g, b, alpha);
+        texturedQuad(host(consumer), matrix, halfSize, alpha, r, g, b);
+    }
+
+    public static void texturedQuad(Sink consumer, Matrix4f matrix,
+            float halfSize, float alpha, float r, float g, float b) {
+        consumer.vertex(matrix, -halfSize, -halfSize, 0f, 0f, 1f, r, g, b, alpha);
+        consumer.vertex(matrix, halfSize, -halfSize, 0f, 1f, 1f, r, g, b, alpha);
+        consumer.vertex(matrix, halfSize, halfSize, 0f, 1f, 0f, r, g, b, alpha);
+        consumer.vertex(matrix, -halfSize, halfSize, 0f, 0f, 0f, r, g, b, alpha);
     }
 
     /**
@@ -68,12 +73,29 @@ public final class EnergyGeometry {
     public static void texturedRibbon(VertexConsumer consumer, Matrix4f matrix,
             float dx, float dy, float dz, float sx, float sy, float sz,
             float halfLength, float halfWidth, float alpha, float r, float g, float b) {
+        texturedRibbon(host(consumer), matrix, dx, dy, dz, sx, sy, sz, halfLength, halfWidth, alpha, r, g, b);
+    }
+
+    public static void texturedRibbon(Sink consumer, Matrix4f matrix,
+            float dx, float dy, float dz, float sx, float sy, float sz,
+            float halfLength, float halfWidth, float alpha, float r, float g, float b) {
         float ax = dx * halfLength, ay = dy * halfLength, az = dz * halfLength;
         float bx = sx * halfWidth, by = sy * halfWidth, bz = sz * halfWidth;
-        vertex(consumer, matrix, -ax - bx, -ay - by, -az - bz, 0f, 0f, r, g, b, alpha);
-        vertex(consumer, matrix, -ax + bx, -ay + by, -az + bz, 0f, 1f, r, g, b, alpha);
-        vertex(consumer, matrix, ax + bx, ay + by, az + bz, 1f, 1f, r, g, b, alpha);
-        vertex(consumer, matrix, ax - bx, ay - by, az - bz, 1f, 0f, r, g, b, alpha);
+        consumer.vertex(matrix, -ax - bx, -ay - by, -az - bz, 0f, 0f, r, g, b, alpha);
+        consumer.vertex(matrix, -ax + bx, -ay + by, -az + bz, 0f, 1f, r, g, b, alpha);
+        consumer.vertex(matrix, ax + bx, ay + by, az + bz, 1f, 1f, r, g, b, alpha);
+        consumer.vertex(matrix, ax - bx, ay - by, az - bz, 1f, 0f, r, g, b, alpha);
+    }
+
+    /** Shared shape math for host entity vertices and pipeline-owned effect streams. */
+    @FunctionalInterface
+    public interface Sink {
+        void vertex(Matrix4f pose, float x, float y, float z, float u, float v,
+                    float r, float g, float b, float alpha);
+    }
+
+    public static Sink host(VertexConsumer out) {
+        return (pose, x, y, z, u, v, r, g, b, a) -> vertex(out, pose, x, y, z, u, v, r, g, b, a);
     }
 
     private EnergyGeometry() {
@@ -108,17 +130,22 @@ public final class EnergyGeometry {
      */
     public static void disc(VertexConsumer consumer, Matrix4f matrix,
             float radius, int segments, float centerAlpha, float rimAlpha, float r, float g, float b) {
+        disc(host(consumer), matrix, radius, segments, centerAlpha, rimAlpha, r, g, b);
+    }
+
+    public static void disc(Sink consumer, Matrix4f matrix,
+            float radius, int segments, float centerAlpha, float rimAlpha, float r, float g, float b) {
         for (int i = 0; i < segments; i++) {
             double a0 = Math.PI * 2d / segments * i;
             double a1 = Math.PI * 2d / segments * (i + 1);
             // entityTranslucentEmissive 是 QUADS：每个三角扇片补一个重复顶点，
             // 形成退化四边形，不能把 3 顶点直接塞进 QUADS，否则下一片会跨片连接。
-            vertex(consumer, matrix, 0f, 0f, 0f, 0.5f, 0.5f, r, g, b, centerAlpha);
-            vertex(consumer, matrix,
+            consumer.vertex(matrix, 0f, 0f, 0f, 0.5f, 0.5f, r, g, b, centerAlpha);
+            consumer.vertex(matrix,
                     (float) Math.cos(a0) * radius, (float) Math.sin(a0) * radius, 0f, 1f, 1f, r, g, b, rimAlpha);
-            vertex(consumer, matrix,
+            consumer.vertex(matrix,
                     (float) Math.cos(a1) * radius, (float) Math.sin(a1) * radius, 0f, 1f, 1f, r, g, b, rimAlpha);
-            vertex(consumer, matrix,
+            consumer.vertex(matrix,
                     (float) Math.cos(a1) * radius, (float) Math.sin(a1) * radius, 0f, 1f, 1f, r, g, b, rimAlpha);
         }
     }
@@ -130,6 +157,12 @@ public final class EnergyGeometry {
      * @param arcSpan  张开角（度）；360 = 整圈
      */
     public static void ringBand(VertexConsumer consumer, Matrix4f matrix,
+            float rInner, float rOuter, int segments, float arcStart, float arcSpan,
+            float alphaInner, float alphaOuter, float r, float g, float b) {
+        ringBand(host(consumer), matrix, rInner, rOuter, segments, arcStart, arcSpan, alphaInner, alphaOuter, r, g, b);
+    }
+
+    public static void ringBand(Sink consumer, Matrix4f matrix,
             float rInner, float rOuter, int segments, float arcStart, float arcSpan,
             float alphaInner, float alphaOuter, float r, float g, float b) {
         int steps = Math.max(3, Math.round(segments * Math.abs(arcSpan) / 360f));
@@ -144,10 +177,10 @@ public final class EnergyGeometry {
             float y1i = (float) Math.sin(a1) * rInner;
             float x1o = (float) Math.cos(a1) * rOuter;
             float y1o = (float) Math.sin(a1) * rOuter;
-            vertex(consumer, matrix, x0i, y0i, 0f, 0f, 0f, r, g, b, alphaInner);
-            vertex(consumer, matrix, x0o, y0o, 0f, 1f, 0f, r, g, b, alphaOuter);
-            vertex(consumer, matrix, x1o, y1o, 0f, 1f, 1f, r, g, b, alphaOuter);
-            vertex(consumer, matrix, x1i, y1i, 0f, 0f, 1f, r, g, b, alphaInner);
+            consumer.vertex(matrix, x0i, y0i, 0f, 0f, 0f, r, g, b, alphaInner);
+            consumer.vertex(matrix, x0o, y0o, 0f, 1f, 0f, r, g, b, alphaOuter);
+            consumer.vertex(matrix, x1o, y1o, 0f, 1f, 1f, r, g, b, alphaOuter);
+            consumer.vertex(matrix, x1i, y1i, 0f, 0f, 1f, r, g, b, alphaInner);
         }
     }
 

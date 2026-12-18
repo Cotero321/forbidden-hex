@@ -4,7 +4,10 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import net.minecraft.client.renderer.MultiBufferSource;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry.Sink;
+import com.example.akaishi.forbidden.visual.api.client.pipeline.GeometryPass;
+import com.example.akaishi.forbidden.visual.api.client.pipeline.VisualRenderGraph.PassContext;
+import java.util.function.Consumer;
 import com.mojang.math.Axis;
 import com.example.akaishi.forbidden.visual.api.client.effect.VisualEffectAssets;
 import com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry;
@@ -104,7 +107,7 @@ public final class VisualEffectRuntime {
 
     private static final VisualRenderGraph<VisualPipelineFrame> GRAPH = VisualRenderGraph.<VisualPipelineFrame>builder()
             .resource(VisualRenderGraph.HOST_OUTPUT, VisualRenderGraph.ResourceKind.EXTERNAL)
-            .pass("effect_instances", pass -> render(pass.frame()),
+            .pass("effect_instances", VisualEffectRuntime::renderPass,
                     VisualRenderGraph.ResourceUse.write(VisualRenderGraph.HOST_OUTPUT))
             .compile();
 
@@ -165,12 +168,38 @@ public final class VisualEffectRuntime {
         ClientVisualBudget.reportActive(CHANNEL, ACTIVE.size());
     }
 
+    static void renderPass(PassContext<VisualPipelineFrame> pass) {
+        boolean legacy = Boolean.getBoolean("forbidden_hex.legacyEffectInstances")
+                || Boolean.getBoolean("forbidden_hex.legacyWorldRenderLayers");
+        render(pass.frame(), legacy ? null : pass);
+    }
+
     static void render(VisualPipelineFrame frame) {
+        render(frame, null);
+    }
+
+    private static void render(VisualPipelineFrame frame, PassContext<VisualPipelineFrame> pass) {
         if (frame.level() != Minecraft.getInstance().level || ACTIVE.isEmpty()) return;
-        if (frameBuffers == null) frameBuffers = MultiBufferSource.immediate(new BufferBuilder(MAX_BUFFER_BYTES));
+        var batches = new Batches(pass);
+        for (var instance : ACTIVE) {
+            if (instance.level() != frame.level()) continue;
+            float age = frame.level().getGameTime() - instance.startTick() + frame.partialTick();
+            for (var layer : instance.asset().layers()) {
+                if (layer.kind() == VisualEffectAsset.Kind.FLOW && layer.visible()
+                        && age >= layer.startTick() && age < layer.endTick()) {
+                    // All effects are color-only. One snapshot remains valid for every flow in this view.
+                    SoftIntersection.flush(VisualMaterials.ASTRAL_FLOW, ClientVisualShaders.ASTRAL_FLOW,
+                            frame.projection(), .28f, () -> renderLayers(frame, batches));
+                    return;
+                }
+            }
+        }
+        renderLayers(frame, batches);
+    }
+
+    private static void renderLayers(VisualPipelineFrame frame, Batches batches) {
         PoseStack pose = frame.poseStack();
         int layers = 0, vertices = 0;
-        boolean depthRequested = false;
         try {
             instances: for (Instance instance : ACTIVE) {
                 if (instance.level() != frame.level()) continue;
@@ -191,21 +220,15 @@ public final class VisualEffectRuntime {
                     try {
                         pose.translate(origin.x, origin.y, origin.z);
                         if (emitter != null) {
-                            drawEmitter(frame, pose, emitter, age, local, key);
+                            drawEmitter(batches, frame, pose, emitter, age, local, key);
                         } else {
-                            drawLayer(frame, pose, instance.asset(), layer, age, local, key);
-                            if (layer.kind() == VisualEffectAsset.Kind.FLOW && !depthRequested) {
-                                depthRequested = true;
-                                SoftIntersection.flush(VisualMaterials.ASTRAL_FLOW, ClientVisualShaders.ASTRAL_FLOW,
-                                        frame.projection(), .28f, frameBuffers::endBatch);
-                            }
+                            drawLayer(batches, frame, pose, instance.asset(), layer, age, local, key);
                         }
                     } finally {
                         pose.popPose();
                     }
                 }
             }
-            frameBuffers.endBatch();
         } catch (RuntimeException failure) {
             // Never replay a partial quad on the next view.
             frameBuffers = null;
@@ -224,7 +247,7 @@ public final class VisualEffectRuntime {
         };
     }
 
-    private static void drawLayer(VisualPipelineFrame frame, PoseStack pose, VisualEffectAsset asset, Layer layer,
+    private static void drawLayer(Batches batches, VisualPipelineFrame frame, PoseStack pose, VisualEffectAsset asset, Layer layer,
                                   float age, float local, VisualEffectAsset.Sample key) {
         float progress = local / layer.durationTicks();
         if (layer.kind() != VisualEffectAsset.Kind.PROJECTILE && layer.kind() != VisualEffectAsset.Kind.BEAM) {
@@ -240,25 +263,25 @@ public final class VisualEffectRuntime {
                 boolean fixed = layer.flag("fixed");
                 float radius = layer.number("radius") * key.scale()
                         * (fixed ? 1 : 1 - .88f * (1 - progress) * (1 - progress));
-                if (!fixed) alpha *= 1 - smooth(progress);
+                float opacity = fixed ? alpha : alpha * (1 - smooth(progress));
                 float width = Math.min(layer.number("width") * key.scale(), radius * .8f);
-                EnergyGeometry.ringBand(energy(layer), pose.last().pose(), radius - width, radius,
-                        layer.integer("segments"), 0, 360, alpha, alpha * .15f, r, g, b);
+                batches.energy(layer, out -> EnergyGeometry.ringBand(out, pose.last().pose(), radius - width, radius,
+                        layer.integer("segments"), 0, 360, opacity, opacity * .15f, r, g, b));
             }
             case FLOW -> {
                 orient(frame, pose, layer, key.spin(), layer.text("facing").equals("camera"));
                 float start = layer.number("dissolve_at");
                 float dissolve = start == 1 ? 0 : smooth((progress - start) / (1 - start));
-                var type = VisualRenderTypes.effect(VisualMaterials.ASTRAL_FLOW, VEIL,
+                float opacity = ClientVisualShaders.available(ClientVisualShaders.ASTRAL_FLOW)
+                        ? alpha : alpha * (1 - dissolve);
+                batches.draw(VisualMaterials.ASTRAL_FLOW, VEIL,
                         Map.of("Phase", local * .05f, "Strength", 1 + .5f * layer.glow(),
                                 "Dissolve", dissolve, "NoiseStrength", layer.number("noise"),
-                                "FlowSpeed", layer.number("flow_speed")), false);
-                if (!ClientVisualShaders.available(ClientVisualShaders.ASTRAL_FLOW)) alpha *= 1 - dissolve;
-                EnergyGeometry.texturedQuad(frameBuffers.getBuffer(type), pose.last().pose(),
-                        layer.number("radius") * key.scale(), alpha, r, g, b);
+                                "FlowSpeed", layer.number("flow_speed")), false,
+                        out -> EnergyGeometry.texturedQuad(out, pose.last().pose(),
+                                layer.number("radius") * key.scale(), opacity, r, g, b));
             }
-            case PROJECTILE -> {
-                VertexConsumer out = energy(layer);
+            case PROJECTILE -> batches.energy(layer, out -> {
                 Vec3 head = tip(layer, age), previous = head;
                 float length = Math.min(local, layer.number("tail_ticks"));
                 float radius = layer.number("radius") * key.scale();
@@ -272,18 +295,18 @@ public final class VisualEffectRuntime {
                 pose.mulPose(frame.camera().rotation());
                 pose.mulPose(Axis.ZP.rotationDegrees(key.spin()));
                 EnergyGeometry.disc(out, pose.last().pose(), radius * 1.8f, 12, alpha, alpha * .05f, r, g, b);
-            }
+            });
             case BEAM -> {
-                if (!layer.flag("fixed")) alpha *= smooth(progress * 6) * smooth((1 - progress) * 5);
-                ribbon(pose, energy(layer), layer.vector("from").add(key.offset()), tip(layer, age),
-                        layer.number("width") * key.scale(), alpha, color, true);
+                float opacity = layer.flag("fixed") ? alpha : alpha * smooth(progress * 6) * smooth((1 - progress) * 5);
+                batches.energy(layer, out -> ribbon(pose, out, layer.vector("from").add(key.offset()), tip(layer, age),
+                        layer.number("width") * key.scale(), opacity, color, true));
             }
-            case BURST -> drawBurst(layer, local, key, alpha, r, g, b, pose, energy(layer));
+            case BURST -> batches.energy(layer, out -> drawBurst(layer, local, key, alpha, r, g, b, pose, out));
             case SHEET -> {
                 int cell = layer.frameCell(local, age);
                 if (cell < 0) return;
                 orient(frame, pose, layer, key.spin(), layer.text("facing").equals("camera"));
-                sheet(pose, sheetBuffer(layer), layer, cell, layer.number("width") * key.scale(), alpha, color);
+                batches.sprite(layer, out -> sheet(pose, out, layer, cell, layer.number("width") * key.scale(), alpha, color));
             }
             case EMITTER -> throw new IllegalStateException("Missing emitter track");
         }
@@ -291,11 +314,30 @@ public final class VisualEffectRuntime {
 
     private static final ResourceLocation VEIL = ResourceLocation.tryBuild("forbidden_hex", "textures/visual/astral_flow.png");
 
-    private static VertexConsumer energy(Layer layer) {
-        var overrides = new LinkedHashMap<>(layer.energy());
-        overrides.put("GlowStrength", 1f + layer.glow() * .5f);
-        return frameBuffers.getBuffer(VisualRenderTypes.effect(layer.energy().isEmpty() ? VisualMaterials.GLOW
-                : VisualMaterials.FLOW_ACCENT, EnergyGeometry.WHITE, overrides, false));
+    /** Submit in asset order. No deferred host buffer may straddle a direct stream draw. */
+    private record Batches(PassContext<VisualPipelineFrame> pass) {
+        void energy(Layer layer, Consumer<Sink> emit) {
+            var overrides = new LinkedHashMap<>(layer.energy());
+            overrides.put("GlowStrength", 1f + layer.glow() * .5f);
+            draw(layer.energy().isEmpty() ? VisualMaterials.GLOW : VisualMaterials.FLOW_ACCENT,
+                    EnergyGeometry.WHITE, overrides, false, emit);
+        }
+
+        void sprite(Layer layer, Consumer<Sink> emit) {
+            boolean additive = layer.text("blend").equals("add");
+            draw(additive ? VisualMaterials.GLOW : VisualMaterials.PULSE_FRONT, layer.texture(),
+                    Map.of("EdgeSoftness", 0f, "GlowStrength", 1f + .5f * layer.glow()),
+                    layer.text("sampling").equals("smooth"), emit);
+        }
+
+        void draw(ResourceLocation id, ResourceLocation texture, Map<String, Float> overrides,
+                  boolean smooth, Consumer<Sink> emit) {
+            if (pass != null && GeometryPass.tryEffect(pass, id, texture, overrides, smooth, emit::accept)) return;
+            if (frameBuffers == null) frameBuffers = MultiBufferSource.immediate(new BufferBuilder(MAX_BUFFER_BYTES));
+            var type = VisualRenderTypes.effect(id, texture, overrides, smooth);
+            emit.accept(EnergyGeometry.host(frameBuffers.getBuffer(type)));
+            frameBuffers.endBatch();
+        }
     }
 
     private static void orient(VisualPipelineFrame frame, PoseStack pose, Layer layer, float spin, boolean billboard) {
@@ -309,7 +351,7 @@ public final class VisualEffectRuntime {
         pose.mulPose(Axis.ZP.rotationDegrees(spin));
     }
 
-    private static void ribbon(PoseStack pose, VertexConsumer out, Vec3 from, Vec3 to,
+    private static void ribbon(PoseStack pose, Sink out, Vec3 from, Vec3 to,
                                float width, float alpha, int color, boolean crossed) {
         Vec3 delta = to.subtract(from);
         double length = delta.length();
@@ -329,7 +371,7 @@ public final class VisualEffectRuntime {
     }
 
     private static void drawBurst(Layer layer, float local, VisualEffectAsset.Sample sample,
-                                  float alpha, float r, float g, float b, PoseStack pose, VertexConsumer consumer) {
+                                  float alpha, float r, float g, float b, PoseStack pose, Sink consumer) {
         float progress = clamp(local / Math.max(1f, layer.durationTicks()), 0f, 1f);
         float reach = layer.number("reach") * sample.scale() * (0.15f + progress * 0.85f);
         int count = layer.integer("count");
@@ -347,52 +389,54 @@ public final class VisualEffectRuntime {
         }
     }
 
-    private static void drawEmitter(VisualPipelineFrame frame, PoseStack pose, EmitterTrack track,
+    private static void drawEmitter(Batches batches, VisualPipelineFrame frame, PoseStack pose, EmitterTrack track,
                                     float age, float local, VisualEffectAsset.Sample key) {
-        Layer layer = track.layer, sprite = track.sprite;
-        float stretch = layer.number("stretch"), fade = layer.number("fade");
-        int life = layer.lifetime();
-        VertexConsumer tails = stretch > 0 || sprite == null ? energy(layer) : null;
-        // Keep trail and sprite batches contiguous. Never retain a consumer across a material change.
-        for (int pass = stretch > 0 ? 0 : 1; pass < 2; pass++) {
-            VertexConsumer sprites = pass == 1 && sprite != null ? sheetBuffer(sprite) : null;
-            for (Particle particle : track.live) {
-                float dt = local - particle.born();
-                if (dt < 0 || dt >= life) continue;
-                int cell = sprite == null ? 0 : sprite.frameCell(dt, age);
-                if (cell < 0) continue;
-                float f = dt / life;
-                float alpha = key.alpha() * smooth((dt + .35f) / Math.min(2, life * .35f))
-                        * (fade > 0 ? smooth((1 - f) / fade) : 1);
-                float radius = particle.radius() * key.scale() * (1 + (layer.number("end_size") - 1) * smooth(f));
-                int color = interpolateColor(particle.color(), layer.accent(), layer.number("tint_end") * smooth(f));
-                Vec3 at = particle.position(layer, dt, key.spin());
-                if (pass == 0) {
-                    Vec3 offset = particle.position(layer, Math.max(0, dt - stretch), key.spin()).subtract(at);
-                    Vec3 tail = at.add(offset.scale(Math.min(1, Math.max(.1, 18 * radius) / Math.max(1e-7, offset.length()))));
-                    ribbon(pose, tails, tail, at, radius * .62f, alpha * .72f, color, false);
-                    continue;
-                }
-                pose.pushPose();
-                pose.translate(at.x, at.y, at.z);
-                pose.mulPose(frame.camera().rotation());
-                pose.mulPose(Axis.ZP.rotationDegrees(key.spin()));
-                if (sprite != null) sheet(pose, sprites, sprite, cell, radius * 2, alpha, color);
-                else EnergyGeometry.texturedQuad(tails, pose.last().pose(), radius, alpha,
-                        red(color), green(color), blue(color));
-                pose.popPose();
-            }
+        boolean stretch = track.layer.number("stretch") > 0;
+        if (stretch || track.sprite == null) {
+            batches.energy(track.layer, out -> {
+                if (stretch) drawParticles(frame, pose, track, age, local, key, out, true);
+                if (track.sprite == null) drawParticles(frame, pose, track, age, local, key, out, false);
+            });
+        }
+        if (track.sprite != null) {
+            batches.sprite(track.sprite, out -> drawParticles(frame, pose, track, age, local, key, out, false));
         }
     }
 
-    private static VertexConsumer sheetBuffer(Layer layer) {
-        boolean additive = layer.text("blend").equals("add");
-        return frameBuffers.getBuffer(VisualRenderTypes.effect(additive ? VisualMaterials.GLOW : VisualMaterials.PULSE_FRONT,
-                layer.texture(), Map.of("EdgeSoftness", 0f, "GlowStrength", 1f + .5f * layer.glow()),
-                layer.text("sampling").equals("smooth")));
+    private static void drawParticles(VisualPipelineFrame frame, PoseStack pose, EmitterTrack track,
+                                      float age, float local, VisualEffectAsset.Sample key, Sink out, boolean tails) {
+        Layer layer = track.layer, sprite = track.sprite;
+        float stretch = layer.number("stretch"), fade = layer.number("fade");
+        int life = layer.lifetime();
+        for (Particle particle : track.live) {
+            float dt = local - particle.born();
+            if (dt < 0 || dt >= life) continue;
+            int cell = sprite == null ? 0 : sprite.frameCell(dt, age);
+            if (cell < 0) continue;
+            float f = dt / life;
+            float alpha = key.alpha() * smooth((dt + .35f) / Math.min(2, life * .35f))
+                    * (fade > 0 ? smooth((1 - f) / fade) : 1);
+            float radius = particle.radius() * key.scale() * (1 + (layer.number("end_size") - 1) * smooth(f));
+            int color = interpolateColor(particle.color(), layer.accent(), layer.number("tint_end") * smooth(f));
+            Vec3 at = particle.position(layer, dt, key.spin());
+            if (tails) {
+                Vec3 offset = particle.position(layer, Math.max(0, dt - stretch), key.spin()).subtract(at);
+                Vec3 tail = at.add(offset.scale(Math.min(1, Math.max(.1, 18 * radius) / Math.max(1e-7, offset.length()))));
+                ribbon(pose, out, tail, at, radius * .62f, alpha * .72f, color, false);
+                continue;
+            }
+            pose.pushPose();
+            pose.translate(at.x, at.y, at.z);
+            pose.mulPose(frame.camera().rotation());
+            pose.mulPose(Axis.ZP.rotationDegrees(key.spin()));
+            if (sprite != null) sheet(pose, out, sprite, cell, radius * 2, alpha, color);
+            else EnergyGeometry.texturedQuad(out, pose.last().pose(), radius, alpha,
+                    red(color), green(color), blue(color));
+            pose.popPose();
+        }
     }
 
-    private static void sheet(PoseStack pose, VertexConsumer out, Layer layer, int cell,
+    private static void sheet(PoseStack pose, Sink out, Layer layer, int cell,
                               float width, float alpha, int color) {
         int columns = layer.integer("columns"), rows = layer.integer("rows");
         float height = width * layer.imageHeight() / rows * columns / layer.imageWidth();
@@ -405,10 +449,10 @@ public final class VisualEffectRuntime {
         alpha *= layer.number("opacity");
         float r = red(color), g = green(color), b = blue(color);
         var matrix = pose.last().pose();
-        EnergyGeometry.vertex(out, matrix, left, top - height, 0, u0, v1, r, g, b, alpha);
-        EnergyGeometry.vertex(out, matrix, left + width, top - height, 0, u1, v1, r, g, b, alpha);
-        EnergyGeometry.vertex(out, matrix, left + width, top, 0, u1, v0, r, g, b, alpha);
-        EnergyGeometry.vertex(out, matrix, left, top, 0, u0, v0, r, g, b, alpha);
+        out.vertex(matrix, left, top - height, 0, u0, v1, r, g, b, alpha);
+        out.vertex(matrix, left + width, top - height, 0, u1, v1, r, g, b, alpha);
+        out.vertex(matrix, left + width, top, 0, u1, v0, r, g, b, alpha);
+        out.vertex(matrix, left, top, 0, u0, v0, r, g, b, alpha);
     }
 
     private static float red(int color) { return (color >> 16 & 255) / 255f; }

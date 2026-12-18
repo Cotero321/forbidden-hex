@@ -128,7 +128,7 @@ public final class VisualBloomProbe {
                 .pass("capture", pass -> FullscreenPass.draw(copyShader, pass, List.of(scene),
                                 FullscreenPass.BlendMode.REPLACE),
                         VisualRenderGraph.ResourceUse.read(scene), VisualRenderGraph.ResourceUse.write("before_effects"))
-                .pass("effect_instances", pass -> VisualEffectRuntime.render(pass.frame()),
+                .pass("effect_instances", VisualEffectRuntime::renderPass,
                         VisualRenderGraph.ResourceUse.write(scene))
                 .pass("extract", pass -> {
                     uniform(extractShader, "Threshold").set(.08f);

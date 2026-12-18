@@ -34,9 +34,17 @@ public final class VisualPipelineShaders {
 
     /** Validate once per program load. Packs may redefine even the built-in energy shader. */
     public static boolean streamLayout(ShaderInstance shader, boolean textured) {
+        return streamLayout(shader, textured, false);
+    }
+
+    public static boolean flowLayout(ShaderInstance shader) {
+        return streamLayout(shader, true, true);
+    }
+
+    private static boolean streamLayout(ShaderInstance shader, boolean textured, boolean flow) {
         int program = shader.getId();
         if (GL20.glGetProgrami(program, GL20.GL_LINK_STATUS) == 0
-                || GL20.glGetProgrami(program, GL20.GL_ACTIVE_ATTRIBUTES) != (textured ? 3 : 2)
+                || GL20.glGetProgrami(program, GL20.GL_ACTIVE_ATTRIBUTES) != (flow ? 4 : textured ? 3 : 2)
                 || GL20.glGetAttribLocation(program, "Position") != 0
                 || GL20.glGetAttribLocation(program, "Color") != 1
                 || shader.PROJECTION_MATRIX == null) return false;
@@ -49,8 +57,10 @@ public final class VisualPipelineShaders {
                 && GL20.glGetUniformLocation(program, "FogStart") >= 0
                 && GL20.glGetUniformLocation(program, "FogEnd") >= 0
                 && GL20.glGetUniformLocation(program, "ColorModulator") >= 0
-                && GL20.glGetUniformLocation(program, "GlowStrength") >= 0
-                && GL20.glGetUniformLocation(program, "AlphaCutoff") >= 0;
+                && (flow ? GL20.glGetAttribLocation(program, "Normal") == 5
+                        && GL20.glGetUniformLocation(program, "forbidden_hex_Phase") >= 0
+                        : GL20.glGetUniformLocation(program, "GlowStrength") >= 0
+                        && GL20.glGetUniformLocation(program, "AlphaCutoff") >= 0);
     }
 
     public static void register(RegisterShadersEvent event) {

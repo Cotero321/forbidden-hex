@@ -71,6 +71,11 @@ public final class VisualRenderTypes extends RenderType {
         if (base.pipeline() == VisualMaterial.Pipeline.EMISSIVE_ALPHA || !ClientVisualShaders.available(base.shader())) {
             return new ColorLayer(RenderType.entityTranslucentEmissive(texture), texture, smooth);
         }
+        return build(new Key(effectMaterial(base, overrides), texture, false), "effect", smooth);
+    }
+
+    /** Resolve overrides and auxiliary images identically for graph and RenderType draws. */
+    public static VisualMaterial effectMaterial(VisualMaterial base, Map<String, Float> overrides) {
         if (ClientVisualShaders.controls(base.shader()).keySet().containsAll(overrides.keySet())) {
             base = base.withUniforms(overrides);
         }
@@ -78,7 +83,7 @@ public final class VisualRenderTypes extends RenderType {
                 && base.uniforms().getOrDefault("forbidden_hex_EnergyTextureMix", 0f) > 0f) {
             base = new VisualMaterial(base.pipeline(), base.shader(), base.uniforms(), 2, VisualMaterial.ENERGY_TEXTURES);
         }
-        return build(new Key(base, texture, false), "effect", smooth);
+        return base;
     }
 
     private static RenderType build(Key key, String suffix) {

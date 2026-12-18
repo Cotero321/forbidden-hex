@@ -38,6 +38,11 @@ import com.example.akaishi.forbidden.visual.api.client.render.VisualFxRenderer;
 import com.example.akaishi.forbidden.visual.api.client.render.VisualMaterials;
 import com.example.akaishi.forbidden.visual.api.client.render.VisualRenderTypes;
 import com.example.akaishi.forbidden.visual.internal.client.VisualPipelineShaders;
+import com.example.akaishi.forbidden.visual.api.client.pipeline.GeometryPass;
+import com.example.akaishi.forbidden.visual.api.client.pipeline.VisualPipelineFrame;
+import com.example.akaishi.forbidden.visual.api.client.pipeline.VisualRenderGraph;
+import com.example.akaishi.forbidden.visual.internal.client.RenderGraphPassExecutor;
+import java.util.Map;
 
 /** Explicit development check: runClient -PvisualSmokeTest, without opening or modifying a world. */
 @Mod.EventBusSubscriber(modid = AkaishiMod.MOD_ID, value = Dist.CLIENT)
@@ -47,6 +52,7 @@ public final class ClientVisualSmokeTest {
     private static CompletableFuture<Void> reload;
     private static boolean reloadVerified;
     private static boolean customProgramsVerified;
+    private static int effectStreamSignature = -1;
     private static CompletableFuture<Void> compositeCheck;
 
     private ClientVisualSmokeTest() { }
@@ -354,6 +360,7 @@ public final class ClientVisualSmokeTest {
         }
         TextureTarget target = new TextureTarget(32, 32, true, Minecraft.ON_OSX);
         try {
+            verifyEffectStream(minecraft, target);
             for (String name : List.of("sanity_vision", "unnameable")) {
                 ResourceLocation path = new ResourceLocation(AkaishiMod.MOD_ID, "shaders/post/" + name + ".json");
                 try (PostChain chain = new PostChain(minecraft.getTextureManager(), minecraft.getResourceManager(), target, path)) {
@@ -387,6 +394,78 @@ public final class ClientVisualSmokeTest {
             minecraft.getMainRenderTarget().bindWrite(true);
         }
         return true;
+    }
+
+    /** Exercise the registered shader instances before and after reload, on a private target only. */
+    private static void verifyEffectStream(Minecraft minecraft, TextureTarget target) {
+        require(ClientVisualShaders.streamAvailable(ClientVisualShaders.ASTRAL_FLOW), "Incompatible flow stream layout");
+        var frame = VisualPipelineFrame.fromHost(new PostCompositeLayer.Frame(minecraft.level, null,
+                new com.mojang.blaze3d.vertex.PoseStack(), new org.joml.Matrix4f(), 0),
+                VisualPipelineFrame.RenderMoment.AFTER_WORLD);
+        String host = VisualRenderGraph.HOST_OUTPUT;
+        var binding = new VisualRenderGraph.ResourceBinding(host, target.frameBufferId, target.getColorTextureId(),
+                target.width, target.height, VisualRenderGraph.PixelFormat.RGBA8, true, false, true);
+        var context = new VisualRenderGraph.PassContext<>("smoke_effect", frame,
+                List.of(VisualRenderGraph.ResourceUse.write(host)), Map.of(host, binding));
+        target.setClearColor(0, 0, 0, 0);
+        target.clear(Minecraft.ON_OSX);
+        var stack = RenderSystem.getModelViewStack();
+        stack.pushPose();
+        try {
+            stack.setIdentity();
+            RenderSystem.applyModelViewMatrix();
+            RenderGraphPassExecutor.<VisualPipelineFrame>using(null).execute(context, pass -> {
+                RenderSystem.setShaderColor(1, 1, 1, 1);
+                RenderSystem.setShaderFogStart(16);
+                RenderSystem.setShaderFogEnd(64);
+                var white = com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry.WHITE;
+                require(!GeometryPass.tryEffect(pass, VisualMaterials.EMISSIVE, white, Map.of(), false,
+                        w -> { throw new AssertionError("Fallback emitted twice"); }), "Unexpected emissive stream");
+                require(GeometryPass.tryEffect(pass, VisualMaterials.PULSE_FRONT, white,
+                        Map.of("EdgeSoftness", 0f, "GlowStrength", 1f), true, w -> {
+                            w.quad(new org.joml.Matrix4f(), .4f, 0x80ff0000);
+                            w.quad(new org.joml.Matrix4f().translation(0, 0, -.5f), .4f, 0x8000ff00);
+                        }), "Alpha sheet missed the stream");
+                require(GeometryPass.tryEffect(pass, VisualMaterials.GLOW, white,
+                        Map.of("GlowStrength", 1f), false,
+                        w -> w.quad(new org.joml.Matrix4f().translation(-.75f, 0, 0), .2f, 0x80ffffff)),
+                        "Additive energy layer missed the stream");
+                require(GeometryPass.tryEffect(pass, VisualMaterials.ASTRAL_FLOW, white, Map.of("Phase", .5f),
+                        false, w -> w.quad(new org.joml.Matrix4f().translation(.75f, 0, 0), .1f, -1)),
+                        "Astral layer missed the stream");
+                var energyPixel = org.lwjgl.BufferUtils.createByteBuffer(4);
+                com.mojang.blaze3d.platform.GlStateManager._glBindFramebuffer(
+                        org.lwjgl.opengl.GL30.GL_READ_FRAMEBUFFER, target.frameBufferId);
+                GL11.glReadPixels(4, 16, 1, 1, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, energyPixel);
+                require((energyPixel.get(0) & 255) > 110 && (energyPixel.get(1) & 255) > 110
+                        && (energyPixel.get(2) & 255) > 110, "Additive material mix was not retained");
+                var pixel = org.lwjgl.BufferUtils.createByteBuffer(4);
+                com.mojang.blaze3d.platform.GlStateManager._glBindFramebuffer(
+                        org.lwjgl.opengl.GL30.GL_READ_FRAMEBUFFER, target.frameBufferId);
+                GL11.glReadPixels(16, 16, 1, 1, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, pixel);
+                int red = pixel.get(0) & 255, green = pixel.get(1) & 255;
+                require(red > green && green > 0, "Effect order or coverage changed " + red + "/" + green);
+                var flowPixel = org.lwjgl.BufferUtils.createByteBuffer(4);
+                GL11.glReadPixels(28, 16, 1, 1, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, flowPixel);
+                int flowRed = flowPixel.get(0) & 255, flowGreen = flowPixel.get(1) & 255;
+                int flowBlue = flowPixel.get(2) & 255;
+                require(flowRed + flowGreen + flowBlue > 0, "FLOW shader emitted no sampled color");
+                int signature = java.util.Objects.hash(red, green, energyPixel.get(2) & 255, energyPixel.get(1) & 255,
+                        energyPixel.get(0) & 255, flowRed, flowGreen, flowBlue);
+                if (effectStreamSignature < 0) effectStreamSignature = signature;
+                else require(effectStreamSignature == signature,
+                        "Effect shader pixel output changed after resource reload");
+                require(GL11.glGetError() == GL11.GL_NO_ERROR, "GL error in effect stream");
+                LogUtils.getLogger().info("EFFECT_STREAM_CHECK PASSED alpha={}/{} additive={}/{}/{} flow={}/{}/{}",
+                        red, green, energyPixel.get(2) & 255, energyPixel.get(1) & 255,
+                        energyPixel.get(0) & 255, flowRed, flowGreen, flowBlue);
+            });
+        } catch (Exception error) {
+            throw new IllegalStateException("Native effect submission failed", error);
+        } finally {
+            stack.popPose();
+            RenderSystem.applyModelViewMatrix();
+        }
     }
 
     private static void verifyDetailBounds(Minecraft minecraft) {
