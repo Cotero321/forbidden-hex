@@ -89,11 +89,7 @@ public record VisualMaterial(Pipeline pipeline, ResourceLocation shader, Map<Str
         }
         Pipeline pipeline = Pipeline.valueOf(string(json, "pipeline", "energy_additive").toUpperCase(Locale.ROOT));
         String shaderId = string(json, "shader", "forbidden_hex:energy");
-        ResourceLocation shader = new ResourceLocation(switch (shaderId) {
-            case "umbralib:energy" -> "forbidden_hex:energy";
-            case "umbralib:sigil_weave" -> "forbidden_hex:sigil_weave";
-            default -> shaderId;
-        });
+        ResourceLocation shader = new ResourceLocation(shaderId);
         Map<String, Float> uniforms = new LinkedHashMap<>();
         if (json.has("uniforms")) {
             for (Map.Entry<String, JsonElement> entry : json.getAsJsonObject("uniforms").entrySet()) {
@@ -101,12 +97,7 @@ public record VisualMaterial(Pipeline pipeline, ResourceLocation shader, Map<Str
                 if (!value.isJsonPrimitive() || !value.getAsJsonPrimitive().isNumber()) {
                     throw new IllegalArgumentException("Uniform " + entry.getKey() + " must be numeric");
                 }
-                String key = entry.getKey();
-                switch (key) {
-                    case "umbralib_FlowHighlight", "umbralib_FlowHighlightScale", "umbralib_FlowHighlightWidth" ->
-                            uniforms.putIfAbsent("forbidden_hex_" + key.substring("umbralib_".length()), value.getAsFloat());
-                    default -> uniforms.put(key, value.getAsFloat());
-                }
+                uniforms.put(entry.getKey(), value.getAsFloat());
             }
         }
         Map<String, ResourceLocation> textures = new LinkedHashMap<>();

@@ -32,8 +32,6 @@ public final class VisualMaterials extends SimpleJsonResourceReloadListener {
     public static final ResourceLocation PULSE_FRONT = new ResourceLocation(VisualLibrary.NAMESPACE, "pulse_front");
     public static final ResourceLocation SIGIL_WEAVE = new ResourceLocation(VisualLibrary.NAMESPACE, "sigil_weave");
     public static final ResourceLocation ASTRAL_FLOW = VisualMaterial.ASTRAL_FLOW;
-    private static final java.util.Set<ResourceLocation> LEGACY_DEFAULTS = java.util.Set.of(
-            EMISSIVE, GLOW, FLOW, FLOW_ACCENT, PULSE_FRONT, SIGIL_WEAVE);
     public static final VisualMaterials INSTANCE = new VisualMaterials();
     private static final Map<ResourceLocation, VisualMaterial> DEFAULTS = new LinkedHashMap<>();
     private static volatile Map<ResourceLocation, VisualMaterial> active;
@@ -213,16 +211,8 @@ public final class VisualMaterials extends SimpleJsonResourceReloadListener {
                 }
                 String pack = manager.getResource(id.withPath("visual/materials/" + id.getPath() + ".json"))
                         .map(resource -> resource.sourcePackId()).orElse("unknown");
-                // Read the six historical overrides without claiming arbitrary assets from other mods.
-                if (id.getNamespace().equals("umbralib")) {
-                    var local = VisualLibrary.id(id.getPath());
-                    if (!LEGACY_DEFAULTS.contains(local) || resources.containsKey(local)) return;
-                    next.put(local, material);
-                    packs.put(local, pack + " (legacy " + id + ")");
-                } else {
-                    next.put(id, material);
-                    packs.put(id, pack);
-                }
+                next.put(id, material);
+                packs.put(id, pack);
             } catch (RuntimeException exception) {
                 rejected++;
                 if (problems.size() < 32) problems.add(id + " rejected: " + exception.getMessage());
