@@ -1,16 +1,13 @@
 package com.example.akaishi.forbidden.forge.magic.visual.ancient;
 
 import com.example.akaishi.forbidden.forge.client.visual.ForbiddenVisualMaterials;
-import com.example.akaishi.forbidden.forge.client.visual.ForbiddenVisualShaders;
 import com.example.akaishi.forbidden.magic.ancient.AncientFields.Cue;
 import com.example.akaishi.forbidden.magic.ancient.AncientSpellFx;
 import com.example.akaishi.forbidden.magic.table.MagicInkTable;
 import com.example.akaishi.forbidden.visual.api.client.ClientVisualBudget;
-import com.example.akaishi.forbidden.visual.api.client.render.ClientVisualShaders;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.world.phys.Vec3;
-import com.example.akaishi.forbidden.visual.api.client.render.PostCompositeLayer;
+import com.example.akaishi.forbidden.visual.api.client.pipeline.VisualPipelineFrame;
 import org.joml.Matrix4f;
 
 import static com.example.akaishi.forbidden.forge.magic.visual.ancient.AncientStrokes.*;
@@ -32,20 +29,18 @@ import static com.example.akaishi.forbidden.forge.magic.visual.ancient.AncientSt
  * 全部加色（飓墨为亮墨，不适用暗墨特例）。所有层离相机 .5–2 格淡入。
  * 回退：着色器不可用时整件交给原 {@link AncientFieldActionVisuals} 实例。
  */
-final class AncientSonicBoomVisual implements AncientFxDirector.Effect {
+final class AncientSonicBoomVisual implements AncientFxDirector.GraphEffect {
     private static final int LIFE = 12;
     private static final float RING_UV = .85f;
     private static final float WALL_UV = .9f;
     private static final float PUFF_UV = .8f;
 
-    private final AncientFieldActionVisuals fallback = new AncientFieldActionVisuals();
     private AncientSpellFx event;
     private Cue cue;
     private int ink = 0x6FD3E8;
 
     @Override
     public void onEvent(ClientLevel level, AncientSpellFx next) {
-        fallback.onEvent(level, next);
         if (next.phase() != AncientSpellFx.Phase.PULSE) return;
         Cue kind = Cue.from(next.flags());
         if (kind != Cue.ACTION && kind != Cue.WALL_HIT) return;
@@ -57,17 +52,12 @@ final class AncientSonicBoomVisual implements AncientFxDirector.Effect {
     @Override
     public boolean tick(ClientLevel level) {
         if (event == null) return false;
-        fallback.tick(level);
         return level.getGameTime() - event.worldTick() < LIFE;
     }
 
     @Override
-    public void render(ClientLevel level, PostCompositeLayer.Frame frame, MultiBufferSource.BufferSource buffers) {
+    public void render(ClientLevel level, VisualPipelineFrame frame, AncientPass pass) {
         if (event == null) return;
-        if (!ClientVisualShaders.available(ForbiddenVisualShaders.SONIC_BOOM)) {
-            fallback.render(level, frame, buffers);
-            return;
-        }
         float partial = frame.partialTick();
         float age = (float) (level.getGameTime() - event.worldTick()) + partial;
         if (age < 0 || age >= LIFE) return;
@@ -75,11 +65,11 @@ final class AncientSonicBoomVisual implements AncientFxDirector.Effect {
         float detail = ClientVisualBudget.detailScale(level, event.nearest(camera));
         if (detail <= 0) return;
         Matrix4f view = new Matrix4f(frame.poseStack().last().pose());
-        if (cue == Cue.WALL_HIT) wall(buffers, view, camera, age, detail);
-        else beam(level, frame, buffers, view, camera, age, detail);
+        if (cue == Cue.WALL_HIT) wall(pass, view, camera, age, detail);
+        else beam(level, frame, pass, view, camera, age, detail);
     }
 
-    private void beam(ClientLevel level, PostCompositeLayer.Frame frame, MultiBufferSource buffers, Matrix4f view,
+    private void beam(ClientLevel level, VisualPipelineFrame frame, AncientPass pass, Matrix4f view,
                       Vec3 camera, float age, float detail) {
         Vec3 start = FxFeedback.launchOutlet(level, event, frame), end = event.b();
         if (start == null) return;
@@ -90,39 +80,54 @@ final class AncientSonicBoomVisual implements AncientFxDirector.Effect {
         float strike = smooth(age / 1.5f);
         float fade = 1 - smooth((age - 4) / 8);
         int segments = (int) Math.max(4, Math.min(16, Math.ceil(length)));
-        line(buffer(buffers, ForbiddenVisualMaterials.BOOM_BEAM), view, camera, start, start.add(axis.scale(length * strike)),
-                segments, .6f, .75f * fade, ink);
+        pass.material(ForbiddenVisualMaterials.BOOM_BEAM, out ->
+                line(out, view, camera, start, start.add(axis.scale(length * strike)), segments,
+                        .6f, .75f * fade, ink));
 
-        var rings = buffer(buffers, ForbiddenVisualMaterials.BOOM_RING);
         double speed = Math.max(3, length / 5);
         int count = detail > .5f ? 3 : 1;
-        for (int index = 0; index < count; index++) {
-            double distance = age * speed - index * 1.5;
-            if (distance < 0 || distance > length) continue;
-            float tail = 1 - smooth((float) (distance - length + 1.5) / 1.5f);
-            float radius = .45f + .03f * age + .1f * index;
-            quad(rings, view, camera, start.add(axis.scale(distance)), axis, radius / RING_UV,
-                    (float) (event.instance() * .37 + index * 1.3), .85f * (1 - index * .2f) * fade * tail, ink);
-        }
+        pass.material(ForbiddenVisualMaterials.BOOM_RING, rings -> {
+            for (int index = 0; index < count; index++) {
+                double distance = age * speed - index * 1.5;
+                if (distance < 0 || distance > length) continue;
+                float tail = 1 - smooth((float) (distance - length + 1.5) / 1.5f);
+                float radius = .45f + .03f * age + .1f * index;
+                quad(rings, view, camera, start.add(axis.scale(distance)), axis, radius / RING_UV,
+                        (float) (event.instance() * .37 + index * 1.3),
+                        .85f * (1 - index * .2f) * fade * tail, ink);
+            }
+        });
 
-        if (detail > .5f && age < 4)
-            facing(buffer(buffers, ForbiddenVisualMaterials.BOOM_PUFF), view, camera, start,
+        double front = age * speed;
+        if (front < length) pass.facets(out -> AncientZephyr.sonic(AncientInlay.at(out, view, camera,
+                start.add(axis.scale(front)), detail), axis, front, length, age, ink));
+
+        if (detail > .5f && age < 4) {
+            pass.material(ForbiddenVisualMaterials.BOOM_PUFF, puff ->
+                    facing(puff, view, camera, start,
                     (.22f + .12f * smooth(age / 2)) / PUFF_UV, age * .3f,
-                    .8f * smooth(age / .4f) * (1 - smooth((age - 1) / 3)), ink);
+                            .8f * smooth(age / .4f) * (1 - smooth((age - 1) / 3)), ink));
+        }
     }
 
-    private void wall(MultiBufferSource buffers, Matrix4f view, Vec3 camera, float age, float detail) {
+    private void wall(AncientPass pass, Matrix4f view, Vec3 camera, float age, float detail) {
         Vec3 normal = event.b().subtract(event.a());
         if (normal.lengthSqr() < 1e-6) return;
         normal = normal.normalize();
+        Vec3 faceNormal = normal;
         Vec3 center = event.a().add(normal.scale(.03));
         float size = Math.max(.3f, event.p0());
-        quad(buffer(buffers, ForbiddenVisualMaterials.BOOM_WALL), view, camera, center, normal,
+        pass.material(ForbiddenVisualMaterials.BOOM_WALL, out -> quad(out, view, camera, center, faceNormal,
                 size * (.9f + .5f * smooth(age / 4)) / WALL_UV, (float) (event.instance() * .53),
-                .85f * smooth(age / .5f) * (1 - smooth((age - 3) / 8)), ink);
-        if (detail > .5f && age < 4)
-            facing(buffer(buffers, ForbiddenVisualMaterials.BOOM_PUFF), view, camera, event.a().add(normal.scale(.15)),
-                    (.3f + .15f * smooth(age / 2)) / PUFF_UV, age * .25f,
-                    .6f * smooth(age / .4f) * (1 - smooth((age - 1) / 3)), ink);
+                .85f * smooth(age / .5f) * (1 - smooth((age - 3) / 8)), ink));
+        if (age < 9) pass.facets(out ->
+                AncientZephyr.wallEcho(AncientInlay.at(out, view, camera, center, detail),
+                        faceNormal, size, age, ink));
+        if (detail > .5f && age < 4) {
+            pass.material(ForbiddenVisualMaterials.BOOM_PUFF, puff ->
+                    facing(puff, view, camera, event.a().add(faceNormal.scale(.15)),
+                            (.3f + .15f * smooth(age / 2)) / PUFF_UV, age * .25f,
+                            .6f * smooth(age / .4f) * (1 - smooth((age - 1) / 3)), ink));
+        }
     }
 }
