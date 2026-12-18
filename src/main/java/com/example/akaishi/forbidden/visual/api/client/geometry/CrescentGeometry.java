@@ -69,6 +69,10 @@ public final class CrescentGeometry {
 
     /** Emits the closed blade: edge to shoulder and shoulder to spine on both sides of the blade plane. */
     public static void blade(VertexConsumer buffer, Matrix4f pose, Station[] stations) {
+        blade(EnergyGeometry.host(buffer), pose, stations);
+    }
+
+    public static void blade(EnergyGeometry.Sink buffer, Matrix4f pose, Station[] stations) {
         if (stations == null || stations.length < 2) return;
         float last = stations.length - 1;
         for (int i = 0; i + 1 < stations.length; i++) {
@@ -87,6 +91,10 @@ public final class CrescentGeometry {
 
     /** Emits the wake in {@code rows} bands along its length (1 to 32). */
     public static void wake(VertexConsumer buffer, Matrix4f pose, Station[] stations, int rows, Wake wake) {
+        wake(EnergyGeometry.host(buffer), pose, stations, rows, wake);
+    }
+
+    public static void wake(EnergyGeometry.Sink buffer, Matrix4f pose, Station[] stations, int rows, Wake wake) {
         if (stations == null || stations.length < 2 || wake == null || rows < 1 || rows > 32) return;
         float last = stations.length - 1;
         for (int i = 0; i + 1 < stations.length; i++) {
@@ -134,6 +142,12 @@ public final class CrescentGeometry {
     private static void quad(VertexConsumer buffer, Matrix4f pose,
                              Vec3 p0, Tint t0, Vec3 p1, Tint t1, Vec3 p2, Tint t2, Vec3 p3, Tint t3,
                              float u0, float u1, float v0, float v1) {
+        quad(EnergyGeometry.host(buffer), pose, p0, t0, p1, t1, p2, t2, p3, t3, u0, u1, v0, v1);
+    }
+
+    private static void quad(EnergyGeometry.Sink buffer, Matrix4f pose,
+                             Vec3 p0, Tint t0, Vec3 p1, Tint t1, Vec3 p2, Tint t2, Vec3 p3, Tint t3,
+                             float u0, float u1, float v0, float v1) {
         vertex(buffer, pose, p0, t0, u0, v0);
         vertex(buffer, pose, p1, t1, u1, v0);
         vertex(buffer, pose, p2, t2, u1, v1);
@@ -141,6 +155,10 @@ public final class CrescentGeometry {
     }
 
     private static void vertex(VertexConsumer buffer, Matrix4f pose, Vec3 point, Tint tint, float u, float v) {
+        vertex(EnergyGeometry.host(buffer), pose, point, tint, u, v);
+    }
+
+    private static void vertex(EnergyGeometry.Sink buffer, Matrix4f pose, Vec3 point, Tint tint, float u, float v) {
         int rgb = tint == null ? 0 : tint.rgb();
         float alpha = tint == null || !Float.isFinite(tint.alpha()) ? 0f : Math.max(0f, Math.min(1f, tint.alpha()));
         EnergyGeometry.vertex(buffer, pose, (float) point.x, (float) point.y, (float) point.z, u, v,
