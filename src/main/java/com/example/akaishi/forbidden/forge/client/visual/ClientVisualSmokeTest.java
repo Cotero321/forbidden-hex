@@ -166,6 +166,7 @@ public final class ClientVisualSmokeTest {
     }
 
     private static ShaderInstance checkNodeBinding(ResourceLocation material, ResourceLocation texture, float mode) {
+        require(GeometryPass.supportsMaterial(material), material + " rejected the native material stream layout");
         var shader = ClientVisualShaders.bind(VisualMaterials.get(material));
         var type = VisualRenderTypes.material(material, texture);
         require(type != RenderType.entityTranslucentEmissive(texture), material + " selected the fallback material");
@@ -422,8 +423,9 @@ public final class ClientVisualSmokeTest {
                 RenderSystem.setShaderFogStart(16);
                 RenderSystem.setShaderFogEnd(64);
                 var white = com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry.WHITE;
-                require(!GeometryPass.tryEffect(pass, VisualMaterials.EMISSIVE, white, Map.of(), false,
-                        w -> { throw new AssertionError("Fallback emitted twice"); }), "Unexpected emissive stream");
+                require(GeometryPass.tryEffect(pass, VisualMaterials.EMISSIVE, white, Map.of(), false,
+                        w -> w.quad(new org.joml.Matrix4f().translation(-.75f, -.75f, 0), .12f, 0x80ff0000)),
+                        "Emissive alpha material missed the native stream");
                 require(GeometryPass.tryEffect(pass, VisualMaterials.PULSE_FRONT, white,
                         Map.of("EdgeSoftness", 0f, "GlowStrength", 1f), true, w -> {
                             w.quad(new org.joml.Matrix4f(), .4f, 0x80ff0000);
@@ -439,6 +441,10 @@ public final class ClientVisualSmokeTest {
                 require(GeometryPass.tryEffect(pass, ForbiddenVisualMaterials.FAMILIAR_SOUL, white, Map.of(),
                         false, w -> w.quad(new org.joml.Matrix4f().translation(0, .75f, 0), .2f, 0xffffffff)),
                         "Familiar soul layer missed the stream");
+                var emissivePixel = org.lwjgl.BufferUtils.createByteBuffer(4);
+                GL11.glReadPixels(4, 4, 1, 1, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, emissivePixel);
+                require((emissivePixel.get(0) & 255) > 100 && (emissivePixel.get(1) & 255) < 10
+                        && (emissivePixel.get(2) & 255) < 10, "Emissive alpha material pixel mismatch");
                 var energyPixel = org.lwjgl.BufferUtils.createByteBuffer(4);
                 com.mojang.blaze3d.platform.GlStateManager._glBindFramebuffer(
                         org.lwjgl.opengl.GL30.GL_READ_FRAMEBUFFER, target.frameBufferId);

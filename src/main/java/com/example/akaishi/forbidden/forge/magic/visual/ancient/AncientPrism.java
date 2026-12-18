@@ -21,7 +21,7 @@ public enum AncientPrism {
     GALE(0), CROOK(1), RIME(2), SABRE(3), SPRIG(4), AEGIS(5), LID(6), FLAME(7),
     LINK(8), BARB(9), STONE(10), FORKED(11), CURL(12), FAULT(13), LATCH(14), SUN(15);
 
-    private static final ResourceLocation TEXTURE =
+    static final ResourceLocation TEXTURE =
             ResourceLocation.fromNamespaceAndPath("forbidden_hex", "textures/magic/ancient_prism.png");
     private final float u0, v0, u1, v1;
 
@@ -82,6 +82,10 @@ public enum AncientPrism {
 
     /** Local half axes, in world space. Used for hinged leaves that must turn edge-on. */
     void plane(VertexConsumer out, Matrix4f view, Vec3 camera, Vec3 center, Vec3 dx, Vec3 dy, float alpha, int rgb) {
+        plane(EnergyGeometry.host(out), view, camera, center, dx, dy, alpha, rgb);
+    }
+
+    void plane(EnergyGeometry.Sink out, Matrix4f view, Vec3 camera, Vec3 center, Vec3 dx, Vec3 dy, float alpha, int rgb) {
         float a = alpha * AncientStrokes.near(center, camera);
         if (a <= .005f) return;
         Vec3 l = center.subtract(dx), r = center.add(dx);

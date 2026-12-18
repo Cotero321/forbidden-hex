@@ -70,7 +70,6 @@ public final class GeometryPass {
     public static boolean supportsMaterial(ResourceLocation id) {
         var material = VisualMaterials.get(id);
         return !VisualLibrary.settings().forceVanillaRendering()
-                && material.pipeline() != VisualMaterial.Pipeline.EMISSIVE_ALPHA
                 && ClientVisualShaders.streamAvailable(material.shader());
     }
 
@@ -89,7 +88,6 @@ public final class GeometryPass {
         RenderSystem.assertOnRenderThread();
         var base = VisualMaterials.get(id);
         if (VisualLibrary.settings().forceVanillaRendering()
-                || base.pipeline() == VisualMaterial.Pipeline.EMISSIVE_ALPHA
                 || !ClientVisualShaders.streamAvailable(base.shader())) return false;
         drawMaterial(pass, id, VisualRenderTypes.effectMaterial(base, overrides), texture, smooth, emit);
         return true;
@@ -147,7 +145,8 @@ public final class GeometryPass {
             shader.PROJECTION_MATRIX.set(frame.projection());
             if (texture != null) {
                 GlStateManager._activeTexture(GL13.GL_TEXTURE0);
-                shader.setSampler("Sampler0", texture);
+                if (org.lwjgl.opengl.GL20.glGetUniformLocation(shader.getId(), "Sampler0") >= 0)
+                    shader.setSampler("Sampler0", texture);
                 shader.MODEL_VIEW_MATRIX.set(RenderSystem.getModelViewMatrix());
                 shader.COLOR_MODULATOR.set(RenderSystem.getShaderColor());
                 shader.FOG_START.set(RenderSystem.getShaderFogStart());
@@ -207,7 +206,7 @@ public final class GeometryPass {
         @Override
         public void vertex(Matrix4f pose, float x, float y, float z, float u, float v,
                            float r, float g, float b, float a) {
-            // VertexConsumer.color(float, ...) truncates the four channels to bytes.
+            // Vertex colors retain their byte precision in the pipeline stream.
             int argb = ((int) (a * 255) << 24) | (((int) (r * 255) & 255) << 16)
                     | (((int) (g * 255) & 255) << 8) | ((int) (b * 255) & 255);
             vertex(pose, x, y, z, u, v, argb);
@@ -244,4 +243,5 @@ public final class GeometryPass {
             vertex(pose, -halfSize, halfSize, 0, 0, 0, argb);
         }
     }
+
 }

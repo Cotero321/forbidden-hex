@@ -70,12 +70,22 @@ final class AncientStrokes {
     /** 面向相机的方片，UV 0..1，绕视线旋转 spin。 */
     static void facing(VertexConsumer out, Matrix4f view, Vec3 camera, Vec3 center, float half, float spin,
                        float alpha, int rgb) {
+        facing(EnergyGeometry.host(out), view, camera, center, half, spin, alpha, rgb);
+    }
+
+    static void facing(EnergyGeometry.Sink out, Matrix4f view, Vec3 camera, Vec3 center, float half, float spin,
+                       float alpha, int rgb) {
         quad(out, view, camera, center, camera.subtract(center), half, spin, alpha, rgb);
     }
 
     /** 以 normal 为法线的方片，UV 0..1，绕法线旋转 spin。 */
     static void quad(VertexConsumer out, Matrix4f view, Vec3 camera, Vec3 center, Vec3 normal, float half, float spin,
                      float alpha, int rgb) {
+        quad(EnergyGeometry.host(out), view, camera, center, normal, half, spin, alpha, rgb);
+    }
+
+    static void quad(EnergyGeometry.Sink out, Matrix4f view, Vec3 camera, Vec3 center, Vec3 normal, float half,
+                     float spin, float alpha, int rgb) {
         if (half <= .01f || alpha <= .005f || normal.lengthSqr() < 1e-8) return;
         float a = alpha * near(center, camera);
         if (a <= .005f) return;
