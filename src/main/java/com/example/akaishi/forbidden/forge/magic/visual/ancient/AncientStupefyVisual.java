@@ -1,16 +1,13 @@
 package com.example.akaishi.forbidden.forge.magic.visual.ancient;
 
 import com.example.akaishi.forbidden.forge.client.visual.ForbiddenVisualMaterials;
-import com.example.akaishi.forbidden.forge.client.visual.ForbiddenVisualShaders;
 import com.example.akaishi.forbidden.magic.ancient.AncientFields.Cue;
 import com.example.akaishi.forbidden.magic.ancient.AncientSpellFx;
 import com.example.akaishi.forbidden.magic.table.MagicInkTable;
 import com.example.akaishi.forbidden.visual.api.client.ClientVisualBudget;
-import com.example.akaishi.forbidden.visual.api.client.render.ClientVisualShaders;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.world.phys.Vec3;
-import com.example.akaishi.forbidden.visual.api.client.render.PostCompositeLayer;
+import com.example.akaishi.forbidden.visual.api.client.pipeline.VisualPipelineFrame;
 import org.joml.Matrix4f;
 
 import static com.example.akaishi.forbidden.forge.magic.visual.ancient.AncientStrokes.*;
@@ -27,17 +24,15 @@ import static com.example.akaishi.forbidden.forge.magic.visual.ancient.AncientSt
  * 全部加色（星墨为亮墨，不适用暗墨特例）。所有层离相机 .5–2 格淡入。
  * 回退：着色器不可用时整件交给原 {@link AncientFieldActionVisuals} 实例。
  */
-final class AncientStupefyVisual implements AncientFxDirector.Effect {
+final class AncientStupefyVisual implements AncientFxDirector.GraphEffect {
     private static final int LIFE = 8;
     private static final float BURST_UV = .85f;
 
-    private final AncientFieldActionVisuals fallback = new AncientFieldActionVisuals();
     private AncientSpellFx event;
     private int ink = 0x7A6FE8;
 
     @Override
     public void onEvent(ClientLevel level, AncientSpellFx next) {
-        fallback.onEvent(level, next);
         if (next.phase() != AncientSpellFx.Phase.PULSE || Cue.from(next.flags()) != Cue.ACTION) return;
         event = next;
         ink = MagicInkTable.get(next.spell().ink()).rgb();
@@ -46,17 +41,12 @@ final class AncientStupefyVisual implements AncientFxDirector.Effect {
     @Override
     public boolean tick(ClientLevel level) {
         if (event == null) return false;
-        fallback.tick(level);
         return level.getGameTime() - event.worldTick() < LIFE;
     }
 
     @Override
-    public void render(ClientLevel level, PostCompositeLayer.Frame frame, MultiBufferSource.BufferSource buffers) {
+    public void render(ClientLevel level, VisualPipelineFrame frame, AncientPass pass) {
         if (event == null) return;
-        if (!ClientVisualShaders.available(ForbiddenVisualShaders.STUPEFY_STAR)) {
-            fallback.render(level, frame, buffers);
-            return;
-        }
         float partial = frame.partialTick();
         float age = (float) (level.getGameTime() - event.worldTick()) + partial;
         if (age < 0 || age >= LIFE) return;
@@ -68,20 +58,19 @@ final class AncientStupefyVisual implements AncientFxDirector.Effect {
         Vec3 start = age < 4 ? FxFeedback.launchOutlet(level, event, frame) : null;
         Matrix4f view = new Matrix4f(frame.poseStack().last().pose());
 
-        if (start != null && start.distanceToSqr(end) >= .0025) {
+        if (start != null && start.distanceToSqr(end) >= .0025) pass.material(ForbiddenVisualMaterials.STAR_BEAM, out -> {
             double length = start.distanceTo(end);
             float reach = smooth(age);
             float fade = 1 - smooth((age - 1) / 3);
             int segments = (int) Math.max(3, Math.min(12, Math.ceil(length / 1.5)));
-            line(buffer(buffers, ForbiddenVisualMaterials.STAR_BEAM), view, camera, start, start.lerp(end, reach),
-                    segments, .06f, .85f * fade, ink);
-        }
+            line(out, view, camera, start, start.lerp(end, reach), segments, .06f, .85f * fade, ink);
+        });
 
         float burstLife = detail > .5f ? 6 : 4;
         float t = age - 1;
-        if (t >= 0 && t < burstLife)
-            facing(buffer(buffers, ForbiddenVisualMaterials.STAR_BURST), view, camera, end,
+        if (t >= 0 && t < burstLife) pass.material(ForbiddenVisualMaterials.STAR_BURST, out ->
+            facing(out, view, camera, end,
                     (.32f + .2f * smooth(t / burstLife)) / BURST_UV, (float) (event.instance() * .41 + t * .08),
-                    .9f * smooth(t / .4f) * (1 - smooth((t - 1) / (burstLife - 1))), ink);
+                    .9f * smooth(t / .4f) * (1 - smooth((t - 1) / (burstLife - 1))), ink));
     }
 }

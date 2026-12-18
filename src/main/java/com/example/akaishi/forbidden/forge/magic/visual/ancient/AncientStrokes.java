@@ -26,6 +26,11 @@ final class AncientStrokes {
     /** 面向相机的条带，逐点 alpha 与半宽；U = 沿线米数，V = 横向 0..1；远处不细于约 1 像素。 */
     static void ribbon(VertexConsumer out, Matrix4f view, Vec3 camera, Vec3[] points, float[] alphas, float[] widths,
                        int rgb) {
+        ribbon(EnergyGeometry.host(out), view, camera, points, alphas, widths, rgb);
+    }
+
+    static void ribbon(EnergyGeometry.Sink out, Matrix4f view, Vec3 camera, Vec3[] points, float[] alphas,
+                       float[] widths, int rgb) {
         int n = points.length - 1;
         if (n < 1) return;
         Vec3 previous = null, previousSide = null;
@@ -34,33 +39,35 @@ final class AncientStrokes {
         for (int i = 0; i <= n; i++) {
             Vec3 point = points[i];
             Vec3 tangent = points[Math.min(i + 1, n)].subtract(points[Math.max(i - 1, 0)]);
-            Vec3 s = tangent.cross(camera.subtract(point));
-            if (s.lengthSqr() < 1e-10) s = tangent.cross(UP);
-            if (s.lengthSqr() < 1e-10) s = new Vec3(1, 0, 0);
-            s = s.normalize().scale(Math.max(widths[i], MIN_ANGLE * point.distanceTo(camera)) / 2);
+            Vec3 side = tangent.cross(camera.subtract(point));
+            if (side.lengthSqr() < 1e-10) side = tangent.cross(UP);
+            if (side.lengthSqr() < 1e-10) side = new Vec3(1, 0, 0);
+            side = side.normalize().scale(Math.max(widths[i], MIN_ANGLE * point.distanceTo(camera)) / 2);
             if (i > 0) u += point.distanceTo(points[i - 1]);
             float a = alphas[i] * near(point, camera);
             if (previous != null) {
-                emit(out, view, camera, previous.subtract(previousSide), previousU, 0, rgb, previousAlpha);
-                emit(out, view, camera, previous.add(previousSide), previousU, 1, rgb, previousAlpha);
-                emit(out, view, camera, point.add(s), (float) u, 1, rgb, a);
-                emit(out, view, camera, point.subtract(s), (float) u, 0, rgb, a);
+                emit(out, view, camera, previous.subtract(previousSide), (float)previousU, 0, rgb, previousAlpha);
+                emit(out, view, camera, previous.add(previousSide), (float)previousU, 1, rgb, previousAlpha);
+                emit(out, view, camera, point.add(side), (float)u, 1, rgb, a);
+                emit(out, view, camera, point.subtract(side), (float)u, 0, rgb, a);
             }
-            previous = point;
-            previousSide = s;
-            previousU = (float) u;
-            previousAlpha = a;
+            previous = point; previousSide = side; previousU = (float)u; previousAlpha = a;
         }
     }
 
     /** 两点直条带，等宽、等 alpha，按 segments 细分（U 仍为米数）。 */
     static void line(VertexConsumer out, Matrix4f view, Vec3 camera, Vec3 from, Vec3 to, int segments, float width,
                      float alpha, int rgb) {
+        line(EnergyGeometry.host(out), view, camera, from, to, segments, width, alpha, rgb);
+    }
+
+    static void line(EnergyGeometry.Sink out, Matrix4f view, Vec3 camera, Vec3 from, Vec3 to, int segments,
+                     float width, float alpha, int rgb) {
         if (alpha <= .005f || from.distanceToSqr(to) < 1e-6) return;
         Vec3[] points = new Vec3[segments + 1];
         float[] alphas = new float[segments + 1], widths = new float[segments + 1];
         for (int i = 0; i <= segments; i++) {
-            points[i] = from.lerp(to, (double) i / segments);
+            points[i] = from.lerp(to, (double)i / segments);
             alphas[i] = alpha;
             widths[i] = width;
         }
