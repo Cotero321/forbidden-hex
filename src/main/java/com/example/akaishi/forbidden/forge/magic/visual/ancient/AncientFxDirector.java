@@ -7,14 +7,15 @@ import com.example.akaishi.forbidden.visual.api.client.ClientVisualBudget;
 import com.example.akaishi.forbidden.visual.api.client.post.GravitySceneLensRenderer;
 import com.example.akaishi.forbidden.visual.api.client.post.SceneOptics;
 import com.example.akaishi.forbidden.visual.api.client.render.PostComposite;
-import com.example.akaishi.forbidden.visual.api.client.render.PostCompositeLayer;
+import com.example.akaishi.forbidden.visual.api.client.pipeline.VisualPipelineFrame;
+import com.example.akaishi.forbidden.visual.api.client.pipeline.VisualPipeline;
+import com.example.akaishi.forbidden.visual.api.client.pipeline.VisualRenderGraph;
 import com.example.akaishi.AkaishiMod;
 import com.example.akaishi.forbidden.magic.ancient.AncientBladeWave;
 import com.example.akaishi.forbidden.magic.ancient.AncientSpell;
 import com.example.akaishi.forbidden.magic.ancient.AncientSpellFx;
 import com.example.akaishi.forbidden.magic.ancient.AncientStatusFx;
 import com.example.akaishi.forbidden.magic.ancient.AncientStrikeFx;
-import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -36,23 +37,31 @@ import java.util.function.Supplier;
 import java.util.stream.Stream;
 
 public final class AncientFxDirector {
-    public interface Effect {
+    public sealed interface Instance permits GraphEffect, AncientSavingSigilVisual {
         void onEvent(ClientLevel level, AncientSpellFx event);
         boolean tick(ClientLevel level);
         default boolean fadeOnStop() { return false; }
-        void render(ClientLevel level, PostCompositeLayer.Frame frame, MultiBufferSource.BufferSource buffers);
         default GravitySceneLensRenderer.Field gravityLens(ClientLevel level, float partialTick) { return null; }
     }
 
-    private record Active(AncientSpell spell, long lastEventTick, Vec3 anchor, Effect effect) {
+    public non-sealed interface GraphEffect extends Instance {
+        void render(ClientLevel level, VisualPipelineFrame frame, AncientPass pass);
+    }
+
+    private record Active(AncientSpell spell, long lastEventTick, Vec3 anchor, Instance effect) {
     }
 
     private static final int CAPACITY = 128;
     private static final String CHANNEL = "ancient_fx";
-    private static final java.util.Map<Integer, Supplier<? extends Effect>> SIGNED_RECIPES = new java.util.HashMap<>();
-    private static final EnumMap<AncientSpell, Supplier<? extends Effect>> RECIPES = new EnumMap<>(AncientSpell.class);
+    private static final VisualRenderGraph<VisualPipelineFrame> WORLD_GRAPH = VisualRenderGraph
+            .<VisualPipelineFrame>builder()
+            .resource(VisualRenderGraph.HOST_OUTPUT, VisualRenderGraph.ResourceKind.EXTERNAL)
+            .pass("ancient_effects", pass -> drawWorld(pass.frame(), pass),
+                    VisualRenderGraph.ResourceUse.write(VisualRenderGraph.HOST_OUTPUT))
+            .compile();
+    private static final java.util.Map<Integer, Supplier<? extends Instance>> SIGNED_RECIPES = new java.util.HashMap<>();
+    private static final EnumMap<AncientSpell, Supplier<? extends Instance>> RECIPES = new EnumMap<>(AncientSpell.class);
     private static final LinkedHashMap<Integer, Active> ACTIVE = new LinkedHashMap<>();
-    private static final MultiBufferSource.BufferSource BUFFERS = MultiBufferSource.immediate(new BufferBuilder(4096));
     private static ClientLevel world;
 
     private AncientFxDirector() {}
@@ -60,9 +69,9 @@ public final class AncientFxDirector {
     public static void register() {
         AncientFieldActionVisuals.register();
         AncientTerrainVisual.register();
-        PostComposite.registerWorld(new ResourceLocation(AkaishiMod.MOD_ID, CHANNEL),
+        VisualPipeline.registerWorld(new ResourceLocation(AkaishiMod.MOD_ID, CHANNEL),
                 () -> world == Minecraft.getInstance().level && (!ACTIVE.isEmpty() || AncientBladeTrail.hasTraces()),
-                AncientFxDirector::drawWorld);
+                WORLD_GRAPH);
         AncientStrikeVisual.register();
         registerRecipe(AncientSpell.WIND_SCREEN, AncientWindScreenVisual::new);
         registerRecipe(AncientSpell.MIRROR_WARD, AncientScreenVisual::new);
@@ -99,12 +108,12 @@ public final class AncientFxDirector {
         MinecraftForge.EVENT_BUS.addListener(AncientFlashActor::render);
     }
 
-    public static void registerRecipe(AncientSpell spell, Supplier<? extends Effect> factory) {
+    public static void registerRecipe(AncientSpell spell, Supplier<? extends Instance> factory) {
         if (RECIPES.putIfAbsent(spell, Objects.requireNonNull(factory)) != null)
             throw new IllegalStateException("Duplicate ancient spell visual recipe: " + spell);
     }
 
-    static void registerSignature(int signature, Supplier<? extends Effect> factory) {
+    static void registerSignature(int signature, Supplier<? extends Instance> factory) {
         if (SIGNED_RECIPES.putIfAbsent(signature, factory) != null)
             throw new IllegalStateException("Duplicate ancient visual signature: " + signature);
     }
@@ -147,9 +156,9 @@ public final class AncientFxDirector {
             if (pane != null && pane.effect() instanceof AncientScreenVisual screen)
                 paneContact = screen.noteMirrorContact(packet);
         }
-        Effect effect;
+        Instance effect;
         if (active == null) {
-            Supplier<? extends Effect> factory = outlet ? FxFeedback::new : RECIPES.get(packet.spell());
+            Supplier<? extends Instance> factory = outlet ? FxFeedback::new : RECIPES.get(packet.spell());
             factory = SIGNED_RECIPES.getOrDefault(signature, factory);
             if (signature == AncientStatusFx.SIGNATURE && packet.spell() == AncientSpell.ORBITING_WARD)
                 factory = AncientWardVisual::new;
@@ -247,22 +256,13 @@ public final class AncientFxDirector {
         }
     }
 
-    private static void drawWorld(PostCompositeLayer.Frame frame) {
-        var pose = frame.poseStack();
+    private static void drawWorld(VisualPipelineFrame frame,
+                                  VisualRenderGraph.PassContext<VisualPipelineFrame> pass) {
         var level = frame.level();
-        try {
-            // Keep the original submission order, including floating lights and independent blade wakes.
-            AncientBladeTrail.renderWorld(level, frame, BUFFERS);
-            for (Active active : ACTIVE.values()) {
-                pose.pushPose();
-                try {
-                    active.effect().render(level, frame, BUFFERS);
-                } finally {
-                    pose.popPose();
-                }
-            }
-        } finally {
-            BUFFERS.endBatch();
+        AncientPass materials = new AncientPass(pass);
+        AncientBladeTrail.renderWorld(level, frame, materials);
+        for (Active active : ACTIVE.values()) {
+            if (active.effect() instanceof GraphEffect effect) effect.render(level, frame, materials);
         }
     }
 

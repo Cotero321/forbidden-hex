@@ -4,9 +4,9 @@ import com.example.akaishi.forbidden.magic.rework.ReworkCastFx;
 import com.example.akaishi.forbidden.magic.rework.ReworkWorldAmounts;
 import com.example.akaishi.forbidden.magic.rework.ReworkWordCatalog.WordKey;
 import com.example.akaishi.forbidden.visual.api.client.geometry.PathRibbon;
-import com.example.akaishi.forbidden.visual.api.client.render.PostCompositeLayer.Frame;
+import com.example.akaishi.forbidden.visual.api.client.pipeline.VisualPipelineFrame;
 import com.example.akaishi.forbidden.visual.api.math.FxEnvelope;
-import net.minecraft.client.renderer.MultiBufferSource.BufferSource;
+import com.example.akaishi.forbidden.visual.api.client.pipeline.GeometryPass;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.HitResult;
@@ -15,7 +15,7 @@ import org.joml.Matrix4f;
 
 import static com.example.akaishi.forbidden.forge.magic.visual.rework.InkBrush.*;
 
-/** 投爆: the three rotating cuts on the shot contract, then break into a short, hollow shell. */
+/** 鎶曠垎: the three rotating cuts on the shot contract, then break into a short, hollow shell. */
 final class InkBlast {
     static final float SINGLE_RADIUS = .39f;
     private record Ray(Vec3 direction, float limit) {}
@@ -36,12 +36,12 @@ final class InkBlast {
         var d = style.descriptor();
         single = d.singleTarget();
         placed = event.phase() == ReworkCastFx.Phase.PULSE && !single;
-        // 你 still has a search radius on the server. It never splashes onto neighbours.
+        // 浣?still has a search radius on the server. It never splashes onto neighbours.
         radius = single ? SINGLE_RADIUS : ReworkWorldAmounts.hp(d.effects().get(event.effectIndex()).space().radius());
     }
 
     /** Clip once on first visibility, with gaps between arcs. Never draw a chord across a blocked ray. */
-    private Ray[][] sample(Frame frame, ReworkCastFx event, float detail) {
+    private Ray[][] sample(VisualPipelineFrame frame, ReworkCastFx event, float detail) {
         // A placed shell blooms up from the floor. Sampling a sphere at floor level loses its lower half.
         Vec3 center = placed ? event.b().add(0,.045,0) : event.b();
         Vec3 axis = event.a().subtract(center).normalize();
@@ -85,7 +85,7 @@ final class InkBlast {
         return result;
     }
 
-    void paint(Frame frame, BufferSource buffers, ReworkFxDirector.Cue cue, float age, float detail) {
+    void paint(VisualPipelineFrame frame, com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry.Sink buffers, ReworkFxDirector.Cue cue, float age, float detail) {
         if (bands == null) bands = sample(frame, cue.event(), detail);
         var d = cue.style().descriptor();
         boolean focus = d.inks().containsKey(WordKey.FOCUS.word().id());
@@ -135,7 +135,7 @@ final class InkBlast {
     }
 
     /** The three crests open outwards, then shred. Refreshes reuse the same clipped samples. */
-    private void bloom(BufferSource buffers, Matrix4f pose, Matrix4f eye, float core, float gather, float spread,
+    private void bloom(com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry.Sink buffers, Matrix4f pose, Matrix4f eye, float core, float gather, float spread,
                        float open, float peak, float fade, float reach, Paint p, int accent, boolean fine) {
         var film = InkLeaf.motion(buffers);
         if (peak > 0) {
@@ -210,7 +210,7 @@ final class InkBlast {
     }
 
     /** Each strip advances along one clipped spoke, shedding a small hot tip as its base retracts. */
-    private void fragments(BufferSource buffers, Matrix4f pose, Vec3 view, float reach,
+    private void fragments(com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry.Sink buffers, Matrix4f pose, Vec3 view, float reach,
                            float open, float detail, float fade, Paint paint) {
         int count = detail <= .5f ? 1 : detail < 1 ? 2 : 4;
         var out = paper(buffers);
@@ -232,7 +232,7 @@ final class InkBlast {
     }
 
     /** Fixed birth offsets, a short ballistic rise, then trailing tips. Reuse the clipped shell samples. */
-    private void debris(Frame frame, BufferSource buffers, Matrix4f matrix, ReworkFxDirector.Cue cue,
+    private void debris(VisualPipelineFrame frame, com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry.Sink buffers, Matrix4f matrix, ReworkFxDirector.Cue cue,
                         float open, float detail, float fade, Paint paint) {
         int count = detail <= .5f ? 1 : detail < 1 ? 2 : 4;
         var out = paper(buffers);

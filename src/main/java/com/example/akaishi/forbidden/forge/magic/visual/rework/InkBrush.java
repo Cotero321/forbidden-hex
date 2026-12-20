@@ -3,12 +3,9 @@ package com.example.akaishi.forbidden.forge.magic.visual.rework;
 import com.example.akaishi.forbidden.forge.magic.visual.SpellVfx;
 import com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry;
 import com.example.akaishi.forbidden.visual.api.client.geometry.PathRibbon;
-import com.example.akaishi.forbidden.visual.api.client.render.EnergyRenderTypes;
 import com.example.akaishi.forbidden.visual.api.client.render.VisualMaterials;
 import com.example.akaishi.forbidden.visual.api.math.VisualMath;
-import com.mojang.blaze3d.vertex.VertexConsumer;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.MultiBufferSource.BufferSource;
+import com.example.akaishi.forbidden.visual.api.client.pipeline.GeometryPass;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 
@@ -25,8 +22,8 @@ final class InkBrush {
         }
     }
 
-    static VertexConsumer paper(MultiBufferSource buffers) {
-        return buffers.getBuffer(EnergyRenderTypes.material(VisualMaterials.EMISSIVE, EnergyGeometry.WHITE));
+    static com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry.Sink paper(com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry.Sink buffers) {
+        return buffers;
     }
 
     static PathRibbon.Section stroke(Vec3 at, Vec3 half, int low, int high, float opacity) {
@@ -35,7 +32,7 @@ final class InkBrush {
     }
 
     /** XY cubic with a pressure peak toward the tip. Width is the maximum half-width. */
-    static void curve(VertexConsumer out, Matrix4f pose, int slices, int bank, int edge, float fade,
+    static void curve(com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry.Sink out, Matrix4f pose, int slices, int bank, int edge, float fade,
                       double width, double ax, double ay, double bx, double by,
                       double cx, double cy, double dx, double dy) {
         if (fade <= 0 || width <= 0) return;
@@ -51,7 +48,7 @@ final class InkBrush {
     }
 
     /** A tapering circular stroke in local XY. The open ends stay fine even when drawn edge-on. */
-    static void crescent(VertexConsumer out, Matrix4f pose, int slices, float r, float width,
+    static void crescent(com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry.Sink out, Matrix4f pose, int slices, float r, float width,
                          double angle, double span, int bank, int rim, float fade) {
         if (r <= 0 || fade <= 0 || width <= 0) return;
         PathRibbon.emit(out, pose, slices, 1, 0, t -> {
@@ -73,7 +70,7 @@ final class InkBrush {
     }
 
     /** A single arc with a hard shoulder. Both faces use exactly the same angular samples. */
-    static void arc(VertexConsumer out, Matrix4f pose, int slices, float radius, float width,
+    static void arc(com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry.Sink out, Matrix4f pose, int slices, float radius, float width,
                     double start, double span, Paint paint, float fade) {
         if (radius <= 0 || width <= 0 || fade <= 0) return;
         for (int side = 0; side < 2; side++) {
@@ -89,7 +86,7 @@ final class InkBrush {
     }
 
     /** A folded stroke between two tips. The shoulder and the bevel share the silhouette. */
-    static void cut(VertexConsumer out, Matrix4f pose, float fade, int bank, int body, int silk, int gleam,
+    static void cut(com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry.Sink out, Matrix4f pose, float fade, int bank, int body, int silk, int gleam,
                     double ax, double ay, double bx, double by, double cx, double cy, double width) {
         if (fade <= 0 || width <= 0) return;
         var tail = new Vec3(ax, ay, 0);
@@ -106,28 +103,28 @@ final class InkBrush {
         }
     }
 
-    static void leaf(VertexConsumer out, Matrix4f pose, float length, float width, float fade, Paint p) {
+    static void leaf(com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry.Sink out, Matrix4f pose, float length, float width, float fade, Paint p) {
         cut(out, pose, fade, p.bank(), p.body(), p.silk(), p.light(),
                 0, 0, length * .42, width * .14, length, 0, width);
     }
 
     /** One faceted lozenge, two quads. No camera transform is applied here. */
-    static void gem(VertexConsumer out, Matrix4f pose, float x, float y, float len, float width,
+    static void gem(com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry.Sink out, Matrix4f pose, float x, float y, float len, float width,
                     int bank, int edge, float fade) {
         if (fade <= 0 || len <= 0 || width <= 0) return;
         PathRibbon.emit(out, pose, 2, 1, 0, u -> stroke(new Vec3(x + (2*u - 1)*len, y, 0),
                 new Vec3(0, u == .5 ? width : 0, 0), bank, edge, fade));
     }
 
-    static void glint(VertexConsumer out, Matrix4f pose, float x, float y, float size, float fade, Paint p) {
+    static void glint(com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry.Sink out, Matrix4f pose, float x, float y, float size, float fade, Paint p) {
         gem(out, pose, x, y, size, size*.11f, p.silk(), p.light(), fade);
         gem(out, pose, x, y, size*.082f, size*.72f, p.light(), 0xFFFFF5, fade);
     }
 
     /** Keep glows last, so the white-texture batch can run across all of a motif's strokes. */
-    static void light(BufferSource buffers, Matrix4f pose, float radius, float alpha, int rgb) {
+    static void light(com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry.Sink buffers, Matrix4f pose, float radius, float alpha, int rgb) {
         if (alpha <= .005f || radius <= .001f) return;
-        EnergyGeometry.texturedQuad(buffers.getBuffer(EnergyRenderTypes.glow(SpellVfx.GLOW)), pose,
+        EnergyGeometry.texturedQuad(buffers, pose,
                 radius, alpha, (rgb >> 16 & 255) / 255f, (rgb >> 8 & 255) / 255f, (rgb & 255) / 255f);
     }
 

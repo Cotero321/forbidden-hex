@@ -3,10 +3,12 @@ package com.example.akaishi.forbidden.forge.client;
 import com.example.akaishi.forbidden.boss.agaitolos.AgaitolosEntity;
 import com.example.akaishi.forbidden.forge.client.hud.WandCoreSelector;
 import com.example.akaishi.forbidden.unnameable.UnnameableUneaseModel.Stage;
+import com.example.akaishi.forbidden.sanity.ClientSanityVision;
 import com.example.akaishi.forbidden.visual.api.client.VisualLibrary;
 import com.example.akaishi.forbidden.visual.api.emission.EmissionSchedule;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraftforge.client.event.RenderGuiEvent;
@@ -17,7 +19,6 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 /** Drives the local envelope and the mutually exclusive peripheral and footsteps events. */
 public final class UnnameableAtmosphere {
     public static final UnnameableAtmosphere INSTANCE = new UnnameableAtmosphere();
-    public static final boolean LEGACY = Boolean.getBoolean("forbidden_hex.unnameableLegacy");
     private static final int COOLDOWN = 90 * 20;
 
     private long seed;
@@ -178,7 +179,7 @@ public final class UnnameableAtmosphere {
         int width = graphics.guiWidth();
         int height = graphics.guiHeight();
         if (peripheralScale(minecraft) > 0f) {
-            AkaishiUnnameableOverlay.drawSanityFallback(graphics, width, height);
+            drawSanityFallback(graphics, width, height);
         }
         if (side == 0 || !active || safe
                 || !minecraft.player.isAlive()
@@ -214,6 +215,29 @@ public final class UnnameableAtmosphere {
             int span = (int) (height * (.35f - .16f * band / 8f));
             graphics.fillGradient(x0, center - span, x1, center, rgb, color);
             graphics.fillGradient(x0, center, x1, center + span, color, rgb);
+        }
+    }
+
+    private static void drawSanityFallback(GuiGraphics graphics, int screenWidth, int screenHeight) {
+        if (!ForbiddenPostEffects.sanityPostActive() && ClientSanityVision.active()) {
+            float gray = ClientSanityVision.gray();
+            float blood = ClientSanityVision.blood();
+            int red = Math.round(45f + 64f * blood);
+            int green = Math.round(88f - 42f * blood);
+            int blue = Math.round(105f - 19f * blood);
+            int tint = (red << 16) | (green << 8) | blue;
+            int band = Math.max(4, Math.round(Math.min(screenWidth, screenHeight) * 0.07f));
+            int extent = Math.min(band * 2, Math.min(screenWidth, screenHeight) / 2);
+            for (int inset = 0; inset < extent; inset++) {
+                float falloff = 1f - (float) inset / Math.max(1, extent);
+                int alpha = Math.round(150f * gray * falloff * falloff);
+                if (alpha == 0) continue;
+                int color = (alpha << 24) | tint;
+                graphics.fill(inset, inset, screenWidth - inset, inset + 1, color);
+                graphics.fill(inset, screenHeight - inset - 1, screenWidth - inset, screenHeight - inset, color);
+                graphics.fill(inset, inset + 1, inset + 1, screenHeight - inset - 1, color);
+                graphics.fill(screenWidth - inset - 1, inset + 1, screenWidth - inset, screenHeight - inset - 1, color);
+            }
         }
     }
 }

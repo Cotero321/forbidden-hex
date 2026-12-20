@@ -129,11 +129,10 @@ public final class AncientCastVisuals {
     }
 
     private static void render(VisualPipelineFrame event, VisualRenderGraph.PassContext<VisualPipelineFrame> pass) {
-        if (!GeometryPass.supportsEnergy(VisualMaterials.GLOW)) return;
         Vec3 camera = event.camera().getPosition();
         var pose = event.poseStack();
         ArrayList<AncientSurvey> markers = new ArrayList<>();
-        GeometryPass.drawEnergy(pass, VisualMaterials.GLOW, EnergyGeometry.WHITE, out -> {
+        java.util.function.Consumer<EnergyGeometry.Sink> emit = out -> {
             for (Active value : ACTIVE) {
                 var effect = value.effect();
                 float detail = ClientVisualBudget.detailScale(world, effect.nearest(camera));
@@ -166,7 +165,9 @@ public final class AncientCastVisuals {
                 var view = pose.last().pose();
                 for (var marker : markers) marker.draw(out, view, false);
             }
-        });
+        };
+        GeometryPass.drawEnergy(pass, VisualMaterials.GLOW, EnergyGeometry.WHITE,
+                writer -> emit.accept(writer));
     }
 
     private static void executionMark(PoseStack pose, Vec3 camera, AncientCastFx effect, EnergyGeometry.Sink consumer, float r, float g, float b) {

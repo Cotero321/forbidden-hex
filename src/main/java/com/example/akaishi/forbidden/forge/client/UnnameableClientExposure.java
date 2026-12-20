@@ -19,7 +19,7 @@ import net.minecraft.client.player.LocalPlayer;
 public final class UnnameableClientExposure {
 
     private static final float TICK_SECONDS = 1f / 20f;
-    /** 与 UnnameableClientAmbience 相同的逐 tick 趋近比例 */
+    /** 不安度逐 tick 的平滑趋近比例 */
     private static final float LERP = 0.27f;
 
     private static float exposure;

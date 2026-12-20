@@ -87,8 +87,8 @@ void main() {
         float edge = 0.55 + 0.2 * (n - 0.5);
         float body = 1.0 - smoothstep(edge - 0.12, edge + max(px, 0.02), r);
         float churn = 0.75 + 0.25 * forbidden_hex_noise(p * 7.0 - vec2(t, 0.0));
-        float rim = forbidden_hex_stroke(abs(r - edge), 0.02, px) * 0.25;
-        rgb = ink * churn + vec3(0.18, 0.32, 0.16) * rim;
+        float rim = forbidden_hex_stroke(abs(r - edge), 0.02, px) * 0.30;
+        rgb = ink * churn + vec3(0.21, 0.37, 0.19) * rim;
         alpha = tint.a * clamp(body * 0.85 + rim, 0.0, 1.0) * GlowStrength;
     }
 

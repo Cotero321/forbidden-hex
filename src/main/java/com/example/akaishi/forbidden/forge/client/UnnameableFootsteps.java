@@ -28,7 +28,7 @@ public final class UnnameableFootsteps {
     private UnnameableFootsteps() {}
 
     public static void playStep(Entity entity, Runnable original) {
-        if (UnnameableAtmosphere.LEGACY || !(entity instanceof LocalPlayer player) || player.isSilent()) {
+        if (!(entity instanceof LocalPlayer player) || player.isSilent()) {
             original.run();
             return;
         }

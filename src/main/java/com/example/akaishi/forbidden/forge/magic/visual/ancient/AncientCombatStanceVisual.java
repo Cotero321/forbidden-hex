@@ -17,13 +17,13 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
-import com.example.akaishi.forbidden.visual.api.client.render.PostCompositeLayer;
+import com.example.akaishi.forbidden.visual.api.client.pipeline.VisualPipelineFrame;
 import org.joml.Matrix4f;
 
 import static com.example.akaishi.forbidden.magic.ancient.AncientSpellFx.Phase.*;
 import com.example.akaishi.forbidden.visual.api.math.FxEnvelope;
 
-final class AncientCombatStanceVisual implements AncientFxDirector.Effect {
+final class AncientCombatStanceVisual implements AncientFxDirector.GraphEffect {
     private static final int STEEL = 0x9567cf, ICE = 0xe1b8ff;
     private static final Vec3 UP = new Vec3(0, 1, 0);
     private AncientSpellFx packet;
@@ -75,7 +75,11 @@ final class AncientCombatStanceVisual implements AncientFxDirector.Effect {
                 && packet.worldTick() <= contact.worldTick();
     }
 
-    @Override public void render(ClientLevel level, PostCompositeLayer.Frame frame, MultiBufferSource.BufferSource buffers) {
+    @Override public void render(ClientLevel level, VisualPipelineFrame frame, AncientPass pass) {
+        pass.facets(out -> renderWorld(level, frame, out));
+    }
+
+    private void renderWorld(ClientLevel level, VisualPipelineFrame frame, EnergyGeometry.Sink out) {
         LivingEntity holder = holder(level);
         if (holder == null || !armed(holder)) return;
         float partial = frame.partialTick();
@@ -84,7 +88,6 @@ final class AncientCombatStanceVisual implements AncientFxDirector.Effect {
         float detail = ClientVisualBudget.detailScale(level, feet);
         if (detail <= 0 || age < 0 || level.getGameTime() + partial >= deadline) return;
         var pose = frame.poseStack();
-        var out = buffers.getBuffer(EnergyGeometry.energyType());
         Vec3 camera = frame.camera().getPosition();
         if (packet.phase() == BEGIN || packet.phase() == UPDATE) {
             Vec3 p = feet.subtract(camera);
@@ -102,6 +105,7 @@ final class AncientCombatStanceVisual implements AncientFxDirector.Effect {
                 band(out, matrix, radius + .016f, .027f, segments, angle - 6, 12, ICE, alpha);
                 if (opening) band(out, matrix, radius * .79f, .037f, segments, angle - 34, 68, ICE, alpha * .48f);
             }
+            AncientSplinters.stance(AncientInlay.local(out, matrix, detail), radius, age, alpha, opening);
         } else if (packet.phase() == COMMIT) {
             Vec3 origin = packet.b().subtract(camera);
             pose.translate(origin.x, origin.y, origin.z);
@@ -122,6 +126,8 @@ final class AncientCombatStanceVisual implements AncientFxDirector.Effect {
                             new PathRibbon.Edge(p.add(cross.scale(width)), 0xffe0ff, flash * (float)(1 - u * u)));
                 });
             }
+            if (flash > 0) AncientSplinters.commit(AncientInlay.local(out, pose.last().pose(), detail),
+                    direction, impactAge, flash);
         }
     }
 
@@ -212,7 +218,7 @@ final class AncientCombatStanceVisual implements AncientFxDirector.Effect {
                 (rgb >> 16 & 255) / 255f, (rgb >> 8 & 255) / 255f, (rgb & 255) / 255f, alpha);
     }
 
-    private static void band(VertexConsumer out, Matrix4f matrix, float radius, float width, int segments,
+    private static void band(EnergyGeometry.Sink out, Matrix4f matrix, float radius, float width, int segments,
                              float start, float span, int rgb, float alpha) {
         EnergyGeometry.ringBand(out, matrix, radius - width, radius, segments, start, span, alpha * .45f, alpha,
                 (rgb >> 16 & 255) / 255f, (rgb >> 8 & 255) / 255f, (rgb & 255) / 255f);

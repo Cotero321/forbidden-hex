@@ -9,8 +9,10 @@ import com.example.akaishi.forbidden.magic.rework.ReworkWordCatalog;
 import com.example.akaishi.forbidden.magic.table.MagicGlyphs;
 import com.example.akaishi.forbidden.magic.table.MagicInkDef;
 import com.example.akaishi.forbidden.magic.table.MagicInkTable;
+import com.example.akaishi.forbidden.sound.AkaishiForbiddenSounds;
 import com.example.akaishi.forbidden.visual.api.client.gui.GuiPrimitives;
 import net.minecraft.ChatFormatting;
+import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
@@ -49,8 +51,7 @@ public final class AkaishiInscriptionTableScreen extends AbstractContainerScreen
     private Component issue;
     private List<Component> hoverLines = List.of();
     private Viewport viewport = new Viewport(0, 0, 1);
-    private boolean hadProduct;
-    private long productFlashUntil;
+    private final InscriptionFeedbackVisual feedbackVisual = new InscriptionFeedbackVisual();
 
     public AkaishiInscriptionTableScreen(AkaishiInscriptionTableMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
@@ -64,6 +65,29 @@ public final class AkaishiInscriptionTableScreen extends AbstractContainerScreen
         // Only this screen's outer transform maps them to the actual GUI viewport.
         leftPos = topPos = 0;
         viewport = fit(width, height);
+        menu.onFeedback(this::receiveFeedback);
+    }
+
+    @Override public void removed() {
+        menu.onFeedback(null);
+        super.removed();
+    }
+
+    private void receiveFeedback(AkaishiInscriptionTableMenu.Feedback action, int wordMask) {
+        if (minecraft == null || minecraft.screen != this) return;
+        feedbackVisual.begin(action, wordMask, Util.getMillis(), i -> {
+            String ink = menu.selectedWordInk(i);
+            return inkColor(ink.isEmpty() ? menu.selectedInk() : ink);
+        });
+        var sound = switch (action) {
+            case WRITE -> AkaishiForbiddenSounds.INSCRIPTION_WRITE;
+            case ERASE -> AkaishiForbiddenSounds.INSCRIPTION_ERASE;
+            case CLEAR -> AkaishiForbiddenSounds.INSCRIPTION_CLEAR;
+            case ENGRAVE -> AkaishiForbiddenSounds.INSCRIPTION_ENGRAVE;
+            case REOPEN -> AkaishiForbiddenSounds.INSCRIPTION_REOPEN;
+            case REJECT -> AkaishiForbiddenSounds.WORD_UI_REJECT;
+        };
+        minecraft.getSoundManager().play(SimpleSoundInstance.forUI(sound.get(), 1f, .8f));
     }
 
     private void refresh() {
@@ -86,9 +110,6 @@ public final class AkaishiInscriptionTableScreen extends AbstractContainerScreen
             checkedInks = draftInks;
         }
         issue = engravingIssue();
-        boolean product = !menu.productCore().isEmpty();
-        if (product && !hadProduct) productFlashUntil = net.minecraft.Util.getMillis() + 900;
-        hadProduct = product;
     }
 
     @Override public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
@@ -128,8 +149,6 @@ public final class AkaishiInscriptionTableScreen extends AbstractContainerScreen
             int edge = slot.index == AkaishiInscriptionTableBlockEntity.PRODUCT_SLOT ? 0xFF927451 : 0xFF39313F;
             GuiPrimitives.recessedSlot(g, slot.x, slot.y, 1, edge, 0xFF121019, 0xFF100D16, 0xFF55505A);
         }
-        if (!menu.productCore().isEmpty() && net.minecraft.Util.getMillis() < productFlashUntil)
-            g.renderOutline(PRODUCT_X - 2, PRODUCT_Y - 2, 20, 20, GOLD);
         for (int i = 0; i < 8; i++) {
             int cx = ringX(i), cy = ringY(i);
             Rect r = ring(i);
@@ -160,6 +179,7 @@ public final class AkaishiInscriptionTableScreen extends AbstractContainerScreen
                 else hoverLines = List.of(key("ui.slot_empty", i + 1));
             }
         }
+        feedbackVisual.render(g, Util.getMillis());
     }
 
     @Override protected void renderLabels(GuiGraphics g, int mouseX, int mouseY) {
@@ -186,6 +206,7 @@ public final class AkaishiInscriptionTableScreen extends AbstractContainerScreen
         text(g, key("inventory"), 17, 151, 162, PALE);
         drawInks(g, mouseX, mouseY);
         drawOutput(g, mouseX, mouseY);
+        feedbackVisual.renderButton(g, Util.getMillis());
         emptySlotHint(mouseX, mouseY, CORE_X, CORE_Y, 0, key("ui.core_hint"));
         emptySlotHint(mouseX, mouseY, BRUSH_X, BRUSH_Y, 1, key("brush_slot"));
         for (int i = 0; i < 4; i++) emptySlotHint(mouseX, mouseY, INK_X + i * INK_PITCH, INK_Y,
@@ -446,9 +467,13 @@ public final class AkaishiInscriptionTableScreen extends AbstractContainerScreen
                 int index = wordPage * WORDS_PER_PAGE + k;
                 if (index < categoryWords.size()) {
                     String id = categoryWords.get(index);
-                    if (blockReason(id) == null && (!id.equals(menu.selectedWord(menu.tableSlot()))
-                            || !menu.selectedInk().equals(menu.selectedWordInk(menu.tableSlot()))))
+                    int slot = menu.tableSlot();
+                    if (blockReason(id) != null) {
+                        // Disabled choices already show their reason in the tooltip.
+                        receiveFeedback(AkaishiInscriptionTableMenu.Feedback.REJECT, 1 << slot);
+                    } else if (!id.equals(menu.selectedWord(slot)) || !menu.selectedInk().equals(menu.selectedWordInk(slot))) {
                         click(AkaishiInscriptionTableMenu.BUTTON_WORD_BASE + words.indexOf(id));
+                    }
                 }
                 return true;
             }
@@ -493,7 +518,8 @@ public final class AkaishiInscriptionTableScreen extends AbstractContainerScreen
     }
     private void click(int id) {
         if (minecraft != null && minecraft.gameMode != null) minecraft.gameMode.handleInventoryButtonClick(menu.containerId, id);
-        playClick();
+        if (id >= AkaishiInscriptionTableMenu.BUTTON_SLOT_BASE || id >= AkaishiInscriptionTableMenu.BUTTON_INK_BASE
+                && id < AkaishiInscriptionTableMenu.BUTTON_INK_BASE + 16) playClick();
     }
     private void playClick() {
         if (minecraft != null) minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1));

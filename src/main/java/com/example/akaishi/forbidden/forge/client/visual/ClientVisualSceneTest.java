@@ -61,6 +61,9 @@ public final class ClientVisualSceneTest {
     private static ParticleStatus previousParticles;
     private static int previousFrameLimit;
     private static boolean previousVsync;
+    private static boolean previousSanityEnabled;
+    private static boolean previousPostEffects;
+    private static float previousPitch;
     private static Path output;
 
     private ClientVisualSceneTest() { }
@@ -89,6 +92,8 @@ public final class ClientVisualSceneTest {
                 .resolve(expectedShader ? "shader" : "vanilla");
         Files.createDirectories(modeOutput);
         output = Files.createTempDirectory(modeOutput, "run-");
+        previousPitch = player.getXRot();
+        player.setXRot(0f);
         eye = player.getEyePosition();
         forward = player.getLookAngle().normalize();
         side = forward.cross(new Vec3(0, 1, 0)).normalize();
@@ -96,6 +101,12 @@ public final class ClientVisualSceneTest {
         previousParticles = java.util.Objects.requireNonNull(minecraft.options.particles().get());
         previousFrameLimit = minecraft.options.framerateLimit().get();
         previousVsync = minecraft.options.enableVsync().get();
+        previousSanityEnabled = com.example.akaishi.config.ModConfig.sanityEnabled;
+        previousPostEffects = com.example.akaishi.forbidden.forge.client.ForbiddenVisualConfig.POST_EFFECTS.get();
+        // Scene captures should show the render pipeline clearly even when the isolated test world
+        // was previously used by the low-sanity visual fixture. Restore both client settings at finish.
+        com.example.akaishi.config.ModConfig.sanityEnabled = false;
+        com.example.akaishi.forbidden.forge.client.ForbiddenVisualConfig.POST_EFFECTS.set(false);
         minecraft.options.enableVsync().set(false);
         minecraft.options.framerateLimit().set(120);
         started = true;
@@ -139,6 +150,13 @@ public final class ClientVisualSceneTest {
                     3f, 0.6f, 1f, 0, List.of(), "");
             SpellVisualEventHandler.INSTANCE.accept(new SpellVisualEvent(visual,
                     eye.add(side.scale(-2d)).add(forward.scale(2d)), to, -1, 6));
+            // Exercise the registered sprite providers and ParticleGraphBatch with real mod particles
+            // in the same isolated scene as the spell carriers.
+            com.example.akaishi.forbidden.magic.particle.AkaishiMagicParticles.trail(level, source,
+                    INKS[index % INKS.length], SpellCarrierForm.ORB, COLORS[index % COLORS.length],
+                    to.x, to.y, to.z, 1, 0.015d);
+            com.example.akaishi.forbidden.magic.particle.AkaishiMagicParticles.photon(level,
+                    COLORS[index % COLORS.length], to.x, to.y, to.z, 0d, 0.01d, 0d, 1f, 0.2f);
             if (visual.carrier() == SpellCarrierForm.ORB && minecraft.player != null) {
                 SpellProjectile projectile = SpellProjectile.create(level, minecraft.player,
                         to.subtract(java.util.Objects.requireNonNull(forward.scale(1.4d))), forward, visual);
@@ -178,8 +196,9 @@ public final class ClientVisualSceneTest {
         lastFrame = now;
         frames++;
         int count = COUNTS[phase % COUNTS.length];
-        if ((count == 1 || count == 32) && frames == WARMUP_FRAMES + SAMPLE_FRAMES / 2) {
-            String name = (phase < COUNTS.length ? "near-all-" : "far-minimal-") + count + ".png";
+        if ((count == 0 || count == 1 || count == 32) && frames == WARMUP_FRAMES + SAMPLE_FRAMES / 2) {
+            String distance = phase < COUNTS.length ? "near-all-" : "far-minimal-";
+            String name = distance + (count == 0 ? "base" : count) + ".png";
             screenshots.add("screenshots/" + name);
             pendingScreenshots++;
             Screenshot.grab(output.toFile(), name, minecraft.getMainRenderTarget(), message ->
@@ -212,7 +231,7 @@ public final class ClientVisualSceneTest {
         try {
             ClientSpellVfxGallery.verifyOutput();
             JsonObject report = new JsonObject();
-            report.addProperty("scope", "synthetic client spell carriers, six-tick client-only ORB entities and trails, particles and impacts; no gameplay execution");
+            report.addProperty("scope", "synthetic client spell carriers, registered MoteParticle and PhotonParticle providers through ParticleGraphBatch, six-tick client-only ORB entities and trails, and impacts; no gameplay execution");
             report.addProperty("shader_state", ClientShaderCompatibility.state().name());
             report.addProperty("renderer", org.lwjgl.opengl.GL11.glGetString(org.lwjgl.opengl.GL11.GL_RENDERER));
             report.addProperty("resolution", minecraft.getWindow().getWidth() + "x" + minecraft.getWindow().getHeight());
@@ -239,6 +258,9 @@ public final class ClientVisualSceneTest {
             minecraft.options.particles().set(java.util.Objects.requireNonNull(previousParticles));
             minecraft.options.framerateLimit().set(previousFrameLimit);
             minecraft.options.enableVsync().set(previousVsync);
+            com.example.akaishi.config.ModConfig.sanityEnabled = previousSanityEnabled;
+            com.example.akaishi.forbidden.forge.client.ForbiddenVisualConfig.POST_EFFECTS.set(previousPostEffects);
+            if (minecraft.player != null) minecraft.player.setXRot(previousPitch);
         }
     }
 }

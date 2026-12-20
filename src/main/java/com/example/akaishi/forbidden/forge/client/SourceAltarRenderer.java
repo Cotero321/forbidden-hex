@@ -24,7 +24,7 @@ public final class SourceAltarRenderer implements BlockEntityRenderer<SourceAlta
             var camera = Minecraft.getInstance().gameRenderer.getMainCamera();
             var center = Vec3.atBottomCenterOf(altar.getBlockPos()).add(0, 1.8, 0);
             if (ClientVisualBudget.detailScale(camera.getPosition().distanceToSqr(center)) > 0f) {
-                SpellLightNodes.paint(altar, SpellLightNodes.Style.OFFERING, poses, buffers, Vec3.ZERO,
+                SpellLightNodes.paint(altar, SpellLightNodes.Style.OFFERING, poses, Vec3.ZERO,
                         camera.rotation(), .55f, 1f, .53f, 0xE5CD91);
             }
         }

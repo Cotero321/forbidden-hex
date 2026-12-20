@@ -8,7 +8,12 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.example.akaishi.forbidden.visual.api.client.ClientShaderCompatibility;
 import com.example.akaishi.forbidden.visual.api.client.VisualLibrary;
 import com.example.akaishi.forbidden.visual.api.client.post.AfterWorldOverlay;
+import com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry;
+import com.example.akaishi.forbidden.visual.api.client.pipeline.GeometryPass;
+import com.example.akaishi.forbidden.visual.api.client.pipeline.VisualRenderGraph;
+import com.example.akaishi.forbidden.visual.api.client.pipeline.VisualPipelineFrame;
 import com.example.akaishi.forbidden.visual.internal.client.TintVertexConsumer;
+import com.example.akaishi.forbidden.visual.internal.client.VisualPipelineShaders;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.LightTexture;
@@ -46,15 +51,17 @@ public final class StructureProjectionRenderer {
     public record Context(PoseStack poses, Vec3 cameraPosition, Frustum frustum, List<Cell> cells, Style style) {
     }
 
-    /**
-     * Draws during Forge's AFTER_PARTICLES world stage or from a registered PostComposite layer.
-     * Positions and the frustum are in world coordinates. The pose must not include a camera translation.
-     */
-    public static void render(Context context) {
+    /** World graph path. Block models retain Minecraft's model/material renderer, while outlines use graph geometry. */
+    public static void render(Context context,
+            VisualRenderGraph.PassContext<VisualPipelineFrame> pass) {
         boolean composited = PostComposite.inScope();
         boolean renderModels = ClientShaderCompatibility.allowsCustomPrograms()
                 || (composited && !VisualLibrary.settings().forceVanillaRendering());
-        renderModelsAndOutlines(context, Minecraft.getInstance().getBlockRenderer(), renderModels, composited);
+        renderModels(context, Minecraft.getInstance().getBlockRenderer(), renderModels, composited);
+        var shader = VisualPipelineShaders.geometry();
+        if (shader == null) return;
+        GeometryPass.draw(shader, pass, GeometryPass.Primitive.LINES, GeometryPass.BlendMode.ALPHA,
+                out -> renderOutlines(context, renderModels, out));
     }
 
     /**
@@ -69,6 +76,12 @@ public final class StructureProjectionRenderer {
 
     private static void renderModelsAndOutlines(Context context, BlockRenderDispatcher blocks,
             boolean renderModels, boolean composited) {
+        renderModels(context, blocks, renderModels, composited);
+        renderOutlinesVanilla(context, renderModels);
+    }
+
+    private static void renderModels(Context context, BlockRenderDispatcher blocks,
+            boolean renderModels, boolean composited) {
         RenderType translucent = composited ? CompositedTypes.BLOCKS : Sheets.translucentCullBlockSheet();
         if (renderModels) {
             VertexConsumer vertices = new TintVertexConsumer(BUFFERS.getBuffer(translucent), context.style().modelTint());
@@ -82,7 +95,9 @@ public final class StructureProjectionRenderer {
                 BUFFERS.endBatch(translucent);
             }
         }
+    }
 
+    private static void renderOutlinesVanilla(Context context, boolean renderModels) {
         RenderType lines = outlineLines();
         VertexConsumer outlines = BUFFERS.getBuffer(lines);
         try {
@@ -101,6 +116,36 @@ public final class StructureProjectionRenderer {
             }
         } finally {
             BUFFERS.endBatch(lines);
+        }
+    }
+
+    private static void renderOutlines(Context context, boolean renderModels, EnergyGeometry.Sink out) {
+        Vec3 camera = context.cameraPosition();
+        var matrix = context.poses().last().pose();
+        for (Cell cell : context.cells()) {
+            if (renderModels && isModel(cell)) continue;
+            AABB bounds = new AABB(cell.position());
+            if (!visible(context.frustum(), bounds)) continue;
+            AABB outline = cell.obstructed() ? bounds.inflate(OUTLINE_INSET) : bounds.deflate(OUTLINE_INSET);
+            int color = cell.obstructed() ? context.style().obstructionOutline() : context.style().emptyOutline();
+            Vec3[] corners = new Vec3[8];
+            for (int i = 0; i < corners.length; i++) {
+                corners[i] = new Vec3((i & 1) == 0 ? outline.minX : outline.maxX,
+                        (i & 2) == 0 ? outline.minY : outline.maxY,
+                        (i & 4) == 0 ? outline.minZ : outline.maxZ).subtract(camera);
+            }
+            float red = component(color, 16), green = component(color, 8);
+            float blue = component(color, 0), alpha = component(color, 24);
+            for (int i = 0; i < 8; i++) {
+                for (int bit : new int[]{1, 2, 4}) {
+                    if ((i & bit) != 0) continue;
+                    Vec3 a = corners[i], b = corners[i | bit];
+                    EnergyGeometry.vertex(out, matrix, (float) a.x, (float) a.y, (float) a.z,
+                            0, 0, red, green, blue, alpha);
+                    EnergyGeometry.vertex(out, matrix, (float) b.x, (float) b.y, (float) b.z,
+                            0, 0, red, green, blue, alpha);
+                }
+            }
         }
     }
 

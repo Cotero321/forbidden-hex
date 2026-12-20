@@ -124,6 +124,16 @@ public final class AkaishiForbiddenSounds {
     /** 「不可名状」的一次性低语，约0.68秒、三个随机变体；与8秒循环氛围素材分开。 */
     public static final RegistrySupplier<SoundEvent> UNNAMEABLE_WHISPER = reg("unnameable_whisper");
 
+    public static final RegistrySupplier<SoundEvent> INSCRIPTION_WRITE = reg("ui.inscription.write");
+    public static final RegistrySupplier<SoundEvent> INSCRIPTION_ERASE = reg("ui.inscription.erase");
+    public static final RegistrySupplier<SoundEvent> INSCRIPTION_CLEAR = reg("ui.inscription.clear");
+    public static final RegistrySupplier<SoundEvent> INSCRIPTION_ENGRAVE = reg("ui.inscription.engrave");
+    public static final RegistrySupplier<SoundEvent> INSCRIPTION_REOPEN = reg("ui.inscription.reopen");
+    public static final RegistrySupplier<SoundEvent> WAND_SOCKET = reg("ui.wand.socket");
+    public static final RegistrySupplier<SoundEvent> WAND_SWAP = reg("ui.wand.swap");
+    public static final RegistrySupplier<SoundEvent> WAND_UNSOCKET = reg("ui.wand.unsocket");
+    public static final RegistrySupplier<SoundEvent> WORD_UI_REJECT = reg("ui.word.reject");
+
     private static final java.util.Map<String, RegistrySupplier<SoundEvent>> SPELL_SOUNDS = registerSpellSounds();
 
     private static java.util.Map<String, RegistrySupplier<SoundEvent>> registerSpellSounds() {

@@ -2,7 +2,6 @@ package com.example.akaishi.forbidden.forge.magic;
 
 import com.example.akaishi.forbidden.visual.api.client.render.PostComposite;
 import com.example.akaishi.forbidden.visual.api.client.ClientShaderCompatibility;
-import com.example.akaishi.forbidden.visual.api.client.render.SurfaceLayers;
 import com.example.akaishi.AkaishiMod;
 import com.example.akaishi.forbidden.forge.client.visual.SpellLightNodes;
 import com.example.akaishi.forbidden.visual.api.client.ClientVisualBudget;
@@ -38,8 +37,6 @@ import java.util.concurrent.ConcurrentHashMap;
  * 形态由核心 E 决定、配色由源与墨决定、体积由威力决定。
  */
 public class SpellProjectileRenderer extends EntityRenderer<SpellProjectile> {
-    private static final ResourceLocation HOST = new ResourceLocation(AkaishiMod.MOD_ID, "spell_projectile");
-
     /** 环绕微光的颗数（绕弹体旋转的小光点） */
     private static final int ORBIT_MOTES = 3;
     public static final int WAND_LAUNCH_TICKS = 2;
@@ -79,7 +76,8 @@ public class SpellProjectileRenderer extends EntityRenderer<SpellProjectile> {
     }
 
     /** 环绕微光：绕弹体旋转的小光点（面朝相机）—— "这一发是活的" */
-    private static void paintOrbitMotes(PoseStack poseStack, MultiBufferSource buffers, SpellVisual visual,
+    private static void paintOrbitMotes(PoseStack poseStack, SpellVisual visual,
+            com.example.akaishi.forbidden.visual.api.client.pipeline.VisualRenderGraph.PassContext<com.example.akaishi.forbidden.visual.api.client.pipeline.VisualPipelineFrame> pass,
             Vec3 motion, org.joml.Quaternionf billboard, ResourceLocation head,
             float size, float bright, float time) {
         Vec3 dir = motion.normalize();
@@ -95,10 +93,16 @@ public class SpellProjectileRenderer extends EntityRenderer<SpellProjectile> {
             double oy = Math.sin(angle) * orbit;
             poseStack.pushPose();
             poseStack.translate(side.x * ox + vert.x * oy, side.y * ox + vert.y * oy, side.z * ox + vert.z * oy);
-            SpellVisualPainter.flatQuad(buffers, poseStack, head, billboard, moteSize,
-                    bright * 0.80f, visual.inkRgb());
+            flatQuad(pass, poseStack, head, billboard, moteSize, bright * 0.80f, visual.inkRgb());
             poseStack.popPose();
         }
+    }
+
+    private static void flatQuad(
+            com.example.akaishi.forbidden.visual.api.client.pipeline.VisualRenderGraph.PassContext<com.example.akaishi.forbidden.visual.api.client.pipeline.VisualPipelineFrame> pass,
+            PoseStack pose, ResourceLocation texture, org.joml.Quaternionf billboard,
+            float size, float alpha, int rgb) {
+        SpellVisualPainter.flatQuad(pass, pose, texture, billboard, size, alpha, rgb);
     }
 
     @Override
@@ -115,17 +119,18 @@ public class SpellProjectileRenderer extends EntityRenderer<SpellProjectile> {
     @Override
     public void render(SpellProjectile entity, float entityYaw, float partialTick, PoseStack poseStack,
             MultiBufferSource buffers, int packedLight) {
+        if (PostComposite.deferred() && ClientShaderCompatibility.shadowPass()) return;
         if (entity.wandVisualHand() != null && entity.tickCount < WAND_LAUNCH_TICKS) {
             // The launch already has a world pass. Never enqueue it from a shadow view as well.
             if (PostComposite.deferred() && ClientShaderCompatibility.shadowPass()) return;
             if (SpellVisualEventHandler.INSTANCE.deferWandBolt(entity)) return;
         }
-        SurfaceLayers.posed(HOST, poseStack, buffers, (pose, target) ->
-                paintAt(entity, partialTick, pose, target, 1f, 1f));
+        SpellVisualEventHandler.INSTANCE.queueProjectile(entity, partialTick);
     }
 
     public void paintAt(SpellProjectile entity, float partialTick, PoseStack poseStack,
-            MultiBufferSource buffers, float releaseProgress, float visibility) {
+            com.example.akaishi.forbidden.visual.api.client.pipeline.VisualRenderGraph.PassContext<com.example.akaishi.forbidden.visual.api.client.pipeline.VisualPipelineFrame> pass,
+            float releaseProgress, float visibility) {
         if (visibility <= 0.01f) return;
         SpellVisual visual = entity.visual();
         // 未武装（effectId 为空）说明这一发还没同步到视觉描述 —— 宁可不画，也不要画一团白球
@@ -157,7 +162,7 @@ public class SpellProjectileRenderer extends EntityRenderer<SpellProjectile> {
             }
         }
         poseStack.scale(decorationScale, decorationScale, decorationScale);
-        SpellVisualPainter.paint(poseStack, buffers, visual, time, 0.88f * decorationAlpha * visibility, detail);
+        SpellVisualPainter.paint(pass, poseStack, visual, time, 0.88f * decorationAlpha * visibility, detail);
         poseStack.popPose();
 
         // 彗头和环绕微光按墨选形；历史轨迹由 ProjectileTrailEffects 绘制。
@@ -170,23 +175,23 @@ public class SpellProjectileRenderer extends EntityRenderer<SpellProjectile> {
         float headSize = Math.max(0.15f, size * 0.58f) * Mth.lerp(nearBlend, 0.50f, 1f);
         float headAlpha = Math.min(0.72f, bright * 0.68f) * visibility;
         if (MagicIds.Ink.YAO.equals(inkId) && visual.carrier() == SpellCarrierForm.ORB) {
-            SpellLightNodes.paint(entity, SpellLightNodes.Style.SOURCE_HALO, poseStack, buffers, Vec3.ZERO,
+            SpellLightNodes.paint(pass, SpellLightNodes.Style.SOURCE_HALO, poseStack, Vec3.ZERO,
                     billboard, haloSize, 1f, haloAlpha, visual.sourceRgb());
-            SpellLightNodes.paint(entity, SpellLightNodes.Style.NODE, poseStack, buffers, Vec3.ZERO,
+            SpellLightNodes.paint(pass, SpellLightNodes.Style.NODE, poseStack, Vec3.ZERO,
                     billboard, headSize, 1f, headAlpha, visual.inkRgb());
         } else {
-            SpellVisualPainter.flatQuad(buffers, poseStack, SpellVfx.HALO, billboard, haloSize, haloAlpha, visual.sourceRgb());
-            SpellVisualPainter.flatQuad(buffers, poseStack, head, billboard, headSize, headAlpha, visual.inkRgb());
+            flatQuad(pass, poseStack, SpellVfx.HALO, billboard, haloSize, haloAlpha, visual.sourceRgb());
+            flatQuad(pass, poseStack, head, billboard, headSize, headAlpha, visual.inkRgb());
         }
         if (detail > 0.5f && nearBlend > 0.02f && motion.lengthSqr() > 1.0e-6d) {
-            paintOrbitMotes(poseStack, buffers, visual, motion, billboard, head, size * decorationScale,
+            paintOrbitMotes(poseStack, visual, pass, motion, billboard, head, size * decorationScale,
                     bright * nearBlend * visibility, time);
         }
 
         if (detail > 0.72f && nearBlend > 0.02f) {
             poseStack.pushPose();
             poseStack.mulPose(billboard);
-            SpellVisualPainter.paintWordRing(poseStack, buffers, visual.slotWords(), visual.slotInks(),
+            SpellVisualPainter.paintWordRing(pass, poseStack, visual.slotWords(), visual.slotInks(),
                     visual.inkRgb(), Math.max(0.16f, size * 0.72f),
                     Math.max(0.065f, size * 0.13f), time * 9f, bright * 0.62f * nearBlend * visibility, 1f);
             poseStack.popPose();

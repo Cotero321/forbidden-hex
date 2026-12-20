@@ -1,12 +1,10 @@
 package com.example.akaishi.forbidden.forge.magic.visual.ancient;
 
 import com.example.akaishi.forbidden.magic.ancient.AncientSpell;
+import com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry;
 import com.example.akaishi.forbidden.visual.api.math.FxEnvelope;
 import com.example.akaishi.forbidden.visual.api.math.VisualMath;
-import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
-import net.minecraft.client.renderer.MultiBufferSource;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 
@@ -50,7 +48,7 @@ enum AncientOutlet {
     }
 
     /** Three gold facets lift off the glass as the projectiles leave the wand. Local forward is -Z. */
-    static void release(MultiBufferSource buffers, PoseStack pose, float age, float detail, int metal) {
+    static void release(EnergyGeometry.Sink out, Matrix4f pose, float age, float detail, int metal) {
         float open = FxEnvelope.smooth(age / 1.85f);
         float fade = FxEnvelope.smooth((age - 3.15f) / 4.35f);
         float alpha = (.36f + .64f * open) * (1 - fade);
@@ -58,36 +56,28 @@ enum AncientOutlet {
         float spin = -.54f * (1 - open) + .063f * age;
         float flash = FxEnvelope.pop(age, .9f, 3.55f);
         int gold = VisualMath.mixRgb(metal, 0xFFF1B0, .67f);
-        var out = AncientPrism.glass(buffers);
         if (detail > .5f) {
-            pose.pushPose();
-            pose.translate(0, 0, -.14f - .21f * fade);
-            pose.mulPose(Axis.ZP.rotation(-.14f * age));
-            AncientPrism.WHEEL.stamp(out, pose.last().pose(), radius * 1.32f, alpha * .68f, gold);
-            pose.popPose();
+            AncientPrism.WHEEL.stamp(out, new Matrix4f(pose)
+                    .translate(0, 0, -.14f - .21f * fade)
+                    .rotate(Axis.ZP.rotation(-.14f * age)),
+                    radius * 1.32f, alpha * .68f, gold);
         }
-        pose.pushPose();
-        pose.mulPose(Axis.ZP.rotation(spin));
-        AncientPrism.GATE.stamp(out, pose.last().pose(), radius, alpha, 0xFFFFFF);
-        pose.popPose();
+        AncientPrism.GATE.stamp(out, new Matrix4f(pose).rotate(Axis.ZP.rotation(spin)), radius, alpha, 0xFFFFFF);
         float lift = FxEnvelope.smooth((age - .3f) / 3.5f);
         for (int i = 0; i < 3; i++) {
-            pose.pushPose();
-            pose.mulPose(Axis.ZP.rotation(spin + i * 2.0943952f));
-            pose.translate(0, radius * (.28f + .4f * lift), -.12f - .82f * lift);
-            pose.mulPose(Axis.XP.rotation(-.95f * lift));
-            AncientPrism.SHARD.stamp(out, pose.last().pose().rotateZ(1.5708f).scale(1.18f, .76f, 1),
+            Matrix4f shard = new Matrix4f(pose).rotate(Axis.ZP.rotation(spin + i * 2.0943952f))
+                    .translate(0, radius * (.28f + .4f * lift), -.12f - .82f * lift)
+                    .rotate(Axis.XP.rotation(-.95f * lift)).rotateZ(1.5708f).scale(1.18f, .76f, 1);
+            AncientPrism.SHARD.stamp(out, shard,
                     .28f * radius, alpha * .9f, gold);
-            pose.popPose();
         }
-        var glow = AncientPrism.light(buffers);
-        AncientPrism.HALO.stamp(glow, pose.last().pose(), radius * 1.69f, .54f * alpha, 0xAD52FF);
-        pose.mulPose(Axis.ZP.rotation(.33f + age * .24f));
-        AncientPrism.STAR.stamp(glow, pose.last().pose(), .24f + .62f * flash, .47f * alpha + .43f * flash, gold);
+        AncientPrism.HALO.stamp(out, pose, radius * 1.69f, .54f * alpha, 0xAD52FF);
+        AncientPrism.STAR.stamp(out, new Matrix4f(pose).rotate(Axis.ZP.rotation(.33f + age * .24f)),
+                .24f + .62f * flash, .47f * alpha + .43f * flash, gold);
     }
 
     /** The leading edges split off the tip. A second beat in the metal carries the higher tiers. */
-    void paint(MultiBufferSource buffers, Matrix4f pose, AncientSpell spell, float age, float detail, int ink, int metal) {
+    void paint(EnergyGeometry.Sink out, Matrix4f pose, AncientSpell spell, float age, float detail, int ink, int metal) {
         if (this == DEDICATED || this == FORK) return;
         float open = FxEnvelope.smooth(age / 1.93f);
         float fold = FxEnvelope.smooth((age - 2.23f) / 4.77f);
@@ -98,7 +88,6 @@ enum AncientOutlet {
         int brass = VisualMath.mixRgb(metal, 0xFFECB4, .59f);
         int bright = VisualMath.mixRgb(ink, 0xFFFFFF, spell.ink().equals("yuan") ? .46f : .27f);
         int rim = VisualMath.mixRgb(bright, brass, .61f);
-        var out = AncientPrism.glass(buffers);
         var cut = new Cut(pose, out, strength);
         float spread = .19f + .81f * open;
         float travel = .14f + .72f * open + .43f * fold;
@@ -245,19 +234,18 @@ enum AncientOutlet {
             }
         }
         // All glass precedes glow. The immediate host buffer may switch its backing store here.
-        var light = AncientPrism.light(buffers);
         boolean sprout = this == LEAF || this == PEEL;
         Matrix4f root = sprout ? new Matrix4f(pose).rotate(new Quaternionf().setFromUnnormalized(pose).conjugate()) : pose;
-        HALO.stamp(light, root, .61f + .94f * spread, strength * (.28f + .27f * flash), ink);
+        HALO.stamp(out, root, .61f + .94f * spread, strength * (.28f + .27f * flash), ink);
         if (flash > .01f)
-            STAR.stamp(light, new Matrix4f(root).rotateZ(.64f - age * .21f),
+            STAR.stamp(out, new Matrix4f(root).rotateZ(.64f - age * .21f),
                     .35f + .57f * flash, strength * flash, brass);
         if (rich && !sprout) {
             for (int i = 0; i < 3; i++) {
                 float angle = i * 2.0943952f + .34f * age;
                 float size = (.13f + .12f * (float) Math.sin(age * 1.46f + i)) * spread;
                 Matrix4f at = new Matrix4f(pose).rotateZ(angle).translate(1.34f * drift, 0, -.37f * travel);
-                STAR.stamp(light, at, size, .89f * strength, rim);
+                STAR.stamp(out, at, size, .89f * strength, rim);
             }
         }
     }
@@ -265,7 +253,7 @@ enum AncientOutlet {
     private static final float PI = (float) Math.PI;
 
     /** Signed width or height mirrors one half of a hinge. Positive depth follows the caster's gaze. */
-    private record Cut(Matrix4f pose, VertexConsumer out, float strength) {
+    private record Cut(Matrix4f pose, EnergyGeometry.Sink out, float strength) {
         void leaf(AncientPrism part, float x, float y, float depth, float angle, float tilt,
                   float rx, float ry, float alpha, int color) {
             Matrix4f at = new Matrix4f(pose).translate(x, y, -depth).rotateZ(angle).rotateY(tilt);

@@ -1,7 +1,7 @@
 package com.example.akaishi.forbidden.visual.api.client.post;
 
 import com.example.akaishi.forbidden.visual.api.client.VisualLibrary;
-import com.example.akaishi.forbidden.visual.api.client.render.PostCompositeLayer;
+import com.example.akaishi.forbidden.visual.api.client.pipeline.VisualPipelineFrame;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.Camera;
@@ -33,7 +33,7 @@ public final class SceneOptics {
     public record Field(Vec3 position, float radius, float age, int rgb,
                         float light, float glow, float volume, float bend, float blur, float dispersion) { }
 
-    public static void submit(PostCompositeLayer.Frame frame, Field field) {
+    public static void submit(VisualPipelineFrame frame, Field field) {
         var settings = VisualLibrary.settings();
         if (field == null || !settings.postEffects() || !GravitySceneLensRenderer.allowed()
                 || frame.level() != Minecraft.getInstance().level) return;

@@ -1,6 +1,5 @@
 package com.example.akaishi.forbidden.forge.magic.visual;
 
-import com.example.akaishi.forbidden.visual.api.client.render.StructureProjectionRenderer;
 import com.example.akaishi.forbidden.forge.client.ForbiddenVisualConfig;
 import com.example.akaishi.forbidden.forge.client.hud.WandCoreSelector;
 import com.example.akaishi.forbidden.forge.client.visual.ClientWandVisuals;
@@ -10,11 +9,8 @@ import com.example.akaishi.forbidden.magic.exec.resolve.MagicResolvers;
 import com.example.akaishi.forbidden.magic.rework.ReworkWordCatalog;
 import com.example.akaishi.forbidden.wand.WandItem;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import java.util.List;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.LevelRenderer;
-import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.entity.LivingEntity;
@@ -27,6 +23,11 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry;
+import com.example.akaishi.forbidden.visual.api.client.pipeline.GeometryPass;
+import com.example.akaishi.forbidden.visual.api.client.pipeline.VisualPipelineFrame;
+import com.example.akaishi.forbidden.visual.api.client.pipeline.VisualRenderGraph;
+import com.example.akaishi.forbidden.visual.internal.client.VisualPipelineShaders;
 import net.minecraft.world.phys.shapes.Shapes;
 import org.joml.Matrix4f;
 
@@ -164,28 +165,45 @@ final class WandTargetPreview {
         return owner != null && (marker != null || !entities.isEmpty());
     }
 
-    void paint(PoseStack pose, MultiBufferSource buffers, Vec3 camera, Matrix4f projection, float partial) {
+    void paint(PoseStack pose, VisualRenderGraph.PassContext<VisualPipelineFrame> pass,
+            Vec3 camera, Matrix4f projection, float partial) {
         if (!hasTarget()) return;
         var mc = Minecraft.getInstance();
         if (mc.player != owner || !visible(mc) || owner.getMainHandItem() != wand && owner.getOffhandItem() != wand) return;
-        var lines = buffers.getBuffer(StructureProjectionRenderer.outlineLines());
+        var shader = VisualPipelineShaders.geometry();
+        if (shader == null) return;
+        GeometryPass.draw(shader, pass, GeometryPass.Primitive.LINES, GeometryPass.BlendMode.ALPHA,
+                lines -> paint(lines, pose, camera, projection, partial));
+    }
+
+    private void paint(EnergyGeometry.Sink lines, PoseStack pose, Vec3 camera, Matrix4f projection, float partial) {
         for (var target : entities) {
-            if (target.isAlive() && target.level() == owner.level() && !MagicResolvers.hidden(target)
-                    && (!neutralTarget || !target.isInvisibleTo(owner)) && owner.hasLineOfSight(target)) {
-                var interpolated = target.getPosition(partial).subtract(target.position()).subtract(camera);
-                LevelRenderer.renderLineBox(pose, lines, target.getBoundingBox().inflate(.025).move(interpolated),
-                        neutralTarget ? .82f : 1f, neutralTarget ? .82f : .44f, neutralTarget ? .82f : .44f, .69f);
-            }
+            if (!target.isAlive() || target.level() != owner.level() || MagicResolvers.hidden(target)
+                    || neutralTarget && target.isInvisibleTo(owner) || !owner.hasLineOfSight(target)) continue;
+            var interpolated = target.getPosition(partial).subtract(target.position()).subtract(camera);
+            var box = target.getBoundingBox().inflate(.025).move(interpolated);
+            float color = neutralTarget ? .82f : 1f;
+            emitBox(lines, pose.last().pose(), box, color, neutralTarget ? .82f : .44f,
+                    neutralTarget ? .82f : .44f, .69f);
         }
         if (marker != null) {
             var pos = marker.hit().getBlockPos();
-            if (owner.level().isLoaded(pos) && owner.level().getBlockState(pos) == marker.original()) {
+            if (owner.level().isLoaded(pos) && owner.level().getBlockState(pos) == marker.original())
                 paintMarker(pose.last(), lines, camera, projection, marker);
-            }
         }
     }
 
-    private static void paintMarker(PoseStack.Pose pose, VertexConsumer lines, Vec3 camera, Matrix4f projection, SurfaceMarker marker) {
+    private static void emitBox(EnergyGeometry.Sink out, Matrix4f matrix,
+            net.minecraft.world.phys.AABB box, float r, float g, float b, float alpha) {
+        Vec3[] corners = new Vec3[8];
+        for (int i = 0; i < 8; i++) corners[i] = new Vec3((i & 1) == 0 ? box.minX : box.maxX,
+                (i & 2) == 0 ? box.minY : box.maxY, (i & 4) == 0 ? box.minZ : box.maxZ);
+        for (int i = 0; i < 8; i++) for (int bit : new int[]{1, 2, 4}) if ((i & bit) == 0)
+            line(out, matrix, corners[i], corners[i | bit], r, g, b, alpha);
+    }
+
+    private static void paintMarker(PoseStack.Pose pose, EnergyGeometry.Sink lines,
+            Vec3 camera, Matrix4f projection, SurfaceMarker marker) {
         var face = marker.hit().getDirection();
         var normal = Vec3.atLowerCornerOf(face.getNormal());
         var u = face.getAxis() == Direction.Axis.X ? new Vec3(0, 0, 1) : new Vec3(1, 0, 0);
@@ -194,34 +212,28 @@ final class WandTargetPreview {
         if (marker.kind() == Mark.PLACEMENT) {
             Vec3 a = center.add(u.scale(.29)), b = center.add(v.scale(.29));
             Vec3 c = center.subtract(u.scale(.29)), d = center.subtract(v.scale(.29));
-            line(pose, lines, a, b, .29f, .91f, .91f);
-            line(pose, lines, b, c, .29f, .91f, .91f);
-            line(pose, lines, c, d, .29f, .91f, .91f);
-            line(pose, lines, d, a, .29f, .91f, .91f);
+            line(lines, pose.pose(), a, b, .29f, .91f, .91f, .82f);
+            line(lines, pose.pose(), b, c, .29f, .91f, .91f, .82f);
+            line(lines, pose.pose(), c, d, .29f, .91f, .91f, .82f);
+            line(lines, pose.pose(), d, a, .29f, .91f, .91f, .82f);
         } else {
-            // Cap the near-wall mark using the current world projection. Keep the original distant size,
-            // the hit face and the center gap; the geometry still obeys world depth.
             var view = pose.pose();
             double depth = -(view.m02() * center.x + view.m12() * center.y + view.m22() * center.z + view.m32());
             double focal = Math.abs(projection.m11());
             if (!(depth > 0) || !Double.isFinite(depth) || !(focal > 0) || !Double.isFinite(focal)) return;
             double outer = Math.min(PROJECTILE_ARM, PROJECTILE_HALF_NDC * depth / focal);
             double inner = outer * (.05 / PROJECTILE_ARM);
-            for (int a = -1; a <= 1; a += 2) {
-                for (int b = -1; b <= 1; b += 2) {
-                    var arm = u.scale(a).add(v.scale(b));
-                    line(pose, lines, center.add(arm.scale(inner)), center.add(arm.scale(outer)), 1f, .74f, .30f);
-                }
+            for (int a = -1; a <= 1; a += 2) for (int b = -1; b <= 1; b += 2) {
+                var arm = u.scale(a).add(v.scale(b));
+                line(lines, pose.pose(), center.add(arm.scale(inner)), center.add(arm.scale(outer)), 1f, .74f, .30f, .82f);
             }
         }
     }
 
-    private static void line(PoseStack.Pose pose, VertexConsumer lines, Vec3 a, Vec3 b, float r, float g, float blue) {
-        Vec3 direction = b.subtract(a).normalize();
-        lines.vertex(pose.pose(), (float) a.x, (float) a.y, (float) a.z).color(r, g, blue, .82f)
-                .normal(pose.normal(), (float) direction.x, (float) direction.y, (float) direction.z).endVertex();
-        lines.vertex(pose.pose(), (float) b.x, (float) b.y, (float) b.z).color(r, g, blue, .82f)
-                .normal(pose.normal(), (float) direction.x, (float) direction.y, (float) direction.z).endVertex();
+    private static void line(EnergyGeometry.Sink lines, Matrix4f matrix,
+            Vec3 a, Vec3 b, float r, float g, float blue, float alpha) {
+        lines.vertex(matrix, (float) a.x, (float) a.y, (float) a.z, 0, 0, r, g, blue, alpha);
+        lines.vertex(matrix, (float) b.x, (float) b.y, (float) b.z, 0, 0, r, g, blue, alpha);
     }
 }
 

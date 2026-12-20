@@ -12,15 +12,13 @@ import com.example.akaishi.forbidden.magic.visual.SpellCarrierForm;
 import com.example.akaishi.forbidden.visual.api.client.ClientVisualBudget;
 import com.example.akaishi.forbidden.visual.api.client.FxAnchor;
 import com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry;
-import com.example.akaishi.forbidden.visual.api.client.render.PostCompositeLayer;
+import com.example.akaishi.forbidden.visual.api.client.pipeline.VisualPipelineFrame;
 import com.example.akaishi.forbidden.visual.api.math.FxEnvelope;
 import com.example.akaishi.forbidden.visual.api.math.VisualColor;
 import com.example.akaishi.forbidden.visual.api.trail.VisualTrail;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.HumanoidArm;
@@ -31,7 +29,7 @@ import org.joml.Quaternionf;
 
 import static com.example.akaishi.forbidden.forge.magic.visual.ancient.AncientBoltClock.terminal;
 
-public final class AncientMissileVisual implements AncientFxDirector.Effect {
+public final class AncientMissileVisual implements AncientFxDirector.GraphEffect {
     private static final int TRAIL_TICKS = 8;
     private static final int HIT_TICKS = 12;
     private static final int INK = 0xC64BC6;
@@ -172,7 +170,7 @@ public final class AncientMissileVisual implements AncientFxDirector.Effect {
         return base.add(up.scale(flare * height)).add(right.scale(flare * lane * .043f));
     }
 
-    @Override public void render(ClientLevel level, PostCompositeLayer.Frame frame, MultiBufferSource.BufferSource buffers) {
+    @Override public void render(ClientLevel level, VisualPipelineFrame frame, com.example.akaishi.forbidden.forge.magic.visual.ancient.AncientPass pass) {
         if (event == null) return;
         long now = level.getGameTime();
         float partial = frame.partialTick();
@@ -190,32 +188,38 @@ public final class AncientMissileVisual implements AncientFxDirector.Effect {
         float progress = elapsed >= 2 ? 1 : Mth.clamp((now - received) + partial, 0, 1);
         float passage = event.worldTick() - born + progress;
         Vec3 head = contact() ? FxAnchor.hit(end, normal) : bridged(start.lerp(end, progress), passage);
-        var out = AncientPrism.glass(buffers);
-        drawWake(pose.last().pose(), out, camera, frame.camera().rotation(), age, head, passage, detail);
-        Vec3 local = head.subtract(camera);
-        pose.translate(local.x, local.y, local.z);
-        if (contact()) {
-            float near = Math.min(1f, (float) local.length() * .133f);
-            if (near < .001f) return;
-            pose.scale(near, near, near);
-            impact(pose, buffers, out, frame.camera().rotation(), elapsed, detail);
-            return;
-        }
-        float decay = missed() ? elapsed : Math.max(0, elapsed - 4);
-        float alpha = 1 - FxEnvelope.smooth(decay / 4);
-        if (alpha <= .01f) return;
-        float launch = launched ? FxEnvelope.smooth((age - .76f) / .98f) : 1;
-        float size = Math.min(.42f, (float) local.length() * .069f) * launch * alpha;
-        if (size > .001f)
-            crystal(pose, buffers, out, frame.camera().rotation(), local.normalize().scale(-1),
-                    oldBank.lerp(bank, progress), size, age, alpha, detail);
+        pass.glass(out -> {
+            pose.pushPose();
+            try {
+                drawWake(pose.last().pose(), out, camera, frame.camera().rotation(), age, head, passage, detail);
+                Vec3 local = head.subtract(camera);
+                pose.translate(local.x, local.y, local.z);
+                if (contact()) {
+                    float near = Math.min(1f, (float) local.length() * .133f);
+                    if (near < .001f) return;
+                    pose.scale(near, near, near);
+                    impact(pose, out, frame.camera().rotation(), elapsed, detail);
+                    return;
+                }
+                float decay = missed() ? elapsed : Math.max(0, elapsed - 4);
+                float alpha = 1 - FxEnvelope.smooth(decay / 4);
+                if (alpha <= .01f) return;
+                float launch = launched ? FxEnvelope.smooth((age - .76f) / .98f) : 1;
+                float size = Math.min(.42f, (float) local.length() * .069f) * launch * alpha;
+                if (size > .001f)
+                    crystal(pose, out, frame.camera().rotation(), local.normalize().scale(-1),
+                            oldBank.lerp(bank, progress), size, age, alpha, detail);
+            } finally {
+                pose.popPose();
+            }
+        });
     }
 
     private float wingAngle(float age) {
         return .77f - lane * 2.0943952f + .42f * (float) Math.sin(age * .6f);
     }
 
-    private void crystal(PoseStack pose, MultiBufferSource.BufferSource buffers, VertexConsumer out,
+    private void crystal(PoseStack pose, EnergyGeometry.Sink out,
                          Quaternionf camera, Vec3 eye, Vec3 lean, float radius, float age, float alpha, float detail) {
         float axial = axialView(eye);
         float roll = (float) lean.dot(side(direction)) * .62f;
@@ -255,12 +259,11 @@ public final class AncientMissileVisual implements AncientFxDirector.Effect {
             AncientPrism.HEART.stamp(out, pose.last().pose(), radius * .81f * core, axial * alpha, glass);
             pose.popPose();
         }
-        var glow = AncientPrism.light(buffers);
-        AncientPrism.HALO.stamp(glow, pose.last().pose(), radius * 1.7f * core, alpha * (.26f - .14f * gather), 0xD063FF);
+        AncientPrism.HALO.stamp(out, pose.last().pose(), radius * 1.7f * core, alpha * (.26f - .14f * gather), 0xD063FF);
         if (detail > .5f) {
             pose.mulPose(Axis.ZP.rotation(-turn * .65f));
             float shimmer = .5f + .5f * (float) Math.sin(age * 1.21f + lane);
-            AncientPrism.STAR.stamp(glow, pose.last().pose(), radius * (.31f + .35f * shimmer) * core, alpha * .28f * core, 0xFFDEA8);
+            AncientPrism.STAR.stamp(out, pose.last().pose(), radius * (.31f + .35f * shimmer) * core, alpha * .28f * core, 0xFFDEA8);
         }
     }
 
@@ -272,14 +275,13 @@ public final class AncientMissileVisual implements AncientFxDirector.Effect {
         return launched ? FxEnvelope.smooth((age - 2.24f) / 2.9f) : 0;
     }
 
-    private void impact(PoseStack pose, MultiBufferSource.BufferSource buffers, VertexConsumer out,
+    private void impact(PoseStack pose, EnergyGeometry.Sink out,
                         Quaternionf camera, float elapsed, float detail) {
         Quaternionf facing = new Quaternionf().rotationTo(0, 0, 1, (float) normal.x, (float) normal.y, (float) normal.z);
         if (event.phase() == AncientSpellFx.Phase.RESIST) {
             pose.mulPose(facing);
             float alpha = .63f * (1 - FxEnvelope.smooth(elapsed / TRAIL_TICKS));
-            var arc = buffers.getBuffer(EnergyGeometry.energyType());
-            for (int i = 0; i < 2; i++) EnergyGeometry.ringBand(arc, pose.last().pose(),
+            for (int i = 0; i < 2; i++) EnergyGeometry.ringBand(out, pose.last().pose(),
                     .18f, .24f, 8, 180 * i + 17, 76, alpha, alpha, .62f, .64f, .68f);
             return;
         }
@@ -329,8 +331,7 @@ public final class AncientMissileVisual implements AncientFxDirector.Effect {
             pose.popPose();
         }
         if (flash > .02f || detail > .5f) {
-            var glow = AncientPrism.light(buffers);
-            AncientPrism.HALO.stamp(glow, pose.last().pose(), 1.98f * radius, .31f * flash, 0xD052FF);
+            AncientPrism.HALO.stamp(out, pose.last().pose(), 1.98f * radius, .31f * flash, 0xD052FF);
             if (detail > .5f) {
                 for (int i = 0; i < 3; i++) {
                     float angle = phase + i * 2.0943952f + 1.1f * spread;
@@ -338,14 +339,14 @@ public final class AncientMissileVisual implements AncientFxDirector.Effect {
                     pose.pushPose();
                     pose.translate(Math.cos(angle) * reach, Math.sin(angle) * reach - .54f * time * time, .12f);
                     pose.mulPose(Axis.ZP.rotation(angle));
-                    AncientPrism.STAR.stamp(glow, pose.last().pose(), .24f * alpha, alpha * .71f, 0xFFD88C);
+                    AncientPrism.STAR.stamp(out, pose.last().pose(), .24f * alpha, alpha * .71f, 0xFFD88C);
                     pose.popPose();
                 }
             }
         }
     }
 
-    private void drawWake(Matrix4f pose, VertexConsumer out, Vec3 camera, Quaternionf facing, float age, Vec3 head,
+    private void drawWake(Matrix4f pose, EnergyGeometry.Sink out, Vec3 camera, Quaternionf facing, float age, Vec3 head,
                           float passage, float detail) {
         wake.clear();
         Vec3 last = null;
@@ -402,11 +403,17 @@ public final class AncientMissileVisual implements AncientFxDirector.Effect {
         return tangent.cross(Math.abs(tangent.y) < .96 ? UP : RIGHT).normalize();
     }
 
-    /** Bounded, reusable cross sections. The two ribbons share arc length and tangent continuity. */
+    /** Bounded, reusable sections for a faceted glass shaft following the observed path. */
     private static final class Wake {
         private static final int LIMIT = TRAIL_TICKS + 2 + 2 * 9 + 3 * 4 + 5;
+        private static final float TRIANGLE_Y = .8660254f;
+        private static final float[] FACE_LIGHT = {.58f, .72f, .90f};
         private final Vec3[] points = new Vec3[LIMIT];
         private final float[] passed = new float[LIMIT], length = new float[LIMIT];
+        private final Vec3[] section = new Vec3[3], centers = new Vec3[3], halves = new Vec3[3];
+        private final Vec3[] previousCenters = new Vec3[3], previousHalves = new Vec3[3];
+        private final float[] previousAlpha = new float[3];
+        private final int[] faceTint = new int[3];
         private int count;
 
         void clear() { count = 0; }
@@ -437,7 +444,7 @@ public final class AncientMissileVisual implements AncientFxDirector.Effect {
             }
         }
 
-        void paint(VertexConsumer out, Matrix4f pose, Quaternionf facing, float age, float detail, int lane,
+        void paint(EnergyGeometry.Sink out, Matrix4f pose, Quaternionf facing, float age, float detail, int lane,
                    float sinceContact, Vec3 fan) {
             if (count < 2 || sinceContact >= 4) return;
             float span = length[count - 1];
@@ -453,48 +460,84 @@ public final class AncientMissileVisual implements AncientFxDirector.Effect {
             // The crest opens from its centre. Release the last stretch first, then the remote silk.
             float delay = 1.03f + 1.21f * FxEnvelope.smooth((span - 2) / 4);
             int tint = lane < 0 ? 0xBEB5FF : lane > 0 ? 0xFFB1E2 : 0xFFF1E0;
-            Vec3 prev = null, half = null, filament = null;
+            faceTint[0] = VisualColor.mix(tint, 0x7657C6, .38f);
+            faceTint[1] = VisualColor.mix(tint, 0xE47CDA, .29f);
+            faceTint[2] = lane < 0 ? 0xC4B6FF : lane > 0 ? 0xFFC0EA : 0xFFF2D9;
+            boolean hasPrevious = false;
+            Vec3 previousFlow = null, previousFlowHalf = null;
             // The broad cut at the crystal narrows to the normal trailing point as it peels away.
             float root = passed[0] == 1 ? .28f * (1 - FxEnvelope.smooth((age - 2.25f) / 2.25f)) : 0;
             float oldS = 0, oldA = 0, oldFlow = 0;
+            Vec3 previousAcross = null;
             for (int i = 0; i < count; i++) {
                 Vec3 p = points[i];
                 Vec3 tangent = points[Math.min(count - 1, i + 1)].subtract(points[Math.max(0, i - 1)]);
+                if (tangent.lengthSqr() < 1e-8) continue;
+                tangent = tangent.normalize();
                 Vec3 across = p.cross(tangent).normalize();
-                if (across.lengthSqr() < .001) across = half == null ? side(tangent.normalize()) : half.normalize();
-                if (half != null && across.dot(half) < 0) across = across.scale(-1);
+                if (across.lengthSqr() < .001) across = previousAcross == null ? side(tangent) : previousAcross;
+                if (previousAcross != null && across.dot(previousAcross) < 0) across = across.scale(-1);
+                Vec3 depth = tangent.cross(across).normalize();
                 float s = length[i] / span;
                 float release = sinceContact - .12f - delay * (1 - s);
                 float silk = 1 - FxEnvelope.smooth(release / 1.55f);
                 float a = silk * (1 - FxEnvelope.smooth((age - passed[i]) / TRAIL_TICKS));
                 float gather = FxEnvelope.smooth((passed[i] - 3.2f) / 4);
-                float thick = Math.min(.168f, .025f * (float) p.length()) * (.19f + .81f * a) * (1 - .18f * gather);
-                Vec3 width = across.scale(thick * silk);
+                // A triangular section gives the wake a readable body at distance and turns into
+                // three separate cuts as the camera moves around its actual path.
+                float radius = Math.min(.27f, .038f * (float) p.length())
+                        * (float) Math.sqrt(Mth.clamp(a, 0, 1)) * (1 - .16f * gather);
+                Vec3 lateral = across.scale(radius);
+                Vec3 rear = across.scale(-.5f * radius);
+                Vec3 depthHalf = depth.scale(TRIANGLE_Y * radius);
+                section[0] = lateral;
+                section[1] = rear.add(depthHalf);
+                section[2] = rear.subtract(depthHalf);
+                for (int face = 0; face < 3; face++) {
+                    Vec3 first = section[face];
+                    Vec3 second = section[(face + 1) % 3];
+                    centers[face] = p.add(first.add(second).scale(.5));
+                    halves[face] = second.subtract(first).scale(.5);
+                }
                 float beat = .5f + .5f * (float) Math.sin(age * .84f - 7.5f * s + lane);
                 float along = root + (1 - root) * s;
                 float flow = s + .09f * (float) Math.sin(s * Math.PI) * (beat * 2 - 1);
-                Vec3 thin = detail > .5f ? width.scale(1.18 + .47 * beat) : null;
-                if (prev != null && (a > .01f || oldA > .01f)) {
-                    AncientPrism.WAKE.edge(out, pose, prev, half, oldS, oldA, tint, true);
-                    AncientPrism.WAKE.edge(out, pose, p, width, along, a, tint, false);
-                    if (thin != null) {
+                if (hasPrevious && (a > .01f || oldA > .01f)) {
+                    for (int face = 0; face < 3; face++) {
+                        AncientPrism.WAKE.edge(out, pose, previousCenters[face], previousHalves[face], oldS,
+                                previousAlpha[face], faceTint[face], true);
+                        AncientPrism.WAKE.edge(out, pose, centers[face], halves[face], along,
+                                a * FACE_LIGHT[face], faceTint[face], false);
+                    }
+                    if (detail > .5f) {
                         int strand = lane == 0 ? 0xFFE1A2 : 0xFFE1FF;
-                        AncientPrism.FLOW.edge(out, pose, prev, filament, oldFlow, .62f * oldA, strand, true);
-                        AncientPrism.FLOW.edge(out, pose, p, thin, flow, .62f * a, strand, false);
+                        Vec3 frontHalf = halves[2].scale(.31 + .035 * beat);
+                        Vec3 frontFlow = centers[2].add(depth.scale(-.004));
+                        Vec3 oldFrontFlow = previousFlow == null ? previousCenters[2] : previousFlow;
+                        Vec3 oldFrontHalf = previousFlowHalf == null ? previousHalves[2].scale(.31) : previousFlowHalf;
+                        AncientPrism.FLOW.edge(out, pose, oldFrontFlow, oldFrontHalf, oldFlow,
+                                .48f * oldA, strand, true);
+                        AncientPrism.FLOW.edge(out, pose, frontFlow, frontHalf, flow, .48f * a, strand, false);
+                        previousFlow = frontFlow;
+                        previousFlowHalf = frontHalf;
                     }
                 }
                 if (detail > .5f && passed[i] == (int) passed[i] && a > .13f) {
                     // Chipped foil separates from an observed section, not from the current head.
                     float phase = lane * 3.87f + passed[i] * 2.4f + age * .19f;
-                    float distance = thick * (1.23f + (1 - a) * 3.32f);
+                    float distance = radius * (1.23f + (1 - a) * 1.55f);
                     float twinkle = .45f + .55f * (float) Math.pow(Math.sin(phase * 3), 2);
                     var glint = new Matrix4f(pose).translate((float) p.x, (float) p.y, (float) p.z)
                             .rotate(facing).rotateZ(phase).translate(distance, 0, 0).rotateZ(-phase * .36f);
-                    AncientPrism.STAR.stamp(out, glint, thick * .63f * twinkle, .86f * a, 0xFFDB96);
+                    AncientPrism.STAR.stamp(out, glint, radius * .36f * twinkle, .72f * a, 0xFFDB96);
                 }
-                prev = p;
-                half = width;
-                filament = thin;
+                for (int face = 0; face < 3; face++) {
+                    previousCenters[face] = centers[face];
+                    previousHalves[face] = halves[face];
+                    previousAlpha[face] = a * FACE_LIGHT[face];
+                }
+                previousAcross = across;
+                hasPrevious = true;
                 oldA = a;
                 oldS = along;
                 oldFlow = flow;

@@ -9,12 +9,11 @@ import com.example.akaishi.forbidden.magic.rework.ReworkWorldAmounts;
 import com.example.akaishi.forbidden.visual.api.client.ClientVisualBudget;
 import com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry;
 import com.example.akaishi.forbidden.visual.api.client.geometry.PathRibbon;
-import com.example.akaishi.forbidden.visual.api.client.render.EnergyRenderTypes;
-import com.example.akaishi.forbidden.visual.api.client.render.PostCompositeLayer.Frame;
+import com.example.akaishi.forbidden.visual.api.client.pipeline.VisualPipelineFrame;
 import com.example.akaishi.forbidden.visual.api.client.render.VisualMaterials;
 import com.example.akaishi.forbidden.visual.api.math.FxEnvelope;
 import com.example.akaishi.forbidden.visual.api.math.VisualMath;
-import net.minecraft.client.renderer.MultiBufferSource.BufferSource;
+import com.example.akaishi.forbidden.visual.api.client.pipeline.GeometryPass;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
@@ -23,7 +22,7 @@ import org.joml.Quaternionf;
 
 import static com.example.akaishi.forbidden.forge.magic.visual.rework.ReworkDirectVisuals.*;
 
-/** A paid 屏 has one outline. Only confirmed interceptions leave a ripple, in the actual contact plane. */
+/** A paid 灞?has one outline. Only confirmed interceptions leave a ripple, in the actual contact plane. */
 final class InkScreens {
     private static final Vec3 FORWARD = new Vec3(0, 0, 1);
     private static final float HALF_PI = (float)(Math.PI / 2);
@@ -37,7 +36,7 @@ final class InkScreens {
                 && descriptor.effects().get(0).space().footprint() == ReworkSpatialPlan.Footprint.DOME;
     }
 
-    static void paint(Frame frame, BufferSource buffers, ReworkFxDirector.Cue cue, float age) {
+    static void paint(VisualPipelineFrame frame, com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry.Sink buffers, ReworkFxDirector.Cue cue, float age) {
         var event = cue.event();
         var effect = cue.style().descriptor().effects().get(0);
         var space = effect.space();
@@ -97,7 +96,7 @@ final class InkScreens {
         }
     }
 
-    private static void plane(BufferSource buffers, Matrix4f face, Vec3 eye, float half, float height, float age, float open,
+    private static void plane(com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry.Sink buffers, Matrix4f face, Vec3 eye, float half, float height, float age, float open,
                               float alpha, int rgb, boolean dark, float detail) {
         // The centre stays clear. Each side is written upwards, then the two top strokes meet at the seal.
         float top = height - .018f;
@@ -114,7 +113,7 @@ final class InkScreens {
             border(buffers, edge, span, across.scale(.024), alpha, rgb, dark);
             stroke(buffers, face, x, rise, x * (1 - open), rise, .022f, alpha * .94f, rgb, dark);
         }
-        var front = buffers.getBuffer(EnergyRenderTypes.material(VisualMaterials.PULSE_FRONT, EnergyGeometry.WHITE));
+        var front = buffers;
         var paint = InkBrush.Paint.from(rgb);
         // A recessed panel on each post. It does not close the window, even on a narrow orbiting screen.
         for (int s=-1; s<=1; s+=2) {
@@ -144,7 +143,7 @@ final class InkScreens {
         }
     }
 
-    private static void stroke(BufferSource buffers, Matrix4f matrix, float x, float y, float endX, float endY,
+    private static void stroke(com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry.Sink buffers, Matrix4f matrix, float x, float y, float endX, float endY,
                                float width, float alpha, int rgb, boolean dark) {
         var span = new Vec3(endX-x, endY-y, 0);
         if (span.lengthSqr() < 1e-6) return;
@@ -153,11 +152,11 @@ final class InkScreens {
     }
 
     // Alpha-blended banks keep the ink colour even against sunlit stone. Reserve additive light for accents.
-    private static void border(BufferSource buffers, Matrix4f matrix, Vec3 span, Vec3 across,
+    private static void border(com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry.Sink buffers, Matrix4f matrix, Vec3 span, Vec3 across,
                                float alpha, int rgb, boolean dark) {
         int shade = VisualMath.mixRgb(rgb, 0x10142D, dark ? .14f : .57f);
         int lit = highlight(rgb);
-        var surface = buffers.getBuffer(EnergyRenderTypes.material(VisualMaterials.PULSE_FRONT, EnergyGeometry.WHITE));
+        var surface = buffers;
         PathRibbon.emit(surface, matrix, 1, 1, 1, t -> {
             Vec3 point = t == 0 ? Vec3.ZERO : span;
             return new PathRibbon.Section(new PathRibbon.Edge(point.subtract(across), shade, alpha),
@@ -169,8 +168,8 @@ final class InkScreens {
         return VisualMath.mixRgb(rgb, 0xFFF2DA, .56f);
     }
 
-    /** Interrupted twists on the contact sphere distinguish 缚 from the continuous ribs of 屏. */
-    private static void snares(Frame frame, BufferSource buffers, Matrix4f matrix, Vec3 at, float radius, float age,
+    /** Interrupted twists on the contact sphere distinguish 缂?from the continuous ribs of 灞? */
+    private static void snares(VisualPipelineFrame frame, com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry.Sink buffers, Matrix4f matrix, Vec3 at, float radius, float age,
                                float alpha, int rgb, boolean dark, float detail) {
         InkFields.groundArc(frame, buffers, matrix, at, radius, .109f, alpha, rgb, dark, 0, 360, detail);
         var paint = InkBrush.Paint.from(rgb);
@@ -254,13 +253,13 @@ final class InkScreens {
         }
     }
 
-    private static void shell(Frame frame, BufferSource buffers, Matrix4f matrix, Vec3 at, float radius, float age, float alpha,
+    private static void shell(VisualPipelineFrame frame, com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry.Sink buffers, Matrix4f matrix, Vec3 at, float radius, float age, float alpha,
                               int rgb, boolean dark, float detail) {
         InkFields.groundArc(frame, buffers, matrix, at, radius, .085f, alpha, rgb, dark, 0, 360, detail);
         int meridians = detail > .5f ? 3 : 2;
         int lit = highlight(rgb);
         int shade = VisualMath.mixRgb(rgb, 0x13162C, dark ? .15f : .58f);
-        var front = buffers.getBuffer(EnergyRenderTypes.material(VisualMaterials.PULSE_FRONT, EnergyGeometry.WHITE));
+        var front = buffers;
         // The full sphere can be seen from below. Avoid painting a solid lid or duplicating the equator.
         for (int i = 0; i < meridians; i++) {
             var rib = new Matrix4f(matrix).rotateY(i * (float)Math.PI / meridians);
@@ -317,7 +316,7 @@ final class InkScreens {
         }
     }
 
-    private static void ripple(BufferSource buffers, Matrix4f face, float p, int rgb, boolean dark,
+    private static void ripple(com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry.Sink buffers, Matrix4f face, float p, int rgb, boolean dark,
                                boolean spent, float detail) {
         float alpha = 1 - p * p;
         float radius = .065f + p * (2 - p) * (spent ? .66f : .43f);

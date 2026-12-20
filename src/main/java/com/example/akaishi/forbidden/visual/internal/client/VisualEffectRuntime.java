@@ -316,7 +316,7 @@ public final class VisualEffectRuntime {
 
         void draw(ResourceLocation id, ResourceLocation texture, Map<String, Float> overrides,
                   boolean smooth, Consumer<Sink> emit) {
-            if (!GeometryPass.tryEffect(pass, id, texture, overrides, smooth, emit::accept)) {
+            if (!GeometryPass.tryEffect(pass, id, texture, overrides, smooth, writer -> emit.accept((matrix, x, y, z, u, v, r, g, b, a) -> writer.vertex(matrix, x, y, z, u, v, r, g, b, a)))) {
                 throw new IllegalStateException("Visual effect material is unavailable: " + id);
             }
         }

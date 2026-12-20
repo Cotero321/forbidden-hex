@@ -28,6 +28,7 @@ public final class AkaishiMagicParticleProviders {
 
     @SubscribeEvent
     public static void onRegisterProviders(RegisterParticleProvidersEvent event) {
+        com.example.akaishi.forbidden.visual.api.client.particle.ParticleGraphBatch.register();
         event.registerSpriteSet(com.example.akaishi.forbidden.magic.particle.AkaishiMagicParticles.mote().get(), MoteParticle.Provider::new);
         event.registerSpriteSet(com.example.akaishi.forbidden.magic.particle.AkaishiMagicParticles.photon().get(), PhotonParticle.Provider::new);
         event.registerSpriteSet(com.example.akaishi.forbidden.magic.particle.AkaishiMagicParticles.glow().get(),

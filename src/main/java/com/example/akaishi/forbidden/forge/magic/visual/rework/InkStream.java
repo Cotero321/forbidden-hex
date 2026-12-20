@@ -5,11 +5,10 @@ import com.example.akaishi.forbidden.forge.magic.visual.SpellVfx;
 import com.example.akaishi.forbidden.magic.rework.ReworkWordCatalog.WordKey;
 import com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry;
 import com.example.akaishi.forbidden.visual.api.client.geometry.PathRibbon;
-import com.example.akaishi.forbidden.visual.api.client.render.EnergyRenderTypes;
-import com.example.akaishi.forbidden.visual.api.client.render.PostCompositeLayer.Frame;
+import com.example.akaishi.forbidden.visual.api.client.pipeline.VisualPipelineFrame;
 import com.example.akaishi.forbidden.visual.api.math.FxEnvelope;
 import com.example.akaishi.forbidden.visual.api.math.VisualMath;
-import net.minecraft.client.renderer.MultiBufferSource.BufferSource;
+import com.example.akaishi.forbidden.visual.api.client.pipeline.GeometryPass;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 
@@ -19,7 +18,7 @@ import static com.example.akaishi.forbidden.forge.magic.visual.rework.InkBrush.*
 final class InkStream {
     private InkStream() {}
 
-    static void pulse(Frame frame, BufferSource buffers, ReworkFxDirector.Cue cue, Vec3 start,
+    static void pulse(VisualPipelineFrame frame, com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry.Sink buffers, ReworkFxDirector.Cue cue, Vec3 start,
                       float age, float detail, WordKey delivery) {
         var e = cue.event();
         Vec3 span = start.subtract(e.b());
@@ -135,7 +134,7 @@ final class InkStream {
                 else InkLeaf.LANCE.stamp(veil,drift,s * 5,s * 2.4f,paint.silk(),lit,fade);
             }
         }
-        var brush = buffers.getBuffer(EnergyRenderTypes.material(ForbiddenVisualMaterials.INK_TRACE, EnergyGeometry.WHITE));
+        var brush = buffers;
         for (int layer = 0; layer < 2; layer++) {
             boolean light = layer == 1;
             PathRibbon.emit(brush, pose, slices, 1, 1, u -> {
@@ -164,7 +163,7 @@ final class InkStream {
         // is accented separately by the receipt, never by a second star in midair.
         if (flow) {
             if (fine) {
-                var strip = buffers.getBuffer(EnergyRenderTypes.glow(SpellVfx.GLOW));
+                var strip = buffers;
                 PathRibbon.emit(strip,pose,slices,1,1.0 / (length * spanWidth),u -> {
                     double t = breakOff + spanWidth * u;
                     Vec3 at = span.scale(1 - t);

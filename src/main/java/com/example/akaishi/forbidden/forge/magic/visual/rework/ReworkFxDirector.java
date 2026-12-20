@@ -1,4 +1,5 @@
 package com.example.akaishi.forbidden.forge.magic.visual.rework;
+import com.example.akaishi.forbidden.visual.api.client.pipeline.VisualPipelineFrame;
 
 import com.example.akaishi.forbidden.visual.api.client.ClientVisualBudget;
 import com.example.akaishi.forbidden.magic.rework.ReworkCastFx;
@@ -6,16 +7,10 @@ import com.example.akaishi.forbidden.magic.rework.ReworkWordCatalog.WordKey;
 import com.example.akaishi.forbidden.magic.rework.ReworkFxCore;
 import com.example.akaishi.forbidden.magic.rework.ReworkFxDescriptor;
 import com.example.akaishi.forbidden.wand.WandItem;
-import com.example.akaishi.forbidden.sound.SpellSoundEvent;
-import com.example.akaishi.forbidden.sound.SpellSoundEvents;
-import net.minecraft.world.InteractionHand;
-import com.mojang.blaze3d.vertex.BufferBuilder;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.ResourceLocation;
-import com.example.akaishi.forbidden.visual.api.client.render.PostComposite;
-import com.example.akaishi.forbidden.visual.api.client.render.PostCompositeLayer;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.renderer.MultiBufferSource;
+import com.example.akaishi.forbidden.visual.api.client.pipeline.GeometryPass;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.world.entity.LivingEntity;
@@ -27,6 +22,9 @@ import java.util.ArrayDeque;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.UUID;
+import com.example.akaishi.forbidden.visual.api.client.pipeline.VisualRenderGraph;
+import com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry;
+import com.example.akaishi.forbidden.visual.api.client.render.VisualMaterials;
 
 public final class ReworkFxDirector {
     private record Cached(CompoundTag key, ReworkFxDescriptor value) {}
@@ -45,7 +43,6 @@ public final class ReworkFxDirector {
             return false;
         }
     }
-    private record LegacyCast(InteractionHand hand, Style style, long seen) {}
     private record PendingSound(ReworkCastFx event, ReworkFxDescriptor descriptor, int delay) {}
     private record FlightKey(UUID session, int pulse, int branch) {}
     record Cue(ReworkCastFx event, Style style, int ticks, int delay, InkFlight.LaunchTrace launchTrace, InkSweep.Span sweep, InkBlast blast) {
@@ -96,8 +93,6 @@ public final class ReworkFxDirector {
     private static final ArrayDeque<PendingSound> PENDING_SOUNDS = new ArrayDeque<>();
     private static final String CHANNEL = "rework_cue";
     private static final String FLIGHT_CHANNEL = "rework_projectile";
-    private static final LinkedHashMap<UUID,LegacyCast> LEGACY = new LinkedHashMap<>();
-    private static final MultiBufferSource.BufferSource BUFFERS = MultiBufferSource.immediate(new BufferBuilder(4096));
     private static ClientLevel world;
 
     private ReworkFxDirector() {}
@@ -120,53 +115,16 @@ public final class ReworkFxDirector {
         return null;
     }
 
-    public static void registerLegacyPhases() {
-        // The retained legacy phase transport supplies visuals only; synthesized audio is retired.
-        SpellSoundEvents.registerClient(ReworkFxDirector::legacyPhase);
-    }
-
-    private static void legacyPhase(SpellSoundEvent packet) {
-        var level=sync();
-        if (level==null || !level.dimension().location().equals(packet.dimension())) return;
-        var id=packet.instance();
-        var cast=LEGACY.get(id);
-        long now=level.getGameTime();
-        if (packet.phase()==SpellSoundEvent.Phase.END || packet.phase()==SpellSoundEvent.Phase.INTERRUPT) {
-            LEGACY.remove(id);
-            boolean interrupted=packet.phase()==SpellSoundEvent.Phase.INTERRUPT;
-            CUES.removeIf(cue -> cue.event().session().equals(id) && (interrupted || cue.event().phase()==ReworkCastFx.Phase.CHARGE));
-            if (interrupted && cast!=null && level.getEntity(packet.anchor()) instanceof LivingEntity caster)
-                legacyCue(packet,cast,caster,ReworkCastFx.Phase.FAIL,now,6);
-            return;
-        }
-        if (!(level.getEntity(packet.anchor()) instanceof LivingEntity caster)) return;
-        boolean charging=packet.phase()==SpellSoundEvent.Phase.CHARGE && packet.phaseEnd()>now;
-        boolean paid=packet.phase()==SpellSoundEvent.Phase.RELEASE || packet.phase()==SpellSoundEvent.Phase.SEGMENT;
-        if (cast==null && (charging || paid) && caster.isUsingItem() && caster.getUseItem().getItem() instanceof WandItem) {
-            var visual=packet.visual();
-            var style=new Style(null,visual.inkRgb(),WandItem.tipId(caster.getUseItem()),visual.deliveryId(),visual.sourceId(),visual.inkId(),List.of());
-            cast=new LegacyCast(caster.getUsedItemHand(),style,now);
-            LEGACY.put(id,cast);
-            trim(LEGACY,128);
-            if (charging) legacyCue(packet,cast,caster,ReworkCastFx.Phase.CHARGE,now,(int)Math.min(600,packet.phaseEnd()-now));
-        }
-        if (cast!=null && paid) {
-            CUES.removeIf(cue -> cue.event().session().equals(id) && cue.event().phase()==ReworkCastFx.Phase.CHARGE);
-            legacyCue(packet,cast,caster,ReworkCastFx.Phase.COMMIT,now,4);
-        }
-    }
-
-    private static void legacyCue(SpellSoundEvent packet,LegacyCast cast,LivingEntity caster,ReworkCastFx.Phase phase,long now,int ticks) {
-        var wand=caster.getItemInHand(cast.hand());
-        if (!(wand.getItem() instanceof WandItem) || !cast.style().tip().equals(WandItem.tipId(wand))) return;
-        var event=new ReworkCastFx(packet.instance(),1,phase,now,packet.anchor(),cast.hand(),packet.position(),packet.position(),
-                -1,0,0,0,(short)com.example.akaishi.forbidden.magic.rework.ReworkCastSessions.Stop.RELEASED.ordinal());
-        add(new Cue(event,cast.style(),ticks,0));
-    }
-
     public static void register() {
-        PostComposite.registerWorld(new ResourceLocation("forbidden_hex", "word_magic"),
-                () -> sync() != null && (!CUES.isEmpty() || !FLIGHTS.isEmpty()), ReworkFxDirector::draw);
+        var graph = VisualRenderGraph.<VisualPipelineFrame>builder()
+                .resource(VisualRenderGraph.HOST_OUTPUT, VisualRenderGraph.ResourceKind.EXTERNAL)
+                .pass("rework_visuals", pass -> draw(pass.frame(), pass),
+                        VisualRenderGraph.ResourceUse.write(VisualRenderGraph.HOST_OUTPUT))
+                .compile();
+        com.example.akaishi.forbidden.visual.api.client.pipeline.VisualPipeline.registerWorld(
+                new ResourceLocation("forbidden_hex", "word_magic"),
+                () -> sync() != null && (!CUES.isEmpty() || !FLIGHTS.isEmpty()),
+                frame -> graph);
         ReworkCastFx.listen(ReworkFxDirector::accept, ReworkFxDirector::seed);
         MinecraftForge.EVENT_BUS.addListener(ReworkFxDirector::tick);
         MinecraftForge.EVENT_BUS.addListener(ReworkFxDirector::logout);
@@ -362,14 +320,14 @@ public final class ReworkFxDirector {
         ClientVisualBudget.reportActive(CHANNEL, CUES.size());
         ClientVisualBudget.reportActive(FLIGHT_CHANNEL, FLIGHTS.size());
         SESSIONS.values().removeIf(session -> now-session.seen()>600);
-        LEGACY.values().removeIf(cast -> now-cast.seen()>600);
     }
 
-    private static void draw(PostCompositeLayer.Frame frame) {
+    private static void draw(VisualPipelineFrame frame,
+                             VisualRenderGraph.PassContext<VisualPipelineFrame> pass) {
         if (sync()!=frame.level() || CUES.isEmpty() && FLIGHTS.isEmpty()) return;
-        try {
+        java.util.function.Consumer<EnergyGeometry.Sink> emit = buffers -> {
             double gameTime=world.getGameTime()+(double)frame.partialTick();
-            for (var track:FLIGHTS.values()) track.paint(frame,BUFFERS,gameTime);
+            for (var track:FLIGHTS.values()) track.paint(frame,buffers,gameTime);
             for (var cue:CUES) {
                 float age=world.getGameTime()-cue.event().worldTick()-cue.delay()+frame.partialTick();
                 // A confirmed clip replaces an already armed line immediately. A one-tick client
@@ -377,11 +335,11 @@ public final class ReworkFxDirector {
                 if (age < 0 && cue.event().phase() == ReworkCastFx.Phase.ARM
                         && cue.event().targetId() == ReworkCastFx.FIELD_GEOMETRY && cue.event().amountRatio() > 0)
                     age = 0;
-                if (age>=0 && age<cue.ticks()) ReworkDirectVisuals.paint(world,frame,BUFFERS,cue,age);
+                if (age>=0 && age<cue.ticks()) ReworkDirectVisuals.paint(world,frame,buffers,cue,age);
             }
-        } finally {
-            BUFFERS.endBatch();
-        }
+        };
+        GeometryPass.drawEnergy(pass, VisualMaterials.EMISSIVE, EnergyGeometry.WHITE,
+                writer -> emit.accept(writer));
     }
 
     private static ClientLevel sync() {
@@ -399,7 +357,6 @@ public final class ReworkFxDirector {
         CUES.clear();
         FLIGHTS.clear();
         PENDING_SOUNDS.clear();
-        LEGACY.clear();
         ClientVisualBudget.reportActive(CHANNEL, 0);
         ClientVisualBudget.reportActive(FLIGHT_CHANNEL, 0);
         world=level;

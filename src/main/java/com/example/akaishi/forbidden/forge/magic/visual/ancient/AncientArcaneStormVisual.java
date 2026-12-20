@@ -1,26 +1,18 @@
 package com.example.akaishi.forbidden.forge.magic.visual.ancient;
 
 import com.example.akaishi.forbidden.forge.client.visual.ForbiddenVisualMaterials;
-import com.example.akaishi.forbidden.forge.client.visual.ForbiddenVisualShaders;
 import com.example.akaishi.forbidden.magic.ancient.AncientFields.Cue;
 import com.example.akaishi.forbidden.magic.ancient.AncientSpellFx;
 import com.example.akaishi.forbidden.magic.particle.AkaishiMagicParticles;
 import com.example.akaishi.forbidden.magic.table.MagicInkTable;
 import com.example.akaishi.forbidden.magic.visual.SpellCarrierForm;
-import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.example.akaishi.forbidden.visual.api.client.ClientVisualBudget;
 import com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry;
-import com.example.akaishi.forbidden.visual.api.client.render.ClientVisualShaders;
-import com.example.akaishi.forbidden.visual.api.client.render.EnergyRenderTypes;
 import com.example.akaishi.forbidden.visual.api.trail.VisualTrail;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
-import com.example.akaishi.forbidden.visual.api.client.render.PostCompositeLayer;
+import com.example.akaishi.forbidden.visual.api.client.pipeline.VisualPipelineFrame;
 import org.joml.Matrix4f;
 
 import java.util.ArrayList;
@@ -39,7 +31,7 @@ import java.util.Random;
  * <p>回退：着色器不可用时调用原 {@link AncientGroundRecipes#paint} 与原地痕管体，画面同第01轮前（结束即消失）。
  * 预算：细节 ≤ .5 无涡柱、闪光无分支；&lt; .72 涡柱分段减少、闪光无分支；粒子同第01轮前。
  */
-final class AncientArcaneStormVisual implements AncientFxDirector.Effect {
+final class AncientArcaneStormVisual implements AncientFxDirector.GraphEffect {
     private static final Vec3 UP = new Vec3(0, 1, 0);
     private static final float GROUND = .06f;
     /** 场每 3t 刷新一次；超过这么久没有刷新视为断线 */
@@ -117,7 +109,7 @@ final class AncientArcaneStormVisual implements AncientFxDirector.Effect {
     }
 
     @Override
-    public void render(ClientLevel level, PostCompositeLayer.Frame frame, MultiBufferSource.BufferSource buffers) {
+    public void render(ClientLevel level, VisualPipelineFrame frame, AncientPass pass) {
         if (event == null || cue == null) return;
         float partial = frame.partialTick();
         double now = level.getGameTime() + partial;
@@ -126,71 +118,43 @@ final class AncientArcaneStormVisual implements AncientFxDirector.Effect {
         Vec3 camera = frame.camera().getPosition();
         float detail = ClientVisualBudget.detailScale(level, event.nearest(camera));
         if (detail <= 0) return;
-        boolean custom = ClientVisualShaders.available(ForbiddenVisualShaders.ARCANE_STORM);
         Matrix4f view = new Matrix4f(frame.poseStack().last().pose());
         if (cue == Cue.FIELD_PULSE) {
             if (elapsed >= PULSE_TICKS) return;
-            if (custom) pulse(buffers, view, camera, elapsed);
-            else fallback(level, frame, buffers, event.a(), elapsed, detail, camera, partial);
+            pass.material(ForbiddenVisualMaterials.STORM_PULSE, out -> pulse(out, view, camera, elapsed));
             return;
         }
         float close = stop == Long.MAX_VALUE ? 0 : Mth.clamp((float) (now - stop) / CLOSE_TICKS, 0, 1);
         if (close >= 1 || stop == Long.MAX_VALUE && elapsed >= FIELD_TICKS) return;
         Vec3 origin = previous.lerp(event.a(), Mth.clamp(elapsed / 3, 0, 1));
-        if (!custom) {
-            if (stop == Long.MAX_VALUE) fallback(level, frame, buffers, origin, elapsed, detail, camera, partial);
-            return;
-        }
         float age = (event.flags() & 65535) + elapsed;
         float open = smooth(age / 8f) * (1 - smooth(close));
         if (open <= .005f) return;
-        field(buffers, view, camera, origin, age, open, detail, level.getGameTime(), partial);
+        field(pass, view, camera, origin, age, open, detail, level.getGameTime(), partial);
     }
 
     // ==================== 原版回退 ====================
 
-    private void fallback(ClientLevel level, PostCompositeLayer.Frame frame, MultiBufferSource buffers, Vec3 origin,
-                          float elapsed, float detail, Vec3 camera, float partial) {
-        PoseStack pose = frame.poseStack();
-        pose.pushPose();
-        try {
-            pose.translate(origin.x - camera.x, origin.y - camera.y, origin.z - camera.z);
-            var brush = new AncientFieldBrush(pose, buffers, ink, detail, frame.camera().rotation());
-            float age = (event.flags() & 65535) + elapsed;
-            AncientGroundRecipes.paint(brush, event, cue, age, elapsed);
-            if (cue == Cue.FIELD) {
-                Vec3 last = null;
-                for (var sample : trail.samples()) {
-                    float fade = 1 - (level.getGameTime() - sample.tick() + partial) / TRAIL_TICKS;
-                    Vec3 next = sample.position().subtract(origin);
-                    if (last != null && fade > 0) brush.tube(last, next, .012f, .2f * fade, brush.rim, .52f * fade);
-                    last = next;
-                }
-            }
-        } finally {
-            pose.popPose();
-        }
-    }
-
     // ==================== 场 ====================
 
-    private void field(MultiBufferSource buffers, Matrix4f view, Vec3 camera, Vec3 origin, float age, float open,
+    private void field(AncientPass pass, Matrix4f view, Vec3 camera, Vec3 origin, float age, float open,
                        float detail, long tick, float partial) {
         float radius = event.p0();
         Vec3 center = origin.add(0, GROUND, 0);
         float spin = (float) (event.instance() * .37);
-        groundQuad(buffers.getBuffer(material(ForbiddenVisualMaterials.STORM_FIELD)), view, camera, center,
-                radius / DISC_RING * (.7f + .3f * open), spin, .85f * open, ink);
-        trailRibbon(buffers.getBuffer(material(ForbiddenVisualMaterials.STORM_TRAIL)), view, camera, origin, tick,
-                partial, .55f * open);
-        if (detail > .5f) column(buffers.getBuffer(material(ForbiddenVisualMaterials.STORM_COLUMN)), view, camera,
-                center, age, .5f * open, detail, ink);
-        bolts(buffers.getBuffer(material(ForbiddenVisualMaterials.STORM_BOLT)), view, camera, center, radius, age,
-                open, detail);
+        pass.material(ForbiddenVisualMaterials.STORM_FIELD, out -> groundQuad(out, view, camera, center,
+                radius / DISC_RING * (.7f + .3f * open), spin, .85f * open, ink));
+        pass.material(ForbiddenVisualMaterials.STORM_TRAIL, out -> trailRibbon(out, view, camera, origin, tick,
+                partial, .55f * open));
+        if (detail > .5f) pass.material(ForbiddenVisualMaterials.STORM_COLUMN, out -> column(out, view, camera,
+                center, age, .5f * open, detail, ink));
+        pass.material(ForbiddenVisualMaterials.STORM_BOLT, out -> bolts(out, view, camera, center, radius, age,
+                open, detail));
+        pass.glass(out -> AncientTempest.cyclone(AncientInlay.at(out, view, camera, center, detail), age, open, spin, ink));
     }
 
     /** 贴地方片，UV 0..1，按实例转一个固定角度，让多个风暴的旋臂不同相。 */
-    private static void groundQuad(VertexConsumer out, Matrix4f view, Vec3 camera, Vec3 center, float half, float spin,
+    private static void groundQuad(EnergyGeometry.Sink out, Matrix4f view, Vec3 camera, Vec3 center, float half, float spin,
                                    float alpha, int rgb) {
         if (half <= .01f || alpha <= .005f) return;
         Vec3 ex = new Vec3(Math.cos(spin), 0, Math.sin(spin)).scale(half);
@@ -202,7 +166,7 @@ final class AncientArcaneStormVisual implements AncientFxDirector.Effect {
     }
 
     /** 涡柱：底 r .9、顶 r 1.5、高 2.4 的漏斗光带，顶端轻摆；U 绕圈 0..4，V 高度；近相机淡出。 */
-    private static void column(VertexConsumer out, Matrix4f view, Vec3 camera, Vec3 center, float age, float alpha,
+    private static void column(EnergyGeometry.Sink out, Matrix4f view, Vec3 camera, Vec3 center, float age, float alpha,
                                float detail, int rgb) {
         if (alpha <= .005f) return;
         int segments = detail < .72f ? 16 : 24;
@@ -223,7 +187,7 @@ final class AncientArcaneStormVisual implements AncientFxDirector.Effect {
     }
 
     /** 地痕：服务端历史位置 + 当前插值位置的贴地流纹带，宽 .4，每点按年龄 20t 淡出。 */
-    private void trailRibbon(VertexConsumer out, Matrix4f view, Vec3 camera, Vec3 origin, long tick, float partial,
+    private void trailRibbon(EnergyGeometry.Sink out, Matrix4f view, Vec3 camera, Vec3 origin, long tick, float partial,
                              float alpha) {
         List<Vec3> points = new ArrayList<>();
         List<Float> fades = new ArrayList<>();
@@ -266,7 +230,7 @@ final class AncientArcaneStormVisual implements AncientFxDirector.Effect {
      * 折线闪光：每 6t 一个时间窗，前 3t 可见；起点、方向、长度（1–2 格）与折点按实例和窗口序号确定，
      * 同一窗口内各帧一致。细节 ≥ .72 再加一条短分支。
      */
-    private void bolts(VertexConsumer out, Matrix4f view, Vec3 camera, Vec3 center, float radius, float age,
+    private void bolts(EnergyGeometry.Sink out, Matrix4f view, Vec3 camera, Vec3 center, float radius, float age,
                        float open, float detail) {
         int window = (int) Math.floor(age / 6);
         float phase = age - window * 6;
@@ -301,17 +265,17 @@ final class AncientArcaneStormVisual implements AncientFxDirector.Effect {
     // ==================== 脉冲 ====================
 
     /** 伤害脉冲：冲击环由 .28R 外扩到 1.15R，10t 淡出（与第01轮前的扩张节奏相同）。 */
-    private void pulse(MultiBufferSource buffers, Matrix4f view, Vec3 camera, float elapsed) {
+    private void pulse(EnergyGeometry.Sink out, Matrix4f view, Vec3 camera, float elapsed) {
         float fade = Math.max(0, 1 - elapsed / PULSE_TICKS);
         float radius = event.p0() * (.28f + .87f * (1 - fade));
-        groundQuad(buffers.getBuffer(material(ForbiddenVisualMaterials.STORM_PULSE)), view, camera,
+        groundQuad(out, view, camera,
                 event.a().add(0, GROUND + .02, 0), radius / PULSE_RING, (float) (event.instance() * .5), .82f * fade, ink);
     }
 
     // ==================== 条带与工具 ====================
 
     /** 面向相机的条带；U = 沿线米数，V = 横向 0..1；两端收细，远处不细于约 1 像素。 */
-    private static void ribbon(VertexConsumer out, Matrix4f view, Vec3 camera, Vec3[] points, float width, int rgb,
+    private static void ribbon(EnergyGeometry.Sink out, Matrix4f view, Vec3 camera, Vec3[] points, float width, int rgb,
                                float alpha) {
         int n = points.length - 1;
         if (n < 1 || alpha <= .005f) return;
@@ -340,11 +304,7 @@ final class AncientArcaneStormVisual implements AncientFxDirector.Effect {
         }
     }
 
-    private static RenderType material(ResourceLocation id) {
-        return EnergyRenderTypes.material(id, EnergyGeometry.WHITE);
-    }
-
-    private static void emit(VertexConsumer out, Matrix4f view, Vec3 camera, Vec3 point, float u, float v, int rgb,
+    private static void emit(EnergyGeometry.Sink out, Matrix4f view, Vec3 camera, Vec3 point, float u, float v, int rgb,
                              float alpha) {
         EnergyGeometry.vertex(out, view, (float) (point.x - camera.x), (float) (point.y - camera.y),
                 (float) (point.z - camera.z), u, v, red(rgb), green(rgb), blue(rgb), Mth.clamp(alpha, 0, 1));

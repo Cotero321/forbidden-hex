@@ -1,11 +1,7 @@
 package com.example.akaishi.forbidden.forge.magic.visual.ancient;
 
-import com.example.akaishi.forbidden.forge.client.visual.SpellLightNodes;
 import com.example.akaishi.forbidden.magic.ancient.AncientFields.Cue;
 import com.example.akaishi.forbidden.magic.ancient.AncientSpellFx;
-import com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry;
-import com.example.akaishi.forbidden.forge.magic.visual.SpellImpactVfx;
-import com.example.akaishi.forbidden.magic.visual.SpellVisual;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 
@@ -13,8 +9,6 @@ import static com.example.akaishi.forbidden.forge.magic.visual.ancient.AncientFi
 import static com.example.akaishi.forbidden.magic.ancient.AncientSpell.*;
 
 final class AncientActionRecipes {
-    private static final SpellVisual CURSE = SpellVisual.assemble(null, "instant", KILLING_CURSE.ink(),
-            KILLING_CURSE.source().id(), 1, .6f, 1, java.util.List.of());
     private AncientActionRecipes() { }
 
     static void paint(AncientFieldBrush brush, AncientSpellFx event, Cue cue, float age, Vec3 outlet, Vec3 end) {
@@ -24,8 +18,13 @@ final class AncientActionRecipes {
                 Vec3 normal = end.normalize();
                 brush.arc(normal.scale(.02), normal, size, size, 0, 360, .38f * (1 - age / 12), brush.rim);
             }
-            case SOUL_RISE -> SpellLightNodes.paint(event, SpellLightNodes.Style.NODE, brush.pose, brush.buffers,
-                    UP.scale(age * .1), brush.facing, .34f, 1.4f, .65f * (1 - age / 20), brush.rim);
+            case SOUL_RISE -> {
+                float fade = Math.max(0, 1 - age / 20);
+                Vec3 center = UP.scale(age * .1);
+                brush.orb(center, .16f + .12f * fade, .19f + .15f * fade, age * .08f, .72f * fade, brush.rim);
+                brush.arc(center, UP, .28f + .06f * (float) Math.sin(age * .35), .025f,
+                        age * 8, 180, .6f * fade, CORE);
+            }
             case HEAL -> {
                 float progress = Mth.clamp(age / 12, 0, 1);
                 brush.ring(UP.scale(.06 + progress * end.y), .6f * (1 - progress) + .15f, .06f, .65f * (1 - age / 14), brush.rim);
@@ -74,8 +73,7 @@ final class AncientActionRecipes {
                 if (outlet == null) return;
                 Vec3 axis = end.subtract(outlet).normalize();
                 float fade = 1 - age / 12;
-                if (brush.shaded) brush.glowTube(outlet, end, .08f * fade, .15f * fade, brush.rim, .8f * fade);
-                else brush.tube(outlet, end, .16f * fade, .30f * fade, brush.ink, .45f * fade);
+                brush.tube(outlet, end, .16f * fade, .30f * fade, brush.ink, .45f * fade);
                 double length = end.distanceTo(outlet);
                 for (int index = 0; index < 3; index++) {
                     double distance = age * 6 - index * 1.5;
@@ -101,33 +99,15 @@ final class AncientActionRecipes {
                     brush.orb(Vec3.ZERO, radius * progress, radius * .6f * progress, age * .06f, .3f * fade, brush.ink);
                 }
             }
-            case PURGE_FIELD, HEALING_BANE -> {
+            case HEALING_BANE -> {
                 float progress = Math.min(1, (age + 1) / 8);
                 float fade = Math.min(1, (14 - age) / 6);
                 Vec3 feet = UP.scale(.06);
                 brush.ring(feet, radius * progress, radius * progress, .16f * fade, brush.shade);
                 brush.ring(feet.add(0, .01, 0), radius * progress, .12f, .85f * fade, brush.rim);
-                if (event.spell() == HEALING_BANE) for (int index = 0; index < 6; index++)
-                    brush.crystal(radial(index * Math.PI / 3, radius * progress, .14), .06f, .13f, 45, brush.ink, .6f * fade);
+                AncientOmen.thorns(AncientInlay.local(brush.sink(), brush.matrix(), brush.detail),
+                            radius * progress, age, fade);
             }
-            case BLINK, SWAP -> {
-                teleport(brush, Vec3.ZERO, end, age);
-                if (event.spell() == SWAP) teleport(brush, end, Vec3.ZERO, age);
-                Vec3 side = side(end.normalize());
-                Vec3 previous = UP.scale(.9);
-                for (int index = 1; index <= 10; index++) {
-                    double fraction = index / 10d;
-                    Vec3 point = end.scale(fraction).add(0, .9, 0);
-                    if (event.spell() == BLINK) brush.crystal(point, .05f, .06f, 0, brush.rim, .6f * (1 - age / 6));
-                    else {
-                        Vec3 offset = side.scale(.6 * Math.sin(fraction * Math.PI));
-                        brush.tube(previous, point.add(offset), .03f, .03f, brush.rim, .7f * (1 - age / 6));
-                        brush.tube(end.add(0, 1.8, 0).subtract(previous), end.add(0, 1.8, 0).subtract(point.add(offset)), .03f, .03f, brush.ink, .7f * (1 - age / 6));
-                        previous = point.add(offset);
-                    }
-                }
-            }
-            case FRENZY_WAVE -> wave(brush, age, outlet, end);
             default -> { }
         }
     }
@@ -142,6 +122,7 @@ final class AncientActionRecipes {
         Vec3 span = outlet == null ? end : end.subtract(outlet);
         double length = span.length();
         if (length < 1e-4) return;
+        AncientDread.curse(brush, event, age, outlet, end);
         Vec3 axis = span.scale(1 / length), side = side(axis), up = axis.cross(side);
         float grow = Math.min(1, (age + 1) / 3);
         float tail = Mth.clamp((age - 5) / 4, 0, 1);
@@ -173,11 +154,10 @@ final class AncientActionRecipes {
             float hit = age - 3;
             brush.arc(end.subtract(axis.scale(.1)), axis, .25f + hit * .06f, .05f, 0, 360,
                     .7f * Math.max(0, 1 - hit / 8), brush.rim);
-            brush.pose.pushPose();
-            brush.pose.translate(end.x, end.y, end.z);
-            brush.pose.scale(1.5f, 1.5f, 1.5f);
-            SpellImpactVfx.paint(brush.pose, brush.buffers, CURSE, hit / 20, brush.facing, brush.detail);
-            brush.pose.popPose();
+            AncientInlay impact = AncientInlay.local(brush.sink(), brush.matrix(), brush.detail);
+            float flash = Math.max(0, 1 - hit / 20);
+            impact.solid().gem(end, end.add(axis.scale(.25)), side.scale(.19), up.scale(.19), .42,
+                    brush.rim, 0xf3eaff, .72f * flash);
         }
     }
 
@@ -197,50 +177,5 @@ final class AncientActionRecipes {
         brush.arc(end, axis, radius * (.3f + age / 10), .05f, 0, 360, .7f * fade, brush.rim);
     }
 
-    private static void teleport(AncientFieldBrush brush, Vec3 start, Vec3 end, float age) {
-        float fade = 1 - age / 6;
-        Vec3 eye = start.add(0, 1.8, 0), waist = start.add(.16 * fade, .9, 0);
-        brush.tube(start, waist, .015f, .12f * fade, brush.ink, .8f * fade);
-        brush.tube(waist, eye, .12f * fade, .015f, brush.rim, .8f * fade);
-        brush.ring(end.add(0, .06, 0), .3f + .7f * Math.min(1, age / 5), .05f, fade, brush.rim);
-        brush.tube(end, end.add(0, .3 * age, 0), .32f, .32f, brush.rim, .4f * fade);
-    }
-
     /** IV14 原版回退浪头；着色器路径见 {@link AncientFrenzyWaveVisual}。 */
-    static void wave(AncientFieldBrush brush, float age, Vec3 outlet, Vec3 end) {
-        Vec3 axis = end.normalize(), side = side(axis), up = side.cross(axis);
-        float reveal = AncientFrenzyWaveVisual.charge(brush, age, outlet);
-        if (reveal <= 0) return;
-        float run = Math.max(0, age - AncientFrenzyWaveVisual.CHARGE);
-        double travel = Math.min(end.length(), run);
-        float collapse = (float) Math.max(0, run - end.length()) / 6;
-        if (collapse >= 1) return;
-        float open = AncientFrenzyWaveVisual.opening(travel, end.length());
-        Vec3 center = AncientFrenzyWaveVisual.front(Vec3.ZERO, axis, travel, outlet, end.length());
-        if (brush.detail > .5f && travel > .05) {
-            Vec3 puddle = axis.scale(travel - Math.min(travel, .75)).add(up.scale(-.68));
-            brush.pose.pushPose();
-            brush.pose.translate(puddle.x, puddle.y, puddle.z);
-            var matrix = brush.pose.last().pose();
-            EnergyGeometry.texturedRibbon(brush.buffers.getBuffer(EnergyGeometry.energyType()), matrix,
-                    (float) axis.x, (float) axis.y, (float) axis.z, (float) side.x, (float) side.y, (float) side.z,
-                    (float) Math.min(travel * .5, .75), 1.8f * open, .2f * (1 - collapse) * open, .56f, .16f, .52f);
-            brush.pose.popPose();
-        }
-        for (int row = 0; row < (brush.detail <= .5f ? 2 : 3); row++) {
-            Vec3 previous = null;
-            for (int index = 0; index <= 8; index++) {
-                double across = (index - 4) / 4d;
-                double height = (1 - collapse) * (.5 - .3 * row + (.38 - .14 * row) * (1 - across * across) + .12 * Math.sin(across * 3.2 + age * .2));
-                Vec3 next = center.add(side.scale(across * (2 - .2 * row) * (.135 + .865 * open)))
-                        .add(up.scale((height - .62) * open))
-                        .add(axis.scale(Math.min(end.length() - travel, .35 * (1 - across * across) - row * .28) * open));
-                float width = (.22f - .035f * row) * (.32f + .68f * open);
-                if (previous != null) brush.tube(previous, next, width, width,
-                        row == 0 ? brush.rim : row == 1 ? brush.ink : brush.shade,
-                        (.7f - row * .22f) * (1 - collapse) * reveal);
-                previous = next;
-            }
-        }
-    }
 }

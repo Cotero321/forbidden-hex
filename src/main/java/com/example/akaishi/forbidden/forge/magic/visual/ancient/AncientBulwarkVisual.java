@@ -3,16 +3,13 @@ package com.example.akaishi.forbidden.forge.magic.visual.ancient;
 import com.example.akaishi.forbidden.block.AkaishiForbiddenBlocks;
 import com.example.akaishi.forbidden.visual.api.client.ClientVisualBudget;
 import com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry;
-import com.example.akaishi.forbidden.visual.api.client.render.EnergyRenderTypes;
 import com.example.akaishi.forbidden.magic.ancient.AncientSpellFx;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
-import com.example.akaishi.forbidden.visual.api.client.render.PostCompositeLayer;
+import com.example.akaishi.forbidden.visual.api.client.pipeline.VisualPipelineFrame;
 import org.joml.Matrix4f;
 
 import java.util.ArrayDeque;
@@ -20,7 +17,7 @@ import java.util.Deque;
 import com.example.akaishi.forbidden.visual.api.math.FxEnvelope;
 
 /** Paints both faces of the existing temporary blocks and reacts to authoritative blocked hits. */
-final class AncientBulwarkVisual implements AncientFxDirector.Effect {
+final class AncientBulwarkVisual implements AncientFxDirector.GraphEffect {
     private static final int BLOCKS = 15;
     private static final int IMPACT_TICKS = 11;
     private static final int SHATTER_TICKS = 12;
@@ -101,39 +98,37 @@ final class AncientBulwarkVisual implements AncientFxDirector.Effect {
         }
     }
 
-    @Override public void render(ClientLevel level, PostCompositeLayer.Frame frame, MultiBufferSource.BufferSource buffers) {
+    @Override public void render(ClientLevel level, VisualPipelineFrame frame, AncientPass pass) {
         if (origin == null) return;
         float age = level.getGameTime() - born + frame.partialTick();
         float remaining = expiry - level.getGameTime() - frame.partialTick();
         if (age < 0 || shatter == null && (visible == 0 || remaining <= 0)) return;
         float detail = ClientVisualBudget.detailScale(level, origin);
         if (detail <= 0) return;
-        var pose = frame.poseStack();
-        Vec3 relative = origin.subtract(frame.camera().getPosition());
-        pose.translate(relative.x, relative.y, relative.z);
-        var brush = new AncientFieldBrush(pose, buffers, CRYSTAL, detail, frame.camera().rotation());
-        if (shatter != null) {
-            shatter(brush, level.getGameTime() - shatter.tick() + frame.partialTick());
-            return;
-        }
-        Matrix4f matrix = pose.last().pose();
-        VertexConsumer lines = buffers.getBuffer(EnergyGeometry.energyType());
-
-        for (int sign = -1; sign <= 1; sign += 2) {
-            Vec3 normal = forward.scale(sign);
-            for (int index = 0; index < BLOCKS; index++) {
-                if ((visible & (1 << index)) == 0) continue;
-                int x = index / 3 - 2;
-                int y = index % 3;
-                panel(lines, matrix, normal, x, y, age, remaining, detail);
+        Vec3 camera = frame.camera().getPosition();
+        Matrix4f matrix = new Matrix4f(frame.poseStack().last().pose())
+                .translate((float) (origin.x - camera.x), (float) (origin.y - camera.y), (float) (origin.z - camera.z));
+        pass.facets(out -> {
+            if (shatter != null) {
+                shatter(out, matrix, level.getGameTime() - shatter.tick() + frame.partialTick(), detail);
+                return;
             }
-        }
-        for (Contact hit : hits) {
-            if (!level.hasChunkAt(hit.cell()) || !level.getBlockState(hit.cell()).is(AkaishiForbiddenBlocks.ANCIENT_BARRIER.get())) continue;
-            impact(lines, matrix, hit, level.getGameTime() - hit.tick() + frame.partialTick(), brush.segments);
-        }
-        if (detail > .5f && age < 11 && EnergyRenderTypes.flowEnabled()) {
-            VertexConsumer flow = buffers.getBuffer(EnergyRenderTypes.flow(EnergyGeometry.WHITE));
+            for (int sign = -1; sign <= 1; sign += 2) {
+                Vec3 normal = forward.scale(sign);
+                for (int index = 0; index < BLOCKS; index++) {
+                    if ((visible & (1 << index)) == 0) continue;
+                    int x = index / 3 - 2;
+                    int y = index % 3;
+                    panel(out, matrix, normal, x, y, age, remaining, detail);
+                }
+            }
+            int segments = detail > .72f ? 32 : detail > .5f ? 20 : 12;
+            for (Contact hit : hits) {
+                if (!level.hasChunkAt(hit.cell()) || !level.getBlockState(hit.cell()).is(AkaishiForbiddenBlocks.ANCIENT_BARRIER.get())) continue;
+                impact(out, matrix, hit, level.getGameTime() - hit.tick() + frame.partialTick(), segments);
+            }
+            AncientAegis.wall(AncientInlay.local(out, matrix, detail), across, forward, visible, age, remaining, integrity);
+            if (detail > .5f && age < 11) {
             for (int sign = -1; sign <= 1; sign += 2) {
                 for (int index = 0; index < BLOCKS; index++) {
                     if ((visible & (1 << index)) == 0) continue;
@@ -141,14 +136,15 @@ final class AncientBulwarkVisual implements AncientFxDirector.Effect {
                     int y = index % 3;
                     float lift = (age - Math.abs(x) * 1.1f) * .36f - .48f;
                     if (Math.abs(lift - y) > .47f) continue;
-                    ribbon(flow, matrix, forward.scale(sign), x - .46, lift, x + .46, lift,
+                    ribbon(out, matrix, forward.scale(sign), x - .46, lift, x + .46, lift,
                             .025, PALE, .38f, .517);
                 }
             }
-        }
+            }
+        });
     }
 
-    private void panel(VertexConsumer out, Matrix4f matrix, Vec3 normal, int x, int y, float age, float remaining, float detail) {
+    private void panel(EnergyGeometry.Sink out, Matrix4f matrix, Vec3 normal, int x, int y, float age, float remaining, float detail) {
         float localAge = age - Math.abs(x) * 1.1f - y * 1.55f;
         float sustain = FxEnvelope.smooth((remaining - y * 3f) / 10f);
         float alpha = FxEnvelope.smooth(localAge / 2.5f) * (.12f + .88f * sustain);
@@ -194,7 +190,7 @@ final class AncientBulwarkVisual implements AncientFxDirector.Effect {
         }
     }
 
-    private void diamond(VertexConsumer out, Matrix4f matrix, Vec3 normal, double x, double y,
+    private void diamond(EnergyGeometry.Sink out, Matrix4f matrix, Vec3 normal, double x, double y,
                          double w, double h, int color, float alpha, double inset) {
         ribbon(out, matrix, normal, x - w, y, x, y + h, .013, color, alpha, inset);
         ribbon(out, matrix, normal, x, y + h, x + w, y, .013, color, alpha, inset);
@@ -202,7 +198,7 @@ final class AncientBulwarkVisual implements AncientFxDirector.Effect {
         ribbon(out, matrix, normal, x, y - h, x - w, y, .013, color, alpha, inset);
     }
 
-    private void impact(VertexConsumer out, Matrix4f matrix, Contact hit, float age, int segments) {
+    private void impact(EnergyGeometry.Sink out, Matrix4f matrix, Contact hit, float age, int segments) {
         if (age < 0 || age >= IMPACT_TICKS) return;
         float fade = 1 - age / IMPACT_TICKS;
         Vec3 normal = hit.normal();
@@ -234,11 +230,12 @@ final class AncientBulwarkVisual implements AncientFxDirector.Effect {
         return BlockPos.containing(point.add(origin).subtract(normal.scale(.055))).equals(hit.cell());
     }
 
-    private void shatter(AncientFieldBrush brush, float age) {
+    private void shatter(EnergyGeometry.Sink out, Matrix4f matrix, float age, float detail) {
         if (age < 0 || age >= SHATTER_TICKS) return;
         float progress = age / SHATTER_TICKS;
         float alpha = 1 - FxEnvelope.smooth(progress);
-        int stride = brush.detail > .72f ? 1 : brush.detail > .5f ? 2 : 3;
+        int stride = detail > .72f ? 1 : detail > .5f ? 2 : 3;
+        AncientInlay facets = AncientInlay.local(out, matrix, detail);
         for (int index = 0; index < BLOCKS; index += stride) {
             if ((brokenCells & (1 << index)) == 0) continue;
             int x = index / 3 - 2;
@@ -249,13 +246,12 @@ final class AncientBulwarkVisual implements AncientFxDirector.Effect {
             Vec3 shard = local.add(across.scale(offset + x * progress * .20))
                     .add(shatter.normal().scale(.27 + progress * .72))
                     .add(0, .10 + age * (.047 + offset * .06) - .0074 * age * age, 0);
-            brush.crystal(shard, (.055f + (index % 3) * .022f) * alpha,
-                    (.22f + (index % 4) * .055f) * alpha, index * 37 + age * (12 + index % 7),
-                    index % 4 == 0 ? PALE : CRYSTAL, .84f * alpha);
+            facets.solid().gem(shard.add(0, -.12, 0), shard.add(0, .12, 0),
+                    across.scale((.055f + (index % 3) * .022f) * alpha),
+                    shatter.normal().scale(.045f * alpha), .45,
+                    index % 4 == 0 ? PALE : CRYSTAL, CRYSTAL, .84f * alpha);
         }
         if (Math.abs(shatter.normal().dot(forward)) > .9 && age < 5) {
-            VertexConsumer out = brush.buffers.getBuffer(EnergyGeometry.energyType());
-            Matrix4f matrix = brush.pose.last().pose();
             for (int index = 0; index < BLOCKS; index++) {
                 if ((brokenCells & (1 << index)) == 0) continue;
                 double x = index / 3 - 2;
@@ -266,7 +262,7 @@ final class AncientBulwarkVisual implements AncientFxDirector.Effect {
         }
     }
 
-    private void ribbon(VertexConsumer out, Matrix4f matrix, Vec3 normal, double x, double y, double x2, double y2,
+    private void ribbon(EnergyGeometry.Sink out, Matrix4f matrix, Vec3 normal, double x, double y, double x2, double y2,
                         double width, int color, float alpha, double depth) {
         double length = Math.hypot(x2 - x, y2 - y);
         double dx = -(y2 - y) * width / length;
@@ -277,14 +273,14 @@ final class AncientBulwarkVisual implements AncientFxDirector.Effect {
         quad(out, matrix, a.subtract(bias), b.subtract(bias), b.add(bias), a.add(bias), color, alpha);
     }
 
-    private static void quad(VertexConsumer out, Matrix4f matrix, Vec3 a, Vec3 b, Vec3 c, Vec3 d, int rgb, float alpha) {
+    private static void quad(EnergyGeometry.Sink out, Matrix4f matrix, Vec3 a, Vec3 b, Vec3 c, Vec3 d, int rgb, float alpha) {
         vertex(out, matrix, a, 0, 0, rgb, alpha);
         vertex(out, matrix, b, 1, 0, rgb, alpha);
         vertex(out, matrix, c, 1, 1, rgb, alpha);
         vertex(out, matrix, d, 0, 1, rgb, alpha);
     }
 
-    private static void vertex(VertexConsumer out, Matrix4f matrix, Vec3 point, float u, float v, int rgb, float alpha) {
+    private static void vertex(EnergyGeometry.Sink out, Matrix4f matrix, Vec3 point, float u, float v, int rgb, float alpha) {
         EnergyGeometry.vertex(out, matrix, (float) point.x, (float) point.y, (float) point.z, u, v,
                 (rgb >> 16 & 255) / 255f, (rgb >> 8 & 255) / 255f, (rgb & 255) / 255f, alpha);
     }

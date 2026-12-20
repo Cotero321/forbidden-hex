@@ -216,6 +216,7 @@ public final class ClientVisualSmokeTest {
             opaque.clear();
             checkMaterialBlend(VisualMaterials.PULSE_FRONT, texture, GL11.GL_ONE_MINUS_SRC_ALPHA);
             checkMaterialBlend(VisualMaterials.GLOW, texture, GL11.GL_ONE);
+            checkMaterialBlend(VisualMaterials.GLOW_ALPHA, texture, GL11.GL_ONE_MINUS_SRC_ALPHA);
             checkMaterialBlend(VisualMaterials.PULSE_FRONT, texture, GL11.GL_ONE_MINUS_SRC_ALPHA);
         } finally {
             RenderSystem.setShader(() -> previous);
@@ -232,7 +233,9 @@ public final class ClientVisualSmokeTest {
                 shader.apply();
                 require(GL11.glIsEnabled(GL11.GL_BLEND)
                                 && GL11.glGetInteger(GL14.GL_BLEND_SRC_RGB) == GL11.GL_SRC_ALPHA
-                                && GL11.glGetInteger(GL14.GL_BLEND_DST_RGB) == expectedDestination,
+                                && GL11.glGetInteger(GL14.GL_BLEND_DST_RGB) == expectedDestination
+                                && GL11.glGetInteger(GL14.GL_BLEND_SRC_ALPHA) == GL11.GL_ONE
+                                && GL11.glGetInteger(GL14.GL_BLEND_DST_ALPHA) == GL11.GL_ONE_MINUS_SRC_ALPHA,
                         "Shader application selected the wrong blend for " + material);
             } finally {
                 shader.clear();
@@ -435,6 +438,15 @@ public final class ClientVisualSmokeTest {
                         Map.of("GlowStrength", 1f), false,
                         w -> w.quad(new org.joml.Matrix4f().translation(-.75f, 0, 0), .2f, 0x80ffffff)),
                         "Additive energy layer missed the stream");
+                require(GeometryPass.tryEffect(pass, VisualMaterials.GLOW_ALPHA, white,
+                        Map.of("GlowStrength", 1f), false,
+                        w -> w.quad(new org.joml.Matrix4f().translation(0, -.75f, 0), .2f, 0x80ff0000)),
+                        "Alpha glow layer missed the stream");
+                com.example.akaishi.forbidden.visual.api.client.particle.ParticleGraphBatch.enqueue(
+                        (writer, pose, camera, partialTick) -> writer.quad(
+                                new org.joml.Matrix4f().translation(.75f, .75f, 0), .12f, 0x80ffffff));
+                require(com.example.akaishi.forbidden.visual.api.client.particle.ParticleGraphBatch.flush(pass),
+                        "Mod particle graph batch missed the native stream");
                 require(GeometryPass.tryEffect(pass, VisualMaterials.ASTRAL_FLOW, white, Map.of("Phase", .5f),
                         false, w -> w.quad(new org.joml.Matrix4f().translation(.75f, 0, 0), .1f, -1)),
                         "Astral layer missed the stream");
@@ -442,15 +454,30 @@ public final class ClientVisualSmokeTest {
                         false, w -> w.quad(new org.joml.Matrix4f().translation(0, .75f, 0), .2f, 0xffffffff)),
                         "Familiar soul layer missed the stream");
                 var emissivePixel = org.lwjgl.BufferUtils.createByteBuffer(4);
+                com.mojang.blaze3d.platform.GlStateManager._glBindFramebuffer(
+                        org.lwjgl.opengl.GL30.GL_READ_FRAMEBUFFER, target.frameBufferId);
                 GL11.glReadPixels(4, 4, 1, 1, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, emissivePixel);
-                require((emissivePixel.get(0) & 255) > 100 && (emissivePixel.get(1) & 255) < 10
-                        && (emissivePixel.get(2) & 255) < 10, "Emissive alpha material pixel mismatch");
+                int emissiveRed = emissivePixel.get(0) & 255, emissiveGreen = emissivePixel.get(1) & 255;
+                int emissiveBlue = emissivePixel.get(2) & 255, emissiveAlpha = emissivePixel.get(3) & 255;
+                require(emissiveRed > 100 && emissiveGreen < 10 && emissiveBlue < 10,
+                        "Emissive alpha material pixel mismatch " + emissiveRed + "/" + emissiveGreen
+                                + "/" + emissiveBlue + "/" + emissiveAlpha + " readFbo="
+                                + GL11.glGetInteger(org.lwjgl.opengl.GL30.GL_READ_FRAMEBUFFER_BINDING)
+                                + " drawFbo=" + GL11.glGetInteger(org.lwjgl.opengl.GL30.GL_DRAW_FRAMEBUFFER_BINDING));
                 var energyPixel = org.lwjgl.BufferUtils.createByteBuffer(4);
                 com.mojang.blaze3d.platform.GlStateManager._glBindFramebuffer(
                         org.lwjgl.opengl.GL30.GL_READ_FRAMEBUFFER, target.frameBufferId);
                 GL11.glReadPixels(4, 16, 1, 1, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, energyPixel);
                 require((energyPixel.get(0) & 255) > 110 && (energyPixel.get(1) & 255) > 110
                         && (energyPixel.get(2) & 255) > 110, "Additive material mix was not retained");
+                var alphaGlowPixel = org.lwjgl.BufferUtils.createByteBuffer(4);
+                com.mojang.blaze3d.platform.GlStateManager._glBindFramebuffer(
+                        org.lwjgl.opengl.GL30.GL_READ_FRAMEBUFFER, target.frameBufferId);
+                GL11.glReadPixels(16, 4, 1, 1, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, alphaGlowPixel);
+                require((alphaGlowPixel.get(0) & 255) > 100 && (alphaGlowPixel.get(1) & 255) < 10
+                                && (alphaGlowPixel.get(3) & 255) >= 120 && (alphaGlowPixel.get(3) & 255) <= 136,
+                        "Alpha glow coverage mismatch " + (alphaGlowPixel.get(0) & 255) + "/"
+                                + (alphaGlowPixel.get(1) & 255) + "/" + (alphaGlowPixel.get(3) & 255));
                 var pixel = org.lwjgl.BufferUtils.createByteBuffer(4);
                 com.mojang.blaze3d.platform.GlStateManager._glBindFramebuffer(
                         org.lwjgl.opengl.GL30.GL_READ_FRAMEBUFFER, target.frameBufferId);

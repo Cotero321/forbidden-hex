@@ -4,11 +4,11 @@ import com.example.akaishi.forbidden.magic.rework.ReworkCastFx;
 import com.example.akaishi.forbidden.magic.rework.ReworkCastFx.Phase;
 import com.example.akaishi.forbidden.magic.rework.ReworkWordCatalog.WordKey;
 import com.example.akaishi.forbidden.visual.api.client.geometry.PathRibbon;
-import com.example.akaishi.forbidden.visual.api.client.render.PostCompositeLayer.Frame;
+import com.example.akaishi.forbidden.visual.api.client.pipeline.VisualPipelineFrame;
 import com.example.akaishi.forbidden.visual.api.math.FxEnvelope;
 import com.example.akaishi.forbidden.visual.api.math.VisualMath;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.MultiBufferSource.BufferSource;
+import com.example.akaishi.forbidden.visual.api.client.pipeline.GeometryPass;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.HitResult;
@@ -50,7 +50,7 @@ final class InkContact {
         };
     }
 
-    static boolean paint(Frame frame, BufferSource buffers, ReworkFxDirector.Cue cue, float age, float detail,
+    static boolean paint(VisualPipelineFrame frame, com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry.Sink buffers, ReworkFxDirector.Cue cue, float age, float detail,
                          Vec3 returnTip) {
         var event = cue.event();
         if (event.phase() == Phase.RESISTED && (cue.style().delivery().equals(WordKey.PROJECT.label())
@@ -141,7 +141,7 @@ final class InkContact {
     }
 
     /** The fastening opens along a diagonal. Only an accepted break releases the two ends. */
-    private static void sever(BufferSource buffers, Matrix4f face, float p, float alpha, int rgb, float detail) {
+    private static void sever(com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry.Sink buffers, Matrix4f face, float p, float alpha, int rgb, float detail) {
         var paint = InkBrush.Paint.from(rgb);
         float draw = FxEnvelope.smooth(p * 3.73f);
         float snap = FxEnvelope.smooth((p - .26f)*2.03f);
@@ -170,11 +170,11 @@ final class InkContact {
     }
 
     /** A direct receipt can be inside the body. Lift only its flat mark onto the near skin. */
-    private static Matrix4f contactFace(Frame frame, ReworkCastFx event) {
+    private static Matrix4f contactFace(VisualPipelineFrame frame, ReworkCastFx event) {
         return contactFace(frame, event, event.b());
     }
 
-    static Matrix4f contactFace(Frame frame, ReworkCastFx event, Vec3 at) {
+    static Matrix4f contactFace(VisualPipelineFrame frame, ReworkCastFx event, Vec3 at) {
         var face = new Matrix4f(frame.poseStack().last().pose());
         if (frame.level().getEntity(event.targetId()) instanceof LivingEntity target
                 && !target.isInvisible() && !target.isCrouching() && !target.isRemoved()) {
@@ -194,8 +194,8 @@ final class InkContact {
         return face.rotate(frame.camera().rotation());
     }
 
-    /** Only for a paid 击 HIT. A physical stop or pierce on its own cannot create these splinters. */
-    private static void strike(Frame frame, BufferSource buffers, ReworkFxDirector.Cue cue, float age, float detail) {
+    /** Only for a paid 鍑?HIT. A physical stop or pierce on its own cannot create these splinters. */
+    private static void strike(VisualPipelineFrame frame, com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry.Sink buffers, ReworkFxDirector.Cue cue, float age, float detail) {
         var event = cue.event();
         var d = cue.style().descriptor();
         var shape = d.effects().get(event.effectIndex()).motif();
@@ -277,7 +277,7 @@ final class InkContact {
         }
     }
 
-    private static void deflect(Frame frame, BufferSource buffers, ReworkCastFx event, float t) {
+    private static void deflect(VisualPipelineFrame frame, com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry.Sink buffers, ReworkCastFx event, float t) {
         float skid = 1 - (1 - t) * (1 - t);
         float alpha = 1 - FxEnvelope.smooth((t - .32f) / .68f);
         var face = contactFace(frame,event);
@@ -291,7 +291,7 @@ final class InkContact {
     }
 
     /** A short fastening gesture, attached to the moving body. It never assumes a floor or an expiry. */
-    private static void bind(BufferSource buffers, Matrix4f base, float radius, float half, float p,
+    private static void bind(com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry.Sink buffers, Matrix4f base, float radius, float half, float p,
                              float alpha, float detail, int rgb) {
         var paint = InkBrush.Paint.from(rgb);
         var sheet = InkLeaf.motion(buffers);
@@ -364,7 +364,7 @@ final class InkContact {
     }
 
     /** Paid impact accent only. The hit receipt carries no information about the target's equipment. */
-    static void breach(Frame frame, BufferSource buffers, ReworkFxDirector.Cue cue, float age, float detail) {
+    static void breach(VisualPipelineFrame frame, com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry.Sink buffers, ReworkFxDirector.Cue cue, float age, float detail) {
         float p = age / Math.min(5, cue.ticks());
         if (p >= 1) return;
         var d = cue.style().descriptor();
@@ -394,7 +394,7 @@ final class InkContact {
         }
     }
 
-    private static void siphon(Frame frame, BufferSource buffers, ReworkCastFx event,
+    private static void siphon(VisualPipelineFrame frame, com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry.Sink buffers, ReworkCastFx event,
                                float p, float alpha, int rgb, int edge, Vec3 returnTip, float detail) {
         var base = frame.poseStack().last().pose();
         var seal = contactFace(frame,event).rotateZ(.53f*(1-p));

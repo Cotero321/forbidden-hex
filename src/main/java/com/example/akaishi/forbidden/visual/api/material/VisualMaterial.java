@@ -27,9 +27,9 @@ public record VisualMaterial(Pipeline pipeline, ResourceLocation shader, Map<Str
             "ramp", new ResourceLocation("forbidden_hex", "textures/visual/astral_ramp.png"),
             "flipbook", new ResourceLocation("forbidden_hex", "textures/visual/astral_flipbook.png"));
 
-    /** Preserve the original scalar-only constructor and defaults. */
+    /** Construct a current-schema material with scalar uniforms only. */
     public VisualMaterial(Pipeline pipeline, ResourceLocation shader, Map<String, Float> uniforms) {
-        this(pipeline, shader, uniforms, 1, Map.of());
+        this(pipeline, shader, uniforms, 2, Map.of());
     }
     private static final Set<String> RESERVED = Set.of(
             "ModelViewMat", "ProjMat", "ColorModulator", "FogStart", "FogEnd", "FogShape",
@@ -56,10 +56,10 @@ public record VisualMaterial(Pipeline pipeline, ResourceLocation shader, Map<Str
         uniforms.forEach((name, value) -> validateUniform(shader, name, value));
         uniforms = Map.copyOf(uniforms);
         textures = Map.copyOf(textures);
-        if (schema != 1 && schema != 2) throw new IllegalArgumentException("Unsupported visual material schema");
+        if (schema != 2) throw new IllegalArgumentException("Unsupported visual material schema");
         if (shader.equals(ASTRAL_FLOW) || (shader.equals(ENERGY) && !textures.isEmpty())) {
             Map<String, ResourceLocation> slots = shader.equals(ENERGY) ? ENERGY_TEXTURES : ASTRAL_TEXTURES;
-            if (schema != 2 || pipeline == Pipeline.EMISSIVE_ALPHA || !textures.keySet().equals(slots.keySet())) {
+            if (pipeline == Pipeline.EMISSIVE_ALPHA || !textures.keySet().equals(slots.keySet())) {
                 throw new IllegalArgumentException(shader.getPath() + " requires schema 2, a custom pipeline and noise/ramp/flipbook");
             }
             for (ResourceLocation texture : textures.values()) {
@@ -78,17 +78,13 @@ public record VisualMaterial(Pipeline pipeline, ResourceLocation shader, Map<Str
     }
 
     public static VisualMaterial parse(JsonObject json) {
-        int version = 1;
-        if (json.has("schema")) {
-            JsonElement schema = json.get("schema");
-            if (!schema.isJsonPrimitive() || !schema.getAsJsonPrimitive().isNumber()
-                    || !("1".equals(schema.getAsString()) || "2".equals(schema.getAsString()))) {
-                throw new IllegalArgumentException("Unsupported visual material schema");
-            }
-            version = schema.getAsInt();
+        JsonElement schema = json.get("schema");
+        if (schema == null || !schema.isJsonPrimitive() || !schema.getAsJsonPrimitive().isNumber()
+                || !"2".equals(schema.getAsString())) {
+            throw new IllegalArgumentException("Visual materials require schema 2");
         }
-        Pipeline pipeline = Pipeline.valueOf(string(json, "pipeline", "energy_additive").toUpperCase(Locale.ROOT));
-        String shaderId = string(json, "shader", "forbidden_hex:energy");
+        Pipeline pipeline = Pipeline.valueOf(string(json, "pipeline", "").toUpperCase(Locale.ROOT));
+        String shaderId = string(json, "shader", "");
         ResourceLocation shader = new ResourceLocation(shaderId);
         Map<String, Float> uniforms = new LinkedHashMap<>();
         if (json.has("uniforms")) {
@@ -102,8 +98,8 @@ public record VisualMaterial(Pipeline pipeline, ResourceLocation shader, Map<Str
         }
         Map<String, ResourceLocation> textures = new LinkedHashMap<>();
         if (json.has("textures")) {
-            if (version != 2 || !json.get("textures").isJsonObject()) {
-                throw new IllegalArgumentException("textures requires schema 2 and an object");
+            if (!json.get("textures").isJsonObject()) {
+                throw new IllegalArgumentException("textures must be an object");
             }
             JsonObject slots = json.getAsJsonObject("textures");
             Map<String, ResourceLocation> definitions = shader.equals(ENERGY) ? ENERGY_TEXTURES : ASTRAL_TEXTURES;
@@ -112,7 +108,7 @@ public record VisualMaterial(Pipeline pipeline, ResourceLocation shader, Map<Str
                 textures.put(key, new ResourceLocation(string(slots, key, "")));
             }
         }
-        return new VisualMaterial(pipeline, shader, uniforms, version, textures);
+        return new VisualMaterial(pipeline, shader, uniforms, 2, textures);
     }
 
     public static void validateUniform(String name, Float value) {

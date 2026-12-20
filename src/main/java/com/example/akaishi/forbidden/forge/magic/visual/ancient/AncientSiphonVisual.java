@@ -8,9 +8,7 @@ import com.example.akaishi.forbidden.visual.api.client.geometry.VolumeGeometry;
 import com.example.akaishi.forbidden.forge.magic.visual.WandTipEffects;
 import com.example.akaishi.forbidden.magic.ancient.AncientSpellFx;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
@@ -18,12 +16,12 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import com.example.akaishi.forbidden.visual.api.client.render.PostCompositeLayer;
+import com.example.akaishi.forbidden.visual.api.client.pipeline.VisualPipelineFrame;
 import org.joml.Quaternionf;
 import com.example.akaishi.forbidden.visual.api.math.FxEnvelope;
 
 /** A low, flexible tether and short packets that travel only from a confirmed drain to the wand. */
-final class AncientSiphonVisual implements AncientFxDirector.Effect {
+final class AncientSiphonVisual implements AncientFxDirector.GraphEffect {
     private static final Vec3 UP = new Vec3(0, 1, 0);
     private static final Vec3 EAST = new Vec3(1, 0, 0);
     private static final int TETHER = 0x78BE68, SEAM = 0x91D468, SIPHON = 0xC3F56F, RETURN = 0xB1F4B5;
@@ -66,7 +64,11 @@ final class AncientSiphonVisual implements AncientFxDirector.Effect {
         return held != null;
     }
 
-    @Override public void render(ClientLevel level, PostCompositeLayer.Frame frame, MultiBufferSource.BufferSource buffers) {
+    @Override public void render(ClientLevel level, VisualPipelineFrame frame, AncientPass pass) {
+        pass.facets(out -> render(level, frame, out));
+    }
+
+    private void render(ClientLevel level, VisualPipelineFrame frame, EnergyGeometry.Sink out) {
         if (pulse == null || held == null || !(level.getEntity(pulse.casterId()) instanceof LivingEntity caster)
                 || caster.getItemInHand(pulse.hand()) != held
                 || !(level.getEntity(pulse.targetId()) instanceof LivingEntity victim)) return;
@@ -103,7 +105,7 @@ final class AncientSiphonVisual implements AncientFxDirector.Effect {
         double bend = Math.min(1, length * .52);
         Vec3 offset = extract.subtract(camera);
         pose.translate(offset.x, offset.y, offset.z);
-        VertexConsumer geometry = buffers.getBuffer(EnergyGeometry.energyType());
+        EnergyGeometry.Sink geometry = out;
         int slices = Math.min(detail <= .5f ? 12 : 24, Math.max(detail <= .5f ? 6 : 12, Mth.ceil(length / .43)));
         Vec3 prev = Vec3.ZERO;
         for (int i = 1; i <= slices; i++) {
@@ -118,12 +120,15 @@ final class AncientSiphonVisual implements AncientFxDirector.Effect {
             }
             prev = position;
         }
-        // Only the tether can survive a stop, an early renewal, or a pulse absorbed in full.
-        if (stop != Long.MAX_VALUE || age < 0 || now >= expiry() || (pulse.flags() & 1) == 0) return;
+        // Only the neutral tether survives a stop, an early renewal, or a pulse absorbed in full.
+        boolean drained = stop == Long.MAX_VALUE && age >= 0 && now < expiry() && (pulse.flags() & 1) != 0;
         float reach = Mth.clamp((float) length / 1.35f, .28f, 1);
+        float gathering = drained ? FxEnvelope.env(age, .8f, .35f, 3f) * alpha : 0;
+        AncientInlay inlay = AncientInlay.local(out, pose.last().pose(), detail);
+        AncientSplinters.calyx(inlay, axis, side, normal, clock, reach, alpha, gathering);
+        if (!drained) return;
         float trip = Mth.clamp((float) (pulse.a().distanceTo(pulse.b()) / .76), 4.6f, 12f);
         float travel = age - 1;
-        float gathering = FxEnvelope.env(age, .8f, .35f, 3f) * alpha;
         if (gathering > .02f) {
             float radius = Mth.lerp(FxEnvelope.smooth(age / 4), .28f, .09f) * reach;
             arcs(geometry, pose, axis, Vec3.ZERO, radius, 18 + age * 8, SIPHON, gathering * .85f);
@@ -165,11 +170,12 @@ final class AncientSiphonVisual implements AncientFxDirector.Effect {
                 Vec3 clasp = span.subtract(axis.scale((.16 - .13 * close) * reach));
                 float distance = (float) offset.add(clasp).length();
                 float size = Math.min(.28f * reach, distance * .117f);
-                var sprout = AncientPrism.glass(buffers);
+                float unfold = FxEnvelope.smooth(received / 1.6f);
+                AncientSplinters.bloom(inlay, clasp, size, unfold, recover);
+                var sprout = out;
                 pose.pushPose();
                 pose.translate(clasp.x, clasp.y, clasp.z);
                 pose.mulPose(frame.camera().rotation());
-                float unfold = FxEnvelope.smooth(received / 1.6f);
                 for (int sign = -1; sign <= 1; sign += 2) {
                     pose.pushPose();
                     pose.translate(sign * size * (.18 + .48 * unfold), size * (.11 + .47 * close), 0);
@@ -184,6 +190,7 @@ final class AncientSiphonVisual implements AncientFxDirector.Effect {
         }
         if (head != null && packetAlpha > .02f) {
             float size = Math.min(.214f * headScale, (float) offset.add(head).length() * .092f);
+            AncientSplinters.seed(inlay, head, heading, size, packetAlpha, travel);
             // Project the actual path tangent for the drop. End-on it becomes a compact seed.
             pose.pushPose();
             pose.translate(head.x, head.y, head.z);
@@ -194,11 +201,11 @@ final class AncientSiphonVisual implements AncientFxDirector.Effect {
             pose.mulPose(frame.camera().rotation());
             pose.mulPose(new Quaternionf().rotateZ((float) Math.atan2(dy, dx)));
             pose.scale(.62f + .63f * sideOn, 1, 1);
-            var drop = AncientPrism.glass(buffers);
+            var drop = out;
             AncientPrism.PETAL.stamp(drop, pose.last().pose(), size, packetAlpha, SIPHON);
             AncientPrism.STAR.stamp(drop, pose.last().pose(), size * (.74f - .39f * sideOn), packetAlpha, 0xFFFFB4);
             pose.popPose();
-            SpellLightNodes.paint(this, SpellLightNodes.Style.NODE, pose, buffers,
+            SpellLightNodes.paint(this, SpellLightNodes.Style.NODE, pose,
                     head, frame.camera().rotation(), size * .62f, .72f, packetAlpha, SIPHON);
         }
     }
@@ -225,14 +232,14 @@ final class AncientSiphonVisual implements AncientFxDirector.Effect {
         return side.scale(radius * Math.cos(angle)).add(normal.scale(radius * Math.sin(angle)));
     }
 
-    private static void band(VertexConsumer render, PoseStack pose, Vec3 from, Vec3 to, Vec3 side, Vec3 up,
+    private static void band(EnergyGeometry.Sink render, PoseStack pose, Vec3 from, Vec3 to, Vec3 side, Vec3 up,
                              float w0, float w1, float alpha, int color) {
         // Feathered cross sections keep the link readable at shallow angles without a solid dark strap.
         feather(render, pose, from, to, side.scale(w0), side.scale(w1), alpha, color);
         feather(render, pose, from, to, up.scale(w0 * .8), up.scale(w1 * .8), alpha * .76f, color);
     }
 
-    private static void feather(VertexConsumer render, PoseStack pose, Vec3 from, Vec3 to,
+    private static void feather(EnergyGeometry.Sink render, PoseStack pose, Vec3 from, Vec3 to,
                                 Vec3 width0, Vec3 width1, float alpha, int color) {
         for (int sign = -1; sign <= 1; sign += 2) {
             threadVertex(render, pose, from, color, alpha);
@@ -242,12 +249,12 @@ final class AncientSiphonVisual implements AncientFxDirector.Effect {
         }
     }
 
-    private static void threadVertex(VertexConsumer render, PoseStack pose, Vec3 point, int color, float alpha) {
+    private static void threadVertex(EnergyGeometry.Sink render, PoseStack pose, Vec3 point, int color, float alpha) {
         EnergyGeometry.vertex(render, pose.last().pose(), (float) point.x, (float) point.y, (float) point.z, .5f, .5f,
                 SpellVisualPainter.red(color), SpellVisualPainter.green(color), SpellVisualPainter.blue(color), alpha);
     }
 
-    private static void gem(VertexConsumer render, PoseStack pose, Vec3 point, Vec3 axis,
+    private static void gem(EnergyGeometry.Sink render, PoseStack pose, Vec3 point, Vec3 axis,
                             float radius, float length, float alpha) {
         if (axis.lengthSqr() < .5) return;
         pose.pushPose();
@@ -258,7 +265,7 @@ final class AncientSiphonVisual implements AncientFxDirector.Effect {
         pose.popPose();
     }
 
-    private static void arcs(VertexConsumer render, PoseStack pose, Vec3 axis, Vec3 point,
+    private static void arcs(EnergyGeometry.Sink render, PoseStack pose, Vec3 axis, Vec3 point,
                              float radius, float rotation, int color, float alpha) {
         pose.pushPose();
         pose.translate(point.x, point.y, point.z);

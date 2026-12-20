@@ -1,9 +1,7 @@
 package com.example.akaishi.forbidden.forge.magic.visual.ancient;
 
 import com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry;
-import com.example.akaishi.forbidden.visual.api.client.render.EnergyRenderTypes;
 import com.example.akaishi.forbidden.magic.ancient.AncientSpellFx;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -107,22 +105,31 @@ final class AncientMagmaRiftVisual {
         float cooling = 1 - smooth((age - 91) / (FIELD_TICKS - 91f));
         float pulseFade = 1 - smooth(elapsed / 6);
         if (cooling <= .01f || pulse && pulseFade <= .01f) return;
-        var matrix = brush.pose.last().pose();
+        Matrix4f matrix = brush.matrix();
+        EnergyGeometry.Sink out = brush.sink();
         if (!pulse) {
-            var out = brush.buffers.getBuffer(EnergyGeometry.energyType());
             drawBranches(out, matrix, reveal, cooling, brush.detail);
             draw(out, matrix, age, reveal, cooling, elapsed, false, false);
+            AncientInlay g = AncientCinder.local(brush);
+            for (int i = 0; i < SECTIONS; i++) {
+                float open = smooth((reveal - (float) i / SECTIONS) * 13);
+                if (open <= .01f) break;
+                Bank x = banks[i], y = banks[i + 1];
+                if (!continuous(x, y)) continue;
+                if (i % 3 != 1)
+                    AncientCinder.bank(g, x.left, y.left, x.center, y.center, i, age, cooling * open);
+                if (i % 3 != 0)
+                    AncientCinder.bank(g, x.right, y.right, x.center, y.center, i + 2, age, cooling * open);
+            }
         }
         if (pulse && warningEdges != null && elapsed < 5) {
-            drawWarning(brush.buffers.getBuffer(EnergyGeometry.energyType()), matrix, .77f * (1 - smooth(elapsed / 5)));
+            drawWarning(out, matrix, .77f * (1 - smooth(elapsed / 5)));
         }
-        if (pulse || brush.detail > .5f && EnergyRenderTypes.flowEnabled()) {
-            var type = pulse ? EnergyGeometry.energyType() : EnergyRenderTypes.flow(EnergyGeometry.WHITE);
-            draw(brush.buffers.getBuffer(type), matrix, age, reveal, cooling * (pulse ? pulseFade : 1), elapsed, true, pulse);
-        }
+        if (pulse || brush.detail > .5f)
+            draw(out, matrix, age, reveal, cooling * (pulse ? pulseFade : 1), elapsed, true, pulse);
     }
 
-    private void drawWarning(VertexConsumer out, Matrix4f matrix, float alpha) {
+    private void drawWarning(EnergyGeometry.Sink out, Matrix4f matrix, float alpha) {
         Vec3 halfWidth = warningAcross.scale(.064);
         for (Vec3[] edge : warningEdges) {
             for (int i = 0; i < SECTIONS; i += 2) {
@@ -134,12 +141,16 @@ final class AncientMagmaRiftVisual {
         }
     }
 
-    private void draw(VertexConsumer out, Matrix4f matrix, float age, float reveal, float fade,
+    private static boolean continuous(Bank a, Bank b) {
+        return a != null && b != null && Math.abs(a.center.y - b.center.y) <= MAX_HEIGHT_STEP
+                && Math.abs(a.left.y - b.left.y) <= MAX_HEIGHT_STEP && Math.abs(a.right.y - b.right.y) <= MAX_HEIGHT_STEP;
+    }
+
+    private void draw(EnergyGeometry.Sink out, Matrix4f matrix, float age, float reveal, float fade,
                       float elapsed, boolean accent, boolean pulse) {
         for (int i = 0; i < SECTIONS; i++) {
             Bank a = banks[i], b = banks[i + 1];
-            if (a == null || b == null || Math.abs(a.center.y - b.center.y) > MAX_HEIGHT_STEP
-                    || Math.abs(a.left.y - b.left.y) > MAX_HEIGHT_STEP || Math.abs(a.right.y - b.right.y) > MAX_HEIGHT_STEP) continue;
+            if (!continuous(a, b)) continue;
             float u = (float) i / SECTIONS, v = (i + 1f) / SECTIONS;
             float opening = smooth((reveal - u) * 13);
             if (opening <= .01f) break;
@@ -164,7 +175,7 @@ final class AncientMagmaRiftVisual {
         }
     }
 
-    private void drawBranches(VertexConsumer out, Matrix4f matrix, float reveal, float fade, float detail) {
+    private void drawBranches(EnergyGeometry.Sink out, Matrix4f matrix, float reveal, float fade, float detail) {
         int step = detail <= .5f ? 2 : 1;
         for (int i = 0; i < branches.length; i += step) {
             Branch branch = branches[i];
@@ -179,7 +190,7 @@ final class AncientMagmaRiftVisual {
         }
     }
 
-    private static void fork(VertexConsumer out, Matrix4f matrix, Vec3 from, Vec3 to,
+    private static void fork(EnergyGeometry.Sink out, Matrix4f matrix, Vec3 from, Vec3 to,
                              double startWidth, double endWidth, int color, float opacity) {
         Vec3 normal = new Vec3(to.z - from.z, 0, from.x - to.x).normalize();
         Vec3 a = normal.scale(startWidth), b = normal.scale(endWidth);
@@ -190,7 +201,7 @@ final class AncientMagmaRiftVisual {
         return bank.center.lerp(right ? bank.right : bank.left, width).add(0, .008 + (.60 - width) * .019, 0);
     }
 
-    private static void quad(VertexConsumer out, Matrix4f matrix, Vec3 a, Vec3 b, Vec3 c, Vec3 d,
+    private static void quad(EnergyGeometry.Sink out, Matrix4f matrix, Vec3 a, Vec3 b, Vec3 c, Vec3 d,
                              int rgb, float alpha, float u, float v) {
         vertex(out, matrix, a, rgb, alpha, u, 0);
         vertex(out, matrix, b, rgb, alpha, v, 0);
@@ -198,7 +209,7 @@ final class AncientMagmaRiftVisual {
         vertex(out, matrix, d, rgb, alpha, u, 1);
     }
 
-    private static void vertex(VertexConsumer out, Matrix4f matrix, Vec3 point, int rgb, float alpha, float u, float v) {
+    private static void vertex(EnergyGeometry.Sink out, Matrix4f matrix, Vec3 point, int rgb, float alpha, float u, float v) {
         EnergyGeometry.vertex(out, matrix, (float) point.x, (float) point.y, (float) point.z, u, v,
                 (rgb >> 16 & 255) / 255f, (rgb >> 8 & 255) / 255f, (rgb & 255) / 255f, alpha);
     }

@@ -1,6 +1,6 @@
 package com.example.akaishi.forbidden.forge.magic.visual.rework;
 
-import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.example.akaishi.forbidden.visual.api.client.pipeline.GeometryPass;
 import org.joml.Matrix4f;
 
 import static com.example.akaishi.forbidden.forge.magic.visual.rework.InkBrush.*;
@@ -10,7 +10,7 @@ final class InkFins {
     private InkFins() {}
 
     /** A leaf opens to the side of a fan; the fork has narrow, parallel barbs. */
-    static void branch(VertexConsumer out, Matrix4f spine, boolean fan, Paint p, float phase, float alpha) {
+    static void branch(com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry.Sink out, Matrix4f spine, boolean fan, Paint p, float phase, float alpha) {
         float lift = .30f + .046f * (float)Math.sin(phase);
         for (int i = -1; i <= 1; i += 2) {
             var side = new Matrix4f(spine).scale(1, i, 1);
@@ -25,7 +25,7 @@ final class InkFins {
         }
     }
 
-    static void rush(VertexConsumer out, Matrix4f spine, Paint p, float alpha) {
+    static void rush(com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry.Sink out, Matrix4f spine, Paint p, float alpha) {
         for (int i = -1; i <= 1; i += 2) {
             var side = new Matrix4f(spine).scale(1, i, 1);
             cut(out, side, alpha, p.bank(), p.body(), p.silk(), p.light(),
@@ -33,7 +33,7 @@ final class InkFins {
         }
     }
 
-    static void eddy(VertexConsumer out, Matrix4f spine, Paint p, float phase, float alpha) {
+    static void eddy(com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry.Sink out, Matrix4f spine, Paint p, float phase, float alpha) {
         float swell = .235f + .035f * (float)Math.sin(phase * .5f);
         var curl = new Matrix4f(spine).translate(-.61f, 0, 0).scale(.81f, 1, 1);
         for (int i = 0; i < 2; i++) {
@@ -44,7 +44,7 @@ final class InkFins {
     }
 
     /** Lower facet and a swept heel. The host supplies the downward component in this view. */
-    static void keel(VertexConsumer out, Matrix4f spine, Paint p, float down, float alpha) {
+    static void keel(com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry.Sink out, Matrix4f spine, Paint p, float down, float alpha) {
         if (Math.abs(down) < .04f) return;
         var lower = new Matrix4f(spine).scale(1, down, 1);
         cut(out, lower, alpha, p.bank(), p.body(), p.silk(), p.light(),
@@ -52,7 +52,7 @@ final class InkFins {
     }
 
     /** Local pilot's brackets. Never accepts a target, world position, or the next segment. */
-    static void guide(VertexConsumer out, Matrix4f spine, Matrix4f face, Paint p, float phase,
+    static void guide(com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry.Sink out, Matrix4f spine, Matrix4f face, Paint p, float phase,
                       float endOn, float alpha) {
         float gap = .32f + .03f * (float)Math.sin(phase);
         for (int i = -1; i <= 1; i += 2) {

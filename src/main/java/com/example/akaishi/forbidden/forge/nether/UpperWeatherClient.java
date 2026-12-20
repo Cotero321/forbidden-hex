@@ -4,18 +4,17 @@ import com.example.akaishi.forbidden.AkaishiForbiddenMod;
 import com.example.akaishi.forbidden.ember.EmberGate;
 import com.example.akaishi.forbidden.nether.survival.UpperWeather;
 import com.example.akaishi.forbidden.nether.survival.UpperWeather.Phase;
-import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry;
-import com.example.akaishi.forbidden.visual.api.client.render.PostComposite;
-import com.example.akaishi.forbidden.visual.api.client.render.PostCompositeLayer;
+import com.example.akaishi.forbidden.visual.api.client.pipeline.GeometryPass;
+import com.example.akaishi.forbidden.visual.api.client.pipeline.VisualPipeline;
+import com.example.akaishi.forbidden.visual.api.client.pipeline.VisualPipelineFrame;
+import com.example.akaishi.forbidden.visual.api.client.pipeline.VisualRenderGraph;
 import com.example.akaishi.forbidden.visual.api.client.render.VisualMaterials;
-import com.example.akaishi.forbidden.visual.api.client.render.VisualRenderTypes;
 import dev.architectury.networking.NetworkManager;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.resources.ResourceLocation;
@@ -26,7 +25,6 @@ import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.client.event.RenderLevelStageEvent;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.TickEvent;
 import java.lang.ref.WeakReference;
@@ -40,7 +38,7 @@ public final class UpperWeatherClient {
     private static float previousWetness;
     private static long wetnessChangedAt;
     private static BlockPos[] vents = new BlockPos[0];
-    private static final MultiBufferSource.BufferSource BUFFERS = MultiBufferSource.immediate(new BufferBuilder(65536));
+    private static final ResourceLocation PIPELINE_ID = new ResourceLocation(AkaishiForbiddenMod.MOD_ID, "upper_weather");
 
     private UpperWeatherClient() {}
 
@@ -70,16 +68,14 @@ public final class UpperWeatherClient {
                 }
             });
         });
-        MinecraftForge.EVENT_BUS.addListener(UpperWeatherClient::stage);
         MinecraftForge.EVENT_BUS.addListener(UpperWeatherClient::tick);
-        PostComposite.register(new ResourceLocation(AkaishiForbiddenMod.MOD_ID, "upper_weather"), new PostCompositeLayer() {
-            @Override public boolean ready(Frame frame) {
-                return frame.level().dimension() == EmberGate.EMBER || wet(frame.level(), frame.camera().getPosition());
-            }
-            @Override public void render(Frame frame) {
-                draw(frame.level(), frame.poseStack(), frame.camera(), frame.partialTick());
-            }
-        });
+        VisualPipeline.registerWorldGraphPass(PIPELINE_ID,
+                () -> {
+                    var minecraft = Minecraft.getInstance();
+                    var level = minecraft.level;
+                    return level != null && (level.dimension() == EmberGate.EMBER || wet(level,
+                            minecraft.gameRenderer.getMainCamera().getPosition()));
+                }, UpperWeatherClient::draw);
     }
 
     static int remaining(ClientLevel level, String event) {
@@ -122,28 +118,32 @@ public final class UpperWeatherClient {
         return Mth.lerp(elapsed, previousWetness, target);
     }
 
-    private static void stage(RenderLevelStageEvent event) {
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_WEATHER || PostComposite.deferred()) return;
-        var level = Minecraft.getInstance().level;
-        if (level != null) draw(level, event.getPoseStack(), event.getCamera(), event.getPartialTick());
+    private static void draw(VisualPipelineFrame frame,
+                             VisualRenderGraph.PassContext<VisualPipelineFrame> pass) {
+        ClientLevel level = frame.level();
+        PoseStack pose = frame.poseStack();
+        Camera camera = frame.camera();
+        float partial = frame.partialTick();
+        var eye = camera.getPosition();
+        GeometryPass.tryEffect(pass, VisualMaterials.EMISSIVE, EnergyGeometry.WHITE,
+                java.util.Map.of(), false, out -> emitWorldEffects(level, pose, camera, eye, partial, out));
     }
 
-    private static void draw(ClientLevel level, PoseStack pose, Camera camera, float partial) {
-        var eye = camera.getPosition();
-        EmberMirages.draw(level, pose, eye, partial, BUFFERS);
+    private static void emitWorldEffects(ClientLevel level, PoseStack pose, Camera camera, Vec3 eye,
+                                         float partial, EnergyGeometry.Sink out) {
+        EmberMirages.draw(level, pose, eye, partial, out);
         if (level.dimension() == EmberGate.EMBER && received.get() == level
                 && level.getGameTime() - synchronizedAt < 100)
-            EmberCalderaEffects.draw(level, pose, camera, partial, BUFFERS, vents);
+            EmberCalderaEffects.draw(level, pose, camera, partial, out, vents);
         if (!wet(level, eye)) return;
         boolean ember = level.dimension() == EmberGate.EMBER;
         if (!ember && (eye.y < 128 || NetherAtmosphere.sample(level, eye).upperStrength() < 0.01f)) return;
         if (ember && NetherSkyRenderer.obscured(camera)) return;
-        rain(level, pose, eye, partial, ember);
+        rain(level, pose, eye, partial, ember, out);
     }
 
-    private static void rain(ClientLevel level, PoseStack pose, Vec3 eye, float partial, boolean ember) {
-        var type = VisualRenderTypes.material(VisualMaterials.EMISSIVE, EnergyGeometry.WHITE);
-        var vertices = BUFFERS.getBuffer(type);
+    private static void rain(ClientLevel level, PoseStack pose, Vec3 eye, float partial, boolean ember,
+                             EnergyGeometry.Sink vertices) {
         var matrix = pose.last().pose();
         int cx = Mth.floor(eye.x), cz = Mth.floor(eye.z), cy = Mth.floor(eye.y);
         boolean hollows = !ember && region(level, BlockPos.containing(eye)) == NetherAtmosphere.Region.SOULLIGHT_HOLLOWS;
@@ -193,10 +193,9 @@ public final class UpperWeatherClient {
                 }
             }
         }
-        BUFFERS.endBatch(type);
     }
 
-    private static void streak(com.mojang.blaze3d.vertex.VertexConsumer v, org.joml.Matrix4f m,
+    private static void streak(EnergyGeometry.Sink v, org.joml.Matrix4f m,
             float x, float y, float z, float dx, float dy, float dz, float sx, float sy, float sz,
             float alpha, float r, float g, float b) {
         EnergyGeometry.vertex(v, m, x-dx-sx, y-dy-sy, z-dz-sz, 0, 0, r,g,b,alpha);

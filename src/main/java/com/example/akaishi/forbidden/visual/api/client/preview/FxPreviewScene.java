@@ -1,6 +1,6 @@
 package com.example.akaishi.forbidden.visual.api.client.preview;
 
-import com.example.akaishi.forbidden.visual.api.client.render.PostCompositeLayer;
+import com.example.akaishi.forbidden.visual.api.client.pipeline.VisualPipelineFrame;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.MultiBufferSource;
 
@@ -11,7 +11,7 @@ import java.util.List;
  *
  * <p>A scene contains a bounded visual snapshot. It must not resolve gameplay outcomes, retain
  * live entities, or emit gameplay events. {@link #tick(ClientLevel, int)} advances only visual
- * state to an absolute scene tick. {@link #draw(PostCompositeLayer.Frame,
+ * state to an absolute scene tick. {@link #draw(VisualPipelineFrame,
  * MultiBufferSource.BufferSource, float)} samples that state for display and must not advance it.
  * The studio calls {@link #clear()} once after accepting a scene when its preview session ends.
  * Implementations should make cleanup safe even if their own initialization was partial.</p>
@@ -46,7 +46,7 @@ public interface FxPreviewScene {
     default void tick(ClientLevel level, int age) { }
 
     /** Draw a read-only sample at the requested fractional tick using the host-owned frame and buffer. */
-    void draw(PostCompositeLayer.Frame frame, MultiBufferSource.BufferSource buffer, float age);
+    void draw(VisualPipelineFrame frame, MultiBufferSource.BufferSource buffer, float age);
 
     /** Release scene-owned client resources when the host closes the preview. */
     default void clear() { }

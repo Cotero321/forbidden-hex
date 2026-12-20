@@ -4,7 +4,7 @@
     "srcrgb": "srcalpha",
     "dstrgb": "one",
     "srcalpha": "one",
-    "dstalpha": "one"
+    "dstalpha": "1-srcalpha"
   },
   "vertex": "forbidden_hex:energy",
   "fragment": "forbidden_hex:rebirth_oath",

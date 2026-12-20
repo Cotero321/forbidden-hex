@@ -1,4 +1,5 @@
 {
+  "schema": 2,
   "pipeline": "shader_alpha",
   "shader": "forbidden_hex:royal_blade",
   "uniforms": {

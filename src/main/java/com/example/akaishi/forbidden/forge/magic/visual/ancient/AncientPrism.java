@@ -1,11 +1,7 @@
 package com.example.akaishi.forbidden.forge.magic.visual.ancient;
 
 import com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry;
-import com.example.akaishi.forbidden.visual.api.client.render.EnergyRenderTypes;
 import com.example.akaishi.forbidden.visual.api.math.VisualColor;
-import com.mojang.blaze3d.vertex.VertexConsumer;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
@@ -37,23 +33,11 @@ public enum AncientPrism {
         v1 = (y + h - 1) / 1024f;
     }
 
-    public static VertexConsumer glass(MultiBufferSource buffers) {
-        return buffers.getBuffer(RenderType.entityTranslucentEmissive(TEXTURE));
-    }
-
-    public static VertexConsumer light(MultiBufferSource buffers) {
-        return buffers.getBuffer(EnergyRenderTypes.glow(TEXTURE));
-    }
-
     /** World-facing in the camera basis already encoded by the view. Does not modify the host pose. */
     static Matrix4f face(Matrix4f view, Vec3 camera, Vec3 center) {
         Vec3 p = center.subtract(camera);
         return new Matrix4f(view).translate((float) p.x, (float) p.y, (float) p.z)
                 .rotate(new Quaternionf().setFromNormalized(view).conjugate());
-    }
-
-    public void stamp(VertexConsumer out, Matrix4f pose, float radius, float alpha, int tint) {
-        stamp(EnergyGeometry.host(out), pose, radius, alpha, tint);
     }
 
     public void stamp(EnergyGeometry.Sink out, Matrix4f pose, float radius, float alpha, int tint) {
@@ -66,7 +50,7 @@ public enum AncientPrism {
     }
 
     /** Two facets share the sloping vein in the sprig artwork, including its texture coordinates. */
-    void sprig(VertexConsumer out, Matrix4f pose, float alpha, int tint) {
+    void sprig(EnergyGeometry.Sink out, Matrix4f pose, float alpha, int tint) {
         if (alpha <= .005f) return;
         float r = VisualColor.red(tint), g = VisualColor.green(tint), b = VisualColor.blue(tint);
         float left = v0 + (v1 - v0) * .661f, right = v0 + (v1 - v0) * .218f;
@@ -81,10 +65,6 @@ public enum AncientPrism {
     }
 
     /** Local half axes, in world space. Used for hinged leaves that must turn edge-on. */
-    void plane(VertexConsumer out, Matrix4f view, Vec3 camera, Vec3 center, Vec3 dx, Vec3 dy, float alpha, int rgb) {
-        plane(EnergyGeometry.host(out), view, camera, center, dx, dy, alpha, rgb);
-    }
-
     void plane(EnergyGeometry.Sink out, Matrix4f view, Vec3 camera, Vec3 center, Vec3 dx, Vec3 dy, float alpha, int rgb) {
         float a = alpha * AncientStrokes.near(center, camera);
         if (a <= .005f) return;
@@ -96,7 +76,7 @@ public enum AncientPrism {
     }
 
     /** One side of a strip, shared by two adjacent quads. S runs from the oldest point to the head. */
-    public void edge(VertexConsumer out, Matrix4f pose, Vec3 p, Vec3 half, float s, float alpha, int rgb, boolean start) {
+    public void edge(EnergyGeometry.Sink out, Matrix4f pose, Vec3 p, Vec3 half, float s, float alpha, int rgb, boolean start) {
         float u = u0 + (u1 - u0) * s;
         float r = VisualColor.red(rgb), g = VisualColor.green(rgb), b = VisualColor.blue(rgb);
         for (int i = 0; i < 2; i++) {

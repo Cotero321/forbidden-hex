@@ -4,7 +4,7 @@ import com.example.akaishi.forbidden.forge.magic.visual.rework.InkBrush.Paint;
 import com.example.akaishi.forbidden.magic.rework.ReworkWordCatalog.WordKey;
 import com.example.akaishi.forbidden.visual.api.math.FxEnvelope;
 import com.example.akaishi.forbidden.visual.api.math.VisualMath;
-import net.minecraft.client.renderer.MultiBufferSource.BufferSource;
+import com.example.akaishi.forbidden.visual.api.client.pipeline.GeometryPass;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 
@@ -15,7 +15,7 @@ final class InkNib {
     private InkNib() {}
 
     /** Two opposing solid cuts. They close on the current cue, never on a predicted expiry. */
-    static void sustain(BufferSource buffers, Matrix4f face, ReworkFxDirector.Style style,
+    static void sustain(com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry.Sink buffers, Matrix4f face, ReworkFxDirector.Style style,
                         float radius, float t, float opacity, float detail) {
         var d = style.descriptor();
         if (t >= 1 || opacity <= 0 || !style.sustained()) return;
@@ -37,7 +37,7 @@ final class InkNib {
     }
 
     /** A fan unfolds outwards. A fork keeps its parallel tines. Neither creates a flight. */
-    static void split(BufferSource buffers, Matrix4f face, ReworkFxDirector.Style style,
+    static void split(com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry.Sink buffers, Matrix4f face, ReworkFxDirector.Style style,
                       float t, float alpha, float detail) {
         var d = style.descriptor();
         if (d.effects().get(0).space().branches() != 3) return;
@@ -65,7 +65,7 @@ final class InkNib {
         }
     }
 
-    static void outlet(BufferSource buffers, Matrix4f facing, Paint paint, int source, int tip,
+    static void outlet(com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry.Sink buffers, Matrix4f facing, Paint paint, int source, int tip,
                        float progress, float alpha, boolean release, float detail) {
         if (alpha <= .005f) return;
         float open = release ? FxEnvelope.smooth(progress * 1.55f) : 1 - progress;
@@ -106,7 +106,7 @@ final class InkNib {
         light(buffers, facing, radius * (release ? 2.64f : 1.9f), alpha * pressure, paint.body());
     }
 
-    static void head(BufferSource buffers, Matrix4f at, Matrix4f face, Vec3 dir, Vec3 relative, Paint p,
+    static void head(com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry.Sink buffers, Matrix4f at, Matrix4f face, Vec3 dir, Vec3 relative, Paint p,
                      String motif, float scale, float stretch, float phase, float alpha, float detail) {
         if (dir.lengthSqr() < 1e-8 || scale < .005f) return;
         Vec3 axis = dir.normalize();

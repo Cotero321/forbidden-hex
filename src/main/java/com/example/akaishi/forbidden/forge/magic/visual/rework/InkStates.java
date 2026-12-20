@@ -5,9 +5,9 @@ import com.example.akaishi.forbidden.magic.rework.ReworkWordCatalog.WordKey;
 import com.example.akaishi.forbidden.magic.rework.ReworkFxDescriptor;
 import com.example.akaishi.forbidden.magic.table.MagicInkTable;
 import com.example.akaishi.forbidden.magic.rework.ReworkWorldAmounts;
-import com.example.akaishi.forbidden.visual.api.client.render.PostCompositeLayer.Frame;
+import com.example.akaishi.forbidden.visual.api.client.pipeline.VisualPipelineFrame;
 import net.minecraft.core.BlockPos;
-import net.minecraft.client.renderer.MultiBufferSource.BufferSource;
+import com.example.akaishi.forbidden.visual.api.client.pipeline.GeometryPass;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
@@ -25,7 +25,7 @@ final class InkStates {
         return stop == 0 ? ORBIT_TTL : (int)Math.max(0, Math.min(ORBIT_TTL, stop - now));
     }
 
-    static void paint(Frame frame, BufferSource buffers, ReworkFxDirector.Cue cue,
+    static void paint(VisualPipelineFrame frame, com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry.Sink buffers, ReworkFxDirector.Cue cue,
                       float age, float detail, Vec3 origin) {
         var e = cue.event();
         var style = cue.style();
@@ -112,7 +112,7 @@ final class InkStates {
     }
 
     /** The initial stain only sticks. A separate server receipt tears a strip away on each paid pulse. */
-    static void erosion(Frame frame, BufferSource buffers, ReworkFxDirector.Cue cue,
+    static void erosion(VisualPipelineFrame frame, com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry.Sink buffers, ReworkFxDirector.Cue cue,
                         float age, float detail, boolean peel) {
         var event = cue.event();
         if (!(frame.level().getEntity(event.targetId()) instanceof LivingEntity target)

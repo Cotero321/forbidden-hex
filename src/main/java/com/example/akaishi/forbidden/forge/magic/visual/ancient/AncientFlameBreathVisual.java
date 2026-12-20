@@ -1,15 +1,11 @@
 package com.example.akaishi.forbidden.forge.magic.visual.ancient;
 
 import com.example.akaishi.forbidden.visual.api.client.ClientVisualBudget;
-import com.example.akaishi.forbidden.visual.api.client.render.VisualMaterials;
-import com.example.akaishi.forbidden.visual.api.client.render.VisualRenderTypes;
 import com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry;
 import com.example.akaishi.forbidden.magic.ancient.AncientSpellFx;
 import com.example.akaishi.forbidden.magic.particle.AkaishiMagicParticles;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.resources.ResourceLocation;
@@ -18,13 +14,13 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import com.example.akaishi.forbidden.visual.api.client.render.PostCompositeLayer;
+import com.example.akaishi.forbidden.visual.api.client.pipeline.VisualPipelineFrame;
 import org.joml.Matrix4f;
 import com.example.akaishi.forbidden.forge.client.visual.ForbiddenVisualMaterials;
 import com.example.akaishi.forbidden.visual.api.math.FxEnvelope;
 
 /** World-space fire tongues. Collision here only clips decorative geometry. */
-final class AncientFlameBreathVisual implements AncientFxDirector.Effect {
+final class AncientFlameBreathVisual implements AncientFxDirector.GraphEffect {
     private static final int FADE_TICKS = 6;
     private static final int HIT_TICKS = 6;
     private static final Vec3 UP = new Vec3(0, 1, 0);
@@ -83,11 +79,11 @@ final class AncientFlameBreathVisual implements AncientFxDirector.Effect {
         return age < HIT_TICKS;
     }
 
-    @Override public void render(ClientLevel level, PostCompositeLayer.Frame frame, MultiBufferSource.BufferSource buffers) {
+    @Override public void render(ClientLevel level, VisualPipelineFrame frame, AncientPass pass) {
         float partial = frame.partialTick();
         Vec3 camera = frame.camera().getPosition();
         if (hit != null) {
-            renderHit(level, frame, buffers, camera, level.getGameTime() - hit.worldTick() - hit.p0() + partial);
+            renderHit(level, frame, pass, camera, level.getGameTime() - hit.worldTick() - hit.p0() + partial);
             return;
         }
         if (pulse == null || !(level.getEntity(pulse.casterId()) instanceof LivingEntity caster)) return;
@@ -96,7 +92,6 @@ final class AncientFlameBreathVisual implements AncientFxDirector.Effect {
         float detail = ClientVisualBudget.detailScale(level, pulse.nearest(camera));
         if (age < 0 || closing >= 1 || detail <= 0) return;
 
-        var pose = frame.poseStack();
         boolean feeding = stop == Long.MAX_VALUE && closing < 0;
         if (feeding) mouth = assembly == null ? null : assembly.sample(level, pulse, frame);
         if (mouth == null) return;
@@ -110,8 +105,8 @@ final class AncientFlameBreathVisual implements AncientFxDirector.Effect {
         Vec3 side = axis.cross(Math.abs(axis.y) < .97 ? UP : new Vec3(1, 0, 0)).normalize();
         Vec3 up = side.cross(axis);
         Vec3 offset = mouth.subtract(camera);
-        pose.translate(offset.x, offset.y, offset.z);
-        VertexConsumer fire = fireBuffer(buffers);
+        Matrix4f matrix = new Matrix4f(frame.poseStack().last().pose())
+                .translate((float) offset.x, (float) offset.y, (float) offset.z);
         var atlas = Minecraft.getInstance().getTextureAtlas(TextureAtlas.LOCATION_BLOCKS);
         var first = atlas.apply(FIRE_A);
         var second = atlas.apply(FIRE_B);
@@ -121,8 +116,9 @@ final class AncientFlameBreathVisual implements AncientFxDirector.Effect {
         boolean detailed = detail > .5f;
         int count = detailed ? BEARINGS.length : 3;
         float surge = 1f - FxEnvelope.smooth((level.getGameTime() - pulse.worldTick() + partial) / 4);
-        Matrix4f matrix = pose.last().pose();
+        double[] throat = {0};
 
+        pass.material(ForbiddenVisualMaterials.FLAME_BREATH, TextureAtlas.LOCATION_BLOCKS, fire -> {
         for (int lane = 0; lane < count; lane++) {
             double theta = BEARINGS[lane];
             Vec3 radial = side.scale(Math.cos(theta)).add(up.scale(Math.sin(theta)));
@@ -130,6 +126,7 @@ final class AncientFlameBreathVisual implements AncientFxDirector.Effect {
             double spread = core ? .015 : lane == 1 ? .12 : .19;
             Vec3 reach = axis.add(radial.scale(spread)).scale(distance);
             double laneLength = distance * clipFraction(level, caster, mouth, mouth.add(reach));
+            if (core) throat[0] = laneLength;
             float stride = core ? CORE_STRIDE : OUTER_STRIDE;
             int birth = Mth.floor((lastEmission - lane * .57f) / stride);
             int capacity = core ? 9 : 5;
@@ -183,6 +180,9 @@ final class AncientFlameBreathVisual implements AncientFxDirector.Effect {
                 flameQuad(fire, matrix, second, Vec3.ZERO, rootAxis.scale(.74), up.scale(.09), .92f, .66f * root);
             }
         }
+        });
+        pass.facets(out -> AncientCinder.jet(AncientInlay.local(out, matrix, detail), axis, side, up, throat[0], age,
+                lastEmission, (1 - FxEnvelope.smooth(closing)) * (.80f + .20f * surge)));
     }
 
     private double laneTip(ClientLevel level, LivingEntity caster, Vec3 axis, double distance) {
@@ -190,28 +190,31 @@ final class AncientFlameBreathVisual implements AncientFxDirector.Effect {
         return shortReach * clipFraction(level, caster, mouth, mouth.add(axis.scale(shortReach)));
     }
 
-    private void renderHit(ClientLevel level, PostCompositeLayer.Frame frame, MultiBufferSource.BufferSource buffers, Vec3 camera, float age) {
-        if (age < 0 || age >= HIT_TICKS || ClientVisualBudget.detailScale(level, hit.b()) <= 0) return;
-        Vec3 p = hit.b().add(hit.a().subtract(hit.b()).normalize().scale(.25 + .023 * age)).subtract(camera);
-        var pose = frame.poseStack();
-        pose.translate(p.x, p.y + .03 * age, p.z);
-        pose.mulPose(frame.camera().rotation());
+    private void renderHit(ClientLevel level, VisualPipelineFrame frame, AncientPass pass, Vec3 camera, float age) {
+        if (age < 0 || age >= HIT_TICKS) return;
+        float detail = ClientVisualBudget.detailScale(level, hit.b());
+        if (detail <= 0) return;
+        Vec3 toward = hit.a().subtract(hit.b()).normalize();
+        Vec3 anchor = hit.b().add(toward.scale(.25 + .023 * age));
+        Vec3 p = anchor.subtract(camera);
+        Matrix4f base = new Matrix4f(frame.poseStack().last().pose());
+        pass.facets(out -> AncientCinder.kindle(AncientInlay.at(out, base, camera, anchor, detail),
+                toward, age / HIT_TICKS, .53, hit.instance()));
+        Matrix4f pose = new Matrix4f(base).translate((float) p.x, (float) (p.y + .03 * age), (float) p.z)
+                .rotate(frame.camera().rotation());
         var atlas = Minecraft.getInstance().getTextureAtlas(TextureAtlas.LOCATION_BLOCKS);
-        VertexConsumer out = fireBuffer(buffers);
         float glow = FxEnvelope.env(age + .5f, 1, 0, HIT_TICKS - 1);
-        for (int i = -1; i <= 1; i++) {
-            double spread = .045 * i * (1 + age);
-            flameQuad(out, pose.last().pose(), atlas.apply(i == 0 ? FIRE_A : FIRE_B),
-                    new Vec3(spread, -.12, 0), new Vec3(spread * .8, .29 + .038 * age - .05 * Math.abs(i), 0),
-                    new Vec3(.11, 0, 0), i == 0 ? 1f : .77f, glow);
-        }
+        pass.material(ForbiddenVisualMaterials.FLAME_BREATH, TextureAtlas.LOCATION_BLOCKS, out -> {
+            for (int i = -1; i <= 1; i++) {
+                double spread = .045 * i * (1 + age);
+                flameQuad(out, pose, atlas.apply(i == 0 ? FIRE_A : FIRE_B),
+                        new Vec3(spread, -.12, 0), new Vec3(spread * .8, .29 + .038 * age - .05 * Math.abs(i), 0),
+                        new Vec3(.11, 0, 0), i == 0 ? 1f : .77f, glow);
+            }
+        });
     }
 
-    private static VertexConsumer fireBuffer(MultiBufferSource buffers) {
-        return buffers.getBuffer(VisualRenderTypes.material(ForbiddenVisualMaterials.FLAME_BREATH, TextureAtlas.LOCATION_BLOCKS));
-    }
-
-    private static void flameQuad(VertexConsumer out, Matrix4f matrix, TextureAtlasSprite sprite,
+    private static void flameQuad(EnergyGeometry.Sink out, Matrix4f matrix, TextureAtlasSprite sprite,
             Vec3 base, Vec3 glowAxis, Vec3 halfWidth, float heat, float opacity) {
         // Split at the feet of the flame so the animation retains its jagged outline without a square base.
         Vec3 shoulder = base.add(glowAxis.scale(.23));
@@ -226,7 +229,7 @@ final class AncientFlameBreathVisual implements AncientFxDirector.Effect {
         flameStrip(out, matrix, shoulder, tip, halfWidth, halfWidth.scale(.91), u0, u1, shoulderV, v0, heat, opacity, opacity * .82f);
     }
 
-    private static void flameStrip(VertexConsumer out, Matrix4f matrix,
+    private static void flameStrip(EnergyGeometry.Sink out, Matrix4f matrix,
             Vec3 a, Vec3 b, Vec3 wa, Vec3 wb, float u0, float u1, float va, float vb, float heat, float aa, float ab) {
         fireVertex(out, matrix, a.subtract(wa), u0, va, heat, aa);
         fireVertex(out, matrix, a.add(wa), u1, va, heat, aa);
@@ -234,7 +237,7 @@ final class AncientFlameBreathVisual implements AncientFxDirector.Effect {
         fireVertex(out, matrix, b.subtract(wb), u0, vb, heat, ab);
     }
 
-    private static void fireVertex(VertexConsumer out, Matrix4f matrix, Vec3 at, float u, float v, float heat, float alpha) {
+    private static void fireVertex(EnergyGeometry.Sink out, Matrix4f matrix, Vec3 at, float u, float v, float heat, float alpha) {
         EnergyGeometry.vertex(out, matrix, (float)at.x, (float)at.y, (float)at.z, u, v,
                 1, heat, heat * heat, alpha);
     }

@@ -1,36 +1,27 @@
 package com.example.akaishi.forbidden.forge.magic.visual;
 
-import com.example.akaishi.forbidden.visual.api.client.render.PostComposite;
-import com.example.akaishi.forbidden.visual.api.client.render.VisualRenderTypes;
-import com.example.akaishi.forbidden.magic.table.MagicGlyphs;
 import com.example.akaishi.forbidden.magic.table.MagicIds;
 import com.example.akaishi.forbidden.magic.visual.SpellCircleAnimation;
 import com.example.akaishi.forbidden.magic.visual.SpellCircleLayers;
 import com.example.akaishi.forbidden.magic.visual.SpellVisual;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.Font;
-import net.minecraft.client.renderer.LightTexture;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.network.chat.Component;
 import org.joml.Matrix4f;
 import com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry;
-import com.example.akaishi.forbidden.visual.api.client.render.EnergyRenderTypes;
+import com.example.akaishi.forbidden.visual.api.client.render.VisualMaterials;
 
 /** Fine-line seals and real word glyphs, shared by standing and placed circles. */
 public final class SpellCircleArt {
     private SpellCircleArt() { }
 
-    public static void foundation(PoseStack poses, MultiBufferSource buffers, SpellVisual visual,
+    public static void foundation(PoseStack poses, SpellCircleGeometryBatch batch, SpellVisual visual,
             float time, float alpha, float progress, float detail, boolean ground, float baseRadius) {
         float opened = SpellCircleAnimation.layerProgress(1, progress);
         if (opened <= 0f) return;
         float radius = Math.max(0.1f, baseRadius) * (0.55f + 0.45f * opened);
         float opacity = alpha * opened;
         poseSeal(poses, ground, time);
-        VertexConsumer lines = buffers.getBuffer(EnergyRenderTypes.glow(EnergyGeometry.WHITE));
+        EnergyGeometry.Sink lines = batch.sink(VisualMaterials.GLOW, EnergyGeometry.WHITE);
         Matrix4f matrix = poses.last().pose();
         int color = luminous(visual.inkRgb(), 0.16f);
         float width = radius * 0.0105f;
@@ -64,17 +55,22 @@ public final class SpellCircleArt {
             poses.pushPose();
             poses.translate(0f, 0f, ground ? 0.10f : -0.28f);
             poses.mulPose(Axis.ZP.rotationDegrees(-time * 4f));
-            SpellVisualPainter.flatQuad(buffers, poses, SpellVfx.RUNE, null,
-                    radius * 0.96f, opacity * 0.36f, visual.inkRgb());
+            EnergyGeometry.texturedQuad(batch.sink(VisualMaterials.GLOW, SpellVfx.RUNE),
+                    poses.last().pose(), radius * 0.96f, opacity * 0.36f,
+                    SpellVisualPainter.red(visual.inkRgb()), SpellVisualPainter.green(visual.inkRgb()),
+                    SpellVisualPainter.blue(visual.inkRgb()));
             poses.translate(0f, 0f, 0.003f);
-            SpellVisualPainter.flatQuad(buffers, poses, SpellVfx.SIGIL, null,
-                    radius * 0.48f, opacity * 0.24f, visual.sourceRgb());
+            EnergyGeometry.texturedQuad(batch.sink(VisualMaterials.GLOW, SpellVfx.SIGIL),
+                    poses.last().pose(), radius * 0.48f, opacity * 0.24f,
+                    SpellVisualPainter.red(visual.sourceRgb()), SpellVisualPainter.green(visual.sourceRgb()),
+                    SpellVisualPainter.blue(visual.sourceRgb()));
             poses.popPose();
         }
-        currents(poses, buffers, visual, time, opacity, radius, ground, detail);
+        currents(poses, batch.sink(VisualMaterials.FLOW, SpellVfx.FILAMENT), visual,
+                time, opacity, radius, ground, detail);
     }
 
-    public static void engraving(VertexConsumer consumer, Matrix4f matrix, SpellCircleLayers.Layer layer,
+    public static void engraving(EnergyGeometry.Sink consumer, Matrix4f matrix, SpellCircleLayers.Layer layer,
             float radius, float alpha, float detail) {
         int color = luminous(layer.inkRgb(), 0.12f);
         float width = radius * 0.009f;
@@ -108,9 +104,8 @@ public final class SpellCircleArt {
         }
     }
 
-    public static void glyphs(PoseStack poses, MultiBufferSource buffers, SpellCircleLayers layers,
+    public static void glyphsToPipeline(PoseStack poses, SpellRuneAtlas.Batch glyphs, SpellCircleLayers layers,
             float time, float alpha, float progress, float detail, boolean ground, float baseRadius) {
-        Font font = Minecraft.getInstance().font;
         for (int index = 0; index < SpellCircleLayers.LAYER_COUNT; index++) {
             var layer = layers.layer(index);
             float opened = SpellCircleAnimation.layerProgress(index, progress);
@@ -129,7 +124,7 @@ public final class SpellCircleArt {
                 poses.translate(Math.cos(radians) * radius * 0.81f,
                         Math.sin(radians) * radius * 0.81f, 0.006f);
                 poses.mulPose(Axis.ZP.rotationDegrees(angle - 90f));
-                glyph(font, buffers, poses, layer.wordIds().get(slot), radius * 0.245f,
+                glyphs.addBothSides(poses, layer.wordIds().get(slot), radius * 0.245f,
                         alpha * opened, luminous(layer.slot(slot).inkRgb(), 0.3f));
                 poses.popPose();
             }
@@ -150,7 +145,7 @@ public final class SpellCircleArt {
                     poses.translate(Math.cos(radians) * radius * 0.94f,
                             Math.sin(radians) * radius * 0.94f, 0.008f);
                     poses.mulPose(Axis.ZP.rotationDegrees(angle - 90f));
-                    glyph(font, buffers, poses, layer.wordIds().get(slot % 2), radius * 0.068f,
+                    glyphs.addBothSides(poses, layer.wordIds().get(slot % 2), radius * 0.068f,
                             alpha * opened * 0.64f, luminous(layer.slot(slot % 2).inkRgb(), 0.2f));
                     poses.popPose();
                 }
@@ -159,7 +154,7 @@ public final class SpellCircleArt {
         }
     }
 
-    private static void sourceSeal(VertexConsumer consumer, Matrix4f matrix, SpellVisual visual,
+    private static void sourceSeal(EnergyGeometry.Sink consumer, Matrix4f matrix, SpellVisual visual,
             float radius, float time, float alpha, float detail) {
         Matrix4f local = new Matrix4f(matrix).scale(radius);
         float width = 0.022f;
@@ -199,7 +194,7 @@ public final class SpellCircleArt {
         }
     }
 
-    private static void center(VertexConsumer consumer, Matrix4f matrix, SpellVisual visual,
+    private static void center(EnergyGeometry.Sink consumer, Matrix4f matrix, SpellVisual visual,
             float radius, float time, float alpha, float detail) {
         int ink = luminous(visual.inkRgb(), 0.24f);
         float width = radius * 0.034f;
@@ -245,7 +240,7 @@ public final class SpellCircleArt {
         }
     }
 
-    private static boolean core(VertexConsumer consumer, Matrix4f matrix, SpellVisual visual,
+    private static boolean core(EnergyGeometry.Sink consumer, Matrix4f matrix, SpellVisual visual,
             float radius, float time, float alpha, float width, int ink, float detail) {
         Matrix4f local = new Matrix4f(matrix).scale(radius);
         float stroke = width / radius;
@@ -403,14 +398,14 @@ public final class SpellCircleArt {
         return true;
     }
 
-    private static void arc(VertexConsumer consumer, Matrix4f matrix, float radius, float angle,
+    private static void arc(EnergyGeometry.Sink consumer, Matrix4f matrix, float radius, float angle,
             float degrees, float width, float alpha, int color) {
         EnergyGeometry.ringBand(consumer, matrix, radius - width * 0.5f, radius + width * 0.5f,
                 Math.max(12, Math.round(degrees / 9f)), angle, degrees, alpha, alpha,
                 SpellVisualPainter.red(color), SpellVisualPainter.green(color), SpellVisualPainter.blue(color));
     }
 
-    private static void eye(VertexConsumer consumer, Matrix4f matrix, float offset, float width, float alpha, int color) {
+    private static void eye(EnergyGeometry.Sink consumer, Matrix4f matrix, float offset, float width, float alpha, int color) {
         for (int sign = -1; sign <= 1; sign += 2) {
             float lastX = -0.92f, lastY = offset;
             for (int i = 1; i <= 12; i++) {
@@ -423,11 +418,10 @@ public final class SpellCircleArt {
         }
     }
 
-    private static void currents(PoseStack poses, MultiBufferSource buffers, SpellVisual visual,
+    private static void currents(PoseStack poses, EnergyGeometry.Sink flow, SpellVisual visual,
             float time, float alpha, float radius, boolean ground, float detail) {
         if (detail <= 0.5f) return;
         poseSeal(poses, ground, time);
-        VertexConsumer flow = buffers.getBuffer(EnergyRenderTypes.flow(SpellVfx.FILAMENT));
         for (int arm = 0; arm < 6; arm++) {
             float angle = arm * 60f + time * 8f;
             float phase = (time * 0.28f + arm / 6f) % 1f;
@@ -445,27 +439,6 @@ public final class SpellCircleArt {
         poses.popPose();
     }
 
-    public static void glyph(Font font, MultiBufferSource buffers, PoseStack poses, String word,
-            float height, float alpha, int color) {
-        if (!Float.isFinite(height) || height <= 0f || !Float.isFinite(alpha) || alpha <= 0.01f) return;
-        Component glyph = MagicGlyphs.component(word);
-        if (glyph.getString().isEmpty()) return;
-        // Font batches have their own vertex format. Keep it, but never write scene depth on replay.
-        MultiBufferSource target = PostComposite.inScope()
-                ? type -> buffers.getBuffer(VisualRenderTypes.compositedEntity(type)) : buffers;
-        float scale = height / 12f;
-        int argb = Math.max(4, Math.min(255, Math.round(alpha * 255f))) << 24 | (color & 0xFFFFFF);
-        for (int side = 0; side < 2; side++) {
-            poses.pushPose();
-            if (side == 1) poses.mulPose(Axis.YP.rotationDegrees(180f));
-            poses.translate(0f, 0f, 0.001f);
-            poses.scale(scale, -scale, scale);
-            font.drawInBatch(glyph, -font.width(glyph) * 0.5f, -3f, argb,
-                    false, poses.last().pose(), target, Font.DisplayMode.NORMAL, 0, LightTexture.FULL_BRIGHT);
-            poses.popPose();
-        }
-    }
-
     private static void poseSeal(PoseStack poses, boolean ground, float time) {
         poses.pushPose();
         poses.translate(0f, 0f, ground ? 0.12f : -0.29f);
@@ -478,12 +451,12 @@ public final class SpellCircleArt {
                 (float) Math.sin(radians) * radius, 0.002f);
     }
 
-    private static void diamond(VertexConsumer consumer, Matrix4f matrix, float radius,
+    private static void diamond(EnergyGeometry.Sink consumer, Matrix4f matrix, float radius,
             float width, float alpha, int color) {
         polygon(consumer, matrix, radius, 4, 1, 0f, width, alpha, color);
     }
 
-    private static void polygon(VertexConsumer consumer, Matrix4f matrix, float radius, int points,
+    private static void polygon(EnergyGeometry.Sink consumer, Matrix4f matrix, float radius, int points,
             int step, float angle, float width, float alpha, int color) {
         for (int i = 0; i < points; i++) {
             double from = Math.toRadians(angle + i * 360f / points);
@@ -493,14 +466,14 @@ public final class SpellCircleArt {
         }
     }
 
-    private static void radial(VertexConsumer consumer, Matrix4f matrix, float inner, float outer,
+    private static void radial(EnergyGeometry.Sink consumer, Matrix4f matrix, float inner, float outer,
             float angle, float width, float alpha, int color) {
         double radians = Math.toRadians(angle);
         float x = (float) Math.cos(radians), y = (float) Math.sin(radians);
         line(consumer, matrix, x * inner, y * inner, x * outer, y * outer, width, alpha, color);
     }
 
-    private static void line(VertexConsumer consumer, Matrix4f matrix, float x0, float y0,
+    private static void line(EnergyGeometry.Sink consumer, Matrix4f matrix, float x0, float y0,
             float x1, float y1, float width, float alpha, int color) {
         float dx = x1 - x0, dy = y1 - y0;
         float length = (float) Math.sqrt(dx * dx + dy * dy);

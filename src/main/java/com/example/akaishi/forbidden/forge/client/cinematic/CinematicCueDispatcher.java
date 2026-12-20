@@ -6,7 +6,6 @@ import com.example.akaishi.forbidden.cinematic.AgaitolosIntroStage;
 import com.example.akaishi.forbidden.forge.client.ForbiddenVisualConfig;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.example.akaishi.forbidden.visual.api.client.post.GravitySceneLensRenderer;
-import com.example.akaishi.forbidden.visual.api.client.render.PostComposite;
 import net.minecraft.client.Camera;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.resources.ResourceLocation;
@@ -17,18 +16,19 @@ public final class CinematicCueDispatcher {
     private CinematicCueDispatcher() {}
 
     static void register() {
-        PostComposite.registerWorld(new ResourceLocation("forbidden_hex", "cinematic_cues"),
+        com.example.akaishi.forbidden.visual.api.client.pipeline.VisualPipeline.registerWorldGraphPass(new ResourceLocation("forbidden_hex", "cinematic_cues"),
                 () -> AgaitolosPrelude.active() || CinematicClient.hasPlayback(),
-                frame -> render(frame.level(), frame.camera(), frame.poseStack(), frame.partialTick()));
+                (frame, pass) -> render(frame.level(), frame.camera(), frame.poseStack(), frame.partialTick(), pass));
     }
 
-    private static void render(ClientLevel level, Camera camera, PoseStack pose, float partialTick) {
+    private static void render(ClientLevel level, Camera camera, PoseStack pose, float partialTick,
+            com.example.akaishi.forbidden.visual.api.client.pipeline.VisualRenderGraph.PassContext<com.example.akaishi.forbidden.visual.api.client.pipeline.VisualPipelineFrame> pass) {
         if (level == null) return;
         var prelude = AgaitolosPrelude.sample(level, partialTick);
-        if (prelude != null) AgaitolosIntroLayers.renderPrelude(level, camera, pose, prelude);
+        if (prelude != null) AgaitolosIntroLayers.renderPrelude(level, camera, pose, prelude, pass);
         var frame = CinematicClient.frame(partialTick).orElse(null);
         if (playingIntro(frame) && frame.clipTick() < AgaitolosIntroStage.RETURN_CUT_TICK) {
-            AgaitolosIntroLayers.render(level, camera, pose, frame, partialTick);
+            AgaitolosIntroLayers.render(level, camera, pose, frame, partialTick, pass);
         }
     }
 

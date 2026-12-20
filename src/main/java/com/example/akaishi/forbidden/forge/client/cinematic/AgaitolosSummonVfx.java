@@ -4,11 +4,12 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.example.akaishi.forbidden.visual.api.client.ClientVisualBudget;
 import com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry;
+import com.example.akaishi.forbidden.visual.api.client.pipeline.GeometryPass;
+import com.example.akaishi.forbidden.visual.api.client.pipeline.VisualPipelineFrame;
+import com.example.akaishi.forbidden.visual.api.client.pipeline.VisualRenderGraph;
 import com.example.akaishi.forbidden.visual.api.client.post.GravitySceneLensRenderer;
-import com.example.akaishi.forbidden.visual.api.client.render.VisualFxRenderer;
 import net.minecraft.client.Camera;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
@@ -17,6 +18,7 @@ import org.joml.Vector3f;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 public final class AgaitolosSummonVfx {
     public static final double RIFT_START_TICK = 160.0;
@@ -340,306 +342,199 @@ public final class AgaitolosSummonVfx {
         return new GravitySceneLensRenderer.Field(lensCenter, lensRadius, strength, (float) (clipTick - RIFT_START_TICK));
     }
 
-    public static void drawRift(PoseStack pose, MultiBufferSource buffers, RiftContext context) {
-        if (pose == null || buffers == null || context == null || context.riftWorld() == null || context.camera() == null) {
-            return;
-        }
+    /** Graph-owned variant for the rift geometry. Entity and weapon models remain on the host path. */
+    public static boolean drawRift(PoseStack pose,
+            VisualRenderGraph.PassContext<VisualPipelineFrame> pass, RiftContext context) {
+        if (pose == null || pass == null || context == null || context.riftWorld() == null || context.camera() == null)
+            return false;
         double clipTick = context.clipTick();
         double openRatio = riftOpenRatio(clipTick);
-        if (openRatio <= 0.001) {
-            return;
-        }
+        if (openRatio <= 0.001) return false;
         Vec3 riftWorld = context.riftWorld();
         float detailScale = context.level() != null ? ClientVisualBudget.detailScale(context.level(), riftWorld) : 1.0F;
-        if (detailScale <= 0.0F) {
-            return;
-        }
-        boolean fallback = !VisualFxRenderer.shaderEnabled(AgaitolosSummonMaterials.ROYAL_SUMMON_RIFT);
+        if (detailScale <= 0.0F) return false;
         double safeSpacing = Math.max(0.1, context.spacing());
         double surgeRatio = riftSurgeRatio(clipTick);
-
         Vec3 toCamera = safeNormalize(context.camera().getPosition().subtract(riftWorld), new Vec3(0.0, 0.0, 1.0));
         Vec3 rawRight = safeNormalize(WORLD_UP.cross(toCamera), WORLD_EAST);
         Vec3 rawUp = safeNormalize(toCamera.cross(rawRight), WORLD_UP);
-        double tiltCos = Math.cos(-0.12);
-        double tiltSin = Math.sin(-0.12);
+        double tiltCos = Math.cos(-0.12), tiltSin = Math.sin(-0.12);
         Vec3 basisRight = rawRight.scale(tiltCos).subtract(rawUp.scale(tiltSin));
         Vec3 basisUp = rawRight.scale(tiltSin).add(rawUp.scale(tiltCos));
-
         double heightGrow = smoothStep(Math.min(1.0, (clipTick - RIFT_START_TICK) / 14.0));
         double coreHalfHeight = 4.15 * safeSpacing * (0.68 + 0.32 * heightGrow) * (0.52 + 0.48 * openRatio);
         double coreHalfWidth = 2.05 * safeSpacing * (0.14 + 0.86 * openRatio + 0.12 * surgeRatio);
         float coreAlpha = (float) Mth.clamp(smoothStep(Math.min(1.0, openRatio * 1.42)) * 0.96, 0.0, 1.0);
-        Matrix4f poseMatrix = pose.last().pose();
-
-        ResourceLocation voidTex = AgaitolosSummonMaterials.present(AgaitolosSummonMaterials.TEX_VOID_CORE);
-        VertexConsumer haloConsumer = buffers.getBuffer(VisualFxRenderer.material(AgaitolosSummonMaterials.VOID_HALO, voidTex));
-        emitAlignedQuad(
-                haloConsumer,
-                poseMatrix,
-                riftWorld.subtract(toCamera.scale(0.06 * safeSpacing)),
-                basisRight.scale(coreHalfWidth * 1.48),
-                basisUp.scale(coreHalfHeight * 1.32),
-                COLOR_VOID_HALO,
-                (float) (0.66 * openRatio)
-        );
-
-        VertexConsumer coreConsumer = buffers.getBuffer(VisualFxRenderer.material(AgaitolosSummonMaterials.VOID_CORE, voidTex));
-        emitFacetedCore(
-                coreConsumer,
-                poseMatrix,
-                riftWorld,
-                basisRight,
-                basisUp,
-                coreHalfWidth,
-                coreHalfHeight,
-                COLOR_ABYSS_INNER,
-                COLOR_ABYSS_MAIN,
-                coreAlpha
-        );
-        emitFacetedCore(
-                coreConsumer,
-                poseMatrix,
-                riftWorld.add(toCamera.scale(0.015 * safeSpacing)),
-                basisRight,
-                basisUp,
-                coreHalfWidth * 0.64,
-                coreHalfHeight * 0.66,
-                COLOR_ABYSS_INNER,
-                COLOR_ABYSS_INNER,
-                coreAlpha * 0.94F
-        );
-        flushIfImmediate(buffers);
-
-        Vec3 rimPlaneCenter = riftWorld.add(toCamera.scale(0.03 * safeSpacing));
+        Matrix4f matrix = pose.last().pose();
+        ResourceLocation voidTex = AgaitolosSummonMaterials.TEX_VOID_CORE;
         ResourceLocation rimMaterial = surgeRatio > 0.35 ? AgaitolosSummonMaterials.RIFT_RIM_SURGE : AgaitolosSummonMaterials.RIFT_RIM;
-        ResourceLocation rimTex = AgaitolosSummonMaterials.present(AgaitolosSummonMaterials.TEX_RIFT_RIM);
-        VertexConsumer rimConsumer = buffers.getBuffer(VisualFxRenderer.material(rimMaterial, rimTex));
-        emitFacetedRiftRim(
-                rimConsumer,
-                poseMatrix,
-                rimPlaneCenter,
-                basisRight,
-                basisUp,
-                coreHalfWidth,
-                coreHalfHeight,
-                0.88,
-                1.24 + 0.14 * surgeRatio,
-                COLOR_RAZOR_CYAN,
-                COLOR_ROYAL_PURPLE,
-                (float) Mth.clamp((0.84 + 0.16 * surgeRatio) * openRatio, 0.0, 1.0),
-                (float) Mth.clamp(0.72 * openRatio, 0.0, 1.0),
-                clipTick
-        );
-        if (fallback) {
-            emitFacetedRiftRim(
-                    rimConsumer,
-                    poseMatrix,
-                    rimPlaneCenter.add(toCamera.scale(0.012 * safeSpacing)),
-                    basisRight,
-                    basisUp,
-                    coreHalfWidth,
-                    coreHalfHeight,
-                    0.90,
-                    1.05,
-                    COLOR_RAZOR_CYAN,
-                    COLOR_ROYAL_TEAL,
-                    (float) Mth.clamp(0.92 * openRatio, 0.0, 1.0),
-                    (float) Mth.clamp(0.65 * openRatio, 0.0, 1.0),
-                    clipTick
-            );
+        boolean needsVortex = detailScale >= .45F && openRatio > .14;
+        boolean needsMotes = detailScale >= .60F && openRatio > .16;
+        if (!GeometryPass.supportsMaterial(AgaitolosSummonMaterials.VOID_HALO)
+                || !GeometryPass.supportsMaterial(AgaitolosSummonMaterials.VOID_CORE)
+                || !GeometryPass.supportsMaterial(rimMaterial)
+                || (needsVortex && !GeometryPass.supportsMaterial(AgaitolosSummonMaterials.VORTEX_ARM))
+                || (needsMotes && !GeometryPass.supportsMaterial(AgaitolosSummonMaterials.CONTACT_FLASH))) {
+            return false;
         }
-
-        if (detailScale >= 0.45F && openRatio > 0.14) {
-            int armCount = fallback ? 2 : 3;
-            emitVortexArms(
-                    buffers,
-                    poseMatrix,
-                    rimPlaneCenter.add(toCamera.scale(0.015 * safeSpacing)),
-                    basisRight,
-                    basisUp,
-                    coreHalfWidth,
-                    coreHalfHeight * 0.76,
-                    armCount,
-                    clipTick,
-                    (float) Mth.clamp(openRatio * (0.72 + 0.22 * surgeRatio), 0.0, 1.0)
-            );
+        boolean submitted = GeometryPass.tryEffect(pass, AgaitolosSummonMaterials.VOID_HALO, voidTex, Map.of(), false,
+                out -> emitAlignedQuad(new SinkVertexConsumer(out, matrix), matrix,
+                        riftWorld.subtract(toCamera.scale(0.06 * safeSpacing)), basisRight.scale(coreHalfWidth * 1.48),
+                        basisUp.scale(coreHalfHeight * 1.32), COLOR_VOID_HALO, (float) (0.66 * openRatio)));
+        submitted |= GeometryPass.tryEffect(pass, AgaitolosSummonMaterials.VOID_CORE, voidTex, Map.of(), false, out -> {
+            VertexConsumer consumer = new SinkVertexConsumer(out, matrix);
+            emitFacetedCore(consumer, matrix, riftWorld, basisRight, basisUp, coreHalfWidth, coreHalfHeight,
+                    COLOR_ABYSS_INNER, COLOR_ABYSS_MAIN, coreAlpha);
+            emitFacetedCore(consumer, matrix, riftWorld.add(toCamera.scale(0.015 * safeSpacing)), basisRight, basisUp,
+                    coreHalfWidth * 0.64, coreHalfHeight * 0.66, COLOR_ABYSS_INNER, COLOR_ABYSS_INNER, coreAlpha * .94F);
+        });
+        ResourceLocation rimTex = AgaitolosSummonMaterials.TEX_RIFT_RIM;
+        submitted |= GeometryPass.tryEffect(pass, rimMaterial, rimTex, Map.of(), false, out -> {
+            VertexConsumer consumer = new SinkVertexConsumer(out, matrix);
+            emitFacetedRiftRim(consumer, matrix, riftWorld.add(toCamera.scale(0.03 * safeSpacing)), basisRight, basisUp,
+                    coreHalfWidth, coreHalfHeight, .88, 1.24 + .14 * surgeRatio, COLOR_RAZOR_CYAN, COLOR_ROYAL_PURPLE,
+                    (float) Mth.clamp((.84 + .16 * surgeRatio) * openRatio, 0, 1), (float) Mth.clamp(.72 * openRatio, 0, 1), clipTick);
+            if (surgeRatio <= .35) emitFacetedRiftRim(consumer, matrix, riftWorld.add(toCamera.scale(.042 * safeSpacing)),
+                    basisRight, basisUp, coreHalfWidth, coreHalfHeight, .90, 1.05, COLOR_RAZOR_CYAN, COLOR_ROYAL_TEAL,
+                    (float) Mth.clamp(.92 * openRatio, 0, 1), (float) Mth.clamp(.65 * openRatio, 0, 1), clipTick);
+        });
+        if (detailScale >= .45F && openRatio > .14) {
+            ResourceLocation arcTex = AgaitolosSummonMaterials.TEX_VORTEX_ARC;
+            submitted |= GeometryPass.tryEffect(pass, AgaitolosSummonMaterials.VORTEX_ARM, arcTex, Map.of(), false,
+                    out -> emitVortexArms(new SinkVertexConsumer(out, matrix), matrix, riftWorld.add(toCamera.scale(.045 * safeSpacing)),
+                            basisRight, basisUp, coreHalfWidth, coreHalfHeight * .76, 3, clipTick,
+                            (float) Mth.clamp(openRatio * (.72 + .22 * surgeRatio), 0, 1)));
         }
-
-        if (detailScale >= 0.60F && !fallback && openRatio > 0.16) {
-            emitInwardRiftMotes(
-                    buffers,
-                    poseMatrix,
-                    rimPlaneCenter.add(toCamera.scale(0.02 * safeSpacing)),
-                    basisRight,
-                    basisUp,
-                    coreHalfWidth,
-                    coreHalfHeight,
-                    safeSpacing,
-                    clipTick,
-                    (float) openRatio
-            );
+        if (detailScale >= .60F && openRatio > .16) {
+            ResourceLocation flashTex = AgaitolosSummonMaterials.TEX_FLASH_CORE;
+            submitted |= GeometryPass.tryEffect(pass, AgaitolosSummonMaterials.CONTACT_FLASH, flashTex, Map.of(), false,
+                    out -> emitInwardRiftMotes(new SinkVertexConsumer(out, matrix), matrix, riftWorld.add(toCamera.scale(.05 * safeSpacing)),
+                            basisRight, basisUp, coreHalfWidth, coreHalfHeight, safeSpacing, clipTick, (float) openRatio));
         }
-
-        flushIfImmediate(buffers);
+        return submitted;
     }
 
-    public static void drawFlyingScytheFx(PoseStack pose, MultiBufferSource buffers, FlyingContext context) {
-        if (pose == null || buffers == null || context == null || context.currentSpan() == null || context.camera() == null) {
-            return;
-        }
+    /** Graph-owned variant for flying weapon accents. The weapon model itself remains host-rendered. */
+    public static boolean drawFlyingScytheFx(PoseStack pose,
+            VisualRenderGraph.PassContext<VisualPipelineFrame> pass, FlyingContext context) {
+        if (pose == null || pass == null || context == null || context.currentSpan() == null || context.camera() == null)
+            return false;
         double clipTick = context.clipTick();
-        if (clipTick < FLIGHT_START_TICK || clipTick >= CATCH_TICK) {
-            return;
-        }
+        if (clipTick < FLIGHT_START_TICK || clipTick >= CATCH_TICK) return false;
         BladeSpan currentSpan = context.currentSpan();
         Vec3 focusWorld = currentSpan.hubWorld() != null ? currentSpan.hubWorld() : currentSpan.bladeTipWorld();
         float detailScale = context.level() != null && focusWorld != null
-                ? ClientVisualBudget.detailScale(context.level(), focusWorld)
-                : 1.0F;
-        if (detailScale <= 0.0F) {
-            return;
-        }
+                ? ClientVisualBudget.detailScale(context.level(), focusWorld) : 1.0F;
+        if (detailScale <= 0.0F) return false;
 
-        boolean forceVanilla = !VisualFxRenderer.shaderEnabled(AgaitolosSummonMaterials.ROYAL_SUMMON_BLADE);
         double safeSpacing = Math.max(0.1, context.spacing());
         float emergeFade = (float) (0.50 + 0.50 * smoothStep((clipTick - FLIGHT_START_TICK) / 2.2));
-        Matrix4f poseMatrix = pose.last().pose();
-
-        emitBladeEdgeSheen(
-                buffers,
-                poseMatrix,
-                context.camera().getPosition(),
-                currentSpan,
-                safeSpacing,
-                0.0F,
-                0.86F * emergeFade,
-                forceVanilla
-        );
-
+        float edgeOpacity = 0.86F * emergeFade;
+        ResourceLocation sheenMaterial = AgaitolosSummonMaterials.bladeSheen(0.0F);
+        boolean hasWake = false;
+        boolean hasTip = false;
+        List<BladeSpan> history = null;
         double tailTicks = wakeTailTicks(clipTick);
         float wakeAlpha = wakeOpacity(clipTick);
         if (tailTicks > 0.12 && wakeAlpha > 0.01F && context.wakeSampler() != null) {
             int rawSteps = Math.max(2, (int) Math.ceil(tailTicks / WAKE_SUBSTEP_TICKS));
-            int stepCount = (forceVanilla || detailScale < 0.75F) ? Math.max(2, rawSteps / 2) : rawSteps;
-            List<BladeSpan> history = new ArrayList<>(stepCount + 1);
+            int stepCount = detailScale < 0.75F ? Math.max(2, rawSteps / 2) : rawSteps;
+            history = new ArrayList<>(stepCount + 1);
             history.add(currentSpan);
             double stepDelta = tailTicks / stepCount;
             for (int stepIndex = 1; stepIndex <= stepCount; stepIndex++) {
                 double sampleTick = Math.max(FLIGHT_START_TICK, clipTick - stepIndex * stepDelta);
                 BladeSpan sampledSpan = context.wakeSampler().sample(sampleTick);
-                if (sampledSpan == null) {
-                    break;
-                }
+                if (sampledSpan == null) break;
                 history.add(sampledSpan);
             }
-            if (history.size() >= 2) {
-                emitSweptBladeWake(
-                        buffers,
-                        poseMatrix,
-                        context.camera().getPosition(),
-                        history,
-                        safeSpacing,
-                        wakeAlpha * (forceVanilla ? 0.62F : 0.78F)
-                );
-                if (detailScale >= 0.55F) {
-                    emitTipThread(
-                            buffers,
-                            poseMatrix,
-                            context.camera().getPosition(),
-                            history,
-                            safeSpacing,
-                            wakeAlpha * 0.88F
-                    );
-                }
+            hasWake = history.size() >= 2;
+            hasTip = hasWake && detailScale >= 0.55F;
+        }
+        if (!GeometryPass.supportsMaterial(sheenMaterial)
+                || (hasWake && !GeometryPass.supportsMaterial(AgaitolosSummonMaterials.BLADE_WAKE))
+                || (hasTip && !GeometryPass.supportsMaterial(AgaitolosSummonMaterials.BLADE_TIP_THREAD))) return false;
+
+        Matrix4f matrix = pose.last().pose();
+        boolean submitted = GeometryPass.tryEffect(pass, sheenMaterial,
+                AgaitolosSummonMaterials.TEX_BLADE_SHEEN, Map.of(), false,
+                out -> emitBladeEdgeSheen(new SinkVertexConsumer(out, matrix), matrix, context.camera().getPosition(),
+                        currentSpan, safeSpacing, 0.0F, edgeOpacity));
+        if (hasWake) {
+            List<BladeSpan> finalHistory = history;
+            submitted &= GeometryPass.tryEffect(pass, AgaitolosSummonMaterials.BLADE_WAKE,
+                    AgaitolosSummonMaterials.TEX_BLADE_SHEEN, Map.of(), false,
+                    out -> emitSweptBladeWake(new SinkVertexConsumer(out, matrix), matrix, context.camera().getPosition(),
+                            finalHistory, safeSpacing, wakeAlpha * 0.78F));
+            if (hasTip) {
+                submitted &= GeometryPass.tryEffect(pass, AgaitolosSummonMaterials.BLADE_TIP_THREAD,
+                        EnergyGeometry.WHITE, Map.of(), false,
+                        out -> emitTipThread(new SinkVertexConsumer(out, matrix), matrix, context.camera().getPosition(),
+                                finalHistory, safeSpacing, wakeAlpha * 0.88F));
             }
         }
-
-        flushIfImmediate(buffers);
+        return submitted;
     }
 
-    public static void drawHeldScytheFx(PoseStack pose, MultiBufferSource buffers, HeldContext context) {
-        if (pose == null || buffers == null || context == null || context.camera() == null) {
-            return;
-        }
+    /** Graph-owned variant for the held weapon sheen and contact accents. */
+    public static boolean drawHeldScytheFx(PoseStack pose,
+            VisualRenderGraph.PassContext<VisualPipelineFrame> pass, HeldContext context) {
+        if (pose == null || pass == null || context == null || context.camera() == null) return false;
         double clipTick = context.clipTick();
-        if (clipTick < CATCH_TICK || clipTick >= CONTACT_FLASH_END_TICK) {
-            return;
-        }
+        if (clipTick < CATCH_TICK || clipTick >= CONTACT_FLASH_END_TICK) return false;
         BladeSpan currentSpan = context.currentSpan();
-        Vec3 anchorPoint = context.contactWorld() != null
-                ? context.contactWorld()
+        Vec3 anchorPoint = context.contactWorld() != null ? context.contactWorld()
                 : (currentSpan != null ? currentSpan.gripWorld() : null);
-        if (anchorPoint == null) {
-            return;
-        }
+        if (anchorPoint == null) return false;
         float detailScale = context.level() != null ? ClientVisualBudget.detailScale(context.level(), anchorPoint) : 1.0F;
-        if (detailScale <= 0.0F) {
-            return;
-        }
+        if (detailScale <= 0.0F) return false;
 
-        boolean forceVanilla = !VisualFxRenderer.shaderEnabled(AgaitolosSummonMaterials.ROYAL_SUMMON_BLADE);
         double safeSpacing = Math.max(0.1, context.spacing());
-        Matrix4f poseMatrix = pose.last().pose();
-        Vec3 cameraPos = context.camera().getPosition();
-
         float catchStrength = catchAccentStrength(clipTick);
         float sweepProgress = catchSweepProgress(clipTick);
         float heldAlpha = heldSheenOpacity(clipTick);
-
-        if (currentSpan != null && (heldAlpha > 0.005F || catchStrength > 0.005F)) {
-            float combinedSheen = Mth.clamp(heldAlpha + catchStrength * 0.36F, 0.0F, 0.94F);
-            emitBladeEdgeSheen(
-                    buffers,
-                    poseMatrix,
-                    cameraPos,
-                    currentSpan,
-                    safeSpacing,
-                    catchStrength > 0.01F ? sweepProgress : 0.0F,
-                    combinedSheen,
-                    forceVanilla
-            );
-        }
-
-        if (catchStrength > 0.005F && currentSpan != null && currentSpan.gripWorld() != null) {
-            emitCatchAccent(
-                    buffers,
-                    poseMatrix,
-                    cameraPos,
-                    currentSpan,
-                    safeSpacing,
-                    catchStrength,
-                    sweepProgress
-            );
-        }
-
+        float combinedSheen = Mth.clamp(heldAlpha + catchStrength * 0.36F, 0.0F, 0.94F);
+        boolean needsSheen = currentSpan != null && (heldAlpha > .005F || catchStrength > .005F);
+        boolean needsCatch = catchStrength > .005F && currentSpan != null && currentSpan.gripWorld() != null;
         float ringStrength = contactRingStrength(clipTick);
         float flashStrength = contactFlashStrength(clipTick);
-        if (ringStrength > 0.005F || flashStrength > 0.005F) {
-            Vec3 contactPoint = context.contactWorld() != null
-                    ? context.contactWorld()
-                    : (currentSpan != null ? currentSpan.tailWorld() : null);
-            if (contactPoint != null) {
-                emitContactAccent(
-                        buffers,
-                        poseMatrix,
-                        cameraPos,
-                        contactPoint,
-                        safeSpacing,
-                        clipTick,
-                        ringStrength,
-                        flashStrength
-                );
-            }
-        }
+        Vec3 contactPoint = context.contactWorld() != null ? context.contactWorld()
+                : (currentSpan != null ? currentSpan.tailWorld() : null);
+        boolean needsRing = contactPoint != null && ringStrength > .005F;
+        boolean needsFlash = contactPoint != null && flashStrength > .005F;
+        ResourceLocation sheenMaterial = AgaitolosSummonMaterials.bladeSheen(catchStrength > .01F ? sweepProgress : 0.0F);
+        if ((needsSheen && !GeometryPass.supportsMaterial(sheenMaterial))
+                || ((needsCatch || needsRing) && !GeometryPass.supportsMaterial(AgaitolosSummonMaterials.CONTACT_PULSE))
+                || ((needsCatch || needsFlash) && !GeometryPass.supportsMaterial(AgaitolosSummonMaterials.CONTACT_FLASH))) return false;
 
-        flushIfImmediate(buffers);
-    }
-
-    public static void flushIfImmediate(MultiBufferSource buffers) {
-        if (buffers instanceof MultiBufferSource.BufferSource immediateSource) {
-            immediateSource.endBatch();
+        Matrix4f matrix = pose.last().pose();
+        Vec3 cameraPos = context.camera().getPosition();
+        boolean submitted = true;
+        if (needsSheen) {
+            submitted &= GeometryPass.tryEffect(pass, sheenMaterial,
+                    AgaitolosSummonMaterials.TEX_BLADE_SHEEN, Map.of(), false,
+                    out -> emitBladeEdgeSheen(new SinkVertexConsumer(out, matrix), matrix, cameraPos, currentSpan,
+                            safeSpacing, catchStrength > .01F ? sweepProgress : 0.0F, combinedSheen));
         }
+        if (needsCatch) {
+            submitted &= GeometryPass.tryEffect(pass, AgaitolosSummonMaterials.CONTACT_PULSE,
+                    AgaitolosSummonMaterials.TEX_PULSE_RING, Map.of(), false,
+                    out -> emitCatchPulse(out, matrix, currentSpan, safeSpacing, catchStrength, sweepProgress));
+            submitted &= GeometryPass.tryEffect(pass, AgaitolosSummonMaterials.CONTACT_FLASH,
+                    AgaitolosSummonMaterials.TEX_FLASH_CORE, Map.of(), false,
+                    out -> emitCatchFlash(out, matrix, cameraPos, currentSpan, safeSpacing, catchStrength));
+        }
+        if (needsRing) {
+            submitted &= GeometryPass.tryEffect(pass, AgaitolosSummonMaterials.CONTACT_PULSE,
+                    AgaitolosSummonMaterials.TEX_PULSE_RING, Map.of(), false,
+                    out -> emitContactPulse(out, matrix, contactPoint, safeSpacing, clipTick, ringStrength));
+        }
+        if (needsFlash) {
+            submitted &= GeometryPass.tryEffect(pass, AgaitolosSummonMaterials.CONTACT_FLASH,
+                    AgaitolosSummonMaterials.TEX_FLASH_CORE, Map.of(), false,
+                    out -> emitContactFlash(out, matrix, cameraPos, contactPoint, safeSpacing, flashStrength));
+        }
+        return submitted;
     }
 
     private static void emitFacetedCore(
@@ -738,8 +633,9 @@ public final class AgaitolosSummonVfx {
         }
     }
 
+
     private static void emitVortexArms(
-            MultiBufferSource buffers,
+            VertexConsumer consumer,
             Matrix4f poseMatrix,
             Vec3 centerWorld,
             Vec3 basisRight,
@@ -750,11 +646,7 @@ public final class AgaitolosSummonVfx {
             double clipTick,
             float opacity
     ) {
-        if (opacity <= 0.005F || armCount <= 0) {
-            return;
-        }
-        ResourceLocation arcTex = AgaitolosSummonMaterials.present(AgaitolosSummonMaterials.TEX_VORTEX_ARC);
-        VertexConsumer consumer = buffers.getBuffer(VisualFxRenderer.material(AgaitolosSummonMaterials.VORTEX_ARM, arcTex));
+        if (opacity <= 0.005F || armCount <= 0) return;
         int segmentCount = 12;
         double timeSpin = (clipTick - RIFT_START_TICK) * 0.095;
         double baseWidth = Math.min(halfWidth, halfHeight) * 0.24;
@@ -806,8 +698,9 @@ public final class AgaitolosSummonVfx {
         }
     }
 
+
     private static void emitInwardRiftMotes(
-            MultiBufferSource buffers,
+            VertexConsumer consumer,
             Matrix4f poseMatrix,
             Vec3 centerWorld,
             Vec3 basisRight,
@@ -818,8 +711,6 @@ public final class AgaitolosSummonVfx {
             double clipTick,
             float openRatio
     ) {
-        ResourceLocation flashTex = AgaitolosSummonMaterials.present(AgaitolosSummonMaterials.TEX_FLASH_CORE);
-        VertexConsumer consumer = buffers.getBuffer(VisualFxRenderer.material(AgaitolosSummonMaterials.CONTACT_FLASH, flashTex));
         int moteCount = 14;
         double elapsed = Math.max(0.0, clipTick - RIFT_START_TICK);
 
@@ -847,23 +738,17 @@ public final class AgaitolosSummonVfx {
     }
 
     private static void emitBladeEdgeSheen(
-            MultiBufferSource buffers,
+            VertexConsumer consumer,
             Matrix4f poseMatrix,
             Vec3 cameraPos,
             BladeSpan span,
             double safeSpacing,
             float pulseProgress,
-            float opacity,
-            boolean forceVanilla
-    ) {
+            float opacity) {
         if (opacity <= 0.005F) {
             return;
         }
-        ResourceLocation sheenMaterial = AgaitolosSummonMaterials.bladeSheen(pulseProgress);
-        ResourceLocation sheenTex = AgaitolosSummonMaterials.present(AgaitolosSummonMaterials.TEX_BLADE_SHEEN);
-        VertexConsumer consumer = buffers.getBuffer(VisualFxRenderer.material(sheenMaterial, sheenTex));
-
-        emitSingleEdgeRibbon(
+emitSingleEdgeRibbon(
                 consumer,
                 poseMatrix,
                 cameraPos,
@@ -871,7 +756,7 @@ public final class AgaitolosSummonVfx {
                 span.hubWorld(),
                 span.bladeNormalWorld(),
                 0.045 * safeSpacing,
-                (forceVanilla ? 0.155 : 0.135) * safeSpacing,
+                0.135 * safeSpacing,
                 0.045 * safeSpacing,
                 opacity,
                 pulseProgress
@@ -885,7 +770,7 @@ public final class AgaitolosSummonVfx {
                     span.hubWorld(),
                     span.bladeNormalWorld(),
                     0.035 * safeSpacing,
-                    (forceVanilla ? 0.115 : 0.100) * safeSpacing,
+                    0.100 * safeSpacing,
                     0.042 * safeSpacing,
                     opacity * 0.72F,
                     pulseProgress
@@ -957,7 +842,7 @@ public final class AgaitolosSummonVfx {
     }
 
     private static void emitSweptBladeWake(
-            MultiBufferSource buffers,
+            VertexConsumer consumer,
             Matrix4f poseMatrix,
             Vec3 cameraPos,
             List<BladeSpan> history,
@@ -977,10 +862,7 @@ public final class AgaitolosSummonVfx {
         if (sampleCount < 2) {
             return;
         }
-
-        ResourceLocation wakeTex = AgaitolosSummonMaterials.present(AgaitolosSummonMaterials.TEX_BLADE_SHEEN);
-        VertexConsumer consumer = buffers.getBuffer(VisualFxRenderer.material(AgaitolosSummonMaterials.BLADE_WAKE, wakeTex));
-        int sliceCount = history.size();
+int sliceCount = history.size();
 
         for (int sliceIndex = 0; sliceIndex < sliceCount - 1; sliceIndex++) {
             BladeSpan newerSpan = history.get(sliceIndex);
@@ -1024,7 +906,7 @@ public final class AgaitolosSummonVfx {
     }
 
     private static void emitTipThread(
-            MultiBufferSource buffers,
+            VertexConsumer consumer,
             Matrix4f poseMatrix,
             Vec3 cameraPos,
             List<BladeSpan> history,
@@ -1034,9 +916,7 @@ public final class AgaitolosSummonVfx {
         if (history.size() < 2 || opacity <= 0.005F) {
             return;
         }
-        VertexConsumer consumer = buffers.getBuffer(VisualFxRenderer.material(AgaitolosSummonMaterials.BLADE_TIP_THREAD, EnergyGeometry.WHITE));
-
-        List<Vec3> mainTipTrack = new ArrayList<>(history.size());
+List<Vec3> mainTipTrack = new ArrayList<>(history.size());
         List<Vec3> talonTipTrack = new ArrayList<>(history.size());
         for (BladeSpan sampled : history) {
             if (sampled.bladeTipWorld() != null) {
@@ -1102,116 +982,55 @@ public final class AgaitolosSummonVfx {
         }
     }
 
-    private static void emitCatchAccent(
-            MultiBufferSource buffers,
-            Matrix4f poseMatrix,
-            Vec3 cameraPos,
-            BladeSpan currentSpan,
-            double safeSpacing,
-            float catchStrength,
-            float sweepProgress
-    ) {
-        Vec3 gripWorld = currentSpan.gripWorld();
-        Vec3 shaftDir = currentSpan.shaftAxis();
+
+    private static void emitCatchPulse(EnergyGeometry.Sink sink, Matrix4f poseMatrix, BladeSpan span,
+                                       double safeSpacing, float catchStrength, float sweepProgress) {
+        Vec3 gripWorld = span.gripWorld();
+        Vec3 shaftDir = span.shaftAxis();
         Vec3 guideAxis = Math.abs(shaftDir.dot(WORLD_UP)) < 0.95 ? WORLD_UP : WORLD_EAST;
         Vec3 ringRight = safeNormalize(shaftDir.cross(guideAxis), WORLD_EAST);
         Vec3 ringForward = safeNormalize(shaftDir.cross(ringRight), WORLD_UP);
-
-        ResourceLocation pulseTex = AgaitolosSummonMaterials.present(AgaitolosSummonMaterials.TEX_PULSE_RING);
-        VertexConsumer pulseConsumer = buffers.getBuffer(VisualFxRenderer.material(AgaitolosSummonMaterials.CONTACT_PULSE, pulseTex));
-
         double outerRadius = Mth.lerp(sweepProgress, 0.65, 1.48) * safeSpacing;
         double innerRadius = Mth.lerp(sweepProgress, 0.46, 1.08) * safeSpacing;
-        emitAlignedQuad(
-                pulseConsumer,
-                poseMatrix,
-                gripWorld,
-                ringRight.scale(outerRadius),
-                ringForward.scale(outerRadius),
-                COLOR_CATCH_OUTER,
-                catchStrength * 0.72F
-        );
-        emitAlignedQuad(
-                pulseConsumer,
-                poseMatrix,
-                gripWorld.add(shaftDir.scale(0.05 * safeSpacing)),
-                ringRight.scale(innerRadius),
-                ringForward.scale(innerRadius),
-                COLOR_ROYAL_TEAL,
-                catchStrength * 0.84F
-        );
-
-        Vec3 offsetSparkAnchor = gripWorld.add(shaftDir.scale(0.55 * safeSpacing));
-        Vec3 toCamera = safeNormalize(cameraPos.subtract(offsetSparkAnchor), WORLD_UP);
-        ResourceLocation flashTex = AgaitolosSummonMaterials.present(AgaitolosSummonMaterials.TEX_FLASH_CORE);
-        VertexConsumer flashConsumer = buffers.getBuffer(VisualFxRenderer.material(AgaitolosSummonMaterials.CONTACT_FLASH, flashTex));
-        emitBillboardQuad(
-                flashConsumer,
-                poseMatrix,
-                cameraPos,
-                offsetSparkAnchor.add(toCamera.scale(0.04 * safeSpacing)),
-                (0.32 + 0.16 * catchStrength) * safeSpacing,
-                COLOR_RAZOR_CYAN,
-                catchStrength * 0.60F
-        );
+        VertexConsumer consumer = new SinkVertexConsumer(sink, poseMatrix);
+        emitAlignedQuad(consumer, poseMatrix, gripWorld, ringRight.scale(outerRadius), ringForward.scale(outerRadius),
+                COLOR_CATCH_OUTER, catchStrength * .72F);
+        emitAlignedQuad(consumer, poseMatrix, gripWorld.add(shaftDir.scale(.05 * safeSpacing)),
+                ringRight.scale(innerRadius), ringForward.scale(innerRadius), COLOR_ROYAL_TEAL, catchStrength * .84F);
     }
 
-    private static void emitContactAccent(
-            MultiBufferSource buffers,
-            Matrix4f poseMatrix,
-            Vec3 cameraPos,
-            Vec3 contactWorld,
-            double safeSpacing,
-            double clipTick,
-            float ringStrength,
-            float flashStrength
-    ) {
+    private static void emitCatchFlash(EnergyGeometry.Sink sink, Matrix4f poseMatrix, Vec3 cameraPos, BladeSpan span,
+                                       double safeSpacing, float catchStrength) {
+        Vec3 gripWorld = span.gripWorld();
+        Vec3 offsetSparkAnchor = gripWorld.add(span.shaftAxis().scale(.55 * safeSpacing));
+        Vec3 toCamera = safeNormalize(cameraPos.subtract(offsetSparkAnchor), WORLD_UP);
+        emitBillboardQuad(new SinkVertexConsumer(sink, poseMatrix), poseMatrix, cameraPos,
+                offsetSparkAnchor.add(toCamera.scale(.04 * safeSpacing)),
+                (.32 + .16 * catchStrength) * safeSpacing, COLOR_RAZOR_CYAN, catchStrength * .60F);
+    }
+
+
+    private static void emitContactPulse(EnergyGeometry.Sink sink, Matrix4f poseMatrix, Vec3 contactWorld,
+                                         double safeSpacing, double clipTick, float ringStrength) {
         double expandProgress = smoothStep((clipTick - CONTACT_TICK) / (CONTACT_FLASH_END_TICK - CONTACT_TICK));
         Vec3 groundCenter = contactWorld.add(0.0, 0.06 * safeSpacing, 0.0);
-        Vec3 axisEast = new Vec3(1.0, 0.0, 0.0);
-        Vec3 axisSouth = new Vec3(0.0, 0.0, 1.0);
+        double outerRadius = Mth.lerp(expandProgress, .72, 2.40) * safeSpacing;
+        double innerRadius = Mth.lerp(expandProgress, .46, 1.56) * safeSpacing;
+        VertexConsumer consumer = new SinkVertexConsumer(sink, poseMatrix);
+        emitAlignedQuad(consumer, poseMatrix, groundCenter, new Vec3(outerRadius, 0, 0),
+                new Vec3(0, 0, outerRadius), lerpRgb(COLOR_ROYAL_PURPLE, COLOR_ROYAL_TEAL, (float) expandProgress),
+                ringStrength * .78F);
+        emitAlignedQuad(consumer, poseMatrix, groundCenter.add(0.0, .02 * safeSpacing, 0.0),
+                new Vec3(innerRadius, 0, 0), new Vec3(0, 0, innerRadius),
+                lerpRgb(COLOR_ROYAL_TEAL, COLOR_PURE_FLASH, (float) (1.0 - expandProgress * .6)), ringStrength * .88F);
+    }
 
-        if (ringStrength > 0.005F) {
-            ResourceLocation pulseTex = AgaitolosSummonMaterials.present(AgaitolosSummonMaterials.TEX_PULSE_RING);
-            VertexConsumer pulseConsumer = buffers.getBuffer(VisualFxRenderer.material(AgaitolosSummonMaterials.CONTACT_PULSE, pulseTex));
-            double outerRadius = Mth.lerp(expandProgress, 0.72, 2.40) * safeSpacing;
-            double innerRadius = Mth.lerp(expandProgress, 0.46, 1.56) * safeSpacing;
-
-            emitAlignedQuad(
-                    pulseConsumer,
-                    poseMatrix,
-                    groundCenter,
-                    axisEast.scale(outerRadius),
-                    axisSouth.scale(outerRadius),
-                    lerpRgb(COLOR_ROYAL_PURPLE, COLOR_ROYAL_TEAL, (float) expandProgress),
-                    ringStrength * 0.78F
-            );
-            emitAlignedQuad(
-                    pulseConsumer,
-                    poseMatrix,
-                    groundCenter.add(0.0, 0.02 * safeSpacing, 0.0),
-                    axisEast.scale(innerRadius),
-                    axisSouth.scale(innerRadius),
-                    lerpRgb(COLOR_ROYAL_TEAL, COLOR_PURE_FLASH, (float) (1.0 - expandProgress * 0.6)),
-                    ringStrength * 0.88F
-            );
-        }
-
-        if (flashStrength > 0.005F) {
-            ResourceLocation flashTex = AgaitolosSummonMaterials.present(AgaitolosSummonMaterials.TEX_FLASH_CORE);
-            VertexConsumer flashConsumer = buffers.getBuffer(VisualFxRenderer.material(AgaitolosSummonMaterials.CONTACT_FLASH, flashTex));
-            Vec3 flashCenter = contactWorld.add(0.0, 0.34 * safeSpacing, 0.0);
-            double flashRadius = (0.58 + 0.26 * (1.0 - flashStrength)) * safeSpacing;
-            emitBillboardQuad(
-                    flashConsumer,
-                    poseMatrix,
-                    cameraPos,
-                    flashCenter,
-                    flashRadius,
-                    COLOR_PURE_FLASH,
-                    flashStrength * 0.85F
-            );
-        }
+    private static void emitContactFlash(EnergyGeometry.Sink sink, Matrix4f poseMatrix, Vec3 cameraPos,
+                                         Vec3 contactWorld, double safeSpacing, float flashStrength) {
+        Vec3 flashCenter = contactWorld.add(0.0, .34 * safeSpacing, 0.0);
+        double flashRadius = (.58 + .26 * (1.0 - flashStrength)) * safeSpacing;
+        emitBillboardQuad(new SinkVertexConsumer(sink, poseMatrix), poseMatrix, cameraPos, flashCenter,
+                flashRadius, COLOR_PURE_FLASH, flashStrength * .85F);
     }
 
     private static void emitBillboardQuad(
@@ -1323,4 +1142,36 @@ public final class AgaitolosSummonVfx {
                 Mth.clamp(alpha, 0.0F, 1.0F)
         );
     }
+
+    /** Minimal host VertexConsumer facade used to reuse the established VFX geometry recipes in a graph batch. */
+    private static final class SinkVertexConsumer implements VertexConsumer {
+        private final EnergyGeometry.Sink sink;
+        private final Matrix4f poseMatrix;
+        private double x, y, z;
+        private float u, v;
+        private int r = 255, g = 255, b = 255, a = 255;
+
+        private SinkVertexConsumer(EnergyGeometry.Sink sink, Matrix4f poseMatrix) {
+            this.sink = sink;
+            this.poseMatrix = poseMatrix;
+        }
+
+        @Override public VertexConsumer vertex(double x, double y, double z) {
+            this.x = x; this.y = y; this.z = z; return this;
+        }
+        @Override public VertexConsumer color(int r, int g, int b, int a) {
+            this.r = r; this.g = g; this.b = b; this.a = a; return this;
+        }
+        @Override public VertexConsumer uv(float u, float v) { this.u = u; this.v = v; return this; }
+        @Override public VertexConsumer overlayCoords(int u, int v) { return this; }
+        @Override public VertexConsumer uv2(int u, int v) { return this; }
+        @Override public VertexConsumer normal(float x, float y, float z) { return this; }
+        @Override public void defaultColor(int r, int g, int b, int a) { }
+        @Override public void unsetDefaultColor() { }
+        @Override public void endVertex() {
+            sink.vertex(poseMatrix, (float) x, (float) y, (float) z, u, v,
+                    r / 255f, g / 255f, b / 255f, a / 255f);
+        }
+    }
+
 }

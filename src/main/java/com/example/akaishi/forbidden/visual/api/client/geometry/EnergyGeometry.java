@@ -199,6 +199,12 @@ public final class EnergyGeometry {
     public static void starBand(VertexConsumer consumer, Matrix4f matrix,
             float rInner, float rOuter, int points, float arcStart, float arcSpan,
             float alpha, float r, float g, float b) {
+        starBand(host(consumer), matrix, rInner, rOuter, points, arcStart, arcSpan, alpha, r, g, b);
+    }
+
+    public static void starBand(Sink consumer, Matrix4f matrix,
+            float rInner, float rOuter, int points, float arcStart, float arcSpan,
+            float alpha, float r, float g, float b) {
         int n = Math.max(3, points * 2);
         for (int i = 0; i < n; i++) {
             double a0 = Math.toRadians(arcStart + arcSpan * i / n);
@@ -217,6 +223,11 @@ public final class EnergyGeometry {
     /** 正交三环：三个互相垂直的环 —— 从任何角度看都成"笼"，因此不需要面向摄像机 */
     public static void cage(VertexConsumer consumer, PoseStack poseStack,
             float radius, float thickness, int segments, float alpha, float r, float g, float b) {
+        cage(host(consumer), poseStack, radius, thickness, segments, alpha, r, g, b);
+    }
+
+    public static void cage(Sink consumer, PoseStack poseStack,
+            float radius, float thickness, int segments, float alpha, float r, float g, float b) {
         ringBand(consumer, poseStack.last().pose(), radius - thickness, radius, segments,
                 0f, 360f, alpha, alpha * 0.35f, r, g, b);
         poseStack.pushPose();
@@ -233,6 +244,11 @@ public final class EnergyGeometry {
 
     /** 八面晶体亮核，每个三角面补为退化四边形，固定 32 顶点。 */
     public static void crystal(VertexConsumer consumer, PoseStack poseStack,
+            float radius, float halfHeight, float alpha, float r, float g, float b) {
+        crystal(host(consumer), poseStack, radius, halfHeight, alpha, r, g, b);
+    }
+
+    public static void crystal(Sink consumer, PoseStack poseStack,
             float radius, float halfHeight, float alpha, float r, float g, float b) {
         Matrix4f matrix = poseStack.last().pose();
         for (int i = 0; i < 4; i++) {
@@ -259,6 +275,12 @@ public final class EnergyGeometry {
      * 而<b>不是</b>新建一个 {@code PoseStack} —— 那样会丢掉外层的位置与朝向，柱顶会跑到世界原点去。
      */
     public static void cylinder(VertexConsumer consumer, PoseStack poseStack,
+            float radius, float bottomY, float topY, int segments,
+            float alphaSide, float alphaTop, float r, float g, float b) {
+        cylinder(host(consumer), poseStack, radius, bottomY, topY, segments, alphaSide, alphaTop, r, g, b);
+    }
+
+    public static void cylinder(Sink consumer, PoseStack poseStack,
             float radius, float bottomY, float topY, int segments,
             float alphaSide, float alphaTop, float r, float g, float b) {
         Matrix4f matrix = poseStack.last().pose();
@@ -289,6 +311,12 @@ public final class EnergyGeometry {
      * @param turns  旋出的圈数
      */
     public static void spiralArms(VertexConsumer consumer, Matrix4f matrix,
+            float rInner, float rOuter, int arms, float turns, int stepsPerArm,
+            float arcStart, float alpha, float r, float g, float b) {
+        spiralArms(host(consumer), matrix, rInner, rOuter, arms, turns, stepsPerArm, arcStart, alpha, r, g, b);
+    }
+
+    public static void spiralArms(Sink consumer, Matrix4f matrix,
             float rInner, float rOuter, int arms, float turns, int stepsPerArm,
             float arcStart, float alpha, float r, float g, float b) {
         for (int arm = 0; arm < arms; arm++) {

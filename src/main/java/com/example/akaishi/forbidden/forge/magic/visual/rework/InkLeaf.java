@@ -2,10 +2,8 @@ package com.example.akaishi.forbidden.forge.magic.visual.rework;
 
 import com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry;
 import com.example.akaishi.forbidden.visual.api.client.geometry.PathRibbon;
-import com.example.akaishi.forbidden.visual.api.client.render.EnergyRenderTypes;
 import com.example.akaishi.forbidden.visual.api.client.render.VisualMaterials;
-import com.mojang.blaze3d.vertex.VertexConsumer;
-import net.minecraft.client.renderer.MultiBufferSource;
+import com.example.akaishi.forbidden.visual.api.client.pipeline.GeometryPass;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
@@ -51,16 +49,16 @@ enum InkLeaf {
         height = (tile - 1) / size;
     }
 
-    static VertexConsumer relief(MultiBufferSource buffers) {
-        return buffers.getBuffer(EnergyRenderTypes.material(VisualMaterials.EMISSIVE, RELIEF));
+    static com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry.Sink relief(com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry.Sink buffers) {
+        return buffers;
     }
 
-    static VertexConsumer motion(MultiBufferSource buffers) {
-        return buffers.getBuffer(EnergyRenderTypes.material(VisualMaterials.EMISSIVE, MOTION));
+    static com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry.Sink motion(com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry.Sink buffers) {
+        return buffers;
     }
 
-    static VertexConsumer surface(MultiBufferSource buffers) {
-        return buffers.getBuffer(EnergyRenderTypes.material(VisualMaterials.EMISSIVE, ATLAS));
+    static com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry.Sink surface(com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry.Sink buffers) {
+        return buffers;
     }
 
     @FunctionalInterface
@@ -69,12 +67,12 @@ enum InkLeaf {
     }
 
     /** Advance a single row in place. Adjacent panels share samples even on a moving fold. */
-    void mesh(VertexConsumer out, Matrix4f pose, int cols, int rows, Fold shape) {
+    void mesh(com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry.Sink out, Matrix4f pose, int cols, int rows, Fold shape) {
         strip(out,pose,cols,rows,0,1,shape);
     }
 
     /** Crop a single moving motif to consecutive confirmed spans. Never repeat it at a tick boundary. */
-    void strip(VertexConsumer out, Matrix4f pose, int cols, int rows, float fromU, float toU, Fold shape) {
+    void strip(com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry.Sink out, Matrix4f pose, int cols, int rows, float fromU, float toU, Fold shape) {
         var row = new PathRibbon.Edge[cols + 1];
         for (int i = 0; i <= cols; i++) row[i] = shape.at((float)i/cols, 0);
         for (int j = 1; j <= rows; j++) {
@@ -99,19 +97,19 @@ enum InkLeaf {
         }
     }
 
-    private void vertex(VertexConsumer out, Matrix4f pose, PathRibbon.Edge edge, float u, float v) {
+    private void vertex(com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry.Sink out, Matrix4f pose, PathRibbon.Edge edge, float u, float v) {
         vertex(out,pose,edge.point(),u,v,edge.rgb(),edge.alpha());
     }
 
     /** Emit one sample of a folded surface. Half-texel inset prevents sampling the adjacent motif. */
-    private void vertex(VertexConsumer out, Matrix4f pose, Vec3 point, float u, float v, int color, float opacity) {
+    private void vertex(com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry.Sink out, Matrix4f pose, Vec3 point, float u, float v, int color, float opacity) {
         EnergyGeometry.vertex(out, pose, (float)point.x, (float)point.y, (float)point.z,
                 left + u * width, top + v * height,
                 (color >> 16 & 255) / 255f, (color >> 8 & 255) / 255f, (color & 255) / 255f,
                 Math.min(1,Math.max(0,opacity)));
     }
 
-    void stamp(VertexConsumer out, Matrix4f pose, float width, float height, int topColor, int baseColor, float fade) {
+    void stamp(com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry.Sink out, Matrix4f pose, float width, float height, int topColor, int baseColor, float fade) {
         if (fade <= .003f || width <= 0 || height <= 0) return;
         float x = width * .5f, y = height * .5f;
         vertex(out, pose, new Vec3(-x, -y, 0), 0, 1, baseColor, fade);

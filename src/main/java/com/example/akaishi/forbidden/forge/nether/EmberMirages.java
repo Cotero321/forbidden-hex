@@ -10,15 +10,11 @@ import com.example.akaishi.forbidden.sanity.ClientSanityData;
 import com.example.akaishi.forbidden.sanity.SanityPenalties;
 import com.example.akaishi.forbidden.sanity.SanityThresholds;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.example.akaishi.forbidden.visual.api.client.ClientVisualBudget;
 import com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry;
-import com.example.akaishi.forbidden.visual.api.client.render.VisualMaterials;
-import com.example.akaishi.forbidden.visual.api.client.render.VisualRenderTypes;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.sounds.SoundSource;
@@ -162,12 +158,10 @@ final class EmberMirages {
         return true;
     }
 
-    static void draw(ClientLevel level, PoseStack pose, Vec3 eye, float partial, MultiBufferSource.BufferSource buffers) {
+    static void draw(ClientLevel level, PoseStack pose, Vec3 eye, float partial, EnergyGeometry.Sink out) {
         if (anchor == null || level.dimension() != EmberGate.EMBER || level != Minecraft.getInstance().level) return;
         float t = Mth.clamp((age + partial)/duration, 0, 1);
         float fade = Mth.sin(t*Mth.PI);
-        var type = VisualRenderTypes.material(VisualMaterials.EMISSIVE, EnergyGeometry.WHITE);
-        var v = buffers.getBuffer(type);
         Vec3 p = anchor.subtract(eye);
         pose.pushPose();
         try {
@@ -175,13 +169,13 @@ final class EmberMirages {
             if (mineral == null) {
                 pose.mulPose(com.mojang.math.Axis.YP.rotation((float)Math.atan2(-p.x, -p.z)));
                 float a = fade*.84f;
-                patch(v, pose, 0,.78f,.19f,.22f,a);
-                patch(v, pose, 0,.50f,.32f,.10f,a);
-                patch(v, pose, 0,.02f,.23f,.38f,a);
-                patch(v, pose,-.29f,.04f,.06f,.36f,a);
-                patch(v, pose, .29f,.10f,.06f,.30f,a);
-                patch(v, pose,-.13f,-.68f,.09f,.32f,a);
-                patch(v, pose, .13f,-.63f,.09f,.27f,a);
+                patch(out, pose, 0,.78f,.19f,.22f,a);
+                patch(out, pose, 0,.50f,.32f,.10f,a);
+                patch(out, pose, 0,.02f,.23f,.38f,a);
+                patch(out, pose,-.29f,.04f,.06f,.36f,a);
+                patch(out, pose, .29f,.10f,.06f,.30f,a);
+                patch(out, pose,-.13f,-.68f,.09f,.32f,a);
+                patch(out, pose, .13f,-.63f,.09f,.27f,a);
             } else {
                 pose.mulPose(Minecraft.getInstance().gameRenderer.getMainCamera().rotation());
                 pose.mulPose(com.mojang.math.Axis.ZP.rotation(.32f+t*.36f));
@@ -189,21 +183,20 @@ final class EmberMirages {
                     pose.mulPose(com.mojang.math.Axis.ZP.rotationDegrees(90));
                     pose.pushPose();
                     pose.scale(.16f*fade, .014f, 1);
-                    EnergyGeometry.texturedQuad(v, pose.last().pose(), 1, fade, 1,.81f,.53f);
+                    EnergyGeometry.texturedQuad(out, pose.last().pose(), 1, fade, 1,.81f,.53f);
                     pose.popPose();
                 }
             }
         } finally {
             pose.popPose();
-            buffers.endBatch(type);
         }
     }
 
-    private static void patch(VertexConsumer v, PoseStack pose, float x, float y, float w, float h, float alpha) {
+    private static void patch(EnergyGeometry.Sink out, PoseStack pose, float x, float y, float w, float h, float alpha) {
         pose.pushPose();
         pose.translate(x,y,0);
         pose.scale(w,h,1);
-        EnergyGeometry.texturedQuad(v, pose.last().pose(), 1, alpha,.055f,.04f,.085f);
+        EnergyGeometry.texturedQuad(out, pose.last().pose(), 1, alpha,.055f,.04f,.085f);
         pose.popPose();
     }
 }

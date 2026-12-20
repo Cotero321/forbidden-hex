@@ -9,8 +9,6 @@ import com.example.akaishi.forbidden.forge.boss.chimera.ChimeraRenderer;
 import com.example.akaishi.forbidden.forge.boss.chimera.ChimeraHeadRenderer;
 import com.example.akaishi.forbidden.forge.client.AkaishiDeepSeaFogHandler;
 import com.example.akaishi.forbidden.visual.api.client.post.ClientPostEffects;
-import com.example.akaishi.forbidden.forge.client.AkaishiUnnameableHandler;
-import com.example.akaishi.forbidden.forge.client.AkaishiUnnameableOverlay;
 import com.example.akaishi.forbidden.forge.client.UnnameableAtmosphere;
 import com.example.akaishi.forbidden.forge.client.MotherAltarRenderer;
 import com.example.akaishi.forbidden.forge.client.hud.AkaishiSanityHudElement;
@@ -190,7 +188,6 @@ public final class AkaishiForbiddenClientSetup {
                 com.example.akaishi.forbidden.magic.ancient.AncientSpell.ULTIMATE_FLASH,
                 com.example.akaishi.forbidden.forge.magic.visual.ancient.arc.AncientFlashVisual::new);
         MinecraftForge.EVENT_BUS.register(com.example.akaishi.forbidden.forge.magic.visual.SpellVisualEventHandler.INSTANCE);
-        com.example.akaishi.forbidden.forge.magic.visual.rework.ReworkFxDirector.registerLegacyPhases();
         com.example.akaishi.forbidden.forge.magic.sound.SpellSoundHandler.INSTANCE.register();
         MinecraftForge.EVENT_BUS.register(com.example.akaishi.forbidden.forge.magic.sound.SpellSoundHandler.INSTANCE);
         // 母神祭坛：方块实体渲染器（供奉物悬浮展示，P3d 随祭坛自本体迁入）
@@ -214,10 +211,6 @@ public final class AkaishiForbiddenClientSetup {
         MinecraftForge.EVENT_BUS.register(AkaishiDeepSeaFogHandler.INSTANCE);
         // 低理智和不可名状后处理由同一调度器管理所有权与优先级；内容定义注册到 本体视觉库 调度器（事件由库自行挂接）。
         com.example.akaishi.forbidden.forge.client.ForbiddenPostEffects.register();
-        // 相机滚转/抖动与 FOV 脉动继续复用同一个只读强度源。
-        if (UnnameableAtmosphere.LEGACY) {
-            MinecraftForge.EVENT_BUS.register(AkaishiUnnameableHandler.INSTANCE);
-        }
         // 阿盖托洛丝战斗音乐：附近有存活 BOSS 时挂一条跟随它的循环位置音效（客户端 TickableSoundInstance）
         MinecraftForge.EVENT_BUS.register(AgaitolosMusicHandler.INSTANCE);
         // 宫城配乐《高岭之花v1》：服务端判定在宫城内时循环播放，与 BOSS 战斗音乐互斥
@@ -260,10 +253,6 @@ public final class AkaishiForbiddenClientSetup {
     public static void registerOverlays(RegisterGuiOverlaysEvent event) {
         event.registerAbove(VanillaGuiOverlay.EXPERIENCE_BAR.id(),
                 "sanity", new AkaishiSanityHudElement());
-        // 「不可名状」边缘粗线 + 噪点 + 低语叠加层（P3d 自本体迁入）
-        if (UnnameableAtmosphere.LEGACY) {
-            event.registerAboveAll("unnameable_overlay", new AkaishiUnnameableOverlay());
-        }
         // 阿盖托洛丝铭牌血条：锚在原版 boss 血条层。
         // 挂上去即占据"原版血条的位置"（该层已空 —— 本 BOSS 不用 ServerBossEvent）
         event.registerAbove(VanillaGuiOverlay.BOSS_EVENT_PROGRESS.id(),

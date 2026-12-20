@@ -9,10 +9,10 @@ import com.example.akaishi.forbidden.ritual.RitualFxHooks;
 import com.example.akaishi.forbidden.ritual.RitualLayout;
 import com.example.akaishi.forbidden.ritual.RitualRun;
 import com.example.akaishi.forbidden.ritual.RitualStabilizerKind;
-import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.Tesselator;
+import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.systems.RenderSystem;
+import org.lwjgl.opengl.GL11;
 import com.example.akaishi.forbidden.visual.api.client.ClientVisualBudget;
 import com.example.akaishi.forbidden.visual.api.client.particle.GlowMoteParticle;
 import com.example.akaishi.forbidden.visual.api.client.render.PostComposite;
@@ -28,7 +28,6 @@ import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.Particle;
-import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
@@ -43,8 +42,6 @@ import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import org.jetbrains.annotations.Nullable;
-import org.lwjgl.opengl.GL11;
-import org.lwjgl.opengl.GL14;
 
 import java.util.ArrayList;
 import java.util.EnumMap;
@@ -73,7 +70,6 @@ public final class RitualClientFx implements RitualFxHooks.Client {
     public static final RitualClientFx INSTANCE = new RitualClientFx();
 
     private static final MultiBufferSource.BufferSource BUFFER = MultiBufferSource.immediate(new BufferBuilder(4096));
-    private static final Tesselator GLOW_BATCH = new Tesselator(4096);
     private static final List<Particle> GLOW = new ArrayList<>();
     private static GlowMoteParticle.Provider glowProvider;
     private static ClientLevel glowLevel;
@@ -708,8 +704,9 @@ public final class RitualClientFx implements RitualFxHooks.Client {
         if (PostComposite.inScope()) RenderSystem.depthMask(false);
         try {
             renderGeometry(level, pose, camera, now, pass);
-            if (!RitualFeatherAfterimage.isEmpty()) RitualFeatherAfterimage.render(level, pose, view, partialTick, BUFFER);
-            if (level == glowLevel && !GLOW.isEmpty()) renderGlow(pose, view, partialTick);
+            if (!RitualFeatherAfterimage.isEmpty())
+                RitualFeatherAfterimage.render(level, pose, view, partialTick, pass);
+            if (level == glowLevel && !GLOW.isEmpty()) renderGlow(pass, pose, view, partialTick);
         } finally {
             RenderSystem.depthMask(depthWrite);
         }
@@ -732,55 +729,20 @@ public final class RitualClientFx implements RitualFxHooks.Client {
             float age = (float) (now - job.start());
             if (age < 0f || age >= ABSORB_FLIGHT_TICKS) continue;
             RitualOfferingFlight.draw(level, BUFFER, pose, camera, job.item(), pedestalPoint(job),
-                    corePoint(base(job.core())), age, true);
+                    corePoint(base(job.core())), age, true, pass);
         }
     }
 
-    private static void renderGlow(PoseStack pose, Camera camera, float partialTick) {
-        Minecraft minecraft = Minecraft.getInstance();
-        var lightTexture = minecraft.gameRenderer.lightTexture();
-        var shader = RenderSystem.getShader();
-        int texture = RenderSystem.getShaderTexture(0);
-        int lightSampler = RenderSystem.getShaderTexture(2);
-        float[] color = RenderSystem.getShaderColor().clone();
-        boolean depth = GL11.glIsEnabled(GL11.GL_DEPTH_TEST);
-        int depthFunc = GL11.glGetInteger(GL11.GL_DEPTH_FUNC);
-        boolean blend = GL11.glIsEnabled(GL11.GL_BLEND);
-        int srcRgb = GL11.glGetInteger(GL14.GL_BLEND_SRC_RGB);
-        int dstRgb = GL11.glGetInteger(GL14.GL_BLEND_DST_RGB);
-        int srcAlpha = GL11.glGetInteger(GL14.GL_BLEND_SRC_ALPHA);
-        int dstAlpha = GL11.glGetInteger(GL14.GL_BLEND_DST_ALPHA);
-        PoseStack modelView = RenderSystem.getModelViewStack();
-        modelView.pushPose();
-        try {
-            modelView.setIdentity();
-            modelView.mulPoseMatrix(pose.last().pose());
-            RenderSystem.applyModelViewMatrix();
-            RenderSystem.enableDepthTest();
-            RenderSystem.depthFunc(GL11.GL_LEQUAL);
-            RenderSystem.setShaderColor(1f, 1f, 1f, 1f);
-            lightTexture.turnOnLightLayer();
-            RenderSystem.setShader(GameRenderer::getParticleShader);
-            BufferBuilder buffer = GLOW_BATCH.getBuilder();
-            GlowMoteParticle.ADDITIVE.begin(buffer, minecraft.getTextureManager());
-            try {
-                for (Particle particle : GLOW) particle.render(buffer, camera, partialTick);
-            } finally {
-                GlowMoteParticle.ADDITIVE.end(GLOW_BATCH);
-            }
-        } finally {
-            lightTexture.turnOffLightLayer();
-            modelView.popPose();
-            RenderSystem.applyModelViewMatrix();
-            RenderSystem.setShader(() -> shader);
-            RenderSystem.setShaderTexture(0, texture);
-            RenderSystem.setShaderTexture(2, lightSampler);
-            RenderSystem.setShaderColor(color[0], color[1], color[2], color[3]);
-            RenderSystem.depthFunc(depthFunc);
-            if (!depth) RenderSystem.disableDepthTest();
-            if (!blend) RenderSystem.disableBlend();
-            RenderSystem.blendFuncSeparate(srcRgb, dstRgb, srcAlpha, dstAlpha);
-        }
+    private static void renderGlow(VisualRenderGraph.PassContext<VisualPipelineFrame> pass,
+                                   PoseStack pose, Camera camera, float partialTick) {
+        GeometryPass.tryEffect(pass, VisualMaterials.GLOW,
+                net.minecraft.client.renderer.texture.TextureAtlas.LOCATION_PARTICLES, Map.of(), false,
+                out -> {
+                    var viewPose = pose.last().pose();
+                    for (Particle particle : GLOW) {
+                        if (particle instanceof GlowMoteParticle mote) mote.emit(out, viewPose, camera, partialTick);
+                    }
+                });
     }
 
     /** 卡住：法阵环停转，alpha 1 Hz 在 0.25–0.45 间闪烁，颜色按原因（同预览 holdRing）。 */
@@ -892,7 +854,7 @@ public final class RitualClientFx implements RitualFxHooks.Client {
     private static boolean glow(ClientLevel level, int variant, int rgb, float size, int life, float drag, float gravity,
                                 int flags, double x, double y, double z, double vx, double vy, double vz) {
         var options = AkaishiMagicParticles.glowOptions(variant, rgb, size, life, drag, gravity, flags);
-        if (glowProvider == null) return AkaishiMagicParticles.glow(level, options, x, y, z, vx, vy, vz);
+        if (glowProvider == null) return false;
         if (!options.type().allowLocal(level, x, y, z)) return false;
         // Own these particular particles so they follow the same stage as the rest of the rite on a live shader toggle.
         Particle particle = glowProvider.createParticle(options, level, x, y, z, vx, vy, vz);

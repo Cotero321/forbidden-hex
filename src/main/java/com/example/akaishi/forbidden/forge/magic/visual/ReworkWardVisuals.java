@@ -1,7 +1,6 @@
 package com.example.akaishi.forbidden.forge.magic.visual;
 
 import com.example.akaishi.forbidden.forge.magic.visual.rework.InkWard;
-import com.example.akaishi.forbidden.visual.api.client.render.VisualMaterials;
 import com.example.akaishi.forbidden.visual.api.client.ClientVisualBudget;
 import com.example.akaishi.forbidden.magic.particle.AkaishiMagicParticles;
 import com.example.akaishi.forbidden.magic.visual.WardVisualEvent;
@@ -12,21 +11,23 @@ import java.util.*;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Quaternionf;
 import com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry;
-import com.example.akaishi.forbidden.visual.api.client.render.EnergyRenderTypes;
+import com.example.akaishi.forbidden.visual.api.client.pipeline.GeometryPass;
+import com.example.akaishi.forbidden.visual.api.client.pipeline.VisualPipeline;
+import com.example.akaishi.forbidden.visual.api.client.pipeline.VisualPipelineFrame;
+import com.example.akaishi.forbidden.visual.api.client.pipeline.VisualRenderGraph;
+import com.example.akaishi.forbidden.visual.api.client.render.VisualMaterials;
 
 /** Owned by SpellVisualEventHandler: same world lifetime, render pass and shared particle gate.
  * Silhouette is sparse world geometry. PixelFX only supplies the small hit-plane detail.
  */
 public final class ReworkWardVisuals {
     private static final int MAX_STATES=128, MAX_HITS=64;
-    private static final ResourceLocation HIT=new ResourceLocation("forbidden_hex","textures/magic/rework/ward_impact.png");
+    private static final ResourceLocation PIPELINE_ID=new ResourceLocation("forbidden_hex","rework_ward");
     private static final class State {
         WardVisualEvent event;long received, expires;int ageAtReceipt;boolean resolved;
         State(WardVisualEvent event,long now,int lag){this.event=event;received=now;ageAtReceipt=event.ageTicks()+lag;expires=now+Math.max(0,event.remainingTicks()-lag);}
@@ -56,6 +57,17 @@ public final class ReworkWardVisuals {
     }
 
     public void clear() { states.clear();hits.clear(); }
+
+    public void register() {
+        var graph = VisualRenderGraph.<VisualPipelineFrame>builder()
+                .resource(VisualRenderGraph.HOST_OUTPUT, VisualRenderGraph.ResourceKind.EXTERNAL)
+                .pass("ward_visuals", pass -> renderPipeline(pass.frame(), pass),
+                        VisualRenderGraph.ResourceUse.write(VisualRenderGraph.HOST_OUTPUT))
+                .compile();
+        VisualPipeline.registerWorld(PIPELINE_ID,
+                () -> Minecraft.getInstance().level != null && hasWorldEffects(),
+                frame -> graph);
+    }
     public void accept(WardVisualEvent event) {
         ClientLevel level=Minecraft.getInstance().level;
         if (level==null || !level.dimension().location().equals(event.dimension())) return;
@@ -105,7 +117,14 @@ public final class ReworkWardVisuals {
         return !states.isEmpty() || !hits.isEmpty();
     }
 
-    public void paint(PoseStack pose,MultiBufferSource buffers,ClientLevel level,Vec3 camera,float partial) {
+    private void renderPipeline(VisualPipelineFrame frame,
+                                VisualRenderGraph.PassContext<VisualPipelineFrame> pass) {
+        GeometryPass.drawEnergy(pass, VisualMaterials.EMISSIVE, EnergyGeometry.WHITE,
+                writer -> paint(frame.poseStack(), writer, frame.level(),
+                        frame.camera().getPosition(), frame.partialTick()));
+    }
+
+    private void paint(PoseStack pose, EnergyGeometry.Sink buffers, ClientLevel level, Vec3 camera, float partial) {
         long now=level.getGameTime();
         for(State s:states.values()) {
             if(!s.event.active() || s.expires-now<=partial || missing(level,s.event)) continue;
@@ -117,7 +136,7 @@ public final class ReworkWardVisuals {
             if(detail<=0) continue;
             float age=now-s.received+partial+s.ageAtReceipt;
             pose.pushPose();pose.translate(center.x-camera.x,center.y-camera.y,center.z-camera.z);
-            InkWard.guard(buffers.getBuffer(EnergyRenderTypes.material(VisualMaterials.EMISSIVE,EnergyGeometry.WHITE)),
+            InkWard.guard(buffers,
                     pose.last().pose(),entity.getBbWidth(),entity.getBbHeight(),age,s.expires-now-partial,
                     s.event.remainingRatio(),detail);
             pose.popPose();
@@ -137,17 +156,17 @@ public final class ReworkWardVisuals {
                 // Environmental/no-direction damage: a restrained horizontal ripple, no fake hit point.
                 pose.pushPose();pose.translate(center.x-camera.x,center.y-camera.y,center.z-camera.z);
                 pose.mulPose(com.mojang.math.Axis.XP.rotationDegrees(90));
-                InkWard.ripple(buffers.getBuffer(EnergyRenderTypes.material(VisualMaterials.EMISSIVE,EnergyGeometry.WHITE)),
+                InkWard.ripple(buffers,
                         pose.last().pose(),entity.getBbWidth(),age);
                 pose.popPose();continue;
             }
             Vec3 point=surface(entity,partial,normal);
             pose.pushPose();pose.translate(point.x-camera.x,point.y-camera.y,point.z-camera.z);
             pose.mulPose(new Quaternionf().rotationTo(0,0,1,(float)normal.x,(float)normal.y,(float)normal.z));
-            InkWard.absorb(buffers.getBuffer(EnergyRenderTypes.material(VisualMaterials.EMISSIVE,EnergyGeometry.WHITE)),
+            InkWard.absorb(buffers,
                     pose.last().pose(),age,e.absorbedRatio(),detail);
             int frame=Math.min(14,(int)Math.floor(age));
-            var vc=buffers.getBuffer(RenderType.entityTranslucentEmissive(HIT));
+            var vc=buffers;
             float v0=frame/15f,v1=(frame+1)/15f,half=.35f+.12f*e.absorbedRatio();
             var matrix=pose.last().pose();
             // Raw strip texture, explicitly indexed per instance: never shared mcmeta phase.

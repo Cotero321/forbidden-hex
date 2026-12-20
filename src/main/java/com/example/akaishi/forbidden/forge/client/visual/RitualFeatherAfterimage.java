@@ -5,13 +5,13 @@ import com.example.akaishi.forbidden.ritual.pact.RitualFeather;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.example.akaishi.forbidden.visual.api.client.ClientVisualBudget;
 import com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry;
-import com.example.akaishi.forbidden.visual.api.client.render.EnergyRenderTypes;
 import com.example.akaishi.forbidden.visual.api.client.render.VisualMaterials;
+import com.example.akaishi.forbidden.visual.api.client.pipeline.GeometryPass;
+import com.example.akaishi.forbidden.visual.api.client.pipeline.VisualPipelineFrame;
+import com.example.akaishi.forbidden.visual.api.client.pipeline.VisualRenderGraph;
 import com.example.akaishi.forbidden.visual.api.trail.VisualTrail;
 import net.minecraft.client.Camera;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
@@ -59,11 +59,10 @@ final class RitualFeatherAfterimage {
     }
 
     static void render(ClientLevel level, PoseStack pose, Camera camera, float partialTick,
-                       MultiBufferSource.BufferSource buffers) {
+                       VisualRenderGraph.PassContext<VisualPipelineFrame> pass) {
         // The displayed entity is between the last two tick samples.
         double now = level.getGameTime() - 1d + partialTick;
         Vec3 cameraPosition = camera.getPosition();
-        RenderType echo = EnergyRenderTypes.material(VisualMaterials.PULSE_FRONT, SpellVfx.GLOW);
         for (var entry : TRAILS.entrySet()) {
             LivingEntity entity = entry.getKey();
             if (entity.level() != level || entity == camera.getEntity() && !camera.isDetached()
@@ -86,9 +85,11 @@ final class RitualFeatherAfterimage {
                     pose.translate(local.x, local.y, local.z);
                     pose.mulPose(camera.rotation());
                     pose.scale(1f, 1.65f, 1f);
-                    // Blend the purple into both bright and dark backgrounds, with a readable core.
-                    EnergyGeometry.texturedQuad(buffers.getBuffer(echo), pose.last().pose(),
-                            entity.getBbWidth() * (0.43f + fade * 0.18f), fade * 0.82f, RED, GREEN, BLUE);
+                    float size = entity.getBbWidth() * (0.43f + fade * 0.18f);
+                    if (pass != null) GeometryPass.tryEffect(pass, VisualMaterials.PULSE_FRONT,
+                            SpellVfx.GLOW, Map.of(), false, out ->
+                                    EnergyGeometry.texturedQuad(out, pose.last().pose(), size, fade * 0.82f,
+                                            RED, GREEN, BLUE));
                 } finally {
                     pose.popPose();
                 }
@@ -96,7 +97,6 @@ final class RitualFeatherAfterimage {
                 emitted++;
             }
         }
-        buffers.endBatch(echo);
     }
 
     private static boolean marked(LivingEntity entity) {

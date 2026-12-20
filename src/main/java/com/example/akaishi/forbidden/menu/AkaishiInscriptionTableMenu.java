@@ -10,18 +10,21 @@ import com.example.akaishi.forbidden.magic.rework.ReworkInscription;
 import com.example.akaishi.forbidden.magic.rework.ReworkWordCatalog.WordKey;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ContainerData;
+import net.minecraft.world.inventory.DataSlot;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
+import java.util.function.BiConsumer;
 
 public final class AkaishiInscriptionTableMenu extends AbstractContainerMenu {
     public static final int IMAGE_WIDTH = InscriptionTableLayout.WIDTH, IMAGE_HEIGHT = InscriptionTableLayout.HEIGHT;
@@ -53,6 +56,37 @@ public final class AkaishiInscriptionTableMenu extends AbstractContainerMenu {
     private static final int WORD_MASKS = (AkaishiInscriptionTableBlockEntity.WORD_IDS.length + 15) / 16;
     private static final int INK_MASK = WORD_MASKS, SYNC_MASKS = WORD_MASKS + 1;
     private final int[] syncMasks = new int[SYNC_MASKS];
+
+    enum Feedback { WRITE, ERASE, CLEAR, ENGRAVE, REOPEN, REJECT }
+
+    private static final Feedback[] FEEDBACK_TYPES = Feedback.values();
+    private int feedback;
+    private BiConsumer<Feedback, Integer> feedbackListener;
+
+    void onFeedback(BiConsumer<Feedback, Integer> listener) {
+        feedbackListener = listener;
+    }
+
+    private void recordFeedback(Feedback action, int wordMask) {
+        // One vanilla short: eight affected word slots, three action bits, five sequence bits.
+        // The sequence distinguishes repeated operations before the previous animation ends.
+        int sequence = ((feedback >>> 11) + 1) & 31;
+        feedback = (sequence << 11) | ((action.ordinal() + 1) << 8) | wordMask;
+    }
+
+    private final DataSlot feedbackData = new DataSlot() {
+        @Override public int get() { return feedback; }
+
+        @Override public void set(int value) {
+            int unsigned = value & 0xffff;
+            if (unsigned == feedback) return;
+            feedback = unsigned;
+            int action = (feedback >>> 8 & 7) - 1;
+            if (feedbackListener != null && action >= 0 && action < FEEDBACK_TYPES.length) {
+                feedbackListener.accept(FEEDBACK_TYPES[action], feedback & 255);
+            }
+        }
+    };
 
     private static final int INK_COUNT = AkaishiInscriptionTableBlockEntity.INK_SLOTS;
     private static final int HIGH_CHARGES = AkaishiInscriptionTableBlockEntity.INSCRIPTION_DATA_COUNT + SYNC_MASKS;
@@ -178,7 +212,11 @@ public final class AkaishiInscriptionTableMenu extends AbstractContainerMenu {
         player = inv.player; this.table = table;
         // 容器直接用方块实体：所有写入都会经过其 setItem（墨槽在此吸收消耗）
         container = table == null ? new SimpleContainer(AkaishiInscriptionTableBlockEntity.SLOT_COUNT) : table;
-        if (table != null) addDataSlots(data);   // 同步墨数据 + 当前选择 + 解锁掩码
+        addDataSlots(data);   // 同步墨数据 + 当前选择 + 解锁掩码
+        if (player.level().isClientSide || player instanceof ServerPlayer server
+                && AkaishiForbiddenMenuRegs.supportsInscriptionFeedback(server)) {
+            addDataSlot(feedbackData);
+        }
         refreshSyncMasks();
         addSlot(new Slot(container, AkaishiInscriptionTableBlockEntity.CORE_SLOT, CORE_X, CORE_Y) {
             @Override public boolean mayPlace(ItemStack stack) { return stack.getItem() instanceof MagicCoreItem; }
@@ -217,18 +255,28 @@ public final class AkaishiInscriptionTableMenu extends AbstractContainerMenu {
         if (table == null || player.level().isClientSide || !stillValid(player)) return false;
         table.prefillDraftsFromCore();
         if (id >= BUTTON_REMOVE_BASE && id < BUTTON_REMOVE_BASE + 8) {
-            table.removeDraft(id - BUTTON_REMOVE_BASE);
+            int slot = id - BUTTON_REMOVE_BASE;
+            boolean hadWord = !table.selectedWord(slot).isEmpty();
+            table.removeDraft(slot);
+            if (hadWord) recordFeedback(Feedback.ERASE, 1 << slot);
             return true;
         }
-        if (id == BUTTON_CLEAR) { table.clearDrafts(); return true; }
+        if (id == BUTTON_CLEAR) {
+            int mask = wordMask();
+            boolean hadTarget = !table.targetWord().isEmpty();
+            table.clearDrafts();
+            if (mask != 0 || hadTarget) recordFeedback(Feedback.CLEAR, mask);
+            return true;
+        }
         if (id == BUTTON_CONTINUE) {
             Component fail = table.continueEditing();
-            if (fail != null) player.displayClientMessage(fail.copy().withStyle(ChatFormatting.RED), true);
+            finishEdit(player, fail, Feedback.REOPEN, wordMask());
             return true;
         }
         if (id == BUTTON_ENGRAVE) {
+            int mask = wordMask();
             Component fail = table.tryEngrave(player);
-            if (fail != null) player.displayClientMessage(fail.copy().withStyle(ChatFormatting.RED), true);
+            finishEdit(player, fail, Feedback.ENGRAVE, mask);
             return true;
         }
         if (id >= BUTTON_SLOT_BASE && id < BUTTON_SLOT_BASE + 8) { table.selectSlot(id - BUTTON_SLOT_BASE); return true; }
@@ -245,9 +293,18 @@ public final class AkaishiInscriptionTableMenu extends AbstractContainerMenu {
         if (id >= BUTTON_WORD_BASE && id < BUTTON_INK_BASE) {
             List<String> words = words(); int index = id - BUTTON_WORD_BASE;
             if (index >= 0 && index < words.size() && ReworkInscription.known(words.get(index))) {
-                Component fail = table.draftIssue(words.get(index), player);
-                if (fail != null) { player.displayClientMessage(fail.copy().withStyle(ChatFormatting.RED), true); return false; }
-                return table.setDraft(words.get(index), player);
+                int slot = table.selectedSlot();
+                String word = words.get(index);
+                Component fail = table.draftIssue(word, player);
+                if (fail != null) {
+                    reportRejection(player, fail, 1 << slot);
+                    return false;
+                }
+                boolean changed = !word.equals(table.selectedWord(slot))
+                        || !table.selectedInk().equals(table.selectedWordInk(slot));
+                boolean written = table.setDraft(word, player);
+                if (written && changed) recordFeedback(Feedback.WRITE, 1 << slot);
+                return written;
             }
         }
         if (id >= BUTTON_INK_BASE && id < BUTTON_INK_BASE + 16) {
@@ -256,6 +313,27 @@ public final class AkaishiInscriptionTableMenu extends AbstractContainerMenu {
             if (index >= 0 && index < inks.size()) { table.selectInk(inks.get(index), player); return true; }
         }
         return false;
+    }
+
+    private int wordMask() {
+        int mask = 0;
+        for (int slot = 0; slot < 8; slot++) {
+            if (!table.selectedWord(slot).isEmpty()) mask |= 1 << slot;
+        }
+        return mask;
+    }
+
+    private void finishEdit(Player player, Component fail, Feedback success, int mask) {
+        if (fail == null) {
+            recordFeedback(success, mask);
+        } else {
+            reportRejection(player, fail, 0);
+        }
+    }
+
+    private void reportRejection(Player player, Component fail, int mask) {
+        player.displayClientMessage(fail.copy().withStyle(ChatFormatting.RED), true);
+        recordFeedback(Feedback.REJECT, mask);
     }
 
     @Override public ItemStack quickMoveStack(Player player, int index) {

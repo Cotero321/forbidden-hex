@@ -73,6 +73,7 @@ public final class ClientFxPreview {
     private static Vec3 geometryCenter;
     private static long geometryStartTick;
     private static long geometryEndTick;
+    private static boolean manualReviewPreviewStarted;
     private static final int CHARGE_TICKS = 60;
     private static final int INTERRUPT_TICK = 34;
     private static final VisualPulseRenderer.Profile GROUND_PULSE =
@@ -390,6 +391,13 @@ public final class ClientFxPreview {
     public static void tick(TickEvent.ClientTickEvent event) {
         if (event.phase != TickEvent.Phase.END) return;
         if (!FMLEnvironment.production) FxStudio.tick();
+        if (!manualReviewPreviewStarted && Boolean.getBoolean("forbidden_hex.visualManualReview")) {
+            Minecraft minecraft = Minecraft.getInstance();
+            if (minecraft.level != null && minecraft.player != null) {
+                manualReviewPreviewStarted = true;
+                startPipelineGeometry();
+            }
+        }
         if (geometryLevel != null && (geometryLevel != Minecraft.getInstance().level
                 || geometryLevel.getGameTime() >= geometryEndTick)) stopPipelineGeometry();
         Preview preview = active;

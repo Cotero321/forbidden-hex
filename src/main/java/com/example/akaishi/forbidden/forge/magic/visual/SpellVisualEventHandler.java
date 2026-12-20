@@ -1,4 +1,5 @@
 package com.example.akaishi.forbidden.forge.magic.visual;
+import com.example.akaishi.forbidden.visual.api.client.pipeline.VisualPipelineFrame;
 
 import com.example.akaishi.forbidden.forge.magic.particle.SpellParticleBursts;
 import com.example.akaishi.forbidden.forge.magic.SpellProjectileRenderer;
@@ -9,7 +10,6 @@ import com.example.akaishi.forbidden.visual.api.client.ClientVisualBudget;
 import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
 import com.example.akaishi.forbidden.magic.table.MagicIds;
 import com.example.akaishi.forbidden.magic.particle.AkaishiMagicParticles;
-import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.example.akaishi.forbidden.magic.visual.SpellVisualEvent;
 import com.example.akaishi.forbidden.magic.visual.SpellVisualEvents;
 import com.example.akaishi.forbidden.magic.visual.LinkVisualEvent;
@@ -17,10 +17,8 @@ import com.example.akaishi.forbidden.magic.visual.LinkVisualEvents;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.world.phys.Vec3;
 import com.example.akaishi.forbidden.visual.api.client.render.PostComposite;
-import com.example.akaishi.forbidden.visual.api.client.render.PostCompositeLayer;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.EntityJoinLevelEvent;
@@ -55,23 +53,28 @@ public final class SpellVisualEventHandler {
     private record Active(SpellVisualEvent event, long started) { }
     private record Impact(SpellVisualEvent event, long started) { }
     private record LinkPulse(LinkVisualEvent event, long started) { }
+    private record ProjectileDraw(SpellProjectile bolt, float partialTick) { }
 
     private final List<Active> active = new ArrayList<>();
     private final List<Impact> impacts = new ArrayList<>();
     private final List<SpellProjectile> wandBolts = new ArrayList<>();
+    private final List<ProjectileDraw> projectileDraws = new ArrayList<>();
     private final List<SpellProjectile> recentBolts = new ArrayList<>();
     private final SpellProjectile[] firstPersonBolts = new SpellProjectile[2];
     private final List<LinkPulse> links = new ArrayList<>();
     private final WandTargetPreview wandPreview = new WandTargetPreview();
     private final ReworkWardVisuals wards = new ReworkWardVisuals();
     private ClientLevel world;
-    private final MultiBufferSource.BufferSource visualBuffers = MultiBufferSource.immediate(new BufferBuilder(8192));
 
     private SpellVisualEventHandler() { }
 
     public void register() {
-        PostComposite.registerWorld(new ResourceLocation("forbidden_hex", CHANNEL_SPELL),
-                () -> world == Minecraft.getInstance().level && (!wandBolts.isEmpty() || !active.isEmpty() || !links.isEmpty() || !impacts.isEmpty()
+        SpellCircleRuneGraph.register();
+        SpellCircleWorldGraph.register();
+        wards.register();
+        com.example.akaishi.forbidden.visual.api.client.pipeline.VisualPipeline.registerWorldGraphPass(new ResourceLocation("forbidden_hex", CHANNEL_SPELL),
+                () -> world == Minecraft.getInstance().level && (!wandBolts.isEmpty() || !projectileDraws.isEmpty()
+                        || !active.isEmpty() || !links.isEmpty() || !impacts.isEmpty()
                         || wandPreview.hasTarget() || wards.hasWorldEffects()),
                 this::render);
         com.example.akaishi.forbidden.magic.visual.WardVisualEvents.registerClient(value -> {
@@ -116,6 +119,7 @@ public final class SpellVisualEventHandler {
         active.clear();
         impacts.clear();
         clearWandBolts();
+        projectileDraws.clear();
         recentBolts.clear();
         links.clear();
         WandTipEffects.clear();
@@ -170,9 +174,16 @@ public final class SpellVisualEventHandler {
         recentBolts.add(bolt); // Owner and visual hand are read once the spawn metadata arrives.
     }
 
+    public void queueProjectile(SpellProjectile bolt, float partialTick) {
+        if (world != Minecraft.getInstance().level || bolt.isRemoved() || bolt.visual().effectId().isEmpty()) return;
+        for (ProjectileDraw draw : projectileDraws) if (draw.bolt() == bolt) return;
+        addBounded(projectileDraws, new ProjectileDraw(bolt, partialTick));
+    }
+
     @SubscribeEvent
     public void renderFrame(TickEvent.RenderTickEvent event) {
         if (event.phase != TickEvent.Phase.START) return;
+        projectileDraws.clear();
         clearWandBolts();
         WandTipEffects.beginFrame();
         recentBolts.removeIf(bolt -> bolt.isRemoved() || bolt.tickCount >= SpellProjectileRenderer.WAND_LAUNCH_TICKS);
@@ -207,17 +218,14 @@ public final class SpellVisualEventHandler {
         wards.paintGui(event.getGuiGraphics(),event.getPartialTick());
     }
 
-    private void render(PostCompositeLayer.Frame event) {
-        try {
-            draw(event);
-        } finally {
-            visualBuffers.endBatch();
-        }
+    private void render(VisualPipelineFrame event,
+            com.example.akaishi.forbidden.visual.api.client.pipeline.VisualRenderGraph.PassContext<VisualPipelineFrame> pass) {
+        draw(event, pass);
     }
 
-    private void draw(PostCompositeLayer.Frame event) {
+    private void draw(VisualPipelineFrame event,
+            com.example.akaishi.forbidden.visual.api.client.pipeline.VisualRenderGraph.PassContext<VisualPipelineFrame> pass) {
         var pose = event.poseStack();
-        var buffers = visualBuffers;
         Vec3 camera = event.camera().getPosition();
         var rotation = event.camera().rotation();
 
@@ -245,15 +253,30 @@ public final class SpellVisualEventHandler {
                 pose.pushPose();
                 pose.translate(shown.x - camera.x, shown.y - camera.y, shown.z - camera.z);
                 boolean handoff = hand != null && firstPersonBolts[hand.ordinal()] == bolt;
-                renderer.paintAt(bolt, partial, pose, buffers, progress, handoff ? partial : 1f);
+                renderer.paintAt(bolt, partial, pose, pass, progress, handoff ? partial : 1f);
                 pose.popPose();
             }
         }
         wandBolts.clear();
 
+        // EntityRenderer supplies visibility culling; actual spell geometry belongs to this world graph.
+        for (ProjectileDraw draw : projectileDraws) {
+            SpellProjectile bolt = draw.bolt();
+            if (bolt.isRemoved() || bolt.level() != world) continue;
+            float drawPartial = draw.partialTick();
+            Vec3 position = bolt.getPosition(drawPartial);
+            pose.pushPose();
+            pose.translate(position.x - camera.x, position.y - camera.y, position.z - camera.z);
+            if (Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(bolt)
+                    instanceof SpellProjectileRenderer renderer) {
+                renderer.paintAt(bolt, drawPartial, pose, pass, 1f, 1f);
+            }
+            pose.popPose();
+        }
+        projectileDraws.clear();
+
         // ① 起手：本地目标预览先于命中层，使用原版深度线框
-        wandPreview.paint(pose, buffers, camera, event.projection(), event.partialTick());
-        wards.paint(pose, buffers, world, camera, event.partialTick());
+        wandPreview.paint(pose, pass, camera, event.projection(), event.partialTick());
 
         // ② 载体主体
         for (Active value : active) {
@@ -275,7 +298,7 @@ public final class SpellVisualEventHandler {
             float alpha = spell.alphaAt(age);
             pose.pushPose();
             pose.translate(to.x - camera.x, to.y - camera.y, to.z - camera.z);
-            SpellVisualPainter.paintCarrier(pose, buffers, spell.visual(), from.subtract(to),
+            SpellVisualPainter.paintCarrier(pose, pass, spell.visual(), from.subtract(to),
                     age / 20f, alpha, rotation, detail);
             pose.popPose();
         }
@@ -283,7 +306,7 @@ public final class SpellVisualEventHandler {
         for (LinkPulse link : links) {
             float age = world.getGameTime() - link.started() + event.partialTick();
             if (age >= LinkVisualEvent.LIFE_TICKS) continue;
-            paintLink(pose, buffers, world, camera, link.event(), event.partialTick(), age);
+            paintLink(pose, pass, world, camera, link.event(), event.partialTick(), age);
         }
 
         // ③ 命中冲击 + 余韵（自有寿命，比事件活得久）
@@ -295,12 +318,13 @@ public final class SpellVisualEventHandler {
             float age = world.getGameTime() - value.started() + event.partialTick();
             pose.pushPose();
             pose.translate(to.x - camera.x, to.y - camera.y, to.z - camera.z);
-            SpellImpactVfx.paint(pose, buffers, spell.visual(), age / 20f, rotation, detail);
+            SpellImpactVfx.paint(pose, pass, spell.visual(), age / 20f, rotation, detail);
             pose.popPose();
         }
     }
 
-    private static void paintLink(com.mojang.blaze3d.vertex.PoseStack pose, MultiBufferSource buffers,
+    private static void paintLink(com.mojang.blaze3d.vertex.PoseStack pose,
+            com.example.akaishi.forbidden.visual.api.client.pipeline.VisualRenderGraph.PassContext<VisualPipelineFrame> pass,
             ClientLevel level, Vec3 camera, LinkVisualEvent link, float partialTick, float age) {
         Vec3 b = linkAnchor(level, link.toId(), link.to(), partialTick);
         Vec3 a = link.fromId() < 0 ? b : linkAnchor(level, link.fromId(), link.from(), partialTick);
@@ -313,10 +337,13 @@ public final class SpellVisualEventHandler {
             pose.pushPose();
             pose.translate(b.x - camera.x, b.y - camera.y, b.z - camera.z);
             var rotation = Minecraft.getInstance().gameRenderer.getMainCamera().rotation();
-            SpellVisualPainter.flatQuad(buffers, pose, SpellVfx.SPARK, rotation,
-                    0.24f, alpha * 0.22f, link.visual().sourceRgb());
-            SpellVisualPainter.flatQuad(buffers, pose, SpellVfx.SPARK, rotation,
-                    0.12f, alpha, AkaishiMagicParticles.photonRgb(link.visual().inkRgb()));
+            com.example.akaishi.forbidden.visual.api.client.pipeline.GeometryPass.tryEffect(pass,
+                    com.example.akaishi.forbidden.visual.api.client.render.VisualMaterials.GLOW_ALPHA, SpellVfx.SPARK,
+                    java.util.Map.of(), false, out -> {
+                        emitLinkQuad(out, pose, rotation, 0.24f, alpha * 0.22f, link.visual().sourceRgb());
+                        emitLinkQuad(out, pose, rotation, 0.12f, alpha,
+                                AkaishiMagicParticles.photonRgb(link.visual().inkRgb()));
+                    });
             pose.popPose();
             return;
         }
@@ -331,6 +358,7 @@ public final class SpellVisualEventHandler {
         var previous = new java.util.Random(seed + frame);
         var following = new java.util.Random(seed + frame + 1L);
         float blend = com.example.akaishi.forbidden.magic.visual.SpellCircleAnimation.smooth(cycle - frame);
+        List<Vec3[]> segments = new ArrayList<>(steps);
         Vec3 last = a;
         for (int i = 1; i <= steps; i++) {
             double x = previous.nextDouble() * (1f - blend) + following.nextDouble() * blend - 0.5d;
@@ -339,9 +367,23 @@ public final class SpellVisualEventHandler {
             Vec3 next = i == steps ? b : a.add(d.scale((double) i / steps))
                     .add(side.scale(x * spread * envelope))
                     .add(up.scale(y * spread * envelope));
-            paintBoltSegment(pose, buffers, camera, last, next, link, alpha);
+            segments.add(new Vec3[]{last, next});
             last = next;
         }
+        com.example.akaishi.forbidden.visual.api.client.pipeline.GeometryPass.tryEffect(pass,
+                com.example.akaishi.forbidden.visual.api.client.render.VisualMaterials.FLOW, EnergyGeometry.WHITE,
+                java.util.Map.of(), false, out -> {
+                    for (Vec3[] segment : segments) {
+                        Vec3 line = segment[1].subtract(segment[0]);
+                        pose.pushPose();
+                        pose.translate(segment[0].x - camera.x, segment[0].y - camera.y, segment[0].z - camera.z);
+                        emitLinkRibbon(out, pose, line, 0.055f, alpha * 0.18f, link.visual().sourceRgb());
+                        emitLinkRibbon(out, pose, line, 0.028f, alpha * 0.30f, link.visual().inkRgb());
+                        emitLinkRibbon(out, pose, line, 0.009f, alpha,
+                                AkaishiMagicParticles.photonRgb(link.visual().inkRgb()));
+                        pose.popPose();
+                    }
+                });
     }
 
     private static Vec3 nearestPoint(Vec3 camera, Vec3 from, Vec3 to) {
@@ -358,17 +400,34 @@ public final class SpellVisualEventHandler {
         return entity == null ? fallback : entity.getPosition(partialTick).add(0, entity.getBbHeight() * 0.5d, 0);
     }
 
-    private static void paintBoltSegment(com.mojang.blaze3d.vertex.PoseStack pose, MultiBufferSource buffers,
-            Vec3 camera, Vec3 from, Vec3 to, LinkVisualEvent link, float alpha) {
+    private static void emitLinkRibbon(com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry.Sink out,
+            com.mojang.blaze3d.vertex.PoseStack pose, Vec3 line, float width, float alpha, int rgb) {
+        double length = line.length();
+        if (length < 1.0e-4d || width <= 0f || alpha <= 0.01f) return;
+        Vec3 axis = line.scale(1d / length);
+        Vec3 reference = Math.abs(axis.y) > 0.9d ? new Vec3(1, 0, 0) : new Vec3(0, 1, 0);
+        Vec3 first = axis.cross(reference).normalize();
+        Vec3 second = axis.cross(first).normalize();
         pose.pushPose();
-        pose.translate(from.x - camera.x, from.y - camera.y, from.z - camera.z);
-        Vec3 line = to.subtract(from);
-        SpellVisualPainter.ribbon(buffers, pose, line, 0.055f, alpha * 0.18f,
-                link.visual().sourceRgb(), EnergyGeometry.WHITE, 0f);
-        SpellVisualPainter.ribbon(buffers, pose, line, 0.028f, alpha * 0.30f,
-                link.visual().inkRgb(), EnergyGeometry.WHITE, 0f);
-        SpellVisualPainter.ribbon(buffers, pose, line, 0.009f, alpha,
-                AkaishiMagicParticles.photonRgb(link.visual().inkRgb()), EnergyGeometry.WHITE, 0f);
+        pose.translate(line.x * 0.5d, line.y * 0.5d, line.z * 0.5d);
+        var matrix = pose.last().pose();
+        float halfLength = (float) (length * 0.5d);
+        EnergyGeometry.texturedRibbon(out, matrix, (float) axis.x, (float) axis.y, (float) axis.z,
+                (float) first.x, (float) first.y, (float) first.z, halfLength, width, alpha,
+                ((rgb >> 16) & 255) / 255f, ((rgb >> 8) & 255) / 255f, (rgb & 255) / 255f);
+        EnergyGeometry.texturedRibbon(out, matrix, (float) axis.x, (float) axis.y, (float) axis.z,
+                (float) second.x, (float) second.y, (float) second.z, halfLength, width, alpha,
+                ((rgb >> 16) & 255) / 255f, ((rgb >> 8) & 255) / 255f, (rgb & 255) / 255f);
+        pose.popPose();
+    }
+
+    private static void emitLinkQuad(com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry.Sink out,
+            com.mojang.blaze3d.vertex.PoseStack pose, org.joml.Quaternionf rotation,
+            float halfSize, float alpha, int rgb) {
+        pose.pushPose();
+        pose.mulPose(rotation);
+        EnergyGeometry.texturedQuad(out, pose.last().pose(), halfSize, alpha,
+                ((rgb >> 16) & 255) / 255f, ((rgb >> 8) & 255) / 255f, (rgb & 255) / 255f);
         pose.popPose();
     }
 

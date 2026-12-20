@@ -5,15 +5,14 @@ import com.example.akaishi.forbidden.magic.ancient.AncientSpellFx;
 import com.example.akaishi.forbidden.visual.api.client.ClientVisualBudget;
 import com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry;
 import com.example.akaishi.forbidden.visual.api.client.render.EnergyRenderTypes;
-import com.example.akaishi.forbidden.visual.api.client.render.PostCompositeLayer;
+import com.example.akaishi.forbidden.visual.api.client.pipeline.VisualPipelineFrame;
 import com.example.akaishi.forbidden.visual.api.math.FxEnvelope;
-import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.blaze3d.vertex.PoseStack;
 import it.unimi.dsi.fastutil.longs.Long2ByteOpenHashMap;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.LightTexture;
-import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -26,7 +25,7 @@ import org.joml.Matrix4f;
 import static com.example.akaishi.forbidden.forge.magic.visual.ancient.AncientFieldBrush.side;
 
 /** The server confirms the impact and each aftershock. Only the descent is interpolated. */
-final class AncientMeteorVisual implements AncientFxDirector.Effect {
+final class AncientMeteorVisual implements AncientFxDirector.GraphEffect {
     private static final int DESCENT_TICKS = 20;
     private static final int CONTACT_WAIT = 2;
     private static final int IMPACT_TICKS = 11;
@@ -133,7 +132,7 @@ final class AncientMeteorVisual implements AncientFxDirector.Effect {
     }
 
     @Override
-    public void render(ClientLevel level, PostCompositeLayer.Frame frame, MultiBufferSource.BufferSource buffers) {
+    public void render(ClientLevel level, VisualPipelineFrame frame, AncientPass pass) {
         if (beat == null || surface == null) return;
         float elapsed = level.getGameTime() - beat.worldTick() + frame.partialTick();
         if (elapsed < 0 || elapsed >= duration()) return;
@@ -143,21 +142,22 @@ final class AncientMeteorVisual implements AncientFxDirector.Effect {
         if (detail <= 0) return;
         float radius = radius();
 
-        // AncientFxDirector already scopes the pose for each effect.
-        PoseStack pose = frame.poseStack();
-        pose.translate(anchor.x - camera.x, anchor.y - camera.y, anchor.z - camera.z);
-        var brush = new AncientFieldBrush(pose, buffers, EMBER, detail, frame.camera().rotation());
-        int seed = beat.instance();
-        if (beat.phase() == AncientSpellFx.Phase.PULSE) {
-            if (firstImpact()) impact(brush, surface, radius, elapsed, seed);
-            else if (surface.grounded()) aftershock(brush, surface, radius, elapsed);
-            else breakup(brush, surface, seed, 0, elapsed * 2 + 2);
-            return;
-        }
-        float age = spellAge(beat) + elapsed;
-        float progress = Mth.clamp((age - beat.p1() + DESCENT_TICKS) / DESCENT_TICKS, 0f, 1f);
-        if (surface.grounded()) warning(brush, surface, radius, age, progress);
-        if (progress > 0) falling(brush, beat.b().subtract(anchor), surface.normal, progress, seed);
+        Matrix4f matrix = new Matrix4f(frame.poseStack().last().pose())
+                .translate((float) (anchor.x - camera.x), (float) (anchor.y - camera.y), (float) (anchor.z - camera.z));
+        pass.facets(out -> {
+            var brush = new AncientFieldBrush(out, matrix, EMBER, detail, frame.camera().rotation());
+            int seed = beat.instance();
+            if (beat.phase() == AncientSpellFx.Phase.PULSE) {
+                if (firstImpact()) impact(brush, surface, radius, elapsed, seed);
+                else if (surface.grounded()) aftershock(brush, surface, radius, elapsed);
+                else breakup(brush, surface, seed, 0, elapsed * 2 + 2);
+                return;
+            }
+            float age = spellAge(beat) + elapsed;
+            float progress = Mth.clamp((age - beat.p1() + DESCENT_TICKS) / DESCENT_TICKS, 0f, 1f);
+            if (surface.grounded()) warning(brush, surface, radius, age, progress);
+            if (progress > 0) falling(brush, beat.b().subtract(anchor), surface.normal, progress, seed);
+        });
     }
 
     private static void warning(AncientFieldBrush brush, Surface surface, float radius, float age, float progress) {
@@ -181,6 +181,7 @@ final class AncientMeteorVisual implements AncientFxDirector.Effect {
         Vec3 up = axis.cross(cross);
         Vec3 root = center.add(axis.scale(.34 * scale));
         wake(brush, root, axis, cross, up, progress, show);
+        AncientCinder.wake(AncientCinder.local(brush), center, axis, cross, up, scale, progress, show, seed);
         rock(brush, center, axis, cross, up, scale, seed * .73 + progress * 2.35, show);
     }
 
@@ -221,8 +222,8 @@ final class AncientMeteorVisual implements AncientFxDirector.Effect {
         int count = brush.detail > .5f ? 12 : 6;
         Vec3 normal = surface.normal, center = surface.center;
         Vec3 crest = center.add(normal.scale(.12 + .87 * open));
-        var out = brush.buffers.getBuffer(EnergyGeometry.energyType());
-        Matrix4f m = brush.pose.last().pose();
+        EnergyGeometry.Sink out = brush.sink();
+        Matrix4f m = brush.matrix();
         for (int i = 0; i < count; i++) {
             double angle = (i + .14 * Math.sin(i * 11.)) * 2 * Math.PI / count + seed * .91;
             Vec3 dir = surface.radial(angle), side = normal.cross(dir);
@@ -291,7 +292,7 @@ final class AncientMeteorVisual implements AncientFxDirector.Effect {
 
     private static void chip(AncientFieldBrush brush, Vec3 center, Vec3 axis, Vec3 side, Vec3 up,
                              float scale, double roll, float alpha) {
-        var stone = brush.buffers.getBuffer(EnergyRenderTypes.volume(false));
+        EnergyGeometry.Sink stone = brush.sink();
         Vec3 p = center.add(axis.scale(.90 * scale));
         Vec3 q = center.subtract(axis.scale(.56 * scale)).add(side.scale(.15 * scale));
         Vec3 first = center.add(side.scale(.6 * scale * Math.cos(roll))).add(up.scale(.6 * scale * Math.sin(roll)));
@@ -300,8 +301,8 @@ final class AncientMeteorVisual implements AncientFxDirector.Effect {
             double angle = roll + i * (2 * Math.PI / 5);
             double r = ROCK_WIDTH[1][i] * scale;
             Vec3 b = i == 5 ? first : center.add(side.scale(r * Math.cos(angle))).add(up.scale(r * Math.sin(angle)));
-            facet(brush.pose, stone, center, a, b, p, BASALT[i], alpha);
-            facet(brush.pose, stone, center, b, a, q, BASALT[i - 1], alpha);
+            facet(brush.matrix(), stone, center, a, b, p, BASALT[i], alpha);
+            facet(brush.matrix(), stone, center, b, a, q, BASALT[i - 1], alpha);
             a = b;
         }
     }
@@ -319,18 +320,18 @@ final class AncientMeteorVisual implements AncientFxDirector.Effect {
                         .add(axis.scale(ROCK_DEPTH[row][i] * scale));
             }
         }
-        var stone = brush.buffers.getBuffer(EnergyRenderTypes.volume(false));
+        EnergyGeometry.Sink stone = brush.sink();
         Vec3 nose = center.add(axis.scale(-.76 * scale)).add(up.scale(.14 * scale));
         Vec3 rear = center.add(axis.scale(.61 * scale)).subtract(side.scale(.10 * scale));
         for (int i = 0; i < sides; i++) {
             int j = (i + 1) % sides;
-            facet(brush.pose, stone, center, nose, rings[0][j], rings[0][i], BASALT[j], alpha);
+            facet(brush.matrix(), stone, center, nose, rings[0][j], rings[0][i], BASALT[j], alpha);
             for (int row = 0; row < 2; row++) {
-                facet(brush.pose, stone, center, rings[row][i], rings[row][j], rings[row + 1][i], BASALT[i], alpha);
-                facet(brush.pose, stone, center, rings[row][j], rings[row + 1][j], rings[row + 1][i],
+                facet(brush.matrix(), stone, center, rings[row][i], rings[row][j], rings[row + 1][i], BASALT[i], alpha);
+                facet(brush.matrix(), stone, center, rings[row][j], rings[row + 1][j], rings[row + 1][i],
                         BASALT[(row + i + 2) % sides], alpha);
             }
-            facet(brush.pose, stone, center, rear, rings[2][i], rings[2][j], BASALT[i], alpha);
+            facet(brush.matrix(), stone, center, rear, rings[2][i], rings[2][j], BASALT[i], alpha);
         }
         for (int i = 0; i < sides; i += 2) {
             Vec3 a = rings[0][i], b = rings[0][(i + 1) % sides], c = rings[1][i];
@@ -343,7 +344,7 @@ final class AncientMeteorVisual implements AncientFxDirector.Effect {
         }
     }
 
-    private static void facet(PoseStack pose, VertexConsumer out, Vec3 center, Vec3 a, Vec3 b, Vec3 c,
+    private static void facet(Matrix4f matrix, EnergyGeometry.Sink out, Vec3 center, Vec3 a, Vec3 b, Vec3 c,
                               int rgb, float alpha) {
         Vec3 n = b.subtract(a).cross(c.subtract(a)).normalize();
         if (n.dot(a.subtract(center)) < 0) {
@@ -355,17 +356,15 @@ final class AncientMeteorVisual implements AncientFxDirector.Effect {
         double shade = .70 + .42 * Math.max(0, n.dot(LIGHT));
         int color = ((int) ((rgb >> 16 & 255) * shade) << 16)
                 | ((int) ((rgb >> 8 & 255) * shade) << 8) | (int) ((rgb & 255) * shade);
-        stoneVertex(pose, out, a, n, color, alpha);
-        stoneVertex(pose, out, b, n, color, alpha);
-        stoneVertex(pose, out, c, n, color, alpha);
-        stoneVertex(pose, out, c, n, color, alpha);
+        stoneVertex(matrix, out, a, n, color, alpha);
+        stoneVertex(matrix, out, b, n, color, alpha);
+        stoneVertex(matrix, out, c, n, color, alpha);
+        stoneVertex(matrix, out, c, n, color, alpha);
     }
 
-    private static void stoneVertex(PoseStack pose, VertexConsumer out, Vec3 p, Vec3 n, int rgb, float alpha) {
-        out.vertex(pose.last().pose(), (float) p.x, (float) p.y, (float) p.z)
-                .color((rgb >> 16 & 255) / 255f, (rgb >> 8 & 255) / 255f, (rgb & 255) / 255f, alpha)
-                .uv(.5f, .5f).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT)
-                .normal(pose.last().normal(), (float) n.x, (float) n.y, (float) n.z).endVertex();
+    private static void stoneVertex(Matrix4f matrix, EnergyGeometry.Sink out, Vec3 p, Vec3 n, int rgb, float alpha) {
+        EnergyGeometry.vertex(out, matrix, (float) p.x, (float) p.y, (float) p.z, .5f, .5f,
+                (rgb >> 16 & 255) / 255f, (rgb >> 8 & 255) / 255f, (rgb & 255) / 255f, alpha);
     }
 
     private static Vec3 outward(Vec3 center, Vec3 a, Vec3 b, Vec3 c) {
@@ -376,15 +375,15 @@ final class AncientMeteorVisual implements AncientFxDirector.Effect {
     private static void strip(AncientFieldBrush brush, Vec3 from, Vec3 to, Vec3 normal, float startWidth,
                               float endWidth, int rgb, float alpha) {
         Vec3 across = to.subtract(from).cross(normal).normalize();
-        var out = brush.buffers.getBuffer(EnergyGeometry.energyType());
-        Matrix4f m = brush.pose.last().pose();
+        EnergyGeometry.Sink out = brush.sink();
+        Matrix4f m = brush.matrix();
         vertex(out, m, from.subtract(across.scale(startWidth)), rgb, alpha * .8f);
         vertex(out, m, to.subtract(across.scale(endWidth)), rgb, alpha);
         vertex(out, m, to.add(across.scale(endWidth)), rgb, alpha);
         vertex(out, m, from.add(across.scale(startWidth)), rgb, alpha * .8f);
     }
 
-    private static void vertex(VertexConsumer out, Matrix4f m, Vec3 p, int rgb, float alpha) {
+    private static void vertex(EnergyGeometry.Sink out, Matrix4f m, Vec3 p, int rgb, float alpha) {
         EnergyGeometry.vertex(out, m, (float) p.x, (float) p.y, (float) p.z, .5f, .5f,
                 (rgb >> 16 & 255) / 255f, (rgb >> 8 & 255) / 255f, (rgb & 255) / 255f, alpha);
     }
@@ -458,8 +457,8 @@ final class AncientMeteorVisual implements AncientFxDirector.Effect {
 
         void band(AncientFieldBrush brush, float radius, float width, int pattern, int gap, int rgb, float alpha) {
             int n = supported.length;
-            var out = brush.buffers.getBuffer(EnergyGeometry.energyType());
-            Matrix4f m = brush.pose.last().pose();
+            EnergyGeometry.Sink out = brush.sink();
+            Matrix4f m = brush.matrix();
             float inner = Math.max(0f, radius - width);
             for (int i = 0; i < n; i += 2) {
                 int cap = (i + 2) % n;

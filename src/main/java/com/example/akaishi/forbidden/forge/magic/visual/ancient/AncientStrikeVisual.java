@@ -9,13 +9,12 @@ import com.example.akaishi.forbidden.magic.ancient.AncientStrikeFx;
 import com.example.akaishi.forbidden.magic.table.MagicInkTable;
 import org.joml.Matrix4f;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
-import com.example.akaishi.forbidden.visual.api.client.render.PostCompositeLayer;
+import com.example.akaishi.forbidden.visual.api.client.pipeline.VisualPipelineFrame;
 import com.example.akaishi.forbidden.visual.api.math.FxEnvelope;
 
-public final class AncientStrikeVisual implements AncientFxDirector.Effect {
+public final class AncientStrikeVisual implements AncientFxDirector.GraphEffect {
     private final VisualTrail trail = new VisualTrail();
     private AncientSpellFx event;
     private int ink;
@@ -28,7 +27,7 @@ public final class AncientStrikeVisual implements AncientFxDirector.Effect {
     }
 
     /** A rejected action has a point but no hit normal, movement, or successful spell effect. */
-    private static final class Resistance implements AncientFxDirector.Effect {
+    private static final class Resistance implements AncientFxDirector.GraphEffect {
         private AncientSpellFx event;
 
         @Override public void onEvent(ClientLevel level, AncientSpellFx packet) { event = packet; }
@@ -37,7 +36,11 @@ public final class AncientStrikeVisual implements AncientFxDirector.Effect {
             return level.getGameTime() - event.worldTick() < 4;
         }
 
-        @Override public void render(ClientLevel level, PostCompositeLayer.Frame frame, MultiBufferSource.BufferSource buffers) {
+        @Override public void render(ClientLevel level, VisualPipelineFrame frame, AncientPass pass) {
+            pass.glass(out -> render(level, frame, out));
+        }
+
+        private void render(ClientLevel level, VisualPipelineFrame frame, EnergyGeometry.Sink out) {
             float age = level.getGameTime() - event.worldTick() + frame.partialTick();
             if (age < 0 || age >= 4 || ClientVisualBudget.detailScale(level, event.a()) <= 0) return;
             Vec3 eye = frame.camera().getPosition();
@@ -50,7 +53,6 @@ public final class AncientStrikeVisual implements AncientFxDirector.Effect {
             float size = Math.min(.26f, (float) point.distanceTo(eye) * .08f);
             float split = FxEnvelope.smooth(age / 3.5f);
             var center = AncientPrism.face(frame.poseStack().last().pose(), eye, point);
-            var out = AncientPrism.glass(buffers);
             for (int s = -1; s <= 1; s += 2) {
                 var at = new Matrix4f(center).translate(s * size * (.64f + .74f * split), 0, 0)
                         .rotateZ(s * (.19f + .44f * split)).scale(s * .52f, 1, 1);
@@ -98,41 +100,38 @@ public final class AncientStrikeVisual implements AncientFxDirector.Effect {
         return target.getPosition(partial).add(0, target.getBbHeight() * .57, 0);
     }
 
-    @Override public void render(ClientLevel level, PostCompositeLayer.Frame frame, MultiBufferSource.BufferSource buffers) {
+    @Override public void render(ClientLevel level, VisualPipelineFrame frame, AncientPass pass) {
+        pass.facets(out -> renderWorld(level, frame, out));
+    }
+
+    private void renderWorld(ClientLevel level, VisualPipelineFrame frame, EnergyGeometry.Sink out) {
         float partial = frame.partialTick();
         float age = level.getGameTime() - event.worldTick() + partial;
         if (age < 0 || age >= lifetime()) return;
         Vec3 camera = frame.camera().getPosition();
         float detail = ClientVisualBudget.detailScale(level, event.nearest(camera));
         if (detail <= 0) return;
-        var brush = new AncientFieldBrush(frame.poseStack(), buffers, ink, detail, frame.camera().rotation());
+        var brush = new AncientFieldBrush(out, frame.poseStack().last().pose(), ink, detail, frame.camera().rotation());
         Vec3 impact = event.a().subtract(camera);
         LivingEntity target = level.getEntity(event.targetId()) instanceof LivingEntity living ? living : null;
         if (event.phase() == AncientSpellFx.Phase.PULSE && event.spell() == AncientSpell.BIND_FEET) {
             // I10 松开：着色器可用时走专用藤写法，否则回到原 loosen。
-            if (target != null && target.isAlive()
-                    && !AncientBindVineVisual.loosen(frame, buffers, event, target, partial, age, detail, ink))
-                loosen(brush, target, camera, partial, age, event.worldTick());
+            if (target != null && target.isAlive()) loosen(brush, target, camera, partial, age, event.worldTick());
             return;
         }
         Vec3 outletWorld = FxFeedback.launchOutlet(level, event, frame);
         Vec3 outlet = outletWorld == null ? null : outletWorld.subtract(camera);
         if (event.spell() == AncientSpell.ARMOR_SPLINTER) {
             // I09：着色器可用时走专用写法（世界坐标），否则回到原 splinter。
-            if (!AncientArmorSplinterVisual.strike(frame, buffers, event, outletWorld,
-                    event.a(), age, detail, ink))
-                splinter(brush, outlet, impact, age);
+            splinter(brush, outlet, impact, age);
             return;
         }
         if (event.spell() == AncientSpell.BIND_FEET) {
             // I10 藤线：着色器可用时走专用写法，否则回到原细线。
-            if (AncientBindVineVisual.strike(frame, buffers, event, outletWorld, event.a(), age, ink)) return;
+            // The pipeline-native fallback below owns the world geometry.
         } else if (event.spell() == AncientSpell.REPULSE || event.spell() == AncientSpell.PULL) {
             // I07/I08：着色器可用时走专用写法，否则回到原细线、推波/箭纹与风线。
-            if (AncientGustStrikeVisual.render(frame, buffers, event, outletWorld,
-                    moving() && !detached ? gustPath(target, partial) : java.util.List.of(),
-                    moving() && !detached, target == null ? .6f : target.getBbWidth(), age, detail, ink))
-                return;
+            // The pipeline-native fallback below owns the world geometry.
         }
         if (outlet != null && age < 4) ribbon(brush, outlet, impact, .05f, .85f * (1 - age / 4), ink);
         if (!moving() || detached) return;
@@ -235,8 +234,8 @@ public final class AncientStrikeVisual implements AncientFxDirector.Effect {
         Vec3 across = axis.cross(from);
         across = across.lengthSqr() < 1e-8 ? AncientFieldBrush.side(axis) : across.normalize();
         Vec3 middle = from.lerp(to, .5);
-        var matrix = new Matrix4f(brush.pose.last().pose()).translate((float) middle.x, (float) middle.y, (float) middle.z);
-        EnergyGeometry.texturedRibbon(brush.buffers.getBuffer(EnergyGeometry.energyType()), matrix, (float)axis.x, (float)axis.y, (float)axis.z,
+        var matrix = new Matrix4f(brush.matrix()).translate((float) middle.x, (float) middle.y, (float) middle.z);
+        EnergyGeometry.texturedRibbon(brush.sink(), matrix, (float)axis.x, (float)axis.y, (float)axis.z,
                 (float)across.x, (float)across.y, (float)across.z, (float)length / 2, width / 2, alpha,
                 (rgb >> 16 & 255) / 255f, (rgb >> 8 & 255) / 255f, (rgb & 255) / 255f);
     }

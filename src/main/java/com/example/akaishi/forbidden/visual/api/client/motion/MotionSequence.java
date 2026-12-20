@@ -1,7 +1,7 @@
 package com.example.akaishi.forbidden.visual.api.client.motion;
 
 import com.example.akaishi.forbidden.visual.api.client.ClientVisualBudget;
-import com.example.akaishi.forbidden.visual.api.client.render.PostCompositeLayer;
+import com.example.akaishi.forbidden.visual.api.client.pipeline.VisualPipelineFrame;
 import com.example.akaishi.forbidden.visual.api.trail.VisualTrail;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -83,7 +83,7 @@ public final class MotionSequence {
     }
 
     /** Pass an untranslated world frame and a host-owned buffer. Never asks the level for geometry. */
-    public void draw(PostCompositeLayer.Frame frame, MultiBufferSource.BufferSource buffer, float age) {
+    public void draw(VisualPipelineFrame frame, MultiBufferSource.BufferSource buffer, float age) {
         if (frame.level() != world || !(age >= 0 && age < tape.size())) return;
         float detail = ClientVisualBudget.detailScale(center.distanceToSqr(frame.camera().getPosition()));
         if (detail > 0) MotionPainter.paint(frame, buffer, tape.get((int) age), age, detail);

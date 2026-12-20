@@ -1,12 +1,5 @@
 package com.example.akaishi.forbidden.visual.api.client.particle;
 
-import com.mojang.blaze3d.platform.GlStateManager;
-import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.BufferBuilder;
-import com.mojang.blaze3d.vertex.DefaultVertexFormat;
-import com.mojang.blaze3d.vertex.Tesselator;
-import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.blaze3d.vertex.VertexFormat;
 import com.example.akaishi.forbidden.visual.api.particle.GlowMoteOptions;
 import net.minecraft.client.Camera;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -15,15 +8,16 @@ import net.minecraft.client.particle.ParticleProvider;
 import net.minecraft.client.particle.ParticleRenderType;
 import net.minecraft.client.particle.SpriteSet;
 import net.minecraft.client.particle.TextureSheetParticle;
-import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
-import net.minecraft.client.renderer.texture.TextureManager;
 import net.minecraft.util.Mth;
+import org.joml.Matrix4f;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
 
 /**
- * Additive glow mote (client). Drawn with {@code SRC_ALPHA, ONE} blending on the vanilla particle shader and atlas,
- * so it only ever brightens what is behind it: it reads as light on a daytime sky as well as at night, and never as
- * a dark speck. Depth writes are off, so overlapping motes add up instead of cutting each other.
+ * Additive glow mote (client). Drawn only through the Forbidden Hex geometry stream with {@code SRC_ALPHA, ONE}
+ * blending, so it only ever brightens what is behind it. Depth writes are off, so overlapping motes add up instead
+ * of cutting each other. It has no vanilla particle-render path.
  *
  * <p>Brightness is carried by the colour, not the alpha: additive output is {@code rgb * alpha}, so fading the
  * colour keeps the sprite's stepped alpha (pixel-cluster edges) intact and avoids the shader's alpha discard popping
@@ -34,30 +28,6 @@ import net.minecraft.util.Mth;
  * where {@code count} is the number of textures in the particle definition JSON.
  */
 public final class GlowMoteParticle extends TextureSheetParticle {
-    /** Additive particle sheet: particle atlas, {@code SRC_ALPHA, ONE}, no depth write. Restores defaults on end. */
-    public static final ParticleRenderType ADDITIVE = new ParticleRenderType() {
-        @Override
-        public void begin(BufferBuilder builder, TextureManager textures) {
-            RenderSystem.depthMask(false);
-            RenderSystem.setShaderTexture(0, TextureAtlas.LOCATION_PARTICLES);
-            RenderSystem.enableBlend();
-            RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE);
-            builder.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.PARTICLE);
-        }
-
-        @Override
-        public void end(Tesselator tesselator) {
-            tesselator.end();
-            RenderSystem.defaultBlendFunc();
-            RenderSystem.depthMask(true);
-        }
-
-        @Override
-        public String toString() {
-            return "FORBIDDEN_HEX_GLOW_ADDITIVE";
-        }
-    };
-
     private static final float FADE_IN = 0.15f;
     private static final float FADE_OUT_POWER = 1.6f;
     private static final float SHRINK_TO = 0.55f;
@@ -100,7 +70,7 @@ public final class GlowMoteParticle extends TextureSheetParticle {
 
     @Override
     public ParticleRenderType getRenderType() {
-        return ADDITIVE;
+        return ParticleRenderType.CUSTOM;
     }
 
     @Override
@@ -115,10 +85,26 @@ public final class GlowMoteParticle extends TextureSheetParticle {
         return this.baseSize * (1f - (1f - SHRINK_TO) * p);
     }
 
-    @Override
-    public void render(VertexConsumer consumer, Camera camera, float partialTick) {
+    /** Emits the same camera-facing atlas quad into the Forbidden Hex geometry stream. */
+    public void emit(com.example.akaishi.forbidden.visual.api.client.pipeline.GeometryPass.Writer out,
+                     Matrix4f viewPose, Camera camera, float partialTick) {
         this.applyIntensity(partialTick);
-        super.render(consumer, camera, partialTick);
+        float size = this.getQuadSize(partialTick) * 0.5f;
+        double x = Mth.lerp(partialTick, this.xo, this.x) - camera.getPosition().x;
+        double y = Mth.lerp(partialTick, this.yo, this.y) - camera.getPosition().y;
+        double z = Mth.lerp(partialTick, this.zo, this.z) - camera.getPosition().z;
+        Quaternionf rotation = camera.rotation();
+        Vector3f center = new Vector3f((float) x, (float) y, (float) z);
+        Vector3f[] corners = {
+                new Vector3f(-size, -size, 0f), new Vector3f(-size, size, 0f),
+                new Vector3f(size, size, 0f), new Vector3f(size, -size, 0f)
+        };
+        for (Vector3f corner : corners) corner.rotate(rotation).add(center);
+        float u0 = this.getU0(), u1 = this.getU1(), v0 = this.getV0(), v1 = this.getV1();
+        out.vertex(viewPose, corners[0].x, corners[0].y, corners[0].z, u0, v1, rCol, gCol, bCol, alpha);
+        out.vertex(viewPose, corners[1].x, corners[1].y, corners[1].z, u0, v0, rCol, gCol, bCol, alpha);
+        out.vertex(viewPose, corners[2].x, corners[2].y, corners[2].z, u1, v0, rCol, gCol, bCol, alpha);
+        out.vertex(viewPose, corners[3].x, corners[3].y, corners[3].z, u1, v1, rCol, gCol, bCol, alpha);
     }
 
     private void applyIntensity(float partialTick) {

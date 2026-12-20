@@ -9,7 +9,7 @@ import com.example.akaishi.forbidden.visual.api.client.post.SceneOptics;
 import com.example.akaishi.forbidden.visual.api.client.preview.FxPreviewScene;
 import com.example.akaishi.forbidden.visual.api.client.post.SoftIntersection;
 import com.example.akaishi.forbidden.visual.api.client.render.ClientVisualShaders;
-import com.example.akaishi.forbidden.visual.api.client.render.PostCompositeLayer;
+import com.example.akaishi.forbidden.visual.api.client.pipeline.VisualPipelineFrame;
 import com.example.akaishi.forbidden.visual.api.client.render.VisualMaterials;
 import com.example.akaishi.forbidden.visual.api.client.render.VisualRenderTypes;
 import com.example.akaishi.forbidden.visual.api.math.VisualColor;
@@ -151,7 +151,7 @@ final class StarTide implements FxPreviewScene {
 
     private static float ramp(float t) { return FxCurve.Ease.SMOOTH.apply(Math.max(0, Math.min(1, t))); }
 
-    @Override public void draw(PostCompositeLayer.Frame frame, MultiBufferSource.BufferSource buffer, float age) {
+    @Override public void draw(VisualPipelineFrame frame, MultiBufferSource.BufferSource buffer, float age) {
         Vec3 origin = path(age);
         float detail = ClientVisualBudget.detailScale(frame.level(), origin);
         if (detail <= 0 || age >= TRACK.duration()) return;

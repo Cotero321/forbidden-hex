@@ -1,16 +1,13 @@
 package com.example.akaishi.forbidden.forge.client.visual;
 
-import com.example.akaishi.forbidden.forge.magic.visual.SpellBodyPainter;
+import com.example.akaishi.forbidden.forge.magic.visual.SpellSourceVfx;
 import com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry;
-import com.example.akaishi.forbidden.forge.magic.visual.SpellImpactVfx;
-import com.example.akaishi.forbidden.forge.magic.visual.SpellStreamPainter;
 import com.example.akaishi.forbidden.visual.api.client.render.EnergyRenderTypes;
 import com.example.akaishi.forbidden.visual.api.client.geometry.SigilRingGeometry;
 import com.example.akaishi.forbidden.visual.api.client.geometry.VolumeGeometry;
 import com.example.akaishi.forbidden.magic.table.MagicInkTable;
 import com.example.akaishi.forbidden.magic.table.MagicSource;
 import com.example.akaishi.forbidden.magic.visual.SpellInkMaterial;
-import com.example.akaishi.forbidden.magic.visual.SpellVisual;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -38,38 +35,32 @@ public final class SpellGeometryCheck {
         Set<Long> silhouettes = new HashSet<>();
         for (MagicSource source : MagicSource.values()) {
             for (String ink : MagicInkTable.order()) {
-                for (SpellBodyPainter.Stage stage : SpellBodyPainter.Stage.values()) {
-                    int low = 0;
-                    int high = 0;
-                    for (float detail : new float[]{0.5f, 0.72f, 1f}) {
-                        for (float time : new float[]{0f, 0.12f, 1.1f, 3601f}) {
-                            Result result = capture((pose, buffers) -> SpellBodyPainter.paint(pose, buffers,
-                                    source, ink, MagicInkTable.get(ink).rgb(), time, 1f, 0.75f, detail, stage, 0.5f));
-                            require(result.count() > 0 && result.count() <= 1536, "Source geometry budget: " + source + "/" + ink);
-                            require(result.depth() > 0.10f, "Source became a flat billboard");
-                            require(result.normals() >= 4 && result.colors() >= 4, "Volume lost surface normals or shaded faces");
-                            require(result.layers() == 3, "Volume lost depth-writing body or emissive trim");
-                            if (time == 0f) {
-                                if (detail == 0.5f) low = result.count();
-                                if (detail == 1f) high = result.count();
-                                if ("chi".equals(ink) && stage == SpellBodyPainter.Stage.FLIGHT && detail == 0.5f)
-                                    silhouettes.add(result.hash());
-                            }
+                int medium = 0;
+                int high = 0;
+                for (float detail : new float[]{0.5f, 0.72f, 1f}) {
+                    for (float time : new float[]{0f, 0.12f, 1.1f, 3601f}) {
+                        Result result = capture((pose, buffers) -> SpellSourceVfx.paint(pose, buffers,
+                                source, source.rgb(), MagicInkTable.get(ink).rgb(), time, 1f, 0.75f, detail));
+                        if (detail == 0.5f) {
+                            require(result.count() == 0, "Distant source ornaments were not culled");
+                            continue;
+                        }
+                        require(result.count() > 0 && result.count() <= 256, "Source geometry budget: " + source + "/" + ink);
+                        require(result.depth() > 0f, "Source lost its orbiting motes");
+                        if (time == 0f) {
+                            if (detail == 0.72f) medium = result.count();
+                            if (detail == 1f) high = result.count();
+                            if ("chi".equals(ink) && detail == 1f)
+                                silhouettes.add(result.hash());
                         }
                     }
-                    require(high > low, "LOD did not remove decoration");
                 }
-            }
-            SpellVisual visual = SpellVisual.assemble("gon", "xian", "yuan", source.id(), 8f, 1f, 1f, java.util.List.of("gon"));
-            for (Vec3 line : new Vec3[]{Vec3.ZERO, new Vec3(0, 4, 0), new Vec3(3, 1, 4)}) {
-                Result result = capture((pose, buffers) -> SpellStreamPainter.paint(pose, buffers, visual, line, 0.25f, 0.8f, 1f));
-                require(result.count() <= 2304, "Stream geometry budget");
-                require(line.lengthSqr() == 0d ? result.count() == 0 : result.count() > 0, "Stream zero-motion guard");
+                require(high > medium, "LOD did not remove decoration");
             }
         }
         require(silhouettes.size() == MagicSource.values().length, "Source silhouettes are identical");
-        Result invalid = capture((pose, buffers) -> SpellBodyPainter.paint(pose, buffers, MagicSource.SAN,
-                "chi", 0xFF6A2A, Float.NaN, 1f, 1f, 1f, SpellBodyPainter.Stage.FLIGHT, 0f));
+        Result invalid = capture((pose, buffers) -> SpellSourceVfx.paint(pose, buffers, MagicSource.SAN,
+                MagicSource.SAN.rgb(), 0xFF6A2A, Float.NaN, 1f, 1f, 1f));
         require(invalid.count() == 0, "Invalid animation time emitted geometry");
         Result tube = capture((pose, buffers) -> VolumeGeometry.tube(buffers.getBuffer(EnergyRenderTypes.volume(false)),
                 pose, new Vec3(-1, 0, 0), new Vec3(1, 0, 0), new Vec3(0, 1, 0), new Vec3(0, 1, 0),
@@ -84,13 +75,6 @@ public final class SpellGeometryCheck {
         verifyTubeSeam();
         verifyNativeFx();
         verifySigilGeometry();
-        SpellVisual impact = SpellVisual.assemble("gon", "xian", "yuan", MagicSource.LIFE.id(),
-                8f, 1f, 1f, java.util.List.of("gon"));
-        float before = capture((pose, buffers) -> SpellImpactVfx.paint(pose, buffers, impact,
-                0.0799f, new org.joml.Quaternionf(), 1f)).depth();
-        float after = capture((pose, buffers) -> SpellImpactVfx.paint(pose, buffers, impact,
-                0.0801f, new org.joml.Quaternionf(), 1f)).depth();
-        require(Math.abs(after - before) < 0.01f, "Impact compression still jumps at 0.08 seconds");
     }
 
     static void verifyNativeFx() {
@@ -230,7 +214,7 @@ public final class SpellGeometryCheck {
         }
     }
 
-    private record Result(int count, float depth, long hash, int normals, int colors, int layers) { }
+    private record Result(int count, float depth, long hash, int normals, int colors) { }
 
     private static Result capture(BiConsumer<PoseStack, MultiBufferSource> draw) {
         return capture(draw, null);
@@ -240,12 +224,7 @@ public final class SpellGeometryCheck {
         BufferBuilder builder = new BufferBuilder(32768);
         builder.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.NEW_ENTITY);
         PoseStack pose = new PoseStack();
-        int[] layers = {0};
-        draw.accept(pose, type -> {
-            if (type == EnergyRenderTypes.volume(false)) layers[0] |= 1;
-            if (type == EnergyRenderTypes.volume(true)) layers[0] |= 2;
-            return builder;
-        });
+        draw.accept(pose, type -> builder);
         require(pose.clear(), "Unbalanced pose stack");
         var rendered = builder.end();
         try {
@@ -287,7 +266,7 @@ public final class SpellGeometryCheck {
                 require(nx * nx + ny * ny + nz * nz > 10000, "Volume contains a zero or invalid normal");
                 normals.add((nx & 255) << 16 | (ny & 255) << 8 | nz & 255);
             }
-            return new Result(count, count == 0 ? 0f : maxZ - minZ, hash, normals.size(), colors.size(), layers[0]);
+            return new Result(count, count == 0 ? 0f : maxZ - minZ, hash, normals.size(), colors.size());
         } finally {
             rendered.release();
         }

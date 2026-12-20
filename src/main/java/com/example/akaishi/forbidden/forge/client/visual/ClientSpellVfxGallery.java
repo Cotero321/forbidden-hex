@@ -7,15 +7,15 @@ import com.example.akaishi.forbidden.magic.table.MagicIds;
 import com.example.akaishi.forbidden.magic.visual.SpellVisual;
 import com.example.akaishi.forbidden.magic.table.MagicInkTable;
 import com.example.akaishi.forbidden.magic.table.MagicSource;
-import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.logging.LogUtils;
-import com.example.akaishi.forbidden.visual.api.client.render.PostComposite;
+import com.example.akaishi.forbidden.visual.api.client.pipeline.VisualPipeline;
+import com.example.akaishi.forbidden.visual.api.client.pipeline.VisualPipelineFrame;
+import com.example.akaishi.forbidden.visual.api.client.pipeline.VisualRenderGraph;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.ParticleStatus;
 import net.minecraft.client.Screenshot;
-import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
@@ -28,7 +28,6 @@ import java.nio.file.Path;
 /** 仅显式隔离场景运行的四源×十一墨对照，不能作为普通客户端入口。 */
 @Mod.EventBusSubscriber(modid = AkaishiMod.MOD_ID, value = Dist.CLIENT)
 public final class ClientSpellVfxGallery {
-    private static final MultiBufferSource.BufferSource BUFFERS = MultiBufferSource.immediate(new BufferBuilder(32768));
     private static boolean registered;
     private static Path output;
     private static int sample;
@@ -55,8 +54,8 @@ public final class ClientSpellVfxGallery {
         side = forward.cross(new Vec3(0, 1, 0)).normalize();
         if (side.lengthSqr() < 0.5d) side = new Vec3(1, 0, 0);
         if (!registered) {
-            PostComposite.registerWorld(new ResourceLocation(AkaishiMod.MOD_ID, "spell_vfx_gallery"),
-                    ClientSpellVfxGallery::active, frame -> draw(frame.poseStack(), frame.camera(), frame.partialTick()));
+            VisualPipeline.registerWorldGraphPass(new ResourceLocation(AkaishiMod.MOD_ID, "spell_vfx_gallery"),
+                    ClientSpellVfxGallery::active, (frame, pass) -> draw(frame.poseStack(), frame.camera(), frame.partialTick(), pass));
             registered = true;
         }
     }
@@ -81,7 +80,8 @@ public final class ClientSpellVfxGallery {
         }
     }
 
-    private static void draw(PoseStack pose, Camera view, float partialTick) {
+    private static void draw(PoseStack pose, Camera view, float partialTick,
+            VisualRenderGraph.PassContext<VisualPipelineFrame> pass) {
         if (!ClientVisualSceneTest.enabled() || !active() || sample >= MagicSource.values().length * 6) return;
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft.level == null || minecraft.screen != null || minecraft.getOverlay() != null) return;
@@ -104,9 +104,9 @@ public final class ClientSpellVfxGallery {
             pose.pushPose();
             pose.translate(center.x - camera.x, center.y - camera.y, center.z - camera.z);
             pose.mulPose(view.rotation());
-            SpellVisualPainter.paint(pose, BUFFERS, visual, time, 0.88f, detail);
+            SpellVisualPainter.paint(pass, pose, visual, time, 0.88f, detail);
             if (detail > 0.72f) {
-                SpellVisualPainter.paintWordRing(pose, BUFFERS, visual.slotWords(), visual.slotInks(),
+                SpellVisualPainter.paintWordRing(pass, pose, visual.slotWords(), visual.slotInks(),
                         visual.inkRgb(), 0.34f, 0.07f, time * 9f, 0.65f, 1f);
             }
             pose.pushPose();
@@ -114,15 +114,14 @@ public final class ClientSpellVfxGallery {
             pose.scale(0.46f, 0.46f, 0.46f);
             SpellVisual beam = SpellVisual.assemble("si", MagicIds.Delivery.CHANNEL,
                     ink, source.id(), 1f, 0f, 1f, java.util.List.of("si", "liu"));
-            SpellVisualPainter.paintCarrier(pose, BUFFERS, beam, new Vec3(-0.8d, 1.1d, 0d), time,
+            SpellVisualPainter.paintCarrier(pose, pass, beam, new Vec3(-0.8d, 1.1d, 0d), time,
                     0.85f, new org.joml.Quaternionf(), detail);
             pose.popPose();
             pose.translate(0.28f, -0.72f, 0f);
             pose.scale(0.48f, 0.48f, 0.48f);
-            SpellImpactVfx.paint(pose, BUFFERS, visual, 0.18f, new org.joml.Quaternionf(), detail);
+            SpellImpactVfx.paint(pose, pass, visual, 0.18f, new org.joml.Quaternionf(), detail);
             pose.popPose();
         }
-        BUFFERS.endBatch();
         drawn = true;
     }
 

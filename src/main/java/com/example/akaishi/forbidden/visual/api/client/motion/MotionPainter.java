@@ -2,7 +2,7 @@ package com.example.akaishi.forbidden.visual.api.client.motion;
 
 import com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry;
 import com.example.akaishi.forbidden.visual.api.client.geometry.VolumeGeometry;
-import com.example.akaishi.forbidden.visual.api.client.render.PostCompositeLayer;
+import com.example.akaishi.forbidden.visual.api.client.pipeline.VisualPipelineFrame;
 import com.example.akaishi.forbidden.visual.api.client.render.VisualFxRenderer;
 import com.example.akaishi.forbidden.visual.api.client.render.VisualMaterials;
 import com.example.akaishi.forbidden.visual.api.timeline.FxCurve;
@@ -27,7 +27,7 @@ final class MotionPainter {
 
     private MotionPainter() { }
 
-    static void paint(PostCompositeLayer.Frame frame, MultiBufferSource.BufferSource buffer,
+    static void paint(VisualPipelineFrame frame, MultiBufferSource.BufferSource buffer,
                       MotionSequence.Step step, float age, float detail) {
         if (step.spans().isEmpty() && step.marks().isEmpty()) return;
         if (step.spans().stream().anyMatch(span -> !span.trail().isEmpty())) {
@@ -36,7 +36,7 @@ final class MotionPainter {
         pass(frame, buffer, step, age, detail, true);
     }
 
-    private static void pass(PostCompositeLayer.Frame frame, MultiBufferSource.BufferSource buffer,
+    private static void pass(VisualPipelineFrame frame, MultiBufferSource.BufferSource buffer,
                              MotionSequence.Step step, float age, float detail, boolean light) {
         PoseStack pose = frame.poseStack();
         Vec3 camera = frame.camera().getPosition();

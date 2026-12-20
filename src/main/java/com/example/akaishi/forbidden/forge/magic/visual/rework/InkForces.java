@@ -2,7 +2,7 @@ package com.example.akaishi.forbidden.forge.magic.visual.rework;
 
 import com.example.akaishi.forbidden.visual.api.client.geometry.PathRibbon;
 import com.example.akaishi.forbidden.visual.api.math.FxEnvelope;
-import net.minecraft.client.renderer.MultiBufferSource.BufferSource;
+import com.example.akaishi.forbidden.visual.api.client.pipeline.GeometryPass;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 
@@ -12,7 +12,7 @@ import static com.example.akaishi.forbidden.forge.magic.visual.rework.InkBrush.*
 final class InkForces {
     private InkForces() {}
 
-    static void arrows(BufferSource buffers, Matrix4f face, float radius, float half, float progress,
+    static void arrows(com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry.Sink buffers, Matrix4f face, float radius, float half, float progress,
                        float alpha, float detail, int ink, boolean down) {
         var p = Paint.from(ink);
         float unit = Math.min(1.43f, Math.min(radius * 2,half * 1.6f));
@@ -66,7 +66,7 @@ final class InkForces {
         }
     }
 
-    static void push(BufferSource buffers, Matrix4f base, float radius, float half, float progress,
+    static void push(com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry.Sink buffers, Matrix4f base, float radius, float half, float progress,
                      float alpha, float detail, int ink) {
         var p = Paint.from(ink);
         float travel = 1 - (1-progress)*(1-progress);
@@ -100,7 +100,7 @@ final class InkForces {
         }
     }
 
-    static void chip(BufferSource buffers, Matrix4f face, float radius, float t, float alpha, float detail, int ink) {
+    static void chip(com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry.Sink buffers, Matrix4f face, float radius, float t, float alpha, float detail, int ink) {
         var p = Paint.from(ink);
         float spread = FxEnvelope.smooth(t * 1.53f);
         float size = Math.min(1.36f,radius * 2);
@@ -125,7 +125,7 @@ final class InkForces {
     }
 
     /** Separate ribs close from the sides. Leave the face and the space between ribs open. */
-    static void seal(BufferSource buffers, Matrix4f base, float radius, float half, float t,
+    static void seal(com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry.Sink buffers, Matrix4f base, float radius, float half, float t,
                      float alpha, float detail, int ink) {
         var p = Paint.from(ink);
         float lock = FxEnvelope.smooth(t * 2.32f);
@@ -159,7 +159,7 @@ final class InkForces {
         }
     }
 
-    static void mark(BufferSource buffers, Matrix4f pose, float r, float alpha, int ink) {
+    static void mark(com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry.Sink buffers, Matrix4f pose, float r, float alpha, int ink) {
         var p = Paint.from(ink);
         InkLeaf.BEACON.stamp(InkLeaf.relief(buffers),pose,r*2.37f,r*2.52f,p.light(),p.body(),alpha);
         glint(paper(buffers),pose,0,0,r*.56f,alpha,p);

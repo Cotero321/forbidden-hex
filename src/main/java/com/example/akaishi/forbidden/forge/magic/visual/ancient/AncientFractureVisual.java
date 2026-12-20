@@ -1,16 +1,9 @@
 package com.example.akaishi.forbidden.forge.magic.visual.ancient;
 
-import com.example.akaishi.forbidden.visual.api.client.render.VisualRenderTypes;
-import com.example.akaishi.forbidden.visual.api.client.render.VisualFxRenderer;
-import com.example.akaishi.forbidden.visual.api.client.render.VisualMaterials;
 import com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry;
-import com.example.akaishi.forbidden.visual.api.client.render.EnergyRenderTypes;
-import com.example.akaishi.forbidden.forge.magic.visual.WitherBombSkullVisual;
 import com.example.akaishi.forbidden.magic.ancient.AncientSpellFx;
 import com.example.akaishi.forbidden.visual.api.client.ClientVisualBudget;
 import com.example.akaishi.forbidden.magic.particle.AkaishiMagicParticles;
-import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.math.Axis;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
@@ -164,13 +157,11 @@ final class AncientFractureVisual {
     }
 
     private void corrosion(AncientFieldBrush brush, float age, float strength, float pulseAge) {
-        var matrix = brush.pose.last().pose();
+        Matrix4f matrix = brush.matrix();
         float ash = smooth((age - 101) / 17);
+        EnergyGeometry.Sink out = brush.sink();
         for (int pass = 0; pass < 2; pass++) {
             boolean luminous = pass == 1;
-            var out = brush.buffers.getBuffer(luminous
-                    ? VisualFxRenderer.material(VisualMaterials.FLOW_ACCENT, EnergyGeometry.WHITE)
-                    : EnergyRenderTypes.volume(true));
             for (Scar scar : scars) {
                 float open = smooth((age - scar.delay) / 8) * (1 - .55f * ash);
                 if (open <= .01f) continue;
@@ -230,12 +221,10 @@ final class AncientFractureVisual {
     }
 
     private void cracks(AncientFieldBrush brush, float progress, float alpha, int color, int glint) {
-        var matrix = brush.pose.last().pose();
-        var material = VisualMaterials.FLOW_ACCENT;
+        Matrix4f matrix = brush.matrix();
+        EnergyGeometry.Sink vertices = brush.sink();
         for (int pass = 0; pass < 2; pass++) {
             boolean light = pass == 1;
-            var vertices = brush.buffers.getBuffer(light ? VisualFxRenderer.material(material, EnergyGeometry.WHITE)
-                    : EnergyRenderTypes.volume(true));
             for (int i = 0; i < SPOKES; i++) {
                 for (int j = 1; j < NODES; j++) {
                     Vec3 a = seams[i][j - 1], b = seams[i][j];
@@ -274,11 +263,22 @@ final class AncientFractureVisual {
                 stratum(brush, at.add(0, displacement, 0), strike, width, height, i);
             }
         }
+        // Finish opaque stone before a single shared molten pass.
+        AncientInlay heat = AncientCinder.local(brush);
+        for (int i = 0; i < SPOKES; i++) {
+            Vec3 at = seams[i][2];
+            if (at == null) continue;
+            Vec3 dir = at.subtract(seams[i][1]);
+            double strike = Math.atan2(dir.z, dir.x) + (i % 3 - 1) * .28;
+            float rise = smooth((age - (i % 3) * .24f) / 2.2f);
+            AncientCinder.seam(heat, at, strike, .39f + (i % 3) * .036f, i % 3 == 0 ? 1.26f : .76f,
+                    rise * settle * (.58f + .42f * smooth((10 - age) / 6)), i);
+        }
     }
 
     private static void stratum(AncientFieldBrush brush, Vec3 at, double strike, float width, float height, int seed) {
-        var matrix = brush.pose.last().pose();
-        var out = brush.buffers.getBuffer(VisualRenderTypes.compositedEntity(RenderType.entityCutoutNoCull(EnergyGeometry.WHITE)));
+        Matrix4f matrix = brush.matrix();
+        EnergyGeometry.Sink out = brush.sink();
         Vec3[] base = new Vec3[5], ledge = new Vec3[5], crest = new Vec3[5];
         Vec3 lean = radial(strike - .45, height * .23, 0);
         for (int i = 0; i < base.length; i++) {
@@ -333,15 +333,7 @@ final class AncientFractureVisual {
         float width = Math.min((.108f + .302f * emerge) * clearance,
                 (float) head.distanceTo(camera) * .24f);
         if (width <= .001f) return;
-        brush.pose.pushPose();
-        try {
-            brush.pose.translate(head.x, head.y, head.z);
-            brush.pose.mulPose(Axis.YP.rotation((float) Math.atan2(axis.x, axis.z)));
-            brush.pose.mulPose(Axis.XP.rotation((float) -Math.atan2(axis.y, axis.horizontalDistance())));
-            WitherBombSkullVisual.render(brush.pose, brush.buffers, width);
-        } finally {
-            brush.pose.popPose();
-        }
+        skull(brush, head, axis, width);
         if (shaderHandBridge && outlet != null && age > .10f) {
             launchStreak(brush, level, event.a(), outlet, head, camera, age);
         }
@@ -359,6 +351,24 @@ final class AncientFractureVisual {
                         turn, ASH, .94f * shardFade, LICHEN);
             }
         }
+    }
+
+    private static void skull(AncientFieldBrush brush, Vec3 head, Vec3 axis, float width) {
+        double yaw = Math.atan2(axis.x, axis.z);
+        double pitch = -Math.atan2(axis.y, axis.horizontalDistance());
+        Matrix4f pose = new Matrix4f(brush.matrix()).translate((float) head.x, (float) head.y, (float) head.z)
+                .rotateY((float) yaw).rotateX((float) pitch).scale(width * 2.15f);
+        AncientInlay skull = AncientInlay.local(brush.sink(), pose, brush.detail);
+        Vec3 back = new Vec3(0, -.015, -.24), crown = new Vec3(0, .08, .11);
+        skull.solid().gem(back, crown, new Vec3(.30, 0, 0), new Vec3(0, .25, 0), .42,
+                0x24201f, 0x787268, .98f);
+        for (int side : new int[]{-1, 1}) {
+            Vec3 eye = new Vec3(side * .125, .025, .125);
+            skull.solid().gem(eye, eye.add(0, 0, .018), new Vec3(side * .047, 0, 0), new Vec3(0, .035, 0), .12,
+                    0x241712, 0x9ccf72, .92f);
+        }
+        skull.cut(new Vec3(-.09, -.11, .12), new Vec3(.09, -.11, .12), new Vec3(.012, 0, 0), .18,
+                0x171414, 0x463c38, .84f);
     }
 
     private static void launchStreak(AncientFieldBrush brush, ClientLevel level, Vec3 origin,
@@ -384,13 +394,14 @@ final class AncientFractureVisual {
             brush.arc(normal.scale(.063), normal, .18f + age * .10f, .09f,
                     seed % 360 + 64, 228, recoil * .84f, ACID);
             Vec3 seamRight = side(normal), seamUp = normal.cross(seamRight);
+            AncientInlay blight = AncientCinder.local(brush);
             for (int i = 0; i < 5; i++) {
                 double angle = seed * .11 + i * 2.39996;
                 Vec3 base = normal.scale(.07);
                 Vec3 crack = base.add(seamRight.scale(Math.cos(angle)).add(seamUp.scale(Math.sin(angle)))
                         .scale(.24 + (.12 + i * .017) * age));
                 if (clear(level, origin.add(base), origin.add(crack))) {
-                    brush.tube(base.lerp(crack, .25), crack, .025f, .006f, i % 2 == 0 ? ACID : LICHEN, recoil * .88f);
+                    AncientCinder.blight(blight, base, crack, normal, age / 4, recoil);
                 }
             }
         }
@@ -411,8 +422,8 @@ final class AncientFractureVisual {
     private static void rock(AncientFieldBrush brush, Vec3 at, Vec3 axis, float width, float length,
                              double spin, int stone, float opacity, int seam) {
         if (opacity <= .01f) return;
-        var matrix = brush.pose.last().pose();
-        VertexConsumer faces = brush.buffers.getBuffer(EnergyRenderTypes.volume(true));
+        Matrix4f matrix = brush.matrix();
+        EnergyGeometry.Sink faces = brush.sink();
         Vec3 shoulder = at.add(axis.scale(length * .08));
         Vec3 tip = at.add(axis.scale(length * .66));
         Vec3 heel = at.subtract(axis.scale(length * .40));
@@ -442,14 +453,14 @@ final class AncientFractureVisual {
                 | (int) ((rgb & 255) * scale);
     }
 
-    private static void face(VertexConsumer out, Matrix4f matrix, Vec3 a, Vec3 b, Vec3 c, int rgb, float alpha) {
+    private static void face(EnergyGeometry.Sink out, Matrix4f matrix, Vec3 a, Vec3 b, Vec3 c, int rgb, float alpha) {
         vertex(out, matrix, a, 0, 0, rgb, alpha);
         vertex(out, matrix, b, 1, 0, rgb, alpha);
         vertex(out, matrix, c, 1, 1, rgb, alpha);
         vertex(out, matrix, c, 1, 1, rgb, alpha);
     }
 
-    private static void line(VertexConsumer out, Matrix4f matrix, Vec3 a, Vec3 b, float width, int rgb, float alpha, float u) {
+    private static void line(EnergyGeometry.Sink out, Matrix4f matrix, Vec3 a, Vec3 b, float width, int rgb, float alpha, float u) {
         Vec3 half = UP.cross(b.subtract(a)).normalize().scale(width * .5);
         if (Math.abs(a.y - b.y) > .10) {
             // Keep each shoulder at its own floor height. Depth clips the lower tip if it reaches the riser.
@@ -462,14 +473,14 @@ final class AncientFractureVisual {
         flatLine(out, matrix, a, b, half, rgb, alpha, u);
     }
 
-    private static void flatLine(VertexConsumer out, Matrix4f matrix, Vec3 a, Vec3 b, Vec3 half, int rgb, float alpha, float u) {
+    private static void flatLine(EnergyGeometry.Sink out, Matrix4f matrix, Vec3 a, Vec3 b, Vec3 half, int rgb, float alpha, float u) {
         vertex(out, matrix, a.subtract(half), u, 0, rgb, alpha);
         vertex(out, matrix, b.subtract(half), u + .48f, 0, rgb, alpha);
         vertex(out, matrix, b.add(half), u + .48f, 1, rgb, alpha);
         vertex(out, matrix, a.add(half), u, 1, rgb, alpha);
     }
 
-    private static void vertex(VertexConsumer out, Matrix4f matrix, Vec3 point, float u, float v, int rgb, float alpha) {
+    private static void vertex(EnergyGeometry.Sink out, Matrix4f matrix, Vec3 point, float u, float v, int rgb, float alpha) {
         EnergyGeometry.vertex(out, matrix, (float) point.x, (float) point.y, (float) point.z, u, v,
                 (rgb >> 16 & 255) / 255f, (rgb >> 8 & 255) / 255f, (rgb & 255) / 255f, alpha);
     }

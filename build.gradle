@@ -177,9 +177,12 @@ minecraft {
             if (project.hasProperty('sanitySceneTest')) {
                 property 'forbidden_hex.sanitySceneTest', 'true'
             }
+            if (project.hasProperty('visualManualReview')) {
+                property 'forbidden_hex.visualManualReview', 'true'
+            }
             if (project.hasProperty('shaderCompatTest') || project.hasProperty('visualSceneTest') || project.hasProperty('circleSceneTest') || project.hasProperty('audioSceneTest') || project.hasProperty('sanitySceneTest') || project.hasProperty('visualManualReview')) {
                 workingDirectory project.file('build/shader-compat-run')
-                args '--quickPlaySingleplayer', 'shader_compat_world'
+                args '--quickPlaySingleplayer', project.findProperty('visualManualReviewWorld') ?: 'shader_compat_world'
             }
             if (project.hasProperty('shaderCompatTest')) {
                 property 'forbidden_hex.shaderCompatTest', 'true'

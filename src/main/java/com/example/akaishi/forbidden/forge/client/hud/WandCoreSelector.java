@@ -2,6 +2,7 @@ package com.example.akaishi.forbidden.forge.client.hud;
 
 import com.example.akaishi.forbidden.forge.client.ForbiddenVisualConfig;
 import com.example.akaishi.forbidden.forge.client.WandSocketKeybind;
+import com.example.akaishi.forbidden.sound.AkaishiForbiddenSounds;
 import com.example.akaishi.forbidden.visual.api.client.gui.GuiPrimitives;
 import com.example.akaishi.forbidden.wand.WandItem;
 import com.example.akaishi.forbidden.wand.WandSelectionNetwork;
@@ -9,10 +10,15 @@ import com.example.akaishi.forbidden.magic.table.MagicSource;
 import com.example.akaishi.forbidden.visual.ItemTooltipMode;
 import com.mojang.logging.LogUtils;
 import org.slf4j.Logger;
+import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
@@ -33,6 +39,7 @@ public final class WandCoreSelector {
     private static final WandCoreSelector INSTANCE = new WandCoreSelector();
     private static final Logger LOGGER = LogUtils.getLogger();
     private static final Minecraft MC = Minecraft.getInstance();
+    private static final int FEEDBACK_MS = 460;
     private static WandSelectionNetwork.Snapshot snapshot;
     private static WandWheelTiming timing;
     private static ItemStack wand = ItemStack.EMPTY;
@@ -40,24 +47,35 @@ public final class WandCoreSelector {
     private static int selectedSlot;
     private static Object level;
     private static boolean open, restoreGrab, tooltipDrawing, pageNeedsMotion;
-    private static long generation, submittedToken, hoverSince, openedAt;
+    private static long generation, hoverSince, openedAt;
     private static int page, hovered = -1;
     private static int lastWidth, lastHeight;
     private static double mouseX, mouseY, pageMouseX, pageMouseY;
     private static List<Component> tooltip = List.of();
     private static ItemTooltipMode tooltipMode = ItemTooltipMode.SUMMARY;
 
+    private enum Action { SOCKET, SWAP, UNSOCKET, REJECT }
+
+    private record PendingSelection(long token, long requestId, ClientLevel world, LocalPlayer player,
+                                    Action action, ItemStack incoming, ItemStack outgoing, double angle, long deadline) {
+        boolean current(long now) { return MC.level == world && MC.player == player && now < deadline; }
+    }
+
+    private record Feedback(ClientLevel world, LocalPlayer player, Action action, ItemStack incoming,
+                            ItemStack outgoing, double angle, long start) {
+        boolean current(long now) {
+            return MC.level == world && MC.player == player && validPlayer() && now < start + FEEDBACK_MS;
+        }
+    }
+
+    private static PendingSelection pending;
+    private static Feedback feedback;
+
     private WandCoreSelector() { }
 
     public static void register(IEventBus bus) {
         bus.register(INSTANCE);
-        WandSelectionNetwork.installClientHandlers(WandCoreSelector::receive, result -> {
-            if (MC.player == null) return;
-            if ((submittedToken != 0 && result.token() == submittedToken) || (open && result.token() == 0 && result.requestId() == generation)) {
-                MC.player.displayClientMessage(result.message(), true);
-                if (result.token() == 0) close(false);
-            }
-        }, update -> {
+        WandSelectionNetwork.installClientHandlers(WandCoreSelector::receive, WandCoreSelector::receiveResult, update -> {
             if (open && timing != null && valid()) timing.receive(update, MC.player.tickCount);
         });
     }
@@ -65,6 +83,9 @@ public final class WandCoreSelector {
     public static boolean isOpen() { return open; }
 
     public static void tick(boolean pressed, boolean down) {
+        long now = Util.getMillis();
+        if (pending != null && !pending.current(now)) pending = null;
+        if (feedback != null && !feedback.current(now)) feedback = null;
         if (open) {
             if (!valid() || System.nanoTime() - openedAt > 29_000_000_000L) close(false);
             else if (!down) close(true);
@@ -76,6 +97,7 @@ public final class WandCoreSelector {
             selectedSlot = MC.player.getInventory().selected;
             level = MC.level;
             open = true;
+            feedback = null;
             openedAt = System.nanoTime();
             snapshot = null;
             page = 0;
@@ -125,14 +147,55 @@ public final class WandCoreSelector {
         updateHover();
     }
 
+    private static void receiveResult(WandSelectionNetwork.Result result) {
+        if (MC.player == null) return;
+        long now = Util.getMillis();
+        if (result.token() == 0) {
+            if (!open || !valid() || result.requestId() != generation) return;
+            MC.player.displayClientMessage(result.message(), true);
+            close(false);
+            showFeedback(Action.REJECT, ItemStack.EMPTY, ItemStack.EMPTY, 0, now);
+            return;
+        }
+        PendingSelection request = pending;
+        // A stale request can have lost its server session and return only the token.
+        if (request == null || !request.current(now) || request.token != result.token()
+                || (request.requestId != result.requestId() && (result.success() || result.requestId() != 0))) return;
+        pending = null;
+        MC.player.displayClientMessage(result.message(), true);
+        showFeedback(result.success() ? request.action : Action.REJECT, request.incoming, request.outgoing, request.angle, now);
+    }
+
+    private static void showFeedback(Action action, ItemStack incoming, ItemStack outgoing, double angle, long now) {
+        if (!validPlayer()) return;
+        if (!open) feedback = new Feedback(MC.level, MC.player, action, incoming, outgoing, angle, now);
+        var sound = switch (action) {
+            case SOCKET -> AkaishiForbiddenSounds.WAND_SOCKET;
+            case SWAP -> AkaishiForbiddenSounds.WAND_SWAP;
+            case UNSOCKET -> AkaishiForbiddenSounds.WAND_UNSOCKET;
+            case REJECT -> AkaishiForbiddenSounds.WORD_UI_REJECT;
+        };
+        MC.getSoundManager().play(SimpleSoundInstance.forUI(sound.get(), 1f, .8f));
+    }
+
+    private static void submit(int slot, ItemStack incoming, double angle) {
+        ItemStack outgoing = snapshot.equipped();
+        Action action = slot == WandSelectionNetwork.REMOVE_SLOT ? Action.UNSOCKET
+                : outgoing.isEmpty() ? Action.SOCKET : Action.SWAP;
+        pending = new PendingSelection(snapshot.token(), snapshot.requestId(), MC.level, MC.player,
+                action, incoming.copy(), outgoing.copy(), angle, Util.getMillis() + 10_000);
+        WandSelectionNetwork.select(snapshot.token(), slot);
+    }
+
     public static void close(boolean confirm) {
         if (!open) return;
         if (confirm && valid()) updateHover();
         boolean choose = confirm && valid() && snapshot != null && hovered >= 0 && !pageNeedsMotion;
         if (snapshot != null && MC.getConnection() != null) {
             if (choose) {
-                submittedToken = snapshot.token();
-                WandSelectionNetwork.select(snapshot.token(), snapshot.candidates().get(hovered).slot());
+                var candidate = snapshot.candidates().get(hovered);
+                double angle = Math.PI * 2 * (hovered - page * perPage()) / visibleCount() - Math.PI / 2;
+                submit(candidate.slot(), candidate.stack(), angle);
             } else WandSelectionNetwork.cancel(snapshot.token());
         }
         finishClose();
@@ -290,6 +353,56 @@ public final class WandCoreSelector {
         }
     }
 
+    private static void renderFeedback(GuiGraphics graphics, Feedback cue, long elapsed) {
+        // Keep the moving icon and the widest ring clear of the aim reticle.
+        int x = (int) Math.round(cx()), y = (int) Math.round(cy() - 9);
+        int radius = (int) Math.round(Math.min(25, diameter() * .19) / 2);
+        if (cue.action == Action.REJECT) {
+            int strength = (int) (210 * Math.max(0, 1 - elapsed / 280f));
+            if (strength == 0) return;
+            int color = strength << 24 | 0xf09283;
+            graphics.drawManaged(() -> {
+                graphics.vLine(x - radius, y - 5, y + 5, color);
+                graphics.vLine(x + radius, y - 5, y + 5, color);
+                graphics.hLine(x - 3, x + 3, y + radius, color);
+            });
+            return;
+        }
+
+        boolean removing = cue.action == Action.UNSOCKET;
+        int rgb = removing ? 0xc6b6df : 0xffd58d;
+        float travel = Math.min(1, elapsed / (removing ? 210f : 155f));
+        double reach = Math.min(33, diameter() * .28);
+        double startX = Math.cos(cue.angle) * reach;
+        double startY = Math.min(5, Math.sin(cue.angle) * reach);
+        if (removing) {
+            drawExitingCore(graphics, cue.outgoing, x, y, radius, travel, rgb);
+        } else {
+            if (cue.action == Action.SWAP) {
+                drawExitingCore(graphics, cue.outgoing, x, y, Math.max(3, radius - 1), travel, 0xc6b6df);
+            }
+            double remaining = (1 - travel) * (1 - travel);
+            int iconX = x + (int) Math.round(startX * remaining);
+            int iconY = y + (int) Math.round(startY * remaining);
+            if (elapsed < 310) drawIcon(graphics, cue.incoming, iconX, iconY, radius);
+        }
+
+        float edgeAge = removing ? elapsed / 360f : (elapsed - 100) / 360f;
+        if (edgeAge < 0 || edgeAge >= 1) return;
+        int edgeRadius = radius + (removing ? Math.round(4 * edgeAge) : 3 - Math.round(3 * Math.min(1, edgeAge * 3)));
+        int alpha = (int) (228 * (1 - edgeAge * edgeAge));
+        graphics.drawManaged(() -> GuiPrimitives.outlinedDisk(graphics, x, y, edgeRadius, 1, alpha << 24 | rgb, 0));
+    }
+
+    private static void drawExitingCore(GuiGraphics graphics, ItemStack core, int x, int y, int radius, float t, int rgb) {
+        if (t >= 1 || core.isEmpty()) return;
+        float distance = t * (.65f + .35f * t);
+        int ox = x + Math.round(27 * distance), oy = y - Math.round(15 * distance);
+        int alpha = (int) (185 * (1 - t));
+        graphics.fill(ox - 4, oy + 2, ox - 2, oy + 3, alpha << 24 | rgb);
+        drawIcon(graphics, core, ox, oy, Math.max(2, Math.round(radius * (1 - .66f * t))));
+    }
+
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public void mouseButton(InputEvent.MouseButton.Pre event) {
         if (!open) return;
@@ -301,8 +414,7 @@ public final class WandCoreSelector {
         if (event.getAction() == GLFW.GLFW_PRESS && event.getButton() == GLFW.GLFW_MOUSE_BUTTON_RIGHT
                 && valid() && snapshot != null && hovered == -2 && !snapshot.equipped().isEmpty()
                 && MC.getConnection() != null) {
-            submittedToken = snapshot.token();
-            WandSelectionNetwork.select(snapshot.token(), WandSelectionNetwork.REMOVE_SLOT);
+            submit(WandSelectionNetwork.REMOVE_SLOT, ItemStack.EMPTY, 0);
             finishClose();
             event.setCanceled(true);
             return;
@@ -337,12 +449,17 @@ public final class WandCoreSelector {
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public void render(RenderGuiEvent.Post event) {
-        if (!open || !valid()) return;
-        updateHover();
+        long now = Util.getMillis();
+        if (open ? !valid() : feedback == null || !feedback.current(now)) return;
         var graphics = event.getGuiGraphics();
         graphics.pose().pushPose();
         graphics.pose().translate(0, 0, 300);
         try {
+            if (!open) {
+                renderFeedback(graphics, feedback, now - feedback.start);
+                return;
+            }
+            updateHover();
             renderWheel(graphics);
             graphics.flush();
             if (tooltip.isEmpty() || System.nanoTime() - hoverSince < ForbiddenVisualConfig.WAND_WHEEL_TOOLTIP_DELAY.get() * 1_000_000L) return;
@@ -367,5 +484,10 @@ public final class WandCoreSelector {
     }
 
     @SubscribeEvent
-    public void logout(ClientPlayerNetworkEvent.LoggingOut event) { close(false); submittedToken = 0; generation++; }
+    public void logout(ClientPlayerNetworkEvent.LoggingOut event) {
+        close(false);
+        pending = null;
+        feedback = null;
+        generation++;
+    }
 }

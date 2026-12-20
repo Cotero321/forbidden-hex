@@ -5,15 +5,11 @@ import com.example.akaishi.forbidden.nether.survival.UpperFluidContent;
 import com.example.akaishi.forbidden.nether.survival.UpperWeather;
 import com.example.akaishi.forbidden.ore.ForbiddenOres;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.example.akaishi.forbidden.visual.api.client.ClientVisualBudget;
 import com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry;
-import com.example.akaishi.forbidden.visual.api.client.render.VisualMaterials;
-import com.example.akaishi.forbidden.visual.api.client.render.VisualRenderTypes;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.tags.FluidTags;
@@ -142,7 +138,7 @@ final class EmberCalderaEffects {
     }
 
     static void draw(ClientLevel level, PoseStack pose, Camera camera, float partial,
-                     MultiBufferSource.BufferSource buffers, BlockPos[] vents) {
+                     EnergyGeometry.Sink out, BlockPos[] vents) {
         if (world.get() != level || (vents.length == 0 && FALLING.isEmpty())) return;
         var eye = camera.getPosition();
         boolean submerged = UpperFluidContent.isSinkingWater(level.getFluidState(BlockPos.containing(eye)));
@@ -152,10 +148,7 @@ final class EmberCalderaEffects {
         if (!submerged && NetherSkyRenderer.obscured(camera)) return;
         boolean outside = !submerged && UpperWeatherClient.emberSkyExposed(level, eye);
         float ash = outside ? UpperWeatherClient.emberAshfall(level) : 0;
-        var type = VisualRenderTypes.material(VisualMaterials.EMISSIVE, EnergyGeometry.WHITE);
-        var out = buffers.getBuffer(type);
-        try {
-            int ticks = UpperWeatherClient.remaining(level, "ERUPTION");
+        int ticks = UpperWeatherClient.remaining(level, "ERUPTION");
             float pressure = intensity(ticks);
             float burst = pressure * Mth.clamp((1400-ticks)/40f, 0, 1);
             if (outside) for (var vent : vents) {
@@ -198,12 +191,9 @@ final class EmberCalderaEffects {
                     case DUST -> EnergyGeometry.texturedQuad(out, m, f.size, fade*.75f, .49f, .435f, .39f);
                 }
             }
-        } finally {
-            buffers.endBatch(type);
-        }
     }
 
-    private static void plume(VertexConsumer out, PoseStack pose, Vec3 center, double time,
+    private static void plume(EnergyGeometry.Sink out, PoseStack pose, Vec3 center, double time,
                               float detail, float pressure, float burst) {
         var facing = Minecraft.getInstance().gameRenderer.getMainCamera().rotation();
         int layers = detail < .8f ? 12 : 20;

@@ -6,7 +6,6 @@ import com.example.akaishi.forbidden.visual.api.client.swing.WeaponSwingAnimatio
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.ArmedModel;
 import net.minecraft.client.model.HumanoidModel;
-import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.world.InteractionHand;
@@ -15,7 +14,6 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.client.event.RenderLevelStageEvent;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 
@@ -139,20 +137,6 @@ public final class WeaponSwingDispatcher {
             if (test(b.animation(), "renderFirstPerson", () -> b.animation().renderFirstPerson(view))) return true;
         }
         return false;
-    }
-
-    public static void renderWorld(RenderLevelStageEvent event) {
-        List<WeaponSwingAnimation> animations = distinct;
-        if (animations.isEmpty()) return;
-        Minecraft client = Minecraft.getInstance();
-        ClientLevel level = client.level;
-        if (level == null) return;
-        WeaponSwingAnimation.WorldFrame frame = new WeaponSwingAnimation.WorldFrame(level, event.getCamera(),
-                event.getPoseStack(), event.getProjectionMatrix(), event.getPartialTick(),
-                client.renderBuffers().bufferSource());
-        for (WeaponSwingAnimation animation : animations) {
-            run(animation, "renderWorld", () -> animation.renderWorld(frame));
-        }
     }
 
     public static void reset() {

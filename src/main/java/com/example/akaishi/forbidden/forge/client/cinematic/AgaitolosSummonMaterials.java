@@ -4,7 +4,6 @@ import com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry;
 import com.example.akaishi.forbidden.visual.api.client.render.ClientVisualShaders;
 import com.example.akaishi.forbidden.visual.api.client.render.VisualMaterials;
 import com.example.akaishi.forbidden.visual.api.material.VisualMaterial;
-import net.minecraft.client.Minecraft;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 
@@ -195,19 +194,6 @@ public final class AgaitolosSummonMaterials {
         }
         int index = Mth.clamp(Math.round(pulseProgress * BLADE_PULSE_STEPS), 1, BLADE_PULSE_STEPS);
         return BLADE_SHEEN_STEPS[index];
-    }
-
-    public static ResourceLocation present(ResourceLocation textureLocation) {
-        if (textureLocation == null || textureLocation.equals(EnergyGeometry.WHITE)) {
-            return EnergyGeometry.WHITE;
-        }
-        Minecraft client = Minecraft.getInstance();
-        if (client == null || client.getResourceManager() == null) {
-            return EnergyGeometry.WHITE;
-        }
-        return client.getResourceManager().getResource(textureLocation).isPresent()
-                ? textureLocation
-                : EnergyGeometry.WHITE;
     }
 
     private static ResourceLocation texture(String suffix) {

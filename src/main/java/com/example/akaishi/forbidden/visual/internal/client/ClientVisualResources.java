@@ -49,6 +49,7 @@ public final class ClientVisualResources {
 
     @SubscribeEvent
     public static void registerPipelineShaders(RegisterShadersEvent event) {
+        VisualPipelineShaders.register(event);
         if (!net.minecraftforge.fml.loading.FMLEnvironment.production) VisualBloomProbe.registerShaders(event);
     }
 }

@@ -10,12 +10,11 @@ import com.example.akaishi.forbidden.magic.rework.ReworkWordCatalog.WordKey;
 import com.example.akaishi.forbidden.magic.table.MagicInkTable;
 import com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry;
 import com.example.akaishi.forbidden.visual.api.client.geometry.PathRibbon;
-import com.example.akaishi.forbidden.visual.api.client.render.EnergyRenderTypes;
-import com.example.akaishi.forbidden.visual.api.client.render.PostCompositeLayer.Frame;
+import com.example.akaishi.forbidden.visual.api.client.pipeline.VisualPipelineFrame;
 import com.example.akaishi.forbidden.visual.api.client.render.VisualMaterials;
 import com.example.akaishi.forbidden.visual.api.math.FxEnvelope;
 import com.example.akaishi.forbidden.visual.api.math.VisualMath;
-import net.minecraft.client.renderer.MultiBufferSource.BufferSource;
+import com.example.akaishi.forbidden.visual.api.client.pipeline.GeometryPass;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.InteractionHand;
@@ -33,7 +32,7 @@ final class InkFlight {
     private InkFlight() {}
 
     /** The crescent is part of a live branch. Leave no trail on its previous owner position. */
-    static void orbit(Frame frame, BufferSource buffers, LivingEntity owner, Vec3 point, Vec3 center,
+    static void orbit(VisualPipelineFrame frame, com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry.Sink buffers, LivingEntity owner, Vec3 point, Vec3 center,
                       ReworkFxDirector.Style style, float angle, float alpha, float plume, float detail) {
         int ink = style.ink();
         var radial = point.subtract(center);
@@ -108,16 +107,16 @@ final class InkFlight {
         return entry == null ? fallback : entry.rgb();
     }
 
-    static void prepare(BufferSource buffers, Matrix4f matrix, ReworkFxDirector.Cue cue, float progress) {
+    static void prepare(com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry.Sink buffers, Matrix4f matrix, ReworkFxDirector.Cue cue, float progress) {
         notches(buffers,matrix,cue,0,0,.35f+.4f*progress);
     }
 
     // Each angled notch peels away only on a confirmed release.
-    static void release(BufferSource buffers, Matrix4f matrix, ReworkFxDirector.Cue cue, float age) {
+    static void release(com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry.Sink buffers, Matrix4f matrix, ReworkFxDirector.Cue cue, float age) {
         notches(buffers,matrix,cue,cue.event().reason(),Math.min(1,age/3),Math.min(1,cue.ticks()-age));
     }
 
-    private static void notches(BufferSource buffers, Matrix4f matrix, ReworkFxDirector.Cue cue,
+    private static void notches(com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry.Sink buffers, Matrix4f matrix, ReworkFxDirector.Cue cue,
                                 int shot, float peel, float opacity) {
         var d = cue.style().descriptor();
         int count = d.effects().get(0).clock().pulses().size();
@@ -139,7 +138,7 @@ final class InkFlight {
             var nib = new Matrix4f(matrix).rotateZ(side * (-.48f + i * .48f))
                     .translate(side * (.128f + t * t * .078f), 0, 0).scale(side, 1, 1).rotateZ(.36f - t);
             // One tapered hook per unspent pulse. The dark bank keeps pale inks legible against sky and snow.
-            var band = buffers.getBuffer(EnergyRenderTypes.material(VisualMaterials.PULSE_FRONT, EnergyGeometry.WHITE));
+            var band = buffers;
             PathRibbon.emit(band, nib, 5, 1, 1, u -> {
                 double x = length * (u - .6);
                 double y = .011 * (1 - 2*u) + length * .43 * Math.pow(u, 4);
@@ -151,7 +150,7 @@ final class InkFlight {
         }
     }
 
-    static void paint(Frame frame, BufferSource buffers, ReworkFxDirector.Cue cue, Vec3 visualOutlet, float age, float detail) {
+    static void paint(VisualPipelineFrame frame, com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry.Sink buffers, ReworkFxDirector.Cue cue, Vec3 visualOutlet, float age, float detail) {
         if (cue.style().delivery().equals(WordKey.SWEEP.label())) {
             InkSweep.paint(frame, buffers, cue, visualOutlet, age, detail);
             return;
@@ -167,7 +166,7 @@ final class InkFlight {
     }
 
     /** One moving crown. Earlier segments carry only their clipped portion of the torn wake. */
-    private static void descend(Frame frame, BufferSource buffers, ReworkFxDirector.Cue cue, float age, float detail) {
+    private static void descend(VisualPipelineFrame frame, com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry.Sink buffers, ReworkFxDirector.Cue cue, float age, float detail) {
         var e = cue.event();
         Vec3 along = e.b().subtract(e.a());
         if (along.lengthSqr() < 1e-8) return;
@@ -224,7 +223,7 @@ final class InkFlight {
         }
     }
 
-    private static void stroke(Frame frame, BufferSource buffers, ReworkFxDirector.Cue cue, Vec3 start,
+    private static void stroke(VisualPipelineFrame frame, com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry.Sink buffers, ReworkFxDirector.Cue cue, Vec3 start,
                                float age, float detail, float tipProgress, float withdraw) {
         var e = cue.event();
         var style = cue.style();
@@ -254,7 +253,7 @@ final class InkFlight {
         flecks(frame, buffers, cue, matrix, span, age, detail, size, fade);
     }
 
-    static void flecks(Frame frame, BufferSource buffers, ReworkFxDirector.Cue cue, Matrix4f matrix,
+    static void flecks(VisualPipelineFrame frame, com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry.Sink buffers, ReworkFxDirector.Cue cue, Matrix4f matrix,
                        Vec3 span, float age, float detail, float size, float fade) {
         if (detail <= .5f || fade <= 0 || span.lengthSqr() < 1e-6) return;
         var e = cue.event();
@@ -298,7 +297,7 @@ final class InkFlight {
 
         boolean firstPerson() { return firstPerson; }
 
-        Vec3 sample(Frame frame, ReworkFxDirector.Cue cue, float age) {
+        Vec3 sample(VisualPipelineFrame frame, ReworkFxDirector.Cue cue, float age) {
             if (!sampled) {
                 // A late hand sample must never pull an already visible projectile back to its caster.
                 sampled = true;
@@ -319,7 +318,7 @@ final class InkFlight {
     }
 
     /** An active beam follows the displayed hand, but its paid endpoint stays frozen. */
-    static Vec3 streamOutlet(Frame frame, ReworkFxDirector.Cue cue) {
+    static Vec3 streamOutlet(VisualPipelineFrame frame, ReworkFxDirector.Cue cue) {
         var event = cue.event();
         if (event.a().distanceToSqr(event.b()) < 1e-6) return event.a();
         Vec3 visible = pathOutlet(frame, cue);
@@ -333,7 +332,7 @@ final class InkFlight {
     }
 
     /** Sample in the untouched world view, before any cue translates to its target. */
-    static Vec3 wandTip(Frame frame, ReworkFxDirector.Cue cue) {
+    static Vec3 wandTip(VisualPipelineFrame frame, ReworkFxDirector.Cue cue) {
         var event = cue.event();
         if (!(frame.level().getEntity(event.casterId()) instanceof LivingEntity caster) || !caster.isAlive()) return null;
         var wand = caster.getItemInHand(event.hand());
@@ -366,7 +365,7 @@ final class InkFlight {
                 frame.projection(), frame.camera().getPosition(), frame.partialTick());
     }
 
-    static Vec3 visibleTip(Frame frame, ReworkFxDirector.Cue cue) {
+    static Vec3 visibleTip(VisualPipelineFrame frame, ReworkFxDirector.Cue cue) {
         var event = cue.event();
         var tip = wandTip(frame, cue);
         if (tip == null || !(frame.level().getEntity(event.casterId()) instanceof LivingEntity caster)
@@ -375,7 +374,7 @@ final class InkFlight {
         return blocked(frame, caster, eye, tip) ? null : tip;
     }
 
-    private static Vec3 pathOutlet(Frame frame, ReworkFxDirector.Cue cue) {
+    private static Vec3 pathOutlet(VisualPipelineFrame frame, ReworkFxDirector.Cue cue) {
         var event = cue.event();
         var outlet = visibleTip(frame, cue);
         if (outlet == null || !(frame.level().getEntity(event.casterId()) instanceof LivingEntity caster)
@@ -388,7 +387,7 @@ final class InkFlight {
         return expected.equals(held) || expected.equals("forbidden_hex:" + held);
     }
 
-    private static boolean blocked(Frame frame, LivingEntity caster, Vec3 a, Vec3 b) {
+    private static boolean blocked(VisualPipelineFrame frame, LivingEntity caster, Vec3 a, Vec3 b) {
         return frame.level().clip(new ClipContext(a,b,ClipContext.Block.COLLIDER,ClipContext.Fluid.NONE,caster))
                 .getType() == HitResult.Type.BLOCK;
     }

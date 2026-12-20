@@ -1,23 +1,21 @@
 package com.example.akaishi.forbidden.forge.magic.visual.ancient;
 
-import com.example.akaishi.forbidden.visual.api.client.render.VisualFxRenderer;
 import com.example.akaishi.forbidden.visual.api.client.render.VisualMaterials;
 import com.example.akaishi.forbidden.visual.api.client.geometry.VisualPulseRenderer;
 import com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry;
+import com.example.akaishi.forbidden.visual.api.client.ClientVisualBudget;
 import com.example.akaishi.forbidden.magic.ancient.AncientSpellFx;
 import com.example.akaishi.forbidden.magic.ancient.AncientStatusFx;
-import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
-import com.example.akaishi.forbidden.visual.api.client.render.PostCompositeLayer;
+import com.example.akaishi.forbidden.visual.api.client.pipeline.VisualPipelineFrame;
+import org.joml.Matrix4f;
 
 import static com.example.akaishi.forbidden.magic.ancient.AncientSpellFx.Phase;
 
 /** One lease for the orbit, with independent short-lived contacts at the selected plate. */
-final class AncientWardVisual implements AncientFxDirector.Effect {
+final class AncientWardVisual implements AncientFxDirector.GraphEffect {
     private static final double RADIUS = 1.7;
     private static final double HEIGHT = .75;
     private static final int RIM = 0xc9e0e9, PEAK = 0xfff1c9, SHADE = 0x334b60;
@@ -84,7 +82,7 @@ final class AncientWardVisual implements AncientFxDirector.Effect {
         return event != null && level.getGameTime() < expiry;
     }
 
-    @Override public void render(ClientLevel level, PostCompositeLayer.Frame frame, MultiBufferSource.BufferSource buffers) {
+    @Override public void render(ClientLevel level, VisualPipelineFrame frame, AncientPass pass) {
         if (event == null) return;
         double now = level.getGameTime() + (double) frame.partialTick();
         if (now < birth || now >= expiry) return;
@@ -93,37 +91,44 @@ final class AncientWardVisual implements AncientFxDirector.Effect {
         // Keep detached contact fragments where the shield intercepted the damage.
         if (!contact && wearer == null) return;
         Vec3 center = (contact ? event.b() : wearer.getPosition(frame.partialTick())).add(0, HEIGHT, 0);
-        float detail = VisualFxRenderer.detailScale(level, center);
+        float detail = ClientVisualBudget.detailScale(level, center);
         if (detail <= 0) return;
-        var pose = frame.poseStack();
         Vec3 camera = frame.camera().getPosition();
+        Matrix4f view = new Matrix4f(frame.poseStack().last().pose());
         float age = (float) (now - birth);
         if (contact) {
             double angle = AncientStatusFx.orbitPhase(birth, event.p1()) + (Double.isFinite(contactOffset)
                     ? contactOffset : 360d * event.casterId() / Math.max(1, event.p0()));
-            renderContact(pose, buffers, center, camera, angle, age, detail, event.phase() == Phase.HIT);
+            renderContact(pass, view, center, camera, angle, age, detail, event.phase() == Phase.HIT);
             return;
         }
         float strength = Math.min(1, age / 4);
         if (stopped != Long.MAX_VALUE) strength *= (float) ((expiry - now) / 4);
+        float opacity = strength;
         double phase = AncientStatusFx.orbitPhase(now, event.p1());
-        var surface = buffers.getBuffer(VisualFxRenderer.material(VisualMaterials.EMISSIVE, EnergyGeometry.WHITE));
-        var ink = new Ink(surface, pose, camera);
-        for (int slot = 0; slot < previousOffsets.length; slot++) {
-            plate(ink, new Panel(center, phase + offset(slot, now)), strength, detail);
-        }
-        if (detail < .72f) return;
-        var flow = new Ink(buffers.getBuffer(VisualFxRenderer.material(VisualMaterials.FLOW_ACCENT, EnergyGeometry.WHITE)), pose, camera);
-        for (int slot = 0; slot < previousOffsets.length; slot++) {
-            Panel panel = new Panel(center, phase + offset(slot, now));
-            for (int section = 0; section < 6; section++) {
-                double angle = panel.degrees - 11 - section * 3.9;
-                float alpha = strength * .39f * (1f - section / 6f);
-                flow.quad(orbitPoint(center, angle, RADIUS - .032), orbitPoint(center, angle, RADIUS + .032),
-                        orbitPoint(center, angle - 3.9, RADIUS + .021), orbitPoint(center, angle - 3.9, RADIUS - .021),
-                        RIM, alpha, section / 6f, (section + 1) / 6f);
+        pass.facets(surface -> {
+            var ink = new Ink(surface, view, camera);
+            for (int slot = 0; slot < previousOffsets.length; slot++)
+                plate(ink, new Panel(center, phase + offset(slot, now)), opacity, detail);
+            for (int slot = 0; slot < previousOffsets.length; slot++) {
+                Panel panel = new Panel(center, phase + offset(slot, now));
+                AncientAegis.ward(AncientInlay.at(surface, view, camera, panel.origin, detail),
+                        panel.side, panel.normal, opacity);
             }
-        }
+        });
+        if (detail >= .72f) pass.material(VisualMaterials.FLOW_ACCENT, flow -> {
+            var ink = new Ink(flow, view, camera);
+            for (int slot = 0; slot < previousOffsets.length; slot++) {
+                Panel panel = new Panel(center, phase + offset(slot, now));
+                for (int section = 0; section < 6; section++) {
+                    double angle = panel.degrees - 11 - section * 3.9;
+                    float alpha = opacity * .39f * (1f - section / 6f);
+                    ink.quad(orbitPoint(center, angle, RADIUS - .032), orbitPoint(center, angle, RADIUS + .032),
+                            orbitPoint(center, angle - 3.9, RADIUS + .021), orbitPoint(center, angle - 3.9, RADIUS - .021),
+                            RIM, alpha, section / 6f, (section + 1) / 6f);
+                }
+            }
+        });
     }
 
     private static void plate(Ink ink, Panel panel, float strength, float detail) {
@@ -143,37 +148,41 @@ final class AncientWardVisual implements AncientFxDirector.Effect {
         ink.triangle(top, bottom, left, RIM, .48f * strength);
     }
 
-    private static void renderContact(PoseStack pose, MultiBufferSource.BufferSource buffers, Vec3 center, Vec3 camera,
+    private static void renderContact(AncientPass pass, Matrix4f view, Vec3 center, Vec3 camera,
                                       double angle, float age, float detail, boolean broken) {
         Panel panel = new Panel(center, angle);
         var profile = broken ? SHATTER : ABSORB;
         float t = age / profile.durationTicks();
         Vec3 anchor = panel.point(0, .04, .10 + .16 * t);
-        var pulse = buffers.getBuffer(VisualFxRenderer.material(VisualMaterials.PULSE_FRONT, EnergyGeometry.WHITE));
-        pose.pushPose();
-        pose.translate(anchor.x - camera.x, anchor.y - camera.y, anchor.z - camera.z);
-        VisualPulseRenderer.paint(pulse, pose.last().pose(), panel.normal, profile, age, detail);
-        pose.popPose();
-        var ink = new Ink(buffers.getBuffer(VisualFxRenderer.material(VisualMaterials.EMISSIVE, EnergyGeometry.WHITE)), pose, camera);
-        float flash = Math.max(0, 1 - age / 3.5f);
-        if (flash > 0) {
-            Vec3 upper = anchor.add(0, .11 * flash, 0), lower = anchor.add(0, -.11 * flash, 0);
-            Vec3 side = panel.side.scale(.055 * flash);
-            ink.quad(upper, anchor.add(side), lower, anchor.subtract(side), PEAK, flash, 0, 1);
-        }
-        if (!broken) return;
-        for (int i = 0; i < OUTLINE.length; i += detail >= .65f ? 1 : 2) {
-            int next = (i + 1) % OUTLINE.length;
-            double x = (OUTLINE[i][0] + OUTLINE[next][0]) * .5;
-            double y = (OUTLINE[i][1] + OUTLINE[next][1]) * .5;
-            double travel = t * (1.5 - .5 * t);
-            Vec3 fragment = panel.point(x * (1 + travel), y + y * travel - .46 * t * t, .08 + (.16 + .09 * (i % 3)) * travel);
-            double shrink = 1 - .62 * t;
-            Vec3 edge = panel.side.scale((OUTLINE[next][0] - OUTLINE[i][0]) * .40 * shrink)
-                    .add(0, (OUTLINE[next][1] - OUTLINE[i][1]) * .40 * shrink, 0);
-            Vec3 point = fragment.add(panel.side.scale(-x * .6 * shrink)).add(panel.normal.scale(.13 * t)).add(0, -y * .47 * shrink, 0);
-            ink.triangle(fragment.subtract(edge), fragment.add(edge), point, i % 3 == 0 ? PEAK : RIM, .88f * (1 - t));
-        }
+        Matrix4f pulsePose = new Matrix4f(view).translate((float) (anchor.x - camera.x),
+                (float) (anchor.y - camera.y), (float) (anchor.z - camera.z));
+        pass.material(VisualMaterials.PULSE_FRONT, pulse ->
+                VisualPulseRenderer.paint(pulse, pulsePose, panel.normal, profile, age, detail));
+        pass.facets(vertices -> {
+            var ink = new Ink(vertices, view, camera);
+            float flash = Math.max(0, 1 - age / 3.5f);
+            if (flash > 0) {
+                Vec3 upper = anchor.add(0, .11 * flash, 0), lower = anchor.add(0, -.11 * flash, 0);
+                Vec3 side = panel.side.scale(.055 * flash);
+                ink.quad(upper, anchor.add(side), lower, anchor.subtract(side), PEAK, flash, 0, 1);
+            }
+            if (!broken) return;
+            for (int i = 0; i < OUTLINE.length; i += detail >= .65f ? 1 : 2) {
+                int next = (i + 1) % OUTLINE.length;
+                double x = (OUTLINE[i][0] + OUTLINE[next][0]) * .5;
+                double y = (OUTLINE[i][1] + OUTLINE[next][1]) * .5;
+                double travel = t * (1.5 - .5 * t);
+                Vec3 fragment = panel.point(x * (1 + travel), y + y * travel - .46 * t * t,
+                        .08 + (.16 + .09 * (i % 3)) * travel);
+                double shrink = 1 - .62 * t;
+                Vec3 edge = panel.side.scale((OUTLINE[next][0] - OUTLINE[i][0]) * .40 * shrink)
+                        .add(0, (OUTLINE[next][1] - OUTLINE[i][1]) * .40 * shrink, 0);
+                Vec3 point = fragment.add(panel.side.scale(-x * .6 * shrink))
+                        .add(panel.normal.scale(.13 * t)).add(0, -y * .47 * shrink, 0);
+                ink.triangle(fragment.subtract(edge), fragment.add(edge), point,
+                        i % 3 == 0 ? PEAK : RIM, .88f * (1 - t));
+            }
+        });
     }
 
     private static Vec3 orbitPoint(Vec3 center, double angle, double radius) {
@@ -201,7 +210,7 @@ final class AncientWardVisual implements AncientFxDirector.Effect {
         Vec3 inset(int i) { return point(OUTLINE[i][0] * .85, OUTLINE[i][1] * .91, .020); }
     }
 
-    private record Ink(VertexConsumer vertices, PoseStack pose, Vec3 camera) {
+    private record Ink(EnergyGeometry.Sink vertices, Matrix4f pose, Vec3 camera) {
         void triangle(Vec3 a, Vec3 b, Vec3 c, int rgb, float alpha) { quad(a, b, c, c, rgb, alpha, 0, 1); }
 
         void quad(Vec3 a, Vec3 b, Vec3 c, Vec3 d, int rgb, float alpha, float u0, float u1) {
@@ -212,7 +221,7 @@ final class AncientWardVisual implements AncientFxDirector.Effect {
         }
 
         private void vertex(Vec3 point, int rgb, float alpha, float u, float v) {
-            EnergyGeometry.vertex(vertices, pose.last().pose(), (float) (point.x - camera.x), (float) (point.y - camera.y),
+            EnergyGeometry.vertex(vertices, pose, (float) (point.x - camera.x), (float) (point.y - camera.y),
                     (float) (point.z - camera.z), u, v, (rgb >> 16 & 255) / 255f, (rgb >> 8 & 255) / 255f,
                     (rgb & 255) / 255f, alpha);
         }

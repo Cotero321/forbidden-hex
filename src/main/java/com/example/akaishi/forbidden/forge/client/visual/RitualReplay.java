@@ -1,6 +1,6 @@
 package com.example.akaishi.forbidden.forge.client.visual;
 
-import com.example.akaishi.forbidden.visual.api.client.render.PostCompositeLayer;
+import com.example.akaishi.forbidden.visual.api.client.pipeline.VisualPipelineFrame;
 import com.example.akaishi.forbidden.visual.api.client.preview.FxPreviewScene;
 import com.example.akaishi.forbidden.visual.api.timeline.FxTimeline;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -145,7 +145,7 @@ final class RitualReplay implements FxPreviewScene {
     @Override public void clear() { }
     @Override public String diagnostics() { return status(); }
 
-    @Override public void draw(PostCompositeLayer.Frame frame, MultiBufferSource.BufferSource buffer, float age) {
+    @Override public void draw(VisualPipelineFrame frame, MultiBufferSource.BufferSource buffer, float age) {
         if (age >= duration) return;
         events.sample(age, 1, 0, (cue, local, seed) -> {
             Flight f = cue.data();

@@ -9,12 +9,11 @@ import com.example.akaishi.forbidden.magic.rework.ReworkWorldAmounts;
 import com.example.akaishi.forbidden.magic.table.MagicInkTable;
 import com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry;
 import com.example.akaishi.forbidden.visual.api.client.geometry.PathRibbon;
-import com.example.akaishi.forbidden.visual.api.client.render.EnergyRenderTypes;
-import com.example.akaishi.forbidden.visual.api.client.render.PostCompositeLayer.Frame;
+import com.example.akaishi.forbidden.visual.api.client.pipeline.VisualPipelineFrame;
 import com.example.akaishi.forbidden.visual.api.client.render.VisualMaterials;
 import com.example.akaishi.forbidden.visual.api.math.VisualMath;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.renderer.MultiBufferSource.BufferSource;
+import com.example.akaishi.forbidden.visual.api.client.pipeline.GeometryPass;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.block.Blocks;
@@ -33,7 +32,7 @@ final class InkFields {
 
     // Snow's visible top is one eighth above its collision surface. Follow only that discrepancy,
     // never snap a paid footprint up a step or search through terrain for a new support.
-    static float groundLift(Frame frame, Vec3 at) {
+    static float groundLift(VisualPipelineFrame frame, Vec3 at) {
         var pos = BlockPos.containing(at.x, at.y + .001, at.z);
         if (frame.level().hasChunkAt(pos)) {
             var state = frame.level().getBlockState(pos);
@@ -46,7 +45,7 @@ final class InkFields {
     }
 
     /** A dark inner bank and a light edge at the server radius. */
-    static void groundArc(Frame frame, BufferSource buffers, Matrix4f matrix, Vec3 at, float radius, float width,
+    static void groundArc(VisualPipelineFrame frame, com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry.Sink buffers, Matrix4f matrix, Vec3 at, float radius, float width,
                           float alpha, int rgb, boolean dark, float start, float sweep, float detail) {
         int segments = Math.max(4, Math.round((detail > .5f ? 48 : 32) * sweep / 360));
         groundStroke(frame, buffers, matrix, at, segments, sweep == 360, alpha, rgb, dark, t -> {
@@ -58,7 +57,7 @@ final class InkFields {
 
     private record Bank(Vec3 inner, Vec3 outer) {}
 
-    private static void groundStroke(Frame frame, BufferSource buffers, Matrix4f matrix, Vec3 at, int segments,
+    private static void groundStroke(VisualPipelineFrame frame, com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry.Sink buffers, Matrix4f matrix, Vec3 at, int segments,
                                      boolean loop, float alpha, int rgb, boolean dark, DoubleFunction<Bank> path) {
         // Both ends of a segment crossing the lip of a snow layer must clear it. Otherwise interpolation
         // buries the stroke for up to half a block. A neighbouring sample can raise it by at most 1/8.
@@ -72,7 +71,7 @@ final class InkFields {
         var view = frame.camera().getPosition().subtract(at);
         int shade = VisualMath.mixRgb(rgb, 0x10152A, dark ? .18f : .66f);
         int tip = VisualMath.mixRgb(rgb, 0xFFF4DD, dark ? .46f : .69f);
-        var surface = buffers.getBuffer(EnergyRenderTypes.material(VisualMaterials.PULSE_FRONT, EnergyGeometry.WHITE));
+        var surface = buffers;
         PathRibbon.emit(surface, matrix, segments, 1, 1, t -> {
             int i = (int)Math.round(t * segments);
             Bank bank = banks[i];
@@ -131,7 +130,7 @@ final class InkFields {
         return hit.getType() != HitResult.Type.BLOCK || hit.getLocation().distanceToSqr(event.a()) > 1e-8;
     }
 
-    static boolean pulse(Frame frame, BufferSource buffers, ReworkFxDirector.Cue cue, float age, float detail) {
+    static boolean pulse(VisualPipelineFrame frame, com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry.Sink buffers, ReworkFxDirector.Cue cue, float age, float detail) {
         var style = cue.style();
         var d = style.descriptor();
         if (d == null) return false;
@@ -188,7 +187,7 @@ final class InkFields {
     }
 
     /** The open calyx marks the verified column only. Splash at a real landing, never a predicted target. */
-    private static void rain(Frame frame, BufferSource buffers, ReworkFxDirector.Cue cue, Matrix4f ground,
+    private static void rain(VisualPipelineFrame frame, com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry.Sink buffers, ReworkFxDirector.Cue cue, Matrix4f ground,
                              boolean warning, float t, float ease, float detail, int accent) {
         int k = cue.event().reason();
         var d = cue.style().descriptor();
@@ -246,7 +245,7 @@ final class InkFields {
     }
 
     /** A and B are the ends of the visible centreline. Both long edges share its clipped extent. */
-    static boolean linearBoundary(Frame frame, BufferSource buffers, ReworkFxDirector.Cue cue, float age, float alpha,
+    static boolean linearBoundary(VisualPipelineFrame frame, com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry.Sink buffers, ReworkFxDirector.Cue cue, float age, float alpha,
                                   float detail) {
         var e = cue.event();
         if (e.phase()!=ReworkCastFx.Phase.ARM) return false;
@@ -288,7 +287,7 @@ final class InkFields {
         return true;
     }
 
-    private static void straightEdge(Frame frame, BufferSource buffers, Matrix4f matrix, Vec3 at,
+    private static void straightEdge(VisualPipelineFrame frame, com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry.Sink buffers, Matrix4f matrix, Vec3 at,
                                      Vec3 from, Vec3 line, int rgb, float alpha, boolean dark) {
         if (line.lengthSqr() < 1e-6) return;
         int segments = Math.min(48, (int)Math.ceil(line.length()*4));

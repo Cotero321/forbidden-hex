@@ -6,10 +6,7 @@ import com.example.akaishi.forbidden.magic.ancient.AncientSpell;
 import com.example.akaishi.forbidden.magic.ancient.AncientSpellFx;
 import com.example.akaishi.forbidden.magic.particle.AkaishiMagicParticles;
 import com.example.akaishi.forbidden.magic.table.MagicInkTable;
-import com.mojang.blaze3d.vertex.PoseStack;
-import net.minecraft.client.Camera;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.BlockParticleOption;
@@ -18,7 +15,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.phys.Vec3;
-import com.example.akaishi.forbidden.visual.api.client.render.PostCompositeLayer;
+import com.example.akaishi.forbidden.visual.api.client.pipeline.VisualPipelineFrame;
 import org.joml.Matrix4f;
 
 import java.util.ArrayList;
@@ -26,7 +23,7 @@ import java.util.List;
 import java.util.Random;
 import com.example.akaishi.forbidden.forge.client.visual.ForbiddenVisualBudgets;
 
-public final class AncientTerrainVisual implements AncientFxDirector.Effect {
+public final class AncientTerrainVisual implements AncientFxDirector.GraphEffect {
     private final List<BlockPos> cells = new ArrayList<>();
     private AncientSpellFx state;
     private long born, expiry, lastTick = Long.MIN_VALUE;
@@ -142,35 +139,25 @@ public final class AncientTerrainVisual implements AncientFxDirector.Effect {
         }
     }
 
-    @Override public void render(ClientLevel level, PostCompositeLayer.Frame frame, MultiBufferSource.BufferSource buffers) {
-        PoseStack pose = frame.poseStack();
-        Camera eye = frame.camera();
-        float partial = frame.partialTick();
-        if (state == null || level.getGameTime() < born) return;
+    @Override public void render(ClientLevel level, VisualPipelineFrame frame, AncientPass pass) {
         long now = level.getGameTime();
-        float age = now - born + partial;
-        boolean lantern = state.spell() == AncientSpell.FLOATING_LIGHT;
-        Vec3 origin = lantern ? (now < lightEnd() ? shoulder(level, partial) : lastShoulder) : state.a();
-        if (origin == null || !lantern && (visible == 0 || now >= expiry)) return;
+        if (state == null || now < born) return;
+        float partial = frame.partialTick();
+        boolean light = state.spell() == AncientSpell.FLOATING_LIGHT;
+        if (!light && (visible == 0 || now >= expiry)) return;
+        Vec3 origin = light ? (now < lightEnd() ? shoulder(level, partial) : lastShoulder) : state.a();
+        if (origin == null) return;
         float detail = ClientVisualBudget.detailScale(level, origin);
         if (detail <= 0) return;
-        float untilExpiry = expiry - now - partial;
-        float remaining = lantern ? lightEnd() + 10 - now - partial : untilExpiry;
-        // Ⅰ-C：I06 浮光术 / I14 霜桥术着色器可用时走专用写法（世界坐标、未平移的视图矩阵），否则回到原配方。
-        Vec3 camera = eye.getPosition();
-        Matrix4f view = new Matrix4f(pose.last().pose());
-        if (lantern ? AncientFloatingLightVisual.paint(buffers, view, camera, origin.add(0, bob(now, partial), 0), age,
-                remaining, untilExpiry, detail, ink)
-                : AncientFrostBridgeVisual.paint(buffers, view, camera, origin, cells, visible, age, remaining, detail, ink))
-            return;
-        Vec3 relative = origin.subtract(camera);
-        pose.translate(relative.x, relative.y, relative.z);
-        var brush = new AncientFieldBrush(pose, buffers, ink, detail, eye.rotation());
-        if (lantern) {
-            pose.translate(0, bob(now, partial), 0);
-            AncientTerrainRecipes.light(brush, age, remaining, untilExpiry);
+        float age = now - born + partial;
+        float remaining = expiry - now - partial;
+        Vec3 camera = frame.camera().getPosition();
+        Matrix4f view = new Matrix4f(frame.poseStack().last().pose());
+        if (light) {
+            AncientFloatingLightVisual.paint(pass, view, camera, origin.add(0, bob(now, partial), 0),
+                    age, lightEnd() + 10 - now - partial, remaining, detail, ink);
         } else {
-            AncientTerrainRecipes.frost(brush, BlockPos.containing(origin), cells, visible, age, remaining);
+            AncientFrostBridgeVisual.paint(pass, view, camera, origin, cells, visible, age, remaining, detail, ink);
         }
     }
 }

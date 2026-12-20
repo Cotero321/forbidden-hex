@@ -1,13 +1,9 @@
 package com.example.akaishi.forbidden.forge.magic.visual.ancient;
 
 import com.example.akaishi.forbidden.visual.api.client.geometry.PathRibbon;
-import com.example.akaishi.forbidden.visual.api.client.render.VisualFxRenderer;
-import com.example.akaishi.forbidden.visual.api.client.render.VisualMaterials;
 import com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry;
-import com.example.akaishi.forbidden.forge.magic.visual.SpellVfx;
 import com.example.akaishi.forbidden.visual.api.trail.VisualTrail;
 import com.example.akaishi.forbidden.magic.ancient.AncientSpellFx;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -116,13 +112,13 @@ final class AncientDragonBombVisual {
         }
         float scale = .74f + .26f * Mth.clamp(age, 0, 1);
         drawShell(brush, head, axis, scale, age);
+        AncientTempest.scales(AncientCinder.local(brush), head, axis, scale, age);
         if (!launch && age >= 3) tail(brush, event, trail.samples(), track, eye);
     }
 
     private static void drawShell(AncientFieldBrush brush, Vec3 head, Vec3 axis, float scale, float age) {
-        var type = VisualFxRenderer.material(ForbiddenVisualMaterials.DRAGON_SHELL, EnergyGeometry.WHITE);
-        var vertices = brush.buffers.getBuffer(type);
-        var matrix = brush.pose.last().pose();
+        EnergyGeometry.Sink vertices = brush.sink();
+        Matrix4f matrix = brush.matrix();
         Vec3 right = side(axis), up = axis.cross(right);
         int sides = brush.detail > .5f ? 10 : 6;
         double spin = age * .22;
@@ -177,8 +173,7 @@ final class AncientDragonBombVisual {
         }
         if (length < .12) return;
         double total = length;
-        var type = VisualFxRenderer.material(VisualMaterials.FLOW_ACCENT, EnergyGeometry.WHITE);
-        PathRibbon.emit(brush.buffers.getBuffer(type), brush.pose.last().pose(), brush.detail > .5f ? 10 : 5,
+        PathRibbon.emit(brush.sink(), brush.matrix(), brush.detail > .5f ? 10 : 5,
                 1, 1.4, fraction -> {
                     double remaining = fraction * total;
                     for (int i = 1; i < path.size(); i++) {
@@ -218,8 +213,8 @@ final class AncientDragonBombVisual {
         if (flash > 0) {
             Vec3 width = longAxis.scale(.21 + .057 * elapsed);
             Vec3 height = shortAxis.scale(.115 + .025 * elapsed);
-            var matrix = brush.pose.last().pose();
-            var out = brush.buffers.getBuffer(VisualFxRenderer.material(VisualMaterials.EMISSIVE, SpellVfx.GLOW));
+            Matrix4f matrix = brush.matrix();
+            EnergyGeometry.Sink out = brush.sink();
             vertex(out, matrix, face.subtract(width).subtract(height), 0, 0, HOT, .93f * flash);
             vertex(out, matrix, face.add(width).subtract(height), 1, 0, HOT, .93f * flash);
             vertex(out, matrix, face.add(width).add(height), 1, 1, MAGENTA, .89f * flash);
@@ -247,7 +242,7 @@ final class AncientDragonBombVisual {
         boolean first = age - elapsed < 3;
         float strength = pulse ? (1 - smooth(wave)) * (first ? 1 : .69f) : settle * cooling;
         if (strength <= .001f) return;
-        Matrix4f matrix = brush.pose.last().pose();
+        Matrix4f matrix = brush.matrix();
         if (pulse) {
             drawPulse(brush, matrix, wave, strength, first);
         } else {
@@ -257,7 +252,7 @@ final class AncientDragonBombVisual {
     }
 
     private void drawBasin(AncientFieldBrush brush, Matrix4f matrix, float age, float strength, int seed) {
-        var sheet = brush.buffers.getBuffer(VisualFxRenderer.material(ForbiddenVisualMaterials.DRAGON_MIST, EnergyGeometry.WHITE));
+        EnergyGeometry.Sink sheet = brush.sink();
         for (int row = 0; row < ground.length - 1; row++) {
             for (int i = 0; i < SECTORS; i++) {
                 int next = (i + 1) % SECTORS;
@@ -270,7 +265,7 @@ final class AncientDragonBombVisual {
                 basinVertex(sheet, matrix, row + 1, i, age, strength, seed);
             }
         }
-        var banks = brush.buffers.getBuffer(VisualFxRenderer.material(ForbiddenVisualMaterials.DRAGON_BANK, SpellVfx.BREWING_MIST));
+        EnergyGeometry.Sink banks = brush.sink();
         int bankCount = brush.detail > .5f ? 9 : 5;
         for (int bank = 0; bank < bankCount; bank++) {
             int row = bank % 3 == 0 ? 1 : 2;
@@ -291,7 +286,7 @@ final class AncientDragonBombVisual {
         }
     }
 
-    private void basinVertex(VertexConsumer out, Matrix4f matrix, int row, int i, float age,
+    private void basinVertex(EnergyGeometry.Sink out, Matrix4f matrix, int row, int i, float age,
                                     float strength, int seed) {
         double angle = i * TURN / SECTORS;
         double flow = .5 + .5 * Math.sin(angle * 3 + row * 1.2 - age * .18 + (seed & 31));
@@ -305,7 +300,7 @@ final class AncientDragonBombVisual {
     }
 
     private void drawPulse(AncientFieldBrush brush, Matrix4f matrix, float wave, float strength, boolean first) {
-        var out = brush.buffers.getBuffer(VisualFxRenderer.material(ForbiddenVisualMaterials.DRAGON_BANK, SpellVfx.BREWING_MIST));
+        EnergyGeometry.Sink out = brush.sink();
         double front = .17 + .82 * wave;
         int row = 0;
         while (row < RADII.length - 2 && front > RADII[row + 1]) row++;
@@ -328,7 +323,7 @@ final class AncientDragonBombVisual {
     }
 
     private void drawBoundary(AncientFieldBrush brush, Matrix4f matrix, float strength) {
-        var rim = brush.buffers.getBuffer(EnergyGeometry.energyType());
+        EnergyGeometry.Sink rim = brush.sink();
         var edge = ground[ground.length - 1];
         var surface = mistSurface[mistSurface.length - 1];
         for (int i = 0; i < SECTORS; i++) {
@@ -347,7 +342,7 @@ final class AncientDragonBombVisual {
         }
     }
 
-    private static void bankPatch(VertexConsumer out, Matrix4f matrix, Vec3 a, Vec3 b, Vec3 c, Vec3 d,
+    private static void bankPatch(EnergyGeometry.Sink out, Matrix4f matrix, Vec3 a, Vec3 b, Vec3 c, Vec3 d,
                                   float opacity, float from, float to) {
         vertex(out, matrix, a, from, 1, VIOLET, opacity * .58f);
         vertex(out, matrix, b, to, 1, VIOLET, opacity * .58f);
@@ -360,7 +355,7 @@ final class AncientDragonBombVisual {
                 && Math.max(Math.max(a.y, b.y), Math.max(c.y, d.y)) - Math.min(Math.min(a.y, b.y), Math.min(c.y, d.y)) <= MAX_STEP;
     }
 
-    private static void vertex(VertexConsumer out, Matrix4f matrix, Vec3 at, float u, float v, int rgb, float alpha) {
+    private static void vertex(EnergyGeometry.Sink out, Matrix4f matrix, Vec3 at, float u, float v, int rgb, float alpha) {
         EnergyGeometry.vertex(out, matrix, (float) at.x, (float) at.y, (float) at.z, u, v,
                 (rgb >> 16 & 255) / 255f, (rgb >> 8 & 255) / 255f, (rgb & 255) / 255f, alpha);
     }

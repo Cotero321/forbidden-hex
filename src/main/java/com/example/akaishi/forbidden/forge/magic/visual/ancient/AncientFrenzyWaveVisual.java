@@ -1,27 +1,19 @@
 package com.example.akaishi.forbidden.forge.magic.visual.ancient;
 
 import com.example.akaishi.forbidden.forge.client.visual.ForbiddenVisualMaterials;
-import com.example.akaishi.forbidden.forge.client.visual.ForbiddenVisualShaders;
 import com.example.akaishi.forbidden.magic.ancient.AncientSpellFx;
 import com.example.akaishi.forbidden.magic.particle.AkaishiMagicParticles;
 import com.example.akaishi.forbidden.magic.table.MagicInkTable;
 import com.example.akaishi.forbidden.magic.visual.SpellCarrierForm;
-import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.example.akaishi.forbidden.visual.api.client.ClientVisualBudget;
 import com.example.akaishi.forbidden.visual.api.client.ClientVisualClock;
 import com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry;
-import com.example.akaishi.forbidden.visual.api.client.render.ClientVisualShaders;
-import com.example.akaishi.forbidden.visual.api.client.render.EnergyRenderTypes;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
-import com.example.akaishi.forbidden.visual.api.client.render.PostCompositeLayer;
+import com.example.akaishi.forbidden.visual.api.client.pipeline.VisualPipelineFrame;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
@@ -39,7 +31,7 @@ import java.util.Random;
  * <p>回退：仅强制原版或材质故障时使用 {@link AncientActionRecipes#wave}，两条路径共用离杖点。
  * 预算：细节 ≤ .5 只画前两层浪、不画残液与光晕、不放气泡；&lt; .72 网格与气泡减半。
  */
-final class AncientFrenzyWaveVisual implements AncientFxDirector.Effect {
+final class AncientFrenzyWaveVisual implements AncientFxDirector.GraphEffect {
     /** C_light：浪尖交界线 */
     private static final int LIGHT = 0xF6D8F2;
     /** 灰源光晕 */
@@ -144,7 +136,7 @@ final class AncientFrenzyWaveVisual implements AncientFxDirector.Effect {
     }
 
     @Override
-    public void render(ClientLevel level, PostCompositeLayer.Frame frame, MultiBufferSource.BufferSource buffers) {
+    public void render(ClientLevel level, VisualPipelineFrame frame, AncientPass pass) {
         if (event == null) return;
         float partial = frame.partialTick();
         float age = (float) (level.getGameTime() - event.worldTick()) + partial;
@@ -152,10 +144,8 @@ final class AncientFrenzyWaveVisual implements AncientFxDirector.Effect {
         Vec3 camera = frame.camera().getPosition();
         float detail = ClientVisualBudget.detailScale(level, event.nearest(camera));
         if (detail <= 0) return;
-        boolean custom = ClientVisualShaders.available(ForbiddenVisualShaders.FRENZY_WAVE);
         double length = length();
-        if (age >= (custom ? CHARGE + length + RESIDUE : 10 + Math.ceil(length))) return;
-        PoseStack pose = frame.poseStack();
+        if (age >= CHARGE + length + RESIDUE) return;
         Vec3 origin = event.a();
         if (age < CHARGE) {
             validateWand(level);
@@ -166,50 +156,47 @@ final class AncientFrenzyWaveVisual implements AncientFxDirector.Effect {
         }
         if (launch == null && age - CHARGE < Math.min(3, length)) return;
         Vec3 outlet = launch == null ? origin : launch;
-        Matrix4f view = new Matrix4f(pose.last().pose());
-        pose.pushPose();
-        try {
-            pose.translate(origin.x - camera.x, origin.y - camera.y, origin.z - camera.z);
-            var brush = new AncientFieldBrush(pose, buffers, ink, detail, frame.camera().rotation());
-            if (!custom) {
-                AncientActionRecipes.wave(brush, age, outlet.subtract(origin), event.b().subtract(origin));
-                return;
-            }
-            float reveal = charge(brush, age, outlet.subtract(origin));
-            if (reveal > 0) wave(buffers, view, camera, age, detail, length, reveal);
-        } finally {
-            pose.popPose();
-        }
+        Matrix4f view = new Matrix4f(frame.poseStack().last().pose());
+        float reveal = charge(pass, view, camera, outlet, age, detail);
+        if (reveal > 0) pass.material(ForbiddenVisualMaterials.FRENZY_BODY,
+                out -> wave(out, view, camera, age, detail, length, reveal));
     }
 
     // ==================== 起手药剂球 ====================
 
     /** Both material paths dissolve the vial into the actual stationary crest before it starts moving. */
-    static float charge(AncientFieldBrush brush, float age, Vec3 outlet) {
+    private float charge(AncientPass pass, Matrix4f view, Vec3 camera, Vec3 outlet, float age, float detail) {
         if (age >= CHARGE) return 1;
         if (outlet == null) return 0;
-        float distance = brush.pose.last().pose()
-                .transformPosition((float) outlet.x, (float) outlet.y, (float) outlet.z, new Vector3f()).length();
+        float distance = (float) outlet.distanceTo(camera);
         float scale = .46f + .54f * smooth((distance - 1.1f) / 1.6f);
         float grow = smooth(age / 2.6f);
         float reveal = smooth((age - 2.4f) / (CHARGE - 2.4f));
         float radius = (.115f + .135f * grow) * scale;
         float height = radius * (1 - .72f * reveal);
         float opacity = (.40f + .20f * scale) * (1 - reveal);
-        if (opacity > .005f) {
-            brush.orb(outlet, radius * (1 + .32f * reveal), height, age * .1f, opacity, brush.ink);
+        if (opacity > .005f) pass.facets(out -> {
+            Matrix4f local = new Matrix4f(view).translate((float) (outlet.x - camera.x),
+                    (float) (outlet.y - camera.y), (float) (outlet.z - camera.z));
+            AncientInlay g = AncientInlay.local(out, local, detail);
+            int rim = AkaishiMagicParticles.photonRgb(ink);
+            g.solid().gem(new Vec3(0, -height, 0), new Vec3(0, height, 0),
+                    AncientFieldBrush.RIGHT.scale(radius * (1 + .32f * reveal)),
+                    AncientFieldBrush.UP.scale(radius * .72f), .48, ink, rim, opacity);
             for (int i = 0; i < 3; i++) {
                 double angle = i * (Math.PI * 2 / 3) + age * .42;
-                Vec3 glint = outlet.add(AncientFieldBrush.radial(angle, .8 * radius, .52 * height));
-                brush.crystal(glint, radius * .18f, height * .26f, 0, i == 0 ? LIGHT : brush.rim, opacity);
+                Vec3 glint = AncientFieldBrush.radial(angle, .8 * radius, .52 * height);
+                g.solid().gem(glint.add(0, -.03, 0), glint.add(0, .03, 0),
+                        AncientFieldBrush.RIGHT.scale(radius * .18f), AncientFieldBrush.UP.scale(radius * .12f),
+                        .45, i == 0 ? LIGHT : rim, rim, opacity);
             }
-        }
+        });
         return reveal;
     }
 
     // ==================== 浪头 ====================
 
-    private void wave(MultiBufferSource buffers, Matrix4f view, Vec3 camera, float age, float detail,
+    private void wave(EnergyGeometry.Sink out, Matrix4f view, Vec3 camera, float age, float detail,
                       double length, float reveal) {
         if (length < .05) return;
         Vec3 a = event.a();
@@ -229,14 +216,14 @@ final class AncientFrenzyWaveVisual implements AncientFxDirector.Effect {
             double back = ROW_GAP * 2 * (1 - collapse);
             double to = travel - back + .6 * collapse;
             double from = Math.max(0, travel - ROW_GAP * 2 - POOL);
-            pool(buffers.getBuffer(material(ForbiddenVisualMaterials.FRENZY_POOL)), view, camera, a, axis, side,
+            pool(out, view, camera, a, axis, side,
                     from, to, .2f * (1 - settle), open);
         }
         if (collapse >= 1) return;
 
         // 2) 三层浪体（非加色），按相机一侧从远到近。
         float fade = reveal * (1 - smooth((collapse - .5f) * 2));
-        VertexConsumer body = buffers.getBuffer(material(ForbiddenVisualMaterials.FRENZY_BODY));
+        EnergyGeometry.Sink body = out;
         int rows = detail <= .5f ? 2 : 3;
         boolean cameraAhead = camera.subtract(center).dot(fwd) > 0;
         Vec3[] crest = null;
@@ -252,10 +239,10 @@ final class AncientFrenzyWaveVisual implements AncientFxDirector.Effect {
             Vec3[] halo = new Vec3[crest.length];
             for (int i = 0; i < crest.length; i++) halo[i] = crest[i].add(0, -.06, 0);
             float width = .55f * open * (1 + .08f * (float) Math.sin(seconds * 3));
-            ribbon(buffers.getBuffer(material(ForbiddenVisualMaterials.FRENZY_HALO)), view, camera, halo, width, HALO,
+            ribbon(out, view, camera, halo, width, HALO,
                     .3f * fade);
         }
-        ribbon(buffers.getBuffer(material(ForbiddenVisualMaterials.FRENZY_CREST)), view, camera, crest, .08f, LIGHT,
+        ribbon(out, view, camera, crest, .08f, LIGHT,
                 .85f * fade);
     }
 
@@ -265,7 +252,7 @@ final class AncientFrenzyWaveVisual implements AncientFxDirector.Effect {
      *
      * @return 浪尖一排点，供亮线与光晕使用
      */
-    private Vec3[] row(VertexConsumer out, Matrix4f view, Vec3 camera, Vec3 center, Vec3 side, Vec3 fwd, int row,
+    private Vec3[] row(EnergyGeometry.Sink out, Matrix4f view, Vec3 camera, Vec3 center, Vec3 side, Vec3 fwd, int row,
                        float open, float collapse, double seconds, float detail, float fade) {
         int across = detail < .72f ? 10 : 16, rise = detail < .72f ? 3 : 5;
         float half = ROW_WIDTH[row] * .5f * (.135f + .865f * open);
@@ -302,7 +289,7 @@ final class AncientFrenzyWaveVisual implements AncientFxDirector.Effect {
     }
 
     /** 贴地残液带：前沿（靠浪一侧）alpha 最高，向后淡到 0；两侧边缘淡出。宽 3.6。 */
-    private void pool(VertexConsumer out, Matrix4f view, Vec3 camera, Vec3 a, Vec3 axis, Vec3 side,
+    private void pool(EnergyGeometry.Sink out, Matrix4f view, Vec3 camera, Vec3 a, Vec3 axis, Vec3 side,
                       double from, double to, float alpha, float open) {
         if (to - from < .05 || alpha <= .005f) return;
         float half = POOL_HALF * (.3f + .7f * open);
@@ -328,7 +315,7 @@ final class AncientFrenzyWaveVisual implements AncientFxDirector.Effect {
     // ==================== 条带与工具 ====================
 
     /** 面向相机的条带；U = 沿线米数，V = 横向 0..1；远处不细于约 1 像素。 */
-    private static void ribbon(VertexConsumer out, Matrix4f view, Vec3 camera, Vec3[] points, float width, int rgb,
+    private static void ribbon(EnergyGeometry.Sink out, Matrix4f view, Vec3 camera, Vec3[] points, float width, int rgb,
                                float alpha) {
         int n = points.length - 1;
         if (n < 1 || width <= .001f || alpha <= .005f) return;
@@ -357,11 +344,7 @@ final class AncientFrenzyWaveVisual implements AncientFxDirector.Effect {
         }
     }
 
-    private static RenderType material(ResourceLocation id) {
-        return EnergyRenderTypes.material(id, EnergyGeometry.WHITE);
-    }
-
-    private static void emit(VertexConsumer out, Matrix4f view, Vec3 camera, Vec3 point, float u, float v, int rgb,
+    private static void emit(EnergyGeometry.Sink out, Matrix4f view, Vec3 camera, Vec3 point, float u, float v, int rgb,
                              float alpha) {
         EnergyGeometry.vertex(out, view, (float) (point.x - camera.x), (float) (point.y - camera.y),
                 (float) (point.z - camera.z), u, v, red(rgb), green(rgb), blue(rgb), Mth.clamp(alpha, 0, 1));

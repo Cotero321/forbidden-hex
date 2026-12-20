@@ -1,26 +1,22 @@
 package com.example.akaishi.forbidden.forge.magic.visual.ancient;
 
 import com.example.akaishi.forbidden.visual.api.client.ClientVisualBudget;
-import com.example.akaishi.forbidden.visual.api.client.render.VisualMaterials;
 import com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry;
-import com.example.akaishi.forbidden.visual.api.client.render.EnergyRenderTypes;
 import com.example.akaishi.forbidden.magic.ancient.AncientSpellFx;
 import com.example.akaishi.forbidden.magic.ancient.AncientStatusFx;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
-import com.example.akaishi.forbidden.visual.api.client.render.PostCompositeLayer;
+import com.example.akaishi.forbidden.visual.api.client.pipeline.VisualPipelineFrame;
 import org.joml.Matrix4f;
 import com.example.akaishi.forbidden.forge.client.visual.ForbiddenVisualMaterials;
 import com.example.akaishi.forbidden.visual.api.math.FxEnvelope;
 
 /** The server owns protection and recovery. This effect reads the aura and its confirmed events. */
-final class AncientStasisVisual implements AncientFxDirector.Effect {
+final class AncientStasisVisual implements AncientFxDirector.GraphEffect {
     private static final int SEALS = 8;
     private static final int HIT_TICKS = 9;
     private static final int RELEASE_TICKS = 12;
@@ -78,7 +74,7 @@ final class AncientStasisVisual implements AncientFxDirector.Effect {
         return level.getGameTime() < expires + 8;
     }
 
-    @Override public void render(ClientLevel level, PostCompositeLayer.Frame frame, MultiBufferSource.BufferSource buffers) {
+    @Override public void render(ClientLevel level, VisualPipelineFrame frame, AncientPass pass) {
         if (stopped || !(level.getEntity(subject) instanceof LivingEntity entity) || !entity.isAlive()) return;
         Minecraft client = Minecraft.getInstance();
         boolean inside = client.getCameraEntity() == entity && client.options.getCameraType().isFirstPerson();
@@ -88,39 +84,40 @@ final class AncientStasisVisual implements AncientFxDirector.Effect {
         Vec3 feet = released == Long.MIN_VALUE ? entity.getPosition(partial) : releaseFeet;
         float detail = ClientVisualBudget.detailScale(level, feet);
         if (detail <= 0 || age < 0) return;
-        var pose = frame.poseStack();
         Vec3 viewOffset = feet.subtract(frame.camera().getPosition());
-        pose.translate(viewOffset.x, viewOffset.y, viewOffset.z);
-        var brush = new AncientFieldBrush(pose, buffers, GOLD, detail, frame.camera().rotation());
+        Matrix4f matrix = new Matrix4f(frame.poseStack().last().pose())
+                .translate((float) viewOffset.x, (float) viewOffset.y, (float) viewOffset.z);
         float radius = Math.max(.56f, entity.getBbWidth() * .72f + .15f);
         float height = Math.max(1.25f, entity.getBbHeight() + .22f);
-        if (released != Long.MIN_VALUE) {
-            release(brush, radius, height, level.getGameTime() - released + partial, inside);
-            return;
-        }
-        if (age >= AncientStatusFx.STASIS_TICKS) return;
-        float close = FxEnvelope.smooth(age / 7);
-        float strike = hitStrength(level.getGameTime(), partial);
-        brush.ring(new Vec3(0, .055, 0), radius * (1.18f - .14f * close), .034f, (.22f + .18f * close) * (inside ? .64f : 1), GOLD);
-        if (inside) return;
-        float progress = strike > 0 ? (level.getGameTime() - hit + partial) / HIT_TICKS : 0;
-        shell(brush, radius, height, age, close, strike, progress, viewOffset.reverse());
-        if (strike > 0) {
-            Vec3 at = new Vec3(contact.x * radius, height * .57 + contact.y * height * .35, contact.z * radius);
-            float wave = .085f + .35f * progress;
-            brush.arc(at, contact, wave, .022f, 0, 360, strike * .72f, IVORY);
-            if (detail > .5f) brush.arc(at, contact, wave * .68f, .012f, 23, 300, strike * .35f, GOLD);
-        }
+        pass.material(ForbiddenVisualMaterials.STASIS_GOLD, out -> {
+            if (released != Long.MIN_VALUE) {
+                release(out, matrix, radius, height, level.getGameTime() - released + partial, inside, detail);
+                return;
+            }
+            if (age >= AncientStatusFx.STASIS_TICKS) return;
+            float close = FxEnvelope.smooth(age / 7);
+            float strike = hitStrength(level.getGameTime(), partial);
+            ring(out, matrix, new Vec3(0, .055, 0), radius * (1.18f - .14f * close), .034f,
+                    (.22f + .18f * close) * (inside ? .64f : 1), GOLD, detail);
+            if (inside) return;
+            float progress = strike > 0 ? (level.getGameTime() - hit + partial) / HIT_TICKS : 0;
+            shell(out, matrix, radius, height, age, close, strike, progress, viewOffset.reverse(), detail);
+            if (strike > 0) {
+                Vec3 at = new Vec3(contact.x * radius, height * .57 + contact.y * height * .35, contact.z * radius);
+                float wave = .085f + .35f * progress;
+                arc(out, matrix, at, contact, wave, .022f, 0, 360, strike * .72f, IVORY, detail);
+                if (detail > .5f) arc(out, matrix, at, contact, wave * .68f, .012f, 23, 300,
+                        strike * .35f, GOLD, detail);
+            }
+        });
     }
 
-    private void shell(AncientFieldBrush brush, float radius, float height, float age, float close,
-                       float strike, float progress, Vec3 eye) {
-        Matrix4f matrix = brush.pose.last().pose();
+    private void shell(EnergyGeometry.Sink out, Matrix4f matrix, float radius, float height, float age, float close,
+                       float strike, float progress, Vec3 eye, float detail) {
         Vec3 view = eye.subtract(0, height * .58, 0).normalize();
         float spread = radius * (1.33f - .30f * close);
         float clampY = height * (.66f + .34f * close);
         float topY = clampY * .88f;
-        VertexConsumer metal = brush.buffers.getBuffer(EnergyRenderTypes.material(ForbiddenVisualMaterials.STASIS_GOLD, EnergyGeometry.WHITE));
         for (int i = 0; i < SEALS; ++i) {
             Vec3 left = RIM[i], right = RIM[(i + 1) % SEALS];
             Vec3 mid = left.lerp(right, .5), normal = mid.normalize();
@@ -136,13 +133,12 @@ final class AncientStasisVisual implements AncientFxDirector.Effect {
             Vec3 c = at(r, spread * .86, topY), d = at(l, spread * .86, topY);
             Vec3 foldLo = at(mid, spread * 1.052, clampY * .49);
             Vec3 foldHi = at(mid, spread * .912, topY);
-            panel(metal, matrix, a, foldLo, foldHi, d, 0, .5f, dark, alpha);
-            panel(metal, matrix, foldLo, b, c, foldHi, .5f, 1, light, alpha);
-            quad(metal, matrix, d, c, at(r, spread * .59, clampY), at(l, spread * .59, clampY), light, alpha * .76f);
-            quad(metal, matrix, at(l, spread * .84, clampY * .14), at(r, spread * .84, clampY * .14),
+            panel(out, matrix, a, foldLo, foldHi, d, 0, .5f, dark, alpha);
+            panel(out, matrix, foldLo, b, c, foldHi, .5f, 1, light, alpha);
+            quad(out, matrix, d, c, at(r, spread * .59, clampY), at(l, spread * .59, clampY), light, alpha * .76f);
+            quad(out, matrix, at(l, spread * .84, clampY * .14), at(r, spread * .84, clampY * .14),
                     b, a, dark, alpha * .66f);
         }
-        VertexConsumer trim = brush.buffers.getBuffer(EnergyGeometry.energyType());
         for (int i = 0; i < SEALS; ++i) {
             Vec3 left = RIM[i], right = RIM[(i + 1) % SEALS];
             Vec3 mid = left.lerp(right, .5);
@@ -152,15 +148,16 @@ final class AncientStasisVisual implements AncientFxDirector.Effect {
             Vec3 waist = at(left, spread * 1.009, clampY * .49);
             Vec3 shoulder = at(left, spread * .87, topY);
             Vec3 crown = at(left, spread * .59, clampY + .006);
-            strip(trim, matrix, at(left, spread * .84, clampY * .14), waist, mid, .014f, AMBER, seam * .79f);
-            strip(trim, matrix, waist, shoulder, mid, .016f, GOLD, seam);
-            strip(trim, matrix, shoulder, crown, mid, .014f, IVORY, seam);
-            strip(trim, matrix, crown, at(right, spread * .59, clampY + .006), AncientFieldBrush.UP, .018f, IVORY, seam);
-            if (brush.detail <= .5f && pulse < .12f) continue;
+            strip(out, matrix, at(left, spread * .84, clampY * .14), waist, mid, .014f, AMBER, seam * .79f);
+            strip(out, matrix, waist, shoulder, mid, .016f, GOLD, seam);
+            strip(out, matrix, shoulder, crown, mid, .014f, IVORY, seam);
+            strip(out, matrix, crown, at(right, spread * .59, clampY + .006), AncientFieldBrush.UP, .018f, IVORY, seam);
+            if (detail <= .5f && pulse < .12f) continue;
             Vec3 edge = at(mid, spread * .923, topY);
             Vec3 end = edge.lerp(at(mid, spread * 1.058, clampY * .49), .53);
-            strip(trim, matrix, edge, end, mid, .011f + .009f * pulse, IVORY, seam * .63f + pulse * .23f);
+            strip(out, matrix, edge, end, mid, .011f + .009f * pulse, IVORY, seam * .63f + pulse * .23f);
         }
+        AncientAegis.stasis(AncientInlay.local(out, matrix, detail), spread, clampY, age, close);
     }
 
     private float surfaceHit(Vec3 normal, float strength, float progress) {
@@ -168,19 +165,47 @@ final class AncientStasisVisual implements AncientFxDirector.Effect {
         return strength * (1 - FxEnvelope.smooth(Math.abs(distance - progress * 1.46f) / .49f));
     }
 
-    private void release(AncientFieldBrush brush, float radius, float height, float age, boolean inside) {
+    private void release(EnergyGeometry.Sink out, Matrix4f matrix, float radius, float height, float age,
+                         boolean inside, float detail) {
         if (age < 0 || age >= RELEASE_TICKS) return;
         float progress = age / RELEASE_TICKS;
         float fade = 1 - FxEnvelope.smooth(progress);
-        brush.ring(new Vec3(0, .055, 0), radius * (1.03f + .65f * progress), .043f * fade, .56f * fade, healed ? RESTORE : GOLD);
+        ring(out, matrix, new Vec3(0, .055, 0), radius * (1.03f + .65f * progress), .043f * fade,
+                .56f * fade, healed ? RESTORE : GOLD, detail);
         if (inside) return;
-        for (int i = 0; i < SEALS; i += brush.detail > .5f ? 1 : 2) {
+        AncientInlay facets = AncientInlay.local(out, matrix, detail);
+        for (int i = 0; i < SEALS; i += detail > .5f ? 1 : 2) {
             double drift = Math.sin(i * 2.4) * progress * .18;
             Vec3 shard = at(RIM[i], radius * (1.04f + .68f * progress) + drift,
                     height * (.48 + .093 * (i % 4)) - progress * progress * .68);
-            brush.crystal(shard, .055f * fade, (.22f + .053f * (i % 3)) * fade,
-                    i * 45 + 17 * age, i % 3 == 0 || healed ? IVORY : GOLD, .75f * fade);
+            Vec3 axis = AncientFieldBrush.side(shard.lengthSqr() < .01 ? AncientFieldBrush.UP : shard.normalize());
+            facets.solid().gem(shard.add(0, -.12, 0), shard.add(0, .12, 0),
+                    axis.scale(.055f * fade), shard.normalize().scale(.045f * fade), .45,
+                    i % 3 == 0 || healed ? IVORY : GOLD, IVORY, .75f * fade);
         }
+    }
+
+    private static void ring(EnergyGeometry.Sink out, Matrix4f matrix, Vec3 center, float radius, float width,
+                             float alpha, int rgb, float detail) {
+        if (radius <= 0 || width <= 0 || alpha <= .005f) return;
+        Matrix4f ring = new Matrix4f(matrix).translate((float) center.x, (float) center.y, (float) center.z)
+                .rotateX((float) (-Math.PI / 2));
+        int segments = detail > .72f ? 32 : detail > .5f ? 20 : 12;
+        EnergyGeometry.ringBand(out, ring, Math.max(0, radius - width), radius, segments, 0, 360,
+                alpha, alpha * .85f, (rgb >> 16 & 255) / 255f, (rgb >> 8 & 255) / 255f,
+                (rgb & 255) / 255f);
+    }
+
+    private static void arc(EnergyGeometry.Sink out, Matrix4f matrix, Vec3 center, Vec3 normal, float radius,
+                            float width, float start, float sweep, float alpha, int rgb, float detail) {
+        if (radius <= 0 || width <= 0 || alpha <= .005f || normal.lengthSqr() < 1e-8) return;
+        Matrix4f arc = new Matrix4f(matrix).translate((float) center.x, (float) center.y, (float) center.z)
+                .rotate(new org.joml.Quaternionf().rotationTo(0, 0, 1,
+                        (float) normal.x, (float) normal.y, (float) normal.z));
+        int segments = detail > .72f ? 32 : detail > .5f ? 20 : 12;
+        EnergyGeometry.ringBand(out, arc, Math.max(0, radius - width), radius, segments, start, sweep,
+                alpha, alpha * .85f, (rgb >> 16 & 255) / 255f, (rgb >> 8 & 255) / 255f,
+                (rgb & 255) / 255f);
     }
 
     void renderGui(LivingEntity player, GuiGraphics gui, float partial) {
@@ -239,17 +264,17 @@ final class AncientStasisVisual implements AncientFxDirector.Effect {
         return new Vec3(direction.x * radius, y, direction.z * radius);
     }
 
-    private static void strip(VertexConsumer out, Matrix4f matrix, Vec3 a, Vec3 b, Vec3 normal,
+    private static void strip(EnergyGeometry.Sink out, Matrix4f matrix, Vec3 a, Vec3 b, Vec3 normal,
                               float width, int rgb, float alpha) {
         Vec3 offset = normal.cross(b.subtract(a)).normalize().scale(width);
         quad(out, matrix, a.subtract(offset), b.subtract(offset), b.add(offset), a.add(offset), rgb, alpha);
     }
 
-    private static void quad(VertexConsumer out, Matrix4f matrix, Vec3 a, Vec3 b, Vec3 c, Vec3 d, int rgb, float alpha) {
+    private static void quad(EnergyGeometry.Sink out, Matrix4f matrix, Vec3 a, Vec3 b, Vec3 c, Vec3 d, int rgb, float alpha) {
         panel(out, matrix, a, b, c, d, 0, 1, rgb, alpha);
     }
 
-    private static void panel(VertexConsumer out, Matrix4f matrix, Vec3 a, Vec3 b, Vec3 c, Vec3 d,
+    private static void panel(EnergyGeometry.Sink out, Matrix4f matrix, Vec3 a, Vec3 b, Vec3 c, Vec3 d,
                               float u0, float u1, int rgb, float alpha) {
         vertex(out, matrix, a, u0, 0, rgb, alpha);
         vertex(out, matrix, b, u1, 0, rgb, alpha);
@@ -263,7 +288,7 @@ final class AncientStasisVisual implements AncientFxDirector.Effect {
                 | Mth.lerpInt(mix, from & 255, to & 255);
     }
 
-    private static void vertex(VertexConsumer out, Matrix4f matrix, Vec3 point, float u, float v, int rgb, float alpha) {
+    private static void vertex(EnergyGeometry.Sink out, Matrix4f matrix, Vec3 point, float u, float v, int rgb, float alpha) {
         EnergyGeometry.vertex(out, matrix, (float) point.x, (float) point.y, (float) point.z, u, v,
                 (rgb >> 16 & 255) / 255f, (rgb >> 8 & 255) / 255f, (rgb & 255) / 255f, alpha);
     }

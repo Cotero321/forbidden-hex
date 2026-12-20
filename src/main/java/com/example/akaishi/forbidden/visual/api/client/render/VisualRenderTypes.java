@@ -22,7 +22,9 @@ public final class VisualRenderTypes extends RenderType {
     private static final Map<RenderType, RenderType> COLOR_LAYERS = new java.util.IdentityHashMap<>();
     private static final TransparencyStateShard ADDITIVE = new TransparencyStateShard("forbidden_hex_additive", () -> {
         RenderSystem.enableBlend();
-        RenderSystem.blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE, GL11.GL_ONE);
+        // Keep emissive RGB additive while alpha remains a bounded coverage value for post-composite consumers.
+        RenderSystem.blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE,
+                GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
     }, () -> {
         RenderSystem.disableBlend();
         RenderSystem.defaultBlendFunc();

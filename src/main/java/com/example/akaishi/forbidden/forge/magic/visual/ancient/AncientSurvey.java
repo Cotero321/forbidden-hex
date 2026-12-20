@@ -1,7 +1,6 @@
 package com.example.akaishi.forbidden.forge.magic.visual.ancient;
 
 import com.example.akaishi.forbidden.magic.ancient.AncientCastFx;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
@@ -40,10 +39,6 @@ public final class AncientSurvey {
         body = mixRgb(shade, fx.rgb(), .68f);
         rim = mixRgb(fx.rgb(), 0xFFFFED, .13f + .37f * glint);
         gleam = chest ? 0xFFF5CA : 0xD5FFF8;
-    }
-
-    public void draw(VertexConsumer out, Matrix4f view, boolean hidden) {
-        draw(EnergyGeometry.host(out), view, hidden);
     }
 
     public void draw(EnergyGeometry.Sink out, Matrix4f view, boolean hidden) {

@@ -69,7 +69,7 @@ public final class UpperHostileRenderers {
                 getParentModel().translateToBody(pose);
                 // Recover the camera in body-local space so the furnace's solid back can never emit.
                 if (new Matrix4f(pose.last().pose()).invertAffine().m32() < CENTER.z) {
-                    SpellLightNodes.paint(mob, SpellLightNodes.Style.FURNACE_CORE, pose, buffers,
+                    SpellLightNodes.paint(mob, SpellLightNodes.Style.FURNACE_CORE, pose,
                             CENTER, FRONT, 3.5F / 16, 6F / 7, 1F, 0xffffff);
                 }
             } finally {

@@ -3,7 +3,7 @@ package com.example.akaishi.forbidden.forge.magic.visual.rework;
 import com.example.akaishi.forbidden.magic.visual.WardVisualEvent;
 import com.example.akaishi.forbidden.visual.api.math.FxEnvelope;
 import com.example.akaishi.forbidden.visual.api.client.geometry.PathRibbon;
-import net.minecraft.client.renderer.MultiBufferSource;
+import com.example.akaishi.forbidden.visual.api.client.pipeline.GeometryPass;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 
@@ -17,7 +17,7 @@ public final class InkWard {
     private InkWard() {}
 
     /** The caller has already applied the interpolated body anchor and the world view. */
-    public static void guard(MultiBufferSource buffers, Matrix4f base, float width, float height, float age,
+    public static void guard(com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry.Sink buffers, Matrix4f base, float width, float height, float age,
                              float remaining, float capacity, float detail) {
         float enter = FxEnvelope.smooth(age / 5);
         float leave = FxEnvelope.smooth(remaining / 8);
@@ -66,7 +66,7 @@ public final class InkWard {
     }
 
     /** Tangent to the reported surface. The shallow folds stay legible when viewed edge-on. */
-    public static void absorb(MultiBufferSource buffers, Matrix4f face, float age, float absorbed, float detail) {
+    public static void absorb(com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry.Sink buffers, Matrix4f face, float age, float absorbed, float detail) {
         float release = FxEnvelope.smooth(age / 4);
         float fade = 1 - FxEnvelope.smooth((age - 2) / (WardVisualEvent.HIT_TICKS - 2));
         float radius = (.17f + release * .25f + age * .009f) * (.8f + .35f * absorbed);
@@ -93,7 +93,7 @@ public final class InkWard {
     }
 
     /** No incoming direction was supplied. Do not fabricate a point of contact. */
-    public static void ripple(MultiBufferSource buffers, Matrix4f horizontal, float width, float age) {
+    public static void ripple(com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry.Sink buffers, Matrix4f horizontal, float width, float age) {
         float t = age / WardVisualEvent.HIT_TICKS;
         float fade = 1 - FxEnvelope.smooth(t);
         float radius = width * .5f + .21f + .39f * (1 - (1 - t) * (1 - t));

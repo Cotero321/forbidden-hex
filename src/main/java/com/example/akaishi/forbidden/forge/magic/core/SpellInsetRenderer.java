@@ -1,12 +1,11 @@
 package com.example.akaishi.forbidden.forge.magic.core;
 
-import com.example.akaishi.forbidden.forge.magic.visual.SpellCircleArt;
+import com.example.akaishi.forbidden.forge.magic.visual.SpellRuneAtlas;
 import com.example.akaishi.forbidden.item.MagicCoreItem;
 import com.example.akaishi.forbidden.magic.table.MagicGlyphs;
 import com.example.akaishi.forbidden.magic.table.MagicInkDef;
 import com.example.akaishi.forbidden.magic.table.MagicInkTable;
 import com.mojang.blaze3d.vertex.PoseStack;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.world.item.ItemStack;
 import java.util.stream.IntStream;
@@ -72,6 +71,7 @@ final class SpellInsetRenderer {
                 .filter(slot -> !MagicGlyphs.of(MagicCoreItem.rawWord(spell, slot)).isEmpty()).boxed().toList();
         if (sourceSlots.isEmpty()) return;
         int auxTotal = sourceSlots.size();
+        SpellRuneAtlas.SurfaceBatch glyphs = new SpellRuneAtlas.SurfaceBatch();
 
         // 前后面各画一遍：法杖在手里会转，只画一面会变成"半张脸"
         for (float planeZ : FACE_PLANES) {
@@ -87,14 +87,14 @@ final class SpellInsetRenderer {
                 float dy = (float) Math.sin(angle) * AUX_RING;
                 int ink = inkColor(spell, slot);
                 pose.pushPose();
-                // The shared glyph helper offsets both faces by 0.001; keep both outside the solid gem.
                 pose.translate(dx, dy, planeZ == FRONT_Z ? -0.001f : 0.001f);
-                SpellCircleArt.glyph(Minecraft.getInstance().font, buffers, pose, word, AUX_SIZE * 2f, 0.72f, ink);
+                glyphs.addBothSides(pose, word, AUX_SIZE * 2f, 0.72f, ink);
                 pose.popPose();
                 aux++;
             }
             pose.popPose();
         }
+        glyphs.draw(buffers);
     }
 
     /** 该槽位词的墨色；未记墨回退兜底色（不猜成别的墨）。 */

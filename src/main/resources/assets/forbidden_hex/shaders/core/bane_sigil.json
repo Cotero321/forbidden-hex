@@ -1,5 +1,5 @@
 {
-  "blend": {"func": "add", "srcrgb": "srcalpha", "dstrgb": "one", "srcalpha": "one", "dstalpha": "one"},
+  "blend": {"func": "add", "srcrgb": "srcalpha", "dstrgb": "one", "srcalpha": "one", "dstalpha": "1-srcalpha"},
   "vertex": "forbidden_hex:energy",
   "fragment": "forbidden_hex:bane_sigil",
   "attributes": ["Position", "Color", "UV0", "UV1", "UV2", "Normal"],

@@ -20,9 +20,12 @@ import net.minecraft.world.phys.Vec3;
 
 import java.util.Objects;
 import com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry;
-import com.example.akaishi.forbidden.visual.api.client.render.EnergyRenderTypes;
 import com.example.akaishi.forbidden.visual.api.client.render.SurfaceLayers;
+import com.example.akaishi.forbidden.visual.api.client.render.EnergyRenderTypes;
 import com.example.akaishi.forbidden.visual.api.client.render.VisualMaterials;
+import com.example.akaishi.forbidden.visual.api.client.pipeline.GeometryPass;
+import com.example.akaishi.forbidden.visual.api.client.pipeline.VisualPipelineFrame;
+import com.example.akaishi.forbidden.visual.api.client.pipeline.VisualRenderGraph;
 
 /**
  * 把一份 {@link SpellVisual} <b>组装</b>成实际的几何（设计记忆 §7 / §19.5 / §19.3）。
@@ -54,44 +57,23 @@ public final class SpellVisualPainter {
     /** 源色光晕的半径倍率 */
     private static final float AURA_SCALE = 1.5f;
 
-    private SpellVisualPainter() {
-    }
-
-    /**
-     * 画一次法术的完整外观。
-     *
-     * @param time     已存在的时间（秒）——自转 / 脉动 / 张缩 / 涟漪都由它驱动
-     * @param alphaMul 整体透明度乘子（1 = 全亮；法阵临终淡出、蓄力渐显都靠它）
-     */
-    public static void paint(PoseStack poseStack, MultiBufferSource buffers, SpellVisual visual,
-            float time, float alphaMul) {
-        paint(poseStack, buffers, visual, time, alphaMul, currentDetail(poseStack));
-    }
-
-    private static float currentDetail(PoseStack poseStack) {
-        var matrix = poseStack.last().pose();
-        double distanceSquared = matrix.m30() * matrix.m30() + matrix.m31() * matrix.m31()
-                + matrix.m32() * matrix.m32();
-        return com.example.akaishi.forbidden.visual.api.client.ClientVisualBudget.detailScale(distanceSquared);
-    }
-
     private static int detailCount(int count, float detail, int minimum) {
         return Math.max(minimum, Math.round(count * detail));
     }
 
-    public static void paintOnPlane(PoseStack poseStack, MultiBufferSource buffers, SpellVisual visual,
-            float time, float alphaMul) {
-        paint(poseStack, buffers, visual, time, alphaMul, currentDetail(poseStack), true);
+    private SpellVisualPainter() {
     }
 
-    public static void paint(PoseStack poseStack, MultiBufferSource buffers, SpellVisual visual,
-            float time, float alphaMul, float detail) {
-        paint(poseStack, buffers, visual, time, alphaMul, detail, false);
-    }
-
-    private static void paint(PoseStack poseStack, MultiBufferSource buffers, SpellVisual visual,
-            float time, float alphaMul, float detail, boolean upright) {
+    /** Body and source share a material and texture, so submit them together. */
+    public static void paint(VisualRenderGraph.PassContext<VisualPipelineFrame> pass, PoseStack poseStack,
+            SpellVisual visual, float time, float alphaMul, float detail) {
         if (detail <= 0f) return;
+        GeometryPass.tryEffect(pass, VisualMaterials.EMISSIVE, EnergyGeometry.WHITE, java.util.Map.of(), false,
+                writer -> paint(writer, poseStack, visual, time, alphaMul, detail));
+    }
+
+    private static void paint(EnergyGeometry.Sink consumer, PoseStack poseStack, SpellVisual visual,
+            float time, float alphaMul, float detail) {
         SpellVisualSpecs.Form base = visual.form();
         SpellVisualSpecs.Modifier modifier = visual.modifier();
         SpellVisualSpecs.Form form = new SpellVisualSpecs.Form(base.kind(),
@@ -99,8 +81,6 @@ public final class SpellVisualPainter {
                 base.pulse(), base.expand(), detailCount(base.detail() + modifier.extraDetail(), detail, 0), base.inverted());
         SpellVisualSpecs.Carrier carrier = visual.carrierSpec();
         SpellVisualSpecs.Source body = visual.body();
-
-        VertexConsumer consumer = buffers.getBuffer(EnergyGeometry.energyType());
 
         float size = visual.baseSize() * carrier.sizeMul() * body.sizeMul() * modifier.sizeMul();
         float alpha = clamp(0.85f * body.alpha() * alphaMul * modifier.alphaMul(), 0f, 1f);
@@ -114,7 +94,7 @@ public final class SpellVisualPainter {
 
         poseStack.pushPose();
         // ① 载体定朝向：场域是"铺在地上的一块"，其余是"悬在空中的一团"
-        if (!upright && carrier.form() == SpellCarrierForm.FIELD) {
+        if (carrier.form() == SpellCarrierForm.FIELD) {
             poseStack.mulPose(Axis.XP.rotationDegrees(-90f));
         }
         // ② 源色光晕（外层）：更大更淡，负责"能量体质"
@@ -122,20 +102,16 @@ public final class SpellVisualPainter {
                 alpha * 0.30f * bright, 0f, red(aura), green(aura), blue(aura));
         // ③ 墨色主体（内层）：形态由 E 决定，负责"这是什么法术"
         paintForm(consumer, poseStack, visual.effectId(), form, time, size, alpha * bright, complexity, pulseRate, accent, detail);
+        poseStack.popPose();
         if (carrier.form() != SpellCarrierForm.FIELD) {
-            SpellSourceVfx.paint(poseStack, buffers, MagicSource.byIdOrDefault(visual.sourceId()),
+            SpellSourceVfx.paint(consumer, poseStack, MagicSource.byIdOrDefault(visual.sourceId()),
                     aura, accent, time, size * 1.35f, alpha * 0.72f, detail);
         }
-        poseStack.popPose();
     }
 
     /** 按 X 载体组装端点束流与 E 主体，端点位置由调用方预先放置。 */
-    public static void paintCarrier(PoseStack poseStack, MultiBufferSource buffers, SpellVisual visual,
-            Vec3 line, float time, float alphaMul, Quaternionf billboard) {
-        paintCarrier(poseStack, buffers, visual, line, time, alphaMul, billboard, currentDetail(poseStack));
-    }
-
-    public static void paintCarrier(PoseStack poseStack, MultiBufferSource buffers, SpellVisual visual,
+    public static void paintCarrier(PoseStack poseStack,
+            VisualRenderGraph.PassContext<VisualPipelineFrame> pass, SpellVisual visual,
             Vec3 line, float time, float alphaMul, Quaternionf billboard, float detail) {
         if (detail <= 0f) return;
         SpellVisualSpecs.Carrier carrier = visual.carrierSpec();
@@ -145,28 +121,27 @@ public final class SpellVisualPainter {
         float alpha = clamp(alphaMul * visual.brightness(), 0f, 1f);
         boolean beam = carrier.form() == SpellCarrierForm.BEAM || carrier.form() == SpellCarrierForm.SALVO;
         if (beam && detail > 0.72f) {
-            paintWordModules(buffers, poseStack, visual, line,
+            paintWordModules(pass, poseStack, visual, line,
                     time, alpha, carrier.staggered(), billboard);
         }
         // 载体专属贴图层：给"用什么把法术送出去"一个可见的纹样（顶点色几何画不出纹样）
-        paintCarrierLayers(poseStack, buffers, visual, line, time, alpha, billboard);
-        if (beam) paintBeamFlow(poseStack, buffers, visual, line, time, alpha, detail);
+            paintCarrierLayers(poseStack, pass, visual, line, time, alpha, billboard);
+        if (beam) paintBeamFlow(poseStack, pass, visual, line, time, alpha, detail);
         poseStack.pushPose();
         // 落点这一侧<b>一律面向相机</b>：E 的形态几何（弧 / 尖刺 / 环）本质是平面图形，
         // 不面向相机时从多数角度看就是"一条线" —— 这正是"结丝（LINK + 束）"看起来很差的原因。
         poseStack.mulPose(billboard);
         // 印记底纹：X4 附着的"被标记"感由符印承担 —— 顶点色几何画不出纹样
         if (!beam && carrier.form() == SpellCarrierForm.MARK) {
-            VertexConsumer sigil = buffers.getBuffer(EnergyRenderTypes.glow(SpellVfx.SIGIL));
             float markSize = Math.max(0.35f, visual.baseSize() * 0.9f);
-            EnergyGeometry.texturedQuad(sigil, poseStack.last().pose(), markSize, alpha * 0.9f, r, g, b);
+            flatQuad(pass, poseStack, SpellVfx.SIGIL, null, markSize, alpha * 0.9f, visual.inkRgb());
         }
         // 投射物的"飞行体"由实体渲染器画过了，事件层再画一遍就成了两个球 —— 故 ORB 只出收束与冲击
         if (carrier.form() != SpellCarrierForm.ORB) {
-            paint(poseStack, buffers, visual, time, alphaMul, detail);
+            paint(pass, poseStack, visual, time, alphaMul, detail);
         }
         if (!beam && detail > 0.72f) {
-            paintWordRing(poseStack, buffers, visual.slotWords(), visual.slotInks(), visual.inkRgb(),
+            paintWordRing(pass, poseStack, visual.slotWords(), visual.slotInks(), visual.inkRgb(),
                     Math.max(0.18f, visual.baseSize() * 0.68f),
                     Math.max(0.07f, visual.baseSize() * 0.13f), time * 9f,
                     alpha * 0.72f, 1f);
@@ -183,7 +158,7 @@ public final class SpellVisualPainter {
      *
      * <p>色分工与主体一致：<b>墨色 = 身份</b>、<b>源色 = 体质</b>。
      */
-    private static void paintCarrierLayers(PoseStack poseStack, MultiBufferSource buffers,
+    private static void paintCarrierLayers(PoseStack poseStack, VisualRenderGraph.PassContext<VisualPipelineFrame> pass,
             SpellVisual visual, Vec3 line, float time, float alpha, Quaternionf billboard) {
         int ink = visual.inkRgb();
         int aura = visual.sourceRgb();
@@ -194,35 +169,35 @@ public final class SpellVisualPainter {
                 // 而不是一根直挺挺的光带。其他束法术保持单带（不该所有法术都变绞丝）。
                 boolean link = MagicIds.Effect.LINK.equals(visual.effectId());
                 float roll = link ? time * 2.6f : 0f;
-                ribbon(buffers, poseStack, line, size * (link ? 0.15f : 0.10f), alpha * 0.55f,
+                ribbon(pass, poseStack, line, size * (link ? 0.15f : 0.10f), alpha * 0.55f,
                         link ? aura : ink, SpellVfx.STREAK, roll);
                 if (link) {
-                    ribbon(buffers, poseStack, line, size * 0.11f, alpha * 0.50f,
+                    ribbon(pass, poseStack, line, size * 0.11f, alpha * 0.50f,
                             ink, SpellVfx.FILAMENT, -roll);
                 }
-                flatQuad(buffers, poseStack, SpellVfx.HALO, billboard, size * 0.85f, alpha * 0.45f, aura);
-                flatQuad(buffers, poseStack, SpellVfx.SPARK, billboard, size * 0.45f, alpha * 0.85f, ink);
+                flatQuad(pass, poseStack, SpellVfx.HALO, billboard, size * 0.85f, alpha * 0.45f, aura);
+                flatQuad(pass, poseStack, SpellVfx.SPARK, billboard, size * 0.45f, alpha * 0.85f, ink);
             }
             case SALVO -> {
                 // 连发：单枚最细，靠"喷洒贴图 + 沿线光带"表达"多枚错开"
-                ribbon(buffers, poseStack, line, size * 0.06f, alpha * 0.42f, ink, SpellVfx.SPRAY, 0f);
-                flatQuad(buffers, poseStack, SpellVfx.SPARK, billboard, size * 0.40f, alpha * 0.80f, ink);
+                ribbon(pass, poseStack, line, size * 0.06f, alpha * 0.42f, ink, SpellVfx.SPRAY, 0f);
+                flatQuad(pass, poseStack, SpellVfx.SPARK, billboard, size * 0.40f, alpha * 0.80f, ink);
             }
             case MARK -> {
                 // 印记：底光 + 符文圈（符印由调用方随后画）= 三层叠出"被标记"
-                flatQuad(buffers, poseStack, SpellVfx.HALO, billboard, size * 1.05f, alpha * 0.50f, aura);
-                flatQuad(buffers, poseStack, SpellVfx.RUNE, billboard, size * 0.95f, alpha * 0.80f, ink);
+                flatQuad(pass, poseStack, SpellVfx.HALO, billboard, size * 1.05f, alpha * 0.50f, aura);
+                flatQuad(pass, poseStack, SpellVfx.RUNE, billboard, size * 0.95f, alpha * 0.80f, ink);
             }
             case AFTERIMAGE -> {
                 // 回响：雾缕 + 底光 —— 残影该是"散"的，不是"实"的
-                flatQuad(buffers, poseStack, SpellVfx.WISP, billboard, size * 1.15f, alpha * 0.70f, ink);
-                flatQuad(buffers, poseStack, SpellVfx.HALO, billboard, size * 0.80f, alpha * 0.35f, aura);
+                flatQuad(pass, poseStack, SpellVfx.WISP, billboard, size * 1.15f, alpha * 0.70f, ink);
+                flatQuad(pass, poseStack, SpellVfx.HALO, billboard, size * 0.80f, alpha * 0.35f, aura);
             }
             case ORB -> {
                 // 投射物：飞行体已由实体渲染器画过，事件层再画一遍就是"两个球"——
                 // 故这里只出"到达那一下"：源色柔光收束 + 墨色彗头炸开
-                flatQuad(buffers, poseStack, SpellVfx.HALO, billboard, size * 1.10f, alpha * 0.55f, aura);
-                flatQuad(buffers, poseStack, SpellVfx.COMET, billboard, size * 0.80f, alpha * 0.90f, ink);
+                flatQuad(pass, poseStack, SpellVfx.HALO, billboard, size * 1.10f, alpha * 0.55f, aura);
+                flatQuad(pass, poseStack, SpellVfx.COMET, billboard, size * 0.80f, alpha * 0.90f, ink);
             }
             default -> {
                 // FIELD（X5）：由法阵实体渲染器整程负责，事件层对它不派发，这里不会走到
@@ -233,18 +208,18 @@ public final class SpellVisualPainter {
             float phase = cycles - (float) Math.floor(cycles);
             float accent = SpellCircleAnimation.smooth(phase / 0.18f)
                     * SpellCircleAnimation.smooth((1f - phase) / 0.65f);
-            flatQuad(buffers, poseStack, SpellVfx.RING_PULSE, billboard,
+            flatQuad(pass, poseStack, SpellVfx.RING_PULSE, billboard,
                     size * (0.90f + 1.25f * phase), alpha * 0.30f * accent, ink);
         }
     }
 
-    private static void paintBeamFlow(PoseStack pose, MultiBufferSource buffers, SpellVisual visual,
+    private static void paintBeamFlow(PoseStack pose, VisualRenderGraph.PassContext<VisualPipelineFrame> pass, SpellVisual visual,
             Vec3 line, float time, float alpha, float detail) {
         double length = line.length();
         if (length < 0.02d) return;
         float size = visual.baseSize() * visual.carrierSpec().sizeMul();
         int photon = com.example.akaishi.forbidden.magic.particle.AkaishiMagicParticles.photonRgb(visual.inkRgb());
-        ribbon(buffers, pose, line, size * 0.018f, alpha * 0.55f, photon, EnergyGeometry.WHITE, 0f);
+        ribbon(pass, pose, line, size * 0.018f, alpha * 0.55f, photon, EnergyGeometry.WHITE, 0f);
         if (detail <= 0.5f) return;
         Vec3 axis = line.scale(1d / length);
         Vec3 side = Objects.requireNonNull(axis.cross(Math.abs(axis.y) > 0.9d
@@ -258,8 +233,8 @@ public final class SpellVisualPainter {
         double radius = Math.min(0.11d, size * 0.075d) * (ordered ? 0.5d : style.spreadMul());
         double turns = ordered ? 0d : link ? 2.4d : 0.65d + Math.abs(style.swirl()) * 0.45d;
         double speed = (2.2d + style.drag() * 2d) * visual.body().pulseMul();
-        VertexConsumer flow = buffers.getBuffer(EnergyGeometry.energyType());
         Matrix4f matrix = pose.last().pose();
+        java.util.function.Consumer<EnergyGeometry.Sink> emit = flow -> {
         for (int strand = 0; strand < strands; strand++) {
             Vec3 previous = Vec3.ZERO;
             float previousAlpha = 0f;
@@ -283,10 +258,12 @@ public final class SpellVisualPainter {
                 previous = next;
                 previousAlpha = opacity;
             }
-        }
+        }};
+        GeometryPass.tryEffect(pass, VisualMaterials.EMISSIVE, EnergyGeometry.WHITE,
+                java.util.Map.of(), false, emit::accept);
     }
 
-    private static void flowSegment(VertexConsumer consumer, Matrix4f matrix, Vec3 from, Vec3 to,
+    private static void flowSegment(EnergyGeometry.Sink consumer, Matrix4f matrix, Vec3 from, Vec3 to,
             Vec3 side, float width, float fromAlpha, float toAlpha, int color) {
         Vec3 edge = side.scale(width);
         Vec3 a = from.subtract(edge), b = from.add(edge), c = to.add(edge), d = to.subtract(edge);
@@ -308,6 +285,19 @@ public final class SpellVisualPainter {
         flatQuad(buffers.getBuffer(EnergyRenderTypes.glow(texture)), poseStack, billboard, halfSize, alpha, rgb);
     }
 
+    /** Emits a textured quad through the Forbidden Hex graph-owned stream. */
+    public static boolean flatQuad(VisualRenderGraph.PassContext<VisualPipelineFrame> pass, PoseStack poseStack,
+            ResourceLocation texture, Quaternionf billboard, float halfSize, float alpha, int rgb) {
+        if (halfSize <= 0f || alpha <= 0.01f) return false;
+        return GeometryPass.tryEffect(pass, VisualMaterials.GLOW_ALPHA, texture, java.util.Map.of(), false, writer -> {
+            poseStack.pushPose();
+            if (billboard != null) poseStack.mulPose(billboard);
+            EnergyGeometry.texturedQuad(writer, poseStack.last().pose(), halfSize, alpha,
+                    red(rgb), green(rgb), blue(rgb));
+            poseStack.popPose();
+        });
+    }
+
     public static void flatQuad(SurfaceLayers.Layers layers, PoseStack poseStack, ResourceLocation texture,
                                 Quaternionf billboard, float halfSize, float alpha, int rgb) {
         if (halfSize <= 0f || alpha <= 0.01f) return;
@@ -325,81 +315,42 @@ public final class SpellVisualPainter {
         poseStack.popPose();
     }
 
-    /**
-     * 沿 {@code line} 铺一条贴图光带：<b>交叉两个面</b>（互相垂直、都垂直于主线方向）。
-     *
-     * <p>与 {@link EnergyGeometry#cage} 用正交三环换"不必面向相机"同一思路 ——
-     * 单面光带在某些角度会变成一条线，双面无论从哪看都有可见面积。
-     *
-     * @param roll 把两个侧向绕主线滚动的角度（弧度）—— <b>滚起来就读作"绞丝"</b>；
-     *             固定不动则是普通光带。传 {@code 0} 即不滚。
-     */
-    public static void ribbon(MultiBufferSource buffers, PoseStack poseStack, Vec3 line,
-            float halfWidth, float alpha, int rgb, ResourceLocation texture, float roll) {
+    /** Pipeline-owned version of the crossed textured ribbon used by world spell links. */
+    public static boolean ribbon(VisualRenderGraph.PassContext<VisualPipelineFrame> pass, PoseStack poseStack,
+            Vec3 line, float halfWidth, float alpha, int rgb, ResourceLocation texture, float roll) {
         double length = line.length();
-        if (length < 1.0e-4d || halfWidth <= 0f || alpha <= 0.01f) {
-            return;
-        }
-        float dx = (float) (line.x / length);
-        float dy = (float) (line.y / length);
-        float dz = (float) (line.z / length);
-        // 取一个与主线不平行的参考轴，叉出第一条侧向
+        if (length < 1.0e-4d || halfWidth <= 0f || alpha <= 0.01f) return false;
+        float dx = (float) (line.x / length), dy = (float) (line.y / length), dz = (float) (line.z / length);
         float ux = 0f, uy = 1f, uz = 0f;
-        if (Math.abs(dy) > 0.9f) {
-            ux = 1f;
-            uy = 0f;
-            uz = 0f;
-        }
-        float s1x = dy * uz - dz * uy;
-        float s1y = dz * ux - dx * uz;
-        float s1z = dx * uy - dy * ux;
+        if (Math.abs(dy) > 0.9f) { ux = 1f; uy = 0f; uz = 0f; }
+        float s1x = dy * uz - dz * uy, s1y = dz * ux - dx * uz, s1z = dx * uy - dy * ux;
         float s1len = (float) Math.sqrt(s1x * s1x + s1y * s1y + s1z * s1z);
-        if (s1len < 1.0e-4f) {
-            return;
-        }
-        s1x /= s1len;
-        s1y /= s1len;
-        s1z /= s1len;
-        // 第二条侧向 = 主线 × 第一条侧向
-        float s2x = s1y * dz - s1z * dy;
-        float s2y = s1z * dx - s1x * dz;
-        float s2z = s1x * dy - s1y * dx;
+        if (s1len < 1.0e-4f) return false;
+        s1x /= s1len; s1y /= s1len; s1z /= s1len;
+        float s2x = s1y * dz - s1z * dy, s2y = s1z * dx - s1x * dz, s2z = s1x * dy - s1y * dx;
         if (roll != 0f) {
-            // 两个侧向在"垂直于主线的平面"内转一个角 —— 十字光带滚起来就是绞丝
-            float cos = (float) Math.cos(roll);
-            float sin = (float) Math.sin(roll);
-            float r1x = s1x * cos + s2x * sin;
-            float r1y = s1y * cos + s2y * sin;
-            float r1z = s1z * cos + s2z * sin;
-            float r2x = s2x * cos - s1x * sin;
-            float r2y = s2y * cos - s1y * sin;
-            float r2z = s2z * cos - s1z * sin;
-            s1x = r1x;
-            s1y = r1y;
-            s1z = r1z;
-            s2x = r2x;
-            s2y = r2y;
-            s2z = r2z;
+            float cos = (float) Math.cos(roll), sin = (float) Math.sin(roll);
+            float r1x = s1x * cos + s2x * sin, r1y = s1y * cos + s2y * sin, r1z = s1z * cos + s2z * sin;
+            float r2x = s2x * cos - s1x * sin, r2y = s2y * cos - s1y * sin, r2z = s2z * cos - s1z * sin;
+            s1x = r1x; s1y = r1y; s1z = r1z; s2x = r2x; s2y = r2y; s2z = r2z;
         }
-
-        float half = (float) (length * 0.5d);
-        float fr = red(rgb);
-        float fg = green(rgb);
-        float fb = blue(rgb);
-        VertexConsumer consumer = buffers.getBuffer(EnergyRenderTypes.flow(texture));
-        poseStack.pushPose();
-        poseStack.translate(line.x * 0.5d, line.y * 0.5d, line.z * 0.5d);
-        Matrix4f matrix = poseStack.last().pose();
-        EnergyGeometry.texturedRibbon(consumer, matrix, dx, dy, dz, s1x, s1y, s1z,
-                half, halfWidth, alpha, fr, fg, fb);
-        EnergyGeometry.texturedRibbon(consumer, matrix, dx, dy, dz, s2x, s2y, s2z,
-                half, halfWidth, alpha, fr, fg, fb);
-        poseStack.popPose();
+        final float ax = s1x, ay = s1y, az = s1z, bx = s2x, by = s2y, bz = s2z;
+        float half = (float) (length * 0.5d), fr = red(rgb), fg = green(rgb), fb = blue(rgb);
+        return GeometryPass.tryEffect(pass, VisualMaterials.FLOW, texture, java.util.Map.of(), false, writer -> {
+            poseStack.pushPose();
+            poseStack.translate(line.x * 0.5d, line.y * 0.5d, line.z * 0.5d);
+            Matrix4f matrix = poseStack.last().pose();
+            EnergyGeometry.texturedRibbon(writer, matrix, dx, dy, dz, ax, ay, az, half, halfWidth, alpha, fr, fg, fb);
+            EnergyGeometry.texturedRibbon(writer, matrix, dx, dy, dz, bx, by, bz, half, halfWidth, alpha, fr, fg, fb);
+            poseStack.popPose();
+        });
     }
 
-    private static void paintWordModules(MultiBufferSource buffers, PoseStack poseStack, SpellVisual visual,
+    private static void paintWordModules(VisualRenderGraph.PassContext<VisualPipelineFrame> pass,
+            PoseStack poseStack, SpellVisual visual,
             Vec3 line, float time, float alpha, boolean staggered, Quaternionf billboard) {
         int nodes = Math.min(8, visual.slotWords().size());
+        SpellRuneAtlas.Batch glyphs = new SpellRuneAtlas.Batch();
         for (int i = 0; i < nodes; i++) {
             String word = visual.slotWords().get(i);
             if (word.isEmpty()) continue;
@@ -411,16 +362,18 @@ public final class SpellVisualPainter {
             poseStack.mulPose(billboard);
             float tilt = 5f * (float) Math.sin(time * 1.5f + i);
             poseStack.mulPose(Axis.ZP.rotationDegrees(tilt));
-            SpellCircleArt.glyph(net.minecraft.client.Minecraft.getInstance().font, buffers, poseStack,
-                    word, 0.12f, alpha * fade * 0.68f, wordInk(visual.slotInks(), i, visual.inkRgb()));
+            glyphs.add(poseStack.last().pose(), word, 0.12f,
+                    alpha * fade * 0.68f, wordInk(visual.slotInks(), i, visual.inkRgb()));
             poseStack.popPose();
         }
+        glyphs.draw(pass);
     }
 
-    public static void paintWordRing(PoseStack poseStack, MultiBufferSource buffers,
+    public static void paintWordRing(VisualRenderGraph.PassContext<VisualPipelineFrame> pass, PoseStack poseStack,
             java.util.List<String> words, java.util.List<String> inks, int fallbackInk,
             float radius, float height, float angle, float alpha, float reveal) {
         int count = Math.min(8, words.size());
+        SpellRuneAtlas.Batch glyphs = new SpellRuneAtlas.Batch();
         for (int slot = 0; slot < count; slot++) {
             String word = words.get(slot);
             if (word.isEmpty()) continue;
@@ -429,20 +382,15 @@ public final class SpellVisualPainter {
             poseStack.pushPose();
             poseStack.translate(Math.cos(radians) * radius, Math.sin(radians) * radius, 0.01f);
             poseStack.mulPose(Axis.ZP.rotationDegrees(angle + slot * 360f / count - 90f));
-            SpellCircleArt.glyph(net.minecraft.client.Minecraft.getInstance().font, buffers, poseStack,
-                    word, height, opacity, wordInk(inks, slot, fallbackInk));
+            glyphs.add(poseStack.last().pose(), word, height, opacity, wordInk(inks, slot, fallbackInk));
             poseStack.popPose();
         }
+        glyphs.draw(pass);
     }
 
     private static int wordInk(java.util.List<String> inks, int slot, int fallback) {
         var ink = slot < inks.size() ? MagicInkTable.get(inks.get(slot)) : null;
         return ink == null ? fallback : ink.rgb();
-    }
-
-    /** 便利重载：不额外压透明度 */
-    public static void paint(PoseStack poseStack, MultiBufferSource buffers, SpellVisual visual, float time) {
-        paint(poseStack, buffers, visual, time, 1f);
     }
 
     /**
@@ -451,7 +399,7 @@ public final class SpellVisualPainter {
      * <p>每个分支都只做两件事：<b>挑零件</b> + <b>给参数</b>。
      * 零件的实现全在 {@link EnergyGeometry}，因此这里永远不会长成"一堆画法"。
      */
-    private static void paintForm(VertexConsumer consumer, PoseStack poseStack, String effectId, SpellVisualSpecs.Form form,
+    private static void paintForm(EnergyGeometry.Sink consumer, PoseStack poseStack, String effectId, SpellVisualSpecs.Form form,
             float time, float size, float alpha, float complexity, float pulseRate, int color, float geometryDetail) {
         float r = red(color);
         float g = green(color);

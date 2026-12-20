@@ -27,6 +27,7 @@ import java.util.Objects;
 public final class VisualMaterials extends SimpleJsonResourceReloadListener {
     public static final ResourceLocation EMISSIVE = new ResourceLocation(VisualLibrary.NAMESPACE, "emissive");
     public static final ResourceLocation GLOW = new ResourceLocation(VisualLibrary.NAMESPACE, "glow");
+    public static final ResourceLocation GLOW_ALPHA = new ResourceLocation(VisualLibrary.NAMESPACE, "glow_alpha");
     public static final ResourceLocation FLOW = new ResourceLocation(VisualLibrary.NAMESPACE, "flow");
     public static final ResourceLocation FLOW_ACCENT = new ResourceLocation(VisualLibrary.NAMESPACE, "flow_accent");
     public static final ResourceLocation PULSE_FRONT = new ResourceLocation(VisualLibrary.NAMESPACE, "pulse_front");
@@ -49,6 +50,7 @@ public final class VisualMaterials extends SimpleJsonResourceReloadListener {
     static {
         register(EMISSIVE, new VisualMaterial(VisualMaterial.Pipeline.EMISSIVE_ALPHA, ClientVisualShaders.ENERGY, Map.of()));
         register(GLOW, new VisualMaterial(VisualMaterial.Pipeline.ENERGY_ADDITIVE, ClientVisualShaders.ENERGY, Map.of()));
+        register(GLOW_ALPHA, new VisualMaterial(VisualMaterial.Pipeline.SHADER_ALPHA, ClientVisualShaders.ENERGY, Map.of()));
         register(FLOW, new VisualMaterial(VisualMaterial.Pipeline.ENERGY_ADDITIVE, ClientVisualShaders.ENERGY,
                 Map.of("FlowSpeed", 0.85f, "PulseStrength", 0.44f, "EdgeSoftness", 0.4f)));
         register(FLOW_ACCENT, new VisualMaterial(VisualMaterial.Pipeline.ENERGY_ADDITIVE, ClientVisualShaders.ENERGY,

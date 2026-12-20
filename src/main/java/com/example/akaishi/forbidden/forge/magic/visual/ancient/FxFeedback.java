@@ -8,14 +8,14 @@ import com.example.akaishi.forbidden.magic.table.MagicInkTable;
 import com.example.akaishi.forbidden.magic.table.MagicSource;
 import com.example.akaishi.forbidden.wand.WandItem;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.world.entity.LivingEntity;
-import com.example.akaishi.forbidden.visual.api.client.render.PostCompositeLayer;
+import com.example.akaishi.forbidden.visual.api.client.pipeline.VisualPipelineFrame;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
+import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 
-public final class FxFeedback implements AncientFxDirector.Effect {
+public final class FxFeedback implements AncientFxDirector.GraphEffect {
     private AncientSpellFx commit;
     private LivingEntity caster;
     private ItemStack held;
@@ -52,7 +52,7 @@ public final class FxFeedback implements AncientFxDirector.Effect {
                     ? capture(owner.getItemInHand(event.hand()), event) : null;
         }
 
-        Vec3 sample(ClientLevel level, AncientSpellFx event, PostCompositeLayer.Frame frame) {
+        Vec3 sample(ClientLevel level, AncientSpellFx event, VisualPipelineFrame frame) {
             if (!(level.getEntity(event.casterId()) instanceof LivingEntity owner) || !owner.isAlive()
                     || !matches(owner.getItemInHand(event.hand()), event)) return null;
             return outlet(level, owner, event, frame);
@@ -72,14 +72,14 @@ public final class FxFeedback implements AncientFxDirector.Effect {
     }
 
     /** A projectile can outlive its owner or wand. Only take off from a matching hand. */
-    public static Vec3 launchOutlet(ClientLevel level, AncientSpellFx event, PostCompositeLayer.Frame frame) {
+    public static Vec3 launchOutlet(ClientLevel level, AncientSpellFx event, VisualPipelineFrame frame) {
         if (!(level.getEntity(event.casterId()) instanceof LivingEntity owner) || !owner.isAlive()
                 || Assembly.capture(owner.getItemInHand(event.hand()), event) == null) return null;
         return outlet(level, owner, event, frame);
     }
 
     private static Vec3 outlet(ClientLevel level, LivingEntity caster, AncientSpellFx commit,
-                               PostCompositeLayer.Frame frame) {
+                               VisualPipelineFrame frame) {
         return WandTipEffects.worldCrystalTip(level, caster.getUUID(), commit.hand(), frame.poseStack(),
                 frame.projection(), frame.camera().getPosition(), frame.partialTick());
     }
@@ -103,14 +103,13 @@ public final class FxFeedback implements AncientFxDirector.Effect {
         return assembly.matches(held, commit);
     }
 
-    @Override public void render(ClientLevel level, PostCompositeLayer.Frame frame, MultiBufferSource.BufferSource buffers) {
+    @Override public void render(ClientLevel level, VisualPipelineFrame frame, AncientPass pass) {
         float age = level.getGameTime() - commit.worldTick() + frame.partialTick();
         if (age < 0 || age >= 7.5f || caster == null || !caster.isAlive()) return;
         ItemStack current = caster.getItemInHand(commit.hand());
         if (current != held && !assembly.matches(current, commit)) return;
         float detail = ClientVisualBudget.detailScale(level, caster.position());
         if (detail <= 0) return;
-        var pose = frame.poseStack();
         var eye = frame.camera().getPosition();
         Vec3 anchor = outlet(level, caster, commit, frame);
         if (anchor == null) return;
@@ -119,19 +118,20 @@ public final class FxFeedback implements AncientFxDirector.Effect {
         if (distance < .08f) return;
         var look = caster.getViewVector(frame.partialTick());
         var up = caster.getUpVector(frame.partialTick());
-        pose.translate(relative.x, relative.y, relative.z);
-        pose.mulPose(new Quaternionf().lookAlong((float) look.x, (float) look.y, (float) look.z,
-                (float) up.x, (float) up.y, (float) up.z).conjugate());
+        Matrix4f pose = new Matrix4f(frame.poseStack().last().pose())
+                .translate((float) relative.x, (float) relative.y, (float) relative.z)
+                .rotate(new Quaternionf().lookAlong((float) look.x, (float) look.y, (float) look.z,
+                        (float) up.x, (float) up.y, (float) up.z).conjugate());
         AncientOutlet outlet = AncientOutlet.of(commit.spell());
         if (outlet == AncientOutlet.FORK) {
             float radius = Math.min(.45f, .161f * distance);
-            pose.scale(radius, radius, radius);
-            AncientOutlet.release(buffers, pose, age, detail, material);
+            Matrix4f forkPose = new Matrix4f(pose).scale(radius, radius, radius);
+            pass.glass(out -> AncientOutlet.release(out, forkPose, age, detail, material));
             return;
         }
         float scale = Math.min(.255f + commit.spell().tier() * .032f,
                 (.122f + .009f * commit.spell().tier()) * distance);
-        pose.scale(scale, scale, scale);
-        outlet.paint(buffers, pose.last().pose(), commit.spell(), age, detail, ink, material);
+        Matrix4f paintPose = new Matrix4f(pose).scale(scale, scale, scale);
+        pass.glass(out -> outlet.paint(out, paintPose, commit.spell(), age, detail, ink, material));
     }
 }

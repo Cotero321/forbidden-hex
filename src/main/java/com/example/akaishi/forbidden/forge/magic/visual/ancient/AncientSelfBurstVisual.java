@@ -1,27 +1,19 @@
 package com.example.akaishi.forbidden.forge.magic.visual.ancient;
 
 import com.example.akaishi.forbidden.forge.client.visual.ForbiddenVisualMaterials;
-import com.example.akaishi.forbidden.forge.client.visual.ForbiddenVisualShaders;
 import com.example.akaishi.forbidden.magic.ancient.AncientFields.Cue;
 import com.example.akaishi.forbidden.magic.ancient.AncientSpellFx;
 import com.example.akaishi.forbidden.magic.particle.AkaishiMagicParticles;
 import com.example.akaishi.forbidden.magic.table.MagicInkTable;
 import com.example.akaishi.forbidden.magic.visual.SpellCarrierForm;
-import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.example.akaishi.forbidden.visual.api.client.ClientVisualBudget;
 import com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry;
-import com.example.akaishi.forbidden.visual.api.client.render.ClientVisualShaders;
-import com.example.akaishi.forbidden.visual.api.client.render.EnergyRenderTypes;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
-import com.example.akaishi.forbidden.visual.api.client.render.PostCompositeLayer;
+import com.example.akaishi.forbidden.visual.api.client.pipeline.VisualPipelineFrame;
 import org.joml.Matrix4f;
 
 import java.util.Random;
@@ -37,12 +29,11 @@ import java.util.Random;
  * 回退：着色器不可用时调用原 {@link AncientActionRecipes#paint}，画面同第01轮前；余烬两条路径相同。
  * 预算：细节 ≤ .5 流痕 6 道、无焦痕；&lt; .72 热壳网格减半；余烬同第01轮前。
  */
-final class AncientSelfBurstVisual implements AncientFxDirector.Effect {
+final class AncientSelfBurstVisual implements AncientFxDirector.GraphEffect {
     private static final int SCORCH = 0x2A1510;
     private static final int WHITE_HOT = 0xFFE6C8;
     private static final float CHARGE = 3f, RING = 6f, SHELL = 8f, SCORCH_TICKS = 12f;
     private static final int LIFE = 16;
-    private static final int FALLBACK_LIFE = 12;
     private static final float RING_UV = .92f;
     private static final float MIN_ANGLE = .0045f;
 
@@ -88,7 +79,7 @@ final class AncientSelfBurstVisual implements AncientFxDirector.Effect {
     }
 
     @Override
-    public void render(ClientLevel level, PostCompositeLayer.Frame frame, MultiBufferSource.BufferSource buffers) {
+    public void render(ClientLevel level, VisualPipelineFrame frame, AncientPass pass) {
         if (event == null) return;
         float partial = frame.partialTick();
         float age = (float) (level.getGameTime() - event.worldTick()) + partial;
@@ -96,33 +87,24 @@ final class AncientSelfBurstVisual implements AncientFxDirector.Effect {
         Vec3 camera = frame.camera().getPosition();
         float detail = ClientVisualBudget.detailScale(level, event.nearest(camera));
         if (detail <= 0) return;
-        boolean custom = ClientVisualShaders.available(ForbiddenVisualShaders.SELF_BURST);
-        PoseStack pose = frame.poseStack();
         Vec3 feet = event.a();
-        if (!custom) {
-            if (age >= FALLBACK_LIFE) return;
-            pose.pushPose();
-            try {
-                pose.translate(feet.x - camera.x, feet.y - camera.y, feet.z - camera.z);
-                var brush = new AncientFieldBrush(pose, buffers, ink, detail, frame.camera().rotation());
-                AncientActionRecipes.paint(brush, event, Cue.ACTION, age, Vec3.ZERO, event.b().subtract(feet));
-            } finally {
-                pose.popPose();
-            }
-            return;
-        }
         boolean firstPerson = false;
         if (level.getEntity(event.casterId()) instanceof LivingEntity caster) {
             var minecraft = Minecraft.getInstance();
             firstPerson = caster == minecraft.player && minecraft.options.getCameraType().isFirstPerson();
         }
         float self = firstPerson ? .3f : 1f;
-        Matrix4f view = new Matrix4f(pose.last().pose());
+        Matrix4f view = new Matrix4f(frame.poseStack().last().pose());
         float radius = event.p0();
         Vec3 center = feet.add(0, .65, 0);
         float spin = (float) (event.instance() * .41);
         if (age < CHARGE) {
-            converge(frame, buffers, view, camera, feet, center, age, self, detail);
+            pass.material(ForbiddenVisualMaterials.BURST_STREAK,
+                    out -> converge(out, view, camera, feet, center, age, self, detail));
+            pass.material(ForbiddenVisualMaterials.BURST_CORE,
+                    out -> billboard(out, view, frame.camera().rotation(), camera, center,
+                            .15f + .3f * smooth(age / CHARGE), (.4f + .4f * smooth(age / CHARGE))
+                                    * near(center, camera) * self, ink));
             return;
         }
         float t = age - CHARGE;
@@ -130,33 +112,37 @@ final class AncientSelfBurstVisual implements AncientFxDirector.Effect {
         // 1) 焦痕（非加色）先画，加色层叠在上面。
         if (detail > .5f) {
             float scorch = .6f * (1 - smooth((t - 4) / (SCORCH_TICKS - 4)));
-            groundQuad(buffers.getBuffer(material(ForbiddenVisualMaterials.BURST_SCORCH)), view, camera,
-                    feet.add(0, .04, 0), radius * (.3f + .6f * smooth(t / RING)) / RING_UV, spin, scorch, SCORCH);
+            pass.material(ForbiddenVisualMaterials.BURST_SCORCH, out -> groundQuad(out, view, camera,
+                    feet.add(0, .04, 0), radius * (.3f + .6f * smooth(t / RING)) / RING_UV, spin, scorch, SCORCH));
         }
         // 2) 地面冲击环 .3R→R，6t 内淡出。
-        groundQuad(buffers.getBuffer(material(ForbiddenVisualMaterials.BURST_RING)), view, camera,
-                feet.add(0, .07, 0), radius * reach / RING_UV, spin, .85f * (1 - smooth((t - 2) / 4f)), ink);
+        pass.material(ForbiddenVisualMaterials.BURST_RING, out -> groundQuad(out, view, camera,
+                feet.add(0, .07, 0), radius * reach / RING_UV, spin,
+                .85f * (1 - smooth((t - 2) / 4f)), ink));
         // 3) 半球热浪壳 r 5 / h 3，alpha .3→0，8t。
         if (t < SHELL) {
             float grow = .25f + .75f * smooth(t / 4f);
-            shell(buffers.getBuffer(material(ForbiddenVisualMaterials.BURST_SHELL)), view, camera, feet,
+            pass.facets(out -> AncientCinder.rupture(AncientInlay.at(out, view, camera, feet, detail),
+                    radius * grow, t / SHELL, event.instance(), self));
+            pass.material(ForbiddenVisualMaterials.BURST_SHELL, out -> shell(out, view, camera, feet,
                     radius * grow, 3f * grow, .3f * (1 - t / SHELL) * self, detail < .72f ? 16 : 28,
-                    detail < .72f ? 4 : 7, ink);
+                    detail < .72f ? 4 : 7, ink));
         }
         // 4) 核闪 3t；不铺满屏幕。
-        if (t < 3) billboard(pose, frame, buffers, ForbiddenVisualMaterials.BURST_CORE, center,
-                .9f * (.6f + .4f * smooth(t)), .8f * (1 - t / 3) * near(center, camera) * self, mix(ink, WHITE_HOT, .4f));
+        if (t < 3) pass.material(ForbiddenVisualMaterials.BURST_CORE,
+                out -> billboard(out, view, frame.camera().rotation(), camera, center,
+                        .9f * (.6f + .4f * smooth(t)), .8f * (1 - t / 3) * near(center, camera) * self,
+                        mix(ink, WHITE_HOT, .4f)));
     }
 
     // ==================== 收缩 ====================
 
-    private void converge(PostCompositeLayer.Frame frame, MultiBufferSource buffers, Matrix4f view, Vec3 camera,
+    private void converge(EnergyGeometry.Sink out, Matrix4f view, Vec3 camera,
                           Vec3 feet, Vec3 center, float age, float self, float detail) {
         float s = smooth(age / CHARGE);
         float a = .85f * smooth(age / .6f);
         int count = detail <= .5f ? 6 : 12;
         Vec3 base = feet.add(0, .6, 0);
-        VertexConsumer out = buffers.getBuffer(material(ForbiddenVisualMaterials.BURST_STREAK));
         for (int index = 0; index < count; index++) {
             double angle = index * 2 * Math.PI / count + event.instance() * .3;
             Vec3 dir = new Vec3(Math.cos(angle), 0, Math.sin(angle));
@@ -165,14 +151,13 @@ final class AncientSelfBurstVisual implements AncientFxDirector.Effect {
             Vec3[] points = {base.add(dir.scale(tail)), base.add(dir.scale((tail + head) / 2)), base.add(dir.scale(head))};
             ribbon(out, view, camera, points, new float[]{0, .5f * a, a}, .06f, ink);
         }
-        billboard(frame.poseStack(), frame, buffers, ForbiddenVisualMaterials.BURST_CORE, center, .15f + .3f * s,
-                (.4f + .4f * s) * near(center, camera) * self, ink);
+        // The core is submitted by the caller in its own material batch.
     }
 
     // ==================== 几何 ====================
 
     /** 半球壳：U 绕圈 0..8（整数周期），V 仰角 0..1；alpha 按菲涅尔（边亮、正对视线淡）与近相机淡出。 */
-    private static void shell(VertexConsumer out, Matrix4f view, Vec3 camera, Vec3 feet, float radius, float height,
+    private static void shell(EnergyGeometry.Sink out, Matrix4f view, Vec3 camera, Vec3 feet, float radius, float height,
                               float alpha, int segments, int rings, int rgb) {
         if (alpha <= .005f || radius <= .05f) return;
         Vec3[][] points = new Vec3[segments + 1][rings + 1];
@@ -203,7 +188,7 @@ final class AncientSelfBurstVisual implements AncientFxDirector.Effect {
         }
     }
 
-    private static void groundQuad(VertexConsumer out, Matrix4f view, Vec3 camera, Vec3 center, float half, float spin,
+    private static void groundQuad(EnergyGeometry.Sink out, Matrix4f view, Vec3 camera, Vec3 center, float half, float spin,
                                    float alpha, int rgb) {
         if (half <= .01f || alpha <= .005f) return;
         Vec3 ex = new Vec3(Math.cos(spin), 0, Math.sin(spin)).scale(half);
@@ -214,20 +199,17 @@ final class AncientSelfBurstVisual implements AncientFxDirector.Effect {
         emit(out, view, camera, center.subtract(ex).add(ez), 0, 1, rgb, alpha);
     }
 
-    private static void billboard(PoseStack pose, PostCompositeLayer.Frame frame, MultiBufferSource buffers,
-                                  ResourceLocation id, Vec3 at, float size, float alpha, int rgb) {
+    private static void billboard(EnergyGeometry.Sink out, Matrix4f view, org.joml.Quaternionf cameraRotation,
+                                  Vec3 camera, Vec3 at, float size, float alpha, int rgb) {
         if (size <= .01f || alpha <= .005f) return;
-        Vec3 camera = frame.camera().getPosition();
-        pose.pushPose();
-        pose.translate(at.x - camera.x, at.y - camera.y, at.z - camera.z);
-        pose.mulPose(frame.camera().rotation());
-        EnergyGeometry.texturedQuad(buffers.getBuffer(material(id)), pose.last().pose(), size, Mth.clamp(alpha, 0, 1),
+        Matrix4f matrix = new Matrix4f(view).translate((float) (at.x - camera.x), (float) (at.y - camera.y),
+                (float) (at.z - camera.z)).rotate(cameraRotation);
+        EnergyGeometry.texturedQuad(out, matrix, size, Mth.clamp(alpha, 0, 1),
                 red(rgb), green(rgb), blue(rgb));
-        pose.popPose();
     }
 
     /** 面向相机的条带，逐点 alpha；U = 沿线米数，V = 横向 0..1；远处不细于约 1 像素。 */
-    private static void ribbon(VertexConsumer out, Matrix4f view, Vec3 camera, Vec3[] points, float[] alphas,
+    private static void ribbon(EnergyGeometry.Sink out, Matrix4f view, Vec3 camera, Vec3[] points, float[] alphas,
                                float width, int rgb) {
         int n = points.length - 1;
         Vec3 previous = null, previousSide = null;
@@ -255,11 +237,7 @@ final class AncientSelfBurstVisual implements AncientFxDirector.Effect {
         }
     }
 
-    private static RenderType material(ResourceLocation id) {
-        return EnergyRenderTypes.material(id, EnergyGeometry.WHITE);
-    }
-
-    private static void emit(VertexConsumer out, Matrix4f view, Vec3 camera, Vec3 point, float u, float v, int rgb,
+    private static void emit(EnergyGeometry.Sink out, Matrix4f view, Vec3 camera, Vec3 point, float u, float v, int rgb,
                              float alpha) {
         EnergyGeometry.vertex(out, view, (float) (point.x - camera.x), (float) (point.y - camera.y),
                 (float) (point.z - camera.z), u, v, red(rgb), green(rgb), blue(rgb), Mth.clamp(alpha, 0, 1));

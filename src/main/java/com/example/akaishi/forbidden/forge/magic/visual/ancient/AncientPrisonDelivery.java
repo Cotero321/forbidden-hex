@@ -1,9 +1,9 @@
 package com.example.akaishi.forbidden.forge.magic.visual.ancient;
 
 import com.example.akaishi.forbidden.magic.ancient.AncientSpellFx;
+import com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry;
 import com.example.akaishi.forbidden.visual.api.math.FxEnvelope;
 import com.example.akaishi.forbidden.visual.api.trail.VisualTrail;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 
@@ -22,11 +22,14 @@ final class AncientPrisonDelivery {
         float open = hit ? FxEnvelope.smooth(elapsed / 6) : 0;
         float alpha = 1 - open;
         if (alpha < .005f || near < .01f) return;
-        var out = AncientPrism.glass(brush.buffers);
-        Matrix4f view = brush.pose.last().pose();
+        Matrix4f view = brush.matrix();
+        Vec3 p = center.subtract(event.a());
+        AncientDread.prison(AncientInlay.local(brush.sink(), view, brush.detail), p,
+                event.b().subtract(event.a()).normalize(), near * (1 + open), open,
+                (event.p0() + elapsed) * .21f + open * .57f, alpha);
+        EnergyGeometry.Sink out = brush.sink();
         if (event.phase() == AncientSpellFx.Phase.UPDATE)
             wake(out, view, event, trail, launch, center, camera, elapsed);
-        Vec3 p = center.subtract(event.a());
         Matrix4f face = new Matrix4f(view).translate((float) p.x, (float) p.y, (float) p.z).rotate(brush.facing)
                 .rotateZ((event.p0() + elapsed) * .21f + open * .57f);
         float scale = near * (1 + open);
@@ -37,10 +40,11 @@ final class AncientPrisonDelivery {
             Matrix4f hook = new Matrix4f(face).rotateZ(i * 6.2831855f / hooks).translate(0, radius, .009f * near);
             AncientPrism.CROOK.stamp(out, hook, .122f * scale, alpha, i % 3 == 0 ? GOLD : PALE);
         }
-        AncientPrism.STAR.stamp(out, face.translate(0, 0, .016f * near), (.075f + open * .34f) * near, alpha, GOLD);
+        AncientPrism.STAR.stamp(out, new Matrix4f(face).translate(0, 0, .016f * near),
+                (.075f + open * .34f) * near, alpha, GOLD);
     }
 
-    private static void wake(VertexConsumer out, Matrix4f view, AncientSpellFx event, VisualTrail trail,
+    private static void wake(EnergyGeometry.Sink out, Matrix4f view, AncientSpellFx event, VisualTrail trail,
                              Vec3 launch, Vec3 head, Vec3 camera, float elapsed) {
         float fade = AncientBoltClock.rootFade(event, launch, elapsed);
         Vec3 prev = fade > 0 ? launch : null;

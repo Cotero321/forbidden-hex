@@ -4,12 +4,10 @@ import com.example.akaishi.forbidden.magic.visual.SpellCircleAnimation;
 import com.example.akaishi.forbidden.magic.visual.SpellCircleLayers;
 import com.example.akaishi.forbidden.magic.visual.SpellVisual;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
-import net.minecraft.client.renderer.MultiBufferSource;
 import org.joml.Matrix4f;
 import com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry;
-import com.example.akaishi.forbidden.visual.api.client.render.EnergyRenderTypes;
+import com.example.akaishi.forbidden.visual.api.client.render.VisualMaterials;
 
 /** Draws the four fixed physical-slot layers as an animated 3D spell circle. */
 public final class SpellCircleLayerPainter {
@@ -18,12 +16,12 @@ public final class SpellCircleLayerPainter {
     private SpellCircleLayerPainter() {
     }
 
-    public static void paint(PoseStack poseStack, MultiBufferSource buffers, SpellVisual visual,
+    public static void paint(PoseStack poseStack, SpellCircleGeometryBatch batch, SpellVisual visual,
             SpellCircleLayers layers, float time, float alpha, float progress,
             float detail, boolean ground, float baseRadius) {
         if (visual == null || layers == null || alpha <= 0.005f || detail <= 0f) return;
-        SpellCircleArt.foundation(poseStack, buffers, visual, time, alpha, progress, detail, ground, baseRadius);
-        VertexConsumer consumer = buffers.getBuffer(EnergyRenderTypes.glow(EnergyGeometry.WHITE));
+        SpellCircleArt.foundation(poseStack, batch, visual, time, alpha, progress, detail, ground, baseRadius);
+        EnergyGeometry.Sink consumer = batch.sink(VisualMaterials.GLOW, EnergyGeometry.WHITE);
         float radiusScale = Math.max(0.1f, baseRadius) / 1.08f;
         int segments = Math.max(16, Math.round(SEGMENTS * detail));
 
@@ -68,13 +66,13 @@ public final class SpellCircleLayerPainter {
         if (detail > 0.72f) {
             paintConnectors(poseStack, consumer, visual, time, alpha, baseRadius, progress, ground);
             float outerProgress = SpellCircleAnimation.layerProgress(0, progress);
-            paintPulse(buffers, poseStack, visual, time, alpha * outerProgress,
+            paintPulse(batch.sink(VisualMaterials.GLOW, SpellVfx.RING_PULSE), poseStack, visual,
+                    time, alpha * outerProgress,
                     radiusScale * (0.3f + 0.7f * outerProgress));
         }
-        SpellCircleArt.glyphs(poseStack, buffers, layers, time, alpha, progress, detail, ground, baseRadius);
     }
 
-    private static void paintSlots(VertexConsumer consumer, Matrix4f matrix, SpellCircleLayers.Layer layer,
+    private static void paintSlots(EnergyGeometry.Sink consumer, Matrix4f matrix, SpellCircleLayers.Layer layer,
             float radius, float alpha, int segments) {
         for (int slot = 0; slot < SpellCircleLayers.SLOTS_PER_LAYER; slot++) {
             var data = layer.slot(slot);
@@ -88,7 +86,7 @@ public final class SpellCircleLayerPainter {
         }
     }
 
-    private static void paintConnectors(PoseStack poseStack, VertexConsumer consumer, SpellVisual visual,
+    private static void paintConnectors(PoseStack poseStack, EnergyGeometry.Sink consumer, SpellVisual visual,
             float time, float alpha, float baseRadius, float progress, boolean ground) {
         float red = SpellVisualPainter.red(visual.sourceRgb());
         float green = SpellVisualPainter.green(visual.sourceRgb());
@@ -135,14 +133,13 @@ public final class SpellCircleLayerPainter {
         }
     }
 
-    private static void paintPulse(MultiBufferSource buffers, PoseStack poseStack, SpellVisual visual,
+    private static void paintPulse(EnergyGeometry.Sink pulse, PoseStack poseStack, SpellVisual visual,
             float time, float alpha, float radius) {
         float phase = (time * 0.32f * visual.body().pulseMul()) % 1f;
         float pulseRadius = radius * (0.28f + phase * 0.76f);
         float pulseAlpha = alpha * SpellCircleAnimation.smooth(phase / 0.18f)
                 * SpellCircleAnimation.smooth((1f - phase) / 0.70f) * 0.38f;
         if (pulseAlpha <= 0.01f) return;
-        VertexConsumer pulse = buffers.getBuffer(EnergyRenderTypes.glow(SpellVfx.RING_PULSE));
         poseStack.pushPose();
         poseStack.mulPose(Axis.ZP.rotationDegrees(-time * 64f));
         EnergyGeometry.texturedQuad(pulse, poseStack.last().pose(), pulseRadius,

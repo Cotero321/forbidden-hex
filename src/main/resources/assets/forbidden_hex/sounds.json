@@ -1355,5 +1355,14 @@
   "ritual.backlash": {"subtitle": "subtitles.forbidden_hex.ritual.backlash", "sounds": [{"name": "forbidden_hex:ancient_spell/counter_sigil_spent", "attenuation_distance": 24}]},
   "equipment.witch_oven_finish": {"subtitle": "subtitles.forbidden_hex.equipment.witch_oven_finish", "sounds": ["forbidden_hex:equipment/distiller_finish"]},
   "chimera.sfx.orb_impact": {"subtitle": "subtitles.forbidden_hex.chimera.sfx.orb_impact", "sounds": ["forbidden_hex:chimera/sfx/wolf_bite"]},
-  "agaitolos.sfx.shift_arrive": {"subtitle": "subtitles.forbidden_hex.agaitolos.sfx.shift_arrive", "sounds": ["forbidden_hex:agaitolos/sfx/entrance_step_a"]}
+  "agaitolos.sfx.shift_arrive": {"subtitle": "subtitles.forbidden_hex.agaitolos.sfx.shift_arrive", "sounds": ["forbidden_hex:agaitolos/sfx/entrance_step_a"]},
+  "ui.inscription.write": {"subtitle": "subtitles.forbidden_hex.ui.inscription.write", "sounds": [{"name": "forbidden_hex:equipment.manual_crusher_work", "type": "event", "volume": 0.6, "pitch": 1.15}]},
+  "ui.inscription.erase": {"subtitle": "subtitles.forbidden_hex.ui.inscription.erase", "sounds": [{"name": "forbidden_hex:equipment.crusher_finish", "type": "event", "volume": 0.65, "pitch": 1.1}]},
+  "ui.inscription.clear": {"subtitle": "subtitles.forbidden_hex.ui.inscription.clear", "sounds": [{"name": "forbidden_hex:equipment.distiller_finish", "type": "event", "volume": 0.6}]},
+  "ui.inscription.engrave": {"subtitle": "subtitles.forbidden_hex.ui.inscription.engrave", "sounds": [{"name": "forbidden_hex:ritual.stage_surge", "type": "event", "volume": 0.3, "pitch": 1.1}]},
+  "ui.inscription.reopen": {"subtitle": "subtitles.forbidden_hex.ui.inscription.reopen", "sounds": [{"name": "forbidden_hex:ritual.stage_charge", "type": "event", "volume": 0.7, "pitch": 0.9}]},
+  "ui.wand.socket": {"subtitle": "subtitles.forbidden_hex.ui.wand.socket", "sounds": [{"name": "forbidden_hex:equipment.activation_infuser_start", "type": "event", "volume": 0.55, "pitch": 1.2}]},
+  "ui.wand.swap": {"subtitle": "subtitles.forbidden_hex.ui.wand.swap", "sounds": [{"name": "forbidden_hex:equipment.activation_infuser_finish", "type": "event", "volume": 0.6, "pitch": 1.15}]},
+  "ui.wand.unsocket": {"subtitle": "subtitles.forbidden_hex.ui.wand.unsocket", "sounds": [{"name": "forbidden_hex:equipment.source_distiller_start", "type": "event", "volume": 0.5, "pitch": 0.8}]},
+  "ui.word.reject": {"subtitle": "subtitles.forbidden_hex.ui.word.reject", "sounds": [{"name": "forbidden_hex:ritual.backlash", "type": "event", "volume": 0.75, "pitch": 0.65}]}
 }

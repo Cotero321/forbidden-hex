@@ -1,27 +1,18 @@
 package com.example.akaishi.forbidden.forge.magic.visual.ancient;
 
 import com.example.akaishi.forbidden.forge.client.visual.ForbiddenVisualMaterials;
-import com.example.akaishi.forbidden.forge.client.visual.ForbiddenVisualShaders;
-import com.example.akaishi.forbidden.forge.magic.visual.SpellVfx;
-import com.example.akaishi.forbidden.forge.magic.visual.SpellVisualPainter;
 import com.example.akaishi.forbidden.magic.ancient.AncientSpellFx;
 import com.example.akaishi.forbidden.magic.particle.AkaishiMagicParticles;
 import com.example.akaishi.forbidden.magic.table.MagicInkTable;
 import com.example.akaishi.forbidden.magic.visual.SpellCarrierForm;
-import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.example.akaishi.forbidden.visual.api.client.ClientVisualBudget;
 import com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry;
-import com.example.akaishi.forbidden.visual.api.client.geometry.VolumeGeometry;
-import com.example.akaishi.forbidden.visual.api.client.render.ClientVisualShaders;
-import com.example.akaishi.forbidden.visual.api.client.render.EnergyRenderTypes;
 import com.example.akaishi.forbidden.visual.api.math.FxEnvelope;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
-import com.example.akaishi.forbidden.visual.api.client.render.PostCompositeLayer;
+import com.example.akaishi.forbidden.visual.api.client.pipeline.VisualPipelineFrame;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 
@@ -31,12 +22,11 @@ import org.joml.Quaternionf;
  * <p>层次：着色器束体（亮芯 + 撕裂束鞘 + 外流亮纹，每次脉冲一道前沿）→ 双螺旋细丝 → 杖端法印 → 命中瓦解点。
  * 束体只读服务端 PULSE 的起止点、命中标记与 12° 转向结果，不自行推算命中或伤害。
  *
- * <p>回退：{@link ClientVisualShaders#available} 已包含光影状态、能量着色器开关与资源加载检查；
  * 不可用时束体回到原版双层管体，法印与命中点改用原版发光几何，螺旋两条路径共用原版发光条带。
  *
  * <p>预算：细节 ≤ .5 只留束体、法印、命中点；&lt; .72 螺旋只画一条；碎屑与沿束光点按细节减半或省略。
  */
-final class AncientDisintegrationVisual implements AncientFxDirector.Effect {
+final class AncientDisintegrationVisual implements AncientFxDirector.GraphEffect {
     private static final int HOT = 0xF2EEFF;
     private static final int WHITE = 0xFFFFFF;
     private static final Vec3 UP = new Vec3(0, 1, 0);
@@ -116,7 +106,7 @@ final class AncientDisintegrationVisual implements AncientFxDirector.Effect {
     private long expiry() { return Math.min(stop, pulse.worldTick() + (int) pulse.p0() + 2); }
 
     @Override
-    public void render(ClientLevel level, PostCompositeLayer.Frame frame, MultiBufferSource.BufferSource buffers) {
+    public void render(ClientLevel level, VisualPipelineFrame frame, AncientPass pass) {
         if (pulse == null) return;
         float partial = frame.partialTick();
         double now = level.getGameTime() + partial;
@@ -126,7 +116,6 @@ final class AncientDisintegrationVisual implements AncientFxDirector.Effect {
         float detail = ClientVisualBudget.detailScale(level, pulse.nearest(camera));
         if (age < 0 || closing >= 1 || detail <= 0) return;
 
-        PoseStack pose = frame.poseStack();
         boolean feeding = stop == Long.MAX_VALUE && now < expiry();
         if (feeding) source = assembly == null ? null : assembly.sample(level, pulse, frame);
         if (source == null) return;
@@ -144,33 +133,27 @@ final class AncientDisintegrationVisual implements AncientFxDirector.Effect {
         float charge = Mth.clamp((pulses - 1) / (float) (MAX_PULSES - 1), 0, 1);
         float kick = 1 + .35f * (1 - FxEnvelope.smooth(age / 3f));
         float front = age / FRONT_TICKS;
-        boolean custom = ClientVisualShaders.available(ForbiddenVisualShaders.DISINTEGRATION_RAY);
         int body = mix(ink, HOT, .12f + .22f * charge);
         boolean contact = (pulse.flags() & 1) != 0;
-
-        pose.pushPose();
-        try {
-            Matrix4f view = pose.last().pose();
-            if (custom) {
-                beam(buffers, view, camera, source, delta, length, body, open, fade, charge, kick, front);
-            } else {
-                fallbackBeam(buffers, pose, camera, source, delta, axis, open * fade, kick, body);
-            }
-            if (detail > .5f) {
-                float radius = (.2f + .06f * charge) * open;
-                helix(buffers, view, camera, source, delta, length, now, .6f * fade * open, radius, detail);
-            }
-            float sigilSize = (firstPerson ? .2f : .34f) * open * fade * (1 + .08f * (float) Math.sin(now * .6));
-            sigil(buffers, pose, camera, source, axis, sigilSize, .85f * fade * open, now, custom);
-            if (feeding && contact) {
-                Vec3 toCamera = camera.subtract(tip);
-                Vec3 at = toCamera.lengthSqr() > 1e-4 ? tip.add(toCamera.normalize().scale(.12)) : tip;
-                float size = (.5f + .18f * charge) * fade;
-                float alpha = fade * (.6f + .4f * FxEnvelope.pop(age, 1, 3));
-                impact(buffers, pose, frame, camera, at, size, alpha, custom);
-            }
-        } finally {
-            pose.popPose();
+        Matrix4f view = new Matrix4f(frame.poseStack().last().pose());
+        pass.material(ForbiddenVisualMaterials.DISINTEGRATION_BEAM,
+                out -> beam(out, view, camera, source, delta, length, body, open, fade, charge, kick, front));
+        if (detail > .5f) {
+            float radius = (.2f + .06f * charge) * open;
+            pass.facets(out -> helix(out, view, camera, source, delta, length, now, .6f * fade * open, radius, detail));
+        }
+        float sigilSize = (firstPerson ? .2f : .34f) * open * fade * (1 + .08f * (float) Math.sin(now * .6));
+        pass.material(ForbiddenVisualMaterials.DISINTEGRATION_SIGIL,
+                out -> sigil(out, view, camera, source, axis, sigilSize, .85f * fade * open, now));
+        if (feeding && contact) {
+            pass.facets(out -> AncientTempest.unmake(AncientInlay.at(out, view, camera, tip, detail), axis,
+                    now - firstPulse, charge, open * fade, body));
+            Vec3 toCamera = camera.subtract(tip);
+            Vec3 at = toCamera.lengthSqr() > 1e-4 ? tip.add(toCamera.normalize().scale(.12)) : tip;
+            float size = (.5f + .18f * charge) * fade;
+            float alpha = fade * (.6f + .4f * FxEnvelope.pop(age, 1, 3));
+            pass.material(ForbiddenVisualMaterials.DISINTEGRATION_IMPACT,
+                    out -> impact(out, view, frame.camera().rotation(), camera, at, size, alpha));
         }
     }
 
@@ -190,10 +173,8 @@ final class AncientDisintegrationVisual implements AncientFxDirector.Effect {
 
     // ==================== 束体 ====================
 
-    private void beam(MultiBufferSource buffers, Matrix4f view, Vec3 camera, Vec3 source, Vec3 delta, double length,
+    private void beam(EnergyGeometry.Sink out, Matrix4f view, Vec3 camera, Vec3 source, Vec3 delta, double length,
                       int rgb, float open, float fade, float charge, float kick, float front) {
-        VertexConsumer out = buffers.getBuffer(
-                EnergyRenderTypes.material(ForbiddenVisualMaterials.DISINTEGRATION_BEAM, EnergyGeometry.WHITE));
         int steps = Mth.clamp(Mth.ceil(length / .4), 6, 80);
         float width = (1f + .3f * charge) * open * fade * (1 + .12f * (kick - 1));
         float base = .8f * fade * open;
@@ -203,33 +184,13 @@ final class AncientDisintegrationVisual implements AncientFxDirector.Effect {
                 t -> .15f * charge + frontGlow(t, front));
     }
 
-    /** 原版回退：与第01轮前相同的双层管体，加上蓄能变色。 */
-    private static void fallbackBeam(MultiBufferSource buffers, PoseStack pose, Vec3 camera, Vec3 source, Vec3 delta,
-                                     Vec3 axis, float scale, float kick, int rgb) {
-        Vec3 side = axis.cross(Math.abs(axis.y) < .97 ? UP : new Vec3(1, 0, 0)).normalize();
-        Vec3 up = axis.cross(side);
-        pose.pushPose();
-        Vec3 offset = source.subtract(camera);
-        pose.translate(offset.x, offset.y, offset.z);
-        float width = .5f;
-        tube(pose, buffers, delta, side, up, width * .8f * scale, width * scale, .6f, .65f * kick * scale, rgb);
-        tube(pose, buffers, delta, side, up, width * .2f * scale, width * .2f * scale, .6f, .82f * scale, 0xFAF7E6);
-        pose.popPose();
-    }
-
-    private static void tube(PoseStack pose, MultiBufferSource buffers, Vec3 end, Vec3 side, Vec3 up, float fromWidth,
-                             float toWidth, float thickness, float alpha, int color) {
-        VolumeGeometry.tube(buffers.getBuffer(EnergyRenderTypes.volume(true)), pose, Vec3.ZERO, end, side, side, up, up,
-                fromWidth, toWidth, thickness, alpha, alpha * .75f, color, AkaishiMagicParticles.photonRgb(color), true, true, true);
-    }
-
     private static float frontGlow(double t, float front) {
         return front <= 1.2f ? .85f * gauss(t, front, .07) : 0;
     }
 
     // ==================== 双螺旋 ====================
 
-    private void helix(MultiBufferSource buffers, Matrix4f view, Vec3 camera, Vec3 source, Vec3 delta, double length,
+    private void helix(EnergyGeometry.Sink out, Matrix4f view, Vec3 camera, Vec3 source, Vec3 delta, double length,
                        double now, float alpha, float radius, float detail) {
         if (alpha <= .01f || radius <= .005f) return;
         Vec3 axis = delta.scale(1 / length);
@@ -247,62 +208,40 @@ final class AncientDisintegrationVisual implements AncientFxDirector.Effect {
                 double taper = radius * smooth((float) (t * length / 1.2)) * smooth((float) ((1 - t) * length / .6));
                 return base.add(n1.scale(taper * Math.cos(theta))).add(n2.scale(taper * Math.sin(theta)));
             };
-            ribbon(buffers.getBuffer(EnergyGeometry.energyType()), view, camera, path, steps, .045f, rgb,
+            ribbon(out, view, camera, path, steps, .045f, rgb,
                     t -> alpha, t -> .25f);
         }
     }
 
     // ==================== 杖端法印 ====================
 
-    private void sigil(MultiBufferSource buffers, PoseStack pose, Vec3 camera, Vec3 at, Vec3 axis, float size,
-                       float alpha, double now, boolean custom) {
+    private void sigil(EnergyGeometry.Sink out, Matrix4f view, Vec3 camera, Vec3 at, Vec3 axis, float size,
+                       float alpha, double now) {
         if (size <= .01f || alpha <= .01f) return;
         // 盘面朝向相机所在的一侧，第三人称从背后看也是正面。
         Vec3 facing = axis.dot(camera.subtract(at)) >= 0 ? axis : axis.scale(-1);
-        pose.pushPose();
         Vec3 offset = at.subtract(camera);
-        pose.translate(offset.x, offset.y, offset.z);
-        pose.mulPose(new Quaternionf().rotationTo(0f, 0f, 1f, (float) facing.x, (float) facing.y, (float) facing.z));
-        pose.mulPose(new Quaternionf().rotationZ((float) (now * .09)));
-        Matrix4f matrix = pose.last().pose();
-        if (custom) {
-            EnergyGeometry.texturedQuad(buffers.getBuffer(
-                    EnergyRenderTypes.material(ForbiddenVisualMaterials.DISINTEGRATION_SIGIL, EnergyGeometry.WHITE)),
-                    matrix, size, alpha, red(ink), green(ink), blue(ink));
-        } else {
-            VertexConsumer out = buffers.getBuffer(EnergyGeometry.energyType());
-            EnergyGeometry.ringBand(out, matrix, size * .62f, size * .74f, 24, 0, 360, alpha * .8f, alpha * .8f,
-                    red(ink), green(ink), blue(ink));
-            EnergyGeometry.ringBand(out, matrix, size * .45f, size * .5f, 24, 0, 360, alpha * .5f, alpha * .5f,
-                    red(ink), green(ink), blue(ink));
-        }
-        pose.popPose();
+        Matrix4f matrix = new Matrix4f(view).translate((float) offset.x, (float) offset.y, (float) offset.z)
+                .rotate(new Quaternionf().rotationTo(0f, 0f, 1f, (float) facing.x, (float) facing.y, (float) facing.z))
+                .rotateZ((float) (now * .09));
+        EnergyGeometry.texturedQuad(out, matrix, size, alpha, red(ink), green(ink), blue(ink));
     }
 
     // ==================== 命中瓦解点 ====================
 
-    private void impact(MultiBufferSource buffers, PoseStack pose, PostCompositeLayer.Frame frame, Vec3 camera, Vec3 at,
-                        float size, float alpha, boolean custom) {
+    private void impact(EnergyGeometry.Sink out, Matrix4f view, Quaternionf cameraRotation, Vec3 camera, Vec3 at,
+                        float size, float alpha) {
         if (size <= .01f || alpha <= .01f) return;
-        pose.pushPose();
         Vec3 offset = at.subtract(camera);
-        pose.translate(offset.x, offset.y, offset.z);
-        if (custom) {
-            pose.mulPose(frame.camera().rotation());
-            EnergyGeometry.texturedQuad(buffers.getBuffer(
-                    EnergyRenderTypes.material(ForbiddenVisualMaterials.DISINTEGRATION_IMPACT, EnergyGeometry.WHITE)),
-                    pose.last().pose(), size, alpha, red(ink), green(ink), blue(ink));
-        } else {
-            SpellVisualPainter.flatQuad(buffers, pose, SpellVfx.RING_PULSE, frame.camera().rotation(),
-                    size * .8f, alpha * .75f, ink);
-        }
-        pose.popPose();
+        Matrix4f matrix = new Matrix4f(view).translate((float) offset.x, (float) offset.y, (float) offset.z)
+                .rotate(cameraRotation);
+        EnergyGeometry.texturedQuad(out, matrix, size, alpha, red(ink), green(ink), blue(ink));
     }
 
     // ==================== 条带与工具 ====================
 
     /** 面向相机的条带；U = 沿路径的米数，V = 横向 0..1。 */
-    private static void ribbon(VertexConsumer out, Matrix4f view, Vec3 camera, Path path, int steps, float width,
+    private static void ribbon(EnergyGeometry.Sink out, Matrix4f view, Vec3 camera, Path path, int steps, float width,
                                int rgb, Shade alpha, Shade light) {
         Vec3[] points = new Vec3[steps + 1];
         for (int index = 0; index <= steps; index++) points[index] = path.at((double) index / steps);
@@ -335,7 +274,7 @@ final class AncientDisintegrationVisual implements AncientFxDirector.Effect {
         }
     }
 
-    private static void emit(VertexConsumer out, Matrix4f view, Vec3 camera, Vec3 point, float u, float v, int rgb,
+    private static void emit(EnergyGeometry.Sink out, Matrix4f view, Vec3 camera, Vec3 point, float u, float v, int rgb,
                              float alpha) {
         EnergyGeometry.vertex(out, view, (float) (point.x - camera.x), (float) (point.y - camera.y),
                 (float) (point.z - camera.z), u, v, red(rgb), green(rgb), blue(rgb), alpha);

@@ -2,7 +2,7 @@ package com.example.akaishi.forbidden.forge.client.visual;
 
 import com.example.akaishi.forbidden.visual.api.client.preview.FxPreviewScene;
 import com.example.akaishi.forbidden.visual.api.client.render.PostComposite;
-import com.example.akaishi.forbidden.visual.api.client.render.PostCompositeLayer;
+import com.example.akaishi.forbidden.visual.api.client.pipeline.VisualPipelineFrame;
 import com.example.akaishi.forbidden.visual.api.client.render.VisualMaterials;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import net.minecraft.client.Minecraft;
@@ -200,7 +200,7 @@ public final class FxStudio {
         }
     }
 
-    static void draw(PostCompositeLayer.Frame frame) {
+    static void draw(VisualPipelineFrame frame) {
         if (world != frame.level() || generation != VisualMaterials.generation()) return;
         float sample = age + (playing ? sampledSpeed * Math.min(.99999f, frame.partialTick()) : 0);
         try {

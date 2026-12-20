@@ -2,7 +2,6 @@ package com.example.akaishi.forbidden.forge.magic.visual.ancient;
 
 import com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry;
 import com.example.akaishi.forbidden.visual.api.client.post.GravitySceneLensRenderer;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
@@ -52,6 +51,7 @@ final class AncientGravityVisual {
         }
         float core = envelope;
         Vec3 center = GROUND.add(0, .34, 0);
+        AncientTempest.accretion(AncientCinder.local(brush), center, reach, envelope, age, seed);
         brush.orb(center, .57f * core, .27f * core, age * .028f, .94f * core, CORE);
         brush.arc(GROUND.add(0, .23, 0), UP, .71f * core, .045f,
                 phase - age * 3, 164, .88f * core, RIM);
@@ -80,8 +80,8 @@ final class AncientGravityVisual {
     private static void drawStream(AncientFieldBrush brush, float reach, float travel, double turn,
                                    int segments, float alpha) {
         if (alpha <= .01f) return;
-        VertexConsumer vertices = brush.buffers.getBuffer(EnergyGeometry.energyType());
-        Matrix4f matrix = brush.pose.last().pose();
+        EnergyGeometry.Sink vertices = brush.sink();
+        Matrix4f matrix = brush.matrix();
         FlowEdge last = edge(reach, travel, turn, 0, alpha);
         for (int i = 1; i <= segments; i++) {
             FlowEdge next = edge(reach, travel, turn, i / (float) segments, alpha);
@@ -107,7 +107,7 @@ final class AncientGravityVisual {
                 radial(angle, radius - width, height - .018), alpha * Math.max(0, profile));
     }
 
-    private static void vertex(VertexConsumer consumer, Matrix4f matrix, Vec3 point, int rgb, float alpha) {
+    private static void vertex(EnergyGeometry.Sink consumer, Matrix4f matrix, Vec3 point, int rgb, float alpha) {
         EnergyGeometry.vertex(consumer, matrix, (float) point.x, (float) point.y, (float) point.z, .5f, .5f,
                 (rgb >> 16 & 255) / 255f, (rgb >> 8 & 255) / 255f, (rgb & 255) / 255f, alpha);
     }

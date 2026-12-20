@@ -8,13 +8,11 @@ import com.example.akaishi.forbidden.magic.rework.ReworkWordCatalog.WordKey;
 import com.example.akaishi.forbidden.magic.rework.ReworkWorldAmounts;
 import com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry;
 import com.example.akaishi.forbidden.visual.api.client.geometry.PathRibbon;
-import com.example.akaishi.forbidden.visual.api.client.render.EnergyRenderTypes;
-import com.example.akaishi.forbidden.visual.api.client.render.PostCompositeLayer.Frame;
+import com.example.akaishi.forbidden.visual.api.client.pipeline.VisualPipelineFrame;
 import com.example.akaishi.forbidden.visual.api.client.render.VisualMaterials;
 import com.example.akaishi.forbidden.visual.api.math.FxEnvelope;
 import com.example.akaishi.forbidden.visual.api.math.VisualMath;
-import com.mojang.blaze3d.vertex.VertexConsumer;
-import net.minecraft.client.renderer.MultiBufferSource.BufferSource;
+import com.example.akaishi.forbidden.visual.api.client.pipeline.GeometryPass;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 
@@ -42,7 +40,7 @@ final class InkFieldShapes {
         return InkFlight.accent(style.descriptor(),word,style.ink());
     }
 
-    static boolean paint(Frame frame, BufferSource buffers, ReworkFxDirector.Cue cue, Vec3 origin, float age, float detail) {
+    static boolean paint(VisualPipelineFrame frame, com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry.Sink buffers, ReworkFxDirector.Cue cue, Vec3 origin, float age, float detail) {
         var e = cue.event();
         var d = cue.style().descriptor();
         if (d == null) return false;
@@ -105,7 +103,7 @@ final class InkFieldShapes {
     }
 
     /** A lifted cup, followed by three asynchronous petals. The receipt already limits the ceiling. */
-    private static void lift(BufferSource buffers, Matrix4f base, Vec3 eye, float reach, float t, int rgb,
+    private static void lift(com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry.Sink buffers, Matrix4f base, Vec3 eye, float reach, float t, int rgb,
                              float alpha, float detail) {
         var sight = new Vec3(eye.x,0,eye.z).normalize();
         var p = InkBrush.Paint.from(rgb);
@@ -165,7 +163,7 @@ final class InkFieldShapes {
     }
 
     /** A spiral pulls the skirts inward and lifts them. No sheet spans the whole cylinder. */
-    private static void spiral(BufferSource buffers, Matrix4f matrix, Vec3 eye, float elapsed, float radius,
+    private static void spiral(com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry.Sink buffers, Matrix4f matrix, Vec3 eye, float elapsed, float radius,
                                float height, int rgb, float alpha, float detail) {
         Vec3 sight = new Vec3(eye.x, 0, eye.z).normalize();
         boolean fine = detail > .5f;
@@ -255,7 +253,7 @@ final class InkFieldShapes {
     }
 
     /** A is an orientation witness on the initial pulse. Only TRACE advances the leading edge. */
-    private static void crest(Frame frame, BufferSource buffers, Matrix4f matrix, ReworkFxDirector.Cue cue, float age, float detail) {
+    private static void crest(VisualPipelineFrame frame, com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry.Sink buffers, Matrix4f matrix, ReworkFxDirector.Cue cue, float age, float detail) {
         var e = cue.event();
         var delta = e.b().subtract(e.a());
         if (delta.horizontalDistanceSqr() < 1e-8) return;
@@ -370,7 +368,7 @@ final class InkFieldShapes {
         return .34 + .125*Math.sin(time + x*5) + .093*Math.cos(2*time - x*13) + .79*(1-x*x);
     }
 
-    static void ward(Frame frame, BufferSource buffers, Matrix4f matrix, ReworkFxDirector.Cue cue, float age, float detail) {
+    static void ward(VisualPipelineFrame frame, com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry.Sink buffers, Matrix4f matrix, ReworkFxDirector.Cue cue, float age, float detail) {
         var space = cue.style().descriptor().effects().get(0).space();
         float radius = ReworkWorldAmounts.hp(space.radius());
         float height = ReworkWorldAmounts.hp(space.dimensions().get("height"));

@@ -5,11 +5,11 @@ import com.example.akaishi.forbidden.visual.api.client.ClientShaderCompatibility
 import com.example.akaishi.forbidden.visual.api.client.post.AfterWorldOverlay;
 import com.example.akaishi.forbidden.visual.api.client.render.ClientVisualShaders;
 import com.example.akaishi.forbidden.visual.api.client.render.PostComposite;
-import com.example.akaishi.forbidden.visual.api.client.render.PostCompositeLayer;
 import com.example.akaishi.forbidden.visual.api.client.render.SurfaceLayers;
 import com.example.akaishi.forbidden.visual.api.client.render.VisualMaterials;
 import com.example.akaishi.forbidden.visual.api.client.render.VisualRenderTypes;
 import com.example.akaishi.forbidden.visual.api.material.VisualMaterial;
+import com.example.akaishi.forbidden.visual.api.client.pipeline.VisualPipeline;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
@@ -85,16 +85,14 @@ public final class SurfaceLayerDispatcher {
     private static void initialize() {
         if (initialized) return;
         initialized = true;
-        PostComposite.register(new ResourceLocation(AkaishiForbiddenMod.MOD_ID, "surface_layers"), new PostCompositeLayer() {
-            @Override public boolean ready(Frame frame) { return !PENDING.isEmpty(); }
-            @Override public void render(Frame frame) {
+        VisualPipeline.registerWorldPass(new ResourceLocation(AkaishiForbiddenMod.MOD_ID, "surface_layers"),
+                () -> !PENDING.isEmpty(), frame -> {
                 try {
                     if (frame.level() != collecting || PENDING.isEmpty()) return;
                     var state = new LayerRenderState();
                     RenderTrace.queue(PENDING.size(), nextPage);
                     replayQueue(state);
                 } finally { completeView(); }
-            }
         });
     }
 

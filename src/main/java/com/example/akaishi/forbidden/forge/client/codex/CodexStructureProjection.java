@@ -18,7 +18,6 @@ import com.example.akaishi.forbidden.transmutation.life_furnace.LifeFurnaceConte
 import com.example.akaishi.forbidden.multiblock.AkaishiGoatAltarTiersStructure;
 import com.example.akaishi.forbidden.multiblock.AkaishiGoatAltarTiersStructure.GuideCell;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.example.akaishi.forbidden.visual.api.client.render.PostComposite;
 import com.example.akaishi.forbidden.visual.api.client.render.StructureProjectionRenderer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -68,10 +67,11 @@ final class CodexStructureProjection {
         forgeBus.addListener(CodexStructureProjection::tick);
         forgeBus.addListener(CodexStructureProjection::place);
         forgeBus.addListener(CodexStructureProjection::unload);
-        PostComposite.registerWorld(new ResourceLocation(AkaishiMod.MOD_ID, "codex_structure_projection"),
+        com.example.akaishi.forbidden.visual.api.client.pipeline.VisualPipeline.registerWorldGraphPass(new ResourceLocation(AkaishiMod.MOD_ID, "codex_structure_projection"),
                 () -> world == Minecraft.getInstance().level
                         && (mobDrops != null || !visible.isEmpty() || !highlighted.isEmpty()),
-                frame -> draw(frame.poseStack(), frame.camera().getPosition(), frame.frustum(), frame.partialTick()));
+                (frame, pass) -> draw(frame.poseStack(), frame.camera().getPosition(), frame.frustum(),
+                        frame.partialTick(), pass));
     }
 
     private static void unload(LevelEvent.Unload event) {
@@ -411,15 +411,16 @@ final class CodexStructureProjection {
         }
     }
 
-    private static void draw(PoseStack poses, Vec3 camera, Frustum frustum, float partialTick) {
+    private static void draw(PoseStack poses, Vec3 camera, Frustum frustum, float partialTick,
+            com.example.akaishi.forbidden.visual.api.client.pipeline.VisualRenderGraph.PassContext<com.example.akaishi.forbidden.visual.api.client.pipeline.VisualPipelineFrame> pass) {
         if (mobDrops != null && mobDrops.stillReading(Minecraft.getInstance().player)) {
-            mobDrops.draw(poses, camera, partialTick);
+            mobDrops.draw(poses, camera, partialTick, pass);
         }
         if (!visible.isEmpty()) {
-            StructureProjectionRenderer.render(new StructureProjectionRenderer.Context(poses, camera, frustum, visible, STYLE));
+            StructureProjectionRenderer.render(new StructureProjectionRenderer.Context(poses, camera, frustum, visible, STYLE), pass);
         }
         if (!highlighted.isEmpty()) {
-            StructureProjectionRenderer.render(new StructureProjectionRenderer.Context(poses, camera, frustum, highlighted, SELECTED));
+            StructureProjectionRenderer.render(new StructureProjectionRenderer.Context(poses, camera, frustum, highlighted, SELECTED), pass);
         }
     }
 

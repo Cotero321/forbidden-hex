@@ -1,10 +1,8 @@
 package com.example.akaishi.forbidden.visual.api.client.swing;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import net.minecraft.client.Camera;
 import net.minecraft.client.model.ArmedModel;
 import net.minecraft.client.model.HumanoidModel;
-import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.world.InteractionHand;
@@ -12,7 +10,6 @@ import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
-import org.joml.Matrix4f;
 
 /**
  * Client-side weapon swing behaviour, implemented by other mods and bound to items with
@@ -61,13 +58,6 @@ public interface WeaponSwingAnimation {
                        float equipProgress, float partialTick, PoseStack pose, MultiBufferSource buffers,
                        int packedLight) { }
 
-    /**
-     * World pass after particles, once per frame per registered implementation. {@code pose} has the camera
-     * rotation applied and is centred on the camera position; flush the render types you use on {@code buffers}.
-     */
-    record WorldFrame(ClientLevel level, Camera camera, PoseStack pose, Matrix4f projection, float partialTick,
-                      MultiBufferSource.BufferSource buffers) { }
-
     default void onSwingStart(SwingStart swing) { }
 
     /**
@@ -103,8 +93,6 @@ public interface WeaponSwingAnimation {
     default boolean renderFirstPerson(FirstPerson hand) {
         return false;
     }
-
-    default void renderWorld(WorldFrame frame) { }
 
     /** Drop all per-entity state; called when the local player leaves a world. */
     default void reset() { }

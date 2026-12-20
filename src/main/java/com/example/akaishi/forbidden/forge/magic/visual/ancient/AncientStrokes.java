@@ -1,10 +1,6 @@
 package com.example.akaishi.forbidden.forge.magic.visual.ancient;
 
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry;
-import com.example.akaishi.forbidden.visual.api.client.render.EnergyRenderTypes;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
@@ -19,16 +15,7 @@ final class AncientStrokes {
 
     private AncientStrokes() { }
 
-    static VertexConsumer buffer(MultiBufferSource buffers, ResourceLocation material) {
-        return buffers.getBuffer(EnergyRenderTypes.material(material, EnergyGeometry.WHITE));
-    }
-
     /** 面向相机的条带，逐点 alpha 与半宽；U = 沿线米数，V = 横向 0..1；远处不细于约 1 像素。 */
-    static void ribbon(VertexConsumer out, Matrix4f view, Vec3 camera, Vec3[] points, float[] alphas, float[] widths,
-                       int rgb) {
-        ribbon(EnergyGeometry.host(out), view, camera, points, alphas, widths, rgb);
-    }
-
     static void ribbon(EnergyGeometry.Sink out, Matrix4f view, Vec3 camera, Vec3[] points, float[] alphas,
                        float[] widths, int rgb) {
         int n = points.length - 1;
@@ -56,11 +43,6 @@ final class AncientStrokes {
     }
 
     /** 两点直条带，等宽、等 alpha，按 segments 细分（U 仍为米数）。 */
-    static void line(VertexConsumer out, Matrix4f view, Vec3 camera, Vec3 from, Vec3 to, int segments, float width,
-                     float alpha, int rgb) {
-        line(EnergyGeometry.host(out), view, camera, from, to, segments, width, alpha, rgb);
-    }
-
     static void line(EnergyGeometry.Sink out, Matrix4f view, Vec3 camera, Vec3 from, Vec3 to, int segments,
                      float width, float alpha, int rgb) {
         if (alpha <= .005f || from.distanceToSqr(to) < 1e-6) return;
@@ -75,22 +57,12 @@ final class AncientStrokes {
     }
 
     /** 面向相机的方片，UV 0..1，绕视线旋转 spin。 */
-    static void facing(VertexConsumer out, Matrix4f view, Vec3 camera, Vec3 center, float half, float spin,
-                       float alpha, int rgb) {
-        facing(EnergyGeometry.host(out), view, camera, center, half, spin, alpha, rgb);
-    }
-
     static void facing(EnergyGeometry.Sink out, Matrix4f view, Vec3 camera, Vec3 center, float half, float spin,
                        float alpha, int rgb) {
         quad(out, view, camera, center, camera.subtract(center), half, spin, alpha, rgb);
     }
 
     /** 以 normal 为法线的方片，UV 0..1，绕法线旋转 spin。 */
-    static void quad(VertexConsumer out, Matrix4f view, Vec3 camera, Vec3 center, Vec3 normal, float half, float spin,
-                     float alpha, int rgb) {
-        quad(EnergyGeometry.host(out), view, camera, center, normal, half, spin, alpha, rgb);
-    }
-
     static void quad(EnergyGeometry.Sink out, Matrix4f view, Vec3 camera, Vec3 center, Vec3 normal, float half,
                      float spin, float alpha, int rgb) {
         if (half <= .01f || alpha <= .005f || normal.lengthSqr() < 1e-8) return;
@@ -110,7 +82,7 @@ final class AncientStrokes {
     }
 
     /** 以两条半轴 ex（U 向）、ey（V 向）张成的方片，UV 0..1：center − ex − ey 为 (0,0)。 */
-    static void panel(VertexConsumer out, Matrix4f view, Vec3 camera, Vec3 center, Vec3 ex, Vec3 ey, float alpha,
+    static void panel(EnergyGeometry.Sink out, Matrix4f view, Vec3 camera, Vec3 center, Vec3 ex, Vec3 ey, float alpha,
                       int rgb) {
         if (alpha <= .005f) return;
         float a = alpha * near(center, camera);
@@ -119,11 +91,6 @@ final class AncientStrokes {
         emit(out, view, camera, center.add(ex).subtract(ey), 1, 0, rgb, a);
         emit(out, view, camera, center.add(ex).add(ey), 1, 1, rgb, a);
         emit(out, view, camera, center.subtract(ex).add(ey), 0, 1, rgb, a);
-    }
-
-    static void emit(VertexConsumer out, Matrix4f view, Vec3 camera, Vec3 point, float u, float v, int rgb,
-                     float alpha) {
-        emit(EnergyGeometry.host(out), view, camera, point, u, v, rgb, alpha);
     }
 
     static void emit(EnergyGeometry.Sink out, Matrix4f view, Vec3 camera, Vec3 point, float u, float v, int rgb,

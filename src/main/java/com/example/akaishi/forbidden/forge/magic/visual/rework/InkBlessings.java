@@ -4,11 +4,11 @@ import com.example.akaishi.forbidden.magic.rework.ReworkCastFx;
 import com.example.akaishi.forbidden.magic.rework.ReworkFxDescriptor.Layer;
 import com.example.akaishi.forbidden.magic.rework.ReworkWordCatalog.WordKey;
 import com.example.akaishi.forbidden.visual.api.client.geometry.PathRibbon;
-import com.example.akaishi.forbidden.visual.api.client.render.PostCompositeLayer.Frame;
+import com.example.akaishi.forbidden.visual.api.client.pipeline.VisualPipelineFrame;
 import com.example.akaishi.forbidden.visual.api.math.VisualMath;
 import com.example.akaishi.forbidden.wand.WandItem;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.MultiBufferSource.BufferSource;
+import com.example.akaishi.forbidden.visual.api.client.pipeline.GeometryPass;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
@@ -20,7 +20,7 @@ import static com.example.akaishi.forbidden.visual.api.math.FxEnvelope.smooth;
 final class InkBlessings {
     private InkBlessings() {}
 
-    static boolean paint(Frame frame, BufferSource buffers, ReworkFxDirector.Cue cue, float age, float detail) {
+    static boolean paint(VisualPipelineFrame frame, com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry.Sink buffers, ReworkFxDirector.Cue cue, float age, float detail) {
         var event = cue.event();
         var descriptor = cue.style().descriptor();
         if (event.phase() != ReworkCastFx.Phase.APPLIED || event.amountRatio() <= 0 || descriptor == null)
@@ -54,7 +54,7 @@ final class InkBlessings {
     }
 
     /** Each leaf travels up and back into the body. The paid fraction limits the number of leaves. */
-    private static void heal(BufferSource buffers, Matrix4f base, Layer shape, float fraction,
+    private static void heal(com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry.Sink buffers, Matrix4f base, Layer shape, float fraction,
                              float p, float alpha, boolean fine, Paint paint) {
         int count = Math.max(1, Math.round((fine ? shape.count() : 3) * fraction));
         float r = (float)shape.size();
@@ -97,7 +97,7 @@ final class InkBlessings {
     }
 
     /** Tie just the final span. The paid attachment already draws the intervening filament. */
-    private static void knot(Frame frame, BufferSource buffers, ReworkCastFx event, float p, float alpha,
+    private static void knot(VisualPipelineFrame frame, com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry.Sink buffers, ReworkCastFx event, float p, float alpha,
                              boolean fine, Paint paint) {
         Vec3 back = event.a().subtract(event.b());
         if (back.lengthSqr() < .01) return;
@@ -133,7 +133,7 @@ final class InkBlessings {
     }
 
     /** Three broken waterlines lift clear of the shoulders. Stars peel off the foremost edge. */
-    private static void cleanse(BufferSource buffers, Matrix4f base, Layer shape, float p, float alpha,
+    private static void cleanse(com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry.Sink buffers, Matrix4f base, Layer shape, float p, float alpha,
                                 boolean fine, Paint paint) {
         var surface = InkLeaf.relief(buffers);
         for (int i = 0; i < shape.count(); i++) {
@@ -168,7 +168,7 @@ final class InkBlessings {
     }
 
     /** Held-wand check guards against conjuring a free-standing effect after an item swap. */
-    private static void satellites(Frame frame, BufferSource buffers, ReworkCastFx event, Layer shape,
+    private static void satellites(VisualPipelineFrame frame, com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry.Sink buffers, ReworkCastFx event, Layer shape,
                                    float p, float alpha, boolean fine, Paint paint) {
         if (!(frame.level().getEntity(event.casterId()) instanceof LivingEntity caster)
                 || !caster.isAlive() || !(caster.getItemInHand(event.hand()).getItem() instanceof WandItem)) return;
@@ -196,7 +196,7 @@ final class InkBlessings {
     }
 
     /** A hooked arc draws back and locks in front of the chest. It cannot imply a retaliation. */
-    private static void counter(Frame frame, BufferSource buffers, ReworkCastFx event, Layer shape,
+    private static void counter(VisualPipelineFrame frame, com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry.Sink buffers, ReworkCastFx event, Layer shape,
                                 float p, float alpha, boolean fine, Paint paint) {
         var caster = frame.level().getEntity(event.casterId());
         float yaw = caster == null ? 0 : (float)Math.toRadians(caster.getViewYRot(frame.partialTick()));
@@ -232,7 +232,7 @@ final class InkBlessings {
     }
 
     /** The actual start and landing centres bound the rails, also for shortened shifts. */
-    private static void fold(BufferSource buffers, Matrix4f base, ReworkCastFx event, Layer shape,
+    private static void fold(com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry.Sink buffers, Matrix4f base, ReworkCastFx event, Layer shape,
                              float age, float p, float alpha, boolean fine, Paint paint) {
         Vec3 path = event.b().subtract(event.a());
         float distance = (float)path.horizontalDistance();
@@ -265,7 +265,7 @@ final class InkBlessings {
         }
     }
 
-    private static void scan(BufferSource buffers, Matrix4f base, Layer shape, float p, float alpha,
+    private static void scan(com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry.Sink buffers, Matrix4f base, Layer shape, float p, float alpha,
                              boolean fine, Paint paint) {
         float radius = (float)shape.size();
         float reach = radius * Math.min(1, .04f + 1.14f * p);
@@ -298,7 +298,7 @@ final class InkBlessings {
     }
 
     /** Five dark folds close at the cast point and stay behind when the player moves. */
-    private static void veil(BufferSource buffers, Matrix4f base, Layer shape, float p, float alpha,
+    private static void veil(com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry.Sink buffers, Matrix4f base, Layer shape, float p, float alpha,
                              boolean fine, Paint paint) {
         float close = smooth(p*1.25f);
         float radius = (float)shape.size() * (1 - .79f*close);
@@ -321,8 +321,8 @@ final class InkBlessings {
         }
     }
 
-    /** 置 uses the support point. 附 uses the caster's centre. The existing decoy renderer owns the body. */
-    private static void reveal(BufferSource buffers, Matrix4f base, boolean feet, float p, float alpha,
+    /** 缃?uses the support point. 闄?uses the caster's centre. The existing decoy renderer owns the body. */
+    private static void reveal(com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry.Sink buffers, Matrix4f base, boolean feet, float p, float alpha,
                                boolean fine, Paint paint) {
         var pose = new Matrix4f(base).translate(0,feet ? .9f : 0,0);
         float peel = smooth((p-.16f)*1.29f);

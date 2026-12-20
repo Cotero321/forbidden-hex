@@ -1,8 +1,6 @@
 package com.example.akaishi.forbidden.forge.magic.visual.ancient;
 
 import com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry;
-import com.mojang.blaze3d.vertex.VertexConsumer;
-import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 
@@ -14,14 +12,6 @@ final class AncientFacets {
     private final EnergyGeometry.Sink out;
     private final Matrix4f view;
     private final Vec3 camera;
-
-    AncientFacets(MultiBufferSource buffers, Matrix4f view, Vec3 camera) {
-        this(buffers.getBuffer(EnergyGeometry.energyType()), view, camera);
-    }
-
-    AncientFacets(VertexConsumer out, Matrix4f view, Vec3 camera) {
-        this(EnergyGeometry.host(out), view, camera);
-    }
 
     AncientFacets(EnergyGeometry.Sink out, Matrix4f view, Vec3 camera) {
         this.out = out;

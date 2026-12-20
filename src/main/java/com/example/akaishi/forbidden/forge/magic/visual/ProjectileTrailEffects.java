@@ -37,6 +37,7 @@ public final class ProjectileTrailEffects {
     public static final ProjectileTrailEffects INSTANCE = new ProjectileTrailEffects();
     private static final int BURST_TICKS = 16;
     private static final ResourceLocation LAYER_ID = ResourceLocation.tryBuild("forbidden_hex", "projectile_trails");
+    private static final Matrix4f IDENTITY = new Matrix4f();
     private static final class Trail {
         private final Entity entity;
         private final VisualTrail path = new VisualTrail();
@@ -165,8 +166,6 @@ public final class ProjectileTrailEffects {
     }
 
     private void render(VisualPipelineFrame event, VisualRenderGraph.PassContext<VisualPipelineFrame> pass) {
-        if (!GeometryPass.supportsEnergy(VisualMaterials.FLOW)
-                || !GeometryPass.supportsEnergy(VisualMaterials.GLOW)) return;
         Map<ResourceLocation, List<Sprite>> groups = new LinkedHashMap<>();
         NativeTrailGeometry trails = nativeTrailGeometry;
         NativeTrailGeometry photons = new NativeTrailGeometry();
@@ -180,9 +179,11 @@ public final class ProjectileTrailEffects {
             GeometryPass.drawEnergy(pass, VisualMaterials.GLOW, EnergyGeometry.WHITE,
                     writer -> photons.submit(writer));
         }
-        groups.forEach((texture, sprites) -> GeometryPass.drawEnergy(pass, VisualMaterials.GLOW, texture, writer -> {
-            for (Sprite sprite : sprites) writer.quad(sprite.pose(), sprite.halfSize(), sprite.argb());
-        }));
+        groups.forEach((texture, sprites) -> {
+            GeometryPass.drawEnergy(pass, VisualMaterials.GLOW, texture, writer -> {
+                for (Sprite sprite : sprites) writer.quad(sprite.pose(), sprite.halfSize(), sprite.argb());
+            });
+        });
     }
 
     private record Sprite(Matrix4f pose, float halfSize, int argb) { }
@@ -206,10 +207,13 @@ public final class ProjectileTrailEffects {
             vertex(pose, to.subtract(b), u1, 0f, rgb, alpha * fadeTo);
         }
 
-        void submit(GeometryPass.Writer writer) {
+        void submit(EnergyGeometry.Sink writer) {
             for (int i = 0; i < vertices; i++) {
                 int p = i * 5;
-                writer.vertex(data[p], data[p + 1], data[p + 2], data[p + 3], data[p + 4], colors[i]);
+                int argb = colors[i];
+                writer.vertex(IDENTITY, data[p], data[p + 1], data[p + 2], data[p + 3], data[p + 4],
+                        ((argb >>> 16) & 255) / 255f, ((argb >>> 8) & 255) / 255f,
+                        (argb & 255) / 255f, ((argb >>> 24) & 255) / 255f);
             }
         }
 

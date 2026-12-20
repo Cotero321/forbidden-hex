@@ -11,6 +11,10 @@ import com.mojang.math.Axis;
 import com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry;
 import com.example.akaishi.forbidden.visual.api.client.render.EntityPreviewRenderer;
 import com.example.akaishi.forbidden.visual.api.client.render.PostComposite;
+import com.example.akaishi.forbidden.visual.api.client.pipeline.GeometryPass;
+import com.example.akaishi.forbidden.visual.api.client.pipeline.VisualRenderGraph;
+import com.example.akaishi.forbidden.visual.api.client.pipeline.VisualPipelineFrame;
+import com.example.akaishi.forbidden.visual.api.client.render.VisualMaterials;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -115,14 +119,15 @@ final class CodexMobDropProjection {
         return false;
     }
 
-    void draw(PoseStack poses, Vec3 camera, float partialTick) {
+    void draw(PoseStack poses, Vec3 camera, float partialTick,
+            VisualRenderGraph.PassContext<VisualPipelineFrame> pass) {
         float age = specimen.tickCount + partialTick;
         poses.pushPose();
         try {
             poses.translate(anchor.x - camera.x, anchor.y - camera.y, anchor.z - camera.z);
             poses.mulPose(Axis.YP.rotationDegrees(facing));
             poses.scale(displayScale, displayScale, displayScale);
-            drawSpecimen(poses, partialTick);
+            drawSpecimen(poses, partialTick, pass);
             drawDrop(poses, age);
             poses.translate(-0.54, 1.64, 0.06);
             poses.scale(0.0105f, -0.0105f, 0.0105f);
@@ -133,7 +138,8 @@ final class CodexMobDropProjection {
         }
     }
 
-    private void drawSpecimen(PoseStack poses, float partialTick) {
+    private void drawSpecimen(PoseStack poses, float partialTick,
+            VisualRenderGraph.PassContext<VisualPipelineFrame> pass) {
         poses.pushPose();
         try {
             poses.translate(-0.54, 0, 0);
@@ -142,9 +148,10 @@ final class CodexMobDropProjection {
             poses.pushPose();
             try {
                 poses.mulPose(Axis.XN.rotationDegrees(90));
-                var ring = BUFFERS.getBuffer(RenderType.entityTranslucentEmissive(EnergyGeometry.WHITE));
-                EnergyGeometry.ringBand(ring, poses.last().pose(), 0.56f, 0.58f, 48, 0, 360,
-                        0.62f, 0.75f, 0.45f, 0.82f, 1f);
+                if (pass != null) GeometryPass.tryEffect(pass, VisualMaterials.EMISSIVE,
+                        EnergyGeometry.WHITE, Map.of(), false, out ->
+                        EnergyGeometry.ringBand(out, poses.last().pose(), 0.56f, 0.58f, 48, 0, 360,
+                                0.62f, 0.75f, 0.45f, 0.82f, 1f));
             } finally {
                 poses.popPose();
             }

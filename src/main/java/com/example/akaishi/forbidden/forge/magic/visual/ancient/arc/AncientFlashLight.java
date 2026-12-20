@@ -4,7 +4,6 @@ import com.example.akaishi.forbidden.visual.api.client.ClientVisualBudget;
 import com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry;
 import com.example.akaishi.forbidden.visual.api.math.FxEnvelope;
 import com.example.akaishi.forbidden.magic.ancient.AncientSpellFx;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -79,7 +78,7 @@ final class AncientFlashLight {
         return result;
     }
 
-    static void paintFloor(List<Face> faces, VertexConsumer surface, Matrix4f view, Vec3 camera, Vec3 origin, Vec3 axis,
+    static void paintFloor(List<Face> faces, EnergyGeometry.Sink surface, Matrix4f view, Vec3 camera, Vec3 origin, Vec3 axis,
                            double length, float width, float intensity) {
         double reach = Math.min(FLOOR_REACH, length);
         double spread = 1.35 + width;
@@ -95,7 +94,7 @@ final class AncientFlashLight {
         });
     }
 
-    static void paintWall(List<Face> faces, VertexConsumer surface, Matrix4f view, Vec3 camera, Vec3 point,
+    static void paintWall(List<Face> faces, EnergyGeometry.Sink surface, Matrix4f view, Vec3 camera, Vec3 point,
                           float width, float intensity) {
         double spread = 1.1 + width;
         paint(faces, surface, view, camera, intensity,
@@ -119,7 +118,7 @@ final class AncientFlashLight {
         return normal.cross(Math.abs(normal.y) > .5 ? RIGHT : UP).normalize();
     }
 
-    private static void paint(List<Face> faces, VertexConsumer surface, Matrix4f view, Vec3 camera, float intensity,
+    private static void paint(List<Face> faces, EnergyGeometry.Sink surface, Matrix4f view, Vec3 camera, float intensity,
                               ToDoubleFunction<Vec3> falloff) {
         for (Face face : faces) {
             Vec3 normal = Vec3.atLowerCornerOf(face.face().getNormal());
@@ -138,7 +137,7 @@ final class AncientFlashLight {
         }
     }
 
-    private static void corner(VertexConsumer surface, Matrix4f view, Vec3 camera, Vec3 vertex, float strength,
+    private static void corner(EnergyGeometry.Sink surface, Matrix4f view, Vec3 camera, Vec3 vertex, float strength,
                                ToDoubleFunction<Vec3> falloff) {
         float weight = (float)falloff.applyAsDouble(vertex);
         Vec3 local = vertex.subtract(camera);

@@ -35,6 +35,41 @@ public final class VolumeGeometry {
         }
     }
 
+    public static void crystal(EnergyGeometry.Sink sink, PoseStack pose, float radius, float height,
+            float alpha, int rgb, int rim, boolean glow) {
+        Vec3 top = new Vec3(0, height, 0);
+        Vec3 bottom = new Vec3(0, -height, 0);
+        for (int i = 0; i < 4; i++) {
+            double a = i * Math.PI * 0.5d;
+            double b = (i + 1) * Math.PI * 0.5d;
+            Vec3 p = new Vec3(Math.cos(a) * radius, 0, Math.sin(a) * radius);
+            Vec3 q = new Vec3(Math.cos(b) * radius, 0, Math.sin(b) * radius);
+            if (glow) {
+                if (i % 2 == 0) {
+                    sinkFace(sink, pose, top, p, q, radius * 0.075f, alpha * 0.72f, rim);
+                    sinkFace(sink, pose, bottom, q, p, radius * 0.055f, alpha * 0.45f, rgb);
+                }
+            } else {
+                sinkFace(sink, pose, top, q, p, 0, alpha, rgb);
+                sinkFace(sink, pose, bottom, p, q, 0, alpha, rgb);
+            }
+        }
+    }
+
+    private static void sinkFace(EnergyGeometry.Sink sink, PoseStack pose, Vec3 a, Vec3 b, Vec3 c,
+            float width, float alpha, int rgb) {
+        Vec3 lift = c.subtract(a).cross(b.subtract(a)).normalize().scale(width * .08f);
+        sinkVertex(sink, pose, a.add(lift), rgb, alpha);
+        sinkVertex(sink, pose, b.add(lift), rgb, alpha);
+        sinkVertex(sink, pose, c.add(lift), rgb, alpha);
+        sinkVertex(sink, pose, c.add(lift), rgb, alpha);
+    }
+
+    private static void sinkVertex(EnergyGeometry.Sink sink, PoseStack pose, Vec3 p, int rgb, float alpha) {
+        sink.vertex(pose.last().pose(), (float)p.x, (float)p.y, (float)p.z, 0, 0,
+                (rgb >> 16 & 255) / 255f, (rgb >> 8 & 255) / 255f, (rgb & 255) / 255f, alpha);
+    }
+
     private static void seam(VertexConsumer consumer, PoseStack pose, Vec3 from, Vec3 to, Vec3 inside,
             float width, float alpha, int rgb) {
         Vec3 normal = inside.subtract(from).cross(to.subtract(from)).normalize();

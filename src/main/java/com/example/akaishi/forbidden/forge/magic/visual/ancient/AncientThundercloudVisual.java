@@ -1,11 +1,7 @@
 package com.example.akaishi.forbidden.forge.magic.visual.ancient;
 
 import com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry;
-import com.example.akaishi.forbidden.forge.magic.visual.SpellVisualPainter;
-import com.example.akaishi.forbidden.forge.magic.visual.SpellVfx;
 import com.example.akaishi.forbidden.magic.ancient.AncientSpellFx;
-import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.math.Axis;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.Direction;
 import net.minecraft.util.Mth;
@@ -56,13 +52,14 @@ final class AncientThundercloudVisual {
         double rotation = (seed & 255) * .071 + age * .012;
         brush.ring(GROUND, radius, .048f, (.22f + charge * .20f) * fade, EDGE);
         cloudShell(brush, size, age, rotation, fade, charge);
+        AncientTempest.wallCloud(AncientCinder.local(brush), CLOUD, size, rotation, fade, charge);
         if (charge > .01f) {
             Vec3 root = CLOUD.add(0, -.21, 0);
-            brush.pose.pushPose();
-            brush.pose.translate(root.x, root.y, root.z);
-            SpellVisualPainter.flatQuad(brush.buffers, brush.pose, SpellVfx.GLOW, brush.facing,
-                    .95f * size, .50f * charge * fade, VIOLET);
-            brush.pose.popPose();
+            Matrix4f glow = new Matrix4f(brush.matrix()).translate((float) root.x, (float) root.y, (float) root.z)
+                    .rotate(brush.facing);
+            EnergyGeometry.disc(brush.sink(), glow, .95f * size, Math.max(8, brush.segments),
+                    .50f * charge * fade, 0, (VIOLET >> 16 & 255) / 255f,
+                    (VIOLET >> 8 & 255) / 255f, (VIOLET & 255) / 255f);
             Vec3[] arc = {root.add(radial(rotation, .94 * size, .38)),
                     root.add(radial(rotation + .6, .45 * size, -.13)),
                     root.add(radial(rotation + 1.7, .22 * size, -.21)),
@@ -117,11 +114,9 @@ final class AncientThundercloudVisual {
 
     private static void cloudShell(AncientFieldBrush brush, float size, float age, double rotation, float fade, float charge) {
         int step = brush.detail <= .5f ? 2 : 1;
-        var vertices = brush.buffers.getBuffer(EnergyGeometry.energyType());
-        brush.pose.pushPose();
-        brush.pose.translate(CLOUD.x, CLOUD.y + .13, CLOUD.z);
-        brush.pose.mulPose(Axis.YP.rotation((float) rotation));
-        var matrix = brush.pose.last().pose();
+        EnergyGeometry.Sink vertices = brush.sink();
+        Matrix4f matrix = new Matrix4f(brush.matrix()).translate((float) CLOUD.x, (float) (CLOUD.y + .13), (float) CLOUD.z)
+                .rotateY((float) rotation);
         for (int row = 0; row < LATITUDES; row += step) {
             for (int i = 0; i < MERIDIANS; i += step) {
                 int next = (i + step) % MERIDIANS;
@@ -131,10 +126,9 @@ final class AncientThundercloudVisual {
                 cloudVertex(vertices, matrix, SILHOUETTE[row][next], size, age, fade, charge);
             }
         }
-        brush.pose.popPose();
     }
 
-    private static void cloudVertex(VertexConsumer vertices, Matrix4f matrix, CloudPoint point,
+    private static void cloudVertex(EnergyGeometry.Sink vertices, Matrix4f matrix, CloudPoint point,
                                     float size, float age, float fade, float charge) {
         Vec3 p = point.position(), n = point.normal();
         float light = Mth.clamp((float) (.44 + .35 * n.y + .18 * n.z - .15 * n.x), 0, 1);
@@ -194,6 +188,7 @@ final class AncientThundercloudVisual {
                     + .12f * (1 - smooth(Math.abs(age - 3) / 1.2f));
             float strength = decay * flicker;
             int step = brush.detail > .72f ? 1 : 2;
+            AncientTempest.discharge(AncientCinder.local(brush), trunk, step, age, strength, true, true);
             bolt(brush, trunk, step, .144f * (.65f + .35f * decay), strength * .58f, VIOLET);
             bolt(brush, trunk, step, .052f, strength, WHITE);
             int branchCount = brush.detail <= .5f ? 1 : brush.detail <= .72f ? 2 : branches.length;
@@ -244,8 +239,8 @@ final class AncientThundercloudVisual {
         Vec3 normal = new Vec3(view.x, view.y, view.z);
         int last = points.length - 1;
         Vec3 edge = ribbonSide(points[step].subtract(points[0]), normal);
-        var vertices = brush.buffers.getBuffer(EnergyGeometry.energyType());
-        var matrix = brush.pose.last().pose();
+        EnergyGeometry.Sink vertices = brush.sink();
+        Matrix4f matrix = brush.matrix();
         for (int i = 0; i < last; i += step) {
             int j = Math.min(i + step, last);
             Vec3 axis = points[j].subtract(points[i]);
@@ -263,7 +258,7 @@ final class AncientThundercloudVisual {
         return edge.lengthSqr() < 1e-6 ? side(axis) : edge;
     }
 
-    private static void ribbon(VertexConsumer vertices, Matrix4f matrix, Vec3 from, Vec3 to,
+    private static void ribbon(EnergyGeometry.Sink vertices, Matrix4f matrix, Vec3 from, Vec3 to,
                                Vec3 fromEdge, Vec3 toEdge, int rgb, float alpha) {
         var a = from.subtract(fromEdge);
         var b = from.add(fromEdge);
@@ -279,7 +274,7 @@ final class AncientThundercloudVisual {
         vertex(vertices, matrix, to, rgb, alpha);
     }
 
-    private static void vertex(VertexConsumer vertices, Matrix4f matrix, Vec3 p, int rgb, float alpha) {
+    private static void vertex(EnergyGeometry.Sink vertices, Matrix4f matrix, Vec3 p, int rgb, float alpha) {
         EnergyGeometry.vertex(vertices, matrix, (float) p.x, (float) p.y, (float) p.z, .5f, .5f,
                 (rgb >> 16 & 255) / 255f, (rgb >> 8 & 255) / 255f, (rgb & 255) / 255f, alpha);
     }
@@ -289,8 +284,8 @@ final class AncientThundercloudVisual {
         float extent = (points.length - 1) * spread;
         var view = brush.facing.transform(new Vector3f(0, 0, 1));
         Vec3 normal = new Vec3(view.x, view.y, view.z);
-        var vertices = brush.buffers.getBuffer(EnergyGeometry.energyType());
-        var matrix = brush.pose.last().pose();
+        EnergyGeometry.Sink vertices = brush.sink();
+        Matrix4f matrix = brush.matrix();
         for (int i = 0; i < points.length - 1 && i < extent; i++) {
             var end = points[i].lerp(points[i + 1], Math.min(1, extent - i));
             var axis = end.subtract(points[i]);

@@ -2,7 +2,6 @@ package com.example.akaishi.forbidden.forge.magic.visual.ancient;
 
 import com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry;
 import com.example.akaishi.forbidden.magic.ancient.AncientSpellFx;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.util.Mth;
 import org.joml.Matrix4f;
 import com.example.akaishi.forbidden.visual.api.math.FxEnvelope;
@@ -23,7 +22,7 @@ final class AncientMirrorWaves {
         next = (next + 1) % contacts.length;
     }
 
-    static void ambient(VertexConsumer consumer, Matrix4f pose, float age, float fade, float detail) {
+    static void ambient(EnergyGeometry.Sink consumer, Matrix4f pose, float age, float fade, float detail) {
         int segments = detail > .72f ? 26 : 20;
         for (int layer = 0; layer < 2; layer++) {
             float phase = age * (layer == 0 ? .095f : -.077f) + layer * 2.5f;
@@ -55,7 +54,7 @@ final class AncientMirrorWaves {
         return .35f * fade * edgeFade * middle * (.76f + .24f * Mth.sin(phase + x * 1.6f));
     }
 
-    void render(VertexConsumer consumer, Matrix4f pose, long tick, float partial, float fade, float detail) {
+    void render(EnergyGeometry.Sink consumer, Matrix4f pose, long tick, float partial, float fade, float detail) {
         int segments = detail > .72f ? 44 : 36;
         for (Contact contact : contacts) {
             if (contact == null) continue;
@@ -71,7 +70,7 @@ final class AncientMirrorWaves {
         }
     }
 
-    private static void ripple(VertexConsumer consumer, Matrix4f pose, Contact hit, float radius, float width,
+    private static void ripple(EnergyGeometry.Sink consumer, Matrix4f pose, Contact hit, float radius, float width,
                                float alpha, float phase, int segments) {
         float dx1 = 1, dy1 = 0;
         float bound1 = limit(hit, dx1, dy1);
@@ -106,7 +105,7 @@ final class AncientMirrorWaves {
         return Math.max(0, Math.min(x, y));
     }
 
-    private static void ringQuad(VertexConsumer consumer, Matrix4f pose, Contact hit,
+    private static void ringQuad(EnergyGeometry.Sink consumer, Matrix4f pose, Contact hit,
                                  float dx1, float dy1, float dx2, float dy2, float bound1, float bound2,
                                  float swell1, float swell2, float near, float far, float nearAlpha, float farAlpha) {
         ringVertex(consumer, pose, hit, dx1, dy1, bound1, near * swell1, nearAlpha);
@@ -115,7 +114,7 @@ final class AncientMirrorWaves {
         ringVertex(consumer, pose, hit, dx2, dy2, bound2, near * swell2, nearAlpha);
     }
 
-    private static void ringVertex(VertexConsumer consumer, Matrix4f pose, Contact hit, float dx, float dy,
+    private static void ringVertex(EnergyGeometry.Sink consumer, Matrix4f pose, Contact hit, float dx, float dy,
                                    float boundary, float radius, float alpha) {
         float r = Math.min(radius, boundary);
         float edge = FxEnvelope.smooth((boundary - radius) / .085f);
@@ -123,7 +122,7 @@ final class AncientMirrorWaves {
                 hit.returned() ? .72f : .61f, .90f, 1, alpha * edge);
     }
 
-    private static void strip(VertexConsumer consumer, Matrix4f pose,
+    private static void strip(EnergyGeometry.Sink consumer, Matrix4f pose,
                               float x1, float y1, float a1, float x2, float y2, float a2,
                               float bottom, float top, float red, float green, float blue) {
         vertex(consumer, pose, x1, y1 + bottom, red, green, blue, a1 * .30f);
@@ -132,7 +131,7 @@ final class AncientMirrorWaves {
         vertex(consumer, pose, x2, y2 + bottom, red, green, blue, a2 * .30f);
     }
 
-    private static void vertex(VertexConsumer consumer, Matrix4f pose, float x, float y,
+    private static void vertex(EnergyGeometry.Sink consumer, Matrix4f pose, float x, float y,
                                float red, float green, float blue, float alpha) {
         EnergyGeometry.vertex(consumer, pose, x, y, SURFACE, .5f, .5f, red, green, blue, alpha);
     }

@@ -20,6 +20,7 @@ import java.util.concurrent.ConcurrentMap;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
+import java.util.function.BiConsumer;
 import java.util.function.Function;
 import com.example.akaishi.forbidden.visual.api.client.post.SoftIntersection;
 
@@ -53,9 +54,16 @@ public final class VisualPipeline {
     public static void registerWorldPass(ResourceLocation id, BooleanSupplier ready,
                                          Consumer<VisualPipelineFrame> draw) {
         Objects.requireNonNull(draw, "draw");
+        registerWorldGraphPass(id, ready, (frame, pass) -> draw.accept(frame));
+    }
+
+    /** Registers world drawing with the owning graph context, so geometry can use pipeline materials. */
+    public static void registerWorldGraphPass(ResourceLocation id, BooleanSupplier ready,
+            BiConsumer<VisualPipelineFrame, VisualRenderGraph.PassContext<VisualPipelineFrame>> draw) {
+        Objects.requireNonNull(draw, "draw");
         var graph = VisualRenderGraph.<VisualPipelineFrame>builder()
                 .resource(VisualRenderGraph.HOST_OUTPUT, VisualRenderGraph.ResourceKind.EXTERNAL)
-                .pass("world_pass", pass -> draw.accept(pass.frame()),
+                .pass("world_pass", pass -> draw.accept(pass.frame(), pass),
                         VisualRenderGraph.ResourceUse.write(VisualRenderGraph.HOST_OUTPUT))
                 .compile();
         registerWorld(id, ready, frame -> graph);

@@ -2,29 +2,27 @@ package com.example.akaishi.forbidden.forge.magic.visual.ancient;
 
 import com.example.akaishi.forbidden.visual.api.client.ClientVisualBudget;
 import com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry;
-import com.example.akaishi.forbidden.visual.api.client.render.EnergyRenderTypes;
 import com.example.akaishi.forbidden.magic.ancient.AncientSpell;
 import com.example.akaishi.forbidden.magic.ancient.AncientSpellFx;
 import com.example.akaishi.forbidden.magic.ancient.AncientStatusFx;
 import com.example.akaishi.forbidden.magic.particle.AkaishiMagicParticles;
 import com.example.akaishi.forbidden.magic.table.MagicInkTable;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
-import com.example.akaishi.forbidden.visual.api.client.render.PostCompositeLayer;
+import com.example.akaishi.forbidden.visual.api.client.pipeline.VisualPipelineFrame;
 import org.joml.Quaternionf;
 
 import static com.example.akaishi.forbidden.magic.ancient.AncientSpellFx.Phase;
 import com.example.akaishi.forbidden.visual.api.client.FxAnchor;
 
-public final class AncientStatusVisuals implements AncientFxDirector.Effect {
+public final class AncientStatusVisuals implements AncientFxDirector.GraphEffect {
     private static final Vec3 UP = new Vec3(0, 1, 0);
+    private static final int IMPERIUS_INK = 0x7A6FE8;
     private static boolean registered;
     private AncientSpellFx event;
     private long birth, expiry, stop = Long.MAX_VALUE;
@@ -56,7 +54,7 @@ public final class AncientStatusVisuals implements AncientFxDirector.Effect {
             if (stop == Long.MAX_VALUE && event != null && event.spell() == AncientSpell.FRENZY_WAVE)
                 mist(level, packet.b().add(0, .8, 0), 2, false);
             if (stop == Long.MAX_VALUE && event != null && event.spell() == AncientSpell.IMPERIUS)
-                AncientImperiusVisual.onStop(level, event);
+                imperiusStop(level, event);
             stop = Math.min(stop, now);
             expiry = stop + fadeTicks();
             return;
@@ -128,6 +126,31 @@ public final class AncientStatusVisuals implements AncientFxDirector.Effect {
         }
     }
 
+    private static void imperiusStop(ClientLevel level, AncientSpellFx event) {
+        if (event.p1() != 0 || !(level.getEntity(event.targetId()) instanceof LivingEntity target)) return;
+        Vec3 feet = target.getPosition(1);
+        float height = Mth.clamp(target.getBbHeight(), .45f, 3f);
+        float scale = Mth.clamp(target.getBbWidth() / .6f, .8f, 1.6f);
+        Vec3 cross = feet.add(0, height + .55 * scale + .05 * Math.sin(level.getGameTime() / 10.0), 0);
+        if (ClientVisualBudget.detailScale(level, cross) <= .5f) return;
+        if (!target.isAlive() || target.isDeadOrDying()) {
+            Vec3 head = feet.add(0, height, 0);
+            for (int index = 0; index < 3; index++) {
+                if (!AkaishiMagicParticles.allowLocal(level, head.x, head.y, head.z)) break;
+                double angle = index * 2.1 + event.instance();
+                level.addParticle(net.minecraft.core.particles.ParticleTypes.SMOKE,
+                        head.x + .1 * Math.cos(angle), head.y + .05 * index,
+                        head.z + .1 * Math.sin(angle), .02 * Math.cos(angle), .04, .02 * Math.sin(angle));
+            }
+            return;
+        }
+        for (int index = 0; index < 6; index++) {
+            double angle = Math.PI * index / 3 + event.instance();
+            AkaishiMagicParticles.photon(level, IMPERIUS_INK, cross.x, cross.y, cross.z,
+                    .07 * Math.cos(angle), .03, .07 * Math.sin(angle), .07f, 1);
+        }
+    }
+
     @Override public boolean tick(ClientLevel level) {
         if (event == null || level.getGameTime() >= expiry) return false;
         if (controlWand != null && (!(level.getEntity(event.casterId()) instanceof LivingEntity owner)
@@ -151,7 +174,11 @@ public final class AncientStatusVisuals implements AncientFxDirector.Effect {
         return true;
     }
 
-    @Override public void render(ClientLevel level, PostCompositeLayer.Frame frame, MultiBufferSource.BufferSource buffers) {
+    @Override public void render(ClientLevel level, VisualPipelineFrame frame, AncientPass pass) {
+        pass.facets(out -> renderWorld(level, frame, out));
+    }
+
+    private void renderWorld(ClientLevel level, VisualPipelineFrame frame, EnergyGeometry.Sink out) {
         if (event == null) return;
         float partial = frame.partialTick();
         double now = level.getGameTime() + (double)partial;
@@ -162,7 +189,7 @@ public final class AncientStatusVisuals implements AncientFxDirector.Effect {
         float height = target == null ? 1.8f : target.getBbHeight();
         float detail = ClientVisualBudget.detailScale(level, event.nearest(camera));
         if (detail <= 0) return;
-        var paint = new Paint(frame.poseStack(), buffers.getBuffer(EnergyGeometry.energyType()), camera, frame.camera().rotation(), color);
+        var paint = new Paint(frame.poseStack(), out, camera, frame.camera().rotation(), color);
         float age = (float)(now - birth);
         float alpha = stop == Long.MAX_VALUE ? 1 : Mth.clamp((float)(expiry - now) / fadeTicks(), 0, 1);
         float remaining = payload() - (float)(now - event.worldTick());
@@ -178,47 +205,47 @@ public final class AncientStatusVisuals implements AncientFxDirector.Effect {
             }
             // I12/I15：着色器可用时走专用写法，否则回到原地环。
             case ECHO_SCOUT, WALL_CRAWL -> {
-                boolean custom = event.spell() == AncientSpell.ECHO_SCOUT
-                        ? AncientEchoScoutVisual.render(frame, buffers, event, age, alpha, detail, color)
-                        : AncientWallCrawlVisual.render(frame, buffers, event, age, alpha, detail, color);
-                if (!custom) paint.ring(event.a().add(0, .045, 0), .08f + event.p0() * Math.min(1, age / 12), .07f, 0, 360,
+                paint.ring(event.a().add(0, .045, 0), .08f + event.p0() * Math.min(1, age / 12), .07f, 0, 360,
                         .45f * (1 - age / 13), true);
             }
             case COUNTER_SIGIL -> counterSigil(paint, frame, target, chest, look, age, remaining, detail);
-            // I01/I02：着色器可用时走专用写法，否则回到原 buff；临时附魔不变。
+            // I01/I02：着色器可用时走专用写法，否则回到原 buff。
             case UNDEAD_BANE, ARTHROPOD_BANE -> {
-                if (!AncientBaneStatusVisual.render(frame, buffers, event, target, feet, height, now, age, alpha,
-                        detail, color))
-                    buff(paint, feet, look, height, age, alpha);
+                buff(paint, feet, look, height, age, alpha);
             }
-            case TEMPORARY_ENCHANT -> buff(paint, feet, look, height, age, alpha);
+            case TEMPORARY_ENCHANT -> {
+                if (event.phase() == Phase.HIT) {
+                    AncientAegis.enchantHit(AncientInlay.at(out, frame.poseStack().last().pose(),
+                            camera, event.b(), detail), age, alpha);
+                } else {
+                    AncientAegis.enchant(AncientInlay.at(out, frame.poseStack().last().pose(),
+                            camera, feet, detail), look, height, age, alpha);
+                }
+            }
             case TRACKING_MARK -> {
                 if (event.phase() == Phase.HIT) breakRing(paint, head, .3f, age, 6);
                 // I16：着色器可用时走专用方框款写法，否则回到原 mark / square / 地环。
-                else if (!AncientTrackingMarkVisual.render(frame, buffers, event, target, feet, head, now, age, alpha,
-                        detail, color)) {
+                else {
                     paint.mark(head, 1, .19f, .65f * alpha);
                     paint.square(head, .22f, .5f * alpha);
                     paint.ring(feet.add(0, .04, 0), (target == null ? .3f : target.getBbWidth() * .5f) + .3f,
                             .035f, 0, 360, .35f * alpha, true);
                 }
             }
-            case DEATH_MARK -> deathMark(buffers, paint, feet, head, age, remaining, alpha, now, detail);
+            case DEATH_MARK -> deathMark(paint, feet, head, age, remaining, alpha, now, detail);
             // IV11：抽魂 → 系线 → 操偶，规格见协作资料 visual/魂魄出窍_02/特效规格.md。
             case IMPERIUS -> {
                 // The crown follows the controlled actor even after the owner has put the wand away.
                 if (event.p1() == 0 || controlWand != null)
-                    AncientImperiusVisual.render(level, frame, buffers, event, target, now, age, alpha,
-                            stop != Long.MAX_VALUE, detail);
+                    control(paint, feet, head, chest, look, target, detail, age, now, alpha);
             }
             case VEX_SUMMON -> {
                 // III02：着色器可用时走专用写法（非加色主体 + 加色亮缘），否则回到原写法。
-                if (AncientVexSummonVisual.render(frame, buffers, event, target, feet, now, age, alpha, detail, color)) break;
                 if (event.phase() == Phase.COMMIT) {
                     paint.ring(event.b().add(0, .025, 0), .7f, .05f, 0, 360, .65f * (1 - age / 16), true);
                     if (age < 8) {
                         paint.at(event.b());
-                        EnergyGeometry.cylinder(paint.surface, paint.pose, .3f, 0, 1.5f * age / 8, 16, .55f, .15f, .28f, .10f, .36f);
+                        paint.cylinder(.3f, 1.5f * age / 8, 16, .55f, .15f);
                         paint.pose.popPose();
                     }
                 } else if (event.phase() == Phase.HIT) {
@@ -229,35 +256,27 @@ public final class AncientStatusVisuals implements AncientFxDirector.Effect {
             }
             // II03 沉睡态：着色器可用时走专用写法，否则回到原 mark。
             case STUPEFY -> {
-                if (!AncientStupefyStatusVisual.render(frame, buffers, event, head, now, age, alpha, detail, color))
-                    for (int index = 0; index < 3; index++) paint.mark(radial(head.add(0, -.2, 0), .35, now * 6 + index * 120), 2, .08f, .75f * alpha);
+                for (int index = 0; index < 3; index++) paint.mark(radial(head.add(0, -.2, 0), .35, now * 6 + index * 120), 2, .08f, .75f * alpha);
             }
             // IV14 狂暴态：着色器可用时走专用写法，否则回到原 control。
             case FRENZY_WAVE -> {
-                if (!AncientFrenzyStatusVisual.render(frame, buffers, event, target, head, chest, now, age, alpha, detail, color))
-                    control(paint, feet, head, chest, look, target, detail, age, now, alpha);
+                control(paint, feet, head, chest, look, target, detail, age, now, alpha);
             }
             // II10 缄默态：着色器可用时走专用写法，否则回到原 control。
             case SILENCE -> {
-                if (!AncientSilenceStatusVisual.render(frame, buffers, event, target, feet, head, look, now, age,
-                        alpha, detail, color))
-                    control(paint, feet, head, chest, look, target, detail, age, now, alpha);
+                control(paint, feet, head, chest, look, target, detail, age, now, alpha);
             }
             // II13 缴械态：着色器可用时走专用写法，否则回到原 control。
             case DISARM -> {
-                if (!AncientDisarmStatusVisual.render(frame, buffers, event, target, chest, look, now, age, alpha,
-                        detail, color))
-                    control(paint, feet, head, chest, look, target, detail, age, now, alpha);
+                control(paint, feet, head, chest, look, target, detail, age, now, alpha);
             }
             // I09 破甲：着色器可用时走专用写法，否则回到原 control。
             case ARMOR_SPLINTER -> {
-                if (!AncientArmorSplinterVisual.plate(frame, buffers, event, target, chest, now, age, alpha, detail, color))
-                    control(paint, feet, head, chest, look, target, detail, age, now, alpha);
+                control(paint, feet, head, chest, look, target, detail, age, now, alpha);
             }
             // I10 缚足态：着色器可用时走专用藤缠写法，否则回到原 control。
             case BIND_FEET -> {
-                if (!AncientBindVineVisual.hold(frame, buffers, event, target, feet, now, age, alpha, detail, color))
-                    control(paint, feet, head, chest, look, target, detail, age, now, alpha);
+                control(paint, feet, head, chest, look, target, detail, age, now, alpha);
             }
             default -> { }
         }
@@ -283,6 +302,8 @@ public final class AncientStatusVisuals implements AncientFxDirector.Effect {
         Paint rim = new Paint(paint.pose, paint.surface, paint.camera, paint.cameraRotation, 0x93eee3);
         if (pulse) {
             chainRelay(paint, rim, start, end, droop, age, alpha);
+            Vec3 front = chainPath(start, end, droop, Mth.clamp(age / 3.35, 0, 1));
+            AncientOmen.relay(paint.atAnchor( front, detail), along, age, alpha);
             return;
         }
         Paint links = new Paint(paint.pose, paint.surface, paint.camera, paint.cameraRotation, 0x43aaa7);
@@ -309,6 +330,10 @@ public final class AncientStatusVisuals implements AncientFxDirector.Effect {
                     plane.scale(Math.min(.128, half * .76) * (.58 + .42 * settle + .21 * lock)),
                     (.26f + .60f * settle + .27f * lock) * alpha, detail > .5f);
             first = next;
+        }
+        if (length > .62) {
+            AncientOmen.coupler(paint.atAnchor( start, detail), along, age, alpha);
+            AncientOmen.coupler(paint.atAnchor( end, detail), along.reverse(), age - 3.6f, alpha);
         }
     }
 
@@ -379,9 +404,9 @@ public final class AncientStatusVisuals implements AncientFxDirector.Effect {
      * IV07 终焉刻印。黯墨 0x5A2070 在加色混合下几乎不可见（方案“暗墨特例”），主体走非加色体积、亮边走加色。
      * 调度器共用一个即时缓冲，换渲染类型会结束上一批：先写完全部主体，再取加色缓冲写亮边，并停在加色缓冲上。
      */
-    private void deathMark(MultiBufferSource buffers, Paint paint, Vec3 feet, Vec3 head, float age, float remaining,
+    private void deathMark(Paint paint, Vec3 feet, Vec3 head, float age, float remaining,
                            float alpha, double now, float detail) {
-        Paint ink = new Paint(paint.pose, buffers.getBuffer(EnergyRenderTypes.volume(false)), paint.camera,
+        Paint ink = new Paint(paint.pose, paint.surface, paint.camera,
                 paint.cameraRotation, color);
         int rimRgb = AkaishiMagicParticles.photonRgb(color);
         if (event.phase() == Phase.HIT) {
@@ -394,10 +419,11 @@ public final class AncientStatusVisuals implements AncientFxDirector.Effect {
                         event.instance() * 41d + i * 360d / shards);
                 ink.gem(shard, .05f * (1 - .5f * t), .10f, .8f * fade);
             }
-            Paint rim = new Paint(paint.pose, buffers.getBuffer(EnergyGeometry.energyType()), paint.camera,
+            Paint rim = new Paint(paint.pose, paint.surface, paint.camera,
                     paint.cameraRotation, rimRgb);
             if (age < 2) rim.ring(head, flash + .02f, .012f, 0, 360, .7f * (1 - age / 2), false);
             breakRing(rim, head, .3f, age, 6);
+            AncientOmen.hourglass(paint.atAnchor( head, detail), age, 0, 1, fade, true);
             return;
         }
         float left = Mth.clamp(remaining / 120, 0, 1);
@@ -411,13 +437,14 @@ public final class AncientStatusVisuals implements AncientFxDirector.Effect {
         ink.ring(head, .34f, countdown, 90, 360 * left, .75f * alpha, false);
         ink.ring(ground, .62f, .04f, 0, 360, .6f * alpha, true);
         // 亮边（加色，photonRgb 提亮）：外细环、倒计时环外缘、标心微光、脚下环外缘、每 5t 刷新的扩散环。
-        Paint rim = new Paint(paint.pose, buffers.getBuffer(EnergyGeometry.energyType()), paint.camera,
+        Paint rim = new Paint(paint.pose, paint.surface, paint.camera,
                 paint.cameraRotation, rimRgb);
         rim.ring(head, .40f, .012f, 0, 360, .22f * alpha, false);
         rim.ring(head, .348f, .008f, 90, 360 * left, (.55f + (urgent ? .25f * beat : 0)) * alpha, false);
         rim.mark(head, 8, .11f, .35f * alpha);
         rim.ring(ground.add(0, .003, 0), .63f, .01f, 0, 360, .35f * alpha, true);
         rim.ring(ground.add(0, .005, 0), .62f + .18f * refresh, .03f, 0, 360, .3f * (1 - refresh) * alpha, true);
+        AncientOmen.hourglass(paint.atAnchor( head, detail), age, left, urgent ? beat : 0, alpha, false);
     }
 
     private static void breakRing(Paint paint, Vec3 point, float size, float age, float duration) {
@@ -425,7 +452,7 @@ public final class AncientStatusVisuals implements AncientFxDirector.Effect {
                 100 - 5 * age, .8f * Math.max(0, 1 - age / duration), false);
     }
 
-    private void counterSigil(Paint ink, PostCompositeLayer.Frame frame, LivingEntity wearer, Vec3 chest, Vec3 look,
+    private void counterSigil(Paint ink, VisualPipelineFrame frame, LivingEntity wearer, Vec3 chest, Vec3 look,
                               float age, float remaining, float detail) {
         Paint dusk = new Paint(ink.pose, ink.surface, ink.camera, ink.cameraRotation, 0x1c3f53);
         Paint blue = new Paint(ink.pose, ink.surface, ink.camera, ink.cameraRotation, 0x64b3cf);
@@ -469,6 +496,9 @@ public final class AncientStatusVisuals implements AncientFxDirector.Effect {
         float ingress = .65f + .35f * Mth.clamp(age / 4, 0, 1);
         drawCounterSeal(dusk, blue, edge, point, size * ingress, offHand, .44f + .23f * hover,
                 1.02f + .17f * Mth.cos(age * .15f), .86f * fade);
+        AncientAegis.counter(AncientInlay.at(ink.surface, frame.poseStack().last().pose(), ink.camera, point, detail),
+                new Vec3(frame.camera().getLeftVector()), new Vec3(frame.camera().getUpVector()),
+                size * ingress, age, fade);
     }
 
     private static void drawCounterSeal(Paint dusk, Paint blue, Paint edge, Vec3 point, float size,
@@ -584,9 +614,9 @@ public final class AncientStatusVisuals implements AncientFxDirector.Effect {
             // A broken heal glyph is readable by silhouette as well as colour.
             float ink = (.76f + .20f * (1 - settle)) * alpha;
             dark.healBacking(head, ink * .75f);
-            paint.square(head, .277f, ink * .83f);
             leaf.healCross(head, .16f + (1 - settle) * .035f, ink);
             clipped.slash(head.add(0, .016, 0), .285f, -43, .032f, ink);
+            AncientOmen.blighter(paint.atAnchor( head, detail), age, alpha, false);
             return;
         }
         float energy = .77f + .23f * Mth.clamp(event.p0() / 6, 0, 1);
@@ -605,6 +635,7 @@ public final class AncientStatusVisuals implements AncientFxDirector.Effect {
                 clipped.gem(point, .045f * (1 - .4f * scatter), .09f, energy * fade);
             }
         }
+        AncientOmen.blighter(paint.atAnchor( cut, detail), age, energy * fade, true);
     }
 
     private void soulAnchor(Paint paint, Vec3 feet, float height, float width, float detail, float age, float alpha) {
@@ -647,6 +678,7 @@ public final class AncientStatusVisuals implements AncientFxDirector.Effect {
                 edge.gem(anchorCord(from, seal, sag, t), .032f, .049f, glow);
             }
         }
+        AncientOmen.anchor(paint.atAnchor( origin, detail), seal.subtract(origin), radius, age, alpha);
     }
 
     private static Vec3 anchorCord(Vec3 from, Vec3 end, float sag, double t) {
@@ -716,9 +748,12 @@ public final class AncientStatusVisuals implements AncientFxDirector.Effect {
         }
     }
 
-    private record Paint(PoseStack pose, VertexConsumer surface, Vec3 camera, Quaternionf cameraRotation, float red, float green, float blue) {
-        Paint(PoseStack pose, VertexConsumer surface, Vec3 camera, Quaternionf rotation, int color) {
+    private record Paint(PoseStack pose, EnergyGeometry.Sink surface, Vec3 camera, Quaternionf cameraRotation, float red, float green, float blue) {
+        Paint(PoseStack pose, EnergyGeometry.Sink surface, Vec3 camera, Quaternionf rotation, int color) {
             this(pose, surface, camera, rotation, (color >> 16 & 255) / 255f, (color >> 8 & 255) / 255f, (color & 255) / 255f);
+        }
+        AncientInlay atAnchor(Vec3 point, float detail) {
+            return AncientInlay.at(surface, pose.last().pose(), camera, point, detail);
         }
         void at(Vec3 point) {
             pose.pushPose();
@@ -742,13 +777,21 @@ public final class AncientStatusVisuals implements AncientFxDirector.Effect {
         }
         void gem(Vec3 center, float radius, float height, float alpha) {
             at(center);
-            EnergyGeometry.crystal(surface, pose, radius, height, alpha, red, green, blue);
+            com.example.akaishi.forbidden.visual.api.client.geometry.VolumeGeometry.crystal(surface, pose,
+                    radius, height, alpha, 0xEEEEEE, 0xFFFFFF, false);
             pose.popPose();
         }
         void mark(Vec3 center, int code, float radius, float alpha) {
             at(center);
             pose.mulPose(cameraRotation);
-            EnergyGeometry.runeMark(surface, pose.last().pose(), code, radius, alpha, red, green, blue);
+            EnergyGeometry.ringBand(surface, pose.last().pose(), radius * .68f, radius, 6, code * 21f, 280,
+                    alpha, alpha * .62f, red, green, blue);
+            for (int i = 0; i < 3; i++) {
+                float angle = (float)Math.toRadians(code * 29 + i * 120);
+                var matrix = new org.joml.Matrix4f(pose.last().pose()).rotateZ(angle).translate(radius * .83f, 0, 0);
+                EnergyGeometry.ringBand(surface, matrix, radius * .12f, radius * .19f, 4, 45, 300,
+                        alpha, alpha * .55f, red, green, blue);
+            }
             pose.popPose();
         }
         void square(Vec3 center, float radius, float alpha) {
@@ -801,6 +844,20 @@ public final class AncientStatusVisuals implements AncientFxDirector.Effect {
         }
         void vertex(Vec3 point, float u, float v, float alpha) {
             EnergyGeometry.vertex(surface, pose.last().pose(), (float)(point.x - camera.x), (float)(point.y - camera.y), (float)(point.z - camera.z), u, v, red, green, blue, alpha);
+        }
+        void cylinder(float radius, float height, int segments, float sideAlpha, float topAlpha) {
+            var matrix = pose.last().pose();
+            for (int i = 0; i < segments; i++) {
+                double a0 = Math.PI * 2 * i / segments, a1 = Math.PI * 2 * (i + 1) / segments;
+                float x0 = (float)Math.cos(a0) * radius, z0 = (float)Math.sin(a0) * radius;
+                float x1 = (float)Math.cos(a1) * radius, z1 = (float)Math.sin(a1) * radius;
+                EnergyGeometry.vertex(surface, matrix, x0, 0, z0, 0, 0, red, green, blue, sideAlpha);
+                EnergyGeometry.vertex(surface, matrix, x1, 0, z1, 1, 0, red, green, blue, sideAlpha);
+                EnergyGeometry.vertex(surface, matrix, x1, height, z1, 1, 1, red, green, blue, sideAlpha * .1f);
+                EnergyGeometry.vertex(surface, matrix, x0, height, z0, 0, 1, red, green, blue, sideAlpha * .1f);
+            }
+            var cap = new org.joml.Matrix4f(matrix).translate(0, height, 0).rotateX((float)-Math.PI / 2);
+            EnergyGeometry.disc(surface, cap, radius, segments, topAlpha, 0, red, green, blue);
         }
     }
 }

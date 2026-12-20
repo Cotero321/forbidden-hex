@@ -1,6 +1,5 @@
 package com.example.akaishi.forbidden.forge.boss.agaitolos;
 
-import com.example.akaishi.AkaishiMod;
 import com.example.akaishi.forbidden.boss.agaitolos.AgaitolosEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.Util;
@@ -9,7 +8,6 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.Level;
 import net.minecraftforge.client.gui.overlay.ForgeGui;
@@ -23,7 +21,7 @@ import java.util.List;
  * <p>
  * <b>为什么整套搬到客户端</b>：原版血条是「服务端下发事件 → 客户端用固定 182×5 的 bars.png 画」，
  * 形状、配色、阶段表现都改不了。这里改成纯客户端 overlay：<b>不占一条服务端 BossEvent，
- * 但按需求的铭牌贴图自绘</b>，并且按阶段换图集 —— 原版事件做不到「同一条血条换皮」。
+ * 但按需求的铭牌式 HUD 自绘</b>，并按战斗阶段生成不同配色与光效。
  * <p>
  * <b>为什么不需要服务端参与</b>：客户端世界里的实体是服务端按 {@code clientTrackingRange}
  * 同步过来的，玩家身边没有该实体时，客户端根本没有这个对象 —— 于是「扫到了实体」与
@@ -32,26 +30,11 @@ import java.util.List;
  * <b>数据来源</b>：阶段（{@code DATA_PHASE}）与复活（{@code DATA_RESPAWNING}）是同步数据，
  * 客户端可直接读；血量/最大血量走原版同步，也直接读。本类<b>只读不写</b>，不产生任何包。
  * <p>
- * 三张阶段图集共用 200×40 铭牌布局，按底板、槽内填充、压边的顺序绘制。
+ * 200×40 铭牌、血量槽和阶段装饰由 GUI 几何绘制，不依赖旧阶段图集。
  * 名字和百分比由游戏字体绘制，铭牌的文字区保留深色底。
  */
 public final class AgaitolosBossBarOverlay implements IGuiOverlay {
 
-    /** 图集尺寸（三张都是 256×256），作为 blit 的 textureWidth/textureHeight */
-    private static final int TEX_SIZE = 256;
-
-    /**
-     * 阶段 → 图集。下标 = {@code combatOrdinal - 1}（1/2/3 分别对应一/二/三阶段）。
-     * 阶段是同步数据，客户端直接读，不需要任何额外包。
-     */
-    private static final ResourceLocation[] PHASE_TEXTURES = {
-            new ResourceLocation(AkaishiMod.MOD_ID, "textures/gui/agaitolos_bar_phase1.png"),
-            new ResourceLocation(AkaishiMod.MOD_ID, "textures/gui/agaitolos_bar_phase2.png"),
-            new ResourceLocation(AkaishiMod.MOD_ID, "textures/gui/agaitolos_bar_phase3.png"),
-    };
-
-    private static final int PLATE_U = 4;
-    private static final int PLATE_V = 0;
     private static final int PLATE_W = 200;
     private static final int PLATE_H = 40;
 
@@ -60,8 +43,6 @@ public final class AgaitolosBossBarOverlay implements IGuiOverlay {
     private static final int FILL_Y = 24;
     private static final int FILL_W = 164;
     private static final int FILL_H = 16;
-    private static final int FILL_V = 64;
-    private static final int RIM_V = 80;
     private static final int PERCENT_RIGHT = 189;
 
     private static final int BAR_WIDTH = PLATE_W;
@@ -156,12 +137,11 @@ public final class AgaitolosBossBarOverlay implements IGuiOverlay {
             return;
         }
 
-        // 阶段 → 图集。combatOrdinal 是 1/2/3，落 0（异常存档里的 RESPAWN）时钳到一阶段图，不越界不崩
-        int textureIndex = Mth.clamp(boss.getPhase().combatOrdinal() - 1, 0, PHASE_TEXTURES.length - 1);
-        ResourceLocation texture = PHASE_TEXTURES[textureIndex];
+        // 阶段样式直接由当前 HUD 几何生成，不依赖阶段贴图或旧图集回退。
+        int phaseIndex = Mth.clamp(boss.getPhase().combatOrdinal() - 1, 0, PHASE_GLOW.length - 1);
 
         double time = boss.level().getGameTime() + partialTick;
-        updateAnimation(boss, textureIndex, time);
+        updateAnimation(boss, phaseIndex, time);
         float healthRatio = Mth.clamp(health / maxHealth, 0.0F, 1.0F);
         int fillWidth = visibleWidth(healthRatio);
 
@@ -198,7 +178,7 @@ public final class AgaitolosBossBarOverlay implements IGuiOverlay {
         try {
             gui.setupOverlayRenderState(true, false);
             graphics.setColor(1.0F, 1.0F, 1.0F, alpha);
-            drawBar(graphics, texture, px, py, fillWidth);
+            drawBar(graphics, px, py, fillWidth, phaseIndex);
             graphics.setColor(1.0F, 1.0F, 1.0F, 1.0F);
 
             drawMotionLayer(graphics, px, py, fillWidth, healthRatio, time, alpha);
@@ -356,14 +336,50 @@ public final class AgaitolosBossBarOverlay implements IGuiOverlay {
         return nearest;
     }
 
-    private static void drawBar(GuiGraphics graphics, ResourceLocation texture, int px, int py, int fillWidth) {
-        graphics.blit(texture, px, py, (float) PLATE_U, (float) PLATE_V, PLATE_W, PLATE_H, TEX_SIZE, TEX_SIZE);
+    private static void drawBar(GuiGraphics graphics, int px, int py, int fillWidth, int phaseIndex) {
+        int accent = PHASE_GLOW[phaseIndex];
+        int shadow = switch (phaseIndex) {
+            case 1 -> 0x27101D;
+            case 2 -> 0x171325;
+            default -> 0x1B1224;
+        };
+        int metal = switch (phaseIndex) {
+            case 1 -> 0xA75E83;
+            case 2 -> 0x8C82B4;
+            default -> 0x887098;
+        };
+
+        // Layered GUI geometry replaces the retired phase atlases.
+        graphics.fill(px + 4, py + 5, px + PLATE_W - 4, py + PLATE_H - 5, 0xFF08080D);
+        graphics.fill(px + 6, py + 6, px + PLATE_W - 6, py + PLATE_H - 7, shadow | 0xFF000000);
+        graphics.fill(px + 9, py + 8, px + PLATE_W - 9, py + 22, 0xD90A0910);
+        graphics.fill(px + 7, py + 5, px + PLATE_W - 7, py + 6, argb(metal, .88F));
+        graphics.fill(px + 5, py + 7, px + 6, py + PLATE_H - 7, argb(metal, .74F));
+        graphics.fill(px + PLATE_W - 6, py + 7, px + PLATE_W - 5, py + PLATE_H - 7, argb(metal, .74F));
+        graphics.fill(px + 7, py + PLATE_H - 6, px + PLATE_W - 7, py + PLATE_H - 5, argb(metal, .88F));
+        graphics.fill(px + 10, py + 7, px + PLATE_W - 10, py + 8, argb(accent, .34F));
+
+        int trackLeft = px + FILL_X;
+        int trackTop = py + FILL_Y;
+        graphics.fill(trackLeft - 2, trackTop - 1, trackLeft + FILL_W + 2, trackTop + FILL_H + 1,
+                0xFF07070B);
+        graphics.fill(trackLeft, trackTop, trackLeft + FILL_W, trackTop + FILL_H, 0xFF100D16);
+        graphics.fill(trackLeft, trackTop, trackLeft + FILL_W, trackTop + 1, argb(metal, .72F));
+        graphics.fill(trackLeft, trackTop + FILL_H - 1, trackLeft + FILL_W, trackTop + FILL_H,
+                argb(metal, .56F));
         if (fillWidth > 0) {
-            graphics.blit(texture, px + FILL_X, py + FILL_Y,
-                    0.0F, (float) FILL_V, fillWidth, FILL_H, TEX_SIZE, TEX_SIZE);
+            graphics.fill(trackLeft, trackTop + 1, trackLeft + fillWidth, trackTop + FILL_H - 1,
+                    argb(accent, .92F));
+            graphics.fill(trackLeft, trackTop + 1, trackLeft + fillWidth, trackTop + 3,
+                    argb(0xFFF6EFFF, .46F));
+            graphics.fill(trackLeft, trackTop + FILL_H - 3, trackLeft + fillWidth, trackTop + FILL_H - 1,
+                    argb(shadow, .50F));
         }
-        graphics.blit(texture, px + FILL_X, py + FILL_Y,
-                0.0F, (float) RIM_V, FILL_W, FILL_H, TEX_SIZE, TEX_SIZE);
+
+        diamond(graphics, px + 17, py + 18, 7, 6, accent, .88F);
+        diamond(graphics, px + 17, py + 18, 4, 3, 0xFFF4E9FF, .82F);
+        graphics.fill(px + 24, py + 14, px + 26, py + 22, argb(metal, .74F));
+        graphics.fill(px + PLATE_W - 10, py + 14, px + PLATE_W - 8, py + 22, argb(metal, .72F));
     }
 
     /**

@@ -3,6 +3,7 @@ package com.example.akaishi.forbidden.forge.magic.core;
 import com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry;
 import com.example.akaishi.forbidden.item.MagicCoreItem;
 import com.example.akaishi.forbidden.magic.table.MagicSource;
+import com.example.akaishi.forbidden.forge.magic.visual.SpellRuneAtlas;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
@@ -115,11 +116,11 @@ public final class MagicCoreRenderer extends BlockEntityWithoutLevelRenderer imp
     private static void slots(PoseStack pose, MultiBufferSource buffers,
                               ItemStack stack, int light) {
         Matrix4f m = pose.last().pose();
+        SpellRuneAtlas.SurfaceBatch runes = new SpellRuneAtlas.SurfaceBatch();
         for (int i = 0; i < MagicCoreItem.SLOTS; i++) {
             float a = (float) (i * Math.PI / 4 + Math.PI / 8);
             float x = (float) Math.cos(a) * 0.413f;
             float y = (float) Math.sin(a) * 0.413f;
-            // A preceding rune may have switched the shared builder to a font format.
             VertexConsumer out = buffers.getBuffer(EnergyGeometry.energyType());
             dot(out, m, x, y, 0.033f, 0.034f, SHADOW, 1);
             stroke(out, m, x - 0.025f, y - 0.025f, x + 0.025f, y + 0.025f,
@@ -127,9 +128,10 @@ public final class MagicCoreRenderer extends BlockEntityWithoutLevelRenderer imp
             // 原始槽数据：新核存的是 forbidden_hex:word_* id，word() 只认旧词会把它过滤掉。
             String wordId = MagicCoreItem.rawWord(stack, i);
             if (!wordId.isEmpty()) {
-                CoreRuneGeometry.draw(pose, buffers, x, y, wordId, MagicCoreItem.ink(stack, i), light);
+                CoreRuneGeometry.draw(runes, pose, x, y, wordId, MagicCoreItem.ink(stack, i));
             }
         }
+        runes.draw(buffers);
     }
 
     private static void levelMounts(VertexConsumer out, Matrix4f m, int level, MagicSource source) {

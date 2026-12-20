@@ -24,6 +24,11 @@ public final class VisualPulseRenderer {
 
     public static void paint(VertexConsumer vertices, Matrix4f pose, Vec3 normal,
                              Profile profile, float ageTicks, float detail) {
+        paint(EnergyGeometry.host(vertices), pose, normal, profile, ageTicks, detail);
+    }
+
+    public static void paint(EnergyGeometry.Sink vertices, Matrix4f pose, Vec3 normal,
+                             Profile profile, float ageTicks, float detail) {
         if (!Float.isFinite(ageTicks) || ageTicks < 0f || ageTicks >= profile.durationTicks()
                 || !Float.isFinite(detail) || detail <= 0f || !Double.isFinite(normal.lengthSqr())) return;
         Vec3 axis = normal.normalize();
@@ -39,7 +44,7 @@ public final class VisualPulseRenderer {
         }
     }
 
-    private static void wave(VertexConsumer vertices, Matrix4f pose, Profile profile, Vec3 tangent, Vec3 bitangent,
+    private static void wave(EnergyGeometry.Sink vertices, Matrix4f pose, Profile profile, Vec3 tangent, Vec3 bitangent,
                              float progress, float opacity, int segments) {
         if (progress <= 0f || progress >= 1f) return;
         float strength = opacity * WAVE.value(progress);

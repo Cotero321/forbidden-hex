@@ -157,7 +157,7 @@ public final class ClientSanityVisualSceneTest {
     }
 
     private static String expectedUnnameablePost() {
-        return com.example.akaishi.forbidden.forge.client.UnnameableAtmosphere.LEGACY ? "unnameable" : "sanity_vision";
+        return "sanity_vision";
     }
 
     private static void checkPost(Minecraft minecraft, String expected) {

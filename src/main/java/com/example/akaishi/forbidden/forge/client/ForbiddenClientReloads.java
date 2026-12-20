@@ -18,5 +18,6 @@ public final class ForbiddenClientReloads {
     public static void registerReloadListeners(RegisterClientReloadListenersEvent event) {
         event.registerReloadListener((ResourceManagerReloadListener) manager -> FamiliarModel.onResourceReload());
         event.registerReloadListener((ResourceManagerReloadListener) manager -> FamiliarSoulAura.clear());
+        event.registerReloadListener(com.example.akaishi.forbidden.forge.magic.visual.SpellRuneAtlas.listener());
     }
 }

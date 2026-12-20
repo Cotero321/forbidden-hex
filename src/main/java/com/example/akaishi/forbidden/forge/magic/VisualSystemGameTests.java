@@ -108,8 +108,11 @@ public final class VisualSystemGameTests {
     @GameTest(template = "brewing_empty")
     public static void materialParameterBoundaries(GameTestHelper helper) {
         VisualMaterial parsed = VisualMaterial.parse(JsonParser.parseString(
-                "{\"uniforms\":{\"FlowSpeed\":-4,\"PulseStrength\":1,\"EdgeSoftness\":0}}").getAsJsonObject());
+                "{\"schema\":2,\"pipeline\":\"energy_additive\",\"shader\":\"forbidden_hex:energy\","
+                        + "\"uniforms\":{\"FlowSpeed\":-4,\"PulseStrength\":1,\"EdgeSoftness\":0}}").getAsJsonObject());
         helper.assertTrue(parsed.uniforms().get("FlowSpeed") == -4f, "Reverse flow was rejected");
+        reject(helper, () -> VisualMaterial.parse(JsonParser.parseString(
+                "{\"uniforms\":{\"FlowSpeed\":1}}").getAsJsonObject()), "Legacy material format was accepted");
         reject(helper, () -> material(Map.of("FlowSpeed", 4.01f)), "Out-of-range flow was accepted");
         reject(helper, () -> material(Map.of("GlowStrength", Float.NaN)), "NaN reached a shader uniform");
         reject(helper, () -> material(Map.of("PulseSpeed", Float.POSITIVE_INFINITY)), "Infinity reached a shader uniform");
@@ -422,14 +425,11 @@ public final class VisualSystemGameTests {
                 resource(id.getNamespace(), "shaders/core/" + id.getPath() + stage[1]);
             }
         }
-        for (String file : List.of("unnameable", "sanity_vision")) {
+        for (String file : List.of("sanity_vision")) {
             helper.assertTrue(resource("shaders/program/" + file + ".json").contains("\"VisualTime\"")
                             && resource("shaders/program/" + file + ".fsh").contains("uniform float VisualTime;"),
                     "Post program does not declare the shared VisualTime clock: " + file);
         }
-        String post = resource("shaders/program/unnameable.json");
-        helper.assertTrue(post.contains("AkaishiIntensity") && resource("shaders/program/unnameable.fsh").contains("uniform float AkaishiIntensity;"),
-                "Post-effect intensity declaration is incomplete");
         helper.succeed();
     }
 

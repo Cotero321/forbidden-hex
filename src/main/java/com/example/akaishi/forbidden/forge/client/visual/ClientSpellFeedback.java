@@ -1,7 +1,7 @@
 package com.example.akaishi.forbidden.forge.client.visual;
 
 import com.example.akaishi.AkaishiMod;
-import com.example.akaishi.forbidden.effect.UnnameableClientAmbience;
+import com.example.akaishi.forbidden.forge.client.UnnameableClientExposure;
 import com.example.akaishi.forbidden.forge.client.ForbiddenVisualConfig;
 import com.example.akaishi.forbidden.magic.visual.SpellFeedback;
 import com.example.akaishi.forbidden.magic.visual.SpellVisualEvent;
@@ -63,7 +63,8 @@ public final class ClientSpellFeedback {
     private static boolean available(Minecraft minecraft) {
         return world != null && minecraft.player != null && minecraft.getCameraEntity() == minecraft.player
                 && minecraft.screen == null && minecraft.getOverlay() == null && !minecraft.isPaused()
-                && ForbiddenVisualConfig.SPELL_CAMERA_FEEDBACK.get() && UnnameableClientAmbience.level() <= 0.02f;
+                && ForbiddenVisualConfig.SPELL_CAMERA_FEEDBACK.get()
+                && UnnameableClientExposure.amplifier(minecraft.player) < 0;
     }
 
     private static void syncWorld(ClientLevel next) {

@@ -3,11 +3,12 @@ package com.example.akaishi.forbidden.forge.magic.visual;
 import com.example.akaishi.forbidden.magic.table.MagicSource;
 import com.example.akaishi.forbidden.magic.visual.SpellVisual;
 import com.mojang.blaze3d.vertex.PoseStack;
-import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.util.Mth;
 import org.joml.Quaternionf;
 
 import java.util.Objects;
+import com.example.akaishi.forbidden.visual.api.client.pipeline.VisualPipelineFrame;
+import com.example.akaishi.forbidden.visual.api.client.pipeline.VisualRenderGraph;
 
 /**
  * <b>命中冲击 + 余韵</b>（仅客户端）：一发法术打到点上之后的两段表现。
@@ -48,12 +49,9 @@ public final class SpellImpactVfx {
      * @param ageSeconds 距命中已过的秒数；&gt; {@link #LINGER_SECONDS} 时本方法直接返回
      * @param billboard  面向相机的旋转（命中表现是"贴脸一闪"，必须始终正对玩家）
      */
-    public static void paint(PoseStack poseStack, MultiBufferSource buffers, SpellVisual visual,
-            float ageSeconds, Quaternionf billboard) {
-        paint(poseStack, buffers, visual, ageSeconds, billboard, 1f);
-    }
-
-    public static void paint(PoseStack poseStack, MultiBufferSource buffers, SpellVisual visual,
+    /** Submit all impact geometry through the Forbidden Hex world graph. */
+    public static void paint(PoseStack poseStack,
+            VisualRenderGraph.PassContext<VisualPipelineFrame> pass, SpellVisual visual,
             float ageSeconds, Quaternionf billboard, float detail) {
         if (!Float.isFinite(ageSeconds) || ageSeconds < 0f || ageSeconds >= LINGER_SECONDS || detail <= 0f) {
             return;
@@ -72,32 +70,32 @@ public final class SpellImpactVfx {
         float sourceRadius = source == MagicSource.DARK ? 1.45f - life * 1.10f : 0.75f + 1.10f * life;
         poseStack.pushPose();
         poseStack.mulPose(Objects.requireNonNull(billboard));
-        SpellSourceVfx.paint(poseStack, buffers, source,
-                aura, ink, ageSeconds, size * sourceRadius,
-                (1f - life) * (1f - life) * 0.85f, detail);
+        float sourceAlpha = (1f - life) * (1f - life) * 0.85f;
+        SpellSourceVfx.paint(pass, poseStack, source,
+                aura, ink, ageSeconds, size * sourceRadius, sourceAlpha, detail);
         poseStack.popPose();
 
         if (ageSeconds <= BURST_SECONDS) {
             float progress = Mth.clamp(ageSeconds / BURST_SECONDS, 0f, 1f);
             float fade = 1f - progress;
             float waveRadius = source == MagicSource.DARK ? 2.30f - 1.75f * progress : 0.55f + 2.30f * progress;
-            SpellVisualPainter.flatQuad(buffers, poseStack, SpellVfx.RING_PULSE, billboard,
+            flatQuad(pass, poseStack, SpellVfx.RING_PULSE, billboard,
                     size * waveRadius, fade * 0.72f, aura);
             // ② 源专属闪光（墨色）：身份感
-            SpellVisualPainter.flatQuad(buffers, poseStack, SpellVfx.flare(source), billboard,
+            flatQuad(pass, poseStack, SpellVfx.flare(source), billboard,
                     size * (0.45f + 0.95f * progress), fade * fade * 0.95f, ink);
             // ③ 放射星芒（墨色）：力度
             if (detail > 0.5f) {
-                SpellVisualPainter.flatQuad(buffers, poseStack, soft ? SpellVfx.WISP : SpellVfx.NOVA,
+                flatQuad(pass, poseStack, soft ? SpellVfx.WISP : SpellVfx.NOVA,
                         new Quaternionf(billboard).rotateZ(turn * progress * (soft ? 0.35f : 0.65f)),
                         size * (0.30f + 1.70f * progress) * spread, fade * (soft ? 0.38f : 0.62f), ink);
                 float echo = Mth.clamp((progress - 0.16f) / 0.84f, 0f, 1f);
                 float echoFade = com.example.akaishi.forbidden.magic.visual.SpellCircleAnimation.smooth(echo / 0.22f)
                         * (1f - echo) * (1f - echo);
-                SpellVisualPainter.flatQuad(buffers, poseStack, SpellVfx.RING_PULSE,
+                flatQuad(pass, poseStack, SpellVfx.RING_PULSE,
                         new Quaternionf(billboard).rotateZ(-turn * progress * 0.45f),
                         size * (0.40f + 1.85f * echo) * spread, echoFade * 0.35f, ink);
-                SpellVisualPainter.flatQuad(buffers, poseStack, SpellVfx.RUNE,
+                flatQuad(pass, poseStack, SpellVfx.RUNE,
                         new Quaternionf(billboard).rotateZ(-progress * 0.5f),
                         size * (0.65f + 0.75f * progress), fade * fade * 0.32f, aura);
             }
@@ -110,13 +108,19 @@ public final class SpellImpactVfx {
         float radius = source == MagicSource.DARK ? 1.05f - 0.50f * linger : 0.55f + 0.85f * linger;
         poseStack.pushPose();
         poseStack.translate(0f, linger * drift, 0f);
-        SpellVisualPainter.flatQuad(buffers, poseStack, SpellVfx.GLOW, billboard,
+        flatQuad(pass, poseStack, SpellVfx.GLOW, billboard,
                 size * radius * spread, fade * 0.28f, ink);
         if (detail > 0.5f) {
-            SpellVisualPainter.flatQuad(buffers, poseStack, SpellVfx.WISP,
+            flatQuad(pass, poseStack, SpellVfx.WISP,
                     new Quaternionf(billboard).rotateZ(turn * linger * 0.25f),
                     size * (0.45f + 0.80f * linger) * spread, fade * 0.22f, aura);
         }
         poseStack.popPose();
+    }
+
+    private static void flatQuad(VisualRenderGraph.PassContext<VisualPipelineFrame> pass,
+            PoseStack pose, net.minecraft.resources.ResourceLocation texture, Quaternionf rotation,
+            float size, float alpha, int rgb) {
+        SpellVisualPainter.flatQuad(pass, pose, texture, rotation, size, alpha, rgb);
     }
 }

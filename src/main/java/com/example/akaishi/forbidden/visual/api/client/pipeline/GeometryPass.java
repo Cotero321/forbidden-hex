@@ -162,8 +162,8 @@ public final class GeometryPass {
             try {
                 shader.apply();
                 RenderSystem.blendEquation(GL14.GL_FUNC_ADD);
-                // Textured MaterialShader.apply has already installed the material's exact blend factors.
-                if (texture == null || blendMode == BlendMode.ADDITIVE) configureBlend(blendMode);
+                // Material descriptors describe assets. The graph owns the exact factors for both color and alpha paths.
+                configureBlend(blendMode);
                 batch.draw(primitive);
             } finally {
                 shader.clear();
@@ -185,7 +185,7 @@ public final class GeometryPass {
             case ADDITIVE -> {
                 RenderSystem.enableBlend();
                 RenderSystem.blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE,
-                        GL11.GL_ONE, GL11.GL_ONE);
+                        GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
             }
         }
     }

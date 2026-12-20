@@ -25,7 +25,7 @@ public final class AgaitolosHexOrbRenderer extends EntityRenderer<AgaitolosHexOr
         if (detail <= 0f) return;
         float time = (orb.tickCount + partialTick) / 20f;
         float pulse = 1f + .035f * (float) Math.sin(time * 3.2f);
-        SpellLightNodes.paint(orb, SpellLightNodes.Style.HEX_ORB, pose, buffers, Vec3.ZERO,
+        SpellLightNodes.paint(orb, SpellLightNodes.Style.HEX_ORB, pose, Vec3.ZERO,
                 entityRenderDispatcher.cameraOrientation(), .27f * 1.8f * pulse, 1f, 1f, AgaitolosEnergyVisuals.AURA);
         if (detail > .5f) SurfaceLayers.layers("hex_orb_bands", buffers,
                 layers -> AgaitolosEnergyVisuals.orbBands(pose, layers, .27f, time, 1f, detail));

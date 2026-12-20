@@ -1,8 +1,6 @@
 package com.example.akaishi.forbidden.forge.magic.visual.ancient;
 
 import com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry;
-import com.example.akaishi.forbidden.visual.api.client.render.EnergyRenderTypes;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
@@ -31,7 +29,7 @@ final class AncientSanctuaryVisual {
         brush.ring(BASE.add(0, .012, 0), radius * .89f, .032f, .47f, GOLD);
         if (brush.detail > .5f) for (int i = 0; i < KEYSTONES; i++) {
             Vec3 point = BASE.add(radial(i * Math.PI * 2 / KEYSTONES, radius * .94, .015));
-            brush.groundMark(point, .14f, 1 + i % 4, .72f);
+            brush.groundMark(point, .14f, .72f);
         }
         shell(brush, radius, height, rise);
         if (brush.detail > .5f) ribs(brush, radius, height, rise);
@@ -39,6 +37,8 @@ final class AncientSanctuaryVisual {
         float cycle = (age % 34f) / 34f;
         float crest = .12f + 1.32f * cycle;
         float fade = smooth(cycle * 6) * smooth((1 - cycle) * 5) * rise;
+        AncientBloom.sanctuary(AncientInlay.local(brush.sink(), brush.matrix(), brush.detail),
+                radius, height, rise, crest);
         fold(brush, radius, height, crest, fade);
     }
 
@@ -52,8 +52,8 @@ final class AncientSanctuaryVisual {
     }
 
     private static void shell(AncientFieldBrush brush, float radius, float height, float strength) {
-        VertexConsumer vertices = brush.buffers.getBuffer(EnergyGeometry.energyType());
-        Matrix4f pose = brush.pose.last().pose();
+        EnergyGeometry.Sink vertices = brush.sink();
+        Matrix4f pose = brush.matrix();
         for (int row = 0; row < SHELL_ROWS; row++) {
             float low = CROWN * row / SHELL_ROWS;
             float high = CROWN * (row + 1) / SHELL_ROWS;
@@ -67,8 +67,8 @@ final class AncientSanctuaryVisual {
     }
 
     private static void ribs(AncientFieldBrush brush, float radius, float height, float strength) {
-        VertexConsumer vertices = brush.buffers.getBuffer(EnergyGeometry.energyType());
-        Matrix4f pose = brush.pose.last().pose();
+        EnergyGeometry.Sink vertices = brush.sink();
+        Matrix4f pose = brush.matrix();
         for (int rib = 0; rib < KEYSTONES; rib++) {
             float angle = rib * Mth.TWO_PI / KEYSTONES;
             for (int row = 0; row < SHELL_ROWS; row++) {
@@ -88,16 +88,15 @@ final class AncientSanctuaryVisual {
 
     private static void fold(AncientFieldBrush brush, float radius, float height, float crest, float strength) {
         if (strength <= .02f) return;
-        // The existing additive energy shader deepens the fold; glow() already selects a vanilla fallback.
-        VertexConsumer vertices = brush.buffers.getBuffer(EnergyRenderTypes.glow(EnergyGeometry.WHITE));
-        Matrix4f pose = brush.pose.last().pose();
+        EnergyGeometry.Sink vertices = brush.sink();
+        Matrix4f pose = brush.matrix();
         float lower = Math.max(0, crest - .14f);
         float upper = Math.min(CROWN, crest + .035f);
         band(vertices, pose, brush.segments, radius, height, lower, crest, 0, .40f * strength, GOLD, false);
         band(vertices, pose, brush.segments, radius, height, crest, upper, .40f * strength, 0, IVORY, false);
     }
 
-    private static void band(VertexConsumer vertices, Matrix4f pose, int segments, float radius, float height,
+    private static void band(EnergyGeometry.Sink vertices, Matrix4f pose, int segments, float radius, float height,
                              float low, float high, float alphaLow, float alphaHigh, int rgb, boolean panels) {
         float loRadius = radius * Mth.cos(low), hiRadius = radius * Mth.cos(high);
         float loY = (float) BASE.y + height * Mth.sin(low), hiY = (float) BASE.y + height * Mth.sin(high);
@@ -112,7 +111,7 @@ final class AncientSanctuaryVisual {
         }
     }
 
-    private static void vertex(VertexConsumer vertices, Matrix4f pose, float angle, float radius, float y,
+    private static void vertex(EnergyGeometry.Sink vertices, Matrix4f pose, float angle, float radius, float y,
                                float alpha, int rgb) {
         EnergyGeometry.vertex(vertices, pose, Mth.cos(angle) * radius, y, Mth.sin(angle) * radius, .5f, .5f,
                 (rgb >> 16 & 255) / 255f, (rgb >> 8 & 255) / 255f, (rgb & 255) / 255f, alpha);

@@ -4,6 +4,7 @@ import com.example.akaishi.forbidden.nether.worldgen.EmberStrataRule;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.Aquifer;
 import net.minecraft.world.level.levelgen.Beardifier;
 import net.minecraft.world.level.levelgen.DensityFunction;
@@ -24,6 +25,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(NoiseChunk.class)
 abstract class EmberNoiseChunkMixin {
+    @Shadow @Final private Aquifer aquifer;
     @Shadow @Final @Mutable private NoiseChunk.BlockStateFiller blockStateRule;
 
     @WrapOperation(method = "<init>", at = @At(value = "INVOKE", target =
@@ -48,14 +50,26 @@ abstract class EmberNoiseChunkMixin {
     }
 
     @Inject(method = "<init>", at = @At("RETURN"))
-    private void forbiddenHex$unwrapSingleMaterialRule(
+    private void forbiddenHex$selectEmberMaterialRule(
             int horizontalCells, RandomState random, int x, int z, NoiseSettings noise,
             DensityFunctions.BeardifierOrMarker beardifier, NoiseGeneratorSettings settings,
-            Aquifer.FluidPicker fluidPicker, Blender blender, CallbackInfo ci) {
-        if (settings.surfaceRule() instanceof EmberStrataRule && blockStateRule instanceof MaterialRuleList rules
-                && rules.materialRuleList().size() == 1) {
-            // A single rule returns exactly the list's result, including null for the default block.
+            Aquifer.FluidPicker fluidPicker, Blender blender, CallbackInfo ci,
+            @Local DensityFunction finalDensity) {
+        if (!(settings.surfaceRule() instanceof EmberStrataRule) || !(blockStateRule instanceof MaterialRuleList rules)
+                || rules.materialRuleList().size() != 1) return;
+        if (settings.isAquifersEnabled()) {
             blockStateRule = rules.materialRuleList().get(0);
+            return;
         }
+
+        // The cell cache already includes structure density. Vanilla skips AIR before writing the section.
+        int seaLevel = settings.seaLevel();
+        var air = Blocks.AIR.defaultBlockState();
+        blockStateRule = context -> {
+            double density = finalDensity.compute(context);
+            if (density > 0.0) return null; // generator's default rock
+            if (context.blockY() >= seaLevel) return air;
+            return aquifer.computeSubstance(context, density);
+        };
     }
 }

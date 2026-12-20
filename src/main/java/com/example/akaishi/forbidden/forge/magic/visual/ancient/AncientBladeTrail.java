@@ -18,7 +18,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.phys.Vec3;
-import com.example.akaishi.forbidden.visual.api.client.render.PostCompositeLayer;
+import com.example.akaishi.forbidden.visual.api.client.pipeline.VisualPipelineFrame;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
@@ -74,10 +74,15 @@ final class AncientBladeTrail {
         if (replay != null && detail > 0) first.replayCut(now, replay, null, Vec3.ZERO);
         if (!first.canDraw(now)) return;
         boolean custom = ClientVisualShaders.available(ForbiddenVisualShaders.EIKALANDU_EDGE);
-        first.draw(buffers.getBuffer(EnergyGeometry.energyType()), IDENTITY, Vec3.ZERO, now, true, false, !custom);
+        first.draw(sink(buffers.getBuffer(EnergyGeometry.energyType())), IDENTITY, Vec3.ZERO, now, true, false, !custom);
         if (detail > .55f && custom)
-            first.draw(buffers.getBuffer(VisualFxRenderer.material(ForbiddenVisualMaterials.EIKALANDU_EDGE, EnergyGeometry.WHITE)),
+            first.draw(sink(buffers.getBuffer(VisualFxRenderer.material(ForbiddenVisualMaterials.EIKALANDU_EDGE, EnergyGeometry.WHITE))),
                     IDENTITY, Vec3.ZERO, now, true, true, false);
+    }
+
+    private static EnergyGeometry.Sink sink(VertexConsumer buffer) {
+        return (pose, x, y, z, u, v, r, g, b, a) ->
+                EnergyGeometry.vertex(buffer, pose, x, y, z, u, v, r, g, b, a);
     }
 
     static void captureWorld(ClientLevel level, AbstractClientPlayer holder, InteractionHand hand,
@@ -101,7 +106,7 @@ final class AncientBladeTrail {
         return first != null || !WORLD.isEmpty();
     }
 
-    static void renderWorld(ClientLevel level, PostCompositeLayer.Frame frame, MultiBufferSource.BufferSource buffers) {
+    static void renderWorld(ClientLevel level, VisualPipelineFrame frame, AncientPass pass) {
         syncView(level);
         if (first != null && !first.matches(first.holder, first.hand)) first = null;
         if (WORLD.isEmpty()) return;
@@ -137,12 +142,14 @@ final class AncientBladeTrail {
         });
         if (WORLD.values().stream().noneMatch(trace -> trace.canDraw(now))) return;
         boolean custom = ClientVisualShaders.available(ForbiddenVisualShaders.EIKALANDU_EDGE);
-        VertexConsumer base = buffers.getBuffer(EnergyGeometry.energyType());
-        for (Trace trace : WORLD.values()) trace.draw(base, view, camera, now, false, false, !custom);
-        if (custom && WORLD.values().stream().anyMatch(trace -> trace.detail > .55f && trace.canDraw(now))) {
-            VertexConsumer highlight = buffers.getBuffer(VisualFxRenderer.material(ForbiddenVisualMaterials.EIKALANDU_EDGE, EnergyGeometry.WHITE));
-            for (Trace trace : WORLD.values()) if (trace.detail > .55f) trace.draw(highlight, view, camera, now, false, true, false);
-        }
+        pass.facets(base -> {
+            for (Trace trace : WORLD.values()) trace.draw(base, view, camera, now, false, false, !custom);
+        });
+        if (custom && WORLD.values().stream().anyMatch(trace -> trace.detail > .55f && trace.canDraw(now)))
+            pass.material(ForbiddenVisualMaterials.EIKALANDU_EDGE, EnergyGeometry.WHITE, accent -> {
+                for (Trace trace : WORLD.values())
+                    if (trace.detail > .55f) trace.draw(accent, view, camera, now, false, true, false);
+            });
     }
 
     static void clear() {
@@ -356,7 +363,7 @@ final class AncientBladeTrail {
             return samples.get(samples.size() - 1);
         }
 
-        void draw(VertexConsumer buffer, Matrix4f pose, Vec3 camera, double now, boolean firstPerson, boolean accent, boolean softened) {
+        void draw(EnergyGeometry.Sink buffer, Matrix4f pose, Vec3 camera, double now, boolean firstPerson, boolean accent, boolean softened) {
             if (samples.size() >= 2) {
                 int segments = samples.size() - 1;
                 if (lastSample().motion() == Motion.THRUST) {
@@ -369,7 +376,7 @@ final class AncientBladeTrail {
             float contact = contactStrength(now);
             if (contact > 0) drawContact(buffer, pose, camera, previous.blade(), contact, accent);
         }
-        private void drawSweep(VertexConsumer buffer, Matrix4f pose, Vec3 camera, double now,
+        private void drawSweep(EnergyGeometry.Sink buffer, Matrix4f pose, Vec3 camera, double now,
                                boolean firstPerson, boolean accent, boolean softened) {
             int samplesSpan = samples.size() - 1;
             SweepSection[] raw = new SweepSection[samplesSpan + 1];
@@ -435,11 +442,6 @@ final class AncientBladeTrail {
     /** Rune cells per block of tip travel; one cell holds one 5x7 pixel glyph. */
     private static final double RUNES_PER_BLOCK = 2.2;
     private static final int RUNE_LIMIT = 24;
-    /** Branch strokes around a central stem on a 5x7 grid: x runs with the swing, y toward the hilt. */
-    private static final float[][] RUNE_STROKES = {
-            {2, 6, 4, 4}, {2, 6, 0, 4}, {2, 3, 4, 5}, {2, 3, 0, 5},
-            {2, 3, 4, 1}, {2, 3, 0, 1}, {4, 0, 4, 6}, {0, 4, 4, 2}};
-
     /** Inverse of the pinned travel: the sweep parameter at which the tip has covered {@code x} blocks. */
     private static double travelToT(double[] along, double x) {
         int n = along.length - 1;
@@ -454,7 +456,7 @@ final class AncientBladeTrail {
     }
 
     /** Stamps one carved stave per travel cell; cells are pinned, so glyphs hold still while the wake fades. */
-    private static void drawRunes(VertexConsumer buffer, Matrix4f pose, SweepSection[] raw, double[] along) {
+    private static void drawRunes(EnergyGeometry.Sink buffer, Matrix4f pose, SweepSection[] raw, double[] along) {
         double first = along[0] * RUNES_PER_BLOCK, last = along[along.length - 1] * RUNES_PER_BLOCK;
         int drawn = 0;
         for (long cell = (long) Math.ceil(first - .5); cell + .5 <= last && drawn < RUNE_LIMIT; cell++) {
@@ -472,57 +474,9 @@ final class AncientBladeTrail {
             Vec3 across = sweep.normalize();
             double pixel = Math.min(.30, reach * .48) / 7;
             Vec3 origin = here.edge().add(radial.scale(.36)).add(here.lift().scale(.55)).subtract(across.scale(pixel * 2));
-            stampRune(buffer, pose, origin, across, up, pixel, cell, alpha);
+            AncientBladeRuneGeometry.stampRune(buffer, pose, origin, across, up, pixel, cell, alpha);
             drawn++;
         }
-    }
-
-    /**
-     * Stamps one carved stave on the 5x7 grid at {@code origin}: x runs along {@code across}, y along {@code up}.
-     * The glyph depends only on {@code cell}. Shared with the detached blade wave.
-     */
-    static void stampRune(VertexConsumer buffer, Matrix4f pose, Vec3 origin, Vec3 across, Vec3 up, double pixel,
-                          long cell, float alpha) {
-        long hash = cell * 0x9E3779B97F4A7C15L;
-        hash ^= hash >>> 29;
-        hash *= 0xBF58476D1CE4E5B9L;
-        hash ^= hash >>> 32;
-        stroke(buffer, pose, origin, across, up, pixel, 2, 0, 2, 6, alpha);
-        boolean branched = false;
-        for (int k = 0; k < RUNE_STROKES.length; k++) {
-            if ((hash >>> (k * 3) & 7) < 3) {
-                float[] s = RUNE_STROKES[k];
-                stroke(buffer, pose, origin, across, up, pixel, s[0], s[1], s[2], s[3], alpha);
-                branched = true;
-            }
-        }
-        if (!branched) {
-            float[] s = RUNE_STROKES[(int) (hash >>> 40 & 7)];
-            stroke(buffer, pose, origin, across, up, pixel, s[0], s[1], s[2], s[3], alpha);
-        }
-    }
-
-    private static void stroke(VertexConsumer buffer, Matrix4f pose, Vec3 origin, Vec3 across, Vec3 up, double pixel,
-                               float x0, float y0, float x1, float y1, float alpha) {
-        double dx = x1 - x0, dy = y1 - y0, length = Math.sqrt(dx * dx + dy * dy);
-        double ux = dx / length, uy = dy / length, half = .5;
-        // Square caps of half a glyph pixel let crossing strokes meet without gaps.
-        Vec3 a = grid(origin, across, up, pixel, x0 - ux * half, y0 - uy * half);
-        Vec3 b = grid(origin, across, up, pixel, x1 + ux * half, y1 + uy * half);
-        Vec3 side = across.scale(-uy * half * pixel).add(up.scale(ux * half * pixel));
-        corner(buffer, pose, a.subtract(side), 0, 0, alpha);
-        corner(buffer, pose, a.add(side), 0, 1, alpha);
-        corner(buffer, pose, b.add(side), 1, 1, alpha);
-        corner(buffer, pose, b.subtract(side), 1, 0, alpha);
-    }
-
-    private static Vec3 grid(Vec3 origin, Vec3 across, Vec3 up, double pixel, double x, double y) {
-        return origin.add(across.scale(x * pixel)).add(up.scale(y * pixel));
-    }
-
-    private static void corner(VertexConsumer buffer, Matrix4f pose, Vec3 p, float u, float v, float alpha) {
-        EnergyGeometry.vertex(buffer, pose, (float) p.x, (float) p.y, (float) p.z, u, v,
-                (PEARL >> 16 & 255) / 255f, (PEARL >> 8 & 255) / 255f, (PEARL & 255) / 255f, alpha);
     }
 
     /** Uniform Catmull-Rom through the captured sections; endpoints are clamped. */
@@ -572,7 +526,7 @@ final class AncientBladeTrail {
     }
 
     /** Two parallel-to-blade views of the same tiny point of light, depth tested like the rest of the sword. */
-    private static void drawContact(VertexConsumer buffer, Matrix4f pose, Vec3 camera, Blade blade,
+    private static void drawContact(EnergyGeometry.Sink buffer, Matrix4f pose, Vec3 camera, Blade blade,
                                     float pulse, boolean accent) {
         Vec3 axis = blade.tip().subtract(blade.root()).normalize();
         Vec3 center = blade.tip().subtract(camera);

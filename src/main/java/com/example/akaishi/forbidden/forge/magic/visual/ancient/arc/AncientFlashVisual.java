@@ -9,15 +9,13 @@ import com.example.akaishi.forbidden.magic.ancient.AncientSpellFx;
 import com.example.akaishi.forbidden.visual.api.client.ClientVisualBudget;
 import com.example.akaishi.forbidden.visual.api.client.FxAnchor;
 import com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry;
-import com.example.akaishi.forbidden.visual.api.client.render.EnergyRenderTypes;
-import com.example.akaishi.forbidden.visual.api.client.render.PostCompositeLayer;
+import com.example.akaishi.forbidden.forge.magic.visual.ancient.AncientPass;
+import com.example.akaishi.forbidden.visual.api.client.pipeline.VisualPipelineFrame;
 import com.example.akaishi.forbidden.visual.api.math.FxEnvelope;
 import com.example.akaishi.forbidden.wand.WandItem;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
@@ -30,7 +28,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-public final class AncientFlashVisual implements AncientFxDirector.Effect {
+public final class AncientFlashVisual implements AncientFxDirector.GraphEffect {
     private static final int WHITE = 0xFFFFF1;
     private static final int IVORY = 0xFFF0BA;
     private static final int GOLD = 0xF0BE60;
@@ -224,33 +222,35 @@ public final class AncientFlashVisual implements AncientFxDirector.Effect {
                 || wall != null && now < wall.worldTick() + WALL_TICKS;
     }
 
-    @Override public void render(ClientLevel level, PostCompositeLayer.Frame frame, MultiBufferSource.BufferSource buffers) {
+    @Override public void render(ClientLevel level, VisualPipelineFrame frame, AncientPass pass) {
         float partial = frame.partialTick();
         Vec3 camera = frame.camera().getPosition();
         Matrix4f view = frame.poseStack().last().pose();
-        if (charge != null) {
-            float remaining = charge.p0() - (level.getGameTime() - charge.worldTick()) - partial;
-            if (remaining > 0 && ClientVisualBudget.detailScale(level, charge.nearest(camera)) > 0) {
-                boolean own = !frame.camera().isDetached() && frame.camera().getEntity().getId() == charge.casterId();
-                telegraph(frame, buffers, view, camera, remaining, own);
+        pass.facets(out -> {
+            if (charge != null) {
+                float remaining = charge.p0() - (level.getGameTime() - charge.worldTick()) - partial;
+                if (remaining > 0 && ClientVisualBudget.detailScale(level, charge.nearest(camera)) > 0) {
+                    boolean own = !frame.camera().isDetached() && frame.camera().getEntity().getId() == charge.casterId();
+                    telegraph(frame, out, view, camera, remaining, own);
+                }
             }
-        }
-        if (beam != null) {
-            float age = (level.getGameTime() - beam.worldTick()) + partial;
-            float detail = ClientVisualBudget.detailScale(level, beam.nearest(camera));
-            if (age >= 0 && age < BEAM_TICKS && detail > 0) flash(frame, buffers, view, camera, age, detail);
-        }
-        for (int i = 0; i < 2; i++) {
-            AncientSpellFx hit = i == 0 ? target : wall;
-            if (hit == null) continue;
-            float age = (level.getGameTime() - hit.worldTick()) + partial;
-            float detail = ClientVisualBudget.detailScale(level, hit.a());
-            if (age >= 0 && age < WALL_TICKS && detail > 0)
-                impact(buffers.getBuffer(EnergyRenderTypes.glow(EnergyGeometry.WHITE)), view, camera, hit, age, detail);
-        }
+            if (beam != null) {
+                float age = (level.getGameTime() - beam.worldTick()) + partial;
+                float detail = ClientVisualBudget.detailScale(level, beam.nearest(camera));
+                if (age >= 0 && age < BEAM_TICKS && detail > 0) flash(frame, out, view, camera, age, detail);
+            }
+            for (int i = 0; i < 2; i++) {
+                AncientSpellFx hit = i == 0 ? target : wall;
+                if (hit == null) continue;
+                float age = (level.getGameTime() - hit.worldTick()) + partial;
+                float detail = ClientVisualBudget.detailScale(level, hit.a());
+                if (age >= 0 && age < WALL_TICKS && detail > 0)
+                    impact(out, view, camera, hit, age, detail);
+            }
+        });
     }
 
-    private static Vec3 crystal(PostCompositeLayer.Frame frame, AncientSpellFx event, Vec3 camera) {
+    private static Vec3 crystal(VisualPipelineFrame frame, AncientSpellFx event, Vec3 camera) {
         if (!(frame.level().getEntity(event.casterId()) instanceof Player caster)) return null;
         WandFocus active = focus(caster);
         if (active == null || active.event().instance() != event.instance() || active.event().hand() != event.hand())
@@ -261,7 +261,7 @@ public final class AncientFlashVisual implements AncientFxDirector.Effect {
     }
 
     // Only the short lead turns with the crystal. Keep the long warning on the server's locked line.
-    private void telegraph(PostCompositeLayer.Frame frame, MultiBufferSource.BufferSource buffers, Matrix4f view,
+    private void telegraph(VisualPipelineFrame frame, EnergyGeometry.Sink glow, Matrix4f view,
                            Vec3 camera, float remaining, boolean own) {
         Vec3 delta = charge.b().subtract(charge.a());
         double length = delta.length();
@@ -286,7 +286,6 @@ public final class AncientFlashVisual implements AncientFxDirector.Effect {
         double gap = own ? 0 : Math.sqrt(Math.max(0, CAMERA_WARNING_CLEARANCE * CAMERA_WARNING_CLEARANCE
                 - eye.subtract(axis.scale(along)).lengthSqr()));
         boolean split = gap > 0 && along + gap > 0 && along - gap < length;
-        VertexConsumer glow = buffers.getBuffer(EnergyRenderTypes.glow(EnergyGeometry.WHITE));
         Vec3 across = across(axis, eye);
         if (split) {
             warningSpan(glow, at, axis, across, join, along - gap, width, alpha, tint, surge, true, true);
@@ -324,7 +323,7 @@ public final class AncientFlashVisual implements AncientFxDirector.Effect {
         }
     }
 
-    private static void warningSpan(VertexConsumer out, Matrix4f at, Vec3 axis, Vec3 across, double from, double to,
+    private static void warningSpan(EnergyGeometry.Sink out, Matrix4f at, Vec3 axis, Vec3 across, double from, double to,
                                     float width, float alpha, int tint, float surge, boolean lead, boolean cut) {
         if (to - from < MIN_LENGTH) return;
         double soft = Math.min((to - from) * .22, .86);
@@ -346,7 +345,7 @@ public final class AncientFlashVisual implements AncientFxDirector.Effect {
         }
     }
 
-    private static void gather(VertexConsumer out, Matrix4f view, Vec3 start, float t, float surge, boolean own) {
+    private static void gather(EnergyGeometry.Sink out, Matrix4f view, Vec3 start, float t, float surge, boolean own) {
         float distance = (float)start.length();
         if (t < .01f || distance < .2f) return;
         float radius = Math.min(.74f, distance * (own ? .16f : .22f));
@@ -376,7 +375,7 @@ public final class AncientFlashVisual implements AncientFxDirector.Effect {
     private record Section(Vec3 center, float width, float brightness, float fringe, float core, float diffuse,
                            float groundClearance) { }
 
-    private void flash(PostCompositeLayer.Frame frame, MultiBufferSource.BufferSource buffers, Matrix4f view,
+    private void flash(VisualPipelineFrame frame, EnergyGeometry.Sink out, Matrix4f view,
                        Vec3 camera, float age, float detail) {
         Vec3 origin = beam.a();
         Vec3 delta = beam.b().subtract(origin);
@@ -403,7 +402,7 @@ public final class AncientFlashVisual implements AncientFxDirector.Effect {
         float flash = 1 - FxEnvelope.smooth((age - 1.25f) / 3.05f);
         float tail = 1 - FxEnvelope.smooth((age - 2) / (BEAM_TICKS - 2));
         float spill = .58f * flash + .28f * tail;
-        VertexConsumer surface = buffers.getBuffer(EnergyGeometry.energyType());
+        EnergyGeometry.Sink surface = out;
         AncientFlashLight.paintFloor(floorLight, surface, view, camera, origin, axis, length, width * (.68f + .32f * flash), spill);
         if (contact)
             AncientFlashLight.paintWall(wallLight, surface, view, camera, wall.a(),
@@ -413,7 +412,7 @@ public final class AncientFlashVisual implements AncientFxDirector.Effect {
         float sideView = FxEnvelope.smooth((float)offset / 1.7f);
         if (slices != null && sideView > .01f) core(surface, at, slices, axis, across, sideView);
         // Acquire the second buffer only after the floor, wall and white core are complete.
-        VertexConsumer glow = buffers.getBuffer(EnergyRenderTypes.glow(EnergyGeometry.WHITE));
+        EnergyGeometry.Sink glow = out;
         if (slices != null) {
             // A viewer inside the beam sees its soft cross section, not a fan of edge-on strips.
             float visibility = own ? 1 : FxEnvelope.smooth((float)offset / .95f);
@@ -521,7 +520,7 @@ public final class AncientFlashVisual implements AncientFxDirector.Effect {
     }
 
     /** An emissive 3-D spine. Fade the grazing faces so its polygon outline never defines the glow. */
-    private static void core(VertexConsumer out, Matrix4f at, Section[] sections, Vec3 axis, Vec3 across, float strength) {
+    private static void core(EnergyGeometry.Sink out, Matrix4f at, Section[] sections, Vec3 axis, Vec3 across, float strength) {
         Vec3 towards = across.cross(axis);
         for (int i = 0; i < RING.length; i++) {
             float[] a = RING[i], b = RING[(i + 1) % RING.length];
@@ -540,7 +539,7 @@ public final class AncientFlashVisual implements AncientFxDirector.Effect {
     }
 
     // Sample light across the projected axis, not at the hard edge of another uniformly tinted tube.
-    private static void radiance(VertexConsumer out, Matrix4f at, Section[] sections, Vec3 across,
+    private static void radiance(EnergyGeometry.Sink out, Matrix4f at, Section[] sections, Vec3 across,
                                  float visibility, float headOn) {
         for (int sign = -1; sign <= 1; sign += 2) {
             Vec3 side = across.scale(sign);
@@ -580,7 +579,7 @@ public final class AncientFlashVisual implements AncientFxDirector.Effect {
     }
 
     /** Only residual light travels after the strike. It breaks up, without looping or lighting the hand again. */
-    private static void flow(VertexConsumer out, Matrix4f at, Vec3 axis, Vec3 eye, double join, double length,
+    private static void flow(EnergyGeometry.Sink out, Matrix4f at, Vec3 axis, Vec3 eye, double join, double length,
                              float width, float age, float tail, float sideView) {
         Vec3 side = transverse(axis), up = axis.cross(side);
         double run = length - join;
@@ -640,7 +639,7 @@ public final class AncientFlashVisual implements AncientFxDirector.Effect {
     }
 
     // The light spreads along the surface, with a soft shoulder in the air on the incident side.
-    private void impact(VertexConsumer out, Matrix4f view, Vec3 camera, AncientSpellFx hit, float age, float detail) {
+    private void impact(EnergyGeometry.Sink out, Matrix4f view, Vec3 camera, AncientSpellFx hit, float age, float detail) {
         boolean block = hit.targetId() < 0;
         Vec3 normal = block ? hit.b().subtract(hit.a()) : beam == null ? UP : beam.a().subtract(beam.b());
         if (normal.lengthSqr() < 1e-6) return;
@@ -683,7 +682,7 @@ public final class AncientFlashVisual implements AncientFxDirector.Effect {
 
     // Project an ellipsoid in its unit sphere. Compress only the wall-facing half along
     // the normal so that every depth shares one peak and no separated discs appear edge-on.
-    private static void scatter(VertexConsumer out, Matrix4f view, Vec3 contact, Vec3 normal, float radius,
+    private static void scatter(EnergyGeometry.Sink out, Matrix4f view, Vec3 contact, Vec3 normal, float radius,
                                 float depth, float intensity, int tint, int sides, boolean block, float height) {
         if (intensity < .004f) return;
         double offset = block ? depth * .143 : 0;
@@ -724,19 +723,19 @@ public final class AncientFlashVisual implements AncientFxDirector.Effect {
         return point.scale(radius).add(axis.scale(point.dot(axis) * (depth - radius)));
     }
 
-    private static void haze(VertexConsumer out, Matrix4f view, Vec3 p, float radius, float alpha, int tint) {
+    private static void haze(EnergyGeometry.Sink out, Matrix4f view, Vec3 p, float radius, float alpha, int tint) {
         if (alpha < .008f || p.lengthSqr() < .04) return;
         EnergyGeometry.disc(out, facing(view, p), radius, 8, alpha, 0,
                 (tint >> 16 & 255) / 255f, (tint >> 8 & 255) / 255f, (tint & 255) / 255f);
     }
 
-    private static void spark(VertexConsumer out, Matrix4f at, float radius, float power) {
+    private static void spark(EnergyGeometry.Sink out, Matrix4f at, float radius, float power) {
         EnergyGeometry.disc(out, at, radius, 20, .47f * power, 0, 1, .68f, .2f);
         EnergyGeometry.disc(out, at, radius * .52f, 16, .91f * power, 0, 1, .93f, .56f);
         EnergyGeometry.disc(out, at, radius * .21f, 12, power, 0, 1, 1, 1);
     }
 
-    private static void strand(VertexConsumer out, Matrix4f at, Vec3 a, Vec3 b, Vec3 across, float from, float to,
+    private static void strand(EnergyGeometry.Sink out, Matrix4f at, Vec3 a, Vec3 b, Vec3 across, float from, float to,
                                float near, float far, int first, int last) {
         for (int sign = -1; sign <= 1; sign += 2) {
             vertex(out, at, a, first, near);
@@ -761,7 +760,7 @@ public final class AncientFlashVisual implements AncientFxDirector.Effect {
                 | (int)Mth.lerp(t, a & 255, b & 255);
     }
 
-    private static void vertex(VertexConsumer surface, Matrix4f matrix, Vec3 point, int rgb, float alpha) {
+    private static void vertex(EnergyGeometry.Sink surface, Matrix4f matrix, Vec3 point, int rgb, float alpha) {
         EnergyGeometry.vertex(surface, matrix, (float)point.x, (float)point.y, (float)point.z, .5f, .5f,
                 (rgb >> 16 & 255) / 255f, (rgb >> 8 & 255) / 255f, (rgb & 255) / 255f, alpha);
     }

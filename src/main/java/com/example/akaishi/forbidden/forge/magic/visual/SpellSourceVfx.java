@@ -4,13 +4,16 @@ import com.example.akaishi.forbidden.magic.particle.AkaishiMagicParticles;
 import com.example.akaishi.forbidden.magic.table.MagicSource;
 import com.example.akaishi.forbidden.magic.visual.SpellVisualSpecs;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.util.Mth;
 
 import java.util.Objects;
 import com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry;
+import com.example.akaishi.forbidden.visual.api.client.pipeline.GeometryPass;
+import com.example.akaishi.forbidden.visual.api.client.pipeline.VisualPipelineFrame;
+import com.example.akaishi.forbidden.visual.api.client.pipeline.VisualRenderGraph;
+import com.example.akaishi.forbidden.visual.api.client.render.VisualMaterials;
 
 /** 客户端源纹饰；无额外实体、粒子或跨世界状态，所有纹饰收在给定半径内。 */
 public final class SpellSourceVfx {
@@ -18,12 +21,24 @@ public final class SpellSourceVfx {
 
     public static void paint(PoseStack pose, MultiBufferSource buffers, MagicSource source,
             int sourceRgb, int inkRgb, float time, float radius, float alpha, float detail) {
+        paint(EnergyGeometry.host(buffers.getBuffer(Objects.requireNonNull(EnergyGeometry.energyType()))), pose,
+                source, sourceRgb, inkRgb, time, radius, alpha, detail);
+    }
+
+    /** Pipeline-owned source geometry for world spell effects. */
+    public static boolean paint(VisualRenderGraph.PassContext<VisualPipelineFrame> pass, PoseStack pose,
+            MagicSource source, int sourceRgb, int inkRgb, float time, float radius, float alpha, float detail) {
+        return GeometryPass.tryEffect(pass, VisualMaterials.EMISSIVE, EnergyGeometry.WHITE, java.util.Map.of(), false,
+                out -> paint(out, pose, source, sourceRgb, inkRgb, time, radius, alpha, detail));
+    }
+
+    public static void paint(EnergyGeometry.Sink consumer, PoseStack pose, MagicSource source,
+            int sourceRgb, int inkRgb, float time, float radius, float alpha, float detail) {
         if (source == null || !Float.isFinite(time) || !Float.isFinite(radius)
                 || !Float.isFinite(alpha) || !Float.isFinite(detail)
                 || radius <= 0f || alpha <= 0.01f || detail <= 0.5f) return;
         alpha = Mth.clamp(alpha, 0f, 1f);
         time = time % 3600f * SpellVisualSpecs.source(source.id()).pulseMul();
-        VertexConsumer consumer = buffers.getBuffer(Objects.requireNonNull(EnergyGeometry.energyType()));
         float r = red(sourceRgb), g = green(sourceRgb), b = blue(sourceRgb);
         int photon = AkaishiMagicParticles.photonRgb(inkRgb);
         int segments = detail > 0.72f ? 24 : 16;
@@ -100,7 +115,7 @@ public final class SpellSourceVfx {
         pose.popPose();
     }
 
-    private static void mote(VertexConsumer consumer, PoseStack pose, float angle, float orbit,
+    private static void mote(EnergyGeometry.Sink consumer, PoseStack pose, float angle, float orbit,
             float size, float alpha, int rgb) {
         pose.pushPose();
         pose.mulPose(Objects.requireNonNull(Axis.ZP.rotationDegrees(angle)));

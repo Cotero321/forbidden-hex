@@ -4,11 +4,10 @@ import com.example.akaishi.forbidden.magic.rework.ReworkSpatialPlan.Footprint;
 import com.example.akaishi.forbidden.magic.rework.ReworkSpatialPlan.Spatial;
 import com.example.akaishi.forbidden.magic.rework.ReworkWorldAmounts;
 import com.example.akaishi.forbidden.visual.api.client.geometry.PathRibbon;
-import com.example.akaishi.forbidden.visual.api.client.render.PostCompositeLayer.Frame;
+import com.example.akaishi.forbidden.visual.api.client.pipeline.VisualPipelineFrame;
 import com.example.akaishi.forbidden.visual.api.math.FxEnvelope;
 import com.example.akaishi.forbidden.visual.api.math.VisualMath;
-import com.mojang.blaze3d.vertex.VertexConsumer;
-import net.minecraft.client.renderer.MultiBufferSource.BufferSource;
+import com.example.akaishi.forbidden.visual.api.client.pipeline.GeometryPass;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 
@@ -20,7 +19,7 @@ final class InkSigil {
     private static final float LINE_HEIGHT = .5f;
     private InkSigil() {}
 
-    static void anchors(Frame frame, BufferSource buffers, Matrix4f base, Vec3 at, Spatial space, float radius,
+    static void anchors(VisualPipelineFrame frame, com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry.Sink buffers, Matrix4f base, Vec3 at, Spatial space, float radius,
                         float age, float alpha, float detail, int ink) {
         if (alpha <= 0 || radius < .36f) return;
         var paint = Paint.from(ink);
@@ -87,7 +86,7 @@ final class InkSigil {
     }
 
     /** Two broad, inverted chips curl back to the last paid position. They do not track a target. */
-    static void recall(Frame frame, BufferSource buffers, Matrix4f matrix, Vec3 origin, float radius, float t,
+    static void recall(VisualPipelineFrame frame, com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry.Sink buffers, Matrix4f matrix, Vec3 origin, float radius, float t,
                        float alpha, float detail, int ink, int source) {
         var leaf = InkLeaf.surface(buffers);
         var paint = Paint.from(ink);
@@ -114,7 +113,7 @@ final class InkSigil {
     }
 
     /** Empty the four raised segments clockwise. The clock hand runs along the paid radius. */
-    static void countdown(Frame frame, BufferSource buffers, Matrix4f matrix, Vec3 origin, float radius,
+    static void countdown(VisualPipelineFrame frame, com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry.Sink buffers, Matrix4f matrix, Vec3 origin, float radius,
                           float inner, float t, float detail, int ink) {
         var paint = Paint.from(ink);
         var out = paper(buffers);
@@ -152,7 +151,7 @@ final class InkSigil {
     }
 
     /** Span the clipped ends with a raised cord or a full-height curtain. */
-    static void ends(Frame frame, BufferSource buffers, Matrix4f base, Vec3 origin, Vec3 line, float half,
+    static void ends(VisualPipelineFrame frame, com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry.Sink buffers, Matrix4f base, Vec3 origin, Vec3 line, float half,
                      float height, float age, float alpha, float detail, int ink) {
         double distance = line.length();
         if (distance < .06 || half <= .01) return;
@@ -214,7 +213,7 @@ final class InkSigil {
     }
 
     /** Follow the clipped centreline. Lift each knot where the shuttle passes, never add another endpoint. */
-    private static void weave(VertexConsumer out, Frame frame, Matrix4f axis, Vec3 origin, Vec3 dir, float length,
+    private static void weave(com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry.Sink out, VisualPipelineFrame frame, Matrix4f axis, Vec3 origin, Vec3 dir, float length,
                               float half, float cord, float along, float age, float alpha, float detail, Paint ink) {
         float gap = Math.min(cord > 0 ? half*.41f : .24f,length*.18f);
         int knots = Math.max(1,Math.min(14,Math.round((length-2*gap)/.72f)));
@@ -245,7 +244,7 @@ final class InkSigil {
     }
 
     /** The dark valance is also the attachment line for the folded panels. */
-    private static void curtain(VertexConsumer out, Matrix4f axis, float width, float height, float half,
+    private static void curtain(com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry.Sink out, Matrix4f axis, float width, float height, float half,
                                 float age, float alpha, float detail, Paint ink) {
         float reach = width * .5f;
         var top = new Matrix4f(axis).translate(reach,height,0).scale(reach,height,1);
@@ -263,7 +262,7 @@ final class InkSigil {
     }
 
     /** Each gusset folds inside the paid thickness. Weight stays at the sides, leaving the sight line open. */
-    private static void hang(VertexConsumer out, Matrix4f axis, float width, float height, float half,
+    private static void hang(com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry.Sink out, Matrix4f axis, float width, float height, float half,
                              float age, float alpha, float detail, Paint ink) {
         float reach = width * .5f;
         float open = FxEnvelope.smooth((height - .08f)*1.8f);

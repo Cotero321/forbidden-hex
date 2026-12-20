@@ -3,7 +3,6 @@ package com.example.akaishi.forbidden.forge.magic.visual.rework;
 import com.example.akaishi.forbidden.magic.rework.ReworkWordCatalog.WordKey;
 import com.example.akaishi.forbidden.visual.api.client.ClientVisualBudget;
 import com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry;
-import com.example.akaishi.forbidden.visual.api.client.render.EnergyRenderTypes;
 import com.example.akaishi.forbidden.forge.magic.visual.SpellVfx;
 import com.example.akaishi.forbidden.visual.api.math.FxEnvelope;
 import com.example.akaishi.forbidden.forge.magic.visual.ancient.FxFeedback;
@@ -15,22 +14,22 @@ import com.example.akaishi.forbidden.magic.table.MagicInkTable;
 import com.example.akaishi.forbidden.magic.table.MagicSource;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
+import com.example.akaishi.forbidden.visual.api.client.pipeline.GeometryPass;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
-import com.example.akaishi.forbidden.visual.api.client.render.PostCompositeLayer.Frame;
+import com.example.akaishi.forbidden.visual.api.client.pipeline.VisualPipelineFrame;
 import org.joml.Matrix4f;
 
 final class ReworkDirectVisuals {
     private ReworkDirectVisuals() {}
 
-    static void paint(ClientLevel level, Frame frame, MultiBufferSource.BufferSource buffers,
+    static void paint(ClientLevel level, VisualPipelineFrame frame, com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry.Sink buffers,
                       ReworkFxDirector.Cue cue, float age) {
         var event = cue.event();
         var style = cue.style();
         var descriptor = style.descriptor();
+        if (descriptor == null) return;
         var camera = frame.camera().getPosition();
         var pose = frame.poseStack();
         if (event.phase() == ReworkCastFx.Phase.SCREEN || event.phase() == ReworkCastFx.Phase.SCREEN_RIPPLE) {
@@ -183,17 +182,13 @@ final class ReworkDirectVisuals {
                     String tip = style.tip();
                     var tipInk = MagicInkTable.get(ReworkPartCatalog.tipInk(tip));
                     int material = tipInk != null ? tipInk.rgb() : FxFeedback.tipColor(tip.substring(tip.indexOf(':')+1), ink);
-                    if (descriptor == null) {
-                        legacyOutlet(buffers, matrix, style, material, age, cue.ticks(), charge, progress);
-                        return;
-                    }
                     if (descriptor.inks().containsKey(WordKey.RESTRAIN.word().id())) opacity *= .52f;
                     InkNib.outlet(buffers, matrix, InkBrush.Paint.from(ink), source, material,
                             progress, opacity, !charge, detail);
                     body(buffers, matrix, style.inkId(), charge ? .04f + .046f*progress : .13f, opacity, ink);
                 }
                 case RESISTED -> {
-                    var surface=buffers.getBuffer(EnergyRenderTypes.material(com.example.akaishi.forbidden.visual.api.client.render.VisualMaterials.EMISSIVE, EnergyGeometry.WHITE));
+                    var surface=buffers;
                     for(int segment=0;segment<3;segment++) EnergyGeometry.ringBand(surface,matrix,.30f,.36f,8,
                             segment*120,70,.5f*alpha,.5f*alpha,158/255f,158/255f,158/255f);
                 }
@@ -210,34 +205,13 @@ final class ReworkDirectVisuals {
         }
     }
 
-    // The same director also receives non-word spell sounds with no compiled descriptor.
-    private static void legacyOutlet(MultiBufferSource.BufferSource buffers, Matrix4f matrix,
-                                     ReworkFxDirector.Style style, int material, float age, int ticks,
-                                     boolean charge, float progress) {
-        float radius = charge ? .05f + .05f*progress : .10f + .12f*progress;
-        float opacity = charge ? .2f + .35f*progress : FxEnvelope.pop(age*4/ticks,1,3);
-        if (!style.source().isEmpty()) {
-            var source = MagicSource.byIdOrDefault(style.source());
-            float halo = radius * 2.4f;
-            if (source == MagicSource.SAN) halo *= 1 + .08f*(float)Math.sin(age*.31f);
-            ring(buffers,matrix,halo,halo*(source==MagicSource.WHITE?.96f:.82f),
-                    opacity*.25f,source.rgb(),source==MagicSource.DARK);
-        }
-        boolean darkTip = style.tip().endsWith("_netherite") || style.tip().endsWith("_echo");
-        ring(buffers,matrix,radius,radius*(style.tip().endsWith("_nether_star")?.96f:.82f),
-                opacity*(style.tip().endsWith("_iron")?.8f:1f),material,darkTip);
-        if (darkTip) ring(buffers,matrix,radius*1.04f,radius,opacity*.7f,
-                style.tip().endsWith("_echo")?0x52D6DC:0xC9B8A6,false);
-        body(buffers,matrix,style.inkId(),radius*.65f,opacity,style.ink());
-    }
-
     static int failureTicks(short reason) {
         if (reason==ReworkCastSessions.Stop.NO_RESOURCES.ordinal()) return 8;
         if (reason==ReworkCastSessions.Stop.COOLDOWN_CHANGED.ordinal() || reason==ReworkCastSessions.Stop.RELEASED.ordinal()) return 6;
         return 4;
     }
 
-    private static void failure(MultiBufferSource.BufferSource buffers,Matrix4f matrix,short reason,float age,float alpha,float detail,int source) {
+    private static void failure(com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry.Sink buffers,Matrix4f matrix,short reason,float age,float alpha,float detail,int source) {
         boolean released=reason==ReworkCastSessions.Stop.RELEASED.ordinal();
         boolean resource=reason==ReworkCastSessions.Stop.NO_RESOURCES.ordinal();
         boolean cooldown=reason==ReworkCastSessions.Stop.COOLDOWN_CHANGED.ordinal();
@@ -259,7 +233,7 @@ final class ReworkDirectVisuals {
         }
     }
 
-    static void body(MultiBufferSource.BufferSource buffers,Matrix4f matrix,String inkId,float radius,float alpha,int rgb) {
+    static void body(com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry.Sink buffers,Matrix4f matrix,String inkId,float radius,float alpha,int rgb) {
         if (inkId.isEmpty()) {
             dot(buffers,matrix,radius,alpha,rgb,false);
             return;
@@ -276,29 +250,28 @@ final class ReworkDirectVisuals {
             default -> SpellVfx.GLOW;
         };
         boolean dark=ReworkFxDescriptor.darkBody(inkId);
-        var surface=dark?EnergyRenderTypes.material(com.example.akaishi.forbidden.visual.api.client.render.VisualMaterials.EMISSIVE,texture):EnergyRenderTypes.glow(texture);
-        EnergyGeometry.texturedQuad(buffers.getBuffer(surface),matrix,radius,alpha,red(rgb),green(rgb),blue(rgb));
+        EnergyGeometry.texturedQuad(buffers,matrix,radius,alpha,red(rgb),green(rgb),blue(rgb));
         if (dark) ring(buffers,matrix,radius,radius*.94f,alpha*.7f,
                 com.example.akaishi.forbidden.magic.particle.AkaishiMagicParticles.photonRgb(rgb),false);
     }
 
-    static void ribbon(MultiBufferSource.BufferSource buffers,Matrix4f matrix,Vec3 span,Vec3 view,int rgb,float alpha,float width) {
+    static void ribbon(com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry.Sink buffers,Matrix4f matrix,Vec3 span,Vec3 view,int rgb,float alpha,float width) {
         ribbon(buffers,matrix,span,view,rgb,alpha,width,false);
     }
 
     /** The solid centre keeps short or foreshortened strokes connected through the dry-brush texture. */
-    static void inkStroke(MultiBufferSource.BufferSource buffers, Matrix4f matrix, Vec3 span, Vec3 view,
+    static void inkStroke(com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry.Sink buffers, Matrix4f matrix, Vec3 span, Vec3 view,
                           int rgb, float alpha, float width, boolean dark) {
         ribbon(buffers, matrix, span, view, rgb, alpha * .68f, width * .24f, dark, EnergyGeometry.WHITE);
         ribbon(buffers, matrix, span, view, rgb, alpha, width, dark);
     }
 
-    static void ribbon(MultiBufferSource.BufferSource buffers,Matrix4f matrix,Vec3 span,Vec3 view,
+    static void ribbon(com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry.Sink buffers,Matrix4f matrix,Vec3 span,Vec3 view,
                                int rgb,float alpha,float width,boolean dark) {
         ribbon(buffers, matrix, span, view, rgb, alpha, width, dark, SpellVfx.STREAK);
     }
 
-    static void ribbon(MultiBufferSource.BufferSource buffers, Matrix4f matrix, Vec3 span, Vec3 view,
+    static void ribbon(com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry.Sink buffers, Matrix4f matrix, Vec3 span, Vec3 view,
                        int rgb, float alpha, float width, boolean dark, ResourceLocation texture) {
         double length=span.length();
         if (length<.001) return;
@@ -307,26 +280,24 @@ final class ReworkDirectVisuals {
         if (normal.lengthSqr()<1e-8) normal=axis.cross(Math.abs(axis.y)<.9?new Vec3(0,1,0):new Vec3(1,0,0));
         var side=normal.normalize();
         var midpoint=new Matrix4f(matrix).translate((float)span.x*.5f,(float)span.y*.5f,(float)span.z*.5f);
-        var surface = dark ? EnergyRenderTypes.material(com.example.akaishi.forbidden.visual.api.client.render.VisualMaterials.EMISSIVE,texture)
-                : EnergyRenderTypes.glow(texture);
-        EnergyGeometry.texturedRibbon(buffers.getBuffer(surface),midpoint,
+        EnergyGeometry.texturedRibbon(buffers,midpoint,
                 (float)axis.x,(float)axis.y,(float)axis.z,(float)side.x,(float)side.y,(float)side.z,(float)length*.5f,width,alpha,
                 red(rgb),green(rgb),blue(rgb));
     }
 
-    static void dot(MultiBufferSource.BufferSource buffers,Matrix4f matrix,float radius,float alpha,int rgb,boolean dark) {
-        EnergyGeometry.disc(buffers.getBuffer(dark?EnergyRenderTypes.material(com.example.akaishi.forbidden.visual.api.client.render.VisualMaterials.EMISSIVE,EnergyGeometry.WHITE):EnergyGeometry.energyType()),matrix,radius,8,alpha,0,red(rgb),green(rgb),blue(rgb));
+    static void dot(com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry.Sink buffers,Matrix4f matrix,float radius,float alpha,int rgb,boolean dark) {
+        EnergyGeometry.disc(buffers,matrix,radius,8,alpha,0,red(rgb),green(rgb),blue(rgb));
         if (dark) ring(buffers,matrix,radius,radius*.9f,alpha*.7f,
                 com.example.akaishi.forbidden.magic.particle.AkaishiMagicParticles.photonRgb(rgb),false);
     }
 
-    static void ring(MultiBufferSource.BufferSource buffers,Matrix4f matrix,float outer,float inner,float alpha,int rgb,boolean dark) {
+    static void ring(com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry.Sink buffers,Matrix4f matrix,float outer,float inner,float alpha,int rgb,boolean dark) {
         arc(buffers,matrix,outer,inner,alpha,rgb,dark,0,360);
     }
 
-    static void arc(MultiBufferSource.BufferSource buffers, Matrix4f matrix, float outer, float inner,
+    static void arc(com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry.Sink buffers, Matrix4f matrix, float outer, float inner,
                     float alpha, int rgb, boolean dark, float start, float span) {
-        EnergyGeometry.ringBand(buffers.getBuffer(dark?EnergyRenderTypes.material(com.example.akaishi.forbidden.visual.api.client.render.VisualMaterials.EMISSIVE,EnergyGeometry.WHITE):EnergyGeometry.energyType()),matrix,
+        EnergyGeometry.ringBand(buffers,matrix,
                 inner,outer,24,start,span,alpha,alpha*.7f,red(rgb),green(rgb),blue(rgb));
     }
 

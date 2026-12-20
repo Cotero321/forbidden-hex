@@ -7,14 +7,13 @@ import com.example.akaishi.forbidden.magic.rework.ReworkWordCatalog.WordKey;
 import com.example.akaishi.forbidden.visual.api.client.ClientVisualBudget;
 import com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry;
 import com.example.akaishi.forbidden.visual.api.client.geometry.PathRibbon;
-import com.example.akaishi.forbidden.visual.api.client.render.EnergyRenderTypes;
-import com.example.akaishi.forbidden.visual.api.client.render.PostCompositeLayer.Frame;
+import com.example.akaishi.forbidden.visual.api.client.pipeline.VisualPipelineFrame;
 import com.example.akaishi.forbidden.forge.client.visual.ForbiddenVisualMaterials;
 import com.example.akaishi.forbidden.visual.api.client.render.PostComposite;
 import com.example.akaishi.forbidden.visual.api.math.FxEnvelope;
 import com.example.akaishi.forbidden.visual.api.math.VisualMath;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.MultiBufferSource.BufferSource;
+import com.example.akaishi.forbidden.visual.api.client.pipeline.GeometryPass;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
@@ -29,7 +28,7 @@ final class InkProjectile {
     private record Segment(ReworkFxDirector.Cue cue, int duration) {
         ReworkCastFx event() { return cue.event(); }
 
-        Vec3 outlet(Frame frame, float age) {
+        Vec3 outlet(VisualPipelineFrame frame, float age) {
             return cue.launchTrace() == null ? null : cue.launchTrace().sample(frame, cue, age);
         }
     }
@@ -85,7 +84,7 @@ final class InkProjectile {
         while (segments.size() > MAX_LIFETIME + 2) segments.removeFirst();
     }
 
-    void paint(Frame frame, BufferSource buffers, double gameTime) {
+    void paint(VisualPipelineFrame frame, com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry.Sink buffers, double gameTime) {
         Segment front = null;
         double approach = 0;
         for (var segment : segments) {
@@ -198,7 +197,7 @@ final class InkProjectile {
             body(buffers, face, style.inkId(), .116f * scale, .79f * alpha, ink.body());
     }
 
-    private void fins(Frame frame, BufferSource buffers, ReworkCastFx event, Matrix4f local, Matrix4f face,
+    private void fins(VisualPipelineFrame frame, com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry.Sink buffers, ReworkCastFx event, Matrix4f local, Matrix4f face,
                       Vec3 axis, Vec3 view, InkBrush.Paint ink, float width, float length,
                       float phase, float alpha, float detail, boolean current) {
         if (alpha <= .01f) return;
@@ -242,12 +241,12 @@ final class InkProjectile {
         return (float)Math.min(1, relative.length() * 1.16);
     }
 
-    private static Matrix4f matrix(Frame frame, Vec3 at) {
+    private static Matrix4f matrix(VisualPipelineFrame frame, Vec3 at) {
         return new Matrix4f(frame.poseStack().last().pose()).translate((float)at.x, (float)at.y, (float)at.z);
     }
 
     /** The two samples at any shared join have the same passage time, width and opacity. */
-    private void trail(Frame frame, BufferSource buffers, Segment segment, Vec3 from, Vec3 end, float tip,
+    private void trail(VisualPipelineFrame frame, com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry.Sink buffers, Segment segment, Vec3 from, Vec3 end, float tip,
                        float withdraw, float age, float detail, float tailOffset, float tailLength, Vec3 head) {
         Vec3 full = from.subtract(segment.event().b());
         Vec3 span = full.scale(tip - withdraw);
@@ -295,7 +294,7 @@ final class InkProjectile {
                 return new PathRibbon.Edge(spot,v > .5f ? p.body() : p.silk(),.68f * opacity * fresh);
             });
         }
-        var surface = buffers.getBuffer(EnergyRenderTypes.material(ForbiddenVisualMaterials.INK_TRACE, EnergyGeometry.WHITE));
+        var surface = buffers;
         for (int layer = 0; layer < layers; layer++) {
             int band = layer;
             PathRibbon.emit(surface, matrix, slices, 1, 1, u -> {
@@ -321,7 +320,7 @@ final class InkProjectile {
                             .32 + .19 * Math.cos(theta), p.bank(), p.body(), p.silk(),
                             star ? 0xFFEDCB : p.light(), fade);
                 }
-                // 远 has one long backswing. Start it inside the main ribbon and unfold only after passage.
+                // 杩?has one long backswing. Start it inside the main ribbon and unfold only after passage.
                 float open = FxEnvelope.smooth((time - cadence) / 1.9f);
                 double bow = Math.sin(.76 * (time - cadence) - .5 * phase);
                 double reach = radius * bow * open * (2.84 + .87 * (1 - fresh));
@@ -342,7 +341,7 @@ final class InkProjectile {
     }
 
     /** Sheet of ink on the confirmed wall face, two returning hooks, or a through-ring. */
-    private void junction(Frame frame, BufferSource buffers, ReworkCastFx event, Vec3 end, float age, float detail) {
+    private void junction(VisualPipelineFrame frame, com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry.Sink buffers, ReworkCastFx event, Vec3 end, float age, float detail) {
         var kind = event.traceEnd();
         boolean bounce = kind.reflection() != null;
         boolean turn = kind == TraceEnd.TURN;

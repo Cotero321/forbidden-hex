@@ -21,15 +21,9 @@ final class AncientGroundRecipes {
         }
         if (cue == Cue.FINISH) {
             if (event.spell() == SANCTUARY) AncientSanctuaryVisual.release(brush, radius, elapsed);
-            if (event.spell() == FROST_TRAP) frostSpikes(brush, 6, radius, .25f * (1 - elapsed / 8), 0);
             return;
         }
         switch (event.spell()) {
-            case FROST_TRAP -> {
-                float rime = .45f + .15f * (float) Math.cos(age * Math.PI / 20);
-                brush.ring(GROUND, radius, .075f, brush.shaded ? Math.max(.8f, rime) : rime, brush.rim);
-                frostSpikes(brush, 6, radius, .25f, 0);
-            }
             case SANCTUARY -> AncientSanctuaryVisual.field(brush, radius, age);
             case HEALING_FIELD, TORMENT -> {
                 ritual(brush, event.spell().tier(), radius, age, .72f);
@@ -55,10 +49,6 @@ final class AncientGroundRecipes {
         float radius = event.p0();
         float fade = Math.max(0, 1 - elapsed / 10);
         switch (event.spell()) {
-            case FROST_TRAP -> {
-                frostSpikes(brush, 6, radius, (.25f + .65f * Math.min(1, elapsed / 3)) * fade, 0);
-                brush.ring(GROUND, radius * (.45f + elapsed / 12), .1f, fade, brush.rim);
-            }
             case GRAVITY_WELL -> AncientGravityVisual.pulse(brush, radius, elapsed, event.instance());
             default -> {
                 float expansion = .28f + .87f * (1 - fade);
@@ -76,7 +66,7 @@ final class AncientGroundRecipes {
             brush.arc(at, UP, size, .06f, spin, 360 * progress, alpha, brush.ink);
             if (brush.detail > .5f && progress > .6f) for (int seal = 0; seal < 4; seal++) {
                 brush.arc(at, UP, size * .92f, .1f, spin + seal * 90, 20, alpha * .8f, brush.rim);
-                if (seal == index) brush.groundMark(at.add(radial(Math.toRadians(-spin - seal * 90), size * .81f, .012)), .12f, index + 1, alpha * .75f);
+                if (seal == index) brush.groundMark(at.add(radial(Math.toRadians(-spin - seal * 90), size * .81f, .012)), .12f, alpha * .75f);
             }
         }
     }
@@ -87,16 +77,4 @@ final class AncientGroundRecipes {
             brush.crystal(radial(angle + index * 2 * Math.PI / count, radius * .93, .06 + height / 2),
                     .08f, height / 2, index * 37, brush.rim, .72f);
     }
-
-    /** II06 冰霜陷阱尖刺：光影启用时走发光晶体，否则与 {@link #spikes} 完全相同。 */
-    private static void frostSpikes(AncientFieldBrush brush, int count, float radius, float height, double angle) {
-        if (!brush.shaded) {
-            spikes(brush, count, radius, height, angle);
-            return;
-        }
-        for (int index = 0; index < count; index++)
-            brush.glowCrystal(radial(angle + index * 2 * Math.PI / count, radius * .93, .06 + height / 2),
-                    .08f, height / 2, index * 37, brush.rim, .85f);
-    }
-
 }

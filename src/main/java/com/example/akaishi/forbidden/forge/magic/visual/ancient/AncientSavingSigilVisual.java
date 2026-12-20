@@ -15,14 +15,13 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
-import com.example.akaishi.forbidden.visual.api.client.render.PostCompositeLayer;
 import org.joml.Matrix4f;
 import com.example.akaishi.forbidden.visual.api.math.FxEnvelope;
 
 /** Ink clasp around the actual rendered wand tip. Only a paid cast can start the inward flash. */
-final class AncientSavingSigilVisual implements AncientFxDirector.Effect {
+final class AncientSavingSigilVisual implements AncientFxDirector.Instance {
     private static final int WINDOW = 160, SEAL = 9, SPEND = 9, FADE = 12;
-    private static final int INK = 0x789ba8, SILVER = 0x9ed7de, LIGHT = 0xe9fff5;
+    private static final int SILVER = 0x9ed7de, LIGHT = 0xe9fff5;
     private enum Stage { READY, SPENT, EXPIRED, STOPPED }
 
     private int owner = -1;
@@ -78,10 +77,6 @@ final class AncientSavingSigilVisual implements AncientFxDirector.Effect {
         };
     }
 
-    @Override public void render(ClientLevel level, PostCompositeLayer.Frame frame, MultiBufferSource.BufferSource buffers) {
-        // The item renderer owns the pose in both hand passes.
-    }
-
     void paint(ClientLevel level, Player player, InteractionHand drawnHand, PoseStack pose, MultiBufferSource buffers,
                float tipY, float partial, boolean firstPerson) {
         if (stage == Stage.STOPPED || hand != drawnHand) return;
@@ -124,7 +119,7 @@ final class AncientSavingSigilVisual implements AncientFxDirector.Effect {
             VertexConsumer solid = layers.energy();
             float beat = .75f + .25f * Mth.cos(age * .16f);
             float plate = spent ? Mth.lerp(closing, 1, .26f) : 1;
-            for (int i = 0; i < 4; i++) clasp(solid, matrix, radius, i, alpha, beat, plate, firstPerson);
+            AncientAegis.clasp(solid, matrix, radius, (firstPerson ? 1 : 1.72f) * plate, alpha, beat);
 
             pose.pushPose();
             pose.translate(0, -.022, 0);
@@ -145,17 +140,6 @@ final class AncientSavingSigilVisual implements AncientFxDirector.Effect {
         } finally {
             pose.popPose();
         }
-    }
-
-    private static void clasp(VertexConsumer out, Matrix4f m, float radius, int i, float alpha, float beat,
-                              float shrink, boolean firstPerson) {
-        float a = i * Mth.HALF_PI;
-        float x = radius * Mth.cos(a), z = radius * Mth.sin(a);
-        // Four upright ink plates make the mark legible even when viewed along the ring plane.
-        float s = (firstPerson ? 1 : 1.72f) * shrink;
-        band(out, m, x, z, a, .093f * s, .055f * s, .006f * s, INK, alpha * .81f);
-        band(out, m, x * 1.012f, z * 1.012f, a, .049f * s, .021f * s, .011f * s, LIGHT, alpha * beat);
-        band(out, m, x, z, a, .077f * s, (firstPerson ? .013f : .024f) * s, -.048f * s, SILVER, alpha * .81f);
     }
 
     private static void band(VertexConsumer out, Matrix4f m, float x, float z, float a,

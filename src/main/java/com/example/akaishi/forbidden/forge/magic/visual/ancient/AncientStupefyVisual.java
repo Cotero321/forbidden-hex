@@ -20,7 +20,7 @@ import static com.example.akaishi.forbidden.forge.magic.visual.ancient.AncientSt
  *   <li>星尘细束（模式 0）：宽 .06，1t 内自法杖出口推到目标，4t 内淡出（同特效单“细线 4t”）。</li>
  *   <li>命中星爆（模式 2）：束到达后出现，半宽 .32 起渐扩，6t；细节 ≤ .5 时缩为 4t。</li>
  * </ul>
- * 头顶 3 颗星与眠环属状态视觉，见 {@link AncientStupefyStatusVisual}，不在本类。
+ * 头顶星与眠环由统一状态视觉绘制。
  * 全部加色（星墨为亮墨，不适用暗墨特例）。所有层离相机 .5–2 格淡入。
  * 回退：着色器不可用时整件交给原 {@link AncientFieldActionVisuals} 实例。
  */
