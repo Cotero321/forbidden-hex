@@ -76,14 +76,24 @@ public final class AkaishiForbiddenClientSetup {
     public static void register() {
         com.example.akaishi.forbidden.forge.client.visual.SageItemSurfaces.registerItems();
         com.example.akaishi.forbidden.forge.client.cinematic.CinematicOverlay.register();
-        // 远古剑的挥砍表现挂到 本体视觉库 的通用挥砍阶段；动作、拖尾、判定仍全部在本体。
-        com.example.akaishi.forbidden.visual.api.client.swing.WeaponSwingRenderer.register(
+        // 动作框架：统一接入本体 ActionPosePipeline 与 VisualPipeline 世界空间 Pass（彻底脱离旧 Ulib swing 与分散 Mixin）。
+        com.example.akaishi.forbidden.action.client.render.ActionWorldPass.register();
+        com.example.akaishi.forbidden.action.client.render.ActionWorldPass.addDrawer(
+                com.example.akaishi.forbidden.action.client.render.ForgedWeaponWorldFx.INSTANCE);
+        com.example.akaishi.forbidden.forge.magic.visual.ancient.AncientPoseLayers.register();
+        com.example.akaishi.forbidden.action.client.pose.ActionPosePipeline.registerItem(
                 com.example.akaishi.forbidden.wand.AkaishiWandItems.ancientStanceBlade.get(),
                 new com.example.akaishi.forbidden.forge.magic.visual.ancient.AncientBladeSwingAnimation());
-        // 禁忌秘典手持翻书：同样借 本体视觉库 的第一人称阶段（只取调用时机），托书姿势、书模型与动画全部在本体。
-        com.example.akaishi.forbidden.visual.api.client.swing.WeaponSwingRenderer.register(
+        com.example.akaishi.forbidden.action.client.pose.ActionPosePipeline.registerItem(
                 com.example.akaishi.forbidden.item.AkaishiCodexItems.forbiddenCodex.get(),
                 new com.example.akaishi.forbidden.forge.client.codex.CodexBookSwingAnimation());
+        var forgedWeaponPose = new com.example.akaishi.forbidden.action.client.pose.ForgedWeaponPoseLayer();
+        com.example.akaishi.forbidden.action.client.pose.ActionPosePipeline.registerItem(
+                com.example.akaishi.forbidden.weapon.WeaponForgeContent.SWORD.get(), forgedWeaponPose);
+        com.example.akaishi.forbidden.action.client.pose.ActionPosePipeline.registerItem(
+                com.example.akaishi.forbidden.weapon.WeaponForgeContent.SPEAR.get(), forgedWeaponPose);
+        com.example.akaishi.forbidden.action.client.pose.ActionPosePipeline.registerItem(
+                com.example.akaishi.forbidden.weapon.WeaponForgeContent.WARHAMMER.get(), forgedWeaponPose);
         com.example.akaishi.forbidden.item.AkaishiCodexItem.installHeldToggle(
                 com.example.akaishi.forbidden.forge.client.codex.CodexHeldBook::toggle);
         com.example.akaishi.forbidden.forge.client.codex.CodexHeldBook.register(MinecraftForge.EVENT_BUS);

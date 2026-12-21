@@ -1,5 +1,8 @@
 package com.example.akaishi.forbidden.forge.weapon;
 
+import com.example.akaishi.forbidden.action.core.ActionBuiltins;
+import com.example.akaishi.forbidden.action.core.ActionSpec;
+import com.example.akaishi.forbidden.action.net.ActionNetwork;
 import com.example.akaishi.forbidden.weapon.ForgedWeaponItem;
 import com.example.akaishi.forbidden.weapon.WeaponForgeAssembly;
 import com.example.akaishi.forbidden.weapon.WeaponStats;
@@ -117,6 +120,13 @@ public final class ForgedWeaponCombat {
             }
             if (hammer) player.serverLevel().playSound(null, victim.getX(), victim.getY(), victim.getZ(),
                     SoundEvents.IRON_GOLEM_ATTACK, SoundSource.PLAYERS, 0.7F, 0.85F);
+            ActionSpec hitSpec = switch (weapon.recipe()) {
+                case SWORD -> ActionBuiltins.FORGED_SWORD_SLASH;
+                case SPEAR -> ActionBuiltins.FORGED_SPEAR_THRUST;
+                case WARHAMMER -> ActionBuiltins.FORGED_WARHAMMER_SLAM;
+            };
+            ActionNetwork.playerController(player).tryStart(
+                    hitSpec, player.serverLevel().getGameTime(), 1.0, hammer ? 1 : 0);
             if (realSwing) WEAR.put(player, new Wear(victim, stack, stats.trait("护刃") / 100,
                     charged ? stats.repairFraction() : 0));
         }

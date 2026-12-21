@@ -8,7 +8,7 @@ import com.mojang.math.Axis;
 import com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry;
 import com.example.akaishi.forbidden.visual.api.client.render.EntityPreviewRenderer;
 import com.example.akaishi.forbidden.visual.api.client.render.StructureProjectionRenderer;
-import com.example.akaishi.forbidden.visual.api.client.swing.WeaponSwingAnimation;
+import com.example.akaishi.forbidden.action.client.pose.PoseContext;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.LightTexture;
@@ -36,7 +36,7 @@ final class CodexHeldMiniature {
     private CodexHeldMiniature() {
     }
 
-    static void render(Minecraft minecraft, WeaponSwingAnimation.FirstPerson frame, float aboveBook) {
+    static void render(Minecraft minecraft, PoseContext.FirstPerson frame, float aboveBook) {
         ClientLevel level = minecraft.level;
         if (level == null || aboveBook <= 0) {
             return;
@@ -76,7 +76,7 @@ final class CodexHeldMiniature {
         }
     }
 
-    private static void drawBase(WeaponSwingAnimation.FirstPerson frame, float radius, float alpha) {
+    private static void drawBase(PoseContext.FirstPerson frame, float radius, float alpha) {
         PoseStack poses = frame.pose();
         poses.pushPose();
         try {
@@ -89,7 +89,7 @@ final class CodexHeldMiniature {
         }
     }
 
-    private static void renderGoat(ClientLevel level, WeaponSwingAnimation.FirstPerson frame) {
+    private static void renderGoat(ClientLevel level, PoseContext.FirstPerson frame) {
         if (specimenLevel != level) {
             specimenLevel = level;
             goat = EntityType.GOAT.create(level);

@@ -1,5 +1,8 @@
 package com.example.akaishi.forbidden.familiar.entity;
 
+import com.example.akaishi.forbidden.action.core.ActionController;
+import com.example.akaishi.forbidden.action.core.ActionHost;
+import com.example.akaishi.forbidden.action.net.ActionNetwork;
 import com.example.akaishi.forbidden.familiar.core.FamiliarBookLoadout;
 import com.example.akaishi.forbidden.familiar.core.FamiliarBookSkill;
 import com.example.akaishi.forbidden.familiar.core.FamiliarData;
@@ -54,7 +57,7 @@ import net.minecraft.world.item.ItemStack;
  * Common-side familiar entity shell. Template behavior and Geo rendering are added by the
  * data-driven behavior/rendering layers; this class owns persistent identity and sync state.
  */
-public class FamiliarEntity extends PathfinderMob implements GeoEntity {
+public class FamiliarEntity extends PathfinderMob implements GeoEntity, ActionHost {
     private static final EntityDataAccessor<String> TEMPLATE =
             SynchedEntityData.defineId(FamiliarEntity.class, EntityDataSerializers.STRING);
     private static final EntityDataAccessor<String> AFFINITY =
@@ -114,10 +117,17 @@ public class FamiliarEntity extends PathfinderMob implements GeoEntity {
     private FamiliarMaterialData.Modifiers materialModifiers = FamiliarMaterialData.Modifiers.none();
     private boolean deathPending;
     private final AnimatableInstanceCache animationCache = GeckoLibUtil.createInstanceCache(this);
+    private final ActionController actionController = new ActionController();
 
     public FamiliarEntity(EntityType<? extends FamiliarEntity> type, Level level) {
         super(type, level);
         this.setPersistenceRequired();
+        this.actionController.setSyncListener((channel, instance) -> ActionNetwork.broadcast(this, channel, instance));
+    }
+
+    @Override
+    public ActionController actionController() {
+        return actionController;
     }
 
     public static AttributeSupplier.Builder createAttributes() {
@@ -153,6 +163,11 @@ public class FamiliarEntity extends PathfinderMob implements GeoEntity {
     @Override
     public void tick() {
         super.tick();
+        if (level().isClientSide) {
+            actionController.pruneExpired(level().getGameTime());
+        } else {
+            actionController.tick(level().getGameTime(), null);
+        }
         FamiliarBehaviorService.tick(this);
         FamiliarSoulAbilityService.tick(this);
         if (!level().isClientSide && getTarget() != null) markBookCombat();
@@ -184,6 +199,7 @@ public class FamiliarEntity extends PathfinderMob implements GeoEntity {
     @Override
     public void die(DamageSource source) {
         if (!level().isClientSide) {
+            actionController.clearAll();
             deathPending = true;
             FamiliarRuntimeService.storeDeathPending(this);
         }
@@ -659,6 +675,7 @@ public class FamiliarEntity extends PathfinderMob implements GeoEntity {
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
+        actionController.clearAll();
         // Vanilla Health is the live entity snapshot, including in saves written before
         // FamiliarData stopped retaining the health from the last summon.
         float loadedHealth = getHealth();

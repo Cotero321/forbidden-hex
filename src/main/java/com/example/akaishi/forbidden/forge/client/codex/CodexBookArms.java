@@ -1,7 +1,7 @@
 package com.example.akaishi.forbidden.forge.client.codex;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.example.akaishi.forbidden.visual.api.client.swing.WeaponSwingAnimation.HeldItem;
+import com.example.akaishi.forbidden.action.client.pose.PoseContext.HeldItem;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.client.model.PlayerModel;

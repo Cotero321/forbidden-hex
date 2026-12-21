@@ -1,27 +1,30 @@
 package com.example.akaishi.forbidden.sanity.shadow;
 
+import com.example.akaishi.AkaishiMod;
+import com.example.akaishi.forbidden.action.core.ActionChannel;
+import com.example.akaishi.forbidden.action.core.ActionInterruptPolicy;
+import com.example.akaishi.forbidden.action.core.ActionRegistry;
+import com.example.akaishi.forbidden.action.core.ActionSpec;
+import com.example.akaishi.forbidden.action.entity.ActionGeoController;
+import net.minecraft.resources.ResourceLocation;
+import org.jetbrains.annotations.Nullable;
 import software.bernie.geckolib.core.animation.AnimatableManager;
-import software.bernie.geckolib.core.animation.AnimationController;
-import software.bernie.geckolib.core.animation.RawAnimation;
-import software.bernie.geckolib.core.object.PlayState;
+
+import java.util.Map;
 
 /**
- * 影怪的动画名常量与控制器注册（照 {@code AgaitolosAnimations} 的既有口径）。
+ * 影怪的动画名常量、动作规格与统一通道控制器（已迁移至 {@link ActionGeoController}）。
  *
- * <p>clip 名必须与 {@code assets/forbidden_hex/animations/entity/shadow.animation.json} 逐字一致 ——
- * 写错只会在实机渲染时抛 GeckoLibException，编译期查不出来。骨骼只有 {@code root / body / head / arm_l / arm_r}
- * 五根，动作全部由 Java 侧状态驱动，动画本身不读实体状态。
- *
- * <p>两个控制器：
+ * <p>clip 名与 {@code assets/forbidden_hex/animations/entity/shadow.animation.json} 逐字一致：
  * <ul>
- *   <li>{@link #CONTROLLER_MAIN} —— 常驻待机（loop 2s）；动作窗口内主动 STOP，把骨骼让给动作控制器
- *       （两个控制器同时驱动同一批骨骼会互相拉扯，这是 {@code AgaitolosAnimations} 已经踩过的坑）；</li>
- *   <li>{@link #CONTROLLER_ACTION} —— 触发式一次性动作（扑击 0.5s / 消散 0.4s），由服务端
- *       {@code triggerAnim} 派发、GeckoLib 自动同步给追踪客户端。</li>
+ *   <li>{@link #IDLE}（2.0s = 40 tick 循环）；</li>
+ *   <li>{@link #ATTACK}（0.5s = 10 tick 单次，优先级 500，可被更高优 {@link #VANISH} 抢占）；</li>
+ *   <li>{@link #VANISH}（0.4s = 8 tick 单次，优先级 900，受击瞬移/消散强制接管）。</li>
  * </ul>
+ * <p>原双控制器 + {@code DATA_ACTING} 手动互斥已统一收拢为单一 {@link ActionChannel#FULL_BODY}
+ * 权威时钟控制器，杜绝两个控制器拉扯同一批骨骼。
  */
 public final class ShadowAnimations {
-
     /** 常驻待机（loop 2s） */
     public static final String IDLE = "animation.shadow.idle";
     /** 扑击（0.5s 单次） */
@@ -29,48 +32,78 @@ public final class ShadowAnimations {
     /** 消散（0.4s 单次）：既用于受击后的瞬移，也用于四次命中后的消散与超时自毁 */
     public static final String VANISH = "animation.shadow.vanish";
 
-    /** 主控制器名：常驻待机 */
+    /** 主控制器名：统一承载待机与动作通道 */
     public static final String CONTROLLER_MAIN = "main";
-    /** 动作控制器名：触发式动作共用 */
+    /** 保留旧常量名以便引用方查阅 */
     public static final String CONTROLLER_ACTION = "action";
 
-    /** 待机过渡时长（tick）：让"消失后重新出现"的姿态切换不硬切 */
+    /** 待机过渡时长（tick） */
     public static final int TRANSITION_TICKS = 5;
-    /** 动作过渡时长：动作本身只有 0.4~0.5s，过渡必须更短，否则首尾糊成一团 */
+    /** 动作过渡时长（tick）：动作本身只有 0.4~0.5s，过渡须更短 */
     public static final int ACTION_TRANSITION_TICKS = 2;
 
-    /**
-     * 触发键名。刻意与 clip 同名：{@code triggerAnim} 传错名字不会报错、只会静默不播，
-     * 同名时"动画没出来"与"json 里没这条 clip"能一眼对上。
-     */
+    /** 触发键名（与既有调用点兼容） */
     public static final String TRIGGER_ATTACK = "attack";
     public static final String TRIGGER_VANISH = "vanish";
 
-    /** 扑击 clip 长度（tick）：0.5s，动作锁定窗口与它等长（改 clip 长度要同步改这里） */
+    /** 常驻待机 clip 长度（tick）：2.0s */
+    public static final int IDLE_TICKS = 40;
+    /** 扑击 clip 长度（tick）：0.5s */
     public static final int ATTACK_TICKS = 10;
-    /** 消散 clip 长度（tick）：0.4s，同上 —— 瞬移落位与消散移除都卡在这个窗口末尾 */
+    /** 消散 clip 长度（tick）：0.4s */
     public static final int VANISH_TICKS = 8;
 
-    private static final RawAnimation IDLE_ANIM = RawAnimation.begin().thenLoop(IDLE);
-    // 两条动作 clip 在 json 里 loop 均为缺省（PLAY_ONCE）：thenPlay 播完自停，控制器随即交还给状态回调
-    private static final RawAnimation ATTACK_ANIM = RawAnimation.begin().thenPlay(ATTACK);
-    private static final RawAnimation VANISH_ANIM = RawAnimation.begin().thenPlay(VANISH);
+    public static final Map<String, Integer> CLIPS = Map.of(
+            IDLE, IDLE_TICKS,
+            ATTACK, ATTACK_TICKS,
+            VANISH, VANISH_TICKS);
+
+    public static final ActionSpec SPEC_ATTACK = ActionSpec.builder(
+                    new ResourceLocation(AkaishiMod.MOD_ID, "shadow_attack"), ActionChannel.FULL_BODY, ATTACK_TICKS)
+            .priority(500)
+            .impacts(4)
+            .activeWindow(3, 7)
+            .interruptFlags(ActionInterruptPolicy.ON_HIGHER_PRIORITY)
+            .animationClip(ATTACK)
+            .build();
+
+    public static final ActionSpec SPEC_VANISH = ActionSpec.builder(
+                    new ResourceLocation(AkaishiMod.MOD_ID, "shadow_vanish"), ActionChannel.FULL_BODY, VANISH_TICKS)
+            .priority(900)
+            .interruptFlags(ActionInterruptPolicy.ON_SAME_OR_HIGHER_PRIORITY)
+            .animationClip(VANISH)
+            .build();
 
     private ShadowAnimations() {
     }
 
-    /** 注册动画控制器（由 {@link ShadowEntity#registerControllers} 转发） */
-    public static void registerControllers(ShadowEntity entity, AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new AnimationController<>(entity, CONTROLLER_MAIN, TRANSITION_TICKS,
-                state -> state.getAnimatable().isActing()
-                        ? PlayState.STOP
-                        : state.setAndContinue(IDLE_ANIM)));
+    public static void registerActionSpecs() {
+        ActionRegistry.register(SPEC_ATTACK);
+        ActionRegistry.register(SPEC_VANISH);
+    }
 
-        // 动作控制器：状态回调只在"没有触发动画在播"时才会走到这里，此时无事可做 ⇒ STOP 等下一次 triggerAnim。
-        // 不能返回 CONTINUE，否则控制器永远停不下来，触发式动画结束后会卡在最后一帧。
-        controllers.add(new AnimationController<>(entity, CONTROLLER_ACTION, ACTION_TRANSITION_TICKS,
-                state -> PlayState.STOP)
-                .triggerableAnim(TRIGGER_ATTACK, ATTACK_ANIM)
-                .triggerableAnim(TRIGGER_VANISH, VANISH_ANIM));
+    @Nullable
+    public static ActionSpec specForTrigger(@Nullable String trigger) {
+        if (TRIGGER_ATTACK.equals(trigger) || ATTACK.equals(trigger)) {
+            return SPEC_ATTACK;
+        }
+        if (TRIGGER_VANISH.equals(trigger) || VANISH.equals(trigger)) {
+            return SPEC_VANISH;
+        }
+        return null;
+    }
+
+    /** 注册统一动作通道控制器（由 {@link ShadowEntity#registerControllers} 转发） */
+    public static void registerControllers(ShadowEntity entity, AnimatableManager.ControllerRegistrar controllers) {
+        controllers.add(createMainController(entity));
+    }
+
+    public static ActionGeoController<ShadowEntity> createMainController(ShadowEntity entity) {
+        return ActionGeoController.builder(entity, CONTROLLER_MAIN, ActionChannel.FULL_BODY)
+                .transitionTicks(ACTION_TRANSITION_TICKS)
+                .clipLengths(CLIPS)
+                .locomotionResolver((shadow, partialTick) ->
+                        ActionGeoController.ClipSelection.looping(IDLE, IDLE_TICKS))
+                .build();
     }
 }

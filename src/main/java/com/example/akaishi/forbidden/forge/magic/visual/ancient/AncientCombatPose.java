@@ -48,9 +48,6 @@ public final class AncientCombatPose {
     // The server only advances its stroke cycle for an accepted strike and announces that stroke with the
     // blade wave. Rejected clicks send nothing, so following the last confirmed stroke keeps pose and wave aligned.
     private static final Map<AbstractClientPlayer, Stroke> CONFIRMED = new WeakHashMap<>();
-    private static final Map<PlayerModel<?>, TorsoBase> TORSOS = new WeakHashMap<>();
-
-    private record TorsoBase(PartPose body, PartPose head, PartPose rightArm, PartPose leftArm, PartPose hat) {}
 
     enum Stroke { THRUST, FORWARD_CUT, RISING_CUT;
         Stroke next() {
@@ -388,18 +385,16 @@ public final class AncientCombatPose {
     }
 
     public static boolean overridesVanillaSwing(LivingEntity entity) {
-        return entity instanceof AbstractClientPlayer player && action(player, Minecraft.getInstance().getFrameTime()) != null;
+        return isActive(entity, Minecraft.getInstance().getFrameTime());
     }
 
-    /** PlayerRenderer shares its model across players. Restore pivots before vanilla evaluates the next pose. */
+    public static boolean isActive(LivingEntity entity, float partialTick) {
+        return entity instanceof AbstractClientPlayer player && action(player, partialTick) != null;
+    }
+
+    /** 共享 PlayerModel 躯干与四肢还原已统一交由 {@link com.example.akaishi.forbidden.action.client.pose.HumanoidTorsoGuard} 管理。 */
     public static void restoreTorso(PlayerModel<?> model) {
-        TorsoBase base = TORSOS.remove(model);
-        if (base == null) return;
-        model.body.loadPose(base.body());
-        model.head.loadPose(base.head());
-        model.rightArm.loadPose(base.rightArm());
-        model.leftArm.loadPose(base.leftArm());
-        model.hat.loadPose(base.hat());
+        com.example.akaishi.forbidden.action.client.pose.HumanoidTorsoGuard.captureAndRestore(model);
     }
 
     private static Action action(AbstractClientPlayer player, float partial) {
@@ -660,8 +655,6 @@ public final class AncientCombatPose {
     private static void poseTorso(AbstractClientPlayer player, PlayerModel<?> model, Action action) {
         Body body = action.frame().key().body();
         if (body.equals(Body.STILL)) return;
-        TORSOS.put(model, new TorsoBase(model.body.storePose(), model.head.storePose(), model.rightArm.storePose(),
-                model.leftArm.storePose(), model.hat.storePose()));
         float mirror = (float)side(action.arm());
         float yaw = body.yaw() * mirror * Mth.DEG_TO_RAD;
         float pitch = body.pitch() * Mth.DEG_TO_RAD;

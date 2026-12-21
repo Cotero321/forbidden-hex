@@ -19,6 +19,10 @@ public final class AncientFlashActor {
 
     private AncientFlashActor() { }
 
+    public static boolean isActive(Player player, float partialTick) {
+        return player != null && AncientFlashVisual.worldCast(player, partialTick) != null;
+    }
+
     public static boolean replacesHandWand(Player player, InteractionHand hand, ItemStack stack, float partialTick) {
         var cast = AncientFlashVisual.worldCast(player, partialTick);
         return cast != null && cast.hand() == hand && AncientFlashVisual.sameWand(stack, cast.wand());

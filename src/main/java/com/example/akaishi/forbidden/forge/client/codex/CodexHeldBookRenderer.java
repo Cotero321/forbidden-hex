@@ -5,7 +5,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry;
-import com.example.akaishi.forbidden.visual.api.client.swing.WeaponSwingAnimation;
+import com.example.akaishi.forbidden.action.client.pose.PoseContext;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.LightTexture;
@@ -124,7 +124,7 @@ final class CodexHeldBookRenderer {
     }
 
     /** 本体视觉库 第一人称阶段：{@code true} = 这只手已由本类处理（或刻意隐藏），跳过原版 */
-    static boolean firstPerson(WeaponSwingAnimation.FirstPerson view) {
+    static boolean firstPerson(PoseContext.FirstPerson view) {
         Minecraft client = Minecraft.getInstance();
         LocalPlayer player = client.player;
         if (player == null || view.player() != player) {
@@ -151,7 +151,7 @@ final class CodexHeldBookRenderer {
         return true;
     }
 
-    static void drawFirstPerson(WeaponSwingAnimation.FirstPerson view) {
+    static void drawFirstPerson(PoseContext.FirstPerson view) {
         PoseStack pose = view.pose();
         pose.pushPose();
         try {
@@ -161,7 +161,7 @@ final class CodexHeldBookRenderer {
         }
     }
 
-    private static void draw(Minecraft client, LocalPlayer player, WeaponSwingAnimation.FirstPerson view, PoseStack pose) {
+    private static void draw(Minecraft client, LocalPlayer player, PoseContext.FirstPerson view, PoseStack pose) {
         CodexHeldBook book = CodexHeldBook.INSTANCE;
         MultiBufferSource buffers = view.buffers();
         int light = view.packedLight();

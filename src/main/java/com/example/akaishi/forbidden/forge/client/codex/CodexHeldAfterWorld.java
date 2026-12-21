@@ -6,7 +6,7 @@ import com.example.akaishi.forbidden.mixin.WandHandPoseAccess;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.example.akaishi.forbidden.visual.api.client.post.AfterWorldOverlay;
-import com.example.akaishi.forbidden.visual.api.client.swing.WeaponSwingAnimation.FirstPerson;
+import com.example.akaishi.forbidden.action.client.pose.PoseContext.FirstPerson;
 import net.minecraft.client.Minecraft;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.RenderGuiEvent;

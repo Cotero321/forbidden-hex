@@ -1,5 +1,8 @@
 package com.example.akaishi.forbidden.boss.agaitolos;
 
+import com.example.akaishi.forbidden.action.core.ActionController;
+import com.example.akaishi.forbidden.action.core.ActionHost;
+import com.example.akaishi.forbidden.action.net.ActionNetwork;
 import com.example.akaishi.forbidden.boss.agaitolos.arena.ThroneHallArena;
 import com.example.akaishi.forbidden.boss.guard.BossHealthGuard;
 import com.example.akaishi.forbidden.boss.guard.GuardedBoss;
@@ -110,7 +113,7 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  * 全部为静态协作类（实体作参数，同 {@link AgaitolosDamageRules} / {@link AgaitolosScaling} 的既有写法），
  * 逻辑与数值逐位未动。
  */
-public class AgaitolosEntity extends Monster implements GeoEntity, RangedAttackMob, GuardedBoss {
+public class AgaitolosEntity extends Monster implements GeoEntity, RangedAttackMob, GuardedBoss, ActionHost {
 
     /** 同步数据：当前阶段序号（0/1/2 = PHASE_1/2/3）；客户端 P7 起据此选模型与动画 */
     private static final EntityDataAccessor<Integer> DATA_PHASE =
@@ -358,6 +361,7 @@ public class AgaitolosEntity extends Monster implements GeoEntity, RangedAttackM
     private static final EntityDataAccessor<CompoundTag> DATA_VISUAL_ACTION =
             SynchedEntityData.defineId(AgaitolosEntity.class, EntityDataSerializers.COMPOUND_TAG);
     private final AgaitolosActionState actionState = new AgaitolosActionState(this);
+    private final ActionController actionController = new ActionController();
     private static final EntityDataAccessor<Boolean> TRIAL_MODE = SynchedEntityData.defineId(AgaitolosEntity.class, EntityDataSerializers.BOOLEAN);
     private final AgaitolosRoyalDuel royalDuel = new AgaitolosRoyalDuel();
     private static final EntityDataAccessor<Long> NOTICE_START = SynchedEntityData.defineId(AgaitolosEntity.class, EntityDataSerializers.LONG);
@@ -367,6 +371,8 @@ public class AgaitolosEntity extends Monster implements GeoEntity, RangedAttackM
     public boolean isTrialMode() { return entityData.get(TRIAL_MODE); }
     public void setTrialMode(boolean trial) { if (!level().isClientSide) entityData.set(TRIAL_MODE, trial); }
     public AgaitolosRoyalDuel royalDuel() { return royalDuel; }
+    @Override
+    public ActionController actionController() { return actionController; }
     public void noticeBrokenSeal() {
         if (!level().isClientSide && !noticedBrokenSeal) {
             noticedBrokenSeal = true;
@@ -462,6 +468,7 @@ public class AgaitolosEntity extends Monster implements GeoEntity, RangedAttackM
         super(type, level);
         // 低空飞行移动控制器。原版 Mob 没有 createMoveControl() 钩子（凋灵/幻翼也都是构造器里直接赋值），故在此替换
         this.moveControl = new AgaitolosMoveControl(this);
+        this.actionController.setSyncListener((channel, instance) -> ActionNetwork.broadcast(this, channel, instance));
     }
 
     /**
@@ -693,6 +700,7 @@ public class AgaitolosEntity extends Monster implements GeoEntity, RangedAttackM
         super.readAdditionalSaveData(tag);
         noticedBrokenSeal=tag.getBoolean("RoyalSeenBrokenSeal"); entityData.set(NOTICE_START,-1L);
         royalDuel.reset(this);
+        actionController.clearAll();
         actionState.cancel();
         phaseThree.abortAll(this);
         startVisualAction("boss_idle", 1);
@@ -726,8 +734,10 @@ public class AgaitolosEntity extends Monster implements GeoEntity, RangedAttackM
         super.aiStep();
         // 阶段机是服务端权威，客户端只消费同步数据（血条已在客户端 overlay 侧自绘，本类不再持有）
         if (this.level().isClientSide()) {
+            this.actionController.pruneExpired(this.level().getGameTime());
             return;
         }
+        this.actionController.tick(this.level().getGameTime(), null);
         // 规格（设计文档 §1 第 14 条）：召唤之后先进复活阶段快速回复血量。
         // 只在实例的最初 tick 触发一次；initialRespawnDone 落盘，避免读档重演。
         if (this.tickCount <= 1 && !this.initialRespawnDone) {
@@ -946,6 +956,12 @@ public class AgaitolosEntity extends Monster implements GeoEntity, RangedAttackM
     }
 
     @Override
+    public float fixedMaxHealth() {
+        // Before a saved Queen joins the world, the original value is needed for health migration.
+        return (hasHealthMirror() || isAddedToWorld()) ? (float) AgaitolosScaling.BASE_HEALTH : -1F;
+    }
+
+    @Override
     public void setHealth(float health) {
         if (!Float.isFinite(health)) return;
         if (hasHealthMirror() && !healthGuard.canSetHealth(Math.min(health, getMaxHealth()))) return;
@@ -1048,7 +1064,10 @@ public class AgaitolosEntity extends Monster implements GeoEntity, RangedAttackM
     @Override
     public void remove(RemovalReason reason) {
         if (!allowsRemoval(reason)) return;
-        if (!level().isClientSide && royalDuel != null) royalDuel.reset(this);
+        if (!level().isClientSide) {
+            if (royalDuel != null) royalDuel.reset(this);
+            actionController.clearAll();
+        }
         AgaitolosLifecycle.remove(this, reason);
     }
 

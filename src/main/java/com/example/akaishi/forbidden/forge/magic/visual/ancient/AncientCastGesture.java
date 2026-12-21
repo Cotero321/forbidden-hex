@@ -63,6 +63,14 @@ public final class AncientCastGesture {
         return amount > .001f ? new Motion(amount, hook) : null;
     }
 
+    public static boolean isActive(Player player, float partialTick) {
+        if (player == null) return false;
+        for (InteractionHand hand : InteractionHand.values()) {
+            if (motion(player, hand, partialTick) != null) return true;
+        }
+        return false;
+    }
+
     /** 第一人称手部变换；返回 true 表示已接管本帧变换。终极闪光姿态优先，由调用方保证先判断。 */
     public static boolean applyFirstPerson(PoseStack pose, LocalPlayer player, HumanoidArm arm, float partialTick, float equip) {
         InteractionHand hand = arm == player.getMainArm() ? InteractionHand.MAIN_HAND : InteractionHand.OFF_HAND;

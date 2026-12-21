@@ -1,20 +1,32 @@
 package com.example.akaishi.forbidden.boss.agaitolos;
 
-import software.bernie.geckolib.core.animatable.model.CoreGeoBone;
-import software.bernie.geckolib.core.animatable.model.CoreGeoModel;
+import com.example.akaishi.AkaishiMod;
+import com.example.akaishi.forbidden.action.core.ActionChannel;
+import com.example.akaishi.forbidden.action.core.ActionInterruptPolicy;
+import com.example.akaishi.forbidden.action.core.ActionRegistry;
+import com.example.akaishi.forbidden.action.core.ActionSpec;
+import com.example.akaishi.forbidden.action.entity.ActionGeoController;
+import net.minecraft.resources.ResourceLocation;
 import software.bernie.geckolib.core.animation.AnimatableManager;
-import software.bernie.geckolib.core.animation.AnimationState;
-import software.bernie.geckolib.core.animation.AnimationController;
-import software.bernie.geckolib.core.animation.RawAnimation;
 import software.bernie.geckolib.core.object.DataTicket;
-import software.bernie.geckolib.core.object.PlayState;
-import software.bernie.geckolib.core.state.BoneSnapshot;
 
 import java.util.Map;
 import java.util.UUID;
 
-/** 一套骨架只由一个控制器写入；动画时钟取同步的服务端动作起点。 */
+/**
+ * 一套骨架只由统一通道控制器写入；动画时钟取同步的服务端动作起点。
+ *
+ * <p>阶段 3 已将底层控制器收拢至通用 {@link ActionGeoController}，同时保持：
+ * <ul>
+ *   <li>控制器名 {@code "queen"}（主骨架）与 {@code "queen_gaze"}（面部凝视）不变；</li>
+ *   <li>过场 {@link #INTRO_POSE}、现行 {@code q_*} 王庭决斗与死亡时钟零回归；</li>
+ *   <li>同步注册全部王庭招式 {@link ActionSpec} 供通用框架与 {@code /fh_vfx_preview action} 直接消费。</li>
+ * </ul>
+ */
 public final class AgaitolosAnimations {
+    public static final String CONTROLLER_BODY = "queen";
+    public static final String CONTROLLER_GAZE = "queen_gaze";
+
     public static final String IDLE_FLIGHT = "boss_idle";
     public static final String IDLE_GROUND = IDLE_FLIGHT;
     public static final String LAND = IDLE_FLIGHT;
@@ -36,107 +48,137 @@ public final class AgaitolosAnimations {
     public static final String GRAB_SWEEP = "boss_stomp_cleave";
     public static final String GRAB_SMASH = "boss_execution_cleave";
     public static final String CALAMITY_CAST = "boss_calamity";
+
     public static final Map<String, Integer> ROYAL_CLIPS = Map.ofEntries(
-            Map.entry("q_ground_idle",40),Map.entry("q_hover_idle",40),Map.entry("q_ground_move",24),Map.entry("q_hover_move",24),
-            Map.entry("q_land",12),Map.entry("q_lift",12),Map.entry("q_sweep",40),Map.entry("q_chop",50),Map.entry("q_thrust",34),
-            Map.entry("q_hook",36),Map.entry("q_chain",40),Map.entry("q_orb",40),Map.entry("q_shift",32),Map.entry("q_phase2",30),
-            Map.entry("q_phase3",32),Map.entry("q_stagger",24),Map.entry("q_notice",14),
+            Map.entry("q_ground_idle", 40), Map.entry("q_hover_idle", 40), Map.entry("q_ground_move", 24), Map.entry("q_hover_move", 24),
+            Map.entry("q_land", 12), Map.entry("q_lift", 12), Map.entry("q_sweep", 40), Map.entry("q_chop", 50), Map.entry("q_thrust", 34),
+            Map.entry("q_hook", 36), Map.entry("q_chain", 40), Map.entry("q_orb", 40), Map.entry("q_shift", 32), Map.entry("q_phase2", 30),
+            Map.entry("q_phase3", 32), Map.entry("q_stagger", 24), Map.entry("q_notice", 14),
             Map.entry(DEATH, AgaitolosEntity.DEATH_TICKS));
-    private static final Map<String, Integer> LEGACY_LENGTHS = Map.ofEntries(
-            Map.entry(IDLE_FLIGHT, 80), Map.entry("boss_move", 40), Map.entry(ATTACK_SLASH, 20),
-            Map.entry(CAST_SKULL, 30), Map.entry(DIVE_SWEEP, 30), Map.entry(CHARGE, 240),
-            Map.entry(GUARD, 24), Map.entry(HURT, 12), Map.entry("boss_curse_break", 26),
-            Map.entry(TRIPLE_THROW, 40), Map.entry(BOMBARD, 40), Map.entry(GRAB_SWEEP, 22),
-            Map.entry(GRAB_SMASH, 28), Map.entry(CALAMITY_CAST, 44),
-            Map.entry("boss_blink_strike", 34), Map.entry("boss_rapid_kick", 26));
+
+    private static final Map<String, Integer> GAZE_CLIPS = Map.of("q_notice", 14);
+
+    public static final ActionSpec SPEC_SWEEP = royalSpec("q_sweep", 40, 18, 15, 22, 34, 40, 600);
+    public static final ActionSpec SPEC_CHOP = royalSpec("q_chop", 50, 22, 18, 26, 42, 50, 620);
+    public static final ActionSpec SPEC_THRUST = royalSpec("q_thrust", 34, 14, 11, 18, 28, 34, 600);
+    public static final ActionSpec SPEC_HOOK = royalSpec("q_hook", 36, 16, 13, 20, 30, 36, 610);
+    public static final ActionSpec SPEC_CHAIN = royalSpec("q_chain", 40, 20, 16, 24, 34, 40, 640);
+    public static final ActionSpec SPEC_ORB = royalSpec("q_orb", 40, 18, 15, 22, 34, 40, 620);
+    public static final ActionSpec SPEC_SHIFT = royalSpec("q_shift", 32, 16, 12, 18, 28, 32, 650);
+    public static final ActionSpec SPEC_PHASE2 = ActionSpec.builder(
+                    new ResourceLocation(AkaishiMod.MOD_ID, "q_phase2"), ActionChannel.FULL_BODY, 30)
+            .priority(950)
+            .interruptFlags(ActionInterruptPolicy.NONE)
+            .animationClip("q_phase2")
+            .build();
+    public static final ActionSpec SPEC_PHASE3 = ActionSpec.builder(
+                    new ResourceLocation(AkaishiMod.MOD_ID, "q_phase3"), ActionChannel.FULL_BODY, 32)
+            .priority(950)
+            .interruptFlags(ActionInterruptPolicy.NONE)
+            .animationClip("q_phase3")
+            .build();
+    public static final ActionSpec SPEC_STAGGER = ActionSpec.builder(
+                    new ResourceLocation(AkaishiMod.MOD_ID, "q_stagger"), ActionChannel.FULL_BODY, 24)
+            .priority(800)
+            .interruptFlags(ActionInterruptPolicy.LOCKED)
+            .animationClip("q_stagger")
+            .build();
+    public static final ActionSpec SPEC_NOTICE = ActionSpec.builder(
+                    new ResourceLocation(AkaishiMod.MOD_ID, "q_notice"), ActionChannel.FACE, 14)
+            .priority(300)
+            .interruptFlags(ActionInterruptPolicy.ON_HIGHER_PRIORITY)
+            .animationClip("q_notice")
+            .build();
+
+    private static ActionSpec royalSpec(String clip, int duration, int impact,
+                                        int activeStart, int activeEnd, int cancelStart, int cancelEnd, int priority) {
+        return ActionSpec.builder(new ResourceLocation(AkaishiMod.MOD_ID, clip), ActionChannel.FULL_BODY, duration)
+                .priority(priority)
+                .impacts(impact)
+                .activeWindow(activeStart, activeEnd)
+                .cancelWindow(cancelStart, cancelEnd)
+                .interruptFlags(ActionInterruptPolicy.LOCKED)
+                .animationClip(clip)
+                .build();
+    }
 
     private AgaitolosAnimations() { }
 
+    public static void registerActionSpecs() {
+        ActionRegistry.register(SPEC_SWEEP);
+        ActionRegistry.register(SPEC_CHOP);
+        ActionRegistry.register(SPEC_THRUST);
+        ActionRegistry.register(SPEC_HOOK);
+        ActionRegistry.register(SPEC_CHAIN);
+        ActionRegistry.register(SPEC_ORB);
+        ActionRegistry.register(SPEC_SHIFT);
+        ActionRegistry.register(SPEC_PHASE2);
+        ActionRegistry.register(SPEC_PHASE3);
+        ActionRegistry.register(SPEC_STAGGER);
+        ActionRegistry.register(SPEC_NOTICE);
+    }
+
     public static void registerControllers(AgaitolosEntity boss, AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new ServerClockController(boss,false));
-        controllers.add(new ServerClockController(boss,true));
+        controllers.add(createBodyController(boss));
+        controllers.add(createGazeController(boss));
+    }
+
+    public static ActionGeoController<AgaitolosEntity> createBodyController(AgaitolosEntity boss) {
+        return ActionGeoController.builder(boss, CONTROLLER_BODY, ActionChannel.FULL_BODY)
+                .transitionTicks(0)
+                .clipLengths(ROYAL_CLIPS)
+                .stopDuringCinematic(false)
+                .stopWhenDead(false)
+                .cinematicExtractor(state -> {
+                    IntroPose pose = state.getData(INTRO_POSE);
+                    return pose == null ? null
+                            : new ActionGeoController.CinematicPose(pose.session(), pose.clip(), pose.tick(), pose.duration());
+                })
+                .deathResolver((entity, partialTick) ->
+                        ActionGeoController.ClipSelection.oneShotWithAge(
+                                DEATH, ROYAL_CLIPS.get(DEATH), entity.getVisualActionStart(), entity::getVisualActionAge))
+                .fallbackResolver((entity, partialTick) -> {
+                    String next = entity.getVisualAction();
+                    if (!ROYAL_CLIPS.containsKey(next)) {
+                        return null;
+                    }
+                    if (isLocomotion(next)) {
+                        return ActionGeoController.ClipSelection.looping(next, ROYAL_CLIPS.get(next));
+                    }
+                    return ActionGeoController.ClipSelection.oneShotWithAge(
+                            next, ROYAL_CLIPS.get(next), entity.getVisualActionStart(), entity::getVisualActionAge);
+                })
+                .locomotionResolver((entity, partialTick) ->
+                        ActionGeoController.ClipSelection.looping("q_hover_idle", ROYAL_CLIPS.get("q_hover_idle")))
+                .build();
+    }
+
+    public static ActionGeoController<AgaitolosEntity> createGazeController(AgaitolosEntity boss) {
+        return ActionGeoController.builder(boss, CONTROLLER_GAZE, ActionChannel.FACE)
+                .transitionTicks(0)
+                .clipLengths(GAZE_CLIPS)
+                .stopDuringCinematic(true)
+                .stopWhenDead(true)
+                .cinematicExtractor(state -> {
+                    IntroPose pose = state.getData(INTRO_POSE);
+                    return pose == null ? null
+                            : new ActionGeoController.CinematicPose(pose.session(), pose.clip(), pose.tick(), pose.duration());
+                })
+                .suppressWhen(entity -> entity.getVisualAction().startsWith("q_phase"))
+                .fallbackResolver((entity, partialTick) -> {
+                    long start = entity.noticeStart();
+                    if (start < 0 || entity.level().getGameTime() - start >= 14) {
+                        return null;
+                    }
+                    return ActionGeoController.ClipSelection.oneShot("q_notice", 14, start, 1.0);
+                })
+                .build();
     }
 
     public static Map<String, Integer> royalClips() { return ROYAL_CLIPS; }
 
-    private static boolean loop(String clip) {
-        return isLocomotion(clip);
-    }
-
     public static boolean isLocomotion(String clip) {
         return clip.equals("q_ground_idle") || clip.equals("q_ground_move") || clip.equals("q_hover_idle") || clip.equals("q_hover_move");
-    }
-
-    private static final class ServerClockController extends AnimationController<AgaitolosEntity> {
-        private final AgaitolosEntity boss;
-        private final boolean face;
-        private String clip = "";
-        private long started = Long.MIN_VALUE;
-        private float partialTick;
-        private boolean resetClock;
-        private IntroPose intro;
-
-        private ServerClockController(AgaitolosEntity boss,boolean face) {
-            super(boss, face ? "queen_gaze" : "queen", 0, state -> PlayState.CONTINUE);
-            this.boss = boss;
-            this.face = face;
-        }
-
-        @Override
-        public void process(CoreGeoModel<AgaitolosEntity> model, AnimationState<AgaitolosEntity> state,
-                            Map<String, CoreGeoBone> bones, Map<String, BoneSnapshot> snapshots,
-                            double tick, boolean crashIfBoneMissing) {
-            IntroPose next = state.getData(INTRO_POSE);
-            if (next == null ? intro != null : intro == null || !next.session().equals(intro.session())
-                    || !next.clip().equals(intro.clip())) {
-                clip = "";
-                resetClock = false;
-                forceAnimationReset();
-            }
-            intro = next;
-            super.process(model, state, bones, snapshots, tick, crashIfBoneMissing);
-        }
-
-        @Override
-        protected PlayState handleAnimationState(AnimationState<AgaitolosEntity> state) {
-            if (intro != null) {
-                if (face) return PlayState.STOP;
-                setAnimation(RawAnimation.begin().thenPlayAndHold(intro.clip()));
-                return PlayState.CONTINUE;
-            }
-            partialTick = state.getPartialTick();
-            long start = face ? boss.noticeStart() : boss.getVisualActionStart();
-            if (face && (start < 0 || boss.isDeadOrDying() || boss.getVisualAction().startsWith("q_phase") || boss.level().getGameTime()-start >= 14)) return PlayState.STOP;
-            String next = face ? "q_notice" : boss.getVisualAction();
-            if (!ROYAL_CLIPS.containsKey(next)) next = "q_hover_idle";
-            if (!next.equals(clip) || !loop(next) && started != start) {
-                clip = next;
-                started = start;
-                resetClock = true;
-                forceAnimationReset();
-            }
-            setAnimation(loop(clip) ? RawAnimation.begin().thenLoop(clip) : RawAnimation.begin().thenPlayAndHold(clip));
-            return PlayState.CONTINUE;
-        }
-
-        @Override
-        protected double adjustTick(double tick) {
-            super.adjustTick(tick);
-            // GeckoLib evaluates adjustTick before the state callback, including while it installs the clip.
-            if (intro != null) {
-                return getAnimationState() == State.TRANSITIONING ? 0
-                        : Math.min(intro.tick(), intro.duration() - 0.001);
-            }
-            if (resetClock) {
-                resetClock = false;
-                return 0;
-            }
-            if (getAnimationState() == State.TRANSITIONING) return 0;
-            double age = loop(clip) && !clip.equals(BOMBARD)
-                    ? boss.level().getGameTime() + partialTick : face ? boss.level().getGameTime()-started+partialTick : boss.getVisualActionAge(partialTick);
-            int length = ROYAL_CLIPS.getOrDefault(clip, 40);
-            return loop(clip) ? age % length : Math.min(age, length - 0.001);
-        }
     }
 
     public static void playAttack(AgaitolosEntity boss) { boss.startVisualAction(ATTACK_SLASH, 38); }

@@ -1,5 +1,8 @@
 package com.example.akaishi.forbidden.boss.chimera;
 
+import com.example.akaishi.forbidden.action.core.ActionController;
+import com.example.akaishi.forbidden.action.core.ActionHost;
+import com.example.akaishi.forbidden.action.net.ActionNetwork;
 import com.example.akaishi.forbidden.boss.guard.BossHealthGuard;
 import com.example.akaishi.forbidden.boss.guard.GuardedBoss;
 
@@ -68,7 +71,7 @@ import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache
 import software.bernie.geckolib.core.animation.AnimatableManager;
 import software.bernie.geckolib.util.GeckoLibUtil;
 
-public class ChimeraEntity extends Monster implements GeoEntity, GuardedBoss {
+public class ChimeraEntity extends Monster implements GeoEntity, GuardedBoss, ActionHost {
     public static final int TITLE_INTERVAL_TICKS = 200;
     public static final float MAX_SINGLE_DAMAGE = 20F;
     public static final int DAMAGE_INTERVAL_TICKS = 4;
@@ -87,6 +90,7 @@ public class ChimeraEntity extends Monster implements GeoEntity, GuardedBoss {
     private static final EntityDataAccessor<Long> AUDIO_ENTRANCE = SynchedEntityData.defineId(ChimeraEntity.class, EntityDataSerializers.LONG);
     private static final EntityDataAccessor<Long> DRAGON_CHANNEL_START = SynchedEntityData.defineId(ChimeraEntity.class, EntityDataSerializers.LONG);
     private final AnimatableInstanceCache animationCache = GeckoLibUtil.createInstanceCache(this);
+    private final ActionController actionController = new ActionController();
     private final BossHealthGuard healthGuard = new BossHealthGuard(this, MAX_SINGLE_DAMAGE, DAMAGE_INTERVAL_TICKS);
     private long nextTitleTick;
     private long lastDamageTick = Long.MIN_VALUE;
@@ -110,7 +114,13 @@ public class ChimeraEntity extends Monster implements GeoEntity, GuardedBoss {
 
     public enum BodyAction { NONE, TAKEOFF, LANDING, TAIL, DIVE_ASCENT, DIVE }
 
-    public ChimeraEntity(EntityType<? extends ChimeraEntity> type, Level level) { super(type, level); setPersistenceRequired(); }
+    public ChimeraEntity(EntityType<? extends ChimeraEntity> type, Level level) {
+        super(type, level);
+        setPersistenceRequired();
+        this.actionController.setSyncListener((channel, instance) -> ActionNetwork.broadcast(this, channel, instance));
+    }
+
+    @Override public ActionController actionController() { return actionController; }
 
     public static AttributeSupplier.Builder createAttributes() {
         return Mob.createMobAttributes().add(Attributes.MAX_HEALTH, 5000D).add(Attributes.ATTACK_DAMAGE, 15D)
@@ -180,7 +190,12 @@ public class ChimeraEntity extends Monster implements GeoEntity, GuardedBoss {
     @Override public void tick() {
         healthGuard.syncHealth();
         super.tick();
-        if (level().isClientSide || !isAlive()) return;
+        if (level().isClientSide) {
+            actionController.pruneExpired(level().getGameTime());
+            return;
+        }
+        if (!isAlive()) return;
+        actionController.tick(level().getGameTime(), null);
         if (arenaCenter == null) arenaCenter = position();
         ensureHeadHitboxes();
         tickSupportEffects();
@@ -375,7 +390,6 @@ public class ChimeraEntity extends Monster implements GeoEntity, GuardedBoss {
         boolean accepted = false;
         try {
             accepted = super.hurt(source, reduced);
-            if (accepted) lastDamageTick = now;
             if (accepted && source.getEntity() instanceof Player player && eligible(player)) participants.add(player.getUUID());
             if (accepted && getTitle() == ChimeraTitle.ENVY
                     && (getHealth() < previousHealth || getAbsorptionAmount() < previousAbsorption || dragonShieldCapacity < previousShield)
@@ -548,6 +562,7 @@ public class ChimeraEntity extends Monster implements GeoEntity, GuardedBoss {
             ReworkTriggers.effectiveHit(this, source, loss);
             getCombatTracker().recordDamage(source, loss);
             settleGreedHealthDamage(this, source, previousHealth);
+            com.example.akaishi.forbidden.armor.ArmorTraitCombat.afterHealthLoss(this, source, loss);
             setAbsorptionAmount(getAbsorptionAmount() - loss);
             gameEvent(GameEvent.ENTITY_DAMAGE);
         }
@@ -664,7 +679,8 @@ public class ChimeraEntity extends Monster implements GeoEntity, GuardedBoss {
     }
 
     public boolean hurtHead(ChimeraHead head, DamageSource source, float amount) {
-        float routed = isHeadDisabled(head) ? amount * 2F : amount;
+        if (!Float.isFinite(amount) || amount <= 0F) return false;
+        float routed = isHeadDisabled(head) ? (float) Math.min(Float.MAX_VALUE, (double) amount * 2.0D) : amount;
         return hurt(source, routed);
     }
 
@@ -672,6 +688,7 @@ public class ChimeraEntity extends Monster implements GeoEntity, GuardedBoss {
 
     @Override public void die(DamageSource source) {
         if (!level().isClientSide && !healthGuard.beginDeath(source)) return;
+        if (!level().isClientSide) actionController.clearAll();
         if (level() instanceof ServerLevel serverLevel) {
             for (UUID id : headHitboxes.values()) { Entity entity = serverLevel.getEntity(id); if (entity != null) entity.discard(); }
         }
@@ -709,7 +726,10 @@ public class ChimeraEntity extends Monster implements GeoEntity, GuardedBoss {
     }
 
     @Override public void remove(RemovalReason reason) {
-        if (allowsRemoval(reason)) super.remove(reason);
+        if (allowsRemoval(reason)) {
+            if (!level().isClientSide) actionController.clearAll();
+            super.remove(reason);
+        }
     }
 
     @Override public boolean allowsRemoval(RemovalReason reason) {
@@ -748,6 +768,7 @@ public class ChimeraEntity extends Monster implements GeoEntity, GuardedBoss {
 
     @Override public void readAdditionalSaveData(CompoundTag tag) {
         if (hasHealthMirror()) return;
+        actionController.clearAll();
         int title = tag.getInt("ChimeraTitle");
         entityData.set(TITLE, title >= 0 && title < ChimeraTitle.values().length ? title : 0);
         super.readAdditionalSaveData(tag);
@@ -1287,6 +1308,8 @@ public class ChimeraEntity extends Monster implements GeoEntity, GuardedBoss {
         }
     }
 
-    @Override public void registerControllers(AnimatableManager.ControllerRegistrar controllers) { }
+    @Override public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
+        ChimeraAnimations.registerControllers(this, controllers);
+    }
     @Override public AnimatableInstanceCache getAnimatableInstanceCache() { return animationCache; }
 }

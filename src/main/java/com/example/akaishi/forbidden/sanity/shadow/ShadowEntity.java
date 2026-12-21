@@ -1,5 +1,10 @@
 package com.example.akaishi.forbidden.sanity.shadow;
 
+import com.example.akaishi.forbidden.action.core.ActionChannel;
+import com.example.akaishi.forbidden.action.core.ActionController;
+import com.example.akaishi.forbidden.action.core.ActionHost;
+import com.example.akaishi.forbidden.action.core.ActionSpec;
+import com.example.akaishi.forbidden.action.net.ActionNetwork;
 import com.example.akaishi.forbidden.sanity.SanityKillReward;
 import com.example.akaishi.forbidden.sanity.SanityPenalties;
 import net.minecraft.nbt.CompoundTag;
@@ -66,7 +71,7 @@ import java.util.UUID;
  *
  * <p>数值均为<b>待调手感值</b>。
  */
-public class ShadowEntity extends LivingEntity implements GeoEntity {
+public class ShadowEntity extends LivingEntity implements GeoEntity, ActionHost {
 
     // ===== 手感常量（待调手感值）=====
 
@@ -109,6 +114,7 @@ public class ShadowEntity extends LivingEntity implements GeoEntity {
             SynchedEntityData.defineId(ShadowEntity.class, EntityDataSerializers.BOOLEAN);
 
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
+    private final ActionController actionController = new ActionController();
 
     // ===== 运行期状态（全部不落盘）=====
 
@@ -137,6 +143,12 @@ public class ShadowEntity extends LivingEntity implements GeoEntity {
         // 瞬移落点仍然做校验（见 ShadowBlink）—— 不是因为它会卡住，而是"从墙里/地里冒出来"观感不对。
         this.setNoGravity(true);
         this.noPhysics = true;
+        this.actionController.setSyncListener((channel, instance) -> ActionNetwork.broadcast(this, channel, instance));
+    }
+
+    @Override
+    public ActionController actionController() {
+        return this.actionController;
     }
 
     /** 基础属性；影怪"没有血条"，血量只是占位（伤害一律不落地，见 {@link #hurt}） */
@@ -163,9 +175,9 @@ public class ShadowEntity extends LivingEntity implements GeoEntity {
         return player != null && player.getUUID().equals(this.targetId);
     }
 
-    /** 是否处于动作窗口（待机控制器据此让出骨骼） */
+    /** 是否处于动作窗口（通道仲裁为权威来源，同步位保留向后兼容） */
     public boolean isActing() {
-        return this.entityData.get(DATA_ACTING);
+        return this.actionController.isBusy(ActionChannel.FULL_BODY) || this.entityData.get(DATA_ACTING);
     }
 
     /** 动作窗口开合（只有本类的落点校验与动作播放入口会写） */
@@ -258,7 +270,10 @@ public class ShadowEntity extends LivingEntity implements GeoEntity {
     @Override
     public void aiStep() {
         if (!this.level().isClientSide) {
+            this.actionController.tick(this.level().getGameTime(), null);
             this.serverStep();
+        } else {
+            this.actionController.pruneExpired(this.level().getGameTime());
         }
         // 先决策再交给原版：LivingEntity#aiStep 内部会 travel（重力已被 noGravity 关掉，只剩摩擦与位移）
         super.aiStep();
@@ -426,6 +441,7 @@ public class ShadowEntity extends LivingEntity implements GeoEntity {
      * 与 forge 侧 {@code AkaishiSanityKillHandler} 走的是同一个入口。
      */
     private void settleThenRemove() {
+        this.actionController.clearAll();
         if (this.rewardKiller != null) {
             SanityKillReward.apply(this.rewardKiller, this);
             this.rewardKiller = null;
@@ -435,11 +451,15 @@ public class ShadowEntity extends LivingEntity implements GeoEntity {
 
     // ------------------------------------------------------------------ 动作窗口（给 ShadowCombat / ShadowBlink 用）
 
-    /** 播一次性动作并锁住动作窗口（tick 与 clip 等长） */
+    /** 播一次性动作并锁住动作窗口（通过 {@link ActionController} 统一通道仲裁与时钟同步） */
     public void playAction(String trigger, int ticks) {
         this.actionTicks = ticks;
         this.setActing(true);
-        this.triggerAnim(ShadowAnimations.CONTROLLER_ACTION, trigger);
+        ActionSpec spec = ShadowAnimations.specForTrigger(trigger);
+        if (spec != null) {
+            double rate = ticks > 0 ? (double) spec.durationTicks() / ticks : 1.0;
+            this.actionController.tryStart(spec, this.level().getGameTime(), rate, 0);
+        }
     }
 
     public void setMeleeCooldown(int ticks) {

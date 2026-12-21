@@ -1,6 +1,10 @@
 package com.example.akaishi.forbidden.forge.client.visual;
 
 import com.example.akaishi.AkaishiMod;
+import com.example.akaishi.forbidden.action.client.preview.ActionPreviewScene;
+import com.example.akaishi.forbidden.action.core.ActionBuiltins;
+import com.example.akaishi.forbidden.action.core.ActionRegistry;
+import com.example.akaishi.forbidden.action.core.ActionSpec;
 import com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry;
 import com.example.akaishi.forbidden.magic.visual.SpellCircleAnimation;
 import com.mojang.blaze3d.vertex.BufferBuilder;
@@ -182,6 +186,20 @@ public final class ClientFxPreview {
         if (FMLEnvironment.production) return;
         event.getDispatcher().register(Commands.literal("fh_vfx_preview")
                 .then(Commands.literal("studio").executes(ctx -> studio(false, true)))
+                .then(Commands.literal("action")
+                        .executes(ctx -> listActions())
+                        .then(Commands.argument("id", StringArgumentType.word())
+                                .suggests((ctx, builder) -> {
+                                    ActionBuiltins.register();
+                                    ActionRegistry.all().stream()
+                                            .map(spec -> spec.id().getPath())
+                                            .sorted()
+                                            .forEach(builder::suggest);
+                                    return builder.buildFuture();
+                                })
+                                .executes(ctx -> startActionPreview(StringArgumentType.getString(ctx, "id"), true))
+                                .then(Commands.literal("hud").executes(ctx ->
+                                        startActionPreview(StringArgumentType.getString(ctx, "id"), false)))))
                 .then(Commands.literal("timeline")
                         .executes(ctx -> display(FxStudio.status()))
                         .then(Commands.literal("start").executes(ctx -> studio(false, false)))
@@ -340,6 +358,50 @@ public final class ClientFxPreview {
         }
         active = null;
         return 1;
+    }
+
+    private static int listActions() {
+        ActionBuiltins.register();
+        var specs = ActionRegistry.all().stream()
+                .sorted(java.util.Comparator.comparing(spec -> spec.id().toString()))
+                .toList();
+        if (specs.isEmpty()) {
+            return display(List.of("No registered ActionSpec entries"));
+        }
+        List<String> lines = new java.util.ArrayList<>(specs.size() + 1);
+        lines.add("Registered actions (" + specs.size() + "): /fh_vfx_preview action <id> [hud]");
+        for (ActionSpec spec : specs) {
+            lines.add(" - " + spec.id().getPath() + " [" + spec.channel() + "] " + spec.durationTicks() + "t"
+                    + (spec.impactCount() > 0 ? " impacts=" + java.util.Arrays.toString(spec.impactTicksCopy()) : ""));
+        }
+        return display(lines);
+    }
+
+    private static int startActionPreview(String rawId, boolean withScreen) {
+        Minecraft minecraft = Minecraft.getInstance();
+        if (minecraft.level == null || minecraft.player == null) {
+            return 0;
+        }
+        ActionBuiltins.register();
+        ResourceLocation key = rawId.contains(":")
+                ? ResourceLocation.tryParse(rawId)
+                : ResourceLocation.tryBuild(AkaishiMod.MOD_ID, rawId);
+        ActionSpec spec = key == null ? null : ActionRegistry.get(key);
+        if (spec == null) {
+            display(List.of("Unknown action spec: " + rawId + " (use /fh_vfx_preview action to list)"));
+            return 0;
+        }
+        Vec3 forward = Vec3.directionFromRotation(0f, minecraft.player.getYRot()).normalize();
+        Vec3 anchor = minecraft.player.position().add(forward.scale(4.5d));
+        ActionPreviewScene preview = ActionPreviewScene.create(spec, anchor, forward);
+        if (!FxStudio.openPreview(preview, withScreen)) {
+            preview.clear();
+            display(List.of("Failed to open action preview: " + spec.id()));
+            return 0;
+        }
+        active = null;
+        return display(List.of("Action preview opened: " + spec.id() + " (" + spec.durationTicks() + "t, "
+                + spec.channel() + ")"));
     }
 
     private static int control(Runnable action) {
