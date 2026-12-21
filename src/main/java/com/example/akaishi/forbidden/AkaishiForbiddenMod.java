@@ -1,7 +1,6 @@
 package com.example.akaishi.forbidden;
 
 import com.example.akaishi.AkaishiMod;
-import com.example.akaishi.effect.ScreenFlashS2C;
 import com.example.akaishi.forbidden.api.sanity.SanityServices;
 import com.example.akaishi.forbidden.block.AkaishiForbiddenBlocks;
 import com.example.akaishi.forbidden.block.AkaishiMotherAltarBlocks;
@@ -43,8 +42,6 @@ import com.example.akaishi.forbidden.transmutation.source_furnace.SourceTransmut
 import com.example.akaishi.forbidden.armor.ArmorForgeContent;
 import com.example.akaishi.forbidden.ore.ForbiddenOres;
 import dev.architectury.event.events.common.TickEvent;
-import dev.architectury.platform.Platform;
-import dev.architectury.utils.Env;
 
 public final class AkaishiForbiddenMod {
     public static final String MOD_ID = AkaishiMod.MOD_ID;
@@ -152,20 +149,7 @@ public final class AkaishiForbiddenMod {
         // 宫城配乐进出同步（每秒判定，变化时下发）
         com.example.akaishi.forbidden.nether.PalaceMusicSync.register();
         TickEvent.SERVER_LEVEL_POST.register(com.example.akaishi.forbidden.nether.PalaceMusicSync::serverTick);
+        com.example.akaishi.forbidden.state.ForbiddenServerLifecycle.installBuiltinHooks();
         AkaishiForbiddenSounds.touch();
-        if (Platform.getEnvironment() == Env.CLIENT) {
-            com.example.akaishi.forbidden.forge.nether.UpperWeatherClient.register();
-            com.example.akaishi.forbidden.magic.ancient.AncientSpellFx.registerClientReceiver();
-            com.example.akaishi.forbidden.magic.rework.ReworkCastFx.registerClientReceiver();
-            com.example.akaishi.forbidden.forge.client.cinematic.CinematicClient.registerNetwork();
-            com.example.akaishi.forbidden.action.net.ActionNetwork.registerClient();
-            com.example.akaishi.forbidden.boss.agaitolos.arena.AgaitolosPreludeSync.registerClient();
-            SanitySyncS2C.registerClient();
-            ScreenFlashS2C.registerClient();
-            com.example.akaishi.forbidden.magic.cast.MagicCastStateS2C.registerClient();
-            com.example.akaishi.forbidden.magic.MagicSyncS2C.registerClient();
-            com.example.akaishi.forbidden.nether.PalaceMusicSync.registerClient();
-            com.example.akaishi.forbidden.boss.agaitolos.AgaitolosIntroCueS2C.registerClient();
-        }
     }
 }

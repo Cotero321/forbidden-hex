@@ -21,6 +21,10 @@ import java.util.Set;
 public final class MagicPayment {
     private static final Logger LOGGER = LoggerFactory.getLogger(MagicPayment.class);
     private static final Set<Player> ACTIVE = Collections.newSetFromMap(new IdentityHashMap<>());
+
+    static synchronized void clearServerState() {
+        ACTIVE.clear();
+    }
     private MagicPayment() {}
 
     public static PaymentReceipt pay(Player player, MagicSource source, float cost) {

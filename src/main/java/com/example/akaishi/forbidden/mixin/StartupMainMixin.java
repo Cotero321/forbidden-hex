@@ -9,7 +9,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(Main.class)
 abstract class StartupMainMixin {
-    @Inject(method = "main", at = @At("HEAD"), remap = false)
+    @Inject(method = "main", at = @At("HEAD"), remap = false, require = 0)
     private static void forbiddenHex$openStartupWindow(String[] args, CallbackInfo ci) {
         EarlyRitualWindow.install();
     }

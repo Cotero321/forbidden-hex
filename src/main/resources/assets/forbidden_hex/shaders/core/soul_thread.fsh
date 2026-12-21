@@ -43,7 +43,7 @@ void main() {
         float x = texCoord0.x * 2.0 - 1.0;
         float h = clamp(texCoord0.y, 0.0, 1.0);
         float wobble = 0.09 * sin(h * 9.0 - time * 6.0) * h;
-        float width = 0.92 * pow(max(1.0 - h, 0.0), 0.72) * smoothstep(-0.04, 0.24, h);
+        float width = 0.92 * pow(max(1.0 - h, 1.0e-4), 0.72) * smoothstep(-0.04, 0.24, h);
         float d = abs(x - wobble) - width;
         float edge = clamp(fwidth(d), 0.02, 0.2);
         coverage = 1.0 - smoothstep(-edge, edge, d);

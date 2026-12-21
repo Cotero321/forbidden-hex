@@ -20,6 +20,10 @@ import java.util.Set;
 final class ChimeraRitualOutcome {
     private static final Set<ServerLevel> SPAWNING = new HashSet<>();
 
+    static void clearServerState() {
+        SPAWNING.clear();
+    }
+
     private ChimeraRitualOutcome() {
     }
 

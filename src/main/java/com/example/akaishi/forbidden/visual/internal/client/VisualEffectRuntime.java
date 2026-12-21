@@ -43,7 +43,7 @@ public final class VisualEffectRuntime {
     private static final String CHANNEL = "effect_runtime";
     static final ResourceLocation ID = ResourceLocation.tryBuild("forbidden_hex", CHANNEL);
     private static final int MAX_TRACKED_EMITTER_PARTICLES = 64;
-    private static final int MAX_VERTICES_PER_FRAME = 65_536;
+    private static final int MAX_VERTICES_PER_FRAME = GeometryPass.MAX_VERTICES;
     private static final AtomicLong NEXT_HANDLE = new AtomicLong(1L);
     private static final List<Instance> ACTIVE = new ArrayList<>();
     private static boolean registered;
@@ -316,9 +316,8 @@ public final class VisualEffectRuntime {
 
         void draw(ResourceLocation id, ResourceLocation texture, Map<String, Float> overrides,
                   boolean smooth, Consumer<Sink> emit) {
-            if (!GeometryPass.tryEffect(pass, id, texture, overrides, smooth, writer -> emit.accept((matrix, x, y, z, u, v, r, g, b, a) -> writer.vertex(matrix, x, y, z, u, v, r, g, b, a)))) {
-                throw new IllegalStateException("Visual effect material is unavailable: " + id);
-            }
+            GeometryPass.tryEffect(pass, id, texture, overrides, smooth,
+                    writer -> emit.accept((matrix, x, y, z, u, v, r, g, b, a) -> writer.vertex(matrix, x, y, z, u, v, r, g, b, a)));
         }
     }
 

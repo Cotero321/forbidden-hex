@@ -260,8 +260,9 @@ public class ChimeraEntity extends Monster implements GeoEntity, GuardedBoss, Ac
 
     private void roar() {
         if (level() instanceof ServerLevel server) {
-            server.playSound(null, getX(), getY(), getZ(), SoundEvents.ENDER_DRAGON_GROWL,
-                    SoundSource.HOSTILE, 1.35F, 1.0F);
+            com.example.akaishi.forbidden.sound.composer.ModSoundRouter.broadcast(server,
+                    com.example.akaishi.forbidden.sound.composer.BossAudioComposer.compose(
+                            SoundEvents.ENDER_DRAGON_GROWL, position(), 1.35F, 1.0F));
         }
         for (LivingEntity entity : level().getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(5D), e -> e != this)) {
             Vec3 delta = entity.position().subtract(position());

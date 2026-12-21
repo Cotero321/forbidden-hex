@@ -7,6 +7,8 @@ import com.example.akaishi.forbidden.transmutation.BiomassLedger;
 import com.example.akaishi.forbidden.transmutation.LifeFurnaceRules;
 import com.example.akaishi.forbidden.altar.SourceEnergyNetwork;
 import com.example.akaishi.forbidden.sound.AkaishiForbiddenSounds;
+import com.example.akaishi.forbidden.sound.composer.ModSoundRouter;
+import com.example.akaishi.forbidden.sound.composer.WorldAndUiAudioComposer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.NonNullList;
@@ -177,8 +179,8 @@ public final class LifeFurnaceBlockEntity extends BlockEntity implements Worldly
         if (emitted && level instanceof ServerLevel server && lastOutputSoundTick != server.getGameTime()) {
             // Both the backlog and fresh damage can flush in one tick; merge their output feedback.
             lastOutputSoundTick = server.getGameTime();
-            server.playSound(null, worldPosition, AkaishiForbiddenSounds.EQUIPMENT_BIOMASS_CONVERTER_FINISH.get(),
-                    SoundSource.BLOCKS, 0.65F, 1.0F);
+            ModSoundRouter.broadcast(server, WorldAndUiAudioComposer.equipment(
+                    AkaishiForbiddenSounds.EQUIPMENT_BIOMASS_CONVERTER_FINISH.get(), worldPosition, 0.65F, true));
         }
     }
 

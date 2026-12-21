@@ -29,6 +29,10 @@ public final class CodexIdentitySync {
     private static final List<String> CHAPTERS = CodexTable.all().stream().map(node -> node.id().toString()).toList();
     private static final Map<ServerPlayer, Sent> LAST = new WeakHashMap<>();
 
+    static void clearServerState() {
+        LAST.clear();
+    }
+
     private record Sent(SanityState state, long revision, Snapshot snapshot) {}
     public record Snapshot(Set<String> encountered, Set<String> identified, Set<String> learned) {}
 

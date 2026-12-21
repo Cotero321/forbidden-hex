@@ -24,6 +24,10 @@ public final class WandSessionLinks {
 
     private static final Map<UUID, Link> LINKS = new ConcurrentHashMap<>();
 
+    static void clearServerState() {
+        LINKS.clear();
+    }
+
     private WandSessionLinks() {
     }
 

@@ -15,7 +15,7 @@ void main() {
     vec2 uv = texCoord0;
     float t = uv.x;
     float side = abs(uv.y * 2.0 - 1.0);
-    float profile = 0.94 * pow(max(sin(3.14159265 * t), 0.0), 0.82);
+    float profile = 0.94 * pow(max(sin(3.14159265 * t), 1.0e-4), 0.82);
     float outline = side - profile;
     float edgeWidth = clamp(fwidth(outline), 0.025, 0.21);
     float silhouette = 1.0 - smoothstep(-edgeWidth, edgeWidth, outline);

@@ -101,6 +101,12 @@ public final class ReworkPlacedScreens {
     private static final Map<UUID, Cage> CAGES = new LinkedHashMap<>();
     /** Owner instances held directly (cleared on logout/death/dimension/stop), never looked up by UUID. */
     private static final Map<UUID, ServerPlayer> OWNERS = new HashMap<>();
+
+    static void clearServerState() {
+        PLANES.clear();
+        CAGES.clear();
+        OWNERS.clear();
+    }
     private static ServerPlayer owner(UUID id) {
         ServerPlayer p = OWNERS.get(id);
         return p == null || p.isRemoved() || !p.isAlive() ? null : p;

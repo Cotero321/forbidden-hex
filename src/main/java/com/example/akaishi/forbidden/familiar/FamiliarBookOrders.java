@@ -27,6 +27,10 @@ import java.util.WeakHashMap;
 public final class FamiliarBookOrders {
     private record Request(UUID familiar, FamiliarBookSkill book, long until) {}
     private static final Map<ServerPlayer, Request> PENDING = new WeakHashMap<>();
+
+    static void clearServerState() {
+        PENDING.clear();
+    }
     private FamiliarBookOrders() {}
 
     public static boolean acceptsOrder(FamiliarBookSkill skill) {

@@ -23,11 +23,15 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.WeakHashMap;
 
-final class AgaitolosSaveProtection {
+public final class AgaitolosSaveProtection {
     static final String TAG = "AgaitolosProtectedHealth";
     private static final Logger LOGGER = LogUtils.getLogger();
     private static final SecureRandom RANDOM = new SecureRandom();
     private static final Map<MinecraftServer, SecretKeySpec> KEYS = new WeakHashMap<>();
+
+    public static synchronized void clearServerState() {
+        KEYS.clear();
+    }
     private static final byte VERSION = 2;
     private static final int KEY_BYTES = 32;
     private static final int NONCE_BYTES = 12;

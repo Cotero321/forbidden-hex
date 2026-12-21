@@ -225,7 +225,11 @@ public final class SanityCutLedger {
             if (!Float.isFinite(level) || level < 0f || level > 100f) {
                 continue;
             }
-            float amount = Math.max(0f, item.getFloat(TAG_AMOUNT));
+            float rawAmount = item.getFloat(TAG_AMOUNT);
+            if (!Float.isFinite(rawAmount)) {
+                continue;
+            }
+            float amount = Math.min(100f, Math.max(0f, rawAmount));
             if (amount <= 0f) {
                 continue; // 0 额条目无信息量
             }

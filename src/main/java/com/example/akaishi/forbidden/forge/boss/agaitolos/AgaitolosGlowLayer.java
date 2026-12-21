@@ -1,6 +1,8 @@
 package com.example.akaishi.forbidden.forge.boss.agaitolos;
 
 import com.example.akaishi.forbidden.boss.agaitolos.AgaitolosEntity;
+import com.example.akaishi.forbidden.forge.client.visual.ForbiddenVisualMaterials;
+import com.example.akaishi.forbidden.visual.api.client.render.SurfaceLayers;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -82,8 +84,9 @@ public class AgaitolosGlowLayer extends GeoRenderLayer<AgaitolosEntity> {
                        int packedOverlay) {
         ResourceLocation glowTexture = AgaitolosModel.glowTexture(animatable);
         RenderType emissiveType = RenderType.entityTranslucentEmissive(glowTexture);
-        getRenderer().reRender(bakedModel, poseStack, bufferSource, animatable, emissiveType,
-                bufferSource.getBuffer(emissiveType), partialTick, FULL_BRIGHT_LIGHT, OverlayTexture.NO_OVERLAY,
-                1.0F, 1.0F, 1.0F, 1.0F);
+        SurfaceLayers.emissive("agaitolos", ForbiddenVisualMaterials.AGAITOLOS_GLOW, glowTexture, bufferSource,
+                out -> getRenderer().reRender(bakedModel, poseStack, bufferSource, animatable, emissiveType,
+                        out, partialTick, FULL_BRIGHT_LIGHT, OverlayTexture.NO_OVERLAY,
+                        1.0F, 1.0F, 1.0F, 1.0F));
     }
 }

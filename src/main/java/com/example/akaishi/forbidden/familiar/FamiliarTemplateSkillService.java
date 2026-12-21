@@ -76,7 +76,9 @@ public final class FamiliarTemplateSkillService {
         // Keep the kill credit without classifying this as a direct hit for soul effects.
         if (!FamiliarBookSpells.hit(familiar, target, damage)) return false;
         spend(familiar, BAT_COST, BAT_COOLDOWN);
-        familiar.playSound(SoundEvents.BAT_AMBIENT, 0.7F, 1.0F);
+        com.example.akaishi.forbidden.sound.composer.ModSoundRouter.broadcast(familiar.level(),
+                com.example.akaishi.forbidden.sound.composer.EntityCombatAudioComposer.familiarAction(
+                        SoundEvents.BAT_AMBIENT, familiar.position(), 0.7F, 1.0F));
         FamiliarBookSpells.afterCast(familiar, target);
         return true;
     }
@@ -101,7 +103,9 @@ public final class FamiliarTemplateSkillService {
                     if (!FamiliarSoulBudget.topUpShield(owner, ward.points(), f.getUUID())) return;
                     spend(f, PARROT_COST, PARROT_COOLDOWN);
                     owner.getPersistentData().putLong(OWNER_WARD, now + PARROT_COOLDOWN);
-                    f.playSound(SoundEvents.PARROT_FLY, 0.8F, 1.0F);
+                    com.example.akaishi.forbidden.sound.composer.ModSoundRouter.broadcast(f.level(),
+                            com.example.akaishi.forbidden.sound.composer.EntityCombatAudioComposer.familiarAction(
+                                    SoundEvents.PARROT_FLY, f.position(), 0.8F, 1.0F));
                 });
     }
 

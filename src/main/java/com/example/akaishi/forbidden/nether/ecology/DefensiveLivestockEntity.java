@@ -148,7 +148,11 @@ public abstract class DefensiveLivestockEntity extends Animal {
                 && super.doHurtTarget(target);
         if (hit) {
             var sound = getAmbientSound();
-            if (sound != null) playSound(sound, 0.8F, 1.0F);
+            if (sound != null) {
+                com.example.akaishi.forbidden.sound.composer.ModSoundRouter.broadcast(level(),
+                        com.example.akaishi.forbidden.sound.composer.EntityCombatAudioComposer.mobAttack(
+                                sound, net.minecraft.sounds.SoundSource.NEUTRAL, position(), 0.8F, 1.0F));
+            }
         }
         return hit;
     }

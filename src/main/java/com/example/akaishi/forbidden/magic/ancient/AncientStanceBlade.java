@@ -60,6 +60,10 @@ public final class AncientStanceBlade extends Item {
     private static final String RETURN_PENDING = "ReturnPending";
     private static final String DATA = "ForbiddenHexAncientStance";
     private static final java.util.Map<ServerPlayer, Integer> VISUALS = new java.util.WeakHashMap<>();
+
+    static void clearServerState() {
+        VISUALS.clear();
+    }
     private static final String TOKEN = "AncientTransformation";
     private static final UUID REACH = UUID.fromString("c785de6d-9cd9-4e63-83de-74fa7c7df0c7");
     private static final UUID SPEED = UUID.fromString("43476bfc-42ac-4647-906c-610327e9ffc8");

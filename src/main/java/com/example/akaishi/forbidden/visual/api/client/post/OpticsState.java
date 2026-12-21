@@ -24,8 +24,10 @@ final class OpticsState implements AutoCloseable {
     private final int array = GL11.glGetInteger(GL15.GL_ARRAY_BUFFER_BINDING);
     private final boolean depth = GL11.glIsEnabled(GL11.GL_DEPTH_TEST);
     private final boolean depthWrite = GL11.glGetBoolean(GL11.GL_DEPTH_WRITEMASK);
+    private final int depthFunc = GL11.glGetInteger(GL11.GL_DEPTH_FUNC);
     private final boolean blend = GL11.glIsEnabled(GL11.GL_BLEND);
     private final boolean cull = GL11.glIsEnabled(GL11.GL_CULL_FACE);
+    private final boolean scissorEnabled = GL11.glIsEnabled(GL11.GL_SCISSOR_TEST);
     private final int srcRgb = GL11.glGetInteger(GL14.GL_BLEND_SRC_RGB);
     private final int dstRgb = GL11.glGetInteger(GL14.GL_BLEND_DST_RGB);
     private final int srcAlpha = GL11.glGetInteger(GL14.GL_BLEND_SRC_ALPHA);
@@ -66,12 +68,16 @@ final class OpticsState implements AutoCloseable {
         GlStateManager._glBindBuffer(GL15.GL_ARRAY_BUFFER, array);
         if (depth) RenderSystem.enableDepthTest(); else RenderSystem.disableDepthTest();
         RenderSystem.depthMask(depthWrite);
+        RenderSystem.depthFunc(depthFunc);
         if (cull) RenderSystem.enableCull(); else RenderSystem.disableCull();
         if (blend) RenderSystem.enableBlend(); else RenderSystem.disableBlend();
         RenderSystem.blendFuncSeparate(srcRgb, dstRgb, srcAlpha, dstAlpha);
         GL20.glBlendEquationSeparate(eqRgb, eqAlpha);
-        RenderSystem.disableScissor();
-        GL11.glScissor(scissor[0], scissor[1], scissor[2], scissor[3]);
+        if (scissorEnabled) RenderSystem.enableScissor(scissor[0], scissor[1], scissor[2], scissor[3]);
+        else {
+            RenderSystem.disableScissor();
+            GL11.glScissor(scissor[0], scissor[1], scissor[2], scissor[3]);
+        }
         RenderSystem.viewport(viewport[0], viewport[1], viewport[2], viewport[3]);
         RenderSystem.colorMask(mask.get(0) != 0, mask.get(1) != 0, mask.get(2) != 0, mask.get(3) != 0);
     }

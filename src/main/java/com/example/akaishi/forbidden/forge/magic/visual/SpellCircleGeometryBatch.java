@@ -14,7 +14,7 @@ import java.util.Map;
 
 /** Bounded, pose-captured geometry for one spell circle. */
 public final class SpellCircleGeometryBatch {
-    private static final int MAX_VERTICES_PER_STREAM = 65_536;
+    private static final int MAX_VERTICES_PER_STREAM = GeometryPass.MAX_VERTICES;
     private final Map<Key, VertexStream> streams = new LinkedHashMap<>();
     private boolean overflow;
 

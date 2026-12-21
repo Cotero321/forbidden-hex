@@ -38,7 +38,7 @@ public final class RitualBoundWound {
                         Vitality initiatorBefore, Vitality initiatorAfter, float appliedToInitiator,
                         boolean targetAcceptedHit, boolean initiatorAcceptedHit) {
         public boolean succeeded() {
-            return appliedToInitiator > 0f;
+            return initiatorAcceptedHit && appliedToInitiator > 0f;
         }
     }
 
@@ -51,6 +51,7 @@ public final class RitualBoundWound {
 
     public static boolean eligible(ServerLevel level, Player actor, LivingEntity target, int radius) {
         return target != actor && actor.level() == level && target.level() == level && actor.isAlive()
+                && !actor.isCreative() && !actor.isSpectator() && !actor.isInvulnerable()
                 && actor.distanceToSqr(target) <= (double) radius * radius
                 && level.hasChunkAt(target.blockPosition()) && level.mayInteract(actor, target.blockPosition())
                 && LifePact.checkTarget(target, actor.getUUID(), true) == LifePact.Status.OK;
@@ -72,6 +73,8 @@ public final class RitualBoundWound {
         Vitality initiatorBefore = Vitality.of(actor);
         boolean initiatorHit = due > 0f && actor.level() == level && actor.isAlive()
                 && actor.hurt(RitualHealthDamage.source(level, DAMAGE, null, actor, due), due);
-        return new Wound(targetBefore, targetAfter, initiatorBefore, Vitality.of(actor), due, targetHit, initiatorHit);
+        Vitality initiatorAfter = Vitality.of(actor);
+        float initiatorLost = initiatorHit ? initiatorBefore.lostComparedWith(initiatorAfter) : 0f;
+        return new Wound(targetBefore, targetAfter, initiatorBefore, initiatorAfter, initiatorLost, targetHit, initiatorHit);
     }
 }

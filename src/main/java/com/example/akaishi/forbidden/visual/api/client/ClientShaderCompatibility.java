@@ -5,15 +5,17 @@ import com.example.akaishi.forbidden.visual.api.compat.ShaderCompatibility;
 import com.mojang.logging.LogUtils;
 import net.minecraftforge.fml.ModList;
 
+import java.lang.invoke.MethodHandle;
+import java.lang.invoke.MethodHandles;
+import java.lang.invoke.MethodType;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 
 /** Optional Oculus public API bridge; read on the client thread at rendering boundaries. */
 public final class ClientShaderCompatibility {
     private static final String IRIS_API = "net.irisshaders.iris.api.v0.IrisApi";
-    private static Object api;
-    private static Method shaderPackInUse;
-    private static Method shadowPass;
+    private static MethodHandle shaderPackInUse;
+    private static MethodHandle shadowPass;
     private static boolean initialized;
     private static boolean providerPresent;
     private static boolean failed;
@@ -39,9 +41,9 @@ public final class ClientShaderCompatibility {
             result = ShaderCompatibility.State.UNKNOWN;
         } else {
             try {
-                result = Boolean.TRUE.equals(shaderPackInUse.invoke(api))
+                result = (boolean) shaderPackInUse.invokeExact()
                         ? ShaderCompatibility.State.ACTIVE : ShaderCompatibility.State.INACTIVE;
-            } catch (ReflectiveOperationException | RuntimeException | LinkageError exception) {
+            } catch (Throwable exception) {
                 fail(exception);
                 result = ShaderCompatibility.State.UNKNOWN;
             }
@@ -56,10 +58,11 @@ public final class ClientShaderCompatibility {
 
     /** Call after confirming ACTIVE. Shadow views must not submit a second set of entity surfaces. */
     public static boolean shadowPass() {
-        if (shadowPass == null || failed) return false;
+        MethodHandle handle = shadowPass;
+        if (handle == null || failed) return false;
         try {
-            return Boolean.TRUE.equals(shadowPass.invoke(api));
-        } catch (ReflectiveOperationException | RuntimeException | LinkageError error) {
+            return (boolean) handle.invokeExact();
+        } catch (Throwable error) {
             shadowPass = null;
             LogUtils.getLogger().warn("Shadow-pass query unavailable until reload", error);
             return false;
@@ -73,7 +76,6 @@ public final class ClientShaderCompatibility {
     private static void initialize() {
         initialized = true;
         failed = false;
-        api = null;
         shaderPackInUse = null;
         shadowPass = null;
         providerPresent = ModList.get().isLoaded("oculus") || ModList.get().isLoaded("iris");
@@ -81,18 +83,23 @@ public final class ClientShaderCompatibility {
         try {
             Class<?> apiClass = Class.forName(IRIS_API, false, ClientShaderCompatibility.class.getClassLoader());
             Method getInstance = apiClass.getMethod("getInstance");
-            shaderPackInUse = apiClass.getMethod("isShaderPackInUse");
-            if (!Modifier.isStatic(getInstance.getModifiers()) || shaderPackInUse.getReturnType() != boolean.class) {
+            Method inUseMethod = apiClass.getMethod("isShaderPackInUse");
+            if (!Modifier.isStatic(getInstance.getModifiers()) || inUseMethod.getReturnType() != boolean.class) {
                 throw new IllegalStateException("Unsupported Iris public API signature");
             }
-            api = getInstance.invoke(null);
-            try {
-                shadowPass = apiClass.getMethod("isRenderingShadowPass");
-            } catch (NoSuchMethodException ignored) {
-                // A provider without this optional query still supports the normal composition path.
-            }
+            Object api = getInstance.invoke(null);
             if (!apiClass.isInstance(api)) {
                 throw new IllegalStateException("Iris public API returned no compatible instance");
+            }
+            MethodHandles.Lookup lookup = MethodHandles.publicLookup();
+            shaderPackInUse = lookup.unreflect(inUseMethod).bindTo(api).asType(MethodType.methodType(boolean.class));
+            try {
+                Method shadowMethod = apiClass.getMethod("isRenderingShadowPass");
+                if (shadowMethod.getReturnType() == boolean.class) {
+                    shadowPass = lookup.unreflect(shadowMethod).bindTo(api).asType(MethodType.methodType(boolean.class));
+                }
+            } catch (NoSuchMethodException ignored) {
+                // A provider without this optional query still supports the normal composition path.
             }
         } catch (ReflectiveOperationException | RuntimeException | LinkageError exception) {
             fail(exception);

@@ -6,8 +6,6 @@ import com.example.akaishi.forbidden.block.entity.AkaishiMotherAltarBlockEntity;
 import dev.architectury.registry.menu.MenuRegistry;
 import dev.architectury.registry.registries.RegistrarManager;
 import dev.architectury.registry.registries.RegistrySupplier;
-import dev.architectury.utils.Env;
-import dev.architectury.utils.EnvExecutor;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
@@ -58,8 +56,6 @@ public final class AkaishiForbiddenMenuRegs {
         INSCRIPTION_TABLE = (RegistrySupplier<MenuType<AkaishiInscriptionTableMenu>>) (Object) RegistrarManager
                 .get(AkaishiMod.MOD_ID).get(Registries.MENU)
                 .register(new ResourceLocation(AkaishiMod.MOD_ID, "forbidden_hex_inscription_table"), () -> inscriptionType);
-        EnvExecutor.runInEnv(Env.CLIENT, () -> () ->
-                MenuRegistry.registerScreenFactory(inscriptionType, AkaishiInscriptionTableScreen::new));
 
         // 合并母神祭坛：同步结构等级（1 槽）+ 单物品供奉槽
         MenuType<AkaishiMotherAltarMenu> motherAltarType = MenuRegistry.ofExtended((syncId, inv, buf) -> {
@@ -74,8 +70,6 @@ public final class AkaishiForbiddenMenuRegs {
         CHISHI_MOTHER_ALTAR = (RegistrySupplier<MenuType<AkaishiMotherAltarMenu>>) (Object) RegistrarManager
                 .get(AkaishiMod.MOD_ID).get(Registries.MENU)
                 .register(new ResourceLocation(AkaishiMod.MOD_ID, "forbidden_hex_mother_altar"), () -> motherAltarType);
-        EnvExecutor.runInEnv(Env.CLIENT, () -> () ->
-                MenuRegistry.registerScreenFactory(motherAltarType, AkaishiMotherAltarScreen::new));
         MenuType<SourceAltarMenu> sourceType = MenuRegistry.ofExtended((syncId, inv, buf) -> {
             BlockPos pos = buf.readBlockPos();
             var entity = inv.player.level().getBlockEntity(pos);
@@ -84,8 +78,6 @@ public final class AkaishiForbiddenMenuRegs {
         });
         SOURCE_ALTAR = RegistrarManager.get(AkaishiMod.MOD_ID).get(Registries.MENU)
                 .register(new ResourceLocation(AkaishiMod.MOD_ID, "forbidden_hex_source_altar"), () -> sourceType);
-        EnvExecutor.runInEnv(Env.CLIENT, () -> () ->
-                MenuRegistry.registerScreenFactory(sourceType, SourceAltarScreen::new));
     }
 
     static boolean supportsInscriptionFeedback(ServerPlayer player) {

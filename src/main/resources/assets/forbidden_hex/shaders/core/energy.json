@@ -23,7 +23,7 @@
     {"name": "FogEnd", "type": "float", "count": 1, "values": [1]},
     {"name": "FogShape", "type": "int", "count": 1, "values": [0]},
     {"name": "VisualTime", "type": "float", "count": 1, "values": [0]},
-    {"name": "GlowStrength", "type": "float", "count": 1, "values": [1.15]},
+    {"name": "GlowStrength", "type": "float", "count": 1, "values": [1]},
     {"name": "FlowSpeed", "type": "float", "count": 1, "values": [0]},
     {"name": "PulseStrength", "type": "float", "count": 1, "values": [0]},
     {"name": "PulseSpeed", "type": "float", "count": 1, "values": [1.5]},

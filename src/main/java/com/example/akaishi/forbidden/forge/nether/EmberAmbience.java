@@ -83,6 +83,8 @@ final class EmberAmbience {
     }
 
     private static void play(ClientLevel level, Vec3 p, SoundEvent sample, float volume, float pitch) {
-        level.playLocalSound(p.x,p.y,p.z,sample, SoundSource.AMBIENT,volume,pitch,false);
+        com.example.akaishi.forbidden.forge.magic.sound.SpellSoundHandler.INSTANCE.playPlan(
+                com.example.akaishi.forbidden.sound.composer.WorldAndUiAudioComposer.ambientLocal(
+                        sample, p, volume, pitch, "ember_ambience"));
     }
 }

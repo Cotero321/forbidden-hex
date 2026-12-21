@@ -17,7 +17,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
-import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvents;
@@ -87,7 +86,9 @@ public final class AkaishiInscriptionTableScreen extends AbstractContainerScreen
             case REOPEN -> AkaishiForbiddenSounds.INSCRIPTION_REOPEN;
             case REJECT -> AkaishiForbiddenSounds.WORD_UI_REJECT;
         };
-        minecraft.getSoundManager().play(SimpleSoundInstance.forUI(sound.get(), 1f, .8f));
+        com.example.akaishi.forbidden.forge.magic.sound.SpellSoundHandler.INSTANCE.playPlan(
+                com.example.akaishi.forbidden.sound.composer.WorldAndUiAudioComposer.ui(
+                        sound.get(), action == AkaishiInscriptionTableMenu.Feedback.REJECT));
     }
 
     private void refresh() {
@@ -522,7 +523,11 @@ public final class AkaishiInscriptionTableScreen extends AbstractContainerScreen
                 && id < AkaishiInscriptionTableMenu.BUTTON_INK_BASE + 16) playClick();
     }
     private void playClick() {
-        if (minecraft != null) minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1));
+        if (minecraft != null) {
+            com.example.akaishi.forbidden.forge.magic.sound.SpellSoundHandler.INSTANCE.playPlan(
+                    com.example.akaishi.forbidden.sound.composer.WorldAndUiAudioComposer.ui(
+                            SoundEvents.UI_BUTTON_CLICK.value(), 0.25f, false));
+        }
     }
 
     private void text(GuiGraphics g, Component text, int x, int y, int maxWidth, int color) {

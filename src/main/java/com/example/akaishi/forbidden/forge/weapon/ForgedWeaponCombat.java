@@ -39,6 +39,14 @@ public final class ForgedWeaponCombat {
     private static final Map<ServerPlayer, Wear> WEAR = new IdentityHashMap<>();
     private static final ThreadLocal<Hit> CURRENT = new ThreadLocal<>();
 
+    /** 停服后统一清理锻造武器挥击/耐久追踪及迎击移动历史缓存。 */
+    public static void clearAllServerState() {
+        SWINGS.clear();
+        WEAR.clear();
+        CURRENT.remove();
+        WeaponApproach.clearServerState();
+    }
+
     private static class Hit {
         final LivingEntity victim;
         final DamageSource source;
@@ -81,7 +89,11 @@ public final class ForgedWeaponCombat {
     /** Called at the existing Player.attack wrapper, solely around its primary Entity.hurt invocation. */
     public static boolean primaryHit(Entity target, DamageSource source, float damage, Operation<Boolean> hurt,
                                      float attackStrength) {
-        if (!(source.getDirectEntity() instanceof ServerPlayer player) || !(target instanceof LivingEntity victim)) {
+        if (!(source.getDirectEntity() instanceof ServerPlayer player)) {
+            return hurt.call(target, source, damage);
+        }
+        LivingEntity victim = resolveVictim(player, target);
+        if (victim == null) {
             return hurt.call(target, source, damage);
         }
         Swing swing = SWINGS.remove(player);
@@ -91,7 +103,8 @@ public final class ForgedWeaponCombat {
         if (stats.durability() <= 1) return hurt.call(target, source, damage);
 
         boolean full = attackStrength == 1F;
-        boolean realSwing = swing != null && swing.target == victim && swing.stack == stack && !(player instanceof FakePlayer);
+        boolean realSwing = swing != null && (swing.target == target || swing.target == victim)
+                && swing.stack == stack && !(player instanceof FakePlayer);
         boolean charged = realSwing && full;
         boolean hammer = full && weapon.recipe() == WeaponForgeAssembly.WARHAMMER && !victim.isDamageSourceBlocked(source);
         boolean shieldUser = victim.isUsingItem() && victim.getUseItem().canPerformAction(ToolActions.SHIELD_BLOCK);
@@ -118,8 +131,11 @@ public final class ForgedWeaponCombat {
                 victim.knockback(impact, Mth.sin(yaw), -Mth.cos(yaw));
                 if (victim instanceof ServerPlayer && !before.equals(victim.getDeltaMovement())) victim.hurtMarked = true;
             }
-            if (hammer) player.serverLevel().playSound(null, victim.getX(), victim.getY(), victim.getZ(),
-                    SoundEvents.IRON_GOLEM_ATTACK, SoundSource.PLAYERS, 0.7F, 0.85F);
+            if (hammer) {
+                com.example.akaishi.forbidden.sound.composer.ModSoundRouter.broadcast(player.serverLevel(),
+                        com.example.akaishi.forbidden.sound.composer.EntityCombatAudioComposer.weaponImpact(
+                                SoundEvents.IRON_GOLEM_ATTACK, victim.position(), 0.7F, 0.85F));
+            }
             ActionSpec hitSpec = switch (weapon.recipe()) {
                 case SWORD -> ActionBuiltins.FORGED_SWORD_SLASH;
                 case SPEAR -> ActionBuiltins.FORGED_SPEAR_THRUST;
@@ -131,6 +147,16 @@ public final class ForgedWeaponCombat {
                     charged ? stats.repairFraction() : 0));
         }
         return accepted;
+    }
+
+    private static LivingEntity resolveVictim(ServerPlayer player, Entity target) {
+        if (target instanceof LivingEntity living) return living;
+        if (target instanceof net.minecraftforge.entity.PartEntity<?> part
+                && part.getParent() instanceof LivingEntity parent) return parent;
+        if (target instanceof com.example.akaishi.forbidden.boss.chimera.ChimeraHeadHitbox head
+                && head.ownerId() != null
+                && player.serverLevel().getEntity(head.ownerId()) instanceof LivingEntity owner) return owner;
+        return null;
     }
 
     public static void recordHealthLoss(LivingEntity victim, DamageSource source) {

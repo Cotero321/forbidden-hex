@@ -21,6 +21,10 @@ import java.util.Map;
 final class AncientChannels {
     private static final Map<ServerPlayer, Channel> ACTIVE = new IdentityHashMap<>();
 
+    static void clearServerState() {
+        ACTIVE.clear();
+    }
+
     private AncientChannels() { }
 
     static final class Channel {

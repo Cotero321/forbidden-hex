@@ -43,6 +43,11 @@ final class AncientTerrain {
     private static final Map<ServerPlayer, Lantern> LIGHTS = new IdentityHashMap<>();
     private static final Map<ServerLevel, Map<BlockPos, Barrier>> WALLS = new IdentityHashMap<>();
 
+    static void clearServerState() {
+        LIGHTS.clear();
+        WALLS.clear();
+    }
+
     private AncientTerrain() { }
 
     private record Change(BlockPos pos, BlockState before, BlockState after) { }

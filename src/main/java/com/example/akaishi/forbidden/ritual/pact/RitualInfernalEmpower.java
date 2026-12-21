@@ -1,8 +1,9 @@
 package com.example.akaishi.forbidden.ritual.pact;
 
 import com.example.akaishi.AkaishiMod;
-import com.example.akaishi.forbidden.forge.client.visual.RitualStatusIcons;
 import com.example.akaishi.forbidden.magic.MagicAttributes;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.fml.DistExecutor;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.effect.MobEffect;
@@ -140,6 +141,7 @@ public final class RitualInfernalEmpower extends MobEffect {
 
     @Override
     public void initializeClient(Consumer<IClientMobEffectExtensions> consumer) {
-        consumer.accept(RitualStatusIcons.reuse(MobEffects.DAMAGE_BOOST));
+        DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () ->
+                consumer.accept(com.example.akaishi.forbidden.forge.client.visual.RitualStatusIcons.reuse(MobEffects.DAMAGE_BOOST)));
     }
 }

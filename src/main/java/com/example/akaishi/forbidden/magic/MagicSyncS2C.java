@@ -3,7 +3,6 @@ package com.example.akaishi.forbidden.magic;
 import com.example.akaishi.AkaishiMod;
 import dev.architectury.networking.NetworkManager;
 import io.netty.buffer.Unpooled;
-import net.minecraft.client.Minecraft;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
@@ -76,18 +75,20 @@ public final class MagicSyncS2C {
         state.markSynced(gameTime);
     }
 
-    /** 客户端注册接收器（{@code AkaishiForbiddenMod.init} 的 Env.CLIENT 分支调用） */
+    /** 客户端注册接收器（由客户端启动入口调用，无客户端类直接依赖） */
     public static void registerClient() {
         NetworkManager.registerReceiver(NetworkManager.Side.S2C, CHANNEL, (buf, context) -> {
-            // 网络线程只搬运缓冲区，解析与落地调度到客户端主线程（避免与渲染并发）
-            buf.retain();
-            Minecraft.getInstance().execute(() -> {
-                try {
-                    ClientMagicData.apply(buf);
-                } finally {
-                    buf.release();
-                }
-            });
+            // 网络线程即刻解码为不可变快照，避免跨线程持有 ByteBuf；落地调度到客户端主线程
+            int level = buf.readVarInt();
+            float poolLife = buf.readFloat();
+            float poolDark = buf.readFloat();
+            float poolWhite = buf.readFloat();
+            float heat = buf.readFloat();
+            boolean overloaded = buf.readBoolean();
+            String source = buf.readUtf();
+            ClientMagicData.Snapshot next = new ClientMagicData.Snapshot(
+                    level, poolLife, poolDark, poolWhite, heat, overloaded, source);
+            context.queue(() -> ClientMagicData.apply(next));
         });
     }
 }

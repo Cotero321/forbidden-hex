@@ -27,6 +27,13 @@ public final class CodexReadingSync {
     private static final ResourceLocation CHANNEL = new ResourceLocation(AkaishiMod.MOD_ID, "codex_reading_pose");
     private static final Map<ServerPlayer, Reading> ACTIVE = new WeakHashMap<>();
 
+    /** 停服后统一清理秘典阅读态、身份同步与研究快照的服务端缓存。 */
+    public static void clearAllServerState() {
+        ACTIVE.clear();
+        CodexIdentitySync.clearServerState();
+        CodexResearchSync.clearServerState();
+    }
+
     public enum Action { CLOSED, OPEN, CLOSE, NEXT, PREVIOUS, NEXT_QUICK, PREVIOUS_QUICK, IDLE }
 
     private record Reading(Action action, long startTick) {}

@@ -119,7 +119,7 @@ public final class ReworkWardVisuals {
 
     private void renderPipeline(VisualPipelineFrame frame,
                                 VisualRenderGraph.PassContext<VisualPipelineFrame> pass) {
-        GeometryPass.drawEnergy(pass, VisualMaterials.EMISSIVE, EnergyGeometry.WHITE,
+        GeometryPass.tryEffect(pass, VisualMaterials.EMISSIVE, EnergyGeometry.WHITE, java.util.Map.of(), false,
                 writer -> paint(frame.poseStack(), writer, frame.level(),
                         frame.camera().getPosition(), frame.partialTick()));
     }

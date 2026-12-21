@@ -57,8 +57,9 @@ public class ShadowBolt extends WitherSkull {
             if (!isRemoved() && result.getType() != HitResult.Type.MISS
                     && (!(result instanceof EntityHitResult hit) || hit.getEntity() != getOwner())) {
                 var impact = result.getLocation();
-                level().playSound(null, impact.x, impact.y, impact.z, SoundEvents.PLAYER_ATTACK_WEAK,
-                        SoundSource.HOSTILE, 0.6F, 0.85F);
+                com.example.akaishi.forbidden.sound.composer.ModSoundRouter.broadcast(level(),
+                        com.example.akaishi.forbidden.sound.composer.EntityCombatAudioComposer.hostileSkill(
+                                SoundEvents.PLAYER_ATTACK_WEAK, impact, 0.6F, 0.85F, false));
             }
             this.discard();
         }

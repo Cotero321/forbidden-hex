@@ -1,6 +1,8 @@
 package com.example.akaishi.forbidden.boss.agaitolos;
 
 import com.example.akaishi.forbidden.sound.AkaishiForbiddenSounds;
+import com.example.akaishi.forbidden.sound.composer.BossAudioComposer;
+import com.example.akaishi.forbidden.sound.composer.ModSoundRouter;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
@@ -134,8 +136,8 @@ public final class AgaitolosPhaseThreeSounds {
         if (level == null || at == null) {
             return;
         }
-        level.playSound(null, at.x, at.y, at.z, SoundEvents.GENERIC_EXPLODE, SOURCE,
-                BOMBARD_IMPACT_VOLUME, BOMBARD_IMPACT_PITCH);
+        ModSoundRouter.broadcast(level, BossAudioComposer.compose(
+                SoundEvents.GENERIC_EXPLODE, at, BOMBARD_IMPACT_VOLUME, BOMBARD_IMPACT_PITCH));
     }
 
     /**
@@ -197,6 +199,7 @@ public final class AgaitolosPhaseThreeSounds {
      * 但抬高一点距离感更自然，与粒子一律取躯干的口径也一致）。
      */
     private static void play(ServerLevel level, LivingEntity at, SoundEvent event, float volume, float pitch) {
-        level.playSound(null, at.getX(), at.getY() + SOURCE_HEIGHT, at.getZ(), event, SOURCE, volume, pitch);
+        Vec3 pos = new Vec3(at.getX(), at.getY() + SOURCE_HEIGHT, at.getZ());
+        ModSoundRouter.broadcast(level, BossAudioComposer.compose(event, pos, volume, pitch));
     }
 }

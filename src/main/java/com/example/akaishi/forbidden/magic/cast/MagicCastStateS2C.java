@@ -4,7 +4,6 @@ import com.example.akaishi.AkaishiMod;
 import com.example.akaishi.forbidden.magic.ClientCastState;
 import dev.architectury.networking.NetworkManager;
 import io.netty.buffer.Unpooled;
-import net.minecraft.client.Minecraft;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
@@ -35,14 +34,14 @@ public final class MagicCastStateS2C {
         NetworkManager.sendToPlayer(player, CHANNEL, buf);
     }
 
-    /** 客户端注册接收器（{@code AkaishiForbiddenMod.init} 的 Env.CLIENT 分支调用） */
+    /** 客户端注册接收器（由客户端启动入口调用，无客户端类直接依赖） */
     public static void registerClient() {
         NetworkManager.registerReceiver(NetworkManager.Side.S2C, CHANNEL, (buf, context) -> {
             int ordinal = buf.readVarInt();
             // 网络线程只搬运，落地调度到客户端主线程（与渲染线程互斥，避免半帧状态）
-            Minecraft.getInstance().execute(() -> {
+            context.queue(() -> {
                 ClientCastState.set(ordinal);
-                var player = Minecraft.getInstance().player;
+                var player = context.getPlayer();
                 if (player != null && !ClientCastState.casting() && player.isUsingItem()
                         && player.getUseItem().getItem() instanceof com.example.akaishi.forbidden.wand.WandItem) {
                     player.stopUsingItem();

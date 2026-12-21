@@ -27,7 +27,6 @@ import com.example.akaishi.forbidden.forge.sound.AkaishiAltarSoundMuter;
 import com.example.akaishi.forbidden.sanity.shadow.ShadowEntity;
 import com.example.akaishi.forbidden.familiar.entity.FamiliarEntity;
 import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.client.event.RegisterGuiOverlaysEvent;
 import com.example.akaishi.forbidden.forge.nether.GraytailRockRatSpawnRegistration;
 import com.example.akaishi.forbidden.forge.nether.AshBeetleSpawnRegistration;
 import com.example.akaishi.forbidden.forge.nether.EmberMothSpawnRegistration;
@@ -65,8 +64,6 @@ import com.example.akaishi.forbidden.nether.ecology.MountainHorseDashInput;
 import com.example.akaishi.forbidden.nether.ecology.EmberPredator;
 import com.example.akaishi.forbidden.nether.ecology.ObsidianAmbushLizardEntity;
 import com.example.akaishi.forbidden.forge.nether.ObsidianAmbushLizardSpawnRegistration;
-import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
-import net.minecraftforge.client.event.ModelEvent;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.RegisterCommandsEvent;
 import net.minecraftforge.event.entity.EntityAttributeCreationEvent;
@@ -74,7 +71,6 @@ import net.minecraftforge.event.server.ServerStartedEvent;
 import net.minecraftforge.fml.DistExecutor;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
-import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 
 /**
@@ -123,9 +119,6 @@ public final class AkaishiForbiddenModForge {
         com.example.akaishi.forbidden.brewing.BrewingEntities.register(
                 com.example.akaishi.forbidden.forge.brewing.ForgeBrewingPotionProjectile::new,
                 com.example.akaishi.forbidden.forge.brewing.ForgeBrewingEffectCloud::new);
-        modBus.addListener((FMLClientSetupEvent event) -> event.enqueueWork(() ->
-                DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
-                        () -> com.example.akaishi.forbidden.brewing.client.BrewingClientSetup::register)));
         AkaishiForbiddenMod.init();
 
         FMLJavaModLoadingContext.get().getModEventBus().addListener(
@@ -268,37 +261,9 @@ public final class AkaishiForbiddenModForge {
             }
         });
 
-        FMLJavaModLoadingContext.get().getModEventBus().addListener(
-                (FMLClientSetupEvent event) -> event.enqueueWork(() ->
-                        DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> AkaishiForbiddenClientSetup::register)));
-
-        // ⚠ 注册类事件（键位 / HUD 叠加层）必须在**模组构造阶段**就挂上监听。
-        // 它们与 FMLClientSetupEvent **同阶段**但不保证在其之后 —— 若在 FMLClientSetupEvent 内部再
-        // addListener，事件可能已经派发完毕 ⇒ 键位没注册、overlay 永不绘制（表现：按 R 无反应 / HUD 不显示）。
-        // 本体 AkaishiModForge 正是构造阶段挂的，此处与它同口径。
-        DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> {
-            ModLoadingContext.get().registerConfig(net.minecraftforge.fml.config.ModConfig.Type.CLIENT,
-                    com.example.akaishi.forbidden.forge.client.ForbiddenVisualConfig.SPEC,
-                    "forbidden_hex-client.toml");
-            // 本体内置的材质与程序必须早于首次着色器及资源重载登记。
-            com.example.akaishi.forbidden.forge.client.visual.ForbiddenVisualShaders.register();
-            FMLJavaModLoadingContext.get().getModEventBus().addListener(
-                    com.example.akaishi.forbidden.forge.client.cinematic.CinematicClient::registerReloadListener);
-            FMLJavaModLoadingContext.get().getModEventBus().addListener(
-                    com.example.akaishi.forbidden.forge.client.cinematic.CinematicOverlay::registerKeyMapping);
-            FMLJavaModLoadingContext.get().getModEventBus().addListener(
-                    (RegisterKeyMappingsEvent event) -> AkaishiForbiddenClientSetup.registerKeyMapping(event));
-            FMLJavaModLoadingContext.get().getModEventBus().addListener(
-                    (RegisterGuiOverlaysEvent event) -> AkaishiForbiddenClientSetup.registerOverlays(event));
-            FMLJavaModLoadingContext.get().getModEventBus().addListener(
-                    (net.minecraftforge.client.event.RegisterColorHandlersEvent.Item event) ->
-                            com.example.akaishi.forbidden.forge.client.WandPartColors.register(event));
-            FMLJavaModLoadingContext.get().getModEventBus().addListener(
-                    (net.minecraftforge.client.event.RegisterColorHandlersEvent.Item event) ->
-                            com.example.akaishi.forbidden.forge.client.WeaponItemColors.register(event));
-            FMLJavaModLoadingContext.get().getModEventBus().addListener(
-                    (ModelEvent.RegisterAdditional event) -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
-                            () -> () -> AkaishiForbiddenClientSetup.registerWandPartModels(event)));
-        });
+        // ⚠ 全部客户端配置、网络接收器、mod 总线注册事件（键位/HUD/物品染色/附加模型）与 FMLClientSetupEvent
+        // 统一收口到 AkaishiForbiddenClientSetup.registerModConstruction(modBus)，确保独立服务端类加载零客户端依赖。
+        DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () ->
+                AkaishiForbiddenClientSetup.registerModConstruction(modBus));
     }
 }

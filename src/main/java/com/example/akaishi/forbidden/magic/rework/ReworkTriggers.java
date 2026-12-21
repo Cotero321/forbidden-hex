@@ -36,6 +36,10 @@ public final class ReworkTriggers {
             Footprint.LINE, Footprint.BLAST);
     private static final Map<LivingEntity, List<Host>> HOSTS = new HashMap<>();
 
+    static void clearServerState() {
+        HOSTS.clear();
+    }
+
     private ReworkTriggers() {}
 
     @FunctionalInterface

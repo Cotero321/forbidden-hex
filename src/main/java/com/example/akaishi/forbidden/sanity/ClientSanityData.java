@@ -42,8 +42,13 @@ public final class ClientSanityData {
         float tempCut = buf.readFloat();
         // 附加载荷段：按 API 约定置于包尾（读到多少条由段内自述长度决定）
         Map<ResourceLocation, Integer> extra = SyncPayloadTool.read(buf);
-        values = new SanityValues(san, sanc, cog, protection, tempCut);
-        attached = extra;
+        apply(new SanityValues(san, sanc, cog, protection, tempCut), extra);
+    }
+
+    /** 写入已解码的权威快照（由网络接收器经客户端主线程队列调用） */
+    public static void apply(SanityValues nextValues, Map<ResourceLocation, Integer> nextAttached) {
+        values = nextValues == null ? DEFAULT : nextValues;
+        attached = nextAttached == null ? Map.of() : nextAttached;
         received = true;
     }
 

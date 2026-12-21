@@ -34,12 +34,20 @@ public final class MinecraftTransientTarget implements TransientTexturePool.Targ
             case RGBA16F -> GL30.GL_RGBA16F;
             case DEPTH16 -> GL14.GL_DEPTH_COMPONENT16;
             case DEPTH24 -> GL14.GL_DEPTH_COMPONENT24;
+            case DEPTH32 -> GL14.GL_DEPTH_COMPONENT32;
             case DEPTH32F -> GL30.GL_DEPTH_COMPONENT32F;
+            case DEPTH24_STENCIL8 -> GL30.GL_DEPTH24_STENCIL8;
+            case DEPTH32F_STENCIL8 -> GL30.GL_DEPTH32F_STENCIL8;
         };
-        int channels = format.depth() ? GL11.GL_DEPTH_COMPONENT
+        boolean depthStencil = format == VisualRenderGraph.PixelFormat.DEPTH24_STENCIL8
+                || format == VisualRenderGraph.PixelFormat.DEPTH32F_STENCIL8;
+        int channels = depthStencil ? GL30.GL_DEPTH_STENCIL
+                : format.depth() ? GL11.GL_DEPTH_COMPONENT
                 : format == VisualRenderGraph.PixelFormat.R8 ? GL11.GL_RED : GL11.GL_RGBA;
         int type = switch (format) {
-            case DEPTH16, DEPTH24 -> GL11.GL_UNSIGNED_INT;
+            case DEPTH16, DEPTH24, DEPTH32 -> GL11.GL_UNSIGNED_INT;
+            case DEPTH24_STENCIL8 -> GL30.GL_UNSIGNED_INT_24_8;
+            case DEPTH32F_STENCIL8 -> GL30.GL_FLOAT_32_UNSIGNED_INT_24_8_REV;
             case RGBA16F, DEPTH32F -> GL11.GL_FLOAT;
             default -> GL11.GL_UNSIGNED_BYTE;
         };
@@ -62,7 +70,8 @@ public final class MinecraftTransientTarget implements TransientTexturePool.Targ
             if (unpack != 0) GL15.glBindBuffer(GL21.GL_PIXEL_UNPACK_BUFFER, 0);
             GL11.glTexImage2D(GL11.GL_TEXTURE_2D, 0, internal, width, height, 0, channels, type, 0L);
             GlStateManager._glBindFramebuffer(GL30.GL_FRAMEBUFFER, framebuffer);
-            int attachment = format.depth() ? GL30.GL_DEPTH_ATTACHMENT : GL30.GL_COLOR_ATTACHMENT0;
+            int attachment = depthStencil ? GL30.GL_DEPTH_STENCIL_ATTACHMENT
+                    : format.depth() ? GL30.GL_DEPTH_ATTACHMENT : GL30.GL_COLOR_ATTACHMENT0;
             GL30.glFramebufferTexture2D(GL30.GL_FRAMEBUFFER, attachment, GL11.GL_TEXTURE_2D, texture, 0);
             GL11.glDrawBuffer(format.depth() ? GL11.GL_NONE : attachment);
             GL11.glReadBuffer(format.depth() ? GL11.GL_NONE : attachment);

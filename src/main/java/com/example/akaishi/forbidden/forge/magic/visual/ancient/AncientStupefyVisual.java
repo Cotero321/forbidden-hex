@@ -58,19 +58,40 @@ final class AncientStupefyVisual implements AncientFxDirector.GraphEffect {
         Vec3 start = age < 4 ? FxFeedback.launchOutlet(level, event, frame) : null;
         Matrix4f view = new Matrix4f(frame.poseStack().last().pose());
 
-        if (start != null && start.distanceToSqr(end) >= .0025) pass.material(ForbiddenVisualMaterials.STAR_BEAM, out -> {
+        if (start != null && start.distanceToSqr(end) >= .0025) {
             double length = start.distanceTo(end);
             float reach = smooth(age);
             float fade = 1 - smooth((age - 1) / 3);
             int segments = (int) Math.max(3, Math.min(12, Math.ceil(length / 1.5)));
-            line(out, view, camera, start, start.lerp(end, reach), segments, .06f, .85f * fade, ink);
-        });
+            Vec3 tip = start.lerp(end, reach);
+            float alpha = .85f * fade;
+            if (!pass.material(ForbiddenVisualMaterials.STAR_BEAM,
+                    out -> line(out, view, camera, start, tip, segments, .06f, alpha, ink))) {
+                pass.facets(out -> line(out, view, camera, start, tip, segments, .04f, alpha, ink));
+            }
+        }
 
         float burstLife = detail > .5f ? 6 : 4;
         float t = age - 1;
-        if (t >= 0 && t < burstLife) pass.material(ForbiddenVisualMaterials.STAR_BURST, out ->
-            facing(out, view, camera, end,
-                    (.32f + .2f * smooth(t / burstLife)) / BURST_UV, (float) (event.instance() * .41 + t * .08),
-                    .9f * smooth(t / .4f) * (1 - smooth((t - 1) / (burstLife - 1))), ink));
+        if (t >= 0 && t < burstLife) {
+            float half = (.32f + .2f * smooth(t / burstLife)) / BURST_UV;
+            float spin = (float) (event.instance() * .41 + t * .08);
+            float alpha = .9f * smooth(t / .4f) * (1 - smooth((t - 1) / (burstLife - 1)));
+            if (!pass.material(ForbiddenVisualMaterials.STAR_BURST,
+                    out -> facing(out, view, camera, end, half, spin, alpha, ink))) {
+                float r = com.example.akaishi.forbidden.forge.magic.visual.SpellVisualPainter.red(ink);
+                float g = com.example.akaishi.forbidden.forge.magic.visual.SpellVisualPainter.green(ink);
+                float b = com.example.akaishi.forbidden.forge.magic.visual.SpellVisualPainter.blue(ink);
+                Vec3 rel = end.subtract(camera);
+                Matrix4f mat = new Matrix4f(view).translate((float) rel.x, (float) rel.y, (float) rel.z)
+                        .rotate(frame.camera().rotation()).rotateZ(spin);
+                pass.facets(out -> {
+                    com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry.disc(
+                            out, mat, half * .55f, 16, alpha, 0f, r, g, b);
+                    com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry.starBand(
+                            out, mat, half * .22f, half * .78f, 5, 0f, 360f, alpha * .85f, r, g, b);
+                });
+            }
+        }
     }
 }

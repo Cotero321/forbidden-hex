@@ -16,7 +16,6 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
@@ -175,7 +174,8 @@ public final class WandCoreSelector {
             case UNSOCKET -> AkaishiForbiddenSounds.WAND_UNSOCKET;
             case REJECT -> AkaishiForbiddenSounds.WORD_UI_REJECT;
         };
-        MC.getSoundManager().play(SimpleSoundInstance.forUI(sound.get(), 1f, .8f));
+        com.example.akaishi.forbidden.forge.magic.sound.SpellSoundHandler.INSTANCE.playPlan(
+                com.example.akaishi.forbidden.sound.composer.WorldAndUiAudioComposer.ui(sound.get(), action == Action.REJECT));
     }
 
     private static void submit(int slot, ItemStack incoming, double angle) {

@@ -15,6 +15,13 @@ import net.minecraft.world.item.ItemStack;
 /** Server-owned conditions. Numeric accessors return table units (percent or percentage points). */
 public final class ArmorTraitRuntime {
     private static final Map<LivingEntity, ArmorTraitState> STATES = new WeakHashMap<>();
+
+    /** 停服后统一清理护甲特质状态、血量校正队列与加权计算缓存（保留稳定 UUID 表）。 */
+    public static void clearAllServerState() {
+        STATES.clear();
+        ArmorAttributeEvents.clearServerState();
+        WeightedArmorPiece.clearCache();
+    }
     private static final java.util.UUID MOVEMENT = java.util.UUID.fromString("53f6ca81-e1d4-4776-99ff-83f48b4c381e");
     private static final EquipmentSlot[] ARMOR = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
     private static final String[] RECOVERY_TRAITS = {"复苏", "生体缓冲", "藤脉导流"};

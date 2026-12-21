@@ -13,8 +13,11 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
 import net.minecraftforge.client.event.RenderLevelStageEvent;
 import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.level.LevelEvent;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 
@@ -59,9 +62,29 @@ public final class SpellLightNodes {
     private SpellLightNodes() { }
 
     public static void register() {
+        MinecraftForge.EVENT_BUS.addListener(SpellLightNodes::beginFrame);
         MinecraftForge.EVENT_BUS.addListener(SpellLightNodes::beginWorld);
+        MinecraftForge.EVENT_BUS.addListener(SpellLightNodes::clearWorld);
+        MinecraftForge.EVENT_BUS.addListener(SpellLightNodes::onLoggingOut);
         VisualPipeline.registerWorld(new ResourceLocation(AkaishiMod.MOD_ID, "spell_light_nodes"),
                 () -> !pending.isEmpty(), WORLD_GRAPH);
+    }
+
+    private static void beginFrame(TickEvent.RenderTickEvent event) {
+        if (event.phase == TickEvent.Phase.START) clear();
+    }
+
+    private static void clearWorld(LevelEvent.Unload event) {
+        if (event.getLevel() instanceof ClientLevel) clear();
+    }
+
+    private static void onLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
+        clear();
+    }
+
+    private static void clear() {
+        collecting = null;
+        pending.clear();
     }
 
     private static void draw(ClientLevel level, VisualRenderGraph.PassContext<VisualPipelineFrame> pass) {

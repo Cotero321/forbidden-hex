@@ -917,8 +917,10 @@ public final class SanityState implements ForbiddenSubState {
         if (!Float.isFinite(legacySan)) legacySan = DEFAULT_SAN;
         float storedSanc = tag.contains(TAG_SANC, Tag.TAG_ANY_NUMERIC) ? tag.getFloat(TAG_SANC) : DEFAULT_SANC;
         sanc = Float.isFinite(storedSanc) ? Math.max(0f, storedSanc) : DEFAULT_SANC;
-        cog = Math.max(0f, Math.min(COG_UPPER_BOUND, tag.getFloat(TAG_COG)));
-        protection = Math.max(0f, tag.getFloat(TAG_PROTECTION));
+        float storedCog = tag.getFloat(TAG_COG);
+        cog = Float.isFinite(storedCog) ? Math.max(0f, Math.min(COG_UPPER_BOUND, storedCog)) : 0f;
+        float storedProtection = tag.getFloat(TAG_PROTECTION);
+        protection = Float.isFinite(storedProtection) ? Math.max(0f, storedProtection) : 0f;
         float storedTempCut = tag.getFloat(TAG_TEMP_CUT);
         tempCut = Float.isFinite(storedTempCut) ? Math.max(0f, storedTempCut) : 0f;
         // 上限自洽：SAN 不得高于硬上限（旧存档被外部改过键时也要能自愈）
@@ -939,7 +941,8 @@ public final class SanityState implements ForbiddenSubState {
         damageSeen.clear();
         readIdList(tag.getList(TAG_DAMAGE_SEEN, Tag.TAG_COMPOUND), damageSeen);
 
-        darkExposure = Math.max(0f, tag.getFloat(TAG_DARK_EXPOSURE));
+        float storedDarkExposure = tag.getFloat(TAG_DARK_EXPOSURE);
+        darkExposure = Float.isFinite(storedDarkExposure) ? Math.max(0f, storedDarkExposure) : 0f;
         darkCycleEnded = tag.getBoolean(TAG_DARK_CYCLE_ENDED);
         darkLightCooldownUntil = Math.max(0L, tag.getLong(TAG_DARK_COOLDOWN_UNTIL));
 
@@ -952,7 +955,8 @@ public final class SanityState implements ForbiddenSubState {
                 continue;
             }
             RuleRuntime runtime = new RuleRuntime();
-            runtime.addAccumulated(Math.max(0f, item.getFloat(TAG_ACCUMULATED)));
+            float accumulated = item.getFloat(TAG_ACCUMULATED);
+            runtime.addAccumulated(Float.isFinite(accumulated) ? Math.max(0f, accumulated) : 0f);
             runtime.addThrottle(Math.max(0, item.getInt(TAG_THROTTLE)));
             if (!runtime.isIdle()) {
                 ruleStates.put(id, runtime);
@@ -968,8 +972,11 @@ public final class SanityState implements ForbiddenSubState {
                 continue;
             }
             FoodRuntime runtime = new FoodRuntime();
-            runtime.setWindow(item.getFloat(TAG_WINDOW_SAN), item.getInt(TAG_WINDOW_TICKS),
-                    item.getFloat(TAG_WINDOW_PROTECTION));
+            float windowSan = item.getFloat(TAG_WINDOW_SAN);
+            float windowProtection = item.getFloat(TAG_WINDOW_PROTECTION);
+            runtime.setWindow(Float.isFinite(windowSan) ? Math.max(0f, windowSan) : 0f,
+                    Math.max(0, item.getInt(TAG_WINDOW_TICKS)),
+                    Float.isFinite(windowProtection) ? Math.max(0f, windowProtection) : 0f);
             runtime.setChain(item.getInt(TAG_CHAIN), item.getLong(TAG_LAST_EAT));
             if (!runtime.isIdle()) {
                 foodStates.put(id, runtime);
@@ -1000,7 +1007,8 @@ public final class SanityState implements ForbiddenSubState {
         // 击杀恢复每日额度：缺键回哨兵/0（老存档升级后当天额度从满额起算，不凭空消耗）
         killRewardDay = tag.contains(TAG_KILL_REWARD_DAY)
                 ? Math.max(NO_DAY_YET, tag.getLong(TAG_KILL_REWARD_DAY)) : NO_DAY_YET;
-        killRewardSanToday = Math.max(0f, tag.getFloat(TAG_KILL_REWARD_SAN));
+        float storedKillReward = tag.getFloat(TAG_KILL_REWARD_SAN);
+        killRewardSanToday = Float.isFinite(storedKillReward) ? Math.max(0f, storedKillReward) : 0f;
         // 睡眠追踪与自然恢复进度：缺键一律回哨兵/0（老存档升级后从"未初始化"开始，不凭空补罚）
         lastSleepDay = tag.contains(TAG_LAST_SLEEP_DAY) ? Math.max(NO_DAY_YET, tag.getLong(TAG_LAST_SLEEP_DAY)) : NO_DAY_YET;
         punishedDay = tag.contains(TAG_PUNISHED_DAY) ? Math.max(NO_DAY_YET, tag.getLong(TAG_PUNISHED_DAY)) : NO_DAY_YET;

@@ -5,7 +5,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * Render-thread-owned allocator for graph transient textures. The backend owns GPU details while
@@ -39,7 +39,8 @@ public final class TransientTexturePool<T extends TransientTexturePool.Target> i
 
     private final Allocator<T> allocator;
     private final RenderThreadGuard threadGuard;
-    private final AtomicBoolean reloadRequested = new AtomicBoolean();
+    private final AtomicInteger reloadGeneration = new AtomicInteger();
+    private int appliedGeneration;
     private List<SlotSpec> layout = List.of();
     private Map<String, Integer> resourceSlots = Map.of();
     private Map<Integer, T> targets = Map.of();
@@ -63,11 +64,12 @@ public final class TransientTexturePool<T extends TransientTexturePool.Target> i
 
         List<SlotSpec> requested = createLayout(graph, viewportWidth, viewportHeight);
         Map<String, Integer> requestedResourceSlots = createResourceSlots(graph);
-        boolean reload = reloadRequested.get();
+        int generation = reloadGeneration.get();
+        boolean reload = generation != appliedGeneration;
         if (reload || !requested.equals(layout) || !requestedResourceSlots.equals(resourceSlots)) {
             replaceTargets(graph, requested, requestedResourceSlots);
         }
-        if (reload) reloadRequested.set(false);
+        if (reload) appliedGeneration = generation;
         return bindings;
     }
 
@@ -87,7 +89,7 @@ public final class TransientTexturePool<T extends TransientTexturePool.Target> i
 
     /** May be called from a resource-reload listener. Reallocation occurs on the next render pass. */
     public void requestReload() {
-        reloadRequested.set(true);
+        reloadGeneration.incrementAndGet();
     }
 
     @Override
@@ -128,8 +130,8 @@ public final class TransientTexturePool<T extends TransientTexturePool.Target> i
             long bytesPerSample = slot.descriptor().samples() * switch (slot.descriptor().format()) {
                 case R8 -> 1L;
                 case DEPTH16 -> 2L;
-                case RGBA8, DEPTH24, DEPTH32F -> 4L;
-                case RGBA16F -> 8L;
+                case RGBA8, DEPTH24, DEPTH32, DEPTH32F, DEPTH24_STENCIL8 -> 4L;
+                case RGBA16F, DEPTH32F_STENCIL8 -> 8L;
             };
             long maxPixels = MAX_POOL_BYTES / bytesPerSample;
             if ((long) slot.extent().width() > maxPixels / slot.extent().height()) {

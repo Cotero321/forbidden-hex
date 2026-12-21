@@ -36,7 +36,7 @@ public final class VisualBloomProbe {
 
     public static void registerShaders(RegisterShadersEvent event) {
         extractShader = blurShader = compositeShader = copyShader = null;
-        load(event, EXTRACT_ID, "Threshold", "Knee");
+        load(event, EXTRACT_ID, "Threshold", "Knee", "MaxLuminance");
         load(event, BLUR_ID, "Texel", "Direction");
         load(event, COMPOSITE_ID, "Intensity");
         load(event, COPY_ID);
@@ -114,6 +114,8 @@ public final class VisualBloomProbe {
     }
 
     private static VisualRenderGraph<VisualPipelineFrame> buildGraph() {
+        var full = VisualRenderGraph.TextureDescriptor.fullResolution(
+                VisualRenderGraph.PixelFormat.RGBA8, VisualRenderGraph.Filter.NEAREST);
         var half = VisualRenderGraph.TextureDescriptor.halfResolution(
                 VisualRenderGraph.PixelFormat.RGBA16F, VisualRenderGraph.Filter.LINEAR);
         // Measure only the positive contribution of this batch. The host scene is never cleared
@@ -121,7 +123,7 @@ public final class VisualBloomProbe {
         String scene = VisualRenderGraph.HOST_SURFACE;
         return VisualRenderGraph.<VisualPipelineFrame>builder()
                 .resource(scene, VisualRenderGraph.ResourceKind.EXTERNAL)
-                .texture("before_effects", VisualRenderGraph.ResourceKind.TRANSIENT, half)
+                .texture("before_effects", VisualRenderGraph.ResourceKind.TRANSIENT, full)
                 .texture("bloom_extract", VisualRenderGraph.ResourceKind.TRANSIENT, half)
                 .texture("bloom_horizontal", VisualRenderGraph.ResourceKind.TRANSIENT, half)
                 .texture("bloom_vertical", VisualRenderGraph.ResourceKind.TRANSIENT, half)
@@ -133,6 +135,7 @@ public final class VisualBloomProbe {
                 .pass("extract", pass -> {
                     uniform(extractShader, "Threshold").set(.08f);
                     uniform(extractShader, "Knee").set(.04f);
+                    uniform(extractShader, "MaxLuminance").set(16f);
                     FullscreenPass.draw(extractShader, pass, List.of(scene, "before_effects"),
                             FullscreenPass.BlendMode.REPLACE);
                 }, VisualRenderGraph.ResourceUse.read(scene), VisualRenderGraph.ResourceUse.read("before_effects"),

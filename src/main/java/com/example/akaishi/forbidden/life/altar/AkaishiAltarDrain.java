@@ -6,6 +6,8 @@ import com.example.akaishi.config.ModConfig;
 import com.example.akaishi.forbidden.effect.AkaishiDrainHooks;
 import com.example.akaishi.effect.ScreenFlashS2C;
 import com.example.akaishi.forbidden.sound.AkaishiForbiddenSounds;
+import com.example.akaishi.forbidden.sound.composer.ModSoundRouter;
+import com.example.akaishi.forbidden.sound.composer.WorldAndUiAudioComposer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Registry;
 import net.minecraft.core.particles.ParticleTypes;
@@ -60,6 +62,10 @@ public final class AkaishiAltarDrain {
     /** 被吸玩家 → 上次反馈的游戏刻（节流用，并发安全） */
     private static final Map<UUID, Long> LAST_WARN = new ConcurrentHashMap<>();
 
+    public static void clearServerState() {
+        LAST_WARN.clear();
+    }
+
     private AkaishiAltarDrain() {
     }
 
@@ -112,8 +118,10 @@ public final class AkaishiAltarDrain {
         if (total > 0L) {
             // 低语音效变调：每次吸取随机微调音调，避免机械重复感（D159）
             if (host.allowDrainSound(level.getGameTime())) {
-                level.playSound(null, cx, cy, cz, AkaishiForbiddenSounds.UNNAMEABLE_WHISPER.get(), SoundSource.BLOCKS,
-                        0.8F, 0.55F + level.random.nextFloat() * 0.25F);
+                ModSoundRouter.broadcast(level, WorldAndUiAudioComposer.altarWhisper(
+                        AkaishiForbiddenSounds.UNNAMEABLE_WHISPER.get(),
+                        new net.minecraft.world.phys.Vec3(cx, cy, cz),
+                        0.8F, 0.55F + level.random.nextFloat() * 0.25F));
             }
             cleanWarnTable(level.getGameTime());
         }

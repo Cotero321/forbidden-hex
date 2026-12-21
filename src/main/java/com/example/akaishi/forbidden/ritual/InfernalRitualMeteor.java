@@ -48,6 +48,11 @@ public final class InfernalRitualMeteor {
     private record Descent(BlockPos core, BlockPos stone, int second, long tick) {}
     private static final java.util.Map<Display.BlockDisplay, Descent> FALLING = new java.util.WeakHashMap<>();
     private static final ThreadLocal<Strike> CURRENT = new ThreadLocal<>();
+
+    static void clearServerState() {
+        FALLING.clear();
+        CURRENT.remove();
+    }
     private static final BlockParticleOption ROCK = new BlockParticleOption(ParticleTypes.BLOCK, Blocks.MAGMA_BLOCK.defaultBlockState());
 
     private InfernalRitualMeteor() {}
@@ -104,7 +109,9 @@ public final class InfernalRitualMeteor {
         double height = 2 + 2 * (4 - Math.min(4, second));
         level.sendParticles(ROCK, center.x, center.y + height, center.z, 14, .35, .42, .35, .025);
         level.sendParticles(ParticleTypes.LARGE_SMOKE, center.x, center.y + height + .7, center.z, 8, .18, .6, .18, .02);
-        level.playSound(null, stone, SoundEvents.BASALT_BREAK, SoundSource.BLOCKS, 1.5f, .65f + second * .08f);
+        com.example.akaishi.forbidden.sound.composer.ModSoundRouter.broadcast(level,
+                com.example.akaishi.forbidden.sound.composer.WorldAndUiAudioComposer.ritualCue(
+                        SoundEvents.BASALT_BREAK, stone, 1.5f, .65f + second * .08f, true));
     }
 
     @SubscribeEvent public static void falling(TickEvent.LevelTickEvent event) {

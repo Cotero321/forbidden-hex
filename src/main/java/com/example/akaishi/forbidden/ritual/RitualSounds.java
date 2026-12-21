@@ -2,9 +2,10 @@ package com.example.akaishi.forbidden.ritual;
 
 import com.example.akaishi.forbidden.ritual.data.RitualDefinition;
 import com.example.akaishi.forbidden.sound.AkaishiForbiddenSounds;
+import com.example.akaishi.forbidden.sound.composer.ModSoundRouter;
+import com.example.akaishi.forbidden.sound.composer.WorldAndUiAudioComposer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundSource;
 
 /** Server-only, one-shot Foley for committed ritual stages and failed/aborted runs. */
 final class RitualSounds {
@@ -20,12 +21,12 @@ final class RitualSounds {
             default -> null;
         };
         if (event != null) {
-            level.playSound(null, core, event.get(), SoundSource.BLOCKS, 0.65F, 1.0F);
+            ModSoundRouter.broadcast(level, WorldAndUiAudioComposer.ritual(event.get(), core, false));
         }
     }
 
     static void backlash(ServerLevel level, BlockPos core) {
-        level.playSound(null, core, AkaishiForbiddenSounds.RITUAL_BACKLASH.get(),
-                SoundSource.BLOCKS, 0.7F, 1.0F);
+        ModSoundRouter.broadcast(level, WorldAndUiAudioComposer.ritual(
+                AkaishiForbiddenSounds.RITUAL_BACKLASH.get(), core, true));
     }
 }

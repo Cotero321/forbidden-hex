@@ -695,6 +695,19 @@ public final class AncientStatuses {
         if (event.getLevel() instanceof ServerLevel && event.getEntity() instanceof LivingEntity entity) clear(entity);
     }
 
+    @SubscribeEvent
+    public static void unloadLevel(net.minecraftforge.event.level.LevelEvent.Unload event) {
+        if (event.getLevel() instanceof ServerLevel level) {
+            DELAYED.remove(level);
+        }
+    }
+
+    static void clearServerState() {
+        DELAYED.clear();
+        STATES.clear();
+        secondary = false;
+    }
+
     private static void clear(LivingEntity entity) {
         var status = STATES.remove(entity);
         if (status == null) return;

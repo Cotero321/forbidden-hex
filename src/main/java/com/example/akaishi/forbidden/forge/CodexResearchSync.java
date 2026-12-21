@@ -29,6 +29,10 @@ import java.util.function.Consumer;
 public final class CodexResearchSync {
     private static final ResourceLocation CHANNEL = new ResourceLocation(AkaishiMod.MOD_ID, "codex_research_v8");
     private static final Map<ServerPlayer, Snapshot> LAST = new WeakHashMap<>();
+
+    static void clearServerState() {
+        LAST.clear();
+    }
     private static final List<String> WORDS = ReworkWordCatalog.all().stream().map(ReworkWordCatalog.Word::id).toList();
 
     public record Progress(CodexNodeState state, int stage, float understood, boolean canStudy, int visibleStages,
@@ -44,7 +48,8 @@ public final class CodexResearchSync {
     static void register() {
         CodexReadingProgress.register();
         NetworkManager.registerReceiver(NetworkManager.Side.C2S, CHANNEL, (buffer, context) -> {
-            if (buffer.readableBytes() != 3) {
+            int bytes = buffer.readableBytes();
+            if (bytes != 3 && bytes != 5) {
                 return;
             }
             boolean read = buffer.readBoolean();

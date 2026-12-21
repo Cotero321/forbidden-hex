@@ -499,7 +499,10 @@ public final class WitheredRemnantEntity extends AbstractVillager implements Geo
                         boolean weapon = getMainHandItem().getItem() instanceof SwordItem
                                 || getMainHandItem().getItem() instanceof AxeItem
                                 || getMainHandItem().getItem() instanceof TridentItem;
-                        playSound(weapon ? SoundEvents.PLAYER_ATTACK_SWEEP : SoundEvents.PLAYER_ATTACK_WEAK, 0.8F, 1.0F);
+                        com.example.akaishi.forbidden.sound.composer.ModSoundRouter.broadcast(level(),
+                                com.example.akaishi.forbidden.sound.composer.EntityCombatAudioComposer.mobAttack(
+                                        weapon ? SoundEvents.PLAYER_ATTACK_SWEEP : SoundEvents.PLAYER_ATTACK_WEAK,
+                                        net.minecraft.sounds.SoundSource.NEUTRAL, position(), 0.8F, 1.0F));
                     }
                     attackTarget = null;
                 }

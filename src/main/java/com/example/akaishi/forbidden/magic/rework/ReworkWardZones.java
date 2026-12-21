@@ -64,6 +64,10 @@ public final class ReworkWardZones {
         }
     }
     private static final Map<UUID, Zone> ZONES = new LinkedHashMap<>();
+
+    static void clearServerState() {
+        ZONES.clear();
+    }
     private ReworkWardZones() {}
 
     public static Zone zone(UUID owner) { return ZONES.get(owner); }

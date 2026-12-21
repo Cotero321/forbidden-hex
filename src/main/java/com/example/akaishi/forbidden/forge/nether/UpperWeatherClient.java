@@ -271,8 +271,10 @@ public final class UpperWeatherClient {
                         px, hit.getY() + height + .04, pz, 0, .015, 0);
                 if (i == 0 && tick % 24 == 0) {
                     boolean covered = !UpperWeather.exposed(level, pos);
-                    level.playLocalSound(px, hit.getY() + 1, pz, covered ? SoundEvents.WEATHER_RAIN_ABOVE : SoundEvents.WEATHER_RAIN,
-                            SoundSource.WEATHER, covered ? .19f : .33f, .72f, false);
+                    com.example.akaishi.forbidden.forge.magic.sound.SpellSoundHandler.INSTANCE.playPlan(
+                            com.example.akaishi.forbidden.sound.composer.WorldAndUiAudioComposer.weatherLocal(
+                                    covered ? SoundEvents.WEATHER_RAIN_ABOVE : SoundEvents.WEATHER_RAIN,
+                                    new Vec3(px, hit.getY() + 1, pz), covered ? .19f : .33f, .72f));
                 }
             }
         }

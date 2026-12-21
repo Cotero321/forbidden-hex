@@ -101,10 +101,11 @@ public final class AgaitolosScaling {
         }
         int inThroneHall = ThroneHallArena.countPresentPlayers(level, boss);
         if (inThroneHall >= 0) return clampPlayerCount(inThroneHall);
-        double radiusSqr = FALLBACK_PLAYER_RADIUS * FALLBACK_PLAYER_RADIUS;
+        double radius = com.example.akaishi.config.BossConfig.INSTANCE.agaitolosFallbackPlayerRadius;
+        double radiusSqr = radius * radius;
         int count = 0;
         // 包围盒粗筛（方盒）+ 球半径精筛：与 AgaitolosEntity#knockbackNearbyPlayers 等既有查询同一手法
-        for (Player player : level.getEntitiesOfClass(Player.class, boss.getBoundingBox().inflate(FALLBACK_PLAYER_RADIUS))) {
+        for (Player player : level.getEntitiesOfClass(Player.class, boss.getBoundingBox().inflate(radius))) {
             if (isParticipant(player) && player.distanceToSqr(boss) <= radiusSqr) {
                 count++;
             }
@@ -121,17 +122,20 @@ public final class AgaitolosScaling {
 
     /** 玩家数下界保护：至少 1、至多 {@link #MAX_SCALED_PLAYERS}（负值/0 一律回退 1，防坏数据把血量算成 0） */
     public static int clampPlayerCount(int rawPlayers) {
-        return Math.max(1, Math.min(MAX_SCALED_PLAYERS, rawPlayers));
+        int cap = Math.max(1, com.example.akaishi.config.BossConfig.INSTANCE.agaitolosMaxScaledPlayers);
+        return Math.max(1, Math.min(cap, rawPlayers));
     }
 
-    /** 固定数值伤害缩放系数：{@code 1 + 0.15 × (n − 1)} */
+    /** 固定数值伤害缩放系数：{@code 1 + damagePerExtraPlayer × (n − 1)} */
     public static double damageScale(int players) {
-        return 1.0D + DAMAGE_PER_EXTRA_PLAYER * (clampPlayerCount(players) - 1);
+        return 1.0D + com.example.akaishi.config.BossConfig.INSTANCE.agaitolosDamagePerExtraPlayer
+                * (clampPlayerCount(players) - 1);
     }
 
-    /** 召唤物属性缩放系数：{@code 1 + 0.30 × (n − 1)}。 */
+    /** 召唤物属性缩放系数：{@code 1 + minionAttrPerExtraPlayer × (n − 1)}。 */
     public static double minionAttributeScale(int players) {
-        return 1.0D + MINION_ATTR_PER_EXTRA_PLAYER * (clampPlayerCount(players) - 1);
+        return 1.0D + com.example.akaishi.config.BossConfig.INSTANCE.agaitolosMinionAttrPerExtraPlayer
+                * (clampPlayerCount(players) - 1);
     }
 
     /**

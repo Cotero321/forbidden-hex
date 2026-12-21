@@ -49,7 +49,10 @@ public final class VisualRenderGraph<C> {
         RGBA16F(false),
         DEPTH16(true),
         DEPTH24(true),
-        DEPTH32F(true);
+        DEPTH32(true),
+        DEPTH32F(true),
+        DEPTH24_STENCIL8(true),
+        DEPTH32F_STENCIL8(true);
 
         private final boolean depth;
 

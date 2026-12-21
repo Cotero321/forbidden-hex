@@ -69,6 +69,7 @@ public final class ForbiddenHexJeiPlugin implements IModPlugin {
 
     @Override
     public void onRuntimeAvailable(IJeiRuntime runtime) {
+        if (identification != null) onRuntimeUnavailable();
         identification = new JeiIdentification(runtime);
         MinecraftForge.EVENT_BUS.register(this);
     }

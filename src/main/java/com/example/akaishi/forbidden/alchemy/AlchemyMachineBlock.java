@@ -95,7 +95,9 @@ public final class AlchemyMachineBlock extends BaseEntityBlock {
             if (!level.isClientSide && machine.fillWater(amount, true) == amount) {
                 machine.fillWater(amount, false);
                 player.setItemInHand(hand, ItemUtils.createFilledResult(stack, player, new ItemStack(bucket ? Items.BUCKET : Items.GLASS_BOTTLE)));
-                level.playSound(null, pos, net.minecraft.sounds.SoundEvents.BOTTLE_EMPTY, net.minecraft.sounds.SoundSource.BLOCKS, 0.7F, 1F);
+                com.example.akaishi.forbidden.sound.composer.ModSoundRouter.broadcast(level,
+                        com.example.akaishi.forbidden.sound.composer.WorldAndUiAudioComposer.blockInteraction(
+                                net.minecraft.sounds.SoundEvents.BOTTLE_EMPTY, pos, 0.7F, 1.0F));
             }
             return InteractionResult.sidedSuccess(level.isClientSide);
         }

@@ -65,10 +65,22 @@ final class AncientSiphonVisual implements AncientFxDirector.GraphEffect {
     }
 
     @Override public void render(ClientLevel level, VisualPipelineFrame frame, AncientPass pass) {
-        pass.facets(out -> render(level, frame, out));
+        NodeCapture node = new NodeCapture();
+        pass.facets(out -> render(level, frame, out, node));
+        if (node.ready) {
+            SpellLightNodes.paint(pass.context(), SpellLightNodes.Style.NODE, frame.poseStack(),
+                    node.offset, frame.camera().rotation(), node.size, .72f, node.alpha, SIPHON);
+        }
     }
 
-    private void render(ClientLevel level, VisualPipelineFrame frame, EnergyGeometry.Sink out) {
+    private static final class NodeCapture {
+        boolean ready;
+        Vec3 offset;
+        float size;
+        float alpha;
+    }
+
+    private void render(ClientLevel level, VisualPipelineFrame frame, EnergyGeometry.Sink out, NodeCapture node) {
         if (pulse == null || held == null || !(level.getEntity(pulse.casterId()) instanceof LivingEntity caster)
                 || caster.getItemInHand(pulse.hand()) != held
                 || !(level.getEntity(pulse.targetId()) instanceof LivingEntity victim)) return;
@@ -104,109 +116,116 @@ final class AncientSiphonVisual implements AncientFxDirector.GraphEffect {
         double sag = Math.min(.22, length * .048);
         double bend = Math.min(1, length * .52);
         Vec3 offset = extract.subtract(camera);
-        pose.translate(offset.x, offset.y, offset.z);
-        EnergyGeometry.Sink geometry = out;
-        int slices = Math.min(detail <= .5f ? 12 : 24, Math.max(detail <= .5f ? 6 : 12, Mth.ceil(length / .43)));
-        Vec3 prev = Vec3.ZERO;
-        for (int i = 1; i <= slices; i++) {
-            double u0 = (i - 1d) / slices, u = (double) i / slices;
-            Vec3 position = path(span, side, normal, sag, bend, clock, u);
-            band(geometry, pose, prev, position, side, normal,
-                    width(u0), width(u), alpha * .58f, TETHER);
-            if (detail > .5f && bend > .24) {
-                Vec3 p0 = prev.add(helix(side, normal, clock, u0, bend));
-                Vec3 p1 = position.add(helix(side, normal, clock, u, bend));
-                band(geometry, pose, p0, p1, side, normal, .013f, .013f, alpha * .40f, SEAM);
-            }
-            prev = position;
-        }
-        // Only the neutral tether survives a stop, an early renewal, or a pulse absorbed in full.
-        boolean drained = stop == Long.MAX_VALUE && age >= 0 && now < expiry() && (pulse.flags() & 1) != 0;
-        float reach = Mth.clamp((float) length / 1.35f, .28f, 1);
-        float gathering = drained ? FxEnvelope.env(age, .8f, .35f, 3f) * alpha : 0;
-        AncientInlay inlay = AncientInlay.local(out, pose.last().pose(), detail);
-        AncientSplinters.calyx(inlay, axis, side, normal, clock, reach, alpha, gathering);
-        if (!drained) return;
-        float trip = Mth.clamp((float) (pulse.a().distanceTo(pulse.b()) / .76), 4.6f, 12f);
-        float travel = age - 1;
-        if (gathering > .02f) {
-            float radius = Mth.lerp(FxEnvelope.smooth(age / 4), .28f, .09f) * reach;
-            arcs(geometry, pose, axis, Vec3.ZERO, radius, 18 + age * 8, SIPHON, gathering * .85f);
-        }
-        Vec3 head = null;
-        Vec3 heading = axis;
-        float headScale = 0;
-        // Extinguish the travelling light before the tip, leaving the receipt to the heal event.
-        float arrival = FxEnvelope.smooth((trip - travel) / 1.45f);
-        float packetAlpha = alpha * (.65f + .35f * FxEnvelope.smooth(travel / 1.6f)) * arrival;
-        if (travel >= 0 && travel < trip) {
-            double u = .025 + .975 * travel / trip;
-            int samples = detail <= .5f ? 2 : 3;
-            for (int i = 0; i < samples; i++) {
-                double at = u - i * .21 * reach / length;
-                if (at <= 0) break;
-                float tail = 1 - i * .25f;
-                Vec3 p = path(span, side, normal, sag, bend, clock, at);
-                Vec3 direction = path(span, side, normal, sag, bend, clock, Math.min(1, at + .02))
-                        .subtract(path(span, side, normal, sag, bend, clock, Math.max(0, at - .02))).normalize();
-                if (i == 0) {
-                    head = p;
-                    heading = direction;
-                    headScale = reach * (.56f + .44f * FxEnvelope.smooth(travel / 1.4f))
-                            * (.26f + .74f * arrival);
-                    continue;
+        pose.pushPose();
+        try {
+            pose.translate(offset.x, offset.y, offset.z);
+            EnergyGeometry.Sink geometry = out;
+            int slices = Math.min(detail <= .5f ? 12 : 24, Math.max(detail <= .5f ? 6 : 12, Mth.ceil(length / .43)));
+            Vec3 prev = Vec3.ZERO;
+            for (int i = 1; i <= slices; i++) {
+                double u0 = (i - 1d) / slices, u = (double) i / slices;
+                Vec3 position = path(span, side, normal, sag, bend, clock, u);
+                band(geometry, pose, prev, position, side, normal,
+                        width(u0), width(u), alpha * .58f, TETHER);
+                if (detail > .5f && bend > .24) {
+                    Vec3 p0 = prev.add(helix(side, normal, clock, u0, bend));
+                    Vec3 p1 = position.add(helix(side, normal, clock, u, bend));
+                    band(geometry, pose, p0, p1, side, normal, .013f, .013f, alpha * .40f, SEAM);
                 }
-                gem(geometry, pose, p, direction, (.079f - i * .017f) * tail * reach,
-                        (.185f - i * .045f) * reach,
-                        packetAlpha * tail);
+                prev = position;
             }
-        }
-        // A receiving glint means health actually increased; full health and cancelled healing get the drain alone.
-        float received = travel - trip;
-        if (pulse.p1() > 0 && received >= 0) {
-            float recover = FxEnvelope.env(received, .5f, .85f, 3.1f) * alpha;
-            if (recover > .02f) {
-                float close = FxEnvelope.smooth(received / 3.5f);
-                Vec3 clasp = span.subtract(axis.scale((.16 - .13 * close) * reach));
-                float distance = (float) offset.add(clasp).length();
-                float size = Math.min(.28f * reach, distance * .117f);
-                float unfold = FxEnvelope.smooth(received / 1.6f);
-                AncientSplinters.bloom(inlay, clasp, size, unfold, recover);
-                var sprout = out;
-                pose.pushPose();
-                pose.translate(clasp.x, clasp.y, clasp.z);
-                pose.mulPose(frame.camera().rotation());
-                for (int sign = -1; sign <= 1; sign += 2) {
+            // Only the neutral tether survives a stop, an early renewal, or a pulse absorbed in full.
+            boolean drained = stop == Long.MAX_VALUE && age >= 0 && now < expiry() && (pulse.flags() & 1) != 0;
+            float reach = Mth.clamp((float) length / 1.35f, .28f, 1);
+            float gathering = drained ? FxEnvelope.env(age, .8f, .35f, 3f) * alpha : 0;
+            AncientInlay inlay = AncientInlay.local(out, pose.last().pose(), detail);
+            AncientSplinters.calyx(inlay, axis, side, normal, clock, reach, alpha, gathering);
+            if (!drained) return;
+            float trip = Mth.clamp((float) (pulse.a().distanceTo(pulse.b()) / .76), 4.6f, 12f);
+            float travel = age - 1;
+            if (gathering > .02f) {
+                float radius = Mth.lerp(FxEnvelope.smooth(age / 4), .28f, .09f) * reach;
+                arcs(geometry, pose, axis, Vec3.ZERO, radius, 18 + age * 8, SIPHON, gathering * .85f);
+            }
+            Vec3 head = null;
+            Vec3 heading = axis;
+            float headScale = 0;
+            // Extinguish the travelling light before the tip, leaving the receipt to the heal event.
+            float arrival = FxEnvelope.smooth((trip - travel) / 1.45f);
+            float packetAlpha = alpha * (.65f + .35f * FxEnvelope.smooth(travel / 1.6f)) * arrival;
+            if (travel >= 0 && travel < trip) {
+                double u = .025 + .975 * travel / trip;
+                int samples = detail <= .5f ? 2 : 3;
+                for (int i = 0; i < samples; i++) {
+                    double at = u - i * .21 * reach / length;
+                    if (at <= 0) break;
+                    float tail = 1 - i * .25f;
+                    Vec3 p = path(span, side, normal, sag, bend, clock, at);
+                    Vec3 direction = path(span, side, normal, sag, bend, clock, Math.min(1, at + .02))
+                            .subtract(path(span, side, normal, sag, bend, clock, Math.max(0, at - .02))).normalize();
+                    if (i == 0) {
+                        head = p;
+                        heading = direction;
+                        headScale = reach * (.56f + .44f * FxEnvelope.smooth(travel / 1.4f))
+                                * (.26f + .74f * arrival);
+                        continue;
+                    }
+                    gem(geometry, pose, p, direction, (.079f - i * .017f) * tail * reach,
+                            (.185f - i * .045f) * reach,
+                            packetAlpha * tail);
+                }
+            }
+            // A receiving glint means health actually increased; full health and cancelled healing get the drain alone.
+            float received = travel - trip;
+            if (pulse.p1() > 0 && received >= 0) {
+                float recover = FxEnvelope.env(received, .5f, .85f, 3.1f) * alpha;
+                if (recover > .02f) {
+                    float close = FxEnvelope.smooth(received / 3.5f);
+                    Vec3 clasp = span.subtract(axis.scale((.16 - .13 * close) * reach));
+                    float distance = (float) offset.add(clasp).length();
+                    float size = Math.min(.28f * reach, distance * .117f);
+                    float unfold = FxEnvelope.smooth(received / 1.6f);
+                    AncientSplinters.bloom(inlay, clasp, size, unfold, recover);
+                    var sprout = out;
                     pose.pushPose();
-                    pose.translate(sign * size * (.18 + .48 * unfold), size * (.11 + .47 * close), 0);
-                    pose.mulPose(new Quaternionf().rotateZ(1.5708f - sign * (.38f + 1.02f * unfold)));
-                    pose.scale(1, sign * (.45f + .46f * unfold), 1);
-                    AncientPrism.SPRIG.stamp(sprout, pose.last().pose(), size, recover, RETURN);
+                    pose.translate(clasp.x, clasp.y, clasp.z);
+                    pose.mulPose(frame.camera().rotation());
+                    for (int sign = -1; sign <= 1; sign += 2) {
+                        pose.pushPose();
+                        pose.translate(sign * size * (.18 + .48 * unfold), size * (.11 + .47 * close), 0);
+                        pose.mulPose(new Quaternionf().rotateZ(1.5708f - sign * (.38f + 1.02f * unfold)));
+                        pose.scale(1, sign * (.45f + .46f * unfold), 1);
+                        AncientPrism.SPRIG.stamp(sprout, pose.last().pose(), size, recover, RETURN);
+                        pose.popPose();
+                    }
+                    AncientPrism.STAR.stamp(sprout, pose.last().pose(), size * (1 - .71f * close), recover, 0xFFF299);
                     pose.popPose();
                 }
-                AncientPrism.STAR.stamp(sprout, pose.last().pose(), size * (1 - .71f * close), recover, 0xFFF299);
-                pose.popPose();
             }
-        }
-        if (head != null && packetAlpha > .02f) {
-            float size = Math.min(.214f * headScale, (float) offset.add(head).length() * .092f);
-            AncientSplinters.seed(inlay, head, heading, size, packetAlpha, travel);
-            // Project the actual path tangent for the drop. End-on it becomes a compact seed.
-            pose.pushPose();
-            pose.translate(head.x, head.y, head.z);
-            var at = pose.last().pose();
-            float dx = (float) (heading.x * at.m00() + heading.y * at.m10() + heading.z * at.m20());
-            float dy = (float) (heading.x * at.m01() + heading.y * at.m11() + heading.z * at.m21());
-            float sideOn = FxEnvelope.smooth((dx * dx + dy * dy) * 3);
-            pose.mulPose(frame.camera().rotation());
-            pose.mulPose(new Quaternionf().rotateZ((float) Math.atan2(dy, dx)));
-            pose.scale(.62f + .63f * sideOn, 1, 1);
-            var drop = out;
-            AncientPrism.PETAL.stamp(drop, pose.last().pose(), size, packetAlpha, SIPHON);
-            AncientPrism.STAR.stamp(drop, pose.last().pose(), size * (.74f - .39f * sideOn), packetAlpha, 0xFFFFB4);
+            if (head != null && packetAlpha > .02f) {
+                float size = Math.min(.214f * headScale, (float) offset.add(head).length() * .092f);
+                AncientSplinters.seed(inlay, head, heading, size, packetAlpha, travel);
+                // Project the actual path tangent for the drop. End-on it becomes a compact seed.
+                pose.pushPose();
+                pose.translate(head.x, head.y, head.z);
+                var at = pose.last().pose();
+                float dx = (float) (heading.x * at.m00() + heading.y * at.m10() + heading.z * at.m20());
+                float dy = (float) (heading.x * at.m01() + heading.y * at.m11() + heading.z * at.m21());
+                float sideOn = FxEnvelope.smooth((dx * dx + dy * dy) * 3);
+                pose.mulPose(frame.camera().rotation());
+                pose.mulPose(new Quaternionf().rotateZ((float) Math.atan2(dy, dx)));
+                pose.scale(.62f + .63f * sideOn, 1, 1);
+                var drop = out;
+                AncientPrism.PETAL.stamp(drop, pose.last().pose(), size, packetAlpha, SIPHON);
+                AncientPrism.STAR.stamp(drop, pose.last().pose(), size * (.74f - .39f * sideOn), packetAlpha, 0xFFFFB4);
+                pose.popPose();
+                node.ready = true;
+                node.offset = offset.add(head);
+                node.size = size * .62f;
+                node.alpha = packetAlpha;
+            }
+        } finally {
             pose.popPose();
-            SpellLightNodes.paint(this, SpellLightNodes.Style.NODE, pose,
-                    head, frame.camera().rotation(), size * .62f, .72f, packetAlpha, SIPHON);
         }
     }
 

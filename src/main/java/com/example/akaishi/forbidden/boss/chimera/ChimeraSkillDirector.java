@@ -262,25 +262,29 @@ public final class ChimeraSkillDirector {
             melee(chimera, head, target);
         } else if (action == Action.WOLF_EMPOWER) {
             chimera.applyWolfEmpowerment();
-            level.playSound(null, chimera.headPosition(head).x, chimera.headPosition(head).y, chimera.headPosition(head).z,
-                    SoundEvents.WOLF_GROWL, SoundSource.HOSTILE, 1.0F, 1.0F);
+            com.example.akaishi.forbidden.sound.composer.ModSoundRouter.broadcast(level,
+                    com.example.akaishi.forbidden.sound.composer.BossAudioComposer.compose(
+                            SoundEvents.WOLF_GROWL, chimera.headPosition(head), 1.0F, 1.0F));
         } else if (action == Action.DRAGON_SHIELD) {
             chimera.applyDragonShield();
-            level.playSound(null, chimera.headPosition(head).x, chimera.headPosition(head).y, chimera.headPosition(head).z,
-                    SoundEvents.SHIELD_BLOCK, SoundSource.HOSTILE, 1.0F, 0.85F);
+            com.example.akaishi.forbidden.sound.composer.ModSoundRouter.broadcast(level,
+                    com.example.akaishi.forbidden.sound.composer.BossAudioComposer.compose(
+                            SoundEvents.SHIELD_BLOCK, chimera.headPosition(head), 1.0F, 0.85F));
         } else if (action == Action.BIRD_CHANT) {
             chimera.applyBirdChant();
-            level.playSound(null, chimera.headPosition(head).x, chimera.headPosition(head).y, chimera.headPosition(head).z,
-                    SoundEvents.PARROT_AMBIENT, SoundSource.HOSTILE, 1.0F, 1.0F);
+            com.example.akaishi.forbidden.sound.composer.ModSoundRouter.broadcast(level,
+                    com.example.akaishi.forbidden.sound.composer.BossAudioComposer.compose(
+                            SoundEvents.PARROT_AMBIENT, chimera.headPosition(head), 1.0F, 1.0F));
         } else if (action == Action.BIRD_SONIC) {
             sonic(chimera);
         } else if ((action == Action.WOLF_ORB || action == Action.BIRD_ORB)
                 && chimera.hasLineOfSight(target) && chimera.distanceToSqr(target) <= 576D) {
             MagicOrb orb = MagicOrb.create(chimera, target, head);
             if (level.addFreshEntity(orb)) {
-                level.playSound(null, orb.getX(), orb.getY(), orb.getZ(),
-                        orb.isExplosive() ? SoundEvents.FIRECHARGE_USE : SoundEvents.SNOWBALL_THROW,
-                        SoundSource.HOSTILE, 0.8F, 1.0F);
+                com.example.akaishi.forbidden.sound.composer.ModSoundRouter.broadcast(level,
+                        com.example.akaishi.forbidden.sound.composer.BossAudioComposer.compose(
+                                orb.isExplosive() ? SoundEvents.FIRECHARGE_USE : SoundEvents.SNOWBALL_THROW,
+                                orb.position(), 0.8F, 1.0F));
             }
         }
         if (remaining == 0 && actionRevisions[index] == revision) finish(chimera, head);
@@ -635,8 +639,9 @@ public final class ChimeraSkillDirector {
             if (!(level() instanceof ServerLevel server)) return;
             if (!(getOwner() instanceof LivingEntity owner) || !owner.isAlive()) return;
             if (isExplosive() && !isReflected()) {
-                server.playSound(null, origin.x, origin.y, origin.z, SoundEvents.GENERIC_EXPLODE,
-                        SoundSource.HOSTILE, 0.8F, 1.0F);
+                com.example.akaishi.forbidden.sound.composer.ModSoundRouter.broadcast(server,
+                        com.example.akaishi.forbidden.sound.composer.BossAudioComposer.compose(
+                                SoundEvents.GENERIC_EXPLODE, origin, 0.8F, 1.0F));
             } else {
                 ChimeraSounds.play(server, origin, AkaishiForbiddenSounds.CHIMERA_SFX_ORB_IMPACT);
             }

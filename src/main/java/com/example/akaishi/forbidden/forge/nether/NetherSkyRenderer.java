@@ -183,7 +183,7 @@ public final class NetherSkyRenderer extends DimensionSpecialEffects.NetherEffec
         var renderer = new NetherSkyRenderer();
         event.register(BuiltinDimensionTypes.NETHER_EFFECTS, renderer);
         event.register(EmberGate.EMBER.location(), renderer.emberEffects);
-        PostComposite.register(LAYER, renderer);
+        PostComposite.register(LAYER, PostComposite.Phase.SKY, renderer);
         MinecraftForge.EVENT_BUS.addListener(renderer::afterSky);
         MinecraftForge.EVENT_BUS.addListener(renderer::fogColor);
         MinecraftForge.EVENT_BUS.addListener(renderer::fogDistance);

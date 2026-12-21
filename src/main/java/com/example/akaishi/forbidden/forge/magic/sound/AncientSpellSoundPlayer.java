@@ -6,6 +6,7 @@ import com.example.akaishi.forbidden.magic.ancient.AncientSpellFx;
 import com.example.akaishi.forbidden.magic.ancient.AncientStatusFx;
 import com.example.akaishi.forbidden.magic.ancient.AncientStrikeFx;
 import com.example.akaishi.forbidden.sound.AncientSpellSoundCatalog;
+import com.example.akaishi.forbidden.sound.composer.AncientSpellAudioComposer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.world.phys.Vec3;
@@ -47,7 +48,8 @@ public final class AncientSpellSoundPlayer {
         for (Playback playback : playbacks) {
             if (playback.cue().equals("mirror_open") && !ONCE.add("mirror_open:" + event.instance())) continue;
             if (admit(playback.cue(), playback.position(), event.worldTick(), event.phase())) {
-                SpellSoundHandler.INSTANCE.playAncientCue(playback.cue(), playback.position());
+                SpellSoundHandler.INSTANCE.playPlan(
+                        AncientSpellAudioComposer.compose(playback.cue(), playback.position(), event.phase()));
             }
         }
     }

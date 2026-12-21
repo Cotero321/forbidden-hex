@@ -113,6 +113,11 @@ public final class ReworkPlacements {
     private static final Vec3 UP = new Vec3(0, 1, 0);
     private static final Map<UUID, List<Cast>> ACTIVE = new HashMap<>();
     private static final Map<UUID, Cast> WINDUP = new HashMap<>();
+
+    static void clearServerState() {
+        ACTIVE.clear();
+        WINDUP.clear();
+    }
     private ReworkPlacements() {}
 
     public static boolean castFromHand(ServerPlayer caster, InteractionHand hand, long intent, ReworkPlanCompiler.Request input,

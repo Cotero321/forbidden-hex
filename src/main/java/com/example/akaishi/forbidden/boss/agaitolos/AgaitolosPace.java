@@ -54,9 +54,9 @@ public final class AgaitolosPace {
     public static double moveSpeed(AgaitolosPhase phase) {
         switch (phase) {
             case PHASE_2:
-                return PHASE_2_MOVE_SPEED;
+                return com.example.akaishi.config.BossConfig.INSTANCE.agaitolosPhase2MoveSpeed;
             case PHASE_3:
-                return PHASE_3_MOVE_SPEED;
+                return com.example.akaishi.config.BossConfig.INSTANCE.agaitolosPhase3MoveSpeed;
             default:
                 // PHASE_1 与 RESPAWN：基准 1.0
                 return PHASE_1_MOVE_SPEED;
@@ -77,9 +77,9 @@ public final class AgaitolosPace {
     public static double cooldownScale(AgaitolosPhase phase) {
         switch (phase) {
             case PHASE_2:
-                return PHASE_2_COOLDOWN_SCALE;
+                return com.example.akaishi.config.BossConfig.INSTANCE.agaitolosPhase2CooldownScale;
             case PHASE_3:
-                return PHASE_3_COOLDOWN_SCALE;
+                return com.example.akaishi.config.BossConfig.INSTANCE.agaitolosPhase3CooldownScale;
             default:
                 return PHASE_1_COOLDOWN_SCALE;
         }

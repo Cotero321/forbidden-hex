@@ -2,6 +2,8 @@ package com.example.akaishi.forbidden.transmutation.biomass;
 
 import com.example.akaishi.forbidden.altar.SourceEnergyNetwork;
 import com.example.akaishi.forbidden.sound.AkaishiForbiddenSounds;
+import com.example.akaishi.forbidden.sound.composer.ModSoundRouter;
+import com.example.akaishi.forbidden.sound.composer.WorldAndUiAudioComposer;
 import com.example.akaishi.forbidden.transmutation.LifeFurnaceRules;
 import com.example.akaishi.forbidden.transmutation.life_furnace.LifeFurnaceContent;
 import dev.architectury.registry.menu.ExtendedMenuProvider;
@@ -102,7 +104,8 @@ public final class BiomassConverterBlockEntity extends BlockEntity implements Wo
         duration = PROCESSING_TICKS;
         status = STATUS_PROCESSING;
         setChanged();
-        server.playSound(null, worldPosition, AkaishiForbiddenSounds.EQUIPMENT_BIOMASS_CONVERTER_START.get(), SoundSource.BLOCKS, 0.8F, 1.0F);
+        ModSoundRouter.broadcast(server, WorldAndUiAudioComposer.equipment(
+                AkaishiForbiddenSounds.EQUIPMENT_BIOMASS_CONVERTER_START.get(), worldPosition, 0.8F, false));
     }
 
     private void advance(ServerLevel server) {
@@ -129,7 +132,8 @@ public final class BiomassConverterBlockEntity extends BlockEntity implements Wo
         duration = 0;
         status = STATUS_IDLE;
         setChanged();
-        server.playSound(null, worldPosition, AkaishiForbiddenSounds.EQUIPMENT_BIOMASS_CONVERTER_FINISH.get(), SoundSource.BLOCKS, 0.8F, 1.0F);
+        ModSoundRouter.broadcast(server, WorldAndUiAudioComposer.equipment(
+                AkaishiForbiddenSounds.EQUIPMENT_BIOMASS_CONVERTER_FINISH.get(), worldPosition, 0.8F, true));
     }
 
     public static ItemStack resolveOutput(ItemStack input) {

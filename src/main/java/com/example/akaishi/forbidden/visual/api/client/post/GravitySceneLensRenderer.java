@@ -143,7 +143,7 @@ public final class GravitySceneLensRenderer {
             TARGETS.release();
             return;
         }
-        if (VisualLibrary.settings().gravitySceneLens()) {
+        if (VisualLibrary.settings().gravitySceneLens() && fields != null) {
             fields.sequential().forEachOrdered(field -> {
                 if (field != null && field.strength() > .001f) {
                     batch.add(new SceneOptics.Field(field.position(), field.radius() * CORE_RADIUS_FRACTION, field.age(),
@@ -179,6 +179,7 @@ public final class GravitySceneLensRenderer {
                 RenderSystem.disableBlend();
                 RenderSystem.disableCull();
                 RenderSystem.colorMask(true, true, true, true);
+                if (batch.right <= batch.left || batch.top <= batch.bottom) return;
                 boolean glow = TARGETS.prepareEmission(emission != null && batch.hasGlow());
                 if (glow) {
                     GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, TARGETS.emissionFbo);
@@ -189,12 +190,16 @@ public final class GravitySceneLensRenderer {
                     int x = Math.max(0, batch.left / 2 - 8), y = Math.max(0, batch.bottom / 2 - 8);
                     int right = Math.min(w, (batch.right + 1) / 2 + 8);
                     int top = Math.min(h, (batch.top + 1) / 2 + 8);
-                    RenderSystem.enableScissor(x, y, right - x, top - y);
-                    emissionPixels = (long) (right - x) * (top - y);
-                    RenderSystem.setShaderTexture(0, TARGETS.sceneDepth);
-                    bind(emission, batch);
-                    drawQuad();
-                    emissionPasses++;
+                    if (right > x && top > y) {
+                        RenderSystem.enableScissor(x, y, right - x, top - y);
+                        emissionPixels = (long) (right - x) * (top - y);
+                        RenderSystem.setShaderTexture(0, TARGETS.sceneDepth);
+                        bind(emission, batch);
+                        drawQuad();
+                        emissionPasses++;
+                    } else {
+                        glow = false;
+                    }
                 }
                 GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, state.draw);
                 RenderSystem.viewport(0, 0, batch.width, batch.height);

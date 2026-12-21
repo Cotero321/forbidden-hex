@@ -71,6 +71,7 @@ public final class ClientVisualShaders {
         private final ResourceLocation program;
         private final Uniform afterComposite;
         private final Uniform softDistance;
+        private final boolean hasSampler0;
         private final boolean softSampler;
         private final boolean energySamplers;
         private final boolean streamCompatible;
@@ -93,6 +94,7 @@ public final class ClientVisualShaders {
             Uniform control = getUniform("forbidden_hex_FadeDistance");
             softDistance = control != null && control.getCount() == 1
                     && control.getType() == Uniform.getTypeFromString("float") ? control : null;
+            hasSampler0 = org.lwjgl.opengl.GL20.glGetUniformLocation(getId(), "Sampler0") >= 0;
             softSampler = softDistance != null && org.lwjgl.opengl.GL20.glGetUniformLocation(getId(), "Sampler1") >= 0;
             energySamplers = id.equals(ENERGY)
                     && org.lwjgl.opengl.GL20.glGetUniformLocation(getId(), "forbidden_hex_EnergyNoise") >= 0
@@ -140,19 +142,22 @@ public final class ClientVisualShaders {
                 if (program.equals(ASTRAL_FLOW)) {
                     var manager = Minecraft.getInstance().getTextureManager();
                     // Named samplers survive BufferUploader's Sampler0..11 assignments.
-                    GlStateManager._activeTexture(GL13.GL_TEXTURE2);
                     setSampler("forbidden_hex_Noise", manager.getTexture(textures.get("noise")));
                     setSampler("forbidden_hex_Ramp", manager.getTexture(textures.get("ramp")));
                     setSampler("forbidden_hex_Flipbook", manager.getTexture(textures.get("flipbook")));
                     GlStateManager._activeTexture(savedUnit);
-                } else if (program.equals(ENERGY) && energySamplers && !textures.isEmpty()) {
+                } else if (program.equals(ENERGY) && energySamplers) {
                     var manager = Minecraft.getInstance().getTextureManager();
-                    GlStateManager._activeTexture(GL13.GL_TEXTURE1);
-                    setSampler("forbidden_hex_EnergyNoise", manager.getTexture(textures.get("noise")));
-                    GlStateManager._activeTexture(GL13.GL_TEXTURE2);
-                    setSampler("forbidden_hex_EnergyRamp", manager.getTexture(textures.get("ramp")));
-                    GlStateManager._activeTexture(GL13.GL_TEXTURE3);
-                    setSampler("forbidden_hex_EnergyFlipbook", manager.getTexture(textures.get("flipbook")));
+                    if (!textures.isEmpty()) {
+                        setSampler("forbidden_hex_EnergyNoise", manager.getTexture(textures.get("noise")));
+                        setSampler("forbidden_hex_EnergyRamp", manager.getTexture(textures.get("ramp")));
+                        setSampler("forbidden_hex_EnergyFlipbook", manager.getTexture(textures.get("flipbook")));
+                    } else {
+                        var white = manager.getTexture(com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry.WHITE);
+                        setSampler("forbidden_hex_EnergyNoise", white);
+                        setSampler("forbidden_hex_EnergyRamp", white);
+                        setSampler("forbidden_hex_EnergyFlipbook", white);
+                    }
                     GlStateManager._activeTexture(savedUnit);
                 }
                 super.apply();
@@ -268,6 +273,13 @@ public final class ClientVisualShaders {
     public static boolean supportsSoftIntersection(ResourceLocation id) {
         var shader = LOADED.get(id);
         return shader != null && shader.softSampler;
+    }
+
+    public static boolean hasSampler0(ShaderInstance shader) {
+        if (shader instanceof MaterialShader materialShader) {
+            return materialShader.hasSampler0;
+        }
+        return shader != null && org.lwjgl.opengl.GL20.glGetUniformLocation(shader.getId(), "Sampler0") >= 0;
     }
 
     static boolean hasControl(ResourceLocation id, String name) {

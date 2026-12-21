@@ -110,8 +110,10 @@ final class AncientShieldSplinterVisual implements AncientFxDirector.GraphEffect
         float t = age - EXTEND;
         int glint = mix(ink, GLINT, .45f);
 
-        if (outlet != null) pass.material(ForbiddenVisualMaterials.SPLINTER_BODY, out ->
-                spike(out, view, camera, root, tip, width, body, ink));
+        if (outlet != null && !pass.material(ForbiddenVisualMaterials.SPLINTER_BODY, out ->
+                spike(out, view, camera, root, tip, width, body, ink))) {
+            pass.facets(out -> spike(out, view, camera, root, tip, width, body, ink));
+        }
         if (t >= 0 && !shielded) pass.material(ForbiddenVisualMaterials.SPLINTER_CRACK, out ->
                 facing(out, view, camera, hit, third ? .45f : .32f, spin,
                         .85f * smooth(t / .5f) * (1 - smooth((t - 4) / 5)), ink));

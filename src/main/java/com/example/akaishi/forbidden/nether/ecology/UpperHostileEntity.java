@@ -72,7 +72,9 @@ public class UpperHostileEntity extends Monster {
                     ? SoundEvents.IRON_GOLEM_ATTACK : getType() == AkaishiForbiddenEntities.WARPED_FIEND.get()
                     ? SoundEvents.RAVAGER_ATTACK : this instanceof IncinerationThrallEntity
                     ? SoundEvents.FIRECHARGE_USE : SoundEvents.PLAYER_ATTACK_WEAK;
-            playSound(sound, 0.8F, 1.0F);
+            com.example.akaishi.forbidden.sound.composer.ModSoundRouter.broadcast(level(),
+                    com.example.akaishi.forbidden.sound.composer.EntityCombatAudioComposer.mobAttack(
+                            sound, net.minecraft.sounds.SoundSource.HOSTILE, position(), 0.8F, 1.0F));
         }
         return hit;
     }
@@ -145,7 +147,10 @@ public class UpperHostileEntity extends Monster {
             // Use the effective attack attribute for the projectile as well as for melee.
             arrow.setBaseDamage(getAttributeValue(Attributes.ATTACK_DAMAGE) * power);
             arrow.shoot(dx, dy, dz, 1.6F, 14 - 4 * level().getDifficulty().getId());
-            playSound(SoundEvents.SKELETON_SHOOT, 1.0F, 1.0F / (getRandom().nextFloat() * 0.4F + 0.8F));
+            com.example.akaishi.forbidden.sound.composer.ModSoundRouter.broadcast(level(),
+                    com.example.akaishi.forbidden.sound.composer.EntityCombatAudioComposer.mobAttack(
+                            SoundEvents.SKELETON_SHOOT, net.minecraft.sounds.SoundSource.HOSTILE, position(),
+                            1.0F, 1.0F / (getRandom().nextFloat() * 0.4F + 0.8F)));
             level().addFreshEntity(arrow);
         }
     }

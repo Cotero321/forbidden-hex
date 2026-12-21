@@ -59,6 +59,7 @@ final class RitualNetherTargets {
 
     private static boolean valid(ServerLevel level, BlockPos core, @Nullable Player actor, LivingEntity target) {
         if (!RitualRuntime.canAct(level, core, actor) || target == actor || target.level() != level
+                || actor.isCreative() || actor.isSpectator() || actor.isInvulnerable()
                 || !level.hasChunkAt(target.blockPosition()) || !level.getWorldBorder().isWithinBounds(target.blockPosition())
                 || !level.mayInteract(actor, target.blockPosition())
                 || LifePact.checkTarget(target, actor.getUUID(), true) != LifePact.Status.OK) return false;

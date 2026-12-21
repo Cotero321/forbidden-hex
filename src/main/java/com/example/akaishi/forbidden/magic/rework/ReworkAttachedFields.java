@@ -28,6 +28,11 @@ public final class ReworkAttachedFields {
     private static final Map<UUID, List<Cast>> ACTIVE = new HashMap<>();
     private static final Map<UUID, Cast> WINDUP = new HashMap<>();
 
+    static void clearServerState() {
+        ACTIVE.clear();
+        WINDUP.clear();
+    }
+
     private ReworkAttachedFields() {}
 
     public static final class Cast {

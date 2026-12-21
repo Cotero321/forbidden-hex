@@ -4666,6 +4666,10 @@
   "gui.forbidden_hex.studio.edit_fall": "Drag vertically to edit tail strength",
   "gui.forbidden_hex.studio.scale": "Scale",
   "gui.forbidden_hex.studio.trail": "Trail",
+  "gui.forbidden_hex.studio.rate": "Rate %",
+  "gui.forbidden_hex.studio.offset": "Offset",
+  "gui.forbidden_hex.studio.guides": "Guides",
+  "gui.forbidden_hex.studio.action_hint": "Drag timeline to seek · Left/Right step 1t",
   "subtitles.forbidden_hex.ui.inscription.write": "Inscription written",
   "subtitles.forbidden_hex.ui.inscription.erase": "Inscription erased",
   "subtitles.forbidden_hex.ui.inscription.clear": "Inscription cleared",
@@ -4674,5 +4678,9 @@
   "subtitles.forbidden_hex.ui.wand.socket": "Wand core socketed",
   "subtitles.forbidden_hex.ui.wand.swap": "Wand core swapped",
   "subtitles.forbidden_hex.ui.wand.unsocket": "Wand core removed",
-  "subtitles.forbidden_hex.ui.word.reject": "Word unavailable"
+  "subtitles.forbidden_hex.ui.word.reject": "Word unavailable",
+  "item.forbidden_hex.ember_nether_helmet": "Ember Nether Helmet",
+  "item.forbidden_hex.ember_nether_chestplate": "Ember Nether Chestplate",
+  "item.forbidden_hex.ember_nether_leggings": "Ember Nether Leggings",
+  "item.forbidden_hex.ember_nether_boots": "Ember Nether Boots"
 }

@@ -12,6 +12,8 @@ import com.example.akaishi.forbidden.menu.AkaishiMotherAltarMenu;
 import com.example.akaishi.forbidden.multiblock.AkaishiAltarFormation;
 import com.example.akaishi.forbidden.multiblock.AkaishiGoatAltarTiersStructure;
 import com.example.akaishi.forbidden.sound.AkaishiForbiddenSounds;
+import com.example.akaishi.forbidden.sound.composer.ModSoundRouter;
+import com.example.akaishi.forbidden.sound.composer.WorldAndUiAudioComposer;
 import com.example.akaishi.util.LongDataSlots;
 import dev.architectury.registry.menu.ExtendedMenuProvider;
 import net.minecraft.core.BlockPos;
@@ -169,7 +171,8 @@ public class AkaishiMotherAltarBlockEntity extends BlockEntity
 
         @Override
         public boolean stillValid(Player player) {
-            return true;
+            return Container.stillValidBlockEntity(AkaishiMotherAltarBlockEntity.this, player)
+                    && getBlockState().getValue(AkaishiMotherAltarBlock.FORMED);
         }
 
         @Override
@@ -381,8 +384,8 @@ public class AkaishiMotherAltarBlockEntity extends BlockEntity
             Unnameable.afflict(player, UnnameableSources.MOTHER_ALTAR,
                     AFFLICT_DURATION, AFFLICT_AMPLIFIER, true, false, true, null);
             if (whisper) {
-                player.playNotifySound(AkaishiForbiddenSounds.UNNAMEABLE_WHISPER.get(), SoundSource.PLAYERS,
-                        0.7F, 0.9F + serverLevel.random.nextFloat() * 0.2F);
+                ModSoundRouter.send(player, WorldAndUiAudioComposer.playerWhisper(
+                        AkaishiForbiddenSounds.UNNAMEABLE_WHISPER.get(), player.position(), 0.7F, 1.0F));
             }
         }
     }

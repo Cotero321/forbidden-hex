@@ -78,6 +78,15 @@ public final class RitualRuntime {
     private static final Map<ServerLevel, List<BoltJob>> BOLTS = new HashMap<>();
     private static final Map<BlockPos, EnergySource> ENERGY_OVERRIDES = new HashMap<>();
 
+    /** 停服后统一清理仪式运行时、结构索引与地狱/奇美拉仪式瞬态状态。 */
+    public static void clearAllServerState() {
+        clear();
+        RitualStructureTracker.clear();
+        ChimeraRitualOutcome.clearServerState();
+        InfernalRitualFields.clearServerState();
+        InfernalRitualMeteor.clearServerState();
+    }
+
     private RitualRuntime() {
     }
 

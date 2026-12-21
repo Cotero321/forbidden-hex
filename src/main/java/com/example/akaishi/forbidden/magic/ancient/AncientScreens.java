@@ -18,6 +18,10 @@ import java.util.Map;
 @Mod.EventBusSubscriber(modid = "forbidden_hex")
 final class AncientScreens {
     private static final Map<ServerLevel, List<Screen>> ACTIVE = new IdentityHashMap<>();
+
+    static void clearServerState() {
+        ACTIVE.clear();
+    }
     private AncientScreens() { }
 
     private static final class Screen {

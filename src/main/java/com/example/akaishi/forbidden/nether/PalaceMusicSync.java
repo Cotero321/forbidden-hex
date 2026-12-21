@@ -5,7 +5,6 @@ import com.example.akaishi.forbidden.nether.worldgen.PalaceProtection;
 import dev.architectury.event.events.common.PlayerEvent;
 import dev.architectury.networking.NetworkManager;
 import io.netty.buffer.Unpooled;
-import net.minecraft.client.Minecraft;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
@@ -33,6 +32,10 @@ public final class PalaceMusicSync {
 
     /** 服务端线程独占：当前判定在宫城内的玩家 */
     private static final Set<UUID> INSIDE = new HashSet<>();
+
+    public static void clearServerState() {
+        INSIDE.clear();
+    }
 
     /** 客户端镜像（仅客户端主线程写入） */
     private static volatile boolean clientInside;
@@ -72,11 +75,11 @@ public final class PalaceMusicSync {
         NetworkManager.sendToPlayer(player, CHANNEL, buf);
     }
 
-    /** 客户端注册接收器（{@code AkaishiForbiddenMod.init} 的 Env.CLIENT 分支调用） */
+    /** 客户端注册接收器（由客户端启动入口调用，无客户端类直接依赖） */
     public static void registerClient() {
         NetworkManager.registerReceiver(NetworkManager.Side.S2C, CHANNEL, (buf, context) -> {
             boolean inside = buf.readBoolean();
-            Minecraft.getInstance().execute(() -> clientInside = inside);
+            context.queue(() -> clientInside = inside);
         });
     }
 

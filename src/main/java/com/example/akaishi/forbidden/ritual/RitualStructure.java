@@ -103,6 +103,7 @@ public final class RitualStructure {
     private static void apply(Level level, BlockPos core, Iterable<int[]> offsets, boolean formed) {
         for (int[] offset : offsets) {
             BlockPos pos = core.offset(offset[0], 0, offset[1]);
+            if (!level.hasChunkAt(pos)) continue;
             BlockState state = level.getBlockState(pos);
             if (state.getBlock() instanceof RitualStructurePart && state.hasProperty(RitualProperties.FORMED)
                     && state.getValue(RitualProperties.FORMED) != formed) {

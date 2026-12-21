@@ -141,7 +141,7 @@ public final class CinematicClient {
                     packet.definitionId()).orElseThrow(() -> new IllegalArgumentException("Missing client presentation"));
             var camera = CinematicStageCamera.load(packet, definition);
             current = new Playback(packet, definition, camera, minecraft.level, preview);
-        } catch (IllegalArgumentException exception) {
+        } catch (RuntimeException exception) {
             long now = System.currentTimeMillis();
             if (now >= nextDiagnostic) {
                 nextDiagnostic = now + DIAGNOSTIC_INTERVAL_MS;
@@ -150,6 +150,7 @@ public final class CinematicClient {
             if (!preview && packet.definitionId().equals(com.example.akaishi.forbidden.boss.agaitolos.AgaitolosIntroMachine.CINEMATIC_ID)) {
                 CinematicNetwork.reportViewerFallback(packet.sessionId());
             }
+            clear();
             return;
         }
         presentation.onStart(current.frame(0));
@@ -334,7 +335,7 @@ public final class CinematicClient {
                     playback.camera = CinematicStageCamera.load(playback.start, definition);
                     playback.sampledClipTick = Double.NaN;
                     playback.definition = definition;
-                } catch (IllegalArgumentException exception) {
+                } catch (RuntimeException exception) {
                     LOGGER.warn("Cinematic {} presentation could not reload: {}", playback.start.definitionId(), exception.getMessage());
                     if (!playback.preview && CinematicCueDispatcher.isIntro(playback.frame(0))) {
                         CinematicNetwork.reportViewerFallback(playback.start.sessionId());
@@ -430,6 +431,7 @@ public final class CinematicClient {
         AgaitolosIntroLayers.clearHeldScythe();
         if (current == null) return;
         current.voices.forEach(Minecraft.getInstance().getSoundManager()::stop);
+        current.warmupRegions = null;
         DECOYS.remove(current.start.sessionId());
         current = null;
         presentation.onClear();
@@ -454,7 +456,7 @@ public final class CinematicClient {
         final List<CinematicSoundS2C> pendingSounds = new ArrayList<>();
         final List<SoundInstance> voices = new ArrayList<>();
         final Set<BlockPos> warmingSections = new HashSet<>();
-        final RenderRegionCache warmupRegions = new RenderRegionCache();
+        RenderRegionCache warmupRegions = new RenderRegionCache();
         boolean ready;
         boolean closeCourt;
         boolean fellBack;
@@ -494,6 +496,7 @@ public final class CinematicClient {
                 ready = true;
                 closeCourt = compact;
                 warmingSections.clear();
+                warmupRegions = null;
                 LOGGER.info("Agaitolos intro {} ready on {} track at clip tick {}", start.sessionId(),
                         closeCourt ? "compact court" : start.anchor().throneHall() ? "court" : "short", clock.sample(0));
             } else if (ready || !enabled || clock.sample(0) >= INTRO_READY_DEADLINE) {
@@ -503,6 +506,7 @@ public final class CinematicClient {
                 voices.forEach(Minecraft.getInstance().getSoundManager()::stop);
                 voices.clear();
                 warmingSections.clear();
+                warmupRegions = null;
                 CinematicNetwork.reportViewerFallback(start.sessionId());
                 LOGGER.info("Agaitolos intro {} using player view: {}", start.sessionId(),
                         !enabled ? "cinematics disabled" : actorPresent ? "stage not drawable" : "actor unavailable");
@@ -557,9 +561,15 @@ public final class CinematicClient {
                     compiled = false;
                     continue;
                 }
-                if (renderer.isChunkCompiled(origin)) continue;
+                boolean compiledSection = false;
+                try {
+                    compiledSection = renderer.isChunkCompiled(origin);
+                } catch (NullPointerException ignored) {
+                    // Vanilla LevelRenderer.isChunkCompiled dereferences viewArea without a null check.
+                }
+                if (compiledSection) continue;
                 compiled = false;
-                if (area == null || dispatcher == null) {
+                if (area == null || dispatcher == null || warmupRegions == null) {
                     if (warmingSections.add(origin)) {
                         renderer.setSectionDirty(origin.getX() >> 4, origin.getY() >> 4, origin.getZ() >> 4);
                     }

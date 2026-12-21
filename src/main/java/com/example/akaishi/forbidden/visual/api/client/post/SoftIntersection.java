@@ -28,6 +28,8 @@ import org.lwjgl.opengl.GL30;
 @Mod.EventBusSubscriber(modid = VisualLibrary.NAMESPACE, value = Dist.CLIENT)
 public final class SoftIntersection {
     private static int texture, framebuffer, width, height, source, internalFormat, idle;
+    private static int graphDepthSource, graphDepthWidth, graphDepthHeight;
+    private static VisualRenderGraph.PixelFormat cachedGraphDepthFormat;
     private static boolean failed;
     private static volatile boolean release;
     private static ResourceLocation program;
@@ -67,7 +69,9 @@ public final class SoftIntersection {
     private static void destroy() {
         if (framebuffer != 0) GL30.glDeleteFramebuffers(framebuffer);
         if (texture != 0) GlStateManager._deleteTexture(texture);
-        texture = framebuffer = source = width = height = idle = 0;
+        texture = framebuffer = source = width = height = internalFormat = idle = 0;
+        graphDepthSource = graphDepthWidth = graphDepthHeight = 0;
+        cachedGraphDepthFormat = null;
     }
 
     public static void flush(ResourceLocation id, ResourceLocation shader, Matrix4f projection,
@@ -131,19 +135,34 @@ public final class SoftIntersection {
         RenderSystem.assertOnRenderThread();
         var main = Minecraft.getInstance().getMainRenderTarget();
         if (!SceneDepthAttachment.canCopy(main, GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING))) return null;
+        int depth = main.getDepthTextureId();
+        if (cachedGraphDepthFormat != null && graphDepthSource == depth
+                && graphDepthWidth == main.width && graphDepthHeight == main.height) {
+            return cachedGraphDepthFormat;
+        }
         int active = GlStateManager._getActiveTexture();
         GlStateManager._activeTexture(GL13.GL_TEXTURE0);
         int previous = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
         try {
-            GlStateManager._bindTexture(main.getDepthTextureId());
+            GlStateManager._bindTexture(depth);
             if (GL11.glGetTexLevelParameteri(GL11.GL_TEXTURE_2D, 0, GL11.GL_TEXTURE_WIDTH) != main.width
                     || GL11.glGetTexLevelParameteri(GL11.GL_TEXTURE_2D, 0, GL11.GL_TEXTURE_HEIGHT) != main.height) return null;
-            return switch (SceneDepthAttachment.boundFormat()) {
+            VisualRenderGraph.PixelFormat resolved = switch (SceneDepthAttachment.boundFormat()) {
                 case GL14.GL_DEPTH_COMPONENT16 -> VisualRenderGraph.PixelFormat.DEPTH16;
                 case GL14.GL_DEPTH_COMPONENT24 -> VisualRenderGraph.PixelFormat.DEPTH24;
+                case GL14.GL_DEPTH_COMPONENT32 -> VisualRenderGraph.PixelFormat.DEPTH32;
                 case GL30.GL_DEPTH_COMPONENT32F -> VisualRenderGraph.PixelFormat.DEPTH32F;
+                case GL30.GL_DEPTH24_STENCIL8 -> VisualRenderGraph.PixelFormat.DEPTH24_STENCIL8;
+                case GL30.GL_DEPTH32F_STENCIL8 -> VisualRenderGraph.PixelFormat.DEPTH32F_STENCIL8;
                 default -> null;
             };
+            if (resolved != null) {
+                graphDepthSource = depth;
+                graphDepthWidth = main.width;
+                graphDepthHeight = main.height;
+                cachedGraphDepthFormat = resolved;
+            }
+            return resolved;
         } finally {
             GlStateManager._bindTexture(previous);
             GlStateManager._activeTexture(active);
@@ -196,11 +215,12 @@ public final class SoftIntersection {
         int depth = main.getDepthTextureId();
         if (!SceneDepthAttachment.canCopy(main, draw)) return false;
         try {
-            GlStateManager._bindTexture(depth);
-            if (GL11.glGetTexLevelParameteri(GL11.GL_TEXTURE_2D, 0, GL11.GL_TEXTURE_WIDTH) != main.width
-                    || GL11.glGetTexLevelParameteri(GL11.GL_TEXTURE_2D, 0, GL11.GL_TEXTURE_HEIGHT) != main.height) return false;
-            int format = SceneDepthAttachment.boundFormat();
-            if (width != main.width || height != main.height || source != depth || internalFormat != format) {
+            if (framebuffer == 0 || texture == 0 || width != main.width || height != main.height
+                    || source != depth || internalFormat == 0) {
+                GlStateManager._bindTexture(depth);
+                if (GL11.glGetTexLevelParameteri(GL11.GL_TEXTURE_2D, 0, GL11.GL_TEXTURE_WIDTH) != main.width
+                        || GL11.glGetTexLevelParameteri(GL11.GL_TEXTURE_2D, 0, GL11.GL_TEXTURE_HEIGHT) != main.height) return false;
+                int format = SceneDepthAttachment.boundFormat();
                 destroy();
                 framebuffer = GL30.glGenFramebuffers();
                 texture = GlStateManager._genTexture();

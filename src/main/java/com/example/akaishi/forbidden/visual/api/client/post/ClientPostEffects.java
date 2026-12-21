@@ -133,7 +133,7 @@ public final class ClientPostEffects {
         }
     }
 
-    @SubscribeEvent
+    @SubscribeEvent(priority = net.minecraftforge.eventbus.api.EventPriority.HIGH)
     public void beforePostProcessing(RenderLevelStageEvent event) {
         if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_LEVEL && ownedChain != null
                 && !ClientShaderCompatibility.allowsCustomPrograms()) {

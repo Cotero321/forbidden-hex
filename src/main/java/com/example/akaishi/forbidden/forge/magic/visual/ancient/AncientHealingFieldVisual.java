@@ -2,7 +2,7 @@ package com.example.akaishi.forbidden.forge.magic.visual.ancient;
 
 import com.example.akaishi.forbidden.visual.api.client.render.PostComposite;
 import com.example.akaishi.forbidden.visual.api.client.ClientVisualBudget;
-import com.example.akaishi.forbidden.visual.api.client.render.ClientVisualShaders;
+import com.example.akaishi.forbidden.visual.api.client.pipeline.GeometryPass;
 import com.example.akaishi.forbidden.visual.api.client.geometry.PathRibbon;
 import com.example.akaishi.forbidden.visual.api.client.render.VisualMaterials;
 import com.example.akaishi.forbidden.visual.api.client.geometry.VisualPulseRenderer;
@@ -17,7 +17,6 @@ import net.minecraft.world.phys.Vec3;
 import com.example.akaishi.forbidden.visual.api.client.pipeline.VisualPipelineFrame;
 import org.joml.Matrix4f;
 import com.example.akaishi.forbidden.forge.client.visual.ForbiddenVisualMaterials;
-import com.example.akaishi.forbidden.forge.client.visual.ForbiddenVisualShaders;
 import com.example.akaishi.forbidden.visual.api.math.FxEnvelope;
 
 final class AncientHealingFieldVisual implements AncientFxDirector.GraphEffect {
@@ -96,7 +95,7 @@ final class AncientHealingFieldVisual implements AncientFxDirector.GraphEffect {
             pass.material(VisualMaterials.PULSE_FRONT, pulseVertices ->
                     VisualPulseRenderer.paint(pulseVertices, pulseMatrix, UP, wave, pulseAge, detail));
         }
-        boolean custom = ClientVisualShaders.available(ForbiddenVisualMaterials.HEALING_VEIN);
+        boolean custom = GeometryPass.supportsMaterial(ForbiddenVisualMaterials.HEALING_VEIN);
         pass.facets(vertices -> {
             float radius = wave.radius();
             int segments = detail > .5f ? 56 : 32;

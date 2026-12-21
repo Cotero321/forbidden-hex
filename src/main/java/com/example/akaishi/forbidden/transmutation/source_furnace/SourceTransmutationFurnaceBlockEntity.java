@@ -2,6 +2,8 @@ package com.example.akaishi.forbidden.transmutation.source_furnace;
 
 import com.example.akaishi.forbidden.altar.SourceEnergyNetwork;
 import com.example.akaishi.forbidden.sound.AkaishiForbiddenSounds;
+import com.example.akaishi.forbidden.sound.composer.ModSoundRouter;
+import com.example.akaishi.forbidden.sound.composer.WorldAndUiAudioComposer;
 import com.example.akaishi.forbidden.familiar.item.FamiliarMaterialItems;
 import com.example.akaishi.forbidden.familiar.item.ChimeraDropItems;
 import com.example.akaishi.forbidden.brewing.BrewingFumeItem;
@@ -126,7 +128,8 @@ public final class SourceTransmutationFurnaceBlockEntity extends BlockEntity imp
         progress = 0;
         status = STATUS_PROCESSING;
         setChanged();
-        server.playSound(null, worldPosition, AkaishiForbiddenSounds.EQUIPMENT_SOURCE_FURNACE_START.get(), SoundSource.BLOCKS, 0.8F, 1.0F);
+        ModSoundRouter.broadcast(server, WorldAndUiAudioComposer.equipment(
+                AkaishiForbiddenSounds.EQUIPMENT_SOURCE_FURNACE_START.get(), worldPosition, 0.8F, false));
     }
 
     private void advance(ServerLevel server) {
@@ -155,7 +158,8 @@ public final class SourceTransmutationFurnaceBlockEntity extends BlockEntity imp
         costHalfUnits = 0;
         status = STATUS_IDLE;
         setChanged();
-        server.playSound(null, worldPosition, AkaishiForbiddenSounds.EQUIPMENT_SOURCE_FURNACE_FINISH.get(), SoundSource.BLOCKS, 0.8F, 1.0F);
+        ModSoundRouter.broadcast(server, WorldAndUiAudioComposer.equipment(
+                AkaishiForbiddenSounds.EQUIPMENT_SOURCE_FURNACE_FINISH.get(), worldPosition, 0.8F, true));
     }
 
     private Match matchRecipe() {

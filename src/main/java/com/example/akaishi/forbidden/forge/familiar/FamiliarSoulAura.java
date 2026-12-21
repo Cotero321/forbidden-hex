@@ -99,9 +99,9 @@ public final class FamiliarSoulAura {
             com.example.akaishi.forbidden.visual.api.client.pipeline.VisualRenderGraph.PassContext<VisualPipelineFrame> pass,
             VisualPipelineFrame frame) {
         if (frame.frustum() == null) return;
-        if (!GeometryPass.supportsMaterial(ForbiddenVisualMaterials.FAMILIAR_SOUL)) return;
-        GeometryPass.tryEffect(pass, ForbiddenVisualMaterials.FAMILIAR_SOUL,
-                EnergyGeometry.WHITE, Map.of(), false, out -> emit(frame, out));
+        ResourceLocation material = GeometryPass.supportsMaterial(ForbiddenVisualMaterials.FAMILIAR_SOUL)
+                ? ForbiddenVisualMaterials.FAMILIAR_SOUL : VisualMaterials.EMISSIVE;
+        GeometryPass.tryEffect(pass, material, EnergyGeometry.WHITE, Map.of(), false, out -> emit(frame, out));
     }
 
     public static void clear() {

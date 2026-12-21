@@ -1,16 +1,45 @@
 package com.example.akaishi.forbidden.forge.magic;
 
+import com.example.akaishi.forbidden.magic.ancient.AncientSpellFx;
+import com.example.akaishi.forbidden.magic.rework.ReworkCastFx;
+import com.example.akaishi.forbidden.magic.rework.ReworkFxDescriptor;
+import com.example.akaishi.forbidden.magic.rework.ReworkWordCatalog;
+import com.example.akaishi.forbidden.magic.table.MagicIds;
 import com.example.akaishi.forbidden.sound.AkaishiForbiddenSounds;
 import com.example.akaishi.forbidden.sound.WordSoundCatalog;
+import com.example.akaishi.forbidden.sound.composer.AncientSpellAudioComposer;
+import com.example.akaishi.forbidden.sound.composer.BossAudioComposer;
+import com.example.akaishi.forbidden.sound.composer.EntityCombatAudioComposer;
+import com.example.akaishi.forbidden.sound.composer.InkAcousticProfile;
+import com.example.akaishi.forbidden.sound.composer.ModAudioCatalog;
+import com.example.akaishi.forbidden.sound.composer.ModSoundRouter;
+import com.example.akaishi.forbidden.sound.composer.SoundBudgetPlanner;
+import com.example.akaishi.forbidden.sound.composer.SoundCuePlan;
+import com.example.akaishi.forbidden.sound.composer.SoundLayer;
+import com.example.akaishi.forbidden.sound.composer.SoundPriority;
+import com.example.akaishi.forbidden.sound.composer.WordSpellAudioComposer;
+import com.example.akaishi.forbidden.sound.composer.WorldAndUiAudioComposer;
 import com.google.gson.JsonParser;
+import io.netty.buffer.Unpooled;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 
 /** 词魔法音效（spell.word.*）的注册、声音表、字幕键与 OGG 资源一致性。听感与实机播放另行验收。 */
 @GameTestHolder("forbidden_hex")
@@ -52,6 +81,193 @@ public final class WordSoundGameTests {
         helper.assertTrue("cancel".equals(WordSoundCatalog.forFailure(Enum.valueOf(stop, "RELEASED").ordinal())), "released failure mapping");
         helper.assertTrue("cancel".equals(WordSoundCatalog.forFailure(-1)), "unknown failure mapping");
         helper.succeed();
+    }
+
+    @GameTest(template = "brewing_empty")
+    public static void word_audio_composer_shapes_ink_stagger_and_modifiers(GameTestHelper helper) {
+        helper.assertTrue(InkAcousticProfile.inspect().isEmpty(), InkAcousticProfile.inspect().toString());
+        helper.assertTrue(InkAcousticProfile.of(MagicIds.Ink.YUAN).pitchBase() < InkAcousticProfile.of(MagicIds.Ink.XING).pitchBase(),
+                "Abyss ink should pitch lower than Astral ink");
+        helper.assertTrue(InkAcousticProfile.of(MagicIds.Ink.HUN).pitchJitter() > InkAcousticProfile.of(MagicIds.Ink.XU).pitchJitter(),
+                "Chaos ink should have wider jitter than Order ink");
+
+        ReworkFxDescriptor abyssHeavy = sampleDescriptor(MagicIds.Ink.YUAN, ReworkWordCatalog.WordKey.PROJECT,
+                ReworkWordCatalog.WordKey.STRIKE, List.of(ReworkWordCatalog.WordKey.WEIGHT));
+        ReworkFxDescriptor astralRestrained = sampleDescriptor(MagicIds.Ink.XING, ReworkWordCatalog.WordKey.PROJECT,
+                ReworkWordCatalog.WordKey.STRIKE, List.of(ReworkWordCatalog.WordKey.RESTRAIN, ReworkWordCatalog.WordKey.ECHO));
+
+        UUID session = UUID.randomUUID();
+        Vec3 pos = Vec3.ZERO;
+        var commitHeavy = WordSpellAudioComposer.composeCast(new ReworkCastFx(session, 1, ReworkCastFx.Phase.COMMIT,
+                10L, 1, InteractionHand.MAIN_HAND, pos, pos, -1, 0, 1f, 0, (short) 0), abyssHeavy);
+        helper.assertTrue(commitHeavy.plan().size() == 2, "COMMIT should emit release + delivery layers");
+        helper.assertTrue(commitHeavy.plan().layers().get(0).delayTicks() == 0, "release layer starts immediately");
+        helper.assertTrue(commitHeavy.plan().layers().get(1).delayTicks() >= 2, "heavy + abyss delivery should stagger >= 2 ticks");
+
+        var hitHeavy = WordSpellAudioComposer.composeCast(new ReworkCastFx(session, 2, ReworkCastFx.Phase.HIT,
+                12L, 1, InteractionHand.MAIN_HAND, pos, pos, 2, 0, 1f, 0, (short) 0), abyssHeavy);
+        var hitRestrainedEcho = WordSpellAudioComposer.composeCast(new ReworkCastFx(session, 3, ReworkCastFx.Phase.HIT,
+                12L, 1, InteractionHand.MAIN_HAND, pos, pos, 2, 0, 1f, 0, (short) 0), astralRestrained);
+        helper.assertTrue(hitRestrainedEcho.plan().size() == 2, "ECHO should append a delayed resonance tail");
+        helper.assertTrue(hitRestrainedEcho.plan().layers().get(0).volume() < hitHeavy.plan().layers().get(0).volume(),
+                "RESTRAIN modifier must attenuate volume");
+        helper.assertTrue(hitHeavy.plan().layers().get(0).pitch() < hitRestrainedEcho.plan().layers().get(0).pitch(),
+                "Abyss+Weight pitch must be lower than Astral pitch");
+        helper.succeed();
+    }
+
+    @GameTest(template = "brewing_empty")
+    public static void sound_budget_planner_delays_coalesces_and_preempts(GameTestHelper helper) {
+        SoundBudgetPlanner<String> planner = new SoundBudgetPlanner<>(10);
+        List<String> launched = new ArrayList<>();
+        List<String> stopped = new ArrayList<>();
+        Vec3 listener = Vec3.ZERO;
+
+        // 1. Coalescing: 3 hits with the same key in same tick should emit only 1
+        SoundLayer hit = SoundLayer.builder("spell.word.strike", listener)
+                .priority(SoundPriority.NORMAL).coalesce("same_hit", 2).build();
+        planner.submit(SoundCuePlan.of(hit, hit, hit), 100L, listener, 2, 0,
+                (layer, now) -> { String id = layer.eventId() + "@" + now; launched.add(id); return id; },
+                stopped::add);
+        helper.assertTrue(launched.size() == 1, "Expected 1 coalesced hit, got " + launched.size());
+        helper.assertTrue(planner.totalCoalesced() == 2, "Expected 2 coalesced hits");
+
+        // 2. Priority preemption: fill voice cap (2), then submit CRITICAL -> should evict NORMAL
+        SoundLayer normal2 = SoundLayer.builder("spell.word.project", new Vec3(5, 0, 0))
+                .priority(SoundPriority.NORMAL).build();
+        SoundLayer critical = SoundLayer.builder("spell.word.ward_break", listener)
+                .priority(SoundPriority.CRITICAL).build();
+        planner.submit(SoundCuePlan.of(normal2, critical), 100L, listener, 2, 0,
+                (layer, now) -> { String id = layer.eventId() + "@" + now; launched.add(id); return id; },
+                stopped::add);
+        helper.assertTrue(planner.totalPreempted() == 1, "CRITICAL should preempt a lower-priority voice");
+        helper.assertTrue(stopped.size() == 1 && stopped.get(0).startsWith("spell.word.project"),
+                "Farthest lower-priority voice should be evicted first");
+
+        // 3. Delayed layer fires on due tick
+        SoundLayer delayed = SoundLayer.builder("spell.word.blast", listener)
+                .delay(3).priority(SoundPriority.IMPORTANT).build();
+        planner.submit(SoundCuePlan.of(delayed), 100L, listener, 4, 0,
+                (layer, now) -> { String id = layer.eventId() + "@" + now; launched.add(id); return id; },
+                stopped::add);
+        helper.assertTrue(planner.pendingLayerCount() == 1, "Delayed layer should be queued");
+        planner.tick(102L, listener, 4, 0,
+                (layer, now) -> { String id = layer.eventId() + "@" + now; launched.add(id); return id; },
+                stopped::add);
+        helper.assertTrue(planner.pendingLayerCount() == 1, "Delayed layer should not fire early");
+        planner.tick(103L, listener, 4, 0,
+                (layer, now) -> { String id = layer.eventId() + "@" + now; launched.add(id); return id; },
+                stopped::add);
+        helper.assertTrue(planner.pendingLayerCount() == 0 && launched.stream().anyMatch(s -> s.equals("spell.word.blast@103")),
+                "Delayed layer must fire on tick 103");
+        helper.succeed();
+    }
+
+    @GameTest(template = "brewing_empty")
+    public static void mod_audio_composers_and_catalog_cover_all_subsystems(GameTestHelper helper) throws Exception {
+        helper.assertTrue(ModAudioCatalog.all().size() >= 250, "Catalog should index all mod sound events");
+        var soundsJson = json("/assets/forbidden_hex/sounds.json");
+        var catalogSet = new java.util.HashSet<>(ModAudioCatalog.all());
+        for (ResourceLocation id : ModAudioCatalog.all()) {
+            helper.assertTrue(BuiltInRegistries.SOUND_EVENT.containsKey(id), "Catalog sound not registered: " + id);
+            helper.assertTrue(soundsJson.has(id.getPath()), "Catalog sound missing from sounds.json: " + id);
+        }
+        // Verify every public RegistrySupplier<SoundEvent> declared in AkaishiForbiddenSounds is indexed in ModAudioCatalog
+        for (var field : AkaishiForbiddenSounds.class.getFields()) {
+            if (dev.architectury.registry.registries.RegistrySupplier.class.isAssignableFrom(field.getType())) {
+                var supplier = (dev.architectury.registry.registries.RegistrySupplier<?>) field.get(null);
+                helper.assertTrue(catalogSet.contains(supplier.getId()),
+                        "AkaishiForbiddenSounds." + field.getName() + " missing from ModAudioCatalog");
+            }
+        }
+
+        // Ancient spell priority (with and without explicit phase)
+        var ancientCrit = AncientSpellAudioComposer.compose("death_mark_detonate", Vec3.ZERO, AncientSpellFx.Phase.HIT);
+        helper.assertTrue(ancientCrit.size() == 1 && ancientCrit.layers().get(0).priority() == SoundPriority.CRITICAL,
+                "Ancient detonate cue should be CRITICAL");
+        var ancientInferred = AncientSpellAudioComposer.compose("meteor_warning", Vec3.ZERO);
+        helper.assertTrue(ancientInferred.size() == 1 && ancientInferred.layers().get(0).priority() == SoundPriority.CRITICAL,
+                "Ancient warning cue without explicit phase should infer CRITICAL");
+
+        // Boss priority & range (including vanilla roar/growl)
+        var bossWarn = BossAudioComposer.compose(AkaishiForbiddenSounds.AGAITOLOS_SFX_SWEEP_WARN.get(), Vec3.ZERO, 1.35f, 1f);
+        helper.assertTrue(bossWarn.layers().get(0).priority() == SoundPriority.CRITICAL
+                && bossWarn.layers().get(0).source() == SoundSource.HOSTILE
+                && !bossWarn.layers().get(0).respectSpellVolume(),
+                "Boss warn should be CRITICAL HOSTILE and independent of spell volume toggle");
+        var bossRoar = BossAudioComposer.compose(SoundEvents.ENDER_DRAGON_GROWL, Vec3.ZERO, 1.35f, 1f);
+        helper.assertTrue(bossRoar.layers().get(0).priority() == SoundPriority.CRITICAL,
+                "Boss growl/roar should be CRITICAL");
+
+        // Ritual, Equipment, Block interaction, Ambient/Weather local, UI
+        var ritualBacklash = WorldAndUiAudioComposer.ritual(AkaishiForbiddenSounds.RITUAL_BACKLASH.get(), BlockPos.ZERO, true);
+        helper.assertTrue(ritualBacklash.layers().get(0).priority() == SoundPriority.CRITICAL, "Ritual backlash should be CRITICAL");
+        var ritualMeteor = WorldAndUiAudioComposer.ritualCue(SoundEvents.BASALT_BREAK, BlockPos.ZERO, 1.5f, 0.8f, true);
+        helper.assertTrue(ritualMeteor.layers().get(0).priority() == SoundPriority.CRITICAL, "Ritual cue critical should be CRITICAL");
+        var blockSplash = WorldAndUiAudioComposer.blockInteraction(SoundEvents.BUCKET_EMPTY, BlockPos.ZERO, 1.0f, 1.0f);
+        helper.assertTrue(blockSplash.layers().get(0).priority() == SoundPriority.NORMAL && blockSplash.layers().get(0).coalesceKey() != null,
+                "Block interaction should be NORMAL with coalescing");
+        var equipWork = WorldAndUiAudioComposer.equipment(AkaishiForbiddenSounds.EQUIPMENT_MANUAL_CRUSHER_WORK.get(), BlockPos.ZERO, 0.8f, false);
+        helper.assertTrue(equipWork.layers().get(0).priority() == SoundPriority.AMBIENT && equipWork.layers().get(0).coalesceKey() != null,
+                "Equipment work sound should be AMBIENT with coalescing");
+        var ambientLocal = WorldAndUiAudioComposer.ambientLocal(SoundEvents.AMETHYST_BLOCK_CHIME, Vec3.ZERO, 0.1f, 0.9f, "test");
+        helper.assertTrue(ambientLocal.layers().get(0).source() == SoundSource.AMBIENT
+                && ambientLocal.layers().get(0).priority() == SoundPriority.AMBIENT,
+                "Ambient local sound should use AMBIENT source and priority");
+        var weatherLocal = WorldAndUiAudioComposer.weatherLocal(SoundEvents.WEATHER_RAIN, Vec3.ZERO, 0.3f, 0.72f);
+        helper.assertTrue(weatherLocal.layers().get(0).source() == SoundSource.WEATHER,
+                "Weather local sound should use WEATHER source");
+        var uiReject = WorldAndUiAudioComposer.ui(AkaishiForbiddenSounds.WORD_UI_REJECT.get(), true);
+        helper.assertTrue(uiReject.layers().get(0).isRelativeUi() && uiReject.layers().get(0).priority() == SoundPriority.CRITICAL,
+                "UI reject should be relative UI + CRITICAL");
+
+        // Entity combat, familiar & weapon impact
+        var shadowSkill = EntityCombatAudioComposer.hostileSkill(SoundEvents.ENDERMAN_TELEPORT, Vec3.ZERO, 0.6f, 1.2f, true);
+        helper.assertTrue(shadowSkill.layers().get(0).source() == SoundSource.HOSTILE
+                && shadowSkill.layers().get(0).priority() == SoundPriority.IMPORTANT,
+                "High-priority hostile skill should be IMPORTANT HOSTILE");
+        var mobHit = EntityCombatAudioComposer.mobAttack(SoundEvents.ZOGLIN_ATTACK, SoundSource.HOSTILE, Vec3.ZERO, 1.0f, 0.8f);
+        helper.assertTrue(mobHit.layers().get(0).source() == SoundSource.HOSTILE
+                && mobHit.layers().get(0).priority() == SoundPriority.NORMAL,
+                "Mob attack should be NORMAL HOSTILE");
+        var familiarSkill = EntityCombatAudioComposer.familiarAction(SoundEvents.BAT_AMBIENT, Vec3.ZERO, 0.7f, 1.0f);
+        helper.assertTrue(familiarSkill.layers().get(0).source() == SoundSource.NEUTRAL
+                && familiarSkill.layers().get(0).priority() == SoundPriority.NORMAL,
+                "Familiar action should be NORMAL NEUTRAL");
+        var weaponHit = EntityCombatAudioComposer.weaponImpact(SoundEvents.IRON_GOLEM_ATTACK, Vec3.ZERO, 0.7f, 0.85f);
+        helper.assertTrue(weaponHit.layers().get(0).source() == SoundSource.PLAYERS
+                && weaponHit.layers().get(0).priority() == SoundPriority.IMPORTANT
+                && !weaponHit.layers().get(0).respectSpellVolume(),
+                "Weapon impact should be IMPORTANT PLAYERS independent of spell volume");
+
+        // S2C packet round-trip
+        SoundCuePlan combined = SoundCuePlan.builder().addAll(bossWarn).addAll(ritualBacklash)
+                .addAll(equipWork).addAll(shadowSkill).build();
+        FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
+        try {
+            ModSoundRouter.encode(buf, combined);
+            SoundCuePlan decoded = ModSoundRouter.decode(buf);
+            helper.assertTrue(decoded.size() == combined.size(), "Round-trip layer count mismatch");
+            helper.assertTrue(decoded.layers().get(0).soundId().equals(bossWarn.layers().get(0).soundId()),
+                    "Round-trip soundId mismatch");
+            helper.assertTrue(decoded.layers().get(0).priority() == SoundPriority.CRITICAL,
+                    "Round-trip priority mismatch");
+        } finally {
+            buf.release();
+        }
+        helper.succeed();
+    }
+
+    private static ReworkFxDescriptor sampleDescriptor(String ink, ReworkWordCatalog.WordKey delivery,
+                                                       ReworkWordCatalog.WordKey effect, List<ReworkWordCatalog.WordKey> extras) {
+        List<ReworkFxDescriptor.WordCue> words = new ArrayList<>();
+        words.add(ReworkFxDescriptor.wordCue(delivery.word()));
+        words.add(ReworkFxDescriptor.wordCue(effect.word()));
+        for (var extra : extras) words.add(ReworkFxDescriptor.wordCue(extra.word()));
+        var eff = new ReworkFxDescriptor.Effect(effect.word().id(), effect.word().traits().layer(), ink,
+                ReworkFxDescriptor.texture(ink), ReworkFxDescriptor.darkBody(ink), 0, null, null, 0);
+        return new ReworkFxDescriptor("test", "tip", "handle", "core", delivery.label(),
+                List.of(), List.of(), List.of(), List.of(eff), 6, words, Map.of(effect.word().id(), ink), false);
     }
 
     private static com.google.gson.JsonObject json(String path) throws Exception {

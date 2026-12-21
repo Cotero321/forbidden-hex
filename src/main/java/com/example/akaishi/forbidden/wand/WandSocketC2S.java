@@ -65,7 +65,11 @@ public final class WandSocketC2S {
     // ==================== 服务端轮换 ====================
 
     private static void socketHeld(ServerPlayer player) {
-        if (com.example.akaishi.forbidden.magic.ancient.AncientStanceBlade.locked(player)) return;
+        if (!player.isAlive() || player.isRemoved() || player.isSpectator()
+                || player.containerMenu != player.inventoryMenu || player.isUsingItem()
+                || com.example.akaishi.forbidden.magic.cast.MagicCastManager.isCasting(player)
+                || com.example.akaishi.forbidden.magic.ancient.AncientCastRuntime.busy(player)
+                || com.example.akaishi.forbidden.magic.ancient.AncientStanceBlade.locked(player)) return;
         ItemStack wand = heldWand(player);
         if (wand.isEmpty()) {
             feedback(player, "no_wand");

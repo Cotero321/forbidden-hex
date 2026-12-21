@@ -42,6 +42,7 @@ public final class ClientVisualResources {
     public static void clientSetup(FMLClientSetupEvent event) {
         MinecraftForge.EVENT_BUS.register(ClientPostEffects.INSTANCE);
         event.enqueueWork(() -> {
+            SurfaceLayerDispatcher.initialize();
             VisualEffectRuntime.registerWorld();
             if (!net.minecraftforge.fml.loading.FMLEnvironment.production) VisualBloomProbe.register();
         });

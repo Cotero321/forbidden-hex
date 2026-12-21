@@ -6,6 +6,7 @@ import com.example.akaishi.forbidden.visual.internal.client.RenderTrace;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormat;
+import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.resources.ResourceLocation;
 import org.lwjgl.opengl.GL11;
@@ -18,7 +19,10 @@ import java.util.Objects;
 public final class VisualRenderTypes extends RenderType {
     private record Key(VisualMaterial material, ResourceLocation texture, boolean viewOffset) { }
 
+    private record VanillaKey(ResourceLocation texture, boolean additive, boolean smooth) { }
+
     private static final Map<Key, RenderType> CACHE = new HashMap<>();
+    private static final Map<VanillaKey, RenderType> VANILLA_CACHE = new HashMap<>();
     private static final Map<RenderType, RenderType> COLOR_LAYERS = new java.util.IdentityHashMap<>();
     private static final TransparencyStateShard ADDITIVE = new TransparencyStateShard("forbidden_hex_additive", () -> {
         RenderSystem.enableBlend();
@@ -71,9 +75,28 @@ public final class VisualRenderTypes extends RenderType {
                                     Map<String, Float> overrides, boolean smooth) {
         VisualMaterial base = VisualMaterials.get(materialId);
         if (base.pipeline() == VisualMaterial.Pipeline.EMISSIVE_ALPHA || !ClientVisualShaders.available(base.shader())) {
-            return new ColorLayer(RenderType.entityTranslucentEmissive(texture), texture, smooth);
+            return vanillaEffect(texture, base.pipeline() == VisualMaterial.Pipeline.ENERGY_ADDITIVE, smooth);
         }
         return build(new Key(effectMaterial(base, overrides), texture, false), "effect", smooth);
+    }
+
+    /** Cached vanilla emissive layer that preserves scene depth and respects additive/alpha blending. */
+    public static RenderType vanillaEffect(ResourceLocation texture, boolean additive, boolean smooth) {
+        Objects.requireNonNull(texture, "texture");
+        return VANILLA_CACHE.computeIfAbsent(new VanillaKey(texture, additive, smooth), key -> {
+            String name = "forbidden_hex_vanilla_effect_" + (key.additive() ? "add_" : "alpha_") + VANILLA_CACHE.size();
+            return create(name, DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS,
+                    1024, false, !key.additive(), CompositeState.builder()
+                            .setShaderState(new ShaderStateShard(GameRenderer::getRendertypeEntityTranslucentEmissiveShader))
+                            .setTextureState(new TextureStateShard(key.texture(), key.smooth(), false))
+                            .setTransparencyState(key.additive() ? ADDITIVE : TRANSLUCENT_TRANSPARENCY)
+                            .setCullState(NO_CULL)
+                            .setDepthTestState(LEQUAL_DEPTH_TEST)
+                            .setOverlayState(OVERLAY)
+                            .setWriteMaskState(COLOR_WRITE)
+                            .setOutputState(MAIN_TARGET)
+                            .createCompositeState(false));
+        });
     }
 
     /** Resolve overrides and auxiliary images identically for graph and RenderType draws. */
@@ -139,6 +162,7 @@ public final class VisualRenderTypes extends RenderType {
 
     static void clearCache() {
         COLOR_LAYERS.clear();
+        VANILLA_CACHE.clear();
         CACHE.clear();
     }
 }

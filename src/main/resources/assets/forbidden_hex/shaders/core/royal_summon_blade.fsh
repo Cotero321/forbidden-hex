@@ -69,11 +69,11 @@ void main() {
         vec3 freshTeal = vec3(0.320, 0.790, 0.795);
         vec3 tipCyan = vec3(0.750, 0.965, 0.995);
 
-        vec3 wakeColor = mix(deepViolet, courtPurple, pow(freshness, 0.85));
+        vec3 wakeColor = mix(deepViolet, courtPurple, pow(max(freshness, 1.0e-4), 0.85));
         wakeColor = mix(wakeColor, freshTeal, smoothstep(0.45, 0.96, freshness) * (0.45 + 0.55 * arcPos));
         wakeColor = mix(wakeColor, tipCyan, grainLine * grainMask * smoothstep(0.58, 0.98, freshness) * 0.58);
 
-        float tailFade = pow(freshness, 1.35);
+        float tailFade = pow(max(freshness, 1.0e-4), 1.35);
         float edgeTaper = smoothstep(0.02, 0.14, arcPos) * (1.0 - smoothstep(0.93, 1.0, arcPos));
         vec4 color = vec4(wakeColor * glow, maskSample.a * tailFade * edgeTaper * flowMod * vertexColor.a) * ColorModulator;
         color.a *= fog;
@@ -86,7 +86,7 @@ void main() {
     float across = abs(coord.y - 0.5) * 2.0;
     float acrossAa = clamp(uvFootprintY * 1.50, 0.005, 0.045);
     float coreThread = 1.0 - smoothstep(0.10, 0.72 + acrossAa, across);
-    float fade = pow(1.0 - tipAge, 1.45);
+    float fade = pow(max(1.0 - tipAge, 1.0e-4), 1.45);
     vec3 threadColor = mix(vec3(0.388, 0.863, 0.804), vec3(0.840, 0.985, 1.000), (1.0 - across) * 0.68 + fade * 0.24);
     vec4 color = vec4(threadColor * glow, coreThread * fade * vertexColor.a) * ColorModulator;
     color.a *= fog;

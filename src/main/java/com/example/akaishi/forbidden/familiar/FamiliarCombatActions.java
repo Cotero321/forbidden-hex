@@ -31,6 +31,9 @@ import static com.example.akaishi.forbidden.familiar.FamiliarBookSkillService.*;
 
 /** Short-lived actions belong to one live summon. Only costs and cooldowns go into its contract. */
 public final class FamiliarCombatActions {
+    private static volatile Class<?> spellGoalType;
+    private static volatile java.lang.reflect.Field nextCastTickField;
+
     long focusUntil;
     long repriseAt;
     UUID repriseTarget;
@@ -268,6 +271,10 @@ public final class FamiliarCombatActions {
                 WrappedGoal warmup = e.goalSelector.getRunningGoals().filter(g -> g.getGoal().getClass().getEnclosingClass() == Evoker.class
                         && g.getFlags().isEmpty() && g.canContinueToUse()).findFirst().orElse(null);
                 if (warmup == null) continue;
+                Class<?> baseGoalType = warmup.getGoal().getClass().getSuperclass();
+                if (baseGoalType == null || baseGoalType.getEnclosingClass() != SpellcasterIllager.class) {
+                    return false;
+                }
                 warmup.stop();
                 // Vanilla's casting-pose goal clears the synced spell on stop. It can still
                 // be waiting for its first scheduler tick when the warm-up is interrupted.
@@ -278,11 +285,15 @@ public final class FamiliarCombatActions {
                         .findFirst().ifPresent(Goal::stop);
                 ObfuscationReflectionHelper.setPrivateValue(SpellcasterIllager.class, e, 0, "f_33719_");
                 // Extend only the three spell goals' start times. Movement and existing longer cooldowns survive.
-                var spellGoalType = warmup.getGoal().getClass().getSuperclass();
-                var nextCastTick = ObfuscationReflectionHelper.findField(spellGoalType, "f_33775_");
+                java.lang.reflect.Field nextCastTick = nextCastTickField;
+                if (nextCastTick == null || spellGoalType != baseGoalType) {
+                    nextCastTick = ObfuscationReflectionHelper.findField(baseGoalType, "f_33775_");
+                    spellGoalType = baseGoalType;
+                    nextCastTickField = nextCastTick;
+                }
                 for (WrappedGoal candidate : e.goalSelector.getAvailableGoals()) {
                     Goal goal = candidate.getGoal();
-                    if (!spellGoalType.isInstance(goal)) continue;
+                    if (!baseGoalType.isInstance(goal)) continue;
                     try {
                         nextCastTick.setInt(goal, Math.max(nextCastTick.getInt(goal), e.tickCount + 60));
                     } catch (IllegalAccessException unexpected) {
@@ -290,8 +301,10 @@ public final class FamiliarCombatActions {
                     }
                 }
                 spend(f, SILENCING_CALL);
-                f.playSound(f.template() == FamiliarTemplateId.BAT ? SoundEvents.BAT_AMBIENT : SoundEvents.PARROT_AMBIENT,
-                        0.8F, 1.0F);
+                com.example.akaishi.forbidden.sound.composer.ModSoundRouter.broadcast(f.level(),
+                        com.example.akaishi.forbidden.sound.composer.EntityCombatAudioComposer.familiarAction(
+                                f.template() == FamiliarTemplateId.BAT ? SoundEvents.BAT_AMBIENT : SoundEvents.PARROT_AMBIENT,
+                                f.position(), 0.8F, 1.0F));
                 return true;
             }
         }

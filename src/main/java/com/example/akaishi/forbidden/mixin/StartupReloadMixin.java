@@ -12,12 +12,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(Minecraft.class)
 abstract class StartupReloadMixin {
-    @Inject(method = "setOverlay", at = @At("HEAD"))
+    @Inject(method = "setOverlay", at = @At("HEAD"), require = 0)
     private void forbiddenHex$finishStartup(Overlay overlay, CallbackInfo ci) {
         if (overlay == null && StartupPresentation.running()) StartupPresentation.finish();
     }
 
-    @ModifyExpressionValue(method = "<init>", at = @At(value = "INVOKE",
+    @ModifyExpressionValue(method = "<init>", require = 0, at = @At(value = "INVOKE",
             target = "Lnet/minecraft/server/packs/resources/ReloadableResourceManager;createReload(Ljava/util/concurrent/Executor;Ljava/util/concurrent/Executor;Ljava/util/concurrent/CompletableFuture;Ljava/util/List;)Lnet/minecraft/server/packs/resources/ReloadInstance;"))
     private ReloadInstance forbiddenHex$initialReload(ReloadInstance reload) {
         StartupPresentation.begin(reload);

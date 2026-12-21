@@ -3,11 +3,18 @@ package com.example.akaishi.forbidden.forge.magic.sound;
 import com.example.akaishi.forbidden.forge.client.ForbiddenVisualConfig;
 import com.example.akaishi.forbidden.magic.ancient.AncientSpellAudio;
 import com.example.akaishi.forbidden.sound.AkaishiForbiddenSounds;
-import com.example.akaishi.forbidden.sound.AncientSpellSoundCatalog;
+import com.example.akaishi.forbidden.sound.composer.AncientSpellAudioComposer;
+import com.example.akaishi.forbidden.sound.composer.ModSoundRouter;
+import com.example.akaishi.forbidden.sound.composer.SoundBudgetPlanner;
+import com.example.akaishi.forbidden.sound.composer.SoundCuePlan;
+import com.example.akaishi.forbidden.sound.composer.SoundLayer;
+import com.example.akaishi.forbidden.sound.composer.SoundPriority;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.client.resources.sounds.SoundInstance;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
@@ -22,20 +29,17 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
-/** Shared client-thread playback and budget for the adopted word and ancient Foley cues. */
+/** Shared client-thread playback, layered scheduling, coalescing and priority voice budget for spell Foley cues. */
 public final class SpellSoundHandler {
     public static final SpellSoundHandler INSTANCE = new SpellSoundHandler();
-    private record Voice(SoundInstance sound, long expires) { }
     private record RetiringWord(WordSpellLoopSound sound, long expires) { }
-    private final List<Voice> voices = new ArrayList<>();
+    private final SoundBudgetPlanner<SoundInstance> planner = new SoundBudgetPlanner<>();
     private final Map<Integer, AncientSpellLoopSound> ancientLoops = new HashMap<>();
     private final Map<Integer, Long> ancientDeadlines = new HashMap<>();
     private final Map<UUID, WordSpellLoopSound> wordLoops = new HashMap<>();
     private final Map<UUID, Long> wordDeadlines = new HashMap<>();
     private final List<RetiringWord> retiringWords = new ArrayList<>();
     private ClientLevel world;
-    private long budgetTick = Long.MIN_VALUE;
-    private int perTick;
 
     private SpellSoundHandler() { }
 
@@ -45,6 +49,7 @@ public final class SpellSoundHandler {
             if (world != null && world.dimension().location().equals(event.dimension()))
                 playAncientCue(event.cue(), event.position());
         });
+        ModSoundRouter.registerClient(this::playPlan);
     }
 
     private void syncWorld(ClientLevel level) {
@@ -58,36 +63,65 @@ public final class SpellSoundHandler {
         for (AncientSpellLoopSound loop : ancientLoops.values()) { loop.halt(); manager.stop(loop); }
         for (WordSpellLoopSound loop : wordLoops.values()) { loop.halt(); manager.stop(loop); }
         for (RetiringWord tail : retiringWords) { tail.sound().halt(); manager.stop(tail.sound()); }
-        for (Voice voice : voices) manager.stop(voice.sound());
+        planner.clear(manager::stop);
         ancientLoops.clear();
         ancientDeadlines.clear();
         wordLoops.clear();
         wordDeadlines.clear();
         retiringWords.clear();
-        voices.clear();
-        budgetTick = Long.MIN_VALUE;
-        perTick = 0;
+    }
+
+    /** 提交一份多层音效编排计划（支持任意已注册 SoundEvent、错峰延迟、同源防抖与优先级声部抢占）。 */
+    public void playPlan(SoundCuePlan plan) {
+        if (plan == null || plan.isEmpty()) return;
+        syncWorld(Minecraft.getInstance().level);
+        if (world == null) return;
+        var manager = Minecraft.getInstance().getSoundManager();
+        planner.submit(plan, world.getGameTime(), listenerPosition(),
+                ForbiddenVisualConfig.SPELL_SOUND_VOICES.get(), loopVoiceCount(),
+                this::launchLayer, manager::stop);
+    }
+
+    private SoundInstance launchLayer(SoundLayer layer, long now) {
+        if (world == null) return null;
+        if (layer.respectSpellVolume() && !enabled()) return null;
+        if (!layer.isRelativeUi() && (!valid(layer.position()) || !within(layer.position(), layer.maxDistance()))) {
+            return null;
+        }
+        SoundEvent soundEvent = BuiltInRegistries.SOUND_EVENT.get(layer.soundId());
+        if (soundEvent == null) return null;
+        float pitchRand = (world.random.nextFloat() * 2f) - 1f;
+        float volRand = (world.random.nextFloat() * 2f) - 1f;
+        float volume = layer.resolveVolume(volRand);
+        if (layer.respectSpellVolume()) {
+            volume *= ForbiddenVisualConfig.SPELL_SOUND_VOLUME.get().floatValue();
+        }
+        if (volume <= 0.001f) return null;
+        float pitch = layer.resolvePitch(pitchRand);
+        SoundInstance sound = layer.isRelativeUi()
+                ? SimpleSoundInstance.forUI(soundEvent, pitch, volume)
+                : new SimpleSoundInstance(soundEvent, layer.source(), volume, pitch,
+                        RandomSource.create(world.random.nextLong()),
+                        layer.position().x, layer.position().y, layer.position().z);
+        Minecraft.getInstance().getSoundManager().play(sound);
+        return sound;
     }
 
     void playWord(String name, Vec3 position, float volume) {
-        syncWorld(Minecraft.getInstance().level);
-        if (!valid(position) || world == null || !enabled() || !near(position)) return;
-        long now = world.getGameTime();
-        if (budgetTick != now) { budgetTick = now; perTick = 0; }
-        if (perTick >= 10 || totalVoices() >= ForbiddenVisualConfig.SPELL_SOUND_VOICES.get()) return;
-        perTick++;
-        var sound = new SimpleSoundInstance(AkaishiForbiddenSounds.spell(name), SoundSource.PLAYERS,
-                volume * ForbiddenVisualConfig.SPELL_SOUND_VOLUME.get().floatValue(), 1f,
-                RandomSource.create(world.random.nextLong()), position.x, position.y, position.z);
-        voices.add(new Voice(sound, now + 35L));
-        Minecraft.getInstance().getSoundManager().play(sound);
+        if (!valid(position)) return;
+        playPlan(SoundCuePlan.of(SoundLayer.simple(name, position, volume, 1f, SoundPriority.NORMAL)));
     }
 
     void playAncientCue(String cue, Vec3 position) {
-        playWord(AncientSpellSoundCatalog.eventId(cue), position, 0.34f);
+        if (!valid(position)) return;
+        playPlan(AncientSpellAudioComposer.compose(cue, position));
     }
 
     void startWordLoop(UUID session, String cue, Vec3 position) {
+        startWordLoop(session, cue, position, 1f, 1f);
+    }
+
+    void startWordLoop(UUID session, String cue, Vec3 position, float pitch, float volumeScale) {
         syncWorld(Minecraft.getInstance().level);
         if (world == null || !valid(position) || !enabled() || !near(position)) return;
         WordSpellLoopSound loop = wordLoops.get(session);
@@ -97,11 +131,11 @@ public final class SpellSoundHandler {
         }
         if (loop == null) {
             if (totalVoices() >= ForbiddenVisualConfig.SPELL_SOUND_VOICES.get()) return;
-            loop = new WordSpellLoopSound(world, cue, session, position);
+            loop = new WordSpellLoopSound(world, cue, session, position, pitch, volumeScale);
             wordLoops.put(session, loop);
             Minecraft.getInstance().getSoundManager().play(loop);
         } else {
-            loop.refresh(position);
+            loop.refresh(position, pitch, volumeScale);
             resumeAfterReload(loop);
         }
         wordDeadlines.put(session, world.getGameTime() + WordSpellLoopSound.REFRESH_TIMEOUT + WordSpellLoopSound.FADE_TICKS + 2L);
@@ -162,8 +196,17 @@ public final class SpellSoundHandler {
     }
 
     private boolean near(Vec3 position) {
+        return within(position, 28d);
+    }
+
+    private boolean within(Vec3 position, double maxDistance) {
+        Vec3 listener = listenerPosition();
+        return listener != null && listener.distanceToSqr(position) <= maxDistance * maxDistance;
+    }
+
+    private static Vec3 listenerPosition() {
         Entity listener = Minecraft.getInstance().getCameraEntity();
-        return listener != null && listener.position().distanceToSqr(position) <= 28d * 28d;
+        return listener == null ? null : listener.position();
     }
 
     private static boolean enabled() {
@@ -178,18 +221,23 @@ public final class SpellSoundHandler {
         if (event.phase != TickEvent.Phase.END) return;
         syncWorld(Minecraft.getInstance().level);
         if (world == null || Minecraft.getInstance().isPaused()) return;
-        if (!enabled()) { clear(); return; }
         long now = world.getGameTime();
-        voices.removeIf(voice -> {
-            if (now < voice.expires()) return false;
-            Minecraft.getInstance().getSoundManager().stop(voice.sound());
-            return true;
-        });
+        var manager = Minecraft.getInstance().getSoundManager();
+        if (!enabled()) {
+            for (AncientSpellLoopSound loop : ancientLoops.values()) { loop.halt(); manager.stop(loop); }
+            for (WordSpellLoopSound loop : wordLoops.values()) { loop.halt(); manager.stop(loop); }
+            for (RetiringWord tail : retiringWords) { tail.sound().halt(); manager.stop(tail.sound()); }
+            ancientLoops.clear();
+            ancientDeadlines.clear();
+            wordLoops.clear();
+            wordDeadlines.clear();
+            retiringWords.clear();
+        }
         ancientLoops.entrySet().removeIf(entry -> {
             var loop = entry.getValue();
             if (!loop.isStopped() && now < ancientDeadlines.getOrDefault(entry.getKey(), now)) return false;
             loop.halt();
-            Minecraft.getInstance().getSoundManager().stop(loop);
+            manager.stop(loop);
             ancientDeadlines.remove(entry.getKey());
             return true;
         });
@@ -197,19 +245,35 @@ public final class SpellSoundHandler {
             var loop = entry.getValue();
             if (!loop.isStopped() && now < wordDeadlines.getOrDefault(entry.getKey(), now)) return false;
             loop.halt();
-            Minecraft.getInstance().getSoundManager().stop(loop);
+            manager.stop(loop);
             wordDeadlines.remove(entry.getKey());
             return true;
         });
         retiringWords.removeIf(tail -> {
             if (!tail.sound().isStopped() && now < tail.expires()) return false;
             tail.sound().halt();
-            Minecraft.getInstance().getSoundManager().stop(tail.sound());
+            manager.stop(tail.sound());
             return true;
         });
+        planner.tick(now, listenerPosition(), ForbiddenVisualConfig.SPELL_SOUND_VOICES.get(),
+                loopVoiceCount(), this::launchLayer, manager::stop);
+    }
+
+    private int loopVoiceCount() {
+        return ancientLoops.size() + wordLoops.size() + retiringWords.size();
     }
 
     public int totalVoices() {
-        return voices.size() + ancientLoops.size() + wordLoops.size() + retiringWords.size();
+        return planner.activeVoiceCount() + loopVoiceCount();
+    }
+
+    public String diagnostics() {
+        return "voices=" + totalVoices() + "/" + ForbiddenVisualConfig.SPELL_SOUND_VOICES.get()
+                + " (active=" + planner.activeVoiceCount() + ", loops=" + loopVoiceCount()
+                + ", pending=" + planner.pendingLayerCount() + ")"
+                + " played=" + planner.totalPlayed()
+                + " coalesced=" + planner.totalCoalesced()
+                + " preempted=" + planner.totalPreempted()
+                + " dropped=" + planner.totalDropped();
     }
 }

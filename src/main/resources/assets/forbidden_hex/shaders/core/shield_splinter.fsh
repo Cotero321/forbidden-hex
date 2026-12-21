@@ -65,7 +65,8 @@ void main() {
     } else if (mode == 1) {
         float along = clamp(uv.x, 0.0, 1.0);
         float across = clamp(abs(uv.y - 0.5) * 2.0, 0.0, 1.0);
-        float rimLine = exp(-pow((1.0 - across) / 0.18, 2.0));
+        float rimTerm = (1.0 - across) / 0.18;
+        float rimLine = exp(-(rimTerm * rimTerm));
         float tipGlow = smoothstep(0.75, 1.0, along) * exp(-across * across * 3.0);
         float shimmer = 0.7 + 0.3 * forbidden_hex_noise(vec2(along * 10.0 - t * 4.0, 2.0));
         rgb = mix(base, warm, 0.5);

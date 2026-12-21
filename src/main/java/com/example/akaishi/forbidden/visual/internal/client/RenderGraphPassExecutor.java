@@ -50,6 +50,40 @@ public final class RenderGraphPassExecutor {
         }
     }
 
+    /**
+     * Lightweight executor for single-pass external-only world graphs when {@link PostCompositeDispatcher}
+     * already owns and restores the outer {@link LayerRenderState}. Falls back to a full snapshot otherwise.
+     */
+    public static <C> VisualRenderGraph.PassExecutor<C> usingHostSinglePass() {
+        return (pass, action) -> {
+            RenderSystem.assertOnRenderThread();
+            if (PostCompositeDispatcher.activeLayerState() == null) {
+                RenderGraphPassExecutor.<C>using(null).execute(pass, action);
+                return;
+            }
+            List<VisualRenderGraph.ResourceUse> outputs = pass.resources().stream()
+                    .filter(use -> use.access() == VisualRenderGraph.Access.WRITE
+                            || use.access() == VisualRenderGraph.Access.READ_WRITE).toList();
+            if (outputs.size() > 1) {
+                throw new IllegalStateException("Pass " + pass.passId() + " declares multiple writable outputs");
+            }
+            GraphBindings bindings = new GraphBindings();
+            try {
+                if (!outputs.isEmpty()) {
+                    VisualRenderGraph.ResourceBinding binding = pass.resource(outputs.get(0).resourceId());
+                    if (!binding.external()) {
+                        throw new IllegalStateException("Single-pass host executor cannot bind transient target " + binding.resourceId());
+                    }
+                    GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, binding.framebufferId());
+                    RenderSystem.viewport(0, 0, binding.width(), binding.height());
+                }
+                action.execute(pass);
+            } finally {
+                bindings.restore();
+            }
+        };
+    }
+
     public static <C> VisualRenderGraph.PassExecutor<C> using(TransientTexturePool<MinecraftTransientTarget> pool) {
         return (pass, action) -> {
             RenderSystem.assertOnRenderThread();

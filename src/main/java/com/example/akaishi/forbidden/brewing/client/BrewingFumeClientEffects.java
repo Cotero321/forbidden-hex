@@ -61,7 +61,9 @@ public final class BrewingFumeClientEffects {
         if (minecraft.player.tickCount % (140 - 12 * strength) != 0) return;
         double angle = minecraft.level.random.nextDouble() * Math.PI * 2;
         Vec3 origin = minecraft.player.position().add(Math.cos(angle) * 4, 1, Math.sin(angle) * 4);
-        minecraft.level.playLocalSound(origin.x, origin.y, origin.z, SoundEvents.AMETHYST_BLOCK_CHIME,
-                SoundSource.AMBIENT, .1F, .65F + minecraft.level.random.nextFloat() * .4F, false);
+        com.example.akaishi.forbidden.forge.magic.sound.SpellSoundHandler.INSTANCE.playPlan(
+                com.example.akaishi.forbidden.sound.composer.WorldAndUiAudioComposer.ambientLocal(
+                        SoundEvents.AMETHYST_BLOCK_CHIME, origin, .1F,
+                        .65F + minecraft.level.random.nextFloat() * .4F, "brewing_hallucination"));
     }
 }

@@ -30,6 +30,10 @@ public final class ReworkGuardLink {
     /** Live links' casters by UUID (server thread only); entries leave with {@link #clear()}. */
     private static final java.util.Map<UUID, ServerPlayer> CASTERS = new java.util.HashMap<>();
 
+    static void clearServerState() {
+        CASTERS.clear();
+    }
+
     private long intent, until;
     private UUID target, casterId;
     private ExactValue remaining = ExactValue.ZERO;

@@ -179,7 +179,9 @@ public final class IncinerationSpiritEntity extends PathfinderMob implements Geo
         if (target != null && heatPhase() == COOL && getHealth() <= getMaxHealth() * OVERHEAT_RATIO) {
             entityData.set(HEAT, IGNITING);
             heatTicks = IGNITION_TICKS;
-            playSound(SoundEvents.BLAZE_AMBIENT, 1.1F, .48F);
+            com.example.akaishi.forbidden.sound.composer.ModSoundRouter.broadcast(level(),
+                    com.example.akaishi.forbidden.sound.composer.BossAudioComposer.compose(
+                            SoundEvents.BLAZE_AMBIENT, position(), 1.1F, .48F));
         }
         if (heatPhase() == IGNITING) {
             setDeltaMovement(Vec3.ZERO);
@@ -188,7 +190,9 @@ public final class IncinerationSpiritEntity extends PathfinderMob implements Geo
             }
             if (--heatTicks <= 0) {
                 entityData.set(HEAT, OVERHEATED);
-                playSound(SoundEvents.BLAZE_SHOOT, .7F, .54F);
+                com.example.akaishi.forbidden.sound.composer.ModSoundRouter.broadcast(level(),
+                        com.example.akaishi.forbidden.sound.composer.BossAudioComposer.compose(
+                                SoundEvents.BLAZE_SHOOT, position(), .7F, .54F));
             }
             return;
         }
@@ -280,7 +284,9 @@ public final class IncinerationSpiritEntity extends PathfinderMob implements Geo
         entityData.set(START, (int) level().getGameTime());
         entityData.set(ATTACK, action);
         face(attackYaw());
-        playSound(SoundEvents.BLAZE_AMBIENT, 0.85F, action == SWEEP ? 0.62F : 0.82F);
+        com.example.akaishi.forbidden.sound.composer.ModSoundRouter.broadcast(level(),
+                com.example.akaishi.forbidden.sound.composer.BossAudioComposer.compose(
+                        SoundEvents.BLAZE_AMBIENT, position(), 0.85F, action == SWEEP ? 0.62F : 0.82F));
         return true;
     }
 
@@ -310,7 +316,9 @@ public final class IncinerationSpiritEntity extends PathfinderMob implements Geo
 
     private void sweep() {
         Vec3 forward = Vec3.directionFromRotation(0, attackYaw());
-        playSound(SoundEvents.PLAYER_ATTACK_SWEEP, 1.15F, 0.68F);
+        com.example.akaishi.forbidden.sound.composer.ModSoundRouter.broadcast(level(),
+                com.example.akaishi.forbidden.sound.composer.BossAudioComposer.compose(
+                        SoundEvents.PLAYER_ATTACK_SWEEP, position(), 1.15F, 0.68F));
         for (LivingEntity victim : level().getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(SWEEP_RANGE, 0.35, SWEEP_RANGE), this::canHit)) {
             Vec3 offset = victim.position().subtract(position()).multiply(1, 0, 1);
             if (offset.lengthSqr() > SWEEP_RANGE * SWEEP_RANGE || offset.normalize().dot(forward) < 0.22 || !hasLineOfSight(victim)) continue;
@@ -332,7 +340,9 @@ public final class IncinerationSpiritEntity extends PathfinderMob implements Geo
         bomb.shoot(vel.x, vel.y, vel.z, 0.58F, 0F);
         if (!level().addFreshEntity(bomb)) return;
         activeBomb = bomb.getUUID();
-        playSound(SoundEvents.BLAZE_SHOOT, 1.15F, 0.76F);
+        com.example.akaishi.forbidden.sound.composer.ModSoundRouter.broadcast(level(),
+                com.example.akaishi.forbidden.sound.composer.BossAudioComposer.compose(
+                        SoundEvents.BLAZE_SHOOT, from, 1.15F, 0.76F));
     }
 
     private boolean canHit(LivingEntity target) {

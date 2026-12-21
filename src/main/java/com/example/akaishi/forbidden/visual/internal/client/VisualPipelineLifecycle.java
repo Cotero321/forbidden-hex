@@ -2,8 +2,10 @@ package com.example.akaishi.forbidden.visual.internal.client;
 
 import com.example.akaishi.forbidden.AkaishiForbiddenMod;
 import com.example.akaishi.forbidden.visual.api.client.pipeline.VisualPipeline;
+import com.example.akaishi.forbidden.visual.api.client.post.GravitySceneLensRenderer;
 import net.minecraft.client.Minecraft;
 import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -22,14 +24,24 @@ public final class VisualPipelineLifecycle {
         if (previous != null && previous != level) {
             VisualBloomProbe.stop();
             VisualPipeline.releaseTargets();
+            GravitySceneLensRenderer.requestRelease();
         }
         previous = level;
         if (!Minecraft.getInstance().isPaused()) VisualBloomProbe.tick();
     }
 
     @SubscribeEvent
+    public static void onLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
+        previous = null;
+        VisualBloomProbe.stop();
+        VisualPipeline.releaseTargets();
+        GravitySceneLensRenderer.requestRelease();
+    }
+
+    @SubscribeEvent
     public static void shutdown(net.minecraftforge.event.GameShuttingDownEvent event) {
         previous = null;
         VisualPipeline.releaseTargets();
+        GravitySceneLensRenderer.requestRelease();
     }
 }

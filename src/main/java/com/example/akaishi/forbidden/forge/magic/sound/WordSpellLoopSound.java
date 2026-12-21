@@ -19,29 +19,34 @@ final class WordSpellLoopSound extends AbstractTickableSoundInstance {
 
     private final ClientLevel world;
     private final String cue;
+    private float volumeScale;
     private long refreshed;
     private int fading;
     private float fadeVolume;
 
-    WordSpellLoopSound(ClientLevel world, String cue, UUID session, Vec3 at) {
+    WordSpellLoopSound(ClientLevel world, String cue, UUID session, Vec3 at, float pitch, float volumeScale) {
         super(AkaishiForbiddenSounds.spell(WordSoundCatalog.event(cue)), SoundSource.PLAYERS,
                 RandomSource.create(session.getMostSignificantBits() ^ session.getLeastSignificantBits()));
         this.world = world;
         this.cue = cue;
         this.looping = true;
         this.attenuation = Attenuation.LINEAR;
+        this.pitch = Math.max(0.5f, Math.min(2.0f, pitch));
+        this.volumeScale = Math.max(0.2f, Math.min(1.5f, volumeScale));
         this.volume = gain();
-        refresh(at);
+        refresh(at, pitch, volumeScale);
     }
 
     String cue() { return cue; }
 
-    void refresh(Vec3 at) {
+    void refresh(Vec3 at, float pitch, float volumeScale) {
         if (isStopped()) return;
         refreshed = world.getGameTime();
         x = at.x;
         y = at.y;
         z = at.z;
+        this.pitch = Math.max(0.5f, Math.min(2.0f, pitch));
+        this.volumeScale = Math.max(0.2f, Math.min(1.5f, volumeScale));
         fading = 0;
         volume = gain();
     }
@@ -75,7 +80,7 @@ final class WordSpellLoopSound extends AbstractTickableSoundInstance {
         } else volume = gain();
     }
 
-    private static float gain() {
-        return 0.28f * ForbiddenVisualConfig.SPELL_SOUND_VOLUME.get().floatValue();
+    private float gain() {
+        return 0.28f * volumeScale * ForbiddenVisualConfig.SPELL_SOUND_VOLUME.get().floatValue();
     }
 }

@@ -152,7 +152,9 @@ public final class ArmorForgeBlockEntity extends BlockEntity implements WorldlyC
         lastHammerStrike = now;
         player.getCooldowns().addCooldown(hammer, HAMMER_COOLDOWN_TICKS);
         advance(HAMMER_PROGRESS, false);
-        server.playSound(null, worldPosition, SoundEvents.ANVIL_USE, SoundSource.BLOCKS, 0.65F, 1.0F);
+        com.example.akaishi.forbidden.sound.composer.ModSoundRouter.broadcast(server,
+                com.example.akaishi.forbidden.sound.composer.WorldAndUiAudioComposer.equipment(
+                        SoundEvents.ANVIL_USE, worldPosition, 0.65F, true));
         return true;
     }
 
@@ -171,7 +173,9 @@ public final class ArmorForgeBlockEntity extends BlockEntity implements WorldlyC
         progress = duration = 0; status = STATUS_IDLE; setChanged();
         // A finishing hammer strike already plays ANVIL_USE at its caller.
         if (automatic && level instanceof ServerLevel server) {
-            server.playSound(null, worldPosition, SoundEvents.ANVIL_USE, SoundSource.BLOCKS, 0.65F, 1.0F);
+            com.example.akaishi.forbidden.sound.composer.ModSoundRouter.broadcast(server,
+                    com.example.akaishi.forbidden.sound.composer.WorldAndUiAudioComposer.equipment(
+                            SoundEvents.ANVIL_USE, worldPosition, 0.65F, true));
         }
     }
 

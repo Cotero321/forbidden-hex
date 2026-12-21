@@ -70,6 +70,10 @@ public final class ReworkControl {
     }
     private static final Map<LivingEntity, Move> MOVES = new IdentityHashMap<>();
 
+    static void clearServerState() {
+        MOVES.clear();
+    }
+
     private ReworkControl() {}
 
     public static boolean family(String label) {

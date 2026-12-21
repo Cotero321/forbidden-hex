@@ -24,7 +24,7 @@ final class EmberTide extends Block implements LiquidBlockContainer {
 
     private EmberTide(boolean molten) {
         super(Properties.of().noCollission().noOcclusion().replaceable().noLootTable()
-                .strength(-1, 3600000).pushReaction(PushReaction.BLOCK));
+                .strength(-1, 3600000).pushReaction(PushReaction.BLOCK).randomTicks());
         this.molten = molten;
     }
 
@@ -81,6 +81,10 @@ final class EmberTide extends Block implements LiquidBlockContainer {
 
     @Override public void onPlace(BlockState state, Level level, BlockPos pos, BlockState old, boolean moving) {
         if (!level.isClientSide) level.scheduleTick(pos, this, 40 + level.random.nextInt(20));
+    }
+
+    @Override public void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
+        tick(state, level, pos, random);
     }
 
     @Override public void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {

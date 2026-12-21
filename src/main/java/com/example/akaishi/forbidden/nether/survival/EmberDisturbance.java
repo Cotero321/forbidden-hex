@@ -100,7 +100,7 @@ enum EmberDisturbance {
             if (this == LAVA_TIDE || this == HARBOR_TIDE) {
                 boolean molten = this == LAVA_TIDE;
                 if (seconds % 10 == 0) player.displayClientMessage(Component.translatable(key
-                        + (seconds > 70 ? ".warn" : seconds <= 20 ? ".return" : ".active")), true);
+                        + (seconds > 70 ? ".warn" : seconds <= 10 ? ".return" : ".active")), true);
                 if (seconds <= 70 && seconds > 10 && seconds % 5 == 0 && tideBudget > 0
                         && visited.add(player.chunkPosition().toLong()))
                     tideBudget -= EmberTide.ebb(level, pos, molten, Math.min(tideBudget, 48));

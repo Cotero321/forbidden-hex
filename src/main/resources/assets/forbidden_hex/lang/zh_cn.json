@@ -4600,6 +4600,10 @@
   "gui.forbidden_hex.studio.edit_fall": "拖动竖向调整尾段强度",
   "gui.forbidden_hex.studio.scale": "尺度",
   "gui.forbidden_hex.studio.trail": "尾迹",
+  "gui.forbidden_hex.studio.rate": "倍率%",
+  "gui.forbidden_hex.studio.offset": "偏移t",
+  "gui.forbidden_hex.studio.guides": "标尺",
+  "gui.forbidden_hex.studio.action_hint": "拖动时间线定位 · 左右方向键逐 tick 步进",
   "subtitles.forbidden_hex.ui.inscription.write": "铭刻文字",
   "subtitles.forbidden_hex.ui.inscription.erase": "擦除文字",
   "subtitles.forbidden_hex.ui.inscription.clear": "清空铭文",
@@ -4608,5 +4612,9 @@
   "subtitles.forbidden_hex.ui.wand.socket": "装入法杖核心",
   "subtitles.forbidden_hex.ui.wand.swap": "更换法杖核心",
   "subtitles.forbidden_hex.ui.wand.unsocket": "取出法杖核心",
-  "subtitles.forbidden_hex.ui.word.reject": "词语不可用"
+  "subtitles.forbidden_hex.ui.word.reject": "词语不可用",
+  "item.forbidden_hex.ember_nether_helmet": "余烬幽冥头盔",
+  "item.forbidden_hex.ember_nether_chestplate": "余烬幽冥胸甲",
+  "item.forbidden_hex.ember_nether_leggings": "余烬幽冥护腿",
+  "item.forbidden_hex.ember_nether_boots": "余烬幽冥战靴"
 }

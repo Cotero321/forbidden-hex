@@ -44,6 +44,10 @@ public final class SanityFoodSettlement {
      */
     private static final Map<ServerPlayer, Integer> STEW_RIDER = new WeakHashMap<>();
 
+    public static void clearServerState() {
+        STEW_RIDER.clear();
+    }
+
     private SanityFoodSettlement() {
     }
 

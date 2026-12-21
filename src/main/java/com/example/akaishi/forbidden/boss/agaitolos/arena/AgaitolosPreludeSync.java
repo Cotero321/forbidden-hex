@@ -1,13 +1,16 @@
 package com.example.akaishi.forbidden.boss.agaitolos.arena;
 
-import com.example.akaishi.forbidden.forge.client.cinematic.AgaitolosPrelude;
 import dev.architectury.networking.NetworkManager;
 import io.netty.buffer.Unpooled;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraftforge.network.NetworkHooks;
 import net.minecraftforge.network.NetworkRegistry;
+
+import java.util.Objects;
+import java.util.function.BiConsumer;
 
 /** Presentation-only hint from the existing server-side royal court approach trigger. */
 public final class AgaitolosPreludeSync {
@@ -35,11 +38,12 @@ public final class AgaitolosPreludeSync {
         NetworkManager.sendToPlayer(player, CHANNEL, buffer);
     }
 
-    public static void registerClient() {
+    public static void registerClient(BiConsumer<BlockPos, BlockPos> receiver) {
+        Objects.requireNonNull(receiver, "receiver");
         NetworkManager.registerReceiver(NetworkManager.Side.S2C, CHANNEL, (buffer, context) -> {
             var entry = buffer.readBlockPos();
             var approach = buffer.readBlockPos();
-            context.queue(() -> AgaitolosPrelude.begin(entry, approach));
+            context.queue(() -> receiver.accept(entry, approach));
         });
     }
 }

@@ -1,8 +1,9 @@
 package com.example.akaishi.forbidden.ritual.pact;
 
 import com.example.akaishi.AkaishiMod;
-import com.example.akaishi.forbidden.forge.client.visual.RitualStatusIcons;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.fml.DistExecutor;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectCategory;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -58,6 +59,7 @@ public final class RitualWitheringCurse extends MobEffect {
 
     @Override
     public void initializeClient(Consumer<IClientMobEffectExtensions> consumer) {
-        consumer.accept(RitualStatusIcons.reuse(MobEffects.WITHER));
+        DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () ->
+                consumer.accept(com.example.akaishi.forbidden.forge.client.visual.RitualStatusIcons.reuse(MobEffects.WITHER)));
     }
 }

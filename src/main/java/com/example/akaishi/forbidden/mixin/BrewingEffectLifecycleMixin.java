@@ -1,7 +1,5 @@
 package com.example.akaishi.forbidden.mixin;
 
-import com.example.akaishi.forbidden.boss.agaitolos.AgaitolosEntity;
-import com.example.akaishi.forbidden.boss.agaitolos.AgaitolosScaling;
 import com.example.akaishi.forbidden.boss.guard.GuardedBoss;
 import com.example.akaishi.forbidden.brewing.BrewingFumePharmacology;
 import com.example.akaishi.forbidden.boss.chimera.ChimeraSkillDirector;
@@ -25,10 +23,12 @@ public abstract class BrewingEffectLifecycleMixin {
     @Shadow protected float lastHurt;
 
     @Inject(method = "getMaxHealth", at = @At("HEAD"), cancellable = true)
-    private void forbiddenHex$keepQueenMaxHealth(CallbackInfoReturnable<Float> callback) {
-        // Before a saved Queen joins the world, the original value is needed for health migration.
-        if ((Object) this instanceof AgaitolosEntity queen && (queen.hasHealthMirror() || queen.isAddedToWorld())) {
-            callback.setReturnValue((float) AgaitolosScaling.BASE_HEALTH);
+    private void forbiddenHex$keepGuardedBossMaxHealth(CallbackInfoReturnable<Float> callback) {
+        if ((Object) this instanceof GuardedBoss boss) {
+            float fixed = boss.fixedMaxHealth();
+            if (fixed > 0F) {
+                callback.setReturnValue(fixed);
+            }
         }
     }
 

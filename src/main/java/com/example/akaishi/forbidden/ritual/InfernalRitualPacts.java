@@ -107,6 +107,7 @@ public final class InfernalRitualPacts {
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void interceptLethal(LivingDamageEvent event) {
         if (!(event.getEntity() instanceof Player actor) || !(actor.level() instanceof ServerLevel level)
+                || event.getSource().is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)
                 || event.getAmount() < actor.getHealth() || event.getAmount() <= 0
                 || actor.getPersistentData().getLong(PACT) <= level.getGameTime()) return;
         endPact(actor);

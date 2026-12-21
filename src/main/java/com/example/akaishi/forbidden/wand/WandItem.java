@@ -12,10 +12,7 @@ import com.example.akaishi.forbidden.magic.rework.LegacyResourceProjection;
 import com.example.akaishi.forbidden.magic.rework.ReworkWandCasting;
 import com.example.akaishi.forbidden.visual.ItemTooltipMode;
 
-import dev.architectury.platform.Platform;
-import dev.architectury.utils.Env;
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Player;
@@ -346,9 +343,7 @@ public class WandItem extends Item {
 
     @Override
     public void appendHoverText(ItemStack stack, Level level, List<Component> tooltip, TooltipFlag flag) {
-        ItemTooltipMode mode = Platform.getEnvironment() == Env.CLIENT
-                ? ItemTooltipMode.select(Screen.hasShiftDown(), Screen.hasControlDown()) : ItemTooltipMode.SUMMARY;
-        appendDetails(stack, tooltip, mode);
+        appendDetails(stack, tooltip, ItemTooltipMode.current());
     }
 
     public static void appendDetails(ItemStack stack, List<Component> tooltip, ItemTooltipMode mode) {

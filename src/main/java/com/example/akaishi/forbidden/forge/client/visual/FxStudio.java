@@ -35,6 +35,8 @@ public final class FxStudio {
 
     static boolean active() { return world != null; }
     static boolean recordingReplay() { return scene instanceof RitualReplay; }
+    static String sceneId() { return scene != null ? scene.id() : "idle"; }
+    static String sceneDiagnostics() { return scene != null ? scene.diagnostics() : ""; }
     static FxPreviewScene.Editor editor() { return activeEditor; }
     static boolean editable() { return editor() != null; }
     static boolean tideEditable() { return scene instanceof StarTide; }

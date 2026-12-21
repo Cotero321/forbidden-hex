@@ -4,6 +4,8 @@ import com.example.akaishi.forbidden.nether.survival.UpperSettlementClock;
 
 import com.mojang.blaze3d.platform.NativeImage;
 import com.example.akaishi.forbidden.visual.api.client.ClientShaderCompatibility;
+import com.example.akaishi.forbidden.visual.api.client.VisualLibrary;
+import com.example.akaishi.forbidden.visual.api.compat.ShaderCompatibility;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.util.Mth;
@@ -31,7 +33,11 @@ public final class NetherLighting {
         if (position.y <= 128) return;
         var sample = NetherAtmosphere.sample(level, position);
         float upper = sample.upperStrength();
-        if (upper <= 0.001f || !ClientShaderCompatibility.allowsCustomPrograms()) return;
+        // Yield to active/unknown shader packs and force-vanilla mode rather than fighting their lightmap/tone-mapping.
+        var shaderState = ClientShaderCompatibility.state();
+        if (upper <= 0.001f || VisualLibrary.settings().forceVanillaRendering()
+                || shaderState == ShaderCompatibility.State.ACTIVE
+                || shaderState == ShaderCompatibility.State.UNKNOWN) return;
 
         int surface = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Mth.floor(position.x), Mth.floor(position.z));
         float exposure = (float) Mth.smoothstep(Mth.clamp((position.y - surface + 5) / 5, 0, 1));

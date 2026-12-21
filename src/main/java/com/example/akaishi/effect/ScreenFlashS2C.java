@@ -3,7 +3,6 @@ package com.example.akaishi.effect;
 import com.example.akaishi.AkaishiMod;
 import dev.architectury.networking.NetworkManager;
 import io.netty.buffer.Unpooled;
-import net.minecraft.client.Minecraft;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
@@ -21,13 +20,13 @@ public final class ScreenFlashS2C {
     private ScreenFlashS2C() {
     }
 
-    /** 客户端注册接收器（AkaishiMod.init 的 Env.CLIENT 分支调用） */
+    /** 客户端注册接收器（由客户端启动入口调用，无客户端类直接依赖） */
     public static void registerClient() {
         NetworkManager.registerReceiver(NetworkManager.Side.S2C, CHANNEL, (buf, context) -> {
             int ticks = buf.readVarInt();
             float intensity = buf.readFloat();
             // 网络线程读取后调度回客户端主线程，与渲染线程的读取解耦
-            Minecraft.getInstance().execute(() -> ScreenFlashClient.trigger(ticks, intensity));
+            context.queue(() -> ScreenFlashClient.trigger(ticks, intensity));
         });
     }
 

@@ -11,7 +11,7 @@ import org.spongepowered.asm.mixin.injection.At;
 
 @Mixin(GameRenderer.class)
 abstract class StartupPresentationMixin {
-    @WrapOperation(method = "render", at = @At(value = "INVOKE",
+    @WrapOperation(method = "render", require = 0, at = @At(value = "INVOKE",
             target = "Lnet/minecraft/client/gui/screens/Overlay;render(Lnet/minecraft/client/gui/GuiGraphics;IIF)V"))
     private void forbiddenHex$drawStartupLast(Overlay overlay, GuiGraphics gui, int x, int y, float delta,
                                               Operation<Void> original) {

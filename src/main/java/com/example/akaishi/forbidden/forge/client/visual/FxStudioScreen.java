@@ -125,9 +125,12 @@ final class FxStudioScreen extends Screen {
 
     @Override public void render(GuiGraphics g, int mx, int my, float partialTick) {
         boolean replay = FxStudio.recordingReplay();
+        boolean tide = FxStudio.tideEditable();
         g.fill(3, 3, width - 3, 18, PANEL);
         g.fill(3, 3, 5, 18, GOLD);
-        text(g, replay ? label("replay").getString() : title.getString(), 9, 6, width / 3, GOLD);
+        String header = replay ? label("replay").getString()
+                : tide ? title.getString() : FxStudio.sceneId();
+        text(g, header, 9, 6, width / 3, GOLD);
         text(g, ClientVisualBudget.worldCost(), width / 3 + 9, 6, width * 2 / 3 - 15, CYAN);
         TidePreset opts = FxStudio.preset;
         if (FxStudio.editable()) {
@@ -169,9 +172,11 @@ final class FxStudioScreen extends Screen {
         }
         g.fill(timeX - 1, trackY - 1, timeX + 1, trackY + 20, 0xfffff3d1);
         int hoveredKey = FxStudio.tideEditable() ? curveKeyAt(mx, my) : -1;
+        String customDiag = !tide && !replay ? FxStudio.sceneDiagnostics() : "";
         String notice = !message.isEmpty() ? message : hoveredKey >= 0
                 ? label(hoveredKey == 0 ? "edit_crest" : "edit_fall").getString()
-                : label(replay ? "replay" : "hint").getString();
+                : !customDiag.isEmpty() ? customDiag
+                : label(replay ? "replay" : tide ? "hint" : "action_hint").getString();
         String time = (int) FxStudio.time() + " / " + FxStudio.duration() + " t";
         int w = width - side * 2 - 12;
         String status = GuiPrimitives.clip(font, time + "  " + notice, w);
@@ -203,14 +208,16 @@ final class FxStudioScreen extends Screen {
     }
 
     @Override public boolean mouseClicked(double x, double y, int button) {
-        if (button == 0 && FxStudio.tideEditable() && y >= trackY - 3 && y < controls && x >= 4 && x < width - 4) {
-            int key = curveKeyAt(x, y);
-            if (key >= 0) {
-                draggingKey = key;
-                curveDragY = y;
-                curveDragValue = (key == 0 ? FxStudio.preset.crest() : FxStudio.preset.fall()) * .01f;
-                dragCurveKey(y);
-                return true;
+        if (button == 0 && y >= trackY - 3 && y < controls && x >= 4 && x < width - 4) {
+            if (FxStudio.tideEditable()) {
+                int key = curveKeyAt(x, y);
+                if (key >= 0) {
+                    draggingKey = key;
+                    curveDragY = y;
+                    curveDragValue = (key == 0 ? FxStudio.preset.crest() : FxStudio.preset.fall()) * .01f;
+                    dragCurveKey(y);
+                    return true;
+                }
             }
             dragging = true;
             scrub(x);

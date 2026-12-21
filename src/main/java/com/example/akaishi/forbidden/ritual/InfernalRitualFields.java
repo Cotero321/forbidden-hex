@@ -45,6 +45,11 @@ public final class InfernalRitualFields {
     private static final Map<ServerLevel, Map<BlockPos, Field>> FIELDS = new ConcurrentHashMap<>();
     private static final Map<ServerLevel, List<Ember>> EMBERS = new java.util.WeakHashMap<>();
 
+    static void clearServerState() {
+        FIELDS.clear();
+        EMBERS.clear();
+    }
+
     private InfernalRitualFields() {}
 
     static boolean protectedCreature(LivingEntity entity) {

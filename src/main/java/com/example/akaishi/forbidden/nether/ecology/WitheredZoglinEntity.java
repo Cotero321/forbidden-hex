@@ -131,7 +131,9 @@ public final class WitheredZoglinEntity extends Monster implements GeoEntity {
                 attackElapsed = 0;
                 attackCooldown = ATTACK_COOLDOWN;
                 entityData.set(ATTACK, ++sequence);
-                playSound(SoundEvents.ZOGLIN_ATTACK, 1.2F, 0.8F);
+                com.example.akaishi.forbidden.sound.composer.ModSoundRouter.broadcast(level(),
+                        com.example.akaishi.forbidden.sound.composer.EntityCombatAudioComposer.mobAttack(
+                                SoundEvents.ZOGLIN_ATTACK, net.minecraft.sounds.SoundSource.HOSTILE, position(), 1.2F, 0.8F));
             }
         } else if (pathWait == 0) {
             pathWait = REPATH_INTERVAL;

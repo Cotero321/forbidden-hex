@@ -7,6 +7,7 @@ import com.example.akaishi.forbidden.altar.workbench.SourceCrafting;
 import com.example.akaishi.forbidden.altar.workbench.SourceWorkbenchContent;
 import com.example.akaishi.forbidden.armor.ArmorForgeContent;
 import com.example.akaishi.forbidden.armor.ArmorForgePart;
+import com.example.akaishi.forbidden.armor.EmberNetherArmorContent;
 import com.example.akaishi.forbidden.block.AkaishiForbiddenBlocks;
 import com.example.akaishi.forbidden.block.AkaishiMotherAltarBlocks;
 import com.example.akaishi.forbidden.boss.agaitolos.AgaitolosRewards;
@@ -177,9 +178,13 @@ public final class ForbiddenCreativeTabGameTests {
         UpperMiningContent.addTools((stack, visibility) -> member(helper, equipment, stack));
         member(helper, equipment, new ItemStack(ArmorForgeContent.BLOCK_ITEM.get()));
         member(helper, equipment, new ItemStack(ArmorForgeContent.FORGING_HAMMER.get()));
+        member(helper, equipment, new ItemStack(EmberNetherArmorContent.HELMET.get()));
+        member(helper, equipment, new ItemStack(EmberNetherArmorContent.CHESTPLATE.get()));
+        member(helper, equipment, new ItemStack(EmberNetherArmorContent.LEGGINGS.get()));
+        member(helper, equipment, new ItemStack(EmberNetherArmorContent.BOOTS.get()));
         for (ArmorForgePart part : ArmorForgePart.values()) member(helper, equipment, new ItemStack(part.template()));
         for (WeaponForgePart part : WeaponForgePart.values()) member(helper, equipment, new ItemStack(part.template()));
-        helper.assertTrue(equipment.size() == 4 + ArmorForgePart.values().length + WeaponForgePart.values().length,
+        helper.assertTrue(equipment.size() == 8 + ArmorForgePart.values().length + WeaponForgePart.values().length,
                 "Equipment contains unexpected items");
 
         Collection<ItemStack> familiars = tab("familiars").getDisplayItems();

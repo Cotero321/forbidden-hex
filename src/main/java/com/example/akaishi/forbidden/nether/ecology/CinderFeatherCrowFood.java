@@ -12,6 +12,10 @@ public final class CinderFeatherCrowFood {
     private static final int LIFETIME_TICKS = 20 * 24;
     private static final WeakHashMap<ServerLevel, ArrayDeque<Point>> LEVELS = new WeakHashMap<>();
 
+    public static void clearServerState() {
+        LEVELS.clear();
+    }
+
     private CinderFeatherCrowFood() { }
 
     public static void record(ServerLevel level, BlockPos pos) {

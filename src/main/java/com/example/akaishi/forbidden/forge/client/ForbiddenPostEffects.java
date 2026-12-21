@@ -38,11 +38,14 @@ public final class ForbiddenPostEffects {
                 new ResourceLocation(AkaishiMod.MOD_ID, "shaders/post/sanity_vision.json"),
                 10, MIN_STRENGTH, ForbiddenPostEffects::sanityStrength,
                 Map.of(SANITY, (program, strength) -> writeSanityUniforms(program))));
-        PostComposite.register(SANITY, SanityPostComposite.INSTANCE);
+        PostComposite.register(SANITY, PostComposite.Phase.SCREEN_POST, SanityPostComposite.INSTANCE);
         MinecraftForge.EVENT_BUS.addListener(SanityPostComposite.INSTANCE::beginFrame);
         MinecraftForge.EVENT_BUS.register(UnnameableAtmosphere.INSTANCE);
         Minecraft.getInstance().getSoundManager().addListener(UnnameableFootsteps::observe);
-        MinecraftForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> ClientSanityData.reset());
+        MinecraftForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> {
+            ClientSanityData.reset();
+            com.example.akaishi.forbidden.magic.ClientMagicData.reset();
+        });
         posts.addSessionResetHook(() -> {
             ClientSanityVision.reset();
             UnnameableClientExposure.reset();

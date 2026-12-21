@@ -101,7 +101,8 @@ public class ForgedArmorItem extends ArmorItem {
     @Override
     public int getMaxDamage(ItemStack stack) {
         if (usesWeightedComponents(stack)) return WeightedArmorPiece.read(this, stack).maxDamage(getMaxDamage());
-        return (int) Math.round(getMaxDamage() * (1 + ArmorMaterialStats.compute(style, part, stack).durabilityMultiplier()));
+        return com.example.akaishi.forbidden.equipment.EquipmentBalance.maxDurability(
+                getMaxDamage() * (1 + ArmorMaterialStats.compute(style, part, stack).durabilityMultiplier()));
     }
 
     @Override

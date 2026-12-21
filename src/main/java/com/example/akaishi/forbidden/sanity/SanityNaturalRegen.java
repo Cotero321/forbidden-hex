@@ -84,6 +84,10 @@ public final class SanityNaturalRegen {
     /** 玩家 → 花朵计数缓存（仅服务端主线程写读；键为 UUID，不持有世界对象） */
     private static final Map<UUID, FlowerCache> FLOWER_COUNTS = new ConcurrentHashMap<>();
 
+    static void clearServerState() {
+        FLOWER_COUNTS.clear();
+    }
+
     private SanityNaturalRegen() {
     }
 

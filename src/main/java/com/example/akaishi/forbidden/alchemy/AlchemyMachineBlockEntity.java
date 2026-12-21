@@ -2,6 +2,8 @@ package com.example.akaishi.forbidden.alchemy;
 
 import com.example.akaishi.forbidden.altar.SourceEnergyNetwork;
 import com.example.akaishi.forbidden.sound.AkaishiForbiddenSounds;
+import com.example.akaishi.forbidden.sound.composer.ModSoundRouter;
+import com.example.akaishi.forbidden.sound.composer.WorldAndUiAudioComposer;
 import dev.architectury.registry.menu.ExtendedMenuProvider;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -202,11 +204,11 @@ public final class AlchemyMachineBlockEntity extends BlockEntity implements Worl
             if (progress % 14 != 0 || duration - progress <= 10) return;
             SoundEvent sound = kind().powered() ? AkaishiForbiddenSounds.EQUIPMENT_SOURCE_CRUSHER_WORK.get()
                     : AkaishiForbiddenSounds.EQUIPMENT_MANUAL_CRUSHER_WORK.get();
-            server.playSound(null, worldPosition, sound, SoundSource.BLOCKS, 0.8F, 1.0F);
+            ModSoundRouter.broadcast(server, WorldAndUiAudioComposer.equipment(sound, worldPosition, 0.8F, false));
         } else if (progress == 0) {
             SoundEvent sound = kind().powered() ? AkaishiForbiddenSounds.EQUIPMENT_SOURCE_DISTILLER_START.get()
                     : AkaishiForbiddenSounds.EQUIPMENT_DISTILLER_START.get();
-            server.playSound(null, worldPosition, sound, SoundSource.BLOCKS, 0.8F, 1.0F);
+            ModSoundRouter.broadcast(server, WorldAndUiAudioComposer.equipment(sound, worldPosition, 0.8F, false));
         }
     }
 
@@ -216,7 +218,7 @@ public final class AlchemyMachineBlockEntity extends BlockEntity implements Worl
             case DISTILLER -> AkaishiForbiddenSounds.EQUIPMENT_DISTILLER_FINISH.get();
             case SOURCE_DISTILLER -> AkaishiForbiddenSounds.EQUIPMENT_SOURCE_DISTILLER_FINISH.get();
         };
-        server.playSound(null, worldPosition, sound, SoundSource.BLOCKS, 0.8F, 1.0F);
+        ModSoundRouter.broadcast(server, WorldAndUiAudioComposer.equipment(sound, worldPosition, 0.8F, true));
     }
 
     @Override public Component getDisplayName() { return Component.translatable("block.forbidden_hex.forbidden_hex_" + kind().id()); }
@@ -233,7 +235,8 @@ public final class AlchemyMachineBlockEntity extends BlockEntity implements Worl
     @Override public ItemStack removeItemNoUpdate(int slot) { return ContainerHelper.takeItem(items, slot); }
     @Override public void setItem(int slot, ItemStack stack) {
         if (slot < 0 || slot >= SLOTS) return;
-        if (!stack.isEmpty()) stack.setCount(Math.min(stack.getCount(), Math.min(64, stack.getMaxStackSize())));
+        int limit = Math.min(64, stack.getMaxStackSize());
+        if (!stack.isEmpty() && stack.getCount() > limit) stack = stack.copyWithCount(limit);
         items.set(slot, stack); setChanged();
     }
     @Override public void clearContent() { items.clear(); setChanged(); }

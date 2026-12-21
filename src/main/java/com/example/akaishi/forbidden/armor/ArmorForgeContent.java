@@ -30,6 +30,7 @@ public final class ArmorForgeContent {
         output.accept(FORGING_HAMMER.get());
         for (ArmorForgePart part : ArmorForgePart.values()) output.accept(part.template());
         com.example.akaishi.forbidden.weapon.WeaponForgeContent.addCreativeItems(output);
+        EmberNetherArmorContent.addCreativeItems(output);
     }
 
     @SuppressWarnings("unchecked")
@@ -58,6 +59,7 @@ public final class ArmorForgeContent {
         ArmorTemplateItems.register();
         ArmorForgePart.register(items);
         com.example.akaishi.forbidden.weapon.WeaponForgeContent.register(items);
+        EmberNetherArmorContent.register(items);
     }
 
     public static RegistrySupplier<Item> armor(ArmorStyle style, ArmorPart part) { return ARMOR.get(style.id() + "_" + part.id()); }

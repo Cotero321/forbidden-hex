@@ -80,13 +80,15 @@ final class AncientSonicBoomVisual implements AncientFxDirector.GraphEffect {
         float strike = smooth(age / 1.5f);
         float fade = 1 - smooth((age - 4) / 8);
         int segments = (int) Math.max(4, Math.min(16, Math.ceil(length)));
-        pass.material(ForbiddenVisualMaterials.BOOM_BEAM, out ->
-                line(out, view, camera, start, start.add(axis.scale(length * strike)), segments,
-                        .6f, .75f * fade, ink));
+        Vec3 beamTip = start.add(axis.scale(length * strike));
+        if (!pass.material(ForbiddenVisualMaterials.BOOM_BEAM, out ->
+                line(out, view, camera, start, beamTip, segments, .6f, .75f * fade, ink))) {
+            pass.facets(out -> line(out, view, camera, start, beamTip, segments, .28f, .65f * fade, ink));
+        }
 
         double speed = Math.max(3, length / 5);
         int count = detail > .5f ? 3 : 1;
-        pass.material(ForbiddenVisualMaterials.BOOM_RING, rings -> {
+        if (!pass.material(ForbiddenVisualMaterials.BOOM_RING, rings -> {
             for (int index = 0; index < count; index++) {
                 double distance = age * speed - index * 1.5;
                 if (distance < 0 || distance > length) continue;
@@ -96,7 +98,25 @@ final class AncientSonicBoomVisual implements AncientFxDirector.GraphEffect {
                         (float) (event.instance() * .37 + index * 1.3),
                         .85f * (1 - index * .2f) * fade * tail, ink);
             }
-        });
+        })) {
+            float r = com.example.akaishi.forbidden.forge.magic.visual.SpellVisualPainter.red(ink);
+            float g = com.example.akaishi.forbidden.forge.magic.visual.SpellVisualPainter.green(ink);
+            float b = com.example.akaishi.forbidden.forge.magic.visual.SpellVisualPainter.blue(ink);
+            var rot = new org.joml.Quaternionf().rotationTo(0, 0, 1, (float) axis.x, (float) axis.y, (float) axis.z);
+            pass.facets(rings -> {
+                for (int index = 0; index < count; index++) {
+                    double distance = age * speed - index * 1.5;
+                    if (distance < 0 || distance > length) continue;
+                    float tail = 1 - smooth((float) (distance - length + 1.5) / 1.5f);
+                    float radius = .45f + .03f * age + .1f * index;
+                    Vec3 rel = start.add(axis.scale(distance)).subtract(camera);
+                    Matrix4f mat = new Matrix4f(view).translate((float) rel.x, (float) rel.y, (float) rel.z).rotate(rot);
+                    float a = .75f * (1 - index * .2f) * fade * tail;
+                    com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry.ringBand(
+                            rings, mat, radius * .72f, radius, 20, 0f, 360f, a * .2f, a, r, g, b);
+                }
+            });
+        }
 
         double front = age * speed;
         if (front < length) pass.facets(out -> AncientZephyr.sonic(AncientInlay.at(out, view, camera,

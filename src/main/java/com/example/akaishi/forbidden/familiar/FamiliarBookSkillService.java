@@ -97,7 +97,9 @@ public final class FamiliarBookSkillService {
         Vec3 impact = struck.getBoundingBox().clip(start, limit).orElse(start);
         if (!FamiliarBookSpells.hit(familiar, struck, damage)) return false;
         spend(familiar, FamiliarBookSkill.SPIRIT_BOLT);
-        familiar.playSound(SoundEvents.SNOWBALL_THROW, 0.7F, 1.0F);
+        com.example.akaishi.forbidden.sound.composer.ModSoundRouter.broadcast(level,
+                com.example.akaishi.forbidden.sound.composer.EntityCombatAudioComposer.familiarAction(
+                        SoundEvents.SNOWBALL_THROW, familiar.position(), 0.7F, 1.0F));
         FamiliarBookSpells.afterCast(familiar, struck);
         new AncientCastFx(AncientCastFx.Kind.TRACE, start, impact, .09f, 0xC6A5FF, 5).send(level);
         return true;

@@ -501,7 +501,7 @@ public final class AkaishiInscriptionTableBlockEntity extends BlockEntity
     @Override public ItemStack removeItem(int index, int count) { return inventory.removeItem(index, count); }
     @Override public ItemStack removeItemNoUpdate(int index) { return inventory.removeItemNoUpdate(index); }
     @Override public void setItem(int index, ItemStack stack) { inventory.setItem(index, stack); setChanged(); }
-    @Override public boolean stillValid(Player player) { return player.distanceToSqr(worldPosition.getX() + .5, worldPosition.getY() + .5, worldPosition.getZ() + .5) <= 64; }
+    @Override public boolean stillValid(Player player) { return net.minecraft.world.Container.stillValidBlockEntity(this, player); }
     @Override public void clearContent() { inventory.clearContent(); }
     @Override protected void saveAdditional(CompoundTag tag) {
         super.saveAdditional(tag);

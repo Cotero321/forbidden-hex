@@ -14,7 +14,8 @@ abstract class CinematicMouseMixin {
             target = "Lnet/minecraft/client/player/LocalPlayer;turn(DD)V"))
     private void forbiddenHex$holdPlayerAim(net.minecraft.client.player.LocalPlayer player, double x, double y,
                                           Operation<Void> original) {
-        if (!CinematicClient.ownsPlayerInput(Minecraft.getInstance().getFrameTime())) {
+        Minecraft mc = Minecraft.getInstance();
+        if (!CinematicClient.ownsPlayerInput(mc.isPaused() ? 0F : mc.getFrameTime())) {
             original.call(player, x, y);
         }
     }

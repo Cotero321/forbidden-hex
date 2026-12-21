@@ -40,6 +40,22 @@ public final class ReworkServerSessions {
     private record StateMirror(ServerPlayer owner, MagicCastState state) {}
     private static final Map<UUID, StateMirror> STATE_MIRRORS = new HashMap<>();
 
+    /** 停服后统一清理词魔法 rework 全子系统的服务端瞬态会话与载体缓存。 */
+    public static void clearAllServerState() {
+        STATE_MIRRORS.clear();
+        ReworkAttachedFields.clearServerState();
+        ReworkChannels.clearServerState();
+        ReworkControl.clearServerState();
+        ReworkGuardLink.clearServerState();
+        ReworkMarks.clearServerState();
+        ReworkPlacedScreens.clearServerState();
+        ReworkPlacements.clearServerState();
+        ReworkProjectiles.clearServerState();
+        ReworkTriggers.clearServerState();
+        ReworkWandCasting.clearServerState();
+        ReworkWardZones.clearServerState();
+    }
+
     /** Presentation mirror of the authoritative session; never used to admit a cast. */
     public static MagicCastState stateOf(Player player) {
         if (player instanceof ServerPlayer server && ReworkWandCasting.isCharging(server)) return MagicCastState.CHARGING;

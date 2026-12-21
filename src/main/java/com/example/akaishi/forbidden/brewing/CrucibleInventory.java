@@ -180,8 +180,9 @@ public final class CrucibleInventory implements Container {
             com.example.akaishi.forbidden.forge.CodexExperienceNotes.plantConverted(server, owner.getBlockPos(), plan.outputs);
         }
         cancel();
-        owner.getLevel().playSound(null, owner.getBlockPos(), SoundEvents.BREWING_STAND_BREW,
-                SoundSource.BLOCKS, 0.7F, 1.0F);
+        com.example.akaishi.forbidden.sound.composer.ModSoundRouter.broadcast(owner.getLevel(),
+                com.example.akaishi.forbidden.sound.composer.WorldAndUiAudioComposer.equipment(
+                        SoundEvents.BREWING_STAND_BREW, owner.getBlockPos(), 0.7F, true));
     }
 
     private boolean checkHeat(BrewingHeat required) {

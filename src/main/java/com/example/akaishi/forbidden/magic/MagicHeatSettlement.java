@@ -90,7 +90,8 @@ public final class MagicHeatSettlement {
 
         // ② 散热：持续段改为"暂停散热 + 持续加热"（两条互斥，写在同一个分支里）
         // 散热速率乘载体词条（寂杖端 消散 +50%，经载体钩子；未装载体时为 1）
-        float dissipation = COOLING_PER_SECOND;
+        var cfg = com.example.akaishi.config.MagicConfig.INSTANCE;
+        float dissipation = cfg.heatCoolingPerSecond;
         com.example.akaishi.forbidden.magic.cast.MagicCarrierHook hook =
                 com.example.akaishi.forbidden.magic.cast.MagicPayHooks.get();
         if (hook != null) {
@@ -101,7 +102,7 @@ public final class MagicHeatSettlement {
             state.addHeat(MagicCastManager.CHANNEL_HEAT_PER_SECOND);
         } else if (before > MagicState.HEAT_MIN) {
             state.addHeat(state.overloaded(gameTime)
-                    ? -OVERLOAD_COOLING_PER_SECOND : -dissipation);
+                    ? -cfg.heatOverloadCoolingPerSecond : -dissipation);
         }
 
         // ③ 解除：热值归零 **且** 罚站时长走完（两个条件都满足）

@@ -42,6 +42,10 @@ public final class ReworkChannels {
             WordKey.BREACH.label(), WordKey.RESTRAIN.label());
     private static final Map<UUID, Cast> ACTIVE = new HashMap<>();
 
+    static void clearServerState() {
+        ACTIVE.clear();
+    }
+
     public static final class Cast {
         private final ServerPlayer caster;
         private final InteractionHand hand;

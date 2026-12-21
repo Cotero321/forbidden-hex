@@ -89,6 +89,7 @@ final class RitualLifeConversion {
         return level.getEntitiesOfClass(Animal.class, new AABB(core).inflate(spec.donorRadius()), animal ->
                         animal.isAlive() && !animal.isBaby() && !animal.isInvulnerable() && animal.getHealth() >= 1.5F
                                 && (!(animal instanceof TamableAnimal tame) || !tame.isTame())
+                                && RitualDonorClaims.available(animal)
                                 && animal.distanceToSqr(center) <= radiusSquared
                                 && spec.donors().contains(BuiltInRegistries.ENTITY_TYPE.getKey(animal.getType())))
                 .stream().min(Comparator.comparingDouble((Animal animal) -> animal.distanceToSqr(center))

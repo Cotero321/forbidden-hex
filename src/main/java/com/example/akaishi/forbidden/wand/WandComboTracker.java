@@ -22,6 +22,15 @@ public final class WandComboTracker {
     private static final Map<UUID, Long> LAST_TIME = new ConcurrentHashMap<>();
     private static final Map<UUID, Integer> COUNT = new ConcurrentHashMap<>();
 
+    /** 停服后统一清理法杖连击追踪、选核会话与施法槽绑定表。 */
+    public static void clearAllServerState() {
+        LAST_SPELL.clear();
+        LAST_TIME.clear();
+        COUNT.clear();
+        WandSelectionService.clearAll();
+        WandSessionLinks.clearServerState();
+    }
+
     private WandComboTracker() {
     }
 

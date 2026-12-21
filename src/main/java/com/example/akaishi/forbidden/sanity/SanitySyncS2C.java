@@ -1,11 +1,11 @@
 package com.example.akaishi.forbidden.sanity;
 
 import com.example.akaishi.AkaishiMod;
+import com.example.akaishi.forbidden.api.sanity.SanityValues;
 import com.example.akaishi.forbidden.api.sanity.SyncPayloadTool;
 import com.example.akaishi.forbidden.unnameable.UnnameableSync;
 import dev.architectury.networking.NetworkManager;
 import io.netty.buffer.Unpooled;
-import net.minecraft.client.Minecraft;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
@@ -81,18 +81,18 @@ public final class SanitySyncS2C {
         state.markSynced(gameTime);
     }
 
-    /** 客户端注册接收器（AkaishiMod.init 的 Env.CLIENT 分支调用） */
+    /** 客户端注册接收器（由客户端启动入口调用，无客户端类直接依赖） */
     public static void registerClient() {
         NetworkManager.registerReceiver(NetworkManager.Side.S2C, CHANNEL, (buf, context) -> {
-            // 网络线程只搬运缓冲区，解析与落地调度到客户端主线程（避免与渲染并发）
-            buf.retain();
-            Minecraft.getInstance().execute(() -> {
-                try {
-                    ClientSanityData.apply(buf);
-                } finally {
-                    buf.release();
-                }
-            });
+            // 网络线程即刻解码成不可变对象，避免跨线程持有 Netty ByteBuf；落地调度到客户端主线程
+            float san = buf.readFloat();
+            float sanc = buf.readFloat();
+            float cog = buf.readFloat();
+            float protection = buf.readFloat();
+            float tempCut = buf.readFloat();
+            Map<ResourceLocation, Integer> extra = SyncPayloadTool.read(buf);
+            SanityValues snapshot = new SanityValues(san, sanc, cog, protection, tempCut);
+            context.queue(() -> ClientSanityData.apply(snapshot, extra));
         });
     }
 }

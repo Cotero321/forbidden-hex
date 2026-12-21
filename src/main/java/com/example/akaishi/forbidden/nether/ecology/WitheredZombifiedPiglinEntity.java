@@ -150,7 +150,9 @@ public final class WitheredZombifiedPiglinEntity extends Monster implements GeoE
                 lungeTarget = target;
                 attackCooldown = ATTACK_COOLDOWN;
                 entityData.set(ATTACK, ++sequence);
-                playSound(SoundEvents.ZOMBIFIED_PIGLIN_ANGRY, 0.72F, 1.05F);
+                com.example.akaishi.forbidden.sound.composer.ModSoundRouter.broadcast(level(),
+                        com.example.akaishi.forbidden.sound.composer.EntityCombatAudioComposer.mobAttack(
+                                SoundEvents.ZOMBIFIED_PIGLIN_ANGRY, net.minecraft.sounds.SoundSource.HOSTILE, position(), 0.72F, 1.05F));
             }
         } else if (pathWait == 0) {
             pathWait = REPATH_INTERVAL;

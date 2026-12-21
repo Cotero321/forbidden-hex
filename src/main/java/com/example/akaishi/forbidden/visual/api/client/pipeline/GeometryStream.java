@@ -13,7 +13,8 @@ import java.nio.ByteBuffer;
 
 /** One render-thread stream shared by world passes. The graph executor restores the host VAO/VBO. */
 final class GeometryStream implements AutoCloseable {
-    static final int MAX_VERTICES = 65_536;
+    /** Multiple of 12 (2, 3, 4) strictly below 0xFFFF to avoid GL_PRIMITIVE_RESTART_FIXED_INDEX on UNSIGNED_SHORT. */
+    static final int MAX_VERTICES = 65_532;
     private static final int STRIDE = 28; // position, RGBA8, UV, signed normalized XYZ normal + pad
     private final ByteBuffer data = BufferUtils.createByteBuffer(MAX_VERTICES * STRIDE);
     private final byte[] quad = new byte[4 * STRIDE];

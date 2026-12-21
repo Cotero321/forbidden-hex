@@ -63,6 +63,7 @@ final class WhiteRitualBiomes extends SavedData {
 
     private static Holder<Biome> current(LevelChunk chunk, BlockPos q) {
         int section = chunk.getSectionIndex(QuartPos.toBlock(q.getY()));
+        if (section < 0 || section >= chunk.getSectionsCount()) return null;
         return chunk.getSection(section).getNoiseBiome(q.getX() & 3, q.getY() & 3, q.getZ() & 3);
     }
 
@@ -140,7 +141,9 @@ final class WhiteRitualBiomes extends SavedData {
         for (var pos : sections) {
             var chunk = level.getChunkSource().getChunkNow(pos.x(), pos.z());
             if (chunk == null) continue;
-            var section = chunk.getSection(chunk.getSectionIndexFromSectionY(pos.y()));
+            int sectionIndex = chunk.getSectionIndexFromSectionY(pos.y());
+            if (sectionIndex < 0 || sectionIndex >= chunk.getSectionsCount()) continue;
+            var section = chunk.getSection(sectionIndex);
             // fillBiomesFromNoise uses a fresh palette and assigns it after all 64 callbacks.
             section.fillBiomesFromNoise((x,y,z,ignored) -> {
                 var replacement = changes.get(new BlockPos(x,y,z));

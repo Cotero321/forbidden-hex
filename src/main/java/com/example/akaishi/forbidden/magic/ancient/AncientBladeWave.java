@@ -42,6 +42,10 @@ public final class AncientBladeWave {
     private static final double HIT_PADDING = .105;
     private static final Map<ServerLevel, List<AncientBladeWave>> ACTIVE = new IdentityHashMap<>();
 
+    static void clearServerState() {
+        ACTIVE.clear();
+    }
+
     private final int id = AncientSpellFx.nextInstance();
     private final ServerPlayer owner;
     private final InteractionHand hand;

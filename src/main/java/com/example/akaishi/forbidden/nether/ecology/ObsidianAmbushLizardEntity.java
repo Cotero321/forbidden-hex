@@ -113,7 +113,9 @@ public final class ObsidianAmbushLizardEntity extends UpperWildAnimal implements
         if (warned != player) {
             warned = player;
             warningTicks = 0;
-            playSound(SoundEvents.CAT_HISS, 0.65F, 0.62F);
+            com.example.akaishi.forbidden.sound.composer.ModSoundRouter.broadcast(level,
+                    com.example.akaishi.forbidden.sound.composer.EntityCombatAudioComposer.hostileSkill(
+                            SoundEvents.CAT_HISS, position(), 0.65F, 0.62F, true));
         }
         if (++warningTicks >= 20) startAmbush(player, false);
         return true;

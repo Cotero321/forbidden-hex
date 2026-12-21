@@ -34,6 +34,13 @@ public final class MagicCastManager {
     public static final float CHANNEL_HEAT_PER_SECOND = 2f;
     private static final Map<UUID, MagicCastSession> SESSIONS = new ConcurrentHashMap<>();
     private static final Map<UUID, Runnable> FIRST_DELIVERED = new ConcurrentHashMap<>();
+
+    /** 停服后统一清理传统施法会话、首跳回调与支付重入守卫。 */
+    public static void clearAllServerState() {
+        SESSIONS.clear();
+        FIRST_DELIVERED.clear();
+        MagicPayment.clearServerState();
+    }
     private MagicCastManager() {}
 
     public static void onFirstDelivered(Player player, Runnable callback) {

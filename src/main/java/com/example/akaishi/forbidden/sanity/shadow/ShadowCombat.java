@@ -65,18 +65,20 @@ public final class ShadowCombat {
 
     /** 近战扑击：冲量 → 播 attack → 结算精神伤害 */
     public static void melee(ShadowEntity shadow, ServerPlayer target, int tier) {
-        shadow.setMeleeCooldown(scaledTicks(MELEE_COOLDOWN_TICKS, tier));
+        var cfg = com.example.akaishi.config.SanityConfig.INSTANCE;
+        shadow.setMeleeCooldown(scaledTicks(cfg.shadowMeleeCooldownTicks, tier));
         shadow.playAction(ShadowAnimations.TRIGGER_ATTACK, ShadowAnimations.ATTACK_TICKS);
         Vec3 toward = target.position().subtract(shadow.position());
         if (toward.lengthSqr() > 1.0E-6D) {
             shadow.setDeltaMovement(toward.normalize().scale(LUNGE_SPEED));
         }
         if (shadow.level() instanceof ServerLevel server) {
-            server.playSound(null, shadow.getX(), shadow.getY(), shadow.getZ(), SoundEvents.PLAYER_ATTACK_SWEEP,
-                    SoundSource.HOSTILE, 0.6F, 1.0F);
+            com.example.akaishi.forbidden.sound.composer.ModSoundRouter.broadcast(server,
+                    com.example.akaishi.forbidden.sound.composer.EntityCombatAudioComposer.hostileSkill(
+                            SoundEvents.PLAYER_ATTACK_SWEEP, shadow.position(), 0.6F, 1.0F, false));
         }
         target.hurt(psychic(shadow.level(), shadow, shadow),
-                MELEE_DAMAGE * SanityPenalties.shadowDamageMultiplier(tier));
+                cfg.shadowMeleeDamage * SanityPenalties.shadowDamageMultiplier(tier));
     }
 
     /** 远程精神弹：只有 20% 档及以下才开火；不在射程内或客户端一律不生成 */
@@ -84,20 +86,22 @@ public final class ShadowCombat {
         if (shadow.level().isClientSide() || !SanityPenalties.shadowRangedUnlocked(tier)) {
             return;
         }
-        shadow.setRangedCooldown(scaledTicks(BOLT_COOLDOWN_TICKS, tier));
+        var cfg = com.example.akaishi.config.SanityConfig.INSTANCE;
+        shadow.setRangedCooldown(scaledTicks(cfg.shadowBoltCooldownTicks, tier));
         shadow.playAction(ShadowAnimations.TRIGGER_ATTACK, ShadowAnimations.ATTACK_TICKS);
         ShadowBolt bolt = new ShadowBolt(AkaishiForbiddenEntities.SHADOW_BOLT.get(), shadow.level());
         // owner = 影怪：既是击杀归属，也是"别打自己"的判据（见 ShadowBolt#onHit）
         bolt.setOwner(shadow);
-        bolt.setDamage(BOLT_DAMAGE * SanityPenalties.shadowDamageMultiplier(tier));
+        bolt.setDamage(cfg.shadowBoltDamage * SanityPenalties.shadowDamageMultiplier(tier));
         Vec3 origin = shadow.getEyePosition();
         // 瞄准目标身体中部而非脚底，避免弹体一路撞地板（同 AgaitolosSkullSkill 的口径）
         Vec3 aim = target.position().add(0.0D, target.getBbHeight() * 0.5D, 0.0D).subtract(origin);
         bolt.setPos(origin.x, origin.y, origin.z);
         bolt.shoot(aim.x, aim.y, aim.z, BOLT_VELOCITY, BOLT_INACCURACY);
         if (shadow.level().addFreshEntity(bolt)) {
-            shadow.level().playSound(null, origin.x, origin.y, origin.z, SoundEvents.SNOWBALL_THROW,
-                    SoundSource.HOSTILE, 0.7F, 1.0F);
+            com.example.akaishi.forbidden.sound.composer.ModSoundRouter.broadcast(shadow.level(),
+                    com.example.akaishi.forbidden.sound.composer.EntityCombatAudioComposer.hostileSkill(
+                            SoundEvents.SNOWBALL_THROW, origin, 0.7F, 1.0F, false));
         }
     }
 

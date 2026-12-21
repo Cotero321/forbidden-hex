@@ -16,7 +16,7 @@ abstract class NetherAmbientLightmapMixin {
     @Shadow @Final private Minecraft minecraft;
     @Shadow @Final private NativeImage lightPixels;
 
-    @Inject(method = "updateLightTexture", at = @At(value = "INVOKE",
+    @Inject(method = "updateLightTexture", require = 0, at = @At(value = "INVOKE",
             target = "Lnet/minecraft/client/renderer/texture/DynamicTexture;upload()V"))
     private void forbiddenHex$applyNetherAmbientLight(float partialTick, CallbackInfo callback) {
         NetherLighting.apply(minecraft, lightPixels, partialTick);

@@ -14,6 +14,7 @@
 !/gradle/
 /gradle/*
 !/gradle/wrapper/
+!/gradle/dev-runs.gradle
 
 # eclipse
 bin

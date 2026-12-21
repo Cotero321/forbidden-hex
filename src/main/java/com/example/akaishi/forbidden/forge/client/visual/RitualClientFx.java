@@ -751,7 +751,6 @@ public final class RitualClientFx implements RitualFxHooks.Client {
         pose.pushPose();
         try {
             pose.translate(offset.x, offset.y, offset.z);
-            if (!GeometryPass.supportsMaterial(VisualMaterials.SIGIL_WEAVE)) return;
             GeometryPass.tryEffect(pass, VisualMaterials.SIGIL_WEAVE, EnergyGeometry.WHITE,
                     Map.of(), false, out -> {
                         int vertices = VisualSigilRenderer.paintRing(pose, out, 1.66f, 0.19f,

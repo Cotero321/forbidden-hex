@@ -102,6 +102,9 @@ public record VisualMaterial(Pipeline pipeline, ResourceLocation shader, Map<Str
                 throw new IllegalArgumentException("textures must be an object");
             }
             JsonObject slots = json.getAsJsonObject("textures");
+            if (slots.size() > 0 && !shader.equals(ENERGY) && !shader.equals(ASTRAL_FLOW)) {
+                throw new IllegalArgumentException("Program has no auxiliary texture slots: " + shader);
+            }
             Map<String, ResourceLocation> definitions = shader.equals(ENERGY) ? ENERGY_TEXTURES : ASTRAL_TEXTURES;
             for (String key : slots.keySet()) {
                 if (!definitions.containsKey(key)) throw new IllegalArgumentException("Unknown texture slot " + key);

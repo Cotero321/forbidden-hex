@@ -94,13 +94,14 @@ public final class SanityKillReward {
             state.setKillRewardDay(day);
             state.setKillRewardSanToday(0f);
         }
-        if (state.killRewardSanToday() >= DAILY_SAN_CAP) {
+        var cfg = com.example.akaishi.config.SanityConfig.INSTANCE;
+        if (state.killRewardSanToday() >= cfg.killRewardDailySanCap) {
             return; // 本日额度用尽：SAN 与账本减免一并停发（同一节流）
         }
         state.setKillRewardSanToday(state.killRewardSanToday() + san);
         SanityServiceImpl.instance().addSanInternal(killer, san, SanityChangeSource.INTERNAL);
-        if (TEMP_SANC_RELIEF > 0f) {
-            state.cutLedger().relieve(TEMP_SANC_RELIEF);
+        if (cfg.killRewardTempSancRelief > 0f) {
+            state.cutLedger().relieve(cfg.killRewardTempSancRelief);
         }
         state.markDirty();
     }
@@ -110,10 +111,11 @@ public final class SanityKillReward {
         if (victim == null || victim instanceof Player) {
             return 0f; // 玩家击杀不计（见类注释：PVP 刷理智）
         }
+        var cfg = com.example.akaishi.config.SanityConfig.INSTANCE;
         if (isShadowMob(victim)) {
-            return SAN_SHADOW;
+            return cfg.killRewardShadowSan;
         }
-        return victim instanceof Enemy ? SAN_HOSTILE : 0f; // 中立档已取消（见类注释：家畜刷分）
+        return victim instanceof Enemy ? cfg.killRewardHostileSan : 0f; // 中立档已取消（见类注释：家畜刷分）
     }
 
     /**

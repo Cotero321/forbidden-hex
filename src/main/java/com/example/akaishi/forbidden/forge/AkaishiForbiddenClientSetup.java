@@ -60,6 +60,9 @@ import net.minecraftforge.client.event.ModelEvent;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraftforge.client.gui.overlay.VanillaGuiOverlay;
 import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.fml.ModLoadingContext;
+import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
 
 /**
  * 禁忌模块的客户端专属注册（P3b 随理智系统、P3c 随 BOSS 从本体 {@code AkaishiModForge} 迁入）。
@@ -70,6 +73,50 @@ import net.minecraftforge.common.MinecraftForge;
 public final class AkaishiForbiddenClientSetup {
 
     private AkaishiForbiddenClientSetup() {
+    }
+
+    /**
+     * 模组构造阶段（仅客户端）统一注册：客户端配置、S2C 接收器、着色器元数据与 mod 总线注册类监听。
+     * 所有客户端类引用均收口于本类，保证 {@code AkaishiForbiddenMod} 与 {@code AkaishiForbiddenModForge}
+     * 在独立服务端上完全不触碰任何客户端字节码。
+     */
+    public static void registerModConstruction(IEventBus modBus) {
+        ModLoadingContext.get().registerConfig(net.minecraftforge.fml.config.ModConfig.Type.CLIENT,
+                com.example.akaishi.forbidden.forge.client.ForbiddenVisualConfig.SPEC,
+                "forbidden_hex-client.toml");
+        // 本体内置的材质与程序必须早于首次着色器及资源重载登记。
+        com.example.akaishi.forbidden.forge.client.visual.ForbiddenVisualShaders.register();
+        registerClientNetworkReceivers();
+        modBus.addListener((FMLClientSetupEvent event) -> event.enqueueWork(() -> {
+            com.example.akaishi.forbidden.brewing.client.BrewingClientSetup.register();
+            AkaishiForbiddenClientSetup.register();
+        }));
+        modBus.addListener(com.example.akaishi.forbidden.forge.client.cinematic.CinematicClient::registerReloadListener);
+        modBus.addListener(com.example.akaishi.forbidden.forge.client.cinematic.CinematicOverlay::registerKeyMapping);
+        modBus.addListener(AkaishiForbiddenClientSetup::registerKeyMapping);
+        modBus.addListener(AkaishiForbiddenClientSetup::registerOverlays);
+        modBus.addListener((net.minecraftforge.client.event.RegisterColorHandlersEvent.Item event) ->
+                com.example.akaishi.forbidden.forge.client.WandPartColors.register(event));
+        modBus.addListener((net.minecraftforge.client.event.RegisterColorHandlersEvent.Item event) ->
+                com.example.akaishi.forbidden.forge.client.WeaponItemColors.register(event));
+        modBus.addListener(AkaishiForbiddenClientSetup::registerWandPartModels);
+    }
+
+    private static void registerClientNetworkReceivers() {
+        com.example.akaishi.forbidden.forge.nether.UpperWeatherClient.register();
+        com.example.akaishi.forbidden.magic.ancient.AncientSpellFx.registerClientReceiver();
+        com.example.akaishi.forbidden.magic.rework.ReworkCastFx.registerClientReceiver();
+        com.example.akaishi.forbidden.forge.client.cinematic.CinematicClient.registerNetwork();
+        com.example.akaishi.forbidden.action.net.ActionNetwork.registerClient();
+        com.example.akaishi.forbidden.boss.agaitolos.arena.AgaitolosPreludeSync.registerClient(
+                com.example.akaishi.forbidden.forge.client.cinematic.AgaitolosPrelude::begin);
+        com.example.akaishi.forbidden.sanity.SanitySyncS2C.registerClient();
+        com.example.akaishi.effect.ScreenFlashS2C.registerClient();
+        com.example.akaishi.forbidden.magic.cast.MagicCastStateS2C.registerClient();
+        com.example.akaishi.forbidden.magic.MagicSyncS2C.registerClient();
+        com.example.akaishi.forbidden.nether.PalaceMusicSync.registerClient();
+        com.example.akaishi.forbidden.boss.agaitolos.AgaitolosIntroCueS2C.registerClient(
+                com.example.akaishi.forbidden.forge.boss.agaitolos.AgaitolosIntroClientFx.INSTANCE::onCue);
     }
 
     /** 客户端注册（<b>运行期</b>部分）：渲染器 / HUD 元素 / 雾效 / 后处理 / 按键消费 */
@@ -170,6 +217,15 @@ public final class AkaishiForbiddenClientSetup {
                 com.example.akaishi.forbidden.forge.nether.WitheredRemnantRenderer::new);
         EntityRenderers.register(AkaishiForbiddenEntities.INCINERATION_SPIRIT.get(), com.example.akaishi.forbidden.forge.nether.IncinerationRenderers.Spirit::new);
         EntityRenderers.register(AkaishiForbiddenEntities.INCINERATION_BOMB.get(), com.example.akaishi.forbidden.forge.nether.IncinerationRenderers.Bomb::new);
+        MenuRegistry.registerScreenFactory(
+                com.example.akaishi.forbidden.menu.AkaishiForbiddenMenuRegs.INSCRIPTION_TABLE.get(),
+                com.example.akaishi.forbidden.menu.AkaishiInscriptionTableScreen::new);
+        MenuRegistry.registerScreenFactory(
+                com.example.akaishi.forbidden.menu.AkaishiForbiddenMenuRegs.CHISHI_MOTHER_ALTAR.get(),
+                com.example.akaishi.forbidden.menu.AkaishiMotherAltarScreen::new);
+        MenuRegistry.registerScreenFactory(
+                com.example.akaishi.forbidden.menu.AkaishiForbiddenMenuRegs.SOURCE_ALTAR.get(),
+                com.example.akaishi.forbidden.menu.SourceAltarScreen::new);
         MenuRegistry.registerScreenFactory(FamiliarWorkbenchContent.MENU.get(), FamiliarWorkbenchScreen::new);
         MenuRegistry.registerScreenFactory(com.example.akaishi.forbidden.familiar.chimera.ChimeraFurnaceContent.MENU.get(),
                 com.example.akaishi.forbidden.forge.familiar.ChimeraFurnaceScreen::new);
@@ -183,6 +239,10 @@ public final class AkaishiForbiddenClientSetup {
         MenuRegistry.registerScreenFactory(
                 com.example.akaishi.forbidden.altar.workbench.SourceWorkbenchContent.MENU.get(),
                 com.example.akaishi.forbidden.forge.altar.SourceWorkbenchScreen::new);
+        com.example.akaishi.forbidden.visual.ItemTooltipMode.installClientReader(() ->
+                com.example.akaishi.forbidden.visual.ItemTooltipMode.select(
+                        net.minecraft.client.gui.screens.Screen.hasShiftDown(),
+                        net.minecraft.client.gui.screens.Screen.hasControlDown()));
         com.example.akaishi.forbidden.forge.client.ClientCodexIdentityState.register();
         com.example.akaishi.forbidden.forge.magic.visual.SpellVisualEventHandler.INSTANCE.register();
         com.example.akaishi.forbidden.forge.magic.visual.AncientCastVisuals.register();

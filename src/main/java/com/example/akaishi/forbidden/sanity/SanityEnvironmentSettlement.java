@@ -71,6 +71,15 @@ public final class SanityEnvironmentSettlement {
     /** 玩家 → 缓存上下文（仅服务端主线程写读；UUID 键，不持有跨维度对象） */
     private static final Map<UUID, CachedContext> CONTEXTS = new ConcurrentHashMap<>();
 
+    /** 停服后统一清理理智系统各结算器的运行时缓存。 */
+    public static void clearAllServerState() {
+        CONTEXTS.clear();
+        SanityNaturalRegen.clearServerState();
+        SanityPhantomDive.clearServerState();
+        SanitySleepDeprivation.clearServerState();
+        com.example.akaishi.forbidden.sanity.content.SanityFoodSettlement.clearServerState();
+    }
+
     private SanityEnvironmentSettlement() {
     }
 

@@ -90,7 +90,9 @@ public final class UpperWeatherContent {
                 level.setBlockAndUpdate(pos, state.setValue(FILL, 0));
                 level.scheduleTick(pos, this, 200);
                 player.setItemInHand(hand, ItemUtils.createFilledResult(held, player, new ItemStack(UpperFluidContent.BUCKET.get())));
-                level.playSound(null, pos, SoundEvents.BUCKET_FILL, SoundSource.BLOCKS, 1, 0.85F);
+                com.example.akaishi.forbidden.sound.composer.ModSoundRouter.broadcast(level,
+                        com.example.akaishi.forbidden.sound.composer.WorldAndUiAudioComposer.blockInteraction(
+                                SoundEvents.BUCKET_FILL, pos, 1.0F, 0.85F));
                 level.gameEvent(player, GameEvent.FLUID_PICKUP, pos);
             }
             return InteractionResult.sidedSuccess(level.isClientSide);

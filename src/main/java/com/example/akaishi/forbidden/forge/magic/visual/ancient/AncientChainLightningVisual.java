@@ -70,9 +70,22 @@ final class AncientChainLightningVisual implements AncientFxDirector.GraphEffect
         // 落点闪：电弧打到后出现，5t。
         if (age >= 1.5f) {
             float t = age - 1.5f;
-            pass.material(ForbiddenVisualMaterials.CHAIN_FLASH, out -> facing(out, view, camera, end,
-                    (.45f + .25f * smooth(t / 4)) / FLASH_UV, (float) (event.instance() * .61),
-                    .95f * smooth(t / .4f) * (1 - smooth((t - 1) / 4)), ink));
+            float half = (.45f + .25f * smooth(t / 4)) / FLASH_UV;
+            float spin = (float) (event.instance() * .61);
+            float alpha = .95f * smooth(t / .4f) * (1 - smooth((t - 1) / 4));
+            if (!pass.material(ForbiddenVisualMaterials.CHAIN_FLASH,
+                    out -> facing(out, view, camera, end, half, spin, alpha, ink))) {
+                float r = com.example.akaishi.forbidden.forge.magic.visual.SpellVisualPainter.red(ink);
+                float g = com.example.akaishi.forbidden.forge.magic.visual.SpellVisualPainter.green(ink);
+                float b = com.example.akaishi.forbidden.forge.magic.visual.SpellVisualPainter.blue(ink);
+                Vec3 rel = end.subtract(camera);
+                Matrix4f mat = new Matrix4f(view).translate((float) rel.x, (float) rel.y, (float) rel.z)
+                        .rotate(frame.camera().rotation()).rotateZ(spin);
+                pass.facets(out -> {
+                    EnergyGeometry.disc(out, mat, half * .5f, 16, alpha, 0f, r, g, b);
+                    EnergyGeometry.starBand(out, mat, half * .22f, half * .76f, 6, 0f, 360f, alpha * .8f, r, g, b);
+                });
+            }
         }
     }
 
@@ -91,28 +104,30 @@ final class AncientChainLightningVisual implements AncientFxDirector.GraphEffect
         Vec3[] visible = new Vec3[shown + 1];
         System.arraycopy(bolt, 0, visible, 0, shown + 1);
         if (strike < 1) visible[shown] = bolt[shown - 1].lerp(bolt[shown], segments * strike - (shown - 1));
-        pass.material(ForbiddenVisualMaterials.CHAIN_BOLT, out -> {
+        java.util.function.Consumer<com.example.akaishi.forbidden.visual.api.client.pipeline.GeometryPass.Writer> drawBolt = out -> {
             stroke(out, view, camera, visible, .14f, .9f * fade, ink);
 
-        if (detail > .5f && strike >= 1) {
-            Vec3 axis = end.subtract(start).normalize();
-            Vec3 x = side(axis), y = axis.cross(x);
-            for (int k = 0; k < 4; k++) {
-                int from = Math.round(segments * (.21f + k * .185f));
-                Vec3 root = bolt[from];
-                double angle = k * 2.4 + .74 * jitter(seed, k + 90) + .96;
-                Vec3 away = x.scale(Math.cos(angle)).add(y.scale(Math.sin(angle)));
-                Vec3 last = root.add(away.scale(span * (1.16 + .4 * jitter(seed, k + 65))))
-                        .add(axis.scale(span * (k == 3 ? .84 : 1.36)));
-                Vec3[] branch = bolt(root, last, 4, seed + 7 * k + 1, .31 * span);
-                stroke(out, view, camera, branch, .076f, .83f * fade, ink);
-                Vec3 fork = branch[2].add(away.scale(.71 * span)).subtract(axis.scale(.24 * span));
-                stroke(out, view, camera, bolt(branch[2], fork, 2, seed + k + 3, .16 * span),
-                        .046f, .65f * fade, ink);
+            if (detail > .5f && strike >= 1) {
+                Vec3 axis = end.subtract(start).normalize();
+                Vec3 x = side(axis), y = axis.cross(x);
+                for (int k = 0; k < 4; k++) {
+                    int from = Math.round(segments * (.21f + k * .185f));
+                    Vec3 root = bolt[from];
+                    double angle = k * 2.4 + .74 * jitter(seed, k + 90) + .96;
+                    Vec3 away = x.scale(Math.cos(angle)).add(y.scale(Math.sin(angle)));
+                    Vec3 last = root.add(away.scale(span * (1.16 + .4 * jitter(seed, k + 65))))
+                            .add(axis.scale(span * (k == 3 ? .84 : 1.36)));
+                    Vec3[] branch = bolt(root, last, 4, seed + 7 * k + 1, .31 * span);
+                    stroke(out, view, camera, branch, .076f, .83f * fade, ink);
+                    Vec3 fork = branch[2].add(away.scale(.71 * span)).subtract(axis.scale(.24 * span));
+                    stroke(out, view, camera, bolt(branch[2], fork, 2, seed + k + 3, .16 * span),
+                            .046f, .65f * fade, ink);
+                }
             }
+        };
+        if (!pass.material(ForbiddenVisualMaterials.CHAIN_BOLT, drawBolt)) {
+            pass.facets(drawBolt);
         }
-
-        });
         pass.facets(out -> AncientTempest.discharge(new AncientInlay(out, view, camera, detail), visible, 1,
                 age, fade, false, strike >= 1));
         if (hop == 0 && age < 4)

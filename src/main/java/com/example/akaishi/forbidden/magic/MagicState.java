@@ -712,8 +712,8 @@ public final class MagicState implements ForbiddenSubState {
         // ④ 源 / 热值：缺键回默认（源原样保留未知 id，读取时才回退）
         source = tag.contains(TAG_SOURCE) && !tag.getString(TAG_SOURCE).isEmpty()
                 ? tag.getString(TAG_SOURCE) : DEFAULT_SOURCE;
-        heat = tag.contains(TAG_HEAT)
-                ? Math.max(HEAT_MIN, Math.min(HEAT_MAX, tag.getFloat(TAG_HEAT))) : HEAT_MIN;
+        float rawHeat = tag.contains(TAG_HEAT) ? tag.getFloat(TAG_HEAT) : HEAT_MIN;
+        heat = Float.isFinite(rawHeat) ? Math.max(HEAT_MIN, Math.min(HEAT_MAX, rawHeat)) : HEAT_MIN;
         extraRecovery.clear();
         CompoundTag recovery = tag.getCompound(TAG_EXTRA_RECOVERY);
         for (MagicSource s : MagicSource.values()) {

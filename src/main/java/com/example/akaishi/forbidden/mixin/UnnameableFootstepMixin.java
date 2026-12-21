@@ -10,7 +10,7 @@ import org.spongepowered.asm.mixin.injection.At;
 
 @Mixin(Entity.class)
 abstract class UnnameableFootstepMixin {
-    @WrapOperation(method = {"playStepSound", "playMuffledStepSound", "playCombinationStepSounds"},
+    @WrapOperation(method = {"playStepSound", "playMuffledStepSound", "playCombinationStepSounds"}, require = 0,
             at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/Entity;playSound(Lnet/minecraft/sounds/SoundEvent;FF)V"))
     private void forbiddenHex$observeFootstep(Entity entity, SoundEvent sound, float volume, float pitch,
                                              Operation<Void> original) {

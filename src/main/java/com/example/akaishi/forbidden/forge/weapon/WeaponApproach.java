@@ -25,6 +25,10 @@ import java.util.WeakHashMap;
 public final class WeaponApproach {
     private static final int WINDOW = 5;
     private static final Map<LivingEntity, History> HISTORY = new WeakHashMap<>();
+
+    static void clearServerState() {
+        HISTORY.clear();
+    }
     private record Sample(long tick, Vec3 position, int walked, boolean active) {}
     private static final class History {
         final ArrayDeque<Sample> samples = new ArrayDeque<>(WINDOW + 1);

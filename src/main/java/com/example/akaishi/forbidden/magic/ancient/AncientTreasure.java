@@ -35,6 +35,10 @@ import java.util.Set;
 final class AncientTreasure {
     private static final int LIMIT = 48;
     private static final Map<ServerPlayer, Survey> ACTIVE = new IdentityHashMap<>();
+
+    static void clearServerState() {
+        ACTIVE.clear();
+    }
     private AncientTreasure() { }
 
     private record Marker(int id, boolean chest) { }

@@ -162,12 +162,16 @@ public final class WitchOvenBlockEntity extends BlockEntity implements WorldlyCo
                     oven.items.get(INPUT).shrink(oven.activeBatch);
                     oven.progress = 0;
                     oven.activeBatch = 0;
-                    level.playSound(null, pos, com.example.akaishi.forbidden.sound.AkaishiForbiddenSounds.EQUIPMENT_WITCH_OVEN_FINISH.get(),
-                            SoundSource.BLOCKS, 0.4F, 1.0F);
+                    com.example.akaishi.forbidden.sound.composer.ModSoundRouter.broadcast(level,
+                            com.example.akaishi.forbidden.sound.composer.WorldAndUiAudioComposer.equipment(
+                                    com.example.akaishi.forbidden.sound.AkaishiForbiddenSounds.EQUIPMENT_WITCH_OVEN_FINISH.get(),
+                                    pos, 0.4F, true));
                 } else if (level.getGameTime() >= oven.nextWorkSoundTick) {
                     // Finish takes precedence over work feedback; blocked batches never reach here.
                     oven.nextWorkSoundTick = level.getGameTime() + 80;
-                    level.playSound(null, pos, SoundEvents.FURNACE_FIRE_CRACKLE, SoundSource.BLOCKS, 0.35F, 1.0F);
+                    com.example.akaishi.forbidden.sound.composer.ModSoundRouter.broadcast(level,
+                            com.example.akaishi.forbidden.sound.composer.WorldAndUiAudioComposer.equipment(
+                                    SoundEvents.FURNACE_FIRE_CRACKLE, pos, 0.35F, false));
                 }
             }
         }

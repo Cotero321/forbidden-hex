@@ -65,6 +65,21 @@ public final class AncientCastRuntime {
     private static final Map<ServerPlayer, Pending> WINDUPS = new IdentityHashMap<>();
     private static final Map<ServerPlayer, Integer> REBIRTH_VISUALS = new IdentityHashMap<>();
 
+    /** 停服后统一清理远古法术全子系统的服务端瞬态会话、领域、屏障与追踪表。 */
+    public static void clearAllServerState() {
+        WINDUPS.clear();
+        REBIRTH_VISUALS.clear();
+        AncientBladeWave.clearServerState();
+        AncientChannels.clearServerState();
+        AncientFields.clearServerState();
+        AncientMinions.clearServerState();
+        AncientScreens.clearServerState();
+        AncientStanceBlade.clearServerState();
+        AncientStatuses.clearServerState();
+        AncientTerrain.clearServerState();
+        AncientTreasure.clearServerState();
+    }
+
     private record Plan(AncientSpell spell, float power, BigInteger price, int cooldown, int windup, float cooldownFactor) { }
     private record Pending(ServerLevel level, InteractionHand hand, ItemStack wand, ItemStack core,
                            Plan plan, long end, int selected, Vec3 anchor, int visual, String parts, Vec3 flashDirection) { }

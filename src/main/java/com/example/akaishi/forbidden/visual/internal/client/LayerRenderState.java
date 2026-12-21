@@ -10,6 +10,7 @@ import org.joml.Matrix4f;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL13;
 import org.lwjgl.opengl.GL14;
+import org.lwjgl.opengl.GL20;
 import org.lwjgl.opengl.GL30;
 import org.lwjgl.system.MemoryStack;
 
@@ -19,6 +20,7 @@ final class LayerRenderState {
     private final Matrix4f projection = new Matrix4f(RenderSystem.getProjectionMatrix());
     private final VertexSorting sorting = RenderSystem.getVertexSorting();
     private final ShaderInstance shader = RenderSystem.getShader();
+    private final int program = GL11.glGetInteger(GL20.GL_CURRENT_PROGRAM);
     private final float[] fogColor = RenderSystem.getShaderFogColor().clone();
     private final FogShape fogShape = RenderSystem.getShaderFogShape();
     private final int overlay = RenderSystem.getShaderTexture(1);
@@ -78,6 +80,7 @@ final class LayerRenderState {
         RenderSystem.setShaderFogColor(fogColor[0], fogColor[1], fogColor[2], fogColor[3]);
         RenderSystem.setProjectionMatrix(projection, sorting);
         RenderSystem.setShader(() -> shader);
+        if (GL11.glGetInteger(GL20.GL_CURRENT_PROGRAM) != program) GlStateManager._glUseProgram(program);
         RenderSystem.setShaderFogStart(fogStart);
         RenderSystem.setShaderFogEnd(fogEnd);
         RenderSystem.setShaderColor(color[0], color[1], color[2], color[3]);

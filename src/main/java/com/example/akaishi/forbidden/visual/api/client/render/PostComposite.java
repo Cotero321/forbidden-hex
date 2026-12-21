@@ -21,10 +21,22 @@ import net.minecraft.resources.ResourceLocation;
  * shader state nothing is deferred, and layers draw in their usual stage on the vanilla path.
  */
 public final class PostComposite {
+    /** Deterministic composition order when deferred to {@code AFTER_LEVEL}. */
+    public enum Phase {
+        SKY,
+        WORLD,
+        SURFACE,
+        SCREEN_POST
+    }
+
     private PostComposite() { }
 
     public static void register(ResourceLocation id, PostCompositeLayer layer) {
-        PostCompositeDispatcher.register(id, layer);
+        PostCompositeDispatcher.register(id, Phase.SCREEN_POST, layer);
+    }
+
+    public static void register(ResourceLocation id, Phase phase, PostCompositeLayer layer) {
+        PostCompositeDispatcher.register(id, phase, layer);
     }
 
     /**
@@ -34,7 +46,12 @@ public final class PostComposite {
      */
     public static void registerWorld(ResourceLocation id, java.util.function.BooleanSupplier ready,
                                      java.util.function.Consumer<PostCompositeLayer.Frame> draw) {
-        PostCompositeDispatcher.registerWorld(id, ready, draw);
+        PostCompositeDispatcher.registerWorld(id, Phase.WORLD, ready, draw);
+    }
+
+    public static void registerWorld(ResourceLocation id, Phase phase, java.util.function.BooleanSupplier ready,
+                                     java.util.function.Consumer<PostCompositeLayer.Frame> draw) {
+        PostCompositeDispatcher.registerWorld(id, phase, ready, draw);
     }
 
     /** Read the last bounded development capture, or start a fresh one. */

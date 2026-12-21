@@ -167,7 +167,9 @@ public final class CodexProjectionBuild {
             message(player, "build_denied");
             return Result.DENIED;
         }
-        level.playSound(null, anchor, SoundEvents.ENCHANTMENT_TABLE_USE, SoundSource.PLAYERS, 1.0f, 0.8f);
+        com.example.akaishi.forbidden.sound.composer.ModSoundRouter.broadcast(level,
+                com.example.akaishi.forbidden.sound.composer.WorldAndUiAudioComposer.ritualCue(
+                        SoundEvents.ENCHANTMENT_TABLE_USE, anchor, 1.0f, 0.8f, false));
         player.displayClientMessage(Component.translatable(MESSAGES + "build_done", plan.size()), true);
         return Result.BUILT;
     }

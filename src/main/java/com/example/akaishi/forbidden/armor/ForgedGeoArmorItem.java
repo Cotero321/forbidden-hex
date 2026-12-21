@@ -1,7 +1,8 @@
 package com.example.akaishi.forbidden.armor;
 
-import com.example.akaishi.forbidden.forge.armor.client.ForgedArmorRenderer;
+import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.extensions.common.IClientItemExtensions;
+import net.minecraftforge.fml.DistExecutor;
 import software.bernie.geckolib.animatable.GeoItem;
 import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
 import software.bernie.geckolib.core.animation.AnimatableManager;
@@ -18,7 +19,8 @@ public class ForgedGeoArmorItem extends ForgedArmorItem implements GeoItem {
 
     @Override
     public void initializeClient(Consumer<IClientItemExtensions> consumer) {
-        consumer.accept(ForgedArmorRenderer.createItemExtension());
+        DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () ->
+                consumer.accept(com.example.akaishi.forbidden.forge.armor.client.ForgedArmorRenderer.createItemExtension()));
     }
 
     @Override

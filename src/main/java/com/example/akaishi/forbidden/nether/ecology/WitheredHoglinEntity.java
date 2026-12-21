@@ -142,7 +142,9 @@ public final class WitheredHoglinEntity extends UpperWildAnimal implements GeoEn
         intruder = player;
         getNavigation().stop();
         enter(TerritoryPhase.WARNING);
-        playSound(SoundEvents.HOGLIN_ANGRY, 1.0F, 0.85F);
+        com.example.akaishi.forbidden.sound.composer.ModSoundRouter.broadcast(level(),
+                com.example.akaishi.forbidden.sound.composer.EntityCombatAudioComposer.hostileSkill(
+                        SoundEvents.HOGLIN_ANGRY, position(), 1.0F, 0.85F, true));
         if (level() instanceof ServerLevel server) {
             server.sendParticles(ParticleTypes.ANGRY_VILLAGER, getX(), getY() + HEIGHT + 0.12, getZ(), 2, 0.35, 0.12, 0.35, 0);
         }
@@ -177,7 +179,9 @@ public final class WitheredHoglinEntity extends UpperWildAnimal implements GeoEn
                 attackElapsed = 0;
                 attackCooldown = 30;
                 entityData.set(ATTACK, ++attackSequence);
-                playSound(SoundEvents.HOGLIN_ATTACK, 1.0F, 0.9F);
+                com.example.akaishi.forbidden.sound.composer.ModSoundRouter.broadcast(level(),
+                        com.example.akaishi.forbidden.sound.composer.EntityCombatAudioComposer.mobAttack(
+                                SoundEvents.HOGLIN_ATTACK, net.minecraft.sounds.SoundSource.HOSTILE, position(), 1.0F, 0.9F));
             }
             return;
         }

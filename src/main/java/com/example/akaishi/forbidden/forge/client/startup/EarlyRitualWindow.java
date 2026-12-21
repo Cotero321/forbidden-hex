@@ -33,10 +33,10 @@ public final class EarlyRitualWindow {
     private static final float WHITE_U = 508.5f / ATLAS_WIDTH;
     private static final float WHITE_V = 4.5f / ATLAS_HEIGHT;
 
-    private static EarlyRitualWindow active;
+    private static volatile EarlyRitualWindow active;
     private final RitualScene scene = new RitualScene();
     private final boolean chinese;
-    private final int[] pixels;
+    private int[] pixels;
     private int texture;
     private SimpleBufferBuilder buffer;
 
@@ -114,6 +114,7 @@ public final class EarlyRitualWindow {
     }
 
     private void render(SimpleBufferBuilder batch, RenderElement.DisplayContext context) {
+        if (active != this) return;
         buffer = batch;
         int previousUnit = GL11.glGetInteger(GL13.GL_ACTIVE_TEXTURE);
         GL13.glActiveTexture(GL13.GL_TEXTURE0);
@@ -157,6 +158,9 @@ public final class EarlyRitualWindow {
 
             scene.draw(canvas, progress(), chinese, false);
             batch.draw();
+        } catch (Throwable failure) {
+            LOGGER.warn("Forbidden Hex startup scene failed; falling back to Forge display", failure);
+            close();
         } finally {
             GL11.glBindTexture(GL11.GL_TEXTURE_2D, previousTexture);
             GL13.glActiveTexture(previousUnit);
@@ -177,9 +181,11 @@ public final class EarlyRitualWindow {
     }
 
     private void upload() {
-        ByteBuffer rgba = MemoryUtil.memAlloc(pixels.length * 4);
+        int[] source = pixels;
+        if (source == null) return;
+        ByteBuffer rgba = MemoryUtil.memAlloc(source.length * 4);
         try {
-            for (int argb : pixels) {
+            for (int argb : source) {
                 rgba.put((byte) (argb >> 16)).put((byte) (argb >> 8)).put((byte) argb).put((byte) (argb >> 24));
             }
             rgba.flip();
@@ -189,6 +195,7 @@ public final class EarlyRitualWindow {
             GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_NEAREST);
             GL11.glTexImage2D(GL11.GL_TEXTURE_2D, 0, GL11.GL_RGBA8, ATLAS_WIDTH, ATLAS_HEIGHT,
                     0, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, rgba);
+            pixels = null;
         } finally {
             MemoryUtil.memFree(rgba);
         }
@@ -210,9 +217,13 @@ public final class EarlyRitualWindow {
     }
 
     public static void close() {
-        if (active == null) return;
-        if (active.texture != 0) GL11.glDeleteTextures(active.texture);
-        if (active.buffer != null) active.buffer.close();
+        EarlyRitualWindow current = active;
+        if (current == null) return;
         active = null;
+        if (current.texture != 0) GL11.glDeleteTextures(current.texture);
+        current.texture = 0;
+        if (current.buffer != null) current.buffer.close();
+        current.buffer = null;
+        current.pixels = null;
     }
 }

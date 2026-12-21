@@ -42,6 +42,12 @@ public final class ReworkWandCasting {
     private static final Map<UUID, ChargeHold> CHARGING = new HashMap<>();
     private static final Map<UUID, ChargeRelease> RELEASING = new HashMap<>();
 
+    static void clearServerState() {
+        DIRECT.clear();
+        CHARGING.clear();
+        RELEASING.clear();
+    }
+
     static final class ChargeDeflection {
         double degrees;
         double azimuth;

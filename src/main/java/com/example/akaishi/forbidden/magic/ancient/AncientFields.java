@@ -60,6 +60,12 @@ public final class AncientFields {
     private static int sequence;
     private static boolean fieldDamage;
 
+    static void clearServerState() {
+        ACTIVE.clear();
+        SIGILS.clear();
+        fieldDamage = false;
+    }
+
     static boolean isFieldDamage() { return fieldDamage; }
 
     static boolean sequencedHit(ServerPlayer caster, LivingEntity target, AncientSpell spell, float amount) {

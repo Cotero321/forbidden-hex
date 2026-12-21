@@ -110,6 +110,7 @@ public final class AgaitolosLifecycle {
         // 血条已整体移交客户端 overlay：实体离开客户端世界后 overlay 自然扫不到它，
         // 这里不再需要（也没有）任何服务端血条资源要回收。
         if (!boss.level().isClientSide() && reason != Entity.RemovalReason.UNLOADED_WITH_PLAYER) {
+            AgaitolosIntroMachine.clearSession(boss.getUUID());
             AgaitolosMinionSkill.dismissAll(boss);
             ThroneHallArena.end(boss);
         }

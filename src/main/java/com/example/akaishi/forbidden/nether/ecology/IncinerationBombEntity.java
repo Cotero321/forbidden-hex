@@ -62,7 +62,9 @@ public final class IncinerationBombEntity extends ThrowableProjectile implements
         setPos(origin);
         setDeltaMovement(Vec3.ZERO);
         entityData.set(IMPACT, (int) level().getGameTime());
-        playSound(SoundEvents.GENERIC_EXPLODE, 0.85F, 1.24F);
+        com.example.akaishi.forbidden.sound.composer.ModSoundRouter.broadcast(level(),
+                com.example.akaishi.forbidden.sound.composer.BossAudioComposer.compose(
+                        SoundEvents.GENERIC_EXPLODE, origin, 0.85F, 1.24F));
         for (LivingEntity victim : level().getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(RADIUS), this::canAffect)) {
             Vec3 point = victim.getBoundingBox().getCenter();
             double distance = point.distanceTo(origin);

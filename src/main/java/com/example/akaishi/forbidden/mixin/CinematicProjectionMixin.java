@@ -13,7 +13,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 abstract class CinematicProjectionMixin {
     @Inject(method = "getProjectionMatrix", at = @At("RETURN"))
     private void forbiddenHex$thronePrincipalPoint(double fov, CallbackInfoReturnable<Matrix4f> callback) {
-        if (CinematicClient.offsetProjection(Minecraft.getInstance().getFrameTime())) {
+        Minecraft mc = Minecraft.getInstance();
+        if (CinematicClient.offsetProjection(mc.isPaused() ? 0F : mc.getFrameTime())) {
             Matrix4f projection = callback.getReturnValue();
             projection.m21(projection.m21() - .24F);
         }

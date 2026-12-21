@@ -82,14 +82,16 @@ public final class SurfaceLayerDispatcher {
 
     private SurfaceLayerDispatcher() { }
 
-    private static void initialize() {
+    static void initialize() {
         if (initialized) return;
         initialized = true;
         VisualPipeline.registerWorldPass(new ResourceLocation(AkaishiForbiddenMod.MOD_ID, "surface_layers"),
+                PostComposite.Phase.SURFACE,
                 () -> !PENDING.isEmpty(), frame -> {
                 try {
                     if (frame.level() != collecting || PENDING.isEmpty()) return;
-                    var state = new LayerRenderState();
+                    LayerRenderState state = PostCompositeDispatcher.activeLayerState();
+                    if (state == null) state = new LayerRenderState();
                     RenderTrace.queue(PENDING.size(), nextPage);
                     replayQueue(state);
                 } finally { completeView(); }
@@ -172,6 +174,7 @@ public final class SurfaceLayerDispatcher {
                             boolean gui, boolean viewOffset, Consumer<VertexConsumer> geometry) {
         initialize();
         if (PostComposite.deferred() && ClientShaderCompatibility.shadowPass()) return;
+        if (!gui && route() == Route.SKIP) return;
         var capture = new Capture();
         geometry.accept(capture);
         capture.finish("baked", material, texture, base, gui, viewOffset, false);

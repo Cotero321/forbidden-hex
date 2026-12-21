@@ -31,6 +31,12 @@ public final class AncientMinions {
     private static final Map<ServerPlayer, Bond> SUMMONS = new IdentityHashMap<>();
     private static boolean choosing;
 
+    static void clearServerState() {
+        ORDERS.clear();
+        SUMMONS.clear();
+        choosing = false;
+    }
+
     /** 恶意收购 +50% 攻速：原版近战 20 tick → 13 tick（与 attack() 门槛一致）。 */
     public static final int FRENZY_ATTACK_INTERVAL = 13;
 

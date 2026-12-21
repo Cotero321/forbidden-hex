@@ -15,10 +15,20 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 import java.util.ArrayDeque;
+import java.util.HashSet;
+import java.util.Set;
 
 @Mod.EventBusSubscriber(modid = "forbidden_hex")
 public final class EmberFluids {
     private static final ArrayDeque<Section> PENDING = new ArrayDeque<>();
+    private static final Set<Section> QUEUED = new HashSet<>();
+
+    /** 停服后统一清理余烬维度流体清理队列与传送门等待表。 */
+    public static void clearAllServerState() {
+        PENDING.clear();
+        QUEUED.clear();
+        GateNetwork.clearServerState();
+    }
 
     private EmberFluids() {}
 
@@ -45,21 +55,30 @@ public final class EmberFluids {
         // Chunk load can run before full status. Do not request a chunk or change blocks here.
         for (int i = 0; i < chunk.getSectionsCount(); i++) {
             var section = chunk.getSection(i);
-            if (!section.hasOnlyAir() && section.maybeHas(EmberFluids::forbidden))
-                PENDING.addLast(new Section(chunk.getPos().x, chunk.getPos().z, i));
+            if (!section.hasOnlyAir() && section.maybeHas(EmberFluids::forbidden)) {
+                var key = new Section(chunk.getPos().x, chunk.getPos().z, i);
+                if (QUEUED.add(key)) PENDING.addLast(key);
+            }
         }
     }
 
     @SubscribeEvent
     public static void unload(LevelEvent.Unload event) {
-        if (event.getLevel() instanceof ServerLevel level && level.dimension() == EmberGate.EMBER) PENDING.clear();
+        if (event.getLevel() instanceof ServerLevel level && level.dimension() == EmberGate.EMBER) {
+            PENDING.clear();
+            QUEUED.clear();
+        }
     }
 
     @SubscribeEvent
     public static void drain(TickEvent.LevelTickEvent event) {
         if (event.phase != TickEvent.Phase.END || !(event.level instanceof ServerLevel level)
                 || level.dimension() != EmberGate.EMBER) return;
-        for (int i = 0; i < 4 && !PENDING.isEmpty(); i++) PENDING.removeFirst().clean(level);
+        for (int i = 0; i < 4 && !PENDING.isEmpty(); i++) {
+            var next = PENDING.removeFirst();
+            QUEUED.remove(next);
+            next.clean(level);
+        }
     }
 
     private record Section(int cx, int cz, int index) {

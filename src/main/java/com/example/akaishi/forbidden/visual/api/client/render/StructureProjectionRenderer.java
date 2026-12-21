@@ -70,8 +70,10 @@ public final class StructureProjectionRenderer {
      */
     public static void renderMiniature(PoseStack poses, List<Cell> cells, Style style) {
         Context context = new Context(poses, Vec3.ZERO, null, cells, style);
-        boolean renderModels = AfterWorldOverlay.drawingScene() || ClientShaderCompatibility.allowsCustomPrograms();
-        renderModelsAndOutlines(context, Minecraft.getInstance().getBlockRenderer(), renderModels, false);
+        boolean composited = PostComposite.inScope();
+        boolean renderModels = AfterWorldOverlay.drawingScene() || ClientShaderCompatibility.allowsCustomPrograms()
+                || (composited && !VisualLibrary.settings().forceVanillaRendering());
+        renderModelsAndOutlines(context, Minecraft.getInstance().getBlockRenderer(), renderModels, composited);
     }
 
     private static void renderModelsAndOutlines(Context context, BlockRenderDispatcher blocks,

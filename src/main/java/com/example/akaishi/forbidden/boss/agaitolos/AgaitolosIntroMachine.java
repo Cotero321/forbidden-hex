@@ -250,6 +250,14 @@ public final class AgaitolosIntroMachine {
         }
     }
 
+    static void clearSession(UUID bossId) {
+        ACTIVE_SESSIONS.remove(bossId);
+    }
+
+    public static void clearServerState() {
+        ACTIVE_SESSIONS.clear();
+    }
+
     private static void finishCinematic(AgaitolosEntity boss) {
         if (!boss.isIntroPlaying()) return;
         boss.introTicks = 0;

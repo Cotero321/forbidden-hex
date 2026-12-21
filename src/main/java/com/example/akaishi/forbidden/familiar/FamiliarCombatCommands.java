@@ -135,7 +135,11 @@ public final class FamiliarCombatCommands {
                             case DRAGON -> SoundEvents.ENDER_DRAGON_AMBIENT;
                             default -> null;
                         };
-                        if (voice != null) f.playSound(voice, 0.8F, 1.0F);
+                        if (voice != null) {
+                            com.example.akaishi.forbidden.sound.composer.ModSoundRouter.broadcast(f.level(),
+                                    com.example.akaishi.forbidden.sound.composer.EntityCombatAudioComposer.familiarAction(
+                                            voice, f.position(), 0.8F, 1.0F));
+                        }
                     }
                 }
             }

@@ -62,6 +62,10 @@ public final class SanityPhantomDive {
     /** 幻翼 UUID → 标记（维度 + 目标玩家 + 到期刻） */
     private static final Map<UUID, Mark> MARKS = new ConcurrentHashMap<>();
 
+    static void clearServerState() {
+        MARKS.clear();
+    }
+
     /** 一条俯冲标记 */
     private record Mark(UUID playerId, ResourceKey<Level> dimension, long expireTick) {
     }

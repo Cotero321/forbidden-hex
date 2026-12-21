@@ -65,7 +65,8 @@ public final class MagicPoolRegen {
 
     /** 推进一名玩家的三池；返回是否真的有变化（便于自检/调试断言） */
     public static boolean regenOne(MagicState state, Player player, boolean sleeping) {
-        float baseAmount = REGEN_PER_INTERVAL * (sleeping ? SLEEP_MULTIPLIER : 1f);
+        var cfg = com.example.akaishi.config.MagicConfig.INSTANCE;
+        float baseAmount = cfg.poolRegenPerInterval * (sleeping ? cfg.poolSleepRegenMultiplier : 1f);
         // 载体修正：永动（额外池空则翻倍）与 MAIN_REGEN 词条（经钩子，未装载体时为 1）
         MagicCarrierHook hook = MagicPayHooks.get();
         if (hook != null) {

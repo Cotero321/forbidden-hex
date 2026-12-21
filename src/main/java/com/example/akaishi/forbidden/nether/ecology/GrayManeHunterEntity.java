@@ -338,7 +338,9 @@ public final class GrayManeHunterEntity extends UpperWildAnimal implements GeoEn
     private void startBite() {
         setPose(BITE, BITE_DURATION);
         nextBite = 25;
-        playSound(SoundEvents.WOLF_GROWL, 0.65F, 0.76F);
+        com.example.akaishi.forbidden.sound.composer.ModSoundRouter.broadcast(level(),
+                com.example.akaishi.forbidden.sound.composer.EntityCombatAudioComposer.hostileSkill(
+                        SoundEvents.WOLF_GROWL, position(), 0.65F, 0.76F, false));
     }
 
     private void stopBehavior() {

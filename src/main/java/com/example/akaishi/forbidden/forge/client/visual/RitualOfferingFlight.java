@@ -74,12 +74,15 @@ final class RitualOfferingFlight {
             if (accent && age > 1f && ClientVisualBudget.detailScale(level, at) > .5f) {
                 tail(buffers, pose, offset, at, from, to, age, scaleMultiplier, pass);
             }
-            // Clearing COLOR_WRITE after the ribbon batch can re-enable depth writes.
+            // Preserve scene depth in PostComposite; vanilla item RenderTypes otherwise re-enable glDepthMask(true).
             if (composite) RenderSystem.depthMask(false);
             pose.mulPose(Axis.YP.rotationDegrees(age * 18f));
             pose.scale(scale, scale, scale);
+            MultiBufferSource itemBuffers = composite
+                    ? layer -> buffers.getBuffer(VisualRenderTypes.compositedEntity(layer))
+                    : buffers;
             Minecraft.getInstance().getItemRenderer().renderStatic(item, ItemDisplayContext.FIXED, light,
-                    OverlayTexture.NO_OVERLAY, pose, buffers, level, 0);
+                    OverlayTexture.NO_OVERLAY, pose, itemBuffers, level, 0);
             PostComposite.sample("absorb-item", 0);
         } finally {
             pose.popPose();

@@ -8,10 +8,7 @@ import com.example.akaishi.forbidden.magic.rework.ReworkWordCatalog;
 import com.example.akaishi.forbidden.magic.rework.ReworkSpellNormalizer;
 import com.example.akaishi.forbidden.magic.rework.ReworkInscription;
 import com.example.akaishi.forbidden.visual.ItemTooltipMode;
-import dev.architectury.platform.Platform;
-import dev.architectury.utils.Env;
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.nbt.*;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.*;
@@ -82,9 +79,7 @@ public final class MagicCoreItem extends Item {
     }
 
     @Override public void appendHoverText(ItemStack stack, Level world, List<Component> tooltip, TooltipFlag flag) {
-        ItemTooltipMode mode = Platform.getEnvironment() == Env.CLIENT
-                ? ItemTooltipMode.select(Screen.hasShiftDown(), Screen.hasControlDown()) : ItemTooltipMode.SUMMARY;
-        appendDetails(stack, tooltip, mode);
+        appendDetails(stack, tooltip, ItemTooltipMode.current());
     }
 
     public static void appendDetails(ItemStack stack, List<Component> tooltip, ItemTooltipMode mode) {

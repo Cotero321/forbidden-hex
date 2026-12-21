@@ -107,7 +107,9 @@ public final class UpperSettlementClock extends SavedData {
             event.enqueueWork(() -> NetworkManager.registerReceiver(NetworkManager.Side.S2C, CHANNEL, (buf, ctx) -> {
                 int shift = buf.readVarInt();
                 ctx.queue(() -> {
-                    var level = ctx.getPlayer().level();
+                    var player = ctx.getPlayer();
+                    if (player == null) return;
+                    var level = player.level();
                     if (level.dimension() == Level.NETHER) CLIENT_OFFSETS.put(level, shift);
                 });
             }));

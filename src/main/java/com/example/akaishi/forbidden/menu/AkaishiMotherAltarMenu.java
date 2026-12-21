@@ -23,10 +23,12 @@ public class AkaishiMotherAltarMenu extends AbstractContainerMenu {
     public static final int OFFERING_SLOT_X = 79;
     public static final int OFFERING_SLOT_Y = 28;
 
+    private final Container altarSlot;
     private final ContainerData data;
 
     public AkaishiMotherAltarMenu(int id, Inventory playerInv, Container altarSlot, ContainerData data) {
         super(AkaishiForbiddenMenuRegs.CHISHI_MOTHER_ALTAR.get(), id);
+        this.altarSlot = altarSlot;
         this.data = data;
 
         // 供奉槽：任意物品均可放入，但槽位上限为 1（由容器 getMaxStackSize 约束）
@@ -74,7 +76,7 @@ public class AkaishiMotherAltarMenu extends AbstractContainerMenu {
 
     @Override
     public boolean stillValid(Player player) {
-        return true;
+        return altarSlot.stillValid(player);
     }
 
     @Override

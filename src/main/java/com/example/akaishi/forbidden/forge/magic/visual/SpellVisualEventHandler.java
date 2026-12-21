@@ -75,7 +75,7 @@ public final class SpellVisualEventHandler {
         com.example.akaishi.forbidden.visual.api.client.pipeline.VisualPipeline.registerWorldGraphPass(new ResourceLocation("forbidden_hex", CHANNEL_SPELL),
                 () -> world == Minecraft.getInstance().level && (!wandBolts.isEmpty() || !projectileDraws.isEmpty()
                         || !active.isEmpty() || !links.isEmpty() || !impacts.isEmpty()
-                        || wandPreview.hasTarget() || wards.hasWorldEffects()),
+                        || wandPreview.hasTarget()),
                 this::render);
         com.example.akaishi.forbidden.magic.visual.WardVisualEvents.registerClient(value -> {
             ClientLevel level=Minecraft.getInstance().level;

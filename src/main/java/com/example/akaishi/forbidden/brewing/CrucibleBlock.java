@@ -56,7 +56,9 @@ public final class CrucibleBlock extends BaseEntityBlock {
             if (pot.fillWater(CrucibleBlockEntity.WATER_CAPACITY, false) == CrucibleBlockEntity.WATER_CAPACITY) {
                 pot.fillWater(CrucibleBlockEntity.WATER_CAPACITY, true);
                 if (!player.getAbilities().instabuild) player.setItemInHand(hand, new ItemStack(Items.BUCKET));
-                level.playSound(null, pos, SoundEvents.BUCKET_EMPTY, SoundSource.BLOCKS, 1.0F, 1.0F);
+                com.example.akaishi.forbidden.sound.composer.ModSoundRouter.broadcast(level,
+                        com.example.akaishi.forbidden.sound.composer.WorldAndUiAudioComposer.blockInteraction(
+                                SoundEvents.BUCKET_EMPTY, pos, 1.0F, 1.0F));
             } else player.displayClientMessage(pot.status(), true);
         } else if (held.is(Items.BUCKET)) {
             if (pot.drainWater(CrucibleBlockEntity.WATER_CAPACITY, false) == CrucibleBlockEntity.WATER_CAPACITY) {
@@ -67,7 +69,9 @@ public final class CrucibleBlock extends BaseEntityBlock {
                     if (held.isEmpty()) player.setItemInHand(hand, waterBucket);
                     else if (!player.getInventory().add(waterBucket)) player.drop(waterBucket, false);
                 }
-                level.playSound(null, pos, SoundEvents.BUCKET_FILL, SoundSource.BLOCKS, 1.0F, 1.0F);
+                com.example.akaishi.forbidden.sound.composer.ModSoundRouter.broadcast(level,
+                        com.example.akaishi.forbidden.sound.composer.WorldAndUiAudioComposer.blockInteraction(
+                                SoundEvents.BUCKET_FILL, pos, 1.0F, 1.0F));
             } else player.displayClientMessage(pot.status(), true);
         } else if (held.is(Items.POTION)
                 && net.minecraft.world.item.alchemy.PotionUtils.getPotion(held) == net.minecraft.world.item.alchemy.Potions.WATER
@@ -80,7 +84,9 @@ public final class CrucibleBlock extends BaseEntityBlock {
                     if (held.isEmpty()) player.setItemInHand(hand, bottle);
                     else if (!player.getInventory().add(bottle)) player.drop(bottle, false);
                 }
-                level.playSound(null, pos, SoundEvents.BOTTLE_EMPTY, SoundSource.BLOCKS, 1.0F, 1.0F);
+                com.example.akaishi.forbidden.sound.composer.ModSoundRouter.broadcast(level,
+                        com.example.akaishi.forbidden.sound.composer.WorldAndUiAudioComposer.blockInteraction(
+                                SoundEvents.BOTTLE_EMPTY, pos, 1.0F, 1.0F));
             } else player.displayClientMessage(pot.status(), true);
         } else if (player instanceof net.minecraft.server.level.ServerPlayer serverPlayer) {
             dev.architectury.registry.menu.MenuRegistry.openExtendedMenu(serverPlayer, pot);

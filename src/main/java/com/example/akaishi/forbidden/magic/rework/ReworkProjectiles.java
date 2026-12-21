@@ -72,6 +72,10 @@ public final class ReworkProjectiles {
     public static final double ORBIT_HEIGHT_FRACTION = .55;
     private static final Map<UUID, List<Cast>> ACTIVE = new HashMap<>();
 
+    static void clearServerState() {
+        ACTIVE.clear();
+    }
+
     private record Guidance(UUID target, boolean requiresMark) {}
     private record Echo(Flight flight, Vec3 center, UUID target, long tick) {}
     private record BurstContact(ReworkCastSessions.ContactTicket ticket, LivingEntity target, Vec3 point,

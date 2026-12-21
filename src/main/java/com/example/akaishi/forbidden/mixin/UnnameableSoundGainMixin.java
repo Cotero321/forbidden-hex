@@ -24,7 +24,7 @@ abstract class UnnameableSoundGainMixin {
 
     @Unique private float forbiddenHex$previousGain = 1f;
 
-    @Inject(method = "calculateVolume(FLnet/minecraft/sounds/SoundSource;)F", at = @At("RETURN"), cancellable = true)
+    @Inject(method = "calculateVolume(FLnet/minecraft/sounds/SoundSource;)F", at = @At("RETURN"), cancellable = true, require = 0)
     private void forbiddenHex$applyGain(float volume, SoundSource source, CallbackInfoReturnable<Float> callback) {
         float gain = UnnameableAtmosphere.soundGain(source);
         if (gain != 1f) {
@@ -32,7 +32,7 @@ abstract class UnnameableSoundGainMixin {
         }
     }
 
-    @Inject(method = "tick(Z)V", at = @At("RETURN"))
+    @Inject(method = "tick(Z)V", at = @At("RETURN"), require = 0)
     private void forbiddenHex$refreshPlayingSounds(boolean paused, CallbackInfo callback) {
         float gain = UnnameableAtmosphere.soundGain(SoundSource.AMBIENT);
         if (forbiddenHex$previousGain == gain) {

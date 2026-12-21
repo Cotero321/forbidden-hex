@@ -92,6 +92,10 @@ public final class SanitySleepDeprivation {
     /** 玩家 → 待投递的幻翼附加精神伤害（仅服务端主线程写读；键为 UUID，值不持有玩家对象） */
     private static final Map<UUID, PendingHit> PENDING = new ConcurrentHashMap<>();
 
+    static void clearServerState() {
+        PENDING.clear();
+    }
+
     private SanitySleepDeprivation() {
     }
 

@@ -82,8 +82,9 @@ final class EmberMirages {
                 var state = level.getBlockState(hit.getBlockPos());
                 var sound = state.getSoundType(level, hit.getBlockPos(), player).getStepSound();
                 Vec3 p = hit.getLocation();
-                level.playLocalSound(p.x, p.y, p.z, sound, SoundSource.AMBIENT,
-                        .36f + RANDOM.nextFloat()*.1f, .82f + RANDOM.nextFloat()*.16f, false);
+                com.example.akaishi.forbidden.forge.magic.sound.SpellSoundHandler.INSTANCE.playPlan(
+                        com.example.akaishi.forbidden.sound.composer.WorldAndUiAudioComposer.ambientLocal(
+                                sound, p, .36f + RANDOM.nextFloat() * .1f, .82f + RANDOM.nextFloat() * .16f, "ember_mirage_step"));
             }
             foot = foot.lerp(player.position(), .13);
             stride = 7 + RANDOM.nextInt(5);

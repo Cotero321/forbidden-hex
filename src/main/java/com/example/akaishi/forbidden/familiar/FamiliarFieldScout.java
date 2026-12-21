@@ -53,6 +53,10 @@ public final class FamiliarFieldScout {
     private FamiliarFieldScout() {}
     private static final Set<FamiliarEntity> LISTENERS = new HashSet<>();
 
+    static void clearServerState() {
+        LISTENERS.clear();
+    }
+
     static final class Watch {
         final Set<UUID> reported = new HashSet<>();
         UUID enemy;

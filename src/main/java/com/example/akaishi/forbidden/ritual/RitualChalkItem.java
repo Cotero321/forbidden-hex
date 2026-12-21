@@ -65,7 +65,9 @@ public final class RitualChalkItem extends Item {
             }
             mark.inscribe(chooseWord(level, target, player), core);
         }
-        level.playSound(null, target, SoundEvents.SAND_PLACE, SoundSource.BLOCKS, 0.8F, 1.1F);
+        com.example.akaishi.forbidden.sound.composer.ModSoundRouter.broadcast(level,
+                com.example.akaishi.forbidden.sound.composer.WorldAndUiAudioComposer.blockInteraction(
+                        SoundEvents.SAND_PLACE, target, 0.8F, 1.1F));
         if (player == null || !player.getAbilities().instabuild) context.getItemInHand().shrink(1);
         return InteractionResult.CONSUME;
     }

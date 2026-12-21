@@ -89,10 +89,6 @@ public final class SanityPostComposite implements PostCompositeLayer {
             DrawState state = DrawState.capture(stack);
             // The composite callback can only operate on Minecraft's final world color.
             if (state.drawFbo != main.frameBufferId) {
-                if (!failed) {
-                    LogUtils.getLogger().warn("Sanity post-composite did not receive Minecraft's main target");
-                }
-                failed = true;
                 return;
             }
             try {

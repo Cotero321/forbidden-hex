@@ -19,7 +19,7 @@
       "type": "float",
       "count": 1,
       "values": [
-        0.08
+        0.16
       ]
     },
     {
@@ -27,7 +27,15 @@
       "type": "float",
       "count": 1,
       "values": [
-        0.04
+        0.18
+      ]
+    },
+    {
+      "name": "forbidden_hex_MaxLuminance",
+      "type": "float",
+      "count": 1,
+      "values": [
+        16.0
       ]
     }
   ]

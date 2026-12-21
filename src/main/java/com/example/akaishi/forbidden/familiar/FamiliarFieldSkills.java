@@ -34,6 +34,14 @@ public final class FamiliarFieldSkills {
     // Only cooldowns, route markers and the pen destination belong to the contract.
     private static final Map<FamiliarEntity, State> ACTIVE = new HashMap<>();
 
+    /** 停服后统一清理使魔领域技能、巡逻监听、书令与护佑的瞬态缓存。 */
+    public static void clearAllServerState() {
+        ACTIVE.clear();
+        FamiliarFieldScout.clearServerState();
+        FamiliarBookOrders.clearServerState();
+        FamiliarBookProtection.clearServerState();
+    }
+
     static final class State {
         final FamiliarFieldScout.Watch scout = new FamiliarFieldScout.Watch();
         final FamiliarFieldRescue.Watch rescue = new FamiliarFieldRescue.Watch();

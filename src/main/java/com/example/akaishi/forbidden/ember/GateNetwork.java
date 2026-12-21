@@ -29,6 +29,11 @@ public final class GateNetwork extends SavedData {
     private static final Map<ServerPlayer, Crossing> waiting = new WeakHashMap<>();
     private static final ThreadLocal<ServerPlayer> crossing = new ThreadLocal<>();
 
+    static void clearServerState() {
+        waiting.clear();
+        crossing.remove();
+    }
+
     private static GateNetwork data(ServerLevel level) {
         return level.getServer().overworld().getDataStorage().computeIfAbsent(
                 GateNetwork::load, GateNetwork::new, "forbidden_hex_ember_gates");

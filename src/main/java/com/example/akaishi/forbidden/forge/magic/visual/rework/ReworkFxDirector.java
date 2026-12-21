@@ -338,7 +338,7 @@ public final class ReworkFxDirector {
                 if (age>=0 && age<cue.ticks()) ReworkDirectVisuals.paint(world,frame,buffers,cue,age);
             }
         };
-        GeometryPass.drawEnergy(pass, VisualMaterials.EMISSIVE, EnergyGeometry.WHITE,
+        GeometryPass.tryEffect(pass, VisualMaterials.EMISSIVE, EnergyGeometry.WHITE, java.util.Map.of(), false,
                 writer -> emit.accept(writer));
     }
 

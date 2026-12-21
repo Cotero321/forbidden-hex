@@ -368,15 +368,6 @@ public final class AgaitolosSummonVfx {
         Matrix4f matrix = pose.last().pose();
         ResourceLocation voidTex = AgaitolosSummonMaterials.TEX_VOID_CORE;
         ResourceLocation rimMaterial = surgeRatio > 0.35 ? AgaitolosSummonMaterials.RIFT_RIM_SURGE : AgaitolosSummonMaterials.RIFT_RIM;
-        boolean needsVortex = detailScale >= .45F && openRatio > .14;
-        boolean needsMotes = detailScale >= .60F && openRatio > .16;
-        if (!GeometryPass.supportsMaterial(AgaitolosSummonMaterials.VOID_HALO)
-                || !GeometryPass.supportsMaterial(AgaitolosSummonMaterials.VOID_CORE)
-                || !GeometryPass.supportsMaterial(rimMaterial)
-                || (needsVortex && !GeometryPass.supportsMaterial(AgaitolosSummonMaterials.VORTEX_ARM))
-                || (needsMotes && !GeometryPass.supportsMaterial(AgaitolosSummonMaterials.CONTACT_FLASH))) {
-            return false;
-        }
         boolean submitted = GeometryPass.tryEffect(pass, AgaitolosSummonMaterials.VOID_HALO, voidTex, Map.of(), false,
                 out -> emitAlignedQuad(new SinkVertexConsumer(out, matrix), matrix,
                         riftWorld.subtract(toCamera.scale(0.06 * safeSpacing)), basisRight.scale(coreHalfWidth * 1.48),
@@ -451,9 +442,6 @@ public final class AgaitolosSummonVfx {
             hasWake = history.size() >= 2;
             hasTip = hasWake && detailScale >= 0.55F;
         }
-        if (!GeometryPass.supportsMaterial(sheenMaterial)
-                || (hasWake && !GeometryPass.supportsMaterial(AgaitolosSummonMaterials.BLADE_WAKE))
-                || (hasTip && !GeometryPass.supportsMaterial(AgaitolosSummonMaterials.BLADE_TIP_THREAD))) return false;
 
         Matrix4f matrix = pose.last().pose();
         boolean submitted = GeometryPass.tryEffect(pass, sheenMaterial,
@@ -503,9 +491,6 @@ public final class AgaitolosSummonVfx {
         boolean needsRing = contactPoint != null && ringStrength > .005F;
         boolean needsFlash = contactPoint != null && flashStrength > .005F;
         ResourceLocation sheenMaterial = AgaitolosSummonMaterials.bladeSheen(catchStrength > .01F ? sweepProgress : 0.0F);
-        if ((needsSheen && !GeometryPass.supportsMaterial(sheenMaterial))
-                || ((needsCatch || needsRing) && !GeometryPass.supportsMaterial(AgaitolosSummonMaterials.CONTACT_PULSE))
-                || ((needsCatch || needsFlash) && !GeometryPass.supportsMaterial(AgaitolosSummonMaterials.CONTACT_FLASH))) return false;
 
         Matrix4f matrix = pose.last().pose();
         Vec3 cameraPos = context.camera().getPosition();

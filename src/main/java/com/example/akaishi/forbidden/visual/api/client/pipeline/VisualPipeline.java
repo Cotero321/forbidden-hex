@@ -37,6 +37,7 @@ public final class VisualPipeline {
             new ConcurrentHashMap<>();
     private static final java.util.Set<String> REPORTED_FAILURES = ConcurrentHashMap.newKeySet();
     private static final AtomicBoolean RELOAD_PENDING = new AtomicBoolean();
+    private static int validatedColorTexture, validatedColorWidth, validatedColorHeight;
 
     private VisualPipeline() { }
 
@@ -53,12 +54,22 @@ public final class VisualPipeline {
     /** Registers a world pass directly against the pipeline frame. */
     public static void registerWorldPass(ResourceLocation id, BooleanSupplier ready,
                                          Consumer<VisualPipelineFrame> draw) {
+        registerWorldPass(id, PostComposite.Phase.WORLD, ready, draw);
+    }
+
+    public static void registerWorldPass(ResourceLocation id, PostComposite.Phase phase, BooleanSupplier ready,
+                                         Consumer<VisualPipelineFrame> draw) {
         Objects.requireNonNull(draw, "draw");
-        registerWorldGraphPass(id, ready, (frame, pass) -> draw.accept(frame));
+        registerWorldGraphPass(id, phase, ready, (frame, pass) -> draw.accept(frame));
     }
 
     /** Registers world drawing with the owning graph context, so geometry can use pipeline materials. */
     public static void registerWorldGraphPass(ResourceLocation id, BooleanSupplier ready,
+            BiConsumer<VisualPipelineFrame, VisualRenderGraph.PassContext<VisualPipelineFrame>> draw) {
+        registerWorldGraphPass(id, PostComposite.Phase.WORLD, ready, draw);
+    }
+
+    public static void registerWorldGraphPass(ResourceLocation id, PostComposite.Phase phase, BooleanSupplier ready,
             BiConsumer<VisualPipelineFrame, VisualRenderGraph.PassContext<VisualPipelineFrame>> draw) {
         Objects.requireNonNull(draw, "draw");
         var graph = VisualRenderGraph.<VisualPipelineFrame>builder()
@@ -66,17 +77,23 @@ public final class VisualPipeline {
                 .pass("world_pass", pass -> draw.accept(pass.frame(), pass),
                         VisualRenderGraph.ResourceUse.write(VisualRenderGraph.HOST_OUTPUT))
                 .compile();
-        registerWorld(id, ready, frame -> graph);
+        registerWorld(id, phase, ready, frame -> graph);
     }
 
     /** Selects a precompiled graph per view. Pass failures are isolated and retried on the next frame. */
     public static void registerWorld(ResourceLocation id, BooleanSupplier ready,
                                      Function<VisualPipelineFrame, VisualRenderGraph<VisualPipelineFrame>> select) {
+        registerWorld(id, PostComposite.Phase.WORLD, ready, select);
+    }
+
+    public static void registerWorld(ResourceLocation id, PostComposite.Phase phase, BooleanSupplier ready,
+                                     Function<VisualPipelineFrame, VisualRenderGraph<VisualPipelineFrame>> select) {
         Objects.requireNonNull(id, "id");
+        Objects.requireNonNull(phase, "phase");
         Objects.requireNonNull(ready, "ready");
         Objects.requireNonNull(select, "select");
         String key = id.toString();
-        PostComposite.registerWorld(id, ready, hostFrame -> {
+        PostComposite.registerWorld(id, phase, ready, hostFrame -> {
             VisualPipelineFrame.RenderMoment moment = PostComposite.deferred()
                     ? VisualPipelineFrame.RenderMoment.AFTER_SHADER_COMPOSITE
                     : VisualPipelineFrame.RenderMoment.AFTER_WORLD;
@@ -84,19 +101,30 @@ public final class VisualPipeline {
             if (frame.output().width() < 1 || frame.output().height() < 1) return;
             if (GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING)
                     != frame.output().framebuffer()) return;
-            TransientTexturePool<MinecraftTransientTarget> pool = POOLS.computeIfAbsent(key,
-                    ignored -> new TransientTexturePool<>(MinecraftTransientTarget::new,
-                            RenderSystem::assertOnRenderThread));
             if (RELOAD_PENDING.getAndSet(false)) {
+                validatedColorTexture = validatedColorWidth = validatedColorHeight = 0;
                 GeometryPass.release();
                 POOLS.values().forEach(TransientTexturePool::requestReload);
             }
             try {
                 var graph = Objects.requireNonNull(select.apply(frame), "selected graph");
-                Map<String, VisualRenderGraph.ResourceBinding> bindings = new LinkedHashMap<>(
-                        pool.prepare(graph, frame.output().width(), frame.output().height()));
-                bindHostResources(graph, frame.output(), bindings);
-                var executor = RenderGraphPassExecutor.<VisualPipelineFrame>using(pool);
+                boolean singleExternalPass = graph.passOrder().size() == 1
+                        && graph.resources().stream().allMatch(r -> r.kind() == VisualRenderGraph.ResourceKind.EXTERNAL);
+                Map<String, VisualRenderGraph.ResourceBinding> bindings;
+                VisualRenderGraph.PassExecutor<VisualPipelineFrame> executor;
+                if (singleExternalPass) {
+                    bindings = new LinkedHashMap<>();
+                    bindHostResources(graph, frame.output(), bindings);
+                    executor = RenderGraphPassExecutor.usingHostSinglePass();
+                } else {
+                    TransientTexturePool<MinecraftTransientTarget> pool = POOLS.computeIfAbsent(key,
+                            ignored -> new TransientTexturePool<>(MinecraftTransientTarget::new,
+                                    RenderSystem::assertOnRenderThread));
+                    bindings = new LinkedHashMap<>(
+                            pool.prepare(graph, frame.output().width(), frame.output().height()));
+                    bindHostResources(graph, frame.output(), bindings);
+                    executor = RenderGraphPassExecutor.using(pool);
+                }
                 var report = graph.execute(frame, bindings, (pass, action) -> executor.execute(pass, bound -> {
                     action.execute(bound);
                 }), (passId, failure, context) -> {
@@ -132,6 +160,7 @@ public final class VisualPipeline {
     /** Releases only this pipeline's transient resources. Safe to request from the client thread. */
     public static void releaseTargets() {
         Runnable release = () -> {
+            validatedColorTexture = validatedColorWidth = validatedColorHeight = 0;
             GeometryPass.release();
             var pools = java.util.List.copyOf(POOLS.values());
             POOLS.clear();
@@ -194,26 +223,34 @@ public final class VisualPipeline {
     private static void validateColorInput(VisualPipelineFrame.HostOutput host) {
         int target = GL30.GL_DRAW_FRAMEBUFFER;
         int color = GL30.GL_COLOR_ATTACHMENT0;
+        if (host.framebuffer() <= 0 || GL11.glGetInteger(GL13.GL_SAMPLES) != 0
+                || GL30.glCheckFramebufferStatus(target) != GL30.GL_FRAMEBUFFER_COMPLETE
+                || GL30.glGetFramebufferAttachmentParameteri(target, color,
+                    GL30.GL_FRAMEBUFFER_ATTACHMENT_OBJECT_TYPE) != GL11.GL_TEXTURE
+                || GL30.glGetFramebufferAttachmentParameteri(target, color,
+                    GL30.GL_FRAMEBUFFER_ATTACHMENT_OBJECT_NAME) != host.colorTexture()
+                || GL30.glGetFramebufferAttachmentParameteri(target, color,
+                    GL30.GL_FRAMEBUFFER_ATTACHMENT_TEXTURE_LEVEL) != 0) {
+            throw new IllegalStateException("The scene colour attachment is not readable");
+        }
+        if (validatedColorTexture == host.colorTexture()
+                && validatedColorWidth == host.width()
+                && validatedColorHeight == host.height()) {
+            return;
+        }
         int active = GL11.glGetInteger(GL13.GL_ACTIVE_TEXTURE);
         GlStateManager._activeTexture(GL13.GL_TEXTURE0);
         int previousTexture = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
         try {
-            if (host.framebuffer() <= 0 || GL11.glGetInteger(GL13.GL_SAMPLES) != 0
-                    || GL30.glCheckFramebufferStatus(target) != GL30.GL_FRAMEBUFFER_COMPLETE
-                    || GL30.glGetFramebufferAttachmentParameteri(target, color,
-                        GL30.GL_FRAMEBUFFER_ATTACHMENT_OBJECT_TYPE) != GL11.GL_TEXTURE
-                    || GL30.glGetFramebufferAttachmentParameteri(target, color,
-                        GL30.GL_FRAMEBUFFER_ATTACHMENT_OBJECT_NAME) != host.colorTexture()
-                    || GL30.glGetFramebufferAttachmentParameteri(target, color,
-                        GL30.GL_FRAMEBUFFER_ATTACHMENT_TEXTURE_LEVEL) != 0) {
-                throw new IllegalStateException("The scene colour attachment is not readable");
-            }
             GlStateManager._bindTexture(host.colorTexture());
             if (GL11.glGetTexLevelParameteri(GL11.GL_TEXTURE_2D, 0, GL11.GL_TEXTURE_INTERNAL_FORMAT) != GL11.GL_RGBA8
                     || GL11.glGetTexLevelParameteri(GL11.GL_TEXTURE_2D, 0, GL11.GL_TEXTURE_WIDTH) != host.width()
                     || GL11.glGetTexLevelParameteri(GL11.GL_TEXTURE_2D, 0, GL11.GL_TEXTURE_HEIGHT) != host.height()) {
                 throw new IllegalStateException("The scene colour attachment format or dimensions do not match");
             }
+            validatedColorTexture = host.colorTexture();
+            validatedColorWidth = host.width();
+            validatedColorHeight = host.height();
         } finally {
             GlStateManager._bindTexture(previousTexture);
             GlStateManager._activeTexture(active);

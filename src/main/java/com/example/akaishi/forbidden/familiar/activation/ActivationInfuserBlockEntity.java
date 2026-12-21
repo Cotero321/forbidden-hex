@@ -4,6 +4,8 @@ import com.example.akaishi.AkaishiMod;
 import com.example.akaishi.forbidden.altar.SourceEnergyNetwork;
 import com.example.akaishi.forbidden.forge.CodexExperienceNotes;
 import com.example.akaishi.forbidden.sound.AkaishiForbiddenSounds;
+import com.example.akaishi.forbidden.sound.composer.ModSoundRouter;
+import com.example.akaishi.forbidden.sound.composer.WorldAndUiAudioComposer;
 import com.example.akaishi.forbidden.familiar.item.FamiliarMaterialItems;
 import com.example.akaishi.forbidden.transmutation.life_furnace.LifeFurnaceContent;
 import dev.architectury.registry.menu.ExtendedMenuProvider;
@@ -81,7 +83,8 @@ public final class ActivationInfuserBlockEntity extends BlockEntity implements W
         duration = PROCESSING_TICKS;
         status = PROCESSING;
         setChanged();
-        server.playSound(null, worldPosition, AkaishiForbiddenSounds.EQUIPMENT_ACTIVATION_INFUSER_START.get(), SoundSource.BLOCKS, 0.8F, 1.0F);
+        ModSoundRouter.broadcast(server, WorldAndUiAudioComposer.equipment(
+                AkaishiForbiddenSounds.EQUIPMENT_ACTIVATION_INFUSER_START.get(), worldPosition, 0.8F, false));
     }
 
     private void advance(ServerLevel server) {
@@ -98,7 +101,8 @@ public final class ActivationInfuserBlockEntity extends BlockEntity implements W
         progress = duration = 0;
         status = IDLE;
         setChanged();
-        server.playSound(null, worldPosition, AkaishiForbiddenSounds.EQUIPMENT_ACTIVATION_INFUSER_FINISH.get(), SoundSource.BLOCKS, 0.8F, 1.0F);
+        ModSoundRouter.broadcast(server, WorldAndUiAudioComposer.equipment(
+                AkaishiForbiddenSounds.EQUIPMENT_ACTIVATION_INFUSER_FINISH.get(), worldPosition, 0.8F, true));
     }
 
     private boolean outputFits(ItemStack addition) {

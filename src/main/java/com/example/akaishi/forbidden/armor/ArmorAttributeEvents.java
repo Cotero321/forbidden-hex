@@ -77,6 +77,10 @@ public final class ArmorAttributeEvents {
     private static final java.util.Set<net.minecraft.world.entity.LivingEntity> HEALTH_CHECK =
             java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());
 
+    static void clearServerState() {
+        HEALTH_CHECK.clear();
+    }
+
     @SubscribeEvent
     public static void afterEquipmentUpdates(net.minecraftforge.event.TickEvent.ServerTickEvent event) {
         if (event.phase != net.minecraftforge.event.TickEvent.Phase.END) return;

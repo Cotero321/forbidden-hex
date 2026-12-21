@@ -8,6 +8,8 @@ import com.example.akaishi.forbidden.effect.AkaishiForbiddenEffects;
 import com.example.akaishi.forbidden.multiblock.AkaishiGoatAltarTiersStructure;
 import com.example.akaishi.forbidden.sanity.content.SanityBuiltinFirstEncounters;
 import com.example.akaishi.forbidden.sound.AkaishiForbiddenSounds;
+import com.example.akaishi.forbidden.sound.composer.ModSoundRouter;
+import com.example.akaishi.forbidden.sound.composer.WorldAndUiAudioComposer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
@@ -209,7 +211,8 @@ public final class AkaishiAltarRitual {
             // 注：「套装集齐者在所有施加入口统一 +1 级（D73/D191）」目前只有本注释、代码中未实现（2026-11-26 核）
             Unnameable.afflict(player, UnnameableSources.RITUAL_COMPLETE,
                     BURST_DURATION, BURST_AMPLIFIER, true, false, true, null);
-            player.playNotifySound(AkaishiForbiddenSounds.UNNAMEABLE_WHISPER.get(), SoundSource.PLAYERS, 1.0F, 0.85F);
+            ModSoundRouter.send(player, WorldAndUiAudioComposer.playerWhisper(
+                    AkaishiForbiddenSounds.UNNAMEABLE_WHISPER.get(), player.position(), 1.0F, 0.85F));
             if (ritualKey != null) {
                 player.sendSystemMessage(Component.translatable("message.forbidden_hex.altar.ritual.done",
                         Component.translatable(ritualKey)));

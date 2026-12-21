@@ -47,7 +47,9 @@ final class ShadowFx {
     static void blink(ServerLevel level, Vec3 from, Vec3 to) {
         level.sendParticles(ParticleTypes.SOUL, from.x, from.y + 1.0D, from.z, 8, 0.3D, 0.5D, 0.3D, 0.02D);
         level.sendParticles(ParticleTypes.SOUL, to.x, to.y + 1.0D, to.z, 8, 0.3D, 0.5D, 0.3D, 0.02D);
-        level.playSound(null, to.x, to.y, to.z, SoundEvents.ENDERMAN_TELEPORT, SoundSource.HOSTILE, 0.6F, 1.2F);
+        com.example.akaishi.forbidden.sound.composer.ModSoundRouter.broadcast(level,
+                com.example.akaishi.forbidden.sound.composer.EntityCombatAudioComposer.hostileSkill(
+                        SoundEvents.ENDERMAN_TELEPORT, to, 0.6F, 1.2F, false));
     }
 
     private static void burst(ShadowEntity shadow, ParticleOptions particle, int count, double spread) {
@@ -59,7 +61,8 @@ final class ShadowFx {
     }
 
     private static void play(ShadowEntity shadow, SoundEvent sound, float volume, float pitch) {
-        shadow.level().playSound(null, shadow.getX(), shadow.getY(), shadow.getZ(), sound,
-                SoundSource.HOSTILE, volume, pitch);
+        com.example.akaishi.forbidden.sound.composer.ModSoundRouter.broadcast(shadow.level(),
+                com.example.akaishi.forbidden.sound.composer.EntityCombatAudioComposer.hostileSkill(
+                        sound, shadow.position(), volume, pitch, false));
     }
 }

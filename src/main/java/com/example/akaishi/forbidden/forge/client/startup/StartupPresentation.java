@@ -2,12 +2,14 @@ package com.example.akaishi.forbidden.forge.client.startup;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.VertexSorting;
+import com.mojang.logging.LogUtils;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Overlay;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ReloadInstance;
+import net.minecraftforge.client.loading.ForgeLoadingOverlay;
 import org.joml.Matrix4f;
 
 /** The original startup overlay owns the reload, completion, errors and window handoff. */
@@ -35,7 +37,8 @@ public final class StartupPresentation {
     public static void afterOverlay(Overlay rendered, GuiGraphics gui) {
         Minecraft minecraft = Minecraft.getInstance();
         if (reload == null) return;
-        if (minecraft.getOverlay() == null || minecraft.level != null) {
+        if (minecraft.getOverlay() == null || minecraft.level != null || minecraft.screen != null
+                || !(rendered instanceof ForgeLoadingOverlay)) {
             finish();
             return;
         }
@@ -52,7 +55,10 @@ public final class StartupPresentation {
             float fadeProgress = Math.max(0.0f, Math.min(1.0f, (Util.getMillis() - doneAt - CLIMAX_HOLD_MS) / FADE_DURATION_MS));
             alpha = 1.0f - fadeProgress * fadeProgress * (3.0f - 2.0f * fadeProgress);
         }
-        if (alpha <= 0.001f) return;
+        if (alpha <= 0.001f) {
+            finish();
+            return;
+        }
 
         float progress = done ? 1.0f : 0.24f + 0.76f * reload.getActualProgress();
         gui.flush();
@@ -102,6 +108,9 @@ public final class StartupPresentation {
             };
 
             scene.draw(canvas, progress, minecraft.options.languageCode.startsWith("zh_"), done);
+        } catch (Throwable failure) {
+            LogUtils.getLogger().warn("Forbidden Hex startup presentation failed; falling back to native overlay", failure);
+            finish();
         } finally {
             gui.setColor(1.0f, 1.0f, 1.0f, 1.0f);
             gui.pose().popPose();
@@ -115,5 +124,6 @@ public final class StartupPresentation {
     public static void finish() {
         reload = null;
         scene = null;
+        EarlyRitualWindow.close();
     }
 }

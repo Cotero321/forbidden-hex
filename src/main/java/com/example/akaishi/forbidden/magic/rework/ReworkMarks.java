@@ -33,6 +33,7 @@ public final class ReworkMarks {
     }
     /** Position keys currently being reserved/delivered on the server thread; the carrier host admits only these. */
     private static final Set<UUID> PENDING = new HashSet<>();
+    static void clearServerState() { PENDING.clear(); }
     public static boolean pending(UUID key) { return PENDING.contains(key); }
     static void begin(UUID key) { PENDING.add(key); }
     static void end(UUID key) { PENDING.remove(key); }

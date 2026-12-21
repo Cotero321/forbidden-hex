@@ -29,6 +29,11 @@ public final class FamiliarBookProtection {
     private static final Map<Player, MobEffectInstance> FALLING = new WeakHashMap<>();
     private static final Map<Player, DamageSource> AEGIS_HITS = new WeakHashMap<>();
 
+    static void clearServerState() {
+        FALLING.clear();
+        AEGIS_HITS.clear();
+    }
+
     private FamiliarBookProtection() { }
 
     private static String shared(FamiliarBookSkill skill) { return "forbidden_hex_book_" + skill.id(); }
