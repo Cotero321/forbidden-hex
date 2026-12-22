@@ -126,7 +126,14 @@ public final class CodexTable {
                         List.of(id("ritual")), List.of()),
                 node("ender_mutation_feather", CodexFamily.WITCHCRAFT, 32, false,
                         List.of(id("ritual")), List.of()),
-                node("ember_gate", CodexFamily.WORLD, 0, false, List.of(), List.of()));
+                node("ember_gate", CodexFamily.WORLD, 0, false, List.of(), List.of()),
+                node("ember_realm", CodexFamily.WORLD, 0, false, List.of(id("ember_gate")), List.of()),
+                node("ember_depths", CodexFamily.WORLD, 0, false, List.of(id("ember_gate")), List.of()),
+                node("ember_wildlife", CodexFamily.WORLD, 0, false, List.of(id("ember_gate")), List.of()),
+                node("ember_harbor", CodexFamily.WORLD, 0, false, List.of(id("ember_gate")), List.of()),
+                node("ember_omens", CodexFamily.WORLD, 0, false, List.of(id("ember_gate")), List.of()),
+                node("ember_craft", CodexFamily.WORLD, 0, false, List.of(id("ember_gate")), List.of()),
+                node("ember_predators", CodexFamily.WORLD, 0, false, List.of(id("ember_gate")), List.of()));
     }
 
     private static CodexNode node(String name, String family, float cog, boolean forbidden,

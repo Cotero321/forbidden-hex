@@ -20,13 +20,34 @@ final class CodexSections {
 
     private CodexSections() {}
 
+    private static final List<String> WORLD_ORDER = List.of(
+            "world_beginning", "world_nether", "world_ember", "world_creatures", "world_remnants", "world_court");
+    private static final List<String> WORLD_EMBER_CHAPTERS = List.of(
+            "ember_gate", "ember_realm", "ember_omens", "ember_depths", "ember_craft");
+
     private static List<List<Section>> build() {
         List<List<Section>> volumes = new ArrayList<>();
         for (int volume = 0; volume < CodexHeldIndex.volumes(); volume++) {
             var groups = new java.util.LinkedHashMap<String, List<Integer>>();
+            boolean isWorld = CodexHeldIndex.size(volume) > 0
+                    && CodexHeldIndex.entry(volume, 0).node().family().equals("world");
+            if (isWorld) {
+                for (String key : WORLD_ORDER) groups.put(key, new ArrayList<>());
+            }
             for (int entry = 0; entry < CodexHeldIndex.size(volume); entry++) {
                 String group = section(CodexHeldIndex.entry(volume, entry).node());
                 groups.computeIfAbsent(group, ignored -> new ArrayList<>()).add(entry);
+            }
+            if (isWorld) {
+                var emberEntries = groups.get("world_ember");
+                if (emberEntries != null) {
+                    int vol = volume;
+                    emberEntries.sort(java.util.Comparator.comparingInt(idx -> {
+                        int order = WORLD_EMBER_CHAPTERS.indexOf(CodexHeldIndex.entry(vol, idx).node().id().getPath());
+                        return order >= 0 ? order : WORLD_EMBER_CHAPTERS.size();
+                    }));
+                }
+                groups.values().removeIf(List::isEmpty);
             }
             volumes.add(groups.entrySet().stream().map(group -> new Section(group.getKey(), List.copyOf(group.getValue()))).toList());
         }
@@ -38,8 +59,10 @@ final class CodexSections {
         String parent = CodexTopics.source(id);
         return switch (node.family()) {
             case "world" -> Set.of("forbidden_codex", "sanity", "shadows", "unnameable").contains(parent) ? "world_beginning"
-                    : Set.of("ember_nether", "ember_gate", "nether_ores").contains(parent) ? "world_nether"
-                    : Set.of("withered_beasts", "ash_fauna").contains(parent) ? "world_creatures" : "world_court";
+                    : Set.of("ember_nether", "nether_ores").contains(parent) ? "world_nether"
+                    : Set.of("ember_gate", "ember_realm", "ember_omens", "ember_depths", "ember_craft").contains(parent) ? "world_ember"
+                    : Set.of("withered_beasts", "ash_fauna", "ember_wildlife", "ember_predators").contains(parent) ? "world_creatures"
+                    : Set.of("withered_remnant", "ember_harbor").contains(parent) ? "world_remnants" : "world_court";
             case "spellcraft" -> {
                 if (parent.equals("ancient_spells")) {
                     var spell = java.util.Arrays.stream(AncientSpell.values()).filter(value -> id.equals("ancient_" + value.id())).findFirst();

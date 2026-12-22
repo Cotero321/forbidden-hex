@@ -2,6 +2,9 @@ package com.example.akaishi.forbidden.forge.client.codex;
 
 import com.example.akaishi.AkaishiMod;
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.example.akaishi.forbidden.visual.api.client.art.VectorArtAsset;
+import com.example.akaishi.forbidden.visual.api.client.art.VectorArtAssets;
+import com.example.akaishi.forbidden.visual.api.client.art.VectorArtPipeline;
 import com.example.akaishi.forbidden.visual.api.client.text.VectorFont;
 import com.example.akaishi.forbidden.visual.api.client.text.VectorFonts;
 import com.example.akaishi.forbidden.visual.api.client.text.VectorText;
@@ -123,6 +126,49 @@ final class CodexHeldVectorText {
         void rect(Matrix4f pose, float x0, float y0, float x1, float y1, int argb) {
             if (x1 > x0 && y1 > y0) {
                 colorRun(pose, x0, y0, x1, y1, (x1 - x0) / 8, argb);
+            }
+        }
+
+        /** 记一块专用矢量插图区域（走 VectorArtPipeline 管线），支持翻页纸与手臂精细遮挡裁剪 */
+        void art(Matrix4f pose, ResourceLocation id, float x0, float y0, float x1, float y1,
+                 float u0, float v0, float u1, float v1, int tintArgb, float extraBlur) {
+            if (x1 <= x0 || y1 <= y0 || u1 <= u0 || v1 <= v0) {
+                return;
+            }
+            VectorArtAsset asset = VectorArtAssets.get(id);
+            if (asset == null) {
+                return;
+            }
+            if (paper.isEmpty() && arm.isEmpty()) {
+                items.add(new Art(pose, asset, x0, y0, x1, y1, u0, v0, u1, v1, tintArgb, extraBlur));
+                return;
+            }
+            int cols = 8;
+            int rows = 10;
+            float dx = (x1 - x0) / cols;
+            float dy = (y1 - y0) / rows;
+            float du = (u1 - u0) / cols;
+            float dv = (v1 - v0) / rows;
+            for (int r = 0; r < rows; r++) {
+                float ry0 = y0 + r * dy;
+                float ry1 = r == rows - 1 ? y1 : ry0 + dy;
+                float rv0 = v0 + r * dv;
+                float rv1 = r == rows - 1 ? v1 : rv0 + dv;
+                float cy = (ry0 + ry1) * 0.5f;
+                int runStart = -1;
+                for (int c = 0; c <= cols; c++) {
+                    boolean visible = c < cols && !covered(pose, x0 + (c + 0.5f) * dx, cy);
+                    if (visible && runStart < 0) {
+                        runStart = c;
+                    } else if (!visible && runStart >= 0) {
+                        float rx0 = x0 + runStart * dx;
+                        float rx1 = c == cols ? x1 : x0 + c * dx;
+                        float ru0 = u0 + runStart * du;
+                        float ru1 = c == cols ? u1 : u0 + c * du;
+                        items.add(new Art(pose, asset, rx0, ry0, rx1, ry1, ru0, rv0, ru1, rv1, tintArgb, extraBlur));
+                        runStart = -1;
+                    }
+                }
             }
         }
 
@@ -339,7 +385,7 @@ final class CodexHeldVectorText {
         return sink.cell(pose, codepoint, x, y, cell, size, argb, blur);
     }
 
-    private sealed interface Item permits Cell, Rect {
+    private sealed interface Item permits Cell, Rect, Art {
     }
 
     private record Cell(Matrix4f pose, int codepoint, float x, float y, float cell, float size, int argb,
@@ -347,6 +393,10 @@ final class CodexHeldVectorText {
     }
 
     private record Rect(Matrix4f pose, float x0, float y0, float x1, float y1, int argb) implements Item {
+    }
+
+    private record Art(Matrix4f pose, VectorArtAsset asset, float x0, float y0, float x1, float y1,
+                       float u0, float v0, float u1, float v1, int tintArgb, float extraBlur) implements Item {
     }
 
     /**
@@ -386,17 +436,47 @@ final class CodexHeldVectorText {
             return;
         }
         int[] queued = {0};
-        boolean drawn = VectorText.draw(frame.font, frame.projection, frame.modelView, sink -> {
-            for (Item item : frame.items) {
-                if (item instanceof Cell c) {
-                    if (drawCell(sink, frame.font, c.pose(), c.codepoint(), c.x(), c.y(), c.cell(), c.size(), c.argb(), c.blur())) {
-                        queued[0]++;
+        boolean drawn = false;
+        int n = frame.items.size();
+        for (int i = 0; i < n;) {
+            if (frame.items.get(i) instanceof Art firstArt) {
+                VectorArtAsset asset = firstArt.asset();
+                int start = i;
+                while (i < n && frame.items.get(i) instanceof Art a && a.asset() == asset) {
+                    i++;
+                }
+                int end = i;
+                if (VectorArtPipeline.draw(asset, frame.projection, frame.modelView, sink -> {
+                    for (int k = start; k < end; k++) {
+                        Art a = (Art) frame.items.get(k);
+                        sink.region(a.pose(), a.x0(), a.y0(), a.x1(), a.y1(),
+                                a.u0(), a.v0(), a.u1(), a.v1(), a.tintArgb(), a.extraBlur());
                     }
-                } else if (item instanceof Rect r) {
-                    sink.rect(r.pose(), r.x0(), r.y0(), r.x1(), r.y1(), r.argb());
+                })) {
+                    drawn = true;
+                }
+            } else {
+                int start = i;
+                while (i < n && !(frame.items.get(i) instanceof Art)) {
+                    i++;
+                }
+                int end = i;
+                if (VectorText.draw(frame.font, frame.projection, frame.modelView, sink -> {
+                    for (int k = start; k < end; k++) {
+                        Item item = frame.items.get(k);
+                        if (item instanceof Cell c) {
+                            if (drawCell(sink, frame.font, c.pose(), c.codepoint(), c.x(), c.y(), c.cell(), c.size(), c.argb(), c.blur())) {
+                                queued[0]++;
+                            }
+                        } else if (item instanceof Rect r) {
+                            sink.rect(r.pose(), r.x0(), r.y0(), r.x1(), r.y1(), r.argb());
+                        }
+                    }
+                })) {
+                    drawn = true;
                 }
             }
-        });
+        }
         lastDrawn = drawn ? queued[0] : 0;
         if (drawn) {
             if (frame.producerOrigin == null) CodexLinks.pointAt(frame.hovered);

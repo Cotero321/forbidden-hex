@@ -116,7 +116,7 @@ public final class NetherSettlementServerProbe {
                 checkedBlocks++;
             }
             for (var cp : chunks) check(level.getChunk(cp.x,cp.z).getReferencesForStructure(structure).contains(owner.toLong()), "Missing G14 reference "+cp);
-            int collisionSamples = NetherPassageServerProbe.walkCollisionSamples(level,new T1PassageLayout(p));
+            int collisionSamples = walkCollisionSamples(level,new T1PassageLayout(p));
             int settlementSamples = 0;
             for (var piece : buildings) for (var pos : new NetherSettlementLayout(piece.plan()).route()) {
                 check(!level.getBlockState(pos.below()).getCollisionShape(level,pos.below()).isEmpty(), "Final settlement floor missing "+pos);
@@ -190,5 +190,47 @@ public final class NetherSettlementServerProbe {
         org.slf4j.LoggerFactory.getLogger(NetherSettlementServerProbe.class).info("NETHER_G14_SERVER_PASS restart={} upper={} lower={} blocks={}",restart,upper,lower,checkedBlocks);
         server.halt(false);
     }
+    private static int walkCollisionSamples(net.minecraft.server.level.ServerLevel level, T1PassageLayout layout) {
+        int samples = 0;
+        var route = layout.route();
+        for (int direction : new int[]{1, -1}) for (int lane = -1; lane <= 1; lane++) {
+            for (int i = direction > 0 ? 1 : route.size() - 2; direction > 0 ? i < route.size() : i >= 0; i += direction) {
+                var a = route.get(i - direction).feet();
+                var b = route.get(i).feet();
+                int dx = b.getX() - a.getX(), dz = b.getZ() - a.getZ();
+                if (dx == 0 && dz == 0) continue;
+                double oldFloor = Double.NaN;
+                int count = 8 * (Math.abs(dx) + Math.abs(dz));
+                for (int step = 0; step <= count; step++) {
+                    double f = (double) step / count;
+                    double x = a.getX() + .5 + dx * f + (dz != 0 ? lane : 0);
+                    double z = a.getZ() + .5 + dz * f + (dx != 0 ? lane : 0);
+                    double expected = a.getY() + (b.getY() - a.getY()) * f;
+                    double floor = floor(level, x, z, expected);
+                    check(Double.isFinite(floor) && floor >= expected - 1.01, "Unsupported collision route x=" + x + " z=" + z);
+                    check(Double.isNaN(oldFloor) || Math.abs(floor - oldFloor) <= .6001, "Route requires jumping at " + x + "," + z + " old=" + oldFloor + " new=" + floor);
+                    check(level.noCollision(new net.minecraft.world.phys.AABB(x - .3, floor + .001, z - .3, x + .3, floor + 1.801, z + .3)), "Player body blocked at " + x + "," + floor + "," + z);
+                    oldFloor = floor;
+                    samples++;
+                }
+            }
+        }
+        return samples;
+    }
+
+    private static double floor(net.minecraft.server.level.ServerLevel level, double x, double z, double expected) {
+        double best = Double.NEGATIVE_INFINITY;
+        for (int bx = (int) Math.floor(x - .3); bx <= (int) Math.floor(x + .3); bx++)
+            for (int bz = (int) Math.floor(z - .3); bz <= (int) Math.floor(z + .3); bz++)
+                for (int y = (int) Math.floor(expected) - 2; y <= (int) Math.floor(expected) + 1; y++) {
+                    var p = new BlockPos(bx, y, bz);
+                    for (var a : level.getBlockState(p).getCollisionShape(level, p).toAabbs()) {
+                        if (bx + a.maxX > x - .3 && bx + a.minX < x + .3 && bz + a.maxZ > z - .3 && bz + a.minZ < z + .3 && y + a.maxY <= expected + 1.01)
+                            best = Math.max(best, y + a.maxY);
+                    }
+                }
+        return best;
+    }
+
     private static void check(boolean condition,String message) { if (!condition) throw new IllegalStateException(message); }
 }

@@ -1,0 +1,141 @@
+{
+  "format": "UVA1",
+  "version": 1,
+  "viewWidth": 100.0,
+  "viewHeight": 132.0,
+  "bands": 48,
+  "texWidth": 128,
+  "texHeight": 45,
+  "fixed": {
+    "offset": 16.0,
+    "scale": 256.0
+  },
+  "layers": [
+    {
+      "name": "wash_sepia",
+      "base": 0,
+      "nseg": 24,
+      "color": "#295F462C",
+      "blur": 2.8,
+      "grain": 0.4,
+      "bounds": [
+        10.0,
+        12.0,
+        90.0,
+        108.0
+      ]
+    },
+    {
+      "name": "wash_harbor_water",
+      "base": 168,
+      "nseg": 2,
+      "color": "#4C1E4B5C",
+      "blur": 2.4,
+      "grain": 0.34,
+      "bounds": [
+        10.0,
+        92.0,
+        90.0,
+        120.0
+      ]
+    },
+    {
+      "name": "wash_bell_gold",
+      "base": 234,
+      "nseg": 40,
+      "color": "#3DA67E2A",
+      "blur": 2.2,
+      "grain": 0.26,
+      "bounds": [
+        41.0,
+        22.0,
+        85.0,
+        86.0
+      ]
+    },
+    {
+      "name": "gold_tolls_stroke",
+      "base": 438,
+      "nseg": 580,
+      "color": "#D68A6A2A",
+      "blur": 0.0,
+      "grain": 0.18,
+      "bounds": [
+        10.0,
+        9.791,
+        93.97,
+        122.55
+      ]
+    },
+    {
+      "name": "gold_accents",
+      "base": 2608,
+      "nseg": 50,
+      "color": "#EB8A6A2A",
+      "blur": 0.0,
+      "grain": 0.14,
+      "bounds": [
+        8.6,
+        29.8,
+        91.4,
+        121.4
+      ]
+    },
+    {
+      "name": "etching_mid_stroke",
+      "base": 2848,
+      "nseg": 248,
+      "color": "#B8291F18",
+      "blur": 0.0,
+      "grain": 0.24,
+      "bounds": [
+        12.99,
+        49.83,
+        80.0,
+        117.0
+      ]
+    },
+    {
+      "name": "ink_strokes_stroke",
+      "base": 3807,
+      "nseg": 394,
+      "color": "#F516110D",
+      "blur": 0.0,
+      "grain": 0.18,
+      "bounds": [
+        10.475,
+        9.42,
+        86.94,
+        112.5
+      ]
+    },
+    {
+      "name": "ink_fills",
+      "base": 5374,
+      "nseg": 30,
+      "color": "#F516110D",
+      "blur": 0.0,
+      "grain": 0.18,
+      "bounds": [
+        35.4,
+        70.3,
+        48.8,
+        88.0
+      ]
+    },
+    {
+      "name": "accent_harbor_teal",
+      "base": 5535,
+      "nseg": 48,
+      "color": "#E0235769",
+      "blur": 0.0,
+      "grain": 0.16,
+      "bounds": [
+        11.0,
+        91.547,
+        89.0,
+        116.4
+      ]
+    }
+  ]
+}

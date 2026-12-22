@@ -1,9 +1,8 @@
 {
   "forbidden_codex": [
     [
-      "I had a lamp in each hand when I first saw it. By the time I hung them up, there was a book in the crook of my arm. The ink on the first page was still wet. I went to wipe it off and recognized my own fingerprint. That night I wrote my name and left an empty line for whoever came after me.",
-      "The Forbidden Codex comes to you when you record your first encounter. Entering the Nether or discovering the Deep Dark for the first time can leave such a record. Open the Codex in your hand, pick a volume and a chapter, then turn the pages. Your Controls menu lists the keys. The World volume covers raw materials. Source and Alchemy tell you how to work them. Spellcraft covers words, engraving and wand assembly. Witchcraft holds plants, ovens and rituals. Look for a projection hint on structure pages.",
-      "A thought · The black fleck on the edge of the book had a notch I could feel with my thumb.",
+      "Since growing from an unwitting child into a mage who can at least stand alone, the [World] has planted one truth deep in my mind: [Between knowledge and poison lies scarcely a hair's breadth.] The more you learn, the deeper your grasp of the world becomes, until its very essence seems within reach—yet the closer you draw to that essence, the more incomprehensible it grows, tempting you toward madness. Fail to master knowledge, and knowledge will master you, driving you into the abyss called insanity.",
+      "@plate/forbidden_hex:codex/first_sight|Between knowledge and poison lies scarcely a hair's breadth.",
       "@link/forbidden_hex:sanity|",
       "@link/forbidden_hex:words|",
       "@link/forbidden_hex:source_energy|",
@@ -23,9 +22,10 @@
   ],
   "sanity": [
     [
-      "I used to mark every fright on my cuff in red ink. The wash water ran red. I thought the memories would wash out too. When I went back into the cave, my hands still shook, but I could name what lived on the wall without lighting a lamp.",
-      "Sanity (SAN) measures what you can bear right now. Cognition (COG) records encounters you have understood. A first encounter with something strange, too many nights awake and certain foods can change SAN. Below Y 0, block light of 7 or less starts the darkness cycle. Return to the light, remember what you ate and carry something that restores SAN.",
-      "A thought · That ink sac shone when it was still underwater.",
+      "[Hold fast to sanity, and you may let the world slip past.] Sanity matters, yet pursuing the truth of the world matters far more. Once I held my own madness in check, the world before my eyes took on a different face altogether.",
+      "Whenever you gain Cog [Cognition], your Sanc [Sanity Cap] may be affected alongside it. Sanc determines the maximum value of your San [Sanity].",
+      "When your San falls too low, you will be afflicted with the [Unnameable] state.",
+      "@plate/forbidden_hex:codex/sanity_and_world|Hold fast to sanity, and you may let the world slip past.",
       "@link/forbidden_hex:white_restore_sanity|"
     ],
     [
@@ -45,9 +45,9 @@
   ],
   "shadows": [
     [
-      "The second time my keys rattled, I made myself look straight ahead. The shadow on the wall bent to pick something up while my hand rested on the keys. When I dared lift the lamp, a charred hollow had appeared in the plaster behind me.",
-      "Shadows appear at the edge of your sight or behind you. They attack close up and fire dark projectiles. Put a wall between you and the attack, then restore your SAN. Keep an eye on SAN even in the light. A torch alone does little once a shadow has found you.",
-      "A thought · At noon I stood in the courtyard and saw it behind the well."
+      "[Light can banish the night, yet never your own shadow.] At first I thought filling the room with torches meant peace of mind, until the silhouette on the wall tore free from my heels at high noon. They are not born of darkness, but seep from a faltering mind.",
+      "When San [Sanity] falls, [Shadows] creep from the edge of sight to strike or hurl dark bolts. Torchlight cannot drive them off; only restoring your sanity will make them fade.",
+      "@plate/forbidden_hex:codex/shadows|Light can banish the night, yet never your own shadow."
     ],
     [
       "Above 20% SAN and up to 40%, one spawn check occurs every 20 seconds at a 35% chance, up to two shadows. At 20% or below, it becomes a 55% chance every 10 seconds, up to four. They look for space about 8 to 18 blocks away. Raise SAN above 40% and your shadows disperse without dropping loot.",
@@ -56,12 +56,12 @@
   ],
   "unnameable": [
     [
-      "One evening the rain struck the bottom of the well before I heard it catching the eaves. I drew twelve lines on the window paper and rubbed one out each time I heard it clearly. One remained at dawn. I remember where it pointed and have forgotten what I heard.",
-      "When your hearing or vision changes, remember what you just left, what you were approaching and how much SAN remains. From a high point, find a way back and note your companions and nearby cover.",
-      "A thought · Just before it went out, the flame stretched longer than ever."
+      "[When you begin to hear echoes that are not there, it may not be your ears at fault.] It is no hallucination—the veil of the world has lifted a corner, and mortal senses cannot bear the truth pouring through. Sounds misalign and colors bleed; rather than panic, remember what first made you hear it.",
+      "Low sanity, dire danger, or forbidden rites all draw the [Unnameable] state, deepening layer by layer. If anomalies linger after sanity returns, the cause is still nearby.",
+      "@plate/forbidden_hex:codex/unnameable|When you begin to hear echoes that are not there, it may not be your ears at fault."
     ],
     [
-      "At 20% SAN or below, the natural effect begins. Staying in that range normally advances it after 30 seconds, then again after another 60. At 10% or below, the waits drop to 5 and 15 seconds. Restore SAN early. See Sanity and Cognition for restoratives.",
+      "At 20% SAN or below, the natural effect begins. Staying in that range normally advances it after 30 seconds, then again after another 60. At 10% or below, the waits drop to 5 and 15 seconds. Restore SAN early. See Sanity and the World for restoratives.",
       "A thought · I had already left the ritual ground. How could I still hear the bell?",
       "@link/forbidden_hex:sanity|"
     ],
@@ -71,9 +71,10 @@
   ],
   "ember_nether": [
     [
-      "My first map of the Nether drew two woods in one place. Held to a lamp, roots on one face ran straight into the crowns on the other. Only then did I cut the map in two and label the pieces Upper and Lower.",
-      "The map has an upper and a lower layer. Sketch the plants and rock you pass, then compare the terrain as you learn new place names. Name each place as you find it. There are separate chapters for ore veins, woods and remnant settlements. Put a recognizable marker near the portal before setting out.",
-      "A thought · I seem to have traced the rings of that tree on both sheets.",
+      "[We always look up to the sky, yet forget what lies above the bedrock ceiling.] Long did mortals take the boiling lava sea for the whole Nether, never realizing that true ashlands spread above—now linked to the Ember Realm.",
+      "The dual-layer terrain is migrating toward [Ember]: ash meadows, duskroot woods, hills, hollows, and plateaus above, with caverns and rifts below. Mark every passage and gate before venturing far.",
+      "@plate/forbidden_hex:codex/ember_nether|We always look up to the sky, yet forget what lies above the bedrock ceiling.",
+      "@link/forbidden_hex:ember_gate|",
       "@link/forbidden_hex:experience_exploration|"
     ],
     [
@@ -89,17 +90,17 @@
   ],
   "nether_ores": [
     [
-      "The miner I hired tapped the wall with his hammer handle every ten stairs. He left every ringing place untouched and dug up a fistful of silver where the wall sounded dullest. I laid the samples in a row and learned how many red stones had no iron in them.",
-      "Ore: Cinnabar\nOverworld height (Y): −32 to 64\nNormal mining drops: Usually 2–4 Cinnabar Fragments per block",
-      "Ore: Sulfur\nOverworld height (Y): 0 to 96\nNormal mining drops: Usually 2–4 Sulfur Fragments per block. Nether Sulfur Ore occurs in the Nether.",
-      "Ore: Silver\nOverworld height (Y): −64 to 32\nNormal mining drops: 1 Raw Silver per ore at base yield",
-      "Ore: Magic Stone\nOverworld height (Y): −64 to −16, deepslate ore\nNormal mining drops: 1 Magic Stone per ore at base yield. Requires a diamond-tier pickaxe.",
-      "Silk Touch collects the ore block. Fortune increases the yield of raw drops where applicable. Stone and deepslate variants of the same ore share an entry.",
-      "A thought · Could the silver dust at the bottom of my sack ever gather into a single piece?"
+      "[Mortals see only metal in ore; mages see sleeping conduits.] The miner I hired laughed at my red stones—no iron there, and no blade from dark stone either. Ordinary furnaces burn these gifts down into plain ingots.",
+      "[Cinnabar], [Sulfur], [Silver], and [Magic Stone] span both the Overworld and the deeper veins of Ember. Smelting yields a single product; for fine dusts and byproducts, turn to Alchemical Crushing.",
+      "@plate/forbidden_hex:codex/nether_ores|Mortals see only metal in ore; mages see sleeping conduits.",
+      "@link/forbidden_hex:ember_depths|"
     ],
     [
-      "See the chapter's diagrams for the slots and yields.",
-      "A thought · Was there something finer than silver grit in the same sieve?"
+      "Ore: Cinnabar\nOverworld height (Y): −32 to 64\nNormal mining drops: Usually 2–4 Cinnabar Fragments per block",
+      "Ore: Sulfur\nOverworld height (Y): 0 to 96\nNormal mining drops: Usually 2–4 Sulfur Fragments per block. Nether Sulfur Ore also occurs in the Nether and Ember.",
+      "Ore: Silver\nOverworld height (Y): −64 to 32\nNormal mining drops: 1 Raw Silver per ore at base yield",
+      "Ore: Magic Stone\nOverworld height (Y): −64 to −16, deepslate ore\nNormal mining drops: 1 Magic Stone per ore at base yield. Requires a diamond-tier pickaxe.",
+      "Silk Touch collects the ore block; Fortune increases raw drops. See the chapter's diagrams for slots and yields."
     ],
     [
       "Smelting ore gives one kind of product at a time. For powders or companion drops, see Crushing in the Alchemy volume. It lists the machine, yield and mode for each feedstock. Save cinnabar and sulfur fragments for alchemy. Silver blocks use their own nine-to-one recipes."
@@ -107,10 +108,9 @@
   ],
   "withered_beasts": [
     [
-      "A cow stared at me for a quarter of an hour. I sheathed the dagger and it kept staring. I set my bucket on the ground and it bent to chew the ear of wheat caught in the handle. After that I always brought two handfuls for the herd, one for her and one for the calf.",
-      "Withered Cows and Withered Pigs live in Ashen Meadow and Duskroot Woodland. Withered Sheep prefer the meadows. Milk an adult cow with an empty Bucket. Breed cows with Velvet Beans and sheep with Ash Wheat. Both hit back if struck, so sheathe your weapon before tending them. Cows and pigs have the drops of their ordinary counterparts.",
-      "The drops pages show each creature's spoils and their conditions. Use the projection key on a drops page that supports it.",
-      "A thought · Only one trail of the same hoofprints crossed the pile of obsidian.",
+      "[Life never asks whether a land is merciful—it only endures.] I thought nothing could live between the ash and Ember, yet herds clad in bone still graze, roam, and breed across the wastes. Creatures hardened here are seldom gentle.",
+      "[Withered Cows], [Withered Pigs], [Withered Sheep], and wilder beasts wander the meadows and woodlands; sheathe your blade before tending herds. Tamed [Mountain-Horn Horses] offer swift sprints on flat ground.",
+      "@plate/forbidden_hex:codex/withered_beasts|Life never asks whether a land is merciful—it only endures.",
       "@ref/source/forbidden_hex:withered_cow_milk|",
       "@ref/source/forbidden_hex:withered_sheep_shearing|",
       "@ref/drop/forbidden_hex:withered_cow|",
@@ -136,10 +136,10 @@
   ],
   "ash_fauna": [
     [
-      "I dropped a crumb beside a fissure and waited through a turn of the sky. Fine feet came first. Then wings swept a shadow across the paper. At last a small black stone shifted by itself. I drew around it three times before I recognized what had been lying there all along.",
-      "Graytail Rock Rats and Cinderfeather Crows inhabit Ashen Meadow, Duskroot Woodland and Obsidian Tables. Begin where meadow meets woodland. Read the tracks at your feet before you look up into the branches.",
-      "The drops pages show each creature's spoils and their conditions. Use the projection key on a drops page that supports it.",
-      "A thought · At dusk I could hear two kinds of wings beating the ash."
+      "[The wastes look empty, yet every crevice is watching you.] Resting beside an obsidian plateau, I watched a dust-coated stone shift half an inch by itself—and realized I had stepped into a predator's ground.",
+      "Graytail Rock Rats, Cinderfeather Crows, Ember Moths, and Ash Beetles roam meadows, woods, and plateaus, while [Graymane Hunters] and [Obsidian Ambush Lizards] lie in wait. Leave a retreat before approaching a motionless shadow.",
+      "@plate/forbidden_hex:codex/ash_fauna|The wastes look empty, yet every crevice is watching you.",
+      "@link/forbidden_hex:ember_wildlife|"
     ],
     [
       "Ember Moths favor meadows and open woods. Ash Beetles favor open woods and obsidian plateaus. A route through the openwood can turn up both. A page gains its creature's name after your first sighting.",
@@ -153,9 +153,10 @@
   ],
   "withered_remnant": [
     [
-      "I pushed an Emerald across the counter. The merchant put it back in my palm and tapped the red stone at his neck. Only after I counted out sixteen pieces of Coal did he pull another from a drawer. I mined the money for my bread from the wall myself that day.",
-      "Find remnant settlements in the upper layer. Talk to the grocer, herder and craftsman to learn their trades. Sell materials to earn your first Ember Gem. You supply the goods listed first in each trade.",
-      "A thought · The notch in the stone was just deep enough for the merchant's thumb."
+      "[Once home is lost, custom becomes the final wall.] I pushed an emerald across the counter; the merchant slid it calmly back and tapped the red stone at his throat. Offer what this land respects, and the trade stands.",
+      "[Withered Remnant] settlements dot the upper layer and Ember, trading in [Ember Gems]. Even empty-handed, you can sell raw goods to grocers, herders, or artisans to earn your first gem.",
+      "@plate/forbidden_hex:codex/withered_remnant|Once home is lost, custom becomes the final wall.",
+      "@link/forbidden_hex:ember_harbor|"
     ],
     [
       "The trade diagrams group offers by grocer, herder and artisan. Each offer starts with eight uses. See Incineration Ruins for the Ember Gems awarded by a player kill.",
@@ -166,9 +167,9 @@
   ],
   "incineration": [
     [
-      "The furnace chimney had long since collapsed. As we approached, ash climbed against the wall and formed an arm. I weighed down my parchment map with a stone. When I returned for it, the paper was intact and the stone had burnt in two.",
-      "Look for the ruin in the upper Cinder Hills or Obsidian Tables. The Incineration Spirit guards the arena. It sweeps at close range and throws incendiary shells after you back away. Read its windup, step sideways and keep both sides clear. Shots fired into the arena from outside deal no effective damage.",
-      "A thought · The wider the furnace door swung, the brighter the fire burned.",
+      "[The furnace died long ago, yet its guardian never received orders to leave.] Near the collapsed ruin, cold ash climbed the brickwork to form a burning silhouette—an obsession trapped in rubble that scorns any coward shooting from afar.",
+      "[Incineration Ruins] are guarded by the [Incineration Spirit]; only attacks from inside the arena harm it. Dodge its sweeps and shells, and prepare for when it overheats.",
+      "@plate/forbidden_hex:codex/incineration|The furnace died long ago, yet its guardian never received orders to leave.",
       "@link/forbidden_hex:experience_exploration|"
     ],
     [
@@ -178,20 +179,104 @@
   ],
   "ember_gate": [
     [
-      "The Broken Gate · Soul fire below, a living breath above. Eighty points of harm for a stone that weeps no more.",
-      "Light soul fire on soul soil or soul sand. Place crying obsidian directly above the flame and keep a creature standing on the stone. Neither kind of campfire will work.",
-      "The stone deals 4 damage each second. Once the total health lost reaches 80, it turns into Crimson Obsidian. Obtain one sample to study this chapter. You keep the sample."
+      "[Some gates are not built of stone, but cast from pain.] Crying obsidian holds an unfinished obsession that ordinary fire cannot melt. Only when living breath sheds bit by bit over soul fire into its seams does the stone cease weeping and glow a perilous crimson.",
+      "Broken steles point toward nearby wells and gates. Imbue crying obsidian above soul fire through 80 points of living harm to form [Crimson Obsidian]; mend the frame and unseal its core with a [Nether Star] to enter Ember.",
+      "@plate/forbidden_hex:codex/ember_gate|Some gates are not built of stone, but cast from pain.",
+      "@link/forbidden_hex:ember_realm|"
     ],
     [
-      "The frame is five blocks wide and six high. Its core sits in the middle of the bottom row. Patch the gaps with Crimson Obsidian, leaving an opening three blocks wide and four high.",
-      "After studying this chapter, use a Nether Star on the core. The gate consumes the star only when it opens. Mark your way back to the gate before setting out."
+      "Light soul fire on soul soil or soul sand (campfires do not work), place crying obsidian directly above it, and keep a creature standing atop the block. It deals 4 damage per second; at 80 total health lost it turns into Crimson Obsidian. Right-click empty-handed to check progress. Fire lit atop Crimson Obsidian burns as Crimson Fire.",
+      "The frame is five blocks wide and six high, with the core centered on the bottom sill, leaving a three-by-four opening. After studying this chapter, use a Nether Star on the core (consumed only on success) and stand inside for two seconds to cross. Mark your return gate well."
+    ]
+  ],
+  "ember_realm": [
+    [
+      "[There is no sunset here—only layer upon layer of ash and tide.] Beyond the crimson gate, ordinary water evaporates and no bed can anchor your return. Descending past scorched peaks, duskroot giants, and white salt flats, the bedrock hides both a boiling Lava Sea and a cold Sinking-Water Sea.",
+      "Ember steadily erodes sanity: an [Ember Ward] blocks baseline drain yet cannot stop deep exposure, while [Ash-Star Flowers] and active remnant settlements offer brief respite.",
+      "@plate/forbidden_hex:codex/ember_realm|There is no sunset here—only layer upon layer of ash and tide.",
+      "@link/forbidden_hex:ember_omens|",
+      "@link/forbidden_hex:ember_depths|",
+      "@link/forbidden_hex:ember_craft|"
+    ],
+    [
+      "[Three Vertical Strata] The surface spans Ashen Wastes, Duskroot Groves, Sinking Marshes, Bone Wastes and Ossuaries, White Salt Flats, Sulfur Wastes, Scorched Peaks, and Fault Rifts. Mid-caverns hold Ash Caves, Black Hollows, Giant and Heart Fungi, Cinnabar Hollows, and Obsidian Pillars. At the abyss lie Dark Hollows, the Lava Sea, the Sinking-Water Sea, the Magic Stone Abyss, and Crystal Caverns.",
+      "[Laws of Survival] Respawn points cannot be set in Ember, and all ordinary water dries away, leaving only lava and Sinking Water. Carrying an Ember Ward spends 1 durability per minute (30 max; craft with Red Fire Essence to recharge) to block baseline sanity drain, though Dark Hollows and deep cities add extra drain. Plant an Ash-Star Flower and stay within 3 blocks to recover 1 SAN every 2 minutes, or shelter near active Withered Remnant settlements."
+    ]
+  ],
+  "ember_omens": [
+    [
+      "[Ember's sky knows neither fair nor foul—only omens and tides.] Ashfall winds cut like grit, yet stillness coaxes star-flowers from dead dust; peaks rain sulfur while tremors rouse the caverns. Most arresting of all are Red Moon nights and the twin seas' steady tides.",
+      "Crouch through Ashfalls and Tremors, gather [Ash-Star Flowers] in Stillness, brace for hounds under a Red Moon, and watch high-water marks before descending to the seas.",
+      "@plate/forbidden_hex:codex/ember_omens|Ember's sky knows neither fair nor foul—only omens and tides."
+    ],
+    [
+      "[Five Omens] Ashfall winds pile ash and subterranean Tremors (below Y 0) agitate nearby monsters—stay crouched to steady your footing or avoid drawing attention. Ash Stillness blooms Ash-Star Flowers on ash soil; Eruptions in Scorched Peaks deposit Core Sulfur near vents; a Red Moon gathers Moon Hounds that drop Magic Stones.",
+      "[Twin Sea Tides] Both the Lava Sea and the sunken harbor's Sinking Water ebb and surge on a cycle. An ebb opens brief windows along shore walls, drowned docks, and cargo holds—the moment the return warning sounds, climb immediately to high ground or stone stairs."
+    ]
+  ],
+  "ember_depths": [
+    [
+      "[The heavier the rock presses down, the purer the sleeping fire essence and magic stone become.] Deeper below, scorched crust and ash tuff yield to deep cinderstone—Red Fire Essence condenses beneath the Lava Sea, Ember Iron lines the rifts, and the abyss seals away crystals and gems.",
+      "Ember's eight ore veins stratify by depth and biome: Ember Iron and Sulfur above, Silver and Cinnabar mid-depth, and [Red Fire Essence], [Ember Gems], Diamonds, and [Magic Stone] in the abyss.",
+      "@plate/forbidden_hex:codex/ember_depths|The heavier the rock presses down, the purer the sleeping fire essence and magic stone become.",
+      "@link/forbidden_hex:ember_craft|"
+    ],
+    [
+      "[Eight Stratified Veins] Red Fire Essence gathers beneath the Lava Sea (Y −192 to −104); Ember Iron lines Fault Rifts, Scorched Peaks, and Black Hollows; Deepslate Silver and Cinnabar vein Ash Caves and Cinnabar Hollows; Ember Gems lie in the Magic Stone Abyss and Obsidian Pillars; Diamonds and Magic Stones concentrate in the Abyss, Dark Hollows, and Crystal Caverns; Nether Sulfur spans Sulfur Wastes, Peaks, and lava shores.",
+      "[Companion Materials] Beyond raw ore, Duskroot Groves yield Duskroot Resin, deep shafts hold Ancient Alloy Scrap, crystal caverns produce Magic Stone Clusters, and molten zones leave Molten Nodules—vital ingredients for deep-realm forging and repairs."
+    ]
+  ],
+  "ember_craft": [
+    [
+      "[The strata never bury treasure alone; they seal away the tools of those who came before.] Earlier explorers rigged paired hoists down vertical survey shafts, carved turning waystones at every junction, soaked masonry in Sinking Water, and cleansed glowing fungi with Ember Salt.",
+      "Cleanse infested [Heartcaps] with [Ember Salt] before harvest; repair paired [Mine Hoists] to bridge deep shafts, and rely on [Waystones] and sunken brickwork to hold your ground.",
+      "@plate/forbidden_hex:codex/ember_craft|The strata never bury treasure alone; they seal away the tools of those who came before."
+    ],
+    [
+      "[Mine Hoists & Waystones] Survey shafts pair two Mine Hoist pads at Y = −147 and Y = −180. Hold 1 Ancient Alloy Scrap or 4 Ember Iron Ingots to repair both ends at once; then stand atop the lit pad and right-click empty-handed to travel cleanly through the unobstructed shaft. Right-click a Waystone to rotate its arrow, or sneak-right-click to toggle its return mark.",
+      "[Heartcaps & Harbor Masonry] In Heart Fungi groves, use Ember Salt to clear parasitic infestation from Heartcaps before harvesting. Deep Cinder Bricks placed beside Sinking Water become soaked and can be chiseled with a pickaxe into Waterworn Bricks—or right-clicked with a Harbor Pattern to carve Harbor Bricks."
+    ]
+  ],
+  "ember_wildlife": [
+    [
+      "[In a world without sun, creatures find their way by echo, heat, and crystal shell.] I expected dead ash, yet [Ash Deer] cross Duskroot groves, [Sinking Rays] glide through indigo depths, [Lava Whales] cruise molten swells, and [Crystal Crabs] carry growing clusters of Magic Stone.",
+      "They are no mindless monsters, but natives bound to this sunless realm for ages. Watch their habits quietly and they will teach you the pulse of the abyss.",
+      "@plate/forbidden_hex:codex/ember_wildlife|In a world without sun, creatures find their way by echo, heat, and crystal shell.",
+      "@link/forbidden_hex:ember_predators|"
+    ],
+    [
+      "[Grove & Crystal Natives] Ash Deer graze across Ashen Wastes and Duskroot Groves, quick to bolt when startled; Crystal Crabs scuttle through the Magic Stone Abyss and Crystal Caverns, their armored backs growing taller Magic Stone clusters over time.",
+      "[Dwellers of the Twin Seas] Sinking Rays glide through the Sinking-Water Sea (Y −211 to −195) and accompany bold divers; massive Lava Whales patrol the Lava Sea with immense knockback resistance—peaceful unless struck, at which point they retaliate fiercely."
+    ]
+  ],
+  "ember_predators": [
+    [
+      "[In a lightless place, one careless footstep is enough to summon death.] Burrowing [Moltspines] lurk beneath loose ash and rock, [Red Moon Hounds] howl along crimson slopes—and inside Dark Hollows, the real terror is not blindness, but being heard by the eyeless [Lightless].",
+      "Watch your back on rough slopes, steel yourself under a Red Moon, and keep crouched whenever you enter Dark Hollows so no footstep betrays you.",
+      "@plate/forbidden_hex:codex/ember_predators|In a lightless place, one careless footstep is enough to summon death."
+    ],
+    [
+      "[Sound-Hunting Stalkers] The Lightless prowl Dark Hollows and lightless caverns. Bereft of eyes, they react sharply to footsteps, impacts, and vibrations—stay crouched while crossing their territory and avoid unnecessary sprinting or brawling.",
+      "[Slope & Red Moon Hunters] Moltspine burrow beneath soft cinder ground to ambush from below, while Ember Hounds and Scorch Lizards stalk slopes and vents. On Red Moon nights, fierce Red Moon Hounds gather across the hills—dangerous prey, yet felling them yields Magic Stones."
+    ]
+  ],
+  "ember_harbor": [
+    [
+      "[Three tolls of the bell—send the children up the well first. Remember, never pull up the rope.] On the deepest shore of Sinking Water lies a sunken harbor city frozen at its final hour. Its school, bathhouse, market, and submerged copper air-bells remain, while [Lost Towners] still walk their old routes alone.",
+      "Should you follow the shafts and waystones down to the sunken harbor, seek both the central lectern in the western Archive and the old bell in the eastern Belfry—read the last page, then toll the bell once more.",
+      "@plate/forbidden_hex:codex/ember_harbor|Three tolls of the bell—send the children up the well first. Remember, never pull up the rope."
+    ],
+    [
+      "[The Last Bell] Beneath deep well villages, foundries, and bastions, stone roads descend into the sunken harbor. The western Archive lectern holds the bellkeeper's final note, while the eastern Belfry still hangs its bell. Reading the last page and ringing the bell records 'The Last Bell' and reveals the coordinates of the main return well.",
+      "[Harbor Tides] The harbor dock lies beneath Sinking Water, with inverted copper air-bells underwater for breath and drowned holds guarding Harbor Patterns and old cargo. Wait for the harbor chains to clink and the tide to ebb before diving—and climb back up the steps the moment the return warning sounds."
     ]
   ],
   "ember_court": [
     [
-      "Two doors stood open. I was tying a white thread to the third for the walk back when a seam in the stone snapped the end behind me. Whoever asks the way into the court should first ask which door closes on its own.",
-      "Find the passage and the court itself in the Nether. The passage leads to the throne hall. At the corridor, check your supplies, equipment and way back. Leave trail markers you can follow on the return trip.",
-      "A thought · The floor behind the door shone from wear. The threshold lay under ash.",
+      "[Before entering the court, ask which door closes behind you.] Floors inside shine from wear while thresholds lie buried in ash. Standing before the great hall, I knew this palace hung between the ashlands and Ember was never built to welcome guests.",
+      "Follow the passage to the [Ember Court] and throne hall; check gear and restoratives before crossing the main doorway, where crying obsidian seals the exit behind you.",
+      "@plate/forbidden_hex:codex/ember_court|Before entering the court, ask which door closes behind you.",
+      "@link/forbidden_hex:agaitolos|",
       "@link/forbidden_hex:experience_exploration|"
     ],
     [
@@ -205,9 +290,9 @@
   ],
   "agaitolos": [
     [
-      "At my first audience it was a long while before I looked up. The reflection in the floor wore a complete crown. The one on the throne had a corner missing. I weighed the edge of this page down with a piece of gold, its broken edge pointing straight to my name.",
-      "Watch the Malison Orbs and Wither Skulls, then look for the Royal Sigils on the floor. Pursuit is when you are likeliest to tread in one. Several attacks in the first two phases apply Wither, and a further blow is especially dangerous while it lasts. The seals, orbs and skulls here are battle effects.",
-      "A thought · The crown cracked a second time. She landed without a footfall."
+      "[She who sits the throne is no mortal sovereign, but the restless origin of this realm.] The crown in the floor's reflection sits whole, while the one on her brow lacks a corner—as if she tests whether you deserve to touch the truth.",
+      "Against [Agaitolos], never tunnel on pursuit: Malison Orbs and Wither Skulls pair with Royal Sigils underfoot, and her final phase inflicts [Doom] to weaken healing. Keep room to breathe.",
+      "@plate/forbidden_hex:codex/agaitolos|She who sits the throne is no mortal sovereign, but the restless origin of this realm."
     ],
     [
       "At 70% health the queen enters phase two. At 35% she enters phase three and takes to the ground. Her strikes, kicks and skulls can then inflict Doom, which damages you over time and weakens healing. Make room to evade the next blow before you stop to drink.",

@@ -111,6 +111,7 @@ public final class EmberDiscovery extends SavedData {
         journal.putInt(key,progress);
         if (progress==3) {
             if (previous!=3) player.sendSystemMessage(Component.translatable("message.forbidden_hex.ember.last_bell"));
+            com.example.akaishi.forbidden.forge.CodexReadingProgress.mark(player, "ember_harbor_bell");
             EmberGate.tell(player,"well",site.getX(),site.getZ()-32);
         } else EmberGate.tell(player,tower ? "find_archive" : "find_bell");
     }

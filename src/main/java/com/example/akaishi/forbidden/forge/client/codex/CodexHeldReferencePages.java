@@ -87,9 +87,8 @@ public final class CodexHeldReferencePages {
         List<CodexGuideReferences.MobDrop> result = new ArrayList<>(2);
         for (int face = Math.max(0, start); face < Math.min(start + 2, pages.size()); face++) {
             var drop = pages.get(face).mobDrop();
-            if (drop == null) continue;
-            var visible = drop.visibleCopy();
-            if (!visible.drops().isEmpty()) result.add(visible);
+            if (drop == null || drop.entity() == null) continue;
+            result.add(drop.visibleCopy());
         }
         return List.copyOf(result);
     }

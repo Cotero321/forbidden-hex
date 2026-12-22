@@ -1,0 +1,197 @@
+{
+  "format": "UVA1",
+  "version": 1,
+  "viewWidth": 100.0,
+  "viewHeight": 132.0,
+  "bands": 48,
+  "texWidth": 128,
+  "texHeight": 71,
+  "fixed": {
+    "offset": 16.0,
+    "scale": 256.0
+  },
+  "layers": [
+    {
+      "name": "wash_sepia",
+      "base": 0,
+      "nseg": 20,
+      "color": "#2963472B",
+      "blur": 2.8,
+      "grain": 0.4,
+      "bounds": [
+        9.0,
+        17.0,
+        91.0,
+        99.0
+      ]
+    },
+    {
+      "name": "wash_cinnabar",
+      "base": 148,
+      "nseg": 20,
+      "color": "#408C2224",
+      "blur": 2.0,
+      "grain": 0.3,
+      "bounds": [
+        13.0,
+        23.0,
+        35.0,
+        45.0
+      ]
+    },
+    {
+      "name": "wash_sulfur",
+      "base": 275,
+      "nseg": 20,
+      "color": "#40B58A24",
+      "blur": 2.0,
+      "grain": 0.3,
+      "bounds": [
+        65.0,
+        23.0,
+        87.0,
+        45.0
+      ]
+    },
+    {
+      "name": "wash_magic",
+      "base": 402,
+      "nseg": 20,
+      "color": "#4254256E",
+      "blur": 2.2,
+      "grain": 0.3,
+      "bounds": [
+        64.5,
+        72.5,
+        87.5,
+        95.5
+      ]
+    },
+    {
+      "name": "gold_plate_stroke",
+      "base": 529,
+      "nseg": 1738,
+      "color": "#D68A6A2A",
+      "blur": 0.0,
+      "grain": 0.18,
+      "bounds": [
+        11.189,
+        20.23,
+        88.811,
+        118.2
+      ]
+    },
+    {
+      "name": "gold_accents",
+      "base": 6905,
+      "nseg": 24,
+      "color": "#EB8A6A2A",
+      "blur": 0.0,
+      "grain": 0.14,
+      "bounds": [
+        12.5,
+        10.8,
+        87.5,
+        116.5
+      ]
+    },
+    {
+      "name": "etching_mid_stroke",
+      "base": 7045,
+      "nseg": 156,
+      "color": "#B82B2017",
+      "blur": 0.0,
+      "grain": 0.24,
+      "bounds": [
+        17.701,
+        39.5,
+        69.5,
+        90.267
+      ]
+    },
+    {
+      "name": "ink_strokes_stroke",
+      "base": 7662,
+      "nseg": 237,
+      "color": "#F516110D",
+      "blur": 0.0,
+      "grain": 0.18,
+      "bounds": [
+        16.231,
+        23.945,
+        83.598,
+        92.29
+      ]
+    },
+    {
+      "name": "ink_fills",
+      "base": 8628,
+      "nseg": 10,
+      "color": "#F216110D",
+      "blur": 0.0,
+      "grain": 0.18,
+      "bounds": [
+        39.2,
+        48.2,
+        56.8,
+        60.2
+      ]
+    },
+    {
+      "name": "accent_cinnabar",
+      "base": 8718,
+      "nseg": 4,
+      "color": "#E68E2226",
+      "blur": 0.0,
+      "grain": 0.14,
+      "bounds": [
+        20.0,
+        27.2,
+        27.2,
+        39.5
+      ]
+    },
+    {
+      "name": "accent_sulfur",
+      "base": 8786,
+      "nseg": 4,
+      "color": "#E0B58A24",
+      "blur": 0.0,
+      "grain": 0.14,
+      "bounds": [
+        72.0,
+        26.2,
+        80.0,
+        40.2
+      ]
+    },
+    {
+      "name": "accent_magic_stone",
+      "base": 8854,
+      "nseg": 4,
+      "color": "#E65E297C",
+      "blur": 0.0,
+      "grain": 0.14,
+      "bounds": [
+        73.6,
+        75.5,
+        78.4,
+        90.8
+      ]
+    },
+    {
+      "name": "accent_silver",
+      "base": 8923,
+      "nseg": 4,
+      "color": "#DB7D868E",
+      "blur": 0.0,
+      "grain": 0.14,
+      "bounds": [
+        20.2,
+        78.2,
+        29.8,
+        85.2
+      ]
+    }
+  ]
+}

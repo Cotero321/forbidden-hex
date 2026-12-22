@@ -17,6 +17,7 @@ import com.example.akaishi.forbidden.sound.composer.SoundBudgetPlanner;
 import com.example.akaishi.forbidden.sound.composer.SoundCuePlan;
 import com.example.akaishi.forbidden.sound.composer.SoundLayer;
 import com.example.akaishi.forbidden.sound.composer.SoundPriority;
+import com.example.akaishi.forbidden.sound.composer.WordAudioMixConfig;
 import com.example.akaishi.forbidden.sound.composer.WordSpellAudioComposer;
 import com.example.akaishi.forbidden.sound.composer.WorldAndUiAudioComposer;
 import com.google.gson.JsonParser;
@@ -61,13 +62,15 @@ public final class WordSoundGameTests {
             String subtitle = definition.get("subtitle").getAsString();
             helper.assertTrue(zh.has(subtitle) && en.has(subtitle), "Missing subtitle " + subtitle);
             var entries = definition.getAsJsonArray("sounds");
-            helper.assertTrue(entries.size() == 1, "Expected one file for " + event);
-            ResourceLocation id = new ResourceLocation(entries.get(0).getAsJsonObject().get("name").getAsString());
-            helper.assertTrue(id.getPath().startsWith("spell/word/"), "Unexpected path " + id);
-            try (var audio = WordSoundGameTests.class.getResourceAsStream("/assets/" + id.getNamespace() + "/sounds/" + id.getPath() + ".ogg")) {
-                helper.assertTrue(audio != null, "Missing OGG " + id);
-                helper.assertTrue(audio.read() == 'O' && audio.read() == 'g' && audio.read() == 'g' && audio.read() == 'S',
-                        "Invalid OGG container " + id);
+            helper.assertTrue(entries.size() >= 1, "Expected at least one file for " + event);
+            for (int i = 0; i < entries.size(); i++) {
+                ResourceLocation id = new ResourceLocation(entries.get(i).getAsJsonObject().get("name").getAsString());
+                helper.assertTrue(id.getPath().startsWith("spell/word/"), "Unexpected path " + id);
+                try (var audio = WordSoundGameTests.class.getResourceAsStream("/assets/" + id.getNamespace() + "/sounds/" + id.getPath() + ".ogg")) {
+                    helper.assertTrue(audio != null, "Missing OGG " + id);
+                    helper.assertTrue(audio.read() == 'O' && audio.read() == 'g' && audio.read() == 'g' && audio.read() == 'S',
+                            "Invalid OGG container " + id);
+                }
             }
         }
         helper.assertTrue("guard_link".equals(WordSoundCatalog.forWordId("forbidden_hex:word_guard_link")), "guard_link mapping");
@@ -111,8 +114,60 @@ public final class WordSoundGameTests {
         helper.assertTrue(hitRestrainedEcho.plan().size() == 2, "ECHO should append a delayed resonance tail");
         helper.assertTrue(hitRestrainedEcho.plan().layers().get(0).volume() < hitHeavy.plan().layers().get(0).volume(),
                 "RESTRAIN modifier must attenuate volume");
+        helper.assertTrue(hitRestrainedEcho.plan().layers().get(0).maxDistance() <= 16.01f,
+                "RESTRAIN modifier must tighten maxDistance to <= 16 blocks");
         helper.assertTrue(hitHeavy.plan().layers().get(0).pitch() < hitRestrainedEcho.plan().layers().get(0).pitch(),
                 "Abyss+Weight pitch must be lower than Astral pitch");
+
+        // REACH distance, STEADY jitter clamp, BREACH crisp accent, VORTEX pulse, HOLD_CHARGE pitch ramp
+        ReworkFxDescriptor reachBreachSteady = sampleDescriptor(MagicIds.Ink.HUN, ReworkWordCatalog.WordKey.PROJECT,
+                ReworkWordCatalog.WordKey.STRIKE, List.of(ReworkWordCatalog.WordKey.REACH, ReworkWordCatalog.WordKey.BREACH,
+                        ReworkWordCatalog.WordKey.STEADY));
+        var hitReachBreach = WordSpellAudioComposer.composeCast(new ReworkCastFx(session, 4, ReworkCastFx.Phase.HIT,
+                14L, 1, InteractionHand.MAIN_HAND, pos, pos, 2, 0, 1f, 0, (short) 0), reachBreachSteady);
+        helper.assertTrue(hitReachBreach.plan().size() == 2, "BREACH should append a delayed crisp accent layer");
+        helper.assertTrue(hitReachBreach.plan().layers().get(0).maxDistance() >= 39.99f,
+                "REACH modifier must expand maxDistance to >= 40 blocks");
+        helper.assertTrue(hitReachBreach.plan().layers().get(0).pitchJitter() < InkAcousticProfile.of(MagicIds.Ink.HUN).pitchJitter() * 0.6f,
+                "STEADY modifier must dampen Chaos ink pitch jitter");
+
+        ReworkFxDescriptor vortexDesc = sampleDescriptor(MagicIds.Ink.JU, ReworkWordCatalog.WordKey.PLACE,
+                ReworkWordCatalog.WordKey.STRIKE, List.of(ReworkWordCatalog.WordKey.VORTEX));
+        var vortexPulse = WordSpellAudioComposer.composeCast(new ReworkCastFx(session, 5, ReworkCastFx.Phase.PULSE,
+                16L, 1, InteractionHand.MAIN_HAND, pos, pos, -1, 0, 0.5f, 0, (short) 0), vortexDesc);
+        helper.assertTrue(!vortexPulse.plan().isEmpty(), "VORTEX pulse must emit an acoustic layer");
+
+        var holdCharge = WordSpellAudioComposer.composeCast(new ReworkCastFx(session, 6, ReworkCastFx.Phase.SOUND,
+                18L, 1, InteractionHand.MAIN_HAND, pos, pos, -1, 0, 0f, 0,
+                (short) ReworkCastFx.Sound.HOLD_CHARGE.ordinal()), abyssHeavy);
+        helper.assertTrue(holdCharge.loop() instanceof WordSpellAudioComposer.LoopStart ls
+                && ls.targetPitch() > ls.pitch() && ls.rampTicks() > 0,
+                "HOLD_CHARGE loop must configure an upward pitch ramp");
+
+        // Hot-reloadable word_mix.json verification (packaged asset + L2 texture override + clean reset)
+        try (var mixStream = WordSoundGameTests.class.getResourceAsStream("/assets/forbidden_hex/audio/word_mix.json")) {
+            helper.assertTrue(mixStream != null, "Missing packaged audio/word_mix.json");
+            String packagedJson = new String(mixStream.readAllBytes(), StandardCharsets.UTF_8);
+            var loadRes = WordAudioMixConfig.reloadFromJson(packagedJson);
+            helper.assertTrue(loadRes.ok() && loadRes.inkOverrides() == 11 && loadRes.modifierOverrides() >= 20,
+                    "Packaged word_mix.json must load cleanly: " + loadRes);
+            // Test L2 texture override: active on normal cast, suppressed on RESTRAIN
+            String overrideJson = "{\"schema\":1,\"inks\":{\"yuan\":{\"texture_sound\":\"spell.word.press\"}}}";
+            var ovRes = WordAudioMixConfig.reloadFromJson(overrideJson);
+            helper.assertTrue(ovRes.ok(), "Override word_mix.json must parse cleanly");
+            var hitWithTex = WordSpellAudioComposer.composeCast(new ReworkCastFx(session, 7, ReworkCastFx.Phase.HIT,
+                    20L, 1, InteractionHand.MAIN_HAND, pos, pos, 2, 0, 1f, 0, (short) 0), abyssHeavy);
+            helper.assertTrue(hitWithTex.plan().size() == 2, "Configured ink texture_sound should append L2 layer");
+            ReworkFxDescriptor abyssRestrained = sampleDescriptor(MagicIds.Ink.YUAN, ReworkWordCatalog.WordKey.PROJECT,
+                    ReworkWordCatalog.WordKey.STRIKE, List.of(ReworkWordCatalog.WordKey.RESTRAIN));
+            var hitRestrainedNoTex = WordSpellAudioComposer.composeCast(new ReworkCastFx(session, 8, ReworkCastFx.Phase.HIT,
+                    22L, 1, InteractionHand.MAIN_HAND, pos, pos, 2, 0, 1f, 0, (short) 0), abyssRestrained);
+            helper.assertTrue(hitRestrainedNoTex.plan().size() == 1, "RESTRAIN must suppress L2 ink texture layer");
+        } catch (Exception ex) {
+            throw new RuntimeException("word_mix.json test failed", ex);
+        } finally {
+            WordAudioMixConfig.resetToDefaults();
+        }
         helper.succeed();
     }
 

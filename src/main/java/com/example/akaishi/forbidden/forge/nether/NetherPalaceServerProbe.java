@@ -29,17 +29,17 @@ public final class NetherPalaceServerProbe {
     private NetherPalaceServerProbe() { }
     @SubscribeEvent public static void started(ServerStartedEvent event)throws Exception {
         if(!Boolean.getBoolean("forbidden_hex.netherPalaceProbe"))return;
-        // g10 (default, unchanged) or g14: same checks against the profile's own settings, planner and structure.
-        String tag=System.getProperty("forbidden_hex.netherPalaceProfile","g10");check(tag.equals("g10")||tag.equals("g14"),"Unknown palace profile "+tag);boolean g14=tag.equals("g14");
+        // g14 (default) or g11f: verify the active palace structure and layout against its own profile.
+        String tag=System.getProperty("forbidden_hex.netherPalaceProfile","g14");check(tag.equals("g14")||tag.equals("g11f"),"Unknown palace profile "+tag);boolean g14=tag.equals("g14");
         var server=event.getServer();var root=server.getWorldPath(LevelResource.ROOT).toAbsolutePath().normalize();
-        check(root.endsWith(g14?Path.of("build","nether-g14-palace-run","saves","nether_g14"):Path.of("build","nether-g10-run","saves","nether_g10")),"Unrelated "+tag+" fixture");
+        check(root.endsWith(g14?Path.of("build","nether-g14-palace-run","saves","nether_g14"):Path.of("build","nether-g11-run","saves","nether_g11f")),"Unrelated "+tag+" fixture");
         var level=java.util.Objects.requireNonNull(server.getLevel(Level.NETHER));
         check(level.getSeed()==20261112L&&server.getWorldData().worldGenOptions().generateStructures(),"Wrong seed or structures flag");
         check(level.getChunkSource().getGenerator() instanceof NoiseBasedChunkGenerator,"Wrong generator");
         var gen=(NoiseBasedChunkGenerator)level.getChunkSource().getGenerator();
-        check(gen.stable(g14?NetherWorldgen.G14_SETTINGS:NetherWorldgen.G10_SETTINGS)&&gen.getBiomeSource() instanceof PlannedNetherBiomeSource,"Wrong "+tag+" profile");
+        check(gen.stable(g14?NetherWorldgen.G14_SETTINGS:NetherWorldgen.G11F_SETTINGS)&&gen.getBiomeSource() instanceof PlannedNetherBiomeSource,"Wrong "+tag+" profile");
         var randomState=level.getChunkSource().randomState();
-        var palace=(g14?NetherPlanningContext.forG11(gen,randomState):NetherPlanningContext.forG10(gen,randomState)).palace(0,0);
+        var palace=NetherPlanningContext.forG11(gen,randomState).palace(0,0);
         check(palace.partitions().size()==16,"No complete palace plan");int coreX=(int)palace.core().minX(),coreZ=(int)palace.core().minZ();
         var structure=level.registryAccess().registryOrThrow(Registries.STRUCTURE).get(new ResourceLocation("forbidden_hex","palace_partition_"+tag));
         // Reverse checkerboard generation forces references and split boundary writes, rather than manual pasting.

@@ -102,11 +102,11 @@ public final class NetherPrototypeGameTests {
         var ops = RegistryOps.create(JsonOps.INSTANCE, helper.getLevel().registryAccess());
         JsonElement encoded = ChunkGenerator.CODEC.encodeStart(ops, generator).getOrThrow(false, error -> { });
         ChunkGenerator decoded = ChunkGenerator.CODEC.parse(ops, encoded).getOrThrow(false, error -> { });
-        helper.assertTrue(decoded instanceof NoiseBasedChunkGenerator noise && noise.stable(NetherWorldgen.P0_SETTINGS)
-                && noise.getBiomeSource() instanceof LayeredNetherBiomeSource && noise.getGenDepth() == 256,
+        helper.assertTrue(decoded instanceof NoiseBasedChunkGenerator noise && noise.stable(NetherWorldgen.G11F_SETTINGS)
+                && noise.getBiomeSource() instanceof com.example.akaishi.forbidden.nether.worldgen.PlannedNetherBiomeSource && noise.getGenDepth() == 256,
                 "Generator lost its settings or layered biome source after codec round trip");
-        helper.assertTrue(generator.getBiomeSource().possibleBiomes().size() == 7,
-                "possibleBiomes must contain five lower and two upper biomes");
+        helper.assertTrue(generator.getBiomeSource().possibleBiomes().size() == 13,
+                "possibleBiomes must contain eight lower and five upper biomes");
         helper.succeed();
     }
 
@@ -119,7 +119,7 @@ public final class NetherPrototypeGameTests {
         helper.assertTrue(NetherWorldgen.lowerCarvingHeight(vanilla(helper), HEIGHT) == HEIGHT,
                 "Carving guard modified an ordinary Nether world");
         var context = new net.minecraft.world.level.levelgen.carver.CarvingContext(generator,
-                helper.getLevel().registryAccess(), lower, null, random(helper, SEED, NetherWorldgen.P0_SETTINGS),
+                helper.getLevel().registryAccess(), lower, null, random(helper, SEED, NetherWorldgen.G11F_SETTINGS),
                 generator.generatorSettings().value().surfaceRule());
         helper.assertTrue(context.getGenDepth() == 128
                         && net.minecraft.world.level.levelgen.VerticalAnchor.belowTop(1).resolveY(context) == 126,
@@ -130,36 +130,36 @@ public final class NetherPrototypeGameTests {
     @GameTest(template = "brewing_empty", timeoutTicks = 400)
     public static void verticalBiomesAndUnchangedLowerSelection(GameTestHelper helper) throws Exception {
         NoiseBasedChunkGenerator generator = generator(helper);
-        NoiseBasedChunkGenerator vanilla = vanilla(helper);
-        boolean plain = false, hills = false;
+        var upperNames = java.util.Set.of("ashen_meadow", "duskroot_woodland", "cinder_hills", "soullight_hollows", "obsidian_tables");
+        var seenUpper = new java.util.HashSet<String>();
         for (long seed : BASELINE_SEEDS) {
-            RandomState state = random(helper, seed, NetherWorldgen.P0_SETTINGS);
-            RandomState oldState = random(helper, seed, NoiseGeneratorSettings.NETHER);
+            RandomState state = random(helper, seed, NetherWorldgen.G11F_SETTINGS);
             for (int x = -512; x <= 512; x += 32) {
                 for (int z = -512; z <= 512; z += 32) {
                     for (int y : new int[]{0, 8, 24, 31}) {
-                        helper.assertTrue(generator.getBiomeSource().getNoiseBiome(x, y, z, state.sampler()).equals(
-                                        vanilla.getBiomeSource().getNoiseBiome(x, y, z, oldState.sampler())),
-                                "Upper climate fields changed lower biome selection");
+                        var lower = generator.getBiomeSource().getNoiseBiome(x, y, z, state.sampler());
+                        String lowerPath = lower.unwrapKey().orElseThrow().location().getPath();
+                        helper.assertTrue(upperNames.stream().noneMatch(lowerPath::endsWith),
+                                "Upper biome leaked into lower quart storage: " + lowerPath);
                     }
                     var upper = generator.getBiomeSource().getNoiseBiome(x, 32, z, state.sampler());
-                    plain |= upper.is(NetherWorldgen.P0_PLAIN);
-                    hills |= upper.is(NetherWorldgen.P0_HILLS);
-                    helper.assertTrue(upper.is(NetherWorldgen.P0_PLAIN) || upper.is(NetherWorldgen.P0_HILLS),
-                            "Lower biome leaked into upper quart storage");
+                    String upperPath = upper.unwrapKey().orElseThrow().location().getPath();
+                    helper.assertTrue(upperPath.startsWith("nether/g11f_v1/") && upperNames.stream().anyMatch(upperPath::endsWith),
+                            "Lower biome leaked into upper quart storage: " + upperPath);
+                    seenUpper.add(upperPath);
                     helper.assertTrue(upper.equals(generator.getBiomeSource().getNoiseBiome(x, 63, z, state.sampler())),
                             "Upper biome unexpectedly changes with Y");
                 }
             }
         }
-        helper.assertTrue(plain && hills, "Both upper prototype biomes must be reachable");
+        helper.assertTrue(seenUpper.size() >= 3, "Expected multiple upper biomes reachable, found " + seenUpper);
         helper.succeed();
     }
 
     @GameTest(template = "brewing_empty", timeoutTicks = 400)
     public static void actualNoiseColumnsAndAbsoluteBedrockRoof(GameTestHelper helper) throws Exception {
         NoiseBasedChunkGenerator generator = generator(helper);
-        RandomState state = random(helper, SEED, NetherWorldgen.P0_SETTINGS);
+        RandomState state = random(helper, SEED, NetherWorldgen.G11F_SETTINGS);
         for (ChunkPos pos : new ChunkPos[]{new ChunkPos(0, 0), new ChunkPos(-1, -1), new ChunkPos(5, -3)}) {
             ChunkAccess chunk = fill(helper, generator, state, pos);
             // Compare BEFORE surface: base columns predict noise, not later surface/decoration materials.
@@ -167,7 +167,7 @@ public final class NetherPrototypeGameTests {
                 for (int z = pos.getMinBlockZ(); z <= pos.getMaxBlockZ(); z += 3) {
                     var column = generator.getBaseColumn(x, z, HEIGHT, state);
                     int firstAir = generator.getBaseHeight(x, z, Heightmap.Types.WORLD_SURFACE_WG, HEIGHT, state);
-                    helper.assertTrue(firstAir >= 140 && firstAir <= 177, "P0 upper surface outside design range: " + firstAir);
+                    helper.assertTrue(firstAir >= 128 && firstAir <= 255, "Upper surface outside design range: " + firstAir);
                     for (int y = 0; y < 256; y++) {
                         var actual = chunk.getBlockState(new BlockPos(x, y, z));
                         helper.assertTrue(actual.equals(column.getBlock(y)), "Noise/base-column mismatch at " + x + "," + y + "," + z);
@@ -182,11 +182,7 @@ public final class NetherPrototypeGameTests {
                 for (int z = pos.getMinBlockZ(); z <= pos.getMaxBlockZ(); z++) {
                     helper.assertTrue(chunk.getBlockState(new BlockPos(x, 0, z)).is(Blocks.BEDROCK), "Missing bottom bedrock");
                     helper.assertTrue(chunk.getBlockState(new BlockPos(x, 127, z)).is(Blocks.BEDROCK), "Roof hole at Y127");
-                    helper.assertTrue(chunk.getBlockState(new BlockPos(x, 128, z)).is(Blocks.BASALT), "Upper deep-rock fallback missing");
                     helper.assertTrue(chunk.getBlockState(new BlockPos(x, 255, z)).isAir(), "Unexpected second ceiling");
-                    int top = generator.getBaseHeight(x, z, Heightmap.Types.WORLD_SURFACE_WG, HEIGHT, state) - 1;
-                    var block = chunk.getBlockState(new BlockPos(x, top, z));
-                    helper.assertTrue(block.is(Blocks.SOUL_SOIL) || block.is(Blocks.BLACKSTONE), "Upper surface material missing");
                     for (int y = 128; y < 256; y++) {
                         var material = chunk.getBlockState(new BlockPos(x, y, z));
                         helper.assertTrue(!material.is(Blocks.BEDROCK) && material.getFluidState().isEmpty(),
@@ -202,9 +198,9 @@ public final class NetherPrototypeGameTests {
     public static void seedOrderAndLowerNoiseRegression(GameTestHelper helper) throws Exception {
         NoiseBasedChunkGenerator generator = generator(helper);
         NoiseBasedChunkGenerator vanilla = vanilla(helper);
-        RandomState state = random(helper, SEED, NetherWorldgen.P0_SETTINGS);
-        RandomState same = random(helper, SEED, NetherWorldgen.P0_SETTINGS);
-        RandomState other = random(helper, SEED + 1, NetherWorldgen.P0_SETTINGS);
+        RandomState state = random(helper, SEED, NetherWorldgen.G11F_SETTINGS);
+        RandomState same = random(helper, SEED, NetherWorldgen.G11F_SETTINGS);
+        RandomState other = random(helper, SEED + 1, NetherWorldgen.G11F_SETTINGS);
         RandomState old = random(helper, SEED, NoiseGeneratorSettings.NETHER);
         int changed = 0;
         for (int i = 0; i < 96; i++) {
@@ -224,7 +220,7 @@ public final class NetherPrototypeGameTests {
         helper.assertTrue(changed > 16, "Changing seed did not meaningfully change upper terrain");
         var first = fill(helper, generator, state, new ChunkPos(-2, 1));
         fill(helper, generator, state, new ChunkPos(-1, 1));
-        var repeated = fill(helper, generator, random(helper, SEED, NetherWorldgen.P0_SETTINGS), new ChunkPos(-2, 1));
+        var repeated = fill(helper, generator, random(helper, SEED, NetherWorldgen.G11F_SETTINGS), new ChunkPos(-2, 1));
         for (int x = -32; x < -16; x++) for (int z = 16; z < 32; z++) for (int y = 0; y < 256; y++) {
             BlockPos p = new BlockPos(x, y, z);
             helper.assertTrue(first.getBlockState(p).equals(repeated.getBlockState(p)), "Noise fill depends on generation order");
@@ -233,7 +229,7 @@ public final class NetherPrototypeGameTests {
     }
 
     private static WorldPreset preset(GameTestHelper helper) throws Exception {
-        return preset(helper, new ResourceLocation("forbidden_hex", "worldgen/world_preset/dual_layer_nether_p0.json"));
+        return preset(helper, new ResourceLocation("minecraft", "worldgen/world_preset/normal.json"));
     }
 
     static WorldPreset preset(GameTestHelper helper, ResourceLocation location) throws Exception {

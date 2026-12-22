@@ -27,7 +27,9 @@ public final class WordSoundPlayer {
         if (now - event.worldTick() > MAX_LATE_TICKS) return;
         if (composed.loop() instanceof WordSpellAudioComposer.LoopStart start) {
             SpellSoundHandler.INSTANCE.startWordLoop(
-                    event.session(), start.cue(), start.position(), start.pitch(), start.volumeScale());
+                    event.session(), start.cue(), start.position(),
+                    start.pitch(), start.targetPitch(), start.rampTicks(),
+                    start.volumeScale(), start.maxDistance());
         }
         if (!composed.plan().isEmpty()) {
             SpellSoundHandler.INSTANCE.playPlan(composed.plan());

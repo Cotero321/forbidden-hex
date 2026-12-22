@@ -1,0 +1,141 @@
+{
+  "format": "UVA1",
+  "version": 1,
+  "viewWidth": 100.0,
+  "viewHeight": 132.0,
+  "bands": 48,
+  "texWidth": 128,
+  "texHeight": 40,
+  "fixed": {
+    "offset": 16.0,
+    "scale": 256.0
+  },
+  "layers": [
+    {
+      "name": "wash_sepia",
+      "base": 0,
+      "nseg": 24,
+      "color": "#2E5D4127",
+      "blur": 2.8,
+      "grain": 0.4,
+      "bounds": [
+        10.0,
+        16.0,
+        90.0,
+        112.0
+      ]
+    },
+    {
+      "name": "wash_furnace_heat",
+      "base": 167,
+      "nseg": 44,
+      "color": "#52A62D1C",
+      "blur": 2.6,
+      "grain": 0.32,
+      "bounds": [
+        22.0,
+        40.0,
+        78.0,
+        116.0
+      ]
+    },
+    {
+      "name": "wash_gold_core",
+      "base": 392,
+      "nseg": 20,
+      "color": "#52C48A24",
+      "blur": 1.8,
+      "grain": 0.22,
+      "bounds": [
+        40.0,
+        52.0,
+        60.0,
+        72.0
+      ]
+    },
+    {
+      "name": "gold_arena_stroke",
+      "base": 519,
+      "nseg": 468,
+      "color": "#D18A6A2A",
+      "blur": 0.0,
+      "grain": 0.18,
+      "bounds": [
+        12.701,
+        40.0,
+        87.299,
+        118.78
+      ]
+    },
+    {
+      "name": "gold_accents",
+      "base": 2267,
+      "nseg": 16,
+      "color": "#EB8A6A2A",
+      "blur": 0.0,
+      "grain": 0.14,
+      "bounds": [
+        43.8,
+        11.0,
+        56.2,
+        68.2
+      ]
+    },
+    {
+      "name": "etching_mid_stroke",
+      "base": 2378,
+      "nseg": 160,
+      "color": "#B82A1F17",
+      "blur": 0.0,
+      "grain": 0.24,
+      "bounds": [
+        11.0,
+        29.901,
+        89.0,
+        96.19
+      ]
+    },
+    {
+      "name": "ink_strokes_stroke",
+      "base": 3005,
+      "nseg": 198,
+      "color": "#F516110D",
+      "blur": 0.0,
+      "grain": 0.18,
+      "bounds": [
+        10.4,
+        19.347,
+        89.6,
+        115.417
+      ]
+    },
+    {
+      "name": "ink_primary",
+      "base": 3901,
+      "nseg": 216,
+      "color": "#F516110D",
+      "blur": 0.0,
+      "grain": 0.18,
+      "bounds": [
+        16.9,
+        27.4,
+        83.1,
+        105.569
+      ]
+    },
+    {
+      "name": "accent_overheat",
+      "base": 4786,
+      "nseg": 76,
+      "color": "#F09E241C",
+      "blur": 0.0,
+      "grain": 0.14,
+      "bounds": [
+        18.25,
+        28.75,
+        81.75,
+        87.8
+      ]
+    }
+  ]
+}

@@ -1,0 +1,127 @@
+{
+  "format": "UVA1",
+  "version": 1,
+  "viewWidth": 100.0,
+  "viewHeight": 132.0,
+  "bands": 48,
+  "texWidth": 128,
+  "texHeight": 40,
+  "fixed": {
+    "offset": 16.0,
+    "scale": 256.0
+  },
+  "layers": [
+    {
+      "name": "wash_sepia",
+      "base": 0,
+      "nseg": 44,
+      "color": "#2B63462A",
+      "blur": 2.8,
+      "grain": 0.4,
+      "bounds": [
+        10.0,
+        16.0,
+        90.0,
+        116.0
+      ]
+    },
+    {
+      "name": "wash_amber",
+      "base": 238,
+      "nseg": 20,
+      "color": "#389A7228",
+      "blur": 2.2,
+      "grain": 0.28,
+      "bounds": [
+        28.0,
+        28.0,
+        72.0,
+        72.0
+      ]
+    },
+    {
+      "name": "gold_crest_stroke",
+      "base": 373,
+      "nseg": 448,
+      "color": "#D68A6A2A",
+      "blur": 0.0,
+      "grain": 0.18,
+      "bounds": [
+        11.71,
+        15.71,
+        88.29,
+        120.25
+      ]
+    },
+    {
+      "name": "gold_accents",
+      "base": 2102,
+      "nseg": 44,
+      "color": "#EB8A6A2A",
+      "blur": 0.0,
+      "grain": 0.14,
+      "bounds": [
+        10.6,
+        9.1,
+        89.4,
+        121.4
+      ]
+    },
+    {
+      "name": "etching_mid_stroke",
+      "base": 2317,
+      "nseg": 384,
+      "color": "#B82B2017",
+      "blur": 0.0,
+      "grain": 0.24,
+      "bounds": [
+        14.976,
+        79.633,
+        85.024,
+        95.239
+      ]
+    },
+    {
+      "name": "ink_primary",
+      "base": 3755,
+      "nseg": 193,
+      "color": "#F516110D",
+      "blur": 0.0,
+      "grain": 0.18,
+      "bounds": [
+        18.402,
+        21.695,
+        76.8,
+        91.6
+      ]
+    },
+    {
+      "name": "accent_bone_stroke",
+      "base": 4553,
+      "nseg": 88,
+      "color": "#CCD9C7A3",
+      "blur": 0.0,
+      "grain": 0.14,
+      "bounds": [
+        44.598,
+        57.423,
+        56.876,
+        65.619
+      ]
+    },
+    {
+      "name": "accent_eye",
+      "base": 4926,
+      "nseg": 20,
+      "color": "#F2B58932",
+      "blur": 0.0,
+      "grain": 0.1,
+      "bounds": [
+        68.55,
+        36.85,
+        70.45,
+        38.75
+      ]
+    }
+  ]
+}

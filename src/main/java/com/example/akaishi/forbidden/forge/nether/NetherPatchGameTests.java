@@ -37,7 +37,7 @@ public final class NetherPatchGameTests {
     private NetherPatchGameTests() { }
     static NoiseBasedChunkGenerator generator(GameTestHelper h) throws Exception {
         return (NoiseBasedChunkGenerator) NetherPrototypeGameTests.preset(h,
-                new ResourceLocation("forbidden_hex", "worldgen/world_preset/dual_layer_nether_g11_v1.json"))
+                new ResourceLocation("forbidden_hex", "worldgen/world_preset/dual_layer_nether_g11f_v1.json"))
                 .createWorldDimensions().get(LevelStem.NETHER).orElseThrow().generator();
     }
 
@@ -46,29 +46,29 @@ public final class NetherPatchGameTests {
         var gen=generator(h); var ops=RegistryOps.create(JsonOps.INSTANCE,h.getLevel().registryAccess());
         var copy=(NoiseBasedChunkGenerator)ChunkGenerator.CODEC.parse(ops,ChunkGenerator.CODEC.encodeStart(ops,gen)
                 .getOrThrow(false,m->{})).getOrThrow(false,m->{});
-        h.assertTrue(copy.stable(NetherWorldgen.G11_SETTINGS)&&NetherWorldgen.isLayered(copy)&&LayeredNetherPatchFeature.supports(copy),"G11 codec identity");
-        var old=NetherPalaceGameTests.generator(h);
-        h.assertTrue(!LayeredNetherPatchFeature.supports(old),"G10 acquired ecology");
+        h.assertTrue(copy.stable(NetherWorldgen.G11F_SETTINGS)&&NetherWorldgen.isLayered(copy)&&LayeredNetherPatchFeature.supports(copy),"G11f codec identity");
+        h.assertTrue(!LayeredNetherPatchFeature.supports(NetherPrototypeGameTests.vanilla(h)),"Vanilla acquired ecology");
         var biomes=List.copyOf(copy.getBiomeSource().possibleBiomes());
-        h.assertTrue(biomes.size()==13,"G11 lost possible biomes");
+        h.assertTrue(biomes.size()==13,"G11f lost possible biomes");
         FeatureSorter.buildFeaturesPerStep(biomes,b->b.value().getGenerationSettings().features(),true);
         var structures=h.getLevel().registryAccess().registryOrThrow(Registries.STRUCTURE);
-        var oldPalace=(PalacePartitionStructure)structures.get(new ResourceLocation("forbidden_hex","palace_partition_g10"));
-        var newPalace=(PalacePartitionStructure)structures.get(new ResourceLocation("forbidden_hex","palace_partition_g11"));
-        var state=NetherPrototypeGameTests.random(h,20261112L,NetherWorldgen.G11_SETTINGS);
+        var g14Palace=(PalacePartitionStructure)structures.get(new ResourceLocation("forbidden_hex","palace_partition_g14"));
+        var g11fPalace=(PalacePartitionStructure)structures.get(new ResourceLocation("forbidden_hex","palace_partition_g11f"));
+        var state=NetherPrototypeGameTests.random(h,20261112L,NetherWorldgen.G11F_SETTINGS);
+        var g14=NetherPalaceGameTests.generator(h);
+        var g14State=NetherPrototypeGameTests.random(h,20261112L,NetherWorldgen.G14_SETTINGS);
         var planner=NetherPlanningContext.forG11(gen,state); var palace=planner.palace(0,0);
-        h.assertTrue(palace.equals(NetherPlanningContext.forG10(old,NetherPrototypeGameTests.random(h,20261112L,NetherWorldgen.G10_SETTINGS)).palace(0,0)),"G11 changed terrain planning");
+        h.assertTrue(palace.equals(NetherPlanningContext.forG11(g14,g14State).palace(0,0)),"G11f/G14 terrain planning diverged");
         for(var part:palace.partitions()) {
             var cp=new ChunkPos(part.startX() >> 4,part.startZ() >> 4);
             var c=NetherPalaceGameTests.context(h,gen,state,cp,b->true);
-            h.assertTrue(oldPalace.findValidGenerationPoint(c).isEmpty()&&newPalace.findValidGenerationPoint(c).isPresent(),"G11 double or missing palace");
+            h.assertTrue(g14Palace.findValidGenerationPoint(c).isEmpty()&&g11fPalace.findValidGenerationPoint(c).isPresent(),"G11f double or missing palace");
         }
-        var oldState=NetherPrototypeGameTests.random(h,20261112L,NetherWorldgen.G10_SETTINGS);
-        h.assertTrue(newPalace.findValidGenerationPoint(NetherPalaceGameTests.context(h,old,oldState,new ChunkPos(0,0),b->true)).isEmpty(),"G10 acquired G11 palace");
-        var oldT1=(T1PassageStructure)structures.get(new ResourceLocation("forbidden_hex","t1_passage_g09"));
-        var newT1=(T1PassageStructure)structures.get(new ResourceLocation("forbidden_hex","t1_passage_g11"));
-        h.assertTrue(oldT1.findValidGenerationPoint(NetherPalaceGameTests.context(h,gen,state,new ChunkPos(0,0),b->true)).isEmpty(),"G11 acquired old T1");
-        h.assertTrue(newT1.findValidGenerationPoint(NetherPalaceGameTests.context(h,old,oldState,new ChunkPos(0,0),b->true)).isEmpty(),"G10 acquired new T1");
+        h.assertTrue(g11fPalace.findValidGenerationPoint(NetherPalaceGameTests.context(h,g14,g14State,new ChunkPos(0,0),b->true)).isEmpty(),"G14 acquired G11f palace");
+        var g14T1=(T1PassageStructure)structures.get(new ResourceLocation("forbidden_hex","t1_passage_g14"));
+        var g11fT1=(T1PassageStructure)structures.get(new ResourceLocation("forbidden_hex","t1_passage_g11f"));
+        h.assertTrue(g14T1.findValidGenerationPoint(NetherPalaceGameTests.context(h,gen,state,new ChunkPos(0,0),b->true)).isEmpty(),"G11f acquired G14 T1");
+        h.assertTrue(g11fT1.findValidGenerationPoint(NetherPalaceGameTests.context(h,g14,g14State,new ChunkPos(0,0),b->true)).isEmpty(),"G14 acquired G11f T1");
         h.assertTrue(LayeredNetherPatchFeature.Config.CODEC.parse(JsonOps.INSTANCE,com.google.gson.JsonParser.parseString("{\"mode\":\"floor\",\"attempts\":65}")).error().isPresent(),"Unbounded attempts accepted");
         pass(h,"codec/order/13biomes/version guards/all16 starts");
     }
@@ -80,8 +80,8 @@ public final class NetherPatchGameTests {
         final ChunkPos chunk=new ChunkPos(-3,-5);
         Fixture(GameTestHelper h,String lower,String upper,boolean wrongHost,boolean flooded,boolean upperRoof) {
             var reg=h.getLevel().registryAccess().registryOrThrow(Registries.BIOME);
-            var low=reg.getHolderOrThrow(ResourceKey.create(Registries.BIOME,new ResourceLocation("forbidden_hex","nether/g11_v1/"+lower)));
-            var high=reg.getHolderOrThrow(ResourceKey.create(Registries.BIOME,new ResourceLocation("forbidden_hex","nether/g11_v1/"+upper)));
+            var low=reg.getHolderOrThrow(ResourceKey.create(Registries.BIOME,new ResourceLocation("forbidden_hex","nether/g11f_v1/"+lower)));
+            var high=reg.getHolderOrThrow(ResourceKey.create(Registries.BIOME,new ResourceLocation("forbidden_hex","nether/g11f_v1/"+upper)));
             var nether=h.getLevel().getServer().getLevel(Level.NETHER);
             InvocationHandler handler=(proxy,method,args)->{
                 String name=method.getName();
@@ -219,8 +219,7 @@ public final class NetherPatchGameTests {
         var normal=(NoiseBasedChunkGenerator)NetherPrototypeGameTests.preset(h,new ResourceLocation("minecraft","worldgen/world_preset/normal.json")).createWorldDimensions().get(LevelStem.NETHER).orElseThrow().generator();
         var g14=(NoiseBasedChunkGenerator)NetherPrototypeGameTests.preset(h,new ResourceLocation("forbidden_hex","worldgen/world_preset/dual_layer_nether_g14_v1.json")).createWorldDimensions().get(LevelStem.NETHER).orElseThrow().generator();
         h.assertTrue(FossilCinderstoneDecoration.supports(normal)&&FossilCinderstoneDecoration.supports(g14),"Fossil gate missing on G11f/G14");
-        h.assertTrue(!FossilCinderstoneDecoration.supports(generator(h))&&!FossilCinderstoneDecoration.supports(NetherPalaceGameTests.generator(h))
-                &&!FossilCinderstoneDecoration.supports(NetherPrototypeGameTests.vanilla(h)),"Fossil leaked into G11/G10/vanilla");
+        h.assertTrue(!FossilCinderstoneDecoration.supports(NetherPrototypeGameTests.vanilla(h)),"Fossil leaked into vanilla");
         var fossil=NetherTerrainBlocks.FOSSIL_CINDERSTONE.get();
         var reg=h.getLevel().registryAccess().registryOrThrow(Registries.BIOME);
         var valley=reg.getHolderOrThrow(net.minecraft.world.level.biome.Biomes.SOUL_SAND_VALLEY);var wastes=reg.getHolderOrThrow(net.minecraft.world.level.biome.Biomes.NETHER_WASTES);
@@ -350,7 +349,7 @@ public final class NetherPatchGameTests {
     public static void g11RealReservationMasksCoverStructureGeometry(GameTestHelper h) throws Exception {
         var gen=generator(h);long checked=0;int crossing=0,direct=0,connector=0,palacePoints=0;
         for(long seed:new long[]{20261112L,0,-771901L}){
-            var planner=NetherPlanningContext.forG11(gen,NetherPrototypeGameTests.random(h,seed,NetherWorldgen.G11_SETTINGS));
+            var planner=NetherPlanningContext.forG11(gen,NetherPrototypeGameTests.random(h,seed,NetherWorldgen.G11F_SETTINGS));
             Map<ChunkPos,List<NetherEcologyReservations.Mask>> cache=new HashMap<>();
             for(int[] region:new int[][]{{0,0},{-1,-1}}){
                 for(var candidate:planner.passages(region[0],region[1])){

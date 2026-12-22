@@ -5,6 +5,7 @@ import com.example.akaishi.forbidden.visual.api.client.post.GravitySceneLensRend
 import com.example.akaishi.forbidden.visual.api.client.ClientShaderCompatibility;
 import com.example.akaishi.forbidden.visual.api.client.VisualLibrary;
 import com.example.akaishi.forbidden.visual.api.client.render.VisualMaterials;
+import com.example.akaishi.forbidden.visual.api.client.art.VectorArtAssets;
 import com.example.akaishi.forbidden.visual.api.client.text.VectorFonts;
 
 import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
@@ -25,6 +26,7 @@ public final class ClientVisualResources {
     public static void registerReloadListeners(RegisterClientReloadListenersEvent event) {
         event.registerReloadListener(VisualMaterials.INSTANCE);
         event.registerReloadListener(VectorFonts.INSTANCE);
+        event.registerReloadListener(VectorArtAssets.INSTANCE);
         event.registerReloadListener(new VisualEffectAssetReloadListener());
         event.registerReloadListener((ResourceManagerReloadListener) manager -> {
             ClientPostEffects.INSTANCE.onResourceReload();

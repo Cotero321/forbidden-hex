@@ -53,9 +53,9 @@ public final class NetherScrubGameTests {
         Fixture(GameTestHelper helper, String upper, String lower) {
             var registry = helper.getLevel().registryAccess().registryOrThrow(Registries.BIOME);
             var high = registry.getHolderOrThrow(ResourceKey.create(Registries.BIOME,
-                    new ResourceLocation("forbidden_hex", "nether/g11e_v1/" + upper)));
+                    new ResourceLocation("forbidden_hex", "nether/g11f_v1/" + upper)));
             var low = registry.getHolderOrThrow(ResourceKey.create(Registries.BIOME,
-                    new ResourceLocation("forbidden_hex", "nether/g11e_v1/" + lower)));
+                    new ResourceLocation("forbidden_hex", "nether/g11f_v1/" + lower)));
             var foreign = registry.getHolderOrThrow(ResourceKey.create(Registries.BIOME,
                     new ResourceLocation("minecraft", "nether_wastes")));
             var level = helper.getLevel().getServer().getLevel(Level.NETHER);

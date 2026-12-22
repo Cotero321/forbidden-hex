@@ -11,6 +11,7 @@ import com.example.akaishi.forbidden.sound.composer.ModAudioCatalog;
 import com.example.akaishi.forbidden.sound.composer.SoundCuePlan;
 import com.example.akaishi.forbidden.sound.composer.SoundLayer;
 import com.example.akaishi.forbidden.sound.composer.SoundPriority;
+import com.example.akaishi.forbidden.sound.composer.WordAudioMixConfig;
 import com.example.akaishi.forbidden.sound.composer.WordSpellAudioComposer;
 import com.mojang.brigadier.arguments.FloatArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
@@ -48,7 +49,8 @@ public final class ClientAudioPreviewCommand {
             SharedSuggestionProvider.suggest(MagicInkTable.order(), builder);
 
     private static final SuggestionProvider<CommandSourceStack> SUGGEST_DELIVERIES = (ctx, builder) ->
-            SharedSuggestionProvider.suggest(List.of("project", "channel", "attach", "place", "sweep", "orbit"), builder);
+            SharedSuggestionProvider.suggest(List.of("project", "channel", "attach", "place", "sweep", "orbit",
+                    "self", "front", "self_pulse"), builder);
 
     private static final SuggestionProvider<CommandSourceStack> SUGGEST_EFFECTS = (ctx, builder) ->
             SharedSuggestionProvider.suggest(WordSoundCatalog.WORD_CUES.stream()
@@ -57,7 +59,9 @@ public final class ClientAudioPreviewCommand {
 
     private static final SuggestionProvider<CommandSourceStack> SUGGEST_MODIFIERS = (ctx, builder) ->
             SharedSuggestionProvider.suggest(List.of("none", "restrain", "weight", "expand", "focus",
-                    "haste", "quick", "linger", "echo", "ramp", "charge", "fork"), builder);
+                    "haste", "quick", "linger", "sustain", "delay", "echo", "ramp", "charge", "fork",
+                    "scatter", "breach", "pierce", "steady", "reach", "guide", "fall", "rise", "vortex",
+                    "curtain", "ring"), builder);
 
     private static final SuggestionProvider<CommandSourceStack> SUGGEST_ALL_SOUNDS = (ctx, builder) ->
             SharedSuggestionProvider.suggest(ModAudioCatalog.all().stream()
@@ -72,6 +76,18 @@ public final class ClientAudioPreviewCommand {
         event.getDispatcher().register(Commands.literal("fh_audio_preview")
                 .then(Commands.literal("status").executes(ctx -> {
                     say("[AudioPreview] " + SpellSoundHandler.INSTANCE.diagnostics());
+                    return 1;
+                }))
+                .then(Commands.literal("mix").executes(ctx -> {
+                    var cfg = WordAudioMixConfig.current();
+                    say(String.format(Locale.ROOT,
+                            "[AudioPreview] word_mix schema=%d source=%s base=(word=%.2f phase=%.2f sec=%.2f) dist=(def=%.0f rest=%.0f reach=%.0f) loop=(in=%dt out=%dt rise=+%.0f%%/%dt) textures=%d",
+                            cfg.schema(), cfg.loadedFromJson() ? "word_mix.json" : "defaults",
+                            cfg.wordBaseVolume(), cfg.phaseBaseVolume(), cfg.secondaryVolumeScale(),
+                            cfg.defaultMaxDistance(), cfg.restrainedMaxDistance(), cfg.reachMaxDistance(),
+                            cfg.loop().fadeInTicks(), cfg.loop().fadeOutTicks(),
+                            cfg.loop().holdChargePitchRise() * 100f, cfg.loop().holdChargeRampTicks(),
+                            cfg.inkTextureSounds().size()));
                     return 1;
                 }))
                 .then(Commands.literal("catalog").executes(ctx -> {
@@ -149,9 +165,20 @@ public final class ClientAudioPreviewCommand {
         var mc = Minecraft.getInstance();
         if (mc.player == null || mc.level == null) return 0;
 
-        ReworkWordCatalog.Word deliveryWord = ReworkWordCatalog.byId("forbidden_hex:word_" + deliveryCue.toLowerCase(Locale.ROOT));
+        String deliveryLower = deliveryCue.toLowerCase(Locale.ROOT);
+        String deliveryLabel;
+        ReworkWordCatalog.Word deliveryWord = switch (deliveryLower) {
+            case "self" -> { deliveryLabel = ReworkWordCatalog.MainDelivery.SELF.label(); yield null; }
+            case "front" -> { deliveryLabel = ReworkWordCatalog.MainDelivery.FRONT.label(); yield null; }
+            case "self_pulse" -> { deliveryLabel = ReworkWordCatalog.MainDelivery.SELF_PULSE.label(); yield null; }
+            default -> {
+                var w = ReworkWordCatalog.byId("forbidden_hex:word_" + deliveryLower);
+                deliveryLabel = w != null ? w.label() : null;
+                yield w;
+            }
+        };
         ReworkWordCatalog.Word effectWord = ReworkWordCatalog.byId("forbidden_hex:word_" + effectCue.toLowerCase(Locale.ROOT));
-        if (deliveryWord == null || effectWord == null) {
+        if (deliveryLabel == null || effectWord == null) {
             say("[AudioPreview] 未知词名: delivery=" + deliveryCue + ", effect=" + effectCue);
             return 0;
         }
@@ -159,7 +186,7 @@ public final class ClientAudioPreviewCommand {
                 ? null : ReworkWordCatalog.byId("forbidden_hex:word_" + modifierCue.toLowerCase(Locale.ROOT));
 
         List<ReworkFxDescriptor.WordCue> words = new ArrayList<>();
-        words.add(ReworkFxDescriptor.wordCue(deliveryWord));
+        if (deliveryWord != null) words.add(ReworkFxDescriptor.wordCue(deliveryWord));
         words.add(ReworkFxDescriptor.wordCue(effectWord));
         if (modWord != null) words.add(ReworkFxDescriptor.wordCue(modWord));
 
@@ -167,7 +194,7 @@ public final class ClientAudioPreviewCommand {
                 effectWord.id(), effectWord.traits().layer(), ink, ReworkFxDescriptor.texture(ink),
                 ReworkFxDescriptor.darkBody(ink), 0, null, null, effectWord.durationTicks());
         var descriptor = new ReworkFxDescriptor(
-                "preview", "preview_tip", "preview_handle", "preview_core", deliveryWord.label(),
+                "preview", "preview_tip", "preview_handle", "preview_core", deliveryLabel,
                 List.of(), List.of(), List.of(), List.of(effect), effectWord.windupTicks(),
                 words, Map.of(effectWord.id(), ink), false);
 
@@ -192,11 +219,12 @@ public final class ClientAudioPreviewCommand {
         SpellSoundHandler.INSTANCE.playPlan(combined);
         InkAcousticProfile profile = InkAcousticProfile.of(ink);
         say(String.format(Locale.ROOT, "[AudioPreview] 墨=%s(%s) %s+%s%s → %d 层:",
-                profile.label(), profile.inkId(), deliveryWord.label(), effectWord.label(),
+                profile.label(), profile.inkId(), deliveryLabel, effectWord.label(),
                 modWord != null ? "+" + modWord.label() : "", combined.size()));
         for (SoundLayer layer : combined.layers()) {
-            say(String.format(Locale.ROOT, "  +%dt %-28s vol=%.2f pitch=%.2f±%.2f [%s]",
-                    layer.delayTicks(), layer.eventId(), layer.volume(), layer.pitch(), layer.pitchJitter(), layer.priority()));
+            say(String.format(Locale.ROOT, "  +%dt %-28s vol=%.2f pitch=%.2f±%.2f dist=%.0f [%s]",
+                    layer.delayTicks(), layer.eventId(), layer.volume(), layer.pitch(), layer.pitchJitter(),
+                    layer.maxDistance(), layer.priority()));
         }
         return 1;
     }

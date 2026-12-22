@@ -257,18 +257,71 @@ tasks.named('jarJar').configure {
     finalizedBy 'reobfJarJar'
 }
 
-tasks.register('verifyReleaseJar', JavaExec) {
+def registerSelfTest = { String taskName, String desc, String mainCls, Closure<List<String>> argsProvider, List<String> extraDeps = [] ->
+    tasks.register(taskName, JavaExec) {
+        group = 'verification'
+        description = desc
+        dependsOn(['compileJava', 'compileTestJava'] + extraDeps)
+        classpath = sourceSets.test.runtimeClasspath
+        mainClass = mainCls
+        jvmArgs '-ea'
+        doFirst {
+            args argsProvider.call()
+        }
+    }
+}
+
+registerSelfTest(
+        'verifyModConfig',
+        'Verifies all 6 modular server config sections, bytecode wiring, and zero client references.',
+        'com.example.akaishi.config.ModConfigSelfTest',
+        { [tasks.named('compileJava', JavaCompile).get().destinationDirectory.get().asFile.absolutePath] }
+)
+
+registerSelfTest(
+        'verifyMixinCompat',
+        'Verifies 100% classification of all 81 mixins, compat config precedence, and bootstrap isolation.',
+        'com.example.akaishi.forbidden.compat.MixinCompatSelfTest',
+        { [
+                tasks.named('compileJava', JavaCompile).get().destinationDirectory.get().asFile.absolutePath,
+                file('src/main/resources/forbidden_hex.mixins.json').absolutePath
+        ] }
+)
+
+registerSelfTest(
+        'verifyDedicatedServerSafety',
+        'Verifies audited server/common entrypoints and S2C channels contain zero client-only references.',
+        'com.example.akaishi.forbidden.DedicatedServerSafetySelfTest',
+        { [tasks.named('compileJava', JavaCompile).get().destinationDirectory.get().asFile.absolutePath] }
+)
+
+registerSelfTest(
+        'verifyServerLifecycle',
+        'Verifies ForbiddenServerLifecycle registry behavior and all 21 subsystem cleanup hooks.',
+        'com.example.akaishi.forbidden.ServerLifecycleSelfTest',
+        { [tasks.named('compileJava', JavaCompile).get().destinationDirectory.get().asFile.absolutePath] }
+)
+
+registerSelfTest(
+        'verifyReleaseJar',
+        'Verifies the built release jar strips all GameTests and dev-only probes with zero dangling references.',
+        'com.example.akaishi.forbidden.ReleaseJarHygieneSelfTest',
+        { [tasks.named('jarJar').get().archiveFile.get().asFile.absolutePath] },
+        ['jarJar', 'reobfJarJar']
+)
+
+tasks.register('verifySelfTests') {
     group = 'verification'
-    description = 'Verifies the built release jar strips all GameTests and dev-only probes with zero dangling references.'
-    dependsOn 'compileTestJava', 'jarJar', 'reobfJarJar'
-    classpath = sourceSets.test.runtimeClasspath
-    mainClass = 'com.example.akaishi.forbidden.ReleaseJarHygieneSelfTest'
-    jvmArgs '-ea'
-    args tasks.named('jarJar').get().archiveFile.get().asFile.absolutePath
+    description = 'Runs all 5 standalone bytecode & architecture self-tests (ModConfig, MixinCompat, DedicatedServerSafety, ServerLifecycle, ReleaseJarHygiene).'
+    dependsOn 'verifyModConfig', 'verifyMixinCompat', 'verifyDedicatedServerSafety', 'verifyServerLifecycle', 'verifyReleaseJar'
 }
 
 tasks.named('build').configure {
     dependsOn 'jarJar'
+}
+
+tasks.named('check').configure {
+    dependsOn 'verifySelfTests'
 }
 
 // However if you are in a multi-project build, dev time needs unobfed jar files, so you can delay the obfuscation until publishing by doing:

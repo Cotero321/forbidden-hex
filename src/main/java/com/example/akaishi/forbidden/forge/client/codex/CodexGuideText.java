@@ -48,9 +48,29 @@ public final class CodexGuideText {
             return condition.equals("link") || condition.equals("research") ? ResourceLocation.tryParse(value) : null;
         }
 
+        ResourceLocation plateArt() {
+            return condition.equals("plate") ? ResourceLocation.tryParse(value) : null;
+        }
+
+        ResourceLocation inlineArt() {
+            return condition.equals("art") ? ResourceLocation.tryParse(value) : null;
+        }
+
+        float inlineArtHeight() {
+            if (!condition.equals("art") || text.isBlank()) {
+                return 46f;
+            }
+            try {
+                float parsed = Float.parseFloat(text.trim());
+                return Float.isFinite(parsed) && parsed > 0 ? Math.max(14f, Math.min(96f, parsed)) : 46f;
+            } catch (NumberFormatException ignored) {
+                return 46f;
+            }
+        }
+
         Visibility visibility() {
             return switch (condition) {
-                case "" -> Visibility.READABLE;
+                case "", "plate", "art" -> Visibility.READABLE;
                 case "word" -> obscuredUnless(CodexHeldIndex.knowsWord(value));
                 case "category" -> obscuredUnless(ReworkWordCatalog.all().stream().anyMatch(word ->
                         word.category().name().equalsIgnoreCase(value) && CodexHeldIndex.knowsWord(word.id())));

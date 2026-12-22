@@ -118,12 +118,17 @@ public final class SpellSoundHandler {
     }
 
     void startWordLoop(UUID session, String cue, Vec3 position) {
-        startWordLoop(session, cue, position, 1f, 1f);
+        startWordLoop(session, cue, position, 1f, 1f, 0, 1f, SoundLayer.DEFAULT_MAX_DISTANCE);
     }
 
     void startWordLoop(UUID session, String cue, Vec3 position, float pitch, float volumeScale) {
+        startWordLoop(session, cue, position, pitch, pitch, 0, volumeScale, SoundLayer.DEFAULT_MAX_DISTANCE);
+    }
+
+    void startWordLoop(UUID session, String cue, Vec3 position, float pitch, float targetPitch, int rampTicks,
+                       float volumeScale, float maxDistance) {
         syncWorld(Minecraft.getInstance().level);
-        if (world == null || !valid(position) || !enabled() || !near(position)) return;
+        if (world == null || !valid(position) || !enabled() || !within(position, maxDistance)) return;
         WordSpellLoopSound loop = wordLoops.get(session);
         if (loop != null && (loop.isStopped() || !loop.cue().equals(cue))) {
             stopWordLoop(session);
@@ -131,14 +136,14 @@ public final class SpellSoundHandler {
         }
         if (loop == null) {
             if (totalVoices() >= ForbiddenVisualConfig.SPELL_SOUND_VOICES.get()) return;
-            loop = new WordSpellLoopSound(world, cue, session, position, pitch, volumeScale);
+            loop = new WordSpellLoopSound(world, cue, session, position, pitch, targetPitch, rampTicks, volumeScale, maxDistance);
             wordLoops.put(session, loop);
             Minecraft.getInstance().getSoundManager().play(loop);
         } else {
-            loop.refresh(position, pitch, volumeScale);
+            loop.refresh(position, pitch, targetPitch, rampTicks, volumeScale, maxDistance);
             resumeAfterReload(loop);
         }
-        wordDeadlines.put(session, world.getGameTime() + WordSpellLoopSound.REFRESH_TIMEOUT + WordSpellLoopSound.FADE_TICKS + 2L);
+        wordDeadlines.put(session, world.getGameTime() + loop.refreshTimeoutTicks() + loop.fadeOutTicks() + 2L);
     }
 
     void stopWordLoop(UUID session) {
@@ -148,7 +153,7 @@ public final class SpellSoundHandler {
         if (loop.isStopped()) Minecraft.getInstance().getSoundManager().stop(loop);
         else {
             loop.fade();
-            retiringWords.add(new RetiringWord(loop, world.getGameTime() + WordSpellLoopSound.FADE_TICKS + 2L));
+            retiringWords.add(new RetiringWord(loop, world.getGameTime() + loop.fadeOutTicks() + 2L));
         }
     }
 

@@ -27,36 +27,33 @@ public final class NetherVegetationGameTests {
     private NetherVegetationGameTests() { }
     static NoiseBasedChunkGenerator generator(GameTestHelper h) throws Exception {
         return (NoiseBasedChunkGenerator)NetherPrototypeGameTests.preset(h,new ResourceLocation("forbidden_hex",
-                "worldgen/world_preset/dual_layer_nether_g11c_v1.json")).createWorldDimensions().get(LevelStem.NETHER).orElseThrow().generator();
+                "worldgen/world_preset/dual_layer_nether_g11f_v1.json")).createWorldDimensions().get(LevelStem.NETHER).orElseThrow().generator();
     }
     @GameTest(template="brewing_empty",timeoutTicks=400)
     public static void g11cCodecDefaultFeaturesAndOldVersions(GameTestHelper h) throws Exception {
         var gen=generator(h);var ops=RegistryOps.create(JsonOps.INSTANCE,h.getLevel().registryAccess());
         var copy=(NoiseBasedChunkGenerator)ChunkGenerator.CODEC.parse(ops,ChunkGenerator.CODEC.encodeStart(ops,gen).getOrThrow(false,m->{})).getOrThrow(false,m->{});
-        h.assertTrue(copy.stable(NetherWorldgen.G11C_SETTINGS)&&NetherWorldgen.isLayered(copy)&&LowerNetherDecoration.enabled(copy),"G11c codec/lower height contract");
+        h.assertTrue(copy.stable(NetherWorldgen.G11F_SETTINGS)&&NetherWorldgen.isLayered(copy)&&LowerNetherDecoration.enabled(copy),"G11f codec/lower height contract");
         FeatureSorter.buildFeaturesPerStep(List.copyOf(copy.getBiomeSource().possibleBiomes()),b->b.value().getGenerationSettings().features(),true);
         for(var b:copy.getBiomeSource().possibleBiomes()) {
             var key=b.unwrapKey().orElseThrow().location();
             var featureIds=b.value().getGenerationSettings().features().stream().flatMap(HolderSet::stream)
                     .map(f->f.unwrapKey().orElseThrow().location().toString()).toList();
             boolean custom=key.getNamespace().equals("forbidden_hex");
-            h.assertTrue(featureIds.contains("forbidden_hex:nether/g11c_v1/trees")==custom&&featureIds.contains("forbidden_hex:nether/g11c_v1/flora")==custom,"Wrong G11c biome feature scope "+key);
+            h.assertTrue(featureIds.contains("forbidden_hex:nether/g11f_v1/trees")==custom&&featureIds.contains("forbidden_hex:nether/g11f_v1/flora")==custom,"Wrong G11f biome feature scope "+key);
         }
-        for(var b:NetherPatchGameTests.generator(h).getBiomeSource().possibleBiomes())
-            h.assertTrue(b.value().getGenerationSettings().features().stream().flatMap(HolderSet::stream)
-                    .noneMatch(f->f.unwrapKey().orElseThrow().location().getPath().contains("g11c")),"Old G11 biome gained vegetation");
         var registry=h.getLevel().registryAccess().registryOrThrow(Registries.STRUCTURE);
-        var state=NetherPrototypeGameTests.random(h,20261112,NetherWorldgen.G11C_SETTINGS);
-        var oldState=NetherPrototypeGameTests.random(h,20261112,NetherWorldgen.G11_SETTINGS);
-        var old=NetherPatchGameTests.generator(h);var palace=NetherPlanningContext.forG11(copy,state).palace(0,0);
+        var state=NetherPrototypeGameTests.random(h,20261112,NetherWorldgen.G11F_SETTINGS);
+        var g14State=NetherPrototypeGameTests.random(h,20261112,NetherWorldgen.G14_SETTINGS);
+        var g14=NetherPalaceGameTests.generator(h);var palace=NetherPlanningContext.forG11(copy,state).palace(0,0);
         for(var part:palace.partitions()) {
             var cp=new ChunkPos(part.startX() >> 4,part.startZ() >> 4);
             var context=NetherPalaceGameTests.context(h,copy,state,cp,b->true);
-            h.assertTrue(registry.get(new ResourceLocation("forbidden_hex","palace_partition_g11")).findValidGenerationPoint(context).isEmpty(),"Old palace on C");
-            h.assertTrue(registry.get(new ResourceLocation("forbidden_hex","palace_partition_g11c")).findValidGenerationPoint(context).isPresent(),"Missing C palace");
-            h.assertTrue(registry.get(new ResourceLocation("forbidden_hex","palace_partition_g11c")).findValidGenerationPoint(NetherPalaceGameTests.context(h,old,oldState,cp,b->true)).isEmpty(),"C palace on old");
+            h.assertTrue(registry.get(new ResourceLocation("forbidden_hex","palace_partition_g14")).findValidGenerationPoint(context).isEmpty(),"G14 palace on G11f");
+            h.assertTrue(registry.get(new ResourceLocation("forbidden_hex","palace_partition_g11f")).findValidGenerationPoint(context).isPresent(),"Missing G11f palace");
+            h.assertTrue(registry.get(new ResourceLocation("forbidden_hex","palace_partition_g11f")).findValidGenerationPoint(NetherPalaceGameTests.context(h,g14,g14State,cp,b->true)).isEmpty(),"G11f palace on G14");
         }
-        pass(h,"codec; lower128; 13-biome feature sort; old resource opt-out; version12 palace");
+        pass(h,"codec; lower128; 13-biome feature sort; version15/16 palace isolation");
     }
 
     static final class Fixture {
@@ -65,8 +62,8 @@ public final class NetherVegetationGameTests {
         final WorldGenLevel world; boolean flooded,wrongHost; int failAt=-1, calls;
         Fixture(GameTestHelper h,String upper) {
             var reg=h.getLevel().registryAccess().registryOrThrow(Registries.BIOME);
-            var low=reg.getHolderOrThrow(ResourceKey.create(Registries.BIOME,new ResourceLocation("forbidden_hex","nether/g11c_v1/sulfur_rifts")));
-            var high=reg.getHolderOrThrow(ResourceKey.create(Registries.BIOME,new ResourceLocation("forbidden_hex","nether/g11c_v1/"+upper)));
+            var low=reg.getHolderOrThrow(ResourceKey.create(Registries.BIOME,new ResourceLocation("forbidden_hex","nether/g11f_v1/sulfur_rifts")));
+            var high=reg.getHolderOrThrow(ResourceKey.create(Registries.BIOME,new ResourceLocation("forbidden_hex","nether/g11f_v1/"+upper)));
             var nether=h.getLevel().getServer().getLevel(Level.NETHER);
             InvocationHandler handler=(proxy,method,args)->{
                 String name=method.getName();

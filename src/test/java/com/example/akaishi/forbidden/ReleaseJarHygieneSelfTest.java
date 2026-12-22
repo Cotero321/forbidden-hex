@@ -1,5 +1,6 @@
 package com.example.akaishi.forbidden;
 
+import com.google.gson.JsonParser;
 import org.objectweb.asm.AnnotationVisitor;
 import org.objectweb.asm.ClassReader;
 import org.objectweb.asm.ClassVisitor;
@@ -12,6 +13,7 @@ import org.objectweb.asm.Type;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -23,6 +25,8 @@ import java.util.Map;
 import java.util.Set;
 import java.util.jar.JarEntry;
 import java.util.jar.JarFile;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * Standalone ASM bytecode hygiene test for the built release jar:
@@ -40,6 +44,21 @@ public final class ReleaseJarHygieneSelfTest {
             "Lnet/minecraftforge/gametest/GameTestHolder;",
             "Lnet/minecraft/gametest/framework/GameTest;"
     );
+    private static final Pattern FORBIDDEN_LEGACY_WORLDGEN_ENTRY = Pattern.compile(
+            "^data/forbidden_hex/(?:"
+                    + "worldgen/(?:world_preset|noise_settings)/dual_layer_nether_(?:p0|g05|g06|g08|g09|g10|g11_v1|g11b|g11c|g11d|g11e)[^/]*\\.json"
+                    + "|worldgen/(?:structure|structure_set)/(?:palace_partition_g(?:10|11|11c|11d|11e)|t1_passage_g(?:09|11|11c|11d|11e))\\.json"
+                    + "|worldgen/biome/nether/(?:p0_.*|g11(?:c|d|e)?_v1/.*)\\.json"
+                    + "|tags/worldgen/biome/(?:nether_g11(?:c|d|e)?_v1/.*|has_(?:palace_partition|t1_passage)_g(?:09|10|11|11c|11d|11e)\\.json)"
+                    + ")$"
+    );
+    private static final Pattern FORBIDDEN_LEGACY_WORLDGEN_REF = Pattern.compile(
+            "dual_layer_nether_(?:p0|g05|g06|g08|g09|g10|g11_v1|g11b|g11c|g11d|g11e)\\b"
+                    + "|nether/g11(?:c|d|e)?_v1/(?!ceiling|floor|mineral)"
+                    + "|nether_g11(?:c|d|e)?_v1/"
+                    + "|has_(?:palace_partition|t1_passage)_g(?:09|10|11|11c|11d|11e)\\b"
+                    + "|\\bp0_(?:ash_plain|cinder_hills)\\b"
+    );
 
     private ReleaseJarHygieneSelfTest() {
     }
@@ -54,12 +73,34 @@ public final class ReleaseJarHygieneSelfTest {
         Map<String, Set<String>> referencesByClass = new LinkedHashMap<>();
         List<String> violations = new ArrayList<>();
         int totalClasses = 0;
+        int checkedDataJsons = 0;
 
         try (JarFile jar = new JarFile(jarPath.toFile())) {
             Enumeration<JarEntry> entries = jar.entries();
             while (entries.hasMoreElements()) {
                 JarEntry entry = entries.nextElement();
                 String name = entry.getName();
+                if (name.startsWith("data/") && name.endsWith(".json")) {
+                    checkedDataJsons++;
+                    if (FORBIDDEN_LEGACY_WORLDGEN_ENTRY.matcher(name).matches()) {
+                        violations.add("Legacy worldgen data file present in release jar: " + name);
+                    }
+                    try (InputStream in = jar.getInputStream(entry)) {
+                        String text = new String(in.readAllBytes(), StandardCharsets.UTF_8);
+                        if (name.contains("/worldgen/") || name.endsWith("is_nether.json")) {
+                            try {
+                                JsonParser.parseString(text);
+                            } catch (RuntimeException badJson) {
+                                violations.add("Invalid worldgen JSON in release jar: " + name + " (" + badJson.getMessage() + ")");
+                            }
+                        }
+                        Matcher m = FORBIDDEN_LEGACY_WORLDGEN_REF.matcher(text);
+                        if (m.find()) {
+                            violations.add("Dangling legacy worldgen reference in " + name + ": " + m.group());
+                        }
+                    }
+                    continue;
+                }
                 if (!name.endsWith(".class") || !name.startsWith(MOD_PREFIX)) {
                     continue;
                 }
@@ -111,7 +152,8 @@ public final class ReleaseJarHygieneSelfTest {
         }
 
         System.out.println("ReleaseJarHygieneSelfTest: " + jarPath.getFileName() + " verified ("
-                + totalClasses + " mod classes, 0 GameTests, 0 dev probes, 0 dangling references)");
+                + totalClasses + " mod classes, " + checkedDataJsons
+                + " data jsons, 0 GameTests, 0 dev probes, 0 legacy worldgen, 0 dangling references)");
     }
 
     private static Path findReleaseJar(Path libsDir) throws IOException {

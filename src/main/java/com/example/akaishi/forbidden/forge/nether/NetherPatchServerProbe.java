@@ -38,11 +38,8 @@ public final class NetherPatchServerProbe {
         var gen=(NoiseBasedChunkGenerator)level.getChunkSource().getGenerator();
         check(LayeredNetherPatchFeature.supports(gen),"Wrong saved G11 settings/source");
         boolean lowerHeight=LowerNetherDecoration.enabled(gen);
-        boolean transition=gen.stable(NetherWorldgen.G11F_SETTINGS);
-        boolean scrub=transition||gen.stable(NetherWorldgen.G11E_SETTINGS);
-        boolean groundcover=scrub||gen.stable(NetherWorldgen.G11D_SETTINGS);
-        boolean vegetation=groundcover||gen.stable(NetherWorldgen.G11C_SETTINGS);
-        String biomePrefix=transition?"nether/g11f_v1/":scrub?"nether/g11e_v1/":groundcover?"nether/g11d_v1/":vegetation?"nether/g11c_v1/":"nether/g11_v1/";
+        boolean transition=true,scrub=true,groundcover=true,vegetation=true;
+        String biomePrefix="nether/g11f_v1/";
         server.getGameRules().getRule(GameRules.RULE_RANDOMTICKING).set(0,server);
         server.getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING).set(false,server);
         server.getGameRules().getRule(GameRules.RULE_DOFIRETICK).set(false,server);

@@ -21,32 +21,18 @@ ext.devOnlyReleaseExcludes = [
 ]
 
 def clientReviewProfiles = [
-        netherPatchReview    : [dir: 'build/nether-g11-run', save: 'nether_g11', allowCustomSave: true],
-        netherPalaceReview   : [dir: 'build/nether-g10-run', save: 'nether_g10'],
-        palaceFpsProbe       : [dir: 'build/palace-fps-run', save: 'palace_fps'],
-        netherPassageReview  : [dir: 'build/nether-g09-run', save: 'nether_g09'],
-        netherSiteReview     : [dir: 'build/nether-g08-run', save: 'nether_g08'],
-        netherEcologyReview  : [dir: 'build/nether-g06-run', save: 'nether_g06'],
-        netherTerrainReview  : [dir: 'build/nether-g05-run', save: 'nether_g05'],
-        netherP0Review       : [dir: 'build/nether-p0-run', save: 'dual_layer_nether_p0'],
-        netherDefaultReview  : [dir: 'build/nether-default-new-run', save: 'nether_default_new'],
-        netherLifeReview     : [dir: 'build/nether-life-run', save: 'nether_life']
+        netherPatchReview    : [dir: 'build/nether-g11-run', save: 'nether_g11f', allowCustomSave: true],
+        palaceFpsProbe       : [dir: 'build/palace-fps-run', save: 'palace_fps']
 ]
 
 def serverProbeProfiles = [
         netherSettlementProbe        : [prop: 'forbidden_hex.netherSettlementProbe', value: 'true'],
         netherPatchProbe             : [dir: 'build/nether-g11-run', prop: 'forbidden_hex.netherPatchProbe', value: 'true'],
-        netherPalaceProbe            : [dir: 'build/nether-g10-run', prop: 'forbidden_hex.netherPalaceProbe', value: 'true'],
         netherPalaceProbeG14         : [dir: 'build/nether-g14-palace-run', prop: 'forbidden_hex.netherPalaceProbe', value: 'true', extra: ['forbidden_hex.netherPalaceProfile': 'g14']],
         throneSealProbe              : [dir: 'build/nether-g14-seal-run', prop: 'forbidden_hex.throneSealProbe', value: 'true'],
         throneSealKillProbe          : [dir: 'build/nether-g14-seal-kill-run', prop: 'forbidden_hex.throneSealLifecycle', value: 'kill'],
         throneSealRestartProbe       : [dir: 'build/nether-g14-seal-restart-run', prop: 'forbidden_hex.throneSealLifecycle', value: 'restart'],
-        throneSealActiveRestartProbe : [dir: 'build/nether-g14-seal-active-restart-run', prop: 'forbidden_hex.throneSealLifecycle', value: 'active_restart'],
-        netherPassageProbe           : [dir: 'build/nether-g09-run', prop: 'forbidden_hex.netherPassageProbe', value: 'true'],
-        netherSiteProbe              : [dir: 'build/nether-g08-run', prop: 'forbidden_hex.netherSiteProbe', value: 'true'],
-        netherEcologyProbe           : [dir: 'build/nether-g06-run', prop: 'forbidden_hex.netherEcologyProbe', value: 'true'],
-        netherTerrainProbe           : [dir: 'build/nether-g05-run', prop: 'forbidden_hex.netherTerrainProbe', value: 'true'],
-        netherP0Probe                : [dir: 'build/nether-p0-run', prop: 'forbidden_hex.netherP0Probe', value: 'true']
+        throneSealActiveRestartProbe : [dir: 'build/nether-g14-seal-active-restart-run', prop: 'forbidden_hex.throneSealLifecycle', value: 'active_restart']
 ]
 
 ext.configureDevClientRun = { run ->
@@ -89,22 +75,5 @@ ext.configureDevServerRun = { run ->
             run.property cfg.prop, cfg.value
             cfg.extra?.each { k, v -> run.property k, v }
         }
-    }
-
-    if (project.hasProperty('netherDefaultProbe')) {
-        def phase = project.property('netherDefaultProbe').toString()
-        if (!(phase in ['baseline', 'legacy', 'default'])) {
-            throw new GradleException('Unknown Nether default probe phase')
-        }
-        run.workingDirectory project.file(phase == 'default' ? 'build/nether-default-new-run' : 'build/nether-default-legacy-run')
-        run.property 'forbidden_hex.netherDefaultProbe', phase
-    }
-    if (project.hasProperty('netherLifeProbe')) {
-        def phase = project.property('netherLifeProbe').toString()
-        if (!(phase in ['layered', 'legacy'])) {
-            throw new GradleException('Unknown Nether life probe phase')
-        }
-        run.workingDirectory project.file(phase == 'legacy' ? 'build/nether-life-legacy-run' : 'build/nether-life-run')
-        run.property 'forbidden_hex.netherLifeProbe', phase
     }
 }

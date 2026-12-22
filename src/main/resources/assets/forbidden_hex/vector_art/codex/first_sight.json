@@ -1,0 +1,141 @@
+{
+  "format": "UVA1",
+  "version": 1,
+  "viewWidth": 100.0,
+  "viewHeight": 132.0,
+  "bands": 48,
+  "texWidth": 128,
+  "texHeight": 67,
+  "fixed": {
+    "offset": 16.0,
+    "scale": 256.0
+  },
+  "layers": [
+    {
+      "name": "wash_sepia",
+      "base": 0,
+      "nseg": 48,
+      "color": "#29684A2D",
+      "blur": 2.8,
+      "grain": 0.4,
+      "bounds": [
+        13.0,
+        16.0,
+        87.0,
+        118.0
+      ]
+    },
+    {
+      "name": "wash_gold",
+      "base": 252,
+      "nseg": 44,
+      "color": "#38A87E2C",
+      "blur": 2.4,
+      "grain": 0.3,
+      "bounds": [
+        8.0,
+        26.0,
+        58.0,
+        80.0
+      ]
+    },
+    {
+      "name": "wash_violet",
+      "base": 473,
+      "nseg": 48,
+      "color": "#3846205A",
+      "blur": 2.5,
+      "grain": 0.35,
+      "bounds": [
+        62.0,
+        48.0,
+        92.0,
+        107.0
+      ]
+    },
+    {
+      "name": "gold_astrolabe_stroke",
+      "base": 707,
+      "nseg": 582,
+      "color": "#D18A6A2A",
+      "blur": 0.0,
+      "grain": 0.18,
+      "bounds": [
+        12.0,
+        5.764,
+        88.0,
+        122.56
+      ]
+    },
+    {
+      "name": "gold_accents",
+      "base": 2903,
+      "nseg": 82,
+      "color": "#E68A6A2A",
+      "blur": 0.0,
+      "grain": 0.14,
+      "bounds": [
+        10.5,
+        7.6,
+        89.5,
+        121.5
+      ]
+    },
+    {
+      "name": "etching_mid_stroke",
+      "base": 3258,
+      "nseg": 700,
+      "color": "#B82D2118",
+      "blur": 0.0,
+      "grain": 0.24,
+      "bounds": [
+        10.273,
+        24.564,
+        89.728,
+        114.6
+      ]
+    },
+    {
+      "name": "ink_primary",
+      "base": 5896,
+      "nseg": 162,
+      "color": "#F217120E",
+      "blur": 0.0,
+      "grain": 0.18,
+      "bounds": [
+        10.5,
+        18.5,
+        89.5,
+        118.2
+      ]
+    },
+    {
+      "name": "ink_strokes_stroke",
+      "base": 6580,
+      "nseg": 436,
+      "color": "#F217120E",
+      "blur": 0.0,
+      "grain": 0.18,
+      "bounds": [
+        13.633,
+        33.668,
+        77.756,
+        112.857
+      ]
+    },
+    {
+      "name": "accent_venom",
+      "base": 8199,
+      "nseg": 78,
+      "color": "#EB4D1E5E",
+      "blur": 0.0,
+      "grain": 0.16,
+      "bounds": [
+        72.6,
+        56.85,
+        82.53,
+        101.45
+      ]
+    }
+  ]
+}

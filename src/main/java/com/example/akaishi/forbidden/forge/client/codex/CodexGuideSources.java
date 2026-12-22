@@ -19,13 +19,30 @@ final class CodexGuideSources {
             case "forbidden_codex", "words" -> fragments(pages, chapter.equals("words") ? 1 : 2);
             case "sanity" -> mob(pages, "glow_squid", EntityType.GLOW_SQUID, 2,
                     loot("minecraft:glow_ink_sac", "1–3", looting(0, 1)));
+            case "shadows" -> mob(pages, "shadow", "shadow", 1);
             case "withered_beasts" -> withered(pages);
+            case "ash_fauna" -> ashFauna(pages);
+            case "ember_wildlife" -> emberWildlife(pages);
+            case "ember_harbor" -> mob(pages, "lost_towner", "lost_towner", 1);
             case "withered_remnant" -> {
                 trades(pages);
                 mob(pages, "withered_remnant", "withered_remnant", 2);
+                mob(pages, "remnant_walker", "remnant_walker", 2,
+                        loot("minecraft:rotten_flesh", "0–2", null),
+                        loot("forbidden_hex:forbidden_hex_remnant_old_token", "1",
+                                label("kill_chance", "Player kill · %s", "玩家击杀 · %s", "25%")));
+                mob(pages, "remnant_skeleton", "remnant_skeleton", 2,
+                        loot("minecraft:bone", "0–2", null),
+                        loot("minecraft:arrow", "0–2", null),
+                        loot("forbidden_hex:forbidden_hex_remnant_old_token", "1",
+                                label("kill_chance", "Player kill · %s", "玩家击杀 · %s", "25%")));
                 spirit(pages);
             }
-            case "incineration" -> spirit(pages);
+            case "incineration" -> {
+                spirit(pages);
+                mob(pages, "incineration_thrall", "incineration_thrall", 2,
+                        loot("minecraft:blaze_powder", "0–1", null));
+            }
             case "agaitolos", "ember_court" -> mob(pages, "throne_hall_victory", "agaitolos", 3,
                     loot("forbidden_hex:agaitolos_crown_fragment", "1",
                             label("throne_reward", "After victory, collect at the original throne",
@@ -84,8 +101,12 @@ final class CodexGuideSources {
         mob(pages, "withered_pig", "withered_pig", 1,
                 loot("minecraft:porkchop", "1–3", looting(0, 1)),
                 loot("minecraft:cooked_porkchop", "1–3", burning()));
-        mob(pages, "withered_sheep", "withered_sheep", 1);
-        mob(pages, "withered_hoglin", "withered_hoglin", 2);
+        mob(pages, "withered_sheep", "withered_sheep", 1,
+                loot("forbidden_hex:withered_mutton", "1–2", looting(0, 1)),
+                loot("forbidden_hex:ember_wool", "1", label("unsheared", "When unsheared", "未剪毛时掉落")));
+        mob(pages, "withered_hoglin", "withered_hoglin", 2,
+                loot("forbidden_hex:withered_hoglin_rib", "2–4", looting(0, 1)),
+                loot("minecraft:leather", "0–1", looting(0, 1)));
         mob(pages, "withered_zoglin", "withered_zoglin", 2);
         mob(pages, "withered_zombified_piglin", "withered_zombified_piglin", 2,
                 loot("minecraft:rotten_flesh", "0–2", looting(0, 1)));
@@ -97,6 +118,39 @@ final class CodexGuideSources {
         source(pages, "withered_sheep_shearing", 1, Component.translatable("entity.forbidden_hex.withered_sheep"),
                 dropsTitle("collection", "Collection", "采集"), label("shearing", "Use shears on an unsheared adult", "用剪刀剪取成年个体的羊毛"),
                 loot("minecraft:white_wool", "1–3", label("coat_color", "Matches coat color", "颜色随毛色")));
+    }
+
+    private static void ashFauna(List<Reference> pages) {
+        mob(pages, "graytail_rock_rat", "graytail_rock_rat", 1);
+        mob(pages, "cinder_feather_crow", "cinder_feather_crow", 1);
+        mob(pages, "gray_crow", "gray_crow", 1);
+        mob(pages, "ember_moth", "ember_moth", 2);
+        mob(pages, "ash_beetle", "ash_beetle", 2);
+        mob(pages, "gray_mane_hunter", "gray_mane_hunter", 3);
+        mob(pages, "obsidian_ambush_lizard", "obsidian_ambush_lizard", 3);
+    }
+
+    private static void emberWildlife(List<Reference> pages) {
+        mob(pages, "ash_deer", "ash_deer", 1);
+        mob(pages, "sinking_ray", "sinking_ray", 1);
+        mob(pages, "crystal_crab", "crystal_crab", 1,
+                loot("forbidden_hex:magic_stone_cluster", "1",
+                        label("crab_shears", "Use shears when mature", "晶簇长成后用剪刀采收")));
+        mob(pages, "lava_whale", "lava_whale", 1);
+        mob(pages, "scorch_lizard", "scorch_lizard", 2);
+        mob(pages, "moltspine", "moltspine", 2);
+        mob(pages, "ember_hound", "ember_hound", 2,
+                loot("forbidden_hex:forbidden_hex_magic_stone", "1",
+                        label("red_moon_hound", "Player kill of a Red Moon Hound", "赤月当空时玩家击杀赤月烬魇猎犬")));
+        mob(pages, "lightless", "lightless", 2);
+        mob(pages, "obsidian_colossus", "obsidian_colossus", 2,
+                loot("minecraft:obsidian", "1–2", null),
+                loot("forbidden_hex:raw_ember_iron", "1",
+                        label("kill_chance", "Player kill · %s", "玩家击杀 · %s", "25%")));
+        mob(pages, "warped_fiend", "warped_fiend", 2,
+                loot("minecraft:warped_roots", "0–2", null),
+                loot("forbidden_hex:forbidden_hex_duskroot_spore_sac", "1",
+                        label("kill_chance", "Player kill · %s", "玩家击杀 · %s", "35%")));
     }
 
     private static void wither(List<Reference> pages, int stage) {
@@ -229,16 +283,16 @@ final class CodexGuideSources {
         var data = new MobDrop(id(source), type, valid(drops));
         pages.add(new Reference(new Key(Kind.DROP, id(source)), stage, (page, world) -> {
             Component heading = source.equals("throne_hall_victory") ? dropsTitle("encounter", "Encounter reward", "遭遇奖励")
+                    : data.drops().isEmpty() ? dropsTitle("mob_specimen", "Creature specimen", "生物图鉴")
                     : dropsTitle("mob_drop", "Mob drops", "生物掉落");
             title(page, heading, type.getDescription());
             var visible = data.visibleDrops();
             drawDrops(page, visible);
-            if (!visible.isEmpty()) {
-                note(page, label("drop_projection", "Press %s to project", "按 %s 观看投影",
-                        CodexBookKeys.PROJECTION.getTranslatedKeyMessage()), 120);
-            } else if (data.drops().isEmpty()) {
+            if (visible.isEmpty() && data.drops().isEmpty()) {
                 note(page, label("empty_table", "No species-specific drops", "无物种专属掉落"), 68);
             }
+            note(page, label("drop_projection", "Press %s to project", "按 %s 观看投影",
+                    CodexBookKeys.PROJECTION.getTranslatedKeyMessage()), 120);
         }, data));
     }
 

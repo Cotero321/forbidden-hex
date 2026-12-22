@@ -1,0 +1,169 @@
+{
+  "format": "UVA1",
+  "version": 1,
+  "viewWidth": 100.0,
+  "viewHeight": 132.0,
+  "bands": 48,
+  "texWidth": 128,
+  "texHeight": 39,
+  "fixed": {
+    "offset": 16.0,
+    "scale": 256.0
+  },
+  "layers": [
+    {
+      "name": "wash_sepia",
+      "base": 0,
+      "nseg": 24,
+      "color": "#2963472B",
+      "blur": 2.8,
+      "grain": 0.4,
+      "bounds": [
+        10.0,
+        16.0,
+        90.0,
+        112.0
+      ]
+    },
+    {
+      "name": "wash_sinking_ray",
+      "base": 167,
+      "nseg": 24,
+      "color": "#40235B6B",
+      "blur": 2.3,
+      "grain": 0.3,
+      "bounds": [
+        22.0,
+        20.0,
+        78.0,
+        48.0
+      ]
+    },
+    {
+      "name": "wash_crystal_violet",
+      "base": 310,
+      "nseg": 40,
+      "color": "#3D54276E",
+      "blur": 2.2,
+      "grain": 0.3,
+      "bounds": [
+        17.0,
+        56.0,
+        86.0,
+        114.0
+      ]
+    },
+    {
+      "name": "wash_lava_whale",
+      "base": 517,
+      "nseg": 24,
+      "color": "#3D8C2A20",
+      "blur": 2.2,
+      "grain": 0.3,
+      "bounds": [
+        46.0,
+        96.0,
+        86.0,
+        114.0
+      ]
+    },
+    {
+      "name": "gold_plate_stroke",
+      "base": 657,
+      "nseg": 584,
+      "color": "#D18A6A2A",
+      "blur": 0.0,
+      "grain": 0.18,
+      "bounds": [
+        11.239,
+        15.74,
+        88.761,
+        120.26
+      ]
+    },
+    {
+      "name": "gold_accents",
+      "base": 2841,
+      "nseg": 20,
+      "color": "#E68A6A2A",
+      "blur": 0.0,
+      "grain": 0.14,
+      "bounds": [
+        10.6,
+        9.5,
+        89.4,
+        121.4
+      ]
+    },
+    {
+      "name": "etching_mid_stroke",
+      "base": 2965,
+      "nseg": 176,
+      "color": "#B22B2017",
+      "blur": 0.0,
+      "grain": 0.24,
+      "bounds": [
+        15.952,
+        34.83,
+        86.07,
+        116.436
+      ]
+    },
+    {
+      "name": "ink_primary",
+      "base": 3644,
+      "nseg": 59,
+      "color": "#F216110D",
+      "blur": 0.0,
+      "grain": 0.18,
+      "bounds": [
+        20.0,
+        22.0,
+        89.0,
+        110.5
+      ]
+    },
+    {
+      "name": "ink_strokes_stroke",
+      "base": 3929,
+      "nseg": 182,
+      "color": "#F216110D",
+      "blur": 0.0,
+      "grain": 0.18,
+      "bounds": [
+        20.697,
+        59.951,
+        86.148,
+        103.694
+      ]
+    },
+    {
+      "name": "accent_ray_teal",
+      "base": 4643,
+      "nseg": 52,
+      "color": "#E62A6B78",
+      "blur": 0.0,
+      "grain": 0.14,
+      "bounds": [
+        26.988,
+        28.432,
+        73.012,
+        31.899
+      ]
+    },
+    {
+      "name": "accent_crab_crystals",
+      "base": 4876,
+      "nseg": 12,
+      "color": "#EB683088",
+      "blur": 0.0,
+      "grain": 0.14,
+      "bounds": [
+        24.5,
+        61.8,
+        78.6,
+        104.6
+      ]
+    }
+  ]
+}

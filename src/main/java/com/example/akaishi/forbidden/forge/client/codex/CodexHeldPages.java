@@ -7,6 +7,8 @@ import com.example.akaishi.forbidden.forge.client.codex.CodexHeldIndex.Entry;
 import com.example.akaishi.forbidden.forge.client.codex.CodexHeldIndex.State;
 import com.example.akaishi.forbidden.forge.client.codex.CodexHeldNav.Level;
 import com.example.akaishi.forbidden.forge.client.codex.CodexHeldNav.View;
+import com.example.akaishi.forbidden.visual.api.client.art.VectorArtAsset;
+import com.example.akaishi.forbidden.visual.api.client.art.VectorArtAssets;
 import com.example.akaishi.forbidden.visual.api.client.text.VectorFont;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.StringSplitter;
@@ -69,10 +71,33 @@ final class CodexHeldPages {
     private static final float TOP_Y = 8;
     private static final float VECTOR_EM = 8f;
 
+    private enum LineKind { TEXT, GAP, PLATE, INLINE_ART, RESERVED }
+
     private record BodyKey(ResourceLocation node, int stage, int visibleStages) {}
-    private record BodyLine(FormattedCharSequence text, boolean obscure, boolean story, int stage, int paragraph,
-                            ResourceLocation link) {
-        private static final BodyLine GAP = new BodyLine(FormattedCharSequence.EMPTY, false, false, 0, -1, null);
+    private record BodyLine(LineKind kind, FormattedCharSequence text, boolean obscure, boolean story, int stage,
+                            int paragraph, ResourceLocation link, ResourceLocation artId, String artCaption,
+                            float artHeight) {
+        private static final BodyLine GAP = new BodyLine(LineKind.GAP, FormattedCharSequence.EMPTY, false, false, 0, -1,
+                null, null, "", 0f);
+        private static final BodyLine RESERVED = new BodyLine(LineKind.RESERVED, FormattedCharSequence.EMPTY, false, false,
+                0, -1, null, null, "", 0f);
+
+        static BodyLine text(FormattedCharSequence text, boolean obscure, boolean story, int stage, int paragraph,
+                             ResourceLocation link) {
+            return new BodyLine(LineKind.TEXT, text, obscure, story, stage, paragraph, link, null, "", 0f);
+        }
+
+        static BodyLine plate(ResourceLocation artId, String caption, boolean obscure, boolean story, int stage,
+                              int paragraph) {
+            return new BodyLine(LineKind.PLATE, FormattedCharSequence.EMPTY, obscure, story, stage, paragraph, null,
+                    artId, caption == null ? "" : caption, 0f);
+        }
+
+        static BodyLine inlineArt(ResourceLocation artId, float height, boolean obscure, boolean story, int stage,
+                                  int paragraph) {
+            return new BodyLine(LineKind.INLINE_ART, FormattedCharSequence.EMPTY, obscure, story, stage, paragraph, null,
+                    artId, "", height);
+        }
     }
     private static final Map<BodyKey, List<BodyLine>> LINES = new HashMap<>();
     private static final Map<BodyKey, List<ItemStack>> APPENDICES = new HashMap<>();
@@ -329,6 +354,35 @@ final class CodexHeldPages {
             Matrix4f on = segment((x0 + x1) / 2);
             if (on != null) vector.rect(on, x0, y0, x1, y1, argb);
         }
+
+        /** Dedicated vector art placement (aspect-preserving, auto-split across the 3D turning-page fold). */
+        void art(ResourceLocation id, float x, float y, float width, float height, int tintArgb, float extraBlur) {
+            if (vector == null || id == null || width <= 0 || height <= 0) return;
+            VectorArtAsset asset = VectorArtAssets.get(id);
+            if (asset == null) return;
+            float aspect = asset.aspect();
+            float drawW = Math.min(width, height * aspect);
+            float drawH = drawW / aspect;
+            float left = x + (width - drawW) * 0.5f;
+            float top = y + (height - drawH) * 0.5f;
+            drawArtMapped(id, left, top, left + drawW, top + drawH,
+                    0f, 0f, asset.viewWidth(), asset.viewHeight(), tintArgb, extraBlur);
+        }
+
+        private void drawArtMapped(ResourceLocation id, float x0, float y0, float x1, float y1,
+                                   float u0, float v0, float u1, float v1, int tintArgb, float extraBlur) {
+            if (tip != null && x0 < foldU && x1 > foldU) {
+                float t = (foldU - x0) / (x1 - x0);
+                float uFold = u0 + (u1 - u0) * t;
+                drawArtMapped(id, x0, y0, foldU, y1, u0, v0, uFold, v1, tintArgb, extraBlur);
+                x0 = foldU;
+                u0 = uFold;
+            }
+            Matrix4f on = segment((x0 + x1) * 0.5f);
+            if (on != null) {
+                vector.art(on, id, x0, y0, x1, y1, u0, v0, u1, v1, tintArgb, extraBlur);
+            }
+        }
     }
 
     // ===== 分发 =====
@@ -485,7 +539,8 @@ final class CodexHeldPages {
         int to = Math.min(lines.size(), first + (spread * 2 + 1) * rest);
         for (int i = from; i < to; i++) {
             BodyLine line = lines.get(i);
-            if (line.text() != FormattedCharSequence.EMPTY && !line.obscure() && (i < clear || line.story())) return true;
+            if ((line.kind() == LineKind.TEXT || line.kind() == LineKind.PLATE || line.kind() == LineKind.INLINE_ART)
+                    && !line.obscure() && (i < clear || line.story())) return true;
         }
         return false;
     }
@@ -540,14 +595,21 @@ final class CodexHeldPages {
             for (int stage = 0; stage < Math.max(1, visible); stage++) {
                 var paragraphs = stages.get(stage);
                 for (int paragraph = 0; paragraph < paragraphs.size(); paragraph++) {
-                    boolean story = stage == 0 && paragraph == 0;
-                    if (visible == 0 && !story) break;
                     var text = paragraphs.get(paragraph);
+                    boolean story = stage == 0 && paragraph == 0;
+                    ResourceLocation plateArt = text.plateArt();
+                    if (visible == 0 && !story && plateArt == null) continue;
                     if (text.condition().equals("link")) continue;
                     var visibility = text.visibility();
                     if (visibility == CodexGuideText.Visibility.HIDDEN) continue;
-                    appendParagraph(font, lines, text.text(), visibility == CodexGuideText.Visibility.OBSCURED,
-                            story, stage + 1, paragraph, text.link());
+                    boolean obscure = visibility == CodexGuideText.Visibility.OBSCURED || (visible == 0 && !story);
+                    if (plateArt != null) {
+                        appendPlate(lines, plateArt, text.text(), obscure, stage == 0 && visible > 0, stage + 1, paragraph);
+                    } else if (text.inlineArt() != null) {
+                        appendInlineArt(lines, text.inlineArt(), text.inlineArtHeight(), obscure, story, stage + 1, paragraph);
+                    } else {
+                        appendParagraph(font, lines, text.text(), obscure, story, stage + 1, paragraph, text.link());
+                    }
                 }
             }
             // Keep related reading after the available instructions, so links do not split consecutive steps.
@@ -594,7 +656,45 @@ final class CodexHeldPages {
                 lines.add(BodyLine.GAP);
             }
         }
-        for (var line : wrapped) lines.add(new BodyLine(line, obscure, story, stage, paragraph, link));
+        for (var line : wrapped) lines.add(BodyLine.text(line, obscure, story, stage, paragraph, link));
+    }
+
+    private static void appendPlate(List<BodyLine> lines, ResourceLocation artId, String caption, boolean obscure,
+                                    boolean story, int stage, int paragraph) {
+        if (!lines.isEmpty() && !atPageBoundary(lines.size())) {
+            int pad = remainingLines(lines.size());
+            for (int i = 0; i < pad; i++) lines.add(BodyLine.GAP);
+        }
+        int capacity = lines.isEmpty() ? firstCapacity() : restCapacity();
+        lines.add(BodyLine.plate(artId, caption, obscure, story, stage, paragraph));
+        for (int i = 1; i < capacity; i++) lines.add(BodyLine.RESERVED);
+    }
+
+    private static void appendInlineArt(List<BodyLine> lines, ResourceLocation artId, float height, boolean obscure,
+                                        boolean story, int stage, int paragraph) {
+        int rows = Math.max(2, (int) Math.ceil(height / STEP));
+        int available = remainingLines(lines.size());
+        if (!lines.isEmpty() && !atPageBoundary(lines.size())) {
+            if (available < rows) {
+                for (int i = 0; i < available; i++) lines.add(BodyLine.GAP);
+            } else {
+                lines.add(BodyLine.GAP);
+                available--;
+                if (available < rows) {
+                    for (int i = 0; i < available; i++) lines.add(BodyLine.GAP);
+                }
+            }
+        }
+        int capacity = lines.size() < firstCapacity() ? firstCapacity() : restCapacity();
+        int fitRows = Math.min(rows, capacity);
+        lines.add(BodyLine.inlineArt(artId, fitRows * STEP, obscure, story, stage, paragraph));
+        for (int i = 1; i < fitRows; i++) lines.add(BodyLine.RESERVED);
+    }
+
+    private static boolean atPageBoundary(int position) {
+        int first = firstCapacity();
+        if (position == 0 || position == first) return true;
+        return position > first && (position - first) % restCapacity() == 0;
     }
 
     private static int remainingLines(int position) {
@@ -646,8 +746,23 @@ final class CodexHeldPages {
         }
         var stages = CodexGuideText.stages(e.node().id());
         int clear = clearLines(e, lines.size());
+        if (from < lines.size() && lines.get(from).kind() == LineKind.PLATE) {
+            drawPlatePage(p, e, lines.get(from), index, from < clear || lines.get(from).story());
+            return;
+        }
         for (int i = from; i < Math.min(lines.size(), from + count); i++) {
             BodyLine line = lines.get(i);
+            if (line.kind() == LineKind.GAP || line.kind() == LineKind.RESERVED) {
+                y += STEP;
+                continue;
+            }
+            if (line.kind() == LineKind.INLINE_ART) {
+                boolean clearArt = (i < clear || line.story()) && !line.obscure();
+                p.art(line.artId(), MARGIN, y + 1f, W - 2 * MARGIN, line.artHeight() - 2f,
+                        clearArt ? 0xFFFFFFFF : 0xC8D8C8E0, clearArt ? 0f : 1.6f);
+                y += STEP;
+                continue;
+            }
             FormattedCharSequence seq = line.text();
             if (seq == FormattedCharSequence.EMPTY) {
                 y += STEP;
@@ -694,6 +809,43 @@ final class CodexHeldPages {
                 p.center(Component.translatable(KEY + "nav.more_progress"), endY, 0.48f, INK);
             } else {
                 p.center(Component.literal("— ◆ —"), endY, endScale, GOLD);
+            }
+        }
+        p.center(Component.translatable(KEY + "page", index + 1), FOOT, 0.5f, INK);
+    }
+
+    private static void drawPlatePage(Page p, Entry e, BodyLine plate, int index, boolean unlocked) {
+        boolean clearArt = unlocked && !plate.obscure();
+        int outerGold = 0xD98A6A2A;
+        int innerGold = 0x738A6A2A;
+        float tOuter = 0.38f;
+        float tInner = 0.24f;
+        // Double antique-gold etching frame
+        p.box(4.2f, 6.2f, 75.8f, 6.2f + tOuter, outerGold);
+        p.box(4.2f, 100.8f - tOuter, 75.8f, 100.8f, outerGold);
+        p.box(4.2f, 6.2f, 4.2f + tOuter, 100.8f, outerGold);
+        p.box(75.8f - tOuter, 6.2f, 75.8f, 100.8f, outerGold);
+        p.box(5.6f, 7.6f, 74.4f, 7.6f + tInner, innerGold);
+        p.box(5.6f, 99.4f - tInner, 74.4f, 99.4f, innerGold);
+        p.box(5.6f, 7.6f, 5.6f + tInner, 99.4f, innerGold);
+        p.box(74.4f - tInner, 7.6f, 74.4f, 99.4f, innerGold);
+        // Corner gold square clasps
+        p.box(3.8f, 5.8f, 5.1f, 7.1f, outerGold);
+        p.box(74.9f, 5.8f, 76.2f, 7.1f, outerGold);
+        p.box(3.8f, 99.9f, 5.1f, 101.2f, outerGold);
+        p.box(74.9f, 99.9f, 76.2f, 101.2f, outerGold);
+
+        p.art(plate.artId(), 7.0f, 10.0f, 66.0f, 88.0f,
+                clearArt ? 0xFFFFFFFF : 0xC4D0C2DC, clearArt ? 0f : 1.75f);
+
+        rule(p, 102.0f);
+        if (!plate.artCaption().isBlank()) {
+            if (clearArt) {
+                p.wrap(Component.literal(plate.artCaption()), MARGIN, 109.5f, W - 2 * MARGIN, BOTTOM,
+                        0.55f, 6.2f, INK, true);
+            } else {
+                CodexHeldInk.line(p, e.node().id().hashCode() * 97L + index, 14f, 111.5f, W - 28f,
+                        0.55f, BLUR_INK, CodexHeldInk.Depth.BLUR);
             }
         }
         p.center(Component.translatable(KEY + "page", index + 1), FOOT, 0.5f, INK);

@@ -44,38 +44,36 @@ public final class NetherTransitionIntegrationGameTests {
                     && features.indexOf("forbidden_hex:nether/g11f_v1/outcrop") < features.indexOf("forbidden_hex:nether/g11f_v1/groundcover")
                     && features.indexOf("forbidden_hex:nether/g11f_v1/scrub") > features.indexOf("forbidden_hex:nether/g11f_v1/flora"), "F feature order " + id);
         }
-        var old = (NoiseBasedChunkGenerator) NetherPrototypeGameTests.preset(h,
-                new ResourceLocation("forbidden_hex", "worldgen/world_preset/dual_layer_nether_g11e_v1.json"))
+        var g14 = (NoiseBasedChunkGenerator) NetherPrototypeGameTests.preset(h,
+                new ResourceLocation("forbidden_hex", "worldgen/world_preset/dual_layer_nether_g14_v1.json"))
                 .createWorldDimensions().get(LevelStem.NETHER).orElseThrow().generator();
-        h.assertTrue(old.stable(NetherWorldgen.G11E_SETTINGS) && !old.stable(NetherWorldgen.G11F_SETTINGS), "Saved E preset identity lost");
-        for (var biome : old.getBiomeSource().possibleBiomes()) h.assertTrue(biome.value().getGenerationSettings().features()
-                .stream().flatMap(HolderSet::stream).noneMatch(f -> f.unwrapKey().orElseThrow().location().getPath().contains("g11f")), "E acquired F features");
+        h.assertTrue(g14.stable(NetherWorldgen.G14_SETTINGS) && !g14.stable(NetherWorldgen.G11F_SETTINGS), "G14 preset identity lost");
         var registry = h.getLevel().registryAccess().registryOrThrow(Registries.STRUCTURE);
         var state = NetherPrototypeGameTests.random(h, 20261112, NetherWorldgen.G11F_SETTINGS);
-        var oldState = NetherPrototypeGameTests.random(h, 20261112, NetherWorldgen.G11E_SETTINGS);
+        var g14State = NetherPrototypeGameTests.random(h, 20261112, NetherWorldgen.G14_SETTINGS);
         var palace = NetherPlanningContext.forG11(copy, state).palace(0, 0);
         for (var part : palace.partitions()) {
             var cp = new ChunkPos(part.startX() >> 4, part.startZ() >> 4);
             var ctx = NetherPalaceGameTests.context(h, copy, state, cp, b -> true);
             h.assertTrue(registry.get(new ResourceLocation("forbidden_hex", "palace_partition_g11f"))
                     .findValidGenerationPoint(ctx).isPresent(), "F palace partition missing");
-            h.assertTrue(registry.get(new ResourceLocation("forbidden_hex", "palace_partition_g11e"))
-                    .findValidGenerationPoint(ctx).isEmpty(), "E palace duplicated in F");
+            h.assertTrue(registry.get(new ResourceLocation("forbidden_hex", "palace_partition_g14"))
+                    .findValidGenerationPoint(ctx).isEmpty(), "G14 palace duplicated in F");
             h.assertTrue(registry.get(new ResourceLocation("forbidden_hex", "palace_partition_g11f"))
-                    .findValidGenerationPoint(NetherPalaceGameTests.context(h, old, oldState, cp, b -> true)).isEmpty(), "F palace leaked into E");
+                    .findValidGenerationPoint(NetherPalaceGameTests.context(h, g14, g14State, cp, b -> true)).isEmpty(), "F palace leaked into G14");
         }
         var t1 = (T1PassageStructure) registry.get(new ResourceLocation("forbidden_hex", "t1_passage_g11f"));
         var encodedT1 = T1PassageStructure.CODEC.encodeStart(ops, t1).getOrThrow(false, m -> { }).getAsJsonObject();
         h.assertTrue(encodedT1.get("generation_version").getAsInt() == 15, "F passage version not15");
         var ctx = NetherPalaceGameTests.context(h, copy, state, new ChunkPos(0, 0), b -> true);
-        h.assertTrue(registry.get(new ResourceLocation("forbidden_hex", "t1_passage_g11e"))
-                .findValidGenerationPoint(ctx).isEmpty(), "E passage duplicated in F");
-        h.assertTrue(t1.findValidGenerationPoint(NetherPalaceGameTests.context(h, old, oldState,
-                new ChunkPos(0, 0), b -> true)).isEmpty(), "F passage leaked into E");
+        h.assertTrue(registry.get(new ResourceLocation("forbidden_hex", "t1_passage_g14"))
+                .findValidGenerationPoint(ctx).isEmpty(), "G14 passage duplicated in F");
+        h.assertTrue(t1.findValidGenerationPoint(NetherPalaceGameTests.context(h, g14, g14State,
+                new ChunkPos(0, 0), b -> true)).isEmpty(), "F passage leaked into G14");
         // Calling selection on the accepted F profile must pass the version gate even if this region has no valid terrain site.
         h.assertTrue(t1.selection(ctx).rejected() != null, "F passage selection unavailable");
         org.slf4j.LoggerFactory.getLogger(NetherTransitionIntegrationGameTests.class)
-                .info("NETHER_G11F_GAME_PASS F default/codec/feature order, E opt-out,16 palace partitions/version15 passage gates");
+                .info("NETHER_G11F_GAME_PASS F default/codec/feature order, G14 isolation, 16 palace partitions/version15 passage gates");
         h.succeed();
     }
 }

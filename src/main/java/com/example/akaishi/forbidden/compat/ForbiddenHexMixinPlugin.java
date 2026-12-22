@@ -86,6 +86,7 @@ public final class ForbiddenHexMixinPlugin implements IMixinConfigPlugin {
 
     private MixinCompatConfig config = MixinCompatConfig.defaults();
     private Set<String> loadedModIds = Set.of();
+    private boolean silentLogging;
 
     private static Map<String, Group> buildClassification() {
         Map<String, Group> map = new LinkedHashMap<>();
@@ -261,6 +262,7 @@ public final class ForbiddenHexMixinPlugin implements IMixinConfigPlugin {
     void configureForTest(MixinCompatConfig config, Set<String> loadedModIds) {
         this.config = config == null ? MixinCompatConfig.defaults() : config;
         this.loadedModIds = loadedModIds == null ? Set.of() : Set.copyOf(loadedModIds);
+        this.silentLogging = true;
     }
 
     @Override
@@ -306,7 +308,10 @@ public final class ForbiddenHexMixinPlugin implements IMixinConfigPlugin {
         return null;
     }
 
-    private static void logSkipped(String rel, Group group, MixinCompatConfig.Decision decision, String conflictMod) {
+    private void logSkipped(String rel, Group group, MixinCompatConfig.Decision decision, String conflictMod) {
+        if (silentLogging) {
+            return;
+        }
         try {
             var logger = MixinService.getService().getLogger("forbidden_hex");
             switch (decision) {

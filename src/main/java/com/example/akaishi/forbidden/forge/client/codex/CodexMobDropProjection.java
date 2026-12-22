@@ -85,13 +85,14 @@ final class CodexMobDropProjection {
     /** Page rows are already ordered and knowledge-filtered. Requery them even when the reader stands still. */
     boolean refresh(ClientLevel level, List<MobDrop> sources) {
         int rows = 0;
-        for (MobDrop source : sources) rows += source.drops().size();
+        for (MobDrop source : sources) rows += Math.max(1, source.drops().size());
         if (rows == 0) return false;
         long age = Math.max(0, level.getGameTime() - started);
         int index = (int) (age / TICKS_PER_DROP % rows);
         for (MobDrop source : sources) {
-            if (index >= source.drops().size()) {
-                index -= source.drops().size();
+            int span = Math.max(1, source.drops().size());
+            if (index >= span) {
+                index -= span;
                 continue;
             }
             if (specimen == null || specimen.getType() != source.entity()) {
@@ -101,6 +102,11 @@ final class CodexMobDropProjection {
                 specimen = living;
             }
             specimen.tickCount = (int) Math.min(age, Integer.MAX_VALUE);
+            if (source.drops().isEmpty()) {
+                drop = null;
+                item = ItemStack.EMPTY;
+                return true;
+            }
             Drop next = source.drops().get(index);
             if (next != drop) {
                 drop = next;
@@ -122,14 +128,16 @@ final class CodexMobDropProjection {
     void draw(PoseStack poses, Vec3 camera, float partialTick,
             VisualRenderGraph.PassContext<VisualPipelineFrame> pass) {
         float age = specimen.tickCount + partialTick;
+        boolean hasDrop = drop != null && !item.isEmpty();
+        float specimenX = hasDrop ? -0.54f : 0f;
         poses.pushPose();
         try {
             poses.translate(anchor.x - camera.x, anchor.y - camera.y, anchor.z - camera.z);
             poses.mulPose(Axis.YP.rotationDegrees(facing));
             poses.scale(displayScale, displayScale, displayScale);
-            drawSpecimen(poses, partialTick, pass);
-            drawDrop(poses, age);
-            poses.translate(-0.54, 1.64, 0.06);
+            drawSpecimen(poses, specimenX, partialTick, pass);
+            if (hasDrop) drawDrop(poses, age);
+            poses.translate(specimenX, 1.64, 0.06);
             poses.scale(0.0105f, -0.0105f, 0.0105f);
             caption(Minecraft.getInstance().font, poses, specimen.getType().getDescription(), 0, 0xFFE0F5FF);
         } finally {
@@ -138,11 +146,11 @@ final class CodexMobDropProjection {
         }
     }
 
-    private void drawSpecimen(PoseStack poses, float partialTick,
+    private void drawSpecimen(PoseStack poses, float offsetX, float partialTick,
             VisualRenderGraph.PassContext<VisualPipelineFrame> pass) {
         poses.pushPose();
         try {
-            poses.translate(-0.54, 0, 0);
+            poses.translate(offsetX, 0, 0);
             poses.mulPose(Axis.YP.rotationDegrees(20));
             float scale = Math.min(1.0f, Math.min(1.15f / specimen.getBbWidth(), 1.4f / specimen.getBbHeight()));
             poses.pushPose();

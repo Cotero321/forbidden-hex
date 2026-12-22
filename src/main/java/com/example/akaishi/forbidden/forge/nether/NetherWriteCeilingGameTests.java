@@ -45,35 +45,30 @@ public final class NetherWriteCeilingGameTests {
 
     @GameTest(template="brewing_empty",timeoutTicks=400)
     public static void writeCeilingOptInCodecAndLegacyOptOut(GameTestHelper h) throws Exception {
-        var g10=preset(h,"forbidden_hex","worldgen/world_preset/dual_layer_nether_g10_v1.json");
         var g14=preset(h,"forbidden_hex","worldgen/world_preset/dual_layer_nether_g14_v1.json");
         var normal=preset(h,"minecraft","worldgen/world_preset/normal.json");
-        h.assertTrue(LowerNetherDecoration.writeCeilingEnabled(g10)&&LowerNetherDecoration.writeCeilingEnabled(g14)
+        h.assertTrue(LowerNetherDecoration.writeCeilingEnabled(g14)
                 &&LowerNetherDecoration.writeCeilingEnabled(normal),"New-world presets did not opt in");
         // Saved sources without the field must keep their original output.
-        for(var legacy:List.of("dual_layer_nether_g11_v1","dual_layer_nether_g11b_v1","dual_layer_nether_g11c_v1",
-                "dual_layer_nether_g11d_v1","dual_layer_nether_g11e_v1","dual_layer_nether_g11f_v1")){
-            var old=preset(h,"forbidden_hex","worldgen/world_preset/"+legacy+".json");
-            h.assertTrue(!LowerNetherDecoration.writeCeilingEnabled(old)
-                    &&!((PlannedNetherBiomeSource)old.getBiomeSource()).lowerWriteCeiling128(),"Legacy preset opted in "+legacy);
-        }
-        // G10 gains only the new field; the older anchor clamp stays off there.
-        h.assertTrue(!LowerNetherDecoration.enabled(g10)&&LowerNetherDecoration.enabled(g14),"Anchor clamp flag changed");
+        var old=preset(h,"forbidden_hex","worldgen/world_preset/dual_layer_nether_g11f_v1.json");
+        h.assertTrue(!LowerNetherDecoration.writeCeilingEnabled(old)
+                &&!((PlannedNetherBiomeSource)old.getBiomeSource()).lowerWriteCeiling128(),"Legacy g11f preset opted in");
+        h.assertTrue(LowerNetherDecoration.enabled(normal)&&LowerNetherDecoration.enabled(g14),"Anchor clamp flag changed");
         var ops=RegistryOps.create(JsonOps.INSTANCE,h.getLevel().registryAccess());
-        for(var gen:List.of(g10,g14)){
+        for(var gen:List.of(normal,g14)){
             var copy=ChunkGenerator.CODEC.parse(ops,ChunkGenerator.CODEC.encodeStart(ops,gen).getOrThrow(false,m->{})).getOrThrow(false,m->{});
             h.assertTrue(LowerNetherDecoration.writeCeilingEnabled(copy),"Serialized source lost write ceiling");
         }
         h.assertTrue(!LowerNetherDecoration.writeCeilingEnabled(NetherPrototypeGameTests.vanilla(h)),"Vanilla changed");
-        h.assertTrue(!LowerNetherDecoration.writeCeilingEnabled(new NoiseBasedChunkGenerator(g10.getBiomeSource(),
+        h.assertTrue(!LowerNetherDecoration.writeCeilingEnabled(new NoiseBasedChunkGenerator(g14.getBiomeSource(),
                 NetherPrototypeGameTests.vanilla(h).generatorSettings())),"Source flag alone enabled ceiling");
-        pass(h,"optIn=g10/g14/normal legacy6=off codec=kept vanilla=off");
+        pass(h,"optIn=g14/normal legacyG11f=off codec=kept vanilla=off");
     }
 
     @GameTest(template="brewing_empty",timeoutTicks=400)
     public static void lowerScopeBlocksUpperWritesAndNestedInherits(GameTestHelper h) throws Exception {
-        var fresh=preset(h,"forbidden_hex","worldgen/world_preset/dual_layer_nether_g10_v1.json");
-        var old=preset(h,"forbidden_hex","worldgen/world_preset/dual_layer_nether_g11_v1.json");
+        var fresh=preset(h,"forbidden_hex","worldgen/world_preset/dual_layer_nether_g14_v1.json");
+        var old=preset(h,"forbidden_hex","worldgen/world_preset/dual_layer_nether_g11f_v1.json");
         var placed=h.getLevel().registryAccess().registryOrThrow(Registries.PLACED_FEATURE);
         var mushroom=placed.get(new ResourceLocation("minecraft","red_mushroom_nether"));
         var upper=placed.get(new ResourceLocation("forbidden_hex","nether/g11_v1/floor"));

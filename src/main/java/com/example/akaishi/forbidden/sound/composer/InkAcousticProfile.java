@@ -58,23 +58,27 @@ public record InkAcousticProfile(
                 staggerOffsetTicks, loopPitch, note));
     }
 
+    static Map<String, InkAcousticProfile> defaultProfiles() {
+        return BY_ID;
+    }
+
     public static InkAcousticProfile of(String inkId) {
-        if (inkId == null || inkId.isEmpty()) return NEUTRAL;
-        return BY_ID.getOrDefault(inkId, NEUTRAL);
+        return WordAudioMixConfig.current().ink(inkId);
     }
 
     public static Map<String, InkAcousticProfile> all() {
-        return BY_ID;
+        return WordAudioMixConfig.current().inks();
     }
 
     /** 自检：确保 MagicInkTable 中全部 11 种墨均有独立声学档案。 */
     public static List<String> inspect() {
+        Map<String, InkAcousticProfile> active = all();
         List<String> failures = new ArrayList<>();
         for (String id : MagicInkTable.order()) {
-            if (!BY_ID.containsKey(id)) failures.add("Missing ink acoustic profile: " + id);
+            if (!active.containsKey(id)) failures.add("Missing ink acoustic profile: " + id);
         }
-        if (BY_ID.size() != MagicInkTable.size()) {
-            failures.add("Ink acoustic profile count " + BY_ID.size() + " != " + MagicInkTable.size());
+        if (active.size() != MagicInkTable.size()) {
+            failures.add("Ink acoustic profile count " + active.size() + " != " + MagicInkTable.size());
         }
         return failures;
     }

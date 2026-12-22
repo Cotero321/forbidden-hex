@@ -14,11 +14,13 @@ import com.example.akaishi.forbidden.codex.CodexGates;
 import com.example.akaishi.forbidden.codex.CodexNode;
 import com.example.akaishi.forbidden.codex.CodexNodeState;
 import com.example.akaishi.forbidden.codex.CodexTable;
+import com.example.akaishi.forbidden.ember.EmberGate;
 import com.example.akaishi.forbidden.ember.EmberKnowledge;
 import com.example.akaishi.forbidden.familiar.item.FamiliarMaterialItems;
 import com.example.akaishi.forbidden.item.MagicCoreItem;
 import com.example.akaishi.forbidden.magic.MagicStates;
 import com.example.akaishi.forbidden.magic.rework.ReworkWordCatalog;
+import com.example.akaishi.forbidden.nether.worldgen.EmberSettlement;
 import com.example.akaishi.forbidden.nether.worldgen.IncinerationRuinPiece;
 import com.example.akaishi.forbidden.nether.worldgen.PalaceProtection;
 import com.example.akaishi.forbidden.nether.worldgen.T1PassagePiece;
@@ -70,6 +72,10 @@ public final class CodexReadingProgress {
             "withered_hoglin", "withered_zoglin", "withered_zombified_piglin", "withered_mountain_horse");
     private static final List<String> FAUNA = List.of("graytail_rock_rat", "ash_beetle", "ember_moth",
             "cinder_feather_crow", "gray_mane_hunter", "obsidian_ambush_lizard");
+    private static final Set<String> EMBER_WILDLIFE = Set.of("ash_deer", "sinking_ray", "lava_whale",
+            "crystal_crab", "lost_towner");
+    private static final Set<String> EMBER_PREDATORS = Set.of("lightless", "moltspine",
+            "ember_hound", "moon_hound", "scorch_lizard");
     private static final List<String> TREES = List.of("hawthorn", "rowan", "alder", "elder", "willow");
     private static final Set<String> LOST_WITNESSES = Set.of("withered_remnant", "agaitolos", "chimera");
     private static final List<String> OVERWORLD_RUINS = List.of("woodland_altar", "ruined_herbalist_hut",
@@ -175,6 +181,21 @@ public final class CodexReadingProgress {
                     biomeCount(state) >= 4, biomeCount(state) >= 8);
             case "ember_gate" -> stages(known || state.hasFirstSeen(EmberKnowledge.CORE),
                     known || state.hasFirstSeen(EmberKnowledge.SAMPLE));
+            case "ember_realm" -> stages(known || seen(state, "entered_ember"),
+                    seen(state, "ember_ward") || seen(state, "ember_deep"));
+            case "ember_omens" -> stages(known || seen(state, "entered_ember"),
+                    seen(state, "ember_deep") || seen(state, "ember_ward") || seen(state, "ember_predator_seen"));
+            case "ember_depths" -> stages(known || seen(state, "entered_ember"),
+                    seen(state, "red_fire_essence") || seen(state, "ember_deep"));
+            case "ember_craft" -> stages(known || seen(state, "entered_ember"),
+                    seen(state, "ancient_alloy_scrap") || seen(state, "ember_salt")
+                            || seen(state, "heartcap") || seen(state, "harbor_pattern"));
+            case "ember_wildlife" -> stages(known || seen(state, "entered_ember"),
+                    seen(state, "ember_wildlife_seen"));
+            case "ember_predators" -> stages(known || seen(state, "entered_ember"),
+                    seen(state, "ember_predator_seen"));
+            case "ember_harbor" -> stages(known || seen(state, "entered_ember"),
+                    seen(state, "ember_harbor_bell") || seen(state, "harbor_pattern") || seen(state, "ember_deep"));
             case "nether_ores" -> stages(seen(state, "mined_ore"), seen(state, "metal_dust"), seen(state, "fine_dust"));
             case "withered_beasts" -> {
                 long count = witnessed(state, BEASTS);
@@ -264,7 +285,8 @@ public final class CodexReadingProgress {
                         "inscription_table", "magic_core_blank", "wand", "manual_crusher", "distiller", "source_crusher",
                         "source_distiller", "source_transmutation_furnace", "philosophers_stone", "life_furnace",
                         "ultimate_biomass", "armor_forge", "familiar_contract", "chimera_core", "chimera_heart",
-                        "crucible", "witch_oven", "ritual_core" -> mark(state, name);
+                        "crucible", "witch_oven", "ritual_core", "red_fire_essence", "ember_ward",
+                        "ancient_alloy_scrap", "ember_salt", "harbor_pattern", "heartcap", "mine_hoist" -> mark(state, name);
                 case "moon_spring", "sulfuric_acid" -> mark(state, "refining_product");
                 case "soul_crystal" -> {
                     mark(state, "soul_crystal");
@@ -386,8 +408,10 @@ public final class CodexReadingProgress {
         }
 
         var level = player.serverLevel();
-        if (level.dimension() == Level.NETHER) {
-            var pos = player.blockPosition();
+        var pos = player.blockPosition();
+        boolean inNether = level.dimension() == Level.NETHER;
+        boolean inEmber = level.dimension() == EmberGate.EMBER;
+        if (inNether) {
             level.getBiome(pos).unwrapKey().filter(key -> key.location().getNamespace().equals(AkaishiMod.MOD_ID))
                     .ifPresent(key -> {
                         String path = key.location().getPath();
@@ -395,22 +419,33 @@ public final class CodexReadingProgress {
                         if (NETHER_BIOMES.contains(path)) mark(state, "biome/" + path);
                     });
             observeNetherStructures(player, state, pos);
+        } else if (inEmber) {
+            mark(state, "entered_ember");
+            if (pos.getY() <= -120 || EmberSettlement.deepExposure(level, pos) >= 1) mark(state, "ember_deep");
+            observeNetherStructures(player, state, pos);
         }
         if (level.dimension() == Level.OVERWORLD) observeOverworldStructures(player, state);
-        boolean scanNether = level.dimension() == Level.NETHER && (witnessed(state, BEASTS) < 4
+        boolean scanNether = (inNether || inEmber) && (witnessed(state, BEASTS) < 4
                 || !seen(state, "entity/withered_cow")
                 || !seen(state, "entity/withered_sheep") || !seen(state, "entity/withered_mountain_horse")
                 || witnessed(state, FAUNA) < FAUNA.size() || !seen(state, "entity/withered_remnant")
-                || seen(state, "ember_court") && !seen(state, "entity/agaitolos"));
+                || seen(state, "ember_court") && !seen(state, "entity/agaitolos")
+                || inEmber && (!seen(state, "ember_wildlife_seen") || !seen(state, "ember_predator_seen")));
         boolean scanChimera = level.dimension() == Level.OVERWORLD && !seen(state, "entity/chimera");
         if (scanNether || scanChimera) {
             for (LivingEntity entity : level.getEntitiesOfClass(LivingEntity.class, player.getBoundingBox().inflate(24),
                     candidate -> candidate.isAlive() && candidate != player)) {
                 String path = entityPath(entity);
+                boolean emberNative = inEmber && EMBER_WILDLIFE.contains(path);
+                boolean emberPredator = inEmber && EMBER_PREDATORS.contains(path);
                 boolean relevant = path.equals("chimera") ? scanChimera
-                        : scanNether && (LOST_WITNESSES.contains(path) || BEASTS.contains(path) || FAUNA.contains(path));
+                        : scanNether && (emberNative || emberPredator || LOST_WITNESSES.contains(path) || BEASTS.contains(path) || FAUNA.contains(path));
                 if (!relevant) continue;
-                if (!seen(state, "entity/" + path) && inSight(player, entity)) mark(state, "entity/" + path);
+                if (inSight(player, entity)) {
+                    if (!seen(state, "entity/" + path)) mark(state, "entity/" + path);
+                    if (emberNative) mark(state, "ember_wildlife_seen");
+                    if (emberPredator) mark(state, "ember_predator_seen");
+                }
             }
         }
         updateKnowledge(player, state);

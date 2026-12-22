@@ -1,0 +1,169 @@
+{
+  "format": "UVA1",
+  "version": 1,
+  "viewWidth": 100.0,
+  "viewHeight": 132.0,
+  "bands": 48,
+  "texWidth": 64,
+  "texHeight": 60,
+  "fixed": {
+    "offset": 16.0,
+    "scale": 256.0
+  },
+  "layers": [
+    {
+      "name": "wash_sepia",
+      "base": 0,
+      "nseg": 2,
+      "color": "#2E5D4228",
+      "blur": 2.8,
+      "grain": 0.4,
+      "bounds": [
+        12.0,
+        14.0,
+        88.0,
+        120.0
+      ]
+    },
+    {
+      "name": "wash_fire_essence",
+      "base": 94,
+      "nseg": 20,
+      "color": "#478E2226",
+      "blur": 2.4,
+      "grain": 0.32,
+      "bounds": [
+        16.0,
+        74.0,
+        44.0,
+        102.0
+      ]
+    },
+    {
+      "name": "wash_magic_abyss",
+      "base": 223,
+      "nseg": 20,
+      "color": "#47582672",
+      "blur": 2.4,
+      "grain": 0.32,
+      "bounds": [
+        55.0,
+        81.0,
+        85.0,
+        111.0
+      ]
+    },
+    {
+      "name": "gold_column_stroke",
+      "base": 353,
+      "nseg": 156,
+      "color": "#D68A6A2A",
+      "blur": 0.0,
+      "grain": 0.18,
+      "bounds": [
+        10.0,
+        17.7,
+        90.0,
+        120.27
+      ]
+    },
+    {
+      "name": "gold_accents",
+      "base": 1020,
+      "nseg": 32,
+      "color": "#EB8A6A2A",
+      "blur": 0.0,
+      "grain": 0.14,
+      "bounds": [
+        8.6,
+        9.0,
+        91.4,
+        121.4
+      ]
+    },
+    {
+      "name": "etching_mid_stroke",
+      "base": 1189,
+      "nseg": 360,
+      "color": "#B82B2017",
+      "blur": 0.0,
+      "grain": 0.24,
+      "bounds": [
+        14.989,
+        24.854,
+        85.032,
+        107.587
+      ]
+    },
+    {
+      "name": "ink_strokes_stroke",
+      "base": 2513,
+      "nseg": 217,
+      "color": "#F516110D",
+      "blur": 0.0,
+      "grain": 0.18,
+      "bounds": [
+        19.372,
+        23.145,
+        80.471,
+        108.587
+      ]
+    },
+    {
+      "name": "accent_crimson",
+      "base": 3454,
+      "nseg": 12,
+      "color": "#EB922228",
+      "blur": 0.0,
+      "grain": 0.14,
+      "bounds": [
+        25.8,
+        55.2,
+        72.5,
+        104.5
+      ]
+    },
+    {
+      "name": "accent_sulfur",
+      "base": 3562,
+      "nseg": 4,
+      "color": "#E0B58A24",
+      "blur": 0.0,
+      "grain": 0.14,
+      "bounds": [
+        63.4,
+        25.8,
+        72.6,
+        40.2
+      ]
+    },
+    {
+      "name": "accent_magic",
+      "base": 3629,
+      "nseg": 4,
+      "color": "#EB622B82",
+      "blur": 0.0,
+      "grain": 0.14,
+      "bounds": [
+        66.2,
+        85.8,
+        73.8,
+        106.8
+      ]
+    },
+    {
+      "name": "accent_iron_silver",
+      "base": 3699,
+      "nseg": 10,
+      "color": "#DB6F777E",
+      "blur": 0.0,
+      "grain": 0.15,
+      "bounds": [
+        22.8,
+        27.6,
+        39.8,
+        68.4
+      ]
+    }
+  ]
+}

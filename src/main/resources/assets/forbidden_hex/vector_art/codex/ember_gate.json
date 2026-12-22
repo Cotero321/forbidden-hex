@@ -1,0 +1,155 @@
+{
+  "format": "UVA1",
+  "version": 1,
+  "viewWidth": 100.0,
+  "viewHeight": 132.0,
+  "bands": 48,
+  "texWidth": 128,
+  "texHeight": 43,
+  "fixed": {
+    "offset": 16.0,
+    "scale": 256.0
+  },
+  "layers": [
+    {
+      "name": "wash_sepia",
+      "base": 0,
+      "nseg": 24,
+      "color": "#2963452A",
+      "blur": 2.8,
+      "grain": 0.4,
+      "bounds": [
+        11.0,
+        12.0,
+        89.0,
+        108.0
+      ]
+    },
+    {
+      "name": "wash_crimson",
+      "base": 168,
+      "nseg": 22,
+      "color": "#477D2028",
+      "blur": 2.6,
+      "grain": 0.34,
+      "bounds": [
+        28.0,
+        24.0,
+        72.0,
+        82.0
+      ]
+    },
+    {
+      "name": "wash_soul_teal",
+      "base": 326,
+      "nseg": 24,
+      "color": "#422A6B70",
+      "blur": 2.2,
+      "grain": 0.32,
+      "bounds": [
+        32.0,
+        102.0,
+        68.0,
+        122.0
+      ]
+    },
+    {
+      "name": "gold_radiance_stroke",
+      "base": 466,
+      "nseg": 572,
+      "color": "#D68A6A2A",
+      "blur": 0.0,
+      "grain": 0.18,
+      "bounds": [
+        10.0,
+        29.779,
+        90.0,
+        124.55
+      ]
+    },
+    {
+      "name": "gold_accents",
+      "base": 2613,
+      "nseg": 44,
+      "color": "#EB8A6A2A",
+      "blur": 0.0,
+      "grain": 0.14,
+      "bounds": [
+        8.6,
+        19.6,
+        91.4,
+        123.4
+      ]
+    },
+    {
+      "name": "etching_mid_stroke",
+      "base": 2832,
+      "nseg": 298,
+      "color": "#B82A1F17",
+      "blur": 0.0,
+      "grain": 0.24,
+      "bounds": [
+        11.19,
+        12.0,
+        82.0,
+        119.0
+      ]
+    },
+    {
+      "name": "ink_strokes_stroke",
+      "base": 4092,
+      "nseg": 112,
+      "color": "#F516110D",
+      "blur": 0.0,
+      "grain": 0.18,
+      "bounds": [
+        17.375,
+        11.375,
+        82.625,
+        109.525
+      ]
+    },
+    {
+      "name": "ink_fills",
+      "base": 4666,
+      "nseg": 58,
+      "color": "#F016110D",
+      "blur": 0.0,
+      "grain": 0.18,
+      "bounds": [
+        19.0,
+        6.8,
+        81.0,
+        121.6
+      ]
+    },
+    {
+      "name": "accent_soul_fire",
+      "base": 4930,
+      "nseg": 12,
+      "color": "#EB2A6B70",
+      "blur": 0.0,
+      "grain": 0.14,
+      "bounds": [
+        41.619,
+        107.2,
+        58.381,
+        117.4
+      ]
+    },
+    {
+      "name": "accent_crimson",
+      "base": 5031,
+      "nseg": 102,
+      "color": "#EB8C222B",
+      "blur": 0.0,
+      "grain": 0.15,
+      "bounds": [
+        20.05,
+        4.0,
+        79.95,
+        103.433
+      ]
+    }
+  ]
+}

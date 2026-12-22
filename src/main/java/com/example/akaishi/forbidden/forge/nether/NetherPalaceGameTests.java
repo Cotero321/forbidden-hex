@@ -29,10 +29,10 @@ import java.util.Map;
 public final class NetherPalaceGameTests {
     private NetherPalaceGameTests() { }
     static NoiseBasedChunkGenerator generator(GameTestHelper h)throws Exception {
-        return (NoiseBasedChunkGenerator)NetherPrototypeGameTests.preset(h,new ResourceLocation("forbidden_hex","worldgen/world_preset/dual_layer_nether_g10_v1.json"))
+        return (NoiseBasedChunkGenerator)NetherPrototypeGameTests.preset(h,new ResourceLocation("forbidden_hex","worldgen/world_preset/dual_layer_nether_g14_v1.json"))
                 .createWorldDimensions().get(LevelStem.NETHER).orElseThrow().generator();
     }
-    static PalacePartitionStructure structure(GameTestHelper h){return (PalacePartitionStructure)h.getLevel().registryAccess().registryOrThrow(Registries.STRUCTURE).get(new ResourceLocation("forbidden_hex","palace_partition_g10"));}
+    static PalacePartitionStructure structure(GameTestHelper h){return (PalacePartitionStructure)h.getLevel().registryAccess().registryOrThrow(Registries.STRUCTURE).get(new ResourceLocation("forbidden_hex","palace_partition_g14"));}
     static Structure.GenerationContext context(GameTestHelper h,NoiseBasedChunkGenerator gen,RandomState state,ChunkPos cp,java.util.function.Predicate<net.minecraft.core.Holder<net.minecraft.world.level.biome.Biome>> valid){
         return context(h,gen,state,cp,valid,20261112L);
     }
@@ -43,24 +43,21 @@ public final class NetherPalaceGameTests {
     public static void g10CodecPlacementAndLegacy(GameTestHelper h)throws Exception {
         var gen=generator(h);var ops=RegistryOps.create(JsonOps.INSTANCE,h.getLevel().registryAccess());
         var copy=(NoiseBasedChunkGenerator)ChunkGenerator.CODEC.parse(ops,ChunkGenerator.CODEC.encodeStart(ops,gen).getOrThrow(false,m->{})).getOrThrow(false,m->{});
-        h.assertTrue(copy.stable(NetherWorldgen.G10_SETTINGS)&&NetherWorldgen.isLayered(copy),"G10 generator codec");
-        var s=structure(h);h.assertTrue(Structure.DIRECT_CODEC.parse(ops,Structure.DIRECT_CODEC.encodeStart(ops,s).getOrThrow(false,m->{})).getOrThrow(false,m->{}) instanceof PalacePartitionStructure,"G10 structure codec");
-        var placement=(RandomSpreadStructurePlacement)h.getLevel().registryAccess().registryOrThrow(Registries.STRUCTURE_SET).get(new ResourceLocation("forbidden_hex","palace_partition_g10")).placement();
-        h.assertTrue(placement.spacing()==8&&placement.separation()==7,"G10 placement lattice changed");
+        h.assertTrue(copy.stable(NetherWorldgen.G14_SETTINGS)&&NetherWorldgen.isLayered(copy),"G14 generator codec");
+        var s=structure(h);h.assertTrue(Structure.DIRECT_CODEC.parse(ops,Structure.DIRECT_CODEC.encodeStart(ops,s).getOrThrow(false,m->{})).getOrThrow(false,m->{}) instanceof PalacePartitionStructure,"G14 structure codec");
+        var placement=(RandomSpreadStructurePlacement)h.getLevel().registryAccess().registryOrThrow(Registries.STRUCTURE_SET).get(new ResourceLocation("forbidden_hex","palace_partition_g14")).placement();
+        h.assertTrue(placement.spacing()==8&&placement.separation()==7,"G14 placement lattice changed");
         for(int z=-32;z<=32;z+=8)for(int x=-32;x<=32;x+=8)h.assertTrue(placement.getPotentialStructureChunk(20261112L,x,z).equals(new ChunkPos(x,z)),"Fixed slot jittered");
-        var old=NetherPassageGameTests.generator(h);var oldState=NetherPrototypeGameTests.random(h,20261112L,NetherWorldgen.G09_SETTINGS);
-        h.assertTrue(s.findValidGenerationPoint(context(h,old,oldState,new ChunkPos(0,0),b->true)).isEmpty(),"Old G09 acquired palace");
-        var state=NetherPrototypeGameTests.random(h,20261112L,NetherWorldgen.G10_SETTINGS);
-        var t1=NetherPassageGameTests.structure(h);var result=t1.selection(context(h,gen,state,new ChunkPos(-96,0),t1.biomes()::contains));
-        var oldResult=t1.selection(context(h,old,oldState,new ChunkPos(-96,0),t1.biomes()::contains));
-        h.assertTrue(result.plan()!=null&&result.plan().equals(oldResult.plan()),"G10 lost/changed G09 T1 winner");
-        pass(h,"codec","G10 codec/fixed8-7 placement/oldG09 guard/T1 same winner");
+        var g11f=(NoiseBasedChunkGenerator)NetherPrototypeGameTests.preset(h,new ResourceLocation("forbidden_hex","worldgen/world_preset/dual_layer_nether_g11f_v1.json")).createWorldDimensions().get(LevelStem.NETHER).orElseThrow().generator();
+        var g11fState=NetherPrototypeGameTests.random(h,20261112L,NetherWorldgen.G11F_SETTINGS);
+        h.assertTrue(s.findValidGenerationPoint(context(h,g11f,g11fState,new ChunkPos(0,0),b->true)).isEmpty(),"G11f acquired G14 palace");
+        pass(h,"codec","G14 codec/fixed8-7 placement/G11f isolation");
     }
     @GameTest(template="brewing_empty",timeoutTicks=400)
     public static void g10SixteenStartsAndSharedBiome(GameTestHelper h)throws Exception {
         var gen=generator(h);var s=structure(h);int count=0;
         for(long seed:new long[]{20261112L,-771901L,0L,8675309L,-9223372036854775791L}){
-            var state=NetherPrototypeGameTests.random(h,seed,NetherWorldgen.G10_SETTINGS);var planner=NetherPlanningContext.forG10(gen,state);
+            var state=NetherPrototypeGameTests.random(h,seed,NetherWorldgen.G14_SETTINGS);var planner=NetherPlanningContext.forG11(gen,state);
             for(int[] region:new int[][]{{0,0}}){ // 2026-11-24: one palace per world
                 var palace=planner.palace(region[0],region[1]);var center=new BlockPos((int)palace.core().minX()+256,152,(int)palace.core().minZ()+256);
                 h.assertTrue(palace.status()==NetherLandmarkPlanner.Status.PENDING_TERRAIN&&palace.partitions().size()==16,"Five-seed test has incomplete palace plan");
