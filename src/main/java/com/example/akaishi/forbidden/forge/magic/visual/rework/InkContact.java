@@ -55,7 +55,8 @@ final class InkContact {
         var event = cue.event();
         if (event.phase() == Phase.RESISTED && (cue.style().delivery().equals(WordKey.PROJECT.label())
                 || cue.style().delivery().equals(WordKey.SWEEP.label()))) {
-            deflect(frame, buffers, event, age / cue.ticks());
+            if (!ReworkFxDirector.hasAsset(ReworkFxDirector.FX_BARRIER_RIPPLE))
+                deflect(frame, buffers, event, age / cue.ticks());
             return true;
         }
         String name = motif(cue.style(), event);
@@ -69,20 +70,25 @@ final class InkContact {
         int edge = VisualMath.mixRgb(rgb, 0xFFF2CF, .69f);
         var base = frame.poseStack().last().pose();
         if (name.equals("contact_cone") && event.phase() == Phase.HIT) {
-            strike(frame, buffers, cue, age, detail);
+            if (!ReworkFxDirector.hasAsset(ReworkFxDirector.FX_IMPACT_BLOOM))
+                strike(frame, buffers, cue, age, detail);
             return true;
         }
         if (name.equals("return_motes") && event.phase() == Phase.HIT) {
-            siphon(frame, buffers, event, p, alpha, rgb, edge, returnTip, detail);
+            if (!ReworkFxDirector.hasAsset(ReworkFxDirector.FX_TETHER_SURGE)
+                    || !ReworkFxDirector.hasAsset(ReworkFxDirector.FX_IMPACT_BLOOM))
+                siphon(frame, buffers, event, p, alpha, rgb, edge, returnTip, detail);
             return true;
         }
         if (event.phase() != Phase.APPLIED) return false;
         if (name.equals("peel_down")) {
-            InkStates.erosion(frame, buffers, cue, age, detail, false);
+            if (!ReworkFxDirector.hasAsset(ReworkFxDirector.FX_SEVER_EROSION))
+                InkStates.erosion(frame, buffers, cue, age, detail, false);
             return true;
         }
         if (name.equals("sever_cross")) {
-            sever(buffers,contactFace(frame,event),p,alpha,rgb,detail);
+            if (!ReworkFxDirector.hasAsset(ReworkFxDirector.FX_SEVER_EROSION))
+                sever(buffers,contactFace(frame,event),p,alpha,rgb,detail);
             return true;
         }
         if (name.equals("private_mark")) {
@@ -108,7 +114,8 @@ final class InkContact {
                 var face = new Matrix4f(base).translate(0, lift, 0).rotate(frame.camera().rotation()).rotateZ(.7854f);
                 if (rim) InkNib.sustain(buffers, face, cue.style(), r * 1.63f, p, alpha, detail);
                 InkForces.mark(buffers, face, r, alpha, rgb);
-                if (detail > .5f) InkBrush.light(buffers, face, r*1.65f, alpha*.55f, rgb);
+                if (detail > .5f && !ReworkFxDirector.hasAsset(ReworkFxDirector.FX_ASTRAL_SCAN))
+                    InkBrush.light(buffers, face, r*1.65f, alpha*.55f, rgb);
             }
             return true;
         }
@@ -129,12 +136,26 @@ final class InkContact {
             InkNib.sustain(buffers, hem, cue.style(), radius * 1.26f, p, alpha, detail);
         }
         switch (name) {
-            case "leg_helix" -> bind(buffers, base, radius, half, p, alpha, detail, rgb);
-            case "descending_chevrons", "inward_arrows" ->
+            case "leg_helix" -> {
+                if (!ReworkFxDirector.hasAsset(ReworkFxDirector.FX_BIND_SNARE))
+                    bind(buffers, base, radius, half, p, alpha, detail, rgb);
+            }
+            case "descending_chevrons", "inward_arrows" -> {
+                if (!ReworkFxDirector.hasAsset(ReworkFxDirector.FX_GRAVITY_CRUSH))
                     InkForces.arrows(buffers, face, radius, half, p, alpha, detail, rgb, name.equals("descending_chevrons"));
-            case "outward_half_wave" -> InkForces.push(buffers, base, radius, half, p, alpha, detail, rgb);
-            case "armor_shards" -> InkForces.chip(buffers, face, radius, p, alpha, detail, rgb);
-            case "closing_cage" -> InkForces.seal(buffers, base, radius, half, p, alpha, detail, rgb);
+            }
+            case "outward_half_wave" -> {
+                if (!ReworkFxDirector.hasAsset(ReworkFxDirector.FX_FORCE_SHOCKWAVE))
+                    InkForces.push(buffers, base, radius, half, p, alpha, detail, rgb);
+            }
+            case "armor_shards" -> {
+                if (!ReworkFxDirector.hasAsset(ReworkFxDirector.FX_SEVER_EROSION))
+                    InkForces.chip(buffers, face, radius, p, alpha, detail, rgb);
+            }
+            case "closing_cage" -> {
+                if (!ReworkFxDirector.hasAsset(ReworkFxDirector.FX_BIND_SNARE))
+                    InkForces.seal(buffers, base, radius, half, p, alpha, detail, rgb);
+            }
             default -> { return false; }
         }
         return true;

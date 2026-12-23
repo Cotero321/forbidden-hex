@@ -1,0 +1,394 @@
+{
+  "schema": "forbidden_hex.visual_effect",
+  "version": 1,
+  "id": "forbidden_hex:word_impact_bloom",
+  "name": "词魔法 · 命中绽裂",
+  "duration_ticks": 20,
+  "seed": 2089,
+  "brief": "强方向性新月斩裂命中：主形为斜向新月刃光与不对称飞溅墨弧，仅配一道贴合来向的柔边单冲环、7 束短促定向锋芒与飞溅墨叶，20 刻利落收场。",
+  "beats": [
+    {
+      "tick": 0,
+      "label": "斩击",
+      "note": "斜向新月刃锋一闪切入，定向锋芒短促迸射。"
+    },
+    {
+      "tick": 4,
+      "label": "绽裂",
+      "note": "核闪让空，新月墨弧与柔边单环撕开。"
+    },
+    {
+      "tick": 15,
+      "label": "散尽",
+      "note": "裂口化作飞丝与减速墨叶清场。"
+    }
+  ],
+  "layers": [
+    {
+      "id": "petal_sprite",
+      "name": "粒子供图 · 翻滚墨叶碎屑",
+      "kind": "sheet",
+      "visible": false,
+      "start_tick": 0,
+      "duration_ticks": 16,
+      "color": "#FFFFFF",
+      "accent": "#FFF4D6",
+      "glow": 0.68,
+      "keys": [
+        {
+          "at": 0,
+          "scale": 1,
+          "alpha": 1,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 0,
+          "ease": "smooth"
+        },
+        {
+          "at": 1,
+          "scale": 1,
+          "alpha": 1,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 0,
+          "ease": "smooth"
+        }
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "follow": "",
+      "width": 0.22,
+      "columns": 4,
+      "rows": 2,
+      "frames": 8,
+      "fps": 24,
+      "repeat": true,
+      "blend": "add",
+      "opacity": 0.94,
+      "image": "forbidden_hex:textures/visual/word_petal_spark_sheet.png",
+      "source": "Forbidden Hex original procedural flipbook",
+      "timing": [],
+      "facing": "camera",
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "sampling": "smooth",
+      "pivot_x": 0.5,
+      "pivot_y": 0.5,
+      "clock": "instance",
+      "stop": false
+    },
+    {
+      "id": "impact_slash_sheet",
+      "name": "主形 · 十六帧定向新月斩裂",
+      "kind": "sheet",
+      "visible": true,
+      "start_tick": 0,
+      "duration_ticks": 16,
+      "color": "#9C7CFF",
+      "accent": "#FFF4D8",
+      "glow": 0.94,
+      "keys": [
+        {
+          "at": 0,
+          "scale": 0.58,
+          "alpha": 1,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": -6,
+          "ease": "out"
+        },
+        {
+          "at": 0.24,
+          "scale": 1.04,
+          "alpha": 1,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 4,
+          "ease": "smooth"
+        },
+        {
+          "at": 0.82,
+          "scale": 1.24,
+          "alpha": 0.55,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 16,
+          "ease": "smooth"
+        },
+        {
+          "at": 1,
+          "scale": 1.32,
+          "alpha": 0,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 22,
+          "ease": "linear"
+        }
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "follow": "",
+      "width": 2.1,
+      "columns": 4,
+      "rows": 4,
+      "frames": 16,
+      "fps": 20,
+      "repeat": false,
+      "blend": "add",
+      "opacity": 0.98,
+      "image": "forbidden_hex:textures/visual/word_impact_slash_sheet.png",
+      "source": "Forbidden Hex original procedural flipbook",
+      "timing": [],
+      "facing": "camera",
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "sampling": "smooth",
+      "pivot_x": 0.5,
+      "pivot_y": 0.5,
+      "clock": "instance",
+      "stop": true
+    },
+    {
+      "id": "impact_directional_ring",
+      "name": "冲环 · 贴合来向柔边单环",
+      "kind": "ring",
+      "visible": true,
+      "start_tick": 0,
+      "duration_ticks": 13,
+      "color": "#A78BFA",
+      "accent": "#FFF0C6",
+      "glow": 0.72,
+      "keys": [
+        {
+          "at": 0,
+          "scale": 0.28,
+          "alpha": 0.9,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 0,
+          "ease": "out"
+        },
+        {
+          "at": 0.32,
+          "scale": 1.02,
+          "alpha": 0.7,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 26,
+          "ease": "smooth"
+        },
+        {
+          "at": 1,
+          "scale": 1.46,
+          "alpha": 0,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 68,
+          "ease": "linear"
+        }
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "follow": "",
+      "radius": 1.18,
+      "width": 0.14,
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "segments": 72,
+      "fixed": true,
+      "energy": {
+        "FlowSpeed": 0.7,
+        "PulseStrength": 0.14,
+        "PulseSpeed": 1.4,
+        "EdgeSoftness": 0.58,
+        "forbidden_hex_FlowHighlight": 0,
+        "forbidden_hex_FlowHighlightScale": 2,
+        "forbidden_hex_FlowHighlightWidth": 0.25,
+        "forbidden_hex_EnergyTextureMix": 0.85
+      }
+    },
+    {
+      "id": "impact_directional_sparks",
+      "name": "锋芒 · 七束短促定向裂芒",
+      "kind": "burst",
+      "visible": true,
+      "start_tick": 0,
+      "duration_ticks": 8,
+      "color": "#FFF8EC",
+      "accent": "#A78BFA",
+      "glow": 0.92,
+      "keys": [
+        {
+          "at": 0,
+          "scale": 0.42,
+          "alpha": 0.95,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 0,
+          "ease": "out"
+        },
+        {
+          "at": 0.38,
+          "scale": 1.05,
+          "alpha": 0.75,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 10,
+          "ease": "smooth"
+        },
+        {
+          "at": 1,
+          "scale": 1.24,
+          "alpha": 0,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 22,
+          "ease": "linear"
+        }
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "follow": "",
+      "count": 7,
+      "reach": 1.42,
+      "width": 0.036
+    },
+    {
+      "id": "impact_shards",
+      "name": "余迹 · 飞溅墨叶与短拖尾",
+      "kind": "emitter",
+      "visible": true,
+      "start_tick": 0,
+      "duration_ticks": 19,
+      "color": "#B598FF",
+      "accent": "#FFE7AE",
+      "glow": 0.8,
+      "keys": [
+        {
+          "at": 0,
+          "scale": 1,
+          "alpha": 1,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 0,
+          "ease": "smooth"
+        },
+        {
+          "at": 1,
+          "scale": 1,
+          "alpha": 0.85,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 22,
+          "ease": "smooth"
+        }
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "follow": "",
+      "rate": 0,
+      "lifetime": 14,
+      "velocity": [
+        0,
+        0.038,
+        0
+      ],
+      "spread": 0.24,
+      "gravity": 0.008,
+      "swirl": 5,
+      "radius": 0.072,
+      "sprite": "petal_sprite",
+      "stretch": 0.85,
+      "emission": {
+        "emission_mode": "exact",
+        "initial_remainder": 0,
+        "seed": 2089,
+        "emitters": 1,
+        "bursts": [
+          {
+            "tick": 0,
+            "count": 14
+          },
+          {
+            "tick": 2,
+            "count": 6
+          }
+        ],
+        "quota_per_tick": null
+      },
+      "shape": "shell",
+      "extent": 0.26,
+      "cone": 0,
+      "drag": 0.105,
+      "end_size": 0.16,
+      "fade": 0.44,
+      "tint_end": 0.82
+    }
+  ]
+}

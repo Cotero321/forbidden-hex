@@ -23,7 +23,7 @@ final class InkBrush {
     }
 
     static com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry.Sink paper(com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry.Sink buffers) {
-        return buffers;
+        return buffers instanceof InkBatches batches ? batches.paper() : buffers;
     }
 
     static PathRibbon.Section stroke(Vec3 at, Vec3 half, int low, int high, float opacity) {
@@ -121,10 +121,11 @@ final class InkBrush {
         gem(out, pose, x, y, size*.082f, size*.72f, p.light(), 0xFFFFF5, fade);
     }
 
-    /** Keep glows last, so the white-texture batch can run across all of a motif's strokes. */
+    /** Keep glows last, routed into the additive halo channel so bright cores bloom cleanly. */
     static void light(com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry.Sink buffers, Matrix4f pose, float radius, float alpha, int rgb) {
         if (alpha <= .005f || radius <= .001f) return;
-        EnergyGeometry.texturedQuad(buffers, pose,
+        var out = buffers instanceof InkBatches batches ? batches.glow(SpellVfx.HALO) : buffers;
+        EnergyGeometry.texturedQuad(out, pose,
                 radius, alpha, (rgb >> 16 & 255) / 255f, (rgb >> 8 & 255) / 255f, (rgb & 255) / 255f);
     }
 

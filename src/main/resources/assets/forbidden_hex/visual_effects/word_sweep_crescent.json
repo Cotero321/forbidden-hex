@@ -1,0 +1,463 @@
+{
+  "schema": "forbidden_hex.visual_effect",
+  "version": 1,
+  "id": "forbidden_hex:word_sweep_crescent",
+  "name": "词魔法 · 月弧横斩",
+  "duration_ticks": 20,
+  "seed": 7129,
+  "brief": "挥斩投送释放瞬间：210 度书法月弧横扫而出，外刃炽白高光切开空气，双倾高速流光斩环与顺弧飞溅的拉丝墨瓣拉满近战斩击打击感。",
+  "beats": [
+    {
+      "tick": 0,
+      "label": "起弧",
+      "note": "炽白刃尖自侧翼划出，月弧帧图与流动刃环急速掠过。"
+    },
+    {
+      "tick": 5,
+      "label": "斩满",
+      "note": "月弧横扫全幅，尾迹火花沿外弧剥离。"
+    },
+    {
+      "tick": 15,
+      "label": "收刃",
+      "note": "斩痕噪声侵蚀消隐，火花减速熄灭。"
+    }
+  ],
+  "layers": [
+    {
+      "id": "petal_sprite",
+      "name": "粒子供图 · 翻滚墨瓣晶屑",
+      "kind": "sheet",
+      "visible": false,
+      "start_tick": 0,
+      "duration_ticks": 16,
+      "color": "#FFFFFF",
+      "accent": "#FFF4D6",
+      "glow": 0.78,
+      "keys": [
+        {
+          "at": 0,
+          "scale": 1,
+          "alpha": 1,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 0,
+          "ease": "smooth"
+        },
+        {
+          "at": 1,
+          "scale": 1,
+          "alpha": 1,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 0,
+          "ease": "smooth"
+        }
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "follow": "",
+      "width": 0.24,
+      "columns": 4,
+      "rows": 2,
+      "frames": 8,
+      "fps": 24,
+      "repeat": true,
+      "blend": "add",
+      "opacity": 0.96,
+      "image": "forbidden_hex:textures/visual/word_petal_spark_sheet.png",
+      "source": "Forbidden Hex original procedural flipbook",
+      "timing": [],
+      "facing": "camera",
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "sampling": "smooth",
+      "pivot_x": 0.5,
+      "pivot_y": 0.5,
+      "clock": "instance",
+      "stop": false
+    },
+    {
+      "id": "sweep_crescent_sheet",
+      "name": "主形 · 十六帧月弧横斩",
+      "kind": "sheet",
+      "visible": true,
+      "start_tick": 0,
+      "duration_ticks": 15,
+      "color": "#A88AFF",
+      "accent": "#FFF9EC",
+      "glow": 1,
+      "keys": [
+        {
+          "at": 0,
+          "scale": 0.72,
+          "alpha": 1,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": -24,
+          "ease": "out"
+        },
+        {
+          "at": 0.32,
+          "scale": 1.12,
+          "alpha": 1,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 12,
+          "ease": "smooth"
+        },
+        {
+          "at": 1,
+          "scale": 1.28,
+          "alpha": 0,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 38,
+          "ease": "linear"
+        }
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "follow": "",
+      "width": 4.2,
+      "columns": 4,
+      "rows": 4,
+      "frames": 16,
+      "fps": 22,
+      "repeat": false,
+      "blend": "add",
+      "opacity": 1,
+      "image": "forbidden_hex:textures/visual/word_sweep_crescent_sheet.png",
+      "source": "Forbidden Hex original procedural flipbook",
+      "timing": [],
+      "facing": "world",
+      "rotation": [
+        82,
+        0,
+        0
+      ],
+      "sampling": "smooth",
+      "pivot_x": 0.5,
+      "pivot_y": 0.5,
+      "clock": "instance",
+      "stop": true
+    },
+    {
+      "id": "sweep_blade_ring",
+      "name": "刃环 · 高速流动横斩环",
+      "kind": "ring",
+      "visible": true,
+      "start_tick": 0,
+      "duration_ticks": 13,
+      "color": "#FFF9EC",
+      "accent": "#A88AFF",
+      "glow": 0.98,
+      "keys": [
+        {
+          "at": 0,
+          "scale": 0.56,
+          "alpha": 1,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": -30,
+          "ease": "out"
+        },
+        {
+          "at": 0.36,
+          "scale": 1.08,
+          "alpha": 0.88,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 65,
+          "ease": "smooth"
+        },
+        {
+          "at": 1,
+          "scale": 1.38,
+          "alpha": 0,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 160,
+          "ease": "linear"
+        }
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "follow": "",
+      "radius": 1.92,
+      "width": 0.16,
+      "rotation": [
+        82,
+        0,
+        0
+      ],
+      "segments": 72,
+      "fixed": true,
+      "energy": {
+        "FlowSpeed": 3.6,
+        "PulseStrength": 0.42,
+        "PulseSpeed": 3,
+        "EdgeSoftness": 0.22,
+        "forbidden_hex_FlowHighlight": 1.65,
+        "forbidden_hex_FlowHighlightScale": 6,
+        "forbidden_hex_FlowHighlightWidth": 0.11,
+        "forbidden_hex_EnergyTextureMix": 0.7
+      }
+    },
+    {
+      "id": "sweep_echo_ring",
+      "name": "残环 · 斜切风压残影环",
+      "kind": "ring",
+      "visible": true,
+      "start_tick": 2,
+      "duration_ticks": 13,
+      "color": "#9C7CFF",
+      "accent": "#FFEAC4",
+      "glow": 0.9,
+      "keys": [
+        {
+          "at": 0,
+          "scale": 0.48,
+          "alpha": 0.9,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": -15,
+          "ease": "out"
+        },
+        {
+          "at": 0.38,
+          "scale": 1.02,
+          "alpha": 0.72,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 48,
+          "ease": "smooth"
+        },
+        {
+          "at": 1,
+          "scale": 1.32,
+          "alpha": 0,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 128,
+          "ease": "linear"
+        }
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "follow": "",
+      "radius": 1.65,
+      "width": 0.09,
+      "rotation": [
+        98,
+        12,
+        -10
+      ],
+      "segments": 64,
+      "fixed": true,
+      "energy": {
+        "FlowSpeed": 2.8,
+        "PulseStrength": 0.36,
+        "PulseSpeed": 4,
+        "EdgeSoftness": 0.22,
+        "forbidden_hex_FlowHighlight": 1.28,
+        "forbidden_hex_FlowHighlightScale": 6,
+        "forbidden_hex_FlowHighlightWidth": 0.11,
+        "forbidden_hex_EnergyTextureMix": 0.7
+      }
+    },
+    {
+      "id": "sweep_wake_veil",
+      "name": "底幕 · 斩风星渊残雾",
+      "kind": "flow",
+      "visible": true,
+      "start_tick": 0,
+      "duration_ticks": 16,
+      "color": "#8264FF",
+      "accent": "#FFEAC0",
+      "glow": 0.6,
+      "keys": [
+        {
+          "at": 0,
+          "scale": 0.55,
+          "alpha": 0,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 0,
+          "ease": "out"
+        },
+        {
+          "at": 0.22,
+          "scale": 1.04,
+          "alpha": 0.64,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 42,
+          "ease": "smooth"
+        },
+        {
+          "at": 1,
+          "scale": 1.36,
+          "alpha": 0,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 120,
+          "ease": "linear"
+        }
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "follow": "",
+      "radius": 1.85,
+      "rotation": [
+        82,
+        0,
+        0
+      ],
+      "facing": "world",
+      "flow_speed": 1.45,
+      "dissolve_at": 0.28,
+      "noise": 0.84
+    },
+    {
+      "id": "sweep_arc_sparks",
+      "name": "余迹 · 顺弧剥离拉丝墨瓣",
+      "kind": "emitter",
+      "visible": true,
+      "start_tick": 0,
+      "duration_ticks": 19,
+      "color": "#B69AFF",
+      "accent": "#FFF6D8",
+      "glow": 0.9,
+      "keys": [
+        {
+          "at": 0,
+          "scale": 1,
+          "alpha": 1,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 0,
+          "ease": "smooth"
+        },
+        {
+          "at": 1,
+          "scale": 1,
+          "alpha": 0.88,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 64,
+          "ease": "smooth"
+        }
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "follow": "",
+      "rate": 0,
+      "lifetime": 14,
+      "velocity": [
+        0,
+        0.03,
+        0
+      ],
+      "spread": 0.22,
+      "gravity": 0.006,
+      "swirl": 24,
+      "radius": 0.082,
+      "sprite": "petal_sprite",
+      "stretch": 1.55,
+      "emission": {
+        "emission_mode": "exact",
+        "initial_remainder": 0,
+        "seed": 7129,
+        "emitters": 1,
+        "bursts": [
+          {
+            "tick": 0,
+            "count": 14
+          },
+          {
+            "tick": 3,
+            "count": 10
+          }
+        ],
+        "quota_per_tick": null
+      },
+      "shape": "ring",
+      "extent": 1.55,
+      "cone": 0,
+      "drag": 0.08,
+      "end_size": 0.14,
+      "fade": 0.42,
+      "tint_end": 0.86
+    }
+  ]
+}

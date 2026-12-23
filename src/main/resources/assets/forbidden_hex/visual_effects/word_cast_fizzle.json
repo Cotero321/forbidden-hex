@@ -1,0 +1,385 @@
+{
+  "schema": "forbidden_hex.visual_effect",
+  "version": 1,
+  "id": "forbidden_hex:word_cast_fizzle",
+  "name": "词魔法 · 失衡碎印",
+  "duration_ticks": 18,
+  "seed": 4177,
+  "brief": "施法失败、魔力不足或被打断时的失衡反馈：十六帧五段断裂法印骤然崩解，伴随克制灰红残烟与重力坠落的熄灭火花，无致盲泛光。",
+  "beats": [
+    {
+      "tick": 0,
+      "label": "失稳",
+      "note": "斜裂叉闪提示术式崩解，外环断裂。"
+    },
+    {
+      "tick": 5,
+      "label": "溃散",
+      "note": "五段残弧错位飘散，熄灭火花下坠。"
+    },
+    {
+      "tick": 14,
+      "label": "余灰",
+      "note": "暗灰残雾彻底散尽。"
+    }
+  ],
+  "layers": [
+    {
+      "id": "petal_sprite",
+      "name": "粒子供图 · 翻滚墨瓣晶屑",
+      "kind": "sheet",
+      "visible": false,
+      "start_tick": 0,
+      "duration_ticks": 16,
+      "color": "#FFFFFF",
+      "accent": "#FFF4D6",
+      "glow": 0.78,
+      "keys": [
+        {
+          "at": 0,
+          "scale": 1,
+          "alpha": 1,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 0,
+          "ease": "smooth"
+        },
+        {
+          "at": 1,
+          "scale": 1,
+          "alpha": 1,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 0,
+          "ease": "smooth"
+        }
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "follow": "",
+      "width": 0.24,
+      "columns": 4,
+      "rows": 2,
+      "frames": 8,
+      "fps": 24,
+      "repeat": true,
+      "blend": "add",
+      "opacity": 0.96,
+      "image": "forbidden_hex:textures/visual/word_petal_spark_sheet.png",
+      "source": "Forbidden Hex original procedural flipbook",
+      "timing": [],
+      "facing": "camera",
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "sampling": "smooth",
+      "pivot_x": 0.5,
+      "pivot_y": 0.5,
+      "clock": "instance",
+      "stop": false
+    },
+    {
+      "id": "fizzle_ash_veil",
+      "name": "底幕 · 失衡残灰薄雾",
+      "kind": "flow",
+      "visible": true,
+      "start_tick": 0,
+      "duration_ticks": 15,
+      "color": "#8E6A74",
+      "accent": "#C49A8C",
+      "glow": 0.25,
+      "keys": [
+        {
+          "at": 0,
+          "scale": 0.35,
+          "alpha": 0,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 0,
+          "ease": "out"
+        },
+        {
+          "at": 0.24,
+          "scale": 0.95,
+          "alpha": 0.48,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": -18,
+          "ease": "smooth"
+        },
+        {
+          "at": 1,
+          "scale": 1.35,
+          "alpha": 0,
+          "offset": [
+            0,
+            -0.18,
+            0
+          ],
+          "spin": -54,
+          "ease": "linear"
+        }
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "follow": "",
+      "radius": 0.78,
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "facing": "camera",
+      "flow_speed": -0.55,
+      "dissolve_at": 0.26,
+      "noise": 0.88
+    },
+    {
+      "id": "fizzle_crack_sheet",
+      "name": "主形 · 十六帧失衡断印",
+      "kind": "sheet",
+      "visible": true,
+      "start_tick": 0,
+      "duration_ticks": 14,
+      "color": "#C87880",
+      "accent": "#E8C6B4",
+      "glow": 0.58,
+      "keys": [
+        {
+          "at": 0,
+          "scale": 0.65,
+          "alpha": 0.96,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 0,
+          "ease": "out"
+        },
+        {
+          "at": 0.32,
+          "scale": 1.04,
+          "alpha": 0.88,
+          "offset": [
+            0,
+            -0.04,
+            0
+          ],
+          "spin": -12,
+          "ease": "smooth"
+        },
+        {
+          "at": 1,
+          "scale": 1.24,
+          "alpha": 0,
+          "offset": [
+            0,
+            -0.18,
+            0
+          ],
+          "spin": -34,
+          "ease": "linear"
+        }
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "follow": "",
+      "width": 1.42,
+      "columns": 4,
+      "rows": 4,
+      "frames": 16,
+      "fps": 22,
+      "repeat": false,
+      "blend": "add",
+      "opacity": 0.92,
+      "image": "forbidden_hex:textures/visual/word_cast_fizzle_sheet.png",
+      "source": "Forbidden Hex original procedural flipbook",
+      "timing": [],
+      "facing": "camera",
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "sampling": "smooth",
+      "pivot_x": 0.5,
+      "pivot_y": 0.5,
+      "clock": "instance",
+      "stop": true
+    },
+    {
+      "id": "fizzle_snapping_ring",
+      "name": "裂环 · 骤停崩解细环",
+      "kind": "ring",
+      "visible": true,
+      "start_tick": 0,
+      "duration_ticks": 11,
+      "color": "#D8828A",
+      "accent": "#9A8488",
+      "glow": 0.52,
+      "keys": [
+        {
+          "at": 0,
+          "scale": 0.42,
+          "alpha": 0.88,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 0,
+          "ease": "out"
+        },
+        {
+          "at": 0.38,
+          "scale": 0.95,
+          "alpha": 0.62,
+          "offset": [
+            0,
+            -0.05,
+            0
+          ],
+          "spin": -32,
+          "ease": "smooth"
+        },
+        {
+          "at": 1,
+          "scale": 1.22,
+          "alpha": 0,
+          "offset": [
+            0,
+            -0.16,
+            0
+          ],
+          "spin": -72,
+          "ease": "linear"
+        }
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "follow": "",
+      "radius": 0.68,
+      "width": 0.045,
+      "rotation": [
+        22,
+        -18,
+        12
+      ],
+      "segments": 48,
+      "fixed": true,
+      "energy": {
+        "FlowSpeed": -1.4,
+        "PulseStrength": 0.2,
+        "PulseSpeed": 3,
+        "EdgeSoftness": 0.22,
+        "forbidden_hex_FlowHighlight": 0.7,
+        "forbidden_hex_FlowHighlightScale": 6,
+        "forbidden_hex_FlowHighlightWidth": 0.11,
+        "forbidden_hex_EnergyTextureMix": 0.68
+      }
+    },
+    {
+      "id": "fizzle_dying_embers",
+      "name": "余迹 · 坠落熄灭余烬",
+      "kind": "emitter",
+      "visible": true,
+      "start_tick": 0,
+      "duration_ticks": 17,
+      "color": "#D48088",
+      "accent": "#7A6A70",
+      "glow": 0.45,
+      "keys": [
+        {
+          "at": 0,
+          "scale": 1,
+          "alpha": 0.9,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 0,
+          "ease": "smooth"
+        },
+        {
+          "at": 1,
+          "scale": 0.8,
+          "alpha": 0.6,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": -18,
+          "ease": "smooth"
+        }
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "follow": "",
+      "rate": 0,
+      "lifetime": 13,
+      "velocity": [
+        0,
+        0.015,
+        0
+      ],
+      "spread": 0.16,
+      "gravity": 0.016,
+      "swirl": -6,
+      "radius": 0.055,
+      "sprite": "petal_sprite",
+      "stretch": 0.65,
+      "emission": {
+        "emission_mode": "exact",
+        "initial_remainder": 0,
+        "seed": 4177,
+        "emitters": 1,
+        "bursts": [
+          {
+            "tick": 0,
+            "count": 12
+          }
+        ],
+        "quota_per_tick": null
+      },
+      "shape": "shell",
+      "extent": 0.24,
+      "cone": 0,
+      "drag": 0.11,
+      "end_size": 0.14,
+      "fade": 0.46,
+      "tint_end": 0.92
+    }
+  ]
+}

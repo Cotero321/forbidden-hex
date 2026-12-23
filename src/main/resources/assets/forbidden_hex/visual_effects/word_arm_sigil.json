@@ -1,0 +1,459 @@
+{
+  "schema": "forbidden_hex.visual_effect",
+  "version": 1,
+  "id": "forbidden_hex:word_arm_sigil",
+  "name": "词魔法 · 武装时印",
+  "duration_ticks": 26,
+  "seed": 2957,
+  "brief": "触发陷阱武装与延时回响定锚：地面展开十六帧双嵌方阵时钟武装印，八枚触发刻度韵律闪烁，内外双反旋精密境界环清晰勾勒真实半径。",
+  "beats": [
+    {
+      "tick": 0,
+      "label": "落印",
+      "note": "双嵌方阵武装印贴地咬合。"
+    },
+    {
+      "tick": 8,
+      "label": "武装",
+      "note": "八枚刻度韵律闪烁，边界流光环稳定运转。"
+    },
+    {
+      "tick": 20,
+      "label": "潜伏",
+      "note": "星渊底幕优雅淡入地表，保留清晰战术轮廓。"
+    }
+  ],
+  "layers": [
+    {
+      "id": "petal_sprite",
+      "name": "粒子供图 · 翻滚墨瓣晶屑",
+      "kind": "sheet",
+      "visible": false,
+      "start_tick": 0,
+      "duration_ticks": 16,
+      "color": "#FFFFFF",
+      "accent": "#FFF4D6",
+      "glow": 0.78,
+      "keys": [
+        {
+          "at": 0,
+          "scale": 1,
+          "alpha": 1,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 0,
+          "ease": "smooth"
+        },
+        {
+          "at": 1,
+          "scale": 1,
+          "alpha": 1,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 0,
+          "ease": "smooth"
+        }
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "follow": "",
+      "width": 0.24,
+      "columns": 4,
+      "rows": 2,
+      "frames": 8,
+      "fps": 24,
+      "repeat": true,
+      "blend": "add",
+      "opacity": 0.96,
+      "image": "forbidden_hex:textures/visual/word_petal_spark_sheet.png",
+      "source": "Forbidden Hex original procedural flipbook",
+      "timing": [],
+      "facing": "camera",
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "sampling": "smooth",
+      "pivot_x": 0.5,
+      "pivot_y": 0.5,
+      "clock": "instance",
+      "stop": false
+    },
+    {
+      "id": "arm_floor_veil",
+      "name": "地幕 · 贴地武装星渊盘",
+      "kind": "flow",
+      "visible": true,
+      "start_tick": 0,
+      "duration_ticks": 24,
+      "color": "#7C64E8",
+      "accent": "#FFEAC0",
+      "glow": 0.56,
+      "keys": [
+        {
+          "at": 0,
+          "scale": 0.52,
+          "alpha": 0,
+          "offset": [
+            0,
+            0.03,
+            0
+          ],
+          "spin": 0,
+          "ease": "out"
+        },
+        {
+          "at": 0.22,
+          "scale": 1,
+          "alpha": 0.62,
+          "offset": [
+            0,
+            0.03,
+            0
+          ],
+          "spin": 18,
+          "ease": "smooth"
+        },
+        {
+          "at": 1,
+          "scale": 1.12,
+          "alpha": 0,
+          "offset": [
+            0,
+            0.03,
+            0
+          ],
+          "spin": 68,
+          "ease": "linear"
+        }
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "follow": "",
+      "radius": 1.85,
+      "rotation": [
+        90,
+        0,
+        0
+      ],
+      "facing": "world",
+      "flow_speed": 0.46,
+      "dissolve_at": 0.5,
+      "noise": 0.74
+    },
+    {
+      "id": "arm_sigil_sheet",
+      "name": "主形 · 十六帧武装时钟地印",
+      "kind": "sheet",
+      "visible": true,
+      "start_tick": 0,
+      "duration_ticks": 22,
+      "color": "#A78BFA",
+      "accent": "#FFF6DC",
+      "glow": 0.9,
+      "keys": [
+        {
+          "at": 0,
+          "scale": 0.68,
+          "alpha": 0,
+          "offset": [
+            0,
+            0.05,
+            0
+          ],
+          "spin": -14,
+          "ease": "out"
+        },
+        {
+          "at": 0.22,
+          "scale": 1.02,
+          "alpha": 0.96,
+          "offset": [
+            0,
+            0.05,
+            0
+          ],
+          "spin": 8,
+          "ease": "smooth"
+        },
+        {
+          "at": 1,
+          "scale": 1.1,
+          "alpha": 0,
+          "offset": [
+            0,
+            0.05,
+            0
+          ],
+          "spin": 32,
+          "ease": "linear"
+        }
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "follow": "",
+      "width": 3.6,
+      "columns": 4,
+      "rows": 4,
+      "frames": 16,
+      "fps": 15,
+      "repeat": false,
+      "blend": "add",
+      "opacity": 0.96,
+      "image": "forbidden_hex:textures/visual/word_arm_sigil_sheet.png",
+      "source": "Forbidden Hex original procedural flipbook",
+      "timing": [],
+      "facing": "world",
+      "rotation": [
+        90,
+        0,
+        0
+      ],
+      "sampling": "smooth",
+      "pivot_x": 0.5,
+      "pivot_y": 0.5,
+      "clock": "instance",
+      "stop": true
+    },
+    {
+      "id": "arm_outer_ring",
+      "name": "外环 · 警戒半径流光环",
+      "kind": "ring",
+      "visible": true,
+      "start_tick": 0,
+      "duration_ticks": 24,
+      "color": "#9A7EFF",
+      "accent": "#FFEEC4",
+      "glow": 0.86,
+      "keys": [
+        {
+          "at": 0,
+          "scale": 0.62,
+          "alpha": 0,
+          "offset": [
+            0,
+            0.06,
+            0
+          ],
+          "spin": 0,
+          "ease": "out"
+        },
+        {
+          "at": 0.24,
+          "scale": 1,
+          "alpha": 0.86,
+          "offset": [
+            0,
+            0.06,
+            0
+          ],
+          "spin": 26,
+          "ease": "smooth"
+        },
+        {
+          "at": 1,
+          "scale": 1.06,
+          "alpha": 0,
+          "offset": [
+            0,
+            0.06,
+            0
+          ],
+          "spin": 88,
+          "ease": "linear"
+        }
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "follow": "",
+      "radius": 1.88,
+      "width": 0.11,
+      "rotation": [
+        90,
+        0,
+        0
+      ],
+      "segments": 84,
+      "fixed": true,
+      "energy": {
+        "FlowSpeed": 1.4,
+        "PulseStrength": 0.3,
+        "PulseSpeed": 3,
+        "EdgeSoftness": 0.22,
+        "forbidden_hex_FlowHighlight": 1.3,
+        "forbidden_hex_FlowHighlightScale": 6,
+        "forbidden_hex_FlowHighlightWidth": 0.11,
+        "forbidden_hex_EnergyTextureMix": 0.68
+      }
+    },
+    {
+      "id": "arm_inner_ring",
+      "name": "内环 · 反旋时印刻度环",
+      "kind": "ring",
+      "visible": true,
+      "start_tick": 2,
+      "duration_ticks": 20,
+      "color": "#FFF8E8",
+      "accent": "#A78BFA",
+      "glow": 0.88,
+      "keys": [
+        {
+          "at": 0,
+          "scale": 0.52,
+          "alpha": 0,
+          "offset": [
+            0,
+            0.08,
+            0
+          ],
+          "spin": 12,
+          "ease": "out"
+        },
+        {
+          "at": 0.28,
+          "scale": 0.96,
+          "alpha": 0.78,
+          "offset": [
+            0,
+            0.08,
+            0
+          ],
+          "spin": -28,
+          "ease": "smooth"
+        },
+        {
+          "at": 1,
+          "scale": 1.04,
+          "alpha": 0,
+          "offset": [
+            0,
+            0.08,
+            0
+          ],
+          "spin": -86,
+          "ease": "linear"
+        }
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "follow": "",
+      "radius": 1.24,
+      "width": 0.065,
+      "rotation": [
+        90,
+        0,
+        0
+      ],
+      "segments": 64,
+      "fixed": true,
+      "energy": {
+        "FlowSpeed": -1.8,
+        "PulseStrength": 0.34,
+        "PulseSpeed": 3,
+        "EdgeSoftness": 0.22,
+        "forbidden_hex_FlowHighlight": 1.25,
+        "forbidden_hex_FlowHighlightScale": 9,
+        "forbidden_hex_FlowHighlightWidth": 0.11,
+        "forbidden_hex_EnergyTextureMix": 0.68
+      }
+    },
+    {
+      "id": "arm_sentinel_motes",
+      "name": "余迹 · 境界巡航微尘",
+      "kind": "emitter",
+      "visible": true,
+      "start_tick": 1,
+      "duration_ticks": 24,
+      "color": "#B69EFF",
+      "accent": "#FFF4D2",
+      "glow": 0.8,
+      "keys": [
+        {
+          "at": 0,
+          "scale": 1,
+          "alpha": 1,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 0,
+          "ease": "smooth"
+        },
+        {
+          "at": 1,
+          "scale": 1,
+          "alpha": 0.85,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 32,
+          "ease": "smooth"
+        }
+      ],
+      "position": [
+        0,
+        0.08,
+        0
+      ],
+      "follow": "",
+      "rate": 0.6,
+      "lifetime": 16,
+      "velocity": [
+        0,
+        0.06,
+        0
+      ],
+      "spread": 0.04,
+      "gravity": -0.001,
+      "swirl": 16,
+      "radius": 0.065,
+      "sprite": "petal_sprite",
+      "stretch": 0.75,
+      "emission": {
+        "emission_mode": "exact",
+        "initial_remainder": 0,
+        "seed": 2957,
+        "emitters": 1,
+        "bursts": [
+          {
+            "tick": 0,
+            "count": 12
+          }
+        ],
+        "quota_per_tick": null
+      },
+      "shape": "ring",
+      "extent": 1.65,
+      "cone": 0,
+      "drag": 0.05,
+      "end_size": 0.18,
+      "fade": 0.48,
+      "tint_end": 0.84
+    }
+  ]
+}

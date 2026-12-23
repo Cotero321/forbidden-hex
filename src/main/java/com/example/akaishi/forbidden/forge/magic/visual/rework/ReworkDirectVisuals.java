@@ -166,7 +166,8 @@ final class ReworkDirectVisuals {
                     InkNib.outlet(buffers, matrix, InkBrush.Paint.from(ink), accent, accent,
                             fill, opacity, false, detail);
                     // Each refresh carries the elapsed time. This closing stroke only fires once.
-                    if (elapsed >= 30 && elapsed < 34) {
+                    // When the UE5 empower corona is loaded, it owns the 30-tick completion bloom.
+                    if (elapsed >= 30 && elapsed < 34 && !ReworkFxDirector.hasAsset(ReworkFxDirector.FX_EMPOWER_CORONA)) {
                         float completion = (elapsed - 30) / 4;
                         var flash = new Matrix4f(matrix).rotateZ(-.56f);
                         InkBrush.glint(InkBrush.paper(buffers), flash, 0, 0, .17f + .13f * completion,
@@ -175,29 +176,42 @@ final class ReworkDirectVisuals {
                 }
                 case CHARGE, COMMIT -> {
                     boolean charge=event.phase()==ReworkCastFx.Phase.CHARGE;
+                    boolean ue5Owned = charge
+                            ? ReworkFxDirector.hasAsset(ReworkFxDirector.FX_CHARGE_GATHER)
+                            : ReworkFxDirector.hasAsset(ReworkFxDirector.FX_CAST_BLOOM);
                     if (charge && InkFlight.burst(descriptor))
                         InkFlight.prepare(buffers,matrix,cue,progress);
+                    if (!charge && ue5Owned) break;
                     float opacity = charge ? .42f + .52f * progress : 1 - FxEnvelope.smooth(progress);
                     int source = style.source().isEmpty() ? ink : MagicSource.byIdOrDefault(style.source()).rgb();
                     String tip = style.tip();
                     var tipInk = MagicInkTable.get(ReworkPartCatalog.tipInk(tip));
                     int material = tipInk != null ? tipInk.rgb() : FxFeedback.tipColor(tip.substring(tip.indexOf(':')+1), ink);
                     if (descriptor.inks().containsKey(WordKey.RESTRAIN.word().id())) opacity *= .52f;
+                    // During CHARGE keep a crisp low-alpha timing gauge; omit additive body blob when UE5 asset leads.
                     InkNib.outlet(buffers, matrix, InkBrush.Paint.from(ink), source, material,
-                            progress, opacity, !charge, detail);
-                    body(buffers, matrix, style.inkId(), charge ? .04f + .046f*progress : .13f, opacity, ink);
+                            progress, ue5Owned ? opacity * .42f : opacity, !charge, detail);
+                    if (!ue5Owned) body(buffers, matrix, style.inkId(), charge ? .04f + .046f*progress : .13f, opacity, ink);
                 }
                 case RESISTED -> {
+                    if (ReworkFxDirector.hasAsset(ReworkFxDirector.FX_BARRIER_RIPPLE)) break;
                     var surface=buffers;
                     for(int segment=0;segment<3;segment++) EnergyGeometry.ringBand(surface,matrix,.30f,.36f,8,
                             segment*120,70,.5f*alpha,.5f*alpha,158/255f,158/255f,158/255f);
                 }
-                case FAIL -> failure(buffers,matrix,event.reason(),age,alpha,detail,
-                        style.source().isEmpty()?ink:MagicSource.byIdOrDefault(style.source()).rgb());
-                case APPLIED -> {
-                    if (event.amountRatio() > 0) dot(buffers,matrix,.06f,alpha,ink,dark);
+                case FAIL -> {
+                    if (ReworkFxDirector.hasAsset(ReworkFxDirector.FX_CAST_FIZZLE)) break;
+                    failure(buffers,matrix,event.reason(),age,alpha,detail,
+                            style.source().isEmpty()?ink:MagicSource.byIdOrDefault(style.source()).rgb());
                 }
-                case HIT -> dot(buffers,matrix,.08f,alpha,ink,dark);
+                case APPLIED -> {
+                    if (event.amountRatio() > 0 && !ReworkFxDirector.hasAsset(ReworkFxDirector.FX_IMPACT_BLOOM))
+                        dot(buffers,matrix,.06f,alpha,ink,dark);
+                }
+                case HIT -> {
+                    if (!ReworkFxDirector.hasAsset(ReworkFxDirector.FX_IMPACT_BLOOM))
+                        dot(buffers,matrix,.08f,alpha,ink,dark);
+                }
                 default -> { }
             }
         } finally {
@@ -250,7 +264,9 @@ final class ReworkDirectVisuals {
             default -> SpellVfx.GLOW;
         };
         boolean dark=ReworkFxDescriptor.darkBody(inkId);
-        EnergyGeometry.texturedQuad(buffers,matrix,radius,alpha,red(rgb),green(rgb),blue(rgb));
+        var target = buffers instanceof InkBatches batches
+                ? (dark ? batches.emissive(texture) : batches.glow(texture)) : buffers;
+        EnergyGeometry.texturedQuad(target,matrix,radius,alpha,red(rgb),green(rgb),blue(rgb));
         if (dark) ring(buffers,matrix,radius,radius*.94f,alpha*.7f,
                 com.example.akaishi.forbidden.magic.particle.AkaishiMagicParticles.photonRgb(rgb),false);
     }
@@ -280,7 +296,11 @@ final class ReworkDirectVisuals {
         if (normal.lengthSqr()<1e-8) normal=axis.cross(Math.abs(axis.y)<.9?new Vec3(0,1,0):new Vec3(1,0,0));
         var side=normal.normalize();
         var midpoint=new Matrix4f(matrix).translate((float)span.x*.5f,(float)span.y*.5f,(float)span.z*.5f);
-        EnergyGeometry.texturedRibbon(buffers,midpoint,
+        var target = buffers instanceof InkBatches batches
+                ? (EnergyGeometry.WHITE.equals(texture) ? batches.paper()
+                        : (dark ? batches.emissive(texture) : batches.flow(texture)))
+                : buffers;
+        EnergyGeometry.texturedRibbon(target,midpoint,
                 (float)axis.x,(float)axis.y,(float)axis.z,(float)side.x,(float)side.y,(float)side.z,(float)length*.5f,width,alpha,
                 red(rgb),green(rgb),blue(rgb));
     }

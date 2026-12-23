@@ -33,21 +33,49 @@ final class InkBlessings {
         var paint = Paint.from(cue.style().ink());
         boolean fine = detail > .5f;
         switch (shape.primitive()) {
-            case "inward_motes" -> heal(buffers, base, shape, event.amountRatio(), p, alpha, fine, paint);
-            case "guard_link" -> knot(frame, buffers, event, p, alpha, fine, paint);
-            case "cleansing_ring" -> cleanse(buffers, base, shape, p, alpha, fine, paint);
-            case "outlet_satellites" -> satellites(frame, buffers, event, shape, p, alpha, fine, paint);
-            case "counter_arc" -> counter(frame, buffers, event, shape, p, alpha, fine, paint);
-            case "safe_blink_path" -> fold(buffers, base, event, shape, age, p, alpha, fine, paint);
+            case "inward_motes" -> {
+                if (!ReworkFxDirector.hasAsset(ReworkFxDirector.FX_BLESSING_BLOOM))
+                    heal(buffers, base, shape, event.amountRatio(), p, alpha, fine, paint);
+            }
+            case "guard_link" -> {
+                if (!ReworkFxDirector.hasAsset(ReworkFxDirector.FX_TETHER_SURGE))
+                    knot(frame, buffers, event, p, alpha, fine, paint);
+            }
+            case "cleansing_ring" -> {
+                if (!ReworkFxDirector.hasAsset(ReworkFxDirector.FX_BLESSING_BLOOM))
+                    cleanse(buffers, base, shape, p, alpha, fine, paint);
+            }
+            case "outlet_satellites" -> {
+                if (!ReworkFxDirector.hasAsset(ReworkFxDirector.FX_EMPOWER_CORONA))
+                    satellites(frame, buffers, event, shape, p, alpha, fine, paint);
+            }
+            case "counter_arc" -> {
+                if (!ReworkFxDirector.hasAsset(ReworkFxDirector.FX_BLESSING_BLOOM))
+                    counter(frame, buffers, event, shape, p, alpha, fine, paint);
+            }
+            case "safe_blink_path" -> {
+                if (!ReworkFxDirector.hasAsset(ReworkFxDirector.FX_BLESSING_BLOOM))
+                    fold(buffers, base, event, shape, age, p, alpha, fine, paint);
+            }
             case "visible_scan" -> {
                 // Only the caster sees a scan. No target positions or client-side entity search.
                 var player = Minecraft.getInstance().player;
-                if (player != null && player.getId() == event.casterId())
-                    scan(buffers, base, shape, p, alpha, fine, paint);
+                if (player != null && player.getId() == event.casterId()) {
+                    if (ReworkFxDirector.hasAsset(ReworkFxDirector.FX_ASTRAL_SCAN))
+                        scanBoundary(buffers, base, shape, p, alpha * .50f, paint);
+                    else
+                        scan(buffers, base, shape, p, alpha, fine, paint);
+                }
             }
-            case "conceal_ripple" -> veil(buffers, base, shape, p, alpha, fine, paint);
-            case "decoy_outline" -> reveal(buffers, base, event.targetId() < 0, p, alpha, fine,
-                    Paint.from(InkFlight.accent(descriptor, WordKey.DECOY, paint.body())));
+            case "conceal_ripple" -> {
+                if (!ReworkFxDirector.hasAsset(ReworkFxDirector.FX_ASTRAL_SCAN))
+                    veil(buffers, base, shape, p, alpha, fine, paint);
+            }
+            case "decoy_outline" -> {
+                if (!ReworkFxDirector.hasAsset(ReworkFxDirector.FX_ASTRAL_SCAN))
+                    reveal(buffers, base, event.targetId() < 0, p, alpha, fine,
+                            Paint.from(InkFlight.accent(descriptor, WordKey.DECOY, paint.body())));
+            }
             default -> { return false; }
         }
         return true;
@@ -262,6 +290,22 @@ final class InkBlessings {
                     .scale(side,1,1).translate(spread*(.51f-.31f*close),0,0);
             InkLeaf.MANTLE.stamp(folds,crease,spread*(.93f-.73f*close),2.07f,paint.silk(),paint.body(),alpha);
             if (fine) InkLeaf.SPRAY.stamp(folds,crease,1.02f,1.68f+.57f*p,paint.light(),paint.silk(),alpha);
+        }
+    }
+
+    /** Crisp outer 8-block detection range ring when UE5 word_astral_scan owns the main visual. */
+    private static void scanBoundary(com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry.Sink buffers,
+                                     Matrix4f base, Layer shape, float p, float alpha, Paint paint) {
+        float radius = (float) shape.size();
+        float reach = radius * Math.min(1, .08f + 1.12f * p);
+        var wave = new Matrix4f(base).rotateX(-1.5708f);
+        var out = paper(buffers);
+        double span = Math.PI * .5;
+        for (int i = 0; i < 4; i++) {
+            wave.rotateZ((float) span);
+            arc(out, wave, 10, reach - .04f, .048f, .04, span - .08, paint, alpha);
+            var tick = new Matrix4f(wave).translate(reach - .14f, 0, 0);
+            gem(out, tick, 0, 0, .14f, .062f, paint.body(), paint.light(), alpha);
         }
     }
 

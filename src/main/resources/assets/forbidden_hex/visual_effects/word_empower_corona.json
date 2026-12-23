@@ -1,0 +1,517 @@
+{
+  "schema": "forbidden_hex.visual_effect",
+  "version": 1,
+  "id": "forbidden_hex:word_empower_corona",
+  "name": "词魔法 · 曜冕增幅",
+  "duration_ticks": 26,
+  "seed": 5903,
+  "brief": "增幅词生效与满蓄就绪瞬间：十六帧四星曜冕光轮展开，双反旋斜倾金轨流光环锁定增幅态势，十二束紧致耀芒与螺旋上浮金屑点亮蓄能峰。",
+  "beats": [
+    {
+      "tick": 0,
+      "label": "点冕",
+      "note": "四星曜冕与双斜金轨瞬时对齐点亮。"
+    },
+    {
+      "tick": 7,
+      "label": "共鸣",
+      "note": "十二束紧致金芒闪耀，金屑螺旋上涌。"
+    },
+    {
+      "tick": 20,
+      "label": "内敛",
+      "note": "曜冕温和收敛消隐，绝不遮挡战斗视野。"
+    }
+  ],
+  "layers": [
+    {
+      "id": "petal_sprite",
+      "name": "粒子供图 · 翻滚墨瓣晶屑",
+      "kind": "sheet",
+      "visible": false,
+      "start_tick": 0,
+      "duration_ticks": 16,
+      "color": "#FFFFFF",
+      "accent": "#FFF4D6",
+      "glow": 0.78,
+      "keys": [
+        {
+          "at": 0,
+          "scale": 1,
+          "alpha": 1,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 0,
+          "ease": "smooth"
+        },
+        {
+          "at": 1,
+          "scale": 1,
+          "alpha": 1,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 0,
+          "ease": "smooth"
+        }
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "follow": "",
+      "width": 0.24,
+      "columns": 4,
+      "rows": 2,
+      "frames": 8,
+      "fps": 24,
+      "repeat": true,
+      "blend": "add",
+      "opacity": 0.96,
+      "image": "forbidden_hex:textures/visual/word_petal_spark_sheet.png",
+      "source": "Forbidden Hex original procedural flipbook",
+      "timing": [],
+      "facing": "camera",
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "sampling": "smooth",
+      "pivot_x": 0.5,
+      "pivot_y": 0.5,
+      "clock": "instance",
+      "stop": false
+    },
+    {
+      "id": "empower_halo_veil",
+      "name": "底幕 · 曜金辉幕溶解",
+      "kind": "flow",
+      "visible": true,
+      "start_tick": 0,
+      "duration_ticks": 22,
+      "color": "#F2B84B",
+      "accent": "#FFF9DF",
+      "glow": 0.66,
+      "keys": [
+        {
+          "at": 0,
+          "scale": 0.3,
+          "alpha": 0,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 0,
+          "ease": "out"
+        },
+        {
+          "at": 0.22,
+          "scale": 1.02,
+          "alpha": 0.7,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 26,
+          "ease": "smooth"
+        },
+        {
+          "at": 1,
+          "scale": 1.38,
+          "alpha": 0,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 88,
+          "ease": "linear"
+        }
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "follow": "",
+      "radius": 1.18,
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "facing": "camera",
+      "flow_speed": 0.78,
+      "dissolve_at": 0.36,
+      "noise": 0.76
+    },
+    {
+      "id": "empower_corona_sheet",
+      "name": "主形 · 十六帧四星曜冕光轮",
+      "kind": "sheet",
+      "visible": true,
+      "start_tick": 0,
+      "duration_ticks": 20,
+      "color": "#F6C862",
+      "accent": "#FFFDF0",
+      "glow": 0.96,
+      "keys": [
+        {
+          "at": 0,
+          "scale": 0.5,
+          "alpha": 0,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": -14,
+          "ease": "out"
+        },
+        {
+          "at": 0.26,
+          "scale": 1.06,
+          "alpha": 1,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 10,
+          "ease": "smooth"
+        },
+        {
+          "at": 1,
+          "scale": 1.28,
+          "alpha": 0,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 44,
+          "ease": "linear"
+        }
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "follow": "",
+      "width": 2.25,
+      "columns": 4,
+      "rows": 4,
+      "frames": 16,
+      "fps": 17,
+      "repeat": false,
+      "blend": "add",
+      "opacity": 0.98,
+      "image": "forbidden_hex:textures/visual/word_empower_corona_sheet.png",
+      "source": "Forbidden Hex original procedural flipbook",
+      "timing": [],
+      "facing": "camera",
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "sampling": "smooth",
+      "pivot_x": 0.5,
+      "pivot_y": 0.5,
+      "clock": "instance",
+      "stop": true
+    },
+    {
+      "id": "empower_ring_a",
+      "name": "金轨甲 · 顺旋斜倾流光环",
+      "kind": "ring",
+      "visible": true,
+      "start_tick": 0,
+      "duration_ticks": 19,
+      "color": "#F5C254",
+      "accent": "#FFFBE8",
+      "glow": 0.92,
+      "keys": [
+        {
+          "at": 0,
+          "scale": 0.34,
+          "alpha": 0,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 0,
+          "ease": "out"
+        },
+        {
+          "at": 0.28,
+          "scale": 1.02,
+          "alpha": 0.9,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 52,
+          "ease": "smooth"
+        },
+        {
+          "at": 1,
+          "scale": 1.38,
+          "alpha": 0,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 150,
+          "ease": "linear"
+        }
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "follow": "",
+      "radius": 1.05,
+      "width": 0.082,
+      "rotation": [
+        52,
+        28,
+        -20
+      ],
+      "segments": 72,
+      "fixed": true,
+      "energy": {
+        "FlowSpeed": 2.3,
+        "PulseStrength": 0.36,
+        "PulseSpeed": 3,
+        "EdgeSoftness": 0.22,
+        "forbidden_hex_FlowHighlight": 1.48,
+        "forbidden_hex_FlowHighlightScale": 6,
+        "forbidden_hex_FlowHighlightWidth": 0.11,
+        "forbidden_hex_EnergyTextureMix": 0.7
+      }
+    },
+    {
+      "id": "empower_ring_b",
+      "name": "金轨乙 · 反旋交叉辉环",
+      "kind": "ring",
+      "visible": true,
+      "start_tick": 2,
+      "duration_ticks": 18,
+      "color": "#FFFDF0",
+      "accent": "#F0B646",
+      "glow": 0.94,
+      "keys": [
+        {
+          "at": 0,
+          "scale": 0.3,
+          "alpha": 0,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 18,
+          "ease": "out"
+        },
+        {
+          "at": 0.32,
+          "scale": 0.96,
+          "alpha": 0.84,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": -48,
+          "ease": "smooth"
+        },
+        {
+          "at": 1,
+          "scale": 1.3,
+          "alpha": 0,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": -142,
+          "ease": "linear"
+        }
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "follow": "",
+      "radius": 0.86,
+      "width": 0.058,
+      "rotation": [
+        -48,
+        62,
+        26
+      ],
+      "segments": 64,
+      "fixed": true,
+      "energy": {
+        "FlowSpeed": -2.6,
+        "PulseStrength": 0.36,
+        "PulseSpeed": 3.8,
+        "EdgeSoftness": 0.22,
+        "forbidden_hex_FlowHighlight": 1.28,
+        "forbidden_hex_FlowHighlightScale": 6,
+        "forbidden_hex_FlowHighlightWidth": 0.11,
+        "forbidden_hex_EnergyTextureMix": 0.7
+      }
+    },
+    {
+      "id": "empower_burst_glint",
+      "name": "锐芒 · 十二束紧致耀芒",
+      "kind": "burst",
+      "visible": true,
+      "start_tick": 1,
+      "duration_ticks": 11,
+      "color": "#FFFDF2",
+      "accent": "#F6C65A",
+      "glow": 0.98,
+      "keys": [
+        {
+          "at": 0,
+          "scale": 0.35,
+          "alpha": 0.98,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 0,
+          "ease": "out"
+        },
+        {
+          "at": 0.35,
+          "scale": 1.08,
+          "alpha": 0.82,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 22,
+          "ease": "smooth"
+        },
+        {
+          "at": 1,
+          "scale": 1.28,
+          "alpha": 0,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 52,
+          "ease": "linear"
+        }
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "follow": "",
+      "count": 12,
+      "reach": 1.25,
+      "width": 0.032
+    },
+    {
+      "id": "empower_orbit_sparks",
+      "name": "余迹 · 螺旋上浮曜金星屑",
+      "kind": "emitter",
+      "visible": true,
+      "start_tick": 0,
+      "duration_ticks": 24,
+      "color": "#F8CE6C",
+      "accent": "#FFF9E2",
+      "glow": 0.88,
+      "keys": [
+        {
+          "at": 0,
+          "scale": 1,
+          "alpha": 1,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 0,
+          "ease": "smooth"
+        },
+        {
+          "at": 1,
+          "scale": 1,
+          "alpha": 0.88,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 54,
+          "ease": "smooth"
+        }
+      ],
+      "position": [
+        0,
+        -0.15,
+        0
+      ],
+      "follow": "",
+      "rate": 0.8,
+      "lifetime": 16,
+      "velocity": [
+        0,
+        0.085,
+        0
+      ],
+      "spread": 0.07,
+      "gravity": -0.002,
+      "swirl": 28,
+      "radius": 0.068,
+      "sprite": "petal_sprite",
+      "stretch": 1.05,
+      "emission": {
+        "emission_mode": "exact",
+        "initial_remainder": 0,
+        "seed": 5903,
+        "emitters": 1,
+        "bursts": [
+          {
+            "tick": 0,
+            "count": 14
+          }
+        ],
+        "quota_per_tick": null
+      },
+      "shape": "ring",
+      "extent": 0.72,
+      "cone": 0,
+      "drag": 0.05,
+      "end_size": 0.18,
+      "fade": 0.45,
+      "tint_end": 0.88
+    }
+  ]
+}

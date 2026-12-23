@@ -173,11 +173,12 @@ final class InkFields {
         float radius = .07f + ease * (echo ? .68f : .48f);
         float width = Math.min(radius*.6f,.058f-.022f*p);
         float turn = echo && e.reason()==1 ? -32 : 32;
+        boolean ue5 = ReworkFxDirector.hasAsset(ReworkFxDirector.FX_FIELD_SANCTUM);
         for (int i=0; i<3; i++) {
             float angle = 120*i+turn*ease+e.reason()*47;
-            groundArc(frame,buffers,contact,at,radius,width,(1-p*p)*.95f,
+            groundArc(frame,buffers,contact,at,radius,width,(1-p*p)*(ue5 ? .58f : .95f),
                     style.ink(),effect.darkBody(),angle,102-44*p,.5f);
-            if (detail>.5f) {
+            if (detail>.5f && !ue5) {
                 var flick = new Matrix4f(ground).rotateZ((float)Math.toRadians(angle))
                         .translate(radius+.075f*ease,0,.24f*p*(1-p)).scale(1.45f,.55f,1);
                 body(buffers,flick,ink,.063f,1-p,accent);
@@ -222,6 +223,10 @@ final class InkFields {
         float rise = 4*t*(1-t);
         float r = size*(.18f+.79f*ease);
         float fade = 1-t*t;
+        if (ReworkFxDirector.hasAsset(ReworkFxDirector.FX_SKYFALL_PLUNGE)) {
+            InkBrush.arc(InkBrush.paper(buffers), ground, 16, Math.max(.12f, r), .040f, 0, Math.PI * 2, p, fade * .52f);
+            return;
+        }
         // Leave the middle open once the head passes. Pitch unequal fans back into the air.
         for (int i=0; i<3; i++) {
             var cup = new Matrix4f(ground).rotateZ(i*2.0944f+k*.48f);

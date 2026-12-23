@@ -1,0 +1,459 @@
+{
+  "schema": "forbidden_hex.visual_effect",
+  "version": 1,
+  "id": "forbidden_hex:word_bind_snare",
+  "name": "词魔法 · 缚锁合笼",
+  "duration_ticks": 26,
+  "seed": 1301,
+  "brief": "控制词施加瞬间：上下两道带刺锁环错位向心绞紧，十六帧铁墨锁链咬合瞬闪，极坐标禁锢幕与旋绕星屑锁定目标轮廓。",
+  "beats": [
+    {
+      "tick": 0,
+      "label": "合围",
+      "note": "外锁环与四向棘爪迅速向中心收束。"
+    },
+    {
+      "tick": 6,
+      "label": "咬合",
+      "note": "四处锁扣瞬闪锁定，上下双环紧箍。"
+    },
+    {
+      "tick": 19,
+      "label": "散锁",
+      "note": "锁链帧图与禁锢雾按时蚀散，不冒充剩余控制时长。"
+    }
+  ],
+  "layers": [
+    {
+      "id": "petal_sprite",
+      "name": "粒子供图 · 翻滚墨瓣晶屑",
+      "kind": "sheet",
+      "visible": false,
+      "start_tick": 0,
+      "duration_ticks": 16,
+      "color": "#FFFFFF",
+      "accent": "#FFF4D6",
+      "glow": 0.78,
+      "keys": [
+        {
+          "at": 0,
+          "scale": 1,
+          "alpha": 1,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 0,
+          "ease": "smooth"
+        },
+        {
+          "at": 1,
+          "scale": 1,
+          "alpha": 1,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 0,
+          "ease": "smooth"
+        }
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "follow": "",
+      "width": 0.24,
+      "columns": 4,
+      "rows": 2,
+      "frames": 8,
+      "fps": 24,
+      "repeat": true,
+      "blend": "add",
+      "opacity": 0.96,
+      "image": "forbidden_hex:textures/visual/word_petal_spark_sheet.png",
+      "source": "Forbidden Hex original procedural flipbook",
+      "timing": [],
+      "facing": "camera",
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "sampling": "smooth",
+      "pivot_x": 0.5,
+      "pivot_y": 0.5,
+      "clock": "instance",
+      "stop": false
+    },
+    {
+      "id": "snare_veil",
+      "name": "底幕 · 贴地禁锢暗影幕",
+      "kind": "flow",
+      "visible": true,
+      "start_tick": 0,
+      "duration_ticks": 24,
+      "color": "#6B56D6",
+      "accent": "#D9EBFF",
+      "glow": 0.62,
+      "keys": [
+        {
+          "at": 0,
+          "scale": 1.28,
+          "alpha": 0,
+          "offset": [
+            0,
+            -0.35,
+            0
+          ],
+          "spin": 0,
+          "ease": "out"
+        },
+        {
+          "at": 0.28,
+          "scale": 0.92,
+          "alpha": 0.72,
+          "offset": [
+            0,
+            -0.35,
+            0
+          ],
+          "spin": 34,
+          "ease": "smooth"
+        },
+        {
+          "at": 1,
+          "scale": 1.15,
+          "alpha": 0,
+          "offset": [
+            0,
+            -0.35,
+            0
+          ],
+          "spin": 96,
+          "ease": "linear"
+        }
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "follow": "",
+      "radius": 1.45,
+      "rotation": [
+        90,
+        0,
+        0
+      ],
+      "facing": "world",
+      "flow_speed": -0.78,
+      "dissolve_at": 0.45,
+      "noise": 0.84
+    },
+    {
+      "id": "snare_chain_sheet",
+      "name": "主形 · 十六帧带刺锁链合拢",
+      "kind": "sheet",
+      "visible": true,
+      "start_tick": 0,
+      "duration_ticks": 20,
+      "color": "#8D78FF",
+      "accent": "#E8F4FF",
+      "glow": 0.94,
+      "keys": [
+        {
+          "at": 0,
+          "scale": 1.32,
+          "alpha": 0,
+          "offset": [
+            0,
+            -0.1,
+            0
+          ],
+          "spin": -18,
+          "ease": "out"
+        },
+        {
+          "at": 0.32,
+          "scale": 0.94,
+          "alpha": 1,
+          "offset": [
+            0,
+            -0.25,
+            0
+          ],
+          "spin": 12,
+          "ease": "smooth"
+        },
+        {
+          "at": 1,
+          "scale": 1.12,
+          "alpha": 0,
+          "offset": [
+            0,
+            -0.3,
+            0
+          ],
+          "spin": 44,
+          "ease": "linear"
+        }
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "follow": "",
+      "width": 2.35,
+      "columns": 4,
+      "rows": 4,
+      "frames": 16,
+      "fps": 17,
+      "repeat": false,
+      "blend": "add",
+      "opacity": 0.98,
+      "image": "forbidden_hex:textures/visual/word_bind_snare_sheet.png",
+      "source": "Forbidden Hex original procedural flipbook",
+      "timing": [],
+      "facing": "world",
+      "rotation": [
+        90,
+        0,
+        0
+      ],
+      "sampling": "smooth",
+      "pivot_x": 0.5,
+      "pivot_y": 0.5,
+      "clock": "instance",
+      "stop": true
+    },
+    {
+      "id": "snare_upper_collar",
+      "name": "上环 · 绞紧锁链流光环",
+      "kind": "ring",
+      "visible": true,
+      "start_tick": 0,
+      "duration_ticks": 20,
+      "color": "#FFF9EC",
+      "accent": "#8672FF",
+      "glow": 0.92,
+      "keys": [
+        {
+          "at": 0,
+          "scale": 1.48,
+          "alpha": 0,
+          "offset": [
+            0,
+            0.52,
+            0
+          ],
+          "spin": 0,
+          "ease": "out"
+        },
+        {
+          "at": 0.34,
+          "scale": 0.88,
+          "alpha": 0.92,
+          "offset": [
+            0,
+            0.08,
+            0
+          ],
+          "spin": 72,
+          "ease": "smooth"
+        },
+        {
+          "at": 1,
+          "scale": 1.08,
+          "alpha": 0,
+          "offset": [
+            0,
+            -0.18,
+            0
+          ],
+          "spin": 165,
+          "ease": "linear"
+        }
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "follow": "",
+      "radius": 1.08,
+      "width": 0.1,
+      "rotation": [
+        78,
+        18,
+        0
+      ],
+      "segments": 64,
+      "fixed": true,
+      "energy": {
+        "FlowSpeed": -2.4,
+        "PulseStrength": 0.34,
+        "PulseSpeed": 3.6,
+        "EdgeSoftness": 0.22,
+        "forbidden_hex_FlowHighlight": 1.45,
+        "forbidden_hex_FlowHighlightScale": 6,
+        "forbidden_hex_FlowHighlightWidth": 0.11,
+        "forbidden_hex_EnergyTextureMix": 0.68
+      }
+    },
+    {
+      "id": "snare_lower_shackle",
+      "name": "下环 · 反旋脚踝禁锢环",
+      "kind": "ring",
+      "visible": true,
+      "start_tick": 2,
+      "duration_ticks": 19,
+      "color": "#9D88FF",
+      "accent": "#DFF2FF",
+      "glow": 0.9,
+      "keys": [
+        {
+          "at": 0,
+          "scale": 1.38,
+          "alpha": 0,
+          "offset": [
+            0,
+            -0.08,
+            0
+          ],
+          "spin": 12,
+          "ease": "out"
+        },
+        {
+          "at": 0.34,
+          "scale": 0.82,
+          "alpha": 0.9,
+          "offset": [
+            0,
+            -0.34,
+            0
+          ],
+          "spin": -68,
+          "ease": "smooth"
+        },
+        {
+          "at": 1,
+          "scale": 1.02,
+          "alpha": 0,
+          "offset": [
+            0,
+            -0.38,
+            0
+          ],
+          "spin": -155,
+          "ease": "linear"
+        }
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "follow": "",
+      "radius": 0.98,
+      "width": 0.09,
+      "rotation": [
+        98,
+        -14,
+        0
+      ],
+      "segments": 64,
+      "fixed": true,
+      "energy": {
+        "FlowSpeed": 2.2,
+        "PulseStrength": 0.34,
+        "PulseSpeed": 2.8,
+        "EdgeSoftness": 0.22,
+        "forbidden_hex_FlowHighlight": 1.2,
+        "forbidden_hex_FlowHighlightScale": 8,
+        "forbidden_hex_FlowHighlightWidth": 0.11,
+        "forbidden_hex_EnergyTextureMix": 0.68
+      }
+    },
+    {
+      "id": "snare_clasp_sparks",
+      "name": "余迹 · 锁扣迸溅星屑",
+      "kind": "emitter",
+      "visible": true,
+      "start_tick": 4,
+      "duration_ticks": 21,
+      "color": "#D8EEFF",
+      "accent": "#9A84FF",
+      "glow": 0.86,
+      "keys": [
+        {
+          "at": 0,
+          "scale": 1,
+          "alpha": 1,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 0,
+          "ease": "smooth"
+        },
+        {
+          "at": 1,
+          "scale": 1,
+          "alpha": 0.85,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 36,
+          "ease": "smooth"
+        }
+      ],
+      "position": [
+        0,
+        -0.18,
+        0
+      ],
+      "follow": "",
+      "rate": 0,
+      "lifetime": 15,
+      "velocity": [
+        0,
+        0.03,
+        0
+      ],
+      "spread": 0.18,
+      "gravity": 0.008,
+      "swirl": 16,
+      "radius": 0.072,
+      "sprite": "petal_sprite",
+      "stretch": 1.05,
+      "emission": {
+        "emission_mode": "exact",
+        "initial_remainder": 0,
+        "seed": 1301,
+        "emitters": 1,
+        "bursts": [
+          {
+            "tick": 0,
+            "count": 16
+          }
+        ],
+        "quota_per_tick": null
+      },
+      "shape": "ring",
+      "extent": 0.78,
+      "cone": 0,
+      "drag": 0.11,
+      "end_size": 0.15,
+      "fade": 0.44,
+      "tint_end": 0.82
+    }
+  ]
+}

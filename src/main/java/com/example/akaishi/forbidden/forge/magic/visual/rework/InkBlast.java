@@ -101,6 +101,13 @@ final class InkBlast {
         float reach = Math.min(radius,.35f - .27f * gather) * (1 - spread) + radius * spread;
         var pose = new Matrix4f(frame.poseStack().last().pose());
         if (placed) pose.translate(0,.045f,0);
+        // When the UE5 blast cataclysm asset is active, keep ONLY the wall-clipped exact radius wireframe
+        // on AoE blasts so the hit perimeter remains honest without overlapping center flash/glare/debris.
+        if (ReworkFxDirector.hasAsset(ReworkFxDirector.FX_BLAST_CATACLYSM)) {
+            if (single || open <= 0 || fade <= .01f) return;
+            boundaryShell(buffers, pose, reach, fade * .52f, paint);
+            return;
+        }
         var view = frame.camera().getPosition().subtract(cue.event().b()).add(0,placed ? -.045 : 0,0);
         float peak = opacity * (1 - FxEnvelope.smooth(open / (placed || single || focus ? .69f : .46f)));
         float core = Math.min(single ? radius*.59f : focus ? .72f : .61f, radius*.76f);
@@ -132,6 +139,26 @@ final class InkBlast {
         float flash = peak * (.16f + .79f*gather);
         light(buffers,eye,single ? radius*.70f : core*(1.38f+spread),flash,paint.body());
         if (fine) light(buffers,eye,core*.69f,flash,paint.light());
+    }
+
+    /** Crisp terrain-clipped blast boundary wireframe used when UE5 word_blast_cataclysm owns the main visual. */
+    private void boundaryShell(com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry.Sink buffers,
+                               Matrix4f pose, float reach, float alpha, Paint p) {
+        var out = paper(buffers);
+        float rimWidth = Math.min(.065f, radius * .038f);
+        for (int k = 0; k < 3; k++) {
+            var rays = bands[k];
+            int cols = rays.length - 1;
+            PathRibbon.emit(out, pose, cols, 1, 0, u -> {
+                var ray = rays[Math.round((float) u * cols)];
+                if (ray == null || reach > ray.limit()) return null;
+                Vec3 outer = ray.direction().scale(reach);
+                Vec3 inner = ray.direction().scale(Math.max(0, reach - rimWidth));
+                return new PathRibbon.Section(
+                        new PathRibbon.Edge(inner, p.body(), alpha * .42f),
+                        new PathRibbon.Edge(outer, p.silk(), alpha));
+            });
+        }
     }
 
     /** The three crests open outwards, then shred. Refreshes reuse the same clipped samples. */

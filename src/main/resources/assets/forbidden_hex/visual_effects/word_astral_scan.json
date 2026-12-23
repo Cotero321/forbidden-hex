@@ -1,0 +1,459 @@
+{
+  "schema": "forbidden_hex.visual_effect",
+  "version": 1,
+  "id": "forbidden_hex:word_astral_scan",
+  "name": "词魔法 · 星仪真视脉冲",
+  "duration_ticks": 28,
+  "seed": 4813,
+  "brief": "感知声纳、私人标记、幻影定锚与隐匿涟漪：十六帧十二经线星仪准星展开，内外双反旋精密刻度环与克制星雾平滑扫过，视野中空清晰。",
+  "beats": [
+    {
+      "tick": 0,
+      "label": "定仪",
+      "note": "中央棱形准星合拢，四向卡扣对齐经线。"
+    },
+    {
+      "tick": 8,
+      "label": "扫视",
+      "note": "精细声纳流光环向外平滑扫开。"
+    },
+    {
+      "tick": 21,
+      "label": "隐迹",
+      "note": "经线刻度由外向内蚀尽，不留视野干扰。"
+    }
+  ],
+  "layers": [
+    {
+      "id": "petal_sprite",
+      "name": "粒子供图 · 翻滚墨瓣晶屑",
+      "kind": "sheet",
+      "visible": false,
+      "start_tick": 0,
+      "duration_ticks": 16,
+      "color": "#FFFFFF",
+      "accent": "#FFF4D6",
+      "glow": 0.78,
+      "keys": [
+        {
+          "at": 0,
+          "scale": 1,
+          "alpha": 1,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 0,
+          "ease": "smooth"
+        },
+        {
+          "at": 1,
+          "scale": 1,
+          "alpha": 1,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 0,
+          "ease": "smooth"
+        }
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "follow": "",
+      "width": 0.24,
+      "columns": 4,
+      "rows": 2,
+      "frames": 8,
+      "fps": 24,
+      "repeat": true,
+      "blend": "add",
+      "opacity": 0.96,
+      "image": "forbidden_hex:textures/visual/word_petal_spark_sheet.png",
+      "source": "Forbidden Hex original procedural flipbook",
+      "timing": [],
+      "facing": "camera",
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "sampling": "smooth",
+      "pivot_x": 0.5,
+      "pivot_y": 0.5,
+      "clock": "instance",
+      "stop": false
+    },
+    {
+      "id": "scan_astral_veil",
+      "name": "底幕 · 轻盈星仪薄雾",
+      "kind": "flow",
+      "visible": true,
+      "start_tick": 0,
+      "duration_ticks": 24,
+      "color": "#7CE4E8",
+      "accent": "#FFF8E0",
+      "glow": 0.5,
+      "keys": [
+        {
+          "at": 0,
+          "scale": 0.28,
+          "alpha": 0,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 0,
+          "ease": "out"
+        },
+        {
+          "at": 0.24,
+          "scale": 1.04,
+          "alpha": 0.52,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 24,
+          "ease": "smooth"
+        },
+        {
+          "at": 1,
+          "scale": 1.45,
+          "alpha": 0,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 78,
+          "ease": "linear"
+        }
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "follow": "",
+      "radius": 1.55,
+      "rotation": [
+        90,
+        0,
+        0
+      ],
+      "facing": "world",
+      "flow_speed": 0.48,
+      "dissolve_at": 0.4,
+      "noise": 0.68
+    },
+    {
+      "id": "scan_compass_sheet",
+      "name": "主形 · 十六帧十二经线星仪",
+      "kind": "sheet",
+      "visible": true,
+      "start_tick": 0,
+      "duration_ticks": 22,
+      "color": "#8EF0F4",
+      "accent": "#FFFDF0",
+      "glow": 0.9,
+      "keys": [
+        {
+          "at": 0,
+          "scale": 0.48,
+          "alpha": 0,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": -16,
+          "ease": "out"
+        },
+        {
+          "at": 0.24,
+          "scale": 1.02,
+          "alpha": 0.98,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 6,
+          "ease": "smooth"
+        },
+        {
+          "at": 1,
+          "scale": 1.28,
+          "alpha": 0,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 34,
+          "ease": "linear"
+        }
+      ],
+      "position": [
+        0,
+        0.04,
+        0
+      ],
+      "follow": "",
+      "width": 2.75,
+      "columns": 4,
+      "rows": 4,
+      "frames": 16,
+      "fps": 15,
+      "repeat": false,
+      "blend": "add",
+      "opacity": 0.96,
+      "image": "forbidden_hex:textures/visual/word_astral_scan_sheet.png",
+      "source": "Forbidden Hex original procedural flipbook",
+      "timing": [],
+      "facing": "world",
+      "rotation": [
+        90,
+        0,
+        0
+      ],
+      "sampling": "smooth",
+      "pivot_x": 0.5,
+      "pivot_y": 0.5,
+      "clock": "instance",
+      "stop": true
+    },
+    {
+      "id": "scan_sonar_ring",
+      "name": "外环 · 精密声纳扫描细环",
+      "kind": "ring",
+      "visible": true,
+      "start_tick": 0,
+      "duration_ticks": 22,
+      "color": "#8EF0F4",
+      "accent": "#FFFBE8",
+      "glow": 0.86,
+      "keys": [
+        {
+          "at": 0,
+          "scale": 0.2,
+          "alpha": 0.96,
+          "offset": [
+            0,
+            0.05,
+            0
+          ],
+          "spin": 0,
+          "ease": "out"
+        },
+        {
+          "at": 0.38,
+          "scale": 1.06,
+          "alpha": 0.8,
+          "offset": [
+            0,
+            0.05,
+            0
+          ],
+          "spin": 32,
+          "ease": "smooth"
+        },
+        {
+          "at": 1,
+          "scale": 1.65,
+          "alpha": 0,
+          "offset": [
+            0,
+            0.05,
+            0
+          ],
+          "spin": 96,
+          "ease": "linear"
+        }
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "follow": "",
+      "radius": 1.75,
+      "width": 0.068,
+      "rotation": [
+        90,
+        0,
+        0
+      ],
+      "segments": 84,
+      "fixed": true,
+      "energy": {
+        "FlowSpeed": 1.8,
+        "PulseStrength": 0.26,
+        "PulseSpeed": 3,
+        "EdgeSoftness": 0.22,
+        "forbidden_hex_FlowHighlight": 1.28,
+        "forbidden_hex_FlowHighlightScale": 10,
+        "forbidden_hex_FlowHighlightWidth": 0.11,
+        "forbidden_hex_EnergyTextureMix": 0.7
+      }
+    },
+    {
+      "id": "scan_reticle_ring",
+      "name": "内环 · 反旋锁定刻度环",
+      "kind": "ring",
+      "visible": true,
+      "start_tick": 2,
+      "duration_ticks": 18,
+      "color": "#FFFDF0",
+      "accent": "#8EF0F4",
+      "glow": 0.88,
+      "keys": [
+        {
+          "at": 0,
+          "scale": 0.52,
+          "alpha": 0,
+          "offset": [
+            0,
+            0.08,
+            0
+          ],
+          "spin": 20,
+          "ease": "out"
+        },
+        {
+          "at": 0.3,
+          "scale": 0.95,
+          "alpha": 0.82,
+          "offset": [
+            0,
+            0.08,
+            0
+          ],
+          "spin": -28,
+          "ease": "smooth"
+        },
+        {
+          "at": 1,
+          "scale": 1.08,
+          "alpha": 0,
+          "offset": [
+            0,
+            0.08,
+            0
+          ],
+          "spin": -86,
+          "ease": "linear"
+        }
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "follow": "",
+      "radius": 0.92,
+      "width": 0.048,
+      "rotation": [
+        90,
+        0,
+        0
+      ],
+      "segments": 64,
+      "fixed": true,
+      "energy": {
+        "FlowSpeed": -2.2,
+        "PulseStrength": 0.36,
+        "PulseSpeed": 3.4,
+        "EdgeSoftness": 0.22,
+        "forbidden_hex_FlowHighlight": 1.28,
+        "forbidden_hex_FlowHighlightScale": 6,
+        "forbidden_hex_FlowHighlightWidth": 0.11,
+        "forbidden_hex_EnergyTextureMix": 0.7
+      }
+    },
+    {
+      "id": "scan_stardust",
+      "name": "余迹 · 精密星尘微粒",
+      "kind": "emitter",
+      "visible": true,
+      "start_tick": 2,
+      "duration_ticks": 24,
+      "color": "#9AF4F8",
+      "accent": "#FFF8DC",
+      "glow": 0.8,
+      "keys": [
+        {
+          "at": 0,
+          "scale": 1,
+          "alpha": 1,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 0,
+          "ease": "smooth"
+        },
+        {
+          "at": 1,
+          "scale": 1,
+          "alpha": 0.85,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 28,
+          "ease": "smooth"
+        }
+      ],
+      "position": [
+        0,
+        0.08,
+        0
+      ],
+      "follow": "",
+      "rate": 0,
+      "lifetime": 18,
+      "velocity": [
+        0,
+        0.045,
+        0
+      ],
+      "spread": 0.06,
+      "gravity": -0.001,
+      "swirl": 14,
+      "radius": 0.056,
+      "sprite": "petal_sprite",
+      "stretch": 0.65,
+      "emission": {
+        "emission_mode": "exact",
+        "initial_remainder": 0,
+        "seed": 4813,
+        "emitters": 1,
+        "bursts": [
+          {
+            "tick": 0,
+            "count": 14
+          }
+        ],
+        "quota_per_tick": null
+      },
+      "shape": "ring",
+      "extent": 1.08,
+      "cone": 0,
+      "drag": 0.06,
+      "end_size": 0.18,
+      "fade": 0.48,
+      "tint_end": 0.85
+    }
+  ]
+}

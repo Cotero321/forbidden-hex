@@ -1,0 +1,669 @@
+{
+  "schema": "forbidden_hex.visual_effect",
+  "version": 1,
+  "id": "forbidden_hex:ritual_backlash_fracture",
+  "name": "仪式 · 失控反噬崩裂",
+  "duration_ticks": 34,
+  "seed": 9103,
+  "brief": "仪式中止或失控反噬：四刻向心塌缩预警后骤然炸裂，十六帧锯齿裂隙帧图、三道剧烈倾转反噬环、廿六束狂乱三维裂芒与四十四枚坠落焦烬同时席卷祭坛。",
+  "beats": [
+    {
+      "tick": 0,
+      "label": "失稳",
+      "note": "双环剧烈向心坍缩，蓄出反噬压迫感。"
+    },
+    {
+      "tick": 4,
+      "label": "崩裂",
+      "note": "反噬帧图、三倾环与廿六束三维裂芒同时炸开。"
+    },
+    {
+      "tick": 16,
+      "label": "坠烬",
+      "note": "焦烬与破碎墨瓣受重力抛弧坠地熄灭。"
+    }
+  ],
+  "layers": [
+    {
+      "id": "petal_sprite",
+      "name": "粒子供图 · 翻滚墨瓣晶屑",
+      "kind": "sheet",
+      "visible": false,
+      "start_tick": 0,
+      "duration_ticks": 16,
+      "color": "#FFFFFF",
+      "accent": "#FFF4D6",
+      "glow": 0.78,
+      "keys": [
+        {
+          "at": 0,
+          "scale": 1,
+          "alpha": 1,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 0,
+          "ease": "smooth"
+        },
+        {
+          "at": 1,
+          "scale": 1,
+          "alpha": 1,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 0,
+          "ease": "smooth"
+        }
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "follow": "",
+      "width": 0.24,
+      "columns": 4,
+      "rows": 2,
+      "frames": 8,
+      "fps": 24,
+      "repeat": true,
+      "blend": "add",
+      "opacity": 0.96,
+      "image": "forbidden_hex:textures/visual/word_petal_spark_sheet.png",
+      "source": "Forbidden Hex original procedural flipbook",
+      "timing": [],
+      "facing": "camera",
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "sampling": "smooth",
+      "pivot_x": 0.5,
+      "pivot_y": 0.5,
+      "clock": "instance",
+      "stop": false
+    },
+    {
+      "id": "backlash_implosion_ring",
+      "name": "失稳 · 塌缩预警环",
+      "kind": "ring",
+      "visible": true,
+      "start_tick": 0,
+      "duration_ticks": 6,
+      "color": "#FFF2E6",
+      "accent": "#D9435A",
+      "glow": 0.98,
+      "keys": [
+        {
+          "at": 0,
+          "scale": 1.48,
+          "alpha": 0.4,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 0,
+          "ease": "smooth"
+        },
+        {
+          "at": 0.7,
+          "scale": 0.2,
+          "alpha": 1,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": -84,
+          "ease": "out"
+        },
+        {
+          "at": 1,
+          "scale": 0.06,
+          "alpha": 0,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": -120,
+          "ease": "linear"
+        }
+      ],
+      "position": [
+        0,
+        0.9,
+        0
+      ],
+      "follow": "",
+      "radius": 1.85,
+      "width": 0.13,
+      "rotation": [
+        68,
+        -22,
+        14
+      ],
+      "segments": 72,
+      "fixed": true,
+      "energy": {
+        "FlowSpeed": -3.6,
+        "PulseStrength": 0.34,
+        "PulseSpeed": 2.8,
+        "EdgeSoftness": 0.22,
+        "forbidden_hex_FlowHighlight": 1.7,
+        "forbidden_hex_FlowHighlightScale": 6,
+        "forbidden_hex_FlowHighlightWidth": 0.11,
+        "forbidden_hex_EnergyTextureMix": 0.68
+      }
+    },
+    {
+      "id": "backlash_miasma_veil",
+      "name": "底幕 · 反噬瘴雾溶解",
+      "kind": "flow",
+      "visible": true,
+      "start_tick": 3,
+      "duration_ticks": 29,
+      "color": "#B83354",
+      "accent": "#FFB088",
+      "glow": 0.74,
+      "keys": [
+        {
+          "at": 0,
+          "scale": 0.26,
+          "alpha": 0,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 0,
+          "ease": "out"
+        },
+        {
+          "at": 0.14,
+          "scale": 1.18,
+          "alpha": 0.86,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": -28,
+          "ease": "smooth"
+        },
+        {
+          "at": 1,
+          "scale": 1.72,
+          "alpha": 0,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": -118,
+          "ease": "linear"
+        }
+      ],
+      "position": [
+        0,
+        0.85,
+        0
+      ],
+      "follow": "",
+      "radius": 2.55,
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "facing": "camera",
+      "flow_speed": -1.1,
+      "dissolve_at": 0.24,
+      "noise": 0.92
+    },
+    {
+      "id": "backlash_fracture_sheet",
+      "name": "主形 · 十六帧锯齿反噬崩裂",
+      "kind": "sheet",
+      "visible": true,
+      "start_tick": 0,
+      "duration_ticks": 22,
+      "color": "#E04860",
+      "accent": "#FFE5C4",
+      "glow": 1,
+      "keys": [
+        {
+          "at": 0,
+          "scale": 0.76,
+          "alpha": 0.96,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 0,
+          "ease": "smooth"
+        },
+        {
+          "at": 0.24,
+          "scale": 1.14,
+          "alpha": 1,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": -14,
+          "ease": "out"
+        },
+        {
+          "at": 1,
+          "scale": 1.54,
+          "alpha": 0,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": -48,
+          "ease": "linear"
+        }
+      ],
+      "position": [
+        0,
+        0.9,
+        0
+      ],
+      "follow": "",
+      "width": 4.35,
+      "columns": 4,
+      "rows": 4,
+      "frames": 16,
+      "fps": 17,
+      "repeat": false,
+      "blend": "add",
+      "opacity": 1,
+      "image": "forbidden_hex:textures/visual/ritual_backlash_sheet.png",
+      "source": "Forbidden Hex original procedural flipbook",
+      "timing": [],
+      "facing": "camera",
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "sampling": "smooth",
+      "pivot_x": 0.5,
+      "pivot_y": 0.5,
+      "clock": "instance",
+      "stop": true
+    },
+    {
+      "id": "backlash_ground_wave",
+      "name": "地波 · 贴地猩红冲击波",
+      "kind": "ring",
+      "visible": true,
+      "start_tick": 3,
+      "duration_ticks": 22,
+      "color": "#D93B52",
+      "accent": "#FFC499",
+      "glow": 0.96,
+      "keys": [
+        {
+          "at": 0,
+          "scale": 0.16,
+          "alpha": 1,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 0,
+          "ease": "out"
+        },
+        {
+          "at": 0.3,
+          "scale": 1.08,
+          "alpha": 0.92,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": -62,
+          "ease": "smooth"
+        },
+        {
+          "at": 1,
+          "scale": 1.72,
+          "alpha": 0,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": -155,
+          "ease": "linear"
+        }
+      ],
+      "position": [
+        0,
+        0.12,
+        0
+      ],
+      "follow": "",
+      "radius": 2.95,
+      "width": 0.26,
+      "rotation": [
+        90,
+        0,
+        0
+      ],
+      "segments": 96,
+      "fixed": true,
+      "energy": {
+        "FlowSpeed": -2.8,
+        "PulseStrength": 0.48,
+        "PulseSpeed": 2.8,
+        "EdgeSoftness": 0.22,
+        "forbidden_hex_FlowHighlight": 1.65,
+        "forbidden_hex_FlowHighlightScale": 6,
+        "forbidden_hex_FlowHighlightWidth": 0.11,
+        "forbidden_hex_EnergyTextureMix": 0.68
+      }
+    },
+    {
+      "id": "backlash_tilt_ring_a",
+      "name": "乱环甲 · 剧倾猩紫裂环",
+      "kind": "ring",
+      "visible": true,
+      "start_tick": 4,
+      "duration_ticks": 18,
+      "color": "#FFF4E8",
+      "accent": "#C93868",
+      "glow": 0.98,
+      "keys": [
+        {
+          "at": 0,
+          "scale": 0.22,
+          "alpha": 0.98,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 0,
+          "ease": "out"
+        },
+        {
+          "at": 0.35,
+          "scale": 1.04,
+          "alpha": 0.82,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 74,
+          "ease": "smooth"
+        },
+        {
+          "at": 1,
+          "scale": 1.54,
+          "alpha": 0,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 170,
+          "ease": "linear"
+        }
+      ],
+      "position": [
+        0,
+        0.9,
+        0
+      ],
+      "follow": "",
+      "radius": 2.25,
+      "width": 0.14,
+      "rotation": [
+        38,
+        46,
+        -34
+      ],
+      "segments": 84,
+      "fixed": true,
+      "energy": {
+        "FlowSpeed": 3.1,
+        "PulseStrength": 0.34,
+        "PulseSpeed": 2.8,
+        "EdgeSoftness": 0.22,
+        "forbidden_hex_FlowHighlight": 1.15,
+        "forbidden_hex_FlowHighlightScale": 7,
+        "forbidden_hex_FlowHighlightWidth": 0.11,
+        "forbidden_hex_EnergyTextureMix": 0.68
+      }
+    },
+    {
+      "id": "backlash_tilt_ring_b",
+      "name": "乱环乙 · 反旋暗紫残环",
+      "kind": "ring",
+      "visible": true,
+      "start_tick": 5,
+      "duration_ticks": 17,
+      "color": "#9B48C4",
+      "accent": "#FF9E8A",
+      "glow": 0.92,
+      "keys": [
+        {
+          "at": 0,
+          "scale": 0.2,
+          "alpha": 0.92,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": -16,
+          "ease": "out"
+        },
+        {
+          "at": 0.38,
+          "scale": 0.98,
+          "alpha": 0.72,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": -64,
+          "ease": "smooth"
+        },
+        {
+          "at": 1,
+          "scale": 1.46,
+          "alpha": 0,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": -148,
+          "ease": "linear"
+        }
+      ],
+      "position": [
+        0,
+        0.9,
+        0
+      ],
+      "follow": "",
+      "radius": 2.05,
+      "width": 0.11,
+      "rotation": [
+        -56,
+        68,
+        28
+      ],
+      "segments": 72,
+      "fixed": true,
+      "energy": {
+        "FlowSpeed": -2.6,
+        "PulseStrength": 0.34,
+        "PulseSpeed": 4.5,
+        "EdgeSoftness": 0.22,
+        "forbidden_hex_FlowHighlight": 1.15,
+        "forbidden_hex_FlowHighlightScale": 6,
+        "forbidden_hex_FlowHighlightWidth": 0.11,
+        "forbidden_hex_EnergyTextureMix": 0.68
+      }
+    },
+    {
+      "id": "backlash_3d_shards",
+      "name": "锐芒 · 廿六束反噬裂芒",
+      "kind": "burst",
+      "visible": true,
+      "start_tick": 3,
+      "duration_ticks": 16,
+      "color": "#FFF5EB",
+      "accent": "#E04860",
+      "glow": 1,
+      "keys": [
+        {
+          "at": 0,
+          "scale": 0.28,
+          "alpha": 1,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 0,
+          "ease": "out"
+        },
+        {
+          "at": 0.3,
+          "scale": 1.18,
+          "alpha": 0.92,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": -22,
+          "ease": "smooth"
+        },
+        {
+          "at": 1,
+          "scale": 1.48,
+          "alpha": 0,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": -58,
+          "ease": "linear"
+        }
+      ],
+      "position": [
+        0,
+        0.9,
+        0
+      ],
+      "follow": "",
+      "count": 26,
+      "reach": 3.35,
+      "width": 0.068
+    },
+    {
+      "id": "backlash_falling_embers",
+      "name": "余迹 · 坠落焦烬与碎屑",
+      "kind": "emitter",
+      "visible": true,
+      "start_tick": 3,
+      "duration_ticks": 30,
+      "color": "#E85268",
+      "accent": "#FFD4A0",
+      "glow": 0.94,
+      "keys": [
+        {
+          "at": 0,
+          "scale": 1,
+          "alpha": 1,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 0,
+          "ease": "smooth"
+        },
+        {
+          "at": 1,
+          "scale": 1,
+          "alpha": 0.88,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": -38,
+          "ease": "smooth"
+        }
+      ],
+      "position": [
+        0,
+        0.9,
+        0
+      ],
+      "follow": "",
+      "rate": 0,
+      "lifetime": 22,
+      "velocity": [
+        0,
+        0.085,
+        0
+      ],
+      "spread": 0.48,
+      "gravity": 0.018,
+      "swirl": -8,
+      "radius": 0.12,
+      "sprite": "petal_sprite",
+      "stretch": 1.75,
+      "emission": {
+        "emission_mode": "exact",
+        "initial_remainder": 0,
+        "seed": 9103,
+        "emitters": 1,
+        "bursts": [
+          {
+            "tick": 0,
+            "count": 30
+          },
+          {
+            "tick": 4,
+            "count": 14
+          }
+        ],
+        "quota_per_tick": null
+      },
+      "shape": "shell",
+      "extent": 0.62,
+      "cone": 0,
+      "drag": 0.075,
+      "end_size": 0.14,
+      "fade": 0.42,
+      "tint_end": 0.85
+    }
+  ]
+}

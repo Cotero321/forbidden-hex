@@ -21,9 +21,14 @@ final class EffectMotion {
     }
 
     static Vec3 tip(Layer layer, float age) {
+        return tip(layer, age, null);
+    }
+
+    static Vec3 tip(Layer layer, float age, Vec3 span) {
         float tick = age - layer.startTick();
         var key = layer.sample(tick);
-        Vec3 from = layer.vector("from"), to = layer.vector("to");
+        Vec3 from = span != null ? Vec3.ZERO : layer.vector("from");
+        Vec3 to = span != null ? span : layer.vector("to");
         if (layer.kind() == VisualEffectAsset.Kind.BEAM) {
             return from.add(rotateZ(to.subtract(from), key.spin())).add(key.offset());
         }
@@ -32,11 +37,15 @@ final class EffectMotion {
     }
 
     static Vec3 center(VisualEffectAsset asset, Layer layer, float age) {
+        return center(asset, layer, age, null);
+    }
+
+    static Vec3 center(VisualEffectAsset asset, Layer layer, float age, Vec3 span) {
         Vec3 local = layer.vector("position").add(layer.sample(age - layer.startTick()).offset());
         String follow = layer.text("follow");
         if (!follow.isEmpty()) {
             for (Layer parent : asset.layers()) {
-                if (follow.equals(parent.id())) return tip(parent, age).add(local);
+                if (follow.equals(parent.id())) return tip(parent, age, span).add(local);
             }
         }
         return local;

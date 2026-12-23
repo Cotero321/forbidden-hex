@@ -71,6 +71,10 @@ public final class InkWard {
         float fade = 1 - FxEnvelope.smooth((age - 2) / (WardVisualEvent.HIT_TICKS - 2));
         float radius = (.17f + release * .25f + age * .009f) * (.8f + .35f * absorbed);
         var plane = new Matrix4f(face).translate(0, 0, .018f).rotateZ(.15f + release * .39f).scale(radius);
+        if (ReworkFxDirector.hasAsset(ReworkFxDirector.FX_BARRIER_RIPPLE)) {
+            arc(paper(buffers), plane, 12, 1.15f, .16f, 0, Math.PI * 2, JADE, fade * .45f);
+            return;
+        }
         boolean fine = detail > .5f;
         var shields = InkLeaf.relief(buffers);
         var center = new Matrix4f(plane).rotateZ(-.35f);

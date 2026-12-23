@@ -14,6 +14,7 @@ import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.systems.RenderSystem;
 import org.lwjgl.opengl.GL11;
 import com.example.akaishi.forbidden.visual.api.client.ClientVisualBudget;
+import com.example.akaishi.forbidden.visual.api.client.effect.VisualEffectPlayer;
 import com.example.akaishi.forbidden.visual.api.client.particle.GlowMoteParticle;
 import com.example.akaishi.forbidden.visual.api.client.render.PostComposite;
 import com.example.akaishi.forbidden.visual.api.client.render.VisualSigilRenderer;
@@ -96,6 +97,10 @@ public final class RitualClientFx implements RitualFxHooks.Client {
     private static final int BACKLASH_TICKS = 28;
     /** 同时排队的一次性演出上限，防止异常连发堆积。 */
     private static final int MAX_JOBS = 48;
+    private static final ResourceLocation FX_RITUAL_ASCENSION =
+            ResourceLocation.tryBuild(AkaishiMod.MOD_ID, "ritual_triumph_ascension");
+    private static final ResourceLocation FX_RITUAL_BACKLASH =
+            ResourceLocation.tryBuild(AkaishiMod.MOD_ID, "ritual_backlash_fracture");
 
     private static final int SOURCE_VIOLET = 0x9B7CEB;
     private static final int EMBER_RGB = 0xE0703A;
@@ -187,6 +192,18 @@ public final class RitualClientFx implements RitualFxHooks.Client {
         }
         queue(new Job(level, core.getBlockPos().immutable(), level.getGameTime(), success ? 1 : BACKLASH_TICKS,
                 success ? Kind.RELEASE : Kind.BACKLASH, -1, ItemStack.EMPTY, core.fxCategory()));
+        Vec3 altarBase = base(core.getBlockPos());
+        if (success) {
+            RitualCategory category = core.fxCategory();
+            int primary = category == null ? EMBER_RGB
+                    : (category == RitualCategory.NETHER ? EMBER_RGB : category.rgb());
+            int accent = VisualColor.mix(primary, GLINT_RGB, 0.48f);
+            VisualEffectPlayer.play(FX_RITUAL_ASCENSION, altarBase,
+                    VisualEffectPlayer.Params.oriented(primary, accent, 1.0f, 1.0f, null, 32));
+        } else {
+            VisualEffectPlayer.play(FX_RITUAL_BACKLASH, altarBase,
+                    VisualEffectPlayer.Params.oriented(0xDC425C, 0xFFD4A0, 1.0f, 1.0f, null, 24));
+        }
     }
 
     private static void queue(Job job) {

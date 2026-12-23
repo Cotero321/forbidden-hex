@@ -65,6 +65,7 @@ public final class VisualEffectAssetReloadListener
             return new PreparedEffectReload(List.of(), false);
         }
         List<PreparedEffectAsset> result = new ArrayList<>();
+        Map<String, PreparedTexture> sharedTextures = new LinkedHashMap<>();
         int totalBytes = 0;
         long totalPixels = 0;
         long totalScheduleWork = 0;
@@ -78,6 +79,7 @@ public final class VisualEffectAssetReloadListener
                 continue;
             }
             List<NativeImage> currentImages = new ArrayList<>();
+            List<String> newSharedKeys = new ArrayList<>();
             try {
                 byte[] json = readBounded(entry.getValue().open(), MAX_JSON_BYTES);
                 totalBytes = checkedTotalBytes(totalBytes, json.length);
@@ -92,8 +94,19 @@ public final class VisualEffectAssetReloadListener
                 for (VisualEffectAsset.Layer layer : asset.layers()) {
                     if (layer.kind() != VisualEffectAsset.Kind.SHEET) continue;
                     String imageField = layer.text("image");
+                    boolean maskMode = layer.text("blend").equals("mask");
+                    boolean embedded = imageField.startsWith("data:image/png;base64,");
+                    String cacheKey = embedded ? null : (imageField + (maskMode ? "|mask" : "|raw"));
+                    PreparedTexture cached = cacheKey == null ? null : sharedTextures.get(cacheKey);
+                    if (cached != null) {
+                        if (cached.width() % layer.integer("columns") != 0 || cached.height() % layer.integer("rows") != 0) {
+                            throw new IOException("Fractional atlas cells in " + layer.id());
+                        }
+                        textures.put(layer.id(), cached);
+                        continue;
+                    }
                     byte[] encoded;
-                    if (imageField.startsWith("data:image/png;base64,")) {
+                    if (embedded) {
                         String base64 = imageField.substring("data:image/png;base64,".length());
                         if (base64.length() > ((MAX_IMAGE_BYTES + 2L) / 3L) * 4L) {
                             throw new IOException("Embedded image exceeds byte limit in layer " + layer.id());
@@ -119,11 +132,17 @@ public final class VisualEffectAssetReloadListener
                     currentImages.add(decoded);
                     if (width % layer.integer("columns") != 0 || height % layer.integer("rows") != 0)
                         throw new IOException("Fractional atlas cells in " + layer.id());
-                    if (layer.text("blend").equals("mask")) luminanceMask(decoded);
-                    textures.put(layer.id(), new PreparedTexture(decoded, width, height));
+                    if (maskMode) luminanceMask(decoded);
+                    PreparedTexture prepared = new PreparedTexture(decoded, width, height);
+                    textures.put(layer.id(), prepared);
+                    if (cacheKey != null) {
+                        sharedTextures.put(cacheKey, prepared);
+                        newSharedKeys.add(cacheKey);
+                    }
                 }
                 result.add(new PreparedEffectAsset(asset, Collections.unmodifiableMap(textures)));
             } catch (IOException | RuntimeException failure) {
+                newSharedKeys.forEach(sharedTextures::remove);
                 currentImages.forEach(NativeImage::close);
                 LOGGER.error("Visual effect asset {} rejected during resource reload", effectId, failure);
             }
@@ -138,6 +157,7 @@ public final class VisualEffectAssetReloadListener
         Map<ResourceLocation, VisualEffectAsset> nextAssets = new LinkedHashMap<>();
         Set<ResourceLocation> nextTextures = new LinkedHashSet<>();
         Set<NativeImage> consumed = Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+        Map<PreparedTexture, ResourceLocation> uploadedShared = new java.util.IdentityHashMap<>();
         long nextGeneration = generation + 1;
         try {
             for (PreparedEffectAsset preparedAsset : reload.assets()) {
@@ -145,17 +165,21 @@ public final class VisualEffectAssetReloadListener
                 for (VisualEffectAsset.Layer layer : asset.layers()) {
                     PreparedTexture texture = preparedAsset.textures().get(layer.id());
                     if (texture == null) continue;
-                    // Private copies keep atlas filters and masks independent of other pack consumers.
-                    ResourceLocation textureId = ResourceLocation.tryBuild("forbidden_hex", "dynamic/visual_effects/"
-                            + (nextGeneration & 1) + "/" + nextTextures.size());
-                    DynamicTexture textureObject = new DynamicTexture(texture.image());
-                    consumed.add(texture.image());
-                    try {
-                        minecraft.getTextureManager().register(textureId, textureObject);
-                        nextTextures.add(textureId);
-                    } catch (RuntimeException failure) {
-                        textureObject.close();
-                        throw failure;
+                    ResourceLocation textureId = uploadedShared.get(texture);
+                    if (textureId == null) {
+                        // Private copies keep atlas filters and masks independent of other pack consumers.
+                        textureId = ResourceLocation.tryBuild("forbidden_hex", "dynamic/visual_effects/"
+                                + (nextGeneration & 1) + "/" + nextTextures.size());
+                        DynamicTexture textureObject = new DynamicTexture(texture.image());
+                        consumed.add(texture.image());
+                        try {
+                            minecraft.getTextureManager().register(textureId, textureObject);
+                            nextTextures.add(textureId);
+                            uploadedShared.put(texture, textureId);
+                        } catch (RuntimeException failure) {
+                            textureObject.close();
+                            throw failure;
+                        }
                     }
                     layer.bindTexture(textureId, texture.width(), texture.height());
                 }

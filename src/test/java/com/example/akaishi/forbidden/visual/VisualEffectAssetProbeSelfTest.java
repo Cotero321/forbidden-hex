@@ -27,7 +27,60 @@ public final class VisualEffectAssetProbeSelfTest {
         }
         checkBurstLimit(id, document);
         checkEveryLayerKind(id, document);
-        System.out.println("VisualEffectAssetProbeSelfTest: schema, seven layer kinds, timing, emitter schedule, and burst budget passed");
+        int packagedCount = checkPackagedWordEffects(Path.of(args[0]).getParent());
+        System.out.println("VisualEffectAssetProbeSelfTest: schema, seven layer kinds, timing, emitter schedule, burst budget, and "
+                + packagedCount + " packaged visual_effects assets passed");
+    }
+
+    private static int checkPackagedWordEffects(Path effectsDir) throws Exception {
+        if (effectsDir == null || !Files.isDirectory(effectsDir)) return 0;
+        Path assetRoot = effectsDir.getParent();
+        int count = 0;
+        long totalPixels = 0;
+        long totalScheduleWork = 0;
+        java.util.Set<String> seenTextures = new java.util.HashSet<>();
+        try (var stream = Files.list(effectsDir)) {
+            for (Path file : stream.filter(p -> p.getFileName().toString().endsWith(".json")).sorted().toList()) {
+                String stem = file.getFileName().toString().replaceFirst("\\.json$", "");
+                ResourceLocation effectId = ResourceLocation.tryBuild("forbidden_hex", stem);
+                if (effectId == null) throw new AssertionError("Invalid effect filename: " + file);
+                JsonObject doc = JsonParser.parseString(Files.readString(file, StandardCharsets.UTF_8)).getAsJsonObject();
+                VisualEffectAsset parsed = VisualEffectAsset.parse(effectId, doc);
+                totalScheduleWork = Math.addExact(totalScheduleWork, parsed.scheduleWork());
+                for (VisualEffectAsset.Layer layer : parsed.layers()) {
+                    if (layer.kind() != VisualEffectAsset.Kind.SHEET) continue;
+                    String image = layer.text("image");
+                    if (image.startsWith("forbidden_hex:")) {
+                        Path png = assetRoot.resolve(image.substring("forbidden_hex:".length()));
+                        if (!Files.isRegularFile(png)) {
+                            throw new AssertionError("Missing sheet texture " + png + " referenced by " + effectId + "/" + layer.id());
+                        }
+                        byte[] header = Files.readAllBytes(png);
+                        if (header.length < 24 || header[0] != (byte) 0x89 || header[1] != 'P' || header[2] != 'N' || header[3] != 'G') {
+                            throw new AssertionError("Invalid PNG signature: " + png);
+                        }
+                        int width = java.nio.ByteBuffer.wrap(header, 16, 4).getInt();
+                        int height = java.nio.ByteBuffer.wrap(header, 20, 4).getInt();
+                        if (width % layer.integer("columns") != 0 || height % layer.integer("rows") != 0) {
+                            throw new AssertionError("Fractional atlas cells in " + effectId + "/" + layer.id()
+                                    + " (" + width + "x" + height + " vs " + layer.integer("columns") + "x" + layer.integer("rows") + ")");
+                        }
+                        String texKey = image + "|" + layer.text("blend").equals("mask");
+                        if (seenTextures.add(texKey)) {
+                            totalPixels += (long) width * height;
+                        }
+                    }
+                }
+                count++;
+            }
+        }
+        if (totalPixels > 16_777_216L) {
+            throw new AssertionError("Packaged visual_effects pixel budget exceeded: " + totalPixels);
+        }
+        if (totalScheduleWork > 200_000L) {
+            throw new AssertionError("Packaged visual_effects schedule work exceeded: " + totalScheduleWork);
+        }
+        return count;
     }
 
     private static void checkEveryLayerKind(ResourceLocation id, JsonObject source) {

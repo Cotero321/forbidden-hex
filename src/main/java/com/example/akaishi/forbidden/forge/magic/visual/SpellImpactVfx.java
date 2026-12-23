@@ -7,6 +7,7 @@ import net.minecraft.util.Mth;
 import org.joml.Quaternionf;
 
 import java.util.Objects;
+import com.example.akaishi.forbidden.visual.api.client.effect.VisualEffectAssets;
 import com.example.akaishi.forbidden.visual.api.client.pipeline.VisualPipelineFrame;
 import com.example.akaishi.forbidden.visual.api.client.pipeline.VisualRenderGraph;
 
@@ -74,6 +75,12 @@ public final class SpellImpactVfx {
         SpellSourceVfx.paint(pass, poseStack, source,
                 aura, ink, ageSeconds, size * sourceRadius, sourceAlpha, detail);
         poseStack.popPose();
+
+        // When the declarative 16-frame impact bloom is loaded, let it own the crisp shock/burst
+        // layers while SpellSourceVfx retains the four-source geometric silhouette.
+        if (VisualEffectAssets.get(SpellVisualEventHandler.FX_SOURCE_IMPACT).isPresent()) {
+            return;
+        }
 
         if (ageSeconds <= BURST_SECONDS) {
             float progress = Mth.clamp(ageSeconds / BURST_SECONDS, 0f, 1f);

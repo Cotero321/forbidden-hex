@@ -1,0 +1,517 @@
+{
+  "schema": "forbidden_hex.visual_effect",
+  "version": 1,
+  "id": "forbidden_hex:word_force_shockwave",
+  "name": "词魔法 · 气浪推斥",
+  "duration_ticks": 24,
+  "seed": 1709,
+  "brief": "斥力词推离瞬间：高压气膜自锚点向外轰然扩开，十六帧六向气压箭浪与双层流光冲击环同步推开，伴随十六束三维气芒与翻卷风屑。",
+  "beats": [
+    {
+      "tick": 0,
+      "label": "起压",
+      "note": "气压芯瞬闪让空，主气浪贴地与斜向双环同时推开。"
+    },
+    {
+      "tick": 6,
+      "label": "扩浪",
+      "note": "六向气压箭浪达到峰值，三维气芒撕开外缘。"
+    },
+    {
+      "tick": 18,
+      "label": "风散",
+      "note": "气雾幕溶解，碎屑减速飘散。"
+    }
+  ],
+  "layers": [
+    {
+      "id": "petal_sprite",
+      "name": "粒子供图 · 翻滚墨瓣晶屑",
+      "kind": "sheet",
+      "visible": false,
+      "start_tick": 0,
+      "duration_ticks": 16,
+      "color": "#FFFFFF",
+      "accent": "#FFF4D6",
+      "glow": 0.78,
+      "keys": [
+        {
+          "at": 0,
+          "scale": 1,
+          "alpha": 1,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 0,
+          "ease": "smooth"
+        },
+        {
+          "at": 1,
+          "scale": 1,
+          "alpha": 1,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 0,
+          "ease": "smooth"
+        }
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "follow": "",
+      "width": 0.24,
+      "columns": 4,
+      "rows": 2,
+      "frames": 8,
+      "fps": 24,
+      "repeat": true,
+      "blend": "add",
+      "opacity": 0.96,
+      "image": "forbidden_hex:textures/visual/word_petal_spark_sheet.png",
+      "source": "Forbidden Hex original procedural flipbook",
+      "timing": [],
+      "facing": "camera",
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "sampling": "smooth",
+      "pivot_x": 0.5,
+      "pivot_y": 0.5,
+      "clock": "instance",
+      "stop": false
+    },
+    {
+      "id": "force_pressure_veil",
+      "name": "底幕 · 气浪折射溶解幕",
+      "kind": "flow",
+      "visible": true,
+      "start_tick": 0,
+      "duration_ticks": 20,
+      "color": "#88C8FF",
+      "accent": "#FFF6E0",
+      "glow": 0.64,
+      "keys": [
+        {
+          "at": 0,
+          "scale": 0.24,
+          "alpha": 0,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 0,
+          "ease": "out"
+        },
+        {
+          "at": 0.16,
+          "scale": 1.08,
+          "alpha": 0.76,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 18,
+          "ease": "smooth"
+        },
+        {
+          "at": 1,
+          "scale": 1.62,
+          "alpha": 0,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 62,
+          "ease": "linear"
+        }
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "follow": "",
+      "radius": 1.55,
+      "rotation": [
+        90,
+        0,
+        0
+      ],
+      "facing": "world",
+      "flow_speed": 1.15,
+      "dissolve_at": 0.28,
+      "noise": 0.84
+    },
+    {
+      "id": "force_shockwave_sheet",
+      "name": "主形 · 十六帧六向气浪冲击",
+      "kind": "sheet",
+      "visible": true,
+      "start_tick": 0,
+      "duration_ticks": 16,
+      "color": "#9CD8FF",
+      "accent": "#FFF9EA",
+      "glow": 0.96,
+      "keys": [
+        {
+          "at": 0,
+          "scale": 0.42,
+          "alpha": 1,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 0,
+          "ease": "out"
+        },
+        {
+          "at": 0.3,
+          "scale": 1.12,
+          "alpha": 1,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 14,
+          "ease": "smooth"
+        },
+        {
+          "at": 1,
+          "scale": 1.42,
+          "alpha": 0,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 36,
+          "ease": "linear"
+        }
+      ],
+      "position": [
+        0,
+        0.04,
+        0
+      ],
+      "follow": "",
+      "width": 2.95,
+      "columns": 4,
+      "rows": 4,
+      "frames": 16,
+      "fps": 21,
+      "repeat": false,
+      "blend": "add",
+      "opacity": 1,
+      "image": "forbidden_hex:textures/visual/word_force_shockwave_sheet.png",
+      "source": "Forbidden Hex original procedural flipbook",
+      "timing": [],
+      "facing": "world",
+      "rotation": [
+        90,
+        0,
+        0
+      ],
+      "sampling": "smooth",
+      "pivot_x": 0.5,
+      "pivot_y": 0.5,
+      "clock": "instance",
+      "stop": true
+    },
+    {
+      "id": "force_ground_ring",
+      "name": "地环 · 水平高压推斥环",
+      "kind": "ring",
+      "visible": true,
+      "start_tick": 0,
+      "duration_ticks": 16,
+      "color": "#9CD8FF",
+      "accent": "#FFF8DF",
+      "glow": 0.94,
+      "keys": [
+        {
+          "at": 0,
+          "scale": 0.18,
+          "alpha": 1,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 0,
+          "ease": "out"
+        },
+        {
+          "at": 0.32,
+          "scale": 1.08,
+          "alpha": 0.9,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 44,
+          "ease": "smooth"
+        },
+        {
+          "at": 1,
+          "scale": 1.65,
+          "alpha": 0,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 120,
+          "ease": "linear"
+        }
+      ],
+      "position": [
+        0,
+        0.06,
+        0
+      ],
+      "follow": "",
+      "radius": 1.72,
+      "width": 0.18,
+      "rotation": [
+        90,
+        0,
+        0
+      ],
+      "segments": 72,
+      "fixed": true,
+      "energy": {
+        "FlowSpeed": 2.8,
+        "PulseStrength": 0.36,
+        "PulseSpeed": 3,
+        "EdgeSoftness": 0.22,
+        "forbidden_hex_FlowHighlight": 1.55,
+        "forbidden_hex_FlowHighlightScale": 6,
+        "forbidden_hex_FlowHighlightWidth": 0.11,
+        "forbidden_hex_EnergyTextureMix": 0.7
+      }
+    },
+    {
+      "id": "force_collar_ring",
+      "name": "斜环 · 立体动能回波环",
+      "kind": "ring",
+      "visible": true,
+      "start_tick": 1,
+      "duration_ticks": 14,
+      "color": "#FFFDF2",
+      "accent": "#8EC8FF",
+      "glow": 0.94,
+      "keys": [
+        {
+          "at": 0,
+          "scale": 0.22,
+          "alpha": 0.96,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 0,
+          "ease": "out"
+        },
+        {
+          "at": 0.35,
+          "scale": 1.02,
+          "alpha": 0.78,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": -46,
+          "ease": "smooth"
+        },
+        {
+          "at": 1,
+          "scale": 1.48,
+          "alpha": 0,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": -110,
+          "ease": "linear"
+        }
+      ],
+      "position": [
+        0,
+        0.12,
+        0
+      ],
+      "follow": "",
+      "radius": 1.32,
+      "width": 0.095,
+      "rotation": [
+        54,
+        24,
+        -18
+      ],
+      "segments": 64,
+      "fixed": true,
+      "energy": {
+        "FlowSpeed": -2.4,
+        "PulseStrength": 0.36,
+        "PulseSpeed": 3.8,
+        "EdgeSoftness": 0.22,
+        "forbidden_hex_FlowHighlight": 1.28,
+        "forbidden_hex_FlowHighlightScale": 6,
+        "forbidden_hex_FlowHighlightWidth": 0.11,
+        "forbidden_hex_EnergyTextureMix": 0.7
+      }
+    },
+    {
+      "id": "force_3d_gusts",
+      "name": "锐芒 · 十六束三维气浪锋芒",
+      "kind": "burst",
+      "visible": true,
+      "start_tick": 0,
+      "duration_ticks": 12,
+      "color": "#FFFDF4",
+      "accent": "#98D4FF",
+      "glow": 0.98,
+      "keys": [
+        {
+          "at": 0,
+          "scale": 0.35,
+          "alpha": 1,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 0,
+          "ease": "out"
+        },
+        {
+          "at": 0.35,
+          "scale": 1.14,
+          "alpha": 0.85,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 18,
+          "ease": "smooth"
+        },
+        {
+          "at": 1,
+          "scale": 1.38,
+          "alpha": 0,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 44,
+          "ease": "linear"
+        }
+      ],
+      "position": [
+        0,
+        0.12,
+        0
+      ],
+      "follow": "",
+      "count": 16,
+      "reach": 1.95,
+      "width": 0.044
+    },
+    {
+      "id": "force_wind_debris",
+      "name": "余迹 · 推斥翻卷风屑",
+      "kind": "emitter",
+      "visible": true,
+      "start_tick": 0,
+      "duration_ticks": 22,
+      "color": "#A8DCFF",
+      "accent": "#FFF6D8",
+      "glow": 0.86,
+      "keys": [
+        {
+          "at": 0,
+          "scale": 1,
+          "alpha": 1,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 0,
+          "ease": "smooth"
+        },
+        {
+          "at": 1,
+          "scale": 1,
+          "alpha": 0.88,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 28,
+          "ease": "smooth"
+        }
+      ],
+      "position": [
+        0,
+        0.08,
+        0
+      ],
+      "follow": "",
+      "rate": 0,
+      "lifetime": 16,
+      "velocity": [
+        0,
+        0.04,
+        0
+      ],
+      "spread": 0.34,
+      "gravity": 0.006,
+      "swirl": 10,
+      "radius": 0.082,
+      "sprite": "petal_sprite",
+      "stretch": 1.35,
+      "emission": {
+        "emission_mode": "exact",
+        "initial_remainder": 0,
+        "seed": 1709,
+        "emitters": 1,
+        "bursts": [
+          {
+            "tick": 0,
+            "count": 20
+          }
+        ],
+        "quota_per_tick": null
+      },
+      "shape": "ring",
+      "extent": 0.45,
+      "cone": 0,
+      "drag": 0.095,
+      "end_size": 0.14,
+      "fade": 0.42,
+      "tint_end": 0.85
+    }
+  ]
+}

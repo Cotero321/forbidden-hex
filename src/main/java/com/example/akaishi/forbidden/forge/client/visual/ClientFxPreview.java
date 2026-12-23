@@ -282,6 +282,25 @@ public final class ClientFxPreview {
                                     ? "Started data-driven pipeline probe " + handle + (bloom ? " with graph bloom" : " without bloom shader")
                                     : "Pipeline probe asset is not loaded or instance budget is full"));
                         }))
+                        .then(Commands.literal("effect")
+                                .then(Commands.argument("id", StringArgumentType.word())
+                                        .executes(ctx -> {
+                                            var player = Minecraft.getInstance().player;
+                                            if (player == null) return 0;
+                                            String name = StringArgumentType.getString(ctx, "id");
+                                            ResourceLocation id = ResourceLocation.tryBuild(AkaishiMod.MOD_ID, name);
+                                            Vec3 look = player.getLookAngle();
+                                            Vec3 origin = player.getEyePosition().add(look.scale(4.2d)).add(0, -.5d, 0);
+                                            VisualEffectPlayer.Params params = "word_tether_surge".equals(name)
+                                                    ? VisualEffectPlayer.Params.span(-1, -1, 1.0f, 1.0f,
+                                                            origin.add(look.scale(5.5d)), 26, 0.48f)
+                                                    : VisualEffectPlayer.Params.optical(-1, -1, 1.0f, 1.0f,
+                                                            look, 28, 0.55f);
+                                            long handle = VisualEffectPlayer.play(id, origin, params);
+                                            return display(List.of(handle >= 0
+                                                    ? "Started declarative visual effect " + id + " (handle=" + handle + ")"
+                                                    : "Effect asset " + id + " not found or budget full (try: word_cast_bloom, word_impact_bloom, word_blast_cataclysm, word_field_sanctum, word_bind_snare, word_blessing_bloom, word_vortex_tempest, word_barrier_ripple, word_tether_surge, word_sever_erosion, word_force_shockwave, word_gravity_crush, word_skyfall_plunge, word_astral_scan, word_empower_corona, word_sweep_crescent, word_charge_gather, word_arm_sigil, word_cast_fizzle, spell_source_impact, spell_chain_arc_burst, ritual_triumph_ascension, ritual_backlash_fracture, engine_probe)"));
+                                        })))
                         .then(Commands.literal("bloom").executes(ctx -> display(List.of(
                                 VisualBloomProbe.activate(80)
                                         ? "Enabled bloom on data-driven effects for 80 client ticks"

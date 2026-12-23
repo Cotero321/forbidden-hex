@@ -1,7 +1,9 @@
 package com.example.akaishi.forbidden.forge.magic.visual;
 
+import com.example.akaishi.forbidden.forge.magic.visual.rework.InkBatches;
 import com.example.akaishi.forbidden.forge.magic.visual.rework.InkWard;
 import com.example.akaishi.forbidden.visual.api.client.ClientVisualBudget;
+import com.example.akaishi.forbidden.visual.api.client.effect.VisualEffectPlayer;
 import com.example.akaishi.forbidden.magic.particle.AkaishiMagicParticles;
 import com.example.akaishi.forbidden.magic.visual.WardVisualEvent;
 import com.example.akaishi.forbidden.magic.visual.WardVisualEvents;
@@ -28,6 +30,8 @@ import com.example.akaishi.forbidden.visual.api.client.render.VisualMaterials;
 public final class ReworkWardVisuals {
     private static final int MAX_STATES=128, MAX_HITS=64;
     private static final ResourceLocation PIPELINE_ID=new ResourceLocation("forbidden_hex","rework_ward");
+    private static final ResourceLocation FX_BARRIER_RIPPLE = ResourceLocation.tryBuild("forbidden_hex", "word_barrier_ripple");
+    private static final InkBatches BATCHES = new InkBatches();
     private static final class State {
         WardVisualEvent event;long received, expires;int ageAtReceipt;boolean resolved;
         State(WardVisualEvent event,long now,int lag){this.event=event;received=now;ageAtReceipt=event.ageTicks()+lag;expires=now+Math.max(0,event.remainingTicks()-lag);}
@@ -59,14 +63,9 @@ public final class ReworkWardVisuals {
     public void clear() { states.clear();hits.clear(); }
 
     public void register() {
-        var graph = VisualRenderGraph.<VisualPipelineFrame>builder()
-                .resource(VisualRenderGraph.HOST_OUTPUT, VisualRenderGraph.ResourceKind.EXTERNAL)
-                .pass("ward_visuals", pass -> renderPipeline(pass.frame(), pass),
-                        VisualRenderGraph.ResourceUse.write(VisualRenderGraph.HOST_OUTPUT))
-                .compile();
-        VisualPipeline.registerWorld(PIPELINE_ID,
+        VisualEffectPlayer.registerBloomContributor(PIPELINE_ID,
                 () -> Minecraft.getInstance().level != null && hasWorldEffects(),
-                frame -> graph);
+                pass -> renderPipeline(pass.frame(), pass));
     }
     public void accept(WardVisualEvent event) {
         ClientLevel level=Minecraft.getInstance().level;
@@ -90,6 +89,9 @@ public final class ReworkWardVisuals {
             Vec3 center=surface(entity,1,event.normal());
             float detail=ClientVisualBudget.detailScale(level,center);
             if(detail<=0)return;
+            float scale = 0.56f + 0.28f * Math.min(1f, event.absorbedRatio());
+            VisualEffectPlayer.play(FX_BARRIER_RIPPLE, center,
+                    VisualEffectPlayer.Params.optical(0x278F89, 0x9DECDC, scale, 0.92f, event.normal(), 12, 0.42f));
             int count=Math.max(2,Math.round(5*detail));
             Random random=new Random(event.identity().getLeastSignificantBits()^event.revision());
             for (int i=0;i<count;i++) {
@@ -119,13 +121,15 @@ public final class ReworkWardVisuals {
 
     private void renderPipeline(VisualPipelineFrame frame,
                                 VisualRenderGraph.PassContext<VisualPipelineFrame> pass) {
-        GeometryPass.tryEffect(pass, VisualMaterials.EMISSIVE, EnergyGeometry.WHITE, java.util.Map.of(), false,
-                writer -> paint(frame.poseStack(), writer, frame.level(),
-                        frame.camera().getPosition(), frame.partialTick()));
+        BATCHES.reset();
+        paint(frame, frame.poseStack(), BATCHES, frame.level(),
+                frame.camera().getPosition(), frame.partialTick());
+        BATCHES.flush(pass);
     }
 
-    private void paint(PoseStack pose, EnergyGeometry.Sink buffers, ClientLevel level, Vec3 camera, float partial) {
+    private void paint(VisualPipelineFrame frame, PoseStack pose, EnergyGeometry.Sink buffers, ClientLevel level, Vec3 camera, float partial) {
         long now=level.getGameTime();
+        int wardLights = 0;
         for(State s:states.values()) {
             if(!s.event.active() || s.expires-now<=partial || missing(level,s.event)) continue;
             Entity entity=level.getEntity(s.event.entityId());
@@ -135,6 +139,15 @@ public final class ReworkWardVisuals {
             float detail=ClientVisualBudget.detailScale(level,center);
             if(detail<=0) continue;
             float age=now-s.received+partial+s.ageAtReceipt;
+            if (wardLights < 2) {
+                float strength = 0.28f * (0.5f + 0.5f * s.event.remainingRatio());
+                com.example.akaishi.forbidden.visual.api.client.post.SceneOptics.submit(frame,
+                        new com.example.akaishi.forbidden.visual.api.client.post.SceneOptics.Field(
+                                center, 1.85f, age, 0x278F89,
+                                strength * 0.85f, strength * 0.55f, strength * 0.16f,
+                                strength * 0.12f, 0f, strength * 0.15f));
+                wardLights++;
+            }
             pose.pushPose();pose.translate(center.x-camera.x,center.y-camera.y,center.z-camera.z);
             InkWard.guard(buffers,
                     pose.last().pose(),entity.getBbWidth(),entity.getBbHeight(),age,s.expires-now-partial,
@@ -165,15 +178,6 @@ public final class ReworkWardVisuals {
             pose.mulPose(new Quaternionf().rotationTo(0,0,1,(float)normal.x,(float)normal.y,(float)normal.z));
             InkWard.absorb(buffers,
                     pose.last().pose(),age,e.absorbedRatio(),detail);
-            int frame=Math.min(14,(int)Math.floor(age));
-            var vc=buffers;
-            float v0=frame/15f,v1=(frame+1)/15f,half=.35f+.12f*e.absorbedRatio();
-            var matrix=pose.last().pose();
-            // Raw strip texture, explicitly indexed per instance: never shared mcmeta phase.
-            EnergyGeometry.vertex(vc,matrix,-half,-half,0,0,v1,1,1,1,.95f);
-            EnergyGeometry.vertex(vc,matrix,half,-half,0,1,v1,1,1,1,.95f);
-            EnergyGeometry.vertex(vc,matrix,half,half,0,1,v0,1,1,1,.95f);
-            EnergyGeometry.vertex(vc,matrix,-half,half,0,0,v0,1,1,1,.95f);
             pose.popPose();
         }
     }

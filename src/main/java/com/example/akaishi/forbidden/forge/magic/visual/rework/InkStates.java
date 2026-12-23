@@ -37,7 +37,8 @@ final class InkStates {
         switch (e.phase()) {
             case LINK -> {
                 // The delay belongs to the authorized hop, not to a search for the next target.
-                InkStream.pulse(frame, buffers, cue, e.a(), age, detail, WordKey.CHAIN);
+                if (!ReworkFxDirector.hasAsset(ReworkFxDirector.FX_TETHER_SURGE))
+                    InkStream.pulse(frame, buffers, cue, e.a(), age, detail, WordKey.CHAIN);
             }
             case ORBIT -> {
                 if (d==null || !(frame.level().getEntity(e.casterId()) instanceof LivingEntity owner)
@@ -67,9 +68,14 @@ final class InkStates {
                     // A single-target echo cannot splash onto a neighbour.
                     var seal = new Matrix4f(matrix).rotate(frame.camera().rotation()).rotateZ(p*2.1f);
                     float r = InkBlast.SINGLE_RADIUS * (1 - .7f*p*p);
-                    InkLeaf.CINDER.stamp(InkLeaf.relief(buffers),seal,r*1.64f,r*1.81f,0xFFF3DA,rgb,alpha);
-                    var spray = InkLeaf.motion(buffers);
-                    InkLeaf.RUPTURE.stamp(spray,seal,r*2,r*2,0xD9E2FD,rgb,alpha*.84f);
+                    if (ReworkFxDirector.hasAsset(ReworkFxDirector.FX_ARM_SIGIL)) {
+                        InkBrush.arc(InkBrush.paper(buffers), seal, 16, r, .036f, 0, Math.PI * 2,
+                                InkBrush.Paint.from(rgb), alpha * .55f);
+                    } else {
+                        InkLeaf.CINDER.stamp(InkLeaf.relief(buffers),seal,r*1.64f,r*1.81f,0xFFF3DA,rgb,alpha);
+                        var spray = InkLeaf.motion(buffers);
+                        InkLeaf.RUPTURE.stamp(spray,seal,r*2,r*2,0xD9E2FD,rgb,alpha*.84f);
+                    }
                     return;
                 }
                 float radius=Math.max(.18f,ReworkWorldAmounts.hp(d.effects().get(0).space().radius()));
@@ -80,19 +86,20 @@ final class InkStates {
                 var entry = MagicInkTable.get(ink);
                 int accent = entry == null ? rgb : entry.rgb();
                 boolean shade = ReworkFxDescriptor.darkBody(ink);
+                float rimScale = ReworkFxDirector.hasAsset(ReworkFxDirector.FX_ARM_SIGIL) ? .64f : 1f;
                 if (echo) {
                     // The footprint never shrinks. Only the two broken pieces turn back in.
-                    InkFields.groundArc(frame,buffers,matrix,origin,radius,.046f,.59f*alpha,rgb,dark,0,360,detail);
-                    InkSigil.recall(frame,buffers,matrix,origin,radius,p,alpha,detail,accent,rgb);
+                    InkFields.groundArc(frame,buffers,matrix,origin,radius,.044f,.59f*alpha*rimScale,rgb,dark,0,360,detail);
+                    InkSigil.recall(frame,buffers,matrix,origin,radius,p,alpha*rimScale,detail,accent,rgb);
                     return;
                 }
-                InkSigil.anchors(frame,buffers,matrix,origin,d.effects().get(0).space(),radius,age,alpha,detail,accent);
+                InkSigil.anchors(frame,buffers,matrix,origin,d.effects().get(0).space(),radius,age,alpha*rimScale,detail,accent);
                 float gap = 90 * Math.max(0, 1 - age);
-                InkFields.groundArc(frame,buffers,matrix,origin,radius,.082f,alpha*.87f,
+                InkFields.groundArc(frame,buffers,matrix,origin,radius,.072f,alpha*.87f*rimScale,
                         rgb,dark,gap/2,360-gap,detail);
                 if (d.effects().get(0).space().dimensions().containsKey("innerRadius")) {
                     float inner = ReworkWorldAmounts.hp(d.effects().get(0).space().dimensions().get("innerRadius"));
-                    InkFields.groundArc(frame,buffers,matrix,origin,inner+.055f,.055f,alpha*.73f,
+                    InkFields.groundArc(frame,buffers,matrix,origin,inner+.050f,.050f,alpha*.73f*rimScale,
                             accent,shade,gap/2,360-gap,detail);
                 }
                 var paint = InkBrush.Paint.from(accent);
@@ -103,10 +110,13 @@ final class InkStates {
                     var mark = new Matrix4f(ground).translate((float)Math.cos(a)*radius,
                             (float)Math.sin(a)*radius,0).rotateZ(a);
                     InkBrush.gem(InkBrush.paper(buffers),mark,-.05f,0,.079f,.032f,
-                            paint.body(),paint.light(),alpha*.62f);
+                            paint.body(),paint.light(),alpha*.62f*rimScale);
                 }
             }
-            case EROSION -> erosion(frame, buffers, cue, age, detail, true);
+            case EROSION -> {
+                if (!ReworkFxDirector.hasAsset(ReworkFxDirector.FX_SEVER_EROSION))
+                    erosion(frame, buffers, cue, age, detail, true);
+            }
             default -> { }
         }
     }

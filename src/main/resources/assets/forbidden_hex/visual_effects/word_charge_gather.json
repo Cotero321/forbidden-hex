@@ -1,0 +1,459 @@
+{
+  "schema": "forbidden_hex.visual_effect",
+  "version": 1,
+  "id": "forbidden_hex:word_charge_gather",
+  "name": "词魔法 · 聚能漩印",
+  "duration_ticks": 22,
+  "seed": 1933,
+  "brief": "施法起手与蓄力聚能：四道书法丝纹向心卷束，外环急速收缩并在杖尖聚出凝实星核与向心汇聚的柔光墨瓣，绝不遮挡第一人称准星。",
+  "beats": [
+    {
+      "tick": 0,
+      "label": "引气",
+      "note": "外围聚能环展开并开始向心收缩。"
+    },
+    {
+      "tick": 10,
+      "label": "凝核",
+      "note": "四向箭头与反旋细环压紧，中央星核点亮。"
+    },
+    {
+      "tick": 18,
+      "label": "待发",
+      "note": "蓄能波柔和收束，衔接出手破封。"
+    }
+  ],
+  "layers": [
+    {
+      "id": "petal_sprite",
+      "name": "粒子供图 · 翻滚墨瓣晶屑",
+      "kind": "sheet",
+      "visible": false,
+      "start_tick": 0,
+      "duration_ticks": 16,
+      "color": "#FFFFFF",
+      "accent": "#FFF4D6",
+      "glow": 0.78,
+      "keys": [
+        {
+          "at": 0,
+          "scale": 1,
+          "alpha": 1,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 0,
+          "ease": "smooth"
+        },
+        {
+          "at": 1,
+          "scale": 1,
+          "alpha": 1,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 0,
+          "ease": "smooth"
+        }
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "follow": "",
+      "width": 0.24,
+      "columns": 4,
+      "rows": 2,
+      "frames": 8,
+      "fps": 24,
+      "repeat": true,
+      "blend": "add",
+      "opacity": 0.96,
+      "image": "forbidden_hex:textures/visual/word_petal_spark_sheet.png",
+      "source": "Forbidden Hex original procedural flipbook",
+      "timing": [],
+      "facing": "camera",
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "sampling": "smooth",
+      "pivot_x": 0.5,
+      "pivot_y": 0.5,
+      "clock": "instance",
+      "stop": false
+    },
+    {
+      "id": "charge_veil",
+      "name": "底幕 · 聚能星渊薄雾",
+      "kind": "flow",
+      "visible": true,
+      "start_tick": 0,
+      "duration_ticks": 20,
+      "color": "#8C6BFF",
+      "accent": "#FFF4D8",
+      "glow": 0.56,
+      "keys": [
+        {
+          "at": 0,
+          "scale": 1.35,
+          "alpha": 0,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 0,
+          "ease": "out"
+        },
+        {
+          "at": 0.45,
+          "scale": 0.85,
+          "alpha": 0.58,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": -48,
+          "ease": "smooth"
+        },
+        {
+          "at": 1,
+          "scale": 0.42,
+          "alpha": 0,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": -110,
+          "ease": "linear"
+        }
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "follow": "",
+      "radius": 0.85,
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "facing": "camera",
+      "flow_speed": -1.15,
+      "dissolve_at": 0.55,
+      "noise": 0.74
+    },
+    {
+      "id": "charge_gather_sheet",
+      "name": "主形 · 十六帧聚能漩印",
+      "kind": "sheet",
+      "visible": true,
+      "start_tick": 0,
+      "duration_ticks": 18,
+      "color": "#A78BFA",
+      "accent": "#FFF8E2",
+      "glow": 0.92,
+      "keys": [
+        {
+          "at": 0,
+          "scale": 1.24,
+          "alpha": 0,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 0,
+          "ease": "out"
+        },
+        {
+          "at": 0.35,
+          "scale": 0.96,
+          "alpha": 0.96,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 36,
+          "ease": "smooth"
+        },
+        {
+          "at": 1,
+          "scale": 0.62,
+          "alpha": 0,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 96,
+          "ease": "linear"
+        }
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "follow": "",
+      "width": 1.55,
+      "columns": 4,
+      "rows": 4,
+      "frames": 16,
+      "fps": 18,
+      "repeat": false,
+      "blend": "add",
+      "opacity": 0.96,
+      "image": "forbidden_hex:textures/visual/word_charge_gather_sheet.png",
+      "source": "Forbidden Hex original procedural flipbook",
+      "timing": [],
+      "facing": "world",
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "sampling": "smooth",
+      "pivot_x": 0.5,
+      "pivot_y": 0.5,
+      "clock": "instance",
+      "stop": true
+    },
+    {
+      "id": "charge_contract_ring",
+      "name": "外环 · 向心收缩流光环",
+      "kind": "ring",
+      "visible": true,
+      "start_tick": 0,
+      "duration_ticks": 18,
+      "color": "#9C7CFF",
+      "accent": "#FFF4D2",
+      "glow": 0.9,
+      "keys": [
+        {
+          "at": 0,
+          "scale": 1.38,
+          "alpha": 0,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 0,
+          "ease": "out"
+        },
+        {
+          "at": 0.3,
+          "scale": 1.02,
+          "alpha": 0.88,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": -56,
+          "ease": "smooth"
+        },
+        {
+          "at": 1,
+          "scale": 0.28,
+          "alpha": 0,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": -160,
+          "ease": "linear"
+        }
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "follow": "",
+      "radius": 0.82,
+      "width": 0.068,
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "segments": 64,
+      "fixed": true,
+      "energy": {
+        "FlowSpeed": -2.6,
+        "PulseStrength": 0.34,
+        "PulseSpeed": 3.8,
+        "EdgeSoftness": 0.22,
+        "forbidden_hex_FlowHighlight": 1.45,
+        "forbidden_hex_FlowHighlightScale": 6,
+        "forbidden_hex_FlowHighlightWidth": 0.11,
+        "forbidden_hex_EnergyTextureMix": 0.68
+      }
+    },
+    {
+      "id": "charge_focus_ring",
+      "name": "内环 · 顺旋凝核细环",
+      "kind": "ring",
+      "visible": true,
+      "start_tick": 2,
+      "duration_ticks": 16,
+      "color": "#FFF9EC",
+      "accent": "#B396FF",
+      "glow": 0.94,
+      "keys": [
+        {
+          "at": 0,
+          "scale": 0.92,
+          "alpha": 0,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 15,
+          "ease": "out"
+        },
+        {
+          "at": 0.45,
+          "scale": 0.52,
+          "alpha": 0.84,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 72,
+          "ease": "smooth"
+        },
+        {
+          "at": 1,
+          "scale": 0.22,
+          "alpha": 0,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 145,
+          "ease": "linear"
+        }
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "follow": "",
+      "radius": 0.6,
+      "width": 0.042,
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "segments": 56,
+      "fixed": true,
+      "energy": {
+        "FlowSpeed": 2.8,
+        "PulseStrength": 0.34,
+        "PulseSpeed": 3,
+        "EdgeSoftness": 0.22,
+        "forbidden_hex_FlowHighlight": 1.25,
+        "forbidden_hex_FlowHighlightScale": 8,
+        "forbidden_hex_FlowHighlightWidth": 0.11,
+        "forbidden_hex_EnergyTextureMix": 0.68
+      }
+    },
+    {
+      "id": "charge_inward_motes",
+      "name": "余迹 · 旋绕聚束微粒",
+      "kind": "emitter",
+      "visible": true,
+      "start_tick": 0,
+      "duration_ticks": 20,
+      "color": "#B69EFF",
+      "accent": "#FFF6D8",
+      "glow": 0.84,
+      "keys": [
+        {
+          "at": 0,
+          "scale": 1,
+          "alpha": 1,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 0,
+          "ease": "smooth"
+        },
+        {
+          "at": 1,
+          "scale": 0.55,
+          "alpha": 0.85,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 72,
+          "ease": "smooth"
+        }
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "follow": "",
+      "rate": 0.8,
+      "lifetime": 12,
+      "velocity": [
+        0,
+        0.01,
+        0
+      ],
+      "spread": 0.05,
+      "gravity": 0,
+      "swirl": 26,
+      "radius": 0.052,
+      "sprite": "petal_sprite",
+      "stretch": 0.85,
+      "emission": {
+        "emission_mode": "exact",
+        "initial_remainder": 0,
+        "seed": 1933,
+        "emitters": 1,
+        "bursts": [
+          {
+            "tick": 0,
+            "count": 10
+          }
+        ],
+        "quota_per_tick": null
+      },
+      "shape": "ring",
+      "extent": 0.62,
+      "cone": 0,
+      "drag": 0.1,
+      "end_size": 0.16,
+      "fade": 0.45,
+      "tint_end": 0.88
+    }
+  ]
+}

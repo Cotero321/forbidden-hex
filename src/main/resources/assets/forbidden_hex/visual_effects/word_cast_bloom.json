@@ -1,0 +1,332 @@
+{
+  "schema": "forbidden_hex.visual_effect",
+  "version": 1,
+  "id": "forbidden_hex:word_cast_bloom",
+  "name": "词魔法 · 出手破封",
+  "duration_ticks": 16,
+  "seed": 1047,
+  "brief": "紧凑利落的杖尖破封：三道不对称干笔墨弧合拢并瞬间切开让空，仅带一道柔和墨晕微环与 10 枚前飞墨叶，16 刻内干净收尽且不遮挡第一人称准星。",
+  "beats": [
+    {
+      "tick": 0,
+      "label": "起笔",
+      "note": "三道墨弧与斜笔高光瞬间成印。"
+    },
+    {
+      "tick": 4,
+      "label": "破封",
+      "note": "中心立即让空，三弧甩开扬出少量墨叶。"
+    },
+    {
+      "tick": 13,
+      "label": "收尽",
+      "note": "飞丝与墨叶同步退尽，无空尾。"
+    }
+  ],
+  "layers": [
+    {
+      "id": "petal_sprite",
+      "name": "粒子供图 · 翻滚墨叶碎屑",
+      "kind": "sheet",
+      "visible": false,
+      "start_tick": 0,
+      "duration_ticks": 14,
+      "color": "#FFFFFF",
+      "accent": "#FFF4D6",
+      "glow": 0.68,
+      "keys": [
+        {
+          "at": 0,
+          "scale": 1,
+          "alpha": 1,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 0,
+          "ease": "smooth"
+        },
+        {
+          "at": 1,
+          "scale": 1,
+          "alpha": 1,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 0,
+          "ease": "smooth"
+        }
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "follow": "",
+      "width": 0.22,
+      "columns": 4,
+      "rows": 2,
+      "frames": 8,
+      "fps": 24,
+      "repeat": true,
+      "blend": "add",
+      "opacity": 0.94,
+      "image": "forbidden_hex:textures/visual/word_petal_spark_sheet.png",
+      "source": "Forbidden Hex original procedural flipbook",
+      "timing": [],
+      "facing": "camera",
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "sampling": "smooth",
+      "pivot_x": 0.5,
+      "pivot_y": 0.5,
+      "clock": "instance",
+      "stop": false
+    },
+    {
+      "id": "cast_soft_halo",
+      "name": "微环 · 柔和墨晕单环",
+      "kind": "ring",
+      "visible": true,
+      "start_tick": 0,
+      "duration_ticks": 11,
+      "color": "#8E6BFF",
+      "accent": "#FFF2CE",
+      "glow": 0.58,
+      "keys": [
+        {
+          "at": 0,
+          "scale": 0.36,
+          "alpha": 0,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 0,
+          "ease": "out"
+        },
+        {
+          "at": 0.24,
+          "scale": 0.96,
+          "alpha": 0.55,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 22,
+          "ease": "smooth"
+        },
+        {
+          "at": 1,
+          "scale": 1.32,
+          "alpha": 0,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 68,
+          "ease": "linear"
+        }
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "follow": "",
+      "radius": 0.56,
+      "width": 0.068,
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "segments": 64,
+      "fixed": true,
+      "energy": {
+        "FlowSpeed": 0.45,
+        "PulseStrength": 0.14,
+        "PulseSpeed": 1.4,
+        "EdgeSoftness": 0.62,
+        "forbidden_hex_FlowHighlight": 0,
+        "forbidden_hex_FlowHighlightScale": 2,
+        "forbidden_hex_FlowHighlightWidth": 0.25,
+        "forbidden_hex_EnergyTextureMix": 0.85
+      }
+    },
+    {
+      "id": "cast_seal_sheet",
+      "name": "主形 · 十六帧三锋破封墨印",
+      "kind": "sheet",
+      "visible": true,
+      "start_tick": 0,
+      "duration_ticks": 15,
+      "color": "#A78BFA",
+      "accent": "#FFF4D6",
+      "glow": 0.88,
+      "keys": [
+        {
+          "at": 0,
+          "scale": 0.64,
+          "alpha": 0.96,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": -8,
+          "ease": "out"
+        },
+        {
+          "at": 0.26,
+          "scale": 1,
+          "alpha": 1,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 6,
+          "ease": "smooth"
+        },
+        {
+          "at": 0.84,
+          "scale": 1.16,
+          "alpha": 0.52,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 24,
+          "ease": "smooth"
+        },
+        {
+          "at": 1,
+          "scale": 1.24,
+          "alpha": 0,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 32,
+          "ease": "linear"
+        }
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "follow": "",
+      "width": 1.15,
+      "columns": 4,
+      "rows": 4,
+      "frames": 16,
+      "fps": 21,
+      "repeat": false,
+      "blend": "add",
+      "opacity": 0.96,
+      "image": "forbidden_hex:textures/visual/word_cast_seal_sheet.png",
+      "source": "Forbidden Hex original procedural flipbook",
+      "timing": [],
+      "facing": "world",
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "sampling": "smooth",
+      "pivot_x": 0.5,
+      "pivot_y": 0.5,
+      "clock": "instance",
+      "stop": true
+    },
+    {
+      "id": "cast_petals",
+      "name": "余迹 · 轻盈前飞墨叶",
+      "kind": "emitter",
+      "visible": true,
+      "start_tick": 1,
+      "duration_ticks": 15,
+      "color": "#A78BFA",
+      "accent": "#FFE8B0",
+      "glow": 0.72,
+      "keys": [
+        {
+          "at": 0,
+          "scale": 1,
+          "alpha": 0.95,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 0,
+          "ease": "smooth"
+        },
+        {
+          "at": 1,
+          "scale": 1,
+          "alpha": 0.8,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 18,
+          "ease": "smooth"
+        }
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "follow": "",
+      "rate": 0,
+      "lifetime": 11,
+      "velocity": [
+        0,
+        0.012,
+        0
+      ],
+      "spread": 0.11,
+      "gravity": 0.002,
+      "swirl": 7,
+      "radius": 0.052,
+      "sprite": "petal_sprite",
+      "stretch": 0.45,
+      "emission": {
+        "emission_mode": "exact",
+        "initial_remainder": 0,
+        "seed": 1047,
+        "emitters": 1,
+        "bursts": [
+          {
+            "tick": 0,
+            "count": 10
+          }
+        ],
+        "quota_per_tick": null
+      },
+      "shape": "ring",
+      "extent": 0.28,
+      "cone": 0,
+      "drag": 0.12,
+      "end_size": 0.18,
+      "fade": 0.48,
+      "tint_end": 0.75
+    }
+  ]
+}

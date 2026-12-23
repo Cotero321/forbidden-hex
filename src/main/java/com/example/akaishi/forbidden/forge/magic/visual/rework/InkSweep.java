@@ -40,6 +40,7 @@ final class InkSweep {
         var p = Paint.from(cue.style().ink());
         var end = event.b().subtract(event.a());
         var span = cue.sweep();
+        boolean ue5 = ReworkFxDirector.hasAsset(ReworkFxDirector.FX_SWEEP_CRESCENT);
         if (span == null) {
             // First ray, obstruction or contact. Only the first open ray has a sampled crystal.
             float fade = 1 - FxEnvelope.smooth(age / 1.65f);
@@ -48,18 +49,21 @@ final class InkSweep {
             var tail = outlet == null ? end.scale(-.35*fade) : outlet.subtract(event.b()).scale(reach);
             if (tail.lengthSqr() < 1e-7) return;
             var across = across(tail,frame.camera().getPosition().subtract(event.b()));
-            InkLeaf.JET.mesh(InkLeaf.motion(buffers),pose,detail > .5f ? 7 : 4,2,(u,v) -> {
-                double w = (.066 + .52 * Math.sin(3.14159*u)) * (1-.38*u);
-                return new PathRibbon.Edge(tail.scale(u).add(across.scale((v-.5)*w*fade)),
-                        v == .5f ? p.light() : p.body(),fade);
-            });
+            if (!ue5) {
+                InkLeaf.JET.mesh(InkLeaf.motion(buffers),pose,detail > .5f ? 7 : 4,2,(u,v) -> {
+                    double w = (.066 + .52 * Math.sin(3.14159*u)) * (1-.38*u);
+                    return new PathRibbon.Edge(tail.scale(u).add(across.scale((v-.5)*w*fade)),
+                            v == .5f ? p.light() : p.body(),fade);
+                });
+            }
             var paper = paper(buffers);
+            float rimFade = ue5 ? fade * .52f : fade;
             for (int i = 0; i < 2; i++) {
                 boolean lit = i == 1;
                 PathRibbon.emit(paper,pose,6,1,0,u -> {
-                    double w = (.019 + .137 * (1-u) * Math.sin(3.14159*u)) * fade;
+                    double w = (.019 + .137 * (1-u) * Math.sin(3.14159*u)) * rimFade;
                     var at = tail.scale(u).add(across.scale(.57*w));
-                    return facet(lit,at,across.scale(w),.24,p.bank(),p.body(),p.silk(),p.light(),fade);
+                    return facet(lit,at,across.scale(w),.24,p.bank(),p.body(),p.silk(),p.light(),rimFade);
                 });
             }
             return;
@@ -76,30 +80,34 @@ final class InkSweep {
         int slices = detail > .5f ? 11 : 6;
         // The broken inside is one motif moving along the fan. Crop it at every server
         // boundary, leaving the outer crease independent of texture resolution.
-        float start = 1 - (front - span.index) * .25f;
-        InkLeaf.SHEAR.strip(InkLeaf.surface(buffers),pose,slices,detail > .5f ? 4 : 2,
-                start,start+extent*.25f,(u,v) -> {
-                    float along = extent*u;
-                    var s = arc.sample(along);
-                    double curl = (.52 - .84*v) * v + v*v*s.peel;
-                    var pos = s.at(.076 + .924*v,curl,arc.up);
-                    int pigment = VisualMath.mixRgb(p.body(),p.silk(),.78f*(1-v));
-                    return new PathRibbon.Edge(pos,pigment,s.alpha);
-                });
+        if (!ue5) {
+            float start = 1 - (front - span.index) * .25f;
+            InkLeaf.SHEAR.strip(InkLeaf.surface(buffers),pose,slices,detail > .5f ? 4 : 2,
+                    start,start+extent*.25f,(u,v) -> {
+                        float along = extent*u;
+                        var s = arc.sample(along);
+                        double curl = (.52 - .84*v) * v + v*v*s.peel;
+                        var pos = s.at(.076 + .924*v,curl,arc.up);
+                        int pigment = VisualMath.mixRgb(p.body(),p.silk(),.78f*(1-v));
+                        return new PathRibbon.Edge(pos,pigment,s.alpha);
+                    });
+        }
         var paper = paper(buffers);
+        float edgeScale = ue5 ? .66f : 1f;
         for (int i = 0; i < 2; i++) {
             boolean lit = i == 1;
             PathRibbon.emit(paper,pose,slices,extent,0,u -> {
                 var s = arc.sample((float)u);
                 var crest = s.at(.094,.079,arc.up);
+                float a = s.alpha * edgeScale;
                 return lit
-                        ? new PathRibbon.Section(new PathRibbon.Edge(s.outer,p.silk(),s.alpha),
-                                new PathRibbon.Edge(crest,p.light(),s.alpha))
-                        : new PathRibbon.Section(new PathRibbon.Edge(crest,p.body(),s.alpha),
-                                new PathRibbon.Edge(s.at(.23,.031,arc.up),p.bank(),s.alpha*.82f));
+                        ? new PathRibbon.Section(new PathRibbon.Edge(s.outer,p.silk(),a),
+                                new PathRibbon.Edge(crest,p.light(),a))
+                        : new PathRibbon.Section(new PathRibbon.Edge(crest,p.body(),a),
+                                new PathRibbon.Edge(s.at(.23,.031,arc.up),p.bank(),a*.82f));
             });
         }
-        if (age < 1 && detail > .5f) {
+        if (!ue5 && age < 1 && detail > .5f) {
             var head = arc.sample(extent).outer;
             var face = new Matrix4f(pose).translate((float)head.x,(float)head.y,(float)head.z)
                     .rotate(frame.camera().rotation()).rotateZ(-.49f);

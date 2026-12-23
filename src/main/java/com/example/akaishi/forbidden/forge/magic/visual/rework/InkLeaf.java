@@ -25,11 +25,11 @@ enum InkLeaf {
     CINDER(12, 256), VEIL(13, 256), CLEAVE(14, 256), SIPHON(15, 256);
 
     private static final int COLUMNS = 4;
-    private static final ResourceLocation ATLAS =
+    static final ResourceLocation ATLAS_TEX =
             ResourceLocation.fromNamespaceAndPath("forbidden_hex", "textures/magic/rework/ink_leaves.png");
-    private static final ResourceLocation MOTION =
+    static final ResourceLocation MOTION_TEX =
             ResourceLocation.fromNamespaceAndPath("forbidden_hex", "textures/magic/rework/ink_motion.png");
-    private static final ResourceLocation RELIEF =
+    static final ResourceLocation RELIEF_TEX =
             ResourceLocation.fromNamespaceAndPath("forbidden_hex", "textures/magic/rework/ink_relief.png");
     private final float left, top, width, height;
 
@@ -50,15 +50,15 @@ enum InkLeaf {
     }
 
     static com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry.Sink relief(com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry.Sink buffers) {
-        return buffers;
+        return buffers instanceof InkBatches batches ? batches.relief() : buffers;
     }
 
     static com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry.Sink motion(com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry.Sink buffers) {
-        return buffers;
+        return buffers instanceof InkBatches batches ? batches.motion() : buffers;
     }
 
     static com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry.Sink surface(com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry.Sink buffers) {
-        return buffers;
+        return buffers instanceof InkBatches batches ? batches.surface() : buffers;
     }
 
     @FunctionalInterface

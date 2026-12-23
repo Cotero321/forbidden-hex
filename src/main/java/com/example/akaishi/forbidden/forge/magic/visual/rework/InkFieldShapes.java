@@ -73,10 +73,14 @@ final class InkFieldShapes {
             float alpha = index+1 == pulses.size() ? Math.min(1,(cue.ticks()-age)/3) : 1;
             float radius = ReworkWorldAmounts.hp(space.radius());
             int rgb = tint(cue.style(),WordKey.VORTEX);
-            InkFields.groundArc(frame,buffers,matrix,origin,radius,.068f,alpha*.8f,rgb,false,elapsed*7,310,detail);
-            InkSigil.anchors(frame,buffers,matrix,origin,space,radius,elapsed,alpha,detail,rgb);
-            spiral(buffers,matrix,frame.camera().getPosition().subtract(origin),elapsed,radius,
-                    ReworkWorldAmounts.hp(space.dimensions().get("height")),rgb,alpha,detail);
+            boolean ue5 = ReworkFxDirector.hasAsset(ReworkFxDirector.FX_VORTEX_TEMPEST);
+            float rimAlpha = ue5 ? alpha * .58f : alpha;
+            InkFields.groundArc(frame,buffers,matrix,origin,radius,.056f,rimAlpha*.8f,rgb,false,elapsed*7,310,detail);
+            InkSigil.anchors(frame,buffers,matrix,origin,space,radius,elapsed,rimAlpha,detail,rgb);
+            if (!ue5) {
+                spiral(buffers,matrix,frame.camera().getPosition().subtract(origin),elapsed,radius,
+                        ReworkWorldAmounts.hp(space.dimensions().get("height")),rgb,alpha,detail);
+            }
             return true;
         }
         if (space.footprint() == Footprint.RISE && e.targetId() == ReworkCastFx.FIELD_GEOMETRY) {
@@ -85,18 +89,27 @@ final class InkFieldShapes {
             float reach = .04f + (height-.04f)*FxEnvelope.smooth(Math.min(1,p*1.65f));
             float alpha = 1 - FxEnvelope.smooth((p-.54f)/.46f);
             int rgb = tint(cue.style(),WordKey.RISE);
-            lift(buffers,matrix,frame.camera().getPosition().subtract(origin),reach,p,rgb,alpha,detail);
+            if (ReworkFxDirector.hasAsset(ReworkFxDirector.FX_VORTEX_TEMPEST)) {
+                var paint = InkBrush.Paint.from(rgb);
+                var out = InkBrush.paper(buffers);
+                var top = new Matrix4f(matrix).translate(0, reach, 0).rotateX(-1.5708f);
+                InkBrush.arc(out, top, 16, .46f, .042f, 0, Math.PI * 2, paint, alpha * .56f);
+                var foot = new Matrix4f(matrix).translate(0, .03f, 0).rotateX(-1.5708f);
+                InkBrush.arc(out, foot, 16, .48f, .042f, 0, Math.PI * 2, paint, alpha * .48f);
+            } else {
+                lift(buffers,matrix,frame.camera().getPosition().subtract(origin),reach,p,rgb,alpha,detail);
+            }
             return true;
         }
         if (d.delivery().equals(WordKey.PLACE.label()) && !ward(d) && !d.singleTarget()
                 && (space.footprint()==Footprint.RING || space.footprint()==Footprint.VOLUME)) {
             float radius = ReworkWorldAmounts.hp(space.radius());
-            float alpha = .94f * (1-p*p);
-            InkFields.groundArc(frame,buffers,matrix,origin,radius,.054f,alpha,cue.style().ink(),true,35*p,360,detail);
+            float alpha = (ReworkFxDirector.hasAsset(ReworkFxDirector.FX_FIELD_SANCTUM) ? .62f : .94f) * (1-p*p);
+            InkFields.groundArc(frame,buffers,matrix,origin,radius,.050f,alpha,cue.style().ink(),true,35*p,360,detail);
             InkSigil.anchors(frame,buffers,matrix,origin,space,radius,age,alpha,detail,cue.style().ink());
             if (space.footprint()==Footprint.RING) {
                 float inner = ReworkWorldAmounts.hp(space.dimensions().get("innerRadius"));
-                InkFields.groundArc(frame,buffers,matrix,origin,inner+.046f,.046f,alpha,cue.style().ink(),true,-35*p,360,detail);
+                InkFields.groundArc(frame,buffers,matrix,origin,inner+.044f,.044f,alpha,cue.style().ink(),true,-35*p,360,detail);
             }
         }
         return false;

@@ -77,7 +77,7 @@ public final class VisualBloomProbe {
         RenderSystem.assertOnRenderThreadOrInit();
         if (ticks < 1 || ticks > 200) throw new IllegalArgumentException("Bloom probe duration must be 1..200 ticks");
         if (!registered || !shadersReady()) return false;
-        remainingTicks = ticks;
+        remainingTicks = Math.max(remainingTicks, ticks);
         return true;
     }
 
@@ -95,7 +95,11 @@ public final class VisualBloomProbe {
     }
 
     static VisualRenderGraph<VisualPipelineFrame> select(VisualRenderGraph<VisualPipelineFrame> ordinary) {
-        return remainingTicks > 0 && shadersReady() ? GRAPH : ordinary;
+        return select(ordinary, false);
+    }
+
+    static VisualRenderGraph<VisualPipelineFrame> select(VisualRenderGraph<VisualPipelineFrame> ordinary, boolean autoBloom) {
+        return (remainingTicks > 0 || autoBloom) && shadersReady() ? GRAPH : ordinary;
     }
 
     private static boolean shadersReady() {

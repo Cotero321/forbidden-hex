@@ -1,0 +1,459 @@
+{
+  "schema": "forbidden_hex.visual_effect",
+  "version": 1,
+  "id": "forbidden_hex:word_gravity_crush",
+  "name": "词魔法 · 重力坍缩压印",
+  "duration_ticks": 24,
+  "seed": 2803,
+  "brief": "重压与牵引生效瞬间：高位压缩流光环向心并向下急坠压合，十六帧四向重力棘爪砸落锁死八角压力坑环，伴随强重力透镜空间扭曲。",
+  "beats": [
+    {
+      "tick": 0,
+      "label": "向心",
+      "note": "外围重力环剧烈收缩并向下砸压。"
+    },
+    {
+      "tick": 6,
+      "label": "镇压",
+      "note": "四爪合拢触底，八角压力坑环与低位震波扩开。"
+    },
+    {
+      "tick": 18,
+      "label": "散压",
+      "note": "暗影重力幕蚀散，震屑回落熄灭。"
+    }
+  ],
+  "layers": [
+    {
+      "id": "petal_sprite",
+      "name": "粒子供图 · 翻滚墨瓣晶屑",
+      "kind": "sheet",
+      "visible": false,
+      "start_tick": 0,
+      "duration_ticks": 16,
+      "color": "#FFFFFF",
+      "accent": "#FFF4D6",
+      "glow": 0.78,
+      "keys": [
+        {
+          "at": 0,
+          "scale": 1,
+          "alpha": 1,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 0,
+          "ease": "smooth"
+        },
+        {
+          "at": 1,
+          "scale": 1,
+          "alpha": 1,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 0,
+          "ease": "smooth"
+        }
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "follow": "",
+      "width": 0.24,
+      "columns": 4,
+      "rows": 2,
+      "frames": 8,
+      "fps": 24,
+      "repeat": true,
+      "blend": "add",
+      "opacity": 0.96,
+      "image": "forbidden_hex:textures/visual/word_petal_spark_sheet.png",
+      "source": "Forbidden Hex original procedural flipbook",
+      "timing": [],
+      "facing": "camera",
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "sampling": "smooth",
+      "pivot_x": 0.5,
+      "pivot_y": 0.5,
+      "clock": "instance",
+      "stop": false
+    },
+    {
+      "id": "gravity_collapse_ring",
+      "name": "压环 · 高位向心急坠环",
+      "kind": "ring",
+      "visible": true,
+      "start_tick": 0,
+      "duration_ticks": 10,
+      "color": "#FFF6E8",
+      "accent": "#8866E8",
+      "glow": 0.96,
+      "keys": [
+        {
+          "at": 0,
+          "scale": 1.55,
+          "alpha": 0.45,
+          "offset": [
+            0,
+            1.05,
+            0
+          ],
+          "spin": 0,
+          "ease": "smooth"
+        },
+        {
+          "at": 0.68,
+          "scale": 0.28,
+          "alpha": 1,
+          "offset": [
+            0,
+            -0.18,
+            0
+          ],
+          "spin": -90,
+          "ease": "out"
+        },
+        {
+          "at": 1,
+          "scale": 0.12,
+          "alpha": 0,
+          "offset": [
+            0,
+            -0.25,
+            0
+          ],
+          "spin": -135,
+          "ease": "linear"
+        }
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "follow": "",
+      "radius": 1.45,
+      "width": 0.13,
+      "rotation": [
+        90,
+        0,
+        0
+      ],
+      "segments": 72,
+      "fixed": true,
+      "energy": {
+        "FlowSpeed": -3.5,
+        "PulseStrength": 0.36,
+        "PulseSpeed": 3,
+        "EdgeSoftness": 0.22,
+        "forbidden_hex_FlowHighlight": 1.6,
+        "forbidden_hex_FlowHighlightScale": 6,
+        "forbidden_hex_FlowHighlightWidth": 0.11,
+        "forbidden_hex_EnergyTextureMix": 0.7
+      }
+    },
+    {
+      "id": "gravity_well_veil",
+      "name": "底幕 · 重力暗核溶解盘",
+      "kind": "flow",
+      "visible": true,
+      "start_tick": 2,
+      "duration_ticks": 21,
+      "color": "#5E46B8",
+      "accent": "#FFD9B0",
+      "glow": 0.68,
+      "keys": [
+        {
+          "at": 0,
+          "scale": 1.25,
+          "alpha": 0,
+          "offset": [
+            0,
+            -0.22,
+            0
+          ],
+          "spin": 0,
+          "ease": "out"
+        },
+        {
+          "at": 0.28,
+          "scale": 0.88,
+          "alpha": 0.8,
+          "offset": [
+            0,
+            -0.22,
+            0
+          ],
+          "spin": -34,
+          "ease": "smooth"
+        },
+        {
+          "at": 1,
+          "scale": 1.32,
+          "alpha": 0,
+          "offset": [
+            0,
+            -0.22,
+            0
+          ],
+          "spin": -96,
+          "ease": "linear"
+        }
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "follow": "",
+      "radius": 1.55,
+      "rotation": [
+        90,
+        0,
+        0
+      ],
+      "facing": "world",
+      "flow_speed": -1.1,
+      "dissolve_at": 0.36,
+      "noise": 0.88
+    },
+    {
+      "id": "gravity_crush_sheet",
+      "name": "主形 · 十六帧四爪重力坍缩",
+      "kind": "sheet",
+      "visible": true,
+      "start_tick": 0,
+      "duration_ticks": 19,
+      "color": "#9A78FF",
+      "accent": "#FFF4DC",
+      "glow": 0.96,
+      "keys": [
+        {
+          "at": 0,
+          "scale": 1.18,
+          "alpha": 0.95,
+          "offset": [
+            0,
+            0.28,
+            0
+          ],
+          "spin": 0,
+          "ease": "smooth"
+        },
+        {
+          "at": 0.38,
+          "scale": 0.96,
+          "alpha": 1,
+          "offset": [
+            0,
+            -0.18,
+            0
+          ],
+          "spin": -14,
+          "ease": "out"
+        },
+        {
+          "at": 1,
+          "scale": 1.24,
+          "alpha": 0,
+          "offset": [
+            0,
+            -0.22,
+            0
+          ],
+          "spin": -40,
+          "ease": "linear"
+        }
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "follow": "",
+      "width": 2.65,
+      "columns": 4,
+      "rows": 4,
+      "frames": 16,
+      "fps": 18,
+      "repeat": false,
+      "blend": "add",
+      "opacity": 0.98,
+      "image": "forbidden_hex:textures/visual/word_gravity_crush_sheet.png",
+      "source": "Forbidden Hex original procedural flipbook",
+      "timing": [],
+      "facing": "world",
+      "rotation": [
+        90,
+        0,
+        0
+      ],
+      "sampling": "smooth",
+      "pivot_x": 0.5,
+      "pivot_y": 0.5,
+      "clock": "instance",
+      "stop": true
+    },
+    {
+      "id": "gravity_crater_ring",
+      "name": "坑环 · 触底震裂八角波环",
+      "kind": "ring",
+      "visible": true,
+      "start_tick": 5,
+      "duration_ticks": 16,
+      "color": "#9A78FF",
+      "accent": "#FFEAC2",
+      "glow": 0.94,
+      "keys": [
+        {
+          "at": 0,
+          "scale": 0.24,
+          "alpha": 1,
+          "offset": [
+            0,
+            -0.2,
+            0
+          ],
+          "spin": 0,
+          "ease": "out"
+        },
+        {
+          "at": 0.34,
+          "scale": 1.05,
+          "alpha": 0.86,
+          "offset": [
+            0,
+            -0.2,
+            0
+          ],
+          "spin": 42,
+          "ease": "smooth"
+        },
+        {
+          "at": 1,
+          "scale": 1.52,
+          "alpha": 0,
+          "offset": [
+            0,
+            -0.2,
+            0
+          ],
+          "spin": 118,
+          "ease": "linear"
+        }
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "follow": "",
+      "radius": 1.58,
+      "width": 0.16,
+      "rotation": [
+        90,
+        0,
+        0
+      ],
+      "segments": 72,
+      "fixed": true,
+      "energy": {
+        "FlowSpeed": 2.2,
+        "PulseStrength": 0.42,
+        "PulseSpeed": 3,
+        "EdgeSoftness": 0.22,
+        "forbidden_hex_FlowHighlight": 1.48,
+        "forbidden_hex_FlowHighlightScale": 6,
+        "forbidden_hex_FlowHighlightWidth": 0.11,
+        "forbidden_hex_EnergyTextureMix": 0.7
+      }
+    },
+    {
+      "id": "gravity_crush_sparks",
+      "name": "余迹 · 砸地迸溅重力碎屑",
+      "kind": "emitter",
+      "visible": true,
+      "start_tick": 5,
+      "duration_ticks": 18,
+      "color": "#A88AFF",
+      "accent": "#FFE8B8",
+      "glow": 0.88,
+      "keys": [
+        {
+          "at": 0,
+          "scale": 1,
+          "alpha": 1,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 0,
+          "ease": "smooth"
+        },
+        {
+          "at": 1,
+          "scale": 1,
+          "alpha": 0.86,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": -24,
+          "ease": "smooth"
+        }
+      ],
+      "position": [
+        0,
+        -0.18,
+        0
+      ],
+      "follow": "",
+      "rate": 0,
+      "lifetime": 14,
+      "velocity": [
+        0,
+        0.08,
+        0
+      ],
+      "spread": 0.24,
+      "gravity": 0.018,
+      "swirl": -12,
+      "radius": 0.078,
+      "sprite": "petal_sprite",
+      "stretch": 1.15,
+      "emission": {
+        "emission_mode": "exact",
+        "initial_remainder": 0,
+        "seed": 2803,
+        "emitters": 1,
+        "bursts": [
+          {
+            "tick": 0,
+            "count": 16
+          }
+        ],
+        "quota_per_tick": null
+      },
+      "shape": "ring",
+      "extent": 0.65,
+      "cone": 0,
+      "drag": 0.09,
+      "end_size": 0.16,
+      "fade": 0.42,
+      "tint_end": 0.85
+    }
+  ]
+}

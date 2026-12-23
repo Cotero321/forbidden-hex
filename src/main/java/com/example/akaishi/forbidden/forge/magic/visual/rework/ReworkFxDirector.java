@@ -23,8 +23,12 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.UUID;
 import com.example.akaishi.forbidden.visual.api.client.pipeline.VisualRenderGraph;
-import com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry;
-import com.example.akaishi.forbidden.visual.api.client.render.VisualMaterials;
+import com.example.akaishi.forbidden.visual.api.client.effect.VisualEffectAssets;
+import com.example.akaishi.forbidden.visual.api.client.effect.VisualEffectPlayer;
+import com.example.akaishi.forbidden.magic.rework.ReworkWorldAmounts;
+import com.example.akaishi.forbidden.magic.table.MagicSource;
+import com.example.akaishi.forbidden.visual.api.math.VisualMath;
+import net.minecraft.world.phys.Vec3;
 
 public final class ReworkFxDirector {
     private record Cached(CompoundTag key, ReworkFxDescriptor value) {}
@@ -89,11 +93,39 @@ public final class ReworkFxDirector {
     private static final LinkedHashMap<UUID,Session> SESSIONS = new LinkedHashMap<>(64,.75f,true);
     private static final LinkedHashMap<UUID,ReworkCastFx.Seed> SEEDS = new LinkedHashMap<>();
     private static final ArrayDeque<Cue> CUES = new ArrayDeque<>();
+    private static final ArrayDeque<Cue> PENDING_FX = new ArrayDeque<>();
     private static final LinkedHashMap<FlightKey,InkProjectile> FLIGHTS = new LinkedHashMap<>();
     private static final ArrayDeque<PendingSound> PENDING_SOUNDS = new ArrayDeque<>();
     private static final String CHANNEL = "rework_cue";
     private static final String FLIGHT_CHANNEL = "rework_projectile";
+    static final ResourceLocation FX_CAST_BLOOM = ResourceLocation.tryBuild("forbidden_hex", "word_cast_bloom");
+    static final ResourceLocation FX_IMPACT_BLOOM = ResourceLocation.tryBuild("forbidden_hex", "word_impact_bloom");
+    static final ResourceLocation FX_BLAST_CATACLYSM = ResourceLocation.tryBuild("forbidden_hex", "word_blast_cataclysm");
+    static final ResourceLocation FX_FIELD_SANCTUM = ResourceLocation.tryBuild("forbidden_hex", "word_field_sanctum");
+    static final ResourceLocation FX_BIND_SNARE = ResourceLocation.tryBuild("forbidden_hex", "word_bind_snare");
+    static final ResourceLocation FX_BLESSING_BLOOM = ResourceLocation.tryBuild("forbidden_hex", "word_blessing_bloom");
+    static final ResourceLocation FX_VORTEX_TEMPEST = ResourceLocation.tryBuild("forbidden_hex", "word_vortex_tempest");
+    static final ResourceLocation FX_BARRIER_RIPPLE = ResourceLocation.tryBuild("forbidden_hex", "word_barrier_ripple");
+    static final ResourceLocation FX_TETHER_SURGE = ResourceLocation.tryBuild("forbidden_hex", "word_tether_surge");
+    static final ResourceLocation FX_SEVER_EROSION = ResourceLocation.tryBuild("forbidden_hex", "word_sever_erosion");
+    static final ResourceLocation FX_FORCE_SHOCKWAVE = ResourceLocation.tryBuild("forbidden_hex", "word_force_shockwave");
+    static final ResourceLocation FX_GRAVITY_CRUSH = ResourceLocation.tryBuild("forbidden_hex", "word_gravity_crush");
+    static final ResourceLocation FX_SKYFALL_PLUNGE = ResourceLocation.tryBuild("forbidden_hex", "word_skyfall_plunge");
+    static final ResourceLocation FX_ASTRAL_SCAN = ResourceLocation.tryBuild("forbidden_hex", "word_astral_scan");
+    static final ResourceLocation FX_EMPOWER_CORONA = ResourceLocation.tryBuild("forbidden_hex", "word_empower_corona");
+    static final ResourceLocation FX_SWEEP_CRESCENT = ResourceLocation.tryBuild("forbidden_hex", "word_sweep_crescent");
+    static final ResourceLocation FX_CHARGE_GATHER = ResourceLocation.tryBuild("forbidden_hex", "word_charge_gather");
+    static final ResourceLocation FX_ARM_SIGIL = ResourceLocation.tryBuild("forbidden_hex", "word_arm_sigil");
+    static final ResourceLocation FX_CAST_FIZZLE = ResourceLocation.tryBuild("forbidden_hex", "word_cast_fizzle");
+    private static final InkBatches BATCHES = new InkBatches();
+    private static long lastEffectBurstTick = Long.MIN_VALUE;
+    private static int effectsSpawnedThisTick;
+    private static int multiTargetHitsThisTick;
     private static ClientLevel world;
+
+    public static boolean hasAsset(ResourceLocation id) {
+        return id != null && VisualEffectAssets.get(id).isPresent();
+    }
 
     private ReworkFxDirector() {}
 
@@ -116,15 +148,10 @@ public final class ReworkFxDirector {
     }
 
     public static void register() {
-        var graph = VisualRenderGraph.<VisualPipelineFrame>builder()
-                .resource(VisualRenderGraph.HOST_OUTPUT, VisualRenderGraph.ResourceKind.EXTERNAL)
-                .pass("rework_visuals", pass -> draw(pass.frame(), pass),
-                        VisualRenderGraph.ResourceUse.write(VisualRenderGraph.HOST_OUTPUT))
-                .compile();
-        com.example.akaishi.forbidden.visual.api.client.pipeline.VisualPipeline.registerWorld(
+        VisualEffectPlayer.registerBloomContributor(
                 new ResourceLocation("forbidden_hex", "word_magic"),
                 () -> sync() != null && (!CUES.isEmpty() || !FLIGHTS.isEmpty()),
-                frame -> graph);
+                pass -> draw(pass.frame(), pass));
         ReworkCastFx.listen(ReworkFxDirector::accept, ReworkFxDirector::seed);
         MinecraftForge.EVENT_BUS.addListener(ReworkFxDirector::tick);
         MinecraftForge.EVENT_BUS.addListener(ReworkFxDirector::logout);
@@ -191,6 +218,8 @@ public final class ReworkFxDirector {
             CUES.removeIf(cue -> cue.event().session().equals(event.session())
                     && (InkFields.warning(cue) || InkFieldShapes.vortex(cue.style().descriptor(), cue.event())
                         || !event.retainsAfterStop(cue.event().phase())));
+            PENDING_FX.removeIf(cue -> cue.event().session().equals(event.session())
+                    && !event.retainsAfterStop(cue.event().phase()));
             if (!event.retainsAfterStop(ReworkCastFx.Phase.TRACE))
                 FLIGHTS.keySet().removeIf(key -> key.session().equals(event.session()));
             ClientVisualBudget.reportActive(CHANNEL, CUES.size());
@@ -282,7 +311,410 @@ public final class ReworkFxDirector {
         }
         if (ticks <= 0) return;
         var cue = new Cue(event,style,ticks,delay);
-        if (!InkFields.warning(cue) || !InkFields.supportLost(level,event)) add(cue);
+        if (!InkFields.warning(cue) || !InkFields.supportLost(level,event)) {
+            add(cue);
+            if (cue.delay() > 0) {
+                if (PENDING_FX.size() >= 128) PENDING_FX.removeFirst();
+                PENDING_FX.addLast(cue);
+            } else {
+                triggerDeclarativeFx(level, cue);
+            }
+        }
+    }
+
+    private static int effectInk(Style style, ReworkCastFx event) {
+        var d = style.descriptor();
+        if (d != null && event.effectIndex() >= 0 && event.effectIndex() < d.effects().size()) {
+            var entry = com.example.akaishi.forbidden.magic.table.MagicInkTable.get(
+                    d.effects().get(event.effectIndex()).ink());
+            if (entry != null) return entry.rgb();
+        }
+        return style.ink();
+    }
+
+    private static VisualEffectPlayer.Params wordOptical(int tint, int accent, float scale, float alpha,
+                                                         Vec3 axis, int bloomTicks, float opticsStrength, boolean quiet, int crowdRank) {
+        float crowdScale = crowdRank <= 0 ? 1.0f : crowdRank == 1 ? 0.90f : crowdRank == 2 ? 0.80f : 0.72f;
+        float crowdAlpha = crowdRank <= 0 ? 1.0f : crowdRank == 1 ? 0.84f : crowdRank == 2 ? 0.70f : 0.58f;
+        int bloom = quiet || crowdRank >= 2 ? 0 : bloomTicks;
+        float optics = quiet || crowdRank >= 2 ? 0f : (crowdRank == 1 ? opticsStrength * 0.55f : opticsStrength);
+        return VisualEffectPlayer.Params.optical(tint, accent,
+                (quiet ? scale * 0.82f : scale) * crowdScale,
+                (quiet ? alpha * 0.48f : alpha) * crowdAlpha,
+                axis, bloom, optics);
+    }
+
+    private static VisualEffectPlayer.Params wordOptical(int tint, int accent, float scale, float alpha,
+                                                         Vec3 axis, int bloomTicks, float opticsStrength, boolean quiet) {
+        return wordOptical(tint, accent, scale, alpha, axis, bloomTicks, opticsStrength, quiet, 0);
+    }
+
+    private static VisualEffectPlayer.Params wordSpan(int tint, int accent, float scale, float alpha,
+                                                      Vec3 target, int bloomTicks, float opticsStrength, boolean quiet, int crowdRank) {
+        float crowdScale = crowdRank <= 0 ? 1.0f : crowdRank == 1 ? 0.90f : 0.78f;
+        float crowdAlpha = crowdRank <= 0 ? 1.0f : crowdRank == 1 ? 0.84f : 0.68f;
+        int bloom = quiet || crowdRank >= 2 ? 0 : bloomTicks;
+        float optics = quiet || crowdRank >= 2 ? 0f : (crowdRank == 1 ? opticsStrength * 0.55f : opticsStrength);
+        return VisualEffectPlayer.Params.span(tint, accent,
+                (quiet ? scale * 0.82f : scale) * crowdScale,
+                (quiet ? alpha * 0.48f : alpha) * crowdAlpha,
+                target, bloom, optics);
+    }
+
+    private static VisualEffectPlayer.Params wordSpan(int tint, int accent, float scale, float alpha,
+                                                      Vec3 target, int bloomTicks, float opticsStrength, boolean quiet) {
+        return wordSpan(tint, accent, scale, alpha, target, bloomTicks, opticsStrength, quiet, 0);
+    }
+
+    private static void triggerDeclarativeFx(ClientLevel level, Cue cue) {
+        var event = cue.event();
+        var style = cue.style();
+        var d = style.descriptor();
+        if (d == null && event.phase() != ReworkCastFx.Phase.EROSION) return;
+        long now = level.getGameTime();
+        if (now != lastEffectBurstTick) {
+            lastEffectBurstTick = now;
+            effectsSpawnedThisTick = 0;
+            multiTargetHitsThisTick = 0;
+        }
+        if (effectsSpawnedThisTick >= 6) return;
+        boolean quiet = d != null && (d.inks().containsKey(WordKey.RESTRAIN.word().id())
+                || d.inks().containsKey(WordKey.CONCEAL.word().id()));
+        int ink = effectInk(style, event);
+        int sourceRgb = style.source().isEmpty() ? VisualMath.mixRgb(ink, 0xFFF2D0, 0.55f)
+                : MagicSource.byIdOrDefault(style.source()).rgb();
+        int accent = VisualMath.mixRgb(sourceRgb, 0xFFF4D6, 0.42f);
+        boolean multiTargetPhase = event.phase() == ReworkCastFx.Phase.HIT
+                || event.phase() == ReworkCastFx.Phase.APPLIED
+                || event.phase() == ReworkCastFx.Phase.EROSION;
+        int crowdRank = multiTargetPhase ? multiTargetHitsThisTick : 0;
+
+        if (d != null && cue.blast() != null) {
+            boolean single = d.singleTarget();
+            float r = single ? 0.65f
+                    : Math.max(0.78f, Math.min(2.2f, ReworkWorldAmounts.hp(d.effects().get(event.effectIndex()).space().radius()) * 0.44f));
+            Vec3 origin = event.phase() == ReworkCastFx.Phase.PULSE && !single ? event.b().add(0, 0.08, 0) : event.b();
+            Vec3 axis = event.b().subtract(event.a());
+            VisualEffectPlayer.play(FX_BLAST_CATACLYSM, origin,
+                    wordOptical(ink, accent, r, 1.0f, axis, single ? 14 : 22, single ? 0.42f : 0.78f, quiet));
+            effectsSpawnedThisTick++;
+            return;
+        }
+        switch (event.phase()) {
+            case CHARGE -> {
+                Vec3 dir = event.b().subtract(event.a());
+                Vec3 origin = event.a();
+                int attachId = -1;
+                Vec3 attachOff = null;
+                if (level.getEntity(event.casterId()) instanceof LivingEntity caster) {
+                    Vec3 look = caster.getLookAngle();
+                    origin = caster.getEyePosition().add(look.scale(1.12)).add(0, -0.24, 0);
+                    if (dir.lengthSqr() < 1e-4) dir = look;
+                    attachId = caster.getId();
+                    attachOff = origin.subtract(caster.position());
+                }
+                int chargeTint = d.inks().containsKey(WordKey.CHARGE.word().id())
+                        ? InkFlight.accent(d, WordKey.CHARGE, ink) : ink;
+                VisualEffectPlayer.play(FX_CHARGE_GATHER, origin,
+                        wordOptical(chargeTint, accent, 0.54f, 0.84f, dir, 12, 0.22f, quiet)
+                                .withEntity(attachId, attachOff));
+                effectsSpawnedThisTick++;
+            }
+            case HOLD -> {
+                if (event.reason() != 30) return;
+                Vec3 origin = event.a();
+                int attachId = -1;
+                Vec3 attachOff = null;
+                if (level.getEntity(event.casterId()) instanceof LivingEntity caster) {
+                    Vec3 look = caster.getLookAngle();
+                    origin = caster.getEyePosition().add(look.scale(1.10)).add(0, -0.22, 0);
+                    attachId = caster.getId();
+                    attachOff = origin.subtract(caster.position());
+                }
+                int chargeTint = InkFlight.accent(d, WordKey.CHARGE, ink);
+                VisualEffectPlayer.play(FX_EMPOWER_CORONA, origin,
+                        wordOptical(chargeTint, accent, 0.56f, 0.88f, null, 12, 0.30f, quiet)
+                                .withEntity(attachId, attachOff));
+                effectsSpawnedThisTick++;
+            }
+            case ARM, ECHO -> {
+                if (d.singleTarget()) return;
+                var effect = d.effects().get(event.effectIndex());
+                float r = Math.max(0.58f, Math.min(1.85f,
+                        ReworkWorldAmounts.hp(effect.space().radius()) * 0.42f));
+                WordKey timing = event.phase() == ReworkCastFx.Phase.ECHO ? WordKey.ECHO : WordKey.TRIGGER;
+                int timingTint = InkFlight.accent(d, timing, ink);
+                VisualEffectPlayer.play(FX_ARM_SIGIL, event.b().add(0, 0.05, 0),
+                        wordOptical(timingTint, accent, r, 0.84f, null, 12, 0.24f, quiet));
+                effectsSpawnedThisTick++;
+            }
+            case FAIL -> {
+                Vec3 origin = event.a();
+                int attachId = -1;
+                Vec3 attachOff = null;
+                if (level.getEntity(event.casterId()) instanceof LivingEntity caster) {
+                    Vec3 look = caster.getLookAngle();
+                    origin = caster.getEyePosition().add(look.scale(1.05)).add(0, -0.22, 0);
+                    attachId = caster.getId();
+                    attachOff = origin.subtract(caster.position());
+                }
+                VisualEffectPlayer.play(FX_CAST_FIZZLE, origin,
+                        VisualEffectPlayer.Params.optical(0xC87880, 0xE8C6B4, 0.56f, quiet ? 0.48f : 0.82f, null, 0, quiet ? 0f : 0.14f)
+                                .withEntity(attachId, attachOff));
+                effectsSpawnedThisTick++;
+            }
+            case TRACE -> {
+                if (!style.delivery().equals(WordKey.SWEEP.label()) || !event.traceFromOutlet()) return;
+                Vec3 dir = event.b().subtract(event.a());
+                float reach = Math.max(0.65f, Math.min(1.65f, (float) dir.length() * 0.44f));
+                VisualEffectPlayer.play(FX_SWEEP_CRESCENT, event.a(),
+                        wordOptical(ink, accent, reach, 0.94f, dir, 12, 0.42f, quiet));
+                effectsSpawnedThisTick++;
+            }
+            case COMMIT -> {
+                Vec3 dir = event.b().subtract(event.a());
+                Vec3 origin = event.a();
+                if (level.getEntity(event.casterId()) instanceof LivingEntity caster) {
+                    Vec3 look = caster.getLookAngle();
+                    // Push forward and slightly lower so the seal never crowds the first-person crosshair.
+                    origin = caster.getEyePosition().add(look.scale(1.15)).add(0, -0.24, 0);
+                    if (dir.lengthSqr() < 1e-4) dir = look;
+                }
+                VisualEffectPlayer.play(FX_CAST_BLOOM, origin,
+                        wordOptical(ink, accent, 0.56f, 0.88f, dir, 10, 0.25f, quiet));
+                effectsSpawnedThisTick++;
+            }
+            case HIT -> {
+                if (event.amountRatio() <= 0) return;
+                var effect = d.effects().get(event.effectIndex());
+                String prim = effect.motif().primitive();
+                if ("return_motes".equals(prim) && event.reason() == ReworkCastFx.SIPHON_RESTORED
+                        && event.a().distanceToSqr(event.b()) > 0.25) {
+                    VisualEffectPlayer.play(FX_TETHER_SURGE, event.b(),
+                            wordSpan(ink, accent, 0.75f, 0.92f, event.a(), 12, 0.35f, quiet, crowdRank));
+                } else {
+                    Vec3 axis = event.b().subtract(event.a());
+                    float scale = 0.58f + 0.30f * Math.min(1f, event.amountRatio());
+                    VisualEffectPlayer.play(FX_IMPACT_BLOOM, event.b(),
+                            wordOptical(ink, accent, scale, 0.92f, axis, 12, 0.36f, quiet, crowdRank));
+                }
+                multiTargetHitsThisTick++;
+                effectsSpawnedThisTick++;
+            }
+            case APPLIED -> {
+                if (event.amountRatio() <= 0) return;
+                var effect = d.effects().get(event.effectIndex());
+                String prim = effect.motif().primitive();
+                if ("conceal_ripple".equals(prim)) {
+                    Vec3 origin = event.b();
+                    if (event.targetId() >= 0 && level.getEntity(event.targetId()) instanceof LivingEntity target) {
+                        origin = target.position().add(0, target.getBbHeight() * 0.45, 0);
+                    }
+                    VisualEffectPlayer.play(FX_ASTRAL_SCAN, origin,
+                            VisualEffectPlayer.Params.optical(ink, accent, 0.68f, 0.36f, null, 0, 0.16f));
+                    effectsSpawnedThisTick++;
+                    return;
+                }
+                Vec3 origin = event.b();
+                int attachId = -1;
+                Vec3 attachOff = null;
+                if (event.targetId() >= 0 && level.getEntity(event.targetId()) instanceof LivingEntity target
+                        && !target.isInvisible() && !target.isCrouching()
+                        && target.position().distanceToSqr(event.b()) <= 100) {
+                    attachId = target.getId();
+                    attachOff = new Vec3(0, target.getBbHeight() * 0.5, 0);
+                    origin = target.position().add(attachOff);
+                }
+                switch (prim) {
+                    case "leg_helix", "closing_cage" -> {
+                        VisualEffectPlayer.play(FX_BIND_SNARE, origin,
+                                wordOptical(ink, accent, 0.88f, 0.94f, null, 14, 0.35f, quiet, crowdRank)
+                                        .withEntity(attachId, attachOff));
+                        multiTargetHitsThisTick++;
+                        effectsSpawnedThisTick++;
+                    }
+                    case "descending_chevrons", "inward_arrows" -> {
+                        VisualEffectPlayer.play(FX_GRAVITY_CRUSH, origin,
+                                wordOptical(ink, accent, 0.88f, 0.95f, null, 14, 0.56f, quiet, crowdRank)
+                                        .withEntity(attachId, attachOff));
+                        multiTargetHitsThisTick++;
+                        effectsSpawnedThisTick++;
+                    }
+                    case "outward_half_wave" -> {
+                        Vec3 pushAxis = origin.subtract(event.a());
+                        VisualEffectPlayer.play(FX_FORCE_SHOCKWAVE, origin,
+                                wordOptical(ink, accent, 0.92f, 0.95f, pushAxis, 14, 0.60f, quiet, crowdRank));
+                        multiTargetHitsThisTick++;
+                        effectsSpawnedThisTick++;
+                    }
+                    case "inward_motes", "cleansing_ring", "counter_arc" -> {
+                        VisualEffectPlayer.play(FX_BLESSING_BLOOM, origin,
+                                wordOptical(ink, accent, 0.85f, 0.92f, null, 14, 0.32f, quiet, crowdRank)
+                                        .withEntity(attachId, attachOff));
+                        multiTargetHitsThisTick++;
+                        effectsSpawnedThisTick++;
+                    }
+                    case "safe_blink_path" -> {
+                        if (event.a().distanceToSqr(origin) > 0.36) {
+                            VisualEffectPlayer.play(FX_TETHER_SURGE, event.a(),
+                                    wordSpan(ink, accent, 0.72f, 0.90f, origin, 12, 0.38f, quiet, crowdRank));
+                            effectsSpawnedThisTick++;
+                        }
+                        VisualEffectPlayer.play(FX_BLESSING_BLOOM, origin,
+                                wordOptical(ink, accent, 0.76f, 0.88f, null, 10, 0.28f, quiet, crowdRank)
+                                        .withEntity(attachId, attachOff));
+                        multiTargetHitsThisTick++;
+                        effectsSpawnedThisTick++;
+                    }
+                    case "outlet_satellites" -> {
+                        Vec3 at = origin;
+                        int cAttach = -1;
+                        Vec3 cOff = null;
+                        if (level.getEntity(event.casterId()) instanceof LivingEntity caster) {
+                            Vec3 look = caster.getLookAngle();
+                            at = caster.getEyePosition().add(look.scale(1.05)).add(0, -0.22, 0);
+                            cAttach = caster.getId();
+                            cOff = at.subtract(caster.position());
+                        }
+                        VisualEffectPlayer.play(FX_EMPOWER_CORONA, at,
+                                wordOptical(ink, accent, 0.64f, 0.92f, null, 14, 0.32f, quiet, crowdRank)
+                                        .withEntity(cAttach, cOff));
+                        multiTargetHitsThisTick++;
+                        effectsSpawnedThisTick++;
+                    }
+                    case "decoy_outline" -> {
+                        int decoyTint = InkFlight.accent(d, WordKey.DECOY, ink);
+                        VisualEffectPlayer.play(FX_ASTRAL_SCAN, origin,
+                                wordOptical(decoyTint, accent, 0.84f, 0.90f, null, 12, 0.30f, quiet, crowdRank));
+                        multiTargetHitsThisTick++;
+                        effectsSpawnedThisTick++;
+                    }
+                    case "private_mark" -> {
+                        var player = Minecraft.getInstance().player;
+                        if (player != null && event.casterId() == player.getId()) {
+                            int markTint = InkFlight.accent(d, WordKey.MARK, ink);
+                            VisualEffectPlayer.play(FX_ASTRAL_SCAN, origin.add(0, 0.45, 0),
+                                    wordOptical(markTint, accent, 0.56f, 0.92f, null, 10, 0.22f, quiet, crowdRank)
+                                            .withEntity(attachId, attachOff != null ? attachOff.add(0, 0.45, 0) : null));
+                            multiTargetHitsThisTick++;
+                            effectsSpawnedThisTick++;
+                        }
+                    }
+                    case "visible_scan" -> {
+                        var player = Minecraft.getInstance().player;
+                        if (player != null && event.casterId() == player.getId()) {
+                            VisualEffectPlayer.play(FX_ASTRAL_SCAN, origin,
+                                    wordOptical(ink, accent, 1.65f, 0.88f, null, 14, 0.35f, quiet, crowdRank));
+                            multiTargetHitsThisTick++;
+                            effectsSpawnedThisTick++;
+                        }
+                    }
+                    case "guard_link" -> {
+                        if (event.a().distanceToSqr(origin) > 0.25) {
+                            VisualEffectPlayer.play(FX_TETHER_SURGE, event.a(),
+                                    wordSpan(ink, accent, 0.82f, 0.92f, origin, 14, 0.35f, quiet, crowdRank));
+                            multiTargetHitsThisTick++;
+                            effectsSpawnedThisTick++;
+                        }
+                    }
+                    case "sever_cross", "armor_shards", "peel_down" -> {
+                        Vec3 axis = origin.subtract(event.a());
+                        VisualEffectPlayer.play(FX_SEVER_EROSION, origin,
+                                wordOptical(ink, accent, 0.84f, 0.94f, axis, 12, 0.45f, quiet, crowdRank)
+                                        .withEntity(attachId, attachOff));
+                        multiTargetHitsThisTick++;
+                        effectsSpawnedThisTick++;
+                    }
+                    default -> { }
+                }
+            }
+            case EROSION -> {
+                Vec3 origin = event.b();
+                int attachId = -1;
+                Vec3 attachOff = null;
+                if (event.targetId() >= 0 && level.getEntity(event.targetId()) instanceof LivingEntity target
+                        && !target.isInvisible() && !target.isCrouching()
+                        && target.position().distanceToSqr(event.b()) <= 100) {
+                    attachId = target.getId();
+                    attachOff = new Vec3(0, target.getBbHeight() * 0.5, 0);
+                    origin = target.position().add(attachOff);
+                }
+                VisualEffectPlayer.play(FX_SEVER_EROSION, origin,
+                        wordOptical(ink, accent, 0.62f, 0.86f, null, 10, 0.28f, quiet, crowdRank)
+                                .withEntity(attachId, attachOff));
+                multiTargetHitsThisTick++;
+                effectsSpawnedThisTick++;
+            }
+            case LINK -> {
+                if (event.a().distanceToSqr(event.b()) < 0.09) return;
+                int linkTint = InkFlight.accent(d, WordKey.CHAIN, ink);
+                VisualEffectPlayer.play(FX_TETHER_SURGE, event.a(),
+                        wordSpan(linkTint, accent, 0.78f, 0.95f, event.b(), 12, 0.40f, quiet));
+                effectsSpawnedThisTick++;
+            }
+            case SCREEN_RIPPLE, RESISTED -> {
+                Vec3 normal = event.a().subtract(event.b());
+                float scale = event.phase() == ReworkCastFx.Phase.SCREEN_RIPPLE ? 0.86f : 0.62f;
+                VisualEffectPlayer.play(FX_BARRIER_RIPPLE, event.b(),
+                        wordOptical(ink, accent, scale, 0.92f, normal, 12, 0.48f, quiet));
+                effectsSpawnedThisTick++;
+            }
+            case PULSE -> {
+                if (InkFlight.burst(d)) return;
+                var effect = d.effects().get(event.effectIndex());
+                var footprint = effect.space().footprint();
+                if (InkFlight.rain(d)) {
+                    if (event.amountRatio() <= 0) return;
+                    int rainTint = InkFlight.accent(d, WordKey.RAIN, ink);
+                    float weight = InkFlight.rainWeight(d, event.reason());
+                    float r = Math.max(0.55f, Math.min(1.25f, 0.62f + 0.22f * weight));
+                    VisualEffectPlayer.play(FX_SKYFALL_PLUNGE, event.b().add(0, 0.04, 0),
+                            wordOptical(rainTint, accent, r, 0.92f, null, 14, 0.42f, quiet));
+                    effectsSpawnedThisTick++;
+                    return;
+                }
+                if (footprint == com.example.akaishi.forbidden.magic.rework.ReworkSpatialPlan.Footprint.FALL) {
+                    if (event.amountRatio() <= 0) return;
+                    int fallTint = InkFlight.accent(d, WordKey.FALL, ink);
+                    VisualEffectPlayer.play(FX_SKYFALL_PLUNGE, event.b().add(0, 0.04, 0),
+                            wordOptical(fallTint, accent, 0.92f, 0.94f, null, 14, 0.46f, quiet));
+                    effectsSpawnedThisTick++;
+                    return;
+                }
+                if (footprint == com.example.akaishi.forbidden.magic.rework.ReworkSpatialPlan.Footprint.VORTEX
+                        || footprint == com.example.akaishi.forbidden.magic.rework.ReworkSpatialPlan.Footprint.WAVE
+                        || footprint == com.example.akaishi.forbidden.magic.rework.ReworkSpatialPlan.Footprint.RISE) {
+                    float r = Math.max(0.72f, Math.min(2.0f,
+                            ReworkWorldAmounts.hp(effect.space().radius()) * 0.42f));
+                    VisualEffectPlayer.play(FX_VORTEX_TEMPEST, event.b().add(0, 0.05, 0),
+                            wordOptical(ink, accent, r, 0.90f, null, 16, 0.56f, quiet));
+                    effectsSpawnedThisTick++;
+                    return;
+                }
+                boolean echoOrTrigger = effect.clock().topology() == com.example.akaishi.forbidden.magic.rework.ReworkSchedule.Topology.ECHO
+                        || effect.clock().anchor() == com.example.akaishi.forbidden.magic.rework.ReworkSchedule.Anchor.TRIGGER;
+                if (echoOrTrigger && event.amountRatio() > 0) {
+                    int timingTint = InkFlight.accent(d,
+                            effect.clock().topology() == com.example.akaishi.forbidden.magic.rework.ReworkSchedule.Topology.ECHO
+                                    ? WordKey.ECHO : WordKey.TRIGGER, ink);
+                    VisualEffectPlayer.play(FX_FIELD_SANCTUM, event.b().add(0, 0.06, 0),
+                            wordOptical(timingTint, accent, 0.82f, 0.90f, null, 14, 0.38f, quiet));
+                    effectsSpawnedThisTick++;
+                    return;
+                }
+                if (footprint != com.example.akaishi.forbidden.magic.rework.ReworkSpatialPlan.Footprint.VOLUME
+                        && footprint != com.example.akaishi.forbidden.magic.rework.ReworkSpatialPlan.Footprint.RING
+                        && footprint != com.example.akaishi.forbidden.magic.rework.ReworkSpatialPlan.Footprint.DOME
+                        && footprint != com.example.akaishi.forbidden.magic.rework.ReworkSpatialPlan.Footprint.LINE
+                        && footprint != com.example.akaishi.forbidden.magic.rework.ReworkSpatialPlan.Footprint.CURTAIN) return;
+                float r = Math.max(0.68f, Math.min(2.1f,
+                        ReworkWorldAmounts.hp(effect.space().radius()) * 0.40f));
+                VisualEffectPlayer.play(FX_FIELD_SANCTUM, event.b().add(0, 0.06, 0),
+                        wordOptical(ink, accent, r, 0.88f, null, 14, 0.36f, quiet));
+                effectsSpawnedThisTick++;
+            }
+            default -> { }
+        }
     }
 
     private static Style erosionStyle(int index) {
@@ -314,6 +746,11 @@ public final class ReworkFxDirector {
             com.example.akaishi.forbidden.forge.magic.sound.WordSoundPlayer.cast(sound.event(),sound.descriptor(),now-sound.delay());
             return true;
         });
+        PENDING_FX.removeIf(cue -> {
+            if (now - cue.event().worldTick() < cue.delay()) return false;
+            triggerDeclarativeFx(world, cue);
+            return true;
+        });
         CUES.removeIf(cue -> now-cue.event().worldTick()>=cue.ticks()+cue.delay()
                 || InkFields.warning(cue) && InkFields.supportLost(world,cue.event()));
         FLIGHTS.values().removeIf(track -> track.expired(now));
@@ -325,21 +762,56 @@ public final class ReworkFxDirector {
     private static void draw(VisualPipelineFrame frame,
                              VisualRenderGraph.PassContext<VisualPipelineFrame> pass) {
         if (sync()!=frame.level() || CUES.isEmpty() && FLIGHTS.isEmpty()) return;
-        java.util.function.Consumer<EnergyGeometry.Sink> emit = buffers -> {
-            double gameTime=world.getGameTime()+(double)frame.partialTick();
-            for (var track:FLIGHTS.values()) track.paint(frame,buffers,gameTime);
-            for (var cue:CUES) {
-                float age=world.getGameTime()-cue.event().worldTick()-cue.delay()+frame.partialTick();
-                // A confirmed clip replaces an already armed line immediately. A one-tick client
-                // clock lag must not blank the entire span between the two receipts.
-                if (age < 0 && cue.event().phase() == ReworkCastFx.Phase.ARM
-                        && cue.event().targetId() == ReworkCastFx.FIELD_GEOMETRY && cue.event().amountRatio() > 0)
-                    age = 0;
-                if (age>=0 && age<cue.ticks()) ReworkDirectVisuals.paint(world,frame,buffers,cue,age);
+        BATCHES.reset();
+        double gameTime=world.getGameTime()+(double)frame.partialTick();
+        int opticsBudget = 4;
+        for (var track:FLIGHTS.values()) {
+            if (opticsBudget > 0 && track.submitOptics(frame, gameTime)) opticsBudget--;
+            track.paint(frame,BATCHES,gameTime);
+        }
+        for (var cue:CUES) {
+            float age=world.getGameTime()-cue.event().worldTick()-cue.delay()+frame.partialTick();
+            // A confirmed clip replaces an already armed line immediately. A one-tick client
+            // clock lag must not blank the entire span between the two receipts.
+            if (age < 0 && cue.event().phase() == ReworkCastFx.Phase.ARM
+                    && cue.event().targetId() == ReworkCastFx.FIELD_GEOMETRY && cue.event().amountRatio() > 0)
+                age = 0;
+            if (age>=0 && age<cue.ticks()) {
+                if (opticsBudget > 0 && submitContinuousOptics(frame, cue, age)) opticsBudget--;
+                ReworkDirectVisuals.paint(world,frame,BATCHES,cue,age);
             }
-        };
-        GeometryPass.tryEffect(pass, VisualMaterials.EMISSIVE, EnergyGeometry.WHITE, java.util.Map.of(), false,
-                writer -> emit.accept(writer));
+        }
+        BATCHES.flush(pass);
+    }
+
+    private static boolean submitContinuousOptics(VisualPipelineFrame frame, Cue cue, float age) {
+        var d = cue.style().descriptor();
+        if (d == null || d.inks().containsKey(WordKey.RESTRAIN.word().id())
+                || d.inks().containsKey(WordKey.CONCEAL.word().id())) return false;
+        var event = cue.event();
+        var phase = event.phase();
+        boolean eligible = phase == ReworkCastFx.Phase.SCREEN || phase == ReworkCastFx.Phase.ORBIT
+                || phase == ReworkCastFx.Phase.CHARGE || phase == ReworkCastFx.Phase.HOLD
+                || phase == ReworkCastFx.Phase.ARM
+                || (phase == ReworkCastFx.Phase.PULSE && cue.style().delivery().equals(WordKey.CHANNEL.label()));
+        if (!eligible) return false;
+        Vec3 pos = phase == ReworkCastFx.Phase.CHARGE || phase == ReworkCastFx.Phase.HOLD
+                ? event.a()
+                : (phase == ReworkCastFx.Phase.PULSE ? event.a().lerp(event.b(), 0.5) : event.b());
+        if (phase == ReworkCastFx.Phase.ORBIT && world.getEntity(event.casterId()) instanceof LivingEntity owner) {
+            pos = owner.getPosition(frame.partialTick()).add(0, owner.getBbHeight() * 0.55, 0);
+        }
+        if (ClientVisualBudget.detailScale(frame.level(), pos) <= 0) return false;
+        float fade = Math.min(1f, Math.max(0f, (cue.ticks() - age) / 4f));
+        if (fade <= 0.05f) return false;
+        float strength = (phase == ReworkCastFx.Phase.SCREEN ? 0.42f : 0.34f) * fade;
+        com.example.akaishi.forbidden.visual.api.client.post.SceneOptics.submit(frame,
+                new com.example.akaishi.forbidden.visual.api.client.post.SceneOptics.Field(
+                        pos, phase == ReworkCastFx.Phase.SCREEN ? 2.6f : 1.9f, age, effectInk(cue.style(), event),
+                        strength * 0.82f, strength * 0.52f, strength * 0.18f,
+                        phase == ReworkCastFx.Phase.SCREEN ? strength * 0.34f : strength * 0.16f,
+                        0f, strength * 0.22f));
+        return true;
     }
 
     private static ClientLevel sync() {
@@ -355,6 +827,7 @@ public final class ReworkFxDirector {
         SESSIONS.clear();
         SEEDS.clear();
         CUES.clear();
+        PENDING_FX.clear();
         FLIGHTS.clear();
         PENDING_SOUNDS.clear();
         ClientVisualBudget.reportActive(CHANNEL, 0);
@@ -373,5 +846,45 @@ public final class ReworkFxDirector {
             FLIGHTS.put(key,track);
         } else track.update(event);
         ClientVisualBudget.reportActive(FLIGHT_CHANNEL,FLIGHTS.size());
+        triggerFlightJunctionFx(event, style);
+    }
+
+    private static void triggerFlightJunctionFx(ReworkCastFx event, Style style) {
+        var d = style.descriptor();
+        if (d == null) return;
+        var kind = event.traceEnd();
+        if (kind == ReworkCastFx.TraceEnd.FLIGHT || kind == ReworkCastFx.TraceEnd.CONTACT) return;
+        boolean quiet = d.inks().containsKey(WordKey.RESTRAIN.word().id())
+                || d.inks().containsKey(WordKey.CONCEAL.word().id());
+        long now = world.getGameTime();
+        if (now != lastEffectBurstTick) {
+            lastEffectBurstTick = now;
+            effectsSpawnedThisTick = 0;
+            multiTargetHitsThisTick = 0;
+        }
+        if (effectsSpawnedThisTick >= 6) return;
+        int ink = effectInk(style, event);
+        int sourceRgb = style.source().isEmpty() ? VisualMath.mixRgb(ink, 0xFFF2D0, 0.55f)
+                : MagicSource.byIdOrDefault(style.source()).rgb();
+        int accent = VisualMath.mixRgb(sourceRgb, 0xFFF4D6, 0.42f);
+        if (kind.reflection() != null) {
+            int tint = InkFlight.accent(d, WordKey.BOUNCE, ink);
+            Vec3 normal = Vec3.atLowerCornerOf(kind.reflection().getNormal());
+            VisualEffectPlayer.play(FX_BARRIER_RIPPLE, event.b(),
+                    wordOptical(tint, accent, 0.54f, 0.90f, normal, 10, 0.32f, quiet));
+            effectsSpawnedThisTick++;
+        } else if (kind == ReworkCastFx.TraceEnd.TURN) {
+            int tint = InkFlight.accent(d, WordKey.RETURN, ink);
+            Vec3 axis = event.a().subtract(event.b());
+            VisualEffectPlayer.play(FX_CAST_BLOOM, event.b(),
+                    wordOptical(tint, accent, 0.54f, 0.90f, axis, 10, 0.30f, quiet));
+            effectsSpawnedThisTick++;
+        } else if (kind == ReworkCastFx.TraceEnd.PIERCE) {
+            int tint = InkFlight.accent(d, WordKey.PIERCE, ink);
+            Vec3 axis = event.b().subtract(event.a());
+            VisualEffectPlayer.play(FX_BARRIER_RIPPLE, event.b(),
+                    wordOptical(tint, accent, 0.50f, 0.86f, axis, 8, 0.26f, quiet));
+            effectsSpawnedThisTick++;
+        }
     }
 }

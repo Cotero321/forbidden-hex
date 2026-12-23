@@ -352,6 +352,9 @@ final class InkProjectile {
         int ink = turn ? VisualMath.mixRgb(accent, 0xFFDB94, .52f) : accent;
         float p = age / 4;
         float fade = opacity * (1 - FxEnvelope.smooth((p - .36f) / .64f));
+        boolean ue5 = turn ? ReworkFxDirector.hasAsset(ReworkFxDirector.FX_CAST_BLOOM)
+                : ReworkFxDirector.hasAsset(ReworkFxDirector.FX_BARRIER_RIPPLE);
+        if (ue5) fade *= .48f;
         float open = 1 - (1 - p) * (1 - p);
         float radius = (.142f + .158f * open) * nearScale(end);
         if (radius < .002f || fade < .005f) return;
@@ -388,6 +391,33 @@ final class InkProjectile {
                         paint.bank(), paint.silk(), fade);
             }
         }
+    }
+
+    boolean submitOptics(VisualPipelineFrame frame, double gameTime) {
+        if (quiet || segments.isEmpty()) return false;
+        Segment front = null;
+        for (var segment : segments) {
+            if (segment.event().worldTick() > gameTime) break;
+            front = segment;
+        }
+        if (front == null) return false;
+        var event = front.event();
+        float age = (float) (gameTime - event.worldTick());
+        if (age >= lifetime) return false;
+        boolean settled = event.traceEnd() != TraceEnd.FLIGHT;
+        float alpha = opacity * (1 - FxEnvelope.smooth(settled ? age / 1.6f : (age - cadence) / 3f));
+        if (alpha <= 0.04f) return false;
+        float progress = settled ? 1 : Math.min(1, age / front.duration());
+        var outlet = front.outlet(frame, age);
+        var start = outlet == null ? event.a() : outlet;
+        var head = start.lerp(event.b(), progress);
+        if (ClientVisualBudget.detailScale(frame.level(), head) <= 0) return false;
+        com.example.akaishi.forbidden.visual.api.client.post.SceneOptics.submit(frame,
+                new com.example.akaishi.forbidden.visual.api.client.post.SceneOptics.Field(
+                        head, 2.2f * Math.max(0.75f, size * 2.4f), age, tint(event),
+                        alpha * 0.62f, alpha * 0.42f, alpha * 0.14f,
+                        alpha * 0.24f, 0f, alpha * 0.18f));
+        return true;
     }
 
 }

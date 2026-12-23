@@ -1,0 +1,521 @@
+{
+  "schema": "forbidden_hex.visual_effect",
+  "version": 1,
+  "id": "forbidden_hex:spell_source_impact",
+  "name": "法术 · 魔源绽华冲击",
+  "duration_ticks": 28,
+  "seed": 3119,
+  "brief": "通用法术命中绽华：星芒瞬闪先让空，十六帧四分星盘印沿对角碎裂展开，配合双倾流动冲击环、十六束三维星芒与浮升墨瓣余韵。",
+  "beats": [
+    {
+      "tick": 0,
+      "label": "着弹",
+      "note": "四角星芒与四分星盘印瞬间展开。"
+    },
+    {
+      "tick": 6,
+      "label": "碎印",
+      "note": "星盘四象限向四周裂开，三维射线迸射。"
+    },
+    {
+      "tick": 19,
+      "label": "余韵",
+      "note": "极坐标残雾溶解，墨瓣缓慢上浮熄灭。"
+    }
+  ],
+  "layers": [
+    {
+      "id": "petal_sprite",
+      "name": "粒子供图 · 翻滚墨瓣晶屑",
+      "kind": "sheet",
+      "visible": false,
+      "start_tick": 0,
+      "duration_ticks": 16,
+      "color": "#FFFFFF",
+      "accent": "#FFF4D6",
+      "glow": 0.78,
+      "keys": [
+        {
+          "at": 0,
+          "scale": 1,
+          "alpha": 1,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 0,
+          "ease": "smooth"
+        },
+        {
+          "at": 1,
+          "scale": 1,
+          "alpha": 1,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 0,
+          "ease": "smooth"
+        }
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "follow": "",
+      "width": 0.24,
+      "columns": 4,
+      "rows": 2,
+      "frames": 8,
+      "fps": 24,
+      "repeat": true,
+      "blend": "add",
+      "opacity": 0.96,
+      "image": "forbidden_hex:textures/visual/word_petal_spark_sheet.png",
+      "source": "Forbidden Hex original procedural flipbook",
+      "timing": [],
+      "facing": "camera",
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "sampling": "smooth",
+      "pivot_x": 0.5,
+      "pivot_y": 0.5,
+      "clock": "instance",
+      "stop": false
+    },
+    {
+      "id": "source_veil",
+      "name": "底幕 · 星渊魔源残雾",
+      "kind": "flow",
+      "visible": true,
+      "start_tick": 0,
+      "duration_ticks": 24,
+      "color": "#7F68FF",
+      "accent": "#FFE5B4",
+      "glow": 0.62,
+      "keys": [
+        {
+          "at": 0,
+          "scale": 0.24,
+          "alpha": 0,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 0,
+          "ease": "out"
+        },
+        {
+          "at": 0.16,
+          "scale": 1.04,
+          "alpha": 0.72,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 20,
+          "ease": "smooth"
+        },
+        {
+          "at": 1,
+          "scale": 1.5,
+          "alpha": 0,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 74,
+          "ease": "linear"
+        }
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "follow": "",
+      "radius": 1.32,
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "facing": "camera",
+      "flow_speed": 0.68,
+      "dissolve_at": 0.3,
+      "noise": 0.8
+    },
+    {
+      "id": "arcane_impact_sheet",
+      "name": "主形 · 十六帧星盘绽华",
+      "kind": "sheet",
+      "visible": true,
+      "start_tick": 0,
+      "duration_ticks": 18,
+      "color": "#A78BFA",
+      "accent": "#FFF6DC",
+      "glow": 0.96,
+      "keys": [
+        {
+          "at": 0,
+          "scale": 0.48,
+          "alpha": 1,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": -8,
+          "ease": "out"
+        },
+        {
+          "at": 0.28,
+          "scale": 1.08,
+          "alpha": 1,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 10,
+          "ease": "smooth"
+        },
+        {
+          "at": 1,
+          "scale": 1.36,
+          "alpha": 0,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 32,
+          "ease": "linear"
+        }
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "follow": "",
+      "width": 2.55,
+      "columns": 4,
+      "rows": 4,
+      "frames": 16,
+      "fps": 19,
+      "repeat": false,
+      "blend": "add",
+      "opacity": 1,
+      "image": "forbidden_hex:textures/visual/spell_arcane_impact_sheet.png",
+      "source": "Forbidden Hex original procedural flipbook",
+      "timing": [],
+      "facing": "camera",
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "sampling": "smooth",
+      "pivot_x": 0.5,
+      "pivot_y": 0.5,
+      "clock": "instance",
+      "stop": true
+    },
+    {
+      "id": "source_ring_primary",
+      "name": "主环 · 水平流动波环",
+      "kind": "ring",
+      "visible": true,
+      "start_tick": 0,
+      "duration_ticks": 18,
+      "color": "#957BFF",
+      "accent": "#FFF2C8",
+      "glow": 0.92,
+      "keys": [
+        {
+          "at": 0,
+          "scale": 0.22,
+          "alpha": 0.96,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 0,
+          "ease": "out"
+        },
+        {
+          "at": 0.3,
+          "scale": 1.05,
+          "alpha": 0.84,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 42,
+          "ease": "smooth"
+        },
+        {
+          "at": 1,
+          "scale": 1.54,
+          "alpha": 0,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 126,
+          "ease": "linear"
+        }
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "follow": "",
+      "radius": 1.48,
+      "width": 0.14,
+      "rotation": [
+        90,
+        0,
+        0
+      ],
+      "segments": 72,
+      "fixed": true,
+      "energy": {
+        "FlowSpeed": 2,
+        "PulseStrength": 0.34,
+        "PulseSpeed": 2.8,
+        "EdgeSoftness": 0.22,
+        "forbidden_hex_FlowHighlight": 1.35,
+        "forbidden_hex_FlowHighlightScale": 6,
+        "forbidden_hex_FlowHighlightWidth": 0.11,
+        "forbidden_hex_EnergyTextureMix": 0.68
+      }
+    },
+    {
+      "id": "source_ring_tilted",
+      "name": "次环 · 斜切星轨金环",
+      "kind": "ring",
+      "visible": true,
+      "start_tick": 1,
+      "duration_ticks": 16,
+      "color": "#FFF9EC",
+      "accent": "#B392FF",
+      "glow": 0.94,
+      "keys": [
+        {
+          "at": 0,
+          "scale": 0.2,
+          "alpha": 0.94,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 16,
+          "ease": "out"
+        },
+        {
+          "at": 0.36,
+          "scale": 0.96,
+          "alpha": 0.74,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": -44,
+          "ease": "smooth"
+        },
+        {
+          "at": 1,
+          "scale": 1.42,
+          "alpha": 0,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": -112,
+          "ease": "linear"
+        }
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "follow": "",
+      "radius": 1.18,
+      "width": 0.08,
+      "rotation": [
+        48,
+        -36,
+        22
+      ],
+      "segments": 64,
+      "fixed": true,
+      "energy": {
+        "FlowSpeed": -2.4,
+        "PulseStrength": 0.34,
+        "PulseSpeed": 3.6,
+        "EdgeSoftness": 0.22,
+        "forbidden_hex_FlowHighlight": 1.15,
+        "forbidden_hex_FlowHighlightScale": 6,
+        "forbidden_hex_FlowHighlightWidth": 0.11,
+        "forbidden_hex_EnergyTextureMix": 0.68
+      }
+    },
+    {
+      "id": "source_3d_rays",
+      "name": "锐芒 · 十六束三维星辉",
+      "kind": "burst",
+      "visible": true,
+      "start_tick": 0,
+      "duration_ticks": 14,
+      "color": "#FFF9ED",
+      "accent": "#A78BFA",
+      "glow": 0.98,
+      "keys": [
+        {
+          "at": 0,
+          "scale": 0.34,
+          "alpha": 1,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 0,
+          "ease": "out"
+        },
+        {
+          "at": 0.34,
+          "scale": 1.1,
+          "alpha": 0.86,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 18,
+          "ease": "smooth"
+        },
+        {
+          "at": 1,
+          "scale": 1.32,
+          "alpha": 0,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 44,
+          "ease": "linear"
+        }
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "follow": "",
+      "count": 16,
+      "reach": 1.85,
+      "width": 0.044
+    },
+    {
+      "id": "source_linger_petals",
+      "name": "余迹 · 缓升星屑墨瓣",
+      "kind": "emitter",
+      "visible": true,
+      "start_tick": 0,
+      "duration_ticks": 26,
+      "color": "#B59BFF",
+      "accent": "#FFE9B5",
+      "glow": 0.86,
+      "keys": [
+        {
+          "at": 0,
+          "scale": 1,
+          "alpha": 1,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 0,
+          "ease": "smooth"
+        },
+        {
+          "at": 1,
+          "scale": 1,
+          "alpha": 0.88,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 28,
+          "ease": "smooth"
+        }
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "follow": "",
+      "rate": 0,
+      "lifetime": 20,
+      "velocity": [
+        0,
+        0.055,
+        0
+      ],
+      "spread": 0.24,
+      "gravity": 0.004,
+      "swirl": 8,
+      "radius": 0.088,
+      "sprite": "petal_sprite",
+      "stretch": 0.95,
+      "emission": {
+        "emission_mode": "exact",
+        "initial_remainder": 0,
+        "seed": 3119,
+        "emitters": 1,
+        "bursts": [
+          {
+            "tick": 0,
+            "count": 18
+          },
+          {
+            "tick": 4,
+            "count": 8
+          }
+        ],
+        "quota_per_tick": null
+      },
+      "shape": "shell",
+      "extent": 0.36,
+      "cone": 0,
+      "drag": 0.09,
+      "end_size": 0.16,
+      "fade": 0.45,
+      "tint_end": 0.85
+    }
+  ]
+}

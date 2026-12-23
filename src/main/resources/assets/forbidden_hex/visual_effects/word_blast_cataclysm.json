@@ -1,0 +1,624 @@
+{
+  "schema": "forbidden_hex.visual_effect",
+  "version": 1,
+  "id": "forbidden_hex:word_blast_cataclysm",
+  "name": "词魔法 · 投爆裂界",
+  "duration_ticks": 30,
+  "seed": 4409,
+  "brief": "前 4 刻三爪与压环无缝向心紧缩至高压核心，第 4 刻裂界崩开五片厚重棱面墨壳与沸腾墨浪；精简射线刺芒以凸显主壳轮廓，柔边地波与溶解幕在主形收尾前同步清净，绝不留暗斑。",
+  "beats": [
+    {
+      "tick": 0,
+      "label": "蓄缩",
+      "note": "三爪墨钩与柔边压环同步向心收紧，高压核渐亮。"
+    },
+    {
+      "tick": 4,
+      "label": "裂界",
+      "note": "五片厚重墨壳沿中空破口轰然掀开，短促亮锋点缀轮廓。"
+    },
+    {
+      "tick": 12,
+      "label": "翻涌",
+      "note": "沸腾墨浪与双波次墨叶碎屑向外滚散。"
+    },
+    {
+      "tick": 24,
+      "label": "收净",
+      "note": "溶解幕已提前退尽，余屑减速消散无残斑。"
+    }
+  ],
+  "layers": [
+    {
+      "id": "petal_sprite",
+      "name": "粒子供图 · 翻滚墨叶碎屑",
+      "kind": "sheet",
+      "visible": false,
+      "start_tick": 0,
+      "duration_ticks": 20,
+      "color": "#FFFFFF",
+      "accent": "#FFF4D6",
+      "glow": 0.68,
+      "keys": [
+        {
+          "at": 0,
+          "scale": 1,
+          "alpha": 1,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 0,
+          "ease": "smooth"
+        },
+        {
+          "at": 1,
+          "scale": 1,
+          "alpha": 1,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 0,
+          "ease": "smooth"
+        }
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "follow": "",
+      "width": 0.22,
+      "columns": 4,
+      "rows": 2,
+      "frames": 8,
+      "fps": 24,
+      "repeat": true,
+      "blend": "add",
+      "opacity": 0.94,
+      "image": "forbidden_hex:textures/visual/word_petal_spark_sheet.png",
+      "source": "Forbidden Hex original procedural flipbook",
+      "timing": [],
+      "facing": "camera",
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "sampling": "smooth",
+      "pivot_x": 0.5,
+      "pivot_y": 0.5,
+      "clock": "instance",
+      "stop": false
+    },
+    {
+      "id": "anticipation_collapse",
+      "name": "蓄势 · 向心柔边压环",
+      "kind": "ring",
+      "visible": true,
+      "start_tick": 0,
+      "duration_ticks": 6,
+      "color": "#FFF5E2",
+      "accent": "#9E7BFF",
+      "glow": 0.82,
+      "keys": [
+        {
+          "at": 0,
+          "scale": 1.25,
+          "alpha": 0.28,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 0,
+          "ease": "smooth"
+        },
+        {
+          "at": 0.65,
+          "scale": 0.3,
+          "alpha": 0.92,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 54,
+          "ease": "out"
+        },
+        {
+          "at": 1,
+          "scale": 0.14,
+          "alpha": 0,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 82,
+          "ease": "linear"
+        }
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "follow": "",
+      "radius": 1.48,
+      "width": 0.14,
+      "rotation": [
+        74,
+        14,
+        0
+      ],
+      "segments": 72,
+      "fixed": true,
+      "energy": {
+        "FlowSpeed": -1.4,
+        "PulseStrength": 0.14,
+        "PulseSpeed": 1.4,
+        "EdgeSoftness": 0.54,
+        "forbidden_hex_FlowHighlight": 0,
+        "forbidden_hex_FlowHighlightScale": 2,
+        "forbidden_hex_FlowHighlightWidth": 0.25,
+        "forbidden_hex_EnergyTextureMix": 0.85
+      }
+    },
+    {
+      "id": "cataclysm_astral_veil",
+      "name": "底幕 · 短时星渊溶解幕（提前退尽）",
+      "kind": "flow",
+      "visible": true,
+      "start_tick": 3,
+      "duration_ticks": 16,
+      "color": "#8868FF",
+      "accent": "#FFE5B2",
+      "glow": 0.68,
+      "keys": [
+        {
+          "at": 0,
+          "scale": 0.32,
+          "alpha": 0,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 0,
+          "ease": "out"
+        },
+        {
+          "at": 0.2,
+          "scale": 1.05,
+          "alpha": 0.68,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 18,
+          "ease": "smooth"
+        },
+        {
+          "at": 0.68,
+          "scale": 1.38,
+          "alpha": 0.26,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 52,
+          "ease": "smooth"
+        },
+        {
+          "at": 1,
+          "scale": 1.52,
+          "alpha": 0,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 74,
+          "ease": "linear"
+        }
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "follow": "",
+      "radius": 2.15,
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "facing": "camera",
+      "flow_speed": 0.82,
+      "dissolve_at": 0.22,
+      "noise": 0.86
+    },
+    {
+      "id": "cataclysm_sheet",
+      "name": "主形 · 十六帧蓄缩裂界崩壳",
+      "kind": "sheet",
+      "visible": true,
+      "start_tick": 0,
+      "duration_ticks": 22,
+      "color": "#A78BFA",
+      "accent": "#FFF4D4",
+      "glow": 0.98,
+      "keys": [
+        {
+          "at": 0,
+          "scale": 0.8,
+          "alpha": 0.92,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 0,
+          "ease": "smooth"
+        },
+        {
+          "at": 0.22,
+          "scale": 1.04,
+          "alpha": 1,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 8,
+          "ease": "out"
+        },
+        {
+          "at": 0.8,
+          "scale": 1.38,
+          "alpha": 0.62,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 26,
+          "ease": "smooth"
+        },
+        {
+          "at": 1,
+          "scale": 1.48,
+          "alpha": 0,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 34,
+          "ease": "linear"
+        }
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "follow": "",
+      "width": 4.1,
+      "columns": 4,
+      "rows": 4,
+      "frames": 16,
+      "fps": 16,
+      "repeat": false,
+      "blend": "add",
+      "opacity": 1,
+      "image": "forbidden_hex:textures/visual/word_blast_cataclysm_sheet.png",
+      "source": "Forbidden Hex original procedural flipbook",
+      "timing": [],
+      "facing": "camera",
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "sampling": "smooth",
+      "pivot_x": 0.5,
+      "pivot_y": 0.5,
+      "clock": "instance",
+      "stop": true
+    },
+    {
+      "id": "ground_shockwave_ring",
+      "name": "地波 · 柔边水平冲击波环",
+      "kind": "ring",
+      "visible": true,
+      "start_tick": 4,
+      "duration_ticks": 18,
+      "color": "#9575FF",
+      "accent": "#FFEAB5",
+      "glow": 0.78,
+      "keys": [
+        {
+          "at": 0,
+          "scale": 0.22,
+          "alpha": 0.95,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 0,
+          "ease": "out"
+        },
+        {
+          "at": 0.32,
+          "scale": 1.06,
+          "alpha": 0.82,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 34,
+          "ease": "smooth"
+        },
+        {
+          "at": 1,
+          "scale": 1.58,
+          "alpha": 0,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 88,
+          "ease": "linear"
+        }
+      ],
+      "position": [
+        0,
+        0.05,
+        0
+      ],
+      "follow": "",
+      "radius": 2.38,
+      "width": 0.3,
+      "rotation": [
+        90,
+        0,
+        0
+      ],
+      "segments": 96,
+      "fixed": true,
+      "energy": {
+        "FlowSpeed": 0.9,
+        "PulseStrength": 0.14,
+        "PulseSpeed": 1.4,
+        "EdgeSoftness": 0.58,
+        "forbidden_hex_FlowHighlight": 0,
+        "forbidden_hex_FlowHighlightScale": 2,
+        "forbidden_hex_FlowHighlightWidth": 0.25,
+        "forbidden_hex_EnergyTextureMix": 0.85
+      }
+    },
+    {
+      "id": "tilted_crest_ring",
+      "name": "余波 · 微倾墨晕细环",
+      "kind": "ring",
+      "visible": true,
+      "start_tick": 5,
+      "duration_ticks": 14,
+      "color": "#FFF8EA",
+      "accent": "#A78BFA",
+      "glow": 0.72,
+      "keys": [
+        {
+          "at": 0,
+          "scale": 0.28,
+          "alpha": 0.8,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 0,
+          "ease": "out"
+        },
+        {
+          "at": 0.36,
+          "scale": 0.98,
+          "alpha": 0.58,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": -32,
+          "ease": "smooth"
+        },
+        {
+          "at": 1,
+          "scale": 1.42,
+          "alpha": 0,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": -76,
+          "ease": "linear"
+        }
+      ],
+      "position": [
+        0,
+        0.08,
+        0
+      ],
+      "follow": "",
+      "radius": 1.92,
+      "width": 0.12,
+      "rotation": [
+        42,
+        28,
+        -22
+      ],
+      "segments": 72,
+      "fixed": true,
+      "energy": {
+        "FlowSpeed": -0.75,
+        "PulseStrength": 0.14,
+        "PulseSpeed": 1.4,
+        "EdgeSoftness": 0.6,
+        "forbidden_hex_FlowHighlight": 0,
+        "forbidden_hex_FlowHighlightScale": 2,
+        "forbidden_hex_FlowHighlightWidth": 0.25,
+        "forbidden_hex_EnergyTextureMix": 0.85
+      }
+    },
+    {
+      "id": "cataclysm_accent_rays",
+      "name": "亮锋 · 八束短促破壳光芒（不遮主壳）",
+      "kind": "burst",
+      "visible": true,
+      "start_tick": 3,
+      "duration_ticks": 8,
+      "color": "#FFF9ED",
+      "accent": "#B69AFF",
+      "glow": 0.9,
+      "keys": [
+        {
+          "at": 0,
+          "scale": 0.36,
+          "alpha": 0.88,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 0,
+          "ease": "out"
+        },
+        {
+          "at": 0.36,
+          "scale": 1.08,
+          "alpha": 0.68,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 12,
+          "ease": "smooth"
+        },
+        {
+          "at": 1,
+          "scale": 1.28,
+          "alpha": 0,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 26,
+          "ease": "linear"
+        }
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "follow": "",
+      "count": 8,
+      "reach": 2.35,
+      "width": 0.048
+    },
+    {
+      "id": "cataclysm_petals",
+      "name": "余迹 · 双波次翻滚墨叶与短拖尾",
+      "kind": "emitter",
+      "visible": true,
+      "start_tick": 4,
+      "duration_ticks": 26,
+      "color": "#B69AFF",
+      "accent": "#FFE7A8",
+      "glow": 0.84,
+      "keys": [
+        {
+          "at": 0,
+          "scale": 1,
+          "alpha": 1,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 0,
+          "ease": "smooth"
+        },
+        {
+          "at": 1,
+          "scale": 1,
+          "alpha": 0.88,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 30,
+          "ease": "smooth"
+        }
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "follow": "",
+      "rate": 0,
+      "lifetime": 18,
+      "velocity": [
+        0,
+        0.068,
+        0
+      ],
+      "spread": 0.36,
+      "gravity": 0.011,
+      "swirl": 8,
+      "radius": 0.105,
+      "sprite": "petal_sprite",
+      "stretch": 1.15,
+      "emission": {
+        "emission_mode": "exact",
+        "initial_remainder": 0,
+        "seed": 4409,
+        "emitters": 1,
+        "bursts": [
+          {
+            "tick": 0,
+            "count": 24
+          },
+          {
+            "tick": 3,
+            "count": 12
+          }
+        ],
+        "quota_per_tick": null
+      },
+      "shape": "shell",
+      "extent": 0.48,
+      "cone": 0,
+      "drag": 0.09,
+      "end_size": 0.16,
+      "fade": 0.46,
+      "tint_end": 0.86
+    }
+  ]
+}

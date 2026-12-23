@@ -27,7 +27,9 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import com.example.akaishi.forbidden.visual.api.client.effect.VisualEffectPlayer;
 import com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry;
+import com.example.akaishi.forbidden.visual.api.math.VisualMath;
 import com.example.akaishi.forbidden.forge.client.visual.ForbiddenVisualBudgets;
 
 /**
@@ -47,6 +49,18 @@ public final class SpellVisualEventHandler {
     private static final int MAX_ENTRIES = 128;
     private static final String CHANNEL_SPELL = "spell_visual";
     private static final String CHANNEL_LINK = "spell_link";
+    static final ResourceLocation FX_SOURCE_IMPACT = ResourceLocation.tryBuild("forbidden_hex", "spell_source_impact");
+    private static final ResourceLocation FX_CHAIN_ARC = ResourceLocation.tryBuild("forbidden_hex", "spell_chain_arc_burst");
+    private static final java.util.Map<String, Float> LINK_FLOW_OVERRIDES = java.util.Map.of(
+            "FlowSpeed", 2.6f,
+            "PulseStrength", 0.35f,
+            "PulseSpeed", 3.4f,
+            "EdgeSoftness", 0.16f,
+            "GlowStrength", 1.38f,
+            "forbidden_hex_FlowHighlight", 1.35f,
+            "forbidden_hex_FlowHighlightScale", 6.5f,
+            "forbidden_hex_FlowHighlightWidth", 0.10f
+    );
     /** 命中冲击（含余韵）存活刻数：与 {@code SpellImpactVfx.LINGER_SECONDS} 对齐 */
     private static final int IMPACT_LIFE_TICKS = Math.round(SpellImpactVfx.LINGER_SECONDS * 20f);
 
@@ -64,6 +78,8 @@ public final class SpellVisualEventHandler {
     private final List<LinkPulse> links = new ArrayList<>();
     private final WandTargetPreview wandPreview = new WandTargetPreview();
     private final ReworkWardVisuals wards = new ReworkWardVisuals();
+    private long lastDeclarativeTick = Long.MIN_VALUE;
+    private int declarativeSpawnedThisTick;
     private ClientLevel world;
 
     private SpellVisualEventHandler() { }
@@ -100,6 +116,16 @@ public final class SpellVisualEventHandler {
             addBounded(impacts, new Impact(event, now));
             ClientVisualBudget.reportActive(CHANNEL_SPELL, active.size());
             SpellParticleBursts.onEvent(level, event);
+            if (reserveDeclarativeSlot(now)) {
+                var visual = event.visual();
+                Vec3 origin = anchor(level, event, 1f);
+                Vec3 axis = event.to().subtract(event.from());
+                int ink = visual.inkRgb();
+                int accent = VisualMath.mixRgb(visual.sourceRgb(), 0xFFF5D8, 0.42f);
+                float scale = Math.max(0.55f, Math.min(2.2f, visual.baseSize() * 1.15f));
+                VisualEffectPlayer.play(FX_SOURCE_IMPACT, origin,
+                        VisualEffectPlayer.Params.oriented(ink, accent, scale, 0.96f, axis, 14));
+            }
         }
         com.example.akaishi.forbidden.forge.client.visual.ClientSpellFeedback.trigger(event);
     }
@@ -108,10 +134,29 @@ public final class SpellVisualEventHandler {
         ClientLevel level = Minecraft.getInstance().level;
         if (level == null) return;
         syncWorld(level);
+        long now = level.getGameTime();
         if (ClientVisualBudget.admitEffect(CHANNEL_LINK)) {
-            addBounded(links, new LinkPulse(event, level.getGameTime()));
+            addBounded(links, new LinkPulse(event, now));
             ClientVisualBudget.reportActive(CHANNEL_LINK, links.size());
+            if (reserveDeclarativeSlot(now)) {
+                Vec3 target = linkAnchor(level, event.toId(), event.to(), 1f);
+                Vec3 from = event.fromId() < 0 ? target : linkAnchor(level, event.fromId(), event.from(), 1f);
+                int ink = event.visual().inkRgb();
+                int accent = VisualMath.mixRgb(event.visual().sourceRgb(), 0xFFF9E6, 0.55f);
+                VisualEffectPlayer.play(FX_CHAIN_ARC, target,
+                        VisualEffectPlayer.Params.oriented(ink, accent, 0.78f, 0.94f, target.subtract(from), 10));
+            }
         }
+    }
+
+    private boolean reserveDeclarativeSlot(long now) {
+        if (now != lastDeclarativeTick) {
+            lastDeclarativeTick = now;
+            declarativeSpawnedThisTick = 0;
+        }
+        if (declarativeSpawnedThisTick >= 4) return false;
+        declarativeSpawnedThisTick++;
+        return true;
     }
 
     private void syncWorld(ClientLevel level) {
@@ -371,8 +416,8 @@ public final class SpellVisualEventHandler {
             last = next;
         }
         com.example.akaishi.forbidden.visual.api.client.pipeline.GeometryPass.tryEffect(pass,
-                com.example.akaishi.forbidden.visual.api.client.render.VisualMaterials.FLOW, EnergyGeometry.WHITE,
-                java.util.Map.of(), false, out -> {
+                com.example.akaishi.forbidden.visual.api.client.render.VisualMaterials.FLOW_ACCENT, EnergyGeometry.WHITE,
+                LINK_FLOW_OVERRIDES, false, out -> {
                     for (Vec3[] segment : segments) {
                         Vec3 line = segment[1].subtract(segment[0]);
                         pose.pushPose();

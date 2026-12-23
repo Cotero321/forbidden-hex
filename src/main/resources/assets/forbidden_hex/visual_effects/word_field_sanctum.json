@@ -1,0 +1,425 @@
+{
+  "schema": "forbidden_hex.visual_effect",
+  "version": 1,
+  "id": "forbidden_hex:word_field_sanctum",
+  "name": "词魔法 · 场域墨阵",
+  "duration_ticks": 26,
+  "seed": 6151,
+  "brief": "第 0 刻起笔即见干笔双弧外墨环与月相契约节点，随后十二笔卷轴铭文依次燃起、中心始终留白承托脚下地形；柔边地环无科幻分段，底幕提前溶解不留暗蓝残斑。",
+  "beats": [
+    {
+      "tick": 0,
+      "label": "落墨",
+      "note": "双弧干笔墨环即刻落于地面（F0 非空），边缘柔光展开。"
+    },
+    {
+      "tick": 7,
+      "label": "成阵",
+      "note": "月相节点与十二笔铭文齐亮，边缘浮起轻盈墨叶。"
+    },
+    {
+      "tick": 20,
+      "label": "化墨",
+      "note": "底幕先于主形溶解，墨环从飞白处渐散收尽。"
+    }
+  ],
+  "layers": [
+    {
+      "id": "petal_sprite",
+      "name": "粒子供图 · 翻滚墨叶碎屑",
+      "kind": "sheet",
+      "visible": false,
+      "start_tick": 0,
+      "duration_ticks": 18,
+      "color": "#FFFFFF",
+      "accent": "#FFF4D6",
+      "glow": 0.68,
+      "keys": [
+        {
+          "at": 0,
+          "scale": 1,
+          "alpha": 1,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 0,
+          "ease": "smooth"
+        },
+        {
+          "at": 1,
+          "scale": 1,
+          "alpha": 1,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 0,
+          "ease": "smooth"
+        }
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "follow": "",
+      "width": 0.22,
+      "columns": 4,
+      "rows": 2,
+      "frames": 8,
+      "fps": 24,
+      "repeat": true,
+      "blend": "add",
+      "opacity": 0.94,
+      "image": "forbidden_hex:textures/visual/word_petal_spark_sheet.png",
+      "source": "Forbidden Hex original procedural flipbook",
+      "timing": [],
+      "facing": "camera",
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "sampling": "smooth",
+      "pivot_x": 0.5,
+      "pivot_y": 0.5,
+      "clock": "instance",
+      "stop": false
+    },
+    {
+      "id": "sanctum_floor_veil",
+      "name": "地幕 · 轻薄星渊底晕（提前退尽）",
+      "kind": "flow",
+      "visible": true,
+      "start_tick": 0,
+      "duration_ticks": 19,
+      "color": "#8264FF",
+      "accent": "#FFE9BC",
+      "glow": 0.52,
+      "keys": [
+        {
+          "at": 0,
+          "scale": 0.62,
+          "alpha": 0.18,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 0,
+          "ease": "out"
+        },
+        {
+          "at": 0.24,
+          "scale": 0.98,
+          "alpha": 0.46,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 16,
+          "ease": "smooth"
+        },
+        {
+          "at": 0.72,
+          "scale": 1.04,
+          "alpha": 0.2,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 44,
+          "ease": "smooth"
+        },
+        {
+          "at": 1,
+          "scale": 1.08,
+          "alpha": 0,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 60,
+          "ease": "linear"
+        }
+      ],
+      "position": [
+        0,
+        0.03,
+        0
+      ],
+      "follow": "",
+      "radius": 2.15,
+      "rotation": [
+        90,
+        0,
+        0
+      ],
+      "facing": "world",
+      "flow_speed": 0.45,
+      "dissolve_at": 0.34,
+      "noise": 0.8
+    },
+    {
+      "id": "sanctum_sigil_sheet",
+      "name": "主形 · 十六帧干笔卷轴墨阵",
+      "kind": "sheet",
+      "visible": true,
+      "start_tick": 0,
+      "duration_ticks": 24,
+      "color": "#A78BFA",
+      "accent": "#FFF5D6",
+      "glow": 0.92,
+      "keys": [
+        {
+          "at": 0,
+          "scale": 0.78,
+          "alpha": 0.88,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 0,
+          "ease": "out"
+        },
+        {
+          "at": 0.18,
+          "scale": 1.02,
+          "alpha": 1,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 10,
+          "ease": "smooth"
+        },
+        {
+          "at": 0.78,
+          "scale": 1.08,
+          "alpha": 0.72,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 34,
+          "ease": "smooth"
+        },
+        {
+          "at": 1,
+          "scale": 1.14,
+          "alpha": 0,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 46,
+          "ease": "linear"
+        }
+      ],
+      "position": [
+        0,
+        0.06,
+        0
+      ],
+      "follow": "",
+      "width": 4.45,
+      "columns": 4,
+      "rows": 4,
+      "frames": 16,
+      "fps": 14,
+      "repeat": false,
+      "blend": "add",
+      "opacity": 0.98,
+      "image": "forbidden_hex:textures/visual/word_field_sanctum_sheet.png",
+      "source": "Forbidden Hex original procedural flipbook",
+      "timing": [],
+      "facing": "world",
+      "rotation": [
+        90,
+        0,
+        0
+      ],
+      "sampling": "smooth",
+      "pivot_x": 0.5,
+      "pivot_y": 0.5,
+      "clock": "instance",
+      "stop": true
+    },
+    {
+      "id": "sanctum_outer_ring",
+      "name": "边界 · 柔边墨晕地界环",
+      "kind": "ring",
+      "visible": true,
+      "start_tick": 0,
+      "duration_ticks": 23,
+      "color": "#9A7CFF",
+      "accent": "#FFEAB8",
+      "glow": 0.68,
+      "keys": [
+        {
+          "at": 0,
+          "scale": 0.72,
+          "alpha": 0.65,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 0,
+          "ease": "out"
+        },
+        {
+          "at": 0.22,
+          "scale": 1.02,
+          "alpha": 0.74,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 20,
+          "ease": "smooth"
+        },
+        {
+          "at": 0.76,
+          "scale": 1.06,
+          "alpha": 0.52,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 64,
+          "ease": "smooth"
+        },
+        {
+          "at": 1,
+          "scale": 1.12,
+          "alpha": 0,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 86,
+          "ease": "linear"
+        }
+      ],
+      "position": [
+        0,
+        0.08,
+        0
+      ],
+      "follow": "",
+      "radius": 2.32,
+      "width": 0.22,
+      "rotation": [
+        90,
+        0,
+        0
+      ],
+      "segments": 96,
+      "fixed": true,
+      "energy": {
+        "FlowSpeed": 0.42,
+        "PulseStrength": 0.14,
+        "PulseSpeed": 1.4,
+        "EdgeSoftness": 0.62,
+        "forbidden_hex_FlowHighlight": 0,
+        "forbidden_hex_FlowHighlightScale": 2,
+        "forbidden_hex_FlowHighlightWidth": 0.25,
+        "forbidden_hex_EnergyTextureMix": 0.85
+      }
+    },
+    {
+      "id": "sanctum_rising_petals",
+      "name": "余迹 · 沿环轻浮墨叶",
+      "kind": "emitter",
+      "visible": true,
+      "start_tick": 0,
+      "duration_ticks": 25,
+      "color": "#B69AFF",
+      "accent": "#FFF0C2",
+      "glow": 0.78,
+      "keys": [
+        {
+          "at": 0,
+          "scale": 1,
+          "alpha": 0.95,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 0,
+          "ease": "smooth"
+        },
+        {
+          "at": 1,
+          "scale": 1,
+          "alpha": 0.85,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 32,
+          "ease": "smooth"
+        }
+      ],
+      "position": [
+        0,
+        0.1,
+        0
+      ],
+      "follow": "",
+      "rate": 0.85,
+      "lifetime": 15,
+      "velocity": [
+        0,
+        0.095,
+        0
+      ],
+      "spread": 0.035,
+      "gravity": -0.002,
+      "swirl": 14,
+      "radius": 0.082,
+      "sprite": "petal_sprite",
+      "stretch": 0.65,
+      "emission": {
+        "emission_mode": "exact",
+        "initial_remainder": 0,
+        "seed": 6151,
+        "emitters": 1,
+        "bursts": [
+          {
+            "tick": 0,
+            "count": 10
+          },
+          {
+            "tick": 5,
+            "count": 6
+          }
+        ],
+        "quota_per_tick": null
+      },
+      "shape": "ring",
+      "extent": 2.02,
+      "cone": 0,
+      "drag": 0.055,
+      "end_size": 0.2,
+      "fade": 0.48,
+      "tint_end": 0.82
+    }
+  ]
+}

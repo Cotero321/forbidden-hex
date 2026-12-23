@@ -1,0 +1,378 @@
+{
+  "schema": "forbidden_hex.visual_effect",
+  "version": 1,
+  "id": "forbidden_hex:spell_chain_arc_burst",
+  "name": "法术 · 连锁电弧节点",
+  "duration_ticks": 18,
+  "seed": 5209,
+  "brief": "法术连锁跳转瞬间：六角导电符框紧扣目标，六道锯齿高压电弧裂射而出，伴随高频流光环与电火花迸溅。",
+  "beats": [
+    {
+      "tick": 0,
+      "label": "跃迁",
+      "note": "高压星核与六角电弧帧图瞬时放电。"
+    },
+    {
+      "tick": 4,
+      "label": "裂弧",
+      "note": "高频导电环扩散，三维放电射线弹射。"
+    },
+    {
+      "tick": 13,
+      "label": "熄弧",
+      "note": "电火花减速熄灭，不留视觉噪点。"
+    }
+  ],
+  "layers": [
+    {
+      "id": "petal_sprite",
+      "name": "粒子供图 · 翻滚墨瓣晶屑",
+      "kind": "sheet",
+      "visible": false,
+      "start_tick": 0,
+      "duration_ticks": 16,
+      "color": "#FFFFFF",
+      "accent": "#FFF4D6",
+      "glow": 0.78,
+      "keys": [
+        {
+          "at": 0,
+          "scale": 1,
+          "alpha": 1,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 0,
+          "ease": "smooth"
+        },
+        {
+          "at": 1,
+          "scale": 1,
+          "alpha": 1,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 0,
+          "ease": "smooth"
+        }
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "follow": "",
+      "width": 0.24,
+      "columns": 4,
+      "rows": 2,
+      "frames": 8,
+      "fps": 24,
+      "repeat": true,
+      "blend": "add",
+      "opacity": 0.96,
+      "image": "forbidden_hex:textures/visual/word_petal_spark_sheet.png",
+      "source": "Forbidden Hex original procedural flipbook",
+      "timing": [],
+      "facing": "camera",
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "sampling": "smooth",
+      "pivot_x": 0.5,
+      "pivot_y": 0.5,
+      "clock": "instance",
+      "stop": false
+    },
+    {
+      "id": "chain_node_sheet",
+      "name": "主形 · 十六帧六角电弧放电",
+      "kind": "sheet",
+      "visible": true,
+      "start_tick": 0,
+      "duration_ticks": 13,
+      "color": "#7CE8FF",
+      "accent": "#FFFBE6",
+      "glow": 1,
+      "keys": [
+        {
+          "at": 0,
+          "scale": 0.56,
+          "alpha": 1,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 0,
+          "ease": "out"
+        },
+        {
+          "at": 0.3,
+          "scale": 1.1,
+          "alpha": 1,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 14,
+          "ease": "smooth"
+        },
+        {
+          "at": 1,
+          "scale": 1.32,
+          "alpha": 0,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 32,
+          "ease": "linear"
+        }
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "follow": "",
+      "width": 2.1,
+      "columns": 4,
+      "rows": 4,
+      "frames": 16,
+      "fps": 26,
+      "repeat": false,
+      "blend": "add",
+      "opacity": 1,
+      "image": "forbidden_hex:textures/visual/spell_chain_node_sheet.png",
+      "source": "Forbidden Hex original procedural flipbook",
+      "timing": [],
+      "facing": "camera",
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "sampling": "smooth",
+      "pivot_x": 0.5,
+      "pivot_y": 0.5,
+      "clock": "instance",
+      "stop": true
+    },
+    {
+      "id": "chain_conduit_ring",
+      "name": "主环 · 高频流动导电环",
+      "kind": "ring",
+      "visible": true,
+      "start_tick": 0,
+      "duration_ticks": 12,
+      "color": "#FFFDF2",
+      "accent": "#7CE8FF",
+      "glow": 0.98,
+      "keys": [
+        {
+          "at": 0,
+          "scale": 0.28,
+          "alpha": 1,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 0,
+          "ease": "out"
+        },
+        {
+          "at": 0.35,
+          "scale": 0.96,
+          "alpha": 0.85,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 65,
+          "ease": "smooth"
+        },
+        {
+          "at": 1,
+          "scale": 1.38,
+          "alpha": 0,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 150,
+          "ease": "linear"
+        }
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "follow": "",
+      "radius": 0.95,
+      "width": 0.075,
+      "rotation": [
+        54,
+        28,
+        -22
+      ],
+      "segments": 56,
+      "fixed": true,
+      "energy": {
+        "FlowSpeed": 3.4,
+        "PulseStrength": 0.34,
+        "PulseSpeed": 5.5,
+        "EdgeSoftness": 0.22,
+        "forbidden_hex_FlowHighlight": 1.65,
+        "forbidden_hex_FlowHighlightScale": 6,
+        "forbidden_hex_FlowHighlightWidth": 0.11,
+        "forbidden_hex_EnergyTextureMix": 0.68
+      }
+    },
+    {
+      "id": "chain_arc_burst",
+      "name": "锐芒 · 十二束定向电弧针",
+      "kind": "burst",
+      "visible": true,
+      "start_tick": 0,
+      "duration_ticks": 10,
+      "color": "#FFFDF5",
+      "accent": "#82ECFF",
+      "glow": 1,
+      "keys": [
+        {
+          "at": 0,
+          "scale": 0.4,
+          "alpha": 1,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 0,
+          "ease": "out"
+        },
+        {
+          "at": 0.38,
+          "scale": 1.12,
+          "alpha": 0.82,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 24,
+          "ease": "smooth"
+        },
+        {
+          "at": 1,
+          "scale": 1.3,
+          "alpha": 0,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 56,
+          "ease": "linear"
+        }
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "follow": "",
+      "count": 12,
+      "reach": 1.35,
+      "width": 0.032
+    },
+    {
+      "id": "chain_sparks",
+      "name": "余迹 · 迸射电火花",
+      "kind": "emitter",
+      "visible": true,
+      "start_tick": 0,
+      "duration_ticks": 17,
+      "color": "#88ECFF",
+      "accent": "#FFF6D4",
+      "glow": 0.92,
+      "keys": [
+        {
+          "at": 0,
+          "scale": 1,
+          "alpha": 1,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 0,
+          "ease": "smooth"
+        },
+        {
+          "at": 1,
+          "scale": 1,
+          "alpha": 0.85,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 22,
+          "ease": "smooth"
+        }
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "follow": "",
+      "rate": 0,
+      "lifetime": 12,
+      "velocity": [
+        0,
+        0.02,
+        0
+      ],
+      "spread": 0.26,
+      "gravity": 0.008,
+      "swirl": 4,
+      "radius": 0.062,
+      "sprite": "petal_sprite",
+      "stretch": 1.35,
+      "emission": {
+        "emission_mode": "exact",
+        "initial_remainder": 0,
+        "seed": 5209,
+        "emitters": 1,
+        "bursts": [
+          {
+            "tick": 0,
+            "count": 14
+          }
+        ],
+        "quota_per_tick": null
+      },
+      "shape": "shell",
+      "extent": 0.22,
+      "cone": 0,
+      "drag": 0.12,
+      "end_size": 0.14,
+      "fade": 0.4,
+      "tint_end": 0.9
+    }
+  ]
+}

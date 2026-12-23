@@ -1,0 +1,450 @@
+{
+  "schema": "forbidden_hex.visual_effect",
+  "version": 1,
+  "id": "forbidden_hex:word_tether_surge",
+  "name": "词魔法 · 灵索跃迁",
+  "duration_ticks": 22,
+  "seed": 6427,
+  "brief": "连锁跃迁、护卫牵引与吸取返流：利用仿 UE5 动态终点绑定，在真实起止点间拉出双向流动能量光束，并驱使一颗带尾迹的彗星灵核飞驰抵达终点，触发六角电弧绽放与火花跟随。",
+  "beats": [
+    {
+      "tick": 0,
+      "label": "启链",
+      "note": "主/副双层流动能量光束在起止点间瞬间贯通。"
+    },
+    {
+      "tick": 2,
+      "label": "飞渡",
+      "note": "彗星灵核沿抛弧高速飞抵终点，尾随拉丝墨瓣。"
+    },
+    {
+      "tick": 10,
+      "label": "落点",
+      "note": "终点六角电弧帧图与流动环绽开，随后干净收束。"
+    }
+  ],
+  "layers": [
+    {
+      "id": "petal_sprite",
+      "name": "粒子供图 · 翻滚墨瓣晶屑",
+      "kind": "sheet",
+      "visible": false,
+      "start_tick": 0,
+      "duration_ticks": 16,
+      "color": "#FFFFFF",
+      "accent": "#FFF4D6",
+      "glow": 0.78,
+      "keys": [
+        {
+          "at": 0,
+          "scale": 1,
+          "alpha": 1,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 0,
+          "ease": "smooth"
+        },
+        {
+          "at": 1,
+          "scale": 1,
+          "alpha": 1,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 0,
+          "ease": "smooth"
+        }
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "follow": "",
+      "width": 0.24,
+      "columns": 4,
+      "rows": 2,
+      "frames": 8,
+      "fps": 24,
+      "repeat": true,
+      "blend": "add",
+      "opacity": 0.96,
+      "image": "forbidden_hex:textures/visual/word_petal_spark_sheet.png",
+      "source": "Forbidden Hex original procedural flipbook",
+      "timing": [],
+      "facing": "camera",
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "sampling": "smooth",
+      "pivot_x": 0.5,
+      "pivot_y": 0.5,
+      "clock": "instance",
+      "stop": false
+    },
+    {
+      "id": "tether_core_beam",
+      "name": "主束 · 高速流动核心光束",
+      "kind": "beam",
+      "visible": true,
+      "start_tick": 0,
+      "duration_ticks": 14,
+      "color": "#FFF9EC",
+      "accent": "#A78BFA",
+      "glow": 0.98,
+      "keys": [
+        {
+          "at": 0,
+          "scale": 0.45,
+          "alpha": 0,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 0,
+          "ease": "out"
+        },
+        {
+          "at": 0.18,
+          "scale": 1.15,
+          "alpha": 0.96,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 0,
+          "ease": "smooth"
+        },
+        {
+          "at": 1,
+          "scale": 0.25,
+          "alpha": 0,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 0,
+          "ease": "linear"
+        }
+      ],
+      "from": [
+        -2.6,
+        0.1,
+        0
+      ],
+      "to": [
+        2.6,
+        0.1,
+        0
+      ],
+      "width": 0.068,
+      "fixed": false,
+      "energy": {
+        "FlowSpeed": 3.4,
+        "PulseStrength": 0.44,
+        "PulseSpeed": 5.2,
+        "EdgeSoftness": 0.22,
+        "forbidden_hex_FlowHighlight": 1.65,
+        "forbidden_hex_FlowHighlightScale": 6,
+        "forbidden_hex_FlowHighlightWidth": 0.11,
+        "forbidden_hex_EnergyTextureMix": 0.68
+      }
+    },
+    {
+      "id": "tether_outer_beam",
+      "name": "外束 · 反流柔边护套光束",
+      "kind": "beam",
+      "visible": true,
+      "start_tick": 0,
+      "duration_ticks": 16,
+      "color": "#8D6BFF",
+      "accent": "#FFE9B8",
+      "glow": 0.84,
+      "keys": [
+        {
+          "at": 0,
+          "scale": 0.55,
+          "alpha": 0,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 0,
+          "ease": "out"
+        },
+        {
+          "at": 0.24,
+          "scale": 1.08,
+          "alpha": 0.68,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 0,
+          "ease": "smooth"
+        },
+        {
+          "at": 1,
+          "scale": 0.35,
+          "alpha": 0,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 0,
+          "ease": "linear"
+        }
+      ],
+      "from": [
+        -2.6,
+        0.1,
+        0
+      ],
+      "to": [
+        2.6,
+        0.1,
+        0
+      ],
+      "width": 0.155,
+      "fixed": false,
+      "energy": {
+        "FlowSpeed": -2.2,
+        "PulseStrength": 0.34,
+        "PulseSpeed": 2.8,
+        "EdgeSoftness": 0.42,
+        "forbidden_hex_FlowHighlight": 1.15,
+        "forbidden_hex_FlowHighlightScale": 6,
+        "forbidden_hex_FlowHighlightWidth": 0.11,
+        "forbidden_hex_EnergyTextureMix": 0.68
+      }
+    },
+    {
+      "id": "tether_pulse_orb",
+      "name": "灵核 · 沿束飞渡彗星弹体",
+      "kind": "projectile",
+      "visible": true,
+      "start_tick": 0,
+      "duration_ticks": 10,
+      "color": "#FFF9EC",
+      "accent": "#A78BFA",
+      "glow": 1,
+      "keys": [
+        {
+          "at": 0,
+          "scale": 0.72,
+          "alpha": 0.96,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 0,
+          "ease": "out"
+        },
+        {
+          "at": 0.55,
+          "scale": 1.12,
+          "alpha": 1,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 140,
+          "ease": "smooth"
+        },
+        {
+          "at": 1,
+          "scale": 0.65,
+          "alpha": 0,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 260,
+          "ease": "linear"
+        }
+      ],
+      "from": [
+        -2.6,
+        0.1,
+        0
+      ],
+      "to": [
+        2.6,
+        0.1,
+        0
+      ],
+      "radius": 0.145,
+      "tail_ticks": 5.5,
+      "lift": 0.28
+    },
+    {
+      "id": "tether_arrival_sheet",
+      "name": "落印 · 十六帧终点电弧绽放",
+      "kind": "sheet",
+      "visible": true,
+      "start_tick": 6,
+      "duration_ticks": 14,
+      "color": "#A78BFA",
+      "accent": "#FFF9E8",
+      "glow": 0.98,
+      "keys": [
+        {
+          "at": 0,
+          "scale": 0.48,
+          "alpha": 1,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 0,
+          "ease": "out"
+        },
+        {
+          "at": 0.32,
+          "scale": 1.08,
+          "alpha": 1,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 16,
+          "ease": "smooth"
+        },
+        {
+          "at": 1,
+          "scale": 1.32,
+          "alpha": 0,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 36,
+          "ease": "linear"
+        }
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "follow": "tether_pulse_orb",
+      "width": 1.85,
+      "columns": 4,
+      "rows": 4,
+      "frames": 16,
+      "fps": 24,
+      "repeat": false,
+      "blend": "add",
+      "opacity": 0.98,
+      "image": "forbidden_hex:textures/visual/spell_chain_node_sheet.png",
+      "source": "Forbidden Hex original procedural flipbook",
+      "timing": [],
+      "facing": "camera",
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "sampling": "smooth",
+      "pivot_x": 0.5,
+      "pivot_y": 0.5,
+      "clock": "instance",
+      "stop": true
+    },
+    {
+      "id": "tether_follow_sparks",
+      "name": "余迹 · 跟随灵核拉丝墨瓣",
+      "kind": "emitter",
+      "visible": true,
+      "start_tick": 0,
+      "duration_ticks": 21,
+      "color": "#B89EFF",
+      "accent": "#FFF4D4",
+      "glow": 0.88,
+      "keys": [
+        {
+          "at": 0,
+          "scale": 1,
+          "alpha": 1,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 0,
+          "ease": "smooth"
+        },
+        {
+          "at": 1,
+          "scale": 1,
+          "alpha": 0.88,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 36,
+          "ease": "smooth"
+        }
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "follow": "tether_pulse_orb",
+      "rate": 2.2,
+      "lifetime": 11,
+      "velocity": [
+        0,
+        0.02,
+        0
+      ],
+      "spread": 0.14,
+      "gravity": 0.004,
+      "swirl": 10,
+      "radius": 0.068,
+      "sprite": "petal_sprite",
+      "stretch": 1.35,
+      "emission": {
+        "emission_mode": "exact",
+        "initial_remainder": 0,
+        "seed": 6427,
+        "emitters": 1,
+        "bursts": [
+          {
+            "tick": 8,
+            "count": 12
+          }
+        ],
+        "quota_per_tick": null
+      },
+      "shape": "point",
+      "extent": 0.18,
+      "cone": 0,
+      "drag": 0.1,
+      "end_size": 0.14,
+      "fade": 0.45,
+      "tint_end": 0.86
+    }
+  ]
+}

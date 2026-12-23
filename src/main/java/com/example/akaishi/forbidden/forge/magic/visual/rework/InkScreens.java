@@ -324,6 +324,10 @@ final class InkScreens {
         int count = spent ? 6 : 4;
         var paint = InkBrush.Paint.from(rgb);
         var out = InkBrush.paper(buffers);
+        if (ReworkFxDirector.hasAsset(ReworkFxDirector.FX_BARRIER_RIPPLE)) {
+            InkBrush.arc(out, face, 16, radius, width * .65f, 0, Math.PI * 2, paint, alpha * .42f);
+            return;
+        }
         for (int i = 0; i < count; i++) {
             var arm = new Matrix4f(face).rotateZ(i * 6.2831853f / count + .56f*p);
             double sweep = 6.2831853/count*(spent ? .74-.45*p : .91);

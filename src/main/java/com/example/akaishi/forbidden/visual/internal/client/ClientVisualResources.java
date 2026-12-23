@@ -46,13 +46,13 @@ public final class ClientVisualResources {
         event.enqueueWork(() -> {
             SurfaceLayerDispatcher.initialize();
             VisualEffectRuntime.registerWorld();
-            if (!net.minecraftforge.fml.loading.FMLEnvironment.production) VisualBloomProbe.register();
+            VisualBloomProbe.register();
         });
     }
 
     @SubscribeEvent
     public static void registerPipelineShaders(RegisterShadersEvent event) {
         VisualPipelineShaders.register(event);
-        if (!net.minecraftforge.fml.loading.FMLEnvironment.production) VisualBloomProbe.registerShaders(event);
+        VisualBloomProbe.registerShaders(event);
     }
 }
