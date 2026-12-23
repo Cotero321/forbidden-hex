@@ -3,13 +3,12 @@ package com.example.akaishi.forbidden.forge.weapon;
 import com.example.akaishi.forbidden.action.core.ActionBuiltins;
 import com.example.akaishi.forbidden.action.core.ActionSpec;
 import com.example.akaishi.forbidden.action.net.ActionNetwork;
+import com.example.akaishi.forbidden.sound.AkaishiForbiddenSounds;
 import com.example.akaishi.forbidden.weapon.ForgedWeaponItem;
 import com.example.akaishi.forbidden.weapon.WeaponForgeAssembly;
 import com.example.akaishi.forbidden.weapon.WeaponStats;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
@@ -133,8 +132,16 @@ public final class ForgedWeaponCombat {
             }
             if (hammer) {
                 com.example.akaishi.forbidden.sound.composer.ModSoundRouter.broadcast(player.serverLevel(),
-                        com.example.akaishi.forbidden.sound.composer.EntityCombatAudioComposer.weaponImpact(
-                                SoundEvents.IRON_GOLEM_ATTACK, victim.position(), 0.7F, 0.85F));
+                        com.example.akaishi.forbidden.sound.composer.EntityCombatAudioComposer.playerWeaponImpact(
+                                AkaishiForbiddenSounds.WEAPON_FORGED_WARHAMMER_SLAM.get(), victim.position(), 0.78F, 1.0F, true));
+            } else if (charged && weapon.recipe() == WeaponForgeAssembly.SWORD) {
+                com.example.akaishi.forbidden.sound.composer.ModSoundRouter.broadcast(player.serverLevel(),
+                        com.example.akaishi.forbidden.sound.composer.EntityCombatAudioComposer.playerWeaponImpact(
+                                AkaishiForbiddenSounds.WEAPON_FORGED_SWORD_SLASH.get(), victim.position(), 0.68F, 1.0F, false));
+            } else if (charged && weapon.recipe() == WeaponForgeAssembly.SPEAR) {
+                com.example.akaishi.forbidden.sound.composer.ModSoundRouter.broadcast(player.serverLevel(),
+                        com.example.akaishi.forbidden.sound.composer.EntityCombatAudioComposer.playerWeaponImpact(
+                                AkaishiForbiddenSounds.WEAPON_FORGED_SPEAR_THRUST.get(), victim.position(), 0.70F, 1.0F, false));
             }
             ActionSpec hitSpec = switch (weapon.recipe()) {
                 case SWORD -> ActionBuiltins.FORGED_SWORD_SLASH;

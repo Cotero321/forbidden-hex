@@ -43,6 +43,11 @@ and Witch Oven SFX added on 2026-12-23 via `tools/p1_audio_pipeline.py`
 `equipment/witch_oven_finish.ogg`) are derived exclusively from the same CC0 1.0
 Nether biome field recordings and physical foley; no synthesized tones were used.
 
+The 8 lightweight P3 Familiar Magic Skill and Forged Weapon SFX added on 2026-12-23
+via `tools/p3_audio_pipeline.py` (`familiar/skill/*.ogg`, `weapon/forged/*.ogg`)
+are derived exclusively from the same CC0 1.0 Nether biome field recordings and
+physical foley; no synthesized tones were used.
+
 Authoring uses `tools/altar_audio_samples.py`, the two JSON contracts in
 `assets/forbidden_hex/audio/`, and an explicit local `--source-dir` containing the
 approved, hashed recording inputs. Historical procedural snapshots remain for

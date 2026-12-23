@@ -178,6 +178,16 @@ public final class AkaishiForbiddenSounds {
     public static final RegistrySupplier<SoundEvent> ENTITY_EMBER_HOLLOW_HURT = reg("entity.ember.hollow.hurt");
     public static final RegistrySupplier<SoundEvent> ENTITY_EMBER_HOLLOW_DEATH = reg("entity.ember.hollow.death");
 
+    /** 轻量 P3：使魔法术技能（5 条）与锻造武器满蓄力（3 条）纯 CC0 1.0 实录音效（2026-12-23） */
+    public static final RegistrySupplier<SoundEvent> FAMILIAR_SKILL_SPIRIT_BOLT = reg("familiar.skill.spirit_bolt");
+    public static final RegistrySupplier<SoundEvent> FAMILIAR_SKILL_WARD_SHIELD = reg("familiar.skill.ward_shield");
+    public static final RegistrySupplier<SoundEvent> FAMILIAR_SKILL_SILENCE_PULSE = reg("familiar.skill.silence_pulse");
+    public static final RegistrySupplier<SoundEvent> FAMILIAR_SKILL_CRYSTAL_FAN = reg("familiar.skill.crystal_fan");
+    public static final RegistrySupplier<SoundEvent> FAMILIAR_SKILL_EMBER_BRAND = reg("familiar.skill.ember_brand");
+    public static final RegistrySupplier<SoundEvent> WEAPON_FORGED_WARHAMMER_SLAM = reg("weapon.forged.warhammer_slam");
+    public static final RegistrySupplier<SoundEvent> WEAPON_FORGED_SWORD_SLASH = reg("weapon.forged.sword_slash");
+    public static final RegistrySupplier<SoundEvent> WEAPON_FORGED_SPEAR_THRUST = reg("weapon.forged.spear_thrust");
+
     private static final java.util.Map<String, RegistrySupplier<SoundEvent>> SPELL_SOUNDS = registerSpellSounds();
 
     private static java.util.Map<String, RegistrySupplier<SoundEvent>> registerSpellSounds() {

@@ -196,3 +196,12 @@ kept in the project's audio working records (word-magic redo, drafts R04B-R05B).
   listed in the table above (excerpting, band-pass filtering, resampling, envelope
   shaping, and mono 48 kHz Ogg Vorbis encoding; zero electronic synthesis). They
   retain their CC0 1.0 Universal dedication.
+
+## Familiar Magic Skill & Forged Weapon P3 Standalone Foley (2026-12-23) — CC0 1.0
+
+- The 8 standalone SFX under `assets/forbidden_hex/sounds/familiar/skill/{spirit_bolt,ward_shield,silence_pulse,crystal_fan,ember_brand}.ogg`
+  and `weapon/forged/{warhammer_slam,sword_slash,spear_thrust}.ogg` are layered
+  mixes built exclusively from the CC0 1.0 Nether biome recordings listed in the
+  table above (excerpting, band-pass filtering, resampling, envelope shaping, and
+  mono 48 kHz Ogg Vorbis encoding; zero electronic synthesis). They retain their
+  CC0 1.0 Universal dedication.

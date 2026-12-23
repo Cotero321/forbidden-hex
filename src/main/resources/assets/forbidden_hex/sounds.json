@@ -1588,5 +1588,13 @@
   "entity.ember.abyssal.death": {"subtitle": "subtitles.forbidden_hex.entity.ember.abyssal.death", "sounds": [{"name": "forbidden_hex:entity/ember/abyssal/death", "attenuation_distance": 24}]},
   "entity.ember.hollow.ambient": {"subtitle": "subtitles.forbidden_hex.entity.ember.hollow.ambient", "sounds": ["forbidden_hex:entity/ember/hollow/ambient"]},
   "entity.ember.hollow.hurt": {"subtitle": "subtitles.forbidden_hex.entity.ember.hollow.hurt", "sounds": ["forbidden_hex:entity/ember/hollow/hurt"]},
-  "entity.ember.hollow.death": {"subtitle": "subtitles.forbidden_hex.entity.ember.hollow.death", "sounds": ["forbidden_hex:entity/ember/hollow/death"]}
+  "entity.ember.hollow.death": {"subtitle": "subtitles.forbidden_hex.entity.ember.hollow.death", "sounds": ["forbidden_hex:entity/ember/hollow/death"]},
+  "familiar.skill.spirit_bolt": {"subtitle": "subtitles.forbidden_hex.familiar.skill.spirit_bolt", "sounds": ["forbidden_hex:familiar/skill/spirit_bolt"]},
+  "familiar.skill.ward_shield": {"subtitle": "subtitles.forbidden_hex.familiar.skill.ward_shield", "sounds": ["forbidden_hex:familiar/skill/ward_shield"]},
+  "familiar.skill.silence_pulse": {"subtitle": "subtitles.forbidden_hex.familiar.skill.silence_pulse", "sounds": ["forbidden_hex:familiar/skill/silence_pulse"]},
+  "familiar.skill.crystal_fan": {"subtitle": "subtitles.forbidden_hex.familiar.skill.crystal_fan", "sounds": ["forbidden_hex:familiar/skill/crystal_fan"]},
+  "familiar.skill.ember_brand": {"subtitle": "subtitles.forbidden_hex.familiar.skill.ember_brand", "sounds": ["forbidden_hex:familiar/skill/ember_brand"]},
+  "weapon.forged.warhammer_slam": {"subtitle": "subtitles.forbidden_hex.weapon.forged.warhammer_slam", "sounds": ["forbidden_hex:weapon/forged/warhammer_slam"]},
+  "weapon.forged.sword_slash": {"subtitle": "subtitles.forbidden_hex.weapon.forged.sword_slash", "sounds": ["forbidden_hex:weapon/forged/sword_slash"]},
+  "weapon.forged.spear_thrust": {"subtitle": "subtitles.forbidden_hex.weapon.forged.spear_thrust", "sounds": ["forbidden_hex:weapon/forged/spear_thrust"]}
 }

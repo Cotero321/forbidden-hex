@@ -62,21 +62,38 @@ public class ForgedArmorItem extends ArmorItem {
 
     private final ArmorStyle style;
     private final ArmorPart part;
-    private static final ArmorMaterial FORGED_MATERIAL = new ArmorMaterial() {
-        @Override public int getDurabilityForType(Type type) { return switch (type) {
-            case HELMET -> 165; case CHESTPLATE -> 240; case LEGGINGS -> 225; case BOOTS -> 195;
-        }; }
-        @Override public int getDefenseForType(Type type) { return 0; }
-        @Override public int getEnchantmentValue() { return 15; }
-        @Override public net.minecraft.sounds.SoundEvent getEquipSound() { return SoundEvents.ARMOR_EQUIP_LEATHER; }
-        @Override public Ingredient getRepairIngredient() { return Ingredient.of(Items.LEATHER); }
-        @Override public String getName() { return "forbidden_hex:forged"; }
-        @Override public float getToughness() { return 0; }
-        @Override public float getKnockbackResistance() { return 0; }
-    };
+    private static final java.util.EnumMap<ArmorStyle, ArmorMaterial> MATERIALS = buildMaterials();
+
+    public static net.minecraft.sounds.SoundEvent equipSoundFor(ArmorStyle style) {
+        if (style == null) return SoundEvents.ARMOR_EQUIP_LEATHER;
+        return switch (style) {
+            case HEAVY -> SoundEvents.ARMOR_EQUIP_IRON;
+            case LIGHT -> SoundEvents.ARMOR_EQUIP_CHAIN;
+            case ROBE -> SoundEvents.ARMOR_EQUIP_LEATHER;
+        };
+    }
+
+    private static java.util.EnumMap<ArmorStyle, ArmorMaterial> buildMaterials() {
+        java.util.EnumMap<ArmorStyle, ArmorMaterial> map = new java.util.EnumMap<>(ArmorStyle.class);
+        for (ArmorStyle s : ArmorStyle.values()) {
+            map.put(s, new ArmorMaterial() {
+                @Override public int getDurabilityForType(Type type) { return switch (type) {
+                    case HELMET -> 165; case CHESTPLATE -> 240; case LEGGINGS -> 225; case BOOTS -> 195;
+                }; }
+                @Override public int getDefenseForType(Type type) { return 0; }
+                @Override public int getEnchantmentValue() { return 15; }
+                @Override public net.minecraft.sounds.SoundEvent getEquipSound() { return equipSoundFor(s); }
+                @Override public Ingredient getRepairIngredient() { return Ingredient.of(Items.LEATHER); }
+                @Override public String getName() { return "forbidden_hex:forged"; }
+                @Override public float getToughness() { return 0; }
+                @Override public float getKnockbackResistance() { return 0; }
+            });
+        }
+        return map;
+    }
 
     public ForgedArmorItem(ArmorStyle style, ArmorPart part) {
-        super(FORGED_MATERIAL, slotType(part), new Properties().stacksTo(1));
+        super(MATERIALS.get(style), slotType(part), new Properties().stacksTo(1));
         this.style = style;
         this.part = part;
     }

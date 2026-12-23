@@ -6,9 +6,9 @@ import com.example.akaishi.forbidden.brewing.BrewingFumePharmacology;
 import com.example.akaishi.forbidden.familiar.core.FamiliarBookSkill;
 import com.example.akaishi.forbidden.familiar.core.FamiliarTemplateId;
 import com.example.akaishi.forbidden.familiar.entity.FamiliarEntity;
+import com.example.akaishi.forbidden.sound.AkaishiForbiddenSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
@@ -302,9 +302,9 @@ public final class FamiliarCombatActions {
                 }
                 spend(f, SILENCING_CALL);
                 com.example.akaishi.forbidden.sound.composer.ModSoundRouter.broadcast(f.level(),
-                        com.example.akaishi.forbidden.sound.composer.EntityCombatAudioComposer.familiarAction(
-                                f.template() == FamiliarTemplateId.BAT ? SoundEvents.BAT_AMBIENT : SoundEvents.PARROT_AMBIENT,
-                                f.position(), 0.8F, 1.0F));
+                        com.example.akaishi.forbidden.sound.composer.EntityCombatAudioComposer.familiarSkill(
+                                AkaishiForbiddenSounds.FAMILIAR_SKILL_SILENCE_PULSE.get(),
+                                f.position(), 0.80F, f.template() == FamiliarTemplateId.BAT ? 1.08F : 0.96F, true));
                 return true;
             }
         }

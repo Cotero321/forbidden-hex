@@ -7,8 +7,8 @@ import com.example.akaishi.forbidden.familiar.core.FamiliarTemplateId;
 import com.example.akaishi.forbidden.familiar.entity.FamiliarEntity;
 import com.example.akaishi.forbidden.magic.ancient.AncientCastFx;
 import com.example.akaishi.forbidden.magic.exec.resolve.MagicResolvers;
+import com.example.akaishi.forbidden.sound.AkaishiForbiddenSounds;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
@@ -99,7 +99,7 @@ public final class FamiliarBookSkillService {
         spend(familiar, FamiliarBookSkill.SPIRIT_BOLT);
         com.example.akaishi.forbidden.sound.composer.ModSoundRouter.broadcast(level,
                 com.example.akaishi.forbidden.sound.composer.EntityCombatAudioComposer.familiarAction(
-                        SoundEvents.SNOWBALL_THROW, familiar.position(), 0.7F, 1.0F));
+                        AkaishiForbiddenSounds.FAMILIAR_SKILL_SPIRIT_BOLT.get(), familiar.position(), 0.72F, 1.0F));
         FamiliarBookSpells.afterCast(familiar, struck);
         new AncientCastFx(AncientCastFx.Kind.TRACE, start, impact, .09f, 0xC6A5FF, 5).send(level);
         return true;

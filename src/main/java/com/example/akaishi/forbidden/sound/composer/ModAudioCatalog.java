@@ -32,6 +32,7 @@ public final class ModAudioCatalog {
         EQUIPMENT("工坊设备"),
         ALTAR_VOID("祭坛与不可名状"),
         NETHER_ECOLOGY("余烬生态生物"),
+        COMBAT_FAMILIAR("使魔与锻造武器"),
         UI("界面交互"),
         MUSIC_AMBIENT("音乐与群系氛围");
 
@@ -166,6 +167,17 @@ public final class ModAudioCatalog {
                 AkaishiForbiddenSounds.ENTITY_EMBER_HOLLOW_AMBIENT,
                 AkaishiForbiddenSounds.ENTITY_EMBER_HOLLOW_HURT,
                 AkaishiForbiddenSounds.ENTITY_EMBER_HOLLOW_DEATH
+        ));
+
+        map.put(Group.COMBAT_FAMILIAR, ids(
+                AkaishiForbiddenSounds.FAMILIAR_SKILL_SPIRIT_BOLT,
+                AkaishiForbiddenSounds.FAMILIAR_SKILL_WARD_SHIELD,
+                AkaishiForbiddenSounds.FAMILIAR_SKILL_SILENCE_PULSE,
+                AkaishiForbiddenSounds.FAMILIAR_SKILL_CRYSTAL_FAN,
+                AkaishiForbiddenSounds.FAMILIAR_SKILL_EMBER_BRAND,
+                AkaishiForbiddenSounds.WEAPON_FORGED_WARHAMMER_SLAM,
+                AkaishiForbiddenSounds.WEAPON_FORGED_SWORD_SLASH,
+                AkaishiForbiddenSounds.WEAPON_FORGED_SPEAR_THRUST
         ));
 
         map.put(Group.UI, ids(

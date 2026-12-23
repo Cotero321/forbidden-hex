@@ -3,6 +3,7 @@ package com.example.akaishi.forbidden.familiar;
 import com.example.akaishi.forbidden.familiar.core.FamiliarMode;
 import com.example.akaishi.forbidden.familiar.core.FamiliarTemplateId;
 import com.example.akaishi.forbidden.familiar.entity.FamiliarEntity;
+import com.example.akaishi.forbidden.sound.AkaishiForbiddenSounds;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -104,8 +105,8 @@ public final class FamiliarTemplateSkillService {
                     spend(f, PARROT_COST, PARROT_COOLDOWN);
                     owner.getPersistentData().putLong(OWNER_WARD, now + PARROT_COOLDOWN);
                     com.example.akaishi.forbidden.sound.composer.ModSoundRouter.broadcast(f.level(),
-                            com.example.akaishi.forbidden.sound.composer.EntityCombatAudioComposer.familiarAction(
-                                    SoundEvents.PARROT_FLY, f.position(), 0.8F, 1.0F));
+                            com.example.akaishi.forbidden.sound.composer.EntityCombatAudioComposer.familiarSkill(
+                                    AkaishiForbiddenSounds.FAMILIAR_SKILL_WARD_SHIELD.get(), f.position(), 0.80F, 1.0F, true));
                 });
     }
 

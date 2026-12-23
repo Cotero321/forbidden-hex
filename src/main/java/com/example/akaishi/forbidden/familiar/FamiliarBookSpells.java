@@ -4,6 +4,9 @@ import com.example.akaishi.forbidden.familiar.core.FamiliarBookSkill;
 import com.example.akaishi.forbidden.familiar.core.FamiliarMode;
 import com.example.akaishi.forbidden.familiar.core.FamiliarTemplateId;
 import com.example.akaishi.forbidden.familiar.entity.FamiliarEntity;
+import com.example.akaishi.forbidden.sound.AkaishiForbiddenSounds;
+import com.example.akaishi.forbidden.sound.composer.EntityCombatAudioComposer;
+import com.example.akaishi.forbidden.sound.composer.ModSoundRouter;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.LivingEntity;
@@ -37,6 +40,8 @@ final class FamiliarBookSpells {
             brand.putFloat("Damage", (float) (2 + 4 * power));
             owner.getPersistentData().put(BRAND, brand);
             spend(f, skill);
+            ModSoundRouter.broadcast(f.level(), EntityCombatAudioComposer.familiarAction(
+                    AkaishiForbiddenSounds.FAMILIAR_SKILL_EMBER_BRAND.get(), target.position(), 0.65F, 1.12F));
             return true;
         }
         LivingEntity first = null;
@@ -50,10 +55,16 @@ final class FamiliarBookSpells {
             for (int i = 0; i < Math.min(3, fan.size()); i++) {
                 if (hit(f, fan.get(i), (float) (1 + 4 * power)) && first == null) first = fan.get(i);
             }
+            if (first != null) {
+                ModSoundRouter.broadcast(f.level(), EntityCombatAudioComposer.familiarAction(
+                        AkaishiForbiddenSounds.FAMILIAR_SKILL_CRYSTAL_FAN.get(), f.position(), 0.78F, 1.0F));
+            }
         } else if (skill == TIDAL_ECHO && f.isInWater() && f.distanceToSqr(target) <= 64) {
             float damage = (float) (2 + 8 * power);
             if (!hit(f, target, damage)) return false;
             first = target;
+            ModSoundRouter.broadcast(f.level(), EntityCombatAudioComposer.familiarAction(
+                    AkaishiForbiddenSounds.FAMILIAR_SKILL_CRYSTAL_FAN.get(), target.position(), 0.75F, 0.84F));
             if (target.isInWater()) {
                 f.level().getEntitiesOfClass(LivingEntity.class, target.getBoundingBox().inflate(3),
                         e -> e != target && e.isInWater() && target.distanceToSqr(e) <= 9
@@ -125,7 +136,12 @@ final class FamiliarBookSpells {
                 int previous = target.invulnerableTime;
                 float previousHurt = access.forbiddenHex$lastHurt();
                 target.invulnerableTime = 0;
-                try { rawHit(f, target, state.detonationDamage); }
+                try {
+                    if (rawHit(f, target, state.detonationDamage)) {
+                        ModSoundRouter.broadcast(level, EntityCombatAudioComposer.familiarSkill(
+                                AkaishiForbiddenSounds.FAMILIAR_SKILL_EMBER_BRAND.get(), target.position(), 0.82F, 0.90F, true));
+                    }
+                }
                 finally {
                     target.invulnerableTime = previous;
                     access.forbiddenHex$lastHurt(previousHurt);
@@ -138,7 +154,10 @@ final class FamiliarBookSpells {
             // Already paid at cast: a missed tick (owner briefly unavailable) still delivers within a short window.
             if (now - state.repriseAt <= 10 && f.hasEquippedSkill(TWIN_SOUL_REPRISE) && e instanceof LivingEntity target
                     && legal(f, owner, target) && f.distanceToSqr(target) <= 64 && f.hasLineOfSight(target)) {
-                rawHit(f, target, state.repriseDamage);
+                if (rawHit(f, target, state.repriseDamage)) {
+                    ModSoundRouter.broadcast(level, EntityCombatAudioComposer.familiarAction(
+                            AkaishiForbiddenSounds.FAMILIAR_SKILL_SPIRIT_BOLT.get(), target.position(), 0.68F, 0.88F));
+                }
             }
         }
     }

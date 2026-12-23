@@ -45,7 +45,8 @@ public final class WordAudioEngineSelfTest {
             testP0BossAndRitualAssets(Path.of(args[0]).getParent().getParent().resolve("sounds"));
             testP2EmberMobAssets(Path.of(args[0]).getParent().getParent().resolve("sounds"));
             testP1UiShadowAltarEquipmentAssets(Path.of(args[0]).getParent().getParent());
-            System.out.println("WordAudioEngineSelfTest: word_mix v2, 4-source shaping, EROSION/self-cast, crowd attenuation, CRITICAL ducking, 158 ancient masters, P0/P1/P2 standalone SFX passed");
+            testP3FamiliarWeaponAndArmorEquip(Path.of(args[0]).getParent().getParent().resolve("sounds"));
+            System.out.println("WordAudioEngineSelfTest: word_mix v2, 4-source shaping, EROSION/self-cast, crowd attenuation, CRITICAL ducking, 158 ancient masters, and P0/P1/P2/P3 standalone SFX passed");
         } finally {
             WordAudioMixConfig.resetToDefaults();
         }
@@ -298,6 +299,31 @@ public final class WordAudioEngineSelfTest {
         String soundsJson = Files.readString(assetsRoot.resolve("sounds.json"), StandardCharsets.UTF_8);
         assertTrue(!soundsJson.contains("\"type\": \"event\""),
                 "sounds.json must not retain legacy event-redirect aliases after P1");
+    }
+
+    private static void testP3FamiliarWeaponAndArmorEquip(Path soundsRoot) throws Exception {
+        for (String rel : List.of(
+                "familiar/skill/spirit_bolt.ogg",
+                "familiar/skill/ward_shield.ogg",
+                "familiar/skill/silence_pulse.ogg",
+                "familiar/skill/crystal_fan.ogg",
+                "familiar/skill/ember_brand.ogg",
+                "weapon/forged/warhammer_slam.ogg",
+                "weapon/forged/sword_slash.ogg",
+                "weapon/forged/spear_thrust.ogg")) {
+            Path ogg = soundsRoot.resolve(rel);
+            assertTrue(Files.isRegularFile(ogg), "Missing P3 OGG: " + ogg);
+            byte[] header = Files.readAllBytes(ogg);
+            assertTrue(header.length > 64 && header[0] == 'O' && header[1] == 'g' && header[2] == 'g' && header[3] == 'S',
+                    "Invalid OggS container: " + ogg);
+        }
+        // Verify ForgedArmorItem.equipSoundFor method exists with expected signature (without triggering MC Bootstrap)
+        var equipMethod = Class.forName("com.example.akaishi.forbidden.armor.ForgedArmorItem", false,
+                        WordAudioEngineSelfTest.class.getClassLoader())
+                .getDeclaredMethod("equipSoundFor", Class.forName("com.example.akaishi.forbidden.armor.ArmorStyle",
+                        false, WordAudioEngineSelfTest.class.getClassLoader()));
+        assertTrue(java.lang.reflect.Modifier.isStatic(equipMethod.getModifiers()),
+                "ForgedArmorItem.equipSoundFor must be public static");
     }
 
     private static ReworkCastFx commitEvent(UUID session, int rev, long tick, int casterId) {
