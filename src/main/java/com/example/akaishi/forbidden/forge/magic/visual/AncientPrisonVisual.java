@@ -78,7 +78,8 @@ final class AncientPrisonVisual {
         return new Vec3(-at.x, 0, -at.z).normalize();
     }
 
-    void render(VisualPipelineFrame frame, EnergyGeometry.Sink out, AncientCastFx effect, float detail) {
+    /** Untextured dusk/violet facets: ground claws, raised hooks, and the central crystal seal. */
+    void renderFacets(VisualPipelineFrame frame, EnergyGeometry.Sink out, AncientCastFx effect, float detail) {
         float age = frame.level().getGameTime() - birth + frame.partialTick();
         if (!sampled || age < 0) return;
         Vec3 relative = effect.to().subtract(frame.camera().getPosition());
@@ -111,37 +112,43 @@ final class AncientPrisonVisual {
             // The dart emitter remains above the real field origin, including a mid-air impact.
             if (light) seal(out, matrix, age, detail);
         }
-        // A clasp follows each sampled knee. Preserve the gaps and all missing-floor checks.
-        if (detail > .5f) {
-            EnergyGeometry.Sink foil = out;
-            float unfold = FxEnvelope.smooth(age / 6);
-            float clear = FxEnvelope.smooth(((float) relative.add(0, .45, 0).length() - .5f) / 1.5f);
-            Matrix4f hub = new Matrix4f(matrix).translate(0, .45f, 0);
-            // The hub is suspended at the dart emitter. It can exist even if the spell landed in air.
-            float size = (.83f + .05f * (float) Math.cos(age * .18)) * unfold;
-            Matrix4f iris = new Matrix4f(hub).rotateX((float) Math.PI * .5f).rotateZ(age * -.055f);
-            AncientPrism.WHEEL.stamp(foil, iris, size, .77f * unfold * clear, 0xCC99FF);
-            AncientPrism.LATCH.stamp(foil, new Matrix4f(hub).rotate(frame.camera().rotation()).rotateZ(age * .08f),
-                    .39f * unfold, .92f * unfold * clear, 0xFFDF83);
-            for (int i = 0; i < SECTORS; i++) {
-                float angle = i * (float) Math.PI / 3 - age * .055f;
-                Matrix4f barb = new Matrix4f(hub).rotateY(angle).translate(size * .89f, 0, 0)
-                        .rotateX(.46f).rotateZ(-.95f);
-                AncientPrism.CROOK.stamp(foil, barb, .30f * unfold, .86f * unfold * clear,
-                        (i & 1) == 0 ? EDGE : 0xFFDE94);
-            }
-            for (int i = 0; i < SECTORS; i++) {
-                if (!open[i]) continue;
-                float rise = FxEnvelope.smooth((age - i % 3 * 1.15f) / 6);
-                if (rise <= .01f) continue;
-                Vec3 root = foot[i][STEPS / 2];
-                Vec3 p = root.add(inward(root).scale(.074)).add(0, .78 * rise, 0);
-                float near = FxEnvelope.smooth(((float) frame.camera().getPosition()
-                        .distanceTo(effect.to().add(p)) - .5f) / 1.5f);
-                Matrix4f clasp = new Matrix4f(matrix).translate((float) p.x, (float) p.y, (float) p.z)
-                        .rotateY((float) (-i * Math.PI / 3 + Math.PI / 2));
-                AncientPrism.LATCH.stamp(foil, clasp, .28f * rise, .95f * near * rise, 0xFFDF83);
-            }
+    }
+
+    /** Cut-glass prism foil pieces sampled from AncientPrism.TEXTURE: hub wheel, clasps, and barbs. */
+    void renderPrism(VisualPipelineFrame frame, EnergyGeometry.Sink foil, AncientCastFx effect, float detail) {
+        if (detail <= .5f) return;
+        float age = frame.level().getGameTime() - birth + frame.partialTick();
+        if (!sampled || age < 0) return;
+        Vec3 relative = effect.to().subtract(frame.camera().getPosition());
+        Matrix4f matrix = new Matrix4f(frame.poseStack().last().pose())
+                .translate((float) relative.x, (float) relative.y, (float) relative.z);
+        float unfold = FxEnvelope.smooth(age / 6);
+        float clear = FxEnvelope.smooth(((float) relative.add(0, .45, 0).length() - .5f) / 1.5f);
+        Matrix4f hub = new Matrix4f(matrix).translate(0, .45f, 0);
+        // The hub is suspended at the dart emitter. It can exist even if the spell landed in air.
+        float size = (.83f + .05f * (float) Math.cos(age * .18)) * unfold;
+        Matrix4f iris = new Matrix4f(hub).rotateX((float) Math.PI * .5f).rotateZ(age * -.055f);
+        AncientPrism.WHEEL.stamp(foil, iris, size, .77f * unfold * clear, 0xCC99FF);
+        AncientPrism.LATCH.stamp(foil, new Matrix4f(hub).rotate(frame.camera().rotation()).rotateZ(age * .08f),
+                .39f * unfold, .92f * unfold * clear, 0xFFDF83);
+        for (int i = 0; i < SECTORS; i++) {
+            float angle = i * (float) Math.PI / 3 - age * .055f;
+            Matrix4f barb = new Matrix4f(hub).rotateY(angle).translate(size * .89f, 0, 0)
+                    .rotateX(.46f).rotateZ(-.95f);
+            AncientPrism.CROOK.stamp(foil, barb, .30f * unfold, .86f * unfold * clear,
+                    (i & 1) == 0 ? EDGE : 0xFFDE94);
+        }
+        for (int i = 0; i < SECTORS; i++) {
+            if (!open[i]) continue;
+            float rise = FxEnvelope.smooth((age - i % 3 * 1.15f) / 6);
+            if (rise <= .01f) continue;
+            Vec3 root = foot[i][STEPS / 2];
+            Vec3 p = root.add(inward(root).scale(.074)).add(0, .78 * rise, 0);
+            float near = FxEnvelope.smooth(((float) frame.camera().getPosition()
+                    .distanceTo(effect.to().add(p)) - .5f) / 1.5f);
+            Matrix4f clasp = new Matrix4f(matrix).translate((float) p.x, (float) p.y, (float) p.z)
+                    .rotateY((float) (-i * Math.PI / 3 + Math.PI / 2));
+            AncientPrism.LATCH.stamp(foil, clasp, .28f * rise, .95f * near * rise, 0xFFDF83);
         }
     }
 

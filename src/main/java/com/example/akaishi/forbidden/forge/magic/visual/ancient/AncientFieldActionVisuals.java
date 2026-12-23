@@ -153,15 +153,20 @@ public final class AncientFieldActionVisuals implements AncientFxDirector.GraphE
         boolean field = cue == Cue.FIELD;
         if (field) {
             switch (event.spell()) {
-                case MAGMA_RIFT -> count = age >= 8 && age < 92 && (age & 1) == 0 ? 2 : 0;
-                case GRAVITY_WELL -> count = age % 2 == 0 ? 1 : 0;
+                case MAGMA_RIFT -> count = AncientDeclarativeFx.hasAsset(AncientDeclarativeFx.FX_METEOR_CATACLYSM)
+                        ? 0 : (age >= 8 && age < 92 && (age & 1) == 0 ? 2 : 0);
+                case GRAVITY_WELL -> count = AncientDeclarativeFx.hasAsset(AncientDeclarativeFx.FX_GRAVITY_CRUSH)
+                        ? 0 : (age % 2 == 0 ? 1 : 0);
                 default -> { }
             }
             spread = event.p0();
         } else if (cue == Cue.FIELD_PULSE && elapsed == 0) {
-            count = 4;
-            spread = event.p0() * .7;
+            if (!AncientDeclarativeFx.hasAsset(AncientDeclarativeFx.FX_METEOR_CATACLYSM)) {
+                count = 4;
+                spread = event.p0() * .7;
+            }
         } else if (cue == Cue.ACTION && event.spell() == FRENZY_WAVE && elapsed >= 4) {
+            if (AncientDeclarativeFx.hasAsset(AncientDeclarativeFx.FX_FORCE_SHOCKWAVE)) return true;
             Vec3 path = event.b().subtract(event.a());
             Vec3 axis = path.normalize();
             int endTick = 4 + (int) Math.ceil(path.length());
@@ -181,9 +186,13 @@ public final class AncientFieldActionVisuals implements AncientFxDirector.GraphE
             }
             return true;
         } else if (elapsed == 0 && cue == Cue.SPLINTER && event.p0() == 2) {
-            at = event.b(); count = 6; spread = .18;
+            if (!AncientDeclarativeFx.hasAsset(AncientDeclarativeFx.FX_SEVER_EROSION)) {
+                at = event.b(); count = 6; spread = .18;
+            }
         } else if (cue == Cue.ACTION && event.spell() == SELF_BURST && elapsed == 3) {
-            count = 16; spread = 1.5;
+            if (!AncientDeclarativeFx.hasAsset(AncientDeclarativeFx.FX_METEOR_CATACLYSM)) {
+                count = 16; spread = 1.5;
+            }
         }
         float detail = ClientVisualBudget.detailScale(level, at);
         if (count == 0 || detail <= .5f) return true;

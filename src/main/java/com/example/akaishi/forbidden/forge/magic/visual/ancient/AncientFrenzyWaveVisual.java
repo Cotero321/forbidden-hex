@@ -108,6 +108,7 @@ final class AncientFrenzyWaveVisual implements AncientFxDirector.GraphEffect {
         if (elapsed < CHARGE) validateWand(level);
         if (elapsed < CHARGE || elapsed > arrival() || now == lastTick) return true;
         lastTick = now;
+        if (AncientDeclarativeFx.hasAsset(AncientDeclarativeFx.FX_FORCE_SHOCKWAVE)) return true;
         Vec3 path = event.b().subtract(event.a());
         double length = path.length();
         if (length < 1e-3) return true;

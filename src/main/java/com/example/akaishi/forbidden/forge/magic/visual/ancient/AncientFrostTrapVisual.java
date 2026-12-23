@@ -61,6 +61,7 @@ final class AncientFrostTrapVisual implements AncientFxDirector.GraphEffect {
         long now = level.getGameTime();
         if (cue == Cue.FIELD_PULSE && now == event.worldTick() && now != lastPulse) {
             lastPulse = now;
+            if (AncientDeclarativeFx.hasAsset(AncientDeclarativeFx.FX_BIND_SNARE)) return now - event.worldTick() < lifetime();
             float detail = ClientVisualBudget.detailScale(level, event.a());
             int count = detail <= .5f ? 0 : detail <= .72f ? 5 : 10;
             Random random = new Random(now ^ event.instance());

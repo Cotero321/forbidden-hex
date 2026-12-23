@@ -1,9 +1,13 @@
 package com.example.akaishi.forbidden.forge.magic.visual;
 import com.example.akaishi.forbidden.visual.api.client.pipeline.VisualPipelineFrame;
 
+import com.example.akaishi.forbidden.forge.magic.visual.ancient.AncientDeclarativeFx;
+import com.example.akaishi.forbidden.forge.magic.visual.ancient.AncientPrism;
 import com.example.akaishi.forbidden.forge.magic.visual.ancient.AncientSurvey;
 import com.example.akaishi.forbidden.visual.api.client.ClientVisualBudget;
 import com.example.akaishi.forbidden.visual.api.client.ClientVisualClock;
+import com.example.akaishi.forbidden.visual.api.client.effect.VisualEffectPlayer;
+import com.example.akaishi.forbidden.visual.api.client.post.SceneOptics;
 import com.example.akaishi.forbidden.magic.ancient.AncientCastFx;
 import com.example.akaishi.forbidden.magic.particle.AkaishiMagicParticles;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -39,15 +43,10 @@ public final class AncientCastVisuals {
 
     public static void register() {
         AncientCastFx.listen(AncientCastVisuals::accept);
-        var graph = VisualRenderGraph.<VisualPipelineFrame>builder()
-                .resource(VisualRenderGraph.HOST_OUTPUT, VisualRenderGraph.ResourceKind.EXTERNAL)
-                .pass("ancient_cast", pass -> render(pass.frame(), pass),
-                        VisualRenderGraph.ResourceUse.write(VisualRenderGraph.HOST_OUTPUT))
-                .compile();
-        com.example.akaishi.forbidden.visual.api.client.pipeline.VisualPipeline.registerWorld(
+        VisualEffectPlayer.registerBloomContributor(
                 new ResourceLocation("forbidden_hex", CHANNEL),
                 () -> !ACTIVE.isEmpty() && world == Minecraft.getInstance().level,
-                frame -> graph);
+                pass -> render(pass.frame(), pass));
     }
 
     private static void accept(AncientCastFx effect) {
@@ -60,11 +59,13 @@ public final class AncientCastVisuals {
         }
         AncientPrisonVisual prison = null;
         long firstSeen = level.getGameTime();
+        boolean freshInstance = true;
         if (effect.instance() != 0) {
             var entries = ACTIVE.iterator();
             while (entries.hasNext()) {
                 Active previous = entries.next();
                 if (previous.effect().instance() != effect.instance()) continue;
+                freshInstance = false;
                 if (effect.kind() == AncientCastFx.Kind.PRISON) prison = previous.prison();
                 // Survey refreshes extend the lease every 12 ticks. Do not replay the opening on each packet.
                 if (effect.kind() == AncientCastFx.Kind.TREASURE && previous.effect().kind() == effect.kind()
@@ -83,8 +84,16 @@ public final class AncientCastVisuals {
         if (ACTIVE.size() >= CAPACITY) ACTIVE.removeFirst();
         ACTIVE.addLast(new Active(effect, level.getGameTime(), firstSeen, prison));
         ClientVisualBudget.reportActive(CHANNEL, ACTIVE.size());
+        AncientDeclarativeFx.onCastFx(level, effect, freshInstance);
         int count = effect.kind() == AncientCastFx.Kind.REBIRTH ? 10 : 4;
         if (effect.instance() != 0 || effect.kind() == AncientCastFx.Kind.WARNING || effect.kind() == AncientCastFx.Kind.REVEAL) return;
+        boolean ue5Owned = switch (effect.kind()) {
+            case REBIRTH -> AncientDeclarativeFx.hasAsset(AncientDeclarativeFx.FX_SOLAR_JUDGEMENT);
+            case METEOR -> AncientDeclarativeFx.hasAsset(AncientDeclarativeFx.FX_METEOR_CATACLYSM);
+            case STORM -> AncientDeclarativeFx.hasAsset(AncientDeclarativeFx.FX_VORTEX_TEMPEST);
+            default -> false;
+        };
+        if (ue5Owned) return;
         for (int index = 0; index < count; index++) {
             double angle = 2d * Math.PI * index / count;
             Vec3 at = effect.to();
@@ -131,43 +140,129 @@ public final class AncientCastVisuals {
     private static void render(VisualPipelineFrame event, VisualRenderGraph.PassContext<VisualPipelineFrame> pass) {
         Vec3 camera = event.camera().getPosition();
         var pose = event.poseStack();
+        ArrayList<Active> prisons = new ArrayList<>();
+        ArrayList<Float> prisonDetails = new ArrayList<>();
+        ArrayList<Active> executionMarks = new ArrayList<>();
         ArrayList<AncientSurvey> markers = new ArrayList<>();
-        java.util.function.Consumer<EnergyGeometry.Sink> emit = out -> {
-            for (Active value : ACTIVE) {
-                var effect = value.effect();
-                float detail = ClientVisualBudget.detailScale(world, effect.nearest(camera));
-                if (detail <= 0) continue;
-                float progress = (world.getGameTime() - value.start() + event.partialTick()) / effect.ticks();
-                if (progress < 0 || progress >= 1) continue;
-                if (value.prison() != null) {
-                    value.prison().render(event, out, effect, detail);
-                    continue;
+        ArrayList<Active> energyEffects = new ArrayList<>();
+        ArrayList<Float> energyProgress = new ArrayList<>();
+        ArrayList<Float> energyDetails = new ArrayList<>();
+
+        int opticsBudget = 2;
+        for (Active value : ACTIVE) {
+            var effect = value.effect();
+            float detail = ClientVisualBudget.detailScale(world, effect.nearest(camera));
+            if (detail <= 0) continue;
+            float progress = (world.getGameTime() - value.start() + event.partialTick()) / effect.ticks();
+            if (progress < 0 || progress >= 1) continue;
+            if (value.prison() != null) {
+                prisons.add(value);
+                prisonDetails.add(detail);
+                if (opticsBudget > 0) {
+                    float age = world.getGameTime() - value.start() + event.partialTick();
+                    SceneOptics.submit(event, new SceneOptics.Field(
+                            effect.to().add(0, .55, 0), Math.max(2.6f, effect.size() * 1.15f), age, 0xAB58CD,
+                            .52f, .38f, .18f, .24f, .06f, .20f));
+                    opticsBudget--;
                 }
-                if (effect.kind() == AncientCastFx.Kind.TREASURE) {
-                    Vec3 relative = effect.to().subtract(camera);
-                    if (relative.lengthSqr() > 55 * 55 || relative.lengthSqr() < .85 * .85) continue;
-                    markers.add(new AncientSurvey(effect, relative, pose.last().pose(),
-                            world.getGameTime() - value.firstSeen() + event.partialTick(),
-                            (1 - progress) * effect.ticks(), detail));
-                    continue;
+                continue;
+            }
+            if (effect.kind() == AncientCastFx.Kind.TREASURE) {
+                Vec3 relative = effect.to().subtract(camera);
+                if (relative.lengthSqr() > 55 * 55 || relative.lengthSqr() < .85 * .85) continue;
+                markers.add(new AncientSurvey(effect, relative, pose.last().pose(),
+                        world.getGameTime() - value.firstSeen() + event.partialTick(),
+                        (1 - progress) * effect.ticks(), detail));
+                continue;
+            }
+            if (effect.kind() == AncientCastFx.Kind.EXECUTION_MARK) {
+                executionMarks.add(value);
+                continue;
+            }
+            if (opticsBudget > 0 && submitCastOptics(event, value, progress)) opticsBudget--;
+            energyEffects.add(value);
+            energyProgress.add(progress);
+            energyDetails.add(detail);
+        }
+
+        // 1) Emissive alpha-blended pass: sculpted dusk prison claws, crisp execution gauges, and private survey seals.
+        if (!prisons.isEmpty() || !executionMarks.isEmpty() || !markers.isEmpty()) {
+            GeometryPass.tryEffect(pass, VisualMaterials.EMISSIVE, EnergyGeometry.WHITE, java.util.Map.of(), false, out -> {
+                for (int i = 0; i < prisons.size(); i++) {
+                    Active value = prisons.get(i);
+                    value.prison().renderFacets(event, out, value.effect(), prisonDetails.get(i));
                 }
-                float red = (effect.rgb() >> 16 & 255) / 255f;
-                float green = (effect.rgb() >> 8 & 255) / 255f;
-                float blue = (effect.rgb() & 255) / 255f;
-                if (effect.kind() == AncientCastFx.Kind.EXECUTION_MARK) executionMark(pose, camera, effect, out, red, green, blue);
-                else if (effect.kind() == AncientCastFx.Kind.PLANE) plane(pose, camera, effect, out, progress, red, green, blue);
-                else if (effect.kind() == AncientCastFx.Kind.FLASH || effect.kind() == AncientCastFx.Kind.TRACE
-                        || effect.kind() == AncientCastFx.Kind.LINK || effect.kind() == AncientCastFx.Kind.PROJECTILE)
-                    beam(pose, camera, effect, progress, out, red, green, blue);
-                else ring(pose, camera, effect, progress, detail, out, red, green, blue);
-            }
-            if (!markers.isEmpty()) {
-                var view = pose.last().pose();
-                for (var marker : markers) marker.draw(out, view, false);
-            }
+                for (Active value : executionMarks) {
+                    var effect = value.effect();
+                    float red = (effect.rgb() >> 16 & 255) / 255f;
+                    float green = (effect.rgb() >> 8 & 255) / 255f;
+                    float blue = (effect.rgb() & 255) / 255f;
+                    executionMark(pose, camera, effect, out, red, green, blue);
+                }
+                if (!markers.isEmpty()) {
+                    var view = pose.last().pose();
+                    for (var marker : markers) marker.draw(out, view, false);
+                }
+            });
+        }
+
+        // 2) Cut-glass prism atlas pass: carved prison hub wheel, clasps, and barbs bound to AncientPrism.TEXTURE.
+        if (!prisons.isEmpty()) {
+            GeometryPass.tryEffect(pass, VisualMaterials.EMISSIVE, AncientPrism.TEXTURE, java.util.Map.of(), false, foil -> {
+                for (int i = 0; i < prisons.size(); i++) {
+                    Active value = prisons.get(i);
+                    value.prison().renderPrism(event, foil, value.effect(), prisonDetails.get(i));
+                }
+            });
+        }
+
+        // 3) Additive glowing energy pass: beams, flashes, rings, orbits, planes, and ritual circles.
+        if (!energyEffects.isEmpty()) {
+            GeometryPass.drawEnergy(pass, VisualMaterials.GLOW, EnergyGeometry.WHITE, out -> {
+                for (int i = 0; i < energyEffects.size(); i++) {
+                    var effect = energyEffects.get(i).effect();
+                    float progress = energyProgress.get(i);
+                    float detail = energyDetails.get(i);
+                    float red = (effect.rgb() >> 16 & 255) / 255f;
+                    float green = (effect.rgb() >> 8 & 255) / 255f;
+                    float blue = (effect.rgb() & 255) / 255f;
+                    if (effect.kind() == AncientCastFx.Kind.PLANE) plane(pose, camera, effect, out, progress, red, green, blue);
+                    else if (effect.kind() == AncientCastFx.Kind.FLASH || effect.kind() == AncientCastFx.Kind.TRACE
+                            || effect.kind() == AncientCastFx.Kind.LINK || effect.kind() == AncientCastFx.Kind.PROJECTILE)
+                        beam(pose, camera, effect, progress, out, red, green, blue);
+                    else ring(pose, camera, effect, progress, detail, out, red, green, blue);
+                }
+            });
+        }
+    }
+
+    private static boolean submitCastOptics(VisualPipelineFrame frame, Active value, float progress) {
+        var effect = value.effect();
+        float baseStrength = switch (effect.kind()) {
+            case FLASH, REBIRTH, METEOR, STORM -> .64f;
+            case CURSE, CIRCLE, HEAL, FIELD -> .42f;
+            default -> 0f;
         };
-        GeometryPass.drawEnergy(pass, VisualMaterials.GLOW, EnergyGeometry.WHITE,
-                writer -> emit.accept(writer));
+        if (baseStrength <= 0f) return false;
+        float fade = effect.instance() != 0 ? .82f : Math.max(0f, 1f - progress);
+        float strength = baseStrength * fade;
+        if (strength <= .04f) return false;
+        Vec3 pos = effect.kind() == AncientCastFx.Kind.FLASH
+                ? effect.from().lerp(effect.to(), .5)
+                : effect.to().add(0, .35, 0);
+        float age = world.getGameTime() - value.start() + frame.partialTick();
+        float radius = Math.max(2.0f, Math.min(4.8f, effect.size() * 1.1f + 1.2f));
+        boolean heavy = effect.kind() == AncientCastFx.Kind.FLASH
+                || effect.kind() == AncientCastFx.Kind.METEOR
+                || effect.kind() == AncientCastFx.Kind.STORM
+                || effect.kind() == AncientCastFx.Kind.REBIRTH;
+        SceneOptics.submit(frame, new SceneOptics.Field(
+                pos, radius, age, effect.rgb(),
+                strength * .88f, strength * .56f, strength * .22f,
+                heavy ? strength * .38f : strength * .14f,
+                heavy ? strength * .10f : 0f,
+                heavy ? strength * .30f : strength * .12f));
+        return true;
     }
 
     private static void executionMark(PoseStack pose, Vec3 camera, AncientCastFx effect, EnergyGeometry.Sink consumer, float r, float g, float b) {

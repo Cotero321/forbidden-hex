@@ -4,24 +4,27 @@ import com.example.akaishi.forbidden.forge.client.cinematic.CinematicCueDispatch
 import com.example.akaishi.forbidden.forge.magic.visual.ancient.arc.AncientFlashActor;
 import com.example.akaishi.forbidden.forge.magic.visual.ancient.arc.AncientFlashVisual;
 import com.example.akaishi.forbidden.visual.api.client.ClientVisualBudget;
+import com.example.akaishi.forbidden.visual.api.client.effect.VisualEffectPlayer;
 import com.example.akaishi.forbidden.visual.api.client.post.GravitySceneLensRenderer;
 import com.example.akaishi.forbidden.visual.api.client.post.SceneOptics;
 import com.example.akaishi.forbidden.visual.api.client.render.PostComposite;
 import com.example.akaishi.forbidden.visual.api.client.pipeline.VisualPipelineFrame;
-import com.example.akaishi.forbidden.visual.api.client.pipeline.VisualPipeline;
 import com.example.akaishi.forbidden.visual.api.client.pipeline.VisualRenderGraph;
+import com.example.akaishi.forbidden.visual.api.math.FxEnvelope;
 import com.example.akaishi.AkaishiMod;
 import com.example.akaishi.forbidden.magic.ancient.AncientBladeWave;
 import com.example.akaishi.forbidden.magic.ancient.AncientSpell;
 import com.example.akaishi.forbidden.magic.ancient.AncientSpellFx;
 import com.example.akaishi.forbidden.magic.ancient.AncientStatusFx;
 import com.example.akaishi.forbidden.magic.ancient.AncientStrikeFx;
+import com.example.akaishi.forbidden.magic.table.MagicInkTable;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
@@ -48,20 +51,15 @@ public final class AncientFxDirector {
         void render(ClientLevel level, VisualPipelineFrame frame, AncientPass pass);
     }
 
-    private record Active(AncientSpell spell, long lastEventTick, Vec3 anchor, Instance effect) {
+    private record Active(AncientSpell spell, long lastEventTick, Vec3 anchor, AncientSpellFx lastPacket, Instance effect) {
     }
 
     private static final int CAPACITY = 128;
     private static final String CHANNEL = "ancient_fx";
-    private static final VisualRenderGraph<VisualPipelineFrame> WORLD_GRAPH = VisualRenderGraph
-            .<VisualPipelineFrame>builder()
-            .resource(VisualRenderGraph.HOST_OUTPUT, VisualRenderGraph.ResourceKind.EXTERNAL)
-            .pass("ancient_effects", pass -> drawWorld(pass.frame(), pass),
-                    VisualRenderGraph.ResourceUse.write(VisualRenderGraph.HOST_OUTPUT))
-            .compile();
     private static final java.util.Map<Integer, Supplier<? extends Instance>> SIGNED_RECIPES = new java.util.HashMap<>();
     private static final EnumMap<AncientSpell, Supplier<? extends Instance>> RECIPES = new EnumMap<>(AncientSpell.class);
     private static final LinkedHashMap<Integer, Active> ACTIVE = new LinkedHashMap<>();
+    private static final AncientBatches BATCHES = new AncientBatches();
     private static ClientLevel world;
 
     private AncientFxDirector() {}
@@ -69,9 +67,9 @@ public final class AncientFxDirector {
     public static void register() {
         AncientFieldActionVisuals.register();
         AncientTerrainVisual.register();
-        VisualPipeline.registerWorld(new ResourceLocation(AkaishiMod.MOD_ID, CHANNEL),
+        VisualEffectPlayer.registerBloomContributor(new ResourceLocation(AkaishiMod.MOD_ID, CHANNEL),
                 () -> world == Minecraft.getInstance().level && (!ACTIVE.isEmpty() || AncientBladeTrail.hasTraces()),
-                WORLD_GRAPH);
+                pass -> drawWorld(pass.frame(), pass));
         AncientStrikeVisual.register();
         registerRecipe(AncientSpell.WIND_SCREEN, AncientWindScreenVisual::new);
         registerRecipe(AncientSpell.MIRROR_WARD, AncientScreenVisual::new);
@@ -142,6 +140,9 @@ public final class AncientFxDirector {
         if (packet.spell() == AncientSpell.ULTIMATE_FLASH) AncientFlashVisual.trackWandPose(level, packet);
         if (packet.phase() == AncientSpellFx.Phase.STOP || packet.phase() == AncientSpellFx.Phase.END) {
             if (active != null) {
+                if (packet.phase() == AncientSpellFx.Phase.END) {
+                    AncientDeclarativeFx.onSpellFx(level, packet, false);
+                }
                 active.effect().onEvent(level, packet);
                 if (!active.effect().fadeOnStop()) ACTIVE.remove(packet.instance());
             }
@@ -206,9 +207,10 @@ public final class AncientFxDirector {
                         && held.isSupersededGuard(packet));
             }
         }
-        ACTIVE.put(packet.instance(), new Active(packet.spell(), packet.worldTick(), packet.b(), effect));
+        ACTIVE.put(packet.instance(), new Active(packet.spell(), packet.worldTick(), packet.b(), packet, effect));
         ClientVisualBudget.reportActive(CHANNEL, ACTIVE.size());
         effect.onEvent(level, packet);
+        AncientDeclarativeFx.onSpellFx(level, packet, active == null);
         if (paneContact && ACTIVE.containsKey(packet.targetId()) && effect instanceof AncientScreenVisual hit)
             hit.usePaneContact();
     }
@@ -220,6 +222,7 @@ public final class AncientFxDirector {
         sync(level);
         if (level == null) GravitySceneLensRenderer.requestRelease();
         if (level != null && !client.isPaused()) {
+            AncientDeclarativeFx.tick(level);
             AncientFlashVisual.pruneWandPoses(level);
             AncientCastGesture.prune(level);
             ACTIVE.values().removeIf(active -> !active.effect().tick(level));
@@ -233,7 +236,7 @@ public final class AncientFxDirector {
         if (PostComposite.deferred() && com.example.akaishi.forbidden.visual.api.client.ClientShaderCompatibility.shadowPass()) return;
         if (frame.getStage() == RenderLevelStageEvent.Stage.AFTER_PARTICLES) {
             sync(Minecraft.getInstance().level);
-            if (!ACTIVE.isEmpty() || CinematicCueDispatcher.hasPlayback()) {
+            if (!ACTIVE.isEmpty() || CinematicCueDispatcher.hasPlayback() || SceneOptics.pending()) {
                 GravitySceneLensRenderer.captureFrameCamera(frame);
             }
         }
@@ -259,11 +262,137 @@ public final class AncientFxDirector {
     private static void drawWorld(VisualPipelineFrame frame,
                                   VisualRenderGraph.PassContext<VisualPipelineFrame> pass) {
         var level = frame.level();
-        AncientPass materials = new AncientPass(pass);
-        AncientBladeTrail.renderWorld(level, frame, materials);
-        for (Active active : ACTIVE.values()) {
-            if (active.effect() instanceof GraphEffect effect) effect.render(level, frame, materials);
+        submitAncientOptics(level, frame);
+        BATCHES.reset();
+        AncientPass materials = new AncientPass(pass, BATCHES);
+        try {
+            AncientBladeTrail.renderWorld(level, frame, materials);
+            for (Active active : ACTIVE.values()) {
+                if (active.effect() instanceof GraphEffect effect) effect.render(level, frame, materials);
+            }
+            BATCHES.flush(pass);
+        } finally {
+            BATCHES.reset();
         }
+    }
+
+    /** Submits tier- and phase-scaled dynamic local lights and spatial refraction (budgeted to 4/frame, highest tier first). */
+    private static void submitAncientOptics(ClientLevel level, VisualPipelineFrame frame) {
+        if (ACTIVE.isEmpty()) return;
+        int opticsBudget = 4;
+        long gameTime = level.getGameTime();
+        float partial = frame.partialTick();
+        var localPlayer = Minecraft.getInstance().player;
+        for (int tier = 4; tier >= 1 && opticsBudget > 0; tier--) {
+            for (Active active : ACTIVE.values()) {
+                if (opticsBudget <= 0) break;
+                AncientSpell spell = active.spell();
+                if (spell.tier() != tier) continue;
+                if (isQuietUtility(spell)) continue;
+                AncientSpellFx packet = active.lastPacket();
+                if (packet == null) continue;
+                var phase = packet.phase();
+                if (phase == AncientSpellFx.Phase.FAIL || phase == AncientSpellFx.Phase.STOP || phase == AncientSpellFx.Phase.END) continue;
+                float age = gameTime - packet.worldTick() + partial;
+                if (age < -1f) continue;
+                age = Math.max(0f, age);
+                boolean burstPhase = phase == AncientSpellFx.Phase.COMMIT
+                        || phase == AncientSpellFx.Phase.PULSE
+                        || phase == AncientSpellFx.Phase.HIT;
+                float envelope;
+                if (burstPhase) {
+                    float window = tier >= 4 ? 20f : tier == 3 ? 16f : 12f;
+                    if (age >= window) continue;
+                    envelope = FxEnvelope.smooth(age / 1.8f) * (1f - FxEnvelope.smooth((age - 2f) / (window - 2f)));
+                } else {
+                    float window = phase == AncientSpellFx.Phase.CHARGE ? 32f : 26f;
+                    if (age >= window) continue;
+                    envelope = FxEnvelope.smooth(age / 2.2f) * (1f - FxEnvelope.smooth((age - 4f) / (window - 4f)));
+                }
+                if (envelope <= 0.03f) continue;
+
+                Vec3 pos = resolveOpticsOrigin(level, packet, partial, localPlayer);
+                float detail = ClientVisualBudget.detailScale(level, pos);
+                if (detail <= 0f) continue;
+
+                float baseStrength = switch (tier) {
+                    case 4 -> burstPhase ? 0.86f : 0.62f;
+                    case 3 -> burstPhase ? 0.62f : 0.44f;
+                    case 2 -> burstPhase ? 0.42f : 0.30f;
+                    default -> burstPhase ? 0.28f : 0.20f;
+                };
+                float radius = switch (tier) {
+                    case 4 -> 5.0f;
+                    case 3 -> 3.8f;
+                    case 2 -> 2.8f;
+                    default -> 2.0f;
+                };
+                float strength = baseStrength * envelope * Math.min(1f, 0.55f + 0.45f * detail);
+                float bend = computeRefractionBend(spell, tier, burstPhase, strength);
+                float blur = tier >= 4 && burstPhase && bend > 0f ? strength * 0.16f : 0f;
+                float dispersion = bend > 0f ? bend * (tier >= 4 ? 0.78f : 0.55f) : strength * 0.14f;
+                int rgb = ancientOpticsRgb(spell);
+                SceneOptics.submit(frame, new SceneOptics.Field(
+                        pos, radius, age, rgb,
+                        strength * 0.90f, strength * 0.58f, strength * 0.24f,
+                        bend, blur, dispersion));
+                opticsBudget--;
+            }
+        }
+    }
+
+    private static boolean isQuietUtility(AncientSpell spell) {
+        return switch (spell) {
+            case TRACKING_MARK, ECHO_SCOUT, TREASURE_SIGHT, WALL_CRAWL, SAVING_SIGIL -> true;
+            default -> false;
+        };
+    }
+
+    private static Vec3 resolveOpticsOrigin(ClientLevel level, AncientSpellFx packet, float partial, Player localPlayer) {
+        if (packet.targetId() >= 0 && level.getEntity(packet.targetId()) instanceof LivingEntity target
+                && target.isAlive() && !target.isRemoved()
+                && (target == localPlayer || (!target.isInvisible() && !target.isCrouching()))) {
+            return target.getPosition(partial).add(0, target.getBbHeight() * 0.5, 0);
+        }
+        return switch (packet.spell()) {
+            case DISINTEGRATION_RAY, ULTIMATE_FLASH, CHAIN_LIGHTNING, FLAME_BREATH, SONIC_BOOM,
+                    LIFE_SIPHON, KILLING_CURSE -> packet.a().lerp(packet.b(), 0.5);
+            case METEOR, GRAVITY_WELL, THUNDERCLOUD, MAGMA_RIFT, ARCANE_STORM, CORE_ERUPTION,
+                    SANCTUARY, HEALING_FIELD, PURGE_FIELD, FROST_TRAP -> packet.a().add(0, 0.45, 0);
+            default -> packet.b().add(0, 0.35, 0);
+        };
+    }
+
+    private static float computeRefractionBend(AncientSpell spell, int tier, boolean burstPhase, float strength) {
+        // Gravity Well already owns a dedicated GravitySceneLensRenderer distortion pass; add lighting without double-warping.
+        if (spell == AncientSpell.GRAVITY_WELL) return 0f;
+        if (tier >= 4) return burstPhase ? strength * 0.62f : strength * 0.34f;
+        if (tier == 3) return burstPhase ? strength * 0.44f : strength * 0.22f;
+        if (tier == 2) {
+            return switch (spell) {
+                case SONIC_BOOM, BLINK, SWAP, SHIELD_SPLINTER, FLAME_BREATH, CHAIN_LIGHTNING, WIND_SCREEN ->
+                        strength * (burstPhase ? 0.30f : 0.16f);
+                default -> strength * 0.12f;
+            };
+        }
+        return (spell == AncientSpell.REPULSE || spell == AncientSpell.PULL) ? strength * 0.22f : 0f;
+    }
+
+    private static int ancientOpticsRgb(AncientSpell spell) {
+        return switch (spell) {
+            case ULTIMATE_FLASH -> 0xFFDF7A;
+            case METEOR, MAGMA_RIFT, FLAME_BREATH, KINDLE, SELF_BURST -> 0xFF8A42;
+            case REBIRTH, SANCTUARY -> 0xFFE8A4;
+            case GOLDEN_STASIS -> 0xF4C864;
+            case DISINTEGRATION_RAY -> 0x9B88FF;
+            case GRAVITY_WELL, SOUL_PRISON, DRAGON_BOMB -> 0xA662E8;
+            case ICE_ARROW, FROST_TRAP, FROST_BRIDGE -> 0x8CE4FF;
+            case GREATER_HEAL, HEALING_FIELD, MEND, ANTIDOTE -> 0x7CEBA8;
+            default -> {
+                var ink = MagicInkTable.get(spell.ink());
+                yield ink != null ? ink.rgb() : spell.source().rgb();
+            }
+        };
     }
 
     public static void paintSavingSigil(Player player, InteractionHand hand, PoseStack pose,
@@ -321,6 +450,8 @@ public final class AncientFxDirector {
         AncientBladeTrail.clear();
         AncientCombatPose.clear();
         AncientExecutionCamera.clear();
+        AncientDeclarativeFx.clear();
+        BATCHES.clear();
         world = level;
     }
 }

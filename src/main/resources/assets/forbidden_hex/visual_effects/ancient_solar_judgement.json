@@ -1,0 +1,592 @@
+{
+  "schema": "forbidden_hex.visual_effect",
+  "version": 1,
+  "id": "forbidden_hex:ancient_solar_judgement",
+  "name": "古代魔法 · 曜阳裁决",
+  "duration_ticks": 30,
+  "seed": 8317,
+  "brief": "终极闪光、复生誓约、大治愈与圣域的仿 UE5 神圣高潮层：十二芒曜阳圣轮十六帧绽放、天穹升光柱、双反旋天轨流光环、十六束圣光辐射与向上盘旋的浮金羽瓣。",
+  "beats": [
+    {
+      "tick": 0,
+      "label": "降临",
+      "note": "十二芒圣轮与升光柱瞬间点亮，立体圣光放射。"
+    },
+    {
+      "tick": 8,
+      "label": "冠冕",
+      "note": "双反旋天轨流光环张开，金羽微粒旋升。"
+    },
+    {
+      "tick": 22,
+      "label": "余晖",
+      "note": "星渊金白薄幕缓缓收束消散。"
+    }
+  ],
+  "layers": [
+    {
+      "id": "petal_sprite",
+      "name": "粒子供图 · 翻滚星屑墨瓣",
+      "kind": "sheet",
+      "visible": false,
+      "start_tick": 0,
+      "duration_ticks": 16,
+      "color": "#FFFFFF",
+      "accent": "#FFF4D6",
+      "glow": 0.8,
+      "keys": [
+        {
+          "at": 0,
+          "scale": 1,
+          "alpha": 1,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 0,
+          "ease": "smooth"
+        },
+        {
+          "at": 1,
+          "scale": 1,
+          "alpha": 1,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 0,
+          "ease": "smooth"
+        }
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "follow": "",
+      "width": 0.24,
+      "columns": 4,
+      "rows": 2,
+      "frames": 8,
+      "fps": 24,
+      "repeat": true,
+      "blend": "add",
+      "opacity": 0.96,
+      "image": "forbidden_hex:textures/visual/word_petal_spark_sheet.png",
+      "source": "Forbidden Hex original procedural flipbook",
+      "timing": [],
+      "facing": "camera",
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "sampling": "smooth",
+      "pivot_x": 0.5,
+      "pivot_y": 0.5,
+      "clock": "instance",
+      "stop": false
+    },
+    {
+      "id": "sanctum_aura_veil",
+      "name": "地幕 · 圣光星渊金白盘",
+      "kind": "flow",
+      "visible": true,
+      "start_tick": 0,
+      "duration_ticks": 28,
+      "color": "#FFE18A",
+      "accent": "#FFFDF0",
+      "glow": 0.72,
+      "keys": [
+        {
+          "at": 0,
+          "scale": 0.34,
+          "alpha": 0,
+          "offset": [
+            0,
+            0.05,
+            0
+          ],
+          "spin": 0,
+          "ease": "out"
+        },
+        {
+          "at": 0.22,
+          "scale": 1,
+          "alpha": 0.74,
+          "offset": [
+            0,
+            0.05,
+            0
+          ],
+          "spin": 24,
+          "ease": "smooth"
+        },
+        {
+          "at": 1,
+          "scale": 1.24,
+          "alpha": 0,
+          "offset": [
+            0,
+            0.05,
+            0
+          ],
+          "spin": 96,
+          "ease": "linear"
+        }
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "follow": "",
+      "radius": 2.1,
+      "rotation": [
+        90,
+        0,
+        0
+      ],
+      "facing": "world",
+      "flow_speed": 0.58,
+      "dissolve_at": 0.42,
+      "noise": 0.72
+    },
+    {
+      "id": "solar_mandala_sheet",
+      "name": "主形 · 十六帧十二芒圣轮羽冕",
+      "kind": "sheet",
+      "visible": true,
+      "start_tick": 0,
+      "duration_ticks": 24,
+      "color": "#FFE8A4",
+      "accent": "#FFFFFF",
+      "glow": 0.96,
+      "keys": [
+        {
+          "at": 0,
+          "scale": 0.42,
+          "alpha": 0.98,
+          "offset": [
+            0,
+            0.08,
+            0
+          ],
+          "spin": -12,
+          "ease": "out"
+        },
+        {
+          "at": 0.3,
+          "scale": 1.04,
+          "alpha": 0.96,
+          "offset": [
+            0,
+            0.08,
+            0
+          ],
+          "spin": 16,
+          "ease": "smooth"
+        },
+        {
+          "at": 1,
+          "scale": 1.2,
+          "alpha": 0,
+          "offset": [
+            0,
+            0.08,
+            0
+          ],
+          "spin": 46,
+          "ease": "linear"
+        }
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "follow": "",
+      "width": 4.1,
+      "columns": 4,
+      "rows": 4,
+      "frames": 16,
+      "fps": 15,
+      "repeat": false,
+      "blend": "add",
+      "opacity": 0.98,
+      "image": "forbidden_hex:textures/visual/ancient_solar_judgement_sheet.png",
+      "source": "Forbidden Hex original procedural flipbook",
+      "timing": [],
+      "facing": "world",
+      "rotation": [
+        90,
+        0,
+        0
+      ],
+      "sampling": "smooth",
+      "pivot_x": 0.5,
+      "pivot_y": 0.5,
+      "clock": "instance",
+      "stop": true
+    },
+    {
+      "id": "zenith_light_pillar",
+      "name": "光柱 · 升腾天穹圣光柱",
+      "kind": "beam",
+      "visible": true,
+      "start_tick": 0,
+      "duration_ticks": 20,
+      "color": "#FFF3C4",
+      "accent": "#FFE07A",
+      "glow": 0.94,
+      "keys": [
+        {
+          "at": 0,
+          "scale": 0.35,
+          "alpha": 0,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 0,
+          "ease": "out"
+        },
+        {
+          "at": 0.16,
+          "scale": 1,
+          "alpha": 0.88,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 0,
+          "ease": "smooth"
+        },
+        {
+          "at": 1,
+          "scale": 0.45,
+          "alpha": 0,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 0,
+          "ease": "linear"
+        }
+      ],
+      "from": [
+        0,
+        0.04,
+        0
+      ],
+      "to": [
+        0,
+        3.6,
+        0
+      ],
+      "width": 0.46,
+      "fixed": true,
+      "energy": {
+        "FlowSpeed": 3.4,
+        "PulseStrength": 0.32,
+        "PulseSpeed": 3.2,
+        "EdgeSoftness": 0.2,
+        "forbidden_hex_FlowHighlight": 1.5,
+        "forbidden_hex_FlowHighlightScale": 6.5,
+        "forbidden_hex_FlowHighlightWidth": 0.1,
+        "forbidden_hex_EnergyTextureMix": 0.7
+      }
+    },
+    {
+      "id": "outer_halo_ring",
+      "name": "外环 · 顺旋圣辉流光环",
+      "kind": "ring",
+      "visible": true,
+      "start_tick": 0,
+      "duration_ticks": 24,
+      "color": "#FFE394",
+      "accent": "#FFFFFF",
+      "glow": 0.92,
+      "keys": [
+        {
+          "at": 0,
+          "scale": 0.3,
+          "alpha": 0.92,
+          "offset": [
+            0,
+            0.14,
+            0
+          ],
+          "spin": 0,
+          "ease": "out"
+        },
+        {
+          "at": 0.36,
+          "scale": 1,
+          "alpha": 0.88,
+          "offset": [
+            0,
+            0.24,
+            0
+          ],
+          "spin": 42,
+          "ease": "smooth"
+        },
+        {
+          "at": 1,
+          "scale": 1.24,
+          "alpha": 0,
+          "offset": [
+            0,
+            0.48,
+            0
+          ],
+          "spin": 118,
+          "ease": "linear"
+        }
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "follow": "",
+      "radius": 1.95,
+      "width": 0.13,
+      "rotation": [
+        90,
+        0,
+        0
+      ],
+      "segments": 72,
+      "fixed": true,
+      "energy": {
+        "FlowSpeed": 2.1,
+        "PulseStrength": 0.36,
+        "PulseSpeed": 3.2,
+        "EdgeSoftness": 0.2,
+        "forbidden_hex_FlowHighlight": 1.45,
+        "forbidden_hex_FlowHighlightScale": 6.5,
+        "forbidden_hex_FlowHighlightWidth": 0.1,
+        "forbidden_hex_EnergyTextureMix": 0.7
+      }
+    },
+    {
+      "id": "inner_counter_ring",
+      "name": "内环 · 反旋斜倾星轨环",
+      "kind": "ring",
+      "visible": true,
+      "start_tick": 2,
+      "duration_ticks": 22,
+      "color": "#FFFDF0",
+      "accent": "#FFD468",
+      "glow": 0.94,
+      "keys": [
+        {
+          "at": 0,
+          "scale": 0.26,
+          "alpha": 0.88,
+          "offset": [
+            0,
+            0.65,
+            0
+          ],
+          "spin": 20,
+          "ease": "out"
+        },
+        {
+          "at": 0.42,
+          "scale": 0.96,
+          "alpha": 0.82,
+          "offset": [
+            0,
+            1.15,
+            0
+          ],
+          "spin": -52,
+          "ease": "smooth"
+        },
+        {
+          "at": 1,
+          "scale": 1.18,
+          "alpha": 0,
+          "offset": [
+            0,
+            1.65,
+            0
+          ],
+          "spin": -136,
+          "ease": "linear"
+        }
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "follow": "",
+      "radius": 1.38,
+      "width": 0.085,
+      "rotation": [
+        72,
+        -18,
+        12
+      ],
+      "segments": 64,
+      "fixed": true,
+      "energy": {
+        "FlowSpeed": -2.6,
+        "PulseStrength": 0.36,
+        "PulseSpeed": 3.2,
+        "EdgeSoftness": 0.2,
+        "forbidden_hex_FlowHighlight": 1.35,
+        "forbidden_hex_FlowHighlightScale": 9,
+        "forbidden_hex_FlowHighlightWidth": 0.1,
+        "forbidden_hex_EnergyTextureMix": 0.7
+      }
+    },
+    {
+      "id": "celestial_rays_burst",
+      "name": "圣芒 · 十六束立体圣光放射",
+      "kind": "burst",
+      "visible": true,
+      "start_tick": 0,
+      "duration_ticks": 15,
+      "color": "#FFF8DE",
+      "accent": "#FFD870",
+      "glow": 0.94,
+      "keys": [
+        {
+          "at": 0,
+          "scale": 0.2,
+          "alpha": 0.96,
+          "offset": [
+            0,
+            0.65,
+            0
+          ],
+          "spin": 0,
+          "ease": "out"
+        },
+        {
+          "at": 0.35,
+          "scale": 1,
+          "alpha": 0.84,
+          "offset": [
+            0,
+            0.85,
+            0
+          ],
+          "spin": 24,
+          "ease": "smooth"
+        },
+        {
+          "at": 1,
+          "scale": 1.28,
+          "alpha": 0,
+          "offset": [
+            0,
+            1.05,
+            0
+          ],
+          "spin": 56,
+          "ease": "linear"
+        }
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "follow": "",
+      "count": 16,
+      "reach": 2.35,
+      "width": 0.062
+    },
+    {
+      "id": "ascending_feathers_emitter",
+      "name": "余迹 · 盘旋升腾金羽微粒",
+      "kind": "emitter",
+      "visible": true,
+      "start_tick": 0,
+      "duration_ticks": 28,
+      "color": "#FFF0B8",
+      "accent": "#FFFFFF",
+      "glow": 0.88,
+      "keys": [
+        {
+          "at": 0,
+          "scale": 1,
+          "alpha": 1,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 0,
+          "ease": "smooth"
+        },
+        {
+          "at": 1,
+          "scale": 0.9,
+          "alpha": 0.85,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 52,
+          "ease": "smooth"
+        }
+      ],
+      "position": [
+        0,
+        0.16,
+        0
+      ],
+      "follow": "",
+      "rate": 0.8,
+      "lifetime": 22,
+      "velocity": [
+        0,
+        0.16,
+        0
+      ],
+      "spread": 0.14,
+      "gravity": -0.006,
+      "swirl": 24,
+      "radius": 0.078,
+      "sprite": "petal_sprite",
+      "stretch": 0.95,
+      "emission": {
+        "emission_mode": "exact",
+        "initial_remainder": 0,
+        "seed": 8317,
+        "emitters": 1,
+        "bursts": [
+          {
+            "tick": 0,
+            "count": 18
+          },
+          {
+            "tick": 4,
+            "count": 8
+          }
+        ],
+        "quota_per_tick": null
+      },
+      "shape": "ring",
+      "extent": 1.45,
+      "cone": 0,
+      "drag": 0.04,
+      "end_size": 0.18,
+      "fade": 0.48,
+      "tint_end": 0.9
+    }
+  ]
+}

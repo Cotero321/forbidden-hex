@@ -54,6 +54,7 @@ final class AncientHealingFieldVisual implements AncientFxDirector.GraphEffect {
         if (age >= HEAL_TICKS) return false;
         if (!emitted && target(level) instanceof LivingEntity living) {
             emitted = true;
+            if (AncientDeclarativeFx.hasAsset(AncientDeclarativeFx.FX_BLESSING_BLOOM)) return true;
             if (age <= 3 && ClientVisualBudget.detailScale(level, living.position()) > .5f) {
                 Vec3 feet = living.position();
                 double side = living.getBbWidth() * .62;

@@ -82,6 +82,7 @@ final class AncientDisintegrationVisual implements AncientFxDirector.GraphEffect
         if (now != pulse.worldTick()) return true;
         Vec3 point = pulse.b();
         float detail = ClientVisualBudget.detailScale(level, point);
+        if (AncientDeclarativeFx.hasAsset(AncientDeclarativeFx.FX_ABYSSAL_VERDICT)) return true;
         if ((pulse.flags() & 1) != 0) {
             int count = detail <= .5f ? 0 : detail < 1 ? 2 : 4;
             if (count > 0) {

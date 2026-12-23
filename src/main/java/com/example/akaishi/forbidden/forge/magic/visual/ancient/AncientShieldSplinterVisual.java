@@ -57,6 +57,7 @@ final class AncientShieldSplinterVisual implements AncientFxDirector.GraphEffect
         long now = level.getGameTime();
         if (now == event.worldTick() && particleTick != now && Math.round(event.p0()) >= 2) {
             particleTick = now;
+            if (AncientDeclarativeFx.hasAsset(AncientDeclarativeFx.FX_SEVER_EROSION)) return now - event.worldTick() < LIFE;
             float detail = ClientVisualBudget.detailScale(level, event.b());
             int count = detail <= .5f ? 0 : detail <= .72f ? 3 : 6;
             Random random = new Random(now ^ event.instance());

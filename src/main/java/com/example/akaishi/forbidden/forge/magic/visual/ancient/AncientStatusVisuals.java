@@ -1,6 +1,8 @@
 package com.example.akaishi.forbidden.forge.magic.visual.ancient;
 
 import com.example.akaishi.forbidden.visual.api.client.ClientVisualBudget;
+import com.example.akaishi.forbidden.visual.api.client.effect.VisualEffectAssets;
+import com.example.akaishi.forbidden.visual.api.client.effect.VisualEffectPlayer;
 import com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry;
 import com.example.akaishi.forbidden.magic.ancient.AncientSpell;
 import com.example.akaishi.forbidden.magic.ancient.AncientSpellFx;
@@ -23,6 +25,8 @@ import com.example.akaishi.forbidden.visual.api.client.FxAnchor;
 public final class AncientStatusVisuals implements AncientFxDirector.GraphEffect {
     private static final Vec3 UP = new Vec3(0, 1, 0);
     private static final int IMPERIUS_INK = 0x7A6FE8;
+    private static final net.minecraft.resources.ResourceLocation FX_DARK_DISSIPATE =
+            net.minecraft.resources.ResourceLocation.tryBuild("forbidden_hex", "word_cast_fizzle");
     private static boolean registered;
     private AncientSpellFx event;
     private long birth, expiry, stop = Long.MAX_VALUE;
@@ -73,20 +77,24 @@ public final class AncientStatusVisuals implements AncientFxDirector.GraphEffect
         color = MagicInkTable.get(packet.spell().ink()).rgb();
         int remaining = payload();
         expiry = now + Math.max(1, Math.min(remaining, leased(packet) ? 17 : 240));
-        if (fresh && packet.phase() == Phase.BEGIN && packet.spell() == AncientSpell.DISARM) sparks(level, packet.b().add(0, .9, 0), 3);
-        if (fresh && packet.phase() == Phase.BEGIN && packet.spell() == AncientSpell.SOUL_ANCHOR)
+        if (fresh && packet.phase() == Phase.BEGIN && packet.spell() == AncientSpell.DISARM
+                && !AncientDeclarativeFx.hasAsset(AncientDeclarativeFx.FX_SEVER_EROSION))
+            sparks(level, packet.b().add(0, .9, 0), 3);
+        if (fresh && packet.phase() == Phase.BEGIN && packet.spell() == AncientSpell.SOUL_ANCHOR
+                && !AncientDeclarativeFx.hasAsset(AncientDeclarativeFx.FX_ARM_SIGIL))
             sparks(level, packet.b().add(0, .32, 0), 4);
         if (fresh && packet.phase() == Phase.RESIST) {
             if (packet.spell() == AncientSpell.VEX_SUMMON) mist(level, packet.b(), 8, true);
             else sparks(level, packet.a(), 4);
         }
-        if (fresh && packet.phase() == Phase.BEGIN && packet.spell() == AncientSpell.FRENZY_WAVE)
+        if (fresh && packet.phase() == Phase.BEGIN && packet.spell() == AncientSpell.FRENZY_WAVE
+                && !AncientDeclarativeFx.hasAsset(AncientDeclarativeFx.FX_SEVER_EROSION))
             mist(level, packet.b(), 3, false);
         if (fresh && packet.phase() == Phase.HIT) {
             int count = switch (packet.spell()) {
-                case UNDEAD_BANE -> 4;
-                case ARTHROPOD_BANE -> 3;
-                case COUNTER_SIGIL -> 5;
+                case UNDEAD_BANE -> AncientDeclarativeFx.hasAsset(AncientDeclarativeFx.FX_IMPACT_BLOOM) ? 0 : 4;
+                case ARTHROPOD_BANE -> AncientDeclarativeFx.hasAsset(AncientDeclarativeFx.FX_IMPACT_BLOOM) ? 0 : 3;
+                case COUNTER_SIGIL -> AncientDeclarativeFx.hasAsset(AncientDeclarativeFx.FX_BARRIER_RIPPLE) ? 0 : 5;
                 default -> 0;
             };
             sparks(level, packet.b(), count);
@@ -115,13 +123,19 @@ public final class AncientStatusVisuals implements AncientFxDirector.GraphEffect
 
     private static void mist(ClientLevel level, Vec3 at, int count, boolean dark) {
         if (ClientVisualBudget.detailScale(level, at) <= .5f) return;
+        if (dark && count > 1 && FX_DARK_DISSIPATE != null && VisualEffectAssets.get(FX_DARK_DISSIPATE).isPresent()) {
+            float scale = count >= 7 ? 0.64f : 0.52f;
+            VisualEffectPlayer.play(FX_DARK_DISSIPATE, at,
+                    VisualEffectPlayer.Params.optical(0x361A46, 0x704C82, scale, 0.72f, null, 0, 0f));
+            return;
+        }
         var dust = new net.minecraft.core.particles.DustParticleOptions(dark ? new org.joml.Vector3f(.20f, .09f, .25f)
                 : new org.joml.Vector3f(.67f, .19f, .56f), dark ? .7f : .5f);
         for (int index = 0; index < count; index++) {
             if (!AkaishiMagicParticles.allowLocal(level, at.x, at.y, at.z)) break;
             double angle = index * 2.4 + level.getGameTime() * .23;
             double dx = Math.cos(angle) * .09, dz = Math.sin(angle) * .09;
-            level.addParticle(dark && count > 1 ? net.minecraft.core.particles.ParticleTypes.SMOKE : dust,
+            level.addParticle(dust,
                     at.x + dx, at.y + .04 * (index % 3), at.z + dz, dx * .4, dark && count == 1 ? -.06 : .045, dz * .4);
         }
     }
@@ -135,12 +149,18 @@ public final class AncientStatusVisuals implements AncientFxDirector.GraphEffect
         if (ClientVisualBudget.detailScale(level, cross) <= .5f) return;
         if (!target.isAlive() || target.isDeadOrDying()) {
             Vec3 head = feet.add(0, height, 0);
-            for (int index = 0; index < 3; index++) {
-                if (!AkaishiMagicParticles.allowLocal(level, head.x, head.y, head.z)) break;
-                double angle = index * 2.1 + event.instance();
-                level.addParticle(net.minecraft.core.particles.ParticleTypes.SMOKE,
-                        head.x + .1 * Math.cos(angle), head.y + .05 * index,
-                        head.z + .1 * Math.sin(angle), .02 * Math.cos(angle), .04, .02 * Math.sin(angle));
+            if (FX_DARK_DISSIPATE != null && VisualEffectAssets.get(FX_DARK_DISSIPATE).isPresent()) {
+                VisualEffectPlayer.play(FX_DARK_DISSIPATE, head,
+                        VisualEffectPlayer.Params.optical(0x3B2058, 0x8A76C2, 0.44f, 0.66f, null, 0, 0f));
+            } else {
+                var ash = new net.minecraft.core.particles.DustParticleOptions(new org.joml.Vector3f(.22f, .14f, .30f), .65f);
+                for (int index = 0; index < 3; index++) {
+                    if (!AkaishiMagicParticles.allowLocal(level, head.x, head.y, head.z)) break;
+                    double angle = index * 2.1 + event.instance();
+                    level.addParticle(ash,
+                            head.x + .1 * Math.cos(angle), head.y + .05 * index,
+                            head.z + .1 * Math.sin(angle), .02 * Math.cos(angle), .04, .02 * Math.sin(angle));
+                }
             }
             return;
         }

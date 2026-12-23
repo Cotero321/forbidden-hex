@@ -14,6 +14,7 @@ final class AncientLifeParticles {
     private AncientLifeParticles() { }
 
     static void emit(ClientLevel level, AncientSpellFx packet) {
+        if (AncientDeclarativeFx.hasAsset(AncientDeclarativeFx.FX_BLESSING_BLOOM)) return;
         float detail = ClientVisualBudget.detailScale(level, packet.a());
         if (detail <= .5f) return;
         LivingEntity target = level.getEntity(packet.targetId()) instanceof LivingEntity living ? living : null;

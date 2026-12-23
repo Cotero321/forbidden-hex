@@ -99,6 +99,7 @@ public final class AncientTerrainVisual implements AncientFxDirector.GraphEffect
     private void tickLight(ClientLevel level, long now) {
         lastShoulder = shoulder(level, 1);
         if (lastShoulder == null) return;
+        if (AncientDeclarativeFx.hasAsset(AncientDeclarativeFx.FX_CAST_BLOOM)) return;
         float detail = ClientVisualBudget.detailScale(level, lastShoulder);
         long age = now - born;
         if (detail <= .5f || age % (detail > .72f ? 10 : 20) != 0) return;

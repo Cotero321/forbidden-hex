@@ -68,6 +68,7 @@ final class AncientFlameBreathVisual implements AncientFxDirector.GraphEffect {
         long age = now - hit.worldTick() - (int)hit.p0();
         if (!sparks && age >= 0 && age < HIT_TICKS) {
             sparks = true;
+            if (AncientDeclarativeFx.hasAsset(AncientDeclarativeFx.FX_IMPACT_BLOOM)) return age < HIT_TICKS;
             Vec3 point = hit.b();
             if (ClientVisualBudget.detailScale(level, point) > .5f) {
                 Vec3 recoil = hit.a().subtract(point).normalize().scale(.036);

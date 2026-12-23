@@ -86,6 +86,16 @@ public final class GeometryPass {
                 && ClientVisualShaders.streamAvailable(material.shader());
     }
 
+    /** True when {@link #tryEffect} can draw this (material, texture) pair via either shader or vanilla fallback. */
+    public static boolean canDrawEffect(ResourceLocation id, ResourceLocation texture) {
+        var base = VisualMaterials.get(id);
+        if (VisualLibrary.settings().forceVanillaRendering()
+                || !ClientVisualShaders.streamAvailable(base.shader())) {
+            return canDrawVanilla(base, texture);
+        }
+        return true;
+    }
+
     public static void drawEnergy(VisualRenderGraph.PassContext<VisualPipelineFrame> pass,
                                   ResourceLocation id, ResourceLocation texture, Consumer<Writer> emit) {
         RenderSystem.assertOnRenderThread();

@@ -91,8 +91,9 @@ final class AncientArcaneStormVisual implements AncientFxDirector.GraphEffect {
         return true;
     }
 
-    /** 脉冲粒子：与第01轮前相同（4 颗，细节 ≤ .72 减半，≤ .5 无）。 */
+    /** 脉冲粒子：UE5 涡旋大片已加载时交由声明式发射器接管，资源包缺失时自动回退。 */
     private void burst(ClientLevel level, long now) {
+        if (AncientDeclarativeFx.hasAsset(AncientDeclarativeFx.FX_VORTEX_TEMPEST)) return;
         Vec3 at = event.a();
         float detail = ClientVisualBudget.detailScale(level, at);
         if (detail <= .5f) return;

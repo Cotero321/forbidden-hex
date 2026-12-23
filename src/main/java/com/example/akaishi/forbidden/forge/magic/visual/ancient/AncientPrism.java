@@ -17,7 +17,7 @@ public enum AncientPrism {
     GALE(0), CROOK(1), RIME(2), SABRE(3), SPRIG(4), AEGIS(5), LID(6), FLAME(7),
     LINK(8), BARB(9), STONE(10), FORKED(11), CURL(12), FAULT(13), LATCH(14), SUN(15);
 
-    static final ResourceLocation TEXTURE =
+    public static final ResourceLocation TEXTURE =
             ResourceLocation.fromNamespaceAndPath("forbidden_hex", "textures/magic/ancient_prism.png");
     private final float u0, v0, u1, v1;
 

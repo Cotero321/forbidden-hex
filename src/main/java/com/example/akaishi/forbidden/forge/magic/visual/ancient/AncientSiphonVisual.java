@@ -68,8 +68,10 @@ final class AncientSiphonVisual implements AncientFxDirector.GraphEffect {
         NodeCapture node = new NodeCapture();
         pass.facets(out -> render(level, frame, out, node));
         if (node.ready) {
-            SpellLightNodes.paint(pass.context(), SpellLightNodes.Style.NODE, frame.poseStack(),
-                    node.offset, frame.camera().rotation(), node.size, .72f, node.alpha, SIPHON);
+            var style = SpellLightNodes.Style.NODE;
+            pass.material(style.material(), style.texture(), out ->
+                    SpellLightNodes.emit(out, frame.poseStack(),
+                            node.offset, frame.camera().rotation(), node.size, .72f, node.alpha, SIPHON));
         }
     }
 

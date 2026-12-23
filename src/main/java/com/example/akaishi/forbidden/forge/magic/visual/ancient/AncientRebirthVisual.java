@@ -90,6 +90,7 @@ final class AncientRebirthVisual implements AncientFxDirector.GraphEffect {
         if (trigger) {
             if (!burst && now >= packet.worldTick()) {
                 burst = true;
+                if (AncientDeclarativeFx.hasAsset(AncientDeclarativeFx.FX_SOLAR_JUDGEMENT)) return true;
                 int count = detail <= .5f ? 0 : detail < 1 ? 4 : 8;
                 int rgb = AkaishiMagicParticles.photonRgb(mix(ink, GOLD, .5f));
                 for (int index = 0; index < count; index++) {

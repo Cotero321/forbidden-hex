@@ -61,8 +61,9 @@ final class AncientSelfBurstVisual implements AncientFxDirector.GraphEffect {
         return true;
     }
 
-    /** 余烬：与第01轮前相同（16 颗，细节 ≤ .72 减半，≤ .5 无）。 */
+    /** 余烬：UE5 天陨地裂大片已加载时由声明式火星发射器接管，缺失时回退原粒子。 */
     private void embers(ClientLevel level, long now) {
+        if (AncientDeclarativeFx.hasAsset(AncientDeclarativeFx.FX_METEOR_CATACLYSM)) return;
         Vec3 at = event.a();
         float detail = ClientVisualBudget.detailScale(level, at);
         if (detail <= .5f) return;

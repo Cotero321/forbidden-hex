@@ -93,8 +93,9 @@ final class AncientGreaterHealVisual implements AncientFxDirector.GraphEffect {
         }
     }
 
-    /** 完成瞬间阵心向上的一束光点。 */
+    /** 完成瞬间阵心向上的一束光点：UE5 曜阳裁决大片已加载时交由声明式层接管。 */
     private void release(ClientLevel level) {
+        if (AncientDeclarativeFx.hasAsset(AncientDeclarativeFx.FX_SOLAR_JUDGEMENT)) return;
         float detail = ClientVisualBudget.detailScale(level, anchor);
         if (detail <= .5f) return;
         int count = detail > .72f ? 10 : 5;

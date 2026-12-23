@@ -145,7 +145,9 @@ public final class AncientMissileVisual implements AncientFxDirector.GraphEffect
         if (terminal(event) || now < event.worldTick() || now - event.worldTick() > 1 || lastSample == event.worldTick()) return true;
         lastSample = event.worldTick();
         float detail = ClientVisualBudget.detailScale(level, end);
-        if (detail > .5f && (detail > .72f || ((now ^ event.instance()) & 1) == 0) && now - born >= 3) {
+        if (detail > .5f && (detail > .72f || ((now ^ event.instance()) & 1) == 0) && now - born >= 3
+                && !com.example.akaishi.forbidden.forge.magic.visual.ancient.AncientDeclarativeFx.hasAsset(
+                        com.example.akaishi.forbidden.forge.magic.visual.ancient.AncientDeclarativeFx.FX_IMPACT_BLOOM)) {
             AkaishiMagicParticles.trail(level, MagicSource.DARK, AncientSpell.HOMING_MISSILES.ink(),
                     SpellCarrierForm.ORB, INK, end.x, end.y, end.z, 1, 0);
         }

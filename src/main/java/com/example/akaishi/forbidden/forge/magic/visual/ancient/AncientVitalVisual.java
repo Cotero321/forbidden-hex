@@ -31,6 +31,8 @@ final class AncientVitalVisual implements AncientFxDirector.GraphEffect {
         if (age >= packet.p0()) return false;
         if (emitted || age < 0 || age > 2 || packet.phase() != AncientSpellFx.Phase.HIT || packet.spell() == OATH) return true;
         emitted = true;
+        if (packet.spell() == AncientSpell.GREATER_HEAL
+                && AncientDeclarativeFx.hasAsset(AncientDeclarativeFx.FX_BLESSING_BLOOM)) return true;
         float detail = ClientVisualBudget.detailScale(level, packet.a());
         if (detail <= .5f) return true;
         LivingEntity target = level.getEntity(packet.targetId()) instanceof LivingEntity living ? living : null;

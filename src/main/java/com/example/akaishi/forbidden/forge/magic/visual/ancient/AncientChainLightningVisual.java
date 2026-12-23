@@ -104,7 +104,7 @@ final class AncientChainLightningVisual implements AncientFxDirector.GraphEffect
         Vec3[] visible = new Vec3[shown + 1];
         System.arraycopy(bolt, 0, visible, 0, shown + 1);
         if (strike < 1) visible[shown] = bolt[shown - 1].lerp(bolt[shown], segments * strike - (shown - 1));
-        java.util.function.Consumer<com.example.akaishi.forbidden.visual.api.client.pipeline.GeometryPass.Writer> drawBolt = out -> {
+        java.util.function.Consumer<EnergyGeometry.Sink> drawBolt = out -> {
             stroke(out, view, camera, visible, .14f, .9f * fade, ink);
 
             if (detail > .5f && strike >= 1) {

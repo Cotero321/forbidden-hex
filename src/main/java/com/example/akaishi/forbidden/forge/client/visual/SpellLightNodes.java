@@ -43,6 +43,9 @@ public final class SpellLightNodes {
             this.material = material;
             this.texture = texture;
         }
+
+        public ResourceLocation material() { return material; }
+        public ResourceLocation texture() { return texture; }
     }
 
     private record Key(Object owner, Style style) { }
@@ -129,10 +132,16 @@ public final class SpellLightNodes {
     public static void paint(VisualRenderGraph.PassContext<VisualPipelineFrame> pass, Style style, PoseStack pose,
                              Vec3 offset, Quaternionf facing, float size, float aspect, float alpha, int rgb) {
         if (pass == null || alpha <= .003f || size <= 0) return;
+        GeometryPass.tryEffect(pass, style.material, style.texture, Map.of(), false,
+                writer -> emit(writer, pose, offset, facing, size, aspect, alpha, rgb));
+    }
+
+    public static void emit(EnergyGeometry.Sink writer, PoseStack pose,
+                            Vec3 offset, Quaternionf facing, float size, float aspect, float alpha, int rgb) {
+        if (writer == null || alpha <= .003f || size <= 0) return;
         var matrix = new Matrix4f(pose.last().pose())
                 .translate((float) offset.x, (float) offset.y, (float) offset.z).rotate(facing).scale(1f, aspect, 1f);
-        GeometryPass.tryEffect(pass, style.material, style.texture, Map.of(), false,
-                writer -> EnergyGeometry.texturedQuad(writer, matrix, size, alpha,
-                        (rgb >> 16 & 255) / 255f, (rgb >> 8 & 255) / 255f, (rgb & 255) / 255f));
+        EnergyGeometry.texturedQuad(writer, matrix, size, alpha,
+                (rgb >> 16 & 255) / 255f, (rgb >> 8 & 255) / 255f, (rgb & 255) / 255f);
     }
 }
