@@ -1,7 +1,6 @@
 package com.example.akaishi.forbidden.sanity.shadow;
 
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
+import com.example.akaishi.forbidden.sound.AkaishiForbiddenSounds;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.projectile.WitherSkull;
@@ -59,7 +58,7 @@ public class ShadowBolt extends WitherSkull {
                 var impact = result.getLocation();
                 com.example.akaishi.forbidden.sound.composer.ModSoundRouter.broadcast(level(),
                         com.example.akaishi.forbidden.sound.composer.EntityCombatAudioComposer.hostileSkill(
-                                SoundEvents.PLAYER_ATTACK_WEAK, impact, 0.6F, 0.85F, false));
+                                AkaishiForbiddenSounds.ENTITY_SHADOW_BOLT.get(), impact, 0.68F, 0.86F, false));
             }
             this.discard();
         }

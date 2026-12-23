@@ -1,5 +1,8 @@
 package com.example.akaishi.forbidden.altar;
 
+import com.example.akaishi.forbidden.sound.AkaishiForbiddenSounds;
+import com.example.akaishi.forbidden.sound.composer.ModSoundRouter;
+import com.example.akaishi.forbidden.sound.composer.WorldAndUiAudioComposer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -85,6 +88,10 @@ public final class SourceAltarStructure {
                     .setValue(SourceAltarBlock.FACING, chosen.facing()).setValue(SourceAltarBlock.PART, i), 3);
             if (level.getBlockEntity(member) instanceof SourceAltarBlockEntity altar) altar.structureChanged();
         }
-        if (level instanceof ServerLevel server) SourceEnergyNetwork.add(server, chosen.origin());
+        if (level instanceof ServerLevel server) {
+            SourceEnergyNetwork.add(server, chosen.origin());
+            ModSoundRouter.broadcast(server, WorldAndUiAudioComposer.ritualCue(
+                    AkaishiForbiddenSounds.ALTAR_SOURCE_ALTAR_FORM.get(), chosen.origin(), 0.78F, 1.0F, false));
+        }
     }
 }

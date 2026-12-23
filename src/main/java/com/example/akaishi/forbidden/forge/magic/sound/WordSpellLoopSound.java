@@ -118,7 +118,8 @@ final class WordSpellLoopSound extends AbstractTickableSoundInstance {
 
     private void updateEnvelope() {
         float fadeInFactor = fadeInTicks <= 0 ? 1.0f : Math.min(1.0f, 0.15f + 0.85f * (age / (float) fadeInTicks));
-        volume = gain() * fadeInFactor;
+        float duckGain = SpellSoundHandler.INSTANCE.ambientDuckGain();
+        volume = gain() * fadeInFactor * (0.35f + 0.65f * duckGain);
         if (rampTicks > 0 && targetPitch != startPitch) {
             float progress = Math.min(1.0f, age / (float) rampTicks);
             pitch = clampPitch(startPitch + (targetPitch - startPitch) * progress);

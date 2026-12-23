@@ -6,6 +6,7 @@ import com.example.akaishi.forbidden.magic.rework.ReworkFxDescriptor;
 import com.example.akaishi.forbidden.magic.rework.ReworkWordCatalog;
 import com.example.akaishi.forbidden.magic.table.MagicIds;
 import com.example.akaishi.forbidden.sound.AkaishiForbiddenSounds;
+import com.example.akaishi.forbidden.sound.InkTextureSoundCatalog;
 import com.example.akaishi.forbidden.sound.WordSoundCatalog;
 import com.example.akaishi.forbidden.sound.composer.AncientSpellAudioComposer;
 import com.example.akaishi.forbidden.sound.composer.BossAudioComposer;
@@ -103,9 +104,10 @@ public final class WordSoundGameTests {
         Vec3 pos = Vec3.ZERO;
         var commitHeavy = WordSpellAudioComposer.composeCast(new ReworkCastFx(session, 1, ReworkCastFx.Phase.COMMIT,
                 10L, 1, InteractionHand.MAIN_HAND, pos, pos, -1, 0, 1f, 0, (short) 0), abyssHeavy);
-        helper.assertTrue(commitHeavy.plan().size() == 2, "COMMIT should emit release + delivery layers");
+        helper.assertTrue(commitHeavy.plan().size() == 3, "COMMIT should emit release + delivery + L2 ink texture layers");
         helper.assertTrue(commitHeavy.plan().layers().get(0).delayTicks() == 0, "release layer starts immediately");
         helper.assertTrue(commitHeavy.plan().layers().get(1).delayTicks() >= 2, "heavy + abyss delivery should stagger >= 2 ticks");
+        helper.assertTrue(commitHeavy.plan().layers().get(2).eventId().equals("spell.ink.yuan"), "L2 texture should match yuan ink");
 
         var hitHeavy = WordSpellAudioComposer.composeCast(new ReworkCastFx(session, 2, ReworkCastFx.Phase.HIT,
                 12L, 1, InteractionHand.MAIN_HAND, pos, pos, 2, 0, 1f, 0, (short) 0), abyssHeavy);
@@ -125,7 +127,8 @@ public final class WordSoundGameTests {
                         ReworkWordCatalog.WordKey.STEADY));
         var hitReachBreach = WordSpellAudioComposer.composeCast(new ReworkCastFx(session, 4, ReworkCastFx.Phase.HIT,
                 14L, 1, InteractionHand.MAIN_HAND, pos, pos, 2, 0, 1f, 0, (short) 0), reachBreachSteady);
-        helper.assertTrue(hitReachBreach.plan().size() == 2, "BREACH should append a delayed crisp accent layer");
+        helper.assertTrue(hitReachBreach.plan().size() == 3, "BREACH should emit strike + L2 ink texture + crisp accent layer");
+        helper.assertTrue(InkTextureSoundCatalog.inspect().isEmpty(), InkTextureSoundCatalog.inspect().toString());
         helper.assertTrue(hitReachBreach.plan().layers().get(0).maxDistance() >= 39.99f,
                 "REACH modifier must expand maxDistance to >= 40 blocks");
         helper.assertTrue(hitReachBreach.plan().layers().get(0).pitchJitter() < InkAcousticProfile.of(MagicIds.Ink.HUN).pitchJitter() * 0.6f,
@@ -149,7 +152,7 @@ public final class WordSoundGameTests {
             helper.assertTrue(mixStream != null, "Missing packaged audio/word_mix.json");
             String packagedJson = new String(mixStream.readAllBytes(), StandardCharsets.UTF_8);
             var loadRes = WordAudioMixConfig.reloadFromJson(packagedJson);
-            helper.assertTrue(loadRes.ok() && loadRes.inkOverrides() == 11 && loadRes.modifierOverrides() >= 20,
+            helper.assertTrue(loadRes.ok() && loadRes.inkOverrides() == 11 && loadRes.sourceOverrides() == 4 && loadRes.modifierOverrides() >= 30,
                     "Packaged word_mix.json must load cleanly: " + loadRes);
             // Test L2 texture override: active on normal cast, suppressed on RESTRAIN
             String overrideJson = "{\"schema\":1,\"inks\":{\"yuan\":{\"texture_sound\":\"spell.word.press\"}}}";

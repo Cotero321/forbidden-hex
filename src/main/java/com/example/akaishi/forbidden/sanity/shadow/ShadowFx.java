@@ -1,11 +1,10 @@
 package com.example.akaishi.forbidden.sanity.shadow;
 
+import com.example.akaishi.forbidden.sound.AkaishiForbiddenSounds;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -29,7 +28,7 @@ final class ShadowFx {
     /** 出现：从边缘/背后"浮现" */
     static void appear(ShadowEntity shadow) {
         burst(shadow, ParticleTypes.SOUL, APPEAR_PARTICLES, 0.25D);
-        play(shadow, SoundEvents.ENDERMAN_TELEPORT, 0.5F, 1.4F);
+        play(shadow, AkaishiForbiddenSounds.ENTITY_SHADOW_BLINK.get(), 0.55F, 1.12F);
     }
 
     /** 受击反馈：被"打散"的一瞬 */
@@ -40,7 +39,7 @@ final class ShadowFx {
     /** 消散 / 瞬移前的消失 */
     static void vanish(ShadowEntity shadow) {
         burst(shadow, ParticleTypes.SOUL, VANISH_PARTICLES, 0.35D);
-        play(shadow, SoundEvents.SOUL_ESCAPE, 0.8F, 0.9F);
+        play(shadow, AkaishiForbiddenSounds.ENTITY_SHADOW_VANISH.get(), 0.80F, 0.96F);
     }
 
     /** 瞬移落位：起终两点各来一下，配合 vanish 的消失读成"挪了个位置" */
@@ -49,7 +48,7 @@ final class ShadowFx {
         level.sendParticles(ParticleTypes.SOUL, to.x, to.y + 1.0D, to.z, 8, 0.3D, 0.5D, 0.3D, 0.02D);
         com.example.akaishi.forbidden.sound.composer.ModSoundRouter.broadcast(level,
                 com.example.akaishi.forbidden.sound.composer.EntityCombatAudioComposer.hostileSkill(
-                        SoundEvents.ENDERMAN_TELEPORT, to, 0.6F, 1.2F, false));
+                        AkaishiForbiddenSounds.ENTITY_SHADOW_BLINK.get(), to, 0.65F, 1.04F, true));
     }
 
     private static void burst(ShadowEntity shadow, ParticleOptions particle, int count, double spread) {

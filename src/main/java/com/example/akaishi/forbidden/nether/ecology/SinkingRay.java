@@ -196,4 +196,11 @@ public final class SinkingRay extends PathfinderMob implements GeoEntity {
     }
 
     @Override public AnimatableInstanceCache getAnimatableInstanceCache() { return cache; }
+
+    @Override protected net.minecraft.sounds.SoundEvent getAmbientSound() { return com.example.akaishi.forbidden.sound.AkaishiForbiddenSounds.ENTITY_EMBER_ABYSSAL_AMBIENT.get(); }
+    @Override protected net.minecraft.sounds.SoundEvent getHurtSound(net.minecraft.world.damagesource.DamageSource source) { return com.example.akaishi.forbidden.sound.AkaishiForbiddenSounds.ENTITY_EMBER_ABYSSAL_HURT.get(); }
+    @Override protected net.minecraft.sounds.SoundEvent getDeathSound() { return com.example.akaishi.forbidden.sound.AkaishiForbiddenSounds.ENTITY_EMBER_ABYSSAL_DEATH.get(); }
+    @Override public int getAmbientSoundInterval() { return 180; }
+    @Override public float getVoicePitch() { return super.getVoicePitch() * 1.22F; }
+    @Override protected float getSoundVolume() { return 0.62F; }
 }

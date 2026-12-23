@@ -134,4 +134,10 @@ public final class AshBeetleEntity extends UpperWildAnimal implements GeoEntity 
         }
         @Override public void stop() { getNavigation().stop(); posture(IDLE); food = null; path = null; }
     }
+
+    @Override protected net.minecraft.sounds.SoundEvent getAmbientSound() { return com.example.akaishi.forbidden.sound.AkaishiForbiddenSounds.ENTITY_EMBER_INSECT_AMBIENT.get(); }
+    @Override protected net.minecraft.sounds.SoundEvent getHurtSound(DamageSource source) { return com.example.akaishi.forbidden.sound.AkaishiForbiddenSounds.ENTITY_EMBER_INSECT_HURT.get(); }
+    @Override protected net.minecraft.sounds.SoundEvent getDeathSound() { return com.example.akaishi.forbidden.sound.AkaishiForbiddenSounds.ENTITY_EMBER_INSECT_DEATH.get(); }
+    @Override public float getVoicePitch() { return super.getVoicePitch() * 0.86F; }
+    @Override protected float getSoundVolume() { return 0.50F; }
 }

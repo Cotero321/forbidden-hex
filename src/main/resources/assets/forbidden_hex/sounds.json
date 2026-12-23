@@ -304,6 +304,14 @@
       {
         "name": "forbidden_hex:spell/word/strike",
         "attenuation_distance": 24
+      },
+      {
+        "name": "forbidden_hex:spell/word/strike_v2",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "forbidden_hex:spell/word/strike_v3",
+        "attenuation_distance": 24
       }
     ]
   },
@@ -313,6 +321,14 @@
       {
         "name": "forbidden_hex:spell/word/blast",
         "attenuation_distance": 32
+      },
+      {
+        "name": "forbidden_hex:spell/word/blast_v2",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "forbidden_hex:spell/word/blast_v3",
+        "attenuation_distance": 32
       }
     ]
   },
@@ -321,6 +337,14 @@
     "sounds": [
       {
         "name": "forbidden_hex:spell/word/erode",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "forbidden_hex:spell/word/erode_v2",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "forbidden_hex:spell/word/erode_v3",
         "attenuation_distance": 24
       }
     ]
@@ -366,6 +390,14 @@
     "sounds": [
       {
         "name": "forbidden_hex:spell/word/heal",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "forbidden_hex:spell/word/heal_v2",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "forbidden_hex:spell/word/heal_v3",
         "attenuation_distance": 24
       }
     ]
@@ -511,6 +543,14 @@
       {
         "name": "forbidden_hex:spell/word/project",
         "attenuation_distance": 24
+      },
+      {
+        "name": "forbidden_hex:spell/word/project_v2",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "forbidden_hex:spell/word/project_v3",
+        "attenuation_distance": 24
       }
     ]
   },
@@ -547,6 +587,14 @@
       {
         "name": "forbidden_hex:spell/word/sweep",
         "attenuation_distance": 24
+      },
+      {
+        "name": "forbidden_hex:spell/word/sweep_v2",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "forbidden_hex:spell/word/sweep_v3",
+        "attenuation_distance": 24
       }
     ]
   },
@@ -582,6 +630,14 @@
     "sounds": [
       {
         "name": "forbidden_hex:spell/word/release",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "forbidden_hex:spell/word/release_v2",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "forbidden_hex:spell/word/release_v3",
         "attenuation_distance": 24
       }
     ]
@@ -871,6 +927,14 @@
       {
         "name": "forbidden_hex:spell/word/chain_hop",
         "attenuation_distance": 24
+      },
+      {
+        "name": "forbidden_hex:spell/word/chain_hop_v2",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "forbidden_hex:spell/word/chain_hop_v3",
+        "attenuation_distance": 24
       }
     ]
   },
@@ -897,6 +961,105 @@
     "sounds": [
       {
         "name": "forbidden_hex:spell/word/wave_occluded",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "spell.ink.chi": {
+    "subtitle": "subtitles.forbidden_hex.spell.ink.chi",
+    "sounds": [
+      {
+        "name": "forbidden_hex:spell/ink/chi/texture",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "spell.ink.rang": {
+    "subtitle": "subtitles.forbidden_hex.spell.ink.rang",
+    "sounds": [
+      {
+        "name": "forbidden_hex:spell/ink/rang/texture",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "spell.ink.ju": {
+    "subtitle": "subtitles.forbidden_hex.spell.ink.ju",
+    "sounds": [
+      {
+        "name": "forbidden_hex:spell/ink/ju/texture",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "spell.ink.man": {
+    "subtitle": "subtitles.forbidden_hex.spell.ink.man",
+    "sounds": [
+      {
+        "name": "forbidden_hex:spell/ink/man/texture",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "spell.ink.shi": {
+    "subtitle": "subtitles.forbidden_hex.spell.ink.shi",
+    "sounds": [
+      {
+        "name": "forbidden_hex:spell/ink/shi/texture",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "spell.ink.xu": {
+    "subtitle": "subtitles.forbidden_hex.spell.ink.xu",
+    "sounds": [
+      {
+        "name": "forbidden_hex:spell/ink/xu/texture",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "spell.ink.hun": {
+    "subtitle": "subtitles.forbidden_hex.spell.ink.hun",
+    "sounds": [
+      {
+        "name": "forbidden_hex:spell/ink/hun/texture",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "spell.ink.yuan": {
+    "subtitle": "subtitles.forbidden_hex.spell.ink.yuan",
+    "sounds": [
+      {
+        "name": "forbidden_hex:spell/ink/yuan/texture",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "spell.ink.yao": {
+    "subtitle": "subtitles.forbidden_hex.spell.ink.yao",
+    "sounds": [
+      {
+        "name": "forbidden_hex:spell/ink/yao/texture",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "spell.ink.an": {
+    "subtitle": "subtitles.forbidden_hex.spell.ink.an",
+    "sounds": [
+      {
+        "name": "forbidden_hex:spell/ink/an/texture",
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "spell.ink.xing": {
+    "subtitle": "subtitles.forbidden_hex.spell.ink.xing",
+    "sounds": [
+      {
+        "name": "forbidden_hex:spell/ink/xing/texture",
         "attenuation_distance": 24
       }
     ]
@@ -1184,6 +1347,36 @@
       "forbidden_hex:agaitolos/sfx/defeat_scythe_drop"
     ]
   },
+  "agaitolos.sfx.triple_throw": {
+    "subtitle": "subtitles.forbidden_hex.agaitolos.sfx.triple_throw",
+    "sounds": [
+      "forbidden_hex:agaitolos/sfx/triple_throw"
+    ]
+  },
+  "agaitolos.sfx.bombard_shot": {
+    "subtitle": "subtitles.forbidden_hex.agaitolos.sfx.bombard_shot",
+    "sounds": [
+      "forbidden_hex:agaitolos/sfx/bombard_shot"
+    ]
+  },
+  "agaitolos.sfx.bombard_impact": {
+    "subtitle": "subtitles.forbidden_hex.agaitolos.sfx.bombard_impact",
+    "sounds": [
+      "forbidden_hex:agaitolos/sfx/bombard_impact"
+    ]
+  },
+  "agaitolos.sfx.grab_sweep": {
+    "subtitle": "subtitles.forbidden_hex.agaitolos.sfx.grab_sweep",
+    "sounds": [
+      "forbidden_hex:agaitolos/sfx/grab_sweep"
+    ]
+  },
+  "agaitolos.sfx.grab_smash": {
+    "subtitle": "subtitles.forbidden_hex.agaitolos.sfx.grab_smash",
+    "sounds": [
+      "forbidden_hex:agaitolos/sfx/grab_smash"
+    ]
+  },
   "chimera.music.battle": {
     "sounds": [
       {
@@ -1350,19 +1543,50 @@
   "ancient_spell.soul_prison_execution": {"subtitle": "spell.forbidden_hex.ancient.soul_prison", "sounds": [{"name": "forbidden_hex:ancient_spell/soul_prison_execution", "attenuation_distance": 24}]},
   "ancient_spell.arcane_storm_form": {"subtitle": "spell.forbidden_hex.ancient.arcane_storm", "sounds": [{"name": "forbidden_hex:ancient_spell/arcane_storm_form", "attenuation_distance": 24}]},
   "ancient_spell.arcane_storm_pulse": {"subtitle": "spell.forbidden_hex.ancient.arcane_storm", "sounds": [{"name": "forbidden_hex:ancient_spell/arcane_storm_pulse", "attenuation_distance": 24}]},
-  "ritual.stage_charge": {"subtitle": "subtitles.forbidden_hex.ritual.stage_charge", "sounds": [{"name": "forbidden_hex:ancient_spell/saving_sigil_inscribe", "attenuation_distance": 24}]},
-  "ritual.stage_surge": {"subtitle": "subtitles.forbidden_hex.ritual.stage_surge", "sounds": [{"name": "forbidden_hex:ancient_spell/healing_field_place", "attenuation_distance": 24}]},
-  "ritual.backlash": {"subtitle": "subtitles.forbidden_hex.ritual.backlash", "sounds": [{"name": "forbidden_hex:ancient_spell/counter_sigil_spent", "attenuation_distance": 24}]},
-  "equipment.witch_oven_finish": {"subtitle": "subtitles.forbidden_hex.equipment.witch_oven_finish", "sounds": ["forbidden_hex:equipment/distiller_finish"]},
-  "chimera.sfx.orb_impact": {"subtitle": "subtitles.forbidden_hex.chimera.sfx.orb_impact", "sounds": ["forbidden_hex:chimera/sfx/wolf_bite"]},
-  "agaitolos.sfx.shift_arrive": {"subtitle": "subtitles.forbidden_hex.agaitolos.sfx.shift_arrive", "sounds": ["forbidden_hex:agaitolos/sfx/entrance_step_a"]},
-  "ui.inscription.write": {"subtitle": "subtitles.forbidden_hex.ui.inscription.write", "sounds": [{"name": "forbidden_hex:equipment.manual_crusher_work", "type": "event", "volume": 0.6, "pitch": 1.15}]},
-  "ui.inscription.erase": {"subtitle": "subtitles.forbidden_hex.ui.inscription.erase", "sounds": [{"name": "forbidden_hex:equipment.crusher_finish", "type": "event", "volume": 0.65, "pitch": 1.1}]},
-  "ui.inscription.clear": {"subtitle": "subtitles.forbidden_hex.ui.inscription.clear", "sounds": [{"name": "forbidden_hex:equipment.distiller_finish", "type": "event", "volume": 0.6}]},
-  "ui.inscription.engrave": {"subtitle": "subtitles.forbidden_hex.ui.inscription.engrave", "sounds": [{"name": "forbidden_hex:ritual.stage_surge", "type": "event", "volume": 0.3, "pitch": 1.1}]},
-  "ui.inscription.reopen": {"subtitle": "subtitles.forbidden_hex.ui.inscription.reopen", "sounds": [{"name": "forbidden_hex:ritual.stage_charge", "type": "event", "volume": 0.7, "pitch": 0.9}]},
-  "ui.wand.socket": {"subtitle": "subtitles.forbidden_hex.ui.wand.socket", "sounds": [{"name": "forbidden_hex:equipment.activation_infuser_start", "type": "event", "volume": 0.55, "pitch": 1.2}]},
-  "ui.wand.swap": {"subtitle": "subtitles.forbidden_hex.ui.wand.swap", "sounds": [{"name": "forbidden_hex:equipment.activation_infuser_finish", "type": "event", "volume": 0.6, "pitch": 1.15}]},
-  "ui.wand.unsocket": {"subtitle": "subtitles.forbidden_hex.ui.wand.unsocket", "sounds": [{"name": "forbidden_hex:equipment.source_distiller_start", "type": "event", "volume": 0.5, "pitch": 0.8}]},
-  "ui.word.reject": {"subtitle": "subtitles.forbidden_hex.ui.word.reject", "sounds": [{"name": "forbidden_hex:ritual.backlash", "type": "event", "volume": 0.75, "pitch": 0.65}]}
+  "ritual.stage_charge": {"subtitle": "subtitles.forbidden_hex.ritual.stage_charge", "sounds": [{"name": "forbidden_hex:ritual/stage_charge", "attenuation_distance": 24}]},
+  "ritual.stage_surge": {"subtitle": "subtitles.forbidden_hex.ritual.stage_surge", "sounds": [{"name": "forbidden_hex:ritual/stage_surge", "attenuation_distance": 24}]},
+  "ritual.backlash": {"subtitle": "subtitles.forbidden_hex.ritual.backlash", "sounds": [{"name": "forbidden_hex:ritual/backlash", "attenuation_distance": 24}]},
+  "equipment.witch_oven_finish": {"subtitle": "subtitles.forbidden_hex.equipment.witch_oven_finish", "sounds": ["forbidden_hex:equipment/witch_oven_finish"]},
+  "equipment.chimera_furnace_process": {"subtitle": "subtitles.forbidden_hex.equipment.chimera_furnace_process", "sounds": ["forbidden_hex:equipment/chimera_furnace_process"]},
+  "equipment.chimera_furnace_fail": {"subtitle": "subtitles.forbidden_hex.equipment.chimera_furnace_fail", "sounds": ["forbidden_hex:equipment/chimera_furnace_fail"]},
+  "chimera.sfx.orb_impact": {"subtitle": "subtitles.forbidden_hex.chimera.sfx.orb_impact", "sounds": ["forbidden_hex:chimera/sfx/orb_impact"]},
+  "agaitolos.sfx.shift_arrive": {"subtitle": "subtitles.forbidden_hex.agaitolos.sfx.shift_arrive", "sounds": ["forbidden_hex:agaitolos/sfx/shift_arrive"]},
+  "entity.shadow.hurt": {"subtitle": "subtitles.forbidden_hex.entity.shadow.hurt", "sounds": ["forbidden_hex:entity/shadow/hurt"]},
+  "entity.shadow.attack": {"subtitle": "subtitles.forbidden_hex.entity.shadow.attack", "sounds": ["forbidden_hex:entity/shadow/attack"]},
+  "entity.shadow.bolt": {"subtitle": "subtitles.forbidden_hex.entity.shadow.bolt", "sounds": ["forbidden_hex:entity/shadow/bolt"]},
+  "entity.shadow.blink": {"subtitle": "subtitles.forbidden_hex.entity.shadow.blink", "sounds": ["forbidden_hex:entity/shadow/blink"]},
+  "entity.shadow.vanish": {"subtitle": "subtitles.forbidden_hex.entity.shadow.vanish", "sounds": ["forbidden_hex:entity/shadow/vanish"]},
+  "altar.offering_place": {"subtitle": "subtitles.forbidden_hex.altar.offering_place", "sounds": ["forbidden_hex:altar/offering_place"]},
+  "altar.offering_take": {"subtitle": "subtitles.forbidden_hex.altar.offering_take", "sounds": ["forbidden_hex:altar/offering_take"]},
+  "altar.source_altar_form": {"subtitle": "subtitles.forbidden_hex.altar.source_altar_form", "sounds": [{"name": "forbidden_hex:altar/source_altar_form", "attenuation_distance": 24}]},
+  "ui.inscription.write": {"subtitle": "subtitles.forbidden_hex.ui.inscription.write", "sounds": ["forbidden_hex:ui/inscription_write"]},
+  "ui.inscription.erase": {"subtitle": "subtitles.forbidden_hex.ui.inscription.erase", "sounds": ["forbidden_hex:ui/inscription_erase"]},
+  "ui.inscription.clear": {"subtitle": "subtitles.forbidden_hex.ui.inscription.clear", "sounds": ["forbidden_hex:ui/inscription_clear"]},
+  "ui.inscription.engrave": {"subtitle": "subtitles.forbidden_hex.ui.inscription.engrave", "sounds": ["forbidden_hex:ui/inscription_engrave"]},
+  "ui.inscription.reopen": {"subtitle": "subtitles.forbidden_hex.ui.inscription.reopen", "sounds": ["forbidden_hex:ui/inscription_reopen"]},
+  "ui.wand.socket": {"subtitle": "subtitles.forbidden_hex.ui.wand.socket", "sounds": ["forbidden_hex:ui/wand_socket"]},
+  "ui.wand.swap": {"subtitle": "subtitles.forbidden_hex.ui.wand.swap", "sounds": ["forbidden_hex:ui/wand_swap"]},
+  "ui.wand.unsocket": {"subtitle": "subtitles.forbidden_hex.ui.wand.unsocket", "sounds": ["forbidden_hex:ui/wand_unsocket"]},
+  "ui.word.reject": {"subtitle": "subtitles.forbidden_hex.ui.word.reject", "sounds": ["forbidden_hex:ui/word_reject"]},
+  "entity.ember.insect.ambient": {"subtitle": "subtitles.forbidden_hex.entity.ember.insect.ambient", "sounds": ["forbidden_hex:entity/ember/insect/ambient"]},
+  "entity.ember.insect.hurt": {"subtitle": "subtitles.forbidden_hex.entity.ember.insect.hurt", "sounds": ["forbidden_hex:entity/ember/insect/hurt"]},
+  "entity.ember.insect.death": {"subtitle": "subtitles.forbidden_hex.entity.ember.insect.death", "sounds": ["forbidden_hex:entity/ember/insect/death"]},
+  "entity.ember.crow.ambient": {"subtitle": "subtitles.forbidden_hex.entity.ember.crow.ambient", "sounds": ["forbidden_hex:entity/ember/crow/ambient"]},
+  "entity.ember.crow.hurt": {"subtitle": "subtitles.forbidden_hex.entity.ember.crow.hurt", "sounds": ["forbidden_hex:entity/ember/crow/hurt"]},
+  "entity.ember.crow.death": {"subtitle": "subtitles.forbidden_hex.entity.ember.crow.death", "sounds": ["forbidden_hex:entity/ember/crow/death"]},
+  "entity.ember.herbivore.ambient": {"subtitle": "subtitles.forbidden_hex.entity.ember.herbivore.ambient", "sounds": ["forbidden_hex:entity/ember/herbivore/ambient"]},
+  "entity.ember.herbivore.hurt": {"subtitle": "subtitles.forbidden_hex.entity.ember.herbivore.hurt", "sounds": ["forbidden_hex:entity/ember/herbivore/hurt"]},
+  "entity.ember.herbivore.death": {"subtitle": "subtitles.forbidden_hex.entity.ember.herbivore.death", "sounds": ["forbidden_hex:entity/ember/herbivore/death"]},
+  "entity.ember.carapace.ambient": {"subtitle": "subtitles.forbidden_hex.entity.ember.carapace.ambient", "sounds": ["forbidden_hex:entity/ember/carapace/ambient"]},
+  "entity.ember.carapace.hurt": {"subtitle": "subtitles.forbidden_hex.entity.ember.carapace.hurt", "sounds": ["forbidden_hex:entity/ember/carapace/hurt"]},
+  "entity.ember.carapace.death": {"subtitle": "subtitles.forbidden_hex.entity.ember.carapace.death", "sounds": ["forbidden_hex:entity/ember/carapace/death"]},
+  "entity.ember.predator.ambient": {"subtitle": "subtitles.forbidden_hex.entity.ember.predator.ambient", "sounds": ["forbidden_hex:entity/ember/predator/ambient"]},
+  "entity.ember.predator.hurt": {"subtitle": "subtitles.forbidden_hex.entity.ember.predator.hurt", "sounds": ["forbidden_hex:entity/ember/predator/hurt"]},
+  "entity.ember.predator.death": {"subtitle": "subtitles.forbidden_hex.entity.ember.predator.death", "sounds": ["forbidden_hex:entity/ember/predator/death"]},
+  "entity.ember.abyssal.ambient": {"subtitle": "subtitles.forbidden_hex.entity.ember.abyssal.ambient", "sounds": [{"name": "forbidden_hex:entity/ember/abyssal/ambient", "attenuation_distance": 24}]},
+  "entity.ember.abyssal.hurt": {"subtitle": "subtitles.forbidden_hex.entity.ember.abyssal.hurt", "sounds": [{"name": "forbidden_hex:entity/ember/abyssal/hurt", "attenuation_distance": 24}]},
+  "entity.ember.abyssal.death": {"subtitle": "subtitles.forbidden_hex.entity.ember.abyssal.death", "sounds": [{"name": "forbidden_hex:entity/ember/abyssal/death", "attenuation_distance": 24}]},
+  "entity.ember.hollow.ambient": {"subtitle": "subtitles.forbidden_hex.entity.ember.hollow.ambient", "sounds": ["forbidden_hex:entity/ember/hollow/ambient"]},
+  "entity.ember.hollow.hurt": {"subtitle": "subtitles.forbidden_hex.entity.ember.hollow.hurt", "sounds": ["forbidden_hex:entity/ember/hollow/hurt"]},
+  "entity.ember.hollow.death": {"subtitle": "subtitles.forbidden_hex.entity.ember.hollow.death", "sounds": ["forbidden_hex:entity/ember/hollow/death"]}
 }

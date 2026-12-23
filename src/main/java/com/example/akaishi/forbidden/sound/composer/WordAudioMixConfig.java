@@ -2,6 +2,8 @@ package com.example.akaishi.forbidden.sound.composer;
 
 import com.example.akaishi.AkaishiMod;
 import com.example.akaishi.forbidden.magic.table.MagicInkTable;
+import com.example.akaishi.forbidden.magic.table.MagicSource;
+import com.example.akaishi.forbidden.sound.InkTextureSoundCatalog;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -46,6 +48,29 @@ public final class WordAudioMixConfig {
         public static final ModifierRule IDENTITY = new ModifierRule(1.0f, 1.0f, 0.0f, 1.0f, 0, 1.0f);
     }
 
+    /** 四源（white/life/dark/san）的声学档案；未知源安全回退到 IDENTITY。 */
+    public record SourceRule(
+            String sourceId,
+            String label,
+            float pitchMul,
+            float volumeMul,
+            float jitterScale,
+            int staggerDelta,
+            String note) {
+        public static final SourceRule IDENTITY = new SourceRule("neutral", "中性", 1.0f, 1.0f, 1.0f, 0, "默认平衡");
+    }
+
+    /** 混音动态控制：同 tick 多目标阶梯压限与 CRITICAL 瞬时 Ducking 闪避。 */
+    public record DynamicsSettings(
+            boolean crowdAttenuateEnabled,
+            float globalCrowdScale,
+            int duckWindowTicks,
+            float duckAmbientScale,
+            float duckNormalScale,
+            float duckImportantScale) {
+        public static final DynamicsSettings DEFAULT = new DynamicsSettings(true, 0.85f, 6, 0.45f, 0.65f, 0.85f);
+    }
+
     public record Snapshot(
             int schema,
             boolean loadedFromJson,
@@ -64,9 +89,14 @@ public final class WordAudioMixConfig {
             float breachAccentPitch,
             float inkTextureVolumeScale,
             int inkTextureDelayTicks,
+            float selfCastVolumeScale,
+            float erosionTickVolumeScale,
+            float erosionTickPitchMul,
             LoopSettings loop,
+            DynamicsSettings dynamics,
             Map<String, InkAcousticProfile> inks,
             Map<String, String> inkTextureSounds,
+            Map<String, SourceRule> sources,
             Map<String, ModifierRule> modifiers) {
 
         public InkAcousticProfile ink(String inkId) {
@@ -79,13 +109,23 @@ public final class WordAudioMixConfig {
             return inkTextureSounds.get(inkId);
         }
 
+        public SourceRule source(String sourceId) {
+            if (sourceId == null || sourceId.isEmpty()) return SourceRule.IDENTITY;
+            return sources.getOrDefault(sourceId.toLowerCase(Locale.ROOT), SourceRule.IDENTITY);
+        }
+
         public ModifierRule modifier(String key) {
             if (key == null || key.isEmpty()) return ModifierRule.IDENTITY;
             return modifiers.getOrDefault(key.toLowerCase(Locale.ROOT), ModifierRule.IDENTITY);
         }
     }
 
-    public record ReloadResult(boolean ok, boolean loadedFromJson, int inkOverrides, int modifierOverrides, String error) { }
+    public record ReloadResult(boolean ok, boolean loadedFromJson, int inkOverrides, int sourceOverrides,
+                               int modifierOverrides, String error) {
+        public ReloadResult(boolean ok, boolean loadedFromJson, int inkOverrides, int modifierOverrides, String error) {
+            this(ok, loadedFromJson, inkOverrides, 0, modifierOverrides, error);
+        }
+    }
 
     private static final Snapshot DEFAULT = buildDefaultSnapshot();
     private static volatile Snapshot current = DEFAULT;
@@ -134,6 +174,9 @@ public final class WordAudioMixConfig {
             float breachPitch = readFloat(mixObj, "breach_accent_pitch", DEFAULT.breachAccentPitch(), 0.80f, 1.60f);
             float inkTexVol = readFloat(mixObj, "ink_texture_volume_scale", DEFAULT.inkTextureVolumeScale(), 0.0f, 0.85f);
             int inkTexDelay = readInt(mixObj, "ink_texture_delay_ticks", DEFAULT.inkTextureDelayTicks(), 0, 6);
+            float selfCastVol = readFloat(mixObj, "self_cast_volume_scale", DEFAULT.selfCastVolumeScale(), 0.45f, 1.00f);
+            float erosionVol = readFloat(mixObj, "erosion_tick_volume_scale", DEFAULT.erosionTickVolumeScale(), 0.15f, 1.00f);
+            float erosionPitch = readFloat(mixObj, "erosion_tick_pitch_mul", DEFAULT.erosionTickPitchMul(), 0.70f, 1.30f);
 
             JsonObject loopObj = obj(root, "loop");
             LoopSettings dl = DEFAULT.loop();
@@ -144,6 +187,16 @@ public final class WordAudioMixConfig {
                     readFloat(loopObj, "base_gain", dl.baseGain(), 0.05f, 0.90f),
                     readFloat(loopObj, "hold_charge_pitch_rise", dl.holdChargePitchRise(), 0.0f, 0.35f),
                     readInt(loopObj, "hold_charge_ramp_ticks", dl.holdChargeRampTicks(), 5, 60));
+
+            JsonObject dynObj = obj(root, "dynamics");
+            DynamicsSettings dd = DEFAULT.dynamics();
+            DynamicsSettings dynamics = new DynamicsSettings(
+                    readBoolean(dynObj, "crowd_attenuate_enabled", dd.crowdAttenuateEnabled()),
+                    readFloat(dynObj, "global_crowd_scale", dd.globalCrowdScale(), 0.50f, 1.00f),
+                    readInt(dynObj, "duck_window_ticks", dd.duckWindowTicks(), 0, 20),
+                    readFloat(dynObj, "duck_ambient_scale", dd.duckAmbientScale(), 0.15f, 1.00f),
+                    readFloat(dynObj, "duck_normal_scale", dd.duckNormalScale(), 0.25f, 1.00f),
+                    readFloat(dynObj, "duck_important_scale", dd.duckImportantScale(), 0.45f, 1.00f));
 
             Map<String, InkAcousticProfile> inks = new LinkedHashMap<>(DEFAULT.inks());
             Map<String, String> inkTextures = new LinkedHashMap<>(DEFAULT.inkTextureSounds());
@@ -168,6 +221,28 @@ public final class WordAudioMixConfig {
                     if (tex != null) inkTextures.put(inkId, tex);
                     else if (entry.has("texture_sound") && entry.get("texture_sound").isJsonNull()) inkTextures.remove(inkId);
                     inkOverrides++;
+                }
+            }
+
+            Map<String, SourceRule> sources = new LinkedHashMap<>(DEFAULT.sources());
+            int sourceOverrides = 0;
+            JsonObject sourcesObj = obj(root, "sources");
+            if (sourcesObj != null) {
+                for (MagicSource src : MagicSource.values()) {
+                    String sid = src.id();
+                    JsonObject entry = obj(sourcesObj, sid);
+                    if (entry == null) continue;
+                    SourceRule base = sources.getOrDefault(sid, SourceRule.IDENTITY);
+                    SourceRule updated = new SourceRule(
+                            base.sourceId(),
+                            base.label(),
+                            readFloat(entry, "pitch_mul", base.pitchMul(), 0.75f, 1.35f),
+                            readFloat(entry, "volume_mul", base.volumeMul(), 0.60f, 1.30f),
+                            readFloat(entry, "jitter_scale", base.jitterScale(), 0.35f, 1.65f),
+                            readInt(entry, "stagger_delta", base.staggerDelta(), -1, 2),
+                            readString(entry, "note", base.note()));
+                    sources.put(sid, updated);
+                    sourceOverrides++;
                 }
             }
 
@@ -200,19 +275,32 @@ public final class WordAudioMixConfig {
                     echoVol, echoPitch, echoDelay,
                     breachVol, breachPitch,
                     inkTexVol, inkTexDelay,
+                    selfCastVol, erosionVol, erosionPitch,
                     loop,
+                    dynamics,
                     Collections.unmodifiableMap(inks),
                     Collections.unmodifiableMap(inkTextures),
+                    Collections.unmodifiableMap(sources),
                     Collections.unmodifiableMap(modifiers));
-            return new ReloadResult(true, true, inkOverrides, modifierOverrides, null);
+            return new ReloadResult(true, true, inkOverrides, sourceOverrides, modifierOverrides, null);
         } catch (RuntimeException ex) {
             LOGGER.warn("Failed to parse {}, falling back to default word audio mix: {}", RESOURCE_ID, ex.getMessage());
             current = DEFAULT;
-            return new ReloadResult(false, false, 0, 0, ex.getMessage());
+            return new ReloadResult(false, false, 0, 0, 0, ex.getMessage());
         }
     }
 
     private static Snapshot buildDefaultSnapshot() {
+        Map<String, SourceRule> sources = new LinkedHashMap<>();
+        sources.put(MagicSource.WHITE.id(), new SourceRule(MagicSource.WHITE.id(), MagicSource.WHITE.label(),
+                1.05f, 0.98f, 0.85f, 0, "白源 · 明亮澄澈、稳重收敛"));
+        sources.put(MagicSource.LIFE.id(), new SourceRule(MagicSource.LIFE.id(), MagicSource.LIFE.label(),
+                0.96f, 1.00f, 0.95f, 1, "绿源 · 温润自然、微缓铺展"));
+        sources.put(MagicSource.DARK.id(), new SourceRule(MagicSource.DARK.id(), MagicSource.DARK.label(),
+                0.90f, 1.06f, 1.05f, 0, "黑源 · 低沉凌厉、下潜饱满"));
+        sources.put(MagicSource.SAN.id(), new SourceRule(MagicSource.SAN.id(), MagicSource.SAN.label(),
+                1.10f, 0.96f, 1.20f, 0, "灰源 · 空灵高远、理智微颤"));
+
         Map<String, ModifierRule> mods = new LinkedHashMap<>();
         // 修饰与形态/时序词默认声学塑形表
         mods.put("restrain", new ModifierRule(0.98f, 0.65f, 0.0f, 0.55f, 0, 16.0f / 28.0f));
@@ -221,10 +309,14 @@ public final class WordAudioMixConfig {
         mods.put("volume",   new ModifierRule(0.91f, 1.05f, 0.0f, 1.00f, 0, 1.10f));
         mods.put("dome",     new ModifierRule(0.90f, 1.05f, 0.0f, 1.00f, 0, 1.05f));
         mods.put("curtain",  new ModifierRule(0.94f, 1.02f, 0.0f, 1.00f, 0, 1.00f));
+        mods.put("line",     new ModifierRule(1.05f, 1.00f, 0.0f, 0.80f, 0, 1.05f));
         mods.put("ring",     new ModifierRule(1.03f, 1.00f, 0.0f, 1.00f, 0, 1.00f));
+        mods.put("chain",    new ModifierRule(1.06f, 0.98f, 0.01f, 0.95f, 0, 1.05f));
         mods.put("vortex",   new ModifierRule(0.95f, 1.02f, 0.01f, 1.00f, 0, 1.05f));
+        mods.put("wave",     new ModifierRule(0.93f, 1.04f, 0.0f, 1.00f, 0, 1.10f));
         mods.put("fall",     new ModifierRule(1.00f, 1.05f, 0.0f, 1.00f, 0, 1.05f));
         mods.put("rise",     new ModifierRule(1.04f, 1.00f, 0.0f, 1.00f, 0, 1.00f));
+        mods.put("rain",     new ModifierRule(1.02f, 0.88f, 0.02f, 1.00f, 0, 1.05f));
         mods.put("focus",    new ModifierRule(1.07f, 1.04f, 0.0f, 0.85f, 0, 0.95f));
         mods.put("haste",    new ModifierRule(1.11f, 1.00f, 0.0f, 1.00f, -1, 1.00f));
         mods.put("quick",    new ModifierRule(1.11f, 1.00f, 0.0f, 1.00f, -1, 1.00f));
@@ -232,6 +324,12 @@ public final class WordAudioMixConfig {
         mods.put("sustain",  new ModifierRule(0.92f, 1.00f, 0.0f, 1.00f, 0, 1.00f));
         mods.put("delay",    new ModifierRule(0.96f, 1.00f, 0.0f, 1.00f, 1, 1.00f));
         mods.put("trigger",  new ModifierRule(1.00f, 0.96f, 0.0f, 0.75f, 0, 1.00f));
+        mods.put("echo",     new ModifierRule(1.00f, 0.96f, 0.0f, 0.95f, 0, 1.00f));
+        mods.put("burst",    new ModifierRule(1.02f, 0.94f, 0.01f, 0.95f, 0, 1.00f));
+        mods.put("ramp",     new ModifierRule(1.00f, 1.00f, 0.0f, 0.90f, 0, 1.00f));
+        mods.put("charge",   new ModifierRule(0.97f, 1.04f, 0.0f, 0.90f, 0, 1.05f));
+        mods.put("return",   new ModifierRule(1.03f, 0.98f, 0.0f, 0.95f, 0, 1.05f));
+        mods.put("bounce",   new ModifierRule(1.04f, 0.98f, 0.01f, 1.00f, 0, 1.00f));
         mods.put("fork",     new ModifierRule(1.00f, 0.96f, 0.03f, 1.00f, 0, 1.00f));
         mods.put("scatter",  new ModifierRule(1.00f, 0.96f, 0.03f, 1.00f, 0, 1.00f));
         mods.put("pierce",   new ModifierRule(1.06f, 1.02f, 0.0f, 0.90f, 0, 1.05f));
@@ -240,17 +338,25 @@ public final class WordAudioMixConfig {
         mods.put("reach",    new ModifierRule(1.03f, 1.00f, 0.0f, 1.00f, 0, 40.0f / 28.0f));
         mods.put("guide",    new ModifierRule(1.02f, 1.00f, 0.0f, 0.70f, 0, 1.05f));
 
+        Map<String, String> defaultInkTextures = new LinkedHashMap<>();
+        for (String inkId : InkTextureSoundCatalog.inks()) {
+            defaultInkTextures.put(inkId, InkTextureSoundCatalog.event(inkId));
+        }
+
         return new Snapshot(
-                1, false,
+                2, false,
                 0.50f, 0.40f,
                 0.72f, 1.04f, 1,
                 28.0f, 16.0f, 40.0f,
                 0.42f, 1.07f, 3,
                 0.30f, 1.24f,
                 0.36f, 1,
+                0.86f, 0.58f, 0.94f,
                 LoopSettings.DEFAULT,
+                DynamicsSettings.DEFAULT,
                 InkAcousticProfile.defaultProfiles(),
-                Map.of(),
+                Collections.unmodifiableMap(defaultInkTextures),
+                Collections.unmodifiableMap(sources),
                 Collections.unmodifiableMap(mods));
     }
 
@@ -275,6 +381,15 @@ public final class WordAudioMixConfig {
         try {
             int v = obj.get(key).getAsInt();
             return Math.max(min, Math.min(max, v));
+        } catch (RuntimeException ignored) {
+            return fallback;
+        }
+    }
+
+    private static boolean readBoolean(JsonObject obj, String key, boolean fallback) {
+        if (obj == null || !obj.has(key) || !obj.get(key).isJsonPrimitive()) return fallback;
+        try {
+            return obj.get(key).getAsBoolean();
         } catch (RuntimeException ignored) {
             return fallback;
         }

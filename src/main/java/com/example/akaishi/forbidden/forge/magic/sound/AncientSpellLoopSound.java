@@ -11,11 +11,14 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.phys.Vec3;
 
 final class AncientSpellLoopSound extends AbstractTickableSoundInstance {
+    static final int FADE_IN_TICKS = 4;
     static final int FADE_TICKS = 6;
     static final long REFRESH_TIMEOUT = 24L;
+    private static final float BASE_GAIN = 0.28f;
 
     private final ClientLevel world;
     private long refreshed;
+    private int age;
     private int fading;
     private float fadeVolume;
 
@@ -26,14 +29,21 @@ final class AncientSpellLoopSound extends AbstractTickableSoundInstance {
         this.refreshed = world.getGameTime();
         this.looping = true;
         this.attenuation = Attenuation.LINEAR;
-        this.volume = 0.28f * ForbiddenVisualConfig.SPELL_SOUND_VOLUME.get().floatValue();
+        this.volume = Math.max(0.01f, baseGain() * 0.15f);
         setPosition(position);
     }
 
+    @Override
+    public boolean canStartSilent() {
+        return true;
+    }
+
     void refresh(Vec3 position) {
+        if (isStopped()) return;
         refreshed = world.getGameTime();
         setPosition(position);
         if (fading > 0) fading = 0;
+        updateEnvelope();
     }
 
     void fade() {
@@ -51,15 +61,33 @@ final class AncientSpellLoopSound extends AbstractTickableSoundInstance {
     @Override
     public void tick() {
         Minecraft client = Minecraft.getInstance();
+        var listener = client.getCameraEntity();
         if (client.level != world || client.player == null || !ForbiddenVisualConfig.SPELL_SOUNDS.get()
-                || client.player.distanceToSqr(x, y, z) > 28d * 28d
+                || ForbiddenVisualConfig.SPELL_SOUND_VOLUME.get() <= 0d) {
+            halt();
+            return;
+        }
+        if (listener == null || listener.position().distanceToSqr(x, y, z) > 28d * 28d
                 || world.getGameTime() - refreshed > REFRESH_TIMEOUT) {
             fade();
         }
         if (fading > 0) {
             volume = fadeVolume * (--fading / (float) FADE_TICKS);
             if (fading == 0) stop();
+        } else {
+            age++;
+            updateEnvelope();
         }
+    }
+
+    private void updateEnvelope() {
+        float fadeInFactor = Math.min(1.0f, 0.15f + 0.85f * (age / (float) FADE_IN_TICKS));
+        float duckGain = SpellSoundHandler.INSTANCE.ambientDuckGain();
+        volume = baseGain() * fadeInFactor * (0.35f + 0.65f * duckGain);
+    }
+
+    private static float baseGain() {
+        return BASE_GAIN * ForbiddenVisualConfig.SPELL_SOUND_VOLUME.get().floatValue();
     }
 
     private void setPosition(Vec3 position) {

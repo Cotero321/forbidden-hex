@@ -7,6 +7,7 @@ import com.example.akaishi.forbidden.action.core.ActionSpec;
 import com.example.akaishi.forbidden.action.net.ActionNetwork;
 import com.example.akaishi.forbidden.sanity.SanityKillReward;
 import com.example.akaishi.forbidden.sanity.SanityPenalties;
+import com.example.akaishi.forbidden.sound.AkaishiForbiddenSounds;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
@@ -16,7 +17,6 @@ import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
@@ -252,12 +252,12 @@ public class ShadowEntity extends LivingEntity implements GeoEntity, ActionHost 
 
     @Override
     protected SoundEvent getHurtSound(DamageSource source) {
-        return SoundEvents.PHANTOM_HURT;
+        return AkaishiForbiddenSounds.ENTITY_SHADOW_HURT.get();
     }
 
     @Override
     protected SoundEvent getDeathSound() {
-        return SoundEvents.SOUL_ESCAPE;
+        return AkaishiForbiddenSounds.ENTITY_SHADOW_VANISH.get();
     }
 
     @Override

@@ -1,5 +1,5 @@
 {
-  "schema": 1,
+  "schema": 2,
   "description": "Word-magic real-time acoustic mix parameters (hot-reloaded on client F3+T; pure recorded Foley, no synth).",
   "mix": {
     "word_base_volume": 0.50,
@@ -16,7 +16,10 @@
     "breach_accent_volume": 0.30,
     "breach_accent_pitch": 1.24,
     "ink_texture_volume_scale": 0.36,
-    "ink_texture_delay_ticks": 1
+    "ink_texture_delay_ticks": 1,
+    "self_cast_volume_scale": 0.86,
+    "erosion_tick_volume_scale": 0.58,
+    "erosion_tick_pitch_mul": 0.94
   },
   "loop": {
     "fade_in_ticks": 4,
@@ -26,18 +29,32 @@
     "hold_charge_pitch_rise": 0.14,
     "hold_charge_ramp_ticks": 30
   },
+  "dynamics": {
+    "crowd_attenuate_enabled": true,
+    "global_crowd_scale": 0.85,
+    "duck_window_ticks": 6,
+    "duck_ambient_scale": 0.45,
+    "duck_normal_scale": 0.65,
+    "duck_important_scale": 0.85
+  },
+  "sources": {
+    "white": { "pitch_mul": 1.05, "volume_mul": 0.98, "jitter_scale": 0.85, "stagger_delta": 0, "note": "白源 · 明亮澄澈、稳重收敛" },
+    "life":  { "pitch_mul": 0.96, "volume_mul": 1.00, "jitter_scale": 0.95, "stagger_delta": 1, "note": "绿源 · 温润自然、微缓铺展" },
+    "dark":  { "pitch_mul": 0.90, "volume_mul": 1.06, "jitter_scale": 1.05, "stagger_delta": 0, "note": "黑源 · 低沉凌厉、下潜饱满" },
+    "san":   { "pitch_mul": 1.10, "volume_mul": 0.96, "jitter_scale": 1.20, "stagger_delta": 0, "note": "灰源 · 空灵高远、理智微颤" }
+  },
   "inks": {
-    "chi":  { "pitch_base": 1.06, "pitch_jitter": 0.050, "volume_scale": 1.06, "stagger_offset_ticks": 0, "loop_pitch": 1.05, "texture_sound": null, "note": "爆燃干脆、起手偏亮" },
-    "rang": { "pitch_base": 0.84, "pitch_jitter": 0.025, "volume_scale": 1.04, "stagger_offset_ticks": 1, "loop_pitch": 0.85, "texture_sound": null, "note": "沉稳厚重、低频扎实" },
-    "ju":   { "pitch_base": 1.14, "pitch_jitter": 0.045, "volume_scale": 0.96, "stagger_offset_ticks": 0, "loop_pitch": 1.12, "texture_sound": null, "note": "轻快锐利、气流动量" },
-    "man":  { "pitch_base": 0.94, "pitch_jitter": 0.040, "volume_scale": 0.95, "stagger_offset_ticks": 1, "loop_pitch": 0.94, "texture_sound": null, "note": "柔韧铺展、自然温润" },
-    "shi":  { "pitch_base": 0.90, "pitch_jitter": 0.060, "volume_scale": 0.96, "stagger_offset_ticks": 0, "loop_pitch": 0.90, "texture_sound": null, "note": "涩哑侵蚀、颗粒微扰" },
-    "xu":   { "pitch_base": 1.08, "pitch_jitter": 0.010, "volume_scale": 1.00, "stagger_offset_ticks": 0, "loop_pitch": 1.06, "texture_sound": null, "note": "精准克制、极低随机" },
-    "hun":  { "pitch_base": 1.00, "pitch_jitter": 0.140, "volume_scale": 1.02, "stagger_offset_ticks": 0, "loop_pitch": 1.02, "texture_sound": null, "note": "不稳定跃动、高微扰" },
-    "yuan": { "pitch_base": 0.76, "pitch_jitter": 0.030, "volume_scale": 1.08, "stagger_offset_ticks": 1, "loop_pitch": 0.78, "texture_sound": null, "note": "深渊沉压、低频下潜" },
-    "yao":  { "pitch_base": 1.16, "pitch_jitter": 0.020, "volume_scale": 1.02, "stagger_offset_ticks": 0, "loop_pitch": 1.14, "texture_sound": null, "note": "澄澈清亮、神圣通透" },
-    "an":   { "pitch_base": 0.82, "pitch_jitter": 0.040, "volume_scale": 0.94, "stagger_offset_ticks": 0, "loop_pitch": 0.82, "texture_sound": null, "note": "幽暗收束、低沉内敛" },
-    "xing": { "pitch_base": 1.22, "pitch_jitter": 0.025, "volume_scale": 1.04, "stagger_offset_ticks": 1, "loop_pitch": 1.18, "texture_sound": null, "note": "晶莹高远、星界共鸣" }
+    "chi":  { "pitch_base": 1.06, "pitch_jitter": 0.050, "volume_scale": 1.06, "stagger_offset_ticks": 0, "loop_pitch": 1.05, "texture_sound": "spell.ink.chi",  "note": "爆燃干脆、起手偏亮" },
+    "rang": { "pitch_base": 0.84, "pitch_jitter": 0.025, "volume_scale": 1.04, "stagger_offset_ticks": 1, "loop_pitch": 0.85, "texture_sound": "spell.ink.rang", "note": "沉稳厚重、低频扎实" },
+    "ju":   { "pitch_base": 1.14, "pitch_jitter": 0.045, "volume_scale": 0.96, "stagger_offset_ticks": 0, "loop_pitch": 1.12, "texture_sound": "spell.ink.ju",   "note": "轻快锐利、气流动量" },
+    "man":  { "pitch_base": 0.94, "pitch_jitter": 0.040, "volume_scale": 0.95, "stagger_offset_ticks": 1, "loop_pitch": 0.94, "texture_sound": "spell.ink.man",  "note": "柔韧铺展、自然温润" },
+    "shi":  { "pitch_base": 0.90, "pitch_jitter": 0.060, "volume_scale": 0.96, "stagger_offset_ticks": 0, "loop_pitch": 0.90, "texture_sound": "spell.ink.shi",  "note": "涩哑侵蚀、颗粒微扰" },
+    "xu":   { "pitch_base": 1.08, "pitch_jitter": 0.010, "volume_scale": 1.00, "stagger_offset_ticks": 0, "loop_pitch": 1.06, "texture_sound": "spell.ink.xu",   "note": "精准克制、极低随机" },
+    "hun":  { "pitch_base": 1.00, "pitch_jitter": 0.140, "volume_scale": 1.02, "stagger_offset_ticks": 0, "loop_pitch": 1.02, "texture_sound": "spell.ink.hun",  "note": "不稳定跃动、高微扰" },
+    "yuan": { "pitch_base": 0.76, "pitch_jitter": 0.030, "volume_scale": 1.08, "stagger_offset_ticks": 1, "loop_pitch": 0.78, "texture_sound": "spell.ink.yuan", "note": "深渊沉压、低频下潜" },
+    "yao":  { "pitch_base": 1.16, "pitch_jitter": 0.020, "volume_scale": 1.02, "stagger_offset_ticks": 0, "loop_pitch": 1.14, "texture_sound": "spell.ink.yao",  "note": "澄澈清亮、神圣通透" },
+    "an":   { "pitch_base": 0.82, "pitch_jitter": 0.040, "volume_scale": 0.94, "stagger_offset_ticks": 0, "loop_pitch": 0.82, "texture_sound": "spell.ink.an",   "note": "幽暗收束、低沉内敛" },
+    "xing": { "pitch_base": 1.22, "pitch_jitter": 0.025, "volume_scale": 1.04, "stagger_offset_ticks": 1, "loop_pitch": 1.18, "texture_sound": "spell.ink.xing", "note": "晶莹高远、星界共鸣" }
   },
   "modifiers": {
     "restrain": { "pitch_mul": 0.98, "volume_mul": 0.65, "extra_pitch_jitter": 0.00, "jitter_scale": 0.55, "stagger_delta": 0,  "distance_mul": 0.5714 },
@@ -46,10 +63,14 @@
     "volume":   { "pitch_mul": 0.91, "volume_mul": 1.05, "extra_pitch_jitter": 0.00, "jitter_scale": 1.00, "stagger_delta": 0,  "distance_mul": 1.10 },
     "dome":     { "pitch_mul": 0.90, "volume_mul": 1.05, "extra_pitch_jitter": 0.00, "jitter_scale": 1.00, "stagger_delta": 0,  "distance_mul": 1.05 },
     "curtain":  { "pitch_mul": 0.94, "volume_mul": 1.02, "extra_pitch_jitter": 0.00, "jitter_scale": 1.00, "stagger_delta": 0,  "distance_mul": 1.00 },
+    "line":     { "pitch_mul": 1.05, "volume_mul": 1.00, "extra_pitch_jitter": 0.00, "jitter_scale": 0.80, "stagger_delta": 0,  "distance_mul": 1.05 },
     "ring":     { "pitch_mul": 1.03, "volume_mul": 1.00, "extra_pitch_jitter": 0.00, "jitter_scale": 1.00, "stagger_delta": 0,  "distance_mul": 1.00 },
+    "chain":    { "pitch_mul": 1.06, "volume_mul": 0.98, "extra_pitch_jitter": 0.01, "jitter_scale": 0.95, "stagger_delta": 0,  "distance_mul": 1.05 },
     "vortex":   { "pitch_mul": 0.95, "volume_mul": 1.02, "extra_pitch_jitter": 0.01, "jitter_scale": 1.00, "stagger_delta": 0,  "distance_mul": 1.05 },
+    "wave":     { "pitch_mul": 0.93, "volume_mul": 1.04, "extra_pitch_jitter": 0.00, "jitter_scale": 1.00, "stagger_delta": 0,  "distance_mul": 1.10 },
     "fall":     { "pitch_mul": 1.00, "volume_mul": 1.05, "extra_pitch_jitter": 0.00, "jitter_scale": 1.00, "stagger_delta": 0,  "distance_mul": 1.05 },
     "rise":     { "pitch_mul": 1.04, "volume_mul": 1.00, "extra_pitch_jitter": 0.00, "jitter_scale": 1.00, "stagger_delta": 0,  "distance_mul": 1.00 },
+    "rain":     { "pitch_mul": 1.02, "volume_mul": 0.88, "extra_pitch_jitter": 0.02, "jitter_scale": 1.00, "stagger_delta": 0,  "distance_mul": 1.05 },
     "focus":    { "pitch_mul": 1.07, "volume_mul": 1.04, "extra_pitch_jitter": 0.00, "jitter_scale": 0.85, "stagger_delta": 0,  "distance_mul": 0.95 },
     "haste":    { "pitch_mul": 1.11, "volume_mul": 1.00, "extra_pitch_jitter": 0.00, "jitter_scale": 1.00, "stagger_delta": -1, "distance_mul": 1.00 },
     "quick":    { "pitch_mul": 1.11, "volume_mul": 1.00, "extra_pitch_jitter": 0.00, "jitter_scale": 1.00, "stagger_delta": -1, "distance_mul": 1.00 },
@@ -57,6 +78,12 @@
     "sustain":  { "pitch_mul": 0.92, "volume_mul": 1.00, "extra_pitch_jitter": 0.00, "jitter_scale": 1.00, "stagger_delta": 0,  "distance_mul": 1.00 },
     "delay":    { "pitch_mul": 0.96, "volume_mul": 1.00, "extra_pitch_jitter": 0.00, "jitter_scale": 1.00, "stagger_delta": 1,  "distance_mul": 1.00 },
     "trigger":  { "pitch_mul": 1.00, "volume_mul": 0.96, "extra_pitch_jitter": 0.00, "jitter_scale": 0.75, "stagger_delta": 0,  "distance_mul": 1.00 },
+    "echo":     { "pitch_mul": 1.00, "volume_mul": 0.96, "extra_pitch_jitter": 0.00, "jitter_scale": 0.95, "stagger_delta": 0,  "distance_mul": 1.00 },
+    "burst":    { "pitch_mul": 1.02, "volume_mul": 0.94, "extra_pitch_jitter": 0.01, "jitter_scale": 0.95, "stagger_delta": 0,  "distance_mul": 1.00 },
+    "ramp":     { "pitch_mul": 1.00, "volume_mul": 1.00, "extra_pitch_jitter": 0.00, "jitter_scale": 0.90, "stagger_delta": 0,  "distance_mul": 1.00 },
+    "charge":   { "pitch_mul": 0.97, "volume_mul": 1.04, "extra_pitch_jitter": 0.00, "jitter_scale": 0.90, "stagger_delta": 0,  "distance_mul": 1.05 },
+    "return":   { "pitch_mul": 1.03, "volume_mul": 0.98, "extra_pitch_jitter": 0.00, "jitter_scale": 0.95, "stagger_delta": 0,  "distance_mul": 1.05 },
+    "bounce":   { "pitch_mul": 1.04, "volume_mul": 0.98, "extra_pitch_jitter": 0.01, "jitter_scale": 1.00, "stagger_delta": 0,  "distance_mul": 1.00 },
     "fork":     { "pitch_mul": 1.00, "volume_mul": 0.96, "extra_pitch_jitter": 0.03, "jitter_scale": 1.00, "stagger_delta": 0,  "distance_mul": 1.00 },
     "scatter":  { "pitch_mul": 1.00, "volume_mul": 0.96, "extra_pitch_jitter": 0.03, "jitter_scale": 1.00, "stagger_delta": 0,  "distance_mul": 1.00 },
     "pierce":   { "pitch_mul": 1.06, "volume_mul": 1.02, "extra_pitch_jitter": 0.00, "jitter_scale": 0.90, "stagger_delta": 0,  "distance_mul": 1.05 },

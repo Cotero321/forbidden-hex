@@ -141,3 +141,58 @@ synthesised or electronic layers were added.
 
 Per-layer offsets, gains, filters, source hashes and the authoring scripts are
 kept in the project's audio working records (word-magic redo, drafts R04B-R05B).
+
+## sounds/spell/word/*.ogg (T1-T4 loudness mastering, 2026-12-23) & sounds/spell/ink/*/texture.ogg — CC0 1.0
+
+- All 67 word-magic OGG files were loudness-aligned into T1 (-16.5 dB active RMS),
+  T2 (-18.5 dB), T3 (-21.5 dB), and T4 (-25.0 dB) tiers with DC removal and
+  soft-knee peak ceilings using `tools/word_audio_pipeline.py`; loop seams on
+  `hold_charge.ogg` and `channel_loop.ogg` remain intact, and no synthesized layers
+  were introduced.
+- For 8 high-frequency combat cues (`strike`, `project`, `sweep`, `blast`, `erode`,
+  `heal`, `release`, `chain_hop`), two subtle acoustic variations (`*_v2.ogg`,
+  `*_v3.ogg`, 16 files total) were derived directly from each cue's recorded master
+  via ±3% resampling, gentle biquad EQ, allpass dispersion, and Haas early-reflection
+  shaping (9 ms / 15 ms) to eliminate rapid-fire repetition while retaining the
+  original CC0 / CC BY 3.0 licensing terms of each source cue (`blast_v2/v3` retain
+  Lamoot & spookymodem CC BY 3.0 credits; `heal_v2/v3` retain kurt CC BY 3.0 credit).
+- The 11 ink material texture files (`assets/forbidden_hex/sounds/spell/ink/<id>/texture.ogg`
+  for `chi`, `rang`, `ju`, `man`, `shi`, `xu`, `hun`, `yuan`, `yao`, `an`, `xing`)
+  are layered mixes built exclusively from the CC0 1.0 Nether biome recordings
+  listed in the table above (excerpting, band-pass filtering, resampling, envelope
+  shaping, and mono 48 kHz Ogg Vorbis encoding; zero electronic synthesis). They
+  retain their CC0 1.0 Universal dedication.
+
+## Boss, Ritual & Equipment P0 Mastering and Standalone Foley (2026-12-23) — CC0 1.0
+
+- All 53 existing Boss and Equipment SFX (`agaitolos/sfx/*.ogg`, `chimera/sfx/*.ogg`,
+  `equipment/*.ogg`) were loudness-aligned and peak-protected using `tools/p0_audio_pipeline.py`
+  (fixing +2.62 dB sample clipping on `agaitolos/sfx/entrance_grip.ogg`; zero
+  electronic synthesis).
+- The 10 standalone Boss and Ritual SFX (`agaitolos/sfx/{triple_throw,bombard_shot,bombard_impact,grab_sweep,grab_smash,shift_arrive}.ogg`,
+  `chimera/sfx/orb_impact.ogg`, and `ritual/{stage_charge,stage_surge,backlash}.ogg`)
+  are layered mixes derived exclusively from the CC0 1.0 Nether biome recordings
+  listed in the table above (excerpting, band-pass filtering, resampling, envelope
+  shaping, and mono 48 kHz Ogg Vorbis encoding; zero electronic synthesis). They
+  retain their CC0 1.0 Universal dedication.
+
+## Ember-Nether Original Mob Family Foley (2026-12-23) — CC0 1.0
+
+- The 21 files under `assets/forbidden_hex/sounds/entity/ember/<family>/{ambient,hurt,death}.ogg`
+  (for the 7 ecological families `insect`, `crow`, `herbivore`, `carapace`, `predator`,
+  `abyssal`, and `hollow`, serving 13 Ember-Nether mob classes) are layered mixes
+  built exclusively from the CC0 1.0 Nether biome recordings listed in the table
+  above (excerpting, band-pass filtering, resampling, envelope shaping, and mono
+  48 kHz Ogg Vorbis encoding; zero electronic synthesis). They retain their
+  CC0 1.0 Universal dedication.
+
+## UI, Shadow, Source Altar & Equipment P1 Standalone Foley (2026-12-23) — CC0 1.0
+
+- The 20 standalone SFX under `assets/forbidden_hex/sounds/ui/*.ogg` (9 UI cues
+  replacing machine/ritual event-redirects), `entity/shadow/*.ogg` (5 Shadow phantom
+  combat/blink/vanish cues), `altar/*.ogg` (3 Source Altar & Offering Pedestal
+  cues), and `equipment/{chimera_furnace_process,chimera_furnace_fail,witch_oven_finish}.ogg`
+  are layered mixes built exclusively from the CC0 1.0 Nether biome recordings
+  listed in the table above (excerpting, band-pass filtering, resampling, envelope
+  shaping, and mono 48 kHz Ogg Vorbis encoding; zero electronic synthesis). They
+  retain their CC0 1.0 Universal dedication.

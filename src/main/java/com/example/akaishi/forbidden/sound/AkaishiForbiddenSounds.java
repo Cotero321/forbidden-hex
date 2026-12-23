@@ -68,6 +68,9 @@ public final class AkaishiForbiddenSounds {
     public static final RegistrySupplier<SoundEvent> EQUIPMENT_ACTIVATION_INFUSER_FINISH = reg("equipment.activation_infuser_finish");
     public static final RegistrySupplier<SoundEvent> EQUIPMENT_SOURCE_FURNACE_START = reg("equipment.source_furnace_start");
     public static final RegistrySupplier<SoundEvent> EQUIPMENT_SOURCE_FURNACE_FINISH = reg("equipment.source_furnace_finish");
+    /** 奇美拉熔炉进化成功与拒绝音效（CC0 1.0，2026-12-23） */
+    public static final RegistrySupplier<SoundEvent> EQUIPMENT_CHIMERA_FURNACE_PROCESS = reg("equipment.chimera_furnace_process");
+    public static final RegistrySupplier<SoundEvent> EQUIPMENT_CHIMERA_FURNACE_FAIL = reg("equipment.chimera_furnace_fail");
 
     public static final RegistrySupplier<SoundEvent> CHIMERA_SFX_BIRD_PECK = reg("chimera.sfx.bird_peck");
     public static final RegistrySupplier<SoundEvent> CHIMERA_SFX_BIRD_SONIC = reg("chimera.sfx.bird_sonic");
@@ -108,6 +111,12 @@ public final class AkaishiForbiddenSounds {
     public static final RegistrySupplier<SoundEvent> AGAITOLOS_SFX_SIGN_LOCK = reg("agaitolos.sfx.sign_lock");
     public static final RegistrySupplier<SoundEvent> AGAITOLOS_SFX_SWEEP_RELEASE = reg("agaitolos.sfx.sweep_release");
     public static final RegistrySupplier<SoundEvent> AGAITOLOS_SFX_SWEEP_WARN = reg("agaitolos.sfx.sweep_warn");
+    /** 阿盖托洛丝三阶段四招独立实录拟音（CC0 1.0，2026-12-23，取代原版凋零/恶魂/爆炸/横扫/铁砧占位） */
+    public static final RegistrySupplier<SoundEvent> AGAITOLOS_SFX_TRIPLE_THROW = reg("agaitolos.sfx.triple_throw");
+    public static final RegistrySupplier<SoundEvent> AGAITOLOS_SFX_BOMBARD_SHOT = reg("agaitolos.sfx.bombard_shot");
+    public static final RegistrySupplier<SoundEvent> AGAITOLOS_SFX_BOMBARD_IMPACT = reg("agaitolos.sfx.bombard_impact");
+    public static final RegistrySupplier<SoundEvent> AGAITOLOS_SFX_GRAB_SWEEP = reg("agaitolos.sfx.grab_sweep");
+    public static final RegistrySupplier<SoundEvent> AGAITOLOS_SFX_GRAB_SMASH = reg("agaitolos.sfx.grab_smash");
 
     /** 阿盖托洛丝完整战斗主题，由客户端按遭遇播放，死亡或离场淡出。 */
     public static final RegistrySupplier<SoundEvent> AGAITOLOS_THEME = reg("agaitolos_theme");
@@ -124,6 +133,18 @@ public final class AkaishiForbiddenSounds {
     /** 「不可名状」的一次性低语，约0.68秒、三个随机变体；与8秒循环氛围素材分开。 */
     public static final RegistrySupplier<SoundEvent> UNNAMEABLE_WHISPER = reg("unnameable_whisper");
 
+    /** 影怪专属实录音效（CC0 1.0，2026-12-23，全面替代原版幻翼/末影人/雪球/横扫/灵魂逃逸占位） */
+    public static final RegistrySupplier<SoundEvent> ENTITY_SHADOW_HURT = reg("entity.shadow.hurt");
+    public static final RegistrySupplier<SoundEvent> ENTITY_SHADOW_ATTACK = reg("entity.shadow.attack");
+    public static final RegistrySupplier<SoundEvent> ENTITY_SHADOW_BOLT = reg("entity.shadow.bolt");
+    public static final RegistrySupplier<SoundEvent> ENTITY_SHADOW_BLINK = reg("entity.shadow.blink");
+    public static final RegistrySupplier<SoundEvent> ENTITY_SHADOW_VANISH = reg("entity.shadow.vanish");
+
+    /** 源能祭坛与供奉台交互及成阵音效（CC0 1.0，2026-12-23） */
+    public static final RegistrySupplier<SoundEvent> ALTAR_OFFERING_PLACE = reg("altar.offering_place");
+    public static final RegistrySupplier<SoundEvent> ALTAR_OFFERING_TAKE = reg("altar.offering_take");
+    public static final RegistrySupplier<SoundEvent> ALTAR_SOURCE_ALTAR_FORM = reg("altar.source_altar_form");
+
     public static final RegistrySupplier<SoundEvent> INSCRIPTION_WRITE = reg("ui.inscription.write");
     public static final RegistrySupplier<SoundEvent> INSCRIPTION_ERASE = reg("ui.inscription.erase");
     public static final RegistrySupplier<SoundEvent> INSCRIPTION_CLEAR = reg("ui.inscription.clear");
@@ -134,13 +155,39 @@ public final class AkaishiForbiddenSounds {
     public static final RegistrySupplier<SoundEvent> WAND_UNSOCKET = reg("ui.wand.unsocket");
     public static final RegistrySupplier<SoundEvent> WORD_UI_REJECT = reg("ui.word.reject");
 
+    /** 余烬维度原创生物 7 生态族谱实录音效（CC0 1.0，2026-12-23，覆盖 13 种原创生物待机/受击/死亡） */
+    public static final RegistrySupplier<SoundEvent> ENTITY_EMBER_INSECT_AMBIENT = reg("entity.ember.insect.ambient");
+    public static final RegistrySupplier<SoundEvent> ENTITY_EMBER_INSECT_HURT = reg("entity.ember.insect.hurt");
+    public static final RegistrySupplier<SoundEvent> ENTITY_EMBER_INSECT_DEATH = reg("entity.ember.insect.death");
+    public static final RegistrySupplier<SoundEvent> ENTITY_EMBER_CROW_AMBIENT = reg("entity.ember.crow.ambient");
+    public static final RegistrySupplier<SoundEvent> ENTITY_EMBER_CROW_HURT = reg("entity.ember.crow.hurt");
+    public static final RegistrySupplier<SoundEvent> ENTITY_EMBER_CROW_DEATH = reg("entity.ember.crow.death");
+    public static final RegistrySupplier<SoundEvent> ENTITY_EMBER_HERBIVORE_AMBIENT = reg("entity.ember.herbivore.ambient");
+    public static final RegistrySupplier<SoundEvent> ENTITY_EMBER_HERBIVORE_HURT = reg("entity.ember.herbivore.hurt");
+    public static final RegistrySupplier<SoundEvent> ENTITY_EMBER_HERBIVORE_DEATH = reg("entity.ember.herbivore.death");
+    public static final RegistrySupplier<SoundEvent> ENTITY_EMBER_CARAPACE_AMBIENT = reg("entity.ember.carapace.ambient");
+    public static final RegistrySupplier<SoundEvent> ENTITY_EMBER_CARAPACE_HURT = reg("entity.ember.carapace.hurt");
+    public static final RegistrySupplier<SoundEvent> ENTITY_EMBER_CARAPACE_DEATH = reg("entity.ember.carapace.death");
+    public static final RegistrySupplier<SoundEvent> ENTITY_EMBER_PREDATOR_AMBIENT = reg("entity.ember.predator.ambient");
+    public static final RegistrySupplier<SoundEvent> ENTITY_EMBER_PREDATOR_HURT = reg("entity.ember.predator.hurt");
+    public static final RegistrySupplier<SoundEvent> ENTITY_EMBER_PREDATOR_DEATH = reg("entity.ember.predator.death");
+    public static final RegistrySupplier<SoundEvent> ENTITY_EMBER_ABYSSAL_AMBIENT = reg("entity.ember.abyssal.ambient");
+    public static final RegistrySupplier<SoundEvent> ENTITY_EMBER_ABYSSAL_HURT = reg("entity.ember.abyssal.hurt");
+    public static final RegistrySupplier<SoundEvent> ENTITY_EMBER_ABYSSAL_DEATH = reg("entity.ember.abyssal.death");
+    public static final RegistrySupplier<SoundEvent> ENTITY_EMBER_HOLLOW_AMBIENT = reg("entity.ember.hollow.ambient");
+    public static final RegistrySupplier<SoundEvent> ENTITY_EMBER_HOLLOW_HURT = reg("entity.ember.hollow.hurt");
+    public static final RegistrySupplier<SoundEvent> ENTITY_EMBER_HOLLOW_DEATH = reg("entity.ember.hollow.death");
+
     private static final java.util.Map<String, RegistrySupplier<SoundEvent>> SPELL_SOUNDS = registerSpellSounds();
 
     private static java.util.Map<String, RegistrySupplier<SoundEvent>> registerSpellSounds() {
         var sounds = new java.util.LinkedHashMap<String, RegistrySupplier<SoundEvent>>();
-        // 已采用的词魔法与远古法术拟音共用客户端播放预算。
+        // 已采用的词魔法、11 墨纹理与远古法术拟音共用客户端播放预算。
         for (String id : WordSoundCatalog.events()) {
             if (sounds.putIfAbsent(id, reg(id)) != null) throw new IllegalStateException("Duplicate spell sound " + id);
+        }
+        for (String id : InkTextureSoundCatalog.events()) {
+            if (sounds.putIfAbsent(id, reg(id)) != null) throw new IllegalStateException("Duplicate ink texture sound " + id);
         }
         for (String cue : AncientSpellSoundCatalog.cues()) {
             String id = AncientSpellSoundCatalog.eventId(cue);

@@ -221,6 +221,12 @@ public final class EmberMothEntity extends UpperWildAnimal implements GeoEntity 
     }
     @Override public AnimatableInstanceCache getAnimatableInstanceCache() { return animationCache; }
 
+    @Override protected net.minecraft.sounds.SoundEvent getAmbientSound() { return com.example.akaishi.forbidden.sound.AkaishiForbiddenSounds.ENTITY_EMBER_INSECT_AMBIENT.get(); }
+    @Override protected net.minecraft.sounds.SoundEvent getHurtSound(DamageSource source) { return com.example.akaishi.forbidden.sound.AkaishiForbiddenSounds.ENTITY_EMBER_INSECT_HURT.get(); }
+    @Override protected net.minecraft.sounds.SoundEvent getDeathSound() { return com.example.akaishi.forbidden.sound.AkaishiForbiddenSounds.ENTITY_EMBER_INSECT_DEATH.get(); }
+    @Override public float getVoicePitch() { return super.getVoicePitch() * (isStarMoth() ? 1.30F : 1.24F); }
+    @Override protected float getSoundVolume() { return 0.42F; }
+
     private record Flight(Vec3 start, Vec3 destination, double lift, int duration, boolean startled) {
         Vec3 position(double time) {
             double eased = time * time * (3.0 - 2.0 * time);

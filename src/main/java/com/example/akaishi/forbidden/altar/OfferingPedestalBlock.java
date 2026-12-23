@@ -1,5 +1,8 @@
 package com.example.akaishi.forbidden.altar;
 
+import com.example.akaishi.forbidden.sound.AkaishiForbiddenSounds;
+import com.example.akaishi.forbidden.sound.composer.ModSoundRouter;
+import com.example.akaishi.forbidden.sound.composer.WorldAndUiAudioComposer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.Containers;
 import net.minecraft.world.InteractionHand;
@@ -37,8 +40,16 @@ public final class OfferingPedestalBlock extends BaseEntityBlock {
         ItemStack held = player.getItemInHand(hand);
         if (held.isEmpty()) {
             ItemStack removed = pedestal.takeDisplay();
-            if (!removed.isEmpty() && !player.getInventory().add(removed)) player.drop(removed, false);
-        } else if (pedestal.putDisplay(held) && !player.getAbilities().instabuild) held.shrink(1);
+            if (!removed.isEmpty()) {
+                if (!player.getInventory().add(removed)) player.drop(removed, false);
+                ModSoundRouter.broadcast(level, WorldAndUiAudioComposer.blockInteraction(
+                        AkaishiForbiddenSounds.ALTAR_OFFERING_TAKE.get(), pos, 0.62F, 1.0F));
+            }
+        } else if (pedestal.putDisplay(held)) {
+            if (!player.getAbilities().instabuild) held.shrink(1);
+            ModSoundRouter.broadcast(level, WorldAndUiAudioComposer.blockInteraction(
+                    AkaishiForbiddenSounds.ALTAR_OFFERING_PLACE.get(), pos, 0.68F, 1.0F));
+        }
         return InteractionResult.CONSUME;
     }
     @Override public void onRemove(BlockState state, Level level, BlockPos pos, BlockState replacement, boolean moving) {

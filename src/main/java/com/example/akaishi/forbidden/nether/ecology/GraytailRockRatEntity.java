@@ -191,4 +191,10 @@ public final class GraytailRockRatEntity extends UpperWildAnimal implements GeoE
         }
         return false;
     }
+
+    @Override protected net.minecraft.sounds.SoundEvent getAmbientSound() { return com.example.akaishi.forbidden.sound.AkaishiForbiddenSounds.ENTITY_EMBER_HERBIVORE_AMBIENT.get(); }
+    @Override protected net.minecraft.sounds.SoundEvent getHurtSound(DamageSource source) { return com.example.akaishi.forbidden.sound.AkaishiForbiddenSounds.ENTITY_EMBER_HERBIVORE_HURT.get(); }
+    @Override protected net.minecraft.sounds.SoundEvent getDeathSound() { return com.example.akaishi.forbidden.sound.AkaishiForbiddenSounds.ENTITY_EMBER_HERBIVORE_DEATH.get(); }
+    @Override public float getVoicePitch() { return super.getVoicePitch() * 1.38F; }
+    @Override protected float getSoundVolume() { return 0.46F; }
 }

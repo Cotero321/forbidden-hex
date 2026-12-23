@@ -122,4 +122,10 @@ public final class CrystalCrab extends PathfinderMob implements GeoEntity {
     }
 
     @Override public AnimatableInstanceCache getAnimatableInstanceCache() { return cache; }
+
+    @Override protected net.minecraft.sounds.SoundEvent getAmbientSound() { return com.example.akaishi.forbidden.sound.AkaishiForbiddenSounds.ENTITY_EMBER_CARAPACE_AMBIENT.get(); }
+    @Override protected net.minecraft.sounds.SoundEvent getHurtSound(net.minecraft.world.damagesource.DamageSource source) { return com.example.akaishi.forbidden.sound.AkaishiForbiddenSounds.ENTITY_EMBER_CARAPACE_HURT.get(); }
+    @Override protected net.minecraft.sounds.SoundEvent getDeathSound() { return com.example.akaishi.forbidden.sound.AkaishiForbiddenSounds.ENTITY_EMBER_CARAPACE_DEATH.get(); }
+    @Override public float getVoicePitch() { return super.getVoicePitch() * 1.16F; }
+    @Override protected float getSoundVolume() { return 0.58F; }
 }

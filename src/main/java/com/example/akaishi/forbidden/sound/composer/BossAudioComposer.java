@@ -48,6 +48,8 @@ public final class BossAudioComposer {
                 || path.contains("defeat") || path.contains("collapse")
                 || path.contains("head_disabled") || path.contains("entrance_")
                 || path.contains("cinematic_") || path.contains("unnameable_whisper")
+                || path.contains("bombard_impact") || path.contains("grab_smash")
+                || path.contains("orb_impact")
                 || path.contains("growl") || path.contains("roar")) {
             return SoundPriority.CRITICAL;
         }
@@ -56,6 +58,7 @@ public final class BossAudioComposer {
 
     private static boolean isStrictPitchCue(String path) {
         return path.contains("phase_") || path.contains("entrance_")
-                || path.contains("cinematic_") || path.contains("wither_shoot");
+                || path.contains("cinematic_") || path.contains("wither_shoot")
+                || path.contains("triple_throw");
     }
 }

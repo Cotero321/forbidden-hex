@@ -280,4 +280,10 @@ public final class CinderFeatherCrowEntity extends UpperWildAnimal implements Ge
             return start.lerp(destination, eased).add(0, lift * Math.sin(Math.PI * time), 0);
         }
     }
+
+    @Override protected net.minecraft.sounds.SoundEvent getAmbientSound() { return com.example.akaishi.forbidden.sound.AkaishiForbiddenSounds.ENTITY_EMBER_CROW_AMBIENT.get(); }
+    @Override protected net.minecraft.sounds.SoundEvent getHurtSound(DamageSource source) { return com.example.akaishi.forbidden.sound.AkaishiForbiddenSounds.ENTITY_EMBER_CROW_HURT.get(); }
+    @Override protected net.minecraft.sounds.SoundEvent getDeathSound() { return com.example.akaishi.forbidden.sound.AkaishiForbiddenSounds.ENTITY_EMBER_CROW_DEATH.get(); }
+    @Override public float getVoicePitch() { return super.getVoicePitch() * (gray() ? 0.90F : 1.00F); }
+    @Override protected float getSoundVolume() { return gray() ? 0.65F : 0.68F; }
 }

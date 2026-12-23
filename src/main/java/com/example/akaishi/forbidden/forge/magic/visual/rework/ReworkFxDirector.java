@@ -243,7 +243,7 @@ public final class ReworkFxDirector {
         SESSIONS.put(event.session(),new Session(event.revision(),event.planDigest(),level.getGameTime(),false,style,orbitStop));
         trim(SESSIONS,256);
         int delay = visualDelay(event);
-        if (!event.phase().visualOnly()) {
+        if (!event.phase().visualOnly() || event.phase() == ReworkCastFx.Phase.EROSION) {
             if (delay == 0)
                 com.example.akaishi.forbidden.forge.magic.sound.WordSoundPlayer.cast(event,style.descriptor(),level.getGameTime());
             else {

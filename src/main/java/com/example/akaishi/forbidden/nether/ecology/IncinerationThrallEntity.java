@@ -116,4 +116,10 @@ public final class IncinerationThrallEntity extends UpperHostileEntity {
             restrictTo(home, 20);
         }
     }
+
+    @Override protected net.minecraft.sounds.SoundEvent getAmbientSound() { return com.example.akaishi.forbidden.sound.AkaishiForbiddenSounds.ENTITY_EMBER_HOLLOW_AMBIENT.get(); }
+    @Override protected net.minecraft.sounds.SoundEvent getHurtSound(DamageSource source) { return com.example.akaishi.forbidden.sound.AkaishiForbiddenSounds.ENTITY_EMBER_HOLLOW_HURT.get(); }
+    @Override protected net.minecraft.sounds.SoundEvent getDeathSound() { return com.example.akaishi.forbidden.sound.AkaishiForbiddenSounds.ENTITY_EMBER_HOLLOW_DEATH.get(); }
+    @Override public float getVoicePitch() { return super.getVoicePitch() * 1.08F; }
+    @Override protected float getSoundVolume() { return 0.76F; }
 }

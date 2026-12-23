@@ -4,6 +4,7 @@ import com.example.akaishi.forbidden.magic.rework.ReworkCastFx;
 import com.example.akaishi.forbidden.magic.rework.ReworkFxDescriptor;
 import com.example.akaishi.forbidden.magic.visual.WardVisualEvent;
 import com.example.akaishi.forbidden.sound.composer.WordSpellAudioComposer;
+import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 
@@ -20,7 +21,9 @@ public final class WordSoundPlayer {
 
     /** 由 {@code ReworkFxDirector.accept} 在去重与过期检查之后调用；descriptor 未知时只给阶段声。 */
     public static void cast(ReworkCastFx event, ReworkFxDescriptor descriptor, long now) {
-        WordSpellAudioComposer.ComposedWordAudio composed = WordSpellAudioComposer.composeCast(event, descriptor);
+        var local = Minecraft.getInstance().player;
+        boolean localCaster = local != null && local.getId() == event.casterId();
+        WordSpellAudioComposer.ComposedWordAudio composed = WordSpellAudioComposer.composeCast(event, descriptor, localCaster);
         if (composed.loop() instanceof WordSpellAudioComposer.LoopStop) {
             SpellSoundHandler.INSTANCE.stopWordLoop(event.session());
         }

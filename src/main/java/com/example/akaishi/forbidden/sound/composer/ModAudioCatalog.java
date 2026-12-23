@@ -3,6 +3,7 @@ package com.example.akaishi.forbidden.sound.composer;
 import com.example.akaishi.AkaishiMod;
 import com.example.akaishi.forbidden.sound.AkaishiForbiddenSounds;
 import com.example.akaishi.forbidden.sound.AncientSpellSoundCatalog;
+import com.example.akaishi.forbidden.sound.InkTextureSoundCatalog;
 import com.example.akaishi.forbidden.sound.WordSoundCatalog;
 import dev.architectury.registry.registries.RegistrySupplier;
 import net.minecraft.resources.ResourceLocation;
@@ -30,6 +31,7 @@ public final class ModAudioCatalog {
         RITUAL("仪式"),
         EQUIPMENT("工坊设备"),
         ALTAR_VOID("祭坛与不可名状"),
+        NETHER_ECOLOGY("余烬生态生物"),
         UI("界面交互"),
         MUSIC_AMBIENT("音乐与群系氛围");
 
@@ -48,6 +50,7 @@ public final class ModAudioCatalog {
 
         List<ResourceLocation> words = new ArrayList<>();
         for (String event : WordSoundCatalog.events()) words.add(fh(event));
+        for (String event : InkTextureSoundCatalog.events()) words.add(fh(event));
         map.put(Group.WORD_SPELL, Collections.unmodifiableList(words));
 
         List<ResourceLocation> ancient = new ArrayList<>();
@@ -74,7 +77,12 @@ public final class ModAudioCatalog {
                 AkaishiForbiddenSounds.AGAITOLOS_SFX_SIGN_LOCK,
                 AkaishiForbiddenSounds.AGAITOLOS_SFX_SWEEP_RELEASE,
                 AkaishiForbiddenSounds.AGAITOLOS_SFX_SWEEP_WARN,
-                AkaishiForbiddenSounds.AGAITOLOS_SFX_SHIFT_ARRIVE
+                AkaishiForbiddenSounds.AGAITOLOS_SFX_SHIFT_ARRIVE,
+                AkaishiForbiddenSounds.AGAITOLOS_SFX_TRIPLE_THROW,
+                AkaishiForbiddenSounds.AGAITOLOS_SFX_BOMBARD_SHOT,
+                AkaishiForbiddenSounds.AGAITOLOS_SFX_BOMBARD_IMPACT,
+                AkaishiForbiddenSounds.AGAITOLOS_SFX_GRAB_SWEEP,
+                AkaishiForbiddenSounds.AGAITOLOS_SFX_GRAB_SMASH
         ));
 
         map.put(Group.BOSS_CHIMERA, ids(
@@ -117,13 +125,47 @@ public final class ModAudioCatalog {
                 AkaishiForbiddenSounds.EQUIPMENT_ACTIVATION_INFUSER_START,
                 AkaishiForbiddenSounds.EQUIPMENT_ACTIVATION_INFUSER_FINISH,
                 AkaishiForbiddenSounds.EQUIPMENT_SOURCE_FURNACE_START,
-                AkaishiForbiddenSounds.EQUIPMENT_SOURCE_FURNACE_FINISH
+                AkaishiForbiddenSounds.EQUIPMENT_SOURCE_FURNACE_FINISH,
+                AkaishiForbiddenSounds.EQUIPMENT_CHIMERA_FURNACE_PROCESS,
+                AkaishiForbiddenSounds.EQUIPMENT_CHIMERA_FURNACE_FAIL
         ));
 
         map.put(Group.ALTAR_VOID, ids(
                 AkaishiForbiddenSounds.VOID_HEARTBEAT,
                 AkaishiForbiddenSounds.VOID_WHISPER,
-                AkaishiForbiddenSounds.UNNAMEABLE_WHISPER
+                AkaishiForbiddenSounds.UNNAMEABLE_WHISPER,
+                AkaishiForbiddenSounds.ENTITY_SHADOW_HURT,
+                AkaishiForbiddenSounds.ENTITY_SHADOW_ATTACK,
+                AkaishiForbiddenSounds.ENTITY_SHADOW_BOLT,
+                AkaishiForbiddenSounds.ENTITY_SHADOW_BLINK,
+                AkaishiForbiddenSounds.ENTITY_SHADOW_VANISH,
+                AkaishiForbiddenSounds.ALTAR_OFFERING_PLACE,
+                AkaishiForbiddenSounds.ALTAR_OFFERING_TAKE,
+                AkaishiForbiddenSounds.ALTAR_SOURCE_ALTAR_FORM
+        ));
+
+        map.put(Group.NETHER_ECOLOGY, ids(
+                AkaishiForbiddenSounds.ENTITY_EMBER_INSECT_AMBIENT,
+                AkaishiForbiddenSounds.ENTITY_EMBER_INSECT_HURT,
+                AkaishiForbiddenSounds.ENTITY_EMBER_INSECT_DEATH,
+                AkaishiForbiddenSounds.ENTITY_EMBER_CROW_AMBIENT,
+                AkaishiForbiddenSounds.ENTITY_EMBER_CROW_HURT,
+                AkaishiForbiddenSounds.ENTITY_EMBER_CROW_DEATH,
+                AkaishiForbiddenSounds.ENTITY_EMBER_HERBIVORE_AMBIENT,
+                AkaishiForbiddenSounds.ENTITY_EMBER_HERBIVORE_HURT,
+                AkaishiForbiddenSounds.ENTITY_EMBER_HERBIVORE_DEATH,
+                AkaishiForbiddenSounds.ENTITY_EMBER_CARAPACE_AMBIENT,
+                AkaishiForbiddenSounds.ENTITY_EMBER_CARAPACE_HURT,
+                AkaishiForbiddenSounds.ENTITY_EMBER_CARAPACE_DEATH,
+                AkaishiForbiddenSounds.ENTITY_EMBER_PREDATOR_AMBIENT,
+                AkaishiForbiddenSounds.ENTITY_EMBER_PREDATOR_HURT,
+                AkaishiForbiddenSounds.ENTITY_EMBER_PREDATOR_DEATH,
+                AkaishiForbiddenSounds.ENTITY_EMBER_ABYSSAL_AMBIENT,
+                AkaishiForbiddenSounds.ENTITY_EMBER_ABYSSAL_HURT,
+                AkaishiForbiddenSounds.ENTITY_EMBER_ABYSSAL_DEATH,
+                AkaishiForbiddenSounds.ENTITY_EMBER_HOLLOW_AMBIENT,
+                AkaishiForbiddenSounds.ENTITY_EMBER_HOLLOW_HURT,
+                AkaishiForbiddenSounds.ENTITY_EMBER_HOLLOW_DEATH
         ));
 
         map.put(Group.UI, ids(

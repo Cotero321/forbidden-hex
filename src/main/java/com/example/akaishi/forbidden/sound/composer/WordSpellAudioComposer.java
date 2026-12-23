@@ -2,6 +2,7 @@ package com.example.akaishi.forbidden.sound.composer;
 
 import com.example.akaishi.forbidden.magic.rework.ReworkCastFx;
 import com.example.akaishi.forbidden.magic.rework.ReworkFxDescriptor;
+import com.example.akaishi.forbidden.magic.rework.ReworkPartCatalog;
 import com.example.akaishi.forbidden.magic.rework.ReworkWordCatalog;
 import com.example.akaishi.forbidden.magic.rework.ReworkWordCatalog.MainDelivery;
 import com.example.akaishi.forbidden.magic.rework.ReworkWordCatalog.WordKey;
@@ -45,7 +46,7 @@ public final class WordSpellAudioComposer {
         public static final ComposedWordAudio SILENT = new ComposedWordAudio(SoundCuePlan.empty(), LOOP_NONE);
     }
 
-    /** 修饰/形态/时序词汇总出的声学塑形参数。 */
+    /** 修饰/形态/时序/四源汇总出的声学塑形参数。 */
     public record AcousticShaping(
             float pitchMul,
             float volumeMul,
@@ -64,12 +65,17 @@ public final class WordSpellAudioComposer {
             boolean hasFall,
             boolean hasRise,
             boolean hasVortex,
-            boolean hasGuide) {
+            boolean hasGuide,
+            boolean hasArea,
+            boolean hasDome,
+            boolean hasLine,
+            boolean hasWave) {
 
         public static final AcousticShaping NEUTRAL = new AcousticShaping(
                 1f, 1f, 0f, 1f, 0, SoundLayer.DEFAULT_MAX_DISTANCE,
                 false, false, false, false, false, false,
-                false, false, false, false, false, false);
+                false, false, false, false, false, false,
+                false, false, false, false);
     }
 
     private WordSpellAudioComposer() { }
@@ -78,6 +84,13 @@ public final class WordSpellAudioComposer {
      * 编排一次词魔法施法/结算事件。注意：调用方需自行先处理 {@code MAX_LATE_TICKS} 过期判断（但 STOP/FAIL 的停循环始终执行）。
      */
     public static ComposedWordAudio composeCast(ReworkCastFx event, ReworkFxDescriptor descriptor) {
+        return composeCast(event, descriptor, false);
+    }
+
+    /**
+     * 编排一次词魔法施法/结算事件，支持对本地施法者自身贴脸声层做温和柔化衰减（不削弱 FAIL/RESISTED 等关键反馈）。
+     */
+    public static ComposedWordAudio composeCast(ReworkCastFx event, ReworkFxDescriptor descriptor, boolean localCaster) {
         var sound = event.phase() == ReworkCastFx.Phase.SOUND ? ReworkCastFx.Sound.fromReason(event.reason()) : null;
         boolean stopLoop = event.phase() == ReworkCastFx.Phase.STOP
                 || event.phase() == ReworkCastFx.Phase.FAIL
@@ -90,23 +103,28 @@ public final class WordSpellAudioComposer {
         Vec3 contact = event.b();
         AcousticShaping shaping = analyzeShaping(descriptor);
         InkAcousticProfile primaryInk = primaryInkOf(descriptor);
+        float tipPitchMul = tipPitchFactor(descriptor);
+        float selfMul = localCaster ? mix.selfCastVolumeScale() : 1.0f;
         SoundCuePlan.Builder plan = SoundCuePlan.builder();
 
         switch (event.phase()) {
             case CHARGE -> {
-                float chargePitch = primaryInk.pitchBase() * shaping.pitchMul() * 0.96f;
+                float chargePitch = primaryInk.pitchBase() * shaping.pitchMul() * tipPitchMul * 0.96f;
                 if (descriptor != null && descriptor.windupTicks() > 0 && descriptor.windupTicks() <= 4) {
                     chargePitch *= 1.08f;
                 }
-                plan.add(phaseLayer(mix, "windup", origin, primaryInk, shaping, chargePitch, 1.0f, 0,
+                plan.add(phaseLayer(mix, "windup", origin, primaryInk, shaping, chargePitch, selfMul, 0,
                         SoundPriority.NORMAL, "word_charge:" + event.session(), 4));
             }
             case COMMIT -> {
                 float chargeBoost = shaping.hasCharge() ? (0.94f + 0.22f * event.amountRatio()) : 1.0f;
-                float releasePitch = primaryInk.pitchBase() * shaping.pitchMul()
+                float releasePitch = primaryInk.pitchBase() * shaping.pitchMul() * tipPitchMul
                         * (shaping.hasCharge() ? (0.96f + 0.08f * event.amountRatio()) : 1.0f);
-                float releaseVol = chargeBoost;
+                float releaseVol = chargeBoost * selfMul;
                 if (shaping.hasFall()) releasePitch *= 1.06f;
+                else if (shaping.hasDome()) releasePitch *= 0.94f;
+                else if (shaping.hasLine()) releasePitch *= 1.04f;
+                if (shaping.hasWave()) releaseVol *= 1.04f;
 
                 // 投送族（自身 / 前方定向 / 自身脉冲）无独立投送词，通过 release 音色区分收束与扩散感
                 MainDelivery deliveryFamily = descriptor != null ? MainDelivery.of(descriptor.delivery()) : null;
@@ -128,16 +146,16 @@ public final class WordSpellAudioComposer {
                     String deliveryCue = WordSoundCatalog.forLabel(descriptor.delivery());
                     if (deliveryCue != null) {
                         int stagger = Math.max(0, 1 + primaryInk.staggerOffsetTicks() + shaping.staggerDeltaTicks());
-                        float deliveryPitch = primaryInk.pitchBase() * shaping.pitchMul();
-                        plan.add(wordLayer(mix, deliveryCue, origin, primaryInk, shaping, deliveryPitch, chargeBoost,
+                        float deliveryPitch = primaryInk.pitchBase() * shaping.pitchMul() * tipPitchMul;
+                        plan.add(wordLayer(mix, deliveryCue, origin, primaryInk, shaping, deliveryPitch, chargeBoost * selfMul,
                                 stagger, SoundPriority.IMPORTANT, null, 0));
                     }
-                    appendInkTextureLayer(mix, plan, primaryInk, shaping, origin, chargeBoost,
+                    appendInkTextureLayer(mix, plan, primaryInk, shaping, origin, chargeBoost * selfMul,
                             "word_ink_commit:" + event.session() + ":" + primaryInk.inkId());
                     if (isChannel(descriptor)) {
                         float channelPitch = clampPitch(primaryInk.loopPitch() * shaping.pitchMul());
                         loop = new LoopStart("channel_loop", origin, channelPitch, channelPitch, 0,
-                                shaping.volumeMul() * primaryInk.volumeScale(), shaping.maxDistance());
+                                shaping.volumeMul() * primaryInk.volumeScale() * selfMul, shaping.maxDistance());
                     }
                 }
             }
@@ -164,22 +182,34 @@ public final class WordSpellAudioComposer {
                     } else if (isChannel(descriptor)) {
                         float channelPitch = clampPitch(primaryInk.loopPitch() * shaping.pitchMul());
                         loop = new LoopStart("channel_loop", origin, channelPitch, channelPitch, 0,
-                                shaping.volumeMul() * primaryInk.volumeScale(), shaping.maxDistance());
-                        plan.add(phaseLayer(mix, "channel_pulse", contact, primaryInk, shaping, pulsePitch, pulseVol, 0,
+                                shaping.volumeMul() * primaryInk.volumeScale() * selfMul, shaping.maxDistance());
+                        plan.add(phaseLayer(mix, "channel_pulse", contact, primaryInk, shaping, pulsePitch, pulseVol * selfMul, 0,
                                 SoundPriority.NORMAL, "word_pulse:" + event.session() + ":channel_pulse", 2));
                     }
                 }
             }
-            case HIT, APPLIED -> appendResultLayers(mix, plan, event, descriptor, shaping, contact);
+            case HIT, APPLIED -> appendResultLayers(mix, plan, event, descriptor, shaping, contact, localCaster);
+            case EROSION -> {
+                // 服务端确认的持续侵蚀跳伤：克制的 AMBIENT 湿蚀轻响，不抢占关键战斗声部
+                InkAcousticProfile erodeInk = primaryInk;
+                if (descriptor != null && event.effectIndex() >= 0 && event.effectIndex() < descriptor.effects().size()) {
+                    erodeInk = InkAcousticProfile.of(descriptor.effects().get(event.effectIndex()).ink());
+                }
+                float erodePitch = erodeInk.pitchBase() * shaping.pitchMul() * mix.erosionTickPitchMul();
+                float erodeVol = mix.erosionTickVolumeScale() * rampVolumeFactor(shaping, event.amountRatio());
+                String coalesce = "word_erosion:" + event.session() + ":" + event.targetId();
+                plan.add(wordLayer(mix, "erode", contact, erodeInk, shaping, erodePitch, erodeVol, 0,
+                        SoundPriority.AMBIENT, coalesce, 4));
+            }
             case SOUND -> {
                 if (sound == ReworkCastFx.Sound.HOLD_CHARGE) {
                     float startPitch = clampPitch(primaryInk.loopPitch() * shaping.pitchMul());
                     float targetPitch = clampPitch(startPitch * (1.0f + mix.loop().holdChargePitchRise()));
                     loop = new LoopStart(sound.cue(), origin, startPitch, targetPitch,
                             mix.loop().holdChargeRampTicks(),
-                            shaping.volumeMul() * primaryInk.volumeScale(), shaping.maxDistance());
+                            shaping.volumeMul() * primaryInk.volumeScale() * selfMul, shaping.maxDistance());
                 } else if (sound == ReworkCastFx.Sound.RESULT) {
-                    appendResultLayers(mix, plan, event, descriptor, shaping, contact);
+                    appendResultLayers(mix, plan, event, descriptor, shaping, contact, localCaster);
                 } else if (sound != null) {
                     SoundPriority prio = priorityForFeedbackSound(sound);
                     float fbPitch = primaryInk.pitchBase() * (sound == ReworkCastFx.Sound.CHAIN_HOP ? 1.06f : 1.0f);
@@ -234,19 +264,21 @@ public final class WordSpellAudioComposer {
         };
     }
 
-    /** 汇总一个法术描述符中全部形态/时序/修饰词对声学的塑形参数。 */
+    /** 汇总一个法术描述符中四源 + 全部形态/时序/修饰词对声学的塑形参数。 */
     public static AcousticShaping analyzeShaping(ReworkFxDescriptor descriptor) {
         WordAudioMixConfig.Snapshot mix = WordAudioMixConfig.current();
         if (descriptor == null) {
             return new AcousticShaping(1f, 1f, 0f, 1f, 0, mix.defaultMaxDistance(),
                     false, false, false, false, false, false,
-                    false, false, false, false, false, false);
+                    false, false, false, false, false, false,
+                    false, false, false, false);
         }
-        float pitchMul = 1.0f;
-        float volumeMul = 1.0f;
+        WordAudioMixConfig.SourceRule sourceRule = mix.source(descriptor.source());
+        float pitchMul = sourceRule.pitchMul();
+        float volumeMul = sourceRule.volumeMul();
         float extraJitter = 0.0f;
-        float jitterScale = 1.0f;
-        int staggerDelta = 0;
+        float jitterScale = sourceRule.jitterScale();
+        int staggerDelta = sourceRule.staggerDelta();
         float distanceMul = 1.0f;
         boolean restrained = false;
         boolean hasReach = false;
@@ -261,6 +293,10 @@ public final class WordSpellAudioComposer {
         boolean hasRise = false;
         boolean hasVortex = false;
         boolean hasGuide = false;
+        boolean hasArea = false;
+        boolean hasDome = false;
+        boolean hasLine = false;
+        boolean hasWave = false;
 
         for (ReworkFxDescriptor.WordCue wc : descriptor.words()) {
             ReworkWordCatalog.Word word = ReworkWordCatalog.byId(wc.id());
@@ -286,8 +322,12 @@ public final class WordSpellAudioComposer {
                 case PIERCE -> hasPierce = true;
                 case FALL -> hasFall = true;
                 case RISE -> hasRise = true;
-                case VORTEX -> hasVortex = true;
+                case VORTEX -> { hasVortex = true; hasArea = true; }
                 case GUIDE -> hasGuide = true;
+                case VOLUME, RING, CURTAIN, BLAST -> hasArea = true;
+                case DOME -> { hasDome = true; hasArea = true; }
+                case LINE -> { hasLine = true; hasArea = true; }
+                case WAVE -> { hasWave = true; hasArea = true; }
                 default -> { }
             }
         }
@@ -305,12 +345,13 @@ public final class WordSpellAudioComposer {
 
         return new AcousticShaping(pitchMul, volumeMul, extraJitter, jitterScale, staggerDelta, maxDistance,
                 restrained, hasRamp, hasEcho, hasBurst, hasCharge, multiCarrier,
-                hasBreach, hasPierce, hasFall, hasRise, hasVortex, hasGuide);
+                hasBreach, hasPierce, hasFall, hasRise, hasVortex, hasGuide,
+                hasArea, hasDome, hasLine, hasWave);
     }
 
     private static void appendResultLayers(WordAudioMixConfig.Snapshot mix, SoundCuePlan.Builder plan,
                                            ReworkCastFx event, ReworkFxDescriptor descriptor,
-                                           AcousticShaping shaping, Vec3 at) {
+                                           AcousticShaping shaping, Vec3 at, boolean localCaster) {
         if (descriptor == null || event.effectIndex() < 0 || event.effectIndex() >= descriptor.effects().size()) return;
         ReworkFxDescriptor.Effect effect = descriptor.effects().get(event.effectIndex());
         String cue = WordSoundCatalog.forWordId(effect.word());
@@ -318,7 +359,10 @@ public final class WordSpellAudioComposer {
 
         InkAcousticProfile ink = InkAcousticProfile.of(effect.ink());
         boolean secondary = event.effectIndex() > 0;
-        float volMul = (secondary ? mix.secondaryVolumeScale() : 1.0f) * rampVolumeFactor(shaping, event.amountRatio());
+        boolean selfTarget = localCaster && event.targetId() == event.casterId();
+        float volMul = (secondary ? mix.secondaryVolumeScale() : 1.0f)
+                * rampVolumeFactor(shaping, event.amountRatio())
+                * (selfTarget ? mix.selfCastVolumeScale() : 1.0f);
         float pitch = ink.pitchBase() * shaping.pitchMul() * rampPitchFactor(shaping, event.amountRatio());
         if (secondary) pitch *= mix.secondaryPitchMul();
         if (shaping.hasFall()) {
@@ -326,6 +370,8 @@ public final class WordSpellAudioComposer {
             volMul *= 1.10f;
         } else if (shaping.hasRise()) {
             pitch *= 1.05f;
+        } else if (shaping.hasDome()) {
+            pitch *= 0.95f;
         }
         if (shaping.hasPierce() && event.phase() == ReworkCastFx.Phase.HIT) {
             pitch *= 1.0f + 0.04f * (event.revision() % 3);
@@ -333,9 +379,13 @@ public final class WordSpellAudioComposer {
         int delay = secondary ? mix.secondaryDelayTicks() : 0;
         SoundPriority prio = secondary ? SoundPriority.NORMAL : SoundPriority.IMPORTANT;
         int coalesceWindow = shaping.hasPierce() ? 1 : (shaping.multiCarrier() ? 3 : 2);
+        // 范围/多载体法术按 targetId 细化防抖键：同目标防刷屏，多目标放行交由 SoundBudgetPlanner 阶梯压限
+        boolean perTargetKey = (shaping.multiCarrier() || shaping.hasArea()) && event.targetId() >= 0;
+        String coalesceKey = perTargetKey
+                ? "word_hit:" + event.session() + ":" + cue + ":" + event.targetId()
+                : "word_hit:" + event.session() + ":" + cue;
 
-        plan.add(wordLayer(mix, cue, at, ink, shaping, pitch, volMul, delay, prio,
-                "word_hit:" + event.session() + ":" + cue, coalesceWindow));
+        plan.add(wordLayer(mix, cue, at, ink, shaping, pitch, volMul, delay, prio, coalesceKey, coalesceWindow));
 
         if (!secondary) {
             // 可选 L2 墨质实录纹理层（在 word_mix.json 配置 texture_sound 且非敛/非多载荷时生效）
@@ -363,6 +413,15 @@ public final class WordSpellAudioComposer {
                         SoundPriority.AMBIENT, "word_echo:" + event.session() + ":" + cue, 4));
             }
         }
+    }
+
+    /** 杖尖自带墨属性的轻量起手音高偏移（±4% 以内；未知或预览杖尖返回 1.0）。 */
+    private static float tipPitchFactor(ReworkFxDescriptor descriptor) {
+        if (descriptor == null || descriptor.tip() == null || descriptor.tip().isEmpty()) return 1.0f;
+        String tipInk = ReworkPartCatalog.tipInk(descriptor.tip());
+        if (tipInk == null || tipInk.isEmpty()) return 1.0f;
+        InkAcousticProfile profile = InkAcousticProfile.of(tipInk);
+        return Math.max(0.96f, Math.min(1.04f, 1.0f + (profile.pitchBase() - 1.0f) * 0.20f));
     }
 
     private static void appendInkTextureLayer(WordAudioMixConfig.Snapshot mix, SoundCuePlan.Builder plan,

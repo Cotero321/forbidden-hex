@@ -1,5 +1,6 @@
 package com.example.akaishi.forbidden.sound.composer;
 
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
@@ -13,13 +14,18 @@ import java.util.Objects;
  * 纯逻辑的音效编排调度与声部预算器（无客户端类依赖，可直接用于 GameTest / 单元测试）：
  * <ul>
  *     <li>支持 {@code delayTicks} 错峰调度队列；</li>
- *     <li>支持 {@code coalesceKey} 短窗口同源防抖合并，防止散/雨/连/链在同一 tick 炸耳或吃光配额；</li>
- *     <li>支持按 {@link SoundPriority} + 监听距离 + 存活时间的优先级声部抢占，确保关键反馈不被普通命中淹没。</li>
+ *     <li>支持 {@code coalesceKey} 短窗口同源防抖合并，防止单目标重复连击刷屏；</li>
+ *     <li>支持同 tick 多目标/同音效阶梯压限与微音高错开，解决散/叉/域/雨群伤炸耳与相位叠响；</li>
+ *     <li>支持 {@link SoundPriority#CRITICAL} 瞬时侧链闪避（Ducking），保证破盾/反制/暴露/BOSS 预警清晰穿透；</li>
+ *     <li>支持按 {@link SoundPriority} + 监听距离 + 存活时间的优先级声部抢占。</li>
  * </ul>
  */
 public final class SoundBudgetPlanner<T> {
     public static final int DEFAULT_PER_TICK_LIMIT = 10;
     public static final int CRITICAL_PER_TICK_HEADROOM = 2;
+    public static final int MAX_SAME_SOUND_PER_TICK = 5;
+    private static final float[] CROWD_VOLUME_STEPS = {1.00f, 0.80f, 0.64f, 0.50f, 0.38f};
+    private static final float[] CROWD_PITCH_STEPS = {1.00f, 1.025f, 0.975f, 1.045f, 0.960f};
     private static final int MAX_PENDING_LAYERS = 96;
     private static final long COALESCE_PRUNE_AGE = 40L;
 
@@ -40,14 +46,20 @@ public final class SoundBudgetPlanner<T> {
     private final List<ActiveVoice<T>> activeVoices = new ArrayList<>();
     private final List<PendingLayer> pendingLayers = new ArrayList<>();
     private final Map<String, Long> recentCoalesce = new HashMap<>();
+    private final Map<ResourceLocation, Integer> sameSoundThisTick = new HashMap<>();
 
     private final int perTickLimit;
     private long budgetTick = Long.MIN_VALUE;
     private int playedThisTick = 0;
+    private int nonCriticalThisTick = 0;
+    private long duckUntilTick = Long.MIN_VALUE;
     private long totalPlayed = 0;
     private long totalCoalesced = 0;
     private long totalPreempted = 0;
     private long totalDropped = 0;
+    private long totalCrowdAttenuated = 0;
+    private long totalCrowdCompressed = 0;
+    private long totalDucked = 0;
 
     public SoundBudgetPlanner() {
         this(DEFAULT_PER_TICK_LIMIT);
@@ -124,6 +136,8 @@ public final class SoundBudgetPlanner<T> {
         if (budgetTick != now) {
             budgetTick = now;
             playedThisTick = 0;
+            nonCriticalThisTick = 0;
+            sameSoundThisTick.clear();
         }
         int tickCap = layer.priority() == SoundPriority.CRITICAL
                 ? perTickLimit + CRITICAL_PER_TICK_HEADROOM
@@ -133,10 +147,48 @@ public final class SoundBudgetPlanner<T> {
             return;
         }
 
-        // 3. 总声部预算 + 优先级抢占
+        // 3. 同 tick 多目标/同音效阶梯压限 + CRITICAL 瞬时 Ducking 闪避
+        WordAudioMixConfig.DynamicsSettings dyn = WordAudioMixConfig.current().dynamics();
+        float volMul = 1.0f;
+        float pitchMul = 1.0f;
+        boolean crowdAttenuated = false;
+        boolean ducked = false;
+        int sameRank = sameSoundThisTick.getOrDefault(layer.soundId(), 0);
+        if (dyn.crowdAttenuateEnabled() && layer.priority() != SoundPriority.CRITICAL && !layer.isRelativeUi()) {
+            if (sameRank >= MAX_SAME_SOUND_PER_TICK) {
+                totalCrowdCompressed++;
+                totalDropped++;
+                return;
+            }
+            if (sameRank > 0) {
+                volMul *= CROWD_VOLUME_STEPS[Math.min(sameRank, CROWD_VOLUME_STEPS.length - 1)];
+                pitchMul *= CROWD_PITCH_STEPS[Math.min(sameRank, CROWD_PITCH_STEPS.length - 1)];
+                crowdAttenuated = true;
+            }
+            if (nonCriticalThisTick >= 4) {
+                volMul *= dyn.globalCrowdScale();
+                crowdAttenuated = true;
+            }
+        }
+        if (dyn.duckWindowTicks() > 0 && now <= duckUntilTick
+                && layer.priority() != SoundPriority.CRITICAL && !layer.isRelativeUi()) {
+            float duckGain = switch (layer.priority()) {
+                case AMBIENT -> dyn.duckAmbientScale();
+                case NORMAL -> dyn.duckNormalScale();
+                case IMPORTANT -> dyn.duckImportantScale();
+                case CRITICAL -> 1.0f;
+            };
+            if (duckGain < 0.999f) {
+                volMul *= duckGain;
+                ducked = true;
+            }
+        }
+        SoundLayer shapedLayer = layer.withMixScale(volMul, pitchMul);
+
+        // 4. 总声部预算 + 优先级抢占
         int totalUsed = activeVoices.size() + Math.max(0, externalVoiceCount);
         if (totalUsed >= maxTotalVoices) {
-            int victimIndex = findPreemptibleVictim(layer.priority(), listenerPos);
+            int victimIndex = findPreemptibleVictim(shapedLayer.priority(), listenerPos);
             if (victimIndex < 0) {
                 totalDropped++;
                 return;
@@ -146,15 +198,26 @@ public final class SoundBudgetPlanner<T> {
             totalPreempted++;
         }
 
-        // 4. 派发播放
-        T handle = launcher.launch(layer, now);
+        // 5. 派发播放并记录统计与 Ducking 窗口
+        T handle = launcher.launch(shapedLayer, now);
         if (handle == null) return;
         playedThisTick++;
         totalPlayed++;
-        if (key != null && layer.coalesceWindowTicks() > 0) {
+        sameSoundThisTick.put(shapedLayer.soundId(), sameRank + 1);
+        if (shapedLayer.priority() == SoundPriority.CRITICAL) {
+            if (dyn.duckWindowTicks() > 0 && !shapedLayer.isRelativeUi()) {
+                duckUntilTick = Math.max(duckUntilTick, now + dyn.duckWindowTicks());
+            }
+        } else {
+            nonCriticalThisTick++;
+        }
+        if (crowdAttenuated) totalCrowdAttenuated++;
+        if (ducked) totalDucked++;
+        if (key != null && shapedLayer.coalesceWindowTicks() > 0) {
             recentCoalesce.put(key, now);
         }
-        activeVoices.add(new ActiveVoice<>(handle, layer.priority(), layer.position(), now, now + layer.durationTicks()));
+        activeVoices.add(new ActiveVoice<>(handle, shapedLayer.priority(), shapedLayer.position(), now,
+                now + shapedLayer.durationTicks()));
     }
 
     private int findPreemptibleVictim(SoundPriority incoming, Vec3 listenerPos) {
@@ -185,8 +248,21 @@ public final class SoundBudgetPlanner<T> {
         activeVoices.clear();
         pendingLayers.clear();
         recentCoalesce.clear();
+        sameSoundThisTick.clear();
         budgetTick = Long.MIN_VALUE;
         playedThisTick = 0;
+        nonCriticalThisTick = 0;
+        duckUntilTick = Long.MIN_VALUE;
+    }
+
+    public boolean isDucking(long now) {
+        return now <= duckUntilTick;
+    }
+
+    public float ambientDuckGain(long now) {
+        WordAudioMixConfig.DynamicsSettings dyn = WordAudioMixConfig.current().dynamics();
+        if (dyn.duckWindowTicks() <= 0 || now > duckUntilTick) return 1.0f;
+        return dyn.duckAmbientScale();
     }
 
     public int activeVoiceCount() { return activeVoices.size(); }
@@ -195,4 +271,7 @@ public final class SoundBudgetPlanner<T> {
     public long totalCoalesced() { return totalCoalesced; }
     public long totalPreempted() { return totalPreempted; }
     public long totalDropped() { return totalDropped; }
+    public long totalCrowdAttenuated() { return totalCrowdAttenuated; }
+    public long totalCrowdCompressed() { return totalCrowdCompressed; }
+    public long totalDucked() { return totalDucked; }
 }

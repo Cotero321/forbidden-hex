@@ -1,6 +1,9 @@
 package com.example.akaishi.forbidden.altar;
 
 import com.example.akaishi.forbidden.block.entity.AkaishiForbiddenBlockEntities;
+import com.example.akaishi.forbidden.sound.AkaishiForbiddenSounds;
+import com.example.akaishi.forbidden.sound.composer.ModSoundRouter;
+import com.example.akaishi.forbidden.sound.composer.WorldAndUiAudioComposer;
 import dev.architectury.registry.menu.MenuRegistry;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -60,8 +63,16 @@ public final class SourceAltarBlock extends BaseEntityBlock {
             ItemStack held = player.getItemInHand(hand);
             if (held.isEmpty()) {
                 ItemStack removed = altar.takeDisplay();
-                if (!removed.isEmpty() && !player.getInventory().add(removed)) player.drop(removed, false);
-            } else if (altar.putDisplay(held) && !player.getAbilities().instabuild) held.shrink(1);
+                if (!removed.isEmpty()) {
+                    if (!player.getInventory().add(removed)) player.drop(removed, false);
+                    ModSoundRouter.broadcast(level, WorldAndUiAudioComposer.blockInteraction(
+                            AkaishiForbiddenSounds.ALTAR_OFFERING_TAKE.get(), pos, 0.62F, 0.96F));
+                }
+            } else if (altar.putDisplay(held)) {
+                if (!player.getAbilities().instabuild) held.shrink(1);
+                ModSoundRouter.broadcast(level, WorldAndUiAudioComposer.blockInteraction(
+                        AkaishiForbiddenSounds.ALTAR_OFFERING_PLACE.get(), pos, 0.68F, 0.96F));
+            }
         } else {
             SourceAltarStructure.refresh(level, pos);
             SourceAltarBlockEntity controller = altar.controller();

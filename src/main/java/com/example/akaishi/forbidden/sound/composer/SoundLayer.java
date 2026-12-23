@@ -116,6 +116,14 @@ public record SoundLayer(
                 maxDistance, respectSpellVolume);
     }
 
+    /** 返回按比例缩放音量与音高后的不可变副本（用于多目标阶梯压限与关键音 Ducking）。 */
+    public SoundLayer withMixScale(float volumeMul, float pitchMul) {
+        if (Math.abs(volumeMul - 1f) < 1e-4f && Math.abs(pitchMul - 1f) < 1e-4f) return this;
+        return new SoundLayer(soundId, source, position, volume * volumeMul, pitch * pitchMul,
+                pitchJitter, volumeJitter, delayTicks, durationTicks, priority,
+                coalesceKey, coalesceWindowTicks, maxDistance, respectSpellVolume);
+    }
+
     private static float clamp(float value, float min, float max) {
         if (!Float.isFinite(value)) return min;
         return Math.max(min, Math.min(max, value));

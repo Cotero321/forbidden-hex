@@ -3,13 +3,12 @@ package com.example.akaishi.forbidden.sanity.shadow;
 import com.example.akaishi.effect.ModDamageTypes;
 import com.example.akaishi.forbidden.entity.AkaishiForbiddenEntities;
 import com.example.akaishi.forbidden.sanity.SanityPenalties;
+import com.example.akaishi.forbidden.sound.AkaishiForbiddenSounds;
 import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.entity.Entity;
@@ -75,7 +74,7 @@ public final class ShadowCombat {
         if (shadow.level() instanceof ServerLevel server) {
             com.example.akaishi.forbidden.sound.composer.ModSoundRouter.broadcast(server,
                     com.example.akaishi.forbidden.sound.composer.EntityCombatAudioComposer.hostileSkill(
-                            SoundEvents.PLAYER_ATTACK_SWEEP, shadow.position(), 0.6F, 1.0F, false));
+                            AkaishiForbiddenSounds.ENTITY_SHADOW_ATTACK.get(), shadow.position(), 0.72F, 1.0F, false));
         }
         target.hurt(psychic(shadow.level(), shadow, shadow),
                 cfg.shadowMeleeDamage * SanityPenalties.shadowDamageMultiplier(tier));
@@ -101,7 +100,7 @@ public final class ShadowCombat {
         if (shadow.level().addFreshEntity(bolt)) {
             com.example.akaishi.forbidden.sound.composer.ModSoundRouter.broadcast(shadow.level(),
                     com.example.akaishi.forbidden.sound.composer.EntityCombatAudioComposer.hostileSkill(
-                            SoundEvents.SNOWBALL_THROW, origin, 0.7F, 1.0F, false));
+                            AkaishiForbiddenSounds.ENTITY_SHADOW_BOLT.get(), origin, 0.72F, 1.06F, false));
         }
     }
 

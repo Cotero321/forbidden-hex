@@ -5,7 +5,6 @@ import com.example.akaishi.forbidden.sound.composer.BossAudioComposer;
 import com.example.akaishi.forbidden.sound.composer.ModSoundRouter;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
@@ -50,8 +49,8 @@ public final class AgaitolosPhaseThreeSounds {
     /** 饱和轰炸音量：2.0 ⇒ 32 格（比其它招更远一档：高空轰击要让"没被瞄准的人"也知道它在投弹）。待调手感值 */
     private static final float BOMBARD_VOLUME = 2.0F;
 
-    /** 饱和轰炸音高：0.8（压暗 = 更闷更重，与三重投掷的清亮三拍区分开）。待调手感值 */
-    private static final float BOMBARD_PITCH = 0.8F;
+    /** 饱和轰炸音高：1.0（专属实录已具备低沉轰击体量）。 */
+    private static final float BOMBARD_PITCH = 1.0F;
 
     /** 饱和轰炸落地音量：1.2 ⇒ 19 格（比离手音近一档：只有近处才该觉得"砸在身边"）。待调手感值 */
     private static final float BOMBARD_IMPACT_VOLUME = 1.2F;
@@ -64,16 +63,16 @@ public final class AgaitolosPhaseThreeSounds {
     /** 投技①音量：1.4 ⇒ 22 格。待调手感值 */
     private static final float GRAB_SWEEP_VOLUME = 1.4F;
 
-    /** 投技①音高：0.85（比玩家自己的横扫更低更长：这是镰刀，不是剑）。待调手感值 */
-    private static final float GRAB_SWEEP_PITCH = 0.85F;
+    /** 投技①音高：0.96（重镰低扫专属实录，保留沉厚锋啸）。 */
+    private static final float GRAB_SWEEP_PITCH = 0.96F;
 
     // ---------------------------------------------------------------- 投技②（劈击在第 12t）
 
     /** 投技②音量：1.5 ⇒ 24 格。待调手感值 */
     private static final float GRAB_SMASH_VOLUME = 1.5F;
 
-    /** 投技②音高：0.8（铁砧再压低一档 = 巨物砸地）。待调手感值 */
-    private static final float GRAB_SMASH_PITCH = 0.8F;
+    /** 投技②音高：1.0（20% 真伤巨力重劈专属实录）。 */
+    private static final float GRAB_SMASH_PITCH = 1.0F;
 
     // ---------------------------------------------------------------- 天魔＊灾（改写落地在第 10t）
 
@@ -104,30 +103,22 @@ public final class AgaitolosPhaseThreeSounds {
             return;
         }
         float pitch = TRIPLE_THROW_PITCHES[Math.max(0, Math.min(TRIPLE_THROW_PITCHES.length - 1, beatIndex))];
-        play(level, boss, SoundEvents.WITHER_SHOOT, TRIPLE_THROW_VOLUME, pitch);
+        play(level, boss, AkaishiForbiddenSounds.AGAITOLOS_SFX_TRIPLE_THROW.get(), TRIPLE_THROW_VOLUME, pitch);
     }
 
     /**
-     * 饱和轰炸的一发：原版恶魂射击音（{@code GHAST_SHOOT}），压暗到 0.8。
-     * <p><b>为什么不用三重投掷那一声</b>：两招投的是同一种弹体，若用同一事件同一音高就分不出"三连"与"轰炸"；
-     * 恶魂射击是原版最"重"的远程发射音（低频尖啸 + 拖尾），配 32 格半径正是"从天而降的炮击"。
+     * 饱和轰炸的一发：专属 CC0 实录 {@code agaitolos.sfx.bombard_shot}。
      * <p>挂在 {@code AgaitolosPhaseThreeState#tickBombard} 的投弹分支。
      */
     public static void bombardShot(AgaitolosEntity boss) {
         if (!(boss.level() instanceof ServerLevel level)) {
             return;
         }
-        play(level, boss, SoundEvents.GHAST_SHOOT, BOMBARD_VOLUME, BOMBARD_PITCH);
+        play(level, boss, AkaishiForbiddenSounds.AGAITOLOS_SFX_BOMBARD_SHOT.get(), BOMBARD_VOLUME, BOMBARD_PITCH);
     }
 
     /**
-     * 饱和轰炸的<b>落地冲击</b>：原版爆炸音（{@code GENERIC_EXPLODE}），音量压到 1.2。
-     * <p><b>为什么这里必须有音</b>：本 BOSS 的凋零头刻意不生成爆炸（不破坏地形），
-     * 原版"炸到东西"那一套爆炸声/粒子在本项目里根本不存在 —— 落地若不自己给音，弹体砸中人是静音的。
-     * <p><b>为什么选爆炸音而不是别的</b>：这一发的伤害类型本来就是
-     * {@code DamageTypes.EXPLOSION}（见 {@code AgaitolosWitherSkull#onHitEntity}），
-     * 音画与结算口径同源；音量 1.2（19 格）刻意小于离手音（32 格）——
-     * 飞过头顶与砸在脚边应该是两种听感。
+     * 饱和轰炸的<b>落地冲击</b>：专属 CC0 实录 {@code agaitolos.sfx.bombard_impact}（CRITICAL 优先级）。
      * <p>由弹体在命中那一刻调用（{@code AgaitolosWitherSkull#onHitEntity} 的 ④ 段，与落地粒子同刻）。
      *
      * @param at 命中点（弹体自身坐标）
@@ -137,30 +128,22 @@ public final class AgaitolosPhaseThreeSounds {
             return;
         }
         ModSoundRouter.broadcast(level, BossAudioComposer.compose(
-                SoundEvents.GENERIC_EXPLODE, at, BOMBARD_IMPACT_VOLUME, BOMBARD_IMPACT_PITCH));
+                AkaishiForbiddenSounds.AGAITOLOS_SFX_BOMBARD_IMPACT.get(), at, BOMBARD_IMPACT_VOLUME, BOMBARD_IMPACT_PITCH));
     }
 
     /**
-     * 投技①的出刀：原版横扫攻击音（{@code PLAYER_ATTACK_SWEEP}），压低到 0.85。
-     * <p><b>为什么选它</b>：它是原版唯一的"横向挥扫"音（横扫之刃同款），与"镰刀低扫把玩家扫倒"
-     * 这一动作逐字同义；压低音高是为了让这一刀听起来比玩家的剑更长、更沉。
-     * <p><b>与命中无关</b>：被盾挡下 / 目标恰好躲开时同样播（刀已经挥出去了，与"被格挡也算挥出去"同一取舍）；
-     * 是否出冲击环才由 {@code AgaitolosPhaseThreeFx#grabSweepStrike} 的 {@code struck} 决定
-     * —— 声音交给耳朵判"挥没挥"，粒子交给眼睛判"打没打到"。
+     * 投技①的出刀：专属 CC0 实录 {@code agaitolos.sfx.grab_sweep}。
      * <p>挂在 {@code AgaitolosPhaseThreeState#tickGrab} 的出刀分支。
      */
     public static void grabSweepStrike(AgaitolosEntity boss) {
         if (!(boss.level() instanceof ServerLevel level)) {
             return;
         }
-        play(level, boss, SoundEvents.PLAYER_ATTACK_SWEEP, GRAB_SWEEP_VOLUME, GRAB_SWEEP_PITCH);
+        play(level, boss, AkaishiForbiddenSounds.AGAITOLOS_SFX_GRAB_SWEEP.get(), GRAB_SWEEP_VOLUME, GRAB_SWEEP_PITCH);
     }
 
     /**
-     * 投技②的劈击命中：原版铁砧落地音（{@code ANVIL_LAND}），压低到 0.8。
-     * <p><b>为什么选它</b>：这一记是"20% 最大生命的真实伤害"重击，需要原版最像"巨物砸地"的一击
-     * （铁砧落地 = 沉闷巨响 + 尾音）；爆炸音（{@code GENERIC_EXPLODE}）会让人误以为有溅射，
-     * 而本招是单体真伤。
+     * 投技②的劈击命中：专属 CC0 实录 {@code agaitolos.sfx.grab_smash}（CRITICAL 优先级）。
      * <p>只在<b>真的打中</b>时播（{@code smashStrike} 返回 true）：空挥/目标跑掉时没有砸地的对象。
      * <p>挂在 {@code tickSmash} 的结算分支。
      *
@@ -170,7 +153,8 @@ public final class AgaitolosPhaseThreeSounds {
         if (!(boss.level() instanceof ServerLevel level)) {
             return;
         }
-        play(level, target != null ? target : boss, SoundEvents.ANVIL_LAND, GRAB_SMASH_VOLUME, GRAB_SMASH_PITCH);
+        play(level, target != null ? target : boss, AkaishiForbiddenSounds.AGAITOLOS_SFX_GRAB_SMASH.get(),
+                GRAB_SMASH_VOLUME, GRAB_SMASH_PITCH);
     }
 
     /**

@@ -11,6 +11,9 @@ import com.example.akaishi.forbidden.familiar.item.FamiliarContractItem;
 import com.example.akaishi.forbidden.soul.SoulAffinity;
 import com.example.akaishi.forbidden.soul.SoulContent;
 import com.example.akaishi.forbidden.soul.SoulCrystalData;
+import com.example.akaishi.forbidden.sound.AkaishiForbiddenSounds;
+import com.example.akaishi.forbidden.sound.composer.ModSoundRouter;
+import com.example.akaishi.forbidden.sound.composer.WorldAndUiAudioComposer;
 import dev.architectury.registry.menu.ExtendedMenuProvider;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -113,10 +116,20 @@ public final class ChimeraFurnaceBlockEntity extends BlockEntity implements Worl
         items.set(RESULT, result);
         status = 0;
         setChanged();
+        ModSoundRouter.broadcast(server, WorldAndUiAudioComposer.equipment(
+                AkaishiForbiddenSounds.EQUIPMENT_CHIMERA_FURNACE_PROCESS.get(), worldPosition, 0.82F, true));
         return true;
     }
 
-    private boolean fail(int reason) { status = reason; setChanged(); return false; }
+    private boolean fail(int reason) {
+        status = reason;
+        setChanged();
+        if (level instanceof ServerLevel server) {
+            ModSoundRouter.broadcast(server, WorldAndUiAudioComposer.blockInteraction(
+                    AkaishiForbiddenSounds.EQUIPMENT_CHIMERA_FURNACE_FAIL.get(), worldPosition, 0.65F, 1.0F));
+        }
+        return false;
+    }
     /** A failure reason only describes the inputs and mode it was computed for; any change makes it stale. */
     public void clearStatus() { if (status != 0) { status = 0; setChanged(); } }
     private static Item biomassItem() { return BuiltInRegistries.ITEM.get(new ResourceLocation(BIOMASS_ID)); }

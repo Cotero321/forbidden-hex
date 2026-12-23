@@ -272,12 +272,18 @@ public final class SpellSoundHandler {
         return planner.activeVoiceCount() + loopVoiceCount();
     }
 
+    public float ambientDuckGain() {
+        return world == null ? 1.0f : planner.ambientDuckGain(world.getGameTime());
+    }
+
     public String diagnostics() {
         return "voices=" + totalVoices() + "/" + ForbiddenVisualConfig.SPELL_SOUND_VOICES.get()
                 + " (active=" + planner.activeVoiceCount() + ", loops=" + loopVoiceCount()
                 + ", pending=" + planner.pendingLayerCount() + ")"
                 + " played=" + planner.totalPlayed()
                 + " coalesced=" + planner.totalCoalesced()
+                + " crowdAtten=" + planner.totalCrowdAttenuated()
+                + " ducked=" + planner.totalDucked()
                 + " preempted=" + planner.totalPreempted()
                 + " dropped=" + planner.totalDropped();
     }

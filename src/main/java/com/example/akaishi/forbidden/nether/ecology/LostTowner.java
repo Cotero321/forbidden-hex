@@ -157,4 +157,11 @@ public final class LostTowner extends PathfinderMob implements GeoEntity {
     }
 
     @Override public AnimatableInstanceCache getAnimatableInstanceCache() { return cache; }
+
+    @Override protected net.minecraft.sounds.SoundEvent getAmbientSound() { return com.example.akaishi.forbidden.sound.AkaishiForbiddenSounds.ENTITY_EMBER_HOLLOW_AMBIENT.get(); }
+    @Override protected net.minecraft.sounds.SoundEvent getHurtSound(net.minecraft.world.damagesource.DamageSource source) { return com.example.akaishi.forbidden.sound.AkaishiForbiddenSounds.ENTITY_EMBER_HOLLOW_HURT.get(); }
+    @Override protected net.minecraft.sounds.SoundEvent getDeathSound() { return com.example.akaishi.forbidden.sound.AkaishiForbiddenSounds.ENTITY_EMBER_HOLLOW_DEATH.get(); }
+    @Override public int getAmbientSoundInterval() { return 160; }
+    @Override public float getVoicePitch() { return super.getVoicePitch() * 0.96F; }
+    @Override protected float getSoundVolume() { return 0.58F; }
 }
