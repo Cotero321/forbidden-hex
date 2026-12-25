@@ -1,17 +1,17 @@
 package com.example.akaishi.forbidden.nether.worldgen;
 
-import java.util.LinkedHashMap;
-import java.util.Map;
+import com.google.common.cache.Cache;
+import com.google.common.cache.CacheBuilder;
+
+import java.util.concurrent.ExecutionException;
 
 /** G08 v1 shallow natural basin, independent of whether buildings are enabled. */
 public final class PalaceTerrainField {
     private final NetherLandmarkPlanner planner;
     // Instance-scoped, bounded and recreated by density visitors. Never a global world/seed cache.
-    private final Map<Long, NetherLandmarkPlanner.PalacePlan> plans = new LinkedHashMap<>(16, .75F, true) {
-        @Override protected boolean removeEldestEntry(Map.Entry<Long, NetherLandmarkPlanner.PalacePlan> entry) {
-            return size() > 16;
-        }
-    };
+    // Concurrent segmented cache avoids synchronized contention under C2ME parallel chunk generation.
+    private final Cache<Long, NetherLandmarkPlanner.PalacePlan> plans =
+            CacheBuilder.newBuilder().maximumSize(64).build();
 
     public PalaceTerrainField(NetherLandmarkPlanner planner) { this.planner = java.util.Objects.requireNonNull(planner); }
 
@@ -50,16 +50,11 @@ public final class PalaceTerrainField {
 
     private NetherLandmarkPlanner.PalacePlan plan(int rx, int rz) {
         long key = ((long) rx << 32) ^ (rz & 0xffffffffL);
-        synchronized (plans) {
-            var known = plans.get(key);
-            if (known != null) return known;
-        }
-        var computed = planner.palace(rx, rz);
-        synchronized (plans) {
-            var known = plans.get(key);
-            if (known != null) return known;
-            plans.put(key, computed);
-            return computed;
+        try {
+            return plans.get(key, () -> planner.palace(rx, rz));
+        } catch (ExecutionException e) {
+            if (e.getCause() instanceof RuntimeException runtime) throw runtime;
+            throw new IllegalStateException("PalaceTerrainField plan failed", e.getCause());
         }
     }
 }

@@ -38,6 +38,7 @@ public final class DedicatedServerSafetySelfTest {
     private static final List<String> FORBIDDEN_MOD_CLIENT_TARGETS = List.of(
             "com/example/akaishi/forbidden/forge/client/cinematic/AgaitolosPrelude",
             "com/example/akaishi/forbidden/forge/boss/agaitolos/AgaitolosIntroClientFx",
+            "com/example/akaishi/forbidden/forge/client/worldgen/EmberGl43ComputeBackend",
             "com/example/akaishi/forbidden/menu/AkaishiInscriptionTableScreen",
             "com/example/akaishi/forbidden/menu/AkaishiMotherAltarScreen",
             "com/example/akaishi/forbidden/menu/SourceAltarScreen"
@@ -63,7 +64,24 @@ public final class DedicatedServerSafetySelfTest {
             "com/example/akaishi/forbidden/action/net/ActionNetwork",
             "com/example/akaishi/forbidden/sound/composer/ModSoundRouter",
             "com/example/akaishi/forbidden/magic/ancient/AncientSpellFx",
-            "com/example/akaishi/forbidden/magic/rework/ReworkCastFx"
+            "com/example/akaishi/forbidden/magic/rework/ReworkCastFx",
+            "com/example/akaishi/forbidden/nether/worldgen/compute/EmberWorldgenProfiler",
+            "com/example/akaishi/forbidden/nether/worldgen/compute/C2MECompatBridge",
+            "com/example/akaishi/forbidden/nether/worldgen/compute/EmberNoiseSnapshots",
+            "com/example/akaishi/forbidden/nether/worldgen/compute/EmberTerrainProfile",
+            "com/example/akaishi/forbidden/nether/worldgen/compute/EmberNoiseExtractor",
+            "com/example/akaishi/forbidden/nether/worldgen/compute/EmberChunkData",
+            "com/example/akaishi/forbidden/nether/worldgen/compute/EmberCpuFastPath",
+            "com/example/akaishi/forbidden/nether/worldgen/compute/EmberDirectChunkWriter",
+            "com/example/akaishi/forbidden/nether/worldgen/compute/EmberPrecomputedChunkCache",
+            "com/example/akaishi/forbidden/nether/worldgen/compute/EmberColumnClimateCache",
+            "com/example/akaishi/forbidden/nether/worldgen/compute/EmberColumnProbe",
+            "com/example/akaishi/forbidden/nether/worldgen/compute/EmberComputeBackend",
+            "com/example/akaishi/forbidden/nether/worldgen/compute/EmberLatticePayload",
+            "com/example/akaishi/forbidden/nether/worldgen/compute/EmberBatchCoordinator",
+            "com/example/akaishi/forbidden/nether/worldgen/compute/EmberChunkPrefetcher",
+            "com/example/akaishi/forbidden/nether/worldgen/compute/EmberComputeService",
+            "com/example/akaishi/forbidden/nether/worldgen/compute/EmberPerfCommand"
     );
 
     private DedicatedServerSafetySelfTest() {

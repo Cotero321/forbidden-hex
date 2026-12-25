@@ -36,6 +36,7 @@ public final class ServerLifecycleSelfTest {
             "com/example/akaishi/forbidden/boss/agaitolos/AgaitolosSaveProtection#clearServerState",
             "com/example/akaishi/forbidden/brewing/BrewingScorchTrails#clear",
             "com/example/akaishi/forbidden/ember/EmberFluids#clearAllServerState",
+            "com/example/akaishi/forbidden/nether/worldgen/compute/EmberComputeService#clearAllServerState",
             "com/example/akaishi/forbidden/familiar/FamiliarFieldSkills#clearAllServerState",
             "com/example/akaishi/forbidden/forge/CodexReadingSync#clearAllServerState",
             "com/example/akaishi/forbidden/forge/weapon/ForgedWeaponCombat#clearAllServerState",
@@ -107,6 +108,19 @@ public final class ServerLifecycleSelfTest {
         ));
         map.put("com/example/akaishi/forbidden/ember/EmberFluids", List.of(
                 "com/example/akaishi/forbidden/ember/GateNetwork#clearServerState"
+        ));
+        map.put("com/example/akaishi/forbidden/nether/worldgen/compute/EmberComputeService", List.of(
+                "com/example/akaishi/forbidden/nether/worldgen/compute/EmberBatchCoordinator#clearAllServerState",
+                "com/example/akaishi/forbidden/nether/worldgen/compute/EmberChunkPrefetcher#clearAll",
+                "com/example/akaishi/forbidden/nether/worldgen/compute/EmberPrecomputedChunkCache#clearAll",
+                "com/example/akaishi/forbidden/nether/worldgen/compute/EmberColumnClimateCache#clearAll",
+                "com/example/akaishi/forbidden/nether/worldgen/compute/EmberNoiseExtractor#clearAll",
+                "com/example/akaishi/forbidden/nether/worldgen/NetherWorldgen#clearEmberSiteCaches"
+        ));
+        map.put("com/example/akaishi/forbidden/nether/worldgen/NetherWorldgen", List.of(
+                "com/example/akaishi/forbidden/nether/worldgen/EmberBasins#clearSiteCache",
+                "com/example/akaishi/forbidden/nether/worldgen/EmberLandmarks#clearSiteCache",
+                "com/example/akaishi/forbidden/nether/worldgen/EmberSettlement#clearSiteCache"
         ));
         map.put("com/example/akaishi/forbidden/forge/CodexReadingSync", List.of(
                 "com/example/akaishi/forbidden/forge/CodexIdentitySync#clearServerState",

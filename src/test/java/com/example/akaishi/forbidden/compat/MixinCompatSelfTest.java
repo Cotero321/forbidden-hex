@@ -28,7 +28,7 @@ import java.util.Set;
 /**
  * Standalone self-test for {@link ForbiddenHexMixinPlugin} and {@link MixinCompatConfig}:
  * <ol>
- *   <li>Verifies 100% bijection between all 81 mixins in {@code forbidden_hex.mixins.json}
+ *   <li>Verifies 100% bijection between all 89 mixins in {@code forbidden_hex.mixins.json}
  *       and {@link ForbiddenHexMixinPlugin#classifiedMixins()};</li>
  *   <li>Verifies default config file creation, group/compat toggles, emergency per-mixin overrides,
  *       system-property precedence, automatic modpack conflict detection, and accessor locking;</li>
@@ -79,7 +79,7 @@ public final class MixinCompatSelfTest {
             }
         }
         check(errors.isEmpty(), "Mixin classification drift:\n  " + String.join("\n  ", errors));
-        check(declared.size() == 81, "Expected 81 declared mixins, found " + declared.size());
+        check(declared.size() == 89, "Expected 89 declared mixins, found " + declared.size());
         return declared.size();
     }
 
@@ -132,8 +132,11 @@ public final class MixinCompatSelfTest {
             // 4. Group disable + per-mixin override + sysprop precedence
             Properties customProps = new Properties();
             customProps.setProperty("group.nether_worldgen", "false");
+            customProps.setProperty("group.ember_worldgen", "false");
             customProps.setProperty("mixin.LowerNetherFungusMixin", "true");
             customProps.setProperty("mixin.AgaitolosHealthDataAccess", "false");
+            customProps.setProperty("mixin.EmberNormalNoiseAccessor", "false");
+            customProps.setProperty("mixin.EmberChunkSectionAccessor", "false");
             customProps.setProperty("mixin.BrewingEffectLifecycleMixin", "false");
             customProps.setProperty("mixin.AgaitolosRemovalMixin", "false");
             Map<String, String> sysProps = Map.of(
@@ -143,6 +146,15 @@ public final class MixinCompatSelfTest {
             check(!plugin.shouldApplyMixin("net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator",
                     ForbiddenHexMixinPlugin.MIXIN_PACKAGE_PREFIX + "LayeredNetherCarvingMixin"),
                     "group.nether_worldgen=false must disable LayeredNetherCarvingMixin");
+            check(!plugin.shouldApplyMixin("net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator",
+                    ForbiddenHexMixinPlugin.MIXIN_PACKAGE_PREFIX + "EmberChunkGenMixin"),
+                    "group.ember_worldgen=false must disable EmberChunkGenMixin");
+            check(plugin.shouldApplyMixin("net.minecraft.world.level.levelgen.synth.NormalNoise",
+                    ForbiddenHexMixinPlugin.MIXIN_PACKAGE_PREFIX + "EmberNormalNoiseAccessor"),
+                    "ACCESSOR_LOCKED EmberNormalNoiseAccessor must never be disabled by config");
+            check(plugin.shouldApplyMixin("net.minecraft.world.level.chunk.LevelChunkSection",
+                    ForbiddenHexMixinPlugin.MIXIN_PACKAGE_PREFIX + "EmberChunkSectionAccessor"),
+                    "ACCESSOR_LOCKED EmberChunkSectionAccessor must never be disabled by config");
             check(plugin.shouldApplyMixin("net.minecraft.world.level.levelgen.feature.HugeFungusFeature",
                     ForbiddenHexMixinPlugin.MIXIN_PACKAGE_PREFIX + "LowerNetherFungusMixin"),
                     "mixin.LowerNetherFungusMixin=true must override group.nether_worldgen=false");

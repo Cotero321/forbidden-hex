@@ -301,6 +301,8 @@ public final class AkaishiForbiddenClientSetup {
         MinecraftForge.EVENT_BUS.addListener(
                 (net.minecraftforge.client.event.ClientPlayerNetworkEvent.LoggingOut event) ->
                         com.example.akaishi.forbidden.magic.ClientCastState.clear());
+        // 余烬地形加速 Phase 2：仅客户端注册 OpenGL 4.3 FP64 Compute Shader 可选卸载后端（独立服务端零触碰）
+        com.example.akaishi.forbidden.forge.client.worldgen.EmberGl43ComputeBackend.registerClient();
     }
 
     /**

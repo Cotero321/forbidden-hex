@@ -249,7 +249,14 @@ public final class AkaishiForbiddenModForge {
                     com.example.akaishi.forbidden.cinematic.CinematicDebugCommand.register(event.getDispatcher());
                     AkaishiSanityCommand.register(event.getDispatcher());
                     com.example.akaishi.forbidden.command.AkaishiMagicCommand.register(event.getDispatcher());
+                    com.example.akaishi.forbidden.nether.worldgen.compute.EmberPerfCommand.register(event.getDispatcher());
                 });
+        // 余烬地形加速 Phase 2：玩家移动预测与周边环预取（每 4 tick，严守预算上限）
+        MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.event.TickEvent.ServerTickEvent event) -> {
+            if (event.phase == net.minecraftforge.event.TickEvent.Phase.END) {
+                com.example.akaishi.forbidden.nether.worldgen.compute.EmberChunkPrefetcher.onServerTick(event.getServer());
+            }
+        });
 
         // 魔法侧静态表自检：dev 环境 -Dakaishi.gametest=1 时，服务端启动后同步核对
         // （表规模 / 交叉引用 / 词分组 / 墨色唯一 / 词协同与对立轴互斥 / 加词不得变弱）

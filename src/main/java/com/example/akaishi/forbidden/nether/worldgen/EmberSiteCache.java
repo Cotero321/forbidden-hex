@@ -6,6 +6,7 @@ import net.minecraft.world.level.biome.Climate;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 
 import java.util.Optional;
+import java.util.concurrent.ExecutionException;
 import java.util.function.Supplier;
 
 /** Only immutable, seed-derived choices go here. Never retain a level, chunk or generation context. */
@@ -20,11 +21,17 @@ final class EmberSiteCache<T> {
         var cells = samplers.asMap().computeIfAbsent(sampler,
                 ignored -> CacheBuilder.newBuilder().maximumSize(512).build());
         var cell = new Cell(seed, x, z, generator);
-        var cached = cells.getIfPresent(cell);
-        if (cached != null) return cached.orElse(null);
-        // Duplicate cold misses are safe. Never hold a cache lock during terrain or biome sampling.
-        T result = select.get();
-        cells.put(cell, Optional.ofNullable(result));
-        return result;
+        try {
+            // Guava per-segment loading coalesces concurrent C2ME misses on the same cell
+            // without a coarse global lock.
+            return cells.get(cell, () -> Optional.ofNullable(select.get())).orElse(null);
+        } catch (ExecutionException e) {
+            if (e.getCause() instanceof RuntimeException runtime) throw runtime;
+            throw new IllegalStateException("EmberSiteCache load failed", e.getCause());
+        }
+    }
+
+    void clearAll() {
+        samplers.invalidateAll();
     }
 }

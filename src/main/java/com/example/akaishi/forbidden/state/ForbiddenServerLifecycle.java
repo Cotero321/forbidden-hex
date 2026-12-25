@@ -20,6 +20,7 @@ import com.example.akaishi.forbidden.magic.projectile.SpellProjectiles;
 import com.example.akaishi.forbidden.magic.rework.ReworkServerSessions;
 import com.example.akaishi.forbidden.nether.PalaceMusicSync;
 import com.example.akaishi.forbidden.nether.ecology.CinderFeatherCrowFood;
+import com.example.akaishi.forbidden.nether.worldgen.compute.EmberComputeService;
 import com.example.akaishi.forbidden.ritual.RitualRuntime;
 import com.example.akaishi.forbidden.sanity.SanityEnvironmentSettlement;
 import com.example.akaishi.forbidden.wand.WandComboTracker;
@@ -83,6 +84,7 @@ public final class ForbiddenServerLifecycle {
         onStopped("brewing.scorch_trails", BrewingScorchTrails::clear);
         onStopped("codex.sync", CodexReadingSync::clearAllServerState);
         onStopped("ember.runtime", EmberFluids::clearAllServerState);
+        onStopped("ember.compute", EmberComputeService::clearAllServerState);
         onStopped("familiar.runtime", FamiliarFieldSkills::clearAllServerState);
         onStopped("life_altar.drain_warn", AkaishiAltarDrain::clearServerState);
         onStopped("magic.ancient", AncientCastRuntime::clearAllServerState);

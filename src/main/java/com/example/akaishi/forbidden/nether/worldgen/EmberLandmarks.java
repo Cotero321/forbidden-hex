@@ -18,6 +18,8 @@ final class EmberLandmarks {
     private record Site(int x, int z, Kind kind, boolean rotate, int span) {}
     private static final EmberSiteCache<Site> SITES = new EmberSiteCache<>();
 
+    public static void clearSiteCache() { SITES.clearAll(); }
+
     static boolean reserved(WorldGenLevel world, ChunkPos chunk) {
         return site(world, chunk) != null;
     }

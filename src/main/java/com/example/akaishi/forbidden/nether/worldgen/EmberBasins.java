@@ -3,6 +3,8 @@ package com.example.akaishi.forbidden.nether.worldgen;
 import com.example.akaishi.forbidden.nether.survival.UpperFluidContent;
 import com.example.akaishi.forbidden.ember.EmberMasonry;
 import com.example.akaishi.forbidden.nether.NetherTerrainBlocks;
+import com.example.akaishi.forbidden.nether.worldgen.compute.EmberColumnClimateCache;
+import com.example.akaishi.forbidden.nether.worldgen.compute.EmberWorldgenProfiler;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.ChunkPos;
@@ -19,6 +21,8 @@ public final class EmberBasins {
 
     record Vent(int x, int z, boolean dormant, int rim, int turn) {}
     private static final EmberSiteCache<Vent> VENTS = new EmberSiteCache<>();
+
+    public static void clearSiteCache() { VENTS.clearAll(); }
 
     /** Predicted lava surface only. The caller still checks the loaded terrain. */
     public static java.util.Optional<BlockPos> ventSurface(net.minecraft.server.level.ServerLevel level, ChunkPos cell) {
@@ -76,7 +80,9 @@ public final class EmberBasins {
     }
 
     static void place(WorldGenLevel world, ChunkPos chunk) {
-        var sampler = world.getLevel().getChunkSource().randomState().sampler();
+        long startNs = System.nanoTime();
+        var randomState = world.getLevel().getChunkSource().randomState();
+        var sampler = randomState.sampler();
         BlockState water = UpperFluidContent.SINKING_WATER.get().defaultFluidState().createLegacyBlock();
         BlockState lava = Blocks.LAVA.defaultBlockState();
         BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
@@ -84,6 +90,13 @@ public final class EmberBasins {
         int phase = Math.floorMod(world.getSeed(), 256);
         boolean river = Math.abs(Math.IEEEremainder(chunk.getMiddleBlockZ() - phase, 256)) <= 50
                 && !EmberSettlement.reserved(world, chunk);
+        var climate = EmberColumnClimateCache.get(randomState, chunk);
+        boolean nearCaldera = vent != null && chunkIntersectsCircle(chunk, vent.x, vent.z, 80);
+        if (climate != null && !nearCaldera && !river && !climate.hasAnyNonRiverBasin()) {
+            EmberWorldgenProfiler.recordReason(EmberWorldgenProfiler.BypassReason.BASINS_DRY_SKIP);
+            EmberWorldgenProfiler.record(EmberWorldgenProfiler.Stage.BASINS, System.nanoTime() - startNs, true);
+            return;
+        }
         boolean west = river && EmberSettlement.reserved(world, new ChunkPos(chunk.x-1, chunk.z));
         boolean east = river && EmberSettlement.reserved(world, new ChunkPos(chunk.x+1, chunk.z));
         boolean north = river && EmberSettlement.reserved(world, new ChunkPos(chunk.x, chunk.z-1));
@@ -91,8 +104,9 @@ public final class EmberBasins {
         for (int x = chunk.getMinBlockX(); x <= chunk.getMaxBlockX(); x++) {
             double line = phase + 24*Math.sin((x + phase)*.019) + 6*Math.cos(x*.061);
             for (int z = chunk.getMinBlockZ(); z <= chunk.getMaxBlockZ(); z++) {
-                var at = new DensityFunction.SinglePointContext(x, 0, z);
-                double moisture = sampler.humidity().compute(at);
+                double moisture = climate != null
+                        ? climate.moistureAt(x & 15, z & 15)
+                        : sampler.humidity().compute(new DensityFunction.SinglePointContext(x, 0, z));
                 cursor.set(x, 0, z);
                 if (moisture > .46) basin(world, cursor, -194, 19, (moisture - .46) * 4, water);
                 if (river && moisture < .59) {
@@ -110,12 +124,23 @@ public final class EmberBasins {
                 } else if (moisture > .51) {
                     int y = world.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x, z);
                     if (y <= 47 || y >= 59) continue;
-                    double ridge = sampler.temperature().compute(at);
+                    double ridge = climate != null
+                            ? climate.ridgeAt(x & 15, z & 15)
+                            : sampler.temperature().compute(new DensityFunction.SinglePointContext(x, 0, z));
                     if (ridge > -.32 && ridge < .21)
                         basin(world, cursor, 53, 3, Math.min((59-y) * .2, Math.min((y-47)*.2, (moisture-.51)*10)), water);
                 }
             }
         }
+        EmberWorldgenProfiler.record(EmberWorldgenProfiler.Stage.BASINS, System.nanoTime() - startNs, climate != null);
+    }
+
+    private static boolean chunkIntersectsCircle(ChunkPos chunk, int cx, int cz, int radius) {
+        int nx = Mth.clamp(cx, chunk.getMinBlockX(), chunk.getMaxBlockX());
+        int nz = Mth.clamp(cz, chunk.getMinBlockZ(), chunk.getMaxBlockZ());
+        double dx = cx - nx;
+        double dz = cz - nz;
+        return dx * dx + dz * dz < (double) radius * radius;
     }
 
     // Water and dry fossil channels share one meander. The estuary joins the sea at Y=-194.

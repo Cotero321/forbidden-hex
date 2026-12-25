@@ -3,6 +3,7 @@ package com.example.akaishi.forbidden.nether.worldgen;
 import com.example.akaishi.forbidden.nether.survival.UpperFarmContent;
 import com.example.akaishi.forbidden.nether.NetherTerrainBlocks;
 import com.example.akaishi.forbidden.nether.vegetation.NetherVegetation;
+import com.example.akaishi.forbidden.nether.worldgen.compute.EmberWorldgenProfiler;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
@@ -28,12 +29,14 @@ public final class EmberEcology extends Feature<NoneFeatureConfiguration> {
     public boolean place(FeaturePlaceContext<NoneFeatureConfiguration> ctx) {
         WorldGenLevel world = ctx.level();
         if (!EMBER.equals(world.getLevel().dimension().location())) return false;
+        long startNs = System.nanoTime();
         ChunkPos chunk = new ChunkPos(ctx.origin());
         RandomSource random = ctx.random();
         BlockPos center = chunk.getMiddleBlockPosition(0);
         EmberBasins.place(world, chunk);
         if (IncinerationRuinStructure.present(world, chunk)) {
             EmberMinerals.place(world, chunk);
+            EmberWorldgenProfiler.record(EmberWorldgenProfiler.Stage.ECOLOGY, System.nanoTime() - startNs, false);
             return true;
         }
         var footprint = EmberLandmarks.place(world, chunk);
@@ -74,6 +77,7 @@ public final class EmberEcology extends Feature<NoneFeatureConfiguration> {
         if (free)
             com.example.akaishi.forbidden.ember.EmberHabitat.plants(world, chunk, random);
         EmberSettlement.place(world, chunk);
+        EmberWorldgenProfiler.record(EmberWorldgenProfiler.Stage.ECOLOGY, System.nanoTime() - startNs, false);
         return true;
     }
 

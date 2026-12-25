@@ -18,7 +18,7 @@ import java.util.Set;
 /**
  * Early-bootstrap Mixin compatibility gate for Forbidden Hex.
  *
- * <p>Classifies all 81 mixins in {@code forbidden_hex.mixins.json} without loading Minecraft or Forge
+ * <p>Classifies all 89 mixins in {@code forbidden_hex.mixins.json} without loading Minecraft or Forge
  * runtime classes, providing:
  * <ul>
  *   <li>Bytecode-verified optional bridges for foreign mods (FantasyEnding, Blueprint);</li>
@@ -95,9 +95,16 @@ public final class ForbiddenHexMixinPlugin implements IMixinConfigPlugin {
         putAll(map, Group.COMPAT_FANTASY_ENDING, "AgaitolosFantasyEndingHealthMixin");
         putAll(map, Group.COMPAT_BLUEPRINT, "BlueprintBiomeSourceAccessor");
 
-        // --- Structural @Accessor / @Invoker mixins (14 locked; never disabled by config) ---
+        // --- Structural @Accessor / @Invoker mixins (21 locked; never disabled by config) ---
         putAll(map, Group.ACCESSOR_LOCKED,
                 "EmberBeardifierAccessor",
+                "EmberNormalNoiseAccessor",
+                "EmberPerlinNoiseAccessor",
+                "EmberImprovedNoiseAccessor",
+                "EmberNoiseGeneratorAccessor",
+                "EmberMultiNoiseSourceAccessor",
+                "EmberStructureManagerAccessor",
+                "EmberChunkSectionAccessor",
                 "EmberSurfaceContextAccessor",
                 "LightningVisualOnlyAccessor",
                 "AgaitolosHealthDataAccess",
@@ -134,9 +141,10 @@ public final class ForbiddenHexMixinPlugin implements IMixinConfigPlugin {
                 "LowerNetherWriteRegionMixin",
                 "LowerNetherDecorationResetMixin");
 
-        // --- High-conflict Ember dimension worldgen & travel (6) ---
+        // --- High-conflict Ember dimension worldgen & travel (7) ---
         putAll(map, Group.EMBER_WORLDGEN,
                 "EmberLevelMixin",
+                "EmberChunkGenMixin",
                 "EmberNoiseChunkMixin",
                 "EmberSurfaceMixin",
                 "EmberIceMixin",

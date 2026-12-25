@@ -280,7 +280,7 @@ registerSelfTest(
 
 registerSelfTest(
         'verifyMixinCompat',
-        'Verifies 100% classification of all 81 mixins, compat config precedence, and bootstrap isolation.',
+        'Verifies 100% classification of all 89 mixins, compat config precedence, and bootstrap isolation.',
         'com.example.akaishi.forbidden.compat.MixinCompatSelfTest',
         { [
                 tasks.named('compileJava', JavaCompile).get().destinationDirectory.get().asFile.absolutePath,
@@ -310,10 +310,20 @@ registerSelfTest(
         ['jarJar', 'reobfJarJar']
 )
 
+registerSelfTest(
+        'verifyEmberCompute',
+        'Verifies Ember terrain acceleration noise/density/biome/Voronoi/bit-packing parity and zero client bytecode.',
+        'com.example.akaishi.forbidden.EmberComputeSelfTest',
+        { [
+                tasks.named('compileJava', JavaCompile).get().destinationDirectory.get().asFile.absolutePath,
+                file('src/main/resources/data/forbidden_hex/dimension/ember.json').absolutePath
+        ] }
+)
+
 tasks.register('verifySelfTests') {
     group = 'verification'
-    description = 'Runs all 5 standalone bytecode & architecture self-tests (ModConfig, MixinCompat, DedicatedServerSafety, ServerLifecycle, ReleaseJarHygiene).'
-    dependsOn 'verifyModConfig', 'verifyMixinCompat', 'verifyDedicatedServerSafety', 'verifyServerLifecycle', 'verifyReleaseJar'
+    description = 'Runs all 6 standalone bytecode & architecture self-tests (ModConfig, MixinCompat, DedicatedServerSafety, ServerLifecycle, EmberCompute, ReleaseJarHygiene).'
+    dependsOn 'verifyModConfig', 'verifyMixinCompat', 'verifyDedicatedServerSafety', 'verifyServerLifecycle', 'verifyEmberCompute', 'verifyReleaseJar'
 }
 
 tasks.named('build').configure {

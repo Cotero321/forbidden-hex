@@ -49,6 +49,8 @@ public final class EmberSettlement {
     private static final BlockState FENCE = Blocks.NETHER_BRICK_FENCE.defaultBlockState();
     private static final int CELL = 36;
     private static final EmberSiteCache<BlockPos> VILLAGES = new EmberSiteCache<>();
+
+    public static void clearSiteCache() { VILLAGES.clearAll(); }
     private final WorldGenLevel level;
     private final BlockPos origin;
     private final BlockState wood = NetherVegetation.DUSKROOT_PLANKS.get().defaultBlockState();

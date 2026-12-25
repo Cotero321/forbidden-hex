@@ -11,6 +11,8 @@ public final class ForbiddenVisualConfig {
     public static final ForgeConfigSpec.BooleanValue CINEMATICS_ENABLED;
     public static final ForgeConfigSpec.BooleanValue CINEMATICS_LETTERBOX;
     public static final ForgeConfigSpec.BooleanValue CINEMATICS_SUBTITLES;
+    public static final ForgeConfigSpec.BooleanValue EMBER_GPU_OFFLOAD;
+    public static final ForgeConfigSpec.IntValue EMBER_GPU_MAX_BATCH;
     public static final ForgeConfigSpec.BooleanValue BLADE_EXECUTION_CAMERA;
     public static final ForgeConfigSpec.BooleanValue PROJECTILE_TRAILS;
     public static final ForgeConfigSpec.BooleanValue BREWING_EFFECTS;
@@ -116,6 +118,12 @@ public final class ForbiddenVisualConfig {
         CINEMATICS_ENABLED = builder.define("enabled", true);
         CINEMATICS_LETTERBOX = builder.define("letterbox", true);
         CINEMATICS_SUBTITLES = builder.define("subtitles", true);
+        builder.pop();
+        builder.push("compute");
+        EMBER_GPU_OFFLOAD = builder.comment("Offload Ember dimension terrain density lattice computation to OpenGL 4.3 FP64 compute shaders when supported by the GPU driver.")
+                .define("emberGpuOffload", true);
+        EMBER_GPU_MAX_BATCH = builder.comment("Maximum Ember chunks coalesced into one GPU compute dispatch batch (4-32).")
+                .defineInRange("emberGpuMaxBatchSize", 16, 4, 32);
         builder.pop();
         SPEC = builder.build();
     }

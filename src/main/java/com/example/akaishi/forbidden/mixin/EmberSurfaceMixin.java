@@ -2,6 +2,8 @@ package com.example.akaishi.forbidden.mixin;
 
 import com.example.akaishi.forbidden.nether.worldgen.EmberStrataRule;
 import com.example.akaishi.forbidden.nether.worldgen.EmberSurfaceBuilder;
+import com.example.akaishi.forbidden.nether.worldgen.compute.EmberComputeService;
+import com.example.akaishi.forbidden.nether.worldgen.compute.EmberWorldgenProfiler;
 import net.minecraft.core.Registry;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.BiomeManager;
@@ -31,9 +33,16 @@ public abstract class EmberSurfaceMixin {
                                            WorldGenerationContext context, ChunkAccess chunk,
                                            NoiseChunk noiseChunk, SurfaceRules.RuleSource source,
                                            CallbackInfo ci) {
-        if (source instanceof EmberStrataRule rule && chunk.getClass() == ProtoChunk.class
-                && EmberSurfaceBuilder.build(rule, biomes, legacyBiomeHeight, (ProtoChunk) chunk, defaultBlock)) {
-            ci.cancel();
+        if (source instanceof EmberStrataRule rule && chunk.getClass() == ProtoChunk.class) {
+            if (EmberComputeService.consumeSurfaceBaked(randomState, chunk)) {
+                ci.cancel();
+                return;
+            }
+            long startNs = System.nanoTime();
+            if (EmberSurfaceBuilder.build(rule, biomes, legacyBiomeHeight, (ProtoChunk) chunk, defaultBlock)) {
+                EmberWorldgenProfiler.record(EmberWorldgenProfiler.Stage.SURFACE, System.nanoTime() - startNs, false);
+                ci.cancel();
+            }
         }
     }
 }

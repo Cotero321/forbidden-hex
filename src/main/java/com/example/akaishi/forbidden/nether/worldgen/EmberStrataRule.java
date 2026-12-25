@@ -63,6 +63,12 @@ public final class EmberStrataRule extends SurfaceRules implements SurfaceRules.
         return y < deepY ? deep : null;
     }
 
+    public static int bottomY(EmberStrataRule rule) { return rule.bottomY; }
+    public static BlockState bottom(EmberStrataRule rule) { return rule.bottom; }
+    public static int deepY(EmberStrataRule rule) { return rule.deepY; }
+    public static BlockState deep(EmberStrataRule rule) { return rule.deep; }
+    public static Map<ResourceKey<Biome>, BlockState> floors(EmberStrataRule rule) { return rule.floors; }
+
     @Override
     public KeyDispatchDataCodec<? extends RuleSource> codec() {
         return CODEC;

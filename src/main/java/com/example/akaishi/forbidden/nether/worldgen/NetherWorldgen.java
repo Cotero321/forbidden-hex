@@ -142,6 +142,13 @@ public final class NetherWorldgen {
         };
     }
 
+    /** Clears all seed-derived Ember worldgen site caches on server stop. */
+    public static void clearEmberSiteCaches() {
+        EmberBasins.clearSiteCache();
+        EmberLandmarks.clearSiteCache();
+        EmberSettlement.clearSiteCache();
+    }
+
     private static ResourceLocation id(String path) {
         return new ResourceLocation(AkaishiForbiddenMod.MOD_ID, path);
     }
