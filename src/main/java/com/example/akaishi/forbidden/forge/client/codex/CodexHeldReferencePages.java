@@ -62,10 +62,12 @@ public final class CodexHeldReferencePages {
                 page.center(text("plan.mother"), 8, 0.85f, INK);
                 page.center(Component.translatable(KEY + "plan.mother_key",
                         CodexBookKeys.PROJECTION.getTranslatedKeyMessage()), 29, 0.7f, INK);
-                page.wrap(text("plan.mother_use"), 6, 49, 68, 115, 0.65f, 7, INK, false);
+                page.wrap(Component.translatable(KEY + "plan.mother_use",
+                        com.example.akaishi.forbidden.forge.client.projection.ProjectionKeys.BUILD.getTranslatedKeyMessage()),
+                        6, 49, 68, 115, 0.65f, 7, INK, false);
             }
-        } else if (CodexProjectionPlans.hasGuide(entry) && face-- == 0) {
-            CodexProjectionPlans.drawGuide(page, entry);
+        } else if (CodexProjectionGuides.hasGuide(entry) && face-- == 0) {
+            CodexProjectionGuides.drawGuide(page, entry);
         } else {
             var level = Minecraft.getInstance().level;
             var pages = references(entry);
@@ -193,7 +195,7 @@ public final class CodexHeldReferencePages {
 
     static int prefixFaces(CodexHeldIndex.Entry entry) {
         return CodexWordPages.count(entry) + (hasStructure(entry) ? 1 : 0)
-                + (CodexProjectionPlans.hasGuide(entry) ? 1 : 0);
+                + (CodexProjectionGuides.hasGuide(entry) ? 1 : 0);
     }
 
     private static List<CodexGuideReferences.Reference> arrange(CodexHeldIndex.Entry entry,

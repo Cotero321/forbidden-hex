@@ -118,7 +118,8 @@ public final class AkaishiForbiddenMod {
         com.example.akaishi.forbidden.action.core.ActionBuiltins.register();
         com.example.akaishi.forbidden.boss.agaitolos.arena.AgaitolosPreludeSync.register();
         com.example.akaishi.forbidden.forge.CodexReadingSync.register();
-        com.example.akaishi.forbidden.forge.CodexProjectionBuild.register();
+        com.example.akaishi.forbidden.forge.projection.ProjectionNetwork.register();
+        com.example.akaishi.forbidden.projection.builtin.BuiltinProjections.register();
         SanityServices.register(SanityServiceImpl.instance());
         SanityBuiltinRules.register();
         com.example.akaishi.forbidden.nether.NetherSurvivalRules.register();

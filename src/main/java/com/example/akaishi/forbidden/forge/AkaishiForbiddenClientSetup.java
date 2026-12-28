@@ -315,6 +315,7 @@ public final class AkaishiForbiddenClientSetup {
         MountainHorseKeybind.registerKeyMapping(event);
         com.example.akaishi.forbidden.forge.client.WandSocketKeybind.registerKeyMapping(event);
         com.example.akaishi.forbidden.forge.client.codex.CodexBookKeys.registerKeyMapping(event);
+        com.example.akaishi.forbidden.forge.client.projection.ProjectionKeys.registerKeyMapping(event);
     }
 
     /**
@@ -333,6 +334,9 @@ public final class AkaishiForbiddenClientSetup {
         // 挂在原版准星之上 —— 准星本体仍由原版画，我们只在它周围加东西
         event.registerAbove(VanillaGuiOverlay.CROSSHAIR.id(),
                 "forbidden_hex_wand_focus", new AkaishiWandFocusOverlay());
+        // 投影面板：结构/区域/标本投影的进度、缺失材料与按键提示。
+        event.registerAbove(VanillaGuiOverlay.CROSSHAIR.id(), "forbidden_hex_projection",
+                com.example.akaishi.forbidden.forge.client.projection.ProjectionHud.INSTANCE);
     }
 
     /**

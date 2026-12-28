@@ -140,7 +140,8 @@ public final class CodexHeldBook implements GeoAnimatable {
         forgeBus.addListener(CodexHeldBook::onLoggingOut);
         forgeBus.addListener(CodexHeldBook::onEntityLeave);
         forgeBus.addListener(CodexHeldIndex::recipesUpdated);
-        CodexStructureProjection.register(forgeBus);
+        com.example.akaishi.forbidden.forge.client.projection.ProjectionClient.register(forgeBus);
+        CodexProjection.register(forgeBus);
         CodexLinks.register(forgeBus);
         CodexGuideRituals.registerClient();
         CodexReadingSync.registerClient(CodexHeldBook::receivePose);

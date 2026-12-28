@@ -72,6 +72,14 @@ public final class RitualChalkItem extends Item {
         return InteractionResult.CONSUME;
     }
 
+    /** Inscribes chalk placed by a projection build the same way {@link #useOn} inscribes hand-drawn chalk. */
+    public static void inscribePlaced(Level level, BlockPos target, Player player) {
+        BlockPos core = RitualStructure.findCoreForChalk(level, target);
+        if (core != null && level.getBlockEntity(target) instanceof RitualChalkBlockEntity mark) {
+            mark.inscribe(chooseWord(level, target, player), core);
+        }
+    }
+
     private static String chooseWord(Level level, BlockPos target, Player player) {
         if (player == null) return "";
         List<String> learned = MagicServices.get().unlockedWords(player).stream().filter(MagicWord::exists).toList();
