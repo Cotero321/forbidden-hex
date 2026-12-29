@@ -1,11 +1,11 @@
 package com.example.akaishi.forbidden.armor;
 
 import com.example.akaishi.AkaishiMod;
-import com.example.akaishi.forbidden.ForbiddenItemTags;
 import com.example.akaishi.forbidden.familiar.item.FamiliarMaterialItems;
 import dev.architectury.registry.registries.Registrar;
 import dev.architectury.registry.registries.RegistrySupplier;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -16,51 +16,40 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 
+/** 22 件锻造护甲部件声明（从 {@code data/forbidden_hex/engine/forge_parts.json} 加载；延迟绑定 {@link TagKey} 以保证离线安全）。 */
 public enum ArmorForgePart implements ForgeAssemblyPart {
-    LINING("lining", ForbiddenItemTags.MATERIAL_LEATHERS, 1, 2),
-    HEAVY_THREAD("heavy_thread_bundle", ForbiddenItemTags.MATERIAL_THREADS, 1, 1),
-    HELM_SHELL("heavy_helm_shell", ForbiddenItemTags.MATERIAL_METALS, 1, 1),
-    FACE_GUARD("heavy_face_guard", ForbiddenItemTags.MATERIAL_METALS, 1, 1),
-    CHEST_MAIN("heavy_chest_main", ForbiddenItemTags.MATERIAL_METALS, 2, 1),
-    CHEST_SECONDARY("heavy_chest_secondary", ForbiddenItemTags.MATERIAL_METALS, 1, 1),
-    METAL_FASTENER("metal_fastener", ForbiddenItemTags.MATERIAL_METALS, 1, 2),
-    REINFORCED_SOLE("reinforced_sole", ForbiddenItemTags.MATERIAL_LEATHERS, 1, 2),
-    STITCH_BUNDLE("stitch_bundle", ForbiddenItemTags.MATERIAL_THREADS, 1, 2),
-    HEAVY_LEG_PLATE("heavy_leg_plate", ForbiddenItemTags.MATERIAL_METALS, 2, 2),
-    HEAVY_KNEE_GUARD("heavy_knee_guard", ForbiddenItemTags.MATERIAL_METALS, 2, 2),
-    HEAVY_BOOT_SHELL("heavy_boot_shell", ForbiddenItemTags.MATERIAL_METALS, 1, 2),
-    LIGHT_CAP("light_cap", ForbiddenItemTags.MATERIAL_LEATHERS, 1, 1),
-    LIGHT_CHEST_PLATE("light_chest_plate", ForbiddenItemTags.MATERIAL_METALS, 3, 2),
-    LIGHT_CHEST_WEAVE("light_chest_weave", ForbiddenItemTags.MATERIAL_SILKS, 2, 1),
-    LIGHT_LEG_PANEL("light_leg_panel", ForbiddenItemTags.MATERIAL_SILKS, 3, 2),
-    LIGHT_KNEE_GUARD("light_knee_guard", ForbiddenItemTags.MATERIAL_METALS, 1, 2),
-    LIGHT_BOOT_UPPER("light_boot_upper", ForbiddenItemTags.MATERIAL_LEATHERS, 1, 2),
-    ROBE_HOOD_PANEL("robe_hood_panel", ForbiddenItemTags.MATERIAL_SILKS, 1, 1),
-    ROBE_BODY_PANEL("robe_body_panel", ForbiddenItemTags.MATERIAL_SILKS, 4, 2),
-    ROBE_HEM_PANEL("robe_hem_panel", ForbiddenItemTags.MATERIAL_SILKS, 3, 2),
-    ROBE_BOOT_UPPER("robe_boot_upper", ForbiddenItemTags.MATERIAL_SILKS, 2, 2);
+    LINING, HEAVY_THREAD, HELM_SHELL, FACE_GUARD, CHEST_MAIN, CHEST_SECONDARY, METAL_FASTENER,
+    REINFORCED_SOLE, STITCH_BUNDLE, HEAVY_LEG_PLATE, HEAVY_KNEE_GUARD, HEAVY_BOOT_SHELL,
+    LIGHT_CAP, LIGHT_CHEST_PLATE, LIGHT_CHEST_WEAVE, LIGHT_LEG_PANEL, LIGHT_KNEE_GUARD, LIGHT_BOOT_UPPER,
+    ROBE_HOOD_PANEL, ROBE_BODY_PANEL, ROBE_HEM_PANEL, ROBE_BOOT_UPPER;
 
     private static final String MATERIAL = "Material";
     private static final String ACTIVATED = "MaterialActivated";
-    private final String id;
-    private final TagKey<Item> materialTag;
-    private final int inputCount;
-    private final int outputCount;
+    private static final Map<ArmorForgePart, ForgePartTable.Spec> SPECS =
+            ForgePartTable.byEnum(ForgePartTable.Domain.ARMOR, ArmorForgePart.class);
+
+    private static final class TagHolder {
+        private static final Map<ArmorForgePart, TagKey<Item>> TAGS = build();
+
+        private static Map<ArmorForgePart, TagKey<Item>> build() {
+            EnumMap<ArmorForgePart, TagKey<Item>> map = new EnumMap<>(ArmorForgePart.class);
+            for (ArmorForgePart part : values()) {
+                map.put(part, TagKey.create(Registries.ITEM, part.materialTagId()));
+            }
+            return Map.copyOf(map);
+        }
+    }
+
     private RegistrySupplier<Item> item;
     private RegistrySupplier<Item> template;
 
-    ArmorForgePart(String id, TagKey<Item> materialTag, int inputCount, int outputCount) {
-        this.id = id;
-        this.materialTag = materialTag;
-        this.inputCount = inputCount;
-        this.outputCount = outputCount;
-    }
-
     static void register(Registrar<Item> items) {
         for (ArmorForgePart part : values()) {
-            part.template = items.register(new ResourceLocation(AkaishiMod.MOD_ID, "armor_part_template_" + part.id),
+            part.template = items.register(new ResourceLocation(AkaishiMod.MOD_ID, "armor_part_template_" + part.id()),
                     () -> new Item(new Item.Properties().stacksTo(1)) {
                         @Override
                         public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip,
@@ -70,7 +59,7 @@ public enum ArmorForgePart implements ForgeAssemblyPart {
                             part.listUses(tooltip);
                         }
                     });
-            part.item = items.register(new ResourceLocation(AkaishiMod.MOD_ID, "armor_part_" + part.id),
+            part.item = items.register(new ResourceLocation(AkaishiMod.MOD_ID, "armor_part_" + part.id()),
                     () -> new Item(new Item.Properties()) {
                         @Override
                         public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip,
@@ -98,23 +87,23 @@ public enum ArmorForgePart implements ForgeAssemblyPart {
     public Item item() { return item.get(); }
     public Item template() { return template.get(); }
     public boolean matches(ItemStack stack) { return stack.is(item()); }
-    public String id() { return id; }
-    public int inputCount() { return inputCount; }
-    public int outputCount() { return outputCount; }
-    public ResourceLocation materialTagId() { return materialTag.location(); }
+    public String id() { return SPECS.get(this).id(); }
+    public int inputCount() { return SPECS.get(this).inputCount(); }
+    public int outputCount() { return SPECS.get(this).outputCount(); }
+    public ResourceLocation materialTagId() { return SPECS.get(this).materialTagId(); }
 
     @Override public Component materialHint() {
         return Component.translatable("gui.forbidden_hex.armor_forge.fabrication.material."
-                + materialTagId().getPath().substring("materials/".length()), inputCount);
+                + materialTagId().getPath().substring("materials/".length()), inputCount());
     }
 
     public boolean acceptsMaterial(ItemStack material) {
-        return ArmorForgeRules.validMaterial(material, materialTag, 1);
+        return ArmorForgeRules.validMaterial(material, TagHolder.TAGS.get(this), 1);
     }
 
     public ItemStack craft(ItemStack material) {
-        if (!ArmorForgeRules.validMaterial(material, materialTag, inputCount)) return ItemStack.EMPTY;
-        ItemStack result = new ItemStack(item(), outputCount);
+        if (!ArmorForgeRules.validMaterial(material, TagHolder.TAGS.get(this), inputCount())) return ItemStack.EMPTY;
+        ItemStack result = new ItemStack(item(), outputCount());
         result.getOrCreateTag().putString(MATERIAL, BuiltInRegistries.ITEM.getKey(material.getItem()).toString());
         if (FamiliarMaterialItems.isActivated(material)) result.getOrCreateTag().putBoolean(ACTIVATED, true);
         return result;

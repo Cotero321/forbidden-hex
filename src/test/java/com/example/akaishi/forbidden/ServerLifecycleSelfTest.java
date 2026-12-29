@@ -2,10 +2,12 @@ package com.example.akaishi.forbidden;
 
 import com.example.akaishi.forbidden.altar.SourceAltarRules;
 import com.example.akaishi.forbidden.armor.ArmorForgeAssembly;
+import com.example.akaishi.forbidden.armor.ArmorForgePart;
 import com.example.akaishi.forbidden.armor.ArmorForgeSlotLayout;
 import com.example.akaishi.forbidden.armor.ArmorMaterialStats;
 import com.example.akaishi.forbidden.armor.ArmorPart;
 import com.example.akaishi.forbidden.armor.ArmorStyle;
+import com.example.akaishi.forbidden.armor.ForgePartTable;
 import com.example.akaishi.forbidden.brewing.BrewingEffectType;
 import com.example.akaishi.forbidden.brewing.BrewingFumes;
 import com.example.akaishi.forbidden.brewing.BrewingModifier;
@@ -27,11 +29,14 @@ import com.example.akaishi.forbidden.magic.table.MagicIds;
 import com.example.akaishi.forbidden.magic.table.MagicInkTable;
 import com.example.akaishi.forbidden.magic.table.MagicSource;
 import com.example.akaishi.forbidden.magic.table.MagicTableValidator;
+import com.example.akaishi.forbidden.nether.ecology.RemnantRoutine;
+import com.example.akaishi.forbidden.nether.ecology.RemnantTrades;
 import com.example.akaishi.forbidden.sanity.SanityCogCurve;
 import com.example.akaishi.forbidden.sanity.content.SanityBuiltinFood;
 import com.example.akaishi.forbidden.state.ForbiddenServerLifecycle;
 import com.example.akaishi.forbidden.wand.WandPartCatalog;
 import com.example.akaishi.forbidden.wand.WandTableValidator;
+import com.example.akaishi.forbidden.weapon.WeaponForgePart;
 import net.minecraft.resources.ResourceLocation;
 import org.objectweb.asm.ClassReader;
 import org.objectweb.asm.ClassVisitor;
@@ -227,7 +232,7 @@ public final class ServerLifecycleSelfTest {
         verifyBytecodeWiring(classesRoot);
         int auditedNetClasses = verifyNetworkFacadeCoverage(classesRoot);
         int delegates = EXPECTED_SUBSYSTEM_DELEGATES.values().stream().mapToInt(List::size).sum();
-        System.out.println("ServerLifecycleSelfTest: registry behavior + diagnostics + 17 engine tables + " + MODULES.size() + " modules, "
+        System.out.println("ServerLifecycleSelfTest: registry behavior + diagnostics + 19 engine tables + " + MODULES.size() + " modules, "
                 + LEVEL_CALLBACKS.size() + " level tasks, " + ROOTS.size() + " root hooks, "
                 + delegates + " delegate calls in " + EXPECTED_SUBSYSTEM_DELEGATES.size() + " groups, "
                 + auditedNetClasses + " EngineNetwork callers passed");
@@ -329,12 +334,13 @@ public final class ServerLifecycleSelfTest {
         check(Files.isRegularFile(classesRoot.resolve(BASE + "engine/StartupTable.class")),
                 "Missing engine/StartupTable.class");
 
-        // All 17 bundled engine declaration tables must be packaged on classpath
+        // All 19 bundled engine declaration tables must be packaged on classpath
         for (String table : List.of("magic_deliveries.json", "magic_inks.json", "magic_effects.json",
                 "armor_materials.json", "armor_assemblies.json", "weapon_assemblies.json",
                 "ritual_diagram_bindings.json", "ancient_spells.json", "brewing_effects.json",
                 "familiar_skills.json", "wand_parts.json", "rework_words.json", "source_altar_rules.json",
-                "brewing_modifiers.json", "brewing_fumes.json", "sanity_food.json", "sanity_cog_curve.json")) {
+                "brewing_modifiers.json", "brewing_fumes.json", "sanity_food.json", "sanity_cog_curve.json",
+                "remnant_trades.json", "forge_parts.json")) {
             check(StartupTable.class.getResource("/data/forbidden_hex/engine/" + table) != null,
                     "Missing engine table resource: " + table);
         }
@@ -555,6 +561,56 @@ public final class ServerLifecycleSelfTest {
                 && Math.abs(SanityCogCurve.psychicDamageReduction(150f) - 0.35f) < 1e-6f
                 && Math.abs(SanityCogCurve.psychicDamageReduction(250f) - 0.50f) < 1e-6f,
                 "SanityCogCurve psychic damage reduction mismatch");
+
+        // Forge parts table (27 entries: 22 armor + 5 weapon, 100% offline-safe without item tag Bootstrap)
+        // Also triggers full offline ArmorForgeAssembly <-> ArmorForgePart role/material_tag cross-validation!
+        check(ForgePartTable.all().size() == 27, "expected 27 forge parts, got " + ForgePartTable.all().size());
+        check(ArmorForgePart.values().length == 22 && WeaponForgePart.values().length == 5,
+                "unexpected forge part enum counts");
+        check(ArmorForgePart.CHEST_MAIN.id().equals("heavy_chest_main")
+                && ArmorForgePart.CHEST_MAIN.inputCount() == 2 && ArmorForgePart.CHEST_MAIN.outputCount() == 1
+                && ArmorForgePart.CHEST_MAIN.materialTagId().toString().equals("forbidden_hex:materials/metals"),
+                "ArmorForgePart CHEST_MAIN parity mismatch");
+        check(WeaponForgePart.HAMMER_HEAD.id().equals("hammer_head")
+                && WeaponForgePart.HAMMER_HEAD.inputCount() == 5 && WeaponForgePart.HAMMER_HEAD.outputCount() == 1
+                && WeaponForgePart.SHORT_GRIP.materialTagId().toString().equals("forbidden_hex:materials/weapon_handles")
+                && WeaponForgePart.SHORT_GRIP.outputCount() == 2,
+                "WeaponForgePart parity mismatch");
+        Set<ArmorForgePart> boundArmorParts = new LinkedHashSet<>();
+        int boundArmorReqs = 0;
+        for (ArmorForgeAssembly assembly : ArmorForgeAssembly.values()) {
+            for (var req : assembly.requirements()) {
+                boundArmorParts.add(req.part());
+                boundArmorReqs++;
+            }
+        }
+        check(boundArmorReqs == 46 && boundArmorParts.size() == 22,
+                "Offline ArmorForgeAssembly <-> ArmorForgePart binding mismatch: reqs=" + boundArmorReqs
+                        + " parts=" + boundArmorParts.size());
+
+        // Remnant trades table (38 entries: 31 GLOBAL + 7 EMBER across 6 professions)
+        var tradeSpecs = RemnantTrades.loadSpecs();
+        check(tradeSpecs.size() == 38, "expected 38 remnant trades, got " + tradeSpecs.size());
+        long globalTrades = tradeSpecs.stream().filter(t -> t.scope() == RemnantTrades.Scope.GLOBAL).count();
+        long emberTrades = tradeSpecs.stream().filter(t -> t.scope() == RemnantTrades.Scope.EMBER).count();
+        check(globalTrades == 31 && emberTrades == 7,
+                "unexpected remnant trade scope split: " + globalTrades + "/" + emberTrades);
+        Map<RemnantRoutine.Profession, Integer> expectedGlobal = Map.of(
+                RemnantRoutine.Profession.GROCER, 6, RemnantRoutine.Profession.HERDER, 6,
+                RemnantRoutine.Profession.ARTISAN, 6, RemnantRoutine.Profession.FARMER, 3,
+                RemnantRoutine.Profession.COOK, 8, RemnantRoutine.Profession.WEAVER, 2);
+        Map<RemnantRoutine.Profession, Integer> expectedEmber = Map.of(
+                RemnantRoutine.Profession.GROCER, 1, RemnantRoutine.Profession.HERDER, 1,
+                RemnantRoutine.Profession.ARTISAN, 2, RemnantRoutine.Profession.FARMER, 1,
+                RemnantRoutine.Profession.COOK, 1, RemnantRoutine.Profession.WEAVER, 1);
+        for (RemnantRoutine.Profession prof : RemnantRoutine.Profession.values()) {
+            long g = tradeSpecs.stream().filter(t -> t.scope() == RemnantTrades.Scope.GLOBAL && t.profession() == prof).count();
+            long e = tradeSpecs.stream().filter(t -> t.scope() == RemnantTrades.Scope.EMBER && t.profession() == prof).count();
+            check(g == expectedGlobal.get(prof) && e == expectedEmber.get(prof),
+                    "RemnantTrades profession distribution mismatch for " + prof + ": " + g + "/" + e);
+        }
+        check(tradeSpecs.stream().allMatch(t -> t.inputItem().equals(RemnantTrades.CURRENCY) ^ t.outputItem().equals(RemnantTrades.CURRENCY)),
+                "every remnant trade must use ember_gem on exactly one side");
     }
 
     private static int verifyNetworkFacadeCoverage(Path classesRoot) throws IOException {

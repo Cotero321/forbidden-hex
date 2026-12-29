@@ -1,0 +1,49 @@
+{
+  "schema_version": 1,
+  "entries": [
+    { "id": "grocer_duskroot_planks", "profession": "GROCER", "scope": "GLOBAL", "input_item": "forbidden_hex:forbidden_hex_duskroot_planks", "input_count": 24, "output_item": "forbidden_hex:forbidden_hex_ember_gem", "output_count": 1 },
+    { "id": "grocer_coal", "profession": "GROCER", "scope": "GLOBAL", "input_item": "minecraft:coal", "input_count": 16, "output_item": "forbidden_hex:forbidden_hex_ember_gem", "output_count": 1 },
+    { "id": "grocer_bread", "profession": "GROCER", "scope": "GLOBAL", "input_item": "forbidden_hex:forbidden_hex_ember_gem", "input_count": 2, "output_item": "minecraft:bread", "output_count": 6 },
+    { "id": "grocer_torch", "profession": "GROCER", "scope": "GLOBAL", "input_item": "forbidden_hex:forbidden_hex_ember_gem", "input_count": 1, "output_item": "minecraft:torch", "output_count": 12 },
+    { "id": "grocer_bucket", "profession": "GROCER", "scope": "GLOBAL", "input_item": "forbidden_hex:forbidden_hex_ember_gem", "input_count": 2, "output_item": "minecraft:bucket", "output_count": 1 },
+    { "id": "grocer_old_token", "profession": "GROCER", "scope": "GLOBAL", "input_item": "forbidden_hex:forbidden_hex_remnant_old_token", "input_count": 4, "output_item": "forbidden_hex:forbidden_hex_ember_gem", "output_count": 1 },
+
+    { "id": "herder_wheat", "profession": "HERDER", "scope": "GLOBAL", "input_item": "minecraft:wheat", "input_count": 24, "output_item": "forbidden_hex:forbidden_hex_ember_gem", "output_count": 1 },
+    { "id": "herder_sell_leather", "profession": "HERDER", "scope": "GLOBAL", "input_item": "minecraft:leather", "input_count": 12, "output_item": "forbidden_hex:forbidden_hex_ember_gem", "output_count": 1 },
+    { "id": "herder_cooked_porkchop", "profession": "HERDER", "scope": "GLOBAL", "input_item": "forbidden_hex:forbidden_hex_ember_gem", "input_count": 3, "output_item": "minecraft:cooked_porkchop", "output_count": 6 },
+    { "id": "herder_buy_leather", "profession": "HERDER", "scope": "GLOBAL", "input_item": "forbidden_hex:forbidden_hex_ember_gem", "input_count": 2, "output_item": "minecraft:leather", "output_count": 4 },
+    { "id": "herder_velvet_bean", "profession": "HERDER", "scope": "GLOBAL", "input_item": "forbidden_hex:velvet_bean", "input_count": 16, "output_item": "forbidden_hex:forbidden_hex_ember_gem", "output_count": 1 },
+    { "id": "herder_lead", "profession": "HERDER", "scope": "GLOBAL", "input_item": "forbidden_hex:forbidden_hex_ember_gem", "input_count": 2, "output_item": "minecraft:lead", "output_count": 1 },
+
+    { "id": "artisan_quartz", "profession": "ARTISAN", "scope": "GLOBAL", "input_item": "minecraft:quartz", "input_count": 12, "output_item": "forbidden_hex:forbidden_hex_ember_gem", "output_count": 1 },
+    { "id": "artisan_coal", "profession": "ARTISAN", "scope": "GLOBAL", "input_item": "minecraft:coal", "input_count": 16, "output_item": "forbidden_hex:forbidden_hex_ember_gem", "output_count": 1 },
+    { "id": "artisan_iron_axe", "profession": "ARTISAN", "scope": "GLOBAL", "input_item": "forbidden_hex:forbidden_hex_ember_gem", "input_count": 6, "output_item": "minecraft:iron_axe", "output_count": 1 },
+    { "id": "artisan_iron_sword", "profession": "ARTISAN", "scope": "GLOBAL", "input_item": "forbidden_hex:forbidden_hex_ember_gem", "input_count": 7, "output_item": "minecraft:iron_sword", "output_count": 1 },
+    { "id": "artisan_shield", "profession": "ARTISAN", "scope": "GLOBAL", "input_item": "forbidden_hex:forbidden_hex_ember_gem", "input_count": 5, "output_item": "minecraft:shield", "output_count": 1 },
+    { "id": "artisan_iron_hoe", "profession": "ARTISAN", "scope": "GLOBAL", "input_item": "forbidden_hex:forbidden_hex_ember_gem", "input_count": 2, "output_item": "minecraft:iron_hoe", "output_count": 1 },
+
+    { "id": "farmer_ash_wheat", "profession": "FARMER", "scope": "GLOBAL", "input_item": "forbidden_hex:ash_wheat", "input_count": 20, "output_item": "forbidden_hex:forbidden_hex_ember_gem", "output_count": 1 },
+    { "id": "farmer_copperheart_potato", "profession": "FARMER", "scope": "GLOBAL", "input_item": "forbidden_hex:copperheart_potato", "input_count": 16, "output_item": "forbidden_hex:forbidden_hex_ember_gem", "output_count": 1 },
+    { "id": "farmer_ash_wheat_seeds", "profession": "FARMER", "scope": "GLOBAL", "input_item": "forbidden_hex:forbidden_hex_ember_gem", "input_count": 1, "output_item": "forbidden_hex:ash_wheat_seeds", "output_count": 3 },
+
+    { "id": "cook_lantern_fruit", "profession": "COOK", "scope": "GLOBAL", "input_item": "forbidden_hex:lantern_fruit", "input_count": 12, "output_item": "forbidden_hex:forbidden_hex_ember_gem", "output_count": 1 },
+    { "id": "cook_rust_pepper", "profession": "COOK", "scope": "GLOBAL", "input_item": "forbidden_hex:rust_pepper", "input_count": 12, "output_item": "forbidden_hex:forbidden_hex_ember_gem", "output_count": 1 },
+    { "id": "cook_withered_beef", "profession": "COOK", "scope": "GLOBAL", "input_item": "forbidden_hex:withered_beef", "input_count": 8, "output_item": "forbidden_hex:forbidden_hex_ember_gem", "output_count": 1 },
+    { "id": "cook_withered_mutton", "profession": "COOK", "scope": "GLOBAL", "input_item": "forbidden_hex:withered_mutton", "input_count": 8, "output_item": "forbidden_hex:forbidden_hex_ember_gem", "output_count": 1 },
+    { "id": "cook_withered_porkchop", "profession": "COOK", "scope": "GLOBAL", "input_item": "forbidden_hex:withered_porkchop", "input_count": 8, "output_item": "forbidden_hex:forbidden_hex_ember_gem", "output_count": 1 },
+    { "id": "cook_withered_hoglin_rib", "profession": "COOK", "scope": "GLOBAL", "input_item": "forbidden_hex:withered_hoglin_rib", "input_count": 8, "output_item": "forbidden_hex:forbidden_hex_ember_gem", "output_count": 1 },
+    { "id": "cook_ash_flatbread", "profession": "COOK", "scope": "GLOBAL", "input_item": "forbidden_hex:forbidden_hex_ember_gem", "input_count": 1, "output_item": "forbidden_hex:ash_flatbread", "output_count": 3 },
+    { "id": "cook_rust_pepper_roast", "profession": "COOK", "scope": "GLOBAL", "input_item": "forbidden_hex:forbidden_hex_ember_gem", "input_count": 2, "output_item": "forbidden_hex:rust_pepper_roast", "output_count": 2 },
+
+    { "id": "weaver_ember_wool", "profession": "WEAVER", "scope": "GLOBAL", "input_item": "forbidden_hex:ember_wool", "input_count": 12, "output_item": "forbidden_hex:forbidden_hex_ember_gem", "output_count": 1 },
+    { "id": "weaver_ember_wool_bed", "profession": "WEAVER", "scope": "GLOBAL", "input_item": "forbidden_hex:forbidden_hex_ember_gem", "input_count": 3, "output_item": "forbidden_hex:ember_wool_bed", "output_count": 1 },
+
+    { "id": "ember_grocer_salt", "profession": "GROCER", "scope": "EMBER", "input_item": "forbidden_hex:forbidden_hex_ember_gem", "input_count": 1, "output_item": "forbidden_hex:ember_salt", "output_count": 3 },
+    { "id": "ember_cook_salt", "profession": "COOK", "scope": "EMBER", "input_item": "forbidden_hex:ember_salt", "input_count": 8, "output_item": "forbidden_hex:forbidden_hex_ember_gem", "output_count": 1 },
+    { "id": "ember_herder_mutton", "profession": "HERDER", "scope": "EMBER", "input_item": "forbidden_hex:forbidden_hex_ember_gem", "input_count": 1, "output_item": "forbidden_hex:withered_mutton", "output_count": 3 },
+    { "id": "ember_farmer_clay", "profession": "FARMER", "scope": "EMBER", "input_item": "forbidden_hex:ash_clay", "input_count": 32, "output_item": "forbidden_hex:forbidden_hex_ember_gem", "output_count": 1 },
+    { "id": "ember_weaver_wool", "profession": "WEAVER", "scope": "EMBER", "input_item": "forbidden_hex:forbidden_hex_ember_gem", "input_count": 1, "output_item": "forbidden_hex:ember_wool", "output_count": 4 },
+    { "id": "ember_artisan_sulfur", "profession": "ARTISAN", "scope": "EMBER", "input_item": "forbidden_hex:core_sulfur", "input_count": 4, "output_item": "forbidden_hex:forbidden_hex_ember_gem", "output_count": 1 },
+    { "id": "ember_artisan_glass", "profession": "ARTISAN", "scope": "EMBER", "input_item": "forbidden_hex:forbidden_hex_ember_gem", "input_count": 2, "output_item": "forbidden_hex:volcanic_glass", "output_count": 6 }
+  ]
+}

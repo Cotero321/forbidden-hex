@@ -1,12 +1,13 @@
 package com.example.akaishi.forbidden.weapon;
 
 import com.example.akaishi.AkaishiMod;
-import com.example.akaishi.forbidden.ForbiddenItemTags;
 import com.example.akaishi.forbidden.armor.ForgeAssemblyPart;
+import com.example.akaishi.forbidden.armor.ForgePartTable;
 import com.example.akaishi.forbidden.familiar.item.FamiliarMaterialItems;
 import dev.architectury.registry.registries.Registrar;
 import dev.architectury.registry.registries.RegistrySupplier;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
@@ -18,36 +19,38 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 
-/** Reusable templates; crafting returns a batch without mutating its input or template. */
+/** 5 件锻造武器部件声明（从 {@code data/forbidden_hex/engine/forge_parts.json} 加载；延迟绑定 {@link TagKey} 以保证离线安全）。 */
 public enum WeaponForgePart implements ForgeAssemblyPart {
-    STRAIGHT_BLADE("straight_blade", ForbiddenItemTags.MATERIAL_METALS, 3, 1),
-    SPEARHEAD("spearhead", ForbiddenItemTags.MATERIAL_METALS, 2, 1),
-    HAMMER_HEAD("hammer_head", ForbiddenItemTags.MATERIAL_METALS, 5, 1),
-    SHORT_GRIP("short_grip", WeaponForgeMaterials.HANDLES, 1, 2),
-    LONG_HAFT("long_haft", WeaponForgeMaterials.HANDLES, 2, 1);
+    STRAIGHT_BLADE, SPEARHEAD, HAMMER_HEAD, SHORT_GRIP, LONG_HAFT;
 
     public static final String DATA_VERSION = "WeaponPartDataVersion";
     public static final String PART_TYPE = "WeaponPartType";
     public static final int VERSION = 1;
-    private final String id;
-    private final TagKey<Item> materialTag;
-    private final int inputCount;
-    private final int outputCount;
+    private static final Map<WeaponForgePart, ForgePartTable.Spec> SPECS =
+            ForgePartTable.byEnum(ForgePartTable.Domain.WEAPON, WeaponForgePart.class);
+
+    private static final class TagHolder {
+        private static final Map<WeaponForgePart, TagKey<Item>> TAGS = build();
+
+        private static Map<WeaponForgePart, TagKey<Item>> build() {
+            EnumMap<WeaponForgePart, TagKey<Item>> map = new EnumMap<>(WeaponForgePart.class);
+            for (WeaponForgePart part : values()) {
+                map.put(part, TagKey.create(Registries.ITEM, part.materialTagId()));
+            }
+            return Map.copyOf(map);
+        }
+    }
+
     private RegistrySupplier<Item> item;
     private RegistrySupplier<Item> template;
 
-    WeaponForgePart(String id, TagKey<Item> materialTag, int inputCount, int outputCount) {
-        this.id = id;
-        this.materialTag = materialTag;
-        this.inputCount = inputCount;
-        this.outputCount = outputCount;
-    }
-
     static void register(Registrar<Item> items) {
         for (WeaponForgePart part : values()) {
-            part.template = items.register(new ResourceLocation(AkaishiMod.MOD_ID, "weapon_part_template_" + part.id),
+            part.template = items.register(new ResourceLocation(AkaishiMod.MOD_ID, "weapon_part_template_" + part.id()),
                     () -> new Item(new Item.Properties().stacksTo(1)) {
                         @Override
                         public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip,
@@ -57,7 +60,7 @@ public enum WeaponForgePart implements ForgeAssemblyPart {
                             part.listUses(tooltip);
                         }
                     });
-            part.item = items.register(new ResourceLocation(AkaishiMod.MOD_ID, "weapon_part_" + part.id),
+            part.item = items.register(new ResourceLocation(AkaishiMod.MOD_ID, "weapon_part_" + part.id()),
                     () -> new Item(new Item.Properties()) {
                         @Override
                         public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip,
@@ -82,35 +85,35 @@ public enum WeaponForgePart implements ForgeAssemblyPart {
         }
     }
 
-    public String id() { return id; }
+    public String id() { return SPECS.get(this).id(); }
     @Override public Item item() { return item.get(); }
     public Item template() { return template.get(); }
-    public ResourceLocation materialTagId() { return materialTag.location(); }
-    TagKey<Item> materialTag() { return materialTag; }
-    @Override public int inputCount() { return inputCount; }
-    @Override public int outputCount() { return outputCount; }
+    public ResourceLocation materialTagId() { return SPECS.get(this).materialTagId(); }
+    TagKey<Item> materialTag() { return TagHolder.TAGS.get(this); }
+    @Override public int inputCount() { return SPECS.get(this).inputCount(); }
+    @Override public int outputCount() { return SPECS.get(this).outputCount(); }
 
     @Override
     public Component materialHint() {
-        return Component.translatable(materialTag.equals(WeaponForgeMaterials.HANDLES)
+        return Component.translatable(materialTagId().getPath().equals("materials/weapon_handles")
                 ? "gui.forbidden_hex.weapon_forge.fabrication.material.handles"
-                : "gui.forbidden_hex.armor_forge.fabrication.material.metals", inputCount);
+                : "gui.forbidden_hex.armor_forge.fabrication.material.metals", inputCount());
     }
 
     @Override
     public boolean acceptsMaterial(ItemStack material) {
-        return !WeaponForgeMaterials.fromStack(material, materialTag).isEmpty();
+        return !WeaponForgeMaterials.fromStack(material, materialTag()).isEmpty();
     }
 
     @Override
     public ItemStack craft(ItemStack material) {
-        if (material == null || material.getCount() < inputCount) return ItemStack.EMPTY;
-        ItemStack canonical = WeaponForgeMaterials.fromStack(material, materialTag);
+        if (material == null || material.getCount() < inputCount()) return ItemStack.EMPTY;
+        ItemStack canonical = WeaponForgeMaterials.fromStack(material, materialTag());
         if (canonical.isEmpty()) return ItemStack.EMPTY;
-        ItemStack result = new ItemStack(item(), outputCount);
+        ItemStack result = new ItemStack(item(), outputCount());
         CompoundTag tag = result.getOrCreateTag();
         tag.putInt(DATA_VERSION, VERSION);
-        tag.putString(PART_TYPE, id);
+        tag.putString(PART_TYPE, id());
         tag.putString(WeaponForgeMaterials.MATERIAL, BuiltInRegistries.ITEM.getKey(canonical.getItem()).toString());
         tag.putBoolean(WeaponForgeMaterials.ACTIVATED, FamiliarMaterialItems.isActivated(canonical));
         return result;
@@ -123,11 +126,11 @@ public enum WeaponForgePart implements ForgeAssemblyPart {
         }
         CompoundTag tag = partStack.getTag();
         if (!tag.contains(DATA_VERSION, Tag.TAG_INT) || tag.getInt(DATA_VERSION) != VERSION
-                || !tag.contains(PART_TYPE, Tag.TAG_STRING) || !id.equals(tag.getString(PART_TYPE))
+                || !tag.contains(PART_TYPE, Tag.TAG_STRING) || !id().equals(tag.getString(PART_TYPE))
                 || !tag.contains(WeaponForgeMaterials.MATERIAL, Tag.TAG_STRING)
                 || !WeaponForgeMaterials.validBoolean(tag, WeaponForgeMaterials.ACTIVATED, true)) return ItemStack.EMPTY;
         return WeaponForgeMaterials.resolve(tag.getString(WeaponForgeMaterials.MATERIAL),
-                tag.getBoolean(WeaponForgeMaterials.ACTIVATED), materialTag);
+                tag.getBoolean(WeaponForgeMaterials.ACTIVATED), materialTag());
     }
 
     @Nullable

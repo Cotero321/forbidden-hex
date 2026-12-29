@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "entries": [
+    { "id": "lining", "domain": "ARMOR", "enum_name": "LINING", "material_tag": "forbidden_hex:materials/leathers", "input_count": 1, "output_count": 2 },
+    { "id": "heavy_thread_bundle", "domain": "ARMOR", "enum_name": "HEAVY_THREAD", "material_tag": "forbidden_hex:materials/threads", "input_count": 1, "output_count": 1 },
+    { "id": "heavy_helm_shell", "domain": "ARMOR", "enum_name": "HELM_SHELL", "material_tag": "forbidden_hex:materials/metals", "input_count": 1, "output_count": 1 },
+    { "id": "heavy_face_guard", "domain": "ARMOR", "enum_name": "FACE_GUARD", "material_tag": "forbidden_hex:materials/metals", "input_count": 1, "output_count": 1 },
+    { "id": "heavy_chest_main", "domain": "ARMOR", "enum_name": "CHEST_MAIN", "material_tag": "forbidden_hex:materials/metals", "input_count": 2, "output_count": 1 },
+    { "id": "heavy_chest_secondary", "domain": "ARMOR", "enum_name": "CHEST_SECONDARY", "material_tag": "forbidden_hex:materials/metals", "input_count": 1, "output_count": 1 },
+    { "id": "metal_fastener", "domain": "ARMOR", "enum_name": "METAL_FASTENER", "material_tag": "forbidden_hex:materials/metals", "input_count": 1, "output_count": 2 },
+    { "id": "reinforced_sole", "domain": "ARMOR", "enum_name": "REINFORCED_SOLE", "material_tag": "forbidden_hex:materials/leathers", "input_count": 1, "output_count": 2 },
+    { "id": "stitch_bundle", "domain": "ARMOR", "enum_name": "STITCH_BUNDLE", "material_tag": "forbidden_hex:materials/threads", "input_count": 1, "output_count": 2 },
+    { "id": "heavy_leg_plate", "domain": "ARMOR", "enum_name": "HEAVY_LEG_PLATE", "material_tag": "forbidden_hex:materials/metals", "input_count": 2, "output_count": 2 },
+    { "id": "heavy_knee_guard", "domain": "ARMOR", "enum_name": "HEAVY_KNEE_GUARD", "material_tag": "forbidden_hex:materials/metals", "input_count": 2, "output_count": 2 },
+    { "id": "heavy_boot_shell", "domain": "ARMOR", "enum_name": "HEAVY_BOOT_SHELL", "material_tag": "forbidden_hex:materials/metals", "input_count": 1, "output_count": 2 },
+    { "id": "light_cap", "domain": "ARMOR", "enum_name": "LIGHT_CAP", "material_tag": "forbidden_hex:materials/leathers", "input_count": 1, "output_count": 1 },
+    { "id": "light_chest_plate", "domain": "ARMOR", "enum_name": "LIGHT_CHEST_PLATE", "material_tag": "forbidden_hex:materials/metals", "input_count": 3, "output_count": 2 },
+    { "id": "light_chest_weave", "domain": "ARMOR", "enum_name": "LIGHT_CHEST_WEAVE", "material_tag": "forbidden_hex:materials/silks", "input_count": 2, "output_count": 1 },
+    { "id": "light_leg_panel", "domain": "ARMOR", "enum_name": "LIGHT_LEG_PANEL", "material_tag": "forbidden_hex:materials/silks", "input_count": 3, "output_count": 2 },
+    { "id": "light_knee_guard", "domain": "ARMOR", "enum_name": "LIGHT_KNEE_GUARD", "material_tag": "forbidden_hex:materials/metals", "input_count": 1, "output_count": 2 },
+    { "id": "light_boot_upper", "domain": "ARMOR", "enum_name": "LIGHT_BOOT_UPPER", "material_tag": "forbidden_hex:materials/leathers", "input_count": 1, "output_count": 2 },
+    { "id": "robe_hood_panel", "domain": "ARMOR", "enum_name": "ROBE_HOOD_PANEL", "material_tag": "forbidden_hex:materials/silks", "input_count": 1, "output_count": 1 },
+    { "id": "robe_body_panel", "domain": "ARMOR", "enum_name": "ROBE_BODY_PANEL", "material_tag": "forbidden_hex:materials/silks", "input_count": 4, "output_count": 2 },
+    { "id": "robe_hem_panel", "domain": "ARMOR", "enum_name": "ROBE_HEM_PANEL", "material_tag": "forbidden_hex:materials/silks", "input_count": 3, "output_count": 2 },
+    { "id": "robe_boot_upper", "domain": "ARMOR", "enum_name": "ROBE_BOOT_UPPER", "material_tag": "forbidden_hex:materials/silks", "input_count": 2, "output_count": 2 },
+
+    { "id": "straight_blade", "domain": "WEAPON", "enum_name": "STRAIGHT_BLADE", "material_tag": "forbidden_hex:materials/metals", "input_count": 3, "output_count": 1 },
+    { "id": "spearhead", "domain": "WEAPON", "enum_name": "SPEARHEAD", "material_tag": "forbidden_hex:materials/metals", "input_count": 2, "output_count": 1 },
+    { "id": "hammer_head", "domain": "WEAPON", "enum_name": "HAMMER_HEAD", "material_tag": "forbidden_hex:materials/metals", "input_count": 5, "output_count": 1 },
+    { "id": "short_grip", "domain": "WEAPON", "enum_name": "SHORT_GRIP", "material_tag": "forbidden_hex:materials/weapon_handles", "input_count": 1, "output_count": 2 },
+    { "id": "long_haft", "domain": "WEAPON", "enum_name": "LONG_HAFT", "material_tag": "forbidden_hex:materials/weapon_handles", "input_count": 2, "output_count": 1 }
+  ]
+}

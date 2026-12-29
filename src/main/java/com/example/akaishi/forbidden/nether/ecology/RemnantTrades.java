@@ -1,73 +1,70 @@
 package com.example.akaishi.forbidden.nether.ecology;
 
 import com.example.akaishi.forbidden.ember.EmberGate;
-import com.example.akaishi.forbidden.ember.EmberMasonry;
-import com.example.akaishi.forbidden.nether.vegetation.NetherVegetation;
-import com.example.akaishi.forbidden.item.ForbiddenMaterialItems;
+import com.example.akaishi.forbidden.engine.StartupTable;
 import com.example.akaishi.forbidden.nether.survival.UpperFarmContent;
-import com.example.akaishi.forbidden.nether.survival.UpperSettlementContent;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.item.trading.MerchantOffer;
 import net.minecraft.world.item.trading.MerchantOffers;
 
+import java.util.List;
 import java.util.Optional;
 
-/** Asset-backed currency only: no emerald/fire-charge substitution while the icon is pending. */
+/**
+ * 凋零遗民交易表（从 {@code data/forbidden_hex/engine/remnant_trades.json} 加载；离线可校验，运行期解析物品）。
+ * Asset-backed currency only: no emerald/fire-charge substitution while the icon is pending.
+ */
 public final class RemnantTrades {
     public static final ResourceLocation CURRENCY = new ResourceLocation("forbidden_hex", "forbidden_hex_ember_gem");
+    private static final ResourceLocation EMERALD = new ResourceLocation("minecraft", "emerald");
+    private static final int EXPECTED_TRADES = 38;
+    private static final int DEFAULT_MAX_USES = 8;
     static final int REVISION = 4;
+
+    public enum Scope { GLOBAL, EMBER }
+
+    public record Spec(String id, RemnantRoutine.Profession profession, Scope scope,
+                       ResourceLocation inputItem, int inputCount,
+                       ResourceLocation outputItem, int outputCount, int maxUses) {}
+
+    private static final List<Spec> SPECS = StartupTable.load("remnant_trades.json", EXPECTED_TRADES,
+            RemnantTrades::decode);
+
     private RemnantTrades() { }
+
+    /** 离线安全的交易声明列表（不触发 Minecraft 物品注册表 Bootstrap）。 */
+    public static List<Spec> loadSpecs() { return SPECS; }
+
+    private static Spec decode(StartupTable.Row row) {
+        RemnantRoutine.Profession profession = row.choice("profession", RemnantRoutine.Profession.class);
+        Scope scope = row.choice("scope", Scope.class);
+        ResourceLocation inputItem = row.location("input_item");
+        int inputCount = row.count("input_count", 64);
+        ResourceLocation outputItem = row.location("output_item");
+        int outputCount = row.count("output_count", 64);
+        int maxUses = row.optionalNonNegativeInt("max_uses", 64, DEFAULT_MAX_USES);
+        if (maxUses < 1) throw row.invalid("max_uses", "expected integer >= 1");
+        boolean inCurrency = CURRENCY.equals(inputItem);
+        boolean outCurrency = CURRENCY.equals(outputItem);
+        if (inCurrency == outCurrency) {
+            throw row.invalid("input_item", "exactly one side of a remnant trade must be " + CURRENCY);
+        }
+        if (EMERALD.equals(inputItem) || EMERALD.equals(outputItem)) {
+            throw row.invalid("input_item", "emerald is forbidden in remnant trades");
+        }
+        return new Spec(row.id(), profession, scope, inputItem, inputCount, outputItem, outputCount, maxUses);
+    }
 
     public static Optional<Item> currency() { return BuiltInRegistries.ITEM.getOptional(CURRENCY); }
 
     public static MerchantOffers create(RemnantRoutine.Profession profession, Item currency) {
         MerchantOffers offers = new MerchantOffers();
-        switch (profession) {
-            case GROCER -> {
-                offers.add(offer(NetherVegetation.DUSKROOT_PLANKS.get().asItem(), 24, currency, 1));
-                offers.add(offer(Items.COAL, 16, currency, 1));
-                offers.add(offer(currency, 2, Items.BREAD, 6));
-                offers.add(offer(currency, 1, Items.TORCH, 12));
-                offers.add(offer(currency, 2, Items.BUCKET, 1));
-                offers.add(offer(ForbiddenMaterialItems.remnantOldToken.get(), 4, currency, 1));
-            }
-            case HERDER -> {
-                offers.add(offer(Items.WHEAT, 24, currency, 1));
-                offers.add(offer(Items.LEATHER, 12, currency, 1));
-                offers.add(offer(currency, 3, Items.COOKED_PORKCHOP, 6));
-                offers.add(offer(currency, 2, Items.LEATHER, 4));
-                offers.add(offer(UpperFarmContent.VELVET_BEAN.get(), 16, currency, 1));
-                offers.add(offer(currency, 2, Items.LEAD, 1));
-            }
-            case ARTISAN -> {
-                offers.add(offer(Items.QUARTZ, 12, currency, 1));
-                offers.add(offer(Items.COAL, 16, currency, 1));
-                offers.add(offer(currency, 6, Items.IRON_AXE, 1));
-                offers.add(offer(currency, 7, Items.IRON_SWORD, 1));
-                offers.add(offer(currency, 5, Items.SHIELD, 1));
-                offers.add(offer(currency, 2, Items.IRON_HOE, 1));
-            }
-            case FARMER -> {
-                offers.add(offer(UpperFarmContent.ASH_WHEAT.get(), 20, currency, 1));
-                offers.add(offer(UpperFarmContent.COPPERHEART_POTATO.get(), 16, currency, 1));
-                offers.add(offer(currency, 1, UpperFarmContent.CropKind.WHEAT.seed(), 3));
-            }
-            case COOK -> {
-                offers.add(offer(UpperFarmContent.LANTERN_FRUIT.get(), 12, currency, 1));
-                offers.add(offer(UpperFarmContent.RUST_PEPPER.get(), 12, currency, 1));
-                for (var meat : java.util.List.of(UpperFarmContent.WITHERED_BEEF, UpperFarmContent.WITHERED_MUTTON,
-                        UpperFarmContent.WITHERED_PORKCHOP, UpperFarmContent.WITHERED_HOGLIN_RIB))
-                    offers.add(offer(meat.get(), 8, currency, 1));
-                offers.add(offer(currency, 1, UpperFarmContent.FLATBREAD.get(), 3));
-                offers.add(offer(currency, 2, UpperFarmContent.PEPPER_ROAST.get(), 2));
-            }
-            case WEAVER -> {
-                offers.add(offer(UpperFarmContent.EMBER_WOOL.get().asItem(), 12, currency, 1));
-                offers.add(offer(currency, 3, UpperSettlementContent.EMBER_WOOL_BED.get().asItem(), 1));
+        for (Spec spec : SPECS) {
+            if (spec.scope() == Scope.GLOBAL && spec.profession() == profession) {
+                offers.add(toOffer(spec, currency));
             }
         }
         return offers;
@@ -88,15 +85,10 @@ public final class RemnantTrades {
     static void addLocalOffers(WitheredRemnantEntity resident, MerchantOffers saved, Item currency) {
         if (!resident.level().dimension().equals(EmberGate.EMBER)) return;
         MerchantOffers offers = new MerchantOffers();
-        switch (resident.profession()) {
-            case GROCER -> offers.add(offer(currency, 1, EmberMasonry.SALT.get().asItem(), 3));
-            case COOK -> offers.add(offer(EmberMasonry.SALT.get().asItem(), 8, currency, 1));
-            case HERDER -> offers.add(offer(currency, 1, UpperFarmContent.WITHERED_MUTTON.get(), 3));
-            case FARMER -> offers.add(offer(EmberMasonry.CLAY.get().asItem(), 32, currency, 1));
-            case WEAVER -> offers.add(offer(currency, 1, UpperFarmContent.EMBER_WOOL.get().asItem(), 4));
-            case ARTISAN -> {
-                offers.add(offer(EmberMasonry.SULFUR.get().asItem(), 4, currency, 1));
-                offers.add(offer(currency, 2, EmberMasonry.GLASS.get().asItem(), 6));
+        RemnantRoutine.Profession profession = resident.profession();
+        for (Spec spec : SPECS) {
+            if (spec.scope() == Scope.EMBER && spec.profession() == profession) {
+                offers.add(toOffer(spec, currency));
             }
         }
         appendMissing(saved, offers);
@@ -113,7 +105,19 @@ public final class RemnantTrades {
         }
     }
 
+    private static MerchantOffer toOffer(Spec spec, Item currency) {
+        Item input = CURRENCY.equals(spec.inputItem()) ? currency : resolveItem(spec.inputItem());
+        Item output = CURRENCY.equals(spec.outputItem()) ? currency : resolveItem(spec.outputItem());
+        return new MerchantOffer(new ItemStack(input, spec.inputCount()), new ItemStack(output, spec.outputCount()),
+                spec.maxUses(), 0, 0.0F);
+    }
+
+    private static Item resolveItem(ResourceLocation id) {
+        return BuiltInRegistries.ITEM.getOptional(id)
+                .orElseThrow(() -> new IllegalStateException("Unknown remnant trade item " + id));
+    }
+
     private static MerchantOffer offer(Item input, int amount, Item output, int count) {
-        return new MerchantOffer(new ItemStack(input, amount), new ItemStack(output, count), 8, 0, 0.0F);
+        return new MerchantOffer(new ItemStack(input, amount), new ItemStack(output, count), DEFAULT_MAX_USES, 0, 0.0F);
     }
 }
