@@ -1,0 +1,1769 @@
+{
+  "schema_version": 1,
+  "entries": [
+    {
+      "id": "forbidden_hex_wand_tip_copper",
+      "kind": "TIP",
+      "material_item": "minecraft:copper_ingot",
+      "activated": false,
+      "tier": "vanilla_low",
+      "color": "#E07B53",
+      "stats": {
+        "SPELL_POWER": 0.016,
+        "COST": 0.968
+      }
+    },
+    {
+      "id": "forbidden_hex_wand_tip_iron",
+      "kind": "TIP",
+      "material_item": "minecraft:iron_ingot",
+      "activated": false,
+      "tier": "vanilla_low",
+      "color": "#D8D8D8",
+      "stats": {
+        "SPELL_POWER": 0.036,
+        "CAST_TIME": 1.016
+      }
+    },
+    {
+      "id": "forbidden_hex_wand_tip_gold",
+      "kind": "TIP",
+      "material_item": "minecraft:gold_ingot",
+      "activated": false,
+      "tier": "vanilla",
+      "color": "#FAD64A",
+      "stats": {
+        "SPELL_POWER": 0.02,
+        "CAST_TIME": 0.96,
+        "COOLDOWN": 0.985
+      }
+    },
+    {
+      "id": "forbidden_hex_wand_tip_amethyst",
+      "kind": "TIP",
+      "material_item": "minecraft:amethyst_block",
+      "activated": false,
+      "tier": "vanilla",
+      "color": "#A77BD8",
+      "stats": {
+        "SPELL_POWER": 0.02,
+        "COOLDOWN": 0.96
+      }
+    },
+    {
+      "id": "forbidden_hex_wand_tip_diamond",
+      "kind": "TIP",
+      "material_item": "minecraft:diamond",
+      "activated": false,
+      "tier": "intermediate",
+      "color": "#5DECD5",
+      "stats": {
+        "SPELL_POWER": 0.075
+      }
+    },
+    {
+      "id": "forbidden_hex_wand_tip_echo",
+      "kind": "TIP",
+      "material_item": "minecraft:echo_shard",
+      "activated": false,
+      "tier": "advanced",
+      "source_id": "san",
+      "color": "#1D6670",
+      "stats": {
+        "SPELL_POWER": 0.04,
+        "COOLDOWN": 0.92,
+        "SOURCE_COST": 0.92,
+        "SOURCE_COOLDOWN": 0.95
+      }
+    },
+    {
+      "id": "forbidden_hex_wand_tip_netherite",
+      "kind": "TIP",
+      "material_item": "minecraft:netherite_ingot",
+      "activated": false,
+      "tier": "advanced",
+      "color": "#5A5458",
+      "stats": {
+        "SPELL_POWER": 0.1,
+        "ATTACK_COOLDOWN": 0.92,
+        "ATTACK_COST": 0.94,
+        "DEFENSE_COST": 1.03
+      }
+    },
+    {
+      "id": "forbidden_hex_wand_tip_nether_star",
+      "kind": "TIP",
+      "material_item": "minecraft:nether_star",
+      "activated": false,
+      "tier": "ultimate",
+      "color": "#F2F2D0",
+      "stats": {
+        "SPELL_POWER": 0.13,
+        "COOLDOWN": 0.896
+      }
+    },
+    {
+      "id": "forbidden_hex_wand_tip_starfallen_iron",
+      "kind": "TIP",
+      "material_item": "forbidden_hex:starfallen_iron",
+      "activated": false,
+      "tier": "basic",
+      "stats": {
+        "SPELL_POWER": 0.075,
+        "CAST_TIME": 1.02
+      }
+    },
+    {
+      "id": "forbidden_hex_wand_tip_starfallen_iron_active",
+      "kind": "TIP",
+      "material_item": "forbidden_hex:starfallen_iron",
+      "activated": true,
+      "tier": "basic",
+      "stats": {
+        "SPELL_POWER": 0.094,
+        "CAST_TIME": 1.025
+      }
+    },
+    {
+      "id": "forbidden_hex_wand_tip_molten_steel",
+      "kind": "TIP",
+      "material_item": "forbidden_hex:molten_steel",
+      "activated": false,
+      "tier": "basic",
+      "ink_id": "chi",
+      "stats": {
+        "SPELL_POWER": 0.02,
+        "ATTACK_COOLDOWN": 0.96,
+        "ATTACK_COST": 0.97,
+        "DEFENSE_COST": 1.015,
+        "INK_COST": 0.95
+      }
+    },
+    {
+      "id": "forbidden_hex_wand_tip_molten_steel_active",
+      "kind": "TIP",
+      "material_item": "forbidden_hex:molten_steel",
+      "activated": true,
+      "tier": "basic",
+      "ink_id": "chi",
+      "stats": {
+        "SPELL_POWER": 0.025,
+        "ATTACK_COOLDOWN": 0.95,
+        "ATTACK_COST": 0.963,
+        "DEFENSE_COST": 1.019,
+        "INK_COST": 0.938
+      }
+    },
+    {
+      "id": "forbidden_hex_wand_tip_shadow_iron",
+      "kind": "TIP",
+      "material_item": "forbidden_hex:shadow_iron",
+      "activated": false,
+      "tier": "basic",
+      "source_id": "dark",
+      "stats": {
+        "SPELL_POWER": 0.02,
+        "SOURCE_COST": 0.96,
+        "SOURCE_COOLDOWN": 0.975,
+        "EXTRA_POOL": 1.08,
+        "EXTRA_POOL_FLAT": 60
+      }
+    },
+    {
+      "id": "forbidden_hex_wand_tip_shadow_iron_active",
+      "kind": "TIP",
+      "material_item": "forbidden_hex:shadow_iron",
+      "activated": true,
+      "tier": "basic",
+      "source_id": "dark",
+      "stats": {
+        "SPELL_POWER": 0.025,
+        "SOURCE_COST": 0.95,
+        "SOURCE_COOLDOWN": 0.969,
+        "EXTRA_POOL": 1.1,
+        "EXTRA_POOL_FLAT": 75
+      }
+    },
+    {
+      "id": "forbidden_hex_wand_tip_flawless_silver",
+      "kind": "TIP",
+      "material_item": "forbidden_hex:flawless_silver",
+      "activated": false,
+      "tier": "basic",
+      "source_id": "white",
+      "stats": {
+        "SPELL_POWER": 0.05,
+        "SOURCE_COST": 0.96,
+        "SOURCE_COOLDOWN": 0.975
+      }
+    },
+    {
+      "id": "forbidden_hex_wand_tip_flawless_silver_active",
+      "kind": "TIP",
+      "material_item": "forbidden_hex:flawless_silver",
+      "activated": true,
+      "tier": "basic",
+      "source_id": "white",
+      "stats": {
+        "SPELL_POWER": 0.062,
+        "SOURCE_COST": 0.95,
+        "SOURCE_COOLDOWN": 0.969
+      }
+    },
+    {
+      "id": "forbidden_hex_wand_tip_polar_silver",
+      "kind": "TIP",
+      "material_item": "forbidden_hex:polar_silver",
+      "activated": false,
+      "tier": "intermediate",
+      "stats": {
+        "SPELL_POWER": 0.03,
+        "COOLDOWN": 0.94,
+        "DEFENSE_COOLDOWN": 0.94,
+        "DEFENSE_COST": 0.955,
+        "ATTACK_COST": 1.022
+      }
+    },
+    {
+      "id": "forbidden_hex_wand_tip_polar_silver_active",
+      "kind": "TIP",
+      "material_item": "forbidden_hex:polar_silver",
+      "activated": true,
+      "tier": "intermediate",
+      "stats": {
+        "SPELL_POWER": 0.037,
+        "COOLDOWN": 0.925,
+        "DEFENSE_COOLDOWN": 0.925,
+        "DEFENSE_COST": 0.944,
+        "ATTACK_COST": 1.028
+      }
+    },
+    {
+      "id": "forbidden_hex_wand_tip_moonshadow_silver",
+      "kind": "TIP",
+      "material_item": "forbidden_hex:moonshadow_silver",
+      "activated": false,
+      "tier": "intermediate",
+      "source_id": "san",
+      "stats": {
+        "SPELL_POWER": 0.03,
+        "SOURCE_COST": 0.94,
+        "SOURCE_COOLDOWN": 0.963,
+        "EXTRA_POOL": 1.12,
+        "EXTRA_POOL_FLAT": 90
+      }
+    },
+    {
+      "id": "forbidden_hex_wand_tip_moonshadow_silver_active",
+      "kind": "TIP",
+      "material_item": "forbidden_hex:moonshadow_silver",
+      "activated": true,
+      "tier": "intermediate",
+      "source_id": "san",
+      "stats": {
+        "SPELL_POWER": 0.037,
+        "SOURCE_COST": 0.925,
+        "SOURCE_COOLDOWN": 0.953,
+        "EXTRA_POOL": 1.15,
+        "EXTRA_POOL_FLAT": 112
+      }
+    },
+    {
+      "id": "forbidden_hex_wand_tip_storm_copper",
+      "kind": "TIP",
+      "material_item": "forbidden_hex:storm_copper",
+      "activated": false,
+      "tier": "intermediate",
+      "ink_id": "ju",
+      "stats": {
+        "SPELL_POWER": 0.03,
+        "CAST_TIME": 0.94,
+        "COOLDOWN": 0.978,
+        "INK_COST": 0.925
+      }
+    },
+    {
+      "id": "forbidden_hex_wand_tip_storm_copper_active",
+      "kind": "TIP",
+      "material_item": "forbidden_hex:storm_copper",
+      "activated": true,
+      "tier": "intermediate",
+      "ink_id": "ju",
+      "stats": {
+        "SPELL_POWER": 0.037,
+        "CAST_TIME": 0.925,
+        "COOLDOWN": 0.972,
+        "INK_COST": 0.906
+      }
+    },
+    {
+      "id": "forbidden_hex_wand_tip_corroded_copper",
+      "kind": "TIP",
+      "material_item": "forbidden_hex:corroded_copper",
+      "activated": false,
+      "tier": "intermediate",
+      "ink_id": "shi",
+      "stats": {
+        "SPELL_POWER": 0.03,
+        "COST": 0.94,
+        "INK_COST": 0.925
+      }
+    },
+    {
+      "id": "forbidden_hex_wand_tip_corroded_copper_active",
+      "kind": "TIP",
+      "material_item": "forbidden_hex:corroded_copper",
+      "activated": true,
+      "tier": "intermediate",
+      "ink_id": "shi",
+      "stats": {
+        "SPELL_POWER": 0.037,
+        "COST": 0.925,
+        "INK_COST": 0.906
+      }
+    },
+    {
+      "id": "forbidden_hex_wand_tip_aurum",
+      "kind": "TIP",
+      "material_item": "forbidden_hex:aurum",
+      "activated": false,
+      "tier": "advanced",
+      "ink_id": "yao",
+      "stats": {
+        "SPELL_POWER": 0.1,
+        "INK_COST": 0.9
+      }
+    },
+    {
+      "id": "forbidden_hex_wand_tip_aurum_active",
+      "kind": "TIP",
+      "material_item": "forbidden_hex:aurum",
+      "activated": true,
+      "tier": "advanced",
+      "ink_id": "yao",
+      "stats": {
+        "SPELL_POWER": 0.125,
+        "INK_COST": 0.875
+      }
+    },
+    {
+      "id": "forbidden_hex_wand_tip_sinking_lead",
+      "kind": "TIP",
+      "material_item": "forbidden_hex:sinking_lead",
+      "activated": false,
+      "tier": "advanced",
+      "ink_id": "rang",
+      "stats": {
+        "SPELL_POWER": 0.09,
+        "CAST_TIME": 1.04,
+        "DEFENSE_COOLDOWN": 0.92,
+        "DEFENSE_COST": 0.94,
+        "ATTACK_COST": 1.03,
+        "INK_COST": 0.9
+      }
+    },
+    {
+      "id": "forbidden_hex_wand_tip_sinking_lead_active",
+      "kind": "TIP",
+      "material_item": "forbidden_hex:sinking_lead",
+      "activated": true,
+      "tier": "advanced",
+      "ink_id": "rang",
+      "stats": {
+        "SPELL_POWER": 0.113,
+        "CAST_TIME": 1.05,
+        "DEFENSE_COOLDOWN": 0.9,
+        "DEFENSE_COST": 0.925,
+        "ATTACK_COST": 1.038,
+        "INK_COST": 0.875
+      }
+    },
+    {
+      "id": "forbidden_hex_wand_tip_fool_gold_block",
+      "kind": "TIP",
+      "material_item": "forbidden_hex:fool_gold_block",
+      "activated": false,
+      "tier": "advanced",
+      "ink_id": "hun",
+      "stats": {
+        "SPELL_POWER": 0.04,
+        "REGEN_EFF": 1.16,
+        "INK_COST": 0.9
+      }
+    },
+    {
+      "id": "forbidden_hex_wand_tip_fool_gold_block_active",
+      "kind": "TIP",
+      "material_item": "forbidden_hex:fool_gold_block",
+      "activated": true,
+      "tier": "advanced",
+      "ink_id": "hun",
+      "stats": {
+        "SPELL_POWER": 0.05,
+        "REGEN_EFF": 1.2,
+        "INK_COST": 0.875
+      }
+    },
+    {
+      "id": "forbidden_hex_wand_tip_blood_iron",
+      "kind": "TIP",
+      "material_item": "forbidden_hex:blood_iron",
+      "activated": false,
+      "tier": "advanced",
+      "source_id": "life",
+      "stats": {
+        "SPELL_POWER": 0.04,
+        "SOURCE_COST": 0.92,
+        "SOURCE_COOLDOWN": 0.95,
+        "ATTACK_COOLDOWN": 0.92,
+        "ATTACK_COST": 0.94,
+        "DEFENSE_COST": 1.03
+      }
+    },
+    {
+      "id": "forbidden_hex_wand_tip_blood_iron_active",
+      "kind": "TIP",
+      "material_item": "forbidden_hex:blood_iron",
+      "activated": true,
+      "tier": "advanced",
+      "source_id": "life",
+      "stats": {
+        "SPELL_POWER": 0.05,
+        "SOURCE_COST": 0.9,
+        "SOURCE_COOLDOWN": 0.938,
+        "ATTACK_COOLDOWN": 0.9,
+        "ATTACK_COST": 0.925,
+        "DEFENSE_COST": 1.038
+      }
+    },
+    {
+      "id": "forbidden_hex_wand_tip_star_mithril",
+      "kind": "TIP",
+      "material_item": "forbidden_hex:star_mithril",
+      "activated": false,
+      "tier": "ultimate",
+      "ink_id": "xing",
+      "stats": {
+        "SPELL_POWER": 0.13,
+        "EXTRA_POOL": 1.208,
+        "EXTRA_POOL_FLAT": 156,
+        "INK_COST": 0.87
+      }
+    },
+    {
+      "id": "forbidden_hex_wand_tip_star_mithril_active",
+      "kind": "TIP",
+      "material_item": "forbidden_hex:star_mithril",
+      "activated": true,
+      "tier": "ultimate",
+      "ink_id": "xing",
+      "stats": {
+        "SPELL_POWER": 0.163,
+        "EXTRA_POOL": 1.26,
+        "EXTRA_POOL_FLAT": 195,
+        "INK_COST": 0.838
+      }
+    },
+    {
+      "id": "forbidden_hex_wand_tip_conductive_alloy",
+      "kind": "TIP",
+      "material_item": "forbidden_hex:conductive_alloy",
+      "activated": false,
+      "tier": "ultimate",
+      "stats": {
+        "SPELL_POWER": 0.052,
+        "CAST_TIME": 0.896,
+        "COOLDOWN": 0.857
+      }
+    },
+    {
+      "id": "forbidden_hex_wand_tip_conductive_alloy_active",
+      "kind": "TIP",
+      "material_item": "forbidden_hex:conductive_alloy",
+      "activated": true,
+      "tier": "ultimate",
+      "stats": {
+        "SPELL_POWER": 0.065,
+        "CAST_TIME": 0.87,
+        "COOLDOWN": 0.821
+      }
+    },
+    {
+      "id": "forbidden_hex_wand_tip_source_superconducting_gold",
+      "kind": "TIP",
+      "material_item": "forbidden_hex:source_superconducting_gold",
+      "activated": false,
+      "tier": "ultimate",
+      "stats": {
+        "SPELL_POWER": 0.052,
+        "COOLDOWN": 0.896,
+        "COST": 0.896
+      }
+    },
+    {
+      "id": "forbidden_hex_wand_tip_source_superconducting_gold_active",
+      "kind": "TIP",
+      "material_item": "forbidden_hex:source_superconducting_gold",
+      "activated": true,
+      "tier": "ultimate",
+      "stats": {
+        "SPELL_POWER": 0.065,
+        "COOLDOWN": 0.87,
+        "COST": 0.87
+      }
+    },
+    {
+      "id": "forbidden_hex_wand_tip_sage_alloy",
+      "kind": "TIP",
+      "material_item": "forbidden_hex:sage_alloy",
+      "activated": false,
+      "tier": "apex",
+      "stats": {
+        "SPELL_POWER": 0.16,
+        "COST": 0.872,
+        "COOLDOWN": 0.872
+      }
+    },
+    {
+      "id": "forbidden_hex_wand_tip_sage_alloy_active",
+      "kind": "TIP",
+      "material_item": "forbidden_hex:sage_alloy",
+      "activated": true,
+      "tier": "apex",
+      "stats": {
+        "SPELL_POWER": 0.2,
+        "COST": 0.84,
+        "COOLDOWN": 0.84
+      }
+    },
+    {
+      "id": "forbidden_hex_wand_handle_wood",
+      "kind": "HANDLE",
+      "material_item": "minecraft:oak_log",
+      "activated": false,
+      "tier": "vanilla_low",
+      "color": "#9C7A4A",
+      "stats": {
+        "EXTRA_POOL": 1.08
+      }
+    },
+    {
+      "id": "forbidden_hex_wand_handle_bone",
+      "kind": "HANDLE",
+      "material_item": "minecraft:bone_block",
+      "activated": false,
+      "tier": "vanilla",
+      "color": "#E6E0C8",
+      "stats": {
+        "EXTRA_POOL": 1.1,
+        "DEFENSE_COOLDOWN": 0.96,
+        "DEFENSE_COST": 0.97,
+        "ATTACK_COST": 1.015
+      }
+    },
+    {
+      "id": "forbidden_hex_wand_handle_hardened_leather",
+      "kind": "HANDLE",
+      "material_item": "forbidden_hex:hardened_leather",
+      "activated": false,
+      "tier": "basic",
+      "stats": {
+        "EXTRA_POOL": 1.1,
+        "DEFENSE_COOLDOWN": 0.96,
+        "DEFENSE_COST": 0.97,
+        "ATTACK_COST": 1.015
+      }
+    },
+    {
+      "id": "forbidden_hex_wand_handle_hardened_leather_active",
+      "kind": "HANDLE",
+      "material_item": "forbidden_hex:hardened_leather",
+      "activated": true,
+      "tier": "basic",
+      "stats": {
+        "EXTRA_POOL": 1.125,
+        "DEFENSE_COOLDOWN": 0.95,
+        "DEFENSE_COST": 0.963,
+        "ATTACK_COST": 1.019
+      }
+    },
+    {
+      "id": "forbidden_hex_wand_handle_carbonized_flesh",
+      "kind": "HANDLE",
+      "material_item": "forbidden_hex:carbonized_flesh",
+      "activated": false,
+      "tier": "basic",
+      "ink_id": "chi",
+      "stats": {
+        "EXTRA_POOL": 1.1,
+        "ATTACK_COOLDOWN": 0.96,
+        "ATTACK_COST": 0.97,
+        "DEFENSE_COST": 1.015,
+        "INK_COST": 0.95
+      }
+    },
+    {
+      "id": "forbidden_hex_wand_handle_carbonized_flesh_active",
+      "kind": "HANDLE",
+      "material_item": "forbidden_hex:carbonized_flesh",
+      "activated": true,
+      "tier": "basic",
+      "ink_id": "chi",
+      "stats": {
+        "EXTRA_POOL": 1.125,
+        "ATTACK_COOLDOWN": 0.95,
+        "ATTACK_COST": 0.963,
+        "DEFENSE_COST": 1.019,
+        "INK_COST": 0.938
+      }
+    },
+    {
+      "id": "forbidden_hex_wand_handle_active_protoplasm",
+      "kind": "HANDLE",
+      "material_item": "forbidden_hex:active_protoplasm",
+      "activated": false,
+      "tier": "basic",
+      "source_id": "life",
+      "stats": {
+        "EXTRA_POOL": 1.1,
+        "SOURCE_COST": 0.96,
+        "SOURCE_COOLDOWN": 0.975,
+        "REGEN_EFF": 1.08
+      }
+    },
+    {
+      "id": "forbidden_hex_wand_handle_active_protoplasm_active",
+      "kind": "HANDLE",
+      "material_item": "forbidden_hex:active_protoplasm",
+      "activated": true,
+      "tier": "basic",
+      "source_id": "life",
+      "stats": {
+        "EXTRA_POOL": 1.125,
+        "SOURCE_COST": 0.95,
+        "SOURCE_COOLDOWN": 0.969,
+        "REGEN_EFF": 1.1
+      }
+    },
+    {
+      "id": "forbidden_hex_wand_handle_abyssal_slime",
+      "kind": "HANDLE",
+      "material_item": "forbidden_hex:abyssal_slime",
+      "activated": false,
+      "tier": "basic",
+      "ink_id": "yuan",
+      "stats": {
+        "EXTRA_POOL": 1.18,
+        "EXTRA_POOL_FLAT": 60,
+        "INK_COST": 0.95
+      }
+    },
+    {
+      "id": "forbidden_hex_wand_handle_abyssal_slime_active",
+      "kind": "HANDLE",
+      "material_item": "forbidden_hex:abyssal_slime",
+      "activated": true,
+      "tier": "basic",
+      "ink_id": "yuan",
+      "stats": {
+        "EXTRA_POOL": 1.225,
+        "EXTRA_POOL_FLAT": 75,
+        "INK_COST": 0.938
+      }
+    },
+    {
+      "id": "forbidden_hex_wand_handle_ice_frost_hide",
+      "kind": "HANDLE",
+      "material_item": "forbidden_hex:ice_frost_hide",
+      "activated": false,
+      "tier": "intermediate",
+      "stats": {
+        "EXTRA_POOL": 1.15,
+        "COOLDOWN": 0.94
+      }
+    },
+    {
+      "id": "forbidden_hex_wand_handle_ice_frost_hide_active",
+      "kind": "HANDLE",
+      "material_item": "forbidden_hex:ice_frost_hide",
+      "activated": true,
+      "tier": "intermediate",
+      "stats": {
+        "EXTRA_POOL": 1.188,
+        "COOLDOWN": 0.925
+      }
+    },
+    {
+      "id": "forbidden_hex_wand_handle_abyssal_soft_hide",
+      "kind": "HANDLE",
+      "material_item": "forbidden_hex:abyssal_soft_hide",
+      "activated": false,
+      "tier": "intermediate",
+      "stats": {
+        "EXTRA_POOL": 1.27,
+        "EXTRA_POOL_FLAT": 90,
+        "DEFENSE_COOLDOWN": 0.94,
+        "DEFENSE_COST": 0.955,
+        "ATTACK_COST": 1.022
+      }
+    },
+    {
+      "id": "forbidden_hex_wand_handle_abyssal_soft_hide_active",
+      "kind": "HANDLE",
+      "material_item": "forbidden_hex:abyssal_soft_hide",
+      "activated": true,
+      "tier": "intermediate",
+      "stats": {
+        "EXTRA_POOL": 1.337,
+        "EXTRA_POOL_FLAT": 112,
+        "DEFENSE_COOLDOWN": 0.925,
+        "DEFENSE_COST": 0.944,
+        "ATTACK_COST": 1.028
+      }
+    },
+    {
+      "id": "forbidden_hex_wand_handle_shriveled_eyeball",
+      "kind": "HANDLE",
+      "material_item": "forbidden_hex:shriveled_eyeball",
+      "activated": false,
+      "tier": "intermediate",
+      "source_id": "san",
+      "stats": {
+        "EXTRA_POOL": 1.15,
+        "SOURCE_COST": 0.94,
+        "SOURCE_COOLDOWN": 0.963
+      }
+    },
+    {
+      "id": "forbidden_hex_wand_handle_shriveled_eyeball_active",
+      "kind": "HANDLE",
+      "material_item": "forbidden_hex:shriveled_eyeball",
+      "activated": true,
+      "tier": "intermediate",
+      "source_id": "san",
+      "stats": {
+        "EXTRA_POOL": 1.188,
+        "SOURCE_COST": 0.925,
+        "SOURCE_COOLDOWN": 0.953
+      }
+    },
+    {
+      "id": "forbidden_hex_wand_handle_shadow_beast_hide",
+      "kind": "HANDLE",
+      "material_item": "forbidden_hex:shadow_beast_hide",
+      "activated": false,
+      "tier": "intermediate",
+      "source_id": "dark",
+      "stats": {
+        "EXTRA_POOL": 1.15,
+        "SOURCE_COST": 0.94,
+        "SOURCE_COOLDOWN": 0.963,
+        "ATTACK_COOLDOWN": 0.94,
+        "ATTACK_COST": 0.955,
+        "DEFENSE_COST": 1.022
+      }
+    },
+    {
+      "id": "forbidden_hex_wand_handle_shadow_beast_hide_active",
+      "kind": "HANDLE",
+      "material_item": "forbidden_hex:shadow_beast_hide",
+      "activated": true,
+      "tier": "intermediate",
+      "source_id": "dark",
+      "stats": {
+        "EXTRA_POOL": 1.188,
+        "SOURCE_COST": 0.925,
+        "SOURCE_COOLDOWN": 0.953,
+        "ATTACK_COOLDOWN": 0.925,
+        "ATTACK_COST": 0.944,
+        "DEFENSE_COST": 1.028
+      }
+    },
+    {
+      "id": "forbidden_hex_wand_handle_glow_hide",
+      "kind": "HANDLE",
+      "material_item": "forbidden_hex:glow_hide",
+      "activated": false,
+      "tier": "advanced",
+      "source_id": "white",
+      "ink_id": "yao",
+      "stats": {
+        "EXTRA_POOL": 1.2,
+        "SOURCE_COST": 0.92,
+        "SOURCE_COOLDOWN": 0.95,
+        "INK_COST": 0.9
+      }
+    },
+    {
+      "id": "forbidden_hex_wand_handle_glow_hide_active",
+      "kind": "HANDLE",
+      "material_item": "forbidden_hex:glow_hide",
+      "activated": true,
+      "tier": "advanced",
+      "source_id": "white",
+      "ink_id": "yao",
+      "stats": {
+        "EXTRA_POOL": 1.25,
+        "SOURCE_COST": 0.9,
+        "SOURCE_COOLDOWN": 0.938,
+        "INK_COST": 0.875
+      }
+    },
+    {
+      "id": "forbidden_hex_wand_handle_bone_leather",
+      "kind": "HANDLE",
+      "material_item": "forbidden_hex:bone_leather",
+      "activated": false,
+      "tier": "advanced",
+      "ink_id": "rang",
+      "stats": {
+        "EXTRA_POOL": 1.2,
+        "DEFENSE_COOLDOWN": 0.92,
+        "DEFENSE_COST": 0.94,
+        "ATTACK_COST": 1.03,
+        "REGEN_EFF": 1.16,
+        "INK_COST": 0.9
+      }
+    },
+    {
+      "id": "forbidden_hex_wand_handle_bone_leather_active",
+      "kind": "HANDLE",
+      "material_item": "forbidden_hex:bone_leather",
+      "activated": true,
+      "tier": "advanced",
+      "ink_id": "rang",
+      "stats": {
+        "EXTRA_POOL": 1.25,
+        "DEFENSE_COOLDOWN": 0.9,
+        "DEFENSE_COST": 0.925,
+        "ATTACK_COST": 1.038,
+        "REGEN_EFF": 1.2,
+        "INK_COST": 0.875
+      }
+    },
+    {
+      "id": "forbidden_hex_wand_handle_thunder_beast_hide",
+      "kind": "HANDLE",
+      "material_item": "forbidden_hex:thunder_beast_hide",
+      "activated": false,
+      "tier": "advanced",
+      "ink_id": "ju",
+      "stats": {
+        "EXTRA_POOL": 1.2,
+        "CAST_TIME": 0.92,
+        "COOLDOWN": 0.97,
+        "INK_COST": 0.9
+      }
+    },
+    {
+      "id": "forbidden_hex_wand_handle_thunder_beast_hide_active",
+      "kind": "HANDLE",
+      "material_item": "forbidden_hex:thunder_beast_hide",
+      "activated": true,
+      "tier": "advanced",
+      "ink_id": "ju",
+      "stats": {
+        "EXTRA_POOL": 1.25,
+        "CAST_TIME": 0.9,
+        "COOLDOWN": 0.963,
+        "INK_COST": 0.875
+      }
+    },
+    {
+      "id": "forbidden_hex_wand_handle_pure_dragon_hide",
+      "kind": "HANDLE",
+      "material_item": "forbidden_hex:pure_dragon_hide",
+      "activated": false,
+      "tier": "advanced",
+      "stats": {
+        "EXTRA_POOL": 1.36,
+        "SPELL_POWER": 0.06,
+        "EXTRA_POOL_FLAT": 120
+      }
+    },
+    {
+      "id": "forbidden_hex_wand_handle_pure_dragon_hide_active",
+      "kind": "HANDLE",
+      "material_item": "forbidden_hex:pure_dragon_hide",
+      "activated": true,
+      "tier": "advanced",
+      "stats": {
+        "EXTRA_POOL": 1.45,
+        "SPELL_POWER": 0.075,
+        "EXTRA_POOL_FLAT": 150
+      }
+    },
+    {
+      "id": "forbidden_hex_wand_handle_dream_skin",
+      "kind": "HANDLE",
+      "material_item": "forbidden_hex:dream_skin",
+      "activated": false,
+      "tier": "ultimate",
+      "source_id": "san",
+      "ink_id": "xu",
+      "stats": {
+        "EXTRA_POOL": 1.26,
+        "SOURCE_COST": 0.896,
+        "SOURCE_COOLDOWN": 0.935,
+        "REGEN_EFF": 1.208,
+        "INK_COST": 0.87
+      }
+    },
+    {
+      "id": "forbidden_hex_wand_handle_dream_skin_active",
+      "kind": "HANDLE",
+      "material_item": "forbidden_hex:dream_skin",
+      "activated": true,
+      "tier": "ultimate",
+      "source_id": "san",
+      "ink_id": "xu",
+      "stats": {
+        "EXTRA_POOL": 1.325,
+        "SOURCE_COST": 0.87,
+        "SOURCE_COOLDOWN": 0.919,
+        "REGEN_EFF": 1.26,
+        "INK_COST": 0.838
+      }
+    },
+    {
+      "id": "forbidden_hex_wand_handle_strong_acid_soft_hide",
+      "kind": "HANDLE",
+      "material_item": "forbidden_hex:strong_acid_soft_hide",
+      "activated": false,
+      "tier": "ultimate",
+      "ink_id": "shi",
+      "stats": {
+        "EXTRA_POOL": 1.26,
+        "ATTACK_COOLDOWN": 0.896,
+        "ATTACK_COST": 0.922,
+        "DEFENSE_COST": 1.039,
+        "INK_COST": 0.87
+      }
+    },
+    {
+      "id": "forbidden_hex_wand_handle_strong_acid_soft_hide_active",
+      "kind": "HANDLE",
+      "material_item": "forbidden_hex:strong_acid_soft_hide",
+      "activated": true,
+      "tier": "ultimate",
+      "ink_id": "shi",
+      "stats": {
+        "EXTRA_POOL": 1.325,
+        "ATTACK_COOLDOWN": 0.87,
+        "ATTACK_COST": 0.902,
+        "DEFENSE_COST": 1.049,
+        "INK_COST": 0.838
+      }
+    },
+    {
+      "id": "forbidden_hex_wand_handle_star_dragon_hide",
+      "kind": "HANDLE",
+      "material_item": "forbidden_hex:star_dragon_hide",
+      "activated": false,
+      "tier": "ultimate",
+      "ink_id": "xing",
+      "stats": {
+        "EXTRA_POOL": 1.26,
+        "SPELL_POWER": 0.078,
+        "REGEN_EFF": 1.208,
+        "INK_COST": 0.87
+      }
+    },
+    {
+      "id": "forbidden_hex_wand_handle_star_dragon_hide_active",
+      "kind": "HANDLE",
+      "material_item": "forbidden_hex:star_dragon_hide",
+      "activated": true,
+      "tier": "ultimate",
+      "ink_id": "xing",
+      "stats": {
+        "EXTRA_POOL": 1.325,
+        "SPELL_POWER": 0.098,
+        "REGEN_EFF": 1.26,
+        "INK_COST": 0.838
+      }
+    },
+    {
+      "id": "forbidden_hex_wand_handle_chimera_stitched_hide",
+      "kind": "HANDLE",
+      "material_item": "forbidden_hex:chimera_stitched_hide",
+      "activated": false,
+      "tier": "ultimate",
+      "source_id": "life",
+      "ink_id": "hun",
+      "stats": {
+        "EXTRA_POOL": 1.468,
+        "SOURCE_COST": 0.896,
+        "SOURCE_COOLDOWN": 0.935,
+        "EXTRA_POOL_FLAT": 156,
+        "INK_COST": 0.87
+      }
+    },
+    {
+      "id": "forbidden_hex_wand_handle_chimera_stitched_hide_active",
+      "kind": "HANDLE",
+      "material_item": "forbidden_hex:chimera_stitched_hide",
+      "activated": true,
+      "tier": "ultimate",
+      "source_id": "life",
+      "ink_id": "hun",
+      "stats": {
+        "EXTRA_POOL": 1.585,
+        "SOURCE_COST": 0.87,
+        "SOURCE_COOLDOWN": 0.919,
+        "EXTRA_POOL_FLAT": 195,
+        "INK_COST": 0.838
+      }
+    },
+    {
+      "id": "forbidden_hex_wand_handle_sage_hide",
+      "kind": "HANDLE",
+      "material_item": "forbidden_hex:sage_hide",
+      "activated": false,
+      "tier": "apex",
+      "stats": {
+        "EXTRA_POOL": 1.576,
+        "EXTRA_POOL_FLAT": 192,
+        "REGEN_EFF": 1.256,
+        "COST": 0.872
+      }
+    },
+    {
+      "id": "forbidden_hex_wand_handle_sage_hide_active",
+      "kind": "HANDLE",
+      "material_item": "forbidden_hex:sage_hide",
+      "activated": true,
+      "tier": "apex",
+      "stats": {
+        "EXTRA_POOL": 1.72,
+        "EXTRA_POOL_FLAT": 240,
+        "REGEN_EFF": 1.32,
+        "COST": 0.84
+      }
+    },
+    {
+      "id": "forbidden_hex_wand_core_string",
+      "kind": "CORE",
+      "material_item": "minecraft:string",
+      "activated": false,
+      "tier": "vanilla_low",
+      "color": "#F0F0F0",
+      "stats": {
+        "SPELL_POWER": 0.04
+      }
+    },
+    {
+      "id": "forbidden_hex_wand_core_phantom",
+      "kind": "CORE",
+      "material_item": "minecraft:phantom_membrane",
+      "activated": false,
+      "tier": "vanilla",
+      "color": "#9DB0A8",
+      "stats": {
+        "SPELL_POWER": 0.05,
+        "CAST_TIME": 0.96,
+        "COOLDOWN": 0.985
+      }
+    },
+    {
+      "id": "forbidden_hex_wand_core_ender",
+      "kind": "CORE",
+      "material_item": "minecraft:ender_pearl",
+      "activated": false,
+      "tier": "vanilla",
+      "color": "#258474",
+      "stats": {
+        "SPELL_POWER": 0.05,
+        "COOLDOWN": 0.96
+      }
+    },
+    {
+      "id": "forbidden_hex_wand_core_windwhisper_thread",
+      "kind": "CORE",
+      "material_item": "forbidden_hex:windwhisper_thread",
+      "activated": false,
+      "tier": "basic",
+      "ink_id": "ju",
+      "stats": {
+        "SPELL_POWER": 0.05,
+        "CAST_TIME": 0.96,
+        "COOLDOWN": 0.985,
+        "INK_COST": 0.95
+      }
+    },
+    {
+      "id": "forbidden_hex_wand_core_windwhisper_thread_active",
+      "kind": "CORE",
+      "material_item": "forbidden_hex:windwhisper_thread",
+      "activated": true,
+      "tier": "basic",
+      "ink_id": "ju",
+      "stats": {
+        "SPELL_POWER": 0.062,
+        "CAST_TIME": 0.95,
+        "COOLDOWN": 0.981,
+        "INK_COST": 0.938
+      }
+    },
+    {
+      "id": "forbidden_hex_wand_core_shadow_spider_silk",
+      "kind": "CORE",
+      "material_item": "forbidden_hex:shadow_spider_silk",
+      "activated": false,
+      "tier": "basic",
+      "source_id": "dark",
+      "stats": {
+        "SPELL_POWER": 0.05,
+        "SOURCE_COST": 0.96,
+        "SOURCE_COOLDOWN": 0.975
+      }
+    },
+    {
+      "id": "forbidden_hex_wand_core_shadow_spider_silk_active",
+      "kind": "CORE",
+      "material_item": "forbidden_hex:shadow_spider_silk",
+      "activated": true,
+      "tier": "basic",
+      "source_id": "dark",
+      "stats": {
+        "SPELL_POWER": 0.062,
+        "SOURCE_COST": 0.95,
+        "SOURCE_COOLDOWN": 0.969
+      }
+    },
+    {
+      "id": "forbidden_hex_wand_core_thorn_fiber",
+      "kind": "CORE",
+      "material_item": "forbidden_hex:thorn_fiber",
+      "activated": false,
+      "tier": "basic",
+      "ink_id": "man",
+      "stats": {
+        "SPELL_POWER": 0.05,
+        "ATTACK_COOLDOWN": 0.96,
+        "ATTACK_COST": 0.97,
+        "DEFENSE_COST": 1.015,
+        "INK_COST": 0.95
+      }
+    },
+    {
+      "id": "forbidden_hex_wand_core_thorn_fiber_active",
+      "kind": "CORE",
+      "material_item": "forbidden_hex:thorn_fiber",
+      "activated": true,
+      "tier": "basic",
+      "ink_id": "man",
+      "stats": {
+        "SPELL_POWER": 0.062,
+        "ATTACK_COOLDOWN": 0.95,
+        "ATTACK_COST": 0.963,
+        "DEFENSE_COST": 1.019,
+        "INK_COST": 0.938
+      }
+    },
+    {
+      "id": "forbidden_hex_wand_core_phantom_fluff",
+      "kind": "CORE",
+      "material_item": "forbidden_hex:phantom_fluff",
+      "activated": false,
+      "tier": "intermediate",
+      "source_id": "san",
+      "stats": {
+        "SPELL_POWER": 0.075,
+        "SOURCE_COST": 0.94,
+        "SOURCE_COOLDOWN": 0.963
+      }
+    },
+    {
+      "id": "forbidden_hex_wand_core_phantom_fluff_active",
+      "kind": "CORE",
+      "material_item": "forbidden_hex:phantom_fluff",
+      "activated": true,
+      "tier": "intermediate",
+      "source_id": "san",
+      "stats": {
+        "SPELL_POWER": 0.094,
+        "SOURCE_COST": 0.925,
+        "SOURCE_COOLDOWN": 0.953
+      }
+    },
+    {
+      "id": "forbidden_hex_wand_core_holy_light_thread",
+      "kind": "CORE",
+      "material_item": "forbidden_hex:holy_light_thread",
+      "activated": false,
+      "tier": "intermediate",
+      "source_id": "white",
+      "ink_id": "yao",
+      "stats": {
+        "SPELL_POWER": 0.075,
+        "SOURCE_COST": 0.94,
+        "SOURCE_COOLDOWN": 0.963,
+        "INK_COST": 0.925
+      }
+    },
+    {
+      "id": "forbidden_hex_wand_core_holy_light_thread_active",
+      "kind": "CORE",
+      "material_item": "forbidden_hex:holy_light_thread",
+      "activated": true,
+      "tier": "intermediate",
+      "source_id": "white",
+      "ink_id": "yao",
+      "stats": {
+        "SPELL_POWER": 0.094,
+        "SOURCE_COST": 0.925,
+        "SOURCE_COOLDOWN": 0.953,
+        "INK_COST": 0.906
+      }
+    },
+    {
+      "id": "forbidden_hex_wand_core_extreme_cold_fiber",
+      "kind": "CORE",
+      "material_item": "forbidden_hex:extreme_cold_fiber",
+      "activated": false,
+      "tier": "intermediate",
+      "stats": {
+        "SPELL_POWER": 0.075,
+        "COOLDOWN": 0.94,
+        "DEFENSE_COOLDOWN": 0.94,
+        "DEFENSE_COST": 0.955,
+        "ATTACK_COST": 1.022
+      }
+    },
+    {
+      "id": "forbidden_hex_wand_core_extreme_cold_fiber_active",
+      "kind": "CORE",
+      "material_item": "forbidden_hex:extreme_cold_fiber",
+      "activated": true,
+      "tier": "intermediate",
+      "stats": {
+        "SPELL_POWER": 0.094,
+        "COOLDOWN": 0.925,
+        "DEFENSE_COOLDOWN": 0.925,
+        "DEFENSE_COST": 0.944,
+        "ATTACK_COST": 1.028
+      }
+    },
+    {
+      "id": "forbidden_hex_wand_core_thunder_thread",
+      "kind": "CORE",
+      "material_item": "forbidden_hex:thunder_thread",
+      "activated": false,
+      "tier": "intermediate",
+      "stats": {
+        "SPELL_POWER": 0.075,
+        "CAST_TIME": 0.94,
+        "COOLDOWN": 0.978,
+        "ATTACK_COOLDOWN": 0.94,
+        "ATTACK_COST": 0.955,
+        "DEFENSE_COST": 1.022
+      }
+    },
+    {
+      "id": "forbidden_hex_wand_core_thunder_thread_active",
+      "kind": "CORE",
+      "material_item": "forbidden_hex:thunder_thread",
+      "activated": true,
+      "tier": "intermediate",
+      "stats": {
+        "SPELL_POWER": 0.094,
+        "CAST_TIME": 0.925,
+        "COOLDOWN": 0.972,
+        "ATTACK_COOLDOWN": 0.925,
+        "ATTACK_COST": 0.944,
+        "DEFENSE_COST": 1.028
+      }
+    },
+    {
+      "id": "forbidden_hex_wand_core_corrupted_thread",
+      "kind": "CORE",
+      "material_item": "forbidden_hex:corrupted_thread",
+      "activated": false,
+      "tier": "advanced",
+      "source_id": "dark",
+      "ink_id": "shi",
+      "stats": {
+        "SPELL_POWER": 0.1,
+        "SOURCE_COST": 0.92,
+        "SOURCE_COOLDOWN": 0.95,
+        "INK_COST": 0.9
+      }
+    },
+    {
+      "id": "forbidden_hex_wand_core_corrupted_thread_active",
+      "kind": "CORE",
+      "material_item": "forbidden_hex:corrupted_thread",
+      "activated": true,
+      "tier": "advanced",
+      "source_id": "dark",
+      "ink_id": "shi",
+      "stats": {
+        "SPELL_POWER": 0.125,
+        "SOURCE_COST": 0.9,
+        "SOURCE_COOLDOWN": 0.938,
+        "INK_COST": 0.875
+      }
+    },
+    {
+      "id": "forbidden_hex_wand_core_abyssal_soft_thread",
+      "kind": "CORE",
+      "material_item": "forbidden_hex:abyssal_soft_thread",
+      "activated": false,
+      "tier": "advanced",
+      "ink_id": "yuan",
+      "stats": {
+        "SPELL_POWER": 0.1,
+        "EXTRA_POOL": 1.16,
+        "EXTRA_POOL_FLAT": 120,
+        "INK_COST": 0.9
+      }
+    },
+    {
+      "id": "forbidden_hex_wand_core_abyssal_soft_thread_active",
+      "kind": "CORE",
+      "material_item": "forbidden_hex:abyssal_soft_thread",
+      "activated": true,
+      "tier": "advanced",
+      "ink_id": "yuan",
+      "stats": {
+        "SPELL_POWER": 0.125,
+        "EXTRA_POOL": 1.2,
+        "EXTRA_POOL_FLAT": 150,
+        "INK_COST": 0.875
+      }
+    },
+    {
+      "id": "forbidden_hex_wand_core_molten_fiber",
+      "kind": "CORE",
+      "material_item": "forbidden_hex:molten_fiber",
+      "activated": false,
+      "tier": "advanced",
+      "ink_id": "chi",
+      "stats": {
+        "SPELL_POWER": 0.1,
+        "ATTACK_COOLDOWN": 0.92,
+        "ATTACK_COST": 0.94,
+        "DEFENSE_COST": 1.03,
+        "INK_COST": 0.9
+      }
+    },
+    {
+      "id": "forbidden_hex_wand_core_molten_fiber_active",
+      "kind": "CORE",
+      "material_item": "forbidden_hex:molten_fiber",
+      "activated": true,
+      "tier": "advanced",
+      "ink_id": "chi",
+      "stats": {
+        "SPELL_POWER": 0.125,
+        "ATTACK_COOLDOWN": 0.9,
+        "ATTACK_COST": 0.925,
+        "DEFENSE_COST": 1.038,
+        "INK_COST": 0.875
+      }
+    },
+    {
+      "id": "forbidden_hex_wand_core_source_energy_fiber",
+      "kind": "CORE",
+      "material_item": "forbidden_hex:source_energy_fiber",
+      "activated": false,
+      "tier": "advanced",
+      "stats": {
+        "SPELL_POWER": 0.1,
+        "COST": 0.92,
+        "COOLDOWN": 0.92
+      }
+    },
+    {
+      "id": "forbidden_hex_wand_core_source_energy_fiber_active",
+      "kind": "CORE",
+      "material_item": "forbidden_hex:source_energy_fiber",
+      "activated": true,
+      "tier": "advanced",
+      "stats": {
+        "SPELL_POWER": 0.125,
+        "COST": 0.9,
+        "COOLDOWN": 0.9
+      }
+    },
+    {
+      "id": "forbidden_hex_wand_core_moonlight_brocade",
+      "kind": "CORE",
+      "material_item": "forbidden_hex:moonlight_brocade",
+      "activated": false,
+      "tier": "basic",
+      "stats": {
+        "SPELL_POWER": 0.08,
+        "EXTRA_POOL": 1.08,
+        "EXTRA_POOL_FLAT": 60
+      }
+    },
+    {
+      "id": "forbidden_hex_wand_core_moonlight_brocade_active",
+      "kind": "CORE",
+      "material_item": "forbidden_hex:moonlight_brocade",
+      "activated": true,
+      "tier": "basic",
+      "stats": {
+        "SPELL_POWER": 0.1,
+        "EXTRA_POOL": 1.1,
+        "EXTRA_POOL_FLAT": 75
+      }
+    },
+    {
+      "id": "forbidden_hex_wand_core_scorching_sun_brocade",
+      "kind": "CORE",
+      "material_item": "forbidden_hex:scorching_sun_brocade",
+      "activated": false,
+      "tier": "basic",
+      "ink_id": "yao",
+      "stats": {
+        "SPELL_POWER": 0.05,
+        "ATTACK_COOLDOWN": 0.96,
+        "ATTACK_COST": 0.97,
+        "DEFENSE_COST": 1.015,
+        "INK_COST": 0.95
+      }
+    },
+    {
+      "id": "forbidden_hex_wand_core_scorching_sun_brocade_active",
+      "kind": "CORE",
+      "material_item": "forbidden_hex:scorching_sun_brocade",
+      "activated": true,
+      "tier": "basic",
+      "ink_id": "yao",
+      "stats": {
+        "SPELL_POWER": 0.062,
+        "ATTACK_COOLDOWN": 0.95,
+        "ATTACK_COST": 0.963,
+        "DEFENSE_COST": 1.019,
+        "INK_COST": 0.938
+      }
+    },
+    {
+      "id": "forbidden_hex_wand_core_underworld_soul_silk",
+      "kind": "CORE",
+      "material_item": "forbidden_hex:underworld_soul_silk",
+      "activated": false,
+      "tier": "basic",
+      "source_id": "san",
+      "ink_id": "an",
+      "stats": {
+        "SPELL_POWER": 0.05,
+        "SOURCE_COST": 0.96,
+        "SOURCE_COOLDOWN": 0.975,
+        "INK_COST": 0.95
+      }
+    },
+    {
+      "id": "forbidden_hex_wand_core_underworld_soul_silk_active",
+      "kind": "CORE",
+      "material_item": "forbidden_hex:underworld_soul_silk",
+      "activated": true,
+      "tier": "basic",
+      "source_id": "san",
+      "ink_id": "an",
+      "stats": {
+        "SPELL_POWER": 0.062,
+        "SOURCE_COST": 0.95,
+        "SOURCE_COOLDOWN": 0.969,
+        "INK_COST": 0.938
+      }
+    },
+    {
+      "id": "forbidden_hex_wand_core_antimagic_silk",
+      "kind": "CORE",
+      "material_item": "forbidden_hex:antimagic_silk",
+      "activated": false,
+      "tier": "basic",
+      "stats": {
+        "SPELL_POWER": 0.05,
+        "DEFENSE_COOLDOWN": 0.96,
+        "DEFENSE_COST": 0.97,
+        "ATTACK_COST": 1.015
+      }
+    },
+    {
+      "id": "forbidden_hex_wand_core_antimagic_silk_active",
+      "kind": "CORE",
+      "material_item": "forbidden_hex:antimagic_silk",
+      "activated": true,
+      "tier": "basic",
+      "stats": {
+        "SPELL_POWER": 0.062,
+        "DEFENSE_COOLDOWN": 0.95,
+        "DEFENSE_COST": 0.963,
+        "ATTACK_COST": 1.019
+      }
+    },
+    {
+      "id": "forbidden_hex_wand_core_flourishing_brocade",
+      "kind": "CORE",
+      "material_item": "forbidden_hex:flourishing_brocade",
+      "activated": false,
+      "tier": "intermediate",
+      "source_id": "life",
+      "ink_id": "man",
+      "stats": {
+        "SPELL_POWER": 0.075,
+        "SOURCE_COST": 0.94,
+        "SOURCE_COOLDOWN": 0.963,
+        "INK_COST": 0.925
+      }
+    },
+    {
+      "id": "forbidden_hex_wand_core_flourishing_brocade_active",
+      "kind": "CORE",
+      "material_item": "forbidden_hex:flourishing_brocade",
+      "activated": true,
+      "tier": "intermediate",
+      "source_id": "life",
+      "ink_id": "man",
+      "stats": {
+        "SPELL_POWER": 0.094,
+        "SOURCE_COST": 0.925,
+        "SOURCE_COOLDOWN": 0.953,
+        "INK_COST": 0.906
+      }
+    },
+    {
+      "id": "forbidden_hex_wand_core_thunderlight_luo_silk",
+      "kind": "CORE",
+      "material_item": "forbidden_hex:thunderlight_luo_silk",
+      "activated": false,
+      "tier": "intermediate",
+      "stats": {
+        "SPELL_POWER": 0.12,
+        "CAST_TIME": 0.94,
+        "COOLDOWN": 0.978
+      }
+    },
+    {
+      "id": "forbidden_hex_wand_core_thunderlight_luo_silk_active",
+      "kind": "CORE",
+      "material_item": "forbidden_hex:thunderlight_luo_silk",
+      "activated": true,
+      "tier": "intermediate",
+      "stats": {
+        "SPELL_POWER": 0.15,
+        "CAST_TIME": 0.925,
+        "COOLDOWN": 0.972
+      }
+    },
+    {
+      "id": "forbidden_hex_wand_core_soul_binding_band",
+      "kind": "CORE",
+      "material_item": "forbidden_hex:soul_binding_band",
+      "activated": false,
+      "tier": "intermediate",
+      "source_id": "san",
+      "stats": {
+        "SPELL_POWER": 0.075,
+        "SOURCE_COST": 0.94,
+        "SOURCE_COOLDOWN": 0.963,
+        "DEFENSE_COOLDOWN": 0.94,
+        "DEFENSE_COST": 0.955,
+        "ATTACK_COST": 1.022
+      }
+    },
+    {
+      "id": "forbidden_hex_wand_core_soul_binding_band_active",
+      "kind": "CORE",
+      "material_item": "forbidden_hex:soul_binding_band",
+      "activated": true,
+      "tier": "intermediate",
+      "source_id": "san",
+      "stats": {
+        "SPELL_POWER": 0.094,
+        "SOURCE_COST": 0.925,
+        "SOURCE_COOLDOWN": 0.953,
+        "DEFENSE_COOLDOWN": 0.925,
+        "DEFENSE_COST": 0.944,
+        "ATTACK_COST": 1.028
+      }
+    },
+    {
+      "id": "forbidden_hex_wand_core_void_fine_silk",
+      "kind": "CORE",
+      "material_item": "forbidden_hex:void_fine_silk",
+      "activated": false,
+      "tier": "intermediate",
+      "source_id": "dark",
+      "ink_id": "yuan",
+      "stats": {
+        "SPELL_POWER": 0.075,
+        "SOURCE_COST": 0.94,
+        "SOURCE_COOLDOWN": 0.963,
+        "INK_COST": 0.925
+      }
+    },
+    {
+      "id": "forbidden_hex_wand_core_void_fine_silk_active",
+      "kind": "CORE",
+      "material_item": "forbidden_hex:void_fine_silk",
+      "activated": true,
+      "tier": "intermediate",
+      "source_id": "dark",
+      "ink_id": "yuan",
+      "stats": {
+        "SPELL_POWER": 0.094,
+        "SOURCE_COST": 0.925,
+        "SOURCE_COOLDOWN": 0.953,
+        "INK_COST": 0.906
+      }
+    },
+    {
+      "id": "forbidden_hex_wand_core_dream_gauze",
+      "kind": "CORE",
+      "material_item": "forbidden_hex:dream_gauze",
+      "activated": false,
+      "tier": "advanced",
+      "source_id": "san",
+      "ink_id": "xu",
+      "stats": {
+        "SPELL_POWER": 0.1,
+        "SOURCE_COST": 0.92,
+        "SOURCE_COOLDOWN": 0.95,
+        "INK_COST": 0.9
+      }
+    },
+    {
+      "id": "forbidden_hex_wand_core_dream_gauze_active",
+      "kind": "CORE",
+      "material_item": "forbidden_hex:dream_gauze",
+      "activated": true,
+      "tier": "advanced",
+      "source_id": "san",
+      "ink_id": "xu",
+      "stats": {
+        "SPELL_POWER": 0.125,
+        "SOURCE_COST": 0.9,
+        "SOURCE_COOLDOWN": 0.938,
+        "INK_COST": 0.875
+      }
+    },
+    {
+      "id": "forbidden_hex_wand_core_frost_spun_silk",
+      "kind": "CORE",
+      "material_item": "forbidden_hex:frost_spun_silk",
+      "activated": false,
+      "tier": "advanced",
+      "stats": {
+        "SPELL_POWER": 0.1,
+        "COOLDOWN": 0.92,
+        "DEFENSE_COOLDOWN": 0.92,
+        "DEFENSE_COST": 0.94,
+        "ATTACK_COST": 1.03
+      }
+    },
+    {
+      "id": "forbidden_hex_wand_core_frost_spun_silk_active",
+      "kind": "CORE",
+      "material_item": "forbidden_hex:frost_spun_silk",
+      "activated": true,
+      "tier": "advanced",
+      "stats": {
+        "SPELL_POWER": 0.125,
+        "COOLDOWN": 0.9,
+        "DEFENSE_COOLDOWN": 0.9,
+        "DEFENSE_COST": 0.925,
+        "ATTACK_COST": 1.038
+      }
+    },
+    {
+      "id": "forbidden_hex_wand_core_source_silk",
+      "kind": "CORE",
+      "material_item": "forbidden_hex:source_silk",
+      "activated": false,
+      "tier": "advanced",
+      "stats": {
+        "SPELL_POWER": 0.1,
+        "COST": 0.92
+      }
+    },
+    {
+      "id": "forbidden_hex_wand_core_source_silk_active",
+      "kind": "CORE",
+      "material_item": "forbidden_hex:source_silk",
+      "activated": true,
+      "tier": "advanced",
+      "stats": {
+        "SPELL_POWER": 0.125,
+        "COST": 0.9
+      }
+    },
+    {
+      "id": "forbidden_hex_wand_core_source_superconducting_fabric",
+      "kind": "CORE",
+      "material_item": "forbidden_hex:source_superconducting_fabric",
+      "activated": false,
+      "tier": "ultimate",
+      "stats": {
+        "SPELL_POWER": 0.13,
+        "COOLDOWN": 0.896,
+        "EXTRA_POOL": 1.208,
+        "EXTRA_POOL_FLAT": 156
+      }
+    },
+    {
+      "id": "forbidden_hex_wand_core_source_superconducting_fabric_active",
+      "kind": "CORE",
+      "material_item": "forbidden_hex:source_superconducting_fabric",
+      "activated": true,
+      "tier": "ultimate",
+      "stats": {
+        "SPELL_POWER": 0.163,
+        "COOLDOWN": 0.87,
+        "EXTRA_POOL": 1.26,
+        "EXTRA_POOL_FLAT": 195
+      }
+    },
+    {
+      "id": "forbidden_hex_wand_core_source_weave",
+      "kind": "CORE",
+      "material_item": "forbidden_hex:source_weave",
+      "activated": false,
+      "tier": "ultimate",
+      "stats": {
+        "SPELL_POWER": 0.208,
+        "COST": 0.896
+      }
+    },
+    {
+      "id": "forbidden_hex_wand_core_source_weave_active",
+      "kind": "CORE",
+      "material_item": "forbidden_hex:source_weave",
+      "activated": true,
+      "tier": "ultimate",
+      "stats": {
+        "SPELL_POWER": 0.25,
+        "COST": 0.87
+      }
+    },
+    {
+      "id": "forbidden_hex_wand_core_sage_brocade",
+      "kind": "CORE",
+      "material_item": "forbidden_hex:sage_brocade",
+      "activated": false,
+      "tier": "apex",
+      "stats": {
+        "SPELL_POWER": 0.25,
+        "COOLDOWN": 0.872,
+        "COST": 0.872
+      }
+    },
+    {
+      "id": "forbidden_hex_wand_core_sage_brocade_active",
+      "kind": "CORE",
+      "material_item": "forbidden_hex:sage_brocade",
+      "activated": true,
+      "tier": "apex",
+      "stats": {
+        "SPELL_POWER": 0.25,
+        "COOLDOWN": 0.84,
+        "COST": 0.84
+      }
+    }
+  ]
+}

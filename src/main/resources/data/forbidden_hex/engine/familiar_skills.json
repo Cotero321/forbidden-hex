@@ -1,0 +1,517 @@
+{
+  "schema_version": 1,
+  "entries": [
+    {
+      "id": "trail_claw",
+      "rank": 1,
+      "cost": 8,
+      "cooldown_seconds": 10,
+      "form": "CLAWS",
+      "required_traits": 0
+    },
+    {
+      "id": "ambush_claw",
+      "rank": 2,
+      "cost": 12,
+      "cooldown_seconds": 12,
+      "form": "CLAWS",
+      "required_traits": 0
+    },
+    {
+      "id": "tether_tongue",
+      "rank": 2,
+      "cost": 12,
+      "cooldown_seconds": 10,
+      "form": "ONLY_FROG",
+      "required_traits": 0
+    },
+    {
+      "id": "wheeling_sweep",
+      "rank": 3,
+      "cost": 24,
+      "cooldown_seconds": 18,
+      "form": "FLIGHT",
+      "required_traits": 0
+    },
+    {
+      "id": "tripping_pounce",
+      "rank": 1,
+      "cost": 10,
+      "cooldown_seconds": 12,
+      "form": "WOLF_CAT",
+      "required_traits": 0
+    },
+    {
+      "id": "disrupting_tail",
+      "rank": 4,
+      "cost": 30,
+      "cooldown_seconds": 28,
+      "form": "ONLY_DRAGON",
+      "required_traits": 8
+    },
+    {
+      "id": "shieldbreaker_claw",
+      "rank": 4,
+      "cost": 32,
+      "cooldown_seconds": 25,
+      "form": "CLAWS",
+      "required_traits": 0
+    },
+    {
+      "id": "shadow_feint",
+      "rank": 3,
+      "cost": 22,
+      "cooldown_seconds": 20,
+      "form": "ONLY_CAT",
+      "required_traits": 0
+    },
+    {
+      "id": "spirit_bolt",
+      "rank": 1,
+      "cost": 8,
+      "cooldown_seconds": 6,
+      "form": "ANY",
+      "required_traits": 0
+    },
+    {
+      "id": "echo_discipline",
+      "rank": 2,
+      "cost": 0,
+      "cooldown_seconds": 0,
+      "form": "ONLY_BAT",
+      "required_traits": 0
+    },
+    {
+      "id": "ember_brand",
+      "rank": 2,
+      "cost": 16,
+      "cooldown_seconds": 12,
+      "form": "ANY",
+      "required_traits": 0
+    },
+    {
+      "id": "crystal_fan",
+      "rank": 3,
+      "cost": 22,
+      "cooldown_seconds": 12,
+      "form": "ANY",
+      "required_traits": 1
+    },
+    {
+      "id": "still_focus",
+      "rank": 3,
+      "cost": 10,
+      "cooldown_seconds": 20,
+      "form": "ANY",
+      "required_traits": 0
+    },
+    {
+      "id": "silencing_call",
+      "rank": 4,
+      "cost": 32,
+      "cooldown_seconds": 30,
+      "form": "BAT_PARROT",
+      "required_traits": 2
+    },
+    {
+      "id": "tidal_echo",
+      "rank": 3,
+      "cost": 22,
+      "cooldown_seconds": 12,
+      "form": "ONLY_FROG",
+      "required_traits": 0
+    },
+    {
+      "id": "twin_soul_reprise",
+      "rank": 4,
+      "cost": 28,
+      "cooldown_seconds": 24,
+      "form": "ANY",
+      "required_traits": 32
+    },
+    {
+      "id": "guardian_step",
+      "rank": 1,
+      "cost": 8,
+      "cooldown_seconds": 12,
+      "form": "ANY",
+      "required_traits": 0
+    },
+    {
+      "id": "wound_lick",
+      "rank": 1,
+      "cost": 10,
+      "cooldown_seconds": 24,
+      "form": "WOLF_CAT",
+      "required_traits": 0
+    },
+    {
+      "id": "venom_cleanse",
+      "rank": 2,
+      "cost": 16,
+      "cooldown_seconds": 22,
+      "form": "ONLY_FROG",
+      "required_traits": 0
+    },
+    {
+      "id": "sheltering_wing",
+      "rank": 2,
+      "cost": 14,
+      "cooldown_seconds": 20,
+      "form": "FLIGHT",
+      "required_traits": 0
+    },
+    {
+      "id": "healing_chorus",
+      "rank": 3,
+      "cost": 24,
+      "cooldown_seconds": 30,
+      "form": "ANY",
+      "required_traits": 2
+    },
+    {
+      "id": "night_vigil",
+      "rank": 4,
+      "cost": 34,
+      "cooldown_seconds": 40,
+      "form": "ANY",
+      "required_traits": 4
+    },
+    {
+      "id": "stitched_guard",
+      "rank": 3,
+      "cost": 18,
+      "cooldown_seconds": 20,
+      "form": "ANY",
+      "required_traits": 4
+    },
+    {
+      "id": "twin_soul_aegis",
+      "rank": 4,
+      "cost": 36,
+      "cooldown_seconds": 45,
+      "form": "ANY",
+      "required_traits": 32
+    },
+    {
+      "id": "lily_crossing",
+      "rank": 2,
+      "cost": 18,
+      "cooldown_seconds": 24,
+      "form": "ONLY_FROG",
+      "required_traits": 0
+    },
+    {
+      "id": "fleet_follow",
+      "rank": 1,
+      "cost": 6,
+      "cooldown_seconds": 12,
+      "form": "ANY",
+      "required_traits": 0
+    },
+    {
+      "id": "stepping_stone",
+      "rank": 2,
+      "cost": 12,
+      "cooldown_seconds": 12,
+      "form": "CLAWS",
+      "required_traits": 8
+    },
+    {
+      "id": "current_guide",
+      "rank": 2,
+      "cost": 14,
+      "cooldown_seconds": 18,
+      "form": "ONLY_FROG",
+      "required_traits": 0
+    },
+    {
+      "id": "rope_crossing",
+      "rank": 3,
+      "cost": 20,
+      "cooldown_seconds": 24,
+      "form": "FLIGHT",
+      "required_traits": 0
+    },
+    {
+      "id": "feather_fall",
+      "rank": 3,
+      "cost": 18,
+      "cooldown_seconds": 22,
+      "form": "FLIGHT",
+      "required_traits": 0
+    },
+    {
+      "id": "undertow_escape",
+      "rank": 2,
+      "cost": 14,
+      "cooldown_seconds": 15,
+      "form": "ONLY_FROG",
+      "required_traits": 0
+    },
+    {
+      "id": "arrow_turn",
+      "rank": 2,
+      "cost": 20,
+      "cooldown_seconds": 18,
+      "form": "FLIGHT",
+      "required_traits": 0
+    },
+    {
+      "id": "scent_trail",
+      "rank": 1,
+      "cost": 6,
+      "cooldown_seconds": 10,
+      "form": "WOLF_CAT",
+      "required_traits": 0
+    },
+    {
+      "id": "treetop_sentry",
+      "rank": 1,
+      "cost": 6,
+      "cooldown_seconds": 12,
+      "form": "FLIGHT",
+      "required_traits": 0
+    },
+    {
+      "id": "wall_echo",
+      "rank": 2,
+      "cost": 12,
+      "cooldown_seconds": 16,
+      "form": "ONLY_BAT",
+      "required_traits": 0
+    },
+    {
+      "id": "ore_sight",
+      "rank": 2,
+      "cost": 12,
+      "cooldown_seconds": 18,
+      "form": "ANY",
+      "required_traits": 1
+    },
+    {
+      "id": "pollen_trail",
+      "rank": 2,
+      "cost": 10,
+      "cooldown_seconds": 16,
+      "form": "PARROT_FROG",
+      "required_traits": 0
+    },
+    {
+      "id": "homeward_marks",
+      "rank": 3,
+      "cost": 16,
+      "cooldown_seconds": 15,
+      "form": "ANY",
+      "required_traits": 0
+    },
+    {
+      "id": "ember_scent",
+      "rank": 3,
+      "cost": 16,
+      "cooldown_seconds": 20,
+      "form": "CLAWS",
+      "required_traits": 0
+    },
+    {
+      "id": "tremor_watch",
+      "rank": 4,
+      "cost": 26,
+      "cooldown_seconds": 30,
+      "form": "ONLY_BAT",
+      "required_traits": 2
+    },
+    {
+      "id": "ripe_grain",
+      "rank": 1,
+      "cost": 6,
+      "cooldown_seconds": 10,
+      "form": "ANY",
+      "required_traits": 0
+    },
+    {
+      "id": "seed_row",
+      "rank": 1,
+      "cost": 6,
+      "cooldown_seconds": 8,
+      "form": "ANY",
+      "required_traits": 0
+    },
+    {
+      "id": "herd_home",
+      "rank": 2,
+      "cost": 12,
+      "cooldown_seconds": 18,
+      "form": "ONLY_WOLF",
+      "required_traits": 0
+    },
+    {
+      "id": "honey_scout",
+      "rank": 1,
+      "cost": 6,
+      "cooldown_seconds": 12,
+      "form": "BAT_PARROT",
+      "required_traits": 0
+    },
+    {
+      "id": "wool_shear",
+      "rank": 2,
+      "cost": 10,
+      "cooldown_seconds": 15,
+      "form": "ANY",
+      "required_traits": 0
+    },
+    {
+      "id": "fruit_pick",
+      "rank": 3,
+      "cost": 14,
+      "cooldown_seconds": 18,
+      "form": "CAT_FROG",
+      "required_traits": 0
+    },
+    {
+      "id": "harvest_row",
+      "rank": 3,
+      "cost": 20,
+      "cooldown_seconds": 25,
+      "form": "ANY",
+      "required_traits": 8
+    },
+    {
+      "id": "flock_bell",
+      "rank": 4,
+      "cost": 26,
+      "cooldown_seconds": 35,
+      "form": "WOLF_PARROT",
+      "required_traits": 0
+    },
+    {
+      "id": "fetch_item",
+      "rank": 1,
+      "cost": 6,
+      "cooldown_seconds": 8,
+      "form": "ANY",
+      "required_traits": 0
+    },
+    {
+      "id": "sort_chest",
+      "rank": 2,
+      "cost": 12,
+      "cooldown_seconds": 12,
+      "form": "ANY",
+      "required_traits": 0
+    },
+    {
+      "id": "torch_supply",
+      "rank": 1,
+      "cost": 4,
+      "cooldown_seconds": 8,
+      "form": "ANY",
+      "required_traits": 0
+    },
+    {
+      "id": "chest_index",
+      "rank": 2,
+      "cost": 8,
+      "cooldown_seconds": 12,
+      "form": "ANY",
+      "required_traits": 0
+    },
+    {
+      "id": "furnace_tender",
+      "rank": 3,
+      "cost": 12,
+      "cooldown_seconds": 16,
+      "form": "ANY",
+      "required_traits": 0
+    },
+    {
+      "id": "pack_run",
+      "rank": 4,
+      "cost": 28,
+      "cooldown_seconds": 32,
+      "form": "WOLF_DRAGON",
+      "required_traits": 4
+    },
+    {
+      "id": "ration_delivery",
+      "rank": 2,
+      "cost": 12,
+      "cooldown_seconds": 24,
+      "form": "FLIGHT",
+      "required_traits": 0
+    },
+    {
+      "id": "craft_supplies",
+      "rank": 3,
+      "cost": 20,
+      "cooldown_seconds": 20,
+      "form": "ANY",
+      "required_traits": 1
+    },
+    {
+      "id": "fire_watch",
+      "rank": 1,
+      "cost": 5,
+      "cooldown_seconds": 8,
+      "form": "ANY",
+      "required_traits": 0
+    },
+    {
+      "id": "snow_probe",
+      "rank": 1,
+      "cost": 6,
+      "cooldown_seconds": 10,
+      "form": "CLAWS",
+      "required_traits": 0
+    },
+    {
+      "id": "extinguish",
+      "rank": 2,
+      "cost": 14,
+      "cooldown_seconds": 18,
+      "form": "FROG_FLIGHT",
+      "required_traits": 0
+    },
+    {
+      "id": "tripwire_trace",
+      "rank": 2,
+      "cost": 10,
+      "cooldown_seconds": 14,
+      "form": "CAT_BAT",
+      "required_traits": 0
+    },
+    {
+      "id": "air_guide",
+      "rank": 3,
+      "cost": 18,
+      "cooldown_seconds": 20,
+      "form": "ONLY_FROG",
+      "required_traits": 0
+    },
+    {
+      "id": "blast_escape",
+      "rank": 4,
+      "cost": 30,
+      "cooldown_seconds": 32,
+      "form": "ANY",
+      "required_traits": 8
+    },
+    {
+      "id": "sand_rescue",
+      "rank": 3,
+      "cost": 22,
+      "cooldown_seconds": 24,
+      "form": "CLAWS",
+      "required_traits": 8
+    },
+    {
+      "id": "rescue_line",
+      "rank": 4,
+      "cost": 40,
+      "cooldown_seconds": 60,
+      "form": "FLIGHT",
+      "required_traits": 4
+    }
+  ]
+}

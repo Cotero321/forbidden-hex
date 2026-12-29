@@ -8,8 +8,10 @@ import java.io.IOException;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -19,6 +21,7 @@ import java.util.regex.Pattern;
 /** Strict, built-in flat declarations under {@code data/forbidden_hex/engine/}. No datapack access or registry writes during decoding. */
 public final class StartupTable {
     private static final Pattern POSITIVE_INT = Pattern.compile("[1-9][0-9]{0,8}");
+    private static final Pattern NON_NEGATIVE_INT = Pattern.compile("0|[1-9][0-9]{0,8}");
     private static final Pattern HEX_COLOR = Pattern.compile("^(?:#|0[xX])([0-9a-fA-F]{6})$");
 
     private StartupTable() {}
@@ -70,7 +73,7 @@ public final class StartupTable {
 
     /** Flat scalar map for nested one-level sub-objects (e.g., named material budget blocks). */
     public static final class Fields {
-        private final Map<String, Cell> cells = new HashMap<>();
+        private final Map<String, Cell> cells = new LinkedHashMap<>();
         private final String path;
         private final String ownerId;
 
@@ -161,6 +164,19 @@ public final class StartupTable {
             return key;
         }
 
+        public Map<String, String> drainNumbers() {
+            Map<String, String> result = new LinkedHashMap<>(cells.size());
+            for (var entry : cells.entrySet()) {
+                Cell cell = entry.getValue();
+                if (cell.type != JsonToken.NUMBER) throw invalid(entry.getKey(), "expected NUMBER");
+                double parsed = Double.parseDouble(cell.value);
+                if (!Double.isFinite(parsed)) throw invalid(entry.getKey(), "expected finite number");
+                result.put(entry.getKey(), cell.value);
+            }
+            cells.clear();
+            return Collections.unmodifiableMap(result);
+        }
+
         void verifyConsumed() {
             if (!cells.isEmpty()) throw invalid(cells.keySet().iterator().next(), "unknown field");
         }
@@ -226,12 +242,23 @@ public final class StartupTable {
             return value;
         }
 
+        public String optionalText(String field, String defaultValue) {
+            return cells.containsKey(field) ? text(field) : defaultValue;
+        }
+
         public boolean flag(String field) { return Boolean.parseBoolean(take(field, JsonToken.BOOLEAN)); }
 
         public int count(String field, int max) {
             String value = take(field, JsonToken.NUMBER);
             if (!POSITIVE_INT.matcher(value).matches() || Integer.parseInt(value) > max)
                 throw invalid(field, "expected integer in 1.." + max);
+            return Integer.parseInt(value);
+        }
+
+        public int nonNegativeInt(String field, int max) {
+            String value = take(field, JsonToken.NUMBER);
+            if (!NON_NEGATIVE_INT.matcher(value).matches() || Integer.parseInt(value) > max)
+                throw invalid(field, "expected integer in 0.." + max);
             return Integer.parseInt(value);
         }
 
@@ -252,6 +279,10 @@ public final class StartupTable {
             var matcher = HEX_COLOR.matcher(value);
             if (!matcher.matches()) throw invalid(field, "expected #RRGGBB or 0xRRGGBB hex color");
             return Integer.parseInt(matcher.group(1), 16);
+        }
+
+        public int optionalHexColor(String field, int defaultValue) {
+            return cells.containsKey(field) ? hexColor(field) : defaultValue;
         }
 
         public <E extends Enum<E>> E choice(String field, Class<E> type) {

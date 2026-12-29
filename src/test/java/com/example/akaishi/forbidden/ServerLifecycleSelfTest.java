@@ -5,16 +5,23 @@ import com.example.akaishi.forbidden.armor.ArmorForgeSlotLayout;
 import com.example.akaishi.forbidden.armor.ArmorMaterialStats;
 import com.example.akaishi.forbidden.armor.ArmorPart;
 import com.example.akaishi.forbidden.armor.ArmorStyle;
+import com.example.akaishi.forbidden.brewing.BrewingEffectType;
 import com.example.akaishi.forbidden.engine.CommonModule.Phase;
 import com.example.akaishi.forbidden.engine.CommonModule.StoppedHook;
 import com.example.akaishi.forbidden.engine.EngineDiagnostics;
 import com.example.akaishi.forbidden.engine.StartupTable;
+import com.example.akaishi.forbidden.familiar.core.FamiliarBookSkill;
+import com.example.akaishi.forbidden.familiar.core.FamiliarTemplateId;
+import com.example.akaishi.forbidden.magic.ancient.AncientSpell;
 import com.example.akaishi.forbidden.magic.table.MagicDeliveryTable;
 import com.example.akaishi.forbidden.magic.table.MagicEffectTable;
 import com.example.akaishi.forbidden.magic.table.MagicIds;
 import com.example.akaishi.forbidden.magic.table.MagicInkTable;
+import com.example.akaishi.forbidden.magic.table.MagicSource;
 import com.example.akaishi.forbidden.magic.table.MagicTableValidator;
 import com.example.akaishi.forbidden.state.ForbiddenServerLifecycle;
+import com.example.akaishi.forbidden.wand.WandPartCatalog;
+import com.example.akaishi.forbidden.wand.WandTableValidator;
 import net.minecraft.resources.ResourceLocation;
 import org.objectweb.asm.ClassReader;
 import org.objectweb.asm.ClassVisitor;
@@ -210,7 +217,7 @@ public final class ServerLifecycleSelfTest {
         verifyBytecodeWiring(classesRoot);
         int auditedNetClasses = verifyNetworkFacadeCoverage(classesRoot);
         int delegates = EXPECTED_SUBSYSTEM_DELEGATES.values().stream().mapToInt(List::size).sum();
-        System.out.println("ServerLifecycleSelfTest: registry behavior + diagnostics + 7 engine tables + " + MODULES.size() + " modules, "
+        System.out.println("ServerLifecycleSelfTest: registry behavior + diagnostics + 11 engine tables + " + MODULES.size() + " modules, "
                 + LEVEL_CALLBACKS.size() + " level tasks, " + ROOTS.size() + " root hooks, "
                 + delegates + " delegate calls in " + EXPECTED_SUBSYSTEM_DELEGATES.size() + " groups, "
                 + auditedNetClasses + " EngineNetwork callers passed");
@@ -312,9 +319,11 @@ public final class ServerLifecycleSelfTest {
         check(Files.isRegularFile(classesRoot.resolve(BASE + "engine/StartupTable.class")),
                 "Missing engine/StartupTable.class");
 
-        // All 7 bundled engine declaration tables must be packaged on classpath
+        // All 11 bundled engine declaration tables must be packaged on classpath
         for (String table : List.of("magic_deliveries.json", "magic_inks.json", "magic_effects.json",
-                "armor_materials.json", "armor_assemblies.json", "weapon_assemblies.json", "ritual_diagram_bindings.json")) {
+                "armor_materials.json", "armor_assemblies.json", "weapon_assemblies.json",
+                "ritual_diagram_bindings.json", "ancient_spells.json", "brewing_effects.json",
+                "familiar_skills.json", "wand_parts.json")) {
             check(StartupTable.class.getResource("/data/forbidden_hex/engine/" + table) != null,
                     "Missing engine table resource: " + table);
         }
@@ -383,6 +392,62 @@ public final class ServerLifecycleSelfTest {
         var lightBootsSpec = armorById.get("light_boots");
         check(lightBootsSpec != null && lightBootsSpec.requirementAt(ArmorForgeSlotLayout.ASSEMBLY_LINING).role().equals("sole"),
                 "LIGHT_BOOTS lining role must remain sole");
+
+        // Ancient spells table (64 entries) + cross-check against MagicInkTable
+        check(AncientSpell.values().length == 64, "expected 64 ancient spells");
+        for (AncientSpell spell : AncientSpell.values()) {
+            check(MagicInkTable.order().contains(spell.ink()), "unknown ink in AncientSpell " + spell + ": " + spell.ink());
+            check(spell.minimumCooldownTicks() <= spell.cooldownTicks(), "minCooldown > cooldown in " + spell);
+        }
+        check(AncientSpell.UNDEAD_BANE.tier() == 1 && AncientSpell.UNDEAD_BANE.source() == MagicSource.WHITE
+                && AncientSpell.UNDEAD_BANE.price() == 95 && AncientSpell.UNDEAD_BANE.cooldownTicks() == 400
+                && AncientSpell.UNDEAD_BANE.minimumCooldownTicks() == 280
+                && AncientSpell.UNDEAD_BANE.effectProfile().equals("forbidden_hex:word_ward"),
+                "AncientSpell UNDEAD_BANE parity mismatch");
+        check(AncientSpell.REBIRTH.tier() == 4 && AncientSpell.REBIRTH.price() == 1500
+                && AncientSpell.REBIRTH.cooldownTicks() == 12000 && AncientSpell.REBIRTH.minimumCooldownTicks() == 6000,
+                "AncientSpell REBIRTH parity mismatch");
+
+        // Brewing effects table (101 entries)
+        check(BrewingEffectType.values().length == 101, "expected 101 brewing effects");
+        check(BrewingEffectType.GLOWING.cost() == 1 && BrewingEffectType.GLOWING.color() == 0xD8C75A
+                && !BrewingEffectType.GLOWING.instantaneous() && BrewingEffectType.GLOWING.ticks(1, 1) == 1200,
+                "BrewingEffectType GLOWING parity mismatch");
+        check(BrewingEffectType.EXTINGUISH.instantaneous() && BrewingEffectType.EXTINGUISH.color() == 0x579DD0,
+                "BrewingEffectType EXTINGUISH parity mismatch");
+        check(BrewingEffectType.SINKING_WATER_ACCLIMATION.cost() == 1
+                && BrewingEffectType.SINKING_WATER_ACCLIMATION.color() == 0x55AAAD
+                && BrewingEffectType.SINKING_WATER_ACCLIMATION.ticks(1, 1) == 600,
+                "BrewingEffectType SINKING_WATER_ACCLIMATION parity mismatch");
+
+        // Familiar book skills table (64 entries)
+        check(FamiliarBookSkill.values().length == 64, "expected 64 familiar skills");
+        check(FamiliarBookSkill.TRAIL_CLAW.rank() == 1 && FamiliarBookSkill.TRAIL_CLAW.cost() == 8
+                && FamiliarBookSkill.TRAIL_CLAW.cooldownTicks() == 200
+                && FamiliarBookSkill.TRAIL_CLAW.supports(FamiliarTemplateId.WOLF)
+                && !FamiliarBookSkill.TRAIL_CLAW.supports(FamiliarTemplateId.FROG),
+                "FamiliarBookSkill TRAIL_CLAW parity mismatch");
+        check(FamiliarBookSkill.ECHO_DISCIPLINE.cost() == 0 && FamiliarBookSkill.ECHO_DISCIPLINE.cooldownTicks() == 0
+                && FamiliarBookSkill.ECHO_DISCIPLINE.supports(FamiliarTemplateId.BAT),
+                "FamiliarBookSkill ECHO_DISCIPLINE parity mismatch");
+        check(FamiliarBookSkill.RESCUE_LINE.rank() == 4 && FamiliarBookSkill.RESCUE_LINE.cost() == 40
+                && FamiliarBookSkill.RESCUE_LINE.cooldownTicks() == 1200
+                && FamiliarBookSkill.RESCUE_LINE.supports(FamiliarTemplateId.DRAGON, 4)
+                && !FamiliarBookSkill.RESCUE_LINE.supports(FamiliarTemplateId.DRAGON, 0),
+                "FamiliarBookSkill RESCUE_LINE parity mismatch");
+
+        // Wand parts catalog (129 entries: 40/36/53) + full WandTableValidator cross-validation
+        List<String> wandViolations = WandTableValidator.inspect();
+        check(wandViolations.isEmpty(), "WandTableValidator violations: " + wandViolations);
+        check(WandPartCatalog.all().size() == 129, "expected 129 wand parts, got " + WandPartCatalog.all().size());
+        var copperTip = WandPartCatalog.get("forbidden_hex_wand_tip_copper");
+        check(copperTip != null && copperTip.color() == 0xE07B53
+                && copperTip.values().equals("SPELL_POWER=0.016;COST=0.968"),
+                "WandPartCatalog copper tip parity mismatch: " + copperTip);
+        var sageCoreActive = WandPartCatalog.get("forbidden_hex_wand_core_sage_brocade_active");
+        check(sageCoreActive != null && sageCoreActive.activated() && sageCoreActive.color() == -1
+                && sageCoreActive.valueMap().get("SPELL_POWER").equals("0.25"),
+                "WandPartCatalog sage core active parity mismatch: " + sageCoreActive);
     }
 
     private static int verifyNetworkFacadeCoverage(Path classesRoot) throws IOException {

@@ -1,0 +1,611 @@
+{
+  "schema_version": 1,
+  "entries": [
+    {
+      "id": "glowing",
+      "cost": 1,
+      "seconds": 60,
+      "color": "#D8C75A"
+    },
+    {
+      "id": "snow_trail",
+      "cost": 1,
+      "seconds": 60,
+      "color": "#DCEFF2"
+    },
+    {
+      "id": "growth",
+      "cost": 1,
+      "seconds": 30,
+      "color": "#79BA59"
+    },
+    {
+      "id": "overgrowth",
+      "cost": 1,
+      "seconds": 30,
+      "color": "#598B42"
+    },
+    {
+      "id": "dye",
+      "cost": 1,
+      "seconds": 60,
+      "color": "#D18FC4"
+    },
+    {
+      "id": "extinguish",
+      "cost": 1,
+      "seconds": 0,
+      "color": "#579DD0"
+    },
+    {
+      "id": "swim_speed",
+      "cost": 1,
+      "seconds": 60,
+      "color": "#53BCD0"
+    },
+    {
+      "id": "crush",
+      "cost": 1,
+      "seconds": 0,
+      "color": "#A2947D"
+    },
+    {
+      "id": "dispel",
+      "cost": 1,
+      "seconds": 0,
+      "color": "#A4B3BA"
+    },
+    {
+      "id": "lava_repulsion",
+      "cost": 2,
+      "seconds": 20,
+      "color": "#E18140"
+    },
+    {
+      "id": "absorb_water",
+      "cost": 2,
+      "seconds": 0,
+      "color": "#D1C367"
+    },
+    {
+      "id": "lingering_immunity",
+      "cost": 2,
+      "seconds": 60,
+      "color": "#79BCAD"
+    },
+    {
+      "id": "drunk",
+      "cost": 2,
+      "seconds": 60,
+      "color": "#BB9147"
+    },
+    {
+      "id": "nourish",
+      "cost": 2,
+      "seconds": 60,
+      "color": "#E7BD87"
+    },
+    {
+      "id": "levitation",
+      "cost": 2,
+      "seconds": 5,
+      "color": "#CEFFFF"
+    },
+    {
+      "id": "water_walking",
+      "cost": 2,
+      "seconds": 60,
+      "color": "#71AE86"
+    },
+    {
+      "id": "luck",
+      "cost": 2,
+      "seconds": 60,
+      "color": "#339900"
+    },
+    {
+      "id": "jump_boost",
+      "cost": 2,
+      "seconds": 60,
+      "color": "#786297"
+    },
+    {
+      "id": "slow_falling",
+      "cost": 2,
+      "seconds": 60,
+      "color": "#F3CFB9"
+    },
+    {
+      "id": "web",
+      "cost": 2,
+      "seconds": 4,
+      "color": "#D7D8D0"
+    },
+    {
+      "id": "thorns",
+      "cost": 2,
+      "seconds": 30,
+      "color": "#4D844A"
+    },
+    {
+      "id": "frost",
+      "cost": 2,
+      "seconds": 10,
+      "color": "#88C7E0"
+    },
+    {
+      "id": "smite",
+      "cost": 2,
+      "seconds": 0,
+      "color": "#D89742"
+    },
+    {
+      "id": "reflection",
+      "cost": 2,
+      "seconds": 30,
+      "color": "#B45D78"
+    },
+    {
+      "id": "wither_plants",
+      "cost": 2,
+      "seconds": 0,
+      "color": "#796347"
+    },
+    {
+      "id": "poison_coating",
+      "cost": 3,
+      "seconds": 60,
+      "color": "#7A9D43"
+    },
+    {
+      "id": "launch",
+      "cost": 3,
+      "seconds": 0,
+      "color": "#80BE6B"
+    },
+    {
+      "id": "erosion",
+      "cost": 3,
+      "seconds": 0,
+      "color": "#C27948"
+    },
+    {
+      "id": "knockback",
+      "cost": 3,
+      "seconds": 60,
+      "color": "#A78A63"
+    },
+    {
+      "id": "plague",
+      "cost": 3,
+      "seconds": 20,
+      "color": "#7E8650"
+    },
+    {
+      "id": "twilight",
+      "cost": 3,
+      "seconds": 30,
+      "color": "#A46C9C"
+    },
+    {
+      "id": "absorption",
+      "cost": 3,
+      "seconds": 60,
+      "color": "#EAC957"
+    },
+    {
+      "id": "random_teleport",
+      "cost": 3,
+      "seconds": 0,
+      "color": "#72958B"
+    },
+    {
+      "id": "explosive",
+      "cost": 3,
+      "seconds": 30,
+      "color": "#7CA15D"
+    },
+    {
+      "id": "speed",
+      "cost": 2,
+      "seconds": 60,
+      "color": "#7CAFC6"
+    },
+    {
+      "id": "slowness",
+      "cost": 2,
+      "seconds": 30,
+      "color": "#5A6C81"
+    },
+    {
+      "id": "strength",
+      "cost": 2,
+      "seconds": 60,
+      "color": "#932423"
+    },
+    {
+      "id": "healing",
+      "cost": 2,
+      "seconds": 0,
+      "color": "#F82423"
+    },
+    {
+      "id": "harming",
+      "cost": 2,
+      "seconds": 0,
+      "color": "#430A09"
+    },
+    {
+      "id": "poison",
+      "cost": 2,
+      "seconds": 15,
+      "color": "#4E9331"
+    },
+    {
+      "id": "regeneration",
+      "cost": 2,
+      "seconds": 15,
+      "color": "#CD5CAB"
+    },
+    {
+      "id": "fire_resistance",
+      "cost": 2,
+      "seconds": 60,
+      "color": "#E49A3A"
+    },
+    {
+      "id": "water_breathing",
+      "cost": 2,
+      "seconds": 60,
+      "color": "#2E5299"
+    },
+    {
+      "id": "night_vision",
+      "cost": 2,
+      "seconds": 60,
+      "color": "#1F1FA1"
+    },
+    {
+      "id": "invisibility",
+      "cost": 2,
+      "seconds": 60,
+      "color": "#7F8392"
+    },
+    {
+      "id": "weakness",
+      "cost": 2,
+      "seconds": 30,
+      "color": "#484D48"
+    },
+    {
+      "id": "turtle",
+      "cost": 2,
+      "seconds": 20,
+      "color": "#6F785E"
+    },
+    {
+      "id": "blindness",
+      "cost": 2,
+      "seconds": 10,
+      "color": "#1F1F23"
+    },
+    {
+      "id": "scorch_trail",
+      "cost": 2,
+      "seconds": 30,
+      "color": "#D86B37"
+    },
+    {
+      "id": "bleach",
+      "cost": 1,
+      "seconds": 0,
+      "color": "#E9E6DB"
+    },
+    {
+      "id": "ignite",
+      "cost": 1,
+      "seconds": 0,
+      "color": "#E78538"
+    },
+    {
+      "id": "sinking",
+      "cost": 2,
+      "seconds": 20,
+      "color": "#315C7F"
+    },
+    {
+      "id": "condense",
+      "cost": 1,
+      "seconds": 0,
+      "color": "#817A71"
+    },
+    {
+      "id": "famine",
+      "cost": 2,
+      "seconds": 30,
+      "color": "#8C744C"
+    },
+    {
+      "id": "heavy",
+      "cost": 2,
+      "seconds": 15,
+      "color": "#686577"
+    },
+    {
+      "id": "fast_falling",
+      "cost": 2,
+      "seconds": 10,
+      "color": "#756B82"
+    },
+    {
+      "id": "unluck",
+      "cost": 2,
+      "seconds": 60,
+      "color": "#C0A44D"
+    },
+    {
+      "id": "antidote",
+      "cost": 3,
+      "seconds": 30,
+      "color": "#90C89A"
+    },
+    {
+      "id": "epidemic_guard",
+      "cost": 3,
+      "seconds": 30,
+      "color": "#B4BE7F"
+    },
+    {
+      "id": "pull",
+      "cost": 3,
+      "seconds": 30,
+      "color": "#8776A3"
+    },
+    {
+      "id": "shield_break",
+      "cost": 3,
+      "seconds": 0,
+      "color": "#B4A16A"
+    },
+    {
+      "id": "anchor",
+      "cost": 3,
+      "seconds": 15,
+      "color": "#686F8E"
+    },
+    {
+      "id": "inert",
+      "cost": 3,
+      "seconds": 30,
+      "color": "#8AA0A0"
+    },
+    {
+      "id": "tenacity",
+      "cost": 3,
+      "seconds": 60,
+      "color": "#A08051"
+    },
+    {
+      "id": "cold_resistance",
+      "cost": 3,
+      "seconds": 60,
+      "color": "#9BD5EF"
+    },
+    {
+      "id": "sobriety",
+      "cost": 3,
+      "seconds": 60,
+      "color": "#F5BD7B"
+    },
+    {
+      "id": "mending",
+      "cost": 3,
+      "seconds": 60,
+      "color": "#7BBF68"
+    },
+    {
+      "id": "photosensitivity",
+      "cost": 3,
+      "seconds": 30,
+      "color": "#ED973C"
+    },
+    {
+      "id": "concealment",
+      "cost": 3,
+      "seconds": 60,
+      "color": "#665B9B"
+    },
+    {
+      "id": "viscosity",
+      "cost": 3,
+      "seconds": 30,
+      "color": "#79936A"
+    },
+    {
+      "id": "slumber",
+      "cost": 3,
+      "seconds": 8,
+      "color": "#E4AECF"
+    },
+    {
+      "id": "hardening",
+      "cost": 4,
+      "seconds": 60,
+      "color": "#E1DBAC"
+    },
+    {
+      "id": "blood_rush",
+      "cost": 4,
+      "seconds": 60,
+      "color": "#CF6868"
+    },
+    {
+      "id": "lifesteal",
+      "cost": 4,
+      "seconds": 45,
+      "color": "#A03E3D"
+    },
+    {
+      "id": "withering",
+      "cost": 4,
+      "seconds": 30,
+      "color": "#697ABC"
+    },
+    {
+      "id": "drug_resistance",
+      "cost": 4,
+      "seconds": 60,
+      "color": "#79C4C6"
+    },
+    {
+      "id": "convulsions",
+      "cost": 6,
+      "seconds": 12,
+      "color": "#A2A953"
+    },
+    {
+      "id": "berserk",
+      "cost": 6,
+      "seconds": 30,
+      "color": "#B27BCE"
+    },
+    {
+      "id": "sedation",
+      "cost": 6,
+      "seconds": 10,
+      "color": "#ED8ABD"
+    },
+    {
+      "id": "hallucination",
+      "cost": 6,
+      "seconds": 20,
+      "color": "#A788DA"
+    },
+    {
+      "id": "chilling_poison",
+      "cost": 6,
+      "seconds": 20,
+      "color": "#6FA9BE"
+    },
+    {
+      "id": "strong_heart",
+      "cost": 6,
+      "seconds": 60,
+      "color": "#D36466"
+    },
+    {
+      "id": "bad_blood",
+      "cost": 6,
+      "seconds": 30,
+      "color": "#8C6099"
+    },
+    {
+      "id": "boiling_blood",
+      "cost": 6,
+      "seconds": 30,
+      "color": "#F29B43"
+    },
+    {
+      "id": "lucidity",
+      "cost": 6,
+      "seconds": 60,
+      "color": "#E7DE8D"
+    },
+    {
+      "id": "cold_susceptibility",
+      "cost": 3,
+      "seconds": 30,
+      "color": "#7396BC"
+    },
+    {
+      "id": "drug_sensitivity",
+      "cost": 4,
+      "seconds": 30,
+      "color": "#BA83AA"
+    },
+    {
+      "id": "deflagration",
+      "cost": 6,
+      "seconds": 0,
+      "color": "#EF913F"
+    },
+    {
+      "id": "extreme_cold",
+      "cost": 6,
+      "seconds": 10,
+      "color": "#A6E5EF"
+    },
+    {
+      "id": "flourishing",
+      "cost": 6,
+      "seconds": 0,
+      "color": "#86CF63"
+    },
+    {
+      "id": "bewilderment",
+      "cost": 6,
+      "seconds": 10,
+      "color": "#9571C6"
+    },
+    {
+      "id": "gravity_field",
+      "cost": 6,
+      "seconds": 10,
+      "color": "#615B82"
+    },
+    {
+      "id": "thunder",
+      "cost": 6,
+      "seconds": 0,
+      "color": "#83C9E3"
+    },
+    {
+      "id": "rust",
+      "cost": 6,
+      "seconds": 20,
+      "color": "#BA6349"
+    },
+    {
+      "id": "piercing",
+      "cost": 6,
+      "seconds": 10,
+      "color": "#BD768B"
+    },
+    {
+      "id": "hellfire",
+      "cost": 6,
+      "seconds": 10,
+      "color": "#F26C35"
+    },
+    {
+      "id": "corrosion",
+      "cost": 6,
+      "seconds": 10,
+      "color": "#9EB568"
+    },
+    {
+      "id": "purge_benefits",
+      "cost": 6,
+      "seconds": 0,
+      "color": "#C7AFE6"
+    },
+    {
+      "id": "sonic_burst",
+      "cost": 6,
+      "seconds": 0,
+      "color": "#BBDDDC"
+    },
+    {
+      "id": "delirium",
+      "cost": 6,
+      "seconds": 10,
+      "color": "#B89CCF"
+    },
+    {
+      "id": "sinking_water_acclimation",
+      "cost": 1,
+      "seconds": 30,
+      "color": "#55AAAD"
+    }
+  ]
+}

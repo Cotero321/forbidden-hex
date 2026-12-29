@@ -1,0 +1,645 @@
+{
+  "schema_version": 1,
+  "entries": [
+    {
+      "id": "undead_bane",
+      "tier": 1,
+      "source": "WHITE",
+      "ink": "yao",
+      "effect_profile": "ward",
+      "price": 95,
+      "cooldown_seconds": 20,
+      "minimum_cooldown_seconds": 14
+    },
+    {
+      "id": "arthropod_bane",
+      "tier": 1,
+      "source": "LIFE",
+      "ink": "man",
+      "effect_profile": "ward",
+      "price": 90,
+      "cooldown_seconds": 20,
+      "minimum_cooldown_seconds": 14
+    },
+    {
+      "id": "homing_missiles",
+      "tier": 1,
+      "source": "DARK",
+      "ink": "hun",
+      "effect_profile": "strike",
+      "price": 90,
+      "cooldown_seconds": 4,
+      "minimum_cooldown_seconds": 1
+    },
+    {
+      "id": "ice_arrow",
+      "tier": 1,
+      "source": "DARK",
+      "ink": "yuan",
+      "effect_profile": "strike",
+      "price": 95,
+      "cooldown_seconds": 6,
+      "minimum_cooldown_seconds": 2
+    },
+    {
+      "id": "antidote",
+      "tier": 1,
+      "source": "LIFE",
+      "ink": "man",
+      "effect_profile": "cleanse",
+      "price": 65,
+      "cooldown_seconds": 12,
+      "minimum_cooldown_seconds": 4
+    },
+    {
+      "id": "floating_light",
+      "tier": 1,
+      "source": "WHITE",
+      "ink": "yao",
+      "effect_profile": "ward",
+      "price": 45,
+      "cooldown_seconds": 3,
+      "minimum_cooldown_seconds": 1
+    },
+    {
+      "id": "repulse",
+      "tier": 1,
+      "source": "DARK",
+      "ink": "ju",
+      "effect_profile": "push",
+      "price": 75,
+      "cooldown_seconds": 5,
+      "minimum_cooldown_seconds": 2
+    },
+    {
+      "id": "pull",
+      "tier": 1,
+      "source": "DARK",
+      "ink": "ju",
+      "effect_profile": "pull",
+      "price": 75,
+      "cooldown_seconds": 6,
+      "minimum_cooldown_seconds": 2
+    },
+    {
+      "id": "armor_splinter",
+      "tier": 1,
+      "source": "DARK",
+      "ink": "rang",
+      "effect_profile": "weaken",
+      "price": 115,
+      "cooldown_seconds": 8,
+      "minimum_cooldown_seconds": 3
+    },
+    {
+      "id": "bind_feet",
+      "tier": 1,
+      "source": "SAN",
+      "ink": "man",
+      "effect_profile": "bind",
+      "price": 85,
+      "cooldown_seconds": 8,
+      "minimum_cooldown_seconds": 4
+    },
+    {
+      "id": "mend",
+      "tier": 1,
+      "source": "LIFE",
+      "ink": "man",
+      "effect_profile": "heal",
+      "price": 100,
+      "cooldown_seconds": 12,
+      "minimum_cooldown_seconds": 6
+    },
+    {
+      "id": "echo_scout",
+      "tier": 1,
+      "source": "SAN",
+      "ink": "ju",
+      "effect_profile": "ward",
+      "price": 85,
+      "cooldown_seconds": 12,
+      "minimum_cooldown_seconds": 5
+    },
+    {
+      "id": "kindle",
+      "tier": 1,
+      "source": "DARK",
+      "ink": "chi",
+      "effect_profile": "strike",
+      "price": 60,
+      "cooldown_seconds": 4,
+      "minimum_cooldown_seconds": 1
+    },
+    {
+      "id": "frost_bridge",
+      "tier": 1,
+      "source": "WHITE",
+      "ink": "yuan",
+      "effect_profile": "ward",
+      "price": 90,
+      "cooldown_seconds": 10,
+      "minimum_cooldown_seconds": 4
+    },
+    {
+      "id": "wall_crawl",
+      "tier": 1,
+      "source": "LIFE",
+      "ink": "man",
+      "effect_profile": "ward",
+      "price": 95,
+      "cooldown_seconds": 18,
+      "minimum_cooldown_seconds": 10
+    },
+    {
+      "id": "tracking_mark",
+      "tier": 1,
+      "source": "SAN",
+      "ink": "xu",
+      "effect_profile": "ward",
+      "price": 85,
+      "cooldown_seconds": 8,
+      "minimum_cooldown_seconds": 3
+    },
+    {
+      "id": "sonic_boom",
+      "tier": 2,
+      "source": "DARK",
+      "ink": "ju",
+      "effect_profile": "strike",
+      "price": 145,
+      "cooldown_seconds": 8,
+      "minimum_cooldown_seconds": 2
+    },
+    {
+      "id": "temporary_enchant",
+      "tier": 2,
+      "source": "WHITE",
+      "ink": "xu",
+      "effect_profile": "ward",
+      "price": 175,
+      "cooldown_seconds": 20,
+      "minimum_cooldown_seconds": 12
+    },
+    {
+      "id": "stupefy",
+      "tier": 2,
+      "source": "SAN",
+      "ink": "xing",
+      "effect_profile": "bind",
+      "price": 190,
+      "cooldown_seconds": 12,
+      "minimum_cooldown_seconds": 6
+    },
+    {
+      "id": "flame_breath",
+      "tier": 2,
+      "source": "DARK",
+      "ink": "chi",
+      "effect_profile": "strike",
+      "price": 80,
+      "cooldown_seconds": 12,
+      "minimum_cooldown_seconds": 3
+    },
+    {
+      "id": "chain_lightning",
+      "tier": 2,
+      "source": "DARK",
+      "ink": "ju",
+      "effect_profile": "strike",
+      "price": 220,
+      "cooldown_seconds": 10,
+      "minimum_cooldown_seconds": 3
+    },
+    {
+      "id": "frost_trap",
+      "tier": 2,
+      "source": "WHITE",
+      "ink": "yuan",
+      "effect_profile": "bind",
+      "price": 150,
+      "cooldown_seconds": 12,
+      "minimum_cooldown_seconds": 4
+    },
+    {
+      "id": "blink",
+      "tier": 2,
+      "source": "SAN",
+      "ink": "ju",
+      "effect_profile": "push",
+      "price": 145,
+      "cooldown_seconds": 10,
+      "minimum_cooldown_seconds": 3
+    },
+    {
+      "id": "life_siphon",
+      "tier": 2,
+      "source": "LIFE",
+      "ink": "man",
+      "effect_profile": "siphon",
+      "price": 60,
+      "cooldown_seconds": 12,
+      "minimum_cooldown_seconds": 3
+    },
+    {
+      "id": "swap",
+      "tier": 2,
+      "source": "SAN",
+      "ink": "xu",
+      "effect_profile": "pull",
+      "price": 230,
+      "cooldown_seconds": 18,
+      "minimum_cooldown_seconds": 6
+    },
+    {
+      "id": "silence",
+      "tier": 2,
+      "source": "SAN",
+      "ink": "xu",
+      "effect_profile": "bind",
+      "price": 175,
+      "cooldown_seconds": 14,
+      "minimum_cooldown_seconds": 6
+    },
+    {
+      "id": "shield_splinter",
+      "tier": 2,
+      "source": "DARK",
+      "ink": "rang",
+      "effect_profile": "strike",
+      "price": 235,
+      "cooldown_seconds": 16,
+      "minimum_cooldown_seconds": 6
+    },
+    {
+      "id": "counter_sigil",
+      "tier": 2,
+      "source": "WHITE",
+      "ink": "xu",
+      "effect_profile": "strike",
+      "price": 185,
+      "cooldown_seconds": 18,
+      "minimum_cooldown_seconds": 8
+    },
+    {
+      "id": "disarm",
+      "tier": 2,
+      "source": "SAN",
+      "ink": "xu",
+      "effect_profile": "bind",
+      "price": 195,
+      "cooldown_seconds": 14,
+      "minimum_cooldown_seconds": 6
+    },
+    {
+      "id": "wind_screen",
+      "tier": 2,
+      "source": "WHITE",
+      "ink": "ju",
+      "effect_profile": "ward",
+      "price": 190,
+      "cooldown_seconds": 20,
+      "minimum_cooldown_seconds": 10
+    },
+    {
+      "id": "purge_field",
+      "tier": 2,
+      "source": "WHITE",
+      "ink": "yao",
+      "effect_profile": "cleanse",
+      "price": 170,
+      "cooldown_seconds": 18,
+      "minimum_cooldown_seconds": 8
+    },
+    {
+      "id": "rescue_hand",
+      "tier": 2,
+      "source": "WHITE",
+      "ink": "ju",
+      "effect_profile": "pull",
+      "price": 175,
+      "cooldown_seconds": 18,
+      "minimum_cooldown_seconds": 8
+    },
+    {
+      "id": "self_burst",
+      "tier": 3,
+      "source": "DARK",
+      "ink": "chi",
+      "effect_profile": "strike",
+      "price": 285,
+      "cooldown_seconds": 25,
+      "minimum_cooldown_seconds": 10
+    },
+    {
+      "id": "vex_summon",
+      "tier": 3,
+      "source": "DARK",
+      "ink": "an",
+      "effect_profile": "strike",
+      "price": 430,
+      "cooldown_seconds": 30,
+      "minimum_cooldown_seconds": 10
+    },
+    {
+      "id": "dragon_bomb",
+      "tier": 3,
+      "source": "DARK",
+      "ink": "an",
+      "effect_profile": "strike",
+      "price": 370,
+      "cooldown_seconds": 16,
+      "minimum_cooldown_seconds": 6
+    },
+    {
+      "id": "wither_bomb",
+      "tier": 3,
+      "source": "DARK",
+      "ink": "shi",
+      "effect_profile": "strike",
+      "price": 420,
+      "cooldown_seconds": 18,
+      "minimum_cooldown_seconds": 6
+    },
+    {
+      "id": "core_eruption",
+      "tier": 3,
+      "source": "DARK",
+      "ink": "rang",
+      "effect_profile": "strike",
+      "price": 370,
+      "cooldown_seconds": 20,
+      "minimum_cooldown_seconds": 6
+    },
+    {
+      "id": "treasure_sight",
+      "tier": 3,
+      "source": "SAN",
+      "ink": "rang",
+      "effect_profile": "ward",
+      "price": 250,
+      "cooldown_seconds": 45,
+      "minimum_cooldown_seconds": 25
+    },
+    {
+      "id": "orbiting_ward",
+      "tier": 3,
+      "source": "WHITE",
+      "ink": "xu",
+      "effect_profile": "ward",
+      "price": 430,
+      "cooldown_seconds": 30,
+      "minimum_cooldown_seconds": 18
+    },
+    {
+      "id": "thundercloud",
+      "tier": 3,
+      "source": "DARK",
+      "ink": "ju",
+      "effect_profile": "strike",
+      "price": 395,
+      "cooldown_seconds": 24,
+      "minimum_cooldown_seconds": 10
+    },
+    {
+      "id": "magma_rift",
+      "tier": 3,
+      "source": "DARK",
+      "ink": "chi",
+      "effect_profile": "strike",
+      "price": 440,
+      "cooldown_seconds": 22,
+      "minimum_cooldown_seconds": 8
+    },
+    {
+      "id": "soul_anchor",
+      "tier": 3,
+      "source": "SAN",
+      "ink": "xu",
+      "effect_profile": "bind",
+      "price": 270,
+      "cooldown_seconds": 24,
+      "minimum_cooldown_seconds": 10
+    },
+    {
+      "id": "soul_chain",
+      "tier": 3,
+      "source": "SAN",
+      "ink": "xing",
+      "effect_profile": "bind",
+      "price": 500,
+      "cooldown_seconds": 28,
+      "minimum_cooldown_seconds": 12
+    },
+    {
+      "id": "healing_bane",
+      "tier": 3,
+      "source": "DARK",
+      "ink": "shi",
+      "effect_profile": "weaken",
+      "price": 350,
+      "cooldown_seconds": 24,
+      "minimum_cooldown_seconds": 10
+    },
+    {
+      "id": "bulwark",
+      "tier": 3,
+      "source": "WHITE",
+      "ink": "rang",
+      "effect_profile": "ward",
+      "price": 400,
+      "cooldown_seconds": 24,
+      "minimum_cooldown_seconds": 12
+    },
+    {
+      "id": "golden_stasis",
+      "tier": 3,
+      "source": "WHITE",
+      "ink": "xu",
+      "effect_profile": "ward",
+      "price": 435,
+      "cooldown_seconds": 40,
+      "minimum_cooldown_seconds": 25
+    },
+    {
+      "id": "saving_sigil",
+      "tier": 3,
+      "source": "SAN",
+      "ink": "xu",
+      "effect_profile": "ward",
+      "price": 115,
+      "cooldown_seconds": 30,
+      "minimum_cooldown_seconds": 20
+    },
+    {
+      "id": "healing_field",
+      "tier": 3,
+      "source": "LIFE",
+      "ink": "man",
+      "effect_profile": "heal",
+      "price": 390,
+      "cooldown_seconds": 30,
+      "minimum_cooldown_seconds": 15
+    },
+    {
+      "id": "ultimate_flash",
+      "tier": 4,
+      "source": "WHITE",
+      "ink": "yao",
+      "effect_profile": "strike",
+      "price": 690,
+      "cooldown_seconds": 24,
+      "minimum_cooldown_seconds": 8
+    },
+    {
+      "id": "combat_stance",
+      "tier": 4,
+      "source": "SAN",
+      "ink": "xu",
+      "effect_profile": "strike",
+      "price": 580,
+      "cooldown_seconds": 45,
+      "minimum_cooldown_seconds": 25
+    },
+    {
+      "id": "meteor",
+      "tier": 4,
+      "source": "DARK",
+      "ink": "chi",
+      "effect_profile": "strike",
+      "price": 980,
+      "cooldown_seconds": 45,
+      "minimum_cooldown_seconds": 15
+    },
+    {
+      "id": "gravity_well",
+      "tier": 4,
+      "source": "DARK",
+      "ink": "yuan",
+      "effect_profile": "pull",
+      "price": 750,
+      "cooldown_seconds": 40,
+      "minimum_cooldown_seconds": 12
+    },
+    {
+      "id": "sanctuary",
+      "tier": 4,
+      "source": "WHITE",
+      "ink": "yao",
+      "effect_profile": "ward",
+      "price": 630,
+      "cooldown_seconds": 40,
+      "minimum_cooldown_seconds": 15
+    },
+    {
+      "id": "greater_heal",
+      "tier": 4,
+      "source": "LIFE",
+      "ink": "yao",
+      "effect_profile": "heal",
+      "price": 580,
+      "cooldown_seconds": 30,
+      "minimum_cooldown_seconds": 10
+    },
+    {
+      "id": "death_mark",
+      "tier": 4,
+      "source": "DARK",
+      "ink": "an",
+      "effect_profile": "strike",
+      "price": 550,
+      "cooldown_seconds": 40,
+      "minimum_cooldown_seconds": 16
+    },
+    {
+      "id": "mirror_ward",
+      "tier": 4,
+      "source": "WHITE",
+      "ink": "xu",
+      "effect_profile": "ward",
+      "price": 580,
+      "cooldown_seconds": 35,
+      "minimum_cooldown_seconds": 12
+    },
+    {
+      "id": "killing_curse",
+      "tier": 4,
+      "source": "SAN",
+      "ink": "xing",
+      "effect_profile": "strike",
+      "price": 950,
+      "cooldown_seconds": 60,
+      "minimum_cooldown_seconds": 30
+    },
+    {
+      "id": "imperius",
+      "tier": 4,
+      "source": "SAN",
+      "ink": "xing",
+      "effect_profile": "bind",
+      "price": 680,
+      "cooldown_seconds": 40,
+      "minimum_cooldown_seconds": 20
+    },
+    {
+      "id": "torment",
+      "tier": 4,
+      "source": "SAN",
+      "ink": "xing",
+      "effect_profile": "strike",
+      "price": 620,
+      "cooldown_seconds": 20,
+      "minimum_cooldown_seconds": 8
+    },
+    {
+      "id": "soul_prison",
+      "tier": 4,
+      "source": "DARK",
+      "ink": "an",
+      "effect_profile": "strike",
+      "price": 850,
+      "cooldown_seconds": 40,
+      "minimum_cooldown_seconds": 20
+    },
+    {
+      "id": "arcane_storm",
+      "tier": 4,
+      "source": "DARK",
+      "ink": "ju",
+      "effect_profile": "strike",
+      "price": 780,
+      "cooldown_seconds": 35,
+      "minimum_cooldown_seconds": 15
+    },
+    {
+      "id": "frenzy_wave",
+      "tier": 4,
+      "source": "SAN",
+      "ink": "hun",
+      "effect_profile": "bind",
+      "price": 760,
+      "cooldown_seconds": 45,
+      "minimum_cooldown_seconds": 20
+    },
+    {
+      "id": "disintegration_ray",
+      "tier": 4,
+      "source": "SAN",
+      "ink": "xing",
+      "effect_profile": "strike",
+      "price": 200,
+      "cooldown_seconds": 35,
+      "minimum_cooldown_seconds": 15
+    },
+    {
+      "id": "rebirth",
+      "tier": 4,
+      "source": "WHITE",
+      "ink": "yao",
+      "effect_profile": "ward",
+      "price": 1500,
+      "cooldown_seconds": 600,
+      "minimum_cooldown_seconds": 300
+    }
+  ]
+}

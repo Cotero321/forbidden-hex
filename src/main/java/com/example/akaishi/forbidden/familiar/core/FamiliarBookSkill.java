@@ -1,10 +1,16 @@
 package com.example.akaishi.forbidden.familiar.core;
 
 import com.example.akaishi.AkaishiMod;
+import com.example.akaishi.forbidden.engine.StartupTable;
 import dev.architectury.registry.registries.RegistrarManager;
 import dev.architectury.registry.registries.RegistrySupplier;
+import java.util.Arrays;
+import java.util.EnumMap;
 import java.util.Locale;
 import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.registries.Registries;
@@ -14,71 +20,16 @@ import net.minecraft.world.item.*;
 import net.minecraft.world.level.Level;
 import static com.example.akaishi.forbidden.familiar.core.FamiliarTemplateId.*;
 
+/** 64 本使魔技能书静态数值表（从 {@code data/forbidden_hex/engine/familiar_skills.json} 加载）。 */
 public enum FamiliarBookSkill {
-    TRAIL_CLAW(1, 8, 10, Form.CLAWS, 0),
-    AMBUSH_CLAW(2, 12, 12, Form.CLAWS, 0),
-    TETHER_TONGUE(2, 12, 10, Form.ONLY_FROG, 0),
-    WHEELING_SWEEP(3, 24, 18, Form.FLIGHT, 0),
-    TRIPPING_POUNCE(1, 10, 12, Form.WOLF_CAT, 0),
-    DISRUPTING_TAIL(4, 30, 28, Form.ONLY_DRAGON, 8),
-    SHIELDBREAKER_CLAW(4, 32, 25, Form.CLAWS, 0),
-    SHADOW_FEINT(3, 22, 20, Form.ONLY_CAT, 0),
-    SPIRIT_BOLT(1, 8, 6, Form.ANY, 0),
-    ECHO_DISCIPLINE(2, 0, 0, Form.ONLY_BAT, 0),
-    EMBER_BRAND(2, 16, 12, Form.ANY, 0),
-    CRYSTAL_FAN(3, 22, 12, Form.ANY, 1),
-    STILL_FOCUS(3, 10, 20, Form.ANY, 0),
-    SILENCING_CALL(4, 32, 30, Form.BAT_PARROT, 2),
-    TIDAL_ECHO(3, 22, 12, Form.ONLY_FROG, 0),
-    TWIN_SOUL_REPRISE(4, 28, 24, Form.ANY, 32),
-    GUARDIAN_STEP(1, 8, 12, Form.ANY, 0),
-    WOUND_LICK(1, 10, 24, Form.WOLF_CAT, 0),
-    VENOM_CLEANSE(2, 16, 22, Form.ONLY_FROG, 0),
-    SHELTERING_WING(2, 14, 20, Form.FLIGHT, 0),
-    HEALING_CHORUS(3, 24, 30, Form.ANY, 2),
-    NIGHT_VIGIL(4, 34, 40, Form.ANY, 4),
-    STITCHED_GUARD(3, 18, 20, Form.ANY, 4),
-    TWIN_SOUL_AEGIS(4, 36, 45, Form.ANY, 32),
-    LILY_CROSSING(2, 18, 24, Form.ONLY_FROG, 0),
-    FLEET_FOLLOW(1, 6, 12, Form.ANY, 0),
-    STEPPING_STONE(2, 12, 12, Form.CLAWS, 8),
-    CURRENT_GUIDE(2, 14, 18, Form.ONLY_FROG, 0),
-    ROPE_CROSSING(3, 20, 24, Form.FLIGHT, 0),
-    FEATHER_FALL(3, 18, 22, Form.FLIGHT, 0),
-    UNDERTOW_ESCAPE(2, 14, 15, Form.ONLY_FROG, 0),
-    ARROW_TURN(2, 20, 18, Form.FLIGHT, 0),
-    SCENT_TRAIL(1, 6, 10, Form.WOLF_CAT, 0),
-    TREETOP_SENTRY(1, 6, 12, Form.FLIGHT, 0),
-    WALL_ECHO(2, 12, 16, Form.ONLY_BAT, 0),
-    ORE_SIGHT(2, 12, 18, Form.ANY, 1),
-    POLLEN_TRAIL(2, 10, 16, Form.PARROT_FROG, 0),
-    HOMEWARD_MARKS(3, 16, 15, Form.ANY, 0),
-    EMBER_SCENT(3, 16, 20, Form.CLAWS, 0),
-    TREMOR_WATCH(4, 26, 30, Form.ONLY_BAT, 2),
-    RIPE_GRAIN(1, 6, 10, Form.ANY, 0),
-    SEED_ROW(1, 6, 8, Form.ANY, 0),
-    HERD_HOME(2, 12, 18, Form.ONLY_WOLF, 0),
-    HONEY_SCOUT(1, 6, 12, Form.BAT_PARROT, 0),
-    WOOL_SHEAR(2, 10, 15, Form.ANY, 0),
-    FRUIT_PICK(3, 14, 18, Form.CAT_FROG, 0),
-    HARVEST_ROW(3, 20, 25, Form.ANY, 8),
-    FLOCK_BELL(4, 26, 35, Form.WOLF_PARROT, 0),
-    FETCH_ITEM(1, 6, 8, Form.ANY, 0),
-    SORT_CHEST(2, 12, 12, Form.ANY, 0),
-    TORCH_SUPPLY(1, 4, 8, Form.ANY, 0),
-    CHEST_INDEX(2, 8, 12, Form.ANY, 0),
-    FURNACE_TENDER(3, 12, 16, Form.ANY, 0),
-    PACK_RUN(4, 28, 32, Form.WOLF_DRAGON, 4),
-    RATION_DELIVERY(2, 12, 24, Form.FLIGHT, 0),
-    CRAFT_SUPPLIES(3, 20, 20, Form.ANY, 1),
-    FIRE_WATCH(1, 5, 8, Form.ANY, 0),
-    SNOW_PROBE(1, 6, 10, Form.CLAWS, 0),
-    EXTINGUISH(2, 14, 18, Form.FROG_FLIGHT, 0),
-    TRIPWIRE_TRACE(2, 10, 14, Form.CAT_BAT, 0),
-    AIR_GUIDE(3, 18, 20, Form.ONLY_FROG, 0),
-    BLAST_ESCAPE(4, 30, 32, Form.ANY, 8),
-    SAND_RESCUE(3, 22, 24, Form.CLAWS, 8),
-    RESCUE_LINE(4, 40, 60, Form.FLIGHT, 4);
+    TRAIL_CLAW, AMBUSH_CLAW, TETHER_TONGUE, WHEELING_SWEEP, TRIPPING_POUNCE, DISRUPTING_TAIL, SHIELDBREAKER_CLAW, SHADOW_FEINT,
+    SPIRIT_BOLT, ECHO_DISCIPLINE, EMBER_BRAND, CRYSTAL_FAN, STILL_FOCUS, SILENCING_CALL, TIDAL_ECHO, TWIN_SOUL_REPRISE,
+    GUARDIAN_STEP, WOUND_LICK, VENOM_CLEANSE, SHELTERING_WING, HEALING_CHORUS, NIGHT_VIGIL, STITCHED_GUARD, TWIN_SOUL_AEGIS,
+    LILY_CROSSING, FLEET_FOLLOW, STEPPING_STONE, CURRENT_GUIDE, ROPE_CROSSING, FEATHER_FALL, UNDERTOW_ESCAPE, ARROW_TURN,
+    SCENT_TRAIL, TREETOP_SENTRY, WALL_ECHO, ORE_SIGHT, POLLEN_TRAIL, HOMEWARD_MARKS, EMBER_SCENT, TREMOR_WATCH,
+    RIPE_GRAIN, SEED_ROW, HERD_HOME, HONEY_SCOUT, WOOL_SHEAR, FRUIT_PICK, HARVEST_ROW, FLOCK_BELL,
+    FETCH_ITEM, SORT_CHEST, TORCH_SUPPLY, CHEST_INDEX, FURNACE_TENDER, PACK_RUN, RATION_DELIVERY, CRAFT_SUPPLIES,
+    FIRE_WATCH, SNOW_PROBE, EXTINGUISH, TRIPWIRE_TRACE, AIR_GUIDE, BLAST_ESCAPE, SAND_RESCUE, RESCUE_LINE;
 
     private enum Form {
         ANY(), CLAWS(WOLF, CAT, DRAGON), FLIGHT(BAT, PARROT, DRAGON), WOLF_CAT(WOLF, CAT),
@@ -89,39 +40,52 @@ public enum FamiliarBookSkill {
         Form(FamiliarTemplateId... values) { templates = List.of(values); }
     }
 
+    private record Spec(FamiliarBookSkill skill, int rank, int cost, int cooldownSeconds, Form form, int requiredTraits) {}
+
+    private static final Map<String, FamiliarBookSkill> BY_ID = Arrays.stream(values())
+            .collect(Collectors.toUnmodifiableMap(FamiliarBookSkill::id, Function.identity()));
+    private static final Map<FamiliarBookSkill, Spec> SPECS = loadSpecs();
+
     private final String id = name().toLowerCase(Locale.ROOT);
-    private final int rank, cost, cooldownSeconds, requiredTraits;
-    private final Form form;
     private RegistrySupplier<Item> book;
 
-    FamiliarBookSkill(int rank, int cost, int cooldownSeconds, Form form, int requiredTraits) {
-        this.rank = rank;
-        this.cost = cost;
-        this.cooldownSeconds = cooldownSeconds;
-        this.form = form;
-        this.requiredTraits = requiredTraits;
+    private static Map<FamiliarBookSkill, Spec> loadSpecs() {
+        EnumMap<FamiliarBookSkill, Spec> map = new EnumMap<>(FamiliarBookSkill.class);
+        for (Spec spec : StartupTable.load("familiar_skills.json", values().length, FamiliarBookSkill::decode)) {
+            map.put(spec.skill(), spec);
+        }
+        return Map.copyOf(map);
+    }
+
+    private static Spec decode(StartupTable.Row row) {
+        FamiliarBookSkill skill = BY_ID.get(row.id());
+        if (skill == null) throw row.invalid("id", "unknown familiar skill");
+        return new Spec(skill, row.count("rank", 4), row.nonNegativeInt("cost", 1000),
+                row.nonNegativeInt("cooldown_seconds", 3600), row.choice("form", Form.class),
+                row.nonNegativeInt("required_traits", 255));
     }
 
     public String id() { return id; }
-    public int rank() { return rank; }
-    public int minLevel() { return (rank - 1) * 3; }
-    public int cost() { return cost; }
-    public int cooldownTicks() { return cooldownSeconds * 20; }
+    public int rank() { return SPECS.get(this).rank(); }
+    public int minLevel() { return (rank() - 1) * 3; }
+    public int cost() { return SPECS.get(this).cost(); }
+    public int cooldownTicks() { return SPECS.get(this).cooldownSeconds() * 20; }
     public Item item() { return book.get(); }
     public boolean craftable() { return ordinal() % 8 < 6; }
     public int group() { return ordinal() / 8; }
 
     public boolean supports(FamiliarTemplateId template) {
+        Form form = SPECS.get(this).form();
         return template != null && template.isConfigured() && (form == Form.ANY || form.templates.contains(template));
     }
 
     public boolean supports(FamiliarTemplateId template, int traits) {
+        int requiredTraits = SPECS.get(this).requiredTraits();
         return supports(template) && (traits & requiredTraits) == requiredTraits;
     }
 
     public static FamiliarBookSkill byId(String id) {
-        for (var skill : values()) if (skill.id.equals(id)) return skill;
-        return null;
+        return BY_ID.get(id);
     }
 
     public static void register() {
@@ -131,10 +95,10 @@ public enum FamiliarBookSkill {
                     () -> new Item(new Item.Properties().stacksTo(1)) {
                         @Override public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> lines, TooltipFlag flag) {
                             String base = "gui.forbidden_hex.familiar_info.book.";
-                            lines.add(Component.translatable(base + "requirements", skill.rank, skill.minLevel(),
+                            lines.add(Component.translatable(base + "requirements", skill.rank(), skill.minLevel(),
                                     Component.translatable(base + "form." + skill.id)).withStyle(ChatFormatting.GOLD));
                             lines.add(Component.translatable(base + "source." + skill.id).withStyle(ChatFormatting.GRAY));
-                            lines.add(Component.translatable(base + "cost", skill.cost, skill.cooldownSeconds).withStyle(ChatFormatting.DARK_AQUA));
+                            lines.add(Component.translatable(base + "cost", skill.cost(), SPECS.get(skill).cooldownSeconds()).withStyle(ChatFormatting.DARK_AQUA));
                         }
                     });
         }
