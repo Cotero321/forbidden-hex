@@ -1,5 +1,6 @@
 package com.example.akaishi.forbidden;
 
+import com.example.akaishi.forbidden.engine.client.ClientDiagnostics;
 import com.example.akaishi.forbidden.engine.client.ClientModule;
 import com.example.akaishi.forbidden.engine.client.ClientModule.Info;
 import com.example.akaishi.forbidden.engine.client.ClientModule.LifecycleHook;
@@ -7,6 +8,7 @@ import com.example.akaishi.forbidden.engine.client.ClientModule.Phase;
 import com.example.akaishi.forbidden.engine.client.ClientModuleBootstrap;
 import com.example.akaishi.forbidden.engine.client.ForbiddenClientLifecycle;
 import com.example.akaishi.forbidden.forge.AkaishiForbiddenClientSetup;
+import com.example.akaishi.forbidden.visual.api.client.pipeline.VisualPipeline;
 import org.objectweb.asm.AnnotationVisitor;
 import org.objectweb.asm.ClassReader;
 import org.objectweb.asm.ClassVisitor;
@@ -42,6 +44,7 @@ public final class ClientLifecycleSelfTest {
     private static final String CLIENT_SETUP = BASE + "forge/AkaishiForbiddenClientSetup";
     private static final String BOOTSTRAP = BASE + "engine/client/ClientModuleBootstrap";
     private static final String LIFECYCLE = BASE + "engine/client/ForbiddenClientLifecycle";
+    private static final String DIAGNOSTICS = BASE + "engine/client/ClientDiagnostics";
     private static final String CODEX_BOOK = BASE + "forge/client/codex/CodexHeldBook";
     private static final String VISUAL_API = BASE + "visual/api/";
     private static final String VISUAL_INTERNAL = BASE + "visual/internal/";
@@ -72,6 +75,7 @@ public final class ClientLifecycleSelfTest {
             new ExpectedHook("client.agaitolos_intro", "client.network", "forge/boss/agaitolos/AgaitolosIntroClientFx#clearClientState"),
             new ExpectedHook("client.palace_music", "client.network", "nether/PalaceMusicSync#clearClient"),
             new ExpectedHook("client.cast_state", "client.network", "magic/ClientCastState#clear"),
+            new ExpectedHook("client.diagnostics", "client.lifecycle", "engine/client/ClientDiagnostics#clearClientState"),
             new ExpectedHook("cinematic.playback", "client.brewing_surfaces", "forge/client/cinematic/CinematicClient#clearClientState"),
             new ExpectedHook("action.pose", "client.actions", "action/client/pose/ActionPoseEvents#onLoggingOut"),
             new ExpectedHook("codex.identity", "client.codex_projection", "forge/client/ClientCodexIdentityState#clearClientState"),
@@ -127,11 +131,52 @@ public final class ClientLifecycleSelfTest {
 
         verifyRegistryBehavior();
         verifyBootstrapBehavior();
+        verifyDiagnosticsBehavior();
         int auditedClasses = verifyClientWiringAndContracts(classesRoot);
-        System.out.println("ClientLifecycleSelfTest: registry + bootstrap + " + MODULES.size() + " client modules, "
+        System.out.println("ClientLifecycleSelfTest: registry + bootstrap + diagnostics (/fh_client) + " + MODULES.size() + " client modules, "
                 + LOGOUT_HOOKS.size() + " logout hooks, " + RELOAD_HOOKS.size() + " reload groups ("
                 + CODEX_RELOAD_DELEGATES.size() + " codex delegates), "
                 + auditedClasses + " compiled classes audited with 0 scattered subscriptions passed");
+    }
+
+    private static void verifyDiagnosticsBehavior() {
+        var sampler = new ClientDiagnostics.FrameSampler(4);
+        check(sampler.capacity() == 4, "FrameSampler capacity mismatch");
+        var empty = sampler.snapshot();
+        check(empty.samples() == 0 && empty.totalFrames() == 0 && empty.estimatedFps() == 0.0,
+                "Empty FrameSampler snapshot mismatch: " + empty);
+
+        // 5 frames with 20ms, 10ms, 10ms, 40ms intervals and 2ms, 3ms, 4ms, 5ms, 6ms render durations
+        long t = 1_000_000_000L;
+        long[] intervals = {20_000_000L, 10_000_000L, 10_000_000L, 40_000_000L};
+        long[] renders = {2_000_000L, 3_000_000L, 4_000_000L, 5_000_000L, 6_000_000L};
+        sampler.beginFrame(t);
+        sampler.endFrame(t + renders[0]);
+        for (int i = 0; i < intervals.length; i++) {
+            t += intervals[i];
+            sampler.beginFrame(t);
+            sampler.endFrame(t + renders[i + 1]);
+        }
+        var stats = sampler.snapshot();
+        check(stats.samples() == 4 && stats.totalFrames() == 5, "FrameSampler sample count mismatch: " + stats);
+        // Window of 4 intervals: [10ms, 10ms, 20ms, 40ms] -> avg=20ms (50 FPS), p95=40ms, max=40ms
+        check(stats.avgFrameNanos() == 20_000_000L && stats.p95FrameNanos() == 40_000_000L
+                && stats.maxFrameNanos() == 40_000_000L && Math.abs(stats.estimatedFps() - 50.0) < 1e-6,
+                "FrameSampler interval stats mismatch: " + stats);
+        // Window of last 4 renders: [3ms, 4ms, 5ms, 6ms] -> avg=4.5ms, p95=6ms, max=6ms
+        check(stats.avgRenderNanos() == 4_500_000L && stats.p95RenderNanos() == 6_000_000L
+                && stats.maxRenderNanos() == 6_000_000L,
+                "FrameSampler render duration stats mismatch: " + stats);
+
+        sampler.reset();
+        var afterReset = sampler.snapshot();
+        check(afterReset.samples() == 0 && afterReset.totalFrames() == 0 && afterReset.avgFrameNanos() == 0L,
+                "FrameSampler reset mismatch: " + afterReset);
+
+        // Offline safety of ClientDiagnostics.resetMetrics() & VisualPipeline read-only counters
+        ClientDiagnostics.resetMetrics();
+        check(ClientDiagnostics.frameStats().samples() == 0 && VisualPipeline.timings().size() == VisualPipeline.registeredGraphCount(),
+                "ClientDiagnostics offline reset/VisualPipeline timing contract mismatch");
     }
 
     private static void verifyRegistryBehavior() {
@@ -259,6 +304,18 @@ public final class ClientLifecycleSelfTest {
                 LIFECYCLE + "$Registry#runReload", "handleReloadListeners");
         once(lc.get("handleShutdown(Lnet/minecraftforge/event/GameShuttingDownEvent;)V"),
                 LIFECYCLE + "$Registry#runShutdown", "handleShutdown");
+        once(lc.get("install(Lnet/minecraftforge/eventbus/api/IEventBus;)V"),
+                DIAGNOSTICS + "#install", "ForbiddenClientLifecycle.install -> ClientDiagnostics.install");
+
+        // Verify ClientDiagnostics wires /fh_client command and RenderTickEvent sampler through install()
+        var diag = scanMethodCalls(classesRoot, DIAGNOSTICS);
+        var diagRefs = diag.getOrDefault("refs:install()V", List.of());
+        check(diagRefs.contains(DIAGNOSTICS + "#registerCommands") && diagRefs.contains(DIAGNOSTICS + "#onRenderTick"),
+                "ClientDiagnostics.install must wire registerCommands and onRenderTick, got: " + diagRefs);
+        check(diag.containsKey("registerCommands(Lnet/minecraftforge/client/event/RegisterClientCommandsEvent;)V"),
+                "ClientDiagnostics missing registerCommands(RegisterClientCommandsEvent)");
+        check(diag.containsKey("onRenderTick(Lnet/minecraftforge/event/TickEvent$RenderTickEvent;)V"),
+                "ClientDiagnostics missing onRenderTick(TickEvent.RenderTickEvent)");
 
         var codexCalls = scanMethodCalls(classesRoot, CODEX_BOOK)
                 .get("registerReloadListeners(Lnet/minecraftforge/client/event/RegisterClientReloadListenersEvent;)V");

@@ -104,7 +104,7 @@ public final class AkaishiForbiddenClientSetup {
                     AkaishiForbiddenClientSetup::registerModBusEvents),
             new ClientModule(new Info("client.lifecycle", 1, Phase.MOD_CONSTRUCT,
                     List.of("client.config_shaders", "client.network", "client.mod_bus_events"), List.of(),
-                    List.of("client.lifecycle"), List.of(), List.of()),
+                    List.of("client.lifecycle"), List.of("client.diagnostics"), List.of()),
                     ForbiddenClientLifecycle::install),
             ClientModule.setup(new Info("client.brewing_surfaces", 1, Phase.CLIENT_SETUP,
                     List.of("client.lifecycle"), List.of(), List.of("client.brewing_surfaces"),

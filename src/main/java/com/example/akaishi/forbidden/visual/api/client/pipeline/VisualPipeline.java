@@ -13,11 +13,14 @@ import org.lwjgl.opengl.GL13;
 import org.lwjgl.opengl.GL30;
 import com.mojang.blaze3d.systems.RenderSystem;
 
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
@@ -34,8 +37,50 @@ import com.example.akaishi.forbidden.visual.api.client.post.SoftIntersection;
  * responsible for world timing and final output ownership.</p>
  */
 public final class VisualPipeline {
+    /** Read-only timing snapshot for one registered world render graph. */
+    public record GraphTiming(String id, long calls, long totalNanos, long lastNanos, long maxNanos, long failures) {}
+
+    private static final class GraphMetric {
+        final String id;
+        long calls;
+        long totalNanos;
+        long lastNanos;
+        long maxNanos;
+        long failures;
+
+        GraphMetric(String id) {
+            this.id = id;
+        }
+
+        synchronized void record(long elapsedNanos, boolean failed) {
+            calls++;
+            if (elapsedNanos > 0L) {
+                totalNanos += elapsedNanos;
+                lastNanos = elapsedNanos;
+                if (elapsedNanos > maxNanos) maxNanos = elapsedNanos;
+            } else {
+                lastNanos = 0L;
+            }
+            if (failed) failures++;
+        }
+
+        synchronized GraphTiming snapshot() {
+            return new GraphTiming(id, calls, totalNanos, lastNanos, maxNanos, failures);
+        }
+
+        synchronized void reset() {
+            calls = 0L;
+            totalNanos = 0L;
+            lastNanos = 0L;
+            maxNanos = 0L;
+            failures = 0L;
+        }
+    }
+
     private static final ConcurrentMap<String, TransientTexturePool<MinecraftTransientTarget>> POOLS =
             new ConcurrentHashMap<>();
+    private static final ConcurrentMap<String, GraphMetric> METRICS = new ConcurrentHashMap<>();
+    private static final List<GraphMetric> METRIC_ORDER = new CopyOnWriteArrayList<>();
     private static final java.util.Set<String> REPORTED_FAILURES = ConcurrentHashMap.newKeySet();
     private static final AtomicBoolean RELOAD_PENDING = new AtomicBoolean();
     private static int validatedColorTexture, validatedColorWidth, validatedColorHeight;
@@ -94,6 +139,11 @@ public final class VisualPipeline {
         Objects.requireNonNull(ready, "ready");
         Objects.requireNonNull(select, "select");
         String key = id.toString();
+        GraphMetric metric = METRICS.computeIfAbsent(key, ignored -> {
+            GraphMetric created = new GraphMetric(key);
+            METRIC_ORDER.add(created);
+            return created;
+        });
         PostComposite.registerWorld(id, phase, ready, hostFrame -> {
             VisualPipelineFrame.RenderMoment moment = PostComposite.deferred()
                     ? VisualPipelineFrame.RenderMoment.AFTER_SHADER_COMPOSITE
@@ -108,6 +158,8 @@ public final class VisualPipeline {
                 FrameSnapshotPool.requestSharedReload();
                 POOLS.values().forEach(TransientTexturePool::requestReload);
             }
+            long startNanos = System.nanoTime();
+            boolean failed = false;
             try {
                 var graph = Objects.requireNonNull(select.apply(frame), "selected graph");
                 boolean singleExternalPass = graph.passOrder().size() == 1
@@ -136,14 +188,51 @@ public final class VisualPipeline {
                                 failureKey, failure);
                     }
                 });
-                if (report.failedCount() == 0) return;
+                failed = report.failedCount() > 0;
             } catch (RuntimeException failure) {
+                failed = true;
                 String failureKey = id + "/prepare";
                 if (REPORTED_FAILURES.add(failureKey)) {
                     LogUtils.getLogger().error("Forbidden Hex render graph {} could not prepare resources", id, failure);
                 }
+            } finally {
+                metric.record(System.nanoTime() - startNanos, failed);
             }
         });
+    }
+
+    public static int registeredGraphCount() {
+        return METRIC_ORDER.size();
+    }
+
+    public static int activePoolCount() {
+        return POOLS.size();
+    }
+
+    public static int allocatedTargetCount() {
+        int total = 0;
+        for (TransientTexturePool<MinecraftTransientTarget> pool : POOLS.values()) {
+            total += pool.allocatedTargetCount();
+        }
+        return total;
+    }
+
+    public static int reportedFailureCount() {
+        return REPORTED_FAILURES.size();
+    }
+
+    public static List<GraphTiming> timings() {
+        List<GraphTiming> snapshot = new ArrayList<>(METRIC_ORDER.size());
+        for (GraphMetric metric : METRIC_ORDER) {
+            snapshot.add(metric.snapshot());
+        }
+        return List.copyOf(snapshot);
+    }
+
+    public static void resetTimings() {
+        for (GraphMetric metric : METRIC_ORDER) {
+            metric.reset();
+        }
     }
 
     /** Requests resource recreation after reload. Allocation and release remain on the render thread. */

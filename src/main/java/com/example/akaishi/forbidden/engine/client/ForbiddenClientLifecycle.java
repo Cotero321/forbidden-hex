@@ -88,6 +88,7 @@ public final class ForbiddenClientLifecycle {
                 logout("client.agaitolos_intro", "client.network", AgaitolosIntroClientFx::clearClientState),
                 logout("client.palace_music", "client.network", PalaceMusicSync::clearClient),
                 logout("client.cast_state", "client.network", ClientCastState::clear),
+                logout("client.diagnostics", "client.lifecycle", ClientDiagnostics::clearClientState),
                 logout("cinematic.playback", "client.brewing_surfaces", CinematicClient::clearClientState),
                 logout("action.pose", "client.actions", ActionPoseEvents::onLoggingOut),
                 logout("codex.identity", "client.codex_projection", ClientCodexIdentityState::clearClientState),
@@ -151,6 +152,7 @@ public final class ForbiddenClientLifecycle {
         modBus.addListener(ForbiddenClientLifecycle::handleReloadListeners);
         MinecraftForge.EVENT_BUS.addListener(ForbiddenClientLifecycle::handleLoggingOut);
         MinecraftForge.EVENT_BUS.addListener(ForbiddenClientLifecycle::handleShutdown);
+        ClientDiagnostics.install();
         busAttached = true;
     }
 

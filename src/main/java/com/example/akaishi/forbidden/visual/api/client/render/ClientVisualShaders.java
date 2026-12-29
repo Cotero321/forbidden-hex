@@ -270,6 +270,14 @@ public final class ClientVisualShaders {
         return DEFINITIONS.getOrDefault(id, Map.of());
     }
 
+    public static int registeredCount() {
+        return DEFINITIONS.size();
+    }
+
+    public static int loadedCount() {
+        return LOADED.size();
+    }
+
     public static boolean supportsSoftIntersection(ResourceLocation id) {
         var shader = LOADED.get(id);
         return shader != null && shader.softSampler;

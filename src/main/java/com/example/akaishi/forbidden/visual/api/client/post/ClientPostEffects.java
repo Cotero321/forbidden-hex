@@ -96,6 +96,18 @@ public final class ClientPostEffects {
                 && Minecraft.getInstance().gameRenderer.currentEffect() == ownedChain;
     }
 
+    public int registeredCount() {
+        return definitions.size();
+    }
+
+    public ResourceLocation activeId() {
+        return ownedChain != null && Minecraft.getInstance().gameRenderer.currentEffect() == ownedChain ? ownedId : null;
+    }
+
+    public Set<ResourceLocation> failedIds() {
+        return Set.copyOf(failed);
+    }
+
     public void onResourceReload() {
         reloadPending = true;
     }
