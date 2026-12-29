@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "entries": [
+    {
+      "id": "minecraft:honey_bottle",
+      "window_ticks": 600,
+      "total_san": 10.0,
+      "decay_tiers": [1.0, 0.6, 0.1]
+    },
+    {
+      "id": "minecraft:golden_apple",
+      "window_ticks": 600,
+      "total_san": 30.0,
+      "protection": 10.0,
+      "decay_tiers": [1.0, 0.7, 0.4, 0.1]
+    },
+    {
+      "id": "minecraft:enchanted_golden_apple",
+      "window_ticks": 400,
+      "total_san": 40.0,
+      "protection": 15.0,
+      "instant_san": 5.0,
+      "decay_tiers": [1.0, 0.7, 0.4, 0.1]
+    },
+    {
+      "id": "minecraft:golden_carrot",
+      "window_ticks": 600,
+      "total_san": 15.0,
+      "decay_tiers": [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0]
+    },
+    {
+      "id": "forbidden_hex:forbidden_hex_golden_melon_slice",
+      "window_ticks": 600,
+      "total_san": 10.0,
+      "decay_tiers": [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0]
+    },
+    {
+      "id": "minecraft:suspicious_stew",
+      "window_ticks": 100,
+      "total_san": 10.0,
+      "decay_tiers": [1.0]
+    }
+  ]
+}

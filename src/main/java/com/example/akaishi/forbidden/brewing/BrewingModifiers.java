@@ -1,53 +1,71 @@
 package com.example.akaishi.forbidden.brewing;
 
-import com.example.akaishi.forbidden.item.ForbiddenMaterialItems;
+import com.example.akaishi.forbidden.engine.StartupTable;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.Ingredient;
 
 import java.util.ArrayList;
 import java.util.List;
 
+/** 默认酿造修饰剂表（从 {@code data/forbidden_hex/engine/brewing_modifiers.json} 加载，离线可校验，运行期延迟绑定注册物品）。 */
 public final class BrewingModifiers {
+    private static final int EXPECTED_MODIFIERS = 20;
+
+    public record Spec(ResourceLocation itemId, BrewingModifier.Kind kind, int value,
+                       BrewingPotionData.Delivery delivery) {}
+
+    private static final List<Spec> SPECS = StartupTable.load("brewing_modifiers.json", EXPECTED_MODIFIERS,
+            BrewingModifiers::decodeSpec);
     private static List<BrewingModifier> defaults;
 
     private BrewingModifiers() { }
 
+    /** 离线安全的纯数据规格列表（不触发 Minecraft 注册表 Bootstrap）。 */
+    public static List<Spec> loadSpecs() {
+        return SPECS;
+    }
+
+    private static Spec decodeSpec(StartupTable.Row row) {
+        ResourceLocation itemId = row.location("id");
+        BrewingModifier.Kind kind = row.choice("kind", BrewingModifier.Kind.class);
+        return switch (kind) {
+            case CAPACITY -> new Spec(itemId, kind, row.count("value", 4), BrewingPotionData.Delivery.DRINK);
+            case DURATION -> {
+                int v = row.count("value", BrewingPotionData.MAX_DURATION);
+                if (v < 2) throw row.invalid("value", "duration modifier requires value >= 2");
+                yield new Spec(itemId, kind, v, BrewingPotionData.Delivery.DRINK);
+            }
+            case STRENGTH -> {
+                int v = row.count("value", BrewingPotionData.MAX_STRENGTH);
+                if (v < 2) throw row.invalid("value", "strength modifier requires value >= 2");
+                yield new Spec(itemId, kind, v, BrewingPotionData.Delivery.DRINK);
+            }
+            case DELIVERY -> {
+                BrewingPotionData.Delivery delivery = row.choice("delivery", BrewingPotionData.Delivery.class);
+                if (delivery == BrewingPotionData.Delivery.DRINK) {
+                    throw row.invalid("delivery", "delivery modifier cannot target DRINK");
+                }
+                yield new Spec(itemId, kind, 0, delivery);
+            }
+            case HIDE_PARTICLES, PRESSURE_PLATES ->
+                    new Spec(itemId, kind, 0, BrewingPotionData.Delivery.DRINK);
+        };
+    }
+
     public static List<BrewingModifier> defaults() {
         if (defaults == null) {
-            List<BrewingModifier> entries = new ArrayList<>();
-            add(entries, BrewingItems.MANDRAKE_ROOT.get(), BrewingModifier.Kind.CAPACITY, 1);
-            add(entries, BrewingItems.GLINT_WEED.get(), BrewingModifier.Kind.CAPACITY, 1);
-            add(entries, Items.NETHER_WART, BrewingModifier.Kind.CAPACITY, 2);
-            add(entries, ForbiddenMaterialItems.goldenMelonSlice.get(), BrewingModifier.Kind.CAPACITY, 2);
-            add(entries, BrewingItems.REFINED_HERB_PASTE.get(), BrewingModifier.Kind.CAPACITY, 2);
-            add(entries, Items.NETHER_STAR, BrewingModifier.Kind.CAPACITY, 4);
-            add(entries, Items.REDSTONE, BrewingModifier.Kind.DURATION, 2);
-            add(entries, Items.REDSTONE_BLOCK, BrewingModifier.Kind.DURATION, 3);
-            add(entries, Items.OBSIDIAN, BrewingModifier.Kind.DURATION, 4);
-            add(entries, Items.GILDED_BLACKSTONE, BrewingModifier.Kind.DURATION, 5);
-            add(entries, Items.CRYING_OBSIDIAN, BrewingModifier.Kind.DURATION, 6);
-            add(entries, Items.GLOWSTONE, BrewingModifier.Kind.STRENGTH, 2);
-            add(entries, Items.END_CRYSTAL, BrewingModifier.Kind.STRENGTH, 3);
-            add(entries, BrewingItems.RUNE_STONE.get(), BrewingModifier.Kind.STRENGTH, 4);
-            add(entries, BrewingItems.CHARGED_RUNE_STONE.get(), BrewingModifier.Kind.STRENGTH, 5);
-            entries.add(delivery(Items.GUNPOWDER, BrewingPotionData.Delivery.SPLASH));
-            entries.add(delivery(Items.DRAGON_BREATH, BrewingPotionData.Delivery.LINGERING));
-            entries.add(delivery(BrewingItems.HENBANE.get(), BrewingPotionData.Delivery.DIRECT));
-            add(entries, Items.GOLD_NUGGET, BrewingModifier.Kind.HIDE_PARTICLES, 0);
-            add(entries, Items.IRON_NUGGET, BrewingModifier.Kind.PRESSURE_PLATES, 0);
+            List<BrewingModifier> entries = new ArrayList<>(SPECS.size());
+            for (Spec spec : SPECS) {
+                Item item = BuiltInRegistries.ITEM.getOptional(spec.itemId())
+                        .orElseThrow(() -> new IllegalStateException("Unknown brewing modifier item " + spec.itemId()));
+                entries.add(new BrewingModifier(ingredient(item), spec.kind(), spec.value(), spec.delivery(), List.of()));
+            }
             defaults = List.copyOf(entries);
         }
         return defaults;
-    }
-
-    private static void add(List<BrewingModifier> entries, Item item, BrewingModifier.Kind kind, int value) {
-        entries.add(new BrewingModifier(ingredient(item), kind, value, BrewingPotionData.Delivery.DRINK, List.of()));
-    }
-
-    private static BrewingModifier delivery(Item item, BrewingPotionData.Delivery delivery) {
-        return new BrewingModifier(ingredient(item), BrewingModifier.Kind.DELIVERY, 0, delivery, List.of());
     }
 
     private static BrewingIngredient ingredient(Item item) {

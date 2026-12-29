@@ -1,81 +1,119 @@
 package com.example.akaishi.forbidden.sanity;
 
+import com.example.akaishi.forbidden.engine.StartupTable;
+
+import java.util.ArrayList;
+import java.util.List;
+
 /**
- * COG（认知值）两张系数表的<b>唯一查询口径</b>（纯函数、无状态、线程安全）。
+ * COG（认知值）两张系数表的<b>唯一查询口径</b>（纯函数、无状态、线程安全，从 {@code data/forbidden_hex/engine/sanity_cog_curve.json} 加载）。
  *
- * <p><b>为什么把两张表收在一个类里</b>：它们都以 COG 为自变量，且都属于"认知值如何影响理智系统"；
- * 分散到各结算类会让"改认知平衡"要满仓库找系数。收口后：调手感只改本类的常量数组，
- * 结算层只问"当前 COG 的系数是多少"，不出现第二份表。
- *
- * <p><b>表一（档位表）</b>：四列同档位切换，档位由 COG 阈值决定，<b>无插值</b>：
- * <pre>
- * COG     环境扣除系数  SANC 效力  食补效力  自然恢复倍率
- * &lt; 50       1.00       100%     100%       ×1
- * ≥ 50       0.60        90%     100%       ×1
- * ≥ 100      0.40        80%      80%       ×1
- * ≥ 150      0.30        70%      70%      ×1.5
- * ≥ 200      0.20        60%      60%       ×2
- * </pre>
- * 环境扣除系数作用于 {@link com.example.akaishi.forbidden.api.sanity.ISanityRule#amountPerPeriod()}（扣减统一乘系数）；
- * 食补效力作用于 {@link com.example.akaishi.forbidden.api.sanity.ISanityFoodProfile} 的补量；
- * SANC 效力与自然恢复倍率由后续段落（上限恢复 / 自然回复）取用。
- *
- * <p><b>表二（精神减免）</b>：COG &lt; 100 无减免；100 → 200 线性 20% → 50%；≥ 200 保持 50%。
- * 与表一的档位切换不同，这一张<b>线性插值</b>——它是防御属性，突跳会让"再吃一口认知药"瞬间多挡一次伤害。
- *
- * <p>所有数值均为<b>待调手感值</b>（首版按设计口径落地，未做平衡性验证）。
+ * <p><b>表一（档位表）</b>：四列同档位切换，档位由 COG 阈值决定，<b>无插值</b>。
+ * <p><b>表二（精神减免）</b>：低于 {@code min_cog} 无减免；{@code min_cog -> max_cog} 线性插值；高于 {@code max_cog} 封顶。
  */
 public final class SanityCogCurve {
+    private static final int EXPECTED_ENTRIES = 6;
 
-    // ===== 表一：档位阈值与四列系数（待调手感值）=====
+    private enum RowKind { TIER, PSYCHIC_REDUCTION }
 
-    /** 档位 1~4 的 COG 下界（升序）；低于首项即档位 0 */
-    private static final float[] TIER_MIN_COG = {50f, 100f, 150f, 200f};
+    private record CurveRow(RowKind kind, float minCog, float maxCog, float envDeduction, float sancEfficiency,
+                            float foodEfficiency, float naturalRegen, float reductionAtMin, float reductionMax) {}
 
-    /** 环境扣除系数（待调手感值）：档位 0~4，作用于规则自述的原始扣量 */
-    private static final float[] ENV_DEDUCTION = {1.00f, 0.60f, 0.40f, 0.30f, 0.20f};
+    private record Curve(float[] tierMinCog, float[] envDeduction, float[] sancEfficiency, float[] foodEfficiency,
+                         float[] naturalRegen, float psychicMinCog, float psychicMaxCog,
+                         float psychicReductionAtMin, float psychicReductionMax) {}
 
-    /** SANC 效力（待调手感值）：档位 0~4，作用于理智上限类增减的施加比例 */
-    private static final float[] SANC_EFFICIENCY = {1.00f, 0.90f, 0.80f, 0.70f, 0.60f};
-
-    /** 食补效力（待调手感值）：档位 0~4，作用于食补档位的补量 */
-    private static final float[] FOOD_EFFICIENCY = {1.00f, 1.00f, 0.80f, 0.70f, 0.60f};
-
-    /** 自然恢复倍率（待调手感值）：档位 0~4，作用于理智自然回复速率（内容在后续段落） */
-    private static final float[] NATURAL_REGEN = {1.0f, 1.0f, 1.0f, 1.5f, 2.0f};
-
-    // ===== 表二：精神伤害减免（待调手感值）=====
-
-    /** 减免起始 COG：低于此值完全无减免 */
-    private static final float PSYCHIC_MIN_COG = 100f;
-    /** 减免封顶 COG：达到此值即取最大减免 */
-    private static final float PSYCHIC_MAX_COG = 200f;
-    /** 起始减免比例（COG = 100 时） */
-    private static final float PSYCHIC_REDUCTION_AT_MIN = 0.20f;
-    /** 最大减免比例（COG ≥ 200 时） */
-    private static final float PSYCHIC_REDUCTION_MAX = 0.50f;
+    private static final Curve CURVE = loadCurve();
 
     private SanityCogCurve() {
     }
 
+    private static Curve loadCurve() {
+        List<CurveRow> tiers = new ArrayList<>();
+        CurveRow psychic = null;
+        for (CurveRow row : StartupTable.load("sanity_cog_curve.json", EXPECTED_ENTRIES, SanityCogCurve::decode)) {
+            if (row.kind() == RowKind.TIER) {
+                tiers.add(row);
+            } else {
+                if (psychic != null) throw new IllegalStateException("Duplicate PSYCHIC_REDUCTION in sanity_cog_curve.json");
+                psychic = row;
+            }
+        }
+        if (tiers.isEmpty() || psychic == null) {
+            throw new IllegalStateException("sanity_cog_curve.json must contain TIER rows and one PSYCHIC_REDUCTION row");
+        }
+        if (tiers.get(0).minCog() != 0f) {
+            throw new IllegalStateException("First TIER in sanity_cog_curve.json must start at min_cog 0");
+        }
+        int n = tiers.size();
+        float[] minCog = new float[n - 1];
+        float[] env = new float[n];
+        float[] sanc = new float[n];
+        float[] food = new float[n];
+        float[] regen = new float[n];
+        for (int i = 0; i < n; i++) {
+            CurveRow t = tiers.get(i);
+            if (i > 0) {
+                if (!(t.minCog() > tiers.get(i - 1).minCog())) {
+                    throw new IllegalStateException("TIER min_cog must be strictly ascending in sanity_cog_curve.json");
+                }
+                minCog[i - 1] = t.minCog();
+            }
+            env[i] = t.envDeduction();
+            sanc[i] = t.sancEfficiency();
+            food[i] = t.foodEfficiency();
+            regen[i] = t.naturalRegen();
+        }
+        return new Curve(minCog, env, sanc, food, regen,
+                psychic.minCog(), psychic.maxCog(), psychic.reductionAtMin(), psychic.reductionMax());
+    }
+
+    private static CurveRow decode(StartupTable.Row row) {
+        RowKind kind = row.choice("kind", RowKind.class);
+        if (kind == RowKind.TIER) {
+            float minCog = row.nonNegative("min_cog");
+            float env = row.nonNegative("env_deduction");
+            float sanc = row.nonNegative("sanc_efficiency");
+            float food = row.nonNegative("food_efficiency");
+            float regen = row.positive("natural_regen");
+            if (env > 1f || sanc > 1f || food > 1f) {
+                throw row.invalid("env_deduction", "efficiency/deduction factors must be <= 1.0");
+            }
+            return new CurveRow(kind, minCog, 0f, env, sanc, food, regen, 0f, 0f);
+        }
+        float minCog = row.nonNegative("min_cog");
+        float maxCog = row.positive("max_cog");
+        if (!(maxCog > minCog)) throw row.invalid("max_cog", "must exceed min_cog");
+        float atMin = row.nonNegative("reduction_at_min");
+        float max = row.nonNegative("reduction_max");
+        if (atMin > max || max > 1f) {
+            throw row.invalid("reduction_max", "expected 0 <= reduction_at_min <= reduction_max <= 1");
+        }
+        return new CurveRow(kind, minCog, maxCog, 0f, 0f, 0f, 0f, atMin, max);
+    }
+
+    public static int tierCount() {
+        return CURVE.envDeduction().length;
+    }
+
     /** 环境扣除系数：规则原始扣量 × 本系数 = 实际扣量 */
     public static float envDeductionFactor(float cog) {
-        return ENV_DEDUCTION[tierOf(cog)];
+        return CURVE.envDeduction()[tierOf(cog)];
     }
 
     /** SANC 效力：理智上限类增减的施加比例 */
     public static float sancEfficiency(float cog) {
-        return SANC_EFFICIENCY[tierOf(cog)];
+        return CURVE.sancEfficiency()[tierOf(cog)];
     }
 
     /** 食补效力：食补档位补量的施加比例 */
     public static float foodEfficiency(float cog) {
-        return FOOD_EFFICIENCY[tierOf(cog)];
+        return CURVE.foodEfficiency()[tierOf(cog)];
     }
 
     /** 自然恢复倍率：理智自然回复速率的倍率 */
     public static float naturalRegenMultiplier(float cog) {
-        return NATURAL_REGEN[tierOf(cog)];
+        return CURVE.naturalRegen()[tierOf(cog)];
     }
 
     /**
@@ -84,21 +122,21 @@ public final class SanityCogCurve {
      * <p>COG &lt; 100 直接返回 0（不做插值，避免"低认知也有微量减免"这种读不出来的效果）。
      */
     public static float psychicDamageReduction(float cog) {
-        if (!(cog >= PSYCHIC_MIN_COG)) {
+        if (!(cog >= CURVE.psychicMinCog())) {
             // NaN 也走这条：NaN 比较恒假，故用反向判断兜底
             return 0f;
         }
-        if (cog >= PSYCHIC_MAX_COG) {
-            return PSYCHIC_REDUCTION_MAX;
+        if (cog >= CURVE.psychicMaxCog()) {
+            return CURVE.psychicReductionMax();
         }
-        float progress = (cog - PSYCHIC_MIN_COG) / (PSYCHIC_MAX_COG - PSYCHIC_MIN_COG);
-        return PSYCHIC_REDUCTION_AT_MIN + progress * (PSYCHIC_REDUCTION_MAX - PSYCHIC_REDUCTION_AT_MIN);
+        float progress = (cog - CURVE.psychicMinCog()) / (CURVE.psychicMaxCog() - CURVE.psychicMinCog());
+        return CURVE.psychicReductionAtMin() + progress * (CURVE.psychicReductionMax() - CURVE.psychicReductionAtMin());
     }
 
     /** COG → 档位下标（0~4）；NaN / 负值一律归入档位 0（不做惩罚性外推） */
     private static int tierOf(float cog) {
         int tier = 0;
-        for (float threshold : TIER_MIN_COG) {
+        for (float threshold : CURVE.tierMinCog()) {
             if (cog >= threshold) {
                 tier++;
             } else {

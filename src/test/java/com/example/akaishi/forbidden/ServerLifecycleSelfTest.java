@@ -7,7 +7,11 @@ import com.example.akaishi.forbidden.armor.ArmorMaterialStats;
 import com.example.akaishi.forbidden.armor.ArmorPart;
 import com.example.akaishi.forbidden.armor.ArmorStyle;
 import com.example.akaishi.forbidden.brewing.BrewingEffectType;
+import com.example.akaishi.forbidden.brewing.BrewingFumes;
+import com.example.akaishi.forbidden.brewing.BrewingModifier;
+import com.example.akaishi.forbidden.brewing.BrewingModifiers;
 import com.example.akaishi.forbidden.brewing.BrewingPlants;
+import com.example.akaishi.forbidden.brewing.BrewingPotionData;
 import com.example.akaishi.forbidden.engine.CommonModule.Phase;
 import com.example.akaishi.forbidden.engine.CommonModule.StoppedHook;
 import com.example.akaishi.forbidden.engine.EngineDiagnostics;
@@ -23,6 +27,8 @@ import com.example.akaishi.forbidden.magic.table.MagicIds;
 import com.example.akaishi.forbidden.magic.table.MagicInkTable;
 import com.example.akaishi.forbidden.magic.table.MagicSource;
 import com.example.akaishi.forbidden.magic.table.MagicTableValidator;
+import com.example.akaishi.forbidden.sanity.SanityCogCurve;
+import com.example.akaishi.forbidden.sanity.content.SanityBuiltinFood;
 import com.example.akaishi.forbidden.state.ForbiddenServerLifecycle;
 import com.example.akaishi.forbidden.wand.WandPartCatalog;
 import com.example.akaishi.forbidden.wand.WandTableValidator;
@@ -221,7 +227,7 @@ public final class ServerLifecycleSelfTest {
         verifyBytecodeWiring(classesRoot);
         int auditedNetClasses = verifyNetworkFacadeCoverage(classesRoot);
         int delegates = EXPECTED_SUBSYSTEM_DELEGATES.values().stream().mapToInt(List::size).sum();
-        System.out.println("ServerLifecycleSelfTest: registry behavior + diagnostics + 13 engine tables + " + MODULES.size() + " modules, "
+        System.out.println("ServerLifecycleSelfTest: registry behavior + diagnostics + 17 engine tables + " + MODULES.size() + " modules, "
                 + LEVEL_CALLBACKS.size() + " level tasks, " + ROOTS.size() + " root hooks, "
                 + delegates + " delegate calls in " + EXPECTED_SUBSYSTEM_DELEGATES.size() + " groups, "
                 + auditedNetClasses + " EngineNetwork callers passed");
@@ -323,11 +329,12 @@ public final class ServerLifecycleSelfTest {
         check(Files.isRegularFile(classesRoot.resolve(BASE + "engine/StartupTable.class")),
                 "Missing engine/StartupTable.class");
 
-        // All 13 bundled engine declaration tables must be packaged on classpath
+        // All 17 bundled engine declaration tables must be packaged on classpath
         for (String table : List.of("magic_deliveries.json", "magic_inks.json", "magic_effects.json",
                 "armor_materials.json", "armor_assemblies.json", "weapon_assemblies.json",
                 "ritual_diagram_bindings.json", "ancient_spells.json", "brewing_effects.json",
-                "familiar_skills.json", "wand_parts.json", "rework_words.json", "source_altar_rules.json")) {
+                "familiar_skills.json", "wand_parts.json", "rework_words.json", "source_altar_rules.json",
+                "brewing_modifiers.json", "brewing_fumes.json", "sanity_food.json", "sanity_cog_curve.json")) {
             check(StartupTable.class.getResource("/data/forbidden_hex/engine/" + table) != null,
                     "Missing engine table resource: " + table);
         }
@@ -490,6 +497,64 @@ public final class ServerLifecycleSelfTest {
                 && SourceAltarRules.headMultiplier("minecraft:player_head") == 5
                 && SourceAltarRules.lightMultiplier(SourceAltarRules.custom("sacred_candelabrum")) == 10,
                 "SourceAltarRules head/light multiplier mismatch");
+
+        // Brewing modifiers table (20 entries, offline-safe without item registry bootstrap)
+        var modifierSpecs = BrewingModifiers.loadSpecs();
+        check(modifierSpecs.size() == 20, "expected 20 brewing modifiers, got " + modifierSpecs.size());
+        check(modifierSpecs.stream().filter(m -> m.kind() == BrewingModifier.Kind.CAPACITY).count() == 6
+                && modifierSpecs.stream().filter(m -> m.kind() == BrewingModifier.Kind.DURATION).count() == 5
+                && modifierSpecs.stream().filter(m -> m.kind() == BrewingModifier.Kind.STRENGTH).count() == 4
+                && modifierSpecs.stream().filter(m -> m.kind() == BrewingModifier.Kind.DELIVERY).count() == 3,
+                "BrewingModifiers kind distribution mismatch");
+        check(modifierSpecs.stream().anyMatch(m -> m.itemId().toString().equals("minecraft:glowstone")
+                        && m.kind() == BrewingModifier.Kind.STRENGTH && m.value() == 2)
+                && modifierSpecs.stream().anyMatch(m -> m.itemId().toString().equals("forbidden_hex:forbidden_hex_henbane")
+                        && m.kind() == BrewingModifier.Kind.DELIVERY && m.delivery() == BrewingPotionData.Delivery.DIRECT),
+                "BrewingModifiers spot-check mismatch");
+
+        // Brewing fumes table (36 entries: 22 STANDARD + 1 EVIL + 13 REFINED)
+        check(BrewingFumes.NON_EVIL.size() == 22 && BrewingFumes.REFINED.size() == 13,
+                "unexpected BrewingFumes sizes: " + BrewingFumes.NON_EVIL.size() + "/" + BrewingFumes.REFINED.size());
+        check(BrewingFumes.isAllowed(BrewingFumes.EVIL_BREATH) && !BrewingFumes.isNonEvil(BrewingFumes.EVIL_BREATH)
+                && BrewingFumes.effect(BrewingFumes.EVIL_BREATH) == null
+                && BrewingFumes.color(BrewingFumes.EVIL_BREATH) == 0x4C364F,
+                "BrewingFumes EVIL_BREATH mismatch");
+        check(BrewingFumes.effect(BrewingFumes.EARTH_BREATH) == BrewingEffectType.TENACITY
+                && BrewingFumes.color(BrewingFumes.EARTH_BREATH) == 0xA08051
+                && BrewingFumes.effect(BrewingFumes.DEFLAGRATION_BREATH) == BrewingEffectType.DEFLAGRATION
+                && BrewingFumes.color(BrewingFumes.DEFLAGRATION_BREATH) == BrewingEffectType.DEFLAGRATION.color(),
+                "BrewingFumes effect/color parity mismatch");
+
+        // Sanity food profiles (6 entries)
+        var foodProfiles = SanityBuiltinFood.loadProfiles();
+        check(foodProfiles.size() == 6, "expected 6 sanity food profiles, got " + foodProfiles.size());
+        var honey = foodProfiles.stream().filter(p -> p.itemId().equals(SanityBuiltinFood.HONEY_BOTTLE)).findFirst().orElse(null);
+        check(honey != null && honey.windowTicks() == 600 && honey.totalSan() == 10f
+                && honey.decayTiers().length == 3 && honey.decayTiers()[1] == 0.6f,
+                "SanityBuiltinFood HONEY_BOTTLE mismatch");
+        var egApple = foodProfiles.stream().filter(p -> p.itemId().equals(SanityBuiltinFood.ENCHANTED_GOLDEN_APPLE)).findFirst().orElse(null);
+        check(egApple != null && egApple.windowTicks() == 400 && egApple.totalSan() == 40f
+                && egApple.protection() == 15f && egApple.instantSan() == 5f,
+                "SanityBuiltinFood ENCHANTED_GOLDEN_APPLE mismatch");
+        var goldenMelon = foodProfiles.stream().filter(p -> p.itemId().equals(SanityBuiltinFood.GOLDEN_MELON_SLICE)).findFirst().orElse(null);
+        check(goldenMelon != null && goldenMelon.decayTiers().length == 8 && goldenMelon.decayTiers()[7] == 1.0f,
+                "SanityBuiltinFood GOLDEN_MELON_SLICE no-decay mismatch");
+
+        // Sanity COG curve (5 tiers + psychic reduction linear ramp)
+        check(SanityCogCurve.tierCount() == 5, "expected 5 SanityCogCurve tiers");
+        check(SanityCogCurve.envDeductionFactor(Float.NaN) == 1.0f
+                && SanityCogCurve.envDeductionFactor(49.9f) == 1.0f
+                && SanityCogCurve.envDeductionFactor(50f) == 0.6f
+                && SanityCogCurve.sancEfficiency(100f) == 0.8f
+                && SanityCogCurve.foodEfficiency(150f) == 0.7f
+                && SanityCogCurve.naturalRegenMultiplier(200f) == 2.0f,
+                "SanityCogCurve tier lookup mismatch");
+        check(SanityCogCurve.psychicDamageReduction(Float.NaN) == 0f
+                && SanityCogCurve.psychicDamageReduction(99.9f) == 0f
+                && Math.abs(SanityCogCurve.psychicDamageReduction(100f) - 0.20f) < 1e-6f
+                && Math.abs(SanityCogCurve.psychicDamageReduction(150f) - 0.35f) < 1e-6f
+                && Math.abs(SanityCogCurve.psychicDamageReduction(250f) - 0.50f) < 1e-6f,
+                "SanityCogCurve psychic damage reduction mismatch");
     }
 
     private static int verifyNetworkFacadeCoverage(Path classesRoot) throws IOException {

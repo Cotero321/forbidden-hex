@@ -1,0 +1,58 @@
+{
+  "schema_version": 1,
+  "entries": [
+    {
+      "id": "tier_0",
+      "kind": "TIER",
+      "min_cog": 0.0,
+      "env_deduction": 1.0,
+      "sanc_efficiency": 1.0,
+      "food_efficiency": 1.0,
+      "natural_regen": 1.0
+    },
+    {
+      "id": "tier_1",
+      "kind": "TIER",
+      "min_cog": 50.0,
+      "env_deduction": 0.6,
+      "sanc_efficiency": 0.9,
+      "food_efficiency": 1.0,
+      "natural_regen": 1.0
+    },
+    {
+      "id": "tier_2",
+      "kind": "TIER",
+      "min_cog": 100.0,
+      "env_deduction": 0.4,
+      "sanc_efficiency": 0.8,
+      "food_efficiency": 0.8,
+      "natural_regen": 1.0
+    },
+    {
+      "id": "tier_3",
+      "kind": "TIER",
+      "min_cog": 150.0,
+      "env_deduction": 0.3,
+      "sanc_efficiency": 0.7,
+      "food_efficiency": 0.7,
+      "natural_regen": 1.5
+    },
+    {
+      "id": "tier_4",
+      "kind": "TIER",
+      "min_cog": 200.0,
+      "env_deduction": 0.2,
+      "sanc_efficiency": 0.6,
+      "food_efficiency": 0.6,
+      "natural_regen": 2.0
+    },
+    {
+      "id": "psychic_reduction",
+      "kind": "PSYCHIC_REDUCTION",
+      "min_cog": 100.0,
+      "max_cog": 200.0,
+      "reduction_at_min": 0.2,
+      "reduction_max": 0.5
+    }
+  ]
+}

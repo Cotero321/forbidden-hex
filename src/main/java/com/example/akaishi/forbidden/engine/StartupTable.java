@@ -194,6 +194,7 @@ public final class StartupTable {
         private final Map<String, Fields> objects = new HashMap<>();
         private final Map<String, List<Fields>> objectArrays = new HashMap<>();
         private final Map<String, List<String>> stringArrays = new HashMap<>();
+        private final Map<String, List<String>> numberArrays = new HashMap<>();
         private final Set<String> emptyArrays = new HashSet<>();
         private final String path;
         private final String id;
@@ -204,7 +205,7 @@ public final class StartupTable {
             while (in.hasNext()) {
                 String key = in.nextName();
                 if (cells.containsKey(key) || objects.containsKey(key) || objectArrays.containsKey(key)
-                        || stringArrays.containsKey(key) || emptyArrays.contains(key)) {
+                        || stringArrays.containsKey(key) || numberArrays.containsKey(key) || emptyArrays.contains(key)) {
                     throw invalid(key, "duplicate field");
                 }
                 JsonToken type = in.peek();
@@ -239,8 +240,18 @@ public final class StartupTable {
                             }
                             in.endArray();
                             stringArrays.put(key, List.copyOf(list));
+                        } else if (in.peek() == JsonToken.NUMBER) {
+                            List<String> list = new ArrayList<>();
+                            while (in.hasNext()) {
+                                if (in.peek() != JsonToken.NUMBER) {
+                                    throw invalid(key, "expected array of numbers");
+                                }
+                                list.add(in.nextString());
+                            }
+                            in.endArray();
+                            numberArrays.put(key, List.copyOf(list));
                         } else {
-                            throw invalid(key, "expected array of strings or flat objects");
+                            throw invalid(key, "expected array of strings, numbers, or flat objects");
                         }
                     }
                     default -> throw invalid(key, "expected scalar, flat object, or flat array");
@@ -253,7 +264,7 @@ public final class StartupTable {
         public String id() { return id; }
         public boolean has(String field) {
             return cells.containsKey(field) || objects.containsKey(field) || objectArrays.containsKey(field)
-                    || stringArrays.containsKey(field) || emptyArrays.contains(field);
+                    || stringArrays.containsKey(field) || numberArrays.containsKey(field) || emptyArrays.contains(field);
         }
 
         public IllegalArgumentException invalid(String field, String reason) {
@@ -306,6 +317,10 @@ public final class StartupTable {
             float value = Float.parseFloat(take(field, JsonToken.NUMBER));
             if (!Float.isFinite(value) || value < 0) throw invalid(field, "expected non-negative finite number");
             return value;
+        }
+
+        public float optionalNonNegative(String field, float defaultValue) {
+            return cells.containsKey(field) ? nonNegative(field) : defaultValue;
         }
 
         public int hexColor(String field) {
@@ -362,12 +377,28 @@ public final class StartupTable {
 
         public List<String> optionalStrings(String field) {
             if (!stringArrays.containsKey(field) && !emptyArrays.contains(field)) {
-                if (cells.containsKey(field) || objects.containsKey(field) || objectArrays.containsKey(field)) {
+                if (cells.containsKey(field) || objects.containsKey(field)
+                        || objectArrays.containsKey(field) || numberArrays.containsKey(field)) {
                     throw invalid(field, "expected array of strings");
                 }
                 return List.of();
             }
             return strings(field);
+        }
+
+        public float[] nonNegativeFloats(String field) {
+            if (emptyArrays.remove(field)) return new float[0];
+            List<String> raw = numberArrays.remove(field);
+            if (raw == null) throw invalid(field, "expected array of numbers");
+            float[] values = new float[raw.size()];
+            for (int i = 0; i < raw.size(); i++) {
+                float value = Float.parseFloat(raw.get(i));
+                if (!Float.isFinite(value) || value < 0f) {
+                    throw invalid(field, "expected non-negative finite float at index " + i);
+                }
+                values[i] = value;
+            }
+            return values;
         }
 
         public <T> List<T> objects(String field, Function<Fields, T> decode) {
@@ -387,6 +418,7 @@ public final class StartupTable {
             if (!objects.isEmpty()) throw invalid(objects.keySet().iterator().next(), "unknown field");
             if (!objectArrays.isEmpty()) throw invalid(objectArrays.keySet().iterator().next(), "unknown field");
             if (!stringArrays.isEmpty()) throw invalid(stringArrays.keySet().iterator().next(), "unknown field");
+            if (!numberArrays.isEmpty()) throw invalid(numberArrays.keySet().iterator().next(), "unknown field");
             if (!emptyArrays.isEmpty()) throw invalid(emptyArrays.iterator().next(), "unknown field");
         }
     }

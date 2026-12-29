@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "entries": [
+    { "id": "forbidden_hex:forbidden_hex_mandrake_root", "kind": "CAPACITY", "value": 1 },
+    { "id": "forbidden_hex:forbidden_hex_glint_weed", "kind": "CAPACITY", "value": 1 },
+    { "id": "minecraft:nether_wart", "kind": "CAPACITY", "value": 2 },
+    { "id": "forbidden_hex:forbidden_hex_golden_melon_slice", "kind": "CAPACITY", "value": 2 },
+    { "id": "forbidden_hex:forbidden_hex_refined_herb_paste", "kind": "CAPACITY", "value": 2 },
+    { "id": "minecraft:nether_star", "kind": "CAPACITY", "value": 4 },
+    { "id": "minecraft:redstone", "kind": "DURATION", "value": 2 },
+    { "id": "minecraft:redstone_block", "kind": "DURATION", "value": 3 },
+    { "id": "minecraft:obsidian", "kind": "DURATION", "value": 4 },
+    { "id": "minecraft:gilded_blackstone", "kind": "DURATION", "value": 5 },
+    { "id": "minecraft:crying_obsidian", "kind": "DURATION", "value": 6 },
+    { "id": "minecraft:glowstone", "kind": "STRENGTH", "value": 2 },
+    { "id": "minecraft:end_crystal", "kind": "STRENGTH", "value": 3 },
+    { "id": "forbidden_hex:forbidden_hex_rune_stone", "kind": "STRENGTH", "value": 4 },
+    { "id": "forbidden_hex:forbidden_hex_charged_rune_stone", "kind": "STRENGTH", "value": 5 },
+    { "id": "minecraft:gunpowder", "kind": "DELIVERY", "delivery": "SPLASH" },
+    { "id": "minecraft:dragon_breath", "kind": "DELIVERY", "delivery": "LINGERING" },
+    { "id": "forbidden_hex:forbidden_hex_henbane", "kind": "DELIVERY", "delivery": "DIRECT" },
+    { "id": "minecraft:gold_nugget", "kind": "HIDE_PARTICLES" },
+    { "id": "minecraft:iron_nugget", "kind": "PRESSURE_PLATES" }
+  ]
+}

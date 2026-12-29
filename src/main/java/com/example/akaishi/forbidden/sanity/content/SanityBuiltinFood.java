@@ -4,10 +4,11 @@ import com.example.akaishi.AkaishiMod;
 import com.example.akaishi.forbidden.api.sanity.ISanityFoodProfile;
 import com.example.akaishi.forbidden.api.sanity.SanityFoodRegistry;
 import com.example.akaishi.config.ModConfig;
+import com.example.akaishi.forbidden.engine.StartupTable;
 import com.example.akaishi.forbidden.item.ForbiddenMaterialItems;
 import net.minecraft.resources.ResourceLocation;
 
-import java.util.Arrays;
+import java.util.List;
 
 /**
  * 内置食补档位（理智系统的"内容层"）：进食后理智在窗口内被分批补回，并携带保护/即时回补。
@@ -27,8 +28,7 @@ import java.util.Arrays;
  */
 public final class SanityBuiltinFood {
 
-    /** 内置恒定速率档位数量上限：用于"无衰减"物品（详见 {@link #noDecay()}） */
-    private static final int NO_DECAY_TIER_COUNT = 8;
+    private static final int EXPECTED_PROFILES = 6;
 
     /** 食补衰减重置时间的内置默认（tick）：18000 = 15 分钟（待调手感值） */
     public static final int DEFAULT_REFRESH_TICKS = 18_000;
@@ -47,10 +47,34 @@ public final class SanityBuiltinFood {
             new ResourceLocation(AkaishiMod.MOD_ID, ForbiddenMaterialItems.GOLDEN_MELON_SLICE_ID);
     public static final ResourceLocation SUSPICIOUS_STEW = item("suspicious_stew");
 
+    private static final List<ISanityFoodProfile> PROFILES = StartupTable.load("sanity_food.json", EXPECTED_PROFILES,
+            SanityBuiltinFood::decode);
+
     /** 重复注册保护（init 被重复调用时只注册一次） */
     private static boolean registered;
 
     private SanityBuiltinFood() {
+    }
+
+    /** 离线安全的内置食补档位声明列表（从 {@code data/forbidden_hex/engine/sanity_food.json} 加载）。 */
+    public static List<ISanityFoodProfile> loadProfiles() {
+        return PROFILES;
+    }
+
+    private static ISanityFoodProfile decode(StartupTable.Row row) {
+        ResourceLocation itemId = row.location("id");
+        int windowTicks = row.count("window_ticks", 72_000);
+        float totalSan = row.positive("total_san");
+        float protection = row.optionalNonNegative("protection", 0f);
+        float instantSan = row.optionalNonNegative("instant_san", 0f);
+        float[] decayTiers = row.nonNegativeFloats("decay_tiers");
+        if (decayTiers.length == 0) throw row.invalid("decay_tiers", "must declare at least one tier");
+        for (int i = 0; i < decayTiers.length; i++) {
+            if (decayTiers[i] > 1.0f) {
+                throw row.invalid("decay_tiers", "decay factor > 1.0 at index " + i);
+            }
+        }
+        return new Profile(itemId, windowTicks, totalSan, protection, instantSan, decayTiers);
     }
 
     /** 注册全部内置食补档位（由 {@code AkaishiMod.init} 调用；幂等） */
@@ -59,25 +83,9 @@ public final class SanityBuiltinFood {
             return;
         }
         registered = true;
-        // 蜂蜜瓶：30s / 总量 10 / 无附加；三档衰减 100% · 60% · 10%
-        SanityFoodRegistry.register(new Profile(HONEY_BOTTLE, 600, 10f, 0f, 0f,
-                new float[]{1.0f, 0.6f, 0.1f}));
-        // 金苹果：30s / 总量 30 / 保护 10；四档衰减 100% · 70% · 40% · 10%
-        SanityFoodRegistry.register(new Profile(GOLDEN_APPLE, 600, 30f, 10f, 0f,
-                new float[]{1.0f, 0.7f, 0.4f, 0.1f}));
-        // 附魔金苹果：20s / 总量 40 / 保护 15 / 立刻 5
-        // 待确认：设计稿只写"效能同上"，此处沿用金苹果的 100/70/40/10 四档（未另给档位表）
-        SanityFoodRegistry.register(new Profile(ENCHANTED_GOLDEN_APPLE, 400, 40f, 15f, 5f,
-                new float[]{1.0f, 0.7f, 0.4f, 0.1f}));
-        // 金萝卜：30s / 总量 15 / 附加 30s 夜视（附加效果见 SanityFoodService）；无衰减
-        SanityFoodRegistry.register(new Profile(GOLDEN_CARROT, 600, 15f, 0f, 0f, noDecay()));
-        // 金西瓜：30s / 总量 10 / 附加 5s 生命回复 I；无衰减
-        // 注：原版 minecraft:glistering_melon_slice 不可食用（纯酿造材料），故 P2 新建 forbidden_hex:forbidden_hex_golden_melon_slice 承载本档位，
-        // 原版物品的档位已移除（避免"两条并存"导致原版物品也被扣/补理智而无获取路径）
-        SanityFoodRegistry.register(new Profile(GOLDEN_MELON_SLICE, 600, 10f, 0f, 0f, noDecay()));
-        // 迷之炖菜：5s / 总量 ±10（食用时随机掷定，见 SanityFoodService）/ 附加 4s 生命随机波动
-        SanityFoodRegistry.register(new Profile(SUSPICIOUS_STEW, 100, 10f, 0f, 0f,
-                new float[]{1.0f}));
+        for (ISanityFoodProfile profile : PROFILES) {
+            SanityFoodRegistry.register(profile);
+        }
     }
 
     /**
@@ -90,19 +98,6 @@ public final class SanityBuiltinFood {
             return profile.refreshTicks();
         }
         return ModConfig.sanityFoodRefreshTicks > 0 ? ModConfig.sanityFoodRefreshTicks : DEFAULT_REFRESH_TICKS;
-    }
-
-    /**
-     * "无衰减"档位表。
-     *
-     * <p>API 约定<b>数组长度不足即视为该次数起不再生效</b>，故"永不衰减"只能用足够长的全 1 数组近似：
-     * 8 档意味着 15 分钟窗口内连续吃到第 9 口才开始失效——按原版进食节奏（每口都有使用动画 + 饱食上限）
-     * 到不了第 9 口；真要无限档位需要改 API 语义，本轮不动 API。
-     */
-    private static float[] noDecay() {
-        float[] tiers = new float[NO_DECAY_TIER_COUNT];
-        Arrays.fill(tiers, 1.0f);
-        return tiers;
     }
 
     private static ResourceLocation item(String path) {
