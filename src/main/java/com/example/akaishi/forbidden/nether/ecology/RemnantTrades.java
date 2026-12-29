@@ -1,6 +1,8 @@
 package com.example.akaishi.forbidden.nether.ecology;
 
 import com.example.akaishi.forbidden.ember.EmberGate;
+import com.example.akaishi.forbidden.engine.ReloadableEngineRegistry;
+import com.example.akaishi.forbidden.engine.ReloadableEngineTable;
 import com.example.akaishi.forbidden.engine.StartupTable;
 import com.example.akaishi.forbidden.nether.survival.UpperFarmContent;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -30,13 +32,17 @@ public final class RemnantTrades {
                        ResourceLocation inputItem, int inputCount,
                        ResourceLocation outputItem, int outputCount, int maxUses) {}
 
-    private static final List<Spec> SPECS = StartupTable.load("remnant_trades.json", EXPECTED_TRADES,
-            RemnantTrades::decode);
+    private static final ReloadableEngineTable<List<Spec>> TABLE = ReloadableEngineRegistry.register(
+            "remnant_trades", "remnant_trades.json",
+            ReloadableEngineTable.SyncMode.SERVER_ONLY, true,
+            (bytes, strict) -> StartupTable.parse("remnant_trades.json", bytes,
+                    strict ? EXPECTED_TRADES : StartupTable.OPEN_COUNT, RemnantTrades::decode),
+            List::size, null);
 
     private RemnantTrades() { }
 
-    /** 离线安全的交易声明列表（不触发 Minecraft 物品注册表 Bootstrap）。 */
-    public static List<Spec> loadSpecs() { return SPECS; }
+    /** 离线安全的交易声明列表（不触发 Minecraft 物品注册表 Bootstrap；热重载后实时返回当前快照）。 */
+    public static List<Spec> loadSpecs() { return TABLE.get(); }
 
     private static Spec decode(StartupTable.Row row) {
         RemnantRoutine.Profession profession = row.choice("profession", RemnantRoutine.Profession.class);
@@ -62,7 +68,7 @@ public final class RemnantTrades {
 
     public static MerchantOffers create(RemnantRoutine.Profession profession, Item currency) {
         MerchantOffers offers = new MerchantOffers();
-        for (Spec spec : SPECS) {
+        for (Spec spec : TABLE.get()) {
             if (spec.scope() == Scope.GLOBAL && spec.profession() == profession) {
                 offers.add(toOffer(spec, currency));
             }
@@ -86,7 +92,7 @@ public final class RemnantTrades {
         if (!resident.level().dimension().equals(EmberGate.EMBER)) return;
         MerchantOffers offers = new MerchantOffers();
         RemnantRoutine.Profession profession = resident.profession();
-        for (Spec spec : SPECS) {
+        for (Spec spec : TABLE.get()) {
             if (spec.scope() == Scope.EMBER && spec.profession() == profession) {
                 offers.add(toOffer(spec, currency));
             }

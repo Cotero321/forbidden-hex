@@ -171,6 +171,7 @@ public final class EngineDiagnostics {
                 .then(Commands.literal("modules").executes(context -> reportModules(context.getSource())))
                 .then(Commands.literal("tasks").executes(context -> reportTasks(context.getSource())))
                 .then(Commands.literal("net").executes(context -> reportNetwork(context.getSource())))
+                .then(Commands.literal("tables").executes(context -> reportTables(context.getSource())))
                 .then(Commands.literal("reset").executes(context -> resetCommand(context.getSource()))));
     }
 
@@ -184,7 +185,8 @@ public final class EngineDiagnostics {
                 + " projectiles=" + SpellProjectiles.pending()
                 + " links=" + MagicLinks.count()
                 + " failures=" + snap.totalFailures()
-                + " channels=" + snap.channels().size());
+                + " channels=" + snap.channels().size()
+                + " tables_overridden=" + ReloadableEngineRegistry.overriddenCount());
         lines.add("Top level tasks (by total time):");
         int taskLimit = Math.min(SUMMARY_TOP_LIMIT, timings.size());
         for (int i = 0; i < taskLimit; i++) {
@@ -199,7 +201,7 @@ public final class EngineDiagnostics {
                 lines.add("  " + formatChannel(snap.channels().get(i)));
             }
         }
-        lines.add("Subcommands: /fh_engine [modules | tasks | net | reset]");
+        lines.add("Subcommands: /fh_engine [modules | tasks | net | tables | reset]");
         sendLines(source, lines);
         return 1;
     }
@@ -259,6 +261,36 @@ public final class EngineDiagnostics {
         }
         lines.add(String.format(Locale.ROOT, "Total: s2c=%dp/%dB c2s=%dp/%dB rej=%d failures=%d",
                 sumS2cP, sumS2cB, sumC2sP, sumC2sB, sumRej, snap.totalFailures()));
+        sendLines(source, lines);
+        return 1;
+    }
+
+    private static int reportTables(CommandSourceStack source) {
+        ReloadableEngineRegistry.ensureAllRegistered();
+        List<ReloadableEngineTable.Meta> reloadables = ReloadableEngineRegistry.metas();
+        int total = ReloadableEngineRegistry.ALL_ENGINE_TABLE_FILES.size();
+        int overridden = ReloadableEngineRegistry.overriddenCount();
+        int startupCount = Math.max(0, total - reloadables.size());
+        List<String> lines = new ArrayList<>();
+        lines.add(String.format(Locale.ROOT,
+                "[FH] Engine tables (%d total: %d reloadable [%d overridden], %d startup-frozen):",
+                total, reloadables.size(), overridden, startupCount));
+        for (int i = 0; i < reloadables.size(); i++) {
+            var meta = reloadables.get(i);
+            lines.add(String.format(Locale.ROOT,
+                    "  #%02d %s [RELOADABLE] source=%s sync=%s entries=%d rev=%d sha=%s",
+                    i + 1, meta.id(), meta.source(), meta.syncMode(),
+                    meta.entryCount(), meta.revision(), meta.shortHash()));
+        }
+        StringBuilder startupLine = new StringBuilder("  Startup-frozen (" + startupCount + "): ");
+        boolean first = true;
+        for (String file : ReloadableEngineRegistry.ALL_ENGINE_TABLE_FILES) {
+            if (ReloadableEngineRegistry.byFile(file) != null) continue;
+            if (!first) startupLine.append(", ");
+            startupLine.append(file.endsWith(".json") ? file.substring(0, file.length() - 5) : file);
+            first = false;
+        }
+        lines.add(startupLine.toString());
         sendLines(source, lines);
         return 1;
     }

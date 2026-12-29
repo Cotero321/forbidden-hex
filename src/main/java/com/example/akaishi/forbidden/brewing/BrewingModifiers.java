@@ -1,5 +1,7 @@
 package com.example.akaishi.forbidden.brewing;
 
+import com.example.akaishi.forbidden.engine.ReloadableEngineRegistry;
+import com.example.akaishi.forbidden.engine.ReloadableEngineTable;
 import com.example.akaishi.forbidden.engine.StartupTable;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
@@ -17,15 +19,20 @@ public final class BrewingModifiers {
     public record Spec(ResourceLocation itemId, BrewingModifier.Kind kind, int value,
                        BrewingPotionData.Delivery delivery) {}
 
-    private static final List<Spec> SPECS = StartupTable.load("brewing_modifiers.json", EXPECTED_MODIFIERS,
-            BrewingModifiers::decodeSpec);
-    private static List<BrewingModifier> defaults;
+    private static volatile List<BrewingModifier> defaults;
+    private static final ReloadableEngineTable<List<Spec>> TABLE = ReloadableEngineRegistry.register(
+            "brewing_modifiers", "brewing_modifiers.json",
+            ReloadableEngineTable.SyncMode.SERVER_AND_CLIENT, true,
+            (bytes, strict) -> StartupTable.parse("brewing_modifiers.json", bytes,
+                    strict ? EXPECTED_MODIFIERS : StartupTable.OPEN_COUNT, BrewingModifiers::decodeSpec),
+            List::size,
+            ignored -> defaults = null);
 
     private BrewingModifiers() { }
 
-    /** 离线安全的纯数据规格列表（不触发 Minecraft 注册表 Bootstrap）。 */
+    /** 离线安全的纯数据规格列表（不触发 Minecraft 注册表 Bootstrap；热重载/同步后实时生效）。 */
     public static List<Spec> loadSpecs() {
-        return SPECS;
+        return TABLE.get();
     }
 
     private static Spec decodeSpec(StartupTable.Row row) {
@@ -56,16 +63,19 @@ public final class BrewingModifiers {
     }
 
     public static List<BrewingModifier> defaults() {
-        if (defaults == null) {
-            List<BrewingModifier> entries = new ArrayList<>(SPECS.size());
-            for (Spec spec : SPECS) {
+        List<BrewingModifier> cached = defaults;
+        if (cached == null) {
+            List<Spec> specs = TABLE.get();
+            List<BrewingModifier> entries = new ArrayList<>(specs.size());
+            for (Spec spec : specs) {
                 Item item = BuiltInRegistries.ITEM.getOptional(spec.itemId())
                         .orElseThrow(() -> new IllegalStateException("Unknown brewing modifier item " + spec.itemId()));
                 entries.add(new BrewingModifier(ingredient(item), spec.kind(), spec.value(), spec.delivery(), List.of()));
             }
-            defaults = List.copyOf(entries);
+            cached = List.copyOf(entries);
+            defaults = cached;
         }
-        return defaults;
+        return cached;
     }
 
     private static BrewingIngredient ingredient(Item item) {

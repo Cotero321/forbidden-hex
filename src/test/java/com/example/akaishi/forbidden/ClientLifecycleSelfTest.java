@@ -75,6 +75,7 @@ public final class ClientLifecycleSelfTest {
             new ExpectedHook("client.agaitolos_intro", "client.network", "forge/boss/agaitolos/AgaitolosIntroClientFx#clearClientState"),
             new ExpectedHook("client.palace_music", "client.network", "nether/PalaceMusicSync#clearClient"),
             new ExpectedHook("client.cast_state", "client.network", "magic/ClientCastState#clear"),
+            new ExpectedHook("client.engine_tables", "client.network", "engine/EngineTableSync#clearClientState"),
             new ExpectedHook("client.diagnostics", "client.lifecycle", "engine/client/ClientDiagnostics#clearClientState"),
             new ExpectedHook("cinematic.playback", "client.brewing_surfaces", "forge/client/cinematic/CinematicClient#clearClientState"),
             new ExpectedHook("action.pose", "client.actions", "action/client/pose/ActionPoseEvents#onLoggingOut"),
@@ -285,6 +286,8 @@ public final class ClientLifecycleSelfTest {
         once(setup.get("registerModConstruction(Lnet/minecraftforge/eventbus/api/IEventBus;)V"),
                 BOOTSTRAP + "#registerModConstruction", "registerModConstruction");
         once(setup.get("register()V"), BOOTSTRAP + "#registerClientSetup", "register");
+        once(setup.get("registerClientNetworkReceivers()V"), BASE + "engine/EngineTableSync#registerClient",
+                "registerClientNetworkReceivers -> EngineTableSync.registerClient");
         once(setup.get("<clinit>()V"), LIFECYCLE + "#builtinLogoutHooks", "client logout inventory");
         once(setup.get("<clinit>()V"), LIFECYCLE + "#builtinReloadHooks", "client reload inventory");
         var moduleRefs = setup.getOrDefault("refs:<clinit>()V", List.of());

@@ -91,7 +91,8 @@ public final class AkaishiForbiddenMod {
                     List.of("common.setup", "wand.setup", "codex.items", "codex.research", "boss.prelude"), List.of(),
                     List.of("common.runtime", "sanity.service", "magic.service"),
                     List.of("magic.ancient", "magic.cast", "magic.scheduler", "magic.links", "magic.projectiles",
-                            "magic.rework", "nether.palace_music", "sanity.settlement", "engine.diagnostics")),
+                            "magic.rework", "nether.palace_music", "sanity.settlement", "engine.diagnostics",
+                            "engine.tables")),
                     AkaishiForbiddenMod::registerRuntime),
             new CommonModule("server.lifecycle", Phase.LIFECYCLE, ForbiddenServerLifecycle::installBuiltinHooks,
                     "action.common", "action.builtins", "ritual.blocks", "codex.reading", "codex.projection",
@@ -215,6 +216,7 @@ public final class AkaishiForbiddenMod {
         com.example.akaishi.forbidden.nether.PalaceMusicSync.register();
         LevelTasks.register("nether.palace_music", com.example.akaishi.forbidden.nether.PalaceMusicSync::serverTick);
         LevelTasks.freeze();
+        com.example.akaishi.forbidden.engine.EngineTableSync.register();
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(EngineDiagnostics::registerCommands);
     }
 }

@@ -1,5 +1,7 @@
 package com.example.akaishi.forbidden.altar;
 
+import com.example.akaishi.forbidden.engine.ReloadableEngineRegistry;
+import com.example.akaishi.forbidden.engine.ReloadableEngineTable;
 import com.example.akaishi.forbidden.engine.StartupTable;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
@@ -32,25 +34,26 @@ public final class SourceAltarRules {
 
     private record RuleRow(RuleKind kind, String id, int pointsOrValue, int limit, List<String> aliases) {}
 
-    private record Tables(Map<String, Entry> environment, Map<String, Integer> heads, Map<String, Integer> lights,
-                          Map<String, Integer> implementsMap, Map<String, Integer> offerings) {}
+    private record Tables(int ruleCount, Map<String, Entry> environment, Map<String, Integer> heads,
+                          Map<String, Integer> lights, Map<String, Integer> implementsMap,
+                          Map<String, Integer> offerings) {}
 
-    private static final Tables TABLES = loadTables();
-    private static final Map<String, Entry> ENVIRONMENT = TABLES.environment();
-    private static final Map<String, Integer> HEADS = TABLES.heads();
-    private static final Map<String, Integer> LIGHTS = TABLES.lights();
-    private static final Map<String, Integer> IMPLEMENTS = TABLES.implementsMap();
-    private static final Map<String, Integer> OFFERINGS = TABLES.offerings();
+    private static final ReloadableEngineTable<Tables> TABLE = ReloadableEngineRegistry.register(
+            "source_altar_rules", "source_altar_rules.json",
+            ReloadableEngineTable.SyncMode.SERVER_ONLY, true,
+            (bytes, strict) -> buildTables(StartupTable.parse("source_altar_rules.json", bytes,
+                    strict ? EXPECTED_RULES : StartupTable.OPEN_COUNT, SourceAltarRules::decode)),
+            Tables::ruleCount, null);
 
     private SourceAltarRules() { }
 
-    private static Tables loadTables() {
+    private static Tables buildTables(List<RuleRow> rows) {
         Map<String, Entry> env = new LinkedHashMap<>();
         Map<String, Integer> heads = new LinkedHashMap<>();
         Map<String, Integer> lights = new LinkedHashMap<>();
         Map<String, Integer> impls = new LinkedHashMap<>();
         Map<String, Integer> offerings = new LinkedHashMap<>();
-        for (RuleRow row : StartupTable.load("source_altar_rules.json", EXPECTED_RULES, SourceAltarRules::decode)) {
+        for (RuleRow row : rows) {
             switch (row.kind()) {
                 case ENVIRONMENT -> {
                     Entry entry = new Entry(row.id(), row.pointsOrValue(), row.limit());
@@ -69,7 +72,8 @@ public final class SourceAltarRules {
                 case OFFERING -> offerings.put(row.id(), row.pointsOrValue());
             }
         }
-        return new Tables(Map.copyOf(env), Map.copyOf(heads), Map.copyOf(lights), Map.copyOf(impls), Map.copyOf(offerings));
+        return new Tables(rows.size(), Map.copyOf(env), Map.copyOf(heads), Map.copyOf(lights),
+                Map.copyOf(impls), Map.copyOf(offerings));
     }
 
     private static RuleRow decode(StartupTable.Row row) {
@@ -103,19 +107,19 @@ public final class SourceAltarRules {
     public static Entry entry(BlockState state) {
         if (state.hasProperty(BlockStateProperties.DOUBLE_BLOCK_HALF)
                 && state.getValue(BlockStateProperties.DOUBLE_BLOCK_HALF) == DoubleBlockHalf.UPPER) return null;
-        return ENVIRONMENT.get(blockId(state.getBlock()));
+        return TABLE.get().environment().get(blockId(state.getBlock()));
     }
-    public static Map<String, Entry> environmentEntries() { return Map.copyOf(ENVIRONMENT); }
-    public static int offeringHalves(ItemStack stack) { return OFFERINGS.getOrDefault(itemId(stack), 0); }
-    public static int implementHalves(ItemStack stack) { return IMPLEMENTS.getOrDefault(itemId(stack), 2); }
+    public static Map<String, Entry> environmentEntries() { return TABLE.get().environment(); }
+    public static int offeringHalves(ItemStack stack) { return TABLE.get().offerings().getOrDefault(itemId(stack), 0); }
+    public static int implementHalves(ItemStack stack) { return TABLE.get().implementsMap().getOrDefault(itemId(stack), 2); }
     public static boolean isDagger(ItemStack stack) { return itemId(stack).equals(custom("ritual_dagger")); }
     public static String normalizeHead(String id) {
         return id.replace("_wall_skull", "_skull").replace("_wall_head", "_head");
     }
     public static int headMultiplier(String id) {
-        return HEADS.getOrDefault(normalizeHead(id), 1);
+        return TABLE.get().heads().getOrDefault(normalizeHead(id), 1);
     }
-    public static int lightMultiplier(String id) { return LIGHTS.getOrDefault(id, 1); }
+    public static int lightMultiplier(String id) { return TABLE.get().lights().getOrDefault(id, 1); }
     public static boolean isDisplayBlock(ItemStack stack) {
         if (!(stack.getItem() instanceof BlockItem item)) return false;
         String id = blockId(item.getBlock());
@@ -170,8 +174,10 @@ public final class SourceAltarRules {
             return copy;
         }
         public void mergeEnvironment(Accumulator other) {
+            Map<String, Entry> env = TABLE.get().environment();
             other.counts.forEach((key, count) -> {
-                Entry entry = ENVIRONMENT.get(key);
+                Entry entry = env.get(key);
+                if (entry == null) return;
                 int before = counts.getOrDefault(key, 0);
                 counts.put(key, before + count);
                 environmentPoints += (long) (Math.min(before + count, entry.limit()) - Math.min(before, entry.limit())) * entry.points();

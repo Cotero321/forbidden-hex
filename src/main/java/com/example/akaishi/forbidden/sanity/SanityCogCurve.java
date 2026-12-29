@@ -1,5 +1,7 @@
 package com.example.akaishi.forbidden.sanity;
 
+import com.example.akaishi.forbidden.engine.ReloadableEngineRegistry;
+import com.example.akaishi.forbidden.engine.ReloadableEngineTable;
 import com.example.akaishi.forbidden.engine.StartupTable;
 
 import java.util.ArrayList;
@@ -19,19 +21,24 @@ public final class SanityCogCurve {
     private record CurveRow(RowKind kind, float minCog, float maxCog, float envDeduction, float sancEfficiency,
                             float foodEfficiency, float naturalRegen, float reductionAtMin, float reductionMax) {}
 
-    private record Curve(float[] tierMinCog, float[] envDeduction, float[] sancEfficiency, float[] foodEfficiency,
-                         float[] naturalRegen, float psychicMinCog, float psychicMaxCog,
+    private record Curve(int entryCount, float[] tierMinCog, float[] envDeduction, float[] sancEfficiency,
+                         float[] foodEfficiency, float[] naturalRegen, float psychicMinCog, float psychicMaxCog,
                          float psychicReductionAtMin, float psychicReductionMax) {}
 
-    private static final Curve CURVE = loadCurve();
+    private static final ReloadableEngineTable<Curve> TABLE = ReloadableEngineRegistry.register(
+            "sanity_cog_curve", "sanity_cog_curve.json",
+            ReloadableEngineTable.SyncMode.SERVER_AND_CLIENT, true,
+            (bytes, strict) -> buildCurve(StartupTable.parse("sanity_cog_curve.json", bytes,
+                    strict ? EXPECTED_ENTRIES : StartupTable.OPEN_COUNT, SanityCogCurve::decode)),
+            Curve::entryCount, null);
 
     private SanityCogCurve() {
     }
 
-    private static Curve loadCurve() {
+    private static Curve buildCurve(List<CurveRow> rows) {
         List<CurveRow> tiers = new ArrayList<>();
         CurveRow psychic = null;
-        for (CurveRow row : StartupTable.load("sanity_cog_curve.json", EXPECTED_ENTRIES, SanityCogCurve::decode)) {
+        for (CurveRow row : rows) {
             if (row.kind() == RowKind.TIER) {
                 tiers.add(row);
             } else {
@@ -64,7 +71,7 @@ public final class SanityCogCurve {
             food[i] = t.foodEfficiency();
             regen[i] = t.naturalRegen();
         }
-        return new Curve(minCog, env, sanc, food, regen,
+        return new Curve(rows.size(), minCog, env, sanc, food, regen,
                 psychic.minCog(), psychic.maxCog(), psychic.reductionAtMin(), psychic.reductionMax());
     }
 
@@ -93,27 +100,31 @@ public final class SanityCogCurve {
     }
 
     public static int tierCount() {
-        return CURVE.envDeduction().length;
+        return TABLE.get().envDeduction().length;
     }
 
     /** 环境扣除系数：规则原始扣量 × 本系数 = 实际扣量 */
     public static float envDeductionFactor(float cog) {
-        return CURVE.envDeduction()[tierOf(cog)];
+        Curve curve = TABLE.get();
+        return curve.envDeduction()[tierOf(curve, cog)];
     }
 
     /** SANC 效力：理智上限类增减的施加比例 */
     public static float sancEfficiency(float cog) {
-        return CURVE.sancEfficiency()[tierOf(cog)];
+        Curve curve = TABLE.get();
+        return curve.sancEfficiency()[tierOf(curve, cog)];
     }
 
     /** 食补效力：食补档位补量的施加比例 */
     public static float foodEfficiency(float cog) {
-        return CURVE.foodEfficiency()[tierOf(cog)];
+        Curve curve = TABLE.get();
+        return curve.foodEfficiency()[tierOf(curve, cog)];
     }
 
     /** 自然恢复倍率：理智自然回复速率的倍率 */
     public static float naturalRegenMultiplier(float cog) {
-        return CURVE.naturalRegen()[tierOf(cog)];
+        Curve curve = TABLE.get();
+        return curve.naturalRegen()[tierOf(curve, cog)];
     }
 
     /**
@@ -122,21 +133,22 @@ public final class SanityCogCurve {
      * <p>COG &lt; 100 直接返回 0（不做插值，避免"低认知也有微量减免"这种读不出来的效果）。
      */
     public static float psychicDamageReduction(float cog) {
-        if (!(cog >= CURVE.psychicMinCog())) {
+        Curve curve = TABLE.get();
+        if (!(cog >= curve.psychicMinCog())) {
             // NaN 也走这条：NaN 比较恒假，故用反向判断兜底
             return 0f;
         }
-        if (cog >= CURVE.psychicMaxCog()) {
-            return CURVE.psychicReductionMax();
+        if (cog >= curve.psychicMaxCog()) {
+            return curve.psychicReductionMax();
         }
-        float progress = (cog - CURVE.psychicMinCog()) / (CURVE.psychicMaxCog() - CURVE.psychicMinCog());
-        return CURVE.psychicReductionAtMin() + progress * (CURVE.psychicReductionMax() - CURVE.psychicReductionAtMin());
+        float progress = (cog - curve.psychicMinCog()) / (curve.psychicMaxCog() - curve.psychicMinCog());
+        return curve.psychicReductionAtMin() + progress * (curve.psychicReductionMax() - curve.psychicReductionAtMin());
     }
 
-    /** COG → 档位下标（0~4）；NaN / 负值一律归入档位 0（不做惩罚性外推） */
-    private static int tierOf(float cog) {
+    /** COG → 档位下标；NaN / 负值一律归入档位 0（不做惩罚性外推） */
+    private static int tierOf(Curve curve, float cog) {
         int tier = 0;
-        for (float threshold : CURVE.tierMinCog()) {
+        for (float threshold : curve.tierMinCog()) {
             if (cog >= threshold) {
                 tier++;
             } else {

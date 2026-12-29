@@ -96,7 +96,8 @@ public final class AkaishiForbiddenClientSetup {
                     AkaishiForbiddenClientSetup::registerConfigAndShaders),
             new ClientModule(new Info("client.network", 1, Phase.MOD_CONSTRUCT,
                     List.of("client.config_shaders"), List.of(), List.of("client.network"),
-                    List.of("client.agaitolos_intro", "client.palace_music", "client.cast_state"), List.of()),
+                    List.of("client.agaitolos_intro", "client.palace_music", "client.cast_state",
+                            "client.engine_tables"), List.of()),
                     AkaishiForbiddenClientSetup::registerNetworkReceivers),
             new ClientModule(new Info("client.mod_bus_events", 1, Phase.MOD_CONSTRUCT,
                     List.of("client.config_shaders", "client.network"), List.of(), List.of("client.mod_bus_events"),
@@ -214,6 +215,7 @@ public final class AkaishiForbiddenClientSetup {
         com.example.akaishi.forbidden.magic.cast.MagicCastStateS2C.registerClient();
         com.example.akaishi.forbidden.magic.MagicSyncS2C.registerClient();
         com.example.akaishi.forbidden.nether.PalaceMusicSync.registerClient();
+        com.example.akaishi.forbidden.engine.EngineTableSync.registerClient();
         com.example.akaishi.forbidden.boss.agaitolos.AgaitolosIntroCueS2C.registerClient(
                 com.example.akaishi.forbidden.forge.boss.agaitolos.AgaitolosIntroClientFx.INSTANCE::onCue);
     }

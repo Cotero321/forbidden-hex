@@ -4,6 +4,7 @@ import com.google.gson.stream.JsonReader;
 import com.google.gson.stream.JsonToken;
 import net.minecraft.resources.ResourceLocation;
 
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
@@ -24,45 +25,71 @@ public final class StartupTable {
     private static final Pattern NON_NEGATIVE_INT = Pattern.compile("0|[1-9][0-9]{0,8}");
     private static final Pattern HEX_COLOR = Pattern.compile("^(?:#|0[xX])([0-9a-fA-F]{6})$");
 
+    /** 开放计数标记：允许数据包覆写自由增减条目数，但至少保留 1 条合法记录。 */
+    public static final int OPEN_COUNT = -1;
+
     private StartupTable() {}
 
-    public static <T> List<T> load(String file, int expected, Function<Row, T> decode) {
+    /** 读取内置 {@code data/forbidden_hex/engine/<file>} 原始 UTF-8 字节，供启动加载与热重载基线比对复用。 */
+    public static byte[] readBuiltinBytes(String file) throws IOException {
         String path = "/data/forbidden_hex/engine/" + file;
         try (var stream = StartupTable.class.getResourceAsStream(path)) {
             if (stream == null) throw new IOException("Missing resource");
-            try (var in = new JsonReader(new InputStreamReader(stream, StandardCharsets.UTF_8))) {
-                List<T> entries = new ArrayList<>();
-                Set<String> ids = new HashSet<>();
-                Set<String> fields = new HashSet<>();
-                in.beginObject();
-                while (in.hasNext()) {
-                    String field = in.nextName();
-                    if (!fields.add(field)) throw new IllegalArgumentException("Duplicate " + field);
-                    switch (field) {
-                        case "schema_version" -> {
-                            if (in.peek() != JsonToken.NUMBER || !"1".equals(in.nextString()))
-                                throw new IllegalArgumentException("Expected schema_version 1");
-                        }
-                        case "entries" -> {
-                            in.beginArray();
-                            while (in.hasNext()) {
-                                Row row = new Row(in);
-                                if (!ids.add(row.id())) throw row.invalid("id", "duplicate");
-                                entries.add(decode.apply(row));
-                                row.verifyConsumed();
-                            }
-                            in.endArray();
-                        }
-                        default -> throw new IllegalArgumentException("Unknown field " + field);
+            return stream.readAllBytes();
+        }
+    }
+
+    /** 严格解码 UTF-8 字节流；{@code expected > 0} 校验精确条数，{@code expected <= 0} 校验至少 1 条。 */
+    public static <T> List<T> parse(String sourceLabel, byte[] utf8Bytes, int expected, Function<Row, T> decode) {
+        if (utf8Bytes == null || utf8Bytes.length == 0) {
+            throw new IllegalArgumentException(sourceLabel + ": empty json payload");
+        }
+        try (var in = new JsonReader(new InputStreamReader(new ByteArrayInputStream(utf8Bytes), StandardCharsets.UTF_8))) {
+            List<T> entries = new ArrayList<>();
+            Set<String> ids = new HashSet<>();
+            Set<String> fields = new HashSet<>();
+            in.beginObject();
+            while (in.hasNext()) {
+                String field = in.nextName();
+                if (!fields.add(field)) throw new IllegalArgumentException("Duplicate " + field);
+                switch (field) {
+                    case "schema_version" -> {
+                        if (in.peek() != JsonToken.NUMBER || !"1".equals(in.nextString()))
+                            throw new IllegalArgumentException("Expected schema_version 1");
                     }
+                    case "entries" -> {
+                        in.beginArray();
+                        while (in.hasNext()) {
+                            Row row = new Row(in);
+                            if (!ids.add(row.id())) throw row.invalid("id", "duplicate");
+                            entries.add(decode.apply(row));
+                            row.verifyConsumed();
+                        }
+                        in.endArray();
+                    }
+                    default -> throw new IllegalArgumentException("Unknown field " + field);
                 }
-                in.endObject();
-                if (!fields.contains("schema_version")) throw new IllegalArgumentException("Missing schema_version");
-                if (in.peek() != JsonToken.END_DOCUMENT) throw new IllegalArgumentException("Trailing data");
-                if (entries.size() != expected)
-                    throw new IllegalArgumentException("Expected " + expected + " entries, found " + entries.size());
-                return List.copyOf(entries);
             }
+            in.endObject();
+            if (!fields.contains("schema_version")) throw new IllegalArgumentException("Missing schema_version");
+            if (in.peek() != JsonToken.END_DOCUMENT) throw new IllegalArgumentException("Trailing data");
+            if (expected > 0) {
+                if (entries.size() != expected) {
+                    throw new IllegalArgumentException("Expected " + expected + " entries, found " + entries.size());
+                }
+            } else if (entries.isEmpty()) {
+                throw new IllegalArgumentException("Expected at least 1 entry, found 0");
+            }
+            return List.copyOf(entries);
+        } catch (IOException failure) {
+            throw new IllegalArgumentException(failure.getMessage(), failure);
+        }
+    }
+
+    public static <T> List<T> load(String file, int expected, Function<Row, T> decode) {
+        String path = "/data/forbidden_hex/engine/" + file;
+        try {
+            return parse(path, readBuiltinBytes(file), expected, decode);
         } catch (IOException | RuntimeException failure) {
             EngineDiagnostics.failure("gameplay", "startup", path, failure.getMessage(), failure);
             throw new IllegalStateException(path + ": " + failure.getMessage(), failure);

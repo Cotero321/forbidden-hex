@@ -2,6 +2,7 @@ package com.example.akaishi.forbidden.engine.client;
 
 import com.example.akaishi.forbidden.action.client.pose.ActionPoseEvents;
 import com.example.akaishi.forbidden.engine.EngineDiagnostics;
+import com.example.akaishi.forbidden.engine.EngineTableSync;
 import com.example.akaishi.forbidden.engine.client.ClientModule.LifecycleHook;
 import com.example.akaishi.forbidden.forge.boss.agaitolos.AgaitolosIntroClientFx;
 import com.example.akaishi.forbidden.forge.client.ClientCodexIdentityState;
@@ -88,6 +89,7 @@ public final class ForbiddenClientLifecycle {
                 logout("client.agaitolos_intro", "client.network", AgaitolosIntroClientFx::clearClientState),
                 logout("client.palace_music", "client.network", PalaceMusicSync::clearClient),
                 logout("client.cast_state", "client.network", ClientCastState::clear),
+                logout("client.engine_tables", "client.network", EngineTableSync::clearClientState),
                 logout("client.diagnostics", "client.lifecycle", ClientDiagnostics::clearClientState),
                 logout("cinematic.playback", "client.brewing_surfaces", CinematicClient::clearClientState),
                 logout("action.pose", "client.actions", ActionPoseEvents::onLoggingOut),

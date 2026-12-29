@@ -4,11 +4,15 @@ import com.example.akaishi.AkaishiMod;
 import com.example.akaishi.forbidden.api.sanity.ISanityFoodProfile;
 import com.example.akaishi.forbidden.api.sanity.SanityFoodRegistry;
 import com.example.akaishi.config.ModConfig;
+import com.example.akaishi.forbidden.engine.ReloadableEngineRegistry;
+import com.example.akaishi.forbidden.engine.ReloadableEngineTable;
 import com.example.akaishi.forbidden.engine.StartupTable;
 import com.example.akaishi.forbidden.item.ForbiddenMaterialItems;
 import net.minecraft.resources.ResourceLocation;
 
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 
 /**
  * 内置食补档位（理智系统的"内容层"）：进食后理智在窗口内被分批补回，并携带保护/即时回补。
@@ -47,18 +51,28 @@ public final class SanityBuiltinFood {
             new ResourceLocation(AkaishiMod.MOD_ID, ForbiddenMaterialItems.GOLDEN_MELON_SLICE_ID);
     public static final ResourceLocation SUSPICIOUS_STEW = item("suspicious_stew");
 
-    private static final List<ISanityFoodProfile> PROFILES = StartupTable.load("sanity_food.json", EXPECTED_PROFILES,
-            SanityBuiltinFood::decode);
-
     /** 重复注册保护（init 被重复调用时只注册一次） */
     private static boolean registered;
+    private static Set<ResourceLocation> activeBuiltinIds = Set.of();
+
+    private static final ReloadableEngineTable<List<ISanityFoodProfile>> TABLE = ReloadableEngineRegistry.register(
+            "sanity_food", "sanity_food.json",
+            ReloadableEngineTable.SyncMode.SERVER_AND_CLIENT, true,
+            (bytes, strict) -> StartupTable.parse("sanity_food.json", bytes,
+                    strict ? EXPECTED_PROFILES : StartupTable.OPEN_COUNT, SanityBuiltinFood::decode),
+            List::size,
+            profiles -> {
+                if (registered) {
+                    syncToRegistry(profiles);
+                }
+            });
 
     private SanityBuiltinFood() {
     }
 
-    /** 离线安全的内置食补档位声明列表（从 {@code data/forbidden_hex/engine/sanity_food.json} 加载）。 */
+    /** 离线安全的内置食补档位声明列表（从 {@code data/forbidden_hex/engine/sanity_food.json} 加载；热重载/同步实时更新）。 */
     public static List<ISanityFoodProfile> loadProfiles() {
-        return PROFILES;
+        return TABLE.get();
     }
 
     private static ISanityFoodProfile decode(StartupTable.Row row) {
@@ -69,6 +83,7 @@ public final class SanityBuiltinFood {
         float instantSan = row.optionalNonNegative("instant_san", 0f);
         float[] decayTiers = row.nonNegativeFloats("decay_tiers");
         if (decayTiers.length == 0) throw row.invalid("decay_tiers", "must declare at least one tier");
+        if (decayTiers[0] <= 0f) throw row.invalid("decay_tiers", "first decay tier must be > 0");
         for (int i = 0; i < decayTiers.length; i++) {
             if (decayTiers[i] > 1.0f) {
                 throw row.invalid("decay_tiers", "decay factor > 1.0 at index " + i);
@@ -78,14 +93,32 @@ public final class SanityBuiltinFood {
     }
 
     /** 注册全部内置食补档位（由 {@code AkaishiMod.init} 调用；幂等） */
-    public static void register() {
+    public static synchronized void register() {
         if (registered) {
             return;
         }
         registered = true;
-        for (ISanityFoodProfile profile : PROFILES) {
-            SanityFoodRegistry.register(profile);
+        syncToRegistry(TABLE.get());
+    }
+
+    /** 将当前生效的内置/数据包食补表同步至 {@link SanityFoodRegistry}，不覆写第三方模组通过 API 注册的自定义实现。 */
+    private static synchronized void syncToRegistry(List<ISanityFoodProfile> profiles) {
+        Set<ResourceLocation> nextIds = new LinkedHashSet<>();
+        for (ISanityFoodProfile profile : profiles) {
+            nextIds.add(profile.itemId());
         }
+        for (ResourceLocation oldId : activeBuiltinIds) {
+            if (!nextIds.contains(oldId) && SanityFoodRegistry.get(oldId) instanceof Profile) {
+                SanityFoodRegistry.unregister(oldId);
+            }
+        }
+        for (ISanityFoodProfile profile : profiles) {
+            ISanityFoodProfile existing = SanityFoodRegistry.get(profile.itemId());
+            if (existing == null || existing instanceof Profile) {
+                SanityFoodRegistry.override(profile);
+            }
+        }
+        activeBuiltinIds = Set.copyOf(nextIds);
     }
 
     /**

@@ -10,6 +10,7 @@ import com.example.akaishi.forbidden.brewing.BrewingScorchTrails;
 import com.example.akaishi.forbidden.ember.EmberFluids;
 import com.example.akaishi.forbidden.engine.CommonModule.StoppedHook;
 import com.example.akaishi.forbidden.engine.EngineDiagnostics;
+import com.example.akaishi.forbidden.engine.EngineTableSync;
 import com.example.akaishi.forbidden.familiar.FamiliarFieldSkills;
 import com.example.akaishi.forbidden.forge.CodexReadingSync;
 import com.example.akaishi.forbidden.forge.weapon.ForgedWeaponCombat;
@@ -90,7 +91,8 @@ public final class ForbiddenServerLifecycle {
                 new Builtin("wand.runtime", "common.setup", WandComboTracker::clearAllServerState),
                 new Builtin("weapon.combat", "action.builtins", ForgedWeaponCombat::clearAllServerState),
                 new Builtin("projection.data", "codex.projection", ForbiddenServerLifecycle::clearServerProjections),
-                new Builtin("engine.diagnostics", "common.runtime", EngineDiagnostics::clearServerState)
+                new Builtin("engine.diagnostics", "common.runtime", EngineDiagnostics::clearServerState),
+                new Builtin("engine.tables", "common.runtime", EngineTableSync::clearServerState)
         );
     }
 

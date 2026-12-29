@@ -17,6 +17,9 @@ import com.example.akaishi.forbidden.brewing.BrewingPotionData;
 import com.example.akaishi.forbidden.engine.CommonModule.Phase;
 import com.example.akaishi.forbidden.engine.CommonModule.StoppedHook;
 import com.example.akaishi.forbidden.engine.EngineDiagnostics;
+import com.example.akaishi.forbidden.engine.EngineTableSync;
+import com.example.akaishi.forbidden.engine.ReloadableEngineRegistry;
+import com.example.akaishi.forbidden.engine.ReloadableEngineTable;
 import com.example.akaishi.forbidden.engine.StartupTable;
 import com.example.akaishi.forbidden.familiar.core.FamiliarBookSkill;
 import com.example.akaishi.forbidden.familiar.core.FamiliarTemplateId;
@@ -113,7 +116,8 @@ public final class ServerLifecycleSelfTest {
             new Root("wand.runtime", "common.setup", "wand/WandComboTracker#clearAllServerState"),
             new Root("weapon.combat", "action.builtins", "forge/weapon/ForgedWeaponCombat#clearAllServerState"),
             new Root("projection.data", "codex.projection", "state/ForbiddenServerLifecycle#clearServerProjections"),
-            new Root("engine.diagnostics", "common.runtime", "engine/EngineDiagnostics#clearServerState")
+            new Root("engine.diagnostics", "common.runtime", "engine/EngineDiagnostics#clearServerState"),
+            new Root("engine.tables", "common.runtime", "engine/EngineTableSync#clearServerState")
     );
 
     // Reference order before consolidation. Keep the two sync points in the same sequence as gameplay.
@@ -327,7 +331,7 @@ public final class ServerLifecycleSelfTest {
         EngineDiagnostics.clearServerState();
     }
 
-    private static void verifyEngineTables(Path classesRoot) {
+    private static void verifyEngineTables(Path classesRoot) throws IOException {
         // Legacy StartupTable location must be completely deleted
         check(!Files.exists(classesRoot.resolve(BASE + "magic/table/StartupTable.class")),
                 "Legacy magic/table/StartupTable.class still exists");
@@ -611,6 +615,113 @@ public final class ServerLifecycleSelfTest {
         }
         check(tradeSpecs.stream().allMatch(t -> t.inputItem().equals(RemnantTrades.CURRENCY) ^ t.outputItem().equals(RemnantTrades.CURRENCY)),
                 "every remnant trade must use ember_gem on exactly one side");
+
+        verifyReloadableEngineTables(classesRoot);
+    }
+
+    private static void verifyReloadableEngineTables(Path classesRoot) throws IOException {
+        ReloadableEngineRegistry.ensureAllRegistered();
+        check(ReloadableEngineRegistry.all().size() == 5,
+                "Expected 5 Batch R1 reloadable engine tables, found " + ReloadableEngineRegistry.all().size());
+        check(ReloadableEngineRegistry.overriddenCount() == 0 && ReloadableEngineRegistry.syncedCount() == 0,
+                "All reloadable tables must start at BUILTIN baseline");
+
+        // 1) Valid datapack overrides: SERVER_ONLY (remnant_trades) + SERVER_AND_CLIENT (sanity_cog_curve, sanity_food)
+        String customTrades = """
+                {
+                  "schema_version": 1,
+                  "entries": [
+                    { "id": "custom_coal", "profession": "GROCER", "scope": "GLOBAL", "input_item": "minecraft:coal", "input_count": 9, "output_item": "forbidden_hex:forbidden_hex_ember_gem", "output_count": 1 }
+                  ]
+                }
+                """;
+        String customCurve = """
+                {
+                  "schema_version": 1,
+                  "entries": [
+                    { "id": "tier_0", "kind": "TIER", "min_cog": 0, "env_deduction": 1.0, "sanc_efficiency": 1.0, "food_efficiency": 1.0, "natural_regen": 1.0 },
+                    { "id": "tier_1", "kind": "TIER", "min_cog": 50, "env_deduction": 0.25, "sanc_efficiency": 0.5, "food_efficiency": 0.5, "natural_regen": 2.5 },
+                    { "id": "psychic_reduction", "kind": "PSYCHIC_REDUCTION", "min_cog": 100, "max_cog": 200, "reduction_at_min": 0.1, "reduction_max": 0.4 }
+                  ]
+                }
+                """;
+        String customFood = """
+                {
+                  "schema_version": 1,
+                  "entries": [
+                    { "id": "minecraft:honey_bottle", "window_ticks": 300, "total_san": 25.0, "decay_tiers": [1.0, 0.5] }
+                  ]
+                }
+                """;
+        var reload1 = ReloadableEngineRegistry.reloadFromBytes(Map.of(
+                "remnant_trades.json", customTrades.getBytes(java.nio.charset.StandardCharsets.UTF_8),
+                "sanity_cog_curve.json", customCurve.getBytes(java.nio.charset.StandardCharsets.UTF_8),
+                "sanity_food.json", customFood.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+        check(reload1.total() == 5 && reload1.overridden() == 3 && reload1.builtin() == 2 && reload1.failed() == 0,
+                "Unexpected datapack reload summary: " + reload1);
+        check(RemnantTrades.loadSpecs().size() == 1 && RemnantTrades.loadSpecs().get(0).inputCount() == 9,
+                "RemnantTrades datapack override did not take effect");
+        check(SanityCogCurve.tierCount() == 2 && Math.abs(SanityCogCurve.envDeductionFactor(60f) - 0.25f) < 1e-6f,
+                "SanityCogCurve datapack override did not take effect");
+        check(SanityBuiltinFood.loadProfiles().size() == 1 && SanityBuiltinFood.loadProfiles().get(0).totalSan() == 25f,
+                "SanityBuiltinFood datapack override did not take effect");
+
+        // 2) S2C sync payload must ONLY carry SERVER_AND_CLIENT overridden tables (exclude SERVER_ONLY remnant_trades)
+        byte[] syncPayload = ReloadableEngineRegistry.encodeSyncPayload();
+        EngineTableSync.clearServerState();
+        check(RemnantTrades.loadSpecs().size() == 38 && SanityCogCurve.tierCount() == 5
+                && SanityBuiltinFood.loadProfiles().size() == 6 && ReloadableEngineRegistry.overriddenCount() == 0,
+                "EngineTableSync.clearServerState did not restore all tables to BUILTIN");
+
+        int synced = ReloadableEngineRegistry.applySyncPayload(syncPayload);
+        check(synced == 2 && ReloadableEngineRegistry.syncedCount() == 2,
+                "Expected 2 synced client tables, got " + synced);
+        check(SanityCogCurve.tierCount() == 2 && Math.abs(SanityCogCurve.envDeductionFactor(60f) - 0.25f) < 1e-6f,
+                "Synced SanityCogCurve mismatch");
+        check(SanityBuiltinFood.loadProfiles().size() == 1 && SanityBuiltinFood.loadProfiles().get(0).totalSan() == 25f,
+                "Synced SanityBuiltinFood mismatch");
+        check(RemnantTrades.loadSpecs().size() == 38
+                && ReloadableEngineRegistry.byId("remnant_trades").meta().source() == ReloadableEngineTable.Source.BUILTIN,
+                "SERVER_ONLY remnant_trades must not be overwritten by client sync");
+
+        // 3) Invalid datapack JSON must fail safely and preserve previous valid snapshot
+        String brokenCurve = """
+                { "schema_version": 1, "entries": [ { "id": "bad", "kind": "TIER", "unknown_field": 1 } ] }
+                """;
+        var reloadBad = ReloadableEngineRegistry.reloadFromBytes(Map.of(
+                "sanity_cog_curve.json", brokenCurve.getBytes(java.nio.charset.StandardCharsets.UTF_8),
+                "sanity_food.json", customFood.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+        check(reloadBad.failed() == 1 && SanityCogCurve.tierCount() == 2,
+                "Invalid datapack table must preserve previous valid snapshot: " + reloadBad);
+
+        // 4) Corrupted sync payload must be rejected without mutating state
+        boolean rejectedBadSync = false;
+        try {
+            ReloadableEngineRegistry.applySyncPayload(new byte[]{1, 2, 3, 4});
+        } catch (IllegalArgumentException expected) {
+            rejectedBadSync = true;
+        }
+        check(rejectedBadSync && SanityCogCurve.tierCount() == 2,
+                "Corrupted sync payload was not rejected cleanly");
+
+        // 5) Builtin-only empty sync frame resets client tables back to BUILTIN with minimal overhead
+        EngineTableSync.clearClientState();
+        byte[] emptySync = ReloadableEngineRegistry.encodeSyncPayload();
+        check(emptySync.length < 64, "Empty builtin sync frame unexpectedly large: " + emptySync.length);
+        check(ReloadableEngineRegistry.applySyncPayload(emptySync) == 0
+                && SanityCogCurve.tierCount() == 5 && SanityBuiltinFood.loadProfiles().size() == 6
+                && ReloadableEngineRegistry.overriddenCount() == 0,
+                "Empty sync frame did not keep all tables at BUILTIN");
+        EngineDiagnostics.clearServerState();
+
+        // 6) ASM wiring verification for EngineTableSync & EngineTableReloadListener
+        var syncMethods = scanMethodCalls(classesRoot, BASE + "engine/EngineTableSync");
+        once(syncMethods.get("onDatapackSync(Lnet/minecraftforge/event/OnDatapackSyncEvent;)V"),
+                ENGINE_NET + "#sendSplit", "EngineTableSync.onDatapackSync -> EngineNetwork.sendSplit");
+        var regRefs = syncMethods.getOrDefault("refs:register()V", List.of());
+        check(regRefs.contains(BASE + "engine/EngineTableSync#onAddReloadListeners")
+                && regRefs.contains(BASE + "engine/EngineTableSync#onDatapackSync"),
+                "EngineTableSync.register missing reload/sync listeners: " + regRefs);
     }
 
     private static int verifyNetworkFacadeCoverage(Path classesRoot) throws IOException {
@@ -797,6 +908,7 @@ public final class ServerLifecycleSelfTest {
         check(actual.equals(LEVEL_CALLBACKS.stream().map(callback -> "task:" + BASE + callback).toList()),
                 "level task order: " + actual);
         once(mod.get("refs:registerRuntime()V"), BASE + "engine/EngineDiagnostics#registerCommands", "diagnostics");
+        once(mod.get("registerRuntime()V"), BASE + "engine/EngineTableSync#register", "engine tables");
     }
 
     private static void expandRegistration(Path classesRoot, List<String> chain, String owner) throws IOException {
