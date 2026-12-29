@@ -75,6 +75,12 @@ public final class ParticleGraphBatch {
             this.viewPose = viewPose;
             this.camera = camera;
             this.frustum = frustum;
+            if (camera == null) {
+                worldRight.set(1f, 0f, 0f);
+                worldUp.set(0f, 1f, 0f);
+                setupRaw(viewPose, 0.0, 0.0, 0.0, worldRight, worldUp, frustum);
+                return;
+            }
             var camPos = camera.getPosition();
             this.camX = camPos.x;
             this.camY = camPos.y;

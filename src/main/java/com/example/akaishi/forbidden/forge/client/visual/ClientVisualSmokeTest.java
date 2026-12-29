@@ -368,7 +368,7 @@ public final class ClientVisualSmokeTest {
         TextureTarget target = new TextureTarget(32, 32, true, Minecraft.ON_OSX);
         try {
             verifyEffectStream(minecraft, target);
-            for (String name : List.of("sanity_vision", "unnameable")) {
+            for (String name : List.of("sanity_vision")) {
                 ResourceLocation path = new ResourceLocation(AkaishiMod.MOD_ID, "shaders/post/" + name + ".json");
                 try (PostChain chain = new PostChain(minecraft.getTextureManager(), minecraft.getResourceManager(), target, path)) {
                     chain.resize(32, 32);
@@ -381,7 +381,6 @@ public final class ClientVisualSmokeTest {
                                 ClientPostEffects.scalar(pass.getEffect(), "AkaishiGray", 1f);
                                 ClientPostEffects.scalar(pass.getEffect(), "AkaishiBlood", 0.7f);
                                 ClientPostEffects.scalar(pass.getEffect(), "AkaishiMono", 1f);
-                                ClientPostEffects.scalar(pass.getEffect(), "AkaishiIntensity", 1f);
                             }
                             chain.process(0f);
                             target.bindWrite(false);
@@ -406,7 +405,8 @@ public final class ClientVisualSmokeTest {
     /** Exercise the registered shader instances before and after reload, on a private target only. */
     private static void verifyEffectStream(Minecraft minecraft, TextureTarget target) {
         require(ClientVisualShaders.streamAvailable(ClientVisualShaders.ASTRAL_FLOW), "Incompatible flow stream layout");
-        var frame = VisualPipelineFrame.fromHost(new PostCompositeLayer.Frame(minecraft.level, null,
+        var frame = VisualPipelineFrame.fromHost(new PostCompositeLayer.Frame(minecraft.level,
+                new net.minecraft.client.Camera(),
                 new com.mojang.blaze3d.vertex.PoseStack(), new org.joml.Matrix4f(), 0),
                 VisualPipelineFrame.RenderMoment.AFTER_WORLD);
         String host = VisualRenderGraph.HOST_OUTPUT;

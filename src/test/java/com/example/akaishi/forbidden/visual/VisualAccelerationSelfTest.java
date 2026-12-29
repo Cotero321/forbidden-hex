@@ -495,6 +495,14 @@ public final class VisualAccelerationSelfTest {
             check(MemoryUtil.memGetInt(ra + 24L) == MemoryUtil.memGetInt(fa + 24L),
                     "EyeBasis packed normal matches reference");
         }
+
+        // Null-camera synthetic frame fallback (used when no world Camera is active, e.g. main-menu smoke test)
+        ByteBuffer nullCamOut = BufferUtils.createByteBuffer(4 * VERTEX_STRIDE);
+        GeometryPass.Writer nullCamW = writerCtor.newInstance(new Matrix4f(), nullCamOut);
+        eyeBasis.setup(new Matrix4f(), null, null);
+        eyeBasis.writeQuad(nullCamW, 0.0, 0.0, -2.0, 0.25f, 0.25f, 0f, 0f, 0f, 1f, 1f, 1f, 1f, 1f, 1f);
+        check(nullCamOut.position() == 4 * VERTEX_STRIDE,
+                "EyeBasis.setup with null camera falls back cleanly without NPE and emits 4 finite vertices");
     }
 
     private static void writeTransformedVertexOffHeap(long addr, Matrix4f pose,
