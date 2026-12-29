@@ -15,6 +15,7 @@ import com.example.akaishi.forbidden.brewing.BrewingBlocks;
 import com.example.akaishi.forbidden.brewing.BrewingFumeItem;
 import com.example.akaishi.forbidden.brewing.BrewingFumes;
 import com.example.akaishi.forbidden.brewing.BrewingItems;
+import com.example.akaishi.forbidden.ember.EmberMasonry;
 import com.example.akaishi.forbidden.familiar.FamiliarContent;
 import com.example.akaishi.forbidden.familiar.activation.ActivationInfuserContent;
 import com.example.akaishi.forbidden.familiar.core.FamiliarTemplateId;
@@ -197,6 +198,7 @@ public final class ForbiddenCreativeTabGameTests {
                     "forbidden_hex_fossil_cinderstone").contains(path);
             member(helper, ore ? materials : nether, stack);
         });
+        EmberMasonry.addCreativeItems((stack, visibility) -> member(helper, nether, stack));
         UpperSettlementContent.addCreativeItems((stack, visibility) -> member(helper, nether, stack));
         member(helper, nether, new ItemStack(UpperFluidContent.BUCKET.get()));
         member(helper, nether, new ItemStack(UpperWeatherContent.RAIN_CISTERN.get()));
@@ -348,6 +350,7 @@ public final class ForbiddenCreativeTabGameTests {
         UpperFarmContent.addCreativeItems(output);
         ForbiddenOres.addCreativeItems(output);
         terrainItems().forEach(output::accept);
+        EmberMasonry.addCreativeItems(output);
         AlchemyContent.addCreativeItems(output);
         UpperSettlementContent.addCreativeItems(output);
         UpperMiningContent.addMaterials(output);

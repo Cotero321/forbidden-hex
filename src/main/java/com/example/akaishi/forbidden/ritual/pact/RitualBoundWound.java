@@ -74,7 +74,9 @@ public final class RitualBoundWound {
         boolean initiatorHit = due > 0f && actor.level() == level && actor.isAlive()
                 && actor.hurt(RitualHealthDamage.source(level, DAMAGE, null, actor, due), due);
         Vitality initiatorAfter = Vitality.of(actor);
-        float initiatorLost = initiatorHit ? initiatorBefore.lostComparedWith(initiatorAfter) : 0f;
-        return new Wound(targetBefore, targetAfter, initiatorBefore, initiatorAfter, initiatorLost, targetHit, initiatorHit);
+        // Keep the actual pipeline damage applied when accepted (a Totem of Undying grants Absorption II
+        // after saving the initiator, making net total() higher than before even though the hit resolved).
+        float appliedToInitiator = initiatorHit ? due : 0f;
+        return new Wound(targetBefore, targetAfter, initiatorBefore, initiatorAfter, appliedToInitiator, targetHit, initiatorHit);
     }
 }

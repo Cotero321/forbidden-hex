@@ -213,7 +213,7 @@ public final class ReworkInscriptionGameTests {
             MagicStates.state(p).setLevel(6);
             var blank=MagicCoreItem.blank(MagicSource.SAN);
             var t=table(h,blank);
-            p.moveTo(.5,1,.5,0,0);
+            p.moveTo(t.getBlockPos().getX()+.5,t.getBlockPos().getY()+1,t.getBlockPos().getZ()+.5,0,0);
             var menu=new AkaishiInscriptionTableMenu(1,p.getInventory(),t);
             int targetBase=AkaishiInscriptionTableMenu.BUTTON_TARGET_BASE;
             h.assertTrue(menu.clickMenuButton(p,targetBase+2)&&t.targetWord().equals(id("你")),"Could not select target");
@@ -263,7 +263,7 @@ public final class ReworkInscriptionGameTests {
         ServerPlayer p=player(h);
         try{
             var t=table(h,MagicCoreItem.blank(MagicSource.LIFE));
-            p.moveTo(0.5,1,0.5,0,0);  // the detached table sits at BlockPos.ZERO; stillValid needs the player near it
+            p.moveTo(t.getBlockPos().getX()+0.5,t.getBlockPos().getY()+1,t.getBlockPos().getZ()+0.5,0,0);
             var menu=new AkaishiInscriptionTableMenu(1,p.getInventory(),t);
             menu.broadcastChanges();
             Set<String> synced=menu.unlockedWords();
@@ -280,10 +280,12 @@ public final class ReworkInscriptionGameTests {
         }finally{p.discard();}
     }
 
-    /** Detached table with a brush, 5 charges of 赤墨 selected, and {@code core} in the input slot. */
+    /** Placed table with a brush, 5 charges of 赤墨 selected, and {@code core} in the input slot. */
     private static AkaishiInscriptionTableBlockEntity table(GameTestHelper h,ItemStack core){
-        var t=new AkaishiInscriptionTableBlockEntity(BlockPos.ZERO,AkaishiForbiddenBlocks.INSCRIPTION_TABLE.get().defaultBlockState());
-        t.setLevel(h.getLevel());
+        BlockPos local=new BlockPos(1,2,1);
+        h.setBlock(local,AkaishiForbiddenBlocks.INSCRIPTION_TABLE.get());
+        var t=(AkaishiInscriptionTableBlockEntity)h.getBlockEntity(local);
+        h.assertTrue(t!=null,"Inscription table block entity missing");
         t.inventory().setItem(AkaishiInscriptionTableBlockEntity.BRUSH_SLOT,new ItemStack(AkaishiMagicItems.magicBrush.get()));
         int ti=AkaishiInscriptionTableBlockEntity.typeIndexOf(INK);
         t.set(ti,ti);t.set(AkaishiInscriptionTableBlockEntity.INK_SLOTS+ti,5);
