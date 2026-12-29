@@ -1,10 +1,13 @@
 package com.example.akaishi.forbidden.brewing;
 
+import com.example.akaishi.forbidden.engine.ReloadableEngineRegistry;
+import com.example.akaishi.forbidden.engine.ReloadableEngineTable;
 import com.example.akaishi.forbidden.engine.StartupTable;
 import net.minecraft.resources.ResourceLocation;
 
 import java.util.Arrays;
 import java.util.EnumMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
@@ -30,15 +33,23 @@ public enum BrewingEffectType {
 
     private static final Map<String, BrewingEffectType> BY_KEY = Arrays.stream(values())
             .collect(Collectors.toUnmodifiableMap(t -> t.key, Function.identity()));
-    private static final Map<BrewingEffectType, Spec> SPECS = loadSpecs();
+    private static final ReloadableEngineTable<Map<BrewingEffectType, Spec>> TABLE = ReloadableEngineRegistry.register(
+            "brewing_effects", "brewing_effects.json",
+            ReloadableEngineTable.SyncMode.SERVER_AND_CLIENT, false,
+            (bytes, strict) -> buildSpecs(StartupTable.parse("brewing_effects.json", bytes,
+                    values().length, BrewingEffectType::decode)),
+            Map::size, null);
 
     private final String key = name().toLowerCase(Locale.ROOT);
     private final ResourceLocation id = new ResourceLocation("forbidden_hex", "brewing_" + key);
 
-    private static Map<BrewingEffectType, Spec> loadSpecs() {
+    private static Map<BrewingEffectType, Spec> buildSpecs(List<Spec> specs) {
         EnumMap<BrewingEffectType, Spec> map = new EnumMap<>(BrewingEffectType.class);
-        for (Spec spec : StartupTable.load("brewing_effects.json", values().length, BrewingEffectType::decode)) {
+        for (Spec spec : specs) {
             map.put(spec.type(), spec);
+        }
+        if (map.size() != values().length) {
+            throw new IllegalArgumentException("brewing_effects.json must define all " + values().length + " effects");
         }
         return Map.copyOf(map);
     }
@@ -49,11 +60,11 @@ public enum BrewingEffectType {
         return new Spec(type, row.count("cost", 16), row.nonNegativeInt("seconds", 3600), row.hexColor("color"));
     }
 
-    public int cost() { return SPECS.get(this).cost(); }
-    public int color() { return SPECS.get(this).color(); }
+    public int cost() { return TABLE.get().get(this).cost(); }
+    public int color() { return TABLE.get().get(this).color(); }
     public ResourceLocation id() { return id; }
     public String translationKey() { return "effect.forbidden_hex." + id.getPath(); }
-    public boolean instantaneous() { return SPECS.get(this).seconds() == 0; }
+    public boolean instantaneous() { return TABLE.get().get(this).seconds() == 0; }
     public boolean harmful() {
         return switch (this) {
             case OVERGROWTH, DISPEL, LEVITATION, WEB, THORNS, FROST, SMITE, REFLECTION, POISON_COATING,
@@ -69,7 +80,7 @@ public enum BrewingEffectType {
     }
 
     public int ticks(int strength, int multiplier) {
-        int seconds = SPECS.get(this).seconds();
+        int seconds = TABLE.get().get(this).seconds();
         int base = this == WEB ? (strength + 3) * 20 : Math.max(1, seconds * 20);
         if (instantaneous()) return 1;
         int cap = switch (this) {

@@ -1,10 +1,16 @@
 package com.example.akaishi.forbidden.engine;
 
 import com.example.akaishi.forbidden.altar.SourceAltarRules;
+import com.example.akaishi.forbidden.armor.ArmorMaterialStats;
+import com.example.akaishi.forbidden.brewing.BrewingEffectType;
 import com.example.akaishi.forbidden.brewing.BrewingModifiers;
+import com.example.akaishi.forbidden.familiar.core.FamiliarBookSkill;
+import com.example.akaishi.forbidden.magic.ancient.AncientSpell;
+import com.example.akaishi.forbidden.magic.rework.ReworkWordCatalog;
 import com.example.akaishi.forbidden.nether.ecology.RemnantTrades;
 import com.example.akaishi.forbidden.sanity.SanityCogCurve;
 import com.example.akaishi.forbidden.sanity.content.SanityBuiltinFood;
+import com.example.akaishi.forbidden.wand.WandPartCatalog;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
@@ -54,13 +60,21 @@ public final class ReloadableEngineRegistry {
     private ReloadableEngineRegistry() {
     }
 
-    /** 触发全部 Batch R1 轨 2A 表的静态注册（100% 离线安全，不触碰 Minecraft 注册表 Bootstrap）。 */
+    /** 触发全部 11 张可重载引擎表（Batch R1 开放表 5 张 + Batch R2 定键表 6 张）的静态注册（100% 离线安全）。 */
     public static void ensureAllRegistered() {
+        // Track 2A: open-count tables (5)
         RemnantTrades.loadSpecs();
         SourceAltarRules.environmentEntries();
         BrewingModifiers.loadSpecs();
         SanityBuiltinFood.loadProfiles();
         SanityCogCurve.tierCount();
+        // Track 2B: fixed-key balance tables (6)
+        ArmorMaterialStats.materialCount();
+        AncientSpell.UNDEAD_BANE.price();
+        FamiliarBookSkill.TRAIL_CLAW.cost();
+        BrewingEffectType.GLOWING.cost();
+        WandPartCatalog.all();
+        ReworkWordCatalog.all();
     }
 
     public static synchronized <S> ReloadableEngineTable<S> register(

@@ -1,10 +1,14 @@
 package com.example.akaishi.forbidden.magic.ancient;
 
+import com.example.akaishi.forbidden.engine.ReloadableEngineRegistry;
+import com.example.akaishi.forbidden.engine.ReloadableEngineTable;
 import com.example.akaishi.forbidden.engine.StartupTable;
+import com.example.akaishi.forbidden.magic.table.MagicInkTable;
 import com.example.akaishi.forbidden.magic.table.MagicSource;
 
 import java.util.Arrays;
 import java.util.EnumMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.function.Function;
@@ -29,14 +33,26 @@ public enum AncientSpell {
 
     private static final Map<String, AncientSpell> BY_ID = Arrays.stream(values())
             .collect(Collectors.toUnmodifiableMap(AncientSpell::id, Function.identity()));
-    private static final Map<AncientSpell, Spec> SPECS = loadSpecs();
+    private static final ReloadableEngineTable<Map<AncientSpell, Spec>> TABLE = ReloadableEngineRegistry.register(
+            "ancient_spells", "ancient_spells.json",
+            ReloadableEngineTable.SyncMode.SERVER_AND_CLIENT, false,
+            (bytes, strict) -> buildSpecs(StartupTable.parse("ancient_spells.json", bytes,
+                    values().length, AncientSpell::decode)),
+            Map::size, null);
 
     private final String id = name().toLowerCase(Locale.ROOT);
 
-    private static Map<AncientSpell, Spec> loadSpecs() {
+    private static Map<AncientSpell, Spec> buildSpecs(List<Spec> specs) {
         EnumMap<AncientSpell, Spec> map = new EnumMap<>(AncientSpell.class);
-        for (Spec spec : StartupTable.load("ancient_spells.json", values().length, AncientSpell::decode)) {
+        for (Spec spec : specs) {
+            if (!MagicInkTable.order().contains(spec.ink())) {
+                throw new IllegalArgumentException("Unknown ink '" + spec.ink()
+                        + "' in ancient_spells.json for " + spec.spell().id());
+            }
             map.put(spec.spell(), spec);
+        }
+        if (map.size() != values().length) {
+            throw new IllegalArgumentException("ancient_spells.json must define all " + values().length + " spells");
         }
         return Map.copyOf(map);
     }
@@ -59,13 +75,13 @@ public enum AncientSpell {
 
     public static AncientSpell byId(String id) { return BY_ID.get(id); }
     public String id() { return id; }
-    public int tier() { return SPECS.get(this).tier(); }
-    public MagicSource source() { return SPECS.get(this).source(); }
-    public String ink() { return SPECS.get(this).ink(); }
-    public String effectProfile() { return SPECS.get(this).effectProfile(); }
-    public int price() { return SPECS.get(this).price(); }
-    public int cooldownTicks() { return SPECS.get(this).cooldownSeconds() * 20; }
-    public int minimumCooldownTicks() { return SPECS.get(this).minimumCooldownSeconds() * 20; }
+    public int tier() { return TABLE.get().get(this).tier(); }
+    public MagicSource source() { return TABLE.get().get(this).source(); }
+    public String ink() { return TABLE.get().get(this).ink(); }
+    public String effectProfile() { return TABLE.get().get(this).effectProfile(); }
+    public int price() { return TABLE.get().get(this).price(); }
+    public int cooldownTicks() { return TABLE.get().get(this).cooldownSeconds() * 20; }
+    public int minimumCooldownTicks() { return TABLE.get().get(this).minimumCooldownSeconds() * 20; }
     /** Fixed, aimed surface range for persistent fields. Other delivery types return zero. */
     public double aimedFieldRange() {
         return switch (this) {

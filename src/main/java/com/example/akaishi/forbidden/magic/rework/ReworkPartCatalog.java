@@ -26,12 +26,10 @@ public final class ReworkPartCatalog {
     public record Ink(String id, String label, ExactValue cost, ExactValue cooldown, String planContract) {
         public boolean supportsSource(String sourceId) { return !"xing".equals(id) || "san".equals(sourceId); }
     }
-    private static final Map<String, Part> PARTS = new LinkedHashMap<>();
     private static final Map<String, Ink> INKS = new LinkedHashMap<>();
+    private static volatile long partsRevision = Long.MIN_VALUE;
+    private static volatile Map<String, Part> parts = Map.of();
     static {
-        for (com.example.akaishi.forbidden.wand.WandPartCatalog.Entry entry : com.example.akaishi.forbidden.wand.WandPartCatalog.all().values())
-            add(entry.id(), entry.kind().name().toLowerCase(Locale.ROOT), entry.sourceId(), entry.inkId(), "", "",
-                    entry.values(), "材料部件 v2：数值由 WandPartCatalog 给出，无额外行为");
         ink("chi", "炽", "1.08", "1.0", "粒屑扩散快；仅击/爆的预算内10%可改为短灼烧，绝不附赠总伤害");
         ink("rang", "壤", "0.94", "1.02", "速度×0.92、重力略增；护/屏材质更稳，容量仍按同一预算");
         ink("ju", "飓", "0.92", "0.94", "速度×1.10；牵斥/涛的位移分配更快，不增总位移");
@@ -45,7 +43,29 @@ public final class ReworkPartCatalog {
         ink("xing", "星", "1.12", "1.1", "稀疏多层粒簇；仅san源合法，运动变化不获得穿墙能力");
     }
     private ReworkPartCatalog() {}
-    private static void add(String path, String kind, String source, String ink, String scope,
+
+    /** 按 {@link com.example.akaishi.forbidden.wand.WandPartCatalog#revision()} 惰性重建，确保热重载即时同步且无静态初始化环。 */
+    private static Map<String, Part> currentParts() {
+        long rev = com.example.akaishi.forbidden.wand.WandPartCatalog.revision();
+        if (rev != partsRevision) {
+            rebuildParts(rev);
+        }
+        return parts;
+    }
+
+    private static synchronized void rebuildParts(long targetRevision) {
+        if (targetRevision == partsRevision) return;
+        Map<String, Part> next = new LinkedHashMap<>();
+        for (com.example.akaishi.forbidden.wand.WandPartCatalog.Entry entry
+                : com.example.akaishi.forbidden.wand.WandPartCatalog.all().values()) {
+            add(next, entry.id(), entry.kind().name().toLowerCase(Locale.ROOT), entry.sourceId(), entry.inkId(), "", "",
+                    entry.values(), "材料部件 v2：数值由 WandPartCatalog 给出，无额外行为");
+        }
+        parts = Collections.unmodifiableMap(next);
+        partsRevision = targetRevision;
+    }
+
+    private static void add(Map<String, Part> target, String path, String kind, String source, String ink, String scope,
                             String flags, String values, String behavior) {
         Map<Stat, ExactValue> parsed = new EnumMap<>(Stat.class);
         for (String entry : values.split(";")) {
@@ -57,7 +77,7 @@ public final class ReworkPartCatalog {
         if (!flags.isEmpty()) for (String flag : flags.split(",")) parsedFlags.add(Flag.valueOf(flag));
         Part part = new Part("forbidden_hex:" + path, Kind.valueOf(kind.toUpperCase(Locale.ROOT)),
                 source, ink, scope, parsedFlags, parsed, behavior);
-        if (PARTS.putIfAbsent(part.id(), part) != null) throw new IllegalStateException("Duplicate part " + path);
+        if (target.putIfAbsent(part.id(), part) != null) throw new IllegalStateException("Duplicate part " + path);
     }
     private static void ink(String id, String label, String cost, String cooldown, String contract) {
         if (INKS.putIfAbsent(id, new Ink(id, label, ExactValue.decimal(cost), ExactValue.decimal(cooldown), contract)) != null)
@@ -66,14 +86,14 @@ public final class ReworkPartCatalog {
     public static Part requirePart(String registeredId) {
         if (registeredId == null) throw new IllegalArgumentException("Missing part ID");
         String canonical = registeredId.contains(":") ? registeredId : "forbidden_hex:" + registeredId;
-        Part part = PARTS.get(canonical);
+        Part part = currentParts().get(canonical);
         if (part == null) throw new IllegalArgumentException("Unknown registered v3.2 part " + registeredId);
         return part;
     }
 
     public static String tipInk(String registeredId) {
         if (registeredId==null) return "";
-        var part=PARTS.get(registeredId.contains(":")?registeredId:"forbidden_hex:"+registeredId);
+        var part=currentParts().get(registeredId.contains(":")?registeredId:"forbidden_hex:"+registeredId);
         return part!=null && part.kind()==Kind.TIP?part.inkId():"";
     }
     public static Ink requireInk(String semanticInkId) {
@@ -81,8 +101,8 @@ public final class ReworkPartCatalog {
         if (ink == null) throw new IllegalArgumentException("Unknown semantic v3.2 ink " + semanticInkId);
         return ink;
     }
-    public static Collection<Part> allParts() { return Collections.unmodifiableCollection(PARTS.values()); }
+    public static Collection<Part> allParts() { return currentParts().values(); }
     public static Collection<Ink> allInks() { return Collections.unmodifiableCollection(INKS.values()); }
-    public static List<Part> parts(Kind kind) { return PARTS.values().stream().filter(p -> p.kind() == kind).toList(); }
+    public static List<Part> parts(Kind kind) { return currentParts().values().stream().filter(p -> p.kind() == kind).toList(); }
 }
 

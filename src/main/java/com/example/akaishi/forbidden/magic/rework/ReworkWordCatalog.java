@@ -1,6 +1,8 @@
 package com.example.akaishi.forbidden.magic.rework;
 
 import java.util.*;
+import com.example.akaishi.forbidden.engine.ReloadableEngineRegistry;
+import com.example.akaishi.forbidden.engine.ReloadableEngineTable;
 import com.example.akaishi.forbidden.engine.StartupTable;
 import com.example.akaishi.forbidden.magic.rework.ReworkFxDescriptor.Anchor;
 import com.example.akaishi.forbidden.magic.rework.ReworkFxDescriptor.Audience;
@@ -22,7 +24,7 @@ public final class ReworkWordCatalog {
             String defaultDelivery, int unlockTier, String explanation) {
         public boolean effect() { return category == Category.EFFECT; }
         /** 该词的全部附属属性，与本条定义写在同一处。 */
-        public Traits traits() { return TRAITS.get(id); }
+        public Traits traits() { return TABLE.get().traits().get(id); }
         public boolean has(Role role) { return traits().roles().contains(role); }
         public WordKey key() { return WordKey.of(label); }
     }
@@ -140,16 +142,56 @@ public final class ReworkWordCatalog {
         public Traits { deliveries = Set.copyOf(deliveries); roles = Set.copyOf(roles); }
     }
     private record Entry(Word word, Traits traits) {}
+    private record Catalog(Map<String, Word> words, Map<String, Word> labels, Map<String, Traits> traits) {}
 
-    private static final Map<String, Traits> TRAITS = new LinkedHashMap<>();
-    private static final Map<String, Word> WORDS = new LinkedHashMap<>();
-    private static final Map<String, Word> LABELS = new LinkedHashMap<>();
-    static {
-        for (Entry entry : StartupTable.load("rework_words.json", 66, ReworkWordCatalog::decode)) {
-            add(entry.word(), entry.traits());
-        }
-    }
+    private static volatile List<String> builtinOrder;
+    private static volatile Map<String, Category> builtinCategories;
+
+    private static final ReloadableEngineTable<Catalog> TABLE = ReloadableEngineRegistry.register(
+            "rework_words", "rework_words.json",
+            ReloadableEngineTable.SyncMode.SERVER_AND_CLIENT, false,
+            (bytes, strict) -> buildCatalog(StartupTable.parse("rework_words.json", bytes,
+                    66, ReworkWordCatalog::decode), strict),
+            c -> c.words().size(), null);
+
     private ReworkWordCatalog() {}
+
+    private static Catalog buildCatalog(List<Entry> entries, boolean strict) {
+        Map<String, Word> words = new LinkedHashMap<>();
+        Map<String, Word> labels = new LinkedHashMap<>();
+        Map<String, Traits> traits = new LinkedHashMap<>();
+        for (Entry entry : entries) {
+            Word word = entry.word();
+            if (words.putIfAbsent(word.id(), word) != null || labels.putIfAbsent(word.label(), word) != null) {
+                throw new IllegalArgumentException("duplicate rework word " + word.id());
+            }
+            traits.put(word.id(), Objects.requireNonNull(entry.traits()));
+        }
+        Catalog catalog = new Catalog(
+                Collections.unmodifiableMap(words),
+                Collections.unmodifiableMap(labels),
+                Collections.unmodifiableMap(traits));
+        validateCatalog(catalog);
+        List<String> order = List.copyOf(words.keySet());
+        if (strict) {
+            builtinOrder = order;
+            Map<String, Category> cats = new LinkedHashMap<>();
+            for (Word w : words.values()) cats.put(w.id(), w.category());
+            builtinCategories = Map.copyOf(cats);
+        } else {
+            if (builtinOrder != null && !order.equals(builtinOrder)) {
+                throw new IllegalArgumentException("rework_words.json override must keep exact 66 built-in word IDs and order");
+            }
+            if (builtinCategories != null) {
+                for (Word w : words.values()) {
+                    if (builtinCategories.get(w.id()) != w.category()) {
+                        throw new IllegalArgumentException("rework_words.json override changed category for " + w.id());
+                    }
+                }
+            }
+        }
+        return catalog;
+    }
     private static Entry decode(StartupTable.Row row) {
         String id = row.location("id").toString();
         String label = row.text("label");
@@ -188,36 +230,42 @@ public final class ReworkWordCatalog {
                         durationTicks, defaultDelivery, unlockTier, explanation),
                 new Traits(anchor, trigger, audience, layer, deliveries, minimumCooldown, roles));
     }
-    private static void add(Word word, Traits traits) {
-        if (WORDS.putIfAbsent(word.id(), word) != null || LABELS.putIfAbsent(word.label(), word) != null)
-            throw new IllegalStateException("duplicate rework word " + word.id());
-        TRAITS.put(word.id(), Objects.requireNonNull(traits));
-    }
     /** 带某分组的全部中文词名。 */
     public static Set<String> labels(Role role) {
+        Catalog catalog = TABLE.get();
         Set<String> labels = new LinkedHashSet<>();
-        for (Word word : WORDS.values()) if (word.has(role)) labels.add(word.label());
+        for (Word word : catalog.words().values()) {
+            Traits traits = catalog.traits().get(word.id());
+            if (traits != null && traits.roles().contains(role)) labels.add(word.label());
+        }
         return Collections.unmodifiableSet(labels);
     }
-    public static Word byId(String id) { return WORDS.get(id); }
-    public static Word byLabel(String label) { return LABELS.get(label); }
-    public static Collection<Word> all() { return Collections.unmodifiableCollection(WORDS.values()); }
+    public static Word byId(String id) { return TABLE.get().words().get(id); }
+    public static Word byLabel(String label) { return TABLE.get().labels().get(label); }
+    public static Collection<Word> all() { return TABLE.get().words().values(); }
     public static void check() {
-        if (WORDS.size() != 66) throw new IllegalStateException("expected 66 rework words");
+        validateCatalog(TABLE.get());
+    }
+
+    private static void validateCatalog(Catalog catalog) {
+        Map<String, Word> words = catalog.words();
+        Map<String, Word> labels = catalog.labels();
+        Map<String, Traits> traitsMap = catalog.traits();
+        if (words.size() != 66) throw new IllegalStateException("expected 66 rework words");
         int[] expected = {23, 6, 12, 7, 15, 3};
         for (Category category : Category.values()) {
-            long count = all().stream().filter(w -> w.category() == category).count();
+            long count = words.values().stream().filter(w -> w.category() == category).count();
             if (count != expected[category.ordinal()]) throw new IllegalStateException("category count " + category);
         }
         if (WordKey.values().length != 66) throw new IllegalStateException("WordKey count");
         for (WordKey key : WordKey.values()) {
-            Word word = key.word();
+            Word word = labels.get(key.label());
             if (word == null || !word.id().equals("forbidden_hex:word_" + key.name().toLowerCase(Locale.ROOT)))
                 throw new IllegalStateException("WordKey mismatch " + key);
         }
-        for (Word word : all()) {
+        for (Word word : words.values()) {
             if (word.key() == null) throw new IllegalStateException("word without WordKey " + word.id());
-            Traits traits = word.traits();
+            Traits traits = traitsMap.get(word.id());
             if (traits == null) throw new IllegalStateException("missing traits " + word.id());
             if (word.effect() && (traits.deliveries().isEmpty() || traits.minimumCooldownTicks() <= 0))
                 throw new IllegalStateException("effect traits incomplete " + word.id());
@@ -226,17 +274,22 @@ public final class ReworkWordCatalog {
             if (word.category() == Category.TARGET && (word.cost() != 0 || !word.defaultDelivery().isEmpty()))
                 throw new IllegalStateException("target word carries a price or delivery " + word.id());
         }
-        for (MainDelivery d : MainDelivery.values())
-            if (d.word() != null && d.word().word().category() != Category.DELIVERY)
-                throw new IllegalStateException("MainDelivery bound to non-delivery word " + d.name());
-        for (Word word : all()) {
+        for (MainDelivery d : MainDelivery.values()) {
+            if (d.word() != null) {
+                Word bound = labels.get(d.word().label());
+                if (bound == null || bound.category() != Category.DELIVERY)
+                    throw new IllegalStateException("MainDelivery bound to non-delivery word " + d.name());
+            }
+        }
+        for (Word word : words.values()) {
             if (word.category() == Category.DELIVERY && MainDelivery.of(word.key()) == null)
                 throw new IllegalStateException("delivery word without MainDelivery " + word.id());
             if (!word.effect()) continue;
             MainDelivery d = MainDelivery.of(word.defaultDelivery());
             if (d == null || d == MainDelivery.NONE || d == MainDelivery.SHIFT_DECOY)
                 throw new IllegalStateException("default delivery " + word.id());
-            for (String support : word.traits().deliveries()) {
+            Traits traits = traitsMap.get(word.id());
+            for (String support : traits.deliveries()) {
                 MainDelivery x = MainDelivery.of(support);
                 if (x == null || x == MainDelivery.NONE || x == MainDelivery.SHIFT_DECOY)
                     throw new IllegalStateException("supported delivery " + word.id() + " " + support);

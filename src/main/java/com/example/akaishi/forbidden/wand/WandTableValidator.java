@@ -25,24 +25,53 @@ public final class WandTableValidator {
     private WandTableValidator() {
     }
 
-    public static List<String> inspect() {
+    /** 候选快照事务校验（无静态回环，供 {@link WandPartCatalog} 在热重载提交前原子拦错）。 */
+    static List<String> validateCandidate(Map<String, WandPartCatalog.Entry> entries,
+                                          Map<String, WandPartDef> tips,
+                                          Map<String, WandPartDef> handles,
+                                          Map<String, WandPartDef> cores) {
         List<String> failures = new ArrayList<>();
-        validate("tip", WandTipTable.all().values(), failures);
-        validate("handle", WandHandleTable.all().values(), failures);
-        validate("core", WandCoreTable.all().values(), failures);
-        if (WandTipTable.size() != TIPS || WandHandleTable.size() != HANDLES || WandCoreTable.size() != CORES)
+        validate("tip", tips.values(), failures);
+        validate("handle", handles.values(), failures);
+        validate("core", cores.values(), failures);
+        if (tips.size() != TIPS || handles.size() != HANDLES || cores.size() != CORES) {
             failures.add("expected " + TIPS + "/" + HANDLES + "/" + CORES + " tables, got "
-                    + WandTipTable.size() + "/" + WandHandleTable.size() + "/" + WandCoreTable.size());
-        validateCatalog(failures);
-        validateResources(failures);
+                    + tips.size() + "/" + handles.size() + "/" + cores.size());
+            return failures;
+        }
+        Set<String> actual = new HashSet<>(tips.keySet());
+        actual.addAll(handles.keySet());
+        actual.addAll(cores.keySet());
+        if (!actual.equals(entries.keySet())) {
+            failures.add("runtime tables do not match WandPartCatalog");
+        }
+        for (WandPartCatalog.Entry entry : entries.values()) {
+            boolean modMaterial = !entry.materialItem().startsWith("minecraft:");
+            if (modMaterial && !entry.activated() && !entries.containsKey(entry.id() + "_active"))
+                failures.add("missing activated sibling " + entry.id());
+            if (entry.activated() && (!modMaterial || !entry.id().endsWith("_active")))
+                failures.add("activated part must come from a mod material " + entry.id());
+            if (!entry.inkId().isEmpty() && !MagicInkTable.order().contains(entry.inkId()))
+                failures.add("unknown ink " + entry.id() + ":" + entry.inkId());
+            for (var kv : entry.valueMap().entrySet()) {
+                try {
+                    ReworkPartCatalog.Stat.valueOf(kv.getKey());
+                    com.example.akaishi.forbidden.magic.rework.ExactValue.decimal(kv.getValue());
+                } catch (RuntimeException invalid) {
+                    failures.add("invalid rework stat " + entry.id() + ":" + kv.getKey() + "=" + kv.getValue());
+                }
+            }
+        }
+        validateResources(tips, handles, cores, failures);
         return failures;
     }
 
-    private static void validateCatalog(List<String> failures) {
+    public static List<String> inspect() {
+        List<String> failures = validateCandidate(WandPartCatalog.all(),
+                WandTipTable.all(), WandHandleTable.all(), WandCoreTable.all());
         Set<String> actual = new HashSet<>(WandTipTable.all().keySet());
         actual.addAll(WandHandleTable.all().keySet());
         actual.addAll(WandCoreTable.all().keySet());
-        if (!actual.equals(WandPartCatalog.all().keySet())) failures.add("runtime tables do not match WandPartCatalog");
         Set<String> reworkIds = new HashSet<>();
         for (var part : ReworkPartCatalog.allParts()) {
             String path = part.id().substring("forbidden_hex:".length());
@@ -52,22 +81,15 @@ public final class WandTableValidator {
                 failures.add("rework part kind/ID does not match catalog " + part.id());
         }
         if (!actual.equals(reworkIds)) failures.add("rework part IDs do not match catalog");
-        for (WandPartCatalog.Entry entry : WandPartCatalog.all().values()) {
-            boolean modMaterial = !entry.materialItem().startsWith("minecraft:");
-            if (modMaterial && !entry.activated() && WandPartCatalog.get(entry.id() + "_active") == null)
-                failures.add("missing activated sibling " + entry.id());
-            if (entry.activated() && (!modMaterial || !entry.id().endsWith("_active")))
-                failures.add("activated part must come from a mod material " + entry.id());
-            if (!entry.inkId().isEmpty() && !MagicInkTable.order().contains(entry.inkId()))
-                failures.add("unknown ink " + entry.id() + ":" + entry.inkId());
-        }
+        return failures;
     }
 
-    private static void validateResources(List<String> failures) {
-        for (WandPartDef handle : WandHandleTable.all().values())
-            for (WandPartDef core : WandCoreTable.all().values())
+    private static void validateResources(Map<String, WandPartDef> tips, Map<String, WandPartDef> handles,
+                                          Map<String, WandPartDef> cores, List<String> failures) {
+        for (WandPartDef handle : handles.values())
+            for (WandPartDef core : cores.values())
                 for (MagicSource source : MagicSource.values()) {
-                    for (WandPartDef tip : List.of(first(WandTipTable.all()), last(WandTipTable.all()))) {
+                    for (WandPartDef tip : List.of(first(tips), last(tips))) {
                         List<WandPartDef> parts = List.of(tip, handle, core);
                         float cap = WandModifiers.extraPoolCapacity(parts, 1000, source);
                         float highLevel = WandModifiers.extraPoolCapacity(parts, 2000, source);

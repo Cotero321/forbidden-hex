@@ -621,8 +621,8 @@ public final class ServerLifecycleSelfTest {
 
     private static void verifyReloadableEngineTables(Path classesRoot) throws IOException {
         ReloadableEngineRegistry.ensureAllRegistered();
-        check(ReloadableEngineRegistry.all().size() == 5,
-                "Expected 5 Batch R1 reloadable engine tables, found " + ReloadableEngineRegistry.all().size());
+        check(ReloadableEngineRegistry.all().size() == 11,
+                "Expected 11 reloadable engine tables (5 open + 6 fixed-key), found " + ReloadableEngineRegistry.all().size());
         check(ReloadableEngineRegistry.overriddenCount() == 0 && ReloadableEngineRegistry.syncedCount() == 0,
                 "All reloadable tables must start at BUILTIN baseline");
 
@@ -657,7 +657,7 @@ public final class ServerLifecycleSelfTest {
                 "remnant_trades.json", customTrades.getBytes(java.nio.charset.StandardCharsets.UTF_8),
                 "sanity_cog_curve.json", customCurve.getBytes(java.nio.charset.StandardCharsets.UTF_8),
                 "sanity_food.json", customFood.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
-        check(reload1.total() == 5 && reload1.overridden() == 3 && reload1.builtin() == 2 && reload1.failed() == 0,
+        check(reload1.total() == 11 && reload1.overridden() == 3 && reload1.builtin() == 8 && reload1.failed() == 0,
                 "Unexpected datapack reload summary: " + reload1);
         check(RemnantTrades.loadSpecs().size() == 1 && RemnantTrades.loadSpecs().get(0).inputCount() == 9,
                 "RemnantTrades datapack override did not take effect");
@@ -712,6 +712,65 @@ public final class ServerLifecycleSelfTest {
                 && SanityCogCurve.tierCount() == 5 && SanityBuiltinFood.loadProfiles().size() == 6
                 && ReloadableEngineRegistry.overriddenCount() == 0,
                 "Empty sync frame did not keep all tables at BUILTIN");
+
+        // 5b) Batch R2 fixed-key balance tables: valid overrides + derived cache refresh + strict key/validator rejection
+        String ancientJson = new String(StartupTable.readBuiltinBytes("ancient_spells.json"), java.nio.charset.StandardCharsets.UTF_8);
+        String patchedAncient = ancientJson.replaceFirst("\"price\": 95,", "\"price\": 123,");
+        check(!patchedAncient.equals(ancientJson), "ancient_spells patch marker missing");
+        String wandJson = new String(StartupTable.readBuiltinBytes("wand_parts.json"), java.nio.charset.StandardCharsets.UTF_8);
+        String patchedWand = wandJson.replaceFirst("\"SPELL_POWER\": 0.016,", "\"SPELL_POWER\": 0.025,");
+        check(!patchedWand.equals(wandJson), "wand_parts patch marker missing");
+        String wordsJson = new String(StartupTable.readBuiltinBytes("rework_words.json"), java.nio.charset.StandardCharsets.UTF_8);
+        String patchedWords = wordsJson.replaceFirst("\"cost\": 80,", "\"cost\": 96,");
+        check(!patchedWords.equals(wordsJson), "rework_words patch marker missing");
+        String armorJson = new String(StartupTable.readBuiltinBytes("armor_materials.json"), java.nio.charset.StandardCharsets.UTF_8);
+        String patchedArmor = armorJson.replace("\"armor\": 3, \"toughness\": 1", "\"armor\": 4.5, \"toughness\": 1.5");
+        check(!patchedArmor.equals(armorJson), "armor_materials patch marker missing");
+
+        var reloadR2 = ReloadableEngineRegistry.reloadFromBytes(Map.of(
+                "ancient_spells.json", patchedAncient.getBytes(java.nio.charset.StandardCharsets.UTF_8),
+                "wand_parts.json", patchedWand.getBytes(java.nio.charset.StandardCharsets.UTF_8),
+                "rework_words.json", patchedWords.getBytes(java.nio.charset.StandardCharsets.UTF_8),
+                "armor_materials.json", patchedArmor.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+        check(reloadR2.overridden() == 4 && reloadR2.failed() == 0, "Batch R2 reload summary mismatch: " + reloadR2);
+        check(AncientSpell.UNDEAD_BANE.price() == 123, "AncientSpell hot reload did not apply");
+        check(ArmorMaterialStats.forId("starfallen_iron", false).armor() == 4.5, "ArmorMaterialStats hot reload did not apply");
+        check(ReworkWordCatalog.byLabel("击").cost() == 96, "ReworkWordCatalog hot reload did not apply");
+        check(WandTableValidator.inspect().isEmpty(), "WandTableValidator failed after wand_parts hot reload");
+        check(Math.abs(com.example.akaishi.forbidden.wand.WandTipTable.get("forbidden_hex_wand_tip_copper")
+                .mod(com.example.akaishi.forbidden.wand.WandMod.SPELL_POWER) - 0.025f) < 1e-6f,
+                "WandTipTable did not reflect wand_parts hot reload");
+        check(com.example.akaishi.forbidden.magic.rework.ReworkPartCatalog.requirePart("forbidden_hex_wand_tip_copper")
+                .value(com.example.akaishi.forbidden.magic.rework.ReworkPartCatalog.Stat.SPELL_POWER)
+                .equals(com.example.akaishi.forbidden.magic.rework.ExactValue.decimal("0.025")),
+                "ReworkPartCatalog did not refresh after wand_parts hot reload");
+
+        // Sync all 4 Batch R2 overrides to client and verify round-trip
+        byte[] r2Sync = ReloadableEngineRegistry.encodeSyncPayload();
+        EngineTableSync.clearServerState();
+        check(AncientSpell.UNDEAD_BANE.price() == 95 && ArmorMaterialStats.forId("starfallen_iron", false).armor() == 3.0
+                && ReworkWordCatalog.byLabel("击").cost() == 80, "Batch R2 resetToBuiltin mismatch");
+        check(ReloadableEngineRegistry.applySyncPayload(r2Sync) == 4 && AncientSpell.UNDEAD_BANE.price() == 123
+                && ArmorMaterialStats.forId("starfallen_iron", false).armor() == 4.5
+                && ReworkWordCatalog.byLabel("击").cost() == 96, "Batch R2 S2C sync round-trip mismatch");
+
+        // Reject fixed-key violations: unknown ink in ancient_spells, out-of-range SPELL_POWER in wand_parts, renamed ID in armor_materials
+        String badAncientInk = ancientJson.replaceFirst("\"ink\": \"yao\",", "\"ink\": \"nonexistent_ink\",");
+        String badWandPower = wandJson.replaceFirst("\"SPELL_POWER\": 0.016,", "\"SPELL_POWER\": 0.99,");
+        String badArmorKey = armorJson.replace("\"starfallen_iron\"", "\"renamed_iron\"");
+        var reloadR2Bad = ReloadableEngineRegistry.reloadFromBytes(Map.of(
+                "ancient_spells.json", badAncientInk.getBytes(java.nio.charset.StandardCharsets.UTF_8),
+                "wand_parts.json", badWandPower.getBytes(java.nio.charset.StandardCharsets.UTF_8),
+                "armor_materials.json", badArmorKey.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+        check(reloadR2Bad.failed() == 3 && AncientSpell.UNDEAD_BANE.price() == 123
+                && ArmorMaterialStats.forId("starfallen_iron", false).armor() == 4.5,
+                "Invalid Batch R2 fixed-key overrides must be rejected without mutating active snapshots: " + reloadR2Bad);
+
+        EngineTableSync.clearClientState();
+        check(AncientSpell.UNDEAD_BANE.price() == 95 && ArmorMaterialStats.forId("starfallen_iron", false).armor() == 3.0
+                && ReworkWordCatalog.byLabel("击").cost() == 80 && WandTableValidator.inspect().isEmpty()
+                && ReloadableEngineRegistry.overriddenCount() == 0,
+                "Final Batch R2 clearClientState did not restore exact builtin baseline");
         EngineDiagnostics.clearServerState();
 
         // 6) ASM wiring verification for EngineTableSync & EngineTableReloadListener

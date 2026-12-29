@@ -1,6 +1,8 @@
 package com.example.akaishi.forbidden.familiar.core;
 
 import com.example.akaishi.AkaishiMod;
+import com.example.akaishi.forbidden.engine.ReloadableEngineRegistry;
+import com.example.akaishi.forbidden.engine.ReloadableEngineTable;
 import com.example.akaishi.forbidden.engine.StartupTable;
 import dev.architectury.registry.registries.RegistrarManager;
 import dev.architectury.registry.registries.RegistrySupplier;
@@ -44,15 +46,23 @@ public enum FamiliarBookSkill {
 
     private static final Map<String, FamiliarBookSkill> BY_ID = Arrays.stream(values())
             .collect(Collectors.toUnmodifiableMap(FamiliarBookSkill::id, Function.identity()));
-    private static final Map<FamiliarBookSkill, Spec> SPECS = loadSpecs();
+    private static final ReloadableEngineTable<Map<FamiliarBookSkill, Spec>> TABLE = ReloadableEngineRegistry.register(
+            "familiar_skills", "familiar_skills.json",
+            ReloadableEngineTable.SyncMode.SERVER_AND_CLIENT, false,
+            (bytes, strict) -> buildSpecs(StartupTable.parse("familiar_skills.json", bytes,
+                    values().length, FamiliarBookSkill::decode)),
+            Map::size, null);
 
     private final String id = name().toLowerCase(Locale.ROOT);
     private RegistrySupplier<Item> book;
 
-    private static Map<FamiliarBookSkill, Spec> loadSpecs() {
+    private static Map<FamiliarBookSkill, Spec> buildSpecs(List<Spec> specs) {
         EnumMap<FamiliarBookSkill, Spec> map = new EnumMap<>(FamiliarBookSkill.class);
-        for (Spec spec : StartupTable.load("familiar_skills.json", values().length, FamiliarBookSkill::decode)) {
+        for (Spec spec : specs) {
             map.put(spec.skill(), spec);
+        }
+        if (map.size() != values().length) {
+            throw new IllegalArgumentException("familiar_skills.json must define all " + values().length + " skills");
         }
         return Map.copyOf(map);
     }
@@ -66,21 +76,21 @@ public enum FamiliarBookSkill {
     }
 
     public String id() { return id; }
-    public int rank() { return SPECS.get(this).rank(); }
+    public int rank() { return TABLE.get().get(this).rank(); }
     public int minLevel() { return (rank() - 1) * 3; }
-    public int cost() { return SPECS.get(this).cost(); }
-    public int cooldownTicks() { return SPECS.get(this).cooldownSeconds() * 20; }
+    public int cost() { return TABLE.get().get(this).cost(); }
+    public int cooldownTicks() { return TABLE.get().get(this).cooldownSeconds() * 20; }
     public Item item() { return book.get(); }
     public boolean craftable() { return ordinal() % 8 < 6; }
     public int group() { return ordinal() / 8; }
 
     public boolean supports(FamiliarTemplateId template) {
-        Form form = SPECS.get(this).form();
+        Form form = TABLE.get().get(this).form();
         return template != null && template.isConfigured() && (form == Form.ANY || form.templates.contains(template));
     }
 
     public boolean supports(FamiliarTemplateId template, int traits) {
-        int requiredTraits = SPECS.get(this).requiredTraits();
+        int requiredTraits = TABLE.get().get(this).requiredTraits();
         return supports(template) && (traits & requiredTraits) == requiredTraits;
     }
 
@@ -98,7 +108,7 @@ public enum FamiliarBookSkill {
                             lines.add(Component.translatable(base + "requirements", skill.rank(), skill.minLevel(),
                                     Component.translatable(base + "form." + skill.id)).withStyle(ChatFormatting.GOLD));
                             lines.add(Component.translatable(base + "source." + skill.id).withStyle(ChatFormatting.GRAY));
-                            lines.add(Component.translatable(base + "cost", skill.cost(), SPECS.get(skill).cooldownSeconds()).withStyle(ChatFormatting.DARK_AQUA));
+                            lines.add(Component.translatable(base + "cost", skill.cost(), TABLE.get().get(skill).cooldownSeconds()).withStyle(ChatFormatting.DARK_AQUA));
                         }
                     });
         }

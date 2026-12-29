@@ -1,5 +1,7 @@
 package com.example.akaishi.forbidden.armor;
 
+import com.example.akaishi.forbidden.engine.ReloadableEngineRegistry;
+import com.example.akaishi.forbidden.engine.ReloadableEngineTable;
 import com.example.akaishi.forbidden.engine.StartupTable;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -35,19 +37,32 @@ public final class ArmorMaterialStats {
     private static final double NEGATIVE_DURATION_PER_POINT = 0.008D;
 
     private static final int EXPECTED_MATERIALS = 24;
-    private static final Map<String, Profile> MATERIALS;
-    private static final Set<String> METAL_IDS;
+    private static volatile Set<String> builtinIds;
 
-    static {
-        var entries = StartupTable.load("armor_materials.json", EXPECTED_MATERIALS, ArmorMaterialStats::decode);
+    private record Snapshot(Map<String, Profile> materials, Set<String> metalIds) {}
+
+    private static final ReloadableEngineTable<Snapshot> TABLE = ReloadableEngineRegistry.register(
+            "armor_materials", "armor_materials.json",
+            ReloadableEngineTable.SyncMode.SERVER_AND_CLIENT, false,
+            (bytes, strict) -> buildSnapshot(StartupTable.parse("armor_materials.json", bytes,
+                    EXPECTED_MATERIALS, ArmorMaterialStats::decode), strict),
+            snap -> snap.materials().size(), null);
+
+    private static Snapshot buildSnapshot(java.util.List<Entry> entries, boolean strict) {
         Map<String, Profile> materials = new LinkedHashMap<>();
         Set<String> metals = new LinkedHashSet<>();
         for (var entry : entries) {
             materials.put(entry.id(), new Profile(entry.normal(), entry.activated()));
             if (entry.metal()) metals.add(entry.id());
         }
-        MATERIALS = Collections.unmodifiableMap(materials);
-        METAL_IDS = Set.copyOf(metals);
+        Set<String> idSet = Set.copyOf(materials.keySet());
+        if (strict) {
+            builtinIds = idSet;
+        } else if (builtinIds != null && !idSet.equals(builtinIds)) {
+            throw new IllegalArgumentException("armor_materials.json override must keep exact "
+                    + EXPECTED_MATERIALS + " built-in material IDs");
+        }
+        return new Snapshot(Collections.unmodifiableMap(materials), Set.copyOf(metals));
     }
 
     private record Entry(String id, boolean metal, Budget normal, Budget activated) { }
@@ -81,9 +96,9 @@ public final class ArmorMaterialStats {
                 fields.optionalNonNegativeDouble("negative_duration_shortening", 0));
     }
 
-    public static int materialCount() { return MATERIALS.size(); }
+    public static int materialCount() { return TABLE.get().materials().size(); }
 
-    public static int metalCount() { return METAL_IDS.size(); }
+    public static int metalCount() { return TABLE.get().metalIds().size(); }
 
     private ArmorMaterialStats() { }
 
@@ -105,6 +120,7 @@ public final class ArmorMaterialStats {
             return Computed.from(style, part, recipe == null ? total : recipe.contribution(components));
         }
         if (tag.contains(ForgedArmorItem.COMPONENTS, CompoundTag.TAG_LIST) && !components.isEmpty()) {
+            Set<String> metalIds = TABLE.get().metalIds();
             int secondaryLimit = tag.getInt(ForgedArmorItem.DATA_VERSION) >= ForgedArmorItem.SPLIT_METAL_VERSION
                     ? style.secondaryMetals() : 0;
             boolean hasBackPlate = style == ArmorStyle.HEAVY && part == ArmorPart.CHEST
@@ -132,9 +148,9 @@ public final class ArmorMaterialStats {
                 if (type.equals(ForgedArmorItem.BACK_PLATE_COMPONENT)
                         && (!material.equals(tag.getString(ForgedArmorItem.BACK_PLATE_METAL))
                         || activated != tag.getBoolean(ForgedArmorItem.BACK_PLATE_ACTIVATED)
-                        || !METAL_IDS.contains(normalizeId(material)))) continue;
+                        || !metalIds.contains(normalizeId(material)))) continue;
                 if (type.equals(ForgedArmorItem.SECONDARY_METAL_COMPONENT)
-                        && !METAL_IDS.contains(normalizeId(material))) continue;
+                        && !metalIds.contains(normalizeId(material))) continue;
                 String firstMaterial = materialByType.putIfAbsent(type, material);
                 Boolean firstActivated = activationByType.putIfAbsent(type, activated);
                 if ((firstMaterial != null && !firstMaterial.equals(material))
@@ -157,17 +173,18 @@ public final class ArmorMaterialStats {
 
     private static Budget forStack(String rawId, boolean activated) {
         String id = normalizeId(rawId);
-        Profile profile = MATERIALS.get(id);
+        Snapshot snap = TABLE.get();
+        Profile profile = snap.materials().get(id);
         if (profile == null) return Budget.ZERO;
         if (activated && profile.activated() != null) return profile.activated();
-        if (activated && !METAL_IDS.contains(id)) return profile.normal().scale(1.25D);
+        if (activated && !snap.metalIds().contains(id)) return profile.normal().scale(1.25D);
         return profile.normal();
     }
 
     /** Exposed for data and GameTest checks without exposing the mutable table. */
     public static Budget forId(String rawId) {
         if (rawId == null || rawId.isBlank()) return Budget.ZERO;
-        Profile profile = MATERIALS.get(normalizeId(rawId));
+        Profile profile = TABLE.get().materials().get(normalizeId(rawId));
         return profile == null ? Budget.ZERO : profile.normal();
     }
 
