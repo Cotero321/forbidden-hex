@@ -1,0 +1,135 @@
+{
+  "schema_version": 1,
+  "entries": [
+    {
+      "id": "helmet",
+      "style": "HEAVY",
+      "equipment": "HELMET",
+      "requirements": [
+        { "slot": "MAIN", "part": "heavy_helm_shell", "count": 1, "role": "metal" },
+        { "slot": "SECONDARY", "part": "heavy_face_guard", "count": 1, "role": "secondary_metal" },
+        { "slot": "LINING", "part": "lining", "count": 1, "role": "leather" },
+        { "slot": "THREAD", "part": "heavy_thread_bundle", "count": 1, "role": "thread" }
+      ]
+    },
+    {
+      "id": "chest",
+      "style": "HEAVY",
+      "equipment": "CHEST",
+      "requirements": [
+        { "slot": "MAIN", "part": "heavy_chest_main", "count": 1, "role": "metal" },
+        { "slot": "MAIN_TWO", "part": "heavy_chest_main", "count": 1, "role": "back_plate" },
+        { "slot": "SECONDARY", "part": "heavy_chest_secondary", "count": 1, "role": "secondary_metal" },
+        { "slot": "LINING", "part": "lining", "count": 1, "role": "leather" },
+        { "slot": "THREAD", "part": "heavy_thread_bundle", "count": 1, "role": "thread" }
+      ]
+    },
+    {
+      "id": "heavy_legs",
+      "style": "HEAVY",
+      "equipment": "LEGS",
+      "requirements": [
+        { "slot": "MAIN", "part": "heavy_leg_plate", "count": 2, "role": "metal" },
+        { "slot": "SECONDARY", "part": "heavy_knee_guard", "count": 2, "role": "secondary_metal" },
+        { "slot": "LINING", "part": "lining", "count": 2, "role": "leather" },
+        { "slot": "THREAD", "part": "heavy_thread_bundle", "count": 1, "role": "thread" }
+      ]
+    },
+    {
+      "id": "heavy_boots",
+      "style": "HEAVY",
+      "equipment": "BOOTS",
+      "requirements": [
+        { "slot": "MAIN", "part": "heavy_boot_shell", "count": 2, "role": "metal" },
+        { "slot": "LINING", "part": "reinforced_sole", "count": 2, "role": "leather" },
+        { "slot": "THREAD", "part": "heavy_thread_bundle", "count": 1, "role": "thread" }
+      ]
+    },
+    {
+      "id": "light_helmet",
+      "style": "LIGHT",
+      "equipment": "HELMET",
+      "requirements": [
+        { "slot": "MAIN", "part": "light_cap", "count": 1, "role": "leather" },
+        { "slot": "SECONDARY", "part": "metal_fastener", "count": 1, "role": "metal" },
+        { "slot": "THREAD", "part": "stitch_bundle", "count": 1, "role": "thread" }
+      ]
+    },
+    {
+      "id": "light_chest",
+      "style": "LIGHT",
+      "equipment": "CHEST",
+      "requirements": [
+        { "slot": "MAIN", "part": "light_chest_plate", "count": 2, "role": "metal" },
+        { "slot": "SECONDARY", "part": "light_chest_weave", "count": 1, "role": "silk" },
+        { "slot": "LINING", "part": "lining", "count": 1, "role": "leather" },
+        { "slot": "THREAD", "part": "stitch_bundle", "count": 1, "role": "thread" }
+      ]
+    },
+    {
+      "id": "light_legs",
+      "style": "LIGHT",
+      "equipment": "LEGS",
+      "requirements": [
+        { "slot": "MAIN", "part": "light_leg_panel", "count": 2, "role": "silk" },
+        { "slot": "SECONDARY", "part": "light_knee_guard", "count": 2, "role": "metal" },
+        { "slot": "MAIN_TWO", "part": "metal_fastener", "count": 1, "role": "secondary_metal" },
+        { "slot": "THREAD", "part": "stitch_bundle", "count": 2, "role": "thread" }
+      ]
+    },
+    {
+      "id": "light_boots",
+      "style": "LIGHT",
+      "equipment": "BOOTS",
+      "requirements": [
+        { "slot": "MAIN", "part": "light_boot_upper", "count": 2, "role": "leather" },
+        { "slot": "SECONDARY", "part": "metal_fastener", "count": 2, "role": "metal" },
+        { "slot": "LINING", "part": "reinforced_sole", "count": 2, "role": "sole" },
+        { "slot": "THREAD", "part": "stitch_bundle", "count": 1, "role": "thread" }
+      ]
+    },
+    {
+      "id": "robe_helmet",
+      "style": "ROBE",
+      "equipment": "HELMET",
+      "requirements": [
+        { "slot": "MAIN", "part": "robe_hood_panel", "count": 1, "role": "silk" },
+        { "slot": "LINING", "part": "lining", "count": 1, "role": "leather" },
+        { "slot": "THREAD", "part": "stitch_bundle", "count": 1, "role": "thread" }
+      ]
+    },
+    {
+      "id": "robe_chest",
+      "style": "ROBE",
+      "equipment": "CHEST",
+      "requirements": [
+        { "slot": "MAIN", "part": "robe_body_panel", "count": 2, "role": "silk" },
+        { "slot": "SECONDARY", "part": "metal_fastener", "count": 1, "role": "metal" },
+        { "slot": "LINING", "part": "lining", "count": 1, "role": "leather" },
+        { "slot": "THREAD", "part": "stitch_bundle", "count": 1, "role": "thread" }
+      ]
+    },
+    {
+      "id": "robe_bottom",
+      "style": "ROBE",
+      "equipment": "ROBE_BOTTOM",
+      "requirements": [
+        { "slot": "MAIN", "part": "robe_hem_panel", "count": 2, "role": "silk" },
+        { "slot": "SECONDARY", "part": "metal_fastener", "count": 1, "role": "metal" },
+        { "slot": "LINING", "part": "lining", "count": 2, "role": "leather" },
+        { "slot": "THREAD", "part": "stitch_bundle", "count": 2, "role": "thread" }
+      ]
+    },
+    {
+      "id": "robe_boots",
+      "style": "ROBE",
+      "equipment": "BOOTS",
+      "requirements": [
+        { "slot": "MAIN", "part": "robe_boot_upper", "count": 2, "role": "silk" },
+        { "slot": "SECONDARY", "part": "metal_fastener", "count": 2, "role": "metal" },
+        { "slot": "LINING", "part": "reinforced_sole", "count": 2, "role": "leather" },
+        { "slot": "THREAD", "part": "stitch_bundle", "count": 1, "role": "thread" }
+      ]
+    }
+  ]
+}

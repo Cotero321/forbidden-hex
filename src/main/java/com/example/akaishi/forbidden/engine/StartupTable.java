@@ -169,6 +169,7 @@ public final class StartupTable {
     public static final class Row {
         private final Map<String, Cell> cells = new HashMap<>();
         private final Map<String, Fields> objects = new HashMap<>();
+        private final Map<String, List<Fields>> arrays = new HashMap<>();
         private final String path;
         private final String id;
 
@@ -177,13 +178,27 @@ public final class StartupTable {
             in.beginObject();
             while (in.hasNext()) {
                 String key = in.nextName();
-                if (cells.containsKey(key) || objects.containsKey(key)) throw invalid(key, "duplicate field");
+                if (cells.containsKey(key) || objects.containsKey(key) || arrays.containsKey(key)) {
+                    throw invalid(key, "duplicate field");
+                }
                 JsonToken type = in.peek();
                 switch (type) {
                     case STRING, NUMBER -> cells.put(key, new Cell(type, in.nextString()));
                     case BOOLEAN -> cells.put(key, new Cell(type, Boolean.toString(in.nextBoolean())));
                     case BEGIN_OBJECT -> objects.put(key, new Fields(in, null));
-                    default -> throw invalid(key, "expected scalar or flat object");
+                    case BEGIN_ARRAY -> {
+                        List<Fields> list = new ArrayList<>();
+                        in.beginArray();
+                        while (in.hasNext()) {
+                            if (in.peek() != JsonToken.BEGIN_OBJECT) {
+                                throw invalid(key, "expected array of flat objects");
+                            }
+                            list.add(new Fields(in, null));
+                        }
+                        in.endArray();
+                        arrays.put(key, List.copyOf(list));
+                    }
+                    default -> throw invalid(key, "expected scalar, flat object, or array of flat objects");
                 }
             }
             in.endObject();
@@ -191,7 +206,9 @@ public final class StartupTable {
         }
 
         public String id() { return id; }
-        public boolean has(String field) { return cells.containsKey(field) || objects.containsKey(field); }
+        public boolean has(String field) {
+            return cells.containsKey(field) || objects.containsKey(field) || arrays.containsKey(field);
+        }
 
         public IllegalArgumentException invalid(String field, String reason) {
             return new IllegalArgumentException(path + "." + field + (id == null ? "" : " [" + id + "]") + ": " + reason);
@@ -267,9 +284,21 @@ public final class StartupTable {
             return object(field, decode);
         }
 
+        public <T> List<T> objects(String field, Function<Fields, T> decode) {
+            List<Fields> items = arrays.remove(field);
+            if (items == null) throw invalid(field, "expected array of objects");
+            List<T> result = new ArrayList<>(items.size());
+            for (Fields sub : items) {
+                result.add(decode.apply(sub));
+                sub.verifyConsumed();
+            }
+            return List.copyOf(result);
+        }
+
         private void verifyConsumed() {
             if (!cells.isEmpty()) throw invalid(cells.keySet().iterator().next(), "unknown field");
             if (!objects.isEmpty()) throw invalid(objects.keySet().iterator().next(), "unknown field");
+            if (!arrays.isEmpty()) throw invalid(arrays.keySet().iterator().next(), "unknown field");
         }
     }
 }

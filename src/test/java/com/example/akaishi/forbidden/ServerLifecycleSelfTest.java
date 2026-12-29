@@ -1,6 +1,10 @@
 package com.example.akaishi.forbidden;
 
+import com.example.akaishi.forbidden.armor.ArmorForgeAssembly;
+import com.example.akaishi.forbidden.armor.ArmorForgeSlotLayout;
 import com.example.akaishi.forbidden.armor.ArmorMaterialStats;
+import com.example.akaishi.forbidden.armor.ArmorPart;
+import com.example.akaishi.forbidden.armor.ArmorStyle;
 import com.example.akaishi.forbidden.engine.CommonModule.Phase;
 import com.example.akaishi.forbidden.engine.CommonModule.StoppedHook;
 import com.example.akaishi.forbidden.engine.EngineDiagnostics;
@@ -206,7 +210,7 @@ public final class ServerLifecycleSelfTest {
         verifyBytecodeWiring(classesRoot);
         int auditedNetClasses = verifyNetworkFacadeCoverage(classesRoot);
         int delegates = EXPECTED_SUBSYSTEM_DELEGATES.values().stream().mapToInt(List::size).sum();
-        System.out.println("ServerLifecycleSelfTest: registry behavior + diagnostics + 6 engine tables + " + MODULES.size() + " modules, "
+        System.out.println("ServerLifecycleSelfTest: registry behavior + diagnostics + 7 engine tables + " + MODULES.size() + " modules, "
                 + LEVEL_CALLBACKS.size() + " level tasks, " + ROOTS.size() + " root hooks, "
                 + delegates + " delegate calls in " + EXPECTED_SUBSYSTEM_DELEGATES.size() + " groups, "
                 + auditedNetClasses + " EngineNetwork callers passed");
@@ -308,9 +312,9 @@ public final class ServerLifecycleSelfTest {
         check(Files.isRegularFile(classesRoot.resolve(BASE + "engine/StartupTable.class")),
                 "Missing engine/StartupTable.class");
 
-        // All 6 bundled engine declaration tables must be packaged on classpath
+        // All 7 bundled engine declaration tables must be packaged on classpath
         for (String table : List.of("magic_deliveries.json", "magic_inks.json", "magic_effects.json",
-                "armor_materials.json", "weapon_assemblies.json", "ritual_diagram_bindings.json")) {
+                "armor_materials.json", "armor_assemblies.json", "weapon_assemblies.json", "ritual_diagram_bindings.json")) {
             check(StartupTable.class.getResource("/data/forbidden_hex/engine/" + table) != null,
                     "Missing engine table resource: " + table);
         }
@@ -345,6 +349,40 @@ public final class ServerLifecycleSelfTest {
         check(threadActive.durabilityPct() == 2.5 && threadActive.movementPoints() == 2.5, "non-metal 1.25x scaling mismatch");
         var voidActive = ArmorMaterialStats.forId("void_obsidian", true);
         check(voidActive.armor() == 0.0 && voidActive.magicResistancePp() == 0.0, "void_obsidian must stay zero");
+
+        // Armor forge assembly table exact parity checks (12 assemblies, 46 requirements, exact NBT slot order)
+        var armorSpecs = ArmorForgeAssembly.loadSpecs();
+        check(armorSpecs.size() == 12, "expected 12 armor assemblies, got " + armorSpecs.size());
+        Map<String, ArmorForgeAssembly.Spec> armorById = new LinkedHashMap<>();
+        int totalArmorReqs = 0;
+        Set<String> usedArmorParts = new LinkedHashSet<>();
+        for (var spec : armorSpecs) {
+            armorById.put(spec.id(), spec);
+            var reqs = spec.requirements();
+            check(reqs.size() >= 3 && reqs.size() <= 5, "unexpected req count for " + spec.id());
+            totalArmorReqs += reqs.size();
+            for (var req : reqs) usedArmorParts.add(req.partId());
+        }
+        check(totalArmorReqs == 46, "expected 46 total armor requirements, got " + totalArmorReqs);
+        check(usedArmorParts.size() == 22,
+                "every one of the 22 ArmorForgePart ids must be used in armor_assemblies.json, used=" + usedArmorParts.size());
+        // Heavy chest preserves 5-slot order: MAIN -> MAIN_TWO(back_plate) -> SECONDARY -> LINING -> THREAD
+        var chestSpec = armorById.get("chest");
+        check(chestSpec != null && chestSpec.style() == ArmorStyle.HEAVY
+                && chestSpec.equipment() == ArmorPart.CHEST, "CHEST style/equipment mismatch");
+        check(chestSpec.requirements().stream().map(ArmorForgeAssembly.SlotSpec::slot).toList().equals(
+                List.of(ArmorForgeSlotLayout.ASSEMBLY_MAIN, ArmorForgeSlotLayout.ASSEMBLY_MAIN_TWO,
+                        ArmorForgeSlotLayout.ASSEMBLY_SECONDARY, ArmorForgeSlotLayout.ASSEMBLY_LINING,
+                        ArmorForgeSlotLayout.ASSEMBLY_THREAD)), "CHEST slot order mismatch");
+        // Light legs MUST preserve exact legacy NBT order: MAIN -> SECONDARY -> MAIN_TWO -> THREAD
+        var lightLegsSpec = armorById.get("light_legs");
+        check(lightLegsSpec != null && lightLegsSpec.requirements().stream().map(ArmorForgeAssembly.SlotSpec::slot).toList().equals(
+                List.of(ArmorForgeSlotLayout.ASSEMBLY_MAIN, ArmorForgeSlotLayout.ASSEMBLY_SECONDARY,
+                        ArmorForgeSlotLayout.ASSEMBLY_MAIN_TWO, ArmorForgeSlotLayout.ASSEMBLY_THREAD)),
+                "LIGHT_LEGS NBT slot order mismatch");
+        var lightBootsSpec = armorById.get("light_boots");
+        check(lightBootsSpec != null && lightBootsSpec.requirementAt(ArmorForgeSlotLayout.ASSEMBLY_LINING).role().equals("sole"),
+                "LIGHT_BOOTS lining role must remain sole");
     }
 
     private static int verifyNetworkFacadeCoverage(Path classesRoot) throws IOException {

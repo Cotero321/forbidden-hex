@@ -1,97 +1,160 @@
 package com.example.akaishi.forbidden.armor;
 
+import com.example.akaishi.forbidden.engine.StartupTable;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.world.Container;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.Arrays;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 
-import static com.example.akaishi.forbidden.armor.ArmorForgePart.*;
 import static com.example.akaishi.forbidden.armor.ArmorForgeSlotLayout.*;
 
+/** 12 套锻造护甲装配声明（从 {@code data/forbidden_hex/engine/armor_assemblies.json} 加载，与 {@code weapon_assemblies.json} 统一口径）。 */
 public enum ArmorForgeAssembly implements ForgeAssembly {
-    HELMET(ArmorStyle.HEAVY, ArmorPart.HELMET,
-            main(HELM_SHELL, 1, "metal"), trim(FACE_GUARD, 1, "secondary_metal"),
-            lining(LINING, 1, "leather"), thread(HEAVY_THREAD, 1)),
-    CHEST(ArmorStyle.HEAVY, ArmorPart.CHEST,
-            main(CHEST_MAIN, 1, "metal"), new Requirement(ASSEMBLY_MAIN_TWO, CHEST_MAIN, 1, "back_plate"),
-            trim(CHEST_SECONDARY, 1, "secondary_metal"), lining(LINING, 1, "leather"), thread(HEAVY_THREAD, 1)),
-    HEAVY_LEGS(ArmorStyle.HEAVY, ArmorPart.LEGS,
-            main(HEAVY_LEG_PLATE, 2, "metal"), trim(HEAVY_KNEE_GUARD, 2, "secondary_metal"),
-            lining(LINING, 2, "leather"), thread(HEAVY_THREAD, 1)),
-    HEAVY_BOOTS(ArmorStyle.HEAVY, ArmorPart.BOOTS,
-            main(HEAVY_BOOT_SHELL, 2, "metal"), lining(REINFORCED_SOLE, 2, "leather"), thread(HEAVY_THREAD, 1)),
-    LIGHT_HELMET(ArmorStyle.LIGHT, ArmorPart.HELMET,
-            main(LIGHT_CAP, 1, "leather"), trim(METAL_FASTENER, 1, "metal"), thread(STITCH_BUNDLE, 1)),
-    LIGHT_CHEST(ArmorStyle.LIGHT, ArmorPart.CHEST,
-            main(LIGHT_CHEST_PLATE, 2, "metal"), trim(LIGHT_CHEST_WEAVE, 1, "silk"),
-            lining(LINING, 1, "leather"), thread(STITCH_BUNDLE, 1)),
-    LIGHT_LEGS(ArmorStyle.LIGHT, ArmorPart.LEGS,
-            main(LIGHT_LEG_PANEL, 2, "silk"), trim(LIGHT_KNEE_GUARD, 2, "metal"),
-            new Requirement(ASSEMBLY_MAIN_TWO, METAL_FASTENER, 1, "secondary_metal"), thread(STITCH_BUNDLE, 2)),
-    LIGHT_BOOTS(ArmorStyle.LIGHT, ArmorPart.BOOTS,
-            main(LIGHT_BOOT_UPPER, 2, "leather"), trim(METAL_FASTENER, 2, "metal"),
-            lining(REINFORCED_SOLE, 2, "sole"), thread(STITCH_BUNDLE, 1)),
-    ROBE_HELMET(ArmorStyle.ROBE, ArmorPart.HELMET,
-            main(ROBE_HOOD_PANEL, 1, "silk"), lining(LINING, 1, "leather"), thread(STITCH_BUNDLE, 1)),
-    ROBE_CHEST(ArmorStyle.ROBE, ArmorPart.CHEST,
-            main(ROBE_BODY_PANEL, 2, "silk"), trim(METAL_FASTENER, 1, "metal"),
-            lining(LINING, 1, "leather"), thread(STITCH_BUNDLE, 1)),
-    ROBE_BOTTOM(ArmorStyle.ROBE, ArmorPart.ROBE_BOTTOM,
-            main(ROBE_HEM_PANEL, 2, "silk"), trim(METAL_FASTENER, 1, "metal"),
-            lining(LINING, 2, "leather"), thread(STITCH_BUNDLE, 2)),
-    ROBE_BOOTS(ArmorStyle.ROBE, ArmorPart.BOOTS,
-            main(ROBE_BOOT_UPPER, 2, "silk"), trim(METAL_FASTENER, 2, "metal"),
-            lining(REINFORCED_SOLE, 2, "leather"), thread(STITCH_BUNDLE, 1));
+    HELMET, CHEST, HEAVY_LEGS, HEAVY_BOOTS,
+    LIGHT_HELMET, LIGHT_CHEST, LIGHT_LEGS, LIGHT_BOOTS,
+    ROBE_HELMET, ROBE_CHEST, ROBE_BOTTOM, ROBE_BOOTS;
 
     public record Requirement(int slot, ArmorForgePart part, int count, String role) implements ForgeAssembly.Requirement { }
 
-    private final ArmorStyle style;
-    private final ArmorPart equipment;
-    private final List<Requirement> requirements;
+    /** 离线可解析的纯数据需求声明（不触发 Minecraft 注册表 Bootstrap）。 */
+    public record SlotSpec(int slot, String partId, int count, String role) { }
 
-    ArmorForgeAssembly(ArmorStyle style, ArmorPart equipment, Requirement... requirements) {
-        this.style = style;
-        this.equipment = equipment;
-        this.requirements = List.of(requirements);
+    /** 离线可解析的护甲装配声明。 */
+    public record Spec(String id, ArmorStyle style, ArmorPart equipment, List<SlotSpec> requirements) {
+        @Nullable
+        public SlotSpec requirementAt(int slot) {
+            for (SlotSpec req : requirements) if (req.slot() == slot) return req;
+            return null;
+        }
     }
 
-    private static Requirement main(ArmorForgePart part, int count, String role) {
-        return new Requirement(ASSEMBLY_MAIN, part, count, role);
+    private enum Slot {
+        MAIN(ASSEMBLY_MAIN),
+        MAIN_TWO(ASSEMBLY_MAIN_TWO),
+        SECONDARY(ASSEMBLY_SECONDARY),
+        LINING(ASSEMBLY_LINING),
+        THREAD(ASSEMBLY_THREAD);
+
+        final int index;
+
+        Slot(int index) { this.index = index; }
     }
 
-    private static Requirement trim(ArmorForgePart part, int count, String role) {
-        return new Requirement(ASSEMBLY_SECONDARY, part, count, role);
+    private record Assembly(ArmorForgeAssembly assembly, ArmorStyle style, ArmorPart equipment,
+                            List<Requirement> requirements) { }
+
+    /** 延迟绑定到 {@link ArmorForgePart}（避免离线自检调用 {@link #loadSpecs()} 时触发 Minecraft 注册表）。 */
+    private static final class Holder {
+        private static final Map<ArmorForgeAssembly, Assembly> ASSEMBLIES = bindAssemblies();
     }
 
-    private static Requirement lining(ArmorForgePart part, int count, String role) {
-        return new Requirement(ASSEMBLY_LINING, part, count, role);
+    private final String id = name().toLowerCase(Locale.ROOT);
+
+    /** 纯数据加载与校验 {@code data/forbidden_hex/engine/armor_assemblies.json}（离线安全）。 */
+    public static List<Spec> loadSpecs() {
+        var specs = StartupTable.load("armor_assemblies.json", values().length, ArmorForgeAssembly::decodeSpec);
+        Set<String> equipmentKeys = new HashSet<>();
+        for (var spec : specs) {
+            if (!equipmentKeys.add(spec.style().id() + ":" + spec.equipment().id())) {
+                throw new IllegalStateException("Duplicate armor equipment mapping in armor_assemblies.json: "
+                        + spec.style() + " / " + spec.equipment());
+            }
+        }
+        return specs;
     }
 
-    private static Requirement thread(ArmorForgePart part, int count) {
-        return new Requirement(ASSEMBLY_THREAD, part, count, "thread");
+    private static Map<ArmorForgeAssembly, Assembly> bindAssemblies() {
+        var specs = loadSpecs();
+        Map<String, ArmorForgePart> partsById = Arrays.stream(ArmorForgePart.values())
+                .collect(Collectors.toMap(ArmorForgePart::id, p -> p));
+        return specs.stream().map(spec -> {
+            ArmorForgeAssembly assembly = Arrays.stream(values()).filter(a -> a.id.equals(spec.id())).findFirst()
+                    .orElseThrow(() -> new IllegalStateException("Unknown armor assembly " + spec.id()));
+            List<Requirement> reqs = spec.requirements().stream().map(slotSpec -> {
+                ArmorForgePart part = partsById.get(slotSpec.partId());
+                if (part == null) {
+                    throw new IllegalStateException("Unknown ArmorForgePart " + slotSpec.partId() + " in " + spec.id());
+                }
+                String expectedTagPath = expectedMaterialTagPath(slotSpec.role());
+                if (!expectedTagPath.equals(part.materialTagId().getPath())) {
+                    throw new IllegalStateException("Role " + slotSpec.role() + " conflicts with part "
+                            + slotSpec.partId() + " (" + part.materialTagId().getPath() + ")");
+                }
+                return new Requirement(slotSpec.slot(), part, slotSpec.count(), slotSpec.role());
+            }).toList();
+            return new Assembly(assembly, spec.style(), spec.equipment(), reqs);
+        }).collect(Collectors.toUnmodifiableMap(Assembly::assembly, entry -> entry));
     }
 
-    public ArmorStyle style() { return style; }
-    public ArmorPart equipment() { return equipment; }
-    public List<Requirement> requirements() { return requirements; }
-    public long sourceCost() { return ArmorForgeRules.sourceCost(style, equipment); }
+    private static Spec decodeSpec(StartupTable.Row row) {
+        String id = row.id();
+        boolean known = Arrays.stream(values()).anyMatch(a -> a.id.equals(id));
+        if (!known) throw row.invalid("id", "unknown armor assembly");
+        ArmorStyle style = row.choice("style", ArmorStyle.class);
+        ArmorPart equipment = row.choice("equipment", ArmorPart.class);
+        List<SlotSpec> requirements = row.objects("requirements", ArmorForgeAssembly::decodeSlotSpec);
+        if (requirements.size() < 3 || requirements.size() > 5) {
+            throw row.invalid("requirements", "expected 3..5 requirements, got " + requirements.size());
+        }
+        Set<Integer> seenSlots = new HashSet<>();
+        for (SlotSpec req : requirements) {
+            if (!seenSlots.add(req.slot())) {
+                throw row.invalid("requirements", "duplicate slot " + req.slot());
+            }
+        }
+        return new Spec(id, style, equipment, requirements);
+    }
 
-    public ItemStack preview() { return new ItemStack(ArmorForgeContent.armor(style, equipment).get()); }
+    private static SlotSpec decodeSlotSpec(StartupTable.Fields fields) {
+        Slot slot = fields.choice("slot", Slot.class);
+        String partId = fields.text("part");
+        int count = fields.count("count", 64);
+        String role = fields.text("role");
+        if (expectedMaterialTagPath(role) == null) {
+            throw fields.invalid("role", "unknown armor role " + role);
+        }
+        return new SlotSpec(slot.index, partId, count, role);
+    }
+
+    @Nullable
+    private static String expectedMaterialTagPath(String role) {
+        return switch (role) {
+            case "metal", "secondary_metal", "back_plate" -> "materials/metals";
+            case "leather", "sole" -> "materials/leathers";
+            case "silk" -> "materials/silks";
+            case "thread" -> "materials/threads";
+            default -> null;
+        };
+    }
+
+    public String id() { return id; }
+    public ArmorStyle style() { return Holder.ASSEMBLIES.get(this).style(); }
+    public ArmorPart equipment() { return Holder.ASSEMBLIES.get(this).equipment(); }
+    public List<Requirement> requirements() { return Holder.ASSEMBLIES.get(this).requirements(); }
+    public long sourceCost() { return ArmorForgeRules.sourceCost(style(), equipment()); }
+
+    public ItemStack preview() { return new ItemStack(ArmorForgeContent.armor(style(), equipment()).get()); }
 
     @Nullable
     static ArmorForgeAssembly forEquipment(ArmorStyle style, ArmorPart part) {
         for (ArmorForgeAssembly recipe : values()) {
-            if (recipe.style == style && recipe.equipment == part) return recipe;
+            if (recipe.style() == style && recipe.equipment() == part) return recipe;
         }
         return null;
     }
 
     @Nullable
     public Requirement requirementAt(int slot) {
-        for (Requirement requirement : requirements) {
+        for (Requirement requirement : requirements()) {
             if (requirement.slot() == slot) return requirement;
         }
         return null;
@@ -99,6 +162,7 @@ public enum ArmorForgeAssembly implements ForgeAssembly {
 
     public ItemStack assemble(Container storage) {
         if (!acceptsContents(storage, -1)) return ItemStack.EMPTY;
+        var requirements = requirements();
         ItemStack[] materials = new ItemStack[requirements.size()];
         for (int index = 0; index < requirements.size(); index++) {
             Requirement required = requirements.get(index);
@@ -119,6 +183,8 @@ public enum ArmorForgeAssembly implements ForgeAssembly {
     record SealedMaterial(String id, boolean activated) { }
 
     List<SealedMaterial> materials(ListTag components) {
+        var requirements = requirements();
+        var equipment = equipment();
         List<SealedMaterial> materials = new java.util.ArrayList<>(requirements.size());
         int index = 0;
         for (Requirement required : requirements) {
@@ -144,6 +210,7 @@ public enum ArmorForgeAssembly implements ForgeAssembly {
 
     ArmorMaterialStats.Budget contribution(ListTag components) {
         ArmorMaterialStats.Budget total = ArmorMaterialStats.Budget.ZERO;
+        var requirements = requirements();
         List<SealedMaterial> materials = materials(components);
         for (int i = 0; i < materials.size(); i++) {
             SealedMaterial material = materials.get(i);

@@ -60,6 +60,7 @@ public final class DedicatedServerSafetySelfTest {
             "com/example/akaishi/forbidden/magic/table/MagicEffectTable",
             "com/example/akaishi/forbidden/magic/table/MagicInkTable",
             "com/example/akaishi/forbidden/armor/ArmorMaterialStats",
+            "com/example/akaishi/forbidden/armor/ArmorForgeAssembly",
             "com/example/akaishi/forbidden/state/ForbiddenServerLifecycle",
             "com/example/akaishi/forbidden/forge/altar/SourceEnergyEvents",
             "com/example/akaishi/forbidden/forge/brewing/BrewingScorchEvents",
