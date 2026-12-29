@@ -1,0 +1,141 @@
+{
+  "schema_version": 1,
+  "entries": [
+    {
+      "id": "ember_iron_ingot",
+      "metal": true,
+      "normal": { "armor": 3.2 }
+    },
+    {
+      "id": "starfallen_iron",
+      "metal": true,
+      "normal": { "armor": 3, "toughness": 1 },
+      "activated": { "armor": 3.6, "toughness": 1 }
+    },
+    {
+      "id": "molten_steel",
+      "metal": true,
+      "normal": { "armor": 3, "durability": 1 },
+      "activated": { "armor": 3.6, "durability": 1.25 }
+    },
+    {
+      "id": "shadow_iron",
+      "metal": true,
+      "normal": { "armor": 2, "mana_capacity": 2 },
+      "activated": { "armor": 2.4, "mana_capacity": 2.4666666667 }
+    },
+    {
+      "id": "flawless_silver",
+      "metal": true,
+      "normal": { "armor": 2, "spell_power": 2 },
+      "activated": { "armor": 2.4, "spell_power": 2.5 }
+    },
+    {
+      "id": "void_obsidian",
+      "metal": false,
+      "normal": {},
+      "activated": {}
+    },
+    {
+      "id": "polar_silver",
+      "metal": true,
+      "normal": { "armor": 4, "toughness": 2 },
+      "activated": { "armor": 5, "toughness": 2.5 }
+    },
+    {
+      "id": "moonshadow_silver",
+      "metal": true,
+      "normal": { "armor": 3, "mana_capacity": 3 },
+      "activated": { "armor": 3.6, "mana_capacity": 3.7333333333 }
+    },
+    {
+      "id": "storm_copper",
+      "metal": true,
+      "normal": { "armor": 4, "cast_speed": 2 },
+      "activated": { "armor": 5, "cast_speed": 2.5 }
+    },
+    {
+      "id": "corroded_copper",
+      "metal": true,
+      "normal": { "armor": 4, "magic_resistance": 2 },
+      "activated": { "armor": 5, "magic_resistance": 2.4 }
+    },
+    {
+      "id": "aurum",
+      "metal": true,
+      "normal": { "armor": 4, "spell_power": 3, "mana_capacity": 1 },
+      "activated": { "armor": 5, "spell_power": 3.7, "mana_capacity": 1.2 }
+    },
+    {
+      "id": "sinking_lead",
+      "metal": true,
+      "normal": { "armor": 6, "toughness": 1, "knockback_resistance": 1 },
+      "activated": { "armor": 7.4, "toughness": 1, "knockback_resistance": 1.2 }
+    },
+    {
+      "id": "fool_gold_block",
+      "metal": true,
+      "normal": { "armor": 5, "mana_capacity": 2, "natural_mana_regen": 1 },
+      "activated": { "armor": 6.2, "mana_capacity": 2.4666666667, "natural_mana_regen": 1.25 }
+    },
+    {
+      "id": "blood_iron",
+      "metal": true,
+      "normal": { "armor": 4, "magic_resistance": 2, "max_health": 2 },
+      "activated": { "armor": 5, "magic_resistance": 2.4, "max_health": 2.5 }
+    },
+    {
+      "id": "star_mithril",
+      "metal": true,
+      "normal": { "armor": 5, "spell_power": 2, "mana_capacity": 3 },
+      "activated": { "armor": 6.2, "spell_power": 2.5, "mana_capacity": 3.7333333333 }
+    },
+    {
+      "id": "conductive_alloy",
+      "metal": true,
+      "normal": { "armor": 7, "toughness": 2, "cast_speed": 1 },
+      "activated": { "armor": 8.6, "toughness": 2.5, "cast_speed": 1.25 }
+    },
+    {
+      "id": "source_superconducting_gold",
+      "metal": true,
+      "normal": { "armor": 4, "cooldown_reduction": 2, "mana_capacity": 4 },
+      "activated": { "armor": 5, "cooldown_reduction": 2.5, "mana_capacity": 5 }
+    },
+    {
+      "id": "sage_alloy",
+      "metal": true,
+      "normal": { "armor": 8, "toughness": 3, "durability": 1, "mana_capacity": 2 }
+    },
+    {
+      "id": "hardened_leather",
+      "metal": false,
+      "normal": { "armor": 2, "magic_resistance": 2 }
+    },
+    {
+      "id": "carbonized_flesh",
+      "metal": false,
+      "normal": { "armor": 1, "magic_resistance": 3 }
+    },
+    {
+      "id": "active_protoplasm",
+      "metal": false,
+      "normal": { "magic_resistance": 2, "max_health": 2 }
+    },
+    {
+      "id": "abyssal_soft_hide",
+      "metal": false,
+      "normal": { "magic_resistance": 4, "mana_capacity": 2 }
+    },
+    {
+      "id": "windwhisper_thread",
+      "metal": false,
+      "normal": { "durability": 2, "movement": 2 }
+    },
+    {
+      "id": "moonlight_brocade",
+      "metal": false,
+      "normal": { "spell_power": 2, "mana_capacity": 2 }
+    }
+  ]
+}

@@ -297,9 +297,10 @@ registerSelfTest(
 
 registerSelfTest(
         'verifyServerLifecycle',
-        'Verifies common module wiring, level task order and server lifecycle cleanup hooks.',
+        'Verifies common module wiring, level task order, engine tables, network facade and server lifecycle cleanup hooks.',
         'com.example.akaishi.forbidden.ServerLifecycleSelfTest',
-        { [tasks.named('compileJava', JavaCompile).get().destinationDirectory.get().asFile.absolutePath] }
+        { [tasks.named('compileJava', JavaCompile).get().destinationDirectory.get().asFile.absolutePath] },
+        ['processResources']
 )
 
 registerSelfTest(

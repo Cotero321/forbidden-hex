@@ -1,7 +1,7 @@
 package com.example.akaishi.forbidden.codex;
 
 import com.example.akaishi.AkaishiMod;
-import com.example.akaishi.forbidden.magic.table.StartupTable;
+import com.example.akaishi.forbidden.engine.StartupTable;
 import com.example.akaishi.forbidden.ritual.RitualCategory;
 import net.minecraft.resources.ResourceLocation;
 

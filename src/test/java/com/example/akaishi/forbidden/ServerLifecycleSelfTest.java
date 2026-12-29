@@ -1,8 +1,15 @@
 package com.example.akaishi.forbidden;
 
+import com.example.akaishi.forbidden.armor.ArmorMaterialStats;
 import com.example.akaishi.forbidden.engine.CommonModule.Phase;
 import com.example.akaishi.forbidden.engine.CommonModule.StoppedHook;
 import com.example.akaishi.forbidden.engine.EngineDiagnostics;
+import com.example.akaishi.forbidden.engine.StartupTable;
+import com.example.akaishi.forbidden.magic.table.MagicDeliveryTable;
+import com.example.akaishi.forbidden.magic.table.MagicEffectTable;
+import com.example.akaishi.forbidden.magic.table.MagicIds;
+import com.example.akaishi.forbidden.magic.table.MagicInkTable;
+import com.example.akaishi.forbidden.magic.table.MagicTableValidator;
 import com.example.akaishi.forbidden.state.ForbiddenServerLifecycle;
 import net.minecraft.resources.ResourceLocation;
 import org.objectweb.asm.ClassReader;
@@ -195,10 +202,11 @@ public final class ServerLifecycleSelfTest {
 
         verifyRegistryBehavior();
         verifyDiagnosticsBehavior();
+        verifyEngineTables(classesRoot);
         verifyBytecodeWiring(classesRoot);
         int auditedNetClasses = verifyNetworkFacadeCoverage(classesRoot);
         int delegates = EXPECTED_SUBSYSTEM_DELEGATES.values().stream().mapToInt(List::size).sum();
-        System.out.println("ServerLifecycleSelfTest: registry behavior + diagnostics + " + MODULES.size() + " modules, "
+        System.out.println("ServerLifecycleSelfTest: registry behavior + diagnostics + 6 engine tables + " + MODULES.size() + " modules, "
                 + LEVEL_CALLBACKS.size() + " level tasks, " + ROOTS.size() + " root hooks, "
                 + delegates + " delegate calls in " + EXPECTED_SUBSYSTEM_DELEGATES.size() + " groups, "
                 + auditedNetClasses + " EngineNetwork callers passed");
@@ -291,6 +299,52 @@ public final class ServerLifecycleSelfTest {
         check(afterReset.totalFailures() == 0 && afterReset.channels().isEmpty(),
                 "resetMetrics must clear traffic and failure counts: " + afterReset);
         EngineDiagnostics.clearServerState();
+    }
+
+    private static void verifyEngineTables(Path classesRoot) {
+        // Legacy StartupTable location must be completely deleted
+        check(!Files.exists(classesRoot.resolve(BASE + "magic/table/StartupTable.class")),
+                "Legacy magic/table/StartupTable.class still exists");
+        check(Files.isRegularFile(classesRoot.resolve(BASE + "engine/StartupTable.class")),
+                "Missing engine/StartupTable.class");
+
+        // All 6 bundled engine declaration tables must be packaged on classpath
+        for (String table : List.of("magic_deliveries.json", "magic_inks.json", "magic_effects.json",
+                "armor_materials.json", "weapon_assemblies.json", "ritual_diagram_bindings.json")) {
+            check(StartupTable.class.getResource("/data/forbidden_hex/engine/" + table) != null,
+                    "Missing engine table resource: " + table);
+        }
+
+        // Full magic static table cross-validation (triggers Delivery, Effect, Ink JSON loading)
+        List<String> magicViolations = MagicTableValidator.inspect();
+        check(magicViolations.isEmpty(), "MagicTableValidator violations: " + magicViolations);
+        check(MagicDeliveryTable.size() == 7, "expected 7 deliveries");
+        check(MagicEffectTable.size() == 20, "expected 20 effects");
+        check(MagicInkTable.size() == 11, "expected 11 inks");
+        check(MagicInkTable.order().equals(List.of(
+                MagicIds.Ink.CHI, MagicIds.Ink.RANG, MagicIds.Ink.JU,
+                MagicIds.Ink.MAN, MagicIds.Ink.SHI,
+                MagicIds.Ink.XU, MagicIds.Ink.HUN,
+                MagicIds.Ink.YUAN,
+                MagicIds.Ink.YAO, MagicIds.Ink.AN,
+                MagicIds.Ink.XING)), "unexpected ink tier order: " + MagicInkTable.order());
+        check(MagicInkTable.get(MagicIds.Ink.CHI).rgb() == 0xFF6A2A, "unexpected chi ink color");
+        check(MagicEffectTable.get(MagicIds.Effect.DAMAGE).baseP() == 6.0f, "unexpected damage baseP");
+        check(MagicEffectTable.get(MagicIds.Effect.FIELD).radius() == 4.0f, "unexpected field radius");
+
+        // Armor material budget table exact parity checks (normal + activated + non-metal 1.25x scaling)
+        check(ArmorMaterialStats.materialCount() == 24, "expected 24 armor materials, got " + ArmorMaterialStats.materialCount());
+        check(ArmorMaterialStats.metalCount() == 17, "expected 17 armor metals, got " + ArmorMaterialStats.metalCount());
+        var starfallenNormal = ArmorMaterialStats.forId("starfallen_iron", false);
+        var starfallenActive = ArmorMaterialStats.forId("starfallen_iron", true);
+        check(starfallenNormal.armor() == 3.0 && starfallenNormal.toughness() == 1.0, "starfallen_iron normal mismatch");
+        check(starfallenActive.armor() == 3.6 && starfallenActive.toughness() == 1.0, "starfallen_iron active mismatch");
+        var shadowActive = ArmorMaterialStats.forId("forbidden_hex:shadow_iron", true);
+        check(Math.abs(shadowActive.manaCapacityPoints() - 2.4666666667) < 1e-9, "shadow_iron active mana mismatch");
+        var threadActive = ArmorMaterialStats.forId("windwhisper_thread", true);
+        check(threadActive.durabilityPct() == 2.5 && threadActive.movementPoints() == 2.5, "non-metal 1.25x scaling mismatch");
+        var voidActive = ArmorMaterialStats.forId("void_obsidian", true);
+        check(voidActive.armor() == 0.0 && voidActive.magicResistancePp() == 0.0, "void_obsidian must stay zero");
     }
 
     private static int verifyNetworkFacadeCoverage(Path classesRoot) throws IOException {

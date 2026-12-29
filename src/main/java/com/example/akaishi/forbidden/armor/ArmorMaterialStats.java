@@ -1,11 +1,15 @@
 package com.example.akaishi.forbidden.armor;
 
+import com.example.akaishi.forbidden.engine.StartupTable;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.world.item.ItemStack;
 
-import java.util.Locale;
+import java.util.Collections;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
@@ -30,55 +34,56 @@ public final class ArmorMaterialStats {
     private static final double MANA_COST_PER_POINT = 0.002D;
     private static final double NEGATIVE_DURATION_PER_POINT = 0.008D;
 
-    private static final Map<String, Profile> MATERIALS = Map.ofEntries(
-            profile("ember_iron_ingot", new Budget(3.2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0), null),
-            profile("starfallen_iron", new Budget(3, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
-                    new Budget(3.6, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)),
-            profile("molten_steel", new Budget(3, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0),
-                    new Budget(3.6, 0, 0, 0, 0, 0, 1.25, 0, 0, 0, 0, 0, 0, 0)),
-            profile("shadow_iron", new Budget(2, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0),
-                    new Budget(2.4, 0, 0, 0, 0, 0, 0, 0, 2.4666666667, 0, 0, 0, 0, 0)),
-            profile("flawless_silver", new Budget(2, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
-                    new Budget(2.4, 0, 0, 2.5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)),
-            profile("void_obsidian", Budget.ZERO, Budget.ZERO),
-            profile("polar_silver", new Budget(4, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
-                    new Budget(5, 2.5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)),
-            profile("moonshadow_silver", new Budget(3, 0, 0, 0, 0, 0, 0, 0, 3, 0, 0, 0, 0, 0),
-                    new Budget(3.6, 0, 0, 0, 0, 0, 0, 0, 3.7333333333, 0, 0, 0, 0, 0)),
-            profile("storm_copper", new Budget(4, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0),
-                    new Budget(5, 0, 0, 0, 2.5, 0, 0, 0, 0, 0, 0, 0, 0, 0)),
-            profile("corroded_copper", new Budget(4, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
-                    new Budget(5, 0, 2.4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)),
-            profile("aurum", new Budget(4, 0, 0, 3, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0),
-                    new Budget(5, 0, 0, 3.7, 0, 0, 0, 0, 1.2, 0, 0, 0, 0, 0)),
-            profile("sinking_lead", new Budget(6, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0),
-                    new Budget(7.4, 1, 0, 0, 0, 0, 0, 0, 0, 1.2, 0, 0, 0, 0)),
-            profile("fool_gold_block", new Budget(5, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 1, 0, 0),
-                    new Budget(6.2, 0, 0, 0, 0, 0, 0, 0, 2.4666666667, 0, 0, 1.25, 0, 0)),
-            profile("blood_iron", new Budget(4, 0, 2, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0),
-                    new Budget(5, 0, 2.4, 0, 0, 0, 0, 2.5, 0, 0, 0, 0, 0, 0)),
-            profile("star_mithril", new Budget(5, 0, 0, 2, 0, 0, 0, 0, 3, 0, 0, 0, 0, 0),
-                    new Budget(6.2, 0, 0, 2.5, 0, 0, 0, 0, 3.7333333333, 0, 0, 0, 0, 0)),
-            profile("conductive_alloy", new Budget(7, 2, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0),
-                    new Budget(8.6, 2.5, 0, 0, 1.25, 0, 0, 0, 0, 0, 0, 0, 0, 0)),
-            profile("source_superconducting_gold", new Budget(4, 0, 0, 0, 0, 2, 0, 0, 4, 0, 0, 0, 0, 0),
-                    new Budget(5, 0, 0, 0, 0, 2.5, 0, 0, 5, 0, 0, 0, 0, 0)),
-            profile("sage_alloy", new Budget(8, 3, 0, 0, 0, 0, 1, 0, 2, 0, 0, 0, 0, 0), null),
-            profile("hardened_leather", new Budget(2, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0), null),
-            profile("carbonized_flesh", new Budget(1, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0), null),
-            profile("active_protoplasm", new Budget(0, 0, 2, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0), null),
-            profile("abyssal_soft_hide", new Budget(0, 0, 4, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0), null),
-            profile("windwhisper_thread", new Budget(0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 2, 0, 0, 0), null),
-            profile("moonlight_brocade", new Budget(0, 0, 0, 2, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0), null)
-    );
-    private static final Set<String> METAL_IDS = Set.of("ember_iron_ingot", "starfallen_iron", "molten_steel", "shadow_iron",
-            "flawless_silver", "polar_silver", "moonshadow_silver", "storm_copper", "corroded_copper",
-            "aurum", "sinking_lead", "fool_gold_block", "blood_iron", "star_mithril", "conductive_alloy",
-            "source_superconducting_gold", "sage_alloy");
+    private static final int EXPECTED_MATERIALS = 24;
+    private static final Map<String, Profile> MATERIALS;
+    private static final Set<String> METAL_IDS;
 
-    private static Map.Entry<String, Profile> profile(String id, Budget normal, Budget activated) {
-        return Map.entry(id, new Profile(normal, activated));
+    static {
+        var entries = StartupTable.load("armor_materials.json", EXPECTED_MATERIALS, ArmorMaterialStats::decode);
+        Map<String, Profile> materials = new LinkedHashMap<>();
+        Set<String> metals = new LinkedHashSet<>();
+        for (var entry : entries) {
+            materials.put(entry.id(), new Profile(entry.normal(), entry.activated()));
+            if (entry.metal()) metals.add(entry.id());
+        }
+        MATERIALS = Collections.unmodifiableMap(materials);
+        METAL_IDS = Set.copyOf(metals);
     }
+
+    private record Entry(String id, boolean metal, Budget normal, Budget activated) { }
+
+    private static Entry decode(StartupTable.Row row) {
+        String id = row.id();
+        if (!id.matches("[a-z0-9_]+")) {
+            throw row.invalid("id", "expected lowercase material id");
+        }
+        boolean metal = row.flag("metal");
+        Budget normal = row.object("normal", ArmorMaterialStats::decodeBudget);
+        Budget activated = row.optionalObject("activated", ArmorMaterialStats::decodeBudget);
+        return new Entry(id, metal, normal, activated);
+    }
+
+    private static Budget decodeBudget(StartupTable.Fields fields) {
+        return new Budget(
+                fields.optionalNonNegativeDouble("armor", 0),
+                fields.optionalNonNegativeDouble("toughness", 0),
+                fields.optionalNonNegativeDouble("magic_resistance", 0),
+                fields.optionalNonNegativeDouble("spell_power", 0),
+                fields.optionalNonNegativeDouble("cast_speed", 0),
+                fields.optionalNonNegativeDouble("cooldown_reduction", 0),
+                fields.optionalNonNegativeDouble("durability", 0),
+                fields.optionalNonNegativeDouble("max_health", 0),
+                fields.optionalNonNegativeDouble("mana_capacity", 0),
+                fields.optionalNonNegativeDouble("knockback_resistance", 0),
+                fields.optionalNonNegativeDouble("movement", 0),
+                fields.optionalNonNegativeDouble("natural_mana_regen", 0),
+                fields.optionalNonNegativeDouble("mana_cost_reduction", 0),
+                fields.optionalNonNegativeDouble("negative_duration_shortening", 0));
+    }
+
+    public static int materialCount() { return MATERIALS.size(); }
+
+    public static int metalCount() { return METAL_IDS.size(); }
 
     private ArmorMaterialStats() { }
 

@@ -5,7 +5,7 @@ import com.example.akaishi.forbidden.armor.ArmorForgePart;
 import com.example.akaishi.forbidden.armor.ForgeAssembly;
 import com.example.akaishi.forbidden.armor.ForgeAssemblyPart;
 import com.example.akaishi.forbidden.equipment.EquipmentBalance;
-import com.example.akaishi.forbidden.magic.table.StartupTable;
+import com.example.akaishi.forbidden.engine.StartupTable;
 import com.example.akaishi.forbidden.sound.AkaishiForbiddenSounds;
 import com.example.akaishi.forbidden.weapon.ForgedWeaponActions.Template;
 import com.google.gson.JsonObject;

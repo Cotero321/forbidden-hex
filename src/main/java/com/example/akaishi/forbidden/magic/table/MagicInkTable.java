@@ -1,9 +1,13 @@
 package com.example.akaishi.forbidden.magic.table;
 
+import com.example.akaishi.forbidden.engine.StartupTable;
+
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * <b>墨表</b>：11 种内置墨的静态表（设计记忆 §3.1）。
@@ -29,50 +33,56 @@ public final class MagicInkTable {
     public static final float HUN_COOLDOWN_MIN = 2.0f;
     public static final float HUN_COOLDOWN_MAX = 6.0f;
 
+    private static final List<String> EXPECTED_ORDER = List.of(
+            MagicIds.Ink.CHI, MagicIds.Ink.RANG, MagicIds.Ink.JU,
+            MagicIds.Ink.MAN, MagicIds.Ink.SHI,
+            MagicIds.Ink.XU, MagicIds.Ink.HUN,
+            MagicIds.Ink.YUAN,
+            MagicIds.Ink.YAO, MagicIds.Ink.AN,
+            MagicIds.Ink.XING);
+
     private static final Map<String, MagicInkDef> BY_ID;
     /** 表序（= 插入序 = 解锁梯队序）：粒子形态等按下标取资源的场合必须用它对齐 */
     private static final List<String> ORDER;
 
     static {
+        var entries = StartupTable.load("magic_inks.json", EXPECTED_ORDER.size(), MagicInkTable::decode);
         Map<String, MagicInkDef> m = new LinkedHashMap<>();
-
-        // ---- Lv1 解锁 ----
-        m.put(MagicIds.Ink.CHI, new MagicInkDef(MagicIds.Ink.CHI, "炽", "火 / 爆燃",
-                1.30f, 4.0f, 0.4f, 20, 0xFF6A2A, false, "贵 · 快出手 · 中远（爆发）"));
-        m.put(MagicIds.Ink.RANG, new MagicInkDef(MagicIds.Ink.RANG, "壤", "大地 / 稳固",
-                0.85f, 3.5f, 0.7f, 10, 0x8C6239, false, "便宜 · 短距（自护为主）"));
-        m.put(MagicIds.Ink.JU, new MagicInkDef(MagicIds.Ink.JU, "飓", "风 / 动量",
-                0.70f, 2.0f, 0.3f, 22, 0x6FD3E8, false, "最便宜 · 最快冷 · 最快出手（位移）"));
-
-        // ---- Lv2 解锁 ----
-        m.put(MagicIds.Ink.MAN, new MagicInkDef(MagicIds.Ink.MAN, "蔓", "生长 / 缠绕",
-                0.85f, 3.0f, 0.8f, 14, 0x4CAF50, false, "便宜 · 中慢（持续铺场）"));
-        m.put(MagicIds.Ink.SHI, new MagicInkDef(MagicIds.Ink.SHI, "蚀", "腐蚀 / 衰败",
-                0.75f, 3.0f, 0.8f, 16, 0x7E8C2E, false, "最便宜（持续削弱）"));
-
-        // ---- Lv3 解锁 ----
-        m.put(MagicIds.Ink.XU, new MagicInkDef(MagicIds.Ink.XU, "序", "秩序 / 规则",
-                1.15f, 4.5f, 1.1f, 28, 0xB9C6D8, false, "贵 · 最慢释放 · 极远（精确控制）"));
-        m.put(MagicIds.Ink.HUN, new MagicInkDef(MagicIds.Ink.HUN, "混", "混乱 / 随机",
-                1.00f, 4.0f, 0.8f, 18, 0xC64BC6, true,
-                "全随机（消耗 ×0.6~1.5、冷却 2~6s）"));
-
-        // ---- Lv4 解锁 ----
-        m.put(MagicIds.Ink.YUAN, new MagicInkDef(MagicIds.Ink.YUAN, "渊", "深渊 / 虚空",
-                1.20f, 5.5f, 1.0f, 12, 0x1B2740, false, "贵 · 慢 · 短（沉重压制）"));
-
-        // ---- Lv5 解锁 ----
-        m.put(MagicIds.Ink.YAO, new MagicInkDef(MagicIds.Ink.YAO, "耀", "光 / 神圣",
-                1.10f, 4.0f, 0.9f, 24, 0xFFE07A, false, "中贵 · 远（净化）"));
-        m.put(MagicIds.Ink.AN, new MagicInkDef(MagicIds.Ink.AN, "黯", "暗 / 堕落",
-                1.05f, 3.5f, 0.6f, 18, 0x5A2070, false, "中 · 快出手（侵蚀）"));
-
-        // ---- Lv6 解锁 ----
-        m.put(MagicIds.Ink.XING, new MagicInkDef(MagicIds.Ink.XING, "星", "星 / 星界",
-                1.40f, 7.0f, 1.5f, 32, 0x7A6FE8, false, "最贵 · 最长冷 · 最慢 · 最远（独占）"));
-
+        Set<Integer> colors = new HashSet<>();
+        for (var entry : entries) {
+            if (!colors.add(entry.rgb())) {
+                throw new IllegalStateException("Duplicate ink color in magic_inks.json for " + entry.id());
+            }
+            m.put(entry.id(), entry);
+        }
+        List<String> order = List.copyOf(m.keySet());
+        if (!order.equals(EXPECTED_ORDER)) {
+            throw new IllegalStateException("magic_inks.json order mismatch: expected " + EXPECTED_ORDER + ", got " + order);
+        }
         BY_ID = Collections.unmodifiableMap(m);
-        ORDER = List.copyOf(m.keySet());
+        ORDER = order;
+    }
+
+    private static MagicInkDef decode(StartupTable.Row row) {
+        String id = row.id();
+        if (!EXPECTED_ORDER.contains(id)) {
+            throw row.invalid("id", "unknown ink");
+        }
+        boolean randomized = row.flag("randomized");
+        if (randomized != MagicIds.Ink.HUN.equals(id)) {
+            throw row.invalid("randomized", "only hun ink may be randomized");
+        }
+        return new MagicInkDef(
+                id,
+                row.text("label"),
+                row.text("attribute"),
+                row.positive("cost_mul"),
+                row.positive("cooldown"),
+                row.positive("cast_time"),
+                row.count("range", 256),
+                row.hexColor("color"),
+                randomized,
+                row.text("feel"));
     }
 
     private MagicInkTable() {

@@ -1,0 +1,137 @@
+{
+  "schema_version": 1,
+  "entries": [
+    {
+      "id": "chi",
+      "label": "炽",
+      "attribute": "火 / 爆燃",
+      "cost_mul": 1.3,
+      "cooldown": 4.0,
+      "cast_time": 0.4,
+      "range": 20,
+      "color": "#FF6A2A",
+      "randomized": false,
+      "feel": "贵 · 快出手 · 中远（爆发）"
+    },
+    {
+      "id": "rang",
+      "label": "壤",
+      "attribute": "大地 / 稳固",
+      "cost_mul": 0.85,
+      "cooldown": 3.5,
+      "cast_time": 0.7,
+      "range": 10,
+      "color": "#8C6239",
+      "randomized": false,
+      "feel": "便宜 · 短距（自护为主）"
+    },
+    {
+      "id": "ju",
+      "label": "飓",
+      "attribute": "风 / 动量",
+      "cost_mul": 0.7,
+      "cooldown": 2.0,
+      "cast_time": 0.3,
+      "range": 22,
+      "color": "#6FD3E8",
+      "randomized": false,
+      "feel": "最便宜 · 最快冷 · 最快出手（位移）"
+    },
+    {
+      "id": "man",
+      "label": "蔓",
+      "attribute": "生长 / 缠绕",
+      "cost_mul": 0.85,
+      "cooldown": 3.0,
+      "cast_time": 0.8,
+      "range": 14,
+      "color": "#4CAF50",
+      "randomized": false,
+      "feel": "便宜 · 中慢（持续铺场）"
+    },
+    {
+      "id": "shi",
+      "label": "蚀",
+      "attribute": "腐蚀 / 衰败",
+      "cost_mul": 0.75,
+      "cooldown": 3.0,
+      "cast_time": 0.8,
+      "range": 16,
+      "color": "#7E8C2E",
+      "randomized": false,
+      "feel": "最便宜（持续削弱）"
+    },
+    {
+      "id": "xu",
+      "label": "序",
+      "attribute": "秩序 / 规则",
+      "cost_mul": 1.15,
+      "cooldown": 4.5,
+      "cast_time": 1.1,
+      "range": 28,
+      "color": "#B9C6D8",
+      "randomized": false,
+      "feel": "贵 · 最慢释放 · 极远（精确控制）"
+    },
+    {
+      "id": "hun",
+      "label": "混",
+      "attribute": "混乱 / 随机",
+      "cost_mul": 1.0,
+      "cooldown": 4.0,
+      "cast_time": 0.8,
+      "range": 18,
+      "color": "#C64BC6",
+      "randomized": true,
+      "feel": "全随机（消耗 ×0.6~1.5、冷却 2~6s）"
+    },
+    {
+      "id": "yuan",
+      "label": "渊",
+      "attribute": "深渊 / 虚空",
+      "cost_mul": 1.2,
+      "cooldown": 5.5,
+      "cast_time": 1.0,
+      "range": 12,
+      "color": "#1B2740",
+      "randomized": false,
+      "feel": "贵 · 慢 · 短（沉重压制）"
+    },
+    {
+      "id": "yao",
+      "label": "耀",
+      "attribute": "光 / 神圣",
+      "cost_mul": 1.1,
+      "cooldown": 4.0,
+      "cast_time": 0.9,
+      "range": 24,
+      "color": "#FFE07A",
+      "randomized": false,
+      "feel": "中贵 · 远（净化）"
+    },
+    {
+      "id": "an",
+      "label": "黯",
+      "attribute": "暗 / 堕落",
+      "cost_mul": 1.05,
+      "cooldown": 3.5,
+      "cast_time": 0.6,
+      "range": 18,
+      "color": "#5A2070",
+      "randomized": false,
+      "feel": "中 · 快出手（侵蚀）"
+    },
+    {
+      "id": "xing",
+      "label": "星",
+      "attribute": "星 / 星界",
+      "cost_mul": 1.4,
+      "cooldown": 7.0,
+      "cast_time": 1.5,
+      "range": 32,
+      "color": "#7A6FE8",
+      "randomized": false,
+      "feel": "最贵 · 最长冷 · 最慢 · 最远（独占）"
+    }
+  ]
+}

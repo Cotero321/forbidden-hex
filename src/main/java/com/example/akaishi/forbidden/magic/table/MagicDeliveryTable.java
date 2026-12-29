@@ -1,5 +1,6 @@
 package com.example.akaishi.forbidden.magic.table;
 
+import com.example.akaishi.forbidden.engine.StartupTable;
 import com.example.akaishi.forbidden.magic.table.MagicDeliveryDef.Executor;
 import com.example.akaishi.forbidden.magic.table.MagicDeliveryDef.Pricing;
 
