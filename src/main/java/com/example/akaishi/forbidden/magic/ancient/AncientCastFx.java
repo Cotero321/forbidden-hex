@@ -1,5 +1,6 @@
 package com.example.akaishi.forbidden.magic.ancient;
 
+import com.example.akaishi.forbidden.engine.EngineNetwork;
 import dev.architectury.networking.NetworkManager;
 import io.netty.buffer.Unpooled;
 import net.minecraft.network.FriendlyByteBuf;
@@ -46,7 +47,7 @@ public record AncientCastFx(Kind kind, Vec3 from, Vec3 to, float size, int rgb, 
         position(buffer, to);
         buffer.writeFloat(size).writeInt(rgb);
         buffer.writeVarInt(ticks).writeVarInt(instance);
-        NetworkManager.sendToPlayer(observer, CHANNEL, buffer);
+        EngineNetwork.sendToPlayer(observer, CHANNEL, buffer);
     }
 
     public Vec3 nearest(Vec3 viewer) {

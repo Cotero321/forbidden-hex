@@ -7,6 +7,7 @@ import com.example.akaishi.forbidden.codex.CodexNode;
 import com.example.akaishi.forbidden.codex.CodexNodeState;
 import com.example.akaishi.forbidden.codex.CodexService;
 import com.example.akaishi.forbidden.codex.CodexTable;
+import com.example.akaishi.forbidden.engine.EngineNetwork;
 import com.example.akaishi.forbidden.forge.ritual.RitualDiagramSync;
 import com.example.akaishi.forbidden.magic.MagicStates;
 import com.example.akaishi.forbidden.magic.rework.ReworkWordCatalog;
@@ -54,9 +55,10 @@ public final class CodexResearchSync {
 
     static void register() {
         CodexReadingProgress.register();
-        NetworkManager.registerReceiver(NetworkManager.Side.C2S, CHANNEL, (buffer, context) -> {
+        EngineNetwork.registerC2S(CHANNEL, (buffer, context) -> {
             int bytes = buffer.readableBytes();
             if (bytes != 3 && bytes != 5) {
+                EngineNetwork.rejectC2S(CHANNEL, "invalid_length");
                 return;
             }
             boolean read = buffer.readBoolean();
@@ -64,11 +66,18 @@ public final class CodexResearchSync {
             int stage = buffer.readUnsignedByte();
             // Preserve the original packet for the first 256 entries, including index 255.
             if (buffer.isReadable()) {
-                if (index != 255 || buffer.readableBytes() != 2) return;
+                if (index != 255 || buffer.readableBytes() != 2) {
+                    EngineNetwork.rejectC2S(CHANNEL, "invalid_extended_index");
+                    return;
+                }
                 index = buffer.readUnsignedShort();
-                if (index <= 255) return;
+                if (index <= 255) {
+                    EngineNetwork.rejectC2S(CHANNEL, "non_canonical_index");
+                    return;
+                }
             }
             if (index >= CodexTable.all().size()) {
+                EngineNetwork.rejectC2S(CHANNEL, "unknown_index");
                 return;
             }
             CodexNode node = CodexTable.all().get(index);
@@ -140,7 +149,7 @@ public final class CodexResearchSync {
             buffer.writeByte(Math.min(index, 255));
             buffer.writeByte(stage);
             if (index > 255) buffer.writeShort(index);
-            NetworkManager.sendToServer(CHANNEL, buffer);
+            EngineNetwork.sendToServer(CHANNEL, buffer);
         }
     }
 
@@ -262,7 +271,7 @@ public final class CodexResearchSync {
         }
         writeSet(buffer, WORDS, words);
         writeSet(buffer, CodexMaterials.ORDER, materials);
-        NetworkManager.sendToPlayer(player, CHANNEL, buffer);
+        EngineNetwork.sendToPlayer(player, CHANNEL, buffer);
         LAST.put(player, snapshot);
     }
 }

@@ -3,6 +3,7 @@ package com.example.akaishi.forbidden.forge.ritual;
 import com.example.akaishi.AkaishiMod;
 import com.example.akaishi.forbidden.codex.RitualDiagramBindings;
 import com.example.akaishi.forbidden.engine.EngineDiagnostics;
+import com.example.akaishi.forbidden.engine.EngineNetwork;
 import com.example.akaishi.forbidden.forge.CodexResearchSync;
 import com.example.akaishi.forbidden.ritual.data.RitualDefinition;
 import com.example.akaishi.forbidden.ritual.data.RitualRegistry;
@@ -112,10 +113,7 @@ public final class RitualDiagramSync {
                 JsonObject book = new JsonObject();
                 for (var page : pages) book.add(page.id().toString(), JsonParser.parseString(page.executionJson()));
                 byte[] json = book.toString().getBytes(StandardCharsets.UTF_8);
-                var payload = new FriendlyByteBuf(Unpooled.wrappedBuffer(json));
-                OUTBOUND.outbound(NetworkManager.Side.S2C, CHANNEL, payload,
-                        (side, id, part) -> NetworkManager.sendToPlayer(player, id, part));
-                EngineDiagnostics.sent(CHANNEL, json.length);
+                EngineNetwork.sendSplit(OUTBOUND, player, CHANNEL, json);
             }
             LAST.put(connection, new Sent(state, revision, cog, pages));
         } catch (RuntimeException failure) {

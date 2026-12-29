@@ -1,6 +1,7 @@
 package com.example.akaishi.forbidden.nether;
 
 import com.example.akaishi.AkaishiMod;
+import com.example.akaishi.forbidden.engine.EngineNetwork;
 import com.example.akaishi.forbidden.nether.worldgen.PalaceProtection;
 import dev.architectury.event.events.common.PlayerEvent;
 import dev.architectury.networking.NetworkManager;
@@ -72,7 +73,7 @@ public final class PalaceMusicSync {
     private static void send(ServerPlayer player, boolean inside) {
         FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
         buf.writeBoolean(inside);
-        NetworkManager.sendToPlayer(player, CHANNEL, buf);
+        EngineNetwork.sendToPlayer(player, CHANNEL, buf);
     }
 
     /** 客户端注册接收器（由客户端启动入口调用，无客户端类直接依赖） */

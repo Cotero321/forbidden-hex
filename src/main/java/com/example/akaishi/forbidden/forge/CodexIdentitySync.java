@@ -2,6 +2,7 @@ package com.example.akaishi.forbidden.forge;
 
 import com.example.akaishi.AkaishiMod;
 import com.example.akaishi.forbidden.codex.CodexTable;
+import com.example.akaishi.forbidden.engine.EngineNetwork;
 import com.example.akaishi.forbidden.sanity.SanityServiceImpl;
 import com.example.akaishi.forbidden.sanity.SanityState;
 import dev.architectury.networking.NetworkManager;
@@ -79,7 +80,7 @@ public final class CodexIdentitySync {
             CodexResearchSync.writeSet(buffer, CodexMaterials.ORDER, next.encountered());
             CodexResearchSync.writeSet(buffer, CodexMaterials.ORDER, next.identified());
             CodexResearchSync.writeSet(buffer, CHAPTERS, next.learned());
-            NetworkManager.sendToPlayer(player, CHANNEL, buffer);
+            EngineNetwork.sendToPlayer(player, CHANNEL, buffer);
         }
         LAST.put(player, new Sent(state, revision, next));
     }

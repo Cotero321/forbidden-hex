@@ -1,8 +1,10 @@
 package com.example.akaishi.forbidden.engine;
 
+import com.example.akaishi.forbidden.AkaishiForbiddenMod;
 import com.example.akaishi.forbidden.magic.exec.MagicScheduler;
 import com.example.akaishi.forbidden.magic.link.MagicLinks;
 import com.example.akaishi.forbidden.magic.projectile.SpellProjectiles;
+import com.example.akaishi.forbidden.state.ForbiddenServerLifecycle;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
@@ -12,38 +14,104 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
 
-/** 模组内部诊断。只统计已接入的发送路径，失败详情仅写日志，不向命令调用者展示。 */
+/** 模组内部诊断。统计全模组接入的频道流量、逐维任务耗时与节流错误日志，失败详情仅写日志。 */
 public final class EngineDiagnostics {
     private static final Logger LOGGER = LoggerFactory.getLogger(EngineDiagnostics.class);
     private static final Map<ResourceLocation, Traffic> TRAFFIC = new LinkedHashMap<>();
     private static final Map<Failure, Long> LAST_LOG = new LinkedHashMap<>();
     private static final int MAX_FAILURE_KEYS = 128;
+    private static final int SUMMARY_TOP_LIMIT = 5;
     private static final long LOG_INTERVAL = TimeUnit.SECONDS.toNanos(30);
+    private static long totalFailures;
 
     private EngineDiagnostics() {
     }
 
     private static final class Traffic {
-        long packets;
-        long bytes;
+        long s2cPackets;
+        long s2cBytes;
+        long c2sPackets;
+        long c2sBytes;
+        long c2sRejected;
+        long clientC2sPackets;
+        long clientC2sBytes;
     }
 
     private record Failure(String module, String operation, String subject, String reason, String errorType) {}
 
+    /** 单个网络频道的只读流量快照。 */
+    public record ChannelStats(ResourceLocation channel,
+                               long s2cPackets, long s2cBytes,
+                               long c2sPackets, long c2sBytes, long c2sRejected,
+                               long clientC2sPackets, long clientC2sBytes) {
+        public long serverBytes() {
+            return s2cBytes + c2sBytes;
+        }
+    }
+
+    /** 诊断只读快照，供 /fh_engine 命令与离线自检共同使用。 */
+    public record Snapshot(long totalFailures, List<ChannelStats> channels) {
+        public Snapshot {
+            channels = List.copyOf(channels);
+        }
+    }
+
     /** 每位接收者成功提交后调用一次。字节数取自发送前的有效载荷。 */
     public static synchronized void sent(ResourceLocation channel, int payloadBytes) {
+        sent(channel, payloadBytes, 1);
+    }
+
+    /** 批量向多名接收者提交 S2C 载荷后调用。 */
+    public static synchronized void sent(ResourceLocation channel, int payloadBytes, int recipients) {
+        if (channel == null || payloadBytes < 0 || recipients <= 0) return;
+        try {
+            Traffic traffic = TRAFFIC.computeIfAbsent(channel, ignored -> new Traffic());
+            traffic.s2cPackets += recipients;
+            traffic.s2cBytes += (long) payloadBytes * recipients;
+        } catch (RuntimeException error) {
+            failure("engine", "count_payload", channel.toString(), "Cannot record sent packet", error);
+        }
+    }
+
+    /** 客户端向服务端发送 C2S 载荷后调用。 */
+    public static synchronized void sentToServer(ResourceLocation channel, int payloadBytes) {
         if (channel == null || payloadBytes < 0) return;
         try {
             Traffic traffic = TRAFFIC.computeIfAbsent(channel, ignored -> new Traffic());
-            traffic.packets++;
-            traffic.bytes += payloadBytes;
+            traffic.clientC2sPackets++;
+            traffic.clientC2sBytes += payloadBytes;
         } catch (RuntimeException error) {
-            failure("engine", "count_payload", channel.toString(), "Cannot record sent packet", error);
+            failure("engine", "count_c2s_out", channel.toString(), "Cannot record outbound C2S packet", error);
+        }
+    }
+
+    /** 服务端收到 C2S 载荷时调用（由 EngineNetwork.registerC2S 自动触发）。 */
+    public static synchronized void receivedC2S(ResourceLocation channel, int payloadBytes) {
+        if (channel == null || payloadBytes < 0) return;
+        try {
+            Traffic traffic = TRAFFIC.computeIfAbsent(channel, ignored -> new Traffic());
+            traffic.c2sPackets++;
+            traffic.c2sBytes += payloadBytes;
+        } catch (RuntimeException error) {
+            failure("engine", "count_c2s_in", channel.toString(), "Cannot record inbound C2S packet", error);
+        }
+    }
+
+    /** 服务端在解码或边界校验阶段拒绝非法 C2S 包时调用（仅计数，不刷日志）。 */
+    public static synchronized void rejectedC2S(ResourceLocation channel, String reason) {
+        if (channel == null) return;
+        try {
+            Traffic traffic = TRAFFIC.computeIfAbsent(channel, ignored -> new Traffic());
+            traffic.c2sRejected++;
+        } catch (RuntimeException ignored) {
+            // 拒包统计异常不得影响业务拒绝路径。
         }
     }
 
@@ -55,6 +123,7 @@ public final class EngineDiagnostics {
     public static synchronized void failure(String module, String operation, String subject, String reason,
                                             Throwable cause) {
         try {
+            totalFailures++;
             Failure key = new Failure(field(module), field(operation), field(subject), field(reason),
                     cause == null ? "" : cause.getClass().getName());
             long now = System.nanoTime();
@@ -71,6 +140,25 @@ public final class EngineDiagnostics {
         }
     }
 
+    public static synchronized Snapshot snapshot() {
+        List<ChannelStats> list = new ArrayList<>(TRAFFIC.size());
+        TRAFFIC.forEach((id, traffic) -> list.add(new ChannelStats(
+                id,
+                traffic.s2cPackets, traffic.s2cBytes,
+                traffic.c2sPackets, traffic.c2sBytes, traffic.c2sRejected,
+                traffic.clientC2sPackets, traffic.clientC2sBytes)));
+        list.sort(Comparator.comparingLong(ChannelStats::serverBytes).reversed()
+                .thenComparing(stats -> stats.channel().toString()));
+        return new Snapshot(totalFailures, list);
+    }
+
+    /** 清零本会话累计耗时、频道流量与故障计数，便于实机压测前重置基线。 */
+    public static synchronized void resetMetrics() {
+        LevelTasks.clearTimings();
+        TRAFFIC.clear();
+        totalFailures = 0L;
+    }
+
     private static String field(String value) {
         if (value == null || value.isBlank()) return "?";
         return value.substring(0, Math.min(value.length(), 256)).replace('\n', ' ').replace('\r', ' ');
@@ -79,32 +167,137 @@ public final class EngineDiagnostics {
     public static void registerCommands(RegisterCommandsEvent event) {
         event.getDispatcher().register(Commands.literal("fh_engine")
                 .requires(source -> source.hasPermission(2))
-                .executes(context -> report(context.getSource())));
+                .executes(context -> reportOverview(context.getSource()))
+                .then(Commands.literal("modules").executes(context -> reportModules(context.getSource())))
+                .then(Commands.literal("tasks").executes(context -> reportTasks(context.getSource())))
+                .then(Commands.literal("net").executes(context -> reportNetwork(context.getSource())))
+                .then(Commands.literal("reset").executes(context -> resetCommand(context.getSource()))));
     }
 
-    private static int report(CommandSourceStack source) {
+    private static int reportOverview(CommandSourceStack source) {
+        Snapshot snap = snapshot();
+        List<LevelTasks.Timing> timings = new ArrayList<>(LevelTasks.timings());
+        timings.sort(Comparator.comparingLong(LevelTasks.Timing::totalNanos).reversed());
+
         List<String> lines = new ArrayList<>();
-        lines.add("[FH] Server-wide active: scheduled=" + MagicScheduler.pending()
-                + " projectiles=" + SpellProjectiles.pending() + " links=" + MagicLinks.count());
-        lines.add("Level tasks (all dimensions, registration order):");
-        for (var timing : LevelTasks.timings()) {
-            lines.add(timing.id() + " calls=" + timing.calls() + " total_ns=" + timing.totalNanos()
-                    + " max_ns=" + timing.maxNanos());
+        lines.add("[FH] Active: scheduled=" + MagicScheduler.pending()
+                + " projectiles=" + SpellProjectiles.pending()
+                + " links=" + MagicLinks.count()
+                + " failures=" + snap.totalFailures()
+                + " channels=" + snap.channels().size());
+        lines.add("Top level tasks (by total time):");
+        int taskLimit = Math.min(SUMMARY_TOP_LIMIT, timings.size());
+        for (int i = 0; i < taskLimit; i++) {
+            lines.add("  " + formatTiming(timings.get(i)));
         }
-        lines.add("Tracked payloads only (before compression or splitting, no transport headers):");
-        synchronized (EngineDiagnostics.class) {
-            TRAFFIC.forEach((id, traffic) -> lines.add(id + " packets=" + traffic.packets
-                    + " payload_bytes=" + traffic.bytes));
+        lines.add("Top network channels (by server bytes):");
+        int netLimit = Math.min(SUMMARY_TOP_LIMIT, snap.channels().size());
+        if (netLimit == 0) {
+            lines.add("  (no traffic recorded yet)");
+        } else {
+            for (int i = 0; i < netLimit; i++) {
+                lines.add("  " + formatChannel(snap.channels().get(i)));
+            }
         }
+        lines.add("Subcommands: /fh_engine [modules | tasks | net | reset]");
+        sendLines(source, lines);
+        return 1;
+    }
+
+    private static int reportModules(CommandSourceStack source) {
+        var result = AkaishiForbiddenMod.moduleStatus();
+        var plan = AkaishiForbiddenMod.modulePlan();
+        List<String> lines = new ArrayList<>();
+        lines.add("[FH] ModuleBootstrap status=" + result.status()
+                + " registered=" + result.registered().size() + "/" + plan.size()
+                + " stopped_hooks=" + ForbiddenServerLifecycle.stoppedHookIds().size());
+        if (!result.diagnostic().isEmpty()) {
+            lines.add("  diagnostic=" + result.diagnostic());
+        }
+        for (int i = 0; i < plan.size(); i++) {
+            var info = plan.get(i);
+            lines.add(String.format(Locale.ROOT, "  #%02d %s [%s] v%d provides=%d hooks=%d",
+                    i + 1, info.id(), info.phase(), info.version(),
+                    info.provides().size(), info.stoppedHooks().size()));
+        }
+        sendLines(source, lines);
+        return 1;
+    }
+
+    private static int reportTasks(CommandSourceStack source) {
+        List<LevelTasks.Timing> original = LevelTasks.timings();
+        Map<String, Integer> order = new LinkedHashMap<>();
+        for (int i = 0; i < original.size(); i++) {
+            order.put(original.get(i).id(), i + 1);
+        }
+        List<LevelTasks.Timing> sorted = new ArrayList<>(original);
+        sorted.sort(Comparator.comparingLong(LevelTasks.Timing::totalNanos).reversed());
+
+        List<String> lines = new ArrayList<>();
+        long sumNanos = sorted.stream().mapToLong(LevelTasks.Timing::totalNanos).sum();
+        lines.add(String.format(Locale.ROOT, "[FH] LevelTasks (%d tasks, total=%.2fms, sorted by total_ns):",
+                sorted.size(), sumNanos / 1_000_000.0));
+        for (var timing : sorted) {
+            lines.add(String.format(Locale.ROOT, "  #%02d %s", order.get(timing.id()), formatTiming(timing)));
+        }
+        sendLines(source, lines);
+        return 1;
+    }
+
+    private static int reportNetwork(CommandSourceStack source) {
+        Snapshot snap = snapshot();
+        List<String> lines = new ArrayList<>();
+        long sumS2cP = 0, sumS2cB = 0, sumC2sP = 0, sumC2sB = 0, sumRej = 0;
+        lines.add("[FH] Network channels (" + snap.channels().size() + " active, logical payload bytes):");
+        for (var ch : snap.channels()) {
+            sumS2cP += ch.s2cPackets();
+            sumS2cB += ch.s2cBytes();
+            sumC2sP += ch.c2sPackets();
+            sumC2sB += ch.c2sBytes();
+            sumRej += ch.c2sRejected();
+            lines.add("  " + formatChannel(ch));
+        }
+        lines.add(String.format(Locale.ROOT, "Total: s2c=%dp/%dB c2s=%dp/%dB rej=%d failures=%d",
+                sumS2cP, sumS2cB, sumC2sP, sumC2sB, sumRej, snap.totalFailures()));
+        sendLines(source, lines);
+        return 1;
+    }
+
+    private static int resetCommand(CommandSourceStack source) {
+        resetMetrics();
+        source.sendSuccess(() -> Component.literal("[FH] Engine diagnostics metrics reset."), false);
+        return 1;
+    }
+
+    private static String formatTiming(LevelTasks.Timing timing) {
+        double totalMs = timing.totalNanos() / 1_000_000.0;
+        double avgUs = timing.calls() == 0 ? 0.0 : (timing.totalNanos() / (double) timing.calls()) / 1_000.0;
+        double maxUs = timing.maxNanos() / 1_000.0;
+        return String.format(Locale.ROOT, "%s calls=%d total=%.2fms avg=%.1fus max=%.1fus",
+                timing.id(), timing.calls(), totalMs, avgUs, maxUs);
+    }
+
+    private static String formatChannel(ChannelStats ch) {
+        String base = String.format(Locale.ROOT, "%s s2c=%dp/%dB c2s=%dp/%dB rej=%d",
+                ch.channel(), ch.s2cPackets(), ch.s2cBytes(),
+                ch.c2sPackets(), ch.c2sBytes(), ch.c2sRejected());
+        if (ch.clientC2sPackets() > 0) {
+            return base + String.format(Locale.ROOT, " client_out=%dp/%dB",
+                    ch.clientC2sPackets(), ch.clientC2sBytes());
+        }
+        return base;
+    }
+
+    private static void sendLines(CommandSourceStack source, List<String> lines) {
         for (String line : lines) {
             source.sendSuccess(() -> Component.literal(line), false);
         }
-        return 1;
     }
 
     public static synchronized void clearServerState() {
         LevelTasks.clearTimings();
         TRAFFIC.clear();
         LAST_LOG.clear();
+        totalFailures = 0L;
     }
 }

@@ -1,6 +1,7 @@
 package com.example.akaishi.forbidden.forge.projection;
 
 import com.example.akaishi.AkaishiMod;
+import com.example.akaishi.forbidden.engine.EngineNetwork;
 import com.example.akaishi.forbidden.projection.ProjectionApi;
 import com.example.akaishi.forbidden.projection.ProjectionPlacement;
 import com.example.akaishi.forbidden.projection.ProjectionSpecimen;
@@ -62,12 +63,16 @@ public final class ProjectionNetwork {
                 .clientAcceptedVersions(NetworkRegistry.acceptMissingOr(VERSION))
                 .serverAcceptedVersions(NetworkRegistry.acceptMissingOr(VERSION))
                 .eventNetworkChannel();
-        NetworkManager.registerReceiver(NetworkManager.Side.C2S, BUILD, (buf, context) -> {
-            if (buf.readableBytes() > MAX_BUILD_BYTES) return;
+        EngineNetwork.registerC2S(BUILD, (buf, context) -> {
+            if (buf.readableBytes() > MAX_BUILD_BYTES) {
+                EngineNetwork.rejectC2S(BUILD, "payload_too_large");
+                return;
+            }
             ProjectionPlacement placement;
             try {
                 placement = ProjectionPlacement.read(buf);
             } catch (RuntimeException malformed) {
+                EngineNetwork.rejectC2S(BUILD, "malformed");
                 return;
             }
             context.queue(() -> {
@@ -116,7 +121,7 @@ public final class ProjectionNetwork {
         if (NetworkManager.canServerReceive(BUILD)) {
             FriendlyByteBuf buffer = new FriendlyByteBuf(Unpooled.buffer());
             placement.write(buffer);
-            NetworkManager.sendToServer(BUILD, buffer);
+            EngineNetwork.sendToServer(BUILD, buffer);
         }
     }
 
@@ -153,7 +158,7 @@ public final class ProjectionNetwork {
         if (!NetworkManager.canPlayerReceive(player, CONTROL)) return false;
         FriendlyByteBuf buffer = new FriendlyByteBuf(Unpooled.buffer());
         writer.accept(buffer);
-        NetworkManager.sendToPlayer(player, CONTROL, buffer);
+        EngineNetwork.sendToPlayer(player, CONTROL, buffer);
         return true;
     }
 
@@ -164,9 +169,7 @@ public final class ProjectionNetwork {
         if (readers.isEmpty()) return;
         byte[] bytes = encode(ProjectionApi.data(false));
         // Architectury 9 registers S2C receivers only on physical clients; frame the payload on both server types.
-        FriendlyByteBuf payload = new FriendlyByteBuf(Unpooled.wrappedBuffer(bytes));
-        SPLITTER.outbound(NetworkManager.Side.S2C, DATA, payload,
-                (side, id, part) -> NetworkManager.sendToPlayers(readers, id, part));
+        EngineNetwork.sendSplit(SPLITTER, readers, DATA, bytes);
     }
 
     private static boolean supports(ServerPlayer player) {

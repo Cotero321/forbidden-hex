@@ -1,5 +1,6 @@
 package com.example.akaishi.forbidden.magic.rework;
 
+import com.example.akaishi.forbidden.engine.EngineNetwork;
 import com.mojang.logging.LogUtils;
 import dev.architectury.networking.NetworkManager;
 import io.netty.buffer.Unpooled;
@@ -218,7 +219,7 @@ public record ReworkCastFx(UUID session, int revision, Phase phase, long worldTi
                 if (!ReworkPresentationProtocol.supported(viewer)) continue;
                 var buffer = new FriendlyByteBuf(Unpooled.buffer(97));
                 event.encode(buffer);
-                NetworkManager.sendToPlayer(viewer, EVENT, buffer);
+                EngineNetwork.sendToPlayer(viewer, EVENT, buffer);
             } catch (RuntimeException failure) {
                 LogUtils.getLogger().warn("Could not send spell contact feedback", failure);
             }
@@ -253,7 +254,7 @@ public record ReworkCastFx(UUID session, int revision, Phase phase, long worldTi
                 if (!ReworkPresentationProtocol.supported(viewer)) continue;
                 var buffer = new FriendlyByteBuf(Unpooled.buffer(97));
                 event.encode(buffer);
-                NetworkManager.sendToPlayer(viewer, EVENT, buffer);
+                EngineNetwork.sendToPlayer(viewer, EVENT, buffer);
             } catch (RuntimeException failure) {
                 LogUtils.getLogger().warn("Could not send rework sound {}", sound, failure);
             }
@@ -457,7 +458,7 @@ public record ReworkCastFx(UUID session, int revision, Phase phase, long worldTi
                     seed.writeUUID(session);
                     seed.writeInt(digest);
                     seed.writeNbt(core);
-                    NetworkManager.sendToPlayer(player, CORE, seed);
+                    EngineNetwork.sendToPlayer(player, CORE, seed);
                     // A first interception can arrive before the next observer check.
                     if (screenState != null && event.phase() == Phase.SCREEN_RIPPLE)
                         sendEvent(player, screenState);
@@ -475,7 +476,7 @@ public record ReworkCastFx(UUID session, int revision, Phase phase, long worldTi
                     && !ReworkPresentationProtocol.supportsProjectileTraceTracks(player)
                     ? event.legacyTrace() : event;
             outbound.encode(buffer);
-            NetworkManager.sendToPlayer(player, EVENT, buffer);
+            EngineNetwork.sendToPlayer(player, EVENT, buffer);
         }
 
         private Vec3 castOrigin(Phase phase, short reason) {

@@ -1,6 +1,7 @@
 package com.example.akaishi.forbidden.sound.composer;
 
 import com.example.akaishi.AkaishiMod;
+import com.example.akaishi.forbidden.engine.EngineNetwork;
 import dev.architectury.networking.NetworkManager;
 import io.netty.buffer.Unpooled;
 import net.minecraft.network.FriendlyByteBuf;
@@ -60,7 +61,7 @@ public final class ModSoundRouter {
         FriendlyByteBuf buffer = new FriendlyByteBuf(Unpooled.buffer());
         try {
             encode(buffer, plan);
-            NetworkManager.sendToPlayer(player, CHANNEL, buffer);
+            EngineNetwork.sendToPlayer(player, CHANNEL, buffer);
         } catch (RuntimeException exception) {
             if (buffer.refCnt() > 0) buffer.release();
             LOGGER.warn("Failed to send SoundCuePlan to {}", player.getGameProfile().getName(), exception);

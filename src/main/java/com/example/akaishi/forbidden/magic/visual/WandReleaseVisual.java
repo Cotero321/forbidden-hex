@@ -1,5 +1,6 @@
 package com.example.akaishi.forbidden.magic.visual;
 
+import com.example.akaishi.forbidden.engine.EngineNetwork;
 import com.example.akaishi.forbidden.magic.cast.MagicCastSession;
 import com.example.akaishi.forbidden.wand.WandItem;
 import dev.architectury.networking.NetworkManager;
@@ -45,7 +46,7 @@ public final class WandReleaseVisual {
                 buffer.writeLong(level.getGameTime());
                 buffer.writeInt(visual.inkRgb());
                 buffer.writeInt(visual.sourceRgb());
-                NetworkManager.sendToPlayer(observer, CHANNEL, buffer);
+                EngineNetwork.sendToPlayer(observer, CHANNEL, buffer);
             }
         } catch (RuntimeException error) {
             long now = System.nanoTime();

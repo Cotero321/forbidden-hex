@@ -1,5 +1,6 @@
 package com.example.akaishi.forbidden.magic.ancient;
 
+import com.example.akaishi.forbidden.engine.EngineNetwork;
 import com.example.akaishi.forbidden.sound.AncientSpellSoundCatalog;
 import dev.architectury.networking.NetworkManager;
 import io.netty.buffer.Unpooled;
@@ -33,7 +34,7 @@ public final class AncientSpellAudio {
         var buffer = new FriendlyByteBuf(Unpooled.buffer());
         buffer.writeResourceLocation(player.level().dimension().location()).writeUtf(cue, 64)
                 .writeDouble(at.x).writeDouble(at.y).writeDouble(at.z);
-        NetworkManager.sendToPlayer(player, CHANNEL, buffer);
+        EngineNetwork.sendToPlayer(player, CHANNEL, buffer);
     }
 
     public static void registerClient(Consumer<Playback> receiver) {

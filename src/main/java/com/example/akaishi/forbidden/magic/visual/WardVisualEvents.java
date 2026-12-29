@@ -1,5 +1,6 @@
 package com.example.akaishi.forbidden.magic.visual;
 
+import com.example.akaishi.forbidden.engine.EngineNetwork;
 import com.example.akaishi.forbidden.magic.rework.*;
 import dev.architectury.networking.NetworkManager;
 import io.netty.buffer.Unpooled;
@@ -83,7 +84,7 @@ public final class WardVisualEvents {
     private static void send(ServerPlayer observer,WardVisualEvent event) {
         try {
             var bytes=new FriendlyByteBuf(Unpooled.buffer());event.write(bytes);
-            NetworkManager.sendToPlayer(observer,CHANNEL,bytes);
+            EngineNetwork.sendToPlayer(observer,CHANNEL,bytes);
         } catch(RuntimeException error) { report(error); }
     }
     private static float ratio(ExactValue amount,ExactValue total) {

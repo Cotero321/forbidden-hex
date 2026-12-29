@@ -1,7 +1,7 @@
 package com.example.akaishi.forbidden.nether.ecology;
 
 import com.example.akaishi.AkaishiMod;
-import dev.architectury.networking.NetworkManager;
+import com.example.akaishi.forbidden.engine.EngineNetwork;
 import io.netty.buffer.Unpooled;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
@@ -12,8 +12,11 @@ public final class MountainHorseDashInput {
     private MountainHorseDashInput() { }
 
     public static void register() {
-        NetworkManager.registerReceiver(NetworkManager.Side.C2S, CHANNEL, (payload, context) -> {
-            if (payload.isReadable()) return;
+        EngineNetwork.registerC2S(CHANNEL, (payload, context) -> {
+            if (payload.isReadable()) {
+                EngineNetwork.rejectC2S(CHANNEL, "unexpected_payload");
+                return;
+            }
             context.queue(() -> {
                 if (context.getPlayer() instanceof ServerPlayer player
                         && player.getVehicle() instanceof WitheredMountainHorseEntity horse) horse.requestDash(player);
@@ -21,5 +24,5 @@ public final class MountainHorseDashInput {
         });
     }
 
-    public static void send() { NetworkManager.sendToServer(CHANNEL, new FriendlyByteBuf(Unpooled.buffer(0))); }
+    public static void send() { EngineNetwork.sendToServer(CHANNEL, new FriendlyByteBuf(Unpooled.buffer(0))); }
 }

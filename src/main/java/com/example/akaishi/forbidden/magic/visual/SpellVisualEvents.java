@@ -1,5 +1,6 @@
 package com.example.akaishi.forbidden.magic.visual;
 
+import com.example.akaishi.forbidden.engine.EngineNetwork;
 import dev.architectury.networking.NetworkManager;
 import io.netty.buffer.Unpooled;
 import net.minecraft.network.FriendlyByteBuf;
@@ -51,7 +52,7 @@ public final class SpellVisualEvents {
                     && player.position().distanceToSqr(from) > 96d * 96d) continue;
             FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
             event.write(buf);
-            NetworkManager.sendToPlayer(player, CHANNEL, buf);
+            EngineNetwork.sendToPlayer(player, CHANNEL, buf);
         }
     }
 }

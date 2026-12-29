@@ -3,6 +3,7 @@ package com.example.akaishi.forbidden.cinematic.net;
 import com.example.akaishi.forbidden.AkaishiForbiddenMod;
 import com.example.akaishi.forbidden.cinematic.CinematicResult;
 import com.example.akaishi.forbidden.cinematic.StageAnchor;
+import com.example.akaishi.forbidden.engine.EngineNetwork;
 import dev.architectury.networking.NetworkManager;
 import io.netty.buffer.Unpooled;
 import net.minecraft.network.Connection;
@@ -40,15 +41,21 @@ public final class CinematicNetwork {
                 .clientAcceptedVersions(NetworkRegistry.acceptMissingOr(PROTOCOL_VERSION))
                 .serverAcceptedVersions(NetworkRegistry.acceptMissingOr(PROTOCOL_VERSION))
                 .eventNetworkChannel();
-        NetworkManager.registerReceiver(NetworkManager.Side.C2S, SKIP, (buffer, context) -> {
-            if (buffer.readableBytes() != 16) return;
+        EngineNetwork.registerC2S(SKIP, (buffer, context) -> {
+            if (buffer.readableBytes() != 16) {
+                EngineNetwork.rejectC2S(SKIP, "invalid_length");
+                return;
+            }
             CinematicSkipC2S packet = new CinematicSkipC2S(buffer.readUUID());
             context.queue(() -> {
                 if (context.getPlayer() instanceof ServerPlayer player) skip.accept(player, packet);
             });
         });
-        NetworkManager.registerReceiver(NetworkManager.Side.C2S, VIEWER_FALLBACK, (buffer, context) -> {
-            if (buffer.readableBytes() != 16) return;
+        EngineNetwork.registerC2S(VIEWER_FALLBACK, (buffer, context) -> {
+            if (buffer.readableBytes() != 16) {
+                EngineNetwork.rejectC2S(VIEWER_FALLBACK, "invalid_length");
+                return;
+            }
             var sessionId = buffer.readUUID();
             context.queue(() -> {
                 if (context.getPlayer() instanceof ServerPlayer player) fallback.accept(player, sessionId);
@@ -146,14 +153,14 @@ public final class CinematicNetwork {
         if (!NetworkManager.canServerReceive(SKIP)) return;
         var buffer = new FriendlyByteBuf(Unpooled.buffer(16));
         buffer.writeUUID(packet.sessionId());
-        NetworkManager.sendToServer(SKIP, buffer);
+        EngineNetwork.sendToServer(SKIP, buffer);
     }
 
     public static void reportViewerFallback(java.util.UUID sessionId) {
         if (!NetworkManager.canServerReceive(VIEWER_FALLBACK)) return;
         var buffer = new FriendlyByteBuf(Unpooled.buffer(16));
         buffer.writeUUID(sessionId);
-        NetworkManager.sendToServer(VIEWER_FALLBACK, buffer);
+        EngineNetwork.sendToServer(VIEWER_FALLBACK, buffer);
     }
 
     private static CinematicStartS2C readStart(FriendlyByteBuf buf) {
@@ -175,7 +182,7 @@ public final class CinematicNetwork {
         if (!supportsClientboundPackets(viewer)) return;
         var buffer = new FriendlyByteBuf(Unpooled.buffer());
         write.accept(buffer);
-        NetworkManager.sendToPlayer(viewer, id, buffer);
+        EngineNetwork.sendToPlayer(viewer, id, buffer);
     }
 
     private static boolean supportsClientboundPackets(ServerPlayer viewer) {

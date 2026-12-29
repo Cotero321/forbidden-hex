@@ -1,6 +1,7 @@
 package com.example.akaishi.effect;
 
 import com.example.akaishi.AkaishiMod;
+import com.example.akaishi.forbidden.engine.EngineNetwork;
 import dev.architectury.networking.NetworkManager;
 import io.netty.buffer.Unpooled;
 import net.minecraft.network.FriendlyByteBuf;
@@ -35,6 +36,6 @@ public final class ScreenFlashS2C {
         FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
         buf.writeVarInt(ticks);
         buf.writeFloat(intensity);
-        NetworkManager.sendToPlayer(player, CHANNEL, buf);
+        EngineNetwork.sendToPlayer(player, CHANNEL, buf);
     }
 }

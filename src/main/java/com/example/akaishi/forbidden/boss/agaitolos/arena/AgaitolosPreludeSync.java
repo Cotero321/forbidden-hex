@@ -1,5 +1,6 @@
 package com.example.akaishi.forbidden.boss.agaitolos.arena;
 
+import com.example.akaishi.forbidden.engine.EngineNetwork;
 import dev.architectury.networking.NetworkManager;
 import io.netty.buffer.Unpooled;
 import net.minecraft.core.BlockPos;
@@ -35,7 +36,7 @@ public final class AgaitolosPreludeSync {
         var buffer = new FriendlyByteBuf(Unpooled.buffer());
         buffer.writeBlockPos(hall.entry());
         buffer.writeBlockPos(hall.entranceApproach());
-        NetworkManager.sendToPlayer(player, CHANNEL, buffer);
+        EngineNetwork.sendToPlayer(player, CHANNEL, buffer);
     }
 
     public static void registerClient(BiConsumer<BlockPos, BlockPos> receiver) {

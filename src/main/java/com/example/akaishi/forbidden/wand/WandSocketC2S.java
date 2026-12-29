@@ -1,8 +1,8 @@
 package com.example.akaishi.forbidden.wand;
 
 import com.example.akaishi.AkaishiMod;
+import com.example.akaishi.forbidden.engine.EngineNetwork;
 import com.example.akaishi.forbidden.magic.ancient.AncientSpellCoreItem;
-import dev.architectury.networking.NetworkManager;
 import io.netty.buffer.Unpooled;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
@@ -49,7 +49,7 @@ public final class WandSocketC2S {
     /** 服务端注册（AkaishiForbiddenMod.init 调用） */
     public static void register() {
         WandSelectionNetwork.register();
-        NetworkManager.registerReceiver(NetworkManager.Side.C2S, CHANNEL, (buf, context) ->
+        EngineNetwork.registerC2S(CHANNEL, (buf, context) ->
                 context.queue(() -> {
                     if (context.getPlayer() instanceof ServerPlayer player) {
                         socketHeld(player);
@@ -59,7 +59,7 @@ public final class WandSocketC2S {
 
     /** 客户端：按键回调里发一次请求 */
     public static void sendSocketRequest() {
-        NetworkManager.sendToServer(CHANNEL, new FriendlyByteBuf(Unpooled.buffer()));
+        EngineNetwork.sendToServer(CHANNEL, new FriendlyByteBuf(Unpooled.buffer()));
     }
 
     // ==================== 服务端轮换 ====================

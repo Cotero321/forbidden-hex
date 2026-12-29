@@ -53,6 +53,7 @@ public final class DedicatedServerSafetySelfTest {
             "com/example/akaishi/forbidden/engine/ModuleBootstrap",
             "com/example/akaishi/forbidden/engine/LevelTasks",
             "com/example/akaishi/forbidden/engine/EngineDiagnostics",
+            "com/example/akaishi/forbidden/engine/EngineNetwork",
             "com/example/akaishi/forbidden/state/ForbiddenServerLifecycle",
             "com/example/akaishi/forbidden/forge/altar/SourceEnergyEvents",
             "com/example/akaishi/forbidden/forge/brewing/BrewingScorchEvents",

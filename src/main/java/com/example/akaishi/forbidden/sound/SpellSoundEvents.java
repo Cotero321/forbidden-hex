@@ -1,5 +1,6 @@
 package com.example.akaishi.forbidden.sound;
 
+import com.example.akaishi.forbidden.engine.EngineNetwork;
 import com.example.akaishi.forbidden.magic.cast.MagicCastSession;
 import com.example.akaishi.forbidden.magic.cast.MagicCastState;
 import com.example.akaishi.forbidden.magic.visual.SpellVisual;
@@ -129,7 +130,7 @@ public final class SpellSoundEvents {
         FriendlyByteBuf buffer = new FriendlyByteBuf(Unpooled.buffer());
         try {
             event.write(buffer);
-            NetworkManager.sendToPlayer(player, CHANNEL, buffer);
+            EngineNetwork.sendToPlayer(player, CHANNEL, buffer);
         } catch (RuntimeException exception) {
             if (buffer.refCnt() > 0) buffer.release();
             throw exception;

@@ -1,6 +1,7 @@
 package com.example.akaishi.forbidden.state;
 
 import com.example.akaishi.forbidden.engine.EngineDiagnostics;
+import com.example.akaishi.forbidden.engine.EngineNetwork;
 import dev.architectury.networking.NetworkManager;
 import io.netty.buffer.Unpooled;
 import net.minecraft.network.FriendlyByteBuf;
@@ -57,9 +58,8 @@ public final class PlayerSnapshotSync {
             payload.getBytes(payload.readerIndex(), snapshot);
             if (state.alreadySent(version, snapshot)) return;
 
-            NetworkManager.sendToPlayer(player, channel, payload);
+            EngineNetwork.sendToPlayer(player, channel, payload);
             state.submitted(version, gameTime, snapshot);
-            EngineDiagnostics.sent(channel, bytes);
         } finally {
             // Forge 下 Architectury 9.2.14 将逻辑载荷复制到自己的封包中。
             payload.release();

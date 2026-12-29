@@ -2,6 +2,7 @@ package com.example.akaishi.forbidden.nether.survival;
 
 import com.example.akaishi.forbidden.ember.EmberGate;
 import com.example.akaishi.forbidden.ember.EmberConstruction;
+import com.example.akaishi.forbidden.engine.EngineNetwork;
 import com.example.akaishi.forbidden.engine.LevelTasks;
 import com.example.akaishi.forbidden.nether.worldgen.EmberBasins;
 import net.minecraft.world.level.ChunkPos;
@@ -9,7 +10,6 @@ import net.minecraft.tags.FluidTags;
 import java.util.LinkedHashMap;
 import java.util.Optional;
 import com.example.akaishi.forbidden.nether.NetherSurvivalRules;
-import dev.architectury.networking.NetworkManager;
 import io.netty.buffer.Unpooled;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
@@ -201,7 +201,7 @@ public final class UpperWeather {
             buf.writeUtf(forecast.disturbance == null ? "" : forecast.disturbance.name(), 32);
             buf.writeByte(forecast.disturbance == null ? 0 : Math.max(0, forecast.remaining / 20 - 30));
             forecast.writeVents(level, player.blockPosition(), buf);
-            NetworkManager.sendToPlayer(player, CHANNEL, buf);
+            EngineNetwork.sendToPlayer(player, CHANNEL, buf);
         }
     }
 

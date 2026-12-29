@@ -2,7 +2,9 @@ package com.example.akaishi.forbidden;
 
 import com.example.akaishi.forbidden.engine.CommonModule.Phase;
 import com.example.akaishi.forbidden.engine.CommonModule.StoppedHook;
+import com.example.akaishi.forbidden.engine.EngineDiagnostics;
 import com.example.akaishi.forbidden.state.ForbiddenServerLifecycle;
+import net.minecraft.resources.ResourceLocation;
 import org.objectweb.asm.ClassReader;
 import org.objectweb.asm.ClassVisitor;
 import org.objectweb.asm.Handle;
@@ -16,8 +18,11 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.stream.Stream;
 
 /** Compare the actual plan, installed registry and method-scoped bytecode without running game callbacks. */
 public final class ServerLifecycleSelfTest {
@@ -26,6 +31,10 @@ public final class ServerLifecycleSelfTest {
     private static final String BUS = BASE + "state/ForbiddenServerLifecycle";
     private static final String BOOTSTRAP = BASE + "engine/ModuleBootstrap";
     private static final String TASKS = BASE + "engine/LevelTasks";
+    private static final String ENGINE_NET = BASE + "engine/EngineNetwork";
+    private static final String ENGINE_DIAG = BASE + "engine/EngineDiagnostics";
+    private static final String ARCH_NET = "dev/architectury/networking/NetworkManager";
+    private static final String ARCH_C2S = "dev/architectury/networking/NetworkManager$Side.C2S";
     private static final String POST = "dev/architectury/event/events/common/TickEvent.SERVER_LEVEL_POST";
 
     private record Module(String id, Phase phase, String target) {}
@@ -185,11 +194,14 @@ public final class ServerLifecycleSelfTest {
         }
 
         verifyRegistryBehavior();
+        verifyDiagnosticsBehavior();
         verifyBytecodeWiring(classesRoot);
+        int auditedNetClasses = verifyNetworkFacadeCoverage(classesRoot);
         int delegates = EXPECTED_SUBSYSTEM_DELEGATES.values().stream().mapToInt(List::size).sum();
-        System.out.println("ServerLifecycleSelfTest: registry behavior + " + MODULES.size() + " modules, "
+        System.out.println("ServerLifecycleSelfTest: registry behavior + diagnostics + " + MODULES.size() + " modules, "
                 + LEVEL_CALLBACKS.size() + " level tasks, " + ROOTS.size() + " root hooks, "
-                + delegates + " delegate calls in " + EXPECTED_SUBSYSTEM_DELEGATES.size() + " groups passed");
+                + delegates + " delegate calls in " + EXPECTED_SUBSYSTEM_DELEGATES.size() + " groups, "
+                + auditedNetClasses + " EngineNetwork callers passed");
     }
 
     private static void verifyRegistryBehavior() {
@@ -245,6 +257,115 @@ public final class ServerLifecycleSelfTest {
             rejectedBlank = true;
         }
         check(rejectedBlank, "blank hook id must be rejected");
+    }
+
+    private static void verifyDiagnosticsBehavior() {
+        EngineDiagnostics.clearServerState();
+        ResourceLocation chA = new ResourceLocation("forbidden_hex", "self_test_alpha");
+        ResourceLocation chB = new ResourceLocation("forbidden_hex", "self_test_beta");
+        EngineDiagnostics.sent(chA, 40);
+        EngineDiagnostics.sent(chA, 25, 3);
+        EngineDiagnostics.receivedC2S(chA, 16);
+        EngineDiagnostics.rejectedC2S(chA, "invalid");
+        EngineDiagnostics.sentToServer(chA, 16);
+        EngineDiagnostics.sent(chB, 200);
+        EngineDiagnostics.sent(chB, -5);
+        EngineDiagnostics.sent(chB, 10, 0);
+        EngineDiagnostics.failure("self_test", "check", "chA", "synthetic");
+
+        var snap = EngineDiagnostics.snapshot();
+        check(snap.totalFailures() == 1, "expected 1 recorded failure, got " + snap.totalFailures());
+        check(snap.channels().size() == 2, "expected 2 channels, got " + snap.channels());
+        // Sorted descending by serverBytes (chB=200 > chA=40+75+16=131)
+        check(snap.channels().get(0).channel().equals(chB), "expected chB first, got " + snap.channels());
+        var statsA = snap.channels().get(1);
+        check(statsA.channel().equals(chA), "expected chA second");
+        check(statsA.s2cPackets() == 4 && statsA.s2cBytes() == 115, "unexpected s2c stats: " + statsA);
+        check(statsA.c2sPackets() == 1 && statsA.c2sBytes() == 16 && statsA.c2sRejected() == 1,
+                "unexpected c2s stats: " + statsA);
+        check(statsA.clientC2sPackets() == 1 && statsA.clientC2sBytes() == 16,
+                "unexpected client_out stats: " + statsA);
+
+        EngineDiagnostics.resetMetrics();
+        var afterReset = EngineDiagnostics.snapshot();
+        check(afterReset.totalFailures() == 0 && afterReset.channels().isEmpty(),
+                "resetMetrics must clear traffic and failure counts: " + afterReset);
+        EngineDiagnostics.clearServerState();
+    }
+
+    private static int verifyNetworkFacadeCoverage(Path classesRoot) throws IOException {
+        var netMethods = scanMethodCalls(classesRoot, ENGINE_NET);
+        Set<String> allNetCalls = new LinkedHashSet<>();
+        netMethods.values().forEach(allNetCalls::addAll);
+        check(allNetCalls.contains(ENGINE_DIAG + "#sent"), "EngineNetwork must report S2C traffic");
+        check(allNetCalls.contains(ENGINE_DIAG + "#sentToServer"), "EngineNetwork must report client C2S traffic");
+        check(allNetCalls.contains(ENGINE_DIAG + "#receivedC2S"), "EngineNetwork must report inbound C2S traffic");
+        check(allNetCalls.contains(ENGINE_DIAG + "#rejectedC2S"), "EngineNetwork must report rejected C2S traffic");
+
+        Set<String> bypassViolations = new LinkedHashSet<>();
+        Set<String> engineNetCallers = new LinkedHashSet<>();
+        Path packageRoot = classesRoot.resolve("com/example/akaishi");
+        try (Stream<Path> stream = Files.walk(packageRoot)) {
+            List<Path> classFiles = stream.filter(p -> p.toString().endsWith(".class")).sorted().toList();
+            for (Path classFile : classFiles) {
+                String internalName = classesRoot.relativize(classFile).toString()
+                        .replace('\\', '/').replaceAll("\\.class$", "");
+                if (internalName.equals(ENGINE_NET) || internalName.startsWith(ENGINE_NET + "$")) {
+                    continue;
+                }
+                scanNetworkContract(classFile, internalName, bypassViolations, engineNetCallers);
+            }
+        }
+        check(bypassViolations.isEmpty(),
+                "Direct NetworkManager bypasses found (route via EngineNetwork): " + bypassViolations);
+        check(engineNetCallers.size() >= 28,
+                "Expected at least 28 classes wired through EngineNetwork, found " + engineNetCallers.size());
+        return engineNetCallers.size();
+    }
+
+    private static void scanNetworkContract(Path classFile, String internalName,
+                                            Set<String> violations, Set<String> callers) throws IOException {
+        try (InputStream in = Files.newInputStream(classFile)) {
+            new ClassReader(in).accept(new ClassVisitor(Opcodes.ASM9) {
+                @Override
+                public MethodVisitor visitMethod(int access, String name, String descriptor,
+                                                 String signature, String[] exceptions) {
+                    boolean[] refsC2s = {false};
+                    boolean[] callsRegister = {false};
+                    return new MethodVisitor(Opcodes.ASM9) {
+                        @Override
+                        public void visitFieldInsn(int opcode, String owner, String fieldName, String desc) {
+                            if (ARCH_C2S.equals(owner + "." + fieldName)) {
+                                refsC2s[0] = true;
+                            }
+                        }
+
+                        @Override
+                        public void visitMethodInsn(int opcode, String owner, String methodName,
+                                                    String desc, boolean isInterface) {
+                            if (ENGINE_NET.equals(owner)) {
+                                callers.add(internalName);
+                            }
+                            if (ARCH_NET.equals(owner)) {
+                                switch (methodName) {
+                                    case "sendToPlayer", "sendToPlayers", "sendToServer", "toPacket" ->
+                                            violations.add(internalName + "#" + name + " -> " + methodName);
+                                    case "registerReceiver" -> callsRegister[0] = true;
+                                    default -> { }
+                                }
+                            }
+                        }
+
+                        @Override
+                        public void visitEnd() {
+                            if (refsC2s[0] && callsRegister[0]) {
+                                violations.add(internalName + "#" + name + " -> registerReceiver(Side.C2S)");
+                            }
+                        }
+                    };
+                }
+            }, ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
+        }
     }
 
     private static void rejectConflict(String id, Runnable operation, String... owners) {

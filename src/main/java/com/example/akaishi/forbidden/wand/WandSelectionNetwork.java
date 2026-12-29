@@ -1,6 +1,7 @@
 package com.example.akaishi.forbidden.wand;
 
 import com.example.akaishi.AkaishiMod;
+import com.example.akaishi.forbidden.engine.EngineNetwork;
 import com.example.akaishi.forbidden.magic.rework.ReworkCooldownLedger;
 import com.example.akaishi.forbidden.magic.rework.ReworkWordCatalog;
 import dev.architectury.networking.NetworkManager;
@@ -55,7 +56,7 @@ public final class WandSelectionNetwork {
     private WandSelectionNetwork() { }
 
     public static void register() {
-        NetworkManager.registerReceiver(NetworkManager.Side.C2S, OPEN, (buffer, context) -> {
+        EngineNetwork.registerC2S(OPEN, (buffer, context) -> {
             long requestId = buffer.readLong();
             context.queue(() -> {
                 if (context.getPlayer() instanceof ServerPlayer player) {
@@ -69,7 +70,7 @@ public final class WandSelectionNetwork {
                 }
             });
         });
-        NetworkManager.registerReceiver(NetworkManager.Side.C2S, SELECT, (buffer, context) -> {
+        EngineNetwork.registerC2S(SELECT, (buffer, context) -> {
             long token = buffer.readLong();
             int slot = buffer.readVarInt();
             context.queue(() -> {
@@ -78,7 +79,7 @@ public final class WandSelectionNetwork {
                 }
             });
         });
-        NetworkManager.registerReceiver(NetworkManager.Side.C2S, CANCEL, (buffer, context) -> {
+        EngineNetwork.registerC2S(CANCEL, (buffer, context) -> {
             long token = buffer.readLong();
             context.queue(() -> {
                 if (context.getPlayer() instanceof ServerPlayer player) WandSelectionService.cancel(player, token);
@@ -143,7 +144,7 @@ public final class WandSelectionNetwork {
             buffer.writeByte(entry.key().deliveryFamily().ordinal());
             buffer.writeLong(entry.deadlineTick());
         }
-        NetworkManager.sendToPlayer(player,TIMING,buffer);
+        EngineNetwork.sendToPlayer(player,TIMING,buffer);
     }
 
     public static void requestOptions() {
@@ -153,20 +154,20 @@ public final class WandSelectionNetwork {
     public static void requestOptions(long requestId) {
         FriendlyByteBuf buffer = buffer();
         buffer.writeLong(requestId);
-        NetworkManager.sendToServer(OPEN, buffer);
+        EngineNetwork.sendToServer(OPEN, buffer);
     }
 
     public static void select(long token, int inventorySlot) {
         FriendlyByteBuf buffer = buffer();
         buffer.writeLong(token);
         buffer.writeVarInt(inventorySlot);
-        NetworkManager.sendToServer(SELECT, buffer);
+        EngineNetwork.sendToServer(SELECT, buffer);
     }
 
     public static void cancel(long token) {
         FriendlyByteBuf buffer = buffer();
         buffer.writeLong(token);
-        NetworkManager.sendToServer(CANCEL, buffer);
+        EngineNetwork.sendToServer(CANCEL, buffer);
     }
 
     private static void sendOptions(ServerPlayer player, Snapshot snapshot) {
@@ -180,7 +181,7 @@ public final class WandSelectionNetwork {
             buffer.writeVarInt(candidate.slot());
             buffer.writeItem(candidate.stack());
         }
-        NetworkManager.sendToPlayer(player, OPTIONS, buffer);
+        EngineNetwork.sendToPlayer(player, OPTIONS, buffer);
     }
 
     private static void sendResult(ServerPlayer player, Result result) {
@@ -189,7 +190,7 @@ public final class WandSelectionNetwork {
         buffer.writeLong(result.token());
         buffer.writeBoolean(result.success());
         buffer.writeComponent(result.message());
-        NetworkManager.sendToPlayer(player, RESULT, buffer);
+        EngineNetwork.sendToPlayer(player, RESULT, buffer);
     }
 
     private static FriendlyByteBuf buffer() { return new FriendlyByteBuf(Unpooled.buffer()); }

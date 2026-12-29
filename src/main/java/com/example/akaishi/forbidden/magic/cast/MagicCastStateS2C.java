@@ -1,6 +1,7 @@
 package com.example.akaishi.forbidden.magic.cast;
 
 import com.example.akaishi.AkaishiMod;
+import com.example.akaishi.forbidden.engine.EngineNetwork;
 import com.example.akaishi.forbidden.magic.ClientCastState;
 import dev.architectury.networking.NetworkManager;
 import io.netty.buffer.Unpooled;
@@ -31,7 +32,7 @@ public final class MagicCastStateS2C {
         }
         FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
         buf.writeVarInt(state.ordinal());
-        NetworkManager.sendToPlayer(player, CHANNEL, buf);
+        EngineNetwork.sendToPlayer(player, CHANNEL, buf);
     }
 
     /** 客户端注册接收器（由客户端启动入口调用，无客户端类直接依赖） */

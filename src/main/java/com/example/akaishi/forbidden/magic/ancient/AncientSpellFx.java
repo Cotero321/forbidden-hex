@@ -1,5 +1,6 @@
 package com.example.akaishi.forbidden.magic.ancient;
 
+import com.example.akaishi.forbidden.engine.EngineNetwork;
 import dev.architectury.networking.NetworkManager;
 import io.netty.buffer.Unpooled;
 import net.minecraft.core.Direction;
@@ -102,7 +103,7 @@ public record AncientSpellFx(AncientSpell spell, Phase phase, int instance, long
         if (observer.connection == null || !observer.connection.connection.isConnected()) return;
         var buffer = new FriendlyByteBuf(Unpooled.buffer(PAYLOAD_BYTES));
         encode(buffer);
-        NetworkManager.sendToPlayer(observer, CHANNEL, buffer);
+        EngineNetwork.sendToPlayer(observer, CHANNEL, buffer);
     }
 
     public Vec3 nearest(Vec3 viewer) {

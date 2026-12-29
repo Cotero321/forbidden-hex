@@ -1,8 +1,8 @@
 package com.example.akaishi.forbidden.familiar.info;
 
 import com.example.akaishi.AkaishiMod;
+import com.example.akaishi.forbidden.engine.EngineNetwork;
 import com.example.akaishi.forbidden.familiar.core.FamiliarData;
-import dev.architectury.networking.NetworkManager;
 import io.netty.buffer.Unpooled;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
@@ -14,7 +14,7 @@ public final class FamiliarNameNetwork {
     private FamiliarNameNetwork() {}
 
     static void register() {
-        NetworkManager.registerReceiver(NetworkManager.Side.C2S, RENAME, (buffer, context) -> {
+        EngineNetwork.registerC2S(RENAME, (buffer, context) -> {
             int menuId = buffer.readVarInt();
             int entityId = buffer.readVarInt();
             String name = buffer.readUtf(FamiliarData.MAX_NAME_LENGTH);
@@ -33,6 +33,6 @@ public final class FamiliarNameNetwork {
         buffer.writeVarInt(menu.containerId);
         buffer.writeVarInt(menu.familiarId());
         buffer.writeUtf(name, FamiliarData.MAX_NAME_LENGTH);
-        NetworkManager.sendToServer(RENAME, buffer);
+        EngineNetwork.sendToServer(RENAME, buffer);
     }
 }

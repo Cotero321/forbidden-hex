@@ -2,6 +2,7 @@ package com.example.akaishi.forbidden.nether.survival;
 
 import com.example.akaishi.forbidden.AkaishiForbiddenMod;
 import com.example.akaishi.forbidden.ember.EmberGate;
+import com.example.akaishi.forbidden.engine.EngineNetwork;
 import com.example.akaishi.forbidden.nether.NetherSurvivalRules;
 import dev.architectury.networking.NetworkManager;
 import io.netty.buffer.Unpooled;
@@ -88,7 +89,7 @@ public final class UpperSettlementClock extends SavedData {
         if (player.level().dimension() != Level.NETHER) return;
         FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
         buf.writeVarInt(data(player.serverLevel()).offset);
-        NetworkManager.sendToPlayer(player, CHANNEL, buf);
+        EngineNetwork.sendToPlayer(player, CHANNEL, buf);
     }
 
     @SubscribeEvent public static void login(PlayerEvent.PlayerLoggedInEvent e) {

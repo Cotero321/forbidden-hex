@@ -1,8 +1,8 @@
 package com.example.akaishi.forbidden.familiar.info;
 
 import com.example.akaishi.AkaishiMod;
+import com.example.akaishi.forbidden.engine.EngineNetwork;
 import com.example.akaishi.forbidden.familiar.core.FamiliarBookSkill;
-import dev.architectury.networking.NetworkManager;
 import io.netty.buffer.Unpooled;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
@@ -13,7 +13,7 @@ public final class FamiliarBookNetwork {
     private FamiliarBookNetwork() {}
 
     static void register() {
-        NetworkManager.registerReceiver(NetworkManager.Side.C2S, ACTION, (buf, context) -> {
+        EngineNetwork.registerC2S(ACTION, (buf, context) -> {
             int menuId = buf.readVarInt();
             int entityId = buf.readVarInt();
             FamiliarBookSkill skill = FamiliarBookSkill.byId(buf.readUtf(48));
@@ -37,6 +37,6 @@ public final class FamiliarBookNetwork {
         buf.writeUtf(skill.id(), 48);
         buf.writeByte(slot);
         if (slot == -2 && skill == FamiliarBookSkill.CRAFT_SUPPLIES) buf.writeUtf(recipe,256);
-        NetworkManager.sendToServer(ACTION, buf);
+        EngineNetwork.sendToServer(ACTION, buf);
     }
 }

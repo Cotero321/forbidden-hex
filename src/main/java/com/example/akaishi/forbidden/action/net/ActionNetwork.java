@@ -7,6 +7,7 @@ import com.example.akaishi.forbidden.action.core.ActionHost;
 import com.example.akaishi.forbidden.action.core.ActionInstance;
 import com.example.akaishi.forbidden.action.core.ActionInterruptPolicy;
 import com.example.akaishi.forbidden.action.core.ActionSpec;
+import com.example.akaishi.forbidden.engine.EngineNetwork;
 import com.example.akaishi.forbidden.weapon.ForgedWeaponItem;
 import dev.architectury.networking.NetworkManager;
 import net.minecraft.nbt.CompoundTag;
@@ -494,7 +495,7 @@ public final class ActionNetwork {
                 || player.connection.connection == null || !player.connection.connection.isConnected()) {
             return;
         }
-        NetworkManager.sendToPlayer(player, SYNC_CHANNEL, packet.encode());
+        EngineNetwork.sendToPlayer(player, SYNC_CHANNEL, packet.encode());
     }
 
     /** 供客户端姿态/渲染层查询任意实体的动作控制器（优先实体自身 ActionHost，否则读镜像）。 */

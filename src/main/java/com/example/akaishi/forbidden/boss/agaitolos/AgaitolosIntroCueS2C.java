@@ -1,6 +1,7 @@
 package com.example.akaishi.forbidden.boss.agaitolos;
 
 import com.example.akaishi.AkaishiMod;
+import com.example.akaishi.forbidden.engine.EngineNetwork;
 import dev.architectury.networking.NetworkManager;
 import io.netty.buffer.Unpooled;
 import net.minecraft.network.FriendlyByteBuf;
@@ -39,7 +40,7 @@ public final class AgaitolosIntroCueS2C {
             buf.writeDouble(boss.getX());
             buf.writeDouble(boss.getY());
             buf.writeDouble(boss.getZ());
-            NetworkManager.sendToPlayer(player, CHANNEL, buf);
+            EngineNetwork.sendToPlayer(player, CHANNEL, buf);
         }
     }
 

@@ -1,6 +1,7 @@
 package com.example.akaishi.forbidden.forge;
 
 import com.example.akaishi.AkaishiMod;
+import com.example.akaishi.forbidden.engine.EngineNetwork;
 import com.example.akaishi.forbidden.forge.ritual.RitualDiagramSync;
 import com.example.akaishi.forbidden.item.AkaishiCodexItem;
 import dev.architectury.networking.NetworkManager;
@@ -14,7 +15,6 @@ import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.network.PacketDistributor;
 
 /** Transient presentation for tracking players. Reading progress stays with the reader. */
 @Mod.EventBusSubscriber(modid = AkaishiMod.MOD_ID)
@@ -44,12 +44,14 @@ public final class CodexReadingSync {
     public static void register() {
         CodexResearchSync.register();
         RitualDiagramSync.register();
-        NetworkManager.registerReceiver(NetworkManager.Side.C2S, CHANNEL, (buf, context) -> {
+        EngineNetwork.registerC2S(CHANNEL, (buf, context) -> {
             if (buf.readableBytes() != 1) {
+                EngineNetwork.rejectC2S(CHANNEL, "invalid_length");
                 return;
             }
             int code = buf.readUnsignedByte();
             if (code >= Action.IDLE.ordinal()) {
+                EngineNetwork.rejectC2S(CHANNEL, "invalid_action");
                 return;
             }
             Action action = Action.values()[code];
@@ -65,7 +67,7 @@ public final class CodexReadingSync {
         if (NetworkManager.canServerReceive(CHANNEL)) {
             var buffer = new FriendlyByteBuf(Unpooled.buffer(1));
             buffer.writeByte(action.ordinal());
-            NetworkManager.sendToServer(CHANNEL, buffer);
+            EngineNetwork.sendToServer(CHANNEL, buffer);
         }
     }
 
@@ -148,8 +150,7 @@ public final class CodexReadingSync {
     }
 
     private static void broadcast(ServerPlayer player, Action action) {
-        PacketDistributor.TRACKING_ENTITY.with(() -> player)
-                .send(NetworkManager.toPacket(NetworkManager.Side.S2C, CHANNEL, packet(player, action, 0)));
+        EngineNetwork.sendToTracking(player, CHANNEL, packet(player, action, 0));
     }
 
     private static void stop(ServerPlayer player) {
@@ -169,7 +170,7 @@ public final class CodexReadingSync {
             long age = Math.max(0, reader.level().getGameTime() - state.startTick());
             boolean finished = age >= duration(state.action());
             if (!finished || state.action() != Action.CLOSE) {
-                NetworkManager.sendToPlayer(viewer, CHANNEL, packet(reader,
+                EngineNetwork.sendToPlayer(viewer, CHANNEL, packet(reader,
                         finished ? Action.IDLE : state.action(), finished ? 0 : (int) age));
             }
         }
