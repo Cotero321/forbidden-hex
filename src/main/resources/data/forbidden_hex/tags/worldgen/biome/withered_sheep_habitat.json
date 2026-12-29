@@ -1,8 +1,6 @@
 {
   "replace": false,
   "values": [
-    "forbidden_hex:nether/ashen_meadow",
-    "forbidden_hex:nether/g11f_v1/ashen_meadow",
     "forbidden_hex:ember/wastes"
   ]
 }

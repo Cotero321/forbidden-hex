@@ -41,7 +41,7 @@ public final class SinkingSpringFeature extends Feature<NoneFeatureConfiguration
 
     private static boolean natural(LevelAccessor world, BlockPos p) {
         var state = world.getBlockState(p);
-        return LayeredNetherPatchFeature.mineralHost(state) || state.is(NetherTerrainBlocks.SOUL_SILT.get())
+        return EmberMinerals.isMineralHost(state) || state.is(NetherTerrainBlocks.SOUL_SILT.get())
                 || state.is(NetherTerrainBlocks.ASH_SOIL.get()) || state.is(NetherTerrainBlocks.ASHEN_TURF.get())
                 || state.is(NetherTerrainBlocks.PACKED_ASH.get());
     }

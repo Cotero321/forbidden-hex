@@ -1,5 +1,6 @@
 package com.example.akaishi.forbidden.forge.nether;
 
+import com.example.akaishi.forbidden.ember.EmberGate;
 import com.example.akaishi.forbidden.entity.AkaishiForbiddenEntities;
 import com.example.akaishi.forbidden.nether.NetherTerrainBlocks;
 import com.example.akaishi.forbidden.nether.ecology.WitheredHoglinEntity;
@@ -172,8 +173,10 @@ public final class WitheredZoglinGameTests {
 
     @GameTest(template = "source_altar_empty", timeoutTicks = 1500)
     public static void zoglinSpawnRulesUseMonsterCapAndRockPlateaux(GameTestHelper h) {
-        var level = h.getLevel().getServer().getLevel(Level.NETHER);
-        h.assertTrue(level != null, "Layered Nether missing");
+        var level = h.getLevel().getServer().getLevel(EmberGate.EMBER);
+        h.assertTrue(level != null, "Ember dimension missing");
+        var nether = h.getLevel().getServer().getLevel(Level.NETHER);
+        h.assertTrue(nether != null, "Vanilla Nether missing");
         var type = AkaishiForbiddenEntities.WITHERED_ZOGLIN.get();
         var biomes = level.registryAccess().registryOrThrow(Registries.BIOME);
         int n = 0;
@@ -188,7 +191,7 @@ public final class WitheredZoglinGameTests {
                         "Not a single rare monster pool entry");
             }
         }
-        h.assertTrue(n == 12 && type.getCategory() == MobCategory.MONSTER, "Biomes or monster category mismatch: " + n);
+        h.assertTrue(n == 2 && type.getCategory() == MobCategory.MONSTER, "Biomes or monster category mismatch: " + n);
         var chunk = rockPlateauHabitat(level, 5800, 5800);
         level.getChunk(chunk.x, chunk.z);
         boolean removeTicket = !level.getForcedChunks().contains(chunk.toLong());
@@ -203,8 +206,8 @@ public final class WitheredZoglinGameTests {
                 h.assertTrue(allowed(type, level, foot, yes, MobSpawnType.NATURAL)
                                 && !allowed(type, level, foot, no, MobSpawnType.NATURAL)
                                 && !allowed(type, level, foot, yes, MobSpawnType.CHUNK_GENERATION)
-                                && !allowed(type, level, foot.atY(127), yes, MobSpawnType.NATURAL)
-                                && !allowed(type, h.getLevel(), foot, yes, MobSpawnType.NATURAL), "Broken rarity/dimension/layer gate");
+                                && !allowed(type, nether, foot.atY(100), yes, MobSpawnType.NATURAL)
+                                && !allowed(type, h.getLevel(), foot, yes, MobSpawnType.NATURAL), "Broken rarity/dimension gate");
                 var z = type.create(level);
                 fixture = z;
                 h.assertTrue(z != null, "Missing zoglin spawn fixture");
@@ -250,8 +253,8 @@ public final class WitheredZoglinGameTests {
 
     @GameTest(template = "source_altar_empty", timeoutTicks = 1500)
     public static void naturalSpawnerSelectsAnActualLivingZoglinOnOpenPlateau(GameTestHelper h) {
-        var level = h.getLevel().getServer().getLevel(Level.NETHER);
-        h.assertTrue(level != null, "Layered Nether missing");
+        var level = h.getLevel().getServer().getLevel(EmberGate.EMBER);
+        h.assertTrue(level != null, "Ember dimension missing");
         var type = AkaishiForbiddenEntities.WITHERED_ZOGLIN.get();
         ChunkPos chunk = rockPlateauHabitat(level, 6400, 6400);
         level.getChunk(chunk.x, chunk.z);

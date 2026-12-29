@@ -1,7 +1,6 @@
 {
   "replace": false,
   "values": [
-    "#minecraft:is_nether",
     "forbidden_hex:ember/wastes",
     "forbidden_hex:ember/grove",
     "forbidden_hex:ember/marsh",

@@ -1,11 +1,12 @@
 {
   "replace": false,
   "values": [
-    "#forbidden_hex:upper_nether",
-    "forbidden_hex:nether/g11f_v1/ashen_meadow",
-    "forbidden_hex:nether/g11f_v1/duskroot_woodland",
-    "forbidden_hex:nether/g11f_v1/cinder_hills",
-    "forbidden_hex:nether/g11f_v1/soullight_hollows",
-    "forbidden_hex:nether/g11f_v1/obsidian_tables"
+    "forbidden_hex:ember/wastes",
+    "forbidden_hex:ember/grove",
+    "forbidden_hex:ember/bones",
+    "forbidden_hex:ember/marsh",
+    "forbidden_hex:ember/peaks",
+    "forbidden_hex:ember/sulfur",
+    "forbidden_hex:ember/rift"
   ]
 }

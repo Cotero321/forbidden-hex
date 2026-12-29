@@ -48,6 +48,12 @@ final class EmberMinerals {
                     4, 9, .20, 1.60, Set.of("ember/abyss", "ember/dark", "ember/crystals")),
             SULFUR);
 
+    static boolean isMineralHost(BlockState state) {
+        return state.is(Blocks.NETHERRACK) || state.is(NetherTerrainBlocks.CINDERSTONE.get())
+                || state.is(NetherTerrainBlocks.BANDED_CINDERSTONE.get()) || state.is(NetherTerrainBlocks.POROUS_CINDERSTONE.get())
+                || state.is(NetherTerrainBlocks.SULFUR_CRUST.get()) || state.is(NetherTerrainBlocks.PALE_SOULSTONE.get());
+    }
+
     static void place(WorldGenLevel world, ChunkPos chunk) {
         RandomSource random = RandomSource.create(world.getSeed() ^ Mth.getSeed(chunk.x, 873, chunk.z));
         BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();

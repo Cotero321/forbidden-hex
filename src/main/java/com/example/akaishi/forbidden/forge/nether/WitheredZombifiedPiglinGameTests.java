@@ -1,5 +1,6 @@
 package com.example.akaishi.forbidden.forge.nether;
 
+import com.example.akaishi.forbidden.ember.EmberGate;
 import com.example.akaishi.forbidden.entity.AkaishiForbiddenEntities;
 import com.example.akaishi.forbidden.nether.NetherTerrainBlocks;
 import com.example.akaishi.forbidden.nether.ecology.WitheredPigEntity;
@@ -189,8 +190,8 @@ public final class WitheredZombifiedPiglinGameTests {
 
     @GameTest(template = "source_altar_empty", timeoutTicks = 1500)
     public static void naturalSpawnerSelectsActualPiglinOnUpperRock(GameTestHelper h) {
-        var level = h.getLevel().getServer().getLevel(Level.NETHER);
-        h.assertTrue(level != null, "Layered Nether missing");
+        var level = h.getLevel().getServer().getLevel(EmberGate.EMBER);
+        h.assertTrue(level != null, "Ember dimension missing");
         var type = AkaishiForbiddenEntities.WITHERED_ZOMBIFIED_PIGLIN.get();
         h.assertTrue(type.getCategory() == MobCategory.MONSTER, "Piglin bypasses the monster cap");
         int populated = 0;
@@ -204,8 +205,8 @@ public final class WitheredZombifiedPiglinGameTests {
                         "Piglin was not registered as a weight-two singleton");
             }
         }
-        h.assertTrue(populated > 0, "Piglin biome modifier did not apply");
-        // The two species share the cinder hills and obsidian tables used by the rock fixture.
+        h.assertTrue(populated == 3, "Piglin biome modifier expected 3 Ember habitats, got " + populated);
+        // The two species share the Ember peaks and rift biomes used by the rock fixture.
         ChunkPos chunk = WitheredZoglinGameTests.rockPlateauHabitat(level, 7200, 7200);
         level.getChunk(chunk.x, chunk.z);
         var site = new BlockPos(chunk.getMiddleBlockX(), 241, chunk.getMiddleBlockZ());

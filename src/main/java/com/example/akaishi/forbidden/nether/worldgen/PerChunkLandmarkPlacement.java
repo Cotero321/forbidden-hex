@@ -16,8 +16,6 @@ import net.minecraft.world.level.levelgen.structure.placement.StructurePlacement
 public final class PerChunkLandmarkPlacement extends RandomSpreadStructurePlacement {
     public static final Codec<PerChunkLandmarkPlacement> CODEC = Codec.intRange(0, Integer.MAX_VALUE)
             .fieldOf("salt").xmap(PerChunkLandmarkPlacement::new, PerChunkLandmarkPlacement::salt).codec();
-    static final ResourceLocation PASSAGE_SET = new ResourceLocation("forbidden_hex", "t1_passage_g14");
-    static final ResourceLocation PASSAGE_F_SET = new ResourceLocation("forbidden_hex", "t1_passage_g11f");
 
     private PerChunkLandmarkPlacement(int salt) {
         super(1, 0, RandomSpreadType.LINEAR, salt);

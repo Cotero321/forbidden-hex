@@ -66,9 +66,7 @@ public final class MixinCompatConfig {
             # --- High-conflict presentation & worldgen groups ---
             # Custom loading/startup ritual overlay (4 mixins; auto = skip if FancyMenu/DrippyLoadingScreen is present)
             group.startup_presentation=auto
-            # Dual-layer Nether carving, roof structure relocation & lower decoration hooks (7 mixins)
-            group.nether_worldgen=auto
-            # Ember dimension terrain, surface, fluid & portal travel hooks (6 mixins)
+            # Ember dimension terrain, surface, fluid & portal travel hooks (7 mixins)
             group.ember_worldgen=auto
             # Nether ambient lightmap tinting (1 client mixin; safe to disable with custom lighting mods)
             group.nether_ambience=auto

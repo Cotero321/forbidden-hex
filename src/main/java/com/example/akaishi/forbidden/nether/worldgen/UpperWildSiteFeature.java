@@ -50,9 +50,8 @@ public final class UpperWildSiteFeature extends Feature<NoneFeatureConfiguration
         if (!HABITATS.contains(habitat)) return false;
         var kind = choose(habitat, random);
         if (EmberSettlement.reserved(world, owner) || IncinerationRuinStructure.present(world, owner)) return false;
-        List<NetherEcologyReservations.Mask> masks = List.of();
         return placeAt(world, owner, ground.above(), kind, random.nextInt(3),
-                Rotation.values()[random.nextInt(4)], masks, random) > 0;
+                Rotation.values()[random.nextInt(4)], random) > 0;
     }
 
     private static UpperWildSiteLayout.Kind choose(String habitat, RandomSource random) {
@@ -76,7 +75,7 @@ public final class UpperWildSiteFeature extends Feature<NoneFeatureConfiguration
 
     public static int placeAt(WorldGenLevel world, ChunkPos owner, BlockPos origin,
                               UpperWildSiteLayout.Kind kind, int variant, Rotation rotation,
-                              List<NetherEcologyReservations.Mask> masks, RandomSource random) {
+                              RandomSource random) {
         if (!owned(origin, owner) || origin.getY() < 16 || origin.getY() > 235) return 0;
         String habitat = habitat(world, origin.below());
         if (!HABITATS.contains(habitat)) return 0;
@@ -148,8 +147,7 @@ public final class UpperWildSiteFeature extends Feature<NoneFeatureConfiguration
         var previous = new LinkedHashMap<BlockPos, BlockState>();
         for (var entry : program.entrySet()) {
             var position = entry.getKey();
-            if (!owned(position, owner) || masks.stream().anyMatch(mask -> mask.contains(position))
-                    || world.getBlockEntity(position) != null) return 0;
+            if (!owned(position, owner) || world.getBlockEntity(position) != null) return 0;
             var existing = world.getBlockState(position);
             if (!existing.getFluidState().isEmpty()
                     || !(existing.isAir() || existing.canBeReplaced() || natural(existing))) return 0;
@@ -240,7 +238,7 @@ public final class UpperWildSiteFeature extends Feature<NoneFeatureConfiguration
     }
 
     private static boolean natural(BlockState state) {
-        return GroundcoverBlock.naturalHost(state) || LayeredNetherPatchFeature.mineralHost(state);
+        return GroundcoverBlock.naturalHost(state) || EmberMinerals.isMineralHost(state);
     }
 
     private static boolean owned(BlockPos position, ChunkPos owner) {

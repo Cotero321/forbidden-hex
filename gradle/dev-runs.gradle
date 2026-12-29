@@ -21,19 +21,10 @@ ext.devOnlyReleaseExcludes = [
 ]
 
 def clientReviewProfiles = [
-        netherPatchReview    : [dir: 'build/nether-g11-run', save: 'nether_g11f', allowCustomSave: true],
         palaceFpsProbe       : [dir: 'build/palace-fps-run', save: 'palace_fps']
 ]
 
-def serverProbeProfiles = [
-        netherSettlementProbe        : [prop: 'forbidden_hex.netherSettlementProbe', value: 'true'],
-        netherPatchProbe             : [dir: 'build/nether-g11-run', prop: 'forbidden_hex.netherPatchProbe', value: 'true'],
-        netherPalaceProbeG14         : [dir: 'build/nether-g14-palace-run', prop: 'forbidden_hex.netherPalaceProbe', value: 'true', extra: ['forbidden_hex.netherPalaceProfile': 'g14']],
-        throneSealProbe              : [dir: 'build/nether-g14-seal-run', prop: 'forbidden_hex.throneSealProbe', value: 'true'],
-        throneSealKillProbe          : [dir: 'build/nether-g14-seal-kill-run', prop: 'forbidden_hex.throneSealLifecycle', value: 'kill'],
-        throneSealRestartProbe       : [dir: 'build/nether-g14-seal-restart-run', prop: 'forbidden_hex.throneSealLifecycle', value: 'restart'],
-        throneSealActiveRestartProbe : [dir: 'build/nether-g14-seal-active-restart-run', prop: 'forbidden_hex.throneSealLifecycle', value: 'active_restart']
-]
+def serverProbeProfiles = [:]
 
 ext.configureDevClientRun = { run ->
     clientReviewProfiles.each { flag, cfg ->

@@ -45,18 +45,19 @@ public final class ReleaseJarHygieneSelfTest {
             "Lnet/minecraft/gametest/framework/GameTest;"
     );
     private static final Pattern FORBIDDEN_LEGACY_WORLDGEN_ENTRY = Pattern.compile(
-            "^data/forbidden_hex/(?:"
-                    + "worldgen/(?:world_preset|noise_settings)/dual_layer_nether_(?:p0|g05|g06|g08|g09|g10|g11_v1|g11b|g11c|g11d|g11e)[^/]*\\.json"
-                    + "|worldgen/(?:structure|structure_set)/(?:palace_partition_g(?:10|11|11c|11d|11e)|t1_passage_g(?:09|11|11c|11d|11e))\\.json"
-                    + "|worldgen/biome/nether/(?:p0_.*|g11(?:c|d|e)?_v1/.*)\\.json"
-                    + "|tags/worldgen/biome/(?:nether_g11(?:c|d|e)?_v1/.*|has_(?:palace_partition|t1_passage)_g(?:09|10|11|11c|11d|11e)\\.json)"
-                    + ")$"
+            "^data/(?:forbidden_hex/(?:"
+                    + "worldgen/(?:world_preset|noise_settings)/dual_layer_nether_[^/]*\\.json"
+                    + "|worldgen/(?:structure|structure_set)/(?:palace_partition_g|t1_passage_g)[^/]*\\.json"
+                    + "|worldgen/(?:biome|configured_feature|placed_feature|density_function|noise)/nether/.*\\.json"
+                    + "|forge/biome_modifier/move_upper_population\\.json"
+                    + "|tags/worldgen/biome/(?:nether_g11[^/]*/.*|has_(?:palace_partition|t1_passage)_g[^/]*\\.json|(?:ecological|upper|lower)_nether\\.json)"
+                    + ")|minecraft/(?:tags/worldgen/biome/is_nether|worldgen/world_preset/normal)\\.json)$"
     );
     private static final Pattern FORBIDDEN_LEGACY_WORLDGEN_REF = Pattern.compile(
-            "dual_layer_nether_(?:p0|g05|g06|g08|g09|g10|g11_v1|g11b|g11c|g11d|g11e)\\b"
-                    + "|nether/g11(?:c|d|e)?_v1/(?!ceiling|floor|mineral)"
-                    + "|nether_g11(?:c|d|e)?_v1/"
-                    + "|has_(?:palace_partition|t1_passage)_g(?:09|10|11|11c|11d|11e)\\b"
+            "dual_layer_nether_\\w+"
+                    + "|forbidden_hex:nether/"
+                    + "|nether_g11\\w*/"
+                    + "|has_(?:palace_partition|t1_passage)_g\\w+"
                     + "|\\bp0_(?:ash_plain|cinder_hills)\\b"
     );
 

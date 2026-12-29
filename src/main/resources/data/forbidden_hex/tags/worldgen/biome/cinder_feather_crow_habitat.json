@@ -3,12 +3,6 @@
   "values": [
     "forbidden_hex:ember/bones",
     "forbidden_hex:ember/ossuary",
-    "forbidden_hex:nether/duskroot_woodland",
-    "forbidden_hex:nether/g11f_v1/duskroot_woodland",
-    "forbidden_hex:nether/obsidian_tables",
-    "forbidden_hex:nether/g11f_v1/obsidian_tables",
-    "forbidden_hex:nether/ashen_meadow",
-    "forbidden_hex:nether/g11f_v1/ashen_meadow",
     "forbidden_hex:ember/grove",
     "forbidden_hex:ember/wastes"
   ]

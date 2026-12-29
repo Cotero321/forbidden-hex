@@ -18,7 +18,7 @@ import java.util.Set;
 /**
  * Early-bootstrap Mixin compatibility gate for Forbidden Hex.
  *
- * <p>Classifies all 89 mixins in {@code forbidden_hex.mixins.json} without loading Minecraft or Forge
+ * <p>Classifies all 82 mixins in {@code forbidden_hex.mixins.json} without loading Minecraft or Forge
  * runtime classes, providing:
  * <ul>
  *   <li>Bytecode-verified optional bridges for foreign mods (FantasyEnding, Blueprint);</li>
@@ -55,7 +55,6 @@ public final class ForbiddenHexMixinPlugin implements IMixinConfigPlugin {
         COMPAT_FANTASY_ENDING("compat.fantasy_ending_health"),
         COMPAT_BLUEPRINT("compat.blueprint_biome_source"),
         STARTUP_PRESENTATION("group.startup_presentation"),
-        NETHER_WORLDGEN("group.nether_worldgen"),
         EMBER_WORLDGEN("group.ember_worldgen"),
         NETHER_AMBIENCE("group.nether_ambience"),
         CLIENT_CINEMATICS("group.client_cinematics"),
@@ -130,16 +129,6 @@ public final class ForbiddenHexMixinPlugin implements IMixinConfigPlugin {
                 "StartupForgeOverlayMixin",
                 "StartupReloadMixin",
                 "StartupPresentationMixin");
-
-        // --- High-conflict dual-layer Nether worldgen (7) ---
-        putAll(map, Group.NETHER_WORLDGEN,
-                "LayeredNetherCarvingMixin",
-                "NetherRoofStructureMixin",
-                "LowerNetherPlacementMixin",
-                "LowerNetherFungusMixin",
-                "LowerNetherWriteCeilingMixin",
-                "LowerNetherWriteRegionMixin",
-                "LowerNetherDecorationResetMixin");
 
         // --- High-conflict Ember dimension worldgen & travel (7) ---
         putAll(map, Group.EMBER_WORLDGEN,

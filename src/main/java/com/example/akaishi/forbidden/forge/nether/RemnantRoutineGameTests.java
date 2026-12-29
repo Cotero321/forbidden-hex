@@ -28,21 +28,19 @@ public final class RemnantRoutineGameTests {
     private RemnantRoutineGameTests() { }
 
     @GameTest(template="source_altar_empty")
-    public static void habitatTagCoversActualG14BiomesAndRejectsLowerBiomes(GameTestHelper h) {
+    public static void habitatTagCoversActualEmberBiomesAndRejectsDeepBiomes(GameTestHelper h) {
         var tag = net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.BIOME,
                 new net.minecraft.resources.ResourceLocation("forbidden_hex", "remnant_settlement_habitat"));
         var registry = h.getLevel().registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.BIOME);
-        for (String prefix : new String[]{"nether/", "nether/g11f_v1/"}) {
-            for (String name : new String[]{"ashen_meadow", "duskroot_woodland", "cinder_hills", "soullight_hollows", "obsidian_tables"}) {
-                var key = net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.BIOME,
-                        new net.minecraft.resources.ResourceLocation("forbidden_hex", prefix + name));
-                h.assertTrue(registry.getHolderOrThrow(key).is(tag), "Actual upper biome missing from resident habitat: " + key);
-            }
-            for (String name : new String[]{"ash_caverns", "rootbound_caves", "sulfur_rifts"}) {
-                var key = net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.BIOME,
-                        new net.minecraft.resources.ResourceLocation("forbidden_hex", prefix + name));
-                h.assertTrue(!registry.getHolderOrThrow(key).is(tag), "Lower biome was admitted to resident habitat: " + key);
-            }
+        for (String name : new String[]{"wastes", "grove", "bones", "marsh", "peaks", "sulfur", "rift"}) {
+            var key = net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.BIOME,
+                    new net.minecraft.resources.ResourceLocation("forbidden_hex", "ember/" + name));
+            h.assertTrue(registry.getHolderOrThrow(key).is(tag), "Ember surface biome missing from resident habitat: " + key);
+        }
+        for (String name : new String[]{"ash_caves", "black_hollows", "dark", "lava", "abyss"}) {
+            var key = net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.BIOME,
+                    new net.minecraft.resources.ResourceLocation("forbidden_hex", "ember/" + name));
+            h.assertTrue(!registry.getHolderOrThrow(key).is(tag), "Deep Ember biome was admitted to resident habitat: " + key);
         }
         h.succeed();
     }

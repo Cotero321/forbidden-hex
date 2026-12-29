@@ -28,7 +28,7 @@ import java.util.Set;
 /**
  * Standalone self-test for {@link ForbiddenHexMixinPlugin} and {@link MixinCompatConfig}:
  * <ol>
- *   <li>Verifies 100% bijection between all 89 mixins in {@code forbidden_hex.mixins.json}
+ *   <li>Verifies 100% bijection between all 82 mixins in {@code forbidden_hex.mixins.json}
  *       and {@link ForbiddenHexMixinPlugin#classifiedMixins()};</li>
  *   <li>Verifies default config file creation, group/compat toggles, emergency per-mixin overrides,
  *       system-property precedence, automatic modpack conflict detection, and accessor locking;</li>
@@ -79,7 +79,7 @@ public final class MixinCompatSelfTest {
             }
         }
         check(errors.isEmpty(), "Mixin classification drift:\n  " + String.join("\n  ", errors));
-        check(declared.size() == 89, "Expected 89 declared mixins, found " + declared.size());
+        check(declared.size() == 82, "Expected 82 declared mixins, found " + declared.size());
         return declared.size();
     }
 
@@ -117,8 +117,8 @@ public final class MixinCompatSelfTest {
                     ForbiddenHexMixinPlugin.MIXIN_PACKAGE_PREFIX + "StartupForgeOverlayMixin"),
                     "StartupForgeOverlayMixin must auto-skip when fancymenu is loaded");
             check(plugin.shouldApplyMixin("net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator",
-                    ForbiddenHexMixinPlugin.MIXIN_PACKAGE_PREFIX + "LayeredNetherCarvingMixin"),
-                    "Nether worldgen must remain unaffected by fancymenu");
+                    ForbiddenHexMixinPlugin.MIXIN_PACKAGE_PREFIX + "EmberChunkGenMixin"),
+                    "Ember worldgen must remain unaffected by fancymenu");
 
             // 3. Explicit group=true overrides auto-compat skip
             Properties forceOnProps = new Properties();
@@ -131,9 +131,8 @@ public final class MixinCompatSelfTest {
 
             // 4. Group disable + per-mixin override + sysprop precedence
             Properties customProps = new Properties();
-            customProps.setProperty("group.nether_worldgen", "false");
             customProps.setProperty("group.ember_worldgen", "false");
-            customProps.setProperty("mixin.LowerNetherFungusMixin", "true");
+            customProps.setProperty("mixin.EmberIceMixin", "true");
             customProps.setProperty("mixin.AgaitolosHealthDataAccess", "false");
             customProps.setProperty("mixin.EmberNormalNoiseAccessor", "false");
             customProps.setProperty("mixin.EmberChunkSectionAccessor", "false");
@@ -144,9 +143,6 @@ public final class MixinCompatSelfTest {
             );
             plugin.configureForTest(MixinCompatConfig.fromProperties(customProps, sysProps::get), Set.of());
             check(!plugin.shouldApplyMixin("net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator",
-                    ForbiddenHexMixinPlugin.MIXIN_PACKAGE_PREFIX + "LayeredNetherCarvingMixin"),
-                    "group.nether_worldgen=false must disable LayeredNetherCarvingMixin");
-            check(!plugin.shouldApplyMixin("net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator",
                     ForbiddenHexMixinPlugin.MIXIN_PACKAGE_PREFIX + "EmberChunkGenMixin"),
                     "group.ember_worldgen=false must disable EmberChunkGenMixin");
             check(plugin.shouldApplyMixin("net.minecraft.world.level.levelgen.synth.NormalNoise",
@@ -155,9 +151,9 @@ public final class MixinCompatSelfTest {
             check(plugin.shouldApplyMixin("net.minecraft.world.level.chunk.LevelChunkSection",
                     ForbiddenHexMixinPlugin.MIXIN_PACKAGE_PREFIX + "EmberChunkSectionAccessor"),
                     "ACCESSOR_LOCKED EmberChunkSectionAccessor must never be disabled by config");
-            check(plugin.shouldApplyMixin("net.minecraft.world.level.levelgen.feature.HugeFungusFeature",
-                    ForbiddenHexMixinPlugin.MIXIN_PACKAGE_PREFIX + "LowerNetherFungusMixin"),
-                    "mixin.LowerNetherFungusMixin=true must override group.nether_worldgen=false");
+            check(plugin.shouldApplyMixin("net.minecraft.world.level.block.IceBlock",
+                    ForbiddenHexMixinPlugin.MIXIN_PACKAGE_PREFIX + "EmberIceMixin"),
+                    "mixin.EmberIceMixin=true must override group.ember_worldgen=false");
             check(!plugin.shouldApplyMixin("net.minecraft.world.entity.player.Player",
                     ForbiddenHexMixinPlugin.MIXIN_PACKAGE_PREFIX + "WarhammerHeavyStrikeMixin"),
                     "JVM sysprop must disable WarhammerHeavyStrikeMixin");
