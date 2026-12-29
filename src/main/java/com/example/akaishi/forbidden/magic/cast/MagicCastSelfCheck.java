@@ -407,11 +407,10 @@ public final class MagicCastSelfCheck {
                 out.add("形状 G 缺解析器：" + shape);
             }
         }
-        // 投送方式 X：已注册，或明列在 DEFERRED_DELIVERIES
+        // 启动声明中的每一种投送都必须完成注册。
         for (String deliveryId : MagicDeliveryTable.all().keySet()) {
-            if (MagicExecRegistry.delivery(deliveryId) == null
-                    && !MagicExecBuiltins.DEFERRED_DELIVERIES.contains(deliveryId)) {
-                out.add("投送方式 X 既未注册也不在待办表：" + deliveryId);
+            if (MagicExecRegistry.delivery(deliveryId) == null) {
+                out.add("投送方式 X 未注册：" + deliveryId);
             }
         }
         // 效果 E：已注册，或明列在 DEFERRED_EFFECTS

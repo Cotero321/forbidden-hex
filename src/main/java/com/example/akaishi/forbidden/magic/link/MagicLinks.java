@@ -1,11 +1,10 @@
 package com.example.akaishi.forbidden.magic.link;
 
+import com.example.akaishi.forbidden.engine.LevelTasks;
 import com.example.akaishi.forbidden.magic.SpellDamage;
 import com.example.akaishi.forbidden.magic.exec.MagicScheduler;
 import com.example.akaishi.forbidden.magic.visual.LinkVisualEvents;
 import com.example.akaishi.forbidden.magic.visual.SpellVisual;
-
-import dev.architectury.event.events.common.TickEvent;
 
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
@@ -104,7 +103,7 @@ public final class MagicLinks {
             return;
         }
         registered = true;
-        TickEvent.SERVER_LEVEL_POST.register(MagicLinks::serverTick);
+        LevelTasks.register("magic.links", MagicLinks::serverTick);
     }
 
     /**

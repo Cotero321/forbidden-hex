@@ -105,17 +105,18 @@ public final class AgaitolosAnimations {
     private AgaitolosAnimations() { }
 
     public static void registerActionSpecs() {
-        ActionRegistry.register(SPEC_SWEEP);
-        ActionRegistry.register(SPEC_CHOP);
-        ActionRegistry.register(SPEC_THRUST);
-        ActionRegistry.register(SPEC_HOOK);
-        ActionRegistry.register(SPEC_CHAIN);
-        ActionRegistry.register(SPEC_ORB);
-        ActionRegistry.register(SPEC_SHIFT);
-        ActionRegistry.register(SPEC_PHASE2);
-        ActionRegistry.register(SPEC_PHASE3);
-        ActionRegistry.register(SPEC_STAGGER);
-        ActionRegistry.register(SPEC_NOTICE);
+        String source = AgaitolosAnimations.class.getName();
+        ActionRegistry.register(source, SPEC_SWEEP);
+        ActionRegistry.register(source, SPEC_CHOP);
+        ActionRegistry.register(source, SPEC_THRUST);
+        ActionRegistry.register(source, SPEC_HOOK);
+        ActionRegistry.register(source, SPEC_CHAIN);
+        ActionRegistry.register(source, SPEC_ORB);
+        ActionRegistry.register(source, SPEC_SHIFT);
+        ActionRegistry.register(source, SPEC_PHASE2);
+        ActionRegistry.register(source, SPEC_PHASE3);
+        ActionRegistry.register(source, SPEC_STAGGER);
+        ActionRegistry.register(source, SPEC_NOTICE);
     }
 
     public static void registerControllers(AgaitolosEntity boss, AnimatableManager.ControllerRegistrar controllers) {

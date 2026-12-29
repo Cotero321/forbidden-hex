@@ -3,10 +3,10 @@ package com.example.akaishi.forbidden.forge.client.projection;
 import com.example.akaishi.AkaishiMod;
 import com.example.akaishi.forbidden.forge.projection.ProjectionNetwork;
 import com.example.akaishi.forbidden.projection.BlockMatcher;
-import com.example.akaishi.forbidden.projection.BuildOption;
 import com.example.akaishi.forbidden.projection.ProjectionApi;
 import com.example.akaishi.forbidden.projection.ProjectionBlueprint;
 import com.example.akaishi.forbidden.projection.ProjectionCell;
+import com.example.akaishi.forbidden.projection.ProjectionMaterials;
 import com.example.akaishi.forbidden.projection.ProjectionPlacement;
 import com.example.akaishi.forbidden.projection.ProjectionSpecimen;
 import com.example.akaishi.forbidden.visual.api.client.pipeline.VisualPipeline;
@@ -20,13 +20,11 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.NonNullList;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Mirror;
@@ -45,7 +43,6 @@ import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -101,6 +98,13 @@ public final class ProjectionClient {
 
     /** Material still needed by the projection, compared with the reader's inventory. */
     public record Need(Item item, Component name, int count, int have) {
+        public int missing() {
+            return count - Math.min(count, have);
+        }
+
+        public boolean manual() {
+            return item == Items.AIR;
+        }
     }
 
     /** What the HUD shows. */
@@ -239,8 +243,7 @@ public final class ProjectionClient {
         clearProjection();
         blueprintId = requested.blueprint();
         variantAllowed = v -> true;
-        activate(player, ProjectionApi.normalize(blueprint, requested));
-        locked = lock;
+        activate(player, ProjectionApi.normalize(blueprint, requested), lock);
     }
 
     public static void pin(ProjectionSpecimen specimen, Vec3 position) {
@@ -437,7 +440,7 @@ public final class ProjectionClient {
             player.displayClientMessage(candidate.rejection(), true);
             return;
         }
-        activate(player, candidate.placement());
+        activate(player, candidate.placement(), false);
         message(player, "placed", blueprint.title());
     }
 
@@ -495,12 +498,18 @@ public final class ProjectionClient {
         scan(player, blueprint, true);
     }
 
-    private static void activate(LocalPlayer player, ProjectionPlacement chosen) {
+    private static void activate(LocalPlayer player, ProjectionPlacement chosen, boolean initiallyLocked) {
+        // A control packet can arrive before the first end-of-tick update in the destination level.
+        if (world != player.clientLevel) {
+            world = player.clientLevel;
+            page = null;
+            ENTITIES.clear();
+        }
         mode = Mode.ACTIVE;
         placement = chosen;
         dimension = world.dimension();
         layerView = -1;
-        locked = false;
+        locked = initiallyLocked;
         refresh(player);
     }
 
@@ -533,8 +542,7 @@ public final class ProjectionClient {
         Integer onlyY = layerView < 0 ? null : layerHeights.get(layerView);
 
         List<Cell> missing = new ArrayList<>();
-        Map<Item, Integer> needs = new LinkedHashMap<>();
-        Map<Item, Component> names = new HashMap<>();
+        List<ProjectionCell> unmatched = new ArrayList<>();
         int matched = 0;
         int obstructed = 0;
         boolean allLoaded = true;
@@ -556,12 +564,7 @@ public final class ProjectionClient {
             if (onlyY == null || onlyY == pos.getY()) {
                 missing.add(new Cell(pos, placement.worldState(cell.preview()), blocked));
             }
-            BuildOption first = cell.options().isEmpty() ? null : cell.options().get(0);
-            Item item = first != null && first.survivalBuildable() ? first.cost() : cell.preview().getBlock().asItem();
-            if (item != Items.AIR) {
-                needs.merge(item, first == null ? 1 : first.count(), Integer::sum);
-                names.putIfAbsent(item, item.getDescription());
-            }
+            if (!ghost) unmatched.add(cell);
         }
         visible = missing;
         markers = outline(blueprint.markers(world, placement), onlyY);
@@ -573,12 +576,9 @@ public final class ProjectionClient {
         drawn = creatures;
         pruneEntities();
 
-        Map<Item, Integer> inventory = inventory(player);
-        List<Need> list = new ArrayList<>();
-        needs.forEach((item, count) -> list.add(new Need(item, names.get(item), count, inventory.getOrDefault(item, 0))));
         boolean complete = !ghost && allLoaded && !cells.isEmpty() && missing.isEmpty() && matched == cells.size()
                 && blueprint.complete(world, placement);
-        updateStatus(blueprint, matched, cells.size(), obstructed, complete, list);
+        updateStatus(blueprint, matched, cells.size(), obstructed, complete, needs(player, unmatched));
         return complete;
     }
 
@@ -705,14 +705,19 @@ public final class ProjectionClient {
         ENTITIES.keySet().retainAll(keep);
     }
 
-    private static Map<Item, Integer> inventory(LocalPlayer player) {
-        Map<Item, Integer> counts = new HashMap<>();
-        for (NonNullList<ItemStack> list : List.of(player.getInventory().items, player.getInventory().offhand)) {
-            for (ItemStack stack : list) {
-                if (!stack.isEmpty()) counts.merge(stack.getItem(), stack.getCount(), Integer::sum);
-            }
+    private static List<Need> needs(LocalPlayer player, List<ProjectionCell> unmatched) {
+        if (unmatched.isEmpty()) return List.of();
+        boolean free = player.getAbilities().instabuild;
+        var plan = ProjectionMaterials.allocate(unmatched,
+                free ? Map.of() : ProjectionMaterials.inventoryCounts(player.getInventory()), free);
+        List<Need> rows = new ArrayList<>();
+        for (var row : plan.requirements()) {
+            rows.add(new Need(row.item(), row.item().getDescription(), row.count(), row.have()));
         }
-        return counts;
+        plan.manual().forEach((block, count) -> rows.add(new Need(Items.AIR, block.getName(), count, 0)));
+        // Shortages must not disappear behind the HUD's row limit.
+        rows.sort(java.util.Comparator.comparing(row -> row.missing() == 0));
+        return rows;
     }
 
     static int degrees(Rotation rotation) {

@@ -1,18 +1,29 @@
 package com.example.akaishi.forbidden;
 
 import com.example.akaishi.AkaishiMod;
+import com.example.akaishi.forbidden.action.core.ActionBuiltins;
+import com.example.akaishi.forbidden.action.net.ActionNetwork;
 import com.example.akaishi.forbidden.api.sanity.SanityServices;
 import com.example.akaishi.forbidden.block.AkaishiForbiddenBlocks;
 import com.example.akaishi.forbidden.block.AkaishiMotherAltarBlocks;
 import com.example.akaishi.forbidden.block.entity.AkaishiForbiddenBlockEntities;
+import com.example.akaishi.forbidden.boss.agaitolos.arena.AgaitolosPreludeSync;
 import com.example.akaishi.forbidden.boss.agaitolos.arena.ThroneHallArena;
 import com.example.akaishi.forbidden.effect.AkaishiForbiddenEffects;
+import com.example.akaishi.forbidden.engine.CommonModule;
+import com.example.akaishi.forbidden.engine.CommonModule.Info;
+import com.example.akaishi.forbidden.engine.CommonModule.Phase;
+import com.example.akaishi.forbidden.engine.EngineDiagnostics;
+import com.example.akaishi.forbidden.engine.LevelTasks;
+import com.example.akaishi.forbidden.engine.ModuleBootstrap;
 import com.example.akaishi.forbidden.entity.AkaishiForbiddenEntities;
+import com.example.akaishi.forbidden.forge.CodexReadingSync;
 import com.example.akaishi.forbidden.item.AkaishiCodexItems;
 import com.example.akaishi.forbidden.item.AkaishiMagicItems;
 import com.example.akaishi.forbidden.item.AkaishiSanityItems;
 import com.example.akaishi.forbidden.magic.particle.AkaishiMagicParticles;
 import com.example.akaishi.forbidden.menu.AkaishiForbiddenMenuRegs;
+import com.example.akaishi.forbidden.ritual.RitualContent;
 import com.example.akaishi.forbidden.sanity.SanityEnvironmentSettlement;
 import com.example.akaishi.forbidden.sanity.SanityFirstEncounterSettlement;
 import com.example.akaishi.forbidden.sanity.SanityNaturalRegen;
@@ -29,6 +40,7 @@ import com.example.akaishi.forbidden.sanity.content.SanityBuiltinThresholdCuts;
 import com.example.akaishi.forbidden.sanity.content.SanityFoodSettlement;
 import com.example.akaishi.forbidden.sanity.content.SanityRestorePotions;
 import com.example.akaishi.forbidden.sound.AkaishiForbiddenSounds;
+import com.example.akaishi.forbidden.state.ForbiddenServerLifecycle;
 import com.example.akaishi.forbidden.wand.AkaishiWandItems;
 import com.example.akaishi.forbidden.wand.AkaishiWandRecipes;
 import com.example.akaishi.forbidden.wand.WandMagicHook;
@@ -41,20 +53,74 @@ import com.example.akaishi.forbidden.transmutation.life_furnace.LifeFurnaceConte
 import com.example.akaishi.forbidden.transmutation.source_furnace.SourceTransmutationFurnaceContent;
 import com.example.akaishi.forbidden.armor.ArmorForgeContent;
 import com.example.akaishi.forbidden.ore.ForbiddenOres;
-import dev.architectury.event.events.common.TickEvent;
+
+import java.util.List;
 
 public final class AkaishiForbiddenMod {
     public static final String MOD_ID = AkaishiMod.MOD_ID;
-    private static boolean initialized;
+
+    // 只组合公共入口。保留未拆分的原注册段，声明清单时不执行任何注册。
+    private static final ModuleBootstrap MODULES = new ModuleBootstrap(List.of(
+            new CommonModule(new Info("content.base", 1, Phase.CONTENT, List.of(), List.of(),
+                    List.of("content.base"), List.of("altar.source_energy", "armor.runtime", "ember.runtime",
+                    "ember.compute", "familiar.runtime", "life_altar.drain_warn", "nether.ecology_food")),
+                    AkaishiForbiddenMod::registerBaseContent),
+            new CommonModule(new Info("ritual.content", 1, Phase.CONTENT, List.of("content.base"), List.of(),
+                    List.of("ritual.blocks", "ritual.items"), List.of("ritual.runtime")), RitualContent::register),
+            new CommonModule("content.block_entities", Phase.BLOCK_ENTITIES, AkaishiForbiddenBlockEntities::register,
+                    "content.base", "ritual.blocks"),
+            new CommonModule(new Info("common.setup", 1, Phase.SETUP,
+                    List.of("content.block_entities", "ritual.items"), List.of(),
+                    List.of("common.setup", "codex.items", "wand.setup"),
+                    List.of("boss.intro_machine", "boss.save_protection", "brewing.scorch_trails", "wand.runtime")),
+                    AkaishiForbiddenMod::registerSetup),
+            // 公共标志和控制器入口。S2C 接收器仍由客户端构造阶段安装。
+            new CommonModule(new Info("action.network", 1, Phase.ACTIONS, List.of(), List.of(),
+                    List.of("action.common"), List.of("action.network")), ActionNetwork::register),
+            new CommonModule(new Info("action.builtins", 1, Phase.ACTIONS, List.of("action.common"), List.of(),
+                    List.of("action.builtins"), List.of("weapon.combat")), ActionBuiltins::register),
+            new CommonModule("boss.prelude", Phase.SYNC, AgaitolosPreludeSync::register),
+            new CommonModule(new Info("codex.sync", 1, Phase.SYNC, List.of("codex.items", "ritual.items"), List.of(),
+                    List.of("codex.reading", "codex.research", "ritual.diagram"), List.of("codex.sync")),
+                    CodexReadingSync::register),
+            new CommonModule(new Info("codex.projection", 1, Phase.SYNC,
+                    List.of("codex.items", "codex.research", "ritual.diagram", "ritual.blocks", "ritual.items"), List.of(),
+                    List.of("codex.projection", "projection.network"), List.of("projection.data")),
+                    AkaishiForbiddenMod::registerProjection),
+            new CommonModule(new Info("common.runtime", 1, Phase.RUNTIME,
+                    List.of("common.setup", "wand.setup", "codex.items", "codex.research", "boss.prelude"), List.of(),
+                    List.of("common.runtime", "sanity.service", "magic.service"),
+                    List.of("magic.ancient", "magic.cast", "magic.scheduler", "magic.links", "magic.projectiles",
+                            "magic.rework", "nether.palace_music", "sanity.settlement", "engine.diagnostics")),
+                    AkaishiForbiddenMod::registerRuntime),
+            new CommonModule("server.lifecycle", Phase.LIFECYCLE, ForbiddenServerLifecycle::installBuiltinHooks,
+                    "action.common", "action.builtins", "ritual.blocks", "codex.reading", "codex.projection",
+                    "projection.network", "sanity.service", "magic.service"),
+            new CommonModule("content.sounds", Phase.SOUNDS, AkaishiForbiddenSounds::touch)
+    ), ForbiddenServerLifecycle.builtinStoppedHooks());
 
     private AkaishiForbiddenMod() {
     }
 
     public static void init() {
-        if (initialized) {
-            return;
-        }
-        initialized = true;
+        MODULES.register();
+    }
+
+    public static List<Info> modulePlan() {
+        return MODULES.plan();
+    }
+
+    public static ModuleBootstrap.Result moduleStatus() {
+        return MODULES.snapshot();
+    }
+
+    /** Projection blueprints, codex bindings and the build/sync channels. */
+    private static void registerProjection() {
+        com.example.akaishi.forbidden.forge.projection.ProjectionNetwork.register();
+        com.example.akaishi.forbidden.projection.builtin.BuiltinProjections.register();
+    }
+
+    private static void registerBaseContent() {
         com.example.akaishi.forbidden.nether.worldgen.NetherWorldgen.register();
         com.example.akaishi.forbidden.ember.EmberGate.register();
         com.example.akaishi.forbidden.ember.EmberMineralContent.register();
@@ -92,8 +158,9 @@ public final class AkaishiForbiddenMod {
         AkaishiMotherAltarBlocks.register();
         com.example.akaishi.forbidden.altar.SourceAltarContent.register();
         com.example.akaishi.forbidden.altar.workbench.SourceWorkbenchContent.register();
-        com.example.akaishi.forbidden.ritual.RitualContent.register();
-        AkaishiForbiddenBlockEntities.register();
+    }
+
+    private static void registerSetup() {
         AkaishiCodexItems.register();
         AkaishiForbiddenEntities.register();
         com.example.akaishi.forbidden.boss.agaitolos.AgaitolosRewards.register();
@@ -114,12 +181,9 @@ public final class AkaishiForbiddenMod {
         AkaishiForbiddenCreativeTabs.register();
         AkaishiForbiddenMenuRegs.register();
         com.example.akaishi.forbidden.cinematic.Cinematics.registerNetwork();
-        com.example.akaishi.forbidden.action.net.ActionNetwork.register();
-        com.example.akaishi.forbidden.action.core.ActionBuiltins.register();
-        com.example.akaishi.forbidden.boss.agaitolos.arena.AgaitolosPreludeSync.register();
-        com.example.akaishi.forbidden.forge.CodexReadingSync.register();
-        com.example.akaishi.forbidden.forge.projection.ProjectionNetwork.register();
-        com.example.akaishi.forbidden.projection.builtin.BuiltinProjections.register();
+    }
+
+    private static void registerRuntime() {
         SanityServices.register(SanityServiceImpl.instance());
         SanityBuiltinRules.register();
         com.example.akaishi.forbidden.nether.NetherSurvivalRules.register();
@@ -129,15 +193,15 @@ public final class AkaishiForbiddenMod {
         com.example.akaishi.forbidden.codex.CodexDiscovery.register();
         SanityBuiltinRestores.register();
         SanityBuiltinThresholdCuts.register();
-        TickEvent.SERVER_LEVEL_POST.register(SanityEnvironmentSettlement::serverTick);
-        TickEvent.SERVER_LEVEL_POST.register(SanityPenaltySettlement::serverTick);
-        TickEvent.SERVER_LEVEL_POST.register(SanityPhantomDive::serverTick);
-        TickEvent.SERVER_LEVEL_POST.register(SanityFoodSettlement::serverTick);
-        TickEvent.SERVER_LEVEL_POST.register(SanityNaturalRegen::serverTick);
-        TickEvent.SERVER_LEVEL_POST.register(SanitySleepDeprivation::serverTick);
+        LevelTasks.register("sanity.environment", SanityEnvironmentSettlement::serverTick);
+        LevelTasks.register("sanity.penalty", SanityPenaltySettlement::serverTick);
+        LevelTasks.register("sanity.phantom_dive", SanityPhantomDive::serverTick);
+        LevelTasks.register("sanity.food", SanityFoodSettlement::serverTick);
+        LevelTasks.register("sanity.natural_regen", SanityNaturalRegen::serverTick);
+        LevelTasks.register("sanity.sleep_deprivation", SanitySleepDeprivation::serverTick);
         // 不可名状来源剪枝（每秒；先于同步，使来源变化当拍下发）
-        TickEvent.SERVER_LEVEL_POST.register(com.example.akaishi.forbidden.unnameable.Unnameable::serverTick);
-        TickEvent.SERVER_LEVEL_POST.register(SanitySyncS2C::serverTick);
+        LevelTasks.register("unnameable.prune", com.example.akaishi.forbidden.unnameable.Unnameable::serverTick);
+        LevelTasks.register("sanity.sync", SanitySyncS2C::serverTick);
         com.example.akaishi.forbidden.magic.MagicPoolRegen.register();
         com.example.akaishi.forbidden.magic.MagicHeatSettlement.register();
         com.example.akaishi.forbidden.magic.cast.MagicCastManager.register();
@@ -145,12 +209,12 @@ public final class AkaishiForbiddenMod {
         com.example.akaishi.forbidden.magic.rework.ReworkLegacyDamageFeedback.register();
         com.example.akaishi.forbidden.api.magic.MagicServices.register(
                 com.example.akaishi.forbidden.magic.MagicServiceImpl.instance());
-        TickEvent.SERVER_LEVEL_POST.register(com.example.akaishi.forbidden.magic.MagicSyncS2C::serverTick);
-        TickEvent.SERVER_LEVEL_POST.register(ThroneHallArena::serverTick);
+        LevelTasks.register("magic.sync", com.example.akaishi.forbidden.magic.MagicSyncS2C::serverTick);
+        LevelTasks.register("boss.throne_hall", ThroneHallArena::serverTick);
         // 宫城配乐进出同步（每秒判定，变化时下发）
         com.example.akaishi.forbidden.nether.PalaceMusicSync.register();
-        TickEvent.SERVER_LEVEL_POST.register(com.example.akaishi.forbidden.nether.PalaceMusicSync::serverTick);
-        com.example.akaishi.forbidden.state.ForbiddenServerLifecycle.installBuiltinHooks();
-        AkaishiForbiddenSounds.touch();
+        LevelTasks.register("nether.palace_music", com.example.akaishi.forbidden.nether.PalaceMusicSync::serverTick);
+        LevelTasks.freeze();
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(EngineDiagnostics::registerCommands);
     }
 }

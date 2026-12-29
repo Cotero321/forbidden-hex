@@ -1,7 +1,7 @@
 package com.example.akaishi.forbidden.magic;
 
 import com.example.akaishi.forbidden.api.magic.MagicValues;
-import com.example.akaishi.forbidden.state.ForbiddenSubState;
+import com.example.akaishi.forbidden.state.SyncedPlayerState;
 import com.example.akaishi.forbidden.magic.table.MagicSource;
 import com.example.akaishi.forbidden.magic.rework.ReworkCooldownLedger;
 import com.example.akaishi.forbidden.magic.rework.ReworkCooldownNbt;
@@ -37,7 +37,7 @@ import java.util.Set;
  * 注意三池的默认是<b>按当前等级满值</b>（不是 0），故"池被抽干"（= 0）<b>仍会写</b>，
  * 不会与"缺键 = 满值"混淆 —— 与 {@code SanityState} 里 SAN 默认 100 而同为 0 也写是同一处理。
  */
-public final class MagicState implements ForbiddenSubState {
+public final class MagicState extends SyncedPlayerState {
 
     // ===== 口径常量（数值均为待调手感值）=====
 
@@ -90,9 +90,6 @@ public final class MagicState implements ForbiddenSubState {
     private static final String TAG_EXTRA_RECOVERY = "extra_recovery_remaining";
     private static final String TAG_REWORK_COOLDOWNS = "rework_cooldowns_v3";
     private static final String TAG_SAVED_CAPACITY_MULTIPLIER = "saved_capacity_multiplier_v3";
-
-    /** 同步时刻初值：取负数保证登录后第一 tick 就满足最小间隔（不落盘） */
-    private static final long NO_SYNC_YET = -1000L;
 
     // ===== 状态字段 =====
 
@@ -155,11 +152,6 @@ public final class MagicState implements ForbiddenSubState {
      */
     private long cooldownUntil;
 
-    // ===== 同步簿记（运行期，不落盘）=====
-
-    /** 数值是否已变化待下发；初值 true ⇒ 登录后必推一次，客户端镜像不会长期停在默认值 */
-    private boolean syncDirty = true;
-    private long lastSyncTick = NO_SYNC_YET;
     /** 在线剩余tick持久化；不进同步包，不由clearTemporaries清除。 */
     private final java.util.EnumMap<MagicSource, ExtraPoolRecoveryClock> extraRecovery =
             new java.util.EnumMap<>(MagicSource.class);
@@ -534,28 +526,6 @@ public final class MagicState implements ForbiddenSubState {
             cooldownUntil = until;
             markDirty();
         }
-    }
-
-    // ------------------------------------------------------------------
-    // 同步簿记
-    // ------------------------------------------------------------------
-
-    public boolean syncDirty() {
-        return syncDirty;
-    }
-
-    public long lastSyncTick() {
-        return lastSyncTick;
-    }
-
-    /** 任一数值变化时打脏（同步层据此决定是否下发） */
-    public void markDirty() {
-        this.syncDirty = true;
-    }
-
-    public void markSynced(long gameTime) {
-        this.syncDirty = false;
-        this.lastSyncTick = gameTime;
     }
 
     // ------------------------------------------------------------------

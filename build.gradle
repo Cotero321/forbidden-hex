@@ -297,7 +297,7 @@ registerSelfTest(
 
 registerSelfTest(
         'verifyServerLifecycle',
-        'Verifies ForbiddenServerLifecycle registry behavior and all 21 subsystem cleanup hooks.',
+        'Verifies common module wiring, level task order and server lifecycle cleanup hooks.',
         'com.example.akaishi.forbidden.ServerLifecycleSelfTest',
         { [tasks.named('compileJava', JavaCompile).get().destinationDirectory.get().asFile.absolutePath] }
 )
@@ -320,10 +320,27 @@ registerSelfTest(
         ] }
 )
 
+registerSelfTest(
+        'verifyVisualAcceleration',
+        'Verifies visual acceleration 28B off-heap parity, zero-alloc quad sort, ring/instanced layout, frustum culling, shared snapshots, and ASM boundaries.',
+        'com.example.akaishi.forbidden.visual.VisualAccelerationSelfTest',
+        { [
+                tasks.named('compileJava', JavaCompile).get().destinationDirectory.get().asFile.absolutePath,
+                file('src/main/resources/assets/forbidden_hex/visual_effects/engine_probe.json').absolutePath
+        ] }
+)
+
+registerSelfTest(
+        'verifyActionFramework',
+        'Verifies Action framework live ServerPlayer sync resolution, ON_MOVE anchor re-latch, ON_ITEM_SWAP identity/slot detection, client reset isolation, and ASM contracts.',
+        'com.example.akaishi.forbidden.action.ActionFrameworkP0SelfTest',
+        { [tasks.named('compileJava', JavaCompile).get().destinationDirectory.get().asFile.absolutePath] }
+)
+
 tasks.register('verifySelfTests') {
     group = 'verification'
-    description = 'Runs all 6 standalone bytecode & architecture self-tests (ModConfig, MixinCompat, DedicatedServerSafety, ServerLifecycle, EmberCompute, ReleaseJarHygiene).'
-    dependsOn 'verifyModConfig', 'verifyMixinCompat', 'verifyDedicatedServerSafety', 'verifyServerLifecycle', 'verifyEmberCompute', 'verifyReleaseJar'
+    description = 'Runs all 8 standalone bytecode & architecture self-tests (ModConfig, MixinCompat, DedicatedServerSafety, ServerLifecycle, EmberCompute, VisualAcceleration, ActionFramework, ReleaseJarHygiene).'
+    dependsOn 'verifyModConfig', 'verifyMixinCompat', 'verifyDedicatedServerSafety', 'verifyServerLifecycle', 'verifyEmberCompute', 'verifyVisualAcceleration', 'verifyActionFramework', 'verifyReleaseJar'
 }
 
 tasks.named('build').configure {

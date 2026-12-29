@@ -1,8 +1,8 @@
 package com.example.akaishi.forbidden.magic;
 
+import com.example.akaishi.forbidden.engine.LevelTasks;
 import com.example.akaishi.forbidden.magic.cast.MagicCastManager;
 
-import dev.architectury.event.events.common.TickEvent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
@@ -52,7 +52,7 @@ public final class MagicHeatSettlement {
 
     /** 注册到服务端 1 秒节拍（由 {@code AkaishiForbiddenMod.init} 调用） */
     public static void register() {
-        TickEvent.SERVER_LEVEL_POST.register(MagicHeatSettlement::serverTick);
+        LevelTasks.register("magic.heat", MagicHeatSettlement::serverTick);
     }
 
     /** 每维度每 tick 调用；仅在秒边界推进 */

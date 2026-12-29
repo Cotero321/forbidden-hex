@@ -1,9 +1,9 @@
 package com.example.akaishi.forbidden.action.client.pose;
 
 import com.example.akaishi.forbidden.action.client.render.ActionAnchorSnapshot;
-import com.example.akaishi.forbidden.action.client.render.ForgedWeaponWorldFx;
 import com.example.akaishi.forbidden.action.core.ActionChannel;
 import com.example.akaishi.forbidden.visual.api.timeline.FxCurve;
+import com.example.akaishi.forbidden.weapon.ForgedWeaponActions;
 import com.example.akaishi.forbidden.weapon.ForgedWeaponItem;
 import com.example.akaishi.forbidden.weapon.WeaponForgeAssembly;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -28,14 +28,18 @@ import java.util.WeakHashMap;
  *
  * <p>三类武器差异化节奏：
  * <ul>
- *   <li>{@code SWORD}：左右交替斜斩连段（6–10 tick）。</li>
- *   <li>{@code SPEAR}：收杆蓄力 → 直线前刺 → 回拉（7–11 tick），副手协同托杆。</li>
- *   <li>{@code WARHAMMER}：双手高举蓄力 → 重砸下劈 → 顿挫回弹（10–15 tick），与服务端重击反馈对齐。</li>
+ *   <li>{@code SLASH}：左右交替斜斩连段。</li>
+ *   <li>{@code THRUST}：收杆蓄力 → 直线前刺 → 回拉，副手协同托杆。</li>
+ *   <li>{@code SLAM}：双手高举蓄力 → 重砸下劈 → 顿挫回弹。</li>
  * </ul>
  */
 public final class ForgedWeaponPoseLayer implements PoseLayer {
     private record SwingState(InteractionHand hand, WeaponForgeAssembly recipe, long startTick,
                               float durationTicks, int comboIndex) {
+        ForgedWeaponActions.Pose pose() {
+            return recipe.action().pose();
+        }
+
         float progress(LivingEntity entity, float partialTick) {
             return (float) ((entity.level().getGameTime() - startTick + partialTick) / durationTicks);
         }
@@ -89,11 +93,9 @@ public final class ForgedWeaponPoseLayer implements PoseLayer {
         int nextCombo = (prev != null && prev.recipe() == recipe
                 && swing.entity().level().getGameTime() - prev.startTick() <= 24L)
                 ? (prev.comboIndex() + 1) % 2 : 0;
-        float duration = switch (recipe) {
-            case SWORD -> Mth.clamp(swing.durationTicks() * 1.25f, 7f, 10f);
-            case SPEAR -> Mth.clamp(swing.durationTicks() * 1.35f, 8f, 11f);
-            case WARHAMMER -> Mth.clamp(swing.durationTicks() * 1.8f, 11f, 15f);
-        };
+        // 普通挥动沿用原版挥手节奏和各武器下限。震地仍只由服务端确认的重击触发。
+        ForgedWeaponActions.Template action = recipe.action();
+        float duration = Math.min(action.pose().swingTicks(swing.durationTicks()), action.spec().durationTicks());
         swings.put(swing.entity(), new SwingState(swing.hand(), recipe, swing.entity().level().getGameTime(),
                 duration, nextCombo));
     }
@@ -117,8 +119,8 @@ public final class ForgedWeaponPoseLayer implements PoseLayer {
         ModelPart primary = mainArm == HumanoidArm.RIGHT ? model.rightArm : model.leftArm;
         ModelPart support = mainArm == HumanoidArm.RIGHT ? model.leftArm : model.rightArm;
 
-        switch (state.recipe()) {
-            case SWORD -> {
+        switch (state.pose()) {
+            case SLASH -> {
                 float arc = SWORD_SWEEP.value(p);
                 float dir = state.comboIndex() == 0 ? 1f : -1f;
                 float weight = envelope(p);
@@ -126,7 +128,7 @@ public final class ForgedWeaponPoseLayer implements PoseLayer {
                         sign * dir * (-20f + 35f * arc), weight);
                 model.body.yRot = Mth.lerp(weight, model.body.yRot, sign * dir * 0.28f * arc);
             }
-            case SPEAR -> {
+            case THRUST -> {
                 float thrust = SPEAR_THRUST.value(p);
                 float weight = envelope(p);
                 PoseMath.blendDegrees(primary, -82f - 10f * thrust, sign * (-8f + 16f * thrust),
@@ -134,7 +136,7 @@ public final class ForgedWeaponPoseLayer implements PoseLayer {
                 PoseMath.blendDegrees(support, -62f - 12f * thrust, sign * 26f, -sign * 14f, weight * 0.85f);
                 model.body.yRot = Mth.lerp(weight, model.body.yRot, -sign * 0.22f * thrust);
             }
-            case WARHAMMER -> {
+            case SLAM -> {
                 float slam = HAMMER_SLAM.value(p);
                 float weight = envelope(p);
                 float pitch = slam < 0f ? (-95f + 65f * slam) : (-95f + 120f * slam);
@@ -171,8 +173,8 @@ public final class ForgedWeaponPoseLayer implements PoseLayer {
         float y = -0.52f - view.equipProgress() * 0.6f;
         float z = -0.72f;
 
-        switch (state.recipe()) {
-            case SWORD -> {
+        switch (state.pose()) {
+            case SLASH -> {
                 float arc = SWORD_SWEEP.value(p);
                 float dir = state.comboIndex() == 0 ? 1f : -1f;
                 float sweepX = arc < 0f ? (0.14f * -arc) : (-0.54f * arc);
@@ -183,7 +185,7 @@ public final class ForgedWeaponPoseLayer implements PoseLayer {
                 pose.mulPose(Axis.ZP.rotationDegrees(sign * dir * (-32f + 68f * arc) * weight));
                 pose.mulPose(Axis.XP.rotationDegrees((-18f - 46f * Math.max(0f, arc)) * weight));
             }
-            case SPEAR -> {
+            case THRUST -> {
                 float thrust = SPEAR_THRUST.value(p);
                 float pullOrPushZ = thrust < 0f ? (-0.24f * thrust) : (-0.46f * thrust);
                 float centerShift = -0.16f * Math.max(0f, thrust);
@@ -193,7 +195,7 @@ public final class ForgedWeaponPoseLayer implements PoseLayer {
                 pose.mulPose(Axis.YP.rotationDegrees(sign * 8f * weight));
                 pose.mulPose(Axis.ZP.rotationDegrees(-sign * 6f * weight));
             }
-            case WARHAMMER -> {
+            case SLAM -> {
                 float slam = HAMMER_SLAM.value(p);
                 float heaveY = slam < 0f ? (0.38f * -slam) : (-0.36f * slam);
                 float reachZ = slam < 0f ? (0.10f * -slam) : (-0.24f * slam);
@@ -227,21 +229,12 @@ public final class ForgedWeaponPoseLayer implements PoseLayer {
         }
         Vec3 root = entity.getPosition(partialTick).add(0.0, entity.getBbHeight() * 0.72, 0.0);
         Vec3 look = entity.getViewVector(partialTick);
-        double reach = switch (state.recipe()) {
-            case SWORD -> 1.95;
-            case SPEAR -> 2.75;
-            case WARHAMMER -> 2.15;
-        };
-        String anchorId = switch (state.recipe()) {
-            case SWORD -> ForgedWeaponWorldFx.ANCHOR_SWORD;
-            case SPEAR -> ForgedWeaponWorldFx.ANCHOR_SPEAR;
-            case WARHAMMER -> ForgedWeaponWorldFx.ANCHOR_WARHAMMER;
-        };
+        ForgedWeaponActions.Pose pose = state.pose();
         HumanoidArm arm = state.hand() == InteractionHand.MAIN_HAND
                 ? entity.getMainArm() : entity.getMainArm().getOpposite();
         int signedVariant = (arm == HumanoidArm.RIGHT ? 1 : -1) * (state.comboIndex() == 0 ? 1 : -1);
-        ActionAnchorSnapshot.capture(entity.getUUID(), anchorId, new Matrix4f(),
-                root, root.add(look.scale(reach)), entity.level().getGameTime(), partialTick,
+        ActionAnchorSnapshot.capture(entity.getUUID(), pose.anchor(), new Matrix4f(),
+                root, root.add(look.scale(pose.reach())), entity.level().getGameTime(), partialTick,
                 intensity, progress, signedVariant);
     }
 

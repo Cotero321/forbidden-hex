@@ -105,6 +105,15 @@ public final class ActionSpec {
         return animationClip;
     }
 
+    /** 仅供同源重复注册核对。运行中的实例和替换前置条件仍按对象身份判断。 */
+    boolean sameDefinition(ActionSpec other) {
+        return this == other || (id.equals(other.id) && channel == other.channel
+                && priority == other.priority && durationTicks == other.durationTicks
+                && Arrays.equals(impactTicks, other.impactTicks)
+                && activeWindow.equals(other.activeWindow) && cancelWindow.equals(other.cancelWindow)
+                && interruptFlags == other.interruptFlags && Objects.equals(animationClip, other.animationClip));
+    }
+
     public static final class Builder {
         private final ResourceLocation id;
         private final ActionChannel channel;

@@ -291,7 +291,21 @@ public final class VisualEffectRuntime {
                 if (instance.level() != frame.level()) continue;
                 float age = frame.level().getGameTime() - instance.startTick() + frame.partialTick();
                 if (age < 0 || age >= instance.asset().durationTicks()) continue;
-                Vec3 origin = instance.liveOrigin(frame.partialTick()).subtract(frame.camera().getPosition());
+                Vec3 worldOrigin = instance.liveOrigin(frame.partialTick());
+                Vec3 targetPos = instance.params().target();
+                if (targetPos != null) {
+                    if (!com.example.akaishi.forbidden.visual.api.client.pipeline.VisualCulling.isCapsuleVisible(
+                            frame, worldOrigin.x, worldOrigin.y, worldOrigin.z,
+                            targetPos.x, targetPos.y, targetPos.z,
+                            Math.max(2.5, 3.0 * instance.params().scale()))) {
+                        continue;
+                    }
+                } else if (!com.example.akaishi.forbidden.visual.api.client.pipeline.VisualCulling.isSphereVisible(
+                        frame, worldOrigin.x, worldOrigin.y, worldOrigin.z,
+                        Math.max(4.0, 8.0 * instance.params().scale()))) {
+                    continue;
+                }
+                Vec3 origin = worldOrigin.subtract(frame.camera().getPosition());
                 for (Layer layer : instance.asset().layers()) {
                     if (!layer.visible() || age < layer.startTick() || age >= layer.endTick()) continue;
                     float local = age - layer.startTick();

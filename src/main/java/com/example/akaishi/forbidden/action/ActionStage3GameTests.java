@@ -21,6 +21,7 @@ import com.example.akaishi.forbidden.familiar.entity.FamiliarAnimations;
 import com.example.akaishi.forbidden.familiar.entity.FamiliarEntity;
 import com.example.akaishi.forbidden.sanity.shadow.ShadowAnimations;
 import com.example.akaishi.forbidden.sanity.shadow.ShadowEntity;
+import com.example.akaishi.forbidden.weapon.ForgedWeaponActions.Template;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -50,7 +51,7 @@ import java.util.List;
 @GameTestHolder("forbidden_hex")
 @PrefixGameTestTemplate(false)
 public final class ActionStage3GameTests {
-    private static final ActionSpec DRIVER_STRIKE = ActionRegistry.register(
+    private static final ActionSpec DRIVER_STRIKE = ActionRegistry.register(ActionStage3GameTests.class.getName(),
             ActionSpec.builder(new ResourceLocation(AkaishiMod.MOD_ID, "test_driver_strike"), ActionChannel.FULL_BODY, 10)
                     .priority(500)
                     .impacts(4)
@@ -60,7 +61,7 @@ public final class ActionStage3GameTests {
                     .animationClip("q_sweep")
                     .build());
 
-    private static final ActionSpec DRIVER_FOLLOWUP = ActionRegistry.register(
+    private static final ActionSpec DRIVER_FOLLOWUP = ActionRegistry.register(ActionStage3GameTests.class.getName(),
             ActionSpec.builder(new ResourceLocation(AkaishiMod.MOD_ID, "test_driver_followup"), ActionChannel.FULL_BODY, 8)
                     .priority(500)
                     .impacts(3)
@@ -69,7 +70,7 @@ public final class ActionStage3GameTests {
                     .animationClip("q_hook")
                     .build());
 
-    private static final ActionSpec DRIVER_STAGGER = ActionRegistry.register(
+    private static final ActionSpec DRIVER_STAGGER = ActionRegistry.register(ActionStage3GameTests.class.getName(),
             ActionSpec.builder(new ResourceLocation(AkaishiMod.MOD_ID, "test_driver_stagger"), ActionChannel.FULL_BODY, 6)
                     .priority(900)
                     .interruptFlags(ActionInterruptPolicy.LOCKED)
@@ -279,7 +280,8 @@ public final class ActionStage3GameTests {
                 "Familiar attack must be registered in ActionBuiltins");
         h.assertTrue(ActionRegistry.get(ShadowAnimations.SPEC_ATTACK.id()) == ShadowAnimations.SPEC_ATTACK,
                 "Shadow attack must be registered in ActionBuiltins");
-        h.assertTrue(ActionRegistry.get(ActionBuiltins.FORGED_WARHAMMER_SLAM.id()) == ActionBuiltins.FORGED_WARHAMMER_SLAM,
+        ActionSpec slam = Template.SLAM.spec();
+        h.assertTrue(ActionRegistry.get(slam.id()) == slam,
                 "Forged warhammer slam must be registered in ActionBuiltins");
 
         for (ActionSpec spec : ActionRegistry.all()) {

@@ -23,14 +23,12 @@ public final class ClientMagicData {
             MagicState.BASE_POOL_CAPACITY, MagicState.BASE_POOL_CAPACITY, MagicState.BASE_POOL_CAPACITY,
             MagicState.HEAT_MIN, false, MagicState.DEFAULT_SOURCE);
 
-    private static volatile Snapshot snapshot = DEFAULT;
-    private static volatile boolean received;
+    private static volatile Snapshot current;
 
     private ClientMagicData() {
     }
 
-    /** 解析同步包并更新镜像（必须在客户端主线程调用） */
-    public static void apply(FriendlyByteBuf buf) {
+    static Snapshot decode(FriendlyByteBuf buf) {
         int level = buf.readVarInt();
         float poolLife = buf.readFloat();
         float poolDark = buf.readFloat();
@@ -38,29 +36,28 @@ public final class ClientMagicData {
         float heat = buf.readFloat();
         boolean overloaded = buf.readBoolean();
         String source = buf.readUtf();
-        apply(new Snapshot(level, poolLife, poolDark, poolWhite, heat, overloaded, source));
+        return new Snapshot(level, poolLife, poolDark, poolWhite, heat, overloaded, source);
     }
 
     /** 写入已解码的不可变快照（由网络接收器经客户端主线程队列调用） */
     public static void apply(Snapshot next) {
-        snapshot = next == null ? DEFAULT : next;
-        received = true;
+        current = next;
     }
 
     /** 最近一次权威快照（永不 null） */
     public static Snapshot snapshot() {
-        return snapshot;
+        Snapshot snapshot = current;
+        return snapshot == null ? DEFAULT : snapshot;
     }
 
     /** 是否已收到过至少一个同步包（未收到时 {@link #snapshot()} 是内置默认值） */
     public static boolean hasData() {
-        return received;
+        return current != null;
     }
 
     /** 登出或切换存档时重置本地镜像，避免沿用上一服务器快照 */
     public static void reset() {
-        snapshot = DEFAULT;
-        received = false;
+        current = null;
     }
 
     /**

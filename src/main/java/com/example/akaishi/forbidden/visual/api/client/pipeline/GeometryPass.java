@@ -23,8 +23,10 @@ import org.joml.Vector3f;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL13;
 import org.lwjgl.opengl.GL14;
+import org.lwjgl.system.MemoryUtil;
 
 import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
 import java.util.Map;
 import java.util.Objects;
 import com.example.akaishi.forbidden.visual.api.client.render.VisualRenderTypes;
@@ -271,8 +273,11 @@ public final class GeometryPass {
 
     /** Colors are ARGB. Explicit poses already include the frame view. */
     public static final class Writer implements com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry.Sink {
+        private static final boolean LITTLE_ENDIAN = ByteOrder.nativeOrder() == ByteOrder.LITTLE_ENDIAN;
+
         private final Matrix4f defaultPose;
         private final ByteBuffer data;
+        private final long dataAddress;
         private final VertexConsumer consumer;
         private final Vector3f point = new Vector3f();
         private final Vector3f normal = new Vector3f();
@@ -282,12 +287,14 @@ public final class GeometryPass {
         Writer(Matrix4f defaultPose, ByteBuffer data) {
             this.defaultPose = defaultPose;
             this.data = data;
+            this.dataAddress = data != null ? MemoryUtil.memAddress(data) : 0L;
             this.consumer = null;
         }
 
         Writer(Matrix4f defaultPose, VertexConsumer consumer) {
             this.defaultPose = defaultPose;
             this.data = null;
+            this.dataAddress = 0L;
             this.consumer = consumer;
         }
 
@@ -295,21 +302,47 @@ public final class GeometryPass {
         public void vertex(Matrix4f pose, float x, float y, float z, float u, float v,
                            float r, float g, float b, float a) {
             // Vertex colors retain their byte precision in the pipeline stream.
-            int argb = (clampByte(a) << 24) | (clampByte(r) << 16) | (clampByte(g) << 8) | clampByte(b);
-            vertex(pose, x, y, z, u, v, argb);
+            vertex(pose, x, y, z, u, v, packArgb(r, g, b, a));
         }
 
-        private static int clampByte(float channel) {
+        public static int packArgb(float r, float g, float b, float a) {
+            return (clampByte(a) << 24) | (clampByte(r) << 16) | (clampByte(g) << 8) | clampByte(b);
+        }
+
+        public int remainingVertices() {
+            return finished ? 0 : (GeometryStream.MAX_VERTICES - vertices);
+        }
+
+        static int clampByte(float channel) {
             if (!Float.isFinite(channel) || channel <= 0f) return 0;
             if (channel >= 1f) return 255;
             return (int) (channel * 255f + 0.5f);
         }
 
-        private static byte clampSignedByte(float channel) {
+        static byte clampSignedByte(float channel) {
             if (!Float.isFinite(channel)) return 0;
             if (channel <= -1f) return -127;
             if (channel >= 1f) return 127;
             return (byte) Math.round(channel * 127f);
+        }
+
+        static int packRgbaNativeOrder(int argb) {
+            int r = (argb >>> 16) & 0xFF;
+            int g = (argb >>> 8) & 0xFF;
+            int b = argb & 0xFF;
+            int a = (argb >>> 24) & 0xFF;
+            return LITTLE_ENDIAN
+                    ? (r | (g << 8) | (b << 16) | (a << 24))
+                    : ((r << 24) | (g << 16) | (b << 8) | a);
+        }
+
+        static int packNormalNativeOrder(byte nx, byte ny, byte nz) {
+            int ux = nx & 0xFF;
+            int uy = ny & 0xFF;
+            int uz = nz & 0xFF;
+            return LITTLE_ENDIAN
+                    ? (ux | (uy << 8) | (uz << 16))
+                    : ((ux << 24) | (uy << 16) | (uz << 8));
         }
 
         public void vertex(float x, float y, float z, int argb) {
@@ -341,24 +374,95 @@ public final class GeometryPass {
             } else {
                 normal.set(0f, 0f, 1f);
             }
+            writeEyeVertexUnchecked(point.x, point.y, point.z, u, v, argb, normal.x, normal.y, normal.z);
+        }
+
+        /**
+         * Fast path for callers that already hold eye-space positions and unit eye-space normals,
+         * avoiding redundant matrix multiplication and square-root normalization.
+         */
+        public void vertexEyeSpace(float px, float py, float pz, float u, float v, int argb,
+                                   float enx, float eny, float enz) {
+            if (finished) throw new IllegalStateException("Geometry writer is already finished");
+            if (vertices >= GeometryStream.MAX_VERTICES) throw new IllegalStateException("Geometry vertex limit exceeded");
+            if (!Float.isFinite(px) || !Float.isFinite(py) || !Float.isFinite(pz)
+                    || !Float.isFinite(u) || !Float.isFinite(v)) {
+                throw new IllegalArgumentException("Geometry vertex must be finite");
+            }
+            writeEyeVertexUnchecked(px, py, pz, u, v, argb, enx, eny, enz);
+        }
+
+        private void writeEyeVertexUnchecked(float px, float py, float pz, float u, float v, int argb,
+                                             float enx, float eny, float enz) {
             if (consumer != null) {
-                consumer.vertex(point.x, point.y, point.z)
+                consumer.vertex(px, py, pz)
                         .color((argb >>> 16) & 255, (argb >>> 8) & 255, argb & 255, (argb >>> 24) & 255)
                         .uv(u, v)
                         .overlayCoords(OverlayTexture.NO_OVERLAY)
                         .uv2(LightTexture.FULL_BRIGHT)
-                        .normal(normal.x, normal.y, normal.z)
+                        .normal(enx, eny, enz)
                         .endVertex();
             } else {
-                data.putFloat(point.x).putFloat(point.y).putFloat(point.z);
-                data.put((byte) (argb >>> 16)).put((byte) (argb >>> 8)).put((byte) argb).put((byte) (argb >>> 24));
-                data.putFloat(u).putFloat(v);
-                data.put(clampSignedByte(normal.x))
-                        .put(clampSignedByte(normal.y))
-                        .put(clampSignedByte(normal.z))
-                        .put((byte) 0);
+                int byteOffset = data.position();
+                int nextByteOffset = byteOffset + GeometryStream.STRIDE;
+                if (nextByteOffset > data.limit()) {
+                    throw new java.nio.BufferOverflowException();
+                }
+                long addr = dataAddress + byteOffset;
+                MemoryUtil.memPutFloat(addr, px);
+                MemoryUtil.memPutFloat(addr + 4L, py);
+                MemoryUtil.memPutFloat(addr + 8L, pz);
+                MemoryUtil.memPutInt(addr + 12L, packRgbaNativeOrder(argb));
+                MemoryUtil.memPutFloat(addr + 16L, u);
+                MemoryUtil.memPutFloat(addr + 20L, v);
+                MemoryUtil.memPutInt(addr + 24L, packNormalNativeOrder(
+                        clampSignedByte(enx), clampSignedByte(eny), clampSignedByte(enz)));
+                data.position(nextByteOffset);
             }
             vertices++;
+        }
+
+        /** Bulk-copies pre-packed 28-byte off-heap vertices directly into the stream (or unpacks to vanilla). */
+        void writePackedVertices(long srcAddress, int vertexCount) {
+            if (vertexCount <= 0) return;
+            if (finished) throw new IllegalStateException("Geometry writer is already finished");
+            if (vertices + vertexCount > GeometryStream.MAX_VERTICES) {
+                throw new IllegalStateException("Geometry vertex limit exceeded");
+            }
+            if (consumer != null) {
+                for (int i = 0; i < vertexCount; i++) {
+                    long addr = srcAddress + (long) i * GeometryStream.STRIDE;
+                    float px = MemoryUtil.memGetFloat(addr);
+                    float py = MemoryUtil.memGetFloat(addr + 4L);
+                    float pz = MemoryUtil.memGetFloat(addr + 8L);
+                    int r = MemoryUtil.memGetByte(addr + 12L) & 0xFF;
+                    int g = MemoryUtil.memGetByte(addr + 13L) & 0xFF;
+                    int b = MemoryUtil.memGetByte(addr + 14L) & 0xFF;
+                    int a = MemoryUtil.memGetByte(addr + 15L) & 0xFF;
+                    float u = MemoryUtil.memGetFloat(addr + 16L);
+                    float v = MemoryUtil.memGetFloat(addr + 20L);
+                    float nx = MemoryUtil.memGetByte(addr + 24L) / 127.0f;
+                    float ny = MemoryUtil.memGetByte(addr + 25L) / 127.0f;
+                    float nz = MemoryUtil.memGetByte(addr + 26L) / 127.0f;
+                    consumer.vertex(px, py, pz)
+                            .color(r, g, b, a)
+                            .uv(u, v)
+                            .overlayCoords(OverlayTexture.NO_OVERLAY)
+                            .uv2(LightTexture.FULL_BRIGHT)
+                            .normal(nx, ny, nz)
+                            .endVertex();
+                }
+            } else {
+                int byteOffset = data.position();
+                int copyBytes = vertexCount * GeometryStream.STRIDE;
+                int nextByteOffset = byteOffset + copyBytes;
+                if (nextByteOffset > data.limit()) {
+                    throw new java.nio.BufferOverflowException();
+                }
+                MemoryUtil.memCopy(srcAddress, dataAddress + byteOffset, copyBytes);
+                data.position(nextByteOffset);
+            }
+            vertices += vertexCount;
         }
 
         public void quad(Matrix4f pose, float halfSize, int argb) {

@@ -8,11 +8,10 @@ import net.minecraftforge.event.OnDatapackSyncEvent;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.level.ChunkEvent;
 import net.minecraftforge.event.level.LevelEvent;
-import net.minecraftforge.event.server.ServerStoppedEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
-/** 仪式结构跟踪器的 Forge 事件接缝。没有核心的世界里，这些回调只做一次空查询。 */
+/** 仪式的 Forge 事件接缝。停服由 ForbiddenServerLifecycle 的 ritual.runtime 统一清理。 */
 @Mod.EventBusSubscriber(modid = AkaishiForbiddenMod.MOD_ID)
 public final class RitualEvents {
     private RitualEvents() {
@@ -32,13 +31,6 @@ public final class RitualEvents {
             RitualStructureTracker.unload(level);
             RitualRuntime.unload(level);
         }
-    }
-
-    @SubscribeEvent
-    public static void stopped(ServerStoppedEvent event) {
-        RitualStructureTracker.clear();
-        RitualRuntime.clear();
-        com.example.akaishi.forbidden.ritual.data.RitualRegistry.clear();
     }
 
     @SubscribeEvent

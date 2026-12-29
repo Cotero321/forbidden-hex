@@ -6,6 +6,8 @@ import java.util.EnumMap;
 import java.util.Map;
 import java.util.Objects;
 import java.util.function.BiConsumer;
+import java.util.function.BooleanSupplier;
+import java.util.function.Function;
 
 /**
  * 实体级多通道动作仲裁器。
@@ -14,7 +16,7 @@ import java.util.function.BiConsumer;
  * <ul>
  *   <li>按 {@link ActionChannel} 维护当前活跃 {@link ActionInstance}，并处理通道压制与优先级抢占。</li>
  *   <li>在 {@link #tick(long, ImpactListener)} 中按权威时钟触发唯一命中帧（{@link ActionInstance#tryMarkImpact(int)}）。</li>
- *   <li>支持 3–5 tick 输入缓冲（{@link #buffer(ActionSpec, long, double, int, int)}），在进入 {@code cancelWindow} 或当前动作结束时自动衔接。</li>
+ *   <li>支持有界输入缓冲（{@link #requestOrBuffer(ActionSpec, long, double, int, int)}），在进入 {@code cancelWindow} 或当前动作结束时自动衔接。</li>
  *   <li>仅在状态实际变化时通过 {@link SyncListener} 通知网络层广播。</li>
  * </ul>
  */
@@ -31,12 +33,23 @@ public final class ActionController {
         void onStateChanged(ActionChannel channel, @Nullable ActionInstance active);
     }
 
-    private record BufferedAction(ActionSpec spec, double rate, int variant, long expireGameTime) {
+    private record BufferedAction(ActionSpec spec, double rate, int variant, long expireGameTime,
+                                  BooleanSupplier stillValid) {
     }
 
     private final Map<ActionChannel, ActionInstance> active = new EnumMap<>(ActionChannel.class);
     private final Map<ActionChannel, BufferedAction> buffered = new EnumMap<>(ActionChannel.class);
+    private final Function<ActionSpec, BooleanSupplier> bufferGuard;
     private SyncListener syncListener = (channel, instance) -> { };
+
+    public ActionController() {
+        this(spec -> () -> true);
+    }
+
+    /** 宿主只在输入真正入队时捕获条件。每份候补独立复核，不依赖同通道有无活跃动作。 */
+    public ActionController(Function<ActionSpec, BooleanSupplier> bufferGuard) {
+        this.bufferGuard = Objects.requireNonNull(bufferGuard, "bufferGuard");
+    }
 
     public void setSyncListener(@Nullable SyncListener listener) {
         this.syncListener = listener == null ? (channel, instance) -> { } : listener;
@@ -53,6 +66,20 @@ public final class ActionController {
 
     public boolean isAnyBusy() {
         return !active.isEmpty();
+    }
+
+    /** 返回当前是否存在至少一个未过期且声明了指定打断标志的活跃动作（空闲或无匹配时零开销）。 */
+    public boolean hasActiveWithInterrupt(int interruptMask, long gameTime) {
+        if (active.isEmpty() || interruptMask == 0) {
+            return false;
+        }
+        for (ActionInstance instance : active.values()) {
+            if (instance != null && !instance.isExpired(gameTime)
+                    && ActionInterruptPolicy.has(instance.spec().interruptFlags(), interruptMask)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**
@@ -90,7 +117,8 @@ public final class ActionController {
             return true;
         }
         int window = Math.max(1, Math.min(bufferTicks, 10));
-        buffered.put(spec.channel(), new BufferedAction(spec, rate, variant, gameTime + window));
+        buffered.put(spec.channel(), new BufferedAction(spec, rate, variant, gameTime + window,
+                Objects.requireNonNull(bufferGuard.apply(spec), "buffer validation")));
         return false;
     }
 
@@ -167,10 +195,10 @@ public final class ActionController {
         for (ActionChannel channel : ActionChannel.values()) {
             BufferedAction pending = buffered.get(channel);
             if (pending != null) {
-                if (gameTime > pending.expireGameTime()) {
+                if (gameTime > pending.expireGameTime() || !pending.stillValid().getAsBoolean()) {
                     buffered.remove(channel);
-                } else if (canStart(pending.spec(), gameTime)) {
-                    buffered.remove(channel);
+                } else {
+                    // 成功时 tryStart 自行移除候补，仍被压制则保留到下一 tick。
                     tryStart(pending.spec(), gameTime, pending.rate(), pending.variant());
                 }
             }
@@ -180,15 +208,23 @@ public final class ActionController {
     /** 按事件位标志打断所有匹配通道（例如移动、受击、换物）。 */
     public void interruptBy(int interruptMask) {
         for (ActionChannel channel : ActionChannel.values()) {
+            BufferedAction pending = buffered.get(channel);
+            if (pending != null && ActionInterruptPolicy.has(pending.spec().interruptFlags(), interruptMask)) {
+                buffered.remove(channel);
+            }
             ActionInstance current = active.get(channel);
             if (current != null && ActionInterruptPolicy.has(current.spec().interruptFlags(), interruptMask)) {
-                cancel(channel);
+                cancelActive(channel);
             }
         }
     }
 
     public boolean cancel(ActionChannel channel) {
         buffered.remove(channel);
+        return cancelActive(channel);
+    }
+
+    private boolean cancelActive(ActionChannel channel) {
         ActionInstance removed = active.remove(channel);
         if (removed != null) {
             removed.markCancelled();
@@ -254,6 +290,9 @@ public final class ActionController {
                 }
             }
         }
-        active.put(channel, new ActionInstance(spec, startGameTime, rate, variant));
+        ActionInstance previous = active.put(channel, new ActionInstance(spec, startGameTime, rate, variant));
+        if (previous != null) {
+            previous.markCancelled();
+        }
     }
 }

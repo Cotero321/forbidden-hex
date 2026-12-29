@@ -1,5 +1,6 @@
 package com.example.akaishi.forbidden.forge.ritual;
 
+import com.example.akaishi.forbidden.engine.EngineDiagnostics;
 import com.example.akaishi.forbidden.ritual.data.RitualDefinition;
 import com.example.akaishi.forbidden.ritual.data.RitualDefinitionParser;
 import com.example.akaishi.forbidden.ritual.data.RitualRegistry;
@@ -29,15 +30,25 @@ public final class RitualDataReloadListener extends SimpleJsonResourceReloadList
 
     @Override
     protected void apply(Map<ResourceLocation, JsonElement> resources, ResourceManager manager, ProfilerFiller profiler) {
+        try {
+            reload(resources);
+        } catch (RuntimeException failure) {
+            EngineDiagnostics.failure("ritual", "reload", "rituals",
+                    "Keeping previous batch (" + RitualRegistry.size() + " rituals)", failure);
+        }
+    }
+
+    private static void reload(Map<ResourceLocation, JsonElement> resources) {
         Map<ResourceLocation, RitualDefinition> next = new LinkedHashMap<>();
         int skipped = 0;
         for (Map.Entry<ResourceLocation, JsonElement> entry : resources.entrySet()) {
             ResourceLocation id = entry.getKey();
             try {
                 next.put(id, RitualDefinitionParser.parse(id, entry.getValue(), RitualDefinitionParser.BUILT_IN));
-            } catch (RuntimeException exception) {
+            } catch (RitualDefinitionParser.RitualDataException exception) {
                 skipped++;
-                LOGGER.warn("Skipping invalid ritual {}: {}", id, exception.getMessage());
+                EngineDiagnostics.failure("ritual", "parse", "data/" + id.getNamespace() + "/rituals/"
+                        + id.getPath() + ".json", exception.getMessage(), exception);
             }
         }
         // 识别组合相同的仪式无法区分：全部跳过，不依赖加载顺序
@@ -45,11 +56,10 @@ public final class RitualDataReloadListener extends SimpleJsonResourceReloadList
                 : RitualDefinitionParser.identityConflicts(next.values()).entrySet()) {
             next.remove(conflict.getKey());
             skipped++;
-            LOGGER.warn("Skipping ritual {}: same category, center item and stage 1 item offerings as {}",
-                    conflict.getKey(), conflict.getValue());
+            EngineDiagnostics.failure("ritual", "identity", conflict.getKey().toString(),
+                    "Conflicting first-stage layout with " + conflict.getValue());
         }
         RitualRegistry.replace(next);
-        RitualDiagramSync.replace(next.keySet(), resources);
         LOGGER.info("Loaded {} rituals ({} skipped)", next.size(), skipped);
     }
 }

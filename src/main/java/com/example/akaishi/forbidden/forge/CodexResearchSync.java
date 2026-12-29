@@ -7,6 +7,7 @@ import com.example.akaishi.forbidden.codex.CodexNode;
 import com.example.akaishi.forbidden.codex.CodexNodeState;
 import com.example.akaishi.forbidden.codex.CodexService;
 import com.example.akaishi.forbidden.codex.CodexTable;
+import com.example.akaishi.forbidden.forge.ritual.RitualDiagramSync;
 import com.example.akaishi.forbidden.magic.MagicStates;
 import com.example.akaishi.forbidden.magic.rework.ReworkWordCatalog;
 import com.example.akaishi.forbidden.sanity.SanityServiceImpl;
@@ -29,6 +30,12 @@ import java.util.function.Consumer;
 public final class CodexResearchSync {
     private static final ResourceLocation CHANNEL = new ResourceLocation(AkaishiMod.MOD_ID, "codex_research_v8");
     private static final Map<ServerPlayer, Snapshot> LAST = new WeakHashMap<>();
+    private static volatile long clientSession;
+
+    public static void disconnectClient() {
+        clientSession++;
+        RitualDiagramSync.disconnectClient();
+    }
 
     static void clearServerState() {
         LAST.clear();
@@ -79,6 +86,7 @@ public final class CodexResearchSync {
 
     public static void registerClient(Consumer<Snapshot> receiver) {
         NetworkManager.registerReceiver(NetworkManager.Side.S2C, CHANNEL, (buffer, context) -> {
+            long session = clientSession;
             List<CodexNode> nodes = CodexTable.all();
             Map<ResourceLocation, Progress> progress = new HashMap<>();
             for (CodexNode node : nodes) {
@@ -89,7 +97,9 @@ public final class CodexResearchSync {
             Set<String> words = readSet(buffer, WORDS);
             Set<String> materials = readSet(buffer, CodexMaterials.ORDER);
             Snapshot snapshot = new Snapshot(Map.copyOf(progress), words, materials);
-            context.queue(() -> receiver.accept(snapshot));
+            context.queue(() -> {
+                if (session == clientSession) receiver.accept(snapshot);
+            });
         });
     }
 
@@ -179,6 +189,17 @@ public final class CodexResearchSync {
         }
     }
 
+    /** Same gate as the client reader. An available chapter need not be learned or marked read. */
+    public static boolean canReadStage(ServerPlayer player, ResourceLocation chapter, int stage) {
+        CodexNode node = CodexTable.get(chapter);
+        if (node == null || stage <= 0) return false;
+        // Reading only needs availability and visible stages. Study requirements can scan
+        // inventory and structures and are not evaluated during closed-book updates.
+        var state = SanityServiceImpl.state(player);
+        return CodexGates.nodeState(state, node) != CodexNodeState.LOCKED
+                && CodexReadingProgress.visibleStages(player, state, node) >= stage;
+    }
+
     static Progress progress(ServerPlayer player, CodexNode node) {
         var state = SanityServiceImpl.state(player);
         CodexNodeState availability = CodexGates.nodeState(state, node);
@@ -202,6 +223,7 @@ public final class CodexResearchSync {
     }
 
     static void refresh(ServerPlayer player) {
+        RitualDiagramSync.refresh(player);
         if (!NetworkManager.canPlayerReceive(player, CHANNEL)) {
             return;
         }

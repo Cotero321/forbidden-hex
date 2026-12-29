@@ -97,8 +97,8 @@ public final class ForbiddenPlayerState {
                 } else {
                     destination.magic.copyTransientTimersFrom(source.magic);
                 }
-                destination.sanity.markDirty();
-                destination.magic.markDirty();
+                source.closeSync();
+                destination.requestSnapshots();
             }
         } finally {
             original.invalidateCaps();
@@ -107,25 +107,38 @@ public final class ForbiddenPlayerState {
 
     @SubscribeEvent
     public static void login(PlayerEvent.PlayerLoggedInEvent event) {
-        markDirty(event.getEntity());
+        requestSnapshots(event.getEntity());
     }
 
     @SubscribeEvent
     public static void changeDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
-        markDirty(event.getEntity());
+        requestSnapshots(event.getEntity());
     }
 
     @SubscribeEvent
     public static void respawn(PlayerEvent.PlayerRespawnEvent event) {
-        markDirty(event.getEntity());
+        requestSnapshots(event.getEntity());
     }
 
-    private static void markDirty(Player player) {
+    @SubscribeEvent
+    public static void logout(PlayerEvent.PlayerLoggedOutEvent event) {
+        ForbiddenPlayerState state = of(event.getEntity());
+        if (state != null) state.closeSync();
+    }
+
+    private static void requestSnapshots(Player player) {
         ForbiddenPlayerState state = of(player);
-        if (state != null) {
-            state.sanity.markDirty();
-            state.magic.markDirty();
-        }
+        if (state != null) state.requestSnapshots();
+    }
+
+    private void requestSnapshots() {
+        sanity.requestSnapshot();
+        magic.requestSnapshot();
+    }
+
+    private void closeSync() {
+        sanity.closeSync();
+        magic.closeSync();
     }
 
     @Mod.EventBusSubscriber(modid = AkaishiMod.MOD_ID, bus = Mod.EventBusSubscriber.Bus.MOD)

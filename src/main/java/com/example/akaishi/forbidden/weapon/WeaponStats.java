@@ -66,7 +66,7 @@ public record WeaponStats(double damage, double speed, int durability, Map<Strin
             double value = EquipmentBalance.boost(trait.get(1).getAsDouble() * weight / 100);
             double cap = switch (trait.get(0).getAsString()) {
                 case "wear" -> limits.get("maintenancePct").getAsDouble();
-                case "impact" -> recipe == WeaponForgeAssembly.WARHAMMER
+                case "impact" -> recipe.binding().heavyStrike()
                         ? Math.max(0, limits.get("hammerImpact").getAsDouble() - HEAVY_STRIKE) : value;
                 default -> limits.get("conditionalDamagePct").getAsDouble();
             };

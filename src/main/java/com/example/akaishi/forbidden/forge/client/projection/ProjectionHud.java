@@ -85,8 +85,14 @@ public final class ProjectionHud implements IGuiOverlay {
         List<Component> needLines = new ArrayList<>();
         for (int i = 0; i < Math.min(MAX_NEEDS, needs.size()); i++) {
             ProjectionClient.Need need = needs.get(i);
-            Component line = Component.translatable(KEY + "need", need.name(), need.count(), need.have())
-                    .withStyle(need.have() >= need.count() ? ChatFormatting.GREEN : ChatFormatting.RED);
+            Component line = need.manual()
+                    ? Component.translatable("projection.forbidden_hex.build.manual", need.name(), need.count())
+                            .withStyle(ChatFormatting.RED)
+                    : need.missing() > 0
+                            ? Component.translatable(KEY + "short", need.name(), need.count(), need.missing())
+                                    .withStyle(ChatFormatting.RED)
+                            : Component.translatable(KEY + "need", need.name(), need.count(), need.have())
+                                    .withStyle(ChatFormatting.GREEN);
             needLines.add(line);
             textWidth = Math.max(textWidth, 18 + font.width(line));
         }

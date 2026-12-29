@@ -2,6 +2,7 @@ package com.example.akaishi.forbidden.magic.cast;
 
 import com.example.akaishi.forbidden.api.sanity.SanityServices;
 import com.example.akaishi.forbidden.api.sanity.SanityChangeSource;
+import com.example.akaishi.forbidden.engine.EngineDiagnostics;
 import com.example.akaishi.forbidden.magic.MagicState;
 import com.example.akaishi.forbidden.magic.MagicStates;
 import com.example.akaishi.forbidden.magic.rework.ExactValue;
@@ -10,8 +11,7 @@ import com.example.akaishi.forbidden.magic.rework.LegacyResourceProjection;
 import com.example.akaishi.forbidden.magic.table.MagicSource;
 import com.example.akaishi.forbidden.sanity.SanityServiceImpl;
 import net.minecraft.world.entity.player.Player;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+
 import java.math.BigInteger;
 import java.util.Collections;
 import java.util.IdentityHashMap;
@@ -19,7 +19,6 @@ import java.util.Set;
 
 /** Server payment boundary. Quotes are not repriced; legacy callers retain their equipment factor. */
 public final class MagicPayment {
-    private static final Logger LOGGER = LoggerFactory.getLogger(MagicPayment.class);
     private static final Set<Player> ACTIVE = Collections.newSetFromMap(new IdentityHashMap<>());
 
     static synchronized void clearServerState() {
@@ -32,7 +31,7 @@ public final class MagicPayment {
             MagicCarrierHook hook = MagicPayHooks.get();
             return pay(player, source, cost, hook == null ? null : hook.paymentAccount(player, source));
         } catch (RuntimeException error) {
-            LOGGER.error("[AkaishiMagic] Payment account failed", error);
+            EngineDiagnostics.failure("magic.payment", "account", String.valueOf(source), "Account lookup failed", error);
             return null;
         }
     }
@@ -112,26 +111,35 @@ public final class MagicPayment {
             notifySan(player, change);
             return receipt;
         } catch (RuntimeException error) {
-            LOGGER.error("[AkaishiMagic] Payment failed for {} source={}", player.getUUID(), source, error);
+            EngineDiagnostics.failure("magic.payment", "debit", player.getUUID().toString(), "Failed debit from " + source, error);
             if (extraAttempted && !extraTaken && account != null) {
                 try {
                     if (matches(account, extraAfter)) extraTaken = true;
                     else if (!matches(account, extraBefore))
-                        LOGGER.error("[AkaishiMagic] Ambiguous carrier write; not overwriting independent changes");
-                } catch (RuntimeException probe) { LOGGER.error("[AkaishiMagic] Cannot inspect failed carrier write", probe); }
+                        EngineDiagnostics.failure("magic.payment", "rollback", "carrier",
+                                "Ambiguous write, preserving independent changes");
+                } catch (RuntimeException probe) {
+                    EngineDiagnostics.failure("magic.payment", "inspect", "carrier", "Cannot verify failed write", probe);
+                }
             }
             // Add back only our debits, not old snapshots that could overwrite callback changes.
             if (healthTaken && player.isAlive() && !player.isRemoved()) {
                 try { writeHealth(player, state, state.healthExact(player.getHealth(), player.getMaxHealth()).add(hp)); }
-                catch (RuntimeException rollback) { LOGGER.error("[AkaishiMagic] Health rollback failed", rollback); }
+                catch (RuntimeException rollback) {
+                    EngineDiagnostics.failure("magic.payment", "rollback", "health", "Rollback failed", rollback);
+                }
             }
             if (extraTaken) {
                 try { account.setBalanceExact(account.availableExact().add(extra)); }
-                catch (RuntimeException rollback) { LOGGER.error("[AkaishiMagic] Carrier rollback failed", rollback); }
+                catch (RuntimeException rollback) {
+                    EngineDiagnostics.failure("magic.payment", "rollback", "carrier", "Rollback failed", rollback);
+                }
             }
             if (poolTaken) {
                 try { state.addPoolExact(index, main); }
-                catch (RuntimeException rollback) { LOGGER.error("[AkaishiMagic] Pool rollback failed", rollback); }
+                catch (RuntimeException rollback) {
+                    EngineDiagnostics.failure("magic.payment", "rollback", "pool", "Rollback failed", rollback);
+                }
             }
             return null;
         } finally { leave(player); }
@@ -180,8 +188,8 @@ public final class MagicPayment {
                             else if (!matches(receipt.account(), carrierBefore)) receipt.refundUncertain(channel);
                         } catch (RuntimeException unknown) { receipt.refundUncertain(channel); }
                     }
-                    LOGGER.error("[AkaishiMagic] Refund channel {} failed; pending channels can retry, uncertain={}",
-                            channel, receipt.hasUncertainRefund(), error);
+                    EngineDiagnostics.failure("magic.payment", "refund", channel.name(),
+                            "Failed refund, uncertain=" + receipt.hasUncertainRefund(), error);
                 }
             }
         } finally { leave(player); }
@@ -198,7 +206,9 @@ public final class MagicPayment {
     }
     private static void notifySan(Player player, SanityServiceImpl.ExactSanChange change) {
         try { SanityServiceImpl.instance().notifyExactSanChange(player, change, SanityChangeSource.EXTERNAL); }
-        catch (RuntimeException error) { LOGGER.error("[AkaishiMagic] Committed SAN notification failed", error); }
+        catch (RuntimeException error) {
+            EngineDiagnostics.failure("magic.payment", "notify", "sanity", "Committed SAN notification failed", error);
+        }
     }
     private static boolean matches(PaymentReceipt.CarrierAccount account, ExactValue value) {
         return account.supportsExactBalance() ? account.availableExact().equals(value)

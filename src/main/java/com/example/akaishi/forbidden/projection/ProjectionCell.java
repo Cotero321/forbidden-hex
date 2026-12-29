@@ -7,8 +7,8 @@ import java.util.List;
 
 /**
  * One required block of a blueprint, in blueprint-local coordinates. The cell is shown from {@code stage} on;
- * stages are cumulative. {@code options} lists build choices in preference order; the first one is also the
- * material reported as missing.
+ * stages are cumulative. {@code matcher} accepts blocks already in the world. Only {@code options} participates
+ * in automatic building, in preference order (see {@link ProjectionMaterials}).
  */
 public record ProjectionCell(BlockPos offset, BlockState preview, BlockMatcher matcher, List<BuildOption> options,
                              int stage) {

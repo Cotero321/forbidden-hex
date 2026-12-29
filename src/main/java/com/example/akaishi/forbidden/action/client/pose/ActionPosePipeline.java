@@ -84,6 +84,17 @@ public final class ActionPosePipeline {
         }
     }
 
+    public static synchronized boolean unregisterGlobal(PoseLayer layer) {
+        if (layer == null) {
+            return false;
+        }
+        boolean removed = GLOBALS.remove(layer);
+        if (removed) {
+            rebuildDistinct();
+        }
+        return removed;
+    }
+
     @Nullable
     public static PoseLayer findItemLayer(ItemStack stack) {
         return stack == null || stack.isEmpty() ? null : BY_ITEM.get(stack.getItem());

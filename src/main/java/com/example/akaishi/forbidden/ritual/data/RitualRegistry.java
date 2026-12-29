@@ -16,11 +16,17 @@ import java.util.TreeMap;
 public final class RitualRegistry {
     private static volatile Map<ResourceLocation, RitualDefinition> active = Map.of();
 
-    private RitualRegistry() {
-    }
+    private RitualRegistry() {}
 
-    public static void replace(Map<ResourceLocation, RitualDefinition> next) {
-        active = Collections.unmodifiableMap(new TreeMap<>(next));
+    /** Each accepted definition already contains its immutable execution JSON, including the canonical ID. */
+    public static void replace(Map<ResourceLocation, RitualDefinition> accepted) {
+        var definitions = new TreeMap<ResourceLocation, RitualDefinition>();
+        accepted.forEach((id, definition) -> {
+            if (!id.equals(definition.id()) || definition.executionJson() == null)
+                throw new IllegalArgumentException("Invalid ritual snapshot " + id);
+            definitions.put(id, definition);
+        });
+        active = Collections.unmodifiableMap(definitions);
     }
 
     public static void clear() {
@@ -36,7 +42,7 @@ public final class RitualRegistry {
     }
 
     public static List<RitualDefinition> forCategory(RitualCategory category) {
-        return active.values().stream().filter(def -> def.category() == category).toList();
+        return all().stream().filter(def -> def.category() == category).toList();
     }
 
     public static int size() {

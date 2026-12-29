@@ -84,11 +84,15 @@ public final class RitualCoreBlock extends BaseEntityBlock implements RitualStru
         if (!(level instanceof ServerLevel server) || !(level.getBlockEntity(pos) instanceof RitualCoreBlockEntity core)) {
             return InteractionResult.PASS;
         }
+        if (core.suspended()) {
+            player.displayClientMessage(core.suspensionMessage(), true);
+            return InteractionResult.CONSUME;
+        }
         RitualRun run = core.run();
         ItemStack held = player.getItemInHand(hand);
         if (state.getValue(RitualProperties.FORMED) && held.is(AkaishiCodexItems.forbiddenCodex.get())) {
             if (run != null) {
-                player.displayClientMessage(RitualRuntime.status(run), false);
+                player.displayClientMessage(RitualRuntime.status(run, player), false);
             } else if (core.hasCenter()) {
                 player.displayClientMessage(RitualRuntime.preview(server, pos, player), false);
             } else {
@@ -115,7 +119,7 @@ public final class RitualCoreBlock extends BaseEntityBlock implements RitualStru
             return InteractionResult.CONSUME;
         }
         if (run != null) {
-            player.displayClientMessage(RitualRuntime.status(run), true);
+            player.displayClientMessage(RitualRuntime.status(run, player), true);
             return InteractionResult.CONSUME;
         }
         if (!state.getValue(RitualProperties.FORMED)) {
@@ -140,7 +144,7 @@ public final class RitualCoreBlock extends BaseEntityBlock implements RitualStru
         if (!state.is(replacement.getBlock()) && level instanceof ServerLevel server) {
             if (level.getBlockEntity(pos) instanceof RitualCoreBlockEntity core) {
                 RitualRuntime.abort(server, pos, core);
-                ItemStack center = core.takeCenter();
+                ItemStack center = core.removeCenter();
                 if (!center.isEmpty()) Containers.dropItemStack(level, pos.getX(), pos.getY(), pos.getZ(), center);
             }
             RitualStructureTracker.remove(server, pos);

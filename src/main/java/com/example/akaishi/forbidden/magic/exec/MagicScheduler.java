@@ -1,6 +1,6 @@
 package com.example.akaishi.forbidden.magic.exec;
 
-import dev.architectury.event.events.common.TickEvent;
+import com.example.akaishi.forbidden.engine.LevelTasks;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
@@ -58,7 +58,7 @@ public final class MagicScheduler {
             return;
         }
         registered = true;
-        TickEvent.SERVER_LEVEL_POST.register(MagicScheduler::serverTick);
+        LevelTasks.register("magic.scheduler", MagicScheduler::serverTick);
     }
 
     /**

@@ -9,9 +9,6 @@ import com.example.akaishi.forbidden.ritual.RitualLayout;
 import com.example.akaishi.forbidden.transmutation.LifeFurnaceRules;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 
 /** Book-page guides for the built-in projections: ritual circle, life furnace area and altar ranges. */
 final class CodexProjectionGuides {
@@ -78,11 +75,13 @@ final class CodexProjectionGuides {
     private static void drawRitual(CodexHeldPages.Page page, CodexHeldIndex.Entry entry, CodexProjectionBinding binding,
                                    Component button) {
         page.center(text("ritual_title"), 8, 0.81f, INK);
-        Item center = centerItem(entry.node().id().getPath());
-        if (center != Items.AIR) {
-            ItemStack stack = new ItemStack(center);
-            page.item(stack, 14, 24, 11);
-            page.fit(stack.getHoverName(), 22, 30, 0.65f, 0.47f, 5, INK);
+        var ritual = CodexGuideRituals.definition(entry);
+        if (ritual != null) {
+            var center = CodexGuideReferences.stack(ritual.centerItem(), 1);
+            if (CodexGuideReferences.visible(center) && CodexIdentification.identified(center)) {
+                page.item(center, 14, 24, 11);
+                page.fit(CodexIdentification.name(center), 22, 30, 0.65f, 0.47f, 5, INK);
+            }
         }
         RitualCategory[] chalks = RitualCategory.values();
         int chalk = 0xFF000000 | chalks[Math.min(binding.variant(), chalks.length - 1)].rgb();
@@ -103,16 +102,6 @@ final class CodexProjectionGuides {
         Component stageKey = ProjectionKeys.LAYER.getTranslatedKeyMessage();
         page.wrap(text(binding.cycleVariants() ? "ritual_general_guide" : "ritual_guide", button, stageKey),
                 6, 90, 68, 122, 0.62f, 6.5f, INK, false);
-    }
-
-    private static Item centerItem(String entry) {
-        return switch (entry) {
-            case "white_skip_night" -> Items.BELL;
-            case "red_summon_lightning" -> Items.LIGHTNING_ROD;
-            case "ender_return_to_respawn" -> Items.ENDER_EYE;
-            case "summon_chimera" -> Items.NETHER_STAR;
-            default -> Items.AIR;
-        };
     }
 
     private static void drawCell(CodexHeldPages.Page page, int east, int south, int color) {

@@ -75,6 +75,7 @@ public final class DataBlueprint implements ProjectionBlueprint {
         }
 
         List<BuildOption> options() {
+            // A tag widens world matching only. Never turn a reloadable tag into implicit placement/cost rules.
             List<BuildOption> options = new ArrayList<>();
             options.add(BuildOption.of(preview).withCost(cost, count));
             for (Block block : alternatives) {

@@ -7,10 +7,12 @@ import net.minecraft.client.particle.ParticleProvider;
 import net.minecraft.client.particle.ParticleRenderType;
 import net.minecraft.client.particle.SpriteSet;
 import net.minecraft.client.particle.TextureSheetParticle;
+import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import com.example.akaishi.forbidden.visual.api.client.pipeline.GeometryPass;
+import com.example.akaishi.forbidden.visual.api.client.pipeline.VisualCulling;
+import com.example.akaishi.forbidden.visual.internal.client.InstancedQuadStream;
 import org.joml.Matrix4f;
-import org.joml.Quaternionf;
 import org.joml.Vector3f;
 import net.minecraft.util.Mth;
 
@@ -48,21 +50,48 @@ public final class PhotonParticle extends TextureSheetParticle implements Partic
     @Override
     public void emit(GeometryPass.Writer out, Matrix4f viewPose, net.minecraft.client.Camera camera,
                      float partialTick) {
+        ParticleGraphBatch.EyeBasis basis = new ParticleGraphBatch.EyeBasis();
+        basis.setup(viewPose, camera, null);
+        emitEyeBillboard(out, basis, partialTick);
+    }
+
+    @Override
+    public void emitEyeBillboard(GeometryPass.Writer out, ParticleGraphBatch.EyeBasis basis, float partialTick) {
         float half = this.getQuadSize(partialTick) * 0.5f;
-        Vector3f center = new Vector3f((float) (net.minecraft.util.Mth.lerp(partialTick, this.xo, this.x) - camera.getPosition().x),
-                (float) (net.minecraft.util.Mth.lerp(partialTick, this.yo, this.y) - camera.getPosition().y),
-                (float) (net.minecraft.util.Mth.lerp(partialTick, this.zo, this.z) - camera.getPosition().z));
-        Quaternionf rotation = new Quaternionf(camera.rotation());
-        Vector3f[] corners = {new Vector3f(-half, -half, 0), new Vector3f(-half, half, 0),
-                new Vector3f(half, half, 0), new Vector3f(half, -half, 0)};
+        double wx = Mth.lerp(partialTick, this.xo, this.x);
+        double wy = Mth.lerp(partialTick, this.yo, this.y);
+        double wz = Mth.lerp(partialTick, this.zo, this.z);
+        if (!VisualCulling.isSphereVisible(basis.frustum(), wx, wy, wz, half * 1.5, 0.25)) {
+            return;
+        }
         float spin = Mth.lerp(partialTick, this.oRoll, this.roll);
-        if (spin != 0f) for (Vector3f corner : corners) corner.rotateZ(spin);
-        for (Vector3f corner : corners) corner.rotate(rotation).add(center);
+        basis.writeQuad(out, wx, wy, wz, half, half, spin,
+                this.getU0(), this.getV0(), this.getU1(), this.getV1(),
+                rCol, gCol, bCol, alpha);
+    }
+
+    @Override
+    public void emitBillboard(GeometryPass.Writer out, Matrix4f viewPose, net.minecraft.client.Camera camera,
+                              Frustum frustum, Vector3f camRight, Vector3f camUp,
+                              float[] corners12, float partialTick) {
+        float half = this.getQuadSize(partialTick) * 0.5f;
+        double wx = Mth.lerp(partialTick, this.xo, this.x);
+        double wy = Mth.lerp(partialTick, this.yo, this.y);
+        double wz = Mth.lerp(partialTick, this.zo, this.z);
+        if (!VisualCulling.isSphereVisible(frustum, wx, wy, wz, half * 1.5, 0.25)) {
+            return;
+        }
+        var camPos = camera.getPosition();
+        float cx = (float) (wx - camPos.x);
+        float cy = (float) (wy - camPos.y);
+        float cz = (float) (wz - camPos.z);
+        float spin = Mth.lerp(partialTick, this.oRoll, this.roll);
+        InstancedQuadStream.expandBillboardCorners(camRight, camUp, cx, cy, cz, half, half, spin, corners12);
         float u0 = this.getU0(), u1 = this.getU1(), v0 = this.getV0(), v1 = this.getV1();
-        out.vertex(viewPose, corners[0].x, corners[0].y, corners[0].z, u0, v1, rCol, gCol, bCol, alpha);
-        out.vertex(viewPose, corners[1].x, corners[1].y, corners[1].z, u0, v0, rCol, gCol, bCol, alpha);
-        out.vertex(viewPose, corners[2].x, corners[2].y, corners[2].z, u1, v0, rCol, gCol, bCol, alpha);
-        out.vertex(viewPose, corners[3].x, corners[3].y, corners[3].z, u1, v1, rCol, gCol, bCol, alpha);
+        out.vertex(viewPose, corners12[0], corners12[1], corners12[2], u0, v1, rCol, gCol, bCol, alpha);
+        out.vertex(viewPose, corners12[3], corners12[4], corners12[5], u0, v0, rCol, gCol, bCol, alpha);
+        out.vertex(viewPose, corners12[6], corners12[7], corners12[8], u1, v0, rCol, gCol, bCol, alpha);
+        out.vertex(viewPose, corners12[9], corners12[10], corners12[11], u1, v1, rCol, gCol, bCol, alpha);
     }
 
     @Override

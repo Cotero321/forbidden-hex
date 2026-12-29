@@ -2,13 +2,13 @@ package com.example.akaishi.forbidden.nether.survival;
 
 import com.example.akaishi.forbidden.ember.EmberGate;
 import com.example.akaishi.forbidden.ember.EmberConstruction;
+import com.example.akaishi.forbidden.engine.LevelTasks;
 import com.example.akaishi.forbidden.nether.worldgen.EmberBasins;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.tags.FluidTags;
 import java.util.LinkedHashMap;
 import java.util.Optional;
 import com.example.akaishi.forbidden.nether.NetherSurvivalRules;
-import dev.architectury.event.events.common.TickEvent;
 import dev.architectury.networking.NetworkManager;
 import io.netty.buffer.Unpooled;
 import net.minecraft.core.BlockPos;
@@ -101,7 +101,7 @@ public final class UpperWeather {
     }
 
     public static void register() {
-        TickEvent.SERVER_LEVEL_POST.register(UpperWeather::tick);
+        LevelTasks.register("nether.upper_weather", UpperWeather::tick);
         MinecraftForge.EVENT_BUS.addListener(UpperWeather::commands);
     }
 

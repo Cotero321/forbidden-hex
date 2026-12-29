@@ -1,5 +1,6 @@
 package com.example.akaishi.forbidden.magic.exec;
 
+import com.example.akaishi.forbidden.api.magic.exec.MagicExecRegistry;
 import com.example.akaishi.forbidden.magic.exec.deliver.MagicDeliverers;
 import com.example.akaishi.forbidden.magic.exec.effect.MagicExecutors;
 import com.example.akaishi.forbidden.magic.exec.resolve.MagicResolvers;
@@ -25,15 +26,6 @@ import java.util.Set;
  * 会挂 tick 监听 —— 重复调用会导致任务被执行多次。故用一次性开关守住。
  */
 public final class MagicExecBuiltins {
-
-    /**
-     * <b>尚未实现的 X</b>：目前<b>为空</b> —— 7 种交付方式已全部就位。
-     *
-     * <p>保留这张表（而不是删掉判断）是为了让自检继续问出正确的问题：
-     * <b>"每个 X 要么已注册、要么在这张表里"</b>。将来若加入第 8 种 X，
-     * 忘了实现时自检会立刻变红，而不是静默地"施法时投送器未注册、什么都不发生"。
-     */
-    public static final Set<String> DEFERRED_DELIVERIES = Set.of();
 
     /**
      * <b>尚未实现的 E 执行器</b>：每一个都需要<b>世界里的载体</b>或<b>尚未裁定的口径</b>。
@@ -63,8 +55,9 @@ public final class MagicExecBuiltins {
         if (installed) {
             return;
         }
+        var deliveries = MagicDeliverers.builtins();
         MagicResolvers.register();
-        MagicDeliverers.register();
+        deliveries.forEach(MagicExecRegistry::register);
         MagicExecutors.register();
         // 延迟调度：供 X6 回响（以及将来需要"某一刻发生什么"的实现）使用
         MagicScheduler.register();

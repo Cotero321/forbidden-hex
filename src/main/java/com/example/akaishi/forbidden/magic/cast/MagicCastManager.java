@@ -4,6 +4,8 @@ import com.example.akaishi.forbidden.api.magic.SpellSnapshot;
 import com.example.akaishi.forbidden.api.magic.exec.IPersistenceHandler;
 import com.example.akaishi.forbidden.api.magic.exec.MagicContext;
 import com.example.akaishi.forbidden.api.magic.exec.MagicExecRegistry;
+import com.example.akaishi.forbidden.engine.EngineDiagnostics;
+import com.example.akaishi.forbidden.engine.LevelTasks;
 import com.example.akaishi.forbidden.magic.MagicState;
 import com.example.akaishi.forbidden.magic.MagicStates;
 import com.example.akaishi.forbidden.magic.exec.MagicPipeline;
@@ -12,12 +14,10 @@ import com.example.akaishi.forbidden.magic.table.MagicIds;
 import com.example.akaishi.forbidden.magic.table.MagicSource;
 import com.example.akaishi.forbidden.magic.table.MagicWord;
 import dev.architectury.event.events.common.PlayerEvent;
-import dev.architectury.event.events.common.TickEvent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -26,7 +26,6 @@ import java.util.concurrent.ConcurrentHashMap;
 
 /** 服务端施法状态机：支付凭据与成功投送账本分开记录。 */
 public final class MagicCastManager {
-    private static final Logger LOGGER = LoggerFactory.getLogger(MagicCastManager.class);
     public static final float INTERRUPT_DAMAGE_THRESHOLD = 2f;
     public static final float REFUND_RATIO = 0.5f;
     public static final int MAX_CHANNEL_SECONDS = 6;
@@ -48,7 +47,7 @@ public final class MagicCastManager {
     }
 
     public static void register() {
-        TickEvent.SERVER_LEVEL_POST.register(MagicCastManager::serverTick);
+        LevelTasks.register("magic.cast", MagicCastManager::serverTick);
         com.example.akaishi.forbidden.sound.SpellSoundEvents.register();
         PlayerEvent.PLAYER_QUIT.register(player -> {
             MagicCastSession session = SESSIONS.get(player.getUUID());
@@ -90,12 +89,9 @@ public final class MagicCastManager {
         else end(server, session, false, true, 0f);
     }
 
-    /** 旧入口仅做兼容；新服务入口必须传入实付凭据。 */
-    public static void begin(Player player, MagicContext context) {
-        begin(player, context, null);
-    }
     public static boolean begin(Player player, MagicContext context, PaymentReceipt firstPayment) {
-        if (player == null || context == null || context.snapshot() == null || isCasting(player)) return false;
+        if (player == null || context == null || context.snapshot() == null || firstPayment == null
+                || !player.getUUID().equals(firstPayment.payerId()) || isCasting(player)) return false;
         if (player instanceof ServerPlayer caster && (com.example.akaishi.forbidden.magic.ancient.AncientCastRuntime.busy(caster)
                 || com.example.akaishi.forbidden.magic.ancient.AncientStatuses.castBlocked(caster))) return false;
         SpellSnapshot snapshot = context.snapshot();
@@ -107,7 +103,7 @@ public final class MagicCastManager {
                         : Math.max(1, Math.round(snapshot.plan().schedule().intervalSeconds() * 20f)),
                 persistenceOf(context), player.getHealth());
         session.setFirstPayment(firstPayment);
-        if (firstPayment != null && !firstPayment.originalCarrier().isEmpty()) {
+        if (!firstPayment.originalCarrier().isEmpty()) {
             var carrier = firstPayment.originalCarrier();
             if (player.getMainHandItem() == carrier) {
                 session.setCarrierHand(net.minecraft.world.InteractionHand.MAIN_HAND);
@@ -156,7 +152,7 @@ public final class MagicCastManager {
                     com.example.akaishi.forbidden.sound.SpellSoundEvents.refresh(player, active);
                 }
             } catch (RuntimeException e) {
-                LOGGER.error("[AkaishiMagic] 施法推进异常，玩家={}", player.getUUID(), e);
+                EngineDiagnostics.failure("magic.cast", "tick", player.getUUID().toString(), "施法推进异常", e);
                 MagicCastSession session = SESSIONS.get(player.getUUID());
                 if (session != null) end(player, session, false, !session.firstFired(), 0f);
             }
@@ -231,7 +227,7 @@ public final class MagicCastManager {
         if (now < session.nextSegmentTick()) return;
         PaymentReceipt first = session.firstPayment();
         PaymentReceipt payment = MagicPayment.pay(player, MagicSource.byIdOrDefault(session.context().sourceId()),
-                session.segmentCost(), first == null ? null : first.account());
+                session.segmentCost(), first.account());
         if (payment == null) {
             finish(player, session, false);
             return;
@@ -285,14 +281,14 @@ public final class MagicCastManager {
         try {
             if (refund && !session.firstFired()) MagicPayment.refund(player, session.firstPayment(), REFUND_RATIO);
         } catch (RuntimeException e) {
-            LOGGER.error("[AkaishiMagic] 前摇返还失败，玩家={}", player.getUUID(), e);
+            EngineDiagnostics.failure("magic.cast", "refund", player.getUUID().toString(), "前摇返还失败", e);
         } finally {
             MagicCarrierHook hook = MagicPayHooks.get();
             if (hook != null) {
                 try {
                     hook.onCastEnded(player, session.successfulPayments(), session.firstPayment(), completed, cooldown);
                 } catch (RuntimeException e) {
-                    LOGGER.error("[AkaishiMagic] 载体结算失败，玩家={}", player.getUUID(), e);
+                    EngineDiagnostics.failure("magic.cast", "carrier", player.getUUID().toString(), "载体结算失败", e);
                 }
             }
             if (!player.hasDisconnected()) MagicCastStateS2C.send(player, MagicCastState.IDLE);

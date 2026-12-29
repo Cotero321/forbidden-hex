@@ -109,8 +109,11 @@ public final class RitualDefinitionParser {
                 }
             }
         }
+        // Freeze the same canonical ID and recipe for in-flight runs and authorized diagram snapshots.
+        JsonObject recipe = o.deepCopy();
+        recipe.addProperty("id", id.toString());
         return new RitualDefinition(id, category, centerItem, unlockKey, conditions, success, stages, failAt, hold, san,
-                outcomes);
+                outcomes, recipe.toString());
     }
 
     /**
@@ -322,18 +325,25 @@ public final class RitualDefinitionParser {
                             bool(o, op, "ignite", true)));
                 }
                 case "teleport" -> {
-                    only(o, op, "type", "destination", "targets", "radius");
+                    only(o, op, "type", "destination", "targets", "radius", "policy");
                     String destination = string(o, op, "destination");
                     if (!destination.equals("respawn")) throw fail(at(op, "destination"), "expected respawn");
                     String targets = optString(o, op, "targets");
                     if (targets == null) targets = "initiator";
-                    if (!targets.equals("initiator") && !targets.equals("within_blocks")) {
-                        throw fail(at(op, "targets"), "expected initiator or within_blocks");
+                    if (!targets.equals("initiator")) {
+                        throw fail(at(op, "targets"), "unsupported target '" + targets + "'; only initiator is implemented");
                     }
-                    if (targets.equals("initiator") && o.has("radius")) {
-                        throw fail(at(op, "radius"), "only valid with targets within_blocks");
+                    if (o.has("radius")) throw fail(at(op, "radius"), "not supported for initiator");
+                    String policy = string(o, op, "policy");
+                    Outcome.TravelPolicy travel = switch (policy) {
+                        case "distance" -> Outcome.TravelPolicy.DISTANCE;
+                        case "fixed" -> Outcome.TravelPolicy.FIXED;
+                        default -> throw fail(at(op, "policy"), "expected distance or fixed");
+                    };
+                    if (travel == Outcome.TravelPolicy.DISTANCE && array.size() != 1) {
+                        throw fail(at(op, "policy"), "distance teleport must be the sole outcome");
                     }
-                    result.add(new Outcome.Teleport(destination, targets, integer(o, op, "radius", 1, 16, 3)));
+                    result.add(new Outcome.Teleport(destination, targets, 3, travel));
                 }
                 case "recall", "follow_bond", "swap" -> {
                     only(o, op, "type");

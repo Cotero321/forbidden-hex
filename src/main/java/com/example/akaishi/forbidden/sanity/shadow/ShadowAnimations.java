@@ -78,8 +78,9 @@ public final class ShadowAnimations {
     }
 
     public static void registerActionSpecs() {
-        ActionRegistry.register(SPEC_ATTACK);
-        ActionRegistry.register(SPEC_VANISH);
+        String source = ShadowAnimations.class.getName();
+        ActionRegistry.register(source, SPEC_ATTACK);
+        ActionRegistry.register(source, SPEC_VANISH);
     }
 
     @Nullable

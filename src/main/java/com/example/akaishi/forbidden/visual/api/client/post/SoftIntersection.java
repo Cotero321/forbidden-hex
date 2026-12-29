@@ -2,6 +2,8 @@ package com.example.akaishi.forbidden.visual.api.client.post;
 
 import com.example.akaishi.forbidden.visual.api.client.VisualLibrary;
 import com.example.akaishi.forbidden.visual.api.client.pipeline.VisualRenderGraph;
+import com.example.akaishi.forbidden.visual.internal.client.FrameSnapshotPool;
+import com.example.akaishi.forbidden.visual.internal.client.PostCompositeDispatcher;
 import org.lwjgl.opengl.GL14;
 import com.example.akaishi.forbidden.visual.api.client.render.ClientVisualShaders;
 import com.example.akaishi.forbidden.visual.api.client.render.PostComposite;
@@ -27,8 +29,9 @@ import org.lwjgl.opengl.GL30;
 /** A depth-only snapshot scoped to one ready world batch. The usual LEQUAL test is always retained. */
 @Mod.EventBusSubscriber(modid = VisualLibrary.NAMESPACE, value = Dist.CLIENT)
 public final class SoftIntersection {
-    private static int texture, framebuffer, width, height, source, internalFormat, idle;
+    private static int texture, width, height, source;
     private static int graphDepthSource, graphDepthWidth, graphDepthHeight;
+    private static int failedFbo, failedDepth, failedWidth, failedHeight;
     private static VisualRenderGraph.PixelFormat cachedGraphDepthFormat;
     private static boolean failed;
     private static volatile boolean release;
@@ -39,7 +42,10 @@ public final class SoftIntersection {
 
     public static float distance(ResourceLocation id) { return id.equals(program) ? distance : 0f; }
 
-    public static void onReload() { release = true; }
+    public static void onReload() {
+        release = true;
+        FrameSnapshotPool.requestSharedReload();
+    }
 
     @SubscribeEvent
     public static void logout(ClientPlayerNetworkEvent.LoggingOut event) { requestRelease(); }
@@ -48,8 +54,22 @@ public final class SoftIntersection {
     public static void shutdown(GameShuttingDownEvent event) { requestRelease(); }
 
     private static void requestRelease() {
-        if (RenderSystem.isOnRenderThread()) destroy();
-        else release = true;
+        if (RenderSystem.isOnRenderThread()) {
+            destroy();
+            clearFailure();
+        } else {
+            release = true;
+        }
+    }
+
+    /** Pure self-healing check: recovers automatically once the host framebuffer, depth texture, or viewport changes. */
+    public static boolean shouldRecoverFromFailure(boolean failed,
+                                                   int failedFbo, int failedDepth, int failedWidth, int failedHeight,
+                                                   int currentFbo, int currentDepth, int currentWidth, int currentHeight) {
+        if (!failed) return false;
+        if (currentWidth < 1 || currentHeight < 1 || currentDepth <= 0 || currentFbo <= 0) return false;
+        return failedFbo != currentFbo || failedDepth != currentDepth
+                || failedWidth != currentWidth || failedHeight != currentHeight;
     }
 
     @SubscribeEvent
@@ -57,19 +77,46 @@ public final class SoftIntersection {
         if (event.phase != TickEvent.Phase.START) return;
         if (release) {
             destroy();
-            failed = release = false;
-        } else if (texture != 0) {
-            var mc = Minecraft.getInstance();
-            var main = mc.getMainRenderTarget();
-            if (mc.level == null || main.width != width || main.height != height
-                    || main.getDepthTextureId() != source || ++idle > 30) destroy();
+            clearFailure();
+            release = false;
+            return;
+        }
+        var mc = Minecraft.getInstance();
+        var main = mc.getMainRenderTarget();
+        if (mc.level == null) {
+            if (failed || texture != 0 || FrameSnapshotPool.shared().liveTargets() > 0) {
+                destroy();
+                clearFailure();
+            }
+            return;
+        }
+        if (failed && main != null && shouldRecoverFromFailure(
+                failed, failedFbo, failedDepth, failedWidth, failedHeight,
+                main.frameBufferId, main.getDepthTextureId(), main.width, main.height)) {
+            clearFailure();
+            FrameSnapshotPool.requestSharedReload();
+        }
+        if (texture != 0 && (main.width != width || main.height != height || main.getDepthTextureId() != source)) {
+            destroy();
+            return;
+        }
+        if (FrameSnapshotPool.tickSharedIdle() && texture != 0 && !FrameSnapshotPool.shared().hasDepthTarget()) {
+            clearDepthCache();
         }
     }
 
+    private static void clearFailure() {
+        failed = false;
+        failedFbo = failedDepth = failedWidth = failedHeight = 0;
+    }
+
+    private static void clearDepthCache() {
+        texture = source = width = height = 0;
+    }
+
     private static void destroy() {
-        if (framebuffer != 0) GL30.glDeleteFramebuffers(framebuffer);
-        if (texture != 0) GlStateManager._deleteTexture(texture);
-        texture = framebuffer = source = width = height = internalFormat = idle = 0;
+        FrameSnapshotPool.releaseShared();
+        clearDepthCache();
         graphDepthSource = graphDepthWidth = graphDepthHeight = 0;
         cachedGraphDepthFormat = null;
     }
@@ -89,8 +136,15 @@ public final class SoftIntersection {
             batch.run();
             return;
         }
+        var main = Minecraft.getInstance().getMainRenderTarget();
+        if (failed && main != null && shouldRecoverFromFailure(
+                failed, failedFbo, failedDepth, failedWidth, failedHeight,
+                main.frameBufferId, main.getDepthTextureId(), main.width, main.height)) {
+            clearFailure();
+            FrameSnapshotPool.requestSharedReload();
+        }
         var settings = VisualLibrary.settings();
-        if (release || failed || !settings.postEffects() || settings.postStrength() <= 0
+        if (release || failed || main == null || !settings.postEffects() || settings.postStrength() <= 0
                 || !Float.isFinite(range) || range <= 0 || !supports(materials, shader)
                 || !ClientVisualShaders.available(shader)
                 || !ClientVisualShaders.supportsSoftIntersection(shader)
@@ -106,7 +160,7 @@ public final class SoftIntersection {
         int binding = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
         try {
             try {
-                if (copy(Minecraft.getInstance().getMainRenderTarget())) {
+                if (copy(main)) {
                     distance = (float) (range * settings.postStrength());
                     program = shader;
                     RenderSystem.setShaderTexture(1, texture);
@@ -114,8 +168,12 @@ public final class SoftIntersection {
                 } else PostComposite.sample("soft-invalid-target", 0);
             } catch (RuntimeException | LinkageError error) {
                 failed = true;
+                failedFbo = main.frameBufferId;
+                failedDepth = main.getDepthTextureId();
+                failedWidth = main.width;
+                failedHeight = main.height;
                 destroy();
-                LogUtils.getLogger().warn("Depth fade unavailable until reload. Preserving the original batch", error);
+                LogUtils.getLogger().warn("Depth fade unavailable until target change or reload. Preserving the original batch", error);
             }
             GlStateManager._bindTexture(binding);
             GlStateManager._activeTexture(active);
@@ -171,7 +229,11 @@ public final class SoftIntersection {
 
     public static boolean graphSupported(ResourceLocation material, ResourceLocation shader, Matrix4f projection) {
         var settings = VisualLibrary.settings();
-        return program == null && !release && settings.postEffects() && settings.postStrength() > 0
+        var main = Minecraft.getInstance().getMainRenderTarget();
+        boolean canAttempt = !failed || (main != null && shouldRecoverFromFailure(
+                failed, failedFbo, failedDepth, failedWidth, failedHeight,
+                main.frameBufferId, main.getDepthTextureId(), main.width, main.height));
+        return program == null && !release && canAttempt && settings.postEffects() && settings.postStrength() > 0
                 && !settings.forceVanillaRendering() && supports(java.util.List.of(material), shader)
                 && ClientVisualShaders.available(shader) && ClientVisualShaders.supportsSoftIntersection(shader)
                 && projection.isFinite() && Math.abs(projection.determinant()) >= 1e-7f
@@ -211,44 +273,24 @@ public final class SoftIntersection {
 
     private static boolean copy(RenderTarget main) {
         int draw = GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
-        int read = GL11.glGetInteger(GL30.GL_READ_FRAMEBUFFER_BINDING);
         int depth = main.getDepthTextureId();
         if (!SceneDepthAttachment.canCopy(main, draw)) return false;
-        try {
-            if (framebuffer == 0 || texture == 0 || width != main.width || height != main.height
-                    || source != depth || internalFormat == 0) {
-                GlStateManager._bindTexture(depth);
-                if (GL11.glGetTexLevelParameteri(GL11.GL_TEXTURE_2D, 0, GL11.GL_TEXTURE_WIDTH) != main.width
-                        || GL11.glGetTexLevelParameteri(GL11.GL_TEXTURE_2D, 0, GL11.GL_TEXTURE_HEIGHT) != main.height) return false;
-                int format = SceneDepthAttachment.boundFormat();
-                destroy();
-                framebuffer = GL30.glGenFramebuffers();
-                texture = GlStateManager._genTexture();
-                if (framebuffer <= 0 || texture <= 0 || framebuffer == draw || texture == depth) {
-                    throw new IllegalStateException("Invalid private depth allocation");
-                }
-                GlStateManager._bindTexture(texture);
-                GlStateManager._glBindFramebuffer(GL30.GL_FRAMEBUFFER, framebuffer);
-                GL11.glDrawBuffer(GL11.GL_NONE);
-                GL11.glReadBuffer(GL11.GL_NONE);
-                SceneDepthAttachment.allocate(format, main.width, main.height, texture, framebuffer);
-                if (GL30.glCheckFramebufferStatus(GL30.GL_FRAMEBUFFER) != GL30.GL_FRAMEBUFFER_COMPLETE) {
-                    throw new IllegalStateException("Incomplete depth-only framebuffer");
-                }
-                internalFormat = format;
-                source = depth;
-                width = main.width;
-                height = main.height;
+        if (width != main.width || height != main.height || source != depth) {
+            GlStateManager._bindTexture(depth);
+            if (GL11.glGetTexLevelParameteri(GL11.GL_TEXTURE_2D, 0, GL11.GL_TEXTURE_WIDTH) != main.width
+                    || GL11.glGetTexLevelParameteri(GL11.GL_TEXTURE_2D, 0, GL11.GL_TEXTURE_HEIGHT) != main.height) {
+                return false;
             }
-            GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, draw);
-            GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, framebuffer);
-            GlStateManager._glBlitFrameBuffer(0, 0, width, height, 0, 0, width, height,
-                    GL11.GL_DEPTH_BUFFER_BIT, GL11.GL_NEAREST);
-            idle = 0;
-            return true;
-        } finally {
-            GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, read);
-            GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, draw);
         }
+        FrameSnapshotPool pool = FrameSnapshotPool.shared();
+        pool.beginView(PostCompositeDispatcher.currentViewId(), draw, depth, main.getColorTextureId(),
+                main.width, main.height);
+        int snapped = pool.acquireDepthSnapshot(depth);
+        if (snapped <= 0) return false;
+        texture = snapped;
+        source = depth;
+        width = main.width;
+        height = main.height;
+        return true;
     }
 }

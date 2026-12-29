@@ -13,6 +13,7 @@ import net.minecraft.client.ParticleStatus;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
+import com.example.akaishi.forbidden.visual.api.client.pipeline.VisualCulling;
 import com.example.akaishi.forbidden.visual.api.client.pipeline.VisualPipeline;
 import com.example.akaishi.forbidden.visual.api.client.pipeline.VisualPipelineFrame;
 import com.example.akaishi.forbidden.visual.api.client.pipeline.VisualRenderGraph;
@@ -37,7 +38,6 @@ public final class ProjectileTrailEffects {
     public static final ProjectileTrailEffects INSTANCE = new ProjectileTrailEffects();
     private static final int BURST_TICKS = 16;
     private static final ResourceLocation LAYER_ID = ResourceLocation.tryBuild("forbidden_hex", "projectile_trails");
-    private static final Matrix4f IDENTITY = new Matrix4f();
     private static final class Trail {
         private final Entity entity;
         private final VisualTrail path = new VisualTrail();
@@ -56,6 +56,11 @@ public final class ProjectileTrailEffects {
 
     private final Map<UUID, Trail> trails = new LinkedHashMap<>();
     private final NativeTrailGeometry nativeTrailGeometry = new NativeTrailGeometry();
+    private final NativeTrailGeometry photonTrailGeometry = new NativeTrailGeometry();
+    private final Map<ResourceLocation, List<Sprite>> spriteGroups = new LinkedHashMap<>();
+    private final List<Vec3> scratchPoints = new ArrayList<>();
+    private final List<Float> scratchFades = new ArrayList<>();
+    private final List<Vec3> scratchSides = new ArrayList<>();
     private final List<Burst> bursts = new ArrayList<>();
     private final List<Burst> hexBursts = new ArrayList<>();
     private ClientLevel world;
@@ -166,73 +171,117 @@ public final class ProjectileTrailEffects {
     }
 
     private void render(VisualPipelineFrame event, VisualRenderGraph.PassContext<VisualPipelineFrame> pass) {
-        Map<ResourceLocation, List<Sprite>> groups = new LinkedHashMap<>();
+        for (List<Sprite> list : spriteGroups.values()) {
+            list.clear();
+        }
         NativeTrailGeometry trails = nativeTrailGeometry;
-        NativeTrailGeometry photons = new NativeTrailGeometry();
+        NativeTrailGeometry photons = photonTrailGeometry;
         trails.clear();
-        draw(event, groups, trails, photons);
-        if (!trails.isEmpty()) {
-            GeometryPass.drawEnergy(pass, VisualMaterials.FLOW, SpellVfx.FILAMENT,
-                    writer -> trails.submit(writer));
-        }
-        if (!photons.isEmpty()) {
-            GeometryPass.drawEnergy(pass, VisualMaterials.GLOW, EnergyGeometry.WHITE,
-                    writer -> photons.submit(writer));
-        }
-        groups.forEach((texture, sprites) -> {
-            GeometryPass.drawEnergy(pass, VisualMaterials.GLOW, texture, writer -> {
-                for (Sprite sprite : sprites) writer.quad(sprite.pose(), sprite.halfSize(), sprite.argb());
-            });
+        photons.clear();
+        draw(event, spriteGroups, trails, photons);
+        trails.flushChunks(pass, VisualMaterials.FLOW, SpellVfx.FILAMENT);
+        photons.flushChunks(pass, VisualMaterials.GLOW, EnergyGeometry.WHITE);
+        spriteGroups.forEach((texture, sprites) -> {
+            if (sprites.isEmpty()) return;
+            int maxSpritesPerChunk = GeometryPass.MAX_VERTICES / 4;
+            for (int start = 0; start < sprites.size(); start += maxSpritesPerChunk) {
+                final int from = start;
+                final int to = Math.min(sprites.size(), start + maxSpritesPerChunk);
+                GeometryPass.drawEnergy(pass, VisualMaterials.GLOW, texture, writer -> {
+                    for (int i = from; i < to; i++) {
+                        Sprite sprite = sprites.get(i);
+                        writer.quad(sprite.pose(), sprite.halfSize(), sprite.argb());
+                    }
+                });
+            }
         });
     }
 
     private record Sprite(Matrix4f pose, float halfSize, int argb) { }
 
     private static final class NativeTrailGeometry {
+        private static final int CHUNK_VERTICES = (GeometryPass.MAX_VERTICES / 4) * 4;
+        private static final int MAX_TRAIL_VERTICES = CHUNK_VERTICES * 4;
+
         private float[] data = new float[0];
         private int[] colors = new int[0];
         private int vertices;
-        private final Vector3f transformed = new Vector3f();
+        private final Vector3f p0 = new Vector3f();
+        private final Vector3f p1 = new Vector3f();
+        private final Vector3f p2 = new Vector3f();
+        private final Vector3f p3 = new Vector3f();
 
         void clear() { vertices = 0; }
         boolean isEmpty() { return vertices == 0; }
 
         void strip(Matrix4f pose, Vec3 from, Vec3 to, Vec3 sideFrom, Vec3 sideTo, float width,
                    float fadeFrom, float fadeTo, float alpha, int rgb, float u0, float u1) {
+            if (vertices + 4 > MAX_TRAIL_VERTICES || !Float.isFinite(u0) || !Float.isFinite(u1)) {
+                return;
+            }
             Vec3 a = sideFrom.scale(width * Math.sqrt(fadeFrom));
             Vec3 b = sideTo.scale(width * Math.sqrt(fadeTo));
-            vertex(pose, from.subtract(a), u0, 0f, rgb, alpha * fadeFrom);
-            vertex(pose, from.add(a), u0, 1f, rgb, alpha * fadeFrom);
-            vertex(pose, to.add(b), u1, 1f, rgb, alpha * fadeTo);
-            vertex(pose, to.subtract(b), u1, 0f, rgb, alpha * fadeTo);
+            if (!transformFinite(pose, from.subtract(a), p0)
+                    || !transformFinite(pose, from.add(a), p1)
+                    || !transformFinite(pose, to.add(b), p2)
+                    || !transformFinite(pose, to.subtract(b), p3)) {
+                return;
+            }
+            ensureCapacity(vertices + 4);
+            int colorFrom = packColor(rgb, alpha * fadeFrom);
+            int colorTo = packColor(rgb, alpha * fadeTo);
+            appendPrechecked(p0, u0, 0f, colorFrom);
+            appendPrechecked(p1, u0, 1f, colorFrom);
+            appendPrechecked(p2, u1, 1f, colorTo);
+            appendPrechecked(p3, u1, 0f, colorTo);
         }
 
-        void submit(EnergyGeometry.Sink writer) {
-            for (int i = 0; i < vertices; i++) {
-                int p = i * 5;
-                int argb = colors[i];
-                writer.vertex(IDENTITY, data[p], data[p + 1], data[p + 2], data[p + 3], data[p + 4],
-                        ((argb >>> 16) & 255) / 255f, ((argb >>> 8) & 255) / 255f,
-                        (argb & 255) / 255f, ((argb >>> 24) & 255) / 255f);
+        void flushChunks(VisualRenderGraph.PassContext<VisualPipelineFrame> pass,
+                         ResourceLocation material, ResourceLocation texture) {
+            int total = (vertices / 4) * 4;
+            if (total <= 0) return;
+            for (int start = 0; start < total; start += CHUNK_VERTICES) {
+                final int from = start;
+                final int to = Math.min(total, start + CHUNK_VERTICES);
+                GeometryPass.drawEnergy(pass, material, texture, writer -> {
+                    for (int i = from; i < to; i++) {
+                        int p = i * 5;
+                        writer.vertexEyeSpace(data[p], data[p + 1], data[p + 2],
+                                data[p + 3], data[p + 4], colors[i], 0f, 0f, 1f);
+                    }
+                });
             }
         }
 
-        private void vertex(Matrix4f pose, Vec3 point, float u, float v, int rgb, float alpha) {
-            if (vertices >= 65_536) throw new IllegalStateException("Projectile trail geometry limit exceeded");
-            if (vertices == colors.length) {
-                int next = Math.min(65_536, Math.max(256, colors.length * 2));
-                colors = java.util.Arrays.copyOf(colors, next);
-                data = java.util.Arrays.copyOf(data, next * 5);
+        private static boolean transformFinite(Matrix4f pose, Vec3 point, Vector3f out) {
+            pose.transformPosition((float) point.x, (float) point.y, (float) point.z, out);
+            return out.isFinite();
+        }
+
+        private static int packColor(int rgb, float alpha) {
+            if (!Float.isFinite(alpha) || alpha <= 0f) return rgb & 0xFFFFFF;
+            int a = Math.max(0, Math.min(255, Math.round(alpha * 255f)));
+            return (a << 24) | (rgb & 0xFFFFFF);
+        }
+
+        private void ensureCapacity(int required) {
+            if (required <= colors.length) return;
+            int next = Math.max(256, colors.length);
+            while (next < required) {
+                next = Math.min(MAX_TRAIL_VERTICES, next * 2);
             }
-            pose.transformPosition((float) point.x, (float) point.y, (float) point.z, transformed);
+            colors = java.util.Arrays.copyOf(colors, next);
+            data = java.util.Arrays.copyOf(data, next * 5);
+        }
+
+        private void appendPrechecked(Vector3f point, float u, float v, int argb) {
             int p = vertices * 5;
-            data[p] = transformed.x;
-            data[p + 1] = transformed.y;
-            data[p + 2] = transformed.z;
+            data[p] = point.x;
+            data[p + 1] = point.y;
+            data[p + 2] = point.z;
             data[p + 3] = u;
             data[p + 4] = v;
-            int a = Math.max(0, Math.min(255, Math.round(alpha * 255f)));
-            colors[vertices++] = (a << 24) | (rgb & 0xFFFFFF);
+            colors[vertices++] = argb;
         }
     }
 
@@ -253,7 +302,7 @@ public final class ProjectileTrailEffects {
         if (ForbiddenVisualConfig.PROJECTILE_TRAILS.get()) {
             for (Trail trail : trails.values()) {
                 if (!trail.brewing || ForbiddenVisualConfig.BREWING_EFFECTS.get()) {
-                    paintTrail(pose, camera, trail, now, event.partialTick(), nativeTrails, photons);
+                    paintTrail(event, pose, camera, trail, now, event.partialTick(), nativeTrails, photons);
                 }
             }
         }
@@ -263,6 +312,7 @@ public final class ProjectileTrailEffects {
             for (Burst burst : bursts) {
                 float age = (float) (now - burst.started()) / BURST_TICKS;
                 if (age < 0f || age >= 1f || burst.position().distanceToSqr(camera) > rangeSquared) continue;
+                if (!VisualCulling.isSphereVisible(event, burst.position().x, burst.position().y, burst.position().z, 2.5)) continue;
                 pose.pushPose();
                 pose.translate(burst.position().x - camera.x, burst.position().y - camera.y + 0.035d,
                         burst.position().z - camera.z);
@@ -279,6 +329,7 @@ public final class ProjectileTrailEffects {
             float detail = com.example.akaishi.forbidden.visual.api.client.ClientVisualBudget.detailScale(
                     burst.position().distanceToSqr(camera));
             if (age < 0f || age >= 1f || detail <= 0f) continue;
+            if (!VisualCulling.isSphereVisible(event, burst.position().x, burst.position().y, burst.position().z, 2.0)) continue;
             float fade = (1f - age) * (1f - age);
             pose.pushPose();
             pose.translate(burst.position().x - camera.x, burst.position().y - camera.y,
@@ -293,12 +344,14 @@ public final class ProjectileTrailEffects {
         }
     }
 
-    private void paintTrail(PoseStack pose, Vec3 camera, Trail trail, double now, float partialTick,
+    private void paintTrail(VisualPipelineFrame frame, PoseStack pose, Vec3 camera, Trail trail, double now, float partialTick,
                             NativeTrailGeometry nativeTrails, NativeTrailGeometry photons) {
         List<VisualTrail.Sample> history = trail.path.samples();
         if (history.size() < 2) return;
-        List<Vec3> points = new ArrayList<>(history.size());
-        List<Float> fades = new ArrayList<>(history.size());
+        List<Vec3> points = scratchPoints;
+        List<Float> fades = scratchFades;
+        points.clear();
+        fades.clear();
         int lifetime = trailLifetime();
         var material = com.example.akaishi.forbidden.magic.visual.SpellInkMaterial.get(
                 !trail.brewing && trail.entity instanceof SpellProjectile projectile ? projectile.visual().inkId() : null);
@@ -306,22 +359,44 @@ public final class ProjectileTrailEffects {
         Vec3 first = history.get(0).position();
         double range = ForbiddenVisualConfig.EFFECT_DISTANCE.get();
         boolean visible = false;
+        double minX = Double.POSITIVE_INFINITY, minY = Double.POSITIVE_INFINITY, minZ = Double.POSITIVE_INFINITY;
+        double maxX = Double.NEGATIVE_INFINITY, maxY = Double.NEGATIVE_INFINITY, maxZ = Double.NEGATIVE_INFINITY;
         for (VisualTrail.Sample sample : history) {
             double age = now - sample.tick();
             float fade = (float) Math.max(0d, 1d - age / lifetime);
-            points.add(sample.position());
+            Vec3 pos = sample.position();
+            points.add(pos);
+            if (pos.x < minX) minX = pos.x;
+            if (pos.y < minY) minY = pos.y;
+            if (pos.z < minZ) minZ = pos.z;
+            if (pos.x > maxX) maxX = pos.x;
+            if (pos.y > maxY) maxY = pos.y;
+            if (pos.z > maxZ) maxZ = pos.z;
             float tail = com.example.akaishi.forbidden.magic.visual.SpellCircleAnimation.smooth(
                     (sample.tick() - history.get(0).tick()) / 2f);
             fades.add(trail.brewing ? fade * fade : (float) Math.pow(fade, material.fadePower()) * tail);
-            visible |= sample.position().distanceToSqr(camera) <= range * range;
+            visible |= pos.distanceToSqr(camera) <= range * range;
         }
         if (!visible) return;
         if (!trail.entity.isRemoved() && world.getEntity(trail.entity.getId()) == trail.entity) {
             Vec3 head = trail.entity.getPosition(partialTick);
             int last = points.size() - 1;
-            if (head.distanceToSqr(points.get(Math.max(0, last - 1))) < 64d) points.set(last, head);
+            if (head.distanceToSqr(points.get(Math.max(0, last - 1))) < 64d) {
+                points.set(last, head);
+                if (head.x < minX) minX = head.x;
+                if (head.y < minY) minY = head.y;
+                if (head.z < minZ) minZ = head.z;
+                if (head.x > maxX) maxX = head.x;
+                if (head.y > maxY) maxY = head.y;
+                if (head.z > maxZ) maxZ = head.z;
+            }
         }
-        List<Vec3> sides = new ArrayList<>(points.size());
+        if (!VisualCulling.isBoxVisible(frame.frustum(), minX, minY, minZ, maxX, maxY, maxZ,
+                Math.max(VisualCulling.DEFAULT_GLOW_MARGIN, width * 3.0))) {
+            return;
+        }
+        List<Vec3> sides = scratchSides;
+        sides.clear();
         for (int i = 0; i < points.size(); i++) {
             Vec3 tangent = points.get(Math.min(points.size() - 1, i + 1))
                     .subtract(points.get(Math.max(0, i - 1))).normalize();
@@ -396,6 +471,9 @@ public final class ProjectileTrailEffects {
         trails.clear();
         bursts.clear();
         hexBursts.clear();
+        spriteGroups.clear();
+        nativeTrailGeometry.clear();
+        photonTrailGeometry.clear();
         com.example.akaishi.forbidden.visual.api.client.ClientVisualBudget.beginTick(level);
         world = level;
     }

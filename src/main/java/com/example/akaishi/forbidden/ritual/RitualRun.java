@@ -1,6 +1,7 @@
 package com.example.akaishi.forbidden.ritual;
 
 import com.example.akaishi.forbidden.ritual.data.RitualDefinition;
+import com.example.akaishi.forbidden.ritual.data.RitualDefinition.Outcome;
 import com.example.akaishi.forbidden.ritual.pact.LifePact;
 import com.example.akaishi.forbidden.ritual.pact.RitualBoundWound;
 import net.minecraft.core.BlockPos;
@@ -8,6 +9,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
 
+import java.nio.charset.StandardCharsets;
 import java.util.EnumMap;
 import java.util.Locale;
 import java.util.UUID;
@@ -15,7 +17,7 @@ import java.util.UUID;
 /**
  * 一次正在进行的仪式的运行状态，保存在核心方块实体里，只由服务端写。
  * 掷骰结果在开始时定下，之后不再改变（docs/ritual-runtime-flow.md §2）。
- * 没有 RitualRun 的核心就是 IDLE。
+ * 宿主另行保留无法恢复的原始 Run，这类核心不运行，也不接受新实例。
  */
 public final class RitualRun {
     /** HOLDING 的原因；每个原因各自计时（秒），任何一个超时就失败。 */
@@ -27,7 +29,6 @@ public final class RitualRun {
         }
     }
 
-    private final ResourceLocation ritualId;
     private final UUID initiator;
     private final boolean succeeds;
     private final double chance;
@@ -39,15 +40,17 @@ public final class RitualRun {
     boolean stageFed;
     /** 距上次复查限制条件的秒数。 */
     int conditionTimer;
-    /** 秒内 tick 计数，不存档。 */
+    /** 秒内 tick 计数。所有仪式随账本存档。 */
     int subTick;
     final EnumMap<Hold, Integer> holds = new EnumMap<>(Hold.class);
     long weatherRevision;
     RitualLifeConversion.Target conversionTarget;
     double conversionHp;
     long conversionUnits;
-    /** 运行时缓存的定义；读档后为 null，按 id 从注册表取回。 */
-    RitualDefinition definition;
+    /** 开局或已验证快照中的唯一执行定义，不按 ID 重新绑定。 */
+    final RitualDefinition definition;
+    boolean commitPending;
+    RitualSustain sustainPlan;
     RitualTravel.Quote travel;
     LifePact.Identity boundPact;
     UUID drainDonor;
@@ -62,30 +65,44 @@ public final class RitualRun {
     ManuscriptRite handler() {
         return ManuscriptRites.handler(manuscript);
     }
+
+    /** A chunk may resume ticking before the server has loaded the player's entity. */
+    boolean needsInitiator() {
+        if (manuscript != null || drainDonor != null || conversionTarget != null) return true;
+        for (Outcome outcome : definition.outcomes()) {
+            if (outcome instanceof Outcome.Teleport || outcome instanceof Outcome.Weather
+                    || outcome instanceof Outcome.SummonChimera) return true;
+        }
+        return sustain == null && !stageFed && definition.stages().get(stage).offerings().stream()
+                .anyMatch(RitualDefinition.Offering.Health.class::isInstance);
+    }
+
     boolean settling; // server-thread reentrancy guard during protection/teleport callbacks
     private int[] rates;
     private int[] durations;
-    private int lockedFailAt;
-    private int lockedSanLoss;
-    private int lockedHoldTicks;
-
-    void lockSchedule(RitualDefinition def, int multiplier) {
-        rates = def.stages().stream().mapToInt(stage -> stage.energyPerSecond() * multiplier).toArray();
-        durations = def.stages().stream().mapToInt(RitualDefinition.Stage::durationSeconds).toArray();
+    /** Derive billing once from the same immutable definition and the run's own quoted state. */
+    boolean lockSchedule() {
+        int multiplier = travel == null ? 1 : travel.multiplier();
+        rates = definition.stages().stream().mapToInt(step -> step.energyPerSecond() * multiplier).toArray();
+        durations = definition.stages().stream().mapToInt(RitualDefinition.Stage::durationSeconds).toArray();
         if (manuscript != null) {
             var rite = handler();
             for (int i = 0; i < rates.length; i++) {
                 rates[i] = rite.rate(manuscript, riteState, i, rates[i]);
                 durations[i] = rite.duration(manuscript, riteState, i, durations[i]);
             }
+            int seconds = rite.sustainSeconds(manuscript, riteState);
+            if (seconds > 0) sustainPlan = new RitualSustain(1, seconds, rite.sustainRate(manuscript, riteState));
+        } else if (definition.outcomes().get(0) instanceof Outcome.InfernalEmpower field) {
+            sustainPlan = new RitualSustain(field.radius(), field.durationSeconds(), field.energyPerSecond());
         }
-        lockedFailAt = def.failAtStage();
-        lockedSanLoss = def.sanLoss();
-        lockedHoldTicks = def.holdTicks();
+        for (int i = 0; i < rates.length; i++) {
+            if (rates[i] < 0 || rates[i] > 128 || durations[i] < 1 || durations[i] > 3600) return false;
+        }
+        return definition.executionJson() != null;
     }
 
     public long paidHalfUnits() {
-        if (rates == null || durations == null) return 0;
         long total = 0;
         for (int i = 0; i < stage && i < rates.length; i++) total += 2L * rates[i] * durations[i];
         if (stage >= 0 && stage < rates.length) total += 2L * rates[stage] * second;
@@ -93,56 +110,21 @@ public final class RitualRun {
         return total;
     }
 
-    boolean hasLockedSchedule() {
-        return rates != null;
+    int rate(int index) {
+        return rates[index];
     }
 
-    void lockLegacyReturn() {
-        rates = new int[]{2, 3};
-        durations = new int[]{10, 15};
-        lockedFailAt = 2;
-        lockedSanLoss = 5;
-        lockedHoldTicks = 1200;
+    int duration(int index) {
+        return durations[index];
     }
 
-    int failAtStage(RitualDefinition def) {
-        return rates == null ? def.failAtStage() : lockedFailAt;
-    }
-
-    int sanLoss(RitualDefinition def) {
-        return rates == null ? def.sanLoss() : lockedSanLoss;
-    }
-
-    int holdTicks(RitualDefinition def) {
-        return rates == null ? def.holdTicks() : lockedHoldTicks;
-    }
-
-    int rate(RitualDefinition def, int index) {
-        return rates == null ? def.stages().get(index).energyPerSecond() : rates[index];
-    }
-
-    int duration(RitualDefinition def, int index) {
-        return durations == null ? def.stages().get(index).durationSeconds() : durations[index];
-    }
-
-    boolean validSchedule(RitualDefinition def) {
-        if (rates == null && durations == null) return true; // legacy ledger
-        if (rates == null || durations == null || rates.length != def.stages().size()
-                || durations.length != rates.length || lockedFailAt < 1 || lockedFailAt > rates.length
-                || lockedSanLoss < 0 || lockedSanLoss > 100 || lockedHoldTicks < 0 || lockedHoldTicks > 72000) return false;
-        for (int i = 0; i < rates.length; i++) {
-            if (rates[i] < 0 || rates[i] > 128 || durations[i] < 1 || durations[i] > 3600) return false;
-        }
-        return true;
-    }
     /**
      * 发起者实体的引用，不存档。玩家列表按 UUID 查不到时（例如 Forge 的假玩家）才用它，且只在实体未移除时有效；
      * 读档后为 null，只能按 UUID 找。
      */
     Player initiatorRef;
 
-    RitualRun(ResourceLocation ritualId, UUID initiator, boolean succeeds, double chance, RitualDefinition definition) {
-        this.ritualId = ritualId;
+    RitualRun(UUID initiator, boolean succeeds, double chance, RitualDefinition definition) {
         this.initiator = initiator;
         this.succeeds = succeeds;
         this.chance = chance;
@@ -150,7 +132,7 @@ public final class RitualRun {
     }
 
     public ResourceLocation ritualId() {
-        return ritualId;
+        return definition.id();
     }
 
     public UUID initiator() {
@@ -192,22 +174,30 @@ public final class RitualRun {
     }
 
     CompoundTag save() {
+        CompoundTag tag = receipt();
+        RitualSnapshot.seal(tag);
+        return tag;
+    }
+
+    private CompoundTag receipt() {
         CompoundTag tag = new CompoundTag();
-        tag.putString("Id", ritualId.toString());
+        tag.putString("Id", ritualId().toString());
         tag.putUUID("Initiator", initiator);
         tag.putBoolean("Succeeds", succeeds);
         tag.putDouble("Chance", chance);
         tag.putInt("Stage", stage);
-        if (rates != null && durations != null) {
-            tag.putInt("BillingVersion", 1);
-            tag.putInt("RecipeVersion", 1);
-            tag.putInt("FailAt", lockedFailAt);
-            tag.putInt("SanLoss", lockedSanLoss);
-            tag.putInt("HoldTicks", lockedHoldTicks);
-            tag.putIntArray("Rates", rates);
-            tag.putIntArray("Durations", durations);
-            tag.putLong("PaidHalfUnits", paidHalfUnits());
-        }
+        tag.putInt("BillingVersion", RitualSnapshot.BILLING_VERSION);
+        tag.putInt("RecipeVersion", RitualSnapshot.VERSION);
+        tag.putByteArray("Recipe", definition.executionJson().getBytes(StandardCharsets.UTF_8));
+        tag.putInt("SubTick", subTick);
+        if (commitPending) tag.putBoolean("CommitPending", true);
+        tag.putInt("FailAt", definition.failAtStage());
+        tag.putInt("SanLoss", definition.sanLoss());
+        tag.putInt("HoldTicks", definition.holdTicks());
+        tag.putIntArray("Rates", rates.clone());
+        tag.putIntArray("Durations", durations.clone());
+        tag.putLong("PaidHalfUnits", paidHalfUnits());
+        if (sustainPlan != null) tag.put("SustainPlan", sustainPlan.save());
         tag.putInt("Second", second);
         tag.putBoolean("StageFed", stageFed);
         tag.putInt("ConditionTimer", conditionTimer);
@@ -245,81 +235,105 @@ public final class RitualRun {
         return tag;
     }
 
-    /** 存档损坏时返回 null，核心按 IDLE 处理。 */
+    /** Rebuild from the saved definition only. The host retains the original Tag on any failure. */
     static RitualRun load(CompoundTag tag) {
-        ResourceLocation id = ResourceLocation.tryParse(tag.getString("Id"));
-        if (id == null || !tag.hasUUID("Initiator") || !Double.isFinite(tag.getDouble("Chance"))
-                || tag.getDouble("Chance") < 0 || tag.getDouble("Chance") > 1) return null;
-        RitualRun run = new RitualRun(id, tag.getUUID("Initiator"), tag.getBoolean("Succeeds"), tag.getDouble("Chance"), null);
-        if (tag.contains("BillingVersion")) {
-            if (tag.getInt("BillingVersion") != 1 || tag.getInt("RecipeVersion") != 1
-                    || !tag.contains("FailAt", net.minecraft.nbt.Tag.TAG_INT)
-                    || !tag.contains("SanLoss", net.minecraft.nbt.Tag.TAG_INT)
-                    || !tag.contains("HoldTicks", net.minecraft.nbt.Tag.TAG_INT)) return null;
-            run.lockedFailAt = tag.getInt("FailAt");
-            run.lockedSanLoss = tag.getInt("SanLoss");
-            run.lockedHoldTicks = tag.getInt("HoldTicks");
-            run.rates = tag.getIntArray("Rates");
-            run.durations = tag.getIntArray("Durations");
-            if (run.rates.length == 0 || run.rates.length != run.durations.length) return null;
-        }
+        RitualDefinition definition = RitualSnapshot.read(tag);
+        require(tag.hasUUID("Initiator"));
+        var run = new RitualRun(tag.getUUID("Initiator"), tag.getBoolean("Succeeds"), tag.getDouble("Chance"), definition);
         run.restored = true;
-        if (tag.contains("Manuscript")) {
-            run.manuscript = tag.getString("Manuscript");
-            if (!ManuscriptRites.ids().contains(run.manuscript) || !tag.contains("RiteState", 10) || run.rates == null) return null;
-            run.riteState = tag.getCompound("RiteState").copy();
-        }
-        if (tag.contains("Travel")) {
-            run.travel = RitualTravel.Quote.load(tag.getCompound("Travel"));
-            if (run.travel == null || run.rates == null) return null;
-        }
-        if (tag.contains("BoundPact")) {
-            run.boundPact = LifePact.Identity.load(tag.getCompound("BoundPact"));
-            if (run.boundPact == null || run.rates == null || run.travel != null) return null;
-        }
         run.stage = tag.getInt("Stage");
         run.second = tag.getInt("Second");
         run.stageFed = tag.getBoolean("StageFed");
-        if (tag.contains("Sustain")) {
-            run.sustain = RitualSustain.load(tag.getCompound("Sustain"));
-            if (run.sustain == null || run.rates == null || run.stage != run.rates.length
-                    || !run.succeeds() || run.stageFed || run.second >= run.sustain.duration()) return null;
+        run.subTick = tag.getInt("SubTick");
+        run.conditionTimer = tag.getInt("ConditionTimer");
+        run.weatherRevision = tag.getLong("WeatherRevision");
+        CompoundTag timers = tag.getCompound("Holds");
+        for (Hold reason : Hold.values()) {
+            if (timers.contains(reason.id())) run.holds.put(reason, timers.getInt(reason.id()));
         }
-        if (tag.hasUUID("DrainDonor")) {
-            run.drainDonor = tag.getUUID("DrainDonor");
-            run.drainedHp = tag.getFloat("DrainedHp");
-            run.restoredHp = tag.getFloat("RestoredHp");
-            if (run.rates == null || !Float.isFinite(run.drainedHp) || !Float.isFinite(run.restoredHp)
-                    || run.drainedHp < 0 || run.drainedHp > 10 || run.restoredHp < 0
-                    || run.restoredHp > run.drainedHp) return null;
+        Outcome primary = definition.outcomes().get(0);
+        if (primary instanceof Outcome.Manuscript rite) {
+            run.manuscript = rite.type();
+            run.riteState = tag.getCompound("RiteState").copy();
         }
-        if (tag.contains("ConfirmedWound")) {
+        if (RitualTravel.applies(definition)) {
+            run.travel = RitualTravel.Quote.load(tag.getCompound("Travel"));
+            require(run.travel != null && run.travel.validFor(primary, run.initiator));
+        }
+        if (primary instanceof Outcome.MutationFeather || RitualNetherTargets.hostilePact(primary)) {
+            run.boundPact = LifePact.Identity.load(tag.getCompound("BoundPact"));
+            require(run.boundPact != null && run.boundPact.ownerId().equals(run.initiator));
+        }
+        if (primary instanceof Outcome.BoundWound effect && tag.contains("ConfirmedWound")) {
             CompoundTag wound = tag.getCompound("ConfirmedWound");
             float planned = wound.getFloat("PlannedHp");
             float target = wound.getFloat("TargetHp");
             float actor = wound.getFloat("ActorHp");
-            if (run.boundPact == null || !Float.isFinite(planned) || !Float.isFinite(target)
-                    || !Float.isFinite(actor) || planned <= 0 || planned > 8
-                    || actor <= 0 || Math.min(planned, target) < actor) return null;
+            require(planned == effect.amountHalfHp() * 0.5f && Float.isFinite(target) && Float.isFinite(actor)
+                    && actor > 0 && Math.min(planned, target) >= actor);
             run.confirmedWound = new RitualBoundWound.Preview(planned, target, actor, true);
         }
-        if (run.stage < 0 || run.second < 0 || (run.sustain == null && run.second > 0 && !run.stageFed)) return null;
-        if (run.rates != null && (!tag.contains("PaidHalfUnits", net.minecraft.nbt.Tag.TAG_LONG)
-                || tag.getLong("PaidHalfUnits") != run.paidHalfUnits())) return null;
-        run.conditionTimer = Math.max(0, tag.getInt("ConditionTimer"));
-        run.weatherRevision = tag.getLong("WeatherRevision");
-        CompoundTag conversion = tag.getCompound("Conversion");
-        if (conversion.hasUUID("Identity") && conversion.contains("Pos", net.minecraft.nbt.Tag.TAG_LONG)) {
+        if (primary instanceof Outcome.LifeDrain drain) {
+            require(tag.hasUUID("DrainDonor"));
+            run.drainDonor = tag.getUUID("DrainDonor");
+            run.drainedHp = tag.getFloat("DrainedHp");
+            run.restoredHp = tag.getFloat("RestoredHp");
+            require(!run.drainDonor.equals(run.initiator) && Float.isFinite(run.drainedHp) && Float.isFinite(run.restoredHp)
+                    && run.drainedHp >= 0 && run.drainedHp <= drain.maxTotalHalfHp() * 0.5f
+                    && run.restoredHp >= 0 && run.restoredHp <= run.drainedHp);
+        }
+        if (primary instanceof Outcome.LifeEnergy) {
+            CompoundTag conversion = tag.getCompound("Conversion");
+            require(conversion.hasUUID("Identity"));
             run.conversionTarget = new RitualLifeConversion.Target(BlockPos.of(conversion.getLong("Pos")),
                     conversion.getUUID("Identity"));
-            double hp = conversion.getDouble("Hp");
-            run.conversionHp = Double.isFinite(hp) ? Math.max(0, hp) : 0;
-            run.conversionUnits = Math.max(0, conversion.getLong("Units"));
+            run.conversionHp = conversion.getDouble("Hp");
+            run.conversionUnits = conversion.getLong("Units");
+            require(Double.isFinite(run.conversionHp) && run.conversionHp >= 0 && run.conversionUnits >= 0);
         }
-        CompoundTag holdTag = tag.getCompound("Holds");
-        for (Hold reason : Hold.values()) {
-            if (holdTag.contains(reason.id())) run.holds.put(reason, Math.max(0, holdTag.getInt(reason.id())));
+        require(run.lockSchedule());
+        if (tag.contains("Sustain")) {
+            run.sustain = RitualSustain.load(tag.getCompound("Sustain"));
+            require(run.sustain != null && run.sustain.equals(run.sustainPlan));
         }
+        run.validateProgress(primary);
+        // Re-derive rates, durations, fees, offering edge and paid totals. No coercion of missing,
+        // extra or wrongly typed fields, even when the NBT getters would supply a plausible zero.
+        RitualSnapshot.verifyReceipt(tag, run.receipt());
         return run;
+    }
+
+    private void validateProgress(Outcome primary) {
+        require(Double.isFinite(chance) && chance >= 0 && chance <= definition.success().cap());
+        require(subTick >= 0 && subTick < 20 && conditionTimer >= 0
+                && conditionTimer < RitualRuntime.CONDITION_RECHECK_SECONDS);
+        require(weatherRevision >= 0 && (weatherRevision == 0 || primary instanceof Outcome.Weather));
+        require(stage >= 0 && second >= 0);
+        if (sustain == null) {
+            require(stage < durations.length && second < durations[stage] && stageFed == (second > 0));
+            require(succeeds || stage < definition.failAtStage()
+                    && (stage != definition.failAtStage() - 1 || !stageFed));
+        } else {
+            require(stage == durations.length && succeeds && !stageFed);
+            require(second < sustain.duration() || second == sustain.duration() && EnderRituals.GATE.equals(manuscript));
+        }
+        for (var timer : holds.entrySet()) {
+            Hold reason = timer.getKey();
+            require(timer.getValue() >= 0 && timer.getValue() < RitualRuntime.limitSeconds(definition, this, reason));
+            require(switch (reason) {
+                case NO_ENERGY, STRUCTURE -> true;
+                case CONDITION -> sustain == null;
+                case NO_OFFERING -> sustain == null && !stageFed;
+                case WEATHER -> primary instanceof Outcome.Weather;
+                case CONVERSION_ALTAR, CONVERSION_FULL, CONVERSION_DONOR -> conversionTarget != null;
+                case DRAIN_FULL -> drainDonor != null;
+                case DONOR_BUSY -> conversionTarget != null || drainDonor != null;
+                case DESTINATION -> EnderRituals.WARP.equals(manuscript) || EnderRituals.GATE.equals(manuscript);
+            });
+        }
+    }
+
+    private static void require(boolean valid) {
+        if (!valid) throw new RitualSnapshot.Invalid("invalid_ledger");
     }
 }

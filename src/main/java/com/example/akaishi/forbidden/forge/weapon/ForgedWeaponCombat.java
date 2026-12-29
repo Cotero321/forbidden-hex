@@ -1,11 +1,11 @@
 package com.example.akaishi.forbidden.forge.weapon;
 
-import com.example.akaishi.forbidden.action.core.ActionBuiltins;
-import com.example.akaishi.forbidden.action.core.ActionSpec;
 import com.example.akaishi.forbidden.action.net.ActionNetwork;
-import com.example.akaishi.forbidden.sound.AkaishiForbiddenSounds;
+import com.example.akaishi.forbidden.action.net.ActionNetwork.MainHandSnapshot;
+import com.example.akaishi.forbidden.sound.composer.EntityCombatAudioComposer;
+import com.example.akaishi.forbidden.sound.composer.ModSoundRouter;
+import com.example.akaishi.forbidden.weapon.ForgedWeaponActions;
 import com.example.akaishi.forbidden.weapon.ForgedWeaponItem;
-import com.example.akaishi.forbidden.weapon.WeaponForgeAssembly;
 import com.example.akaishi.forbidden.weapon.WeaponStats;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import net.minecraft.server.level.ServerPlayer;
@@ -29,10 +29,11 @@ import net.minecraftforge.fml.common.Mod;
 import java.util.IdentityHashMap;
 import java.util.Map;
 
+import static com.example.akaishi.forbidden.weapon.ForgedWeaponItem.REPAIR_CREDIT;
+
 @Mod.EventBusSubscriber(modid = "forbidden_hex")
 public final class ForgedWeaponCombat {
-    private static final String REPAIR_CREDIT = "WeaponRepairCredit";
-    private record Swing(Entity target, ItemStack stack, boolean sprinting) {}
+    private record Swing(Entity target, ItemStack stack, boolean sprinting, MainHandSnapshot hand) {}
     private record Wear(LivingEntity target, ItemStack stack, double avoid, double repair) {}
     private static final Map<ServerPlayer, Swing> SWINGS = new IdentityHashMap<>();
     private static final Map<ServerPlayer, Wear> WEAR = new IdentityHashMap<>();
@@ -73,7 +74,7 @@ public final class ForgedWeaponCombat {
         SWINGS.remove(player);
         ItemStack stack = player.getMainHandItem();
         if (stack.getItem() instanceof ForgedWeaponItem) {
-            SWINGS.put(player, new Swing(event.getTarget(), stack, player.isSprinting()));
+            SWINGS.put(player, new Swing(event.getTarget(), stack, player.isSprinting(), new MainHandSnapshot(player)));
         }
     }
 
@@ -101,11 +102,14 @@ public final class ForgedWeaponCombat {
         WeaponStats stats = weapon.stats(stack);
         if (stats.durability() <= 1) return hurt.call(target, source, damage);
 
+        ForgedWeaponActions.Binding binding = weapon.recipe().binding();
+        MainHandSnapshot hand = swing != null ? swing.hand() : new MainHandSnapshot(player);
+        var level = player.serverLevel();
         boolean full = attackStrength == 1F;
         boolean realSwing = swing != null && (swing.target == target || swing.target == victim)
                 && swing.stack == stack && !(player instanceof FakePlayer);
         boolean charged = realSwing && full;
-        boolean hammer = full && weapon.recipe() == WeaponForgeAssembly.WARHAMMER && !victim.isDamageSourceBlocked(source);
+        boolean hammer = full && binding.heavyStrike() && !victim.isDamageSourceBlocked(source);
         boolean shieldUser = victim.isUsingItem() && victim.getUseItem().canPerformAction(ToolActions.SHIELD_BLOCK);
         double bonus = charged ? stats.conditionalDamage(swing.sprinting,
                 stats.trait("迎击") > 0 && WeaponApproach.approached(victim, player),
@@ -130,28 +134,17 @@ public final class ForgedWeaponCombat {
                 victim.knockback(impact, Mth.sin(yaw), -Mth.cos(yaw));
                 if (victim instanceof ServerPlayer && !before.equals(victim.getDeltaMovement())) victim.hurtMarked = true;
             }
-            if (hammer) {
-                com.example.akaishi.forbidden.sound.composer.ModSoundRouter.broadcast(player.serverLevel(),
-                        com.example.akaishi.forbidden.sound.composer.EntityCombatAudioComposer.playerWeaponImpact(
-                                AkaishiForbiddenSounds.WEAPON_FORGED_WARHAMMER_SLAM.get(), victim.position(), 0.78F, 1.0F, true));
-            } else if (charged && weapon.recipe() == WeaponForgeAssembly.SWORD) {
-                com.example.akaishi.forbidden.sound.composer.ModSoundRouter.broadcast(player.serverLevel(),
-                        com.example.akaishi.forbidden.sound.composer.EntityCombatAudioComposer.playerWeaponImpact(
-                                AkaishiForbiddenSounds.WEAPON_FORGED_SWORD_SLASH.get(), victim.position(), 0.68F, 1.0F, false));
-            } else if (charged && weapon.recipe() == WeaponForgeAssembly.SPEAR) {
-                com.example.akaishi.forbidden.sound.composer.ModSoundRouter.broadcast(player.serverLevel(),
-                        com.example.akaishi.forbidden.sound.composer.EntityCombatAudioComposer.playerWeaponImpact(
-                                AkaishiForbiddenSounds.WEAPON_FORGED_SPEAR_THRUST.get(), victim.position(), 0.70F, 1.0F, false));
-            }
-            ActionSpec hitSpec = switch (weapon.recipe()) {
-                case SWORD -> ActionBuiltins.FORGED_SWORD_SLASH;
-                case SPEAR -> ActionBuiltins.FORGED_SPEAR_THRUST;
-                case WARHAMMER -> ActionBuiltins.FORGED_WARHAMMER_SLAM;
-            };
-            ActionNetwork.playerController(player).tryStart(
-                    hitSpec, player.serverLevel().getGameTime(), 1.0, hammer ? 1 : 0);
             if (realSwing) WEAR.put(player, new Wear(victim, stack, stats.trait("护刃") / 100,
                     charged ? stats.repairFraction() : 0));
+            if (binding.heavyStrike() ? hammer : charged) {
+                ModSoundRouter.broadcast(player.serverLevel(), EntityCombatAudioComposer.playerWeaponImpact(
+                        binding.impactSound().get(), victim.position(), binding.volume(), 1.0F, hammer));
+            }
+            // 命中已结算。回调中换装或动作被压制时不入缓冲、不重试，也不影响 hurtEnemy 的耐久处理。
+            if (player.isAlive() && player.serverLevel() == level && hand.matches(player)) {
+                ActionNetwork.playerController(player).tryStart(
+                        binding.spec(), level.getGameTime(), 1.0, hammer ? ForgedWeaponActions.HEAVY_VARIANT : 0);
+            }
         }
         return accepted;
     }

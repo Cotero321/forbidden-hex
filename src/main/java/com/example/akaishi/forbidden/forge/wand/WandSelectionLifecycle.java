@@ -5,7 +5,6 @@ import com.example.akaishi.forbidden.wand.WandSelectionService;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
-import net.minecraftforge.event.server.ServerStoppedEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraft.world.entity.player.Player;
@@ -35,9 +34,5 @@ public final class WandSelectionLifecycle {
 
     @SubscribeEvent public static void tick(TickEvent.ServerTickEvent event) {
         if (event.phase == TickEvent.Phase.END) WandSelectionService.expire();
-    }
-
-    @SubscribeEvent public static void stopped(ServerStoppedEvent event) {
-        WandSelectionService.clearAll();
     }
 }

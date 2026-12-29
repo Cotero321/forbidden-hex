@@ -1,11 +1,11 @@
 package com.example.akaishi.forbidden.magic;
 
 import com.example.akaishi.forbidden.armor.ArmorTraitRuntime;
+import com.example.akaishi.forbidden.engine.LevelTasks;
 import com.example.akaishi.forbidden.magic.cast.MagicCarrierHook;
 import com.example.akaishi.forbidden.magic.cast.MagicPayHooks;
 import com.example.akaishi.forbidden.magic.table.MagicSource;
 
-import dev.architectury.event.events.common.TickEvent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
@@ -41,7 +41,7 @@ public final class MagicPoolRegen {
 
     /** 注册到服务端节拍（由 {@code AkaishiForbiddenMod.init} 调用） */
     public static void register() {
-        TickEvent.SERVER_LEVEL_POST.register(MagicPoolRegen::serverTick);
+        LevelTasks.register("magic.pool_regen", MagicPoolRegen::serverTick);
     }
 
     /** 每维度每 tick 调用；仅在 5 秒边界推进 */

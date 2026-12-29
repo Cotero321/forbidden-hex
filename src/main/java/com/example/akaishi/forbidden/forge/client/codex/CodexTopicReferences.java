@@ -1,6 +1,7 @@
 package com.example.akaishi.forbidden.forge.client.codex;
 
 import com.example.akaishi.forbidden.codex.CodexTopics;
+import com.example.akaishi.forbidden.codex.RitualDiagramBindings;
 import com.example.akaishi.forbidden.alchemy.AlchemyRecipe;
 import com.example.akaishi.forbidden.ForbiddenItemTags;
 import net.minecraft.client.Minecraft;
@@ -22,6 +23,10 @@ final class CodexTopicReferences {
 
     static ResourceLocation owner(ResourceLocation original, CodexGuideReferences.Key key) {
         if (key == null) return original;
+        if (key.kind() == CodexGuideReferences.Kind.RITUAL) {
+            var binding = RitualDiagramBindings.forRitual(key.id());
+            return binding == null ? original : binding.chapter();
+        }
         String parent = CodexTopics.source(original.getPath());
         for (var child : CodexTopics.children(CodexGuideReferences.id(parent))) {
             if (CodexGuideText.stages(child.id()).stream().flatMap(java.util.List::stream)

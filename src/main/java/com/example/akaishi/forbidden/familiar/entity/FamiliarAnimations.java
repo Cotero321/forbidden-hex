@@ -52,8 +52,9 @@ public final class FamiliarAnimations {
     }
 
     public static void registerActionSpecs() {
-        ActionRegistry.register(SPEC_ATTACK);
-        ActionRegistry.register(SPEC_CAST);
+        String source = FamiliarAnimations.class.getName();
+        ActionRegistry.register(source, SPEC_ATTACK);
+        ActionRegistry.register(source, SPEC_CAST);
     }
 
     /** 为指定使魔模板注册已烘焙的额外动作 clip（如 wolf/dragon 的 attack/cast）。 */

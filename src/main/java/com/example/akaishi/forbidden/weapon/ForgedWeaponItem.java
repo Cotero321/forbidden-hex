@@ -38,6 +38,7 @@ import java.util.Locale;
 /** Physical melee equipment. The sealed components are shared by repair, tint and combat. */
 public final class ForgedWeaponItem extends Item {
     public static final String DATA = "ForgedWeapon";
+    public static final String REPAIR_CREDIT = "WeaponRepairCredit";
     public static final String DATA_VERSION = "Version";
     public static final String TYPE = "Type";
     public static final String COMPONENTS = "Components";
@@ -58,6 +59,14 @@ public final class ForgedWeaponItem extends Item {
     }
 
     public WeaponForgeAssembly recipe() { return recipe; }
+
+    /** applyWear 写入的是不足一点耐久的 double 余量。同名的其他结构仍参与装备比较。 */
+    public static boolean validRepairCredit(@Nullable CompoundTag tag) {
+        if (tag == null || !tag.contains(REPAIR_CREDIT)) return true;
+        if (!tag.contains(REPAIR_CREDIT, Tag.TAG_DOUBLE)) return false;
+        double credit = tag.getDouble(REPAIR_CREDIT);
+        return credit >= 0 && credit < 1;
+    }
 
     /**
      * Public assembly factory. One canonical source stack per requirement, in requirement order.
@@ -183,12 +192,12 @@ public final class ForgedWeaponItem extends Item {
     @Override
     public boolean canPerformAction(ItemStack stack, ToolAction action) {
         // Forge 1.20.1 Player.attack checks this hook, rather than instanceof SwordItem.
-        return recipe == WeaponForgeAssembly.SWORD && action == ToolActions.SWORD_SWEEP;
+        return recipe.technique() == WeaponForgeAssembly.Technique.SWEEP && action == ToolActions.SWORD_SWEEP;
     }
 
     @Override
     public boolean canApplyAtEnchantingTable(ItemStack stack, Enchantment enchantment) {
-        if (enchantment == Enchantments.SWEEPING_EDGE) return recipe == WeaponForgeAssembly.SWORD;
+        if (enchantment == Enchantments.SWEEPING_EDGE) return recipe.technique() == WeaponForgeAssembly.Technique.SWEEP;
         return enchantment.category == EnchantmentCategory.WEAPON || super.canApplyAtEnchantingTable(stack, enchantment);
     }
 
@@ -253,13 +262,13 @@ public final class ForgedWeaponItem extends Item {
                 tooltip.add(Component.translatable("tooltip.forbidden_hex.forged_weapon.trait_limits",
                         limits.get("conditionalDamagePct").getAsInt(), limits.get("maintenancePct").getAsInt())
                         .withStyle(ChatFormatting.GRAY));
-                if (recipe == WeaponForgeAssembly.WARHAMMER) {
+                if (recipe.binding().heavyStrike()) {
                     tooltip.add(Component.translatable("tooltip.forbidden_hex.forged_weapon.impact_limit",
                             limits.get("hammerImpact").getAsDouble()).withStyle(ChatFormatting.GRAY));
                 }
             }
         }
-        String technique = recipe == WeaponForgeAssembly.WARHAMMER
+        String technique = recipe.binding().heavyStrike()
                 ? "tooltip.forbidden_hex.forged_weapon.heavy_strike" : "tooltip.forbidden_hex.forged_weapon.no_technique";
         tooltip.add(Component.translatable(technique).withStyle(ChatFormatting.DARK_GRAY));
     }

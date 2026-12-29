@@ -21,7 +21,8 @@ public final class RitualPactTarget {
     static Credential read(ServerLevel level, BlockPos core, @Nullable LifePact.Identity lockedIdentity) {
         var pacts = RitualRuntime.pedestals(level, core).stream()
                 .filter(pedestal -> LifePact.isPact(pedestal.offering())).toList();
-        if (pacts.size() != 1) return new Credential(null, RitualRuntime.msg("travel_pact_conflict"));
+        // The detailed travel conflict names two recipes. Only the permission-filtered layout check may show it.
+        if (pacts.size() != 1) return new Credential(null, RitualRuntime.msg("travel_changed"));
         LifePact.ReadResult read = LifePact.read(pacts.get(0).offering());
         if (read.status() != LifePact.Status.OK) return new Credential(null, read.status().message());
         if (lockedIdentity != null && !lockedIdentity.equals(read.identity())) {

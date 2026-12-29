@@ -16,6 +16,7 @@ import org.lwjgl.opengl.GL11;
 import com.example.akaishi.forbidden.visual.api.client.ClientVisualBudget;
 import com.example.akaishi.forbidden.visual.api.client.effect.VisualEffectPlayer;
 import com.example.akaishi.forbidden.visual.api.client.particle.GlowMoteParticle;
+import com.example.akaishi.forbidden.visual.api.client.particle.ParticleGraphBatch;
 import com.example.akaishi.forbidden.visual.api.client.render.PostComposite;
 import com.example.akaishi.forbidden.visual.api.client.render.VisualSigilRenderer;
 import com.example.akaishi.forbidden.visual.api.client.render.VisualMaterials;
@@ -72,6 +73,7 @@ public final class RitualClientFx implements RitualFxHooks.Client {
 
     private static final MultiBufferSource.BufferSource BUFFER = MultiBufferSource.immediate(new BufferBuilder(4096));
     private static final List<Particle> GLOW = new ArrayList<>();
+    private static final ParticleGraphBatch.EyeBasis GLOW_EYE_BASIS = new ParticleGraphBatch.EyeBasis();
     private static GlowMoteParticle.Provider glowProvider;
     private static ClientLevel glowLevel;
     private static final RandomSource RANDOM = RandomSource.create();
@@ -752,14 +754,23 @@ public final class RitualClientFx implements RitualFxHooks.Client {
 
     private static void renderGlow(VisualRenderGraph.PassContext<VisualPipelineFrame> pass,
                                    PoseStack pose, Camera camera, float partialTick) {
-        GeometryPass.tryEffect(pass, VisualMaterials.GLOW,
-                net.minecraft.client.renderer.texture.TextureAtlas.LOCATION_PARTICLES, Map.of(), false,
-                out -> {
-                    var viewPose = pose.last().pose();
-                    for (Particle particle : GLOW) {
-                        if (particle instanceof GlowMoteParticle mote) mote.emit(out, viewPose, camera, partialTick);
-                    }
-                });
+        GLOW_EYE_BASIS.setup(pose.last().pose(), camera, pass.frame().frustum());
+        int total = GLOW.size();
+        int batchCap = ParticleGraphBatch.MAX_PARTICLES;
+        for (int start = 0; start < total; start += batchCap) {
+            final int from = start;
+            final int to = Math.min(total, start + batchCap);
+            GeometryPass.tryEffect(pass, VisualMaterials.GLOW,
+                    net.minecraft.client.renderer.texture.TextureAtlas.LOCATION_PARTICLES, Map.of(), false,
+                    out -> {
+                        for (int i = from; i < to; i++) {
+                            Particle particle = GLOW.get(i);
+                            if (particle instanceof GlowMoteParticle mote) {
+                                mote.emitEyeBillboard(out, GLOW_EYE_BASIS, partialTick);
+                            }
+                        }
+                    });
+        }
     }
 
     /** 卡住：法阵环停转，alpha 1 Hz 在 0.25–0.45 间闪烁，颜色按原因（同预览 holdRing）。 */

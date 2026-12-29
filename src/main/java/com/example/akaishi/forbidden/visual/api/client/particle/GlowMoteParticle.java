@@ -1,5 +1,7 @@
 package com.example.akaishi.forbidden.visual.api.client.particle;
 
+import com.example.akaishi.forbidden.visual.api.client.pipeline.GeometryPass;
+import com.example.akaishi.forbidden.visual.api.client.pipeline.VisualCulling;
 import com.example.akaishi.forbidden.visual.api.particle.GlowMoteOptions;
 import net.minecraft.client.Camera;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -11,8 +13,6 @@ import net.minecraft.client.particle.TextureSheetParticle;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.util.Mth;
 import org.joml.Matrix4f;
-import org.joml.Quaternionf;
-import org.joml.Vector3f;
 
 /**
  * Additive glow mote (client). Drawn only through the Forbidden Hex geometry stream with {@code SRC_ALPHA, ONE}
@@ -27,7 +27,7 @@ import org.joml.Vector3f;
  * <p>Register with {@code event.registerSpriteSet(type, sprites -> new GlowMoteParticle.Provider(sprites, count))},
  * where {@code count} is the number of textures in the particle definition JSON.
  */
-public final class GlowMoteParticle extends TextureSheetParticle {
+public final class GlowMoteParticle extends TextureSheetParticle implements ParticleGraphBatch.Emitter {
     private static final float FADE_IN = 0.15f;
     private static final float FADE_OUT_POWER = 1.6f;
     private static final float SHRINK_TO = 0.55f;
@@ -74,6 +74,12 @@ public final class GlowMoteParticle extends TextureSheetParticle {
     }
 
     @Override
+    public void render(com.mojang.blaze3d.vertex.VertexConsumer consumer, Camera camera, float partialTick) {
+        // ParticleRenderType.CUSTOM leaves BufferBuilder unstarted; route network/engine motes into additive graph batch.
+        ParticleGraphBatch.enqueueAdditive(this);
+    }
+
+    @Override
     public int getLightColor(float partialTick) {
         return 0xF000F0;
     }
@@ -86,25 +92,26 @@ public final class GlowMoteParticle extends TextureSheetParticle {
     }
 
     /** Emits the same camera-facing atlas quad into the Forbidden Hex geometry stream. */
-    public void emit(com.example.akaishi.forbidden.visual.api.client.pipeline.GeometryPass.Writer out,
-                     Matrix4f viewPose, Camera camera, float partialTick) {
+    @Override
+    public void emit(GeometryPass.Writer out, Matrix4f viewPose, Camera camera, float partialTick) {
+        ParticleGraphBatch.EyeBasis basis = new ParticleGraphBatch.EyeBasis();
+        basis.setup(viewPose, camera, null);
+        emitEyeBillboard(out, basis, partialTick);
+    }
+
+    @Override
+    public void emitEyeBillboard(GeometryPass.Writer out, ParticleGraphBatch.EyeBasis basis, float partialTick) {
+        float half = this.getQuadSize(partialTick) * 0.5f;
+        double wx = Mth.lerp(partialTick, this.xo, this.x);
+        double wy = Mth.lerp(partialTick, this.yo, this.y);
+        double wz = Mth.lerp(partialTick, this.zo, this.z);
+        if (!VisualCulling.isSphereVisible(basis.frustum(), wx, wy, wz, half * 1.5, 0.25)) {
+            return;
+        }
         this.applyIntensity(partialTick);
-        float size = this.getQuadSize(partialTick) * 0.5f;
-        double x = Mth.lerp(partialTick, this.xo, this.x) - camera.getPosition().x;
-        double y = Mth.lerp(partialTick, this.yo, this.y) - camera.getPosition().y;
-        double z = Mth.lerp(partialTick, this.zo, this.z) - camera.getPosition().z;
-        Quaternionf rotation = camera.rotation();
-        Vector3f center = new Vector3f((float) x, (float) y, (float) z);
-        Vector3f[] corners = {
-                new Vector3f(-size, -size, 0f), new Vector3f(-size, size, 0f),
-                new Vector3f(size, size, 0f), new Vector3f(size, -size, 0f)
-        };
-        for (Vector3f corner : corners) corner.rotate(rotation).add(center);
-        float u0 = this.getU0(), u1 = this.getU1(), v0 = this.getV0(), v1 = this.getV1();
-        out.vertex(viewPose, corners[0].x, corners[0].y, corners[0].z, u0, v1, rCol, gCol, bCol, alpha);
-        out.vertex(viewPose, corners[1].x, corners[1].y, corners[1].z, u0, v0, rCol, gCol, bCol, alpha);
-        out.vertex(viewPose, corners[2].x, corners[2].y, corners[2].z, u1, v0, rCol, gCol, bCol, alpha);
-        out.vertex(viewPose, corners[3].x, corners[3].y, corners[3].z, u1, v1, rCol, gCol, bCol, alpha);
+        basis.writeQuad(out, wx, wy, wz, half, half, 0f,
+                this.getU0(), this.getV0(), this.getU1(), this.getV1(),
+                rCol, gCol, bCol, alpha);
     }
 
     private void applyIntensity(float partialTick) {

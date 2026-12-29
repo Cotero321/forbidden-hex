@@ -5,6 +5,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
@@ -20,15 +21,17 @@ import java.util.List;
  * 仪式核心的方块实体。保存结构判定出的稳固物摘要（16 个槽位的种类序号，空为 -1），
  * 成功率计算只读这份摘要，不临时扫描世界。加载时把自己登记到结构跟踪器。
  *
- * <p>正在进行的仪式保存在 {@link RitualRun} 里；为 null 即 IDLE，ticker 直接返回，不做任何工作。
+ * <p>正在进行的仪式保存在 {@link RitualRun} 里。无法恢复的原始记录单独保留，不参与推进，也不允许覆盖。
  *
  * <p>核心兼作中心基座（docs/ritual-runtime-flow.md v3）：放 1 件中心物品，用来识别仪式。
- * 旧存档里的 {@code Selected}（v2 潜行切换选择）读档时忽略。
  */
 public final class RitualCoreBlockEntity extends BlockEntity {
     private int[] summary = empty();
     @Nullable
     private RitualRun run;
+    @Nullable
+    private Tag retainedRun;
+    private String suspensionReason;
     /** 中心物品（最多 1 件）。 */
     private ItemStack center = ItemStack.EMPTY;
 
@@ -62,10 +65,41 @@ public final class RitualCoreBlockEntity extends BlockEntity {
         return run;
     }
 
+    public boolean suspended() {
+        return retainedRun != null && run == null;
+    }
+
+    @Nullable
+    public String suspensionReason() {
+        return suspensionReason;
+    }
+
+    Component suspensionMessage() {
+        return Component.translatableWithFallback("ritual.forbidden_hex.run.suspended",
+                "Ritual paused. Original record kept (%s).", suspensionReason);
+    }
+
+    private void retain(Tag original, String reason) {
+        retainedRun = original.copy();
+        suspensionReason = reason;
+        run = null;
+        woundConfirmation = null;
+        com.mojang.logging.LogUtils.getLogger().warn("Suspended ritual at {} ({}); retaining original Run",
+                worldPosition, reason);
+    }
+
+    void suspendRun(String reason) {
+        if (run == null) return;
+        retain(run.save(), reason);
+        setChanged();
+        syncFx(false, false, 0, null, 0);
+    }
+
     RitualNetherTargets.Confirmation woundConfirmation;
 
     void setRun(@Nullable RitualRun value) {
         woundConfirmation = null;
+        if (suspended()) return;
         run = value;
         setChanged();
         if (value == null) syncFx(false, false, 0, null, 0); // 成功 / 失败 / 中止都经过这里
@@ -197,7 +231,7 @@ public final class RitualCoreBlockEntity extends BlockEntity {
 
     /** 放上 1 件中心物品；已有物品或在客户端时拒绝。 */
     public boolean putCenter(ItemStack stack) {
-        if (level == null || level.isClientSide || !center.isEmpty() || stack.isEmpty()) return false;
+        if (level == null || level.isClientSide || suspended() || run != null || !center.isEmpty() || stack.isEmpty()) return false;
         center = stack.copyWithCount(1);
         changed();
         return true;
@@ -205,6 +239,11 @@ public final class RitualCoreBlockEntity extends BlockEntity {
 
     /** 取下中心物品（成功时由运行时消耗，取回或掉落由调用方处理）。 */
     public ItemStack takeCenter() {
+        return suspended() ? ItemStack.EMPTY : removeCenter();
+    }
+
+    /** 拆除核心时仍按原规则掉落中心物品，不结算已暂停的账本。 */
+    ItemStack removeCenter() {
         if (center.isEmpty()) return ItemStack.EMPTY;
         ItemStack taken = center;
         center = ItemStack.EMPTY;
@@ -224,7 +263,9 @@ public final class RitualCoreBlockEntity extends BlockEntity {
     @Override
     public void onLoad() {
         super.onLoad();
-        if (level instanceof ServerLevel server) RitualStructureTracker.add(server, worldPosition);
+        if (level instanceof ServerLevel server) {
+            RitualStructureTracker.add(server, worldPosition);
+        }
     }
 
     @Override
@@ -237,7 +278,8 @@ public final class RitualCoreBlockEntity extends BlockEntity {
     protected void saveAdditional(CompoundTag tag) {
         super.saveAdditional(tag);
         tag.putIntArray("Stabilizers", summary);
-        if (run != null) tag.put("Run", run.save());
+        if (retainedRun != null) tag.put("Run", retainedRun.copy());
+        else if (run != null) tag.put("Run", run.save());
         if (!center.isEmpty()) tag.put("Center", center.save(new CompoundTag()));
     }
 
@@ -252,12 +294,35 @@ public final class RitualCoreBlockEntity extends BlockEntity {
         }
         summary = loaded;
         woundConfirmation = null;
-        run = tag.contains("Run") ? RitualRun.load(tag.getCompound("Run")) : null;
-        if (tag.contains("Run") && run == null) {
-            com.mojang.logging.LogUtils.getLogger().warn("Discarding malformed ritual ledger at {}", worldPosition);
-        }
         center = tag.contains("Center") ? ItemStack.of(tag.getCompound("Center")) : ItemStack.EMPTY;
         if (!center.isEmpty()) center.setCount(1);
+        run = null;
+        retainedRun = null;
+        suspensionReason = null;
+        Tag savedRun = tag.get("Run");
+        if (savedRun == null) return;
+        if (!(savedRun instanceof CompoundTag ledger)) {
+            retain(savedRun, "invalid_ledger");
+            return;
+        }
+        try {
+            RitualRun restored = RitualRun.load(ledger);
+            // Sustained fields already consumed the centre on success. Never demand or consume it twice.
+            if (restored.sustain == null ? !RitualRuntime.centerMatches(this, restored.definition) : hasCenter()) {
+                retain(savedRun, "center_mismatch");
+                return;
+            }
+            if (restored.travel != null && !restored.travel.validPrice(restored.definition.outcomes().get(0), worldPosition)) {
+                retain(savedRun, "invalid_quote");
+                return;
+            }
+            run = restored;
+        } catch (RitualSnapshot.Invalid invalid) {
+            retain(savedRun, invalid.reason);
+        } catch (RuntimeException malformed) {
+            retain(savedRun, "invalid_ledger");
+            com.mojang.logging.LogUtils.getLogger().warn("Could not decode ritual at {}", worldPosition, malformed);
+        }
     }
 
     /**

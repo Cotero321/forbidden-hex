@@ -46,8 +46,13 @@ public final class PostCompositeDispatcher {
     private static PostCompositeLayer.Frame pendingWorld;
     private static LayerRenderState activeState;
     private static int scopeDepth;
+    private static long viewId;
 
     private PostCompositeDispatcher() { }
+
+    public static long currentViewId() {
+        return viewId;
+    }
 
     static LayerRenderState activeLayerState() {
         return activeState;
@@ -147,6 +152,7 @@ public final class PostCompositeDispatcher {
     }
 
     private static void resetView() {
+        viewId++;
         worldSubmitted = false;
         compositeSubmitted = false;
         pendingWorld = null;

@@ -4,6 +4,7 @@ import com.mojang.logging.LogUtils;
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.example.akaishi.forbidden.forge.client.visual.MinecraftTransientTarget;
 import com.example.akaishi.forbidden.visual.api.client.render.PostComposite;
+import com.example.akaishi.forbidden.visual.internal.client.FrameSnapshotPool;
 import com.example.akaishi.forbidden.visual.internal.client.RenderGraphPassExecutor;
 import com.example.akaishi.forbidden.visual.internal.client.VisualPipelineShaders;
 import net.minecraft.resources.ResourceLocation;
@@ -104,6 +105,7 @@ public final class VisualPipeline {
             if (RELOAD_PENDING.getAndSet(false)) {
                 validatedColorTexture = validatedColorWidth = validatedColorHeight = 0;
                 GeometryPass.release();
+                FrameSnapshotPool.requestSharedReload();
                 POOLS.values().forEach(TransientTexturePool::requestReload);
             }
             try {
@@ -147,6 +149,7 @@ public final class VisualPipeline {
     /** Requests resource recreation after reload. Allocation and release remain on the render thread. */
     public static void onResourceReload() {
         RELOAD_PENDING.set(true);
+        FrameSnapshotPool.requestSharedReload();
         REPORTED_FAILURES.clear();
     }
 
@@ -162,6 +165,7 @@ public final class VisualPipeline {
         Runnable release = () -> {
             validatedColorTexture = validatedColorWidth = validatedColorHeight = 0;
             GeometryPass.release();
+            FrameSnapshotPool.releaseShared();
             var pools = java.util.List.copyOf(POOLS.values());
             POOLS.clear();
             for (TransientTexturePool<MinecraftTransientTarget> pool : pools) {

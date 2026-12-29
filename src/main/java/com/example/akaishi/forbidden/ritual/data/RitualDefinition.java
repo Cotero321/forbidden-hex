@@ -1,18 +1,21 @@
 package com.example.akaishi.forbidden.ritual.data;
 
+import com.example.akaishi.forbidden.codex.CodexUnlocks;
 import com.example.akaishi.forbidden.ritual.RitualCategory;
 import com.example.akaishi.forbidden.ritual.RitualStabilizerKind;
 import com.example.akaishi.forbidden.ritual.RitualTrait;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.player.Player;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.TreeMap;
 
 /**
  * 一个仪式的数据定义（数据包 JSON 解析后的不可变结果），格式见 docs/ritual-runtime-flow.md §7。
- * 这里只存数据，不含运行逻辑；成功率计算、阶段推进和产出处理器都在后续实现。
+ * executionJson 是校验时冻结的同一份配方，包含文件 ID 和解析出的传送策略。
  *
  * @param centerItem  放在核心（兼中心基座）上的中心物品，参与识别仪式（v3）
  * @param unlockKey   解锁用的秘典节点，可为 null（首批测试仪式不挂节点）
@@ -29,7 +32,13 @@ public record RitualDefinition(
         int failAtStage,
         int holdTicks,
         int sanLoss,
-        List<Outcome> outcomes) {
+        List<Outcome> outcomes,
+        String executionJson) {
+
+    /** The effective recipe owns the unlock, including shared and non-matching research keys. */
+    public boolean unlockedBy(Player player) {
+        return unlockKey == null || CodexUnlocks.hasUnlocked(player, unlockKey);
+    }
 
     /** 全部阶段的总源能（点，不是半点；调用 SourceEnergyNetwork.request 时要 ×2）。 */
     public int totalEnergy() {
@@ -108,6 +117,14 @@ public record RitualDefinition(
 
         /** offset 相对核心，{x, y, z}。 */
         record Block(ResourceLocation id, int[] offset) implements Offering {
+            public Block {
+                offset = offset.clone();
+            }
+
+            @Override
+            public int[] offset() {
+                return offset.clone();
+            }
         }
 
         record Entity(ResourceLocation id, int count) implements Offering {
@@ -127,8 +144,13 @@ public record RitualDefinition(
                          int retries, boolean ignite) implements Outcome {
         }
 
-        /** targets 为 "initiator" 或 "within_blocks"（后者包含发起者，radius 为格数）。 */
-        record Teleport(String destination, String targets, int radius) implements Outcome {
+        /** FIXED 按阶段收取固定费用。DISTANCE 用水平距离报价并锁定安全落点。 */
+        enum TravelPolicy { FIXED, DISTANCE }
+
+        record Teleport(String destination, String targets, int radius, TravelPolicy policy) implements Outcome {
+            public Teleport {
+                Objects.requireNonNull(policy, "policy");
+            }
         }
 
         record Recall() implements Outcome {

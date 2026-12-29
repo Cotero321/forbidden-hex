@@ -1,8 +1,8 @@
 package com.example.akaishi.forbidden.magic.projectile;
 
 import com.example.akaishi.forbidden.api.magic.exec.MagicDeliveryAction;
+import com.example.akaishi.forbidden.engine.LevelTasks;
 
-import dev.architectury.event.events.common.TickEvent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
@@ -45,7 +45,7 @@ public final class SpellProjectiles {
 
     /** 注册兜底清理（由 {@code MagicExecBuiltins} 调用） */
     public static void register() {
-        TickEvent.SERVER_LEVEL_POST.register(SpellProjectiles::serverTick);
+        LevelTasks.register("magic.projectiles", SpellProjectiles::serverTick);
     }
 
     /** 发射时登记：把"命中后要执行的闭包"与弹体绑起来 */

@@ -1,0 +1,56 @@
+{
+  "schema_version": 1,
+  "entries": [
+    {
+      "id": "sword",
+      "head": "straight_blade",
+      "head_count": 1,
+      "grip": "short_grip",
+      "grip_count": 1,
+      "fastener": "metal_fastener",
+      "fastener_count": 1,
+      "wrap": "lining",
+      "wrap_count": 1,
+      "thread": "stitch_bundle",
+      "thread_count": 1,
+      "action": "SLASH",
+      "technique": "SWEEP",
+      "impact_sound": "forbidden_hex:weapon.forged.sword_slash",
+      "volume": 0.68
+    },
+    {
+      "id": "spear",
+      "head": "spearhead",
+      "head_count": 1,
+      "grip": "long_haft",
+      "grip_count": 1,
+      "fastener": "metal_fastener",
+      "fastener_count": 1,
+      "wrap": "lining",
+      "wrap_count": 1,
+      "thread": "stitch_bundle",
+      "thread_count": 2,
+      "action": "THRUST",
+      "technique": "STANDARD",
+      "impact_sound": "forbidden_hex:weapon.forged.spear_thrust",
+      "volume": 0.7
+    },
+    {
+      "id": "warhammer",
+      "head": "hammer_head",
+      "head_count": 1,
+      "grip": "long_haft",
+      "grip_count": 1,
+      "fastener": "metal_fastener",
+      "fastener_count": 2,
+      "wrap": "lining",
+      "wrap_count": 2,
+      "thread": "stitch_bundle",
+      "thread_count": 2,
+      "action": "SLAM",
+      "technique": "HEAVY_STRIKE",
+      "impact_sound": "forbidden_hex:weapon.forged.warhammer_slam",
+      "volume": 0.78
+    }
+  ]
+}

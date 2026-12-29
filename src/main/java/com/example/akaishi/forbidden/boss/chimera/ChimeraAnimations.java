@@ -121,10 +121,11 @@ public final class ChimeraAnimations {
     }
 
     public static void registerActionSpecs() {
-        ActionRegistry.register(SPEC_TAIL);
-        ActionRegistry.register(SPEC_TAKEOFF);
-        ActionRegistry.register(SPEC_LANDING);
-        ActionRegistry.register(SPEC_DIVE);
+        String source = ChimeraAnimations.class.getName();
+        ActionRegistry.register(source, SPEC_TAIL);
+        ActionRegistry.register(source, SPEC_TAKEOFF);
+        ActionRegistry.register(source, SPEC_LANDING);
+        ActionRegistry.register(source, SPEC_DIVE);
     }
 
     public static void registerControllers(ChimeraEntity chimera, AnimatableManager.ControllerRegistrar controllers) {

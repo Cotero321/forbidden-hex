@@ -1,6 +1,5 @@
 package com.example.akaishi.forbidden.action.client.preview;
 
-import com.example.akaishi.forbidden.action.core.ActionBuiltins;
 import com.example.akaishi.forbidden.action.core.ActionChannel;
 import com.example.akaishi.forbidden.action.core.ActionSpec;
 import com.example.akaishi.forbidden.action.core.ActionTimelineProfile;
@@ -14,6 +13,7 @@ import com.example.akaishi.forbidden.visual.api.client.preview.FxPreviewScene;
 import com.example.akaishi.forbidden.visual.api.client.render.VisualMaterials;
 import com.example.akaishi.forbidden.visual.api.client.render.VisualRenderTypes;
 import com.example.akaishi.forbidden.visual.api.timeline.FxCurve;
+import com.example.akaishi.forbidden.weapon.ForgedWeaponActions;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
@@ -336,14 +336,15 @@ public final class ActionPreviewScene implements FxPreviewScene {
                     (float) AgaitolosRoyalDuelShape.MAX_REACH, (float) AgaitolosRoyalDuelShape.THRUST_HALF_WIDTH,
                     false, sampled, progress, phaseColor, impactPulse, detail);
             default -> {
-                if (spec.id().equals(ActionBuiltins.FORGED_SWORD_SLASH.id())) {
-                    drawWeaponSlashArc(pose, vc, 2.25f, -72f, 72f, 0.35f, progress, phaseColor, impactPulse, detail);
-                } else if (spec.id().equals(ActionBuiltins.FORGED_SPEAR_THRUST.id())) {
-                    drawRoyalCorridor(pose, vc, 3.1f, 0.32f, false, sampled, progress, phaseColor, impactPulse, detail);
-                } else if (spec.id().equals(ActionBuiltins.FORGED_WARHAMMER_SLAM.id())) {
-                    drawWarhammerSlam(pose, vc, sampled, progress, phaseColor, impactPulse, detail);
-                } else {
+                ForgedWeaponActions.Template template = ForgedWeaponActions.template(spec);
+                if (template == null) {
                     drawGenericChannelArc(pose, vc, spec.channel(), progress, phaseColor, impactPulse, detail);
+                    return;
+                }
+                switch (template.pose()) {
+                    case SLASH -> drawWeaponSlashArc(pose, vc, 2.25f, -72f, 72f, 0.35f, progress, phaseColor, impactPulse, detail);
+                    case THRUST -> drawRoyalCorridor(pose, vc, 3.1f, 0.32f, false, sampled, progress, phaseColor, impactPulse, detail);
+                    case SLAM -> drawWarhammerSlam(pose, vc, sampled, progress, phaseColor, impactPulse, detail);
                 }
             }
         }

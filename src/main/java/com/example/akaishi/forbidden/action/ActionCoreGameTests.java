@@ -21,7 +21,7 @@ import java.util.List;
 @GameTestHolder("forbidden_hex")
 @PrefixGameTestTemplate(false)
 public final class ActionCoreGameTests {
-    private static final ActionSpec SWING_SPEC = ActionRegistry.register(
+    private static final ActionSpec SWING_SPEC = ActionRegistry.register(ActionCoreGameTests.class.getName(),
             ActionSpec.builder(new ResourceLocation(AkaishiMod.MOD_ID, "test_swing"), ActionChannel.MAIN_HAND, 20)
                     .priority(400)
                     .impacts(8)
@@ -30,7 +30,7 @@ public final class ActionCoreGameTests {
                     .interruptFlags(ActionInterruptPolicy.DEFAULT_COMBAT)
                     .build());
 
-    private static final ActionSpec COMBO_SPEC = ActionRegistry.register(
+    private static final ActionSpec COMBO_SPEC = ActionRegistry.register(ActionCoreGameTests.class.getName(),
             ActionSpec.builder(new ResourceLocation(AkaishiMod.MOD_ID, "test_combo"), ActionChannel.MAIN_HAND, 16)
                     .priority(400)
                     .impacts(6)
@@ -39,14 +39,14 @@ public final class ActionCoreGameTests {
                     .interruptFlags(ActionInterruptPolicy.DEFAULT_COMBAT)
                     .build());
 
-    private static final ActionSpec EXEC_SPEC = ActionRegistry.register(
+    private static final ActionSpec EXEC_SPEC = ActionRegistry.register(ActionCoreGameTests.class.getName(),
             ActionSpec.builder(new ResourceLocation(AkaishiMod.MOD_ID, "test_exec"), ActionChannel.FULL_BODY, 14)
                     .priority(1000)
                     .impacts(4, 10)
                     .interruptFlags(ActionInterruptPolicy.LOCKED)
                     .build());
 
-    private static final ActionSpec OVERRIDE_UPPER_SPEC = ActionRegistry.register(
+    private static final ActionSpec OVERRIDE_UPPER_SPEC = ActionRegistry.register(ActionCoreGameTests.class.getName(),
             ActionSpec.builder(new ResourceLocation(AkaishiMod.MOD_ID, "test_override_upper"), ActionChannel.UPPER_BODY, 12)
                     .priority(1200)
                     .impacts(5)

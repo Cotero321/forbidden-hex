@@ -32,7 +32,9 @@ public final class DedicatedServerSafetySelfTest {
             "org/lwjgl/",
             "net/minecraftforge/client/event/",
             "net/minecraftforge/client/gui/",
-            "net/minecraftforge/client/model/"
+            "net/minecraftforge/client/model/",
+            "com/example/akaishi/forbidden/forge/client/projection/",
+            "com/example/akaishi/forbidden/forge/client/codex/CodexProjection"
     );
 
     private static final List<String> FORBIDDEN_MOD_CLIENT_TARGETS = List.of(
@@ -47,13 +49,72 @@ public final class DedicatedServerSafetySelfTest {
     private static final List<String> AUDITED_CLASSES = List.of(
             "com/example/akaishi/forbidden/AkaishiForbiddenMod",
             "com/example/akaishi/forbidden/forge/AkaishiForbiddenModForge",
+            "com/example/akaishi/forbidden/engine/CommonModule",
+            "com/example/akaishi/forbidden/engine/ModuleBootstrap",
+            "com/example/akaishi/forbidden/engine/LevelTasks",
+            "com/example/akaishi/forbidden/engine/EngineDiagnostics",
+            "com/example/akaishi/forbidden/state/ForbiddenServerLifecycle",
+            "com/example/akaishi/forbidden/forge/altar/SourceEnergyEvents",
+            "com/example/akaishi/forbidden/forge/brewing/BrewingScorchEvents",
+            "com/example/akaishi/forbidden/forge/wand/WandSelectionLifecycle",
+            "com/example/akaishi/forbidden/ritual/RitualContent",
+            "com/example/akaishi/forbidden/block/entity/AkaishiForbiddenBlockEntities",
+            "com/example/akaishi/forbidden/action/core/ActionBuiltins",
+            "com/example/akaishi/forbidden/sound/AkaishiForbiddenSounds",
+            "com/example/akaishi/forbidden/forge/CodexReadingSync",
+            "com/example/akaishi/forbidden/forge/CodexResearchSync",
+            "com/example/akaishi/forbidden/forge/CodexIdentitySync",
+            "com/example/akaishi/forbidden/forge/ritual/RitualDiagramSync",
+            "com/example/akaishi/forbidden/codex/RitualDiagramBindings",
+            "com/example/akaishi/forbidden/projection/BlockMatcher",
+            "com/example/akaishi/forbidden/projection/BuildOption",
+            "com/example/akaishi/forbidden/projection/CodexProjectionBinding",
+            "com/example/akaishi/forbidden/projection/ProjectionApi",
+            "com/example/akaishi/forbidden/projection/ProjectionBlueprint",
+            "com/example/akaishi/forbidden/projection/ProjectionCell",
+            "com/example/akaishi/forbidden/projection/ProjectionMaterials",
+            "com/example/akaishi/forbidden/projection/ProjectionPlacement",
+            "com/example/akaishi/forbidden/projection/ProjectionSpecimen",
+            "com/example/akaishi/forbidden/projection/builtin/BuiltinProjections",
+            "com/example/akaishi/forbidden/projection/builtin/LifeFurnaceAreaBlueprint",
+            "com/example/akaishi/forbidden/projection/builtin/MotherAltarBlueprint",
+            "com/example/akaishi/forbidden/projection/builtin/RitualCircleBlueprint",
+            "com/example/akaishi/forbidden/projection/builtin/SourceAltarBlueprint",
+            "com/example/akaishi/forbidden/projection/builtin/SourceAltarEnvironmentBlueprint",
+            "com/example/akaishi/forbidden/projection/data/DataBlueprint",
+            "com/example/akaishi/forbidden/projection/data/ProjectionJson",
+            "com/example/akaishi/forbidden/forge/projection/ProjectionBuildService",
+            "com/example/akaishi/forbidden/forge/projection/ProjectionCommand",
+            "com/example/akaishi/forbidden/forge/projection/ProjectionDataLoader",
+            "com/example/akaishi/forbidden/forge/projection/ProjectionForgeEvents",
+            "com/example/akaishi/forbidden/forge/projection/ProjectionNetwork",
             "com/example/akaishi/forbidden/menu/AkaishiForbiddenMenuRegs",
+            "com/example/akaishi/forbidden/nether/survival/UpperWeather",
+            "com/example/akaishi/forbidden/wand/WandSettlement",
+            "com/example/akaishi/forbidden/sanity/SanityEnvironmentSettlement",
+            "com/example/akaishi/forbidden/sanity/SanityPenaltySettlement",
+            "com/example/akaishi/forbidden/sanity/SanityPhantomDive",
+            "com/example/akaishi/forbidden/sanity/content/SanityFoodSettlement",
+            "com/example/akaishi/forbidden/sanity/SanityNaturalRegen",
+            "com/example/akaishi/forbidden/sanity/SanitySleepDeprivation",
+            "com/example/akaishi/forbidden/unnameable/Unnameable",
+            "com/example/akaishi/forbidden/state/SyncedPlayerState",
+            "com/example/akaishi/forbidden/state/PlayerSnapshotSync",
+            "com/example/akaishi/forbidden/state/ClientSnapshotSession",
             "com/example/akaishi/forbidden/sanity/SanitySyncS2C",
             "com/example/akaishi/forbidden/sanity/ClientSanityData",
+            "com/example/akaishi/forbidden/magic/MagicPoolRegen",
+            "com/example/akaishi/forbidden/magic/MagicHeatSettlement",
+            "com/example/akaishi/forbidden/magic/cast/MagicCastManager",
+            "com/example/akaishi/forbidden/magic/exec/MagicExecBuiltins",
+            "com/example/akaishi/forbidden/magic/exec/MagicScheduler",
+            "com/example/akaishi/forbidden/magic/projectile/SpellProjectiles",
+            "com/example/akaishi/forbidden/magic/link/MagicLinks",
             "com/example/akaishi/forbidden/magic/MagicSyncS2C",
             "com/example/akaishi/forbidden/magic/ClientMagicData",
             "com/example/akaishi/forbidden/magic/cast/MagicCastStateS2C",
             "com/example/akaishi/forbidden/magic/ClientCastState",
+            "com/example/akaishi/forbidden/boss/agaitolos/arena/ThroneHallArena",
             "com/example/akaishi/forbidden/nether/PalaceMusicSync",
             "com/example/akaishi/effect/ScreenFlashS2C",
             "com/example/akaishi/effect/ScreenFlashClient",
@@ -96,9 +157,15 @@ public final class DedicatedServerSafetySelfTest {
         }
 
         List<String> failures = new ArrayList<>();
+        Set<String> audited = new LinkedHashSet<>();
+        List<String> moduleOwners = new ArrayList<>();
         int scannedFiles = 0;
 
         for (String internalName : AUDITED_CLASSES) {
+            if (!audited.add(internalName)) {
+                failures.add("Duplicate audited target: " + internalName);
+                continue;
+            }
             List<Path> family = collectClassFamily(classesRoot, internalName);
             if (family.isEmpty()) {
                 failures.add("Missing compiled class for audited target: " + internalName);
@@ -106,7 +173,7 @@ public final class DedicatedServerSafetySelfTest {
             }
             for (Path classFile : family) {
                 scannedFiles++;
-                Set<String> referencedTypes = scanReferencedInternalNames(classFile);
+                Set<String> referencedTypes = scanReferencedInternalNames(classFile, moduleOwners);
                 String relClass = classesRoot.relativize(classFile).toString().replace('\\', '/');
                 for (String type : referencedTypes) {
                     if (isForbiddenClientType(type)) {
@@ -119,6 +186,10 @@ public final class DedicatedServerSafetySelfTest {
             }
         }
 
+        if (moduleOwners.isEmpty()) failures.add("No common module callbacks found");
+        for (String owner : moduleOwners) {
+            if (!audited.contains(owner)) failures.add("Unaudited common module callback owner: " + owner);
+        }
         if (!failures.isEmpty()) {
             StringBuilder report = new StringBuilder("DedicatedServerSafetySelfTest FAILED (")
                     .append(failures.size()).append(" violation(s)):\n");
@@ -135,7 +206,7 @@ public final class DedicatedServerSafetySelfTest {
     private static List<Path> collectClassFamily(Path classesRoot, String internalName) throws IOException {
         Path primary = classesRoot.resolve(internalName + ".class");
         Path dir = primary.getParent();
-        if (dir == null || !Files.isDirectory(dir)) {
+        if (dir == null || !Files.isRegularFile(primary)) {
             return List.of();
         }
         String baseName = primary.getFileName().toString();
@@ -163,7 +234,7 @@ public final class DedicatedServerSafetySelfTest {
         return false;
     }
 
-    private static Set<String> scanReferencedInternalNames(Path classFile) throws IOException {
+    private static Set<String> scanReferencedInternalNames(Path classFile, List<String> moduleOwners) throws IOException {
         Set<String> types = new LinkedHashSet<>();
         try (InputStream in = Files.newInputStream(classFile)) {
             ClassReader reader = new ClassReader(in);
@@ -190,6 +261,8 @@ public final class DedicatedServerSafetySelfTest {
                 public MethodVisitor visitMethod(int access, String name, String descriptor,
                                                  String signature, String[] exceptions) {
                     recordMethodDescriptor(types, descriptor);
+                    boolean assembly = reader.getClassName().equals("com/example/akaishi/forbidden/AkaishiForbiddenMod")
+                            && name.equals("<clinit>");
                     if (exceptions != null) {
                         for (String ex : exceptions) {
                             recordInternal(types, ex);
@@ -222,6 +295,9 @@ public final class DedicatedServerSafetySelfTest {
                             if (bsmArgs != null) {
                                 for (Object arg : bsmArgs) {
                                     recordConstant(types, arg);
+                                    if (assembly && arg instanceof Handle handle) {
+                                        moduleOwners.add(handle.getOwner());
+                                    }
                                 }
                             }
                         }

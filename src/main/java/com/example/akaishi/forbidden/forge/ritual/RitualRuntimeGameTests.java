@@ -71,7 +71,7 @@ public final class RitualRuntimeGameTests {
             "{\"duration_s\":2,\"energy_per_s\":1,\"offerings\":[{\"type\":\"item\",\"id\":\"minecraft:bone_meal\",\"count\":1}]}";
     private static final String STAGE_B =
             "{\"duration_s\":1,\"energy_per_s\":2,\"offerings\":[{\"type\":\"item\",\"id\":\"minecraft:gold_ingot\",\"count\":1}]}";
-    private static final String TELEPORT = "{\"type\":\"teleport\",\"destination\":\"respawn\",\"targets\":\"initiator\"}";
+    private static final String TELEPORT = "{\"type\":\"teleport\",\"destination\":\"respawn\",\"targets\":\"initiator\",\"policy\":\"fixed\"}";
 
     private RitualRuntimeGameTests() { }
 
@@ -488,9 +488,17 @@ public final class RitualRuntimeGameTests {
         RitualRun run = entity.run();
         helper.assertTrue(run != null && run.stage() == 0 && run.second() == 1 && run.stageFed() && !run.succeeds()
                 && run.initiator().equals(player.getUUID()) && run.ritualId().equals(def.id()), "Run state lost on reload");
-        // 测试仪式不在注册表里：读档后找不到定义，下一秒应安全清除而不是崩溃
-        second(helper, core, 1);
-        helper.assertTrue(entity.run() == null, "Run with unknown definition was not cleared");
+        // This fixture was never registered. Its own recipe must still advance without feeding twice.
+        helper.assertTrue(entity.saveWithoutMetadata().getCompound("Run").equals(tag.getCompound("Run")),
+                "Reload rewrote the locked definition or ledger");
+        helper.assertTrue(pulseWithInitiator(helper.getLevel(), core, entity, player) == 2,
+                "Reloaded stage did not bill its original price");
+        helper.assertTrue(entity.run() == run && run.stage() == 1 && run.second() == 0
+                && !run.stageFed() && run.paidHalfUnits() == 4, "Locked stage did not advance exactly once");
+        helper.assertTrue(pulseWithInitiator(helper.getLevel(), core, entity, player) == 0,
+                "Failed stage charged energy");
+        helper.assertTrue(entity.run() == null && !entity.suspended() && entity.hasCenter(),
+                "Original failed roll did not settle at the second stage");
         done(helper, core, player);
     }
 
@@ -911,7 +919,7 @@ public final class RitualRuntimeGameTests {
         helper.assertTrue(!oldKnowledge.hasCodexUnlock("forbidden_hex:codex/red_life_to_source"),
                 "Batch A initiator must not know the new entry");
 
-        SourceAltarBlockEntity receiver = altar(helper, 4);
+        SourceAltarBlockEntity receiver = altar(helper, 0);
         var donor = net.minecraft.world.entity.EntityType.COW.create(level);
         helper.assertTrue(donor != null, "Cow creation failed");
         donor.setNoAi(true);
@@ -921,13 +929,47 @@ public final class RitualRuntimeGameTests {
 
         conversion.takeCenter();
         helper.assertTrue(conversion.putCenter(new ItemStack(Items.GOLDEN_APPLE)), "Missing conversion center");
-        // Batch A saved one paid second with its original receiver, roll and already-fed offerings.
         UUID receiverId = receiver.bindRitualReceiver();
-        CompoundTag oldCore = conversion.saveWithoutMetadata();
-        oldCore.put("Run", batchAConversionLedger(oldActor.getUUID(), receiver.getBlockPos(), receiverId));
-        conversion.load(oldCore);
+        // Use the original research key and a separate first donor so the shared donor stays available.
+        var source = com.example.akaishi.forbidden.ritual.data.RitualRegistry
+                .get(new ResourceLocation("forbidden_hex", "red_life_to_source")).orElseThrow();
+        var json = JsonParser.parseString(source.executionJson()).getAsJsonObject();
+        ResourceLocation fixtureId = new ResourceLocation("forbidden_hex", "test_batch_a_conversion");
+        json.addProperty("id", fixtureId.toString());
+        json.addProperty("unlock_key", "forbidden_hex:codex/ritual");
+        var fixture = RitualDefinitionParser.parse(fixtureId, json, RitualDefinitionParser.BUILT_IN);
+        for (int i = 0; i < 3; i++) {
+            int[] offset = RitualLayout.PEDESTALS.get(i);
+            helper.assertTrue(pedestal(helper, conversionPos, offset[0], offset[1])
+                    .put(new ItemStack(i < 2 ? Items.REDSTONE : Items.FERMENTED_SPIDER_EYE)), "Missing conversion offering");
+        }
+        var firstDonor = net.minecraft.world.entity.EntityType.COW.create(level);
+        helper.assertTrue(firstDonor != null, "First donor creation failed");
+        firstDonor.setNoAi(true);
+        firstDonor.moveTo(conversionPos.getX() + 1.5, conversionPos.getY() + 1, conversionPos.getZ() + 0.5);
+        helper.assertTrue(level.addFreshEntity(firstDonor), "First donor was not loaded");
+        try {
+            settle(helper, receiver);
+            helper.assertTrue(RitualRuntime.start(level, conversionPos, oldActor, fixture, true) == null,
+                    "Conversion fixture did not start");
+            helper.assertTrue(pulseWithInitiator(level, conversionPos, conversion, oldActor) == 2,
+                    "First conversion payment failed");
+        } finally {
+            firstDonor.discard();
+        }
+        CompoundTag paidCore = conversion.saveWithoutMetadata();
+        CompoundTag incomplete = paidCore.copy();
+        incomplete.getCompound("Run").remove("Recipe");
+        conversion.load(incomplete);
+        second(helper, conversionPos, 1);
+        helper.assertTrue(conversion.suspended() && "missing_definition".equals(conversion.suspensionReason())
+                        && conversion.saveWithoutMetadata().getCompound("Run").equals(incomplete.getCompound("Run"))
+                        && conversion.takeCenter().isEmpty() && receiver.energyUnits() == 4 && donor.getHealth() == initialHp,
+                "Incomplete conversion must retain its exact receipt and stop without replaying the paid pulse");
+
+        conversion.load(paidCore);
         helper.assertTrue(conversion.run() != null && conversion.run().paidHalfUnits() == 2,
-                "Batch A ledger did not load");
+                "Full conversion snapshot did not load");
 
         drain.takeCenter();
         helper.assertTrue(drain.putCenter(new ItemStack(Items.GHAST_TEAR)), "Missing drain center");
@@ -967,7 +1009,7 @@ public final class RitualRuntimeGameTests {
             helper.assertTrue(pulseWithInitiator(level, drainPos, drain, drainActor) == 0 && drain.run().second() == 0
                     && drainActor.getHealth() == 16f && donor.getHealth() == initialHp - 1,
                     "Drain spent the shared donor before 20 ticks had elapsed");
-            // Reset the automatic second clock so the next pulse comes from this fixture at the exact boundary.
+            // Reopening must keep the partial second. Without an online actor no automatic pulse may settle.
             conversion.load(conversion.saveWithoutMetadata());
             drain.load(drain.saveWithoutMetadata());
         });
@@ -1000,34 +1042,6 @@ public final class RitualRuntimeGameTests {
                     + "/" + donorAfterDrain + " run=" + conversion.saveWithoutMetadata().getCompound("Run"));
             helper.succeed();
         });
-    }
-
-    private static CompoundTag batchAConversionLedger(UUID initiator, BlockPos receiver, UUID receiverId) {
-        CompoundTag run = new CompoundTag();
-        run.putString("Id", "forbidden_hex:red_life_to_source");
-        run.putUUID("Initiator", initiator);
-        run.putBoolean("Succeeds", true);
-        run.putDouble("Chance", 0.85);
-        run.putInt("Stage", 0);
-        run.putInt("BillingVersion", 1);
-        run.putInt("RecipeVersion", 1);
-        run.putInt("FailAt", 1);
-        run.putInt("SanLoss", 6);
-        run.putInt("HoldTicks", 1200);
-        run.putIntArray("Rates", new int[]{1});
-        run.putIntArray("Durations", new int[]{10});
-        run.putLong("PaidHalfUnits", 2);
-        run.putInt("Second", 1);
-        run.putBoolean("StageFed", true);
-        run.putInt("ConditionTimer", 1);
-        run.put("Holds", new CompoundTag());
-        CompoundTag receipt = new CompoundTag();
-        receipt.putLong("Pos", receiver.asLong());
-        receipt.putUUID("Identity", receiverId);
-        receipt.putDouble("Hp", 1);
-        receipt.putLong("Units", 4);
-        run.put("Conversion", receipt);
-        return run;
     }
 
     private static long pulseWithInitiator(ServerLevel level, BlockPos pos, RitualCoreBlockEntity core, ServerPlayer player) {

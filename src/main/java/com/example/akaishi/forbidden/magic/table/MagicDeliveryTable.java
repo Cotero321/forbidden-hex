@@ -1,8 +1,13 @@
 package com.example.akaishi.forbidden.magic.table;
 
+import com.example.akaishi.forbidden.magic.table.MagicDeliveryDef.Executor;
+import com.example.akaishi.forbidden.magic.table.MagicDeliveryDef.Pricing;
+
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
+
+import static com.example.akaishi.forbidden.magic.table.MagicIds.Delivery.*;
 
 /**
  * <b>X 表</b>：交付方式的静态表（7 种 · 设计记忆 §19.3 + §21.2）。
@@ -26,49 +31,33 @@ public final class MagicDeliveryTable {
     public static final float VOLLEY_INTERVAL_SECONDS = 0.1f;
 
     static {
-        Map<String, MagicDeliveryDef> m = new LinkedHashMap<>();
+        var entries = StartupTable.load("magic_deliveries.json", 7, MagicDeliveryTable::decode);
+        Map<String, MagicDeliveryDef> byId = new LinkedHashMap<>();
+        for (var entry : entries) byId.put(entry.id(), entry);
+        BY_ID = Collections.unmodifiableMap(byId);
+    }
 
-        // X1 = 基准（全 1.00），是一切比较的零点
-        m.put(MagicIds.Delivery.INSTANT, new MagicDeliveryDef(
-                MagicIds.Delivery.INSTANT, "直射", "点一下", "同帧判定、0 前摇", "命中顿帧", "干脆",
-                1.00f, MagicDeliveryDef.Pricing.PER_CAST, 1.00f, 1.00f, 1.00f, false, ""));
-
-        // 飞行段可被躲 / 可被击落 ⇒ 略降消耗；但射得远、起手更久
-        m.put(MagicIds.Delivery.PROJECTILE, new MagicDeliveryDef(
-                MagicIds.Delivery.PROJECTILE, "投射", "蓄力 → 放", "飞行 0.5~2s", "轨迹 + 落点", "有期待、可被躲",
-                0.95f, MagicDeliveryDef.Pricing.PER_CAST, 0.90f, 1.20f, 1.30f, false,
-                "飞行段可被躲 / 可被击落"));
-
-        // 按秒计价 ⇒ 3 秒 ≈ 0.90 单次价；代价是"可被打断"与最慢起手
-        m.put(MagicIds.Delivery.CHANNEL, new MagicDeliveryDef(
-                MagicIds.Delivery.CHANNEL, "引导", "按住不放", "持续 tick、可被打断", "持续耗能 + 束流音", "沉重、有风险",
-                0.30f, MagicDeliveryDef.Pricing.PER_SECOND, 1.10f, 1.40f, 1.00f, true,
-                "松手立即停；引导上限 6s（§21.1 暂定值）"));
-
-        // 慢结算 ⇒ 折价
-        m.put(MagicIds.Delivery.ATTACH, new MagicDeliveryDef(
-                MagicIds.Delivery.ATTACH, "附着", "点一下", "立刻挂载、之后 tick 结算", "挂上那声「叮」", "埋伏、慢热",
-                0.85f, MagicDeliveryDef.Pricing.PER_CAST, 1.05f, 1.00f, 1.00f, false, ""));
-
-        // 区域收益（一次覆盖多目标）⇒ 最贵，且必须走近（距离 ×0.85）
-        m.put(MagicIds.Delivery.PLACE, new MagicDeliveryDef(
-                MagicIds.Delivery.PLACE, "布场", "点一下（选点）", "放置后持续生效", "先落点、后发挥", "布局、控位",
-                1.20f, MagicDeliveryDef.Pricing.PER_CAST, 1.15f, 1.10f, 0.85f, false, ""));
-
-        // 复现收益已含在 TEMPORAL 的 E 基准（110）里 ⇒ X 修正取中性，避免双重计价
-        m.put(MagicIds.Delivery.ECHO, new MagicDeliveryDef(
-                MagicIds.Delivery.ECHO, "回响", "点一下", "延迟 1~3s 复现", "无即时反馈 → 延迟爆发", "悬念、赌",
-                1.00f, MagicDeliveryDef.Pricing.PER_CAST, 0.95f, 0.90f, 1.00f, false,
-                "`TEMPORAL` 仅允许此 X（§21.4 规则 2）"));
-
-        // 按发计价 ⇒ 3 发 ≈ 1.20 单次价换 3 次命中；代价是冷却 / 前摇最贵
-        m.put(MagicIds.Delivery.VOLLEY, new MagicDeliveryDef(
-                MagicIds.Delivery.VOLLEY, "连发", "点一下", "N 发序列、间隔 " + VOLLEY_INTERVAL_SECONDS + "s",
-                "连发节奏", "爽快、宣泄",
-                0.40f, MagicDeliveryDef.Pricing.PER_SHOT, 1.25f, 1.25f, 0.90f, true,
-                "首发前摇 = 释放时间；上限 10 发（§21.1 暂定值）；间隔固定，墨不参与"));
-
-        BY_ID = Collections.unmodifiableMap(m);
+    private static MagicDeliveryDef decode(StartupTable.Row row) {
+        String id = row.id();
+        Executor executor = row.choice("executor", Executor.class);
+        Pricing pricing = row.choice("pricing", Pricing.class);
+        boolean continuous = row.flag("continuous");
+        // The cast state machine and the three spatial/deferred executors only support these pairings.
+        boolean supported = switch (id) {
+            case INSTANT, CHANNEL, ATTACH, VOLLEY -> executor == Executor.IMMEDIATE;
+            case PROJECTILE -> executor == Executor.PROJECTILE;
+            case PLACE -> executor == Executor.PLACEMENT;
+            case ECHO -> executor == Executor.ECHO;
+            default -> throw row.invalid("id", "unknown delivery");
+        };
+        if (!supported) throw row.invalid("executor", "unsupported combination " + executor);
+        if (pricing != (CHANNEL.equals(id) ? Pricing.PER_SECOND : VOLLEY.equals(id) ? Pricing.PER_SHOT : Pricing.PER_CAST))
+            throw row.invalid("pricing", "incompatible with cast schedule");
+        if (continuous != (pricing != Pricing.PER_CAST)) throw row.invalid("continuous", "incompatible with pricing");
+        return new MagicDeliveryDef(id, row.text("label"), row.text("player_action"), row.text("timing"),
+                row.text("feedback"), row.text("feel"), row.positive("cost"), pricing, row.positive("cooldown"),
+                row.positive("cast_time"), row.positive("range"), continuous, executor,
+                row.has("rule") ? row.text("rule") : "");
     }
 
     private MagicDeliveryTable() {

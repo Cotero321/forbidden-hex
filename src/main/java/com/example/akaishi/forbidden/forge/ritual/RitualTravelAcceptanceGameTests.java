@@ -362,6 +362,13 @@ public final class RitualTravelAcceptanceGameTests {
             f.stockRecall();
             f.energy(200);
             f.put(5, Items.ENDER_PEARL);
+            f.refusal("message.forbidden_hex.codex.unlock_required");
+            f.put(6, Items.ENDER_PEARL);
+            f.refusal("message.forbidden_hex.codex.unlock_required");
+            f.check(f.entity.run() == null && f.balance == 200 && f.items(Items.ENDER_PEARL) == 4,
+                    "Locked swap fell through to recall or consumed offerings");
+            f.pedestal(6).take();
+            SanityServiceImpl.state(f.actor).markCodexUnlock("forbidden_hex:codex/ender_swap");
             f.refusal(MESSAGE + "missing_for");
             f.put(6, Items.ENDER_PEARL);
             var found = RitualRuntime.identify(f.level, f.core,
@@ -370,7 +377,6 @@ public final class RitualTravelAcceptanceGameTests {
                     "Four pearls and a pact did not select E1 with chorus fruit preloaded");
             f.pedestal(0).take();
             f.put(0, new ItemStack(RitualContent.LIFE_PACT.get()));
-            SanityServiceImpl.state(f.actor).markCodexUnlock("forbidden_hex:codex/ender_swap");
             f.refusal("message.forbidden_hex.life_pact.unbound");
             f.check(f.balance == 200 && f.entity.hasCenter() && f.entity.run() == null,
                     "An invalid swap pact mutated the run or balance");

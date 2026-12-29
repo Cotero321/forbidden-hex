@@ -1,6 +1,7 @@
 package com.example.akaishi.forbidden.forge.client.codex;
 
 import com.example.akaishi.AkaishiMod;
+import com.example.akaishi.forbidden.codex.RitualDiagramBindings;
 import com.example.akaishi.forbidden.forge.client.projection.ProjectionClient;
 import com.example.akaishi.forbidden.forge.client.projection.ProjectionHud;
 import com.example.akaishi.forbidden.projection.CodexProjectionBinding;
@@ -118,7 +119,18 @@ final class CodexProjection {
         int stage = entry.progress().visibleStages();
         List<CodexProjectionBinding> bindings = ProjectionApi.codexBindings(entry.node().id(), true);
         for (CodexProjectionBinding binding : bindings) {
-            if (stage >= binding.minStage() && binding.allows(binding.variant(), stage)) return binding;
+            if (!binding.allows(binding.variant(), stage)) continue;
+            if (binding.blueprint().equals(BuiltinProjections.RITUAL_CIRCLE) && !binding.cycleVariants()
+                    && binding.variantStages().isEmpty()) {
+                var diagram = RitualDiagramBindings.forChapter(binding.entry());
+                if (diagram != null && diagram.circle() != null) {
+                    var ritual = CodexGuideRituals.definition(entry);
+                    if (ritual == null) continue;
+                    return CodexProjectionBinding.fixed(binding.entry(), binding.blueprint(), binding.minStage(),
+                            BuiltinProjections.chalk(ritual.category()));
+                }
+            }
+            return binding;
         }
         return null;
     }

@@ -32,6 +32,7 @@ public final class CodexReadingSync {
         ACTIVE.clear();
         CodexIdentitySync.clearServerState();
         CodexResearchSync.clearServerState();
+        RitualDiagramSync.clearServerState();
     }
 
     public enum Action { CLOSED, OPEN, CLOSE, NEXT, PREVIOUS, NEXT_QUICK, PREVIOUS_QUICK, IDLE }
@@ -177,6 +178,7 @@ public final class CodexReadingSync {
     @SubscribeEvent
     public static void tick(TickEvent.PlayerTickEvent event) {
         if (event.phase == TickEvent.Phase.END && event.player instanceof ServerPlayer player) {
+            RitualDiagramSync.refresh(player);
             CodexMaterials.observe(player, player.containerMenu.getCarried());
             Reading state = ACTIVE.get(player);
             if (state != null && (!canRead(player) || state.action() == Action.CLOSE
@@ -189,6 +191,7 @@ public final class CodexReadingSync {
     @SubscribeEvent
     public static void leave(PlayerEvent.PlayerLoggedOutEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
+            RitualDiagramSync.forget(player);
             stop(player);
         }
     }

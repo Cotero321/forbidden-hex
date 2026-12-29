@@ -74,11 +74,16 @@ public final class ClientShaderCompatibility {
     }
 
     private static void initialize() {
-        initialized = true;
         failed = false;
         shaderPackInUse = null;
         shadowPass = null;
-        providerPresent = ModList.get().isLoaded("oculus") || ModList.get().isLoaded("iris");
+        ModList mods = ModList.get();
+        if (mods == null) {
+            providerPresent = false;
+            return;
+        }
+        initialized = true;
+        providerPresent = mods.isLoaded("oculus") || mods.isLoaded("iris");
         if (!providerPresent) return;
         try {
             Class<?> apiClass = Class.forName(IRIS_API, false, ClientShaderCompatibility.class.getClassLoader());

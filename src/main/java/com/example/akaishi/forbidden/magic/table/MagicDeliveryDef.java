@@ -20,9 +20,7 @@ package com.example.akaishi.forbidden.magic.table;
  * @param castTimeMul 释放时间修正（= 前摇）
  * @param rangeMul    距离修正（规模修正<b>不放大距离</b>，§8.4，故只乘墨基准）
  * @param continuous 是否<b>持续型</b>（X3 引导 / X7 连发）
- *                   —— ⚠ <b>当前无消费方</b>：它的两个用途（§21.6 混合扣费「预扣首段 + 逐 tick 结算」
- *                   与 §24.1 持续段加热「暂停散热 +2/秒」）都依赖 P5 的施法状态机。
- *                   本列作为<b>表的既有事实</b>保留，P5 落地时消费；**尚未实现，不是"已生效"**。
+ * @param executor   内置投送器类型，注册与表项共用同一份启动声明
  * @param rule       附加规则（空串 = 无）
  */
 public record MagicDeliveryDef(
@@ -38,7 +36,10 @@ public record MagicDeliveryDef(
         float castTimeMul,
         float rangeMul,
         boolean continuous,
+        Executor executor,
         String rule) {
+
+    public enum Executor { IMMEDIATE, PROJECTILE, PLACEMENT, ECHO }
 
     /** 计价方式 —— 决定"总消耗"是乘一次、乘秒数还是乘发数 */
     public enum Pricing {

@@ -1,5 +1,7 @@
 package com.example.akaishi.forbidden;
 
+import com.example.akaishi.forbidden.engine.CommonModule.Phase;
+import com.example.akaishi.forbidden.engine.CommonModule.StoppedHook;
 import com.example.akaishi.forbidden.state.ForbiddenServerLifecycle;
 import org.objectweb.asm.ClassReader;
 import org.objectweb.asm.ClassVisitor;
@@ -12,46 +14,78 @@ import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 
-/**
- * Standalone self-test for {@link ForbiddenServerLifecycle}:
- * <ol>
- *   <li>Verifies registry phase ordering, idempotent named registration, exception isolation, and input validation;</li>
- *   <li>Verifies via ASM bytecode inspection that {@code AkaishiForbiddenMod.init()} installs builtin hooks,
- *       that {@code ForbiddenServerLifecycle} wires all 21 subsystem cleanup entrypoints (covering all 60 runtime
- *       cache classes), and that each aggregated subsystem actually invokes every member's clear method.</li>
- * </ol>
- */
+/** Compare the actual plan, installed registry and method-scoped bytecode without running game callbacks. */
 public final class ServerLifecycleSelfTest {
-    private static final List<String> EXPECTED_ROOT_HOOK_TARGETS = List.of(
-            "com/example/akaishi/forbidden/action/net/ActionNetwork#clearAllServerPlayers",
-            "com/example/akaishi/forbidden/altar/SourceEnergyNetwork#clear",
-            "com/example/akaishi/forbidden/armor/ArmorTraitRuntime#clearAllServerState",
-            "com/example/akaishi/forbidden/boss/agaitolos/AgaitolosIntroMachine#clearServerState",
-            "com/example/akaishi/forbidden/boss/agaitolos/AgaitolosSaveProtection#clearServerState",
-            "com/example/akaishi/forbidden/brewing/BrewingScorchTrails#clear",
-            "com/example/akaishi/forbidden/ember/EmberFluids#clearAllServerState",
-            "com/example/akaishi/forbidden/nether/worldgen/compute/EmberComputeService#clearAllServerState",
-            "com/example/akaishi/forbidden/familiar/FamiliarFieldSkills#clearAllServerState",
-            "com/example/akaishi/forbidden/forge/CodexReadingSync#clearAllServerState",
-            "com/example/akaishi/forbidden/forge/weapon/ForgedWeaponCombat#clearAllServerState",
-            "com/example/akaishi/forbidden/life/altar/AkaishiAltarDrain#clearServerState",
-            "com/example/akaishi/forbidden/magic/ancient/AncientCastRuntime#clearAllServerState",
-            "com/example/akaishi/forbidden/magic/cast/MagicCastManager#clearAllServerState",
-            "com/example/akaishi/forbidden/magic/exec/MagicScheduler#clear",
-            "com/example/akaishi/forbidden/magic/link/MagicLinks#clear",
-            "com/example/akaishi/forbidden/magic/projectile/SpellProjectiles#clear",
-            "com/example/akaishi/forbidden/magic/rework/ReworkServerSessions#clearAllServerState",
-            "com/example/akaishi/forbidden/nether/ecology/CinderFeatherCrowFood#clearServerState",
-            "com/example/akaishi/forbidden/nether/PalaceMusicSync#clearServerState",
-            "com/example/akaishi/forbidden/ritual/RitualRuntime#clearAllServerState",
-            "com/example/akaishi/forbidden/sanity/SanityEnvironmentSettlement#clearAllServerState",
-            "com/example/akaishi/forbidden/wand/WandComboTracker#clearAllServerState"
+    private static final String BASE = "com/example/akaishi/forbidden/";
+    private static final String MOD = BASE + "AkaishiForbiddenMod";
+    private static final String BUS = BASE + "state/ForbiddenServerLifecycle";
+    private static final String BOOTSTRAP = BASE + "engine/ModuleBootstrap";
+    private static final String TASKS = BASE + "engine/LevelTasks";
+    private static final String POST = "dev/architectury/event/events/common/TickEvent.SERVER_LEVEL_POST";
+
+    private record Module(String id, Phase phase, String target) {}
+    private record Root(String id, String owner, String target) {}
+
+    private static final List<Module> MODULES = List.of(
+            new Module("content.base", Phase.CONTENT, "AkaishiForbiddenMod#registerBaseContent"),
+            new Module("ritual.content", Phase.CONTENT, "ritual/RitualContent#register"),
+            new Module("content.block_entities", Phase.BLOCK_ENTITIES, "block/entity/AkaishiForbiddenBlockEntities#register"),
+            new Module("common.setup", Phase.SETUP, "AkaishiForbiddenMod#registerSetup"),
+            new Module("action.network", Phase.ACTIONS, "action/net/ActionNetwork#register"),
+            new Module("action.builtins", Phase.ACTIONS, "action/core/ActionBuiltins#register"),
+            new Module("boss.prelude", Phase.SYNC, "boss/agaitolos/arena/AgaitolosPreludeSync#register"),
+            new Module("codex.sync", Phase.SYNC, "forge/CodexReadingSync#register"),
+            new Module("codex.projection", Phase.SYNC, "AkaishiForbiddenMod#registerProjection"),
+            new Module("common.runtime", Phase.RUNTIME, "AkaishiForbiddenMod#registerRuntime"),
+            new Module("server.lifecycle", Phase.LIFECYCLE, "state/ForbiddenServerLifecycle#installBuiltinHooks"),
+            new Module("content.sounds", Phase.SOUNDS, "sound/AkaishiForbiddenSounds#touch")
+    );
+
+    private static final List<Root> ROOTS = List.of(
+            new Root("action.network", "action.network", "action/net/ActionNetwork#clearAllServerPlayers"),
+            new Root("altar.source_energy", "content.base", "altar/SourceEnergyNetwork#clear"),
+            new Root("armor.runtime", "content.base", "armor/ArmorTraitRuntime#clearAllServerState"),
+            new Root("boss.intro_machine", "common.setup", "boss/agaitolos/AgaitolosIntroMachine#clearServerState"),
+            new Root("boss.save_protection", "common.setup", "boss/agaitolos/AgaitolosSaveProtection#clearServerState"),
+            new Root("brewing.scorch_trails", "common.setup", "brewing/BrewingScorchTrails#clear"),
+            new Root("codex.sync", "codex.sync", "forge/CodexReadingSync#clearAllServerState"),
+            new Root("ember.runtime", "content.base", "ember/EmberFluids#clearAllServerState"),
+            new Root("ember.compute", "content.base", "nether/worldgen/compute/EmberComputeService#clearAllServerState"),
+            new Root("familiar.runtime", "content.base", "familiar/FamiliarFieldSkills#clearAllServerState"),
+            new Root("life_altar.drain_warn", "content.base", "life/altar/AkaishiAltarDrain#clearServerState"),
+            new Root("magic.ancient", "common.runtime", "magic/ancient/AncientCastRuntime#clearAllServerState"),
+            new Root("magic.cast", "common.runtime", "magic/cast/MagicCastManager#clearAllServerState"),
+            new Root("magic.scheduler", "common.runtime", "magic/exec/MagicScheduler#clear"),
+            new Root("magic.links", "common.runtime", "magic/link/MagicLinks#clear"),
+            new Root("magic.projectiles", "common.runtime", "magic/projectile/SpellProjectiles#clear"),
+            new Root("magic.rework", "common.runtime", "magic/rework/ReworkServerSessions#clearAllServerState"),
+            new Root("nether.ecology_food", "content.base", "nether/ecology/CinderFeatherCrowFood#clearServerState"),
+            new Root("nether.palace_music", "common.runtime", "nether/PalaceMusicSync#clearServerState"),
+            new Root("ritual.runtime", "ritual.content", "ritual/RitualRuntime#clearAllServerState"),
+            new Root("sanity.settlement", "common.runtime", "sanity/SanityEnvironmentSettlement#clearAllServerState"),
+            new Root("wand.runtime", "common.setup", "wand/WandComboTracker#clearAllServerState"),
+            new Root("weapon.combat", "action.builtins", "forge/weapon/ForgedWeaponCombat#clearAllServerState"),
+            new Root("projection.data", "codex.projection", "state/ForbiddenServerLifecycle#clearServerProjections"),
+            new Root("engine.diagnostics", "common.runtime", "engine/EngineDiagnostics#clearServerState")
+    );
+
+    // Reference order before consolidation. Keep the two sync points in the same sequence as gameplay.
+    private static final List<String> LEVEL_CALLBACKS = List.of(
+            "nether/survival/UpperWeather#tick", "wand/WandSettlement#serverTick",
+            "sanity/SanityEnvironmentSettlement#serverTick", "sanity/SanityPenaltySettlement#serverTick",
+            "sanity/SanityPhantomDive#serverTick", "sanity/content/SanityFoodSettlement#serverTick",
+            "sanity/SanityNaturalRegen#serverTick", "sanity/SanitySleepDeprivation#serverTick",
+            "unnameable/Unnameable#serverTick", "sanity/SanitySyncS2C#serverTick",
+            "magic/MagicPoolRegen#serverTick", "magic/MagicHeatSettlement#serverTick",
+            "magic/cast/MagicCastManager#serverTick", "magic/exec/MagicScheduler#serverTick",
+            "magic/projectile/SpellProjectiles#serverTick", "magic/link/MagicLinks#serverTick",
+            "magic/MagicSyncS2C#serverTick", "boss/agaitolos/arena/ThroneHallArena#serverTick",
+            "nether/PalaceMusicSync#serverTick"
     );
 
     private static final Map<String, List<String>> EXPECTED_SUBSYSTEM_DELEGATES = buildSubsystemDelegates();
@@ -97,6 +131,7 @@ public final class ServerLifecycleSelfTest {
                 "com/example/akaishi/forbidden/familiar/FamiliarBookProtection#clearServerState"
         ));
         map.put("com/example/akaishi/forbidden/ritual/RitualRuntime", List.of(
+                "com/example/akaishi/forbidden/ritual/data/RitualRegistry#clear",
                 "com/example/akaishi/forbidden/ritual/RitualStructureTracker#clear",
                 "com/example/akaishi/forbidden/ritual/ChimeraRitualOutcome#clearServerState",
                 "com/example/akaishi/forbidden/ritual/InfernalRitualFields#clearServerState",
@@ -124,7 +159,8 @@ public final class ServerLifecycleSelfTest {
         ));
         map.put("com/example/akaishi/forbidden/forge/CodexReadingSync", List.of(
                 "com/example/akaishi/forbidden/forge/CodexIdentitySync#clearServerState",
-                "com/example/akaishi/forbidden/forge/CodexResearchSync#clearServerState"
+                "com/example/akaishi/forbidden/forge/CodexResearchSync#clearServerState",
+                "com/example/akaishi/forbidden/forge/ritual/RitualDiagramSync#clearServerState"
         ));
         map.put("com/example/akaishi/forbidden/forge/weapon/ForgedWeaponCombat", List.of(
                 "com/example/akaishi/forbidden/forge/weapon/WeaponApproach#clearServerState"
@@ -136,6 +172,7 @@ public final class ServerLifecycleSelfTest {
                 "com/example/akaishi/forbidden/wand/WandSelectionService#clearAll",
                 "com/example/akaishi/forbidden/wand/WandSessionLinks#clearServerState"
         ));
+        map.put(BASE + "engine/EngineDiagnostics", List.of(TASKS + "#clearTimings"));
         return Map.copyOf(map);
     }
 
@@ -149,30 +186,39 @@ public final class ServerLifecycleSelfTest {
 
         verifyRegistryBehavior();
         verifyBytecodeWiring(classesRoot);
-        System.out.println("ServerLifecycleSelfTest: registry behavior + 21 root hooks (60 runtime cache classes) passed");
+        int delegates = EXPECTED_SUBSYSTEM_DELEGATES.values().stream().mapToInt(List::size).sum();
+        System.out.println("ServerLifecycleSelfTest: registry behavior + " + MODULES.size() + " modules, "
+                + LEVEL_CALLBACKS.size() + " level tasks, " + ROOTS.size() + " root hooks, "
+                + delegates + " delegate calls in " + EXPECTED_SUBSYSTEM_DELEGATES.size() + " groups passed");
     }
 
     private static void verifyRegistryBehavior() {
         List<String> events = new ArrayList<>();
         List<String> errors = new ArrayList<>();
-        var registry = new ForbiddenServerLifecycle.Registry<String>((id, err) -> errors.add(id + ":" + err.getMessage()));
+        var registry = new ForbiddenServerLifecycle.Registry<String>((id, err) -> {
+            errors.add(id + ":" + err.getMessage());
+            if (id.equals("cache_b")) throw new IllegalStateException("error handler failed");
+        });
 
-        registry.onStopping("alpha", server -> events.add("stopping:alpha:" + server));
-        registry.onStopping("beta", server -> {
+        registry.onStopping("alpha", "owner", server -> events.add("stopping:alpha:" + server));
+        registry.onStopping("beta", "owner", server -> {
             events.add("stopping:beta:boom");
             throw new IllegalStateException("boom");
         });
-        registry.onStopping("gamma", server -> events.add("stopping:gamma:" + server));
-        // Idempotent replacement preserves ordering and does not duplicate
-        registry.onStopping("alpha", server -> events.add("stopping:alpha_v2:" + server));
+        registry.onStopping("gamma", "owner", server -> events.add("stopping:gamma:" + server));
+        rejectConflict("alpha", () -> registry.onStopping("alpha", "owner", ignored -> {}));
+        registry.replaceStopping("alpha", "owner", server -> events.add("stopping:alpha_v2:" + server));
 
-        registry.onStopped("cache_a", () -> events.add("stopped:a"));
-        registry.onStopped("cache_b", () -> {
+        registry.onStopped("cache_a", "owner", () -> events.add("stopped:a"));
+        registry.onStopped("cache_b", "owner", () -> {
             events.add("stopped:b:fail");
             throw new RuntimeException("bad_cache");
         });
-        registry.onStopped("cache_c", () -> events.add("stopped:c"));
-        registry.onStopped("cache_a", () -> events.add("stopped:a_v2"));
+        registry.onStopped("cache_c", "owner", () -> events.add("stopped:c"));
+        rejectConflict("cache_a", () -> registry.onStopped("cache_a", "other", () -> {}), "owner", "other");
+        rejectConflict("cache_a", () -> registry.replaceStopped("cache_a", "other", () -> {}), "owner", "other");
+        rejectConflict("alpha", () -> registry.replaceStopped("alpha", "owner", () -> {}));
+        registry.replaceStopped("cache_a", "owner", () -> events.add("stopped:a_v2"));
 
         check(registry.stoppingIds().equals(List.of("alpha", "beta", "gamma")), "stopping id order");
         check(registry.stoppedIds().equals(List.of("cache_a", "cache_b", "cache_c")), "stopped id order");
@@ -194,78 +240,187 @@ public final class ServerLifecycleSelfTest {
 
         boolean rejectedBlank = false;
         try {
-            registry.onStopped("   ", () -> { });
+            registry.onStopped("   ", "owner", () -> { });
         } catch (IllegalArgumentException expected) {
             rejectedBlank = true;
         }
         check(rejectedBlank, "blank hook id must be rejected");
     }
 
-    private static void verifyBytecodeWiring(Path classesRoot) throws IOException {
-        List<String> failures = new ArrayList<>();
-
-        Set<String> modInitCalls = scanMethodCalls(classesRoot, "com/example/akaishi/forbidden/AkaishiForbiddenMod");
-        if (!modInitCalls.contains("com/example/akaishi/forbidden/state/ForbiddenServerLifecycle#installBuiltinHooks")) {
-            failures.add("AkaishiForbiddenMod.init() does not call ForbiddenServerLifecycle.installBuiltinHooks()");
-        }
-
-        Set<String> lifecycleCalls = scanMethodCalls(classesRoot, "com/example/akaishi/forbidden/state/ForbiddenServerLifecycle");
-        for (String expected : EXPECTED_ROOT_HOOK_TARGETS) {
-            if (!lifecycleCalls.contains(expected)) {
-                failures.add("ForbiddenServerLifecycle missing root hook call: " + expected);
+    private static void rejectConflict(String id, Runnable operation, String... owners) {
+        try {
+            operation.run();
+            throw new AssertionError("Unexpectedly accepted lifecycle binding " + id);
+        } catch (IllegalStateException expected) {
+            check(expected.getMessage().contains(id), "missing hook id in diagnostic: " + expected);
+            for (String owner : owners) {
+                check(expected.getMessage().contains(owner), "missing hook owner in diagnostic: " + expected);
             }
-        }
-
-        for (var entry : EXPECTED_SUBSYSTEM_DELEGATES.entrySet()) {
-            Set<String> calls = scanMethodCalls(classesRoot, entry.getKey());
-            for (String delegate : entry.getValue()) {
-                if (!calls.contains(delegate)) {
-                    failures.add(entry.getKey() + " missing delegate clear call: " + delegate);
-                }
-            }
-        }
-
-        // Ensure ForbiddenServerLifecycle itself has no forbidden client references
-        for (String call : lifecycleCalls) {
-            if (call.startsWith("net/minecraft/client/") || call.startsWith("com/mojang/blaze3d/")) {
-                failures.add("ForbiddenServerLifecycle references client class: " + call);
-            }
-        }
-
-        if (!failures.isEmpty()) {
-            StringBuilder sb = new StringBuilder("ServerLifecycleSelfTest FAILED:\n");
-            for (String f : failures) sb.append("  - ").append(f).append('\n');
-            throw new AssertionError(sb.toString());
         }
     }
 
-    private static Set<String> scanMethodCalls(Path classesRoot, String internalName) throws IOException {
+    private static void verifyBytecodeWiring(Path classesRoot) throws IOException {
+        var plan = AkaishiForbiddenMod.modulePlan();
+        check(plan.size() == MODULES.size(), "unexpected module plan: " + plan);
+        for (int i = 0; i < MODULES.size(); i++) {
+            Module expected = MODULES.get(i);
+            var actual = plan.get(i);
+            check(expected.id().equals(actual.id()) && expected.phase() == actual.phase(),
+                    "module #" + (i + 1) + " expected " + expected + ", got " + actual);
+            var hooks = ROOTS.stream().filter(root -> root.owner().equals(actual.id())).map(Root::id).toList();
+            check(actual.stoppedHooks().equals(hooks), "stop hook declaration mismatch for " + actual);
+        }
+
+        var bindings = ROOTS.stream().map(root -> new StoppedHook(root.id(), root.owner())).toList();
+        check(ForbiddenServerLifecycle.builtinStoppedHooks().equals(bindings), "builtin owner/order mismatch");
+        ForbiddenServerLifecycle.installBuiltinHooks();
+        var installed = ForbiddenServerLifecycle.stoppedHookIds();
+        check(installed.equals(ROOTS.stream().map(Root::id).toList()), "installed stop hooks: " + installed);
+
+        var forge = scanMethodCalls(classesRoot, BASE + "forge/AkaishiForbiddenModForge");
+        once(forge.get("<init>()V"), MOD + "#init", "Forge constructor");
+        var mod = scanMethodCalls(classesRoot, MOD);
+        once(mod.get("init()V"), BOOTSTRAP + "#register", "init");
+        once(mod.get("<clinit>()V"), BUS + "#builtinStoppedHooks", "stop hook inventory");
+        var callbacks = mod.getOrDefault("refs:<clinit>()V", List.of());
+        check(callbacks.equals(MODULES.stream().map(module -> BASE + module.target()).toList()),
+                "module callbacks: " + callbacks);
+        check(mod.getOrDefault("registerProjection()V", List.of()).equals(List.of(BASE + "forge/projection/ProjectionNetwork#register",
+                BASE + "projection/builtin/BuiltinProjections#register")), "projection registration order");
+        verifyLevelTasks(classesRoot, mod);
+
+        var bootstrap = scanMethodCalls(classesRoot, BOOTSTRAP).get("register()L" + BOOTSTRAP + "$Result;");
+        int validate = once(bootstrap, BOOTSTRAP + "#resolve", "bootstrap");
+        int callback = once(bootstrap, BASE + "engine/CommonModule#register", "bootstrap");
+        int run = once(bootstrap, "java/lang/Runnable#run", "bootstrap");
+        check(validate < callback && callback < run, "module callbacks must follow validation");
+
+        var lifecycle = scanMethodCalls(classesRoot, BUS);
+        var targets = lifecycle.getOrDefault("refs:builtins()Ljava/util/List;", List.of());
+        check(targets.equals(ROOTS.stream().map(root -> BASE + root.target()).toList()),
+                "stopped hook callbacks: " + targets);
+        once(lifecycle.get("handleServerStopping(Lnet/minecraftforge/event/server/ServerStoppingEvent;)V"),
+                BUS + "$Registry#runStopping", "ServerStoppingEvent");
+        once(lifecycle.get("handleServerStopped(Lnet/minecraftforge/event/server/ServerStoppedEvent;)V"),
+                BUS + "$Registry#runStopped", "ServerStoppedEvent");
+        for (String owner : List.of("forge/altar/SourceEnergyEvents", "forge/brewing/BrewingScorchEvents",
+                "forge/wand/WandSelectionLifecycle")) {
+            var methods = scanMethodCalls(classesRoot, BASE + owner);
+            check(methods.keySet().stream().noneMatch(key -> key.contains("Lnet/minecraftforge/event/server/ServerStoppedEvent;")),
+                    owner + " still subscribes to ServerStoppedEvent");
+        }
+        check(lifecycle.getOrDefault("clearServerProjections()V", List.of()).equals(List.of("ICONST_0",
+                BASE + "projection/ProjectionApi$DataSet.EMPTY", BASE + "projection/ProjectionApi#installData")),
+                "projection cleanup must install the empty server dataset");
+        for (var calls : lifecycle.values()) {
+            for (String call : calls) {
+                check(!call.startsWith("net/minecraft/client/") && !call.startsWith("com/mojang/blaze3d/"),
+                        "ForbiddenServerLifecycle references client class: " + call);
+            }
+        }
+
+        // Follow the actual cleanup method, including the second hop through NetherWorldgen.
+        for (var entry : EXPECTED_SUBSYSTEM_DELEGATES.entrySet()) {
+            String owner = entry.getKey();
+            String method = switch (owner) {
+                case BASE + "nether/worldgen/NetherWorldgen" -> "clearEmberSiteCaches";
+                case BASE + "engine/EngineDiagnostics" -> "clearServerState";
+                default -> "clearAllServerState";
+            };
+            List<String> calls = scanMethodCalls(classesRoot, owner).get(method + "()V");
+            for (String delegate : entry.getValue()) {
+                once(calls, delegate, owner + "#" + method);
+            }
+        }
+    }
+
+    private static void verifyLevelTasks(Path classesRoot, Map<String, List<String>> mod) throws IOException {
+        var tasks = scanMethodCalls(classesRoot, TASKS);
+        once(tasks.get("freeze()V"), POST, "level dispatcher");
+        once(tasks.get("refs:freeze()V"), TASKS + "#tick", "level dispatcher");
+        once(tasks.get("tick(Lnet/minecraft/server/level/ServerLevel;)V"), "java/util/function/Consumer#accept", "tick");
+        check(mod.values().stream().noneMatch(calls -> calls.contains(POST)), "direct level listener in common setup");
+
+        // Expand calls at their actual positions, including the three nested MagicExecBuiltins registrations.
+        List<String> chain = new ArrayList<>();
+        for (String method : List.of("registerBaseContent", "registerSetup", "registerRuntime")) {
+            chain.addAll(mod.get(method + "()V"));
+        }
+        expandRegistration(classesRoot, chain, BASE + "magic/exec/MagicExecBuiltins");
+        for (String callback : LEVEL_CALLBACKS) {
+            expandRegistration(classesRoot, chain, BASE + callback.substring(0, callback.indexOf('#')));
+        }
+        int freeze = once(chain, TASKS + "#freeze", "common runtime");
+        check(chain.lastIndexOf(TASKS + "#register") < freeze, "task registered after freeze");
+        var actual = chain.stream().filter(call -> call.startsWith("task:")).toList();
+        check(actual.equals(LEVEL_CALLBACKS.stream().map(callback -> "task:" + BASE + callback).toList()),
+                "level task order: " + actual);
+        once(mod.get("refs:registerRuntime()V"), BASE + "engine/EngineDiagnostics#registerCommands", "diagnostics");
+    }
+
+    private static void expandRegistration(Path classesRoot, List<String> chain, String owner) throws IOException {
+        var methods = scanMethodCalls(classesRoot, owner);
+        check(methods.values().stream().noneMatch(calls -> calls.contains(POST)), "direct level listener in " + owner);
+        String target = owner + "#register";
+        if (chain.contains(target)) {
+            int at = once(chain, target, owner);
+            var registration = methods.get("register()V");
+            check(registration != null, "missing no-argument registration in " + owner);
+            chain.addAll(at, registration);
+        }
+    }
+
+    private static int once(List<String> calls, String target, String context) {
+        check(calls != null && Collections.frequency(calls, target) == 1,
+                context + " expected exactly one call to " + target + ", got " + calls);
+        return calls.indexOf(target);
+    }
+
+    private static Map<String, List<String>> scanMethodCalls(Path classesRoot, String internalName) throws IOException {
         Path classFile = classesRoot.resolve(internalName + ".class");
         if (!Files.isRegularFile(classFile)) {
             throw new IllegalStateException("Missing compiled class: " + classFile);
         }
-        Set<String> calls = new LinkedHashSet<>();
+        Map<String, List<String>> methods = new LinkedHashMap<>();
         try (InputStream in = Files.newInputStream(classFile)) {
             ClassReader reader = new ClassReader(in);
             reader.accept(new ClassVisitor(Opcodes.ASM9) {
                 @Override
                 public MethodVisitor visitMethod(int access, String name, String descriptor,
                                                  String signature, String[] exceptions) {
+                    List<String> calls = methods.computeIfAbsent(name + descriptor, key -> new ArrayList<>());
+                    List<String> refs = methods.computeIfAbsent("refs:" + name + descriptor, key -> new ArrayList<>());
+                    boolean projection = internalName.equals(BUS) && name.equals("clearServerProjections");
                     return new MethodVisitor(Opcodes.ASM9) {
+                        @Override
+                        public void visitInsn(int opcode) {
+                            if (projection && (opcode == Opcodes.ICONST_0 || opcode == Opcodes.ICONST_1)) {
+                                calls.add(opcode == Opcodes.ICONST_0 ? "ICONST_0" : "ICONST_1");
+                            }
+                        }
+
+                        @Override
+                        public void visitFieldInsn(int opcode, String owner, String fieldName, String desc) {
+                            String field = owner + "." + fieldName;
+                            if (projection || POST.equals(field)) calls.add(field);
+                        }
+
                         @Override
                         public void visitMethodInsn(int opcode, String owner, String methodName,
                                                     String desc, boolean isInterface) {
                             calls.add(owner + "#" + methodName);
+                            if (owner.equals(TASKS) && methodName.equals("register")) {
+                                check(!refs.isEmpty(), "missing callback for level task in " + internalName);
+                                calls.add("task:" + refs.get(refs.size() - 1));
+                            }
                         }
 
                         @Override
                         public void visitInvokeDynamicInsn(String indyName, String desc,
                                                            Handle bsm, Object... bsmArgs) {
-                            if (bsmArgs != null) {
-                                for (Object arg : bsmArgs) {
-                                    if (arg instanceof Handle handle) {
-                                        calls.add(handle.getOwner() + "#" + handle.getName());
-                                    }
+                            for (Object arg : bsmArgs) {
+                                if (arg instanceof Handle handle) {
+                                    refs.add(handle.getOwner() + "#" + handle.getName());
                                 }
                             }
                         }
@@ -273,7 +428,7 @@ public final class ServerLifecycleSelfTest {
                 }
             }, ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
         }
-        return calls;
+        return methods;
     }
 
     private static void check(boolean condition, String message) {

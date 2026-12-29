@@ -108,7 +108,7 @@ final class CodexGuideReferences {
         }
         CodexGuideSources.add(references, chapter);
         CodexGuideProcesses.addDynamic(references, chapter);
-        CodexGuideRituals.add(references, chapter);
+        CodexGuideRituals.add(references, entry);
         references.addAll(CodexComposedPages.forChapter(sourceNode.id()));
         var markers = markers(entry);
         return references.stream().filter(ref -> entry.canReadStage(ref.stage))

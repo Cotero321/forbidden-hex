@@ -624,8 +624,8 @@ public final class CodexHeldBook implements GeoAnimatable {
         INSTANCE.hide();
         CodexHeldIndex.clear();
         CodexHeldAfterWorld.clear();
+        CodexResearchSync.disconnectClient();
         CodexGuideRituals.clear();
-        CodexHeldReferencePages.reset();
         CodexLinks.clear();
         CodexHeldMiniature.clearSpecimen();
         REMOTE.clear();

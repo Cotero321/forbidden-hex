@@ -1,10 +1,10 @@
 package com.example.akaishi.forbidden.wand;
 
+import com.example.akaishi.forbidden.engine.LevelTasks;
 import com.example.akaishi.forbidden.magic.MagicState;
 import com.example.akaishi.forbidden.magic.MagicStates;
 import com.example.akaishi.forbidden.magic.ancient.AncientStanceBlade;
 import com.example.akaishi.forbidden.magic.table.MagicSource;
-import dev.architectury.event.events.common.TickEvent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
@@ -13,7 +13,7 @@ import java.util.List;
 /** 玩家每源单份额外恢复；50tick潮汐不再经过20tick轮询量化。 */
 public final class WandSettlement {
     private WandSettlement() {}
-    public static void register() { TickEvent.SERVER_LEVEL_POST.register(WandSettlement::serverTick); }
+    public static void register() { LevelTasks.register("wand.settlement", WandSettlement::serverTick); }
 
     private static void serverTick(ServerLevel level) {
         long now = level.getServer().overworld().getGameTime();

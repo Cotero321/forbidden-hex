@@ -1,7 +1,7 @@
 package com.example.akaishi.forbidden.item;
 
 import com.example.akaishi.AkaishiMod;
-import com.example.akaishi.forbidden.ForbiddenIds;
+import com.example.akaishi.forbidden.magic.table.MagicIds;
 import com.example.akaishi.forbidden.magic.table.MagicInkTable;
 import com.example.akaishi.forbidden.magic.table.MagicSource;
 import dev.architectury.registry.registries.RegistrarManager;
@@ -87,8 +87,26 @@ public final class AkaishiMagicItems {
         }
         inkBottle = item(INK_BOTTLE_ID, () -> new Item(bottleProperties()));
         for (String inkId : MagicInkTable.all().keySet()) {
-            INKS.put(inkId, item(INK_ID_PREFIX + ForbiddenIds.inkName(inkId), () -> new Item(inkProperties())));
+            INKS.put(inkId, item(inkItemPath(inkId), () -> new Item(inkProperties())));
         }
+    }
+
+    /** 墨表使用法术内部键，物品注册使用对应的资源路径。 */
+    private static String inkItemPath(String inkId) {
+        return INK_ID_PREFIX + switch (inkId) {
+            case MagicIds.Ink.CHI -> "ember";
+            case MagicIds.Ink.RANG -> "earth";
+            case MagicIds.Ink.JU -> "gale";
+            case MagicIds.Ink.MAN -> "vine";
+            case MagicIds.Ink.SHI -> "blight";
+            case MagicIds.Ink.XU -> "order";
+            case MagicIds.Ink.HUN -> "chaos";
+            case MagicIds.Ink.YUAN -> "abyss";
+            case MagicIds.Ink.YAO -> "radiance";
+            case MagicIds.Ink.AN -> "gloom";
+            case MagicIds.Ink.XING -> "astral";
+            default -> throw new IllegalArgumentException("Missing item path for ink " + inkId);
+        };
     }
 
     /**

@@ -1,7 +1,6 @@
 package com.example.akaishi.forbidden.sanity;
 
-import com.example.akaishi.forbidden.ForbiddenIds;
-import com.example.akaishi.forbidden.state.ForbiddenSubState;
+import com.example.akaishi.forbidden.state.SyncedPlayerState;
 import com.example.akaishi.forbidden.api.sanity.SanityValues;
 import com.example.akaishi.forbidden.magic.rework.ExactResourceNbt;
 import com.example.akaishi.forbidden.magic.rework.ExactValue;
@@ -42,7 +41,7 @@ import java.util.Set;
  * 四个子表都按字符串原样存 id，空段整体不落盘；节点被移除或改名后存档不清档。
  * 同步脏标记属于运行期簿记，<b>不落盘</b>。
  */
-public final class SanityState implements ForbiddenSubState {
+public final class SanityState extends SyncedPlayerState {
 
     // ===== 默认值与口径常量（均为待调手感值）=====
 
@@ -119,9 +118,6 @@ public final class SanityState implements ForbiddenSubState {
     private static final String TAG_CHAIN = "chain";
     private static final String TAG_LAST_EAT = "last_eat";
     private static final String TAG_USE_TICK = "use_tick";
-
-    /** 同步时刻初值：取负数保证登录后第一 tick 就满足最小间隔（不落盘） */
-    private static final long NO_SYNC_YET = -1000L;
 
     // ===== 五层数值 =====
 
@@ -258,12 +254,6 @@ public final class SanityState implements ForbiddenSubState {
     private final Map<String, Integer> codexKnowledgeNotified = new LinkedHashMap<>();
     private final Map<String, Integer> codexKnowledgeRead = new LinkedHashMap<>();
     private long codexKnowledgeRevision;
-
-    // ===== 同步簿记（运行期，不落盘）=====
-
-    /** 数值是否已变化待下发；初值 true ⇒ 登录后必推一次，客户端镜像不会长期停在默认值 */
-    private boolean syncDirty = true;
-    private long lastSyncTick = NO_SYNC_YET;
 
     // ------------------------------------------------------------------
     // 五层数值读写（服务层负责通知；精确SAN绝对写仍校验既有硬上限）
@@ -706,28 +696,6 @@ public final class SanityState implements ForbiddenSubState {
     }
 
     // ------------------------------------------------------------------
-    // 同步簿记
-    // ------------------------------------------------------------------
-
-    public boolean syncDirty() {
-        return syncDirty;
-    }
-
-    public long lastSyncTick() {
-        return lastSyncTick;
-    }
-
-    /** 任一数值/机制状态变化时打脏（同步层据此决定是否下发） */
-    public void markDirty() {
-        this.syncDirty = true;
-    }
-
-    public void markSynced(long gameTime) {
-        this.syncDirty = false;
-        this.lastSyncTick = gameTime;
-    }
-
-    // ------------------------------------------------------------------
     // NBT
     // ------------------------------------------------------------------
 
@@ -931,7 +899,7 @@ public final class SanityState implements ForbiddenSubState {
         firstSeen.clear();
         ListTag firstList = tag.getList(TAG_FIRST_SEEN, Tag.TAG_COMPOUND);
         for (int i = 0; i < firstList.size(); i++) {
-            String id = ForbiddenIds.savedKey(firstList.getCompound(i).getString(TAG_ID));
+            String id = firstList.getCompound(i).getString(TAG_ID);
             if (!id.isEmpty()) {
                 firstSeen.add(id);
             }
@@ -950,7 +918,7 @@ public final class SanityState implements ForbiddenSubState {
         ListTag ruleList = tag.getList(TAG_RULE_STATES, Tag.TAG_COMPOUND);
         for (int i = 0; i < ruleList.size(); i++) {
             CompoundTag item = ruleList.getCompound(i);
-            String id = ForbiddenIds.savedKey(item.getString(TAG_ID));
+            String id = item.getString(TAG_ID);
             if (id.isEmpty()) {
                 continue;
             }
@@ -967,7 +935,7 @@ public final class SanityState implements ForbiddenSubState {
         ListTag foodList = tag.getList(TAG_FOOD_STATES, Tag.TAG_COMPOUND);
         for (int i = 0; i < foodList.size(); i++) {
             CompoundTag item = foodList.getCompound(i);
-            String id = ForbiddenIds.savedKey(item.getString(TAG_ID));
+            String id = item.getString(TAG_ID);
             if (id.isEmpty()) {
                 continue;
             }
@@ -987,7 +955,7 @@ public final class SanityState implements ForbiddenSubState {
         ListTag useList = tag.getList(TAG_ITEM_USES, Tag.TAG_COMPOUND);
         for (int i = 0; i < useList.size(); i++) {
             CompoundTag item = useList.getCompound(i);
-            String id = ForbiddenIds.savedKey(item.getString(TAG_ID));
+            String id = item.getString(TAG_ID);
             long tick = item.getLong(TAG_USE_TICK);
             if (!id.isEmpty() && tick > 0L) {
                 itemUseTicks.put(id, tick);
@@ -1077,7 +1045,7 @@ public final class SanityState implements ForbiddenSubState {
             if (!(list.get(i) instanceof CompoundTag item)) {
                 continue;
             }
-            String id = ForbiddenIds.savedKey(item.getString(TAG_ID));
+            String id = item.getString(TAG_ID);
             if (!id.isEmpty()) {
                 out.add(id);
             }
@@ -1090,7 +1058,7 @@ public final class SanityState implements ForbiddenSubState {
             if (!(list.get(i) instanceof CompoundTag item)) {
                 continue;
             }
-            String id = ForbiddenIds.savedKey(item.getString(TAG_ID));
+            String id = item.getString(TAG_ID);
             int value = item.getInt(valueKey);
             if (!id.isEmpty() && value > 0) {
                 out.put(id, value);

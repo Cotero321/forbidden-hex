@@ -1,11 +1,14 @@
 package com.example.akaishi.forbidden.forge.client.codex;
 
+import com.example.akaishi.forbidden.codex.RitualDiagramBindings;
 import com.example.akaishi.forbidden.forge.ritual.RitualDiagramSync;
+import com.example.akaishi.forbidden.ritual.RitualContent;
 import com.example.akaishi.forbidden.ritual.RitualLayout;
 import com.example.akaishi.forbidden.ritual.RitualRuntime;
 import com.example.akaishi.forbidden.ritual.RitualTravel;
 import com.example.akaishi.forbidden.ritual.data.RitualDefinition;
 import com.example.akaishi.forbidden.ritual.data.RitualDefinitionParser;
+import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mojang.logging.LogUtils;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -14,7 +17,10 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 
+import javax.annotation.Nullable;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -30,38 +36,60 @@ final class CodexGuideRituals {
         RitualDiagramSync.registerClient(CodexGuideRituals::receive);
     }
 
-    private static void receive(String snapshot) {
+    private static void receive(byte[] snapshot) {
         Map<ResourceLocation, RitualDefinition> next = new HashMap<>();
-        for (var entry : JsonParser.parseString(snapshot).getAsJsonObject().entrySet()) {
-            try {
-                var id = new ResourceLocation(entry.getKey());
-                next.put(id, RitualDefinitionParser.parse(id, entry.getValue(), RitualDefinitionParser.BUILT_IN));
-            } catch (RuntimeException error) {
-                LogUtils.getLogger().warn("Could not read the synchronized ritual diagram {}", entry.getKey(), error);
+        try {
+            JsonObject diagrams = JsonParser.parseString(new String(snapshot, StandardCharsets.UTF_8)).getAsJsonObject();
+            // The server writes compact UTF-8. Reject duplicate keys and malformed input before publishing any page.
+            if (!Arrays.equals(snapshot, diagrams.toString().getBytes(StandardCharsets.UTF_8))) {
+                throw new IllegalArgumentException("Invalid ritual diagram encoding");
             }
+            for (var entry : diagrams.entrySet()) {
+                var id = new ResourceLocation(entry.getKey());
+                if (!entry.getKey().equals(id.toString()) || RitualDiagramBindings.forRitual(id) == null) {
+                    throw new IllegalArgumentException("Unknown ritual diagram " + entry.getKey());
+                }
+                next.put(id, RitualDefinitionParser.parse(id, entry.getValue(), RitualDefinitionParser.BUILT_IN));
+            }
+            var conflicts = RitualDefinitionParser.identityConflicts(next.values());
+            if (!conflicts.isEmpty()) throw new IllegalArgumentException("Conflicting ritual diagrams " + conflicts.keySet());
+        } catch (RuntimeException error) {
+            clear();
+            LogUtils.getLogger().warn("Could not read ritual diagram replacement, cleared stale pages", error);
+            return;
         }
-        definitions = Map.copyOf(next);
-        CodexHeldReferencePages.clear();
+        replace(next);
     }
 
     static void clear() {
-        definitions = Map.of();
-        CodexHeldReferencePages.clear();
+        replace(Map.of());
     }
 
-    static void add(List<Reference> pages, String chapter) {
-        if (chapter.equals("ritual")) {
-            add(pages, id("white_call_rain"), 2);
-            add(pages, id("white_clear_rain"), 2);
-        } else {
-            add(pages, id(chapter), 1);
-        }
+    // 图页回调持有本批定义。整批替换并清除旧回调，空批次也要移除已失效的图页。
+    private static void replace(Map<ResourceLocation, RitualDefinition> next) {
+        definitions = Map.copyOf(next);
+        CodexHeldReferencePages.reset();
     }
 
-    private static void add(List<Reference> pages, ResourceLocation id, int minStage) {
-        var ritual = definitions.get(id);
+    @Nullable
+    private static RitualDiagramBindings.Binding readable(CodexHeldIndex.Entry entry) {
+        var binding = RitualDiagramBindings.forChapter(entry.node().id());
+        return binding != null && entry.canReadStage(binding.minStage()) ? binding : null;
+    }
+
+    @Nullable
+    static RitualDefinition definition(CodexHeldIndex.Entry entry) {
+        var binding = readable(entry);
+        return binding == null ? null : definitions.get(binding.ritual());
+    }
+
+    static void add(List<Reference> pages, CodexHeldIndex.Entry entry) {
+        var binding = readable(entry);
+        if (binding == null) return;
+        var ritual = definitions.get(binding.ritual());
         if (ritual == null) return;
-        var key = new Key(Kind.RITUAL, id);
+        var key = new Key(Kind.RITUAL, ritual.id());
+        int minStage = binding.minStage();
         for (int index = 0; index < ritual.stages().size(); index++) {
             int stage = index;
             pages.add(new Reference(key, minStage, (page, world) -> draw(page, world, ritual, stage), null));
@@ -71,8 +99,10 @@ final class CodexGuideRituals {
 
     private static void draw(CodexHeldPages.Page page, ClientLevel world, RitualDefinition ritual, int index) {
         var stage = ritual.stages().get(index);
-        title(page, Component.translatable("ritual.forbidden_hex." + ritual.id().getPath()),
-                label("ritual_stage", "Stage %s / %s", "阶段 %s ／ %s", index + 1, ritual.stages().size()));
+        var subtitle = label("ritual_stage", "Stage %s / %s", "阶段 %s ／ %s", index + 1, ritual.stages().size()).copy();
+        var chalk = caption(stack(id(RitualContent.chalkItemName(ritual.category())), 1));
+        if (chalk != null) subtitle.append(" · ").append(chalk);
+        title(page, Component.translatable("ritual.forbidden_hex." + ritual.id().getPath()), subtitle);
 
         ItemStack center = stack(ritual.centerItem(), 1);
         int color = 0xFF000000 | ritual.category().rgb();
@@ -99,7 +129,8 @@ final class CodexGuideRituals {
             } else if (offering instanceof RitualDefinition.Offering.Credential credential) {
                 var pact = stack(credential.id(), 1);
                 offerings.add(pact);
-                conditionLines.add(label("bound_credential", "Kept: %s", "已绑定的%s（保留）", pact.getHoverName()));
+                Component name = caption(pact);
+                if (name != null) conditionLines.add(label("bound_credential", "Kept: %s", "已绑定的%s（保留）", name));
             } else if (offering instanceof RitualDefinition.Offering.Block block) {
                 BuiltInRegistries.BLOCK.getOptional(block.id()).ifPresent(value -> {
                     offerings.add(new ItemStack(value.asItem()));
@@ -124,11 +155,7 @@ final class CodexGuideRituals {
         if (!offerings.isEmpty()) {
             note(page, label("one_per_pedestal", "One item per pedestal", "每座基座各放一件"), 88);
         }
-        boolean variableRate = RitualTravel.applies(ritual) || switch (ritual.id().getPath()) {
-            case "ender_void_excavate", "ender_waystone_migration", "ender_self_warp", "ender_dimension_gate" -> true;
-            default -> false;
-        };
-        note(page, variableRate
+        note(page, RitualTravel.applies(ritual) || variableManuscript(ritual)
                 ? label("ritual_base_rate", "%s s · base %s Source/s", "%s 秒 · 基础每秒 %s 源能",
                         stage.durationSeconds(), stage.energyPerSecond())
                 : label("ritual_cost", "%s s · %s Source/s", "%s 秒 · 每秒 %s 源能",
@@ -185,21 +212,22 @@ final class CodexGuideRituals {
                         : hasStabilizers ? label("ritual_outcome", "Outcome and stabilizers", "效果与稳定器")
                         : label("ritual_result_costs", "Outcome and costs", "效果与代价"));
         var costs = new ArrayList<>(costs(ritual));
-        if (ritual.id().getPath().equals("white_waystone_bearings")) {
-            costs.add(label("ritual_failure_sanity", "Prep failure: −%s SAN", "准备失败损失 %s 理智", ritual.sanLoss()));
-            costs.add(label("ritual_abort_sanity", "Abort prep: −%s SAN", "主动中止准备损失 %s 理智",
-                    RitualRuntime.abortSanLoss(ritual)));
-        }
+        costs.add(label("ritual_failure_sanity", "Prep failure: −%s SAN", "准备失败损失 %s 理智", ritual.sanLoss()));
+        costs.add(label("ritual_abort_sanity", "Abort prep: −%s SAN", "主动中止准备损失 %s 理智",
+                RitualRuntime.abortSanLoss(ritual)));
         int costTop = 119 - (costs.size() - 1) * 9;
+        int bonusHeight = ritual.success().preferKind().size() * 13
+                + (ritual.success().preferTrait().size() + ritual.success().avoidTrait().size()) * 8;
         float y = 36;
         for (var outcome : ritual.outcomes()) {
-            y = page.wrap(outcome(outcome), 6, y, 68, Math.min(93, costTop - 4), 0.62f, 7, CodexHeldPages.INK, false) + 2;
+            y = page.wrap(outcome(ritual, outcome), 6, y, 68, Math.min(93, costTop - bonusHeight - 4),
+                    0.62f, 7, CodexHeldPages.INK, false) + 2;
         }
         for (var bonus : ritual.success().preferKind()) {
             ItemStack stabilizer = stack(id(bonus.key().blockName()), 1);
             if (!visible(stabilizer) || y + 11 >= costTop) continue;
             drawSlot(page, world, List.of(stabilizer), 12, y + 5, 10);
-            page.wrap(label("ritual_stabilizer_bonus", "%s +%s", "%s ＋%s", stabilizer.getHoverName(),
+            page.wrap(label("ritual_stabilizer_bonus", "%s +%s", "%s ＋%s", CodexIdentification.name(stabilizer),
                     CodexGuideProcesses.percent(bonus.value())), 20, y, 54, y + 10, 0.55f, 6, CodexHeldPages.INK, false);
             y += 13;
         }
@@ -216,10 +244,21 @@ final class CodexGuideRituals {
         for (int i = 0; i < costs.size(); i++) note(page, costs.get(i), costTop + i * 9);
     }
 
+    private static boolean variableManuscript(RitualDefinition ritual) {
+        return ritual.outcomes().get(0) instanceof RitualDefinition.Outcome.Manuscript rite && switch (rite.type()) {
+            case "ender_void_excavate", "ender_waystone_migration", "ender_self_warp", "ender_dimension_gate" -> true;
+            default -> false;
+        };
+    }
+
     private static List<Component> costs(RitualDefinition ritual) {
         int base = ritual.totalEnergy();
-        if (ritual.outcomes().get(0) instanceof RitualDefinition.Outcome.Manuscript) {
+        if (variableManuscript(ritual)) {
             return List.of(label("ritual_base_source", "Base: %s Source", "基础准备耗能 %s", base),
+                    label("ritual_quote", "Preview cost at core", "持书点核心查看本次报价"));
+        }
+        if (ritual.outcomes().get(0) instanceof RitualDefinition.Outcome.Manuscript) {
+            return List.of(label("ritual_prep_source", "Preparation: %s Source", "准备消耗 %s 源能", base),
                     label("ritual_quote", "Preview cost at core", "持书点核心查看本次报价"));
         }
         if (RitualTravel.applies(ritual)) {
@@ -246,39 +285,42 @@ final class CodexGuideRituals {
                 sign, CodexGuideProcesses.percent(bonus.value()));
     }
 
-    private static Component outcome(RitualDefinition.Outcome outcome) {
+    private static Component outcome(RitualDefinition ritual, RitualDefinition.Outcome outcome) {
         if (outcome instanceof RitualDefinition.Outcome.SetTime time) {
             return label("ritual_set_time", "Advance to time %s", "将时间推进至 %s", time.timeOfDay());
         }
         if (outcome instanceof RitualDefinition.Outcome.Lightning lightning) {
-            return label("ritual_lightning", "%s strikes · %s–%s blocks from the core", "%s 道雷击 · 距核心 %s–%s 格",
-                    lightning.count(), lightning.minRadius(), lightning.maxRadius());
+            return label("ritual_lightning", "%s strikes · %s–%s blocks from the core · %s ticks apart",
+                    "%s 道雷击 · 距核心 %s–%s 格 · 间隔 %s 刻",
+                    lightning.count(), lightning.minRadius(), lightning.maxRadius(), lightning.intervalTicks());
         }
         if (outcome instanceof RitualDefinition.Outcome.Teleport) {
             return label("ritual_return", "Return the initiator to their respawn point", "发起者回到自己的重生点");
         }
         if (outcome instanceof RitualDefinition.Outcome.Recall) {
-            return label("ritual_recall", "Bring the bound target to the initiator", "将印契目标带到发起者身边");
+            return label("ritual_recall", "Bring the bound creature to the core", "将印契绑定的生物带到核心旁");
         }
         if (outcome instanceof RitualDefinition.Outcome.FollowBond) {
-            return label("ritual_follow", "Send the initiator to the bound target", "发起者前往印契目标身边");
+            return label("ritual_follow", "Send one creature in the circle to the bound target", "把阵内一只生物送到印契目标身边");
         }
         if (outcome instanceof RitualDefinition.Outcome.Swap) {
             return label("ritual_swap", "Swap the initiator and bound target", "互换发起者和印契目标的位置");
         }
         if (outcome instanceof RitualDefinition.Outcome.MutationFeather feather) {
-            return label("ritual_feather", "Feather mutation for %s s", "轻羽异变持续 %s 秒", feather.durationSeconds());
+            return label("ritual_feather", "Featherfall lasts %s s", "轻羽异变持续 %s 秒", feather.durationSeconds());
         }
         if (outcome instanceof RitualDefinition.Outcome.LifeDrain drain) {
-            return label("ritual_drain", "Draw life from an eligible donor within %s blocks",
-                    "从 %s 格内符合条件的供体汲取生命", drain.donorRadius());
+            return label("ritual_drain", "Drain within %s blocks · up to %s HP/s · %s HP total",
+                    "从 %s 格内汲取生命 · 每秒最多 %s 点 · 合计上限 %s 点",
+                    drain.donorRadius(), drain.halfHpPerSecond() / 2.0, drain.maxTotalHalfHp() / 2.0);
         }
         if (outcome instanceof RitualDefinition.Outcome.InfernalEmpower field) {
             return label("ritual_field", "Empower players within %s blocks for up to %s s · %s Source/s",
                     "强化 %s 格内的玩家，最多 %s 秒 · 每秒 %s 源能", field.radius(), field.durationSeconds(), field.energyPerSecond());
         }
         if (outcome instanceof RitualDefinition.Outcome.BoundWound wound) {
-            return label("ritual_wound", "Share the wound with a valid target within %s blocks", "与 %s 格内有效目标分担伤害", wound.radius());
+            return label("ritual_wound", "Target within %s blocks · attempt %s damage · suffer the same loss",
+                    "目标须在 %s 格内 · 尝试造成 %s 点伤害 · 自身承担等量实际损失", wound.radius(), wound.amountHalfHp() / 2.0);
         }
         if (outcome instanceof RitualDefinition.Outcome.WitheringCurse curse) {
             return label("ritual_curse", "Curse a valid target within %s blocks for %s s", "诅咒 %s 格内的有效目标，持续 %s 秒",
@@ -289,10 +331,22 @@ final class CodexGuideRituals {
                     : label("ritual_clear_rain", "Clear the weather for %s s", "放晴 %s 秒", weather.durationSeconds());
         }
         if (outcome instanceof RitualDefinition.Outcome.LifeEnergy energy) {
-            return label("ritual_life_energy", "Draw life within %s blocks and feed an altar within %s blocks",
-                    "汲取 %s 格内的生命，为 %s 格内的祭坛供能", energy.donorRadius(), energy.altarRadius());
+            var conversion = label("ritual_life_energy", "Donor within %s blocks · altar within %s · up to %s HP/s for %s Source/s",
+                    "供体在 %s 格内，祭坛在 %s 格内 · 每秒最多取 %s 点生命，转为 %s 源能",
+                    energy.donorRadius(), energy.altarRadius(), energy.halfHpPerSecond() / 2.0,
+                    energy.halfHpPerSecond() * (long) energy.unitsPerHalfHp() / 2.0).copy();
+            // Keep a long pack-defined list off the narrow page. The core checks actual donor eligibility.
+            if (energy.donors().size() <= 4 && energy.donors().stream().allMatch(id -> id.getNamespace().equals("minecraft"))) {
+                energy.donors().stream().sorted().forEach(id -> BuiltInRegistries.ENTITY_TYPE.getOptional(id)
+                        .ifPresent(type -> conversion.append(" · ").append(type.getDescription())));
+            }
+            return conversion;
         }
         if (outcome instanceof RitualDefinition.Outcome.Manuscript rite) {
+            // A data override must not reveal prose belonging to another research chapter.
+            if (!rite.type().equals(ritual.id().getPath())) {
+                return label("ritual_check_core", "Check the effect at the core", "持书检查核心以确认效果");
+            }
             if (rite.type().equals("white_waystone_bearings")) {
                 return label("ritual_bearings_reading",
                         "Only the caster receives the east–west and north–south offsets from the core to the waystone, "

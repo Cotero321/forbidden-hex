@@ -37,10 +37,6 @@ public final class RitualTravel {
     public static final int PRICE_THRESHOLD = 128;
     public static final int FAR_MULTIPLIER = 2;
     public static final ResourceLocation PACT_ID = new ResourceLocation("forbidden_hex", "forbidden_hex_life_pact");
-    private static final ResourceLocation RETURN_ID = new ResourceLocation("forbidden_hex", "ender_return_to_respawn");
-    private static final ResourceLocation RECALL_ID = new ResourceLocation("forbidden_hex", "ender_recall_bound");
-    private static final ResourceLocation FOLLOW_ID = new ResourceLocation("forbidden_hex", "ender_follow_bond");
-    private static final ResourceLocation SWAP_ID = new ResourceLocation("forbidden_hex", "ender_swap");
 
     private RitualTravel() {}
 
@@ -52,13 +48,26 @@ public final class RitualTravel {
 
     public static boolean applies(RitualDefinition def) {
         Outcome outcome = def.outcomes().get(0);
-        return RETURN_ID.equals(def.id()) || RECALL_ID.equals(def.id()) || FOLLOW_ID.equals(def.id())
-                || SWAP_ID.equals(def.id()) || outcome instanceof Outcome.Recall
+        return outcome instanceof Outcome.Teleport teleport && teleport.policy() == Outcome.TravelPolicy.DISTANCE
+                || outcome instanceof Outcome.Recall
                 || outcome instanceof Outcome.FollowBond || outcome instanceof Outcome.Swap;
     }
 
     public record Quote(UUID target, ResourceLocation dimension, Vec3 pricePoint, Vec3 landing, int threshold,
                         int multiplier, @Nullable LifePact.Identity pact, String targetName) {
+        boolean validFor(Outcome outcome, UUID actor) {
+            if (outcome instanceof Outcome.Teleport) {
+                return pact == null && target.equals(actor) && landing.equals(pricePoint);
+            }
+            return pact != null && pact.ownerId().equals(actor)
+                    && (outcome instanceof Outcome.FollowBond ? !target.equals(pact.targetId()) : target.equals(pact.targetId()));
+        }
+
+        boolean validPrice(Outcome outcome, BlockPos core) {
+            Vec3 origin = outcome instanceof Outcome.Swap ? landing : Vec3.atCenterOf(core);
+            return multiplier == RitualTravel.multiplier(origin, pricePoint, threshold);
+        }
+
         boolean matches(Quote other) {
             return target.equals(other.target) && dimension.equals(other.dimension)
                     && threshold == other.threshold && multiplier == other.multiplier
@@ -113,14 +122,10 @@ public final class RitualTravel {
     static Check check(ServerLevel level, BlockPos core, @Nullable Player actor, RitualDefinition def,
                        @Nullable Quote locked) {
         if (!RitualRuntime.canAct(level, core, actor)) return Check.refused(RitualRuntime.msg("travel_actor"));
-        if (def.outcomes().size() != 1) return Check.refused(RitualRuntime.msg("travel_changed"));
-        Outcome outcome = def.outcomes().get(0);
-        if ((RECALL_ID.equals(def.id()) && !(outcome instanceof Outcome.Recall))
-                || (FOLLOW_ID.equals(def.id()) && !(outcome instanceof Outcome.FollowBond))
-                || (SWAP_ID.equals(def.id()) && !(outcome instanceof Outcome.Swap))
-                || (RETURN_ID.equals(def.id()) && !(outcome instanceof Outcome.Teleport))) {
+        if (def.outcomes().size() != 1 || !applies(def)) {
             return Check.refused(RitualRuntime.msg("travel_changed"));
         }
+        Outcome outcome = def.outcomes().get(0);
         LifePact.Identity lockedPact = locked == null ? null : locked.pact();
         if (outcome instanceof Outcome.FollowBond) {
             var credential = RitualPactTarget.read(level, core, lockedPact);
@@ -141,8 +146,9 @@ public final class RitualTravel {
         if (!(outcome instanceof Outcome.Teleport) || !(actor instanceof ServerPlayer player)) {
             return Check.refused(RitualRuntime.msg("travel_actor"));
         }
+        // The detailed travel conflict names two recipes. Only the permission-filtered layout check may show it.
         if (RitualRuntime.pedestals(level, core).stream().anyMatch(pedestal -> LifePact.isPact(pedestal.offering()))) {
-            return Check.refused(RitualRuntime.msg("travel_pact_conflict"));
+            return Check.refused(RitualRuntime.msg("travel_changed"));
         }
         if (player.isPassenger() || player.isVehicle()) return Check.refused(RitualRuntime.msg("travel_actor"));
         if (player.getRespawnDimension() != level.dimension()) {

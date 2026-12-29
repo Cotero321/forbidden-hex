@@ -1,5 +1,9 @@
 package com.example.akaishi.forbidden.forge;
 
+import com.example.akaishi.forbidden.action.client.pose.ActionPosePipeline;
+import com.example.akaishi.forbidden.action.client.pose.ForgedWeaponPoseLayer;
+import com.example.akaishi.forbidden.action.client.render.ActionWorldPass;
+import com.example.akaishi.forbidden.action.client.render.ForgedWeaponWorldFx;
 import com.example.akaishi.forbidden.block.entity.AkaishiForbiddenBlockEntities;
 import com.example.akaishi.forbidden.entity.AkaishiForbiddenEntities;
 import com.example.akaishi.forbidden.forge.boss.agaitolos.AgaitolosBossBarOverlay;
@@ -8,6 +12,7 @@ import com.example.akaishi.forbidden.forge.boss.agaitolos.AgaitolosRenderer;
 import com.example.akaishi.forbidden.forge.boss.chimera.ChimeraRenderer;
 import com.example.akaishi.forbidden.forge.boss.chimera.ChimeraHeadRenderer;
 import com.example.akaishi.forbidden.forge.client.AkaishiDeepSeaFogHandler;
+import com.example.akaishi.forbidden.forge.client.codex.CodexBookSwingAnimation;
 import com.example.akaishi.forbidden.visual.api.client.post.ClientPostEffects;
 import com.example.akaishi.forbidden.forge.client.UnnameableAtmosphere;
 import com.example.akaishi.forbidden.forge.client.MotherAltarRenderer;
@@ -15,6 +20,8 @@ import com.example.akaishi.forbidden.forge.client.hud.AkaishiSanityHudElement;
 import com.example.akaishi.forbidden.forge.client.hud.AkaishiWandFocusOverlay;
 import com.example.akaishi.forbidden.forge.magic.SpellCircleRenderer;
 import com.example.akaishi.forbidden.forge.magic.SpellProjectileRenderer;
+import com.example.akaishi.forbidden.forge.magic.visual.ancient.AncientBladeSwingAnimation;
+import com.example.akaishi.forbidden.forge.magic.visual.ancient.AncientPoseLayers;
 import com.example.akaishi.forbidden.forge.sanity.shadow.ShadowRenderer;
 import com.example.akaishi.forbidden.forge.familiar.FamiliarRenderer;
 import com.example.akaishi.forbidden.forge.familiar.FamiliarWorkbenchScreen;
@@ -26,8 +33,11 @@ import com.example.akaishi.forbidden.armor.ArmorForgeContent;
 import com.example.akaishi.forbidden.forge.armor.ArmorForgeScreen;
 import com.example.akaishi.forbidden.familiar.workbench.FamiliarWorkbenchContent;
 import com.example.akaishi.forbidden.familiar.info.FamiliarInfoMenu;
+import com.example.akaishi.forbidden.item.AkaishiCodexItems;
 import com.example.akaishi.forbidden.transmutation.source_furnace.SourceTransmutationFurnaceContent;
 import com.example.akaishi.forbidden.transmutation.biomass.BiomassConverterContent;
+import com.example.akaishi.forbidden.weapon.WeaponForgeAssembly;
+import com.example.akaishi.forbidden.weapon.WeaponForgeContent;
 import dev.architectury.registry.menu.MenuRegistry;
 import com.example.akaishi.forbidden.wand.AkaishiWandItems;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderers;
@@ -119,28 +129,23 @@ public final class AkaishiForbiddenClientSetup {
                 com.example.akaishi.forbidden.forge.boss.agaitolos.AgaitolosIntroClientFx.INSTANCE::onCue);
     }
 
+    private static void registerClientActions() {
+        ActionWorldPass.register();
+        ActionWorldPass.addDrawer(ForgedWeaponWorldFx.INSTANCE);
+        AncientPoseLayers.register();
+        ActionPosePipeline.registerItem(AkaishiWandItems.ancientStanceBlade.get(), new AncientBladeSwingAnimation());
+        ActionPosePipeline.registerItem(AkaishiCodexItems.forbiddenCodex.get(), new CodexBookSwingAnimation());
+        var weaponPose = new ForgedWeaponPoseLayer();
+        for (WeaponForgeAssembly recipe : WeaponForgeAssembly.values()) {
+            ActionPosePipeline.registerItem(WeaponForgeContent.weapon(recipe).get(), weaponPose);
+        }
+    }
+
     /** 客户端注册（<b>运行期</b>部分）：渲染器 / HUD 元素 / 雾效 / 后处理 / 按键消费 */
     public static void register() {
         com.example.akaishi.forbidden.forge.client.visual.SageItemSurfaces.registerItems();
         com.example.akaishi.forbidden.forge.client.cinematic.CinematicOverlay.register();
-        // 动作框架：统一接入本体 ActionPosePipeline 与 VisualPipeline 世界空间 Pass（彻底脱离旧 Ulib swing 与分散 Mixin）。
-        com.example.akaishi.forbidden.action.client.render.ActionWorldPass.register();
-        com.example.akaishi.forbidden.action.client.render.ActionWorldPass.addDrawer(
-                com.example.akaishi.forbidden.action.client.render.ForgedWeaponWorldFx.INSTANCE);
-        com.example.akaishi.forbidden.forge.magic.visual.ancient.AncientPoseLayers.register();
-        com.example.akaishi.forbidden.action.client.pose.ActionPosePipeline.registerItem(
-                com.example.akaishi.forbidden.wand.AkaishiWandItems.ancientStanceBlade.get(),
-                new com.example.akaishi.forbidden.forge.magic.visual.ancient.AncientBladeSwingAnimation());
-        com.example.akaishi.forbidden.action.client.pose.ActionPosePipeline.registerItem(
-                com.example.akaishi.forbidden.item.AkaishiCodexItems.forbiddenCodex.get(),
-                new com.example.akaishi.forbidden.forge.client.codex.CodexBookSwingAnimation());
-        var forgedWeaponPose = new com.example.akaishi.forbidden.action.client.pose.ForgedWeaponPoseLayer();
-        com.example.akaishi.forbidden.action.client.pose.ActionPosePipeline.registerItem(
-                com.example.akaishi.forbidden.weapon.WeaponForgeContent.SWORD.get(), forgedWeaponPose);
-        com.example.akaishi.forbidden.action.client.pose.ActionPosePipeline.registerItem(
-                com.example.akaishi.forbidden.weapon.WeaponForgeContent.SPEAR.get(), forgedWeaponPose);
-        com.example.akaishi.forbidden.action.client.pose.ActionPosePipeline.registerItem(
-                com.example.akaishi.forbidden.weapon.WeaponForgeContent.WARHAMMER.get(), forgedWeaponPose);
+        registerClientActions();
         com.example.akaishi.forbidden.item.AkaishiCodexItem.installHeldToggle(
                 com.example.akaishi.forbidden.forge.client.codex.CodexHeldBook::toggle);
         com.example.akaishi.forbidden.forge.client.codex.CodexHeldBook.register(MinecraftForge.EVENT_BUS);

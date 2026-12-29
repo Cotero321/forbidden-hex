@@ -1,8 +1,6 @@
 package com.example.akaishi.forbidden.wand;
 
-import com.example.akaishi.forbidden.ForbiddenIds;
 import com.example.akaishi.forbidden.item.MagicCoreItem;
-import net.minecraft.resources.ResourceLocation;
 import com.example.akaishi.forbidden.magic.MagicState;
 import com.example.akaishi.forbidden.magic.ancient.AncientSpellCoreItem;
 import com.example.akaishi.forbidden.magic.table.MagicSource;
@@ -179,7 +177,7 @@ public class WandItem extends Item {
 
     private static String partId(ItemStack stack, String key) {
         CompoundTag tag = stack.getTag();
-        return tag == null ? "" : ForbiddenIds.itemPath(tag.getString(key));
+        return tag == null ? "" : tag.getString(key);
     }
 
     // ==================== 咒核法术槽 ====================
@@ -188,16 +186,7 @@ public class WandItem extends Item {
     public static ItemStack spell(ItemStack stack) {
         CompoundTag tag = stack.getTag();
         if (tag == null || !tag.contains(TAG_SPELL)) return ItemStack.EMPTY;
-        CompoundTag spellTag = tag.getCompound(TAG_SPELL);
-        ResourceLocation oldId = ResourceLocation.tryParse(spellTag.getString("id"));
-        if (oldId != null) {
-            ResourceLocation newId = ForbiddenIds.current(oldId);
-            if (!newId.equals(oldId)) {
-                spellTag = spellTag.copy();
-                spellTag.putString("id", newId.toString());
-            }
-        }
-        return ItemStack.of(spellTag);
+        return ItemStack.of(tag.getCompound(TAG_SPELL));
     }
 
     /** 装入/替换咒核（空栈 = 卸下） */

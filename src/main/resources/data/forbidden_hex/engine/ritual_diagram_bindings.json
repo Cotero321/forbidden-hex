@@ -1,0 +1,264 @@
+{
+  "schema_version": 1,
+  "entries": [
+    {
+      "id": "forbidden_hex:white_call_rain",
+      "chapter": "forbidden_hex:ritual_call_rain",
+      "min_stage": 2
+    },
+    {
+      "id": "forbidden_hex:white_clear_rain",
+      "chapter": "forbidden_hex:ritual_clear_rain",
+      "min_stage": 2
+    },
+    {
+      "id": "forbidden_hex:white_skip_night",
+      "chapter": "forbidden_hex:white_skip_night",
+      "min_stage": 1,
+      "circle": "OVERWORLD"
+    },
+    {
+      "id": "forbidden_hex:red_summon_lightning",
+      "chapter": "forbidden_hex:red_summon_lightning",
+      "min_stage": 1,
+      "circle": "NETHER"
+    },
+    {
+      "id": "forbidden_hex:ender_return_to_respawn",
+      "chapter": "forbidden_hex:ender_return_to_respawn",
+      "min_stage": 1,
+      "circle": "END"
+    },
+    {
+      "id": "forbidden_hex:summon_chimera",
+      "chapter": "forbidden_hex:summon_chimera",
+      "min_stage": 1,
+      "circle": "OVERWORLD"
+    },
+    {
+      "id": "forbidden_hex:ender_recall_bound",
+      "chapter": "forbidden_hex:ender_recall_bound",
+      "min_stage": 1
+    },
+    {
+      "id": "forbidden_hex:ender_follow_bond",
+      "chapter": "forbidden_hex:ender_follow_bond",
+      "min_stage": 1
+    },
+    {
+      "id": "forbidden_hex:ender_swap",
+      "chapter": "forbidden_hex:ender_swap",
+      "min_stage": 1
+    },
+    {
+      "id": "forbidden_hex:ender_mutation_feather",
+      "chapter": "forbidden_hex:ender_mutation_feather",
+      "min_stage": 1
+    },
+    {
+      "id": "forbidden_hex:red_drain_life",
+      "chapter": "forbidden_hex:red_drain_life",
+      "min_stage": 1
+    },
+    {
+      "id": "forbidden_hex:red_infernal_empower",
+      "chapter": "forbidden_hex:red_infernal_empower",
+      "min_stage": 1
+    },
+    {
+      "id": "forbidden_hex:red_bound_equal_wound",
+      "chapter": "forbidden_hex:red_bound_equal_wound",
+      "min_stage": 1
+    },
+    {
+      "id": "forbidden_hex:red_withering_curse",
+      "chapter": "forbidden_hex:red_withering_curse",
+      "min_stage": 1
+    },
+    {
+      "id": "forbidden_hex:red_life_to_source",
+      "chapter": "forbidden_hex:red_life_to_source",
+      "min_stage": 1
+    },
+    {
+      "id": "forbidden_hex:white_change_moon_phase",
+      "chapter": "forbidden_hex:white_change_moon_phase",
+      "min_stage": 1
+    },
+    {
+      "id": "forbidden_hex:white_skip_day",
+      "chapter": "forbidden_hex:white_skip_day",
+      "min_stage": 1
+    },
+    {
+      "id": "forbidden_hex:white_call_blood_moon",
+      "chapter": "forbidden_hex:white_call_blood_moon",
+      "min_stage": 1
+    },
+    {
+      "id": "forbidden_hex:white_change_biome",
+      "chapter": "forbidden_hex:white_change_biome",
+      "min_stage": 1
+    },
+    {
+      "id": "forbidden_hex:white_call_ore",
+      "chapter": "forbidden_hex:white_call_ore",
+      "min_stage": 1
+    },
+    {
+      "id": "forbidden_hex:white_waystone_bearings",
+      "chapter": "forbidden_hex:white_waystone_bearings",
+      "min_stage": 1
+    },
+    {
+      "id": "forbidden_hex:white_hasten_growth",
+      "chapter": "forbidden_hex:white_hasten_growth",
+      "min_stage": 1
+    },
+    {
+      "id": "forbidden_hex:white_hasten_breeding",
+      "chapter": "forbidden_hex:white_hasten_breeding",
+      "min_stage": 1
+    },
+    {
+      "id": "forbidden_hex:white_call_animals",
+      "chapter": "forbidden_hex:white_call_animals",
+      "min_stage": 1
+    },
+    {
+      "id": "forbidden_hex:white_restore_sanity",
+      "chapter": "forbidden_hex:white_restore_sanity",
+      "min_stage": 1
+    },
+    {
+      "id": "forbidden_hex:white_restore_mana",
+      "chapter": "forbidden_hex:white_restore_mana",
+      "min_stage": 1
+    },
+    {
+      "id": "forbidden_hex:white_local_haste",
+      "chapter": "forbidden_hex:white_local_haste",
+      "min_stage": 1
+    },
+    {
+      "id": "forbidden_hex:white_local_slow",
+      "chapter": "forbidden_hex:white_local_slow",
+      "min_stage": 1
+    },
+    {
+      "id": "forbidden_hex:white_dimension_haste",
+      "chapter": "forbidden_hex:white_dimension_haste",
+      "min_stage": 1
+    },
+    {
+      "id": "forbidden_hex:white_dimension_slow",
+      "chapter": "forbidden_hex:white_dimension_slow",
+      "min_stage": 1
+    },
+    {
+      "id": "forbidden_hex:red_blood_to_mana",
+      "chapter": "forbidden_hex:red_blood_to_mana",
+      "min_stage": 1
+    },
+    {
+      "id": "forbidden_hex:red_sanity_wager",
+      "chapter": "forbidden_hex:red_sanity_wager",
+      "min_stage": 1
+    },
+    {
+      "id": "forbidden_hex:red_death_pact",
+      "chapter": "forbidden_hex:red_death_pact",
+      "min_stage": 1
+    },
+    {
+      "id": "forbidden_hex:red_soul_harvest",
+      "chapter": "forbidden_hex:red_soul_harvest",
+      "min_stage": 1
+    },
+    {
+      "id": "forbidden_hex:red_flame_ward",
+      "chapter": "forbidden_hex:red_flame_ward",
+      "min_stage": 1
+    },
+    {
+      "id": "forbidden_hex:red_ember_rain",
+      "chapter": "forbidden_hex:red_ember_rain",
+      "min_stage": 1
+    },
+    {
+      "id": "forbidden_hex:red_scorched_ground",
+      "chapter": "forbidden_hex:red_scorched_ground",
+      "min_stage": 1
+    },
+    {
+      "id": "forbidden_hex:red_summon_wraith",
+      "chapter": "forbidden_hex:red_summon_wraith",
+      "min_stage": 1
+    },
+    {
+      "id": "forbidden_hex:red_soul_subjugate",
+      "chapter": "forbidden_hex:red_soul_subjugate",
+      "min_stage": 1
+    },
+    {
+      "id": "forbidden_hex:red_call_wither_skeleton",
+      "chapter": "forbidden_hex:red_call_wither_skeleton",
+      "min_stage": 1
+    },
+    {
+      "id": "forbidden_hex:red_meteor_strike",
+      "chapter": "forbidden_hex:red_meteor_strike",
+      "min_stage": 1
+    },
+    {
+      "id": "forbidden_hex:ender_waystone_migration",
+      "chapter": "forbidden_hex:ender_waystone_migration",
+      "min_stage": 1
+    },
+    {
+      "id": "forbidden_hex:ender_self_warp",
+      "chapter": "forbidden_hex:ender_self_warp",
+      "min_stage": 1
+    },
+    {
+      "id": "forbidden_hex:ender_dimension_gate",
+      "chapter": "forbidden_hex:ender_dimension_gate",
+      "min_stage": 1
+    },
+    {
+      "id": "forbidden_hex:ender_fall_recall",
+      "chapter": "forbidden_hex:ender_fall_recall",
+      "min_stage": 1
+    },
+    {
+      "id": "forbidden_hex:ender_phase_body",
+      "chapter": "forbidden_hex:ender_phase_body",
+      "min_stage": 1
+    },
+    {
+      "id": "forbidden_hex:ender_void_veil",
+      "chapter": "forbidden_hex:ender_void_veil",
+      "min_stage": 1
+    },
+    {
+      "id": "forbidden_hex:ender_void_repulse",
+      "chapter": "forbidden_hex:ender_void_repulse",
+      "min_stage": 1
+    },
+    {
+      "id": "forbidden_hex:ender_void_excavate",
+      "chapter": "forbidden_hex:ender_void_excavate",
+      "min_stage": 1
+    },
+    {
+      "id": "forbidden_hex:ender_call_shulker",
+      "chapter": "forbidden_hex:ender_call_shulker",
+      "min_stage": 1
+    },
+    {
+      "id": "forbidden_hex:ender_levitation_field",
+      "chapter": "forbidden_hex:ender_levitation_field",
+      "min_stage": 1
+    }
+  ]
+}

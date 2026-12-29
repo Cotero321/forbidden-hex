@@ -1,6 +1,7 @@
 package com.example.akaishi.forbidden.projection.builtin;
 
 import com.example.akaishi.AkaishiMod;
+import com.example.akaishi.forbidden.codex.RitualDiagramBindings;
 import com.example.akaishi.forbidden.projection.CodexProjectionBinding;
 import com.example.akaishi.forbidden.projection.ProjectionApi;
 import com.example.akaishi.forbidden.ritual.RitualCategory;
@@ -38,14 +39,12 @@ public final class BuiltinProjections {
         ProjectionApi.bindCodexEntry(CodexProjectionBinding.of(id("life_furnace_area"), LIFE_FURNACE_AREA, 2));
         ProjectionApi.bindCodexEntry(new CodexProjectionBinding(id("ritual_layout"), RITUAL_CIRCLE, 2,
                 chalk(RitualCategory.OVERWORLD), true, List.of()));
-        ProjectionApi.bindCodexEntry(CodexProjectionBinding.fixed(id("white_skip_night"), RITUAL_CIRCLE, 1,
-                chalk(RitualCategory.OVERWORLD)));
-        ProjectionApi.bindCodexEntry(CodexProjectionBinding.fixed(id("red_summon_lightning"), RITUAL_CIRCLE, 1,
-                chalk(RitualCategory.NETHER)));
-        ProjectionApi.bindCodexEntry(CodexProjectionBinding.fixed(id("ender_return_to_respawn"), RITUAL_CIRCLE, 1,
-                chalk(RitualCategory.END)));
-        ProjectionApi.bindCodexEntry(CodexProjectionBinding.fixed(id("summon_chimera"), RITUAL_CIRCLE, 1,
-                chalk(RitualCategory.OVERWORLD)));
+        for (var binding : RitualDiagramBindings.all()) {
+            if (binding.circle() != null) {
+                ProjectionApi.bindCodexEntry(CodexProjectionBinding.fixed(binding.chapter(), RITUAL_CIRCLE,
+                        binding.minStage(), chalk(binding.circle())));
+            }
+        }
     }
 
     public static int chalk(RitualCategory category) {

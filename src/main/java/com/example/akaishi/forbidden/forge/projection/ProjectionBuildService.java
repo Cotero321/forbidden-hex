@@ -6,6 +6,7 @@ import com.example.akaishi.forbidden.projection.BuildOption;
 import com.example.akaishi.forbidden.projection.ProjectionApi;
 import com.example.akaishi.forbidden.projection.ProjectionBlueprint;
 import com.example.akaishi.forbidden.projection.ProjectionCell;
+import com.example.akaishi.forbidden.projection.ProjectionMaterials;
 import com.example.akaishi.forbidden.projection.ProjectionPlacement;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -25,9 +26,6 @@ import net.minecraftforge.common.util.BlockSnapshot;
 import net.minecraftforge.event.ForgeEventFactory;
 
 import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.HashMap;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -48,7 +46,7 @@ public final class ProjectionBuildService {
         DENIED, BUILT
     }
 
-    private record Planned(BlockPos position, ProjectionCell cell) {
+    private record Planned(BlockPos position, BlockState state, BuildOption option) {
     }
 
     private ProjectionBuildService() {
@@ -91,7 +89,7 @@ public final class ProjectionBuildService {
             message(player, "denied");
             return Result.DENIED;
         }
-        List<Planned> plan = new ArrayList<>();
+        List<ProjectionCell> unmatched = new ArrayList<>();
         for (ProjectionCell cell : cells) {
             BlockPos pos = placement.world(cell.offset());
             if (level.isOutsideBuildHeight(pos) || !level.isLoaded(pos)) {
@@ -102,10 +100,7 @@ public final class ProjectionBuildService {
             if (cell.matcher().test(new BlockMatcher.Context(level, pos, current, placement.localState(current), placement))) {
                 continue;
             }
-            BlockState target = cell.options().isEmpty() ? placement.worldState(cell.preview())
-                    : placement.worldState(cell.options().get(0).state());
-            if (!current.canBeReplaced() || current.hasBlockEntity() || !level.getWorldBorder().isWithinBounds(pos)
-                    || !level.isUnobstructed(target, pos, CollisionContext.empty())) {
+            if (!current.canBeReplaced() || current.hasBlockEntity() || !level.getWorldBorder().isWithinBounds(pos)) {
                 message(player, "obstructed");
                 return Result.OBSTRUCTED;
             }
@@ -113,68 +108,50 @@ public final class ProjectionBuildService {
                 message(player, "denied");
                 return Result.DENIED;
             }
-            plan.add(new Planned(pos, cell));
+            unmatched.add(cell);
         }
-        if (plan.isEmpty()) {
+        if (unmatched.isEmpty()) {
             message(player, "complete");
             return Result.ALREADY_COMPLETE;
         }
-        plan.sort(Comparator.comparingInt((Planned planned) -> planned.position().getY()));
-
         boolean free = player.getAbilities().instabuild;
-        List<BuildOption> chosen = new ArrayList<>(plan.size());
-        Map<Item, Integer> spare = free ? Map.of() : inventoryCounts(player);
-        Map<Item, Integer> costs = new HashMap<>();
-        Map<Component, Integer> missing = new LinkedHashMap<>();
-        for (Planned planned : plan) {
-            BuildOption pick = null;
-            for (BuildOption option : planned.cell().options()) {
-                if (free) {
-                    pick = option;
-                    break;
-                }
-                if (!option.survivalBuildable()) continue;
-                int left = spare.getOrDefault(option.cost(), 0);
-                if (left >= option.count()) {
-                    spare.put(option.cost(), left - option.count());
-                    costs.merge(option.cost(), option.count(), Integer::sum);
-                    pick = option;
-                    break;
-                }
-            }
-            if (pick == null) {
-                BuildOption first = planned.cell().options().isEmpty() ? null : planned.cell().options().get(0);
-                Component name = first == null ? planned.cell().preview().getBlock().getName()
-                        : first.survivalBuildable() ? first.cost().getDescription()
-                        : first.state().getBlock().getName();
-                missing.merge(name, first == null ? 1 : first.count(), Integer::sum);
-            }
-            chosen.add(pick);
-        }
-        if (!missing.isEmpty()) {
+        var materials = ProjectionMaterials.allocate(unmatched,
+                free ? Map.of() : ProjectionMaterials.inventoryCounts(player.getInventory()), free);
+        if (!materials.ready() || materials.choices().size() != unmatched.size()) {
             MutableComponent list = Component.empty();
-            boolean first = true;
-            for (Map.Entry<Component, Integer> entry : missing.entrySet()) {
-                if (!first) list.append(", ");
-                first = false;
-                list.append(entry.getKey()).append(" ×" + entry.getValue());
+            for (var row : materials.requirements()) {
+                if (row.missing() == 0) continue;
+                if (!list.getSiblings().isEmpty()) list.append(", ");
+                list.append(row.item().getDescription()).append(" ×" + row.missing());
             }
-            player.displayClientMessage(Component.translatable(MESSAGES + "missing", list), false);
+            if (!list.getSiblings().isEmpty()) {
+                player.displayClientMessage(Component.translatable(MESSAGES + "missing", list), false);
+            }
+            materials.manual().forEach((block, count) -> player.displayClientMessage(
+                    Component.translatable(MESSAGES + "manual", block.getName(), count), false));
             return Result.MISSING;
         }
 
-        List<BlockState> states = new ArrayList<>(plan.size());
-        for (BuildOption option : chosen) states.add(placement.worldState(option.state()));
-        Result placed = place(player, level, plan, states, costs);
+        List<Planned> plan = new ArrayList<>(unmatched.size());
+        for (var choice : materials.choices()) {
+            BlockPos pos = placement.world(choice.cell().offset());
+            BlockState target = placement.worldState(choice.option().state());
+            if (!level.isUnobstructed(target, pos, CollisionContext.empty())) {
+                message(player, "obstructed");
+                return Result.OBSTRUCTED;
+            }
+            plan.add(new Planned(pos, target, choice.option()));
+        }
+        Result placed = place(player, level, plan, materials.requirements());
         if (placed != Result.BUILT) {
             message(player, placed == Result.UNSUPPORTED ? "unsupported" : "denied");
             return placed;
         }
-        for (int i = 0; i < plan.size(); i++) {
-            BlockPos pos = plan.get(i).position();
-            BuildOption option = chosen.get(i);
+        for (Planned planned : plan) {
+            BlockPos pos = planned.position();
+            BuildOption option = planned.option();
             BlockState state = level.getBlockState(pos);
-            if (state == states.get(i)) {
+            if (state == planned.state()) {
                 state.getBlock().setPlacedBy(level, pos, state, player, new ItemStack(option.cost()));
             }
             if (option.afterPlace() != null) option.afterPlace().placed(level, pos, player, placement);
@@ -187,8 +164,8 @@ public final class ProjectionBuildService {
         return Result.BUILT;
     }
 
-    private static Result place(ServerPlayer player, ServerLevel level, List<Planned> plan, List<BlockState> states,
-                                Map<Item, Integer> costs) {
+    private static Result place(ServerPlayer player, ServerLevel level, List<Planned> plan,
+                                List<ProjectionMaterials.Requirement> costs) {
         // Follow Forge's item-placement protocol: defer placement callbacks until the event accepts the snapshots.
         List<BlockSnapshot> snapshots = new ArrayList<>(plan.size());
         int start = level.capturedBlockSnapshots.size();
@@ -198,8 +175,8 @@ public final class ProjectionBuildService {
             level.captureBlockSnapshots = true;
             boolean placed = true;
             try {
-                for (int i = 0; i < plan.size(); i++) {
-                    if (!level.setBlock(plan.get(i).position(), states.get(i), Block.UPDATE_ALL)) {
+                for (Planned planned : plan) {
+                    if (!level.setBlock(planned.position(), planned.state(), Block.UPDATE_ALL)) {
                         placed = false;
                         break;
                     }
@@ -212,8 +189,8 @@ public final class ProjectionBuildService {
             }
             if (!placed || snapshots.size() != plan.size()) return result;
             // Every block now sees its planned neighbours, so support is judged on the finished structure.
-            for (int i = 0; i < plan.size(); i++) {
-                if (!states.get(i).canSurvive(level, plan.get(i).position())) {
+            for (Planned planned : plan) {
+                if (!planned.state().canSurvive(level, planned.position())) {
                     result = Result.UNSUPPORTED;
                     return result;
                 }
@@ -222,10 +199,10 @@ public final class ProjectionBuildService {
                     ? ForgeEventFactory.onBlockPlace(player, snapshots.get(0), Direction.UP)
                     : ForgeEventFactory.onMultiBlockPlace(player, snapshots, Direction.UP);
             if (cancelled || !hasMaterials(player, costs)) return result;
-            for (int i = 0; i < plan.size(); i++) {
-                if (level.getBlockState(plan.get(i).position()) != states.get(i)) return result;
+            for (Planned planned : plan) {
+                if (level.getBlockState(planned.position()) != planned.state()) return result;
             }
-            costs.forEach((item, count) -> consume(player, item, count));
+            costs.forEach(row -> consume(player, row.item(), row.count()));
             committed = true;
         } finally {
             if (!committed) {
@@ -250,25 +227,15 @@ public final class ProjectionBuildService {
         return Result.BUILT;
     }
 
-    private static boolean hasMaterials(ServerPlayer player, Map<Item, Integer> costs) {
+    private static boolean hasMaterials(ServerPlayer player, List<ProjectionMaterials.Requirement> costs) {
         if (costs.isEmpty()) return true;
-        Map<Item, Integer> counts = inventoryCounts(player);
-        return costs.entrySet().stream().allMatch(entry -> counts.getOrDefault(entry.getKey(), 0) >= entry.getValue());
+        var counts = ProjectionMaterials.inventoryCounts(player.getInventory());
+        return costs.stream().allMatch(row -> counts.getOrDefault(row.item(), 0) >= row.count());
     }
 
     static boolean holdsCodex(ServerPlayer player) {
         return player.getMainHandItem().getItem() instanceof AkaishiCodexItem
                 || player.getOffhandItem().getItem() instanceof AkaishiCodexItem;
-    }
-
-    private static Map<Item, Integer> inventoryCounts(ServerPlayer player) {
-        Map<Item, Integer> counts = new HashMap<>();
-        for (NonNullList<ItemStack> list : List.of(player.getInventory().items, player.getInventory().offhand)) {
-            for (ItemStack stack : list) {
-                if (!stack.isEmpty()) counts.merge(stack.getItem(), stack.getCount(), Integer::sum);
-            }
-        }
-        return counts;
     }
 
     private static void consume(ServerPlayer player, Item item, int count) {

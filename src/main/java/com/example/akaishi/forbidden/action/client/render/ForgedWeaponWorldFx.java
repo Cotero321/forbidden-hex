@@ -1,10 +1,8 @@
 package com.example.akaishi.forbidden.action.client.render;
 
-import com.example.akaishi.forbidden.action.core.ActionBuiltins;
 import com.example.akaishi.forbidden.action.core.ActionChannel;
-import com.example.akaishi.forbidden.action.core.ActionController;
-import com.example.akaishi.forbidden.action.core.ActionInstance;
 import com.example.akaishi.forbidden.action.net.ActionNetwork;
+import com.example.akaishi.forbidden.action.net.ActionNetwork.ClientAction;
 import com.example.akaishi.forbidden.visual.api.client.ClientVisualBudget;
 import com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry;
 import com.example.akaishi.forbidden.visual.api.client.geometry.PathRibbon;
@@ -12,15 +10,21 @@ import com.example.akaishi.forbidden.visual.api.client.pipeline.GeometryPass;
 import com.example.akaishi.forbidden.visual.api.client.pipeline.VisualPipelineFrame;
 import com.example.akaishi.forbidden.visual.api.client.pipeline.VisualRenderGraph;
 import com.example.akaishi.forbidden.visual.api.client.render.VisualMaterials;
+import com.example.akaishi.forbidden.weapon.ForgedWeaponActions;
+import com.example.akaishi.forbidden.weapon.ForgedWeaponActions.HitFeedback;
+import com.example.akaishi.forbidden.weapon.ForgedWeaponActions.Pose;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -38,9 +42,7 @@ import java.util.Map;
 public final class ForgedWeaponWorldFx implements ActionWorldPass.Drawer {
     public static final ForgedWeaponWorldFx INSTANCE = new ForgedWeaponWorldFx();
 
-    public static final String ANCHOR_SWORD = "forged_sword";
-    public static final String ANCHOR_SPEAR = "forged_spear";
-    public static final String ANCHOR_WARHAMMER = "forged_warhammer";
+    private static final Pose[] POSES = Pose.values();
 
     private static final int SWORD_CORE = 0xE6F2FF;
     private static final int SWORD_EDGE = 0x86C5FF;
@@ -49,37 +51,92 @@ public final class ForgedWeaponWorldFx implements ActionWorldPass.Drawer {
     private static final int HAMMER_CORE = 0xFFE3B8;
     private static final int HAMMER_EDGE = 0xE06F3A;
 
-    private record ShockwaveLatch(long startGameTime, Vec3 impactPos) {
+    private static final double SHOCKWAVE_TICKS = 10.0;
+
+    private static final class ShockwaveLatch {
+        final ClientAction action;
+        Vec3 impactPos;
+
+        ShockwaveLatch(ClientAction action) {
+            this.action = action;
+        }
     }
 
-    private static final Map<Integer, ShockwaveLatch> SHOCKWAVE_LATCHES = new HashMap<>();
+    private static List<ClientAction> lastActions = List.of();
+    private static final Map<Integer, ShockwaveLatch> SHOCKWAVES = new HashMap<>();
 
     private ForgedWeaponWorldFx() {
     }
 
+    /** 即使没有世界绘制回调也按时退场，低速动作按实际动作时钟锁住首次落点。 */
+    public static void tick(ClientLevel level) {
+        refresh(level);
+        if (!SHOCKWAVES.isEmpty()) {
+            long now = level.getGameTime();
+            SHOCKWAVES.values().removeIf(latch -> latch.action.age(now, 0f) > SHOCKWAVE_TICKS);
+        }
+    }
+
+    /** 只在同步集合变化时重选重击，复用仍在播放的同一实例。收包也可能发生在两次 tick 之间。 */
+    private static void refresh(ClientLevel level) {
+        List<ClientAction> actions = ActionNetwork.activeClientActions(level);
+        if (actions == lastActions) {
+            return;
+        }
+        if (actions.isEmpty()) {
+            clear();
+            return;
+        }
+        Map<Integer, ClientAction> confirmed = new HashMap<>();
+        long now = level.getGameTime();
+        for (ClientAction action : actions) {
+            if (action.spec().channel() != ActionChannel.MAIN_HAND
+                    || ForgedWeaponActions.feedback(action.spec(), action.variant()) != HitFeedback.HEAVY_SHOCKWAVE
+                    || action.age(now, 0f) > SHOCKWAVE_TICKS
+                    || !(level.getEntity(action.entityId()) instanceof Player player)
+                    || player.isRemoved() || !player.getUUID().equals(action.entityUuid())) {
+                continue;
+            }
+            confirmed.put(action.entityId(), action);
+        }
+        // 每个在播重击只保留一个落点。其他实例的增删不能改变已锁定的位置。
+        SHOCKWAVES.values().removeIf(latch -> {
+            ClientAction current = confirmed.get(latch.action.entityId());
+            return current == null || current.instanceId() != latch.action.instanceId();
+        });
+        for (ClientAction action : confirmed.values()) {
+            SHOCKWAVES.computeIfAbsent(action.entityId(), ignored -> new ShockwaveLatch(action));
+        }
+        lastActions = actions;
+    }
+
+    public static void evict(Entity entity) {
+        if (!(entity instanceof LivingEntity)) {
+            return;
+        }
+        Entity current = entity.level().getEntity(entity.getId());
+        if (current != null && current != entity) {
+            return;
+        }
+        ShockwaveLatch latch = SHOCKWAVES.get(entity.getId());
+        if (latch != null && latch.action.entityUuid().equals(entity.getUUID())) {
+            SHOCKWAVES.remove(entity.getId());
+        }
+        if (!ActionAnchorSnapshot.isEmpty()) {
+            for (Pose pose : POSES) ActionAnchorSnapshot.take(entity.getUUID(), pose.anchor());
+        }
+    }
+
     @Override
     public boolean ready() {
-        if (ActionAnchorSnapshot.hasAnchor(ANCHOR_SWORD)
-                || ActionAnchorSnapshot.hasAnchor(ANCHOR_SPEAR)
-                || ActionAnchorSnapshot.hasAnchor(ANCHOR_WARHAMMER)) {
-            return true;
-        }
         ClientLevel level = Minecraft.getInstance().level;
         if (level == null) {
             return false;
         }
-        long now = level.getGameTime();
-        for (Player player : level.players()) {
-            ActionController ctrl = ActionNetwork.clientController(player);
-            if (ctrl == null) {
-                continue;
-            }
-            ActionInstance active = ctrl.active(ActionChannel.MAIN_HAND);
-            if (active != null && !active.isExpired(now)
-                    && active.spec().id().equals(ActionBuiltins.FORGED_WARHAMMER_SLAM.id())
-                    && active.variant() == 1) {
-                return true;
-            }
+        refresh(level);
+        if (!SHOCKWAVES.isEmpty()) return true;
+        for (Pose pose : POSES) {
+            if (ActionAnchorSnapshot.hasAnchor(pose.anchor())) return true;
         }
         return false;
     }
@@ -87,37 +144,38 @@ public final class ForgedWeaponWorldFx implements ActionWorldPass.Drawer {
     @Override
     public void draw(VisualPipelineFrame frame, VisualRenderGraph.PassContext<VisualPipelineFrame> pass) {
         ClientLevel level = frame.level();
-        if (level == null) {
+        if (level == null || level != Minecraft.getInstance().level) {
             return;
         }
+        refresh(level);
         long now = level.getGameTime();
         Vec3 camera = frame.camera().getPosition();
         PoseStack pose = frame.poseStack();
 
-        List<ActionAnchorSnapshot.Sample> swordSamples = new ArrayList<>();
-        List<ActionAnchorSnapshot.Sample> spearSamples = new ArrayList<>();
-        List<ActionAnchorSnapshot.Sample> hammerSamples = new ArrayList<>();
-        ActionAnchorSnapshot.drainAnchor(ANCHOR_SWORD, now, 2, (key, sample) -> swordSamples.add(sample));
-        ActionAnchorSnapshot.drainAnchor(ANCHOR_SPEAR, now, 2, (key, sample) -> spearSamples.add(sample));
-        ActionAnchorSnapshot.drainAnchor(ANCHOR_WARHAMMER, now, 2, (key, sample) -> hammerSamples.add(sample));
+        // 按姿态而非武器收集。共享模板只消费一次锚点，保持斩、刺、砸、震地的提交顺序。
+        var samples = new EnumMap<Pose, List<ActionAnchorSnapshot.Sample>>(Pose.class);
+        for (Pose style : POSES) {
+            ActionAnchorSnapshot.drainAnchor(style.anchor(), now, 2, (key, sample) ->
+                    samples.computeIfAbsent(style, ignored -> new ArrayList<>()).add(sample));
+        }
 
         GeometryPass.drawEnergy(pass, VisualMaterials.GLOW, EnergyGeometry.WHITE, writer -> {
-            for (ActionAnchorSnapshot.Sample sample : swordSamples) {
-                drawSwordArc(level, pose, writer, camera, sample);
-            }
-            for (ActionAnchorSnapshot.Sample sample : spearSamples) {
-                drawSpearThrust(level, pose, writer, camera, sample);
-            }
-            for (ActionAnchorSnapshot.Sample sample : hammerSamples) {
-                drawHammerArc(level, pose, writer, camera, sample);
+            for (Pose style : POSES) {
+                for (ActionAnchorSnapshot.Sample sample : samples.getOrDefault(style, List.of())) {
+                    switch (style) {
+                        case SLASH -> drawSwordArc(level, pose, writer, camera, sample);
+                        case THRUST -> drawSpearThrust(level, pose, writer, camera, sample);
+                        case SLAM -> drawHammerArc(level, pose, writer, camera, sample);
+                    }
+                }
             }
             drawConfirmedHammerShockwaves(level, pose, writer, camera, now, frame.partialTick());
         });
     }
 
     public static void clear() {
-        ActionAnchorSnapshot.clear();
-        SHOCKWAVE_LATCHES.clear();
+        lastActions = List.of();
+        SHOCKWAVES.clear();
     }
 
     private static void drawSwordArc(ClientLevel level, PoseStack pose, EnergyGeometry.Sink vc,
@@ -264,38 +322,23 @@ public final class ForgedWeaponWorldFx implements ActionWorldPass.Drawer {
     /** 服务端确认满蓄战锤重击（HEAVY_STRIKE）同步后，在首次观测锁定的世界落点绘制有界震地冲击环。 */
     private static void drawConfirmedHammerShockwaves(ClientLevel level, PoseStack pose, EnergyGeometry.Sink vc,
                                                       Vec3 camera, long now, float partialTick) {
-        SHOCKWAVE_LATCHES.entrySet().removeIf(entry -> now - entry.getValue().startGameTime() > 20L);
-        for (Player player : level.players()) {
-            ActionController ctrl = ActionNetwork.clientController(player);
-            if (ctrl == null) {
+        for (ShockwaveLatch latch : SHOCKWAVES.values()) {
+            ClientAction action = latch.action;
+            double age = action.age(now, partialTick);
+            if (age > SHOCKWAVE_TICKS || !(level.getEntity(action.entityId()) instanceof Player player)
+                    || player.isRemoved() || !player.getUUID().equals(action.entityUuid())) {
                 continue;
             }
-            ActionInstance active = ctrl.active(ActionChannel.MAIN_HAND);
-            if (active == null || active.isExpired(now)
-                    || !active.spec().id().equals(ActionBuiltins.FORGED_WARHAMMER_SLAM.id())
-                    || active.variant() != 1) {
-                continue;
-            }
-            double age = active.age(now, partialTick);
-            if (age < 0.0 || age > 10.0) {
-                continue;
-            }
-            ShockwaveLatch latch = SHOCKWAVE_LATCHES.get(player.getId());
-            if (latch == null || latch.startGameTime() != active.startGameTime()) {
+            if (latch.impactPos == null) {
                 Vec3 look = Vec3.directionFromRotation(0f, player.getYRot()).normalize();
-                Vec3 lockedImpact = player.getPosition(partialTick).add(look.scale(1.65)).add(0.0, 0.08, 0.0);
-                latch = new ShockwaveLatch(active.startGameTime(), lockedImpact);
-                if (SHOCKWAVE_LATCHES.size() >= 64) {
-                    SHOCKWAVE_LATCHES.clear();
-                }
-                SHOCKWAVE_LATCHES.put(player.getId(), latch);
+                latch.impactPos = player.getPosition(partialTick).add(look.scale(1.65)).add(0.0, 0.08, 0.0);
             }
-            Vec3 impactPos = latch.impactPos();
+            Vec3 impactPos = latch.impactPos;
             float detail = ClientVisualBudget.detailScale(level, impactPos);
             if (detail <= 0f) {
                 continue;
             }
-            float t = (float) Mth.clamp(age / 10.0, 0.0, 1.0);
+            float t = (float) Mth.clamp(age / SHOCKWAVE_TICKS, 0.0, 1.0);
             float fade = (1f - t) * (1f - t);
             float outer = 0.55f + 2.25f * (1f - (1f - t) * (1f - t));
             float inner = Math.max(0.08f, outer - 0.36f * (1f - 0.45f * t));

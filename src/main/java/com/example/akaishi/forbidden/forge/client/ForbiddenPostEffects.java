@@ -1,8 +1,8 @@
 package com.example.akaishi.forbidden.forge.client;
 
 import com.example.akaishi.AkaishiMod;
-import com.example.akaishi.forbidden.sanity.ClientSanityData;
 import com.example.akaishi.forbidden.sanity.ClientSanityVision;
+import com.example.akaishi.forbidden.state.ClientSnapshotSession;
 import com.example.akaishi.forbidden.visual.api.client.VisualLibrary;
 import com.example.akaishi.forbidden.visual.api.client.post.ClientPostEffects;
 import com.example.akaishi.forbidden.visual.api.client.render.PostComposite;
@@ -42,10 +42,10 @@ public final class ForbiddenPostEffects {
         MinecraftForge.EVENT_BUS.addListener(SanityPostComposite.INSTANCE::beginFrame);
         MinecraftForge.EVENT_BUS.register(UnnameableAtmosphere.INSTANCE);
         Minecraft.getInstance().getSoundManager().addListener(UnnameableFootsteps::observe);
-        MinecraftForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> {
-            ClientSanityData.reset();
-            com.example.akaishi.forbidden.magic.ClientMagicData.reset();
-        });
+        MinecraftForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingIn event) ->
+                ClientSnapshotSession.login(event.getConnection()));
+        MinecraftForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) ->
+                ClientSnapshotSession.logout(event.getConnection()));
         posts.addSessionResetHook(() -> {
             ClientSanityVision.reset();
             UnnameableClientExposure.reset();

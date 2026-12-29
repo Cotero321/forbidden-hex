@@ -11,7 +11,6 @@ import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.event.level.LevelEvent;
 import net.minecraftforge.event.level.ChunkEvent;
-import net.minecraftforge.event.server.ServerStoppedEvent;
 import net.minecraftforge.eventbus.api.Event;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -25,7 +24,6 @@ public final class SourceEnergyEvents {
     @SubscribeEvent public static void unload(LevelEvent.Unload event) {
         if (event.getLevel() instanceof ServerLevel level) SourceEnergyNetwork.unload(level);
     }
-    @SubscribeEvent public static void stopped(ServerStoppedEvent event) { SourceEnergyNetwork.clear(); }
     @SubscribeEvent public static void chunkLoaded(ChunkEvent.Load event) {
         if (event.getLevel() instanceof ServerLevel level) {
             var pos = event.getChunk().getPos();

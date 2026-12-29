@@ -49,7 +49,8 @@ final class RitualLifeConversion {
         if (altar.receiveCapacity() < spec.unitsPerHalfHp()) {
             return RitualRuntime.msg("conversion_altar_full", describeTarget(altar.getBlockPos()));
         }
-        return donor(level, core, spec) == null ? RitualRuntime.msg("conversion_no_donor") : null;
+        Animal donor = donor(level, core, spec);
+        return donor == null || !RitualDonorClaims.available(donor) ? RitualRuntime.msg("conversion_no_donor") : null;
     }
 
     @Nullable
@@ -71,7 +72,9 @@ final class RitualLifeConversion {
         RitualRuntime.setHold(run, RitualRun.Hold.CONVERSION_FULL, capacity == 0);
         Animal donor = donor(level, core, spec);
         RitualRuntime.setHold(run, RitualRun.Hold.CONVERSION_DONOR, donor == null);
-        if (capacity == 0 || donor == null) return null;
+        boolean busy = donor != null && !RitualDonorClaims.available(donor);
+        RitualRuntime.setHold(run, RitualRun.Hold.DONOR_BUSY, busy);
+        if (capacity == 0 || donor == null || busy) return null;
         int available = (int) Math.floor((donor.getHealth() - 1) * 2.0);
         return new Pulse(altar, donor, (int) Math.min(capacity, Math.min(available, spec.halfHpPerSecond())));
     }
@@ -80,6 +83,7 @@ final class RitualLifeConversion {
         RitualRuntime.setHold(run, RitualRun.Hold.CONVERSION_ALTAR, true);
         RitualRuntime.setHold(run, RitualRun.Hold.CONVERSION_FULL, false);
         RitualRuntime.setHold(run, RitualRun.Hold.CONVERSION_DONOR, false);
+        RitualRuntime.setHold(run, RitualRun.Hold.DONOR_BUSY, false);
     }
 
     @Nullable
@@ -89,10 +93,11 @@ final class RitualLifeConversion {
         return level.getEntitiesOfClass(Animal.class, new AABB(core).inflate(spec.donorRadius()), animal ->
                         animal.isAlive() && !animal.isBaby() && !animal.isInvulnerable() && animal.getHealth() >= 1.5F
                                 && (!(animal instanceof TamableAnimal tame) || !tame.isTame())
-                                && RitualDonorClaims.available(animal)
                                 && animal.distanceToSqr(center) <= radiusSquared
                                 && spec.donors().contains(BuiltInRegistries.ENTITY_TYPE.getKey(animal.getType())))
-                .stream().min(Comparator.comparingDouble((Animal animal) -> animal.distanceToSqr(center))
+                // Prefer an available donor. A busy one is only evidence for the shared 20-tick hold.
+                .stream().min(Comparator.comparing((Animal animal) -> !RitualDonorClaims.available(animal))
+                        .thenComparingDouble(animal -> animal.distanceToSqr(center))
                         .thenComparing(Animal::getUUID)).orElse(null);
     }
 
