@@ -1,7 +1,8 @@
 package com.example.akaishi.forbidden.altar;
 
-import com.example.akaishi.forbidden.brewing.BrewingPlants;
+import com.example.akaishi.forbidden.engine.StartupTable;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
@@ -16,7 +17,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-/** 源能以半点为单位；所有容量、倍率和白名单以本表为唯一来源。 */
+/** 源能以半点为单位；所有容量、倍率和白名单从 {@code data/forbidden_hex/engine/source_altar_rules.json} 加载。 */
 public final class SourceAltarRules {
     public static final int RADIUS = 64;
     public static final int BASE_HEIGHT = 10;
@@ -25,19 +26,69 @@ public final class SourceAltarRules {
     public static final int PEDESTAL_HEIGHT = 2;
     public static final int SCAN_BUDGET = 8192;
     public static final long MAX_UNITS = 2_000_000_000_000L;
-    private static final Map<String, Entry> ENVIRONMENT = environment();
-    private static final Map<String, Integer> HEADS = Map.of("skeleton_skull", 2, "zombie_head", 2,
-            "creeper_head", 2, "piglin_head", 3, "wither_skeleton_skull", 4, "player_head", 5);
-    private static final Map<String, Integer> LIGHTS = Map.of("minecraft:lantern", 2, "minecraft:soul_lantern", 3,
-            "minecraft:end_rod", 4, custom("candelabrum"), 5, custom("large_candelabrum"), 7,
-            custom("sacred_candelabrum"), 10);
-    private static final Map<String, Integer> IMPLEMENTS = Map.of(custom("chalice"), 3, custom("filled_chalice"), 4,
-            custom("immortality_chalice"), 6, custom("philosophers_stone"), 4);
-    private static final Map<String, Integer> OFFERINGS = Map.of("minecraft:nether_star", 4, "minecraft:heart_of_the_sea", 3,
-            custom("abyssal_heart"), 6, "minecraft:enchanted_golden_apple", 4,
-            custom("charged_creeper_heart"), 4, custom("witch_core"), 4);
+    private static final int EXPECTED_RULES = 134;
+
+    private enum RuleKind { ENVIRONMENT, HEAD, LIGHT, IMPLEMENT, OFFERING }
+
+    private record RuleRow(RuleKind kind, String id, int pointsOrValue, int limit, List<String> aliases) {}
+
+    private record Tables(Map<String, Entry> environment, Map<String, Integer> heads, Map<String, Integer> lights,
+                          Map<String, Integer> implementsMap, Map<String, Integer> offerings) {}
+
+    private static final Tables TABLES = loadTables();
+    private static final Map<String, Entry> ENVIRONMENT = TABLES.environment();
+    private static final Map<String, Integer> HEADS = TABLES.heads();
+    private static final Map<String, Integer> LIGHTS = TABLES.lights();
+    private static final Map<String, Integer> IMPLEMENTS = TABLES.implementsMap();
+    private static final Map<String, Integer> OFFERINGS = TABLES.offerings();
 
     private SourceAltarRules() { }
+
+    private static Tables loadTables() {
+        Map<String, Entry> env = new LinkedHashMap<>();
+        Map<String, Integer> heads = new LinkedHashMap<>();
+        Map<String, Integer> lights = new LinkedHashMap<>();
+        Map<String, Integer> impls = new LinkedHashMap<>();
+        Map<String, Integer> offerings = new LinkedHashMap<>();
+        for (RuleRow row : StartupTable.load("source_altar_rules.json", EXPECTED_RULES, SourceAltarRules::decode)) {
+            switch (row.kind()) {
+                case ENVIRONMENT -> {
+                    Entry entry = new Entry(row.id(), row.pointsOrValue(), row.limit());
+                    if (env.putIfAbsent(row.id(), entry) != null) {
+                        throw new IllegalStateException("Duplicate source altar environment id " + row.id());
+                    }
+                    for (String alias : row.aliases()) {
+                        if (env.putIfAbsent(alias, entry) != null) {
+                            throw new IllegalStateException("Duplicate source altar environment alias " + alias);
+                        }
+                    }
+                }
+                case HEAD -> heads.put(row.id(), row.pointsOrValue());
+                case LIGHT -> lights.put(row.id(), row.pointsOrValue());
+                case IMPLEMENT -> impls.put(row.id(), row.pointsOrValue());
+                case OFFERING -> offerings.put(row.id(), row.pointsOrValue());
+            }
+        }
+        return new Tables(Map.copyOf(env), Map.copyOf(heads), Map.copyOf(lights), Map.copyOf(impls), Map.copyOf(offerings));
+    }
+
+    private static RuleRow decode(StartupTable.Row row) {
+        String id = row.location("id").toString();
+        RuleKind kind = row.choice("kind", RuleKind.class);
+        if (kind == RuleKind.ENVIRONMENT) {
+            int points = row.count("points", 100);
+            int limit = row.count("limit", 1000);
+            List<String> aliases = row.optionalStrings("aliases");
+            for (String alias : aliases) {
+                ResourceLocation parsed = ResourceLocation.tryParse(alias);
+                if (parsed == null || parsed.getPath().isEmpty() || !alias.equals(parsed.toString())) {
+                    throw row.invalid("aliases", "invalid resource id " + alias);
+                }
+            }
+            return new RuleRow(kind, id, points, limit, aliases);
+        }
+        return new RuleRow(kind, id, row.count("value", 100), 0, List.of());
+    }
 
     public record Entry(String key, int points, int limit) { }
 
@@ -62,8 +113,7 @@ public final class SourceAltarRules {
         return id.replace("_wall_skull", "_skull").replace("_wall_head", "_head");
     }
     public static int headMultiplier(String id) {
-        if (!id.startsWith("minecraft:")) return 1;
-        return HEADS.getOrDefault(normalizeHead(id).substring("minecraft:".length()), 1);
+        return HEADS.getOrDefault(normalizeHead(id), 1);
     }
     public static int lightMultiplier(String id) { return LIGHTS.getOrDefault(id, 1); }
     public static boolean isDisplayBlock(ItemStack stack) {
@@ -169,50 +219,5 @@ public final class SourceAltarRules {
             return new Snapshot(Math.min(MAX_UNITS, capacity), recovery, bestHead, implement, bestLight, mask, duplicates,
                     Math.min(4, offerings.size()), dagger ? EXTENDED_HEIGHT : BASE_HEIGHT);
         }
-    }
-
-    private static Map<String, Entry> environment() {
-        Map<String, Entry> entries = new LinkedHashMap<>();
-        add(entries, 50, 1, "grass_block", "farmland");
-        add(entries, 50, 2, "mycelium", "end_stone", "mossy_cobblestone", "brown_mushroom_block", "red_mushroom_block",
-                "podzol", "amethyst_block", "chorus_plant");
-        for (String wood : List.of("oak", "spruce", "birch", "jungle", "acacia", "dark_oak", "mangrove", "cherry")) {
-            add(entries, 50, 2, wood + "_log", wood + "_leaves");
-            add(entries, 30, 2, wood.equals("mangrove") ? "mangrove_propagule" : wood + "_sapling");
-        }
-        add(entries, 30, 1, "grass");
-        alias(entries, "tall_grass", "grass");
-        add(entries, 30, 2, "sea_pickle", "kelp", "pumpkin", "melon", "lily_pad", "vine");
-        alias(entries, "kelp_plant", "kelp");
-        for (String coral : List.of("tube", "brain", "bubble", "fire", "horn")) {
-            add(entries, 30, 2, coral + "_coral");
-            for (String suffix : List.of("_coral_block", "_coral_fan", "_coral_wall_fan"))
-                alias(entries, coral + suffix, coral + "_coral");
-        }
-        add(entries, 30, 2, "dandelion", "poppy", "blue_orchid", "allium", "azure_bluet", "red_tulip", "orange_tulip",
-                "white_tulip", "pink_tulip", "oxeye_daisy", "cornflower", "lily_of_the_valley", "wither_rose",
-                "sunflower", "lilac", "rose_bush", "peony", "torchflower", "pitcher_plant");
-        for (String tree : BrewingPlants.TREES) {
-            customEntry(entries, tree + "_log", 3, 20);
-            customEntry(entries, tree + "_leaves", 3, 20);
-            customEntry(entries, tree + "_sapling", 2, 30);
-        }
-        add(entries, 25, 3, "wheat", "carrots", "potatoes", "beetroots", "cocoa", "nether_wart", "sweet_berry_bush",
-                "melon_stem", "pumpkin_stem", "torchflower_crop", "pitcher_crop");
-        alias(entries, "attached_melon_stem", "melon_stem");
-        alias(entries, "attached_pumpkin_stem", "pumpkin_stem");
-        for (String herb : BrewingPlants.HERBS) customEntry(entries, herb + "_crop", 3, 25);
-        add(entries, 10, 2, "soul_sand", "sea_lantern", "prismarine", "ochre_froglight", "verdant_froglight", "pearlescent_froglight");
-        add(entries, 10, 3, "crying_obsidian", "budding_amethyst");
-        return Map.copyOf(entries);
-    }
-    private static void add(Map<String, Entry> map, int limit, int points, String... names) {
-        for (String name : names) map.put("minecraft:" + name, new Entry("minecraft:" + name, points, limit));
-    }
-    private static void alias(Map<String, Entry> map, String name, String canonical) {
-        map.put("minecraft:" + name, map.get("minecraft:" + canonical));
-    }
-    private static void customEntry(Map<String, Entry> map, String name, int points, int limit) {
-        map.put(custom(name), new Entry(custom(name), points, limit));
     }
 }

@@ -1,0 +1,824 @@
+{
+  "schema_version": 1,
+  "entries": [
+    {
+      "id": "minecraft:grass_block",
+      "kind": "ENVIRONMENT",
+      "points": 1,
+      "limit": 50
+    },
+    {
+      "id": "minecraft:farmland",
+      "kind": "ENVIRONMENT",
+      "points": 1,
+      "limit": 50
+    },
+    {
+      "id": "minecraft:mycelium",
+      "kind": "ENVIRONMENT",
+      "points": 2,
+      "limit": 50
+    },
+    {
+      "id": "minecraft:end_stone",
+      "kind": "ENVIRONMENT",
+      "points": 2,
+      "limit": 50
+    },
+    {
+      "id": "minecraft:mossy_cobblestone",
+      "kind": "ENVIRONMENT",
+      "points": 2,
+      "limit": 50
+    },
+    {
+      "id": "minecraft:brown_mushroom_block",
+      "kind": "ENVIRONMENT",
+      "points": 2,
+      "limit": 50
+    },
+    {
+      "id": "minecraft:red_mushroom_block",
+      "kind": "ENVIRONMENT",
+      "points": 2,
+      "limit": 50
+    },
+    {
+      "id": "minecraft:podzol",
+      "kind": "ENVIRONMENT",
+      "points": 2,
+      "limit": 50
+    },
+    {
+      "id": "minecraft:amethyst_block",
+      "kind": "ENVIRONMENT",
+      "points": 2,
+      "limit": 50
+    },
+    {
+      "id": "minecraft:chorus_plant",
+      "kind": "ENVIRONMENT",
+      "points": 2,
+      "limit": 50
+    },
+    {
+      "id": "minecraft:oak_log",
+      "kind": "ENVIRONMENT",
+      "points": 2,
+      "limit": 50
+    },
+    {
+      "id": "minecraft:oak_leaves",
+      "kind": "ENVIRONMENT",
+      "points": 2,
+      "limit": 50
+    },
+    {
+      "id": "minecraft:oak_sapling",
+      "kind": "ENVIRONMENT",
+      "points": 2,
+      "limit": 30
+    },
+    {
+      "id": "minecraft:spruce_log",
+      "kind": "ENVIRONMENT",
+      "points": 2,
+      "limit": 50
+    },
+    {
+      "id": "minecraft:spruce_leaves",
+      "kind": "ENVIRONMENT",
+      "points": 2,
+      "limit": 50
+    },
+    {
+      "id": "minecraft:spruce_sapling",
+      "kind": "ENVIRONMENT",
+      "points": 2,
+      "limit": 30
+    },
+    {
+      "id": "minecraft:birch_log",
+      "kind": "ENVIRONMENT",
+      "points": 2,
+      "limit": 50
+    },
+    {
+      "id": "minecraft:birch_leaves",
+      "kind": "ENVIRONMENT",
+      "points": 2,
+      "limit": 50
+    },
+    {
+      "id": "minecraft:birch_sapling",
+      "kind": "ENVIRONMENT",
+      "points": 2,
+      "limit": 30
+    },
+    {
+      "id": "minecraft:jungle_log",
+      "kind": "ENVIRONMENT",
+      "points": 2,
+      "limit": 50
+    },
+    {
+      "id": "minecraft:jungle_leaves",
+      "kind": "ENVIRONMENT",
+      "points": 2,
+      "limit": 50
+    },
+    {
+      "id": "minecraft:jungle_sapling",
+      "kind": "ENVIRONMENT",
+      "points": 2,
+      "limit": 30
+    },
+    {
+      "id": "minecraft:acacia_log",
+      "kind": "ENVIRONMENT",
+      "points": 2,
+      "limit": 50
+    },
+    {
+      "id": "minecraft:acacia_leaves",
+      "kind": "ENVIRONMENT",
+      "points": 2,
+      "limit": 50
+    },
+    {
+      "id": "minecraft:acacia_sapling",
+      "kind": "ENVIRONMENT",
+      "points": 2,
+      "limit": 30
+    },
+    {
+      "id": "minecraft:dark_oak_log",
+      "kind": "ENVIRONMENT",
+      "points": 2,
+      "limit": 50
+    },
+    {
+      "id": "minecraft:dark_oak_leaves",
+      "kind": "ENVIRONMENT",
+      "points": 2,
+      "limit": 50
+    },
+    {
+      "id": "minecraft:dark_oak_sapling",
+      "kind": "ENVIRONMENT",
+      "points": 2,
+      "limit": 30
+    },
+    {
+      "id": "minecraft:mangrove_log",
+      "kind": "ENVIRONMENT",
+      "points": 2,
+      "limit": 50
+    },
+    {
+      "id": "minecraft:mangrove_leaves",
+      "kind": "ENVIRONMENT",
+      "points": 2,
+      "limit": 50
+    },
+    {
+      "id": "minecraft:mangrove_propagule",
+      "kind": "ENVIRONMENT",
+      "points": 2,
+      "limit": 30
+    },
+    {
+      "id": "minecraft:cherry_log",
+      "kind": "ENVIRONMENT",
+      "points": 2,
+      "limit": 50
+    },
+    {
+      "id": "minecraft:cherry_leaves",
+      "kind": "ENVIRONMENT",
+      "points": 2,
+      "limit": 50
+    },
+    {
+      "id": "minecraft:cherry_sapling",
+      "kind": "ENVIRONMENT",
+      "points": 2,
+      "limit": 30
+    },
+    {
+      "id": "minecraft:grass",
+      "kind": "ENVIRONMENT",
+      "points": 1,
+      "limit": 30,
+      "aliases": [
+        "minecraft:tall_grass"
+      ]
+    },
+    {
+      "id": "minecraft:sea_pickle",
+      "kind": "ENVIRONMENT",
+      "points": 2,
+      "limit": 30
+    },
+    {
+      "id": "minecraft:kelp",
+      "kind": "ENVIRONMENT",
+      "points": 2,
+      "limit": 30,
+      "aliases": [
+        "minecraft:kelp_plant"
+      ]
+    },
+    {
+      "id": "minecraft:pumpkin",
+      "kind": "ENVIRONMENT",
+      "points": 2,
+      "limit": 30
+    },
+    {
+      "id": "minecraft:melon",
+      "kind": "ENVIRONMENT",
+      "points": 2,
+      "limit": 30
+    },
+    {
+      "id": "minecraft:lily_pad",
+      "kind": "ENVIRONMENT",
+      "points": 2,
+      "limit": 30
+    },
+    {
+      "id": "minecraft:vine",
+      "kind": "ENVIRONMENT",
+      "points": 2,
+      "limit": 30
+    },
+    {
+      "id": "minecraft:tube_coral",
+      "kind": "ENVIRONMENT",
+      "points": 2,
+      "limit": 30,
+      "aliases": [
+        "minecraft:tube_coral_block",
+        "minecraft:tube_coral_fan",
+        "minecraft:tube_coral_wall_fan"
+      ]
+    },
+    {
+      "id": "minecraft:brain_coral",
+      "kind": "ENVIRONMENT",
+      "points": 2,
+      "limit": 30,
+      "aliases": [
+        "minecraft:brain_coral_block",
+        "minecraft:brain_coral_fan",
+        "minecraft:brain_coral_wall_fan"
+      ]
+    },
+    {
+      "id": "minecraft:bubble_coral",
+      "kind": "ENVIRONMENT",
+      "points": 2,
+      "limit": 30,
+      "aliases": [
+        "minecraft:bubble_coral_block",
+        "minecraft:bubble_coral_fan",
+        "minecraft:bubble_coral_wall_fan"
+      ]
+    },
+    {
+      "id": "minecraft:fire_coral",
+      "kind": "ENVIRONMENT",
+      "points": 2,
+      "limit": 30,
+      "aliases": [
+        "minecraft:fire_coral_block",
+        "minecraft:fire_coral_fan",
+        "minecraft:fire_coral_wall_fan"
+      ]
+    },
+    {
+      "id": "minecraft:horn_coral",
+      "kind": "ENVIRONMENT",
+      "points": 2,
+      "limit": 30,
+      "aliases": [
+        "minecraft:horn_coral_block",
+        "minecraft:horn_coral_fan",
+        "minecraft:horn_coral_wall_fan"
+      ]
+    },
+    {
+      "id": "minecraft:dandelion",
+      "kind": "ENVIRONMENT",
+      "points": 2,
+      "limit": 30
+    },
+    {
+      "id": "minecraft:poppy",
+      "kind": "ENVIRONMENT",
+      "points": 2,
+      "limit": 30
+    },
+    {
+      "id": "minecraft:blue_orchid",
+      "kind": "ENVIRONMENT",
+      "points": 2,
+      "limit": 30
+    },
+    {
+      "id": "minecraft:allium",
+      "kind": "ENVIRONMENT",
+      "points": 2,
+      "limit": 30
+    },
+    {
+      "id": "minecraft:azure_bluet",
+      "kind": "ENVIRONMENT",
+      "points": 2,
+      "limit": 30
+    },
+    {
+      "id": "minecraft:red_tulip",
+      "kind": "ENVIRONMENT",
+      "points": 2,
+      "limit": 30
+    },
+    {
+      "id": "minecraft:orange_tulip",
+      "kind": "ENVIRONMENT",
+      "points": 2,
+      "limit": 30
+    },
+    {
+      "id": "minecraft:white_tulip",
+      "kind": "ENVIRONMENT",
+      "points": 2,
+      "limit": 30
+    },
+    {
+      "id": "minecraft:pink_tulip",
+      "kind": "ENVIRONMENT",
+      "points": 2,
+      "limit": 30
+    },
+    {
+      "id": "minecraft:oxeye_daisy",
+      "kind": "ENVIRONMENT",
+      "points": 2,
+      "limit": 30
+    },
+    {
+      "id": "minecraft:cornflower",
+      "kind": "ENVIRONMENT",
+      "points": 2,
+      "limit": 30
+    },
+    {
+      "id": "minecraft:lily_of_the_valley",
+      "kind": "ENVIRONMENT",
+      "points": 2,
+      "limit": 30
+    },
+    {
+      "id": "minecraft:wither_rose",
+      "kind": "ENVIRONMENT",
+      "points": 2,
+      "limit": 30
+    },
+    {
+      "id": "minecraft:sunflower",
+      "kind": "ENVIRONMENT",
+      "points": 2,
+      "limit": 30
+    },
+    {
+      "id": "minecraft:lilac",
+      "kind": "ENVIRONMENT",
+      "points": 2,
+      "limit": 30
+    },
+    {
+      "id": "minecraft:rose_bush",
+      "kind": "ENVIRONMENT",
+      "points": 2,
+      "limit": 30
+    },
+    {
+      "id": "minecraft:peony",
+      "kind": "ENVIRONMENT",
+      "points": 2,
+      "limit": 30
+    },
+    {
+      "id": "minecraft:torchflower",
+      "kind": "ENVIRONMENT",
+      "points": 2,
+      "limit": 30
+    },
+    {
+      "id": "minecraft:pitcher_plant",
+      "kind": "ENVIRONMENT",
+      "points": 2,
+      "limit": 30
+    },
+    {
+      "id": "forbidden_hex:forbidden_hex_hawthorn_log",
+      "kind": "ENVIRONMENT",
+      "points": 3,
+      "limit": 20
+    },
+    {
+      "id": "forbidden_hex:forbidden_hex_hawthorn_leaves",
+      "kind": "ENVIRONMENT",
+      "points": 3,
+      "limit": 20
+    },
+    {
+      "id": "forbidden_hex:forbidden_hex_hawthorn_sapling",
+      "kind": "ENVIRONMENT",
+      "points": 2,
+      "limit": 30
+    },
+    {
+      "id": "forbidden_hex:forbidden_hex_rowan_log",
+      "kind": "ENVIRONMENT",
+      "points": 3,
+      "limit": 20
+    },
+    {
+      "id": "forbidden_hex:forbidden_hex_rowan_leaves",
+      "kind": "ENVIRONMENT",
+      "points": 3,
+      "limit": 20
+    },
+    {
+      "id": "forbidden_hex:forbidden_hex_rowan_sapling",
+      "kind": "ENVIRONMENT",
+      "points": 2,
+      "limit": 30
+    },
+    {
+      "id": "forbidden_hex:forbidden_hex_alder_log",
+      "kind": "ENVIRONMENT",
+      "points": 3,
+      "limit": 20
+    },
+    {
+      "id": "forbidden_hex:forbidden_hex_alder_leaves",
+      "kind": "ENVIRONMENT",
+      "points": 3,
+      "limit": 20
+    },
+    {
+      "id": "forbidden_hex:forbidden_hex_alder_sapling",
+      "kind": "ENVIRONMENT",
+      "points": 2,
+      "limit": 30
+    },
+    {
+      "id": "forbidden_hex:forbidden_hex_elder_log",
+      "kind": "ENVIRONMENT",
+      "points": 3,
+      "limit": 20
+    },
+    {
+      "id": "forbidden_hex:forbidden_hex_elder_leaves",
+      "kind": "ENVIRONMENT",
+      "points": 3,
+      "limit": 20
+    },
+    {
+      "id": "forbidden_hex:forbidden_hex_elder_sapling",
+      "kind": "ENVIRONMENT",
+      "points": 2,
+      "limit": 30
+    },
+    {
+      "id": "forbidden_hex:forbidden_hex_willow_log",
+      "kind": "ENVIRONMENT",
+      "points": 3,
+      "limit": 20
+    },
+    {
+      "id": "forbidden_hex:forbidden_hex_willow_leaves",
+      "kind": "ENVIRONMENT",
+      "points": 3,
+      "limit": 20
+    },
+    {
+      "id": "forbidden_hex:forbidden_hex_willow_sapling",
+      "kind": "ENVIRONMENT",
+      "points": 2,
+      "limit": 30
+    },
+    {
+      "id": "minecraft:wheat",
+      "kind": "ENVIRONMENT",
+      "points": 3,
+      "limit": 25
+    },
+    {
+      "id": "minecraft:carrots",
+      "kind": "ENVIRONMENT",
+      "points": 3,
+      "limit": 25
+    },
+    {
+      "id": "minecraft:potatoes",
+      "kind": "ENVIRONMENT",
+      "points": 3,
+      "limit": 25
+    },
+    {
+      "id": "minecraft:beetroots",
+      "kind": "ENVIRONMENT",
+      "points": 3,
+      "limit": 25
+    },
+    {
+      "id": "minecraft:cocoa",
+      "kind": "ENVIRONMENT",
+      "points": 3,
+      "limit": 25
+    },
+    {
+      "id": "minecraft:nether_wart",
+      "kind": "ENVIRONMENT",
+      "points": 3,
+      "limit": 25
+    },
+    {
+      "id": "minecraft:sweet_berry_bush",
+      "kind": "ENVIRONMENT",
+      "points": 3,
+      "limit": 25
+    },
+    {
+      "id": "minecraft:melon_stem",
+      "kind": "ENVIRONMENT",
+      "points": 3,
+      "limit": 25,
+      "aliases": [
+        "minecraft:attached_melon_stem"
+      ]
+    },
+    {
+      "id": "minecraft:pumpkin_stem",
+      "kind": "ENVIRONMENT",
+      "points": 3,
+      "limit": 25,
+      "aliases": [
+        "minecraft:attached_pumpkin_stem"
+      ]
+    },
+    {
+      "id": "minecraft:torchflower_crop",
+      "kind": "ENVIRONMENT",
+      "points": 3,
+      "limit": 25
+    },
+    {
+      "id": "minecraft:pitcher_crop",
+      "kind": "ENVIRONMENT",
+      "points": 3,
+      "limit": 25
+    },
+    {
+      "id": "forbidden_hex:forbidden_hex_mandrake_crop",
+      "kind": "ENVIRONMENT",
+      "points": 3,
+      "limit": 25
+    },
+    {
+      "id": "forbidden_hex:forbidden_hex_henbane_crop",
+      "kind": "ENVIRONMENT",
+      "points": 3,
+      "limit": 25
+    },
+    {
+      "id": "forbidden_hex:forbidden_hex_belladonna_crop",
+      "kind": "ENVIRONMENT",
+      "points": 3,
+      "limit": 25
+    },
+    {
+      "id": "forbidden_hex:forbidden_hex_datura_crop",
+      "kind": "ENVIRONMENT",
+      "points": 3,
+      "limit": 25
+    },
+    {
+      "id": "forbidden_hex:forbidden_hex_aconite_crop",
+      "kind": "ENVIRONMENT",
+      "points": 3,
+      "limit": 25
+    },
+    {
+      "id": "forbidden_hex:forbidden_hex_foxglove_crop",
+      "kind": "ENVIRONMENT",
+      "points": 3,
+      "limit": 25
+    },
+    {
+      "id": "forbidden_hex:forbidden_hex_hellroot_crop",
+      "kind": "ENVIRONMENT",
+      "points": 3,
+      "limit": 25
+    },
+    {
+      "id": "forbidden_hex:forbidden_hex_colchicum_crop",
+      "kind": "ENVIRONMENT",
+      "points": 3,
+      "limit": 25
+    },
+    {
+      "id": "forbidden_hex:forbidden_hex_yew_crop",
+      "kind": "ENVIRONMENT",
+      "points": 3,
+      "limit": 25
+    },
+    {
+      "id": "forbidden_hex:forbidden_hex_ergot_crop",
+      "kind": "ENVIRONMENT",
+      "points": 3,
+      "limit": 25
+    },
+    {
+      "id": "forbidden_hex:forbidden_hex_parasitic_vine_crop",
+      "kind": "ENVIRONMENT",
+      "points": 3,
+      "limit": 25
+    },
+    {
+      "id": "forbidden_hex:forbidden_hex_ember_moss_crop",
+      "kind": "ENVIRONMENT",
+      "points": 3,
+      "limit": 25
+    },
+    {
+      "id": "forbidden_hex:forbidden_hex_glint_weed_crop",
+      "kind": "ENVIRONMENT",
+      "points": 3,
+      "limit": 25
+    },
+    {
+      "id": "minecraft:soul_sand",
+      "kind": "ENVIRONMENT",
+      "points": 2,
+      "limit": 10
+    },
+    {
+      "id": "minecraft:sea_lantern",
+      "kind": "ENVIRONMENT",
+      "points": 2,
+      "limit": 10
+    },
+    {
+      "id": "minecraft:prismarine",
+      "kind": "ENVIRONMENT",
+      "points": 2,
+      "limit": 10
+    },
+    {
+      "id": "minecraft:ochre_froglight",
+      "kind": "ENVIRONMENT",
+      "points": 2,
+      "limit": 10
+    },
+    {
+      "id": "minecraft:verdant_froglight",
+      "kind": "ENVIRONMENT",
+      "points": 2,
+      "limit": 10
+    },
+    {
+      "id": "minecraft:pearlescent_froglight",
+      "kind": "ENVIRONMENT",
+      "points": 2,
+      "limit": 10
+    },
+    {
+      "id": "minecraft:crying_obsidian",
+      "kind": "ENVIRONMENT",
+      "points": 3,
+      "limit": 10
+    },
+    {
+      "id": "minecraft:budding_amethyst",
+      "kind": "ENVIRONMENT",
+      "points": 3,
+      "limit": 10
+    },
+    {
+      "id": "minecraft:skeleton_skull",
+      "kind": "HEAD",
+      "value": 2
+    },
+    {
+      "id": "minecraft:zombie_head",
+      "kind": "HEAD",
+      "value": 2
+    },
+    {
+      "id": "minecraft:creeper_head",
+      "kind": "HEAD",
+      "value": 2
+    },
+    {
+      "id": "minecraft:piglin_head",
+      "kind": "HEAD",
+      "value": 3
+    },
+    {
+      "id": "minecraft:wither_skeleton_skull",
+      "kind": "HEAD",
+      "value": 4
+    },
+    {
+      "id": "minecraft:player_head",
+      "kind": "HEAD",
+      "value": 5
+    },
+    {
+      "id": "minecraft:lantern",
+      "kind": "LIGHT",
+      "value": 2
+    },
+    {
+      "id": "minecraft:soul_lantern",
+      "kind": "LIGHT",
+      "value": 3
+    },
+    {
+      "id": "minecraft:end_rod",
+      "kind": "LIGHT",
+      "value": 4
+    },
+    {
+      "id": "forbidden_hex:forbidden_hex_candelabrum",
+      "kind": "LIGHT",
+      "value": 5
+    },
+    {
+      "id": "forbidden_hex:forbidden_hex_large_candelabrum",
+      "kind": "LIGHT",
+      "value": 7
+    },
+    {
+      "id": "forbidden_hex:forbidden_hex_sacred_candelabrum",
+      "kind": "LIGHT",
+      "value": 10
+    },
+    {
+      "id": "forbidden_hex:forbidden_hex_chalice",
+      "kind": "IMPLEMENT",
+      "value": 3
+    },
+    {
+      "id": "forbidden_hex:forbidden_hex_filled_chalice",
+      "kind": "IMPLEMENT",
+      "value": 4
+    },
+    {
+      "id": "forbidden_hex:forbidden_hex_immortality_chalice",
+      "kind": "IMPLEMENT",
+      "value": 6
+    },
+    {
+      "id": "forbidden_hex:forbidden_hex_philosophers_stone",
+      "kind": "IMPLEMENT",
+      "value": 4
+    },
+    {
+      "id": "minecraft:nether_star",
+      "kind": "OFFERING",
+      "value": 4
+    },
+    {
+      "id": "minecraft:heart_of_the_sea",
+      "kind": "OFFERING",
+      "value": 3
+    },
+    {
+      "id": "forbidden_hex:forbidden_hex_abyssal_heart",
+      "kind": "OFFERING",
+      "value": 6
+    },
+    {
+      "id": "minecraft:enchanted_golden_apple",
+      "kind": "OFFERING",
+      "value": 4
+    },
+    {
+      "id": "forbidden_hex:forbidden_hex_charged_creeper_heart",
+      "kind": "OFFERING",
+      "value": 4
+    },
+    {
+      "id": "forbidden_hex:forbidden_hex_witch_core",
+      "kind": "OFFERING",
+      "value": 4
+    }
+  ]
+}

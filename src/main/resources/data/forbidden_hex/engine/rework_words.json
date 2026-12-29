@@ -1,0 +1,1556 @@
+{
+  "schema_version": 1,
+  "entries": [
+    {
+      "id": "forbidden_hex:word_strike",
+      "label": "击",
+      "category": "EFFECT",
+      "axis": "ATTACK",
+      "base": "6",
+      "unit": "HP总伤害",
+      "cost": 80,
+      "cooldown_ticks": 24,
+      "windup_ticks": 6,
+      "default_delivery": "投",
+      "unlock_tier": 1,
+      "explanation": "集中直接伤害；无额外燃烧或击退",
+      "anchor": "CONTACT",
+      "trigger": "CONTACT",
+      "layer": {
+        "primitive": "contact_cone",
+        "size": 0.22,
+        "width": 60,
+        "ticks": 4,
+        "count": 5
+      },
+      "deliveries": [
+        "投",
+        "流",
+        "附",
+        "置",
+        "挥",
+        "绕"
+      ],
+      "minimum_cooldown_ticks": 10,
+      "roles": [
+        "RAMP_HP"
+      ]
+    },
+    {
+      "id": "forbidden_hex:word_blast",
+      "label": "爆",
+      "category": "EFFECT",
+      "axis": "ATTACK",
+      "base": "8",
+      "unit": "HP总伤害",
+      "cost": 120,
+      "cooldown_ticks": 44,
+      "windup_ticks": 8,
+      "default_delivery": "投",
+      "unlock_tier": 3,
+      "explanation": "命中或布置点范围爆炸，半径2格；不依赖标、不破坏方块",
+      "anchor": "CONTACT",
+      "trigger": "CONTACT",
+      "layer": {
+        "primitive": "collapse_then_shell",
+        "size": 1,
+        "width": 0.25,
+        "ticks": 9,
+        "count": 12
+      },
+      "deliveries": [
+        "投",
+        "附",
+        "置"
+      ],
+      "minimum_cooldown_ticks": 10,
+      "roles": [
+        "AREA"
+      ]
+    },
+    {
+      "id": "forbidden_hex:word_erode",
+      "label": "蚀",
+      "category": "EFFECT",
+      "axis": "ATTACK",
+      "base": "8",
+      "unit": "HP总伤害",
+      "cost": 100,
+      "cooldown_ticks": 40,
+      "windup_ticks": 8,
+      "duration_ticks": 80,
+      "default_delivery": "投",
+      "unlock_tier": 2,
+      "explanation": "80tick分4次侵蚀，总额共享；受疗压制20%，不叠层相乘",
+      "anchor": "TARGET",
+      "trigger": "APPLIED",
+      "layer": {
+        "primitive": "peel_down",
+        "size": 0.2,
+        "width": 0.25,
+        "ticks": 80,
+        "count": 4
+      },
+      "deliveries": [
+        "投",
+        "流",
+        "附",
+        "置",
+        "挥",
+        "绕"
+      ],
+      "minimum_cooldown_ticks": 10,
+      "roles": [
+        "RAMP_HP"
+      ]
+    },
+    {
+      "id": "forbidden_hex:word_bind",
+      "label": "缚",
+      "category": "EFFECT",
+      "axis": "ATTACK",
+      "base": "18",
+      "unit": "减速比例×tick",
+      "cost": 90,
+      "cooldown_ticks": 40,
+      "windup_ticks": 8,
+      "duration_ticks": 40,
+      "default_delivery": "投",
+      "unlock_tier": 2,
+      "explanation": "默认减速45%持续40tick；强度上限65%，不关AI",
+      "anchor": "TARGET",
+      "trigger": "APPLIED",
+      "layer": {
+        "primitive": "leg_helix",
+        "size": 1,
+        "width": 0.03,
+        "ticks": 40,
+        "count": 1
+      },
+      "deliveries": [
+        "投",
+        "流",
+        "附",
+        "置",
+        "挥",
+        "绕"
+      ],
+      "minimum_cooldown_ticks": 10
+    },
+    {
+      "id": "forbidden_hex:word_press",
+      "label": "压",
+      "category": "EFFECT",
+      "axis": "ATTACK",
+      "base": "8",
+      "unit": "控制点",
+      "cost": 90,
+      "cooldown_ticks": 40,
+      "windup_ticks": 8,
+      "duration_ticks": 20,
+      "default_delivery": "投",
+      "unlock_tier": 3,
+      "explanation": "限定向下1格与25%减速20tick；分别经碰撞/抗性校验，不是眩晕",
+      "anchor": "TARGET",
+      "trigger": "APPLIED",
+      "layer": {
+        "primitive": "descending_chevrons",
+        "size": 1,
+        "width": 0.6,
+        "ticks": 4,
+        "count": 3
+      },
+      "deliveries": [
+        "投",
+        "附",
+        "置",
+        "挥"
+      ],
+      "minimum_cooldown_ticks": 10
+    },
+    {
+      "id": "forbidden_hex:word_pull",
+      "label": "牵",
+      "category": "EFFECT",
+      "axis": "ATTACK",
+      "base": "2.5",
+      "unit": "格累计位移",
+      "cost": 85,
+      "cooldown_ticks": 30,
+      "windup_ticks": 6,
+      "default_delivery": "投",
+      "unlock_tier": 2,
+      "explanation": "拉向已声明锚点；遇墙停止，不自动打伤害",
+      "anchor": "TARGET",
+      "trigger": "APPLIED",
+      "layer": {
+        "primitive": "inward_arrows",
+        "size": 1,
+        "width": 0.04,
+        "ticks": 4,
+        "count": 3
+      },
+      "deliveries": [
+        "投",
+        "流",
+        "附",
+        "置",
+        "挥"
+      ],
+      "minimum_cooldown_ticks": 20
+    },
+    {
+      "id": "forbidden_hex:word_push",
+      "label": "斥",
+      "category": "EFFECT",
+      "axis": "ATTACK",
+      "base": "3",
+      "unit": "格累计位移",
+      "cost": 85,
+      "cooldown_ticks": 30,
+      "windup_ticks": 6,
+      "default_delivery": "投",
+      "unlock_tier": 1,
+      "explanation": "推离锚点；移动另验友方许可，不直接附伤害",
+      "anchor": "TARGET",
+      "trigger": "APPLIED",
+      "layer": {
+        "primitive": "outward_half_wave",
+        "size": 1,
+        "width": 0.04,
+        "ticks": 4,
+        "count": 1
+      },
+      "deliveries": [
+        "投",
+        "流",
+        "附",
+        "置",
+        "挥",
+        "绕"
+      ],
+      "minimum_cooldown_ticks": 20
+    },
+    {
+      "id": "forbidden_hex:word_heal",
+      "label": "愈",
+      "category": "EFFECT",
+      "axis": "DEFENSE",
+      "base": "5",
+      "unit": "HP总治疗",
+      "cost": 100,
+      "cooldown_ticks": 40,
+      "windup_ticks": 6,
+      "default_delivery": "自身",
+      "unlock_tier": 1,
+      "explanation": "自身或合法友方治疗，不溢出转盾、不复活",
+      "anchor": "TARGET",
+      "trigger": "APPLIED",
+      "layer": {
+        "primitive": "inward_motes",
+        "size": 0.55,
+        "width": 0.045,
+        "ticks": 8,
+        "count": 6
+      },
+      "deliveries": [
+        "投",
+        "流",
+        "附",
+        "置",
+        "绕",
+        "自身"
+      ],
+      "minimum_cooldown_ticks": 16,
+      "roles": [
+        "RAMP_HP"
+      ]
+    },
+    {
+      "id": "forbidden_hex:word_ward",
+      "label": "护",
+      "category": "EFFECT",
+      "axis": "DEFENSE",
+      "base": "10",
+      "unit": "HP吸收容量",
+      "cost": 110,
+      "cooldown_ticks": 60,
+      "windup_ticks": 6,
+      "duration_ticks": 80,
+      "default_delivery": "自身",
+      "unlock_tier": 1,
+      "explanation": "有限吸收池；区域版本为共享总池，续不周期补满",
+      "anchor": "TARGET",
+      "trigger": "STATE",
+      "layer": {
+        "primitive": "existing_ward",
+        "size": 1,
+        "width": 0,
+        "ticks": 0,
+        "count": 0
+      },
+      "deliveries": [
+        "投",
+        "附",
+        "置",
+        "绕",
+        "自身"
+      ],
+      "minimum_cooldown_ticks": 20
+    },
+    {
+      "id": "forbidden_hex:word_screen",
+      "label": "屏",
+      "category": "EFFECT",
+      "axis": "DEFENSE",
+      "base": "18",
+      "unit": "IP拦截点",
+      "cost": 100,
+      "cooldown_ticks": 50,
+      "windup_ticks": 6,
+      "duration_ticks": 80,
+      "default_delivery": "前方定向",
+      "unlock_tier": 2,
+      "explanation": "有朝向的薄拦截面；只拦登记弹体，不挡生物",
+      "anchor": "FIELD",
+      "trigger": "STATE",
+      "layer": {
+        "primitive": "barrier_plane",
+        "size": 2,
+        "width": 2,
+        "ticks": 0,
+        "count": 1
+      },
+      "deliveries": [
+        "附",
+        "置",
+        "绕",
+        "前方定向"
+      ],
+      "minimum_cooldown_ticks": 20,
+      "roles": [
+        "AREA"
+      ]
+    },
+    {
+      "id": "forbidden_hex:word_guard_link",
+      "label": "佑",
+      "category": "EFFECT",
+      "axis": "DEFENSE",
+      "base": "12",
+      "unit": "HP承接容量",
+      "cost": 130,
+      "cooldown_ticks": 80,
+      "windup_ticks": 8,
+      "duration_ticks": 80,
+      "default_delivery": "附",
+      "unlock_tier": 4,
+      "explanation": "为一名许可队友承担30%合格伤害；总承接容量有限，施法者低血断开",
+      "anchor": "LINK",
+      "trigger": "APPLIED",
+      "layer": {
+        "primitive": "guard_link",
+        "size": 1,
+        "width": 0.04,
+        "ticks": 0,
+        "count": 1
+      },
+      "deliveries": [
+        "附"
+      ],
+      "minimum_cooldown_ticks": 20
+    },
+    {
+      "id": "forbidden_hex:word_cleanse",
+      "label": "净",
+      "category": "EFFECT",
+      "axis": "DEFENSE",
+      "base": "2",
+      "unit": "解除点",
+      "cost": 90,
+      "cooldown_ticks": 40,
+      "windup_ticks": 6,
+      "default_delivery": "自身",
+      "unlock_tier": 2,
+      "explanation": "按优先表解除许可负面，失败/无状态不冒成功",
+      "anchor": "TARGET",
+      "trigger": "APPLIED",
+      "layer": {
+        "primitive": "cleansing_ring",
+        "size": 1,
+        "width": 0.04,
+        "ticks": 8,
+        "count": 3
+      },
+      "deliveries": [
+        "投",
+        "流",
+        "附",
+        "置",
+        "绕",
+        "自身"
+      ],
+      "minimum_cooldown_ticks": 20
+    },
+    {
+      "id": "forbidden_hex:word_empower",
+      "label": "强",
+      "category": "EFFECT",
+      "axis": "DEFENSE",
+      "base": "2",
+      "unit": "HP额外输出额度",
+      "cost": 100,
+      "cooldown_ticks": 60,
+      "windup_ticks": 8,
+      "duration_ticks": 80,
+      "default_delivery": "自身",
+      "unlock_tier": 2,
+      "explanation": "最多增幅20%且受额外输出池约束，不放大自身或返还",
+      "anchor": "OUTLET",
+      "trigger": "STATE",
+      "layer": {
+        "primitive": "outlet_satellites",
+        "size": 0.12,
+        "width": 0.03,
+        "ticks": 0,
+        "count": 2
+      },
+      "deliveries": [
+        "投",
+        "附",
+        "置",
+        "自身"
+      ],
+      "minimum_cooldown_ticks": 20
+    },
+    {
+      "id": "forbidden_hex:word_siphon",
+      "label": "汲",
+      "category": "EFFECT",
+      "axis": "ATTACK",
+      "base": "4",
+      "unit": "HP总伤害",
+      "cost": 110,
+      "cooldown_ticks": 44,
+      "windup_ticks": 8,
+      "default_delivery": "投",
+      "unlock_tier": 3,
+      "explanation": "有效生命损伤的25%恢复自身，每次施法最多2HP；非生物/友方/支付不触发",
+      "anchor": "LINK",
+      "trigger": "APPLIED",
+      "layer": {
+        "primitive": "return_motes",
+        "size": 1,
+        "width": 0.03,
+        "ticks": 6,
+        "count": 1
+      },
+      "deliveries": [
+        "投",
+        "流",
+        "附",
+        "挥"
+      ],
+      "minimum_cooldown_ticks": 10,
+      "roles": [
+        "RAMP_HP"
+      ]
+    },
+    {
+      "id": "forbidden_hex:word_recoil",
+      "label": "反",
+      "category": "EFFECT",
+      "axis": "DEFENSE",
+      "base": "6",
+      "unit": "HP减免容量",
+      "cost": 100,
+      "cooldown_ticks": 60,
+      "windup_ticks": 4,
+      "duration_ticks": 20,
+      "default_delivery": "自身",
+      "unlock_tier": 4,
+      "explanation": "20tick架势，减免25%且最多6HP；首次合格近战回敬2HP，不再触发反/汲/触",
+      "anchor": "TARGET",
+      "trigger": "STATE",
+      "layer": {
+        "primitive": "counter_arc",
+        "size": 0.5,
+        "width": 0.04,
+        "ticks": 20,
+        "count": 1
+      },
+      "deliveries": [
+        "附",
+        "自身"
+      ],
+      "minimum_cooldown_ticks": 20
+    },
+    {
+      "id": "forbidden_hex:word_weaken",
+      "label": "削",
+      "category": "EFFECT",
+      "axis": "ATTACK",
+      "base": "240",
+      "unit": "护甲点×tick",
+      "cost": 90,
+      "cooldown_ticks": 50,
+      "windup_ticks": 8,
+      "duration_ticks": 60,
+      "default_delivery": "投",
+      "unlock_tier": 3,
+      "explanation": "基础4护甲点持续60tick；最多原护甲50%，不负防御、不通吃魔法抗性",
+      "anchor": "TARGET",
+      "trigger": "APPLIED",
+      "layer": {
+        "primitive": "armor_shards",
+        "size": 0.2,
+        "width": 0.04,
+        "ticks": 8,
+        "count": 4
+      },
+      "deliveries": [
+        "投",
+        "附",
+        "置"
+      ],
+      "minimum_cooldown_ticks": 10
+    },
+    {
+      "id": "forbidden_hex:word_sever",
+      "label": "断",
+      "category": "EFFECT",
+      "axis": "UTILITY",
+      "base": "2",
+      "unit": "解除点",
+      "cost": 100,
+      "cooldown_ticks": 50,
+      "windup_ticks": 6,
+      "default_delivery": "投",
+      "unlock_tier": 3,
+      "explanation": "终止许可持续/连接；自身场域可主动撤除，但不引爆、不退款",
+      "anchor": "LINK",
+      "trigger": "APPLIED",
+      "layer": {
+        "primitive": "sever_cross",
+        "size": 0.45,
+        "width": 0.04,
+        "ticks": 6,
+        "count": 2
+      },
+      "deliveries": [
+        "投",
+        "附",
+        "置",
+        "自身"
+      ],
+      "minimum_cooldown_ticks": 10
+    },
+    {
+      "id": "forbidden_hex:word_seal",
+      "label": "封",
+      "category": "EFFECT",
+      "axis": "ATTACK",
+      "base": "2",
+      "unit": "封禁等级点",
+      "cost": 150,
+      "cooldown_ticks": 90,
+      "windup_ticks": 8,
+      "duration_ticks": 40,
+      "default_delivery": "投",
+      "unlock_tier": 4,
+      "explanation": "仅适配表内特殊能力；普通40tick，Boss只允许打断或有限延缓",
+      "anchor": "TARGET",
+      "trigger": "APPLIED",
+      "layer": {
+        "primitive": "closing_cage",
+        "size": 0.6,
+        "width": 0.04,
+        "ticks": 8,
+        "count": 4
+      },
+      "deliveries": [
+        "投",
+        "附",
+        "置"
+      ],
+      "minimum_cooldown_ticks": 10
+    },
+    {
+      "id": "forbidden_hex:word_shift",
+      "label": "折",
+      "category": "EFFECT",
+      "axis": "UTILITY",
+      "base": "5",
+      "unit": "格安全位移",
+      "cost": 110,
+      "cooldown_ticks": 60,
+      "windup_ticks": 6,
+      "default_delivery": "自身",
+      "unlock_tier": 3,
+      "explanation": "自己或获位移许可队友短距移动；路径和落点都验，不穿墙",
+      "anchor": "LINK",
+      "trigger": "APPLIED",
+      "layer": {
+        "primitive": "safe_blink_path",
+        "size": 1,
+        "width": 0.04,
+        "ticks": 4,
+        "count": 1
+      },
+      "deliveries": [
+        "附",
+        "自身"
+      ],
+      "minimum_cooldown_ticks": 20
+    },
+    {
+      "id": "forbidden_hex:word_decoy",
+      "label": "影",
+      "category": "EFFECT",
+      "axis": "UTILITY",
+      "base": "60",
+      "unit": "tick诱饵存续",
+      "cost": 90,
+      "cooldown_ticks": 60,
+      "windup_ticks": 8,
+      "duration_ticks": 60,
+      "default_delivery": "置",
+      "unlock_tier": 4,
+      "explanation": "固定一个轻量诱饵，增长走寿命至200tick；限支持AI，不暗带标/伤害",
+      "anchor": "TARGET",
+      "trigger": "STATE",
+      "layer": {
+        "primitive": "decoy_outline",
+        "size": 1,
+        "width": 0.2,
+        "ticks": 20,
+        "count": 12
+      },
+      "deliveries": [
+        "置",
+        "附"
+      ],
+      "minimum_cooldown_ticks": 10
+    },
+    {
+      "id": "forbidden_hex:word_mark",
+      "label": "标",
+      "category": "EFFECT",
+      "axis": "UTILITY",
+      "base": "200",
+      "unit": "tick印记存续",
+      "cost": 35,
+      "cooldown_ticks": 12,
+      "windup_ticks": 4,
+      "duration_ticks": 200,
+      "default_delivery": "投",
+      "unlock_tier": 2,
+      "explanation": "固定一个有主人的目标/位置引用，增长走寿命至400tick；共享需授权，不附伤害",
+      "anchor": "TARGET",
+      "trigger": "APPLIED",
+      "audience": "AUTHORIZED",
+      "layer": {
+        "primitive": "private_mark",
+        "size": 0.2,
+        "width": 0.03,
+        "ticks": 0,
+        "count": 1
+      },
+      "deliveries": [
+        "投",
+        "附",
+        "置"
+      ],
+      "minimum_cooldown_ticks": 8
+    },
+    {
+      "id": "forbidden_hex:word_sense",
+      "label": "感",
+      "category": "EFFECT",
+      "axis": "UTILITY",
+      "base": "240",
+      "unit": "目标数×tick识别",
+      "cost": 65,
+      "cooldown_ticks": 30,
+      "windup_ticks": 6,
+      "duration_ticks": 60,
+      "default_delivery": "自身脉冲",
+      "unlock_tier": 3,
+      "explanation": "基础4目标60tick，8格视线内识破受支持隐匿；不透墙、不免费破甲",
+      "anchor": "TARGET",
+      "trigger": "APPLIED",
+      "audience": "AUTHORIZED",
+      "layer": {
+        "primitive": "visible_scan",
+        "size": 8,
+        "width": 0.04,
+        "ticks": 20,
+        "count": 1
+      },
+      "deliveries": [
+        "附",
+        "置",
+        "自身"
+      ],
+      "minimum_cooldown_ticks": 10
+    },
+    {
+      "id": "forbidden_hex:word_conceal",
+      "label": "隐",
+      "category": "EFFECT",
+      "axis": "UTILITY",
+      "base": "80",
+      "unit": "tick隐匿",
+      "cost": 90,
+      "cooldown_ticks": 70,
+      "windup_ticks": 8,
+      "duration_ticks": 80,
+      "default_delivery": "自身",
+      "unlock_tier": 3,
+      "explanation": "支持AI发现系数0.5；攻击/受有效攻击暴露，不保证真人看不见",
+      "anchor": "TARGET",
+      "trigger": "APPLIED",
+      "layer": {
+        "primitive": "conceal_ripple",
+        "size": 0.8,
+        "width": 0.03,
+        "ticks": 6,
+        "count": 1
+      },
+      "deliveries": [
+        "附",
+        "自身"
+      ],
+      "minimum_cooldown_ticks": 10
+    },
+    {
+      "id": "forbidden_hex:word_project",
+      "label": "投",
+      "category": "DELIVERY",
+      "axis": "NONE",
+      "cost": 12,
+      "unlock_tier": 1,
+      "explanation": "默认24格、1格/tick弹体；一次触碰按最近碰撞处理",
+      "anchor": "CARRIER",
+      "trigger": "DELIVERY",
+      "layer": {
+        "primitive": "bolt",
+        "size": 0.14,
+        "width": 0.07,
+        "ticks": 8,
+        "count": 1
+      }
+    },
+    {
+      "id": "forbidden_hex:word_channel",
+      "label": "流",
+      "category": "DELIVERY",
+      "axis": "NONE",
+      "cost": 20,
+      "unlock_tier": 3,
+      "explanation": "持续供给，默认60tick、每20tick一个预算包；松手停止，画面不决定脉冲",
+      "anchor": "LINK",
+      "trigger": "PAID_PULSE",
+      "layer": {
+        "primitive": "channel_bead",
+        "size": 1,
+        "width": 0.04,
+        "ticks": 20,
+        "count": 2
+      }
+    },
+    {
+      "id": "forbidden_hex:word_attach",
+      "label": "附",
+      "category": "DELIVERY",
+      "axis": "NONE",
+      "cost": 12,
+      "unlock_tier": 1,
+      "explanation": "12格视线内直接绑定；不附赠飞行或穿墙，建立时付费",
+      "anchor": "LINK",
+      "trigger": "DELIVERY",
+      "layer": {
+        "primitive": "attach_line",
+        "size": 1,
+        "width": 0.03,
+        "ticks": 4,
+        "count": 1
+      }
+    },
+    {
+      "id": "forbidden_hex:word_place",
+      "label": "置",
+      "category": "DELIVERY",
+      "axis": "NONE",
+      "cost": 16,
+      "unlock_tier": 2,
+      "explanation": "12格内可达固定锚点；不默认施法者脚下、不强加载区块",
+      "anchor": "FIELD",
+      "trigger": "COMMIT",
+      "layer": {
+        "primitive": "placed_arc",
+        "size": 0.25,
+        "width": 0.03,
+        "ticks": 6,
+        "count": 1
+      }
+    },
+    {
+      "id": "forbidden_hex:word_sweep",
+      "label": "挥",
+      "category": "DELIVERY",
+      "axis": "NONE",
+      "cost": 10,
+      "unlock_tier": 2,
+      "explanation": "实际杖尖扫掠弧，半径2.5格；先墙后人，不因贴脸跳过碰撞",
+      "anchor": "CARRIER",
+      "trigger": "DELIVERY",
+      "layer": {
+        "primitive": "sweep_trail",
+        "size": 1,
+        "width": 0.3,
+        "ticks": 4,
+        "count": 1
+      }
+    },
+    {
+      "id": "forbidden_hex:word_orbit",
+      "label": "绕",
+      "category": "DELIVERY",
+      "axis": "NONE",
+      "cost": 24,
+      "unlock_tier": 3,
+      "explanation": "默认2载体、半径1.2格、80tick；共享总额，触碰后该份消耗",
+      "anchor": "CARRIER",
+      "trigger": "DELIVERY",
+      "layer": {
+        "primitive": "orbit_crystal",
+        "size": 1.2,
+        "width": 0.1,
+        "ticks": 40,
+        "count": 1
+      }
+    },
+    {
+      "id": "forbidden_hex:word_line",
+      "label": "线",
+      "category": "SHAPE",
+      "axis": "NONE",
+      "cost": 10,
+      "unlock_tier": 2,
+      "explanation": "细长胶囊区域；流默认16格，墙体截断",
+      "anchor": "FIELD",
+      "trigger": "DELIVERY",
+      "layer": {
+        "primitive": "line_tube",
+        "size": 0.15,
+        "width": 0.15,
+        "ticks": 0,
+        "count": 1
+      },
+      "roles": [
+        "GEOMETRY",
+        "AREA"
+      ]
+    },
+    {
+      "id": "forbidden_hex:word_scatter",
+      "label": "散",
+      "category": "SHAPE",
+      "axis": "NONE",
+      "cost": 12,
+      "unlock_tier": 2,
+      "explanation": "默认3支、半角15度；分摊同一总额",
+      "anchor": "CARRIER",
+      "trigger": "DELIVERY",
+      "layer": {
+        "primitive": "fan",
+        "size": 15,
+        "width": 0.07,
+        "ticks": 0,
+        "count": 3
+      }
+    },
+    {
+      "id": "forbidden_hex:word_curtain",
+      "label": "幕",
+      "category": "SHAPE",
+      "axis": "NONE",
+      "cost": 20,
+      "unlock_tier": 3,
+      "explanation": "横向薄带，默认宽4高2厚0.3格；不自动实体碰撞",
+      "anchor": "FIELD",
+      "trigger": "DELIVERY",
+      "layer": {
+        "primitive": "curtain",
+        "size": 4,
+        "width": 0.3,
+        "ticks": 0,
+        "count": 6
+      },
+      "roles": [
+        "GEOMETRY",
+        "AREA"
+      ]
+    },
+    {
+      "id": "forbidden_hex:word_ring",
+      "label": "环",
+      "category": "SHAPE",
+      "axis": "NONE",
+      "cost": 16,
+      "unlock_tier": 3,
+      "explanation": "默认外半径2、内半径1.2、高1格；环心不作用",
+      "anchor": "FIELD",
+      "trigger": "DELIVERY",
+      "layer": {
+        "primitive": "hollow_ring",
+        "size": 2,
+        "width": 1.2,
+        "ticks": 0,
+        "count": 1
+      },
+      "roles": [
+        "GEOMETRY",
+        "AREA"
+      ]
+    },
+    {
+      "id": "forbidden_hex:word_volume",
+      "label": "域",
+      "category": "SHAPE",
+      "axis": "NONE",
+      "cost": 18,
+      "unlock_tier": 2,
+      "explanation": "默认半径2高2格体积；普通击范围均分，爆默认球域属同义",
+      "anchor": "FIELD",
+      "trigger": "DELIVERY",
+      "layer": {
+        "primitive": "field",
+        "size": 2,
+        "width": 0.15,
+        "ticks": 0,
+        "count": 1
+      },
+      "roles": [
+        "GEOMETRY",
+        "AREA"
+      ]
+    },
+    {
+      "id": "forbidden_hex:word_dome",
+      "label": "笼",
+      "category": "SHAPE",
+      "axis": "NONE",
+      "cost": 26,
+      "unlock_tier": 4,
+      "explanation": "半径2格球壳/半球壳；屏可拦弹，缚仅对接触边界者施加减速",
+      "anchor": "FIELD",
+      "trigger": "DELIVERY",
+      "layer": {
+        "primitive": "cage",
+        "size": 2,
+        "width": 0.35,
+        "ticks": 0,
+        "count": 1
+      },
+      "roles": [
+        "GEOMETRY",
+        "AREA"
+      ]
+    },
+    {
+      "id": "forbidden_hex:word_chain",
+      "label": "链",
+      "category": "SHAPE",
+      "axis": "NONE",
+      "cost": 22,
+      "unlock_tier": 3,
+      "explanation": "默认3目标，最大4；逐跳8格、视线和权限重验，共享总额",
+      "anchor": "LINK",
+      "trigger": "DELIVERY",
+      "layer": {
+        "primitive": "chain_hops",
+        "size": 1,
+        "width": 0.04,
+        "ticks": 2,
+        "count": 4
+      }
+    },
+    {
+      "id": "forbidden_hex:word_vortex",
+      "label": "旋",
+      "category": "SHAPE",
+      "axis": "NONE",
+      "cost": 26,
+      "unlock_tier": 3,
+      "explanation": "置/附圆柱旋转场，默认半径2高3格、40tick4脉冲；无免费牵引",
+      "anchor": "FIELD",
+      "trigger": "PAID_PULSE",
+      "layer": {
+        "primitive": "rising_helix",
+        "size": 2,
+        "width": 3,
+        "ticks": 40,
+        "count": 3
+      },
+      "roles": [
+        "SPECIAL_SPATIAL",
+        "AREA"
+      ]
+    },
+    {
+      "id": "forbidden_hex:word_wave",
+      "label": "涛",
+      "category": "SHAPE",
+      "axis": "NONE",
+      "cost": 24,
+      "unlock_tier": 3,
+      "explanation": "宽3格、推进8格、40tick；局部地形每次落差≤1格，无免费推人",
+      "anchor": "FIELD",
+      "trigger": "DELIVERY",
+      "layer": {
+        "primitive": "terrain_wave",
+        "size": 8,
+        "width": 3,
+        "ticks": 40,
+        "count": 4
+      },
+      "roles": [
+        "SPECIAL_SPATIAL",
+        "AREA"
+      ]
+    },
+    {
+      "id": "forbidden_hex:word_fall",
+      "label": "坠",
+      "category": "SHAPE",
+      "axis": "NONE",
+      "cost": 22,
+      "unlock_tier": 3,
+      "explanation": "可达锚点上方最多4格落下1载体；必须存在净空与合法路径",
+      "anchor": "FIELD",
+      "trigger": "DELIVERY",
+      "layer": {
+        "primitive": "fall_streak",
+        "size": 4,
+        "width": 0.5,
+        "ticks": 0,
+        "count": 1
+      },
+      "roles": [
+        "SPECIAL_SPATIAL"
+      ]
+    },
+    {
+      "id": "forbidden_hex:word_rise",
+      "label": "升",
+      "category": "SHAPE",
+      "axis": "NONE",
+      "cost": 22,
+      "unlock_tier": 4,
+      "explanation": "合法支撑面向上3格作用柱；不自动挑飞，低顶裁切而非穿顶",
+      "anchor": "FIELD",
+      "trigger": "DELIVERY",
+      "layer": {
+        "primitive": "rising_column",
+        "size": 3,
+        "width": 1,
+        "ticks": 4,
+        "count": 1
+      },
+      "roles": [
+        "SPECIAL_SPATIAL",
+        "AREA"
+      ]
+    },
+    {
+      "id": "forbidden_hex:word_rain",
+      "label": "雨",
+      "category": "SHAPE",
+      "axis": "NONE",
+      "cost": 32,
+      "unlock_tier": 4,
+      "explanation": "区域上方6个子载荷、60tick；同一总额和时间表，无独立额外脉冲",
+      "anchor": "FIELD",
+      "trigger": "PAID_PULSE",
+      "layer": {
+        "primitive": "rain_warnings",
+        "size": 2,
+        "width": 0.3,
+        "ticks": 60,
+        "count": 6
+      },
+      "roles": [
+        "SPECIAL_SPATIAL",
+        "AREA"
+      ]
+    },
+    {
+      "id": "forbidden_hex:word_delay",
+      "label": "延",
+      "category": "TIMING",
+      "axis": "NONE",
+      "cost": 8,
+      "unlock_tier": 3,
+      "explanation": "默认延20tick、上限60；到时重验目标，预付不因空场退费",
+      "anchor": "FIELD",
+      "trigger": "COMMIT",
+      "layer": {
+        "primitive": "countdown_arc",
+        "size": 360,
+        "width": 0,
+        "ticks": 0,
+        "count": 1
+      },
+      "roles": [
+        "MAIN_SCHEDULER"
+      ]
+    },
+    {
+      "id": "forbidden_hex:word_sustain",
+      "label": "续",
+      "category": "TIMING",
+      "axis": "NONE",
+      "cost": 14,
+      "unlock_tier": 3,
+      "explanation": "状态寿命×2并取各效果上限（标400、影隐200）；流延长付费窗口，仍受全会话12脉冲/64节点限制",
+      "anchor": "CARRIER",
+      "trigger": "STATE",
+      "layer": {
+        "primitive": "double_rim",
+        "size": 1,
+        "width": 0.06,
+        "ticks": 0,
+        "count": 2
+      },
+      "roles": [
+        "MAIN_SCHEDULER"
+      ]
+    },
+    {
+      "id": "forbidden_hex:word_trigger",
+      "label": "触",
+      "category": "TIMING",
+      "axis": "NONE",
+      "cost": 18,
+      "unlock_tier": 4,
+      "explanation": "一次触发；无宿主区域监听100tick，次tick武装；标/影模板随宿主到期，不触发不退款",
+      "anchor": "FIELD",
+      "trigger": "ARM",
+      "layer": {
+        "primitive": "armed_breath",
+        "size": 0.4,
+        "width": 0.25,
+        "ticks": 20,
+        "count": 1
+      },
+      "roles": [
+        "MAIN_SCHEDULER"
+      ]
+    },
+    {
+      "id": "forbidden_hex:word_echo",
+      "label": "回",
+      "category": "TIMING",
+      "axis": "NONE",
+      "cost": 20,
+      "unlock_tier": 4,
+      "explanation": "20tick后原实际落点再执行一次，原份/回份各分一半总额；不复制整棵计划",
+      "anchor": "FIELD",
+      "trigger": "PAID_PULSE",
+      "layer": {
+        "primitive": "echo_ghost",
+        "size": 0.8,
+        "width": 0.4,
+        "ticks": 20,
+        "count": 2
+      },
+      "roles": [
+        "MAIN_SCHEDULER"
+      ]
+    },
+    {
+      "id": "forbidden_hex:word_burst",
+      "label": "连",
+      "category": "TIMING",
+      "axis": "NONE",
+      "cost": 16,
+      "unlock_tier": 2,
+      "explanation": "2—3次真实连发，默认3发间隔10tick；同目标有效伤害提交也至少间隔10tick，共享总额和一次支付/冷却",
+      "anchor": "OUTLET",
+      "trigger": "PAID_PULSE",
+      "layer": {
+        "primitive": "burst_outlets",
+        "size": 1,
+        "width": 1,
+        "ticks": 10,
+        "count": 3
+      },
+      "roles": [
+        "MAIN_SCHEDULER"
+      ]
+    },
+    {
+      "id": "forbidden_hex:word_ramp",
+      "label": "渐",
+      "category": "TIMING",
+      "axis": "NONE",
+      "cost": 10,
+      "unlock_tier": 4,
+      "explanation": "击/蚀/愈/汲至少3个计划脉冲；线性0.6→1.2归一；流各包分别购买加权额度/价格，结构费仅首包不加权",
+      "anchor": "CARRIER",
+      "trigger": "PAID_PULSE",
+      "layer": {
+        "primitive": "ramp_scale",
+        "size": 0.6,
+        "width": 1.2,
+        "ticks": 0,
+        "count": 1
+      }
+    },
+    {
+      "id": "forbidden_hex:word_quick",
+      "label": "瞬",
+      "category": "TIMING",
+      "axis": "NONE",
+      "cost": 12,
+      "unlock_tier": 4,
+      "explanation": "起手×0.35至少1tick，GCD4tick；预算×0.90，CD×1.10",
+      "anchor": "OUTLET",
+      "trigger": "COMMIT",
+      "layer": {
+        "primitive": "quick_flash",
+        "size": 0.35,
+        "width": 1,
+        "ticks": 2,
+        "count": 1
+      }
+    },
+    {
+      "id": "forbidden_hex:word_pierce",
+      "label": "贯",
+      "category": "MODIFIER",
+      "axis": "NONE",
+      "cost": 18,
+      "unlock_tier": 4,
+      "explanation": "最多3个实体命中，不穿墙、不破甲、不重复同一目标；共享总额",
+      "anchor": "CONTACT",
+      "trigger": "CONTACT",
+      "layer": {
+        "primitive": "pierce_ring",
+        "size": 0.3,
+        "width": 0.03,
+        "ticks": 4,
+        "count": 1
+      }
+    },
+    {
+      "id": "forbidden_hex:word_breach",
+      "label": "破",
+      "category": "MODIFIER",
+      "axis": "NONE",
+      "cost": 16,
+      "unlock_tier": 4,
+      "explanation": "仅对应击/爆等支持伤害的当次护甲忽略25%，硬上限50%；不绕无敌/Boss",
+      "anchor": "CONTACT",
+      "trigger": "CONTACT",
+      "layer": {
+        "primitive": "breach_shard",
+        "size": 0.2,
+        "width": 0.04,
+        "ticks": 4,
+        "count": 1
+      }
+    },
+    {
+      "id": "forbidden_hex:word_return",
+      "label": "返",
+      "category": "MODIFIER",
+      "axis": "NONE",
+      "cost": 16,
+      "unlock_tier": 4,
+      "explanation": "同一弹体有限返航，往返总路程≤48格；每目标全程最多一次",
+      "anchor": "CARRIER",
+      "trigger": "TURN",
+      "layer": {
+        "primitive": "return_trail",
+        "size": 1,
+        "width": 1,
+        "ticks": 0,
+        "count": 1
+      }
+    },
+    {
+      "id": "forbidden_hex:word_bounce",
+      "label": "弹",
+      "category": "MODIFIER",
+      "axis": "NONE",
+      "cost": 16,
+      "unlock_tier": 4,
+      "explanation": "按实际法线最多反弹2次，每次剩余额度×0.85、速度不变；总路程/寿命不重置，无穿墙",
+      "anchor": "CONTACT",
+      "trigger": "BOUNCE",
+      "layer": {
+        "primitive": "bounce_disc",
+        "size": 0.3,
+        "width": 0.85,
+        "ticks": 4,
+        "count": 1
+      }
+    },
+    {
+      "id": "forbidden_hex:word_steady",
+      "label": "稳",
+      "category": "MODIFIER",
+      "axis": "NONE",
+      "cost": 8,
+      "unlock_tier": 2,
+      "explanation": "流/蓄起手受击扰动减少30%；不免控、不额外提高伤害",
+      "anchor": "OUTLET",
+      "trigger": "CHARGING",
+      "layer": {
+        "primitive": "steady_ring",
+        "size": 1,
+        "width": 0.03,
+        "ticks": 0,
+        "count": 1
+      }
+    },
+    {
+      "id": "forbidden_hex:word_charge",
+      "label": "蓄",
+      "category": "MODIFIER",
+      "axis": "NONE",
+      "cost": 12,
+      "unlock_tier": 3,
+      "explanation": "最多30tick，额度与成本同乘1.35；满蓄保持30tick后主动泄散，不伤玩家",
+      "anchor": "OUTLET",
+      "trigger": "CHARGING",
+      "layer": {
+        "primitive": "charge_shell",
+        "size": 0.22,
+        "width": 0.08,
+        "ticks": 30,
+        "count": 1
+      }
+    },
+    {
+      "id": "forbidden_hex:word_fork",
+      "label": "叉",
+      "category": "MODIFIER",
+      "axis": "NONE",
+      "cost": 18,
+      "unlock_tier": 3,
+      "explanation": "最多3支并行载体，共享总额；与散默认同一3支，不乘成9支",
+      "anchor": "CARRIER",
+      "trigger": "DELIVERY",
+      "layer": {
+        "primitive": "fork_carriers",
+        "size": 1,
+        "width": 1,
+        "ticks": 0,
+        "count": 3
+      }
+    },
+    {
+      "id": "forbidden_hex:word_expand",
+      "label": "扩",
+      "category": "MODIFIER",
+      "axis": "NONE",
+      "cost": 12,
+      "unlock_tier": 2,
+      "explanation": "有效区域半径×1.5，最大6格；总额按成长后分摊，不全员复制",
+      "anchor": "FIELD",
+      "trigger": "DELIVERY",
+      "layer": {
+        "primitive": "dashed_radius",
+        "size": 1.5,
+        "width": 1,
+        "ticks": 0,
+        "count": 6
+      }
+    },
+    {
+      "id": "forbidden_hex:word_focus",
+      "label": "凝",
+      "category": "MODIFIER",
+      "axis": "NONE",
+      "cost": 10,
+      "unlock_tier": 4,
+      "explanation": "半径×0.65，集中覆盖；不额外再乘一份伤害",
+      "anchor": "FIELD",
+      "trigger": "DELIVERY",
+      "layer": {
+        "primitive": "focus_core",
+        "size": 0.65,
+        "width": 1.5,
+        "ticks": 0,
+        "count": 1
+      }
+    },
+    {
+      "id": "forbidden_hex:word_reach",
+      "label": "远",
+      "category": "MODIFIER",
+      "axis": "NONE",
+      "cost": 12,
+      "unlock_tier": 4,
+      "explanation": "投送距离×1.5，投最多48格/流24/附置18；不增加爆炸半径",
+      "anchor": "CARRIER",
+      "trigger": "DELIVERY",
+      "layer": {
+        "primitive": "longer_trail",
+        "size": 1,
+        "width": 1,
+        "ticks": 2,
+        "count": 1
+      }
+    },
+    {
+      "id": "forbidden_hex:word_haste",
+      "label": "疾",
+      "category": "MODIFIER",
+      "axis": "NONE",
+      "cost": 10,
+      "unlock_tier": 2,
+      "explanation": "弹速或涛推进速度×1.4；不增加脉冲总额，不是伤害倍率",
+      "anchor": "CARRIER",
+      "trigger": "DELIVERY",
+      "layer": {
+        "primitive": "velocity_stretch",
+        "size": 1.3,
+        "width": 1.4,
+        "ticks": 0,
+        "count": 1
+      }
+    },
+    {
+      "id": "forbidden_hex:word_linger",
+      "label": "滞",
+      "category": "MODIFIER",
+      "axis": "NONE",
+      "cost": 10,
+      "unlock_tier": 4,
+      "explanation": "弹速/涛推进速度×0.55；寿命仍有上限，不免费获得持续场",
+      "anchor": "CARRIER",
+      "trigger": "DELIVERY",
+      "layer": {
+        "primitive": "slow_breath",
+        "size": 1,
+        "width": 0.6,
+        "ticks": 0,
+        "count": 1
+      }
+    },
+    {
+      "id": "forbidden_hex:word_weight",
+      "label": "重",
+      "category": "MODIFIER",
+      "axis": "NONE",
+      "cost": 14,
+      "unlock_tier": 4,
+      "explanation": "投增加0.03格/tick²下坠；挥/投可将最多15%预算换冲击，不免费眩晕",
+      "anchor": "CARRIER",
+      "trigger": "DELIVERY",
+      "layer": {
+        "primitive": "weighted_arc",
+        "size": 1.3,
+        "width": 1,
+        "ticks": 0,
+        "count": 1
+      }
+    },
+    {
+      "id": "forbidden_hex:word_guide",
+      "label": "引",
+      "category": "MODIFIER",
+      "axis": "NONE",
+      "cost": 14,
+      "unlock_tier": 4,
+      "explanation": "朝合法选中/授权标记目标微导向，≤3度/tick、总45度，逐tick视线重验",
+      "anchor": "OWNER",
+      "trigger": "DELIVERY",
+      "audience": "OWNER",
+      "layer": {
+        "primitive": "private_guides",
+        "size": 1,
+        "width": 0.2,
+        "ticks": 0,
+        "count": 1
+      }
+    },
+    {
+      "id": "forbidden_hex:word_restrain",
+      "label": "敛",
+      "category": "MODIFIER",
+      "axis": "NONE",
+      "cost": 10,
+      "unlock_tier": 4,
+      "explanation": "声光更克制，支持AI惊动半径×0.7，SAN散射减半；不免支付或暴露",
+      "anchor": "CARRIER",
+      "trigger": "DELIVERY",
+      "layer": {
+        "primitive": "restrained",
+        "size": 0.7,
+        "width": 0.5,
+        "ticks": 0,
+        "count": 1
+      }
+    },
+    {
+      "id": "forbidden_hex:word_self",
+      "label": "我",
+      "category": "TARGET",
+      "axis": "NONE",
+      "cost": 0,
+      "unlock_tier": 1,
+      "explanation": "只作用于施法者自己；不与送法词或形态词同写",
+      "anchor": "OWNER",
+      "trigger": "COMMIT",
+      "layer": {
+        "primitive": "target_self",
+        "size": 1,
+        "width": 0,
+        "ticks": 0,
+        "count": 1
+      }
+    },
+    {
+      "id": "forbidden_hex:word_you",
+      "label": "你",
+      "category": "TARGET",
+      "axis": "NONE",
+      "cost": 0,
+      "unlock_tier": 1,
+      "explanation": "只结算送法第一个有效命中的对象，形态不再扩散",
+      "anchor": "TARGET",
+      "trigger": "CONTACT",
+      "layer": {
+        "primitive": "target_you",
+        "size": 1,
+        "width": 0,
+        "ticks": 0,
+        "count": 1
+      }
+    },
+    {
+      "id": "forbidden_hex:word_other",
+      "label": "他",
+      "category": "TARGET",
+      "axis": "NONE",
+      "cost": 0,
+      "unlock_tier": 1,
+      "explanation": "送法与形态覆盖到的全部对象，排除施法者",
+      "anchor": "FIELD",
+      "trigger": "DELIVERY",
+      "layer": {
+        "primitive": "target_other",
+        "size": 1,
+        "width": 0,
+        "ticks": 0,
+        "count": 1
+      }
+    }
+  ]
+}

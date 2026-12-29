@@ -121,6 +121,13 @@ public final class StartupTable {
             return Integer.parseInt(value);
         }
 
+        public int nonNegativeInt(String field, int max) {
+            String value = take(field, JsonToken.NUMBER);
+            if (!NON_NEGATIVE_INT.matcher(value).matches() || Integer.parseInt(value) > max)
+                throw invalid(field, "expected integer in 0.." + max);
+            return Integer.parseInt(value);
+        }
+
         public float positive(String field) {
             float value = Float.parseFloat(take(field, JsonToken.NUMBER));
             if (!Float.isFinite(value) || value <= 0) throw invalid(field, "expected positive finite number");
@@ -185,7 +192,9 @@ public final class StartupTable {
     public static final class Row {
         private final Map<String, Cell> cells = new HashMap<>();
         private final Map<String, Fields> objects = new HashMap<>();
-        private final Map<String, List<Fields>> arrays = new HashMap<>();
+        private final Map<String, List<Fields>> objectArrays = new HashMap<>();
+        private final Map<String, List<String>> stringArrays = new HashMap<>();
+        private final Set<String> emptyArrays = new HashSet<>();
         private final String path;
         private final String id;
 
@@ -194,7 +203,8 @@ public final class StartupTable {
             in.beginObject();
             while (in.hasNext()) {
                 String key = in.nextName();
-                if (cells.containsKey(key) || objects.containsKey(key) || arrays.containsKey(key)) {
+                if (cells.containsKey(key) || objects.containsKey(key) || objectArrays.containsKey(key)
+                        || stringArrays.containsKey(key) || emptyArrays.contains(key)) {
                     throw invalid(key, "duplicate field");
                 }
                 JsonToken type = in.peek();
@@ -203,18 +213,37 @@ public final class StartupTable {
                     case BOOLEAN -> cells.put(key, new Cell(type, Boolean.toString(in.nextBoolean())));
                     case BEGIN_OBJECT -> objects.put(key, new Fields(in, null));
                     case BEGIN_ARRAY -> {
-                        List<Fields> list = new ArrayList<>();
                         in.beginArray();
-                        while (in.hasNext()) {
-                            if (in.peek() != JsonToken.BEGIN_OBJECT) {
-                                throw invalid(key, "expected array of flat objects");
+                        if (!in.hasNext()) {
+                            in.endArray();
+                            emptyArrays.add(key);
+                        } else if (in.peek() == JsonToken.BEGIN_OBJECT) {
+                            List<Fields> list = new ArrayList<>();
+                            while (in.hasNext()) {
+                                if (in.peek() != JsonToken.BEGIN_OBJECT) {
+                                    throw invalid(key, "expected array of flat objects");
+                                }
+                                list.add(new Fields(in, null));
                             }
-                            list.add(new Fields(in, null));
+                            in.endArray();
+                            objectArrays.put(key, List.copyOf(list));
+                        } else if (in.peek() == JsonToken.STRING) {
+                            List<String> list = new ArrayList<>();
+                            while (in.hasNext()) {
+                                if (in.peek() != JsonToken.STRING) {
+                                    throw invalid(key, "expected array of strings");
+                                }
+                                String value = in.nextString();
+                                if (value.isBlank()) throw invalid(key, "empty string in array");
+                                list.add(value);
+                            }
+                            in.endArray();
+                            stringArrays.put(key, List.copyOf(list));
+                        } else {
+                            throw invalid(key, "expected array of strings or flat objects");
                         }
-                        in.endArray();
-                        arrays.put(key, List.copyOf(list));
                     }
-                    default -> throw invalid(key, "expected scalar, flat object, or array of flat objects");
+                    default -> throw invalid(key, "expected scalar, flat object, or flat array");
                 }
             }
             in.endObject();
@@ -223,7 +252,8 @@ public final class StartupTable {
 
         public String id() { return id; }
         public boolean has(String field) {
-            return cells.containsKey(field) || objects.containsKey(field) || arrays.containsKey(field);
+            return cells.containsKey(field) || objects.containsKey(field) || objectArrays.containsKey(field)
+                    || stringArrays.containsKey(field) || emptyArrays.contains(field);
         }
 
         public IllegalArgumentException invalid(String field, String reason) {
@@ -262,6 +292,10 @@ public final class StartupTable {
             return Integer.parseInt(value);
         }
 
+        public int optionalNonNegativeInt(String field, int max, int defaultValue) {
+            return cells.containsKey(field) ? nonNegativeInt(field, max) : defaultValue;
+        }
+
         public float positive(String field) {
             float value = Float.parseFloat(take(field, JsonToken.NUMBER));
             if (!Float.isFinite(value) || value <= 0) throw invalid(field, "expected positive finite number");
@@ -291,6 +325,10 @@ public final class StartupTable {
             throw invalid(field, "unknown " + type.getSimpleName() + " " + value);
         }
 
+        public <E extends Enum<E>> E optionalChoice(String field, Class<E> type, E defaultValue) {
+            return cells.containsKey(field) ? choice(field, type) : defaultValue;
+        }
+
         public ResourceLocation location(String field) {
             String value = field.equals("id") ? id : text(field);
             ResourceLocation key = ResourceLocation.tryParse(value);
@@ -315,8 +353,26 @@ public final class StartupTable {
             return object(field, decode);
         }
 
+        public List<String> strings(String field) {
+            if (emptyArrays.remove(field)) return List.of();
+            List<String> items = stringArrays.remove(field);
+            if (items == null) throw invalid(field, "expected array of strings");
+            return items;
+        }
+
+        public List<String> optionalStrings(String field) {
+            if (!stringArrays.containsKey(field) && !emptyArrays.contains(field)) {
+                if (cells.containsKey(field) || objects.containsKey(field) || objectArrays.containsKey(field)) {
+                    throw invalid(field, "expected array of strings");
+                }
+                return List.of();
+            }
+            return strings(field);
+        }
+
         public <T> List<T> objects(String field, Function<Fields, T> decode) {
-            List<Fields> items = arrays.remove(field);
+            if (emptyArrays.remove(field)) return List.of();
+            List<Fields> items = objectArrays.remove(field);
             if (items == null) throw invalid(field, "expected array of objects");
             List<T> result = new ArrayList<>(items.size());
             for (Fields sub : items) {
@@ -329,7 +385,9 @@ public final class StartupTable {
         private void verifyConsumed() {
             if (!cells.isEmpty()) throw invalid(cells.keySet().iterator().next(), "unknown field");
             if (!objects.isEmpty()) throw invalid(objects.keySet().iterator().next(), "unknown field");
-            if (!arrays.isEmpty()) throw invalid(arrays.keySet().iterator().next(), "unknown field");
+            if (!objectArrays.isEmpty()) throw invalid(objectArrays.keySet().iterator().next(), "unknown field");
+            if (!stringArrays.isEmpty()) throw invalid(stringArrays.keySet().iterator().next(), "unknown field");
+            if (!emptyArrays.isEmpty()) throw invalid(emptyArrays.iterator().next(), "unknown field");
         }
     }
 }

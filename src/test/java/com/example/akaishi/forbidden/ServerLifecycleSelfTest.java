@@ -1,11 +1,13 @@
 package com.example.akaishi.forbidden;
 
+import com.example.akaishi.forbidden.altar.SourceAltarRules;
 import com.example.akaishi.forbidden.armor.ArmorForgeAssembly;
 import com.example.akaishi.forbidden.armor.ArmorForgeSlotLayout;
 import com.example.akaishi.forbidden.armor.ArmorMaterialStats;
 import com.example.akaishi.forbidden.armor.ArmorPart;
 import com.example.akaishi.forbidden.armor.ArmorStyle;
 import com.example.akaishi.forbidden.brewing.BrewingEffectType;
+import com.example.akaishi.forbidden.brewing.BrewingPlants;
 import com.example.akaishi.forbidden.engine.CommonModule.Phase;
 import com.example.akaishi.forbidden.engine.CommonModule.StoppedHook;
 import com.example.akaishi.forbidden.engine.EngineDiagnostics;
@@ -13,6 +15,8 @@ import com.example.akaishi.forbidden.engine.StartupTable;
 import com.example.akaishi.forbidden.familiar.core.FamiliarBookSkill;
 import com.example.akaishi.forbidden.familiar.core.FamiliarTemplateId;
 import com.example.akaishi.forbidden.magic.ancient.AncientSpell;
+import com.example.akaishi.forbidden.magic.rework.ReworkFxDescriptor;
+import com.example.akaishi.forbidden.magic.rework.ReworkWordCatalog;
 import com.example.akaishi.forbidden.magic.table.MagicDeliveryTable;
 import com.example.akaishi.forbidden.magic.table.MagicEffectTable;
 import com.example.akaishi.forbidden.magic.table.MagicIds;
@@ -217,7 +221,7 @@ public final class ServerLifecycleSelfTest {
         verifyBytecodeWiring(classesRoot);
         int auditedNetClasses = verifyNetworkFacadeCoverage(classesRoot);
         int delegates = EXPECTED_SUBSYSTEM_DELEGATES.values().stream().mapToInt(List::size).sum();
-        System.out.println("ServerLifecycleSelfTest: registry behavior + diagnostics + 11 engine tables + " + MODULES.size() + " modules, "
+        System.out.println("ServerLifecycleSelfTest: registry behavior + diagnostics + 13 engine tables + " + MODULES.size() + " modules, "
                 + LEVEL_CALLBACKS.size() + " level tasks, " + ROOTS.size() + " root hooks, "
                 + delegates + " delegate calls in " + EXPECTED_SUBSYSTEM_DELEGATES.size() + " groups, "
                 + auditedNetClasses + " EngineNetwork callers passed");
@@ -319,11 +323,11 @@ public final class ServerLifecycleSelfTest {
         check(Files.isRegularFile(classesRoot.resolve(BASE + "engine/StartupTable.class")),
                 "Missing engine/StartupTable.class");
 
-        // All 11 bundled engine declaration tables must be packaged on classpath
+        // All 13 bundled engine declaration tables must be packaged on classpath
         for (String table : List.of("magic_deliveries.json", "magic_inks.json", "magic_effects.json",
                 "armor_materials.json", "armor_assemblies.json", "weapon_assemblies.json",
                 "ritual_diagram_bindings.json", "ancient_spells.json", "brewing_effects.json",
-                "familiar_skills.json", "wand_parts.json")) {
+                "familiar_skills.json", "wand_parts.json", "rework_words.json", "source_altar_rules.json")) {
             check(StartupTable.class.getResource("/data/forbidden_hex/engine/" + table) != null,
                     "Missing engine table resource: " + table);
         }
@@ -448,6 +452,44 @@ public final class ServerLifecycleSelfTest {
         check(sageCoreActive != null && sageCoreActive.activated() && sageCoreActive.color() == -1
                 && sageCoreActive.valueMap().get("SPELL_POWER").equals("0.25"),
                 "WandPartCatalog sage core active parity mismatch: " + sageCoreActive);
+
+        // Rework word catalog (66 words) + full built-in ReworkWordCatalog.check()
+        ReworkWordCatalog.check();
+        var strikeWord = ReworkWordCatalog.WordKey.STRIKE.word();
+        check(strikeWord != null && strikeWord.cost() == 80 && strikeWord.cooldownTicks() == 24
+                && strikeWord.traits().deliveries().size() == 6
+                && strikeWord.traits().layer().primitive().equals("contact_cone")
+                && strikeWord.has(ReworkWordCatalog.Role.RAMP_HP),
+                "ReworkWordCatalog STRIKE parity mismatch: " + strikeWord);
+        var markWord = ReworkWordCatalog.WordKey.MARK.word();
+        check(markWord != null && markWord.traits().audience() == ReworkFxDescriptor.Audience.AUTHORIZED
+                && markWord.traits().minimumCooldownTicks() == 8,
+                "ReworkWordCatalog MARK audience parity mismatch");
+        var selfWord = ReworkWordCatalog.WordKey.SELF.word();
+        check(selfWord != null && ReworkWordCatalog.isTargetWord(selfWord.id()) && selfWord.cost() == 0,
+                "ReworkWordCatalog SELF target parity mismatch");
+
+        // Source altar rules (134 JSON entries -> 131 expanded environment entries + heads/lights/implements/offerings)
+        var altarEnv = SourceAltarRules.environmentEntries();
+        check(altarEnv.size() == 131, "expected 131 expanded source altar environment entries, got " + altarEnv.size());
+        check(altarEnv.get("minecraft:tall_grass").key().equals("minecraft:grass")
+                && altarEnv.get("minecraft:tall_grass").limit() == 30, "tall_grass alias mismatch");
+        check(altarEnv.get("minecraft:tube_coral_wall_fan").key().equals("minecraft:tube_coral"),
+                "coral alias mismatch");
+        for (String tree : BrewingPlants.TREES) {
+            check(altarEnv.containsKey(SourceAltarRules.custom(tree + "_log"))
+                    && altarEnv.containsKey(SourceAltarRules.custom(tree + "_leaves"))
+                    && altarEnv.containsKey(SourceAltarRules.custom(tree + "_sapling")),
+                    "missing BrewingPlants tree in source_altar_rules.json: " + tree);
+        }
+        for (String herb : BrewingPlants.HERBS) {
+            check(altarEnv.containsKey(SourceAltarRules.custom(herb + "_crop")),
+                    "missing BrewingPlants herb in source_altar_rules.json: " + herb);
+        }
+        check(SourceAltarRules.headMultiplier("minecraft:wither_skeleton_wall_skull") == 4
+                && SourceAltarRules.headMultiplier("minecraft:player_head") == 5
+                && SourceAltarRules.lightMultiplier(SourceAltarRules.custom("sacred_candelabrum")) == 10,
+                "SourceAltarRules head/light multiplier mismatch");
     }
 
     private static int verifyNetworkFacadeCoverage(Path classesRoot) throws IOException {
