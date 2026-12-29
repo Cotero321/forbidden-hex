@@ -1,5 +1,6 @@
 package com.example.akaishi.forbidden.boss.agaitolos;
 
+import com.example.akaishi.config.BossConfig;
 import com.example.akaishi.forbidden.boss.agaitolos.arena.ThroneHallArena;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.ai.attributes.Attribute;
@@ -24,7 +25,7 @@ import java.util.UUID;
  */
 public final class AgaitolosScaling {
 
-    // ---------------------------------------------------------------- 手感常量（待调手感值 / P8 转配置项）
+    // ---------------------------------------------------------------- 基础属性锚点（静态实体注册同源；多人缩放系数统一归口 BossConfig）
 
     /**
      * 基础生命：与 {@code AgaitolosEntity.createAttributes} 的 {@code MAX_HEALTH} 基础值<b>同源</b>
@@ -35,52 +36,6 @@ public final class AgaitolosScaling {
     /** 基础攻击力：与 {@code createAttributes} 的 {@code ATTACK_DAMAGE} 基础值同源（规格「基础攻击 30」） */
     public static final double BASE_ATTACK_DAMAGE = 30.0D;
 
-    /**
-     * 每多 1 名在场玩家的<b>固定数值伤害</b>加成比例：+15%（用户拍板，保留定案表原提案）。
-     * <p>只作用于"写死的数值"：BOSS 攻击力（普攻物理段）、普攻真实段、凋零头爆炸 5 / 真实 2。
-     * 百分比最大生命的招式不乘（理由见类注释）。待调手感值 / P8 转配置项
-     */
-    public static final double DAMAGE_PER_EXTRA_PLAYER = 0.15D;
-
-    /**
-     * 计入缩放的玩家数<b>硬上限</b>：8。
-     * 超出部分的玩家仍能正常输出与承伤，只是不再继续抬高数值。待调手感值 / P8 转配置项
-     */
-    public static final int MAX_SCALED_PLAYERS = 8;
-
-    /** 召唤物血量及伤害的放大比例（每多一人增加 30%）。 */
-    public static final double MINION_ATTR_PER_EXTRA_PLAYER = 0.30D;
-
-    /**
-     * 每多 1 人额外召唤的<b>近战</b>凋零骷髅数：+1。
-     * <p>取值依据：基准 5 只（规格）已够围住 BOSS，增量取 1 是"多一个人多一个对手"的最小可见台阶；
-     * 取 2 会让 4 人局在数量封顶前达到 11 只近战，容易挤满近战区。待调手感值 / P8 转配置项
-     */
-    public static final int MINION_EXTRA_MELEE_PER_PLAYER = 1;
-
-    /** 每多 1 人额外召唤的<b>远程</b>凋零骷髅数：+1（理由同近战）。待调手感值 / P8 转配置项 */
-    public static final int MINION_EXTRA_RANGED_PER_PLAYER = 1;
-
-    /**
-     * 近战召唤数的<b>硬上限</b>：9。
-     * <p>取值依据：① 性能 —— 加上远程 9 只，整场召唤物封顶 18 只，仍低于原版"一次袭击"的量级；
-     * ② 阵型 —— 半径 {@code AgaitolosMinionSkill.RING_RADIUS}（4 格）均分 9 只时相邻弧长
-     * {@code 2π × 4 / 9 ≈ 2.8} 格，远大于凋零骷髅 0.7 的碰撞宽度，落位仍不互相挤压。待调手感值 / P8 转配置项
-     */
-    public static final int MINION_MAX_MELEE = 9;
-
-    /** 远程召唤数的硬上限：9（半径 6 格时相邻弧长 ≈ 4.2 格，理由同近战）。待调手感值 / P8 转配置项 */
-    public static final int MINION_MAX_RANGED = 9;
-
-    /**
-     * 王庭战斗之外的人数判据半径（格）：64。
-     * <p>刻意复用既有的 64（{@code AgaitolosMinionSkill.ALIVE_CHECK_RADIUS} 与
-     * {@code Attributes.FOLLOW_RANGE} 同值，也是本 BOSS 的索敌/搜寻尺度）：
-     * 召唤物追人追不出这个范围，超出 64 格的玩家本来也打不到 BOSS，
-     * 不另造一个"防重复半径"式的数字。待调手感值 / P8 转配置项
-     */
-    public static final double FALLBACK_PLAYER_RADIUS = 64.0D;
-
     private AgaitolosScaling() {
     }
 
@@ -89,7 +44,7 @@ public final class AgaitolosScaling {
     /**
      * 数出本 BOSS 的「场内人数」n（仅服务端权威；客户端返回 1，因为该值只在服务端被消费）。
      * <p>
-     * 王庭战斗按长厅内的玩家计数，其他战斗取女王周围 {@link #FALLBACK_PLAYER_RADIUS} 格内的玩家。
+     * 王庭战斗按长厅内的玩家计数，其他战斗取女王周围 {@code BossConfig.INSTANCE.agaitolosFallbackPlayerRadius} 格内的玩家。
      * <p>
      * <b>为什么只数"生存/冒险"</b>：创造模式玩家不受伤害（放大 BOSS 只会让真正在打的人更难受），
      * 旁观者更是纯粹的观测者 —— 两者都不构成"必须增强"的理由，故与 {@code isAlive()} 一并筛掉。
@@ -101,7 +56,7 @@ public final class AgaitolosScaling {
         }
         int inThroneHall = ThroneHallArena.countPresentPlayers(level, boss);
         if (inThroneHall >= 0) return clampPlayerCount(inThroneHall);
-        double radius = com.example.akaishi.config.BossConfig.INSTANCE.agaitolosFallbackPlayerRadius;
+        double radius = BossConfig.INSTANCE.agaitolosFallbackPlayerRadius;
         double radiusSqr = radius * radius;
         int count = 0;
         // 包围盒粗筛（方盒）+ 球半径精筛：与 AgaitolosEntity#knockbackNearbyPlayers 等既有查询同一手法
@@ -120,31 +75,44 @@ public final class AgaitolosScaling {
 
     // ---------------------------------------------------------------- 缩放算式
 
-    /** 玩家数下界保护：至少 1、至多 {@link #MAX_SCALED_PLAYERS}（负值/0 一律回退 1，防坏数据把血量算成 0） */
+    /** 玩家数下界保护：至少 1、至多 {@code BossConfig.INSTANCE.agaitolosMaxScaledPlayers}（负值/0 一律回退 1） */
     public static int clampPlayerCount(int rawPlayers) {
-        int cap = Math.max(1, com.example.akaishi.config.BossConfig.INSTANCE.agaitolosMaxScaledPlayers);
+        int cap = Math.max(1, BossConfig.INSTANCE.agaitolosMaxScaledPlayers);
         return Math.max(1, Math.min(cap, rawPlayers));
     }
 
     /** 固定数值伤害缩放系数：{@code 1 + damagePerExtraPlayer × (n − 1)} */
     public static double damageScale(int players) {
-        return 1.0D + com.example.akaishi.config.BossConfig.INSTANCE.agaitolosDamagePerExtraPlayer
+        return 1.0D + BossConfig.INSTANCE.agaitolosDamagePerExtraPlayer
                 * (clampPlayerCount(players) - 1);
     }
 
     /** 召唤物属性缩放系数：{@code 1 + minionAttrPerExtraPlayer × (n − 1)}。 */
     public static double minionAttributeScale(int players) {
-        return 1.0D + com.example.akaishi.config.BossConfig.INSTANCE.agaitolosMinionAttrPerExtraPlayer
+        return 1.0D + BossConfig.INSTANCE.agaitolosMinionAttrPerExtraPlayer
                 * (clampPlayerCount(players) - 1);
     }
 
+    /** 按服务端配置计算近战召唤物数量。 */
+    public static int scaledMeleeMinionCount(int baseCount, int players) {
+        BossConfig cfg = BossConfig.INSTANCE;
+        return scaledMinionCount(baseCount, Math.max(0, cfg.agaitolosMinionExtraMeleePerPlayer),
+                Math.max(1, cfg.agaitolosMinionMaxMelee), players);
+    }
+
+    /** 按服务端配置计算远程召唤物数量。 */
+    public static int scaledRangedMinionCount(int baseCount, int players) {
+        BossConfig cfg = BossConfig.INSTANCE;
+        return scaledMinionCount(baseCount, Math.max(0, cfg.agaitolosMinionExtraRangedPerPlayer),
+                Math.max(1, cfg.agaitolosMinionMaxRanged), players);
+    }
+
     /**
-     * 召唤数量：{@code min(硬上限, 基准 + 每人增量 × (n − 1))}。
-     * <p>基准数与上限都取常量（{@code AgaitolosMinionSkill.MELEE_COUNT} 等），
-     * n = 1 时结果恒等于基准 ⇒ 单人场景与改动前逐位一致。
+     * 召唤数量：{@code max(1, min(硬上限, 基准 + 每人增量 × (n − 1)))}。
+     * <p>n = 1 且硬上限不低于基准时结果恒等于基准 ⇒ 单人场景与改动前逐位一致。
      */
     public static int scaledMinionCount(int baseCount, int perPlayer, int hardCap, int players) {
-        return Math.min(hardCap, baseCount + perPlayer * (clampPlayerCount(players) - 1));
+        return Math.max(1, Math.min(Math.max(1, hardCap), baseCount + Math.max(0, perPlayer) * (clampPlayerCount(players) - 1)));
     }
 
     // ---------------------------------------------------------------- 缩放落点（修饰符挂载，2026-09-24 拆分轮自实体搬入）
@@ -152,12 +120,12 @@ public final class AgaitolosScaling {
     /** 攻击力缩放修饰符的 UUID。 */
     private static final UUID UUID_SCALE_ATTACK = UUID.fromString("a1c2e3f4-0b17-4c58-9d6e-2f3a4b5c6d72");
 
-    /** ???????????????????????? */
+    /** 统计在场玩家数并刷新 BOSS 缩放修饰符。 */
     public static void applyPlayerCountScaling(AgaitolosEntity boss) {
         applyFor(boss, countPresentPlayers(boss));
     }
 
-    /** ?????????????????????????? */
+    /** 按给定人数应用攻击力缩放修饰符并保持生命比例。 */
     public static void applyFor(AgaitolosEntity boss, int players) {
         boss.scaledPlayerCount = clampPlayerCount(players);
         float healthRatio = boss.getHealth() / boss.getMaxHealth();

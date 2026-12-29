@@ -128,10 +128,22 @@ public final class ModConfigSelfTest {
         BossConfig b = BossConfig.INSTANCE;
         check("boss".equals(b.sectionId()), "BossConfig sectionId");
         check(Math.abs(b.agaitolosDamagePerExtraPlayer - 0.15) < 1e-9 && b.agaitolosMaxScaledPlayers == 8
+                && Math.abs(b.agaitolosMinionAttrPerExtraPlayer - 0.30) < 1e-9
+                && b.agaitolosMinionExtraMeleePerPlayer == 1 && b.agaitolosMinionExtraRangedPerPlayer == 1
+                && b.agaitolosMinionMaxMelee == 9 && b.agaitolosMinionMaxRanged == 9
+                && Math.abs(b.agaitolosFallbackPlayerRadius - 64.0) < 1e-9
                 && Math.abs(b.agaitolosPhase2MoveSpeed - 1.25) < 1e-9
                 && Math.abs(b.agaitolosPhase3CooldownScale - 0.60) < 1e-9, "BossConfig defaults");
+
+        // Live propagation in AgaitolosPace & AgaitolosScaling
         b.agaitolosDamagePerExtraPlayer = 0.25;
         b.agaitolosMaxScaledPlayers = 4;
+        b.agaitolosMinionAttrPerExtraPlayer = 0.50;
+        b.agaitolosMinionExtraMeleePerPlayer = 2;
+        b.agaitolosMinionExtraRangedPerPlayer = 3;
+        b.agaitolosMinionMaxMelee = 12;
+        b.agaitolosMinionMaxRanged = 10;
+        b.agaitolosFallbackPlayerRadius = 96.0;
         b.agaitolosPhase2MoveSpeed = 1.50;
         b.agaitolosPhase3CooldownScale = 0.50;
         check(Math.abs(com.example.akaishi.forbidden.boss.agaitolos.AgaitolosPace.moveSpeed(
@@ -140,10 +152,28 @@ public final class ModConfigSelfTest {
         check(Math.abs(com.example.akaishi.forbidden.boss.agaitolos.AgaitolosPace.cooldownScale(
                 com.example.akaishi.forbidden.boss.agaitolos.AgaitolosPhase.PHASE_3) - 0.50) < 1e-9,
                 "AgaitolosPace live phase3 cooldownScale propagation");
+        check(com.example.akaishi.forbidden.boss.agaitolos.AgaitolosScaling.clampPlayerCount(7) == 4,
+                "AgaitolosScaling live maxScaledPlayers clamp");
+        check(Math.abs(com.example.akaishi.forbidden.boss.agaitolos.AgaitolosScaling.damageScale(7) - 1.75) < 1e-9,
+                "AgaitolosScaling live damageScale propagation");
+        check(Math.abs(com.example.akaishi.forbidden.boss.agaitolos.AgaitolosScaling.minionAttributeScale(7) - 2.50) < 1e-9,
+                "AgaitolosScaling live minionAttributeScale propagation");
+        check(com.example.akaishi.forbidden.boss.agaitolos.AgaitolosScaling.scaledMeleeMinionCount(5, 7) == 11,
+                "AgaitolosScaling live melee minion count propagation");
+        check(com.example.akaishi.forbidden.boss.agaitolos.AgaitolosScaling.scaledRangedMinionCount(5, 7) == 10,
+                "AgaitolosScaling live ranged minion hardCap propagation");
+
         b.resetDefaults();
         check(Math.abs(b.agaitolosDamagePerExtraPlayer - 0.15) < 1e-9 && b.agaitolosMaxScaledPlayers == 8
+                && Math.abs(b.agaitolosMinionAttrPerExtraPlayer - 0.30) < 1e-9
+                && b.agaitolosMinionExtraMeleePerPlayer == 1 && b.agaitolosMinionExtraRangedPerPlayer == 1
+                && b.agaitolosMinionMaxMelee == 9 && b.agaitolosMinionMaxRanged == 9
+                && Math.abs(b.agaitolosFallbackPlayerRadius - 64.0) < 1e-9
                 && Math.abs(com.example.akaishi.forbidden.boss.agaitolos.AgaitolosPace.moveSpeed(
-                com.example.akaishi.forbidden.boss.agaitolos.AgaitolosPhase.PHASE_2) - 1.25) < 1e-9,
+                com.example.akaishi.forbidden.boss.agaitolos.AgaitolosPhase.PHASE_2) - 1.25) < 1e-9
+                && Math.abs(com.example.akaishi.forbidden.boss.agaitolos.AgaitolosScaling.damageScale(5) - 1.60) < 1e-9
+                && com.example.akaishi.forbidden.boss.agaitolos.AgaitolosScaling.scaledMeleeMinionCount(5, 6) == 9
+                && com.example.akaishi.forbidden.boss.agaitolos.AgaitolosScaling.scaledRangedMinionCount(5, 1) == 5,
                 "BossConfig resetDefaults");
     }
 

@@ -199,10 +199,8 @@ public final class AgaitolosMinionSkill {
         // n = 1 时数量与属性<b>逐位等于</b>改动前（5 / 5 与 +20 血 / +4 攻）。
         int players = boss.getScaledPlayerCount();
         double attributeScale = AgaitolosScaling.minionAttributeScale(players);
-        int meleeCount = AgaitolosScaling.scaledMinionCount(MELEE_COUNT,
-                AgaitolosScaling.MINION_EXTRA_MELEE_PER_PLAYER, AgaitolosScaling.MINION_MAX_MELEE, players);
-        int rangedCount = AgaitolosScaling.scaledMinionCount(RANGED_COUNT,
-                AgaitolosScaling.MINION_EXTRA_RANGED_PER_PLAYER, AgaitolosScaling.MINION_MAX_RANGED, players);
+        int meleeCount = AgaitolosScaling.scaledMeleeMinionCount(MELEE_COUNT, players);
+        int rangedCount = AgaitolosScaling.scaledRangedMinionCount(RANGED_COUNT, players);
         summonRing(boss, level, ownerId, sharedTarget, meleeCount, RING_RADIUS, 0.0D, false, attributeScale);
         // 外环错开半个角步：角步必须按<b>本轮的</b>远程数算，否则人数变化后外环会与内环对齐（"前后错开"失效）
         summonRing(boss, level, ownerId, sharedTarget, rangedCount, RANGED_RING_RADIUS,

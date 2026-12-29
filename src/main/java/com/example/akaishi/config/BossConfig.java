@@ -13,6 +13,10 @@ public final class BossConfig implements ServerConfigSection {
     public volatile double agaitolosDamagePerExtraPlayer = 0.15;
     public volatile int agaitolosMaxScaledPlayers = 8;
     public volatile double agaitolosMinionAttrPerExtraPlayer = 0.30;
+    public volatile int agaitolosMinionExtraMeleePerPlayer = 1;
+    public volatile int agaitolosMinionExtraRangedPerPlayer = 1;
+    public volatile int agaitolosMinionMaxMelee = 9;
+    public volatile int agaitolosMinionMaxRanged = 9;
     public volatile double agaitolosFallbackPlayerRadius = 64.0;
 
     // --- 阿盖托洛丝阶段节奏（AgaitolosPace） ---
@@ -24,6 +28,10 @@ public final class BossConfig implements ServerConfigSection {
     private ForgeConfigSpec.DoubleValue damagePerExtraPlayerSpec;
     private ForgeConfigSpec.IntValue maxScaledPlayersSpec;
     private ForgeConfigSpec.DoubleValue minionAttrPerExtraPlayerSpec;
+    private ForgeConfigSpec.IntValue minionExtraMeleePerPlayerSpec;
+    private ForgeConfigSpec.IntValue minionExtraRangedPerPlayerSpec;
+    private ForgeConfigSpec.IntValue minionMaxMeleeSpec;
+    private ForgeConfigSpec.IntValue minionMaxRangedSpec;
     private ForgeConfigSpec.DoubleValue fallbackPlayerRadiusSpec;
     private ForgeConfigSpec.DoubleValue phase2MoveSpeedSpec;
     private ForgeConfigSpec.DoubleValue phase3MoveSpeedSpec;
@@ -48,6 +56,14 @@ public final class BossConfig implements ServerConfigSection {
                 .defineInRange("maxScaledPlayers", 8, 1, 64);
         minionAttrPerExtraPlayerSpec = builder.comment("每多 1 名参战玩家的召唤物生命/伤害加成比例（默认 0.30 = +30%）。")
                 .defineInRange("minionAttrPerExtraPlayer", 0.30, 0.0, 2.0);
+        minionExtraMeleePerPlayerSpec = builder.comment("每多 1 名参战玩家额外召唤的近战凋零骷髅数量（默认 1）。")
+                .defineInRange("minionExtraMeleePerPlayer", 1, 0, 8);
+        minionExtraRangedPerPlayerSpec = builder.comment("每多 1 名参战玩家额外召唤的远程凋零骷髅数量（默认 1）。")
+                .defineInRange("minionExtraRangedPerPlayer", 1, 0, 8);
+        minionMaxMeleeSpec = builder.comment("近战召唤物数量硬上限（默认 9）。")
+                .defineInRange("minionMaxMelee", 9, 1, 32);
+        minionMaxRangedSpec = builder.comment("远程召唤物数量硬上限（默认 9）。")
+                .defineInRange("minionMaxRanged", 9, 1, 32);
         fallbackPlayerRadiusSpec = builder.comment("王庭之外战斗统计在场玩家数的判据半径 (格，默认 64.0)。")
                 .defineInRange("fallbackPlayerRadius", 64.0, 16.0, 256.0);
         phase2MoveSpeedSpec = builder.comment("阶段二移动/冲锋速度倍率（默认 1.25）。")
@@ -67,6 +83,10 @@ public final class BossConfig implements ServerConfigSection {
         agaitolosDamagePerExtraPlayer = damagePerExtraPlayerSpec.get();
         agaitolosMaxScaledPlayers = maxScaledPlayersSpec.get();
         agaitolosMinionAttrPerExtraPlayer = minionAttrPerExtraPlayerSpec.get();
+        agaitolosMinionExtraMeleePerPlayer = minionExtraMeleePerPlayerSpec.get();
+        agaitolosMinionExtraRangedPerPlayer = minionExtraRangedPerPlayerSpec.get();
+        agaitolosMinionMaxMelee = minionMaxMeleeSpec.get();
+        agaitolosMinionMaxRanged = minionMaxRangedSpec.get();
         agaitolosFallbackPlayerRadius = fallbackPlayerRadiusSpec.get();
         agaitolosPhase2MoveSpeed = phase2MoveSpeedSpec.get();
         agaitolosPhase3MoveSpeed = phase3MoveSpeedSpec.get();
@@ -79,6 +99,10 @@ public final class BossConfig implements ServerConfigSection {
         agaitolosDamagePerExtraPlayer = 0.15;
         agaitolosMaxScaledPlayers = 8;
         agaitolosMinionAttrPerExtraPlayer = 0.30;
+        agaitolosMinionExtraMeleePerPlayer = 1;
+        agaitolosMinionExtraRangedPerPlayer = 1;
+        agaitolosMinionMaxMelee = 9;
+        agaitolosMinionMaxRanged = 9;
         agaitolosFallbackPlayerRadius = 64.0;
         agaitolosPhase2MoveSpeed = 1.25;
         agaitolosPhase3MoveSpeed = 1.40;
