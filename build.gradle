@@ -338,10 +338,17 @@ registerSelfTest(
         { [tasks.named('compileJava', JavaCompile).get().destinationDirectory.get().asFile.absolutePath] }
 )
 
+registerSelfTest(
+        'verifyClientLifecycle',
+        'Verifies client module bootstrap topology, unified logout/reload lifecycle hooks, and zero scattered client subscriptions.',
+        'com.example.akaishi.forbidden.ClientLifecycleSelfTest',
+        { [tasks.named('compileJava', JavaCompile).get().destinationDirectory.get().asFile.absolutePath] }
+)
+
 tasks.register('verifySelfTests') {
     group = 'verification'
-    description = 'Runs all 8 standalone bytecode & architecture self-tests (ModConfig, MixinCompat, DedicatedServerSafety, ServerLifecycle, EmberCompute, VisualAcceleration, ActionFramework, ReleaseJarHygiene).'
-    dependsOn 'verifyModConfig', 'verifyMixinCompat', 'verifyDedicatedServerSafety', 'verifyServerLifecycle', 'verifyEmberCompute', 'verifyVisualAcceleration', 'verifyActionFramework', 'verifyReleaseJar'
+    description = 'Runs all 9 standalone bytecode & architecture self-tests (ModConfig, MixinCompat, DedicatedServerSafety, ServerLifecycle, ClientLifecycle, EmberCompute, VisualAcceleration, ActionFramework, ReleaseJarHygiene).'
+    dependsOn 'verifyModConfig', 'verifyMixinCompat', 'verifyDedicatedServerSafety', 'verifyServerLifecycle', 'verifyClientLifecycle', 'verifyEmberCompute', 'verifyVisualAcceleration', 'verifyActionFramework', 'verifyReleaseJar'
 }
 
 tasks.named('build').configure {

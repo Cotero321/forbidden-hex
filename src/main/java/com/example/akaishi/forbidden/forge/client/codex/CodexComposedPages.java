@@ -21,7 +21,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-@Mod.EventBusSubscriber(modid = AkaishiMod.MOD_ID, value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.MOD)
 public final class CodexComposedPages extends SimplePreparableReloadListener<Map<ResourceLocation, List<CodexGuideReferences.Reference>>> {
     private static final FileToIdConverter FILES = FileToIdConverter.json("codex/pages");
     private static Map<ResourceLocation, List<CodexGuideReferences.Reference>> chapters = Map.of();
@@ -37,7 +36,6 @@ public final class CodexComposedPages extends SimplePreparableReloadListener<Map
         return chapters.getOrDefault(chapter, List.of());
     }
 
-    @SubscribeEvent
     public static void register(RegisterClientReloadListenersEvent event) {
         event.registerReloadListener(new CodexComposedPages());
     }

@@ -27,8 +27,7 @@ import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 
-/** Uses the existing pixel-indexed part masks; ordinary material areas remain entirely transparent. */
-@Mod.EventBusSubscriber(modid = AkaishiMod.MOD_ID, value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.MOD)
+/** Uses the existing pixel-indexed part masks; ordinary material areas remain entirely transparent (reload wired via ForbiddenClientLifecycle). */
 public final class SageFamiliarSurfaces {
     private record Mask(String template, int slot) { }
 
@@ -39,7 +38,6 @@ public final class SageFamiliarSurfaces {
 
     private SageFamiliarSurfaces() { }
 
-    @SubscribeEvent
     public static void registerReloadListener(RegisterClientReloadListenersEvent event) {
         event.registerReloadListener((ResourceManagerReloadListener) resources -> reloadPending = true);
     }

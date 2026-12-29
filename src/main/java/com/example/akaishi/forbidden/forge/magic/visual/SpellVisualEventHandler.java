@@ -177,9 +177,8 @@ public final class SpellVisualEventHandler {
         world = level;
     }
 
-    @SubscribeEvent
-    public void logout(ClientPlayerNetworkEvent.LoggingOut event) {
-        syncWorld(null);
+    public static void clearClientState() {
+        INSTANCE.syncWorld(null);
     }
 
     private static <T> void addBounded(List<T> list, T value) {

@@ -111,8 +111,10 @@ public final class EmberGl43ComputeBackend implements EmberComputeBackend {
                 INSTANCE.onRenderTickEnd();
             }
         });
-        MinecraftForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) ->
-                INSTANCE.clearProfileCaches());
+    }
+
+    public static void clearClientState() {
+        INSTANCE.clearProfileCaches();
     }
 
     @Override

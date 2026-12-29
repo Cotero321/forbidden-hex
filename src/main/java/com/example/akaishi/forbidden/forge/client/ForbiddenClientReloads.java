@@ -16,14 +16,12 @@ import org.slf4j.LoggerFactory;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 
-/** Host-content reload hooks split out of the visual library's ClientVisualResources. */
-@Mod.EventBusSubscriber(modid = AkaishiMod.MOD_ID, value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.MOD)
+/** Host-content reload hooks split out of the visual library's ClientVisualResources (wired via ForbiddenClientLifecycle). */
 public final class ForbiddenClientReloads {
     private static final Logger LOGGER = LoggerFactory.getLogger(ForbiddenClientReloads.class);
 
     private ForbiddenClientReloads() { }
 
-    @SubscribeEvent
     public static void registerReloadListeners(RegisterClientReloadListenersEvent event) {
         event.registerReloadListener((ResourceManagerReloadListener) manager -> FamiliarModel.onResourceReload());
         event.registerReloadListener((ResourceManagerReloadListener) manager -> FamiliarSoulAura.clear());

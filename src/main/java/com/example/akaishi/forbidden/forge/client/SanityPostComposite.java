@@ -30,8 +30,7 @@ import org.lwjgl.system.MemoryStack;
 
 import java.io.IOException;
 
-/** The sanity color pass on the final world image of an active shader pack. */
-@Mod.EventBusSubscriber(modid = AkaishiMod.MOD_ID, value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.MOD)
+/** The sanity color pass on the final world image of an active shader pack (reload wired via ForbiddenClientLifecycle). */
 public final class SanityPostComposite implements PostCompositeLayer {
     static final SanityPostComposite INSTANCE = new SanityPostComposite();
 
@@ -43,7 +42,6 @@ public final class SanityPostComposite implements PostCompositeLayer {
 
     private SanityPostComposite() { }
 
-    @SubscribeEvent
     public static void registerReloadListener(RegisterClientReloadListenersEvent event) {
         event.registerReloadListener((ResourceManagerReloadListener) resources -> INSTANCE.reloadPending = true);
     }

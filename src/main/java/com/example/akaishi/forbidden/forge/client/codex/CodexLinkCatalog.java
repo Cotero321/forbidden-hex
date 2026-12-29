@@ -30,7 +30,6 @@ import java.util.HashMap;
 import java.util.Map;
 
 /** Registry IDs map to authored sections independently of game language and paper layout. */
-@Mod.EventBusSubscriber(modid = AkaishiMod.MOD_ID, value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.MOD)
 public final class CodexLinkCatalog {
     private static final ResourceLocation RESOURCE = new ResourceLocation(AkaishiMod.MOD_ID, "codex/links.json");
     private static final Map<String, Map<ResourceLocation, Target>> EMPTY = Map.of();
@@ -103,7 +102,6 @@ public final class CodexLinkCatalog {
         return id == null ? null : links.getOrDefault(registry, Map.of()).get(id);
     }
 
-    @SubscribeEvent
     public static void register(RegisterClientReloadListenersEvent event) {
         event.registerReloadListener((ResourceManagerReloadListener) CodexLinkCatalog::reload);
     }

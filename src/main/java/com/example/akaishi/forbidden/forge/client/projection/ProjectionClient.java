@@ -150,14 +150,15 @@ public final class ProjectionClient {
     private ProjectionClient() {
     }
 
+    public static void clearClientState() {
+        clearAll();
+        PINNED.clear();
+        ProjectionApi.installData(true, ProjectionApi.DataSet.EMPTY);
+    }
+
     public static void register(IEventBus forgeBus) {
         forgeBus.addListener(ProjectionClient::tick);
         forgeBus.addListener(ProjectionClient::place);
-        forgeBus.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> {
-            clearAll();
-            PINNED.clear();
-            ProjectionApi.installData(true, ProjectionApi.DataSet.EMPTY);
-        });
         ProjectionNetwork.registerClient(new ProjectionNetwork.ControlReceiver() {
             @Override
             public void clear() {

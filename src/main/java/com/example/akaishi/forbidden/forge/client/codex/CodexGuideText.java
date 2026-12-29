@@ -22,7 +22,6 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 
-@Mod.EventBusSubscriber(modid = AkaishiMod.MOD_ID, value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.MOD)
 public final class CodexGuideText {
     private static final String ENGLISH = "en_us";
     private static final String CHINESE = "zh_cn";
@@ -111,7 +110,6 @@ public final class CodexGuideText {
         return selected.getOrDefault(node.getPath(), List.of());
     }
 
-    @SubscribeEvent
     public static void register(RegisterClientReloadListenersEvent event) {
         event.registerReloadListener((ResourceManagerReloadListener) CodexGuideText::reload);
     }

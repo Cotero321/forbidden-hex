@@ -154,7 +154,6 @@ public final class ReworkFxDirector {
                 pass -> draw(pass.frame(), pass));
         ReworkCastFx.listen(ReworkFxDirector::accept, ReworkFxDirector::seed);
         MinecraftForge.EVENT_BUS.addListener(ReworkFxDirector::tick);
-        MinecraftForge.EVENT_BUS.addListener(ReworkFxDirector::logout);
     }
 
     private static void seed(ReworkCastFx.Seed seed) {
@@ -820,7 +819,7 @@ public final class ReworkFxDirector {
         return level;
     }
 
-    private static void logout(ClientPlayerNetworkEvent.LoggingOut event) { clear(null); }
+    public static void clearClientState() { clear(null); }
 
     private static void clear(ClientLevel level) {
         CACHE.clear();

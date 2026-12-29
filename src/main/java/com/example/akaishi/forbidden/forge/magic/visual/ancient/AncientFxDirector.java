@@ -102,7 +102,6 @@ public final class AncientFxDirector {
         // Refraction consumes the finished world, including the post-composite world layers.
         MinecraftForge.EVENT_BUS.addListener(net.minecraftforge.eventbus.api.EventPriority.LOWEST, AncientFxDirector::renderLens);
         MinecraftForge.EVENT_BUS.addListener(AncientFxDirector::renderGui);
-        MinecraftForge.EVENT_BUS.addListener(AncientFxDirector::logout);
         MinecraftForge.EVENT_BUS.addListener(AncientFlashActor::render);
     }
 
@@ -436,7 +435,7 @@ public final class AncientFxDirector {
         }
     }
 
-    private static void logout(ClientPlayerNetworkEvent.LoggingOut event) {
+    public static void clearClientState() {
         sync(null);
     }
 

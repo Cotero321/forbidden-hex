@@ -33,7 +33,6 @@ public final class SpellCircleWorldGraph {
         MinecraftForge.EVENT_BUS.addListener((LevelEvent.Unload event) -> {
             if (event.getLevel() instanceof ClientLevel) clear();
         });
-        MinecraftForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> clear());
         VisualPipeline.registerWorldGraphPass(new ResourceLocation("forbidden_hex", "spell_circle_geometry"),
                 () -> !PENDING.isEmpty(), SpellCircleWorldGraph::draw);
         registered = true;

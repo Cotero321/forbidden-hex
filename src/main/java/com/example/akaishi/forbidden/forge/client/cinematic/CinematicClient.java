@@ -410,8 +410,7 @@ public final class CinematicClient {
         frame(event.getPartialTick()).ifPresent(frame -> presentation.renderOverlay(event.getGuiGraphics(), frame));
     }
 
-    @SubscribeEvent
-    public static void disconnect(ClientPlayerNetworkEvent.LoggingOut event) {
+    public static void clearClientState() {
         AgaitolosPrelude.clear();
         clearWorld();
     }

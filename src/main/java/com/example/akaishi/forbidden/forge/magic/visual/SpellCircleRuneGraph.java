@@ -32,10 +32,13 @@ public final class SpellCircleRuneGraph {
         MinecraftForge.EVENT_BUS.addListener((LevelEvent.Unload event) -> {
             if (event.getLevel() instanceof ClientLevel) PENDING.clear();
         });
-        MinecraftForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> PENDING.clear());
         VisualPipeline.registerWorldGraphPass(new ResourceLocation("forbidden_hex", "spell_circle_runes"),
                 () -> !PENDING.isEmpty(), SpellCircleRuneGraph::draw);
         registered = true;
+    }
+
+    public static void clearClientState() {
+        PENDING.clear();
     }
 
     public static void enqueue(SpellRuneAtlas.Batch runes) {

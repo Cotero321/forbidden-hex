@@ -483,8 +483,7 @@ public final class WandCoreSelector {
         event.setBackgroundEnd(alpha << 24 | 0x10101c);
     }
 
-    @SubscribeEvent
-    public void logout(ClientPlayerNetworkEvent.LoggingOut event) {
+    public static void clearClientState() {
         close(false);
         pending = null;
         feedback = null;

@@ -131,13 +131,23 @@ public final class CodexHeldBook implements GeoAnimatable {
     private CodexHeldBook() {
     }
 
-    /** 运行期部分（forge 总线）：tick 推进、滚轮、左键、翻页键、退服复位 */
+    /** 统一注册秘典侧 7 个资源重载监听器（由 ForbiddenClientLifecycle 调用）。 */
+    public static void registerReloadListeners(net.minecraftforge.client.event.RegisterClientReloadListenersEvent event) {
+        CodexBookSurface.register(event);
+        CodexChalkRunes.register(event);
+        CodexComposedPages.register(event);
+        CodexGuideText.register(event);
+        CodexLinkCatalog.register(event);
+        CodexPageIcons.register(event);
+        CodexSupplementalGlyphs.register(event);
+    }
+
+    /** 运行期部分（forge 总线）：tick 推进、滚轮、左键、翻页键（退服复位由 ForbiddenClientLifecycle 统一调度） */
     public static void register(IEventBus forgeBus) {
         forgeBus.addListener(CodexHeldBook::onClientTick);
         forgeBus.addListener(CodexHeldBook::onMouseScroll);
         forgeBus.addListener(CodexHeldBook::onInteraction);
         forgeBus.addListener(CodexHeldBook::onMouseButton);
-        forgeBus.addListener(CodexHeldBook::onLoggingOut);
         forgeBus.addListener(CodexHeldBook::onEntityLeave);
         forgeBus.addListener(CodexHeldIndex::recipesUpdated);
         com.example.akaishi.forbidden.forge.client.projection.ProjectionClient.register(forgeBus);
@@ -620,7 +630,7 @@ public final class CodexHeldBook implements GeoAnimatable {
         INSTANCE.input(player, player.isShiftKeyDown() ? Input.BACK : Input.CONFIRM);
     }
 
-    private static void onLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
+    public static void clearClientState() {
         INSTANCE.hide();
         CodexHeldIndex.clear();
         CodexHeldAfterWorld.clear();

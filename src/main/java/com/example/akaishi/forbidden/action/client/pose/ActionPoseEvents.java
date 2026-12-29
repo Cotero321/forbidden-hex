@@ -77,8 +77,7 @@ public final class ActionPoseEvents {
         }
     }
 
-    @SubscribeEvent
-    public static void onLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
+    public static void onLoggingOut() {
         lastClientLevel = null;
         resetClientActionState();
     }

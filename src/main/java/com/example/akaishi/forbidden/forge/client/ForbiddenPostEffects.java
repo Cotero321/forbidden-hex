@@ -44,8 +44,6 @@ public final class ForbiddenPostEffects {
         Minecraft.getInstance().getSoundManager().addListener(UnnameableFootsteps::observe);
         MinecraftForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingIn event) ->
                 ClientSnapshotSession.login(event.getConnection()));
-        MinecraftForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) ->
-                ClientSnapshotSession.logout(event.getConnection()));
         posts.addSessionResetHook(() -> {
             ClientSanityVision.reset();
             UnnameableClientExposure.reset();

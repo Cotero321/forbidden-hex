@@ -218,8 +218,7 @@ public final class SpellSoundHandler {
         return ForbiddenVisualConfig.SPELL_SOUNDS.get() && ForbiddenVisualConfig.SPELL_SOUND_VOLUME.get() > 0d;
     }
 
-    @SubscribeEvent
-    public void logout(ClientPlayerNetworkEvent.LoggingOut event) { clear(); world = null; }
+    public static void clearClientState() { INSTANCE.clear(); INSTANCE.world = null; }
 
     @SubscribeEvent
     public void tick(TickEvent.ClientTickEvent event) {

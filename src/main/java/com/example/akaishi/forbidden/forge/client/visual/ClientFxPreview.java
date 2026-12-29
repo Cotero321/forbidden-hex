@@ -461,8 +461,7 @@ public final class ClientFxPreview {
         return 1;
     }
 
-    @SubscribeEvent
-    public static void logout(ClientPlayerNetworkEvent.LoggingOut event) {
+    public static void clearClientState() {
         if (!FMLEnvironment.production) FxStudio.logout();
         active = null;
         stopPipelineGeometry();

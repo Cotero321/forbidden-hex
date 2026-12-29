@@ -20,7 +20,10 @@ public final class ClientCodexIdentityState {
 
     public static void register() {
         CodexIdentitySync.registerClient(ClientCodexIdentityState::replace);
-        MinecraftForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> replace(EMPTY));
+    }
+
+    public static void clearClientState() {
+        replace(EMPTY);
     }
 
     private static void replace(CodexIdentitySync.Snapshot next) {

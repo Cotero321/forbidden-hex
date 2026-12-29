@@ -24,7 +24,6 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 
 /** Index the resource pack's Unifont on reload, then trace horizontal contours only for requested glyphs. */
-@Mod.EventBusSubscriber(modid = AkaishiMod.MOD_ID, value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.MOD)
 final class CodexSupplementalGlyphs extends SimplePreparableReloadListener<List<CodexSupplementalGlyphs.HexFile>> {
     private static final ResourceLocation UNIFONT = ResourceLocation.withDefaultNamespace("font/unifont.zip");
     private static final int MAX_HEX_BYTES = 16 * 1024 * 1024;
@@ -32,7 +31,6 @@ final class CodexSupplementalGlyphs extends SimplePreparableReloadListener<List<
     private static List<HexFile> files = List.of();
     private static final Int2ObjectOpenHashMap<Glyph> cache = new Int2ObjectOpenHashMap<>();
 
-    @SubscribeEvent
     public static void register(RegisterClientReloadListenersEvent event) {
         event.registerReloadListener(new CodexSupplementalGlyphs());
     }

@@ -19,7 +19,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-@Mod.EventBusSubscriber(modid = AkaishiMod.MOD_ID, value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.MOD)
 final class CodexChalkRunes {
     private record Rune(int width, int height, List<CodexPageIcons.Run> runs) {}
     private static final List<Integer> CODEPOINTS = ReworkGlyphs.all().values().stream().sorted().toList();
@@ -27,7 +26,6 @@ final class CodexChalkRunes {
 
     private CodexChalkRunes() {}
 
-    @SubscribeEvent
     public static void register(RegisterClientReloadListenersEvent event) {
         event.registerReloadListener((ResourceManagerReloadListener) CodexChalkRunes::reload);
     }

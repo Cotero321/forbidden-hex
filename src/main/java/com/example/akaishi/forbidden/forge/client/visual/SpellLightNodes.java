@@ -68,7 +68,6 @@ public final class SpellLightNodes {
         MinecraftForge.EVENT_BUS.addListener(SpellLightNodes::beginFrame);
         MinecraftForge.EVENT_BUS.addListener(SpellLightNodes::beginWorld);
         MinecraftForge.EVENT_BUS.addListener(SpellLightNodes::clearWorld);
-        MinecraftForge.EVENT_BUS.addListener(SpellLightNodes::onLoggingOut);
         VisualPipeline.registerWorld(new ResourceLocation(AkaishiMod.MOD_ID, "spell_light_nodes"),
                 () -> !pending.isEmpty(), WORLD_GRAPH);
     }
@@ -81,7 +80,7 @@ public final class SpellLightNodes {
         if (event.getLevel() instanceof ClientLevel) clear();
     }
 
-    private static void onLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
+    public static void clearClientState() {
         clear();
     }
 

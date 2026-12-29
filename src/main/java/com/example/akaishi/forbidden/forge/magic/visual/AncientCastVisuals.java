@@ -117,8 +117,7 @@ public final class AncientCastVisuals {
         }
     }
 
-    @SubscribeEvent
-    public static void logout(ClientPlayerNetworkEvent.LoggingOut event) { sync(null); }
+    public static void clearClientState() { sync(null); }
 
     public static boolean revealed(net.minecraft.world.entity.Entity entity) {
         return world != null && entity.level() == world && REVEALED.getOrDefault(entity.getId(), 0L) > world.getGameTime();

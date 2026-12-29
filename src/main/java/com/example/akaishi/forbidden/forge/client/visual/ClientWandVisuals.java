@@ -150,8 +150,7 @@ public final class ClientWandVisuals {
         }
     }
 
-    @SubscribeEvent
-    public static void logout(ClientPlayerNetworkEvent.LoggingOut event) {
+    public static void clearClientState() {
         reset();
     }
 

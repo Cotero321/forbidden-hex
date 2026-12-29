@@ -29,7 +29,6 @@ import java.util.List;
 import java.util.Map;
 
 /** A printed illustration of the stack's GUI model. Runs store color boundaries in a 16-unit square. */
-@Mod.EventBusSubscriber(modid = AkaishiMod.MOD_ID, value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.MOD)
 final class CodexPageIcons {
     static final int SIZE = 16;
     private static final Direction[] FACES = Direction.values();
@@ -46,7 +45,6 @@ final class CodexPageIcons {
 
     private CodexPageIcons() {}
 
-    @SubscribeEvent
     public static void register(RegisterClientReloadListenersEvent event) {
         event.registerReloadListener((ResourceManagerReloadListener) resources -> CACHE.clear());
     }

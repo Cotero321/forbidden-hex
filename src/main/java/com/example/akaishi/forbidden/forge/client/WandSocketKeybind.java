@@ -65,9 +65,8 @@ public final class WandSocketKeybind {
         WandCoreSelector.tick(pressed, MAPPING.isDown());
     }
 
-    /** 换服/退服时清掉累计点击（防跨会话残留一发包） */
-    @SubscribeEvent
-    public void onLogout(ClientPlayerNetworkEvent.LoggingOut event) {
+    /** 换服/退服时清掉累计点击（防跨会话残留一发包，由 ForbiddenClientLifecycle 统一调用） */
+    public static void clearClientState() {
         WandCoreSelector.close(false);
         while (MAPPING.consumeClick()) {
             // 清空

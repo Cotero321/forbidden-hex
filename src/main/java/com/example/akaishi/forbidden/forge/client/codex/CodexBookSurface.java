@@ -24,8 +24,7 @@ import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 
-/** Solid-color artwork on the animated faces of the held codex. */
-@Mod.EventBusSubscriber(modid = AkaishiMod.MOD_ID, value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.MOD)
+/** Solid-color artwork on the animated faces of the held codex (reload wired via CodexHeldBook). */
 final class CodexBookSurface {
     private record Atlas(int width, int height, int[] abgr) {}
     private record Patch(int abgr, Vector3f[] corners) {}
@@ -36,7 +35,6 @@ final class CodexBookSurface {
 
     private CodexBookSurface() {}
 
-    @SubscribeEvent
     public static void register(RegisterClientReloadListenersEvent event) {
         event.registerReloadListener(new SimplePreparableReloadListener<Atlas>() {
             @Override

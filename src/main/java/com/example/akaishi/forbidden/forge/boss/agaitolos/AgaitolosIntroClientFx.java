@@ -59,6 +59,10 @@ public final class AgaitolosIntroClientFx {
         }
     }
 
+    public static void clearClientState() {
+        INSTANCE.reset();
+    }
+
     public void reset() {
         shakeOrigin = null;
         shakeAge = -1;

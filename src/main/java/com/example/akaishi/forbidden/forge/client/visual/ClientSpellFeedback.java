@@ -51,8 +51,7 @@ public final class ClientSpellFeedback {
         if (!available(minecraft)) PULSE.clear();
     }
 
-    @SubscribeEvent
-    public static void logout(ClientPlayerNetworkEvent.LoggingOut event) {
+    public static void clearClientState() {
         syncWorld(null);
     }
 

@@ -478,8 +478,7 @@ public final class ProjectileTrailEffects {
         world = level;
     }
 
-    @SubscribeEvent
-    public void logout(ClientPlayerNetworkEvent.LoggingOut event) {
-        syncWorld(null);
+    public static void clearClientState() {
+        INSTANCE.syncWorld(null);
     }
 }

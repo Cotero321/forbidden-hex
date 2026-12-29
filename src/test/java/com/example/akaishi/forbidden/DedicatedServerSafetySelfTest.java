@@ -34,7 +34,8 @@ public final class DedicatedServerSafetySelfTest {
             "net/minecraftforge/client/gui/",
             "net/minecraftforge/client/model/",
             "com/example/akaishi/forbidden/forge/client/projection/",
-            "com/example/akaishi/forbidden/forge/client/codex/CodexProjection"
+            "com/example/akaishi/forbidden/forge/client/codex/CodexProjection",
+            "com/example/akaishi/forbidden/engine/client/"
     );
 
     private static final List<String> FORBIDDEN_MOD_CLIENT_TARGETS = List.of(

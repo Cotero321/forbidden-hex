@@ -271,8 +271,7 @@ public final class RitualClientFx implements RitualFxHooks.Client {
 
     // ------------------------------------------------------------------ 调度
 
-    @SubscribeEvent
-    public static void logout(ClientPlayerNetworkEvent.LoggingOut event) {
+    public static void clearClientState() {
         clear();
     }
 
