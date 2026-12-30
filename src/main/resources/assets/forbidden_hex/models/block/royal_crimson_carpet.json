@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/carpet",
+  "textures": {
+    "wool": "forbidden_hex:block/royal_crimson_carpet"
+  }
+}

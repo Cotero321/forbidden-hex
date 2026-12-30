@@ -48,6 +48,7 @@ public final class EmberRuins extends Feature<NoneFeatureConfiguration> {
         if (!world.getLevel().dimension().location().equals(EMBER)) return false;
         var chunk = new ChunkPos(ctx.origin());
         if (!candidate(world.getSeed(), chunk, false)) return false;
+        if (PalaceProtection.chunkReserved(chunk, 16)) return false;
         if (EmberSettlement.reserved(world, chunk)) return false;
         var manager = world.getLevel().structureManager();
         if (world instanceof WorldGenRegion region) manager = manager.forWorldGenRegion(region);

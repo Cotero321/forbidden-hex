@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "axis=x": {
+      "model": "forbidden_hex:block/fluted_court_pillar_horizontal",
+      "x": 90,
+      "y": 90
+    },
+    "axis=y": {
+      "model": "forbidden_hex:block/fluted_court_pillar"
+    },
+    "axis=z": {
+      "model": "forbidden_hex:block/fluted_court_pillar_horizontal",
+      "x": 90
+    }
+  }
+}

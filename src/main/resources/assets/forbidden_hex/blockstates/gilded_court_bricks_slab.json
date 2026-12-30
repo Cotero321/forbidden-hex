@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "forbidden_hex:block/gilded_court_bricks_slab"
+    },
+    "type=top": {
+      "model": "forbidden_hex:block/gilded_court_bricks_slab_top"
+    },
+    "type=double": {
+      "model": "forbidden_hex:block/gilded_court_bricks"
+    }
+  }
+}

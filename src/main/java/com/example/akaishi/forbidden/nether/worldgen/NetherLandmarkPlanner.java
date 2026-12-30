@@ -13,15 +13,15 @@ public final class NetherLandmarkPlanner {
     public static final int PALACE_REGION = 384 * 16;
     public static final int PALACE_JITTER_SLOTS = 24;
     public static final int PARTITION_SIZE = 128;
-    public static final int PALACE_SIZE = 512;
-    public static final int PALACE_TRANSITION = 128;
-    /** Only this palace region generates a palace (user 2026-11-24: one per world). */
+    public static final int PALACE_SIZE = 256;
+    public static final int PALACE_TRANSITION = 64;
+    /** Only this palace region generates a palace (one per Ember dimension). */
     public static final int SINGLE_PALACE_REGION = 0;
     /**
-     * Fixed core corner (user 2026-12-09): exact centre (4444,4444), without rounding to chunk boundaries.
-     * Each 128-wide partition then holds exactly one 128-block lattice slot, its {@link PalacePartition#startX()} start.
+     * Fixed core corner in Ember: exact centre (2048, 2048), chunk-aligned to [1920, 2176).
+     * Divided into a 2x2 grid of 128-block partitions at chunks (120,120), (128,120), (120,128), (128,128).
      */
-    public static final int SINGLE_PALACE_CORE_X = 4188, SINGLE_PALACE_CORE_Z = 4188;
+    public static final int SINGLE_PALACE_CORE_X = 1920, SINGLE_PALACE_CORE_Z = 1920;
     public static final int PASSAGE_REGION = 96 * 16;
     public static final int WORLD_LIMIT = 29_999_984;
     private static final long ROTATION_SALT = 0x4bbd7a253c9086e1L;
@@ -69,8 +69,9 @@ public final class NetherLandmarkPlanner {
         public Area reservation() { return core.expand(PALACE_TRANSITION); }
         public List<PalacePartition> partitions() {
             if (status != Status.PENDING_TERRAIN) return List.of();
-            List<PalacePartition> result = new ArrayList<>(16);
-            for (int z = 0; z < 4; z++) for (int x = 0; x < 4; x++) {
+            int side = PALACE_SIZE / PARTITION_SIZE;
+            List<PalacePartition> result = new ArrayList<>(side * side);
+            for (int z = 0; z < side; z++) for (int x = 0; x < side; x++) {
                 long px = core.minX + (long) x * PARTITION_SIZE;
                 long pz = core.minZ + (long) z * PARTITION_SIZE;
                 result.add(new PalacePartition(id(), x, z, quarterTurns,
@@ -138,7 +139,8 @@ public final class NetherLandmarkPlanner {
         int rotation = pick(nr, regionX, regionZ, ROTATION_SALT, 4);
         double min = Double.POSITIVE_INFINITY, max = Double.NEGATIVE_INFINITY;
         // Original height channel only. A five-point envelope is not a supported floor survey.
-        for (int[] offset : new int[][]{{0, 0}, {511, 0}, {0, 511}, {511, 511}, {256, 256}}) {
+        for (int[] offset : new int[][]{{0, 0}, {PALACE_SIZE - 1, 0}, {0, PALACE_SIZE - 1},
+                {PALACE_SIZE - 1, PALACE_SIZE - 1}, {PALACE_SIZE / 2, PALACE_SIZE / 2}}) {
             double height = rawTerrain.height((int) x + offset[0], (int) z + offset[1]);
             if (!validRawHeight(height)) return new PalacePlan(regionX, regionZ, core, rotation, Status.REJECTED_RAW_HEIGHT, 0, 0);
             min = Math.min(min, height); max = Math.max(max, height);

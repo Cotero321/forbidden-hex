@@ -69,6 +69,7 @@ final class EmberLandmarks {
             case ISLAND -> 24;
             case CLIFF -> 48;
         };
+        if (PalaceProtection.inReservedXZ(x, z, span + 16)) return null;
         // All fragments must make the same decision, including fragments outside a town's own chunk.
         for (int cx=(x-span)>>4; cx<=(x+span)>>4; cx++)
             for (int cz=(z-span)>>4; cz<=(z+span)>>4; cz++)

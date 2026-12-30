@@ -1,0 +1,64 @@
+{
+  "variants": {
+    "facing=south,section=single": {
+      "model": "forbidden_hex:block/court_tapestry_single"
+    },
+    "facing=west,section=single": {
+      "model": "forbidden_hex:block/court_tapestry_single",
+      "y": 90
+    },
+    "facing=north,section=single": {
+      "model": "forbidden_hex:block/court_tapestry_single",
+      "y": 180
+    },
+    "facing=east,section=single": {
+      "model": "forbidden_hex:block/court_tapestry_single",
+      "y": 270
+    },
+    "facing=south,section=top": {
+      "model": "forbidden_hex:block/court_tapestry_top"
+    },
+    "facing=west,section=top": {
+      "model": "forbidden_hex:block/court_tapestry_top",
+      "y": 90
+    },
+    "facing=north,section=top": {
+      "model": "forbidden_hex:block/court_tapestry_top",
+      "y": 180
+    },
+    "facing=east,section=top": {
+      "model": "forbidden_hex:block/court_tapestry_top",
+      "y": 270
+    },
+    "facing=south,section=middle": {
+      "model": "forbidden_hex:block/court_tapestry_middle"
+    },
+    "facing=west,section=middle": {
+      "model": "forbidden_hex:block/court_tapestry_middle",
+      "y": 90
+    },
+    "facing=north,section=middle": {
+      "model": "forbidden_hex:block/court_tapestry_middle",
+      "y": 180
+    },
+    "facing=east,section=middle": {
+      "model": "forbidden_hex:block/court_tapestry_middle",
+      "y": 270
+    },
+    "facing=south,section=bottom": {
+      "model": "forbidden_hex:block/court_tapestry_bottom"
+    },
+    "facing=west,section=bottom": {
+      "model": "forbidden_hex:block/court_tapestry_bottom",
+      "y": 90
+    },
+    "facing=north,section=bottom": {
+      "model": "forbidden_hex:block/court_tapestry_bottom",
+      "y": 180
+    },
+    "facing=east,section=bottom": {
+      "model": "forbidden_hex:block/court_tapestry_bottom",
+      "y": 270
+    }
+  }
+}

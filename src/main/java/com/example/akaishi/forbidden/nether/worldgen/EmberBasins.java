@@ -49,6 +49,7 @@ public final class EmberBasins {
                 var sample = new DensityFunction.SinglePointContext(x, 0, z);
                 double value = sampler.temperature().compute(sample);
                 if (value <= peak) continue;
+                if (PalaceProtection.inReservedXZ(x, z, 128)) continue;
                 if (EmberSettlement.nearSurfaceWell(seed, sampler, x, z)) continue;
                 peak = value;
                 boolean dormant = sampler.humidity().compute(sample) > .13;

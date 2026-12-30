@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/template_glass_pane_post",
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "edge": "forbidden_hex:block/gilded_balustrade_top",
+    "pane": "forbidden_hex:block/gilded_balustrade"
+  }
+}

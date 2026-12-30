@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_all",
+  "textures": {
+    "all": "forbidden_hex:block/gilded_stained_glass"
+  },
+  "render_type": "minecraft:translucent"
+}

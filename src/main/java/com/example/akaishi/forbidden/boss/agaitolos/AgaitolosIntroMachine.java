@@ -141,7 +141,7 @@ public final class AgaitolosIntroMachine {
     private static boolean startCinematic(AgaitolosEntity boss) {
         if (!(boss.level() instanceof ServerLevel level)) return false;
         ThroneHall hall = ThroneHallArena.cinematicHall(level, boss.getUUID());
-        Vec3 root = hall == null ? boss.position() : Vec3.atBottomCenterOf(hall.toWorld(256, 32, 111));
+        Vec3 root = hall == null ? boss.position() : Vec3.atBottomCenterOf(hall.throneStand());
         if (hall == null) {
             double floor = AgaitolosMoveControl.hoverY(level, root.x, root.y, root.z, 0);
             if (Double.isFinite(floor)) root = new Vec3(root.x, floor, root.z);

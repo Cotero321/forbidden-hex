@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "end": "forbidden_hex:block/fluted_court_pillar_top",
+    "side": "forbidden_hex:block/fluted_court_pillar"
+  }
+}

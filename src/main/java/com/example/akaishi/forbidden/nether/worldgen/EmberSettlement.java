@@ -82,6 +82,7 @@ public final class EmberSettlement {
         int cx = rx * CELL + 7 + random.nextInt(21);
         int cz = rz * CELL + 7 + random.nextInt(20);
         var site = new ChunkPos(cx, cz).getBlockAt(8, -9 - random.nextInt(12), 8);
+        if (PalaceProtection.inReservedXZ(site.getX(), site.getZ(), 160)) return null;
         var at = new DensityFunction.SinglePointContext(site.getX(), 0, site.getZ() - 32);
         // Avoid the wettest marshes and major volcanic ridges at the head frame.
         if (sampler.temperature().compute(at) > .35 || sampler.humidity().compute(at) > .46) return null;

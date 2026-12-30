@@ -228,6 +228,7 @@ public final class AkaishiForbiddenCreativeTabs {
         NetherTerrainBlocks.all().forEach(block -> accept(output, block));
         NetherBuildingBlocks.addCreativeItems(output);
         com.example.akaishi.forbidden.ember.EmberMasonry.addCreativeItems(output);
+        com.example.akaishi.forbidden.ember.EmberCourtBlocks.addCreativeItems(output);
         NetherVegetation.addCreativeItems(output);
         NetherGroundcover.addCreativeItems(output);
         NetherScrub.addCreativeItems(output);

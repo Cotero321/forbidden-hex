@@ -5,6 +5,7 @@ import com.example.akaishi.forbidden.nether.worldgen.PalaceProtection;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
@@ -22,11 +23,11 @@ public final class ThroneHallGameTests {
     @GameTest(template = "brewing_empty")
     public static void throneHallGeometryFollowsPalaceRotation(GameTestHelper h) {
         Set<BlockPos> seats = new HashSet<>();
-        int[][] samples = {{224, 136}, {287, 247}, {256, 88}, {256, 288}, {0, 0}, {511, 511}, {160, 64}, {351, 303}};
+        int[][] samples = {{102, 68}, {153, 135}, {128, 41}, {128, 140}, {0, 0}, {255, 255}, {94, 34}, {161, 143}};
         for (int turns = 0; turns < 4; turns++) {
             ThroneHall hall = ThroneHall.of(PalaceProtection.CORE_MIN_X, PalaceProtection.CORE_MIN_Z, turns);
             for (int[] p : samples) {
-                BlockPos world = hall.toWorld(p[0], 24, p[1]);
+                BlockPos world = hall.toWorld(p[0], 20, p[1]);
                 int[] back = hall.toLocal(world);
                 h.assertTrue(back[0] == p[0] && back[1] == p[1], "Local round trip failed t=" + turns + " at " + p[0] + "," + p[1]);
                 h.assertTrue(PalaceProtection.inCoreEnvelope(world.getX(), world.getY(), world.getZ()),
@@ -35,13 +36,14 @@ public final class ThroneHallGameTests {
             h.assertTrue(hall.inCombatCore(hall.bossStart()), "Boss start outside combat core t=" + turns);
             h.assertTrue(!hall.inCombatCore(hall.throneSeat()) && hall.onThroneDais(hall.throneSeat()),
                     "Throne seat misplaced t=" + turns);
+            h.assertTrue(hall.onThroneDais(hall.throneStand()), "Throne stand outside dais t=" + turns);
             h.assertTrue(hall.inNave(hall.entry()) && hall.inNave(hall.throneSeat()), "Entry/throne outside nave t=" + turns);
-            h.assertTrue(!hall.inNave(hall.toWorld(256, 24, 40)), "Point north of the nave accepted t=" + turns);
-            h.assertTrue(!hall.inNave(hall.toWorld(256, 105, 192)) && !hall.inNave(hall.toWorld(256, 23, 192)),
+            h.assertTrue(!hall.inNave(hall.toWorld(128, 20, 20)), "Point north of the nave accepted t=" + turns);
+            h.assertTrue(!hall.inNave(hall.toWorld(128, 67, 100)) && !hall.inNave(hall.toWorld(128, 19, 100)),
                     "Nave height bounds wrong t=" + turns);
-            h.assertTrue(hall.inCombatCore(hall.toWorld(224, 24, 136)) && !hall.inCombatCore(hall.toWorld(288, 24, 136))
-                    && !hall.inCombatCore(hall.toWorld(224, 24, 248)), "Combat core is not half-open t=" + turns);
-            h.assertTrue(hall.doorMaxU() - hall.doorMinU() == 24, "Door width");
+            h.assertTrue(hall.inCombatCore(hall.toWorld(102, 20, 68)) && !hall.inCombatCore(hall.toWorld(154, 20, 68))
+                    && !hall.inCombatCore(hall.toWorld(102, 20, 136)), "Combat core is not half-open t=" + turns);
+            h.assertTrue(hall.doorMaxU() - hall.doorMinU() == 16, "Door width");
             seats.add(hall.throneSeat());
         }
         h.assertTrue(seats.size() == 4, "Rotation does not move the throne: " + seats);
@@ -64,7 +66,7 @@ public final class ThroneHallGameTests {
             int[] b = ThroneHall.sealBox(i);
             expected += (b[1] - b[0] + 1) * (b[3] - b[2] + 1) * (b[5] - b[4] + 1);
         }
-        h.assertTrue(expected == ThroneHall.sealCellCount() && expected == 6983, "Seal cell count " + expected);
+        h.assertTrue(expected == ThroneHall.sealCellCount() && expected == 1134, "Seal cell count " + expected);
         int openCells = 0;
         for (int i = 0; i < ThroneHall.sealCellCount(); i++) {
             ThroneHall.sealCell(i, c);
@@ -76,29 +78,35 @@ public final class ThroneHallGameTests {
                     "Seal block already in the blueprint");
             if (com.example.akaishi.forbidden.boss.agaitolos.arena.ThroneHallArena.passable(state)) openCells++;
         }
-        h.assertTrue(openCells > 0, "No open seal cell: the seal table does not match the blueprint");
+        h.assertTrue(openCells > 200, "Too few open seal cells: " + openCells);
         h.assertTrue(hall.inHall(hall.entry()) && hall.inHall(hall.bossStart()), "Entry/boss start outside hall");
         BlockPos e = hall.entry();
         int[] el = hall.toLocal(e);
-        h.assertTrue(com.example.akaishi.forbidden.boss.agaitolos.arena.ThroneHallArena.passable(reader.state(el[0], 24, el[1]))
-                && com.example.akaishi.forbidden.boss.agaitolos.arena.ThroneHallArena.passable(reader.state(el[0], 25, el[1]))
-                && !com.example.akaishi.forbidden.boss.agaitolos.arena.ThroneHallArena.passable(reader.state(el[0], 23, el[1])),
+        h.assertTrue(com.example.akaishi.forbidden.boss.agaitolos.arena.ThroneHallArena.passable(reader.state(el[0], 20, el[1]))
+                && com.example.akaishi.forbidden.boss.agaitolos.arena.ThroneHallArena.passable(reader.state(el[0], 21, el[1]))
+                && !com.example.akaishi.forbidden.boss.agaitolos.arena.ThroneHallArena.passable(reader.state(el[0], 19, el[1])),
                 "Entry is not a standable floor cell");
         h.succeed();
     }
 
     @GameTest(template = "brewing_empty")
     public static void palaceProtectionEnvelopeMatchesFixedCore(GameTestHelper h) {
-        h.assertTrue(PalaceProtection.CORE_MIN_X == 4188 && PalaceProtection.CORE_MIN_Z == 4188, "Palace centre must be (4444,4444)");
-        h.assertTrue(PalaceProtection.inCoreEnvelope(4188, 128, 4188) && PalaceProtection.inCoreEnvelope(4699, 255, 4699),
+        h.assertTrue(PalaceProtection.CORE_MIN_X == 1920 && PalaceProtection.CORE_MIN_Z == 1920,
+                "Palace centre must be (2048,2048)");
+        h.assertTrue(PalaceProtection.inCoreEnvelope(1920, 96, 1920) && PalaceProtection.inCoreEnvelope(2175, 199, 2175),
                 "Core corners rejected");
-        h.assertTrue(!PalaceProtection.inCoreEnvelope(4187, 150, 4444) && !PalaceProtection.inCoreEnvelope(4700, 150, 4444)
-                && !PalaceProtection.inCoreEnvelope(4444, 150, 4187) && !PalaceProtection.inCoreEnvelope(4444, 150, 4700),
+        h.assertTrue(!PalaceProtection.inCoreEnvelope(1919, 120, 2048) && !PalaceProtection.inCoreEnvelope(2176, 120, 2048)
+                && !PalaceProtection.inCoreEnvelope(2048, 120, 1919) && !PalaceProtection.inCoreEnvelope(2048, 120, 2176),
                 "Envelope leaks horizontally");
-        h.assertTrue(!PalaceProtection.inCoreEnvelope(4444, 127, 4444) && !PalaceProtection.inCoreEnvelope(4444, 256, 4444),
-                "Envelope covers the bedrock divider or above build height");
-        // GameTest 主世界没有宫城结构：同一坐标必须放行，证明判据依赖实际结构而非仅凭矩形
-        h.assertTrue(!PalaceProtection.isProtected(h.getLevel(), new BlockPos(4444, 150, 4444)),
+        h.assertTrue(!PalaceProtection.inCoreEnvelope(2048, 95, 2048) && !PalaceProtection.inCoreEnvelope(2048, 200, 2048),
+                "Envelope leaks vertically");
+        h.assertTrue(PalaceProtection.chunkInCore(new ChunkPos(120, 120))
+                && PalaceProtection.chunkInCore(new ChunkPos(135, 135))
+                && !PalaceProtection.chunkInCore(new ChunkPos(119, 120))
+                && PalaceProtection.chunkReserved(new ChunkPos(119, 120), 16),
+                "Chunk core/reservation check wrong");
+        // GameTest 主世界没有宫城结构：同一坐标必须放行，证明判据依赖实际结构与维度而非仅凭矩形
+        h.assertTrue(!PalaceProtection.isProtected(h.getLevel(), new BlockPos(2048, 120, 2048)),
                 "Overworld coordinates protected without a palace");
         h.succeed();
     }

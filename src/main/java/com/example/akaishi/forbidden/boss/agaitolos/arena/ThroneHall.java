@@ -4,60 +4,42 @@ import com.example.akaishi.forbidden.nether.worldgen.PalacePrototypeLayout;
 import net.minecraft.core.BlockPos;
 
 /**
- * 本源王座殿的<b>殿堂战场几何</b>（v2 方案 §2）。
+ * 本源王座殿的<b>殿堂战场几何</b>（对齐新版 256×104×256 {@code ember_court_v2.fhpl}）。
  * <p>
- * 坐标约定：宫城局部 (u, localY, v)，u 向东、v 向南，原点为宫城西北角；世界 y = localY + 128
+ * 坐标约定：宫城局部 (u, localY, v)，u 向东、v 向南，原点为宫城西北角；世界 y = localY + 96
  * （{@link PalacePrototypeLayout#ORIGIN_Y}）。整座宫城共用一个 {@code quarterTurns}，
- * 局部 ↔ 世界的换算<b>直接复用</b> {@link PalacePrototypeLayout.Plan#world} / {@link PalacePrototypeLayout.Plan#source}，
- * 与 {@code PalaceBlueprint#visit} 写方块用的是同一套变换，保证战场与世界中的建筑朝向一致。
+ * 局部 ↔ 世界的换算直接复用 {@link PalacePrototypeLayout.Plan#world} / {@link PalacePrototypeLayout.Plan#source}。
  * <p>
- * <b>2026-11-25 按精修蓝图 ember_court_v10 实测校正</b>（{@code tools/inspect_palace_region.py} 剖面、
- * {@code tools/flood_palace_hall.py} 泛洪）：design.json 的 {@code player_entry [256,288]} 落在殿内，
- * 真实殿门墙在 v300–302（门洞 u244–267、尖拱顶 localY57），外门罩 v304–307；殿堂矩形收到礼拜室外墙以内
- * （原 160..352 把外扶壁之间的露天也算进来了）。
- * <p>
- * {@link #SEAL_BOXES} 是泛洪导出的 44 处「通往其它室内空间」的开口（正门、侧门、楼座口、王座后方）。
- * 全部封上后泛洪不再到达任何别的房间，只剩 29 处通往露天的高窗/山墙窗，那部分由服务端边界兜底
- * （见 {@link ThroneHallArena}）。矩形一律半开区间 {@code [u0, v0, u1, v1)}；封门盒为闭区间。
+ * {@link #SEAL_BOXES} 对应王座长厅全部 5 处通往其他室内空间的门洞（南正门、东西翼一层门洞、东西二层楼座口），
+ * 全部严格落在长厅矩形之外。矩形一律半开区间 {@code [u0, v0, u1, v1)}；封门盒为闭区间。
  */
 public record ThroneHall(PalacePrototypeLayout.Plan transform) {
 
     public static final int LOCAL_Y_OFFSET = PalacePrototypeLayout.ORIGIN_Y;
-    /** 主殿脚面 localY 24 / 王座台脚面 localY 32 / 拱顶 localY 104（含）/ 殿内最高可达 localY 110（山墙窗）。 */
-    public static final int FEET_Y = 24 + LOCAL_Y_OFFSET;
-    public static final int THRONE_FEET_Y = 32 + LOCAL_Y_OFFSET;
-    public static final int CEILING_Y = 104 + LOCAL_Y_OFFSET;
-    public static final int HALL_TOP_Y = 110 + LOCAL_Y_OFFSET;
+    /** 主殿脚面 localY 20 / 王座台脚面 localY 28 / 拱顶 localY 66（含）/ 殿内最高可达 localY 67。 */
+    public static final int FEET_Y = 20 + LOCAL_Y_OFFSET;
+    public static final int THRONE_FEET_Y = 28 + LOCAL_Y_OFFSET;
+    public static final int CEILING_Y = 66 + LOCAL_Y_OFFSET;
+    public static final int HALL_TOP_Y = 67 + LOCAL_Y_OFFSET;
 
-    /** 中央无柱战斗带 64×112。 */
-    static final int[] COMBAT_CORE = {224, 136, 288, 248};
+    /** 中央无柱战斗带 52×68（u 102..153, v 68..135）。 */
+    static final int[] COMBAT_CORE = {102, 68, 154, 136};
     /** 含侧廊的扩展殿室。 */
-    static final int[] EXTENDED_ROOM = {192, 128, 320, 272};
-    /** 王座长厅全幅：礼拜室外墙以内（u171/u340 为侧墙，v63 为王座后墙，v304 为外门罩）。 */
-    static final int[] NAVE = {172, 64, 340, 304};
-    /** 王座台。 */
-    static final int[] THRONE_DAIS = {232, 80, 280, 112};
-    /** 殿门：门洞 u244–267（中心 256，宽 24）；玩家入口取门墙内侧 v296。 */
-    static final int DOOR_CENTER_U = 256, DOOR_V = 296, DOOR_WIDTH = 24;
+    static final int[] EXTENDED_ROOM = {94, 58, 162, 140};
+    /** 王座长厅全幅（u 94..161, v 34..143）。 */
+    static final int[] NAVE = {94, 34, 162, 144};
+    /** 王座台（u 112..144, v 34..58）。 */
+    static final int[] THRONE_DAIS = {112, 34, 145, 59};
+    /** 殿门：门洞 u 120..135（中心 128，宽 16）；玩家入口取门墙内侧 v 140。 */
+    static final int DOOR_CENTER_U = 128, DOOR_V = 140, DOOR_WIDTH = 16;
 
-    /** 封门盒 {u0,u1,v0,v1,y0,y1}（闭区间，y 为 localY），由 flood_palace_hall.py --emit 生成。 */
+    /** 封门盒 {u0,u1,v0,v1,y0,y1}（闭区间，y 为 localY），共 5 处门洞 1134 格。 */
     static final int[][] SEAL_BOXES = {
-            {171, 171, 87, 89, 46, 54}, {171, 171, 111, 113, 46, 54}, {171, 171, 134, 145, 24, 38},
-            {171, 171, 135, 137, 46, 54}, {171, 171, 159, 161, 46, 54}, {171, 171, 178, 189, 24, 38},
-            {171, 171, 183, 185, 47, 54}, {171, 171, 207, 209, 46, 54}, {171, 171, 231, 233, 46, 54},
-            {171, 171, 246, 257, 24, 38}, {171, 171, 255, 257, 46, 54}, {171, 171, 278, 290, 24, 40},
-            {171, 171, 283, 293, 46, 62}, {171, 171, 283, 293, 64, 82}, {171, 171, 283, 293, 84, 87},
-            {171, 171, 293, 293, 24, 42},
-            {179, 189, 304, 304, 70, 82}, {180, 188, 304, 304, 84, 86}, {190, 191, 304, 304, 24, 52},
-            {213, 216, 304, 304, 53, 53}, {229, 283, 63, 63, 32, 82}, {244, 267, 304, 304, 24, 49},
-            {249, 258, 304, 304, 53, 53}, {252, 260, 304, 304, 56, 57}, {254, 257, 304, 304, 68, 110},
-            {261, 263, 304, 304, 53, 53}, {296, 300, 304, 304, 53, 53}, {320, 321, 304, 304, 24, 52},
-            {323, 333, 304, 304, 70, 82},
-            {340, 340, 87, 89, 46, 54}, {340, 340, 111, 113, 46, 54}, {340, 340, 134, 145, 24, 38},
-            {340, 340, 135, 137, 46, 54}, {340, 340, 159, 161, 46, 54}, {340, 340, 178, 189, 24, 38},
-            {340, 340, 183, 185, 47, 54}, {340, 340, 207, 209, 46, 54}, {340, 340, 231, 233, 46, 54},
-            {340, 340, 246, 257, 24, 38}, {340, 340, 255, 257, 46, 54}, {340, 340, 278, 290, 24, 40},
-            {340, 340, 282, 294, 46, 62}, {340, 340, 282, 294, 64, 82}, {340, 340, 293, 294, 24, 42},
+            {120, 136, 144, 145, 20, 32},
+            {92, 93, 91, 101, 20, 32},
+            {162, 163, 91, 101, 20, 32},
+            {92, 93, 94, 98, 35, 40},
+            {162, 163, 94, 98, 35, 40},
     };
     private static final int[] SEAL_PREFIX = new int[SEAL_BOXES.length + 1];
 
@@ -92,22 +74,22 @@ public record ThroneHall(PalacePrototypeLayout.Plan transform) {
 
     /** 御座（开场、转阶段、大招的舞台中心）。 */
     public BlockPos throneSeat() {
-        return toWorld(256, 32, 88);
+        return toWorld(128, 28, 41);
     }
 
-    /** 站在王座前的台面，避开御座本身的碰撞箱。 */
-    BlockPos throneStand() {
-        return toWorld(256, 32, 111);
+    /** 站在王座前的台面，避开御座本身的碰撞箱（亦供开场过场舞台锚点复用）。 */
+    public BlockPos throneStand() {
+        return toWorld(128, 28, 55);
     }
 
-    /** 开战后女王的落脚点（design.json planned_boss_feet_xyz）。 */
+    /** 开战后女王的落脚点。 */
     public BlockPos bossStart() {
-        return toWorld(256, 24, 192);
+        return toWorld(128, 20, 100);
     }
 
     /** 玩家入口：殿门内侧中央（越界玩家被送回这里）。 */
     public BlockPos entry() {
-        return toWorld(DOOR_CENTER_U, 24, DOOR_V);
+        return toWorld(DOOR_CENTER_U, 20, DOOR_V);
     }
 
     /** 殿门横向跨度在局部 u 轴上的半开区间。 */
@@ -124,15 +106,15 @@ public record ThroneHall(PalacePrototypeLayout.Plan transform) {
     EntranceSection entranceSection(BlockPos pos) {
         if (pos.getY() < FEET_Y || pos.getY() >= FEET_Y + 8) return EntranceSection.ELSEWHERE;
         int[] local = toLocal(pos);
-        if (local[0] < doorMinU() || local[0] >= doorMaxU() || local[1] < DOOR_V - 4 || local[1] >= 320) {
+        if (local[0] < doorMinU() || local[0] >= doorMaxU() || local[1] < DOOR_V - 4 || local[1] >= 156) {
             return EntranceSection.ELSEWHERE;
         }
-        if (local[1] >= 307) return EntranceSection.APPROACH;
-        return local[1] >= 300 ? EntranceSection.PASSAGE : EntranceSection.INSIDE;
+        if (local[1] >= 149) return EntranceSection.APPROACH;
+        return local[1] >= 144 ? EntranceSection.PASSAGE : EntranceSection.INSIDE;
     }
 
     BlockPos entranceApproach() {
-        return toWorld(DOOR_CENTER_U, 24, 312);
+        return toWorld(DOOR_CENTER_U, 20, 150);
     }
 
     /** 是否在王座长厅内（脚面至拱顶）。 */

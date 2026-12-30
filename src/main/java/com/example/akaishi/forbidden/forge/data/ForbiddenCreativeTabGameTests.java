@@ -15,6 +15,7 @@ import com.example.akaishi.forbidden.brewing.BrewingBlocks;
 import com.example.akaishi.forbidden.brewing.BrewingFumeItem;
 import com.example.akaishi.forbidden.brewing.BrewingFumes;
 import com.example.akaishi.forbidden.brewing.BrewingItems;
+import com.example.akaishi.forbidden.ember.EmberCourtBlocks;
 import com.example.akaishi.forbidden.ember.EmberMasonry;
 import com.example.akaishi.forbidden.familiar.FamiliarContent;
 import com.example.akaishi.forbidden.familiar.activation.ActivationInfuserContent;
@@ -199,6 +200,7 @@ public final class ForbiddenCreativeTabGameTests {
             member(helper, ore ? materials : nether, stack);
         });
         EmberMasonry.addCreativeItems((stack, visibility) -> member(helper, nether, stack));
+        EmberCourtBlocks.addCreativeItems((stack, visibility) -> member(helper, nether, stack));
         UpperSettlementContent.addCreativeItems((stack, visibility) -> member(helper, nether, stack));
         member(helper, nether, new ItemStack(UpperFluidContent.BUCKET.get()));
         member(helper, nether, new ItemStack(UpperWeatherContent.RAIN_CISTERN.get()));
@@ -351,6 +353,7 @@ public final class ForbiddenCreativeTabGameTests {
         ForbiddenOres.addCreativeItems(output);
         terrainItems().forEach(output::accept);
         EmberMasonry.addCreativeItems(output);
+        EmberCourtBlocks.addCreativeItems(output);
         AlchemyContent.addCreativeItems(output);
         UpperSettlementContent.addCreativeItems(output);
         UpperMiningContent.addMaterials(output);

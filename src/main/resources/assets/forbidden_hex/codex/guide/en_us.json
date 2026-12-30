@@ -273,18 +273,18 @@
   ],
   "ember_court": [
     [
-      "[Before entering the court, ask which door closes behind you.] Floors inside shine from wear while thresholds lie buried in ash. Standing before the great hall, I knew this palace hung between the ashlands and Ember was never built to welcome guests.",
-      "Follow the passage to the [Ember Court] and throne hall; check gear and restoratives before crossing the main doorway, where crying obsidian seals the exit behind you.",
+      "[Before entering the court, look up at its pale spires hanging above the ash.] Floors inside shine from wear while thresholds lie buried in dust. Standing before the throne hall, I knew this cold citadel rising over [Ember] was never built to welcome guests.",
+      "Seek the [Ember Court] within [Ember]. Before crossing the vaulted bridge into the throne hall, explore its side wings, climbable belfries, and sunken crypts—and prepare gear and restoratives before stepping through the main portal.",
       "@plate/forbidden_hex:codex/ember_court|Before entering the court, ask which door closes behind you.",
       "@link/forbidden_hex:agaitolos|",
       "@link/forbidden_hex:experience_exploration|"
     ],
     [
-      "Approach the front of the throne hall and walk through its doorway to start the encounter. Crying Obsidian seals the doors. Gather your team and carry your supplies inside with you.",
+      "Approach the front steps of the throne hall and walk through its portal to awaken the official encounter beneath the soulfire chandeliers. Gather your party and carry your supplies inside with you.",
       "A thought · If the throne is empty, whose path does the lamp light?"
     ],
     [
-      "Remember the throne's original position in the hall. After winning the official encounter, wait for the queen to withdraw and collect the Crown Fragment there. The reward diagram shows where to look.",
+      "Remember the heart of the throne hall. After winning the official encounter, wait for the queen to withdraw and collect the Crown Fragment there. The reward diagram shows where to look.",
       "@ref/drop/forbidden_hex:throne_hall_victory|"
     ]
   ],

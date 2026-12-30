@@ -16,24 +16,28 @@ import java.util.zip.DataFormatException;
 import java.util.zip.Inflater;
 
 /**
- * 精修版烬源王庭蓝图（分段精修_10 {@code 01_烬源王庭_完整512.schem}）的运行时读取。
+ * 新版「烬源王庭」蓝图（{@code ember_court_v2.fhpl}，256×104×256）的运行时读取。
  * <p>
- * 资源由 {@code tools/pack_palace_schem.py} 离线生成：512×128×512 切成 32×32 个区块柱，各自 zlib 压缩，
- * 世界生成时按当前世界区块所需解压源区块柱（每柱 32 KB，最多四柱），常驻只保留压缩数据和调色板。
+ * 资源由 {@code tools/build_ember_court_v2.py} 离线生成：256×104×256 切成 16×16 个区块柱，各自 zlib 压缩，
+ * 世界生成时按当前世界区块所需解压源区块柱，常驻只保留压缩数据和调色板。
  * <p>
- * 坐标：蓝图局部 (u, localY, v) 与 {@link PalacePrototypeLayout.Plan#world} 同一约定，世界 y = localY + 128。
+ * 坐标：蓝图局部 (u, localY, v) 与 {@link PalacePrototypeLayout.Plan#world} 同一约定，
+ * 世界 y = localY + {@link PalacePrototypeLayout#ORIGIN_Y}（96..199）。
  * 整座宫城共用一个 {@code quarterTurns}；一次旋转把源 +u（东）映射到世界 +z（南），即 {@link Rotation#CLOCKWISE_90}，
- * 方块朝向随之 {@link BlockState#rotate} 旋转。核心支持任意方块坐标；未对齐时一个世界区块可跨越四个源区块柱。
- * <p>
- * 写入包含空气：宫城 512×512 范围内 y128–255 的原有地形被蓝图整体替换（与原型在道路列写空气到 y255 的做法一致）。
- * 只调用 {@code write}，不读取世界，保证与 {@code g10PostProcessRefusesEmptyClips} 的只写桩兼容。
+ * 方块朝向随之 {@link BlockState#rotate} 旋转。
  */
 public final class PalaceBlueprint {
 
-    public static final String RESOURCE = "/data/forbidden_hex/palace/ember_court_v10.fhpl";
-    /** 源蓝图 SHA256 前 16 位；资源与登记的精修版本不一致时拒绝加载。 */
-    public static final String SOURCE_SHA_PREFIX = "c1d0de5b1b797f1a";
-    public static final int SIZE = 512, HEIGHT = 128, COLUMNS_PER_SIDE = 32, COLUMN_BYTES = 16 * 16 * HEIGHT;
+    public static final String RESOURCE = "/data/forbidden_hex/palace/ember_court_v2.fhpl";
+    public static final int FORMAT_VERSION = 2;
+    /** 源蓝图 SHA256 前 16 位；资源与登记版本不一致时拒绝加载。 */
+    public static final String SOURCE_SHA_PREFIX = "52a332738a90d0b8";
+    public static final int SIZE = 256, HEIGHT = 104, COLUMNS_PER_SIDE = 16, COLUMN_BYTES = 16 * 16 * HEIGHT;
+
+    @FunctionalInterface
+    public interface BlockVisitor {
+        void accept(BlockPos pos, BlockState state, int u, int localY, int v);
+    }
 
     private final BlockState[] palette;
     private final byte[] data;
@@ -57,7 +61,7 @@ public final class PalaceBlueprint {
             byte[] all = raw.readAllBytes();
             var in = new DataInputStream(new java.io.ByteArrayInputStream(all));
             byte[] magic = new byte[4]; in.readFully(magic);
-            if (!"FHPL".equals(new String(magic, java.nio.charset.StandardCharsets.US_ASCII)) || in.readInt() != 1)
+            if (!"FHPL".equals(new String(magic, java.nio.charset.StandardCharsets.US_ASCII)) || in.readInt() != FORMAT_VERSION)
                 throw new IllegalStateException("Unknown palace blueprint format");
             byte[] sha = new byte[32]; in.readFully(sha);
             String hex = HexFormat.of().formatHex(sha);
@@ -152,6 +156,10 @@ public final class PalaceBlueprint {
      * 跨区块的裁剪框按区块逐个处理。
      */
     public void visit(PalacePrototypeLayout.Plan plan, BoundingBox clip, BiConsumer<BlockPos, BlockState> write) {
+        visit(plan, clip, (pos, state, u, localY, v) -> write.accept(pos, state));
+    }
+
+    public void visit(PalacePrototypeLayout.Plan plan, BoundingBox clip, BlockVisitor write) {
         var box = plan.box();
         int minX = Math.max(box.minX(), clip.minX()), maxX = Math.min(box.maxX(), clip.maxX());
         int minZ = Math.max(box.minZ(), clip.minZ()), maxZ = Math.min(box.maxZ(), clip.maxZ());
@@ -176,7 +184,8 @@ public final class PalaceBlueprint {
                         int du = uv[0] & 15, dv = uv[1] & 15;
                         for (int y = minY; y <= maxY; y++) {
                             int ly = y - PalacePrototypeLayout.ORIGIN_Y;
-                            write.accept(cursor.set(x, y, z).immutable(), rotated[col[ly * 256 + dv * 16 + du] & 0xFF]);
+                            write.accept(cursor.set(x, y, z).immutable(),
+                                    rotated[col[ly * 256 + dv * 16 + du] & 0xFF], uv[0], ly, uv[1]);
                         }
                     }
                 }

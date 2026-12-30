@@ -1,6 +1,10 @@
 package com.example.akaishi.forbidden.forge.nether;
 
+import com.example.akaishi.forbidden.ember.EmberCourtBlocks;
+import com.example.akaishi.forbidden.nether.worldgen.NetherLandmarkPlanner;
 import com.example.akaishi.forbidden.nether.worldgen.PalaceBlueprint;
+import com.example.akaishi.forbidden.nether.worldgen.PalacePartitionPiece;
+import com.example.akaishi.forbidden.nether.worldgen.PalacePartitionStructure;
 import com.example.akaishi.forbidden.nether.worldgen.PalacePrototypeLayout;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
@@ -12,9 +16,11 @@ import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 
-/** 精修王庭蓝图资源的加载、关键点与四向旋转写入（纯数据，不生成世界）。 */
+/** 新版 256×104×256 烬源王庭蓝图的加载、关键点、43 箱子分区战利品映射与四向旋转写入检查。 */
 @GameTestHolder("forbidden_hex")
 @PrefixGameTestTemplate(false)
 public final class PalaceBlueprintGameTests {
@@ -23,52 +29,76 @@ public final class PalaceBlueprintGameTests {
     @GameTest(template = "brewing_empty", timeoutTicks = 200)
     public static void blueprintLoadsWithRegisteredKeyPoints(GameTestHelper h) {
         var bp = PalaceBlueprint.get();
-        h.assertTrue(bp.paletteSize() == 134, "Palette size " + bp.paletteSize());
-        // 打包脚本自检时记录的三处脚下方块（局部 y23 / y31）
-        h.assertTrue(bp.sourceState(256, 23, 192).is(Blocks.WAXED_EXPOSED_CUT_COPPER), "Boss start floor changed");
-        h.assertTrue(bp.sourceState(256, 23, 288).is(Blocks.CHISELED_POLISHED_BLACKSTONE), "Door floor changed");
-        h.assertTrue(bp.sourceState(256, 31, 88).is(Blocks.DEEPSLATE_TILES), "Throne floor changed");
-        for (int[] p : new int[][]{{256, 24, 192}, {256, 25, 192}, {256, 24, 288}, {256, 40, 192}})
+        h.assertTrue(bp.paletteSize() == 75, "Palette size " + bp.paletteSize());
+        // 主殿开战点、入口与王座高台脚下方块（localY=19 / 27）
+        h.assertTrue(bp.sourceState(128, 19, 100).is(EmberCourtBlocks.COURT_MARBLE.get()), "Boss start floor changed");
+        h.assertTrue(bp.sourceState(128, 20, 100).is(EmberCourtBlocks.ROYAL_CRIMSON_CARPET.get()), "Boss start carpet changed");
+        h.assertTrue(bp.sourceState(128, 19, 140).is(EmberCourtBlocks.COURT_MARBLE.get()), "Door floor changed");
+        h.assertTrue(bp.sourceState(128, 27, 55).is(EmberCourtBlocks.COURT_MARBLE.get()), "Throne stand floor changed");
+        h.assertTrue(bp.sourceState(128, 27, 54).is(EmberCourtBlocks.ROYAL_MOSAIC_FLOOR.get()), "Throne dais mosaic changed");
+        for (int[] p : new int[][]{{128, 21, 100}, {128, 28, 100}, {128, 21, 140}, {128, 28, 55}, {128, 36, 55}})
             h.assertTrue(bp.sourceState(p[0], p[1], p[2]).isAir(), "Expected headroom at " + java.util.Arrays.toString(p));
         h.assertTrue(bp.sourceState(10, 0, 10) != null && !bp.sourceState(10, 0, 10).isAir(), "Base layer missing");
-        h.assertTrue(bp.sourceState(512, 0, 0) == null && bp.sourceState(0, 128, 0) == null, "Out of range not refused");
+        h.assertTrue(bp.sourceState(256, 0, 0) == null && bp.sourceState(0, 104, 0) == null, "Out of range not refused");
+
+        // 统计全蓝图 43 个宝箱，并确认全部 5 套分区战利品表均有命中
+        int[] chests = {0};
+        Set<String> lootTables = new HashSet<>();
+        var fullClip = new BoundingBox(1920, PalacePrototypeLayout.ORIGIN_Y, 1920, 2175, PalacePrototypeLayout.MAX_Y, 2175);
+        for (int gz = 0; gz < 2; gz++) for (int gx = 0; gx < 2; gx++) {
+            var plan = new PalacePrototypeLayout.Plan(1920, 1920, 0, gx, gz);
+            bp.visit(plan, fullClip, (pos, state, u, ly, v) -> {
+                if (state.is(Blocks.CHEST)) {
+                    chests[0]++;
+                    lootTables.add(PalacePartitionPiece.chestLootTableFor(u, ly, v).toString());
+                }
+            });
+        }
+        h.assertTrue(chests[0] == 43, "Expected 43 chests in ember_court_v2, got " + chests[0]);
+        h.assertTrue(lootTables.size() == 5, "Expected 5 distinct chest loot zones, got " + lootTables);
+        int t = PalacePartitionStructure.quarterTurnsForSeed(123456789L);
+        h.assertTrue(t >= 0 && t < 4 && t == PalacePartitionStructure.quarterTurnsForSeed(123456789L),
+                "Seed rotation must be deterministic in [0, 3]");
         h.succeed();
     }
 
     @GameTest(template = "brewing_empty", timeoutTicks = 400)
     public static void blueprintChunkWritesFollowWholePalaceRotation(GameTestHelper h) {
         var bp = PalaceBlueprint.get();
-        int coreX = com.example.akaishi.forbidden.nether.worldgen.NetherLandmarkPlanner.SINGLE_PALACE_CORE_X,
-                coreZ = com.example.akaishi.forbidden.nether.worldgen.NetherLandmarkPlanner.SINGLE_PALACE_CORE_Z, checked = 0;
+        int coreX = NetherLandmarkPlanner.SINGLE_PALACE_CORE_X,
+                coreZ = NetherLandmarkPlanner.SINGLE_PALACE_CORE_Z, checked = 0;
         for (int turns = 0; turns < 4; turns++) {
             var rotation = PalaceBlueprint.rotation(turns);
-            // 区块同时跨越分区边界和同一分区内的源区块柱，验证非区块对齐定位后的接缝。
-            int u0 = 256, v0 = 272;
+            // 区块同时跨分区边界检查，验证 2×2 分块接缝无重复写、无遗漏
+            int u0 = 120, v0 = 120;
             var probe = new PalacePrototypeLayout.Plan(coreX, coreZ, turns, 0, 0);
             var corner = probe.world(u0, 0, v0);
             int cx = corner.getX() >> 4, cz = corner.getZ() >> 4;
             var clip = new BoundingBox(cx << 4, 0, cz << 4, (cx << 4) + 15, 255, (cz << 4) + 15);
             Map<BlockPos, BlockState> writes = new HashMap<>();
-            for (int gridZ = 0; gridZ < 4; gridZ++) for (int gridX = 0; gridX < 4; gridX++) {
+            for (int gridZ = 0; gridZ < 2; gridZ++) for (int gridX = 0; gridX < 2; gridX++) {
                 var plan = new PalacePrototypeLayout.Plan(coreX, coreZ, turns, gridX, gridZ);
                 bp.visit(plan, clip, (pos, state) -> {
                     h.assertTrue(clip.isInside(pos) && plan.box().isInside(pos)
-                            && pos.getY() >= 128 && pos.getY() <= 255, "Write outside clip or owner");
+                            && pos.getY() >= PalacePrototypeLayout.ORIGIN_Y
+                            && pos.getY() <= PalacePrototypeLayout.MAX_Y, "Write outside clip or owner");
                     h.assertTrue(writes.put(pos, state) == null, "Duplicate write");
                 });
             }
-            h.assertTrue(writes.size() == 16 * 16 * 128, "Wrong write count " + writes.size() + " turns=" + turns);
-            for (int dv = 0; dv < 16; dv++) for (int du = 0; du < 16; du++) for (int ly = 0; ly < 128; ly += 7) {
-                var pos = new BlockPos(clip.minX() + du, ly + 128, clip.minZ() + dv);
+            h.assertTrue(writes.size() == 16 * 16 * PalaceBlueprint.HEIGHT,
+                    "Wrong write count " + writes.size() + " turns=" + turns);
+            for (int dv = 0; dv < 16; dv++) for (int du = 0; du < 16; du++) for (int ly = 0; ly < PalaceBlueprint.HEIGHT; ly += 7) {
+                var pos = new BlockPos(clip.minX() + du, ly + PalacePrototypeLayout.ORIGIN_Y, clip.minZ() + dv);
                 int[] source = probe.source(pos.getX(), pos.getZ());
                 var expected = bp.sourceState(source[0], ly, source[1]).rotate(rotation);
                 h.assertTrue(expected.equals(writes.get(pos)), "Rotated state mismatch at " + pos + " turns=" + turns);
                 checked++;
             }
-            // 不重叠的分块范围不写入
+            // 不重叠的分块范围不写入（取对角区块验证）
+            var farClip = new BoundingBox(coreX + 240, 0, coreZ + 240, coreX + 255, 255, coreZ + 255);
             var other = new PalacePrototypeLayout.Plan(coreX, coreZ, turns, 0, 0);
             int[] count = {0};
-            bp.visit(other, clip, (pos, state) -> count[0]++);
+            bp.visit(other, farClip, (pos, state) -> count[0]++);
             h.assertTrue(count[0] == 0, "Foreign partition wrote into clip");
         }
         org.slf4j.LoggerFactory.getLogger(PalaceBlueprintGameTests.class).info("PALACE_BLUEPRINT_PASS rotations=4 samples={}", checked);

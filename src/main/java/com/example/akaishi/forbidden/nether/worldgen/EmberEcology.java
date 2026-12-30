@@ -34,7 +34,7 @@ public final class EmberEcology extends Feature<NoneFeatureConfiguration> {
         RandomSource random = ctx.random();
         BlockPos center = chunk.getMiddleBlockPosition(0);
         EmberBasins.place(world, chunk);
-        if (IncinerationRuinStructure.present(world, chunk)) {
+        if (PalaceProtection.chunkInCore(chunk) || IncinerationRuinStructure.present(world, chunk)) {
             EmberMinerals.place(world, chunk);
             EmberWorldgenProfiler.record(EmberWorldgenProfiler.Stage.ECOLOGY, System.nanoTime() - startNs, false);
             return true;
@@ -46,12 +46,13 @@ public final class EmberEcology extends Feature<NoneFeatureConfiguration> {
         int z = center.getZ() + random.nextInt(3) - 1;
         int top = world.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x, z);
         BlockPos ground = new BlockPos(x, top - 1, z);
+        boolean nearPalace = PalaceProtection.chunkReserved(chunk, 16);
         boolean outpost = EmberOutpost.place(world, chunk, ground);
-        boolean free = !outpost && !landmark && !EmberSettlement.reserved(world, chunk)
+        boolean free = !nearPalace && !outpost && !landmark && !EmberSettlement.reserved(world, chunk)
                 && !EmberRuins.candidate(world.getSeed(), chunk, false);
         boolean relief = free && footprint == EmberLandmarks.Footprint.NONE;
         boolean shaped = relief && top > 12 && top < 214 && EmberRelief.surface(world, center, region(world, ground));
-        if (!shaped && !landmark && !outpost && top > 12 && world.getFluidState(ground).isEmpty()) {
+        if (!nearPalace && !shaped && !landmark && !outpost && top > 12 && world.getFluidState(ground).isEmpty()) {
             switch (region(world, ground)) {
                 case "salt_flats" -> {
                     if (free && top < 232 && world.getBlockState(ground).is(Blocks.CALCITE))

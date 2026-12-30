@@ -1,5 +1,6 @@
 package com.example.akaishi.forbidden.forge.nether;
 
+import com.example.akaishi.forbidden.ember.EmberGate;
 import com.example.akaishi.forbidden.forge.boss.agaitolos.AgaitolosMusicHandler;
 import com.example.akaishi.forbidden.forge.boss.agaitolos.AgaitolosMusicTrack;
 import com.example.akaishi.forbidden.nether.PalaceMusicSync;
@@ -8,7 +9,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.client.sounds.SoundManager;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.world.level.Level;
 import net.minecraftforge.client.event.sound.PlaySoundEvent;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -60,7 +60,7 @@ public final class PalaceMusicHandler {
             }
         }
         boolean want = PalaceMusicSync.clientInside()
-                && minecraft.level.dimension() == Level.NETHER
+                && minecraft.level.dimension() == EmberGate.EMBER
                 && !AgaitolosMusicHandler.INSTANCE.isPlayingMusic();
         if (want && (track == null || fading)) {
             start(minecraft);

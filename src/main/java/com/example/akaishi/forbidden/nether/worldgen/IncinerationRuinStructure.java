@@ -30,6 +30,7 @@ public final class IncinerationRuinStructure extends Structure {
     @Override protected Optional<GenerationStub> findGenerationPoint(GenerationContext c) {
         if (!(c.chunkGenerator() instanceof NoiseBasedChunkGenerator gen) || !gen.stable(EMBER)) return Optional.empty();
         var chunk = c.chunkPos();
+        if (PalaceProtection.chunkReserved(chunk, 32)) return Optional.empty();
         var placement = PerChunkLandmarkPlacement.find(c.registryAccess(), RUIN_SET);
         if (placement != null && !placement.rolls(c.seed(), chunk.x, chunk.z)) return Optional.empty();
         int x = chunk.getMiddleBlockX(), z = chunk.getMiddleBlockZ();

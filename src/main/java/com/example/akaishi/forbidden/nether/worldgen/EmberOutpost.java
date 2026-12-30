@@ -32,7 +32,8 @@ final class EmberOutpost {
     static boolean place(WorldGenLevel world, ChunkPos chunk, BlockPos ground) {
         if (ground.getY()<15 || ground.getY()>219) return false;
         var roll=RandomSource.create(world.getSeed()^Mth.getSeed(chunk.x,3486,chunk.z));
-        if (roll.nextInt(128)!=0 || EmberSettlement.reserved(world,chunk) || EmberLandmarks.reserved(world,chunk)
+        if (roll.nextInt(128)!=0 || PalaceProtection.chunkReserved(chunk,16)
+                || EmberSettlement.reserved(world,chunk) || EmberLandmarks.reserved(world,chunk)
                 || EmberRuins.candidate(world.getSeed(),chunk,false)
                 || EmberBasins.nearVent(world,chunk,76)) return false;
         String region=world.getBiome(ground).unwrapKey().map(k->k.location().getPath()).orElse("");

@@ -1,0 +1,14 @@
+{
+  "structures": [
+    {
+      "structure": "forbidden_hex:ember_court",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 8,
+    "separation": 7,
+    "salt": 20482048
+  }
+}

@@ -2,6 +2,7 @@ package com.example.akaishi.forbidden.boss.agaitolos.arena;
 
 import com.example.akaishi.forbidden.boss.agaitolos.AgaitolosEntity;
 import com.example.akaishi.forbidden.boss.agaitolos.AgaitolosRewards;
+import com.example.akaishi.forbidden.ember.EmberGate;
 import com.example.akaishi.forbidden.entity.AkaishiForbiddenEntities;
 import com.example.akaishi.forbidden.nether.worldgen.PalaceBlueprint;
 import com.example.akaishi.forbidden.nether.worldgen.PalacePartitionPiece;
@@ -26,6 +27,7 @@ import net.minecraft.world.level.EmptyBlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.CarpetBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.phys.AABB;
@@ -189,9 +191,10 @@ public final class ThroneHallArena {
         }
     }
 
-    /** 蓝图原状/当前状态是否不挡路（空气、地毯、火把等无碰撞箱的方块）。 */
+    /** 蓝图原状/当前状态是否不挡路（空气、地毯、火把等无碰撞箱或 1px 地毯方块）。 */
     public static boolean passable(BlockState state) {
-        return state.getCollisionShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO).isEmpty();
+        return state.getBlock() instanceof CarpetBlock
+                || state.getCollisionShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO).isEmpty();
     }
 
     // ---------------------------------------------------------------- 对外入口
@@ -313,7 +316,7 @@ public final class ThroneHallArena {
     public static void serverTick(ServerLevel level) {
         Store store = Store.get(level);
         Record r = store.record;
-        if (level.dimension() == Level.NETHER) {
+        if (level.dimension() == EmberGate.EMBER) {
             checkEntrance(level, store);
             r = store.record;
         }

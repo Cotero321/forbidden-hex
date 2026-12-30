@@ -1,6 +1,7 @@
 package com.example.akaishi.forbidden.nether;
 
 import com.example.akaishi.AkaishiMod;
+import com.example.akaishi.forbidden.ember.EmberGate;
 import com.example.akaishi.forbidden.engine.EngineNetwork;
 import com.example.akaishi.forbidden.nether.worldgen.PalaceProtection;
 import dev.architectury.event.events.common.PlayerEvent;
@@ -10,7 +11,6 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.level.Level;
 
 import java.util.HashSet;
 import java.util.Set;
@@ -54,9 +54,9 @@ public final class PalaceMusicSync {
         if (level.getGameTime() % CHECK_INTERVAL_TICKS != 0) {
             return;
         }
-        boolean nether = level.dimension() == Level.NETHER;
+        boolean inEmber = level.dimension() == EmberGate.EMBER;
         for (ServerPlayer player : level.players()) {
-            boolean inside = nether && PalaceProtection.isProtected(level, player.blockPosition());
+            boolean inside = inEmber && PalaceProtection.isProtected(level, player.blockPosition());
             boolean was = INSIDE.contains(player.getUUID());
             if (inside == was) {
                 continue;

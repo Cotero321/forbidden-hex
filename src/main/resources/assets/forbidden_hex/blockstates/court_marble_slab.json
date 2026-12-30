@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "forbidden_hex:block/court_marble_slab"
+    },
+    "type=top": {
+      "model": "forbidden_hex:block/court_marble_slab_top"
+    },
+    "type=double": {
+      "model": "forbidden_hex:block/court_marble"
+    }
+  }
+}
