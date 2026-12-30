@@ -34,7 +34,7 @@ public final class VisualEffectAsset {
     private static final List<String> COMMON_FIELDS = List.of(
             "id", "name", "kind", "visible", "start_tick", "duration_ticks", "color", "accent", "glow", "keys");
 
-    public enum Kind { PROJECTILE, BEAM, RING, BURST, EMITTER, SHEET, FLOW }
+    public enum Kind { PROJECTILE, BEAM, RING, BURST, EMITTER, SHEET, FLOW, MESH, DECAL }
 
     public record Beat(int tick, String label, String note) { }
 
@@ -275,6 +275,9 @@ public final class VisualEffectAsset {
             case SHEET -> List.of("position", "follow", "width", "columns", "rows", "frames", "fps", "repeat", "blend",
                     "opacity", "image", "source", "timing", "facing", "rotation", "sampling", "pivot_x", "pivot_y", "clock", "stop");
             case FLOW -> List.of("position", "follow", "radius", "rotation", "facing", "flow_speed", "dissolve_at", "noise");
+            case MESH -> List.of("position", "follow", "primitive", "radius", "height", "thickness",
+                    "segments", "rings", "arc", "rotation", "flow_speed", "dissolve_at", "noise", "fresnel");
+            case DECAL -> List.of("position", "follow", "radius", "depth", "rotation", "flow_speed", "dissolve_at", "noise");
         };
         List<String> allowed = new ArrayList<>(COMMON_FIELDS);
         allowed.addAll(specific);
@@ -315,6 +318,23 @@ public final class VisualEffectAsset {
                 number(values, "radius", .08f, 16f); vector3(values.get("rotation"), "rotation", 360);
                 oneOf(string(values, "facing"), "camera", "world");
                 number(values, "flow_speed", -2f, 2f); number(values, "dissolve_at", 0f, 1f); number(values, "noise", 0f, 1f);
+            }
+            case MESH -> {
+                vector3(values.get("position"), "position", 64); string(values, "follow");
+                oneOf(string(values, "primitive"), "cylinder", "cone", "hemisphere", "torus", "arc_blade");
+                number(values, "radius", .05f, 24f); number(values, "height", .05f, 32f);
+                number(values, "thickness", .02f, 8f);
+                integer(values, "segments", 6, 64); integer(values, "rings", 1, 24);
+                number(values, "arc", 15f, 360f); vector3(values.get("rotation"), "rotation", 360);
+                number(values, "flow_speed", -4f, 4f); number(values, "dissolve_at", 0f, 1f);
+                number(values, "noise", 0f, 1f); number(values, "fresnel", 0f, 2f);
+            }
+            case DECAL -> {
+                vector3(values.get("position"), "position", 64); string(values, "follow");
+                number(values, "radius", .1f, 24f); number(values, "depth", .2f, 16f);
+                vector3(values.get("rotation"), "rotation", 360);
+                number(values, "flow_speed", -4f, 4f); number(values, "dissolve_at", 0f, 1f);
+                number(values, "noise", 0f, 1f);
             }
         }
         return new Layer(id, name, kind, visible, start, duration, color, accent, glow, keys, values, seed);

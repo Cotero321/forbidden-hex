@@ -44,6 +44,8 @@ public final class ForbiddenVisualConfig {
     public static final ForgeConfigSpec.IntValue DETAIL_TIER;
     public static final ForgeConfigSpec.BooleanValue ADAPTIVE_DETAIL;
     public static final ForgeConfigSpec.DoubleValue WORLD_BUDGET_MS;
+    public static final ForgeConfigSpec.BooleanValue GPU_PARTICLES;
+    public static final ForgeConfigSpec.IntValue GPU_PARTICLE_MAX_COUNT;
 
     static {
         ForgeConfigSpec.Builder builder = new ForgeConfigSpec.Builder();
@@ -99,6 +101,10 @@ public final class ForbiddenVisualConfig {
                 .defineInRange("particleBudget", 48, 0, 128);
         SPELL_PARTICLE_BUDGET = builder.comment("Maximum extra spell decoration particles per client tick; the server spell result is unchanged.")
                 .defineInRange("spellParticleBudget", 64, 0, 192);
+        GPU_PARTICLES = builder.comment("Enable OpenGL 4.3 Compute + Indirect Draw GPU particles with curl turbulence and force fields when supported.")
+                .define("gpuParticles", true);
+        GPU_PARTICLE_MAX_COUNT = builder.comment("Resident GPU particle pool capacity (4096-65536). Uses ~84 bytes of VRAM per slot.")
+                .defineInRange("gpuParticleMaxCount", 32768, 4096, 65536);
         builder.pop();
         builder.push("audio");
         SPELL_SOUNDS = builder.define("spellSounds", true);
@@ -142,6 +148,8 @@ public final class ForbiddenVisualConfig {
         @Override public boolean adaptiveDetail() { return ADAPTIVE_DETAIL.get(); }
         @Override public double worldBudgetMillis() { return WORLD_BUDGET_MS.get(); }
         @Override public int maxActiveEffects() { return MAX_ACTIVE_EFFECTS.get(); }
+        @Override public boolean gpuParticles() { return GPU_PARTICLES.get(); }
+        @Override public int gpuParticleMaxCount() { return GPU_PARTICLE_MAX_COUNT.get(); }
     };
 
     private ForbiddenVisualConfig() { }

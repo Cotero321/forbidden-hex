@@ -420,6 +420,222 @@
       "end_size": 0.2,
       "fade": 0.48,
       "tint_end": 0.82
+    },
+    {
+      "id": "sanctum_ground_decal",
+      "name": "贴花 · 贴地契约墨阵投影",
+      "kind": "decal",
+      "visible": true,
+      "start_tick": 0,
+      "duration_ticks": 24,
+      "color": "#7E5CE6",
+      "accent": "#FFE8B8",
+      "glow": 0.5,
+      "keys": [
+        {
+          "at": 0,
+          "scale": 0.64,
+          "alpha": 0.58,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 0,
+          "ease": "out"
+        },
+        {
+          "at": 0.24,
+          "scale": 1.02,
+          "alpha": 0.62,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 0,
+          "ease": "smooth"
+        },
+        {
+          "at": 1,
+          "scale": 1.1,
+          "alpha": 0,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 0,
+          "ease": "linear"
+        }
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "follow": "",
+      "radius": 2.55,
+      "depth": 1.15,
+      "rotation": [
+        0,
+        1,
+        0
+      ],
+      "flow_speed": 0.42,
+      "dissolve_at": 0.36,
+      "noise": 0.74
+    },
+    {
+      "id": "sanctum_ward_dome_mesh",
+      "name": "体积 · 3D 场域菲涅耳结界穹顶",
+      "kind": "mesh",
+      "visible": true,
+      "start_tick": 0,
+      "duration_ticks": 22,
+      "color": "#8E72FA",
+      "accent": "#FFF0C8",
+      "glow": 0.56,
+      "keys": [
+        {
+          "at": 0,
+          "scale": 0.52,
+          "alpha": 0.18,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 0,
+          "ease": "out"
+        },
+        {
+          "at": 0.24,
+          "scale": 1,
+          "alpha": 0.46,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 0,
+          "ease": "smooth"
+        },
+        {
+          "at": 1,
+          "scale": 1.08,
+          "alpha": 0,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 0,
+          "ease": "linear"
+        }
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "follow": "",
+      "primitive": "hemisphere",
+      "radius": 2.38,
+      "height": 2.05,
+      "thickness": 0.2,
+      "segments": 28,
+      "rings": 8,
+      "arc": 360,
+      "rotation": [
+        0,
+        1,
+        0
+      ],
+      "flow_speed": 0.55,
+      "dissolve_at": 0.32,
+      "noise": 0.68,
+      "fresnel": 1.6
+    },
+    {
+      "id": "gpu_ink_motes",
+      "name": "GPU 粒子 · 沿环轻浮秘纹微尘",
+      "kind": "emitter",
+      "visible": true,
+      "start_tick": 0,
+      "duration_ticks": 25,
+      "color": "#B49BFF",
+      "accent": "#FFEBC2",
+      "glow": 0.78,
+      "keys": [
+        {
+          "at": 0,
+          "scale": 1,
+          "alpha": 0.94,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 0,
+          "ease": "smooth"
+        },
+        {
+          "at": 1,
+          "scale": 0.92,
+          "alpha": 0.8,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 0,
+          "ease": "smooth"
+        }
+      ],
+      "position": [
+        0,
+        0.12,
+        0
+      ],
+      "follow": "",
+      "rate": 1.6,
+      "lifetime": 16,
+      "velocity": [
+        0,
+        0.12,
+        0
+      ],
+      "spread": 0.08,
+      "gravity": -0.002,
+      "swirl": 18,
+      "radius": 0.064,
+      "sprite": "",
+      "stretch": 0.35,
+      "emission": {
+        "emission_mode": "exact",
+        "initial_remainder": 0,
+        "seed": 6157,
+        "emitters": 1,
+        "bursts": [
+          {
+            "tick": 0,
+            "count": 28
+          },
+          {
+            "tick": 5,
+            "count": 16
+          }
+        ],
+        "quota_per_tick": null
+      },
+      "shape": "ring",
+      "extent": 2.25,
+      "cone": 0,
+      "drag": 0.05,
+      "end_size": 0.18,
+      "fade": 0.48,
+      "tint_end": 0.85
     }
   ]
 }

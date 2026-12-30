@@ -187,7 +187,11 @@ public final class VisualAccelerationSelfTest {
                     + scannedVisualClasses + " classes)");
             System.out.flush();
 
-            System.out.println("VisualAccelerationSelfTest: 6 Gate A suites passed ("
+            verifyGpuParticleAndVisualV2Contracts(activeHooks);
+            System.out.println("[Gate A.7] GPU particle std430/curl/fallback + 3D procedural mesh & decal shader contracts passed");
+            System.out.flush();
+
+            System.out.println("VisualAccelerationSelfTest: 7 Gate A suites passed ("
                     + scannedVisualClasses + " visual bytecode classes audited, active hooks="
                     + (activeHooks.isEmpty() ? "baseline-contracts" : String.join(",", activeHooks)) + ")");
             System.out.flush();
@@ -2027,6 +2031,98 @@ public final class VisualAccelerationSelfTest {
     // =========================================================================
     // Shared Assertion & Dynamic Hook Helpers
     // =========================================================================
+
+    private static void verifyGpuParticleAndVisualV2Contracts(List<String> activeHooks) {
+        probeOptionalClass("com.example.akaishi.forbidden.visual.internal.client.GpuParticleRuntime",
+                "GpuParticleRuntime", activeHooks);
+        probeOptionalClass("com.example.akaishi.forbidden.visual.api.client.geometry.ProceduralMeshGeometry",
+                "ProceduralMeshGeometry", activeHooks);
+        probeOptionalClass("com.example.akaishi.forbidden.visual.internal.client.DepthProjectedDecalRenderer",
+                "DepthProjectedDecalRenderer", activeHooks);
+
+        // 1) Verify std430 16-byte alignment & exact 112B EmitDesc / 32B ForceField binary packing
+        check(com.example.akaishi.forbidden.visual.internal.client.GpuParticleLayout.PARTICLE_STRIDE == 80,
+                "GPU particle state stride == 80B (5 x vec4 std430)");
+        check(com.example.akaishi.forbidden.visual.internal.client.GpuParticleLayout.EMIT_DESC_STRIDE == 112,
+                "GPU emit desc stride == 112B (7 x vec4 std430)");
+        check(com.example.akaishi.forbidden.visual.internal.client.GpuParticleLayout.FORCE_FIELD_STRIDE == 32,
+                "GPU force field stride == 32B (2 x vec4 std430)");
+        check(com.example.akaishi.forbidden.visual.internal.client.GpuParticleLayout.packArgbToRgba8(0x80112233) == 0x80332211,
+                "ARGB -> RGBA8 little-endian packing matches unpackUnorm4x8");
+
+        var emitBuf = com.example.akaishi.forbidden.visual.internal.client.GpuParticleLayout.allocateNative(112);
+        long emitAddr = MemoryUtil.memAddress(emitBuf);
+        var req = com.example.akaishi.forbidden.visual.api.client.particle.GpuParticles.EmitRequest.vortex(
+                105.5, 64.25, -20.75, 256, 2.5f, 1.8f, 0xFFAA5511, 0xCC112233, 2.0f, 0.12f, 4.0f, 1.5f);
+        com.example.akaishi.forbidden.visual.internal.client.GpuParticleLayout.packEmitDesc112B(
+                emitAddr, req, 100.0, 60.0, -25.0, 10, 266, 999);
+        check(Math.abs(MemoryUtil.memGetFloat(emitAddr) - 5.5f) < 1e-5f
+                        && Math.abs(MemoryUtil.memGetFloat(emitAddr + 4L) - 4.25f) < 1e-5f
+                        && Math.abs(MemoryUtil.memGetFloat(emitAddr + 8L) - 4.25f) < 1e-5f,
+                "EmitDesc anchor-relative origin packing");
+        check(MemoryUtil.memGetInt(emitAddr + 12L) == 266 && MemoryUtil.memGetInt(emitAddr + 108L) == 10,
+                "EmitDesc prefix range [10, 266)");
+        int flags = MemoryUtil.memGetInt(emitAddr + 92L);
+        check(com.example.akaishi.forbidden.visual.internal.client.GpuParticleLayout.unpackShapeCode(flags)
+                        == com.example.akaishi.forbidden.visual.api.client.particle.GpuParticles.Shape.RING.code()
+                        && com.example.akaishi.forbidden.visual.internal.client.GpuParticleLayout.unpackModeCode(flags)
+                        == com.example.akaishi.forbidden.visual.api.client.particle.GpuParticles.Mode.VELOCITY_STRETCH.code(),
+                "EmitDesc shape/mode bitfield round-trip");
+
+        // 2) Verify analytic 3D curl noise is finite and numerically divergence-free (div(curl(psi)) == 0)
+        float eps = 1.0e-3f;
+        float[] px1 = new float[3], px0 = new float[3];
+        float[] py1 = new float[3], py0 = new float[3];
+        float[] pz1 = new float[3], pz0 = new float[3];
+        com.example.akaishi.forbidden.visual.internal.client.GpuParticleLayout.curlNoise(1.3f + eps, -0.7f, 2.1f, 3.4f, px1);
+        com.example.akaishi.forbidden.visual.internal.client.GpuParticleLayout.curlNoise(1.3f - eps, -0.7f, 2.1f, 3.4f, px0);
+        com.example.akaishi.forbidden.visual.internal.client.GpuParticleLayout.curlNoise(1.3f, -0.7f + eps, 2.1f, 3.4f, py1);
+        com.example.akaishi.forbidden.visual.internal.client.GpuParticleLayout.curlNoise(1.3f, -0.7f - eps, 2.1f, 3.4f, py0);
+        com.example.akaishi.forbidden.visual.internal.client.GpuParticleLayout.curlNoise(1.3f, -0.7f, 2.1f + eps, 3.4f, pz1);
+        com.example.akaishi.forbidden.visual.internal.client.GpuParticleLayout.curlNoise(1.3f, -0.7f, 2.1f - eps, 3.4f, pz0);
+        float divergence = ((px1[0] - px0[0]) + (py1[1] - py0[1]) + (pz1[2] - pz0[2])) / (2f * eps);
+        check(Float.isFinite(divergence) && Math.abs(divergence) < 1e-3f,
+                "3D curl noise must be divergence-free, got div=" + divergence);
+
+        // 3) Verify deterministic CPU fallback sim emission, force-field push, and lifetime expiry
+        var sim = new com.example.akaishi.forbidden.visual.internal.client.GpuParticleLayout.CpuFallbackSim(64);
+        var burst = com.example.akaishi.forbidden.visual.api.client.particle.GpuParticles.EmitRequest.burst(
+                0, 10, 0, 32, 3.0f, 0.5f, 0xFFFFFFFF, 0xFF88CCFF, 0.25f, 0.1f, 2.0f,
+                com.example.akaishi.forbidden.visual.api.client.particle.GpuParticles.Mode.SPARK);
+        sim.emit(burst, 32);
+        var ff = new com.example.akaishi.forbidden.visual.api.client.particle.GpuParticles.ForceField(
+                0, 10, 0, 8f, 12f, 4f, 2f, 1f);
+        sim.step(0.04f, 0.04f, new com.example.akaishi.forbidden.visual.api.client.particle.GpuParticles.ForceField[]{ff}, 1);
+        check(sim.liveCount() == 32, "CPU fallback sim live count == 32 after 0.04s, got " + sim.liveCount());
+        for (int s = 0; s < 10; s++) {
+            sim.step(0.04f, 0.08f + s * 0.04f, null, 0);
+        }
+        check(sim.liveCount() == 0, "CPU fallback sim particles must expire after lifetime, got " + sim.liveCount());
+
+        // 4) Verify GL 4.3 shader sources keep required forbidden_hex_ namespace & entry points
+        check(com.example.akaishi.forbidden.visual.internal.client.GpuParticleShaders.EMIT_COMPUTE_GLSL.contains("#version 430 core")
+                        && com.example.akaishi.forbidden.visual.internal.client.GpuParticleShaders.SIM_COMPUTE_GLSL.contains("atomicAdd(instanceCount, 1u)")
+                        && com.example.akaishi.forbidden.visual.internal.client.GpuParticleShaders.RENDER_VERTEX_GLSL.contains("aliveIndices[gl_InstanceID]")
+                        && com.example.akaishi.forbidden.visual.internal.client.GpuParticleShaders.RENDER_FRAGMENT_GLSL.contains("forbidden_hex_softFade"),
+                "GPU particle GL 4.3 shader source contract");
+
+        // 5) Verify all 5 ProceduralMeshGeometry 3D primitives emit exact vertex counts with finite coordinates
+        Matrix4f identity = new Matrix4f();
+        for (var prim : com.example.akaishi.forbidden.visual.api.client.geometry.ProceduralMeshGeometry.Primitive.values()) {
+            int expectedVerts = com.example.akaishi.forbidden.visual.api.client.geometry.ProceduralMeshGeometry.vertexCount(prim, 16, 6);
+            int[] emitted = {0};
+            com.example.akaishi.forbidden.visual.api.client.geometry.ProceduralMeshGeometry.emit(
+                    (pose, x, y, z, u, v, r, g, b, a) -> {
+                        check(Float.isFinite(x) && Float.isFinite(y) && Float.isFinite(z)
+                                && Float.isFinite(u) && Float.isFinite(v) && Float.isFinite(a),
+                                "Non-finite vertex in procedural mesh " + prim);
+                        emitted[0]++;
+                    },
+                    identity, prim, 2.0f, 3.0f, 0.5f, 16, 6, 160f, 0.9f, 1f, 0.8f, 0.6f);
+            check(emitted[0] == expectedVerts && expectedVerts % 4 == 0 && expectedVerts > 0,
+                    "ProceduralMeshGeometry vertex count mismatch for " + prim + ": " + emitted[0] + " vs " + expectedVerts);
+        }
+    }
 
     private static void probeOptionalClass(String fqcn, String label, List<String> activeHooks) {
         try {

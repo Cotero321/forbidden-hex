@@ -11,6 +11,7 @@ import com.example.akaishi.forbidden.nether.worldgen.compute.EmberWorldgenProfil
 import com.example.akaishi.forbidden.visual.api.client.ClientShaderCompatibility;
 import com.example.akaishi.forbidden.visual.api.client.ClientVisualBudget;
 import com.example.akaishi.forbidden.visual.api.client.VisualLibrary;
+import com.example.akaishi.forbidden.visual.api.client.particle.GpuParticles;
 import com.example.akaishi.forbidden.visual.api.client.pipeline.VisualPipeline;
 import com.example.akaishi.forbidden.visual.api.client.post.ClientPostEffects;
 import com.example.akaishi.forbidden.visual.api.client.render.ClientVisualShaders;
@@ -268,6 +269,12 @@ public final class ClientDiagnostics {
                 ClientPostEffects.INSTANCE.registeredCount(),
                 activePost == null ? "none" : activePost,
                 failedPosts.size()));
+        GpuParticles.Stats gpu = GpuParticles.stats();
+        lines.add(String.format(Locale.ROOT,
+                "[FH-Client] GpuParticles: backend=%s gl43=%s cap=%d vram=%dKiB emitted=%d dispatches=%d fields=%d cpuLive=%d%s",
+                gpu.backend(), gpu.gl43Supported(), gpu.maxCapacity(), gpu.vramBytes() / 1024L,
+                gpu.totalEmitted(), gpu.totalDispatches(), gpu.activeForceFields(), gpu.cpuFallbackLive(),
+                gpu.faulted() ? " fault=" + gpu.faultReason() : ""));
         lines.add("[FH-Client] VisualBudget:");
         for (String line : ClientVisualBudget.diagnostics()) {
             lines.add("  " + line);

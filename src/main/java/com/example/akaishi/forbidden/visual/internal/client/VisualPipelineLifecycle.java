@@ -25,6 +25,7 @@ public final class VisualPipelineLifecycle {
             VisualBloomProbe.stop();
             VisualPipeline.releaseTargets();
             GravitySceneLensRenderer.requestRelease();
+            GpuParticleRuntime.clearParticles();
         }
         previous = level;
         if (!Minecraft.getInstance().isPaused()) VisualBloomProbe.tick();
@@ -36,6 +37,7 @@ public final class VisualPipelineLifecycle {
         VisualBloomProbe.stop();
         VisualPipeline.releaseTargets();
         GravitySceneLensRenderer.requestRelease();
+        GpuParticleRuntime.clearParticles();
     }
 
     @SubscribeEvent
@@ -43,5 +45,7 @@ public final class VisualPipelineLifecycle {
         previous = null;
         VisualPipeline.releaseTargets();
         GravitySceneLensRenderer.requestRelease();
+        GpuParticleRuntime.destroyGpu();
+        DepthProjectedDecalRenderer.destroyGpu();
     }
 }

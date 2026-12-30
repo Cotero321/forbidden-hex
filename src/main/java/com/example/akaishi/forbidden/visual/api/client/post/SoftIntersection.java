@@ -188,6 +188,26 @@ public final class SoftIntersection {
         }
     }
 
+    /**
+     * Acquires a shared per-view scene depth snapshot texture ID when the bound main target is eligible,
+     * or returns {@code 0} if depth snapshots are disabled or unavailable for this view.
+     */
+    public static int acquireSharedDepthTexture() {
+        RenderSystem.assertOnRenderThread();
+        var settings = VisualLibrary.settings();
+        if (release || !settings.postEffects() || settings.postStrength() <= 0.0 || settings.forceVanillaRendering()) {
+            return 0;
+        }
+        var main = Minecraft.getInstance().getMainRenderTarget();
+        if (main == null) return 0;
+        int draw = GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
+        if (!SceneDepthAttachment.canCopy(main, draw)) return 0;
+        FrameSnapshotPool pool = FrameSnapshotPool.shared();
+        pool.beginView(PostCompositeDispatcher.currentViewId(), draw,
+                main.getDepthTextureId(), main.getColorTextureId(), main.width, main.height);
+        return pool.acquireDepthSnapshot(main.getDepthTextureId());
+    }
+
     /** Query actual storage before selecting a compatible graph target for a depth blit. */
     public static VisualRenderGraph.PixelFormat graphDepthFormat() {
         RenderSystem.assertOnRenderThread();

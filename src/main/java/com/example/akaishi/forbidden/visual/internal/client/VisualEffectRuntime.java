@@ -11,6 +11,9 @@ import com.mojang.math.Axis;
 import com.example.akaishi.forbidden.visual.api.client.effect.VisualEffectAssets;
 import com.example.akaishi.forbidden.visual.api.client.effect.VisualEffectPlayer;
 import com.example.akaishi.forbidden.visual.api.client.geometry.EnergyGeometry;
+import com.example.akaishi.forbidden.visual.api.client.geometry.ProceduralMeshGeometry;
+import com.example.akaishi.forbidden.visual.api.client.particle.GpuParticles;
+import com.example.akaishi.forbidden.visual.api.client.VisualLibrary;
 import com.example.akaishi.forbidden.visual.api.client.pipeline.VisualPipeline;
 import com.example.akaishi.forbidden.visual.api.client.pipeline.VisualPipelineFrame;
 import com.example.akaishi.forbidden.visual.api.client.pipeline.VisualRenderGraph;
@@ -119,10 +122,59 @@ public final class VisualEffectRuntime {
             Vec3 span = instance.span();
             Vec3 base = center(instance.asset(), layer, age, span);
             if (ClientVisualBudget.detailScale(instance.level(), instance.origin().add(base)) <= 0) return;
+            if (sprite == null && VisualLibrary.settings().gpuParticles()) {
+                int rawCount = (int) Math.min(256L, end - first);
+                if (rawCount > 0) {
+                    emitToGpu(instance, layer, base, rawCount);
+                }
+                return;
+            }
             for (long index = first; index < end && live.size() < MAX_TRACKED_EMITTER_PARTICLES; index++) {
                 if (!ForbiddenVisualBudgets.SPELL.reserve(instance.level(), 1)) break;
                 live.add(spawn(layer, seed, tick, index, base));
             }
+        }
+
+        private static void emitToGpu(Instance instance, Layer layer, Vec3 localBase, int rawCount) {
+            float instScale = instance.params().scale();
+            Vec3 worldOrigin = instance.liveOrigin(1f).add(localBase.scale(instance.span() != null ? 1d : instScale));
+            Vec3 vel = layer.vector("velocity");
+            float scaleVel = 20f * instScale;
+            float spread = layer.number("spread") * 20f * instScale;
+            float extent = layer.number("extent") * instScale;
+            float lifeSec = Math.max(0.15f, layer.lifetime() / 20f);
+            float startSize = Math.max(0.015f, layer.number("radius") * instScale * 1.15f);
+            float endSize = Math.max(0.005f, startSize * layer.number("end_size"));
+            int c0 = 0xFF000000 | resolveBaseColor(layer, instance.params());
+            int c1 = 0xFF000000 | resolveAccentColor(layer, instance.params());
+            float drag = Math.max(0.15f, layer.number("drag") * 20f);
+            float gravity = layer.number("gravity") * 400f;
+            float swirl = (float) Math.toRadians(layer.number("swirl")) * 20f;
+            float stretch = layer.number("stretch");
+            GpuParticles.Shape shape = switch (layer.text("shape")) {
+                case "cone" -> GpuParticles.Shape.CONE;
+                case "disc", "ring" -> GpuParticles.Shape.RING;
+                case "shell" -> GpuParticles.Shape.SHELL;
+                case "volume" -> GpuParticles.Shape.SPHERE;
+                default -> GpuParticles.Shape.POINT;
+            };
+            GpuParticles.Mode mode = stretch > 0.35f ? GpuParticles.Mode.SPARK
+                    : stretch > 0f ? GpuParticles.Mode.VELOCITY_STRETCH
+                    : GpuParticles.Mode.BILLBOARD;
+            Vec3 axis = instance.params().axis();
+            float ax = axis != null ? (float) axis.x : (float) vel.x;
+            float ay = axis != null ? (float) axis.y : (float) vel.y;
+            float az = axis != null ? (float) axis.z : (float) vel.z;
+            int boostedCount = Math.min(512, Math.max(rawCount, rawCount * 3));
+            GpuParticles.emit(new GpuParticles.EmitRequest(
+                    worldOrigin.x, worldOrigin.y, worldOrigin.z,
+                    (float) vel.x * scaleVel, (float) vel.y * scaleVel, (float) vel.z * scaleVel,
+                    spread, extent, Math.max(5f, layer.number("cone")),
+                    ax, ay, az,
+                    boostedCount, lifeSec * 0.7f, lifeSec,
+                    startSize, endSize, c0, c1,
+                    drag, gravity, 1.35f + layer.glow() * 1.1f, swirl,
+                    1.0f + layer.glow() * 0.85f, stretch * 2.5f, shape, mode));
         }
     }
 
@@ -158,6 +210,7 @@ public final class VisualEffectRuntime {
         RenderSystem.assertOnRenderThreadOrInit();
         if (registered) return;
         registered = true;
+        GpuParticleRuntime.register();
         VisualPipeline.registerWorld(ID, () -> !ACTIVE.isEmpty() || hasActiveContributors(),
                 frame -> VisualBloomProbe.select(GRAPH, hasActiveContributors() || hasBloomInstances()));
     }
@@ -178,6 +231,14 @@ public final class VisualEffectRuntime {
         if (params.alpha() <= 0.004f) return -1L;
         long handle = NEXT_HANDLE.getAndIncrement();
         ACTIVE.add(new Instance(handle, asset, worldOrigin, level, params));
+        if (params.opticsStrength() > 0.25f && VisualLibrary.settings().gpuParticles()) {
+            float radius = clamp(2.6f * params.scale(), 2.0f, 10.0f);
+            float radial = params.opticsStrength() * 7.5f;
+            float swirl = params.opticsStrength() * 4.2f;
+            GpuParticles.addForceField(new GpuParticles.ForceField(
+                    worldOrigin.x, worldOrigin.y, worldOrigin.z,
+                    radius, radial, swirl, 1.4f, Math.min(2.5f, asset.durationTicks() / 20f)));
+        }
         if (params.bloomTicks() > 0) {
             VisualBloomProbe.activate(params.bloomTicks());
         }
@@ -217,6 +278,7 @@ public final class VisualEffectRuntime {
     /** Drops instances that retain the previous resource-pack generation before its textures are released. */
     public static void onAssetsReloaded() {
         stopAll();
+        GpuParticleRuntime.clearParticles();
     }
 
     @SubscribeEvent
@@ -271,9 +333,9 @@ public final class VisualEffectRuntime {
             if (instance.level() != frame.level()) continue;
             float age = frame.level().getGameTime() - instance.startTick() + frame.partialTick();
             for (var layer : instance.asset().layers()) {
-                if (layer.kind() == VisualEffectAsset.Kind.FLOW && layer.visible()
-                        && age >= layer.startTick() && age < layer.endTick()) {
-                    // All effects are color-only. One snapshot remains valid for every flow in this view.
+                if ((layer.kind() == VisualEffectAsset.Kind.FLOW || layer.kind() == VisualEffectAsset.Kind.MESH)
+                        && layer.visible() && age >= layer.startTick() && age < layer.endTick()) {
+                    // All effects are color-only. One snapshot remains valid for every flow/mesh in this view.
                     SoftIntersection.flush(VisualMaterials.ASTRAL_FLOW, ClientVisualShaders.ASTRAL_FLOW,
                             frame.projection(), .28f, () -> renderLayers(frame, batches));
                     return;
@@ -342,6 +404,10 @@ public final class VisualEffectRuntime {
             case BURST -> layer.integer("count") * 8;
             case EMITTER -> emitter.live.size() * (layer.number("stretch") > 0 ? 8 : 4);
             case FLOW, SHEET -> 4;
+            case MESH -> ProceduralMeshGeometry.vertexCount(
+                    ProceduralMeshGeometry.Primitive.valueOf(layer.text("primitive").toUpperCase(java.util.Locale.ROOT)),
+                    layer.integer("segments"), layer.integer("rings"));
+            case DECAL -> 128;
         };
     }
 
@@ -433,6 +499,42 @@ public final class VisualEffectRuntime {
                 orient(frame, pose, layer, key.spin(), layer.text("facing").equals("camera"), params.axis());
                 batches.sprite(layer, out -> sheet(pose, out, layer, cell, layer.number("width") * scale,
                         alpha, color, params.tintRgb() >= 0));
+            }
+            case MESH -> {
+                orient(frame, pose, layer, key.spin(), false, params.axis());
+                float start = layer.number("dissolve_at");
+                float dissolve = start >= 1f ? 0f : smooth((progress - start) / Math.max(1e-4f, 1f - start));
+                float opacity = ClientVisualShaders.available(ClientVisualShaders.ASTRAL_FLOW)
+                        ? alpha : alpha * (1f - dissolve);
+                var prim = ProceduralMeshGeometry.Primitive.valueOf(layer.text("primitive").toUpperCase(java.util.Locale.ROOT));
+                batches.draw(VisualMaterials.ASTRAL_FLOW, VEIL,
+                        Map.of("Phase", local * .05f, "Strength", 1f + .55f * layer.glow(),
+                                "Dissolve", dissolve, "NoiseStrength", layer.number("noise"),
+                                "FlowSpeed", layer.number("flow_speed"),
+                                "Polar", 0f, "Fresnel", layer.number("fresnel")), false,
+                        out -> ProceduralMeshGeometry.emit(out, pose.last().pose(), prim,
+                                layer.number("radius") * scale, layer.number("height") * scale,
+                                layer.number("thickness") * scale, layer.integer("segments"),
+                                layer.integer("rings"), layer.number("arc"), opacity, r, g, b));
+            }
+            case DECAL -> {
+                orient(frame, pose, layer, key.spin(), false, params.axis());
+                float start = layer.number("dissolve_at");
+                float dissolve = start >= 1f ? 0f : smooth((progress - start) / Math.max(1e-4f, 1f - start));
+                float decalRadius = layer.number("radius") * scale;
+                float decalDepth = layer.number("depth") * scale;
+                boolean drawn = DepthProjectedDecalRenderer.draw(frame, pose.last().pose(),
+                        decalRadius, decalDepth, baseColor, accentColor, alpha,
+                        local * 0.05f * Math.max(0.1f, Math.abs(layer.number("flow_speed"))),
+                        dissolve, layer.number("noise"), 1f + 0.5f * layer.glow());
+                if (!drawn) {
+                    float fallbackAlpha = alpha * (1f - dissolve);
+                    pose.pushPose();
+                    pose.mulPose(Axis.XP.rotationDegrees(90f));
+                    batches.energy(layer, out -> EnergyGeometry.ringBand(out, pose.last().pose(),
+                            decalRadius * 0.65f, decalRadius, 32, 0, 360, fallbackAlpha, fallbackAlpha * 0.2f, r, g, b));
+                    pose.popPose();
+                }
             }
             case EMITTER -> throw new IllegalStateException("Missing emitter track");
         }

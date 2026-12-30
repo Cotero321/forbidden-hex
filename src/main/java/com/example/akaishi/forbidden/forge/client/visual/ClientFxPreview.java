@@ -38,6 +38,7 @@ import com.example.akaishi.forbidden.visual.api.client.pipeline.VisualPipelineFr
 import com.example.akaishi.forbidden.visual.api.client.pipeline.VisualRenderGraph;
 import com.example.akaishi.forbidden.visual.api.client.pipeline.GeometryPass;
 import com.example.akaishi.forbidden.visual.api.client.effect.VisualEffectPlayer;
+import com.example.akaishi.forbidden.visual.api.client.particle.GpuParticles;
 import com.example.akaishi.forbidden.visual.internal.client.VisualBloomProbe;
 import com.example.akaishi.forbidden.visual.internal.client.VisualPipelineShaders;
 import net.minecraft.resources.ResourceLocation;
@@ -309,8 +310,17 @@ public final class ClientFxPreview {
                         .then(Commands.literal("stop").executes(ctx -> {
                             VisualEffectPlayer.stopAll();
                             VisualBloomProbe.stop();
+                            GpuParticles.clear();
                             stopPipelineGeometry();
                             return display(List.of("Stopped data-driven pipeline instances"));
+                        })))
+                .then(Commands.literal("gpu")
+                        .then(Commands.literal("nova").executes(ctx -> previewGpuParticles("nova")))
+                        .then(Commands.literal("vortex").executes(ctx -> previewGpuParticles("vortex")))
+                        .then(Commands.literal("fountain").executes(ctx -> previewGpuParticles("fountain")))
+                        .then(Commands.literal("clear").executes(ctx -> {
+                            GpuParticles.clear();
+                            return display(List.of("Cleared GPU particle pool (" + GpuParticles.stats().backend() + ")"));
                         })))
                 .then(Commands.literal("budget").executes(context -> budget()))
                 .then(Commands.literal("stop").executes(context -> {
@@ -319,6 +329,7 @@ public final class ClientFxPreview {
                     RitualReplay.finish();
                     VisualEffectPlayer.stopAll();
                     VisualBloomProbe.stop();
+                    GpuParticles.clear();
                     stopPipelineGeometry();
                     return 1;
                 })));
@@ -327,6 +338,44 @@ public final class ClientFxPreview {
     /** Read-only budget/compatibility snapshot; prints to local chat and never changes budgets or effects. */
     private static int budget() {
         return display(ClientVisualBudget.diagnostics());
+    }
+
+    private static int previewGpuParticles(String style) {
+        var player = Minecraft.getInstance().player;
+        if (player == null) return 0;
+        Vec3 look = player.getLookAngle();
+        Vec3 origin = player.getEyePosition().add(look.scale(5.0d)).add(0, -0.4d, 0);
+        switch (style) {
+            case "nova" -> {
+                GpuParticles.emit(GpuParticles.EmitRequest.burst(
+                        origin.x, origin.y, origin.z, 1800, 6.5f, 0.45f,
+                        0xFFE4D8FF, 0xFF6B4CF6, 2.2f, 0.095f, 2.8f, GpuParticles.Mode.SPARK));
+                GpuParticles.emit(GpuParticles.EmitRequest.burst(
+                        origin.x, origin.y, origin.z, 600, 2.8f, 0.25f,
+                        0xFFFFF4CC, 0xFF38BDF8, 2.8f, 0.14f, 1.9f, GpuParticles.Mode.BILLBOARD));
+                GpuParticles.addForceField(new GpuParticles.ForceField(
+                        origin.x, origin.y, origin.z, 8.0f, 5.5f, 4.0f, 0.8f, 1.4f));
+            }
+            case "vortex" -> {
+                GpuParticles.emit(GpuParticles.EmitRequest.vortex(
+                        origin.x, origin.y - 0.8d, origin.z, 2400, 2.2f, 2.4f,
+                        0xFFB8F3FF, 0xFF6366F1, 3.6f, 0.085f, 5.5f, 2.4f));
+                GpuParticles.addForceField(new GpuParticles.ForceField(
+                        origin.x, origin.y + 0.8d, origin.z, 9.0f, -4.5f, 8.5f, 2.2f, 3.2f));
+            }
+            case "fountain" -> {
+                GpuParticles.emit(GpuParticles.EmitRequest.fountain(
+                        origin.x, origin.y - 0.6d, origin.z, 0f, 1f, 0f, 1600, 9.5f, 24f,
+                        0xFFFFE7A8, 0xFFF97316, 2.4f, 0.075f));
+            }
+            default -> {
+                return 0;
+            }
+        }
+        VisualBloomProbe.activate(70);
+        GpuParticles.Stats s = GpuParticles.stats();
+        return display(List.of("Spawned GPU particle preview [" + style + "] backend=" + s.backend()
+                + " cap=" + s.maxCapacity() + " totalEmitted=" + s.totalEmitted()));
     }
 
     private static int trace(String filter, int page) {

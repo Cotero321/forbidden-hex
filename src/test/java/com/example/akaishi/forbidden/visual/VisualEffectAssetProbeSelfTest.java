@@ -28,7 +28,8 @@ public final class VisualEffectAssetProbeSelfTest {
         checkBurstLimit(id, document);
         checkEveryLayerKind(id, document);
         int packagedCount = checkPackagedWordEffects(Path.of(args[0]).getParent());
-        System.out.println("VisualEffectAssetProbeSelfTest: schema, seven layer kinds, timing, emitter schedule, burst budget, and "
+        System.out.println("VisualEffectAssetProbeSelfTest: schema, " + VisualEffectAsset.Kind.values().length
+                + " layer kinds, timing, emitter schedule, burst budget, and "
                 + packagedCount + " packaged visual_effects assets passed");
     }
 
@@ -36,6 +37,9 @@ public final class VisualEffectAssetProbeSelfTest {
         if (effectsDir == null || !Files.isDirectory(effectsDir)) return 0;
         Path assetRoot = effectsDir.getParent();
         int count = 0;
+        int meshLayers = 0;
+        int decalLayers = 0;
+        int gpuEmitterLayers = 0;
         long totalPixels = 0;
         long totalScheduleWork = 0;
         java.util.Set<String> seenTextures = new java.util.HashSet<>();
@@ -48,6 +52,9 @@ public final class VisualEffectAssetProbeSelfTest {
                 VisualEffectAsset parsed = VisualEffectAsset.parse(effectId, doc);
                 totalScheduleWork = Math.addExact(totalScheduleWork, parsed.scheduleWork());
                 for (VisualEffectAsset.Layer layer : parsed.layers()) {
+                    if (layer.kind() == VisualEffectAsset.Kind.MESH) meshLayers++;
+                    if (layer.kind() == VisualEffectAsset.Kind.DECAL) decalLayers++;
+                    if (layer.kind() == VisualEffectAsset.Kind.EMITTER && layer.text("sprite").isEmpty()) gpuEmitterLayers++;
                     if (layer.kind() != VisualEffectAsset.Kind.SHEET) continue;
                     String image = layer.text("image");
                     if (image.startsWith("forbidden_hex:")) {
@@ -80,6 +87,10 @@ public final class VisualEffectAssetProbeSelfTest {
         if (totalScheduleWork > 200_000L) {
             throw new AssertionError("Packaged visual_effects schedule work exceeded: " + totalScheduleWork);
         }
+        if (meshLayers < 3 || decalLayers < 3 || gpuEmitterLayers < 3) {
+            throw new AssertionError("Expected packaged MESH/DECAL/GPU-emitter layers >= 3 each, got mesh="
+                    + meshLayers + ", decal=" + decalLayers + ", gpuEmitters=" + gpuEmitterLayers);
+        }
         return count;
     }
 
@@ -94,6 +105,8 @@ public final class VisualEffectAssetProbeSelfTest {
         layers.add(layer("sheet", "sheet", source));
         layers.add(layer("flow", "flow", source));
         layers.add(layer("emitter", "emitter", source));
+        layers.add(layer("mesh", "mesh", source));
+        layers.add(layer("decal", "decal", source));
 
         JsonObject travel = layers.get(0).getAsJsonObject();
         vec(travel, "from"); vec(travel, "to"); travel.addProperty("radius", .12f);
@@ -136,6 +149,18 @@ public final class VisualEffectAssetProbeSelfTest {
         emitter.addProperty("extent", 0f); emitter.addProperty("cone", 0f); emitter.addProperty("drag", .05f);
         emitter.addProperty("end_size", 1f); emitter.addProperty("fade", .4f); emitter.addProperty("tint_end", .5f);
 
+        JsonObject mesh = layers.get(7).getAsJsonObject();
+        vec(mesh, "position"); mesh.addProperty("follow", ""); mesh.addProperty("primitive", "hemisphere");
+        mesh.addProperty("radius", 1.5f); mesh.addProperty("height", 1.5f); mesh.addProperty("thickness", .35f);
+        mesh.addProperty("segments", 24); mesh.addProperty("rings", 8); mesh.addProperty("arc", 180f);
+        vec(mesh, "rotation"); mesh.addProperty("flow_speed", .4f); mesh.addProperty("dissolve_at", .6f);
+        mesh.addProperty("noise", .5f); mesh.addProperty("fresnel", 1.1f);
+
+        JsonObject decal = layers.get(8).getAsJsonObject();
+        vec(decal, "position"); decal.addProperty("follow", ""); decal.addProperty("radius", 2.4f);
+        decal.addProperty("depth", 1.2f); vec(decal, "rotation"); decal.addProperty("flow_speed", .5f);
+        decal.addProperty("dissolve_at", .55f); decal.addProperty("noise", .45f);
+
         VisualEffectAsset all = VisualEffectAsset.parse(id, scene);
         if (all.layers().size() != VisualEffectAsset.Kind.values().length
                 || all.layers().stream().map(VisualEffectAsset.Layer::kind).distinct().count()
@@ -143,7 +168,7 @@ public final class VisualEffectAssetProbeSelfTest {
                 || all.layers().get(4).frameCell(0, 0) != 0 || all.layers().get(4).frameCell(1, 1) != 1
                 || all.layers().get(6).emissionTicks() != 31 || all.layers().get(6).birthOffset(1) == 0
                 || all.scheduleWork() != 40) {
-            throw new AssertionError("The seven effect layer kinds failed their asset/runtime boundary contract: layers=" + all.layers().size() + ", kinds=" + all.layers().stream().map(VisualEffectAsset.Layer::kind).distinct().count() + ", cells=" + all.layers().get(4).frameCell(0, 0) + "/" + all.layers().get(4).frameCell(1, 1) + ", ticks=" + all.layers().get(6).emissionTicks() + ", births=" + all.layers().get(6).birthOffset(1) + ", work=" + all.scheduleWork());
+            throw new AssertionError("The nine effect layer kinds failed their asset/runtime boundary contract: layers=" + all.layers().size() + ", kinds=" + all.layers().stream().map(VisualEffectAsset.Layer::kind).distinct().count() + ", cells=" + all.layers().get(4).frameCell(0, 0) + "/" + all.layers().get(4).frameCell(1, 1) + ", ticks=" + all.layers().get(6).emissionTicks() + ", births=" + all.layers().get(6).birthOffset(1) + ", work=" + all.scheduleWork());
         }
     }
 

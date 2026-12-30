@@ -587,6 +587,222 @@
       "end_size": 0.18,
       "fade": 0.48,
       "tint_end": 0.9
+    },
+    {
+      "id": "judgement_sanctum_decal",
+      "name": "贴花 · 贴地曜阳圣轮投影",
+      "kind": "decal",
+      "visible": true,
+      "start_tick": 0,
+      "duration_ticks": 29,
+      "color": "#E8B94A",
+      "accent": "#FFF9DC",
+      "glow": 0.56,
+      "keys": [
+        {
+          "at": 0,
+          "scale": 0.36,
+          "alpha": 0.66,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 0,
+          "ease": "out"
+        },
+        {
+          "at": 0.28,
+          "scale": 1.02,
+          "alpha": 0.62,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 0,
+          "ease": "smooth"
+        },
+        {
+          "at": 1,
+          "scale": 1.15,
+          "alpha": 0,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 0,
+          "ease": "linear"
+        }
+      ],
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "follow": "",
+      "radius": 2.75,
+      "depth": 1.3,
+      "rotation": [
+        0,
+        1,
+        0
+      ],
+      "flow_speed": 0.48,
+      "dissolve_at": 0.46,
+      "noise": 0.62
+    },
+    {
+      "id": "celestial_column_mesh",
+      "name": "体积 · 3D 曜阳裁决天柱",
+      "kind": "mesh",
+      "visible": true,
+      "start_tick": 0,
+      "duration_ticks": 22,
+      "color": "#FFE394",
+      "accent": "#FFFFFF",
+      "glow": 0.72,
+      "keys": [
+        {
+          "at": 0,
+          "scale": 0.32,
+          "alpha": 0.2,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 0,
+          "ease": "out"
+        },
+        {
+          "at": 0.2,
+          "scale": 1,
+          "alpha": 0.58,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 0,
+          "ease": "smooth"
+        },
+        {
+          "at": 1,
+          "scale": 0.62,
+          "alpha": 0,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 0,
+          "ease": "linear"
+        }
+      ],
+      "position": [
+        0,
+        2.7,
+        0
+      ],
+      "follow": "",
+      "primitive": "cylinder",
+      "radius": 0.82,
+      "height": 5.4,
+      "thickness": 0.2,
+      "segments": 24,
+      "rings": 8,
+      "arc": 360,
+      "rotation": [
+        0,
+        1,
+        0
+      ],
+      "flow_speed": 1.6,
+      "dissolve_at": 0.38,
+      "noise": 0.72,
+      "fresnel": 1.45
+    },
+    {
+      "id": "gpu_solar_motes",
+      "name": "GPU 粒子 · 旋升曜金圣屑",
+      "kind": "emitter",
+      "visible": true,
+      "start_tick": 0,
+      "duration_ticks": 28,
+      "color": "#FFF2BC",
+      "accent": "#FFD15C",
+      "glow": 0.88,
+      "keys": [
+        {
+          "at": 0,
+          "scale": 1,
+          "alpha": 1,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 0,
+          "ease": "smooth"
+        },
+        {
+          "at": 1,
+          "scale": 0.92,
+          "alpha": 0.82,
+          "offset": [
+            0,
+            0,
+            0
+          ],
+          "spin": 0,
+          "ease": "smooth"
+        }
+      ],
+      "position": [
+        0,
+        0.18,
+        0
+      ],
+      "follow": "",
+      "rate": 2,
+      "lifetime": 20,
+      "velocity": [
+        0,
+        0.19,
+        0
+      ],
+      "spread": 0.16,
+      "gravity": -0.005,
+      "swirl": 28,
+      "radius": 0.068,
+      "sprite": "",
+      "stretch": 0.85,
+      "emission": {
+        "emission_mode": "exact",
+        "initial_remainder": 0,
+        "seed": 8321,
+        "emitters": 1,
+        "bursts": [
+          {
+            "tick": 0,
+            "count": 36
+          },
+          {
+            "tick": 5,
+            "count": 20
+          }
+        ],
+        "quota_per_tick": null
+      },
+      "shape": "ring",
+      "extent": 1.65,
+      "cone": 0,
+      "drag": 0.04,
+      "end_size": 0.16,
+      "fade": 0.48,
+      "tint_end": 0.88
     }
   ]
 }

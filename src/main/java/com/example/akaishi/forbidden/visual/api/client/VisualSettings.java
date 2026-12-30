@@ -36,6 +36,10 @@ public interface VisualSettings {
     default int detailTier() { return 3; }
     default boolean adaptiveDetail() { return false; }
     default double worldBudgetMillis() { return 2.5; }
+    /** Enable OpenGL 4.3 Compute + Indirect Draw GPU particle simulation when supported by the GPU driver. */
+    default boolean gpuParticles() { return true; }
+    /** Resident GPU particle pool capacity (clamped to 4096..65536). */
+    default int gpuParticleMaxCount() { return 32_768; }
 
     VisualSettings VANILLA_FALLBACK = new VisualSettings() {
         @Override public boolean forceVanillaRendering() { return true; }
@@ -48,5 +52,6 @@ public interface VisualSettings {
         @Override public int effectDistance() { return 64; }
         @Override public int detailDistance() { return 48; }
         @Override public int maxActiveEffects() { return 0; }
+        @Override public boolean gpuParticles() { return false; }
     };
 }
