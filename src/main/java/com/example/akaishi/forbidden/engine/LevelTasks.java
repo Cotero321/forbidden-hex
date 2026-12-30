@@ -55,7 +55,7 @@ public final class LevelTasks {
         }
     }
 
-    record Timing(String id, long calls, long totalNanos, long maxNanos) {}
+    public record Timing(String id, long calls, long totalNanos, long maxNanos) {}
 
     static List<Timing> timings() {
         return ordered.stream().map(t -> new Timing(t.id, t.calls, t.totalNanos, t.maxNanos)).toList();

@@ -1,9 +1,11 @@
 package com.example.akaishi.forbidden.engine.client;
 
+import com.example.akaishi.forbidden.engine.PerformanceRedlines;
 import com.example.akaishi.forbidden.engine.ReloadableEngineRegistry;
 import com.example.akaishi.forbidden.forge.AkaishiForbiddenClientSetup;
 import com.example.akaishi.forbidden.forge.client.ForbiddenVisualConfig;
 import com.example.akaishi.forbidden.forge.client.worldgen.EmberGl43ComputeBackend;
+import com.example.akaishi.forbidden.forge.magic.sound.SpellSoundHandler;
 import com.example.akaishi.forbidden.nether.worldgen.compute.C2MECompatBridge;
 import com.example.akaishi.forbidden.nether.worldgen.compute.EmberBatchCoordinator;
 import com.example.akaishi.forbidden.nether.worldgen.compute.EmberComputeService;
@@ -178,6 +180,8 @@ public final class ClientDiagnostics {
                 .executes(ctx -> reportOverview(ctx.getSource()))
                 .then(Commands.literal("modules").executes(ctx -> reportModules(ctx.getSource())))
                 .then(Commands.literal("visual").executes(ctx -> reportVisual(ctx.getSource())))
+                .then(Commands.literal("audio").executes(ctx -> reportAudio(ctx.getSource())))
+                .then(Commands.literal("perf").executes(ctx -> reportPerf(ctx.getSource())))
                 .then(Commands.literal("ember").executes(ctx -> reportEmber(ctx.getSource())))
                 .then(Commands.literal("shader").executes(ctx -> reportShader(ctx.getSource())))
                 .then(Commands.literal("reset").executes(ctx -> resetCommand(ctx.getSource()))));
@@ -220,7 +224,7 @@ public final class ClientDiagnostics {
         if (shown == 0) {
             lines.add("  (no visual graph passes executed since reset)");
         }
-        lines.add("Subcommands: /fh_client [modules | visual | ember | shader | reset]");
+        lines.add("Subcommands: /fh_client [modules | visual | audio | perf | ember | shader | reset]");
         sendLines(source, lines);
         return 1;
     }
@@ -278,6 +282,41 @@ public final class ClientDiagnostics {
         lines.add("[FH-Client] VisualBudget:");
         for (String line : ClientVisualBudget.diagnostics()) {
             lines.add("  " + line);
+        }
+        sendLines(source, lines);
+        return 1;
+    }
+
+    private static int reportAudio(CommandSourceStack source) {
+        List<String> lines = new ArrayList<>();
+        lines.add("[FH-Client] Audio: " + SpellSoundHandler.INSTANCE.diagnostics());
+        sendLines(source, lines);
+        return 1;
+    }
+
+    private static int reportPerf(CommandSourceStack source) {
+        FrameStats fs = FRAMES.snapshot();
+        List<VisualPipeline.GraphTiming> timings = VisualPipeline.timings();
+        long sumNanos = 0L;
+        long maxCalls = 0L;
+        for (var t : timings) {
+            sumNanos += t.totalNanos();
+            if (t.calls() > maxCalls) maxCalls = t.calls();
+        }
+        double visualAvgMs = maxCalls > 0L ? (sumNanos / (double) maxCalls) / 1_000_000.0 : 0.0;
+        double budgetMs = VisualLibrary.settings().worldBudgetMillis();
+        GpuParticles.Stats gpu = GpuParticles.stats();
+        PerformanceRedlines.AuditReport report = PerformanceRedlines.auditClient(
+                fs.samples(), fs.p95FrameNanos(), visualAvgMs, budgetMs,
+                VisualPipeline.reportedFailureCount(), gpu.faulted() ? 1 : 0);
+        List<String> lines = new ArrayList<>();
+        lines.add("[FH-Client] " + report.headline());
+        if (report.findings().isEmpty()) {
+            lines.add("  All client frame, visual pipeline, and GPU particle redlines within budget.");
+        } else {
+            for (PerformanceRedlines.Finding finding : report.findings()) {
+                lines.add("  " + finding.format());
+            }
         }
         sendLines(source, lines);
         return 1;

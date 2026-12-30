@@ -41,7 +41,7 @@ public final class SoundBudgetPlanner<T> {
     }
 
     private record ActiveVoice<T>(T handle, SoundPriority priority, Vec3 position, long started, long expires) { }
-    private record PendingLayer(SoundLayer layer, long dueTick) { }
+    private record PendingLayer(SoundLayer layer, long dueTick, boolean reflection) { }
 
     private final List<ActiveVoice<T>> activeVoices = new ArrayList<>();
     private final List<PendingLayer> pendingLayers = new ArrayList<>();
@@ -49,6 +49,7 @@ public final class SoundBudgetPlanner<T> {
     private final Map<ResourceLocation, Integer> sameSoundThisTick = new HashMap<>();
 
     private final int perTickLimit;
+    private SpatialAcoustics.Profile acousticProfile = SpatialAcoustics.Profile.OPEN_DEFAULT;
     private long budgetTick = Long.MIN_VALUE;
     private int playedThisTick = 0;
     private int nonCriticalThisTick = 0;
@@ -60,6 +61,7 @@ public final class SoundBudgetPlanner<T> {
     private long totalCrowdAttenuated = 0;
     private long totalCrowdCompressed = 0;
     private long totalDucked = 0;
+    private long totalAcousticTails = 0;
 
     public SoundBudgetPlanner() {
         this(DEFAULT_PER_TICK_LIMIT);
@@ -67,6 +69,14 @@ public final class SoundBudgetPlanner<T> {
 
     public SoundBudgetPlanner(int perTickLimit) {
         this.perTickLimit = Math.max(1, perTickLimit);
+    }
+
+    public void setAcousticProfile(SpatialAcoustics.Profile profile) {
+        this.acousticProfile = profile == null ? SpatialAcoustics.Profile.OPEN_DEFAULT : profile;
+    }
+
+    public SpatialAcoustics.Profile acousticProfile() {
+        return acousticProfile;
     }
 
     /**
@@ -77,9 +87,9 @@ public final class SoundBudgetPlanner<T> {
         if (plan == null || plan.isEmpty()) return;
         for (SoundLayer layer : plan.layers()) {
             if (layer.delayTicks() <= 0) {
-                tryDispatch(layer, now, listenerPos, maxTotalVoices, externalVoiceCount, launcher, stopper);
+                tryDispatch(layer, false, now, listenerPos, maxTotalVoices, externalVoiceCount, launcher, stopper);
             } else if (pendingLayers.size() < MAX_PENDING_LAYERS) {
-                pendingLayers.add(new PendingLayer(layer, now + layer.delayTicks()));
+                pendingLayers.add(new PendingLayer(layer, now + layer.delayTicks(), false));
             } else {
                 totalDropped++;
             }
@@ -97,21 +107,21 @@ public final class SoundBudgetPlanner<T> {
         // only explicit preemption or clear() should cut an ongoing sound short.
         activeVoices.removeIf(voice -> now >= voice.expires());
         if (!pendingLayers.isEmpty()) {
-            List<SoundLayer> due = null;
+            List<PendingLayer> due = null;
             Iterator<PendingLayer> it = pendingLayers.iterator();
             while (it.hasNext()) {
                 PendingLayer item = it.next();
                 if (now >= item.dueTick()) {
                     if (due == null) due = new ArrayList<>(4);
-                    due.add(item.layer());
+                    due.add(item);
                     it.remove();
                 }
             }
             if (due != null) {
                 // 同一 tick 到点的层按优先级从高到低派发
-                due.sort((a, b) -> Integer.compare(b.priority().weight(), a.priority().weight()));
-                for (SoundLayer layer : due) {
-                    tryDispatch(layer, now, listenerPos, maxTotalVoices, externalVoiceCount, launcher, stopper);
+                due.sort((a, b) -> Integer.compare(b.layer().priority().weight(), a.layer().priority().weight()));
+                for (PendingLayer item : due) {
+                    tryDispatch(item.layer(), item.reflection(), now, listenerPos, maxTotalVoices, externalVoiceCount, launcher, stopper);
                 }
             }
         }
@@ -120,7 +130,7 @@ public final class SoundBudgetPlanner<T> {
         }
     }
 
-    private void tryDispatch(SoundLayer layer, long now, Vec3 listenerPos, int maxTotalVoices,
+    private void tryDispatch(SoundLayer layer, boolean reflection, long now, Vec3 listenerPos, int maxTotalVoices,
                              int externalVoiceCount, Launcher<T> launcher, Stopper<T> stopper) {
         // 1. 同源防抖合并
         String key = layer.coalesceKey();
@@ -183,6 +193,10 @@ public final class SoundBudgetPlanner<T> {
                 ducked = true;
             }
         }
+        if (!layer.isRelativeUi() && !reflection) {
+            volMul *= acousticProfile.volumeGain();
+            pitchMul *= acousticProfile.pitchShift();
+        }
         SoundLayer shapedLayer = layer.withMixScale(volMul, pitchMul);
 
         // 4. 总声部预算 + 优先级抢占
@@ -218,6 +232,20 @@ public final class SoundBudgetPlanner<T> {
         }
         activeVoices.add(new ActiveVoice<>(handle, shapedLayer.priority(), shapedLayer.position(), now,
                 now + shapedLayer.durationTicks()));
+
+        // 6. 大厅/洞窟空间声学轻混响反射尾音（仅高优先级空间音触发，且反射层不再递归触发反射）
+        if (!reflection && !shapedLayer.isRelativeUi() && acousticProfile.hasReflection()
+                && (shapedLayer.priority() == SoundPriority.IMPORTANT || shapedLayer.priority() == SoundPriority.CRITICAL)
+                && pendingLayers.size() < MAX_PENDING_LAYERS) {
+            SoundLayer echo = new SoundLayer(
+                    shapedLayer.soundId(), shapedLayer.source(), shapedLayer.position(),
+                    shapedLayer.volume() * acousticProfile.echoGain(),
+                    shapedLayer.pitch() * 0.97f,
+                    0.015f, 0.02f, 0, Math.min(20, shapedLayer.durationTicks()),
+                    SoundPriority.AMBIENT, null, 0, shapedLayer.maxDistance(), shapedLayer.respectSpellVolume());
+            pendingLayers.add(new PendingLayer(echo, now + acousticProfile.echoDelayTicks(), true));
+            totalAcousticTails++;
+        }
     }
 
     private int findPreemptibleVictim(SoundPriority incoming, Vec3 listenerPos) {
@@ -253,6 +281,7 @@ public final class SoundBudgetPlanner<T> {
         playedThisTick = 0;
         nonCriticalThisTick = 0;
         duckUntilTick = Long.MIN_VALUE;
+        acousticProfile = SpatialAcoustics.Profile.OPEN_DEFAULT;
     }
 
     public boolean isDucking(long now) {
@@ -274,4 +303,5 @@ public final class SoundBudgetPlanner<T> {
     public long totalCrowdAttenuated() { return totalCrowdAttenuated; }
     public long totalCrowdCompressed() { return totalCrowdCompressed; }
     public long totalDucked() { return totalDucked; }
+    public long totalAcousticTails() { return totalAcousticTails; }
 }

@@ -9,6 +9,7 @@ import com.example.akaishi.forbidden.sound.composer.SoundBudgetPlanner;
 import com.example.akaishi.forbidden.sound.composer.SoundCuePlan;
 import com.example.akaishi.forbidden.sound.composer.SoundLayer;
 import com.example.akaishi.forbidden.sound.composer.SoundPriority;
+import com.example.akaishi.forbidden.sound.composer.SpatialAcoustics;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
@@ -40,6 +41,8 @@ public final class SpellSoundHandler {
     private final Map<UUID, Long> wordDeadlines = new HashMap<>();
     private final List<RetiringWord> retiringWords = new ArrayList<>();
     private ClientLevel world;
+    private SpatialAcoustics.Profile acoustics = SpatialAcoustics.Profile.OPEN_DEFAULT;
+    private long lastAcousticProbeTick = Long.MIN_VALUE;
 
     private SpellSoundHandler() { }
 
@@ -69,6 +72,8 @@ public final class SpellSoundHandler {
         wordLoops.clear();
         wordDeadlines.clear();
         retiringWords.clear();
+        acoustics = SpatialAcoustics.Profile.OPEN_DEFAULT;
+        lastAcousticProbeTick = Long.MIN_VALUE;
     }
 
     /** 提交一份多层音效编排计划（支持任意已注册 SoundEvent、错峰延迟、同源防抖与优先级声部抢占）。 */
@@ -259,6 +264,14 @@ public final class SpellSoundHandler {
             manager.stop(tail.sound());
             return true;
         });
+        if (lastAcousticProbeTick == Long.MIN_VALUE || now < lastAcousticProbeTick || now - lastAcousticProbeTick >= 10L) {
+            lastAcousticProbeTick = now;
+            Entity listener = Minecraft.getInstance().getCameraEntity();
+            acoustics = listener == null
+                    ? SpatialAcoustics.Profile.OPEN_DEFAULT
+                    : SpatialAcoustics.probe(world, listener.getEyePosition());
+            planner.setAcousticProfile(acoustics);
+        }
         planner.tick(now, listenerPosition(), ForbiddenVisualConfig.SPELL_SOUND_VOICES.get(),
                 loopVoiceCount(), this::launchLayer, manager::stop);
     }
@@ -275,6 +288,10 @@ public final class SpellSoundHandler {
         return world == null ? 1.0f : planner.ambientDuckGain(world.getGameTime());
     }
 
+    public SpatialAcoustics.Profile acousticProfile() {
+        return acoustics;
+    }
+
     public String diagnostics() {
         return "voices=" + totalVoices() + "/" + ForbiddenVisualConfig.SPELL_SOUND_VOICES.get()
                 + " (active=" + planner.activeVoiceCount() + ", loops=" + loopVoiceCount()
@@ -283,7 +300,9 @@ public final class SpellSoundHandler {
                 + " coalesced=" + planner.totalCoalesced()
                 + " crowdAtten=" + planner.totalCrowdAttenuated()
                 + " ducked=" + planner.totalDucked()
+                + " tails=" + planner.totalAcousticTails()
                 + " preempted=" + planner.totalPreempted()
-                + " dropped=" + planner.totalDropped();
+                + " dropped=" + planner.totalDropped()
+                + " acoustics=" + acoustics.summary();
     }
 }

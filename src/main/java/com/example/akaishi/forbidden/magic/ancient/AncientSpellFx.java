@@ -1,6 +1,8 @@
 package com.example.akaishi.forbidden.magic.ancient;
 
+import com.example.akaishi.forbidden.engine.EngineDiagnostics;
 import com.example.akaishi.forbidden.engine.EngineNetwork;
+import com.example.akaishi.forbidden.engine.EngineNetworkAoi;
 import dev.architectury.networking.NetworkManager;
 import io.netty.buffer.Unpooled;
 import net.minecraft.core.Direction;
@@ -93,10 +95,16 @@ public record AncientSpellFx(AncientSpell spell, Phase phase, int instance, long
     }
 
     public void send(ServerLevel level) {
+        int culled = 0;
         for (ServerPlayer observer : level.players()) {
-            if (phase == Phase.STOP || nearest(observer.position()).distanceToSqr(observer.position()) <= 96d * 96d)
+            if (!EngineNetworkAoi.isConnected(observer)) continue;
+            if (phase == Phase.STOP || EngineNetworkAoi.isWithinSegmentRange(observer.position(), a, b, 96.0)) {
                 sendTo(observer);
+            } else {
+                culled++;
+            }
         }
+        if (culled > 0) EngineDiagnostics.aoiCulled(CHANNEL, culled);
     }
 
     public void sendTo(ServerPlayer observer) {

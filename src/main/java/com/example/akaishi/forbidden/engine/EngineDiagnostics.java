@@ -30,6 +30,8 @@ public final class EngineDiagnostics {
     private static final int SUMMARY_TOP_LIMIT = 5;
     private static final long LOG_INTERVAL = TimeUnit.SECONDS.toNanos(30);
     private static long totalFailures;
+    private static long totalAoiCulled;
+    private static long totalAoiThrottled;
 
     private EngineDiagnostics() {
     }
@@ -57,9 +59,13 @@ public final class EngineDiagnostics {
     }
 
     /** 诊断只读快照，供 /fh_engine 命令与离线自检共同使用。 */
-    public record Snapshot(long totalFailures, List<ChannelStats> channels) {
+    public record Snapshot(long totalFailures, List<ChannelStats> channels, long aoiCulled, long aoiThrottled) {
         public Snapshot {
             channels = List.copyOf(channels);
+        }
+
+        public Snapshot(long totalFailures, List<ChannelStats> channels) {
+            this(totalFailures, channels, 0L, 0L);
         }
     }
 
@@ -115,6 +121,20 @@ public final class EngineDiagnostics {
         }
     }
 
+    /** 记录服务端多人 AOI 距离裁剪掉的远端观察者人次。 */
+    public static synchronized void aoiCulled(ResourceLocation channel, int culledRecipients) {
+        if (culledRecipients > 0) {
+            totalAoiCulled += culledRecipients;
+        }
+    }
+
+    /** 记录服务端单玩家频控节流丢弃的高频广播人次。 */
+    public static synchronized void aoiThrottled(ResourceLocation channel, int throttledRecipients) {
+        if (throttledRecipients > 0) {
+            totalAoiThrottled += throttledRecipients;
+        }
+    }
+
     /** 只传资源 ID、字段和简短原因，禁止传入完整玩家数据或背包。 */
     public static void failure(String module, String operation, String subject, String reason) {
         failure(module, operation, subject, reason, null);
@@ -149,14 +169,17 @@ public final class EngineDiagnostics {
                 traffic.clientC2sPackets, traffic.clientC2sBytes)));
         list.sort(Comparator.comparingLong(ChannelStats::serverBytes).reversed()
                 .thenComparing(stats -> stats.channel().toString()));
-        return new Snapshot(totalFailures, list);
+        return new Snapshot(totalFailures, list, totalAoiCulled, totalAoiThrottled);
     }
 
     /** 清零本会话累计耗时、频道流量与故障计数，便于实机压测前重置基线。 */
     public static synchronized void resetMetrics() {
         LevelTasks.clearTimings();
         TRAFFIC.clear();
+        EngineNetworkAoi.clearServerState();
         totalFailures = 0L;
+        totalAoiCulled = 0L;
+        totalAoiThrottled = 0L;
     }
 
     private static String field(String value) {
@@ -172,6 +195,7 @@ public final class EngineDiagnostics {
                 .then(Commands.literal("tasks").executes(context -> reportTasks(context.getSource())))
                 .then(Commands.literal("net").executes(context -> reportNetwork(context.getSource())))
                 .then(Commands.literal("tables").executes(context -> reportTables(context.getSource())))
+                .then(Commands.literal("perf").executes(context -> reportPerf(context.getSource())))
                 .then(Commands.literal("reset").executes(context -> resetCommand(context.getSource()))));
     }
 
@@ -201,7 +225,7 @@ public final class EngineDiagnostics {
                 lines.add("  " + formatChannel(snap.channels().get(i)));
             }
         }
-        lines.add("Subcommands: /fh_engine [modules | tasks | net | tables | reset]");
+        lines.add("Subcommands: /fh_engine [modules | tasks | net | tables | perf | reset]");
         sendLines(source, lines);
         return 1;
     }
@@ -259,8 +283,23 @@ public final class EngineDiagnostics {
             sumRej += ch.c2sRejected();
             lines.add("  " + formatChannel(ch));
         }
-        lines.add(String.format(Locale.ROOT, "Total: s2c=%dp/%dB c2s=%dp/%dB rej=%d failures=%d",
-                sumS2cP, sumS2cB, sumC2sP, sumC2sB, sumRej, snap.totalFailures()));
+        lines.add(String.format(Locale.ROOT, "Total: s2c=%dp/%dB c2s=%dp/%dB rej=%d aoi_culled=%d aoi_throttled=%d failures=%d",
+                sumS2cP, sumS2cB, sumC2sP, sumC2sB, sumRej, snap.aoiCulled(), snap.aoiThrottled(), snap.totalFailures()));
+        sendLines(source, lines);
+        return 1;
+    }
+
+    private static int reportPerf(CommandSourceStack source) {
+        PerformanceRedlines.AuditReport report = PerformanceRedlines.auditServer(LevelTasks.timings(), snapshot());
+        List<String> lines = new ArrayList<>();
+        lines.add("[FH] " + report.headline());
+        if (report.findings().isEmpty()) {
+            lines.add("  All server task, bandwidth, and failure redlines within budget.");
+        } else {
+            for (PerformanceRedlines.Finding finding : report.findings()) {
+                lines.add("  " + finding.format());
+            }
+        }
         sendLines(source, lines);
         return 1;
     }
@@ -330,6 +369,9 @@ public final class EngineDiagnostics {
         LevelTasks.clearTimings();
         TRAFFIC.clear();
         LAST_LOG.clear();
+        EngineNetworkAoi.clearServerState();
         totalFailures = 0L;
+        totalAoiCulled = 0L;
+        totalAoiThrottled = 0L;
     }
 }

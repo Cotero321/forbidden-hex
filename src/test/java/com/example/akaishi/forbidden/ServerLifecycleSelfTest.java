@@ -17,10 +17,18 @@ import com.example.akaishi.forbidden.brewing.BrewingPotionData;
 import com.example.akaishi.forbidden.engine.CommonModule.Phase;
 import com.example.akaishi.forbidden.engine.CommonModule.StoppedHook;
 import com.example.akaishi.forbidden.engine.EngineDiagnostics;
+import com.example.akaishi.forbidden.engine.EngineNetworkAoi;
 import com.example.akaishi.forbidden.engine.EngineTableSync;
+import com.example.akaishi.forbidden.engine.LevelTasks;
+import com.example.akaishi.forbidden.engine.PerformanceRedlines;
 import com.example.akaishi.forbidden.engine.ReloadableEngineRegistry;
 import com.example.akaishi.forbidden.engine.ReloadableEngineTable;
 import com.example.akaishi.forbidden.engine.StartupTable;
+import com.example.akaishi.forbidden.sound.composer.SoundBudgetPlanner;
+import com.example.akaishi.forbidden.sound.composer.SoundCuePlan;
+import com.example.akaishi.forbidden.sound.composer.SoundLayer;
+import com.example.akaishi.forbidden.sound.composer.SoundPriority;
+import com.example.akaishi.forbidden.sound.composer.SpatialAcoustics;
 import com.example.akaishi.forbidden.familiar.core.FamiliarBookSkill;
 import com.example.akaishi.forbidden.familiar.core.FamiliarTemplateId;
 import com.example.akaishi.forbidden.magic.ancient.AncientSpell;
@@ -232,11 +240,12 @@ public final class ServerLifecycleSelfTest {
 
         verifyRegistryBehavior();
         verifyDiagnosticsBehavior();
+        verifyAcousticsAoiAndRedlines(classesRoot);
         verifyEngineTables(classesRoot);
         verifyBytecodeWiring(classesRoot);
         int auditedNetClasses = verifyNetworkFacadeCoverage(classesRoot);
         int delegates = EXPECTED_SUBSYSTEM_DELEGATES.values().stream().mapToInt(List::size).sum();
-        System.out.println("ServerLifecycleSelfTest: registry behavior + diagnostics + 19 engine tables + " + MODULES.size() + " modules, "
+        System.out.println("ServerLifecycleSelfTest: registry behavior + diagnostics + acoustics/AOI/redlines + 19 engine tables + " + MODULES.size() + " modules, "
                 + LEVEL_CALLBACKS.size() + " level tasks, " + ROOTS.size() + " root hooks, "
                 + delegates + " delegate calls in " + EXPECTED_SUBSYSTEM_DELEGATES.size() + " groups, "
                 + auditedNetClasses + " EngineNetwork callers passed");
@@ -309,10 +318,14 @@ public final class ServerLifecycleSelfTest {
         EngineDiagnostics.sent(chB, 200);
         EngineDiagnostics.sent(chB, -5);
         EngineDiagnostics.sent(chB, 10, 0);
+        EngineDiagnostics.aoiCulled(chA, 7);
+        EngineDiagnostics.aoiThrottled(chA, 3);
         EngineDiagnostics.failure("self_test", "check", "chA", "synthetic");
 
         var snap = EngineDiagnostics.snapshot();
         check(snap.totalFailures() == 1, "expected 1 recorded failure, got " + snap.totalFailures());
+        check(snap.aoiCulled() == 7 && snap.aoiThrottled() == 3,
+                "expected aoiCulled=7, aoiThrottled=3, got " + snap.aoiCulled() + "/" + snap.aoiThrottled());
         check(snap.channels().size() == 2, "expected 2 channels, got " + snap.channels());
         // Sorted descending by serverBytes (chB=200 > chA=40+75+16=131)
         check(snap.channels().get(0).channel().equals(chB), "expected chB first, got " + snap.channels());
@@ -326,9 +339,128 @@ public final class ServerLifecycleSelfTest {
 
         EngineDiagnostics.resetMetrics();
         var afterReset = EngineDiagnostics.snapshot();
-        check(afterReset.totalFailures() == 0 && afterReset.channels().isEmpty(),
-                "resetMetrics must clear traffic and failure counts: " + afterReset);
+        check(afterReset.totalFailures() == 0 && afterReset.channels().isEmpty()
+                        && afterReset.aoiCulled() == 0 && afterReset.aoiThrottled() == 0,
+                "resetMetrics must clear traffic, AOI, and failure counts: " + afterReset);
         EngineDiagnostics.clearServerState();
+    }
+
+    private static void verifyAcousticsAoiAndRedlines(Path classesRoot) throws IOException {
+        // 1) SpatialAcoustics 5-environment classification & SoundBudgetPlanner non-recursive echo tail
+        var open = SpatialAcoustics.classify(false, 0.05f, 0.0f, SpatialAcoustics.MAX_CEILING_PROBE, 80.0);
+        var hall = SpatialAcoustics.classify(false, 0.65f, 0.85f, 14, 116.0);
+        var cavern = SpatialAcoustics.classify(false, 0.80f, 0.30f, 5, 40.0);
+        var high = SpatialAcoustics.classify(false, 0.0f, 0.0f, SpatialAcoustics.MAX_CEILING_PROBE, 172.0);
+        var water = SpatialAcoustics.classify(true, 1.0f, 0.0f, 0, 50.0);
+        check(open.environment() == SpatialAcoustics.Environment.OPEN_SKY && !open.hasReflection(), "OPEN_SKY mismatch");
+        check(hall.environment() == SpatialAcoustics.Environment.STONE_HALL && hall.hasReflection()
+                && hall.echoDelayTicks() == 3 && hall.echoGain() > 0.2f, "STONE_HALL mismatch: " + hall);
+        check(cavern.environment() == SpatialAcoustics.Environment.DEEP_CAVERN && cavern.hasReflection()
+                && cavern.echoDelayTicks() == 2, "DEEP_CAVERN mismatch: " + cavern);
+        check(high.environment() == SpatialAcoustics.Environment.HIGH_ALTITUDE && high.pitchShift() > 1.0f
+                && !high.hasReflection(), "HIGH_ALTITUDE mismatch: " + high);
+        check(water.environment() == SpatialAcoustics.Environment.UNDERWATER && water.volumeGain() < 0.85f
+                && water.pitchShift() < 0.9f && !water.hasReflection(), "UNDERWATER mismatch: " + water);
+
+        var planner = new SoundBudgetPlanner<SoundLayer>(10);
+        planner.setAcousticProfile(hall);
+        List<SoundLayer> launched = new ArrayList<>();
+        var pos = new net.minecraft.world.phys.Vec3(0.0, 116.0, 0.0);
+        var layer = SoundLayer.simple("spell.cast.release", pos, 0.8f, 1.0f, SoundPriority.IMPORTANT);
+        planner.submit(SoundCuePlan.of(layer), 100L, pos, 32, 0, (l, t) -> { launched.add(l); return l; }, h -> {});
+        check(launched.size() == 1 && planner.totalAcousticTails() == 1 && planner.pendingLayerCount() == 1,
+                "STONE_HALL IMPORTANT sound must schedule exactly 1 acoustic reflection tail");
+        check(Math.abs(launched.get(0).volume() - 0.8f * hall.volumeGain()) < 1e-4f,
+                "Direct voice volume must reflect acoustic volumeGain");
+        for (long t = 101L; t <= 110L; t++) {
+            planner.tick(t, pos, 32, 0, (l, now) -> { launched.add(l); return l; }, h -> {});
+        }
+        check(launched.size() == 2 && planner.totalAcousticTails() == 1 && planner.pendingLayerCount() == 0,
+                "Acoustic reflection tail must fire once without recursive echo storm, got " + launched.size());
+        check(launched.get(1).volume() < launched.get(0).volume() * 0.4f,
+                "Reflection tail must be quieter than dry direct sound");
+
+        // UI sound must never spawn spatial reflection tails
+        var uiLayer = SoundLayer.ui(new ResourceLocation("forbidden_hex", "ui.codex.flip"))
+                .priority(SoundPriority.CRITICAL).build();
+        planner.submit(SoundCuePlan.of(uiLayer), 120L, pos, 32, 0, (l, t) -> { launched.add(l); return l; }, h -> {});
+        check(planner.totalAcousticTails() == 1 && planner.pendingLayerCount() == 0,
+                "Relative UI sound must bypass spatial acoustics echo");
+
+        // 2) EngineNetworkAoi point/segment geometry & per-player/channel RateLimiter
+        var v0 = new net.minecraft.world.phys.Vec3(0.0, 64.0, 0.0);
+        var vNear = new net.minecraft.world.phys.Vec3(30.0, 64.0, 40.0); // dist=50
+        var vFar = new net.minecraft.world.phys.Vec3(60.0, 64.0, 80.0);  // dist=100
+        check(EngineNetworkAoi.isWithinRange(vNear, v0, 50.0) && !EngineNetworkAoi.isWithinRange(vFar, v0, 96.0),
+                "Point AOI range check mismatch");
+        check(!EngineNetworkAoi.isWithinRange(v0, v0, Double.NaN) && !EngineNetworkAoi.isWithinRange(v0, v0, -5.0),
+                "Point AOI must reject NaN/non-positive radius");
+        // Beam from (-120,64,0) to (+120,64,0): both endpoints > 96 from (0,64,10), but midpoint is 10 blocks away
+        var segA = new net.minecraft.world.phys.Vec3(-120.0, 64.0, 0.0);
+        var segB = new net.minecraft.world.phys.Vec3(120.0, 64.0, 0.0);
+        check(EngineNetworkAoi.isWithinSegmentRange(new net.minecraft.world.phys.Vec3(0.0, 64.0, 10.0), segA, segB, 32.0),
+                "Segment AOI must admit viewer near beam midpoint even when endpoints are far");
+        check(!EngineNetworkAoi.isWithinSegmentRange(new net.minecraft.world.phys.Vec3(0.0, 64.0, 50.0), segA, segB, 32.0),
+                "Segment AOI must cull viewer beyond maxRadius from beam");
+
+        var limiter = new EngineNetworkAoi.RateLimiter();
+        java.util.UUID p1 = java.util.UUID.randomUUID();
+        java.util.UUID p2 = java.util.UUID.randomUUID();
+        ResourceLocation ch = new ResourceLocation("forbidden_hex", "aoi_probe");
+        check(limiter.tryAcquire(p1, ch, 500L, 2) && limiter.tryAcquire(p1, ch, 500L, 2),
+                "RateLimiter must allow up to maxPerTick");
+        check(!limiter.tryAcquire(p1, ch, 500L, 2), "RateLimiter must reject packet exceeding maxPerTick");
+        check(limiter.tryAcquire(p2, ch, 500L, 2), "RateLimiter must isolate distinct players");
+        check(limiter.tryAcquire(p1, ch, 501L, 2), "RateLimiter must reset on next game tick");
+
+        // 3) PerformanceRedlines server & client PASS / WARN / BREACH contracts
+        var okServer = PerformanceRedlines.auditServer(
+                List.of(new LevelTasks.Timing("magic.scheduler", 100L, 30_000_000L, 1_200_000L)),
+                new EngineDiagnostics.Snapshot(0L, List.of(
+                        new EngineDiagnostics.ChannelStats(ch, 50L, 4_000L, 0L, 0L, 0L, 0L, 0L)), 12L, 0L));
+        check(okServer.status() == PerformanceRedlines.Status.PASS && okServer.findings().isEmpty(),
+                "Healthy server snapshot must PASS: " + okServer);
+
+        var breachServer = PerformanceRedlines.auditServer(
+                List.of(new LevelTasks.Timing("heavy.task", 10L, 40_000_000L, 20_000_000L)),
+                new EngineDiagnostics.Snapshot(2L, List.of(
+                        new EngineDiagnostics.ChannelStats(ch, 2L, 40_000L, 0L, 0L, 0L, 0L, 0L)), 0L, 5L));
+        check(breachServer.status() == PerformanceRedlines.Status.BREACH && breachServer.findings().size() >= 3,
+                "Over-budget server snapshot must BREACH: " + breachServer);
+
+        var okClient = PerformanceRedlines.auditClient(60L, 14_000_000L, 1.2, 2.5, 0, 0);
+        check(okClient.status() == PerformanceRedlines.Status.PASS && okClient.findings().isEmpty(),
+                "Healthy client snapshot must PASS: " + okClient);
+
+        var warnClient = PerformanceRedlines.auditClient(60L, 20_000_000L, 3.0, 2.5, 0, 1);
+        check(warnClient.status() == PerformanceRedlines.Status.WARN && warnClient.findings().size() == 3,
+                "Elevated client snapshot must WARN: " + warnClient);
+
+        var breachClient = PerformanceRedlines.auditClient(60L, 30_000_000L, 4.5, 2.5, 1, 0);
+        check(breachClient.status() == PerformanceRedlines.Status.BREACH && breachClient.findings().size() >= 3,
+                "Over-redline client snapshot must BREACH: " + breachClient);
+
+        // 4) ASM wiring verification for AOI & PerformanceRedlines integration
+        var netCalls = scanMethodCalls(classesRoot, ENGINE_NET);
+        Set<String> allNetCalls = new LinkedHashSet<>();
+        netCalls.values().forEach(allNetCalls::addAll);
+        check(allNetCalls.contains(ENGINE_DIAG + "#aoiCulled") && allNetCalls.contains(ENGINE_DIAG + "#aoiThrottled"),
+                "EngineNetwork AOI helpers must report aoiCulled & aoiThrottled to EngineDiagnostics");
+        var soundRouterCalls = scanMethodCalls(classesRoot, BASE + "sound/composer/ModSoundRouter");
+        Set<String> soundAll = new LinkedHashSet<>();
+        soundRouterCalls.values().forEach(soundAll::addAll);
+        check(soundAll.contains(ENGINE_DIAG + "#aoiCulled"),
+                "ModSoundRouter.broadcast must report AOI culled recipients");
+        var ancientFxCalls = scanMethodCalls(classesRoot, BASE + "magic/ancient/AncientSpellFx");
+        Set<String> ancientAll = new LinkedHashSet<>();
+        ancientFxCalls.values().forEach(ancientAll::addAll);
+        check(ancientAll.contains(ENGINE_DIAG + "#aoiCulled"),
+                "AncientSpellFx.send must report AOI culled recipients");
+        var diagCalls = scanMethodCalls(classesRoot, ENGINE_DIAG);
+        Set<String> diagAll = new LinkedHashSet<>();
+        diagCalls.values().forEach(diagAll::addAll);
+        check(diagAll.contains(BASE + "engine/PerformanceRedlines#auditServer"),
+                "EngineDiagnostics must wire /fh_engine perf to PerformanceRedlines.auditServer");
     }
 
     private static void verifyEngineTables(Path classesRoot) throws IOException {

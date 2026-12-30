@@ -1,7 +1,9 @@
 package com.example.akaishi.forbidden.sound.composer;
 
 import com.example.akaishi.AkaishiMod;
+import com.example.akaishi.forbidden.engine.EngineDiagnostics;
 import com.example.akaishi.forbidden.engine.EngineNetwork;
+import com.example.akaishi.forbidden.engine.EngineNetworkAoi;
 import dev.architectury.networking.NetworkManager;
 import io.netty.buffer.Unpooled;
 import net.minecraft.network.FriendlyByteBuf;
@@ -49,10 +51,17 @@ public final class ModSoundRouter {
             layers = layers.subList(0, MAX_LAYERS_PER_PACKET);
             plan = new SoundCuePlan(layers);
         }
+        int culled = 0;
         for (ServerPlayer player : server.players()) {
+            if (!EngineNetworkAoi.isConnected(player)) continue;
             if (shouldReceive(player.position(), layers)) {
                 send(player, plan);
+            } else {
+                culled++;
             }
+        }
+        if (culled > 0) {
+            EngineDiagnostics.aoiCulled(CHANNEL, culled);
         }
     }
 
@@ -72,7 +81,7 @@ public final class ModSoundRouter {
         for (SoundLayer layer : layers) {
             if (layer.isRelativeUi()) return true;
             double maxDist = Math.max(16.0, layer.maxDistance());
-            if (listenerPos.distanceToSqr(layer.position()) <= maxDist * maxDist) return true;
+            if (EngineNetworkAoi.isWithinRange(listenerPos, layer.position(), maxDist)) return true;
         }
         return false;
     }
